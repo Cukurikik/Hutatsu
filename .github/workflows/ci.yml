@@ -59,17 +59,52 @@ jobs:
         # flutter_js lib/quickjs/ffi.dart _qjsLib). flutter_js documents its
         # own test hook for this: under `flutter test` it opens
         # $LIBQUICKJSC_TEST_PATH when set (lib/quickjs/ffi.dart).
-        # The .so is a PREBUILT binary shipped inside the published
-        # flutter_js package (linux/shared/ — the plugin's CMakeLists only
-        # copies it into the app bundle), so no compilation is needed and no
-        # URL is guessed: resolve it from the pub cache that `flutter pub
-        # get` just populated. Deliberately NOT `flutter build linux`: the
-        # repo has no linux/ runner, and a full Linux desktop build would
-        # also have to compile every other plugin.
+        #
+        # Route 1 — the .so shipped inside the flutter_js package itself:
+        # it exists in the upstream repo at linux/shared/
+        # libquickjs_c_bridge_plugin.so (962688 bytes, unchanged since
+        # 2021, and the plugin's CMakeLists only copies it into the app
+        # bundle), so `flutter pub get` should have put it in the pub
+        # cache. NOTE on the find pattern: GNU find -path must match the
+        # WHOLE path, so the run #6 pattern
+        # 'flutter_js-*/linux/shared/...' could never match the absolute
+        # path '/home/runner/.pub-cache/hosted/pub.dev/flutter_js-0.8.7/
+        # linux/shared/...' — that missing leading '*/' is why run #6
+        # failed even though the file may well have been there (verified
+        # with a local replica of the layout). The pattern below is fixed
+        # and a -name fallback covers any layout difference.
+        #
+        # Route 2 — fallback, only if the published archive turns out not
+        # to contain the file: the same blob from the upstream flutter_js
+        # repo (ref c3d4bba92278577c6cc73e7b10a69b358f23768b, verified via
+        # the GitHub API; size checked after download). This is the exact
+        # binary the Android/Linux builds already bundle, so using it for
+        # tests is consistent with production.
+        #
+        # Deliberately NOT `flutter build linux`: the repo has no linux/
+        # runner, and a full Linux desktop build would also have to compile
+        # every other plugin.
         run: |
-          SO=$(find "${PUB_CACHE:-$HOME/.pub-cache}/hosted/pub.dev" -path 'flutter_js-*/linux/shared/libquickjs_c_bridge_plugin.so' -print -quit)
-          if [ -z "$SO" ] || [ ! -f "$SO" ]; then
-            echo "::error::libquickjs_c_bridge_plugin.so not found under ${PUB_CACHE:-$HOME/.pub-cache}/hosted/pub.dev/flutter_js-*/linux/shared/"
+          set -e
+          PUB_CACHE_DIR="${PUB_CACHE:-$HOME/.pub-cache}/hosted/pub.dev"
+          echo "Pub cache: $PUB_CACHE_DIR"
+          ls -d "$PUB_CACHE_DIR"/flutter_js-* 2>/dev/null || true
+          SO=$(find "$PUB_CACHE_DIR" -path '*/flutter_js-*/linux/shared/libquickjs_c_bridge_plugin.so' -print -quit)
+          if [ -z "$SO" ]; then
+            SO=$(find "$PUB_CACHE_DIR"/flutter_js-* -name 'libquickjs_c_bridge_plugin.so' -print -quit 2>/dev/null || true)
+          fi
+          if [ -z "$SO" ]; then
+            echo "Not in pub cache; fetching the same prebuilt blob from upstream flutter_js"
+            mkdir -p "$RUNNER_TEMP/quickjs"
+            SO="$RUNNER_TEMP/quickjs/libquickjs_c_bridge_plugin.so"
+            curl -fsSL -o "$SO" "https://raw.githubusercontent.com/abner/flutter_js/c3d4bba92278577c6cc73e7b10a69b358f23768b/linux/shared/libquickjs_c_bridge_plugin.so"
+            if [ "$(stat -c%s "$SO")" -ne 962688 ]; then
+              echo "::error::downloaded libquickjs_c_bridge_plugin.so has unexpected size"
+              exit 1
+            fi
+          fi
+          if [ ! -f "$SO" ]; then
+            echo "::error::libquickjs_c_bridge_plugin.so not found (pub cache or upstream fallback)"
             exit 1
           fi
           echo "QuickJS bridge for tests: $SO"
