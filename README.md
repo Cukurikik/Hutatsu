@@ -3,8 +3,10 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/brand/zangetsu-logo-for-dark.png">
   <source media="(prefers-color-scheme: light)" srcset="assets/brand/zangetsu-logo-for-light.png">
-  <img src="assets/brand/zangetsu-logo-for-light.png" width="470" alt="Zangetsu" />
+  <img src="assets/brand/zangetsu-logo-for-light.png" width="470" alt="Hutatsu" />
 </picture>
+
+> **Hutatsu is a fork of [Zangetsu](https://github.com/Spyou/Zangetsu) by Krishna Vishwakarma (Spyou), rebranded under the GPL-3.0 license. Upstream is credited in full below and in NOTICE.md.**
 
 **Track. Search. Sync. Organize.**
 
@@ -14,12 +16,12 @@
 
 <br/>
 
-[![Latest Release](https://img.shields.io/github/v/release/Spyou/Zangetsu?style=for-the-badge&label=Release&color=FF4D57&logo=github)](https://github.com/Spyou/Zangetsu/releases/latest)
-[![Downloads](https://img.shields.io/github/downloads/Spyou/Zangetsu/total?style=for-the-badge&color=FF4D57&logo=android&logoColor=white)](https://github.com/Spyou/Zangetsu/releases)
-[![Stars](https://img.shields.io/github/stars/Spyou/Zangetsu?style=for-the-badge&color=FF4D57&logo=github)](https://github.com/Spyou/Zangetsu/stargazers)
-[![Forks](https://img.shields.io/github/forks/Spyou/Zangetsu?style=for-the-badge&color=FF4D57&logo=github)](https://github.com/Spyou/Zangetsu/network/members)
-[![License](https://img.shields.io/github/license/Spyou/Zangetsu?style=for-the-badge&color=FF4D57)](LICENSE)
-[![Issues](https://img.shields.io/github/issues/Spyou/Zangetsu?style=for-the-badge&color=FF4D57&logo=github)](https://github.com/Spyou/Zangetsu/issues)
+[![Latest Release](https://img.shields.io/github/v/release/Cukurikik/Hutatsu?style=for-the-badge&label=Release&color=FF4D57&logo=github)](https://github.com/Cukurikik/Hutatsu/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/Cukurikik/Hutatsu/total?style=for-the-badge&color=FF4D57&logo=android&logoColor=white)](https://github.com/Cukurikik/Hutatsu/releases)
+[![Stars](https://img.shields.io/github/stars/Cukurikik/Hutatsu?style=for-the-badge&color=FF4D57&logo=github)](https://github.com/Cukurikik/Hutatsu/stargazers)
+[![Forks](https://img.shields.io/github/forks/Cukurikik/Hutatsu?style=for-the-badge&color=FF4D57&logo=github)](https://github.com/Cukurikik/Hutatsu/network/members)
+[![License](https://img.shields.io/github/license/Cukurikik/Hutatsu?style=for-the-badge&color=FF4D57)](LICENSE)
+[![Issues](https://img.shields.io/github/issues/Cukurikik/Hutatsu?style=for-the-badge&color=FF4D57&logo=github)](https://github.com/Cukurikik/Hutatsu/issues)
 
 <br/>
 
@@ -36,8 +38,8 @@
 
 <br/>
 
-<a href="https://github.com/Spyou/Zangetsu/releases/latest">
-  <img src="https://img.shields.io/badge/⬇️_DOWNLOAD_ZANGETSU-FF4D57?style=for-the-badge&logo=android&logoColor=white&labelColor=1a1a2e" alt="Download Zangetsu" height="42"/>
+<a href="https://github.com/Cukurikik/Hutatsu/releases/latest">
+  <img src="https://img.shields.io/badge/⬇️_DOWNLOAD_HUTATSU-FF4D57?style=for-the-badge&logo=android&logoColor=white&labelColor=1a1a2e" alt="Download Hutatsu" height="42"/>
 </a>
 &nbsp;
 <a href="https://discord.gg/hey6vz9kg6">
@@ -61,7 +63,7 @@
 
 ## 🎬 Overview
 
-Zangetsu is a modern, open-source app for keeping anime, movies, series, manga and light novels in one place.
+Hutatsu is a modern, open-source app for keeping anime, movies, series, manga and light novels in one place. It is a fork of [Zangetsu](https://github.com/Spyou/Zangetsu).
 
 It has three modes — **Streaming**, **Manga** and **Novel** — each with its own sources and its own reader or player, plus a full **Android TV** interface built for a remote rather than a touchscreen.
 
@@ -82,21 +84,21 @@ It focuses on **discovery**, **tracking**, **syncing**, and **personal library m
 
 ## ⬇️ Download
 
-Get the latest version from the **[GitHub Releases](https://github.com/Spyou/Zangetsu/releases/latest)** page.
+Get the latest version from the **[GitHub Releases](https://github.com/Cukurikik/Hutatsu/releases/latest)** page.
 
 <div align="center">
 
 | APK                                  | Recommended for                                            |
 | ------------------------------------ | ---------------------------------------------------------- |
-| 🟢 `Zangetsu-vX.Y.Z-arm64-v8a.apk`   | Modern 64-bit Android devices — **Recommended**            |
-| 🟡 `Zangetsu-vX.Y.Z-armeabi-v7a.apk` | Older 32-bit Android devices                               |
-| 🔵 `Zangetsu-vX.Y.Z-universal.apk`   | Not sure which one to use? Works on everything, but larger |
-| 📺 `Zangetsu-vX.Y.Z-tv.apk`          | Android TV devices                                         |
+| 🟢 `Hutatsu-vX.Y.Z-arm64-v8a.apk`   | Modern 64-bit Android devices — **Recommended**            |
+| 🟡 `Hutatsu-vX.Y.Z-armeabi-v7a.apk` | Older 32-bit Android devices                               |
+| 🔵 `Hutatsu-vX.Y.Z-universal.apk`   | Not sure which one to use? Works on everything, but larger |
+| 📺 `Hutatsu-vX.Y.Z-tv.apk`          | Android TV devices                                         |
 
 </div>
 
 > [!TIP]
-> Zangetsu checks GitHub Releases for new versions and can update itself directly from
+> Hutatsu checks GitHub Releases for new versions and can update itself directly from
 > **`Settings → Check for updates`**
 
 ---
@@ -115,7 +117,7 @@ Get the latest version from the **[GitHub Releases](https://github.com/Spyou/Zan
 </div>
 
 > On iOS, CloudStream, Aniyomi and Mihon extensions can't be loaded — iOS
-> doesn't allow that kind of plugin. Zangetsu's own JavaScript sources, the
+> doesn't allow that kind of plugin. Hutatsu's own JavaScript sources, the
 > player, downloads and trackers all work.
 
 - [x] Android release
@@ -139,9 +141,9 @@ Get the latest version from the **[GitHub Releases](https://github.com/Spyou/Zan
 ## ❓ FAQ
 
 <details>
-<summary><b>Does Zangetsu host or stream any content?</b></summary>
+<summary><b>Does Hutatsu host or stream any content?</b></summary>
 <br/>
-No. Zangetsu is a tracking and management tool only — it does not host, provide, distribute, or maintain streaming content or extensions.
+No. Hutatsu is a tracking and management tool only — it does not host, provide, distribute, or maintain streaming content or extensions.
 </details>
 
 <details>
@@ -151,15 +153,15 @@ Use <code>arm64-v8a</code> on modern phones. If you're unsure or hit compatibili
 </details>
 
 <details>
-<summary><b>Is Zangetsu free?</b></summary>
+<summary><b>Is Hutatsu free?</b></summary>
 <br/>
-Yes — Zangetsu is fully open source under the GPL-3.0 license.
+Yes — Hutatsu is fully open source under the GPL-3.0 license.
 </details>
 
 <details>
 <summary><b>How do I get support or report a bug?</b></summary>
 <br/>
-Join the <a href="https://discord.gg/hey6vz9kg6">Discord server</a> or open an <a href="https://github.com/Spyou/Zangetsu/issues">issue on GitHub</a>.
+Join the <a href="https://discord.gg/hey6vz9kg6">Discord server</a> or open an <a href="https://github.com/Cukurikik/Hutatsu/issues">issue on GitHub</a>.
 </details>
 
 ---
@@ -167,11 +169,11 @@ Join the <a href="https://discord.gg/hey6vz9kg6">Discord server</a> or open an <
 ## ⚠️ Disclaimer
 
 > [!IMPORTANT]
-> **Zangetsu is a tracking and management tool only.** It does not host, provide, distribute, or maintain streaming content or extensions.
+> **Hutatsu is a tracking and management tool only.** It does not host, provide, distribute, or maintain streaming content or extensions.
 
 - **User Responsibility** — Users are solely responsible for how they use the app and any third-party services or extensions they choose to interact with, and must comply with all applicable laws, copyright, and intellectual property rights.
-- **No Liability** — The developer of Zangetsu disclaims all liability for misuse, legal issues, or violations arising from user actions. Legal concerns related to third-party services or extensions must be directed to their creators, not Zangetsu.
-- **Services** — Zangetsu integrates only with official APIs of supported services. Third-party extensions are the responsibility of their creators, not the Zangetsu developer.
+- **No Liability** — The developer of Hutatsu disclaims all liability for misuse, legal issues, or violations arising from user actions. Legal concerns related to third-party services or extensions must be directed to their creators, not Hutatsu.
+- **Services** — Hutatsu integrates only with official APIs of supported services. Third-party extensions are the responsibility of their creators, not the Hutatsu developer.
 
 ---
 
@@ -207,18 +209,18 @@ Join the <a href="https://discord.gg/hey6vz9kg6">Discord server</a> or open an <
 
 ## 🙏 Acknowledgments
 
-A heartfelt thank you to everyone who has contributed to the development of Zangetsu. Your time, effort, feedback, and support help keep the project moving forward.
+A heartfelt thank you to everyone who has contributed to the development of Hutatsu and its upstream, Zangetsu. Your time, effort, feedback, and support help keep the project moving forward.
 
 <div align="center">
 
-<a href="https://github.com/Spyou/Zangetsu/graphs/contributors">
-  <img alt="GitHub contributors" src="https://img.shields.io/github/contributors/Spyou/Zangetsu?style=for-the-badge&label=Contributors&labelColor=1a1a2e&color=FF4D57" />
+<a href="https://github.com/Cukurikik/Hutatsu/graphs/contributors">
+  <img alt="GitHub contributors" src="https://img.shields.io/github/contributors/Cukurikik/Hutatsu?style=for-the-badge&label=Contributors&labelColor=1a1a2e&color=FF4D57" />
 </a>
 
 <br/><br/>
 
-<a href="https://github.com/Spyou/Zangetsu/graphs/contributors">
-  <img src="https://contrib.rocks/image?repo=Spyou/Zangetsu" alt="Contributors"/>
+<a href="https://github.com/Cukurikik/Hutatsu/graphs/contributors">
+  <img src="https://contrib.rocks/image?repo=Cukurikik/Hutatsu" alt="Contributors"/>
 </a>
 
 </div>
@@ -227,27 +229,27 @@ A heartfelt thank you to everyone who has contributed to the development of Zang
 
 ## 📜 License
 
-Copyright © 2026 **Krishna Vishwakarma**
+Copyright © 2026 **Krishna Vishwakarma** (upstream Zangetsu)
 
-Zangetsu is licensed under the **[GNU GPL-3.0](LICENSE)**. See the included license file for the complete terms.
+Hutatsu is a fork of Zangetsu, licensed under the **[GNU GPL-3.0](LICENSE)**. See the included license file for the complete terms.
 
 <div align="center">
 
 <br/>
 
-<img src="assets/icon/app_icon.png" width="70" alt="Zangetsu"/>
+<img src="assets/icon/app_icon.png" width="70" alt="Hutatsu"/>
 
-### Zangetsu
+### Hutatsu
 
 _Made with ❤️ for anime, movie & manga fans._
 
 <br/>
 
-[⭐ Star the repository](https://github.com/Spyou/Zangetsu)
+[⭐ Star the repository](https://github.com/Cukurikik/Hutatsu)
 &nbsp;&nbsp;•&nbsp;&nbsp;
-[⬇️ Download](https://github.com/Spyou/Zangetsu/releases/latest)
+[⬇️ Download](https://github.com/Cukurikik/Hutatsu/releases/latest)
 &nbsp;&nbsp;•&nbsp;&nbsp;
-[🐛 Report an issue](https://github.com/Spyou/Zangetsu/issues)
+[🐛 Report an issue](https://github.com/Cukurikik/Hutatsu/issues)
 
 <br/>
 

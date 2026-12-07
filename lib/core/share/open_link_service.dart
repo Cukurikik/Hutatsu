@@ -19,10 +19,14 @@ import 'local_video_link.dart';
 import 'pair_link.dart';
 import 'share_link.dart';
 
-/// Listens for incoming share links (`zangetsu://open?…`) and pairing links
-/// (`zangetsu://pair?…` or `https://zangetsu.online/pair/?…`) and opens the
+/// Listens for incoming share links (`hutatsu://open?…`) and pairing links
+/// (`hutatsu://pair?…` or `https://zangetsu.online/pair/?…`) and opens the
 /// matching screen. Tracker OAuth listeners share the same [AppLinks] stream
 /// and ignore anything they don't own.
+///
+/// Hutatsu rebrand: share/open/pair links use the `hutatsu` scheme; the
+/// `zangetsu` scheme is still accepted for legacy links and tracker OAuth
+/// redirects (see `Environment.trackerRedirectScheme`).
 class OpenLinkService {
   OpenLinkService() {
     // app_links has no tvOS implementation — listening throws MissingPluginException.
@@ -51,19 +55,23 @@ class OpenLinkService {
   }
 
   void _route(Uri uri) {
-    if (uri.scheme == 'zangetsu-remote' && uri.host == 'remote') {
+    // Hutatsu rebrand: accept the new `hutatsu-remote` scheme and the legacy
+    // `zangetsu-remote` scheme (older TVs still emit the legacy one).
+    if ((uri.scheme == 'hutatsu-remote' || uri.scheme == 'zangetsu-remote') &&
+        uri.host == 'remote') {
       _openRemote(uri);
       return;
     }
     // A local video handed over from a file manager / Downloads ("Open with").
-    // Checked first because it's the one case that can't be a zangetsu:// or
+    // Checked first because it's the one case that can't be a hutatsu:// or
     // https:// link, so it can never shadow the handlers below.
     if (LocalVideoLink.matches(uri)) {
       _openLocalVideo(uri);
       return;
     }
-    // zangetsu://pair?code=… (TV QR) or HTTPS /pair/?code=… (web share /
-    // landing page). Same payload either way.
+    // hutatsu://pair?code=… (TV QR) or HTTPS /pair/?code=… (web share /
+    // landing page). Same payload either way. Legacy zangetsu://pair links
+    // are still parsed by PairLink (tracker scheme).
     final pair = PairLink.parse(uri);
     if (pair != null) {
       if (pair.authority != AuthRoute.active.authority) {
@@ -82,7 +90,7 @@ class OpenLinkService {
     _open(item);
   }
 
-  /// Handles a `zangetsu-remote://remote…` pairing link (the TV's QR code):
+  /// Handles a `hutatsu-remote://remote…` pairing link (the TV's QR code):
   /// opens the companion screen and pairs [RemoteSession] with it. Retries
   /// every 250 ms (up to ~7.5 s) while the root Navigator is not built yet.
   void _openRemote(Uri uri, [int attempt = 0]) {

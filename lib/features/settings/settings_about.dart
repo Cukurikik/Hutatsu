@@ -17,7 +17,10 @@ class _AboutSettingsScreenState extends State<AboutSettingsScreen> {
   static const String _websiteUrl = 'https://zangetsu.online';
   static const String _telegramUrl = 'https://t.me/+9mQlsdvDlo83Mjk1';
   static const String _discordUrl = kDiscordInviteUrl;
-  static const String _githubUrl = 'https://github.com/Spyou/Zangetsu';
+  // Hutatsu fork: source code lives here. Website/Telegram/Discord still
+  // point at upstream's — no Hutatsu community channels exist yet (see
+  // Hutatsu-exploration/REBRAND.md, pending owner decision).
+  static const String _githubUrl = 'https://github.com/Cukurikik/Hutatsu';
 
   final UpdateService _updateService = UpdateService();
   bool _betaUpdates = false;

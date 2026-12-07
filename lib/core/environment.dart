@@ -37,12 +37,19 @@ class Environment {
 
   /// TV pairing page on the website. Used when someone opens a shared/https
   /// pair link in a browser; the page can hand off to the app via
-  /// `zangetsu://pair`. App-facing TV QRs encode the deeplink directly.
+  /// `hutatsu://pair` (share links) — tracker/pair QR deep links still use
+  /// the `zangetsu` scheme ([trackerRedirectScheme]) until re-registered.
+  /// App-facing TV QRs encode the deeplink directly.
   static const String sitePairUrl = '$siteBaseUrl/pair/';
 
-  /// The "open" page redirects to `zangetsu://open?…`; an installed app catches
+  /// The "open" page redirects to `hutatsu://open?…`; an installed app catches
   /// it (see [OpenLinkService] + the Android manifest intent-filter).
-  static const String openLinkScheme = trackerRedirectScheme; // 'zangetsu'
+  /// Hutatsu rebrand: share/open links use the `hutatsu` scheme, while tracker
+  /// OAuth redirects keep the `zangetsu` scheme ([trackerRedirectScheme])
+  /// until the redirect URIs are re-registered with AniList/MAL/Simkl/
+  /// MangaBaka — see Hutatsu-exploration/REBRAND.md. Do not reunite the two
+  /// schemes without doing that re-registration first.
+  static const String openLinkScheme = 'hutatsu';
   static const String openLinkHost = 'open';
   static const String pairLinkHost = 'pair';
 
@@ -61,6 +68,12 @@ class Environment {
   // matching Android intent-filter. Client secrets are embedded where the
   // provider's token exchange requires it (MAL = PKCE, no secret; Simkl needs
   // one) — standard for these APIs and low-risk.
+  //
+  // Hutatsu rebrand: this scheme is DELIBERATELY still `zangetsu`. The
+  // redirect URIs `zangetsu://anilist-auth` etc. are registered with
+  // AniList/MAL/Simkl/MangaBaka under that scheme; changing it here without
+  // re-registering `hutatsu://…` with every provider breaks tracker login.
+  // See Hutatsu-exploration/REBRAND.md — re-register first, then flip this.
   static const String trackerRedirectScheme = 'zangetsu';
 
   // AniList — implicit grant (token in URL fragment, 1-year, no secret).
@@ -78,7 +91,7 @@ class Environment {
   // Simkl wants these on EVERY request (url params + a real User-Agent), or
   // the call is invisible in their debug log and they can't help when
   // something breaks. See https://api.simkl.org/conventions/headers.
-  static const String simklAppName = 'zangetsu';
+  static const String simklAppName = 'hutatsu';
   static const String simklApiHost = 'api.simkl.com';
   static const String simklDataHost = 'data.simkl.in';
 

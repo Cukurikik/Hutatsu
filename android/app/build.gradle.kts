@@ -25,21 +25,27 @@ if (hasReleaseKeystore) {
     keystoreProperties.load(FileInputStream(keystorePropertiesFile))
 }
 
-// Set ZANGETSU_NO_DISCORD=1 (CI nightly) when the proprietary Discord SDK is
+// Set HUTATSU_NO_DISCORD=1 (CI nightly) when the proprietary Discord SDK is
 // absent: the AAR require becomes a warning, the JNI lib is skipped, and a
 // no-op DiscordPresenceBridge (src/noDiscord) keeps MainActivity compiling.
 // Dart already treats the missing channel as "presence unavailable", so the
 // nightly behaves like a build with Discord disabled.
 val noDiscord =
-    System.getenv("ZANGETSU_NO_DISCORD") == "1" || project.hasProperty("noDiscord")
+    System.getenv("HUTATSU_NO_DISCORD") == "1" || project.hasProperty("noDiscord")
 
 // CI nightly identity: separate package + launcher name so the nightly
 // installs ALONGSIDE the release build instead of showing up as an "update"
 // that overwrites it for release users.
 val isNightly =
-    System.getenv("ZANGETSU_NIGHTLY") == "1" || project.hasProperty("nightly")
+    System.getenv("HUTATSU_NIGHTLY") == "1" || project.hasProperty("nightly")
 
 android {
+    // Hutatsu rebrand: namespace stays com.spyou.watch_app on purpose — it is
+    // the Kotlin source package (android/app/src/main/kotlin/com/spyou/
+    // watch_app, ~60 files). Only applicationId (the Play Store / installer
+    // identity) changes to com.hutatsu.app. Namespace and applicationId are
+    // independent in AGP, so ".MainActivity" etc. still resolve to the Kotlin
+    // package. See Hutatsu-exploration/REBRAND.md.
     namespace = "com.spyou.watch_app"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
@@ -60,13 +66,13 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.spyou.watch_app"
+        applicationId = "com.hutatsu.app"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         minSdk = flutter.minSdkVersion
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
-        resValue("string", "app_name", if (isNightly) "Zangetsu Nightly" else "Zangetsu")
+        resValue("string", "app_name", if (isNightly) "Hutatsu Nightly" else "Hutatsu")
         if (noDiscord) {
             externalNativeBuild {
                 cmake {
@@ -233,7 +239,7 @@ dependencies {
     androidTestImplementation("androidx.test.ext:junit:1.2.1")
     val discordSdk = rootProject.file("discord-sdk/discord_partner_sdk.aar")
     if (noDiscord) {
-        logger.warn("ZANGETSU_NO_DISCORD: skipping proprietary Discord SDK.")
+        logger.warn("HUTATSU_NO_DISCORD: skipping proprietary Discord SDK.")
     } else {
         require(discordSdk.exists()) {
             "Discord SDK missing: run python3 tool/setup_discord_sdk.py /path/to/DiscordSocialSdk-1.10.19337.zip"

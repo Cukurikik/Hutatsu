@@ -1,7 +1,12 @@
 /// Single source of truth for the product name. Final rename = one
 /// find/replace on the token `WATCH_APP` across the repo, plus a bundle-id
 /// rename (`flutter pub run rename` or manual android/ios edits).
-const String kAppName = 'Zangetsu';
+///
+/// Hutatsu is a fork of upstream Zangetsu (Spyou/Zangetsu). The display name
+/// is rebranded here; the Dart package name (`watch_app`) and the Android
+/// Kotlin package (`com.spyou.watch_app`) are intentionally unchanged — see
+/// Hutatsu-exploration/REBRAND.md for why.
+const String kAppName = 'Hutatsu';
 
 /// Running app version shown in Settings/About. Populated from the real build
 /// (PackageInfo) at boot so it never goes stale; this literal is just the
@@ -17,6 +22,10 @@ String kAppBuild = '';
 
 /// Stable application id embedded in default provider-repo manifests and
 /// checked by the repo guard so a manga-only (Sozo) repo can't be added.
+///
+/// Hutatsu rebrand note: this stays `watch_app` on purpose. Provider-repo
+/// manifests in the wild declare this id, so renaming it would make existing
+/// repos fail the guard. See Hutatsu-exploration/REBRAND.md (rebrand debt).
 const String kAppId = 'watch_app';
 
 /// Manifest schema version this app speaks. Repos below this are rejected.
@@ -47,8 +56,10 @@ const String kProfilePickerArtworkManifestUrl =
 /// Developer announcements feed (a plain JSON file in the public app repo).
 /// The app READS this on launch to show in-app announcements — never writes.
 /// Edit + push that file to broadcast a message to every user.
+///
+/// Hutatsu fork: points at this repo (Cukurikik/Hutatsu), not upstream.
 const String kAnnouncementsUrl =
-    'https://raw.githubusercontent.com/Spyou/Zangetsu/main/announcements.json';
+    'https://raw.githubusercontent.com/Cukurikik/Hutatsu/main/announcements.json';
 
 /// TMDB API key for movie/TV trailer lookups (TrailerService). Anime trailers
 /// use AniList and need no key. Supply via `--dart-define=TMDB_API_KEY=...`,

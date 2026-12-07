@@ -261,7 +261,9 @@ dependency_overrides:
   # forcing 0.7.1 unblocks resolution without affecting the Android build.
   js: ^0.7.1
 
-# App launcher icon (Zangetsu logo). Regenerate with:
+# App launcher icon (Hutatsu logo — the asset file is still the upstream
+# Zangetsu mark; a Hutatsu logo is pending, see Hutatsu-exploration/REBRAND.md).
+# Regenerate with:
 #   dart run flutter_launcher_icons
 flutter_launcher_icons:
   image_path: "assets/icon/app_icon.png"
@@ -306,6 +308,7 @@ flutter:
     - assets/icon/preview_default.png
     - assets/icon/preview_classic.png
     # New Zangetsu mark (black bg keyed out) — for the mode-switch transition.
+    # Hutatsu rebrand: asset is still the upstream mark; needs a Hutatsu mark.
     - assets/icon/logo_mark.png
     # Metadata provider marks, from each service's own site, for the switcher
     # sheet. The sheet falls back to initials if one ever fails to decode.
