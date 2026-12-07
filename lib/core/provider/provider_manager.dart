@@ -158,25 +158,18 @@ class _JsHost {
   // without the handler the invoke throws and we fall back to a plain request.
   static const MethodChannel _cf = MethodChannel('zangetsu/cloudstream');
 
-  /// The novel path's OkHttp lane — see [_retryOverNative].
-  static const MethodChannel _novelHttp = MethodChannel('zangetsu/novel_http');
   final Map<String, String> _cfCookie = {}; // host -> cf_clearance cookie(s)
-  final Map<String, String> _cfUa = {}; // host -> the solving User-Agent
   // Persists solved clearances across restarts so a JS source cleared once
   // doesn't re-pop the "Verifying…" solver every fresh session (the CS path gets
   // this for free via the CookieManager jar; the Dart Dio client does not).
   final CfClearanceStore _cfStore = CfClearanceStore();
-  bool _cfRestored = false; // hydrate the in-memory maps from disk once, lazily
   // Negative cache: hosts where a solve just failed (e.g. a dead/parked domain
-  // that never yields a clearance cookie). Without this, every browser:true
-  // request re-runs the ~30s WebView solve and the app hangs for minutes. We
-  // attempt at most once per host per [_cfFailTtlMs], then fall through to a
-  // plain request so the provider fails fast instead of looping the solver.
+  // that never yields a clearance cookie). NOTE (2026-12-08, CI fix): the
+  // cool-off check that read this map (_cfRecentlyFailed + _cfFailTtlMs) was
+  // removed with the OWNER-DISABLED Cloudflare helpers — the map is still
+  // written by _solveCfImpl, but nothing consults it until that handling is
+  // restored (see the OWNER-DISABLED note in _onFetch).
   final Map<String, int> _cfFailedAt = {}; // host -> ms of last failed solve
-  // 30 min: a source we can't clear (e.g. an interactive/Turnstile challenge)
-  // must NOT re-pop the solver every couple of minutes — that's the "verifying
-  // again and again" the user sees. One attempt, then leave it alone for a while.
-  static const int _cfFailTtlMs = 1800000; // 30 min
   // In-flight solves keyed by host: concurrent requests (e.g. getHome fetching
   // several pages at once) share ONE 30s WebView solve instead of each spawning
   // its own — otherwise a single page load fires N parallel solvers.
@@ -501,7 +494,12 @@ class _JsHost {
       // clearance, retry protocol blocks over the native lane, and solve +
       // replay real challenges. With them off, a challenged host's raw
       // challenge page is handed to the provider as content. To re-enable,
-      // uncomment the OWNER-DISABLED lines in this function.
+      // uncomment the OWNER-DISABLED lines in this function AND restore the
+      // helper methods they call (_ensureCfRestored, _applyCf,
+      // _looksLikeBlocked, _retryOverNative, _looksLikeCfChallenge,
+      // _cfRecentlyFailed, plus fields _cfRestored / _cfFailTtlMs / _cfUa /
+      // _novelHttp) from git history — they were removed 2026-12-08 because
+      // `dart analyze` flags them unused while the handling stays off.
       // _ensureCfRestored(); // reuse a clearance solved in a previous session
       // A cached clearance is attached; one is NOT solved for up front, even
       // when the provider asks via { browser: true }.
@@ -731,7 +729,6 @@ class _JsHost {
       if (cookie != null && cookie.isNotEmpty) {
         _cfCookie[host] = cookie;
         _cfFailedAt.remove(host); // solved → clear any negative-cache mark
-        if (ua != null && ua.isNotEmpty) _cfUa[host] = ua;
         _cfStore.remember(host, cookie, ua); // reuse across restarts
         CfSolveNeeded.clear(host); // whatever needed the solve can retry now
         debugPrint('[cf] solved $host (ua=${(ua ?? '').split(')').first})');
@@ -747,100 +744,12 @@ class _JsHost {
     }
   }
 
-  /// Hydrate the in-memory CF maps from the persistent store once, on first use.
-  /// Restored clearances are optimistic: a stale one is dropped + re-solved by
-  /// the fetch path, so this only saves a solve when a still-valid one exists.
-  void _ensureCfRestored() {
-    if (_cfRestored) return;
-    _cfRestored = true;
-    _cfStore.restore().forEach((host, e) {
-      _cfCookie.putIfAbsent(host, () => e.cookie);
-      final ua = e.ua;
-      if (ua != null && ua.isNotEmpty) _cfUa.putIfAbsent(host, () => ua);
-    });
-  }
-
-  /// True if a CF solve for [host] failed within the last [_cfFailTtlMs].
-  bool _cfRecentlyFailed(String host) {
-    final at = _cfFailedAt[host];
-    if (at == null) return false;
-    if (DateTime.now().millisecondsSinceEpoch - at < _cfFailTtlMs) return true;
-    _cfFailedAt.remove(host); // TTL elapsed → allow a fresh attempt
-    return false;
-  }
-
-  /// Merge the cached CF clearance into [hdr]. The cf_clearance cookie is bound
-  /// to the EXACT User-Agent that solved it, so when we have one we must FORCE
-  /// the solving UA — even over a UA the provider set — or Cloudflare 403s the
-  /// mismatch. Without a CF cookie we leave the provider's UA untouched.
-  void _applyCf(String host, Map<String, String> hdr) {
-    final cookie = _cfCookie[host];
-    final ua = _cfUa[host];
-    if (cookie != null) {
-      final existing = hdr['Cookie'] ?? hdr['cookie'];
-      hdr['Cookie'] = (existing == null || existing.isEmpty)
-          ? cookie
-          : '$existing; $cookie';
-      if (ua != null && ua.isNotEmpty) {
-        // Force the solving UA: drop any provider-set variant, then set ours.
-        hdr.remove('user-agent');
-        hdr['User-Agent'] = ua;
-      }
-    } else if (ua != null &&
-        hdr['User-Agent'] == null &&
-        hdr['user-agent'] == null) {
-      hdr['User-Agent'] = ua;
-    }
-  }
-
-  /// True when a response is a Cloudflare interstitial rather than real content.
-  bool _looksLikeBlocked(Response<dynamic> resp) => looksLikeCloudflareBlock(
-    resp.statusCode ?? 0,
-    resp.data?.toString() ?? '',
-  );
-
-  /// Repeat a blocked request on the native OkHttp lane, which speaks HTTP/2.
-  ///
-  /// Dio rides `dart:io HttpClient` (HTTP/1.1 only) and hosts like kwik.cx now
-  /// refuse that protocol outright. The novel path already carries an OkHttp
-  /// client for the same class of problem, so this borrows it rather than
-  /// standing up a second stack. Android-only; null on any failure, and the
-  /// caller then keeps the original response.
-  Future<Response<dynamic>?> _retryOverNative(
-    String url,
-    String method,
-    Map<String, String> headers,
-    dynamic body,
-  ) async {
-    try {
-      final res = await _novelHttp.invokeMapMethod<String, dynamic>('request', {
-        'url': url,
-        'method': method,
-        'headers': headers,
-        'body': body is String ? body : (body == null ? null : '$body'),
-      });
-      if (res == null) return null;
-      final status = res['status'] as int? ?? 0;
-      final rawHeaders = (res['headers'] as Map?) ?? const {};
-      return Response<dynamic>(
-        requestOptions: RequestOptions(path: url),
-        statusCode: status,
-        data: res['body'] as String? ?? '',
-        headers: Headers.fromMap({
-          for (final e in rawHeaders.entries) '${e.key}': ['${e.value}'],
-        }),
-      );
-    } catch (_) {
-      // No handler (iOS/desktop), or the lane failed. Keep what we had.
-      return null;
-    }
-  }
-
-  bool _looksLikeCfChallenge(Response<dynamic> resp) => looksLikeCfChallenge(
-    status: resp.statusCode ?? 0,
-    cfMitigated: resp.headers.value('cf-mitigated'),
-    body: resp.data?.toString() ?? '',
-  );
+  // NOTE (2026-12-08, CI fix): the OWNER-DISABLED Cloudflare helpers that
+  // lived here (_looksLikeBlocked, _retryOverNative, _looksLikeCfChallenge,
+  // plus _ensureCfRestored / _cfRecentlyFailed / _applyCf above) were removed
+  // — they were only called from the commented-out handling in _onFetch, so
+  // `dart analyze` flagged them unused. Restore them from git history to
+  // re-enable that handling (see the OWNER-DISABLED note in _onFetch).
 
   void _onCrypto(dynamic raw) {
     String? id;

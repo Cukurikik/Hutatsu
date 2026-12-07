@@ -136,7 +136,7 @@ class _FakeMyListStore implements MyListStore {
   noSuchMethod(Invocation i) => super.noSuchMethod(i);
   // Added with the on-demand resolver: SourceMatcher now asks whether a JS
   // provider is loaded before searching it. These fakes are already "loaded".
-  @override
+  // No @override: MyListStore does not declare ensureSourceLoaded.
   Future<bool> ensureSourceLoaded(String sourceId) async => true;
 
   @override
@@ -151,7 +151,7 @@ class _FakeListStatusStore implements ListStatusStore {
   noSuchMethod(Invocation i) => super.noSuchMethod(i);
   // Added with the on-demand resolver: SourceMatcher now asks whether a JS
   // provider is loaded before searching it. These fakes are already "loaded".
-  @override
+  // No @override: ListStatusStore does not declare ensureSourceLoaded.
   Future<bool> ensureSourceLoaded(String sourceId) async => true;
 
   @override
@@ -166,7 +166,7 @@ class _FakeResumeStore implements ResumeStore {
   noSuchMethod(Invocation i) => super.noSuchMethod(i);
   // Added with the on-demand resolver: SourceMatcher now asks whether a JS
   // provider is loaded before searching it. These fakes are already "loaded".
-  @override
+  // No @override: ResumeStore does not declare ensureSourceLoaded.
   Future<bool> ensureSourceLoaded(String sourceId) async => true;
 
   @override
@@ -298,7 +298,7 @@ class _FakeProviderRegistry implements ProviderRegistry {
   noSuchMethod(Invocation i) => super.noSuchMethod(i);
   // Added with the on-demand resolver: SourceMatcher now asks whether a JS
   // provider is loaded before searching it. These fakes are already "loaded".
-  @override
+  // No @override: ProviderRegistry does not declare ensureSourceLoaded.
   Future<bool> ensureSourceLoaded(String sourceId) async => true;
 
   @override
@@ -314,7 +314,7 @@ class _FakeCloudStreamManager extends ChangeNotifier
   noSuchMethod(Invocation i) => super.noSuchMethod(i);
   // Added with the on-demand resolver: SourceMatcher now asks whether a JS
   // provider is loaded before searching it. These fakes are already "loaded".
-  @override
+  // No @override: CloudStreamManager does not declare ensureSourceLoaded.
   Future<bool> ensureSourceLoaded(String sourceId) async => true;
 
   @override
@@ -332,7 +332,7 @@ class _FakeDownloadManager extends ChangeNotifier implements DownloadManager {
   noSuchMethod(Invocation i) => super.noSuchMethod(i);
   // Added with the on-demand resolver: SourceMatcher now asks whether a JS
   // provider is loaded before searching it. These fakes are already "loaded".
-  @override
+  // No @override: DownloadManager does not declare ensureSourceLoaded.
   Future<bool> ensureSourceLoaded(String sourceId) async => true;
 
   @override
