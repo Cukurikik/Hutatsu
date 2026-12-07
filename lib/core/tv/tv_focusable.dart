@@ -450,6 +450,20 @@ class _TvFocusableState extends State<TvFocusable> {
             onFocusChange: (f) {
               setState(() => _focused = f);
               if (f) {
+                // A focus notification can land while this element is already
+                // deactivated — e.g. the tree is torn down for the next tab
+                // while a pending focus change is applied, or a test pumps a
+                // new root while the old one still holds primary focus.
+                // Scrollable.ensureVisible looks up ancestors and throws
+                // ("Looking up a deactivated widget's ancestor is unsafe")
+                // on a deactivated element, and `mounted` stays true while
+                // deactivated, so gate on the render object instead: a
+                // detached (or absent) render object means there is no
+                // viewport left to scroll into. tvRevealInRow guards the
+                // same way internally; this check covers both branches.
+                if (!mounted) return;
+                final object = context.findRenderObject();
+                if (object == null || !object.attached) return;
                 final margin = widget.focusScrollEdgeMargin;
                 if (margin == null) {
                   Scrollable.ensureVisible(

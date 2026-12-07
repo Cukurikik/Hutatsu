@@ -225,15 +225,12 @@ void main() {
     AppText.fontFamily = 'Nunito';
     addTearDown(() => AppText.fontFamily = AppText.defaultFontFamily);
     final icons = FontLoader('MaterialIcons')
-      ..addFont(
-        Future.value(
-          ByteData.sublistView(
-            File(
-              '${Platform.environment['FLUTTER_ROOT'] ?? '../flutter'}/bin/cache/artifacts/material_fonts/materialicons-regular.otf',
-            ).readAsBytesSync(),
-          ),
-        ),
-      );
+      // The icon font bundled with the app (`uses-material-design: true`),
+      // not the SDK's copy: the file used to be read out of
+      // `$FLUTTER_ROOT/bin/cache/artifacts/material_fonts/`, which does not
+      // exist in the CI runner's Flutter install, so the test died before
+      // the golden ever rendered. Same load as tv_search_style_test.dart.
+      ..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf'));
     await icons.load();
     await tester.pumpWidget(
       RepaintBoundary(key: const Key('preview'), child: panel([], inTab: true)),

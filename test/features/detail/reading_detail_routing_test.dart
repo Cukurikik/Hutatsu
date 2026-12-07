@@ -129,6 +129,22 @@ class _FakeTitlePrefs extends TitlePrefsStore {
 
   @override
   Future<void> setCategory(String s, String u, String c) async {}
+
+  // _openPlayer reads these before any box is opened in this file's setUp
+  // (it only opens the ReaderPrefs / ChapterDownloadStore boxes). The fake
+  // inherits the real Hive-backed implementations otherwise, and
+  // Hive.box('title_prefs') throws "Box not found" on the first Play/Read
+  // tap — which is exactly how the 8 reading-routing tests failed in CI
+  // run #5 (title_prefs.dart:22 → hasStremioPreference → _openPlayer).
+  // An empty store is the right default here: no remembered preference.
+  @override
+  bool hasStremioPreference(String episodeUrl, String showUrl) => false;
+
+  @override
+  String? sourceLabel(String s, String u) => null;
+
+  @override
+  Future<void> setSourceLabel(String s, String u, String label) async {}
 }
 
 class _FakeMyListStore implements MyListStore {

@@ -17,6 +17,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
@@ -91,6 +92,17 @@ void main() {
       await Hive.box<String>(kMihonReposBoxName).clear();
       await Hive.box<dynamic>(MihonExtensionService.installedBoxName).clear();
       sl.registerSingleton<MihonManager>(MihonManager());
+      // `flutter test` runs no plugin registrant, so the real uninstall's
+      // fallback APK lookup (`getApplicationSupportDirectory()`) never
+      // answers on an unmocked channel and the manager removal after it
+      // never runs — the source silently stays installed. Mock it to the
+      // test temp dir, the same pattern as backup_screen_test.dart.
+      // (Cleared after each test by the framework, so this is per-test.)
+      TestWidgetsFlutterBinding.ensureInitialized().defaultBinaryMessenger
+          .setMockMethodCallHandler(
+            const MethodChannel('plugins.flutter.io/path_provider'),
+            (call) async => tempDir.path,
+          );
     });
 
     tearDown(() async => sl.reset());

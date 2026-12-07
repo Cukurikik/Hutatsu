@@ -51,6 +51,31 @@ jobs:
         # reported but must not block CI; warnings and errors still fail.
         run: flutter analyze --no-fatal-infos
 
+      - name: Provide QuickJS native library for tests
+        # `flutter test` runs the Dart VM on the host, where no plugin native
+        # code is ever built — so flutter_js's FFI loader cannot find
+        # libquickjs_c_bridge_plugin.so and every test that touches the JS
+        # engine fails (run #5: 29 tests, all through
+        # flutter_js lib/quickjs/ffi.dart _qjsLib). flutter_js documents its
+        # own test hook for this: under `flutter test` it opens
+        # $LIBQUICKJSC_TEST_PATH when set (lib/quickjs/ffi.dart).
+        # The .so is a PREBUILT binary shipped inside the published
+        # flutter_js package (linux/shared/ — the plugin's CMakeLists only
+        # copies it into the app bundle), so no compilation is needed and no
+        # URL is guessed: resolve it from the pub cache that `flutter pub
+        # get` just populated. Deliberately NOT `flutter build linux`: the
+        # repo has no linux/ runner, and a full Linux desktop build would
+        # also have to compile every other plugin.
+        run: |
+          SO=$(find "${PUB_CACHE:-$HOME/.pub-cache}/hosted/pub.dev" -path 'flutter_js-*/linux/shared/libquickjs_c_bridge_plugin.so' -print -quit)
+          if [ -z "$SO" ] || [ ! -f "$SO" ]; then
+            echo "::error::libquickjs_c_bridge_plugin.so not found under ${PUB_CACHE:-$HOME/.pub-cache}/hosted/pub.dev/flutter_js-*/linux/shared/"
+            exit 1
+          fi
+          echo "QuickJS bridge for tests: $SO"
+          ls -l "$SO"
+          echo "LIBQUICKJSC_TEST_PATH=$SO" >> "$GITHUB_ENV"
+
       - name: Test
         # 681 *_test.dart files under test/ (unit + widget tests, run with
         # flutter_test on the host — no device, emulator, or GPU needed).

@@ -30,9 +30,11 @@ import 'package:watch_app/core/models/media_item.dart';
 import 'package:watch_app/core/playback/list_status_store.dart';
 import 'package:watch_app/core/playback/my_list.dart';
 import 'package:watch_app/core/playback/playback_prefs.dart';
+import 'package:watch_app/core/playback/resume_store.dart';
 import 'package:watch_app/core/playback/search_history.dart';
 import 'package:watch_app/core/playback/search_prefs.dart';
 import 'package:watch_app/core/playback/search_source_prefs.dart';
+import 'package:watch_app/core/playback/series_groups.dart';
 import 'package:watch_app/core/profiles/profile_shell_scope.dart';
 import 'package:watch_app/core/profiles/viewer_profile.dart';
 import 'package:watch_app/features/profiles/viewer_profiles_screen.dart';
@@ -141,6 +143,13 @@ class _FakeSearchPrefs extends ChangeNotifier implements SearchPrefs {
 
   @override
   SearchLayout get layout => SearchLayout.vertical;
+
+  // The TV search (_newSearch) and the Settings "Search style" entry read
+  // this; the fake had no getter, so both threw NoSuchMethodError in the TV
+  // shell test (CI run #5). 'new' is the production default
+  // (SearchPrefs.tvSearchStyle).
+  @override
+  String get tvSearchStyle => 'new';
 
   @override
   String? get contentFilterName => null;
@@ -278,6 +287,39 @@ class _FakeDownloadPrefs extends DownloadPrefs {
   bool get keepPrivate => false;
 }
 
+/// MyListScreen builds a MyListCubit from these three stores, and the TV
+/// Downloads tab reads the resume store — neither was registered in this
+/// file's setUp, so the TV shell test failed with "SeriesGroupStore is not
+/// registered" (my_list_screen.dart:104) and "ResumeStore is not registered"
+/// (downloads_screen.dart:356), and 'phone dock mounts tabs' failed with
+/// "type 'Null' is not a subtype of type 'MyListCubit'" when the provider
+/// whose create() threw was disposed (CI run #5). Same fakes as
+/// root_shell_tv_test.dart / reading_detail_routing_test.dart.
+class _FakeSeriesGroupStore implements SeriesGroupStore {
+  @override
+  final ValueNotifier<int> revision = ValueNotifier<int>(0);
+  @override
+  List<SeriesGroup> all() => const [];
+  @override
+  SeriesGroup? groupOf(String key) => null;
+  @override
+  Future<void> purgeTitle(String key) async {}
+  @override
+  noSuchMethod(Invocation i) => super.noSuchMethod(i);
+}
+
+class _FakeResumeStore implements ResumeStore {
+  @override
+  noSuchMethod(Invocation i) => super.noSuchMethod(i);
+  // Added with the on-demand resolver: SourceMatcher now asks whether a JS
+  // provider is loaded before searching it. These fakes are already "loaded".
+  // No @override: ResumeStore does not declare ensureSourceLoaded.
+  Future<bool> ensureSourceLoaded(String sourceId) async => true;
+
+  @override
+  ResumeMark? get(String sourceId, String showId, String episodeId) => null;
+}
+
 /// [ScheduleScreen] (built eagerly by both shells' IndexedStack) creates a
 /// ScheduleCubit that calls these on `..load()`. Override with immediate
 /// empty results so no real Dio call happens — the nav test only cares that
@@ -363,6 +405,13 @@ void main() {
     final fakeRepo = _FakeSourceRepository();
     activeSource = ActiveSourceCubit();
     authCubit = AuthCubit(SupabaseService());
+    // AuthCubit starts in AuthStatus.unknown, and ViewerProfileHomeScreen
+    // shows an indeterminate CircularProgressIndicator while unknown — which
+    // never settles, so any pumpAndSettle after visiting the Profile tab
+    // times out (CI run #5: 'the phone Profile tab opens the viewer
+    // overview'). Resolve it the way production startup does: signed out.
+    // (root_shell_tv_test.dart emits a resolved state the same way.)
+    authCubit.emit(const AuthState(status: AuthStatus.unauthenticated));
     // This suite reuses a fixed on-disk Hive dir (not a fresh temp dir) across
     // runs, so a mode persisted by an earlier run would otherwise leak in here
     // and start tests in the wrong mode.
@@ -390,6 +439,8 @@ void main() {
     sl.registerSingleton<SourceRepository>(fakeRepo);
     sl.registerSingleton<CatalogueRepository>(fakeRepo);
     sl.registerSingleton<MyListStore>(_FakeMyListStore());
+    sl.registerSingleton<SeriesGroupStore>(_FakeSeriesGroupStore());
+    sl.registerSingleton<ResumeStore>(_FakeResumeStore());
     sl.registerSingleton<SearchHistory>(_FakeSearchHistory());
     sl.registerSingleton<SearchPrefs>(_FakeSearchPrefs());
     sl.registerSingleton<SearchSourcePrefs>(_FakeSearchSourcePrefs());
@@ -606,6 +657,25 @@ void main() {
   // purely visual change quietly broke, and would break again:
   testWidgets('every dock tab keeps a tappable box and a name', (tester) async {
     sl.registerSingleton<AppMode>(const AppMode(isTv: false));
+    // This test is about the classic floating dock (dockPill, FakeFrost):
+    // NavPrefs defaults to the liquid tab bar, which has no dockPill at
+    // all, so the bare lookup found 0 widgets in CI run #5. Pin the style
+    // to dock for this test (same runAsync + init pattern as the Stremio
+    // style loop above) and restore liquid afterwards — the nav_prefs box
+    // lives in this file's shared on-disk Hive dir, so a leak would flip
+    // every later test in this file to the classic dock.
+    final nav = NavPrefs();
+    sl.registerSingleton<NavPrefs>(nav);
+    await tester.runAsync(() async {
+      await NavPrefs.init();
+      await nav.setStyle(NavBarStyle.dock);
+    });
+    addTearDown(() async {
+      await tester.runAsync(() async {
+        await NavPrefs.init();
+        await nav.setStyle(NavBarStyle.liquid);
+      });
+    });
     await tester.pumpWidget(wrap(const RootShell()));
     await tester.pumpAndSettle();
 

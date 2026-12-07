@@ -932,6 +932,13 @@ void main() {
         await tester.pumpWidget(const SizedBox());
         await Future<void>.delayed(const Duration(milliseconds: 50));
       });
+      // flutter_cache_manager schedules a 10 s cleanup timer
+      // (CacheStore._scheduleCleanup) on the first page-image cache read.
+      // A test that pumps less than 10 s of fake time in total leaves it
+      // pending and fails the binding's no-pending-timers check at test
+      // end. The reader is already disposed here, so nothing can schedule
+      // another one while this drains.
+      await tester.pump(const Duration(seconds: 11));
     }
 
     testWidgets('a chapter with no pages says so instead of going black', (

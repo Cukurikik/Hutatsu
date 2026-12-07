@@ -22,6 +22,7 @@ import 'package:watch_app/core/provider/provider_registry.dart';
 import 'package:watch_app/core/state/active_source_cubit.dart';
 import 'package:watch_app/core/supabase/supabase_service.dart';
 import 'package:watch_app/core/locale/locale_controller.dart';
+import 'package:watch_app/core/mode/content_mode_cubit.dart';
 import 'package:watch_app/core/theme/theme_controller.dart';
 import 'package:watch_app/core/tracker/mal_service.dart';
 import 'package:watch_app/core/tracker/simkl_service.dart';
@@ -130,6 +131,7 @@ void _mockPathProvider(WidgetTester tester) {
 
 void main() {
   late ActiveSourceCubit activeCubit;
+  late ContentModeCubit modeCubit;
   late Directory _hiveDir;
 
   setUp(() async {
@@ -157,9 +159,16 @@ void main() {
       ..registerSingleton<ReaderPrefs>(ReaderPrefs());
     sl.registerSingleton<ViewerProfileStore>(ViewerProfileStore());
     activeCubit = ActiveSourceCubit();
+    // SettingsScreen reads the content mode straight from GetIt
+    // (_buildSettingsEntries gates the "choose link first" row on anime mode,
+    // and the metadata row reads it on tap) — the injector registers this in
+    // production, so the test setup must too.
+    modeCubit = await ContentModeCubit.create(activeCubit);
+    sl.registerSingleton<ContentModeCubit>(modeCubit);
   });
 
   tearDown(() async {
+    await modeCubit.close();
     await activeCubit.close();
     await GetIt.instance.reset();
     await Hive.deleteFromDisk();

@@ -72,9 +72,18 @@ class ShareLink {
 
   /// Parse a `hutatsu://open?s=…&u=…` deep link into a [MediaItem], or null
   /// when [uri] is not an open-link or is missing the source/url.
+  ///
+  /// The legacy `zangetsu://open` scheme is still accepted, the same way
+  /// PairLink accepts both schemes: the manifest keeps it as the legacy
+  /// fallback for links shared by older builds, and the open page used to
+  /// redirect there, so refusing it drops shared titles the OS still
+  /// delivers. Tracker OAuth redirects are unaffected — they use other hosts.
   static MediaItem? parse(Uri uri) {
-    if (uri.scheme != Environment.openLinkScheme ||
-        uri.host != Environment.openLinkHost) {
+    final isOpenLink =
+        (uri.scheme == Environment.openLinkScheme ||
+            uri.scheme == Environment.trackerRedirectScheme) &&
+        uri.host == Environment.openLinkHost;
+    if (!isOpenLink) {
       return null;
     }
     final q = uri.queryParameters;

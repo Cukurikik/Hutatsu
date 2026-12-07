@@ -172,7 +172,13 @@ void main() {
     });
 
     test('another phone\'s unsubscribe removes it here', () async {
-      await subs.add(sub('a', at: 1000));
+      // `put`, not `add`: the point is a subscription stamped long ago
+      // (updatedAt 1000), so the account's later deletion wins. `add`
+      // re-stamps with the wall clock (today), which is NEWER than the
+      // deletion and would rightly win instead — that is what made this
+      // test see the show survive. Same pattern as the "subscribing AFTER"
+      // test below, which also plants its timestamp with `put`.
+      await subs.put(sub('a', at: 1000));
       final sync = make();
       await sync.reconcile();
       cloud.subs.values.single['deleted_at'] = '2026-11-29T13:00:00.000Z';

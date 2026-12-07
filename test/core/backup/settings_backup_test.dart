@@ -139,6 +139,9 @@ void _driftGuard() {
       'episode_meta': 'cache',
       'cf_clearance': 'cache',
       'genre_catalog': 'cache',
+      // Legacy name only: StremioHomeCache moved to files and deletes this
+      // box on sight, so there is nothing to restore from it.
+      'stremio_home_cache': 'legacy cache box, deleted on sight',
       // Icon URLs picked back up the next time a repo index is read.
       'source_icons': 'cache',
       'source_health': 'transient',

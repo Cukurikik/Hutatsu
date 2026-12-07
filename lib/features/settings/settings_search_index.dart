@@ -430,6 +430,14 @@ final settingsLeaves = <SettingsLeaf>[
   ),
 
   SettingsLeaf(LeafParent.reader, (l) => l.showPageNumber),
+  // Rendered twice under the same title (manga row + the novel row shown
+  // when novel pagination is on); one leaf covers both, the index matches
+  // by title.
+  SettingsLeaf(
+    LeafParent.reader,
+    (l) => l.paperPageTurn,
+    keywords: 'paper turn flip page curl animation single-page',
+  ),
   SettingsLeaf(LeafParent.reader, (l) => l.mangaTranslationSettings),
   SettingsLeaf(LeafParent.reader, (l) => l.mangaTranslationAppearance),
 

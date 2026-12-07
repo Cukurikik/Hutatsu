@@ -112,8 +112,16 @@ class _InProcessEngine implements JsEngine {
       _rt = _buildRuntime(xhr: true, polling: polling, onChannel: _onChannel);
       _ready.complete();
     } catch (e) {
-      _dead = e;
-      _ready.completeError(e);
+      // Normalise: a bootstrap failure is a broken JS engine, and every
+      // consumer of `ready` (ProviderManager.load, and loadAll's per-entry
+      // skip) speaks JsRuntimeException — the raw error from the FFI loader
+      // (ArgumentError when libquickjs_c_bridge_plugin.so is missing) must
+      // not leak out as a different type. The isolate engine already wraps
+      // its boot error the same way (see _fail).
+      _dead = e is JsRuntimeException
+          ? e
+          : JsRuntimeException('JS engine failed to start: $e');
+      _ready.completeError(_dead!);
       // Nothing may ever await `ready` — keep the error from going unhandled.
       _ready.future.catchError((_) {});
     }
@@ -295,7 +303,13 @@ class _IsolateEngine implements JsEngine {
         errorsAreFatal: false,
       );
     } catch (e) {
-      _fail(e);
+      // Same normalisation as _InProcessEngine: an engine that could not
+      // start reports JsRuntimeException, never the raw spawn error.
+      _fail(
+        e is JsRuntimeException
+            ? e
+            : JsRuntimeException('JS engine failed to start: $e'),
+      );
     }
   }
 

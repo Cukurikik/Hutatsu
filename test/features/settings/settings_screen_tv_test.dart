@@ -23,6 +23,7 @@ import 'package:watch_app/core/anilist/anilist_service.dart';
 import 'package:watch_app/core/app_mode.dart';
 import 'package:watch_app/core/download/download_prefs.dart';
 import 'package:watch_app/core/locale/locale_controller.dart';
+import 'package:watch_app/core/mode/content_mode_cubit.dart';
 import 'package:watch_app/core/playback/playback_prefs.dart';
 import 'package:watch_app/core/playback/search_prefs.dart';
 import 'package:watch_app/core/profiles/viewer_profile.dart';
@@ -148,6 +149,7 @@ Widget _buildUnderTest({
 
 void main() {
   late ActiveSourceCubit activeCubit;
+  late ContentModeCubit modeCubit;
   late Directory hiveDir;
 
   setUp(() async {
@@ -157,9 +159,16 @@ void main() {
     await LocaleController.init();
     await _registerStubs();
     activeCubit = ActiveSourceCubit();
+    // SettingsScreen reads the content mode straight from GetIt
+    // (_buildSettingsEntries gates the "choose link first" row on anime mode,
+    // and the metadata row reads it on tap) — the injector registers this in
+    // production, so the test setup must too. TV always restores anime.
+    modeCubit = await ContentModeCubit.create(activeCubit);
+    GetIt.instance.registerSingleton<ContentModeCubit>(modeCubit);
   });
 
   tearDown(() async {
+    await modeCubit.close();
     await activeCubit.close();
     await GetIt.instance.reset();
     await Hive.close();

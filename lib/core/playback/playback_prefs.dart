@@ -642,11 +642,14 @@ class PlaybackPrefs {
 
   int get phoneNativeCacheMb {
     final value = _box.get('phoneNativeCacheMb');
-    return value is num && value.isFinite ? value.toInt().clamp(32, 2000) : 128;
+    // Same 512 MiB ceiling as the custom buffer memory below: the native
+    // cache lives in the same bounded memory as the player's target buffer,
+    // so a stored or written value above it is unsafe, not a bigger cache.
+    return value is num && value.isFinite ? value.toInt().clamp(32, 512) : 128;
   }
 
   Future<void> setPhoneNativeCacheMb(int value) =>
-      _box.put('phoneNativeCacheMb', value.clamp(32, 2000));
+      _box.put('phoneNativeCacheMb', value.clamp(32, 512));
 
   int get phoneDiskCacheGb {
     final value = _box.get('phoneDiskCacheGb');
