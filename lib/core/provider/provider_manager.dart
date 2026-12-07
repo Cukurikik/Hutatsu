@@ -2,7 +2,6 @@ import '../profiles/profile_sources.dart';
 import '../ui/global_messenger.dart';
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io' show Platform;
 
 import 'package:flutter/foundation.dart';
 
@@ -486,8 +485,9 @@ class _JsHost {
       // The JS bootstrap tags every fetch with its caller's __src: a real
       // provider's sourceId, or 'ex:<extractorId>' for an extractor call —
       // the latter names no installed source, so it's not a useful key here.
-      final src = (payload['__src'] as String?) ?? '';
-      final srcId = (src.isEmpty || src.startsWith('ex:')) ? null : src;
+      // (The __src-derived source id and the request host were only consumed
+      // by the OWNER-DISABLED Cloudflare handling below, so they are not
+      // read here while that handling stays off.)
       final method = (payload['method'] as String?) ?? 'GET';
       final headers =
           (payload['headers'] as Map?)?.cast<String, dynamic>() ?? {};
@@ -495,7 +495,6 @@ class _JsHost {
       final tMs = (payload['timeoutMs'] as num?)?.toInt() ?? 0;
       final follow = payload['followRedirects'] != false;
       final wantCf = payload['browser'] == true || payload['cf'] == true;
-      final host = Uri.parse(url).host;
       final hdr = headers.map((k, v) => MapEntry(k, v.toString()));
       // OWNER-DISABLED 2026-10-03: Zangetsu-provider Cloudflare handling is
       // off (owner request). The lines below used to attach a cached

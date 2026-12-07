@@ -230,7 +230,7 @@ class _FakeMalService extends ChangeNotifier implements MalService {
   noSuchMethod(Invocation i) => super.noSuchMethod(i);
   // Added with the on-demand resolver: SourceMatcher now asks whether a JS
   // provider is loaded before searching it. These fakes are already "loaded".
-  @override
+  // No @override: MalService does not declare ensureSourceLoaded.
   Future<bool> ensureSourceLoaded(String sourceId) async => true;
 
   @override
@@ -251,7 +251,7 @@ class _FakeSimklService extends ChangeNotifier implements SimklService {
   noSuchMethod(Invocation i) => super.noSuchMethod(i);
   // Added with the on-demand resolver: SourceMatcher now asks whether a JS
   // provider is loaded before searching it. These fakes are already "loaded".
-  @override
+  // No @override: SimklService does not declare ensureSourceLoaded.
   Future<bool> ensureSourceLoaded(String sourceId) async => true;
 
   @override
@@ -1032,7 +1032,7 @@ class _FiltersRepo implements MetadataRepository {
   noSuchMethod(Invocation i) => super.noSuchMethod(i);
   // Added with the on-demand resolver: SourceMatcher now asks whether a JS
   // provider is loaded before searching it. These fakes are already "loaded".
-  @override
+  // No @override: MetadataRepository does not declare ensureSourceLoaded.
   Future<bool> ensureSourceLoaded(String sourceId) async => true;
 }
 

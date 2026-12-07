@@ -96,11 +96,12 @@ class OpenLinkService {
   void _openRemote(Uri uri, [int attempt = 0]) {
     final nav = rootNavigatorKey.currentState;
     if (nav == null) {
-      if (attempt < 30)
+      if (attempt < 30) {
         Future.delayed(
           const Duration(milliseconds: 250),
           () => _openRemote(uri, attempt + 1),
         );
+      }
       return;
     }
     nav.push(
