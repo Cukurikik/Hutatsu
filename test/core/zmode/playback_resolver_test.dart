@@ -23,15 +23,11 @@ class _SweepSrc implements SourceRepository {
   _SweepSrc({
     required this.aEps,
     required this.bEps,
-    this.aStreams = const [VideoSource(url: 'https://a/stream')],
-    this.bStreams = const [VideoSource(url: 'https://b/stream')],
     this.hangs = const <String>{},
   });
 
   final List<Episode> aEps;
   final List<Episode> bEps;
-  final List<VideoSource> aStreams;
-  final List<VideoSource> bStreams;
 
   /// Sources whose episode call never answers — a real one measured 38s.
   final Set<String> hangs;
@@ -87,8 +83,8 @@ class _SweepSrc implements SourceRepository {
   @override
   Future<List<VideoSource>> sources(String episodeUrl, {String? sourceId, bool fast = false}) async {
     log.add('sources:$episodeUrl:$sourceId');
-    if (sourceId == 'src-a') return aStreams;
-    if (sourceId == 'src-b') return bStreams;
+    if (sourceId == 'src-a') return const [VideoSource(url: 'https://a/stream')];
+    if (sourceId == 'src-b') return const [VideoSource(url: 'https://b/stream')];
     return const [];
   }
 }

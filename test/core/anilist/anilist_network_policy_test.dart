@@ -9,11 +9,17 @@ import 'package:watch_app/core/anilist/anilist_network_policy.dart';
 
 /// The handler completes a Future with the rejection; nothing awaits it here,
 /// and an unconsumed error future fails the test on its own.
-ErrorInterceptorHandler _errHandler() {
-  final h = ErrorInterceptorHandler();
-  h.future.ignore();
-  return h;
+///
+/// `future` is protected on the handler's base class, so it may only be
+/// touched from inside a subclass — this one swallows the rejection future
+/// in its constructor.
+class _IgnoringErrorHandler extends ErrorInterceptorHandler {
+  _IgnoringErrorHandler() {
+    future.ignore();
+  }
 }
+
+ErrorInterceptorHandler _errHandler() => _IgnoringErrorHandler();
 
 RequestOptions _req({String host = AniListNetworkPolicy.host}) =>
     RequestOptions(path: 'https://$host/', baseUrl: 'https://$host');

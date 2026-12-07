@@ -500,8 +500,7 @@ void main() {
       await tester.pumpAndSettle();
 
       final rail = find.byWidgetPredicate(
-        (w) =>
-            w is Focus && (w as Focus).focusNode?.debugLabel == 'tv-rail-scope',
+        (w) => w is Focus && w.focusNode?.debugLabel == 'tv-rail-scope',
       );
       final settingsInRail = find.descendant(
         of: rail,
