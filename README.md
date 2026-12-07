@@ -6,8 +6,6 @@
   <img src="assets/brand/zangetsu-logo-for-light.png" width="470" alt="Hutatsu" />
 </picture>
 
-> **Hutatsu is a fork of [Zangetsu](https://github.com/Spyou/Zangetsu) by Krishna Vishwakarma (Spyou), rebranded under the GPL-3.0 license. Upstream is credited in full below and in NOTICE.md.**
-
 **Track. Search. Sync. Organize.**
 
 ### A modern, open-source app for anime, movies, manga & light novels — on Android, TV and iOS
@@ -31,10 +29,6 @@
 ![Platform](https://img.shields.io/badge/iOS-000000?style=for-the-badge&logo=apple&logoColor=white)
 ![Flutter](https://img.shields.io/badge/Built%20with-Flutter-02569B?style=for-the-badge&logo=flutter&logoColor=white)
 ![Dart](https://img.shields.io/badge/Dart-0175C2?style=for-the-badge&logo=dart&logoColor=white)
-
-<br/>
-
-<a href="https://trendshift.io/repositories/62725" target="_blank"><img src="https://trendshift.io/api/badge/repositories/62725" alt="Spyou%2FZangetsu | Trendshift" width="250" height="55"/></a>
 
 <br/>
 
@@ -63,7 +57,7 @@
 
 ## 🎬 Overview
 
-Hutatsu is a modern, open-source app for keeping anime, movies, series, manga and light novels in one place. It is a fork of [Zangetsu](https://github.com/Spyou/Zangetsu).
+Hutatsu is a modern, open-source app for keeping anime, movies, series, manga and light novels in one place.
 
 It has three modes — **Streaming**, **Manga** and **Novel** — each with its own sources and its own reader or player, plus a full **Android TV** interface built for a remote rather than a touchscreen.
 
@@ -184,24 +178,6 @@ Join the <a href="https://discord.gg/hey6vz9kg6">Discord server</a> or open an <
 <a href="https://discord.gg/hey6vz9kg6">
   <img src="https://img.shields.io/badge/Discord-Join%20the%20Server-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Discord"/>
 </a>
-<a href="https://www.reddit.com/r/ZangetsuOfficial/s/JgDHfIOlIT">
-  <img src="https://img.shields.io/badge/Reddit-Join%20the%20Community-FF4500?style=for-the-badge&logo=reddit&logoColor=white" alt="Reddit"/>
-</a>
-<a href="https://t.me/ZangetsuStream">
-  <img src="https://img.shields.io/badge/Telegram-Join%20the%20Channel-26A5E4?style=for-the-badge&logo=telegram&logoColor=white" alt="Telegram"/>
-</a>
-
-</div>
-
----
-
-## 👀 Visitors
-
-<div align="center">
-
-<a href="https://count.getloli.com/">
-  <img src="https://count.getloli.com/@Zangetsu?name=zangetsu&theme=rule34&padding=8&offset=0&align=top&scale=1&pixelated=1&darkmode=auto" alt="Visitor count"/>
-</a>
 
 </div>
 
@@ -209,7 +185,7 @@ Join the <a href="https://discord.gg/hey6vz9kg6">Discord server</a> or open an <
 
 ## 🙏 Acknowledgments
 
-A heartfelt thank you to everyone who has contributed to the development of Hutatsu and its upstream, Zangetsu. Your time, effort, feedback, and support help keep the project moving forward.
+A heartfelt thank you to everyone who has contributed to the development of Hutatsu. Your time, effort, feedback, and support help keep the project moving forward.
 
 <div align="center">
 
@@ -229,9 +205,7 @@ A heartfelt thank you to everyone who has contributed to the development of Huta
 
 ## 📜 License
 
-Copyright © 2026 **Krishna Vishwakarma** (upstream Zangetsu)
-
-Hutatsu is a fork of Zangetsu, licensed under the **[GNU GPL-3.0](LICENSE)**. See the included license file for the complete terms.
+Hutatsu is licensed under the **[GNU GPL-3.0](LICENSE)**. See the included license file for the complete terms. Third-party attributions are in NOTICE.md.
 
 <div align="center">
 
