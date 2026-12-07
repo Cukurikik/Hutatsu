@@ -1,9 +1,9 @@
 <div align="center">
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/brand/zangetsu-logo-for-dark.png">
-  <source media="(prefers-color-scheme: light)" srcset="assets/brand/zangetsu-logo-for-light.png">
-  <img src="assets/brand/zangetsu-logo-for-light.png" width="470" alt="Hutatsu" />
+  <source media="(prefers-color-scheme: dark)" srcset="assets/brand/hutatsu-logo-for-dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="assets/brand/hutatsu-logo-for-light.png">
+  <img src="assets/brand/hutatsu-logo-for-light.png" width="470" alt="Hutatsu" />
 </picture>
 
 **Track. Search. Sync. Organize.**

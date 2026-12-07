@@ -1,0 +1,74 @@
+name: CI
+
+# Push-triggered CI. The repo previously had no workflow that ran on push
+# (see Hutatsu-exploration/CI-REBRAND.md): nightly.yml only runs on a cron
+# and workflow_dispatch, and the two Codeberg workflows are skipped in this
+# fork. This workflow is the first proof of build/test for every push to main.
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.44.7"
+          channel: stable
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Analyze
+        run: flutter analyze
+
+      - name: Test
+        # 681 *_test.dart files under test/ (unit + widget tests, run with
+        # flutter_test on the host — no device, emulator, or GPU needed).
+        # The only golden test is test/companion_settings_test.dart
+        # (goldens/remote*.png); if it flakes on CI font rendering, fix the
+        # golden, never --exclude it. JS provider tests (js_harness/) and
+        # Python bridge tests (server/sync/test_*.py) are NOT run here —
+        # see "not included" notes in the workflow report.
+        run: flutter test
+
+      - name: Build debug APK
+        # The proprietary Discord SDK is gitignored, so CI builds without it.
+        # Unlike nightly.yml, HUTATSU_NIGHTLY is NOT set here: it would add
+        # the ".nightly" applicationIdSuffix, and this workflow must verify
+        # the real rebrand package com.hutatsu.app (see
+        # android/app/build.gradle.kts).
+        env:
+          HUTATSU_NO_DISCORD: "1"
+        run: flutter build apk --debug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: hutatsu-ci-debug
+          path: build/app/outputs/flutter-apk/app-debug.apk
+          retention-days: 14
