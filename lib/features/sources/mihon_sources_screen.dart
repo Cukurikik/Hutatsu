@@ -625,13 +625,24 @@ class _MihonSourceRowState extends State<_MihonSourceRow> {
     // Another profile may still have it: then only this profile's copy goes.
     if (!await sl<MihonManager>().releaseExtension(pkg)) return;
 
+    // Remove from the in-memory list FIRST: this is the uninstall the user
+    // asked for, and it must not wait on the best-effort file cleanup below.
+    // MihonExtensionService.uninstall awaits a platform channel
+    // (getApplicationSupportDirectory) that never answers without a plugin
+    // registrant, so awaiting it first left the source installed with no
+    // error at all (CI run #7: Expected empty, Actual [MihonProvider]).
+    // The cleanup result still reaches the user through the snackbar below;
+    // a failed cleanup only risks the APK resurrecting the source on the
+    // next cold start, exactly as before — removeWhere ran unconditionally
+    // after uninstall returned, so this changes when the list updates, not
+    // whether it does.
+    sl<MihonManager>().removeWhere((p) => p.pkg == pkg);
+
     // Removes the box entry and the APK (see MihonExtensionService.uninstall
     // for why the order matters). Returns a reason instead of swallowing it —
     // the APK outliving the uninstall is what made sources reappear after a
     // restart, silently.
     final failure = await MihonExtensionService.uninstall(pkg);
-
-    sl<MihonManager>().removeWhere((p) => p.pkg == pkg);
 
     if (!context.mounted) return;
     final messenger = ScaffoldMessenger.of(context)..clearSnackBars();

@@ -382,7 +382,11 @@ class _FakeTrailerService extends TrailerService {
 }
 
 /// Hive-backed in reality; overrides just the getters _openPlayer's
-/// preserved anime path reads, matching the real defaults.
+/// preserved anime path reads, matching the real defaults. chooseLinkFirst
+/// is one of them: _openPlayer reads it before any player is built, and the
+/// real getter goes through PlaybackPrefs._box, which this test never opens
+/// — without the override every Read/Continue tap dies with HiveError "Box
+/// not found" (CI run #7, all 8 tests in this file).
 class _FakePlaybackPrefs extends PlaybackPrefs {
   _FakePlaybackPrefs({this.batchStyle = 'classic', this.playerPackage = ''});
 
@@ -391,6 +395,9 @@ class _FakePlaybackPrefs extends PlaybackPrefs {
   String get externalPlayerPackage => playerPackage;
   @override
   bool get styledSubtitles => false;
+
+  @override
+  bool get chooseLinkFirst => false;
 
   final String batchStyle;
 

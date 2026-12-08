@@ -37,6 +37,7 @@ import 'package:watch_app/core/playback/search_source_prefs.dart';
 import 'package:watch_app/core/playback/series_groups.dart';
 import 'package:watch_app/core/profiles/profile_shell_scope.dart';
 import 'package:watch_app/core/profiles/viewer_profile.dart';
+import 'package:watch_app/core/profiles/viewer_profile_avatar.dart';
 import 'package:watch_app/features/profiles/viewer_profiles_screen.dart';
 import 'package:watch_app/features/profiles/viewer_profile_home_screen.dart';
 import 'package:watch_app/core/provider/cloudstream_provider.dart';
@@ -434,6 +435,12 @@ void main() {
 
     sl.registerSingleton<HomeCubit>(HomeCubit(fakeRepo));
     sl.registerSingleton<ContentModeCubit>(contentMode);
+    // Search on TV reads the cubit out of GetIt (search_screen_tv's
+    // _sourcesBadge → _allSourcesOn), not out of the widget tree — without
+    // this the TV shell test dies with "ActiveSourceCubit is not registered
+    // inside GetIt" (CI run #7). Same instance the tree gets via
+    // BlocProvider.value in wrap(), so no second cubit is created.
+    sl.registerSingleton<ActiveSourceCubit>(activeSource);
     sl.registerSingleton<PlaybackPrefs>(PlaybackPrefs());
     sl.registerSingleton<TrackerHub>(TrackerHub(const []));
     sl.registerSingleton<SourceRepository>(fakeRepo);
@@ -493,6 +500,22 @@ void main() {
     of: find.byType(AnimatedSlide),
     matching: find.text(label),
   );
+
+  // The liquid dock's long-press lives on the Profile tab's ICON only: the
+  // package tab bar has no per-tab long-press, so the gesture is inside our
+  // own icon widget (root_shell.dart's _profileIconTab) and the label below
+  // it is a dead zone — long-pressing the label opens nothing (CI run #7:
+  // 0 widgets with key profile-switcher-sheet). The classic dock covers
+  // the whole item; the liquid one cannot without a package change, so
+  // press the avatar here. Scoped through AnimatedSlide like dockLabel so
+  // only the dock's icon matches, never the profile page's avatars; .first
+  // in case the glass indicator renders a second copy of the tab icon.
+  Finder dockProfileIcon() => find
+      .descendant(
+        of: find.byType(AnimatedSlide),
+        matching: find.byType(ProfileAvatarFace),
+      )
+      .first;
 
   for (final style in NavBarStyle.values) {
     testWidgets('Stremio hides only the mode dock (${style.name})', (
@@ -745,7 +768,7 @@ void main() {
 
     await tester.pumpWidget(wrap(const RootShell()));
     await tester.pumpAndSettle();
-    await tester.longPress(dockLabel('Profile'));
+    await tester.longPress(dockProfileIcon());
     await tester.pumpAndSettle();
 
     expect(
@@ -777,7 +800,7 @@ void main() {
 
     await tester.pumpWidget(wrap(const RootShell()));
     await tester.pumpAndSettle();
-    await tester.longPress(dockLabel('Profile'));
+    await tester.longPress(dockProfileIcon());
     await tester.pumpAndSettle();
 
     final sheet = find.byKey(const ValueKey('profile-switcher-sheet'));

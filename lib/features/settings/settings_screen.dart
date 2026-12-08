@@ -813,8 +813,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
       _push(picker);
       return;
     }
-    pushSettingsRoute<void>(
-      context,
+    // NOT pushSettingsRoute: its guard drops the push when this Settings
+    // route is no longer current — and by the time the profile-manager
+    // callback fires, Settings is already covered by the manager route, so
+    // the picker never opened (CI run #7: 0 widgets with text
+    // "Who's watching?"). A direct push is safe here: ProfilePickerRoute
+    // has a zero transition duration, so a double-tap cannot stack two
+    // pickers the way the guard was written to prevent. Do not weaken the
+    // guard itself — every other pushSettingsRoute caller still needs it.
+    Navigator.of(context).push<void>(
       ProfilePickerRoute(
         reduceMotion: MediaQuery.disableAnimationsOf(context),
         builder: (_) => picker,

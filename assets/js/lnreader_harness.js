@@ -55,6 +55,60 @@ globalThis.FormData = __FormData;
 // mid-call; point it at the same bridge.
 if (!globalThis.fetch) globalThis.fetch = function (url, init) { return fetchApi(url, init); };
 
+// DataView BigInt accessors — QuickJS ships DataView but, in the build
+// flutter_js bundles, WITHOUT the BigInt methods: noble-ciphers' AES-GCM
+// tag computation (u64Lengths) calls setBigUint64 on every encrypt and
+// decrypt, so __aesGcm threw and the WTR-LAB chapter decryption round-trip
+// failed in CI run #7 (test only reported isError, never the throw). Fill
+// all four methods from setUint32/getUint32 pairs when — and only when —
+// the engine lacks them; BigInt itself must exist, otherwise there is
+// nothing correct to build on and the polyfill stays out of the way.
+if (typeof BigInt === 'function' &&
+    typeof DataView !== 'undefined' &&
+    typeof DataView.prototype.setBigUint64 !== 'function') {
+  DataView.prototype.setBigUint64 = function (byteOffset, value, littleEndian) {
+    var v = BigInt(value);
+    if (v < BigInt(0) || v > BigInt('0xffffffffffffffff')) {
+      throw new RangeError('Value out of range for setBigUint64');
+    }
+    var lo = Number(v & BigInt('0xffffffff'));
+    var hi = Number((v >> BigInt(32)) & BigInt('0xffffffff'));
+    if (littleEndian) {
+      this.setUint32(byteOffset, lo, true);
+      this.setUint32(byteOffset + 4, hi, true);
+    } else {
+      this.setUint32(byteOffset, hi, false);
+      this.setUint32(byteOffset + 4, lo, false);
+    }
+  };
+  DataView.prototype.setBigInt64 = function (byteOffset, value, littleEndian) {
+    var v = BigInt(value);
+    if (v < -BigInt('0x8000000000000000') || v > BigInt('0x7fffffffffffffff')) {
+      throw new RangeError('Value out of range for setBigInt64');
+    }
+    if (v < BigInt(0)) v += BigInt('0x10000000000000000');
+    this.setBigUint64(byteOffset, v, littleEndian);
+  };
+  DataView.prototype.getBigUint64 = function (byteOffset, littleEndian) {
+    var lo, hi;
+    if (littleEndian) {
+      lo = this.getUint32(byteOffset, true);
+      hi = this.getUint32(byteOffset + 4, true);
+    } else {
+      hi = this.getUint32(byteOffset, false);
+      lo = this.getUint32(byteOffset + 4, false);
+    }
+    return (BigInt(hi) << BigInt(32)) + BigInt(lo);
+  };
+  DataView.prototype.getBigInt64 = function (byteOffset, littleEndian) {
+    var v = this.getBigUint64(byteOffset, littleEndian);
+    if (v >= BigInt('0x8000000000000000')) {
+      v -= BigInt('0x10000000000000000');
+    }
+    return v;
+  };
+}
+
 // Minimal Headers — QuickJS ships none either (the runtime is built with
 // xhr: false, which skips flutter_js's fetch polyfill). The mtlnovel family
 // builds its request headers with `new Headers()` on every call, and readfrom

@@ -23,7 +23,13 @@ void main() {
 
   String eval(String js) {
     final r = rt.evaluate(js);
-    expect(r.isError, isFalse, reason: js);
+    // flutter_js puts the JS error message in stringResult when isError
+    // (lnreader_runtime.dart throws with it the same way), so include it:
+    // run #7's AES-GCM failure only said "Expected: false / Actual: true"
+    // with the snippet as the reason, and the actual throw — missing
+    // DataView BigInt method, invalid tag, or something else entirely —
+    // was invisible in the log.
+    expect(r.isError, isFalse, reason: '$js :: ${r.stringResult}');
     return r.stringResult;
   }
 
