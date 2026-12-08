@@ -298,7 +298,13 @@ flutter:
     - assets/js/lnreader_cheerio.js
     # require()/fetch shims + plugin loader that runs LNReader plugins on top.
     - assets/js/lnreader_harness.js
-    # Brand wordmark extracted from the logo (exact lettering) for header/splash.
+    # Brand wordmark ("Hutatsu" lettering, white) for header/splash.
+    # Derived 8 Des 2026 from assets/brand/hutatsu-logo-for-dark.png:
+    # text-only crop (894x159) resized to 545x97 — aspect kept, NOT forced
+    # to the old 545x70. White text, so it reads on the app's dark surfaces
+    # (same single-file assumption as the old white Zangetsu wordmark); a
+    # light-surface variant would need a second asset (the for-light logo
+    # has navy #1A1A2E text). See Hutatsu-exploration/LOGO.md.
     - assets/icon/wordmark.png
     # Square app icon — shown on the About screen.
     - assets/icon/app_icon.png
@@ -308,12 +314,11 @@ flutter:
     - assets/icon/preview_default.png
     - assets/icon/preview_classic.png
     # Hutatsu mark (1024x1024 transparent) — for the mode-switch transition.
-    # NOTE: assets/icon/logo_mark.png is still the OLD upstream mark (192x192,
-    # black bg keyed out); it needs a Hutatsu version derived from
-    # assets/brand/hutatsu-mark.png before it is swapped. Same for the
-    # Bankai splash geometry in lib/core/brand/zangetsu_mark.dart — the new
-    # mark (play triangle + slash, cubic curves) does not match the old
-    # crescent/blade/slash paths. See Hutatsu-exploration/LOGO.md.
+    # assets/icon/logo_mark.png is the Hutatsu mark, derived 8 Des 2026 from
+    # assets/brand/hutatsu-mark.png (1024x1024 -> 192x192, RGBA transparent,
+    # LANCZOS resize). The splash geometry is now the Hutatsu mark
+    # (play triangle + slash) in lib/core/brand/hutatsu_mark.dart.
+    # See Hutatsu-exploration/LOGO.md.
     - assets/icon/logo_mark.png
     # Metadata provider marks, from each service's own site, for the switcher
     # sheet. The sheet falls back to initials if one ever fails to decode.

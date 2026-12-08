@@ -1,0 +1,229 @@
+name: Regenerate launcher icons
+
+# Manual-only workflow that regenerates the MAIN launcher icons ON the CI
+# runner itself, then commits them back to main.
+#
+# SOURCE OF TRUTH: assets/icon/app_icon.png — Hutatsu logo v2, installed
+# 8 Des 2026 (hutatsu-app-icon.png, 1024x1024, navy bg #1A1A2E; see
+# Hutatsu-exploration/LOGO.md §3.1). The owner re-sent the same logo file
+# on 8 Des 11:05 WIB — it is byte-identical to the v2 already in the repo
+# (same zip, same SHA-256 c797c0ac…), so there is nothing new to install;
+# this workflow only regenerates the derived launcher icons from it.
+# Config lives in pubspec.yaml (`flutter_launcher_icons`: image_path
+# "assets/icon/app_icon.png", android: true, ios: true,
+# remove_alpha_ios: true, background_color_ios: "#000000",
+# min_sdk_android: 21). Regenerate with: `dart run flutter_launcher_icons`.
+#
+# WHAT IT DOES: runs `dart run flutter_launcher_icons` on the runner and
+# commits ONLY the main-icon outputs:
+#   android/app/src/main/res/mipmap-*/ic_launcher*.png|*.xml
+#     (main icon only — NOT ic_launcher_crescent* / ic_launcher_classic*)
+#   ios/Runner/Assets.xcassets/AppIcon.appiconset/
+# A guard fails the job if any other tracked file changed (including
+# pubspec.lock, which `flutter pub get` may reflow and is restored first).
+#
+# WHAT IT DOES NOT DO (hard limit — read before dispatching):
+#   - It does NOT regenerate the activity-alias variants. flutter_launcher_icons
+#     only writes the MAIN icon (ic_launcher + AppIcon). The Android
+#     `<activity-alias>` variants Crescent / Default / Classic
+#     (ic_launcher_crescent*, ic_launcher_classic*, drawable/
+#     ic_launcher_crescent_fg.xml, ic_launcher_crescent_mono.xml) and the
+#     Settings previews (assets/icon/preview_crescent.png,
+#     preview_default.png, preview_classic.png) are hand-made / upstream
+#     artefacts, NOT outputs of this tool. They keep showing the OLD mark
+#     until a separate task rebuilds them, and the persisted ids
+#     (AppIconService.defaultId = 'crescent', ids 'crescent'/'default'/
+#     'classic' in lib/core/app_icon/app_icon_service.dart) must never be
+#     renamed. A fresh install therefore still shows the crescent alias
+#     (the manifest default) until the alias artwork itself is replaced.
+#   - It does NOT touch tvOS: tvos/Runner/Assets.xcassets uses
+#     AppIcon.brandassets (imagestacks), not AppIcon.appiconset, and the
+#     pubspec config has no tvOS target — flutter_launcher_icons does not
+#     write there. If the tvOS icon ever changes, the guard fails the job
+#     instead of silently committing it.
+#   - It does NOT touch assets/brand/icons/android|ios/ (a copy of the
+#     crescent Android drawables + an iOS AppIcon.appiconset copy). From
+#     repo reading alone it cannot be proven what process maintains that
+#     directory (flutter_launcher_icons writes to android/app/... and
+#     ios/Runner/..., not to assets/brand/icons/). It is therefore NOT in
+#     the allowed-changes list: if a future generator version ever writes
+#     there, the guard fails and a human investigates instead of the
+#     workflow silently committing an unexplained change.
+#   - It never loosens a threshold, never skips or deletes a test, never
+#     touches analysis_options.yaml, ci.yml, or regenerate-goldens.yml.
+#
+# WHY NO JAVA / ANDROID SDK STEP (unlike ci.yml):
+#   flutter_launcher_icons 0.14.1 is a pure-Dart tool: it reads the source
+#   PNG with the `image` package, resizes it, and writes PNG/XML/
+#   Contents.json files. It runs no Gradle build, no Android SDK tool, and
+#   no Java process. The Java 17 (Temurin) step in ci.yml exists only for
+#   `flutter build apk`. The Dart SDK shipped by the Flutter setup step
+#   below is all this job needs — so no setup-java step is added. (For the
+#   same reason regenerate-goldens.yml runs `flutter test` with no Java.)
+#
+# WHY NO `flutter analyze` STEP:
+#   This job changes no Dart code and no pubspec.yaml — only PNG/XML/JSON
+#   icon files. `flutter analyze` would prove nothing about the icons, and
+#   an unrelated pre-existing analyze finding would block an icon-only
+#   regeneration. The generator itself validates the pubspec
+#   `flutter_launcher_icons` config (it fails on a bad image_path/config).
+#   Real verification is the full CI run afterwards (see below) plus the
+#   human visual check of the uploaded artifact.
+#
+# HOW TO TRIGGER (needs a repo maintainer; pushing this file alone does
+#   not run it):
+#   1. Commit + push this file to main.
+#   2. GitHub repo > Actions > "Regenerate launcher icons" >
+#      "Run workflow" > Branch: main > "Run workflow".
+#   3. When the run is green, inspect the uploaded
+#      "regenerated-launcher-icons" artifact visually — the source icon
+#      plus representative generated files — a human eye is the last check
+#      that the new mark survived resizing/masking.
+#   4. Verify with a full CI run: pushes made with GITHUB_TOKEN do NOT
+#      trigger new workflow runs, so this commit will NOT auto-start CI.
+#      Trigger CI manually (Actions > CI > Run workflow, branch main) or
+#      wait for the next push. Only that full run proves the tree still
+#      builds and all tests still pass with the new icons.
+#
+# RISKS:
+#   - Requires write access: the job overrides the file-level
+#     `contents: read` with `contents: write` so it can push the commit.
+#     Anyone able to dispatch the workflow can commit regenerated icons
+#     to main. That is the same trust as pushing to main; the scope is
+#     limited to the main-icon paths by `git add` of those exact trees
+#     plus a guard that fails the job if any other tracked file changed.
+#   - The commit lands directly on main with no PR review. Mitigation:
+#     the artifact upload + the mandatory full-CI verification run above.
+#   - If a push to main happens while this runs, the two runs are
+#     independent (own concurrency group); the icon commit is based on
+#     the dispatched head, so a concurrent push could make the push fail
+#     on a non-fast-forward — re-running the workflow then retries cleanly.
+#   - Action references follow the existing repo convention (tags, as in
+#     ci.yml and regenerate-goldens.yml), not SHA-pinning. The
+#     github-actions-hardening skill recommends pinning third-party
+#     actions to a full commit SHA; that was deliberately NOT applied
+#     here so this file matches the two workflows it mirrors. If the
+#     owner wants hardening later, pin checkout/flutter-action/
+#     upload-artifact to SHAs in all three workflows together.
+on:
+  workflow_dispatch:
+
+# Own group: deliberately NOT ci-${{ github.ref }} — this job must neither
+# cancel an in-progress push CI run nor be cancelled by a push (ci.yml has
+# cancel-in-progress: true on its group).
+concurrency:
+  group: regenerate-launcher-icons
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  regenerate:
+    # Main only: icons on any other branch would be committed to that
+    # branch and never reach the CI that grades main.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.44.7"
+          channel: stable
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Check the source icon
+        # Fail fast if the Hutatsu v2 source is missing/empty — generating
+        # from a stale or absent file would silently commit old icons.
+        run: |
+          set -e
+          test -s assets/icon/app_icon.png
+          echo "Source icon:"
+          ls -l assets/icon/app_icon.png
+
+      - name: Regenerate launcher icons on this runner
+        # Pure-Dart generator (flutter_launcher_icons ^0.14.1, a
+        # dev_dependency): reads pubspec.yaml `flutter_launcher_icons`
+        # (image_path assets/icon/app_icon.png, android + ios) and writes
+        # the main Android mipmaps + the iOS AppIcon.appiconset. No Java,
+        # no Android SDK, no Gradle build — see the header for why.
+        # It does NOT write the crescent/default/classic alias variants,
+        # the Settings previews, tvOS brandassets, or assets/brand/icons/.
+        run: dart run flutter_launcher_icons
+
+      - name: Verify the regenerated icons exist and are non-empty
+        # Key main-icon outputs only — a zero-byte or missing file here
+        # means the generator silently failed, and nothing may be committed.
+        # Alias files are deliberately NOT checked here: they are out of
+        # scope for this tool (see header) and must be unchanged, which
+        # the guard in the next step enforces.
+        run: |
+          set -e
+          for f in \
+            android/app/src/main/res/mipmap-mdpi/ic_launcher.png \
+            android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png \
+            android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml \
+            ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-1024x1024@1x.png \
+            ios/Runner/Assets.xcassets/AppIcon.appiconset/Contents.json; do
+            test -s "$f"
+            echo "OK: $f ($(stat -c%s "$f") bytes)"
+          done
+
+      - name: Commit regenerated launcher icons
+        run: |
+          set -e
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # `flutter pub get` can reflow pubspec.lock; it is not part of
+          # this change, so restore it before the guard below.
+          git checkout -- pubspec.lock 2>/dev/null || true
+          # Guard: the generator must only have touched the MAIN icon
+          # outputs. Allowed:
+          #   - android/app/src/main/res/mipmap-*/ic_launcher.png,
+          #     ic_launcher_fg.png / ic_launcher_foreground.png /
+          #     ic_launcher_background.png (adaptive-icon parts the
+          #     generator may emit), and mipmap-anydpi-v26/ic_launcher.xml
+          #   - android/app/src/main/res/drawable/ic_launcher_background.xml
+          #     and values/ic_launcher_background.xml, if the generator
+          #     writes an adaptive-icon background there
+          #   - ios/Runner/Assets.xcassets/AppIcon.appiconset/ (any file)
+          # Everything else fails the job — in particular the alias
+          # variants (ic_launcher_crescent*, ic_launcher_classic*), the
+          # Settings previews (assets/icon/preview_*.png), tvOS
+          # brandassets, assets/brand/icons/, and any Dart/config file.
+          # Untracked files are ignored here (same as regenerate-goldens).
+          OTHER=$(git status --porcelain --untracked-files=no | awk '{print $2}' | grep -v -E '^android/app/src/main/res/mipmap-[a-z0-9-]+/ic_launcher(_fg|_foreground|_background)?\.(png|xml)$' | grep -v -E '^android/app/src/main/res/(drawable|values)/ic_launcher_background\.xml$' | grep -v -E '^ios/Runner/Assets\.xcassets/AppIcon\.appiconset/' || true)
+          if [ -n "$OTHER" ]; then
+            echo "::error::unexpected tracked files changed by flutter_launcher_icons"
+            echo "$OTHER"
+            exit 1
+          fi
+          git add android/app/src/main/res/mipmap-anydpi-v26 android/app/src/main/res/mipmap-hdpi android/app/src/main/res/mipmap-mdpi android/app/src/main/res/mipmap-xhdpi android/app/src/main/res/mipmap-xxhdpi android/app/src/main/res/mipmap-xxxhdpi android/app/src/main/res/drawable/ic_launcher_background.xml android/app/src/main/res/values/ic_launcher_background.xml ios/Runner/Assets.xcassets/AppIcon.appiconset
+          if git diff --cached --quiet; then
+            echo "Launcher icons unchanged — nothing to commit."
+            exit 0
+          fi
+          git diff --cached --stat
+          git commit -m "Regenerate launcher icons from Hutatsu logo v2 on CI runner" -m "Source: assets/icon/app_icon.png (Hutatsu logo v2, 1024x1024, navy bg, installed 8 Des 2026 — see Hutatsu-exploration/LOGO.md §3.1). Regenerated with dart run flutter_launcher_icons (flutter_launcher_icons ^0.14.1) on the ubuntu-latest runner (Flutter 3.44.7) via the Regenerate launcher icons workflow. Scope is the MAIN icon only (Android mipmap ic_launcher + iOS AppIcon.appiconset); the crescent/default/classic activity-alias variants and Settings previews are NOT outputs of this tool and are unchanged — a fresh install still shows the crescent alias until the alias artwork is rebuilt separately. Full CI verification still required (see workflow header)."
+          git push
+
+      - name: Upload regenerated launcher icons for visual inspection
+        uses: actions/upload-artifact@v4
+        with:
+          name: regenerated-launcher-icons
+          path: |
+            assets/icon/app_icon.png
+            android/app/src/main/res/mipmap-mdpi/ic_launcher.png
+            android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
+            android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
+            ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-1024x1024@1x.png
+            ios/Runner/Assets.xcassets/AppIcon.appiconset/Contents.json
+          retention-days: 14

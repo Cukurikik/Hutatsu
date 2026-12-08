@@ -4,7 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../core/ui/splash_style.dart';
-import 'bankai_splash.dart';
+import 'hutatsu_splash.dart';
 import 'package:hive/hive.dart';
 
 import '../../core/app_mode.dart';
@@ -80,11 +80,13 @@ class _SplashScreenState extends State<SplashScreen>
         builder: (context, _) {
           // The mark being cut in, driven by the same controller — one ticker
           // either way, so picking it costs nothing the wordmark did not.
+          // Reduced motion: show the finished mark at once, no animation.
           if (_bankai) {
+            final reduceMotion = MediaQuery.disableAnimationsOf(context);
             return Center(
               child: LayoutBuilder(
-                builder: (context, box) => BankaiSplash(
-                  progress: _c.value,
+                builder: (context, box) => HutatsuSplash(
+                  progress: reduceMotion ? 1.0 : _c.value,
                   size: math.min(box.maxWidth * 0.62, 320),
                 ),
               ),

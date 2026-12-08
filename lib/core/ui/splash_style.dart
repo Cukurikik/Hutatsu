@@ -27,8 +27,11 @@ class SplashStyle {
   static const String defaultId = 'bankai';
 
   /// [defaultId] first, so the picker leads with what a fresh install wears.
+  /// The id is 'bankai' for ever — it is persisted, and renaming it would
+  /// strand every install that already picked it. The label is the new
+  /// name; only the id is permanent.
   static const List<SplashStyleOption> options = [
-    SplashStyleOption(id: 'bankai', label: 'Bankai'),
+    SplashStyleOption(id: 'bankai', label: 'Hutatsu'),
     SplashStyleOption(id: 'wordmark', label: 'Wordmark'),
   ];
 
