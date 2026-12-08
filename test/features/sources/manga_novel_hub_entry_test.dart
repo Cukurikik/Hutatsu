@@ -153,13 +153,13 @@ void main() {
       expect(find.text('MANGA & NOVEL'), findsNothing);
     });
 
-    testWidgets('the existing Zangetsu row is unchanged — same title, desc and '
+    testWidgets('the existing Hutatsu row is unchanged — same title, desc and '
         'unfiltered total (reading sources still count toward it, as today)', (
       tester,
     ) async {
       await pump(tester);
 
-      expect(find.text('Zangetsu'), findsOneWidget);
+      expect(find.text('Hutatsu'), findsOneWidget);
       expect(find.text('Built-in JS providers'), findsOneWidget);
       expect(find.text('3 sources'), findsOneWidget); // all 3, unfiltered
     });
@@ -177,7 +177,7 @@ void main() {
 
     // ── Fix round 1, finding 1: ACTIVE badge must be exclusive ────────────
     testWidgets(
-      'an anime active source badges the Zangetsu row (unchanged today)',
+      'an anime active source badges the Hutatsu row (unchanged today)',
       (tester) async {
         sl.unregister<ActiveSourceCubit>();
         sl.registerSingleton<ActiveSourceCubit>(
@@ -191,7 +191,7 @@ void main() {
         // reduces to here.
         expect(find.text('ACTIVE'), findsOneWidget);
         final activeY = tester.getTopLeft(find.text('ACTIVE')).dy;
-        final zangetsuY = tester.getTopLeft(find.text('Zangetsu')).dy;
+        final zangetsuY = tester.getTopLeft(find.text('Hutatsu')).dy;
         expect((activeY - zangetsuY).abs(), lessThan(30));
       },
     );
@@ -201,7 +201,7 @@ void main() {
     // Zangetsu ecosystem must not badge the Zangetsu *streaming* row.
     // (activeIsReading in providers_hub_screen.dart.)
     testWidgets(
-      'a manga active source does not badge the Zangetsu streaming row',
+      'a manga active source does not badge the Hutatsu streaming row',
       (tester) async {
         sl.unregister<ActiveSourceCubit>();
         sl.registerSingleton<ActiveSourceCubit>(
@@ -248,11 +248,11 @@ void main() {
     );
 
     testWidgets(
-      'tapping Zangetsu (unscoped) still shows every provider, no scoping UI',
+      'tapping Hutatsu (unscoped) still shows every provider, no scoping UI',
       (tester) async {
         await pump(tester);
 
-        await tester.tap(find.text('Zangetsu'));
+        await tester.tap(find.text('Hutatsu'));
         await tester.pumpAndSettle();
 
         expect(find.text('Anime One'), findsOneWidget);
