@@ -236,6 +236,9 @@
 		}
 	},
 	"about": "About",
+	"legacyAppDetectedTitle": "Old Zangetsu app detected",
+	"legacyAppDetectedBody": "Hutatsu replaces the old Zangetsu app. You can remove the old app — nothing in Hutatsu is affected.",
+	"legacyAppRemoveButton": "Remove Old Zangetsu",
 	"versionLabel": "v{version}",
 	"@versionLabel": {
 		"placeholders": {

@@ -60,6 +60,7 @@ class _AboutSettingsScreenState extends State<AboutSettingsScreen> {
         children: [
           const _ProfileCard(),
           const SizedBox(height: 24),
+          const LegacyAppCard(),
           // Contributors — above Social, opens the full list.
           SettingsCard(
             children: [
@@ -277,6 +278,100 @@ class _DeveloperRow extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// One-tap removal of the legacy Zangetsu app (`com.spyou.watch_app`).
+///
+/// Rendered ONLY when the old app is actually installed — when it is absent
+/// (or the platform can't tell) this builds nothing at all, so the About
+/// page looks exactly as before. The button only fires the system uninstall
+/// dialog; the user still has to confirm there.
+class LegacyAppCard extends StatefulWidget {
+  const LegacyAppCard({super.key});
+
+  @override
+  State<LegacyAppCard> createState() => _LegacyAppCardState();
+}
+
+class _LegacyAppCardState extends State<LegacyAppCard> {
+  final _service = LegacyAppService();
+  late final Future<bool> _installed = _service.isInstalled();
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<bool>(
+      future: _installed,
+      builder: (context, snapshot) {
+        if (snapshot.data != true) return const SizedBox.shrink();
+        final l10n = context.l10n;
+        return Padding(
+          padding: const EdgeInsets.only(bottom: 24),
+          child: SettingsCard(
+            children: [
+              Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Icon(
+                          Icons.delete_outline_rounded,
+                          color: AppColors.accent,
+                          size: 22,
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            l10n.legacyAppDetectedTitle,
+                            style: AppText.headline.copyWith(
+                              color: AppColors.textPrimary,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      l10n.legacyAppDetectedBody,
+                      style: AppText.body.copyWith(
+                        color: AppColors.textSecondary,
+                        height: 1.4,
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    SizedBox(
+                      width: double.infinity,
+                      child: FilledButton(
+                        style: FilledButton.styleFrom(
+                          backgroundColor: AppColors.accent,
+                          foregroundColor: AppColors.textPrimary,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 22,
+                            vertical: 11,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          textStyle: const TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        onPressed: () => _service.uninstall(),
+                        child: Text(l10n.legacyAppRemoveButton),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 }

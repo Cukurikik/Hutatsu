@@ -665,6 +665,16 @@ class AppLocalizationsDe extends AppLocalizations {
   String get about => 'Info';
 
   @override
+  String get legacyAppDetectedTitle => 'Old Zangetsu app detected';
+
+  @override
+  String get legacyAppDetectedBody =>
+      'Hutatsu replaces the old Zangetsu app. You can remove the old app — nothing in Hutatsu is affected.';
+
+  @override
+  String get legacyAppRemoveButton => 'Remove Old Zangetsu';
+
+  @override
   String versionLabel(String version) {
     return 'v$version';
   }

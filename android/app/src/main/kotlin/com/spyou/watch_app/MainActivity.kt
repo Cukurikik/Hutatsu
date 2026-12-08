@@ -152,6 +152,39 @@ class MainActivity : AppCompatActivity(), FlutterEngineConfigurator {
         }
     }
 
+
+    /// Whether the legacy Zangetsu app (`com.spyou.watch_app`) is installed.
+    /// Hutatsu ships under a different applicationId, so it can never
+    /// replace the old install — this is how Settings knows whether to offer
+    /// the one-tap removal.
+    private fun isLegacyAppInstalled(): Boolean {
+        return try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                packageManager.getPackageInfo(
+                    "com.spyou.watch_app",
+                    PackageManager.PackageInfoFlags.of(0),
+                )
+            } else {
+                @Suppress("DEPRECATION")
+                packageManager.getPackageInfo("com.spyou.watch_app", 0)
+            }
+            true
+        } catch (e: PackageManager.NameNotFoundException) {
+            false
+        }
+    }
+
+    /// Opens the system uninstall dialog for the legacy app. There is no
+    /// silent path: ACTION_DELETE always asks the user to confirm, and no
+    /// permission is needed.
+    private fun uninstallLegacyApp() {
+        val intent =
+            Intent(Intent.ACTION_DELETE, Uri.parse("package:com.spyou.watch_app")).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+        startActivity(intent)
+    }
+
     /// Collapses the home screen back to ONE icon after an update that adds an
     /// alias.
     ///
@@ -792,6 +825,25 @@ class MainActivity : AppCompatActivity(), FlutterEngineConfigurator {
                             result.success(true)
                         } catch (e: Exception) {
                             result.error("ICON", e.message, null)
+                        }
+                    }
+                    else -> result.notImplemented()
+                }
+            }
+
+        // Legacy Zangetsu app: detect + one-tap uninstall (see the helpers
+        // above). The channel name is Hutatsu's own — the legacy package id
+        // only appears as the argument, never as an identifier of this app.
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "hutatsu/legacy_app")
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "isInstalled" -> result.success(isLegacyAppInstalled())
+                    "uninstall" -> {
+                        try {
+                            uninstallLegacyApp()
+                            result.success(true)
+                        } catch (e: Exception) {
+                            result.error("UNINSTALL", e.message, null)
                         }
                     }
                     else -> result.notImplemented()

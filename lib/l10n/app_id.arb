@@ -206,6 +206,9 @@
 		}
 	},
 	"about": "Tentang",
+	"legacyAppDetectedTitle": "Aplikasi Zangetsu lama terdeteksi",
+	"legacyAppDetectedBody": "Hutatsu menggantikan aplikasi Zangetsu lama. Kamu bisa menghapus aplikasi lama — tidak ada yang berubah di Hutatsu.",
+	"legacyAppRemoveButton": "Hapus Zangetsu Lama",
 	"versionLabel": "v{version}",
 	"@versionLabel": {
 		"placeholders": {
