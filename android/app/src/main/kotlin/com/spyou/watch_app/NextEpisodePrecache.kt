@@ -83,7 +83,7 @@ internal object NextEpisodePrecache {
             } catch (error: Exception) {
                 Log.i(TAG, "stopped: ${error.javaClass.simpleName}")
             }
-        }, "ZangetsuNextPrecache").apply { isDaemon = true }
+        }, "HutatsuNextPrecache").apply { isDaemon = true }
         worker = thread
         thread.start()
     }

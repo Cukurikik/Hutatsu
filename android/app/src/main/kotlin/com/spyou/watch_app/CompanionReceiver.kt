@@ -158,7 +158,7 @@ object CompanionReceiver {
         }
         try {
             nsd?.registerService(NsdServiceInfo().apply {
-                serviceName = "Zangetsu ${android.os.Build.MODEL}"
+                serviceName = "Hutatsu ${android.os.Build.MODEL}"
                 serviceType = CompanionReceiver.serviceType
                 setPort(port)
                 setAttribute("deviceId", deviceId)
@@ -184,7 +184,7 @@ object CompanionReceiver {
         val adapter = context.getSystemService(BluetoothManager::class.java)?.adapter
             ?: throw IllegalStateException("This device has no Bluetooth adapter")
         check(adapter.isEnabled) { "Turn Bluetooth on in Android settings first" }
-        val listener = adapter.listenUsingRfcommWithServiceRecord("Zangetsu", uuid)
+        val listener = adapter.listenUsingRfcommWithServiceRecord("Hutatsu", uuid)
         bluetooth = listener
         pairingPrefs?.edit()?.putBoolean("receiverBluetooth", true)?.apply()
         bluetoothStatus = "Bluetooth ready · pair devices in Android settings"
@@ -278,9 +278,9 @@ object CompanionReceiver {
      */
     const val pairingVersion = 2
     /** Error the TV sends to a phone speaking an older pairing version. */
-    const val oldPhoneError = "Update Zangetsu on this phone to pair with the TV."
+    const val oldPhoneError = "Update Hutatsu on this phone to pair with the TV."
     /** Error the phone shows when the TV speaks an older pairing version. */
-    const val oldTvError = "Update Zangetsu on the TV to pair with this phone."
+    const val oldTvError = "Update Hutatsu on the TV to pair with this phone."
 
     /** Pairing nonce sent by the TV: 32 random bytes as lowercase hex. */
     val noncePattern = Regex("[0-9a-f]{64}")
@@ -580,7 +580,7 @@ object CompanionReceiver {
                         done((result as? String)?.let { runCatching { JSONObject(it) }.getOrNull() } ?: JSONObject().put("error", "TV search did not answer"))
                     }
                     override fun error(code: String, message: String?, details: Any?) { done(JSONObject().put("error", message ?: "TV search failed")) }
-                    override fun notImplemented() { done(JSONObject().put("error", "Update Zangetsu on the TV")) }
+                    override fun notImplemented() { done(JSONObject().put("error", "Update Hutatsu on the TV")) }
                 })
             } else if (action == "systemVolume" || action == "systemMute") {
                 val audio = (activity ?: player ?: error("TV unavailable")).getSystemService(android.media.AudioManager::class.java)
@@ -594,7 +594,7 @@ object CompanionReceiver {
                 audio.setStreamVolume(android.media.AudioManager.STREAM_MUSIC, step, android.media.AudioManager.FLAG_SHOW_UI)
                 done(withTvVolume(JSONObject().put("ok", true)))
             } else if (action == "key") {
-                check(CompanionVisibility.foreground) { "Use Bluetooth remote controls outside Zangetsu." }
+                check(CompanionVisibility.foreground) { "Use Bluetooth remote controls outside Hutatsu." }
                 val key = mapOf("up" to 19, "down" to 20, "left" to 21, "right" to 22, "ok" to 23, "back" to 4, "escape" to 111, "menu" to 82)[command.optString("value")]
                     ?: error("Unknown button")
                 val target = player ?: activity ?: error("TV app is not ready")

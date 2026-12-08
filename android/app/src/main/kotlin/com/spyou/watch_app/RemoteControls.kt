@@ -32,7 +32,7 @@ class RemoteControls(private val bridge: RemoteCompanionBridge, private val cont
     fun updateState(value: JSONObject) { state = value; RemoteConnectionService.instance?.playbackSnapshot(value); stateAt = SystemClock.elapsedRealtime(); RemoteConnectionService.instance?.playbackChanged(value.optBoolean("active") && value.optBoolean("playerForeground"), value.optBoolean("playing")) }
     /** Clears stale playback capabilities and deactivates the remote media surface. */
     fun clearState() { state = JSONObject(); RemoteConnectionService.instance?.playbackSnapshot(state); stateAt = 0; RemoteConnectionService.instance?.playbackChanged(false, false) }
-    /** True when fresh state says Zangetsu's player is in front on the TV, so playback goes direct. */
+    /** True when fresh state says Hutatsu's player is in front on the TV, so playback goes direct. */
     private val rich get() = bridge.isCompanionConnected() && state.optBoolean("appForeground") && state.optBoolean("playerForeground") && SystemClock.elapsedRealtime() - stateAt < 3000
     /** Result for input with no Flutter caller (volume keys, notification); shows errors as a toast. */
     private val silent = object : MethodChannel.Result {
@@ -63,7 +63,7 @@ class RemoteControls(private val bridge: RemoteCompanionBridge, private val cont
     /**
      * Chooses exactly one transport: explicit companion playback or supported HID/navigation fallback.
      * [c] is `{action, value?, phase?}`; `phase: "press"` starts auto-repeat for arrows and volume
-     * until `action: "release"`. Playback buttons need Zangetsu's player open on the TV.
+     * until `action: "release"`. Playback buttons need Hutatsu's player open on the TV.
      */
     fun control(c: JSONObject, result: MethodChannel.Result) {
         try {
@@ -82,7 +82,7 @@ class RemoteControls(private val bridge: RemoteCompanionBridge, private val cont
                     override fun success(value: Any?) {
                         val current = JSONObject(value as String)
                         if (current.optBoolean("active") && current.optBoolean("playerForeground")) bridge.sendCompanion(request, result)
-                        else result.error("playback", "Open playback in Zangetsu on the TV to use this control.", null)
+                        else result.error("playback", "Open playback in Hutatsu on the TV to use this control.", null)
                     }
                     override fun error(code: String, message: String?, details: Any?) { result.error(code, message, details) }
                     override fun notImplemented() { result.notImplemented() }
@@ -110,7 +110,7 @@ class RemoteControls(private val bridge: RemoteCompanionBridge, private val cont
                 "volumeUp", "volumeDown" -> JSONObject().put("action", "systemVolume").put("direction", if(key == "volumeUp") 1 else -1)
                 "mute" -> JSONObject().put("action", "systemMute")
                 "up", "down", "left", "right", "ok", "back", "menu", "escape" -> JSONObject().put("action", "key").put("value", key)
-                else -> error("Connect Bluetooth to use this control outside Zangetsu.")
+                else -> error("Connect Bluetooth to use this control outside Hutatsu.")
             }
             bridge.sendCompanion(request, result)
             if (press && key in listOf("up", "down", "left", "right", "volumeUp", "volumeDown")) {

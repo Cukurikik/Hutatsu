@@ -5,7 +5,7 @@ import Flutter
 import ImageIO
 import UIKit
 
-/// AVKit-based Apple TV player: stock transport chrome plus Zangetsu hooks
+/// AVKit-based Apple TV player: stock transport chrome plus Hutatsu hooks
 /// (`transportBarCustomMenuItems`, `contextualActions`, Episodes tab,
 /// Up Next content proposal). See Apple's "Customizing the tvOS Playback Experience".
 private final class StartupArtworkRequestDelegate: NSObject, URLSessionTaskDelegate, Sendable {
@@ -361,7 +361,7 @@ final class TvSystemPlayerViewController: AVPlayerViewController, AVPlayerViewCo
         captionWindow?.rootViewController?.view.bringSubviewToFront(captionHost)
     }
 
-    /// Apply Zangetsu Captions Styling (PlaybackPrefs) to the overlay.
+    /// Apply Hutatsu Captions Styling (PlaybackPrefs) to the overlay.
     private func applyCaptionAppearance() {
         let size = max(18, 36 * CGFloat(max(0.5, captionScale)))
         captionFont = Self.resolveFont(
@@ -726,7 +726,7 @@ final class TvSystemPlayerViewController: AVPlayerViewController, AVPlayerViewCo
                         self.dismissStartupArtwork()
                     }
                     let msg = item.error?.localizedDescription ?? "Playback failed"
-                    NSLog("[zangetsu-av-system] item failed: %@", msg)
+                    NSLog("[hutatsu-av-system] item failed: %@", msg)
                 }
             }
         }
@@ -1231,7 +1231,7 @@ final class TvSystemPlayerViewController: AVPlayerViewController, AVPlayerViewCo
         item.select(embeddedLegibleOptions[index].option, in: group)
         selectedSubtitleKey = "embed:\(index)"
         rebuildTransportMenus()
-        NSLog("[zangetsu-av-system] selected embedded sub: %@", embeddedLegibleOptions[index].label)
+        NSLog("[hutatsu-av-system] selected embedded sub: %@", embeddedLegibleOptions[index].label)
     }
 
     private func applySpeed(_ s: Float) {
@@ -1283,7 +1283,7 @@ final class TvSystemPlayerViewController: AVPlayerViewController, AVPlayerViewCo
 
     private func applyProviderSubtitle(_ s: [String: String], key: String) {
         guard let urlStr = s["url"], let url = URL(string: urlStr) else {
-            NSLog("[zangetsu-av-system] provider sub missing url")
+            NSLog("[hutatsu-av-system] provider sub missing url")
             flashCaptionStatus("Subtitle URL missing")
             return
         }
@@ -1381,7 +1381,7 @@ final class TvSystemPlayerViewController: AVPlayerViewController, AVPlayerViewCo
             DispatchQueue.main.async {
                 let text = (result as? [String: Any])?["text"] as? String
                 if text == nil {
-                    NSLog("[zangetsu-av-system] fetchSubtitle nil for %@", url.absoluteString)
+                    NSLog("[hutatsu-av-system] fetchSubtitle nil for %@", url.absoluteString)
                 }
                 applyText(text)
             }
@@ -2341,7 +2341,7 @@ final class TvSystemPlayerViewController: AVPlayerViewController, AVPlayerViewCo
             "durationMs": dur,
         ]
         if let error {
-            NSLog("[zangetsu-av-system] %@", error)
+            NSLog("[hutatsu-av-system] %@", error)
         }
         launchResult?(payload)
         launchResult = nil

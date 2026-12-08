@@ -160,7 +160,7 @@ class MainActivity : AppCompatActivity(), FlutterEngineConfigurator {
     /// works at all. A newly shipped alias, though, arrives untouched, so it
     /// takes the manifest's android:enabled, which is true for [MANIFEST_ICON].
     /// Both carry a LAUNCHER intent-filter, so on the update that introduced
-    /// the crescent, everyone who had ever picked an icon got TWO Zangetsu
+    /// the crescent, everyone who had ever picked an icon got TWO Hutatsu
     /// entries on their home screen. (Verified on device: component overrides
     /// survive an upgrade, and an untouched alias is live from the manifest.)
     ///

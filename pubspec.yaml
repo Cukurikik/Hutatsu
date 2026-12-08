@@ -302,7 +302,7 @@ flutter:
     # Derived 8 Des 2026 from assets/brand/hutatsu-logo-for-dark.png:
     # text-only crop (894x159) resized to 545x97 — aspect kept, NOT forced
     # to the old 545x70. White text, so it reads on the app's dark surfaces
-    # (same single-file assumption as the old white Zangetsu wordmark); a
+    # (same single-file assumption as the old white wordmark); a
     # light-surface variant would need a second asset (the for-light logo
     # has navy #1A1A2E text). See Hutatsu-exploration/LOGO.md.
     - assets/icon/wordmark.png

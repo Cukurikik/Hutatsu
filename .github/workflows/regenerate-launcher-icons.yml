@@ -19,6 +19,16 @@ name: Regenerate launcher icons
 #   android/app/src/main/res/mipmap-*/ic_launcher*.png|*.xml
 #     (main icon only — NOT ic_launcher_crescent* / ic_launcher_classic*)
 #   ios/Runner/Assets.xcassets/AppIcon.appiconset/
+#   android/app/src/main/AndroidManifest.xml — the generator rewrites the
+#     <application android:icon> attribute to "@mipmap/ic_launcher" (the
+#     NEW main icon). That is intended: the manifest icon is the brand
+#     mark the system shows in the installer, Settings → Apps,
+#     notifications, recents and share sheets (see the comment above it
+#     in the manifest itself), so it must name the current mark. The
+#     home-screen icon is a different thing — it comes from the
+#     <activity-alias> entries, which this tool does NOT touch, so a
+#     fresh install still shows the crescent alias on the home screen
+#     until the alias artwork is rebuilt separately.
 # A guard fails the job if any other tracked file changed (including
 # pubspec.lock, which `flutter pub get` may reflow and is restored first).
 #
@@ -187,6 +197,12 @@ jobs:
           git checkout -- pubspec.lock 2>/dev/null || true
           # Guard: the generator must only have touched the MAIN icon
           # outputs. Allowed:
+          #   - android/app/src/main/AndroidManifest.xml — the generator
+          #     rewrites <application android:icon> to "@mipmap/ic_launcher"
+          #     (the new main icon). Intended: the manifest icon is the
+          #     system-visible brand mark (installer, Settings, notifications);
+          #     it must name the current mark. The home-screen alias icons
+          #     are NOT touched by this tool (see header).
           #   - android/app/src/main/res/mipmap-*/ic_launcher.png,
           #     ic_launcher_fg.png / ic_launcher_foreground.png /
           #     ic_launcher_background.png (adaptive-icon parts the
@@ -200,22 +216,29 @@ jobs:
           # Settings previews (assets/icon/preview_*.png), tvOS
           # brandassets, assets/brand/icons/, and any Dart/config file.
           # Untracked files are ignored here (same as regenerate-goldens).
-          OTHER=$(git status --porcelain --untracked-files=no | awk '{print $2}' | grep -v -E '^android/app/src/main/res/mipmap-[a-z0-9-]+/ic_launcher(_fg|_foreground|_background)?\.(png|xml)$' | grep -v -E '^android/app/src/main/res/(drawable|values)/ic_launcher_background\.xml$' | grep -v -E '^ios/Runner/Assets\.xcassets/AppIcon\.appiconset/' || true)
+          OTHER=$(git status --porcelain --untracked-files=no | awk '{print $2}' | grep -v -E '^android/app/src/main/AndroidManifest\.xml$' | grep -v -E '^android/app/src/main/res/mipmap-[a-z0-9-]+/ic_launcher(_fg|_foreground|_background)?\.(png|xml)$' | grep -v -E '^android/app/src/main/res/(drawable|values)/ic_launcher_background\.xml$' | grep -v -E '^ios/Runner/Assets\.xcassets/AppIcon\.appiconset/' || true)
           if [ -n "$OTHER" ]; then
             echo "::error::unexpected tracked files changed by flutter_launcher_icons"
             echo "$OTHER"
             exit 1
           fi
-          git add android/app/src/main/res/mipmap-anydpi-v26 android/app/src/main/res/mipmap-hdpi android/app/src/main/res/mipmap-mdpi android/app/src/main/res/mipmap-xhdpi android/app/src/main/res/mipmap-xxhdpi android/app/src/main/res/mipmap-xxxhdpi android/app/src/main/res/drawable/ic_launcher_background.xml android/app/src/main/res/values/ic_launcher_background.xml ios/Runner/Assets.xcassets/AppIcon.appiconset
+          # Show exactly what the generator did to the manifest, so the
+          # change is visible in the log before it is committed.
+          git diff -- android/app/src/main/AndroidManifest.xml || true
+          git add android/app/src/main/AndroidManifest.xml android/app/src/main/res/mipmap-anydpi-v26 android/app/src/main/res/mipmap-hdpi android/app/src/main/res/mipmap-mdpi android/app/src/main/res/mipmap-xhdpi android/app/src/main/res/mipmap-xxhdpi android/app/src/main/res/mipmap-xxxhdpi android/app/src/main/res/drawable/ic_launcher_background.xml android/app/src/main/res/values/ic_launcher_background.xml ios/Runner/Assets.xcassets/AppIcon.appiconset
           if git diff --cached --quiet; then
             echo "Launcher icons unchanged — nothing to commit."
             exit 0
           fi
           git diff --cached --stat
-          git commit -m "Regenerate launcher icons from Hutatsu logo v2 on CI runner" -m "Source: assets/icon/app_icon.png (Hutatsu logo v2, 1024x1024, navy bg, installed 8 Des 2026 — see Hutatsu-exploration/LOGO.md §3.1). Regenerated with dart run flutter_launcher_icons (flutter_launcher_icons ^0.14.1) on the ubuntu-latest runner (Flutter 3.44.7) via the Regenerate launcher icons workflow. Scope is the MAIN icon only (Android mipmap ic_launcher + iOS AppIcon.appiconset); the crescent/default/classic activity-alias variants and Settings previews are NOT outputs of this tool and are unchanged — a fresh install still shows the crescent alias until the alias artwork is rebuilt separately. Full CI verification still required (see workflow header)."
+          git commit -m "Regenerate launcher icons from Hutatsu logo v2 on CI runner" -m "Source: assets/icon/app_icon.png (Hutatsu logo v2, 1024x1024, navy bg, installed 8 Des 2026 — see Hutatsu-exploration/LOGO.md §3.1). Regenerated with dart run flutter_launcher_icons (flutter_launcher_icons ^0.14.1) on the ubuntu-latest runner (Flutter 3.44.7) via the Regenerate launcher icons workflow. Scope is the MAIN icon only (Android mipmap ic_launcher + iOS AppIcon.appiconset) plus the manifest <application android:icon> rewrite to @mipmap/ic_launcher, which is the system-visible brand mark; the crescent/default/classic activity-alias variants and Settings previews are NOT outputs of this tool and are unchanged — a fresh install still shows the crescent alias on the home screen until the alias artwork is rebuilt separately. Full CI verification still required (see workflow header)."
           git push
 
       - name: Upload regenerated launcher icons for visual inspection
+        # Always run, even if the commit step failed: the icons are worth
+        # inspecting (and the manifest diff worth seeing in the log) even
+        # when the guard refuses to commit them.
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: regenerated-launcher-icons

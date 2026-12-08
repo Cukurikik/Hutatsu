@@ -11,7 +11,7 @@ object CompanionVisibility : Application.ActivityLifecycleCallbacks {
     /** Our currently resumed activities; weak keys so a leaked reference cannot keep one alive. */
     private val resumed = java.util.Collections.newSetFromMap(java.util.WeakHashMap<Activity, Boolean>())
     private var installed = false
-    /** True while the Zangetsu app or its TV player is on screen. */
+    /** True while the Hutatsu app or its TV player is on screen. */
     val foreground get() = resumed.any { it is MainActivity || it is TvPlayerActivity }
     /** True while the TV player is on screen (the phone keyboard is then refused). */
     val playerForeground get() = resumed.any { it is TvPlayerActivity }

@@ -40,7 +40,7 @@ internal final class MangaTranslationBridge {
   ]
 
   private let workQueue = DispatchQueue(
-    label: "com.spyou.zangetsu.manga-translation.ocr",
+    label: "com.spyou.hutatsu.manga-translation.ocr",
     qos: .userInitiated
   )
 

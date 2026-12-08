@@ -12,7 +12,7 @@
  * limitations under the License.
  *
  * Adapted from the Mihon project (https://github.com/mihonapp/mihon)
- * for host-side MethodChannel bridging in the Zangetsu app.
+ * for host-side MethodChannel bridging in the Hutatsu app.
  */
 package com.spyou.watch_app.mihon
 

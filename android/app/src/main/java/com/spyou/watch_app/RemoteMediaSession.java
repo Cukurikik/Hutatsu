@@ -27,13 +27,13 @@ final class RemoteMediaSession {
     private final MethodChannel.Result result = new MethodChannel.Result() {
         public void success(Object value) { }
         public void error(String code, String message, Object details) {
-            android.util.Log.w("ZangetsuRemote", "Media control failed: " + message);
+            android.util.Log.w("HutatsuRemote", "Media control failed: " + message);
         }
         public void notImplemented() { }
     };
     /** Registers remote transport callbacks; does not request local audio focus. */
     RemoteMediaSession(Context context) {
-        session = new MediaSession(context, "Zangetsu TV remote");
+        session = new MediaSession(context, "Hutatsu TV remote");
         session.setFlags(MediaSession.FLAG_HANDLES_MEDIA_BUTTONS | MediaSession.FLAG_HANDLES_TRANSPORT_CONTROLS);
         session.setSessionActivity(PendingIntent.getActivity(context, 0,
             new Intent(context, MainActivity.class), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
@@ -110,7 +110,7 @@ final class RemoteMediaSession {
         boolean playing = state.optBoolean("playing");
         int status = state.optBoolean("buffering") ? PlaybackState.STATE_BUFFERING : playing ? PlaybackState.STATE_PLAYING : PlaybackState.STATE_PAUSED;
         session.setMetadata(new MediaMetadata.Builder()
-            .putString(MediaMetadata.METADATA_KEY_TITLE, state.optString("title", "Zangetsu"))
+            .putString(MediaMetadata.METADATA_KEY_TITLE, state.optString("title", "Hutatsu"))
             .putString(MediaMetadata.METADATA_KEY_ARTIST, state.optString("episodeLabel", "Playing on TV"))
             .putLong(MediaMetadata.METADATA_KEY_DURATION, state.optLong("durationMs", 0)).build());
         session.setPlaybackState(new PlaybackState.Builder()

@@ -199,7 +199,7 @@ class TvPlayerActivity : Activity() {
             .put("megaSkipEnabled", intent.getBooleanExtra(EXTRA_MEGASKIP, true)).put("megaSkipSeconds", megaSkipSecs)
             .put("canSkipIntro", skipIntroEnabled && skipIntervals.any { (p?.currentPosition ?: -1) >= it.start && (p?.currentPosition ?: -1) < it.end })
             .put("skipLabel", if (::skipTitle.isInitialized) skipTitle.text.toString() else getString(R.string.tv_skip_intro))
-            .put("title", intent.getStringExtra(EXTRA_TITLE) ?: "Zangetsu")
+            .put("title", intent.getStringExtra(EXTRA_TITLE) ?: "Hutatsu")
             .put("episodeLabel", episodeLabels.getOrNull(currentIndex) ?: intent.getStringExtra(EXTRA_EP_LABEL) ?: "")
             .put("episodeIndex", currentIndex).put("episodes", org.json.JSONArray(episodeLabels.toList()))
             .put("optionsVersion", companionOptionsVersion())

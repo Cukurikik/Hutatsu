@@ -14,7 +14,7 @@ struct RemoteActivity: Widget {
                 Image(systemName: "tv")
                 VStack(alignment: .leading) {
                     Text(context.state.title).font(.headline).lineLimit(1)
-                    Text(context.isStale ? "Open Zangetsu to reconnect" : context.state.episode).font(.caption).lineLimit(1)
+                    Text(context.isStale ? "Open Hutatsu to reconnect" : context.state.episode).font(.caption).lineLimit(1)
                 }
                 Spacer()
                 Image(systemName: "arrow.up.right.square")
@@ -32,7 +32,7 @@ struct RemoteActivity: Widget {
                     }
                 }
                 DynamicIslandExpandedRegion(.bottom) {
-                    Text(context.isStale ? "Open Zangetsu to reconnect" : "Open Zangetsu • TV remote")
+                    Text(context.isStale ? "Open Hutatsu to reconnect" : "Open Hutatsu • TV remote")
                         .font(.caption)
                 }
             } compactLeading: {

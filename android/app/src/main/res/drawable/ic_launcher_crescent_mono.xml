@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Generated from assets/brand/zangetsu-mark.svg.
+<!-- Crescent launcher artwork, derived from the legacy upstream mark
+     (source SVG removed in the Hutatsu rebrand; current mark:
+     assets/brand/hutatsu-mark.svg).
      108dp canvas, artwork at 66% so the launcher masks cannot clip it. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
