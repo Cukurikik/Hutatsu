@@ -19,12 +19,17 @@ name: Regenerate launcher icons
 #   android/app/src/main/res/mipmap-*/ic_launcher*.png|*.xml
 #     (main icon only — NOT ic_launcher_crescent* / ic_launcher_classic*)
 #   ios/Runner/Assets.xcassets/AppIcon.appiconset/
-#   android/app/src/main/AndroidManifest.xml — the generator rewrites the
-#     <application android:icon> attribute to "@mipmap/ic_launcher" (the
-#     NEW main icon). That is intended: the manifest icon is the brand
+#   android/app/src/main/AndroidManifest.xml — ONLY the
+#     <application android:icon> attribute becomes "@mipmap/ic_launcher"
+#     (the NEW main icon). That is intended: the manifest icon is the brand
 #     mark the system shows in the installer, Settings → Apps,
 #     notifications, recents and share sheets (see the comment above it
-#     in the manifest itself), so it must name the current mark. The
+#     in the manifest itself), so it must name the current mark. NOTE:
+#     the generator actually rewrites EVERY android:icon in the manifest,
+#     including the Crescent/Classic activity-aliases — the workflow
+#     therefore discards the generator's manifest rewrite and re-applies
+#     only the <application> change, with a safety-net grep that fails
+#     the job if an alias icon ever points at the main icon. The
 #     home-screen icon is a different thing — it comes from the
 #     <activity-alias> entries, which this tool does NOT touch, so a
 #     fresh install still shows the crescent alias on the home screen
@@ -195,6 +200,20 @@ jobs:
           # `flutter pub get` can reflow pubspec.lock; it is not part of
           # this change, so restore it before the guard below.
           git checkout -- pubspec.lock 2>/dev/null || true
+          # The generator rewrites EVERY android:icon in the manifest to
+          # "@mipmap/ic_launcher" — including the Crescent and Classic
+          # activity-aliases (proven by run #2's log). Committing that
+          # would make all three launcher entries show the same icon and
+          # destroy the user's icon choice in Settings. So discard the
+          # generator's manifest rewrite entirely, then apply ONLY the
+          # <application> icon change with sed scoped to the <application
+          # ...> opening tag. The alias icons stay exactly as they are.
+          git checkout -- android/app/src/main/AndroidManifest.xml
+          sed -i '/<application/,/>/ s|android:icon="@mipmap/ic_launcher_crescent"|android:icon="@mipmap/ic_launcher"|' android/app/src/main/AndroidManifest.xml
+          # Safety net: the aliases must still point at their own icons,
+          # otherwise fail loudly instead of committing a broken manifest.
+          grep -A6 'android:name=".MainActivityCrescent"' android/app/src/main/AndroidManifest.xml | grep -q 'android:icon="@mipmap/ic_launcher_crescent"'
+          grep -A6 'android:name=".MainActivityClassic"' android/app/src/main/AndroidManifest.xml | grep -q 'android:icon="@mipmap/ic_launcher_classic"'
           # Guard: the generator must only have touched the MAIN icon
           # outputs. Allowed:
           #   - android/app/src/main/AndroidManifest.xml — the generator
@@ -222,10 +241,16 @@ jobs:
             echo "$OTHER"
             exit 1
           fi
-          # Show exactly what the generator did to the manifest, so the
-          # change is visible in the log before it is committed.
+          # Show exactly what the manifest change is, so it is visible in
+          # the log before it is committed (must be exactly one line: the
+          # <application> icon; the aliases must be untouched).
           git diff -- android/app/src/main/AndroidManifest.xml || true
-          git add android/app/src/main/AndroidManifest.xml android/app/src/main/res/mipmap-anydpi-v26 android/app/src/main/res/mipmap-hdpi android/app/src/main/res/mipmap-mdpi android/app/src/main/res/mipmap-xhdpi android/app/src/main/res/mipmap-xxhdpi android/app/src/main/res/mipmap-xxxhdpi android/app/src/main/res/drawable/ic_launcher_background.xml android/app/src/main/res/values/ic_launcher_background.xml ios/Runner/Assets.xcassets/AppIcon.appiconset
+          # Add only paths that exist: the generator does not always emit
+          # drawable/values ic_launcher_background.xml (run #2 proved it:
+          # git add died with exit 128 on the missing drawable file).
+          for p in android/app/src/main/AndroidManifest.xml android/app/src/main/res/mipmap-anydpi-v26 android/app/src/main/res/mipmap-hdpi android/app/src/main/res/mipmap-mdpi android/app/src/main/res/mipmap-xhdpi android/app/src/main/res/mipmap-xxhdpi android/app/src/main/res/mipmap-xxxhdpi android/app/src/main/res/drawable/ic_launcher_background.xml android/app/src/main/res/values/ic_launcher_background.xml ios/Runner/Assets.xcassets/AppIcon.appiconset; do
+            if [ -e "$p" ]; then git add "$p"; else echo "skip missing: $p"; fi
+          done
           if git diff --cached --quiet; then
             echo "Launcher icons unchanged — nothing to commit."
             exit 0
