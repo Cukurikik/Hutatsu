@@ -10,11 +10,12 @@ import 'package:watch_app/features/home/home_screen.dart';
 import 'package:watch_app/features/home/search_screen.dart';
 import 'package:watch_app/features/shell/dock_icons.dart';
 
-/// Search left the dock (task 17) — this header icon, beside
-/// [HomeBrowseSourcesAction], is the primary way in now. Unlike the sources
-/// icon it isn't gated on Z Mode: it must show either way, since Search
-/// itself already switches between the metadata catalogue and the active
-/// source depending on the toggle.
+/// Search is a default dock tab (Explore) since the 5-tab redesign
+/// (10531a3c), so this header icon — beside [HomeBrowseSourcesAction] — is
+/// the way in only once the user removes Search from the dock. Unlike the
+/// sources icon it isn't gated on Z Mode: it must show either way, since
+/// Search itself already switches between the metadata catalogue and the
+/// active source depending on the toggle.
 ///
 /// Records the push instead of letting it build — see
 /// reading_detail_routing_test.dart's `_RecordingNavigatorObserver` doc:
@@ -64,8 +65,23 @@ void main() {
     return observer;
   }
 
-  testWidgets('Z Mode off: the search icon shows', (tester) async {
+  /// Dock without Search, so the header action shows: the default dock
+  /// (NavPrefs.defaultTabs, 5-tab redesign 10531a3c) already carries Search
+  /// as Explore, so a bare NavPrefs() hides the action by design. Same
+  /// fake-prefs pattern as the hidden-when-on-dock test below.
+  Future<void> registerDockWithoutSearch() async {
+    await sl.reset();
+    sl.registerSingleton<NavPrefs>(_NoSearchNavPrefs());
+    addTearDown(() async {
+      await sl.reset();
+    });
+  }
+
+  testWidgets('Z Mode off: the search icon shows when Search is not a dock tab', (
+    tester,
+  ) async {
     expect(ZModePrefs.enabled, isFalse);
+    await registerDockWithoutSearch();
     await pumpAction(tester);
     expect(
       find.byWidgetPredicate(
@@ -75,10 +91,13 @@ void main() {
     );
   });
 
-  testWidgets('Z Mode on: the search icon still shows', (tester) async {
+  testWidgets('Z Mode on: the search icon still shows when Search is not a dock tab', (
+    tester,
+  ) async {
     // A real Hive write never drains under the pump-driven testWidgets
     // binding without runAsync — same gotcha as home_browse_sources_action's.
     await tester.runAsync(() => ZModePrefs.setEnabled(true));
+    await registerDockWithoutSearch();
     await pumpAction(tester);
     expect(
       find.byWidgetPredicate(
@@ -89,6 +108,7 @@ void main() {
   });
 
   testWidgets('tapping it pushes SearchScreen', (tester) async {
+    await registerDockWithoutSearch();
     final observer = await pumpAction(tester);
     // MaterialApp's own initial route already counts as one push.
     final before = observer.pushed.length;
@@ -111,6 +131,7 @@ void main() {
   testWidgets('passes the selected Home source to SearchScreen', (
     tester,
   ) async {
+    await registerDockWithoutSearch();
     final observer = await pumpAction(tester, fixedSourceId: 'cs:selected');
     final before = observer.pushed.length;
 
@@ -150,4 +171,10 @@ void main() {
 class _SearchOnDockNavPrefs extends NavPrefs {
   @override
   List<DockTab> get tabs => [DockTab.home, DockTab.search, DockTab.profile];
+}
+
+/// Same, but without Search — the dock the header action shows on.
+class _NoSearchNavPrefs extends NavPrefs {
+  @override
+  List<DockTab> get tabs => [DockTab.home, DockTab.myList, DockTab.profile];
 }

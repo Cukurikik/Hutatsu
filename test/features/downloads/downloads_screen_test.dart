@@ -402,7 +402,12 @@ void main() {
     expect(find.byType(SliverGrid), findsOneWidget);
     final labelBottom = tester.getBottomLeft(find.text('Episodes')).dy;
     final barBottom = tester.getBottomLeft(find.byType(TabBar)).dy;
-    expect(barBottom - labelBottom, lessThanOrEqualTo(10));
+    // Redesign pill track (sourcesTabBar, UI-OWNER-DESIGNS §4.4): 48-tall
+    // track, 40-tall tabs, 14pt label (~21 tall) — the label bottom sits
+    // 4 (track padding) + (40 - 21) / 2 (centering) = 13.5 below the bar
+    // bottom. The pre-redesign 34-tall underline tabs measured ~7, hence
+    // the old ≤10 bound; 14 keeps the same tightness on the new geometry.
+    expect(barBottom - labelBottom, lessThanOrEqualTo(14));
   });
 
   testWidgets('reduced motion shows downloads without Cue animation', (

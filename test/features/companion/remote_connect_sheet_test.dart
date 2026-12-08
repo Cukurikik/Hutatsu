@@ -2,20 +2,34 @@
 // sheet Connection: field TV address + Pairing code (surface + border
 // hairline, fokus aksen 1.5pt) dan tombol Connect to TV pill putih.
 
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hive/hive.dart';
 import 'package:watch_app/core/app_mode.dart';
 import 'package:watch_app/core/di/injector.dart';
 import 'package:watch_app/core/theme/app_colors.dart';
 import 'package:watch_app/core/theme/app_theme.dart';
 import 'package:watch_app/features/companion/companion_settings_screen.dart';
+import 'package:watch_app/features/companion/remote_prefs.dart';
 import 'package:watch_app/features/companion/remote_session.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
+  late Directory hiveDir;
+
   setUp(() async {
+    // The phone screen loads RemotePrefs from Hive in initState
+    // (RemotePrefs.init → openBoxSafely('remote_prefs')); without Hive
+    // initialized the pump throws "You need to initialize Hive or provide
+    // a path to store the box." Same pattern as companion_settings_test.
+    hiveDir = await Directory.systemTemp.createTemp('remote_connect_sheet');
+    Hive.init(hiveDir.path);
+    await Hive.openBox(RemotePrefs.boxName);
+
     sl.registerSingleton<AppMode>(const AppMode(isTv: false));
     final messenger =
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
@@ -37,6 +51,12 @@ void main() {
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
     messenger.setMockMethodCallHandler(RemoteSession.channel, null);
     await sl.reset();
+    // Only reads hit the box here (RemotePrefs.init), so no pending write
+    // can hang close() the way home_rows_screen_test documents.
+    await Hive.close();
+    try {
+      await hiveDir.delete(recursive: true);
+    } catch (_) {}
   });
 
   Future<void> pumpRemote(WidgetTester tester) async {

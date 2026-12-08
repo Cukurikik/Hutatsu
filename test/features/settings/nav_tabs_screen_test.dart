@@ -1,6 +1,10 @@
-// Task 17 follow-up: Search is back as an opt-in dock tab. It lives in the
-// Home header only while it is NOT on the bar — so the picker offers it as
-// an addable row by default, and it must never be in the default dock.
+// Search (Explore) is a DEFAULT dock tab since the owner-approved redesign
+// (10531a3c: dock 5 tab Beranda/My List/Explore/Downloads/Profil —
+// DockTab.sources gave its slot to DockTab.search in NavPrefs.defaultTabs).
+// The Task 17 premise — Search as an opt-in, addable tab that must
+// never be in the default dock — is superseded by that redesign, and the
+// schedule_nav_test dock test asserts Explore IS on the bar. So the picker
+// shows Search under "on bar" by default, never under "not shown".
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -51,25 +55,25 @@ void main() {
   Finder notShownSearchRow() => find.byKey(const ValueKey('off_search'));
   Finder onBarSearchRow() => find.byKey(const ValueKey('on_search'));
 
-  testWidgets('Search is offered as an addable tab with Z Mode off', (
+  testWidgets('Search is on the bar by default with Z Mode off', (
     tester,
   ) async {
     expect(ZModePrefs.enabled, isFalse);
     await tester.pumpWidget(const MaterialApp(home: NavTabsScreen()));
     await tester.pumpAndSettle();
-    // The not-shown card sits below the fold in a lazy sliver — rows only
+    // The on-bar card sits below the fold in a lazy sliver — rows only
     // exist once scrolled to, same as the keep-dock switch below.
     await tester.scrollUntilVisible(
-      notShownSearchRow(),
+      onBarSearchRow(),
       300,
       scrollable: find.byType(Scrollable).first,
     );
 
-    expect(notShownSearchRow(), findsOneWidget);
-    expect(onBarSearchRow(), findsNothing);
+    expect(onBarSearchRow(), findsOneWidget);
+    expect(notShownSearchRow(), findsNothing);
   });
 
-  testWidgets('Search is offered as an addable tab with Z Mode on', (
+  testWidgets('Search is on the bar by default with Z Mode on', (
     tester,
   ) async {
     // See the module doc comment on watch_app's known Hive-in-testWidgets
@@ -81,13 +85,13 @@ void main() {
     await tester.pumpWidget(const MaterialApp(home: NavTabsScreen()));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
-      notShownSearchRow(),
+      onBarSearchRow(),
       300,
       scrollable: find.byType(Scrollable).first,
     );
 
-    expect(notShownSearchRow(), findsOneWidget);
-    expect(onBarSearchRow(), findsNothing);
+    expect(onBarSearchRow(), findsOneWidget);
+    expect(notShownSearchRow(), findsNothing);
   });
 
   testWidgets('Keep dock expanded is off by default and can be enabled', (

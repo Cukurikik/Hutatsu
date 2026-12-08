@@ -99,7 +99,17 @@ void main() {
     final toggle = tester.widget<Switch>(find.byType(Switch));
     expect(toggle.value, isFalse);
 
-    await tester.tap(find.byType(Switch));
+    // The toggle persists through Hive (real async I/O): drive the tap
+    // inside runAsync and let the write land before asserting. Without
+    // this, the box.put future never completes in the fake-async test
+    // zone, askOnLaunch stays false — and the pending write then blocks
+    // Hive.deleteFromDisk() in tearDown until the 10-minute test timeout
+    // (CI run #17: Expected true / Actual false, then TimeoutException
+    // after 0:10:00 on this test).
+    await tester.runAsync(() async {
+      await tester.tap(find.byType(Switch));
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    });
     await tester.pumpAndSettle();
     expect(profiles.askOnLaunch, isTrue);
     expect(tester.widget<Switch>(find.byType(Switch)).value, isTrue);
@@ -124,6 +134,11 @@ void main() {
 
     await tester.tap(find.text('Edit profile'));
     await tester.pumpAndSettle();
-    expect(find.text('Delete profile'), findsOneWidget);
+    // The editor opened — the name field only exists on the editor page.
+    // 'Delete profile' is absent on purpose here: the active profile is
+    // the default one, and _edit only passes onDelete for non-default
+    // profiles (the editor renders the button only when onDelete != null).
+    expect(find.byKey(const ValueKey('profile-editor-name')), findsOneWidget);
+    expect(find.text('Delete profile'), findsNothing);
   });
 }

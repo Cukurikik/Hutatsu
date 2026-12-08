@@ -497,10 +497,36 @@ void main() {
   // one while Home is the visible tab. The floating dock is the only widget
   // in this tree wrapped in `AnimatedSlide`, so scoping through it isolates
   // the dock tab specifically.
-  Finder dockLabel(String label) => find.descendant(
-    of: find.byType(AnimatedSlide),
-    matching: find.text(label),
-  );
+  //
+  // `.first`: the liquid tab bar renders the SELECTED tab twice — the
+  // unselected layer (grey, w500) plus the selected overlay (accent, w600),
+  // by the package's design (same second copy `dockProfileIcon` already
+  // allows for). Without it every selected tab matches two Text widgets
+  // and `findsOneWidget` fails (CI run #17: 2 x "Home"). Taps are unaffected:
+  // both copies sit in the same tab cell, so the tap point is the same.
+  Finder dockLabel(String label) => find
+      .descendant(
+        of: find.byType(AnimatedSlide),
+        matching: find.text(label),
+      )
+      .first;
+
+  /// Whether the liquid hamburger menu currently offers a content-mode
+  /// pick. Reads the [GlassMenu]'s item list instead of opening it: the
+  /// items are built on every rebuild, while the overlay only exists while
+  /// the menu is open. The four mode labels are the picks; Sources is the
+  /// only other item, so any of the four means the picker is showing.
+  bool glassMenuOffersMode(WidgetTester tester) {
+    final menu = tester.widget<GlassMenu>(find.byType(GlassMenu));
+    return menu.items.whereType<GlassMenuItem>().any(
+      (item) => const {
+        'Anime',
+        'Movie/TV',
+        'Manga',
+        'Novel',
+      }.contains(item.title),
+    );
+  }
 
   // The liquid dock's long-press lives on the Profile tab's ICON only: the
   // package tab bar has no per-tab long-press, so the gesture is inside our
@@ -539,13 +565,27 @@ void main() {
       await tester.pumpWidget(wrap(const RootShell()));
       await tester.pump();
       await tester.pump(const Duration(seconds: 5));
-      final modes = style == NavBarStyle.liquid
-          ? find.byType(GlassMenu)
-          : find.byType(ModeFab);
+      // The mode dock, per style. Dock style: the centre ModeFab IS the
+      // mode dock, so its presence is the assertion. Liquid style: the
+      // hamburger GlassMenu is the mode picker AND the home of Sources, so
+      // it must stay even when the mode picks hide — assert on its item
+      // list instead (a menu offering no mode pick lists only Sources).
+      void expectModeDockVisible(bool visible) {
+        if (style == NavBarStyle.liquid) {
+          expect(find.byType(GlassMenu), findsOneWidget);
+          expect(glassMenuOffersMode(tester), visible);
+        } else {
+          expect(
+            find.byType(ModeFab),
+            visible ? findsOneWidget : findsNothing,
+          );
+        }
+      }
+
       final navigation = style == NavBarStyle.liquid
           ? find.byType(GlassTabBar)
           : find.byKey(const ValueKey('dockPill'));
-      expect(modes, findsOneWidget);
+      expectModeDockVisible(true);
       expect(navigation, findsOneWidget);
       final expandedWidth = tester.getSize(navigation).width;
       double? collapsedWidth;
@@ -568,7 +608,7 @@ void main() {
       );
       await tester.pump();
       await tester.pump(const Duration(seconds: 5));
-      expect(modes, findsNothing);
+      expectModeDockVisible(false);
       expect(navigation, findsOneWidget);
       if (style == NavBarStyle.liquid) {
         expect(tester.getSize(navigation).width, closeTo(expandedWidth, 1));
@@ -584,13 +624,13 @@ void main() {
       await tester.runAsync(() => contentMode.setMode(ContentMode.manga));
       await tester.pump();
       await tester.pump(const Duration(seconds: 5));
-      expect(modes, findsOneWidget);
+      expectModeDockVisible(true);
       expect(navigation, findsOneWidget);
 
       await tester.runAsync(() => contentMode.setMode(ContentMode.anime));
       await tester.pump();
       await tester.pump(const Duration(seconds: 5));
-      expect(modes, findsNothing);
+      expectModeDockVisible(false);
 
       await tester.runAsync(
         () => HomeCataloguePrefs.setCatalogue(
@@ -600,7 +640,7 @@ void main() {
       );
       await tester.pump();
       await tester.pump(const Duration(seconds: 5));
-      expect(modes, findsOneWidget);
+      expectModeDockVisible(true);
       expect(navigation, findsOneWidget);
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pump(const Duration(seconds: 5));

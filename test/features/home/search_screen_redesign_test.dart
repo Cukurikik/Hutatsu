@@ -26,6 +26,7 @@ import 'package:watch_app/core/search/title_suggestion_service.dart';
 import 'package:watch_app/core/state/active_source_cubit.dart';
 import 'package:watch_app/core/theme/app_colors.dart';
 import 'package:watch_app/core/ui/buttons.dart';
+import 'package:watch_app/core/zmode/metadata_repository.dart';
 import 'package:watch_app/core/zmode/zmode_prefs.dart';
 import 'package:watch_app/features/home/search_screen.dart';
 
@@ -71,6 +72,38 @@ class _FakeSourceRepo implements SourceRepository {
     bool cache = false,
     int page = 1,
   }) async => (items: const <MediaItem>[], outcome: SourceOutcome.ok);
+}
+
+/// Library scope (`ZModePrefs.setEnabled(true)` in setUp) builds the bloc
+/// against the metadata catalogue — see `_repoForScope` in search_screen.dart
+/// — so the harness must register one, same as search_scope_screen_test.dart.
+/// Without it the bloc's `create` throws before the first frame.
+class _FakeMetadataRepo implements MetadataRepository {
+  @override
+  dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);
+
+  @override
+  String get sourceId => 'zm';
+
+  // The filter button asks before opening the sheet: a provider that cannot
+  // filter gets a toast instead of controls that would not work.
+  @override
+  bool get supportsFilters => true;
+
+  @override
+  List<({String id, String name})> get loadedSources => const [];
+
+  @override
+  String displayName(String id) => id;
+
+  @override
+  bool hasSource(String id) => false;
+
+  @override
+  Future<List<HomeSection>> home({
+    String category = 'sub',
+    String? sourceId,
+  }) async => const [];
 }
 
 class _FakeMyListStore implements MyListStore {
@@ -142,6 +175,7 @@ void main() {
     sl.registerSingleton<SourceHealthStore>(_FakeHealth());
     sl.registerSingleton<SourceRepository>(repo);
     sl.registerSingleton<CatalogueRepository>(repo);
+    sl.registerSingleton<MetadataRepository>(_FakeMetadataRepo());
     sl.registerSingleton<MyListStore>(_FakeMyListStore());
     sl.registerSingleton<TitleSuggestionService>(TitleSuggestionService(Dio()));
   });
@@ -172,6 +206,11 @@ void main() {
   testWidgets('library search field renders with surface + hairline border',
       (tester) async {
     await pumpSearch(tester);
+
+    // The field autofocuses on open, which paints the accent border; the
+    // hairline border is the idle state, so drop focus before asserting it.
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pump();
 
     final field = tester.widget<TextField>(find.byType(TextField));
     expect(field.decoration?.hintText, 'Search anime');

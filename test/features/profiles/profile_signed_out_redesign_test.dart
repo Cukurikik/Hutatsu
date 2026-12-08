@@ -116,7 +116,9 @@ void main() {
 
     await tester.tap(find.text('Daftar'));
     await tester.pumpAndSettle();
-    expect(find.text('Buat akun'), findsOneWidget);
+    // The sign-up screen carries the label twice on purpose: the 32pt
+    // screen title and the 16pt submit button (auth_screens.dart).
+    expect(find.text('Buat akun'), findsNWidgets(2));
   });
 }
 

@@ -27,6 +27,13 @@ class _EmptyManager extends ChangeNotifier implements DownloadManager {
   @override
   Map<String, List<DownloadRecord>> get byShow => const {};
 
+  // DownloadsScreen.initState prunes missing files via _prune(); without
+  // this the fake's noSuchMethod throws NoSuchMethodError during build and
+  // the whole tree never mounts (CI #17: every finder in this file found
+  // 0 widgets for that reason, not because the labels were absent).
+  @override
+  Future<void> pruneMissing() async {}
+
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
@@ -93,13 +100,15 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('Episode/Manga/Novel tabs render with a flat-accent active pill',
+  testWidgets('Episodes/Manga/Novels tabs render with a flat-accent active pill',
       (tester) async {
     await pumpDownloads(tester);
 
-    expect(find.text('Episode'), findsOneWidget);
+    // Production labels are the plural l10n keys (episodes/novels), same as
+    // the pre-redesign screen — not the singular forms.
+    expect(find.text('Episodes'), findsOneWidget);
     expect(find.text('Manga'), findsOneWidget);
-    expect(find.text('Novel'), findsOneWidget);
+    expect(find.text('Novels'), findsOneWidget);
     final tabBar = tester.widget<TabBar>(find.byType(TabBar));
     expect(
       tabBar.indicator,
@@ -153,6 +162,8 @@ void main() {
     await tester.tap(find.text('Manga'));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
-    expect(find.text('Episode'), findsOneWidget);
+    // The tab bar stays mounted on every tab; its label is the plural
+    // l10n key "Episodes".
+    expect(find.text('Episodes'), findsOneWidget);
   });
 }

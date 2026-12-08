@@ -92,15 +92,21 @@ void main() {
     await sl.reset();
   });
 
-  Widget signedOut(Widget child) => MaterialApp(
-    localizationsDelegates: AppLocalizations.localizationsDelegates,
-    supportedLocales: AppLocalizations.supportedLocales,
-    locale: const Locale('id'),
-    home: BlocProvider<AuthCubit>.value(
-      value: _FakeAuthCubit(
-        const AuthState(status: AuthStatus.unauthenticated),
-      ),
-      child: child,
+  // The provider sits above MaterialApp, not inside `home`: the login
+  // screen pushed by the Masuk button is a sibling route, and a provider
+  // scoped to the home route is invisible to it — LoginScreen's
+  // BlocBuilder<AuthCubit, AuthState> then throws ProviderNotFoundError
+  // (CI #17). Production does the same: main.dart provides AuthCubit
+  // above the app's router.
+  Widget signedOut(Widget child) => BlocProvider<AuthCubit>.value(
+    value: _FakeAuthCubit(
+      const AuthState(status: AuthStatus.unauthenticated),
+    ),
+    child: MaterialApp(
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      locale: const Locale('id'),
+      home: child,
     ),
   );
 

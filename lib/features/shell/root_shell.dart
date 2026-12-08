@@ -774,6 +774,13 @@ class _LiquidNavDock extends StatelessWidget {
           semanticLabel: tab.localizedLabel(context),
         ),
     ];
+    // Stremio owns the whole Anime catalogue, so there is no mode to
+    // switch to while it is showing in Anime mode — the same rule the
+    // shell applies to the dock style's ModeBar/ModeFab via
+    // `modesEnabled`. Only the mode picks hide; the menu itself stays.
+    final hideModePicks =
+        HomeCataloguePrefs.stremioSelected &&
+        sl<ContentModeCubit>().state == ContentMode.anime;
     // 12 on a phone, as before; on a tablet the dock keeps a phone-like width
     // and sits centred instead of stretching across the screen.
     final side = isTabletLayout(context)
@@ -832,10 +839,14 @@ class _LiquidNavDock extends StatelessWidget {
                       isStationary: true,
                     ),
                     items: [
+                      // Only the mode picks hide (see `hideModePicks`
+                      // above): the menu itself stays, because Sources
+                      // lives here now and must stay reachable.
                       for (final choice in modeChoices)
-                        if (ZModePrefs.enabled ||
-                            choice.mode != ContentMode.anime ||
-                            choice.kind == StreamKind.anime)
+                        if (!hideModePicks &&
+                            (ZModePrefs.enabled ||
+                                choice.mode != ContentMode.anime ||
+                                choice.kind == StreamKind.anime))
                           GlassMenuItem(
                             title: choice.label(context),
                             icon: Icon(choice.icon),

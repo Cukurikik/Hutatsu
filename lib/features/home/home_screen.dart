@@ -1960,8 +1960,9 @@ class HomeDownloadsAction extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Bare NavPrefs reads no Hive box and returns the default dock (no
-    // Downloads) — the same guard the shell uses for widget tests.
+    // Bare NavPrefs reads no Hive box and returns the default dock — which
+    // already carries Downloads since the 5-tab redesign (10531a3c), so the
+    // action only shows once the user removes that tab.
     final prefs = sl.isRegistered<NavPrefs>() ? sl<NavPrefs>() : NavPrefs();
     return ListenableBuilder(
       listenable: prefs,
@@ -2001,8 +2002,9 @@ class HomeSearchAction extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Bare NavPrefs reads no Hive box and returns the default dock (no
-    // Search) — the same guard the shell uses for widget tests.
+    // Bare NavPrefs reads no Hive box and returns the default dock — which
+    // already carries Search (as Explore) since the 5-tab redesign
+    // (10531a3c), so the action only shows once the user removes that tab.
     final prefs = sl.isRegistered<NavPrefs>() ? sl<NavPrefs>() : NavPrefs();
     return ListenableBuilder(
       listenable: prefs,

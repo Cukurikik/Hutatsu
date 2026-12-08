@@ -382,13 +382,23 @@ void main() {
         home: DetailScreen(item: _animeItem),
       ),
     );
+    // The detail load and the cast/relations enrichment are async, and the
+    // screen crossfades in from the loader — a fixed pump() + pump(1s) does
+    // not guarantee the Overview data (score, relations, tags) has landed
+    // before the expects run. Settle instead, as the sibling DetailScreen
+    // tests (reading_detail_routing, zmode selector placement) do.
     await tester.pump();
-    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
   }
 
   /// The 52dp circle behind an icon action: black 50% + white 16% border.
-  Finder actionCircle(String label) => find.ancestor(
-    of: find.text(label),
+  ///
+  /// The circle is a SIBLING of the label, not its ancestor — _IconAction
+  /// lays out [circle, gap, label] in a Column — so find the label's Column
+  /// first, then the circle inside it. An ancestor search from the label can
+  /// never match the circle.
+  Finder actionCircle(String label) => find.descendant(
+    of: find.ancestor(of: find.text(label), matching: find.byType(Column)),
     matching: find.byWidgetPredicate(
       (w) =>
           w is Container &&

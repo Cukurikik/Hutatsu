@@ -253,12 +253,15 @@ void main() {
         matching: find.byType(DecoratedBox),
       ),
     );
+    // The redesign (10531a3c) changed the metadata-style field — Stremio
+    // included, see `_metadataStyle` — from the borderless 26 pill to the
+    // rounded rect with a hairline border: radius 16, not 26.
     expect(
       fieldDecorations.any(
         (box) =>
             box.decoration is BoxDecoration &&
             (box.decoration as BoxDecoration).borderRadius ==
-                BorderRadius.circular(26),
+                BorderRadius.circular(16),
       ),
       isTrue,
     );

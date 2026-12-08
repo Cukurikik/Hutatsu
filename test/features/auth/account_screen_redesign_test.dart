@@ -45,12 +45,20 @@ void main() {
   });
 
   Future<void> pumpAccount(WidgetTester tester) async {
+    // AccountScreen itself reads AuthCubit via sl (explicit `bloc:`), so
+    // it renders without a provider — but the LoginScreen pushed by the
+    // Masuk row uses a bare BlocBuilder<AuthCubit, AuthState>, which needs
+    // a Provider<AuthCubit> above the Navigator, i.e. above MaterialApp.
+    // Without it the tap throws ProviderNotFoundError (CI #17).
     await tester.pumpWidget(
-      const MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        locale: Locale('id'),
-        home: AccountScreen(),
+      BlocProvider<AuthCubit>.value(
+        value: auth,
+        child: const MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          locale: Locale('id'),
+          home: AccountScreen(),
+        ),
       ),
     );
     await tester.pumpAndSettle();

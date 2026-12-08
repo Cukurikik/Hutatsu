@@ -536,7 +536,11 @@ void main() {
       (tester) async {
     await _pumpSettings(tester);
 
-    await tester.tap(find.text('Advanced'));
+    // 'Advanced' carries no groups, so it renders no section labels at all
+    // by design (_groupedRows: ungrouped rows render as one plain card).
+    // 'Interface' has Look/Layout/Language groups, so its drill-down is
+    // where the grey group headers can actually be checked.
+    await tester.tap(find.text('Interface'));
     await tester.pumpAndSettle();
 
     final labels = find.byType(SettingsSectionLabel);
@@ -564,12 +568,25 @@ void main() {
 
     final prefs = GetIt.instance<PlaybackPrefs>();
     expect(prefs.chooseLinkFirst, isFalse);
-    final chooseLink = find.ancestor(
+    // The Switch is the tile's trailing (a sibling of the title text, not
+    // an ancestor), so find it as a descendant of the tile.
+    final chooseLinkTile = find.ancestor(
       of: find.text('Choose link before playing'),
+      matching: find.byType(SettingsTile),
+    );
+    final chooseLink = find.descendant(
+      of: chooseLinkTile,
       matching: find.byType(Switch),
     );
     await tester.ensureVisible(chooseLink);
-    await tester.tap(chooseLink);
+    // The toggle persists through Hive (real async I/O): drive the tap
+    // inside runAsync and let the write land — pumpAndSettle alone cannot
+    // complete it inside the fake-async test zone (same hazard as the
+    // Ask-on-launch toggle in viewer_profiles_screen_redesign_test.dart).
+    await tester.runAsync(() async {
+      await tester.tap(chooseLink);
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    });
     await tester.pumpAndSettle();
     expect(prefs.chooseLinkFirst, isTrue);
     expect(tester.widget<Switch>(chooseLink).value, isTrue);

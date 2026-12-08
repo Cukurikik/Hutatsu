@@ -2,9 +2,12 @@
 // status Discord (Tidak aktif = aksen, Aktif = hijau semantik) dan logo
 // brand yang tidak diwarnai ulang.
 
+import 'dart:io';
+
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hive/hive.dart';
 import 'package:watch_app/core/anilist/anilist_service.dart';
 import 'package:watch_app/core/di/injector.dart';
 import 'package:watch_app/core/discord/discord_rpc.dart';
@@ -61,8 +64,19 @@ Finder _statusPill(String label) => find.ancestor(
 
 void main() {
   late _Discord rpc;
+  late Directory hiveDir;
 
   setUp(() async {
+    // DiscordSettingsScreen reads presence prefs straight from the
+    // 'discord' Hive box while building (_preview → _rpc.nameSrc /
+    // detailsSrc / stateSrc / presenceStatus, account row → username /
+    // displayName / avatarUrl). Without the box open, Hive.box throws
+    // "Box not found. Did you forget to call Hive.openBox()?". The box is
+    // empty, so every getter falls back to its defaultValue.
+    hiveDir = await Directory.systemTemp.createTemp('connected_services');
+    Hive.init(hiveDir.path);
+    await Hive.openBox(DiscordRpc.boxName);
+
     await sl.reset();
     sl.registerSingleton<AniListService>(_StubAniList());
     sl.registerSingleton<MalService>(_StubMal());
@@ -71,7 +85,15 @@ void main() {
     sl.registerSingleton<DiscordRpc>(rpc);
   });
 
-  tearDown(() => sl.reset());
+  tearDown(() async {
+    await sl.reset();
+    // Build only reads the box here, so no pending write can hang close()
+    // the way home_rows_screen_test documents.
+    await Hive.close();
+    try {
+      await hiveDir.delete(recursive: true);
+    } catch (_) {}
+  });
 
   Future<void> pumpScreen(WidgetTester tester) async {
     await tester.pumpWidget(
