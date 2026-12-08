@@ -805,10 +805,11 @@ class _DetailViewState extends State<_DetailView>
 
   /// Plain-text titles (the Title artwork toggle only swaps in a logo once
   /// one has actually resolved — and back to text if it fails to load).
+  /// Display size, as in the owner design (logo artwork, else white 36pt).
   Widget _headerTitleText(String title) => Text(
     title,
     textAlign: TextAlign.center,
-    style: AppText.largeTitle.copyWith(fontSize: 28),
+    style: AppText.heroTitle,
     maxLines: 2,
     overflow: TextOverflow.ellipsis,
   );
@@ -2854,7 +2855,8 @@ class _DetailViewState extends State<_DetailView>
                 : _headerTitleText(detail.title),
           ),
         ),
-        // Up to three genres under the title, as one quiet line.
+        // Up to three genres under the title, as one quiet line — bright
+        // tracked caps (BannerMetaLine token), readable over the hero scrim.
         AnimatedSize(
           duration: const Duration(milliseconds: 250),
           curve: Curves.easeOut,
@@ -2864,13 +2866,14 @@ class _DetailViewState extends State<_DetailView>
               : Padding(
                   padding: const EdgeInsets.only(top: 8),
                   child: Text(
-                    detail.genres.take(3).join(' \u2022 '),
+                    detail.genres
+                        .take(3)
+                        .map((g) => g.toUpperCase())
+                        .join(' \u2022 '),
                     textAlign: wide ? TextAlign.left : TextAlign.center,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: AppText.body.copyWith(
-                      color: AppColors.textSecondary,
-                    ),
+                    style: AppText.heroMeta,
                   ),
                 ),
         ),

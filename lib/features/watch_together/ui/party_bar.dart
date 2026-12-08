@@ -36,7 +36,7 @@ class PartyBar extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
               child: Row(
                 children: [
-                  const Icon(Icons.people, color: Colors.white70, size: 16),
+                  Icon(Icons.people, color: AppColors.textPrimary.withValues(alpha: 0.7), size: 16),
                   const SizedBox(width: 6),
                   // Flexible so the status text ELLIPSIZES instead of pushing the
                   // action buttons off the right edge in portrait (which hid the
@@ -47,7 +47,7 @@ class PartyBar extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
-                        color: Colors.white,
+                        color: AppColors.textPrimary,
                         fontSize: 12,
                         fontWeight: FontWeight.w500,
                       ),
@@ -68,7 +68,7 @@ class PartyBar extends StatelessWidget {
                     icon: Icons.exit_to_app,
                     label: context.l10n.leave,
                     onTap: () => sl<WatchTogetherController>().leave(),
-                    color: Colors.redAccent,
+                    color: AppColors.accent,
                   ),
                 ],
               ),
@@ -105,7 +105,7 @@ class _BarButton extends StatelessWidget {
     required this.icon,
     required this.label,
     required this.onTap,
-    this.color = Colors.white70,
+    this.color = AppColors.textPrimary.withValues(alpha: 0.7),
   });
 
   final IconData icon;

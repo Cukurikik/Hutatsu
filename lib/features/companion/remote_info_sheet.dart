@@ -119,7 +119,7 @@ class _RemoteInfoSheetState extends State<RemoteInfoSheet> {
                   child: Text(
                     'Info',
                     textAlign: TextAlign.center,
-                    style: AppText.headline.copyWith(color: Colors.white),
+                    style: AppText.headline.copyWith(color: AppColors.textPrimary),
                   ),
                 ),
                 if (rows.isEmpty)
@@ -128,7 +128,7 @@ class _RemoteInfoSheetState extends State<RemoteInfoSheet> {
                     child: Text(
                       'Start a video on the TV to see its details.',
                       textAlign: TextAlign.center,
-                      style: AppText.body.copyWith(color: Colors.white54),
+                      style: AppText.body.copyWith(color: AppColors.textPrimary.withValues(alpha: 0.54)),
                     ),
                   )
                 else
@@ -140,8 +140,8 @@ class _RemoteInfoSheetState extends State<RemoteInfoSheet> {
                       children: [
                         Container(
                           decoration: BoxDecoration(
-                            color: const Color(0x17FFFFFF),
-                            border: Border.all(color: const Color(0x12FFFFFF)),
+                            color: AppColors.textPrimary.withValues(alpha: 0.09),
+                            border: Border.all(color: AppColors.hairline),
                             borderRadius: BorderRadius.circular(20),
                           ),
                           padding: const EdgeInsets.symmetric(vertical: 6),
@@ -182,7 +182,7 @@ class _InfoRow extends StatelessWidget {
             flex: 2,
             child: Text(
               label,
-              style: AppText.body.copyWith(color: Colors.white60),
+              style: AppText.body.copyWith(color: AppColors.textPrimary.withValues(alpha: 0.6)),
             ),
           ),
           const SizedBox(width: 12),
@@ -192,7 +192,7 @@ class _InfoRow extends StatelessWidget {
               value,
               textAlign: TextAlign.end,
               style: AppText.body.copyWith(
-                color: Colors.white,
+                color: AppColors.textPrimary,
                 fontWeight: FontWeight.w600,
               ),
             ),

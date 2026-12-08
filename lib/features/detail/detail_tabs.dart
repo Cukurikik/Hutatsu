@@ -162,7 +162,12 @@ class _RelationsTab extends StatelessWidget {
           sliver: SliverGrid(
             gridDelegate: _grid(context),
             delegate: SliverChildBuilderDelegate(
-              (_, i) => _card(context, _asRelation(context, seasons[i]), i),
+              (_, i) => _card(
+                context,
+                _asRelation(context, seasons[i]),
+                i,
+                overlayBadge: false,
+              ),
               childCount: seasons.length,
             ),
           ),
@@ -199,33 +204,75 @@ class _RelationsTab extends StatelessWidget {
     ),
   );
 
-  Widget _card(BuildContext context, MediaRelation r, int i) {
+  Widget _card(
+    BuildContext context,
+    MediaRelation r,
+    int i, {
+    // A relation type ("SEQUEL", "OTHER") reads as a poster badge; a season
+    // label ("Season 1 · Watching") is a sentence, not a type, so seasons
+    // keep the caption line below the poster instead.
+    bool overlayBadge = true,
+  }) {
     {
+      final showBadge =
+          overlayBadge && r.relation != null && r.relation!.isNotEmpty;
+      final poster = ClipRRect(
+        borderRadius: BorderRadius.circular(12),
+        child: AspectRatio(
+          aspectRatio:
+              !forcePortraitPosters &&
+                  posterLayout(context) == PosterCardLayout.wide
+              ? 16 / 9
+              : 2 / 3,
+          child: (r.cover != null && r.cover!.isNotEmpty)
+              ? CachedNetworkImage(
+                  imageUrl: r.cover!,
+                  fit: BoxFit.cover,
+                  placeholder: (_, _) =>
+                      Container(color: AppColors.surface2),
+                  errorWidget: (_, _, _) =>
+                      Container(color: AppColors.surface2),
+                )
+              : Container(color: AppColors.surface2),
+        ),
+      );
       final visual = Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          ClipRRect(
-            borderRadius: BorderRadius.circular(10),
-            child: AspectRatio(
-              aspectRatio:
-                  !forcePortraitPosters &&
-                      posterLayout(context) == PosterCardLayout.wide
-                  ? 16 / 9
-                  : 2 / 3,
-              child: (r.cover != null && r.cover!.isNotEmpty)
-                  ? CachedNetworkImage(
-                      imageUrl: r.cover!,
-                      fit: BoxFit.cover,
-                      placeholder: (_, _) =>
-                          Container(color: AppColors.surface2),
-                      errorWidget: (_, _, _) =>
-                          Container(color: AppColors.surface2),
-                    )
-                  : Container(color: AppColors.surface2),
-            ),
-          ),
+          if (showBadge)
+            Stack(
+              children: [
+                poster,
+                // Poster badge: black 60% pill, white text (the _PosterTag
+                // treatment) — never a coloured badge.
+                Positioned(
+                  top: 6,
+                  left: 6,
+                  child: Container(
+                    padding: const EdgeInsets.fromLTRB(6, 3, 6, 3),
+                    decoration: BoxDecoration(
+                      color: Colors.black.withValues(alpha: 0.6),
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                    child: Text(
+                      r.relation!.toUpperCase(),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppText.caption.copyWith(
+                        color: Colors.white,
+                        fontSize: 9,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.5,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            )
+          else
+            poster,
           const SizedBox(height: 6),
-          if (r.relation != null && r.relation!.isNotEmpty)
+          if (!showBadge && r.relation != null && r.relation!.isNotEmpty)
             Text(
               r.relation!.toUpperCase(),
               maxLines: 1,
@@ -669,8 +716,9 @@ class _MetaBadge extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
       decoration: BoxDecoration(
-        border: Border.all(color: AppColors.textSecondary),
-        borderRadius: BorderRadius.circular(4),
+        color: Colors.black.withValues(alpha: 0.6),
+        border: Border.all(color: AppColors.hairline),
+        borderRadius: BorderRadius.circular(6),
       ),
       child: Text(
         text,
@@ -1007,7 +1055,12 @@ class _OverviewTab extends StatelessWidget {
                     seasonCards.length,
                     (i) => SizedBox(
                       width: 112,
-                      child: rel._card(context, seasonCards[i], i),
+                      child: rel._card(
+                        context,
+                        seasonCards[i],
+                        i,
+                        overlayBadge: false,
+                      ),
                     ),
                   ),
                 ],
@@ -1250,7 +1303,8 @@ class _OverviewMeta extends StatelessWidget {
         Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.star_rounded, size: 17, color: AppColors.accent),
+            // Rating star is the gold token, never the red accent.
+            Icon(Icons.star_rounded, size: 17, color: AppColors.star),
             const SizedBox(width: 3),
             Text((score! / 10).toStringAsFixed(1), style: strong),
           ],
@@ -1303,8 +1357,9 @@ class _RetryOnceState extends State<_RetryOnce> {
   Widget build(BuildContext context) => const SizedBox.shrink();
 }
 
-/// A genre on the Overview: the accent colour on a soft accent tint, so it reads
-/// as a tag and not as grey text on a grey box. Tappable only when [onTap] is set.
+/// A genre on the Overview: neutral chip (surface + hairline border, white
+/// text). Accent is reserved for a *selected* chip — these read as selected
+/// otherwise, since every genre on the page would carry it.
 class _GenreChip extends StatelessWidget {
   const _GenreChip({required this.text, required this.onTap});
 
@@ -1318,13 +1373,14 @@ class _GenreChip extends StatelessWidget {
     child: Container(
       padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 7),
       decoration: BoxDecoration(
-        color: AppColors.accentSoft,
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.hairline),
       ),
       child: Text(
         text,
         style: AppText.caption.copyWith(
-          color: AppColors.accent,
+          color: AppColors.textPrimary,
           fontSize: 13,
           fontWeight: FontWeight.w600,
         ),

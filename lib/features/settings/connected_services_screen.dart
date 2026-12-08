@@ -78,6 +78,8 @@ class _ConnectedServicesScreenState extends State<ConnectedServicesScreen> {
       height: 34,
       padding: discord ? const EdgeInsets.all(7) : EdgeInsets.zero,
       decoration: BoxDecoration(
+        // Brand tile kept as-is (Discord blurple) — third-party logos are
+        // never recoloured (UI-OWNER-DESIGNS §0 exception a).
         color: discord ? const Color(0xFF5865F2) : Colors.transparent,
         borderRadius: BorderRadius.circular(10),
       ),
@@ -159,11 +161,9 @@ class _ConnectedServicesScreenState extends State<ConnectedServicesScreen> {
                         subtitle: 'Show what you’re watching on Discord',
                         subtitleMaxLines: 2,
                         semanticLabel: '${l10n.discord}, $discordStatus',
-                        trailing: Text(
-                          discordStatus,
-                          style: AppText.caption.copyWith(
-                            color: AppColors.textSecondary,
-                          ),
+                        trailing: _StatusPill(
+                          active: discord.loggedIn && discord.enabled,
+                          label: discordStatus,
                         ),
                         onTap: () => _open(
                           const DiscordSettingsScreen(),
@@ -190,4 +190,30 @@ class _ConnectedServicesScreenState extends State<ConnectedServicesScreen> {
       ),
     );
   }
+}
+
+/// Status pill for a service row: inactive = accent tint (the design's
+/// "Tidak aktif" pill), active = semantic green (Q7 — status only, never a
+/// CTA colour). Text stays the existing l10n on/off string.
+class _StatusPill extends StatelessWidget {
+  const _StatusPill({required this.active, required this.label});
+
+  final bool active;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+    decoration: BoxDecoration(
+      color: active ? AppColors.successSoft : AppColors.accentSoft,
+      borderRadius: BorderRadius.circular(999),
+    ),
+    child: Text(
+      label,
+      style: AppText.caption.copyWith(
+        color: active ? AppColors.success : AppColors.accent,
+        fontWeight: FontWeight.w700,
+      ),
+    ),
+  );
 }

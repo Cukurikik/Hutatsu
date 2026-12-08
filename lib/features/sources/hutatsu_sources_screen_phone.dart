@@ -210,6 +210,16 @@ class _ZInstalledSection extends StatelessWidget {
                       ? context.l10n.noMangaNovelProvidersInstalled
                       : context.l10n.noProvidersInstalled)
                 : context.l10n.noInstalledProvidersMatchQuery(query.trim()),
+            // Outline pill, not a filled CTA: the tab itself is the primary
+            // action here. Opens the existing Repositories tab, where sources
+            // are browsed and installed (UI-OWNER-DESIGNS §1.6).
+            actionLabel: query.trim().isEmpty
+                ? context.l10n.browseSources
+                : null,
+            onAction: query.trim().isEmpty
+                ? () => DefaultTabController.of(context)?.animateTo(1)
+                : null,
+            outlined: true,
           );
         }
         // Group by origin repo. Bundled first, then repos alphabetically by
@@ -375,7 +385,7 @@ class _ZInstalledGroupState extends State<_ZInstalledGroup> {
                   child: Text(
                     widget.title.toUpperCase(),
                     style: AppText.overline.copyWith(
-                      color: AppColors.textTertiary,
+                      color: AppColors.textSecondary,
                     ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -384,7 +394,7 @@ class _ZInstalledGroupState extends State<_ZInstalledGroup> {
                 Text(
                   '${entries.length}',
                   style: AppText.overline.copyWith(
-                    color: AppColors.textTertiary,
+                    color: AppColors.textSecondary,
                   ),
                 ),
               ],
@@ -499,7 +509,10 @@ class _ZInstalledRow extends StatelessWidget {
             ),
           Switch.adaptive(
             value: entry.enabled,
-            activeThumbColor: AppColors.accent,
+            activeTrackColor: AppColors.accent,
+            activeThumbColor: AppColors.textPrimary,
+            inactiveTrackColor: AppColors.surface2,
+            inactiveThumbColor: AppColors.textSecondary,
             onChanged: (v) => context.read<SourcesBloc>().add(
               SourceEnabledToggled(_key, enabled: v),
             ),

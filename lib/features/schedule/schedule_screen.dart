@@ -102,7 +102,7 @@ void openCanonical(
 
 /// Live-green accent for "airing now" — not part of the app palette (which is
 /// coral-only), scoped to the Schedule screen.
-const Color _live = Color(0xFF3ED598);
+const Color _live = AppColors.success;
 
 DateTime _dayOf(DateTime d) => DateTime(d.year, d.month, d.day);
 

@@ -6,31 +6,78 @@ import '../../core/ui/states.dart';
 
 /// The Installed / Repositories / Updates tab bar every provider screen shares,
 /// so the pill highlight and spacing are defined once.
-TabBar sourcesTabBar(List<String> labels, {TabController? controller}) =>
-    TabBar(
-      controller: controller,
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      indicator: BoxDecoration(
-        color: AppColors.accent.withValues(alpha: 0.16),
-        borderRadius: BorderRadius.circular(22),
+///
+/// Segmented-pill style (UI-OWNER-DESIGNS §4.4): a [surface2] pill track with
+/// the active tab a flat-accent pill, white bold label; inactive tabs are
+/// [textSecondary]. [counts] appends a small "  N" to a tab's label when the
+/// count is > 0 (downloads' per-mode saved counts) — the count span inherits
+/// the tab's selected/unselected label style from the [TabBar], exactly like
+/// the inline rich-text tab the Downloads screen used to build.
+PreferredSizeWidget sourcesTabBar(
+  List<String> labels, {
+  TabController? controller,
+  List<int?>? counts,
+}) {
+  final tabBar = TabBar(
+    controller: controller,
+    padding: const EdgeInsets.symmetric(horizontal: 4),
+    indicator: BoxDecoration(
+      color: AppColors.accent,
+      borderRadius: BorderRadius.circular(16),
+    ),
+    indicatorSize: TabBarIndicatorSize.tab,
+    indicatorPadding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+    labelColor: Colors.white,
+    unselectedLabelColor: AppColors.textSecondary,
+    labelStyle: AppText.headline.copyWith(
+      fontSize: 14,
+      fontWeight: FontWeight.w700,
+    ),
+    unselectedLabelStyle: AppText.headline.copyWith(
+      fontSize: 14,
+      fontWeight: FontWeight.w500,
+    ),
+    dividerHeight: 0,
+    splashBorderRadius: BorderRadius.circular(16),
+    overlayColor: const WidgetStatePropertyAll(Colors.transparent),
+    tabs: [
+      for (var i = 0; i < labels.length; i++)
+        counts != null && i < counts.length && (counts[i] ?? 0) > 0
+            ? Tab(
+                height: 40,
+                child: Text.rich(
+                  TextSpan(
+                    children: [
+                      TextSpan(text: labels[i]),
+                      TextSpan(
+                        text: '  ${counts[i]}',
+                        style: const TextStyle(fontSize: 10),
+                      ),
+                    ],
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              )
+            : Tab(height: 40, text: labels[i]),
+    ],
+  );
+  // The track is part of the component so every screen — AppBar bottom or
+  // body — gets the same pill. 48 tall total (40 tab + 4 + 4 padding).
+  return PreferredSize(
+    preferredSize: const Size.fromHeight(48),
+    child: Padding(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: AppColors.surface2,
+          borderRadius: BorderRadius.circular(24),
+        ),
+        child: tabBar,
       ),
-      indicatorSize: TabBarIndicatorSize.tab,
-      indicatorPadding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
-      labelColor: AppColors.accent,
-      unselectedLabelColor: AppColors.textSecondary,
-      labelStyle: AppText.headline.copyWith(
-        fontSize: 14,
-        fontWeight: FontWeight.w700,
-      ),
-      unselectedLabelStyle: AppText.headline.copyWith(
-        fontSize: 14,
-        fontWeight: FontWeight.w500,
-      ),
-      dividerHeight: 0,
-      splashBorderRadius: BorderRadius.circular(22),
-      overlayColor: const WidgetStatePropertyAll(Colors.transparent),
-      tabs: [for (final l in labels) Tab(height: 44, text: l)],
-    );
+    ),
+  );
+}
 
 /// The Add-repo button, in the Material 3 tonal style.
 FloatingActionButton sourcesFab({

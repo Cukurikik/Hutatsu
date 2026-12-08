@@ -82,8 +82,8 @@ class ReaderSlider extends StatelessWidget {
     return SliderTheme(
       data: SliderTheme.of(context).copyWith(
         activeTrackColor: AppColors.accent,
-        inactiveTrackColor: Colors.white24,
-        thumbColor: Colors.white,
+        inactiveTrackColor: AppColors.textPrimary.withValues(alpha: 0.24),
+        thumbColor: AppColors.textPrimary,
         overlayColor: AppColors.accentSoft,
         // Pill-style: a fat, fully-rounded capsule track (rounded end caps)
         // instead of the thin default line — reads like a modern scrubber.
@@ -113,7 +113,7 @@ Widget readerBarButton(
   IconData icon,
   VoidCallback onTap, {
   bool enabled = true,
-  Color color = Colors.white,
+  Color color = AppColors.textPrimary,
 }) {
   return IconButton(
     icon: Icon(icon, color: enabled ? color : color.withValues(alpha: 0.3)),
@@ -138,8 +138,8 @@ const double kReaderPillHeight = 50;
 
 /// Opaque fill shared by every pill. Slightly lighter than the app background
 /// so a pill still reads as a raised surface on a black page.
-const Color _kPillFill = Color(0xFF15151B);
-const Color _kPillBorder = Color(0x1AFFFFFF);
+const Color _kPillFill = AppColors.defaultSurface;
+const Color _kPillBorder = AppColors.hairline;
 
 /// Deliberately faint. A heavy shadow looks like depth over a white manga
 /// page but turns into a visible dark smudge around the pill on a black one —
@@ -210,7 +210,7 @@ class ReaderPillIconButton extends StatelessWidget {
       child: ReaderPillSurface(
         radius: size / 2,
         onTap: onTap,
-        child: Center(child: Icon(icon, color: Colors.white, size: 21)),
+        child: Center(child: Icon(icon, color: AppColors.textPrimary, size: 21)),
       ),
     );
     // Labelled for TalkBack: an icon-only round button is otherwise an
@@ -277,7 +277,7 @@ class ReaderTitlePill extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     textAlign: TextAlign.center,
                     style: AppText.body.copyWith(
-                      color: Colors.white,
+                      color: AppColors.textPrimary,
                       fontWeight: FontWeight.w700,
                       fontSize: 15,
                       height: 1.15,
@@ -553,7 +553,7 @@ class ReaderSegmentedControl extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
             textAlign: TextAlign.center,
             style: _labelStyle.copyWith(
-              color: isSelected ? Colors.white : AppColors.textSecondary,
+              color: isSelected ? AppColors.textPrimary : AppColors.textSecondary,
             ),
           ),
         ),

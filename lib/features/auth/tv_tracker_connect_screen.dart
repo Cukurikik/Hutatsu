@@ -103,7 +103,7 @@ class _TvTrackerConnectScreenState extends State<TvTrackerConnectScreen> {
         Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: AppColors.textPrimary,
             borderRadius: BorderRadius.circular(16),
           ),
           child: QrImageView(data: data, size: 200, gapless: true),
@@ -181,7 +181,7 @@ class _TvTrackerConnectScreenState extends State<TvTrackerConnectScreen> {
                     const SizedBox(height: 16),
                     Text(
                       _error!,
-                      style: AppText.caption.copyWith(color: Colors.redAccent),
+                      style: AppText.caption.copyWith(color: AppColors.accent),
                     ),
                   ],
                 ],

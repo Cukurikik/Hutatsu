@@ -180,7 +180,7 @@ class _CommunitySheetState extends State<_CommunitySheet> {
     final button = FilledButton.icon(
       style: FilledButton.styleFrom(
         backgroundColor: color,
-        foregroundColor: Colors.white,
+        foregroundColor: AppColors.textPrimary,
         minimumSize: const Size.fromHeight(50),
         alignment: AlignmentDirectional.centerStart,
       ),

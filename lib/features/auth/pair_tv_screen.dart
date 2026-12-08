@@ -164,7 +164,7 @@ class _PairTvScreenState extends State<PairTvScreen> {
           ),
           if (_error != null) ...[
             const SizedBox(height: 8),
-            Text(_error!, style: AppText.caption.copyWith(color: Colors.redAccent)),
+            Text(_error!, style: AppText.caption.copyWith(color: AppColors.accent)),
           ],
           const SizedBox(height: 24),
           _primary(context.l10n.continueLabel, _busy ? null : _lookup),
@@ -191,7 +191,7 @@ class _PairTvScreenState extends State<PairTvScreen> {
           ],
           if (_error != null) ...[
             const SizedBox(height: 8),
-            Text(_error!, style: AppText.caption.copyWith(color: Colors.redAccent)),
+            Text(_error!, style: AppText.caption.copyWith(color: AppColors.accent)),
           ],
           const SizedBox(height: 24),
           _primary(context.l10n.approve, _busy ? null : _approve),
@@ -202,7 +202,7 @@ class _PairTvScreenState extends State<PairTvScreen> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.check_circle_rounded, size: 56, color: Colors.green),
+            const Icon(Icons.check_circle_rounded, size: 56, color: AppColors.success),
             const SizedBox(height: 16),
             Text(context.l10n.yourTVIsSignedIn, style: AppText.largeTitle),
             const SizedBox(height: 8),
@@ -227,8 +227,8 @@ class _PairTvScreenState extends State<PairTvScreen> {
               ? const SizedBox(
                   width: 18,
                   height: 18,
-                  child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-              : Text(label, style: AppText.headline.copyWith(color: Colors.white)),
+                  child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.textPrimary))
+              : Text(label, style: AppText.headline.copyWith(color: AppColors.textPrimary)),
         ),
       );
 }

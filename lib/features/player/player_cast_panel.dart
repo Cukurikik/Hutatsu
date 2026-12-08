@@ -50,7 +50,7 @@ class _CastRemotePanelState extends State<_CastRemotePanel> {
               child: Row(
                 children: [
                   IconButton(
-                    icon: const Icon(Icons.arrow_back, color: Colors.white),
+                    icon: const Icon(Icons.arrow_back, color: AppColors.textPrimary),
                     tooltip: context.l10n.back,
                     onPressed: widget.onBack,
                   ),
@@ -81,7 +81,7 @@ class _CastRemotePanelState extends State<_CastRemotePanel> {
                           Text(
                             widget.showTitle!,
                             style: AppText.headline.copyWith(
-                              color: Colors.white,
+                              color: AppColors.textPrimary,
                             ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
@@ -113,17 +113,17 @@ class _CastRemotePanelState extends State<_CastRemotePanel> {
                                 child: Column(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    const Icon(
+                                    Icon(
                                       Icons.cast_connected,
-                                      color: Colors.white38,
+                                      color: AppColors.textPrimary.withValues(alpha: 0.38),
                                       size: 56,
                                     ),
                                     const SizedBox(height: 20),
-                                    const Text(
+                                    Text(
                                       "This source can't be cast — try another source.",
                                       textAlign: TextAlign.center,
                                       style: TextStyle(
-                                        color: Colors.white70,
+                                        color: AppColors.textPrimary.withValues(alpha: 0.7),
                                         fontSize: 16,
                                       ),
                                     ),
@@ -169,7 +169,7 @@ class _CastRemotePanelState extends State<_CastRemotePanel> {
                                           iconSize: 40,
                                           icon: const Icon(
                                             Icons.replay_10,
-                                            color: Colors.white,
+                                            color: AppColors.textPrimary,
                                           ),
                                           tooltip:
                                               context.l10n.rewind10Seconds,
@@ -191,7 +191,7 @@ class _CastRemotePanelState extends State<_CastRemotePanel> {
                                             isPlaying
                                                 ? Icons.pause_circle_filled
                                                 : Icons.play_circle_filled,
-                                            color: Colors.white,
+                                            color: AppColors.textPrimary,
                                           ),
                                           tooltip: isPlaying
                                               ? 'Pause'
@@ -205,7 +205,7 @@ class _CastRemotePanelState extends State<_CastRemotePanel> {
                                           iconSize: 40,
                                           icon: const Icon(
                                             Icons.forward_10,
-                                            color: Colors.white,
+                                            color: AppColors.textPrimary,
                                           ),
                                           tooltip:
                                               context.l10n.forward10Seconds,
@@ -261,15 +261,15 @@ class _CastRemotePanelState extends State<_CastRemotePanel> {
                             Text(
                               _fmt(Duration(milliseconds: value.round())),
                               style: AppText.caption.copyWith(
-                                color: Colors.white,
+                                color: AppColors.textPrimary,
                               ),
                             ),
                             Expanded(
                               child: SliderTheme(
                                 data: SliderTheme.of(context).copyWith(
                                   activeTrackColor: AppColors.accent,
-                                  inactiveTrackColor: Colors.white24,
-                                  thumbColor: Colors.white,
+                                  inactiveTrackColor: AppColors.textPrimary.withValues(alpha: 0.24),
+                                  thumbColor: AppColors.textPrimary,
                                   overlayColor: AppColors.accentSoft,
                                   trackHeight: 3,
                                   thumbShape: const RoundSliderThumbShape(
@@ -303,7 +303,7 @@ class _CastRemotePanelState extends State<_CastRemotePanel> {
                             Text(
                               _fmt(dur),
                               style: AppText.caption.copyWith(
-                                color: Colors.white,
+                                color: AppColors.textPrimary,
                               ),
                             ),
                           ],
@@ -316,17 +316,17 @@ class _CastRemotePanelState extends State<_CastRemotePanel> {
                           Expanded(
                             child: TextButton.icon(
                               onPressed: widget.onSources,
-                              icon: const Icon(
+                              icon: Icon(
                                 Icons.dns_outlined,
-                                color: Colors.white70,
+                                color: AppColors.textPrimary.withValues(alpha: 0.7),
                                 size: 18,
                               ),
                               label: Text(
                                 context.l10n.sources,
-                                style: const TextStyle(color: Colors.white70),
+                                style: TextStyle(color: AppColors.textPrimary.withValues(alpha: 0.7)),
                               ),
                               style: TextButton.styleFrom(
-                                backgroundColor: Colors.white12,
+                                backgroundColor: AppColors.textPrimary.withValues(alpha: 0.12),
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(8),
                                 ),
@@ -341,17 +341,17 @@ class _CastRemotePanelState extends State<_CastRemotePanel> {
                           Expanded(
                             child: TextButton.icon(
                               onPressed: widget.onAudioSubs,
-                              icon: const Icon(
+                              icon: Icon(
                                 Icons.subtitles_outlined,
-                                color: Colors.white70,
+                                color: AppColors.textPrimary.withValues(alpha: 0.7),
                                 size: 18,
                               ),
                               label: Text(
                                 context.l10n.audioSubs,
-                                style: const TextStyle(color: Colors.white70),
+                                style: TextStyle(color: AppColors.textPrimary.withValues(alpha: 0.7)),
                               ),
                               style: TextButton.styleFrom(
-                                backgroundColor: Colors.white12,
+                                backgroundColor: AppColors.textPrimary.withValues(alpha: 0.12),
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(8),
                                 ),
@@ -369,17 +369,17 @@ class _CastRemotePanelState extends State<_CastRemotePanel> {
                       // Stop casting button — always visible.
                       TextButton.icon(
                         onPressed: widget.onStop,
-                        icon: const Icon(
+                        icon: Icon(
                           Icons.cast,
-                          color: Colors.white70,
+                          color: AppColors.textPrimary.withValues(alpha: 0.7),
                           size: 18,
                         ),
-                        label: const Text(
+                        label: Text(
                           'Stop casting',
-                          style: TextStyle(color: Colors.white70),
+                          style: TextStyle(color: AppColors.textPrimary.withValues(alpha: 0.7)),
                         ),
                         style: TextButton.styleFrom(
-                          backgroundColor: Colors.white12,
+                          backgroundColor: AppColors.textPrimary.withValues(alpha: 0.12),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(8),
                           ),

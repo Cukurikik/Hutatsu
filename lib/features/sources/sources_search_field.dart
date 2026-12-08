@@ -74,17 +74,21 @@ class SourcesSearchField extends StatelessWidget {
             ),
       isDense: true,
       filled: true,
-      fillColor: isTv ? AppColors.surface : AppColors.surface2,
+      fillColor: AppColors.surface,
       contentPadding: isTv
           ? const EdgeInsets.symmetric(horizontal: 12, vertical: 10)
           : const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(isTv ? 12 : 28),
-        borderSide: BorderSide.none,
+        borderRadius: BorderRadius.circular(isTv ? 12 : 16),
+        borderSide: const BorderSide(color: AppColors.hairline),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(isTv ? 12 : 16),
+        borderSide: const BorderSide(color: AppColors.hairline),
       ),
       focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(isTv ? 12 : 28),
-        borderSide: BorderSide(color: AppColors.accent, width: 1.5),
+        borderRadius: BorderRadius.circular(isTv ? 12 : 16),
+        borderSide: const BorderSide(color: AppColors.accent, width: 1.5),
       ),
     );
 

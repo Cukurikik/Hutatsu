@@ -527,7 +527,10 @@ class _HistoryScreenState extends State<HistoryScreen>
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
                     letterSpacing: 0.2,
-                    color: AppColors.accent,
+                    // Day labels repeat on every group, so they stay
+                    // neutral (textSecondary) instead of spending the
+                    // accent budget once per group.
+                    color: AppColors.textSecondary,
                   ),
                 ),
               ),

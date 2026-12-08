@@ -47,7 +47,7 @@ class NextUpThemePalette {
         : Color.lerp(surfaceHigh, scheme.onSurface, 0.07)!;
     return NextUpThemePalette(
       primary: primary,
-      onPrimary: Colors.white,
+      onPrimary: AppColors.textPrimary,
       surfaceContainerHigh: surfaceHigh,
       surfaceContainerHighest: surfaceHighest,
       outlineVariant: outline,
@@ -63,7 +63,7 @@ class NextUpThemePalette {
         : Color.lerp(surfaceHigh, AppColors.textPrimary, 0.07)!;
     return NextUpThemePalette(
       primary: AppColors.accent,
-      onPrimary: Colors.white,
+      onPrimary: AppColors.textPrimary,
       surfaceContainerHigh: surfaceHigh,
       surfaceContainerHighest: Color.lerp(
         surfaceHigh,

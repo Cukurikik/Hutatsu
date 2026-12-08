@@ -551,7 +551,10 @@ class _CsScreenTvSourceRow extends StatelessWidget {
             child: ExcludeSemantics(
               child: Switch.adaptive(
                 value: enabled,
-                activeThumbColor: AppColors.accent,
+                activeTrackColor: AppColors.accent,
+                activeThumbColor: AppColors.textPrimary,
+                inactiveTrackColor: AppColors.surface2,
+                inactiveThumbColor: AppColors.textSecondary,
                 onChanged: (v) => manager.setEnabled(source.sourceId, v),
               ),
             ),

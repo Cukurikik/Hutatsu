@@ -527,7 +527,10 @@ class _ZTvInstalledRow extends StatelessWidget {
               child: ExcludeSemantics(
                 child: Switch.adaptive(
                   value: entry.enabled,
-                  activeThumbColor: AppColors.accent,
+                  activeTrackColor: AppColors.accent,
+                  activeThumbColor: AppColors.textPrimary,
+                  inactiveTrackColor: AppColors.surface2,
+                  inactiveThumbColor: AppColors.textSecondary,
                   onChanged: (v) => context.read<SourcesBloc>().add(
                     SourceEnabledToggled(_key, enabled: v),
                   ),

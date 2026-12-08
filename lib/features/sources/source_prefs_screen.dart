@@ -351,7 +351,10 @@ class _SourcePrefsScreenState extends State<SourcePrefsScreen> {
           autofocus: i == 0,
           trailing: Switch.adaptive(
             value: p.asBool,
-            activeThumbColor: AppColors.accent,
+            activeTrackColor: AppColors.accent,
+            activeThumbColor: AppColors.textPrimary,
+            inactiveTrackColor: AppColors.surface2,
+            inactiveThumbColor: AppColors.textSecondary,
             onChanged: (v) => _set(i, v),
           ),
           onTap: () => _set(i, !p.asBool),

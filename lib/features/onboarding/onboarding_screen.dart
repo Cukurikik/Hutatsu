@@ -130,8 +130,8 @@ class _SplashScreenState extends State<SplashScreen>
                           begin: Alignment.centerLeft,
                           end: Alignment.centerRight,
                           colors: const [
-                            Colors.white,
-                            Colors.white,
+                            AppColors.textPrimary,
+                            AppColors.textPrimary,
                             Colors.transparent,
                           ],
                           stops: [

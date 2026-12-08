@@ -230,7 +230,7 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
 
   Widget _announcementTile(Announcement a) {
     final (icon, tint) = switch (a.type) {
-      'warning' => (Icons.warning_amber_rounded, const Color(0xFFF2B01E)),
+      'warning' => (Icons.warning_amber_rounded, AppColors.warning),
       'update' => (Icons.system_update_rounded, AppColors.accent),
       'episode' => (Icons.play_circle_outline_rounded, AppColors.accent),
       _ => (Icons.campaign_rounded, AppColors.accent),
@@ -301,8 +301,8 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
   Widget _swipeBackground(Alignment alignment) => Container(
     alignment: alignment,
     padding: const EdgeInsets.symmetric(horizontal: 20),
-    color: Colors.red.withValues(alpha: 0.85),
-    child: const Icon(Icons.delete_outline_rounded, color: Colors.white),
+    color: AppColors.accent.withValues(alpha: 0.85),
+    child: const Icon(Icons.delete_outline_rounded, color: AppColors.textPrimary),
   );
 
   Widget _subscriptionTile(Subscription s) {

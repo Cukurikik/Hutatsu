@@ -16,11 +16,11 @@ import 'auth_screens_tv.dart' show LoginScreenTv;
 import 'pair_tv_screen.dart';
 import 'reconnect.dart';
 
-/// Sign-in, cloud backup and TV pairing for the Zangetsu account.
+/// Sign-in, cloud backup and TV pairing for the Hutatsu account.
 class AccountScreen extends StatelessWidget {
   const AccountScreen({super.key});
 
-  static const title = 'Zangetsu account';
+  static const title = 'Hutatsu account';
 
   static String statusLabel(BuildContext context, AuthState auth) =>
       auth.needsReconnect ? context.l10n.reconnectToSyncLibrary : 'Signed in';
@@ -137,22 +137,32 @@ class _Header extends StatelessWidget {
         padding: const EdgeInsets.all(20),
         child: Row(
           children: [
-            CircleAvatar(
-              radius: 30,
-              backgroundColor: AppColors.accentSoft,
-              foregroundColor: AppColors.textPrimary,
-              foregroundImage:
-                  signedIn &&
-                      (photoUri?.scheme == 'https' ||
-                          photoUri?.scheme == 'http')
-                  ? AppImageCache.imageProvider(photoUrl!)
-                  : null,
-              child: signedIn && name.isNotEmpty
-                  ? Text(
-                      name.characters.first.toUpperCase(),
-                      style: AppText.title,
-                    )
-                  : const Icon(Icons.person_outline_rounded, size: 26),
+            // Solid surface2 disc + secondary icon (no glass, no red glow —
+            // UI-OWNER-DESIGNS §1.9); the hairline ring is the only edge.
+            Container(
+              decoration: const BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.fromBorderSide(
+                  BorderSide(color: AppColors.hairline),
+                ),
+              ),
+              child: CircleAvatar(
+                radius: 30,
+                backgroundColor: AppColors.surface2,
+                foregroundColor: AppColors.textSecondary,
+                foregroundImage:
+                    signedIn &&
+                        (photoUri?.scheme == 'https' ||
+                            photoUri?.scheme == 'http')
+                    ? AppImageCache.imageProvider(photoUrl!)
+                    : null,
+                child: signedIn && name.isNotEmpty
+                    ? Text(
+                        name.characters.first.toUpperCase(),
+                        style: AppText.title,
+                      )
+                    : const Icon(Icons.person_outline_rounded, size: 26),
+              ),
             ),
             const SizedBox(width: 16),
             Expanded(
@@ -167,6 +177,16 @@ class _Header extends StatelessWidget {
                         : context.l10n.notSignedIn,
                     style: AppText.title,
                   ),
+                  if (!signedIn)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 5),
+                      child: Text(
+                        context.l10n.noAccountConnected,
+                        style: AppText.caption.copyWith(
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                    ),
                   if (signedIn &&
                       email != null &&
                       email.isNotEmpty &&

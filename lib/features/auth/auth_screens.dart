@@ -39,7 +39,7 @@ bool requireLogin(BuildContext context, {String? action}) {
         behavior: SnackBarBehavior.floating,
         content: Text(
           context.l10n.signInToAction(act),
-          style: AppText.body.copyWith(color: Colors.white),
+          style: AppText.body.copyWith(color: AppColors.textPrimary),
         ),
         action: SnackBarAction(
           label: context.l10n.signIn,
@@ -96,7 +96,7 @@ class _Field extends StatelessWidget {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
-          borderSide: BorderSide(color: AppColors.accent, width: 1),
+          borderSide: BorderSide(color: AppColors.accent, width: 1.5),
         ),
       ),
     );
@@ -574,13 +574,49 @@ class _ProfileAccountSectionState extends State<ProfileAccountSection> {
           ).push(MaterialPageRoute(builder: (_) => const LoginScreen()));
         }
 
+        void signUp() {
+          Navigator.of(
+            context,
+          ).push(MaterialPageRoute(builder: (_) => const SignupScreen()));
+        }
+
         return Padding(
           padding: EdgeInsets.fromLTRB(24, isTv ? 20 : 28, 24, 24),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(context.l10n.notSignedIn),
-              const SizedBox(height: 12),
+              // Empty-state mark: a vector person in a solid surface2 disc,
+              // not the owner's glass 3D avatar render (UI-OWNER-DESIGNS C8).
+              Container(
+                width: 96,
+                height: 96,
+                decoration: BoxDecoration(
+                  color: AppColors.surface2,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: AppColors.hairline),
+                ),
+                child: const Icon(
+                  Icons.person_outline_rounded,
+                  size: 48,
+                  color: AppColors.textSecondary,
+                ),
+              ),
+              const SizedBox(height: 20),
+              Text(
+                context.l10n.notSignedIn,
+                textAlign: TextAlign.center,
+                style: AppText.title.copyWith(fontWeight: FontWeight.w700),
+              ),
+              const SizedBox(height: 8),
+              // Neutral copy of what signing in actually does — no "premium"
+              // claim (Q8): the app has no premium tier.
+              Text(
+                context.l10n.signInSubtitle,
+                textAlign: TextAlign.center,
+                style: AppText.body,
+                maxLines: 3,
+              ),
+              const SizedBox(height: 24),
               if (isTv)
                 TvFocusable(
                   autofocus: true,
@@ -591,7 +627,7 @@ class _ProfileAccountSectionState extends State<ProfileAccountSection> {
                   child: Container(
                     height: 56,
                     decoration: BoxDecoration(
-                      color: const Color(0x1AFFFFFF),
+                      color: AppColors.textPrimary.withValues(alpha: 0.1),
                       borderRadius: BorderRadius.circular(14),
                       border: Border.all(color: AppColors.hairline, width: 0.5),
                     ),
@@ -617,11 +653,24 @@ class _ProfileAccountSectionState extends State<ProfileAccountSection> {
                   ),
                 )
               else
-                SecondaryButton(
+                // Primary CTA is the white pill (Q2): the main "Masuk"
+                // action is white-on-black everywhere, red stays for active
+                // states and small links only. "Bantuan Masuk" is gone (Q3)
+                // — it had no destination screen.
+                PrimaryButton(
                   label: context.l10n.signIn,
                   icon: Icons.login_rounded,
                   onPressed: signIn,
                 ),
+              // "Daftar Akun" from the design, as the existing sign-up flow.
+              if (!isTv) ...[
+                const SizedBox(height: 12),
+                SecondaryButton(
+                  label: context.l10n.signUp,
+                  icon: Icons.person_add_alt_1_rounded,
+                  onPressed: signUp,
+                ),
+              ],
             ],
           ),
         );
@@ -677,7 +726,7 @@ class _ProfileAccountSectionState extends State<ProfileAccountSection> {
                 height: 56,
                 child: DecoratedBox(
                   decoration: BoxDecoration(
-                    color: const Color(0x1AFFFFFF),
+                    color: AppColors.textPrimary.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(14),
                     border: Border.all(color: AppColors.hairline, width: 0.5),
                   ),
@@ -739,13 +788,13 @@ class _ProfileAccountSectionState extends State<ProfileAccountSection> {
                                     height: 14,
                                     child: CircularProgressIndicator(
                                       strokeWidth: 2,
-                                      color: Colors.white,
+                                      color: AppColors.textPrimary,
                                     ),
                                   )
                                 : const Icon(
                                     Icons.camera_alt_rounded,
                                     size: 14,
-                                    color: Colors.white,
+                                    color: AppColors.textPrimary,
                                   ),
                           ),
                         ],
@@ -867,7 +916,7 @@ class _AvatarPicker extends StatelessWidget {
                 child: const Icon(
                   Icons.camera_alt_rounded,
                   size: 14,
-                  color: Colors.white,
+                  color: AppColors.textPrimary,
                 ),
               ),
             ],

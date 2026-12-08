@@ -1228,7 +1228,7 @@ class _NovelReaderScreenState extends State<NovelReaderScreen>
                     tooltip: context.l10n.textSize,
                     icon: const Icon(
                       Icons.format_size_rounded,
-                      color: Colors.white,
+                      color: AppColors.textPrimary,
                     ),
                     onPressed: _openTextSizeSheet,
                   ),
@@ -1359,7 +1359,7 @@ class _NovelReaderScreenState extends State<NovelReaderScreen>
                                   style: AppText.body.copyWith(
                                     color: current
                                         ? AppColors.accent
-                                        : Colors.white,
+                                        : AppColors.textPrimary,
                                     fontWeight: current
                                         ? FontWeight.w700
                                         : FontWeight.w400,
@@ -1670,7 +1670,10 @@ class _NovelReaderScreenState extends State<NovelReaderScreen>
                             label: context.l10n.paginated,
                             trailing: Switch(
                               value: prefs.novelPaginated,
-                              activeThumbColor: AppColors.accent,
+                              activeTrackColor: AppColors.accent,
+                              activeThumbColor: AppColors.textPrimary,
+                              inactiveTrackColor: AppColors.surface2,
+                              inactiveThumbColor: AppColors.textSecondary,
                               onChanged: (v) => apply(() {
                                 // Persist the spot in the CURRENT mode first,
                                 // then switch — so the other mode resumes from
@@ -1697,7 +1700,10 @@ class _NovelReaderScreenState extends State<NovelReaderScreen>
                               label: context.l10n.paperPageTurn,
                               trailing: Switch(
                                 value: prefs.novelPaperPageTurn,
-                                activeThumbColor: AppColors.accent,
+                                activeTrackColor: AppColors.accent,
+                                activeThumbColor: AppColors.textPrimary,
+                                inactiveTrackColor: AppColors.surface2,
+                                inactiveThumbColor: AppColors.textSecondary,
                                 onChanged: (v) =>
                                     apply(() => prefs.setNovelPaperPageTurn(v)),
                               ),
@@ -1768,7 +1774,10 @@ class _NovelReaderScreenState extends State<NovelReaderScreen>
                             label: context.l10n.pullToChangeChapter,
                             trailing: Switch(
                               value: prefs.overscrollChapter,
-                              activeThumbColor: AppColors.accent,
+                              activeTrackColor: AppColors.accent,
+                              activeThumbColor: AppColors.textPrimary,
+                              inactiveTrackColor: AppColors.surface2,
+                              inactiveThumbColor: AppColors.textSecondary,
                               onChanged: (v) =>
                                   apply(() => prefs.setOverscrollChapter(v)),
                             ),
@@ -1781,7 +1790,10 @@ class _NovelReaderScreenState extends State<NovelReaderScreen>
                             label: context.l10n.keepScreenOn,
                             trailing: Switch(
                               value: prefs.keepScreenOn,
-                              activeThumbColor: AppColors.accent,
+                              activeTrackColor: AppColors.accent,
+                              activeThumbColor: AppColors.textPrimary,
+                              inactiveTrackColor: AppColors.surface2,
+                              inactiveThumbColor: AppColors.textSecondary,
                               onChanged: (v) => apply(() {
                                 prefs.setKeepScreenOn(v);
                                 applyReaderComfort();
@@ -1793,7 +1805,10 @@ class _NovelReaderScreenState extends State<NovelReaderScreen>
                             label: context.l10n.readerFullscreen,
                             trailing: Switch(
                               value: prefs.fullscreen,
-                              activeThumbColor: AppColors.accent,
+                              activeTrackColor: AppColors.accent,
+                              activeThumbColor: AppColors.textPrimary,
+                              inactiveTrackColor: AppColors.surface2,
+                              inactiveThumbColor: AppColors.textSecondary,
                               onChanged: (v) => apply(() {
                                 prefs.setFullscreen(v);
                                 applyReaderComfort();
@@ -1832,7 +1847,7 @@ class _NovelReaderScreenState extends State<NovelReaderScreen>
           border: Border.all(
             color: selected
                 ? AppColors.accent
-                : Colors.white.withValues(alpha: 0.16),
+                : AppColors.textPrimary.withValues(alpha: 0.16),
             width: selected ? 2 : 1,
           ),
         ),

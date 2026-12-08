@@ -11,6 +11,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/ui/source_icon_tile.dart';
 import '../../core/ui/source_switcher.dart';
+import '../../core/ui/states.dart';
 import '../../l10n/l10n.dart';
 
 /// Restricts [BrowseSourcesList] to one kind-tab's buckets. Streaming = anime
@@ -85,6 +86,7 @@ class BrowseSourcesList extends StatelessWidget {
     required this.onBrowse,
     this.query = '',
     this.kind,
+    this.onExploreSources,
   });
 
   final void Function(String sourceId, String name) onBrowse;
@@ -96,6 +98,11 @@ class BrowseSourcesList extends StatelessWidget {
 
   /// Which kind-tab this list is showing; null shows every bucket.
   final SourceListKind? kind;
+
+  /// Opens the providers hub (browse + install sources). Offered as the
+  /// empty-state action only when nothing is installed for this tab — a
+  /// query with no matches gets no button, it just needs a different query.
+  final VoidCallback? onExploreSources;
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
@@ -168,15 +175,21 @@ class BrowseSourcesList extends StatelessWidget {
           (!showStreaming || (b.anime.isEmpty && b.movies.isEmpty)) &&
           (!showManga || b.manga.isEmpty) &&
           (!showNovel || b.novel.isEmpty);
-      return Padding(
-        padding: const EdgeInsets.all(24),
-        child: Text(
-          nothingInstalled
-              ? context.l10n.noSourcesInstalled
-              : context.l10n.noMatchesFound,
-          style: AppText.caption,
-          textAlign: TextAlign.center,
-        ),
+      final explore = onExploreSources;
+      return EmptyState(
+        icon: nothingInstalled
+            ? Icons.extension_rounded
+            : Icons.search_off_rounded,
+        message: nothingInstalled
+            ? context.l10n.noSourcesInstalled
+            : context.l10n.noMatchesFound,
+        // Outline pill to the existing providers hub (UI-OWNER-DESIGNS
+        // §1.6/§4.8) — only when nothing is installed at all.
+        actionLabel: nothingInstalled && explore != null
+            ? context.l10n.browseSources
+            : null,
+        onAction: nothingInstalled ? explore : null,
+        outlined: true,
       );
     }
 

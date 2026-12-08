@@ -72,6 +72,10 @@ class _SkeletonGridState extends State<SkeletonGrid>
 /// Centered empty-state placeholder. Optionally shows a button below the
 /// message — only when BOTH [actionLabel] and [onAction] are supplied, so
 /// every existing call site (icon + message only) renders unchanged.
+/// [outlined] renders the button as an outline pill (hairline border, white
+/// text) instead of the filled accent button — the empty-state CTA style
+/// (UI-OWNER-DESIGNS §4.8): the tab itself is the primary action, the button
+/// is a secondary way out.
 class EmptyState extends StatelessWidget {
   const EmptyState({
     super.key,
@@ -79,11 +83,13 @@ class EmptyState extends StatelessWidget {
     required this.message,
     this.actionLabel,
     this.onAction,
+    this.outlined = false,
   });
   final IconData icon;
   final String message;
   final String? actionLabel;
   final VoidCallback? onAction;
+  final bool outlined;
 
   @override
   Widget build(BuildContext context) {
@@ -99,14 +105,35 @@ class EmptyState extends StatelessWidget {
           Text(message, textAlign: TextAlign.center, style: AppText.body),
           if (hasAction) ...[
             const SizedBox(height: 16),
-            FilledButton(
-              onPressed: action,
-              style: FilledButton.styleFrom(
-                backgroundColor: AppColors.accent,
-                foregroundColor: Colors.white,
+            if (outlined)
+              OutlinedButton(
+                onPressed: action,
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: AppColors.textPrimary,
+                  side: const BorderSide(color: AppColors.hairline),
+                  minimumSize: const Size(0, 48),
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  shape: const StadiumBorder(),
+                ),
+                child: Text(
+                  label,
+                  style: AppText.button.copyWith(
+                    color: AppColors.textPrimary,
+                  ),
+                ),
+              )
+            else
+              FilledButton(
+                onPressed: action,
+                style: FilledButton.styleFrom(
+                  backgroundColor: AppColors.accent,
+                  foregroundColor: Colors.white,
+                ),
+                child: Text(
+                  label,
+                  style: AppText.button.copyWith(color: Colors.white),
+                ),
               ),
-              child: Text(label, style: AppText.button.copyWith(color: Colors.white)),
-            ),
           ],
         ],
       ),

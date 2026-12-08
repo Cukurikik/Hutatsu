@@ -171,7 +171,7 @@ class _SeekRowState extends State<PlayerSeekBar> {
                           child: Text(
                             '${_fmt(shownPos)} / ${_showRemaining ? '-${_fmt(widget.duration - shownPos)}' : _fmt(widget.duration)}',
                             style: AppText.caption.copyWith(
-                              color: Colors.white,
+                              color: AppColors.textPrimary,
                               fontSize: 12.5,
                               fontWeight: FontWeight.w600,
                               height: 1.1,
@@ -224,10 +224,10 @@ class _SeekRowState extends State<PlayerSeekBar> {
                               return SliderTheme(
                                 data: SliderTheme.of(context).copyWith(
                                   activeTrackColor: AppColors.accent,
-                                  inactiveTrackColor: Colors.white24,
+                                  inactiveTrackColor: AppColors.textPrimary.withValues(alpha: 0.24),
                                   trackShape: _BufferedSliderTrackShape(
                                     buffered: bufferedFrac,
-                                    bufferedColor: Colors.white.withValues(
+                                    bufferedColor: AppColors.textPrimary.withValues(
                                       alpha: 0.55,
                                     ),
                                     marks: [
@@ -244,7 +244,7 @@ class _SeekRowState extends State<PlayerSeekBar> {
                                         ],
                                     ],
                                   ),
-                                  thumbColor: Colors.white,
+                                  thumbColor: AppColors.textPrimary,
                                   overlayColor: AppColors.accentSoft,
                                   trackHeight: 6,
                                   // Thumb grows while scrubbing (YouTube-style).
@@ -372,7 +372,7 @@ class _BufferedSliderTrackShape extends SliderTrackShape
     // 1. Background (unbuffered remainder).
     canvas.drawRRect(
       RRect.fromRectAndRadius(rect, radius),
-      Paint()..color = sliderTheme.inactiveTrackColor ?? Colors.white24,
+      Paint()..color = sliderTheme.inactiveTrackColor ?? AppColors.textPrimary.withValues(alpha: 0.24),
     );
 
     // 2. Buffered (fetched ahead).
@@ -400,7 +400,7 @@ class _BufferedSliderTrackShape extends SliderTrackShape
     // 4. Chapter / skip markers (AniSkip OP/ED boundaries) — small notches
     // that overhang the track so they read as markers, not part of the fill.
     if (marks.isNotEmpty) {
-      final markPaint = Paint()..color = Colors.white.withValues(alpha: 0.95);
+      final markPaint = Paint()..color = AppColors.textPrimary.withValues(alpha: 0.95);
       final h = rect.height + 4;
       for (final m in marks) {
         final x = rect.left + rect.width * m.clamp(0.0, 1.0);
@@ -461,7 +461,7 @@ class _PreviewBubble extends StatelessWidget {
                                   height: 20,
                                   child: CircularProgressIndicator(
                                     strokeWidth: 2,
-                                    color: Colors.white,
+                                    color: AppColors.textPrimary,
                                   ),
                                 ),
                               )
@@ -487,7 +487,7 @@ class _PreviewBubble extends StatelessWidget {
             child: Text(
               time,
               style: AppText.caption.copyWith(
-                color: Colors.white,
+                color: AppColors.textPrimary,
                 fontWeight: FontWeight.w600,
               ),
             ),

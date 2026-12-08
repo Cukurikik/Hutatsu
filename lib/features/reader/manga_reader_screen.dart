@@ -2973,9 +2973,9 @@ class _MangaReaderScreenState extends State<MangaReaderScreen>
                     : SizedBox.expand(
                         child: ColoredBox(color: AppColors.surface2),
                       ),
-                errorBuilder: (_, _, _) => const Icon(
+                errorBuilder: (_, _, _) => Icon(
                   Icons.broken_image_outlined,
-                  color: Colors.white38,
+                  color: AppColors.textPrimary.withValues(alpha: 0.38),
                   size: 48,
                 ),
               ),
@@ -3188,11 +3188,11 @@ class _MangaReaderScreenState extends State<MangaReaderScreen>
       onLoaded: () => _loaded.add(index),
       placeholderBuilder: (context, progress) =>
           _pagePlaceholder(context, index, progress),
-      errorBuilder: (_, _, _) => const SizedBox(
+      errorBuilder: (_, _, _) => SizedBox(
         height: 200,
         child: Icon(
           Icons.broken_image_outlined,
-          color: Colors.white38,
+          color: AppColors.textPrimary.withValues(alpha: 0.38),
           size: 48,
         ),
       ),
@@ -3468,7 +3468,7 @@ class _MangaReaderScreenState extends State<MangaReaderScreen>
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: AppText.body.copyWith(
-                          color: Colors.white,
+                          color: AppColors.textPrimary,
                           fontWeight: FontWeight.w600,
                           fontSize: 13.5,
                         ),
@@ -3522,7 +3522,7 @@ class _MangaReaderScreenState extends State<MangaReaderScreen>
             const SizedBox(height: 12),
             Text(
               'This Mangayomi chapter is protected by Cloudflare.',
-              style: AppText.body.copyWith(color: Colors.white),
+              style: AppText.body.copyWith(color: AppColors.textPrimary),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 16),
@@ -3571,7 +3571,7 @@ class _MangaReaderScreenState extends State<MangaReaderScreen>
             const SizedBox(height: 12),
             Text(
               text,
-              style: AppText.body.copyWith(color: Colors.white),
+              style: AppText.body.copyWith(color: AppColors.textPrimary),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 16),
@@ -3982,7 +3982,7 @@ class _MangaReaderScreenState extends State<MangaReaderScreen>
                                   style: AppText.body.copyWith(
                                     color: current
                                         ? AppColors.accent
-                                        : Colors.white,
+                                        : AppColors.textPrimary,
                                     fontWeight: current
                                         ? FontWeight.w700
                                         : FontWeight.w400,
@@ -4319,7 +4319,10 @@ class _MangaReaderScreenState extends State<MangaReaderScreen>
                             label: context.l10n.paperPageTurn,
                             trailing: Switch(
                               value: prefs.paperPageTurn,
-                              activeThumbColor: AppColors.accent,
+                              activeTrackColor: AppColors.accent,
+                              activeThumbColor: AppColors.textPrimary,
+                              inactiveTrackColor: AppColors.surface2,
+                              inactiveThumbColor: AppColors.textSecondary,
                               onChanged: (v) =>
                                   apply(() => prefs.setPaperPageTurn(v)),
                             ),
@@ -4329,7 +4332,10 @@ class _MangaReaderScreenState extends State<MangaReaderScreen>
                             label: context.l10n.autoWebtoonMode,
                             trailing: Switch(
                               value: prefs.autoWebtoon,
-                              activeThumbColor: AppColors.accent,
+                              activeTrackColor: AppColors.accent,
+                              activeThumbColor: AppColors.textPrimary,
+                              inactiveTrackColor: AppColors.surface2,
+                              inactiveThumbColor: AppColors.textSecondary,
                               onChanged: (v) => apply(() {
                                 prefs.setAutoWebtoon(v);
                                 _detectWebtoon(); // no-op once off
@@ -4346,7 +4352,10 @@ class _MangaReaderScreenState extends State<MangaReaderScreen>
                             trailing: Switch(
                               key: const ValueKey('reader-show-page-number'),
                               value: prefs.showPageNumber,
-                              activeThumbColor: AppColors.accent,
+                              activeTrackColor: AppColors.accent,
+                              activeThumbColor: AppColors.textPrimary,
+                              inactiveTrackColor: AppColors.surface2,
+                              inactiveThumbColor: AppColors.textSecondary,
                               onChanged: (v) =>
                                   apply(() => prefs.setShowPageNumber(v)),
                             ),
@@ -4398,7 +4407,10 @@ class _MangaReaderScreenState extends State<MangaReaderScreen>
                             label: 'Custom color filter',
                             trailing: Switch(
                               value: prefs.customColorFilter,
-                              activeThumbColor: AppColors.accent,
+                              activeTrackColor: AppColors.accent,
+                              activeThumbColor: AppColors.textPrimary,
+                              inactiveTrackColor: AppColors.surface2,
+                              inactiveThumbColor: AppColors.textSecondary,
                               onChanged: (v) =>
                                   apply(() => prefs.setCustomColorFilter(v)),
                             ),
@@ -4454,7 +4466,10 @@ class _MangaReaderScreenState extends State<MangaReaderScreen>
                             label: context.l10n.doublePageLandscape,
                             trailing: Switch(
                               value: prefs.doublePageLandscape,
-                              activeThumbColor: AppColors.accent,
+                              activeTrackColor: AppColors.accent,
+                              activeThumbColor: AppColors.textPrimary,
+                              inactiveTrackColor: AppColors.surface2,
+                              inactiveThumbColor: AppColors.textSecondary,
                               onChanged: (v) => apply(() {
                                 prefs.setDoublePageLandscape(v);
                                 // itemCount flips page-count↔spread-count under
@@ -4469,7 +4484,10 @@ class _MangaReaderScreenState extends State<MangaReaderScreen>
                             label: context.l10n.cropBorders,
                             trailing: Switch(
                               value: prefs.cropBorders,
-                              activeThumbColor: AppColors.accent,
+                              activeTrackColor: AppColors.accent,
+                              activeThumbColor: AppColors.textPrimary,
+                              inactiveTrackColor: AppColors.surface2,
+                              inactiveThumbColor: AppColors.textSecondary,
                               onChanged: (v) => apply(() {
                                 unawaited(prefs.setCropBorders(v));
                                 final pages = _pages;
@@ -4485,7 +4503,10 @@ class _MangaReaderScreenState extends State<MangaReaderScreen>
                             label: context.l10n.pullToChangeChapter,
                             trailing: Switch(
                               value: prefs.overscrollChapter,
-                              activeThumbColor: AppColors.accent,
+                              activeTrackColor: AppColors.accent,
+                              activeThumbColor: AppColors.textPrimary,
+                              inactiveTrackColor: AppColors.surface2,
+                              inactiveThumbColor: AppColors.textSecondary,
                               onChanged: (v) =>
                                   apply(() => prefs.setOverscrollChapter(v)),
                             ),
@@ -4508,7 +4529,10 @@ class _MangaReaderScreenState extends State<MangaReaderScreen>
                             label: context.l10n.volumeKeysTurnPages,
                             trailing: Switch(
                               value: prefs.volumeKeyPaging,
-                              activeThumbColor: AppColors.accent,
+                              activeTrackColor: AppColors.accent,
+                              activeThumbColor: AppColors.textPrimary,
+                              inactiveTrackColor: AppColors.surface2,
+                              inactiveThumbColor: AppColors.textSecondary,
                               onChanged: (v) => apply(() {
                                 prefs.setVolumeKeyPaging(v);
                                 _syncVolumeKeys();
@@ -4524,7 +4548,10 @@ class _MangaReaderScreenState extends State<MangaReaderScreen>
                               label: context.l10n.invertVolumeKeys,
                               trailing: Switch(
                                 value: prefs.invertVolumeKeys,
-                                activeThumbColor: AppColors.accent,
+                                activeTrackColor: AppColors.accent,
+                                activeThumbColor: AppColors.textPrimary,
+                                inactiveTrackColor: AppColors.surface2,
+                                inactiveThumbColor: AppColors.textSecondary,
                                 onChanged: (v) =>
                                     apply(() => prefs.setInvertVolumeKeys(v)),
                               ),
@@ -4537,7 +4564,10 @@ class _MangaReaderScreenState extends State<MangaReaderScreen>
                             label: context.l10n.keepScreenOn,
                             trailing: Switch(
                               value: prefs.keepScreenOn,
-                              activeThumbColor: AppColors.accent,
+                              activeTrackColor: AppColors.accent,
+                              activeThumbColor: AppColors.textPrimary,
+                              inactiveTrackColor: AppColors.surface2,
+                              inactiveThumbColor: AppColors.textSecondary,
                               onChanged: (v) => apply(() {
                                 prefs.setKeepScreenOn(v);
                                 applyReaderComfort();
@@ -4549,7 +4579,10 @@ class _MangaReaderScreenState extends State<MangaReaderScreen>
                             label: context.l10n.readerFullscreen,
                             trailing: Switch(
                               value: prefs.fullscreen,
-                              activeThumbColor: AppColors.accent,
+                              activeTrackColor: AppColors.accent,
+                              activeThumbColor: AppColors.textPrimary,
+                              inactiveTrackColor: AppColors.surface2,
+                              inactiveThumbColor: AppColors.textSecondary,
                               onChanged: (v) => apply(() {
                                 prefs.setFullscreen(v);
                                 applyReaderComfort();
@@ -5230,7 +5263,7 @@ class _ScrollPagePillState extends State<_ScrollPagePill> {
                   child: Text(
                     '$cur/$tot',
                     style: const TextStyle(
-                      color: Colors.white,
+                      color: AppColors.textPrimary,
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
                     ),

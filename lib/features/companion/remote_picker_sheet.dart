@@ -79,7 +79,7 @@ class RemotePickerSheet extends StatefulWidget {
   final VoidCallback? onSettings;
 
   /// Sheet and page background.
-  static const background = Color(0xFF0B0B0F);
+  static const background = AppColors.defaultBg;
 
   /// Height of one row, including the gap below it.
   static const rowExtent = 52.0;
@@ -190,7 +190,7 @@ class _RemotePickerSheetState extends State<RemotePickerSheet> {
                     child: Text(
                       widget.title,
                       textAlign: TextAlign.center,
-                      style: AppText.headline.copyWith(color: Colors.white),
+                      style: AppText.headline.copyWith(color: AppColors.textPrimary),
                     ),
                   ),
                   SizedBox(
@@ -199,7 +199,7 @@ class _RemotePickerSheetState extends State<RemotePickerSheet> {
                         ? null
                         : IconButton(
                             icon: const Icon(Icons.tune_rounded),
-                            color: Colors.white70,
+                            color: AppColors.textPrimary.withValues(alpha: 0.7),
                             tooltip: 'TV player settings',
                             onPressed: () {
                               Navigator.pop(context);
@@ -215,7 +215,7 @@ class _RemotePickerSheetState extends State<RemotePickerSheet> {
                 padding: const EdgeInsets.fromLTRB(24, 8, 24, 32),
                 child: Text(
                   'Nothing to choose yet.',
-                  style: AppText.body.copyWith(color: Colors.white54),
+                  style: AppText.body.copyWith(color: AppColors.textPrimary.withValues(alpha: 0.54)),
                 ),
               )
             else
@@ -264,16 +264,16 @@ class _PickerRow extends StatelessWidget {
   /// Called when the row is tapped.
   final VoidCallback onTap;
 
-  /// Glass fill: white at 9%.
-  static const _fill = Color(0x17FFFFFF);
+  /// Solid translucent fill: primary text at 9%.
+  static final _fill = AppColors.textPrimary.withValues(alpha: 0.09);
 
   /// Glass edge: white at 7%.
-  static const _edge = Color(0x12FFFFFF);
+  static const _edge = AppColors.hairline;
 
   /// Draws the pill with centred text, tag and tick.
   @override
   Widget build(BuildContext context) {
-    final ink = selected ? const Color(0xFF0B0B0F) : Colors.white;
+    final ink = selected ? AppColors.bg : AppColors.textPrimary;
     final tag = item.tag;
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
@@ -281,9 +281,9 @@ class _PickerRow extends StatelessWidget {
         selected: selected,
         button: true,
         child: Material(
-          color: selected ? Colors.white : _fill,
+          color: selected ? AppColors.textPrimary : _fill,
           shape: StadiumBorder(
-            side: BorderSide(color: selected ? Colors.white : _edge),
+            side: BorderSide(color: selected ? AppColors.textPrimary : _edge),
           ),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
@@ -320,7 +320,7 @@ class _PickerRow extends StatelessWidget {
                       decoration: ShapeDecoration(
                         shape: StadiumBorder(
                           side: BorderSide(
-                            color: selected ? Colors.black26 : Colors.white24,
+                            color: selected ? Colors.black26 : AppColors.textPrimary.withValues(alpha: 0.24),
                           ),
                         ),
                       ),

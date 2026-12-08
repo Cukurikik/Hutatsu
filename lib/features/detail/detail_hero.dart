@@ -571,9 +571,13 @@ class _HeroCircleButton extends StatelessWidget {
           height: 48,
           child: Center(
             child: Container(
-              decoration: const BoxDecoration(
-                color: Color(0x66000000),
+              decoration: BoxDecoration(
+                // Home top-bar circle: black 50% + white 16% border, over art.
+                color: const Color(0x80000000),
                 shape: BoxShape.circle,
+                border: Border.all(
+                  color: Colors.white.withValues(alpha: 0.16),
+                ),
               ),
               padding: const EdgeInsets.all(8),
               child: Icon(icon, color: Colors.white, size: 20),
@@ -675,9 +679,15 @@ class _DownloadButton extends StatelessWidget {
         opacity: onPressed != null || loading ? 1.0 : 0.4,
         child: Tooltip(
           message: label,
+          // Home top-bar circle: black 50% + white 16% border (was a solid
+          // surface2 disc with no border).
           child: Material(
-            color: AppColors.surface2,
-            shape: const CircleBorder(),
+            color: Colors.black.withValues(alpha: 0.5),
+            shape: CircleBorder(
+              side: BorderSide(
+                color: Colors.white.withValues(alpha: 0.16),
+              ),
+            ),
             child: InkWell(
               customBorder: const CircleBorder(),
               onTap: onPressed,

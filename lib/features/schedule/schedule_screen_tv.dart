@@ -665,7 +665,7 @@ class _CardBadge extends StatelessWidget {
         show.badge,
         maxLines: 1,
         style: AppText.caption.copyWith(
-          color: show.aired ? AppColors.textSecondary : Colors.white,
+          color: show.aired ? AppColors.textSecondary : AppColors.textPrimary,
           fontWeight: FontWeight.w800,
           fontSize: 10.5,
           height: 1.1,
@@ -694,7 +694,7 @@ class _InfoMarks extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
             decoration: BoxDecoration(
               color: show.aired
-                  ? Colors.white.withValues(alpha: 0.12)
+                  ? AppColors.textPrimary.withValues(alpha: 0.12)
                   : AppColors.accent,
               borderRadius: BorderRadius.circular(999),
             ),
@@ -704,13 +704,13 @@ class _InfoMarks extends StatelessWidget {
                 const Icon(
                   Icons.schedule_rounded,
                   size: 13,
-                  color: Colors.white,
+                  color: AppColors.textPrimary,
                 ),
                 const SizedBox(width: 6),
                 Text(
                   countdown,
                   style: const TextStyle(
-                    color: Colors.white,
+                    color: AppColors.textPrimary,
                     fontSize: 13,
                     height: 1.1,
                     fontWeight: FontWeight.w700,
@@ -721,12 +721,12 @@ class _InfoMarks extends StatelessWidget {
           ),
         if (show.followed) ...[
           const SizedBox(width: 10),
-          const Icon(Icons.bookmark_rounded, size: 14, color: Colors.white),
+          const Icon(Icons.bookmark_rounded, size: 14, color: AppColors.textPrimary),
           const SizedBox(width: 6),
           Text(
             context.l10n.myList,
             style: const TextStyle(
-              color: Colors.white,
+              color: AppColors.textPrimary,
               fontSize: 13,
               height: 1.1,
               fontWeight: FontWeight.w600,
@@ -820,7 +820,7 @@ class _ScheduleTabs extends StatelessWidget {
                             ),
                             decoration: BoxDecoration(
                               color: i == selected || focused
-                                  ? Colors.white
+                                  ? AppColors.textPrimary
                                   : Colors.transparent,
                               borderRadius: BorderRadius.circular(18),
                             ),
@@ -829,7 +829,7 @@ class _ScheduleTabs extends StatelessWidget {
                               style: TextStyle(
                                 color: i == selected || focused
                                     ? Colors.black
-                                    : Colors.white.withValues(alpha: 0.78),
+                                    : AppColors.textPrimary.withValues(alpha: 0.78),
                                 fontSize: 13,
                                 fontWeight: i == selected
                                     ? FontWeight.w700

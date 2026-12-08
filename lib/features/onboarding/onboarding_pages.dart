@@ -426,7 +426,7 @@ class _OnbAccountPageState extends State<OnbAccountPage> {
               onPressed: widget.onNext,
               style: FilledButton.styleFrom(
                 backgroundColor: AppColors.accent,
-                foregroundColor: Colors.white,
+                foregroundColor: AppColors.textPrimary,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(26),
                 ),
@@ -520,7 +520,7 @@ class _OnbAccountPageState extends State<OnbAccountPage> {
                       onPressed: state.busy ? null : _login,
                       style: FilledButton.styleFrom(
                         backgroundColor: AppColors.accent,
-                        foregroundColor: Colors.white,
+                        foregroundColor: AppColors.textPrimary,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(26),
                         ),
@@ -531,13 +531,13 @@ class _OnbAccountPageState extends State<OnbAccountPage> {
                               height: 22,
                               child: CircularProgressIndicator(
                                 strokeWidth: 2.4,
-                                color: Colors.white,
+                                color: AppColors.textPrimary,
                               ),
                             )
                           : Text(
                               context.l10n.logIn,
                               style: AppText.button.copyWith(
-                                color: Colors.white,
+                                color: AppColors.textPrimary,
                               ),
                             ),
                     ),
@@ -559,7 +559,7 @@ class _OnbAccountPageState extends State<OnbAccountPage> {
                 child: OutlinedButton(
                   onPressed: widget.onNext,
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: Colors.white,
+                    foregroundColor: AppColors.textPrimary,
                     side: BorderSide(color: AppColors.hairline),
                     backgroundColor: AppColors.surface,
                     shape: RoundedRectangleBorder(

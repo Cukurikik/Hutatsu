@@ -216,7 +216,7 @@ class ViewerProfileHomeScreen extends StatelessWidget {
                   onPressed: () => _openSettings(btnContext),
                   style: IconButton.styleFrom(
                     foregroundColor: AppColors.textPrimary,
-                    backgroundColor: AppColors.surface,
+                    backgroundColor: AppColors.surface2,
                     shape: const CircleBorder(),
                   ),
                   icon: const Icon(Icons.settings_outlined),

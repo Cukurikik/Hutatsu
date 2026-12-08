@@ -17,6 +17,7 @@ import 'package:flutter/services.dart';
 import '../../core/app_mode.dart';
 import '../../core/di/injector.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_text.dart';
 import '../../core/ui/settings_widgets.dart';
 import 'companion_catalogue.dart';
 import '../home/search_screen.dart';
@@ -607,6 +608,10 @@ class _CompanionSettingsScreenState extends State<CompanionSettingsScreen>
             subtitleMaxLines: 2,
             trailing: Switch(
               value: hosting,
+              activeThumbColor: AppColors.textPrimary,
+              activeTrackColor: AppColors.accent,
+              inactiveTrackColor: AppColors.surface2,
+              inactiveThumbColor: AppColors.textSecondary,
               onChanged: _busy
                   ? null
                   : (_) => _loadReceiver(
@@ -641,7 +646,7 @@ class _CompanionSettingsScreenState extends State<CompanionSettingsScreen>
                   children: [
                     Center(
                       child: Container(
-                        color: Colors.white,
+                        color: AppColors.textPrimary,
                         padding: const EdgeInsets.all(10),
                         child: QrImageView(
                           size: 170,
@@ -929,9 +934,35 @@ class _CompanionSettingsScreenState extends State<CompanionSettingsScreen>
                         children: [
                           TextField(
                             controller: _address,
-                            decoration: const InputDecoration(
+                            decoration: InputDecoration(
                               labelText: 'TV address',
                               hintText: 'Shown in TV remote settings',
+                              labelStyle: AppText.caption.copyWith(
+                                color: AppColors.textSecondary,
+                              ),
+                              hintStyle: AppText.body.copyWith(
+                                color: AppColors.textTertiary,
+                              ),
+                              filled: true,
+                              fillColor: AppColors.surface,
+                              contentPadding: const EdgeInsets.symmetric(
+                                horizontal: 16,
+                                vertical: 16,
+                              ),
+                              enabledBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(12),
+                                borderSide: const BorderSide(
+                                  color: AppColors.hairline,
+                                  width: 0.5,
+                                ),
+                              ),
+                              focusedBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(12),
+                                borderSide: BorderSide(
+                                  color: AppColors.accent,
+                                  width: 1.5,
+                                ),
+                              ),
                             ),
                           ),
                           const SizedBox(height: 12),
@@ -942,13 +973,43 @@ class _CompanionSettingsScreenState extends State<CompanionSettingsScreen>
                             inputFormatters: [
                               FilteringTextInputFormatter.digitsOnly,
                             ],
-                            decoration: const InputDecoration(
+                            decoration: InputDecoration(
                               labelText: 'Pairing code',
                               helperText: 'Only needed the first time',
+                              helperStyle: AppText.caption.copyWith(
+                                color: AppColors.textSecondary,
+                              ),
+                              labelStyle: AppText.caption.copyWith(
+                                color: AppColors.textSecondary,
+                              ),
                               counterText: '',
+                              filled: true,
+                              fillColor: AppColors.surface,
+                              contentPadding: const EdgeInsets.symmetric(
+                                horizontal: 16,
+                                vertical: 16,
+                              ),
+                              enabledBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(12),
+                                borderSide: const BorderSide(
+                                  color: AppColors.hairline,
+                                  width: 0.5,
+                                ),
+                              ),
+                              focusedBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(12),
+                                borderSide: BorderSide(
+                                  color: AppColors.accent,
+                                  width: 1.5,
+                                ),
+                              ),
                             ),
                           ),
                           const SizedBox(height: 16),
+                          // Connect is the sheet's primary CTA: a full-width
+                          // white pill with black text (the PrimaryButton
+                          // shape), stated explicitly instead of relying on
+                          // the theme's FilledButton defaults.
                           FilledButton(
                             onPressed: () async {
                               await _connect();
@@ -957,6 +1018,15 @@ class _CompanionSettingsScreenState extends State<CompanionSettingsScreen>
                               else if (sheetContext.mounted)
                                 refresh(() {});
                             },
+                            style: FilledButton.styleFrom(
+                              backgroundColor: AppColors.textPrimary,
+                              foregroundColor: AppColors.bg,
+                              minimumSize: const Size(double.infinity, 52),
+                              shape: const StadiumBorder(),
+                              textStyle: AppText.button.copyWith(
+                                color: AppColors.bg,
+                              ),
+                            ),
                             child: const Text('Connect to TV'),
                           ),
                           if (_error != null)

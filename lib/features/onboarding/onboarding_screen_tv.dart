@@ -118,14 +118,14 @@ class _OnboardingScreenTvState extends State<OnboardingScreenTv> {
                         onPressed: _addSourcesNow,
                         style: FilledButton.styleFrom(
                           backgroundColor: AppColors.accent,
-                          foregroundColor: Colors.white,
+                          foregroundColor: AppColors.textPrimary,
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(14),
                           ),
                         ),
                         child: Text(
                           context.l10n.addSourcesNow,
-                          style: AppText.button.copyWith(color: Colors.white),
+                          style: AppText.button.copyWith(color: AppColors.textPrimary),
                         ),
                       ),
                     ),

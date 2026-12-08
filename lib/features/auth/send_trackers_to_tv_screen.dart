@@ -126,7 +126,7 @@ class _SendTrackersToTvScreenState extends State<SendTrackersToTvScreen> {
               ),
             if (_error != null) ...[
               const SizedBox(height: 8),
-              Text(_error!, style: AppText.caption.copyWith(color: Colors.redAccent)),
+              Text(_error!, style: AppText.caption.copyWith(color: AppColors.accent)),
             ],
             const Spacer(),
             SizedBox(
@@ -140,8 +140,8 @@ class _SendTrackersToTvScreenState extends State<SendTrackersToTvScreen> {
                     ? const SizedBox(
                         width: 18,
                         height: 18,
-                        child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                    : Text(context.l10n.sendToTV, style: AppText.headline.copyWith(color: Colors.white)),
+                        child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.textPrimary))
+                    : Text(context.l10n.sendToTV, style: AppText.headline.copyWith(color: AppColors.textPrimary)),
               ),
             ),
           ],

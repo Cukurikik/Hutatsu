@@ -110,7 +110,7 @@ class NextUpPill extends StatelessWidget {
                       size: 28,
                       fill: c.primary,
                       icon: Icons.play_arrow_rounded,
-                      iconColor: Colors.white,
+                      iconColor: AppColors.textPrimary,
                       onTap: onPlay,
                     ),
                     const SizedBox(width: 6),

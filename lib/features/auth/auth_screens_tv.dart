@@ -168,7 +168,7 @@ class _LoginScreenTvState extends State<LoginScreenTv> {
                             height: 56,
                             child: DecoratedBox(
                               decoration: BoxDecoration(
-                                color: Colors.white,
+                                color: AppColors.textPrimary,
                                 borderRadius: BorderRadius.circular(14),
                               ),
                               child: Center(
@@ -407,7 +407,7 @@ class _SignupScreenTvState extends State<SignupScreenTv> {
                             height: 56,
                             child: DecoratedBox(
                               decoration: BoxDecoration(
-                                color: Colors.white,
+                                color: AppColors.textPrimary,
                                 borderRadius: BorderRadius.circular(14),
                               ),
                               child: Center(
@@ -528,7 +528,7 @@ class ProfileScreenTv extends StatelessWidget {
                       height: 56,
                       child: DecoratedBox(
                         decoration: BoxDecoration(
-                          color: const Color(0x1AFFFFFF),
+                          color: AppColors.textPrimary.withValues(alpha: 0.1),
                           borderRadius: BorderRadius.circular(14),
                           border: Border.all(
                             color: AppColors.hairline,

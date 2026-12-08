@@ -197,10 +197,20 @@ class _EpisodesPanelState extends State<_EpisodesPanel> {
 
     return Material(
       color: Colors.transparent,
-      child: FrostedSurface(
-        blur: true,
-        opacity: 0.88,
-        borderRadius: const BorderRadius.horizontal(left: Radius.circular(20)),
+      // Solid surface, not glass (C4): the episodes panel is a panel
+      // pinned to the screen edge; the video behind it is not content
+      // the user reads through.
+      child: Container(
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: const BorderRadius.horizontal(
+            left: Radius.circular(20),
+          ),
+          border: const Border(
+            left: BorderSide(color: AppColors.hairline),
+          ),
+        ),
+        clipBehavior: Clip.antiAlias,
         child: SizedBox(
           width: panelW,
           height: double.infinity,
@@ -523,7 +533,7 @@ class _EpisodesPanelState extends State<_EpisodesPanel> {
                                 child: Center(
                                   child: Icon(
                                     Icons.play_arrow_rounded,
-                                    color: Colors.white,
+                                    color: AppColors.textPrimary,
                                     size: 24 * s,
                                   ),
                                 ),

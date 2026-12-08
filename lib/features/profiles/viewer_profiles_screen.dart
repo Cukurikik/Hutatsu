@@ -830,19 +830,22 @@ class _ViewerProfilesScreenState extends State<ViewerProfilesScreen>
               ],
             ),
             const SizedBox(height: 10),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: SettingsTile(
-                icon: Icons.power_settings_new_rounded,
-                title: 'Ask on launch',
-                subtitle: 'Show the profile picker when the app opens.',
-                subtitleMaxLines: 2,
-                trailing: Switch.adaptive(
-                  value: _profiles.askOnLaunch,
-                  onChanged: (_) => _toggleAskOnLaunch(),
+            // Own card, like the design's "Ask on launch" row — the toggle
+            // itself picks up the accent track from the app theme (§4.5).
+            SettingsCard(
+              children: [
+                SettingsTile(
+                  icon: Icons.power_settings_new_rounded,
+                  title: 'Ask on launch',
+                  subtitle: 'Show the profile picker when the app opens.',
+                  subtitleMaxLines: 2,
+                  trailing: Switch.adaptive(
+                    value: _profiles.askOnLaunch,
+                    onChanged: (_) => _toggleAskOnLaunch(),
+                  ),
+                  onTap: _toggleAskOnLaunch,
                 ),
-                onTap: _toggleAskOnLaunch,
-              ),
+              ],
             ),
           ],
         );
@@ -853,8 +856,11 @@ class _ViewerProfilesScreenState extends State<ViewerProfilesScreen>
   Widget _settingsProfileHeader(ViewerProfile profile, VoidCallback onSwitch) {
     return Card.filled(
       margin: const EdgeInsets.symmetric(horizontal: 16),
-      color: AppColors.surface2,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+      color: AppColors.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(28),
+        side: const BorderSide(color: AppColors.hairline),
+      ),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(20, 20, 16, 12),
         child: Column(
@@ -862,7 +868,32 @@ class _ViewerProfilesScreenState extends State<ViewerProfilesScreen>
           children: [
             Row(
               children: [
-                _settingsAvatar(profile, 56),
+                // Success dot (Q7): the one green in the app — it marks the
+                // profile that is live right now, nothing else.
+                Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    _settingsAvatar(profile, 56),
+                    Positioned(
+                      right: 0,
+                      bottom: 0,
+                      child: ExcludeSemantics(
+                        child: Container(
+                          width: 14,
+                          height: 14,
+                          decoration: BoxDecoration(
+                            color: AppColors.success,
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: AppColors.bg,
+                              width: 2,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
                 const SizedBox(width: 14),
                 Expanded(
                   child: Column(
@@ -870,13 +901,28 @@ class _ViewerProfilesScreenState extends State<ViewerProfilesScreen>
                     children: [
                       Text(profile.name, style: AppText.title),
                       const SizedBox(height: 3),
-                      Text(
-                        profile.isKids
-                            ? 'Current profile · Kids profile'
-                            : 'Current profile',
-                        style: AppText.caption.copyWith(
-                          color: AppColors.textSecondary,
-                        ),
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(
+                            Icons.check_circle_rounded,
+                            size: 15,
+                            color: AppColors.accent,
+                          ),
+                          const SizedBox(width: 5),
+                          Flexible(
+                            child: Text(
+                              profile.isKids
+                                  ? 'Current profile · Kids profile'
+                                  : 'Current profile',
+                              style: AppText.caption.copyWith(
+                                color: AppColors.textSecondary,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ],
                       ),
                     ],
                   ),
@@ -888,14 +934,39 @@ class _ViewerProfilesScreenState extends State<ViewerProfilesScreen>
               spacing: 8,
               runSpacing: 2,
               children: [
-                FilledButton.tonalIcon(
+                // Primary action: flat accent (not the design's gradient),
+                // white label — §4.7. The white pill is reserved for the
+                // hero "Masuk" CTA (Q2), not for in-card actions.
+                FilledButton.icon(
                   autofocus: sl.isRegistered<AppMode>() && sl<AppMode>().isTv,
                   onPressed: onSwitch,
+                  style: FilledButton.styleFrom(
+                    backgroundColor: AppColors.accent,
+                    foregroundColor: Colors.white,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 20,
+                      vertical: 14,
+                    ),
+                  ),
                   icon: const Icon(Icons.swap_horiz_rounded, size: 18),
                   label: const Text('Switch profile'),
                 ),
-                OutlinedButton.icon(
+                FilledButton.icon(
                   onPressed: () => _edit(profile),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: AppColors.surface2,
+                    foregroundColor: AppColors.textPrimary,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 20,
+                      vertical: 14,
+                    ),
+                  ),
                   icon: const Icon(Icons.edit_outlined, size: 17),
                   label: const Text('Edit profile'),
                 ),

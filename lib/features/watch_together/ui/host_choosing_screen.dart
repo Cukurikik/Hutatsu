@@ -33,14 +33,14 @@ class _HostChoosingScreenState extends State<HostChoosingScreen> {
           WidgetsBinding.instance.addPostFrameCallback((_) {
             if (mounted) Navigator.of(context).maybePop();
           });
-          return const Scaffold(backgroundColor: Color(0xFF0E0E0E));
+          return Scaffold(backgroundColor: AppColors.bg);
         }
 
         final room = controller.room!;
         final count = controller.participants.length;
 
         return Scaffold(
-          backgroundColor: const Color(0xFF0E0E0E),
+          backgroundColor: AppColors.bg,
           body: SafeArea(
             child: Column(
               children: [
@@ -57,13 +57,13 @@ class _HostChoosingScreenState extends State<HostChoosingScreen> {
                             width: 80,
                             height: 80,
                             decoration: BoxDecoration(
-                              color: Colors.white.withValues(alpha: 0.07),
+                              color: AppColors.textPrimary.withValues(alpha: 0.07),
                               shape: BoxShape.circle,
                             ),
-                            child: const Icon(
+                            child: Icon(
                               Icons.live_tv_outlined,
                               size: 38,
-                              color: Colors.white54,
+                              color: AppColors.textPrimary.withValues(alpha: 0.54),
                             ),
                           ),
                           const SizedBox(height: 24),
@@ -71,7 +71,7 @@ class _HostChoosingScreenState extends State<HostChoosingScreen> {
                           // Title.
                           Text(context.l10n.hostIsChoosing,
                             style: TextStyle(
-                              color: Colors.white,
+                              color: AppColors.textPrimary,
                               fontSize: 20,
                               fontWeight: FontWeight.w700,
                               letterSpacing: -0.3,
@@ -83,7 +83,7 @@ class _HostChoosingScreenState extends State<HostChoosingScreen> {
                           // Subtitle.
                           Text(context.l10n.youLlStartWatchingAutomaticallyWhenTheHostPlaysSomething,
                             style: TextStyle(
-                              color: Colors.white54,
+                              color: AppColors.textPrimary.withValues(alpha: 0.54),
                               fontSize: 14,
                               height: 1.5,
                             ),
@@ -96,36 +96,36 @@ class _HostChoosingScreenState extends State<HostChoosingScreen> {
                             padding: const EdgeInsets.symmetric(
                                 horizontal: 14, vertical: 8),
                             decoration: BoxDecoration(
-                              color: Colors.white.withValues(alpha: 0.07),
+                              color: AppColors.textPrimary.withValues(alpha: 0.07),
                               borderRadius: BorderRadius.circular(20),
                               border: Border.all(
-                                color: Colors.white.withValues(alpha: 0.12),
+                                color: AppColors.textPrimary.withValues(alpha: 0.12),
                                 width: 0.5,
                               ),
                             ),
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                const Icon(Icons.meeting_room_outlined,
-                                    size: 14, color: Colors.white38),
+                                Icon(Icons.meeting_room_outlined,
+                                    size: 14, color: AppColors.textPrimary.withValues(alpha: 0.38)),
                                 const SizedBox(width: 6),
                                 Text(
                                   room.code,
                                   style: const TextStyle(
-                                    color: Colors.white,
+                                    color: AppColors.textPrimary,
                                     fontSize: 13,
                                     fontWeight: FontWeight.w600,
                                     letterSpacing: 1.2,
                                   ),
                                 ),
                                 const SizedBox(width: 10),
-                                const Icon(Icons.circle,
-                                    size: 5, color: Colors.white24),
+                                Icon(Icons.circle,
+                                    size: 5, color: AppColors.textPrimary.withValues(alpha: 0.24)),
                                 const SizedBox(width: 10),
                                 Text(
                                   '$count watching',
-                                  style: const TextStyle(
-                                    color: Colors.white54,
+                                  style: TextStyle(
+                                    color: AppColors.textPrimary.withValues(alpha: 0.54),
                                     fontSize: 13,
                                   ),
                                 ),
@@ -227,13 +227,13 @@ class _ActionButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final Color fg = destructive
-        ? Colors.redAccent
+        ? AppColors.accent
         : active
-            ? Colors.white
-            : Colors.white70;
+            ? AppColors.textPrimary
+            : AppColors.textPrimary.withValues(alpha: 0.7);
     final Color bg = active
-        ? Colors.white.withValues(alpha: 0.12)
-        : Colors.white.withValues(alpha: 0.06);
+        ? AppColors.textPrimary.withValues(alpha: 0.12)
+        : AppColors.textPrimary.withValues(alpha: 0.06);
 
     final Widget visual = AnimatedContainer(
       duration: const Duration(milliseconds: 180),
@@ -243,8 +243,8 @@ class _ActionButton extends StatelessWidget {
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
           color: destructive
-              ? Colors.redAccent.withValues(alpha: 0.35)
-              : Colors.white.withValues(alpha: 0.1),
+              ? AppColors.accent.withValues(alpha: 0.35)
+              : AppColors.textPrimary.withValues(alpha: 0.1),
           width: 0.5,
         ),
       ),

@@ -33,13 +33,20 @@ import 'downloaded_episode_playback.dart';
 import 'chapter_downloads_screen.dart';
 import 'downloads_screen_tv.dart';
 import 'download_library_widgets.dart';
+import '../home/search_screen.dart';
+import '../sources/sources_ui.dart';
 
 /// Poster library for saved shows, opening the existing episode controls.
 class DownloadsScreen extends StatefulWidget {
-  const DownloadsScreen({super.key, this.showBack = true});
+  const DownloadsScreen({super.key, this.showBack = true, this.onBrowseSelected});
 
   /// False when shown as a dock tab — see [settingsAppBar].
   final bool showBack;
+
+  /// Switches to the Explore (browse) dock tab. Set by the shell; when null
+  /// (pushed from Settings/Home) the empty-state action pushes the existing
+  /// [SearchScreen] instead, so both paths land on the same browse screen.
+  final VoidCallback? onBrowseSelected;
 
   @override
   State<DownloadsScreen> createState() => _DownloadsScreenState();
@@ -99,7 +106,7 @@ class _DownloadsScreenState extends State<DownloadsScreen>
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
       child: DecoratedBox(
         decoration: BoxDecoration(
-          color: AppColors.surface.withValues(alpha: .72),
+          color: AppColors.surface,
           borderRadius: BorderRadius.circular(26),
           border: Border.all(color: AppColors.hairline, width: .5),
         ),
@@ -172,7 +179,9 @@ class _DownloadsScreenState extends State<DownloadsScreen>
     tooltip: tooltip,
     onPressed: onTap,
     icon: Icon(icon, size: 18),
-    color: AppColors.accent,
+    // Neutral chrome like the Home top bar (white icons on dark circles);
+    // the accent is reserved for state, not for search/settings glyphs.
+    color: AppColors.textPrimary,
     style: IconButton.styleFrom(
       backgroundColor: AppColors.surface2,
       fixedSize: const Size.square(36),
@@ -380,6 +389,12 @@ class _DownloadsScreenState extends State<DownloadsScreen>
                                 icon: Icons.download_outlined,
                                 message:
                                     context.l10n.episodesYouDownloadAppearHere,
+                                // Outline pill (UI-OWNER-DESIGNS §1.3/§4.8) to
+                                // the existing browse screen; the label reuses
+                                // the existing l10n key ("Cari episode").
+                                actionLabel: context.l10n.findEpisode,
+                                onAction: _findEpisodes,
+                                outlined: true,
                               )
                             : _list(groups, manager),
                       ),
@@ -411,50 +426,33 @@ class _DownloadsScreenState extends State<DownloadsScreen>
   Widget _chapterLinks(ChapterDownloadStore store) {
     return ValueListenableBuilder<Box<Map>>(
       valueListenable: store.listenable(),
-      builder: (context, box, _) => Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        child: TabBar(
-          controller: _tabs,
-          labelColor: AppColors.accent,
-          unselectedLabelColor: AppColors.textSecondary,
-          labelStyle: AppText.body.copyWith(
-            fontSize: 13,
-            fontWeight: FontWeight.w700,
-          ),
-          unselectedLabelStyle: AppText.body.copyWith(fontSize: 13),
-          labelPadding: const EdgeInsets.symmetric(horizontal: 4),
-          indicatorColor: AppColors.accent,
-          indicatorWeight: 2,
-          indicatorSize: TabBarIndicatorSize.label,
-          dividerColor: AppColors.hairline,
-          tabs: [
-            Tab(height: 34, text: context.l10n.episodes),
-            for (final mode in const [ContentMode.manga, ContentMode.novel])
-              Tab(
-                height: 34,
-                child: Text.rich(
-                  TextSpan(
-                    children: [
-                      TextSpan(
-                        text: mode == ContentMode.novel
-                            ? context.l10n.novels
-                            : context.l10n.modeManga,
-                      ),
-                      if (store.countDone(mode) > 0)
-                        TextSpan(
-                          text: '  ${store.countDone(mode)}',
-                          style: const TextStyle(fontSize: 10),
-                        ),
-                    ],
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-          ],
-        ),
+      builder: (context, box, _) => sourcesTabBar(
+        [
+          context.l10n.episodes,
+          context.l10n.modeManga,
+          context.l10n.novels,
+        ],
+        controller: _tabs,
+        counts: [
+          null,
+          store.countDone(ContentMode.manga),
+          store.countDone(ContentMode.novel),
+        ],
       ),
     );
+  }
+
+  /// Empty-state "find episode" action: switch to the Explore dock tab when
+  /// the shell provided the hook, otherwise push the existing browse screen.
+  void _findEpisodes() {
+    final browse = widget.onBrowseSelected;
+    if (browse != null) {
+      browse();
+      return;
+    }
+    Navigator.of(
+      context,
+    ).push(MaterialPageRoute<void>(builder: (_) => const SearchScreen()));
   }
 
   void _onTabChanged() => _selectKind(ContentMode.values[_tabs.index]);
@@ -1280,8 +1278,10 @@ class _TileThumb extends StatelessWidget {
                       ColoredBox(color: AppColors.surface2),
                 ),
               if (selected)
-                const DecoratedBox(
-                  decoration: BoxDecoration(color: Color(0x8C000000)),
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: Colors.black.withValues(alpha: 0.55),
+                  ),
                 ),
               // ponytail: thumbnail owns the status glyph only — the row
               // owns "% + bar". Showing "%" in both doubled every progress.
@@ -1314,8 +1314,8 @@ class _TileThumb extends StatelessWidget {
   /// watch badge owns that corner.
   Widget _veil() {
     return DecoratedBox(
-      decoration: const BoxDecoration(
-        color: Color(0x99000000),
+      decoration: BoxDecoration(
+        color: Colors.black.withValues(alpha: 0.6),
         shape: BoxShape.circle,
       ),
       child: Padding(
@@ -1377,10 +1377,10 @@ class _ThumbWatchBadge extends StatelessWidget {
         }
         final hasPos = (mark?.duration.inMilliseconds ?? 0) > 0;
         if (!hasPos) return const SizedBox.shrink();
-        return const Center(
+        return Center(
           child: DecoratedBox(
             decoration: BoxDecoration(
-              color: Color(0x99000000),
+              color: Colors.black.withValues(alpha: 0.6),
               shape: BoxShape.circle,
             ),
             child: Padding(
@@ -1425,7 +1425,7 @@ class _ThumbDuration extends StatelessWidget {
             padding: const EdgeInsets.all(5),
             child: DecoratedBox(
               decoration: BoxDecoration(
-                color: const Color(0xD2000000),
+                color: Colors.black.withValues(alpha: 0.82),
                 borderRadius: BorderRadius.circular(5),
               ),
               child: Padding(

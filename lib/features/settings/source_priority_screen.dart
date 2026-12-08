@@ -163,18 +163,16 @@ class _SourcePriorityScreenState extends State<SourcePriorityScreen> {
     health: sl<SourceHealthStore>().statusOf(id),
   );
 
-  // Same two colours the Source Health screen uses, so a source reads the
-  // same in both places.
-  static const Color _red = Color(0xFFE05A47);
-  static const Color _amber = Color(0xFFE0A33A);
+  // Dead is the accent (same as the Source Health screen's "dead"), slow is
+  // the shared warning token — so a source reads the same in both places.
 
   ({String label, Color color})? _health(String id) {
     if (!sl.isRegistered<SourceHealthStore>()) return null;
     final r = sl<SourceHealthStore>().recordOf(id);
     if (r == null) return null;
     return switch (sl<SourceHealthStore>().statusOf(id)) {
-      SourceHealth.dead => (label: r.reason, color: _red),
-      SourceHealth.slow => (label: 'slow', color: _amber),
+      SourceHealth.dead => (label: r.reason, color: AppColors.accent),
+      SourceHealth.slow => (label: 'slow', color: AppColors.warning),
       SourceHealth.ok => null,
     };
   }

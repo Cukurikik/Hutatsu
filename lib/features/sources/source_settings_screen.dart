@@ -613,7 +613,6 @@ class _SourceSettingsScreenState extends State<SourceSettingsScreen> {
         children: [
           SettingsTile(
             icon: Icons.tune_rounded,
-            iconAccent: true,
             autofocus: autofocus,
             title: context.l10n.providerSettings,
             subtitle: context.l10n.openThisSourceSOwnSettingsEGServerLanguage,
@@ -667,7 +666,10 @@ class _SourceSettingsScreenState extends State<SourceSettingsScreen> {
         return _card(
           child: SwitchListTile.adaptive(
             value: v,
-            activeThumbColor: AppColors.accent,
+            activeTrackColor: AppColors.accent,
+            activeThumbColor: AppColors.textPrimary,
+            inactiveTrackColor: AppColors.surface2,
+            inactiveThumbColor: AppColors.textSecondary,
             title: Text(
               schema.label,
               style: AppText.body.copyWith(color: AppColors.textPrimary),
@@ -781,7 +783,10 @@ class _SourceSettingsScreenState extends State<SourceSettingsScreen> {
           autofocus: autofocus,
           trailing: Switch.adaptive(
             value: v,
-            activeThumbColor: AppColors.accent,
+            activeTrackColor: AppColors.accent,
+            activeThumbColor: AppColors.textPrimary,
+            inactiveTrackColor: AppColors.surface2,
+            inactiveThumbColor: AppColors.textSecondary,
             onChanged: (next) => _updateImmediate(schema.key, next),
           ),
           onTap: () => _updateImmediate(schema.key, !v),

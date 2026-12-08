@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
+import '../../core/ui/buttons.dart';
 import '../../core/zmode/metadata_filters.dart';
 import '../../core/zmode/zmode_ids.dart';
 import '../../l10n/l10n.dart';
@@ -102,6 +103,9 @@ class _MetaFilterSheetState extends State<_MetaFilterSheet> {
                   if (_count > 0)
                     TextButton(
                       onPressed: () => setState(() => _f = const MetaFilters()),
+                      style: TextButton.styleFrom(
+                        foregroundColor: AppColors.textSecondary,
+                      ),
                       child: Text(l10n.reset),
                     ),
                 ],
@@ -248,22 +252,12 @@ class _MetaFilterSheetState extends State<_MetaFilterSheet> {
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 6, 20, 14),
-              child: SizedBox(
-                width: double.infinity,
-                height: 48,
-                child: FilledButton(
-                  style: FilledButton.styleFrom(
-                    backgroundColor: AppColors.accent,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                  ),
-                  onPressed: () => Navigator.of(context).pop(_f),
-                  child: Text(
-                    _count == 0 ? l10n.apply : '${l10n.apply} ($_count)',
-                    style: AppText.button.copyWith(color: Colors.white),
-                  ),
-                ),
+              // White pill, black label — the content CTA identity (was a
+              // flat-accent rounded button).
+              child: PrimaryButton(
+                pill: true,
+                label: _count == 0 ? l10n.apply : '${l10n.apply} ($_count)',
+                onPressed: () => Navigator.of(context).pop(_f),
               ),
             ),
           ],
@@ -303,10 +297,11 @@ class _MetaFilterSheetState extends State<_MetaFilterSheet> {
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(14),
+                // Selected cell: full-accent 1.5pt border, no glow (was
+                // accent @55%, 1pt).
                 border: Border.all(
-                  color: on
-                      ? AppColors.accent.withValues(alpha: 0.55)
-                      : Colors.transparent,
+                  color: on ? AppColors.accent : Colors.transparent,
+                  width: on ? 1.5 : 1,
                 ),
               ),
               child: Column(
@@ -461,22 +456,11 @@ class _MetaFilterSheetState extends State<_MetaFilterSheet> {
                     ],
                   ),
                   const SizedBox(height: 18),
-                  SizedBox(
-                    width: double.infinity,
-                    height: 46,
-                    child: FilledButton(
-                      style: FilledButton.styleFrom(
-                        backgroundColor: AppColors.accent,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                      ),
-                      onPressed: () => Navigator.of(sheet2).pop(sel),
-                      child: Text(
-                        context.l10n.done,
-                        style: AppText.button.copyWith(color: Colors.white),
-                      ),
-                    ),
+                  // White pill like Terapkan above (was a flat-accent button).
+                  PrimaryButton(
+                    pill: true,
+                    label: context.l10n.done,
+                    onPressed: () => Navigator.of(sheet2).pop(sel),
                   ),
                 ],
               ),

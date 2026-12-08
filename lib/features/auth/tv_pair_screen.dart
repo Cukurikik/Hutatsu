@@ -176,7 +176,7 @@ class _TvPairScreenState extends State<TvPairScreen> {
       Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: AppColors.textPrimary,
           borderRadius: BorderRadius.circular(16),
         ),
         child: QrImageView(
@@ -273,13 +273,13 @@ class _TvPairScreenState extends State<TvPairScreen> {
           builder: (focused) => Container(
             padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 14),
             decoration: BoxDecoration(
-              color: focused ? Colors.white : AppColors.accent,
+              color: focused ? AppColors.textPrimary : AppColors.accent,
               borderRadius: BorderRadius.circular(12),
             ),
             child: Text(
               context.l10n.getANewCode,
               style: AppText.headline.copyWith(
-                color: focused ? Colors.black : Colors.white,
+                color: focused ? Colors.black : AppColors.textPrimary,
               ),
             ),
           ),

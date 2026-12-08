@@ -35,7 +35,20 @@ class _IconAction extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(icon, size: 24, color: color),
+              // Home top-bar circle: black 50% + white 16% border, white icon
+              // (accent only when the action is in an active state).
+              Container(
+                width: 52,
+                height: 52,
+                decoration: BoxDecoration(
+                  color: Colors.black.withValues(alpha: 0.5),
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: Colors.white.withValues(alpha: 0.16),
+                  ),
+                ),
+                child: Icon(icon, size: 24, color: color),
+              ),
               const SizedBox(height: 6),
               Text(
                 label,
@@ -210,7 +223,9 @@ class _TabChipState extends State<_TabChip> {
   @override
   Widget build(BuildContext context) {
     final on = widget.selected;
-    final fg = on ? AppColors.accent : AppColors.textSecondary;
+    // Selected tab: flat accent fill, white label — the segmented-pill rule
+    // (was an accent-tint fill with an accent label).
+    final fg = on ? Colors.white : AppColors.textSecondary;
     return Semantics(
       button: true,
       selected: on,
@@ -229,7 +244,7 @@ class _TabChipState extends State<_TabChip> {
             height: 36,
             padding: const EdgeInsets.symmetric(horizontal: 16),
             decoration: BoxDecoration(
-              color: on ? AppColors.accentSoft : AppColors.surface2,
+              color: on ? AppColors.accent : AppColors.surface2,
               borderRadius: BorderRadius.circular(18),
             ),
             child: Row(

@@ -259,9 +259,8 @@ class _SourceHealthScreenState extends State<SourceHealthScreen> {
   }
 
   // ── status presentation ────────────────────────────────────────────────────
-  static const Color _green = Color(0xFF35C759);
-
-  static const Color _amber = Color(0xFFE0A33A);
+  // Status colours live in AppColors (success/warning) so a source reads the
+  // same here, in Source Priority, and everywhere else a status shows.
 
   /// The outcome as it actually was.
   ///
@@ -276,27 +275,27 @@ class _SourceHealthScreenState extends State<SourceHealthScreen> {
   ({Color color, IconData icon, String label}) _present(SourceOutcome o) =>
       switch (o) {
         SourceOutcome.ok => (
-          color: _green,
+          color: AppColors.success,
           icon: Icons.check_circle_rounded,
           label: context.l10n.working,
         ),
         SourceOutcome.slow => (
-          color: _amber,
+          color: AppColors.warning,
           icon: Icons.hourglass_bottom_rounded,
           label: context.l10n.slow,
         ),
         SourceOutcome.empty => (
-          color: _amber,
+          color: AppColors.warning,
           icon: Icons.search_off_rounded,
           label: context.l10n.noResults,
         ),
         SourceOutcome.timeout => (
-          color: _amber,
+          color: AppColors.warning,
           icon: Icons.hourglass_empty_rounded,
           label: context.l10n.timedOut,
         ),
         SourceOutcome.blocked => (
-          color: _amber,
+          color: AppColors.warning,
           icon: Icons.shield_outlined,
           label: context.l10n.blocked,
         ),
@@ -373,7 +372,7 @@ class _SourceHealthScreenState extends State<SourceHealthScreen> {
                     clipBehavior: Clip.antiAlias,
                     decoration: BoxDecoration(
                       color: AppColors.surface,
-                      borderRadius: BorderRadius.circular(14),
+                      borderRadius: BorderRadius.circular(16),
                     ),
                     child: Column(
                       children: [
@@ -500,7 +499,7 @@ class _HealthRow extends StatelessWidget {
     // probe called context.l10n.working. Don't let the green tick stand.
     if (p != null && result.deepOk == false) {
       p = (
-        color: const Color(0xFFE0A33A),
+        color: AppColors.warning,
         icon: Icons.error_outline_rounded,
         label: context.l10n.notUsable,
       );

@@ -64,7 +64,6 @@ import '../../core/ui/app_dialog.dart';
 import '../../core/ui/episode_unavailable_dialog.dart';
 import '../../core/ui/badge.dart';
 import 'playback_loading_title.dart';
-import '../../core/ui/frosted_surface.dart';
 import '../../core/ui/subtitle_language_picker.dart';
 import '../detail/cubit/detail_cubit.dart' show seasonOf, seasonsOf;
 import '../../core/cast/cast_controller.dart';
@@ -3364,7 +3363,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
                     imageUrl: img,
                     httpHeaders: widget.coverHeaders,
                     fit: BoxFit.cover,
-                    errorWidget: (_, _, _) => Container(color: Colors.white10),
+                    errorWidget: (_, _, _) => Container(color: AppColors.textPrimary.withValues(alpha: 0.1)),
                   ),
                 ),
               ),
@@ -3372,12 +3371,12 @@ class _PlayerScreenState extends State<PlayerScreen> {
             ],
             Text(
               'Up next in $_upNextLeft',
-              style: AppText.caption.copyWith(color: Colors.white70),
+              style: AppText.caption.copyWith(color: AppColors.textPrimary.withValues(alpha: 0.7)),
             ),
             const SizedBox(height: 4),
             Text(
               hasName ? 'E$epNum · $name' : 'Episode $epNum',
-              style: AppText.headline.copyWith(color: Colors.white),
+              style: AppText.headline.copyWith(color: AppColors.textPrimary),
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
             ),
@@ -3399,14 +3398,14 @@ class _PlayerScreenState extends State<PlayerScreen> {
                         children: [
                           Icon(
                             Icons.play_arrow_rounded,
-                            color: Colors.white,
+                            color: AppColors.textPrimary,
                             size: 20,
                           ),
                           SizedBox(width: 4),
                           Text(
                             'Play now',
                             style: TextStyle(
-                              color: Colors.white,
+                              color: AppColors.textPrimary,
                               fontWeight: FontWeight.w700,
                             ),
                           ),
@@ -3431,7 +3430,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
                       alignment: Alignment.center,
                       child: const Icon(
                         Icons.close_rounded,
-                        color: Colors.white,
+                        color: AppColors.textPrimary,
                         size: 20,
                       ),
                     ),
@@ -3474,12 +3473,12 @@ class _PlayerScreenState extends State<PlayerScreen> {
               child: const Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(Icons.skip_next, color: Colors.white, size: 20),
+                  Icon(Icons.skip_next, color: AppColors.textPrimary, size: 20),
                   SizedBox(width: 6),
                   Text(
                     'Next Episode',
                     style: TextStyle(
-                      color: Colors.white,
+                      color: AppColors.textPrimary,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
@@ -3554,7 +3553,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
                 const SizedBox(height: 12),
                 Text(
                   context.l10n.watchComments,
-                  style: AppText.title.copyWith(color: Colors.white),
+                  style: AppText.title.copyWith(color: AppColors.textPrimary),
                 ),
                 const SizedBox(height: 6),
                 Text(
@@ -4606,12 +4605,12 @@ class _PlayerScreenState extends State<PlayerScreen> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(Icons.cloud_off, color: Colors.white54, size: 44),
+                  Icon(Icons.cloud_off, color: AppColors.textPrimary.withValues(alpha: 0.54), size: 44),
                   const SizedBox(height: 14),
                   Text(
                     _loadError!,
                     textAlign: TextAlign.center,
-                    style: const TextStyle(color: Colors.white70, height: 1.4),
+                    style: TextStyle(color: AppColors.textPrimary.withValues(alpha: 0.7), height: 1.4),
                   ),
                   const SizedBox(height: 18),
                   FilledButton(
@@ -4649,7 +4648,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
           borderRadius: BorderRadius.circular(10),
         ),
         textStyle: AppText.caption.copyWith(
-          color: Colors.white,
+          color: AppColors.textPrimary,
           fontSize: 12.5,
           fontWeight: FontWeight.w600,
           height: 1.2,
@@ -5012,7 +5011,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
                               child: Text(
                                 msg,
                                 style: const TextStyle(
-                                  color: Colors.white,
+                                  color: AppColors.textPrimary,
                                   fontSize: 13,
                                   fontWeight: FontWeight.w600,
                                 ),
@@ -5083,14 +5082,14 @@ class _PlayerScreenState extends State<PlayerScreen> {
                               children: [
                                 const Icon(
                                   Icons.fast_forward_rounded,
-                                  color: Colors.white,
+                                  color: AppColors.textPrimary,
                                   size: 18,
                                 ),
                                 const SizedBox(width: 5),
                                 Text(
                                   '2×',
                                   style: AppText.caption.copyWith(
-                                    color: Colors.white,
+                                    color: AppColors.textPrimary,
                                     fontSize: 13.5,
                                     fontWeight: FontWeight.w600,
                                     height: 1.1,
@@ -5120,7 +5119,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
                           child: Text(
                             '${_fmtDur(_hSeekTarget)} / ${_fmtDur(_duration)}',
                             style: AppText.headline.copyWith(
-                              color: Colors.white,
+                              color: AppColors.textPrimary,
                             ),
                           ),
                         ),
@@ -5230,7 +5229,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
                               Text(
                                 'Tap to unlock',
                                 style: AppText.caption.copyWith(
-                                  color: Colors.white,
+                                  color: AppColors.textPrimary,
                                   fontWeight: FontWeight.w600,
                                 ),
                               ),
@@ -5262,7 +5261,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
                       child: AnimatedOpacity(
                         opacity: _flashing ? 0.85 : 0,
                         duration: const Duration(milliseconds: 110),
-                        child: const ColoredBox(color: Colors.white),
+                        child: const ColoredBox(color: AppColors.textPrimary),
                       ),
                     ),
                   ),
@@ -5312,14 +5311,14 @@ class _PlayerScreenState extends State<PlayerScreen> {
                             children: [
                               const Icon(
                                 Icons.keyboard_double_arrow_right_rounded,
-                                color: Colors.white,
+                                color: AppColors.textPrimary,
                                 size: 22,
                               ),
                               const SizedBox(width: 6),
                               Text(
                                 '+${_megaSkipSeconds}s',
                                 style: AppText.headline.copyWith(
-                                  color: Colors.white,
+                                  color: AppColors.textPrimary,
                                   fontWeight: FontWeight.w700,
                                 ),
                               ),

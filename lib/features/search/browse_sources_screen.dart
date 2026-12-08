@@ -8,6 +8,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../l10n/l10n.dart';
 import '../home/search_screen.dart';
+import '../sources/sources_ui.dart';
 import 'browse_source_screen.dart';
 import 'browse_sources_list.dart';
 import '../sources/providers_hub_screen.dart';
@@ -101,33 +102,16 @@ class _BrowseSourcesScreenState extends State<BrowseSourcesScreen>
       ),
       body: Column(
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                color: AppColors.surface,
-                borderRadius: BorderRadius.circular(16),
-              ),
-              child: TabBar(
-                controller: _tab,
-                dividerColor: Colors.transparent,
-                dividerHeight: 0,
-                indicatorSize: TabBarIndicatorSize.tab,
-                indicator: BoxDecoration(
-                  color: AppColors.accentSoft,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                labelColor: AppColors.accent,
-                unselectedLabelColor: AppColors.textSecondary,
-                labelStyle: AppText.body.copyWith(fontWeight: FontWeight.w600),
-                overlayColor: WidgetStateProperty.all(Colors.transparent),
-                tabs: [
-                  Tab(height: 44, text: context.l10n.modeStreaming),
-                  Tab(height: 44, text: context.l10n.modeManga),
-                  Tab(height: 44, text: context.l10n.modeNovel),
-                ],
-              ),
-            ),
+          // Shared segmented-pill tabs (UI-OWNER-DESIGNS §4.4) — same
+          // component the provider screens use, so the active tab reads the
+          // same everywhere. The track + margins live in the component.
+          sourcesTabBar(
+            [
+              context.l10n.modeStreaming,
+              context.l10n.modeManga,
+              context.l10n.modeNovel,
+            ],
+            controller: _tab,
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
@@ -194,6 +178,7 @@ class _BrowseSourcesScreenState extends State<BrowseSourcesScreen>
                   BrowseSourcesList(
                     kind: k,
                     query: _query,
+                    onExploreSources: _openProviders,
                     onBrowse: (id, name) => Navigator.of(context).push(
                       MaterialPageRoute<void>(
                         builder: (_) =>

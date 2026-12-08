@@ -411,6 +411,7 @@ class _MyListViewState extends State<_MyListView> with WidgetsBindingObserver {
       decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(21),
+        border: Border.all(color: AppColors.hairline),
       ),
       child: Row(
         children: [
@@ -467,7 +468,7 @@ class _MyListViewState extends State<_MyListView> with WidgetsBindingObserver {
         // avatar did not — it says the same thing in less space and reads.
         final who = active?.viewerName;
         final title = active == null
-            ? 'Zangetsu List'
+            ? 'Hutatsu List'
             : (who == null || who.isEmpty
                   ? active.displayName
                   : '${active.displayName} · $who');
@@ -482,36 +483,17 @@ class _MyListViewState extends State<_MyListView> with WidgetsBindingObserver {
               };
         return Padding(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-          // Original fill, minus the live backdrop blur that repainted on
-          // every scroll frame. Same color, border, corners — and the
-          // original shadows back outside it.
-          child: DecoratedBox(
+          // Solid surface + hairline: no glass, no glow. The header sits on
+          // the page background, not over artwork — the old frosted capsule
+          // (surface @72% + accent glow shadow) broke the "glass only in the
+          // dock" rule.
+          child: Container(
             decoration: BoxDecoration(
+              color: AppColors.surface,
               borderRadius: BorderRadius.circular(26),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.28),
-                  blurRadius: 24,
-                  offset: const Offset(0, 4),
-                ),
-                BoxShadow(
-                  color: AppColors.accent.withValues(alpha: 0.10),
-                  blurRadius: 40,
-                  spreadRadius: -8,
-                  offset: const Offset(0, 8),
-                ),
-              ],
+              border: Border.all(color: AppColors.hairline),
             ),
-            child: Container(
-              decoration: BoxDecoration(
-                color: AppColors.surface.withValues(alpha: 0.72),
-                borderRadius: BorderRadius.circular(26),
-                border: Border.all(
-                  color: Colors.white.withValues(alpha: 0.09),
-                  width: 0.5,
-                ),
-              ),
-              padding: const EdgeInsets.fromLTRB(10, 6, 8, 6),
+            padding: const EdgeInsets.fromLTRB(10, 6, 8, 6),
               child: Row(
                 children: [
                   // The account this list belongs to, round and leading —
@@ -567,7 +549,6 @@ class _MyListViewState extends State<_MyListView> with WidgetsBindingObserver {
                 ],
               ),
             ),
-          ),
         );
       },
     );
@@ -739,7 +720,11 @@ class _MyListViewState extends State<_MyListView> with WidgetsBindingObserver {
           backgroundColor: controller.isOpen
               ? AppColors.accentSoft
               : AppColors.surface2,
-          foregroundColor: AppColors.accent,
+          // Accent only while the menu is open; closed, the ⋮ is neutral
+          // chrome like the search icon beside it.
+          foregroundColor: controller.isOpen
+              ? AppColors.accent
+              : AppColors.textSecondary,
           shape: const CircleBorder(),
         ),
         onPressed: controller.isOpen ? controller.close : controller.open,
@@ -955,7 +940,13 @@ class _MyListViewState extends State<_MyListView> with WidgetsBindingObserver {
             color: active ? AppColors.accentSoft : AppColors.surface2,
             shape: BoxShape.circle,
           ),
-          child: Icon(icon, size: 18, color: AppColors.accent),
+          child: Icon(
+            icon,
+            size: 18,
+            // Accent only when the control is in an active state (searching
+            // with a query, tracker picked); idle header icons stay neutral.
+            color: active ? AppColors.accent : AppColors.textSecondary,
+          ),
         ),
       ),
     );
@@ -1005,12 +996,14 @@ class _MyListViewState extends State<_MyListView> with WidgetsBindingObserver {
   Widget _miniLetter(String letter) => Container(
     width: 20,
     height: 20,
-    color: AppColors.accent,
+    // Neutral fill + primary letter; the accent lives only in the avatar's
+    // outer ring, as in the owner design (red ring, not a red disc).
+    color: AppColors.surface2,
     alignment: Alignment.center,
     child: Text(
       letter,
       style: const TextStyle(
-        color: Colors.white,
+        color: AppColors.textPrimary,
         fontWeight: FontWeight.w800,
         fontSize: 10,
       ),
@@ -1035,7 +1028,7 @@ class _MyListViewState extends State<_MyListView> with WidgetsBindingObserver {
         builder: (context, c) {
           final segW = (c.maxWidth - 8) / kinds.length;
           return Container(
-            height: 46,
+            height: 48,
             padding: const EdgeInsets.all(4),
             clipBehavior: Clip.antiAlias,
             decoration: BoxDecoration(
@@ -1654,6 +1647,12 @@ class _MyListViewState extends State<_MyListView> with WidgetsBindingObserver {
               const SizedBox(height: 16),
               Text(
                 context.l10n.signInToBuildYourList,
+                style: AppText.headline,
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 8),
+              Text(
+                context.l10n.signInToBuildYourListDesc,
                 style: AppText.body,
                 textAlign: TextAlign.center,
               ),
@@ -1661,6 +1660,7 @@ class _MyListViewState extends State<_MyListView> with WidgetsBindingObserver {
               SizedBox(
                 width: 180,
                 child: PrimaryButton(
+                  pill: true,
                   label: context.l10n.signIn,
                   onPressed: () => Navigator.of(context).push(
                     MaterialPageRoute(builder: (_) => const LoginScreen()),

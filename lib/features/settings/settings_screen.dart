@@ -289,7 +289,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           SettingsCard(
             children: [
               for (var i = 0; i < items.length; i++)
-                items[i].toTile(iconAccent: i == 0, autofocus: i == 0),
+                items[i].toTile(autofocus: i == 0),
             ],
           ),
         ],
@@ -866,8 +866,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
     padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
     child: Container(
       decoration: BoxDecoration(
-        color: AppColors.settingsCard,
-        borderRadius: BorderRadius.circular(24),
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.hairline),
       ),
       padding: const EdgeInsetsDirectional.only(start: 14, end: 4),
       child: Row(
@@ -1031,7 +1032,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
         keywords: 'source updates notify extensions upgrade',
         trailing: Switch.adaptive(
           value: sl<CloudStreamManager>().notifyUpdates,
-          activeThumbColor: AppColors.accent,
+          activeTrackColor: AppColors.accent,
+          activeThumbColor: AppColors.textPrimary,
+          inactiveTrackColor: AppColors.surface2,
+          inactiveThumbColor: AppColors.textSecondary,
           onChanged: (v) async {
             await sl<CloudStreamManager>().setNotifyUpdates(v);
             if (mounted) setState(() {});
@@ -1047,7 +1051,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
             'auto update extensions sources plugins automatic upgrade cloudstream aniyomi',
         trailing: Switch.adaptive(
           value: sl<PlaybackPrefs>().autoUpdateExtensions,
-          activeThumbColor: AppColors.accent,
+          activeTrackColor: AppColors.accent,
+          activeThumbColor: AppColors.textPrimary,
+          inactiveTrackColor: AppColors.surface2,
+          inactiveThumbColor: AppColors.textSecondary,
           onChanged: (v) async {
             await sl<PlaybackPrefs>().setAutoUpdateExtensions(v);
             if (mounted) setState(() {});
@@ -1367,7 +1374,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
       keywords: 'link mirror server choose pick sheet before play source list',
       trailing: Switch.adaptive(
         value: sl<PlaybackPrefs>().chooseLinkFirst,
-        activeThumbColor: AppColors.accent,
+        activeTrackColor: AppColors.accent,
+        activeThumbColor: AppColors.textPrimary,
+        inactiveTrackColor: AppColors.surface2,
+        inactiveThumbColor: AppColors.textSecondary,
         onChanged: (v) async {
           await sl<PlaybackPrefs>().setChooseLinkFirst(v);
           if (mounted) setState(() {});
@@ -1667,6 +1677,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           SettingsSectionLabel(
             settingsSectionTitle(context.l10n, section),
             first: first,
+            color: AppColors.textSecondary,
           ),
         );
         first = false;
@@ -1674,15 +1685,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
       out.add(
         SettingsCard(
           children: [
-            for (var i = 0; i < items.length; i++)
-              items[i].toTile(iconAccent: i == 0),
+            for (var i = 0; i < items.length; i++) items[i].toTile(),
             for (var i = 0; i < hits.length; i++)
-              _leafTile(
-                hits[i],
-                byId[hits[i].parentId]!,
-                l10n,
-                iconAccent: items.isEmpty && i == 0,
-              ),
+              _leafTile(hits[i], byId[hits[i].parentId]!, l10n),
           ],
         ),
       );
@@ -1724,15 +1729,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Widget _leafTile(
     SettingsLeaf leaf,
     _SettingsEntry parent,
-    AppLocalizations l10n, {
-    bool iconAccent = false,
-  }) => Builder(
+    AppLocalizations l10n,
+  ) => Builder(
     builder: (rowContext) => SettingsTile(
       icon: parent.icon,
       title: leaf.title(l10n),
       subtitle: parent.title,
       onTap: () => _openLeaf(leaf, parent, l10n, rowContext: rowContext),
-      iconAccent: iconAccent,
     ),
   );
 
@@ -1778,16 +1781,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
       if (section == SettingsSection.account) continue;
       final items = entries.where((e) => e.section == section).toList();
       if (items.isEmpty) continue;
-      tiles.add(_categoryTile(section, items, iconAccent: tiles.isEmpty));
+      tiles.add(_categoryTile(section, items));
     }
     return [SettingsCard(radius: 26, children: tiles)];
   }
 
-  Widget _categoryTile(
-    String section,
-    List<_SettingsEntry> items, {
-    bool iconAccent = false,
-  }) {
+  Widget _categoryTile(String section, List<_SettingsEntry> items) {
     final l10n = context.l10n;
     final summary = settingsSectionSummary(l10n, section);
     return Builder(
@@ -1795,7 +1794,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
         icon: settingsSectionIcon(section),
         title: settingsSectionTitle(l10n, section),
         subtitle: summary,
-        iconAccent: iconAccent,
         // Single-destination sections open directly. Multi-item sections use
         // the in-hub drill-down on phone and the nested navigator on TV.
         onTap: items.length == 1
@@ -1831,7 +1829,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         SettingsCard(
           children: [
             for (var i = 0; i < items.length; i++)
-              items[i].toTile(iconAccent: i == 0, autofocus: _isTv && i == 0),
+              items[i].toTile(autofocus: _isTv && i == 0),
           ],
         ),
       ];
@@ -1844,16 +1842,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
     void flush() {
       if (block.isEmpty) return;
       if (current != null) {
-        out.add(SettingsSectionLabel(current, first: first));
+        out.add(
+          SettingsSectionLabel(
+            current,
+            first: first,
+            color: AppColors.textSecondary,
+          ),
+        );
       }
       out.add(
         SettingsCard(
           children: [
             for (var i = 0; i < block.length; i++)
-              block[i].toTile(
-                iconAccent: first && i == 0,
-                autofocus: _isTv && first && i == 0,
-              ),
+              block[i].toTile(autofocus: _isTv && first && i == 0),
           ],
         ),
       );

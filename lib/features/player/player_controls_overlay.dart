@@ -160,12 +160,20 @@ class _ControlsOverlay extends StatelessWidget {
           alignment: Alignment.bottomCenter,
           child: Material(
             color: Colors.transparent,
-            child: FrostedSurface(
-              blur: true,
-              opacity: 0.88,
-              borderRadius: const BorderRadius.vertical(
-                top: Radius.circular(20),
+            // Solid surface, not glass (C4 — glass lives only in the
+            // dock): the More sheet is a panel; the video behind it is
+            // not content the user reads through.
+            child: Container(
+              decoration: BoxDecoration(
+                color: AppColors.surface,
+                borderRadius: const BorderRadius.vertical(
+                  top: Radius.circular(20),
+                ),
+                border: const Border(
+                  top: BorderSide(color: AppColors.hairline),
+                ),
               ),
+              clipBehavior: Clip.antiAlias,
               child: SafeArea(
                 top: false,
                 child: SizedBox(
@@ -348,7 +356,7 @@ class _ControlsOverlay extends StatelessWidget {
                       castCtrl.state == CastState.connected
                           ? Icons.cast_connected
                           : Icons.cast,
-                      color: Colors.white,
+                      color: AppColors.textPrimary,
                     ),
                     tooltip: context.l10n.cast,
                     onPressed: () => castCtrl.pickDevice(),
@@ -363,7 +371,7 @@ class _ControlsOverlay extends StatelessWidget {
               IconButton(
                 icon: Icon(
                   Icons.info_outline_rounded,
-                  color: infoOpen ? AppColors.accent : Colors.white,
+                  color: infoOpen ? AppColors.accent : AppColors.textPrimary,
                 ),
                 tooltip: context.l10n.playbackStats,
                 onPressed: onInfo,
@@ -375,7 +383,7 @@ class _ControlsOverlay extends StatelessWidget {
           if (spec != null) {
             out.add(
               IconButton(
-                icon: Icon(spec.$1, color: Colors.white),
+                icon: Icon(spec.$1, color: AppColors.textPrimary),
                 tooltip: spec.$2,
                 onPressed: spec.$3,
               ),
@@ -579,7 +587,7 @@ class _ControlsOverlay extends StatelessWidget {
                   IconButton(
                     icon: const Icon(
                       Icons.arrow_back_rounded,
-                      color: Colors.white,
+                      color: AppColors.textPrimary,
                     ),
                     tooltip: context.l10n.back,
                     onPressed: onBack,
@@ -605,7 +613,7 @@ class _ControlsOverlay extends StatelessWidget {
                                   child: Text(
                                     primaryTitle,
                                     style: AppText.headline.copyWith(
-                                      color: Colors.white,
+                                      color: AppColors.textPrimary,
                                     ),
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
@@ -635,7 +643,7 @@ class _ControlsOverlay extends StatelessWidget {
                                 child: Text(
                                   secondaryLine,
                                   style: AppText.caption.copyWith(
-                                    color: Colors.white70,
+                                    color: AppColors.textPrimary.withValues(alpha: 0.7),
                                   ),
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
@@ -670,7 +678,7 @@ class _ControlsOverlay extends StatelessWidget {
                   IconButton(
                     icon: const Icon(
                       Icons.lock_open_rounded,
-                      color: Colors.white,
+                      color: AppColors.textPrimary,
                     ),
                     tooltip: context.l10n.lockControls,
                     onPressed: onLock,
@@ -678,7 +686,7 @@ class _ControlsOverlay extends StatelessWidget {
                   IconButton(
                     icon: const Icon(
                       Icons.settings_rounded,
-                      color: Colors.white,
+                      color: AppColors.textPrimary,
                     ),
                     tooltip: context.l10n.settingsTooltip,
                     onPressed: onSettings,
@@ -687,7 +695,7 @@ class _ControlsOverlay extends StatelessWidget {
                     IconButton(
                       icon: const Icon(
                         Icons.chat_bubble_outline_rounded,
-                        color: Colors.white,
+                        color: AppColors.textPrimary,
                       ),
                       tooltip: context.l10n.chat,
                       onPressed: onChat,
@@ -739,7 +747,7 @@ class _ControlsOverlay extends StatelessWidget {
                               width: 32,
                               height: 32,
                               child: CircularProgressIndicator(
-                                color: Colors.white,
+                                color: AppColors.textPrimary,
                                 strokeWidth: 3,
                               ),
                             ),

@@ -274,7 +274,10 @@ class _ReaderSettingsScreenState extends State<ReaderSettingsScreen> {
       trailing: Switch.adaptive(
         value: value,
         onChanged: onChanged,
-        activeThumbColor: AppColors.accent,
+        activeTrackColor: AppColors.accent,
+        activeThumbColor: AppColors.textPrimary,
+        inactiveTrackColor: AppColors.surface2,
+        inactiveThumbColor: AppColors.textSecondary,
         materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
       ),
     );

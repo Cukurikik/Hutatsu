@@ -8,6 +8,10 @@ import '../../core/theme/app_colors.dart';
 /// resting after a swipe holds that direction (press, then release on lift), and
 /// a tap without movement calls [onTap]. Only the first finger is tracked.
 ///
+/// The surface is SOLID [AppColors.surface] with a hairline border — the
+/// "glass" in the name is historical. Per the Cinematic system (UI-UX-REF
+/// §2.1.4) glass lives only in the bottom dock; the pad must never blur.
+///
 /// Used by the phone remote panel; the callbacks forward to the remote session,
 /// which sends the matching key events to the TV.
 class GlassPad extends StatefulWidget {

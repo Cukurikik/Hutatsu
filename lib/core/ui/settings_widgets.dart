@@ -160,7 +160,7 @@ class SettingsTile extends StatelessWidget {
           decoration: BoxDecoration(
             color: accented
                 ? AppColors.accent.withValues(alpha: 0.14)
-                : Colors.white.withValues(alpha: 0.08),
+                : AppColors.textPrimary.withValues(alpha: 0.08),
             borderRadius: BorderRadius.circular(10),
           ),
           child: Icon(
@@ -297,6 +297,7 @@ class SettingsSectionLabel extends StatelessWidget {
     super.key,
     this.first = false,
     this.muted = false,
+    this.color,
   });
   final String label;
 
@@ -306,6 +307,13 @@ class SettingsSectionLabel extends StatelessWidget {
   /// Render in a quiet grey instead of the accent — for showcase screens (the
   /// About page) where accent-on-everything reads busy.
   final bool muted;
+
+  /// Explicit label colour. The Settings hub passes [AppColors.textSecondary]:
+  /// section headers there are grey by design (UI-OWNER-DESIGNS §1.10/§4.9),
+  /// the accent is reserved for the one-marker sections (Connected services,
+  /// Profiles). Null keeps the old behaviour (accent, or [textTertiary] when
+  /// [muted]).
+  final Color? color;
 
   @override
   Widget build(BuildContext context) {
@@ -319,7 +327,8 @@ class SettingsSectionLabel extends StatelessWidget {
           fontSize: 12,
           fontWeight: FontWeight.w700,
           letterSpacing: 0.6,
-          color: muted ? AppColors.textTertiary : AppColors.accent,
+          color:
+              color ?? (muted ? AppColors.textTertiary : AppColors.accent),
         ),
       ),
     );

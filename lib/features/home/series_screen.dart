@@ -12,7 +12,6 @@ import '../../core/playback/series_groups.dart';
 import '../../core/repository/catalogue_repository.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
-import '../../core/ui/frosted_surface.dart';
 import '../../core/ui/series_stacked_cover.dart';
 import '../../l10n/l10n.dart';
 import '../detail/detail_screen.dart';
@@ -460,6 +459,10 @@ class _Backdrop extends StatelessWidget {
   }
 }
 
+/// Round icon button over the series art — the Home top-bar shape (black
+/// 50% disc + white 16% border), NOT glass: glass lives only in the dock
+/// (UI-UX-REF §2.1.4). Renamed in spirit only; the class name stays so
+/// callers are untouched.
 class _GlassIconButton extends StatelessWidget {
   const _GlassIconButton({
     required this.icon,
@@ -475,16 +478,20 @@ class _GlassIconButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return GestureDetector(
       onTap: onTap,
-      child: FrostedSurface(
-        borderRadius: BorderRadius.circular(22),
-        child: SizedBox(
-          width: 44,
-          height: 44,
-          child: Icon(
-            icon,
-            size: 20,
-            color: iconColor ?? AppColors.textPrimary,
+      child: Container(
+        width: 44,
+        height: 44,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: Colors.black.withValues(alpha: 0.5),
+          border: Border.all(
+            color: AppColors.textPrimary.withValues(alpha: 0.16),
           ),
+        ),
+        child: Icon(
+          icon,
+          size: 20,
+          color: iconColor ?? AppColors.textPrimary,
         ),
       ),
     );
@@ -897,7 +904,7 @@ class _EpisodeRow extends StatelessWidget {
                         ),
                         child: const Icon(
                           Icons.play_arrow_rounded,
-                          color: Colors.white,
+                          color: AppColors.textPrimary,
                           size: 20,
                         ),
                       ),
@@ -940,13 +947,18 @@ class _EpisodeRow extends StatelessWidget {
                                   vertical: 2,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: Colors.orange.withValues(alpha: 0.18),
+                                  // Filler is a neutral content tag, not a
+                                  // status: no foreign colour. The accent EP
+                                  // pill next to it stays the loud one.
+                                  color: AppColors.textPrimary.withValues(
+                                    alpha: 0.09,
+                                  ),
                                   borderRadius: BorderRadius.circular(999),
                                 ),
                                 child: Text(
                                   'FILLER',
                                   style: AppText.caption.copyWith(
-                                    color: Colors.orange,
+                                    color: AppColors.textSecondary,
                                     fontWeight: FontWeight.w700,
                                     fontSize: 10,
                                   ),

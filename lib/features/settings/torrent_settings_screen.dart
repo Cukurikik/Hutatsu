@@ -34,7 +34,10 @@ class _TorrentSettingsScreenState extends State<TorrentSettingsScreen> {
                   await sl<TorrentPrefs>().setAllowMobileData(v);
                   if (mounted) setState(() {});
                 },
-                activeThumbColor: AppColors.accent,
+                activeTrackColor: AppColors.accent,
+                activeThumbColor: AppColors.textPrimary,
+                inactiveTrackColor: AppColors.surface2,
+                inactiveThumbColor: AppColors.textSecondary,
                 contentPadding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
                 secondary: const Icon(
                   Icons.signal_cellular_alt_rounded,

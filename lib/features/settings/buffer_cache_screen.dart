@@ -259,7 +259,10 @@ class _BufferCacheScreenState extends State<BufferCacheScreen> {
               : l10n.androidNativeCacheUnavailable,
           subtitleMaxLines: null,
           trailing: Switch(
-            activeThumbColor: AppColors.accent,
+            activeTrackColor: AppColors.accent,
+            activeThumbColor: AppColors.textPrimary,
+            inactiveTrackColor: AppColors.surface2,
+            inactiveThumbColor: AppColors.textSecondary,
             value: _prefs.phoneNativeCacheEnabled,
             onChanged: !canUse && !_prefs.phoneNativeCacheEnabled
                 ? null
@@ -299,7 +302,10 @@ class _BufferCacheScreenState extends State<BufferCacheScreen> {
           subtitle: l10n.customBufferDescription,
           subtitleMaxLines: null,
           trailing: Switch(
-            activeThumbColor: AppColors.accent,
+            activeTrackColor: AppColors.accent,
+            activeThumbColor: AppColors.textPrimary,
+            inactiveTrackColor: AppColors.surface2,
+            inactiveThumbColor: AppColors.textSecondary,
             value: on,
             onChanged: (v) async {
               if (v) await _prefs.seedCustomBufferFromPresetsIfNew();
@@ -409,7 +415,10 @@ class _BufferCacheScreenState extends State<BufferCacheScreen> {
         subtitle: l10n.androidDiskCacheDescription,
         subtitleMaxLines: null,
         trailing: Switch(
-          activeThumbColor: AppColors.accent,
+          activeTrackColor: AppColors.accent,
+          activeThumbColor: AppColors.textPrimary,
+          inactiveTrackColor: AppColors.surface2,
+          inactiveThumbColor: AppColors.textSecondary,
           value: _prefs.phoneDiskCacheEnabled,
           onChanged: (value) async {
             await _prefs.setPhoneDiskCacheEnabled(value);
@@ -444,7 +453,10 @@ class _BufferCacheScreenState extends State<BufferCacheScreen> {
     subtitle: subtitle,
     subtitleMaxLines: null,
     trailing: Switch(
-      activeThumbColor: AppColors.accent,
+      activeTrackColor: AppColors.accent,
+      activeThumbColor: AppColors.textPrimary,
+      inactiveTrackColor: AppColors.surface2,
+      inactiveThumbColor: AppColors.textSecondary,
       value: value,
       onChanged: (v) async {
         await onChanged(v);

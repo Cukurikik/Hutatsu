@@ -130,14 +130,14 @@ class _RemoteFiltersSheetState extends State<RemoteFiltersSheet> {
                       count > 0
                           ? 'Filters & Genres · $count'
                           : 'Filters & Genres',
-                      style: AppText.headline.copyWith(color: Colors.white),
+                      style: AppText.headline.copyWith(color: AppColors.textPrimary),
                     ),
                   ),
                   if (count > 0)
                     TextButton(
                       onPressed: () => _send('clear', ''),
                       style: TextButton.styleFrom(
-                        foregroundColor: Colors.white70,
+                        foregroundColor: AppColors.textPrimary.withValues(alpha: 0.7),
                       ),
                       child: const Text('Clear all'),
                     ),
@@ -149,7 +149,7 @@ class _RemoteFiltersSheetState extends State<RemoteFiltersSheet> {
                 padding: const EdgeInsets.fromLTRB(20, 0, 20, 4),
                 child: Text(
                   "Couldn't change that on the TV. Try again.",
-                  style: AppText.caption.copyWith(color: Colors.white70),
+                  style: AppText.caption.copyWith(color: AppColors.textPrimary.withValues(alpha: 0.7)),
                 ),
               ),
             if (groups.isEmpty)
@@ -157,7 +157,7 @@ class _RemoteFiltersSheetState extends State<RemoteFiltersSheet> {
                 padding: const EdgeInsets.fromLTRB(24, 8, 24, 32),
                 child: Text(
                   'Open Search on the TV to pick filters.',
-                  style: AppText.body.copyWith(color: Colors.white54),
+                  style: AppText.body.copyWith(color: AppColors.textPrimary.withValues(alpha: 0.54)),
                 ),
               )
             else
@@ -192,7 +192,7 @@ class _RemoteFiltersSheetState extends State<RemoteFiltersSheet> {
           Text(
             '${group['title'] ?? key}',
             style: AppText.caption.copyWith(
-              color: Colors.white60,
+              color: AppColors.textPrimary.withValues(alpha: 0.6),
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -231,14 +231,14 @@ class _Chip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ink = on ? const Color(0xFF0B0B0F) : Colors.white;
+    final ink = on ? AppColors.bg : AppColors.textPrimary;
     return Semantics(
       selected: on,
       button: true,
       child: Material(
-        color: on ? Colors.white : const Color(0x17FFFFFF),
+        color: on ? AppColors.textPrimary : AppColors.textPrimary.withValues(alpha: 0.09),
         shape: StadiumBorder(
-          side: BorderSide(color: on ? Colors.white : const Color(0x12FFFFFF)),
+          side: BorderSide(color: on ? AppColors.textPrimary : AppColors.hairline),
         ),
         clipBehavior: Clip.antiAlias,
         child: InkWell(

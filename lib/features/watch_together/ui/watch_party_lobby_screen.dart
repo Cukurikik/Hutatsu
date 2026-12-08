@@ -133,14 +133,14 @@ class _WatchPartyLobbyScreenState extends State<WatchPartyLobbyScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF0E0E0E),
+      backgroundColor: AppColors.bg,
       appBar: AppBar(
-        backgroundColor: const Color(0xFF0E0E0E),
-        foregroundColor: Colors.white,
+        backgroundColor: AppColors.bg,
+        foregroundColor: AppColors.textPrimary,
         elevation: 0,
         title: Text(context.l10n.watchParty,
           style: TextStyle(
-            color: Colors.white,
+            color: AppColors.textPrimary,
             fontWeight: FontWeight.w700,
             fontSize: 18,
           ),
@@ -158,20 +158,20 @@ class _WatchPartyLobbyScreenState extends State<WatchPartyLobbyScreen> {
                   width: 88,
                   height: 88,
                   decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.07),
+                    color: AppColors.textPrimary.withValues(alpha: 0.07),
                     shape: BoxShape.circle,
                   ),
-                  child: const Icon(
+                  child: Icon(
                     Icons.live_tv_outlined,
                     size: 40,
-                    color: Colors.white54,
+                    color: AppColors.textPrimary.withValues(alpha: 0.54),
                   ),
                 ),
                 const SizedBox(height: 24),
 
                 Text(context.l10n.watchTogether2,
                   style: TextStyle(
-                    color: Colors.white,
+                    color: AppColors.textPrimary,
                     fontSize: 22,
                     fontWeight: FontWeight.w700,
                     letterSpacing: -0.4,
@@ -181,7 +181,7 @@ class _WatchPartyLobbyScreenState extends State<WatchPartyLobbyScreen> {
 
                 Text(context.l10n.createAPartyAndInviteFriendsOrJoinAnExistingOneWithACode,
                   style: TextStyle(
-                    color: Colors.white54,
+                    color: AppColors.textPrimary.withValues(alpha: 0.54),
                     fontSize: 14,
                     height: 1.5,
                   ),
@@ -201,7 +201,7 @@ class _WatchPartyLobbyScreenState extends State<WatchPartyLobbyScreen> {
                             height: 18,
                             child: CircularProgressIndicator(
                               strokeWidth: 2,
-                              color: Colors.white,
+                              color: AppColors.textPrimary,
                             ),
                           )
                         : const Icon(Icons.group_add),
@@ -221,9 +221,9 @@ class _WatchPartyLobbyScreenState extends State<WatchPartyLobbyScreen> {
                     icon: const Icon(Icons.login),
                     label: Text(context.l10n.joinWithACode),
                     style: OutlinedButton.styleFrom(
-                      foregroundColor: Colors.white,
+                      foregroundColor: AppColors.textPrimary,
                       side: BorderSide(
-                        color: Colors.white.withValues(alpha: 0.25),
+                        color: AppColors.textPrimary.withValues(alpha: 0.25),
                       ),
                       padding: const EdgeInsets.symmetric(vertical: 14),
                     ),

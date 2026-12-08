@@ -244,8 +244,10 @@ class RemotePanel extends StatelessWidget {
           Switch(
             value: remoteMode,
             onChanged: onMode,
-            activeThumbColor: Colors.white,
+            activeThumbColor: AppColors.textPrimary,
             activeTrackColor: AppColors.accent,
+            inactiveTrackColor: AppColors.surface2,
+            inactiveThumbColor: AppColors.textSecondary,
             materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
           ),
         ],
@@ -671,6 +673,10 @@ class RemotePanel extends StatelessWidget {
               title: const Text('Show button names'),
               subtitle: const Text('Turn off to show icons only'),
               value: _prefs.showLabels,
+              activeThumbColor: AppColors.textPrimary,
+              activeTrackColor: AppColors.accent,
+              inactiveTrackColor: AppColors.surface2,
+              inactiveThumbColor: AppColors.textSecondary,
               onChanged: _prefs.setShowLabels,
             ),
             ListTile(
@@ -853,7 +859,7 @@ class _TvPill extends StatelessWidget {
                     shape: BoxShape.circle,
                     // Green reads as "connected"; red would look like an error.
                     color: connected
-                        ? const Color(0xFF34C759)
+                        ? AppColors.success
                         : AppColors.textTertiary,
                   ),
                 ),
@@ -1048,7 +1054,7 @@ class _SkipPill extends StatelessWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: AppText.caption.copyWith(
-              color: Colors.white,
+              color: AppColors.textPrimary,
               fontSize: 13,
               fontWeight: FontWeight.w700,
             ),
@@ -1153,7 +1159,7 @@ class _PlayingOverlay extends StatelessWidget {
                     onPressed: () => command('toggle', {}),
                     style: IconButton.styleFrom(
                       backgroundColor: AppColors.accent,
-                      foregroundColor: Colors.white,
+                      foregroundColor: AppColors.textPrimary,
                       fixedSize: Size.square(size),
                     ),
                     icon: Icon(
@@ -1414,7 +1420,7 @@ class _CircularRemotePadState extends State<CircularRemotePad> {
                       'OK',
                       style: AppText.title.copyWith(
                         fontSize: size.shortestSide * .085,
-                        color: Colors.white,
+                        color: AppColors.textPrimary,
                       ),
                     ),
                   ),
@@ -1445,7 +1451,7 @@ class _PadPainter extends CustomPainter {
     final centre = size.center(Offset.zero), radius = size.shortestSide / 2 - 2;
     canvas.drawCircle(centre, radius, Paint()..color = surface);
     final border = Paint()
-      ..color = Colors.white.withValues(alpha: .13)
+      ..color = AppColors.textPrimary.withValues(alpha: .13)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.4;
     if (pressed != null && pressed != 'ok') {
@@ -1612,6 +1618,12 @@ class _ControlSliderState extends State<_ControlSlider> {
         trackHeight: widget.buffered != null ? 4 : 2,
         thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 5),
         overlayShape: const RoundSliderOverlayShape(overlayRadius: 12),
+        // Seek progress is the pad's accent moment (Player §2): the filled
+        // track is accent, the buffered band stays a pale white.
+        activeTrackColor: AppColors.accent,
+        inactiveTrackColor: AppColors.textPrimary.withValues(alpha: 0.24),
+        thumbColor: AppColors.textPrimary,
+        overlayColor: AppColors.accentSoft,
         secondaryActiveTrackColor: AppColors.textPrimary.withValues(
           alpha: 0.6,
         ),

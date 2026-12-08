@@ -137,7 +137,10 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen> {
                   valueListenable: IncognitoMode.notifier,
                   builder: (_, on, _) => Switch.adaptive(
                     value: on,
-                    activeThumbColor: AppColors.accent,
+                    activeTrackColor: AppColors.accent,
+                    activeThumbColor: AppColors.textPrimary,
+                    inactiveTrackColor: AppColors.surface2,
+                    inactiveThumbColor: AppColors.textSecondary,
                     onChanged: (v) => IncognitoMode.set(v),
                   ),
                 ),
@@ -160,7 +163,10 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen> {
                 onTap: () => _onNsfwChanged(!_nsfw),
                 trailing: Switch.adaptive(
                   value: _nsfw,
-                  activeThumbColor: AppColors.accent,
+                  activeTrackColor: AppColors.accent,
+                  activeThumbColor: AppColors.textPrimary,
+                  inactiveTrackColor: AppColors.surface2,
+                  inactiveThumbColor: AppColors.textSecondary,
                   onChanged: _onNsfwChanged,
                 ),
               ),
@@ -185,7 +191,10 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen> {
                 onTap: () => _onNsfwAniChanged(!_nsfwAni),
                 trailing: Switch.adaptive(
                   value: _nsfwAni,
-                  activeThumbColor: AppColors.accent,
+                  activeTrackColor: AppColors.accent,
+                  activeThumbColor: AppColors.textPrimary,
+                  inactiveTrackColor: AppColors.surface2,
+                  inactiveThumbColor: AppColors.textSecondary,
                   onChanged: _onNsfwAniChanged,
                 ),
               ),
@@ -266,7 +275,7 @@ class _ApiKeyDialogState extends State<_ApiKeyDialog> {
         FilledButton(
           style: FilledButton.styleFrom(
             backgroundColor: AppColors.accent,
-            foregroundColor: Colors.white,
+            foregroundColor: AppColors.textPrimary,
           ),
           onPressed: () => Navigator.pop(context, _controller.text.trim()),
           child: Text(context.l10n.save),

@@ -485,9 +485,12 @@ class _RemoteKeyboardSheetState extends State<RemoteKeyboardSheet> {
                     height: 8,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
+                      // Status dot only: green while the TV has the text,
+                      // amber while it is still sending (success/warning
+                      // tokens — never a decorative fill).
                       color: c.synced
-                          ? Colors.green.shade400
-                          : Colors.amber.shade600,
+                          ? AppColors.success
+                          : AppColors.warning,
                     ),
                   ),
                   const SizedBox(width: 8),

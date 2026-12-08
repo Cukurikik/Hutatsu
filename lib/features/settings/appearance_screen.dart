@@ -196,7 +196,7 @@ class _AppearanceScreenState extends State<AppearanceScreen> {
                           enabledThumbRadius: 11,
                           elevation: 5,
                         ),
-                        thumbColor: Colors.white,
+                        thumbColor: AppColors.textPrimary,
                       ),
                       child: Slider(
                         value: value,
@@ -245,7 +245,7 @@ class _AppearanceScreenState extends State<AppearanceScreen> {
                                   begin: Alignment.topLeft,
                                   end: Alignment.centerRight,
                                   colors: [
-                                    Colors.white.withValues(alpha: 0.14),
+                                    AppColors.textPrimary.withValues(alpha: 0.14),
                                     Colors.transparent,
                                   ],
                                   stops: const [0, 0.42],
@@ -268,7 +268,7 @@ class _AppearanceScreenState extends State<AppearanceScreen> {
                               child: Text(
                                 '${hueName(hsv.hue)} · preview',
                                 style: const TextStyle(
-                                  color: Colors.white,
+                                  color: AppColors.textPrimary,
                                   fontSize: 10,
                                   fontWeight: FontWeight.w600,
                                 ),
@@ -343,7 +343,7 @@ class _AppearanceScreenState extends State<AppearanceScreen> {
                         FilledButton(
                           style: FilledButton.styleFrom(
                             backgroundColor: AppColors.accent,
-                            foregroundColor: Colors.white,
+                            foregroundColor: AppColors.textPrimary,
                             padding: const EdgeInsets.symmetric(
                               horizontal: 22,
                               vertical: 11,
@@ -591,7 +591,7 @@ class _AppearanceScreenState extends State<AppearanceScreen> {
         ),
         child: Text(
           context.l10n.turnOffMaterialYouToPickAColourYourself,
-          style: TextStyle(color: Colors.white, fontSize: 14),
+          style: TextStyle(color: AppColors.textPrimary, fontSize: 14),
         ),
       ),
     );
@@ -705,7 +705,10 @@ class _AppearanceScreenState extends State<AppearanceScreen> {
       onTap: () => flip(!value),
       trailing: Switch.adaptive(
         value: value,
-        activeThumbColor: AppColors.accent,
+        activeTrackColor: AppColors.accent,
+        activeThumbColor: AppColors.textPrimary,
+        inactiveTrackColor: AppColors.surface2,
+        inactiveThumbColor: AppColors.textSecondary,
         onChanged: flip,
       ),
     );
@@ -983,7 +986,7 @@ Widget _preview(Color color, bool selected) => Stack(
             shape: BoxShape.circle,
             border: Border.all(color: AppColors.surface2, width: 2),
           ),
-          child: const Icon(Icons.check_rounded, color: Colors.white, size: 11),
+          child: const Icon(Icons.check_rounded, color: AppColors.textPrimary, size: 11),
         ),
       ),
   ],

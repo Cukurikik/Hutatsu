@@ -401,7 +401,10 @@ class _StremioSourcesScreenState extends State<StremioSourcesScreen> {
                             ),
                             Switch(
                               value: installation.enabled,
-                              activeThumbColor: AppColors.accent,
+                              activeTrackColor: AppColors.accent,
+                              activeThumbColor: AppColors.textPrimary,
+                              inactiveTrackColor: AppColors.surface2,
+                              inactiveThumbColor: AppColors.textSecondary,
                               onChanged: _busy
                                   ? null
                                   : (enabled) => _run(

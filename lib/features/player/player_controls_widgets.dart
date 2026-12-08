@@ -48,7 +48,7 @@ class _PlayerSegmentSkipButtonState extends State<PlayerSegmentSkipButton>
       animation: _timer,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 14),
-        child: Text(widget.label, style: labelStyle.copyWith(color: Colors.white)),
+        child: Text(widget.label, style: labelStyle.copyWith(color: AppColors.textPrimary)),
       ),
       builder: (context, label) {
         if (_timer.isCompleted && !widget.controlsVisible) {
@@ -73,7 +73,7 @@ class _PlayerSegmentSkipButtonState extends State<PlayerSegmentSkipButton>
                       child: ClipRect(
                         clipper: _SkipFillClipper(_timer.value),
                         child: ColoredBox(
-                          color: Colors.white,
+                          color: AppColors.textPrimary,
                           child: Center(
                             child: RichText(
                               text: TextSpan(
@@ -135,14 +135,14 @@ class _MegaSkipPill extends StatelessWidget {
             children: [
               const Icon(
                 Icons.keyboard_double_arrow_right_rounded,
-                color: Colors.white,
+                color: AppColors.textPrimary,
                 size: 18,
               ),
               const SizedBox(width: 5),
               Text(
                 '+${seconds}s',
                 style: AppText.caption.copyWith(
-                  color: Colors.white,
+                  color: AppColors.textPrimary,
                   fontSize: 13.5,
                   fontWeight: FontWeight.w600,
                   height: 1.1,
@@ -184,7 +184,7 @@ class _RoundIconButton extends StatelessWidget {
           onTap: onTap,
           child: Padding(
             padding: const EdgeInsets.all(12),
-            child: Icon(icon, color: Colors.white, size: 24),
+            child: Icon(icon, color: AppColors.textPrimary, size: 24),
           ),
         ),
       ),
@@ -266,7 +266,7 @@ class _BarButton extends StatelessWidget {
           customBorder: const CircleBorder(),
           child: Padding(
             padding: const EdgeInsets.all(12),
-            child: Icon(icon, color: Colors.white, size: 24),
+            child: Icon(icon, color: AppColors.textPrimary, size: 24),
           ),
         ),
       ),
@@ -363,7 +363,7 @@ class _AnimatedPlayPause extends StatelessWidget {
           child: Icon(
             playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
             key: ValueKey<bool>(playing),
-            color: Colors.white,
+            color: AppColors.textPrimary,
             size: 34,
           ),
         ),
@@ -406,8 +406,8 @@ class _TransportDisc extends StatelessWidget {
         customBorder: const CircleBorder(),
         // Explicit, because the theme's default splash is tuned for opaque
         // surfaces and barely shows on a translucent black disc over video.
-        splashColor: Colors.white.withValues(alpha: 0.22),
-        highlightColor: Colors.white.withValues(alpha: 0.10),
+        splashColor: AppColors.textPrimary.withValues(alpha: 0.22),
+        highlightColor: AppColors.textPrimary.withValues(alpha: 0.10),
         child: SizedBox(
           width: size,
           height: size,
@@ -453,7 +453,7 @@ class _TransportButton extends StatelessWidget {
           onTap: onTap,
           child: Icon(
             icon,
-            color: Colors.white.withValues(alpha: enabled ? 1 : 0.28),
+            color: AppColors.textPrimary.withValues(alpha: enabled ? 1 : 0.28),
             size: 26,
           ),
         ),

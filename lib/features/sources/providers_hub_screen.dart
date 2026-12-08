@@ -37,11 +37,6 @@ const Widget _kChevron = Icon(
   size: 22,
 );
 
-// CloudStream/Aniyomi don't have a dedicated brand color in AppColors, so we
-// keep small local tints here — same "@ ~15%" recipe as AppColors.accentSoft.
-const _csBlue = Color(0xFF4D9DFF);
-const _aniGreen = Color(0xFF4DD68C);
-
 /// Providers hub — lists the three provider ecosystems (Hutatsu always,
 /// CloudStream/Aniyomi on Android only), each row pushing its dedicated
 /// ecosystem screen (Tasks 1-3). Stateful only so counts refresh when the
@@ -442,7 +437,7 @@ class _EcoRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return Material(
       color: AppColors.surface,
-      borderRadius: BorderRadius.circular(14),
+      borderRadius: BorderRadius.circular(16),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
@@ -600,7 +595,6 @@ class _HubTvViewState extends State<_HubTvView> {
       required IconData icon,
       required String title,
       required String subtitle,
-      required Color tint,
       required VoidCallback onTap,
     }) {
       final autofocus = !autofocusAssigned;
@@ -615,19 +609,26 @@ class _HubTvViewState extends State<_HubTvView> {
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
             decoration: BoxDecoration(
               color: AppColors.surface,
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(16),
             ),
             child: Row(
               children: [
+                // Neutral tile, like the phone rows (UI-OWNER-DESIGNS C7):
+                // icon tiles are surface2 + textSecondary; the accent is
+                // reserved for state markers, not ecosystem branding.
                 Container(
                   width: 44,
                   height: 44,
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
-                    color: tint.withValues(alpha: 0.16),
+                    color: AppColors.surface2,
                     borderRadius: BorderRadius.circular(10),
                   ),
-                  child: Icon(icon, color: tint, size: 22),
+                  child: Icon(
+                    icon,
+                    color: AppColors.textSecondary,
+                    size: 22,
+                  ),
                 ),
                 const SizedBox(width: 16),
                 Expanded(
@@ -694,14 +695,12 @@ class _HubTvViewState extends State<_HubTvView> {
                         icon: Icons.extension_rounded,
                         title: 'Mangayomi',
                         subtitle: '$mangayomiCount installed',
-                        tint: const Color(0xFF8B9CF6),
                         onTap: () => _open(const MangayomiSourcesScreen()),
                       ),
                     row(
                       icon: Icons.dns_rounded,
                       title: context.l10n.zangetsuProviders,
                       subtitle: '$hutatsuCount installed',
-                      tint: AppColors.accent,
                       onTap: () => _open(const HutatsuSourcesScreen()),
                     ),
                     if (sl.isRegistered<StremioManager>())
@@ -710,7 +709,6 @@ class _HubTvViewState extends State<_HubTvView> {
                         title: 'Stremio',
                         subtitle:
                             '${sl<StremioManager>().installations.length} addons',
-                        tint: const Color(0xFFA78BFA),
                         onTap: () => _open(const StremioSourcesScreen()),
                       ),
                     if (showCs)
@@ -718,7 +716,6 @@ class _HubTvViewState extends State<_HubTvView> {
                         icon: Icons.extension_outlined,
                         title: context.l10n.cloudStream,
                         subtitle: _csSubtitle(),
-                        tint: _csBlue,
                         onTap: () => _open(const CloudStreamSourcesScreen()),
                       ),
                     if (showAniyomi)
@@ -726,7 +723,6 @@ class _HubTvViewState extends State<_HubTvView> {
                         icon: Icons.movie_filter_outlined,
                         title: context.l10n.aniyomi,
                         subtitle: _aniyomiSubtitle(),
-                        tint: _aniGreen,
                         onTap: () => _open(const AniyomiSourcesScreen()),
                       ),
                   ],

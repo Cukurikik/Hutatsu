@@ -204,9 +204,9 @@ class _PullIndicator extends StatelessWidget {
                   CircularProgressIndicator(
                     value: progress,
                     strokeWidth: 2.2,
-                    backgroundColor: Colors.white24,
+                    backgroundColor: AppColors.textPrimary.withValues(alpha: 0.24),
                     valueColor: AlwaysStoppedAnimation(
-                      armed ? AppColors.accent : Colors.white70,
+                      armed ? AppColors.accent : AppColors.textPrimary.withValues(alpha: 0.7),
                     ),
                   ),
                   Icon(
@@ -216,7 +216,7 @@ class _PullIndicator extends StatelessWidget {
                               ? Icons.arrow_upward_rounded
                               : Icons.arrow_downward_rounded),
                     size: 12,
-                    color: armed ? AppColors.accent : Colors.white70,
+                    color: armed ? AppColors.accent : AppColors.textPrimary.withValues(alpha: 0.7),
                   ),
                 ],
               ),
@@ -233,7 +233,7 @@ class _PullIndicator extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: AppText.caption.copyWith(
-                  color: armed ? AppColors.accent : Colors.white,
+                  color: armed ? AppColors.accent : AppColors.textPrimary,
                   fontWeight: FontWeight.w600,
                   fontSize: 12,
                 ),

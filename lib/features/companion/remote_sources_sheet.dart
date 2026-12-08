@@ -193,7 +193,7 @@ class _RemoteSourcesSheetState extends State<RemoteSourcesSheet> {
                     Expanded(
                       child: Text(
                         'Sources · ${_on.length} on',
-                        style: AppText.headline.copyWith(color: Colors.white),
+                        style: AppText.headline.copyWith(color: AppColors.textPrimary),
                       ),
                     ),
                     if (_on.isNotEmpty)
@@ -201,7 +201,7 @@ class _RemoteSourcesSheetState extends State<RemoteSourcesSheet> {
                         key: const ValueKey('remote-sources-all-off'),
                         onPressed: () => setState(_on.clear),
                         style: TextButton.styleFrom(
-                          foregroundColor: Colors.white70,
+                          foregroundColor: AppColors.textPrimary.withValues(alpha: 0.7),
                         ),
                         child: const Text('Turn all off'),
                       ),
@@ -209,8 +209,8 @@ class _RemoteSourcesSheetState extends State<RemoteSourcesSheet> {
                       key: const ValueKey('remote-sources-done'),
                       onPressed: _sending ? null : _done,
                       style: FilledButton.styleFrom(
-                        backgroundColor: Colors.white,
-                        foregroundColor: const Color(0xFF0B0B0F),
+                        backgroundColor: AppColors.textPrimary,
+                        foregroundColor: AppColors.bg,
                       ),
                       child: const Text('Done'),
                     ),
@@ -225,16 +225,16 @@ class _RemoteSourcesSheetState extends State<RemoteSourcesSheet> {
                     _find = text;
                     _orderOn = {..._on};
                   }),
-                  style: AppText.body.copyWith(color: Colors.white),
+                  style: AppText.body.copyWith(color: AppColors.textPrimary),
                   decoration: InputDecoration(
                     hintText: 'Find a source',
-                    hintStyle: AppText.body.copyWith(color: Colors.white38),
-                    prefixIcon: const Icon(
+                    hintStyle: AppText.body.copyWith(color: AppColors.textPrimary.withValues(alpha: 0.38)),
+                    prefixIcon: Icon(
                       Icons.search_rounded,
-                      color: Colors.white54,
+                      color: AppColors.textPrimary.withValues(alpha: 0.54),
                     ),
                     filled: true,
-                    fillColor: const Color(0x17FFFFFF),
+                    fillColor: AppColors.textPrimary.withValues(alpha: 0.09),
                     isDense: true,
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(24),
@@ -272,7 +272,7 @@ class _RemoteSourcesSheetState extends State<RemoteSourcesSheet> {
                   padding: const EdgeInsets.fromLTRB(20, 0, 20, 6),
                   child: Text(
                     _error!,
-                    style: AppText.caption.copyWith(color: Colors.white70),
+                    style: AppText.caption.copyWith(color: AppColors.textPrimary.withValues(alpha: 0.7)),
                   ),
                 ),
               if (shown.isEmpty)
@@ -281,7 +281,7 @@ class _RemoteSourcesSheetState extends State<RemoteSourcesSheet> {
                   child: Text(
                     'No sources here.',
                     textAlign: TextAlign.center,
-                    style: AppText.body.copyWith(color: Colors.white54),
+                    style: AppText.body.copyWith(color: AppColors.textPrimary.withValues(alpha: 0.54)),
                   ),
                 )
               else
@@ -325,18 +325,18 @@ class _SourceRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ink = on ? const Color(0xFF0B0B0F) : Colors.white;
+    final ink = on ? AppColors.bg : AppColors.textPrimary;
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: Semantics(
         selected: on,
         button: true,
         child: Material(
-          color: on ? Colors.white : const Color(0x17FFFFFF),
+          color: on ? AppColors.textPrimary : AppColors.textPrimary.withValues(alpha: 0.09),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(18),
             side: BorderSide(
-              color: on ? Colors.white : const Color(0x12FFFFFF),
+              color: on ? AppColors.textPrimary : AppColors.hairline,
             ),
           ),
           clipBehavior: Clip.antiAlias,
@@ -365,7 +365,7 @@ class _SourceRow extends StatelessWidget {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: AppText.caption.copyWith(
-                              color: on ? Colors.black54 : Colors.white54,
+                              color: on ? Colors.black54 : AppColors.textPrimary.withValues(alpha: 0.54),
                             ),
                           ),
                       ],
@@ -375,7 +375,7 @@ class _SourceRow extends StatelessWidget {
                     on
                         ? Icons.check_circle_rounded
                         : Icons.add_circle_outline_rounded,
-                    color: on ? ink : Colors.white38,
+                    color: on ? ink : AppColors.textPrimary.withValues(alpha: 0.38),
                     size: 22,
                   ),
                 ],
@@ -404,9 +404,9 @@ class _GlassChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: on ? Colors.white : const Color(0x17FFFFFF),
+      color: on ? AppColors.textPrimary : AppColors.textPrimary.withValues(alpha: 0.09),
       shape: StadiumBorder(
-        side: BorderSide(color: on ? Colors.white : const Color(0x12FFFFFF)),
+        side: BorderSide(color: on ? AppColors.textPrimary : AppColors.hairline),
       ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -416,7 +416,7 @@ class _GlassChip extends StatelessWidget {
           child: Text(
             label,
             style: AppText.body.copyWith(
-              color: on ? const Color(0xFF0B0B0F) : Colors.white,
+              color: on ? AppColors.bg : AppColors.textPrimary,
               fontSize: 14,
               fontWeight: on ? FontWeight.w600 : FontWeight.w500,
             ),

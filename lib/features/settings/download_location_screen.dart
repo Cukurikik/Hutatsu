@@ -175,7 +175,10 @@ class _DownloadLocationScreenState extends State<DownloadLocationScreen> {
                 },
                 trailing: Switch.adaptive(
                   value: prefs.keepPrivate,
-                  activeThumbColor: AppColors.accent,
+                  activeTrackColor: AppColors.accent,
+                  activeThumbColor: AppColors.textPrimary,
+                  inactiveTrackColor: AppColors.surface2,
+                  inactiveThumbColor: AppColors.textSecondary,
                   materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   onChanged: (v) async {
                     await prefs.setKeepPrivate(v);

@@ -18,7 +18,7 @@ Future<void> showWatchTogetherSheet(
 }) {
   return showModalBottomSheet(
     context: context,
-    backgroundColor: const Color(0xFF161616),
+    backgroundColor: AppColors.surface,
     builder: (ctx) => SafeArea(
       child: Padding(
         padding: const EdgeInsets.all(20),
@@ -29,7 +29,7 @@ Future<void> showWatchTogetherSheet(
               style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.bold,
-                color: Colors.white,
+                color: AppColors.textPrimary,
               ),
             ),
             const SizedBox(height: 16),

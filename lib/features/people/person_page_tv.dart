@@ -360,7 +360,7 @@ class _TvPersonRelatedRow extends StatelessWidget {
                         padding: const EdgeInsets.all(2.5),
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
-                          color: focused ? Colors.white : Colors.transparent,
+                          color: focused ? AppColors.textPrimary : Colors.transparent,
                         ),
                         child: ClipOval(
                           child: photo != null && photo.isNotEmpty
@@ -384,7 +384,7 @@ class _TvPersonRelatedRow extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       textAlign: TextAlign.center,
                       style: const TextStyle(
-                        color: Colors.white,
+                        color: AppColors.textPrimary,
                         fontSize: 11.5,
                         fontWeight: FontWeight.w600,
                       ),
