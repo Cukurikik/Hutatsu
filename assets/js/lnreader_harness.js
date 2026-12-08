@@ -55,39 +55,105 @@ globalThis.FormData = __FormData;
 // mid-call; point it at the same bridge.
 if (!globalThis.fetch) globalThis.fetch = function (url, init) { return fetchApi(url, init); };
 
-// DataView BigInt accessors — QuickJS ships DataView but, in the build
-// flutter_js bundles, WITHOUT the BigInt methods: noble-ciphers' AES-GCM
-// tag computation (u64Lengths) calls setBigUint64 on every encrypt and
-// decrypt, so __aesGcm threw and the WTR-LAB chapter decryption round-trip
-// failed in CI run #7 (test only reported isError, never the throw). Fill
-// all four methods from setUint32/getUint32 pairs when — and only when —
-// the engine lacks them; BigInt itself must exist, otherwise there is
-// nothing correct to build on and the polyfill stays out of the way.
-if (typeof BigInt === 'function' &&
-    typeof DataView !== 'undefined' &&
-    typeof DataView.prototype.setBigUint64 !== 'function') {
+// BigInt + DataView 64-bit accessors — the QuickJS flutter_js bundles has
+// NO BigInt at all: not a missing method, the global itself is undefined
+// (CI run #8: `ReferenceError: 'BigInt' is not defined` at u64Lengths,
+// noble-ciphers' AES-GCM tag computation). The previous fix only polyfilled
+// the DataView methods behind a `typeof BigInt === 'function'` guard, so
+// it never installed — and even installed it would not have helped, because
+// u64Lengths calls `BigInt(...)` itself before touching setBigUint64.
+// noble-ciphers touches BigInt in exactly three places on the AES-GCM path
+// (lnreader_cheerio.js:10402-10403, 10731), and in all three it only wraps
+// a small Number bit-length for setBigUint64 — the cipher itself (AES key
+// schedule, CTR, GHASH) is pure 32-bit arithmetic. So the bridge is:
+//   1. a Number-backed `BigInt` shim, exact for integers < 2^53 — a
+//      Uint8Array bit-length can never exceed 2^35, so the AES path is
+//      exact, not approximate;
+//   2. 64-bit DataView accessors built from setUint32/getUint32 pairs,
+//      exact < 2^53, installed unconditionally while the shim is in
+//      place — a native setBigUint64 (if one existed) would demand a real
+//      BigInt argument and throw on the shim's Numbers.
+// This is NOT a general BigInt: no `n` literals, no BigInt arithmetic or
+// comparisons, nothing above 2^53. Anything else that needs a real BigInt
+// still throws exactly as before: Buffer's read/writeBig* methods were
+// bound to the throwing stub at bundle load (defineBigIntMethod), so
+// defining the shim here cannot resurrect them.
+// Coerce a setBig* argument the way the native methods would accept it:
+// a real BigInt, or (while the shim is in place) the Number it produced.
+// Anything else is a TypeError, as with native setBigUint64.
+function __u64Value(value) {
+  if (typeof value !== 'number' && typeof value !== 'bigint') {
+    throw new TypeError('Cannot convert ' + value + ' to a BigInt');
+  }
+  var n = Number(value);
+  if (!Number.isInteger(n)) {
+    throw new RangeError('Value out of range for 64-bit integer');
+  }
+  return n;
+}
+// Split an integer with |n| < 2^53 into low/high 32-bit words. The
+// modulo form (not `>> 32`, which truncates to int32, and not adding
+// 2^64, which is not representable) keeps this exact for negatives too.
+function __u64Split(n) {
+  var lo = ((n % 4294967296) + 4294967296) % 4294967296;
+  var hi = (Math.floor(n / 4294967296) % 4294967296 + 4294967296) % 4294967296;
+  return [lo, hi];
+}
+var __bigIntShimmed = false;
+if (typeof BigInt === 'undefined') {
+  globalThis.BigInt = function __BigIntShim(value) {
+    if (arguments.length === 0) return 0;
+    if (typeof value === 'boolean') return value ? 1 : 0;
+    if (typeof value === 'number') {
+      if (!Number.isInteger(value)) {
+        throw new TypeError('Cannot convert ' + value + ' to a BigInt');
+      }
+      return value;
+    }
+    if (typeof value === 'string') {
+      if (value.trim() === '') {
+        throw new SyntaxError('Cannot convert ' + value + ' to a BigInt');
+      }
+      var n = Number(value);
+      if (Number.isNaN(n) || !Number.isInteger(n)) {
+        throw new SyntaxError('Cannot convert ' + value + ' to a BigInt');
+      }
+      return n;
+    }
+    throw new TypeError('Cannot convert ' + value + ' to a BigInt');
+  };
+  __bigIntShimmed = true;
+}
+if (typeof DataView !== 'undefined' &&
+    (__bigIntShimmed ||
+     typeof DataView.prototype.setBigUint64 !== 'function')) {
   DataView.prototype.setBigUint64 = function (byteOffset, value, littleEndian) {
-    var v = BigInt(value);
-    if (v < BigInt(0) || v > BigInt('0xffffffffffffffff')) {
+    var n = __u64Value(value);
+    if (n < 0) {
       throw new RangeError('Value out of range for setBigUint64');
     }
-    var lo = Number(v & BigInt('0xffffffff'));
-    var hi = Number((v >> BigInt(32)) & BigInt('0xffffffff'));
+    var w = __u64Split(n);
     if (littleEndian) {
-      this.setUint32(byteOffset, lo, true);
-      this.setUint32(byteOffset + 4, hi, true);
+      this.setUint32(byteOffset, w[0], true);
+      this.setUint32(byteOffset + 4, w[1], true);
     } else {
-      this.setUint32(byteOffset, hi, false);
-      this.setUint32(byteOffset + 4, lo, false);
+      this.setUint32(byteOffset, w[1], false);
+      this.setUint32(byteOffset + 4, w[0], false);
     }
   };
   DataView.prototype.setBigInt64 = function (byteOffset, value, littleEndian) {
-    var v = BigInt(value);
-    if (v < -BigInt('0x8000000000000000') || v > BigInt('0x7fffffffffffffff')) {
+    var n = __u64Value(value);
+    if (n < -9223372036854775808 || n > 9223372036854775808) {
       throw new RangeError('Value out of range for setBigInt64');
     }
-    if (v < BigInt(0)) v += BigInt('0x10000000000000000');
-    this.setBigUint64(byteOffset, v, littleEndian);
+    var w = __u64Split(n);
+    if (littleEndian) {
+      this.setUint32(byteOffset, w[0], true);
+      this.setUint32(byteOffset + 4, w[1], true);
+    } else {
+      this.setUint32(byteOffset, w[1], false);
+      this.setUint32(byteOffset + 4, w[0], false);
+    }
   };
   DataView.prototype.getBigUint64 = function (byteOffset, littleEndian) {
     var lo, hi;
@@ -98,15 +164,37 @@ if (typeof BigInt === 'function' &&
       hi = this.getUint32(byteOffset, false);
       lo = this.getUint32(byteOffset + 4, false);
     }
-    return (BigInt(hi) << BigInt(32)) + BigInt(lo);
+    return hi * 4294967296 + lo;
   };
   DataView.prototype.getBigInt64 = function (byteOffset, littleEndian) {
-    var v = this.getBigUint64(byteOffset, littleEndian);
-    if (v >= BigInt('0x8000000000000000')) {
-      v -= BigInt('0x10000000000000000');
-    }
-    return v;
+    var n = this.getBigUint64(byteOffset, littleEndian);
+    if (n >= 9223372036854775808) n -= 18446744073709551616;
+    return n;
   };
+  // Self-check: a silently half-installed polyfill would be worse than a
+  // loud one — wrong length bytes mean wrong GCM tags, i.e. real chapter
+  // decryption failing with 'invalid tag' instead of a visible harness
+  // error. Verify the exact mechanism u64Lengths relies on, plus the
+  // signed write path (bytes only: a -1 read-back cannot be exact, since
+  // 2^64 - 1 is not representable as a Number).
+  (function () {
+    var b = new Uint8Array(8);
+    var v = new DataView(b.buffer);
+    v.setBigUint64(0, 0x123456789A, false);
+    if (v.getBigUint64(0, false) !== 0x123456789A ||
+        b[3] !== 0x12 || b[7] !== 0x9A) {
+      throw new Error('lnreader harness: 64-bit DataView polyfill self-check failed (big-endian)');
+    }
+    v.setBigUint64(0, 0x123456789A, true);
+    if (v.getBigUint64(0, true) !== 0x123456789A ||
+        b[0] !== 0x9A || b[4] !== 0x12) {
+      throw new Error('lnreader harness: 64-bit DataView polyfill self-check failed (little-endian)');
+    }
+    v.setBigInt64(0, -1, false);
+    if (b[0] !== 0xFF || b[7] !== 0xFF) {
+      throw new Error('lnreader harness: 64-bit DataView polyfill self-check failed (signed)');
+    }
+  })();
 }
 
 // Minimal Headers — QuickJS ships none either (the runtime is built with

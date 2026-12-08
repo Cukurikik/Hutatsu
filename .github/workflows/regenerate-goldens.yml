@@ -1,0 +1,144 @@
+name: Regenerate companion goldens
+
+# Manual-only workflow that regenerates the two stale companion golden
+# images ON the CI runner itself, then commits them back to main.
+#
+# WHY THIS EXISTS (CI run #7 + run #8 + local run, all identical):
+#   test/companion_settings_test.dart "render remote preview using the app
+#   font" fails pixel comparison on BOTH goldens, with identical numbers
+#   in three independent runs:
+#     remote.png       2.60% / 7495px diff
+#     remote_idle.png  1.75% / 5043px diff
+#   The render is deterministic and the goldens are simply stale (committed
+#   7 Dec 17:06, before the current RemotePanel render). The fonts load
+#   fine — the failure is LocalFileComparator.compare, i.e. pixel diff,
+#   not a missing font. Regenerating on the runner that grades the test
+#   removes every cross-host render doubt by construction: the golden is
+#   produced by the exact environment (ubuntu-latest, Flutter 3.44.7)
+#   that must later pass against it.
+#
+# WHY NOT regenerate locally / on the UpCloud build server:
+#   - Local VM render happens to match CI (identical diff counts), but a
+#     locally regenerated golden is only PROVEN to pass on CI after a CI
+#     run reads it — and local regen was never actually run or verified.
+#   - The UpCloud server (Ubuntu 26.04, Flutter 3.44.7) has never run this
+#     test, so its render equality with the runner is assumed, not
+#     measured. Regenerating there would trade one assumption for another.
+#   - This workflow regenerates where the test is graded. No assumption.
+#
+# WHAT IT DOES NOT DO: it never loosens a threshold, never skips or
+# deletes a test, never touches analysis_options.yaml or test expectations.
+# It only rewrites test/goldens/remote.png and test/goldens/remote_idle.png,
+# and only after a plain re-run of the file passes against the new goldens
+# in the same job. If that re-run fails, nothing is committed.
+#
+# HOW TO TRIGGER (needs a repo maintainer; pushing this file alone does
+# not run it):
+#   1. Commit + push this file to main.
+#   2. GitHub repo > Actions > "Regenerate companion goldens" >
+#      "Run workflow" > Branch: main > "Run workflow".
+#   3. When the run is green, inspect the uploaded "regenerated-goldens"
+#      artifact (the two PNGs) visually — the new golden IS the current
+#      render, so a human eye is the last check that nothing regressed
+#      visually.
+#   4. Verify with a full CI run: pushes made with GITHUB_TOKEN do NOT
+#      trigger new workflow runs, so this commit will NOT auto-start CI.
+#      Trigger CI manually (Actions > CI > Run workflow, branch main) or
+#      wait for the next push. Only that full run (CI #9) proves the
+#      golden test is green.
+#
+# RISKS:
+#   - Requires write access: the job overrides the file-level
+#     `contents: read` with `contents: write` so it can push the commit.
+#     Anyone able to dispatch the workflow can commit two PNGs to main.
+#     That is the same trust as pushing to main; the scope is limited to
+#     the two golden files by `git add` of those exact paths plus a guard
+#     that fails the job if any other tracked file changed.
+#   - The commit lands directly on main with no PR review. Mitigation:
+#     the artifact upload + the mandatory full-CI verification run above.
+#   - If a push to main happens while this runs, the two runs are
+#     independent (own concurrency group); the golden commit is based on
+#     the dispatched head, so a concurrent push could make the push fail
+#     on a non-fast-forward — re-running the workflow then retries cleanly.
+on:
+  workflow_dispatch:
+
+# Own group: deliberately NOT ci-${{ github.ref }} — this job must neither
+# cancel an in-progress push CI run nor be cancelled by a push (ci.yml has
+# cancel-in-progress: true on its group).
+concurrency:
+  group: regenerate-goldens
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  regenerate:
+    # Main only: goldens on any other branch would be committed to that
+    # branch and never reach the CI that grades main.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.44.7"
+          channel: stable
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Regenerate goldens on this runner
+        # Scoped to the one file that owns the only image goldens in the
+        # repo (test/companion_settings_test.dart:241,252 — the only two
+        # matchesGoldenFile calls under test/). No QuickJS step: this file
+        # has no flutter_js import, and the verify step below proves the
+        # file passes in this environment — if anything here needed the
+        # bridge, the job would fail before any commit.
+        run: flutter test --update-goldens test/companion_settings_test.dart
+
+      - name: Verify the regenerated goldens pass
+        # Same file, same runner, WITHOUT --update-goldens. Must exit 0 or
+        # the job fails here and nothing is committed.
+        run: flutter test test/companion_settings_test.dart
+
+      - name: Commit regenerated goldens
+        run: |
+          set -e
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # `flutter pub get` can reflow pubspec.lock; it is not part of
+          # this change, so restore it before the guard below.
+          git checkout -- pubspec.lock 2>/dev/null || true
+          # Guard: --update-goldens must not have touched anything else.
+          # (test/failures/ artefacts are untracked and ignored here.)
+          OTHER=$(git status --porcelain --untracked-files=no | grep -v 'test/goldens/remote\.png' | grep -v 'test/goldens/remote_idle\.png' || true)
+          if [ -n "$OTHER" ]; then
+            echo "::error::unexpected tracked files changed by --update-goldens"
+            echo "$OTHER"
+            exit 1
+          fi
+          git add test/goldens/remote.png test/goldens/remote_idle.png
+          if git diff --cached --quiet; then
+            echo "Goldens unchanged — nothing to commit."
+            exit 0
+          fi
+          git diff --cached --stat
+          git commit -m "Regenerate companion remote goldens on CI runner" -m "test/companion_settings_test.dart 'render remote preview using the app font' failed pixel comparison on both goldens in CI runs #7 and #8 and locally (remote.png 2.60%/7495px, remote_idle.png 1.75%/5043px, identical in all three runs): the goldens were stale, the render is deterministic. Regenerated with flutter test --update-goldens on the ubuntu-latest runner (Flutter 3.44.7) via the Regenerate companion goldens workflow, and verified with a plain re-run of the file in the same job. Full CI verification still required (see workflow header)."
+          git push
+
+      - name: Upload regenerated goldens for visual inspection
+        uses: actions/upload-artifact@v4
+        with:
+          name: regenerated-goldens
+          path: |
+            test/goldens/remote.png
+            test/goldens/remote_idle.png
+          retention-days: 14

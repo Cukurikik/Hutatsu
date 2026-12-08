@@ -123,6 +123,32 @@ void main() {
     );
   });
 
+  test('DataView 64-bit accessors round-trip without native BigInt', () {
+    // The AES-GCM tag path (u64Lengths) needs setBigUint64, but the
+    // QuickJS flutter_js bundles has no BigInt at all — the harness
+    // bridges it with a Number-backed BigInt + 32-bit-split accessors.
+    // Pin the bridge itself, so an AES failure can't be misread as a
+    // cipher bug (or vice versa). 0x123456789A has a non-zero high word,
+    // which is exactly what a `>> 32` implementation would get wrong.
+    expect(eval('typeof BigInt'), 'function');
+    expect(
+      eval(
+        "var __bv = new Uint8Array(8); var __dv = new DataView(__bv.buffer);"
+        "__dv.setBigUint64(0, 0x123456789A, false);"
+        "[__dv.getBigUint64(0, false), __bv[3], __bv[7]].join(',');",
+      ),
+      '78187493530,18,154',
+    );
+    expect(
+      eval(
+        "var __bv2 = new Uint8Array(8); var __dv2 = new DataView(__bv2.buffer);"
+        "__dv2.setBigUint64(0, 0x123456789A, true);"
+        "[__dv2.getBigUint64(0, true), __bv2[0], __bv2[4]].join(',');",
+      ),
+      '78187493530,154,18',
+    );
+  });
+
   test('AES-GCM decrypts what it encrypts, the way WTR-LAB drives it', () {
     expect(
       eval("""

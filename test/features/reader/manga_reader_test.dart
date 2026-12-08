@@ -933,11 +933,33 @@ void main() {
         await Future<void>.delayed(const Duration(milliseconds: 50));
       });
       // flutter_cache_manager schedules a 10 s cleanup timer
-      // (CacheStore._scheduleCleanup) on the first page-image cache read.
-      // A test that pumps less than 10 s of fake time in total leaves it
-      // pending and fails the binding's no-pending-timers check at test
-      // end. The reader is already disposed here, so nothing can schedule
-      // another one while this drains.
+      // (CacheStore._scheduleCleanup) on the first page-image cache read
+      // that reaches the database. A test that pumps less than 10 s of
+      // fake time in total leaves it pending and fails the binding's
+      // no-pending-timers check at test end.
+      //
+      // One 11 s pump is not enough, and this test proved it (CI run #8
+      // and locally): a cache read that is still in flight when the
+      // drain starts only schedules its timer once its database lookup
+      // finishes, and that lookup awaits real file I/O
+      // (`_getCacheDataFromDatabase` → `_fileExists`) before calling
+      // `_scheduleCleanup` — real I/O is not governed by the fake clock,
+      // so the timer can be created during, or just after, the drain,
+      // past the point where it would still fire inside it. Disposing
+      // the cache store does not help either: `CacheStore.dispose`
+      // only closes the repo, it never cancels the timer.
+      //
+      // The reader is already disposed here, so no NEW read can start;
+      // the second drain only has to outlast timers scheduled by reads
+      // that were already in flight. A timer created at any point during
+      // the first drain is due at most 10 s later, so it fires inside
+      // the second 11 s drain. The real-time pause between the drains
+      // lets any in-flight lookup's file I/O finish first, so its timer
+      // is scheduled before the second drain starts.
+      await tester.pump(const Duration(seconds: 11));
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 50)),
+      );
       await tester.pump(const Duration(seconds: 11));
     }
 

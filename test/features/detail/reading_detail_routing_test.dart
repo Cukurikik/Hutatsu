@@ -46,6 +46,7 @@ import 'package:watch_app/core/supabase/supabase_service.dart';
 import 'package:watch_app/core/tracker/tracker_hub.dart';
 import 'package:watch_app/core/trailer/trailer_service.dart';
 import 'package:watch_app/features/detail/detail_screen.dart';
+import 'package:watch_app/features/player/episode_player_route.dart';
 import 'package:watch_app/features/player/player_screen.dart';
 import 'package:watch_app/features/player/mpv_player_pool.dart';
 import 'package:watch_app/features/reader/novel_reader_screen.dart';
@@ -104,6 +105,18 @@ class _StubSourceRepository implements SourceRepository {
       VideoSource(url: 'https://test/video.m3u8', quality: '1080p'),
     ];
   }
+
+  /// Late mirrors poll: this stub resolves in one shot, so there is nothing
+  /// more to poll. Matches production's contract for a non-CloudStream
+  /// provider — [SourceRepository.polledSources] reports `done: true` with no
+  /// sources for those, which tells _pollMoreMirrors to stop asking. The stub
+  /// previously had no override at all, so the call fell through to the
+  /// `noSuchMethod` above and threw inside the unawaited mirror load.
+  @override
+  Future<({List<VideoSource> sources, bool done})> polledSources(
+    String episodeUrl, {
+    String? sourceId,
+  }) async => (sources: const <VideoSource>[], done: true);
 
   @override
   void prefetch(String url, {String? sourceId}) {
@@ -558,9 +571,11 @@ const _animeDetail = MediaDetail(
 /// fires synchronously as part of `Navigator.push`, before any rebuild, so
 /// checking it right after `tester.tap()` (with no follow-up `pump()`) never
 /// triggers the destination route's build. Storing the route (not just a
-/// count) lets the test call its `builder` directly afterward — that
+/// count) lets the test call its `buildContent` directly afterward — that
 /// constructs the `PlayerScreen` WIDGET (a plain field-holding object) without
 /// ever creating its `State`, so it's safe to assert the concrete type.
+/// (`EpisodePlayerRoute.buildContent` wraps the page in a `KeyedSubtree`, so
+/// the test reads the `PlayerScreen` off that subtree's child.)
 class _RecordingNavigatorObserver extends NavigatorObserver {
   final List<Route<dynamic>> pushed = [];
 
@@ -1307,12 +1322,15 @@ void main() {
       // Precise, not just "something got pushed": build the pushed route's
       // widget (never its State — see the class doc above) and assert it's
       // actually PlayerScreen, so a refactor that pushed some other route
-      // would fail this test.
-      final pushedRoute = observer.pushed.last as MaterialPageRoute;
-      final pushedWidget = pushedRoute.builder(
+      // would fail this test. Production pushes an EpisodePlayerRoute, not a
+      // MaterialPageRoute (detail_screen.dart pushes episodePlayerRoute), so
+      // the route is built through its public buildContent — which wraps the
+      // page in a KeyedSubtree — and the PlayerScreen is that subtree's child.
+      final pushedRoute = observer.pushed.last as EpisodePlayerRoute;
+      final pushedWidget = pushedRoute.buildContent(
         tester.element(find.byType(DetailScreen)),
       );
-      expect(pushedWidget, isA<PlayerScreen>());
+      expect((pushedWidget as KeyedSubtree).child, isA<PlayerScreen>());
       expect(sourceRepository.sourceCalls, isEmpty);
     });
   }
@@ -1337,12 +1355,16 @@ void main() {
     await tester.pump(const Duration(milliseconds: 699));
     await tester.tap(find.text('Play').first);
     await tester.pumpAndSettle();
-    expect(find.text('Play mirror'), findsOneWidget);
+    // The mirror sheet's title: Play with an external player opens the
+    // "Choose a link" picker (showMirrorSheet), not the long-press action
+    // menu — 'Play mirror' is a row in that menu (and a button inside the
+    // player), so it never appears on this path.
+    expect(find.text('Choose a link'), findsOneWidget);
     expect(find.byType(PlayerScreen), findsNothing);
     expect(repository.sourceCalls, hasLength(1));
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
-    expect(find.text('Play mirror'), findsNothing);
+    expect(find.text('Choose a link'), findsNothing);
     expect(find.byType(DetailScreen), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
