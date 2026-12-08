@@ -4,6 +4,7 @@ import '../../../core/di/injector.dart';
 import '../../../core/playback/resume_store.dart';
 import '../../../core/playback/watch_history.dart';
 import '../../../core/repository/source_repository.dart';
+import '../../../core/theme/app_colors.dart';
 import '../../player/episode_player_route.dart';
 import '../../player/player_screen.dart';
 import '../model/room_state.dart';

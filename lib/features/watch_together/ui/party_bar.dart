@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../../core/di/injector.dart';
+import '../../../core/theme/app_colors.dart';
 import '../../../core/ui/global_messenger.dart';
 import '../watch_together_controller.dart';
 import 'room_panel.dart';
@@ -105,16 +106,21 @@ class _BarButton extends StatelessWidget {
     required this.icon,
     required this.label,
     required this.onTap,
-    this.color = AppColors.textPrimary.withValues(alpha: 0.7),
+    this.color,
   });
 
   final IconData icon;
   final String label;
   final VoidCallback onTap;
-  final Color color;
+  // Nullable: the default (textPrimary at 70% alpha) is a `withValues` call,
+  // which is not a constant expression and therefore cannot be a default
+  // parameter value. Resolved in build() so the rendered colour is identical.
+  final Color? color;
 
   @override
   Widget build(BuildContext context) {
+    final Color resolvedColor =
+        color ?? AppColors.textPrimary.withValues(alpha: 0.7);
     return InkWell(
       borderRadius: BorderRadius.circular(4),
       onTap: onTap,
@@ -123,9 +129,9 @@ class _BarButton extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, color: color, size: 14),
+            Icon(icon, color: resolvedColor, size: 14),
             const SizedBox(width: 3),
-            Text(label, style: TextStyle(color: color, fontSize: 11)),
+            Text(label, style: TextStyle(color: resolvedColor, fontSize: 11)),
           ],
         ),
       ),

@@ -1317,7 +1317,7 @@ class _HomeViewState extends State<_HomeView> {
           (null, null) => null,
           (final s, null) => s,
           (null, final d) => d,
-          (final s, final d) => s >= d ? s : d,
+          (final int s, final int d) => s >= d ? s : d,
         },
     ];
     return _animated(

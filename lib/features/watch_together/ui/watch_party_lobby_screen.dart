@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/di/injector.dart';
+import '../../../core/theme/app_colors.dart';
 import '../../auth/auth_cubit.dart';
 import '../model/room_state.dart';
 import '../watch_together_controller.dart';

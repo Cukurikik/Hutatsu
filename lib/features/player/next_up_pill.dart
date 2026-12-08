@@ -2,6 +2,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
 
+import '../../core/theme/app_colors.dart';
 import 'next_up_helpers.dart';
 
 /// The Up Next pill for the mpv player: thumbnail, "UP NEXT · 6s", the next

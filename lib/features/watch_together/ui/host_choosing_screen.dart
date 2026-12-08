@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import '../../../core/app_mode.dart';
 import '../../../core/di/injector.dart';
+import '../../../core/theme/app_colors.dart';
 import '../../../core/tv/tv_focusable.dart';
 import '../watch_together_controller.dart';
 import 'room_panel.dart';

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../model/room_state.dart';
 import '../watch_together_controller.dart';
+import '../../../core/theme/app_colors.dart';
 import '../../../l10n/l10n.dart';
 
 /// Opens a bottom sheet listing room participants. The host sees a "Give

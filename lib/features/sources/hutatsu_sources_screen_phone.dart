@@ -217,7 +217,7 @@ class _ZInstalledSection extends StatelessWidget {
                 ? context.l10n.browseSources
                 : null,
             onAction: query.trim().isEmpty
-                ? () => DefaultTabController.of(context)?.animateTo(1)
+                ? () => DefaultTabController.of(context).animateTo(1)
                 : null,
             outlined: true,
           );

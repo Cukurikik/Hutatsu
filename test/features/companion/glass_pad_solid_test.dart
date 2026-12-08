@@ -16,7 +16,7 @@ void main() {
             navigation: true,
             onStep: (_) {},
             onHold: (_) {},
-            onRelease: (_) {},
+            onRelease: () {},
             onTap: () {},
           ),
         ),

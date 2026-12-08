@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../core/tv/tv_marquee_text.dart';
+import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 
 /// One row of a [RemotePickerSheet]: its text and an optional short tag

@@ -904,7 +904,7 @@ class _ViewerProfilesScreenState extends State<ViewerProfilesScreen>
                       Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Icon(
+                          Icon(
                             Icons.check_circle_rounded,
                             size: 15,
                             color: AppColors.accent,
