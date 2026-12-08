@@ -351,7 +351,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get couldNotExportLogs => 'Günlükler dışa aktarılamadı';
 
   @override
-  String get logsShareSubject => 'Zangetsu günlükleri';
+  String get logsShareSubject => 'Hutatsu günlükleri';
 
   @override
   String get signInSubtitle =>
@@ -428,7 +428,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get presenceButtonLabel => 'Button label';
 
   @override
-  String get presenceButtonLabelHint => 'Open in Zangetsu';
+  String get presenceButtonLabelHint => 'Open in Hutatsu';
 
   @override
   String get presenceShowWhenPaused => 'Show when paused';
@@ -1058,7 +1058,7 @@ class AppLocalizationsTr extends AppLocalizations {
   }
 
   @override
-  String get bootErrorTitle => 'Zangetsu açılışını tamamlayamadı';
+  String get bootErrorTitle => 'Hutatsu açılışını tamamlayamadı';
 
   @override
   String get bootErrorBody =>
@@ -1072,10 +1072,10 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get resetAppDataBody =>
-      'Zangetsu\'nun bu cihazda kaydettiği her şeyi temizler, böylece sıfırdan başlar.\n\nHesabın ve buluta eşitlenen hiçbir şey etkilenmez — tekrar oturum aç, kitaplığın geri gelir.';
+      'Hutatsu\'nun bu cihazda kaydettiği her şeyi temizler, böylece sıfırdan başlar.\n\nHesabın ve buluta eşitlenen hiçbir şey etkilenmez — tekrar oturum aç, kitaplığın geri gelir.';
 
   @override
-  String get resetAppDataDone => 'Zangetsu\'yu tamamen kapat ve yeniden aç.';
+  String get resetAppDataDone => 'Hutatsu\'yu tamamen kapat ve yeniden aç.';
 
   @override
   String get detailsCopied => 'Ayrıntılar kopyalandı — bize gönder';
@@ -1508,7 +1508,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get inAppMiniPlayerSubtitle =>
-      'Keep watching while browsing Zangetsu. Pinch to resize.';
+      'Keep watching while browsing Hutatsu. Pinch to resize.';
 
   @override
   String get autoPictureInPicture => 'Otomatik resim içinde resim';
@@ -2350,7 +2350,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get openZangetsuOnYourNphoneAndScan =>
-      'Telefonunda Zangetsu\'yu aç ve tara';
+      'Telefonunda Hutatsu\'yu aç ve tara';
 
   @override
   String get noApp => 'Uygulama yok mu?';
@@ -2409,7 +2409,7 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String
   get onTheZangetsuAppOnYourPhoneOpenNPairATVAndEnterThisCodeOrScanTheQR =>
-      'Telefonundaki Zangetsu uygulamasında \"TV\'yi eşle\" ekranını aç ve bu kodu gir — ya da QR kodunu tara.';
+      'Telefonundaki Hutatsu uygulamasında \"TV\'yi eşle\" ekranını aç ve bu kodu gir — ya da QR kodunu tara.';
 
   @override
   String get signingIn => 'Oturum açılıyor…';
@@ -2435,7 +2435,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get openZangetsuOnYourTVAndSignInWithYourPhoneToSeeIt =>
-      'TV\'nde Zangetsu\'yu aç ve görünmesi için telefonunla oturum aç.';
+      'TV\'nde Hutatsu\'yu aç ve görünmesi için telefonunla oturum aç.';
 
   @override
   String get abcd2345 => 'ABCD 2345';
@@ -2479,7 +2479,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get reopenZangetsuToSeeRestoredLibrarySources =>
-      'Geri yüklenen kitaplığı ve kaynakları görmek için Zangetsu\'yu yeniden aç.';
+      'Geri yüklenen kitaplığı ve kaynakları görmek için Hutatsu\'yu yeniden aç.';
 
   @override
   String get saveToAFile => 'Bir dosyaya kaydet';
@@ -4051,7 +4051,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get appIconBlurb =>
-      'Ana ekranındaki simge. Simgeyi değiştirince Zangetsu kapanır — Android başlatıcı girdisini değiştirmeli.';
+      'Ana ekranındaki simge. Simgeyi değiştirince Hutatsu kapanır — Android başlatıcı girdisini değiştirmeli.';
 
   @override
   String useTheIcon(String label) {
@@ -4060,7 +4060,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get useTheIconBody =>
-      'Android yeni simgeyi uygulayabilsin diye Zangetsu kapanacak. Sonra ana ekranından yeniden aç.\n\nZangetsu bir klasörde ya da uygulama çubuğundaysa yeniden eklemen gerekebilir.';
+      'Android yeni simgeyi uygulayabilsin diye Hutatsu kapanacak. Sonra ana ekranından yeniden aç.\n\nHutatsu bir klasörde ya da uygulama çubuğundaysa yeniden eklemen gerekebilir.';
 
   @override
   String get animRise => 'Yüksel';
@@ -4154,7 +4154,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get backupScreenBlurb =>
-      'Kaynaklarını, listeni ve ayarlarını kaydet — cihazındaki bir dosyaya ya da Zangetsu hesabına. Geri yükleme yalnızca geri ekler; elinde olanları asla silmez.';
+      'Kaynaklarını, listeni ve ayarlarını kaydet — cihazındaki bir dosyaya ya da Hutatsu hesabına. Geri yükleme yalnızca geri ekler; elinde olanları asla silmez.';
 
   @override
   String get includeInTheBackup => 'Yedeğe dahil et';
@@ -4224,7 +4224,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get couldnTOpenInstaller =>
-      'Kurulum sihirbazı açılamadı. Sistem ayarlarında Zangetsu için \"Bilinmeyen uygulamaları yükle\"yi etkinleştir, sonra tekrar dene.';
+      'Kurulum sihirbazı açılamadı. Sistem ayarlarında Hutatsu için \"Bilinmeyen uygulamaları yükle\"yi etkinleştir, sonra tekrar dene.';
 
   @override
   String get downloadFailedCheckConnection =>
@@ -5667,7 +5667,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get keepDownloadsPrivateSubtitle =>
-      'Yeni video indirmeleri İndirilenler klasörü yerine Zangetsu içinde kalır. Zangetsu\'yu kaldırdığında silinirler. Kitap bölümleri ve dışa aktarmalar etkilenmez.';
+      'Yeni video indirmeleri İndirilenler klasörü yerine Hutatsu içinde kalır. Hutatsu\'yu kaldırdığında silinirler. Kitap bölümleri ve dışa aktarmalar etkilenmez.';
 
   @override
   String get mangaPageTranslationTitle => 'Translate page';
@@ -5808,7 +5808,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get mangaTranslationRestartRequiredMessage =>
-      'Close and reopen Zangetsu to finish setting up on-device OCR, then try again.';
+      'Close and reopen Hutatsu to finish setting up on-device OCR, then try again.';
 
   @override
   String get mangaTranslationSearchLanguages => 'Search languages';
