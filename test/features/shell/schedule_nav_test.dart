@@ -62,6 +62,7 @@ import 'package:watch_app/core/zmode/zmode_prefs.dart';
 import 'package:watch_app/features/auth/auth_cubit.dart';
 import 'package:watch_app/features/home/cubit/home_cubit.dart';
 import 'package:watch_app/features/home/home_screen.dart';
+import 'package:watch_app/features/search/browse_sources_screen.dart';
 import 'package:watch_app/features/shell/root_shell.dart';
 import 'package:watch_app/features/shell/root_shell_tv.dart';
 import 'package:watch_app/features/settings/settings_screen.dart';
@@ -606,16 +607,68 @@ void main() {
     });
   }
 
-  // Schedule left the dock for the card row on Home, beside the Manga/Novel
-  // mode cards — two doors to one screen was the point of removing it — and
-  // Sources took the slot it left, moved down from the Home header.
-  testWidgets('the phone dock swapped Schedule for Sources', (tester) async {
+  // The reference dock (UI-UX-REF.md §2.5.C): Beranda, My List, Explore,
+  // Downloads, Profil. Schedule left the dock for the card row on Home,
+  // and Sources left it for the hamburger menu — the dock itself holds
+  // neither anymore.
+  testWidgets('the phone dock is Home, My List, Explore, Downloads, Profile', (
+    tester,
+  ) async {
     sl.registerSingleton<AppMode>(const AppMode(isTv: false));
     await tester.pumpWidget(wrap(const RootShell()));
     await tester.pumpAndSettle();
 
     expect(dockLabel('Schedule'), findsNothing);
-    expect(dockLabel('Sources'), findsOneWidget);
+    expect(dockLabel('Sources'), findsNothing);
+    for (final name in const [
+      'Home',
+      'My List',
+      'Explore',
+      'Downloads',
+      'Profile',
+    ]) {
+      expect(dockLabel(name), findsOneWidget);
+    }
+  });
+
+  testWidgets('the hamburger menu still reaches Sources', (tester) async {
+    sl.registerSingleton<AppMode>(const AppMode(isTv: false));
+    await tester.pumpWidget(wrap(const RootShell()));
+    await tester.pumpAndSettle();
+
+    // Sources is no longer a dock tab — the hamburger is its home.
+    expect(dockLabel('Sources'), findsNothing);
+
+    await tester.tap(find.byIcon(Icons.menu_rounded));
+    await tester.pumpAndSettle();
+    expect(find.text('Sources'), findsOneWidget);
+
+    await tester.tap(find.text('Sources'));
+    await tester.pumpAndSettle();
+    expect(find.byType(BrowseSourcesScreen), findsOneWidget);
+  });
+
+  testWidgets('Home top bar shows FOR YOU and BROWSE, BROWSE opens Explore', (
+    tester,
+  ) async {
+    sl.registerSingleton<AppMode>(const AppMode(isTv: false));
+    await tester.pumpWidget(wrap(const RootShell()));
+    await tester.pumpAndSettle();
+
+    expect(find.text('FOR YOU'), findsOneWidget);
+    expect(find.text('BROWSE'), findsOneWidget);
+    // FOR YOU is the active tab: bold with an underline; BROWSE is not.
+    final forYou = tester.widget<Text>(find.text('FOR YOU'));
+    expect(forYou.style?.fontWeight, FontWeight.w700);
+    expect(forYou.style?.decoration, TextDecoration.underline);
+    final browse = tester.widget<Text>(find.text('BROWSE'));
+    expect(browse.style?.fontWeight, FontWeight.w600);
+    expect(browse.style?.decoration, TextDecoration.none);
+    expect(find.byType(SearchScreen), findsNothing);
+
+    await tester.tap(find.text('BROWSE'));
+    await tester.pumpAndSettle();
+    expect(find.byType(SearchScreen), findsOneWidget);
   });
 
   testWidgets('the phone Profile tab opens the viewer overview', (
@@ -735,7 +788,13 @@ void main() {
     // A name a screen reader can read. The visible Text is excluded from
     // semantics and folds to zero height when the dock collapses, so the name
     // has to come from the item itself.
-    for (final name in const ['Home', 'My List', 'Sources', 'Profile']) {
+    for (final name in const [
+      'Home',
+      'My List',
+      'Explore',
+      'Downloads',
+      'Profile',
+    ]) {
       expect(
         find.descendant(of: dock, matching: find.bySemanticsLabel(name)),
         findsWidgets,
@@ -744,14 +803,17 @@ void main() {
     }
   });
 
-  // Task 17: Search moved from the dock to the Home header (HomeSearchAction
-  // — see home_search_action_test.dart). The dock itself should never offer
-  // it, on the default tab set the app actually ships.
-  testWidgets('the dock never offers a Search tab', (tester) async {
+  // Task 17 moved Search from the dock to the Home header; the redesign
+  // brought it back under its browsing name, Explore — the dock offers
+  // that tab, never a bare "Search" label.
+  testWidgets('the dock offers Explore, not a bare Search tab', (
+    tester,
+  ) async {
     sl.registerSingleton<AppMode>(const AppMode(isTv: false));
     await tester.pumpWidget(wrap(const RootShell()));
     await tester.pumpAndSettle();
 
+    expect(dockLabel('Explore'), findsOneWidget);
     expect(dockLabel('Search'), findsNothing);
   });
 

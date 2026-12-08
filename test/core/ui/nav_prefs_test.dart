@@ -59,24 +59,28 @@ void main() {
       expect(sanitized(NavPrefs.defaultTabs), NavPrefs.defaultTabs);
     });
 
-    // Search is opt-in (header icon while it's off the bar); Schedule left
-    // for the card row on Home. Sources went the other way — it was a header
-    // icon and is now a destination, which is why Downloads is no longer a
-    // default.
-    test('the default dock has neither Search nor Schedule', () {
+    // The reference dock (UI-UX-REF.md §2.5.C): Beranda, My List, Search
+    // (under its browsing name, Explore), Downloads, Profil. Search is a
+    // default now; Sources moved to the secondary (hamburger) menu, where
+    // it stays reachable in every mode; Schedule lives on the Home card
+    // row. The mode switcher is not a DockTab.
+    test('the default dock is Home, My List, Search, Downloads, Profile', () {
       expect(NavPrefs.defaultTabs, [
         DockTab.home,
         DockTab.myList,
-        DockTab.sources,
+        DockTab.search,
+        DockTab.downloads,
         DockTab.profile,
       ]);
     });
 
-    // The bar fits five icons and the mode switcher takes one of them
-    // without being a DockTab, so the tab cap has to be four. Picking five
-    // tabs used to draw a sixth icon and squeeze the row.
-    test('the cap leaves a slot for the centre button', () {
-      expect(NavPrefs.maxTabs, 4);
+    // The bar fits five tabs: the reference dock holds five destinations
+    // with no centre button in the liquid style — the mode switcher lives
+    // in the separate hamburger menu there (in the dock style it keeps
+    // its centre button between the tabs, so that style still draws one
+    // more icon than there are tabs).
+    test('the cap is five, matching the reference dock', () {
+      expect(NavPrefs.maxTabs, 5);
       expect(NavPrefs.defaultTabs.length, NavPrefs.maxTabs);
     });
   });
@@ -132,10 +136,10 @@ void main() {
       },
     );
 
-    test('Search is savable as a tab but is not a default one', () async {
+    test('Search is savable as a tab and ships in the default dock', () async {
       await NavPrefs().setTabs([DockTab.home, DockTab.search, DockTab.profile]);
       expect(NavPrefs().tabs, contains(DockTab.search));
-      expect(NavPrefs.defaultTabs, isNot(contains(DockTab.search)));
+      expect(NavPrefs.defaultTabs, contains(DockTab.search));
       await NavPrefs().reset();
     });
 
@@ -262,11 +266,11 @@ void main() {
       }
     });
 
-    // Search is back as an opt-in dock tab — a real member, but absent from
-    // the default dock so untouched installs look exactly as before.
-    test('Search is a dock tab but not a default one', () {
+    // Search is a dock tab and a default one — the reference dock shows
+    // it (as Explore), so untouched installs open with it on the bar.
+    test('Search is a dock tab and a default one', () {
       expect(DockTab.values.map((t) => t.name), contains('search'));
-      expect(NavPrefs.defaultTabs, isNot(contains(DockTab.search)));
+      expect(NavPrefs.defaultTabs, contains(DockTab.search));
     });
   });
 }

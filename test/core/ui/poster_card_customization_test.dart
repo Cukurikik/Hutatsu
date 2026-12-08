@@ -1023,7 +1023,7 @@ void main() {
       ),
     );
     expect(find.text('grid:3'), findsOneWidget);
-    expect(find.text('row:116.0'), findsOneWidget);
+    expect(find.text('row:96.0'), findsOneWidget);
     expect(find.text('tv:6'), findsOneWidget);
 
     Future<void> saveSize(Future<void> Function() save) async {
@@ -1037,14 +1037,14 @@ void main() {
       () => PlaybackPrefs().setPosterPortraitSize(PosterCardSize.small),
     );
     expect(find.text('grid:4'), findsOneWidget);
-    expect(find.text('row:98.6'), findsOneWidget);
+    expect(find.text('row:81.6'), findsOneWidget);
     expect(find.text('tv:7'), findsOneWidget);
 
     await saveSize(
       () => PlaybackPrefs().setPosterPortraitSize(PosterCardSize.large),
     );
     expect(find.text('grid:2'), findsOneWidget);
-    expect(find.text('row:133.4'), findsOneWidget);
+    expect(find.text('row:110.4'), findsOneWidget);
     expect(find.text('tv:5'), findsOneWidget);
 
     await tester.runAsync(
@@ -1077,7 +1077,7 @@ void main() {
     );
     await tester.pump();
     expect(find.text('grid:2'), findsOneWidget);
-    expect(find.text('row:133.4'), findsOneWidget);
+    expect(find.text('row:110.4'), findsOneWidget);
     expect(find.text('tv:5'), findsOneWidget);
   });
 

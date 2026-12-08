@@ -23,7 +23,9 @@ import 'package:watch_app/core/state/active_source_cubit.dart';
 import 'package:watch_app/core/supabase/supabase_service.dart';
 import 'package:watch_app/core/locale/locale_controller.dart';
 import 'package:watch_app/core/mode/content_mode_cubit.dart';
+import 'package:watch_app/core/theme/app_colors.dart';
 import 'package:watch_app/core/theme/theme_controller.dart';
+import 'package:watch_app/core/ui/settings_widgets.dart';
 import 'package:watch_app/core/tracker/mal_service.dart';
 import 'package:watch_app/core/tracker/simkl_service.dart';
 import 'package:watch_app/features/auth/auth_cubit.dart';
@@ -229,7 +231,7 @@ void main() {
       }
       // Profile and login are two separate rows.
       expect(find.text('Watching as Home'), findsOneWidget);
-      expect(find.text('Zangetsu account'), findsOneWidget);
+      expect(find.text('Hutatsu account'), findsOneWidget);
       expect(find.text('Sign in to sync'), findsOneWidget);
       expect(find.text('Profiles'), findsOneWidget);
       // Notifications is Android-only (its sole entry), so its category is absent
@@ -288,7 +290,7 @@ void main() {
 
       await tester.pageBack();
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Zangetsu account'));
+      await tester.tap(find.text('Hutatsu account'));
       await tester.pumpAndSettle();
 
       expect(find.text('Not signed in'), findsOneWidget);
@@ -522,8 +524,54 @@ void main() {
     expect(find.text('Providers'), findsNothing);
     expect(find.text('Sources'), findsNothing);
 
-    await tester.tap(find.text('Zangetsu account'));
+    await tester.tap(find.text('Hutatsu account'));
     await tester.pumpAndSettle();
     expect(find.text('Backup & Restore'), findsOneWidget);
+  });
+
+  // Redesign lanjutan (UI-OWNER-DESIGNS §1.10/§4.5/§4.9): header seksi di
+  // Settings memakai textSecondary (bukan aksen), dan toggle memakai track
+  // aksen dengan knob putih.
+  testWidgets('drill-down section headers are grey, not accent',
+      (tester) async {
+    await _pumpSettings(tester);
+
+    await tester.tap(find.text('Advanced'));
+    await tester.pumpAndSettle();
+
+    final labels = find.byType(SettingsSectionLabel);
+    expect(labels, findsWidgets);
+    for (final label in tester.widgetList<SettingsSectionLabel>(labels)) {
+      expect(label.color, AppColors.textSecondary);
+    }
+  });
+
+  testWidgets('toggles use the accent track with a white knob',
+      (tester) async {
+    await _pumpSettings(tester);
+
+    await tester.tap(find.text('Advanced'));
+    await tester.pumpAndSettle();
+
+    final switches = find.byType(Switch);
+    expect(switches, findsWidgets);
+    for (final toggle in tester.widgetList<Switch>(switches)) {
+      expect(toggle.activeTrackColor, AppColors.accent);
+      expect(toggle.activeThumbColor, AppColors.textPrimary);
+      expect(toggle.inactiveTrackColor, AppColors.surface2);
+      expect(toggle.inactiveThumbColor, AppColors.textSecondary);
+    }
+
+    final prefs = GetIt.instance<PlaybackPrefs>();
+    expect(prefs.chooseLinkFirst, isFalse);
+    final chooseLink = find.ancestor(
+      of: find.text('Choose link before playing'),
+      matching: find.byType(Switch),
+    );
+    await tester.ensureVisible(chooseLink);
+    await tester.tap(chooseLink);
+    await tester.pumpAndSettle();
+    expect(prefs.chooseLinkFirst, isTrue);
+    expect(tester.widget<Switch>(chooseLink).value, isTrue);
   });
 }

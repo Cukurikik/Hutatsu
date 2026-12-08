@@ -1,0 +1,485 @@
+// Redesign lanjutan (UI-OWNER-DESIGNS §1.11/§1.13/§1.14): Detail — tombol
+// Putar pill putih, aksi lingkaran (My List/Bagikan/Web), tab
+// Overview/Episode/Comments, dan seksi Relasi/Tag yang hanya muncul bila
+// datanya ada.
+//
+// Harness is a trimmed copy of reading_detail_routing_test.dart's stubs:
+// DetailScreen builds its own cubit internally, so the pump needs the same
+// GetIt graph, minus the reading-routing extras.
+
+import 'dart:io';
+
+import 'package:dio/dio.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:hive/hive.dart';
+import 'package:watch_app/core/app_mode.dart';
+import 'package:watch_app/core/di/injector.dart';
+import 'package:watch_app/core/download/chapter_download_store.dart';
+import 'package:watch_app/core/download/chapter_downloader.dart';
+import 'package:watch_app/core/download/download_manager.dart';
+import 'package:watch_app/core/download/download_record.dart';
+import 'package:watch_app/core/models/episode.dart';
+import 'package:watch_app/core/models/media_detail.dart';
+import 'package:watch_app/core/models/media_extras.dart';
+import 'package:watch_app/core/models/media_item.dart';
+import 'package:watch_app/core/models/provider_info.dart';
+import 'package:watch_app/core/models/video_source.dart';
+import 'package:watch_app/core/models/watch_status.dart';
+import 'package:watch_app/core/playback/list_status_store.dart';
+import 'package:watch_app/core/playback/my_list.dart';
+import 'package:watch_app/core/playback/playback_prefs.dart';
+import 'package:watch_app/core/playback/resume_store.dart';
+import 'package:watch_app/core/playback/title_prefs.dart';
+import 'package:watch_app/core/playback/watch_history.dart';
+import 'package:watch_app/core/provider/cloudstream_provider.dart';
+import 'package:watch_app/core/provider/base_provider.dart';
+import 'package:watch_app/core/provider/provider_registry.dart';
+import 'package:watch_app/core/reading/read_history.dart';
+import 'package:watch_app/core/reading/read_store.dart';
+import 'package:watch_app/core/reading/reader_prefs.dart';
+import 'package:watch_app/core/repository/catalogue_repository.dart';
+import 'package:watch_app/core/repository/source_repository.dart';
+import 'package:watch_app/core/supabase/supabase_service.dart';
+import 'package:watch_app/core/theme/app_colors.dart';
+import 'package:watch_app/core/tracker/tracker_hub.dart';
+import 'package:watch_app/core/trailer/trailer_service.dart';
+import 'package:watch_app/features/auth/auth_cubit.dart';
+import 'package:watch_app/features/detail/detail_screen.dart';
+import 'package:watch_app/features/player/mpv_player_pool.dart';
+import 'package:watch_app/l10n/app_localizations.dart';
+
+// ── Minimal stubs — no Hive, no platform channels, no network ───────────────
+
+class _StubSourceRepository implements SourceRepository {
+  _StubSourceRepository(this._detail);
+  final MediaDetail _detail;
+
+  @override
+  noSuchMethod(Invocation i) => super.noSuchMethod(i);
+
+  @override
+  Future<bool> ensureSourceLoaded(String sourceId) async => true;
+
+  @override
+  String baseUrlFor(String sourceId) => '';
+
+  @override
+  List<({String id, String name})> get pickableSources => loadedSources;
+
+  @override
+  Future<MediaDetail> detail(
+    String url, {
+    String category = 'sub',
+    String? sourceId,
+    void Function(MediaDetail partial)? onPartial,
+    bool Function()? abandoned,
+  }) async => _detail;
+
+  @override
+  Future<List<VideoSource>> sources(
+    String episodeUrl, {
+    String? sourceId,
+    bool fast = false,
+  }) async => const [
+    VideoSource(url: 'https://test/video.m3u8', quality: '1080p'),
+  ];
+
+  @override
+  Future<({List<VideoSource> sources, bool done})> polledSources(
+    String episodeUrl, {
+    String? sourceId,
+  }) async => (sources: const <VideoSource>[], done: true);
+
+  @override
+  void prefetch(String url, {String? sourceId}) {}
+
+  @override
+  String get sourceId => 'test';
+
+  @override
+  bool hasSource(String id) => false;
+
+  @override
+  String displayName(String id) => id;
+
+  @override
+  List<({String id, String name})> get loadedSources => const [];
+}
+
+class _FakeTitlePrefs extends TitlePrefsStore {
+  @override
+  String? category(String s, String u) => null;
+
+  @override
+  Future<void> setCategory(String s, String u, String c) async {}
+
+  @override
+  bool hasStremioPreference(String episodeUrl, String showUrl) => false;
+
+  @override
+  String? sourceLabel(String s, String u) => null;
+
+  @override
+  Future<void> setSourceLabel(String s, String u, String label) async {}
+}
+
+class _FakeMyListStore implements MyListStore {
+  @override
+  noSuchMethod(Invocation i) => super.noSuchMethod(i);
+
+  @override
+  bool contains(MediaItem m) => false;
+
+  @override
+  final ValueNotifier<int> revision = ValueNotifier<int>(0);
+}
+
+class _FakeListStatusStore implements ListStatusStore {
+  @override
+  noSuchMethod(Invocation i) => super.noSuchMethod(i);
+
+  @override
+  WatchStatus? statusOf(MediaItem m) => null;
+
+  @override
+  final ValueNotifier<int> revision = ValueNotifier<int>(0);
+}
+
+class _FakeResumeStore implements ResumeStore {
+  @override
+  noSuchMethod(Invocation i) => super.noSuchMethod(i);
+
+  @override
+  ResumeMark? get(String sourceId, String showId, String episodeId) => null;
+}
+
+class _FakeReadStore extends ReadStore {
+  @override
+  ({int pos, int total})? get(
+    String sourceId,
+    String showId,
+    String chapterId,
+  ) => null;
+
+  @override
+  bool finished(String sourceId, String showId, String chapterId) => false;
+}
+
+class _FakeReadHistory extends ReadHistory {
+  _FakeReadHistory() : super(SupabaseService(), () => null);
+
+  @override
+  ReadEntry? get(String sourceId, String showId) => null;
+}
+
+class _FakeProviderRegistry implements ProviderRegistry {
+  @override
+  noSuchMethod(Invocation i) => super.noSuchMethod(i);
+
+  @override
+  ProviderRegistryEntry? entryFor(String sourceId) => null;
+
+  @override
+  List<ProviderRegistryEntry> getAll() => const [];
+}
+
+class _FakeCloudStreamManager extends ChangeNotifier
+    implements CloudStreamManager {
+  @override
+  noSuchMethod(Invocation i) => super.noSuchMethod(i);
+
+  @override
+  BaseProvider? get(String sourceId) => null;
+
+  @override
+  String? repoNameForSourceId(String sourceId) => null;
+
+  @override
+  List<CloudStreamProvider> get enabled => const [];
+}
+
+class _FakeDownloadManager extends ChangeNotifier implements DownloadManager {
+  @override
+  noSuchMethod(Invocation i) => super.noSuchMethod(i);
+
+  @override
+  DownloadRecord? recordFor(String sourceId, String showId, String episodeId) =>
+      null;
+
+  @override
+  Future<DownloadRecord?> finishedForEpisode({
+    required String sourceId,
+    required String showId,
+    required String episodeId,
+    String? episodeUrl,
+    int? malId,
+    double? episodeNumber,
+  }) async => null;
+}
+
+class _FakeTrailerService extends TrailerService {
+  _FakeTrailerService() : super(Dio());
+
+  @override
+  Future<String?> youtubeId({
+    required String title,
+    String? englishTitle,
+    required ProviderType type,
+    String? year,
+  }) async => null;
+}
+
+class _FakePlaybackPrefs extends PlaybackPrefs {
+  @override
+  String get externalPlayerPackage => '';
+  @override
+  bool get styledSubtitles => false;
+
+  @override
+  bool get chooseLinkFirst => false;
+
+  @override
+  bool get autoAddToMyList => false;
+
+  @override
+  String get defaultCategory => 'sub';
+
+  @override
+  String get batchDownloadStyle => 'classic';
+}
+
+class _WarmupPool extends MpvPlayerPool {
+  @override
+  void warmUp({required bool libass}) {}
+  @override
+  Future<void> clear() async {}
+}
+
+class _FakeAuthCubit extends Cubit<AuthState> implements AuthCubit {
+  _FakeAuthCubit() : super(const AuthState());
+
+  @override
+  noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+// ── Test data ────────────────────────────────────────────────────────────────
+
+const _animeItem = MediaItem(
+  id: 'test-anime',
+  title: 'Test Anime',
+  url: 'http://test/anime',
+  type: ProviderType.anime,
+  sourceId: 'test',
+);
+
+const _animeDetail = MediaDetail(
+  id: 'test-anime',
+  title: 'Test Anime',
+  url: 'http://test/anime',
+  type: ProviderType.anime,
+  sourceId: 'test',
+  description: 'A test synopsis.',
+  genres: ['Action', 'Fantasy'],
+  year: '2026',
+  status: MediaStatus.ongoing,
+  score: 74,
+  episodes: [
+    Episode(id: 'e1', title: 'Episode 1', url: '/e1', number: 1),
+    Episode(id: 'e2', title: 'Episode 2', url: '/e2', number: 2),
+  ],
+);
+
+const _fullDetail = MediaDetail(
+  id: 'test-anime',
+  title: 'Test Anime',
+  url: 'http://test/anime',
+  type: ProviderType.anime,
+  sourceId: 'test',
+  description: 'A test synopsis.',
+  genres: ['Action', 'Fantasy'],
+  year: '2026',
+  status: MediaStatus.ongoing,
+  score: 74,
+  episodes: [
+    Episode(id: 'e1', title: 'Episode 1', url: '/e1', number: 1),
+    Episode(id: 'e2', title: 'Episode 2', url: '/e2', number: 2),
+  ],
+  relations: [
+    MediaRelation(title: 'Related Show', relation: 'Sequel'),
+  ],
+  tags: [MediaTag(name: 'Time Travel', rank: 92)],
+);
+
+void main() {
+  late Directory readerPrefsDir;
+
+  setUp(() async {
+    TestWidgetsFlutterBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(
+          const MethodChannel('plugins.flutter.io/path_provider'),
+          (call) async => '/tmp',
+        );
+
+    await sl.reset();
+    sl.registerSingleton<AppMode>(const AppMode(isTv: false));
+    sl.registerSingleton<AuthCubit>(_FakeAuthCubit());
+    sl.registerSingleton<MyListStore>(_FakeMyListStore());
+    sl.registerSingleton<ListStatusStore>(_FakeListStatusStore());
+    sl.registerSingleton<ResumeStore>(_FakeResumeStore());
+    sl.registerSingleton<ProviderRegistry>(_FakeProviderRegistry());
+    sl.registerSingleton<CloudStreamManager>(_FakeCloudStreamManager());
+    sl.registerSingleton<DownloadManager>(_FakeDownloadManager());
+    sl.registerSingleton<TitlePrefsStore>(_FakeTitlePrefs());
+    sl.registerSingleton<PlaybackPrefs>(_FakePlaybackPrefs());
+    sl.registerSingleton<TrailerService>(_FakeTrailerService());
+    sl.registerSingleton<TrackerHub>(TrackerHub(const []));
+    sl.registerSingleton<MpvPlayerPool>(_WarmupPool());
+    readerPrefsDir = await Directory.systemTemp.createTemp('reader_prefs_test');
+    Hive.init(readerPrefsDir.path);
+    await ReaderPrefs.init();
+    sl.registerSingleton<ReaderPrefs>(ReaderPrefs());
+    await ChapterDownloadStore.init();
+    sl.registerSingleton<ChapterDownloadStore>(ChapterDownloadStore());
+    sl.registerLazySingleton<ChapterDownloader>(
+      () =>
+          ChapterDownloader(sl<SourceRepository>(), sl<ChapterDownloadStore>()),
+    );
+    sl.registerSingleton<ReadStore>(_FakeReadStore());
+    sl.registerSingleton<ReadHistory>(_FakeReadHistory());
+    sl.registerSingleton<WatchHistory>(
+      WatchHistory(SupabaseService(), () => null),
+    );
+  });
+
+  tearDown(() async {
+    TestWidgetsFlutterBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(
+          const MethodChannel('plugins.flutter.io/path_provider'),
+          null,
+        );
+    await sl.reset();
+    await Hive.deleteFromDisk();
+    if (await readerPrefsDir.exists()) {
+      await readerPrefsDir.delete(recursive: true);
+    }
+  });
+
+  Future<void> pumpDetail(
+    WidgetTester tester, {
+    MediaDetail detail = _animeDetail,
+  }) async {
+    final stub = _StubSourceRepository(detail);
+    sl.registerSingleton<SourceRepository>(stub);
+    sl.registerSingleton<CatalogueRepository>(stub);
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        locale: const Locale('id'),
+        home: DetailScreen(item: _animeItem),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+  }
+
+  /// The 52dp circle behind an icon action: black 50% + white 16% border.
+  Finder actionCircle(String label) => find.ancestor(
+    of: find.text(label),
+    matching: find.byWidgetPredicate(
+      (w) =>
+          w is Container &&
+          w.decoration is BoxDecoration &&
+          (w.decoration as BoxDecoration).shape == BoxShape.circle &&
+          (w.decoration as BoxDecoration).border is Border &&
+          ((w.decoration as BoxDecoration).border as Border).top.color ==
+              Colors.white.withValues(alpha: 0.16),
+    ),
+  );
+
+  testWidgets('hero shows a white Putar pill', (tester) async {
+    await pumpDetail(tester);
+
+    expect(find.text('Putar'), findsOneWidget);
+    final pill = find.ancestor(
+      of: find.text('Putar'),
+      matching: find.byWidgetPredicate(
+        (w) =>
+            w is Material &&
+            w.color == Colors.white &&
+            w.borderRadius == BorderRadius.circular(26),
+      ),
+    );
+    expect(pill, findsOneWidget);
+    final label = tester.widget<Text>(find.text('Putar'));
+    expect(label.style?.color, Colors.black);
+  });
+
+  testWidgets('circle actions My List / Bagikan / Web render', (tester) async {
+    await pumpDetail(tester);
+
+    for (final label in ['My List', 'Bagikan', 'Web']) {
+      expect(find.text(label), findsOneWidget);
+      expect(actionCircle(label), findsOneWidget);
+    }
+    // "Beri tahu" is Android-only (Platform.isAndroid), so it cannot render
+    // on the Linux/macOS test host — its presence is not asserted here.
+  });
+
+  testWidgets('tabs Overview / Episode / Comments render, Overview selected',
+      (tester) async {
+    await pumpDetail(tester);
+
+    expect(find.text('Overview'), findsOneWidget);
+    expect(find.text('Episode'), findsWidgets);
+    expect(find.text('Comments'), findsOneWidget);
+    // Selected tab: flat-accent fill behind the white label.
+    final selected = find.ancestor(
+      of: find.text('Overview'),
+      matching: find.byWidgetPredicate(
+        (w) =>
+            w is Container &&
+            w.decoration is BoxDecoration &&
+            (w.decoration as BoxDecoration).color == AppColors.accent,
+      ),
+    );
+    expect(selected, findsOneWidget);
+    expect(
+      tester.widget<Text>(find.text('Overview')).style?.color,
+      Colors.white,
+    );
+  });
+
+  testWidgets('rating star uses the gold token, never the red accent',
+      (tester) async {
+    await pumpDetail(tester);
+
+    final star = tester.widget<Icon>(find.byIcon(Icons.star_rounded).first);
+    expect(star.color, AppColors.star);
+  });
+
+  testWidgets('Relasi and Tag sections hide when the detail has no data',
+      (tester) async {
+    await pumpDetail(tester);
+
+    expect(find.text('Relasi'), findsNothing);
+    expect(find.byKey(const ValueKey('ov-relations')), findsNothing);
+    expect(find.text('Tag'), findsNothing);
+    expect(find.textContaining('Time Travel'), findsNothing);
+  });
+
+  testWidgets('Relasi and Tag sections show when the detail has data',
+      (tester) async {
+    await pumpDetail(tester, detail: _fullDetail);
+
+    expect(find.text('Relasi'), findsOneWidget);
+    expect(find.byKey(const ValueKey('ov-relations')), findsOneWidget);
+    expect(find.text('Related Show'), findsOneWidget);
+    // Relation type reads as a black 60% poster badge, never coloured.
+    expect(find.text('SEQUEL'), findsOneWidget);
+    expect(find.text('Tag'), findsOneWidget);
+    expect(find.textContaining('Time Travel'), findsOneWidget);
+  });
+}

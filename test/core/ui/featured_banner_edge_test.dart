@@ -82,6 +82,7 @@ void main() {
       find.byKey(const ValueKey('featuredEdgeBanner')),
     );
     final content = find.byKey(const ValueKey('edgeBannerContent-1'));
+    final watchButton = find.byKey(const ValueKey('edgeBannerWatchButton'));
     final viewButton = find.byKey(const ValueKey('edgeBannerViewButton'));
     expect(tester.widget<Align>(content).alignment, Alignment.bottomCenter);
     expect(banner.left, 0);
@@ -90,10 +91,19 @@ void main() {
       tester.view.physicalSize.width / tester.view.devicePixelRatio,
     );
     expect(find.text('First Show'), findsOneWidget);
+    // Dual pills now: Watch Now (primary, wider) + View Details, both 54dp.
+    expect(find.text('Watch Now'), findsOneWidget);
     expect(find.text('View Details'), findsOneWidget);
-    expect(tester.getCenter(viewButton).dx, closeTo(banner.center.dx, 1));
-    expect(tester.getSize(viewButton).width, lessThanOrEqualTo(150));
-    expect(tester.getSize(viewButton).height, lessThanOrEqualTo(48));
+    expect(tester.getSize(watchButton).height, 54);
+    expect(tester.getSize(viewButton).height, 54);
+    expect(
+      tester.getSize(watchButton).width,
+      greaterThan(tester.getSize(viewButton).width),
+    );
+    expect(
+      tester.getCenter(watchButton).dx,
+      lessThan(tester.getCenter(viewButton).dx),
+    );
     expect(find.text('Play'), findsNothing);
 
     await tester.tap(viewButton);

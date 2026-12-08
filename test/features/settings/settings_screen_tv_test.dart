@@ -188,10 +188,10 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Zangetsu account'), findsOneWidget);
+    expect(find.text('Hutatsu account'), findsOneWidget);
     expect(find.text('Sign in'), findsNothing);
 
-    await tester.tap(find.text('Zangetsu account'));
+    await tester.tap(find.text('Hutatsu account'));
     await tester.pumpAndSettle();
 
     expect(find.text('Sign in'), findsOneWidget);
@@ -258,7 +258,7 @@ void main() {
   });
 
   testWidgets(
-    'TV SettingsScreen offers sync library only inside Zangetsu account',
+    'TV SettingsScreen offers sync library only inside Hutatsu account',
     (tester) async {
       _mockPathProvider(tester);
       await tester.binding.setSurfaceSize(const Size(1280, 2200));
@@ -283,7 +283,7 @@ void main() {
       expect(find.text('Backup & Restore'), findsNothing);
       await tester.tap(find.byType(TvBackButton));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Zangetsu account'));
+      await tester.tap(find.text('Hutatsu account'));
       await tester.pumpAndSettle();
 
       expect(find.text('Sync library to cloud'), findsOneWidget);

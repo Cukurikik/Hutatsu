@@ -25,8 +25,8 @@ void main() {
   testWidgets('a tall phone keeps the height the design was tuned at', (
     tester,
   ) async {
-    // 1080x2400 @ 440dpi — the phone the 540 was eyeballed on.
-    expect(await heightOn(tester, 872.7), closeTo(541, 1));
+    // 1080x2400 @ 440dpi — 55% of this screen.
+    expect(await heightOn(tester, 872.7), closeTo(480, 1));
   });
 
   testWidgets('a short phone gets a proportionally shorter hero', (
@@ -34,12 +34,12 @@ void main() {
   ) async {
     // 1080x1920 @ 480dpi. The old 540 was 84% of this screen.
     final h = await heightOn(tester, 640);
-    expect(h, closeTo(397, 1));
+    expect(h, closeTo(352, 1));
     expect(h / 640, lessThan(0.65), reason: 'must not swallow the screen');
   });
 
   testWidgets('very short screens stop at the floor', (tester) async {
-    // Below the floor the content block (~230dp) would crowd the artwork.
+    // Below the floor the content block (~310dp) would crowd the artwork.
     expect(await heightOn(tester, 500), kHeroHeightMin);
   });
 
