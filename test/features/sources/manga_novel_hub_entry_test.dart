@@ -4,7 +4,7 @@
 // dropped: that Zangetsu JS reading-source row duplicated the still-live
 // Settings entry, and those JS sources are search-only (no popular/latest),
 // so selecting one left Home with nothing to render. The Settings entry
-// itself is unaffected and still opens the same scoped Zangetsu screen.
+// itself is unaffected and still opens the same scoped Hutatsu screen.
 //
 // What's under test now:
 //  - ProvidersHubScreen (phone view) has no "Zangetsu Manga" row / section —
@@ -41,7 +41,7 @@ import 'package:watch_app/core/tracker/simkl_service.dart';
 import 'package:watch_app/features/auth/auth_cubit.dart';
 import 'package:watch_app/features/settings/settings_screen.dart';
 import 'package:watch_app/features/sources/providers_hub_screen.dart';
-import 'package:watch_app/features/sources/zangetsu_sources_screen.dart';
+import 'package:watch_app/features/sources/hutatsu_sources_screen.dart';
 
 // ---------------------------------------------------------------------------
 // Shared fakes
@@ -75,7 +75,7 @@ class _FakeProviderRegistry implements ProviderRegistry {
   @override
   String? typeOf(String sourceId) => _types[sourceId];
 
-  // SourcesBloc (built when ZangetsuSourcesScreen is pushed) subscribes to
+  // SourcesBloc (built when HutatsuSourcesScreen is pushed) subscribes to
   // this on construction.
   @override
   Stream<BoxEvent> watch() => const Stream<BoxEvent>.empty();
@@ -217,15 +217,15 @@ void main() {
     );
 
     // scopeToReading is still live production behavior of
-    // ZangetsuSourcesScreen — just no longer reachable from this hub. It's
+    // HutatsuSourcesScreen — just no longer reachable from this hub. It's
     // still reachable from Settings → Manga & Novel (untouched), so this
     // pins the behavior directly rather than losing coverage of it.
     testWidgets(
-      'ZangetsuSourcesScreen(scopeToReading: true) scopes the Installed tab '
+      'HutatsuSourcesScreen(scopeToReading: true) scopes the Installed tab '
       'to reading providers, with a Show all escape hatch back to everything',
       (tester) async {
         await tester.pumpWidget(
-          const MaterialApp(home: ZangetsuSourcesScreen(scopeToReading: true)),
+          const MaterialApp(home: HutatsuSourcesScreen(scopeToReading: true)),
         );
         await tester.pumpAndSettle();
 

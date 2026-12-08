@@ -10,7 +10,7 @@ void main() {
 
   const longError =
       "Can't reach the TV. Check it's on the same Wi-Fi. The TV did not answer "
-      'after several tries, so make sure the Zangetsu app is open on the TV '
+      'after several tries, so make sure the Hutatsu app is open on the TV '
       'and TV remote is turned on in its settings.';
 
   /// Pumps a phone-sized remote showing [longError]; counts Reconnect taps.

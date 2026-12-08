@@ -390,7 +390,7 @@ void main() {
     // Home's launch sequence shows a one-time community sheet backed by the
     // 'app_flags' Hive box. Init Hive + mark it seen so that path no-ops
     // (mirrors production, where Hive is initialized before runApp).
-    Hive.init('${Directory.systemTemp.path}/zangetsu_nav_test_hive');
+    Hive.init('${Directory.systemTemp.path}/hutatsu_nav_test_hive');
     await ViewerProfileStore.init();
     final flags = await Hive.openBox('app_flags');
     await flags.put('communitySheetSeen', true);
@@ -843,7 +843,7 @@ void main() {
       findsOneWidget,
     );
     expect(
-      find.descendant(of: sheet, matching: find.text('Zangetsu')),
+      find.descendant(of: sheet, matching: find.text('Hutatsu')),
       findsOneWidget,
     );
     expect(
