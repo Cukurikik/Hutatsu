@@ -32,7 +32,7 @@ import 'tmdb_catalogue.dart';
 import 'zmode_ids.dart';
 import 'zmode_source_prefs.dart';
 
-/// The Zangetsu Mode catalogue: browsing and episode lists come from
+/// The Hutatsu Mode catalogue: browsing and episode lists come from
 /// AniList/TMDB; playback sweeps installed sources at play time via
 /// [PlaybackResolver].
 class MetadataRepository implements CatalogueRepository {

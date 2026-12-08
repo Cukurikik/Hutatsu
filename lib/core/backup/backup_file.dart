@@ -10,14 +10,14 @@ import '../platform/app_paths.dart';
 
 // ── Pure helpers (tested) ─────────────────────────────────────────────────────
 
-/// Returns a file name like `zangetsu-backup-20260702-0905.json`.
+/// Returns a file name like `hutatsu-backup-20260702-0905.json`.
 String backupFileName(DateTime now) {
   final y  = now.year.toString().padLeft(4, '0');
   final mo = now.month.toString().padLeft(2, '0');
   final d  = now.day.toString().padLeft(2, '0');
   final h  = now.hour.toString().padLeft(2, '0');
   final mi = now.minute.toString().padLeft(2, '0');
-  return 'zangetsu-backup-$y$mo$d-$h$mi.json';
+  return 'hutatsu-backup-$y$mo$d-$h$mi.json';
 }
 
 /// Decodes [raw] as JSON and asserts it is a JSON object.
@@ -129,7 +129,7 @@ class BackupFile {
     // which makes the backup impossible to select — the #1 "restore doesn't
     // work" cause. The content is validated by parseBackupJson/unwrapPayload
     // right after reading, so allowing any file is safe (bad picks get a clear
-    // "isn't a Zangetsu backup" error).
+    // "isn't a Hutatsu backup" error).
     final picked = await FilePicker.pickFile();
     if (picked == null) return null;
 

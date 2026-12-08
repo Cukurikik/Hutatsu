@@ -108,7 +108,7 @@ class CastController extends ChangeNotifier {
   bool isPlaying = false;
 
   /// CAF [MediaStatus.playerState] / [idleReason]. Logged on change so a
-  /// shared `zangetsu.log` can show play/pause/idle without native logcat.
+  /// shared `hutatsu.log` can show play/pause/idle without native logcat.
   int playerState = 0;
   int idleReason = 0;
 

@@ -674,7 +674,8 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
     }),
   );
 
-  // Share deep links (zangetsu://open?…): opens a shared title's Detail, or
+  // Share deep links (hutatsu://open?… — legacy zangetsu://open also
+  // accepted): opens a shared title's Detail, or
   // reports an uninstalled source. Eager so its AppLinks listener is live from
   // boot; navigation is deferred until the root Navigator exists.
   sl.registerSingleton<OpenLinkService>(OpenLinkService());
@@ -1140,7 +1141,7 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
 
   // Z Mode: the catalogue router and its metadata side. Off by default;
   // registering it costs nothing but makes the toggle instant.
-  await registerZangetsuMode(sl);
+  await registerHutatsuMode(sl);
 
   // TV loads JS providers on demand. Reapply any source already available
   // when its shell opens.
