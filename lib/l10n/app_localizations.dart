@@ -1581,6 +1581,12 @@ abstract class AppLocalizations {
   /// **'Home'**
   String get home;
 
+  /// No description provided for @myList.
+  ///
+  /// In en, this message translates to:
+  /// **'My List'**
+  String get myList;
+
   /// No description provided for @forYou.
   ///
   /// In en, this message translates to:
@@ -1604,12 +1610,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Menu'**
   String get menu;
-
-  /// No description provided for @myList.
-  ///
-  /// In en, this message translates to:
-  /// **'My List'**
-  String get myList;
 
   /// No description provided for @schedule.
   ///

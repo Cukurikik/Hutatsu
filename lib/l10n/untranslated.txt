@@ -42,6 +42,10 @@
     "changeProfilePin",
     "removeProfileLock",
     "useFingerprint",
+    "forYou",
+    "browseTab",
+    "explore",
+    "menu",
     "paperPageTurn",
     "openEpisodesIn",
     "openingLayoutWatchPage",
@@ -65,6 +69,7 @@
     "inAppMiniPlayerSubtitle",
     "newEpisodeBadges",
     "comingSoonShort",
+    "signInToBuildYourListDesc",
     "voiceSearchListening",
     "voiceSearchPreparing",
     "voiceSearchProcessing",
@@ -84,6 +89,7 @@
     "noInternet",
     "episodesNotYetAired",
     "findChapter",
+    "noAccountConnected",
     "undo",
     "notificationDeleted",
     "notificationsCleared",
@@ -252,7 +258,9 @@
     "ttsDownloadingPercent",
     "cacheNextEpisodeEarly",
     "cacheNextEpisodeEarlyDescription",
-    "showNextEpisodePopupDescription"
+    "showNextEpisodePopupDescription",
+    "watchNow",
+    "viewDetails"
   ],
 
   "de": [
@@ -311,6 +319,10 @@
     "changeProfilePin",
     "removeProfileLock",
     "useFingerprint",
+    "forYou",
+    "browseTab",
+    "explore",
+    "menu",
     "paperPageTurn",
     "openEpisodesIn",
     "openingLayoutWatchPage",
@@ -335,6 +347,7 @@
     "inAppMiniPlayerSubtitle",
     "newEpisodeBadges",
     "comingSoonShort",
+    "signInToBuildYourListDesc",
     "voiceSearchListening",
     "voiceSearchPreparing",
     "voiceSearchProcessing",
@@ -359,6 +372,7 @@
     "episodesNotYetAired",
     "findChapter",
     "signInToSource",
+    "noAccountConnected",
     "undo",
     "notificationDeleted",
     "notificationsCleared",
@@ -622,7 +636,9 @@
     "ttsDownloadingPercent",
     "cacheNextEpisodeEarly",
     "cacheNextEpisodeEarlyDescription",
-    "showNextEpisodePopupDescription"
+    "showNextEpisodePopupDescription",
+    "watchNow",
+    "viewDetails"
   ],
 
   "es": [
@@ -681,6 +697,10 @@
     "changeProfilePin",
     "removeProfileLock",
     "useFingerprint",
+    "forYou",
+    "browseTab",
+    "explore",
+    "menu",
     "paperPageTurn",
     "openEpisodesIn",
     "openingLayoutWatchPage",
@@ -705,6 +725,7 @@
     "inAppMiniPlayerSubtitle",
     "newEpisodeBadges",
     "comingSoonShort",
+    "signInToBuildYourListDesc",
     "voiceSearchListening",
     "voiceSearchPreparing",
     "voiceSearchProcessing",
@@ -729,6 +750,7 @@
     "episodesNotYetAired",
     "findChapter",
     "signInToSource",
+    "noAccountConnected",
     "undo",
     "notificationDeleted",
     "notificationsCleared",
@@ -992,7 +1014,9 @@
     "ttsDownloadingPercent",
     "cacheNextEpisodeEarly",
     "cacheNextEpisodeEarlyDescription",
-    "showNextEpisodePopupDescription"
+    "showNextEpisodePopupDescription",
+    "watchNow",
+    "viewDetails"
   ],
 
   "fr": [
@@ -1051,6 +1075,10 @@
     "changeProfilePin",
     "removeProfileLock",
     "useFingerprint",
+    "forYou",
+    "browseTab",
+    "explore",
+    "menu",
     "paperPageTurn",
     "openEpisodesIn",
     "openingLayoutWatchPage",
@@ -1075,6 +1103,7 @@
     "inAppMiniPlayerSubtitle",
     "newEpisodeBadges",
     "comingSoonShort",
+    "signInToBuildYourListDesc",
     "voiceSearchListening",
     "voiceSearchPreparing",
     "voiceSearchProcessing",
@@ -1099,6 +1128,7 @@
     "episodesNotYetAired",
     "findChapter",
     "signInToSource",
+    "noAccountConnected",
     "undo",
     "notificationDeleted",
     "notificationsCleared",
@@ -1362,7 +1392,9 @@
     "ttsDownloadingPercent",
     "cacheNextEpisodeEarly",
     "cacheNextEpisodeEarlyDescription",
-    "showNextEpisodePopupDescription"
+    "showNextEpisodePopupDescription",
+    "watchNow",
+    "viewDetails"
   ],
 
   "id": [
@@ -1677,6 +1709,10 @@
     "changeProfilePin",
     "removeProfileLock",
     "useFingerprint",
+    "forYou",
+    "browseTab",
+    "explore",
+    "menu",
     "paperPageTurn",
     "openEpisodesIn",
     "openingLayoutWatchPage",
@@ -1701,6 +1737,7 @@
     "inAppMiniPlayerSubtitle",
     "newEpisodeBadges",
     "comingSoonShort",
+    "signInToBuildYourListDesc",
     "voiceSearchListening",
     "voiceSearchPreparing",
     "voiceSearchProcessing",
@@ -1725,6 +1762,7 @@
     "episodesNotYetAired",
     "findChapter",
     "signInToSource",
+    "noAccountConnected",
     "undo",
     "notificationDeleted",
     "notificationsCleared",
@@ -1988,7 +2026,9 @@
     "ttsDownloadingPercent",
     "cacheNextEpisodeEarly",
     "cacheNextEpisodeEarlyDescription",
-    "showNextEpisodePopupDescription"
+    "showNextEpisodePopupDescription",
+    "watchNow",
+    "viewDetails"
   ],
 
   "ja": [
@@ -2047,6 +2087,10 @@
     "changeProfilePin",
     "removeProfileLock",
     "useFingerprint",
+    "forYou",
+    "browseTab",
+    "explore",
+    "menu",
     "paperPageTurn",
     "openEpisodesIn",
     "openingLayoutWatchPage",
@@ -2071,6 +2115,7 @@
     "inAppMiniPlayerSubtitle",
     "newEpisodeBadges",
     "comingSoonShort",
+    "signInToBuildYourListDesc",
     "voiceSearchListening",
     "voiceSearchPreparing",
     "voiceSearchProcessing",
@@ -2095,6 +2140,7 @@
     "episodesNotYetAired",
     "findChapter",
     "signInToSource",
+    "noAccountConnected",
     "undo",
     "notificationDeleted",
     "notificationsCleared",
@@ -2358,7 +2404,9 @@
     "ttsDownloadingPercent",
     "cacheNextEpisodeEarly",
     "cacheNextEpisodeEarlyDescription",
-    "showNextEpisodePopupDescription"
+    "showNextEpisodePopupDescription",
+    "watchNow",
+    "viewDetails"
   ],
 
   "pt": [
@@ -2404,6 +2452,10 @@
     "changeProfilePin",
     "removeProfileLock",
     "useFingerprint",
+    "forYou",
+    "browseTab",
+    "explore",
+    "menu",
     "paperPageTurn",
     "openEpisodesIn",
     "openingLayoutWatchPage",
@@ -2427,6 +2479,7 @@
     "inAppMiniPlayerSubtitle",
     "newEpisodeBadges",
     "comingSoonShort",
+    "signInToBuildYourListDesc",
     "voiceSearchListening",
     "voiceSearchPreparing",
     "voiceSearchProcessing",
@@ -2446,6 +2499,7 @@
     "noInternet",
     "episodesNotYetAired",
     "findChapter",
+    "noAccountConnected",
     "undo",
     "notificationDeleted",
     "notificationsCleared",
@@ -2614,7 +2668,9 @@
     "ttsDownloadingPercent",
     "cacheNextEpisodeEarly",
     "cacheNextEpisodeEarlyDescription",
-    "showNextEpisodePopupDescription"
+    "showNextEpisodePopupDescription",
+    "watchNow",
+    "viewDetails"
   ],
 
   "tr": [
@@ -2660,6 +2716,10 @@
     "changeProfilePin",
     "removeProfileLock",
     "useFingerprint",
+    "forYou",
+    "browseTab",
+    "explore",
+    "menu",
     "paperPageTurn",
     "openEpisodesIn",
     "openingLayoutWatchPage",
@@ -2683,6 +2743,7 @@
     "inAppMiniPlayerSubtitle",
     "newEpisodeBadges",
     "comingSoonShort",
+    "signInToBuildYourListDesc",
     "voiceSearchListening",
     "voiceSearchPreparing",
     "voiceSearchProcessing",
@@ -2702,6 +2763,7 @@
     "noInternet",
     "episodesNotYetAired",
     "findChapter",
+    "noAccountConnected",
     "undo",
     "notificationDeleted",
     "notificationsCleared",
@@ -2870,7 +2932,9 @@
     "ttsDownloadingPercent",
     "cacheNextEpisodeEarly",
     "cacheNextEpisodeEarlyDescription",
-    "showNextEpisodePopupDescription"
+    "showNextEpisodePopupDescription",
+    "watchNow",
+    "viewDetails"
   ],
 
   "zh": [
@@ -2929,6 +2993,10 @@
     "changeProfilePin",
     "removeProfileLock",
     "useFingerprint",
+    "forYou",
+    "browseTab",
+    "explore",
+    "menu",
     "paperPageTurn",
     "openEpisodesIn",
     "openingLayoutWatchPage",
@@ -2953,6 +3021,7 @@
     "inAppMiniPlayerSubtitle",
     "newEpisodeBadges",
     "comingSoonShort",
+    "signInToBuildYourListDesc",
     "voiceSearchListening",
     "voiceSearchPreparing",
     "voiceSearchProcessing",
@@ -2977,6 +3046,7 @@
     "episodesNotYetAired",
     "findChapter",
     "signInToSource",
+    "noAccountConnected",
     "undo",
     "notificationDeleted",
     "notificationsCleared",
@@ -3240,7 +3310,9 @@
     "ttsDownloadingPercent",
     "cacheNextEpisodeEarly",
     "cacheNextEpisodeEarlyDescription",
-    "showNextEpisodePopupDescription"
+    "showNextEpisodePopupDescription",
+    "watchNow",
+    "viewDetails"
   ],
 
   "zh_TW": [
@@ -3299,6 +3371,10 @@
     "changeProfilePin",
     "removeProfileLock",
     "useFingerprint",
+    "forYou",
+    "browseTab",
+    "explore",
+    "menu",
     "paperPageTurn",
     "openEpisodesIn",
     "openingLayoutWatchPage",
@@ -3323,6 +3399,7 @@
     "inAppMiniPlayerSubtitle",
     "newEpisodeBadges",
     "comingSoonShort",
+    "signInToBuildYourListDesc",
     "voiceSearchListening",
     "voiceSearchPreparing",
     "voiceSearchProcessing",
@@ -3347,6 +3424,7 @@
     "episodesNotYetAired",
     "findChapter",
     "signInToSource",
+    "noAccountConnected",
     "undo",
     "notificationDeleted",
     "notificationsCleared",
@@ -3610,6 +3688,8 @@
     "ttsDownloadingPercent",
     "cacheNextEpisodeEarly",
     "cacheNextEpisodeEarlyDescription",
-    "showNextEpisodePopupDescription"
+    "showNextEpisodePopupDescription",
+    "watchNow",
+    "viewDetails"
   ]
 }

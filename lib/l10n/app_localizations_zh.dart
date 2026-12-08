@@ -758,6 +758,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get home => '首页';
 
   @override
+  String get myList => '我的列表';
+
+  @override
   String get forYou => 'FOR YOU';
 
   @override
@@ -768,9 +771,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get menu => 'Menu';
-
-  @override
-  String get myList => '我的列表';
 
   @override
   String get schedule => '日程';
@@ -1707,7 +1707,8 @@ class AppLocalizationsZh extends AppLocalizations {
   String get signInToBuildYourList => '登录以建立列表';
 
   @override
-  String get signInToBuildYourListDesc => 'Save and track your favourite anime, manga, and novels.';
+  String get signInToBuildYourListDesc =>
+      'Save and track your favourite anime, manga, and novels.';
 
   @override
   String get titlesYouAddAppearHere => '你添加的作品会出现在这里';
@@ -6619,18 +6620,6 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get home => '首頁';
 
   @override
-  String get forYou => 'FOR YOU';
-
-  @override
-  String get browseTab => 'BROWSE';
-
-  @override
-  String get explore => 'Explore';
-
-  @override
-  String get menu => 'Menu';
-
-  @override
   String get myList => '我的清單';
 
   @override
@@ -7992,9 +7981,6 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get notSignedIn => '尚未登入';
-
-  @override
-  String get noAccountConnected => 'No account connected';
 
   @override
   String get haveTheApp => '已有 App？';

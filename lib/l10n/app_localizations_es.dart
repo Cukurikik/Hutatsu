@@ -779,6 +779,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get home => 'Inicio';
 
   @override
+  String get myList => 'Mi lista';
+
+  @override
   String get forYou => 'FOR YOU';
 
   @override
@@ -789,9 +792,6 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get menu => 'Menu';
-
-  @override
-  String get myList => 'Mi lista';
 
   @override
   String get schedule => 'Calendario';
@@ -1765,7 +1765,8 @@ class AppLocalizationsEs extends AppLocalizations {
   String get signInToBuildYourList => 'Inicia sesión para armar tu lista';
 
   @override
-  String get signInToBuildYourListDesc => 'Save and track your favourite anime, manga, and novels.';
+  String get signInToBuildYourListDesc =>
+      'Save and track your favourite anime, manga, and novels.';
 
   @override
   String get titlesYouAddAppearHere => 'Los títulos que añadas aparecen aquí';

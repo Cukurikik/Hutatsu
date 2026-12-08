@@ -779,6 +779,9 @@ class AppLocalizationsTr extends AppLocalizations {
   String get home => 'Ana sayfa';
 
   @override
+  String get myList => 'My List';
+
+  @override
   String get forYou => 'FOR YOU';
 
   @override
@@ -789,9 +792,6 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get menu => 'Menu';
-
-  @override
-  String get myList => 'My List';
 
   @override
   String get schedule => 'Yayın akışı';
@@ -1767,7 +1767,8 @@ class AppLocalizationsTr extends AppLocalizations {
   String get signInToBuildYourList => 'Listeni oluşturmak için oturum aç';
 
   @override
-  String get signInToBuildYourListDesc => 'Save and track your favourite anime, manga, and novels.';
+  String get signInToBuildYourListDesc =>
+      'Save and track your favourite anime, manga, and novels.';
 
   @override
   String get titlesYouAddAppearHere => 'Eklediğin diziler burada görünür';
