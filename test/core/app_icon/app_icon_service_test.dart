@@ -100,7 +100,11 @@ void main() {
       () async {
         // The exact reported bug: an update changed which alias ships enabled,
         // so the pref still said 'classic' while the crescent was on screen.
-        await icons.select('classic');
+        // 'classic' is no longer offered, so the stale pref is written
+        // directly into the box (select() would refuse an unknown id).
+        await Hive.box(
+          AppIconService.boxName,
+        ).put('appIconId', 'classic');
         nativeSays('crescent');
         expect(await icons.reconciledId(), 'crescent');
         expect(
@@ -112,24 +116,29 @@ void main() {
     );
 
     test('an agreeing pref is left alone', () async {
-      await icons.select('classic');
-      nativeSays('classic');
-      expect(await icons.reconciledId(), 'classic');
-      expect(icons.selectedId, 'classic');
+      await icons.select('crescent');
+      nativeSays('crescent');
+      expect(await icons.reconciledId(), 'crescent');
+      expect(icons.selectedId, 'crescent');
     });
 
     test('an unreadable native side never clobbers a good pref', () async {
-      await icons.select('classic');
+      await icons.select('crescent');
       nativeSays(null);
-      expect(await icons.reconciledId(), 'classic');
-      expect(icons.selectedId, 'classic');
+      expect(await icons.reconciledId(), 'crescent');
+      expect(icons.selectedId, 'crescent');
     });
 
     test('an alias this build does not ship is ignored', () async {
-      await icons.select('classic');
+      // 'classic' is no longer offered, so the stale pref is written
+      // directly into the box; the pref falls back to the default, and an
+      // unknown native alias never rewrites it.
+      await Hive.box(
+        AppIconService.boxName,
+      ).put('appIconId', 'classic');
       nativeSays('some-removed-icon');
-      expect(await icons.reconciledId(), 'classic');
-      expect(icons.selectedId, 'classic');
+      expect(await icons.reconciledId(), 'crescent');
+      expect(icons.selectedId, 'crescent');
     });
   });
 }

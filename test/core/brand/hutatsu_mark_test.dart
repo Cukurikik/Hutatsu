@@ -16,6 +16,10 @@ import 'package:watch_app/features/onboarding/hutatsu_splash.dart';
 /// per contour keeps the sampling error far below the 0.05 tolerances used
 /// below (verified against analytic cubic-Bezier extrema computed from
 /// the SVG).
+///
+/// The crescent artwork itself uses only straight lines, so its bounds are
+/// exact from `getBounds()`; this helper survives for the cubic parser test
+/// below.
 Rect tightBounds(Path path, {int samples = 2001}) {
   var left = double.infinity;
   var top = double.infinity;
@@ -61,13 +65,14 @@ void main() {
       expect(p.getBounds(), const Rect.fromLTRB(0, 0, 14, 14));
     });
 
-    test('parses cubic curves (C) — the new mark requires them', () {
+    test('parses cubic curves (C) — the parser still supports them', () {
       // A straight-line trace of the same endpoints would bound at x=0;
       // the curve bows out to x=7.5 at t=0.5, which only cubicTo draws.
       // getBounds is exact for the straight-line endpoints (left/top/
       // bottom); only the curve's bow needs tight bounds, because
       // getBounds returns the control-point hull (right=10.0 here —
-      // CI run #11), not the curve.
+      // CI run #11), not the curve. The current artwork uses only M/L/Z,
+      // but a future curve must not silently straight-line.
       final p = HutatsuMark.parseMarkPath('M0,0 C10,0 10,10 0,10 Z');
       final b = p.getBounds();
       expect(b.left, 0);
@@ -110,8 +115,12 @@ void main() {
   });
 
   group('the mark itself', () {
-    test('both parts parse and are non-empty', () {
-      for (final p in [HutatsuMark.play, HutatsuMark.slash]) {
+    test('all three parts parse and are non-empty', () {
+      for (final p in [
+        HutatsuMark.crescent,
+        HutatsuMark.blade,
+        HutatsuMark.slash,
+      ]) {
         expect(p.getBounds().isEmpty, isFalse);
       }
     });
@@ -119,7 +128,8 @@ void main() {
     test('every part sits inside the box the painter scales from', () {
       const box = Rect.fromLTRB(0, 0, 512, 512);
       for (final entry in {
-        'play': HutatsuMark.play,
+        'crescent': HutatsuMark.crescent,
+        'blade': HutatsuMark.blade,
         'slash': HutatsuMark.slash,
       }.entries) {
         final b = entry.value.getBounds();
@@ -131,50 +141,49 @@ void main() {
       }
     });
 
-    test('the play triangle really is the SVG triangle', () {
-      // Exact endpoints from hutatsu-mark.svg: M72,100 ... L406,203 L72,397.
-      // getBounds is exact for those endpoints. Only the top edge needs
-      // tight bounds: getBounds returns the control-point hull, so it
-      // reports top=52.0 (the control point — CI run #11) while the drawn
-      // curve bottoms out at y≈60.72 (analytic minimum of the cubic
-      // C72,70 104,52 130,65, at t≈0.775). That value proves C was
-      // honoured, not straight-lined: a straight line through the control
-      // points would reach y=52.
-      final b = HutatsuMark.play.getBounds();
-      expect(b.left, 72);
-      expect(b.right, 406);
-      expect(b.bottom, 397);
-      expect(tightBounds(HutatsuMark.play).top, closeTo(60.72, 0.05));
+    test('the crescent really is the SVG crescent', () {
+      // Exact extrema of the traced crescent (M/L/Z only, so getBounds is
+      // exact — no control-point hull involved): leftmost L49.8,258.9,
+      // topmost L243.8,62.5, rightmost L432.7,262.7, bottommost L259.1,449.4.
+      // Computed from the traced master, not from the drawn pixels.
+      // Components are closeTo, not ==: Skia stores points as float32, so
+      // a non-integer coordinate such as 49.8 comes back a hair off the
+      // double literal (the printed Rects look identical — the difference
+      // is below print precision).
+      final b = HutatsuMark.crescent.getBounds();
+      expect(b.left, closeTo(49.8, 0.01));
+      expect(b.top, closeTo(62.5, 0.01));
+      expect(b.right, closeTo(432.7, 0.01));
+      expect(b.bottom, closeTo(449.4, 0.01));
+    });
+
+    test('the blade really is the SVG blade', () {
+      // L25.5,435.3 (left/bottom) … L404.0,171.6 (right/top).
+      final b = HutatsuMark.blade.getBounds();
+      expect(b.left, closeTo(25.5, 0.01));
+      expect(b.top, closeTo(171.6, 0.01));
+      expect(b.right, closeTo(404.0, 0.01));
+      expect(b.bottom, closeTo(435.5, 0.01));
     });
 
     test('the slash really is the SVG slash', () {
-      // getBounds is exact for the straight-line endpoints (left/top).
-      // Only the curve extrema need tight bounds: getBounds returns the
-      // control-point hull (right=466.0, bottom=434.0 — CI run #11). The
-      // drawn curves stop short of their control points: the outer curve
-      // C466,246 464,270 peaks at x≈458.11, and the lower curve
-      // C136,434 124,429 peaks at y≈430.20 (analytic cubic extrema).
+      // L220.3,268.6 … L486.4,87.7.
       final b = HutatsuMark.slash.getBounds();
-      final t = tightBounds(HutatsuMark.slash);
-      expect(b.left, 118);
-      expect(b.top, 230);
-      expect(t.right, closeTo(458.11, 0.05));
-      expect(t.bottom, closeTo(430.20, 0.05));
+      expect(b.left, closeTo(220.3, 0.01));
+      expect(b.top, closeTo(87.7, 0.01));
+      expect(b.right, closeTo(486.4, 0.01));
+      expect(b.bottom, closeTo(268.6, 0.01));
     });
 
-    test('the slash axis matches the artwork geometry', () {
-      // Slash runs ~(118,417) → ~(440,230): atan2(-187, 322) ≈ -30.1°.
-      expect(HutatsuMark.slashAngleDeg, closeTo(-30.1, 0.5));
-    });
-
-    test('the play gradient is the SVG diagonal gradient', () {
-      expect(HutatsuMark.playGradientStart, const Color(0xFFFF8A5C));
-      expect(HutatsuMark.playGradientEnd, const Color(0xFFFF2D55));
-      expect(HutatsuMark.playGradientStart, isNot(HutatsuMark.playGradientEnd));
+    test('the blade axis matches the artwork geometry', () {
+      // Blade runs ~(26.6,435.5) → ~(404.0,171.6): the traced master
+      // measures its axis at -35.1° off horizontal.
+      expect(HutatsuMark.bladeAngleDeg, closeTo(-35.1, 0.5));
     });
 
     test('paths are cached, not reparsed on every frame', () {
-      expect(identical(HutatsuMark.play, HutatsuMark.play), isTrue);
+      expect(identical(HutatsuMark.crescent, HutatsuMark.crescent), isTrue);
+      expect(identical(HutatsuMark.blade, HutatsuMark.blade), isTrue);
       expect(identical(HutatsuMark.slash, HutatsuMark.slash), isTrue);
     });
   });
@@ -183,17 +192,11 @@ void main() {
     Future<void> pumpSplash(
       WidgetTester tester, {
       required double progress,
-      ThemeData? theme,
-      Color? slashColor,
     }) async {
       await tester.pumpWidget(
         MaterialApp(
-          theme: theme,
           home: Scaffold(
-            body: HutatsuSplash(
-              progress: progress,
-              slashColor: slashColor,
-            ),
+            body: HutatsuSplash(progress: progress),
           ),
         ),
       );
@@ -202,40 +205,13 @@ void main() {
     testWidgets('renders without throwing at every stage of the animation', (
       tester,
     ) async {
+      // 0.35 is mid blade-throw (t < 0.60 draws the ghosts); 0.6 is the
+      // throw's end; 1.0 is the finished mark.
       for (final progress in [0.0, 0.05, 0.35, 0.6, 0.9, 1.0]) {
         await pumpSplash(tester, progress: progress);
         expect(find.byType(HutatsuSplash), findsOneWidget);
         expect(find.byWidgetPredicate(hutatsuPainterPaint), findsOneWidget);
       }
-    });
-
-    testWidgets('resolves the slash colour from the theme', (tester) async {
-      // Light theme → the SVG's own navy; dark theme → white, because navy
-      // on the dark splash background is nearly invisible.
-      await pumpSplash(
-        tester,
-        progress: 1.0,
-        theme: ThemeData.light(),
-      );
-      expect(find.byType(HutatsuSplash), findsOneWidget);
-      await pumpSplash(
-        tester,
-        progress: 1.0,
-        theme: ThemeData.dark(),
-      );
-      expect(find.byType(HutatsuSplash), findsOneWidget);
-    });
-
-    testWidgets('an explicit slash colour wins over the theme', (
-      tester,
-    ) async {
-      await pumpSplash(
-        tester,
-        progress: 1.0,
-        theme: ThemeData.dark(),
-        slashColor: HutatsuMark.slashDark,
-      );
-      expect(find.byType(HutatsuSplash), findsOneWidget);
     });
 
     testWidgets('the painter draws at every progress without throwing', (
@@ -254,18 +230,6 @@ void main() {
         );
         expect(find.byWidgetPredicate(hutatsuPainterPaint), findsOneWidget);
       }
-      // And with the light-theme slash colour.
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: CustomPaint(
-              size: const Size(220, 220),
-              painter: HutatsuPainter(1.0, HutatsuMark.slashDark),
-            ),
-          ),
-        ),
-      );
-      expect(find.byWidgetPredicate(hutatsuPainterPaint), findsOneWidget);
     });
   });
 }

@@ -35,33 +35,26 @@ class AppIconService {
   static const String _key = 'appIconId';
 
   /// The icon a fresh install shows — i.e. the alias that ships
-  /// `android:enabled="true"`. NOT the same thing as the option whose id
-  /// happens to be the string `'default'`: that id is the older Z-and-katana
-  /// mark and is persisted, so it can never be renamed — which is exactly why
-  /// the crescent got its own id rather than taking that slot. Anyone who had
-  /// picked an icon keeps the one they picked. Keep this in step with the
-  /// manifest and with `MainActivity.currentIconAlias()`'s fallback — all three
-  /// have to name the same icon, or the launcher shows one thing while Settings
-  /// claims another.
+  /// `android:enabled="true"`. Keep this in step with the manifest and with
+  /// `MainActivity.currentIconAlias()`'s fallback — all three have to name
+  /// the same icon, or the launcher shows one thing while Settings claims
+  /// another.
+  ///
+  /// The `'default'` and `'classic'` ids still exist in the native alias map
+  /// (persisted, never rename) but are no longer offered: since 9 Des 2026
+  /// every alias shows the same crescent artwork, so offering them would be
+  /// three identical choices under different labels. Anyone who had picked
+  /// one keeps the same artwork — [selectedId] falls back to [defaultId]
+  /// for an id this build no longer ships.
   static const String defaultId = 'crescent';
 
-  /// [defaultId] first — the picker leads with what a fresh install is
-  /// actually wearing.
+  /// The one mark Hutatsu ships. [defaultId] first — the picker leads with
+  /// what a fresh install is actually wearing.
   static const List<AppIconOption> options = [
     AppIconOption(
       id: 'crescent',
       label: 'Hutatsu',
       asset: 'assets/icon/preview_crescent.png',
-    ),
-    AppIconOption(
-      id: 'default',
-      label: 'Katana',
-      asset: 'assets/icon/preview_default.png',
-    ),
-    AppIconOption(
-      id: 'classic',
-      label: 'Classic',
-      asset: 'assets/icon/preview_classic.png',
     ),
   ];
 

@@ -4,49 +4,31 @@ import 'package:flutter/material.dart';
 
 import '../../core/brand/hutatsu_mark.dart';
 
-/// The mark being cut into existence: the play triangle is revealed in the
-/// cut's wake burning red, then cools to its orange→red gradient as the
-/// slash lands.
+/// The mark being cut into existence: the blade is thrown along its own axis,
+/// the crescent is revealed in its wake burning red, then cools to white as the
+/// red slash lands.
 ///
 /// Drawn rather than played back from frames. The paths are already geometry
 /// ([HutatsuMark]) and the glow is a `MaskFilter.blur` on the same draw call,
-/// so there is no sprite sheet in the APK and no `saveLayer` for the glow —
-/// the blur rides along with the fill.
-///
-/// This replaces `BankaiSplash`/`BankaiPainter` (crescent/blade/slash). The
-/// choreography is the same — reveal behind the cut, slash last, glint —
-/// minus the blade throw, which has no counterpart in the new mark.
-///
+/// so there is no sprite sheet in the APK and no `saveLayer` for the glow — the
+/// blur rides along with the fill.
 /// Reduced motion: this widget animates whatever [progress] it is given.
 /// Callers that own the controller ([SplashScreen]) pass `1.0` when
 /// `MediaQuery.disableAnimationsOf(context)` is true, so the finished mark
 /// appears at once instead of animating.
 class HutatsuSplash extends StatelessWidget {
-  const HutatsuSplash({super.key, required this.progress, this.size = 220, this.slashColor});
+  const HutatsuSplash({super.key, required this.progress, this.size = 220});
 
   /// 0 → nothing drawn, 1 → the finished mark. Drive it with a controller.
   final double progress;
   final double size;
 
-  /// The slash's fill. When null, resolved from the theme: white on a dark
-  /// background, the SVG's own navy ([HutatsuMark.slashDark]) on a light
-  /// one. The SVG's navy is nearly invisible on the app's dark splash
-  /// background (#0B0B0F), so it must never be used there blindly.
-  final Color? slashColor;
-
   @override
-  Widget build(BuildContext context) {
-    final slash =
-        slashColor ??
-        (Theme.of(context).brightness == Brightness.dark
-            ? Colors.white
-            : HutatsuMark.slashDark);
-    return SizedBox(
-      width: size,
-      height: size,
-      child: CustomPaint(painter: HutatsuPainter(progress, slash)),
-    );
-  }
+  Widget build(BuildContext context) => SizedBox(
+    width: size,
+    height: size,
+    child: CustomPaint(painter: HutatsuPainter(progress)),
+  );
 }
 
 double _ease(double t) => 1 - math.pow(1 - t, 3).toDouble();
@@ -57,17 +39,14 @@ double _seg(double t, double a, double b) =>
 /// pumping this through a RepaintBoundary and calling toImage() hangs the test
 /// binding.
 class HutatsuPainter extends CustomPainter {
-  HutatsuPainter(this.t, [this.slashColor = Colors.white]);
+  HutatsuPainter(this.t);
 
   final double t;
 
-  /// The slash's fill, resolved by [HutatsuSplash] from the theme.
-  /// Defaults to white: the splash background is dark.
-  final Color slashColor;
-
-  /// The energy colour. Deliberately the gradient's own red rather than a
+  /// The energy colour. Deliberately the artwork's own red rather than a
   /// dimmer "ember" — the brighter burn is what reads at splash size.
-  static const Color _energy = HutatsuMark.playGradientEnd;
+  static const Color _energy = Color(0xFFF80C19);
+  static const Color _slashRed = Color(0xFFF80C19);
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -77,38 +56,51 @@ class HutatsuPainter extends CustomPainter {
 
     final cut = _ease(_seg(t, 0.05, 0.55));
     final heat = 1 - _ease(_seg(t, 0.52, 0.98));
-    final rad = math.pi * HutatsuMark.slashAngleDeg / 180.0;
+    final rad = math.pi * HutatsuMark.bladeAngleDeg / 180.0;
+    final ux = math.cos(rad), uy = math.sin(rad);
 
-    // The gradient is the SVG's own (diagonal across the triangle's bounds,
-    // object bounding box), so the drawn triangle matches hutatsu-mark.svg.
-    final gradientPaint = Paint()
-      ..shader =
-          const LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [
-              HutatsuMark.playGradientStart,
-              HutatsuMark.playGradientEnd,
-            ],
-          ).createShader(HutatsuMark.play.getBounds());
-
-    // ── the play triangle, revealed behind the cut ─────────────────────────
+    // ── the crescent, revealed behind the cut ──────────────────────────────
     if (cut > 0) {
       canvas.save();
       _clipWake(canvas, cut, rad);
+      final body = Color.lerp(Colors.white, _energy, heat)!;
       if (heat > 0.02) {
         canvas.drawPath(
-          HutatsuMark.play,
+          HutatsuMark.crescent,
           Paint()
             ..color = _energy.withValues(alpha: (0.35 + 0.5 * heat).clamp(0, 1))
             ..maskFilter = MaskFilter.blur(BlurStyle.normal, 8 + 26 * heat),
         );
       }
-      canvas.drawPath(HutatsuMark.play, gradientPaint);
+      canvas.drawPath(HutatsuMark.crescent, Paint()..color = body);
       canvas.restore();
     }
 
-    // ── the slash: last in, and the last thing still glowing ───────────────
+    // ── the blade, thrown along its own axis with motion ghosts ────────────
+    if (t < 0.60) {
+      final travel = (_ease(_seg(t, 0.0, 0.55)) - 1.0) * 431;
+      const ghosts = <({double back, double alpha})>[
+        (back: 101, alpha: 0.10),
+        (back: 64, alpha: 0.18),
+        (back: 34, alpha: 0.30),
+        (back: 0, alpha: 1.0),
+      ];
+      final fadeIn = (t / 0.10 + 0.15).clamp(0.0, 1.0);
+      for (final g in ghosts) {
+        final d = travel - g.back;
+        canvas.save();
+        canvas.translate(ux * d, uy * d);
+        canvas.drawPath(
+          HutatsuMark.blade,
+          Paint()..color = Colors.white.withValues(alpha: g.alpha * fadeIn),
+        );
+        canvas.restore();
+      }
+    } else {
+      canvas.drawPath(HutatsuMark.blade, Paint()..color = Colors.white);
+    }
+
+    // ── the red slash: last in, and the last thing still glowing ───────────
     final sp = _ease(_seg(t, 0.28, 0.66));
     if (sp > 0) {
       canvas.save();
@@ -118,13 +110,13 @@ class HutatsuPainter extends CustomPainter {
         canvas.drawPath(
           HutatsuMark.slash,
           Paint()
-            ..color = slashColor.withValues(
+            ..color = _slashRed.withValues(
               alpha: (0.4 + 0.5 * flare).clamp(0, 1),
             )
             ..maskFilter = MaskFilter.blur(BlurStyle.normal, 10 + 20 * flare),
         );
       }
-      canvas.drawPath(HutatsuMark.slash, Paint()..color = slashColor);
+      canvas.drawPath(HutatsuMark.slash, Paint()..color = _slashRed);
       canvas.restore();
     }
 
@@ -147,7 +139,7 @@ class HutatsuPainter extends CustomPainter {
   }
 
   /// Clip to everything the cut has already passed — a half-plane whose edge is
-  /// perpendicular to the slash, sweeping along it.
+  /// perpendicular to the blade, sweeping along it.
   void _clipWake(Canvas canvas, double p, double rad) {
     canvas.translate(HutatsuMark.side / 2, HutatsuMark.side / 2);
     canvas.rotate(rad);
@@ -160,6 +152,5 @@ class HutatsuPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(HutatsuPainter old) =>
-      old.t != t || old.slashColor != slashColor;
+  bool shouldRepaint(HutatsuPainter old) => old.t != t;
 }
