@@ -1639,7 +1639,7 @@ class AppLocalizationsAr extends AppLocalizations {
       'أوقف Material You لتختار اللون بنفسك';
 
   @override
-  String get downloadsZangetsu => 'التنزيلات › Zangetsu';
+  String get downloadsZangetsu => 'التنزيلات › Hutatsu';
 
   @override
   String get removableDrive => 'وحدة تخزين قابلة للإزالة';
@@ -2730,7 +2730,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get noSourcesInThisRepo => 'لا توجد مصادر في هذا المستودع.';
 
   @override
-  String get zangetsuProviders => 'مزوّدات Zangetsu';
+  String get zangetsuProviders => 'مزوّدات Hutatsu';
 
   @override
   String get addRepo => 'إضافة مستودع';
@@ -2835,7 +2835,7 @@ class AppLocalizationsAr extends AppLocalizations {
       'افتح إعدادات هذا المصدر الخاصة (مثل الخادم واللغة)';
 
   @override
-  String get addZangetsuRepo => 'إضافة مستودع Zangetsu';
+  String get addZangetsuRepo => 'إضافة مستودع Hutatsu';
 
   @override
   String get theProviderWillBeRemovedFromYourInstalledSources =>
@@ -4196,7 +4196,7 @@ class AppLocalizationsAr extends AppLocalizations {
       'فشل النسخ الاحتياطي في السحابة. تحقق من اتصالك — إن استمر الفشل، فقد لا يكون مخزن النسخ الاحتياطي في السحابة مُهيّأً بعد.';
 
   @override
-  String get savedToDownloadsZangetsu => 'حُفظ في التنزيلات › Zangetsu';
+  String get savedToDownloadsZangetsu => 'حُفظ في التنزيلات › Hutatsu';
 
   @override
   String restoreFailed(String error) {
@@ -4442,7 +4442,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get lnreader => 'LNReader';
 
   @override
-  String get zangetsu => 'Zangetsu';
+  String get zangetsu => 'Hutatsu';
 
   @override
   String get cloudStream => 'CloudStream';

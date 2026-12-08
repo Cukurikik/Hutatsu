@@ -1635,7 +1635,7 @@ class AppLocalizationsIt extends AppLocalizations {
       'Disattiva Material You per scegliere un colore tu';
 
   @override
-  String get downloadsZangetsu => 'Download › Zangetsu';
+  String get downloadsZangetsu => 'Download › Hutatsu';
 
   @override
   String get removableDrive => 'Unità rimovibile';
@@ -2734,7 +2734,7 @@ class AppLocalizationsIt extends AppLocalizations {
   String get noSourcesInThisRepo => 'Nessuna sorgente in questo repo.';
 
   @override
-  String get zangetsuProviders => 'Provider Zangetsu';
+  String get zangetsuProviders => 'Provider Hutatsu';
 
   @override
   String get addRepo => 'Aggiungi repo';
@@ -2843,7 +2843,7 @@ class AppLocalizationsIt extends AppLocalizations {
       'Apri le impostazioni proprie di questa sorgente (es. server, lingua)';
 
   @override
-  String get addZangetsuRepo => 'Aggiungi repo Zangetsu';
+  String get addZangetsuRepo => 'Aggiungi repo Hutatsu';
 
   @override
   String get theProviderWillBeRemovedFromYourInstalledSources =>
@@ -4181,7 +4181,7 @@ class AppLocalizationsIt extends AppLocalizations {
       'Il backup sul cloud non è riuscito. Verifica di essere online: se il problema persiste, l\'archivio di backup sul cloud potrebbe non essere ancora configurato.';
 
   @override
-  String get savedToDownloadsZangetsu => 'Salvato in Download › Zangetsu';
+  String get savedToDownloadsZangetsu => 'Salvato in Download › Hutatsu';
 
   @override
   String restoreFailed(String error) {
@@ -4429,7 +4429,7 @@ class AppLocalizationsIt extends AppLocalizations {
   String get lnreader => 'LNReader';
 
   @override
-  String get zangetsu => 'Zangetsu';
+  String get zangetsu => 'Hutatsu';
 
   @override
   String get cloudStream => 'Flusso di nuvole';

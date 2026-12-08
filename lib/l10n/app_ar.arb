@@ -528,7 +528,7 @@
 	"cardsFadeInAsYouScroll": "تتلاشى البطاقات للداخل أثناء التمرير",
 	"animationStyle": "نمط الحركة",
 	"turnOffMaterialYouToPickAColourYourself": "أوقف Material You لتختار اللون بنفسك",
-	"downloadsZangetsu": "التنزيلات › Zangetsu",
+	"downloadsZangetsu": "التنزيلات › Hutatsu",
 	"removableDrive": "وحدة تخزين قابلة للإزالة",
 	"chooseFolder": "اختر مجلدًا…",
 	"resetToDefault": "إعادة التعيين إلى الافتراضي",
@@ -852,7 +852,7 @@
 	"addNovelRepo": "إضافة مستودع روايات",
 	"removeRepository": "إزالة المستودع",
 	"noSourcesInThisRepo": "لا توجد مصادر في هذا المستودع.",
-	"zangetsuProviders": "مزوّدات Zangetsu",
+	"zangetsuProviders": "مزوّدات Hutatsu",
 	"addRepo": "إضافة مستودع",
 	"noProvidersInstalled": "لا توجد مزوّدات مثبّتة.",
 	"noSourcesInThisRepoYet": "لا توجد مصادر في هذا المستودع بعد.",
@@ -891,7 +891,7 @@
 	"resetToDefaults": "إعادة التعيين إلى الافتراضيات",
 	"providerSettings": "إعدادات المزوّد",
 	"openThisSourceSOwnSettingsEGServerLanguage": "افتح إعدادات هذا المصدر الخاصة (مثل الخادم واللغة)",
-	"addZangetsuRepo": "إضافة مستودع Zangetsu",
+	"addZangetsuRepo": "إضافة مستودع Hutatsu",
 	"theProviderWillBeRemovedFromYourInstalledSources": "سيُزال المزوّد من مصادرك المثبّتة.",
 	"addMihonRepo": "إضافة مستودع Mihon",
 	"noMihonReposAddedYetNTapAddMihonRepoToAddOne": "لم تُضَف أي مستودعات Mihon بعد.\nاضغط «إضافة مستودع Mihon» لإضافة واحد.",
@@ -1795,7 +1795,7 @@
 		}
 	},
 	"cloudBackupFailed": "فشل النسخ الاحتياطي في السحابة. تحقق من اتصالك — إن استمر الفشل، فقد لا يكون مخزن النسخ الاحتياطي في السحابة مُهيّأً بعد.",
-	"savedToDownloadsZangetsu": "حُفظ في التنزيلات › Zangetsu",
+	"savedToDownloadsZangetsu": "حُفظ في التنزيلات › Hutatsu",
 	"restoreFailed": "فشلت الاستعادة: {error}",
 	"@restoreFailed": {
 		"placeholders": {
@@ -1979,7 +1979,7 @@
 	"aniyomi": "Aniyomi",
 	"mihon": "Mihon",
 	"lnreader": "LNReader",
-	"zangetsu": "Zangetsu",
+	"zangetsu": "Hutatsu",
 	"cloudStream": "CloudStream",
 	"installedCount": "{count} مثبَّتة",
 	"@installedCount": {

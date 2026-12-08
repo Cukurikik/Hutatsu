@@ -508,7 +508,7 @@
 	"cardsFadeInAsYouScroll": "Les cartes apparaissent en scrollant",
 	"animationStyle": "Style d’animation",
 	"turnOffMaterialYouToPickAColourYourself": "Désactive Material You pour choisir une couleur toi-même",
-	"downloadsZangetsu": "Téléchargements › Zangetsu",
+	"downloadsZangetsu": "Téléchargements › Hutatsu",
 	"removableDrive": "Disque amovible",
 	"chooseFolder": "Choisir un dossier…",
 	"resetToDefault": "Réinitialiser",
@@ -827,7 +827,7 @@
 	"addNovelRepo": "Ajouter un dépôt de romans",
 	"removeRepository": "Retirer le dépôt",
 	"noSourcesInThisRepo": "Aucune source dans ce dépôt.",
-	"zangetsuProviders": "Fournisseurs Zangetsu",
+	"zangetsuProviders": "Fournisseurs Hutatsu",
 	"addRepo": "Ajouter un dépôt",
 	"noProvidersInstalled": "Aucun fournisseur installé.",
 	"noSourcesInThisRepoYet": "Pas encore de sources dans ce dépôt.",
@@ -866,7 +866,7 @@
 	"resetToDefaults": "Réinitialiser",
 	"providerSettings": "Réglages du fournisseur",
 	"openThisSourceSOwnSettingsEGServerLanguage": "Ouvre les réglages propres de cette source (ex. serveur, langue)",
-	"addZangetsuRepo": "Ajouter un dépôt Zangetsu",
+	"addZangetsuRepo": "Ajouter un dépôt Hutatsu",
 	"theProviderWillBeRemovedFromYourInstalledSources": "Le fournisseur sera retiré de tes sources installées.",
 	"addMihonRepo": "Ajouter un dépôt Mihon",
 	"noMihonReposAddedYetNTapAddMihonRepoToAddOne": "Pas encore de dépôts Mihon.\\nTape « Ajouter un dépôt Mihon » pour en ajouter un.",
@@ -1722,7 +1722,7 @@
 		}
 	},
 	"cloudBackupFailed": "La sauvegarde dans le cloud a échoué. Vérifiez votre connexion internet ; si l’échec persiste, il se peut que le service de sauvegarde dans le cloud ne soit pas encore configuré.",
-	"savedToDownloadsZangetsu": "Enregistré dans Téléchargements › Zangetsu",
+	"savedToDownloadsZangetsu": "Enregistré dans Téléchargements › Hutatsu",
 	"restoreFailed": "Échec de la restauration : {error}",
 	"@restoreFailed": {
 		"placeholders": {
@@ -1906,7 +1906,7 @@
 	"aniyomi": "Aniyomi",
 	"mihon": "Mihon",
 	"lnreader": "Lecteur LN",
-	"zangetsu": "Zangetsu",
+	"zangetsu": "Hutatsu",
 	"cloudStream": "Flux cloud",
 	"installedCount": "{count} installé",
 	"@installedCount": {

@@ -3126,7 +3126,7 @@ abstract class AppLocalizations {
   /// No description provided for @downloadsZangetsu.
   ///
   /// In en, this message translates to:
-  /// **'Downloads › Zangetsu'**
+  /// **'Downloads › Hutatsu'**
   String get downloadsZangetsu;
 
   /// No description provided for @removableDrive.
@@ -5209,7 +5209,7 @@ abstract class AppLocalizations {
   /// No description provided for @zangetsuProviders.
   ///
   /// In en, this message translates to:
-  /// **'Zangetsu providers'**
+  /// **'Hutatsu providers'**
   String get zangetsuProviders;
 
   /// No description provided for @addRepo.
@@ -5401,7 +5401,7 @@ abstract class AppLocalizations {
   /// No description provided for @addZangetsuRepo.
   ///
   /// In en, this message translates to:
-  /// **'Add Zangetsu repo'**
+  /// **'Add Hutatsu repo'**
   String get addZangetsuRepo;
 
   /// No description provided for @theProviderWillBeRemovedFromYourInstalledSources.
@@ -7537,7 +7537,7 @@ abstract class AppLocalizations {
   /// No description provided for @savedToDownloadsZangetsu.
   ///
   /// In en, this message translates to:
-  /// **'Saved to Downloads › Zangetsu'**
+  /// **'Saved to Downloads › Hutatsu'**
   String get savedToDownloadsZangetsu;
 
   /// No description provided for @restoreFailed.
@@ -7927,7 +7927,7 @@ abstract class AppLocalizations {
   /// No description provided for @zangetsu.
   ///
   /// In en, this message translates to:
-  /// **'Zangetsu'**
+  /// **'Hutatsu'**
   String get zangetsu;
 
   /// No description provided for @cloudStream.

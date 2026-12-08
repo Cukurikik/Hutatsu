@@ -114,7 +114,7 @@ class _CommunitySheetState extends State<_CommunitySheet> {
                 const SizedBox(width: 14),
                 Expanded(
                   child: Text(
-                    'Join the Zangetsu community',
+                    'Join the Hutatsu community',
                     style: AppText.headline.copyWith(
                       color: AppColors.textPrimary,
                       fontWeight: FontWeight.w700,
@@ -135,7 +135,7 @@ class _CommunitySheetState extends State<_CommunitySheet> {
             _linkButton(
               context,
               icon: Icons.send_rounded,
-              label: 'Telegram  ·  @ZangetsuStream',
+              label: 'Telegram',
               color: const Color(0xFF229ED9),
               url: _telegramUrl,
               autofocus: isTv, // first button gets D-pad focus on TV

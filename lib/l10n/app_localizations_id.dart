@@ -1635,7 +1635,7 @@ class AppLocalizationsId extends AppLocalizations {
       'Matikan Material You untuk memilih warna sendiri';
 
   @override
-  String get downloadsZangetsu => 'Unduhan › Zangetsu';
+  String get downloadsZangetsu => 'Unduhan › Hutatsu';
 
   @override
   String get removableDrive => 'Drive yang bisa dilepas';
@@ -2732,7 +2732,7 @@ class AppLocalizationsId extends AppLocalizations {
   String get noSourcesInThisRepo => 'Tidak ada sumber di repo ini.';
 
   @override
-  String get zangetsuProviders => 'Penyedia Zangetsu';
+  String get zangetsuProviders => 'Penyedia Hutatsu';
 
   @override
   String get addRepo => 'Tambah repo';
@@ -2840,7 +2840,7 @@ class AppLocalizationsId extends AppLocalizations {
       'Buka pengaturan milik sumber ini (mis. server, bahasa)';
 
   @override
-  String get addZangetsuRepo => 'Tambah repo Zangetsu';
+  String get addZangetsuRepo => 'Tambah repo Hutatsu';
 
   @override
   String get theProviderWillBeRemovedFromYourInstalledSources =>
@@ -4174,7 +4174,7 @@ class AppLocalizationsId extends AppLocalizations {
       'Cadangan cloud gagal. Pastikan kamu online — kalau terus gagal, penyimpanan cadangan cloud mungkin belum disiapkan.';
 
   @override
-  String get savedToDownloadsZangetsu => 'Disimpan ke Unduhan › Zangetsu';
+  String get savedToDownloadsZangetsu => 'Disimpan ke Unduhan › Hutatsu';
 
   @override
   String restoreFailed(String error) {
@@ -4420,7 +4420,7 @@ class AppLocalizationsId extends AppLocalizations {
   String get lnreader => 'LNReader';
 
   @override
-  String get zangetsu => 'Zangetsu';
+  String get zangetsu => 'Hutatsu';
 
   @override
   String get cloudStream => 'CloudStream';

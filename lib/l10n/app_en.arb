@@ -605,7 +605,7 @@
 	"cardsFadeInAsYouScroll": "Cards fade in as you scroll",
 	"animationStyle": "Animation style",
 	"turnOffMaterialYouToPickAColourYourself": "Turn off Material You to pick a colour yourself",
-	"downloadsZangetsu": "Downloads › Zangetsu",
+	"downloadsZangetsu": "Downloads › Hutatsu",
 	"removableDrive": "Removable drive",
 	"chooseFolder": "Choose folder…",
 	"resetToDefault": "Reset to default",
@@ -953,7 +953,7 @@
 	"addNovelRepo": "Add novel repo",
 	"removeRepository": "Remove repository",
 	"noSourcesInThisRepo": "No sources in this repo.",
-	"zangetsuProviders": "Zangetsu providers",
+	"zangetsuProviders": "Hutatsu providers",
 	"addRepo": "Add repo",
 	"noProvidersInstalled": "No providers installed.",
 	"noSourcesInThisRepoYet": "No sources in this repo yet.",
@@ -992,7 +992,7 @@
 	"resetToDefaults": "Reset to defaults",
 	"providerSettings": "Provider settings",
 	"openThisSourceSOwnSettingsEGServerLanguage": "Open this source's own settings (e.g. server, language)",
-	"addZangetsuRepo": "Add Zangetsu repo",
+	"addZangetsuRepo": "Add Hutatsu repo",
 	"theProviderWillBeRemovedFromYourInstalledSources": "The provider will be removed from your installed sources.",
 	"addMihonRepo": "Add Mihon repo",
 	"noMihonReposAddedYetNTapAddMihonRepoToAddOne": "No Mihon repos added yet.\\nTap \"Add Mihon repo\" to add one.",
@@ -1944,7 +1944,7 @@
 		}
 	},
 	"cloudBackupFailed": "Cloud backup failed. Check you're online — if it keeps failing, the cloud backup store may not be set up yet.",
-	"savedToDownloadsZangetsu": "Saved to Downloads › Zangetsu",
+	"savedToDownloadsZangetsu": "Saved to Downloads › Hutatsu",
 	"restoreFailed": "Restore failed: {error}",
 	"@restoreFailed": {
 		"placeholders": {
@@ -2132,7 +2132,7 @@
 	"aniyomi": "Aniyomi",
 	"mihon": "Mihon",
 	"lnreader": "LNReader",
-	"zangetsu": "Zangetsu",
+	"zangetsu": "Hutatsu",
 	"cloudStream": "CloudStream",
 	"installedCount": "{count} installed",
 	"@installedCount": {

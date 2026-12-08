@@ -1635,7 +1635,7 @@ class AppLocalizationsDe extends AppLocalizations {
       'Material You aus, um selbst eine Farbe zu wählen';
 
   @override
-  String get downloadsZangetsu => 'Downloads › Zangetsu';
+  String get downloadsZangetsu => 'Downloads › Hutatsu';
 
   @override
   String get removableDrive => 'Wechseldatenträger';
@@ -2733,7 +2733,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get noSourcesInThisRepo => 'Keine Quellen in diesem Repo.';
 
   @override
-  String get zangetsuProviders => 'Zangetsu-Anbieter';
+  String get zangetsuProviders => 'Hutatsu-Anbieter';
 
   @override
   String get addRepo => 'Repo hinzufügen';
@@ -2840,7 +2840,7 @@ class AppLocalizationsDe extends AppLocalizations {
       'Eigene Einstellungen dieser Quelle öffnen (z. B. Server, Sprache)';
 
   @override
-  String get addZangetsuRepo => 'Zangetsu-Repo hinzufügen';
+  String get addZangetsuRepo => 'Hutatsu-Repo hinzufügen';
 
   @override
   String get theProviderWillBeRemovedFromYourInstalledSources =>
@@ -4189,7 +4189,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get savedToDownloadsZangetsu =>
-      'Unter Downloads gespeichert › Zangetsu';
+      'Unter Downloads gespeichert › Hutatsu';
 
   @override
   String restoreFailed(String error) {
@@ -4437,7 +4437,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get lnreader => 'LNReader';
 
   @override
-  String get zangetsu => 'Zangetsu';
+  String get zangetsu => 'Hutatsu';
 
   @override
   String get cloudStream => 'Cloudstream';

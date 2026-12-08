@@ -528,7 +528,7 @@
 	"cardsFadeInAsYouScroll": "Os cartões aparecem suavemente ao rolar",
 	"animationStyle": "Estilo de animação",
 	"turnOffMaterialYouToPickAColourYourself": "Desligue o Material You para escolher uma cor manualmente",
-	"downloadsZangetsu": "Downloads › Zangetsu",
+	"downloadsZangetsu": "Downloads › Hutatsu",
 	"removableDrive": "Unidade removível",
 	"chooseFolder": "Escolher pasta…",
 	"resetToDefault": "Redefinir para o padrão",
@@ -852,7 +852,7 @@
 	"addNovelRepo": "Adicionar repo de novelas",
 	"removeRepository": "Remover repositório",
 	"noSourcesInThisRepo": "Nenhuma fonte neste repo.",
-	"zangetsuProviders": "Provedores do Zangetsu",
+	"zangetsuProviders": "Provedores do Hutatsu",
 	"addRepo": "Adicionar repo",
 	"noProvidersInstalled": "Nenhum provedor instalado.",
 	"noSourcesInThisRepoYet": "Ainda não há fontes neste repo.",
@@ -891,7 +891,7 @@
 	"resetToDefaults": "Redefinir para os padrões",
 	"providerSettings": "Configurações do provedor",
 	"openThisSourceSOwnSettingsEGServerLanguage": "Abrir as configurações próprias desta fonte (ex.: servidor, idioma)",
-	"addZangetsuRepo": "Adicionar repo do Zangetsu",
+	"addZangetsuRepo": "Adicionar repo do Hutatsu",
 	"theProviderWillBeRemovedFromYourInstalledSources": "O provedor será removido das suas fontes instaladas.",
 	"addMihonRepo": "Adicionar repo do Mihon",
 	"noMihonReposAddedYetNTapAddMihonRepoToAddOne": "Nenhum repo do Mihon adicionado ainda.\\nToque em \"Adicionar repo do Mihon\" para adicionar um.",
@@ -1795,7 +1795,7 @@
 		}
 	},
 	"cloudBackupFailed": "O backup na nuvem falhou. Verifique se você está online — se continuar falhando, o armazenamento de backup na nuvem ainda pode não estar configurado.",
-	"savedToDownloadsZangetsu": "Salvo em Downloads › Zangetsu",
+	"savedToDownloadsZangetsu": "Salvo em Downloads › Hutatsu",
 	"restoreFailed": "Falha na restauração: {error}",
 	"@restoreFailed": {
 		"placeholders": {
@@ -1979,7 +1979,7 @@
 	"aniyomi": "Aniyomi",
 	"mihon": "Mihon",
 	"lnreader": "LNReader",
-	"zangetsu": "Zangetsu",
+	"zangetsu": "Hutatsu",
 	"cloudStream": "CloudStream",
 	"installedCount": "{count} instaladas",
 	"@installedCount": {

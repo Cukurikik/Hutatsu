@@ -508,7 +508,7 @@
 	"cardsFadeInAsYouScroll": "Las tarjetas aparecen al hacer scroll",
 	"animationStyle": "Estilo de animación",
 	"turnOffMaterialYouToPickAColourYourself": "Desactiva Material You para elegir un color tú",
-	"downloadsZangetsu": "Descargas › Zangetsu",
+	"downloadsZangetsu": "Descargas › Hutatsu",
 	"removableDrive": "Unidad extraíble",
 	"chooseFolder": "Elegir carpeta…",
 	"resetToDefault": "Restablecer predeterminado",
@@ -827,7 +827,7 @@
 	"addNovelRepo": "Añadir repo de novelas",
 	"removeRepository": "Quitar repositorio",
 	"noSourcesInThisRepo": "No hay fuentes en este repo.",
-	"zangetsuProviders": "Proveedores Zangetsu",
+	"zangetsuProviders": "Proveedores Hutatsu",
 	"addRepo": "Añadir repo",
 	"noProvidersInstalled": "No hay proveedores instalados.",
 	"noSourcesInThisRepoYet": "Aún no hay fuentes en este repo.",
@@ -866,7 +866,7 @@
 	"resetToDefaults": "Restablecer predeterminados",
 	"providerSettings": "Ajustes del proveedor",
 	"openThisSourceSOwnSettingsEGServerLanguage": "Abre los ajustes propios de esta fuente (p. ej. servidor, idioma)",
-	"addZangetsuRepo": "Añadir repo Zangetsu",
+	"addZangetsuRepo": "Añadir repo Hutatsu",
 	"theProviderWillBeRemovedFromYourInstalledSources": "El proveedor se quitará de tus fuentes instaladas.",
 	"addMihonRepo": "Añadir repo Mihon",
 	"noMihonReposAddedYetNTapAddMihonRepoToAddOne": "Aún no hay repos Mihon.\\nToca «Añadir repo Mihon» para añadir uno.",
@@ -1722,7 +1722,7 @@
 		}
 	},
 	"cloudBackupFailed": "La copia de seguridad en la nube falló. Comprueba que estás conectado a internet; si sigue fallando, es posible que el servicio de copia de seguridad en la nube aún no esté configurado.",
-	"savedToDownloadsZangetsu": "Guardado en Descargas › Zangetsu",
+	"savedToDownloadsZangetsu": "Guardado en Descargas › Hutatsu",
 	"restoreFailed": "Error al restaurar: {error}",
 	"@restoreFailed": {
 		"placeholders": {
@@ -1906,7 +1906,7 @@
 	"aniyomi": "Aniyomi",
 	"mihon": "Mihón",
 	"lnreader": "Lector de LN",
-	"zangetsu": "Zangetsu",
+	"zangetsu": "Hutatsu",
 	"cloudStream": "Flujo de nube",
 	"installedCount": "{count} instalado",
 	"@installedCount": {

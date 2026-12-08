@@ -1639,7 +1639,7 @@ class AppLocalizationsTr extends AppLocalizations {
       'Kendi rengini seçmek için Material You\'u kapat';
 
   @override
-  String get downloadsZangetsu => 'İndirilenler › Zangetsu';
+  String get downloadsZangetsu => 'İndirilenler › Hutatsu';
 
   @override
   String get removableDrive => 'Çıkarılabilir sürücü';
@@ -2730,7 +2730,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get noSourcesInThisRepo => 'Bu depoda kaynak yok.';
 
   @override
-  String get zangetsuProviders => 'Zangetsu sağlayıcıları';
+  String get zangetsuProviders => 'Hutatsu sağlayıcıları';
 
   @override
   String get addRepo => 'Depo ekle';
@@ -2837,7 +2837,7 @@ class AppLocalizationsTr extends AppLocalizations {
       'Bu kaynağın kendi ayarlarını aç (örn. sunucu, dil)';
 
   @override
-  String get addZangetsuRepo => 'Zangetsu deposu ekle';
+  String get addZangetsuRepo => 'Hutatsu deposu ekle';
 
   @override
   String get theProviderWillBeRemovedFromYourInstalledSources =>
@@ -4170,7 +4170,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get savedToDownloadsZangetsu =>
-      'İndirilenler › Zangetsu\'ya kaydedildi';
+      'İndirilenler › Hutatsu\'ya kaydedildi';
 
   @override
   String restoreFailed(String error) {
@@ -4417,7 +4417,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get lnreader => 'LNReader';
 
   @override
-  String get zangetsu => 'Zangetsu';
+  String get zangetsu => 'Hutatsu';
 
   @override
   String get cloudStream => 'CloudStream';

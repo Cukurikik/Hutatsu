@@ -508,7 +508,7 @@
 	"cardsFadeInAsYouScroll": "滚动时卡片淡入",
 	"animationStyle": "动画风格",
 	"turnOffMaterialYouToPickAColourYourself": "关闭 Material You 后可自选颜色",
-	"downloadsZangetsu": "下载 › 斩月",
+	"downloadsZangetsu": "下载 › Hutatsu",
 	"removableDrive": "可移动存储",
 	"chooseFolder": "选择文件夹…",
 	"resetToDefault": "恢复默认",
@@ -827,7 +827,7 @@
 	"addNovelRepo": "添加小说仓库",
 	"removeRepository": "移除仓库",
 	"noSourcesInThisRepo": "此仓库中没有来源。",
-	"zangetsuProviders": "Zangetsu 扩展",
+	"zangetsuProviders": "Hutatsu 扩展",
 	"addRepo": "添加仓库",
 	"noProvidersInstalled": "尚未安装扩展。",
 	"noSourcesInThisRepoYet": "此仓库中还没有来源。",
@@ -866,7 +866,7 @@
 	"resetToDefaults": "恢复默认",
 	"providerSettings": "扩展设置",
 	"openThisSourceSOwnSettingsEGServerLanguage": "打开此来源自己的设置（如服务器、语言）",
-	"addZangetsuRepo": "添加 Zangetsu 仓库",
+	"addZangetsuRepo": "添加 Hutatsu 仓库",
 	"theProviderWillBeRemovedFromYourInstalledSources": "该扩展将从已安装来源中移除。",
 	"addMihonRepo": "添加 Mihon 仓库",
 	"noMihonReposAddedYetNTapAddMihonRepoToAddOne": "尚未添加 Mihon 仓库。\\n点按「添加 Mihon 仓库」来添加。",
@@ -1722,7 +1722,7 @@
 		}
 	},
 	"cloudBackupFailed": "云备份失败。请检查您的网络连接是否正常——如果备份持续失败，则可能是云备份存储尚未设置完成。",
-	"savedToDownloadsZangetsu": "已保存至下载 › 斩月",
+	"savedToDownloadsZangetsu": "已保存至下载 › Hutatsu",
 	"restoreFailed": "恢复失败： {error}",
 	"@restoreFailed": {
 		"placeholders": {
@@ -1906,7 +1906,7 @@
 	"aniyomi": "阿尼约米",
 	"mihon": "米洪",
 	"lnreader": "LNReader",
-	"zangetsu": "斩月",
+	"zangetsu": "Hutatsu",
 	"cloudStream": "云流",
 	"installedCount": "已安装{count} ",
 	"@installedCount": {

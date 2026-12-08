@@ -280,7 +280,7 @@ void main() {
     await pump(tester);
     expect(find.text('Browse on phone, play on TV'), findsOneWidget);
     expect(find.byTooltip('Search'), findsOneWidget);
-    expect(find.text('Browsing Zangetsu'), findsOneWidget);
+    expect(find.text('Browsing Hutatsu'), findsOneWidget);
     await pump(tester, state: playing);
     expect(find.text('Browse on phone, play on TV'), findsNothing);
     expect(find.byTooltip('Search'), findsNothing);

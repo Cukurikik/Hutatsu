@@ -535,7 +535,7 @@
 	"cardsFadeInAsYouScroll": "Kartu memudar saat kamu menggulir",
 	"animationStyle": "Gaya animasi",
 	"turnOffMaterialYouToPickAColourYourself": "Matikan Material You untuk memilih warna sendiri",
-	"downloadsZangetsu": "Unduhan › Zangetsu",
+	"downloadsZangetsu": "Unduhan › Hutatsu",
 	"removableDrive": "Drive yang bisa dilepas",
 	"chooseFolder": "Pilih folder…",
 	"resetToDefault": "Atur ke bawaan",
@@ -861,7 +861,7 @@
 	"addNovelRepo": "Tambah repo novel",
 	"removeRepository": "Copot repositori",
 	"noSourcesInThisRepo": "Tidak ada sumber di repo ini.",
-	"zangetsuProviders": "Penyedia Zangetsu",
+	"zangetsuProviders": "Penyedia Hutatsu",
 	"addRepo": "Tambah repo",
 	"noProvidersInstalled": "Belum ada penyedia terpasang.",
 	"noSourcesInThisRepoYet": "Belum ada sumber di repo ini.",
@@ -900,7 +900,7 @@
 	"resetToDefaults": "Atur ke bawaan",
 	"providerSettings": "Pengaturan penyedia",
 	"openThisSourceSOwnSettingsEGServerLanguage": "Buka pengaturan milik sumber ini (mis. server, bahasa)",
-	"addZangetsuRepo": "Tambah repo Zangetsu",
+	"addZangetsuRepo": "Tambah repo Hutatsu",
 	"theProviderWillBeRemovedFromYourInstalledSources": "Penyedia akan dicopot dari sumber terpasangmu.",
 	"addMihonRepo": "Tambah repo Mihon",
 	"noMihonReposAddedYetNTapAddMihonRepoToAddOne": "Belum ada repo Mihon ditambahkan.\\nKetuk \"Tambah repo Mihon\" untuk menambahnya.",
@@ -1804,7 +1804,7 @@
 		}
 	},
 	"cloudBackupFailed": "Cadangan cloud gagal. Pastikan kamu online — kalau terus gagal, penyimpanan cadangan cloud mungkin belum disiapkan.",
-	"savedToDownloadsZangetsu": "Disimpan ke Unduhan › Zangetsu",
+	"savedToDownloadsZangetsu": "Disimpan ke Unduhan › Hutatsu",
 	"restoreFailed": "Pemulihan gagal: {error}",
 	"@restoreFailed": {
 		"placeholders": {
@@ -1988,7 +1988,7 @@
 	"aniyomi": "Aniyomi",
 	"mihon": "Mihon",
 	"lnreader": "LNReader",
-	"zangetsu": "Zangetsu",
+	"zangetsu": "Hutatsu",
 	"cloudStream": "CloudStream",
 	"installedCount": "{count} terpasang",
 	"@installedCount": {

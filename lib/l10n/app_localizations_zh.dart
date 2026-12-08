@@ -1581,7 +1581,7 @@ class AppLocalizationsZh extends AppLocalizations {
       '关闭 Material You 后可自选颜色';
 
   @override
-  String get downloadsZangetsu => '下载 › 斩月';
+  String get downloadsZangetsu => '下载 › Hutatsu';
 
   @override
   String get removableDrive => '可移动存储';
@@ -2646,7 +2646,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get noSourcesInThisRepo => '此仓库中没有来源。';
 
   @override
-  String get zangetsuProviders => 'Zangetsu 扩展';
+  String get zangetsuProviders => 'Hutatsu 扩展';
 
   @override
   String get addRepo => '添加仓库';
@@ -2745,7 +2745,7 @@ class AppLocalizationsZh extends AppLocalizations {
       '打开此来源自己的设置（如服务器、语言）';
 
   @override
-  String get addZangetsuRepo => '添加 Zangetsu 仓库';
+  String get addZangetsuRepo => '添加 Hutatsu 仓库';
 
   @override
   String get theProviderWillBeRemovedFromYourInstalledSources =>
@@ -4049,7 +4049,7 @@ class AppLocalizationsZh extends AppLocalizations {
       '云备份失败。请检查您的网络连接是否正常——如果备份持续失败，则可能是云备份存储尚未设置完成。';
 
   @override
-  String get savedToDownloadsZangetsu => '已保存至下载 › 斩月';
+  String get savedToDownloadsZangetsu => '已保存至下载 › Hutatsu';
 
   @override
   String restoreFailed(String error) {
@@ -4282,7 +4282,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get lnreader => 'LNReader';
 
   @override
-  String get zangetsu => '斩月';
+  String get zangetsu => 'Hutatsu';
 
   @override
   String get cloudStream => '云流';
@@ -7362,7 +7362,7 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
       '關閉 Material You 後可自選顏色';
 
   @override
-  String get downloadsZangetsu => '下載 › 斬月';
+  String get downloadsZangetsu => '下載 › Hutatsu';
 
   @override
   String get removableDrive => '可移除磁碟';
@@ -8336,7 +8336,7 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get noSourcesInThisRepo => '此儲庫中沒有來源。';
 
   @override
-  String get zangetsuProviders => 'Zangetsu 擴充套件';
+  String get zangetsuProviders => 'Hutatsu 擴充套件';
 
   @override
   String get addRepo => '新增儲庫';
@@ -8435,7 +8435,7 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
       '開啟此來源自己的設定（如伺服器、語言）';
 
   @override
-  String get addZangetsuRepo => '新增 Zangetsu 儲庫';
+  String get addZangetsuRepo => '新增 Hutatsu 儲庫';
 
   @override
   String get theProviderWillBeRemovedFromYourInstalledSources =>
@@ -9563,7 +9563,7 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
       '雲端備份失敗。請檢查您的網路連線是否正常—如果備份持續失敗，則可能是雲端備份儲存尚未設定完成。';
 
   @override
-  String get savedToDownloadsZangetsu => '已儲存至下載 › 斬月';
+  String get savedToDownloadsZangetsu => '已儲存至下載 › Hutatsu';
 
   @override
   String restoreFailed(String error) {
@@ -9789,7 +9789,7 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get lnreader => 'LNReader';
 
   @override
-  String get zangetsu => '斬月';
+  String get zangetsu => 'Hutatsu';
 
   @override
   String get cloudStream => '雲端';

@@ -508,7 +508,7 @@
 	"cardsFadeInAsYouScroll": "スクロールに合わせてカードがフェードイン",
 	"animationStyle": "アニメーションのスタイル",
 	"turnOffMaterialYouToPickAColourYourself": "自分で色を選ぶには Material You をオフ",
-	"downloadsZangetsu": "ダウンロード › 斬月",
+	"downloadsZangetsu": "ダウンロード › Hutatsu",
 	"removableDrive": "リムーバブルドライブ",
 	"chooseFolder": "フォルダーを選択…",
 	"resetToDefault": "デフォルトに戻す",
@@ -827,7 +827,7 @@
 	"addNovelRepo": "小説リポジトリを追加",
 	"removeRepository": "リポジトリを削除",
 	"noSourcesInThisRepo": "このリポジトリにソースはありません。",
-	"zangetsuProviders": "Zangetsu プロバイダー",
+	"zangetsuProviders": "Hutatsu プロバイダー",
 	"addRepo": "リポジトリを追加",
 	"noProvidersInstalled": "プロバイダーはインストールされていません。",
 	"noSourcesInThisRepoYet": "このリポジトリにソースはまだありません。",
@@ -866,7 +866,7 @@
 	"resetToDefaults": "初期値に戻す",
 	"providerSettings": "プロバイダー設定",
 	"openThisSourceSOwnSettingsEGServerLanguage": "このソース独自の設定を開く（サーバー、言語など）",
-	"addZangetsuRepo": "Zangetsu リポジトリを追加",
+	"addZangetsuRepo": "Hutatsu リポジトリを追加",
 	"theProviderWillBeRemovedFromYourInstalledSources": "インストール済みソースからこのプロバイダーを外します。",
 	"addMihonRepo": "Mihon リポジトリを追加",
 	"noMihonReposAddedYetNTapAddMihonRepoToAddOne": "Mihon リポジトリはまだありません。\\n「Mihon リポジトリを追加」をタップしてください。",
@@ -1722,7 +1722,7 @@
 		}
 	},
 	"cloudBackupFailed": "クラウドバックアップに失敗しました。インターネット接続を確認してください。繰り返し失敗する場合は、クラウドバックアップストアがまだ設定されていない可能性があります。",
-	"savedToDownloadsZangetsu": "ダウンロードに保存済み › 斬月",
+	"savedToDownloadsZangetsu": "ダウンロードに保存済み › Hutatsu",
 	"restoreFailed": "復元に失敗しました: {error}",
 	"@restoreFailed": {
 		"placeholders": {
@@ -1906,7 +1906,7 @@
 	"aniyomi": "アニヨミ",
 	"mihon": "ミホン",
 	"lnreader": "LNリーダー",
-	"zangetsu": "斬月",
+	"zangetsu": "Hutatsu",
 	"cloudStream": "クラウドストリーム",
 	"installedCount": "{count} インストール済み",
 	"@installedCount": {
