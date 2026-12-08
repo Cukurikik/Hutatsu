@@ -62,6 +62,79 @@ abstract class AppText {
     color: AppColors.textPrimary,
   );
 
+  /// Home section header ("Recently released", "Baru dirilis"): one step
+  /// above the content it heads — 21pt bold, slightly tight tracking.
+  /// [headline] (17pt) stays as-is for the screens that already use it.
+  static TextStyle get sectionTitle => TextStyle(
+    fontFamily: _f,
+    fontFamilyFallback: _fb,
+    fontSize: 21,
+    height: 1.2,
+    fontWeight: FontWeight.w700,
+    letterSpacing: -0.2,
+    color: AppColors.textPrimary,
+  );
+
+  /// "See All" label (Home section headers, UI-UX-REF.md §2.3): 14pt
+  /// semibold. No colour here — the caller sets it via the button's
+  /// foreground colour: accent for the text variant, near-black for the
+  /// bright pill variant (content_row.dart).
+  static TextStyle get seeAll => TextStyle(
+    fontFamily: _f,
+    fontFamilyFallback: _fb,
+    fontSize: 14,
+    height: 1.3,
+    fontWeight: FontWeight.w600,
+  );
+
+  /// Hero metadata line (genres · episodes): wide-tracked caps, bright
+  /// white over the artwork scrim — readable at a glance, not a whisper.
+  static TextStyle get heroMeta => TextStyle(
+    fontFamily: _f,
+    fontFamilyFallback: _fb,
+    fontSize: 12.5,
+    height: 1.2,
+    fontWeight: FontWeight.w600,
+    letterSpacing: 2.0,
+    color: Colors.white.withValues(alpha: 0.9),
+  );
+
+  /// Hero primary-CTA label: dark text on the white pill. The glass
+  /// "View Details" pill reuses it with a white colour override.
+  static TextStyle get heroCtaLabel => TextStyle(
+    fontFamily: _f,
+    fontFamilyFallback: _fb,
+    fontSize: 16.5,
+    height: 1.2,
+    fontWeight: FontWeight.w700,
+    color: AppColors.bg,
+  );
+
+  /// Hero badge label (★ 9.4, 4K ULTRA HD, TRENDING #1): small bold caps
+  /// over the artwork, on a dark pill.
+  static TextStyle get heroBadge => TextStyle(
+    fontFamily: _f,
+    fontFamilyFallback: _fb,
+    fontSize: 10,
+    height: 1.2,
+    fontWeight: FontWeight.w700,
+    letterSpacing: 1.0,
+    color: Colors.white,
+  );
+
+  /// Hero title-logo fallback (plain text when no logo artwork exists):
+  /// display size, tight tracking. Callers override [fontSize] for smaller
+  /// banners; the tracking and weight stay.
+  static TextStyle get heroTitle => TextStyle(
+    fontFamily: _f,
+    fontFamilyFallback: _fb,
+    fontSize: 36,
+    height: 1.04,
+    fontWeight: FontWeight.w700,
+    letterSpacing: -0.6,
+    color: AppColors.textPrimary,
+  );
+
   /// Compact app-bar title for settings-family screens — matches the settings
   /// section header so drilling deeper keeps one header size.
   static final barTitle = headline.copyWith(

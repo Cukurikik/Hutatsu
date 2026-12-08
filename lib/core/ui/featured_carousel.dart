@@ -22,15 +22,16 @@ import 'tmdb_hero_banner.dart';
 /// there, but the same 540 is 84% of a 640dp one — the banner swallowed the
 /// whole screen, the dock sat on top of the page dots, and nothing below the
 /// hero was reachable without scrolling. Same number, different phone, broken
-/// layout. 0.62 is that approved look, expressed as the ratio it always was.
-const double kHeroHeightFactor = 0.62;
+/// layout. 0.55 is the cinematic reference look (hero ~55% of the screen,
+/// section header peeking below it), expressed as the ratio it always was.
+const double kHeroHeightFactor = 0.55;
 
-/// Floor and ceiling. The floor keeps the content block (logo, meta line and
-/// buttons — about 230dp with its bottom inset) from crowding the artwork on a
-/// very short screen; the ceiling stops a tall tablet getting a hero the size
-/// of a poster.
-const double kHeroHeightMin = 380;
-const double kHeroHeightMax = 560;
+/// Floor and ceiling. The floor keeps the content block (badge row, logo,
+/// meta line and buttons — about 310dp with its bottom inset) from crowding
+/// the artwork on a very short screen; the ceiling stops a tall tablet
+/// getting a hero the size of a poster.
+const double kHeroHeightMin = 340;
+const double kHeroHeightMax = 500;
 
 /// The hero height for [context]'s screen.
 ///

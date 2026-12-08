@@ -7,18 +7,20 @@ import '../../core/ui/nav_prefs.dart';
 /// for the active tab (outline → fill is the whole active signal; nothing is
 /// drawn around the icon). The header trio (search, download, bell) is
 /// stroke-only — a header action has no active state to signal.
-enum DockGlyph { home, bookmark, calendar, search, download, bell }
+enum DockGlyph { home, bookmark, calendar, search, download, bell, compass }
 
 /// The hand-drawn glyph for a tab, or null when it uses a Material icon.
 ///
 /// Shared by the dock and by the Settings preview so the two can't drift —
 /// a preview that draws a different icon than the bar is worse than none.
 /// The original four are custom paths; tabs added later reuse Material's
-/// outlined/filled pair rather than having a glyph drawn for them.
+/// outlined/filled pair rather than having a glyph drawn for them — except
+/// Explore, which gets a custom compass so the dock never shows a second
+/// magnifier next to the header's search action.
 DockGlyph? dockGlyphFor(DockTab t) => switch (t) {
   DockTab.home => DockGlyph.home,
   DockTab.myList => DockGlyph.bookmark,
-  DockTab.search => DockGlyph.search,
+  DockTab.search => DockGlyph.compass,
   _ => null,
 };
 
@@ -119,6 +121,29 @@ class _DockIconPainter extends CustomPainter {
           ..strokeCap = StrokeCap.round;
         canvas.drawLine(const Offset(8.4, 3.6), const Offset(8.4, 6.8), tick);
         canvas.drawLine(const Offset(15.6, 3.6), const Offset(15.6, 6.8), tick);
+
+      case DockGlyph.compass:
+        // Outer ring + needle diamond. Outline state: the north half is
+        // filled and the south half is stroked (the classic compass read);
+        // filled state: the whole needle is solid.
+        canvas.drawCircle(const Offset(12, 12), 7.6, stroke);
+        final north = Path()
+          ..moveTo(12, 6.4)
+          ..lineTo(14.6, 12)
+          ..lineTo(9.4, 12)
+          ..close();
+        final south = Path()
+          ..moveTo(12, 17.6)
+          ..lineTo(14.6, 12)
+          ..lineTo(9.4, 12)
+          ..close();
+        if (filled) {
+          canvas.drawPath(north, fill);
+          canvas.drawPath(south, fill);
+        } else {
+          canvas.drawPath(north, fill);
+          canvas.drawPath(south, stroke);
+        }
 
       // ── Header actions (stroke-only, no filled twin) ──────────────────────
       case DockGlyph.search:

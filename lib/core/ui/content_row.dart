@@ -7,6 +7,15 @@ import '../theme/app_text.dart';
 import 'placement_slide.dart';
 import 'reveal_item.dart';
 
+/// How the section header's "See All" action renders.
+///
+/// [text] is the default everywhere: an accent-coloured text button
+/// (14pt w600, 48x48 target). [pill] is the bright pill from the Home
+/// reference ("See All ->", white fill, near-black label) — reserved for
+/// the Recently Released section, so only one section per viewport spends
+/// the bright-pill moment (accent budget, UI-UX-REF.md §2.1).
+enum SeeAllStyle { text, pill }
+
 /// An edge-bleed horizontal content row with an optional header and "See All" link.
 ///
 /// Content scrolls lazily via [ListView.builder] so items off-screen are never
@@ -30,6 +39,7 @@ class ContentRow extends StatefulWidget {
     this.itemWidthForIndex,
     this.itemHeight = 210,
     this.onSeeAll,
+    this.seeAllStyle = SeeAllStyle.text,
     this.itemKeys,
     this.prefetchUrl,
     this.prefetchHeaders,
@@ -45,6 +55,13 @@ class ContentRow extends StatefulWidget {
   final double Function(int index)? itemWidthForIndex;
   final double itemHeight;
   final VoidCallback? onSeeAll;
+
+  /// Which "See All" treatment the header uses. Defaults to the accent
+  /// text button; pass [SeeAllStyle.pill] for the Recently Released
+  /// section (the reference's bright pill). Wiring lives in the caller —
+  /// home_screen picks the style per section — so no section is matched
+  /// by title string here.
+  final SeeAllStyle seeAllStyle;
   final List<String>? itemKeys;
 
   /// Poster url for an index. When set, the next few posters past the one just
@@ -130,6 +147,7 @@ class _ContentRowState extends State<ContentRow> {
           title: widget.title,
           overline: widget.overline,
           onSeeAll: widget.onSeeAll,
+          seeAllStyle: widget.seeAllStyle,
         ),
         SizedBox(
           height: widget.itemHeight,
@@ -208,11 +226,17 @@ class _ContentRowState extends State<ContentRow> {
 }
 
 class _Header extends StatelessWidget {
-  const _Header({required this.title, this.overline, this.onSeeAll});
+  const _Header({
+    required this.title,
+    this.overline,
+    this.onSeeAll,
+    this.seeAllStyle = SeeAllStyle.text,
+  });
 
   final String title;
   final String? overline;
   final VoidCallback? onSeeAll;
+  final SeeAllStyle seeAllStyle;
 
   @override
   Widget build(BuildContext context) {
@@ -244,25 +268,81 @@ class _Header extends StatelessWidget {
           if (onSeeAll != null)
             Row(
               children: [
-                Expanded(child: Text(title, style: AppText.headline)),
-                // A 48dp target instead of the bare ~17dp text: the label
-                // stays where it was, but the whole button is comfortably
-                // tappable. TextButton also gives it the normal ripple.
-                TextButton(
-                  onPressed: onSeeAll,
-                  style: TextButton.styleFrom(
-                    minimumSize: const Size(48, 48),
-                    padding: const EdgeInsets.symmetric(horizontal: 8),
-                    foregroundColor: AppColors.accent,
-                    textStyle: AppText.caption,
-                    tapTargetSize: MaterialTapTargetSize.padded,
+                // A section heading for TalkBack, so the row is announced as
+                // a heading rather than plain text. The Expanded keeps the
+                // title wrapping (never clipped) at 200% font scale, with
+                // the "See All" action holding its 48dp target beside it.
+                Expanded(
+                  child: Semantics(
+                    header: true,
+                    child: Text(title, style: AppText.sectionTitle),
                   ),
-                  child: Text(context.l10n.seeAll2),
                 ),
+                if (seeAllStyle == SeeAllStyle.pill)
+                  _SeeAllPill(onPressed: onSeeAll!)
+                else
+                  // A 48dp target instead of the bare ~17dp text: the label
+                  // stays where it was, but the whole button is comfortably
+                  // tappable. TextButton also gives it the normal ripple.
+                  TextButton(
+                    onPressed: onSeeAll,
+                    style: TextButton.styleFrom(
+                      minimumSize: const Size(48, 48),
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      foregroundColor: AppColors.accent,
+                      textStyle: AppText.seeAll,
+                      tapTargetSize: MaterialTapTargetSize.padded,
+                    ),
+                    child: Text(context.l10n.seeAll2),
+                  ),
               ],
             )
           else
-            Text(title, style: AppText.headline),
+            Semantics(
+              header: true,
+              child: Text(title, style: AppText.sectionTitle),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The reference's bright "See All ->" pill: white fill, near-black label
+/// and arrow, for the Recently Released section only. Colours come from
+/// tokens — [AppColors.textPrimary] is the white fill (the same white the
+/// hero CTA uses) and [AppColors.defaultBg] the near-black label, so the
+/// pair stays near-black-on-white rather than pure black even when the
+/// user picks the AMOLED pure-black background. Minimum 48x48, same as
+/// the text variant.
+class _SeeAllPill extends StatelessWidget {
+  const _SeeAllPill({required this.onPressed});
+
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return TextButton(
+      onPressed: onPressed,
+      style: TextButton.styleFrom(
+        minimumSize: const Size(48, 48),
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        backgroundColor: AppColors.textPrimary,
+        foregroundColor: AppColors.defaultBg,
+        textStyle: AppText.seeAll,
+        shape: const StadiumBorder(),
+        tapTargetSize: MaterialTapTargetSize.padded,
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(context.l10n.seeAll2),
+          const SizedBox(width: 4),
+          // Decorative direction cue for the pill only (R-08: an arrow
+          // only where the action genuinely needs a direction cue — a
+          // "see all" that leaves the row does). No semantic label, so
+          // TalkBack reads just the button label.
+          const Icon(Icons.arrow_forward, size: 16),
         ],
       ),
     );

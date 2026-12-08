@@ -3,16 +3,22 @@ import '../theme/app_colors.dart';
 import '../theme/app_text.dart';
 
 /// Full-width primary action button — white fill, black label.
+///
+/// [pill] renders fully rounded ends (the hero/content CTA shape) instead of
+/// the default 14dp corners: My List's sign-in button and the Filter sheet's
+/// "Terapkan" use the pill, everything else keeps the default.
 class PrimaryButton extends StatefulWidget {
   const PrimaryButton({
     super.key,
     required this.label,
     this.icon,
     this.onPressed,
+    this.pill = false,
   });
   final String label;
   final IconData? icon;
   final VoidCallback? onPressed;
+  final bool pill;
 
   @override
   State<PrimaryButton> createState() => _PrimaryButtonState();
@@ -45,7 +51,7 @@ class _PrimaryButtonState extends State<PrimaryButton> {
             child: DecoratedBox(
               decoration: BoxDecoration(
                 color: Colors.white,
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.circular(widget.pill ? 26 : 14),
               ),
               child: Center(
                 child: Row(

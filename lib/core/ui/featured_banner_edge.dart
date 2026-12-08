@@ -7,6 +7,8 @@ import 'package:flutter/material.dart';
 import '../models/media_item.dart';
 import 'banner_image_preloader.dart';
 import '../theme/app_colors.dart';
+import '../theme/app_text.dart';
+import '../../l10n/l10n.dart';
 import 'banner_actions.dart';
 import 'featured_carousel.dart' show heroHeightFor;
 import 'featured_hero.dart' show HeroMeta;
@@ -17,12 +19,16 @@ import 'poster_palette.dart';
 import 'route_observer.dart';
 import 'tmdb_hero_banner.dart';
 
-/// Full-bleed Home banner with centered title art and one details action.
+/// Full-bleed Home banner: centered title art, badges above the title, and
+/// a Watch Now / View Details action row over the artwork.
 class FeaturedBannerEdge extends StatefulWidget {
   const FeaturedBannerEdge({
     super.key,
     required this.items,
     required this.onInfo,
+    this.onPlay,
+    this.onToggleList,
+    this.inList,
     this.meta,
     this.reading = false,
     this.isActive = true,
@@ -33,6 +39,21 @@ class FeaturedBannerEdge extends StatefulWidget {
 
   final List<MediaItem> items;
   final void Function(MediaItem) onInfo;
+
+  /// Plays the visible title now (the hero's primary action). Optional so
+  /// existing callers keep compiling: when null, the Watch Now pill falls
+  /// back to [onInfo] — details is where Play lives — so the button is
+  /// never dead. Home wires the real play callback here.
+  final void Function(MediaItem)? onPlay;
+
+  /// Adds/removes the visible title from My List. Optional: when null the
+  /// bookmark button is not shown at all, because a bookmark that does
+  /// nothing would be a dead control. Home wires its toggle-list callback.
+  final void Function(MediaItem)? onToggleList;
+
+  /// Whether the visible title is already in My List (drives the bookmark
+  /// glyph). Only read when [onToggleList] is given.
+  final bool Function(MediaItem)? inList;
   final Future<HeroMeta?> Function(MediaItem)? meta;
   final bool reading;
   final bool isActive;
@@ -71,9 +92,10 @@ class _FeaturedBannerEdgeState extends State<FeaturedBannerEdge>
   /// Current background tint from [widget.backgroundTint] (null → theme bg).
   Color? _bgTint;
 
-  /// Press feedback for the View Details pill, separate from the banner's
-  /// swipe state so a tap never rebuilds the artwork.
-  bool _viewPressed = false;
+  /// One-shot timer that restarts auto-advance 10 s after the last touch.
+  /// Re-armed on every interaction; the periodic timer only runs while the
+  /// user has left the hero alone.
+  Timer? _resumeTimer;
 
   @override
   void initState() {
@@ -178,14 +200,38 @@ class _FeaturedBannerEdgeState extends State<FeaturedBannerEdge>
     appRouteObserver.unsubscribe(this);
     widget.backgroundTint?.removeListener(_onBackgroundTint);
     _timer?.cancel();
+    _resumeTimer?.cancel();
     super.dispose();
   }
 
   void _startTimer() {
     _timer?.cancel();
+    _resumeTimer?.cancel();
     if (_isVisible && _pages.length > 1) {
       _timer = Timer.periodic(const Duration(seconds: 5), (_) => _go(1));
     }
+  }
+
+  /// Pause auto-advance while the hero is being touched: cancel both timers
+  /// and schedule nothing — the resume is armed when the touch ends.
+  void _holdAutoAdvance() {
+    _timer?.cancel();
+    _timer = null;
+    _resumeTimer?.cancel();
+    _resumeTimer = null;
+  }
+
+  /// Arm the 10 s resume after the last interaction. The periodic timer
+  /// only restarts from here, so a swipe, a dot tap or any touch buys the
+  /// user ten quiet seconds before the hero moves again.
+  void _releaseAutoAdvance() {
+    _timer?.cancel();
+    _timer = null;
+    _resumeTimer?.cancel();
+    _resumeTimer = Timer(const Duration(seconds: 10), () {
+      if (!mounted) return;
+      _startTimer();
+    });
   }
 
   void _go(int delta) {
@@ -261,6 +307,13 @@ class _FeaturedBannerEdgeState extends State<FeaturedBannerEdge>
 
     final item = _pages[_index];
     final pageColor = _bgTint ?? AppColors.bg;
+    // Reduced motion: the hero cross-fade becomes an instant swap instead
+    // of a 650 ms fade; auto-advance itself keeps running (it is content,
+    // not decoration) and stays pausable by touch.
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    final crossFade = reduceMotion
+        ? Duration.zero
+        : const Duration(milliseconds: 650);
     return RepaintBoundary(
       child: SizedBox(
         key: const ValueKey('featuredEdgeBanner'),
@@ -269,28 +322,39 @@ class _FeaturedBannerEdgeState extends State<FeaturedBannerEdge>
         child: GestureDetector(
           key: const ValueKey('edgeBannerGesture'),
           behavior: HitTestBehavior.opaque,
+          // Touch pauses auto-advance for the touch + 10 s after it, so a
+          // user reading the hero is never yanked to the next slide.
+          onTapDown: (_) => _holdAutoAdvance(),
+          onTapUp: (_) => _releaseAutoAdvance(),
+          onTapCancel: _releaseAutoAdvance,
+          onHorizontalDragStart: (_) => _holdAutoAdvance(),
+          onHorizontalDragCancel: _releaseAutoAdvance,
           onHorizontalDragEnd: (details) {
             final velocity = details.primaryVelocity ?? 0;
             if (velocity < -80) {
               _go(1);
-              _startTimer();
             } else if (velocity > 80) {
               _go(-1);
-              _startTimer();
+            } else {
+              // A drag that went nowhere is still an interaction: restart
+              // the quiet window instead of advancing immediately.
+              _releaseAutoAdvance();
+              return;
             }
+            _releaseAutoAdvance();
           },
           child: Stack(
             fit: StackFit.expand,
             children: [
               AnimatedSwitcher(
-                duration: const Duration(milliseconds: 650),
+                duration: crossFade,
                 switchInCurve: Curves.easeOut,
                 switchOutCurve: Curves.easeIn,
                 transitionBuilder: (child, animation) =>
                     FadeTransition(opacity: animation, child: child),
                 child: KeyedSubtree(
                   key: ValueKey(item.id),
-                  child: _artwork(item),
+                  child: _artwork(item, reduceMotion: reduceMotion),
                 ),
               ),
               IgnorePointer(
@@ -323,7 +387,7 @@ class _FeaturedBannerEdgeState extends State<FeaturedBannerEdge>
                 ),
               ),
               AnimatedSwitcher(
-                duration: const Duration(milliseconds: 650),
+                duration: crossFade,
                 switchInCurve: Curves.easeOut,
                 switchOutCurve: Curves.easeIn,
                 transitionBuilder: (child, animation) =>
@@ -338,17 +402,21 @@ class _FeaturedBannerEdgeState extends State<FeaturedBannerEdge>
                     // size keeps the meta line and button from jumping when it
                     // swaps in.
                     child: AnimatedSize(
-                      duration: const Duration(milliseconds: 200),
+                      duration: reduceMotion
+                          ? Duration.zero
+                          : const Duration(milliseconds: 200),
                       curve: Curves.easeOut,
                       alignment: Alignment.bottomCenter,
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
+                          _HeroBadges(item: item, rank: _index + 1),
+                          const SizedBox(height: 12),
                           BannerTitleLogo(
                             item: item,
-                            maxHeight: 84,
-                            maxWidthFactor: 0.78,
-                            fontSize: 30,
+                            maxHeight: 112,
+                            maxWidthFactor: 0.82,
+                            fontSize: 36,
                           ),
                           const SizedBox(height: 12),
                           SizedBox(
@@ -361,42 +429,24 @@ class _FeaturedBannerEdgeState extends State<FeaturedBannerEdge>
                             ),
                           ),
                           const SizedBox(height: 22),
-                          SizedBox(
-                            width: 148,
-                            height: 48,
-                            child: AnimatedScale(
-                              scale: _viewPressed ? 0.97 : 1,
-                              duration: const Duration(milliseconds: 120),
-                              curve: Curves.easeOut,
-                              child: Material(
-                                color: Colors.white,
-                                elevation: 6,
-                                shadowColor: Colors.black.withValues(
-                                  alpha: 0.45,
-                                ),
-                                borderRadius: BorderRadius.circular(24),
-                                child: InkWell(
-                                  key: const ValueKey('edgeBannerViewButton'),
-                                  onTap: () => widget.onInfo(item),
-                                  onHighlightChanged: (pressed) {
-                                    if (mounted) {
-                                      setState(() => _viewPressed = pressed);
-                                    }
-                                  },
-                                  borderRadius: BorderRadius.circular(24),
-                                  child: Center(
-                                    child: Text(
-                                      'View Details',
-                                      style: TextStyle(
-                                        color: AppColors.bg,
-                                        fontSize: 15,
-                                        fontWeight: FontWeight.w700,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
+                          _HeroCtaRow(
+                            // Reading mode has nothing to watch: the primary
+                            // action reads "Baca"/"Read", same as the card
+                            // hero. Otherwise it is Watch Now.
+                            watchLabel: widget.reading
+                                ? context.l10n.read
+                                : context.l10n.watchNow,
+                            // Home wires onPlay, so Watch Now plays
+                            // directly; callers that leave onPlay null fall
+                            // back to the title's details — where Play
+                            // lives — rather than doing nothing.
+                            onWatch: () =>
+                                (widget.onPlay ?? widget.onInfo)(item),
+                            onInfo: () => widget.onInfo(item),
+                            inList: widget.inList?.call(item) ?? false,
+                            onToggleList: widget.onToggleList == null
+                                ? null
+                                : () => widget.onToggleList!(item),
                           ),
                         ],
                       ),
@@ -409,31 +459,49 @@ class _FeaturedBannerEdgeState extends State<FeaturedBannerEdge>
                   left: 0,
                   right: 0,
                   bottom: 18,
-                  child: Semantics(
-                    label: '${_index + 1} / ${_pages.length}',
-                    child: ExcludeSemantics(
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: List.generate(_pages.length, (index) {
-                          final active = index == _index;
-                          return Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 3),
-                            child: AnimatedContainer(
-                              duration: const Duration(milliseconds: 250),
-                              curve: Curves.easeOutCubic,
-                              width: active ? 20 : 6,
-                              height: 6,
-                              decoration: BoxDecoration(
-                                color: Colors.white.withValues(
-                                  alpha: active ? 1 : 0.55,
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: List.generate(_pages.length, (index) {
+                      final active = index == _index;
+                      // Each dot is a 48×48 button: the visual dot sits at
+                      // the bottom of its cell, so it stays exactly where it
+                      // was (bottom 18), while the tap target reaches 42dp
+                      // above it. Tapping a dot jumps to that slide and buys
+                      // 10 s of quiet before auto-advance resumes.
+                      return Semantics(
+                        button: true,
+                        selected: active,
+                        label: '${index + 1} / ${_pages.length}',
+                        child: GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: () {
+                            _go(index - _index);
+                            _releaseAutoAdvance();
+                          },
+                          child: SizedBox(
+                            width: 48,
+                            height: 48,
+                            child: Align(
+                              alignment: Alignment.bottomCenter,
+                              child: AnimatedContainer(
+                                duration: reduceMotion
+                                    ? Duration.zero
+                                    : const Duration(milliseconds: 250),
+                                curve: Curves.easeOutCubic,
+                                width: active ? 24 : 6,
+                                height: 6,
+                                decoration: BoxDecoration(
+                                  color: Colors.white.withValues(
+                                    alpha: active ? 1 : 0.55,
+                                  ),
+                                  borderRadius: BorderRadius.circular(3),
                                 ),
-                                borderRadius: BorderRadius.circular(3),
                               ),
                             ),
-                          );
-                        }),
-                      ),
-                    ),
+                          ),
+                        ),
+                      );
+                    }),
                   ),
                 ),
             ],
@@ -443,7 +511,7 @@ class _FeaturedBannerEdgeState extends State<FeaturedBannerEdge>
     );
   }
 
-  Widget _artwork(MediaItem item) {
+  Widget _artwork(MediaItem item, {required bool reduceMotion}) {
     final url = homeHeroArt(item.cover, _bannerFor(item));
     final provider = url == null || url.isEmpty
         ? null
@@ -471,7 +539,9 @@ class _FeaturedBannerEdgeState extends State<FeaturedBannerEdge>
           // frame. The outer page-to-page switch (keyed on item.id) is
           // unaffected since that key doesn't change.
           AnimatedSwitcher(
-            duration: const Duration(milliseconds: 300),
+            duration: reduceMotion
+                ? Duration.zero
+                : const Duration(milliseconds: 300),
             layoutBuilder: (currentChild, previousChildren) => Stack(
               fit: StackFit.expand,
               children: [...previousChildren, ?currentChild],
@@ -491,6 +561,259 @@ class _FeaturedBannerEdgeState extends State<FeaturedBannerEdge>
             ),
           ),
       ],
+    );
+  }
+}
+
+/// Badges above the hero title — only the ones the data actually supports.
+///
+/// - ★ rating: the catalogue score ([MediaItem.score], 0–100), shown as
+///   x.x like the poster badge. Hidden when the source reports no score.
+/// - 4K ULTRA HD: only when the source claims quality "4K".
+/// - TRENDING #n: the slide's 1-based position in the trending hero list
+///   (hero items prefer the Trending section, falling back to the source's
+///   first — Popular — section, so the rank is the list position, never a
+///   made-up number).
+///
+/// Deliberately NO Critics' Choice and NO Dolby Atmos: no source reports
+/// either, and a badge without data would be a fabricated claim.
+class _HeroBadges extends StatelessWidget {
+  const _HeroBadges({required this.item, required this.rank});
+
+  final MediaItem item;
+
+  /// 1-based position of this slide in the hero list.
+  final int rank;
+
+  @override
+  Widget build(BuildContext context) {
+    final badges = <Widget>[];
+    final score = item.score;
+    if (score != null) {
+      badges.add(
+        _HeroBadge(
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.star_rounded, size: 11, color: AppColors.star),
+              const SizedBox(width: 3),
+              Text(
+                (score / 10).toStringAsFixed(1),
+                style: AppText.heroBadge.copyWith(
+                  letterSpacing: 0.3,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+    if (item.quality?.trim().toUpperCase() == '4K') {
+      badges.add(
+        _HeroBadge(
+          child: Text('4K ULTRA HD', style: AppText.heroBadge),
+        ),
+      );
+    }
+    badges.add(
+      _HeroBadge(
+        child: Text(
+          '${context.l10n.sortTrending.toUpperCase()} #$rank',
+          style: AppText.heroBadge,
+        ),
+      ),
+    );
+    return Wrap(
+      alignment: WrapAlignment.center,
+      spacing: 6,
+      runSpacing: 6,
+      children: badges,
+    );
+  }
+}
+
+/// One dark pill in the hero badge row — the same black-60 treatment the
+/// poster rating badge uses, so the two read as one system.
+class _HeroBadge extends StatelessWidget {
+  const _HeroBadge({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        color: Colors.black.withValues(alpha: 0.6),
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: child,
+    );
+  }
+}
+
+/// The hero's action row: Watch Now (white pill, primary), View Details
+/// (dark glass pill), and — only when the caller wires [onToggleList] — a
+/// glass bookmark circle.
+///
+/// The two pills share the row by flex, so the row fits a 360dp phone: the
+/// 220dp single-CTA width from the design draft cannot hold two pills plus
+/// a bookmark (220 + 220 + 54 + gaps is ~518dp). Pills stay 54 high with a
+/// full 27 pill radius and 16.5pt labels; a label shrinks (never clips or
+/// ellipsizes) only when the row runs out of room.
+class _HeroCtaRow extends StatelessWidget {
+  const _HeroCtaRow({
+    required this.watchLabel,
+    required this.onWatch,
+    required this.onInfo,
+    this.inList = false,
+    this.onToggleList,
+  });
+
+  /// Already-localised primary label (Watch Now, or Read in reading mode).
+  final String watchLabel;
+  final VoidCallback onWatch;
+  final VoidCallback onInfo;
+
+  /// Whether the title is already in My List (bookmark glyph).
+  final bool inList;
+
+  /// Null hides the bookmark entirely (see [FeaturedBannerEdge.onToggleList]).
+  final VoidCallback? onToggleList;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final toggleList = onToggleList;
+    return Row(
+      mainAxisSize: MainAxisSize.max,
+      children: [
+        Flexible(
+          flex: 6,
+          child: _HeroPill(
+            key: const ValueKey('edgeBannerWatchButton'),
+            label: watchLabel,
+            icon: Icons.play_arrow_rounded,
+            filled: true,
+            onTap: onWatch,
+          ),
+        ),
+        const SizedBox(width: 8),
+        Flexible(
+          flex: 5,
+          child: _HeroPill(
+            key: const ValueKey('edgeBannerViewButton'),
+            label: l10n.viewDetails,
+            filled: false,
+            onTap: onInfo,
+          ),
+        ),
+        if (toggleList != null) ...[
+          const SizedBox(width: 8),
+          BannerCircleButton(
+            key: const ValueKey('edgeBannerBookmarkButton'),
+            icon: inList
+                ? Icons.bookmark_rounded
+                : Icons.bookmark_border_rounded,
+            onTap: toggleList,
+            size: 54,
+            active: inList,
+            semanticLabel: inList
+                ? l10n.removeFromMyList
+                : l10n.addToMyList,
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+/// One hero pill: white (primary) or dark glass (secondary). 54 high, full
+/// pill radius, press scale 0.97. The label shrinks to fit rather than
+/// clipping on narrow screens.
+class _HeroPill extends StatefulWidget {
+  const _HeroPill({
+    super.key,
+    required this.label,
+    this.icon,
+    required this.filled,
+    required this.onTap,
+  });
+
+  final String label;
+  final IconData? icon;
+  final bool filled;
+  final VoidCallback onTap;
+
+  @override
+  State<_HeroPill> createState() => _HeroPillState();
+}
+
+class _HeroPillState extends State<_HeroPill> {
+  bool _pressed = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    final labelColor = widget.filled ? AppColors.bg : Colors.white;
+    final radius = BorderRadius.circular(27);
+    return SizedBox(
+      height: 54,
+      child: AnimatedScale(
+        scale: _pressed ? 0.97 : 1,
+        duration: reduceMotion
+            ? Duration.zero
+            : const Duration(milliseconds: 120),
+        curve: Curves.easeOut,
+        child: Material(
+          color: widget.filled
+              ? Colors.white
+              : Colors.white.withValues(alpha: 0.16),
+          elevation: widget.filled ? 6 : 0,
+          shadowColor: widget.filled
+              ? Colors.black.withValues(alpha: 0.45)
+              : null,
+          shape: RoundedRectangleBorder(
+            borderRadius: radius,
+            side: widget.filled
+                ? BorderSide.none
+                : BorderSide(color: Colors.white.withValues(alpha: 0.28)),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: widget.onTap,
+            onHighlightChanged: (pressed) {
+              if (mounted) setState(() => _pressed = pressed);
+            },
+            borderRadius: radius,
+            child: Center(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (widget.icon != null) ...[
+                        Icon(widget.icon, size: 20, color: labelColor),
+                        const SizedBox(width: 6),
+                      ],
+                      Text(
+                        widget.label,
+                        maxLines: 1,
+                        style: AppText.heroCtaLabel.copyWith(
+                          color: labelColor,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

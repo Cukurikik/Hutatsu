@@ -279,6 +279,10 @@
 	"chooseWhoIsWatching": "Choose who is watching.",
 	"home": "Home",
 	"myList": "My List",
+	"forYou": "FOR YOU",
+	"browseTab": "BROWSE",
+	"explore": "Explore",
+	"menu": "Menu",
 	"schedule": "Schedule",
 	"pressBackAgainToExit": "Press BACK again to exit",
 	"pressBackAgainToExitTv": "Press back again to exit",
@@ -642,6 +646,7 @@
 	"couldnTLoadPullToRefresh": "Couldn’t load — pull to refresh",
 	"noTitlesInThisList": "No titles in this list",
 	"signInToBuildYourList": "Sign in to build your list",
+	"signInToBuildYourListDesc": "Save and track your favourite anime, manga, and novels.",
 	"titlesYouAddAppearHere": "Titles you add appear here",
 	"couldnTLoadTryAgainFromSettings": "Couldn’t load — try again from Settings",
 	"search2": "Search…",
@@ -833,6 +838,7 @@
 	"createAccount": "Create account",
 	"saveYourListAndContinueWatchingAnywhere": "Save your list and continue watching anywhere.",
 	"notSignedIn": "Not signed in",
+	"noAccountConnected": "No account connected",
 	"haveTheApp": "Have the app?",
 	"openZangetsuOnYourNphoneAndScan": "Open Hutatsu on your\\nphone and scan",
 	"noApp": "No app?",
@@ -3413,5 +3419,7 @@
 				"type": "String"
 			}
 		}
-	}
+	},
+	"watchNow": "Watch Now",
+	"viewDetails": "View Details"
 }

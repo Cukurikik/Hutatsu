@@ -42,6 +42,8 @@ class PosterCard extends StatefulWidget {
     this.dubBadge,
     this.topLeftBadge,
     this.scoreBadge,
+    this.episodeNumber,
+    this.isNewRelease = false,
     this.genres = const [],
     this.isAdult = false,
     this.progressBadge,
@@ -84,6 +86,20 @@ class PosterCard extends StatefulWidget {
   /// quality badge for that reason: a poster has a score or a resolution,
   /// never both.
   final int? scoreBadge;
+
+  /// Latest episode number, from real data only — the caller passes what
+  /// the source actually reports (e.g. `max(subCount, dubCount)` from
+  /// [MediaItem], where the counts are the provider's Sub/Dub episode
+  /// counts). Drives the bottom-inside-art episode pill (see
+  /// [episodePillLabel]). Null — the default — means "no episode data",
+  /// and the pill stays hidden: never a made-up number.
+  final int? episodeNumber;
+
+  /// True only when the catalogue or source genuinely marks this title a
+  /// new release. Drives the "NEW RELEASE" pill when there is no episode
+  /// number (see [episodePillLabel]). False by default — nothing is ever
+  /// labelled new on a guess.
+  final bool isNewRelease;
   final List<String> genres;
   final bool isAdult;
   final String? progressBadge;
@@ -210,9 +226,30 @@ double posterGridCellWidth(BuildContext context) {
   return (MediaQuery.sizeOf(context).width - 32 - 12 * (columns - 1)) / columns;
 }
 
+/// Portrait rail card width, from the final Home reference: ~3.2 cards per
+/// viewport (3 full + a peek) on a compact 360dp screen.
+///
+/// The rail is a [ContentRow]: 16dp padding on each side, 12dp between
+/// cards. Card starts sit at 16 + k * (w + 12); for 3 full cards plus a
+/// 0.2-card peek: 16 + 3 * (w + 12) + 0.2w = 360, so 3.2w = 308 and
+/// w = 96.25. Rounded to 96: starts at 16 / 124 / 232 / 340, so the
+/// fourth card peeks 20dp (0.21 of a card) — 3.21 cards per viewport.
+/// The reference screenshot agrees (720px wide ~= 360dp @2x; its cards
+/// measure ~192px ~= 96dp, 3 full + ~0.3 peek).
+///
+/// This REPLACES the 116 of the earlier "bigger cards" draft (UI-UX-REF.md
+/// §2.5.B, which aimed at 150 for 2 + peek): the final reference the
+/// owner sent at 21:36 shows the denser 3.2-per-viewport rail, and the
+/// brief for this change fixes that count. The 0.85 / 1 / 1.15 size scale
+/// is unchanged (81.6 / 96 / 110.4 across small / standard / large).
+///
+/// home_screen `_sectionRow` uses this same 96 base for its Stremio
+/// portrait-aspect branch (in the wide layout it multiplies the 96 base by
+/// the scale itself, since [posterRowWidth] there is the 184 wide base).
+/// Wide cards (184) are untouched.
 double posterRowWidth(BuildContext context) {
   final wide = posterLayout(context) == PosterCardLayout.wide;
-  return (wide ? 184 : 116) * posterCardScale(context);
+  return (wide ? 184 : 96) * posterCardScale(context);
 }
 
 double posterRowHeight(BuildContext context) {
@@ -379,9 +416,30 @@ class _PosterCardState extends State<PosterCard> {
     // parent gets the tap. (D-pad is unaffected; it never uses the arena.)
     final interactive = widget.onTap != null || widget.onLongPress != null;
     final prefs = _posterPrefs;
+    // Episode pill, bottom inside the art (reference: "EP. 12 • SUB").
+    // Null unless the caller supplied real episode/new-release data —
+    // the pill never renders from a guess. It joins the bottom badge
+    // cluster, so the bottom scrim covers it too.
+    final episodePill = hideLabels
+        ? null
+        : episodePillLabel(
+            episodeNumber: widget.episodeNumber,
+            dubBadge: widget.dubBadge,
+            isNewRelease: widget.isNewRelease,
+          );
+    // When the episode pill carries the audio ("EP. 12 • SUB"), the
+    // separate top-left SUB/DUB tag would say the same thing twice, so it
+    // steps aside — the reference shows the audio only inside the
+    // episode pill. The behind-count ("3/12") is different information
+    // and stays.
+    final showDubBadge =
+        widget.dubBadge != null &&
+        (prefs?.posterAudioBadge ?? true) &&
+        episodePill == null;
     final hasBottomBadges =
         !hideLabels &&
-        (widget.tags.isNotEmpty ||
+        (episodePill != null ||
+            widget.tags.isNotEmpty ||
             (prefs?.posterProgressBadge == true &&
                 widget.progressBadge != null));
     final showGenre =
@@ -396,6 +454,10 @@ class _PosterCardState extends State<PosterCard> {
       spacing: 4,
       runSpacing: 4,
       children: [
+        // Episode pill first: it is the bottom-left anchor in the
+        // reference; any caller tags follow and wrap below it.
+        if (episodePill != null)
+          _PosterTag(episodePill, maxWidth: widget.cellWidth - 12),
         for (final tag in widget.tags)
           _PosterTag(tag, maxWidth: widget.cellWidth - 22),
         if (prefs?.posterProgressBadge == true && widget.progressBadge != null)
@@ -535,8 +597,7 @@ class _PosterCardState extends State<PosterCard> {
                       if (!hideLabels &&
                           ((widget.topLeftBadge != null &&
                               (prefs?.posterBehindBadge ?? true)) ||
-                          (widget.dubBadge != null &&
-                              (prefs?.posterAudioBadge ?? true))))
+                          showDubBadge))
                         Positioned(
                           top: 6,
                           left: 6,
@@ -546,8 +607,7 @@ class _PosterCardState extends State<PosterCard> {
                               if (widget.topLeftBadge != null &&
                                   (prefs?.posterBehindBadge ?? true))
                                 _CountChip(widget.topLeftBadge!),
-                              if (widget.dubBadge != null &&
-                                  (prefs?.posterAudioBadge ?? true))
+                              if (showDubBadge)
                                 Padding(
                                   padding: EdgeInsets.only(
                                     left:
@@ -837,6 +897,53 @@ double posterGridAspect(BuildContext context) => posterCellAspect(
   ),
 );
 
+/// Label for the episode pill drawn at the bottom inside the poster art,
+/// from the Home reference: "EP. 12 • SUB", "EP. 11 • SUB/DUB",
+/// "NEW RELEASE".
+///
+/// A pure function (unit-testable without pumping a card) with a strict
+/// real-data rule, per antislop R-17/R-18:
+///
+/// * [episodeNumber] > 0 — the latest episode number the caller knows
+///   (e.g. `max(MediaItem.subCount, MediaItem.dubCount)`; the counts are
+///   the provider's Sub/Dub episode counts). The audio suffix reuses the
+///   provider-reported [dubBadge] ("SUB" / "DUB" / "SUB DUB"), so the pill
+///   never claims audio the source didn't report. No episode number, no
+///   pill — a null/zero episode never renders as "EP. 0" or a guess.
+/// * Otherwise [isNewRelease] — only when the catalogue or source
+///   genuinely marks the title a new release — renders "NEW RELEASE".
+/// * Otherwise null: the pill is hidden entirely.
+///
+/// The "EP." prefix and "NEW RELEASE" are compact data-badge labels in
+/// the reference's own wording, the same category as the existing
+/// untranslated data badges (SUB/DUB, quality "4K", "18+"): no new l10n
+/// key was added for them, because adding one needs the checked-in
+/// generated localisations re-synced (`flutter gen-l10n`), which is a
+/// coordinator step. If the pill ever needs translating, add a key then
+/// and format here.
+String? episodePillLabel({
+  required int? episodeNumber,
+  required String? dubBadge,
+  required bool isNewRelease,
+}) {
+  if (episodeNumber != null && episodeNumber > 0) {
+    final audio = dubBadge?.toUpperCase();
+    var suffix = '';
+    if (audio != null) {
+      if (audio.contains('SUB') && audio.contains('DUB')) {
+        suffix = ' • SUB/DUB';
+      } else if (audio.contains('SUB')) {
+        suffix = ' • SUB';
+      } else if (audio.contains('DUB')) {
+        suffix = ' • DUB';
+      }
+    }
+    return 'EP. $episodeNumber$suffix';
+  }
+  if (isNewRelease) return 'NEW RELEASE';
+  return null;
+}
+
 /// Small frosted badge drawn over poster art (e.g. "SUB", "DUB", "MOVIE").
 /// The score chip. A star rather than a bare number: "8.6" alone on a poster
 /// reads as an episode count or a year just as easily as a rating.
@@ -857,19 +964,19 @@ class _ScoreTag extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(4, 2, 5, 2),
       decoration: BoxDecoration(
         color: Colors.black.withValues(alpha: 0.6),
-        borderRadius: BorderRadius.circular(4),
+        borderRadius: BorderRadius.circular(6),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(Icons.star_rounded, size: 10, color: Color(0xFFFFC53D)),
+          const Icon(Icons.star_rounded, size: 11, color: AppColors.star),
           const SizedBox(width: 2),
           Text(
             _outOfTen,
             style: TextStyle(
               fontFamily: AppText.fontFamily,
               fontFamilyFallback: AppText.fontFamilyFallback,
-              fontSize: 9,
+              fontSize: 10,
               height: 1.1,
               fontWeight: FontWeight.w700,
               letterSpacing: 0.3,
@@ -938,7 +1045,7 @@ class _PosterTag extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
       decoration: BoxDecoration(
         color: Colors.black.withValues(alpha: 0.6),
-        borderRadius: BorderRadius.circular(4),
+        borderRadius: BorderRadius.circular(6),
       ),
       child: ConstrainedBox(
         constraints: BoxConstraints(maxWidth: maxWidth ?? double.infinity),

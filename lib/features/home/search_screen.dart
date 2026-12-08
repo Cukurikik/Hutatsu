@@ -434,6 +434,7 @@ class _SearchViewState extends State<_SearchView>
   void initState() {
     super.initState();
     _controller = TextEditingController(text: widget.initialQuery ?? '');
+    _focusNode.addListener(_onFocusChanged);
     widget.focusSignal?.addListener(_onFocusSignal);
     // Arrived from a genre or tag chip: run that filtered browse straight
     // away, not a frame later. context.read is safe here, it subscribes to
@@ -442,6 +443,12 @@ class _SearchViewState extends State<_SearchView>
       _applyMetaFilters();
     }
     _checkVoice();
+  }
+
+  /// Repaint the search field's border when focus changes (hairline idle,
+  /// accent 1.5pt focused).
+  void _onFocusChanged() {
+    if (mounted) setState(() {});
   }
 
   /// Focus the field when the Search tab is (re)selected so the keyboard is
@@ -457,6 +464,7 @@ class _SearchViewState extends State<_SearchView>
   void dispose() {
     _voiceRequest++;
     widget.focusSignal?.removeListener(_onFocusSignal);
+    _focusNode.removeListener(_onFocusChanged);
     _controller.dispose();
     _focusNode.dispose();
     _ecoTabController?.dispose();
@@ -1080,11 +1088,18 @@ class _SearchViewState extends State<_SearchView>
           Expanded(
             child: DecoratedBox(
               decoration: BoxDecoration(
-                color: AppColors.surface2,
-                // Fully rounded: the field is the one thing on this row that
-                // invites typing, and a pill says so more plainly than a
-                // slightly-rounded box shared with every other control.
-                borderRadius: BorderRadius.circular(meta ? 26 : 12),
+                color: meta ? AppColors.surface : AppColors.surface2,
+                // Metadata field: rounded rect with a hairline border, accent
+                // 1.5pt while focused (was a borderless surface2 pill).
+                borderRadius: BorderRadius.circular(meta ? 16 : 12),
+                border: meta
+                    ? Border.all(
+                        color: _focusNode.hasFocus
+                            ? AppColors.accent
+                            : AppColors.hairline,
+                        width: _focusNode.hasFocus ? 1.5 : 1,
+                      )
+                    : null,
               ),
               child: Row(
                 children: [
@@ -2826,7 +2841,7 @@ class _SearchViewState extends State<_SearchView>
                 Text(
                   context.l10n.searchForSomethingToWatch,
                   textAlign: TextAlign.center,
-                  style: AppText.body,
+                  style: AppText.headline,
                 ),
               ],
             ),

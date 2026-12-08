@@ -114,11 +114,17 @@ class HomeScreen extends StatelessWidget {
     this.isTabActive = true,
     this.activeDockTab,
     this.deferStartupPrompts = false,
+    this.onBrowseSelected,
   });
 
   final bool isTabActive;
   final ValueListenable<DockTab>? activeDockTab;
   final bool deferStartupPrompts;
+
+  /// The shell's answer to the BROWSE top-bar tab: switch to the Explore
+  /// dock tab (the existing SearchScreen). Null when Home is used standalone
+  /// — BROWSE then pushes SearchScreen instead.
+  final VoidCallback? onBrowseSelected;
 
   @override
   Widget build(BuildContext context) {
@@ -129,6 +135,7 @@ class HomeScreen extends StatelessWidget {
         isTabActive: isTabActive,
         activeDockTab: activeDockTab,
         deferStartupPrompts: deferStartupPrompts,
+        onBrowseSelected: onBrowseSelected,
       ),
     );
   }
@@ -139,11 +146,13 @@ class _HomeView extends StatefulWidget {
     required this.isTabActive,
     required this.activeDockTab,
     required this.deferStartupPrompts,
+    required this.onBrowseSelected,
   });
 
   final bool isTabActive;
   final ValueListenable<DockTab>? activeDockTab;
   final bool deferStartupPrompts;
+  final VoidCallback? onBrowseSelected;
 
   @override
   State<_HomeView> createState() => _HomeViewState();
@@ -894,6 +903,89 @@ class _HomeViewState extends State<_HomeView> {
   /// untouched. Returns [child] unchanged.
   Widget _animated(Widget child) => child;
 
+  /// FOR YOU / BROWSE tabs in the middle of the Home top bar (reference).
+  /// FOR YOU is this screen; BROWSE opens the existing browse destination
+  /// (see [_openBrowse]). Tapping FOR YOU while already here scrolls Home
+  /// back to the top, like tapping the active dock tab. The active tab is
+  /// white with a white underline; the inactive one is textSecondary —
+  /// colour plus the underline, never colour alone.
+  Widget _homeTabs(BuildContext context) {
+    Widget tab({
+      required String label,
+      required bool selected,
+      required VoidCallback onTap,
+    }) {
+      return Semantics(
+        button: true,
+        selected: selected,
+        label: label,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(8),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 48),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: 12,
+                vertical: 12,
+              ),
+              child: Text(
+                label,
+                maxLines: 1,
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+                  letterSpacing: 0.8,
+                  color: selected
+                      ? AppColors.textPrimary
+                      : AppColors.textSecondary,
+                  decoration: selected
+                      ? TextDecoration.underline
+                      : TextDecoration.none,
+                  decorationColor: AppColors.textPrimary,
+                  decorationThickness: 2.5,
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        tab(
+          label: context.l10n.forYou,
+          selected: true,
+          onTap: () => PrimaryScrollController.maybeOf(context)?.animateTo(
+            0,
+            duration: const Duration(milliseconds: 300),
+            curve: Curves.easeOutCubic,
+          ),
+        ),
+        tab(label: context.l10n.browseTab, selected: false, onTap: _openBrowse),
+      ],
+    );
+  }
+
+  /// BROWSE opens the existing SearchScreen — via the shell's Explore dock
+  /// tab when Home runs inside it (one shared instance, scroll preserved),
+  /// or pushed on top when Home is used standalone (tests, deep links).
+  void _openBrowse() {
+    final go = widget.onBrowseSelected;
+    if (go != null) return go();
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => SearchScreen(
+          fixedSourceId: _sourceCatalogueSelected
+              ? _sourceCatalogueSourceId
+              : null,
+        ),
+      ),
+    );
+  }
+
   /// Floating brand header — always positioned on top of the hero or bg.
   Widget _buildHeader({bool edgeBanner = false}) {
     Widget sourceSwitcher() {
@@ -967,6 +1059,9 @@ class _HomeViewState extends State<_HomeView> {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Row(children: [brand, const Spacer(), ...actions]),
+                      // Tabs get their own centred row below the brand row
+                      // rather than squeezing into it.
+                      Center(child: _homeTabs(context)),
                       ValueListenableBuilder<int>(
                         valueListenable: ZModePrefs.revision,
                         builder: (context, _, _) {
@@ -1005,6 +1100,7 @@ class _HomeViewState extends State<_HomeView> {
                           child: brand,
                         ),
                       ),
+                      _homeTabs(context),
                       const _IncognitoChip(),
                       ...actions,
                       sourceSwitcher(),
@@ -1075,7 +1171,10 @@ class _HomeViewState extends State<_HomeView> {
           items: heroItems,
           reading: reading,
           isActive: isActive,
+          inList: (m) => _myList.contains(m),
+          onPlay: onPlay,
           onInfo: onInfo,
+          onToggleList: toggleList,
           meta: _heroMeta,
           onArtColor: ThemeController.adaptiveColour
               ? (c) => _heroTint.value = c == null
@@ -1174,16 +1273,23 @@ class _HomeViewState extends State<_HomeView> {
           ),
         )
         .toList();
+    // The portrait width follows posterRowWidth (the new 96 base), not a
+    // second hardcoded copy; landscape (184) and square (144) are
+    // art-shape widths and stay as they were. In the wide layout the
+    // portrait branch multiplies the same 96 base by the scale itself —
+    // posterRowWidth there is the 184 wide base, not the portrait one.
+    final portraitBase = posterLayout(context) == PosterCardLayout.wide
+        ? 96 * posterCardScale(context)
+        : posterRowWidth(context);
     final widths = [
       for (final aspect in aspects)
         aspect == null
             ? posterRowWidth(context)
-            : (aspect > 1
-                      ? 184
-                      : aspect == 1
-                      ? 144
-                      : 116) *
-                  posterCardScale(context),
+            : aspect > 1
+            ? 184 * posterCardScale(context)
+            : aspect == 1
+            ? 144 * posterCardScale(context)
+            : portraitBase,
     ];
     final heights = [
       for (var i = 0; i < items.length; i++)
@@ -1200,9 +1306,31 @@ class _HomeViewState extends State<_HomeView> {
                 ),
               ),
     ];
+    // Latest episode per item, from real data only: the larger of the
+    // provider's Sub/Dub episode counts (poster_card.dart documents the
+    // contract). Null when neither count is reported, so the episode pill
+    // hides instead of guessing. No catalogue reports a new-release flag
+    // on MediaItem, so isNewRelease stays at its false default.
+    final episodeNumbers = <int?>[
+      for (final item in items)
+        switch ((item.subCount, item.dubCount)) {
+          (null, null) => null,
+          (final s, null) => s,
+          (null, final d) => d,
+          (final s, final d) => s >= d ? s : d,
+        },
+    ];
     return _animated(
       ContentRow(
         title: section.title,
+        // The reference's bright "See All" pill belongs to the Recently
+        // Released section only (one bright pill per viewport). The title
+        // is the catalogue's own literal (AniList/MAL) — HomeSection
+        // carries no section id — so a renamed row simply falls back to
+        // the accent text variant.
+        seeAllStyle: section.title == 'Recently released'
+            ? SeeAllStyle.pill
+            : SeeAllStyle.text,
         itemWidth: posterRowWidth(context),
         itemWidthForIndex: (i) => widths[i],
         itemHeight: heights.fold<double>(0, (a, b) => a > b ? a : b),
@@ -1228,6 +1356,7 @@ class _HomeViewState extends State<_HomeView> {
               qualityBadge: items[i].quality,
               scoreBadge: items[i].score,
               dubBadge: items[i].dubBadge,
+              episodeNumber: episodeNumbers[i],
               onTap: () => sourceCatalogue
                   ? _openSourceCatalogueDetail(items[i])
                   : _openDetail(items[i]),

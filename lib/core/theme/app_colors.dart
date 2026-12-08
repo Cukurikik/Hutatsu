@@ -24,8 +24,33 @@ abstract class AppColors {
   static const textTertiary = Color(0xFF6E6E78);
   static const hairline = Color(0x14FFFFFF);
 
-  /// The original coral-red signature — the default accent.
-  static const Color defaultAccent = Color(0xFFFF4D57);
+  /// Gold star for rating badges (poster + hero). One token so the badge
+  /// star is the same gold everywhere.
+  static const Color star = Color(0xFFFFC53D);
+
+  /// Semantic status green — online / working / success. Separate from the
+  /// accent on purpose: the accent is the brand red, this is only ever a
+  /// status dot, pill, or status line (source health, "current profile",
+  /// connected dot, "live" badge). Never a decorative fill, never a button,
+  /// never a chip. One token so every "on/live/synced" green in the app is
+  /// the same green. Value is the green the Source Health screen already
+  /// used (`0xFF35C759`), so existing status rows don't change colour.
+  static const Color success = Color(0xFF35C759);
+
+  /// A ~14% tint of [success] for status pills. Mirrors [accentSoft].
+  static Color get successSoft => success.withValues(alpha: 0.14);
+
+  /// Semantic status amber — answered but degraded (slow, empty, blocked,
+  /// timed out, out-of-sync). Same rule as [success]: status only, never
+  /// decoration. Value is the amber the Source Health / Source Priority
+  /// screens already used (`0xFFE0A33A`), so existing rows don't change.
+  static const Color warning = Color(0xFFE0A33A);
+
+  /// The default accent — the mark's red end (#FF2D55), not the old coral
+  /// #FF4D57: the accent now comes from the same red as the Hutatsu mark
+  /// gradient (#FF8A5C → #FF2D55), so brand and UI speak one red. Only the
+  /// fresh-install default changes; the 8 user accent presets are untouched.
+  static const Color defaultAccent = Color(0xFFFF2D55);
 
   /// The app-wide accent. Runtime-mutable so it can be themed: set once at
   /// startup by [ThemeController] and updated when the user picks a new colour.

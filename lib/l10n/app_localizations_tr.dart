@@ -779,6 +779,18 @@ class AppLocalizationsTr extends AppLocalizations {
   String get home => 'Ana sayfa';
 
   @override
+  String get forYou => 'FOR YOU';
+
+  @override
+  String get browseTab => 'BROWSE';
+
+  @override
+  String get explore => 'Explore';
+
+  @override
+  String get menu => 'Menu';
+
+  @override
   String get myList => 'My List';
 
   @override
@@ -1755,6 +1767,9 @@ class AppLocalizationsTr extends AppLocalizations {
   String get signInToBuildYourList => 'Listeni oluşturmak için oturum aç';
 
   @override
+  String get signInToBuildYourListDesc => 'Save and track your favourite anime, manga, and novels.';
+
+  @override
   String get titlesYouAddAppearHere => 'Eklediğin diziler burada görünür';
 
   @override
@@ -2344,6 +2359,9 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get notSignedIn => 'Oturum açık değil';
+
+  @override
+  String get noAccountConnected => 'No account connected';
 
   @override
   String get haveTheApp => 'Uygulamayı indirdin mi?';
@@ -6169,4 +6187,10 @@ class AppLocalizationsTr extends AppLocalizations {
   String continueSeasonEpisode(int season, String episode) {
     return 'S$season B$episode';
   }
+
+  @override
+  String get watchNow => 'Watch Now';
+
+  @override
+  String get viewDetails => 'View Details';
 }

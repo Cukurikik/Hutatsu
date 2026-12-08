@@ -1581,6 +1581,30 @@ abstract class AppLocalizations {
   /// **'Home'**
   String get home;
 
+  /// No description provided for @forYou.
+  ///
+  /// In en, this message translates to:
+  /// **'FOR YOU'**
+  String get forYou;
+
+  /// No description provided for @browseTab.
+  ///
+  /// In en, this message translates to:
+  /// **'BROWSE'**
+  String get browseTab;
+
+  /// No description provided for @explore.
+  ///
+  /// In en, this message translates to:
+  /// **'Explore'**
+  String get explore;
+
+  /// No description provided for @menu.
+  ///
+  /// In en, this message translates to:
+  /// **'Menu'**
+  String get menu;
+
   /// No description provided for @myList.
   ///
   /// In en, this message translates to:
@@ -3346,6 +3370,12 @@ abstract class AppLocalizations {
   /// **'Sign in to build your list'**
   String get signInToBuildYourList;
 
+  /// No description provided for @signInToBuildYourListDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Save and track your favourite anime, manga, and novels.'**
+  String get signInToBuildYourListDesc;
+
   /// No description provided for @titlesYouAddAppearHere.
   ///
   /// In en, this message translates to:
@@ -4485,6 +4515,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Not signed in'**
   String get notSignedIn;
+
+  /// No description provided for @noAccountConnected.
+  ///
+  /// In en, this message translates to:
+  /// **'No account connected'**
+  String get noAccountConnected;
 
   /// No description provided for @haveTheApp.
   ///
@@ -10701,6 +10737,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'S{season} E{episode}'**
   String continueSeasonEpisode(int season, String episode);
+
+  /// No description provided for @watchNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Watch Now'**
+  String get watchNow;
+
+  /// No description provided for @viewDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'View Details'**
+  String get viewDetails;
 }
 
 class _AppLocalizationsDelegate

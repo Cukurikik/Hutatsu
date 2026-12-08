@@ -127,11 +127,9 @@ class _BannerTitleLogoState extends State<BannerTitleLogo> {
     textAlign: widget.align,
     maxLines: 2,
     overflow: TextOverflow.ellipsis,
-    style: AppText.largeTitle.copyWith(
-      fontSize: widget.fontSize,
-      height: 1.04,
-      letterSpacing: -0.4,
-    ),
+    // Display fallback: the heroTitle token carries the tight tracking and
+    // weight; only the size stays parametric (smaller banners pass less).
+    style: AppText.heroTitle.copyWith(fontSize: widget.fontSize),
   );
 }
 
@@ -162,7 +160,11 @@ class BannerMetaLine extends StatelessWidget {
       builder: (context, snap) {
         final m = snap.data;
         if (m == null) return const SizedBox.shrink();
-        final parts = <String>[...m.genres.take(compact ? 1 : 2)];
+        // Up to three genres on the hero (one when compact): the line is the
+        // second thing the eye scans after the title, so it gets room.
+        // No season is carried in [HeroMeta], so the line is genres +
+        // episodes (or year when there is no episode count) — never invented.
+        final parts = <String>[...m.genres.take(compact ? 1 : 3)];
         if (m.episodeCount > 1) {
           parts.add('${m.episodeCount} ${reading ? 'Chapters' : 'Episodes'}');
         } else if (m.year != null && m.year!.isNotEmpty) {
@@ -174,12 +176,16 @@ class BannerMetaLine extends StatelessWidget {
           textAlign: align,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: AppText.caption.copyWith(
-            fontSize: compact ? 8.5 : 9.5,
-            color: Colors.white.withValues(alpha: compact ? 0.78 : 0.64),
-            fontWeight: FontWeight.w500,
-            letterSpacing: compact ? 1.4 : 2.1,
-          ),
+          // Compact keeps its old small treatment (half-width panels banner);
+          // the full hero line is the bright 12.5pt heroMeta token.
+          style: compact
+              ? AppText.caption.copyWith(
+                  fontSize: 8.5,
+                  color: Colors.white.withValues(alpha: 0.78),
+                  fontWeight: FontWeight.w500,
+                  letterSpacing: 1.4,
+                )
+              : AppText.heroMeta,
         );
       },
     );

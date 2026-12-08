@@ -17,7 +17,10 @@ extension DockTabL10n on DockTab {
         DockTab.downloads => context.l10n.downloads,
         DockTab.history => context.l10n.history,
         DockTab.sources => context.l10n.sources,
-        DockTab.search => context.l10n.search,
+        // The dock tab is "Explore" (compass): it opens the existing
+        // SearchScreen, the catalogue-browsing destination — not a bare
+        // "Search" label. The header search action keeps l10n.search.
+        DockTab.search => context.l10n.explore,
         DockTab.profile => context.l10n.profile,
       };
 }

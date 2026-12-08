@@ -237,6 +237,10 @@
 	"chooseWhoIsWatching": "Pilih siapa yang menonton.",
 	"home": "Beranda",
 	"myList": "My List",
+	"forYou": "FOR YOU",
+	"browseTab": "BROWSE",
+	"explore": "Explore",
+	"menu": "Menu",
 	"schedule": "Jadwal",
 	"pressBackAgainToExit": "Tekan BACK lagi untuk keluar",
 	"pressBackAgainToExitTv": "Tekan kembali lagi untuk keluar",
@@ -570,6 +574,7 @@
 	"couldnTLoadPullToRefresh": "Tidak bisa memuat — tarik untuk menyegarkan",
 	"noTitlesInThisList": "Tidak ada judul dalam daftar ini",
 	"signInToBuildYourList": "Masuk untuk menyusun daftarmu",
+	"signInToBuildYourListDesc": "Simpan dan pantau anime, manga, dan novel favoritmu.",
 	"titlesYouAddAppearHere": "Judul yang kamu tambahkan akan muncul di sini",
 	"couldnTLoadTryAgainFromSettings": "Tidak bisa memuat — coba lagi dari Pengaturan",
 	"search2": "Cari…",
@@ -741,6 +746,7 @@
 	"createAccount": "Buat akun",
 	"saveYourListAndContinueWatchingAnywhere": "Simpan daftarmu dan lanjutkan menonton di mana saja.",
 	"notSignedIn": "Belum masuk",
+	"noAccountConnected": "Belum ada akun terhubung",
 	"haveTheApp": "Punya aplikasinya?",
 	"openZangetsuOnYourNphoneAndScan": "Buka Hutatsu di\\nponselmu dan pindai",
 	"noApp": "Belum punya aplikasi?",
@@ -3023,5 +3029,7 @@
 	"remainingMinutesLeft": "sisa {minutes}m",
 	"remainingHoursMinutesLeft": "sisa {hours}j {minutes}m",
 	"remainingHoursLeft": "sisa {hours}j",
-	"continueSeasonEpisode": "S{season} E{episode}"
+	"continueSeasonEpisode": "S{season} E{episode}",
+	"watchNow": "Watch Now",
+	"viewDetails": "View Details"
 }

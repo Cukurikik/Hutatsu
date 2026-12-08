@@ -48,25 +48,28 @@ class NavPrefs extends ChangeNotifier {
   static const double defaultGlassTint = 0.82;
   static const GlassQuality defaultGlassQuality = GlassQuality.premium;
 
-  /// The dock is a fixed-width capsule that fits five icons; below three it
+  /// The dock is a fixed-width capsule that fits five tabs; below three it
   /// looks empty and above five the labels start colliding.
   ///
-  /// The cap is four, not five, because the mode switcher is drawn between
-  /// the tabs as the dock's centre button and is not a [DockTab] — so the
-  /// bar always renders one more icon than there are tabs.
+  /// The cap is five: the reference dock holds Beranda, My List, Explore,
+  /// Downloads, Profil with no centre button in the liquid style — the mode
+  /// switcher lives in the separate hamburger menu there (in the dock style
+  /// it keeps its centre button between the tabs, so that style still draws
+  /// one more icon than there are tabs).
   static const int minTabs = 3;
-  static const int maxTabs = 4;
+  static const int maxTabs = 5;
 
   /// What the dock shipped with, and what a corrupt or empty value falls back
-  /// to. Search lives in the Home header and Schedule on the Home card row,
-  /// so neither is here. Sources moved down from the Home header, where a
-  /// small icon was doing the work of a destination; the mode switcher sits
-  /// between My List and Sources as the dock's centre button rather than a
-  /// tab, so these four names fill all five icon slots.
+  /// to. Explore is the Search tab under its browsing name: it opens the
+  /// existing SearchScreen. Sources is not here — it moved to the secondary
+  /// (hamburger) menu, where it stays reachable in every mode; Downloads is
+  /// a dock tab because the reference dock shows it. Schedule lives on the
+  /// Home card row, and the mode switcher is not a [DockTab].
   static const List<DockTab> defaultTabs = [
     DockTab.home,
     DockTab.myList,
-    DockTab.sources,
+    DockTab.search,
+    DockTab.downloads,
     DockTab.profile,
   ];
 

@@ -758,6 +758,18 @@ class AppLocalizationsZh extends AppLocalizations {
   String get home => '首页';
 
   @override
+  String get forYou => 'FOR YOU';
+
+  @override
+  String get browseTab => 'BROWSE';
+
+  @override
+  String get explore => 'Explore';
+
+  @override
+  String get menu => 'Menu';
+
+  @override
   String get myList => '我的列表';
 
   @override
@@ -1695,6 +1707,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get signInToBuildYourList => '登录以建立列表';
 
   @override
+  String get signInToBuildYourListDesc => 'Save and track your favourite anime, manga, and novels.';
+
+  @override
   String get titlesYouAddAppearHere => '你添加的作品会出现在这里';
 
   @override
@@ -2272,6 +2287,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get notSignedIn => '未登录';
+
+  @override
+  String get noAccountConnected => 'No account connected';
 
   @override
   String get haveTheApp => '已有应用？';
@@ -6012,6 +6030,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String continueSeasonEpisode(int season, String episode) {
     return '第$season季 第$episode集';
   }
+
+  @override
+  String get watchNow => 'Watch Now';
+
+  @override
+  String get viewDetails => 'View Details';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -6593,6 +6617,18 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get home => '首頁';
+
+  @override
+  String get forYou => 'FOR YOU';
+
+  @override
+  String get browseTab => 'BROWSE';
+
+  @override
+  String get explore => 'Explore';
+
+  @override
+  String get menu => 'Menu';
 
   @override
   String get myList => '我的清單';
@@ -7956,6 +7992,9 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get notSignedIn => '尚未登入';
+
+  @override
+  String get noAccountConnected => 'No account connected';
 
   @override
   String get haveTheApp => '已有 App？';

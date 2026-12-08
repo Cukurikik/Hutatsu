@@ -159,10 +159,16 @@ class _RootShellState extends State<RootShell>
   DateTime? _lastProfileTap;
   final GlobalKey _profileDockKey = GlobalKey();
   bool _deferTabsForPicker = false;
-  late final _homePage = HomeScreen(activeDockTab: _selectedTab);
+  late final _homePage = HomeScreen(
+    activeDockTab: _selectedTab,
+    // BROWSE in the Home top bar switches to the Explore dock tab, which
+    // shows the existing SearchScreen — no second browse instance.
+    onBrowseSelected: () => _onTabSelected(DockTab.search),
+  );
   late final _deferredHomePage = HomeScreen(
     activeDockTab: _selectedTab,
     deferStartupPrompts: true,
+    onBrowseSelected: () => _onTabSelected(DockTab.search),
   );
   late final _profilePage = ViewerProfileHomeScreen(
     onProfileSelected: () {
@@ -410,7 +416,13 @@ class _RootShellState extends State<RootShell>
                   DockTab.profile => _profilePage,
                   // Both normally get pushed with a back button; as tabs they own the
                   // whole screen, so their own back affordance is suppressed.
-                  DockTab.downloads => const DownloadsScreen(showBack: false),
+                  DockTab.downloads => DownloadsScreen(
+                    showBack: false,
+                    // Empty-state "find episode" switches to the Explore tab
+                    // (same pattern as HomeScreen.onBrowseSelected above) —
+                    // no second browse instance stacked on the dock tab.
+                    onBrowseSelected: () => _onTabSelected(DockTab.search),
+                  ),
                   DockTab.history => const HistoryScreen(showBack: false),
                   DockTab.sources => const BrowseSourcesScreen(),
                 },
@@ -596,7 +608,6 @@ class _RootShellState extends State<RootShell>
                                 glassQuality: _navPrefs.glassQuality,
                                 glassBlurEnabled: _navPrefs.glassBlurEnabled,
                                 onSelected: _onTabSelected,
-                                modesEnabled: modesEnabled,
                                 onModeSelected: (mode, kind) async {
                                   await ZModePrefs.setStreamKind(kind);
                                   await sl<ContentModeCubit>().setMode(mode);
@@ -643,7 +654,13 @@ class _RootShellState extends State<RootShell>
   }
 }
 
-/// Liquid-glass navigation tabs with a Cue mode menu on the right.
+/// Liquid-glass navigation tabs with a secondary menu on the right.
+///
+/// The menu is the hamburger: the content-mode picker (Anime/Movie-TV/
+/// Manga/Novel — the same [modeChoices] the dock style's [ModeBar] shows,
+/// so no mode is lost) plus Sources, which moved here off the dock. It is
+/// always shown, so Sources stays reachable even when Z Mode is off and
+/// there is no mode to pick.
 class _LiquidNavDock extends StatelessWidget {
   const _LiquidNavDock({
     required this.tabs,
@@ -654,7 +671,6 @@ class _LiquidNavDock extends StatelessWidget {
     required this.glassQuality,
     required this.glassBlurEnabled,
     required this.onSelected,
-    required this.modesEnabled,
     required this.onModeSelected,
   });
 
@@ -666,7 +682,6 @@ class _LiquidNavDock extends StatelessWidget {
   final GlassQuality glassQuality;
   final bool glassBlurEnabled;
   final void Function(DockTab, [BuildContext? originContext]) onSelected;
-  final bool modesEnabled;
   final void Function(ContentMode, StreamKind) onModeSelected;
 
   Widget _icon(DockTab tab, {bool selected = false}) {
@@ -720,15 +735,27 @@ class _LiquidNavDock extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bottomInset = MediaQuery.paddingOf(context).bottom;
+    // Reduce Transparency has no MediaQuery flag on this Flutter version;
+    // Increase Contrast is the closest platform legibility signal, and it
+    // also pairs with Reduce Transparency in practice — either way the dock
+    // falls back to a solid surface instead of glass.
+    final opaque = MediaQuery.highContrastOf(context);
     final glass = liquidNavGlassSettings(
       glassTint,
       extraBlur: glassBlurEnabled,
       glassVisibility: glassVisibility,
+      opaque: opaque,
     );
     final menuGlass =
-        liquidNavGlassSettings(glassTint, extraBlur: glassBlurEnabled).copyWith(
-          glassColor: AppColors.settingsCard.withValues(alpha: 0.84),
-          blur: 8,
+        liquidNavGlassSettings(
+          glassTint,
+          extraBlur: glassBlurEnabled,
+          opaque: opaque,
+        ).copyWith(
+          glassColor: opaque
+              ? AppColors.surface
+              : AppColors.settingsCard.withValues(alpha: 0.84),
+          blur: opaque ? 0 : 8,
         );
     final glassTabs = [
       for (final tab in tabs)
@@ -769,13 +796,15 @@ class _LiquidNavDock extends StatelessWidget {
                   tabs: glassTabs,
                   selectedIndex: tabs.indexOf(active).clamp(0, tabs.length - 1),
                   collapsed: collapsed,
-                  modesEnabled: modesEnabled,
                   quality: glassQuality,
                   settings: glass,
                   onTabSelected: (index) => onSelected(tabs[index]),
                 ),
               ),
-              if (modesEnabled) ...[
+              // Always shown: with Z Mode off there is no mode to pick, but
+              // Sources still has to be reachable — it is no longer a dock
+              // tab, and this menu is its home.
+              ...[
                 const SizedBox(width: 8),
                 SizedBox(
                   width: 56,
@@ -791,10 +820,10 @@ class _LiquidNavDock extends StatelessWidget {
                     settings: menuGlass,
                     selectionColor: AppColors.accent.withValues(alpha: 0.14),
                     enableInteractionGlow: false,
-                    semanticLabel: 'Change content mode',
+                    semanticLabel: context.l10n.menu,
                     triggerBuilder: (context, toggleMenu) => GlassButton(
                       icon: const Icon(Icons.menu_rounded),
-                      label: 'Change content mode',
+                      label: context.l10n.menu,
                       onTap: toggleMenu,
                       width: 56,
                       height: 56,
@@ -832,6 +861,24 @@ class _LiquidNavDock extends StatelessWidget {
                             onTap: () =>
                                 onModeSelected(choice.mode, choice.kind),
                           ),
+                      // Sources lives here now that the five dock slots are
+                      // Beranda / My List / Explore / Downloads / Profil.
+                      // Same destination the old dock tab opened.
+                      GlassMenuItem(
+                        title: context.l10n.sources,
+                        icon: const Icon(Icons.extension_rounded),
+                        iconColor: AppColors.textPrimary,
+                        titleStyle: const TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w500,
+                        ),
+                        height: 48,
+                        onTap: () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => const BrowseSourcesScreen(),
+                          ),
+                        ),
+                      ),
                     ],
                   ),
                 ),
@@ -849,7 +896,6 @@ class _LiquidGlassTabBar extends StatelessWidget {
     required this.tabs,
     required this.selectedIndex,
     required this.collapsed,
-    required this.modesEnabled,
     required this.quality,
     required this.settings,
     required this.onTabSelected,
@@ -858,7 +904,6 @@ class _LiquidGlassTabBar extends StatelessWidget {
   final List<GlassTab> tabs;
   final int selectedIndex;
   final bool collapsed;
-  final bool modesEnabled;
   final GlassQuality quality;
   final LiquidGlassSettings settings;
   final ValueChanged<int> onTabSelected;
@@ -870,17 +915,18 @@ class _LiquidGlassTabBar extends StatelessWidget {
         constraints.maxWidth,
         tabs.length * 52.0 + 8,
       );
-      // Keep the missing mode button's 56px plus 8px gap out of the open bar.
-      final expandedWidth = modesEnabled
-          ? constraints.maxWidth
-          : math.max(compactWidth, constraints.maxWidth - 64);
+      // The hamburger (56px + 8px gap) is a sibling in the Row, so the
+      // Expanded around this bar already excludes it — the open bar takes
+      // the full remaining width, and only shrinks to the compact width
+      // while collapsed.
+      final expandedWidth = constraints.maxWidth;
       return TweenAnimationBuilder<double>(
         tween: Tween(end: collapsed ? 1 : 0),
         duration: const Duration(milliseconds: 180),
         curve: Curves.easeOutCubic,
         builder: (context, progress, _) {
           return Align(
-            alignment: modesEnabled ? Alignment.centerRight : Alignment.center,
+            alignment: Alignment.centerRight,
             child: SizedBox(
               width: expandedWidth + (compactWidth - expandedWidth) * progress,
               child: GlassTabBar.bottom(
@@ -903,7 +949,11 @@ class _LiquidGlassTabBar extends StatelessWidget {
                 indicatorColor: AppColors.accent.withValues(alpha: 0.14),
                 selectedIconColor: AppColors.accent,
                 unselectedIconColor: AppColors.textPrimary,
-                selectedLabelColor: AppColors.textPrimary.withValues(
+                // Active label = accent (reference: red "Beranda"), inactive
+                // = textSecondary. Indicator pill (accent 14%) + accent
+                // label + filled icon together mark the active tab — shape
+                // and colour, never colour alone.
+                selectedLabelColor: AppColors.accent.withValues(
                   alpha: 1 - progress,
                 ),
                 unselectedLabelColor: AppColors.textSecondary.withValues(
