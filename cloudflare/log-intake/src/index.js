@@ -1,5 +1,5 @@
 /**
- * Zangetsu log intake.
+ * Hutatsu log intake.
  *
  * The app posts a gzipped diagnostic log here when someone taps "Send report".
  * The Worker attaches it to a Discord message — so the report can be read by

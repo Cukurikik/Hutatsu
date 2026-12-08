@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Authenticated, allowlisted KLIPY API proxy for Zangetsu."""
+"""Authenticated, allowlisted KLIPY API proxy for Hutatsu."""
 
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
