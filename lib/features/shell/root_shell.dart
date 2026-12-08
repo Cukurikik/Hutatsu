@@ -1653,7 +1653,7 @@ class _ProfileSwitcherSheet extends StatelessWidget {
                   ),
                   const SizedBox(width: 6),
                   Text(
-                    'Zangetsu',
+                    'Hutatsu',
                     style: Theme.of(context).textTheme.labelMedium?.copyWith(
                       color: AppColors.textSecondary,
                       fontWeight: FontWeight.w600,

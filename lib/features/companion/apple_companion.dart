@@ -748,9 +748,9 @@ class AppleCompanion {
   static String _socketText(SocketException e) {
     final code = e.osError?.errorCode;
     if (code == 65 || code == 64)
-      return 'Allow Local Network for Zangetsu in iPhone Settings > Privacy & Security > Local Network, then try again.';
+      return 'Allow Local Network for Hutatsu in iPhone Settings > Privacy & Security > Local Network, then try again.';
     if (code == 61)
-      return 'TV remote is off on the TV. Turn it on in the TV\'s Zangetsu settings.';
+      return 'TV remote is off on the TV. Turn it on in the TV\'s Hutatsu settings.';
     if (code == 60 || e.message.toLowerCase().contains('timed out'))
       return 'The TV did not answer. Check both are on the same Wi-Fi and TV remote is on.';
     return 'Cannot reach the TV. Check both are on the same Wi-Fi.';
@@ -972,7 +972,7 @@ class AppleCompanion {
       return catalogue!(c);
     }
     if (!playerActive && !_resumed)
-      throw StateError('Open Zangetsu on Apple TV.');
+      throw StateError('Open Hutatsu on Apple TV.');
     if (action == 'key') {
       final key = c['value'];
       if (playerActive) {
