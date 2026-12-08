@@ -148,6 +148,12 @@ void main() {
     final observer = _RecordingNavigatorObserver();
     await pumpDownloads(tester, observer: observer);
 
+    // The initial "/" route ALSO reports didPush when the Navigator first
+    // builds, so the observer already holds one entry before anything is
+    // tapped (CI run #18: 2 routes, "/" + the browse push). Clear it so
+    // this test asserts exactly the push the tap causes.
+    observer.pushed.clear();
+
     // didPush fires synchronously inside Navigator.push, before any rebuild
     // — asserting here never mounts SearchScreen's own DI graph.
     await tester.tap(find.text('Find episode'));

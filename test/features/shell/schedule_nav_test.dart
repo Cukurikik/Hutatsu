@@ -497,19 +497,25 @@ void main() {
   // one while Home is the visible tab. The floating dock is the only widget
   // in this tree wrapped in `AnimatedSlide`, so scoping through it isolates
   // the dock tab specifically.
-  //
+  // Raw dock-label matches, WITHOUT `.first`. `.first` throws
+  // "Bad state: No element" while EVALUATING an empty finder, so an
+  // absence assertion (`findsNothing`) built on it can never pass — the
+  // throw happens before the matcher is even consulted (CI run #18:
+  // dockLabel('Schedule'/'Sources'/'Search') all threw instead of
+  // matching nothing). Use this raw finder for absence; use [dockLabel]
+  // (with `.first`) for presence and taps.
+  Finder dockLabels(String label) => find.descendant(
+    of: find.byType(AnimatedSlide),
+    matching: find.text(label),
+  );
+
   // `.first`: the liquid tab bar renders the SELECTED tab twice — the
   // unselected layer (grey, w500) plus the selected overlay (accent, w600),
   // by the package's design (same second copy `dockProfileIcon` already
   // allows for). Without it every selected tab matches two Text widgets
   // and `findsOneWidget` fails (CI run #17: 2 x "Home"). Taps are unaffected:
   // both copies sit in the same tab cell, so the tap point is the same.
-  Finder dockLabel(String label) => find
-      .descendant(
-        of: find.byType(AnimatedSlide),
-        matching: find.text(label),
-      )
-      .first;
+  Finder dockLabel(String label) => dockLabels(label).first;
 
   /// Whether the liquid hamburger menu currently offers a content-mode
   /// pick. Reads the [GlassMenu]'s item list instead of opening it: the
@@ -658,8 +664,8 @@ void main() {
     await tester.pumpWidget(wrap(const RootShell()));
     await tester.pumpAndSettle();
 
-    expect(dockLabel('Schedule'), findsNothing);
-    expect(dockLabel('Sources'), findsNothing);
+    expect(dockLabels('Schedule'), findsNothing);
+    expect(dockLabels('Sources'), findsNothing);
     for (final name in const [
       'Home',
       'My List',
@@ -677,7 +683,7 @@ void main() {
     await tester.pumpAndSettle();
 
     // Sources is no longer a dock tab — the hamburger is its home.
-    expect(dockLabel('Sources'), findsNothing);
+    expect(dockLabels('Sources'), findsNothing);
 
     await tester.tap(find.byIcon(Icons.menu_rounded));
     await tester.pumpAndSettle();
@@ -854,7 +860,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(dockLabel('Explore'), findsOneWidget);
-    expect(dockLabel('Search'), findsNothing);
+    expect(dockLabels('Search'), findsNothing);
   });
 
   testWidgets('long-pressing the Profile dock item switches viewer profiles', (
