@@ -210,7 +210,9 @@ void main() {
     // The field autofocuses on open, which paints the accent border; the
     // hairline border is the idle state, so drop focus before asserting it.
     FocusManager.instance.primaryFocus?.unfocus();
-    await tester.pump();
+    // One pump does not flush the focus change into the decoration; settle
+    // so the idle (hairline) border is actually painted before asserting.
+    await tester.pumpAndSettle();
 
     final field = tester.widget<TextField>(find.byType(TextField));
     expect(field.decoration?.hintText, 'Search anime');

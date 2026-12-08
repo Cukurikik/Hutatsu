@@ -467,6 +467,12 @@ void main() {
       (tester) async {
     await pumpDetail(tester);
 
+    // The overview body sits below the hero inside the NestedScrollView,
+    // so at rest the body sliver is offstage for finders; collapse the hero
+    // to bring the body into view before asserting on it.
+    await tester.drag(find.byType(NestedScrollView), const Offset(0, -500));
+    await tester.pumpAndSettle();
+
     final star = tester.widget<Icon>(find.byIcon(Icons.star_rounded).first);
     expect(star.color, AppColors.star);
   });
@@ -484,6 +490,12 @@ void main() {
   testWidgets('Relasi and Tag sections show when the detail has data',
       (tester) async {
     await pumpDetail(tester, detail: _fullDetail);
+
+    // The overview body sits below the hero inside the NestedScrollView,
+    // so at rest the body sliver is offstage for finders; collapse the hero
+    // to bring the body into view before asserting on it.
+    await tester.drag(find.byType(NestedScrollView), const Offset(0, -500));
+    await tester.pumpAndSettle();
 
     expect(find.text('Relasi'), findsOneWidget);
     expect(find.byKey(const ValueKey('ov-relations')), findsOneWidget);
