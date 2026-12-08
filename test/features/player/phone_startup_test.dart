@@ -6,16 +6,16 @@ import 'package:dio/dio.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
-import 'package:watch_app/core/di/injector.dart';
-import 'package:watch_app/core/models/episode.dart';
-import 'package:watch_app/core/models/video_source.dart';
-import 'package:watch_app/core/playback/playback_prefs.dart';
-import 'package:watch_app/core/playback/resume_store.dart';
-import 'package:watch_app/core/playback/skip_service.dart';
-import 'package:watch_app/core/playback/title_prefs.dart';
-import 'package:watch_app/core/tracker/simkl_service.dart';
-import 'package:watch_app/core/tracker/tracker_hub.dart';
-import 'package:watch_app/features/player/phone_playback_launch.dart';
+import 'package:hutatsu/core/di/injector.dart';
+import 'package:hutatsu/core/models/episode.dart';
+import 'package:hutatsu/core/models/video_source.dart';
+import 'package:hutatsu/core/playback/playback_prefs.dart';
+import 'package:hutatsu/core/playback/resume_store.dart';
+import 'package:hutatsu/core/playback/skip_service.dart';
+import 'package:hutatsu/core/playback/title_prefs.dart';
+import 'package:hutatsu/core/tracker/simkl_service.dart';
+import 'package:hutatsu/core/tracker/tracker_hub.dart';
+import 'package:hutatsu/features/player/phone_playback_launch.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

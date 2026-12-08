@@ -4,9 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 import 'package:hive/hive.dart';
-import 'package:watch_app/core/download/download_prefs.dart';
-import 'package:watch_app/core/download/download_manager.dart';
-import 'package:watch_app/features/settings/download_location_screen.dart';
+import 'package:hutatsu/core/download/download_prefs.dart';
+import 'package:hutatsu/core/download/download_manager.dart';
+import 'package:hutatsu/features/settings/download_location_screen.dart';
 
 class _DownloadManager extends Fake implements DownloadManager {
   @override

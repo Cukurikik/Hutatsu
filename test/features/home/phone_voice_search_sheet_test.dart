@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:permission_handler/permission_handler.dart';
-import 'package:watch_app/features/home/phone_voice_search_sheet.dart';
+import 'package:hutatsu/features/home/phone_voice_search_sheet.dart';
 
 void main() {
   const voice = MethodChannel('zangetsu/phone_voice_search');

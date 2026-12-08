@@ -1,9 +1,9 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/models/provider_info.dart';
-import 'package:watch_app/core/zmode/tmdb_catalogue.dart';
-import 'package:watch_app/core/zmode/zmode_ids.dart';
+import 'package:hutatsu/core/models/provider_info.dart';
+import 'package:hutatsu/core/zmode/tmdb_catalogue.dart';
+import 'package:hutatsu/core/zmode/zmode_ids.dart';
 
 Map<String, dynamic> _movie({
   int id = 438631,

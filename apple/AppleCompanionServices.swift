@@ -63,12 +63,12 @@ final class AppleCompanionServices: NSObject, NetServiceBrowserDelegate, NetServ
                             await activity.end(nil, dismissalPolicy: .immediate)
                         }
                     } else if ActivityAuthorizationInfo().areActivitiesEnabled {
-                        let snapshot = RemoteActivityAttributes.ContentState(title: state["title"] as? String ?? "Zangetsu",
+                        let snapshot = RemoteActivityAttributes.ContentState(title: state["title"] as? String ?? "Hutatsu",
                             episode: state["episodeLabel"] as? String ?? "TV remote", playing: state["playing"] as? Bool == true)
                         let content = ActivityContent(state: snapshot, staleDate: Date().addingTimeInterval(120))
                         if let existing { await existing.update(content) }
                         else if UIApplication.shared.applicationState == .active {
-                            _ = try? Activity.request(attributes: RemoteActivityAttributes(name: "Zangetsu TV remote"), content: content, pushType: nil)
+                            _ = try? Activity.request(attributes: RemoteActivityAttributes(name: "Hutatsu TV remote"), content: content, pushType: nil)
                         }
                     }
                 }
@@ -118,7 +118,7 @@ final class AppleCompanionServices: NSObject, NetServiceBrowserDelegate, NetServ
                 DispatchQueue.main.async {
                     guard allowed else { result(FlutterError(code: "camera", message: "Allow camera access in Settings to scan the TV QR.", details: nil)); return }
                     let vc = self?.presenter ?? UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap(\.windows).first(where: \.isKeyWindow)?.rootViewController
-                    guard var host = vc else { result(FlutterError(code: "camera", message: "Open Zangetsu to scan", details: nil)); return }
+                    guard var host = vc else { result(FlutterError(code: "camera", message: "Open Hutatsu to scan", details: nil)); return }
                     while let next = host.presentedViewController { host = next }
                     host.present(CompanionQRScanner(result: result), animated: true)
                 }
@@ -147,7 +147,7 @@ final class AppleCompanionServices: NSObject, NetServiceBrowserDelegate, NetServ
         discoveryResult = nil
         browser.stop(); self.browser = nil
         services.forEach { $0.stop() }; services = []
-        done(FlutterError(code: "localNetwork", message: "Allow Local Network for Zangetsu in iPhone Settings > Privacy & Security > Local Network, then try again.", details: nil))
+        done(FlutterError(code: "localNetwork", message: "Allow Local Network for Hutatsu in iPhone Settings > Privacy & Security > Local Network, then try again.", details: nil))
     }
     /// Extracts reachable IPv4 endpoints and advertised receiver identity from Bonjour.
     func netServiceDidResolveAddress(_ sender: NetService) {

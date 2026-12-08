@@ -5,14 +5,14 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
 import 'package:media_kit/media_kit.dart' as mk;
-import 'package:watch_app/core/di/injector.dart';
-import 'package:watch_app/core/models/episode.dart';
-import 'package:watch_app/core/models/video_source.dart';
-import 'package:watch_app/core/playback/playback_prefs.dart';
-import 'package:watch_app/core/playback/resume_store.dart';
-import 'package:watch_app/core/playback/title_prefs.dart';
-import 'package:watch_app/features/player/mpv_player_pool.dart';
-import 'package:watch_app/features/player/player_controller.dart';
+import 'package:hutatsu/core/di/injector.dart';
+import 'package:hutatsu/core/models/episode.dart';
+import 'package:hutatsu/core/models/video_source.dart';
+import 'package:hutatsu/core/playback/playback_prefs.dart';
+import 'package:hutatsu/core/playback/resume_store.dart';
+import 'package:hutatsu/core/playback/title_prefs.dart';
+import 'package:hutatsu/features/player/mpv_player_pool.dart';
+import 'package:hutatsu/features/player/player_controller.dart';
 
 class _Player extends Fake implements mk.Player {
   @override

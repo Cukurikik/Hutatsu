@@ -3,18 +3,18 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/models/home_section.dart';
-import 'package:watch_app/core/playback/search_history.dart';
-import 'package:watch_app/core/playback/search_prefs.dart';
-import 'package:watch_app/core/playback/search_scope.dart';
-import 'package:watch_app/core/playback/playback_prefs.dart';
-import 'package:watch_app/core/di/injector.dart';
-import 'package:watch_app/core/repository/source_repository.dart';
-import 'package:watch_app/core/search/title_suggestion_service.dart';
-import 'package:watch_app/features/home/search_screen_tv.dart';
-import 'package:watch_app/features/search/bloc/search_bloc.dart';
-import 'package:watch_app/features/search/bloc/search_event.dart';
-import 'package:watch_app/features/search/bloc/search_state.dart';
+import 'package:hutatsu/core/models/home_section.dart';
+import 'package:hutatsu/core/playback/search_history.dart';
+import 'package:hutatsu/core/playback/search_prefs.dart';
+import 'package:hutatsu/core/playback/search_scope.dart';
+import 'package:hutatsu/core/playback/playback_prefs.dart';
+import 'package:hutatsu/core/di/injector.dart';
+import 'package:hutatsu/core/repository/source_repository.dart';
+import 'package:hutatsu/core/search/title_suggestion_service.dart';
+import 'package:hutatsu/features/home/search_screen_tv.dart';
+import 'package:hutatsu/features/search/bloc/search_bloc.dart';
+import 'package:hutatsu/features/search/bloc/search_event.dart';
+import 'package:hutatsu/features/search/bloc/search_state.dart';
 
 // ── Minimal stubs (mirrors test/features/home/search_screen_tv_test.dart) ──
 

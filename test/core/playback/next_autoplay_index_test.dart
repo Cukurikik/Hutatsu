@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/models/episode.dart';
-import 'package:watch_app/core/playback/filler_service.dart';
+import 'package:hutatsu/core/models/episode.dart';
+import 'package:hutatsu/core/playback/filler_service.dart';
 
 Episode _unaired(int n) => Episode(
   id: 'e$n',

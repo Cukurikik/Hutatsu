@@ -1,8 +1,8 @@
 import 'package:flutter/services.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/discord/discord_presence.dart';
-import 'package:watch_app/core/discord/discord_sdk_gateway.dart';
+import 'package:hutatsu/core/discord/discord_presence.dart';
+import 'package:hutatsu/core/discord/discord_sdk_gateway.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

@@ -2,15 +2,15 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
-import 'package:watch_app/core/announce/announcement.dart';
-import 'package:watch_app/core/backup/backup_payload.dart';
-import 'package:watch_app/core/backup/backup_service.dart';
-import 'package:watch_app/core/backup/library_backup.dart';
-import 'package:watch_app/core/backup/notifications_backup.dart';
-import 'package:watch_app/core/backup/settings_backup.dart';
-import 'package:watch_app/core/backup/sources_backup.dart';
-import 'package:watch_app/core/mode/content_mode.dart';
-import 'package:watch_app/core/notify/subscription_store.dart';
+import 'package:hutatsu/core/announce/announcement.dart';
+import 'package:hutatsu/core/backup/backup_payload.dart';
+import 'package:hutatsu/core/backup/backup_service.dart';
+import 'package:hutatsu/core/backup/library_backup.dart';
+import 'package:hutatsu/core/backup/notifications_backup.dart';
+import 'package:hutatsu/core/backup/settings_backup.dart';
+import 'package:hutatsu/core/backup/sources_backup.dart';
+import 'package:hutatsu/core/mode/content_mode.dart';
+import 'package:hutatsu/core/notify/subscription_store.dart';
 
 /// The Notifications & subscribed shows bundle.
 Announcement _a(String id) => Announcement(id: id, title: 'T $id', body: 'B');

@@ -2,10 +2,10 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
-import 'package:watch_app/core/mihon/mihon_manager.dart';
-import 'package:watch_app/core/profiles/profile_scope.dart';
-import 'package:watch_app/core/profiles/profile_sources.dart';
-import 'package:watch_app/core/provider/provider_manager.dart';
+import 'package:hutatsu/core/mihon/mihon_manager.dart';
+import 'package:hutatsu/core/profiles/profile_scope.dart';
+import 'package:hutatsu/core/profiles/profile_sources.dart';
+import 'package:hutatsu/core/provider/provider_manager.dart';
 
 /// Aniyomi and Mihon per profile: the APK is installed once, each profile owns
 /// its own list, and the file is only deleted with the last owner.

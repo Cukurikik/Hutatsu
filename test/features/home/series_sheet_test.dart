@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/playback/series_groups.dart';
-import 'package:watch_app/features/home/series_sheet.dart';
+import 'package:hutatsu/core/playback/series_groups.dart';
+import 'package:hutatsu/features/home/series_sheet.dart';
 
 class _MemorySeriesGroupStore implements SeriesGroupStore {
   @override

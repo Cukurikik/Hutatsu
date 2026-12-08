@@ -2,10 +2,10 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/reading/manga_translation/manga_page_translation_models.dart';
-import 'package:watch_app/core/reading/manga_translation/manga_translation_languages.dart';
-import 'package:watch_app/features/reader/manga_page_translation_settings_sheet.dart';
-import 'package:watch_app/l10n/app_localizations.dart';
+import 'package:hutatsu/core/reading/manga_translation/manga_page_translation_models.dart';
+import 'package:hutatsu/core/reading/manga_translation/manga_translation_languages.dart';
+import 'package:hutatsu/features/reader/manga_page_translation_settings_sheet.dart';
+import 'package:hutatsu/l10n/app_localizations.dart';
 
 const _japanese = MangaTranslationLanguage(
   code: 'ja',

@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/app_mode.dart';
-import 'package:watch_app/core/di/injector.dart';
-import 'package:watch_app/core/ui/app_dialog.dart';
+import 'package:hutatsu/core/app_mode.dart';
+import 'package:hutatsu/core/di/injector.dart';
+import 'package:hutatsu/core/ui/app_dialog.dart';
 
 void main() {
   setUp(() {

@@ -219,7 +219,7 @@
     </FrameLayout>
     <!-- Buffering indicator: above the controls so it stays visible while the
          chrome is up. -->
-    <com.spyou.watch_app.PhoneLoadingIndicatorView
+    <com.hutatsu.app.PhoneLoadingIndicatorView
         android:id="@+id/loading"
         android:layout_width="56dp"
         android:layout_height="56dp"

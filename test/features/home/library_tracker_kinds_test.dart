@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/mode/content_mode.dart';
-import 'package:watch_app/core/tracker/mangabaka_service.dart';
-import 'package:watch_app/core/tracker/tracker.dart';
-import 'package:watch_app/features/home/library_filter.dart';
+import 'package:hutatsu/core/mode/content_mode.dart';
+import 'package:hutatsu/core/tracker/mangabaka_service.dart';
+import 'package:hutatsu/core/tracker/tracker.dart';
+import 'package:hutatsu/features/home/library_filter.dart';
 
 class _Tracker implements Tracker {
   _Tracker({this.supportsReading = true});

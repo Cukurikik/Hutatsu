@@ -1,6 +1,6 @@
 import 'package:hive/hive.dart';
-import 'package:watch_app/core/hive/hive_key.dart';
-import 'package:watch_app/core/hive/safe_box.dart';
+import 'package:hutatsu/core/hive/hive_key.dart';
+import 'package:hutatsu/core/hive/safe_box.dart';
 
 import '../mode/content_mode.dart';
 

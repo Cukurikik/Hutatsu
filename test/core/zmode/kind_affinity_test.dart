@@ -2,11 +2,11 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
-import 'package:watch_app/core/provider/provider_registry.dart';
-import 'package:watch_app/core/di/injector.dart';
-import 'package:watch_app/core/repository/source_repository.dart';
-import 'package:watch_app/core/zmode/zmode_ids.dart';
-import 'package:watch_app/core/zmode/zmode_module.dart';
+import 'package:hutatsu/core/provider/provider_registry.dart';
+import 'package:hutatsu/core/di/injector.dart';
+import 'package:hutatsu/core/repository/source_repository.dart';
+import 'package:hutatsu/core/zmode/zmode_ids.dart';
+import 'package:hutatsu/core/zmode/zmode_module.dart';
 
 import '../../support/picker_deps.dart';
 

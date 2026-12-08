@@ -4,20 +4,20 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
-import 'package:watch_app/core/app_mode.dart';
-import 'package:watch_app/core/di/injector.dart';
-import 'package:watch_app/core/models/home_section.dart';
-import 'package:watch_app/core/models/media_item.dart';
-import 'package:watch_app/core/models/provider_info.dart';
-import 'package:watch_app/core/repository/catalogue_repository.dart';
-import 'package:watch_app/core/tracker/tracker.dart';
-import 'package:watch_app/core/tracker/tracker_hub.dart';
-import 'package:watch_app/core/ui/home_rows_prefs.dart';
-import 'package:watch_app/core/zmode/anilist_catalogue.dart';
-import 'package:watch_app/core/zmode/zmode_ids.dart';
-import 'package:watch_app/core/zmode/zmode_prefs.dart';
-import 'package:watch_app/features/home/cubit/home_cubit.dart';
-import 'package:watch_app/features/settings/home_rows_screen.dart';
+import 'package:hutatsu/core/app_mode.dart';
+import 'package:hutatsu/core/di/injector.dart';
+import 'package:hutatsu/core/models/home_section.dart';
+import 'package:hutatsu/core/models/media_item.dart';
+import 'package:hutatsu/core/models/provider_info.dart';
+import 'package:hutatsu/core/repository/catalogue_repository.dart';
+import 'package:hutatsu/core/tracker/tracker.dart';
+import 'package:hutatsu/core/tracker/tracker_hub.dart';
+import 'package:hutatsu/core/ui/home_rows_prefs.dart';
+import 'package:hutatsu/core/zmode/anilist_catalogue.dart';
+import 'package:hutatsu/core/zmode/zmode_ids.dart';
+import 'package:hutatsu/core/zmode/zmode_prefs.dart';
+import 'package:hutatsu/features/home/cubit/home_cubit.dart';
+import 'package:hutatsu/features/settings/home_rows_screen.dart';
 
 // The editor edits the CURRENT layout through the same composer the cubit
 // merges with (pure functions covered by home_rows_composer_test). These pump

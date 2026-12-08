@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/theme/app_theme.dart';
-import 'package:watch_app/features/companion/glass_pad.dart';
-import 'package:watch_app/features/companion/remote_panel.dart';
-import 'package:watch_app/features/companion/remote_prefs.dart';
+import 'package:hutatsu/core/theme/app_theme.dart';
+import 'package:hutatsu/features/companion/glass_pad.dart';
+import 'package:hutatsu/features/companion/remote_panel.dart';
+import 'package:hutatsu/features/companion/remote_prefs.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

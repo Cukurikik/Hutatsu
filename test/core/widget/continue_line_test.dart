@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/widget/continue_widget_service.dart';
+import 'package:hutatsu/core/widget/continue_widget_service.dart';
 
 void main() {
   test('shows episode and minutes left', () {

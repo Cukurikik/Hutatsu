@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/download/download_record.dart';
-import 'package:watch_app/core/models/episode.dart';
-import 'package:watch_app/core/models/video_source.dart';
-import 'package:watch_app/features/downloads/downloaded_episode_playback.dart';
+import 'package:hutatsu/core/download/download_record.dart';
+import 'package:hutatsu/core/models/episode.dart';
+import 'package:hutatsu/core/models/video_source.dart';
+import 'package:hutatsu/features/downloads/downloaded_episode_playback.dart';
 
 void main() {
   const record = DownloadRecord(

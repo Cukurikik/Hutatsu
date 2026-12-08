@@ -1,6 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/platform/android_mpv.dart';
+import 'package:hutatsu/core/platform/android_mpv.dart';
 
 /// Verifies that Android's extracted ABI path reaches MediaKit unchanged.
 void main() {

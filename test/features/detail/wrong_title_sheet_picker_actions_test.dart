@@ -11,20 +11,20 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/picker_deps.dart';
 import 'package:hive/hive.dart';
-import 'package:watch_app/core/di/injector.dart';
-import 'package:watch_app/core/provider/cf_solve_needed.dart';
-import 'package:watch_app/core/models/media_item.dart';
-import 'package:watch_app/core/models/media_detail.dart';
-import 'package:watch_app/core/models/provider_info.dart';
-import 'package:watch_app/core/playback/title_prefs.dart';
-import 'package:watch_app/core/repository/catalogue_repository.dart';
-import 'package:watch_app/core/repository/source_repository.dart';
-import 'package:watch_app/core/zmode/match_store.dart';
-import 'package:watch_app/core/zmode/zmode_source_prefs.dart';
-import 'package:watch_app/core/zmode/source_matcher.dart';
-import 'package:watch_app/core/zmode/zmode_ids.dart';
-import 'package:watch_app/features/detail/cubit/detail_cubit.dart';
-import 'package:watch_app/features/detail/wrong_title_sheet.dart';
+import 'package:hutatsu/core/di/injector.dart';
+import 'package:hutatsu/core/provider/cf_solve_needed.dart';
+import 'package:hutatsu/core/models/media_item.dart';
+import 'package:hutatsu/core/models/media_detail.dart';
+import 'package:hutatsu/core/models/provider_info.dart';
+import 'package:hutatsu/core/playback/title_prefs.dart';
+import 'package:hutatsu/core/repository/catalogue_repository.dart';
+import 'package:hutatsu/core/repository/source_repository.dart';
+import 'package:hutatsu/core/zmode/match_store.dart';
+import 'package:hutatsu/core/zmode/zmode_source_prefs.dart';
+import 'package:hutatsu/core/zmode/source_matcher.dart';
+import 'package:hutatsu/core/zmode/zmode_ids.dart';
+import 'package:hutatsu/features/detail/cubit/detail_cubit.dart';
+import 'package:hutatsu/features/detail/wrong_title_sheet.dart';
 
 class _Src implements SourceRepository {
   _Src(this.bySource);

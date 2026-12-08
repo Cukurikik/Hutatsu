@@ -6,12 +6,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:watch_app/core/models/provider_info.dart';
-import 'package:watch_app/core/models/home_section.dart';
-import 'package:watch_app/core/models/media_item.dart';
-import 'package:watch_app/core/stremio/stremio_manager.dart';
-import 'package:watch_app/core/stremio/stremio_provider.dart';
-import 'package:watch_app/core/stremio/stremio_ref.dart';
+import 'package:hutatsu/core/models/provider_info.dart';
+import 'package:hutatsu/core/models/home_section.dart';
+import 'package:hutatsu/core/models/media_item.dart';
+import 'package:hutatsu/core/stremio/stremio_manager.dart';
+import 'package:hutatsu/core/stremio/stremio_provider.dart';
+import 'package:hutatsu/core/stremio/stremio_ref.dart';
 import 'package:zangetsu_source_bridge/stremio.dart';
 
 const _manifest = {

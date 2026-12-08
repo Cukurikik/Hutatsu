@@ -5,8 +5,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
-import 'package:watch_app/core/discord/discord_rpc.dart';
-import 'package:watch_app/core/privacy/incognito_mode.dart';
+import 'package:hutatsu/core/discord/discord_rpc.dart';
+import 'package:hutatsu/core/privacy/incognito_mode.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

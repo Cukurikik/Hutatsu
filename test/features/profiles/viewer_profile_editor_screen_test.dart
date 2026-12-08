@@ -4,12 +4,12 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 import 'package:dio/dio.dart';
-import 'package:watch_app/core/profiles/klipy_gif_service.dart';
-import 'package:watch_app/core/profiles/viewer_profile.dart';
-import 'package:watch_app/core/supabase/auth_user.dart';
-import 'package:watch_app/core/theme/app_colors.dart';
-import 'package:watch_app/features/auth/auth_cubit.dart';
-import 'package:watch_app/features/profiles/viewer_profile_editor_screen.dart';
+import 'package:hutatsu/core/profiles/klipy_gif_service.dart';
+import 'package:hutatsu/core/profiles/viewer_profile.dart';
+import 'package:hutatsu/core/supabase/auth_user.dart';
+import 'package:hutatsu/core/theme/app_colors.dart';
+import 'package:hutatsu/features/auth/auth_cubit.dart';
+import 'package:hutatsu/features/profiles/viewer_profile_editor_screen.dart';
 
 Widget _profileEditorHost(
   ValueChanged<ProfileEditorResult?> onResult, {

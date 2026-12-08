@@ -15,7 +15,7 @@
     <androidx.media3.ui.PlayerView android:id="@+id/player_view" android:layout_width="match_parent" android:layout_height="match_parent" app:surface_type="surface_view" app:resize_mode="fit" app:use_controller="false" />
 
     <!-- Buffering / episode-resolve spinner (white, hand-drawn). -->
-    <com.spyou.watch_app.TvSpinner android:id="@+id/loading" android:layout_width="46dp" android:layout_height="46dp" android:layout_gravity="center" android:visibility="gone" />
+    <com.hutatsu.app.TvSpinner android:id="@+id/loading" android:layout_width="46dp" android:layout_height="46dp" android:layout_gravity="center" android:visibility="gone" />
 
     <!-- Pause sheet: title / episode / synopsis / cast + clock, shown a few
          seconds after pausing. Video stays visible under a left-to-right scrim. -->
@@ -80,7 +80,7 @@
             <TextView android:id="@+id/btn_hint" android:layout_width="wrap_content" android:layout_height="18dp" android:layout_marginTop="4dp" android:gravity="center" android:textColor="#CCFFFFFF" android:textSize="11sp" android:visibility="invisible" />
 
             <!-- Timeline: full-width bar, then elapsed (rides the playhead) and -remaining below it. -->
-            <com.spyou.watch_app.RoundedTimeBar android:id="@+id/time_bar" android:layout_width="match_parent" android:layout_height="22dp" android:layout_marginTop="10dp" />
+            <com.hutatsu.app.RoundedTimeBar android:id="@+id/time_bar" android:layout_width="match_parent" android:layout_height="22dp" android:layout_marginTop="10dp" />
 
             <FrameLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp">
 
@@ -125,10 +125,10 @@
          Speed / Settings). Size, anchor and background are set in code, right
          above the button that opened it. Populated + driven by the Activity;
          native focus handles D-pad. -->
-    <com.spyou.watch_app.LockedScrollView android:id="@+id/menu_panel" android:layout_width="300dp" android:layout_height="wrap_content" android:layout_gravity="bottom|end" android:layout_marginEnd="30dp" android:layout_marginBottom="130dp" android:padding="8dp" android:scrollbars="none" android:visibility="gone">
+    <com.hutatsu.app.LockedScrollView android:id="@+id/menu_panel" android:layout_width="300dp" android:layout_height="wrap_content" android:layout_gravity="bottom|end" android:layout_marginEnd="30dp" android:layout_marginBottom="130dp" android:padding="8dp" android:scrollbars="none" android:visibility="gone">
 
         <LinearLayout android:id="@+id/menu_content" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" />
-    </com.spyou.watch_app.LockedScrollView>
+    </com.hutatsu.app.LockedScrollView>
 
     <!-- Actions that moved into the Settings popover. Their views stay (hidden)
          so the existing aspect-ratio / MegaSkip / seek / next code keeps its state. -->

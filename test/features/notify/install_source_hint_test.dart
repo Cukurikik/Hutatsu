@@ -3,13 +3,13 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
-import 'package:watch_app/core/announce/announcement.dart';
-import 'package:watch_app/core/app_mode.dart';
-import 'package:watch_app/core/di/injector.dart' show sl;
-import 'package:watch_app/core/notify/subscription_store.dart';
-import 'package:watch_app/core/repository/catalogue_repository.dart';
-import 'package:watch_app/features/notify/subscriptions_screen.dart';
-import 'package:watch_app/l10n/app_localizations.dart';
+import 'package:hutatsu/core/announce/announcement.dart';
+import 'package:hutatsu/core/app_mode.dart';
+import 'package:hutatsu/core/di/injector.dart' show sl;
+import 'package:hutatsu/core/notify/subscription_store.dart';
+import 'package:hutatsu/core/repository/catalogue_repository.dart';
+import 'package:hutatsu/features/notify/subscriptions_screen.dart';
+import 'package:hutatsu/l10n/app_localizations.dart';
 
 /// A subscribed show whose source isn't on this phone (restored from the account
 /// onto a fresh install) says which source to install, so it doesn't just look

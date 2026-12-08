@@ -3,16 +3,16 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:hive/hive.dart';
-import 'package:watch_app/core/di/injector.dart';
-import 'package:watch_app/core/models/episode.dart';
-import 'package:watch_app/core/models/video_source.dart';
-import 'package:watch_app/core/playback/playback_prefs.dart';
-import 'package:watch_app/core/playback/resume_store.dart';
-import 'package:watch_app/core/repository/source_repository.dart';
-import 'package:watch_app/core/zmode/playback_resolver.dart';
-import 'package:watch_app/features/player/tv_native_player.dart';
+import 'package:hutatsu/core/di/injector.dart';
+import 'package:hutatsu/core/models/episode.dart';
+import 'package:hutatsu/core/models/video_source.dart';
+import 'package:hutatsu/core/playback/playback_prefs.dart';
+import 'package:hutatsu/core/playback/resume_store.dart';
+import 'package:hutatsu/core/repository/source_repository.dart';
+import 'package:hutatsu/core/zmode/playback_resolver.dart';
+import 'package:hutatsu/features/player/tv_native_player.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/features/player/tv_playback_launch.dart';
+import 'package:hutatsu/features/player/tv_playback_launch.dart';
 
 void main() {
   final binding = TestWidgetsFlutterBinding.ensureInitialized();

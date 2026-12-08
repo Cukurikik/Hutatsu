@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/legacy_app/legacy_app_service.dart';
-import 'package:watch_app/features/settings/settings_screen.dart';
+import 'package:hutatsu/core/legacy_app/legacy_app_service.dart';
+import 'package:hutatsu/features/settings/settings_screen.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

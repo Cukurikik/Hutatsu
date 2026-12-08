@@ -1,10 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/features/sources/aniyomi_sources_screen.dart';
-import 'package:watch_app/features/sources/cloudstream_sources_screen.dart';
-import 'package:watch_app/features/sources/lnreader_sources_screen.dart';
-import 'package:watch_app/features/sources/manage_source_route.dart';
-import 'package:watch_app/features/sources/mihon_sources_screen.dart';
-import 'package:watch_app/features/sources/hutatsu_sources_screen.dart';
+import 'package:hutatsu/features/sources/aniyomi_sources_screen.dart';
+import 'package:hutatsu/features/sources/cloudstream_sources_screen.dart';
+import 'package:hutatsu/features/sources/lnreader_sources_screen.dart';
+import 'package:hutatsu/features/sources/manage_source_route.dart';
+import 'package:hutatsu/features/sources/mihon_sources_screen.dart';
+import 'package:hutatsu/features/sources/hutatsu_sources_screen.dart';
 
 /// The health screen offers "uninstall" by sending the user to the screen that
 /// owns the source. Sending them to the WRONG one is the failure that matters:

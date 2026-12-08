@@ -2,7 +2,7 @@ import '../profiles/profile_scope.dart';
 import '../profiles/profile_sources.dart';
 import 'dart:async';
 import 'dart:convert';
-import 'package:watch_app/core/hive/safe_box.dart';
+import 'package:hutatsu/core/hive/safe_box.dart';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';

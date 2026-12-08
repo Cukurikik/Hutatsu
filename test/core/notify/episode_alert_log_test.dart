@@ -2,13 +2,13 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
-import 'package:watch_app/core/announce/announcement.dart';
-import 'package:watch_app/core/mode/content_mode.dart';
-import 'package:watch_app/core/models/episode.dart';
-import 'package:watch_app/core/notify/episode_alert_log.dart';
-import 'package:watch_app/core/notify/subscription_checker.dart';
-import 'package:watch_app/core/notify/subscription_store.dart';
-import 'package:watch_app/core/repository/catalogue_repository.dart';
+import 'package:hutatsu/core/announce/announcement.dart';
+import 'package:hutatsu/core/mode/content_mode.dart';
+import 'package:hutatsu/core/models/episode.dart';
+import 'package:hutatsu/core/notify/episode_alert_log.dart';
+import 'package:hutatsu/core/notify/subscription_checker.dart';
+import 'package:hutatsu/core/notify/subscription_store.dart';
+import 'package:hutatsu/core/repository/catalogue_repository.dart';
 
 /// New-episode alerts are also kept in the Notifications list, until the user
 /// deletes them.

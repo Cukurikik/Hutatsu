@@ -4,15 +4,15 @@ import 'package:dio/dio.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
-import 'package:watch_app/core/di/injector.dart';
-import 'package:watch_app/core/download/chapter_download.dart';
-import 'package:watch_app/core/download/chapter_download_store.dart';
-import 'package:watch_app/core/download/chapter_downloader.dart';
-import 'package:watch_app/core/download/download_prefs.dart';
-import 'package:watch_app/core/mode/content_mode.dart';
-import 'package:watch_app/core/models/episode.dart';
-import 'package:watch_app/core/models/page_content.dart';
-import 'package:watch_app/core/repository/source_repository.dart';
+import 'package:hutatsu/core/di/injector.dart';
+import 'package:hutatsu/core/download/chapter_download.dart';
+import 'package:hutatsu/core/download/chapter_download_store.dart';
+import 'package:hutatsu/core/download/chapter_downloader.dart';
+import 'package:hutatsu/core/download/download_prefs.dart';
+import 'package:hutatsu/core/mode/content_mode.dart';
+import 'package:hutatsu/core/models/episode.dart';
+import 'package:hutatsu/core/models/page_content.dart';
+import 'package:hutatsu/core/repository/source_repository.dart';
 
 /// Hands back fixed HTML for every chapter — the download side only asks
 /// for one chapter, so nothing here needs to key off the URL.

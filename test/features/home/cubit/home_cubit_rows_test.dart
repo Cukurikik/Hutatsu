@@ -3,19 +3,19 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
-import 'package:watch_app/core/models/home_row.dart';
-import 'package:watch_app/core/models/home_section.dart';
-import 'package:watch_app/core/models/media_item.dart';
-import 'package:watch_app/core/models/provider_info.dart';
-import 'package:watch_app/core/models/watch_status.dart';
-import 'package:watch_app/core/repository/catalogue_repository.dart';
-import 'package:watch_app/core/tracker/tracker.dart';
-import 'package:watch_app/core/tracker/tracker_hub.dart';
-import 'package:watch_app/core/di/injector.dart';
-import 'package:watch_app/core/ui/home_rows_prefs.dart';
-import 'package:watch_app/core/zmode/metadata_provider_prefs.dart';
-import 'package:watch_app/core/zmode/zmode_prefs.dart';
-import 'package:watch_app/features/home/cubit/home_cubit.dart';
+import 'package:hutatsu/core/models/home_row.dart';
+import 'package:hutatsu/core/models/home_section.dart';
+import 'package:hutatsu/core/models/media_item.dart';
+import 'package:hutatsu/core/models/provider_info.dart';
+import 'package:hutatsu/core/models/watch_status.dart';
+import 'package:hutatsu/core/repository/catalogue_repository.dart';
+import 'package:hutatsu/core/tracker/tracker.dart';
+import 'package:hutatsu/core/tracker/tracker_hub.dart';
+import 'package:hutatsu/core/di/injector.dart';
+import 'package:hutatsu/core/ui/home_rows_prefs.dart';
+import 'package:hutatsu/core/zmode/metadata_provider_prefs.dart';
+import 'package:hutatsu/core/zmode/zmode_prefs.dart';
+import 'package:hutatsu/features/home/cubit/home_cubit.dart';
 
 // The cubit-level promises of the home rows: the tracker library is fetched
 // alongside the provider's sections, the DEFAULT arrangement hides every

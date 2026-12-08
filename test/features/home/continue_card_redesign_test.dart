@@ -4,17 +4,17 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
-import 'package:watch_app/core/app_mode.dart';
-import 'package:watch_app/core/di/injector.dart';
-import 'package:watch_app/core/playback/playback_prefs.dart';
-import 'package:watch_app/core/playback/watch_history.dart';
-import 'package:watch_app/core/theme/app_colors.dart';
-import 'package:watch_app/core/theme/app_theme.dart';
-import 'package:watch_app/core/ui/content_row.dart';
-import 'package:watch_app/core/ui/continue_card.dart';
-import 'package:watch_app/core/ui/poster_card.dart';
-import 'package:watch_app/features/home/continue_section.dart';
-import 'package:watch_app/l10n/app_localizations.dart';
+import 'package:hutatsu/core/app_mode.dart';
+import 'package:hutatsu/core/di/injector.dart';
+import 'package:hutatsu/core/playback/playback_prefs.dart';
+import 'package:hutatsu/core/playback/watch_history.dart';
+import 'package:hutatsu/core/theme/app_colors.dart';
+import 'package:hutatsu/core/theme/app_theme.dart';
+import 'package:hutatsu/core/ui/content_row.dart';
+import 'package:hutatsu/core/ui/continue_card.dart';
+import 'package:hutatsu/core/ui/poster_card.dart';
+import 'package:hutatsu/features/home/continue_section.dart';
+import 'package:hutatsu/l10n/app_localizations.dart';
 
 void main() {
   setUp(() {

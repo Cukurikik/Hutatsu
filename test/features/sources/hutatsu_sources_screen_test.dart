@@ -5,13 +5,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 import 'package:hive/hive.dart';
-import 'package:watch_app/core/app_mode.dart';
-import 'package:watch_app/core/provider/provider_downloader.dart';
-import 'package:watch_app/core/provider/provider_manager.dart';
-import 'package:watch_app/core/provider/provider_registry.dart';
-import 'package:watch_app/core/provider/provider_repo_registry.dart';
-import 'package:watch_app/core/tv/tv_focusable.dart';
-import 'package:watch_app/features/sources/hutatsu_sources_screen.dart';
+import 'package:hutatsu/core/app_mode.dart';
+import 'package:hutatsu/core/provider/provider_downloader.dart';
+import 'package:hutatsu/core/provider/provider_manager.dart';
+import 'package:hutatsu/core/provider/provider_registry.dart';
+import 'package:hutatsu/core/provider/provider_repo_registry.dart';
+import 'package:hutatsu/core/tv/tv_focusable.dart';
+import 'package:hutatsu/features/sources/hutatsu_sources_screen.dart';
 
 // ── Fakes (mirrors test/provider/provider_registry_test.dart) ────────────────
 

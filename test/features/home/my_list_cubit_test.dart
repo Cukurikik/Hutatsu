@@ -1,12 +1,12 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/models/media_item.dart';
-import 'package:watch_app/core/models/provider_info.dart';
-import 'package:watch_app/core/playback/list_status_store.dart';
-import 'package:watch_app/core/playback/my_list.dart';
-import 'package:watch_app/core/playback/series_groups.dart';
-import 'package:watch_app/core/models/watch_status.dart';
-import 'package:watch_app/features/home/cubit/my_list_cubit.dart';
+import 'package:hutatsu/core/models/media_item.dart';
+import 'package:hutatsu/core/models/provider_info.dart';
+import 'package:hutatsu/core/playback/list_status_store.dart';
+import 'package:hutatsu/core/playback/my_list.dart';
+import 'package:hutatsu/core/playback/series_groups.dart';
+import 'package:hutatsu/core/models/watch_status.dart';
+import 'package:hutatsu/features/home/cubit/my_list_cubit.dart';
 
 MediaItem _item(String sourceId, String id, String title) => MediaItem(
   sourceId: sourceId,

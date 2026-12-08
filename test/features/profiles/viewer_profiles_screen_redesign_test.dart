@@ -8,9 +8,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 import 'package:hive/hive.dart';
-import 'package:watch_app/core/profiles/viewer_profile.dart';
-import 'package:watch_app/core/theme/app_colors.dart';
-import 'package:watch_app/features/profiles/viewer_profiles_screen.dart';
+import 'package:hutatsu/core/profiles/viewer_profile.dart';
+import 'package:hutatsu/core/theme/app_colors.dart';
+import 'package:hutatsu/features/profiles/viewer_profiles_screen.dart';
 
 void main() {
   late Directory directory;

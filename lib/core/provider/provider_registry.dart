@@ -1,7 +1,7 @@
 import '../profiles/profile_sources.dart';
 import 'dart:async';
 import 'package:flutter/foundation.dart';
-import 'package:watch_app/core/hive/safe_box.dart';
+import 'package:hutatsu/core/hive/safe_box.dart';
 import 'package:hive/hive.dart';
 
 import '../error/exceptions.dart';

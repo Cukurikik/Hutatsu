@@ -1,5 +1,5 @@
 import 'package:hive/hive.dart';
-import 'package:watch_app/core/hive/safe_box.dart';
+import 'package:hutatsu/core/hive/safe_box.dart';
 
 /// Whether a stored download path is a SAF content:// URI (vs a plain file
 /// path). Used to route delete through UriUtils instead of dart:io File.

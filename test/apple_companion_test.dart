@@ -4,9 +4,9 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/tv/tv_keyboard_bridge.dart';
-import 'package:watch_app/features/companion/apple_companion.dart';
-import 'package:watch_app/features/companion/companion_wire.dart';
+import 'package:hutatsu/core/tv/tv_keyboard_bridge.dart';
+import 'package:hutatsu/features/companion/apple_companion.dart';
+import 'package:hutatsu/features/companion/companion_wire.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

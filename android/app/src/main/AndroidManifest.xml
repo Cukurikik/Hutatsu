@@ -332,7 +332,7 @@
         <!-- Google Cast Framework configuration. -->
         <meta-data
             android:name="com.google.android.gms.cast.framework.OPTIONS_PROVIDER_CLASS_NAME"
-            android:value="com.spyou.watch_app.cast.CastOptionsProvider" />
+            android:value="com.hutatsu.app.cast.CastOptionsProvider" />
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data

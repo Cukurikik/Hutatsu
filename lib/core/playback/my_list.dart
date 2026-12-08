@@ -1,6 +1,6 @@
 import 'dart:async';
-import 'package:watch_app/core/hive/safe_box.dart';
-import 'package:watch_app/core/hive/hive_key.dart';
+import 'package:hutatsu/core/hive/safe_box.dart';
+import 'package:hutatsu/core/hive/hive_key.dart';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';

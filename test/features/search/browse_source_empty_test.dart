@@ -5,14 +5,14 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/di/injector.dart' show sl;
-import 'package:watch_app/core/models/home_section.dart';
-import 'package:watch_app/core/provider/base_provider.dart';
-import 'package:watch_app/core/provider/cf_solve_needed.dart';
-import 'package:watch_app/core/provider/cloudstream_provider.dart';
-import 'package:watch_app/core/repository/source_repository.dart';
-import 'package:watch_app/core/state/active_source_cubit.dart';
-import 'package:watch_app/features/search/browse_source_screen.dart';
+import 'package:hutatsu/core/di/injector.dart' show sl;
+import 'package:hutatsu/core/models/home_section.dart';
+import 'package:hutatsu/core/provider/base_provider.dart';
+import 'package:hutatsu/core/provider/cf_solve_needed.dart';
+import 'package:hutatsu/core/provider/cloudstream_provider.dart';
+import 'package:hutatsu/core/repository/source_repository.dart';
+import 'package:hutatsu/core/state/active_source_cubit.dart';
+import 'package:hutatsu/features/search/browse_source_screen.dart';
 
 class _EmptyRepo implements SourceRepository {
   int homeCalls = 0;

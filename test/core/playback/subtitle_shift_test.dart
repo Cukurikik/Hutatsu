@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/playback/subtitle_shift.dart';
+import 'package:hutatsu/core/playback/subtitle_shift.dart';
 
 void main() {
   const srt =

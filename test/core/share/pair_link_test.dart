@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/environment.dart';
-import 'package:watch_app/core/share/pair_link.dart';
-import 'package:watch_app/core/supabase/auth_route.dart';
+import 'package:hutatsu/core/environment.dart';
+import 'package:hutatsu/core/share/pair_link.dart';
+import 'package:hutatsu/core/supabase/auth_route.dart';
 
 void main() {
   const code = 'ABCD2345';

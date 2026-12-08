@@ -1,7 +1,7 @@
 import 'package:hive/hive.dart';
-import 'package:watch_app/core/hive/hive_key.dart';
-import 'package:watch_app/core/mode/content_mode.dart';
-import 'package:watch_app/core/hive/safe_box.dart';
+import 'package:hutatsu/core/hive/hive_key.dart';
+import 'package:hutatsu/core/mode/content_mode.dart';
+import 'package:hutatsu/core/hive/safe_box.dart';
 
 /// A developer announcement fetched from the app's public announcements.json.
 ///

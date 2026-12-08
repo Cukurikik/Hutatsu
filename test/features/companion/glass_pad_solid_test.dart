@@ -4,8 +4,8 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/theme/app_colors.dart';
-import 'package:watch_app/features/companion/glass_pad.dart';
+import 'package:hutatsu/core/theme/app_colors.dart';
+import 'package:hutatsu/features/companion/glass_pad.dart';
 
 void main() {
   testWidgets('GlassPad renders a solid surface, never a blur', (tester) async {

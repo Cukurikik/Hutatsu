@@ -6,15 +6,15 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:watch_app/core/di/injector.dart';
-import 'package:watch_app/core/models/home_section.dart';
-import 'package:watch_app/core/playback/playback_prefs.dart';
-import 'package:watch_app/core/provider/cloudstream_provider.dart';
-import 'package:watch_app/core/provider/provider_manager.dart';
-import 'package:watch_app/core/repository/source_repository.dart';
-import 'package:watch_app/core/state/active_source_cubit.dart';
-import 'package:watch_app/core/stremio/stremio_manager.dart';
-import 'package:watch_app/core/stremio/stremio_provider.dart';
+import 'package:hutatsu/core/di/injector.dart';
+import 'package:hutatsu/core/models/home_section.dart';
+import 'package:hutatsu/core/playback/playback_prefs.dart';
+import 'package:hutatsu/core/provider/cloudstream_provider.dart';
+import 'package:hutatsu/core/provider/provider_manager.dart';
+import 'package:hutatsu/core/repository/source_repository.dart';
+import 'package:hutatsu/core/state/active_source_cubit.dart';
+import 'package:hutatsu/core/stremio/stremio_manager.dart';
+import 'package:hutatsu/core/stremio/stremio_provider.dart';
 import 'package:zangetsu_source_bridge/stremio.dart';
 
 const _manifest = {

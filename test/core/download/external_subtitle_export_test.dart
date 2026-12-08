@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/download/external_subtitle_export.dart';
+import 'package:hutatsu/core/download/external_subtitle_export.dart';
 
 void main() {
   test('exports subtitles into the same custom destination as the video', () {

@@ -5,9 +5,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:watch_app/core/stremio/stremio_manager.dart';
-import 'package:watch_app/core/stremio/stremio_remote.dart';
-import 'package:watch_app/core/stremio/stremio_sync.dart';
+import 'package:hutatsu/core/stremio/stremio_manager.dart';
+import 'package:hutatsu/core/stremio/stremio_remote.dart';
+import 'package:hutatsu/core/stremio/stremio_sync.dart';
 import 'package:zangetsu_source_bridge/stremio.dart';
 
 class Secrets implements StremioSecretStore {

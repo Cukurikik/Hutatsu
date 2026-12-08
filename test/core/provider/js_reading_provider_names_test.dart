@@ -1,6 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/provider/provider_manager.dart';
+import 'package:hutatsu/core/provider/provider_manager.dart';
 
 // Task E4 / Part A: Sozo Read's manga/novel JS contract uses different
 // method names than Zangetsu's for three things (chapter list, novel text,

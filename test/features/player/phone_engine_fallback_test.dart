@@ -4,15 +4,15 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
-import 'package:watch_app/core/di/injector.dart';
-import 'package:watch_app/core/models/episode.dart';
-import 'package:watch_app/core/models/video_source.dart';
-import 'package:watch_app/core/playback/playback_prefs.dart';
-import 'package:watch_app/core/playback/resume_store.dart';
-import 'package:watch_app/core/playback/title_prefs.dart';
-import 'package:watch_app/core/repository/catalogue_repository.dart';
-import 'package:watch_app/features/player/phone_playback_launch.dart';
-import 'package:watch_app/features/player/player_engine_fallback.dart';
+import 'package:hutatsu/core/di/injector.dart';
+import 'package:hutatsu/core/models/episode.dart';
+import 'package:hutatsu/core/models/video_source.dart';
+import 'package:hutatsu/core/playback/playback_prefs.dart';
+import 'package:hutatsu/core/playback/resume_store.dart';
+import 'package:hutatsu/core/playback/title_prefs.dart';
+import 'package:hutatsu/core/repository/catalogue_repository.dart';
+import 'package:hutatsu/features/player/phone_playback_launch.dart';
+import 'package:hutatsu/features/player/player_engine_fallback.dart';
 
 class _RefreshRepo extends Fake implements CatalogueRepository {
   final requests = <({String url, String? sourceId, bool fast})>[];

@@ -9,9 +9,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
-import 'package:watch_app/core/aniyomi/aniyomi_repo.dart';
-import 'package:watch_app/core/prefs/source_lang_prefs.dart';
-import 'package:watch_app/features/sources/mihon_repo_tab.dart';
+import 'package:hutatsu/core/aniyomi/aniyomi_repo.dart';
+import 'package:hutatsu/core/prefs/source_lang_prefs.dart';
+import 'package:hutatsu/features/sources/mihon_repo_tab.dart';
 
 class _FakeMangaLangPrefs extends MangaLangPrefs {
   _FakeMangaLangPrefs(this._langs);

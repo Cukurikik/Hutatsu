@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/ui/banner_style.dart';
-import 'package:watch_app/core/ui/content_row.dart';
-import 'package:watch_app/core/ui/featured_carousel.dart' show heroHeightFor;
-import 'package:watch_app/features/home/home_banner_header.dart';
+import 'package:hutatsu/core/ui/banner_style.dart';
+import 'package:hutatsu/core/ui/content_row.dart';
+import 'package:hutatsu/core/ui/featured_carousel.dart' show heroHeightFor;
+import 'package:hutatsu/features/home/home_banner_header.dart';
 
 void main() {
   testWidgets('rows move up ten pixels without resizing or moving the banner', (

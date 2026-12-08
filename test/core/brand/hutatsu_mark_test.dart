@@ -2,8 +2,8 @@ import 'dart:ui';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/brand/hutatsu_mark.dart';
-import 'package:watch_app/features/onboarding/hutatsu_splash.dart';
+import 'package:hutatsu/core/brand/hutatsu_mark.dart';
+import 'package:hutatsu/features/onboarding/hutatsu_splash.dart';
 
 /// Tight bounds of a [Path], sampled along its contours.
 ///

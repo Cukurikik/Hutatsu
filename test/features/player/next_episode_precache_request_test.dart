@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/models/video_source.dart';
-import 'package:watch_app/features/player/phone_playback_launch.dart';
+import 'package:hutatsu/core/models/video_source.dart';
+import 'package:hutatsu/features/player/phone_playback_launch.dart';
 
 void main() {
   test('a plain web link is handed over with its headers', () {

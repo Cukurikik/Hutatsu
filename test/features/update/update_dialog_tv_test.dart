@@ -4,11 +4,11 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/app_mode.dart';
-import 'package:watch_app/core/di/injector.dart';
-import 'package:watch_app/core/tv/tv_focusable.dart';
-import 'package:watch_app/core/update/update_service.dart';
-import 'package:watch_app/features/update/update_dialog.dart';
+import 'package:hutatsu/core/app_mode.dart';
+import 'package:hutatsu/core/di/injector.dart';
+import 'package:hutatsu/core/tv/tv_focusable.dart';
+import 'package:hutatsu/core/update/update_service.dart';
+import 'package:hutatsu/features/update/update_dialog.dart';
 
 class _FakeUpdateService extends UpdateService {
   final skipped = <String>[];

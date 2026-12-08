@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/announce/announcement.dart';
-import 'package:watch_app/core/app_mode.dart';
-import 'package:watch_app/core/di/injector.dart';
-import 'package:watch_app/core/tv/tv_focusable.dart';
-import 'package:watch_app/features/announce/announcement_sheet.dart';
-import 'package:watch_app/features/community/community_sheet.dart';
+import 'package:hutatsu/core/announce/announcement.dart';
+import 'package:hutatsu/core/app_mode.dart';
+import 'package:hutatsu/core/di/injector.dart';
+import 'package:hutatsu/core/tv/tv_focusable.dart';
+import 'package:hutatsu/features/announce/announcement_sheet.dart';
+import 'package:hutatsu/features/community/community_sheet.dart';
 
 /// The community and announcement sheets open over Home at launch. On TV,
 /// Home mounting autofocused rows late (or anything below grabbing focus)

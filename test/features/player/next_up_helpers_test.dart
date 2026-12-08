@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/models/episode.dart';
-import 'package:watch_app/core/playback/playback_prefs.dart';
-import 'package:watch_app/features/player/next_up_helpers.dart';
-import 'package:watch_app/features/player/phone_playback_launch.dart';
-import 'package:watch_app/l10n/app_localizations.dart';
+import 'package:hutatsu/core/models/episode.dart';
+import 'package:hutatsu/core/playback/playback_prefs.dart';
+import 'package:hutatsu/features/player/next_up_helpers.dart';
+import 'package:hutatsu/features/player/phone_playback_launch.dart';
+import 'package:hutatsu/l10n/app_localizations.dart';
 
 void main() {
   group('cleanNextEpisodeTitleText', () {

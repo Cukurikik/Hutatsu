@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/backup/backup_file.dart';
+import 'package:hutatsu/core/backup/backup_file.dart';
 
 void main() {
   test('backupFileName formats date + time', () {

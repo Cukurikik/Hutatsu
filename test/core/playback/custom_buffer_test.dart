@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/playback/playback_prefs.dart';
-import 'package:watch_app/features/settings/buffer_cache_screen.dart';
+import 'package:hutatsu/core/playback/playback_prefs.dart';
+import 'package:hutatsu/features/settings/buffer_cache_screen.dart';
 
 void main() {
   test('custom values keep ExoPlayer ordering: start/stall <= min <= max', () {

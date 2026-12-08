@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/models/media_item.dart';
-import 'package:watch_app/core/models/provider_info.dart';
-import 'package:watch_app/core/ui/featured_banner_edge.dart';
+import 'package:hutatsu/core/models/media_item.dart';
+import 'package:hutatsu/core/models/provider_info.dart';
+import 'package:hutatsu/core/ui/featured_banner_edge.dart';
 
 /// Hero Edge for the Home redesign (UI-UX-REF.md §2.5.A): badge row that
 /// only shows the data that exists, dual Watch Now / View Details pills

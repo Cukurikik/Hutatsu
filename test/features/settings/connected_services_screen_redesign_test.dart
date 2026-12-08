@@ -8,14 +8,14 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
-import 'package:watch_app/core/anilist/anilist_service.dart';
-import 'package:watch_app/core/di/injector.dart';
-import 'package:watch_app/core/discord/discord_rpc.dart';
-import 'package:watch_app/core/theme/app_colors.dart';
-import 'package:watch_app/core/tracker/mal_service.dart';
-import 'package:watch_app/core/tracker/simkl_service.dart';
-import 'package:watch_app/features/settings/connected_services_screen.dart';
-import 'package:watch_app/features/settings/discord_settings_screen.dart';
+import 'package:hutatsu/core/anilist/anilist_service.dart';
+import 'package:hutatsu/core/di/injector.dart';
+import 'package:hutatsu/core/discord/discord_rpc.dart';
+import 'package:hutatsu/core/theme/app_colors.dart';
+import 'package:hutatsu/core/tracker/mal_service.dart';
+import 'package:hutatsu/core/tracker/simkl_service.dart';
+import 'package:hutatsu/features/settings/connected_services_screen.dart';
+import 'package:hutatsu/features/settings/discord_settings_screen.dart';
 
 class _StubAniList implements AniListService {
   @override

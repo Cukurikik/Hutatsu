@@ -3,11 +3,11 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
-import 'package:watch_app/core/di/injector.dart' show sl;
-import 'package:watch_app/core/provider/provider_registry.dart';
-import 'package:watch_app/core/provider/provider_repo_registry.dart';
-import 'package:watch_app/features/search/browse_sources_screen.dart';
-import 'package:watch_app/features/sources/providers_hub_screen.dart';
+import 'package:hutatsu/core/di/injector.dart' show sl;
+import 'package:hutatsu/core/provider/provider_registry.dart';
+import 'package:hutatsu/core/provider/provider_repo_registry.dart';
+import 'package:hutatsu/features/search/browse_sources_screen.dart';
+import 'package:hutatsu/features/sources/providers_hub_screen.dart';
 
 import '../../support/picker_deps.dart';
 

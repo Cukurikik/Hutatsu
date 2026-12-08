@@ -7,12 +7,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 import 'package:hive/hive.dart';
-import 'package:watch_app/core/app_mode.dart';
-import 'package:watch_app/core/provider/provider_downloader.dart';
-import 'package:watch_app/core/provider/provider_manager.dart';
-import 'package:watch_app/core/provider/provider_registry.dart';
-import 'package:watch_app/core/provider/provider_repo_registry.dart';
-import 'package:watch_app/features/sources/hutatsu_sources_screen.dart';
+import 'package:hutatsu/core/app_mode.dart';
+import 'package:hutatsu/core/provider/provider_downloader.dart';
+import 'package:hutatsu/core/provider/provider_manager.dart';
+import 'package:hutatsu/core/provider/provider_registry.dart';
+import 'package:hutatsu/core/provider/provider_repo_registry.dart';
+import 'package:hutatsu/features/sources/hutatsu_sources_screen.dart';
 
 // The Zangetsu (JS-provider) "Add repo" dialog used to offer a recommended
 // repo pack with a one-tap add. The whole recommended-repo surface — data,

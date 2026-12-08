@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/reading/reader_prefs.dart';
-import 'package:watch_app/features/reader/manga_translation_appearance_sheet.dart';
+import 'package:hutatsu/core/reading/reader_prefs.dart';
+import 'package:hutatsu/features/reader/manga_translation_appearance_sheet.dart';
 
 class _AppearancePrefs extends ReaderPrefs {
   double translationFontSize = 20;

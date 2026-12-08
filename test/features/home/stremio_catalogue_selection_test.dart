@@ -7,15 +7,15 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:watch_app/core/di/injector.dart' show sl;
-import 'package:watch_app/core/mode/content_mode.dart';
-import 'package:watch_app/core/mode/content_mode_cubit.dart';
-import 'package:watch_app/core/state/active_source_cubit.dart';
-import 'package:watch_app/core/stremio/stremio_manager.dart';
-import 'package:watch_app/core/zmode/metadata_provider_prefs.dart';
-import 'package:watch_app/core/zmode/zmode_prefs.dart';
-import 'package:watch_app/features/home/home_catalogue_prefs.dart';
-import 'package:watch_app/features/home/metadata_switch_sheet.dart';
+import 'package:hutatsu/core/di/injector.dart' show sl;
+import 'package:hutatsu/core/mode/content_mode.dart';
+import 'package:hutatsu/core/mode/content_mode_cubit.dart';
+import 'package:hutatsu/core/state/active_source_cubit.dart';
+import 'package:hutatsu/core/stremio/stremio_manager.dart';
+import 'package:hutatsu/core/zmode/metadata_provider_prefs.dart';
+import 'package:hutatsu/core/zmode/zmode_prefs.dart';
+import 'package:hutatsu/features/home/home_catalogue_prefs.dart';
+import 'package:hutatsu/features/home/metadata_switch_sheet.dart';
 import 'package:zangetsu_source_bridge/stremio.dart';
 
 const _manifest = {

@@ -5,12 +5,12 @@ import 'package:dio/dio.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
-import 'package:watch_app/core/di/injector.dart';
-import 'package:watch_app/core/discord/discord_rpc.dart';
-import 'package:watch_app/core/models/episode.dart';
-import 'package:watch_app/core/playback/playback_prefs.dart';
-import 'package:watch_app/core/playback/resume_store.dart';
-import 'package:watch_app/features/player/phone_playback_launch.dart';
+import 'package:hutatsu/core/di/injector.dart';
+import 'package:hutatsu/core/discord/discord_rpc.dart';
+import 'package:hutatsu/core/models/episode.dart';
+import 'package:hutatsu/core/playback/playback_prefs.dart';
+import 'package:hutatsu/core/playback/resume_store.dart';
+import 'package:hutatsu/features/player/phone_playback_launch.dart';
 
 class _Presence extends DiscordRpc {
   _Presence() : super(Dio());

@@ -3,13 +3,13 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
-import 'package:watch_app/core/models/media_item.dart';
-import 'package:watch_app/core/playback/my_list.dart';
-import 'package:watch_app/core/playback/watch_history.dart';
-import 'package:watch_app/core/supabase/auth_user.dart';
-import 'package:watch_app/features/auth/reconnect.dart';
-import 'package:watch_app/core/supabase/supabase_service.dart';
-import 'package:watch_app/features/auth/auth_cubit.dart';
+import 'package:hutatsu/core/models/media_item.dart';
+import 'package:hutatsu/core/playback/my_list.dart';
+import 'package:hutatsu/core/playback/watch_history.dart';
+import 'package:hutatsu/core/supabase/auth_user.dart';
+import 'package:hutatsu/features/auth/reconnect.dart';
+import 'package:hutatsu/core/supabase/supabase_service.dart';
+import 'package:hutatsu/features/auth/auth_cubit.dart';
 
 /// The startup session check cannot tell "your session expired" from "there was
 /// no network for a second", so a blink offline raises the Reconnect banner —

@@ -2,9 +2,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter/material.dart';
 import 'package:get_it/get_it.dart';
 
-import 'package:watch_app/features/settings/poster_card_settings_screen.dart';
-import 'package:watch_app/core/poster_source/custom_poster_prefs.dart';
-import 'package:watch_app/l10n/l10n.dart';
+import 'package:hutatsu/features/settings/poster_card_settings_screen.dart';
+import 'package:hutatsu/core/poster_source/custom_poster_prefs.dart';
+import 'package:hutatsu/l10n/l10n.dart';
 
 void main() {
   setUp(() {

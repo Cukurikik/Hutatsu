@@ -1,11 +1,11 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/di/injector.dart';
-import 'package:watch_app/core/models/episode.dart';
-import 'package:watch_app/core/models/video_source.dart';
-import 'package:watch_app/core/tracker/tracker.dart';
-import 'package:watch_app/core/tracker/tracker_hub.dart';
-import 'package:watch_app/features/player/phone_playback_launch.dart';
-import 'package:watch_app/features/player/player_controller.dart'
+import 'package:hutatsu/core/di/injector.dart';
+import 'package:hutatsu/core/models/episode.dart';
+import 'package:hutatsu/core/models/video_source.dart';
+import 'package:hutatsu/core/tracker/tracker.dart';
+import 'package:hutatsu/core/tracker/tracker_hub.dart';
+import 'package:hutatsu/features/player/phone_playback_launch.dart';
+import 'package:hutatsu/features/player/player_controller.dart'
     show mergeArrivedSourceLists;
 
 class _RecordingTrackerHub extends TrackerHub {

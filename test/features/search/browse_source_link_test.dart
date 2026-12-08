@@ -7,19 +7,19 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
-import 'package:watch_app/core/di/injector.dart' show sl;
-import 'package:watch_app/core/models/media_item.dart';
-import 'package:watch_app/core/models/provider_info.dart';
-import 'package:watch_app/core/repository/source_repository.dart';
-import 'package:watch_app/core/zmode/anilist_catalogue.dart';
-import 'package:watch_app/core/zmode/match_store.dart';
-import 'package:watch_app/core/zmode/metadata_repository.dart';
-import 'package:watch_app/core/zmode/source_matcher.dart';
-import 'package:watch_app/core/zmode/tmdb_catalogue.dart';
-import 'package:watch_app/core/zmode/zmode_ids.dart';
-import 'package:watch_app/core/zmode/zmode_prefs.dart';
-import 'package:watch_app/core/zmode/zmode_source_prefs.dart';
-import 'package:watch_app/features/search/browse_source_screen.dart';
+import 'package:hutatsu/core/di/injector.dart' show sl;
+import 'package:hutatsu/core/models/media_item.dart';
+import 'package:hutatsu/core/models/provider_info.dart';
+import 'package:hutatsu/core/repository/source_repository.dart';
+import 'package:hutatsu/core/zmode/anilist_catalogue.dart';
+import 'package:hutatsu/core/zmode/match_store.dart';
+import 'package:hutatsu/core/zmode/metadata_repository.dart';
+import 'package:hutatsu/core/zmode/source_matcher.dart';
+import 'package:hutatsu/core/zmode/tmdb_catalogue.dart';
+import 'package:hutatsu/core/zmode/zmode_ids.dart';
+import 'package:hutatsu/core/zmode/zmode_prefs.dart';
+import 'package:hutatsu/core/zmode/zmode_source_prefs.dart';
+import 'package:hutatsu/features/search/browse_source_screen.dart';
 
 Map<String, dynamic> _al({String romaji = 'Fullmetal Alchemist'}) => {
   'id': 1,

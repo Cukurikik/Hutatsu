@@ -4,9 +4,9 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
-import 'package:watch_app/core/aniyomi/aniyomi_repo.dart';
-import 'package:watch_app/core/mihon/mihon_extension_service.dart';
-import 'package:watch_app/core/mihon/mihon_manager.dart';
+import 'package:hutatsu/core/aniyomi/aniyomi_repo.dart';
+import 'package:hutatsu/core/mihon/mihon_extension_service.dart';
+import 'package:hutatsu/core/mihon/mihon_manager.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

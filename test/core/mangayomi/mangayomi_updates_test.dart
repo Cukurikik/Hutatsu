@@ -1,7 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/mangayomi/mangayomi_manager.dart';
+import 'package:hutatsu/core/mangayomi/mangayomi_manager.dart';
 import 'package:zangetsu_source_bridge/zangetsu_source_bridge.dart';
 
 final _repository = Uri.parse('https://repo.example.com/index.json');

@@ -2,8 +2,8 @@ import 'dart:convert';
 
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/profiles/klipy_gif_service.dart';
-import 'package:watch_app/core/profiles/profile_avatar_reference.dart';
+import 'package:hutatsu/core/profiles/klipy_gif_service.dart';
+import 'package:hutatsu/core/profiles/profile_avatar_reference.dart';
 
 void main() {
   test('search uses safe GIF results and preserves provider order', () async {

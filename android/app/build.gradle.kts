@@ -40,13 +40,16 @@ val isNightly =
     System.getenv("HUTATSU_NIGHTLY") == "1" || project.hasProperty("nightly")
 
 android {
-    // Hutatsu rebrand: namespace stays com.spyou.watch_app on purpose — it is
-    // the Kotlin source package (android/app/src/main/kotlin/com/spyou/
-    // watch_app, ~60 files). Only applicationId (the Play Store / installer
-    // identity) changes to com.hutatsu.app. Namespace and applicationId are
-    // independent in AGP, so ".MainActivity" etc. still resolve to the Kotlin
-    // package. See Hutatsu-exploration/REBRAND.md.
-    namespace = "com.spyou.watch_app"
+    // Hutatsu rebrand: namespace is com.hutatsu.app since Tugas 5 (9 Des
+    // 2026) — the Kotlin source package
+    // (android/app/src/main/kotlin/com/hutatsu/app) was renamed together with
+    // the Dart package (watch_app -> hutatsu). Namespace and applicationId are
+    // independent in AGP, and both are com.hutatsu.app now, so ".MainActivity"
+    // etc. resolve to the Kotlin package. The old com.spyou.watch_app survives
+    // only where it names something else: the legacy app (MainActivity's
+    // one-tap removal), MethodChannel names, and the notification channel id.
+    // See Hutatsu-exploration/REBRAND.md and TUGAS5-RENAME.md.
+    namespace = "com.hutatsu.app"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 

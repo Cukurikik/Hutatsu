@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/di/injector.dart';
-import 'package:watch_app/core/supabase/auth_user.dart';
-import 'package:watch_app/features/auth/auth_cubit.dart';
+import 'package:hutatsu/core/di/injector.dart';
+import 'package:hutatsu/core/supabase/auth_user.dart';
+import 'package:hutatsu/features/auth/auth_cubit.dart';
 
 void main() {
   const cachedUser = AuthUser(

@@ -10,22 +10,22 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
-import 'package:watch_app/core/mode/content_mode.dart';
-import 'package:watch_app/core/models/episode.dart';
-import 'package:watch_app/core/models/home_section.dart';
-import 'package:watch_app/core/models/media_detail.dart';
-import 'package:watch_app/core/models/provider_info.dart';
-import 'package:watch_app/core/notify/subscription_checker.dart';
-import 'package:watch_app/core/notify/subscription_store.dart';
-import 'package:watch_app/core/repository/catalogue_router.dart';
-import 'package:watch_app/core/repository/source_repository.dart';
-import 'package:watch_app/core/zmode/anilist_catalogue.dart';
-import 'package:watch_app/core/zmode/match_store.dart';
-import 'package:watch_app/core/zmode/metadata_repository.dart';
-import 'package:watch_app/core/zmode/source_matcher.dart';
-import 'package:watch_app/core/zmode/tmdb_catalogue.dart';
-import 'package:watch_app/core/zmode/zmode_ids.dart';
-import 'package:watch_app/core/zmode/zmode_source_prefs.dart';
+import 'package:hutatsu/core/mode/content_mode.dart';
+import 'package:hutatsu/core/models/episode.dart';
+import 'package:hutatsu/core/models/home_section.dart';
+import 'package:hutatsu/core/models/media_detail.dart';
+import 'package:hutatsu/core/models/provider_info.dart';
+import 'package:hutatsu/core/notify/subscription_checker.dart';
+import 'package:hutatsu/core/notify/subscription_store.dart';
+import 'package:hutatsu/core/repository/catalogue_router.dart';
+import 'package:hutatsu/core/repository/source_repository.dart';
+import 'package:hutatsu/core/zmode/anilist_catalogue.dart';
+import 'package:hutatsu/core/zmode/match_store.dart';
+import 'package:hutatsu/core/zmode/metadata_repository.dart';
+import 'package:hutatsu/core/zmode/source_matcher.dart';
+import 'package:hutatsu/core/zmode/tmdb_catalogue.dart';
+import 'package:hutatsu/core/zmode/zmode_ids.dart';
+import 'package:hutatsu/core/zmode/zmode_source_prefs.dart';
 
 /// The source that actually owns the episodes. Everything above this is real.
 class _Src implements SourceRepository {

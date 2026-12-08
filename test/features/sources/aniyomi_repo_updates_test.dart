@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/aniyomi/aniyomi_repo.dart';
-import 'package:watch_app/core/aniyomi/aniyomi_update.dart';
-import 'package:watch_app/core/provider/provider_manager.dart';
-import 'package:watch_app/features/sources/aniyomi_repo_tab.dart';
+import 'package:hutatsu/core/aniyomi/aniyomi_repo.dart';
+import 'package:hutatsu/core/aniyomi/aniyomi_update.dart';
+import 'package:hutatsu/core/provider/provider_manager.dart';
+import 'package:hutatsu/features/sources/aniyomi_repo_tab.dart';
 
 AniyomiRepoEntry _entry(String pkg, int code) => AniyomiRepoEntry(
       name: pkg, pkg: pkg, apk: '$pkg.apk', lang: 'en',

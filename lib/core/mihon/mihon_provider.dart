@@ -47,7 +47,7 @@ Future<void> clearMihonHttpCache() async {
 /// chapter listing is `getChapters`, not `getEpisodes` (manga domain
 /// language — the payload carries `chapter_number`/`scanlator`). Every method
 /// name and argument key below is verified against
-/// `android/app/src/main/kotlin/com/spyou/watch_app/mihon/MihonBridge.kt`'s
+/// `android/app/src/main/kotlin/com/hutatsu/app/mihon/MihonBridge.kt`'s
 /// `when` block, not inferred from the anime twin.
 ///
 /// This is a reading source, not a video one: [getVideoSources] always

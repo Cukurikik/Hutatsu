@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/tv/tv_focusable.dart';
-import 'package:watch_app/features/onboarding/onboarding_screen_tv.dart';
+import 'package:hutatsu/core/tv/tv_focusable.dart';
+import 'package:hutatsu/features/onboarding/onboarding_screen_tv.dart';
 
 // ── Tests ─────────────────────────────────────────────────────────────────────
 //

@@ -10,7 +10,7 @@ import xml.etree.ElementTree as ET
 
 
 BASE_URL = "https://sync.zangetsu.online"
-PACKAGE = "com.spyou.watch_app.vpstest"
+PACKAGE = "com.hutatsu.app.vpstest"
 ROUTES = ("reading_history", "profile_reading_history", "viewer_profiles", "backups")
 
 

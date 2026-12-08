@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
-import 'package:watch_app/core/notify/subscription_store.dart';
-import 'package:watch_app/core/tv/tv_focusable.dart';
-import 'package:watch_app/features/notify/subscriptions_screen_tv.dart';
+import 'package:hutatsu/core/notify/subscription_store.dart';
+import 'package:hutatsu/core/tv/tv_focusable.dart';
+import 'package:hutatsu/features/notify/subscriptions_screen_tv.dart';
 
 // ── Minimal fakes ─────────────────────────────────────────────────────────────
 

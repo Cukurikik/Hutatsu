@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/models/episode.dart';
-import 'package:watch_app/core/playback/resume_store.dart';
-import 'package:watch_app/features/player/player_screen.dart';
+import 'package:hutatsu/core/models/episode.dart';
+import 'package:hutatsu/core/playback/resume_store.dart';
+import 'package:hutatsu/features/player/player_screen.dart';
 
 void main() {
   PlayerScreen screen({bool? movie, bool tv = false}) => PlayerScreen(

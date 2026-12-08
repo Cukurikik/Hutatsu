@@ -2,9 +2,9 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
-import 'package:watch_app/core/mangayomi/mangayomi_manager.dart';
-import 'package:watch_app/core/profiles/profile_scope.dart';
-import 'package:watch_app/core/profiles/profile_sources.dart';
+import 'package:hutatsu/core/mangayomi/mangayomi_manager.dart';
+import 'package:hutatsu/core/profiles/profile_scope.dart';
+import 'package:hutatsu/core/profiles/profile_sources.dart';
 import 'package:zangetsu_source_bridge/zangetsu_source_bridge.dart';
 
 /// Mangayomi per profile: a source's code is installed once, each profile owns

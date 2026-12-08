@@ -1,12 +1,12 @@
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:watch_app/core/poster_source/custom_poster_prefs.dart';
-import 'package:watch_app/core/poster_source/custom_poster_source.dart';
-import 'package:watch_app/core/poster_source/custom_poster_url_resolver.dart';
-import 'package:watch_app/core/models/media_extras.dart';
-import 'package:watch_app/core/models/media_item.dart';
-import 'package:watch_app/core/models/provider_info.dart';
-import 'package:watch_app/core/playback/watch_history.dart';
+import 'package:hutatsu/core/poster_source/custom_poster_prefs.dart';
+import 'package:hutatsu/core/poster_source/custom_poster_source.dart';
+import 'package:hutatsu/core/poster_source/custom_poster_url_resolver.dart';
+import 'package:hutatsu/core/models/media_extras.dart';
+import 'package:hutatsu/core/models/media_item.dart';
+import 'package:hutatsu/core/models/provider_info.dart';
+import 'package:hutatsu/core/playback/watch_history.dart';
 
 void main() {
   group('CustomPosterUrlResolver', () {

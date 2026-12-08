@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/models/episode.dart';
-import 'package:watch_app/features/detail/chapter_download_selection.dart';
+import 'package:hutatsu/core/models/episode.dart';
+import 'package:hutatsu/features/detail/chapter_download_selection.dart';
 
 void main() {
   final chapters = List.generate(

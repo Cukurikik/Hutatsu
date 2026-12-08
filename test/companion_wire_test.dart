@@ -2,8 +2,8 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/features/companion/apple_companion.dart';
-import 'package:watch_app/features/companion/companion_wire.dart';
+import 'package:hutatsu/features/companion/apple_companion.dart';
+import 'package:hutatsu/features/companion/companion_wire.dart';
 
 /// A version-2 hello from a raw test client, proving [secret] over the
 /// transcript the TV's [challenge] and the client's [key] make.

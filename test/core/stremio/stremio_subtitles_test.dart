@@ -6,10 +6,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:watch_app/core/stremio/stremio_manager.dart';
-import 'package:watch_app/core/models/video_source.dart';
-import 'package:watch_app/core/stremio/stremio_ref.dart';
-import 'package:watch_app/core/stremio/stremio_subtitles.dart';
+import 'package:hutatsu/core/stremio/stremio_manager.dart';
+import 'package:hutatsu/core/models/video_source.dart';
+import 'package:hutatsu/core/stremio/stremio_ref.dart';
+import 'package:hutatsu/core/stremio/stremio_subtitles.dart';
 import 'package:zangetsu_source_bridge/stremio.dart';
 
 const _manifest = {

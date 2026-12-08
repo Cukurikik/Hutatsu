@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/app_mode.dart';
-import 'package:watch_app/core/di/injector.dart';
-import 'package:watch_app/core/theme/app_colors.dart';
-import 'package:watch_app/core/ui/content_row.dart';
+import 'package:hutatsu/core/app_mode.dart';
+import 'package:hutatsu/core/di/injector.dart';
+import 'package:hutatsu/core/theme/app_colors.dart';
+import 'package:hutatsu/core/ui/content_row.dart';
 
 /// Section header for the Home redesign (UI-UX-REF.md §2.3/§2.5.B):
 /// the title uses the 21pt [AppText.sectionTitle] style, and "See All"

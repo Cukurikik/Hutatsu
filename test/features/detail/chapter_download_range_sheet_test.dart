@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/theme/app_colors.dart';
-import 'package:watch_app/core/models/episode.dart';
-import 'package:watch_app/features/detail/chapter_download_range_sheet.dart';
-import 'package:watch_app/l10n/app_localizations.dart';
+import 'package:hutatsu/core/theme/app_colors.dart';
+import 'package:hutatsu/core/models/episode.dart';
+import 'package:hutatsu/features/detail/chapter_download_range_sheet.dart';
+import 'package:hutatsu/l10n/app_localizations.dart';
 
 void main() {
   testWidgets('start can move past the preset end and extend the range', (

@@ -6,8 +6,8 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/models/source_pref.dart';
-import 'package:watch_app/features/sources/source_prefs_screen.dart';
+import 'package:hutatsu/core/models/source_pref.dart';
+import 'package:hutatsu/features/sources/source_prefs_screen.dart';
 
 void main() {
   final writes = <(String, Object?)>[];

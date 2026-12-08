@@ -3,9 +3,9 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/tv/tv_keyboard_bridge.dart';
-import 'package:watch_app/core/tv/tv_text_field.dart';
-import 'package:watch_app/features/home/tv_search_input_screen.dart';
+import 'package:hutatsu/core/tv/tv_keyboard_bridge.dart';
+import 'package:hutatsu/core/tv/tv_text_field.dart';
+import 'package:hutatsu/features/home/tv_search_input_screen.dart';
 
 const _companion = MethodChannel('zangetsu/companion');
 

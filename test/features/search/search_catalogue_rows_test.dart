@@ -1,9 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/models/media_item.dart';
-import 'package:watch_app/core/models/provider_info.dart';
-import 'package:watch_app/core/zmode/metadata_provider_prefs.dart';
-import 'package:watch_app/features/search/bloc/search_state.dart';
-import 'package:watch_app/features/search/search_target.dart';
+import 'package:hutatsu/core/models/media_item.dart';
+import 'package:hutatsu/core/models/provider_info.dart';
+import 'package:hutatsu/core/zmode/metadata_provider_prefs.dart';
+import 'package:hutatsu/features/search/bloc/search_state.dart';
+import 'package:hutatsu/features/search/search_target.dart';
 
 /// A result group for [sourceId] that arrived [arrival]th.
 SourceResultGroup _group(String sourceId, {required int arrival}) =>

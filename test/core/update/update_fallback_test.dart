@@ -3,7 +3,7 @@ import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/update/update_service.dart';
+import 'package:hutatsu/core/update/update_service.dart';
 
 /// Fake network: answers by URL, records every URL asked.
 class _Fake implements HttpClientAdapter {

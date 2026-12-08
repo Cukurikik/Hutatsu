@@ -8,13 +8,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
-import 'package:watch_app/core/app_mode.dart';
-import 'package:watch_app/core/di/injector.dart';
-import 'package:watch_app/core/theme/app_colors.dart';
-import 'package:watch_app/core/theme/app_theme.dart';
-import 'package:watch_app/features/companion/companion_settings_screen.dart';
-import 'package:watch_app/features/companion/remote_prefs.dart';
-import 'package:watch_app/features/companion/remote_session.dart';
+import 'package:hutatsu/core/app_mode.dart';
+import 'package:hutatsu/core/di/injector.dart';
+import 'package:hutatsu/core/theme/app_colors.dart';
+import 'package:hutatsu/core/theme/app_theme.dart';
+import 'package:hutatsu/features/companion/companion_settings_screen.dart';
+import 'package:hutatsu/features/companion/remote_prefs.dart';
+import 'package:hutatsu/features/companion/remote_session.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

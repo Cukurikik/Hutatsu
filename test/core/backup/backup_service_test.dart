@@ -1,11 +1,11 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/stremio/stremio_backup.dart';
-import 'package:watch_app/core/stremio/stremio_backup_cipher.dart';
-import 'package:watch_app/core/backup/backup_payload.dart';
-import 'package:watch_app/core/backup/backup_service.dart';
-import 'package:watch_app/core/backup/library_backup.dart';
-import 'package:watch_app/core/backup/settings_backup.dart';
-import 'package:watch_app/core/backup/sources_backup.dart';
+import 'package:hutatsu/core/stremio/stremio_backup.dart';
+import 'package:hutatsu/core/stremio/stremio_backup_cipher.dart';
+import 'package:hutatsu/core/backup/backup_payload.dart';
+import 'package:hutatsu/core/backup/backup_service.dart';
+import 'package:hutatsu/core/backup/library_backup.dart';
+import 'package:hutatsu/core/backup/settings_backup.dart';
+import 'package:hutatsu/core/backup/sources_backup.dart';
 
 // ── Fakes ──────────────────────────────────────────────────────────────────────
 

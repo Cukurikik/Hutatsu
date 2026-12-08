@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/features/detail/detail_screen.dart';
-import 'package:watch_app/features/detail/title_search_popup.dart';
+import 'package:hutatsu/features/detail/detail_screen.dart';
+import 'package:hutatsu/features/detail/title_search_popup.dart';
 
 void main() {
   test(

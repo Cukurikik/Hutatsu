@@ -2,10 +2,10 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/di/injector.dart';
-import 'package:watch_app/core/mangayomi/mangayomi_manager.dart';
-import 'package:watch_app/core/prefs/source_lang_prefs.dart';
-import 'package:watch_app/features/sources/mangayomi_sources_screen.dart';
+import 'package:hutatsu/core/di/injector.dart';
+import 'package:hutatsu/core/mangayomi/mangayomi_manager.dart';
+import 'package:hutatsu/core/prefs/source_lang_prefs.dart';
+import 'package:hutatsu/features/sources/mangayomi_sources_screen.dart';
 import 'package:zangetsu_source_bridge/zangetsu_source_bridge.dart';
 
 MangayomiSource source(

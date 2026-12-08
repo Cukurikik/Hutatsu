@@ -2,8 +2,8 @@ import 'dart:convert';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/aniyomi/aniyomi_extension_service.dart';
-import 'package:watch_app/core/aniyomi/aniyomi_repo.dart';
+import 'package:hutatsu/core/aniyomi/aniyomi_extension_service.dart';
+import 'package:hutatsu/core/aniyomi/aniyomi_repo.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

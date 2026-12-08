@@ -1,6 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/storage/storage_info.dart';
+import 'package:hutatsu/core/storage/storage_info.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

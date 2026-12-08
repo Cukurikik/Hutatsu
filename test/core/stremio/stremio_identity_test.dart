@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/stremio/stremio_ref.dart';
+import 'package:hutatsu/core/stremio/stremio_ref.dart';
 
 void main() {
   group('StremioRef', () {

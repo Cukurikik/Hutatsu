@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/tv/tv_focusable.dart';
-import 'package:watch_app/core/zmode/metadata_filters.dart';
-import 'package:watch_app/core/zmode/zmode_ids.dart';
-import 'package:watch_app/features/search/meta_filter_dialog_tv.dart';
-import 'package:watch_app/l10n/app_localizations.dart';
+import 'package:hutatsu/core/tv/tv_focusable.dart';
+import 'package:hutatsu/core/zmode/metadata_filters.dart';
+import 'package:hutatsu/core/zmode/zmode_ids.dart';
+import 'package:hutatsu/features/search/meta_filter_dialog_tv.dart';
+import 'package:hutatsu/l10n/app_localizations.dart';
 
 /// Holds the value popped from the page after Apply / Back.
 class _Picked {

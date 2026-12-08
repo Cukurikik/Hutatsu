@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/models/episode.dart';
-import 'package:watch_app/features/detail/cubit/detail_cubit.dart';
+import 'package:hutatsu/core/models/episode.dart';
+import 'package:hutatsu/features/detail/cubit/detail_cubit.dart';
 
 /// The episode list a TMDB series actually ends up with.
 ///

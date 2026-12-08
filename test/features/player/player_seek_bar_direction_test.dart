@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:media_kit/media_kit.dart' as media;
-import 'package:watch_app/core/di/injector.dart';
-import 'package:watch_app/core/playback/playback_prefs.dart';
-import 'package:watch_app/features/player/player_controller.dart';
-import 'package:watch_app/features/player/player_screen.dart';
+import 'package:hutatsu/core/di/injector.dart';
+import 'package:hutatsu/core/playback/playback_prefs.dart';
+import 'package:hutatsu/features/player/player_controller.dart';
+import 'package:hutatsu/features/player/player_screen.dart';
 
 class _Prefs extends PlaybackPrefs {
   @override

@@ -2,8 +2,8 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
-import 'package:watch_app/core/playback/title_prefs.dart';
-import 'package:watch_app/core/privacy/incognito_mode.dart';
+import 'package:hutatsu/core/playback/title_prefs.dart';
+import 'package:hutatsu/core/privacy/incognito_mode.dart';
 
 void main() {
   late Directory tempDir;

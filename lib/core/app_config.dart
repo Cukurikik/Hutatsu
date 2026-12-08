@@ -3,9 +3,11 @@
 /// rename (`flutter pub run rename` or manual android/ios edits).
 ///
 /// Hutatsu is a fork of upstream Zangetsu (Spyou/Zangetsu). The display name
-/// is rebranded here; the Dart package name (`watch_app`) and the Android
-/// Kotlin package (`com.spyou.watch_app`) are intentionally unchanged — see
-/// Hutatsu-exploration/REBRAND.md for why.
+/// is rebranded here; the Dart package name is now (`hutatsu`) and the Android
+/// Kotlin package is (`com.hutatsu.app`) — renamed 9 Des 2026 (Tugas 5).
+/// What stays Zangetsu by doctrine is only the calls: `kAppId`, the tracker
+/// redirect scheme, backend URLs, MethodChannel names, the companion protocol
+/// and the source bridge — see Hutatsu-exploration/REBRAND.md.
 const String kAppName = 'Hutatsu';
 
 /// Running app version shown in Settings/About. Populated from the real build

@@ -2,8 +2,8 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/models/episode.dart';
-import 'package:watch_app/features/player/watch_page_info.dart';
+import 'package:hutatsu/core/models/episode.dart';
+import 'package:hutatsu/features/player/watch_page_info.dart';
 
 Episode _ep({
   String title = '',
