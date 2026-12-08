@@ -119,7 +119,13 @@ jobs:
         # golden, never --exclude it. JS provider tests (js_harness/) and
         # Python bridge tests (server/sync/test_*.py) are NOT run here —
         # see "not included" notes in the workflow report.
-        run: flutter test
+        #
+        # --concurrency=2: one test worker per core on the 2-vCPU class of
+        # runner this workflow is tuned for; timeout-minutes is a HANG guard
+        # (run #17 had a test hang for 10 minutes), not a speed target —
+        # a healthy full run is ~15-20 min, so 25 min leaves headroom.
+        timeout-minutes: 25
+        run: flutter test --concurrency=2
 
       - name: Build debug APK
         # The proprietary Discord SDK is gitignored, so CI builds without it.
@@ -127,6 +133,13 @@ jobs:
         # the ".nightly" applicationIdSuffix, and this workflow must verify
         # the real rebrand package com.hutatsu.app (see
         # android/app/build.gradle.kts).
+        #
+        # Steps stay SEQUENTIAL in this one job (Analyze -> Test -> Build):
+        # on a 2-vCPU / 8 GB machine, running the test suite and the Gradle
+        # build at the same time blows CPU and RAM (Gradle alone OOM-killed
+        # once on the box when gradle.properties asked for -Xmx8G). The APK
+        # waits for Test on purpose — stability first, speed second.
+        timeout-minutes: 30
         env:
           HUTATSU_NO_DISCORD: "1"
         run: flutter build apk --debug

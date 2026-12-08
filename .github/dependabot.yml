@@ -1,0 +1,15 @@
+# Dependabot — keeps pub dependencies and GitHub Actions up to date.
+# Weekly PRs (one per dependency); each PR triggers CI, so a bad update
+# fails loudly instead of landing silently. Never auto-merge: review the
+# changelog, then merge by hand. Pub lockfile consistency is also checked
+# by scripts/ci-server.sh after `flutter pub get` on the box.
+version: 2
+updates:
+  - package-ecosystem: "pub"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
