@@ -1,13 +1,30 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
     <!-- The INTERNET permission is required for development. Specifically,
          the Flutter tool needs it to communicate with the running application
          to allow setting breakpoints, to provide hot reload, etc.
     -->
     <uses-permission android:name="android.permission.INTERNET"/>
-    <!-- Phone MAIN+LAUNCHER lives on MainActivity in the main manifest so
-         `flutter run` can parse it before any APK exists. Release strips that
-         filter (src/release/AndroidManifest.xml) so the activity-aliases stay
-         the only home-screen icons. Debug keeps it for the same reason; the
-         duplicate icon is removed at runtime by reconcileIconAliases()
-         (MainActivity.kt) instead. -->
+    <!-- Drop the Flutter-tool MAIN+LAUNCHER filter from MainActivity, mirroring
+         src/release/AndroidManifest.xml. A debug APK must show exactly one
+         home-screen icon (the Crescent alias) from a fresh install, with no
+         tap-on-a-specific-icon step: the runtime fix in reconcileIconAliases()
+         (MainActivity.kt) only fires when the app is launched from an alias,
+         so it cannot fix a fresh install launched from the MainActivity icon.
+
+         Consequence, accepted by the owner: plain `flutter run` can no longer
+         find a launch activity in the source manifest (flutter_tools only
+         iterates <activity>, never <activity-alias>). Launch a debug build
+         with `flutter run` plus the `use-application-binary <apk>` option (the tool reads the
+         built APK via aapt and finds the Crescent alias) or directly with
+         `adb shell am start -n com.hutatsu.app/.MainActivityCrescent`.
+         reconcileIconAliases() stays as a runtime safety net. -->
+    <application>
+        <activity android:name=".MainActivity">
+            <intent-filter tools:node="remove">
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
 </manifest>

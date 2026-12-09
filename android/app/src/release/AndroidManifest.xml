@@ -2,7 +2,9 @@
     xmlns:tools="http://schemas.android.com/tools">
     <!-- Drop the Flutter-tool MAIN+LAUNCHER filter from MainActivity. Release
          users must only see the activity-alias icons (the Appearance picker
-         enables exactly one). Debug/profile keep the filter so `flutter run`
+         enables exactly one). Debug strips it too (src/debug/AndroidManifest.xml)
+         so a debug APK has a single icon as well; profile keeps the filter so
+         `flutter run`
          can find a launch activity in the source manifest. -->
     <application>
         <activity android:name=".MainActivity">
