@@ -41,12 +41,64 @@ int _imageCacheBudgetMb() {
   }
 }
 
+/// Firebase Analytics + Crashlytics. Guarded so a build without
+/// google-services.json (or a device without Play Services) still boots —
+/// analytics just stays off.
+Future<void> _initFirebase() async {
+  try {
+    await Firebase.initializeApp().timeout(const Duration(seconds: 8));
+    Analytics.enabled = true;
+    // After initializeApp, and only if it worked — a build with no
+    // google-services.json has no Firebase to report to.
+    await CrashReports.enable();
+  } catch (e, st) {
+    AppLogger.instance.logError(e, st);
+  }
+}
+
+/// media_kit (libmpv) has no tvOS libs — Apple TV plays via AVPlayer instead.
+/// Calling ensureInitialized here prints + throws and used to derail boot.
+/// On old Android 8 / Fire TV the native libs can also fail to load; guard
+/// those so the UI still comes up (playback may be unavailable there).
+/// Chains off [appleTvFuture] so it can start the moment Apple TV detection
+/// lands, while the group still waits for both.
+Future<void> _initMediaKit(Future<bool> appleTvFuture) async {
+  try {
+    if (await appleTvFuture) return;
+    final library = Platform.isAndroid
+        ? await resolveAndroidMpvLibrary()
+        : null;
+    MediaKit.ensureInitialized(libmpv: library);
+    AppLogger.instance.log('[media] Native playback library initialized');
+  } catch (e, st) {
+    AppLogger.instance.logError(e, st);
+  }
+}
+
+/// The splash is drawn while initDependencies() is still opening boxes, so
+/// the one box it reads (which animation to play) has to be open before that.
+/// Tiny local file; bounded and swallowed like everything else out here,
+/// because a splash preference is never worth delaying or failing boot over —
+/// SplashStyle falls back to the default if this didn't land.
+/// initDependencies re-opens it, which Hive serves from cache.
+Future<void> _openSplashBox() async {
+  try {
+    await initHiveForApp();
+    await openBoxSafely(
+      SplashStyle.boxName,
+    ).timeout(const Duration(seconds: 2));
+  } catch (e, st) {
+    AppLogger.instance.logError(e, st);
+  }
+}
+
 void bootHutatsu() {
   // Run inside a guarded zone so uncaught async errors land in the shareable
   // in-app log (binding + runApp must share this zone — hence both inside).
   runZonedGuarded(
     () async {
       WidgetsFlutterBinding.ensureInitialized();
+      final bootStart = DateTime.now();
       unawaited(LiquidGlassWidgets.initialize(enablePerformanceMonitor: false));
       await AppLogger.instance.init();
       // Mirror debugPrint into the log (still prints to the console too).
@@ -100,37 +152,42 @@ void bootHutatsu() {
       VisibilityDetectorController.instance.updateInterval = const Duration(
         milliseconds: 80,
       );
-      // Firebase Analytics. Guarded so a build without google-services.json (or a
-      // device without Play Services) still boots — analytics just stays off.
-      try {
-        await Firebase.initializeApp().timeout(const Duration(seconds: 8));
-        Analytics.enabled = true;
-        // After initializeApp, and only if it worked — a build with no
-        // google-services.json has no Firebase to report to.
-        await CrashReports.enable();
-      } catch (e, st) {
-        AppLogger.instance.logError(e, st);
-      }
-      // Resolve Apple TV before Supabase / media_kit — Dart reports tvOS as iOS,
-      // and the version string often has no "tvos" token, so we ask the native
-      // runner. Must run before Supabase: its default auth deep-link observer uses
-      // app_links, which has no tvOS plugin (MissingPluginException).
-      final appleTv = await resolveAppleTv();
-      // Bounded + guarded like Firebase/MediaKit: on a dead/slow network the
-      // session-restore inside initialize can HANG (a hang never throws, so a
-      // try/catch alone wouldn't save us), and this runs BEFORE runApp — an
-      // unbounded hang here traps the app on the splash forever. Time it out so
-      // boot always proceeds; cloud features degrade to local-only until the next
-      // launch on a live network (SupabaseService.currentUserId tolerates an
-      // uninitialized client).
+      // Independent boot stages, run concurrently. Firebase, Apple TV
+      // detection, the offline probe, media_kit, and the Hive splash box do
+      // not depend on each other — awaiting them one by one stacked their
+      // timeouts before the shell could show. Ordering guarantees kept:
+      // - TLS roots are installed above, before any HTTPS client exists.
+      // - resolveAppleTv still completes before Supabase.initialize below
+      //   (awaited after the group); media_kit chains off it for the same
+      //   reason (app_links has no tvOS plugin).
+      // - The splash box is open before runApp (awaited in the group).
+      // Each stage guards its own failure (try/catch + log), exactly as
+      // before, so one stage failing can never block or fail the others
+      // or the boot itself.
+      final parallelStart = DateTime.now();
+      // Dart reports tvOS as iOS, and the version string often has no "tvos"
+      // token, so we ask the native runner. Must run before Supabase: its
+      // default auth deep-link observer uses app_links, which has no tvOS
+      // plugin (MissingPluginException).
+      final appleTvFuture = resolveAppleTv();
       // Probe once: on a blackholed network (Wi-Fi with no internet) every
       // cloud stage below hangs until its multi-second timeout instead of
       // failing fast, stacking ~40s of serial waiting before the shell shows.
       // When the probe says offline, boot stays local-only; the retry loop,
       // resume sync, and lock-status cache cover the reconnect.
-      final bootOffline = await probeBootOffline(
+      final bootOfflineFuture = probeBootOffline(
         host: Uri.tryParse(Environment.vpsSyncUrl)?.host ?? '',
       );
+      await Future.wait<dynamic>([
+        _initFirebase(),
+        appleTvFuture,
+        bootOfflineFuture,
+        _initMediaKit(appleTvFuture),
+        _openSplashBox(),
+      ]);
+      final parallelElapsed = DateTime.now().difference(parallelStart);
+      final appleTv = await appleTvFuture;
+      final bootOffline = await bootOfflineFuture;
       final authDecision = await authRouteFuture;
       AuthRoute.active = authDecision.route;
       if (authDecision.changed) {
@@ -156,6 +213,13 @@ void bootHutatsu() {
           ),
         );
       }
+      // Bounded + guarded like Firebase/MediaKit: on a dead/slow network the
+      // session-restore inside initialize can HANG (a hang never throws, so a
+      // try/catch alone wouldn't save us), and this runs BEFORE runApp — an
+      // unbounded hang here traps the app on the splash forever. Time it out so
+      // boot always proceeds; cloud features degrade to local-only until the next
+      // launch on a live network (SupabaseService.currentUserId tolerates an
+      // uninitialized client).
       var supabaseOk = false;
       try {
         // initialize() sets the singleton's client synchronously and only
@@ -185,38 +249,12 @@ void bootHutatsu() {
       // Boot init failed (dead/slow network) → keep retrying in the background so
       // login + cloud sync self-heal when the network returns, no restart needed.
       if (!supabaseOk) unawaited(retrySupabaseInit());
-      // media_kit (libmpv) has no tvOS libs — Apple TV plays via AVPlayer instead.
-      // Calling ensureInitialized here prints + throws and used to derail boot.
-      // On old Android 8 / Fire TV the native libs can also fail to load; guard
-      // those so the UI still comes up (playback may be unavailable there).
-      if (!appleTv) {
-        try {
-          final library = Platform.isAndroid
-              ? await resolveAndroidMpvLibrary()
-              : null;
-          MediaKit.ensureInitialized(libmpv: library);
-          AppLogger.instance.log('[media] Native playback library initialized');
-        } catch (e, st) {
-          AppLogger.instance.logError(e, st);
-        }
-      }
-      // The splash is drawn while initDependencies() is still opening boxes,
-      // so the one box it reads (which animation to play) has to be open
-      // before that. Tiny local file; bounded and swallowed like everything
-      // else out here, because a splash preference is never worth delaying or
-      // failing boot over — SplashStyle falls back to the default if this
-      // didn't land. initDependencies re-opens it, which Hive serves from
-      // cache.
-      try {
-        await initHiveForApp();
-        await openBoxSafely(
-          SplashStyle.boxName,
-        ).timeout(const Duration(seconds: 2));
-      } catch (e, st) {
-        AppLogger.instance.logError(e, st);
-      }
       // Dependency init happens inside the boot gate so the splash shows
       // immediately instead of a blank screen.
+      AppLogger.instance.log(
+        '[boot] parallel stages done in ${parallelElapsed.inMilliseconds}ms · '
+        'total pre-runApp ${DateTime.now().difference(bootStart).inMilliseconds}ms',
+      );
       runApp(HutatsuApp(bootOffline: bootOffline));
     },
     (error, stack) {
