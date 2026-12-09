@@ -1,0 +1,235 @@
+import 'dart:async';
+import 'dart:io' show Platform;
+
+import 'package:hutatsu/core/app_mode.dart';
+import 'package:hutatsu/core/di/injector.dart';
+import 'package:hutatsu/core/logging/app_logger.dart';
+import 'package:hutatsu/core/notify/cs_notify.dart';
+import 'package:hutatsu/core/notify/episode_alert_log.dart';
+import 'package:hutatsu/core/notify/notify_sync.dart';
+import 'package:hutatsu/core/notify/subscription_checker.dart';
+import 'package:hutatsu/core/notify/subscription_store.dart';
+import 'package:hutatsu/core/platform/apple_tv.dart';
+import 'package:hutatsu/core/playback/category_store.dart';
+import 'package:hutatsu/core/playback/history_merge.dart';
+import 'package:hutatsu/core/playback/my_list.dart';
+import 'package:hutatsu/core/playback/resume_store.dart';
+import 'package:hutatsu/core/playback/series_groups.dart';
+import 'package:hutatsu/core/playback/watch_history.dart';
+import 'package:hutatsu/core/profiles/viewer_profile.dart';
+import 'package:hutatsu/core/reading/read_history.dart';
+import 'package:hutatsu/core/stremio/stremio_sync.dart';
+import 'package:hutatsu/core/zmode/match_store.dart';
+import 'package:hutatsu/features/auth/auth_cubit.dart';
+import 'package:hutatsu/features/home/cubit/home_cubit.dart';
+
+/// Cloud-sync + subscription work that used to live inside HutatsuApp.
+///
+/// Extracted verbatim from the app state (ronde 4): no behaviour change,
+/// no BuildContext is kept, and nothing here touches the widget tree. The
+/// only widget-owned input is [syncBootCloud]'s `isAlive` callback, which
+/// replaces the old `mounted` checks. Dependencies come from the [sl] GetIt
+/// container exactly as before, so unit tests register fakes in [sl] the
+/// same way other repo tests do.
+class HutatsuAppSyncController {
+  /// Maximum age of the local cloud snapshot before a launch/resume pull.
+  /// This balances cross-device freshness against repeated database reads.
+  static const Duration syncFreshness = Duration(minutes: 10);
+
+  static const Duration subscriptionCheckCooldown = Duration(minutes: 15);
+
+  DateTime? _lastSubscriptionCheck;
+
+  Future<void> collectNativeAlerts() async {
+    if (!sl.isRegistered<EpisodeAlertLog>() ||
+        !sl.isRegistered<SubscriptionStore>()) {
+      return;
+    }
+    try {
+      await sl<EpisodeAlertLog>().recordPendingFromNative(
+        sl<SubscriptionStore>(),
+      );
+    } catch (e) {
+      AppLogger.instance.log('[notify] collecting alerts failed · $e');
+    }
+  }
+
+  Future<void> checkSubscriptions({bool syncCloudStream = false}) async {
+    if (!Platform.isAndroid ||
+        !sl.isRegistered<SubscriptionChecker>() ||
+        !sl.isRegistered<SubscriptionStore>()) {
+      return;
+    }
+    // Collect what the background CloudStream worker found while the app was
+    // closed. Before the cooldown: resuming should always show them.
+    await collectNativeAlerts();
+    final now = DateTime.now();
+    if (_lastSubscriptionCheck != null &&
+        now.difference(_lastSubscriptionCheck!) < subscriptionCheckCooldown) {
+      return;
+    }
+    _lastSubscriptionCheck = now;
+    try {
+      if (syncCloudStream) {
+        await CsNotify.sync(sl<SubscriptionStore>().all());
+      }
+      await sl<SubscriptionChecker>().checkAll();
+      await CsNotify.checkNow();
+      // That run finishes in the background a few seconds later.
+      unawaited(
+        Future<void>.delayed(const Duration(seconds: 25), collectNativeAlerts),
+      );
+    } catch (e) {
+      AppLogger.instance.log('[notify] foreground check failed · $e');
+    }
+  }
+
+  /// Cross-device freshness: when the app returns to the foreground, re-pull
+  /// the library if it's older than [syncFreshness] (debounced inside
+  /// [MyListStore.pullFromCloudIfStale], so rapid app-switching doesn't hammer
+  /// the DB). Also retries locally queued cloud writes.
+  void syncOnResume() => syncLibrary(maxAge: syncFreshness);
+
+  void syncLibrary({required Duration maxAge}) {
+    if (sl.isRegistered<StremioSync>()) {
+      unawaited(sl<StremioSync>().refresh(maxAge: maxAge));
+    }
+    if (!sl.isRegistered<AuthCubit>() || !sl<AuthCubit>().state.isLoggedIn) {
+      return;
+    }
+    unawaited(() async {
+      await Future.wait([
+        sl<MyListStore>().pullFromCloudIfStale(maxAge: maxAge),
+        sl<WatchHistory>().pullFromCloudIfStale(maxAge: maxAge),
+        sl<ReadHistory>().pullFromCloudIfStale(maxAge: maxAge),
+        // My List categories ride the same trigger — two small SELECTs, and
+        // they have to arrive with the list they label.
+        sl<CategoryStore>().pullFromCloudIfStale(maxAge: maxAge),
+        sl<SeriesGroupStore>().pullFromCloudIfStale(maxAge: maxAge),
+      ]);
+      await Future.wait([
+        sl<MyListStore>().retryPending(),
+        sl<WatchHistory>().retryPending(),
+        sl<ReadHistory>().retryPending(),
+      ]);
+      // Subscribed shows and notifications; their own, longer freshness.
+      if (sl.isRegistered<NotifySync>()) {
+        await sl<NotifySync>().reconcileIfStale();
+      }
+    }());
+  }
+
+  /// Refresh cloud data after local startup has released the splash.
+  Future<void> syncBootCloud({
+    required bool bootOffline,
+    required bool Function() isAlive,
+  }) async {
+    if (bootOffline || !isAlive()) return;
+    final auth = sl<AuthCubit>();
+    final userId = auth.state.user?.id;
+    if (!auth.state.isLoggedIn || userId == null) return;
+    bool isCurrentUser() => isAlive() && auth.state.user?.id == userId;
+    try {
+      await sl<ViewerProfileStore>()
+          .loadForUser(displayName: auth.state.displayName)
+          .timeout(const Duration(seconds: 15));
+      if (!isCurrentUser()) return;
+      final profileId = sl<ViewerProfileStore>().activeId;
+      // Before anything is pulled: if this phone last belonged to a different
+      // account, its lists are wiped first so they can't be uploaded into this
+      // one (see NotifySync.adoptUser).
+      if (sl.isRegistered<NotifySync>()) {
+        await sl<NotifySync>().adoptUser(userId);
+        unawaited(sl<NotifySync>().reconcileIfStale());
+      }
+      await Future.wait([
+        sl<MyListStore>().seedCloudIfNeeded(),
+        sl<WatchHistory>().seedCloudIfNeeded(),
+        sl<ReadHistory>().seedCloudIfNeeded(),
+      ]).timeout(const Duration(seconds: 8));
+      if (!isCurrentUser() || sl<ViewerProfileStore>().activeId != profileId) {
+        return;
+      }
+      await Future.wait([
+        sl<MyListStore>().pullFromCloudIfStale(maxAge: syncFreshness),
+        sl<WatchHistory>().pullFromCloudIfStale(maxAge: syncFreshness),
+        sl<ReadHistory>().pullFromCloudIfStale(maxAge: syncFreshness),
+        sl<CategoryStore>().pullFromCloudIfStale(maxAge: syncFreshness),
+        sl<SeriesGroupStore>().pullFromCloudIfStale(maxAge: syncFreshness),
+      ]).timeout(const Duration(seconds: 6));
+      if (!isCurrentUser() || sl<ViewerProfileStore>().activeId != profileId) {
+        return;
+      }
+      await Future.wait([
+        sl<MyListStore>().retryPending(),
+        sl<WatchHistory>().retryPending(),
+        sl<ReadHistory>().retryPending(),
+      ]);
+    } catch (error, stack) {
+      AppLogger.instance.logError(error, stack);
+    } finally {
+      if (isCurrentUser() && sl.isRegistered<MatchStore>()) {
+        unawaited(
+          HistoryCanonicalMerge.runOnce(
+            history: sl<WatchHistory>(),
+            resume: sl<ResumeStore>(),
+            matches: sl<MatchStore>(),
+          ),
+        );
+      }
+    }
+  }
+
+  /// Cloud-sync the library on in-session auth changes: pull on login, wipe
+  /// the local cache on logout. Boot-time restore uses the boot sequence and
+  /// [syncBootCloud] in `hutatsu_app.dart`.
+  Future<void> onAuthChange(AuthState state) async {
+    if (state.status == AuthStatus.authenticated) {
+      await sl<ViewerProfileStore>().loadForUser(
+        displayName: state.displayName,
+      );
+      Future<void> sync() async {
+        await sl<MyListStore>().seedCloudIfNeeded();
+        await sl<WatchHistory>().seedCloudIfNeeded();
+        await sl<ReadHistory>().seedCloudIfNeeded();
+        await sl<MyListStore>().pullFromCloud();
+        await sl<WatchHistory>().pullFromCloud();
+        await sl<ReadHistory>().pullFromCloud();
+        await sl<CategoryStore>().pullFromCloud();
+        unawaited(
+          Future.wait([
+            sl<MyListStore>().retryPending(),
+            sl<WatchHistory>().retryPending(),
+            sl<ReadHistory>().retryPending(),
+          ]),
+        );
+        if (!sl.isRegistered<AppMode>() ||
+            !sl<AppMode>().isTv ||
+            tvosProvidersReady) {
+          sl<HomeCubit>().load();
+        }
+      }
+
+      // Subscribed shows and notifications follow the account: adopt it (which
+      // wipes another account's leftovers first), then merge both ways.
+      final uid = state.user?.id;
+      if (uid != null && sl.isRegistered<NotifySync>()) {
+        await sl<NotifySync>().adoptUser(uid);
+        unawaited(sl<NotifySync>().reconcile());
+      }
+      if (isAppleTv) {
+        unawaited(
+          sync().timeout(const Duration(seconds: 20)).catchError((_) {}),
+        );
+      } else {
+        await sync();
+      }
+    } else if (state.status == AuthStatus.unauthenticated) {
+      if (sl.isRegistered<NotifySync>()) await sl<NotifySync>().forgetUser();
+      await sl<ViewerProfileStore>().loadForUser();
+      await sl<MyListStore>().clearLocal();
+      await sl<WatchHistory>().clearLocal();
+      await sl<ReadHistory>().clearLocal();
+    }
+  }
+}

@@ -1,5 +1,3 @@
-import 'package:hutatsu/core/notify/notify_sync.dart';
-import 'package:hutatsu/core/notify/episode_alert_log.dart';
 import 'dart:async';
 import 'dart:io' show Platform;
 
@@ -12,40 +10,29 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:hutatsu/core/analytics/analytics.dart';
 import 'package:hutatsu/core/app_config.dart';
 import 'package:hutatsu/core/app_mode.dart';
+import 'package:hutatsu/core/boot/app_lifecycle_controller.dart';
+import 'package:hutatsu/core/boot/app_listeners_controller.dart';
+import 'package:hutatsu/core/boot/app_sync_controller.dart';
 import 'package:hutatsu/core/boot/auth_boot.dart';
 import 'package:hutatsu/core/di/injector.dart';
-import 'package:hutatsu/core/discord/discord_rpc.dart';
 import 'package:hutatsu/features/auth/auth_connection_screen.dart';
-import 'package:hutatsu/core/stremio/stremio_sync.dart';
 import 'package:hutatsu/core/logging/app_logger.dart';
 import 'package:hutatsu/core/platform/apple_tv.dart';
-import 'package:hutatsu/core/notify/cs_notify.dart';
 import 'package:hutatsu/core/notify/notification_service.dart';
 import 'package:hutatsu/core/notify/push_service.dart';
-import 'package:hutatsu/core/ui/home_rows_prefs.dart';
 import 'package:hutatsu/core/ui/route_observer.dart';
 import 'package:hutatsu/core/ui/poster_card.dart';
-import 'package:hutatsu/core/notify/subscription_checker.dart';
-import 'package:hutatsu/core/notify/subscription_store.dart';
-import 'package:hutatsu/core/playback/category_store.dart';
-import 'package:hutatsu/core/playback/series_groups.dart';
-import 'package:hutatsu/core/playback/my_list.dart';
 import 'package:hutatsu/core/playback/history_merge.dart';
 import 'package:hutatsu/core/playback/resume_store.dart';
 import 'package:hutatsu/core/playback/watch_history.dart';
 import 'package:hutatsu/core/provider/provider_registry.dart';
 import 'package:hutatsu/core/profiles/viewer_profile.dart';
-import 'package:hutatsu/core/reading/read_history.dart';
 import 'package:hutatsu/core/repository/source_repository.dart';
 import 'package:hutatsu/core/state/active_source_cubit.dart';
 import 'package:hutatsu/core/locale/locale_controller.dart';
 import 'package:hutatsu/core/zmode/match_store.dart';
-import 'package:hutatsu/core/zmode/metadata_provider_prefs.dart';
-import 'package:hutatsu/core/zmode/zmode_prefs.dart';
 import 'package:hutatsu/core/theme/app_colors.dart';
 import 'package:hutatsu/core/theme/app_theme.dart';
-import 'package:hutatsu/core/theme/app_font_prefs.dart';
-import 'package:hutatsu/core/theme/theme_controller.dart';
 import 'package:hutatsu/core/tv/tv_keyboard_bridge.dart';
 import 'package:hutatsu/core/tv/tv_route_pop_guard.dart';
 import 'package:hutatsu/core/tv/tv_viewport.dart';
@@ -72,6 +59,11 @@ import 'package:hutatsu/core/widget/continue_widget_service.dart';
 /// real app with the global cubits provided ABOVE the [MaterialApp]'s Navigator
 /// so pushed routes (login, profile, …) can read them. Providing them below the
 /// Navigator would scope them out of any `Navigator.push`ed route.
+///
+/// Listeners, lifecycle handling and cloud sync live in the controllers in
+/// `app_listeners_controller.dart`, `app_lifecycle_controller.dart` and
+/// `app_sync_controller.dart`; this widget only owns boot orchestration and
+/// the UI itself.
 class HutatsuApp extends StatefulWidget {
   const HutatsuApp({super.key, this.bootOffline = false});
 
@@ -83,7 +75,7 @@ class HutatsuApp extends StatefulWidget {
   State<HutatsuApp> createState() => _HutatsuAppState();
 }
 
-class _HutatsuAppState extends State<HutatsuApp> with WidgetsBindingObserver {
+class _HutatsuAppState extends State<HutatsuApp> {
   /// Startup, with a watchdog. NOT `late final` — Try again reassigns it.
   late Future<void> _boot = _startBoot();
   bool _bootReady = false;
@@ -103,6 +95,15 @@ class _HutatsuAppState extends State<HutatsuApp> with WidgetsBindingObserver {
   bool _bootFailed = false;
   Object? _bootError;
   StackTrace? _bootStack;
+
+  /// Cloud sync + subscription work (see `app_sync_controller.dart`).
+  late final HutatsuAppSyncController _sync;
+
+  /// App-lifecycle handling, registered as the WidgetsBindingObserver.
+  late final HutatsuAppLifecycleController _lifecycle;
+
+  /// Preference / network listeners (see `app_listeners_controller.dart`).
+  late final HutatsuAppListenersController _listeners;
 
   Future<void> _startBoot() => _run().timeout(const Duration(seconds: 45));
 
@@ -133,7 +134,14 @@ class _HutatsuAppState extends State<HutatsuApp> with WidgetsBindingObserver {
             });
           }
           WidgetsBinding.instance.addPostFrameCallback((_) {
-            if (mounted) unawaited(_syncBootCloud());
+            if (mounted) {
+              unawaited(
+                _sync.syncBootCloud(
+                  bootOffline: widget.bootOffline,
+                  isAlive: () => mounted,
+                ),
+              );
+            }
           });
           if (!_handledLaunchTaps) {
             _handledLaunchTaps = true;
@@ -203,215 +211,30 @@ class _HutatsuAppState extends State<HutatsuApp> with WidgetsBindingObserver {
 
   bool? _onboardedOverride; // set true once onboarding finishes this session
   bool _handledLaunchTaps = false; // route a notification-tap launch once
-  DateTime? _lastSubscriptionCheck;
-
-  /// Maximum age of the local cloud snapshot before a launch/resume pull.
-  /// This balances cross-device freshness against repeated database reads.
-  static const Duration _syncFreshness = Duration(minutes: 10);
-  Timer? _resumeWork;
-  static const Duration _subscriptionCheckCooldown = Duration(minutes: 15);
-
-  Future<void> _collectNativeAlerts() async {
-    if (!sl.isRegistered<EpisodeAlertLog>() ||
-        !sl.isRegistered<SubscriptionStore>()) {
-      return;
-    }
-    try {
-      await sl<EpisodeAlertLog>().recordPendingFromNative(
-        sl<SubscriptionStore>(),
-      );
-    } catch (e) {
-      AppLogger.instance.log('[notify] collecting alerts failed · $e');
-    }
-  }
-
-  Future<void> _checkSubscriptions({bool syncCloudStream = false}) async {
-    if (!Platform.isAndroid ||
-        !sl.isRegistered<SubscriptionChecker>() ||
-        !sl.isRegistered<SubscriptionStore>()) {
-      return;
-    }
-    // Collect what the background CloudStream worker found while the app was
-    // closed. Before the cooldown: resuming should always show them.
-    await _collectNativeAlerts();
-    final now = DateTime.now();
-    if (_lastSubscriptionCheck != null &&
-        now.difference(_lastSubscriptionCheck!) < _subscriptionCheckCooldown) {
-      return;
-    }
-    _lastSubscriptionCheck = now;
-    try {
-      if (syncCloudStream) {
-        await CsNotify.sync(sl<SubscriptionStore>().all());
-      }
-      await sl<SubscriptionChecker>().checkAll();
-      await CsNotify.checkNow();
-      // That run finishes in the background a few seconds later.
-      unawaited(
-        Future<void>.delayed(const Duration(seconds: 25), _collectNativeAlerts),
-      );
-    } catch (e) {
-      AppLogger.instance.log('[notify] foreground check failed · $e');
-    }
-  }
-
-  void _onThemeChanged() {
-    if (mounted) {
-      setState(() {}); // accent changed → rebuild so the app recolours
-    }
-  }
-
-  void _onLocaleChanged() {
-    if (mounted)
-      setState(() {}); // language changed → rebuild MaterialApp.locale
-  }
-
-  /// The streaming kind changed: swap Home rows without blanking the screen.
-  /// Cached rows for the target kind appear immediately; a fresh fetch runs in
-  /// the background.
-  void _onStreamKindChanged() {
-    // TV shell + HomeCubit listen to [ZModePrefs.revision] / bloc state — a
-    // full [MaterialApp] rebuild here (phone path) stalls the isolate on TV.
-    final tv = sl.isRegistered<AppMode>() && sl<AppMode>().isTv;
-    if (!tv && mounted) setState(() {});
-    if (!sl.isRegistered<HomeCubit>()) return;
-    final cubit = sl<HomeCubit>();
-    final cached = cubit.sectionsFor(ZModePrefs.streamKind);
-    // TV keeps both catalogues mounted — skip cubit work when rows are cached.
-    if (tv && cached != null) return;
-    sl<HomeCubit>().loadForStreamKindChange();
-  }
-
-  bool? _wasOnline;
-
-  /// When the connection really returns, retry Home if it was stuck on the
-  /// offline screen. The banner for the flip itself is [NetworkBanner].
-  void _onNetworkChanged() {
-    final now = NetworkStatus.online.value;
-    final was = _wasOnline;
-    _wasOnline = now;
-    if (was == null || now == null || was == now) return;
-    if (now && sl.isRegistered<HomeCubit>() && sl<HomeCubit>().state.offline) {
-      unawaited(sl<HomeCubit>().load());
-    }
-  }
-
-  /// Metadata provider changed: rows differ between AniList/MAL/TMDB/Simkl, so
-  /// drop any cached streaming-kind rows and hard-reset Home.
-  void _onMetadataProviderChanged() {
-    if (sl.isRegistered<HomeCubit>()) {
-      sl<HomeCubit>().clearStreamKindCache();
-      sl<HomeCubit>().load(reset: true);
-    }
-    if (mounted) setState(() {});
-  }
-
-  /// A home-rows arrangement was saved or reset: re-merge the layout Home
-  /// already fetched (no refetch, no scroll reset — provider data is
-  /// unchanged, only its arrangement is).
-  void _onHomeRowsChanged() {
-    if (sl.isRegistered<HomeCubit>()) sl<HomeCubit>().relayout();
-    if (mounted) setState(() {});
-  }
 
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addObserver(this);
-    ThemeController.revision.addListener(_onThemeChanged);
-    // The UI font is baked into every AppText getter and into ThemeData, so a
-    // change has to rebuild MaterialApp — same as an accent change.
-    AppFontPrefs.revision.addListener(_onThemeChanged);
-    LocaleController.revision.addListener(_onLocaleChanged);
-    ZModePrefs.revision.addListener(_onStreamKindChanged);
-    MetadataProviderPrefs.revision.addListener(_onMetadataProviderChanged);
-    HomeRowsPrefs.revision.addListener(_onHomeRowsChanged);
-    NetworkStatus.online.addListener(_onNetworkChanged);
+    _sync = HutatsuAppSyncController();
+    _lifecycle = HutatsuAppLifecycleController(sync: _sync);
+    _listeners = HutatsuAppListenersController(
+      onRebuild: () {
+        if (mounted) setState(() {});
+      },
+    );
+    WidgetsBinding.instance.addObserver(_lifecycle);
+    _listeners.attach();
     unawaited(NetworkStatus.refresh());
     _watchBoot(_boot);
   }
 
   @override
   void dispose() {
-    ThemeController.revision.removeListener(_onThemeChanged);
-    AppFontPrefs.revision.removeListener(_onThemeChanged);
-    LocaleController.revision.removeListener(_onLocaleChanged);
-    ZModePrefs.revision.removeListener(_onStreamKindChanged);
-    MetadataProviderPrefs.revision.removeListener(_onMetadataProviderChanged);
-    HomeRowsPrefs.revision.removeListener(_onHomeRowsChanged);
-    _resumeWork?.cancel();
-    NetworkStatus.online.removeListener(_onNetworkChanged);
-    WidgetsBinding.instance.removeObserver(this);
+    _listeners.detach();
+    _lifecycle.dispose();
+    WidgetsBinding.instance.removeObserver(_lifecycle);
     _tvShellGate.dispose();
     super.dispose();
-  }
-
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    final discord = sl.isRegistered<DiscordRpc>() ? sl<DiscordRpc>() : null;
-    if (state == AppLifecycleState.resumed) {
-      discord?.onForeground();
-      // A blink of no network makes the startup session check fail, which
-      // raises the "Reconnect to sync" banner — and nothing re-tested it,
-      // because restore() only runs at launch. No-op unless that banner is up.
-      if (sl.isRegistered<AuthCubit>()) {
-        unawaited(sl<AuthCubit>().revalidateIfFlagged());
-      }
-      // Let the first frames after resume draw before the cloud pulls, Hive
-      // writes and subscription checks start — they share the UI isolate, and
-      // after idle they all fire at once. Re-armed on each resume so a quick
-      // app-switch never stacks them.
-      _resumeWork?.cancel();
-      _resumeWork = Timer(const Duration(milliseconds: 1500), () {
-        _syncOnResume();
-        unawaited(_checkSubscriptions());
-        unawaited(NetworkStatus.refresh());
-      });
-      // The wallpaper may have changed while we were away. No-op unless
-      // Material You is on, and only rebuilds if the colours actually moved.
-      ThemeController.refresh();
-    } else if (state == AppLifecycleState.paused) {
-      // Opening the in-app player (native surface / immersive) fires paused
-      // even though the user is still watching. Do not drop Rich Presence.
-      discord?.onPaused();
-    } else if (state == AppLifecycleState.detached) {
-      discord?.onDetached();
-    }
-  }
-
-  /// Cross-device freshness: when the app returns to the foreground, re-pull the
-  /// library if it's older than [_syncFreshness] (debounced inside
-  /// [MyListStore.pullFromCloudIfStale], so rapid app-switching doesn't hammer
-  /// the DB). Also retries locally queued cloud writes.
-  void _syncOnResume() => _syncLibrary(maxAge: _syncFreshness);
-
-  void _syncLibrary({required Duration maxAge}) {
-    if (sl.isRegistered<StremioSync>()) {
-      unawaited(sl<StremioSync>().refresh(maxAge: maxAge));
-    }
-    if (!sl.isRegistered<AuthCubit>() || !sl<AuthCubit>().state.isLoggedIn) {
-      return;
-    }
-    unawaited(() async {
-      await Future.wait([
-        sl<MyListStore>().pullFromCloudIfStale(maxAge: maxAge),
-        sl<WatchHistory>().pullFromCloudIfStale(maxAge: maxAge),
-        sl<ReadHistory>().pullFromCloudIfStale(maxAge: maxAge),
-        // My List categories ride the same trigger — two small SELECTs, and
-        // they have to arrive with the list they label.
-        sl<CategoryStore>().pullFromCloudIfStale(maxAge: maxAge),
-        sl<SeriesGroupStore>().pullFromCloudIfStale(maxAge: maxAge),
-      ]);
-      await Future.wait([
-        sl<MyListStore>().retryPending(),
-        sl<WatchHistory>().retryPending(),
-        sl<ReadHistory>().retryPending(),
-      ]);
-      // Subscribed shows and notifications; their own, longer freshness.
-      if (sl.isRegistered<NotifySync>()) {
-        await sl<NotifySync>().reconcileIfStale();
-      }
-    }());
   }
 
   /// Init deps, then (for returning users) kick off the Home fetch so its rows
@@ -492,7 +315,7 @@ class _HutatsuAppState extends State<HutatsuApp> with WidgetsBindingObserver {
           await NotificationService.instance.init();
           // Mirror CS subs to native + (re)schedule the background worker, then
           // run the launch/resume sweep: JS sources here, CS via native worker.
-          await _checkSubscriptions(syncCloudStream: true);
+          await _sync.checkSubscriptions(syncCloudStream: true);
         } catch (_) {}
       });
     }
@@ -507,116 +330,6 @@ class _HutatsuAppState extends State<HutatsuApp> with WidgetsBindingObserver {
     // to be 2000ms, which sat there doing nothing for ~400ms.
     const minSplash = Duration(milliseconds: 1700);
     if (elapsed < minSplash) await Future.delayed(minSplash - elapsed);
-  }
-
-  /// Refresh cloud data after local startup has released the splash.
-  Future<void> _syncBootCloud() async {
-    if (widget.bootOffline || !mounted) return;
-    final auth = sl<AuthCubit>();
-    final userId = auth.state.user?.id;
-    if (!auth.state.isLoggedIn || userId == null) return;
-    bool isCurrentUser() => mounted && auth.state.user?.id == userId;
-    try {
-      await sl<ViewerProfileStore>()
-          .loadForUser(displayName: auth.state.displayName)
-          .timeout(const Duration(seconds: 15));
-      if (!isCurrentUser()) return;
-      final profileId = sl<ViewerProfileStore>().activeId;
-      // Before anything is pulled: if this phone last belonged to a different
-      // account, its lists are wiped first so they can't be uploaded into this
-      // one (see NotifySync.adoptUser).
-      if (sl.isRegistered<NotifySync>()) {
-        await sl<NotifySync>().adoptUser(userId);
-        unawaited(sl<NotifySync>().reconcileIfStale());
-      }
-      await Future.wait([
-        sl<MyListStore>().seedCloudIfNeeded(),
-        sl<WatchHistory>().seedCloudIfNeeded(),
-        sl<ReadHistory>().seedCloudIfNeeded(),
-      ]).timeout(const Duration(seconds: 8));
-      if (!isCurrentUser() || sl<ViewerProfileStore>().activeId != profileId) {
-        return;
-      }
-      await Future.wait([
-        sl<MyListStore>().pullFromCloudIfStale(maxAge: _syncFreshness),
-        sl<WatchHistory>().pullFromCloudIfStale(maxAge: _syncFreshness),
-        sl<ReadHistory>().pullFromCloudIfStale(maxAge: _syncFreshness),
-        sl<CategoryStore>().pullFromCloudIfStale(maxAge: _syncFreshness),
-        sl<SeriesGroupStore>().pullFromCloudIfStale(maxAge: _syncFreshness),
-      ]).timeout(const Duration(seconds: 6));
-      if (!isCurrentUser() || sl<ViewerProfileStore>().activeId != profileId) {
-        return;
-      }
-      await Future.wait([
-        sl<MyListStore>().retryPending(),
-        sl<WatchHistory>().retryPending(),
-        sl<ReadHistory>().retryPending(),
-      ]);
-    } catch (error, stack) {
-      AppLogger.instance.logError(error, stack);
-    } finally {
-      if (isCurrentUser() && sl.isRegistered<MatchStore>()) {
-        unawaited(
-          HistoryCanonicalMerge.runOnce(
-            history: sl<WatchHistory>(),
-            resume: sl<ResumeStore>(),
-            matches: sl<MatchStore>(),
-          ),
-        );
-      }
-    }
-  }
-
-  /// Cloud-sync the library on in-session auth changes: pull on login, wipe the
-  /// local cache on logout. Boot-time restore uses [_run] and [_syncBootCloud].
-  Future<void> _onAuthChange(BuildContext context, AuthState state) async {
-    if (state.status == AuthStatus.authenticated) {
-      await sl<ViewerProfileStore>().loadForUser(
-        displayName: state.displayName,
-      );
-      Future<void> sync() async {
-        await sl<MyListStore>().seedCloudIfNeeded();
-        await sl<WatchHistory>().seedCloudIfNeeded();
-        await sl<ReadHistory>().seedCloudIfNeeded();
-        await sl<MyListStore>().pullFromCloud();
-        await sl<WatchHistory>().pullFromCloud();
-        await sl<ReadHistory>().pullFromCloud();
-        await sl<CategoryStore>().pullFromCloud();
-        unawaited(
-          Future.wait([
-            sl<MyListStore>().retryPending(),
-            sl<WatchHistory>().retryPending(),
-            sl<ReadHistory>().retryPending(),
-          ]),
-        );
-        if (!sl.isRegistered<AppMode>() ||
-            !sl<AppMode>().isTv ||
-            tvosProvidersReady) {
-          sl<HomeCubit>().load();
-        }
-      }
-
-      // Subscribed shows and notifications follow the account: adopt it (which
-      // wipes another account's leftovers first), then merge both ways.
-      final uid = state.user?.id;
-      if (uid != null && sl.isRegistered<NotifySync>()) {
-        await sl<NotifySync>().adoptUser(uid);
-        unawaited(sl<NotifySync>().reconcile());
-      }
-      if (isAppleTv) {
-        unawaited(
-          sync().timeout(const Duration(seconds: 20)).catchError((_) {}),
-        );
-      } else {
-        await sync();
-      }
-    } else if (state.status == AuthStatus.unauthenticated) {
-      if (sl.isRegistered<NotifySync>()) await sl<NotifySync>().forgetUser();
-      await sl<ViewerProfileStore>().loadForUser();
-      await sl<MyListStore>().clearLocal();
-      await sl<WatchHistory>().clearLocal();
-      await sl<ReadHistory>().clearLocal();
-    }
   }
 
   Widget _buildShellHome() {
@@ -838,7 +551,9 @@ class _HutatsuAppState extends State<HutatsuApp> with WidgetsBindingObserver {
       ],
       child: BlocListener<AuthCubit, AuthState>(
         listenWhen: (p, c) => p.status != c.status,
-        listener: _onAuthChange,
+        listener: (context, state) {
+          unawaited(_sync.onAuthChange(state));
+        },
         child: app,
       ),
     );
