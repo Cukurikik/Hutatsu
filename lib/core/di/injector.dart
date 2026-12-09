@@ -162,7 +162,7 @@ String? localSyncUserId(AuthState state, String? sessionUserId) {
 Future<void> Function()? _deferredAppleTvBoot;
 
 /// Runs work queued by [initDependencies] on TV. Call only after the splash
-/// gate ([WatchApp._boot]) has completed.
+/// gate ([HutatsuApp._boot]) has completed.
 Future<void> runDeferredAppleTvBootTasks() async {
   final task = _deferredAppleTvBoot;
   _deferredAppleTvBoot = null;

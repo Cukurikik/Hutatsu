@@ -72,10 +72,14 @@ void main() {
 
   group('both Supabase.initialize paths pin the key', () {
     test('boot and retry initializers both pass the pinned localStorage', () {
-      final mainSource = File('lib/main.dart').readAsStringSync();
+      // Boot code moved out of lib/main.dart into lib/core/boot/ (main split);
+      // the contract is unchanged: both Supabase.initialize calls must pin it.
+      final bootSource =
+          File('lib/core/boot/app_boot.dart').readAsStringSync() +
+          File('lib/core/boot/auth_boot.dart').readAsStringSync();
       final occurrences =
           'persistSessionKey: Environment.supabaseSessionStorageKey'
-              .allMatches(mainSource)
+              .allMatches(bootSource)
               .length;
       expect(
         occurrences,

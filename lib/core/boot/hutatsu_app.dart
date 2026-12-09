@@ -1,0 +1,867 @@
+import 'package:hutatsu/core/notify/notify_sync.dart';
+import 'package:hutatsu/core/notify/episode_alert_log.dart';
+import 'dart:async';
+import 'dart:io' show Platform;
+
+import 'package:flutter/foundation.dart' show ValueListenable, ValueNotifier;
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
+import 'package:package_info_plus/package_info_plus.dart';
+
+import 'package:hutatsu/core/analytics/analytics.dart';
+import 'package:hutatsu/core/app_config.dart';
+import 'package:hutatsu/core/app_mode.dart';
+import 'package:hutatsu/core/boot/auth_boot.dart';
+import 'package:hutatsu/core/di/injector.dart';
+import 'package:hutatsu/core/discord/discord_rpc.dart';
+import 'package:hutatsu/features/auth/auth_connection_screen.dart';
+import 'package:hutatsu/core/stremio/stremio_sync.dart';
+import 'package:hutatsu/core/logging/app_logger.dart';
+import 'package:hutatsu/core/platform/apple_tv.dart';
+import 'package:hutatsu/core/notify/cs_notify.dart';
+import 'package:hutatsu/core/notify/notification_service.dart';
+import 'package:hutatsu/core/notify/push_service.dart';
+import 'package:hutatsu/core/ui/home_rows_prefs.dart';
+import 'package:hutatsu/core/ui/route_observer.dart';
+import 'package:hutatsu/core/ui/poster_card.dart';
+import 'package:hutatsu/core/notify/subscription_checker.dart';
+import 'package:hutatsu/core/notify/subscription_store.dart';
+import 'package:hutatsu/core/playback/category_store.dart';
+import 'package:hutatsu/core/playback/series_groups.dart';
+import 'package:hutatsu/core/playback/my_list.dart';
+import 'package:hutatsu/core/playback/history_merge.dart';
+import 'package:hutatsu/core/playback/resume_store.dart';
+import 'package:hutatsu/core/playback/watch_history.dart';
+import 'package:hutatsu/core/provider/provider_registry.dart';
+import 'package:hutatsu/core/profiles/viewer_profile.dart';
+import 'package:hutatsu/core/reading/read_history.dart';
+import 'package:hutatsu/core/repository/source_repository.dart';
+import 'package:hutatsu/core/state/active_source_cubit.dart';
+import 'package:hutatsu/core/locale/locale_controller.dart';
+import 'package:hutatsu/core/zmode/match_store.dart';
+import 'package:hutatsu/core/zmode/metadata_provider_prefs.dart';
+import 'package:hutatsu/core/zmode/zmode_prefs.dart';
+import 'package:hutatsu/core/theme/app_colors.dart';
+import 'package:hutatsu/core/theme/app_theme.dart';
+import 'package:hutatsu/core/theme/app_font_prefs.dart';
+import 'package:hutatsu/core/theme/theme_controller.dart';
+import 'package:hutatsu/core/tv/tv_keyboard_bridge.dart';
+import 'package:hutatsu/core/tv/tv_route_pop_guard.dart';
+import 'package:hutatsu/core/tv/tv_viewport.dart';
+import 'package:hutatsu/features/player/in_app_mini_player.dart';
+import 'package:hutatsu/features/player/native_player_freeze.dart';
+import 'package:hutatsu/l10n/app_localizations.dart';
+import 'package:hutatsu/core/network/network_banner.dart';
+import 'package:hutatsu/core/network/network_status.dart';
+import 'package:hutatsu/core/ui/global_messenger.dart';
+import 'package:hutatsu/core/theme/theme_repaint_observer.dart';
+import 'package:hutatsu/features/auth/auth_cubit.dart';
+import 'package:hutatsu/features/home/cubit/home_cubit.dart';
+import 'package:hutatsu/features/onboarding/boot_error_screen.dart';
+import 'package:hutatsu/features/onboarding/onboarding_screen.dart';
+import 'package:hutatsu/features/profiles/profile_launch_gate.dart';
+import 'package:hutatsu/features/shell/root_shell.dart';
+import 'package:hutatsu/features/watch_together/ui/party_bar.dart';
+import 'package:hutatsu/features/companion/companion_catalogue.dart';
+import 'package:hutatsu/features/companion/remote_session.dart';
+import 'package:hutatsu/features/watch_together/watch_together_controller.dart';
+import 'package:hutatsu/core/widget/continue_widget_service.dart';
+
+/// Boots the app: runs [initDependencies] behind a splash, then builds the
+/// real app with the global cubits provided ABOVE the [MaterialApp]'s Navigator
+/// so pushed routes (login, profile, …) can read them. Providing them below the
+/// Navigator would scope them out of any `Navigator.push`ed route.
+class HutatsuApp extends StatefulWidget {
+  const HutatsuApp({super.key, this.bootOffline = false});
+
+  /// True when the pre-runApp probe found no connectivity: boot stays
+  /// local-only instead of burning serial network timeouts on the splash.
+  final bool bootOffline;
+
+  @override
+  State<HutatsuApp> createState() => _HutatsuAppState();
+}
+
+class _HutatsuAppState extends State<HutatsuApp> with WidgetsBindingObserver {
+  /// Startup, with a watchdog. NOT `late final` — Try again reassigns it.
+  late Future<void> _boot = _startBoot();
+  bool _bootReady = false;
+
+  /// True once [initDependencies] finishes — cubits exist for the shell route.
+  bool _depsReady = false;
+
+  /// True once [Navigator.pushReplacement] has swapped splash → shell (non-tvOS).
+  bool _shellRoutePushed = false;
+
+  /// Drives the already-mounted tvOS initial route directly. Rebuilding
+  /// MaterialApp does not update that route on physical Apple TV.
+  /// Rebuilds live routes when the theme's mutable colours change.
+  final ThemeRepaintObserver _themeRepaint = ThemeRepaintObserver();
+
+  final ValueNotifier<bool> _tvShellGate = ValueNotifier<bool>(false);
+  bool _bootFailed = false;
+  Object? _bootError;
+  StackTrace? _bootStack;
+
+  Future<void> _startBoot() => _run().timeout(const Duration(seconds: 45));
+
+  void _watchBoot(Future<void> boot) {
+    boot
+        .then((_) {
+          if (!mounted) return;
+          setState(() => _bootReady = true);
+          if (authConnectionPhase.value == AuthConnectionPhase.preparing) {
+            authConnectionPhase.value = authConnectionVerified
+                ? AuthConnectionPhase.ready
+                : AuthConnectionPhase.failed;
+          }
+          if (isAppleTv) {
+            // Never mount RootShell during pushReplacement on tvOS — building the
+            // full shell synchronously wedged the isolate for seconds while the
+            // splash frame stayed composited. Load provider JS first, then reveal
+            // the already-mounted [_TvBootGate].
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              unawaited(_finishTvProviderBoot());
+            });
+          } else {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              _pushShellRouteIfNeeded();
+              if (sl.isRegistered<AppMode>() && sl<AppMode>().isTv) {
+                unawaited(_finishTvProviderBoot());
+              }
+            });
+          }
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted) unawaited(_syncBootCloud());
+          });
+          if (!_handledLaunchTaps) {
+            _handledLaunchTaps = true;
+            WidgetsBinding.instance.addPostFrameCallback(
+              (_) => NotificationService.instance.handleLaunch(),
+            );
+          }
+        })
+        .catchError((Object e, StackTrace st) {
+          if (!mounted) return;
+          if (authConnectionPhase.value == AuthConnectionPhase.preparing) {
+            authConnectionPhase.value = AuthConnectionPhase.failed;
+          }
+          setState(() {
+            _bootFailed = true;
+            _bootError = e;
+            _bootStack = st;
+          });
+        });
+  }
+
+  /// tvOS-only second boot phase: provider eval, then reveal the shell.
+  Future<void> _finishTvProviderBoot() async {
+    await runDeferredAppleTvBootTasks();
+    if (!mounted || !_bootReady || _bootFailed || !_depsReady) {
+      debugPrint(
+        '[boot] TV provider boot skipped · mounted=$mounted '
+        'boot=$_bootReady deps=$_depsReady failed=$_bootFailed',
+      );
+      return;
+    }
+    if (isAppleTv) {
+      _tvShellGate.value = true;
+      setState(() {});
+    }
+  }
+
+  /// Re-runs startup after a failure. GetIt must be cleared first — every
+  /// registerSingleton in initDependencies throws if the type is already
+  /// registered, so a bare retry over a partly-built container would fail for
+  /// a second, misleading reason.
+  Future<void> _retryBoot() async {
+    try {
+      await sl.reset();
+    } catch (_) {
+      /* nothing registered yet — fine */
+    }
+    if (!mounted) return;
+    if (!isAppleTv) {
+      rootNavigatorKey.currentState?.pushReplacement(
+        MaterialPageRoute<void>(builder: (_) => const SplashScreen()),
+      );
+    }
+    setState(() {
+      _bootReady = false;
+      _depsReady = false;
+      _shellRoutePushed = false;
+      _bootFailed = false;
+      _bootError = null;
+      _bootStack = null;
+      _handledLaunchTaps = false;
+      _boot = _startBoot();
+    });
+    _tvShellGate.value = false;
+    _watchBoot(_boot);
+  }
+
+  bool? _onboardedOverride; // set true once onboarding finishes this session
+  bool _handledLaunchTaps = false; // route a notification-tap launch once
+  DateTime? _lastSubscriptionCheck;
+
+  /// Maximum age of the local cloud snapshot before a launch/resume pull.
+  /// This balances cross-device freshness against repeated database reads.
+  static const Duration _syncFreshness = Duration(minutes: 10);
+  Timer? _resumeWork;
+  static const Duration _subscriptionCheckCooldown = Duration(minutes: 15);
+
+  Future<void> _collectNativeAlerts() async {
+    if (!sl.isRegistered<EpisodeAlertLog>() ||
+        !sl.isRegistered<SubscriptionStore>()) {
+      return;
+    }
+    try {
+      await sl<EpisodeAlertLog>().recordPendingFromNative(
+        sl<SubscriptionStore>(),
+      );
+    } catch (e) {
+      AppLogger.instance.log('[notify] collecting alerts failed · $e');
+    }
+  }
+
+  Future<void> _checkSubscriptions({bool syncCloudStream = false}) async {
+    if (!Platform.isAndroid ||
+        !sl.isRegistered<SubscriptionChecker>() ||
+        !sl.isRegistered<SubscriptionStore>()) {
+      return;
+    }
+    // Collect what the background CloudStream worker found while the app was
+    // closed. Before the cooldown: resuming should always show them.
+    await _collectNativeAlerts();
+    final now = DateTime.now();
+    if (_lastSubscriptionCheck != null &&
+        now.difference(_lastSubscriptionCheck!) < _subscriptionCheckCooldown) {
+      return;
+    }
+    _lastSubscriptionCheck = now;
+    try {
+      if (syncCloudStream) {
+        await CsNotify.sync(sl<SubscriptionStore>().all());
+      }
+      await sl<SubscriptionChecker>().checkAll();
+      await CsNotify.checkNow();
+      // That run finishes in the background a few seconds later.
+      unawaited(
+        Future<void>.delayed(const Duration(seconds: 25), _collectNativeAlerts),
+      );
+    } catch (e) {
+      AppLogger.instance.log('[notify] foreground check failed · $e');
+    }
+  }
+
+  void _onThemeChanged() {
+    if (mounted) {
+      setState(() {}); // accent changed → rebuild so the app recolours
+    }
+  }
+
+  void _onLocaleChanged() {
+    if (mounted)
+      setState(() {}); // language changed → rebuild MaterialApp.locale
+  }
+
+  /// The streaming kind changed: swap Home rows without blanking the screen.
+  /// Cached rows for the target kind appear immediately; a fresh fetch runs in
+  /// the background.
+  void _onStreamKindChanged() {
+    // TV shell + HomeCubit listen to [ZModePrefs.revision] / bloc state — a
+    // full [MaterialApp] rebuild here (phone path) stalls the isolate on TV.
+    final tv = sl.isRegistered<AppMode>() && sl<AppMode>().isTv;
+    if (!tv && mounted) setState(() {});
+    if (!sl.isRegistered<HomeCubit>()) return;
+    final cubit = sl<HomeCubit>();
+    final cached = cubit.sectionsFor(ZModePrefs.streamKind);
+    // TV keeps both catalogues mounted — skip cubit work when rows are cached.
+    if (tv && cached != null) return;
+    sl<HomeCubit>().loadForStreamKindChange();
+  }
+
+  bool? _wasOnline;
+
+  /// When the connection really returns, retry Home if it was stuck on the
+  /// offline screen. The banner for the flip itself is [NetworkBanner].
+  void _onNetworkChanged() {
+    final now = NetworkStatus.online.value;
+    final was = _wasOnline;
+    _wasOnline = now;
+    if (was == null || now == null || was == now) return;
+    if (now && sl.isRegistered<HomeCubit>() && sl<HomeCubit>().state.offline) {
+      unawaited(sl<HomeCubit>().load());
+    }
+  }
+
+  /// Metadata provider changed: rows differ between AniList/MAL/TMDB/Simkl, so
+  /// drop any cached streaming-kind rows and hard-reset Home.
+  void _onMetadataProviderChanged() {
+    if (sl.isRegistered<HomeCubit>()) {
+      sl<HomeCubit>().clearStreamKindCache();
+      sl<HomeCubit>().load(reset: true);
+    }
+    if (mounted) setState(() {});
+  }
+
+  /// A home-rows arrangement was saved or reset: re-merge the layout Home
+  /// already fetched (no refetch, no scroll reset — provider data is
+  /// unchanged, only its arrangement is).
+  void _onHomeRowsChanged() {
+    if (sl.isRegistered<HomeCubit>()) sl<HomeCubit>().relayout();
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    ThemeController.revision.addListener(_onThemeChanged);
+    // The UI font is baked into every AppText getter and into ThemeData, so a
+    // change has to rebuild MaterialApp — same as an accent change.
+    AppFontPrefs.revision.addListener(_onThemeChanged);
+    LocaleController.revision.addListener(_onLocaleChanged);
+    ZModePrefs.revision.addListener(_onStreamKindChanged);
+    MetadataProviderPrefs.revision.addListener(_onMetadataProviderChanged);
+    HomeRowsPrefs.revision.addListener(_onHomeRowsChanged);
+    NetworkStatus.online.addListener(_onNetworkChanged);
+    unawaited(NetworkStatus.refresh());
+    _watchBoot(_boot);
+  }
+
+  @override
+  void dispose() {
+    ThemeController.revision.removeListener(_onThemeChanged);
+    AppFontPrefs.revision.removeListener(_onThemeChanged);
+    LocaleController.revision.removeListener(_onLocaleChanged);
+    ZModePrefs.revision.removeListener(_onStreamKindChanged);
+    MetadataProviderPrefs.revision.removeListener(_onMetadataProviderChanged);
+    HomeRowsPrefs.revision.removeListener(_onHomeRowsChanged);
+    _resumeWork?.cancel();
+    NetworkStatus.online.removeListener(_onNetworkChanged);
+    WidgetsBinding.instance.removeObserver(this);
+    _tvShellGate.dispose();
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    final discord = sl.isRegistered<DiscordRpc>() ? sl<DiscordRpc>() : null;
+    if (state == AppLifecycleState.resumed) {
+      discord?.onForeground();
+      // A blink of no network makes the startup session check fail, which
+      // raises the "Reconnect to sync" banner — and nothing re-tested it,
+      // because restore() only runs at launch. No-op unless that banner is up.
+      if (sl.isRegistered<AuthCubit>()) {
+        unawaited(sl<AuthCubit>().revalidateIfFlagged());
+      }
+      // Let the first frames after resume draw before the cloud pulls, Hive
+      // writes and subscription checks start — they share the UI isolate, and
+      // after idle they all fire at once. Re-armed on each resume so a quick
+      // app-switch never stacks them.
+      _resumeWork?.cancel();
+      _resumeWork = Timer(const Duration(milliseconds: 1500), () {
+        _syncOnResume();
+        unawaited(_checkSubscriptions());
+        unawaited(NetworkStatus.refresh());
+      });
+      // The wallpaper may have changed while we were away. No-op unless
+      // Material You is on, and only rebuilds if the colours actually moved.
+      ThemeController.refresh();
+    } else if (state == AppLifecycleState.paused) {
+      // Opening the in-app player (native surface / immersive) fires paused
+      // even though the user is still watching. Do not drop Rich Presence.
+      discord?.onPaused();
+    } else if (state == AppLifecycleState.detached) {
+      discord?.onDetached();
+    }
+  }
+
+  /// Cross-device freshness: when the app returns to the foreground, re-pull the
+  /// library if it's older than [_syncFreshness] (debounced inside
+  /// [MyListStore.pullFromCloudIfStale], so rapid app-switching doesn't hammer
+  /// the DB). Also retries locally queued cloud writes.
+  void _syncOnResume() => _syncLibrary(maxAge: _syncFreshness);
+
+  void _syncLibrary({required Duration maxAge}) {
+    if (sl.isRegistered<StremioSync>()) {
+      unawaited(sl<StremioSync>().refresh(maxAge: maxAge));
+    }
+    if (!sl.isRegistered<AuthCubit>() || !sl<AuthCubit>().state.isLoggedIn) {
+      return;
+    }
+    unawaited(() async {
+      await Future.wait([
+        sl<MyListStore>().pullFromCloudIfStale(maxAge: maxAge),
+        sl<WatchHistory>().pullFromCloudIfStale(maxAge: maxAge),
+        sl<ReadHistory>().pullFromCloudIfStale(maxAge: maxAge),
+        // My List categories ride the same trigger — two small SELECTs, and
+        // they have to arrive with the list they label.
+        sl<CategoryStore>().pullFromCloudIfStale(maxAge: maxAge),
+        sl<SeriesGroupStore>().pullFromCloudIfStale(maxAge: maxAge),
+      ]);
+      await Future.wait([
+        sl<MyListStore>().retryPending(),
+        sl<WatchHistory>().retryPending(),
+        sl<ReadHistory>().retryPending(),
+      ]);
+      // Subscribed shows and notifications; their own, longer freshness.
+      if (sl.isRegistered<NotifySync>()) {
+        await sl<NotifySync>().reconcileIfStale();
+      }
+    }());
+  }
+
+  /// Init deps, then (for returning users) kick off the Home fetch so its rows
+  /// stream in WHILE the splash plays — Home appears already populated. Holds
+  /// the splash for a minimum so the intro animation reads even on fast boots.
+  Future<void> _run() async {
+    final start = DateTime.now();
+    // Boot-gate offline hint expires after a couple of minutes: the launch
+    // lock check happens seconds after boot, while later checks (profile
+    // switches) are user-initiated and should see remote lock changes.
+    final offlineUntil = start.add(const Duration(minutes: 2));
+    await initDependencies(
+      isOffline: () =>
+          widget.bootOffline && DateTime.now().isBefore(offlineUntil),
+    );
+    // Phone remote wiring. The TV side answers phone requests and brings back
+    // its saved Wi-Fi/Bluetooth receiver; the phone side starts its session
+    // poller so the remote reconnects to the last TV on its own.
+    CompanionCatalogue.bind();
+    if (Platform.isAndroid || Platform.isIOS) {
+      if (sl<AppMode>().isTv) {
+        unawaited(
+          CompanionCatalogue.channel.invokeMethod<void>('restoreReceiver'),
+        );
+        // Serves the phone keyboard for TV text boxes (TV builds only).
+        TvKeyboardBridge.instance.start();
+      } else {
+        unawaited(RemoteSession.instance.start());
+      }
+    }
+    if (mounted) {
+      setState(() => _depsReady = true);
+      if (_bootReady) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          _pushShellRouteIfNeeded();
+        });
+      }
+    }
+    // Show the real build version in Settings/About instead of a stale literal.
+    try {
+      final info = await PackageInfo.fromPlatform();
+      kAppVersion = info.version;
+      kAppBuild = info.buildNumber;
+      AppLogger.instance.log(
+        '===== session started · v${info.version} (build ${info.buildNumber}) =====',
+      );
+    } catch (_) {}
+    // Restore cached identity and profiles before mounting the profile/PIN gate.
+    // Remote profile and library requests run after the splash is dismissed.
+    try {
+      await sl<AuthCubit>().restore().timeout(const Duration(seconds: 5));
+    } catch (_) {}
+    await sl<ViewerProfileStore>().loadForUser(
+      displayName: sl<AuthCubit>().state.displayName,
+      attemptRemote: false,
+    );
+    // Rows saved under a source before the browse screen started resolving
+    // titles to the catalogue: move them onto the show they belong to.
+    // Online startup does this after cloud sync so imported rows are covered.
+    if ((widget.bootOffline || !sl<AuthCubit>().state.isLoggedIn) &&
+        sl.isRegistered<MatchStore>()) {
+      unawaited(
+        HistoryCanonicalMerge.runOnce(
+          history: sl<WatchHistory>(),
+          resume: sl<ResumeStore>(),
+          matches: sl<MatchStore>(),
+        ),
+      );
+    }
+    if (isOnboarded()) {
+      // tvOS: Home fetch waits until provider JS is loaded (deferred boot task).
+      if (!isAppleTv) sl<HomeCubit>().load();
+      // CloudStream-style "new episode" check: once the app is up, re-fetch
+      // each subscribed show's episodes (JS or CS) and notify on any increase.
+      // Fire-and-forget + delayed so it doesn't compete with the splash/home.
+      Future.delayed(const Duration(seconds: 6), () async {
+        try {
+          await NotificationService.instance.init();
+          // Mirror CS subs to native + (re)schedule the background worker, then
+          // run the launch/resume sweep: JS sources here, CS via native worker.
+          await _checkSubscriptions(syncCloudStream: true);
+        } catch (_) {}
+      });
+    }
+    // FCM broadcasts: subscribe every device to the `all` topic so we can push
+    // a custom notification to all users from the Firebase Console. Independent
+    // of onboarding + fire-and-forget so it never delays launch.
+    unawaited(PushService.instance.init());
+    unawaited(ContinueWidgetService.instance.init());
+    final elapsed = DateTime.now().difference(start);
+    // The intro animation is 1600ms, so anything past that is just dead
+    // waiting. Give it a hair over (1700) so the logo lands, then go — used
+    // to be 2000ms, which sat there doing nothing for ~400ms.
+    const minSplash = Duration(milliseconds: 1700);
+    if (elapsed < minSplash) await Future.delayed(minSplash - elapsed);
+  }
+
+  /// Refresh cloud data after local startup has released the splash.
+  Future<void> _syncBootCloud() async {
+    if (widget.bootOffline || !mounted) return;
+    final auth = sl<AuthCubit>();
+    final userId = auth.state.user?.id;
+    if (!auth.state.isLoggedIn || userId == null) return;
+    bool isCurrentUser() => mounted && auth.state.user?.id == userId;
+    try {
+      await sl<ViewerProfileStore>()
+          .loadForUser(displayName: auth.state.displayName)
+          .timeout(const Duration(seconds: 15));
+      if (!isCurrentUser()) return;
+      final profileId = sl<ViewerProfileStore>().activeId;
+      // Before anything is pulled: if this phone last belonged to a different
+      // account, its lists are wiped first so they can't be uploaded into this
+      // one (see NotifySync.adoptUser).
+      if (sl.isRegistered<NotifySync>()) {
+        await sl<NotifySync>().adoptUser(userId);
+        unawaited(sl<NotifySync>().reconcileIfStale());
+      }
+      await Future.wait([
+        sl<MyListStore>().seedCloudIfNeeded(),
+        sl<WatchHistory>().seedCloudIfNeeded(),
+        sl<ReadHistory>().seedCloudIfNeeded(),
+      ]).timeout(const Duration(seconds: 8));
+      if (!isCurrentUser() || sl<ViewerProfileStore>().activeId != profileId) {
+        return;
+      }
+      await Future.wait([
+        sl<MyListStore>().pullFromCloudIfStale(maxAge: _syncFreshness),
+        sl<WatchHistory>().pullFromCloudIfStale(maxAge: _syncFreshness),
+        sl<ReadHistory>().pullFromCloudIfStale(maxAge: _syncFreshness),
+        sl<CategoryStore>().pullFromCloudIfStale(maxAge: _syncFreshness),
+        sl<SeriesGroupStore>().pullFromCloudIfStale(maxAge: _syncFreshness),
+      ]).timeout(const Duration(seconds: 6));
+      if (!isCurrentUser() || sl<ViewerProfileStore>().activeId != profileId) {
+        return;
+      }
+      await Future.wait([
+        sl<MyListStore>().retryPending(),
+        sl<WatchHistory>().retryPending(),
+        sl<ReadHistory>().retryPending(),
+      ]);
+    } catch (error, stack) {
+      AppLogger.instance.logError(error, stack);
+    } finally {
+      if (isCurrentUser() && sl.isRegistered<MatchStore>()) {
+        unawaited(
+          HistoryCanonicalMerge.runOnce(
+            history: sl<WatchHistory>(),
+            resume: sl<ResumeStore>(),
+            matches: sl<MatchStore>(),
+          ),
+        );
+      }
+    }
+  }
+
+  /// Cloud-sync the library on in-session auth changes: pull on login, wipe the
+  /// local cache on logout. Boot-time restore uses [_run] and [_syncBootCloud].
+  Future<void> _onAuthChange(BuildContext context, AuthState state) async {
+    if (state.status == AuthStatus.authenticated) {
+      await sl<ViewerProfileStore>().loadForUser(
+        displayName: state.displayName,
+      );
+      Future<void> sync() async {
+        await sl<MyListStore>().seedCloudIfNeeded();
+        await sl<WatchHistory>().seedCloudIfNeeded();
+        await sl<ReadHistory>().seedCloudIfNeeded();
+        await sl<MyListStore>().pullFromCloud();
+        await sl<WatchHistory>().pullFromCloud();
+        await sl<ReadHistory>().pullFromCloud();
+        await sl<CategoryStore>().pullFromCloud();
+        unawaited(
+          Future.wait([
+            sl<MyListStore>().retryPending(),
+            sl<WatchHistory>().retryPending(),
+            sl<ReadHistory>().retryPending(),
+          ]),
+        );
+        if (!sl.isRegistered<AppMode>() ||
+            !sl<AppMode>().isTv ||
+            tvosProvidersReady) {
+          sl<HomeCubit>().load();
+        }
+      }
+
+      // Subscribed shows and notifications follow the account: adopt it (which
+      // wipes another account's leftovers first), then merge both ways.
+      final uid = state.user?.id;
+      if (uid != null && sl.isRegistered<NotifySync>()) {
+        await sl<NotifySync>().adoptUser(uid);
+        unawaited(sl<NotifySync>().reconcile());
+      }
+      if (isAppleTv) {
+        unawaited(
+          sync().timeout(const Duration(seconds: 20)).catchError((_) {}),
+        );
+      } else {
+        await sync();
+      }
+    } else if (state.status == AuthStatus.unauthenticated) {
+      if (sl.isRegistered<NotifySync>()) await sl<NotifySync>().forgetUser();
+      await sl<ViewerProfileStore>().loadForUser();
+      await sl<MyListStore>().clearLocal();
+      await sl<WatchHistory>().clearLocal();
+      await sl<ReadHistory>().clearLocal();
+    }
+  }
+
+  Widget _buildShellHome() {
+    final onboarded = _onboardedOverride ?? isOnboarded();
+    return onboarded
+        ? ProfileLaunchGate(child: RootShell())
+        : OnboardingScreen(
+            onDone: () {
+              setState(() => _onboardedOverride = true);
+              if (isAppleTv) {
+                // The Navigator retains its initial _TvBootGate route. Its
+                // boolean is already true, so parent setState alone cannot
+                // replace the Onboarding child; notify the mounted gate again.
+                _tvShellGate
+                  ..value = false
+                  ..value = true;
+              } else {
+                rootNavigatorKey.currentState?.pushReplacement(
+                  MaterialPageRoute<void>(
+                    builder: (_) => ProfileLaunchGate(child: RootShell()),
+                  ),
+                );
+              }
+            },
+          );
+  }
+
+  /// Swaps the splash route for the real shell (phone / Android TV only).
+  void _pushShellRouteIfNeeded() {
+    if (isAppleTv) return;
+    if (_shellRoutePushed || !_bootReady || _bootFailed || !_depsReady) return;
+    final nav = rootNavigatorKey.currentState;
+    if (nav == null) return;
+    nav.pushReplacement(
+      PageRouteBuilder<void>(
+        pageBuilder: (_, _, _) => _buildShellHome(),
+        transitionDuration: Duration.zero,
+        reverseTransitionDuration: Duration.zero,
+      ),
+    );
+    _shellRoutePushed = true;
+    if (sl.isRegistered<AppMode>() && !sl<AppMode>().isTv) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || !sl.isRegistered<ProviderRegistry>()) return;
+        final registry = sl<ProviderRegistry>();
+        final selected = sl<ActiveSourceCubit>().state;
+        final repo = sl<SourceRepository>();
+        final readyAtStart = repo.hasSource(selected);
+        unawaited(() async {
+          try {
+            await registry.loadAll(
+              preferredSourceId: selected,
+              perEntryTimeout: const Duration(seconds: 6),
+            );
+          } catch (error, stack) {
+            AppLogger.instance.logError(error, stack);
+          }
+          // Screens opened during the warm-up saw a short source list; give
+          // them the full one. Home only reloads if its source wasn't ready.
+          if (!mounted) return;
+          sl<ActiveSourceCubit>().reapplySaved(repo.hasSource);
+          if (!readyAtStart && repo.hasSource(sl<ActiveSourceCubit>().state)) {
+            sl<HomeCubit>().load();
+          }
+        }());
+      });
+    }
+    // The shell is up, so a link held since boot can finally navigate without
+    // the pushReplacement above throwing its route away.
+    markAppShellReady();
+    if (mounted) setState(() {});
+  }
+
+  Widget _buildHome() {
+    if (_bootFailed) {
+      AppLogger.instance.logError(_bootError ?? 'startup failed', _bootStack);
+      return BootErrorScreen(
+        details: '$_bootError\n\n${_bootStack ?? ''}'.trim(),
+        onRetry: _retryBoot,
+      );
+    }
+    if (isAppleTv) {
+      // Keep ONE widget as [MaterialApp.home] for the app lifetime — changing
+      // `home` from SplashScreen to RootShell does not replace the Navigator's
+      // initial route on tvOS (logs show "shell visible" while splash stays up).
+      return _TvBootGate(
+        showShell: _tvShellGate,
+        shellBuilder: _buildShellHome,
+      );
+    }
+    return const SplashScreen();
+  }
+
+  Widget _buildMaterialApp({required bool shellFeatures}) {
+    return LiquidGlassWidgets.wrap(
+      child: MaterialApp(
+        title: kAppName,
+        theme: buildAppTheme(),
+        debugShowCheckedModeBanner: false,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        locale: LocaleController.locale,
+        localeResolutionCallback: (locale, supported) =>
+            resolveAppLocale(locale, supported),
+        scaffoldMessengerKey: shellFeatures ? rootMessengerKey : null,
+        navigatorKey: rootNavigatorKey,
+        navigatorObservers: [
+          _themeRepaint,
+          if (shellFeatures) ...[
+            Analytics.observer,
+            appRouteObserver,
+            TvRoutePopGuardObserver(),
+          ],
+        ],
+        home: _buildHome(),
+        builder: (_, child) {
+          final content = shellFeatures
+              ? Stack(
+                  children: [
+                    ?child,
+                    const Positioned(
+                      top: 0,
+                      left: 0,
+                      right: 0,
+                      child: NetworkBanner(),
+                    ),
+                    // TV only: "On your phone · <title>" banner while a paired
+                    // phone is browsing a title. Never takes taps or focus.
+                    if (sl.isRegistered<AppMode>() && sl<AppMode>().isTv)
+                      Positioned(
+                        bottom: 24,
+                        left: 48,
+                        right: 48,
+                        child: IgnorePointer(
+                          child: ValueListenableBuilder<String>(
+                            valueListenable: CompanionCatalogue.browsing,
+                            builder: (context, title, _) => title.isEmpty
+                                ? const SizedBox.shrink()
+                                : Center(
+                                    child: Material(
+                                      color: AppColors.surface,
+                                      borderRadius: BorderRadius.circular(18),
+                                      child: Padding(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 20,
+                                          vertical: 12,
+                                        ),
+                                        child: Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            const Icon(
+                                              Icons.phonelink_rounded,
+                                              size: 20,
+                                            ),
+                                            const SizedBox(width: 12),
+                                            Flexible(
+                                              child: Text(
+                                                'On your phone · $title',
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                          ),
+                        ),
+                      ),
+                    if (WatchTogetherController.isEnabled)
+                      const Positioned(
+                        top: 0,
+                        left: 0,
+                        right: 0,
+                        child: SafeArea(
+                          child: Align(
+                            alignment: Alignment.topCenter,
+                            child: PartyBar(),
+                          ),
+                        ),
+                      ),
+                  ],
+                )
+              : (child ?? const SizedBox.shrink());
+          final isTv = sl.isRegistered<AppMode>() && sl<AppMode>().isTv;
+          return PosterCardScope(
+            child: AuthConnectionOverlay(
+              phase: authConnectionPhase,
+              child: isTv
+                  ? TvViewport(child: content)
+                  : (Platform.isAndroid || Platform.isIOS) && shellFeatures
+                  ? InAppMiniPlayerHost(
+                      dockedPlayer: dockedPlayer,
+                      child: NativePlayerFreeze(child: content),
+                    )
+                  : content,
+            ),
+          );
+        },
+      ),
+      brightnessResolver: Theme.maybeBrightnessOf,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final shellFeatures = isAppleTv
+        ? (_tvShellGate.value && _depsReady && !_bootFailed)
+        : (_shellRoutePushed && !_bootFailed);
+    final app = _buildMaterialApp(shellFeatures: shellFeatures);
+
+    if (!_depsReady) return app;
+
+    return MultiBlocProvider(
+      providers: [
+        BlocProvider<ActiveSourceCubit>.value(value: sl<ActiveSourceCubit>()),
+        BlocProvider<AuthCubit>.value(value: sl<AuthCubit>()),
+      ],
+      child: BlocListener<AuthCubit, AuthState>(
+        listenWhen: (p, c) => p.status != c.status,
+        listener: _onAuthChange,
+        child: app,
+      ),
+    );
+  }
+}
+
+/// tvOS boot gate: always the [MaterialApp.home] route so toggling [showShell]
+/// swaps children in-place instead of changing `home` (which does not replace
+/// the Navigator's initial route after first paint on physical Apple TV).
+class _TvBootGate extends StatelessWidget {
+  const _TvBootGate({required this.showShell, required this.shellBuilder});
+
+  final ValueListenable<bool> showShell;
+  final Widget Function() shellBuilder;
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<bool>(
+      valueListenable: showShell,
+      builder: (_, visible, _) {
+        if (visible) return RepaintBoundary(child: shellBuilder());
+        return const SplashScreen();
+      },
+    );
+  }
+}
