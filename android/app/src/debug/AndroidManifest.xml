@@ -12,11 +12,15 @@
          (MainActivity.kt) only fires when the app is launched from an alias,
          so it cannot fix a fresh install launched from the MainActivity icon.
 
-         Consequence, accepted by the owner: plain `flutter run` can no longer
-         find a launch activity in the source manifest (flutter_tools only
-         iterates <activity>, never <activity-alias>). Launch a debug build
-         with `flutter run` plus the `use-application-binary <apk>` option (the tool reads the
-         built APK via aapt and finds the Crescent alias) or directly with
+         Plain `flutter run` still works: the Flutter tool reads the main
+         source manifest (android/app/src/main/AndroidManifest.xml), not this
+         debug overlay, and MainActivity there still declares MAIN+LAUNCHER,
+         so the tool resolves .MainActivity before a build; once an APK is
+         built, the APK path resolves the Crescent alias instead. The strip
+         here only affects the built APK, never the tool lookup. As
+         alternatives, not requirements, a debug build can also be launched
+         with `flutter run` plus the use-application-binary option pointing
+         at the APK, or directly with
          `adb shell am start -n com.hutatsu.app/.MainActivityCrescent`.
          reconcileIconAliases() stays as a runtime safety net. -->
     <application>

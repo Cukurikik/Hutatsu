@@ -120,20 +120,21 @@
               />
             <!-- Flutter's `flutter run` / IDE launch parses THIS file (not the
                  merged APK) and requires an <activity> with MAIN + LAUNCHER. It
-                 ignores <activity-alias>, so putting the phone launcher only on
-                 the aliases below makes the tool fail with "package identifier
-                 or launch activity not found" whenever no built APK is sitting
-                 in build/ yet (first run, after clean, Cursor/VS Code debug).
+                 ignores <activity-alias>, but that does not matter here:
+                 this activity still declares MAIN + LAUNCHER in the
+                 intent-filter below, so plain `flutter run` still resolves
+                 .MainActivity from this file before a build, while the
+                 aliases below are only the real home-screen entries
+                 (Settings → Appearance flips them). Once an APK is
+                 built, the APK path resolves the Crescent alias instead.
 
-                 The aliases remain the real home-screen entries (Settings →
-                 Appearance flips them). src/release/AndroidManifest.xml and
+                 src/release/AndroidManifest.xml and
                  src/debug/AndroidManifest.xml strip this filter
                  (tools:node="remove") so neither a shipped nor a debug APK
-                 grows a second icon. Plain `flutter run` therefore cannot
-                 find a launch activity in the source manifest (flutter_tools
-                 only iterates <activity>, never <activity-alias>); launch a
-                 debug build with `flutter run` plus the `use-application-binary <apk>`
-                 option, or `adb shell am start -n com.hutatsu.app/.MainActivityCrescent`.
+                 grows a second icon. As alternatives, not requirements, a
+                 debug build can also be launched with `flutter run` plus the
+                 use-application-binary option pointing at the APK, or with
+                 `adb shell am start -n com.hutatsu.app/.MainActivityCrescent`.
                  reconcileIconAliases() (MainActivity.kt) stays as a runtime
                  safety net for installs predating this strip.
 
