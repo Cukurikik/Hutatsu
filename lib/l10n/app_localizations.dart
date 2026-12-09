@@ -243,11 +243,17 @@ abstract class AppLocalizations {
   /// **'Retry ({count} left)'**
   String bootRetryWithCount(int count);
 
-  /// Boot splash: shown when manual retries for a stage are exhausted.
+  /// Boot splash: shown when manual retries for a stage are exhausted. Only for stages with a background retry (Supabase).
   ///
   /// In en, this message translates to:
   /// **'Continuing without {stage} — it will retry in the background.'**
   String bootFallbackNote(String stage);
+
+  /// Boot splash: shown when manual retries for a stage are exhausted; only Supabase has a background retry, so other stages must not promise one.
+  ///
+  /// In en, this message translates to:
+  /// **'Continuing without {stage}.'**
+  String bootFallbackNoteGeneric(String stage);
 
   /// No description provided for @edit.
   ///

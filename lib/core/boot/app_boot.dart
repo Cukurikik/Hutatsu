@@ -14,6 +14,7 @@ import 'package:supabase_flutter/supabase_flutter.dart' hide AuthState;
 import 'package:hutatsu/core/analytics/analytics.dart';
 import 'package:hutatsu/core/boot/auth_boot.dart';
 import 'package:hutatsu/core/boot/boot_progress.dart';
+import 'package:hutatsu/core/boot/boot_gate.dart';
 import 'package:hutatsu/core/boot/boot_splash_screen.dart';
 import 'package:hutatsu/core/boot/hutatsu_app.dart';
 import 'package:hutatsu/core/boot_network.dart';
@@ -101,36 +102,6 @@ Future<bool> _openSplashBox() async {
   }
 }
 
-/// Waits out the boot splash's Retry / Continue gate for every failed stage
-/// that still has manual retries left.
-///
-/// Each Retry re-runs ONLY that stage, once per tap (max
-/// [BootProgress.maxManualRetries] per stage), and reports the real outcome
-/// back into [progress]. Continue — or exhausted retries — ends the gate and
-/// boot proceeds with the existing fallback for that stage; a failed stage
-/// never fails boot. Returns when no failed stage with retries left remains.
-Future<void> _awaitBootDecisions(
-  BootProgressController progress,
-  Map<BootStage, Future<bool> Function()> retryStage,
-) async {
-  while (true) {
-    final failed = progress.value.firstFailedStageWithRetriesLeft;
-    if (failed == null) return;
-    final decision = await progress.waitForDecision();
-    if (decision == BootDecision.continueBoot) return;
-    if (!progress.recordManualRetry(failed)) return;
-    final run = retryStage[failed];
-    if (run == null) return;
-    progress.markRunning(failed);
-    final ok = await run();
-    if (ok) {
-      progress.markCompleted(failed);
-    } else {
-      progress.markFailed(failed);
-    }
-  }
-}
-
 void bootHutatsu() {
   // Run inside a guarded zone so uncaught async errors land in the shareable
   // in-app log (binding + runApp must share this zone — hence both inside).
@@ -174,7 +145,7 @@ void bootHutatsu() {
       // window used to be a blank screen. It is a minimal shell bound to a
       // [BootProgressController] — each stage reports its real completion
       // into it, and its Retry / Continue buttons resolve the decision gate
-      // in [_awaitBootDecisions]. It is replaced by runApp(HutatsuApp(...))
+      // in [awaitBootDecisions]. It is replaced by runApp(HutatsuApp(...))
       // at the end; HutatsuApp and its MaterialApp are untouched.
       final bootProgress = BootProgressController();
       void showBootSplash() {
@@ -265,7 +236,12 @@ void bootHutatsu() {
 
       // One re-run per stage for the splash Retry button. Each re-runs only
       // its own stage; Supabase joins the map below, once its attempt
-      // function exists.
+      // function exists. MediaKit's entry uses the latest Apple TV answer
+      // ([appleTv]) instead of the group's [appleTvFuture]: a failed
+      // detection makes that future always throw, so retrying through it
+      // could never succeed. The parallel group still chains off the
+      // future (see the runStage call below), so on Apple TV the first
+      // MediaKit attempt still waits for detection.
       final retryStage = <BootStage, Future<bool> Function()>{
         BootStage.firebase: _initFirebase,
         BootStage.appleTv: () async {
@@ -281,7 +257,7 @@ void bootHutatsu() {
           await probeBootOffline(host: probeHost);
           return true;
         },
-        BootStage.mediaKit: () => _initMediaKit(appleTvFuture),
+        BootStage.mediaKit: () => _initMediaKit(Future.value(appleTv)),
         BootStage.hiveSplashBox: _openSplashBox,
       };
       await Future.wait<dynamic>([
@@ -291,14 +267,18 @@ void bootHutatsu() {
           await bootOfflineFuture;
           return true;
         }),
-        runStage(BootStage.mediaKit, retryStage[BootStage.mediaKit]!),
+        runStage(BootStage.mediaKit, () => _initMediaKit(appleTvFuture)),
         runStage(BootStage.hiveSplashBox, retryStage[BootStage.hiveSplashBox]!),
       ]);
       final parallelElapsed = DateTime.now().difference(parallelStart);
       final bootOffline = await bootOfflineFuture;
-      // A failed parallel stage pauses boot on the splash until the user
-      // retries it or continues with the fallback.
-      await _awaitBootDecisions(bootProgress, retryStage);
+      // The auth route resolver runs concurrently from the start and may
+      // have put its own 'Connection settings unavailable' screen over
+      // the splash while retrying -- so the gate MUST NOT wait for a
+      // splash tap before the resolver is done: the tap would be
+      // invisible, and the resolver's own retry button unreachable
+      // behind the splash. Await the resolver first, then put the
+      // splash back for the gate.
       final authDecision = await authRouteFuture;
       AuthRoute.active = authDecision.route;
       if (authDecision.changed) {
@@ -322,6 +302,16 @@ void bootHutatsu() {
       // stage reports on it. HutatsuApp's AuthConnectionOverlay takes over
       // the preparing/ready/failed feedback once it mounts.
       showBootSplash();
+      // A failed parallel stage pauses boot on the splash until the user
+      // retries it or continues with the fallback. [dismissedStages] is
+      // shared by both gates: a stage the user Continued (or whose retries
+      // ran out) in gate 1 is never asked about again in gate 2.
+      final dismissedStages = <BootStage>{};
+      await awaitBootDecisions(
+        bootProgress,
+        retryStage,
+        dismissed: dismissedStages,
+      );
       // Bounded + guarded like Firebase/MediaKit: on a dead/slow network the
       // session-restore inside initialize can HANG (a hang never throws, so a
       // try/catch alone wouldn't save us), and this runs BEFORE runApp — an
@@ -366,7 +356,15 @@ void bootHutatsu() {
       // they do NOT touch the 15x15s background auto-retry below, whose
       // semantics are unchanged: it still runs as the fallback, and only
       // once the manual path ends (Continue, or retries exhausted).
-      await _awaitBootDecisions(bootProgress, retryStage);
+      // Gate 2 asks about Supabase only: the parallel stages were already
+      // decided in gate 1 (see [dismissedStages] above) and must not be
+      // re-asked here, even if Supabase failed too.
+      await awaitBootDecisions(
+        bootProgress,
+        retryStage,
+        dismissed: dismissedStages,
+        onlyStages: const {BootStage.supabase},
+      );
       supabaseOk = bootProgress.value.completed.contains(BootStage.supabase);
       if (authDecision.changed) {
         authConnectionVerified =

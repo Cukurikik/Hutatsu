@@ -64,11 +64,21 @@
 	},
 	"bootFallbackNote": "Continuing without {stage} \u2014 it will retry in the background.",
 	"@bootFallbackNote": {
-		"description": "Boot splash: shown when manual retries for a stage are exhausted.",
+		"description": "Boot splash: shown when manual retries for a stage are exhausted. Only for stages with a background retry (Supabase).",
 		"placeholders": {
 			"stage": {
 				"type": "String",
 				"example": "Cloud sync"
+			}
+		}
+	},
+	"bootFallbackNoteGeneric": "Continuing without {stage}.",
+	"@bootFallbackNoteGeneric": {
+		"description": "Boot splash: shown when manual retries for a stage are exhausted; only Supabase has a background retry, so other stages must not promise one.",
+		"placeholders": {
+			"stage": {
+				"type": "String",
+				"example": "Firebase"
 			}
 		}
 	},

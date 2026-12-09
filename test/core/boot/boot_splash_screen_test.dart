@@ -131,12 +131,7 @@ void main() {
       controller.recordManualRetry(BootStage.firebase);
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('boot-retry-button')), findsNothing);
-      expect(
-        find.text(
-          'Continuing without Firebase — it will retry in the background.',
-        ),
-        findsOneWidget,
-      );
+      expect(find.text('Continuing without Firebase.'), findsOneWidget);
       expect(find.byKey(const Key('boot-continue-button')), findsOneWidget);
     });
 
@@ -170,5 +165,93 @@ void main() {
       expect(find.text('0%'), findsOneWidget);
       expect(find.text('Starting…'), findsOneWidget);
     });
+    testWidgets('retries exhausted for Supabase keeps the background-retry note', (
+      tester,
+    ) async {
+      await pumpSplash(tester);
+      await tester.pumpAndSettle();
+      controller.markFailed(BootStage.supabase);
+      controller.recordManualRetry(BootStage.supabase);
+      controller.recordManualRetry(BootStage.supabase);
+      controller.recordManualRetry(BootStage.supabase);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('boot-retry-button')), findsNothing);
+      expect(
+        find.text(
+          'Continuing without Cloud sync — it will retry in the background.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.byKey(const Key('boot-continue-button')), findsOneWidget);
+    });
+
+    testWidgets('buttons are disabled while the failed stage is retrying', (
+      tester,
+    ) async {
+      await pumpSplash(tester);
+      await tester.pumpAndSettle();
+      controller.markFailed(BootStage.firebase);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('boot-retry-button')), findsOneWidget);
+
+      // The gate marks the stage running while its retry executes.
+      controller.markRunning(BootStage.firebase);
+      await tester.pump();
+      expect(
+        tester
+            .widget<FilledButton>(find.byKey(const Key('boot-retry-button')))
+            .onPressed,
+        isNull,
+      );
+      expect(
+        tester
+            .widget<OutlinedButton>(
+              find.byKey(const Key('boot-continue-button')),
+            )
+            .onPressed,
+        isNull,
+      );
+      await tester.tap(find.byKey(const Key('boot-retry-button')));
+      await tester.pump();
+      expect(retryTaps, 0);
+
+      // Retry finished (still failed): the buttons come back.
+      controller.markFailed(BootStage.firebase);
+      await tester.pump();
+      expect(
+        tester
+            .widget<FilledButton>(find.byKey(const Key('boot-retry-button')))
+            .onPressed,
+        isNotNull,
+      );
+      expect(
+        tester
+            .widget<OutlinedButton>(
+              find.byKey(const Key('boot-continue-button')),
+            )
+            .onPressed,
+        isNotNull,
+      );
+    });
+
+    testWidgets('failure icon matches the stage', (tester) async {
+      await pumpSplash(tester);
+      await tester.pumpAndSettle();
+      controller.markFailed(BootStage.hiveSplashBox);
+      await tester.pumpAndSettle();
+      expect(find.byIcon(Icons.storage_rounded), findsOneWidget);
+      expect(find.byIcon(Icons.cloud_off_rounded), findsNothing);
+
+      controller.markCompleted(BootStage.hiveSplashBox);
+      controller.markFailed(BootStage.mediaKit);
+      await tester.pumpAndSettle();
+      expect(find.byIcon(Icons.play_disabled_rounded), findsOneWidget);
+
+      controller.markCompleted(BootStage.mediaKit);
+      controller.markFailed(BootStage.appleTv);
+      await tester.pumpAndSettle();
+      expect(find.byIcon(Icons.tv_off_rounded), findsOneWidget);
+    });
+
   });
 }

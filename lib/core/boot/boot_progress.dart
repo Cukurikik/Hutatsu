@@ -121,11 +121,20 @@ class BootProgress {
 
   @override
   int get hashCode => Object.hash(
-    Object.hashAll(completed),
-    Object.hashAll(failed),
+    // Hash in stage order, not set/map iteration order: two equal sets
+    // or maps can iterate differently, which would break the
+    // ==/hashCode contract.
+    Object.hashAll(
+      BootStage.values.where(completed.contains).map((s) => s.index),
+    ),
+    Object.hashAll(
+      BootStage.values.where(failed.contains).map((s) => s.index),
+    ),
     current,
     Object.hashAll(
-      manualRetries.entries.map((e) => Object.hash(e.key, e.value)),
+      BootStage.values
+          .where(manualRetries.containsKey)
+          .map((s) => Object.hash(s, manualRetries[s])),
     ),
   );
 }

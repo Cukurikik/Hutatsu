@@ -64,11 +64,21 @@
 	},
 	"bootFallbackNote": "Melanjutkan tanpa {stage} \u2014 akan dicoba lagi di latar belakang.",
 	"@bootFallbackNote": {
-		"description": "Boot splash: ditampilkan saat percobaan manual untuk sebuah tahap habis.",
+		"description": "Boot splash: ditampilkan saat percobaan manual untuk sebuah tahap habis. Hanya untuk tahap yang punya background retry (Supabase).",
 		"placeholders": {
 			"stage": {
 				"type": "String",
 				"example": "Sinkronisasi cloud"
+			}
+		}
+	},
+	"bootFallbackNoteGeneric": "Melanjutkan tanpa {stage}.",
+	"@bootFallbackNoteGeneric": {
+		"description": "Boot splash: ditampilkan saat percobaan manual untuk sebuah tahap habis; hanya Supabase yang punya background retry, jadi tahap lain tidak boleh menjanjikannya.",
+		"placeholders": {
+			"stage": {
+				"type": "String",
+				"example": "Firebase"
 			}
 		}
 	},

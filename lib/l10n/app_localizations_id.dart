@@ -81,6 +81,11 @@ class AppLocalizationsId extends AppLocalizations {
   }
 
   @override
+  String bootFallbackNoteGeneric(String stage) {
+    return 'Melanjutkan tanpa $stage.';
+  }
+
+  @override
   String get edit => 'Edit';
 
   @override

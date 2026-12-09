@@ -116,8 +116,11 @@ class _BootSplashBody extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          // Artwork entrance: fades in once on mount (0.55 = fully visible
-          // in HutatsuSplash's fade segment), then follows real progress.
+          // Artwork entrance: fades in once on mount. HutatsuSplash's
+          // fade segment saturates at 0.55, so the artwork is fully
+          // visible once the entrance finishes, whatever the real
+          // fraction is -- the entrance floor is not progress. The bar,
+          // percent, and stage label carry the honest progress.
           // Reduced motion: the finished artwork appears at once.
           TweenAnimationBuilder<double>(
             tween: Tween<double>(begin: 0.0, end: 1.0),
@@ -145,10 +148,7 @@ class _BootSplashBody extends StatelessWidget {
                     children: [
                       HutatsuSplash(progress: artworkProgress, size: size),
                       const SizedBox(height: 32),
-                      _ProgressBar(
-                        fraction: animatedFraction,
-                        reduceMotion: reduceMotion,
-                      ),
+                      _ProgressBar(fraction: animatedFraction),
                       const SizedBox(height: 12),
                       Text(
                         '${(animatedFraction * 100).round()}%',
@@ -164,7 +164,7 @@ class _BootSplashBody extends StatelessWidget {
                         _FailureBlock(
                           failedStage: failedStage,
                           retriesLeft: progress.retriesLeft(failedStage),
-                          reduceMotion: reduceMotion,
+                          isRetrying: progress.current == failedStage,
                           onRetry: onRetry,
                           onContinue: onContinue,
                         ),
@@ -238,10 +238,9 @@ class _StageLabel extends StatelessWidget {
 }
 
 class _ProgressBar extends StatelessWidget {
-  const _ProgressBar({required this.fraction, required this.reduceMotion});
+  const _ProgressBar({required this.fraction});
 
   final double fraction;
-  final bool reduceMotion;
 
   @override
   Widget build(BuildContext context) {
@@ -265,16 +264,34 @@ class _FailureBlock extends StatelessWidget {
   const _FailureBlock({
     required this.failedStage,
     required this.retriesLeft,
-    required this.reduceMotion,
+    required this.isRetrying,
     required this.onRetry,
     required this.onContinue,
   });
 
   final BootStage failedStage;
   final int retriesLeft;
-  final bool reduceMotion;
+
+  /// True while the gate is re-running this stage: both buttons stay
+  /// disabled so a second tap cannot be stashed and silently spend
+  /// another retry.
+  final bool isRetrying;
   final VoidCallback onRetry;
   final VoidCallback onContinue;
+
+  /// Failure icon per stage: a cloud for the cloud stages, a TV for
+  /// Apple TV detection, a play glyph for the media player, storage for
+  /// local Hive. A cloud icon on a local failure would blame the network.
+  static IconData _failureIcon(BootStage stage) {
+    return switch (stage) {
+      BootStage.firebase ||
+      BootStage.offlineProbe ||
+      BootStage.supabase => Icons.cloud_off_rounded,
+      BootStage.appleTv => Icons.tv_off_rounded,
+      BootStage.mediaKit => Icons.play_disabled_rounded,
+      BootStage.hiveSplashBox => Icons.storage_rounded,
+    };
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -282,6 +299,17 @@ class _FailureBlock extends StatelessWidget {
     const buttonStyle = ButtonStyle(
       minimumSize: WidgetStatePropertyAll(Size(0, 48)),
     );
+    // Brand accent for the primary (retry) action, matching the bar.
+    final retryStyle = buttonStyle.copyWith(
+      backgroundColor: WidgetStatePropertyAll(AppColors.accent),
+      foregroundColor: const WidgetStatePropertyAll(AppColors.textPrimary),
+    );
+    // Only Supabase retries in the background (the 15x15s auto-retry);
+    // the other stages have no background retry, so their note must not
+    // promise one.
+    final fallbackNote = failedStage == BootStage.supabase
+        ? l10n.bootFallbackNote(bootStageName(l10n, failedStage))
+        : l10n.bootFallbackNoteGeneric(bootStageName(l10n, failedStage));
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -289,7 +317,7 @@ class _FailureBlock extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(
-              Icons.cloud_off_rounded,
+              _failureIcon(failedStage),
               size: 20,
               color: AppColors.textPrimary,
               semanticLabel: l10n.bootStageFailed(
@@ -312,13 +340,13 @@ class _FailureBlock extends StatelessWidget {
         if (retriesLeft > 0)
           FilledButton(
             key: const Key('boot-retry-button'),
-            style: buttonStyle,
-            onPressed: onRetry,
+            style: retryStyle,
+            onPressed: isRetrying ? null : onRetry,
             child: Text(l10n.bootRetryWithCount(retriesLeft)),
           )
         else
           Text(
-            l10n.bootFallbackNote(bootStageName(l10n, failedStage)),
+            fallbackNote,
             textAlign: TextAlign.center,
             style: Theme.of(
               context,
@@ -328,7 +356,7 @@ class _FailureBlock extends StatelessWidget {
         OutlinedButton(
           key: const Key('boot-continue-button'),
           style: buttonStyle,
-          onPressed: onContinue,
+          onPressed: isRetrying ? null : onContinue,
           child: Text(l10n.bootContinue),
         ),
       ],

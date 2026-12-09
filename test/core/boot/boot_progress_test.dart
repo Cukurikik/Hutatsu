@@ -133,5 +133,24 @@ void main() {
       expect(controller.value.current, isNull);
       expect(controller.value.failed, contains(BootStage.firebase));
     });
+  group('BootProgress equality and hashCode', () {
+    test('equal progress built in different insertion order shares hashCode', () {
+      // Sets iterate in insertion order, so two equal sets can iterate
+      // differently; hashCode must not depend on that order.
+      final a = BootProgress(
+        completed: {BootStage.supabase, BootStage.firebase},
+        failed: {BootStage.mediaKit, BootStage.appleTv},
+        manualRetries: {BootStage.firebase: 2, BootStage.supabase: 1},
+      );
+      final b = BootProgress(
+        completed: {BootStage.firebase, BootStage.supabase},
+        failed: {BootStage.appleTv, BootStage.mediaKit},
+        manualRetries: {BootStage.supabase: 1, BootStage.firebase: 2},
+      );
+      expect(a, b);
+      expect(a.hashCode, b.hashCode);
+    });
+  });
+
   });
 }
