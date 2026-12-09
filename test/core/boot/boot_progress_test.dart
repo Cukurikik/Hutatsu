@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/boot/boot_progress.dart';
 
@@ -56,6 +58,25 @@ void main() {
       expect(controller.value.firstFailedStage, BootStage.firebase);
     });
 
+    test('dismissed failed stages are excluded from the visible failure', () {
+      final controller = BootProgressController();
+      controller.markFailed(BootStage.firebase);
+      controller.markFailed(BootStage.supabase);
+      expect(
+        controller.value.firstFailedStageExcluding({BootStage.firebase}),
+        BootStage.supabase,
+      );
+      expect(
+        controller.value.firstFailedStageExcluding({
+          BootStage.firebase,
+          BootStage.supabase,
+        }),
+        isNull,
+      );
+      // The underlying failed set is untouched: only the view excludes.
+      expect(controller.value.firstFailedStage, BootStage.firebase);
+    });
+
     test('label falls back to the last completed stage', () {
       final controller = BootProgressController();
       controller.markCompleted(BootStage.firebase);
@@ -95,25 +116,51 @@ void main() {
   group('BootProgressController decisions', () {
     test('continue tapped before boot waits is not lost', () async {
       final controller = BootProgressController();
-      controller.decideContinue();
-      expect(await controller.waitForDecision(), BootDecision.continueBoot);
+      controller.decideContinue(BootStage.firebase);
+      expect(
+        await controller.waitForDecision(BootStage.firebase),
+        BootDecision.continueBoot,
+      );
     });
 
     test('retry tapped while boot waits completes the wait', () async {
       final controller = BootProgressController();
-      final waiting = controller.waitForDecision();
-      controller.decideRetry();
+      final waiting = controller.waitForDecision(BootStage.firebase);
+      controller.decideRetry(BootStage.firebase);
       expect(await waiting, BootDecision.retry);
     });
 
     test('a stashed decision is consumed once', () async {
       final controller = BootProgressController();
-      controller.decideRetry();
-      expect(await controller.waitForDecision(), BootDecision.retry);
+      controller.decideRetry(BootStage.firebase);
+      expect(
+        await controller.waitForDecision(BootStage.firebase),
+        BootDecision.retry,
+      );
       // Second wait blocks until a fresh tap: complete it with Continue.
-      final second = controller.waitForDecision();
-      controller.decideContinue();
+      final second = controller.waitForDecision(BootStage.firebase);
+      controller.decideContinue(BootStage.firebase);
       expect(await second, BootDecision.continueBoot);
+    });
+
+    test('a decision for another stage is not consumed by this wait', () async {
+      final controller = BootProgressController();
+      // Stray tap for Firebase while the gate waits on Supabase.
+      controller.decideRetry(BootStage.firebase);
+      final waiting = controller.waitForDecision(BootStage.supabase);
+      var answered = false;
+      unawaited(waiting.then((_) => answered = true));
+      await Future<void>.delayed(Duration.zero);
+      await Future<void>.delayed(Duration.zero);
+      expect(answered, isFalse);
+      // The matching tap answers it.
+      controller.decideContinue(BootStage.supabase);
+      expect(await waiting, BootDecision.continueBoot);
+      // The stray Firebase tap is still stashed for its own stage.
+      expect(
+        await controller.waitForDecision(BootStage.firebase),
+        BootDecision.retry,
+      );
     });
   });
 

@@ -7,10 +7,9 @@
 // - Boot hangs in the test host (no platform plugins for the device/Hive
 //   channels), so the deterministic failure path is the widget's own 45 s
 //   watchdog: pumping 46 s of fake time trips it and shows BootErrorScreen.
-// - ThemeController.revision keeps a listener after unmount: the pre-existing
-//   ThemeRepaintObserver (constructed with the state, never disposed) holds
-//   one for the app lifetime. That is out of this round's scope, so the
-//   detach check covers the other six notifiers.
+// - Ronde 5: ThemeRepaintObserver now disposes its ThemeController.revision
+//   listener from HutatsuApp.dispose, so the detach check covers all seven
+//   notifiers (it used to exclude the observer listener: pre-existing leak).
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -54,9 +53,10 @@ void main() {
       hasListeners(HomeRowsPrefs.revision) &&
       hasListeners(NetworkStatus.online);
 
-  // ThemeController.revision excluded: ThemeRepaintObserver keeps its own
-  // listener for the app lifetime (see the file header).
-  bool otherListenersDetached() =>
+  // Ronde 5: includes ThemeController.revision -- the repaint observer
+  // releases its listener in dispose (see the file header).
+  bool allListenersDetached() =>
+      !hasListeners(ThemeController.revision) &&
       !hasListeners(AppFontPrefs.revision) &&
       !hasListeners(LocaleController.revision) &&
       !hasListeners(ZModePrefs.revision) &&
@@ -84,7 +84,7 @@ void main() {
 
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump();
-    expect(otherListenersDetached(), isTrue);
+    expect(allListenersDetached(), isTrue);
   });
 
   testWidgets('startup failure shows the boot error screen', (tester) async {

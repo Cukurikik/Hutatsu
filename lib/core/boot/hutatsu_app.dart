@@ -231,6 +231,9 @@ class _HutatsuAppState extends State<HutatsuApp> {
   @override
   void dispose() {
     _listeners.detach();
+    // Ronde 5: the repaint observer registered its own
+    // ThemeController.revision listener; release it with the rest.
+    _themeRepaint.dispose();
     _lifecycle.dispose();
     WidgetsBinding.instance.removeObserver(_lifecycle);
     _tvShellGate.dispose();

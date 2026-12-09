@@ -79,6 +79,17 @@ class BootProgress {
     return null;
   }
 
+  /// First failed stage that has not been dismissed by a gate, if any.
+  /// A dismissed stage was already Continued (or ran out of retries), so
+  /// the splash must not keep offering Retry / Continue for it while a
+  /// later gate waits on another stage (ronde 3 residual, hardened ronde 5).
+  BootStage? firstFailedStageExcluding(Set<BootStage> dismissed) {
+    for (final stage in BootStage.values) {
+      if (failed.contains(stage) && !dismissed.contains(stage)) return stage;
+    }
+    return null;
+  }
+
   /// First failed stage that still has manual retries left, if any.
   BootStage? get firstFailedStageWithRetriesLeft {
     for (final stage in BootStage.values) {
@@ -143,14 +154,20 @@ class BootProgress {
 /// one-shot decision handshake between the splash buttons and the boot
 /// sequence in `app_boot.dart`.
 ///
-/// The splash buttons call [decideRetry]/[decideContinue]; the boot
-/// sequence awaits [waitForDecision]. A tap that lands before the boot
-/// sequence starts waiting is stashed, never lost.
+/// The splash buttons call [decideRetry]/[decideContinue] with the stage
+/// whose failure block was showing; the boot sequence awaits
+/// [waitForDecision] for the stage it is asking about. A tap that lands
+/// before the boot sequence starts waiting is stashed, tagged with its
+/// stage, never lost -- and never consumed as another stage decision.
 class BootProgressController extends ValueNotifier<BootProgress> {
   BootProgressController() : super(const BootProgress());
 
   Completer<BootDecision>? _decisionCompleter;
+  /// Stage the current waiter (if any) is asking about.
+  BootStage? _awaitingStage;
   BootDecision? _stashedDecision;
+  /// Stage the stashed decision was tapped for.
+  BootStage? _stashedStage;
 
   void markRunning(BootStage stage) {
     value = value.copyWith(current: stage);
@@ -183,30 +200,57 @@ class BootProgressController extends ValueNotifier<BootProgress> {
     return true;
   }
 
-  /// Waits for the user's next Retry / Continue tap. A tap that already
-  /// happened is returned immediately.
-  Future<BootDecision> waitForDecision() {
+  /// Re-notifies listeners without changing state. The gate calls this
+  /// after dismissing stages so the splash hides their blocks at once
+  /// instead of waiting for the next progress report.
+  void refresh() {
+    notifyListeners();
+  }
+
+  /// Waits for the next Retry / Continue tap for [stage]. A tap for
+  /// that stage that already happened is returned immediately.
+  ///
+  /// A tap for a DIFFERENT stage is never returned here: the splash can
+  /// still show the failure block of a dismissed stage while a later gate
+  /// re-runs another stage (ronde 3 residual), and such a stray tap must
+  /// not be consumed as the decision for this stage. It stays stashed,
+  /// tagged with its own stage, for a later wait for that stage.
+  Future<BootDecision> waitForDecision(BootStage stage) {
     final stashed = _stashedDecision;
-    if (stashed != null) {
+    if (stashed != null && _stashedStage == stage) {
       _stashedDecision = null;
+      _stashedStage = null;
       return Future.value(stashed);
     }
     final completer = Completer<BootDecision>();
     _decisionCompleter = completer;
+    _awaitingStage = stage;
     return completer.future;
   }
 
-  void decideRetry() => _decide(BootDecision.retry);
+  /// Records a Retry tap for [stage] -- the stage whose failure block the
+  /// splash was showing when the tap landed.
+  void decideRetry(BootStage stage) => _decide(BootDecision.retry, stage);
 
-  void decideContinue() => _decide(BootDecision.continueBoot);
+  /// Records a Continue tap for [stage] -- the stage whose failure block
+  /// the splash was showing when the tap landed.
+  void decideContinue(BootStage stage) =>
+      _decide(BootDecision.continueBoot, stage);
 
-  void _decide(BootDecision decision) {
+  void _decide(BootDecision decision, BootStage stage) {
     final completer = _decisionCompleter;
-    if (completer != null && !completer.isCompleted) {
+    if (completer != null &&
+        !completer.isCompleted &&
+        _awaitingStage == stage) {
       _decisionCompleter = null;
+      _awaitingStage = null;
       completer.complete(decision);
     } else {
+      // Nobody is waiting for this stage (yet, or the waiter is asking
+      // about another stage): stash it tagged, so only a later wait for
+      // the same stage consumes it.
       _stashedDecision = decision;
+      _stashedStage = stage;
     }
   }
 }

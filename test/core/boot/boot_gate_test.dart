@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/boot/boot_gate.dart';
 import 'package:hutatsu/core/boot/boot_progress.dart';
@@ -53,9 +55,9 @@ void main() {
         retryStage(),
         dismissed: dismissed,
       );
-      controller.decideRetry();
+      controller.decideRetry(BootStage.firebase);
       await pumpQueue();
-      controller.decideRetry();
+      controller.decideRetry(BootStage.firebase);
       await done.timeout(const Duration(seconds: 5));
       expect(controller.value.completed, contains(BootStage.firebase));
       expect(controller.value.failed, isNot(contains(BootStage.firebase)));
@@ -71,7 +73,7 @@ void main() {
         retryStage(),
         dismissed: dismissed,
       );
-      controller.decideContinue();
+      controller.decideContinue(BootStage.firebase);
       await done.timeout(const Duration(seconds: 5));
       expect(dismissed, containsAll([BootStage.firebase, BootStage.supabase]));
       expect(calls, isEmpty);
@@ -89,7 +91,7 @@ void main() {
         dismissed: dismissed,
       );
       for (var i = 0; i < BootProgress.maxManualRetries; i++) {
-        controller.decideRetry();
+        controller.decideRetry(BootStage.firebase);
         await pumpQueue();
       }
       await done.timeout(const Duration(seconds: 5));
@@ -105,7 +107,7 @@ void main() {
         retryStage(),
         dismissed: dismissed,
       );
-      controller.decideContinue();
+      controller.decideContinue(BootStage.firebase);
       await gate1.timeout(const Duration(seconds: 5));
       expect(dismissed, contains(BootStage.firebase));
 
@@ -118,12 +120,50 @@ void main() {
         dismissed: dismissed,
         onlyStages: const {BootStage.supabase},
       );
-      controller.decideRetry();
+      controller.decideRetry(BootStage.supabase);
       await pumpQueue();
-      controller.decideContinue();
+      controller.decideContinue(BootStage.supabase);
       await gate2.timeout(const Duration(seconds: 5));
       expect(calls[BootStage.firebase], isNull);
       expect(calls[BootStage.supabase], 1);
+      expect(
+        dismissed,
+        containsAll([BootStage.firebase, BootStage.supabase]),
+      );
+    });
+
+    test('R5: a tap for a dismissed stage during gate 2 is not a Supabase decision', () async {
+      controller.markFailed(BootStage.firebase);
+      final gate1 = awaitBootDecisions(
+        controller,
+        retryStage(),
+        dismissed: dismissed,
+      );
+      controller.decideContinue(BootStage.firebase);
+      await gate1.timeout(const Duration(seconds: 5));
+      expect(dismissed, contains(BootStage.firebase));
+
+      // Supabase fails afterwards; gate 2 is scoped to Supabase.
+      controller.markFailed(BootStage.supabase);
+      outcomes[BootStage.supabase] = [false];
+      final gate2 = awaitBootDecisions(
+        controller,
+        retryStage(),
+        dismissed: dismissed,
+        onlyStages: const {BootStage.supabase},
+      );
+      // Stray tap on the dismissed Firebase block while gate 2 waits: it
+      // must not spend a Supabase retry or end the gate.
+      controller.decideRetry(BootStage.firebase);
+      var gate2Done = false;
+      unawaited(gate2.then((_) => gate2Done = true));
+      await pumpQueue();
+      expect(gate2Done, isFalse);
+      expect(calls[BootStage.supabase], isNull);
+      // Continue for Supabase still ends the gate.
+      controller.decideContinue(BootStage.supabase);
+      await gate2.timeout(const Duration(seconds: 5));
+      expect(calls[BootStage.supabase], isNull);
       expect(
         dismissed,
         containsAll([BootStage.firebase, BootStage.supabase]),
@@ -137,7 +177,7 @@ void main() {
         retryStage(),
         dismissed: dismissed,
       );
-      controller.decideContinue();
+      controller.decideContinue(BootStage.firebase);
       await gate1.timeout(const Duration(seconds: 5));
 
       controller.markFailed(BootStage.supabase);
@@ -146,7 +186,7 @@ void main() {
         retryStage(),
         dismissed: dismissed,
       );
-      controller.decideContinue();
+      controller.decideContinue(BootStage.supabase);
       await gate2.timeout(const Duration(seconds: 5));
       expect(calls[BootStage.firebase], isNull);
       expect(calls[BootStage.supabase], isNull);
@@ -164,7 +204,7 @@ void main() {
         dismissed: dismissed,
       );
       for (var i = 0; i < BootProgress.maxManualRetries; i++) {
-        controller.decideRetry();
+        controller.decideRetry(BootStage.firebase);
         await pumpQueue();
       }
       await gate1.timeout(const Duration(seconds: 5));
@@ -176,7 +216,7 @@ void main() {
         retryStage(),
         dismissed: dismissed,
       );
-      controller.decideContinue();
+      controller.decideContinue(BootStage.supabase);
       await gate2.timeout(const Duration(seconds: 5));
       expect(calls[BootStage.firebase], BootProgress.maxManualRetries);
       expect(calls[BootStage.supabase], isNull);
@@ -194,9 +234,9 @@ void main() {
       // Retry: Firebase has no retry function, so the gate skips it
       // without spending a retry and waits on Supabase instead. The tap
       // runs Supabase's retry once (it fails); Continue then ends the gate.
-      controller.decideRetry();
+      controller.decideRetry(BootStage.supabase);
       await pumpQueue();
-      controller.decideContinue();
+      controller.decideContinue(BootStage.supabase);
       await done.timeout(const Duration(seconds: 5));
       expect(calls[BootStage.firebase], isNull);
       expect(calls[BootStage.supabase], 1);

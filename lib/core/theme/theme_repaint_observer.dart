@@ -14,6 +14,14 @@ class ThemeRepaintObserver extends NavigatorObserver {
     ThemeController.revision.addListener(_repaint);
   }
 
+  /// Releases the theme listener and drops the tracked routes. The owning
+  /// widget must call this from dispose; otherwise the observer keeps
+  /// repainting (and keeps its routes alive) after the app widget is gone.
+  void dispose() {
+    ThemeController.revision.removeListener(_repaint);
+    _routes.clear();
+  }
+
   final List<ModalRoute<dynamic>> _routes = [];
 
   void _repaint() {

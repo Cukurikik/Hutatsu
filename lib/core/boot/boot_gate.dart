@@ -16,6 +16,9 @@ import 'package:hutatsu/core/boot/boot_progress.dart';
 /// whose retries ran out, and stages with no retry function are recorded
 /// here so a later gate never asks about them again. The caller owns the
 /// set and passes the same instance to every gate in the boot sequence.
+/// Decisions are stage-tagged (see [BootProgressController]): a tap for a
+/// dismissed stage is never consumed as the decision for the stage this
+/// gate is asking about.
 ///
 /// [onlyStages] narrows the gate to one subset (gate 2 passes only
 /// [BootStage.supabase]); null means every not-dismissed stage.
@@ -50,6 +53,9 @@ Future<void> awaitBootDecisions(
         dismissed.add(stage);
       }
     }
+    // The splash hides dismissed stages, so tell it now instead of
+    // waiting for the next progress report.
+    progress.refresh();
   }
 
   while (true) {
@@ -66,9 +72,10 @@ Future<void> awaitBootDecisions(
       // No way to retry this stage: dismiss it without spending a
       // manual retry, and move on to the next failed stage.
       dismissed.add(failed);
+      progress.refresh();
       continue;
     }
-    final decision = await progress.waitForDecision();
+    final decision = await progress.waitForDecision(failed);
     if (decision == BootDecision.continueBoot) {
       // Continue dismisses every failed stage in scope, not just the one
       // shown: a stage already Continued must not be asked about again
@@ -81,6 +88,7 @@ Future<void> awaitBootDecisions(
       // this should not happen. Dismiss and move on rather than ending
       // the whole gate for the remaining stages.
       dismissed.add(failed);
+      progress.refresh();
       continue;
     }
     progress.markRunning(failed);

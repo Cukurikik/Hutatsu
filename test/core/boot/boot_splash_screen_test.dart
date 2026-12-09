@@ -9,28 +9,36 @@ void main() {
     late BootProgressController controller;
     var retryTaps = 0;
     var continueTaps = 0;
+    BootStage? retryStage;
+    BootStage? continueStage;
 
     setUp(() {
       controller = BootProgressController();
       retryTaps = 0;
       continueTaps = 0;
+      retryStage = null;
+      continueStage = null;
     });
 
     Future<void> pumpSplash(
       WidgetTester tester, {
       bool disableAnimations = false,
+      Set<BootStage> dismissed = const <BootStage>{},
     }) async {
       final splash = MaterialApp(
         home: BootSplashScreen(
           progress: controller,
-          onRetry: () {
+          onRetry: (stage) {
             retryTaps++;
-            controller.decideRetry();
+            retryStage = stage;
+            controller.decideRetry(stage);
           },
-          onContinue: () {
+          onContinue: (stage) {
             continueTaps++;
-            controller.decideContinue();
+            continueStage = stage;
+            controller.decideContinue(stage);
           },
+          dismissed: dismissed,
         ),
       );
       if (disableAnimations) {
@@ -103,10 +111,12 @@ void main() {
       await tester.tap(find.byKey(const Key('boot-retry-button')));
       await tester.pump();
       expect(retryTaps, 1);
+      expect(retryStage, BootStage.supabase);
 
       await tester.tap(find.byKey(const Key('boot-continue-button')));
       await tester.pump();
       expect(continueTaps, 1);
+      expect(continueStage, BootStage.supabase);
     });
 
     testWidgets('retry count drops as manual retries are spent', (
@@ -158,7 +168,7 @@ void main() {
       tester,
     ) async {
       await tester.pumpWidget(
-        BootSplashApp(progress: controller, onRetry: () {}, onContinue: () {}),
+        BootSplashApp(progress: controller, onRetry: (_) {}, onContinue: (_) {}),
       );
       await tester.pumpAndSettle();
       expect(find.byType(BootSplashScreen), findsOneWidget);
@@ -251,6 +261,64 @@ void main() {
       controller.markFailed(BootStage.appleTv);
       await tester.pumpAndSettle();
       expect(find.byIcon(Icons.tv_off_rounded), findsOneWidget);
+    });
+
+    testWidgets('a dismissed failed stage shows the next failed stage instead', (tester) async {
+      await pumpSplash(tester, dismissed: {BootStage.firebase});
+      await tester.pumpAndSettle();
+      controller.markFailed(BootStage.firebase);
+      controller.markFailed(BootStage.supabase);
+      await tester.pumpAndSettle();
+      // Firebase was Continued in gate 1: its block must not show while
+      // gate 2 waits on Supabase.
+      expect(find.text("Couldn't start Firebase"), findsNothing);
+      expect(find.text("Couldn't start Cloud sync"), findsWidgets);
+      expect(find.byKey(const Key('boot-retry-button')), findsOneWidget);
+      expect(find.text('Retry (3 left)'), findsOneWidget);
+    });
+
+    testWidgets('dismissed stage stays hidden while Supabase retries', (tester) async {
+      await pumpSplash(tester, dismissed: {BootStage.firebase});
+      await tester.pumpAndSettle();
+      controller.markFailed(BootStage.firebase);
+      controller.markFailed(BootStage.supabase);
+      await tester.pumpAndSettle();
+      // Gate 2 marks Supabase running while its retry executes: the
+      // Supabase block shows with both buttons disabled.
+      controller.markRunning(BootStage.supabase);
+      await tester.pump();
+      expect(find.text("Couldn't start Firebase"), findsNothing);
+      expect(
+        tester
+            .widget<FilledButton>(find.byKey(const Key('boot-retry-button')))
+            .onPressed,
+        isNull,
+      );
+      expect(
+        tester
+            .widget<OutlinedButton>(
+              find.byKey(const Key('boot-continue-button')),
+            )
+            .onPressed,
+        isNull,
+      );
+      await tester.tap(find.byKey(const Key('boot-retry-button')));
+      await tester.pump();
+      expect(retryTaps, 0);
+      // Retry finished (still failed): the Supabase buttons come back,
+      // and tapping Retry reports Supabase, not Firebase.
+      controller.markFailed(BootStage.supabase);
+      await tester.pump();
+      expect(
+        tester
+            .widget<FilledButton>(find.byKey(const Key('boot-retry-button')))
+            .onPressed,
+        isNotNull,
+      );
+      await tester.tap(find.byKey(const Key('boot-retry-button')));
+      await tester.pump();
+      expect(retryTaps, 1);
+      expect(retryStage, BootStage.supabase);
     });
 
   });

@@ -19,11 +19,17 @@ class BootSplashApp extends StatelessWidget {
     required this.progress,
     required this.onRetry,
     required this.onContinue,
+    this.dismissed = const <BootStage>{},
   });
 
   final BootProgressController progress;
-  final VoidCallback onRetry;
-  final VoidCallback onContinue;
+  final ValueChanged<BootStage> onRetry;
+  final ValueChanged<BootStage> onContinue;
+
+  /// Stages a gate already decided (Continued, or retries ran out). Their
+  /// failure blocks stay hidden, so a tap on one cannot be consumed as the
+  /// decision for the stage a later gate is asking about.
+  final Set<BootStage> dismissed;
 
   @override
   Widget build(BuildContext context) {
@@ -36,6 +42,7 @@ class BootSplashApp extends StatelessWidget {
         progress: progress,
         onRetry: onRetry,
         onContinue: onContinue,
+        dismissed: dismissed,
       ),
     );
   }
@@ -56,11 +63,13 @@ class BootSplashScreen extends StatelessWidget {
     required this.progress,
     required this.onRetry,
     required this.onContinue,
+    this.dismissed = const <BootStage>{},
   });
 
   final BootProgressController progress;
-  final VoidCallback onRetry;
-  final VoidCallback onContinue;
+  final ValueChanged<BootStage> onRetry;
+  final ValueChanged<BootStage> onContinue;
+  final Set<BootStage> dismissed;
 
   @override
   Widget build(BuildContext context) {
@@ -80,6 +89,7 @@ class BootSplashScreen extends StatelessWidget {
                     size: math.min(constraints.maxWidth * 0.62, 320),
                     onRetry: onRetry,
                     onContinue: onContinue,
+                    dismissed: dismissed,
                   );
                 },
               );
@@ -98,19 +108,21 @@ class _BootSplashBody extends StatelessWidget {
     required this.size,
     required this.onRetry,
     required this.onContinue,
+    required this.dismissed,
   });
 
   final BootProgress progress;
   final bool reduceMotion;
   final double size;
-  final VoidCallback onRetry;
-  final VoidCallback onContinue;
+  final ValueChanged<BootStage> onRetry;
+  final ValueChanged<BootStage> onContinue;
+  final Set<BootStage> dismissed;
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final failedStage = progress.firstFailedStage;
-    final label = _stageLabel(l10n, progress);
+    final failedStage = progress.firstFailedStageExcluding(dismissed);
+    final label = _stageLabel(l10n, progress, dismissed);
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 32),
       child: Column(
@@ -193,8 +205,12 @@ String bootStageName(AppLocalizations l10n, BootStage stage) {
   };
 }
 
-String _stageLabel(AppLocalizations l10n, BootProgress progress) {
-  final failed = progress.firstFailedStage;
+String _stageLabel(
+  AppLocalizations l10n,
+  BootProgress progress,
+  Set<BootStage> dismissed,
+) {
+  final failed = progress.firstFailedStageExcluding(dismissed);
   if (failed != null) {
     return l10n.bootStageFailed(bootStageName(l10n, failed));
   }
@@ -276,8 +292,11 @@ class _FailureBlock extends StatelessWidget {
   /// disabled so a second tap cannot be stashed and silently spend
   /// another retry.
   final bool isRetrying;
-  final VoidCallback onRetry;
-  final VoidCallback onContinue;
+
+  /// Called with the stage whose block is showing, so the gate can tell a
+  /// tap for this stage apart from a tap for a dismissed one.
+  final ValueChanged<BootStage> onRetry;
+  final ValueChanged<BootStage> onContinue;
 
   /// Failure icon per stage: a cloud for the cloud stages, a TV for
   /// Apple TV detection, a play glyph for the media player, storage for
@@ -341,7 +360,7 @@ class _FailureBlock extends StatelessWidget {
           FilledButton(
             key: const Key('boot-retry-button'),
             style: retryStyle,
-            onPressed: isRetrying ? null : onRetry,
+            onPressed: isRetrying ? null : () => onRetry(failedStage),
             child: Text(l10n.bootRetryWithCount(retriesLeft)),
           )
         else
@@ -356,7 +375,7 @@ class _FailureBlock extends StatelessWidget {
         OutlinedButton(
           key: const Key('boot-continue-button'),
           style: buttonStyle,
-          onPressed: isRetrying ? null : onContinue,
+          onPressed: isRetrying ? null : () => onContinue(failedStage),
           child: Text(l10n.bootContinue),
         ),
       ],

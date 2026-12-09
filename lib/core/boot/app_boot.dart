@@ -148,12 +148,17 @@ void bootHutatsu() {
       // in [awaitBootDecisions]. It is replaced by runApp(HutatsuApp(...))
       // at the end; HutatsuApp and its MaterialApp are untouched.
       final bootProgress = BootProgressController();
+      // Shared by both gates and by the splash: a stage the user Continued
+      // (or whose retries ran out) is never asked about again, and its
+      // failure block must not keep showing while gate 2 waits on Supabase.
+      final dismissedStages = <BootStage>{};
       void showBootSplash() {
         runApp(
           BootSplashApp(
             progress: bootProgress,
             onRetry: bootProgress.decideRetry,
             onContinue: bootProgress.decideContinue,
+            dismissed: dismissedStages,
           ),
         );
       }
@@ -304,9 +309,9 @@ void bootHutatsu() {
       showBootSplash();
       // A failed parallel stage pauses boot on the splash until the user
       // retries it or continues with the fallback. [dismissedStages] is
-      // shared by both gates: a stage the user Continued (or whose retries
-      // ran out) in gate 1 is never asked about again in gate 2.
-      final dismissedStages = <BootStage>{};
+      // shared by both gates (declared above, next to [bootProgress]): a
+      // stage the user Continued (or whose retries ran out) in gate 1 is
+      // never asked about again in gate 2.
       await awaitBootDecisions(
         bootProgress,
         retryStage,
