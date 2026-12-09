@@ -24,6 +24,7 @@ class _CsTvViewState extends State<_CsTvView> {
   }
 
   Future<void> _showAddCsRepoDialog() async {
+    final l10n = context.l10n;
     final url = await showDialog<String>(
       context: context,
       builder: (_) => const _CsScreenTvAddRepoDialog(),
@@ -39,8 +40,8 @@ class _CsTvViewState extends State<_CsTvView> {
           SnackBar(
             content: Text(
               count == 0
-                  ? context.l10n.repoAdded
-                  : context.l10n.repoAddedWithSourcesAvailable(count),
+                  ? l10n.repoAdded
+                  : l10n.repoAddedWithSourcesAvailable(count),
             ),
           ),
         );
@@ -52,7 +53,7 @@ class _CsTvViewState extends State<_CsTvView> {
       messenger
         ..clearSnackBars()
         ..showSnackBar(
-          SnackBar(content: Text(context.l10n.failedToAddRepo('$e'))),
+          SnackBar(content: Text(l10n.failedToAddRepo('$e'))),
         );
     }
   }
@@ -343,11 +344,10 @@ class _CsScreenTvInstalledListState extends State<_CsScreenTvInstalledList> {
       builder: (context, activeId) => ListView.builder(
         // Clipped, so rows scrolled up never cover Back and the title;
         // the top inset leaves room for the focused row's outline.
-        clipBehavior: Clip.hardEdge,
-        padding: const EdgeInsets.fromLTRB(40, 8, 40, 48),
         // Rows a little past the screen edge are ready before the D-pad
         // reaches them.
-        cacheExtent: 400,
+        scrollCacheExtent: ScrollCacheExtent.pixels(400), clipBehavior: Clip.hardEdge,
+        padding: const EdgeInsets.fromLTRB(40, 8, 40, 48),
         itemCount: lines.length + 1,
         itemBuilder: (context, i) {
           if (i == 0) {
@@ -882,11 +882,10 @@ class _CsScreenTvReposListState extends State<_CsScreenTvReposList> {
       child: ListView.builder(
         // Clipped, so rows scrolled up never cover Back and the title;
         // the top inset leaves room for the focused row's outline.
-        clipBehavior: Clip.hardEdge,
-        padding: const EdgeInsets.fromLTRB(40, 8, 40, 48),
         // Rows a little past the screen edge are ready before the D-pad
         // reaches them.
-        cacheExtent: 400,
+        scrollCacheExtent: ScrollCacheExtent.pixels(400), clipBehavior: Clip.hardEdge,
+        padding: const EdgeInsets.fromLTRB(40, 8, 40, 48),
         itemCount: lines.length + 1,
         itemBuilder: (context, i) {
           if (i == 0) {
@@ -1175,6 +1174,7 @@ class _CsScreenTvPluginRowState extends State<_CsScreenTvPluginRow> {
   }
 
   Future<void> _install() async {
+    final l10n = context.l10n;
     final messenger = ScaffoldMessenger.of(context);
     setState(() => _busy = true);
     try {
@@ -1186,14 +1186,14 @@ class _CsScreenTvPluginRowState extends State<_CsScreenTvPluginRow> {
         ..clearSnackBars()
         ..showSnackBar(
           SnackBar(
-            content: Text(context.l10n.installedName(widget.plugin.name)),
+            content: Text(l10n.installedName(widget.plugin.name)),
           ),
         );
     } catch (e) {
       messenger
         ..clearSnackBars()
         ..showSnackBar(
-          SnackBar(content: Text(context.l10n.installFailed('$e'))),
+          SnackBar(content: Text(l10n.installFailed('$e'))),
         );
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -1201,6 +1201,7 @@ class _CsScreenTvPluginRowState extends State<_CsScreenTvPluginRow> {
   }
 
   Future<void> _update() async {
+    final l10n = context.l10n;
     final upd = widget.update;
     if (upd == null) return;
     final messenger = ScaffoldMessenger.of(context);
@@ -1210,13 +1211,13 @@ class _CsScreenTvPluginRowState extends State<_CsScreenTvPluginRow> {
       messenger
         ..clearSnackBars()
         ..showSnackBar(
-          SnackBar(content: Text(context.l10n.updatedName(widget.plugin.name))),
+          SnackBar(content: Text(l10n.updatedName(widget.plugin.name))),
         );
     } catch (e) {
       messenger
         ..clearSnackBars()
         ..showSnackBar(
-          SnackBar(content: Text(context.l10n.updateFailed('$e'))),
+          SnackBar(content: Text(l10n.updateFailed('$e'))),
         );
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -1224,6 +1225,7 @@ class _CsScreenTvPluginRowState extends State<_CsScreenTvPluginRow> {
   }
 
   Future<void> _uninstall() async {
+    final l10n = context.l10n;
     final ok = await _csScreenTvConfirm(
       context,
       title: context.l10n.uninstallNameQuestion(widget.plugin.name),
@@ -1243,14 +1245,14 @@ class _CsScreenTvPluginRowState extends State<_CsScreenTvPluginRow> {
         ..clearSnackBars()
         ..showSnackBar(
           SnackBar(
-            content: Text(context.l10n.uninstalledName(widget.plugin.name)),
+            content: Text(l10n.uninstalledName(widget.plugin.name)),
           ),
         );
     } catch (e) {
       messenger
         ..clearSnackBars()
         ..showSnackBar(
-          SnackBar(content: Text(context.l10n.uninstallFailed('$e'))),
+          SnackBar(content: Text(l10n.uninstallFailed('$e'))),
         );
     } finally {
       if (mounted) setState(() => _busy = false);

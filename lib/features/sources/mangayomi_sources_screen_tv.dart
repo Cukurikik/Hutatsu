@@ -189,11 +189,10 @@ class _MangayomiTvViewState extends State<_MangayomiTvView> {
       child: ListView.builder(
         // Clipped, so rows scrolled up never cover Back and the title;
         // the top inset leaves room for the focused row's outline.
-        clipBehavior: Clip.hardEdge,
-        padding: const EdgeInsets.fromLTRB(40, 8, 40, 48),
         // Rows a little past the screen edge are ready before the D-pad
         // reaches them.
-        cacheExtent: 400,
+        scrollCacheExtent: ScrollCacheExtent.pixels(400), clipBehavior: Clip.hardEdge,
+        padding: const EdgeInsets.fromLTRB(40, 8, 40, 48),
         itemCount: lines.length + 1,
         itemBuilder: (context, i) {
           if (i == 0) {
@@ -410,11 +409,10 @@ class _MangayomiTvViewState extends State<_MangayomiTvView> {
       child: ListView.builder(
         // Clipped, so rows scrolled up never cover Back and the title;
         // the top inset leaves room for the focused row's outline.
-        clipBehavior: Clip.hardEdge,
-        padding: const EdgeInsets.fromLTRB(40, 8, 40, 48),
         // Rows a little past the screen edge are ready before the D-pad
         // reaches them.
-        cacheExtent: 400,
+        scrollCacheExtent: ScrollCacheExtent.pixels(400), clipBehavior: Clip.hardEdge,
+        padding: const EdgeInsets.fromLTRB(40, 8, 40, 48),
         itemCount: lines.length + 1,
         itemBuilder: (context, i) {
           if (i == 0) {

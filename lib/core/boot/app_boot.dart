@@ -332,7 +332,7 @@ void bootHutatsu() {
           // probed-offline boot runs it with a short fuse instead of skipping.
           await Supabase.initialize(
             url: AuthRoute.active.url,
-            anonKey: AuthRoute.active.anonKey,
+            publishableKey: AuthRoute.active.anonKey,
             // TV auth uses QR pairing, not OAuth redirect deep links.
             // Keep the same saved session across auth hosts and startup retries.
             authOptions: FlutterAuthClientOptions(

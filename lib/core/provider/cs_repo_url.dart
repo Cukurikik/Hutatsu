@@ -232,7 +232,7 @@ Future<String?> _probeShortcode(String shortcode) async {
     if (isPy) rethrow;
 
     final address = await _cloudflareLookup(host);
-    if (address == null) throw error;
+    if (address == null) rethrow;
     try {
       return await _requestLocation(uri, address: address);
     } on Exception {

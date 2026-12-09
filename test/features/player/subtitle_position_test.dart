@@ -27,8 +27,9 @@ void main() {
         final frame = tester.getRect(find.byType(PositionedSubtitle));
         final text = tester.getRect(find.text('First line\nSecond line'));
         if (position == 0) expect(text.top, closeTo(frame.top, .1));
-        if (position == 50)
+        if (position == 50) {
           expect(text.center.dy, closeTo(frame.center.dy, .1));
+        }
         if (position == 100) expect(text.bottom, closeTo(frame.bottom, .1));
         expect(tester.takeException(), isNull);
       }

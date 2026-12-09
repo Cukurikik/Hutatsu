@@ -312,8 +312,9 @@ class RemoteSession extends ChangeNotifier with WidgetsBindingObserver {
         jsonEncode({'action': action, ...values}),
       );
       final response = jsonDecode(raw ?? '{}') as Map<String, dynamic>;
-      if (response['error'] != null)
+      if (response['error'] != null) {
         throw StateError(response['error'].toString());
+      }
       error = null;
       if (action == 'home') {
         playback.value = {};
@@ -370,8 +371,9 @@ class RemoteSession extends ChangeNotifier with WidgetsBindingObserver {
           jsonEncode({'action': action, ...values}),
         );
         final response = jsonDecode(raw!) as Map<String, dynamic>;
-        if (response['error'] != null)
+        if (response['error'] != null) {
           throw StateError(response['error'].toString());
+        }
         if (response.containsKey('active')) {
           state = response;
           playback.value = response;
@@ -397,9 +399,9 @@ class RemoteSession extends ChangeNotifier with WidgetsBindingObserver {
           _retryAfter = DateTime.now().add(const Duration(seconds: 2));
         }
         // A failed background status probe is not a failed user button press.
-        if (action != 'state')
+        if (action != 'state') {
           error = userMessage(e);
-        else {
+        } else {
           playback.value = {};
           state = {};
           _clearKeyboard();
@@ -447,10 +449,11 @@ class RemoteSession extends ChangeNotifier with WidgetsBindingObserver {
     remoteMode = enabled;
     await channel.invokeMethod<void>('remoteMode', enabled);
     notifyListeners();
-    if (connected)
+    if (connected) {
       await command('browseStatus', {
         'title': enabled ? 'Browsing on phone' : '',
       });
+    }
   }
 
   /// Stops reconnection and optionally removes the saved receiver credentials.

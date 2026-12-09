@@ -334,11 +334,9 @@ class _SeriesScreenState extends State<SeriesScreen>
       'series-titles',
       SliverReorderableList(
         itemCount: group.memberKeys.length,
-        onReorder: (oldIndex, newIndex) async {
-          var to = newIndex;
-          if (oldIndex < newIndex) to -= 1;
+        onReorderItem: (oldIndex, newIndex) async {
           final key = group.memberKeys[oldIndex];
-          await _store.moveMember(group.id, key, to);
+          await _store.moveMember(group.id, key, newIndex);
           if (mounted) setState(() {});
         },
         itemBuilder: (context, i) {
@@ -522,51 +520,50 @@ class _CoverPickerSheet extends StatelessWidget {
             ),
           ),
           Flexible(
-            child: ListView(
-              shrinkWrap: true,
-              children: [
-                RadioListTile<String>(
-                  value: autoSentinel,
-                  groupValue: currentKey ?? autoSentinel,
-                  activeColor: AppColors.accent,
-                  title: Text(
-                    'Automatic',
-                    style: AppText.body.copyWith(color: AppColors.textPrimary),
-                  ),
-                  onChanged: (_) => Navigator.pop(context, autoSentinel),
-                ),
-                for (final m in members)
+            child: RadioGroup<String>(
+              groupValue: currentKey ?? autoSentinel,
+              onChanged: (value) => Navigator.pop(context, value),
+              child: ListView(
+                shrinkWrap: true,
+                children: [
                   RadioListTile<String>(
-                    value: '${m.sourceId}::${m.id}',
-                    groupValue: currentKey ?? autoSentinel,
+                    value: autoSentinel,
                     activeColor: AppColors.accent,
-                    secondary: ClipRRect(
-                      borderRadius: BorderRadius.circular(6),
-                      child: SizedBox(
-                        width: 36,
-                        height: 36 / 0.7,
-                        child: m.cover == null
-                            ? Container(color: AppColors.surface2)
-                            : CachedNetworkImage(
-                                imageUrl: m.cover!,
-                                cacheManager: AppImageCache.manager,
-                                httpHeaders: m.coverHeaders,
-                                fit: BoxFit.cover,
-                              ),
-                      ),
-                    ),
                     title: Text(
-                      m.title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppText.body.copyWith(
-                        color: AppColors.textPrimary,
+                      'Automatic',
+                      style: AppText.body.copyWith(color: AppColors.textPrimary),
+                    ),
+                  ),
+                  for (final m in members)
+                    RadioListTile<String>(
+                      value: '${m.sourceId}::${m.id}',
+                        activeColor: AppColors.accent,
+                      secondary: ClipRRect(
+                        borderRadius: BorderRadius.circular(6),
+                        child: SizedBox(
+                          width: 36,
+                          height: 36 / 0.7,
+                          child: m.cover == null
+                              ? Container(color: AppColors.surface2)
+                              : CachedNetworkImage(
+                                  imageUrl: m.cover!,
+                                  cacheManager: AppImageCache.manager,
+                                  httpHeaders: m.coverHeaders,
+                                  fit: BoxFit.cover,
+                                ),
+                        ),
+                      ),
+                      title: Text(
+                        m.title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppText.body.copyWith(
+                          color: AppColors.textPrimary,
+                        ),
                       ),
                     ),
-                    onChanged: (_) =>
-                        Navigator.pop(context, '${m.sourceId}::${m.id}'),
-                  ),
-              ],
+                ],
+              ),
             ),
           ),
           const SizedBox(height: 8),

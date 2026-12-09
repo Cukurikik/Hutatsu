@@ -98,13 +98,15 @@ class AuthCubit extends Cubit<AuthState> {
   /// - network error → keep whatever we have ([hasLiveSession]) so being offline
   ///   doesn't nag for a password.
   Future<bool> ensureFreshSession() async {
-    if (_sb.client.auth.currentSession == null)
+    if (_sb.client.auth.currentSession == null) {
       return false; // nothing to refresh
+    }
     try {
       final res = await _sb.client.auth.refreshSession();
       final ok = res.session != null;
-      if (ok && state.needsReconnect)
+      if (ok && state.needsReconnect) {
         emit(state.copyWith(needsReconnect: false));
+      }
       return ok;
     } on AuthException catch (_) {
       return false;

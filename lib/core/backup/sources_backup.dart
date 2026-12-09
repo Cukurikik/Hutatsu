@@ -282,8 +282,9 @@ class SourcesBackup {
           }
           // installFromRepo never throws — [] means the install failed.
           final providers = await _ani.installFromRepo(entry);
-          if (providers.isEmpty)
+          if (providers.isEmpty) {
             failures.add('Aniyomi extension: ${entry.name}');
+          }
         }
       }
     }

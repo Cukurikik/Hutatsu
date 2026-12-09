@@ -277,11 +277,10 @@ class _AniScreenTvInstalledList extends StatelessWidget {
           builder: (context, activeId) => ListView.builder(
             // Clipped, so rows scrolled up never cover Back and the title;
             // the top inset leaves room for the focused row's outline.
-            clipBehavior: Clip.hardEdge,
-            padding: const EdgeInsets.fromLTRB(40, 8, 40, 48),
             // Rows a little past the screen edge are ready before the D-pad
             // reaches them.
-            cacheExtent: 400,
+            scrollCacheExtent: ScrollCacheExtent.pixels(400), clipBehavior: Clip.hardEdge,
+            padding: const EdgeInsets.fromLTRB(40, 8, 40, 48),
             itemCount: sources.length + 1,
             findChildIndexCallback: (key) =>
                 key is ValueKey<String> ? indexOf[key.value] : null,
@@ -771,11 +770,10 @@ class _AniScreenTvReposListState extends State<_AniScreenTvReposList> {
     return ListView.builder(
       // Clipped, so rows scrolled up never cover Back and the title;
       // the top inset leaves room for the focused row's outline.
-      clipBehavior: Clip.hardEdge,
-      padding: const EdgeInsets.fromLTRB(40, 8, 40, 48),
       // Rows a little past the screen edge are ready before the D-pad
       // reaches them.
-      cacheExtent: 400,
+      scrollCacheExtent: ScrollCacheExtent.pixels(400), clipBehavior: Clip.hardEdge,
+      padding: const EdgeInsets.fromLTRB(40, 8, 40, 48),
       itemCount: lines.length + 1,
       findChildIndexCallback: (key) =>
           key is ValueKey<String> ? indexOf[key.value] : null,
@@ -921,6 +919,7 @@ class _AniScreenTvExtensionRowState extends State<_AniScreenTvExtensionRow> {
   bool _busy = false;
 
   Future<void> _install() async {
+    final l10n = context.l10n;
     setState(() => _busy = true);
     final messenger = ScaffoldMessenger.of(context);
     try {
@@ -934,14 +933,14 @@ class _AniScreenTvExtensionRowState extends State<_AniScreenTvExtensionRow> {
         ..clearSnackBars()
         ..showSnackBar(
           SnackBar(
-            content: Text(context.l10n.installedName(widget.entry.name)),
+            content: Text(l10n.installedName(widget.entry.name)),
           ),
         );
     } catch (e) {
       messenger
         ..clearSnackBars()
         ..showSnackBar(
-          SnackBar(content: Text(context.l10n.installFailed('$e'))),
+          SnackBar(content: Text(l10n.installFailed('$e'))),
         );
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -949,6 +948,7 @@ class _AniScreenTvExtensionRowState extends State<_AniScreenTvExtensionRow> {
   }
 
   Future<void> _uninstall() async {
+    final l10n = context.l10n;
     final ok = await _aniScreenTvConfirm(
       context,
       title: context.l10n.uninstallNameQuestion(widget.entry.name),
@@ -977,14 +977,14 @@ class _AniScreenTvExtensionRowState extends State<_AniScreenTvExtensionRow> {
         ..clearSnackBars()
         ..showSnackBar(
           SnackBar(
-            content: Text(context.l10n.uninstalledName(widget.entry.name)),
+            content: Text(l10n.uninstalledName(widget.entry.name)),
           ),
         );
     } catch (e) {
       messenger
         ..clearSnackBars()
         ..showSnackBar(
-          SnackBar(content: Text(context.l10n.uninstallFailed('$e'))),
+          SnackBar(content: Text(l10n.uninstallFailed('$e'))),
         );
     } finally {
       if (mounted) setState(() => _busy = false);

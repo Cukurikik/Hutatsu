@@ -14,7 +14,7 @@ void main() {
         home: NativePlayerFreeze(
           child: Builder(
             builder: (context) {
-              animating = TickerMode.of(context);
+              animating = TickerMode.valuesOf(context).enabled;
               return const SizedBox();
             },
           ),
@@ -51,7 +51,7 @@ void main() {
         home: NativePlayerFreeze(
           child: Builder(
             builder: (context) {
-              animating = TickerMode.of(context);
+              animating = TickerMode.valuesOf(context).enabled;
               return const SizedBox.expand();
             },
           ),
@@ -86,7 +86,7 @@ void main() {
         home: NativePlayerFreeze(
           child: Builder(
             builder: (context) {
-              animating = TickerMode.of(context);
+              animating = TickerMode.valuesOf(context).enabled;
               return const SizedBox();
             },
           ),

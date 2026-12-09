@@ -1361,8 +1361,9 @@ class _CircularRemotePadState extends State<CircularRemotePad> {
             ? (e) {
                 if (_pressed != null ||
                     (e.localPosition - size.center(Offset.zero)).distance >
-                        size.shortestSide / 2)
+                        size.shortestSide / 2) {
                   return;
+                }
                 setState(() => _pressed = _key(e.localPosition, size));
                 _pointer = e.pointer;
                 _send(_pressed!);
@@ -1377,8 +1378,9 @@ class _CircularRemotePadState extends State<CircularRemotePad> {
         onPointerMove: (e) {
           if (_pointer == e.pointer &&
               (e.localPosition - size.center(Offset.zero)).distance >
-                  size.shortestSide / 2)
+                  size.shortestSide / 2) {
             setState(_release);
+          }
         },
         child: CustomPaint(
           painter: _PadPainter(

@@ -1060,11 +1060,13 @@ class _PlayerScreenState extends State<PlayerScreen> {
     final remote = RemoteSession.instance;
     try {
       if (!remote.connected) await remote.reconnect();
-      if (!remote.connected)
+      if (!remote.connected) {
         throw StateError('Open the Remote tab and connect your TV first.');
+      }
       var episodes = widget.episodes;
-      if (episodes.isEmpty && widget.episodesResolver != null)
+      if (episodes.isEmpty && widget.episodesResolver != null) {
         episodes = await widget.episodesResolver!();
+      }
       if (episodes.isEmpty) throw StateError('No episodes are available.');
       var index = widget.startIndex.clamp(0, episodes.length - 1);
       if (widget.resumeEpisodeId != null) {
@@ -1095,26 +1097,29 @@ class _PlayerScreenState extends State<PlayerScreen> {
             state['title'] == result['title'] &&
             state['episodeIndex'] == result['index'] &&
             state['buffering'] != true) {
-          if (mounted)
+          if (mounted) {
             Navigator.of(context).pushReplacement(
               MaterialPageRoute<void>(
                 builder: (_) => const CompanionSettingsScreen(),
               ),
             );
+          }
           return;
         }
-        if (state['playbackError'] != null)
+        if (state['playbackError'] != null) {
           throw StateError(state['playbackError'].toString());
+        }
         await Future<void>.delayed(const Duration(milliseconds: 500));
       }
       throw StateError(
         'The TV is still loading. Check the Remote tab for its status.',
       );
     } catch (e) {
-      if (mounted)
+      if (mounted) {
         setState(
           () => _remoteError = e.toString().replaceFirst('Bad state: ', ''),
         );
+      }
     } finally {
       if (mounted) setState(() => _sendingToTv = false);
     }
@@ -2034,8 +2039,9 @@ class _PlayerScreenState extends State<PlayerScreen> {
   // never-played mpv screen. mpv itself is untouched — it just never opens a DRM url.
   bool _drmHandedOff = false;
   Future<void> _handoffToNativeDrm(VideoSource drm) async {
-    if (_drmHandedOff)
+    if (_drmHandedOff) {
       return; // _open can fire more than once (switch/failover)
+    }
     _drmHandedOff = true;
     await _c.player
         .pause(); // don't buffer the idle mpv player behind the DRM one
@@ -2119,8 +2125,9 @@ class _PlayerScreenState extends State<PlayerScreen> {
         if (i < 0 && r.episodeNumber != null) {
           i = _c.episodes.indexWhere((e) => e.number == r.episodeNumber);
         }
-        if (i >= 0 && i != _c.state.currentIndex)
+        if (i >= 0 && i != _c.state.currentIndex) {
           _c.openEpisode(i, fromRoom: true);
+        }
       },
       content: {
         'sourceId': _c.sourceId,
@@ -4529,7 +4536,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
   @override
   Widget build(BuildContext context) {
     // Remote mode: a small 'Play on TV' status form with retry / play here.
-    if (_remotePlayback)
+    if (_remotePlayback) {
       return Scaffold(
         backgroundColor: AppColors.bg,
         appBar: AppBar(title: const Text('Play on TV')),
@@ -4565,6 +4572,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
           ),
         ),
       );
+    }
     if (_docked) return _buildVideoSurface();
     final route = ModalRoute.of(context);
     // Callers that hand us a resolver (Continue Watching, history, search…)

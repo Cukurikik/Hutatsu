@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter/material.dart';
 
 import '../../core/theme/theme_controller.dart';
@@ -414,6 +413,8 @@ Future<void> launchTvPlayback({
       return;
     }
 
+    if (!context.mounted) return;
+
     await Navigator.of(context).push<void>(
       MaterialPageRoute<void>(
         builder: (_) => TvExoPlayerScreen(
@@ -517,6 +518,7 @@ Future<void> _handleTvPlaybackFailure(
       );
       await launchAgain();
     case TvPlaybackErrorAction.selectSource:
+      if (!context.mounted) return;
       await _pickSourceAndRelaunch(context, showUrl, launchAgain);
     case TvPlaybackErrorAction.close:
       break;
@@ -547,7 +549,7 @@ Future<void> _pickSourceAndRelaunch(
         if (c != null && sl.isRegistered<SourceMatcher>()) {
           await sl<SourceMatcher>().selectSource(c.kind, id);
         }
-        Navigator.of(ctx).pop();
+        if (ctx.mounted) Navigator.of(ctx).pop();
         await launchAgain();
       },
     ),

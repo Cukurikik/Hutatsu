@@ -35,8 +35,9 @@ Future<(AppleCompanion, Map, int)> startReceiver() async {
   final messenger =
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
   messenger.setMockMethodCallHandler(AppleCompanion.native, (call) async {
-    if (call.method == 'player')
+    if (call.method == 'player') {
       return {'active': false, 'appForeground': true};
+    }
     return null;
   });
   final tv = AppleCompanion(receiverDevice: () => true);
@@ -401,8 +402,9 @@ void main() {
       final messenger =
           TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
       messenger.setMockMethodCallHandler(AppleCompanion.native, (call) async {
-        if (call.method == 'player')
+        if (call.method == 'player') {
           return {'active': false, 'appForeground': true};
+        }
         return null;
       });
       final tv = AppleCompanion(receiverDevice: () => true);
@@ -523,8 +525,9 @@ void main() {
       final messenger =
           TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
       messenger.setMockMethodCallHandler(AppleCompanion.native, (call) async {
-        if (call.method == 'player')
+        if (call.method == 'player') {
           return {'active': false, 'appForeground': true};
+        }
         return null;
       });
       final tv = AppleCompanion(receiverDevice: () => true);

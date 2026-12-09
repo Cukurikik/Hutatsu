@@ -209,6 +209,7 @@ class _CsReposTab extends StatelessWidget {
 /// building one here and disposing it right after the await crashes the exit
 /// animation.
 Future<void> _showAddCsRepoDialog(BuildContext context) async {
+  final l10n = context.l10n;
   final url = await showDialog<String>(
     context: context,
     builder: (_) => const _CsScreenAddRepoDialog(),
@@ -224,8 +225,8 @@ Future<void> _showAddCsRepoDialog(BuildContext context) async {
         SnackBar(
           content: Text(
             count == 0
-                ? context.l10n.repoAdded
-                : context.l10n.repoAddedWithSourcesAvailable(count),
+                ? l10n.repoAdded
+                : l10n.repoAddedWithSourcesAvailable(count),
           ),
         ),
       );
@@ -237,7 +238,7 @@ Future<void> _showAddCsRepoDialog(BuildContext context) async {
     messenger
       ..clearSnackBars()
       ..showSnackBar(
-        SnackBar(content: Text(context.l10n.failedToAddRepo('$e'))),
+        SnackBar(content: Text(l10n.failedToAddRepo('$e'))),
       );
   }
 }
@@ -523,6 +524,7 @@ Future<void> _confirmDeleteCsRepo(
   BuildContext context,
   CsRepoGroup group,
 ) async {
+  final l10n = context.l10n;
   final messenger = ScaffoldMessenger.of(context);
   final ok = await AppDialog.confirm(
     context,
@@ -535,7 +537,7 @@ Future<void> _confirmDeleteCsRepo(
   await sl<CloudStreamManager>().deleteRepo(group.url);
   messenger
     ..clearSnackBars()
-    ..showSnackBar(SnackBar(content: Text(context.l10n.removed)));
+    ..showSnackBar(SnackBar(content: Text(l10n.removed)));
 }
 
 /// READ-ONLY check of a CloudStream repo for plugin updates via
@@ -543,6 +545,7 @@ Future<void> _confirmDeleteCsRepo(
 /// updates are available; the accent badge + per-plugin context.l10n.update buttons then
 /// appear.
 Future<void> _checkCsUpdates(BuildContext context, CsRepoGroup group) async {
+  final l10n = context.l10n;
   final messenger = ScaffoldMessenger.of(context);
   messenger
     ..clearSnackBars()
@@ -555,15 +558,15 @@ Future<void> _checkCsUpdates(BuildContext context, CsRepoGroup group) async {
         SnackBar(
           content: Text(
             updates.isEmpty
-                ? context.l10n.upToDate
-                : context.l10n.nUpdatesAvailable(updates.length),
+                ? l10n.upToDate
+                : l10n.nUpdatesAvailable(updates.length),
           ),
         ),
       );
   } catch (e) {
     messenger
       ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(context.l10n.checkFailed('$e'))));
+      ..showSnackBar(SnackBar(content: Text(l10n.checkFailed('$e'))));
   }
 }
 
@@ -573,6 +576,7 @@ Future<void> _applyCsRepoUpdates(
   BuildContext context,
   CsRepoGroup group,
 ) async {
+  final l10n = context.l10n;
   final messenger = ScaffoldMessenger.of(context);
   messenger
     ..clearSnackBars()
@@ -585,15 +589,15 @@ Future<void> _applyCsRepoUpdates(
         SnackBar(
           content: Text(
             count == 0
-                ? context.l10n.alreadyUpToDate
-                : context.l10n.updatedNSources(count),
+                ? l10n.alreadyUpToDate
+                : l10n.updatedNSources(count),
           ),
         ),
       );
   } catch (e) {
     messenger
       ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(context.l10n.updateFailed('$e'))));
+      ..showSnackBar(SnackBar(content: Text(l10n.updateFailed('$e'))));
   }
 }
 
@@ -955,6 +959,7 @@ class _CsScreenPluginRowState extends State<_CsScreenPluginRow> {
   }
 
   Future<void> _install() async {
+    final l10n = context.l10n;
     final messenger = ScaffoldMessenger.of(context);
     setState(() => _busy = true);
     try {
@@ -966,14 +971,14 @@ class _CsScreenPluginRowState extends State<_CsScreenPluginRow> {
         ..clearSnackBars()
         ..showSnackBar(
           SnackBar(
-            content: Text(context.l10n.installedName(widget.plugin.name)),
+            content: Text(l10n.installedName(widget.plugin.name)),
           ),
         );
     } catch (e) {
       messenger
         ..clearSnackBars()
         ..showSnackBar(
-          SnackBar(content: Text(context.l10n.installFailed('$e'))),
+          SnackBar(content: Text(l10n.installFailed('$e'))),
         );
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -981,6 +986,7 @@ class _CsScreenPluginRowState extends State<_CsScreenPluginRow> {
   }
 
   Future<void> _update() async {
+    final l10n = context.l10n;
     final update = widget.update;
     if (update == null) return;
     final messenger = ScaffoldMessenger.of(context);
@@ -993,13 +999,13 @@ class _CsScreenPluginRowState extends State<_CsScreenPluginRow> {
       messenger
         ..clearSnackBars()
         ..showSnackBar(
-          SnackBar(content: Text(context.l10n.updatedName(widget.plugin.name))),
+          SnackBar(content: Text(l10n.updatedName(widget.plugin.name))),
         );
     } catch (e) {
       messenger
         ..clearSnackBars()
         ..showSnackBar(
-          SnackBar(content: Text(context.l10n.updateFailed('$e'))),
+          SnackBar(content: Text(l10n.updateFailed('$e'))),
         );
     } finally {
       if (mounted) setState(() => _busy = false);

@@ -134,11 +134,11 @@ void _mockPathProvider(WidgetTester tester) {
 void main() {
   late ActiveSourceCubit activeCubit;
   late ContentModeCubit modeCubit;
-  late Directory _hiveDir;
+  late Directory hiveDir;
 
   setUp(() async {
-    _hiveDir = await Directory.systemTemp.createTemp();
-    Hive.init(_hiveDir.path);
+    hiveDir = await Directory.systemTemp.createTemp();
+    Hive.init(hiveDir.path);
     await Hive.openBox(DownloadPrefs.boxName);
     await Hive.openBox(TorrentPrefs.boxName);
     await Hive.openBox(ThemeController.boxName);
@@ -174,10 +174,10 @@ void main() {
     await activeCubit.close();
     await GetIt.instance.reset();
     await Hive.deleteFromDisk();
-    if (_hiveDir.existsSync()) await _hiveDir.delete(recursive: true);
+    if (hiveDir.existsSync()) await hiveDir.delete(recursive: true);
   });
 
-  Future<void> _pumpSettings(
+  Future<void> pumpSettings(
     WidgetTester tester, {
     bool showBackButton = false,
     bool openFromProfile = false,
@@ -211,7 +211,7 @@ void main() {
   testWidgets(
     'top level shows separate profile and account rows and one row per section',
     (tester) async {
-      await _pumpSettings(tester);
+      await pumpSettings(tester);
 
       // Each section is now a single drill-down row.
       for (final section in const [
@@ -248,7 +248,7 @@ void main() {
     tester,
   ) async {
     GetIt.instance.registerSingleton<DiscordRpc>(DiscordRpc(Dio()));
-    await _pumpSettings(tester, openFromProfile: true);
+    await pumpSettings(tester, openFromProfile: true);
     await tester.tap(find.byTooltip('Settings'));
     await tester.pumpAndSettle();
 
@@ -275,7 +275,7 @@ void main() {
   testWidgets(
     'profile row opens the viewer manager, Account row keeps sign-in available',
     (tester) async {
-      await _pumpSettings(tester);
+      await pumpSettings(tester);
 
       await tester.tap(find.text('Profiles'));
       await tester.pumpAndSettle();
@@ -308,7 +308,7 @@ void main() {
       await profiles.loadForUser();
       return profiles.create('Leo', isKids: true);
     });
-    await _pumpSettings(tester);
+    await pumpSettings(tester);
 
     await tester.tap(find.text('Profiles'));
     await tester.pumpAndSettle();
@@ -346,7 +346,7 @@ void main() {
   });
 
   testWidgets('tapping a category drills into its settings', (tester) async {
-    await _pumpSettings(tester);
+    await pumpSettings(tester);
 
     await tester.tap(find.text('Sources'));
     await tester.pumpAndSettle();
@@ -370,7 +370,7 @@ void main() {
   testWidgets('Reading section has a Reader entry that opens reader defaults', (
     tester,
   ) async {
-    await _pumpSettings(tester);
+    await pumpSettings(tester);
 
     await tester.tap(find.text('Reading'));
     await tester.pumpAndSettle();
@@ -411,7 +411,7 @@ void main() {
       ),
     );
 
-    await _pumpSettings(tester);
+    await pumpSettings(tester);
 
     await tester.tap(find.text('Reading'));
     await tester.pumpAndSettle();
@@ -455,7 +455,7 @@ void main() {
   testWidgets('Manga translation appearance opens from Reader settings', (
     tester,
   ) async {
-    await _pumpSettings(tester);
+    await pumpSettings(tester);
 
     await tester.tap(find.text('Reading'));
     await tester.pumpAndSettle();
@@ -481,7 +481,7 @@ void main() {
   testWidgets('a leaf opens, scrolls to the match, and highlights it', (
     tester,
   ) async {
-    await _pumpSettings(tester);
+    await pumpSettings(tester);
     await tester.binding.setSurfaceSize(const Size(390, 740));
     await tester.pumpAndSettle();
     final prefs = GetIt.instance<PlaybackPrefs>();
@@ -515,7 +515,7 @@ void main() {
   testWidgets('search cuts across every section (flat filtered list)', (
     tester,
   ) async {
-    await _pumpSettings(tester);
+    await pumpSettings(tester);
 
     await tester.enterText(find.byType(TextField), 'backup');
     await tester.pumpAndSettle();
@@ -534,7 +534,7 @@ void main() {
   // aksen dengan knob putih.
   testWidgets('drill-down section headers are grey, not accent',
       (tester) async {
-    await _pumpSettings(tester);
+    await pumpSettings(tester);
 
     // 'Advanced' carries no groups, so it renders no section labels at all
     // by design (_groupedRows: ungrouped rows render as one plain card).
@@ -552,7 +552,7 @@ void main() {
 
   testWidgets('toggles use the accent track with a white knob',
       (tester) async {
-    await _pumpSettings(tester);
+    await pumpSettings(tester);
 
     await tester.tap(find.text('Advanced'));
     await tester.pumpAndSettle();

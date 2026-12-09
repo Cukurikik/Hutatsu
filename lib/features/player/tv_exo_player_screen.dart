@@ -982,8 +982,9 @@ class _TvExoPlayerScreenState extends State<TvExoPlayerScreen> {
   Future<void> _refreshMirrors() async {
     final episode = _ep;
     final category = _category;
-    if (episode == null || widget.pollSources == null || _resolvingEpisode)
+    if (episode == null || widget.pollSources == null || _resolvingEpisode) {
       return;
+    }
     try {
       final sources = await _sourceLookup.latest(
         tvEpisodeUrl(episode.url, category),
@@ -992,8 +993,9 @@ class _TvExoPlayerScreenState extends State<TvExoPlayerScreen> {
       if (!mounted ||
           _ep != episode ||
           _category != category ||
-          sources.isEmpty)
+          sources.isEmpty) {
         return;
+      }
       setState(() => _sources = sources);
     } catch (_) {
       // Keep the current source list if discovery fails.
@@ -2717,8 +2719,7 @@ class _TvExoPlayerScreenState extends State<TvExoPlayerScreen> {
                         valueListenable: _fillerEps,
                         builder: (context, fillers, _) {
                           return ListView.builder(
-                            primary: false,
-                            cacheExtent: 2000,
+                            scrollCacheExtent: ScrollCacheExtent.pixels(2000), primary: false,
                             itemCount: visibleCount,
                             itemBuilder: (context, localI) {
                               final i = visibleStart + localI;

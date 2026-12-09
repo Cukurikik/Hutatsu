@@ -384,6 +384,7 @@ class _AniSourceRowState extends State<_AniSourceRow> {
   }
 
   Future<void> _applyUpdate(AniyomiUpdate update) async {
+    final l10n = context.l10n;
     final messenger = ScaffoldMessenger.of(context);
     setState(() => _busy = true);
     try {
@@ -392,13 +393,13 @@ class _AniSourceRowState extends State<_AniSourceRow> {
       messenger
         ..clearSnackBars()
         ..showSnackBar(
-          SnackBar(content: Text(context.l10n.updatedName(update.name))),
+          SnackBar(content: Text(l10n.updatedName(update.name))),
         );
     } catch (e) {
       messenger
         ..clearSnackBars()
         ..showSnackBar(
-          SnackBar(content: Text(context.l10n.updateFailed('$e'))),
+          SnackBar(content: Text(l10n.updateFailed('$e'))),
         );
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -456,7 +457,7 @@ class _AniSourceRowState extends State<_AniSourceRow> {
               ),
             ),
             child: Text(
-              context.l10n.updateArrowVersion('${update.availableVersion}'),
+              context.l10n.updateArrowVersion(update.availableVersion),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),

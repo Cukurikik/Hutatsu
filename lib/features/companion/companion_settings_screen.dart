@@ -103,12 +103,13 @@ class _CompanionSettingsScreenState extends State<CompanionSettingsScreen>
       unawaited(_session.start());
       unawaited(RemotePrefs.init());
       // Raise iOS's Local Network prompt before the first QR or typed connect.
-      if (Platform.isIOS)
+      if (Platform.isIOS) {
         unawaited(
           _channel
               .invokeListMethod<dynamic>('discover')
               .then((_) {}, onError: (_) {}),
         );
+      }
     }
   }
 
@@ -129,29 +130,32 @@ class _CompanionSettingsScreenState extends State<CompanionSettingsScreen>
 
   /// Gives phone volume keys to the remote only while this page is visible.
   void _screenFocus() {
-    if (!_tv)
+    if (!_tv) {
       unawaited(
         _channel.invokeMethod<void>(
           'remoteScreen',
           widget.active && (ModalRoute.of(context)?.isCurrent ?? true),
         ),
       );
+    }
   }
 
   /// Hands volume keys back to the system while the app is in the background.
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed)
+    if (state == AppLifecycleState.resumed) {
       _screenFocus();
-    else if (!_tv)
+    } else if (!_tv) {
       unawaited(_channel.invokeMethod<void>('remoteScreen', false));
+    }
   }
 
   @override
   /// Releases page listeners and key ownership without disconnecting the app session.
   void dispose() {
-    if (!_tv && widget.active)
+    if (!_tv && widget.active) {
       unawaited(_channel.invokeMethod<void>('remoteScreen', false));
+    }
     WidgetsBinding.instance.removeObserver(this);
     _session.removeListener(_onSession);
     _receiverPoll?.cancel();
@@ -199,8 +203,9 @@ class _CompanionSettingsScreenState extends State<CompanionSettingsScreen>
       if (data['pin'] != _receiver['pin'] ||
           data['qr'] != _receiver['qr'] ||
           data['hosting'] != _receiver['hosting'] ||
-          data['bluetooth'] != _receiver['bluetooth'])
+          data['bluetooth'] != _receiver['bluetooth']) {
         setState(() => _receiver = data);
+      }
     } catch (_) {
       /* The next explicit load reports failures. */
     }
@@ -211,10 +216,11 @@ class _CompanionSettingsScreenState extends State<CompanionSettingsScreen>
     // A fresh connection resolves any page error left from the dropped one.
     final reconnected = _session.connected && !_wasConnected;
     _wasConnected = _session.connected;
-    if (mounted)
+    if (mounted) {
       setState(() {
         if (reconnected) _error = null;
       });
+    }
   }
 
   /// Connection state seen by the last [_onSession], to detect reconnects.
@@ -240,7 +246,7 @@ class _CompanionSettingsScreenState extends State<CompanionSettingsScreen>
     () => _session.connect({
       'address': _address.text.trim(),
       'pin': _pin.text.trim(),
-      if (bluetooth != null) 'bluetooth': bluetooth,
+      'bluetooth': ?bluetooth,
     }),
   );
 
@@ -484,11 +490,12 @@ class _CompanionSettingsScreenState extends State<CompanionSettingsScreen>
       detail['title'].toString(),
       episodes.map((e) => e['label'].toString()).toList(),
     );
-    if (episode != null)
+    if (episode != null) {
       await _command(
         'play',
         values: {'detailId': detail['detailId'], 'index': episode},
       );
+    }
   }
 
   /// Transfers the local episode and position to the TV, leaving local recovery to the caller.
@@ -555,11 +562,12 @@ class _CompanionSettingsScreenState extends State<CompanionSettingsScreen>
       }
       if (!_connected || state['playbackError'] != null) return;
     }
-    if (mounted)
+    if (mounted) {
       setState(
         () => _error =
             'The TV has not started yet. You can keep watching on your phone.',
       );
+    }
   }
 
   /// Phone: the remote panel. TV: the receiver setup page with errors on top.
@@ -632,12 +640,13 @@ class _CompanionSettingsScreenState extends State<CompanionSettingsScreen>
             Focus(
               key: _qrSection,
               onFocusChange: (focused) {
-                if (focused && _qrSection.currentContext != null)
+                if (focused && _qrSection.currentContext != null) {
                   Scrollable.ensureVisible(
                     _qrSection.currentContext!,
                     alignment: .1,
                     duration: const Duration(milliseconds: 180),
                   );
+                }
               },
               child: Padding(
                 padding: const EdgeInsets.all(24),
@@ -891,8 +900,9 @@ class _CompanionSettingsScreenState extends State<CompanionSettingsScreen>
                           title: 'Disconnect',
                           onTap: () async {
                             await _session.disconnect();
-                            if (sheetContext.mounted)
+                            if (sheetContext.mounted) {
                               Navigator.pop(sheetContext);
+                            }
                           },
                         ),
                         SettingsTile(
@@ -901,8 +911,9 @@ class _CompanionSettingsScreenState extends State<CompanionSettingsScreen>
                           destructive: true,
                           onTap: () async {
                             await _session.disconnect(forget: true);
-                            if (sheetContext.mounted)
+                            if (sheetContext.mounted) {
                               Navigator.pop(sheetContext);
+                            }
                           },
                         ),
                       ],
@@ -1013,10 +1024,11 @@ class _CompanionSettingsScreenState extends State<CompanionSettingsScreen>
                           FilledButton(
                             onPressed: () async {
                               await _connect();
-                              if (sheetContext.mounted && _connected)
+                              if (sheetContext.mounted && _connected) {
                                 Navigator.pop(sheetContext);
-                              else if (sheetContext.mounted)
+                              } else if (sheetContext.mounted) {
                                 refresh(() {});
+                              }
                             },
                             style: FilledButton.styleFrom(
                               backgroundColor: AppColors.textPrimary,
@@ -1045,8 +1057,9 @@ class _CompanionSettingsScreenState extends State<CompanionSettingsScreen>
                             title: 'Use Bluetooth',
                             onTap: () async {
                               await _find(bluetooth: true);
-                              if (sheetContext.mounted && _connected)
+                              if (sheetContext.mounted && _connected) {
                                 Navigator.pop(sheetContext);
+                              }
                             },
                           ),
                           if (!Platform.isIOS)
@@ -1090,15 +1103,17 @@ class _CompanionSettingsScreenState extends State<CompanionSettingsScreen>
             ).invokeMethod<String>('listen', {
               'prompt': 'Say an anime, movie or show',
             });
-      if (mounted && phrase != null && phrase.trim().isNotEmpty)
+      if (mounted && phrase != null && phrase.trim().isNotEmpty) {
         await _search(phrase.trim());
+      }
     }
     if (option == 2 && mounted) {
       await _session.setRemoteMode(true);
-      if (mounted)
+      if (mounted) {
         await Navigator.of(
           context,
         ).push(MaterialPageRoute<void>(builder: (_) => const SearchScreen()));
+      }
     }
   }
 
@@ -1228,11 +1243,12 @@ class _BluetoothTvSheetState extends State<_BluetoothTvSheet> {
       await widget.channel.invokeMethod<void>('bluetoothScan');
       await _refresh();
     } catch (e) {
-      if (mounted)
+      if (mounted) {
         setState(() {
           _scanning = false;
           _error = RemoteSession.userMessage(e);
         });
+      }
     }
   }
 
@@ -1270,11 +1286,12 @@ class _BluetoothTvSheetState extends State<_BluetoothTvSheet> {
       );
       if (mounted) Navigator.pop(context, true);
     } catch (e) {
-      if (mounted)
+      if (mounted) {
         setState(() {
           _pairing = null;
           _error = RemoteSession.userMessage(e);
         });
+      }
     }
   }
 

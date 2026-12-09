@@ -134,8 +134,9 @@ class CompanionCatalogue {
         );
         return {'ok': true};
       case 'openFromPhone':
-        if (_phoneOpening)
+        if (_phoneOpening) {
           throw StateError('The TV is already loading a title.');
+        }
         _phoneOpening = true;
         try {
           return await _openFromPhone(request);
@@ -285,8 +286,9 @@ class CompanionCatalogue {
     final catalogue = sl<CatalogueRepository>();
     final sources = sl<SourceRepository>();
     final title = (request['title'] as String? ?? '').trim();
-    if (title.isEmpty || title.length > 300)
+    if (title.isEmpty || title.length > 300) {
       throw StateError('Choose a title before playing on TV.');
+    }
     String sourceId = request['sourceId'] as String? ?? '';
     String showUrl;
     final canonical = request['canonical'] as String?;
@@ -300,10 +302,11 @@ class CompanionCatalogue {
       showUrl = canonical;
       sourceId = ZmodeIds.sourceId;
     } else {
-      if (!sources.hasSource(sourceId))
+      if (!sources.hasSource(sourceId)) {
         throw StateError(
           'Install the same source on your TV, or choose this title in Z Mode.',
         );
+      }
       final results = await sources.search(title, sourceId: sourceId);
       // Lowercase letters and digits only, so punctuation and spacing don't block a match.
       String normal(String value) =>
@@ -311,26 +314,29 @@ class CompanionCatalogue {
       final matches = results
           .where((item) => normal(item.title) == normal(title))
           .toList();
-      if (matches.length != 1)
+      if (matches.length != 1) {
         throw StateError(
           'Select the matching title using Search TV sources in the remote.',
         );
+      }
       showUrl = matches.single.url;
     }
     final detail = await catalogue.detail(showUrl, sourceId: sourceId);
     final episodes = detail.episodes.isNotEmpty
         ? detail.episodes
         : await catalogue.episodes(showUrl, sourceId: sourceId);
-    if (episodes.isEmpty)
+    if (episodes.isEmpty) {
       throw StateError('No episodes are available on this TV source.');
+    }
     final number = (request['number'] as num?)?.toDouble();
     final season = (request['season'] as num?)?.toInt();
     var index = episodes.indexWhere(
       (e) => e.number == number && (season == null || e.season == season),
     );
     if (index < 0 && episodes.length == 1) index = 0;
-    if (index < 0)
+    if (index < 0) {
       throw StateError('This episode is not listed on the TV source.');
+    }
     final position = (request['positionMs'] as num? ?? 0).toInt().clamp(
       0,
       86400000,
@@ -364,11 +370,12 @@ class CompanionCatalogue {
           category: request['category'] == 'dub' ? 'dub' : 'sub',
           resolveSources: (url) => catalogue.sources(url, sourceId: sourceId),
         );
-        if (!ok)
+        if (!ok) {
           await channel.invokeMethod<void>(
             'playbackError',
             'The TV could not play this episode. Try another source.',
           );
+        }
       } catch (e) {
         await channel.invokeMethod<void>('playbackError', e.toString());
       } finally {

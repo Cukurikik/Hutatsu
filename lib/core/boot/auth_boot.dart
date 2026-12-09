@@ -123,7 +123,7 @@ Future<void> retrySupabaseInit() async {
     try {
       await Supabase.initialize(
         url: AuthRoute.active.url,
-        anonKey: AuthRoute.active.anonKey,
+        publishableKey: AuthRoute.active.anonKey,
         // Same pinned persisted-session key as the boot init above.
         authOptions: FlutterAuthClientOptions(
           detectSessionInUri: !isAppleTv,

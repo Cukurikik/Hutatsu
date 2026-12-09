@@ -1,5 +1,6 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import '../cache/app_image_cache.dart';
 import '../../l10n/l10n.dart';
 import '../theme/app_colors.dart';
@@ -152,15 +153,14 @@ class _ContentRowState extends State<ContentRow> {
         SizedBox(
           height: widget.itemHeight,
           child: ListView.builder(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 16),
             // With a screen reader on, build every item (not just the lazy
             // window) so TalkBack can focus each one and the row auto-scrolls to
             // it — otherwise horizontal swipe navigation stalls at the first few.
             // Sighted users keep the lazy 600px window unchanged.
-            cacheExtent: MediaQuery.of(context).accessibleNavigation
+            scrollCacheExtent: ScrollCacheExtent.pixels(MediaQuery.of(context).accessibleNavigation
                 ? double.infinity
-                : 600,
+                : 600), scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: 16),
             itemCount: widget.itemCount,
             // Keyed cells: each entry's element (image included) travels to
             // its new slot instead of a fresh card remounting there with a

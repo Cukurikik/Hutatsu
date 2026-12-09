@@ -27,13 +27,14 @@ void main() {
     final messenger =
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
     messenger.setMockMethodCallHandler(RemoteSession.channel, (call) async {
-      if (call.method == 'receiverState')
+      if (call.method == 'receiverState') {
         return {
           'hosting': true,
           'qr': 'test-pairing',
           'pin': '123456',
           'address': '192.168.1.2:1234',
         };
+      }
       return null;
     });
     addTearDown(
@@ -317,13 +318,15 @@ void main() {
     final messenger =
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
     messenger.setMockMethodCallHandler(RemoteSession.channel, (call) async {
-      if (call.method == 'connectionState')
+      if (call.method == 'connectionState') {
         return {'connected': true, 'hid': true, 'companion': false};
-      if (call.method == 'command')
+      }
+      if (call.method == 'command') {
         throw PlatformException(
           code: 'connection',
           message: 'Connection changed',
         );
+      }
       return null;
     });
     final remote = RemoteSession();
@@ -347,8 +350,9 @@ void main() {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(channel, (call) async {
           calls.add(call.method);
-          if (call.method == 'connectionState')
+          if (call.method == 'connectionState') {
             return {'connected': true, 'saved': true, 'name': 'TV'};
+          }
           if (call.method == 'command') {
             final request = jsonDecode(call.arguments as String);
             calls.add(request['action'] as String);

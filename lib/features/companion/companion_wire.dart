@@ -174,8 +174,9 @@ class CompanionKey {
     // Reject points off the curve (invalid-curve attack); a = -3 on P-256.
     if (x >= _p ||
         y >= _p ||
-        (y * y - (x * x * x - BigInt.from(3) * x + _b)) % _p != BigInt.zero)
+        (y * y - (x * x * x - BigInt.from(3) * x + _b)) % _p != BigInt.zero) {
       throw const FormatException('Invalid key');
+    }
     final peer = pc.ECPublicKey(_curve.curve.createPoint(x, y), _curve);
     final secret = (pc.ECDHBasicAgreement()..init(_private)).calculateAgreement(
       peer,
@@ -272,8 +273,9 @@ class CompanionWire {
     Duration timeout = const Duration(seconds: 95),
   }) async {
     try {
-      if (!await _reader.moveNext().timeout(timeout))
+      if (!await _reader.moveNext().timeout(timeout)) {
         throw StateError('TV disconnected');
+      }
       return _reader.current;
     } catch (_) {
       close();

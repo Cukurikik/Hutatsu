@@ -130,8 +130,9 @@ class AppleCompanion {
       state['playing'],
     ]);
     if (key == _snapshotKey &&
-        DateTime.now().difference(_snapshotAt).inSeconds < 60)
+        DateTime.now().difference(_snapshotAt).inSeconds < 60) {
       return;
+    }
     _snapshotKey = key;
     _snapshotAt = DateTime.now();
     try {
@@ -207,8 +208,9 @@ class AppleCompanion {
         // A silent reconnect is already running; it finishes the job.
         if (_recovering > 0) return null;
         _dropIfIdle();
-        if (_saved['autoConnect'] == true && _client?.alive != true)
+        if (_saved['autoConnect'] == true && _client?.alive != true) {
           await _connect({}, background: true);
+        }
         return null;
       case 'remoteMode':
         _saved['remoteMode'] = args == true;
@@ -275,8 +277,9 @@ class AppleCompanion {
       case 'scanPairing':
         return native.invokeMethod('scanPairing');
       case 'restoreReceiver':
-        if (_receiverDevice() && _saved['receiverEnabled'] == true)
+        if (_receiverDevice() && _saved['receiverEnabled'] == true) {
           await _start();
+        }
         return null;
       case 'receiverStart':
         await _start();
@@ -328,13 +331,15 @@ class AppleCompanion {
     final pin = args['pin'] as String? ?? '';
     // Same checks as Android, before the TV is contacted. A bad typed code
     // must not cancel a background reconnect that is still running.
-    if (pin.isNotEmpty && !RegExp(r'^\d{6}$').hasMatch(pin))
+    if (pin.isNotEmpty && !RegExp(r'^\d{6}$').hasMatch(pin)) {
       throw PlatformException(
         code: 'connection',
         message: 'Enter the TV code or scan its QR.',
       );
-    if (qr.isNotEmpty && !RegExp(r'^[a-f0-9]{64}$').hasMatch(qr))
+    }
+    if (qr.isNotEmpty && !RegExp(r'^[a-f0-9]{64}$').hasMatch(qr)) {
       throw PlatformException(code: 'connection', message: 'Invalid QR code.');
+    }
     final explicit = [
       'qr',
       'pin',
@@ -358,18 +363,22 @@ class AppleCompanion {
           uri.host.isEmpty ||
           !uri.hasPort ||
           uri.port < 1 ||
-          uri.port > 65535)
+          uri.port > 65535) {
         throw StateError('Enter the TV address shown in settings.');
+      }
       wire = CompanionWire(await _open(uri.host, uri.port));
       final challenge = await wire.read(timeout: const Duration(seconds: 10));
-      if (challenge['type'] != 'challenge')
+      if (challenge['type'] != 'challenge') {
         throw StateError('Unsupported TV receiver');
-      if (challenge['version'] != companionPairingVersion)
+      }
+      if (challenge['version'] != companionPairingVersion) {
         throw StateError(companionOldTvError);
+      }
       final id = challenge['deviceId'] as String;
       final remembered = qr.isEmpty && pin.isEmpty;
-      if (remembered && id != _saved['deviceId'])
+      if (remembered && id != _saved['deviceId']) {
         throw StateError('This is a different TV. Scan it first.');
+      }
       final secret = qr.isNotEmpty
           ? qr
           : pin.isNotEmpty
@@ -382,8 +391,9 @@ class AppleCompanion {
       if (nonce is! String ||
           !companionNoncePattern.hasMatch(nonce) ||
           tvKey is! String ||
-          !CompanionKey.pattern.hasMatch(tvKey))
+          !CompanionKey.pattern.hasMatch(tvKey)) {
         throw StateError('Unsupported TV receiver');
+      }
       final clientId = _saved['clientId'] as String;
       final mode = qr.isNotEmpty
           ? 'qr'
@@ -412,22 +422,25 @@ class AppleCompanion {
         if (pairingKey != null) 'key': clientKey,
       });
       final reply = await wire.read(timeout: const Duration(seconds: 10));
-      if (reply['type'] != 'paired')
+      if (reply['type'] != 'paired') {
         throw StateError(reply['error'] as String? ?? 'Scan the TV again.');
+      }
       // The TV proves it holds the same secret and saw the same keys before
       // anything it sent is trusted.
       final tvProof = reply['proof'];
       if (tvProof is! String ||
           !companionProofMatches(proofFor('tv'), tvProof) ||
-          reply.containsKey('token'))
+          reply.containsKey('token')) {
         throw StateError('The TV could not prove its identity. Scan it again.');
+      }
       if (generation != _generation) throw StateError('Connection cancelled');
-      if (pairingKey != null)
+      if (pairingKey != null) {
         reply['token'] = companionPairingToken(
           pairingKey.shared(tvKey),
           nonce,
           clientId,
         );
+      }
       _client?.close();
       _client = wire;
       _lastReply = DateTime.now();
@@ -540,8 +553,9 @@ class AppleCompanion {
         if (a.address.startsWith('169.254.')) continue;
         own.add(a.address);
         final parts = a.address.split('.');
-        if (parts.length == 4 && prefixes.length < 4)
+        if (parts.length == 4 && prefixes.length < 4) {
           prefixes.add(parts.take(3).join('.'));
+        }
       }
       final probe = utf8.encode(_probe);
       for (final prefix in prefixes) {
@@ -584,11 +598,12 @@ class AppleCompanion {
       if (await _revive(_generation)) return _exchange(command, retried: true);
       client = _client;
     }
-    if (client == null || !client.alive)
+    if (client == null || !client.alive) {
       throw PlatformException(
         code: 'connection',
         message: 'Reconnect to your TV.',
       );
+    }
     final generation = _generation;
     try {
       final response = await client.exchange(command);
@@ -609,8 +624,9 @@ class AppleCompanion {
         }
       }
       if (revived) {
-        if (companionRetryableActions.contains(command['action']))
+        if (companionRetryableActions.contains(command['action'])) {
           return _exchange(command, retried: true);
+        }
         throw PlatformException(
           code: 'connection',
           message: 'The TV did not confirm that. Try again.',
@@ -638,13 +654,15 @@ class AppleCompanion {
   Future<bool> _revive(int generation) async {
     if (_reviving == null && _connecting > 0) {
       final deadline = DateTime.now().add(const Duration(seconds: 12));
-      while (_connecting > 0 && DateTime.now().isBefore(deadline))
+      while (_connecting > 0 && DateTime.now().isBefore(deadline)) {
         await Future<void>.delayed(const Duration(milliseconds: 250));
+      }
       return _client?.alive == true;
     }
     if (_reviving == null &&
-        (_saved['autoConnect'] != true || generation != _generation))
+        (_saved['autoConnect'] != true || generation != _generation)) {
       return _client?.alive == true;
+    }
     try {
       await (_reviving ??= _connect(
         {},
@@ -694,8 +712,9 @@ class AppleCompanion {
     };
     _release();
     // Presses must not queue behind a catalogue request and fire late.
-    if (_slowCommands > 0)
+    if (_slowCommands > 0) {
       throw PlatformException(code: 'busy', message: 'TV is busy, try again');
+    }
     final hold = _hold;
     final result = await _exchange(request);
     if (c['phase'] == 'press' &&
@@ -747,12 +766,15 @@ class AppleCompanion {
   /// Plain-language socket failures, including iOS Local Network denial.
   static String _socketText(SocketException e) {
     final code = e.osError?.errorCode;
-    if (code == 65 || code == 64)
+    if (code == 65 || code == 64) {
       return 'Allow Local Network for Hutatsu in iPhone Settings > Privacy & Security > Local Network, then try again.';
-    if (code == 61)
+    }
+    if (code == 61) {
       return 'TV remote is off on the TV. Turn it on in the TV\'s Hutatsu settings.';
-    if (code == 60 || e.message.toLowerCase().contains('timed out'))
+    }
+    if (code == 60 || e.message.toLowerCase().contains('timed out')) {
       return 'The TV did not answer. Check both are on the same Wi-Fi and TV remote is on.';
+    }
     return 'Cannot reach the TV. Check both are on the same Wi-Fi.';
   }
 
@@ -827,8 +849,9 @@ class AppleCompanion {
         return;
       }
       final id = hello['clientId'] as String? ?? '';
-      if (!RegExp(r'^[a-zA-Z0-9-]{16,64}$').hasMatch(id))
+      if (!RegExp(r'^[a-zA-Z0-9-]{16,64}$').hasMatch(id)) {
         throw StateError('Invalid client');
+      }
       final clients = Map<String, dynamic>.from(
         _saved['clients'] as Map? ?? {},
       );
@@ -884,8 +907,9 @@ class AppleCompanion {
           nonce,
           id,
         );
-        if (clients.length >= 10 && !clients.containsKey(id))
+        if (clients.length >= 10 && !clients.containsKey(id)) {
           clients.remove(clients.keys.first);
+        }
         clients[id] = token;
         _saved['clients'] = clients;
         // A 6-digit PIN can be brute-forced from an observed proof, so retire it.
@@ -900,8 +924,9 @@ class AppleCompanion {
       while (peer.alive) {
         final command = await peer.read();
         final sequence = command['id'];
-        if (sequence is! int || sequence <= previousId)
+        if (sequence is! int || sequence <= previousId) {
           throw StateError('Invalid command sequence');
+        }
         previousId = sequence;
         Map<String, dynamic> response;
         try {
@@ -971,16 +996,18 @@ class AppleCompanion {
       }
       return catalogue!(c);
     }
-    if (!playerActive && !_resumed)
+    if (!playerActive && !_resumed) {
       throw StateError('Open Hutatsu on Apple TV.');
+    }
     if (action == 'key') {
       final key = c['value'];
       if (playerActive) {
-        if (key == 'back')
+        if (key == 'back') {
           return await native.invokeMapMethod<String, dynamic>('player', {
                 'action': 'closePlayer',
               }) ??
               {};
+        }
         throw StateError('Use the playback controls while a video is open.');
       }
       final direction = {
@@ -995,8 +1022,9 @@ class AppleCompanion {
         await rootNavigatorKey.currentState?.maybePop();
       } else if (key == 'ok') {
         final context = FocusManager.instance.primaryFocus?.context;
-        if (context != null)
+        if (context != null && context.mounted) {
           Actions.maybeInvoke(context, const ActivateIntent());
+        }
       } else {
         throw StateError('Unsupported navigation button');
       }
@@ -1041,8 +1069,9 @@ class AppleCompanion {
       'closePlayer',
       'handoffResume',
     ];
-    if (!playerActions.contains(action))
+    if (!playerActions.contains(action)) {
       throw StateError('Unsupported command');
+    }
     return await native.invokeMapMethod<String, dynamic>('player', c) ?? {};
   }
 }

@@ -240,12 +240,13 @@ void main() {
     'explicit connect replaces an in-flight reconnect; plain connect reports busy',
     () async {
       messenger.setMockMethodCallHandler(AppleCompanion.native, (call) async {
-        if (call.method == 'readStore')
+        if (call.method == 'readStore') {
           return jsonEncode({
             'autoConnect': true,
             'deviceId': 'old',
             'token': 't',
           });
+        }
         if (call.method == 'player') return {'active': false};
         return null;
       });
@@ -362,7 +363,7 @@ void main() {
     /// A phone whose Keychain already remembers the fake TV on [port].
     Future<AppleCompanion> rememberedPhone(int port, String token) async {
       messenger.setMockMethodCallHandler(AppleCompanion.native, (call) async {
-        if (call.method == 'readStore')
+        if (call.method == 'readStore') {
           return jsonEncode({
             'autoConnect': true,
             'deviceId': 'tv-1',
@@ -370,6 +371,7 @@ void main() {
             'token': token,
             'clientId': 'retry-test-client',
           });
+        }
         return null;
       });
       final phone = AppleCompanion(receiverDevice: () => false);
@@ -463,8 +465,9 @@ void main() {
       var reads = 0;
       messenger.setMockMethodCallHandler(AppleCompanion.native, (call) async {
         if (call.method == 'readStore') {
-          if (++reads == 1)
+          if (++reads == 1) {
             throw PlatformException(code: 'keychain', message: 'locked');
+          }
           return jsonEncode({'address': '10.0.0.2:4000'});
         }
         return null;
@@ -534,8 +537,9 @@ void main() {
         if (call.method == 'player') return {'active': false};
         if (call.method == 'writeStore' &&
             (jsonDecode(call.arguments as String) as Map)['autoConnect'] ==
-                true)
+                true) {
           throw PlatformException(code: 'keychain', message: 'locked');
+        }
         return null;
       });
       final tv = AppleCompanion(receiverDevice: () => true);
@@ -594,8 +598,9 @@ void main() {
 
     test('UDP finds a TV even when Bonjour fails', () async {
       messenger.setMockMethodCallHandler(AppleCompanion.native, (call) async {
-        if (call.method == 'discover')
+        if (call.method == 'discover') {
           throw PlatformException(code: 'localNetwork', message: 'denied');
+        }
         return null;
       });
       final phone = AppleCompanion(receiverDevice: () => false)
@@ -607,8 +612,9 @@ void main() {
 
     test('a Local Network denial surfaces when nothing is found', () async {
       messenger.setMockMethodCallHandler(AppleCompanion.native, (call) async {
-        if (call.method == 'discover')
+        if (call.method == 'discover') {
           throw PlatformException(code: 'localNetwork', message: 'denied');
+        }
         return null;
       });
       final phone = AppleCompanion(receiverDevice: () => false)
