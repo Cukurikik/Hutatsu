@@ -11,6 +11,67 @@
 	"done": "Done",
 	"next": "Next",
 	"back": "Back",
+	"bootStageFirebase": "Firebase",
+	"@bootStageFirebase": {
+		"description": "Boot splash: label for the Firebase init stage."
+	},
+	"bootStageAppleTv": "Apple TV",
+	"@bootStageAppleTv": {
+		"description": "Boot splash: label for the Apple TV detection stage."
+	},
+	"bootStageOfflineProbe": "Connection check",
+	"@bootStageOfflineProbe": {
+		"description": "Boot splash: label for the offline-probe stage."
+	},
+	"bootStageMediaKit": "Media player",
+	"@bootStageMediaKit": {
+		"description": "Boot splash: label for the media_kit init stage."
+	},
+	"bootStageHive": "Local storage",
+	"@bootStageHive": {
+		"description": "Boot splash: label for the Hive splash-box stage."
+	},
+	"bootStageSupabase": "Cloud sync",
+	"@bootStageSupabase": {
+		"description": "Boot splash: label for the Supabase init stage."
+	},
+	"bootStageStarting": "Starting\u2026",
+	"@bootStageStarting": {
+		"description": "Boot splash: shown before the first stage starts."
+	},
+	"bootStageFailed": "Couldn't start {stage}",
+	"@bootStageFailed": {
+		"description": "Boot splash: a stage failed to start.",
+		"placeholders": {
+			"stage": {
+				"type": "String",
+				"example": "Cloud sync"
+			}
+		}
+	},
+	"bootContinue": "Continue",
+	"@bootContinue": {
+		"description": "Boot splash: continue booting with the fallback for the failed stage."
+	},
+	"bootRetryWithCount": "Retry ({count} left)",
+	"@bootRetryWithCount": {
+		"description": "Boot splash: retry only the failed stage; count is manual retries left.",
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
+	"bootFallbackNote": "Continuing without {stage} \u2014 it will retry in the background.",
+	"@bootFallbackNote": {
+		"description": "Boot splash: shown when manual retries for a stage are exhausted.",
+		"placeholders": {
+			"stage": {
+				"type": "String",
+				"example": "Cloud sync"
+			}
+		}
+	},
 	"edit": "Edit",
 	"delete": "Delete",
 	"share": "Share",

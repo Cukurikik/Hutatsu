@@ -183,6 +183,72 @@ abstract class AppLocalizations {
   /// **'Back'**
   String get back;
 
+  /// Boot splash: label for the Firebase init stage.
+  ///
+  /// In en, this message translates to:
+  /// **'Firebase'**
+  String get bootStageFirebase;
+
+  /// Boot splash: label for the Apple TV detection stage.
+  ///
+  /// In en, this message translates to:
+  /// **'Apple TV'**
+  String get bootStageAppleTv;
+
+  /// Boot splash: label for the offline-probe stage.
+  ///
+  /// In en, this message translates to:
+  /// **'Connection check'**
+  String get bootStageOfflineProbe;
+
+  /// Boot splash: label for the media_kit init stage.
+  ///
+  /// In en, this message translates to:
+  /// **'Media player'**
+  String get bootStageMediaKit;
+
+  /// Boot splash: label for the Hive splash-box stage.
+  ///
+  /// In en, this message translates to:
+  /// **'Local storage'**
+  String get bootStageHive;
+
+  /// Boot splash: label for the Supabase init stage.
+  ///
+  /// In en, this message translates to:
+  /// **'Cloud sync'**
+  String get bootStageSupabase;
+
+  /// Boot splash: shown before the first stage starts.
+  ///
+  /// In en, this message translates to:
+  /// **'Starting…'**
+  String get bootStageStarting;
+
+  /// Boot splash: a stage failed to start.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t start {stage}'**
+  String bootStageFailed(String stage);
+
+  /// Boot splash: continue booting with the fallback for the failed stage.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get bootContinue;
+
+  /// Boot splash: retry only the failed stage; count is manual retries left.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry ({count} left)'**
+  String bootRetryWithCount(int count);
+
+  /// Boot splash: shown when manual retries for a stage are exhausted.
+  ///
+  /// In en, this message translates to:
+  /// **'Continuing without {stage} — it will retry in the background.'**
+  String bootFallbackNote(String stage);
+
   /// No description provided for @edit.
   ///
   /// In en, this message translates to:

@@ -13,6 +13,8 @@ import 'package:supabase_flutter/supabase_flutter.dart' hide AuthState;
 
 import 'package:hutatsu/core/analytics/analytics.dart';
 import 'package:hutatsu/core/boot/auth_boot.dart';
+import 'package:hutatsu/core/boot/boot_progress.dart';
+import 'package:hutatsu/core/boot/boot_splash_screen.dart';
 import 'package:hutatsu/core/boot/hutatsu_app.dart';
 import 'package:hutatsu/core/boot_network.dart';
 import 'package:hutatsu/core/ui/splash_style.dart';
@@ -43,16 +45,19 @@ int _imageCacheBudgetMb() {
 
 /// Firebase Analytics + Crashlytics. Guarded so a build without
 /// google-services.json (or a device without Play Services) still boots —
-/// analytics just stays off.
-Future<void> _initFirebase() async {
+/// analytics just stays off. Returns false when init failed, so the boot
+/// splash can offer a retry instead of silently proceeding.
+Future<bool> _initFirebase() async {
   try {
     await Firebase.initializeApp().timeout(const Duration(seconds: 8));
     Analytics.enabled = true;
     // After initializeApp, and only if it worked — a build with no
     // google-services.json has no Firebase to report to.
     await CrashReports.enable();
+    return true;
   } catch (e, st) {
     AppLogger.instance.logError(e, st);
+    return false;
   }
 }
 
@@ -62,16 +67,18 @@ Future<void> _initFirebase() async {
 /// those so the UI still comes up (playback may be unavailable there).
 /// Chains off [appleTvFuture] so it can start the moment Apple TV detection
 /// lands, while the group still waits for both.
-Future<void> _initMediaKit(Future<bool> appleTvFuture) async {
+Future<bool> _initMediaKit(Future<bool> appleTvFuture) async {
   try {
-    if (await appleTvFuture) return;
+    if (await appleTvFuture) return true;
     final library = Platform.isAndroid
         ? await resolveAndroidMpvLibrary()
         : null;
     MediaKit.ensureInitialized(libmpv: library);
     AppLogger.instance.log('[media] Native playback library initialized');
+    return true;
   } catch (e, st) {
     AppLogger.instance.logError(e, st);
+    return false;
   }
 }
 
@@ -81,14 +88,46 @@ Future<void> _initMediaKit(Future<bool> appleTvFuture) async {
 /// because a splash preference is never worth delaying or failing boot over —
 /// SplashStyle falls back to the default if this didn't land.
 /// initDependencies re-opens it, which Hive serves from cache.
-Future<void> _openSplashBox() async {
+Future<bool> _openSplashBox() async {
   try {
     await initHiveForApp();
     await openBoxSafely(
       SplashStyle.boxName,
     ).timeout(const Duration(seconds: 2));
+    return true;
   } catch (e, st) {
     AppLogger.instance.logError(e, st);
+    return false;
+  }
+}
+
+/// Waits out the boot splash's Retry / Continue gate for every failed stage
+/// that still has manual retries left.
+///
+/// Each Retry re-runs ONLY that stage, once per tap (max
+/// [BootProgress.maxManualRetries] per stage), and reports the real outcome
+/// back into [progress]. Continue — or exhausted retries — ends the gate and
+/// boot proceeds with the existing fallback for that stage; a failed stage
+/// never fails boot. Returns when no failed stage with retries left remains.
+Future<void> _awaitBootDecisions(
+  BootProgressController progress,
+  Map<BootStage, Future<bool> Function()> retryStage,
+) async {
+  while (true) {
+    final failed = progress.value.firstFailedStageWithRetriesLeft;
+    if (failed == null) return;
+    final decision = await progress.waitForDecision();
+    if (decision == BootDecision.continueBoot) return;
+    if (!progress.recordManualRetry(failed)) return;
+    final run = retryStage[failed];
+    if (run == null) return;
+    progress.markRunning(failed);
+    final ok = await run();
+    if (ok) {
+      progress.markCompleted(failed);
+    } else {
+      progress.markFailed(failed);
+    }
   }
 }
 
@@ -131,6 +170,24 @@ void bootHutatsu() {
           AppLogger.instance.logError(e, st);
         }
       }
+      // The boot splash goes up FIRST, before any stage runs: the pre-runApp
+      // window used to be a blank screen. It is a minimal shell bound to a
+      // [BootProgressController] — each stage reports its real completion
+      // into it, and its Retry / Continue buttons resolve the decision gate
+      // in [_awaitBootDecisions]. It is replaced by runApp(HutatsuApp(...))
+      // at the end; HutatsuApp and its MaterialApp are untouched.
+      final bootProgress = BootProgressController();
+      void showBootSplash() {
+        runApp(
+          BootSplashApp(
+            progress: bootProgress,
+            onRetry: bootProgress.decideRetry,
+            onContinue: bootProgress.decideContinue,
+          ),
+        );
+      }
+
+      showBootSplash();
       final authRouteFuture = selectLaunchAuthRoute();
       // Cap the in-memory image cache so a heavy source's posters + heroes can't
       // pile up and OOM-crash (default is 100 MB; libmpv adds a big native
@@ -161,9 +218,11 @@ void bootHutatsu() {
       //   (awaited after the group); media_kit chains off it for the same
       //   reason (app_links has no tvOS plugin).
       // - The splash box is open before runApp (awaited in the group).
-      // Each stage guards its own failure (try/catch + log), exactly as
-      // before, so one stage failing can never block or fail the others
-      // or the boot itself.
+      // Each stage reports its real outcome into [bootProgress] (completed
+      // moves the splash bar; failed opens the Retry / Continue gate), and a
+      // failed stage never blocks or fails the others or the boot itself —
+      // Apple TV detection is guarded like the rest now instead of letting
+      // its throw reach the zone handler.
       final parallelStart = DateTime.now();
       // Dart reports tvOS as iOS, and the version string often has no "tvos"
       // token, so we ask the native runner. Must run before Supabase: its
@@ -175,19 +234,71 @@ void bootHutatsu() {
       // failing fast, stacking ~40s of serial waiting before the shell shows.
       // When the probe says offline, boot stays local-only; the retry loop,
       // resume sync, and lock-status cache cover the reconnect.
-      final bootOfflineFuture = probeBootOffline(
-        host: Uri.tryParse(Environment.vpsSyncUrl)?.host ?? '',
-      );
+      final probeHost = Uri.tryParse(Environment.vpsSyncUrl)?.host ?? '';
+      final bootOfflineFuture = probeBootOffline(host: probeHost);
+      // The Apple TV answer, captured by whichever attempt lands it — the
+      // raw future may complete with an error, so it is never awaited twice.
+      var appleTv = false;
+      Future<bool> runAppleTvDetection() async {
+        try {
+          appleTv = await appleTvFuture;
+          return true;
+        } catch (e, st) {
+          AppLogger.instance.logError(e, st);
+          return false;
+        }
+      }
+
+      Future<bool> runStage(
+        BootStage stage,
+        Future<bool> Function() work,
+      ) async {
+        bootProgress.markRunning(stage);
+        final ok = await work();
+        if (ok) {
+          bootProgress.markCompleted(stage);
+        } else {
+          bootProgress.markFailed(stage);
+        }
+        return ok;
+      }
+
+      // One re-run per stage for the splash Retry button. Each re-runs only
+      // its own stage; Supabase joins the map below, once its attempt
+      // function exists.
+      final retryStage = <BootStage, Future<bool> Function()>{
+        BootStage.firebase: _initFirebase,
+        BootStage.appleTv: () async {
+          try {
+            appleTv = await resolveAppleTv();
+            return true;
+          } catch (e, st) {
+            AppLogger.instance.logError(e, st);
+            return false;
+          }
+        },
+        BootStage.offlineProbe: () async {
+          await probeBootOffline(host: probeHost);
+          return true;
+        },
+        BootStage.mediaKit: () => _initMediaKit(appleTvFuture),
+        BootStage.hiveSplashBox: _openSplashBox,
+      };
       await Future.wait<dynamic>([
-        _initFirebase(),
-        appleTvFuture,
-        bootOfflineFuture,
-        _initMediaKit(appleTvFuture),
-        _openSplashBox(),
+        runStage(BootStage.firebase, retryStage[BootStage.firebase]!),
+        runStage(BootStage.appleTv, runAppleTvDetection),
+        runStage(BootStage.offlineProbe, () async {
+          await bootOfflineFuture;
+          return true;
+        }),
+        runStage(BootStage.mediaKit, retryStage[BootStage.mediaKit]!),
+        runStage(BootStage.hiveSplashBox, retryStage[BootStage.hiveSplashBox]!),
       ]);
       final parallelElapsed = DateTime.now().difference(parallelStart);
-      final appleTv = await appleTvFuture;
       final bootOffline = await bootOfflineFuture;
+      // A failed parallel stage pauses boot on the splash until the user
+      // retries it or continues with the fallback.
+      await _awaitBootDecisions(bootProgress, retryStage);
       final authDecision = await authRouteFuture;
       AuthRoute.active = authDecision.route;
       if (authDecision.changed) {
@@ -204,15 +315,13 @@ void bootHutatsu() {
           }
         }
         authConnectionPhase.value = AuthConnectionPhase.preparing;
-        runApp(
-          MaterialApp(
-            theme: ThemeData.dark(useMaterial3: true),
-            home: const AuthConnectionScreen(
-              phase: AuthConnectionPhase.preparing,
-            ),
-          ),
-        );
       }
+      // The route resolver may have shown its own "Connection settings
+      // unavailable" screen over the boot splash while retrying — put the
+      // splash back (progress preserved in the controller) so the Supabase
+      // stage reports on it. HutatsuApp's AuthConnectionOverlay takes over
+      // the preparing/ready/failed feedback once it mounts.
+      showBootSplash();
       // Bounded + guarded like Firebase/MediaKit: on a dead/slow network the
       // session-restore inside initialize can HANG (a hang never throws, so a
       // try/catch alone wouldn't save us), and this runs BEFORE runApp — an
@@ -220,28 +329,45 @@ void bootHutatsu() {
       // boot always proceeds; cloud features degrade to local-only until the next
       // launch on a live network (SupabaseService.currentUserId tolerates an
       // uninitialized client).
-      var supabaseOk = false;
-      try {
-        // initialize() sets the singleton's client synchronously and only
-        // then awaits session restore — a timeout still leaves a usable
-        // client behind (registrations below dereference it), so even a
-        // probed-offline boot runs it with a short fuse instead of skipping.
-        await Supabase.initialize(
-          url: AuthRoute.active.url,
-          anonKey: AuthRoute.active.anonKey,
-          // TV auth uses QR pairing, not OAuth redirect deep links.
-          // Keep the same saved session across auth hosts and startup retries.
-          authOptions: FlutterAuthClientOptions(
-            detectSessionInUri: !appleTv,
-            localStorage: SharedPreferencesLocalStorage(
-              persistSessionKey: Environment.supabaseSessionStorageKey,
+      Future<bool> trySupabaseInit() async {
+        try {
+          // initialize() sets the singleton's client synchronously and only
+          // then awaits session restore — a timeout still leaves a usable
+          // client behind (registrations below dereference it), so even a
+          // probed-offline boot runs it with a short fuse instead of skipping.
+          await Supabase.initialize(
+            url: AuthRoute.active.url,
+            anonKey: AuthRoute.active.anonKey,
+            // TV auth uses QR pairing, not OAuth redirect deep links.
+            // Keep the same saved session across auth hosts and startup retries.
+            authOptions: FlutterAuthClientOptions(
+              detectSessionInUri: !appleTv,
+              localStorage: SharedPreferencesLocalStorage(
+                persistSessionKey: Environment.supabaseSessionStorageKey,
+              ),
             ),
-          ),
-        ).timeout(Duration(seconds: bootOffline ? 2 : 8));
-        supabaseOk = true;
-      } catch (e, st) {
-        AppLogger.instance.logError(e, st);
+          ).timeout(Duration(seconds: bootOffline ? 2 : 8));
+          return true;
+        } catch (e, st) {
+          AppLogger.instance.logError(e, st);
+          return false;
+        }
       }
+
+      retryStage[BootStage.supabase] = trySupabaseInit;
+      bootProgress.markRunning(BootStage.supabase);
+      var supabaseOk = await trySupabaseInit();
+      if (supabaseOk) {
+        bootProgress.markCompleted(BootStage.supabase);
+      } else {
+        bootProgress.markFailed(BootStage.supabase);
+      }
+      // Manual Supabase retries are single initialize attempts (max 3) —
+      // they do NOT touch the 15x15s background auto-retry below, whose
+      // semantics are unchanged: it still runs as the fallback, and only
+      // once the manual path ends (Continue, or retries exhausted).
+      await _awaitBootDecisions(bootProgress, retryStage);
+      supabaseOk = bootProgress.value.completed.contains(BootStage.supabase);
       if (authDecision.changed) {
         authConnectionVerified =
             supabaseOk && await verifyLaunchAuthConnection();

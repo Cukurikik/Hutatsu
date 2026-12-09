@@ -42,6 +42,45 @@ class AppLocalizationsId extends AppLocalizations {
   String get back => 'Kembali';
 
   @override
+  String get bootStageFirebase => 'Firebase';
+
+  @override
+  String get bootStageAppleTv => 'Apple TV';
+
+  @override
+  String get bootStageOfflineProbe => 'Pemeriksaan koneksi';
+
+  @override
+  String get bootStageMediaKit => 'Pemutar media';
+
+  @override
+  String get bootStageHive => 'Penyimpanan lokal';
+
+  @override
+  String get bootStageSupabase => 'Sinkronisasi cloud';
+
+  @override
+  String get bootStageStarting => 'Memulai…';
+
+  @override
+  String bootStageFailed(String stage) {
+    return 'Tidak dapat memulai $stage';
+  }
+
+  @override
+  String get bootContinue => 'Lanjutkan';
+
+  @override
+  String bootRetryWithCount(int count) {
+    return 'Coba lagi ($count tersisa)';
+  }
+
+  @override
+  String bootFallbackNote(String stage) {
+    return 'Melanjutkan tanpa $stage — akan dicoba lagi di latar belakang.';
+  }
+
+  @override
   String get edit => 'Edit';
 
   @override

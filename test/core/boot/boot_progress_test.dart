@@ -1,0 +1,137 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:hutatsu/core/boot/boot_progress.dart';
+
+void main() {
+  group('BootProgress stage -> progress mapping', () {
+    test('starts at 0 of 6', () {
+      const progress = BootProgress();
+      expect(progress.completedCount, 0);
+      expect(progress.totalCount, 6);
+      expect(progress.fraction, 0.0);
+      expect(progress.hasFailure, isFalse);
+      expect(progress.isComplete, isFalse);
+    });
+
+    test('fraction is completed over total', () {
+      final controller = BootProgressController();
+      controller.markCompleted(BootStage.firebase);
+      controller.markCompleted(BootStage.appleTv);
+      controller.markCompleted(BootStage.offlineProbe);
+      expect(controller.value.completedCount, 3);
+      expect(controller.value.fraction, 0.5);
+    });
+
+    test('all six stages complete is 1.0', () {
+      final controller = BootProgressController();
+      for (final stage in BootStage.values) {
+        controller.markCompleted(stage);
+      }
+      expect(controller.value.fraction, 1.0);
+      expect(controller.value.isComplete, isTrue);
+    });
+
+    test('a failed stage does not count toward progress', () {
+      final controller = BootProgressController();
+      controller.markCompleted(BootStage.firebase);
+      controller.markFailed(BootStage.supabase);
+      expect(controller.value.fraction, closeTo(1 / 6, 0.001));
+      expect(controller.value.hasFailure, isTrue);
+      expect(controller.value.firstFailedStage, BootStage.supabase);
+    });
+
+    test('a retried stage counts once it succeeds', () {
+      final controller = BootProgressController();
+      controller.markFailed(BootStage.mediaKit);
+      expect(controller.value.fraction, 0.0);
+      controller.markCompleted(BootStage.mediaKit);
+      expect(controller.value.fraction, closeTo(1 / 6, 0.001));
+      expect(controller.value.hasFailure, isFalse);
+      expect(controller.value.firstFailedStage, isNull);
+    });
+
+    test('first failed stage follows stage order', () {
+      final controller = BootProgressController();
+      controller.markFailed(BootStage.supabase);
+      controller.markFailed(BootStage.firebase);
+      expect(controller.value.firstFailedStage, BootStage.firebase);
+    });
+
+    test('label falls back to the last completed stage', () {
+      final controller = BootProgressController();
+      controller.markCompleted(BootStage.firebase);
+      controller.markCompleted(BootStage.hiveSplashBox);
+      expect(controller.value.lastCompletedStage, BootStage.hiveSplashBox);
+    });
+  });
+
+  group('BootProgress manual retries', () {
+    test('three retries per stage, then none', () {
+      final controller = BootProgressController();
+      expect(controller.value.retriesLeft(BootStage.firebase), 3);
+      expect(controller.recordManualRetry(BootStage.firebase), isTrue);
+      expect(controller.recordManualRetry(BootStage.firebase), isTrue);
+      expect(controller.recordManualRetry(BootStage.firebase), isTrue);
+      expect(controller.value.retriesLeft(BootStage.firebase), 0);
+      expect(controller.recordManualRetry(BootStage.firebase), isFalse);
+      expect(controller.value.firstFailedStageWithRetriesLeft, isNull);
+    });
+
+    test('retries are tracked per stage, not shared', () {
+      final controller = BootProgressController();
+      controller.markFailed(BootStage.firebase);
+      controller.markFailed(BootStage.supabase);
+      controller.recordManualRetry(BootStage.firebase);
+      controller.recordManualRetry(BootStage.firebase);
+      controller.recordManualRetry(BootStage.firebase);
+      expect(controller.value.retriesLeft(BootStage.firebase), 0);
+      expect(controller.value.retriesLeft(BootStage.supabase), 3);
+      expect(
+        controller.value.firstFailedStageWithRetriesLeft,
+        BootStage.supabase,
+      );
+    });
+  });
+
+  group('BootProgressController decisions', () {
+    test('continue tapped before boot waits is not lost', () async {
+      final controller = BootProgressController();
+      controller.decideContinue();
+      expect(await controller.waitForDecision(), BootDecision.continueBoot);
+    });
+
+    test('retry tapped while boot waits completes the wait', () async {
+      final controller = BootProgressController();
+      final waiting = controller.waitForDecision();
+      controller.decideRetry();
+      expect(await waiting, BootDecision.retry);
+    });
+
+    test('a stashed decision is consumed once', () async {
+      final controller = BootProgressController();
+      controller.decideRetry();
+      expect(await controller.waitForDecision(), BootDecision.retry);
+      // Second wait blocks until a fresh tap: complete it with Continue.
+      final second = controller.waitForDecision();
+      controller.decideContinue();
+      expect(await second, BootDecision.continueBoot);
+    });
+  });
+
+  group('BootProgress state', () {
+    test('markRunning then markCompleted clears current', () {
+      final controller = BootProgressController();
+      controller.markRunning(BootStage.supabase);
+      expect(controller.value.current, BootStage.supabase);
+      controller.markCompleted(BootStage.supabase);
+      expect(controller.value.current, isNull);
+    });
+
+    test('markFailed clears current for that stage', () {
+      final controller = BootProgressController();
+      controller.markRunning(BootStage.firebase);
+      controller.markFailed(BootStage.firebase);
+      expect(controller.value.current, isNull);
+      expect(controller.value.failed, contains(BootStage.firebase));
+    });
+  });
+}

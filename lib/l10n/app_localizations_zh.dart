@@ -42,6 +42,45 @@ class AppLocalizationsZh extends AppLocalizations {
   String get back => '返回';
 
   @override
+  String get bootStageFirebase => 'Firebase';
+
+  @override
+  String get bootStageAppleTv => 'Apple TV';
+
+  @override
+  String get bootStageOfflineProbe => 'Connection check';
+
+  @override
+  String get bootStageMediaKit => 'Media player';
+
+  @override
+  String get bootStageHive => 'Local storage';
+
+  @override
+  String get bootStageSupabase => 'Cloud sync';
+
+  @override
+  String get bootStageStarting => 'Starting…';
+
+  @override
+  String bootStageFailed(String stage) {
+    return 'Couldn\'t start $stage';
+  }
+
+  @override
+  String get bootContinue => 'Continue';
+
+  @override
+  String bootRetryWithCount(int count) {
+    return 'Retry ($count left)';
+  }
+
+  @override
+  String bootFallbackNote(String stage) {
+    return 'Continuing without $stage — it will retry in the background.';
+  }
+
+  @override
   String get edit => '编辑';
 
   @override

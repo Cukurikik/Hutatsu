@@ -11,6 +11,67 @@
 	"done": "Selesai",
 	"next": "Berikutnya",
 	"back": "Kembali",
+	"bootStageFirebase": "Firebase",
+	"@bootStageFirebase": {
+		"description": "Boot splash: label untuk tahap init Firebase."
+	},
+	"bootStageAppleTv": "Apple TV",
+	"@bootStageAppleTv": {
+		"description": "Boot splash: label untuk tahap deteksi Apple TV."
+	},
+	"bootStageOfflineProbe": "Pemeriksaan koneksi",
+	"@bootStageOfflineProbe": {
+		"description": "Boot splash: label untuk tahap probe offline."
+	},
+	"bootStageMediaKit": "Pemutar media",
+	"@bootStageMediaKit": {
+		"description": "Boot splash: label untuk tahap init media_kit."
+	},
+	"bootStageHive": "Penyimpanan lokal",
+	"@bootStageHive": {
+		"description": "Boot splash: label untuk tahap kotak splash Hive."
+	},
+	"bootStageSupabase": "Sinkronisasi cloud",
+	"@bootStageSupabase": {
+		"description": "Boot splash: label untuk tahap init Supabase."
+	},
+	"bootStageStarting": "Memulai\u2026",
+	"@bootStageStarting": {
+		"description": "Boot splash: ditampilkan sebelum tahap pertama mulai."
+	},
+	"bootStageFailed": "Tidak dapat memulai {stage}",
+	"@bootStageFailed": {
+		"description": "Boot splash: sebuah tahap gagal dimulai.",
+		"placeholders": {
+			"stage": {
+				"type": "String",
+				"example": "Sinkronisasi cloud"
+			}
+		}
+	},
+	"bootContinue": "Lanjutkan",
+	"@bootContinue": {
+		"description": "Boot splash: lanjutkan boot dengan fallback untuk tahap yang gagal."
+	},
+	"bootRetryWithCount": "Coba lagi ({count} tersisa)",
+	"@bootRetryWithCount": {
+		"description": "Boot splash: coba lagi hanya tahap yang gagal; count adalah sisa percobaan manual.",
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
+	"bootFallbackNote": "Melanjutkan tanpa {stage} \u2014 akan dicoba lagi di latar belakang.",
+	"@bootFallbackNote": {
+		"description": "Boot splash: ditampilkan saat percobaan manual untuk sebuah tahap habis.",
+		"placeholders": {
+			"stage": {
+				"type": "String",
+				"example": "Sinkronisasi cloud"
+			}
+		}
+	},
 	"edit": "Edit",
 	"delete": "Hapus",
 	"share": "Bagikan",
