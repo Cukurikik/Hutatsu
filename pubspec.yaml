@@ -306,6 +306,11 @@ flutter:
     # light-surface variant would need a second asset (the for-light logo
     # has navy #1A1A2E text). See Hutatsu-exploration/LOGO.md.
     - assets/icon/wordmark.png
+    # Owner logo artwork (crescent + katana + Z, JPEG 1600x1440) - the
+    # definitive Hutatsu logo since 9 Des 2026. Shown by the splash, the
+    # About screen and the onboarding hero; also the source the launcher
+    # icons and brand lockups are rendered from.
+    - assets/brand/hutatsu-logo-artwork.jpg
     # Square app icon — shown on the About screen.
     - assets/icon/app_icon.png
     # Launcher-icon previews for the Appearance picker (mipmaps are not
@@ -316,8 +321,12 @@ flutter:
     # Hutatsu mark (1024x1024 transparent) — for the mode-switch transition.
     # assets/icon/logo_mark.png is the Hutatsu mark, derived 8 Des 2026 from
     # assets/brand/hutatsu-mark.png (1024x1024 -> 192x192, RGBA transparent,
-    # LANCZOS resize). The splash geometry is now the Hutatsu mark
-    # (play triangle + slash) in lib/core/brand/hutatsu_mark.dart.
+    # LANCZOS resize). The splash now shows the owner artwork
+    # (assets/brand/hutatsu-logo-artwork.jpg) instead; the vector geometry
+    # this file was rendered from (lib/core/brand/hutatsu_mark.dart) was
+    # deleted with it. Large displays use the artwork; this 192px file stays
+    # for the small (18-40px) nav chips and footers, where the artwork JPEG
+    # is unreadable at display size.
     # See Hutatsu-exploration/LOGO.md.
     - assets/icon/logo_mark.png
     # Metadata provider marks, from each service's own site, for the switcher

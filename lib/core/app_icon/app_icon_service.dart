@@ -42,7 +42,7 @@ class AppIconService {
   ///
   /// The `'default'` and `'classic'` ids still exist in the native alias map
   /// (persisted, never rename) but are no longer offered: since 9 Des 2026
-  /// every alias shows the same crescent artwork, so offering them would be
+  /// every alias shows the same owner artwork, so offering them would be
   /// three identical choices under different labels. Anyone who had picked
   /// one keeps the same artwork — [selectedId] falls back to [defaultId]
   /// for an id this build no longer ships.
