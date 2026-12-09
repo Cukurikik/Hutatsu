@@ -112,6 +112,13 @@ class MainActivity : AppCompatActivity(), FlutterEngineConfigurator {
     /// separately from "enabled because the user chose it".
     private val MANIFEST_ICON = "crescent"
 
+    /// The activity itself, which also carries a MAIN + LAUNCHER filter in the
+    /// main manifest (kept so `flutter run` can find a launch activity in the
+    /// source manifest - the tool ignores activity-aliases). Its launcher entry
+    /// is removed at runtime by [reconcileIconAliases] on phones, once an alias
+    /// is live and the app was launched from it.
+    private val MAIN_ACTIVITY = "com.hutatsu.app.MainActivity"
+
     /// The enabled alias, or "crescent" when nothing has been set. A component
     /// left at COMPONENT_ENABLED_STATE_DEFAULT takes the manifest's
     /// android:enabled, which is true only for the Crescent alias — so that is
@@ -186,10 +193,13 @@ class MainActivity : AppCompatActivity(), FlutterEngineConfigurator {
     }
 
     /// Collapses the home screen back to ONE icon after an update that adds an
-    /// alias.
+    /// alias - and, on phones, removes MainActivity's own launcher entry, which
+    /// the main manifest keeps so `flutter run` can find a launch activity in
+    /// the source manifest (the tool ignores activity-aliases; release strips
+    /// the filter, debug cannot - so the duplicate is removed here at runtime).
     ///
     /// An alias the user explicitly picked stays explicitly enabled across an
-    /// app update — that persistence is the entire reason the icon switcher
+    /// app update - that persistence is the entire reason the icon switcher
     /// works at all. A newly shipped alias, though, arrives untouched, so it
     /// takes the manifest's android:enabled, which is true for [MANIFEST_ICON].
     /// Both carry a LAUNCHER intent-filter, so on the update that introduced
@@ -198,14 +208,16 @@ class MainActivity : AppCompatActivity(), FlutterEngineConfigurator {
     /// survive an upgrade, and an untouched alias is live from the manifest.)
     ///
     /// The one we keep is the one they just tapped. That is not only the least
-    /// surprising answer, it is the only one that cannot kill the app —
+    /// surprising answer, it is the only one that cannot kill the app -
     /// disabling the component a task was launched from tears that task down,
     /// and DONT_KILL_APP is a request launchers are free to ignore.
     ///
-    /// Nothing happens unless there really are two, so a fresh install and an
-    /// already-settled one both fall straight through. A launch that did not
-    /// come from an icon (a share, a notification) leaves it for next time
-    /// rather than guessing.
+    /// The MainActivity part only runs when this launch came from an alias, for
+    /// the same reason: a launch from MainActivity's own icon (or from
+    /// `flutter run`, which starts MainActivity directly) must not disable the
+    /// component its own task is running from. The next launch from the alias
+    /// icon settles it instead. A launch that did not come from an icon (a
+    /// share, a notification, a deep link) likewise leaves it for next time.
     private fun reconcileIconAliases() {
         val pm = packageManager
         val live = ICON_ALIASES.filter { (id, cls) ->
@@ -215,11 +227,43 @@ class MainActivity : AppCompatActivity(), FlutterEngineConfigurator {
                 else -> false
             }
         }
-        if (live.size < 2) return
+        if (live.size >= 2) {
+            val launched = intent?.component?.className ?: return
+            val keep = live.entries.firstOrNull { it.value == launched } ?: return
+            Log.i(TAG, "Two launcher icons after update; keeping ${keep.key}")
+            applyIconAlias(keep.key)
+        }
+        reconcileMainActivityLauncher(live.isNotEmpty())
+    }
+
+    /// Disables MainActivity's own MAIN + LAUNCHER entry on phones, leaving the
+    /// enabled alias as the single home-screen icon.
+    ///
+    /// Enabling an alias and disabling the activity it targets is the standard
+    /// dynamic-icon pattern: the alias still launches the activity, only its
+    /// own launcher entry disappears. TV is excluded - its home entry is
+    /// MainActivity's LEANBACK_LAUNCHER filter and the aliases carry no LEANBACK
+    /// category, so on TV there is no duplicate to remove and disabling the
+    /// activity would drop the app from the TV home screen entirely.
+    private fun reconcileMainActivityLauncher(hasLiveAlias: Boolean) {
+        if (!hasLiveAlias) return
+        if (packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK)) return
+        val pm = packageManager
+        val main = ComponentName(this, MAIN_ACTIVITY)
+        val mainLive = when (pm.getComponentEnabledSetting(main)) {
+            PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
+            PackageManager.COMPONENT_ENABLED_STATE_DEFAULT -> true
+            else -> false
+        }
+        if (!mainLive) return
         val launched = intent?.component?.className ?: return
-        val keep = live.entries.firstOrNull { it.value == launched } ?: return
-        Log.i(TAG, "Two launcher icons after update; keeping ${keep.key}")
-        applyIconAlias(keep.key)
+        if (launched !in ICON_ALIASES.values) return
+        Log.i(TAG, "Disabling MainActivity launcher; keeping alias icon")
+        pm.setComponentEnabledSetting(
+            main,
+            PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
+            PackageManager.DONT_KILL_APP,
+        )
     }
 
     companion object {

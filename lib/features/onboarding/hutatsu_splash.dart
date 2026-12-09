@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 ///
 /// The artwork is shown as an image, not drawn: the vector mark it replaces
 /// (HutatsuMark, deleted with its geometry - the paths live in git history)
-/// could be thrown and cut in, but a photograph-like JPEG cannot. What
+/// could be thrown and cut in, but a transparent PNG cannot. What
 /// survives of the old choreography is the entrance - the artwork fades in
 /// and settles from just under full scale - driven by [progress] exactly as
 /// before, so callers do not change.
@@ -22,7 +22,7 @@ class HutatsuSplash extends StatelessWidget {
   final double size;
 
   /// The owner logo artwork. Registered in `pubspec.yaml` (flutter assets).
-  static const String artworkAsset = 'assets/brand/hutatsu-logo-artwork.jpg';
+  static const String artworkAsset = 'assets/brand/hutatsu-logo-artwork.png';
 
   @override
   Widget build(BuildContext context) {

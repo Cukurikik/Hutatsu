@@ -128,6 +128,10 @@
                  The aliases remain the real home-screen entries (Settings →
                  Appearance flips them). src/release/AndroidManifest.xml strips
                  this filter so a shipped APK does not grow a second icon.
+                 Debug keeps the filter for the tool and gets the same
+                 single-icon result at runtime instead: reconcileIconAliases()
+                 (MainActivity.kt) disables MainActivity's launcher entry on
+                 phones once the app is launched from an alias.
 
                  LEANBACK stays on the activity itself. TV has no icon picker and
                  uses android:banner, and moving this would risk the app losing

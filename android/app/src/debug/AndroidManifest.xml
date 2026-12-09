@@ -7,5 +7,7 @@
     <!-- Phone MAIN+LAUNCHER lives on MainActivity in the main manifest so
          `flutter run` can parse it before any APK exists. Release strips that
          filter (src/release/AndroidManifest.xml) so the activity-aliases stay
-         the only home-screen icons. -->
+         the only home-screen icons. Debug keeps it for the same reason; the
+         duplicate icon is removed at runtime by reconcileIconAliases()
+         (MainActivity.kt) instead. -->
 </manifest>

@@ -127,6 +127,22 @@ jobs:
         timeout-minutes: 25
         run: flutter test --concurrency=2
 
+      - name: Provide google-services.json when the secret exists
+        # Firebase config is gitignored (android/.gitignore) and only exists
+        # on machines that have it. When the repo secret exists, decode it
+        # here so this build picks up Firebase; when it does not, the build
+        # goes ahead without it and Firebase init stays best-effort (the
+        # google-services plugin only applies when the file is present).
+        # The secret is passed via env, never interpolated into the script.
+        env:
+          FIREBASE_GOOGLE_SERVICES_JSON: ${{ secrets.FIREBASE_GOOGLE_SERVICES_JSON }}
+        run: |
+          if [ -z "$FIREBASE_GOOGLE_SERVICES_JSON" ]; then
+            echo "No FIREBASE_GOOGLE_SERVICES_JSON secret - building without Firebase config."
+            exit 0
+          fi
+          printf '%s' "$FIREBASE_GOOGLE_SERVICES_JSON" | base64 -d > android/app/google-services.json
+
       - name: Build debug APK
         # The proprietary Discord SDK is gitignored, so CI builds without it.
         # Unlike nightly.yml, HUTATSU_NIGHTLY is NOT set here: it would add

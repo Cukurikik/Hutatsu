@@ -294,7 +294,7 @@ class _OnbBrandPageState extends State<OnbBrandPage>
                   ],
                 ),
                 child: Image.asset(
-                  'assets/brand/hutatsu-logo-artwork.jpg',
+                  'assets/brand/hutatsu-logo-artwork.png',
                   width: 96,
                   height: 96,
                   fit: BoxFit.contain,
