@@ -1,9 +1,9 @@
 <div align="center">
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/brand/hutatsu-logo-for-dark.png">
-  <source media="(prefers-color-scheme: light)" srcset="assets/brand/hutatsu-logo-for-light.png">
-  <img src="assets/brand/hutatsu-logo-for-light.png" width="470" alt="Hutatsu" />
+  <source media="(prefers-color-scheme: dark)" srcset="assets/brand/hutatsu-logo-for-dark.png?v=2">
+  <source media="(prefers-color-scheme: light)" srcset="assets/brand/hutatsu-logo-for-light.png?v=2">
+  <img src="assets/brand/hutatsu-logo-for-light.png?v=2" width="470" alt="Hutatsu" />
 </picture>
 
 **Track. Search. Sync. Organize.**
@@ -211,7 +211,7 @@ Hutatsu is licensed under the **[GNU GPL-3.0](LICENSE)**. See the included licen
 
 <br/>
 
-<img src="assets/icon/app_icon.png" width="70" alt="Hutatsu"/>
+<img src="assets/icon/app_icon.png?v=2" width="70" alt="Hutatsu"/>
 
 ### Hutatsu
 
