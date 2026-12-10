@@ -24,14 +24,22 @@ class SplashStyle {
   static const String _key = 'splashStyleId';
 
   /// Used when no splash choice has been saved.
-  static const String defaultId = 'bankai';
+  static const String defaultId = hutatsuId;
+
+  /// The Hutatsu mark animation (crescent + katana), the default.
+  static const String hutatsuId = 'hutatsu';
+
+  /// Id this same animation shipped under in earlier builds.
+  ///
+  /// The id was renamed, but installs that already saved it must keep their
+  /// choice: a stored 'bankai' still reads back as [hutatsuId] (see
+  /// [selectedId]) and a write of it lands as [hutatsuId] (see [select]).
+  /// Never reuse 'bankai' for a different animation.
+  static const String _legacyBankaiId = 'bankai';
 
   /// [defaultId] first, so the picker leads with what a fresh install wears.
-  /// The id is 'bankai' for ever — it is persisted, and renaming it would
-  /// strand every install that already picked it. The label is the new
-  /// name; only the id is permanent.
   static const List<SplashStyleOption> options = [
-    SplashStyleOption(id: 'bankai', label: 'Hutatsu'),
+    SplashStyleOption(id: hutatsuId, label: 'Hutatsu'),
     SplashStyleOption(id: 'wordmark', label: 'Wordmark'),
   ];
 
@@ -46,13 +54,22 @@ class SplashStyle {
   static String get selectedId {
     if (!Hive.isBoxOpen(boxName)) return defaultId;
     final v = Hive.box(boxName).get(_key);
-    if (v is String && options.any((o) => o.id == v)) return v;
+    if (v is String) {
+      // Migration (ronde 11): the animation used to be stored as 'bankai'.
+      // Same animation, new id — the saved choice survives the rename, and
+      // stays the saved choice even if the default ever changes.
+      if (v == _legacyBankaiId) return hutatsuId;
+      if (options.any((o) => o.id == v)) return v;
+    }
     return defaultId;
   }
 
   static Future<void> select(String id) async {
-    if (!options.any((o) => o.id == id)) return;
+    // Accept the legacy id too: a stale caller still lands on the same
+    // animation instead of silently doing nothing.
+    final effectiveId = id == _legacyBankaiId ? hutatsuId : id;
+    if (!options.any((o) => o.id == effectiveId)) return;
     if (!Hive.isBoxOpen(boxName)) return;
-    await Hive.box(boxName).put(_key, id);
+    await Hive.box(boxName).put(_key, effectiveId);
   }
 }

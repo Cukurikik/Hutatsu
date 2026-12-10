@@ -69,7 +69,7 @@ class _SplashScreenState extends State<SplashScreen>
 
   /// Read once, at the start of the animation — the picker writes the box, and
   /// re-reading mid-build would let a change take effect halfway through a run.
-  late final bool _bankai = SplashStyle.selectedId == 'bankai';
+  late final bool _hutatsuMark = SplashStyle.selectedId == SplashStyle.hutatsuId;
 
   @override
   Widget build(BuildContext context) {
@@ -81,7 +81,7 @@ class _SplashScreenState extends State<SplashScreen>
           // The mark being cut in, driven by the same controller — one ticker
           // either way, so picking it costs nothing the wordmark did not.
           // Reduced motion: show the finished mark at once, no animation.
-          if (_bankai) {
+          if (_hutatsuMark) {
             final reduceMotion = MediaQuery.disableAnimationsOf(context);
             return Center(
               child: LayoutBuilder(

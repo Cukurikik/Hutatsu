@@ -314,7 +314,7 @@ class _SplashCardState extends State<_SplashCard>
               clipBehavior: Clip.antiAlias,
               child: AnimatedBuilder(
                 animation: _c,
-                builder: (context, _) => widget.option.id == 'bankai'
+                builder: (context, _) => widget.option.id == SplashStyle.hutatsuId
                     ? Center(
                         child: HutatsuSplash(
                           progress: reduceMotion ? 1.0 : _t,

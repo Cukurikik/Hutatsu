@@ -1178,7 +1178,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         title: 'Icon, splash & banner',
         subtitle: 'How the app looks before you open it',
         keywords:
-            'app icon launcher splash startup animation bankai wordmark '
+            'app icon launcher splash startup animation hutatsu wordmark '
             'home banner card panels face',
         onTapContext: (rowContext) => _push(
           const AppFaceScreen(),
