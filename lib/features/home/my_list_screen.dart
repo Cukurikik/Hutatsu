@@ -17,7 +17,6 @@ import '../../core/playback/playback_prefs.dart';
 import '../../core/profiles/profile_scope.dart';
 import '../../l10n/ui_strings.dart';
 import '../../core/ui/reveal_item.dart';
-import '../../core/ui/global_messenger.dart';
 import '../../core/ui/anilist_custom_lists_sheet.dart';
 import '../../core/prefs/list_sort.dart';
 import '../../core/models/watch_status.dart';
@@ -52,6 +51,7 @@ import 'library_filter.dart';
 import 'library_tabs.dart';
 import 'my_list_screen_tv.dart';
 import 'package:hutatsu/core/routing/app_routes.dart';
+import 'package:hutatsu/core/logging/error_reporting.dart';
 
 /// How much smaller a grouped-series card renders than a normal poster, so
 /// the fanned side peeks have margin to show inside the cell instead of
@@ -236,7 +236,7 @@ class _MyListViewState extends State<_MyListView> with WidgetsBindingObserver {
       _pendingCommits.remove(key);
       if (!mounted) return;
       safeRebuild(this);
-      showGlobalSnack(context.l10n.removeFailed(e.toString()));
+      ErrorReporting.showError(context.l10n.removeFailed(e.toString()));
       return;
     }
     _pendingCommits.remove(key);
@@ -811,7 +811,7 @@ class _MyListViewState extends State<_MyListView> with WidgetsBindingObserver {
     if (!context.mounted) return;
     final l10n = context.l10n;
     if (made == null) {
-      showGlobalSnack(
+      ErrorReporting.showError(
         name.trim().isEmpty
             ? l10n.giveItAName
             : l10n.youAlreadyHaveThatOne,
@@ -909,7 +909,7 @@ class _MyListViewState extends State<_MyListView> with WidgetsBindingObserver {
     if (!context.mounted) return;
     final l10n = context.l10n;
     if (!ok) {
-      showGlobalSnack(l10n.thatNameIsTaken);
+      ErrorReporting.showError(l10n.thatNameIsTaken);
       return;
     }
     setState(() {});

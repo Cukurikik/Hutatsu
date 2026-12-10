@@ -14,6 +14,7 @@ import 'local_video_link.dart';
 import 'pair_link.dart';
 import 'share_link.dart';
 import 'package:hutatsu/core/routing/app_routes.dart';
+import 'package:hutatsu/core/logging/error_reporting.dart';
 
 /// Listens for incoming share links (`hutatsu://open?…`) and pairing links
 /// (`hutatsu://pair?…` or `https://zangetsu.online/pair/?…`) and opens the
@@ -71,7 +72,7 @@ class OpenLinkService {
     final pair = PairLink.parse(uri);
     if (pair != null) {
       if (pair.authority != AuthRoute.active.authority) {
-        showGlobalSnack('Update both devices and try pairing again.');
+        ErrorReporting.showError('Update both devices and try pairing again.');
         return;
       }
       if (pair.trackers) {
@@ -169,7 +170,7 @@ class OpenLinkService {
       return;
     }
     if (!_sourceInstalled(item.sourceId)) {
-      showGlobalSnack(
+      ErrorReporting.showError(
         "That title's source isn't installed. Add it in Settings › Providers.",
       );
       return;

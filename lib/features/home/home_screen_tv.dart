@@ -17,7 +17,6 @@ import '../../core/app_mode.dart';
 import '../../core/cache/app_image_cache.dart';
 import '../../core/di/injector.dart';
 import '../../core/platform/apple_tv.dart';
-import '../../core/ui/global_messenger.dart';
 import '../../core/ui/native_cover_provider.dart';
 import '../../core/metadata/title_logo_service.dart';
 import '../../core/mihon/mihon_extension_service.dart';
@@ -62,6 +61,7 @@ import 'streaming_services_row.dart';
 import 'home_catalogue_prefs.dart';
 import 'source_catalogue_home_content.dart';
 import 'package:hutatsu/core/routing/app_routes.dart';
+import 'package:hutatsu/core/logging/error_reporting.dart';
 
 part 'home_screen_tv_rail.dart';
 part 'home_screen_tv_continue.dart';
@@ -434,7 +434,7 @@ class _HomeScreenTvState extends State<HomeScreenTv> {
   /// TV uses the native ExoPlayer player, which takes an episode LIST (not a
   /// resolver), so resolve the episodes first, then open it.
   Future<void> _play(MediaItem item) async {
-    debugPrint(
+    ErrorReporting.debug(
       '[tv-home] _play · sourceId=${item.sourceId} '
       'url=${item.url} title=${item.title}',
     );
@@ -502,7 +502,7 @@ class _HomeScreenTvState extends State<HomeScreenTv> {
   }
 
   Future<void> _resumeOnce(HistoryEntry e) async {
-    debugPrint(
+    ErrorReporting.debug(
       '[tv-home] _resume · sourceId=${e.sourceId} '
       'showUrl=${e.showUrl} episodeId=${e.episodeId}',
     );
@@ -513,7 +513,7 @@ class _HomeScreenTvState extends State<HomeScreenTv> {
     // through CatalogueRouter → PlaybackResolver, so skip the check for them.
     if (e.sourceId != ZmodeIds.sourceId &&
         !await sl<SourceRepository>().ensureSourceLoaded(e.sourceId)) {
-      debugPrint('[tv-home] _resume · source load FAILED for ${e.sourceId}');
+      ErrorReporting.debug('[tv-home] _resume · source load FAILED for ${e.sourceId}');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -536,21 +536,21 @@ class _HomeScreenTvState extends State<HomeScreenTv> {
             : e.category);
     List<Episode> episodes;
     try {
-      debugPrint('[tv-home] _resume · fetching episodes ...');
+      ErrorReporting.debug('[tv-home] _resume · fetching episodes ...');
       episodes = await sl<CatalogueRepository>().episodes(
         e.showUrl,
         category: category,
         sourceId: e.sourceId,
       );
-      debugPrint(
+      ErrorReporting.debug(
         '[tv-home] _resume · episodes fetched · count=${episodes.length}',
       );
     } catch (err, st) {
-      debugPrint('[tv-home] _resume · episodes FETCH FAILED · $err\n$st');
+      ErrorReporting.debug('[tv-home] _resume · episodes FETCH FAILED · $err\n$st');
       episodes = const [];
     }
     if (!mounted || episodes.isEmpty) {
-      debugPrint(
+      ErrorReporting.debug(
         '[tv-home] _resume · aborting · mounted=$mounted '
         'episodesEmpty=${episodes.isEmpty}',
       );
@@ -569,7 +569,7 @@ class _HomeScreenTvState extends State<HomeScreenTv> {
       ];
       if (hits.length == 1) idx = hits.first;
     }
-    debugPrint(
+    ErrorReporting.debug(
       '[tv-home] _resume · episodeId=${e.episodeId} '
       'matchedIdx=$idx episodeCount=${episodes.length}',
     );
@@ -577,7 +577,7 @@ class _HomeScreenTvState extends State<HomeScreenTv> {
     if (idx < 0) idx = 0;
     resolveSources(String u) =>
         sl<CatalogueRepository>().sources(u, sourceId: e.sourceId, fast: true);
-    debugPrint(
+    ErrorReporting.debug(
       '[tv-home] _resume · launching playback · idx=$idx '
       'showTitle=${e.showTitle}',
     );
@@ -614,7 +614,7 @@ class _HomeScreenTvState extends State<HomeScreenTv> {
         malId: e.malId,
       ),
     );
-    debugPrint('[tv-home] _resume · launch complete');
+    ErrorReporting.debug('[tv-home] _resume · launch complete');
     if (mounted) setState(() {});
   }
 
@@ -767,7 +767,7 @@ section.more == null
         try {
           await sl<WatchHistory>().remove(e.sourceId, e.showId);
         } catch (_) {
-          showGlobalSnack("Couldn't remove from Continue Watching");
+          ErrorReporting.showError("Couldn't remove from Continue Watching");
           return;
         }
         if (mounted) setState(() {});
@@ -794,7 +794,7 @@ section.more == null
     final mode = sl.isRegistered<ContentModeCubit>()
         ? sl<ContentModeCubit>().state
         : null;
-    debugPrint(
+    ErrorReporting.debug(
       '[tv-home] build · mode=$mode zMode=${ZModePrefs.enabled} '
       'sections=${sections.length} '
       'loading=${state.loading}',
@@ -802,7 +802,7 @@ section.more == null
     // Metadata-first Home browse doesn't require installed extensions. Match
     // mobile: only show the no-sources guide in source-only mode (tests).
     if (mode != null && !ZModePrefs.enabled && !hasSourcesFor(mode)) {
-      debugPrint(
+      ErrorReporting.debug(
         '[tv-home] build → _TvNoSourcesGuide '
         '(zMode=false, hasSourcesFor($mode)=false)',
       );
@@ -831,13 +831,13 @@ section.more == null
             null => false,
           };
 
-    debugPrint(
+    ErrorReporting.debug(
       '[tv-home] build · activeSource=$activeId '
       'loadedEmpty=$loadedEmpty noSourceForMode=$noSourceForMode',
     );
 
     if (!_sourceCatalogueSelected && (noSourceForMode || loadedEmpty)) {
-      debugPrint(
+      ErrorReporting.debug(
         '[tv-home] build → HomeLoadedEmptyView '
         '(noSourceForMode=$noSourceForMode loadedEmpty=$loadedEmpty '
         'offline=${state.offline})',

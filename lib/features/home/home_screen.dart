@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:app_links/app_links.dart';
 import 'package:flutter/foundation.dart' show ValueListenable;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:hive_flutter/hive_flutter.dart';
@@ -20,7 +21,6 @@ import '../../core/mode/content_mode_cubit.dart';
 import '../../core/models/watch_status.dart';
 import '../../core/tracker/tracker_hub.dart';
 import '../../core/notify/notification_service.dart';
-import '../../core/ui/global_messenger.dart';
 import '../../core/update/extension_auto_updater.dart';
 import '../../core/provider/cloudstream_provider.dart';
 import '../../core/provider/provider_manager.dart';
@@ -96,6 +96,7 @@ import 'home_screen_tv.dart';
 import 'search_screen.dart';
 import 'cubit/tracker_home_rows.dart' show releasedCount;
 import 'package:hutatsu/core/routing/app_routes.dart';
+import 'package:hutatsu/core/logging/error_reporting.dart';
 
 /// Provides the [HomeCubit] (which owns the three browse rows + the carousel's
 /// trending source) and kicks off the first load. The view itself stays
@@ -285,7 +286,7 @@ class _HomeViewState extends State<_HomeView> {
       _pendingContinue.remove(goneKey);
       if (!mounted) return;
       safeRebuild(this);
-      showGlobalSnack(
+      ErrorReporting.showError(
         reading != null
             ? "Couldn't remove from Continue Reading"
             : "Couldn't remove from Continue Watching",

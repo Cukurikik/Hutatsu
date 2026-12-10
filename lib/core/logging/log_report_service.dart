@@ -12,6 +12,7 @@ import '../mode/content_mode_cubit.dart';
 import '../repository/source_repository.dart';
 import '../zmode/zmode_prefs.dart';
 import 'app_logger.dart';
+import 'package:hutatsu/core/logging/error_reporting.dart';
 
 /// Sends the in-app diagnostic log to the intake Worker
 /// (`cloudflare/log-intake/`), which stores it and pings Discord.
@@ -67,7 +68,7 @@ class LogReportService {
       );
       return refOf(res.data);
     } catch (e) {
-      debugPrint('[logs] report upload failed: $e');
+      ErrorReporting.debug('[logs] report upload failed: $e');
       return null;
     }
   }

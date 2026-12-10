@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart' show debugPrint;
 
 import '../models/episode.dart';
 import '../models/home_section.dart';
@@ -6,9 +5,9 @@ import '../models/media_detail.dart';
 import '../models/media_item.dart';
 import '../playback/source_health_store.dart';
 import '../models/video_source.dart';
-import '../logging/app_logger.dart';
 import '../zmode/zmode_ids.dart';
 import 'catalogue_repository.dart';
+import 'package:hutatsu/core/logging/error_reporting.dart';
 
 /// Sits in front of both catalogues and forwards each call:
 ///
@@ -89,7 +88,7 @@ class CatalogueRouter implements CatalogueRepository {
     bool Function()? abandoned,
   }) {
     final via = ZmodeIds.isZ(url) ? 'metadata' : 'source';
-    AppLogger.instance.log('[detail] route $via url=$url sourceId=$sourceId');
+    ErrorReporting.info('[detail] route $via url=$url sourceId=$sourceId');
     return _forUrl(url).detail(
       url,
       category: category,
@@ -116,7 +115,7 @@ class CatalogueRouter implements CatalogueRepository {
     bool fast = false,
   }) {
     final via = ZmodeIds.isZ(episodeUrl) ? 'metadata' : 'source';
-    debugPrint(
+    ErrorReporting.debug(
       '[catalogue-router] sources · via=$via url=$episodeUrl '
       'sourceId=$sourceId fast=$fast',
     );

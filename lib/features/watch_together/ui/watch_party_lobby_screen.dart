@@ -9,6 +9,7 @@ import '../watch_together_controller.dart';
 import 'host_choosing_screen.dart';
 import '../../../l10n/l10n.dart';
 import 'package:hutatsu/core/routing/app_routes.dart';
+import 'package:hutatsu/core/logging/error_reporting.dart';
 
 /// Create/Join entry screen for Watch Party.
 ///
@@ -87,7 +88,7 @@ class _WatchPartyLobbyScreenState extends State<WatchPartyLobbyScreen> {
       // host() can throw inside _enter() AFTER the room was created — in that
       // case room != null and we still proceed to pop below. Only surface an
       // error (and stop) when the room was genuinely never created.
-      debugPrint('[watch-party] create failed: $e');
+      ErrorReporting.debug('[watch-party] create failed: $e');
       if (controller.room == null) {
         if (mounted) setState(() => _busy = false);
         messenger.showSnackBar(

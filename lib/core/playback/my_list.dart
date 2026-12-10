@@ -11,11 +11,11 @@ import '../di/injector.dart';
 import '../tracker/tracker_item_url.dart';
 import '../zmode/metadata_repository.dart';
 import '../zmode/zmode_ids.dart';
-import '../logging/app_logger.dart';
 import '../models/media_item.dart';
 import '../supabase/cloud_postgrest.dart';
 import '../supabase/supabase_service.dart';
 import '../profiles/profile_scope.dart';
+import 'package:hutatsu/core/logging/error_reporting.dart';
 
 /// Thin transport seam over the `mylist` cloud table, injectable so
 /// [MyListStore]'s pending-queue/pull-merge logic is unit-testable without a
@@ -472,10 +472,8 @@ class MyListStore {
     }
     revision.value++;
     if (uid == null) {
-      AppLogger.instance.log(
-        'mylist cloud remove skipped: no signed-in account',
-        level: 'W',
-      );
+      ErrorReporting.warning(
+        'mylist cloud remove skipped: no signed-in account');
       return;
     }
     try {
@@ -496,10 +494,8 @@ class MyListStore {
       // Cloud write failed (offline, or the backend is unreachable). The
       // local box already reflects the change; remember the unsynced write
       // so [retryPending] pushes it up once writes are available again.
-      AppLogger.instance.log(
-        'mylist cloud ${adding ? "add" : "remove"} failed: $e',
-        level: 'E',
-      );
+      ErrorReporting.error(
+        'mylist cloud ${adding ? "add" : "remove"} failed: $e');
       if (adding) {
         _markPending(k, profileId);
       } else {

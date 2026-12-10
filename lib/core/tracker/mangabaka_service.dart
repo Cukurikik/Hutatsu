@@ -16,6 +16,7 @@ import '../models/provider_info.dart';
 import '../models/watch_status.dart';
 import '../platform/apple_tv.dart';
 import 'tracker.dart';
+import 'package:hutatsu/core/logging/error_reporting.dart';
 
 /// MangaBaka tracker — **manga, manhwa, manhua AND novels**. No anime: the
 /// site has /manga, /manhwa, /manhua and /novel sections and nothing else, and
@@ -548,7 +549,7 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
           : await _series(id);
       final seriesTitle = '${series?['title'] ?? ''}';
       if (seriesTitle.isEmpty) {
-        debugPrint('[mb] entry $id still has no title; keys=${row.keys.toList()}');
+        ErrorReporting.debug('[mb] entry $id still has no title; keys=${row.keys.toList()}');
       }
       return TrackerEntry(
         trackerName: displayName,
@@ -712,7 +713,7 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
           validateStatus: (s) => s != null && s < 500,
         ),
       );
-      debugPrint('[mb] add $seriesId -> ${add.statusCode}');
+      ErrorReporting.debug('[mb] add $seriesId -> ${add.statusCode}');
     } catch (_) {
       // Best-effort, like every other tracker write.
     }

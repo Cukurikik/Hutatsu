@@ -11,7 +11,7 @@ import 'package:hutatsu/core/hive/source_icon_store.dart';
 import 'package:hutatsu/core/lnreader/novel_cloudflare.dart';
 
 import 'package:dio/dio.dart';
-import 'package:flutter/foundation.dart' show debugPrint, kDebugMode;
+import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/services.dart' show MethodChannel, rootBundle;
 import 'package:get_it/get_it.dart';
 import 'package:hive_flutter/hive_flutter.dart';
@@ -159,6 +159,7 @@ import '../../features/watch_together/watch_together_controller.dart';
 import '../cast/cast_controller.dart';
 import '../cast/cast_proxy.dart';
 import '../supabase/supabase_service.dart';
+import 'package:hutatsu/core/logging/error_reporting.dart';
 
 final GetIt sl = GetIt.instance;
 
@@ -187,7 +188,7 @@ Future<void> runDeferredAppleTvBootTasks() async {
   try {
     await task().timeout(const Duration(seconds: 30));
   } catch (e, st) {
-    debugPrint('[boot] tvOS deferred provider load failed: $e\n$st');
+    ErrorReporting.debug('[boot] tvOS deferred provider load failed: $e\n$st');
   } finally {
     tvosProvidersReady = true;
   }
@@ -1071,7 +1072,7 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
         }
       }
     } catch (e, st) {
-      debugPrint('[aniyomi] boot step failed (non-fatal): $e\n$st');
+      ErrorReporting.debug('[aniyomi] boot step failed (non-fatal): $e\n$st');
     }
   });
 
@@ -1156,7 +1157,7 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
         }
       }
     } catch (e, st) {
-      debugPrint('[mihon] boot step failed (non-fatal): $e\n$st');
+      ErrorReporting.debug('[mihon] boot step failed (non-fatal): $e\n$st');
     }
   });
 
@@ -1392,7 +1393,7 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
         }
       }
     } catch (e, st) {
-      debugPrint('[cloudstream] deferred load failed (non-fatal): $e\n$st');
+      ErrorReporting.debug('[cloudstream] deferred load failed (non-fatal): $e\n$st');
     }
   });
 }

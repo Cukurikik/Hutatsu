@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'package:hutatsu/core/hive/safe_box.dart';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:hive/hive.dart';
 
@@ -10,6 +9,7 @@ import '../di/injector.dart';
 import '../repository/source_repository.dart';
 import '../state/active_source_cubit.dart';
 import 'content_mode.dart';
+import 'package:hutatsu/core/logging/error_reporting.dart';
 
 /// App-wide content mode (anime | manga | novel), persisted across launches.
 /// Also remembers the active source separately per mode, so flipping to Manga
@@ -113,7 +113,7 @@ class ContentModeCubit extends Cubit<ContentMode> {
       _box
           .put('src.${outgoingMode.name}', outgoingSource)
           .catchError(
-            (e) => debugPrint(
+            (e) => ErrorReporting.debug(
               '[ContentModeCubit] failed to park $outgoingSource: $e',
             ),
       ),
@@ -122,7 +122,7 @@ class ContentModeCubit extends Cubit<ContentMode> {
       _box
           .put('mode', m.name)
           .catchError(
-            (e) => debugPrint(
+            (e) => ErrorReporting.debug(
               '[ContentModeCubit] failed to persist mode ${m.name}: $e',
             ),
       ),

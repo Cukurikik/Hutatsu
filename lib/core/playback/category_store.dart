@@ -10,6 +10,7 @@ import '../models/media_item.dart';
 import '../profiles/profile_scope.dart';
 import '../supabase/cloud_postgrest.dart';
 import '../supabase/supabase_service.dart';
+import 'package:hutatsu/core/logging/error_reporting.dart';
 
 /// One user-made category ("Persona", "Gym"). [id] is stable and never shown —
 /// renaming changes [name] only, so assignments survive a rename.
@@ -223,7 +224,7 @@ class CategoryStore {
       try {
         await op(r, uid);
       } catch (e) {
-        debugPrint('[categories] cloud push failed: $e');
+        ErrorReporting.debug('[categories] cloud push failed: $e');
       }
     }();
   }
@@ -480,7 +481,7 @@ class CategoryStore {
         profileId: _remoteProfileId(profileId),
       );
     } catch (e) {
-      debugPrint('[categories] cloud pull failed: $e');
+      ErrorReporting.debug('[categories] cloud pull failed: $e');
       return;
     }
 

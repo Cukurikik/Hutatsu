@@ -26,7 +26,6 @@ import '../../core/repository/source_repository.dart';
 import '../../core/zmode/playback_resolver.dart';
 import '../../core/tracker/tracker_hub.dart';
 import '../../core/playback/external_player.dart';
-import '../../core/logging/app_logger.dart';
 import 'phone_playback_launch.dart';
 import 'episode_player_route.dart';
 import 'in_app_mini_player.dart';
@@ -89,6 +88,7 @@ import 'color_profiles.dart';
 import 'shader_presets.dart';
 import '../../l10n/l10n.dart';
 import 'package:hutatsu/core/routing/app_routes.dart';
+import 'package:hutatsu/core/logging/error_reporting.dart';
 
 part 'player_cast_panel.dart';
 part 'player_overlays.dart';
@@ -727,14 +727,14 @@ class _PlayerScreenState extends State<PlayerScreen> {
   Future<void> _handleDeadEnd(String message) async {
     if (_handlingDeadEnd || !mounted) return;
     _handlingDeadEnd = true;
-    AppLogger.instance.log(
+    ErrorReporting.info(
       '[player-route] dead-end dialog open loading=${_c.state.loadingSources} '
       'error=${message.split('\n').first}',
     );
     final again = await showPlaybackDeadEnd(context, message);
     if (!mounted) return;
     _handlingDeadEnd = false;
-    AppLogger.instance.log(
+    ErrorReporting.info(
       '[player-route] dead-end dialog closed retry=$again',
     );
     if (again) {
@@ -824,7 +824,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
               );
             },
             onError: (Object error) {
-              AppLogger.instance.log(
+              ErrorReporting.info(
                 '[player] Orientation sensor unavailable: $error',
               );
             },
@@ -919,7 +919,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
       if (!mounted) return;
       if (bytes == null || bytes.isEmpty) {
         _ambientMisses++;
-        AppLogger.instance.log(
+        ErrorReporting.info(
           '[watch-ambient] frame missed (${_ambientMisses}x) — '
           'hw buffers often unreadable, stills carry the glow',
         );
@@ -932,7 +932,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
     } catch (e) {
       if (!mounted) return;
       _ambientMisses++;
-      AppLogger.instance.log('[watch-ambient] frame error: $e');
+      ErrorReporting.info('[watch-ambient] frame error: $e');
     }
   }
 
@@ -1443,7 +1443,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
         if (!mounted) return;
         final inPip = status == PiPStatus.enabled;
         if (inPip != _inPip) {
-          debugPrint(
+          ErrorReporting.debug(
             '[pip] ${inPip ? 'entered' : 'left'} · '
             'ep=${_c.state.currentIndex} '
             'pos=${_c.player.state.position.inSeconds}s',
@@ -1742,7 +1742,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
       }
       _leavePlayer();
     } catch (e, st) {
-      AppLogger.instance.logError(e, st);
+      ErrorReporting.logError(e, st);
       if (await _recoverUnavailableNative()) return;
       if (!mounted) return;
       Navigator.of(context).maybePop();
@@ -2289,7 +2289,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
     _minimizeRequests.dispose();
     _orientationTurns?.cancel();
     if (_remoteHook != null) TvRemotePlayers.unregister(_remoteHook!);
-    AppLogger.instance.log(
+    ErrorReporting.info(
       '[player-route] dispose ready=$_ready '
       'loading=${_ready ? _c.state.loadingSources : 'uninitialized'} '
       'active=${_ready ? _c.state.active?.label ?? _c.state.active?.url : 'none'} '
@@ -5406,7 +5406,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
           !_supportsMinimize &&
           sl<PlaybackPrefs>().closeConfirmation == 'direct',
       onPopInvokedWithResult: (didPop, _) {
-        AppLogger.instance.log(
+        ErrorReporting.info(
           '[player-route] pop didPop=$didPop loading=${_c.state.loadingSources} '
           'closeMode=${sl<PlaybackPrefs>().closeConfirmation} '
           'deadEnd=$_handlingDeadEnd',

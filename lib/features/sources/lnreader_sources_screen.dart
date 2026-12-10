@@ -3,7 +3,6 @@ import 'package:hive/hive.dart';
 import 'package:hutatsu/core/hive/safe_box.dart';
 
 import '../../core/profiles/profile_sources.dart';
-import '../../core/ui/global_messenger.dart';
 import '../../core/di/injector.dart';
 import '../../core/ui/source_icon_tile.dart';
 import '../../core/lnreader/lnreader_extension_service.dart';
@@ -19,6 +18,7 @@ import 'sources_search_field.dart';
 import 'sources_ui.dart';
 import '../../core/update/update_service.dart';
 import '../../l10n/l10n.dart';
+import 'package:hutatsu/core/logging/error_reporting.dart';
 
 /// Hive box name for persisted LNReader repo index URLs — the novel twin of
 /// `kMihonReposBoxName` (`lib/features/sources/mihon_repo_tab.dart`).
@@ -199,7 +199,7 @@ class _LnReaderSourcesScreenState extends State<LnReaderSourcesScreen> {
         ? sl<ProfileSources>()
         : null;
     if (owners != null && owners.isLocked) {
-      showGlobalSnack(SourcesLockedException.message);
+      ErrorReporting.showError(SourcesLockedException.message);
       return;
     }
     final existed = box.values.contains(url);
@@ -229,7 +229,7 @@ class _LnReaderSourcesScreenState extends State<LnReaderSourcesScreen> {
         ? sl<ProfileSources>()
         : null;
     if (owners != null && owners.isLocked) {
-      showGlobalSnack(SourcesLockedException.message);
+      ErrorReporting.showError(SourcesLockedException.message);
       return;
     }
     // Only this profile's copy goes; the repo is dropped when nobody has it.

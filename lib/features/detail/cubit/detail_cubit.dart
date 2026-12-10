@@ -7,7 +7,6 @@ import '../../../core/provider/provider_manager.dart';
 import '../../../core/error/exceptions.dart';
 import '../../../core/anilist/anilist_network_policy.dart';
 import '../../../core/error/network_failure.dart';
-import '../../../core/logging/app_logger.dart';
 import '../../../core/lnreader/novel_cloudflare.dart';
 import '../../../core/metadata/episode_metadata_service.dart';
 import '../../../core/metadata/metadata_enrichment.dart';
@@ -24,6 +23,7 @@ import '../../../core/zmode/metadata_repository.dart';
 import '../../../core/zmode/season_chain.dart';
 import '../../../core/zmode/zmode_ids.dart';
 import '../../../core/zmode/metadata_provider_prefs.dart';
+import 'package:hutatsu/core/logging/error_reporting.dart';
 
 export '../../../core/models/episode_title.dart'
     show cleanTitle, carryEpisodeDisplayMeta;
@@ -245,7 +245,7 @@ class DetailCubit extends Cubit<DetailState> {
   }
 
   void _log(String msg, {String level = 'I'}) =>
-      AppLogger.instance.log('[detail] $msg', level: level);
+      ErrorReporting.log('[detail] $msg', level: level);
 
   /// Initial fetch. Emits loading then success/error for the current
   /// [DetailState.category] (the per-title remembered choice, else 'sub').
@@ -353,7 +353,7 @@ class DetailCubit extends Cubit<DetailState> {
         '${sw.elapsedMilliseconds}ms: $e',
         level: 'E',
       );
-      AppLogger.instance.logError(e, st);
+      ErrorReporting.logError(e, st);
       emit(state.copyWith(
         status: DetailStatus.error,
         error: limited != null
@@ -447,7 +447,7 @@ class DetailCubit extends Cubit<DetailState> {
       emit(state.copyWith(cloudflareUrl: e.url, episodesLoading: false));
     } catch (e, st) {
       _log('refresh failed ${sw.elapsedMilliseconds}ms: $e', level: 'E');
-      AppLogger.instance.logError(e, st);
+      ErrorReporting.logError(e, st);
       // Keep what's on screen — a failed pull shouldn't blank the page. The
       // skeleton must still come down though: onPartial may have armed it,
       // and nothing else would ever turn it off.
@@ -815,7 +815,7 @@ class DetailCubit extends Cubit<DetailState> {
     } catch (e, st) {
       if (stale()) return true;
       _log('episode version switch failed: $e', level: 'W');
-      AppLogger.instance.logError(e, st);
+      ErrorReporting.logError(e, st);
       return false;
     } finally {
       _switchingCategory = false;

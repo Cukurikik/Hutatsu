@@ -7,6 +7,7 @@ import 'package:hutatsu/core/hive/safe_box.dart';
 
 import '../supabase/cloud_postgrest.dart';
 import '../supabase/supabase_service.dart';
+import 'package:hutatsu/core/logging/error_reporting.dart';
 
 /// How a series group picks its grid cover.
 enum SeriesCoverMode { auto, entry, custom }
@@ -138,7 +139,7 @@ class SeriesGroupStore {
       try {
         await op(r, uid);
       } catch (e) {
-        debugPrint('[series_groups] cloud push failed: $e');
+        ErrorReporting.debug('[series_groups] cloud push failed: $e');
       }
     }();
   }
@@ -416,7 +417,7 @@ class SeriesGroupStore {
       try {
         await r.upsertGroup(_rowFor(uid, g));
       } catch (e) {
-        debugPrint('[series_groups] cloud push failed: $e');
+        ErrorReporting.debug('[series_groups] cloud push failed: $e');
       }
     }
   }
@@ -428,7 +429,7 @@ class SeriesGroupStore {
     try {
       rows = await r.groupsFor(uid);
     } catch (e) {
-      debugPrint('[series_groups] cloud pull failed: $e');
+      ErrorReporting.debug('[series_groups] cloud pull failed: $e');
       return;
     }
     final groups = <SeriesGroup>[];

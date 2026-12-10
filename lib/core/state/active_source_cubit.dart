@@ -1,7 +1,7 @@
-import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:hutatsu/core/hive/safe_box.dart';
 import 'package:hive/hive.dart';
+import 'package:hutatsu/core/logging/error_reporting.dart';
 
 /// Holds the id of the currently-active content source (e.g. 'allanime',
 /// 'netmirror_pv') and **persists** it so the user's pick survives restarts.
@@ -35,13 +35,13 @@ class ActiveSourceCubit extends Cubit<String> {
     if (saved != null &&
         saved.isNotEmpty &&
         (valid == null || valid.contains(saved))) {
-      debugPrint(
+      ErrorReporting.debug(
         '[active-source] _restore · saved="$saved" → kept '
         '(valid=${valid?.length ?? "any"})',
       );
       return saved;
     }
-    debugPrint(
+    ErrorReporting.debug(
       '[active-source] _restore · saved="$saved" → fallback="$fallback" '
       '(valid=${valid?.length ?? "any"} validSet=${valid?.take(5).toList()})',
     );
@@ -64,17 +64,17 @@ class ActiveSourceCubit extends Cubit<String> {
   bool reapplySaved(bool Function(String id) isNowValid) {
     final saved = _box?.get(_key) as String?;
     if (saved == null || saved.isEmpty || saved == state) {
-      debugPrint(
+      ErrorReporting.debug(
         '[active-source] reapplySaved · skip '
         '(saved="$saved" current="$state" same=${saved == state})',
       );
       return false;
     }
     if (!isNowValid(saved)) {
-      debugPrint('[active-source] reapplySaved · "$saved" not yet valid');
+      ErrorReporting.debug('[active-source] reapplySaved · "$saved" not yet valid');
       return false;
     }
-    debugPrint('[active-source] reapplySaved · "$saved" → applied');
+    ErrorReporting.debug('[active-source] reapplySaved · "$saved" → applied');
     emit(saved);
     return true;
   }

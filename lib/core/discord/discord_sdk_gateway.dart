@@ -7,6 +7,7 @@ import '../platform/apple_tv.dart';
 import 'discord_config.dart';
 import 'discord_gateway.dart';
 import 'discord_presence.dart';
+import 'package:hutatsu/core/logging/error_reporting.dart';
 
 bool get supportsNativeDiscordPresence =>
     !kIsWeb &&
@@ -38,7 +39,7 @@ class DiscordSdkGateway extends DiscordGateway {
       if (call.method == 'authFailed') {
         await onAuthFailure?.call();
       } else {
-        debugPrint('[discord] SDK ${call.method}: ${call.arguments}');
+        ErrorReporting.debug('[discord] SDK ${call.method}: ${call.arguments}');
       }
     });
     unawaited(_start());
@@ -60,9 +61,9 @@ class DiscordSdkGateway extends DiscordGateway {
       await _channel.invokeMethod<void>(method, arguments);
       return true;
     } on PlatformException catch (e) {
-      debugPrint('[discord] SDK $method failed: ${e.code}');
+      ErrorReporting.debug('[discord] SDK $method failed: ${e.code}');
     } on MissingPluginException {
-      debugPrint('[discord] SDK unavailable on this build');
+      ErrorReporting.debug('[discord] SDK unavailable on this build');
     }
     return false;
   }

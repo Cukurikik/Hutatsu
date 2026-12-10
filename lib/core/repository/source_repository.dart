@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:flutter/foundation.dart' show debugPrint, visibleForTesting;
+import 'package:flutter/foundation.dart' show visibleForTesting;
 
 import '../aniyomi/aniyomi_filters.dart';
 import '../aniyomi/aniyomi_provider.dart';
@@ -11,7 +11,6 @@ import '../mangayomi/mangayomi_provider.dart';
 import '../di/injector.dart';
 import '../download/chapter_download.dart';
 import '../download/chapter_download_store.dart';
-import '../logging/app_logger.dart';
 import '../mihon/mihon_filters.dart';
 import '../mihon/mihon_manager.dart';
 import '../mihon/mihon_provider.dart';
@@ -38,6 +37,7 @@ import '../stremio/stremio_provider.dart';
 import '../stremio/stremio_ref.dart';
 import 'catalogue_repository.dart';
 import 'source_domain_overrides.dart';
+import 'package:hutatsu/core/logging/error_reporting.dart';
 
 /// Facade over the active provider runtime for the UI layer.
 /// The active source is driven by [activeSource] so callers can switch at
@@ -284,7 +284,7 @@ class SourceRepository implements CatalogueRepository {
 
     final merged = [...raw, ...registryOnly];
     final named = _named(merged);
-    debugPrint(
+    ErrorReporting.debug(
       '[source-repo] pickableSources · '
       'js=${_manager.all.length} cs=${_csManager.enabled.length} '
       'ani=${_aniManager.all.length} mihon=${_mihonManager.all.length} '
@@ -613,7 +613,7 @@ class SourceRepository implements CatalogueRepository {
     try {
       return await sl<ProviderRegistry>().ensureRuntimeLoaded(sourceId);
     } catch (e) {
-      debugPrint('[source-repo] ensureSourceLoaded failed for $sourceId: $e');
+      ErrorReporting.debug('[source-repo] ensureSourceLoaded failed for $sourceId: $e');
       return false;
     }
   }
@@ -969,7 +969,7 @@ class SourceRepository implements CatalogueRepository {
   }) async {
     final sw = Stopwatch()..start();
     final sid = sourceId ?? _active.state;
-    AppLogger.instance.log(
+    ErrorReporting.info(
       '[detail] source fetch start sourceId=$sid url=$url',
     );
     try {
@@ -980,7 +980,7 @@ class SourceRepository implements CatalogueRepository {
       final d = p is JsProvider
           ? await p.getDetail(url, category: category, abandoned: abandoned)
           : await p.getDetail(url, category: category);
-      AppLogger.instance.log(
+      ErrorReporting.info(
         '[detail] source fetch done title="${d.title}" eps=${d.episodes.length} '
         '${sw.elapsedMilliseconds}ms',
       );
@@ -989,11 +989,9 @@ class SourceRepository implements CatalogueRepository {
       final ordered = normalizeEpisodeOrder(d.episodes);
       return identical(ordered, d.episodes) ? d : d.copyWith(episodes: ordered);
     } catch (e, st) {
-      AppLogger.instance.log(
-        '[detail] source fetch failed ${sw.elapsedMilliseconds}ms: $e',
-        level: 'E',
-      );
-      AppLogger.instance.logError(e, st);
+      ErrorReporting.error(
+        '[detail] source fetch failed ${sw.elapsedMilliseconds}ms: $e');
+      ErrorReporting.logError(e, st);
       rethrow;
     }
   }
@@ -1161,7 +1159,7 @@ class SourceRepository implements CatalogueRepository {
     // The reader shows a spinner for exactly this long, and until now nothing
     // recorded it — so "it was black for a few seconds" was unanswerable from
     // a shared log. Cheap, and the number is the whole diagnosis.
-    debugPrint('[reader] ${fetched.length} pages in ${ms}ms · $chapterUrl');
+    ErrorReporting.debug('[reader] ${fetched.length} pages in ${ms}ms · $chapterUrl');
     if (fetched.isNotEmpty) _rememberPages(key, fetched);
     return fetched;
   }
@@ -1283,7 +1281,7 @@ class SourceRepository implements CatalogueRepository {
     // Logged because there is otherwise no way to tell a working reload from a
     // no-op: the caches are in-memory, and a reload that cleared nothing looks
     // exactly like one that cleared everything.
-    AppLogger.instance.log(
+    ErrorReporting.info(
       '[links] invalidate ${_short(episodeUrl)} '
       'resolved=${hadResolved ? "cleared" : "none"} '
       'prefetch=${hadPrefetch

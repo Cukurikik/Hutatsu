@@ -7,6 +7,7 @@ import '../theme/app_colors.dart';
 import '../theme/app_text.dart';
 import '../tracker/tracker.dart';
 import 'global_messenger.dart';
+import 'package:hutatsu/core/logging/error_reporting.dart';
 
 /// Ask for a name and create it on AniList. Returns the new full set of list
 /// names, or null when cancelled or the write failed.
@@ -50,7 +51,7 @@ Future<List<String>?> _promptNewList(
   );
   if (name == null || name.trim().isEmpty) return null;
   final next = await service.createCustomList(name, kind: kind);
-  if (next == null) showGlobalSnack("Couldn't create the list on AniList");
+  if (next == null) ErrorReporting.showError("Couldn't create the list on AniList");
   return next;
 }
 

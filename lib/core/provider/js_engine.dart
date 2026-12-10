@@ -8,6 +8,7 @@ import 'package:flutter_js/flutter_js.dart';
 
 import '../error/exceptions.dart';
 import 'js_bootstrap.dart';
+import 'package:hutatsu/core/logging/error_reporting.dart';
 
 /// The four channels the bootstrap talks back on.
 const List<String> kJsChannels = ['fetch', 'console', 'crypto', 'timer'];
@@ -202,7 +203,7 @@ void _jsIsolateMain(List<Object?> args) {
         } catch (e) {
           // A payload that will not encode would otherwise take the whole
           // message with it, and the JS promise waiting on it would hang.
-          debugPrint('[js-isolate] dropped a $channel message: $e');
+          ErrorReporting.debug('[js-isolate] dropped a $channel message: $e');
         }
       },
     );
@@ -221,7 +222,7 @@ void _jsIsolateMain(List<Object?> args) {
         } catch (e) {
           // Not routed through the console channel: that one carries a JSON
           // payload the host decodes, and a bare string would be swallowed.
-          debugPrint('[js-isolate] post failed: $e');
+          ErrorReporting.debug('[js-isolate] post failed: $e');
         }
       case 'eval':
         // Every branch must answer. A throw here would leave the caller's
@@ -331,7 +332,7 @@ class _IsolateEngine implements JsEngine {
     }
     // Isolate.spawn's onError delivers [error, stackTrace] as a plain list.
     if (msg is List) {
-      debugPrint('[js-isolate] uncaught: ${msg.first}');
+      ErrorReporting.debug('[js-isolate] uncaught: ${msg.first}');
       return;
     }
     final m = msg as Map;

@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
 
 import '../provider/link_patience.dart';
 import '../models/episode.dart';
@@ -18,6 +17,7 @@ import 'source_order_prefs.dart';
 import 'source_score_store.dart';
 import 'zmode_ids.dart';
 import 'zmode_source_prefs.dart';
+import 'package:hutatsu/core/logging/error_reporting.dart';
 
 /// Why one source did not end the sweep. Recorded for every candidate so a
 /// failure can say what actually happened instead of "no source has this".
@@ -349,7 +349,7 @@ class PlaybackResolver {
     (_unplayable[key] ??= <String>{}).add(sourceId);
     _winners.remove(key);
     _noSource.remove(key);
-    debugPrint(
+    ErrorReporting.debug(
       '[playback] markSourceUnplayable · $sourceId for $zmEpisodeUrl '
       '($category) — ${_unplayable[key]!.length} now excluded',
     );
@@ -440,7 +440,7 @@ class PlaybackResolver {
     final miss = _noSource[flightKey];
     if (miss != null) {
       if (DateTime.now().difference(miss.at) < noSourceCooldown) {
-        debugPrint(
+        ErrorReporting.debug(
           '[playback] resolveForPlayback · $zmEpisodeUrl → no source '
           '(remembered, skipping the sweep)',
         );
@@ -745,7 +745,7 @@ class PlaybackResolver {
       // the same short-lived memory so the next tap answers instantly.
       final blocked = _matcher.cfBlockedUrl(p.show.kind);
       if (blocked != null && !hadTitleMatch) {
-        debugPrint(
+        ErrorReporting.debug(
           '[playback] resolveProgressive · CF blocked for kind=${p.show.kind} '
           'url=$blocked',
         );
@@ -800,15 +800,15 @@ class PlaybackResolver {
     final abortFuture = _abortSignal.future.then<_Attempt?>((_) => null);
     final p = ZmodeIds.parseEpisode(zmEpisodeUrl);
     if (p == null) {
-      debugPrint('[playback] _resolve → ArgumentError: not a zm episode url');
+      ErrorReporting.debug('[playback] _resolve → ArgumentError: not a zm episode url');
       throw ArgumentError('not a metadata episode url: $zmEpisodeUrl');
     }
-    debugPrint(
+    ErrorReporting.debug(
       '[playback] _resolve · url=$zmEpisodeUrl episode=${p.episode} '
       'show=${p.show.kind}/${p.show.id} fast=$fast',
     );
     final t = await _titleLookup(p.show);
-    debugPrint(
+    ErrorReporting.debug(
       '[playback] _resolve · titleLookup → "${t.title}" '
       '(alt="${t.alt}" malId=${t.malId})',
     );
@@ -817,12 +817,12 @@ class PlaybackResolver {
     // the sweep below.
     final pinned = _matcher.pinnedSource(p.show);
     final ordered = _orderedCandidates(p.show);
-    debugPrint(
+    ErrorReporting.debug(
       '[playback] _resolve · ${ordered.length} ordered candidates '
       '(${ordered.join(", ")})',
     );
     if (ordered.isEmpty) {
-      debugPrint('[playback] _resolve → NoSourceMatch (no candidates)');
+      ErrorReporting.debug('[playback] _resolve → NoSourceMatch (no candidates)');
       throw NoSourceMatch(p.show);
     }
 
@@ -843,7 +843,7 @@ class PlaybackResolver {
     // try/catch is still per candidate, so one source throwing ("no sources in
     // response") or hanging cannot kill the others.
     Future<_Attempt?> ask(String sourceId) async {
-      debugPrint('[playback] _resolve · trying $sourceId');
+      ErrorReporting.debug('[playback] _resolve · trying $sourceId');
       _Attempt? attempt;
       final budget = _budgetFor(sourceId, chosen);
       try {
@@ -878,13 +878,13 @@ class PlaybackResolver {
       } on TimeoutException {
         _overBudget[sourceId] = DateTime.now();
         note(sourceId, SweepReason.timedOut);
-        debugPrint(
+        ErrorReporting.debug(
           '[playback] _resolve · $sourceId → over ${budget.inSeconds}s '
           'budget, skipping it for ${overBudgetCooldown.inMinutes}m',
         );
       } catch (e) {
         note(sourceId, SweepReason.failed);
-        debugPrint(
+        ErrorReporting.debug(
           '[playback] _resolve · $sourceId → error during resolution: $e',
         );
       }
@@ -917,7 +917,7 @@ class PlaybackResolver {
       // leaving stops the NEXT wave, not this one. That is the same bargain as
       // before, just measured in threes.
       if (accept == null && gen != _sweepGen) {
-        debugPrint(
+        ErrorReporting.debug(
           '[playback] _resolve · abandoned before source wave — '
           'the viewer left',
         );
@@ -934,19 +934,19 @@ class PlaybackResolver {
         // them back a second time is how "every source failed (tried 1)"
         // happened with twenty more sources sitting untouched.
         if (dead.contains(sourceId)) {
-          debugPrint(
+          ErrorReporting.debug(
             '[playback] _resolve · skip $sourceId (its links did not play)',
           );
           note(sourceId, SweepReason.streamsDead);
           continue;
         }
         if (CfSolveNeeded.sourceFlagged(sourceId)) {
-          debugPrint('[playback] _resolve · skip $sourceId (CF blocked)');
+          ErrorReporting.debug('[playback] _resolve · skip $sourceId (CF blocked)');
           note(sourceId, SweepReason.cloudflare);
           continue;
         }
         if (_health.isSkippable(sourceId)) {
-          debugPrint('[playback] _resolve · skip $sourceId (unhealthy)');
+          ErrorReporting.debug('[playback] _resolve · skip $sourceId (unhealthy)');
           note(sourceId, SweepReason.unhealthy);
           continue;
         }
@@ -954,7 +954,7 @@ class PlaybackResolver {
         // timeout: they asked for it, so it gets tried (and may fail) each time.
         if (sourceId != _matcher.pinnedSource(p.show) &&
             _recentlyOverBudget(sourceId)) {
-          debugPrint(
+          ErrorReporting.debug(
             '[playback] _resolve · skip $sourceId (over budget recently)',
           );
           note(sourceId, SweepReason.cooldown);
@@ -974,7 +974,7 @@ class PlaybackResolver {
       // loop would then fall through to the bottom and report "nothing has
       // this episode", which is not what happened. The viewer left.
       if (accept == null && gen != _sweepGen) {
-        debugPrint(
+        ErrorReporting.debug(
           '[playback] _resolve · abandoned mid source wave — '
           'the viewer left',
         );
@@ -998,7 +998,7 @@ class PlaybackResolver {
           // gen check first: the viewer LEAVING is not the pin failing, and the
           // top of the loop still has to throw PlaybackAborted for it.
           if (accept == null && sourceId == pinned && gen == _sweepGen) {
-            debugPrint(
+            ErrorReporting.debug(
               '[playback] _resolve · $sourceId was pinned by hand and did not '
               'answer — not substituting another source',
             );
@@ -1016,7 +1016,7 @@ class PlaybackResolver {
         // walks every candidate — the alternative was re-running the whole
         // sweep per rejected source, which is quadratic and froze the app.
         if (accept != null && !accept(attempt.streams)) {
-          debugPrint(
+          ErrorReporting.debug(
             '[playback] _resolve · ${attempt.match.sourceId} answered but the '
             'caller rejected its streams — next candidate',
           );
@@ -1054,7 +1054,7 @@ class PlaybackResolver {
           await _store.rememberLastPlayed(p.show, attempt.match.sourceId);
           await _scores?.bump(attempt.match.sourceId);
         }
-        debugPrint(
+        ErrorReporting.debug(
           '[playback] $zmEpisodeUrl -> ${attempt.match.sourceId} '
           '(${attempt.streams.length} streams)',
         );
@@ -1070,7 +1070,7 @@ class PlaybackResolver {
 
     final blocked = _matcher.cfBlockedUrl(p.show.kind);
     if (blocked != null && !hadTitleMatch) {
-      debugPrint(
+      ErrorReporting.debug(
         '[playback] _resolve · CF blocked for kind=${p.show.kind} '
         'url=$blocked',
       );
@@ -1083,7 +1083,7 @@ class PlaybackResolver {
       hadTitleMatch: hadTitleMatch,
     );
     if (hadTitleMatch) {
-      debugPrint(
+      ErrorReporting.debug(
         '[playback] _resolve → EpisodeNotAvailable '
         '(hadTitleMatch=true, episode=${p.episode})',
       );
@@ -1094,7 +1094,7 @@ class PlaybackResolver {
         outcomes: outcomes,
       );
     }
-    debugPrint(
+    ErrorReporting.debug(
       '[playback] _resolve → NoSourceMatch · '
       '${sweepFailureDetail(outcomes) ?? "every source answered"}',
     );
@@ -1180,7 +1180,7 @@ class PlaybackResolver {
     final clearedBudget = _overBudget.isNotEmpty;
     if (clearedBudget) _overBudget.clear();
     if (winners.isNotEmpty || misses.isNotEmpty || clearedBudget) {
-      debugPrint(
+      ErrorReporting.debug(
         '[playback] invalidateWinner · $zmEpisodeUrl '
         '(${winners.length} winner(s), ${misses.length} miss(es)'
         '${clearedBudget ? ', over-budget cleared' : ''})',
@@ -1223,7 +1223,7 @@ class PlaybackResolver {
         misses.isNotEmpty ||
         flights.isNotEmpty ||
         clearedBudget) {
-      debugPrint(
+      ErrorReporting.debug(
         '[playback] invalidateShow · $prefix '
         '(${winners.length} winner(s), ${misses.length} miss(es)'
         '${clearedBudget ? ', over-budget cleared' : ''})',
@@ -1299,7 +1299,7 @@ class PlaybackResolver {
       final all = _orderedCandidates(
         p.show,
       ).where((id) => !skip.contains(id)).toList();
-      debugPrint(
+      ErrorReporting.debug(
         '[probe] ── pass start · ${all.length} to ask · '
         'up to ${wallClock.inSeconds}s',
       );
@@ -1346,7 +1346,7 @@ class PlaybackResolver {
         } catch (e) {
           how = 'error: $e';
         }
-        debugPrint('[probe] $sourceId → $how (${sw.elapsedMilliseconds}ms)');
+        ErrorReporting.debug('[probe] $sourceId → $how (${sw.elapsedMilliseconds}ms)');
         final timedOut = how == 'timeout';
         if (!out.isClosed) {
           out.add(
@@ -1414,7 +1414,7 @@ class PlaybackResolver {
           // The remaining JS sources are left UNASKED rather than reported as
           // misses, and "Keep checking" retries them once the runtime is free.
           if (timedOut) {
-            debugPrint(
+            ErrorReporting.debug(
               '[probe] JS lane stopped — runtime busy after $id timed out',
             );
             return;
@@ -1456,7 +1456,7 @@ class PlaybackResolver {
     final t = await _titleLookup(p.show);
     final (match, ep) = await _hasEpisode(p, sourceId, t, category: category);
     if (match == null || ep == null) {
-      debugPrint('[playback] sourcesFrom · $sourceId has no ep ${p.episode}');
+      ErrorReporting.debug('[playback] sourcesFrom · $sourceId has no ep ${p.episode}');
       return const [];
     }
     return _sources.sources(ep.url, sourceId: match.sourceId, fast: fast);
@@ -1564,7 +1564,7 @@ class PlaybackResolver {
       malId: t.malId,
     );
     if (match == null) {
-      debugPrint('[playback] _resolve · $sourceId → no title match');
+      ErrorReporting.debug('[playback] _resolve · $sourceId → no title match');
       onMiss(SweepReason.noTitleMatch);
       return null;
     }
@@ -1579,7 +1579,7 @@ class PlaybackResolver {
       p.episode,
     );
     if (srcEp == null) {
-      debugPrint(
+      ErrorReporting.debug(
         '[playback] _resolve · $sourceId → episode ${p.episode} not found',
       );
       onMiss(SweepReason.episodeMissing);
@@ -1592,7 +1592,7 @@ class PlaybackResolver {
       fast: fast,
     );
     if (streams.isEmpty) {
-      debugPrint(
+      ErrorReporting.debug(
         '[playback] _resolve · $sourceId → 0 streams for ep ${p.episode}',
       );
       onMiss(SweepReason.noStreams);

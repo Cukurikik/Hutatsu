@@ -14,6 +14,7 @@ import '../../core/theme/app_colors.dart';
 import '../auth/auth_cubit.dart';
 import 'onboarding_pages.dart';
 import 'onboarding_screen_tv.dart';
+import 'package:hutatsu/core/logging/error_reporting.dart';
 
 /// First-run flag, stored in the shared 'app_prefs' Hive box (opened during
 /// [initDependencies]). True once the user has completed onboarding.
@@ -229,7 +230,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     try {
       await _markOnboarded();
     } catch (e) {
-      debugPrint('[onboarding] could not save the done flag: $e');
+      ErrorReporting.debug('[onboarding] could not save the done flag: $e');
     }
     if (mounted) widget.onDone();
   }

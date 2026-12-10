@@ -6,6 +6,7 @@ import 'package:hutatsu/core/translation/plain_text_translation_service.dart';
 
 import 'manga_page_translation_models.dart';
 import 'manga_translation_credential_store.dart';
+import 'package:hutatsu/core/logging/error_reporting.dart';
 
 typedef MangaOnlineTextTranslator =
     Future<String> Function(
@@ -368,7 +369,7 @@ class MangaOnlineTranslationService {
       '${value[0].toUpperCase()}${value.substring(1)}';
 
   static void _debugDiagnosticLogger(String message) {
-    if (kDebugMode) debugPrint('[MangaTranslation] $message');
+    if (kDebugMode) ErrorReporting.debug('[MangaTranslation] $message');
   }
 
   static Dio _createDio() => Dio(

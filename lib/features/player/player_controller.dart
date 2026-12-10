@@ -17,7 +17,6 @@ import '../../core/di/injector.dart';
 import '../../core/discord/discord_presence.dart';
 import '../../core/discord/discord_rpc.dart';
 import '../../core/share/share_link.dart';
-import '../../core/logging/app_logger.dart';
 import '../../core/metadata/episode_metadata_service.dart';
 import '../../core/tracker/tracker_hub.dart';
 import '../../core/tracker/simkl_playback_session.dart';
@@ -59,6 +58,7 @@ import 'subtitle_style.dart' show libassOutline;
 import 'player_lifecycle.dart';
 import 'playback_failover.dart';
 import 'player_engine_fallback.dart';
+import 'package:hutatsu/core/logging/error_reporting.dart';
 
 /// The mpv video output (renderer) to create the player with, from the user's
 /// Video renderer setting.
@@ -604,13 +604,13 @@ class PlayerCubit extends Cubit<PlayerState> {
       final dir = await getTemporaryDirectory();
       final f = File('${dir.path}/zg_master_${s.url.hashCode}.m3u8');
       await f.writeAsString(text);
-      debugPrint(
+      ErrorReporting.debug(
         '[audio] ${auds.length} tracks in master, opening with '
         '${pick.lang.isEmpty ? pick.name : pick.lang} only',
       );
       return f.path;
     } catch (e) {
-      debugPrint('[audio] master trim skipped, opening as-is: $e');
+      ErrorReporting.debug('[audio] master trim skipped, opening as-is: $e');
       return null;
     }
   }
@@ -1564,7 +1564,7 @@ class PlayerCubit extends Cubit<PlayerState> {
     try {
       await player.setVideoTrack(t);
     } catch (e) {
-      debugPrint('[quality] setVideoTrack failed: $e');
+      ErrorReporting.debug('[quality] setVideoTrack failed: $e');
     }
   }
 
@@ -1654,7 +1654,7 @@ class PlayerCubit extends Cubit<PlayerState> {
       try {
         await sl<TitlePrefsStore>().setAudioTrack(sourceId, url, pref);
       } catch (_) {
-        debugPrint('[player] Could not save audio preference');
+        ErrorReporting.debug('[player] Could not save audio preference');
       }
     }
     if (isClosed || generation != _gen) return;
@@ -1714,7 +1714,7 @@ class PlayerCubit extends Cubit<PlayerState> {
           await sl<PlaybackPrefs>().setSubtitlePreference(preference);
           await _rememberSubtitleChoice(preference);
         } catch (_) {
-          debugPrint('[player] Could not save subtitle preference');
+          ErrorReporting.debug('[player] Could not save subtitle preference');
         }
       }
       if (!current()) return;
@@ -2720,7 +2720,7 @@ class PlayerCubit extends Cubit<PlayerState> {
       // Once per candidate. Kept because this line (plus the status below)
       // is what identified a DASH stream being fed to an HLS-only parser —
       // reading the code twice had produced two wrong answers.
-      debugPrint(
+      ErrorReporting.debug(
         '[quality] candidate=${candidate.label ?? candidate.url} '
         'container=${candidate.container.name} sniff=${entry.sniff}',
       );
@@ -2730,7 +2730,7 @@ class PlayerCubit extends Cubit<PlayerState> {
         _dio,
         sniff: entry.sniff,
       );
-      debugPrint(
+      ErrorReporting.debug(
         '[quality] variants=${vs.length} '
         '${vs.map((v) => v.quality).join(",")}',
       );
@@ -3240,7 +3240,7 @@ class PlayerCubit extends Cubit<PlayerState> {
   /// Try the next source after the current one fails (dead/DRM/unsupported),
   /// preserving the live position and the audio kind.
   Future<void> _onPlaybackError(String e) async {
-    debugPrint('[player] error: $e');
+    ErrorReporting.debug('[player] error: $e');
     if (_softwareDecodeRetryInProgress) {
       if (isCurrentSoftwareDecoderRetry(
         retryGeneration: _softwareDecodeRetryGeneration ?? -1,
@@ -3440,7 +3440,7 @@ class PlayerCubit extends Cubit<PlayerState> {
     // open is reported as-is instead of hunting online mirrors for a file
     // the viewer asked to play offline.
     if (_openedLocalFile) {
-      debugPrint(
+      ErrorReporting.debug(
         '[player] source failover · local file failed — not substituting '
         'a network source',
       );
@@ -3462,7 +3462,7 @@ class PlayerCubit extends Cubit<PlayerState> {
     if (canonical != null && sl.isRegistered<SourceMatcher>()) {
       final pinned = sl<SourceMatcher>().pinnedSource(canonical);
       if (pinned != null) {
-        debugPrint(
+        ErrorReporting.debug(
           '[player] source failover · $pinned is pinned by hand — not '
           'substituting another source',
         );
@@ -3472,7 +3472,7 @@ class PlayerCubit extends Cubit<PlayerState> {
     // Bounded. Each hop is a real scrape, and a library where nothing plays
     // should say so rather than walk thirty sources one dead link at a time.
     if (_sourceHops >= _maxSourceHops) {
-      debugPrint('[player] source failover · stopping after $_sourceHops hops');
+      ErrorReporting.debug('[player] source failover · stopping after $_sourceHops hops');
       return false;
     }
     final epUrl = _episodeUrl(currentEpisode);
@@ -3508,7 +3508,7 @@ class PlayerCubit extends Cubit<PlayerState> {
     } catch (e) {
       // A sweep that finds nothing throws (EpisodeNotAvailable / NoSourceMatch)
       // — that is a dead end, not a crash.
-      debugPrint('[player] source failover · no next source: $e');
+      ErrorReporting.debug('[player] source failover · no next source: $e');
       return false;
     }
   }
@@ -3537,14 +3537,14 @@ class PlayerCubit extends Cubit<PlayerState> {
             )
           : await _resolveSources(epUrl);
       sw.stop();
-      debugPrint(
+      ErrorReporting.debug(
         '[player-timing] resolve ${sw.elapsedMilliseconds}ms (${out.length} links)',
       );
       _notePlayback(ok: out.isNotEmpty);
       return out;
     } catch (_) {
       sw.stop();
-      debugPrint(
+      ErrorReporting.debug(
         '[player-timing] resolve FAILED after ${sw.elapsedMilliseconds}ms',
       );
       _notePlayback(ok: false);
@@ -3613,7 +3613,7 @@ class PlayerCubit extends Cubit<PlayerState> {
       }
       return handled;
     } catch (error) {
-      debugPrint('[player] alternate player unavailable: $error');
+      ErrorReporting.debug('[player] alternate player unavailable: $error');
       return false;
     }
   }
@@ -3824,7 +3824,7 @@ class PlayerCubit extends Cubit<PlayerState> {
       );
       if (target == null) return;
       final ok = await LinkWarmup.warm(target.url, target.headers);
-      debugPrint('[next-episode] early start ${ok ? "ready" : "skipped"}');
+      ErrorReporting.debug('[next-episode] early start ${ok ? "ready" : "skipped"}');
     } catch (_) {
       // Best effort: the next episode opens exactly as it would without this.
     }
@@ -4381,7 +4381,7 @@ class PlayerCubit extends Cubit<PlayerState> {
     // Before _persist, which doesn't consult _gen — the resume mark is still
     // written on the way out.
     _gen++;
-    AppLogger.instance.log(
+    ErrorReporting.info(
       '[player-lifecycle] cubit close start gen=$_gen '
       'active=${state.active?.label ?? state.active?.url ?? 'none'}',
     );
@@ -4419,23 +4419,23 @@ class PlayerCubit extends Cubit<PlayerState> {
     _nativeTeardown ??= _lifecycle
         .close(
           stop: () async {
-            AppLogger.instance.log('[player-lifecycle] native stop start');
+            ErrorReporting.info('[player-lifecycle] native stop start');
             try {
               await player.stop();
-              AppLogger.instance.log('[player-lifecycle] native stop done');
+              ErrorReporting.info('[player-lifecycle] native stop done');
             } catch (error) {
-              AppLogger.instance.log(
+              ErrorReporting.info(
                 '[player-lifecycle] native stop error $error',
               );
             }
           },
           dispose: () async {
-            AppLogger.instance.log('[player-lifecycle] native dispose start');
+            ErrorReporting.info('[player-lifecycle] native dispose start');
             try {
               await player.dispose();
-              AppLogger.instance.log('[player-lifecycle] native dispose done');
+              ErrorReporting.info('[player-lifecycle] native dispose done');
             } catch (error) {
-              AppLogger.instance.log(
+              ErrorReporting.info(
                 '[player-lifecycle] native dispose error $error',
               );
             }

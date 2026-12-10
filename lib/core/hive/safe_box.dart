@@ -5,6 +5,7 @@ import 'package:hive_flutter/hive_flutter.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../platform/apple_tv.dart';
+import 'package:hutatsu/core/logging/error_reporting.dart';
 
 /// Directory Hive keeps its box files in.
 ///
@@ -63,7 +64,7 @@ Future<Box<E>> openBoxSafely<E>(String name) async {
   try {
     return await Hive.openBox<E>(name);
   } catch (e) {
-    debugPrint('[Hive] box "$name" is unreadable ($e) — quarantining it.');
+    ErrorReporting.debug('[Hive] box "$name" is unreadable ($e) — quarantining it.');
     await _quarantine(name);
     quarantinedBoxes.add(name);
     return await Hive.openBox<E>(name);
@@ -86,11 +87,11 @@ Future<void> _quarantine(String name) async {
         final previous = File(kept);
         if (previous.existsSync()) previous.deleteSync();
         await file.rename(kept);
-        debugPrint('[Hive] kept the unreadable "$name" at $kept');
+        ErrorReporting.debug('[Hive] kept the unreadable "$name" at $kept');
         return;
       }
     } catch (e) {
-      debugPrint('[Hive] could not move "$name" aside ($e) — deleting it.');
+      ErrorReporting.debug('[Hive] could not move "$name" aside ($e) — deleting it.');
     }
   }
   try {
@@ -101,7 +102,7 @@ Future<void> _quarantine(String name) async {
     // released in the gap, throwing PathNotFoundException even though the data
     // file is already gone. Don't let that abort recovery; the reopen above is
     // what actually matters.
-    debugPrint(
+    ErrorReporting.debug(
       '[Hive] cleanup of "$name" hit $deleteError — reopening anyway.',
     );
   }

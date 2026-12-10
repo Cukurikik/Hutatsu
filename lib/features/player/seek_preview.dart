@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:hutatsu/core/logging/error_reporting.dart';
 
 /// Generates Netflix/CloudStream-style scrub-preview frames.
 ///
@@ -181,13 +182,13 @@ class SeekPreview {
         'headers': headers,
         'maxWidth': 320,
       });
-      debugPrint(
+      ErrorReporting.debug(
         '[seekpreview] local pos=${target.inMilliseconds}ms '
         'bytes=${bytes?.length}',
       );
       if (!_disposed && bytes != null && bytes.isNotEmpty) frame.value = bytes;
     } catch (e) {
-      debugPrint('[seekpreview] local ERROR: $e');
+      ErrorReporting.debug('[seekpreview] local ERROR: $e');
     }
   }
 
@@ -199,13 +200,13 @@ class SeekPreview {
         'positionMs': target.inMilliseconds,
         'headers': headers,
       });
-      debugPrint(
+      ErrorReporting.debug(
         '[seekpreview] native pos=${target.inMilliseconds}ms '
         'bytes=${bytes?.length}',
       );
       return bytes;
     } catch (e) {
-      debugPrint('[seekpreview] native ERROR: $e');
+      ErrorReporting.debug('[seekpreview] native ERROR: $e');
       return null;
     }
   }

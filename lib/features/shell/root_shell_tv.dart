@@ -31,6 +31,7 @@ import '../home/cubit/home_cubit.dart';
 import '../schedule/schedule_screen.dart';
 import 'root_shell.dart';
 import 'package:hutatsu/core/routing/app_routes.dart';
+import 'package:hutatsu/core/logging/error_reporting.dart';
 
 /// Width of the TV-only navigation zone while it is focused.
 const double _kNavExpanded = 224;
@@ -430,20 +431,20 @@ class _RootShellTvState extends State<RootShellTv> with WidgetsBindingObserver {
   /// tvOS: load provider JS before [HomeCubit] hits QuickJS — a cloud-restore
   /// pick (e.g. AniKoto) can be enabled in the registry but not yet evaluated.
   Future<void> _reloadHomeForSource(String sourceId) async {
-    debugPrint('[tv-shell] _reloadHomeForSource · sourceId=$sourceId');
+    ErrorReporting.debug('[tv-shell] _reloadHomeForSource · sourceId=$sourceId');
     if (isAppleTv) {
       final ok = await sl<ProviderRegistry>()
           .ensureRuntimeLoaded(sourceId)
           .catchError((_) => false);
       if (!ok || sl<ProviderManager>().get(sourceId) == null) {
-        debugPrint(
+        ErrorReporting.debug(
           '[tv-shell] _reloadHomeForSource · '
           'ensureRuntimeLoaded failed or provider not found',
         );
         return;
       }
     }
-    debugPrint('[tv-shell] _reloadHomeForSource → loading HomeCubit');
+    ErrorReporting.debug('[tv-shell] _reloadHomeForSource → loading HomeCubit');
     sl<HomeCubit>().load(reset: true);
   }
 

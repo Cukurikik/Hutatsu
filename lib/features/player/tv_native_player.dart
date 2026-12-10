@@ -38,6 +38,7 @@ import '../../core/torrent/torrent_util.dart';
 import 'playback_loading_title.dart' show playbackArtworkHeaders;
 import 'subtitle_font_service.dart';
 import 'tv_progressive_sources.dart';
+import 'package:hutatsu/core/logging/error_reporting.dart';
 
 /// Launches and services the fully-native TV player (TvPlayerActivity —
 /// real-window ExoPlayer/SurfaceView) instead of the Flutter platform-view
@@ -300,7 +301,7 @@ class TvNativePlayer {
     });
 
     if (!isCurrentSession) return true;
-    debugPrint('[TvNativePlayer] launch returned: $res');
+    ErrorReporting.debug('[TvNativePlayer] launch returned: $res');
 
     // Player closed — stop any active torrent stream.
     _stopTorrent();
@@ -637,7 +638,7 @@ class TvNativePlayer {
           final code = args['errorCode'] as String? ?? '';
           final msg = args['message'] as String? ?? '';
           final index = (args['index'] as num?)?.toInt() ?? -1;
-          debugPrint(
+          ErrorReporting.debug(
             '[TvNativePlayer] playbackError · code=$code msg=$msg index=$index',
           );
           lastPlaybackErrorCode = code.isEmpty ? 'PLAYBACK_FAILED' : code;
@@ -684,7 +685,7 @@ class TvNativePlayer {
         );
       }
     }
-    debugPrint(
+    ErrorReporting.debug(
       '[TvNativePlayer] playbackError · excluded $failedSourceId for this episode',
     );
   }
@@ -721,7 +722,7 @@ class TvNativePlayer {
       }
       return await _resolve!(url).timeout(refreshTimeout);
     } catch (e) {
-      debugPrint('[TvNativePlayer] refresh failed · $e');
+      ErrorReporting.debug('[TvNativePlayer] refresh failed · $e');
       return const [];
     }
   }
@@ -750,7 +751,7 @@ class TvNativePlayer {
     try {
       return await materializeSkewedSubtitles(src);
     } catch (e) {
-      debugPrint('[TvNativePlayer] subtitle skew failed · $e');
+      ErrorReporting.debug('[TvNativePlayer] subtitle skew failed · $e');
       return src;
     }
   }
@@ -1010,7 +1011,7 @@ class TvNativePlayer {
       durationMs: durMs,
       force: completed,
     );
-    debugPrint('[TvNativePlayer] saved ep=${ep.id} pos=$posMs');
+    ErrorReporting.debug('[TvNativePlayer] saved ep=${ep.id} pos=$posMs');
   }
 
   /// Push a "Watching" Discord presence (show + episode) for [ep]. The native

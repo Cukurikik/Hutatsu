@@ -6,6 +6,7 @@ import '../mode/content_mode.dart';
 import 'tv_alert_dialog.dart';
 import 'tv_playback_failure.dart';
 import 'package:hutatsu/core/routing/app_routes.dart';
+import 'package:hutatsu/core/logging/error_reporting.dart';
 
 /// Inserts a blocking loading overlay while play-time source resolution runs.
 /// Returns a dismiss callback — call it in a `finally` block.
@@ -33,7 +34,7 @@ Future<void> showTvPlaybackLoadError(
     TvPlaybackLoadFailureKind.generic,
   ),
 }) {
-  debugPrint(
+  ErrorReporting.debug(
     '[tv-dialog] showTvPlaybackLoadError · kind=${failure.kind} '
     'mode=${failure.mode}',
   );
@@ -142,7 +143,7 @@ Future<TvPlaybackErrorAction> showTvPlaybackErrorDialog(
   required String errorCode,
   required String showTitle,
 }) async {
-  debugPrint(
+  ErrorReporting.debug(
     '[tv-dialog] showTvPlaybackErrorDialog · code=$errorCode show=$showTitle',
   );
   final result = await showDialog<TvPlaybackErrorAction>(

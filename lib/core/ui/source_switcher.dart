@@ -28,6 +28,7 @@ import '../zmode/zmode_ids.dart';
 import '../zmode/zmode_module.dart';
 import '../zmode/zmode_prefs.dart';
 import 'states.dart';
+import 'package:hutatsu/core/logging/error_reporting.dart';
 
 /// Installed-and-enabled sources bucketed by category, each as an `(id, label)`
 /// row. Reused by the source switcher and the search source picker.
@@ -550,7 +551,7 @@ bool hasSourcesFor(ContentMode mode) {
         b.nsfw.isNotEmpty ||
         b.manga.isNotEmpty ||
         b.novel.isNotEmpty;
-    debugPrint(
+    ErrorReporting.debug(
       '[source-switcher] hasSourcesFor($mode) → $result '
       '(anime=${b.anime.length} movies=${b.movies.length} '
       'nsfw=${b.nsfw.length} manga=${b.manga.length} '
@@ -558,7 +559,7 @@ bool hasSourcesFor(ContentMode mode) {
     );
     return result;
   } catch (e) {
-    debugPrint('[source-switcher] hasSourcesFor($mode) → catch → true · $e');
+    ErrorReporting.debug('[source-switcher] hasSourcesFor($mode) → catch → true · $e');
     return true;
   }
 }

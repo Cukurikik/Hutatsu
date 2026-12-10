@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:equatable/equatable.dart';
-import 'package:flutter/foundation.dart' show debugPrint, ValueNotifier;
+import 'package:flutter/foundation.dart' show ValueNotifier;
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/anilist/anilist_network_policy.dart';
@@ -29,6 +29,7 @@ import '../../../core/zmode/zmode_prefs.dart';
 import 'home_cache.dart';
 import 'home_rows_composer.dart';
 import 'tracker_home_rows.dart';
+import 'package:hutatsu/core/logging/error_reporting.dart';
 
 final _sl = sl;
 
@@ -282,15 +283,15 @@ class HomeCubit extends Cubit<HomeState> {
           ? await homeFuture.timeout(const Duration(seconds: 20))
           : await homeFuture;
     } on TimeoutException catch (_) {
-      debugPrint('[home] load timed out · source=$sourceId');
+      ErrorReporting.debug('[home] load timed out · source=$sourceId');
       sections = const <HomeSection>[];
       offline = true; // nothing came back at all — same story as no route
     } on CloudflareRequiredException catch (e) {
-      debugPrint('[home] load needs Cloudflare · source=$sourceId');
+      ErrorReporting.debug('[home] load needs Cloudflare · source=$sourceId');
       sections = const <HomeSection>[];
       cloudflareUrl = e.url;
     } catch (e, st) {
-      debugPrint('[home] load failed · source=$sourceId · $e\n$st');
+      ErrorReporting.debug('[home] load failed · source=$sourceId · $e\n$st');
       sections = const <HomeSection>[];
       limitedSeconds = aniListRateLimitOf(e)?.seconds;
       offline = limitedSeconds == null && await isOfflineErrorConfirmed(e);

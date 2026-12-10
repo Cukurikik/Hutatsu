@@ -17,6 +17,7 @@ import '../error/exceptions.dart';
 import 'mihon_filters.dart';
 import 'mihon_mapping.dart';
 import 'mihon_source_info.dart';
+import 'package:hutatsu/core/logging/error_reporting.dart';
 
 /// Shared channel — matches the name registered in [MihonBridge.attach].
 const MethodChannel _mihonChannel = MethodChannel('zangetsu/mihon');
@@ -231,7 +232,7 @@ class MihonProvider implements BaseProvider, ReadingProvider {
         headers: _coverHeaders,
       );
     } catch (e) {
-      debugPrint('[mihon] getDetail parse failed for $url: $e');
+      ErrorReporting.debug('[mihon] getDetail parse failed for $url: $e');
       return fallback.copyWith(episodes: chapters);
     }
   }
@@ -293,7 +294,7 @@ class MihonProvider implements BaseProvider, ReadingProvider {
       pages = pagesFromJson(jsonDecode(raw));
     } catch (e) {
       // Same reasoning as above: unreadable is not empty.
-      debugPrint('[mihon] getPages parse failed for $chapterUrl: $e');
+      ErrorReporting.debug('[mihon] getPages parse failed for $chapterUrl: $e');
       throw ProviderException('getPages returned unreadable data: $e');
     }
     if (pages.isEmpty) return pages;
@@ -314,7 +315,7 @@ class MihonProvider implements BaseProvider, ReadingProvider {
           PageImage(url: p.url, headers: {...?p.headers, ...cookieHeaders}),
       ];
     } catch (e) {
-      debugPrint('[mihon] cookie headers failed for $chapterUrl: $e');
+      ErrorReporting.debug('[mihon] cookie headers failed for $chapterUrl: $e');
       return pages;
     }
   }
@@ -366,10 +367,10 @@ class MihonProvider implements BaseProvider, ReadingProvider {
           (e.message?.isNotEmpty ?? false) ? e.message! : info.baseUrl,
         );
       }
-      debugPrint('[mihon] $method(sourceId=${info.id}) failed: $e');
+      ErrorReporting.debug('[mihon] $method(sourceId=${info.id}) failed: $e');
       return null;
     } catch (e) {
-      debugPrint('[mihon] $method(sourceId=${info.id}) failed: $e');
+      ErrorReporting.debug('[mihon] $method(sourceId=${info.id}) failed: $e');
       return null;
     }
   }
@@ -395,7 +396,7 @@ class MihonProvider implements BaseProvider, ReadingProvider {
           )
           .toList();
     } catch (e) {
-      debugPrint('[mihon] $method parse failed: $e');
+      ErrorReporting.debug('[mihon] $method parse failed: $e');
       return const [];
     }
   }

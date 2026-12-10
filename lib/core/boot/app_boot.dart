@@ -23,11 +23,11 @@ import 'package:hutatsu/core/hive/safe_box.dart';
 import 'package:hutatsu/core/environment.dart';
 import 'package:hutatsu/core/supabase/auth_route.dart';
 import 'package:hutatsu/features/auth/auth_connection_screen.dart';
-import 'package:hutatsu/core/logging/app_logger.dart';
-import 'package:hutatsu/core/logging/crash_reports.dart';
 import 'package:hutatsu/core/platform/apple_tv.dart';
 import 'package:hutatsu/core/platform/android_mpv.dart';
 import 'package:hutatsu/core/platform/trusted_certificates.dart';
+import 'package:hutatsu/core/logging/crash_reports.dart';
+import 'package:hutatsu/core/logging/error_reporting.dart';
 
 /// Image cache budget in MB: about 2% of the phone's RAM, kept between 80 and
 /// 200. Android only (reads /proc/meminfo); anywhere else it is the old 80.
@@ -57,7 +57,7 @@ Future<bool> _initFirebase() async {
     await CrashReports.enable();
     return true;
   } catch (e, st) {
-    AppLogger.instance.logError(e, st);
+    ErrorReporting.logError(e, st);
     return false;
   }
 }
@@ -75,10 +75,10 @@ Future<bool> _initMediaKit(Future<bool> appleTvFuture) async {
         ? await resolveAndroidMpvLibrary()
         : null;
     MediaKit.ensureInitialized(libmpv: library);
-    AppLogger.instance.log('[media] Native playback library initialized');
+    ErrorReporting.info('[media] Native playback library initialized');
     return true;
   } catch (e, st) {
-    AppLogger.instance.logError(e, st);
+    ErrorReporting.logError(e, st);
     return false;
   }
 }
@@ -97,7 +97,7 @@ Future<bool> _openSplashBox() async {
     ).timeout(const Duration(seconds: 2));
     return true;
   } catch (e, st) {
-    AppLogger.instance.logError(e, st);
+    ErrorReporting.logError(e, st);
     return false;
   }
 }
@@ -110,25 +110,23 @@ void bootHutatsu() {
       WidgetsFlutterBinding.ensureInitialized();
       final bootStart = DateTime.now();
       unawaited(LiquidGlassWidgets.initialize(enablePerformanceMonitor: false));
-      await AppLogger.instance.init();
+      await ErrorReporting.init();
       // Mirror debugPrint into the log (still prints to the console too).
       final origDebugPrint = debugPrint;
       debugPrint = (String? message, {int? wrapWidth}) {
-        if (message != null) AppLogger.instance.log(message);
+        if (message != null) ErrorReporting.info(message);
         origDebugPrint(message, wrapWidth: wrapWidth);
       };
       // Flutter framework errors → log + crash report + normal presentation.
       final origOnError = FlutterError.onError;
       FlutterError.onError = (details) {
-        AppLogger.instance.logError(details.exception, details.stack);
-        CrashReports.record(details.exception, details.stack);
+        ErrorReporting.reportError(details.exception, details.stack);
         origOnError?.call(details);
       };
       // Errors from the engine that never reach a Dart zone — a failed
       // platform-channel reply, for one. Without this they are invisible.
       PlatformDispatcher.instance.onError = (error, stack) {
-        AppLogger.instance.logError(error, stack);
-        CrashReports.record(error, stack, fatal: true);
+        ErrorReporting.reportError(error, stack, fatal: true);
         return true;
       };
       // Install public roots before Firebase, Supabase, images, or providers
@@ -136,9 +134,9 @@ void bootHutatsu() {
       if (Platform.isAndroid) {
         try {
           await installSupplementalTrustRoots();
-          AppLogger.instance.log('[tls] Supplemental public CA roots loaded');
+          ErrorReporting.info('[tls] Supplemental public CA roots loaded');
         } catch (e, st) {
-          AppLogger.instance.logError(e, st);
+          ErrorReporting.logError(e, st);
         }
       }
       // The boot splash goes up FIRST, before any stage runs: the pre-runApp
@@ -220,7 +218,7 @@ void bootHutatsu() {
           appleTv = await appleTvFuture;
           return true;
         } catch (e, st) {
-          AppLogger.instance.logError(e, st);
+          ErrorReporting.logError(e, st);
           return false;
         }
       }
@@ -254,7 +252,7 @@ void bootHutatsu() {
             appleTv = await resolveAppleTv();
             return true;
           } catch (e, st) {
-            AppLogger.instance.logError(e, st);
+            ErrorReporting.logError(e, st);
             return false;
           }
         },
@@ -344,7 +342,7 @@ void bootHutatsu() {
           ).timeout(Duration(seconds: bootOffline ? 2 : 8));
           return true;
         } catch (e, st) {
-          AppLogger.instance.logError(e, st);
+          ErrorReporting.logError(e, st);
           return false;
         }
       }
@@ -380,15 +378,14 @@ void bootHutatsu() {
       if (!supabaseOk) unawaited(retrySupabaseInit());
       // Dependency init happens inside the boot gate so the splash shows
       // immediately instead of a blank screen.
-      AppLogger.instance.log(
+      ErrorReporting.info(
         '[boot] parallel stages done in ${parallelElapsed.inMilliseconds}ms · '
         'total pre-runApp ${DateTime.now().difference(bootStart).inMilliseconds}ms',
       );
       runApp(HutatsuApp(bootOffline: bootOffline));
     },
     (error, stack) {
-      AppLogger.instance.logError(error, stack);
-      CrashReports.record(error, stack, fatal: true);
+      ErrorReporting.reportError(error, stack, fatal: true);
     },
   );
 }

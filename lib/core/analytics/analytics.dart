@@ -1,6 +1,7 @@
 import 'package:firebase_analytics/firebase_analytics.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
+import 'package:hutatsu/core/logging/error_reporting.dart';
 
 /// Thin wrapper over Firebase Analytics.
 ///
@@ -38,7 +39,7 @@ class Analytics {
     try {
       await FirebaseAnalytics.instance.logEvent(name: name, parameters: params);
     } catch (e) {
-      if (kDebugMode) debugPrint('[analytics] logEvent($name) failed: $e');
+      if (kDebugMode) ErrorReporting.debug('[analytics] logEvent($name) failed: $e');
     }
   }
 }

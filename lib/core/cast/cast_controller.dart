@@ -3,8 +3,8 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
-import '../logging/app_logger.dart';
 import '../models/video_source.dart';
+import 'package:hutatsu/core/logging/error_reporting.dart';
 
 // ---------------------------------------------------------------------------
 // Cast state
@@ -186,7 +186,7 @@ class CastController extends ChangeNotifier {
         playerState != prevPlayer ||
         idleReason != prevIdle ||
         loadError != prevError) {
-      AppLogger.instance.log(
+      ErrorReporting.info(
         '[cast] ${state.name} player=${castPlayerStateName(playerState)} '
         'idle=${castIdleReasonName(idleReason)}'
         '${deviceName != null ? ' · $deviceName' : ''}'

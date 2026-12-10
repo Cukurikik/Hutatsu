@@ -23,6 +23,7 @@ import 'cf_solve_needed.dart';
 import 'link_patience.dart';
 import 'cs_repo_url.dart';
 import '../app_mode.dart';
+import 'package:hutatsu/core/logging/error_reporting.dart';
 
 /// Native MethodChannel bridging to the CloudStream plugin host. All methods
 /// are async, Android-only, and return JSON-shaped collections. Every call is
@@ -283,7 +284,7 @@ class CloudStreamProvider implements BaseProvider {
       });
       return (raw ?? const []).map(_mediaItemFromMap).toList();
     } catch (e) {
-      debugPrint('[cloudstream] search failed for $name: $e');
+      ErrorReporting.debug('[cloudstream] search failed for $name: $e');
       return const [];
     }
   }
@@ -730,7 +731,7 @@ class CloudStreamProvider implements BaseProvider {
       );
       return (raw ?? const []).map(_mediaItemFromMap).toList();
     } catch (e) {
-      debugPrint('[cloudstream] browseMainPage failed for $name p$page: $e');
+      ErrorReporting.debug('[cloudstream] browseMainPage failed for $name p$page: $e');
       return const [];
     }
   }
@@ -1131,7 +1132,7 @@ class CloudStreamManager extends ChangeNotifier {
         });
         _rebuildFrom(raw);
       } catch (e) {
-        debugPrint('[cloudstream] deleteRepo failed: $e');
+        ErrorReporting.debug('[cloudstream] deleteRepo failed: $e');
       }
     }
     if (dropRecord) {
@@ -1162,7 +1163,7 @@ class CloudStreamManager extends ChangeNotifier {
       notifyListeners();
       return (repo?['updated'] as num?)?.toInt() ?? 0;
     } catch (e) {
-      debugPrint('[cloudstream] updateRepo failed: $e');
+      ErrorReporting.debug('[cloudstream] updateRepo failed: $e');
       rethrow;
     }
   }
@@ -1192,7 +1193,7 @@ class CloudStreamManager extends ChangeNotifier {
       notifyListeners();
       return list;
     } catch (e) {
-      debugPrint('[cloudstream] checkRepoUpdates failed: $e');
+      ErrorReporting.debug('[cloudstream] checkRepoUpdates failed: $e');
       return const [];
     }
   }
@@ -1239,7 +1240,7 @@ class CloudStreamManager extends ChangeNotifier {
       }
       notifyListeners();
     } catch (e) {
-      debugPrint('[cloudstream] updatePlugin failed: $e');
+      ErrorReporting.debug('[cloudstream] updatePlugin failed: $e');
       rethrow;
     }
   }
@@ -1409,7 +1410,7 @@ class CloudStreamManager extends ChangeNotifier {
       }
       notifyListeners();
     } catch (e) {
-      debugPrint('[cloudstream] installPlugin failed: $e');
+      ErrorReporting.debug('[cloudstream] installPlugin failed: $e');
       rethrow;
     }
   }
@@ -1450,7 +1451,7 @@ class CloudStreamManager extends ChangeNotifier {
       _rebuildFrom(raw);
       notifyListeners();
     } catch (e) {
-      debugPrint('[cloudstream] uninstallPlugin failed: $e');
+      ErrorReporting.debug('[cloudstream] uninstallPlugin failed: $e');
       rethrow;
     }
   }
@@ -1473,7 +1474,7 @@ class CloudStreamManager extends ChangeNotifier {
       _upsertRepo(info, fallbackUrl: url);
       notifyListeners();
     } catch (e) {
-      debugPrint('[cloudstream] ensureCatalog failed: $e');
+      ErrorReporting.debug('[cloudstream] ensureCatalog failed: $e');
     }
   }
 
@@ -1532,7 +1533,7 @@ class CloudStreamManager extends ChangeNotifier {
       );
       return _catalogOf(Map<String, dynamic>.from(added)).length;
     } catch (e) {
-      debugPrint('[cloudstream] addRepo failed: $e');
+      ErrorReporting.debug('[cloudstream] addRepo failed: $e');
       rethrow;
     }
   }
@@ -1668,7 +1669,7 @@ class CloudStreamManager extends ChangeNotifier {
             try {
               await addRepo(url, claim: false);
             } catch (e) {
-              debugPrint('[cloudstream] mega-repo addRepo failed: $e');
+              ErrorReporting.debug('[cloudstream] mega-repo addRepo failed: $e');
             }
           }
           break;
@@ -1728,7 +1729,7 @@ class CloudStreamManager extends ChangeNotifier {
       _rebuildFrom(raw);
       _migrateLegacyRepo();
     } catch (e) {
-      debugPrint('[cloudstream] listSources failed: $e');
+      ErrorReporting.debug('[cloudstream] listSources failed: $e');
     }
     notifyListeners();
   }

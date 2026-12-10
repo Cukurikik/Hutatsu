@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
 import 'package:hive/hive.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestClient;
 
@@ -10,6 +9,7 @@ import '../mode/content_mode.dart';
 import '../supabase/cloud_postgrest.dart';
 import '../supabase/supabase_service.dart';
 import 'subscription_store.dart';
+import 'package:hutatsu/core/logging/error_reporting.dart';
 
 /// The wire to the two cloud tables (`subscriptions`, `notifications`). Thin on
 /// purpose; [NotifySync] owns the rules.
@@ -178,7 +178,7 @@ class NotifySync {
         ).put(_lastSyncKey, _clock().millisecondsSinceEpoch);
       }
     } catch (e) {
-      debugPrint('[notify_sync] reconcile failed: $e');
+      ErrorReporting.debug('[notify_sync] reconcile failed: $e');
     } finally {
       _running = false;
     }
@@ -535,7 +535,7 @@ class NotifySync {
       if (notes.isNotEmpty) await _pushNotifications(notes);
     } catch (e) {
       // Left for the next reconcile, which diffs against the account.
-      debugPrint('[notify_sync] push failed: $e');
+      ErrorReporting.debug('[notify_sync] push failed: $e');
     }
   }
 

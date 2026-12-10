@@ -7,9 +7,9 @@ import '../../../core/di/injector.dart';
 import '../../../core/profiles/profile_sources.dart';
 import '../../../core/provider/provider_registry.dart';
 import '../../../core/provider/provider_repo_registry.dart';
-import '../../../core/ui/global_messenger.dart';
 import 'sources_event.dart';
 import 'sources_state.dart';
+import 'package:hutatsu/core/logging/error_reporting.dart';
 
 /// Owns the data for the Sources screen — the installed registry and the
 /// tracked repos.
@@ -281,7 +281,7 @@ class SourcesBloc extends Bloc<SourcesEvent, SourcesState> {
     // Only speak up when nothing got through; a single flaky repo out of
     // several isn't worth interrupting for.
     if (failed > 0 && failed == repos.length) {
-      showGlobalSnack("Couldn't refresh sources");
+      ErrorReporting.showError("Couldn't refresh sources");
     }
     if (!isClosed) add(const SourcesRefreshed());
   }

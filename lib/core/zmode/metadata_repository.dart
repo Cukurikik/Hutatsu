@@ -1,7 +1,5 @@
 import '../error/exceptions.dart';
-import 'package:flutter/foundation.dart' show debugPrint;
 import 'dart:async' show unawaited;
-import '../logging/app_logger.dart';
 import '../provider/cf_solve_needed.dart';
 import '../models/episode.dart';
 import '../models/episode_title.dart';
@@ -31,6 +29,7 @@ import 'source_score_store.dart';
 import 'tmdb_catalogue.dart';
 import 'zmode_ids.dart';
 import 'zmode_source_prefs.dart';
+import 'package:hutatsu/core/logging/error_reporting.dart';
 
 /// The Hutatsu Mode catalogue: browsing and episode lists come from
 /// AniList/TMDB; playback sweeps installed sources at play time via
@@ -155,13 +154,13 @@ class MetadataRepository implements CatalogueRepository {
     if (hit != null) return hit;
     final generation = _homeCacheGeneration;
     final sw = Stopwatch()..start();
-    debugPrint('[metadata] warm · kind=$kind · fetch');
+    ErrorReporting.debug('[metadata] warm · kind=$kind · fetch');
     final rows = await _homeForKind(kind);
     if (generation == _homeCacheGeneration) {
       if (!_homeFailed(rows)) _homeCache[kind] = rows; // same rule as home()
       _syncHomeCubitStreamCache(kind, rows);
     }
-    debugPrint(
+    ErrorReporting.debug(
       '[metadata] warm · kind=$kind · ${rows.length} rows · ${sw.elapsedMilliseconds}ms',
     );
     return rows;
@@ -437,12 +436,12 @@ class MetadataRepository implements CatalogueRepository {
     final k = _browseKind();
     final cached = _homeCache[k];
     if (cached != null) {
-      debugPrint('[metadata] home · kind=$k · cache (${cached.length} rows)');
+      ErrorReporting.debug('[metadata] home · kind=$k · cache (${cached.length} rows)');
       return cached;
     }
     final running = _homeInFlight[k];
     if (running != null) {
-      debugPrint('[metadata] home · kind=$k · joined the load already running');
+      ErrorReporting.debug('[metadata] home · kind=$k · joined the load already running');
       return running;
     }
     final generation = _homeCacheGeneration;
@@ -453,7 +452,7 @@ class MetadataRepository implements CatalogueRepository {
 
   Future<List<HomeSection>> _loadHome(ZKind k, int generation) async {
     final sw = Stopwatch()..start();
-    debugPrint('[metadata] home · kind=$k · fetch');
+    ErrorReporting.debug('[metadata] home · kind=$k · fetch');
     try {
       final rows = await _homeForKind(k);
       // No rows is a FAILURE, not an answer — [_homeFailed] already says so,
@@ -467,7 +466,7 @@ class MetadataRepository implements CatalogueRepository {
         _syncHomeCubitStreamCache(k, rows);
         _prefetchStreamingCounterpart(k, generation);
       }
-      debugPrint(
+      ErrorReporting.debug(
         '[metadata] home · kind=$k · ${rows.length} rows · ${sw.elapsedMilliseconds}ms',
       );
       return rows;
@@ -505,11 +504,11 @@ class MetadataRepository implements CatalogueRepository {
         if (generation != _homeCacheGeneration) return;
         if (!_homeFailed(rows)) _homeCache[other] = rows; // same rule as home()
         _syncHomeCubitStreamCache(other, rows);
-        debugPrint(
+        ErrorReporting.debug(
           '[metadata] prefetch · kind=$other · ${rows.length} rows · ${sw.elapsedMilliseconds}ms',
         );
       } catch (e) {
-        debugPrint('[metadata] prefetch · kind=$other · failed · $e');
+        ErrorReporting.debug('[metadata] prefetch · kind=$other · failed · $e');
       }
     }());
   }
@@ -824,7 +823,7 @@ class MetadataRepository implements CatalogueRepository {
     if (c == null) throw ArgumentError('not a metadata url: $url');
     final sw = Stopwatch()..start();
     final via = _isTmdb(c.kind) ? 'video' : 'anime';
-    AppLogger.instance.log(
+    ErrorReporting.info(
       '[metadata] detail start kind=${c.kind} via=$via key=${c.key}',
     );
     final d = _isTmdb(c.kind)
@@ -835,7 +834,7 @@ class MetadataRepository implements CatalogueRepository {
       ...d.synonyms,
     ];
     _titles[c.key] = (title: d.title, alt: d.englishTitle, malId: d.malId);
-    AppLogger.instance.log(
+    ErrorReporting.info(
       '[metadata] detail catalogue title="${d.title}" eps=${d.episodes.length} '
       '${sw.elapsedMilliseconds}ms',
     );
@@ -847,14 +846,14 @@ class MetadataRepository implements CatalogueRepository {
         : d;
     if (onPartial != null) {
       onPartial(partial);
-      AppLogger.instance.log(
+      ErrorReporting.info(
         '[metadata] detail onPartial eps=${partial.episodes.length} '
         '${sw.elapsedMilliseconds}ms',
       );
     }
 
     if (c.kind == ZKind.manga || c.kind == ZKind.novel) {
-      AppLogger.instance.log('[metadata] detail matching source…');
+      ErrorReporting.info('[metadata] detail matching source…');
       // Reading: the reader screens fetch pages/text from SourceRepository
       // with the detail's sourceId + id, so hand them the matched source's
       // chapters, real urls and all — progress there is keyed off that.
@@ -884,10 +883,8 @@ class MetadataRepository implements CatalogueRepository {
         final reading = _matcher.sourceForTitle(c);
         final blocked = reading == null ? null : CfSolveNeeded.urlFor(reading);
         if (blocked != null) throw CloudflareRequiredException(blocked);
-        AppLogger.instance.log(
-          '[metadata] detail no source match ${sw.elapsedMilliseconds}ms',
-          level: 'W',
-        );
+        ErrorReporting.warning(
+          '[metadata] detail no source match ${sw.elapsedMilliseconds}ms');
         // No match: AniList may still have synthesised a full zm://…/ep/n
         // chapter list (it knows the chapter count for plenty of completed
         // manga), but those urls have no source behind them — drop them
@@ -896,7 +893,7 @@ class MetadataRepository implements CatalogueRepository {
         return d.copyWith(episodes: const <Episode>[]);
       }
       final chapters = await _src.episodes(m.showUrl, sourceId: m.sourceId);
-      AppLogger.instance.log(
+      ErrorReporting.info(
         '[metadata] detail matched ${m.sourceId} chapters=${chapters.length} '
         '${sw.elapsedMilliseconds}ms',
       );
@@ -943,7 +940,7 @@ class MetadataRepository implements CatalogueRepository {
       // matching), so a Detail-time miss no longer means unplayable — and an
       // empty screen tells the viewer less than a list plus an honest failure
       // on the tap.
-      AppLogger.instance.log(
+      ErrorReporting.info(
         '[metadata] detail video no source match, keeping catalogue eps '
         '${sw.elapsedMilliseconds}ms',
       );
@@ -971,7 +968,7 @@ class MetadataRepository implements CatalogueRepository {
       abandoned: abandoned,
     );
     final srcEpisodes = srcDetail.episodes;
-    AppLogger.instance.log(
+    ErrorReporting.info(
       '[metadata] detail video ${m.sourceId} eps=${srcEpisodes.length} '
       '(catalogue said ${d.episodes.length}) ${sw.elapsedMilliseconds}ms',
     );

@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 
 import '../models/episode.dart';
 import '../models/home_section.dart';
@@ -11,6 +10,7 @@ import '../provider/base_provider.dart';
 import '../provider/reading_provider.dart';
 import 'lnreader_extension_service.dart';
 import 'lnreader_manager.dart';
+import 'package:hutatsu/core/logging/error_reporting.dart';
 
 /// A single LNReader plugin wrapped as a [BaseProvider] + [ReadingProvider].
 ///
@@ -191,7 +191,7 @@ class LnReaderProvider implements BaseProvider, ReadingProvider {
     try {
       return await manager.callPlugin(meta.id, method, args);
     } catch (e) {
-      debugPrint('[lnreader] $method(${meta.id}) failed: $e');
+      ErrorReporting.debug('[lnreader] $method(${meta.id}) failed: $e');
       return null;
     }
   }

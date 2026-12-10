@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:dio/dio.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 import '../../core/download/hls_downloader.dart';
@@ -33,6 +32,7 @@ import '../../core/zmode/playback_resolver.dart';
 import '../../core/zmode/source_matcher.dart';
 import 'playback_loading_title.dart' show playbackArtworkHeaders;
 import 'subtitle_font_service.dart';
+import 'package:hutatsu/core/logging/error_reporting.dart';
 
 /// Launches the Apple TV native player over `zangetsu/tv_player`.
 ///
@@ -75,7 +75,7 @@ class TvAvNativePlayer {
     _subtitleSkewSeconds = src.subtitleSkewSeconds ?? 0;
     _subtitleSkewAfterSeconds = src.subtitleSkewAfterSeconds ?? 0;
     if (_subtitleSkewSeconds.abs() >= 0.05) {
-      debugPrint(
+      ErrorReporting.debug(
         '[hutatsu-sub-timing] pack skew '
         '${_subtitleSkewSeconds.toStringAsFixed(3)}s after '
         '${_subtitleSkewAfterSeconds.toStringAsFixed(3)}s',
@@ -156,7 +156,7 @@ class TvAvNativePlayer {
         src.url.toLowerCase().endsWith('.torrent')) {
       return false;
     }
-    debugPrint(
+    ErrorReporting.debug(
       '[hutatsu-sub-timing] launch cat=$category quality=${src.quality} '
       'kind=${src.kind} container=${src.container.name} '
       'subs=${src.subtitles.length} '
@@ -165,7 +165,7 @@ class TvAvNativePlayer {
     );
     for (var i = 0; i < src.subtitles.length; i++) {
       final s = src.subtitles[i];
-      debugPrint(
+      ErrorReporting.debug(
         '[hutatsu-sub-timing] sourceSub[$i] default=${s.isDefault} '
         'lang=${s.lang} label=${s.label} fmt=${s.format} url=${s.url}',
       );
@@ -258,11 +258,11 @@ class TvAvNativePlayer {
         'fillerFlags': fillerFlags,
       });
     } on PlatformException catch (e) {
-      debugPrint('[TvAvNativePlayer] launch failed: $e');
+      ErrorReporting.debug('[TvAvNativePlayer] launch failed: $e');
       _announceBrowsing();
       return false;
     } on MissingPluginException {
-      debugPrint('[TvAvNativePlayer] native player plugin missing');
+      ErrorReporting.debug('[TvAvNativePlayer] native player plugin missing');
       _announceBrowsing();
       return false;
     }
@@ -460,7 +460,7 @@ class TvAvNativePlayer {
         final args = (call.arguments as Map).cast<String, dynamic>();
         final url = args['url'] as String?;
         if (url == null || url.isEmpty) return null;
-        debugPrint('[hutatsu-sub-timing] fetchSubtitle GET $url');
+        ErrorReporting.debug('[hutatsu-sub-timing] fetchSubtitle GET $url');
         final hdrs = <String, String>{};
         final rawH = args['headers'];
         if (rawH is Map) {
@@ -484,7 +484,7 @@ class TvAvNativePlayer {
           final res = await dio.get<String>(url);
           final text = res.data;
           if (text == null || text.trim().isEmpty) {
-            debugPrint('[hutatsu-sub-timing] fetchSubtitle empty response');
+            ErrorReporting.debug('[hutatsu-sub-timing] fetchSubtitle empty response');
             return null;
           }
           var out = text;
@@ -500,7 +500,7 @@ class TvAvNativePlayer {
             );
             if (gapOnly != null) {
               final blended = (skew + gapOnly.seconds) / 2;
-              debugPrint(
+              ErrorReporting.debug(
                 '[hutatsu-sub-timing] fetchSubtitle blend pack skew '
                 'markers=${skew.toStringAsFixed(3)}s gap=${gapOnly.seconds.toStringAsFixed(3)}s '
                 '→ ${blended.toStringAsFixed(3)}s '
@@ -517,17 +517,17 @@ class TvAvNativePlayer {
               skewSeconds: skew,
               afterSeconds: after,
             );
-            debugPrint(
+            ErrorReporting.debug(
               '[hutatsu-sub-timing] fetchSubtitle applied pack skew '
               '${skew.toStringAsFixed(3)}s after ${after.toStringAsFixed(3)}s',
             );
           }
-          debugPrint(
+          ErrorReporting.debug(
             '[hutatsu-sub-timing] fetchSubtitle OK ${out.length} chars',
           );
           return {'text': out};
         } catch (e) {
-          debugPrint('[hutatsu-sub-timing] fetchSubtitle failed: $e');
+          ErrorReporting.debug('[hutatsu-sub-timing] fetchSubtitle failed: $e');
           return null;
         }
       case 'probeHlsEpoch':
@@ -561,7 +561,7 @@ class TvAvNativePlayer {
         );
       case 'subtitleTimingLog':
         final msg = (call.arguments as Map?)?['message'] as String?;
-        if (msg != null) debugPrint('[hutatsu-sub-timing] $msg');
+        if (msg != null) ErrorReporting.debug('[hutatsu-sub-timing] $msg');
         return null;
       case 'sourcesFor':
         final args = (call.arguments as Map).cast<String, dynamic>();
@@ -757,7 +757,7 @@ class TvAvNativePlayer {
       durationMs: durMs,
       force: completed,
     );
-    debugPrint('[TvAvNativePlayer] saved ep=${ep.id} pos=$posMs');
+    ErrorReporting.debug('[TvAvNativePlayer] saved ep=${ep.id} pos=$posMs');
   }
 
   static void _announceWatching(
@@ -836,7 +836,7 @@ class TvAvNativePlayer {
     String url,
     Map<String, String> headers,
   ) async {
-    debugPrint('[hutatsu-sub-timing] HLS epoch probe GET $url');
+    ErrorReporting.debug('[hutatsu-sub-timing] HLS epoch probe GET $url');
     try {
       final textDio = Dio(
         BaseOptions(
@@ -857,7 +857,7 @@ class TvAvNativePlayer {
           return {'seconds': 0.0, 'reason': 'no variant URI'};
         }
         playlistUrl = Uri.parse(playlistUrl).resolve(next).toString();
-        debugPrint('[hutatsu-sub-timing] HLS epoch variant $playlistUrl');
+        ErrorReporting.debug('[hutatsu-sub-timing] HLS epoch variant $playlistUrl');
         text = (await textDio.get<String>(playlistUrl)).data;
         if (text == null || text.trim().isEmpty) {
           return {'seconds': 0.0, 'reason': 'variant fetch failed'};
@@ -869,7 +869,7 @@ class TvAvNativePlayer {
       final startTag = hlsExtXStartOffset(text);
       final mapUri = hlsExtXMapUri(text);
       final segments = hlsMediaSegments(text, max: 4096);
-      debugPrint(
+      ErrorReporting.debug(
         '[hutatsu-sub-timing] HLS tags ${hlsPlaylistTagSummary(text)}',
       );
       if (segments.isEmpty) {
@@ -886,7 +886,7 @@ class TvAvNativePlayer {
         for (var i = 0; i < segments.length; i++)
           if (segments[i].discontinuity) i,
       ];
-      debugPrint(
+      ErrorReporting.debug(
         '[hutatsu-sub-timing] HLS media nSeg=${segments.length} '
         'sumEXTINF=${totalExtinf.toStringAsFixed(3)}s '
         'START=${startTag?.toStringAsFixed(3) ?? "-"} '
@@ -917,12 +917,12 @@ class TvAvNativePlayer {
           if (raw == null || raw.isEmpty) return null;
           return Uint8List.fromList(raw);
         } on DioException catch (e) {
-          debugPrint(
+          ErrorReporting.debug(
             '[hutatsu-sub-timing] HLS epoch fetch ${e.response?.statusCode ?? e.type} $u',
           );
           return null;
         } catch (e) {
-          debugPrint('[hutatsu-sub-timing] HLS epoch fetch error $e');
+          ErrorReporting.debug('[hutatsu-sub-timing] HLS epoch fetch error $e');
           return null;
         }
       }
@@ -939,7 +939,7 @@ class TvAvNativePlayer {
       Uint8List? initBytes;
       if (mapUri != null) {
         final initUrl = Uri.parse(playlistUrl).resolve(mapUri).toString();
-        debugPrint('[hutatsu-sub-timing] HLS epoch init $initUrl');
+        ErrorReporting.debug('[hutatsu-sub-timing] HLS epoch init $initUrl');
         initBytes = await fetchPrefix(initUrl);
       }
 
@@ -968,10 +968,10 @@ class TvAvNativePlayer {
       for (final idx in toFetch.toList()..sort()) {
         final seg = segments[idx];
         final segUrl = Uri.parse(playlistUrl).resolve(seg.uri).toString();
-        debugPrint('[hutatsu-sub-timing] HLS epoch segment[$idx] $segUrl');
+        ErrorReporting.debug('[hutatsu-sub-timing] HLS epoch segment[$idx] $segUrl');
         final segBytes = await fetchPrefix(segUrl);
         if (segBytes == null || segBytes.isEmpty) continue;
-        debugPrint(
+        ErrorReporting.debug(
           '[hutatsu-sub-timing] HLS epoch magic[$idx] ${hlsSegmentMagic(segBytes)} '
           '(${segBytes.length}B)',
         );
@@ -980,7 +980,7 @@ class TvAvNativePlayer {
             (initBytes != null ? hlsUnwrapSegment(initBytes) : null);
         if (media == null) continue;
         if (!identical(media, segBytes)) {
-          debugPrint(
+          ErrorReporting.debug(
             '[hutatsu-sub-timing] HLS epoch unwrapped[$idx] '
             '+${segBytes.length - media.length}B prefix → ${hlsSegmentMagic(media)}',
           );
@@ -992,7 +992,7 @@ class TvAvNativePlayer {
         if (isoLooksLikeFmp4(media) ||
             (unwrappedInit != null && isoLooksLikeFmp4(unwrappedInit))) {
           final t = fmp4BaseMediaTimeSeconds(unwrappedInit ?? media, media);
-          debugPrint(
+          ErrorReporting.debug(
             '[hutatsu-sub-timing] HLS epoch fMP4[$idx] '
             'tfdt=${t?.toStringAsFixed(3) ?? "none"}s',
           );
@@ -1002,11 +1002,11 @@ class TvAvNativePlayer {
         }
 
         final inspect = mpegTsInspect(media);
-        debugPrint(
+        ErrorReporting.debug(
           '[hutatsu-sub-timing] HLS epoch TS[$idx] ${inspect.summary}',
         );
         if (inspect.ptsSamples.isNotEmpty) {
-          debugPrint(
+          ErrorReporting.debug(
             '[hutatsu-sub-timing] HLS epoch PTS samples[$idx] '
             '${inspect.ptsSamples.map((t) => t.toStringAsFixed(3)).join(",")}',
           );
@@ -1019,7 +1019,7 @@ class TvAvNativePlayer {
         final origin = inspect.videoPts ?? inspect.audioPts;
         if (origin != null) {
           final delta = origin - playlistT;
-          debugPrint(
+          ErrorReporting.debug(
             '[hutatsu-sub-timing] HLS epoch pts-playlist[$idx] '
             'pts=${origin.toStringAsFixed(3)} playlist=${playlistT.toStringAsFixed(3)} '
             'delta=${delta.toStringAsFixed(3)}',
@@ -1031,7 +1031,7 @@ class TvAvNativePlayer {
         if (!probedFirstContent) {
           probedFirstContent = true;
           final tsEpoch = inspect.epoch;
-          debugPrint(
+          ErrorReporting.debug(
             '[hutatsu-sub-timing] HLS epoch candidate[$idx] '
             '${tsEpoch == null ? "none (clocks ~0, not Apple padding)" : "${tsEpoch.toStringAsFixed(3)}s ${inspect.summary}"}',
           );
@@ -1061,7 +1061,7 @@ class TvAvNativePlayer {
       if (startTag != null && startTag.abs() >= 8 && startTag.abs() <= 30) {
         return {'seconds': startTag.abs(), 'reason': 'EXT-X-START'};
       }
-      debugPrint(
+      ErrorReporting.debug(
         '[hutatsu-sub-timing] HLS epoch none — media clock ~0, '
         'playlist ${totalExtinf.toStringAsFixed(3)}s, '
         '${firstInspect?.summary ?? "no TS"}',
@@ -1074,7 +1074,7 @@ class TvAvNativePlayer {
       final short = e is DioException
           ? 'HTTP ${e.response?.statusCode ?? e.type.name}'
           : '$e';
-      debugPrint('[hutatsu-sub-timing] HLS epoch probe failed: $short');
+      ErrorReporting.debug('[hutatsu-sub-timing] HLS epoch probe failed: $short');
       return {'seconds': 0.0, 'reason': 'probe failed: $short'};
     }
   }
@@ -1090,7 +1090,7 @@ class TvAvNativePlayer {
   ) async {
     final videoId = hlsCdnEncodeId(streamUrl);
     final subId = hlsCdnEncodeId(subtitleUrl);
-    debugPrint(
+    ErrorReporting.debug(
       '[hutatsu-sub-timing] encode ids video=${videoId ?? "-"} '
       'sub=${subId ?? "-"} streamDur=${streamDuration.toStringAsFixed(3)}',
     );
@@ -1098,7 +1098,7 @@ class TvAvNativePlayer {
       return {'seconds': 0.0, 'reason': 'no encode ids in URLs'};
     }
     if (videoId == subId) {
-      debugPrint('[hutatsu-sub-timing] encode ids match — same pack');
+      ErrorReporting.debug('[hutatsu-sub-timing] encode ids match — same pack');
       return {'seconds': 0.0, 'reason': 'same encode'};
     }
 
@@ -1113,18 +1113,18 @@ class TvAvNativePlayer {
     );
 
     Future<String?> getText(String url, String label) async {
-      debugPrint('[hutatsu-sub-timing] $label GET $url');
+      ErrorReporting.debug('[hutatsu-sub-timing] $label GET $url');
       try {
         final res = await textDio.get<String>(url);
         final code = res.statusCode ?? 0;
         final text = res.data;
         if (code >= 400 || text == null || text.trim().isEmpty) {
-          debugPrint('[hutatsu-sub-timing] $label HTTP $code $url');
+          ErrorReporting.debug('[hutatsu-sub-timing] $label HTTP $code $url');
           return null;
         }
         return text;
       } catch (e) {
-        debugPrint('[hutatsu-sub-timing] $label failed $url: $e');
+        ErrorReporting.debug('[hutatsu-sub-timing] $label failed $url: $e');
         return null;
       }
     }
@@ -1134,7 +1134,7 @@ class TvAvNativePlayer {
 
       Future<void> ingest(String url, String body) async {
         if (hlsPlaylistIsMaster(body)) {
-          debugPrint(
+          ErrorReporting.debug(
             '[hutatsu-sub-timing] $label master '
             '${hlsPlaylistPreview(body, maxLines: 16)}',
           );
@@ -1161,13 +1161,13 @@ class TvAvNativePlayer {
 
     void logFingerprints(String label, Map<String, String> playlists) {
       if (playlists.isEmpty) {
-        debugPrint('[hutatsu-sub-timing] $label: none');
+        ErrorReporting.debug('[hutatsu-sub-timing] $label: none');
         return;
       }
       for (final e in playlists.entries) {
         final name = Uri.tryParse(e.key)?.pathSegments.last ?? e.key;
         final segs = hlsMediaSegments(e.value, max: 8192);
-        debugPrint(
+        ErrorReporting.debug(
           '[hutatsu-sub-timing] $label $name ${hlsExtinfFingerprint(segs)}',
         );
       }
@@ -1181,7 +1181,7 @@ class TvAvNativePlayer {
 
     final swapped = hlsCdnSwapEncode(streamUrl, subId);
     final vttMaster = swapped?.replaceFirst(RegExp(r'[^/]+$'), 'master.m3u8');
-    debugPrint(
+    ErrorReporting.debug(
       '[hutatsu-sub-timing] VTT encode differs from video — probing '
       'sibling playlists (all renditions)',
     );
@@ -1210,7 +1210,7 @@ class TvAvNativePlayer {
         final vttDur = vttDurs.fold<double>(0, (a, b) => a + b);
         final lead = hlsLeadingExtinfSkew(playDurs, vttDurs);
         final delta = playDur - vttDur;
-        debugPrint(
+        ErrorReporting.debug(
           '[hutatsu-sub-timing] EXTINF pair $playName vs $vttName '
           'skew=${lead == null ? "no-match" : "${lead.toStringAsFixed(3)}s"} '
           'durDelta=${delta.toStringAsFixed(3)}s',
@@ -1242,7 +1242,7 @@ class TvAvNativePlayer {
               '(${inRange.length} pairs)',
         };
       }
-      debugPrint(
+      ErrorReporting.debug(
         '[hutatsu-sub-timing] EXTINF leading ambiguous: '
         '${inRange.map((e) => "${e.key}=${e.value.toStringAsFixed(3)}").join("; ")}',
       );

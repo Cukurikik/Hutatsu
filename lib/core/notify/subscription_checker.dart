@@ -1,8 +1,8 @@
-import '../logging/app_logger.dart';
 import '../repository/catalogue_repository.dart';
 import 'episode_alert_log.dart';
 import 'notification_service.dart';
 import 'subscription_store.dart';
+import 'package:hutatsu/core/logging/error_reporting.dart';
 
 /// Re-checks each subscribed show's source for new episodes or chapters
 /// (CloudStream-style) and fires a notification when the count has grown. Uses
@@ -69,7 +69,7 @@ class SubscriptionChecker {
           // Dead/slow source — skip; retried next sweep. Logged because a
           // subscription that silently never fires is undiagnosable: the
           // `zm` breakage above sat behind this exact catch.
-          AppLogger.instance.log(
+          ErrorReporting.info(
             '[notify] check failed · ${sub.sourceId} · ${sub.title} · $e',
           );
         }

@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 
 import '../error/exceptions.dart';
 import '../models/media_item.dart';
@@ -8,6 +7,7 @@ import 'match_store.dart';
 import 'playback_resolver.dart' show SweepReason;
 import 'zmode_ids.dart';
 import 'zmode_source_prefs.dart';
+import 'package:hutatsu/core/logging/error_reporting.dart';
 
 /// Thrown by playback when a metadata title has no source at all.
 class NoSourceMatch implements Exception {
@@ -122,7 +122,7 @@ class SourceMatcher {
     // runtime can actually execute its search function.
     final loaded = await _sources.ensureSourceLoaded(sourceId);
     if (!loaded) {
-      debugPrint(
+      ErrorReporting.debug(
         '[source-matcher] resolveOn · $sourceId → null '
         '(ensureSourceLoaded failed)',
       );
@@ -152,7 +152,7 @@ class SourceMatcher {
             CfSolveNeeded.needsSolve(host, e.url, sourceId: sourceId);
           }
         }
-        debugPrint('[zmode] $sourceId search THREW for "$q": $e');
+        ErrorReporting.debug('[zmode] $sourceId search THREW for "$q": $e');
         return null;
       }
     }
@@ -163,7 +163,7 @@ class SourceMatcher {
     // A source that searched fine but title-missed and one that came back
     // empty because it was blocked both just vanish from matching, so say
     // which happened — otherwise "no source has this" is undebuggable.
-    debugPrint('[zmode] $sourceId -> ${results.length} results for "$title"');
+    ErrorReporting.debug('[zmode] $sourceId -> ${results.length} results for "$title"');
     var hit = bestTitleMatch(
       results,
       title,
@@ -191,10 +191,10 @@ class SourceMatcher {
         metadataAliases,
       )) {
         if (abandoned?.call() ?? false) return null;
-        debugPrint('[zmode] $sourceId · nothing for "$title", trying "$alias"');
+        ErrorReporting.debug('[zmode] $sourceId · nothing for "$title", trying "$alias"');
         final alternateResults = await searchFor(alias);
         if (alternateResults == null) continue;
-        debugPrint(
+        ErrorReporting.debug(
           '[zmode] $sourceId -> ${alternateResults.length} results for "$alias"',
         );
         final alternateHit = bestTitleMatch(
@@ -222,7 +222,7 @@ class SourceMatcher {
     }
 
     if (!matched) {
-      debugPrint(
+      ErrorReporting.debug(
         '[zmode] $sourceId REJECTED "$title"'
         '${results.isEmpty ? " (no results — blocked or genuinely absent)" : " (best was: ${hit?.title ?? "none"})"}',
       );
@@ -232,7 +232,7 @@ class SourceMatcher {
     // now (the second search can replace it), so it does not promote — pin it
     // to a final here rather than sprinkling `!` through the constructor.
     final found = hit!;
-    debugPrint('[zmode] $sourceId MATCHED "$title" -> "${found.title}"');
+    ErrorReporting.debug('[zmode] $sourceId MATCHED "$title" -> "${found.title}"');
     final m = SourceMatch(
       sourceId: found.sourceId,
       showUrl: found.url,
@@ -288,7 +288,7 @@ class SourceMatcher {
       // the provider is loaded so episodes()/sources() can resolve.
       final loaded = await _sources.ensureSourceLoaded(sourceId);
       if (abandoned?.call() ?? false) return null;
-      debugPrint(
+      ErrorReporting.debug(
         '[source-matcher] matchOn · "$sourceId" → cached '
         '(pinned=${saved.pinned} installed=${_sources.hasSource(sourceId)} '
         'loaded=$loaded)',
@@ -296,7 +296,7 @@ class SourceMatcher {
       return loaded ? saved : null;
     }
     if (!_sources.hasSource(sourceId)) {
-      debugPrint(
+      ErrorReporting.debug(
         '[source-matcher] matchOn · "$sourceId" → null '
         '(not installed)',
       );
@@ -304,7 +304,7 @@ class SourceMatcher {
     }
     // No negative cache: a previous miss must not skip this source on the
     // next episode tap. Successful matches above still short-circuit.
-    debugPrint(
+    ErrorReporting.debug(
       '[source-matcher] matchOn · "$sourceId" → fresh search '
       'for "$title"',
     );
@@ -411,7 +411,7 @@ class SourceMatcher {
     void Function(String sourceName, int current, int total)? onProgress,
   }) async {
     if (abandoned?.call() ?? false) {
-      debugPrint(
+      ErrorReporting.debug(
         '[source-matcher] _resolve · abandoned before source selection',
       );
       return null;
@@ -421,7 +421,7 @@ class SourceMatcher {
     // wins over everything else, including an explicit kind default.
     final pinned = pinnedSource(c);
     if (pinned != null) {
-      debugPrint(
+      ErrorReporting.debug(
         '[source-matcher] _resolve · kind=${c.kind} title="$title" '
         'pinned=$pinned',
       );
@@ -440,7 +440,7 @@ class SourceMatcher {
     // silently papered over by trying another source.
     final selId = _prefs.get(c.kind);
     if (selId != null && candidates.any((s) => s.id == selId)) {
-      debugPrint(
+      ErrorReporting.debug(
         '[source-matcher] _resolve · kind=${c.kind} title="$title" '
         'kind default=$selId',
       );
@@ -476,7 +476,7 @@ class SourceMatcher {
     final isReading = c.kind == ZKind.manga || c.kind == ZKind.novel;
     final remembered = isReading ? _prefs.lastGood(c.kind) : null;
     if (remembered != null && sweep.any((s) => s.id == remembered)) {
-      debugPrint(
+      ErrorReporting.debug(
         '[source-matcher] _resolve · kind=${c.kind} title="$title" '
         'reading source=$remembered',
       );
@@ -493,7 +493,7 @@ class SourceMatcher {
     // Auto Resolve — the true default until the user pins a title or sets a
     // kind default by hand: sweep every candidate, in the user's saved
     // priority order, and take the first genuine hit.
-    debugPrint(
+    ErrorReporting.debug(
       '[source-matcher] _resolve · kind=${c.kind} title="$title" '
       'AUTO — sweeping ${sweep.length} candidates '
       '(${sweep.map((s) => s.id).take(5).join(",")}'
@@ -510,7 +510,7 @@ class SourceMatcher {
       // for the current one to finish.
       final left = abandoned?.call() ?? false;
       if (left) {
-        debugPrint(
+        ErrorReporting.debug(
           '[source-matcher] _resolve · abandoned before "${s.id}", viewer left',
         );
         return null;
@@ -527,12 +527,12 @@ class SourceMatcher {
       );
       if (abandoned?.call() ?? false) return null;
       if (m != null) {
-        debugPrint('[source-matcher] _resolve · AUTO → ${s.id}');
+        ErrorReporting.debug('[source-matcher] _resolve · AUTO → ${s.id}');
         if (isReading) await _prefs.rememberLastGood(c.kind, s.id);
         return m;
       }
     }
-    debugPrint(
+    ErrorReporting.debug(
       '[source-matcher] _resolve · AUTO → null (no candidate matched)',
     );
     return null;
@@ -555,12 +555,12 @@ class SourceMatcher {
     final list = _candidates(kind);
     final saved = _prefs.get(kind);
     if (saved != null && list.any((s) => s.id == saved)) {
-      debugPrint(
+      ErrorReporting.debug(
         '[source-matcher] selectedFor($kind) → "$saved" (saved, still valid)',
       );
       return saved;
     }
-    debugPrint('[source-matcher] selectedFor($kind) → null (no kind default)');
+    ErrorReporting.debug('[source-matcher] selectedFor($kind) → null (no kind default)');
     return null;
   }
 

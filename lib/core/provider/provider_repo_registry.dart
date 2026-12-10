@@ -2,10 +2,10 @@ import 'dart:convert';
 import 'package:hutatsu/core/hive/safe_box.dart';
 
 import 'package:dio/dio.dart';
-import 'package:flutter/foundation.dart';
 import 'package:hive/hive.dart';
 
 import '../profiles/profile_sources.dart';
+import 'package:hutatsu/core/logging/error_reporting.dart';
 
 /// A single source entry inside a provider repo manifest. Matches the
 /// minimal v1 manifest schema.
@@ -173,7 +173,7 @@ class ProviderReposRegistry {
       try {
         out.add(ProviderRepo.fromJson(Map<String, dynamic>.from(raw)));
       } catch (e) {
-        debugPrint('ProviderReposRegistry.getAll: corrupt entry — $e');
+        ErrorReporting.debug('ProviderReposRegistry.getAll: corrupt entry — $e');
       }
     }
     // Sort so the user's most-recently-synced repo floats to the top.

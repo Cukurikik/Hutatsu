@@ -3,7 +3,6 @@ import 'dart:io' show Platform;
 
 import 'package:hutatsu/core/app_mode.dart';
 import 'package:hutatsu/core/di/injector.dart';
-import 'package:hutatsu/core/logging/app_logger.dart';
 import 'package:hutatsu/core/notify/cs_notify.dart';
 import 'package:hutatsu/core/notify/episode_alert_log.dart';
 import 'package:hutatsu/core/notify/notify_sync.dart';
@@ -22,6 +21,7 @@ import 'package:hutatsu/core/stremio/stremio_sync.dart';
 import 'package:hutatsu/core/zmode/match_store.dart';
 import 'package:hutatsu/features/auth/auth_cubit.dart';
 import 'package:hutatsu/features/home/cubit/home_cubit.dart';
+import 'package:hutatsu/core/logging/error_reporting.dart';
 
 /// Cloud-sync + subscription work that used to live inside HutatsuApp.
 ///
@@ -50,7 +50,7 @@ class HutatsuAppSyncController {
         sl<SubscriptionStore>(),
       );
     } catch (e) {
-      AppLogger.instance.log('[notify] collecting alerts failed · $e');
+      ErrorReporting.info('[notify] collecting alerts failed · $e');
     }
   }
 
@@ -80,7 +80,7 @@ class HutatsuAppSyncController {
         Future<void>.delayed(const Duration(seconds: 25), collectNativeAlerts),
       );
     } catch (e) {
-      AppLogger.instance.log('[notify] foreground check failed · $e');
+      ErrorReporting.info('[notify] foreground check failed · $e');
     }
   }
 
@@ -113,7 +113,7 @@ class HutatsuAppSyncController {
           sl<SeriesGroupStore>().pullFromCloudIfStale(maxAge: maxAge),
         ]);
       } catch (error, stack) {
-        AppLogger.instance.logError(error, stack);
+        ErrorReporting.logError(error, stack);
       }
       try {
         await Future.wait([
@@ -122,7 +122,7 @@ class HutatsuAppSyncController {
           sl<ReadHistory>().retryPending(),
         ]);
       } catch (error, stack) {
-        AppLogger.instance.logError(error, stack);
+        ErrorReporting.logError(error, stack);
       }
       // Subscribed shows and notifications; their own, longer freshness.
       try {
@@ -130,7 +130,7 @@ class HutatsuAppSyncController {
           await sl<NotifySync>().reconcileIfStale();
         }
       } catch (error, stack) {
-        AppLogger.instance.logError(error, stack);
+        ErrorReporting.logError(error, stack);
       }
     }());
   }
@@ -141,7 +141,7 @@ class HutatsuAppSyncController {
     try {
       await sl<StremioSync>().refresh(maxAge: maxAge);
     } catch (error, stack) {
-      AppLogger.instance.logError(error, stack);
+      ErrorReporting.logError(error, stack);
     }
   }
 
@@ -192,7 +192,7 @@ class HutatsuAppSyncController {
         sl<ReadHistory>().retryPending(),
       ]);
     } catch (error, stack) {
-      AppLogger.instance.logError(error, stack);
+      ErrorReporting.logError(error, stack);
     } finally {
       if (isCurrentUser() && sl.isRegistered<MatchStore>()) {
         unawaited(
@@ -219,7 +219,7 @@ class HutatsuAppSyncController {
     try {
       await _onAuthChange(state);
     } catch (error, stack) {
-      AppLogger.instance.logError(error, stack);
+      ErrorReporting.logError(error, stack);
     }
   }
 
@@ -286,7 +286,7 @@ class HutatsuAppSyncController {
     try {
       await work();
     } catch (error, stack) {
-      AppLogger.instance.logError(error, stack);
+      ErrorReporting.logError(error, stack);
     }
   }
 }

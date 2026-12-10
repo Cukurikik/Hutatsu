@@ -62,6 +62,7 @@ import 'in_app_mini_player.dart';
 import '../../l10n/l10n.dart';
 import '../detail/cubit/detail_cubit.dart' show seasonOf;
 import 'package:hutatsu/core/routing/app_routes.dart';
+import 'package:hutatsu/core/logging/error_reporting.dart';
 
 /// True once the native player has put its first frame on screen. The loading
 /// cover Flutter keeps underneath it is only needed until then; afterwards it
@@ -1167,7 +1168,7 @@ class PhoneNativePlayer {
       await out.writeAsString(shifted, flush: true);
       return out.path;
     } catch (e) {
-      debugPrint('[subtitle-shift] failed: $e');
+      ErrorReporting.debug('[subtitle-shift] failed: $e');
       return null;
     }
   }
@@ -1214,7 +1215,7 @@ class PhoneNativePlayer {
       });
       await _toastNative(sessionId, 'Subtitles translated');
     } catch (e) {
-      debugPrint(
+      ErrorReporting.debug(
         '[subtitle-translate] failed: $e '
         '(starts "${content.trimLeft().substring(0, content.trimLeft().length.clamp(0, 12))}")',
       );
@@ -2391,13 +2392,13 @@ class PhoneNativePlayer {
           await Future<void>.delayed(const Duration(milliseconds: 150));
         }
       } catch (e) {
-        debugPrint('[PhoneNativePlayer] poll failed · $e');
+        ErrorReporting.debug('[PhoneNativePlayer] poll failed · $e');
       }
     }
     try {
       return await _resolve!(url);
     } catch (e) {
-      debugPrint('[PhoneNativePlayer] resolve failed · $e');
+      ErrorReporting.debug('[PhoneNativePlayer] resolve failed · $e');
       return const [];
     }
   }

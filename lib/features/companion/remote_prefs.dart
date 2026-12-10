@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:hive/hive.dart';
 import '../../core/hive/safe_box.dart';
+import 'package:hutatsu/core/logging/error_reporting.dart';
 
 /// Phone remote look-and-feel choices. Defaults apply until [init] has read
 /// the box, and stay in place when Hive was never set up (widget tests).
@@ -34,7 +35,7 @@ class RemotePrefs extends ChangeNotifier {
           ? Hive.box(boxName)
           : await openBoxSafely(boxName);
     } catch (e) {
-      debugPrint('[RemotePrefs] could not open $boxName ($e)');
+      ErrorReporting.debug('[RemotePrefs] could not open $boxName ($e)');
       return null;
     }
   }
@@ -59,7 +60,7 @@ class RemotePrefs extends ChangeNotifier {
     try {
       await (await _open())?.put(_labelsKey, value);
     } catch (e) {
-      debugPrint('[RemotePrefs] could not save $_labelsKey ($e)');
+      ErrorReporting.debug('[RemotePrefs] could not save $_labelsKey ($e)');
     }
   }
 

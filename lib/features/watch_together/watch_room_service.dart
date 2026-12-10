@@ -3,9 +3,9 @@ import 'dart:async';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/supabase/supabase_service.dart';
-import '../../core/ui/global_messenger.dart';
 import 'model/room_state.dart';
 import 'sync_math.dart';
+import 'package:hutatsu/core/logging/error_reporting.dart';
 
 /// Supabase data layer for Watch Together rooms.
 ///
@@ -321,7 +321,7 @@ class WatchRoomService {
     } catch (_) {
       // Chat keeps no history, so a dropped send leaves nothing behind at all
       // and the sender assumes the room saw it.
-      showGlobalSnack('Message not sent');
+      ErrorReporting.showError('Message not sent');
     }
   }
 

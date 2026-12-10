@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 
 import '../stremio/stremio_backup.dart';
 
@@ -7,6 +6,7 @@ import 'sources_backup.dart';
 import 'library_backup.dart';
 import 'notifications_backup.dart';
 import 'settings_backup.dart';
+import 'package:hutatsu/core/logging/error_reporting.dart';
 
 class RestoreReport {
   const RestoreReport({required this.restored, required this.failures});
@@ -143,7 +143,7 @@ class BackupService {
     // A restore rewrites sources, library and settings at once. Unlogged, the
     // result looks like the app spontaneously changing state — which is how it
     // read in a shared log until the bundles were named here.
-    debugPrint(
+    ErrorReporting.debug(
       '[backup] restore · ${restored.map((b) => b.name).join(", ")} '
       '· ${failures.length} failed',
     );

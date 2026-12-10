@@ -1,10 +1,10 @@
-import 'package:flutter/foundation.dart';
 import 'package:hive/hive.dart';
 import 'package:hutatsu/core/hive/safe_box.dart';
 import 'package:hutatsu/core/hive/hive_key.dart';
 
 import '../privacy/incognito_mode.dart';
 import '../profiles/profile_scope.dart';
+import 'package:hutatsu/core/logging/error_reporting.dart';
 
 /// A saved playback position for one episode.
 class ResumeMark {
@@ -73,7 +73,7 @@ class ResumeStore {
     // picture-in-picture it never happens and the position is silently lost —
     // a complaint that could not be checked in a shared log, because a write
     // that did happen left no more trace than one that did not.
-    debugPrint(
+    ErrorReporting.debug(
       '[resume] saved ${position.inSeconds}s/${duration.inSeconds}s '
       '· $sourceId $episodeId',
     );

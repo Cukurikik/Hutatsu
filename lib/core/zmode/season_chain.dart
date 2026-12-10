@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 
 import '../anilist/anilist_api.dart';
 import '../metadata/episode_metadata_service.dart';
+import 'package:hutatsu/core/logging/error_reporting.dart';
 
 /// One season of a franchise, as the Relations tab draws it.
 ///
@@ -116,7 +117,7 @@ class SeasonChain {
     for (final s in seasons) {
       if (s.anilistId != null) _cache[s.anilistId!] = seasons;
     }
-    debugPrint(
+    ErrorReporting.debug(
       '[seasons] $anilistId → ${seasons.length} seasons '
       '(${seasons.map((s) => s.number).join(",")})',
     );
@@ -162,7 +163,7 @@ class SeasonChain {
     }
 
     if (real.length != ordered.length) {
-      debugPrint(
+      ErrorReporting.debug(
         '[seasons] only ${real.length}/${ordered.length} mapped — '
         'numbering by position',
       );
@@ -208,7 +209,7 @@ class SeasonChain {
       try {
         neighbours = await _api.seasonNeighbours(id);
       } catch (e) {
-        debugPrint('[seasons] walk $relation stopped at $id: $e');
+        ErrorReporting.debug('[seasons] walk $relation stopped at $id: $e');
         break;
       }
       final next = neighbours

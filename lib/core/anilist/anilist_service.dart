@@ -11,12 +11,12 @@ import '../models/provider_info.dart';
 import '../models/watch_status.dart';
 import '../platform/apple_tv.dart';
 import '../tracker/tracker.dart';
-import '../ui/global_messenger.dart';
 import 'anilist_api.dart';
 import '../di/injector.dart';
 import '../zmode/metadata_provider_prefs.dart';
 import 'anilist_title.dart';
 import 'anilist_store.dart';
+import 'package:hutatsu/core/logging/error_reporting.dart';
 
 /// Outcome of a single scrobble attempt.
 enum _Scrobble { synced, skipped, unmatched, failed }
@@ -384,11 +384,11 @@ class AniListService extends ChangeNotifier implements Tracker {
       kind: kind,
       novel: novel,
     );
-    debugPrint('[AniList] scrobble ep$episode (mal=$malId title="$title") -> $r');
+    ErrorReporting.debug('[AniList] scrobble ep$episode (mal=$malId title="$title") -> $r');
     // Stay silent on success — only surface a real failure (so a sync can't
     // break unnoticed). Unmatched/skipped are quiet too.
     if (r == _Scrobble.failed) {
-      showGlobalSnack('AniList sync failed — will retry');
+      ErrorReporting.showError('AniList sync failed — will retry');
     }
   }
 
@@ -401,7 +401,7 @@ class AniListService extends ChangeNotifier implements Tracker {
   }) async {
     final media = await _resolveMedia(malId, title, kind, novel);
     if (media == null) {
-      debugPrint('[AniList] no AniList match for mal=$malId title="$title"');
+      ErrorReporting.debug('[AniList] no AniList match for mal=$malId title="$title"');
       return _Scrobble.unmatched;
     }
     final mediaId = media.id;
@@ -516,7 +516,7 @@ class AniListService extends ChangeNotifier implements Tracker {
       return; // already completed — don't downgrade to Watching
     }
     final ok = await _api.saveStatus(mediaId: media.id, status: 'CURRENT');
-    debugPrint('[AniList] markWatching (mal=$malId title="$title") -> $ok');
+    ErrorReporting.debug('[AniList] markWatching (mal=$malId title="$title") -> $ok');
   }
 
   // ── Library read-back (for the My List tracker switcher) ────────────────────
@@ -641,7 +641,7 @@ class AniListService extends ChangeNotifier implements Tracker {
     try {
       return await _api.addCustomList(kind, name);
     } catch (e) {
-      debugPrint('[AniList] createCustomList failed: $e');
+      ErrorReporting.debug('[AniList] createCustomList failed: $e');
       return null;
     }
   }
@@ -662,14 +662,14 @@ class AniListService extends ChangeNotifier implements Tracker {
     final mediaId = int.tryParse(pinnedId ?? '') ??
         (await _resolveMedia(malId, title, kind))?.id;
     if (mediaId == null) {
-      debugPrint('[AniList] setCustomLists: could not resolve media '
+      ErrorReporting.debug('[AniList] setCustomLists: could not resolve media '
           '(malId=$malId title="$title")');
       return false;
     }
     try {
       return await _api.saveCustomLists(mediaId, names);
     } catch (e) {
-      debugPrint('[AniList] setCustomLists failed: $e');
+      ErrorReporting.debug('[AniList] setCustomLists failed: $e');
       return false;
     }
   }

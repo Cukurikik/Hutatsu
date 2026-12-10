@@ -17,6 +17,7 @@ import '../../core/ui/app_dialog.dart';
 import '../../core/ui/states.dart';
 import 'sources_search_field.dart';
 import '../../l10n/l10n.dart';
+import 'package:hutatsu/core/logging/error_reporting.dart';
 
 /// Hive box name for persisted Mihon repo URLs.
 ///
@@ -886,7 +887,7 @@ class _MihonExtensionRowState extends State<_MihonExtensionRow> {
       );
     }
     if (failure != null) {
-      debugPrint('[mihon] repo-tab uninstall ${_entry.pkg}: $failure');
+      ErrorReporting.debug('[mihon] repo-tab uninstall ${_entry.pkg}: $failure');
     }
   }
 

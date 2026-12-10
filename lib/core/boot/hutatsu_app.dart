@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io' show Platform;
 
 import 'package:flutter/foundation.dart' show ValueListenable, ValueNotifier;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
@@ -16,7 +17,6 @@ import 'package:hutatsu/core/boot/app_sync_controller.dart';
 import 'package:hutatsu/core/boot/auth_boot.dart';
 import 'package:hutatsu/core/di/injector.dart';
 import 'package:hutatsu/features/auth/auth_connection_screen.dart';
-import 'package:hutatsu/core/logging/app_logger.dart';
 import 'package:hutatsu/core/platform/apple_tv.dart';
 import 'package:hutatsu/core/notify/notification_service.dart';
 import 'package:hutatsu/core/notify/push_service.dart';
@@ -55,6 +55,7 @@ import 'package:hutatsu/features/companion/companion_catalogue.dart';
 import 'package:hutatsu/features/companion/remote_session.dart';
 import 'package:hutatsu/features/watch_together/watch_together_controller.dart';
 import 'package:hutatsu/core/widget/continue_widget_service.dart';
+import 'package:hutatsu/core/logging/error_reporting.dart';
 
 /// Boots the app: runs [initDependencies] behind a splash, then builds the
 /// real app with the global cubits provided ABOVE the [MaterialApp]'s Navigator
@@ -168,7 +169,7 @@ class _HutatsuAppState extends State<HutatsuApp> {
   Future<void> _finishTvProviderBoot() async {
     await runDeferredAppleTvBootTasks();
     if (!mounted || !_bootReady || _bootFailed || !_depsReady) {
-      debugPrint(
+      ErrorReporting.debug(
         '[boot] TV provider boot skipped · mounted=$mounted '
         'boot=$_bootReady deps=$_depsReady failed=$_bootFailed',
       );
@@ -282,7 +283,7 @@ class _HutatsuAppState extends State<HutatsuApp> {
       final info = await PackageInfo.fromPlatform();
       kAppVersion = info.version;
       kAppBuild = info.buildNumber;
-      AppLogger.instance.log(
+      ErrorReporting.info(
         '===== session started · v${info.version} (build ${info.buildNumber}) =====',
       );
     } catch (_) {}
@@ -389,7 +390,7 @@ class _HutatsuAppState extends State<HutatsuApp> {
               perEntryTimeout: const Duration(seconds: 6),
             );
           } catch (error, stack) {
-            AppLogger.instance.logError(error, stack);
+            ErrorReporting.logError(error, stack);
           }
           // Screens opened during the warm-up saw a short source list; give
           // them the full one. Home only reloads if its source wasn't ready.
@@ -409,7 +410,7 @@ class _HutatsuAppState extends State<HutatsuApp> {
 
   Widget _buildHome() {
     if (_bootFailed) {
-      AppLogger.instance.logError(_bootError ?? 'startup failed', _bootStack);
+      ErrorReporting.logError(_bootError ?? 'startup failed', _bootStack);
       return BootErrorScreen(
         details: '$_bootError\n\n${_bootStack ?? ''}'.trim(),
         onRetry: _retryBoot,

@@ -12,7 +12,6 @@ import 'package:path_provider/path_provider.dart';
 import 'package:permission_handler/permission_handler.dart';
 
 import '../di/injector.dart';
-import '../logging/app_logger.dart';
 import '../models/episode.dart';
 import '../models/video_source.dart';
 import '../platform/apple_tv.dart';
@@ -28,6 +27,7 @@ import 'download_record.dart';
 import 'download_service.dart';
 import 'external_subtitle_export.dart';
 import 'video_destination.dart';
+import 'package:hutatsu/core/logging/error_reporting.dart';
 
 /// Owns offline downloads. Direct-file (MP4/MKV) sources go through
 /// background_downloader (true background); HLS (m3u8) sources go through the
@@ -142,11 +142,9 @@ class DownloadManager extends ChangeNotifier {
     _mp4Queue.enqueueErrors.listen((task) async {
       final rec = _records[task.taskId];
       if (rec == null || rec.status == DownloadStatus.canceled) return;
-      AppLogger.instance.log(
+      ErrorReporting.error(
         "[download] MP4 couldn't enqueue — ${rec.showTitle} · "
-        '${rec.episodeTitle} [${rec.quality}]',
-        level: 'E',
-      );
+        '${rec.episodeTitle} [${rec.quality}]');
       if (await _tryNext(rec)) return;
       _put(
         rec.copyWith(
@@ -244,11 +242,9 @@ class DownloadManager extends ChangeNotifier {
         final rec = _records[id];
         if (rec == null || d?['canceled'] == true) return;
         final err = d?['error'] as String? ?? 'Download failed';
-        AppLogger.instance.log(
+        ErrorReporting.error(
           '[download] HLS failed — ${rec.showTitle} · ${rec.episodeTitle} '
-          '[${rec.quality}]: $err',
-          level: 'E',
-        );
+          '[${rec.quality}]: $err');
         if (await _tryNext(rec)) return; // fell back to another mirror
         _put(rec.copyWith(status: DownloadStatus.failed, error: () => err));
         notifyListeners();
@@ -331,11 +327,9 @@ class DownloadManager extends ChangeNotifier {
               await _markDone(rec, path);
             } else if (status == 'failed') {
               final err = m['error'] as String? ?? 'Download failed';
-              AppLogger.instance.log(
+              ErrorReporting.error(
                 '[download] HLS failed (finished offline) — '
-                '${rec.showTitle} · ${rec.episodeTitle}: $err',
-                level: 'E',
-              );
+                '${rec.showTitle} · ${rec.episodeTitle}: $err');
               _put(
                 rec.copyWith(status: DownloadStatus.failed, error: () => err),
               );
@@ -380,10 +374,8 @@ class DownloadManager extends ChangeNotifier {
         await service.startService();
       }
     } catch (e) {
-      AppLogger.instance.log(
-        '[download] could not resume background HLS jobs: $e',
-        level: 'W',
-      );
+      ErrorReporting.warning(
+        '[download] could not resume background HLS jobs: $e');
     }
   }
 
@@ -610,11 +602,9 @@ class DownloadManager extends ChangeNotifier {
         // Everything this source offers is a manifest. Another source may
         // serve real files — that is worth trying before saying no.
         if (await _tryAnotherSource(rec) || _isCanceled(rec.id)) return;
-        AppLogger.instance.log(
+        ErrorReporting.error(
           '[download] no downloadable source — ${rec.showTitle} · '
-          '${rec.episodeTitle} (${sources.length} source(s), all DASH/unusable)',
-          level: 'E',
-        );
+          '${rec.episodeTitle} (${sources.length} source(s), all DASH/unusable)');
         _put(
           rec.copyWith(
             status: DownloadStatus.unsupported,
@@ -628,10 +618,8 @@ class DownloadManager extends ChangeNotifier {
       await _enqueueTaskFor(rec, ranked.first);
     } catch (e) {
       if (_isCanceled(rec.id)) return;
-      AppLogger.instance.log(
-        'download resolve failed (${rec.showTitle}): $e',
-        level: 'E',
-      );
+      ErrorReporting.error(
+        'download resolve failed (${rec.showTitle}): $e');
       _put(
         rec.copyWith(
           status: DownloadStatus.failed,
@@ -694,7 +682,7 @@ class DownloadManager extends ChangeNotifier {
       if (_isCanceled(rec.id)) return true;
       final ranked = _ranked(next.streams, rec.quality, category: rec.category);
       if (ranked.isEmpty) return false;
-      AppLogger.instance.log(
+      ErrorReporting.info(
         '[download] ${rec.showTitle} · ${rec.episodeTitle}: swept past the '
         'undownloadable sources to ${next.sourceId}',
       );
@@ -705,10 +693,8 @@ class DownloadManager extends ChangeNotifier {
       return true;
     } catch (e) {
       if (_isCanceled(rec.id)) return true;
-      AppLogger.instance.log(
-        'download: no downloadable source for ${rec.showTitle}: $e',
-        level: 'E',
-      );
+      ErrorReporting.error(
+        'download: no downloadable source for ${rec.showTitle}: $e');
       return false;
     } finally {
       _sweeping.remove(rec.id);
@@ -965,7 +951,7 @@ class DownloadManager extends ChangeNotifier {
     if (Platform.isAndroid) {
       final mp4 = _withExt(tsPath, 'mp4');
       final remuxed = mp4 != tsPath && await _remuxToMp4(tsPath, mp4);
-      debugPrint(
+      ErrorReporting.debug(
         '[dl] HLS finalize: ${remuxed ? 'remuxed to mp4' : 'kept .ts'}',
       );
       if (remuxed) {
@@ -1286,10 +1272,8 @@ class DownloadManager extends ChangeNotifier {
         notifyListeners();
       }
     } catch (e) {
-      AppLogger.instance.log(
-        '[download] could not publish subtitle sidecar: $e',
-        level: 'W',
-      );
+      ErrorReporting.warning(
+        '[download] could not publish subtitle sidecar: $e');
     } finally {
       if (stagingDir != null) {
         try {
@@ -1642,12 +1626,10 @@ class DownloadManager extends ChangeNotifier {
           _put(rec.copyWith(status: DownloadStatus.canceled));
         case TaskStatus.notFound:
         case TaskStatus.failed:
-          AppLogger.instance.log(
+          ErrorReporting.error(
             '[download] MP4 ${update.status.name} — ${rec.showTitle} · '
             '${rec.episodeTitle} [${rec.quality}]: '
-            '${update.exception?.description ?? 'no detail'}',
-            level: 'E',
-          );
+            '${update.exception?.description ?? 'no detail'}');
           if (await _tryNext(rec)) return; // fall through to the next mirror
           _put(
             rec.copyWith(
@@ -1934,10 +1916,8 @@ class DownloadManager extends ChangeNotifier {
     } catch (e) {
       if (_isCanceled(rec.id)) return;
       final wifi = e is PlatformException && e.code == 'wifi_only';
-      AppLogger.instance.log(
-        'torrent download start failed (${rec.showTitle}): $e',
-        level: 'E',
-      );
+      ErrorReporting.error(
+        'torrent download start failed (${rec.showTitle}): $e');
       _put(
         rec.copyWith(
           status: DownloadStatus.failed,

@@ -2,7 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/services.dart';
 
-import '../logging/app_logger.dart';
+import 'package:hutatsu/core/logging/error_reporting.dart';
 
 /// Redacts query strings + long tokens so a logged stream URL stays readable
 /// and doesn't leak signed credentials. Keeps host + path for diagnosis.
@@ -49,7 +49,7 @@ class ExternalPlayer {
       // A MissingPluginException here means the native channel isn't in the
       // running build (e.g. native changes applied via hot reload — they need a
       // full reinstall).
-      AppLogger.instance.log('[ext-player] getPlayers failed: $e', level: 'E');
+      ErrorReporting.error('[ext-player] getPlayers failed: $e');
       return const [];
     }
   }
@@ -70,14 +70,14 @@ class ExternalPlayer {
         'proxyUrl',
         <String, dynamic>{'url': url, 'headers': headers},
       );
-      AppLogger.instance.log(
+      ErrorReporting.log(
         '[ext-player] proxyUrl ${local == null ? "failed (null)" : "ok"} '
         'for ${_safeUrl(url)}',
         level: local == null ? 'E' : 'I',
       );
       return (local != null && local.isNotEmpty) ? local : null;
     } catch (e) {
-      AppLogger.instance.log('[ext-player] proxyUrl error: $e', level: 'E');
+      ErrorReporting.error('[ext-player] proxyUrl error: $e');
       return null;
     }
   }
@@ -109,7 +109,7 @@ class ExternalPlayer {
     // previously used debugPrint, which the log buffer doesn't capture). Header
     // presence matters: header-gated HLS only plays in players that honour the
     // Referer/UA extras (MX Player), and 403s in ones that ignore them (VLC).
-    AppLogger.instance.log(
+    ErrorReporting.info(
       '[ext-player] launch pkg=${package.isEmpty ? "(chooser)" : package} '
       'hls=$isHls headers=${headers.keys.toList()} subs=${subtitles.length} '
       'url=${_safeUrl(url)}',
@@ -135,7 +135,7 @@ class ExternalPlayer {
       // a fallback that the code doesn't do, and reading it as gospel sent a
       // debugging session hunting through fallback logic while the real fault
       // was upstream of the player entirely.
-      AppLogger.instance.log(
+      ErrorReporting.log(
         '[ext-player] result launched=$launched played=$played '
         'pos=${(m['positionMs'] as num?)?.toInt() ?? 0}'
         '${launched && !played ? " — handed off; the player reports no "
@@ -148,7 +148,7 @@ class ExternalPlayer {
         positionMs: (m['positionMs'] as num?)?.toInt() ?? 0,
       );
     } catch (e) {
-      AppLogger.instance.log('[ext-player] launch failed: $e', level: 'E');
+      ErrorReporting.error('[ext-player] launch failed: $e');
       return (launched: false, played: false, positionMs: 0);
     }
   }

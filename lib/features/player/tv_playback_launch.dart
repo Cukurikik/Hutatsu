@@ -22,6 +22,7 @@ import 'playback_loading_title.dart';
 import 'tv_av_native_player.dart';
 import 'tv_native_player.dart';
 import 'package:hutatsu/core/routing/app_routes.dart';
+import 'package:hutatsu/core/logging/error_reporting.dart';
 
 /// Which TV player backend to use.
 enum TvPlayerKind {
@@ -53,15 +54,15 @@ Future<bool> ensureTvPlaybackSourcesOrPrompt(
   BuildContext context, {
   String? showUrl,
 }) async {
-  debugPrint(
+  ErrorReporting.debug(
     '[tv-playback] ensureTvPlaybackSourcesOrPrompt · showUrl=$showUrl',
   );
   final failure = noSourcesFailureForPlay(showUrl: showUrl);
   if (failure == null) {
-    debugPrint('[tv-playback] ensureTvPlaybackSourcesOrPrompt → sources OK');
+    ErrorReporting.debug('[tv-playback] ensureTvPlaybackSourcesOrPrompt → sources OK');
     return true;
   }
-  debugPrint(
+  ErrorReporting.debug(
     '[tv-playback] ensureTvPlaybackSourcesOrPrompt → BLOCKED · $failure',
   );
   if (!context.mounted) return false;
@@ -113,7 +114,7 @@ Future<void> launchTvPlayback({
   /// just learned. See the invalidateWinner guard below.
   int sourceHop = 0,
 }) async {
-  debugPrint(
+  ErrorReporting.debug(
     '[tv-playback] launchTvPlayback · sourceId=$sourceId '
     'episodes=${episodes.length} startIdx=$startIndex '
     'showUrl=$showUrl showTitle=$showTitle category=$category',
@@ -176,17 +177,17 @@ Future<void> launchTvPlayback({
     appleTv: isAppleTv,
     nativeTvPlayer: prefs.nativeTvPlayer,
   );
-  debugPrint(
+  ErrorReporting.debug(
     '[tv-playback] launchTvPlayback · playerKind=$kind '
     'appleTv=$isAppleTv nativeTvPlayer=${prefs.nativeTvPlayer}',
   );
 
   TvPlaybackLoadFailure? resolveFailure;
   Future<List<VideoSource>> trackedResolve(String url) async {
-    debugPrint('[tv-playback] resolveSources · $url');
+    ErrorReporting.debug('[tv-playback] resolveSources · $url');
     try {
       final streams = await resolveSources(url);
-      debugPrint(
+      ErrorReporting.debug(
         '[tv-playback] resolveSources → ${streams.length} streams '
         'for $url',
       );
@@ -194,12 +195,12 @@ Future<void> launchTvPlayback({
         resolveFailure ??= const TvPlaybackLoadFailure(
           TvPlaybackLoadFailureKind.episodeNotAvailable,
         );
-        debugPrint('[tv-playback] resolveSources → EMPTY streams');
+        ErrorReporting.debug('[tv-playback] resolveSources → EMPTY streams');
       }
       return streams;
     } catch (e) {
       resolveFailure ??= classifyPlaybackError(e, mode: mode);
-      debugPrint('[tv-playback] resolveSources → ERROR $e');
+      ErrorReporting.debug('[tv-playback] resolveSources → ERROR $e');
       rethrow;
     }
   }
@@ -329,7 +330,7 @@ Future<void> launchTvPlayback({
         // Source" for something the app can work out on its own. The dialog
         // is still there once the hops run out.
         if (isZm && sourceHop < kMaxTvSourceHops && context.mounted) {
-          debugPrint(
+          ErrorReporting.debug(
             '[tv-playback] playbackError · auto-hop '
             '${sourceHop + 1}/$kMaxTvSourceHops (code=$errorCode)',
           );
@@ -417,7 +418,7 @@ Future<void> launchTvPlayback({
 
     await Navigator.of(context).pushNamed<void>(AppRoutes.tvPlayer, arguments: TvPlayerRouteArgs(sourceId: sourceId, episodes: episodes, startIndex: startIndex, resume: resume, resolveSources: trackedResolve, pollSources: pollSources, showUrl: showUrl, showTitle: showTitle, cover: cover, coverHeaders: coverHeaders, category: category, availableCategories: availableCategories, malId: malId, scrobbleTitle: scrobbleTitle, tmdbId: tmdbId, tmdbIsTv: tmdbIsTv, imdbId: imdbId));
   } on NoSourceMatch catch (e) {
-    debugPrint('[tv-playback] launchTvPlayback · NoSourceMatch caught · $e');
+    ErrorReporting.debug('[tv-playback] launchTvPlayback · NoSourceMatch caught · $e');
     if (context.mounted) {
       await showTvPlaybackLoadError(
         context,
@@ -425,7 +426,7 @@ Future<void> launchTvPlayback({
       );
     }
   } on EpisodeNotAvailable catch (e) {
-    debugPrint(
+    ErrorReporting.debug(
       '[tv-playback] launchTvPlayback · EpisodeNotAvailable caught · $e',
     );
     if (context.mounted) {
@@ -460,7 +461,7 @@ Future<void> _seedResumeMark(
     // another device (the phone) since, and the history has the newer spot.
     if ((mark.position - position).abs() < const Duration(seconds: 5)) return;
   }
-  debugPrint(
+  ErrorReporting.debug(
     '[tv-playback] seeding resume mark · $episodeId @ ${position.inSeconds}s '
     '(was ${mark?.position.inSeconds}s)',
   );
@@ -488,10 +489,10 @@ Future<void> _handleTvPlaybackFailure(
     errorCode: errorCode,
     showTitle: showTitle,
   );
-  debugPrint('[tv-playback] _handleTvPlaybackFailure · action=$action');
+  ErrorReporting.debug('[tv-playback] _handleTvPlaybackFailure · action=$action');
   switch (action) {
     case TvPlaybackErrorAction.tryNext:
-      debugPrint(
+      ErrorReporting.debug(
         '[tv-playback] _handleTvPlaybackFailure → relaunch (next source)',
       );
       await launchAgain();

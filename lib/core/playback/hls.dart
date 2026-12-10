@@ -1,5 +1,5 @@
 import 'package:dio/dio.dart';
-import 'package:flutter/foundation.dart';
+import 'package:hutatsu/core/logging/error_reporting.dart';
 
 /// One selectable quality from an HLS master playlist.
 class HlsVariant {
@@ -217,13 +217,13 @@ Future<List<HlsVariant>> fetchHlsVariants(
       ),
     );
     final body = resp.data ?? '';
-    debugPrint(
+    ErrorReporting.debug(
       '[quality] fetch status=${resp.statusCode} len=${body.length}',
     );
     if (sniff && !body.trimLeft().startsWith('#EXTM3U')) return const [];
     return parseHlsMaster(body, masterUrl);
   } catch (e) {
-    debugPrint('[quality] fetch failed: $e');
+    ErrorReporting.debug('[quality] fetch failed: $e');
     return const [];
   }
 }

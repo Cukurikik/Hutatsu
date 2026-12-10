@@ -5,7 +5,7 @@ import 'dart:math';
 import 'dart:typed_data';
 
 import '../download/hls_downloader.dart';
-import '../logging/app_logger.dart';
+import 'package:hutatsu/core/logging/error_reporting.dart';
 
 /// Rewrites an HLS playlist so every URI it references — variant playlists,
 /// media segments, encryption keys, alternate audio/subtitle renditions and
@@ -360,7 +360,7 @@ class CastProxyServer {
   }
 
   void _log(String message, {String level = 'I'}) {
-    AppLogger.instance.log(message, level: level);
+    ErrorReporting.log(message, level: level);
   }
 
   void _applyCors(HttpResponse res) {

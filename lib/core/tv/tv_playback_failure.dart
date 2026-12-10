@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart' show debugPrint;
 
 import '../di/injector.dart';
 import '../mode/content_mode.dart';
@@ -9,6 +8,7 @@ import '../repository/source_repository.dart';
 import '../zmode/source_matcher.dart';
 import '../zmode/playback_resolver.dart';
 import '../zmode/zmode_ids.dart';
+import 'package:hutatsu/core/logging/error_reporting.dart';
 
 enum TvPlaybackLoadFailureKind {
   /// No streaming/manga/novel extensions installed for this mode.
@@ -48,7 +48,7 @@ ContentMode playbackContentMode({String? showUrl}) {
       ZKind.novel => ContentMode.novel,
       _ => ContentMode.anime,
     };
-    debugPrint(
+    ErrorReporting.debug(
       '[tv-playback] playbackContentMode · showUrl=$showUrl '
       '→ ZKind=${c.kind} → mode=$mode',
     );
@@ -56,12 +56,12 @@ ContentMode playbackContentMode({String? showUrl}) {
   }
   if (sl.isRegistered<ContentModeCubit>()) {
     final mode = sl<ContentModeCubit>().state;
-    debugPrint(
+    ErrorReporting.debug(
       '[tv-playback] playbackContentMode · no showUrl → cubit mode=$mode',
     );
     return mode;
   }
-  debugPrint('[tv-playback] playbackContentMode · fallback → anime');
+  ErrorReporting.debug('[tv-playback] playbackContentMode · fallback → anime');
   return ContentMode.anime;
 }
 
@@ -98,7 +98,7 @@ bool hasInstalledPlaybackSources(ContentMode mode) {
   // the runtime doesn't because loadAll was skipped).
   final allIds = <String>{...runtimeIds, ...registryIds, ...mangayomiIds};
 
-  debugPrint(
+  ErrorReporting.debug(
     '[tv-playback] hasInstalledPlaybackSources · mode=$mode · '
     'runtime=${runtimeIds.length} (${runtimeIds.take(5).join(",")}'
     '${runtimeIds.length > 5 ? "…" : ""}) · '
@@ -117,7 +117,7 @@ bool hasInstalledPlaybackSources(ContentMode mode) {
       (id) => sourceIdMatchesContentMode(id, ContentMode.anime),
     ),
   };
-  debugPrint(
+  ErrorReporting.debug(
     '[tv-playback] hasInstalledPlaybackSources · mode=$mode → $result '
     '(${allIds.length} total candidate IDs)',
   );
@@ -133,7 +133,7 @@ TvPlaybackLoadFailure classifyPlaybackError(
         ? TvPlaybackLoadFailureKind.episodeNotAvailable
         : TvPlaybackLoadFailureKind.noSourceMatch;
     final detail = sweepFailureDetail(error.outcomes);
-    debugPrint(
+    ErrorReporting.debug(
       '[tv-playback] classifyPlaybackError · EpisodeNotAvailable '
       '→ $kind (hadTitleMatch=${error.hadTitleMatch}) detail=$detail',
     );
@@ -145,25 +145,25 @@ TvPlaybackLoadFailure classifyPlaybackError(
         ? TvPlaybackLoadFailureKind.noSourceMatch
         : TvPlaybackLoadFailureKind.noSourcesInstalled;
     final detail = sweepFailureDetail(error.outcomes);
-    debugPrint(
+    ErrorReporting.debug(
       '[tv-playback] classifyPlaybackError · NoSourceMatch '
       '→ $kind (hasSources=$hasSources) detail=$detail',
     );
     return TvPlaybackLoadFailure(kind, mode: mode, detail: detail);
   }
-  debugPrint('[tv-playback] classifyPlaybackError · generic · $error');
+  ErrorReporting.debug('[tv-playback] classifyPlaybackError · generic · $error');
   return TvPlaybackLoadFailure(TvPlaybackLoadFailureKind.generic, mode: mode);
 }
 
 TvPlaybackLoadFailure? noSourcesFailureForPlay({String? showUrl}) {
   final mode = playbackContentMode(showUrl: showUrl);
   final hasSources = hasInstalledPlaybackSources(mode);
-  debugPrint(
+  ErrorReporting.debug(
     '[tv-playback] noSourcesFailureForPlay · showUrl=$showUrl '
     '→ mode=$mode hasSources=$hasSources',
   );
   if (hasSources) return null;
-  debugPrint(
+  ErrorReporting.debug(
     '[tv-playback] noSourcesFailureForPlay → BLOCKING PLAY '
     '(no sources installed for mode=$mode)',
   );

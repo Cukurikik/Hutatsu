@@ -10,11 +10,11 @@ import 'package:path_provider/path_provider.dart';
 import 'package:hutatsu/core/hive/safe_box.dart';
 
 import '../di/injector.dart';
-import '../logging/app_logger.dart';
 import '../mode/content_mode.dart';
 import 'cbz_image.dart';
 import 'chapter_download.dart';
 import 'download_prefs.dart';
+import 'package:hutatsu/core/logging/error_reporting.dart';
 
 /// Hive-backed index of saved manga/novel chapters, plus the on-disk layout
 /// they live in.
@@ -239,10 +239,8 @@ class ChapterDownloadStore {
         moved.add(to);
       }
     } catch (e) {
-      AppLogger.instance.log(
-        '[chapters] keeping ${d.chapterTitle} in app storage — $e',
-        level: 'W',
-      );
+      ErrorReporting.warning(
+        '[chapters] keeping ${d.chapterTitle} in app storage — $e');
       // Roll back the half-move so the chapter isn't split across two places.
       for (final m in moved) {
         try {

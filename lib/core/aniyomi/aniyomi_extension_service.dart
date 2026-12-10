@@ -5,7 +5,6 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:dio/dio.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:hive/hive.dart';
 import 'package:path_provider/path_provider.dart';
@@ -16,6 +15,7 @@ import 'aniyomi_provider.dart';
 import 'aniyomi_repo.dart';
 import 'aniyomi_source_info.dart';
 import 'aniyomi_update.dart';
+import 'package:hutatsu/core/logging/error_reporting.dart';
 
 export 'aniyomi_source_info.dart';
 
@@ -99,7 +99,7 @@ class AniyomiExtensionService {
     try {
       await _channel.invokeMethod<void>('openSourceSettings', {'sourceId': sourceId});
     } on PlatformException catch (e) {
-      debugPrint('[aniyomi] openSourceSettings($sourceId) failed: $e');
+      ErrorReporting.debug('[aniyomi] openSourceSettings($sourceId) failed: $e');
     }
   }
 
@@ -117,7 +117,7 @@ class AniyomiExtensionService {
       );
       return SourcePref.listFrom(raw);
     } catch (e) {
-      debugPrint('[aniyomi] readSourceSettings($sourceId) failed: $e');
+      ErrorReporting.debug('[aniyomi] readSourceSettings($sourceId) failed: $e');
       return null;
     }
   }
@@ -140,7 +140,7 @@ class AniyomiExtensionService {
       });
       return ok ?? false;
     } catch (e) {
-      debugPrint('[aniyomi] writeSourceSetting($key) failed: $e');
+      ErrorReporting.debug('[aniyomi] writeSourceSetting($key) failed: $e');
       return false;
     }
   }
@@ -265,7 +265,7 @@ class AniyomiExtensionService {
 
       return providers;
     } catch (e, st) {
-      debugPrint('[aniyomi] installFromRepo(${entry.pkg}) failed: $e\n$st');
+      ErrorReporting.debug('[aniyomi] installFromRepo(${entry.pkg}) failed: $e\n$st');
       return [];
     }
   }
@@ -302,7 +302,7 @@ class AniyomiExtensionService {
         return; // first success wins
       } on DioException catch (e) {
         lastError = e;
-        debugPrint(
+        ErrorReporting.debug(
           '[aniyomi] download mirror failed '
           '(${e.response?.statusCode ?? e.type}): $u',
         );
@@ -340,7 +340,7 @@ class AniyomiExtensionService {
       }
       return out;
     } catch (e) {
-      debugPrint('[aniyomi] checkRepoForUpdates($repoUrl) failed: $e');
+      ErrorReporting.debug('[aniyomi] checkRepoForUpdates($repoUrl) failed: $e');
       return const [];
     }
   }

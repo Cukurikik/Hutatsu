@@ -1,10 +1,10 @@
 import 'dart:io';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 import '../mihon/mihon_extension_service.dart';
 import '../provider/cf_solve_needed.dart';
+import 'package:hutatsu/core/logging/error_reporting.dart';
 
 class MangayomiCloudflare {
   static const MethodChannel _channel = MethodChannel('zangetsu/mihon');
@@ -22,9 +22,9 @@ class MangayomiCloudflare {
       final host = Uri.tryParse(url)?.host;
       if (host != null && host.isNotEmpty) CfSolveNeeded.clear(host);
     } on PlatformException catch (error) {
-      debugPrint('[mangayomi] Cloudflare solve failed: $error');
+      ErrorReporting.debug('[mangayomi] Cloudflare solve failed: $error');
     } on MissingPluginException {
-      debugPrint('[mangayomi] iOS Cloudflare solver is unavailable');
+      ErrorReporting.debug('[mangayomi] iOS Cloudflare solver is unavailable');
     }
   }
 }

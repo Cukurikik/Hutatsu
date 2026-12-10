@@ -13,6 +13,7 @@ import '../../core/theme/app_text.dart';
 import '../../core/tv/tv_focusable.dart';
 import '../../core/ui/source_switcher.dart';
 import '../../core/zmode/playback_resolver.dart';
+import 'package:hutatsu/core/logging/error_reporting.dart';
 
 /// "Where can I watch this one?" — the sources that HAVE the episode, listed
 /// as they answer.
@@ -108,7 +109,7 @@ class _EpisodeSourcesBodyState extends State<_EpisodeSourcesBody> {
   }
 
   void _reportFrames(String when) {
-    debugPrint(
+    ErrorReporting.debug(
       '[probe-ui] $when · worst frame gap ${_worstGapMs}ms · '
       '$_stalls stalls over 64ms',
     );
@@ -368,7 +369,6 @@ class _FoundRow extends StatelessWidget {
     ),
   );
 }
-
 
 /// D-pad focus with the app's own highlight on TV, a plain InkWell on a
 /// phone. A bare InkWell is reachable by remote but draws nothing, so on TV

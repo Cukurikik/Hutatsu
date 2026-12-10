@@ -5,7 +5,6 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 
 import '../di/injector.dart';
-import '../logging/app_logger.dart';
 import '../mode/content_mode.dart';
 import '../models/episode.dart';
 import '../models/page_content.dart';
@@ -13,6 +12,7 @@ import '../repository/source_repository.dart';
 import 'chapter_download.dart';
 import 'chapter_download_store.dart';
 import 'download_prefs.dart';
+import 'package:hutatsu/core/logging/error_reporting.dart';
 
 /// Fetches manga pages / novel text for offline reading.
 ///
@@ -94,7 +94,7 @@ class ChapterDownloader extends ChangeNotifier {
       if (rec.pagesDone > 0) pages++;
     }
     if (_queue.isEmpty) return;
-    AppLogger.instance.log(
+    ErrorReporting.info(
       '[chapters] resuming ${_queue.length} interrupted '
       '($pages part-downloaded)',
     );
@@ -273,10 +273,8 @@ class ChapterDownloader extends ChangeNotifier {
       notifyListeners();
     } catch (e) {
       if (_cancelled.contains(id)) return;
-      AppLogger.instance.log(
-        '[chapters] ${rec.showTitle} · ${rec.chapterTitle} failed — $e',
-        level: 'E',
-      );
+      ErrorReporting.error(
+        '[chapters] ${rec.showTitle} · ${rec.chapterTitle} failed — $e');
       // Partial pages stay in the .part folder so a retry skips them.
       _live.remove(id);
       await _store.put(
@@ -382,7 +380,7 @@ class ChapterDownloader extends ChangeNotifier {
           ..write(m.group(2));
         index++;
       } catch (e) {
-        AppLogger.instance.log('[chapters] image skipped — $e', level: 'W');
+        ErrorReporting.warning('[chapters] image skipped — $e');
         out.write(m.group(0));
       }
     }

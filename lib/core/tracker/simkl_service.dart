@@ -15,6 +15,7 @@ import '../zmode/simkl_catalogue.dart';
 import '../platform/apple_tv.dart';
 import 'tracker.dart';
 import 'simkl_playback_session.dart';
+import 'package:hutatsu/core/logging/error_reporting.dart';
 
 /// Simkl tracker (movies + TV + anime). OAuth2 authorization-code with a client
 /// secret; tokens don't expire. Every API call carries `Authorization: Bearer`
@@ -210,11 +211,11 @@ class SimklService extends ChangeNotifier implements Tracker {
       // nothing behind it in a shared log. Only the failures are logged;
       // a working scrobble stays quiet.
       if (!ok) {
-        debugPrint('[simkl] POST $path → ${res.statusCode} ${res.data}');
+        ErrorReporting.debug('[simkl] POST $path → ${res.statusCode} ${res.data}');
       }
       return ok;
     } catch (e) {
-      debugPrint('[simkl] POST $path failed: $e');
+      ErrorReporting.debug('[simkl] POST $path failed: $e');
       return false;
     }
   }
@@ -368,7 +369,7 @@ class SimklService extends ChangeNotifier implements Tracker {
     // finished episode, so it's a line an hour at worst — and "Simkl says I'm
     // still on S3E2" is otherwise unanswerable: nothing recorded what we sent
     // or whether Simkl took it.
-    debugPrint(
+    ErrorReporting.debug(
       '[simkl] scrobble ${t.ids} '
       // What actually goes in the request, not what the source called it.
       // Printing the source's number here once read as "s3e19" for an episode
@@ -547,7 +548,6 @@ class SimklService extends ChangeNotifier implements Tracker {
     _listCacheAt = null;
   }
 
-
   /// Read the connected user's full Simkl library — anime, TV shows AND movies —
   /// as metadata stubs + status. Best-effort: `[]` when disconnected or on ANY
   /// error (never throws).
@@ -568,7 +568,7 @@ class SimklService extends ChangeNotifier implements Tracker {
       );
       final data = res.data;
       if (data is! Map) {
-        debugPrint(
+        ErrorReporting.debug(
           '[simkl] fetchList: unexpected — status=${res.statusCode} '
           '${data.runtimeType}',
         );
@@ -658,7 +658,7 @@ class SimklService extends ChangeNotifier implements Tracker {
       parseBucket(data['movies'],
           type: ProviderType.movie, anime: false, isTv: false);
 
-      debugPrint(
+      ErrorReporting.debug(
         '[simkl] fetchList: ${out.length} items '
         '(anime=${(data['anime'] as List?)?.length ?? 0} '
         'shows=${(data['shows'] as List?)?.length ?? 0} '
@@ -668,7 +668,7 @@ class SimklService extends ChangeNotifier implements Tracker {
       _listCacheAt = DateTime.now();
       return out;
     } catch (e) {
-      debugPrint('[simkl] fetchList failed: $e');
+      ErrorReporting.debug('[simkl] fetchList failed: $e');
       return const [];
     }
   }

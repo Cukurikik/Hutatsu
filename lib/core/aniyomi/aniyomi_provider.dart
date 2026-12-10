@@ -16,6 +16,7 @@ import '../provider/base_provider.dart';
 import 'aniyomi_filters.dart';
 import 'aniyomi_source_info.dart';
 import 'aniyomi_mapping.dart';
+import 'package:hutatsu/core/logging/error_reporting.dart';
 
 /// Shared channel — matches the name registered in [AniyomiBridge.attach].
 const MethodChannel _aniChannel = MethodChannel('zangetsu/aniyomi');
@@ -212,7 +213,7 @@ class AniyomiProvider implements BaseProvider {
         headers: _coverHeaders,
       );
     } catch (e) {
-      debugPrint('[aniyomi] getDetail parse failed for $url: $e');
+      ErrorReporting.debug('[aniyomi] getDetail parse failed for $url: $e');
       return fallback.copyWith(episodes: episodes);
     }
   }
@@ -260,7 +261,7 @@ class AniyomiProvider implements BaseProvider {
           .where((v) => v.url.isNotEmpty)
           .toList();
     } catch (e) {
-      debugPrint('[aniyomi] getVideoList parse failed for $episodeUrl: $e');
+      ErrorReporting.debug('[aniyomi] getVideoList parse failed for $episodeUrl: $e');
       return const [];
     }
   }
@@ -332,10 +333,10 @@ class AniyomiProvider implements BaseProvider {
           (e.message?.isNotEmpty ?? false) ? e.message! : info.baseUrl,
         );
       }
-      debugPrint('[aniyomi] $method(sourceId=${info.id}) failed: $e');
+      ErrorReporting.debug('[aniyomi] $method(sourceId=${info.id}) failed: $e');
       return null;
     } catch (e) {
-      debugPrint('[aniyomi] $method(sourceId=${info.id}) failed: $e');
+      ErrorReporting.debug('[aniyomi] $method(sourceId=${info.id}) failed: $e');
       return null;
     }
   }
@@ -366,7 +367,7 @@ class AniyomiProvider implements BaseProvider {
           )
           .toList();
     } catch (e) {
-      debugPrint('[aniyomi] $method parse failed: $e');
+      ErrorReporting.debug('[aniyomi] $method parse failed: $e');
       return const [];
     }
   }

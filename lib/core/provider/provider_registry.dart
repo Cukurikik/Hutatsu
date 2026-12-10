@@ -1,6 +1,5 @@
 import '../profiles/profile_sources.dart';
 import 'dart:async';
-import 'package:flutter/foundation.dart';
 import 'package:hutatsu/core/hive/safe_box.dart';
 import 'package:hive/hive.dart';
 
@@ -8,6 +7,7 @@ import '../error/exceptions.dart';
 import 'provider_downloader.dart';
 import 'provider_manager.dart';
 import 'provider_repo_registry.dart';
+import 'package:hutatsu/core/logging/error_reporting.dart';
 
 /// Separator inside a composite provider key (`'$repoUrl::$sourceId'`).
 const String kProviderKeySep = '::';
@@ -233,7 +233,7 @@ class ProviderRegistry {
       try {
         out.add(ProviderRegistryEntry.fromJson(Map<String, dynamic>.from(raw)));
       } catch (e) {
-        debugPrint('[ProviderRegistry] skip corrupt entry $k: $e');
+        ErrorReporting.debug('[ProviderRegistry] skip corrupt entry $k: $e');
       }
     }
     return out;
@@ -414,7 +414,7 @@ class ProviderRegistry {
     // source count jump from 0 to 58 with nothing to explain it, which reads
     // like a boot bug rather than someone restoring a backup. A restore comes
     // through here too, one line per provider.
-    debugPrint(
+    ErrorReporting.debug(
       '[ProviderRegistry] installed $sourceId v$version from $resolvedRepo',
     );
     // [force] bypasses the JS cache (and busts the CDN edge) so an Update
@@ -519,7 +519,7 @@ class ProviderRegistry {
   }) async {
     final allEntries = getAllInstalled();
     final enabledEntries = allEntries.where((e) => e.enabled).toList();
-    debugPrint(
+    ErrorReporting.debug(
       '[ProviderRegistry] loadAll start · '
       '${allEntries.length} total · ${enabledEntries.length} enabled',
     );
@@ -546,10 +546,10 @@ class ProviderRegistry {
       } catch (e) {
         // A stalled provider must not delay the rest of the warmup.
         skipped.add(entry.name);
-        debugPrint('[ProviderRegistry] failed to load ${entry.name}: $e');
+        ErrorReporting.debug('[ProviderRegistry] failed to load ${entry.name}: $e');
       }
     }
-    debugPrint(
+    ErrorReporting.debug(
       '[ProviderRegistry] loadAll done · '
       '${loaded.length} loaded · ${skipped.length} skipped '
       '${skipped.isNotEmpty ? "(${skipped.join(", ")})" : ""}',
@@ -588,7 +588,7 @@ class ProviderRegistry {
       await _loadRegisteredEntry(entry).timeout(timeout);
       return _manager.get(sourceId) != null;
     } catch (e) {
-      debugPrint(
+      ErrorReporting.debug(
         '[ProviderRegistry] ensureRuntimeLoaded failed for $sourceId: $e',
       );
       return false;

@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/models/media_item.dart';
@@ -6,6 +5,7 @@ import '../../../core/repository/source_repository.dart';
 import '../../../core/zmode/match_store.dart';
 import '../../../core/zmode/source_matcher.dart';
 import '../../../core/zmode/zmode_ids.dart';
+import 'package:hutatsu/core/logging/error_reporting.dart';
 
 class WrongTitleState {
   const WrongTitleState({
@@ -120,12 +120,12 @@ class WrongTitleCubit extends Cubit<WrongTitleState> {
             emit(state.copyWith(results: results));
             if (_hasClearMatch(results, [q, ...metadataAliases], malId)) break;
           } catch (e) {
-            debugPrint('[zmode] manual alias search on $_sourceId failed: $e');
+            ErrorReporting.debug('[zmode] manual alias search on $_sourceId failed: $e');
           }
         }
       }
     } catch (e) {
-      debugPrint('[zmode] manual search on $_sourceId failed: $e');
+      ErrorReporting.debug('[zmode] manual search on $_sourceId failed: $e');
       if (_isCurrentSearch(generation)) {
         emit(state.copyWith(results: const []));
       }
