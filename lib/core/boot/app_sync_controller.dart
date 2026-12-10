@@ -92,31 +92,57 @@ class HutatsuAppSyncController {
 
   void syncLibrary({required Duration maxAge}) {
     if (sl.isRegistered<StremioSync>()) {
-      unawaited(sl<StremioSync>().refresh(maxAge: maxAge));
+      unawaited(_refreshStremio(maxAge));
     }
     if (!sl.isRegistered<AuthCubit>() || !sl<AuthCubit>().state.isLoggedIn) {
       return;
     }
     unawaited(() async {
-      await Future.wait([
-        sl<MyListStore>().pullFromCloudIfStale(maxAge: maxAge),
-        sl<WatchHistory>().pullFromCloudIfStale(maxAge: maxAge),
-        sl<ReadHistory>().pullFromCloudIfStale(maxAge: maxAge),
-        // My List categories ride the same trigger — two small SELECTs, and
-        // they have to arrive with the list they label.
-        sl<CategoryStore>().pullFromCloudIfStale(maxAge: maxAge),
-        sl<SeriesGroupStore>().pullFromCloudIfStale(maxAge: maxAge),
-      ]);
-      await Future.wait([
-        sl<MyListStore>().retryPending(),
-        sl<WatchHistory>().retryPending(),
-        sl<ReadHistory>().retryPending(),
-      ]);
+      // Each phase is guarded on its own: one failing store must not cancel
+      // the retries and the reconcile that follow it (ronde 12 audit), and
+      // nothing here may escape as an uncaught zone error -- this closure
+      // is fire-and-forget from the resume timer.
+      try {
+        await Future.wait([
+          sl<MyListStore>().pullFromCloudIfStale(maxAge: maxAge),
+          sl<WatchHistory>().pullFromCloudIfStale(maxAge: maxAge),
+          sl<ReadHistory>().pullFromCloudIfStale(maxAge: maxAge),
+          // My List categories ride the same trigger -- two small SELECTs,
+          // and they have to arrive with the list they label.
+          sl<CategoryStore>().pullFromCloudIfStale(maxAge: maxAge),
+          sl<SeriesGroupStore>().pullFromCloudIfStale(maxAge: maxAge),
+        ]);
+      } catch (error, stack) {
+        AppLogger.instance.logError(error, stack);
+      }
+      try {
+        await Future.wait([
+          sl<MyListStore>().retryPending(),
+          sl<WatchHistory>().retryPending(),
+          sl<ReadHistory>().retryPending(),
+        ]);
+      } catch (error, stack) {
+        AppLogger.instance.logError(error, stack);
+      }
       // Subscribed shows and notifications; their own, longer freshness.
-      if (sl.isRegistered<NotifySync>()) {
-        await sl<NotifySync>().reconcileIfStale();
+      try {
+        if (sl.isRegistered<NotifySync>()) {
+          await sl<NotifySync>().reconcileIfStale();
+        }
+      } catch (error, stack) {
+        AppLogger.instance.logError(error, stack);
       }
     }());
+  }
+
+  /// Stremio refresh for a resume: a failing refresh must not escape as an
+  /// uncaught zone error or cancel the library pull below.
+  Future<void> _refreshStremio(Duration maxAge) async {
+    try {
+      await sl<StremioSync>().refresh(maxAge: maxAge);
+    } catch (error, stack) {
+      AppLogger.instance.logError(error, stack);
+    }
   }
 
   /// Refresh cloud data after local startup has released the splash.
@@ -183,7 +209,21 @@ class HutatsuAppSyncController {
   /// Cloud-sync the library on in-session auth changes: pull on login, wipe
   /// the local cache on logout. Boot-time restore uses the boot sequence and
   /// [syncBootCloud] in `hutatsu_app.dart`.
+  ///
+  /// Like [syncBootCloud], a failing store must never throw out of here: the
+  /// only caller fires it with `unawaited` from the BlocListener, so a throw
+  /// would escape as an uncaught zone error and abort the rest of the login
+  /// sync. Failures are logged and the remaining steps are skipped, exactly
+  /// like the boot sync.
   Future<void> onAuthChange(AuthState state) async {
+    try {
+      await _onAuthChange(state);
+    } catch (error, stack) {
+      AppLogger.instance.logError(error, stack);
+    }
+  }
+
+  Future<void> _onAuthChange(AuthState state) async {
     if (state.status == AuthStatus.authenticated) {
       await sl<ViewerProfileStore>().loadForUser(
         displayName: state.displayName,
@@ -196,6 +236,7 @@ class HutatsuAppSyncController {
         await sl<WatchHistory>().pullFromCloud();
         await sl<ReadHistory>().pullFromCloud();
         await sl<CategoryStore>().pullFromCloud();
+        await sl<SeriesGroupStore>().pullFromCloud();
         unawaited(
           Future.wait([
             sl<MyListStore>().retryPending(),
@@ -225,11 +266,27 @@ class HutatsuAppSyncController {
         await sync();
       }
     } else if (state.status == AuthStatus.unauthenticated) {
-      if (sl.isRegistered<NotifySync>()) await sl<NotifySync>().forgetUser();
-      await sl<ViewerProfileStore>().loadForUser();
-      await sl<MyListStore>().clearLocal();
-      await sl<WatchHistory>().clearLocal();
-      await sl<ReadHistory>().clearLocal();
+      // Best-effort wipe: every step runs even if an earlier one failed, so
+      // no previous-account data survives a logout (ronde 12 audit).
+      await _wipeStep(() async {
+        if (sl.isRegistered<NotifySync>()) {
+          await sl<NotifySync>().forgetUser();
+        }
+      });
+      await _wipeStep(() => sl<ViewerProfileStore>().loadForUser());
+      await _wipeStep(() => sl<MyListStore>().clearLocal());
+      await _wipeStep(() => sl<WatchHistory>().clearLocal());
+      await _wipeStep(() => sl<ReadHistory>().clearLocal());
+    }
+  }
+
+  /// One logout-wipe step: a failing step is logged and the wipe continues
+  /// with the next store instead of leaving the rest behind.
+  Future<void> _wipeStep(Future<void> Function() work) async {
+    try {
+      await work();
+    } catch (error, stack) {
+      AppLogger.instance.logError(error, stack);
     }
   }
 }

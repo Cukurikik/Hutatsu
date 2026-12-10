@@ -43,6 +43,7 @@ class _FakeViewerProfileStore implements ViewerProfileStore {
   @override
   String activeId = 'profile-1';
   final calls = <String>[];
+  bool throwOnLoad = false;
 
   @override
   noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -52,12 +53,17 @@ class _FakeViewerProfileStore implements ViewerProfileStore {
     String displayName = 'Home',
     bool attemptRemote = true,
   }) async {
+    if (throwOnLoad) throw StateError('profile load failed');
     calls.add('loadForUser:$displayName');
   }
 }
 
 class _FakeMyListStore implements MyListStore {
   final calls = <String>[];
+  bool throwOnSeed = false;
+  bool throwOnClearLocal = false;
+  bool throwOnPullStale = false;
+  bool throwOnRetry = false;
   void Function()? onSeed;
 
   @override
@@ -65,6 +71,7 @@ class _FakeMyListStore implements MyListStore {
 
   @override
   Future<void> seedCloudIfNeeded() async {
+    if (throwOnSeed) throw StateError('seed failed');
     calls.add('seed');
     onSeed?.call();
   }
@@ -72,16 +79,25 @@ class _FakeMyListStore implements MyListStore {
   @override
   Future<void> pullFromCloudIfStale({
     Duration maxAge = const Duration(hours: 12),
-  }) async => calls.add('pullStale:$maxAge');
+  }) async {
+    if (throwOnPullStale) throw StateError('pull failed');
+    calls.add('pullStale:$maxAge');
+  }
 
   @override
   Future<void> pullFromCloud({String? forProfileId}) async => calls.add('pull');
 
   @override
-  Future<void> retryPending() async => calls.add('retry');
+  Future<void> retryPending() async {
+    if (throwOnRetry) throw StateError('retry failed');
+    calls.add('retry');
+  }
 
   @override
-  Future<void> clearLocal() async => calls.add('clearLocal');
+  Future<void> clearLocal() async {
+    if (throwOnClearLocal) throw StateError('clear failed');
+    calls.add('clearLocal');
+  }
 }
 
 class _FakeWatchHistory implements WatchHistory {
@@ -157,16 +173,24 @@ class _FakeSeriesGroupStore implements SeriesGroupStore {
   Future<void> pullFromCloudIfStale({
     Duration maxAge = const Duration(hours: 12),
   }) async => calls.add('pullStale:$maxAge');
+
+  @override
+  Future<void> pullFromCloud() async => calls.add('pull');
 }
 
 class _FakeNotifySync implements NotifySync {
   final calls = <String>[];
+  bool throwOnAdopt = false;
+  bool throwOnForget = false;
 
   @override
   noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 
   @override
-  Future<void> adoptUser(String uid) async => calls.add('adopt:$uid');
+  Future<void> adoptUser(String uid) async {
+    if (throwOnAdopt) throw StateError('adopt failed');
+    calls.add('adopt:$uid');
+  }
 
   @override
   Future<void> reconcileIfStale({
@@ -177,18 +201,24 @@ class _FakeNotifySync implements NotifySync {
   Future<void> reconcile() async => calls.add('reconcile');
 
   @override
-  Future<void> forgetUser() async => calls.add('forget');
+  Future<void> forgetUser() async {
+    if (throwOnForget) throw StateError('forget failed');
+    calls.add('forget');
+  }
 }
 
 class _FakeStremioSync implements StremioSync {
   final calls = <String>[];
+  bool throwOnRefresh = false;
 
   @override
   noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 
   @override
-  Future<void> refresh({Duration maxAge = Duration.zero}) async =>
-      calls.add('refresh:$maxAge');
+  Future<void> refresh({Duration maxAge = Duration.zero}) async {
+    if (throwOnRefresh) throw StateError('refresh failed');
+    calls.add('refresh:$maxAge');
+  }
 }
 
 class _FakeMatchStore implements MatchStore {
@@ -427,6 +457,67 @@ void main() {
       expect(groups.calls, ['pullStale:0:10:00.000000']);
       expect(notify.calls, ['reconcileIfStale']);
     });
+
+  test('resume pull failure does not cancel retries or reconcile',
+      () async {
+    // Ronde 12 audit: one failing pull aborted the whole resume sync --
+    // retryPending + reconcile never ran, and the error escaped as an
+    // uncaught zone error from the unawaited closure.
+    final stremio = _FakeStremioSync();
+    final myList = _FakeMyListStore()..throwOnPullStale = true;
+    final notify = _FakeNotifySync();
+    registerStores(
+      authState: _authed(),
+      myList: myList,
+      history: _FakeWatchHistory(),
+      reading: _FakeReadHistory(),
+      categories: _FakeCategoryStore(),
+      groups: _FakeSeriesGroupStore(),
+      notify: notify,
+      stremio: stremio,
+    );
+    controller.syncLibrary(maxAge: const Duration(minutes: 10));
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    expect(myList.calls, contains('retry'));
+    expect(notify.calls, contains('reconcileIfStale'));
+  });
+
+  test('resume retry failure does not cancel reconcile', () async {
+    final stremio = _FakeStremioSync();
+    final myList = _FakeMyListStore()..throwOnRetry = true;
+    final notify = _FakeNotifySync();
+    registerStores(
+      authState: _authed(),
+      myList: myList,
+      history: _FakeWatchHistory(),
+      reading: _FakeReadHistory(),
+      categories: _FakeCategoryStore(),
+      groups: _FakeSeriesGroupStore(),
+      notify: notify,
+      stremio: stremio,
+    );
+    controller.syncLibrary(maxAge: const Duration(minutes: 10));
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    expect(notify.calls, contains('reconcileIfStale'));
+  });
+
+  test('resume Stremio refresh failure does not cancel the pull',
+      () async {
+    final stremio = _FakeStremioSync()..throwOnRefresh = true;
+    final myList = _FakeMyListStore();
+    registerStores(
+      authState: _authed(),
+      myList: myList,
+      history: _FakeWatchHistory(),
+      reading: _FakeReadHistory(),
+      categories: _FakeCategoryStore(),
+      groups: _FakeSeriesGroupStore(),
+      stremio: stremio,
+    );
+    controller.syncLibrary(maxAge: const Duration(minutes: 10));
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    expect(myList.calls, contains('pullStale:0:10:00.000000'));
+  });
   });
 
   group('onAuthChange', () {
@@ -457,6 +548,27 @@ void main() {
       expect(home.calls, ['load reset=false']);
     });
 
+    test('login pulls series groups too (ronde 12 audit)', () async {
+      // Repro for the ronde 12 audit finding: onAuthChange's login sync
+      // pulled My List / history / reading / categories but never series
+      // groups, so after an in-session login the groups shown were the
+      // previous account's (or stale/empty) until the next resume/boot
+      // pull -- boot sync and resume sync both pull them.
+      final groups = _FakeSeriesGroupStore();
+      registerStores(
+        profiles: _FakeViewerProfileStore(),
+        myList: _FakeMyListStore(),
+        history: _FakeWatchHistory(),
+        reading: _FakeReadHistory(),
+        categories: _FakeCategoryStore(),
+        groups: groups,
+        notify: _FakeNotifySync(),
+        home: _FakeHomeCubit(),
+      );
+      await controller.onAuthChange(_authed());
+      expect(groups.calls, contains('pull'));
+    });
+
     test('logout wipes the local library', () async {
       final profiles = _FakeViewerProfileStore();
       final myList = _FakeMyListStore();
@@ -480,7 +592,94 @@ void main() {
       expect(reading.calls, ['clearLocal']);
     });
 
-    test('unknown status does nothing', () async {
+  test('login does not throw when the profile store fails', () async {
+    // Ronde 12 audit: onAuthChange had no error guard at all, unlike
+    // syncBootCloud -- a failing store aborted the login sync and the
+    // error escaped uncaught from the BlocListener's unawaited call.
+    final profiles = _FakeViewerProfileStore()..throwOnLoad = true;
+    registerStores(
+      profiles: profiles,
+      myList: _FakeMyListStore(),
+      history: _FakeWatchHistory(),
+      reading: _FakeReadHistory(),
+      categories: _FakeCategoryStore(),
+      notify: _FakeNotifySync(),
+      home: _FakeHomeCubit(),
+    );
+    await controller.onAuthChange(_authed());
+  });
+
+  test('login does not throw when a store seed fails', () async {
+    final myList = _FakeMyListStore()..throwOnSeed = true;
+    registerStores(
+      profiles: _FakeViewerProfileStore(),
+      myList: myList,
+      history: _FakeWatchHistory(),
+      reading: _FakeReadHistory(),
+      categories: _FakeCategoryStore(),
+      notify: _FakeNotifySync(),
+      home: _FakeHomeCubit(),
+    );
+    await controller.onAuthChange(_authed());
+  });
+
+  test('login does not throw when adoptUser fails', () async {
+    final notify = _FakeNotifySync()..throwOnAdopt = true;
+    registerStores(
+      profiles: _FakeViewerProfileStore(),
+      myList: _FakeMyListStore(),
+      history: _FakeWatchHistory(),
+      reading: _FakeReadHistory(),
+      categories: _FakeCategoryStore(),
+      notify: notify,
+      home: _FakeHomeCubit(),
+    );
+    await controller.onAuthChange(_authed());
+  });
+
+  test('logout still wipes every store when one clear fails', () async {
+    // Ronde 12 audit: one failing clearLocal skipped the remaining
+    // wipes, leaving the previous account's local data behind.
+    final myList = _FakeMyListStore()..throwOnClearLocal = true;
+    final history = _FakeWatchHistory();
+    final reading = _FakeReadHistory();
+    registerStores(
+      profiles: _FakeViewerProfileStore(),
+      myList: myList,
+      history: history,
+      reading: reading,
+      notify: _FakeNotifySync(),
+    );
+    await controller.onAuthChange(
+      const AuthState(status: AuthStatus.unauthenticated),
+    );
+    expect(history.calls, contains('clearLocal'));
+    expect(reading.calls, contains('clearLocal'));
+  });
+
+  test('logout still wipes the library when forgetUser fails', () async {
+    final profiles = _FakeViewerProfileStore();
+    final myList = _FakeMyListStore();
+    final history = _FakeWatchHistory();
+    final reading = _FakeReadHistory();
+    final notify = _FakeNotifySync()..throwOnForget = true;
+    registerStores(
+      profiles: profiles,
+      myList: myList,
+      history: history,
+      reading: reading,
+      notify: notify,
+    );
+    await controller.onAuthChange(
+      const AuthState(status: AuthStatus.unauthenticated),
+    );
+    expect(profiles.calls, contains('loadForUser:Home'));
+    expect(myList.calls, contains('clearLocal'));
+    expect(history.calls, contains('clearLocal'));
+    expect(reading.calls, contains('clearLocal'));
+  });
+
+  test('unknown status does nothing', () async {
       final myList = _FakeMyListStore();
       registerStores(myList: myList);
       await controller.onAuthChange(const AuthState());
