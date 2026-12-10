@@ -243,7 +243,7 @@ Widget _buildUnderTest(
   String? fixedSourceName,
 }) => BlocProvider<SearchBloc>.value(
   value: bloc,
-  child: MaterialApp(onGenerateRoute: AppRoutes.onGenerateRoute, 
+  child: MaterialApp(onGenerateRoute: AppRoutes.onGenerateRoute,
     home: SearchScreenTv(
       history: history,
       scope: scope,
@@ -526,7 +526,7 @@ void main() {
     await tester.pumpWidget(
       BlocProvider<SearchBloc>.value(
         value: bloc,
-        child: MaterialApp(onGenerateRoute: AppRoutes.onGenerateRoute, 
+        child: MaterialApp(onGenerateRoute: AppRoutes.onGenerateRoute,
           home: StatefulBuilder(
             builder: (context, update) => PopScope(
               canPop: false,
@@ -571,7 +571,7 @@ void main() {
       await tester.pumpWidget(
         BlocProvider<SearchBloc>.value(
           value: bloc,
-          child: MaterialApp(onGenerateRoute: AppRoutes.onGenerateRoute, 
+          child: MaterialApp(onGenerateRoute: AppRoutes.onGenerateRoute,
             home: StatefulBuilder(
               builder: (context, update) => PopScope(
                 canPop: false,
@@ -782,7 +782,7 @@ void main() {
       List<SearchTarget> picked,
     ) => BlocProvider<SearchBloc>.value(
       value: bloc,
-      child: MaterialApp(onGenerateRoute: AppRoutes.onGenerateRoute, 
+      child: MaterialApp(onGenerateRoute: AppRoutes.onGenerateRoute,
         home: SearchScreenTv(
           scope: SearchScope.sources,
           target: target,
@@ -1015,7 +1015,7 @@ void main() {
       await tester.pumpWidget(
         BlocProvider<SearchBloc>.value(
           value: bloc,
-          child: MaterialApp(onGenerateRoute: AppRoutes.onGenerateRoute, 
+          child: MaterialApp(onGenerateRoute: AppRoutes.onGenerateRoute,
             home: MediaQuery(
               data: const MediaQueryData(accessibleNavigation: false),
               child: const SearchScreenTv(scope: SearchScope.sources),
@@ -1053,7 +1053,7 @@ void main() {
       await tester.pumpWidget(
         BlocProvider<SearchBloc>.value(
           value: bloc,
-          child: MaterialApp(onGenerateRoute: AppRoutes.onGenerateRoute, 
+          child: MaterialApp(onGenerateRoute: AppRoutes.onGenerateRoute,
             home: MediaQuery(
               data: const MediaQueryData(accessibleNavigation: true),
               child: const SearchScreenTv(scope: SearchScope.sources),
@@ -1175,7 +1175,7 @@ void main() {
     await tester.pumpWidget(
       BlocProvider<SearchBloc>.value(
         value: bloc,
-        child: MaterialApp(onGenerateRoute: AppRoutes.onGenerateRoute, 
+        child: MaterialApp(onGenerateRoute: AppRoutes.onGenerateRoute,
           home: Builder(
             builder: (ctx) => Scaffold(
               body: TextButton(

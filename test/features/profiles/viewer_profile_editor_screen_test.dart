@@ -19,7 +19,7 @@ Widget _profileEditorHost(
   bool signedIn = true,
 }) => BlocProvider<AuthCubit>(
   create: (_) => _RecordingAuthCubit(signedIn: signedIn),
-  child: MaterialApp(onGenerateRoute: AppRoutes.onGenerateRoute, 
+  child: MaterialApp(onGenerateRoute: AppRoutes.onGenerateRoute,
     home: Builder(
       builder: (context) => Scaffold(
         body: TextButton(
@@ -49,7 +49,7 @@ Widget _profileStoreEditorHost(
   bool signedIn = true,
 }) => BlocProvider<AuthCubit>(
   create: (_) => _RecordingAuthCubit(signedIn: signedIn),
-  child: MaterialApp(onGenerateRoute: AppRoutes.onGenerateRoute, 
+  child: MaterialApp(onGenerateRoute: AppRoutes.onGenerateRoute,
     home: Builder(
       builder: (context) => Scaffold(
         body: TextButton(

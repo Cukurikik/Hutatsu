@@ -17,6 +17,7 @@ import '../reader/manga_page_translation_settings_sheet.dart';
 import '../reader/manga_translation_appearance_sheet.dart';
 import 'settings_route.dart';
 import 'tap_zones_screen.dart';
+import 'package:hutatsu/core/routing/app_routes.dart';
 
 /// Global reader defaults — manga and novel. These are the same
 /// [ReaderPrefs] keys the in-reader settings sheets write; the manga
@@ -488,7 +489,7 @@ class _ReaderSettingsScreenState extends State<ReaderSettingsScreen> {
                   subtitle: context.l10n.whatTappingEachPartOfThePageDoes,
                   onTap: () => pushSettingsRoute<void>(
                     context,
-                    SettingsContainerExpandRoute<void>(
+                    AppRoutes.settingsLeafRoute(
                       originRect: settingsNavigatorOriginRect(rowContext),
                       builder: (_) => const TapZonesScreen(),
                     ),

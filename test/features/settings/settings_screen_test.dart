@@ -197,7 +197,7 @@ void main() {
           BlocProvider<AuthCubit>.value(value: authCubit),
           BlocProvider<ActiveSourceCubit>.value(value: activeCubit),
         ],
-        child: MaterialApp(onGenerateRoute: AppRoutes.onGenerateRoute, 
+        child: MaterialApp(onGenerateRoute: AppRoutes.onGenerateRoute,
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           home: openFromProfile

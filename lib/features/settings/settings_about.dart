@@ -43,7 +43,7 @@ class _AboutSettingsScreenState extends State<AboutSettingsScreen> {
   void _push(Widget screen, {required BuildContext rowContext}) {
     pushSettingsRoute<void>(
       context,
-      SettingsContainerExpandRoute<void>(
+      AppRoutes.settingsLeafRoute(
         originRect: settingsNavigatorOriginRect(rowContext),
         builder: (_) => screen,
       ),

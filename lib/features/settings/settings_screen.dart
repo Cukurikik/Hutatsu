@@ -230,7 +230,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     }
     return pushSettingsRoute<void>(
       context,
-      SettingsContainerExpandRoute<void>(
+      AppRoutes.settingsLeafRoute(
         originRect: originRect,
         builder: builder,
       ),

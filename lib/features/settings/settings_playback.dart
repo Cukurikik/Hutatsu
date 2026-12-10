@@ -930,7 +930,7 @@ class _PlaybackSettingsScreenState extends State<PlaybackSettingsScreen> {
                     onTap: () async {
                       await pushSettingsRoute<void>(
                         context,
-                        SettingsContainerExpandRoute<void>(
+                        AppRoutes.settingsLeafRoute(
                           originRect: settingsNavigatorOriginRect(rowContext),
                           builder: (_) => const PlayerControlsScreen(),
                         ),
@@ -1312,7 +1312,7 @@ class _PlaybackSettingsScreenState extends State<PlaybackSettingsScreen> {
                   onTap: () async {
                     await pushSettingsRoute<void>(
                       context,
-                      SettingsContainerExpandRoute<void>(
+                      AppRoutes.settingsLeafRoute(
                         originRect: settingsNavigatorOriginRect(rowContext),
                         builder: (_) => BufferCacheScreen(
                           showCaches: Platform.isAndroid && !sl<AppMode>().isTv,

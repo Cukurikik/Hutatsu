@@ -456,7 +456,7 @@ void main() {
           BlocProvider<ActiveSourceCubit>.value(value: activeSource),
           BlocProvider<AuthCubit>.value(value: authCubit),
         ],
-        child: MaterialApp(onGenerateRoute: AppRoutes.onGenerateRoute, 
+        child: MaterialApp(onGenerateRoute: AppRoutes.onGenerateRoute,
           builder: (_, child) => TvViewport(child: child!),
           home: const RootShellTv(),
         ),
@@ -492,7 +492,7 @@ void main() {
             BlocProvider<ActiveSourceCubit>.value(value: activeSource),
             BlocProvider<AuthCubit>.value(value: authCubit),
           ],
-          child: MaterialApp(onGenerateRoute: AppRoutes.onGenerateRoute, 
+          child: MaterialApp(onGenerateRoute: AppRoutes.onGenerateRoute,
             builder: (_, child) => TvViewport(child: child!),
             home: const RootShellTv(),
           ),
@@ -751,7 +751,7 @@ void main() {
             BlocProvider<ActiveSourceCubit>.value(value: activeSource),
             BlocProvider<AuthCubit>.value(value: authCubit),
           ],
-          child: MaterialApp(onGenerateRoute: AppRoutes.onGenerateRoute, 
+          child: MaterialApp(onGenerateRoute: AppRoutes.onGenerateRoute,
             home: MediaQuery(
               data: const MediaQueryData(accessibleNavigation: false),
               child: const RootShellTv(),
@@ -830,7 +830,7 @@ void main() {
             BlocProvider<ActiveSourceCubit>.value(value: activeSource),
             BlocProvider<AuthCubit>.value(value: authCubit),
           ],
-          child: MaterialApp(onGenerateRoute: AppRoutes.onGenerateRoute, 
+          child: MaterialApp(onGenerateRoute: AppRoutes.onGenerateRoute,
             home: MediaQuery(
               data: const MediaQueryData(accessibleNavigation: true),
               child: const RootShellTv(),
@@ -886,7 +886,7 @@ void main() {
               BlocProvider<ActiveSourceCubit>.value(value: activeSource),
               BlocProvider<AuthCubit>.value(value: authCubit),
             ],
-            child: MaterialApp(onGenerateRoute: AppRoutes.onGenerateRoute, 
+            child: MaterialApp(onGenerateRoute: AppRoutes.onGenerateRoute,
               theme: ThemeData(platform: TargetPlatform.iOS),
               builder: (context, child) => MediaQuery(
                 data: MediaQuery.of(

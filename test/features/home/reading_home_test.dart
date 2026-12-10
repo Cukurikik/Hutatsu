@@ -779,7 +779,7 @@ void main() {
       user: AuthUser(id: 'u1', name: 'Tester', email: 't@example.com'),
     );
 
-    Widget authed(Widget child) => MaterialApp(onGenerateRoute: AppRoutes.onGenerateRoute, 
+    Widget authed(Widget child) => MaterialApp(onGenerateRoute: AppRoutes.onGenerateRoute,
       home: BlocProvider<AuthCubit>.value(
         value: _FakeAuthCubit(authedState),
         child: child,

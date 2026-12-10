@@ -48,7 +48,7 @@ void main() {
     await tester.pumpWidget(
       BlocProvider<AuthCubit>.value(
         value: auth,
-        child: MaterialApp(onGenerateRoute: AppRoutes.onGenerateRoute, 
+        child: MaterialApp(onGenerateRoute: AppRoutes.onGenerateRoute,
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           locale: Locale('id'),

@@ -51,7 +51,7 @@ class _Pushes extends NavigatorObserver {
   }
 }
 
-Widget harness(NavigatorObserver observer) => MaterialApp(onGenerateRoute: AppRoutes.onGenerateRoute, 
+Widget harness(NavigatorObserver observer) => MaterialApp(onGenerateRoute: AppRoutes.onGenerateRoute,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       navigatorObservers: [observer],

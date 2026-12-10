@@ -164,7 +164,7 @@ Widget _pumpTree({
       BlocProvider<MyListCubit>.value(value: myList),
       BlocProvider<TrackerListCubit>.value(value: trackerList),
     ],
-    child: MaterialApp(onGenerateRoute: AppRoutes.onGenerateRoute, 
+    child: MaterialApp(onGenerateRoute: AppRoutes.onGenerateRoute,
       navigatorObservers: navigatorObservers,
       home: const MyListScreenTv(),
     ),

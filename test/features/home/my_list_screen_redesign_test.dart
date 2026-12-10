@@ -103,7 +103,7 @@ void main() {
     value: _FakeAuthCubit(
       const AuthState(status: AuthStatus.unauthenticated),
     ),
-    child: MaterialApp(onGenerateRoute: AppRoutes.onGenerateRoute, 
+    child: MaterialApp(onGenerateRoute: AppRoutes.onGenerateRoute,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       locale: const Locale('id'),

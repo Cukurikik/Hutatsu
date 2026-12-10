@@ -24,6 +24,13 @@
 ///   screensaver `removeRoute`, the subtitle cover `removeRoute`). Those use
 ///   the factories below ([profilePickerRoute], [tvScreensaverRoute],
 ///   [coverRoute]); the route still comes from this table.
+/// * Some screen constructors take parameters the table deliberately does
+///   NOT forward: `SearchScreen.showBack` / `focusSignal`,
+///   `SeeAllScreen` / `SeeAllScreenTv.initialFilters` / `surface`, and
+///   `HistoryScreen.showBack`. No push site uses a non-default value for any
+///   of them — the only non-default uses are the shell's embedded tabs
+///   (`root_shell.dart`), which never go through the route table — so the
+///   table builds those screens with the constructor defaults.
 /// * Boot (splash to shell), the PIN dialog route, the player loading dialog
 ///   route and the `EpisodePlayerRoute` dock-restore are NOT in this table:
 ///   they are boot orchestration, dialogs, or the route class own machinery,

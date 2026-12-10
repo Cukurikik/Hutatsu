@@ -17,6 +17,7 @@ import '../auth/tv_tracker_connect_screen.dart';
 import 'discord_settings_screen.dart';
 import 'settings_route.dart';
 import 'tracker_settings_screen.dart';
+import 'package:hutatsu/core/routing/app_routes.dart';
 
 typedef _TrackerRow = ({String id, String name, Tracker tracker});
 
@@ -45,7 +46,7 @@ class _ConnectedServicesScreenState extends State<ConnectedServicesScreen> {
   Future<void> _open(Widget screen, {Rect? originRect}) async {
     await pushSettingsRoute<void>(
       context,
-      SettingsContainerExpandRoute<void>(
+      AppRoutes.settingsLeafRoute(
         originRect: originRect,
         builder: (_) => screen,
       ),
