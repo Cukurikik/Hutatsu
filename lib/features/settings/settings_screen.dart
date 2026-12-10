@@ -108,10 +108,12 @@ class SettingsScreen extends StatefulWidget {
     bool showBackButton = false,
     Rect? originRect,
     bool fromIcon = false,
+    RouteSettings? settings,
   }) => SettingsContainerExpandRoute<void>(
     originRect: originRect,
     fromIcon: fromIcon,
     builder: (_) => SettingsScreen(showBackButton: showBackButton),
+    settings: settings,
   );
 
   /// Test hook: forces the Android/iOS-only "TV remote" entry on or off.

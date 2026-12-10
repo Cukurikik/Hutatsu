@@ -6,11 +6,16 @@
 ///
 /// Design notes (all deliberate, all behavior-preserving):
 ///
-/// * Names are lookup keys only. Builders do NOT stamp `settings:` onto the
-///   routes they build, so `Route.routeSettings.name` stays null exactly as it is
-///   today — which keeps `FirebaseAnalyticsObserver` (whose default name
-///   extractor reads `routeSettings.name`) skipping `screen_view` events exactly
-///   as it does today. Naming a route must not silently start analytics.
+/// * Names are lookup keys AND the analytics screen name (ronde 13). Every
+///   builder stamps `settings:` onto the route it builds — the static table
+///   name plus the caller arguments, untouched — so `FirebaseAnalyticsObserver`
+///   (whose default name extractor reads `routeSettings.name`) logs a
+///   `screen_view` for exactly this destination on every push/pop. The name is
+///   always the static table constant: never an argument, so no content id,
+///   title, username, or any other user data ever reaches the route name (locked
+///   by test/core/routing/app_routes_analytics_test.dart). The one exception
+///   is /cover: a blank overlay, not a screen, so it stays unnamed and the
+///   observer skips it.
 /// * Unknown names, and arguments of the wrong type (or missing required
 ///   arguments), resolve to null — the same outcome as today, where there is
 ///   no named-route table at all and `pushNamed` to an undefined route throws.
@@ -175,6 +180,15 @@ abstract final class AppRoutes {
   static const String sourcePrefs = '/source-prefs';
   static const String providersHub = '/providers-hub';
 
+  // The RouteSettings a table-built route carries: the static route name
+  // (never any argument) plus the caller arguments, untouched.
+  // FirebaseAnalyticsObserver default name extractor reads settings.name,
+  // so stamping the name is what turns a push into a screen_view for exactly
+  // this destination; a null name makes the observer skip the push, as every
+  // route did before ronde 13.
+  static RouteSettings _stamped(RouteSettings source) =>
+      RouteSettings(name: source.name, arguments: source.arguments);
+
   // Resolves a named route from the table. Returns null for an unknown name
   // or for arguments that do not match the route (missing required
   // arguments, or the wrong arguments type) — the caller then falls through
@@ -184,11 +198,12 @@ abstract final class AppRoutes {
       case detail:
         final args = routeSettings.arguments;
         if (args is! DetailRouteArgs) return null;
-        return DetailScreen.route(args.item, prefer: args.prefer);
+        return DetailScreen.route(args.item, prefer: args.prefer, settings: _stamped(routeSettings));
       case detailPlain:
         final args = routeSettings.arguments;
         if (args is! DetailRouteArgs) return null;
         return MaterialPageRoute<void>(
+          settings: _stamped(routeSettings),
           builder: (_) => DetailScreen(item: args.item, prefer: args.prefer),
         );
       case player:
@@ -197,16 +212,18 @@ abstract final class AppRoutes {
         return episodePlayerRoute(
           builder: args.builder,
           nativeHandoff: args.nativeHandoff,
+          settings: _stamped(routeSettings),
         );
       case localVideo:
         final args = routeSettings.arguments;
         if (args is! LocalVideoRouteArgs) return null;
-        return LocalVideoLink.route(args.uri);
+        return LocalVideoLink.route(args.uri, settings: _stamped(routeSettings));
       case search:
         final args = routeSettings.arguments;
         if (args != null && args is! SearchRouteArgs) return null;
         final a = (args as SearchRouteArgs?) ?? const SearchRouteArgs();
         return MaterialPageRoute<void>(
+          settings: _stamped(routeSettings),
           builder: (_) => SearchScreen(
             initialQuery: a.initialQuery,
             initialFilters: a.initialFilters,
@@ -219,6 +236,7 @@ abstract final class AppRoutes {
         final args = routeSettings.arguments;
         if (args is! SeeAllRouteArgs) return null;
         return MaterialPageRoute<void>(
+          settings: _stamped(routeSettings),
           builder: (_) => SeeAllScreen(
             title: args.title,
             items: args.items,
@@ -235,6 +253,7 @@ abstract final class AppRoutes {
         final args = routeSettings.arguments;
         if (args is! SeeAllTvRouteArgs) return null;
         return MaterialPageRoute<void>(
+          settings: _stamped(routeSettings),
           builder: (_) => SeeAllScreenTv(
             title: args.title,
             items: args.items,
@@ -254,15 +273,17 @@ abstract final class AppRoutes {
           showBackButton: a.showBackButton,
           originRect: a.originRect,
           fromIcon: a.fromIcon,
+          settings: _stamped(routeSettings),
         );
       case settingsPlain:
-        return MaterialPageRoute<void>(builder: (_) => const SettingsScreen());
+        return MaterialPageRoute<void>(settings: _stamped(routeSettings), builder: (_) => const SettingsScreen());
       case settingsLeaf:
         final args = routeSettings.arguments;
         if (args is! SettingsLeafRouteArgs) return null;
         return settingsLeafRoute(
           builder: args.builder,
           originRect: args.originRect,
+          settings: _stamped(routeSettings),
         );
       case profilePicker:
         final args = routeSettings.arguments;
@@ -270,23 +291,25 @@ abstract final class AppRoutes {
         return profilePickerRoute(
           reduceMotion: args.reduceMotion,
           builder: args.builder,
+          settings: _stamped(routeSettings),
         );
       case pairTv:
         final args = routeSettings.arguments;
         if (args != null && args is! PairTvRouteArgs) return null;
         final a = (args as PairTvRouteArgs?) ?? const PairTvRouteArgs();
-        return PairTvScreen.route(a.code, a.nonce);
+        return PairTvScreen.route(code: a.code, nonce: a.nonce, settings: _stamped(routeSettings));
       case sendTrackers:
         final args = routeSettings.arguments;
         if (args != null && args is! SendTrackersRouteArgs) return null;
         final a =
             (args as SendTrackersRouteArgs?) ?? const SendTrackersRouteArgs();
-        return SendTrackersToTvScreen.route(a.code, a.nonce);
+        return SendTrackersToTvScreen.route(a.code, a.nonce, settings: _stamped(routeSettings));
       case companion:
         final args = routeSettings.arguments;
         if (args != null && args is! CompanionRouteArgs) return null;
         final a = (args as CompanionRouteArgs?) ?? const CompanionRouteArgs();
         return MaterialPageRoute<void>(
+          settings: _stamped(routeSettings),
           builder: (_) => CompanionSettingsScreen(
             showBack: a.showBack,
             phonePlayback: a.phonePlayback,
@@ -300,33 +323,37 @@ abstract final class AppRoutes {
           args.person,
           sourceId: args.sourceId,
           tvBackdrop: args.tvBackdrop,
+          settings: _stamped(routeSettings),
         );
       case login:
-        return MaterialPageRoute<void>(builder: (_) => const LoginScreen());
+        return MaterialPageRoute<void>(settings: _stamped(routeSettings), builder: (_) => const LoginScreen());
       case loginTv:
-        return MaterialPageRoute<void>(builder: (_) => const LoginScreenTv());
+        return MaterialPageRoute<void>(settings: _stamped(routeSettings), builder: (_) => const LoginScreenTv());
       case signup:
-        return MaterialPageRoute<void>(builder: (_) => const SignupScreen());
+        return MaterialPageRoute<void>(settings: _stamped(routeSettings), builder: (_) => const SignupScreen());
       case signupTv:
-        return MaterialPageRoute<void>(builder: (_) => const SignupScreenTv());
+        return MaterialPageRoute<void>(settings: _stamped(routeSettings), builder: (_) => const SignupScreenTv());
       case tvPair:
-        return MaterialPageRoute<bool>(builder: (_) => const TvPairScreen());
+        return MaterialPageRoute<bool>(settings: _stamped(routeSettings), builder: (_) => const TvPairScreen());
       case backup:
-        return MaterialPageRoute<void>(builder: (_) => const BackupScreen());
+        return MaterialPageRoute<void>(settings: _stamped(routeSettings), builder: (_) => const BackupScreen());
       case schedule:
-        return MaterialPageRoute<void>(builder: (_) => const ScheduleScreen());
+        return MaterialPageRoute<void>(settings: _stamped(routeSettings), builder: (_) => const ScheduleScreen());
       case browseSources:
         return MaterialPageRoute<void>(
+          settings: _stamped(routeSettings),
           builder: (_) => const BrowseSourcesScreen(),
         );
       case browseSourcesTv:
         return MaterialPageRoute<void>(
+          settings: _stamped(routeSettings),
           builder: (_) => const BrowseSourcesScreenTv(),
         );
       case browseSource:
         final args = routeSettings.arguments;
         if (args is! BrowseSourceRouteArgs) return null;
         return MaterialPageRoute<void>(
+          settings: _stamped(routeSettings),
           builder: (_) =>
               BrowseSourceScreen(sourceId: args.sourceId, title: args.title),
         );
@@ -334,6 +361,7 @@ abstract final class AppRoutes {
         final args = routeSettings.arguments;
         if (args is! BrowseSourceRouteArgs) return null;
         return MaterialPageRoute<void>(
+          settings: _stamped(routeSettings),
           builder: (_) =>
               BrowseSourceScreenTv(sourceId: args.sourceId, title: args.title),
         );
@@ -342,6 +370,7 @@ abstract final class AppRoutes {
         if (args != null && args is! GenresTvRouteArgs) return null;
         final a = (args as GenresTvRouteArgs?) ?? const GenresTvRouteArgs();
         return MaterialPageRoute<void>(
+          settings: _stamped(routeSettings),
           builder: (_) => GenresScreenTv(prefer: a.prefer),
         );
       case myList:
@@ -349,6 +378,7 @@ abstract final class AppRoutes {
         if (args != null && args is! MyListRouteArgs) return null;
         final a = (args as MyListRouteArgs?) ?? const MyListRouteArgs();
         return MaterialPageRoute<void>(
+          settings: _stamped(routeSettings),
           builder: (_) => MyListScreen(
             initialTracker: a.initialTracker,
             initialKind: a.initialKind,
@@ -360,12 +390,14 @@ abstract final class AppRoutes {
         if (args != null && args is! HistoryRouteArgs) return null;
         final a = (args as HistoryRouteArgs?) ?? const HistoryRouteArgs();
         return MaterialPageRoute<void>(
+          settings: _stamped(routeSettings),
           builder: (_) => HistoryScreen(initialIndex: a.initialIndex),
         );
       case series:
         final args = routeSettings.arguments;
         if (args is! SeriesRouteArgs) return null;
         return MaterialPageRoute<void>(
+          settings: _stamped(routeSettings),
           builder: (_) =>
               SeriesScreen(group: args.group, members: args.members),
         );
@@ -373,6 +405,7 @@ abstract final class AppRoutes {
         final args = routeSettings.arguments;
         if (args is! ArrangeTabsRouteArgs) return null;
         return MaterialPageRoute<void>(
+          settings: _stamped(routeSettings),
           builder: (_) => ArrangeTabsScreen(
             categories: args.categories,
             profileId: args.profileId,
@@ -381,20 +414,24 @@ abstract final class AppRoutes {
         );
       case streamingServices:
         return MaterialPageRoute<void>(
+          settings: _stamped(routeSettings),
           builder: (_) => const StreamingServicesScreen(),
         );
       case streamingServicesTv:
         return MaterialPageRoute<void>(
+          settings: _stamped(routeSettings),
           builder: (_) => const StreamingServicesScreenTv(),
         );
       case subscriptions:
         return MaterialPageRoute<void>(
+          settings: _stamped(routeSettings),
           builder: (_) => const SubscriptionsScreen(),
         );
       case downloads:
-        return MaterialPageRoute<void>(builder: (_) => const DownloadsScreen());
+        return MaterialPageRoute<void>(settings: _stamped(routeSettings), builder: (_) => const DownloadsScreen());
       case downloadLocation:
         return MaterialPageRoute<void>(
+          settings: _stamped(routeSettings),
           builder: (_) => const DownloadLocationScreen(),
         );
       case downloadedChapters:
@@ -404,11 +441,12 @@ abstract final class AppRoutes {
       case mangayomiSourcePrefs:
         final args = routeSettings.arguments;
         if (args is! PageBuilderRouteArgs) return null;
-        return MaterialPageRoute<void>(builder: args.builder);
+        return MaterialPageRoute<void>(settings: _stamped(routeSettings), builder: args.builder);
       case drmPlayer:
         final args = routeSettings.arguments;
         if (args is! DrmPlayerRouteArgs) return null;
         return MaterialPageRoute<void>(
+          settings: _stamped(routeSettings),
           builder: (_) => DrmPlayerScreen(
             sources: args.sources,
             initial: args.initial,
@@ -420,6 +458,7 @@ abstract final class AppRoutes {
         final args = routeSettings.arguments;
         if (args is! TvPlayerRouteArgs) return null;
         return MaterialPageRoute<void>(
+          settings: _stamped(routeSettings),
           builder: (_) => TvExoPlayerScreen(
             sourceId: args.sourceId,
             episodes: args.episodes,
@@ -444,12 +483,14 @@ abstract final class AppRoutes {
         final args = routeSettings.arguments;
         if (args is! TrailerRouteArgs) return null;
         return MaterialPageRoute<void>(
+          settings: _stamped(routeSettings),
           builder: (_) => TrailerScreen(videoId: args.videoId),
         );
       case onboarding:
         final args = routeSettings.arguments;
         if (args is! OnboardingRouteArgs) return null;
         return MaterialPageRoute<void>(
+          settings: _stamped(routeSettings),
           builder: (context) => OnboardingScreen(
             replay: args.replay,
             onDone: () => args.onDone(context),
@@ -457,6 +498,7 @@ abstract final class AppRoutes {
         );
       case hostChoosing:
         return MaterialPageRoute<void>(
+          settings: _stamped(routeSettings),
           builder: (_) => const HostChoosingScreen(),
         );
       case viewerProfiles:
@@ -466,6 +508,7 @@ abstract final class AppRoutes {
             (args as ViewerProfilesRouteArgs?) ??
             const ViewerProfilesRouteArgs();
         return MaterialPageRoute<void>(
+          settings: _stamped(routeSettings),
           builder: (_) => ViewerProfilesScreen(
             selectionOnly: a.selectionOnly,
             onSelected: a.onSelected,
@@ -479,6 +522,7 @@ abstract final class AppRoutes {
         final a =
             (args as ProfileEditorRouteArgs?) ?? const ProfileEditorRouteArgs();
         return MaterialPageRoute<ProfileEditorResult>(
+          settings: _stamped(routeSettings),
           builder: (_) => ViewerProfileEditorScreen(
             profile: a.profile,
             initialAvatar: a.initialAvatar,
@@ -490,6 +534,7 @@ abstract final class AppRoutes {
         final args = routeSettings.arguments;
         if (args is! FadePageRouteArgs) return null;
         return PageRouteBuilder<Set<String>>(
+          settings: _stamped(routeSettings),
           opaque: true,
           transitionDuration: args.transitionDuration,
           reverseTransitionDuration: args.reverseTransitionDuration,
@@ -500,6 +545,7 @@ abstract final class AppRoutes {
         final args = routeSettings.arguments;
         if (args is! FadePageRouteArgs) return null;
         return PageRouteBuilder<MetaFilters>(
+          settings: _stamped(routeSettings),
           transitionDuration: args.transitionDuration,
           reverseTransitionDuration: args.reverseTransitionDuration,
           pageBuilder: args.pageBuilder,
@@ -512,11 +558,12 @@ abstract final class AppRoutes {
           pageBuilder: args.pageBuilder,
           transitionDuration: args.transitionDuration,
           reverseTransitionDuration: args.reverseTransitionDuration,
+          settings: _stamped(routeSettings),
         );
       case partyPlayer:
         final args = routeSettings.arguments;
         if (args is! PartyPlayerRouteArgs) return null;
-        return buildPartyPlayerRoute(args.room);
+        return buildPartyPlayerRoute(args.room, settings: _stamped(routeSettings));
       case cover:
         return coverRoute();
       case manageSource:
@@ -524,7 +571,7 @@ abstract final class AppRoutes {
         if (args is! ManageSourceRouteArgs) return null;
         final screen = manageSourceScreenFor(args.sourceId);
         if (screen == null) return null;
-        return MaterialPageRoute<void>(builder: (_) => screen);
+        return MaterialPageRoute<void>(settings: _stamped(routeSettings), builder: (_) => screen);
       case hutatsuSources:
         final args = routeSettings.arguments;
         if (args != null && args is! HutatsuSourcesRouteArgs) return null;
@@ -532,6 +579,7 @@ abstract final class AppRoutes {
             (args as HutatsuSourcesRouteArgs?) ??
             const HutatsuSourcesRouteArgs();
         return MaterialPageRoute<void>(
+          settings: _stamped(routeSettings),
           builder: (_) => HutatsuSourcesScreen(
             openToRepos: a.openToRepos,
             scopeToReading: a.scopeToReading,
@@ -539,32 +587,39 @@ abstract final class AppRoutes {
         );
       case cloudstreamSources:
         return MaterialPageRoute<void>(
+          settings: _stamped(routeSettings),
           builder: (_) => const CloudStreamSourcesScreen(),
         );
       case aniyomiSources:
         return MaterialPageRoute<void>(
+          settings: _stamped(routeSettings),
           builder: (_) => const AniyomiSourcesScreen(),
         );
       case mangayomiSources:
         return MaterialPageRoute<void>(
+          settings: _stamped(routeSettings),
           builder: (_) => const MangayomiSourcesScreen(),
         );
       case stremioSources:
         return MaterialPageRoute<void>(
+          settings: _stamped(routeSettings),
           builder: (_) => const StremioSourcesScreen(),
         );
       case mihonSources:
         return MaterialPageRoute<void>(
+          settings: _stamped(routeSettings),
           builder: (_) => const MihonSourcesScreen(),
         );
       case lnreaderSources:
         return MaterialPageRoute<void>(
+          settings: _stamped(routeSettings),
           builder: (_) => const LnReaderSourcesScreen(),
         );
       case sourceSettings:
         final args = routeSettings.arguments;
         if (args is! SourceSettingsRouteArgs) return null;
         return MaterialPageRoute<void>(
+          settings: _stamped(routeSettings),
           builder: (_) => SourceSettingsScreen(
             sourceId: args.sourceId,
             repoUrl: args.repoUrl,
@@ -575,6 +630,7 @@ abstract final class AppRoutes {
         final args = routeSettings.arguments;
         if (args is! SourcePrefsRouteArgs) return null;
         return MaterialPageRoute<void>(
+          settings: _stamped(routeSettings),
           builder: (_) => SourcePrefsScreen(
             title: args.title,
             prefs: args.prefs,
@@ -584,6 +640,7 @@ abstract final class AppRoutes {
         );
       case providersHub:
         return MaterialPageRoute<void>(
+          settings: _stamped(routeSettings),
           builder: (_) => const ProvidersHubScreen(),
         );
       default:
@@ -617,7 +674,14 @@ abstract final class AppRoutes {
   static ProfilePickerRoute profilePickerRoute({
     required bool reduceMotion,
     required WidgetBuilder builder,
-  }) => ProfilePickerRoute(reduceMotion: reduceMotion, builder: builder);
+    RouteSettings? settings,
+  }) => ProfilePickerRoute(
+    reduceMotion: reduceMotion,
+    builder: builder,
+    // Direct pushes (the picker needs route.completed) get the same static
+    // name the table case passes explicitly; no call site may pass another.
+    settings: settings ?? const RouteSettings(name: profilePicker),
+  );
 
   // Builds the TV screensaver route. Returned as an object because the
   // screensaver removes it with `removeRoute` when idle ends.
@@ -626,8 +690,12 @@ abstract final class AppRoutes {
     pageBuilder,
     required Duration transitionDuration,
     required Duration reverseTransitionDuration,
+    RouteSettings? settings,
   }) => PageRouteBuilder<void>(
     opaque: true,
+    // Direct pushes (the screensaver needs removeRoute) get the same static
+    // name the table case passes explicitly; no call site may pass another.
+    settings: settings ?? const RouteSettings(name: tvScreensaver),
     transitionDuration: transitionDuration,
     reverseTransitionDuration: reverseTransitionDuration,
     pageBuilder: pageBuilder,
@@ -638,9 +706,13 @@ abstract final class AppRoutes {
   static SettingsContainerExpandRoute<void> settingsLeafRoute({
     required WidgetBuilder builder,
     Rect? originRect,
+    RouteSettings? settings,
   }) => SettingsContainerExpandRoute<void>(
     originRect: originRect,
     builder: builder,
+    // Direct pushes through pushSettingsRoute get the same static name the
+    // table case passes explicitly; no call site may pass another.
+    settings: settings ?? const RouteSettings(name: settingsLeaf),
   );
 
   // Builds the settings route via the [SettingsScreen.route] factory.
@@ -648,10 +720,14 @@ abstract final class AppRoutes {
     bool showBackButton = false,
     Rect? originRect,
     bool fromIcon = false,
+    RouteSettings? settings,
   }) => SettingsScreen.route(
     showBackButton: showBackButton,
     originRect: originRect,
     fromIcon: fromIcon,
+    // The shell and the profile home push Settings directly, not through
+    // the table: they get the same static name the table case passes.
+    settings: settings ?? const RouteSettings(name: AppRoutes.settings),
   );
 }
 

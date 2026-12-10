@@ -181,7 +181,19 @@ void main() {
       RouteSettings(name: name, arguments: args),
     );
     expect(route, isNotNull, reason: '$name should resolve');
-    expect(buildPage(route!).runtimeType, screen, reason: name);
+    if (name == AppRoutes.cover) {
+      // /cover is a blank overlay, not a screen: it deliberately stays
+      // unnamed (ronde 13) so the observer skips it instead of logging a
+      // screen_view for an invisible route.
+      expect(route!.settings.name, isNull, reason: name);
+    } else {
+      // Ronde 13: the table stamps the static name onto the route, so the
+      // analytics observer logs a screen_view for exactly this destination.
+      expect(route!.settings.name, name, reason: name);
+    }
+    // The caller arguments ride along untouched in settings.
+    expect(route.settings.arguments, same(args), reason: name);
+    expect(buildPage(route).runtimeType, screen, reason: name);
   }
 
   // The /detail route is a Cue route: its buildPage reads the route's
@@ -194,6 +206,8 @@ void main() {
       RouteSettings(name: name, arguments: args),
     );
     expect(route, isNotNull, reason: '$name should resolve');
+    expect(route!.settings.name, name, reason: name);
+    expect(route.settings.arguments, same(args), reason: name);
     expect(route, isA<PageRouteBuilder<void>>(), reason: name);
     expect(route, isNot(isA<MaterialPageRoute<void>>()), reason: name);
   }
@@ -434,7 +448,9 @@ void main() {
         ),
       );
       expect(partyRoute, isNotNull, reason: AppRoutes.partyPlayer);
-      final partyPage = buildPage(partyRoute!);
+      expect(partyRoute!.settings.name, AppRoutes.partyPlayer,
+          reason: AppRoutes.partyPlayer);
+      final partyPage = buildPage(partyRoute);
       expect(partyPage, isA<PopScope>(), reason: AppRoutes.partyPlayer);
       expect(
         (partyPage as PopScope).child,

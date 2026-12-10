@@ -15,9 +15,13 @@ import '../model/room_state.dart';
 ///
 /// `joinRoomCode` is intentionally omitted — the viewer has already joined via
 /// [WatchTogetherController.join] before this route is pushed.
-MaterialPageRoute<dynamic> buildPartyPlayerRoute(RoomState room) {
+MaterialPageRoute<dynamic> buildPartyPlayerRoute(
+  RoomState room, {
+  RouteSettings? settings,
+}) {
   final repo = sl<SourceRepository>();
   return MaterialPageRoute(
+    settings: settings,
     builder: (_) => PopScope(
       canPop: false,                          // viewer can't Back out of the synced player…
       onPopInvokedWithResult: (didPop, _) {}, // …they leave via the party bar's Leave

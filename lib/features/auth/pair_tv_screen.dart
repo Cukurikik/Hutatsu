@@ -20,8 +20,14 @@ class PairTvScreen extends StatefulWidget {
   final String? initialCode;
   final String? nonce;
 
-  static Route<void> route([String? code, String? nonce]) => MaterialPageRoute(
-      builder: (_) => PairTvScreen(initialCode: code, nonce: nonce));
+  static Route<void> route({
+    String? code,
+    String? nonce,
+    RouteSettings? settings,
+  }) => MaterialPageRoute(
+    settings: settings,
+    builder: (_) => PairTvScreen(initialCode: code, nonce: nonce),
+  );
 
   @override
   State<PairTvScreen> createState() => _PairTvScreenState();

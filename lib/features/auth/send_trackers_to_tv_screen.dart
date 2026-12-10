@@ -19,8 +19,14 @@ class SendTrackersToTvScreen extends StatefulWidget {
   final String? code;
   final String? nonce;
 
-  static Route<void> route(String? code, String? nonce) => MaterialPageRoute(
-      builder: (_) => SendTrackersToTvScreen(code: code, nonce: nonce));
+  static Route<void> route(
+    String? code,
+    String? nonce, {
+    RouteSettings? settings,
+  }) => MaterialPageRoute(
+    settings: settings,
+    builder: (_) => SendTrackersToTvScreen(code: code, nonce: nonce),
+  );
 
   @override
   State<SendTrackersToTvScreen> createState() => _SendTrackersToTvScreenState();

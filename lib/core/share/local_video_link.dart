@@ -64,10 +64,11 @@ class LocalVideoLink {
   ///
   /// The existing player is otherwise reused untouched; it already plays
   /// `content://`, which is how SAF downloads play today.
-  static Route<void> route(Uri uri) {
+  static Route<void> route(Uri uri, {RouteSettings? settings}) {
     final raw = uri.toString();
     final ep = Episode(id: raw, title: titleFor(uri), url: raw);
     return MaterialPageRoute(
+      settings: settings,
       builder: (_) => PlayerScreen(
         // Not a real source id. Prefixed so nothing mistakes it for one: the
         // repository is never asked to resolve against it.

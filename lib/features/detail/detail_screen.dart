@@ -416,10 +416,14 @@ class DetailScreen extends StatelessWidget {
   final PreferredProvider? prefer;
 
   /// Opens with a Cue spring while the lightweight tapped-title preview shows.
-  static Route<void> route(MediaItem item, {PreferredProvider? prefer}) =>
-      _CueDetailRoute(
-        pageBuilder: (_, _, _) => DetailScreen(item: item, prefer: prefer),
-      );
+  static Route<void> route(
+    MediaItem item, {
+    PreferredProvider? prefer,
+    RouteSettings? settings,
+  }) => _CueDetailRoute(
+    pageBuilder: (_, _, _) => DetailScreen(item: item, prefer: prefer),
+    settings: settings,
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -443,7 +447,7 @@ class DetailScreen extends StatelessWidget {
 
 class _CueDetailRoute extends PageRouteBuilder<void>
     with CueModalRouteMixin<void> {
-  _CueDetailRoute({required super.pageBuilder})
+  _CueDetailRoute({required super.pageBuilder, super.settings})
     : super(
         transitionDuration: const Duration(milliseconds: 350),
         reverseTransitionDuration: const Duration(milliseconds: 220),

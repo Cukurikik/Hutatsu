@@ -9,6 +9,7 @@ class EpisodePlayerRoute extends PageRoute<void>
   EpisodePlayerRoute({
     required WidgetBuilder builder,
     this.nativeHandoff = false,
+    super.settings,
   }) : _contentKey = GlobalKey(),
        _buildContent = builder,
        restoredFromDock = false,
@@ -19,6 +20,7 @@ class EpisodePlayerRoute extends PageRoute<void>
     this._buildContent,
     this.nativeHandoff, {
     this.restoredFromDock = false,
+    super.settings,
   }) : _seeThrough = restoredFromDock;
 
   final bool nativeHandoff;
@@ -98,6 +100,8 @@ class EpisodePlayerRoute extends PageRoute<void>
             _buildContent,
             nativeHandoff,
             restoredFromDock: true,
+            // The restored route is the same player screen: keep its name.
+            settings: settings,
           ).._content = content,
         );
       },
@@ -159,4 +163,9 @@ class EpisodePlayerRoute extends PageRoute<void>
 PageRoute<void> episodePlayerRoute({
   required WidgetBuilder builder,
   bool nativeHandoff = false,
-}) => EpisodePlayerRoute(builder: builder, nativeHandoff: nativeHandoff);
+  RouteSettings? settings,
+}) => EpisodePlayerRoute(
+  builder: builder,
+  nativeHandoff: nativeHandoff,
+  settings: settings,
+);

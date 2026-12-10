@@ -50,7 +50,11 @@ String _pickerBackdropUrl(String url) {
 enum _RecoveryAction { dismiss, restore }
 
 class ProfilePickerRoute extends MaterialPageRoute<void> {
-  ProfilePickerRoute({required super.builder, required this.reduceMotion});
+  ProfilePickerRoute({
+    required super.builder,
+    required this.reduceMotion,
+    super.settings,
+  });
 
   final bool reduceMotion;
 

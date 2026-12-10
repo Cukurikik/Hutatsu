@@ -44,7 +44,9 @@ class PersonPage extends StatefulWidget {
     PersonRef person, {
     String? sourceId,
     Widget? tvBackdrop,
+    RouteSettings? settings,
   }) => MaterialPageRoute<void>(
+    settings: settings,
     builder: (_) =>
         PersonPage(person: person, sourceId: sourceId, tvBackdrop: tvBackdrop),
   );
