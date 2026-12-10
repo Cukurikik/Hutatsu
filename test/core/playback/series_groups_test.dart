@@ -131,6 +131,25 @@ void main() {
     await store.pullFromCloudIfStale(maxAge: Duration.zero);
     expect(remote.listCalls, 2);
   });
+
+  test('clearLocal drops the groups and the last-pull marker (ronde 15)',
+      () async {
+    // Logout wipe: the previous account's groups must not survive, and a
+    // stale last-pull marker must not make the next login skip its pull.
+    final store = SeriesGroupStore();
+    final g = (await store.create('Fate'))!;
+    await store.addMember(g.id, 'a::1');
+    final before = store.revision.value;
+    final meta = Hive.box(SeriesGroupStore.syncMetaBox);
+    await meta.put('series_groups_last_pull', 123);
+    await meta.put('unrelated_marker', 456);
+    await store.clearLocal();
+    expect(store.all(), isEmpty);
+    expect(store.groupOf('a::1'), isNull);
+    expect(store.revision.value, before + 1);
+    expect(meta.get('series_groups_last_pull'), isNull);
+    expect(meta.get('unrelated_marker'), 456);
+  });
 }
 
 class _FakeSeriesGroupRemote implements SeriesGroupRemote {

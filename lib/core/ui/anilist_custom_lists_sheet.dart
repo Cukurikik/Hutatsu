@@ -177,5 +177,9 @@ Future<void> showAniListCustomListsSheet(
     names: selected.toList(),
     kind: kind,
   );
-  showGlobalSnack(ok ? 'Saved to AniList' : "Couldn't save to AniList");
+  if (ok) {
+    showGlobalSnack('Saved to AniList');
+  } else {
+    ErrorReporting.showError("Couldn't save to AniList");
+  }
 }

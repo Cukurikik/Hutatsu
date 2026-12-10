@@ -562,6 +562,21 @@ class CategoryStore {
     if (_profileId == profileId) await pullFromCloud();
   }
 
+  /// Drop the local cache only (on logout) — see [WatchHistory.clearLocal].
+  /// The cloud copy is the user's data and MUST survive, so this must never
+  /// touch the cloud. The last-pull marker is profile-scoped, so every key
+  /// carrying it goes — a logout wipes all profiles on the device.
+  Future<void> clearLocal() async {
+    await _box.clear();
+    if (Hive.isBoxOpen(syncMetaBox)) {
+      final meta = Hive.box(syncMetaBox);
+      for (final key in meta.keys.toList()) {
+        if ('$key'.contains(_syncMetaKey)) await meta.delete(key);
+      }
+    }
+    revision.value++;
+  }
+
   void _markPulled(String profileId) {
     if (Hive.isBoxOpen(syncMetaBox)) {
       Hive.box(

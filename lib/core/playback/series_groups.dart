@@ -458,4 +458,15 @@ class SeriesGroupStore {
     }
     await pullFromCloud();
   }
+
+  /// Drop the local cache only (on logout) — see [WatchHistory.clearLocal].
+  /// The cloud copy is the user's data and MUST survive, so this must never
+  /// touch the cloud.
+  Future<void> clearLocal() async {
+    await _box.clear();
+    if (Hive.isBoxOpen(syncMetaBox)) {
+      await Hive.box(syncMetaBox).delete(_lastPullKey);
+    }
+    revision.value++;
+  }
 }

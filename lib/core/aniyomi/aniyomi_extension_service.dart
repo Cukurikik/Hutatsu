@@ -1,8 +1,9 @@
+import 'dart:convert';
+import 'dart:io';
+
 import '../profiles/profile_sources.dart';
 import '../ui/global_messenger.dart';
 import '../di/injector.dart';
-import 'dart:convert';
-import 'dart:io';
 
 import 'package:dio/dio.dart';
 import 'package:flutter/services.dart';

@@ -23,11 +23,11 @@ import 'package:hutatsu/core/hive/safe_box.dart';
 import 'package:hutatsu/core/environment.dart';
 import 'package:hutatsu/core/supabase/auth_route.dart';
 import 'package:hutatsu/features/auth/auth_connection_screen.dart';
+import 'package:hutatsu/core/logging/crash_reports.dart';
+import 'package:hutatsu/core/logging/error_reporting.dart';
 import 'package:hutatsu/core/platform/apple_tv.dart';
 import 'package:hutatsu/core/platform/android_mpv.dart';
 import 'package:hutatsu/core/platform/trusted_certificates.dart';
-import 'package:hutatsu/core/logging/crash_reports.dart';
-import 'package:hutatsu/core/logging/error_reporting.dart';
 
 /// Image cache budget in MB: about 2% of the phone's RAM, kept between 80 and
 /// 200. Android only (reads /proc/meminfo); anywhere else it is the old 80.

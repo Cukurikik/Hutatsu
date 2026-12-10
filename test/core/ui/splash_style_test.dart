@@ -72,6 +72,15 @@ void main() {
   });
 
   group('migration from the legacy bankai id (ronde 11)', () {
+    // Honest scope (ronde 15): the two read tests below lock the OBSERVABLE
+    // outcome — a stored 'bankai' reads back as 'hutatsu' — not the read
+    // branch itself. 'bankai' was the old default and 'hutatsu' is the new
+    // one, so the fallback alone would give the same answer without the
+    // explicit mapping; the mapping only becomes distinguishable if the
+    // default ever changes, which is why it stays (documentation +
+    // future-proofing). Only the WRITE mapping is mutation-locked: deleting
+    // it fails 'selecting the legacy id stores the Hutatsu id', which checks
+    // the raw stored value.
     test('a stored bankai value reads back as the Hutatsu id', () {
       Hive.box(SplashStyle.boxName).put('splashStyleId', 'bankai');
       expect(SplashStyle.selectedId, 'hutatsu');

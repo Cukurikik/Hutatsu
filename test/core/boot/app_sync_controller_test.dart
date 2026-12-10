@@ -161,6 +161,9 @@ class _FakeCategoryStore implements CategoryStore {
 
   @override
   Future<void> pullFromCloud() async => calls.add('pull');
+
+  @override
+  Future<void> clearLocal() async => calls.add('clearLocal');
 }
 
 class _FakeSeriesGroupStore implements SeriesGroupStore {
@@ -176,12 +179,17 @@ class _FakeSeriesGroupStore implements SeriesGroupStore {
 
   @override
   Future<void> pullFromCloud() async => calls.add('pull');
+
+  @override
+  Future<void> clearLocal() async => calls.add('clearLocal');
 }
 
 class _FakeNotifySync implements NotifySync {
   final calls = <String>[];
   bool throwOnAdopt = false;
   bool throwOnForget = false;
+  bool throwOnReconcile = false;
+  bool throwOnReconcileIfStale = false;
 
   @override
   noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -195,10 +203,16 @@ class _FakeNotifySync implements NotifySync {
   @override
   Future<void> reconcileIfStale({
     Duration maxAge = const Duration(hours: 6),
-  }) async => calls.add('reconcileIfStale');
+  }) async {
+    if (throwOnReconcileIfStale) throw StateError('reconcileIfStale failed');
+    calls.add('reconcileIfStale');
+  }
 
   @override
-  Future<void> reconcile() async => calls.add('reconcile');
+  Future<void> reconcile() async {
+    if (throwOnReconcile) throw StateError('reconcile failed');
+    calls.add('reconcile');
+  }
 
   @override
   Future<void> forgetUser() async {
@@ -406,6 +420,31 @@ void main() {
       },
     );
 
+    test('a failing reconcileIfStale does not escape syncBootCloud', () async {
+      // Ronde 15: reconcileIfStale is fired with unawaited inside the try
+      // of syncBootCloud, so a throwing callee would escape as an uncaught
+      // zone error even though the sync itself continues. The call-site
+      // guard must swallow it; the phases after it still run.
+      final myList = _FakeMyListStore();
+      final notify = _FakeNotifySync()..throwOnReconcileIfStale = true;
+      registerStores(
+        authState: _authed(),
+        myList: myList,
+        history: _FakeWatchHistory(),
+        reading: _FakeReadHistory(),
+        categories: _FakeCategoryStore(),
+        groups: _FakeSeriesGroupStore(),
+        notify: notify,
+      );
+      await controller.syncBootCloud(bootOffline: false, isAlive: () => true);
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      expect(myList.calls, [
+        'seed',
+        'pullStale:${HutatsuAppSyncController.syncFreshness}',
+        'retry',
+      ]);
+    });
+
     test('a failing store does not throw out of syncBootCloud', () async {
       // No stores at all beyond auth: the first sl<MyListStore>() throws
       // inside the try, and the controller must swallow it like the old code.
@@ -574,12 +613,16 @@ void main() {
       final myList = _FakeMyListStore();
       final history = _FakeWatchHistory();
       final reading = _FakeReadHistory();
+      final categories = _FakeCategoryStore();
+      final groups = _FakeSeriesGroupStore();
       final notify = _FakeNotifySync();
       registerStores(
         profiles: profiles,
         myList: myList,
         history: history,
         reading: reading,
+        categories: categories,
+        groups: groups,
         notify: notify,
       );
       await controller.onAuthChange(
@@ -590,6 +633,9 @@ void main() {
       expect(myList.calls, ['clearLocal']);
       expect(history.calls, ['clearLocal']);
       expect(reading.calls, ['clearLocal']);
+      // Ronde 15: the previous account's groups and categories go too.
+      expect(categories.calls, ['clearLocal']);
+      expect(groups.calls, ['clearLocal']);
     });
 
   test('login does not throw when the profile store fails', () async {
@@ -607,6 +653,73 @@ void main() {
       home: _FakeHomeCubit(),
     );
     await controller.onAuthChange(_authed());
+  });
+
+  test('a failing seed skips the steps after it (ronde 15)', () async {
+    // Ronde 12 LOW-3: the F2 tests only locked "does not throw", not the
+    // abort semantics the comment promises ("remaining steps are skipped").
+    // Seed is the first step of the login sync; when it fails, nothing
+    // after it runs -- no pulls, no retry, no Home load -- while the steps
+    // before it (profile load, adopt, reconcile) already ran.
+    final myList = _FakeMyListStore()..throwOnSeed = true;
+    final history = _FakeWatchHistory();
+    final notify = _FakeNotifySync();
+    final home = _FakeHomeCubit();
+    registerStores(
+      profiles: _FakeViewerProfileStore(),
+      myList: myList,
+      history: history,
+      reading: _FakeReadHistory(),
+      categories: _FakeCategoryStore(),
+      notify: notify,
+      home: home,
+    );
+    await controller.onAuthChange(_authed());
+    expect(notify.calls, ['adopt:user-1', 'reconcile']);
+    expect(myList.calls, isEmpty);
+    expect(history.calls, isEmpty);
+    expect(home.calls, isEmpty);
+  });
+
+  test('login retry failure in the unawaited wait does not escape',
+      () async {
+    // Ronde 15: the login sync fires retryPending as an unawaited
+    // Future.wait, so a throwing callee escapes as an uncaught zone error
+    // even though the login sync itself completes (Home still loads). The
+    // call-site guard must swallow it.
+    final myList = _FakeMyListStore()..throwOnRetry = true;
+    final home = _FakeHomeCubit();
+    registerStores(
+      profiles: _FakeViewerProfileStore(),
+      myList: myList,
+      history: _FakeWatchHistory(),
+      reading: _FakeReadHistory(),
+      categories: _FakeCategoryStore(),
+      notify: _FakeNotifySync(),
+      home: home,
+    );
+    await controller.onAuthChange(_authed());
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    expect(home.calls, ['load reset=false']);
+  });
+
+  test('login reconcile failure does not escape', () async {
+    // Ronde 15: same unawaited shape as the retry wait above, for the
+    // NotifySync.reconcile() call in the login branch.
+    final notify = _FakeNotifySync()..throwOnReconcile = true;
+    final home = _FakeHomeCubit();
+    registerStores(
+      profiles: _FakeViewerProfileStore(),
+      myList: _FakeMyListStore(),
+      history: _FakeWatchHistory(),
+      reading: _FakeReadHistory(),
+      categories: _FakeCategoryStore(),
+      notify: notify,
+      home: home,
+    );
+    await controller.onAuthChange(_authed());
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    expect(home.calls, ['load reset=false']);
   });
 
   test('login does not throw when a store seed fails', () async {
@@ -643,11 +756,15 @@ void main() {
     final myList = _FakeMyListStore()..throwOnClearLocal = true;
     final history = _FakeWatchHistory();
     final reading = _FakeReadHistory();
+    final categories = _FakeCategoryStore();
+    final groups = _FakeSeriesGroupStore();
     registerStores(
       profiles: _FakeViewerProfileStore(),
       myList: myList,
       history: history,
       reading: reading,
+      categories: categories,
+      groups: groups,
       notify: _FakeNotifySync(),
     );
     await controller.onAuthChange(
@@ -655,6 +772,8 @@ void main() {
     );
     expect(history.calls, contains('clearLocal'));
     expect(reading.calls, contains('clearLocal'));
+    expect(categories.calls, contains('clearLocal'));
+    expect(groups.calls, contains('clearLocal'));
   });
 
   test('logout still wipes the library when forgetUser fails', () async {

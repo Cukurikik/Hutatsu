@@ -10,6 +10,8 @@
 // 3. No route name ever contains dynamic data: names are the static table
 //    constants even when the arguments carry user-visible strings.
 
+import 'dart:io';
+
 import 'package:firebase_analytics/firebase_analytics.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -278,72 +280,19 @@ void main() {
         expect(route.settings.name, isNot(contains('SECRET')), reason: name);
       }
       // Every stamped name is a bare static path: no interpolation, no ids.
-      const allNames = <String>[
-        AppRoutes.detail,
-        AppRoutes.detailPlain,
-        AppRoutes.player,
-        AppRoutes.localVideo,
-        AppRoutes.search,
-        AppRoutes.seeAll,
-        AppRoutes.seeAllTv,
-        AppRoutes.settings,
-        AppRoutes.settingsPlain,
-        AppRoutes.settingsLeaf,
-        AppRoutes.profilePicker,
-        AppRoutes.pairTv,
-        AppRoutes.sendTrackers,
-        AppRoutes.companion,
-        AppRoutes.person,
-        AppRoutes.login,
-        AppRoutes.loginTv,
-        AppRoutes.signup,
-        AppRoutes.signupTv,
-        AppRoutes.tvPair,
-        AppRoutes.backup,
-        AppRoutes.schedule,
-        AppRoutes.browseSources,
-        AppRoutes.browseSourcesTv,
-        AppRoutes.browseSource,
-        AppRoutes.browseSourceTv,
-        AppRoutes.genresTv,
-        AppRoutes.myList,
-        AppRoutes.history,
-        AppRoutes.series,
-        AppRoutes.arrangeTabs,
-        AppRoutes.streamingServices,
-        AppRoutes.streamingServicesTv,
-        AppRoutes.subscriptions,
-        AppRoutes.downloads,
-        AppRoutes.downloadLocation,
-        AppRoutes.downloadedChapters,
-        AppRoutes.downloadedShow,
-        AppRoutes.reader,
-        AppRoutes.titleSearch,
-        AppRoutes.mangayomiSourcePrefs,
-        AppRoutes.drmPlayer,
-        AppRoutes.tvPlayer,
-        AppRoutes.trailer,
-        AppRoutes.onboarding,
-        AppRoutes.hostChoosing,
-        AppRoutes.viewerProfiles,
-        AppRoutes.profileEditor,
-        AppRoutes.tvSources,
-        AppRoutes.metaFilters,
-        AppRoutes.tvScreensaver,
-        AppRoutes.partyPlayer,
-        AppRoutes.cover,
-        AppRoutes.manageSource,
-        AppRoutes.hutatsuSources,
-        AppRoutes.cloudstreamSources,
-        AppRoutes.aniyomiSources,
-        AppRoutes.mangayomiSources,
-        AppRoutes.stremioSources,
-        AppRoutes.mihonSources,
-        AppRoutes.lnreaderSources,
-        AppRoutes.sourceSettings,
-        AppRoutes.sourcePrefs,
-        AppRoutes.providersHub,
-      ];
+      // The names come straight off the table's own constants — read from
+      // lib/core/routing/app_routes.dart, not re-typed here — so a constant
+      // whose value changes (or a new one added without updating this test)
+      // is caught by the count/regex below instead of slipping past a
+      // hardcoded list (ronde 13 review LOW-2, ronde 15).
+      final tableSource =
+          File('lib/core/routing/app_routes.dart').readAsStringSync();
+      final allNames = RegExp(r"static const String \w+ = '([^']+)';")
+          .allMatches(tableSource)
+          .map((m) => m.group(1)!)
+          .toList();
+      expect(allNames, hasLength(64));
+      expect(allNames.toSet(), hasLength(64));
       expect(allNames, hasLength(64));
       for (final name in allNames) {
         expect(name, matches(RegExp(r'^/[a-z0-9-]+$')), reason: name);

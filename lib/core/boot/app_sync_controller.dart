@@ -145,6 +145,18 @@ class HutatsuAppSyncController {
     }
   }
 
+  /// Fire-and-forget with a guard: an `unawaited` future must never escape
+  /// as an uncaught zone error. The callee already swallows its own
+  /// failures in the normal case (ronde 12 review); this is defense-in-depth
+  /// at the call site, logging exactly like every other guarded phase.
+  Future<void> _guarded(Future<void> work) async {
+    try {
+      await work;
+    } catch (error, stack) {
+      ErrorReporting.logError(error, stack);
+    }
+  }
+
   /// Refresh cloud data after local startup has released the splash.
   Future<void> syncBootCloud({
     required bool bootOffline,
@@ -166,7 +178,7 @@ class HutatsuAppSyncController {
       // one (see NotifySync.adoptUser).
       if (sl.isRegistered<NotifySync>()) {
         await sl<NotifySync>().adoptUser(userId);
-        unawaited(sl<NotifySync>().reconcileIfStale());
+        unawaited(_guarded(sl<NotifySync>().reconcileIfStale()));
       }
       await Future.wait([
         sl<MyListStore>().seedCloudIfNeeded(),
@@ -196,10 +208,12 @@ class HutatsuAppSyncController {
     } finally {
       if (isCurrentUser() && sl.isRegistered<MatchStore>()) {
         unawaited(
-          HistoryCanonicalMerge.runOnce(
-            history: sl<WatchHistory>(),
-            resume: sl<ResumeStore>(),
-            matches: sl<MatchStore>(),
+          _guarded(
+            HistoryCanonicalMerge.runOnce(
+              history: sl<WatchHistory>(),
+              resume: sl<ResumeStore>(),
+              matches: sl<MatchStore>(),
+            ),
           ),
         );
       }
@@ -238,11 +252,13 @@ class HutatsuAppSyncController {
         await sl<CategoryStore>().pullFromCloud();
         await sl<SeriesGroupStore>().pullFromCloud();
         unawaited(
-          Future.wait([
-            sl<MyListStore>().retryPending(),
-            sl<WatchHistory>().retryPending(),
-            sl<ReadHistory>().retryPending(),
-          ]),
+          _guarded(
+            Future.wait([
+              sl<MyListStore>().retryPending(),
+              sl<WatchHistory>().retryPending(),
+              sl<ReadHistory>().retryPending(),
+            ]),
+          ),
         );
         if (!sl.isRegistered<AppMode>() ||
             !sl<AppMode>().isTv ||
@@ -256,7 +272,7 @@ class HutatsuAppSyncController {
       final uid = state.user?.id;
       if (uid != null && sl.isRegistered<NotifySync>()) {
         await sl<NotifySync>().adoptUser(uid);
-        unawaited(sl<NotifySync>().reconcile());
+        unawaited(_guarded(sl<NotifySync>().reconcile()));
       }
       if (isAppleTv) {
         unawaited(
@@ -277,6 +293,8 @@ class HutatsuAppSyncController {
       await _wipeStep(() => sl<MyListStore>().clearLocal());
       await _wipeStep(() => sl<WatchHistory>().clearLocal());
       await _wipeStep(() => sl<ReadHistory>().clearLocal());
+      await _wipeStep(() => sl<CategoryStore>().clearLocal());
+      await _wipeStep(() => sl<SeriesGroupStore>().clearLocal());
     }
   }
 

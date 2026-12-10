@@ -159,6 +159,29 @@ void main() {
     expect(scoped.all().single.name, 'Renamed remotely');
     expect(scoped.all().single.kind, 'manga');
   });
+
+  test('clearLocal drops categories, assignments and pull markers (ronde 15)',
+      () async {
+    // Logout wipe: the previous account's categories must not survive, and
+    // a stale last-pull marker must not make the next login skip its pull.
+    // The marker is profile-scoped, so the namespaced variant goes too,
+    // while an unrelated store's marker is left alone.
+    await Hive.openBox(CategoryStore.syncMetaBox);
+    final c = (await store.create('Gym'))!;
+    await store.setMembership(item('a'), c.id, true);
+    final before = store.revision.value;
+    final meta = Hive.box(CategoryStore.syncMetaBox);
+    await meta.put('categories_lastPullMs', 123);
+    await meta.put('categories_lastPullMs_vps', 456);
+    await meta.put('my_list_last_pull', 789);
+    await store.clearLocal();
+    expect(store.all(), isEmpty);
+    expect(store.isIn(item('a'), c.id), isFalse);
+    expect(store.revision.value, before + 1);
+    expect(meta.get('categories_lastPullMs'), isNull);
+    expect(meta.get('categories_lastPullMs_vps'), isNull);
+    expect(meta.get('my_list_last_pull'), 789);
+  });
 }
 
 class _RecordingCategoryRemote implements CategoryRemote {
