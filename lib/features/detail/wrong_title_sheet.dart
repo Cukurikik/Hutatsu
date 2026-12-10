@@ -21,11 +21,11 @@ import '../../core/zmode/source_matcher.dart';
 import '../../core/zmode/zmode_ids.dart';
 import '../../core/zmode/zmode_module.dart';
 import '../../l10n/l10n.dart';
-import '../sources/hutatsu_sources_screen.dart';
 import '../sources/source_picker_row_actions.dart';
 import 'cubit/detail_cubit.dart';
 import 'cubit/source_select_cubit.dart';
 import 'cubit/wrong_title_cubit.dart';
+import 'package:hutatsu/core/routing/app_routes.dart';
 
 /// "Source: AllAnime ▾  Wrong title?" under a metadata title. Tapping the
 /// source name opens a picker of installed sources for this title's kind
@@ -91,11 +91,7 @@ class _MatchLineState extends State<MatchLine> {
     SourceSwitcher(
       currentId: state.selectedId ?? '',
       onChanged: (_) {},
-      onInstallSources: () => Navigator.of(context).push(
-        MaterialPageRoute<void>(
-          builder: (_) => const HutatsuSourcesScreen(openToRepos: true),
-        ),
-      ),
+      onInstallSources: () => Navigator.of(context).pushNamed<void>(AppRoutes.hutatsuSources, arguments: HutatsuSourcesRouteArgs(openToRepos: true)),
     ).showPicker(
       context,
       trailingBuilder: (id) => SourcePickerRowActions(
@@ -754,11 +750,7 @@ class _WrongTitleViewState extends State<_WrongTitleView> {
   void _openSourcePicker(WrongTitleCubit cubit) => SourceSwitcher(
     currentId: cubit.sourceId,
     onChanged: (_) {},
-    onInstallSources: () => Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => const HutatsuSourcesScreen(openToRepos: true),
-      ),
-    ),
+    onInstallSources: () => Navigator.of(context).pushNamed<void>(AppRoutes.hutatsuSources, arguments: HutatsuSourcesRouteArgs(openToRepos: true)),
   ).showPicker(context, onPick: (id) => cubit.setSource(id));
 
   @override

@@ -9,8 +9,8 @@ import '../../core/profiles/profile_lock_remote.dart';
 import '../../core/theme/app_colors.dart';
 import '../../l10n/l10n.dart';
 import 'viewer_profiles_screen.dart';
-import '../auth/auth_screens.dart' show LoginScreen;
 import '../auth/auth_cubit.dart';
+import 'package:hutatsu/core/routing/app_routes.dart';
 
 class ProfileLaunchGate extends StatefulWidget {
   const ProfileLaunchGate({super.key, required this.child});
@@ -147,8 +147,7 @@ class _ProfileLaunchGateState extends State<ProfileLaunchGate> {
   }
 
   Future<void> _showPicker() async {
-    final route = ProfilePickerRoute(
-      reduceMotion: MediaQuery.disableAnimationsOf(context),
+    final route = AppRoutes.profilePickerRoute(reduceMotion: MediaQuery.disableAnimationsOf(context),
       builder: (pickerContext) => PopScope(
         canPop: false,
         child: ViewerProfilesScreen(
@@ -210,11 +209,7 @@ class _ProfileLaunchGateState extends State<ProfileLaunchGate> {
                             'sign_in_required')
                       FilledButton(
                         onPressed: () async {
-                          await Navigator.of(context).push<void>(
-                            MaterialPageRoute(
-                              builder: (_) => const LoginScreen(),
-                            ),
-                          );
+                          await Navigator.of(context).pushNamed<void>(AppRoutes.login);
                           if (mounted) _ensureGate();
                         },
                         child: const Text('Sign in'),

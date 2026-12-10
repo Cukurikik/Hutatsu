@@ -10,7 +10,7 @@ import '../../core/profiles/viewer_profile.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../l10n/l10n.dart';
-import '../auth/auth_screens.dart' show LoginScreen;
+import 'package:hutatsu/core/routing/app_routes.dart';
 
 /// Reuses authentication only for the active profile. Switching back to a
 /// locked profile requires biometric/PIN verification again.
@@ -31,7 +31,7 @@ Future<bool> ensureProfileUnlocked(
       if (error is ProfileLockException && error.code == 'sign_in_required') {
         await Navigator.of(
           context,
-        ).push<void>(MaterialPageRoute(builder: (_) => const LoginScreen()));
+        ).pushNamed<void>(AppRoutes.login);
         return false;
       }
       ScaffoldMessenger.maybeOf(

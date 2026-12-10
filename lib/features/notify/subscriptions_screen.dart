@@ -17,10 +17,9 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/ui/states.dart';
 import '../announce/announcement_sheet.dart';
-import '../detail/detail_screen.dart';
-import '../sources/providers_hub_screen.dart';
 import 'subscriptions_screen_tv.dart';
 import '../../l10n/l10n.dart';
+import 'package:hutatsu/core/routing/app_routes.dart';
 
 /// The Notifications screen: developer announcements (history) on top, then the
 /// "new episode" subscriptions (the shows the bell on Detail subscribed to).
@@ -49,9 +48,7 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
   }
 
   Future<void> _openDetail(Subscription s) async {
-    await Navigator.of(context).push(
-      DetailScreen.route(
-        MediaItem(
+    await Navigator.of(context).pushNamed<void>(AppRoutes.detail, arguments: DetailRouteArgs(item: MediaItem(
           id: s.url,
           title: s.title,
           url: s.url,
@@ -59,9 +56,7 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
           sourceId: s.sourceId,
           cover: s.cover,
           coverHeaders: s.coverHeaders,
-        ),
-      ),
-    );
+        )));
     if (mounted) setState(() {}); // reflect an unsubscribe done from the detail
   }
 
@@ -162,7 +157,7 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
   Future<void> _openSources() async {
     await Navigator.of(
       context,
-    ).push(MaterialPageRoute<void>(builder: (_) => const ProvidersHubScreen()));
+    ).pushNamed<void>(AppRoutes.providersHub);
     if (mounted) setState(() {});
   }
 

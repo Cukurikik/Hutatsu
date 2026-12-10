@@ -13,6 +13,7 @@ import 'package:hutatsu/core/playback/my_list.dart';
 import 'package:hutatsu/core/playback/series_groups.dart';
 import 'package:hutatsu/core/supabase/auth_user.dart';
 import 'package:hutatsu/core/tracker/tracker_hub.dart';
+import 'package:hutatsu/core/routing/app_routes.dart';
 import 'package:hutatsu/features/auth/auth_cubit.dart';
 import 'package:hutatsu/features/home/my_list_screen.dart';
 import 'package:hutatsu/features/home/series_screen.dart';
@@ -96,6 +97,7 @@ Future<void> _pumpMyList(WidgetTester t) async {
 
   await t.pumpWidget(
     MaterialApp(
+      onGenerateRoute: AppRoutes.onGenerateRoute,
       home: BlocProvider<AuthCubit>.value(
         value: _Auth(
           const AuthState(

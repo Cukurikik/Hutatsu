@@ -23,6 +23,7 @@ import 'package:hutatsu/core/zmode/metadata_repository.dart';
 import 'package:hutatsu/core/zmode/metadata_provider_prefs.dart';
 import 'package:hutatsu/core/zmode/metadata_filters.dart';
 import 'package:hutatsu/core/ui/dock_visibility.dart';
+import 'package:hutatsu/core/routing/app_routes.dart';
 import 'package:hutatsu/features/home/search_screen_tv.dart';
 import 'package:hutatsu/features/home/tv_search_input_screen.dart';
 import 'package:hutatsu/features/search/bloc/search_bloc.dart';
@@ -242,7 +243,7 @@ Widget _buildUnderTest(
   String? fixedSourceName,
 }) => BlocProvider<SearchBloc>.value(
   value: bloc,
-  child: MaterialApp(
+  child: MaterialApp(onGenerateRoute: AppRoutes.onGenerateRoute, 
     home: SearchScreenTv(
       history: history,
       scope: scope,
@@ -492,6 +493,7 @@ void main() {
     MediaItem? selected;
     await tester.pumpWidget(
       MaterialApp(
+        onGenerateRoute: AppRoutes.onGenerateRoute,
         home: TvSearchInputScreen(
           initialQuery: 'Naruto',
           compactStyle: true,
@@ -524,7 +526,7 @@ void main() {
     await tester.pumpWidget(
       BlocProvider<SearchBloc>.value(
         value: bloc,
-        child: MaterialApp(
+        child: MaterialApp(onGenerateRoute: AppRoutes.onGenerateRoute, 
           home: StatefulBuilder(
             builder: (context, update) => PopScope(
               canPop: false,
@@ -569,7 +571,7 @@ void main() {
       await tester.pumpWidget(
         BlocProvider<SearchBloc>.value(
           value: bloc,
-          child: MaterialApp(
+          child: MaterialApp(onGenerateRoute: AppRoutes.onGenerateRoute, 
             home: StatefulBuilder(
               builder: (context, update) => PopScope(
                 canPop: false,
@@ -780,7 +782,7 @@ void main() {
       List<SearchTarget> picked,
     ) => BlocProvider<SearchBloc>.value(
       value: bloc,
-      child: MaterialApp(
+      child: MaterialApp(onGenerateRoute: AppRoutes.onGenerateRoute, 
         home: SearchScreenTv(
           scope: SearchScope.sources,
           target: target,
@@ -1013,7 +1015,7 @@ void main() {
       await tester.pumpWidget(
         BlocProvider<SearchBloc>.value(
           value: bloc,
-          child: MaterialApp(
+          child: MaterialApp(onGenerateRoute: AppRoutes.onGenerateRoute, 
             home: MediaQuery(
               data: const MediaQueryData(accessibleNavigation: false),
               child: const SearchScreenTv(scope: SearchScope.sources),
@@ -1051,7 +1053,7 @@ void main() {
       await tester.pumpWidget(
         BlocProvider<SearchBloc>.value(
           value: bloc,
-          child: MaterialApp(
+          child: MaterialApp(onGenerateRoute: AppRoutes.onGenerateRoute, 
             home: MediaQuery(
               data: const MediaQueryData(accessibleNavigation: true),
               child: const SearchScreenTv(scope: SearchScope.sources),
@@ -1173,7 +1175,7 @@ void main() {
     await tester.pumpWidget(
       BlocProvider<SearchBloc>.value(
         value: bloc,
-        child: MaterialApp(
+        child: MaterialApp(onGenerateRoute: AppRoutes.onGenerateRoute, 
           home: Builder(
             builder: (ctx) => Scaffold(
               body: TextButton(

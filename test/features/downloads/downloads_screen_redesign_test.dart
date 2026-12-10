@@ -16,6 +16,7 @@ import 'package:hutatsu/core/download/download_prefs.dart';
 import 'package:hutatsu/core/download/download_record.dart';
 import 'package:hutatsu/core/playback/resume_store.dart';
 import 'package:hutatsu/core/theme/app_colors.dart';
+import 'package:hutatsu/core/routing/app_routes.dart';
 import 'package:hutatsu/features/downloads/downloads_screen.dart';
 
 /// Empty download manager — every record list is empty, so the screen shows
@@ -90,6 +91,7 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
     await tester.pumpWidget(
       MaterialApp(
+        onGenerateRoute: AppRoutes.onGenerateRoute,
         navigatorObservers: observer == null ? const [] : [observer],
         home: DownloadsScreen(
           showBack: false,

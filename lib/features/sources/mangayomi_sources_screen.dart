@@ -27,6 +27,7 @@ import 'sources_ui.dart';
 
 import '../../core/models/source_pref.dart';
 import '../../l10n/l10n.dart';
+import 'package:hutatsu/core/routing/app_routes.dart';
 
 part 'mangayomi_sources_screen_tv.dart';
 
@@ -387,10 +388,7 @@ class _MangayomiSourcesScreenState extends State<MangayomiSourcesScreen>
       return;
     }
     if (!mounted) return;
-    await Navigator.push(
-      context,
-      MaterialPageRoute<void>(
-        builder: (sheetContext) => prefs.isEmpty && _isTv
+    await Navigator.pushNamed<void>(context, AppRoutes.mangayomiSourcePrefs, arguments: PageBuilderRouteArgs(builder: (sheetContext) => prefs.isEmpty && _isTv
             // TV: a D-pad Back button in place of the app bar's.
             ? Scaffold(
                 backgroundColor: AppColors.bg,
@@ -429,9 +427,7 @@ class _MangayomiSourcesScreenState extends State<MangayomiSourcesScreen>
                 prefs: prefs,
                 write: (key, value) =>
                     _manager.setSourcePreference(source.key, key, value),
-              ),
-      ),
-    );
+              )));
   }
 
   Future<void> _uninstall(String key) async {

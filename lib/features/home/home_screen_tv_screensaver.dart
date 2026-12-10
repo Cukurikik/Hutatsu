@@ -146,14 +146,11 @@ class _TvScreensaverController {
       _restartIdle();
       return;
     }
-    final route = PageRouteBuilder<void>(
-      opaque: true,
-      transitionDuration: _kSlideFade,
-      reverseTransitionDuration: const Duration(milliseconds: 300),
+    final route = AppRoutes.tvScreensaverRoute(
       pageBuilder: (_, _, _) =>
           _TvScreensaver(items: items..shuffle(), metaOf: metaOf),
-      transitionsBuilder: (_, animation, _, child) =>
-          FadeTransition(opacity: animation, child: child),
+      transitionDuration: _kSlideFade,
+      reverseTransitionDuration: const Duration(milliseconds: 300),
     );
     _route = route;
     Navigator.of(context, rootNavigator: true).push(route).whenComplete(() {

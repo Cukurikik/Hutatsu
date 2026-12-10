@@ -538,15 +538,7 @@ class _ZTvInstalledRow extends StatelessWidget {
             ),
             // Settings gear — OK pushes SourceSettingsScreen.
             TvListFocusable(
-              onTap: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => SourceSettingsScreen(
-                    sourceId: entry.name,
-                    repoUrl: entry.originRepoUrl,
-                    displayName: name,
-                  ),
-                ),
-              ),
+              onTap: () => Navigator.of(context).pushNamed<void>(AppRoutes.sourceSettings, arguments: SourceSettingsRouteArgs(sourceId: entry.name, repoUrl: entry.originRepoUrl, displayName: name)),
               semanticLabel: '$name, settings',
               child: const Padding(
                 padding: EdgeInsets.all(8),

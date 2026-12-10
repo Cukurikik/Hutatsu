@@ -24,6 +24,7 @@ import 'package:hutatsu/core/provider/provider_manager.dart';
 import 'package:hutatsu/core/provider/provider_registry.dart';
 import 'package:hutatsu/core/provider/provider_repo_registry.dart';
 import 'package:hutatsu/core/state/active_source_cubit.dart';
+import 'package:hutatsu/core/routing/app_routes.dart';
 import 'package:hutatsu/features/sources/lnreader_sources_screen.dart';
 import 'package:hutatsu/features/sources/providers_hub_screen.dart';
 
@@ -162,7 +163,7 @@ void main() {
   });
 
   Future<void> pump(WidgetTester tester) async {
-    await tester.pumpWidget(const MaterialApp(home: ProvidersHubScreen()));
+    await tester.pumpWidget(MaterialApp(onGenerateRoute: AppRoutes.onGenerateRoute, home: ProvidersHubScreen()));
     await tester.pumpAndSettle();
   }
 

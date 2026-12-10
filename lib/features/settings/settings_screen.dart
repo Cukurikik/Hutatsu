@@ -89,6 +89,7 @@ import 'settings_route.dart';
 import 'settings_search_index.dart';
 import 'cubit/settings_cubit.dart';
 import '../../core/tv/tv_focusable.dart';
+import 'package:hutatsu/core/routing/app_routes.dart';
 
 part 'settings_playback.dart';
 part 'settings_storage.dart';
@@ -823,8 +824,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     // pickers the way the guard was written to prevent. Do not weaken the
     // guard itself — every other pushSettingsRoute caller still needs it.
     Navigator.of(context).push<void>(
-      ProfilePickerRoute(
-        reduceMotion: MediaQuery.disableAnimationsOf(context),
+      AppRoutes.profilePickerRoute(reduceMotion: MediaQuery.disableAnimationsOf(context),
         builder: (_) => picker,
       ),
     );

@@ -14,10 +14,9 @@ import '../../core/ui/poster_card.dart';
 import '../../core/poster_source/custom_poster_prefs.dart';
 import '../../core/ui/states.dart';
 import '../../l10n/l10n.dart';
-import '../detail/detail_screen.dart';
 import '../home/home_screen_tv.dart';
-import '../home/see_all_screen.dart';
 import 'cubit/browse_source_cubit.dart';
+import 'package:hutatsu/core/routing/app_routes.dart';
 
 /// TV layout for browsing one installed source's catalogue.
 class BrowseSourceScreenTv extends StatelessWidget {
@@ -66,23 +65,14 @@ class _BrowseSourceScreenTvViewState extends State<_BrowseSourceScreenTvView> {
   }
 
   void _openDetail(MediaItem item) {
-    Navigator.of(context).push(DetailScreen.route(item));
+    Navigator.of(context).pushNamed<void>(AppRoutes.detail, arguments: DetailRouteArgs(item: item));
   }
 
   void _openSeeAll(HomeSection section) {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => SeeAllScreen(
-          title: section.title,
-          items: section.items,
-          onTap: _openDetail,
-          onLoadMore: section.more == null
+    Navigator.of(context).pushNamed<void>(AppRoutes.seeAll, arguments: SeeAllRouteArgs(title: section.title, items: section.items, onTap: _openDetail, onLoadMore: section.more == null
               ? null
               : (page) =>
-                    sl<SourceRepository>().browseMore(section.more!, page),
-        ),
-      ),
-    );
+                    sl<SourceRepository>().browseMore(section.more!, page)));
   }
 
   void _startSearch() {

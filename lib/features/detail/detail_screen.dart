@@ -85,7 +85,6 @@ import '../../core/models/media_extras.dart';
 import '../../core/models/person.dart';
 import '../home/search_screen.dart';
 import 'title_search_popup.dart';
-import '../people/person_page.dart';
 import '../../core/models/video_source.dart';
 import '../../core/models/provider_info.dart';
 import '../../core/models/watch_status.dart';
@@ -130,7 +129,6 @@ import '../../core/tv/tv_list_focusable.dart';
 import '../../core/zmode/metadata_repository.dart';
 import '../../core/zmode/source_matcher.dart';
 import '../../core/ui/source_switcher.dart';
-import '../sources/hutatsu_sources_screen.dart';
 import '../../core/zmode/match_store.dart';
 import '../../core/zmode/zmode_ids.dart';
 import '../../core/aniyomi/aniyomi_image_provider.dart';
@@ -140,14 +138,13 @@ import '../../core/ui/route_observer.dart';
 import '../../core/ui/states.dart';
 import '../player/player_screen.dart';
 import '../companion/remote_session.dart';
-import '../player/episode_player_route.dart';
 import '../player/tv_playback_launch.dart';
 import '../reader/manga_reader_screen.dart';
 import '../reader/novel_reader_screen.dart';
-import '../trailer/trailer_screen.dart';
 import 'cubit/detail_cubit.dart';
 import 'wrong_title_sheet.dart';
 import '../../l10n/l10n.dart';
+import 'package:hutatsu/core/routing/app_routes.dart';
 
 part 'detail_hero.dart';
 part 'detail_native_trailer.dart';
@@ -792,15 +789,11 @@ class _DetailViewState extends State<_DetailView>
   Future<void> _onTitleTap(String title) async {
     final req = await showTitleSearchPopup(context, title);
     if (!mounted || req == null) return;
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => detailTitleSearchScreen(
+    await Navigator.of(context).pushNamed<void>(AppRoutes.titleSearch, arguments: PageBuilderRouteArgs(builder: (_) => detailTitleSearchScreen(
           title: title,
           sourceId: widget.item.sourceId,
           choice: req,
-        ),
-      ),
-    );
+        )));
   }
 
   /// Plain-text titles (the Title artwork toggle only swaps in a logo once
@@ -1301,11 +1294,7 @@ class _DetailViewState extends State<_DetailView>
     SourceSwitcher(
       currentId: matcher.sourceForTitle(c) ?? '',
       onChanged: (_) {},
-      onInstallSources: () => Navigator.of(context).push(
-        MaterialPageRoute<void>(
-          builder: (_) => const HutatsuSourcesScreen(openToRepos: true),
-        ),
-      ),
+      onInstallSources: () => Navigator.of(context).pushNamed<void>(AppRoutes.hutatsuSources, arguments: HutatsuSourcesRouteArgs(openToRepos: true)),
     ).showPicker(
       context,
       onPick: (id) async {
@@ -1964,18 +1953,7 @@ class _DetailViewState extends State<_DetailView>
     if (!mounted) return;
 
     Navigator.of(context)
-        .push(
-          episodePlayerRoute(
-            nativeHandoff:
-                Platform.isAndroid &&
-                stremioPlayerPackage(
-                      widget.item.sourceId,
-                      initialSource,
-                      playerOverride?.package ??
-                          sl<PlaybackPrefs>().externalPlayerPackage,
-                    ) ==
-                    PlaybackPrefs.androidPlayerId,
-            builder: (_) => PlayerScreen(
+        .pushNamed<void>(AppRoutes.player, arguments: PlayerRouteArgs(builder: (_) => PlayerScreen(
               playerOverride: playerOverride?.package,
               initialSource: initialSource,
               sourceId: widget.item.sourceId,
@@ -2012,17 +1990,14 @@ class _DetailViewState extends State<_DetailView>
               availableCategories: availableCategories,
               peek: peek,
               isMovie: detail.isFilm,
-            ),
-          ),
-          // Same reason as the reader's [_refreshAfterReading]: ResumeStore has no
-          // change notification and this push was fire-and-forget, so a finished
-          // episode stayed un-greyed until something else rebuilt the screen.
-          //
-          // Unlike the reader there is no key mismatch here — the player writes
-          // under (item.sourceId, item.url) and the list reads the same pair — so
-          // this is the whole fix. The list is a SliverList.builder, so the
-          // rebuild touches the visible rows, not the full episode count.
-        )
+            ), nativeHandoff: Platform.isAndroid &&
+                stremioPlayerPackage(
+                      widget.item.sourceId,
+                      initialSource,
+                      playerOverride?.package ??
+                          sl<PlaybackPrefs>().externalPlayerPackage,
+                    ) ==
+                    PlaybackPrefs.androidPlayerId))
         .then(_refreshAfterReading);
   }
 
@@ -2077,9 +2052,7 @@ class _DetailViewState extends State<_DetailView>
     switch (readingType) {
       case ProviderType.novel:
         Navigator.of(context)
-            .push(
-              MaterialPageRoute(
-                builder: (_) => NovelReaderScreen(
+            .pushNamed<void>(AppRoutes.reader, arguments: PageBuilderRouteArgs(builder: (_) => NovelReaderScreen(
                   sourceId: _readingSourceId(detail),
                   // item.id, NOT detail.id: the chapter list and the action
                   // sheet both read this title's marks under item.id, so writing
@@ -2095,16 +2068,12 @@ class _DetailViewState extends State<_DetailView>
                   startIndex: index,
                   malId: detail.malId ?? widget.item.malId,
                   peek: peek,
-                ),
-              ),
-            )
+                )))
             .then(_refreshAfterReading);
         return;
       case ProviderType.manga:
         Navigator.of(context)
-            .push(
-              MaterialPageRoute(
-                builder: (_) => MangaReaderScreen(
+            .pushNamed<void>(AppRoutes.reader, arguments: PageBuilderRouteArgs(builder: (_) => MangaReaderScreen(
                   sourceId: _readingSourceId(detail),
                   // item.id, NOT detail.id: the chapter list and the action
                   // sheet both read this title's marks under item.id, so writing
@@ -2120,9 +2089,7 @@ class _DetailViewState extends State<_DetailView>
                   startIndex: index,
                   malId: detail.malId ?? widget.item.malId,
                   peek: peek,
-                ),
-              ),
-            )
+                )))
             .then(_refreshAfterReading);
         return;
       case ProviderType.anime:
@@ -2135,7 +2102,7 @@ class _DetailViewState extends State<_DetailView>
   void _openTrailer(String videoId) {
     Navigator.of(
       context,
-    ).push(MaterialPageRoute(builder: (_) => TrailerScreen(videoId: videoId)));
+    ).pushNamed<void>(AppRoutes.trailer, arguments: TrailerRouteArgs(videoId: videoId));
   }
 
   /// Netflix-style download label for the FIRST episode of the current season,
@@ -2909,7 +2876,7 @@ class _DetailViewState extends State<_DetailView>
               : [for (final n in detail.cast) CastMember(name: n)],
           onOpenPerson: (ref) => Navigator.of(
             context,
-          ).push(PersonPage.route(ref, sourceId: widget.item.sourceId)),
+          ).pushNamed<void>(AppRoutes.person, arguments: PersonRouteArgs(person: ref, sourceId: widget.item.sourceId)),
           relations: state.relations,
           seasons: state.seasons,
           onOpenRelation: _openRelation,

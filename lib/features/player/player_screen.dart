@@ -72,8 +72,6 @@ import '../watch_together/watch_together_controller.dart';
 import '../watch_together/ui/room_panel.dart';
 import '../../core/app_mode.dart';
 import '../../core/tv/tv_focusable.dart';
-import '../settings/settings_screen.dart';
-import '../companion/companion_settings_screen.dart';
 import '../companion/remote_session.dart';
 import '../companion/tv_remote_settings.dart';
 import 'gesture_math.dart';
@@ -89,8 +87,8 @@ import 'parental_guide_card.dart';
 import 'seek_preview.dart';
 import 'color_profiles.dart';
 import 'shader_presets.dart';
-import 'drm_player_screen.dart';
 import '../../l10n/l10n.dart';
+import 'package:hutatsu/core/routing/app_routes.dart';
 
 part 'player_cast_panel.dart';
 part 'player_overlays.dart';
@@ -1098,11 +1096,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
             state['episodeIndex'] == result['index'] &&
             state['buffering'] != true) {
           if (mounted) {
-            Navigator.of(context).pushReplacement(
-              MaterialPageRoute<void>(
-                builder: (_) => const CompanionSettingsScreen(),
-              ),
-            );
+            Navigator.of(context).pushReplacementNamed<void, void>(AppRoutes.companion, arguments: CompanionRouteArgs());
           }
           return;
         }
@@ -2050,16 +2044,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
     // dispose() — which resets phones to portrait — doesn't run mid-DRM-playback
     // and flip the DRM player out of landscape. It never opened media, so it's
     // inert. When the DRM screen closes, leave this screen too (back to Home/Detail).
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => DrmPlayerScreen(
-          sources: _c.state.sources,
-          initial: drm,
-          title: widget.showTitle,
-          subtitle: _episodeLabelOrNull(),
-        ),
-      ),
-    );
+    await Navigator.of(context).pushNamed<void>(AppRoutes.drmPlayer, arguments: DrmPlayerRouteArgs(sources: _c.state.sources, initial: drm, title: widget.showTitle, subtitle: _episodeLabelOrNull()));
     _leavePlayer();
   }
 
@@ -2771,7 +2756,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
     if (!mounted) return;
     await Navigator.of(
       context,
-    ).push(MaterialPageRoute<void>(builder: (_) => const SettingsScreen()));
+    ).pushNamed<void>(AppRoutes.settingsPlain);
     if (!mounted) return;
     // Back to whichever orientation you were watching in — not landscape by
     // default, or a portrait session would end up sideways after a settings trip.

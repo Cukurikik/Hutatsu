@@ -10,6 +10,7 @@ import 'package:get_it/get_it.dart';
 import 'package:hive/hive.dart';
 import 'package:hutatsu/core/profiles/viewer_profile.dart';
 import 'package:hutatsu/core/theme/app_colors.dart';
+import 'package:hutatsu/core/routing/app_routes.dart';
 import 'package:hutatsu/features/profiles/viewer_profiles_screen.dart';
 
 void main() {
@@ -38,6 +39,7 @@ void main() {
   }) async {
     await tester.pumpWidget(
       MaterialApp(
+        onGenerateRoute: AppRoutes.onGenerateRoute,
         home: ViewerProfilesScreen(onSwitchProfile: onSwitchProfile ?? () {}),
       ),
     );

@@ -23,8 +23,8 @@ import '../../l10n/l10n.dart';
 import 'cubit/home_cubit.dart';
 import 'genres_screen.dart';
 import '../../core/models/media_item.dart';
-import '../detail/detail_screen.dart';
 import 'see_all_screen.dart';
+import 'package:hutatsu/core/routing/app_routes.dart';
 
 /// The genre grid, D-pad shaped.
 ///
@@ -130,24 +130,12 @@ class _GenresScreenTvState extends State<GenresScreenTv> {
     }
     if (!mounted) return;
     setState(() => _opening = null);
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => SeeAllScreen(
-          title: genre,
-          items: first,
-          onTap: (m) => Navigator.push(
-            context,
-            DetailScreen.route(m, prefer: widget.prefer),
-          ),
-          onLoadMore: (page) => repo.searchFiltered(
+    await Navigator.of(context).pushNamed<void>(AppRoutes.seeAll, arguments: SeeAllRouteArgs(title: genre, items: first, onTap: (m) => Navigator.pushNamed<void>(context, AppRoutes.detail, arguments: DetailRouteArgs(item: m, prefer: widget.prefer)), onLoadMore: (page) => repo.searchFiltered(
             '',
             filters: filters,
             page: page,
             prefer: widget.prefer,
-          ),
-        ),
-      ),
-    );
+          )));
   }
 
   @override

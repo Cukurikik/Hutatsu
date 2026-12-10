@@ -17,6 +17,7 @@ import 'package:hutatsu/core/playback/series_groups.dart';
 import 'package:hutatsu/core/theme/app_colors.dart';
 import 'package:hutatsu/core/tracker/tracker_hub.dart';
 import 'package:hutatsu/core/ui/buttons.dart';
+import 'package:hutatsu/core/routing/app_routes.dart';
 import 'package:hutatsu/features/auth/auth_cubit.dart';
 import 'package:hutatsu/features/home/my_list_screen.dart';
 import 'package:hutatsu/l10n/app_localizations.dart';
@@ -102,7 +103,7 @@ void main() {
     value: _FakeAuthCubit(
       const AuthState(status: AuthStatus.unauthenticated),
     ),
-    child: MaterialApp(
+    child: MaterialApp(onGenerateRoute: AppRoutes.onGenerateRoute, 
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       locale: const Locale('id'),

@@ -11,7 +11,8 @@ import '../../core/theme/app_text.dart';
 import '../../l10n/l10n.dart';
 import '../../l10n/ui_strings.dart';
 import '../auth/auth_cubit.dart';
-import '../auth/auth_screens.dart' show SignupScreen, showForgotPasswordDialog;
+import '../auth/auth_screens.dart' show showForgotPasswordDialog;
+import 'package:hutatsu/core/routing/app_routes.dart';
 
 /// Fades + lifts its child in once when [active] is true, staggered by
 /// [order].
@@ -494,9 +495,7 @@ class _OnbAccountPageState extends State<OnbAccountPage> {
         Align(
           alignment: AlignmentDirectional.centerEnd,
           child: TextButton(
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(builder: (_) => const SignupScreen()),
-            ),
+            onPressed: () => Navigator.of(context).pushNamed<void>(AppRoutes.signup),
             child: Text(
               '${context.l10n.dontHaveAnAccount} ${context.l10n.signUp}',
             ),

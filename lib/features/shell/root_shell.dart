@@ -35,7 +35,6 @@ import '../../core/ui/frosted_surface.dart';
 import '../downloads/downloads_screen.dart';
 import '../history/history_screen.dart';
 import '../profiles/profile_lock_gate.dart';
-import '../profiles/viewer_profiles_screen.dart';
 import '../profiles/viewer_profile_home_screen.dart';
 import '../auth/auth_cubit.dart';
 import '../home/cubit/home_cubit.dart';
@@ -48,6 +47,7 @@ import 'dock_icons.dart';
 import 'mode_bar.dart';
 import '../../core/ui/dock_visibility.dart';
 import 'root_shell_tv.dart';
+import 'package:hutatsu/core/routing/app_routes.dart';
 
 /// Main pages for [RootShellTv]'s navigation rail.
 ///
@@ -319,7 +319,7 @@ class _RootShellState extends State<RootShell>
             : null;
         pushSettingsRoute<void>(
           context,
-          SettingsScreen.route(showBackButton: true, originRect: originRect),
+          AppRoutes.settingsRoute(showBackButton: true, originRect: originRect),
         );
         return;
       }
@@ -884,11 +884,7 @@ class _LiquidNavDock extends StatelessWidget {
                           fontWeight: FontWeight.w500,
                         ),
                         height: 48,
-                        onTap: () => Navigator.of(context).push(
-                          MaterialPageRoute<void>(
-                            builder: (_) => const BrowseSourcesScreen(),
-                          ),
-                        ),
+                        onTap: () => Navigator.of(context).pushNamed<void>(AppRoutes.browseSources),
                       ),
                     ],
                   ),
@@ -1347,9 +1343,7 @@ Future<void> openProfileSwitcher(BuildContext context) async {
     ),
   );
   if (addProfile == true && context.mounted) {
-    await Navigator.of(context).push<void>(
-      MaterialPageRoute<void>(builder: (_) => const ViewerProfilesScreen()),
-    );
+    await Navigator.of(context).pushNamed<void>(AppRoutes.viewerProfiles, arguments: ViewerProfilesRouteArgs());
   }
 }
 

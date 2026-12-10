@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'package:hutatsu/core/routing/app_routes.dart';
+
 import 'aniyomi_sources_screen.dart';
 import 'cloudstream_sources_screen.dart';
 import 'lnreader_sources_screen.dart';
@@ -42,9 +44,9 @@ bool canManageSource(String sourceId) =>
 /// Pushes the owning Sources screen for [sourceId].
 Future<void> openManageSource(BuildContext context, String sourceId) async {
   if (!canManageSource(sourceId)) return;
-  final screen = manageSourceScreenFor(sourceId);
-  if (screen == null) return;
-  await Navigator.of(
-    context,
-  ).push(MaterialPageRoute<void>(builder: (_) => screen));
+  if (manageSourceScreenFor(sourceId) == null) return;
+  await Navigator.of(context).pushNamed<void>(
+    AppRoutes.manageSource,
+    arguments: ManageSourceRouteArgs(sourceId: sourceId),
+  );
 }

@@ -14,6 +14,7 @@ import '../../core/models/person.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/ui/states.dart';
+import 'package:hutatsu/core/routing/app_routes.dart';
 
 part 'person_page_tv.dart';
 
@@ -95,13 +96,7 @@ class _PersonPageState extends State<PersonPage> {
   );
 
   void _openRelated(PersonRef ref) {
-    Navigator.of(context).push(
-      PersonPage.route(
-        ref,
-        sourceId: widget.sourceId,
-        tvBackdrop: widget.tvBackdrop,
-      ),
-    );
+    Navigator.of(context).pushNamed<void>(AppRoutes.person, arguments: PersonRouteArgs(person: ref, sourceId: widget.sourceId, tvBackdrop: widget.tvBackdrop));
   }
 
   @override

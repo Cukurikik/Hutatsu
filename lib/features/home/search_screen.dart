@@ -1,4 +1,3 @@
-import '../schedule/schedule_screen.dart';
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
@@ -58,16 +57,14 @@ import '../../core/mihon/mihon_filters.dart';
 import '../aniyomi/aniyomi_filter_sheet.dart';
 import '../mihon/mihon_filter_sheet.dart';
 import '../auth/auth_screens.dart';
-import '../detail/detail_screen.dart';
-import '../player/episode_player_route.dart';
 import '../player/player_screen.dart';
 import '../sources/hutatsu_sources_screen.dart';
 import 'search_screen_tv.dart';
-import 'see_all_screen.dart';
 import '../search/bloc/search_bloc.dart';
 import '../search/bloc/search_event.dart';
 import '../search/bloc/search_state.dart';
 import '../search/search_target.dart';
+import 'package:hutatsu/core/routing/app_routes.dart';
 
 /// Dedicated search screen pushed from the Home header search icon.
 /// What a freshly opened Search starts filtered by.
@@ -575,7 +572,7 @@ class _SearchViewState extends State<_SearchView>
   }
 
   void _openDetail(MediaItem item) {
-    Navigator.push(context, DetailScreen.route(item)).then((_) {
+    Navigator.pushNamed<void>(context, AppRoutes.detail, arguments: DetailRouteArgs(item: item)).then((_) {
       if (mounted) setState(() {});
     });
   }
@@ -584,20 +581,8 @@ class _SearchViewState extends State<_SearchView>
   /// query. Reuses the home "See All" screen (with search-style poster tags) so
   /// tapping a result opens its Detail exactly like the search grid.
   void _openSourceSeeAll(SourceResultGroup g) {
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (_) => SeeAllScreen(
-          title: g.sourceName,
-          items: g.items,
-          tagsFor: _tagsFor,
-          onTap: _openDetail,
-          onLongPress: _showInfo,
-          // Search results are a fixed, already-fetched set — no pagination.
-          onLoadMore: null,
-        ),
-      ),
-    ).then((_) {
+    Navigator.pushNamed<void>(context, AppRoutes.seeAll, arguments: SeeAllRouteArgs(title: g.sourceName, items: g.items, tagsFor: _tagsFor, onTap: _openDetail, onLongPress: _showInfo, onLoadMore: // Search results are a fixed, already-fetched set — no pagination.
+null)).then((_) {
       if (mounted) setState(() {});
     });
   }
@@ -794,10 +779,7 @@ class _SearchViewState extends State<_SearchView>
     final category =
         sl<TitlePrefsStore>().category(item.sourceId, item.url) ??
         sl<PlaybackPrefs>().defaultCategory;
-    await Navigator.push(
-      context,
-      episodePlayerRoute(
-        builder: (_) => PlayerScreen(
+    await Navigator.pushNamed<void>(context, AppRoutes.player, arguments: PlayerRouteArgs(builder: (_) => PlayerScreen(
           sourceId: item.sourceId,
           episodesResolver: () =>
               _repo.episodes(item.url, sourceId: item.sourceId),
@@ -813,9 +795,7 @@ class _SearchViewState extends State<_SearchView>
           category: category,
           malId: item.malId,
           scrobbleTitle: item.type == ProviderType.anime ? item.title : null,
-        ),
-      ),
-    );
+        )));
     if (mounted) setState(() {});
   }
 
@@ -1006,9 +986,7 @@ class _SearchViewState extends State<_SearchView>
         child: InkWell(
           onTap: () {
             _focusNode.unfocus();
-            Navigator.of(context).push(
-              MaterialPageRoute<void>(builder: (_) => const ScheduleScreen()),
-            );
+            Navigator.of(context).pushNamed<void>(AppRoutes.schedule);
           },
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
@@ -3829,13 +3807,7 @@ class _SearchFilterSheet extends StatelessWidget {
                           onInstallSources: () {
                             Navigator.of(subCtx).pop();
                             Navigator.of(filterSheetContext).pop();
-                            Navigator.of(filterSheetContext).push(
-                              MaterialPageRoute<void>(
-                                builder: (_) => const HutatsuSourcesScreen(
-                                  openToRepos: true,
-                                ),
-                              ),
-                            );
+                            Navigator.of(filterSheetContext).pushNamed<void>(AppRoutes.hutatsuSources, arguments: HutatsuSourcesRouteArgs(openToRepos: true));
                           },
                         )
                       : ListView(

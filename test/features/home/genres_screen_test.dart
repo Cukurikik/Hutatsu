@@ -17,6 +17,7 @@ import 'package:hutatsu/core/models/provider_info.dart';
 import 'package:hutatsu/core/zmode/metadata_filters.dart';
 import 'package:hutatsu/core/zmode/metadata_repository.dart';
 import 'package:hutatsu/core/zmode/zmode_ids.dart';
+import 'package:hutatsu/core/routing/app_routes.dart';
 import 'package:hutatsu/features/home/genres_screen.dart';
 import 'package:hutatsu/l10n/app_localizations.dart';
 
@@ -50,7 +51,7 @@ class _Pushes extends NavigatorObserver {
   }
 }
 
-Widget harness(NavigatorObserver observer) => MaterialApp(
+Widget harness(NavigatorObserver observer) => MaterialApp(onGenerateRoute: AppRoutes.onGenerateRoute, 
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       navigatorObservers: [observer],

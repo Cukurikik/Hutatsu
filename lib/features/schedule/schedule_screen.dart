@@ -15,13 +15,12 @@ import '../../core/models/media_item.dart';
 import '../../core/models/provider_info.dart';
 import '../../core/zmode/zmode_ids.dart';
 import '../../core/zmode/zmode_prefs.dart';
-import '../detail/detail_screen.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
-import '../home/search_screen.dart';
 import 'schedule_cubit.dart';
 import 'schedule_screen_tv.dart';
 import '../../l10n/l10n.dart';
+import 'package:hutatsu/core/routing/app_routes.dart';
 
 /// The Schedule tab: a monthly/weekly anime airing calendar + upcoming
 /// movies/TV. Self-contained (creates its own ScheduleCubit) so it can sit
@@ -48,9 +47,7 @@ class ScheduleScreen extends StatelessWidget {
 /// Search the user's sources for [title]. The fallback for a row we can't
 /// identify — see [openCanonical], which is the normal path now.
 void openTitle(BuildContext context, String title) {
-  Navigator.of(context).push(
-    MaterialPageRoute<void>(builder: (_) => SearchScreen(initialQuery: title)),
-  );
+  Navigator.of(context).pushNamed<void>(AppRoutes.search, arguments: SearchRouteArgs(initialQuery: title));
 }
 
 /// Open a schedule row's Detail directly.
@@ -76,9 +73,7 @@ void openCanonical(
     return;
   }
   final c = ZCanonical(kind, id);
-  Navigator.of(context).push(
-    DetailScreen.route(
-      MediaItem(
+  Navigator.of(context).pushNamed<void>(AppRoutes.detail, arguments: DetailRouteArgs(item: MediaItem(
         id: c.id,
         title: title,
         url: ZmodeIds.showUrl(c),
@@ -93,9 +88,7 @@ void openCanonical(
         },
         sourceId: ZmodeIds.sourceId,
         cover: coverUrl,
-      ),
-    ),
-  );
+      )));
 }
 
 // ── formatting helpers ───────────────────────────────────────────────────────

@@ -21,10 +21,10 @@ import '../../core/ui/buttons.dart';
 import '../../core/tv/tv_focusable.dart';
 import 'auth_cubit.dart';
 import 'auth_screens_tv.dart';
-import 'pair_tv_screen.dart';
 import 'reconnect.dart';
 import '../../l10n/l10n.dart';
 import '../../l10n/ui_strings.dart';
+import 'package:hutatsu/core/routing/app_routes.dart';
 
 /// Returns true if logged in. Otherwise shows a "Sign in to {action}" snackbar
 /// with a Sign-in action and returns false — the gate for My List / history.
@@ -46,7 +46,7 @@ bool requireLogin(BuildContext context, {String? action}) {
           textColor: AppColors.accent,
           onPressed: () => Navigator.of(
             context,
-          ).push(MaterialPageRoute(builder: (_) => const LoginScreen())),
+          ).pushNamed<void>(AppRoutes.login),
         ),
       ),
     );
@@ -225,9 +225,7 @@ class _LoginScreenState extends State<LoginScreen> {
         _SwitchLink(
           prompt: context.l10n.dontHaveAnAccount,
           action: context.l10n.signUp,
-          onTap: () => Navigator.of(context).pushReplacement(
-            MaterialPageRoute(builder: (_) => const SignupScreen()),
-          ),
+          onTap: () => Navigator.of(context).pushReplacementNamed<void, void>(AppRoutes.signup),
         ),
       ],
     );
@@ -340,9 +338,7 @@ class _SignupScreenState extends State<SignupScreen> {
         _SwitchLink(
           prompt: 'Already have an account?',
           action: context.l10n.logIn,
-          onTap: () => Navigator.of(context).pushReplacement(
-            MaterialPageRoute(builder: (_) => const LoginScreen()),
-          ),
+          onTap: () => Navigator.of(context).pushReplacementNamed<void, void>(AppRoutes.login),
         ),
       ],
     );
@@ -571,13 +567,13 @@ class _ProfileAccountSectionState extends State<ProfileAccountSection> {
         void signIn() {
           Navigator.of(
             context,
-          ).push(MaterialPageRoute(builder: (_) => const LoginScreen()));
+          ).pushNamed<void>(AppRoutes.login);
         }
 
         void signUp() {
           Navigator.of(
             context,
-          ).push(MaterialPageRoute(builder: (_) => const SignupScreen()));
+          ).pushNamed<void>(AppRoutes.signup);
         }
 
         return Padding(
@@ -846,7 +842,7 @@ class _ProfileAccountSectionState extends State<ProfileAccountSection> {
                   label: context.l10n.pairATV,
                   icon: Icons.tv_rounded,
                   onPressed: () =>
-                      Navigator.of(context).push(PairTvScreen.route()),
+                      Navigator.of(context).pushNamed<void>(AppRoutes.pairTv),
                 ),
               ),
               const SizedBox(height: 12),

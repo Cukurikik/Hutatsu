@@ -8,6 +8,7 @@ import '../../l10n/l10n.dart';
 import '../home/tv_search/tv_glass_pill.dart';
 import '../home/tv_search/tv_search_tint.dart';
 import 'meta_filter_options.dart';
+import 'package:hutatsu/core/routing/app_routes.dart';
 
 /// Full-screen "Filters & Genres" page for TV.
 ///
@@ -25,23 +26,15 @@ Future<MetaFilters?> showMetaFilterDialogTv(
   MetaFilters current, {
   bool showStatus = true,
 }) {
-  return Navigator.of(context, rootNavigator: true).push<MetaFilters>(
-    PageRouteBuilder<MetaFilters>(
-      transitionDuration: Duration(
-        milliseconds: MediaQuery.disableAnimationsOf(context) ? 0 : 180,
-      ),
-      reverseTransitionDuration: Duration(
-        milliseconds: MediaQuery.disableAnimationsOf(context) ? 0 : 140,
-      ),
-      pageBuilder: (_, _, _) => _MetaFilterPageTv(
+  return Navigator.of(context, rootNavigator: true).pushNamed<MetaFilters>(AppRoutes.metaFilters, arguments: FadePageRouteArgs(pageBuilder: (_, _, _) => _MetaFilterPageTv(
         kind: kind,
         initial: current,
         showStatus: showStatus,
-      ),
-      transitionsBuilder: (_, animation, _, child) =>
-          FadeTransition(opacity: animation, child: child),
-    ),
-  );
+      ), transitionDuration: Duration(
+        milliseconds: MediaQuery.disableAnimationsOf(context) ? 0 : 180,
+      ), reverseTransitionDuration: Duration(
+        milliseconds: MediaQuery.disableAnimationsOf(context) ? 0 : 140,
+      )));
 }
 
 /// The Filters & Genres page; see [showMetaFilterDialogTv].

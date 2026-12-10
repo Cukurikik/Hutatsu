@@ -14,6 +14,7 @@ import 'package:hutatsu/core/download/download_prefs.dart';
 import 'package:hutatsu/core/download/download_record.dart';
 import 'package:hutatsu/core/playback/resume_store.dart';
 import 'package:hutatsu/core/mode/content_mode.dart';
+import 'package:hutatsu/core/routing/app_routes.dart';
 import 'package:hutatsu/features/downloads/downloads_screen.dart';
 
 class _Manager extends ChangeNotifier implements DownloadManager {
@@ -130,7 +131,10 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
     await tester.pumpWidget(
-      const MaterialApp(home: DownloadsScreen(showBack: false)),
+      MaterialApp(
+        onGenerateRoute: AppRoutes.onGenerateRoute,
+        home: DownloadsScreen(showBack: false),
+      ),
     );
     await tester.pumpAndSettle();
   }
@@ -249,6 +253,7 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
     await tester.pumpWidget(
       MaterialApp(
+        onGenerateRoute: AppRoutes.onGenerateRoute,
         builder: (context, child) => MediaQuery(
           data: MediaQuery.of(
             context,
@@ -415,6 +420,7 @@ void main() {
   ) async {
     await tester.pumpWidget(
       MaterialApp(
+        onGenerateRoute: AppRoutes.onGenerateRoute,
         builder: (context, child) => MediaQuery(
           data: MediaQuery.of(context).copyWith(disableAnimations: true),
           child: child!,

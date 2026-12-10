@@ -9,12 +9,9 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/ui/settings_widgets.dart';
 import '../../l10n/l10n.dart';
-import '../backup/backup_screen.dart';
 import 'auth_cubit.dart';
-import 'auth_screens.dart' show LoginScreen;
-import 'auth_screens_tv.dart' show LoginScreenTv;
-import 'pair_tv_screen.dart';
 import 'reconnect.dart';
+import 'package:hutatsu/core/routing/app_routes.dart';
 
 /// Sign-in, cloud backup and TV pairing for the Hutatsu account.
 class AccountScreen extends StatelessWidget {
@@ -56,12 +53,7 @@ class AccountScreen extends StatelessWidget {
               title: context.l10n.signIn,
               subtitle: context.l10n.signInSubtitle,
               autofocus: _isTv,
-              onTap: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) =>
-                      _isTv ? const LoginScreenTv() : const LoginScreen(),
-                ),
-              ),
+              onTap: () => Navigator.of(context).pushNamed<void>(_isTv ? AppRoutes.loginTv : AppRoutes.login),
             ),
           if (signedIn)
             SettingsTile(
@@ -78,16 +70,14 @@ class AccountScreen extends StatelessWidget {
             title: context.l10n.backupAndRestore,
             subtitle: context.l10n.backupAndRestoreSubtitle,
             subtitleMaxLines: 2,
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(builder: (_) => const BackupScreen()),
-            ),
+            onTap: () => Navigator.of(context).pushNamed<void>(AppRoutes.backup),
           ),
           if (signedIn && !_isTv)
             SettingsTile(
               icon: Icons.tv_rounded,
               title: context.l10n.pairATV,
               subtitle: 'Sign a TV into this account with a code',
-              onTap: () => Navigator.of(context).push(PairTvScreen.route()),
+              onTap: () => Navigator.of(context).pushNamed<void>(AppRoutes.pairTv),
             ),
           if (signedIn)
             SettingsTile(

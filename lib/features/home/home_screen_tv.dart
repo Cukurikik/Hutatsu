@@ -1,7 +1,6 @@
 import '../../core/metadata/streaming_service.dart';
 import '../../core/zmode/metadata_provider_prefs.dart';
 import '../../core/zmode/tmdb_catalogue.dart';
-import '../settings/streaming_services_screen_tv.dart';
 import 'cubit/home_rows_composer.dart';
 import 'dart:async';
 import '../../core/stremio/stremio_poster_shape.dart';
@@ -55,18 +54,14 @@ import '../../core/poster_source/custom_poster_prefs.dart';
 import '../../core/mode/content_mode.dart';
 import '../../core/mode/content_mode_cubit.dart';
 import '../../core/ui/source_switcher.dart';
-import '../detail/detail_screen.dart';
 import '../player/tv_playback_launch.dart';
-import '../search/browse_sources_screen.dart';
-import '../sources/providers_hub_screen.dart';
 import '../sources/source_picker_row_actions.dart';
 import 'home_screen.dart' show HomeLoadedEmptyView;
-import 'see_all_screen.dart';
 import 'cubit/home_cubit.dart';
-import 'see_all_screen_tv.dart';
 import 'streaming_services_row.dart';
 import 'home_catalogue_prefs.dart';
 import 'source_catalogue_home_content.dart';
+import 'package:hutatsu/core/routing/app_routes.dart';
 
 part 'home_screen_tv_rail.dart';
 part 'home_screen_tv_continue.dart';
@@ -425,7 +420,7 @@ class _HomeScreenTvState extends State<HomeScreenTv> {
 
   /// Open the Detail screen — mirrors phone's _HomeViewState._openDetail.
   void _openDetail(MediaItem item) {
-    Navigator.push(context, DetailScreen.route(item));
+    Navigator.pushNamed<void>(context, AppRoutes.detail, arguments: DetailRouteArgs(item: item));
   }
 
   void _openSourceCatalogueDetail(MediaItem item) {
@@ -679,25 +674,14 @@ class _HomeScreenTvState extends State<HomeScreenTv> {
   /// popular/latest, CloudStream mainPage) carries a `more` descriptor that
   /// drives infinite scroll, everything else stays a fixed list.
   void _openSeeAll(HomeSection section, {bool sourceCatalogue = false}) {
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (_) => SeeAllScreen(
-          title: section.title,
-          items: section.items,
-          onTap: sourceCatalogue ? _openSourceCatalogueDetail : _openDetail,
-          onLongPress: _showInfo,
-          // Pagination isn't part of CatalogueRepository — go to whichever
-          // repository owns the row: metadata providers stamp the Z Mode
-          // source id, everything else is a real source.
-          onLoadMore: section.more == null
+    Navigator.pushNamed<void>(context, AppRoutes.seeAll, arguments: SeeAllRouteArgs(title: section.title, items: section.items, onTap: sourceCatalogue ? _openSourceCatalogueDetail : _openDetail, onLongPress: _showInfo, onLoadMore: // Pagination isn't part of CatalogueRepository — go to whichever
+// repository owns the row: metadata providers stamp the Z Mode
+// source id, everything else is a real source.
+section.more == null
               ? null
               : (page) => section.more!.sourceId == ZmodeIds.sourceId
                     ? sl<MetadataRepository>().browseMore(section.more!, page)
-                    : sl<SourceRepository>().browseMore(section.more!, page),
-        ),
-      ),
-    ).then((_) {
+                    : sl<SourceRepository>().browseMore(section.more!, page))).then((_) {
       if (mounted) setState(() {});
     });
   }
@@ -865,9 +849,7 @@ class _HomeScreenTvState extends State<HomeScreenTv> {
           mode: mode ?? ContentMode.anime,
           sourceName: repo.displayName(repo.sourceId),
           onRetry: () => context.read<HomeCubit>().load(reset: true),
-          onInstallSources: () => Navigator.of(context).push(
-            MaterialPageRoute<void>(builder: (_) => const ProvidersHubScreen()),
-          ),
+          onInstallSources: () => Navigator.of(context).pushNamed<void>(AppRoutes.providersHub),
           cloudflareUrl: state.cloudflareUrl,
           onSolveCloudflare: state.cloudflareUrl == null
               ? null
@@ -991,28 +973,15 @@ class _HomeScreenTvState extends State<HomeScreenTv> {
       first = const [];
     }
     if (!mounted) return;
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => SeeAllScreenTv(
-          title: s.name,
-          items: first,
-          onTap: (m) => Navigator.push(context, DetailScreen.route(m)),
-          onLoadMore: (page) => repo.browseMore(more, page),
-          filterKind: ZKind.movie,
-          onSearch: (query, filters, page) => repo.streamingServicePage(
+    await Navigator.of(context).pushNamed<void>(AppRoutes.seeAllTv, arguments: SeeAllTvRouteArgs(title: s.name, items: first, onTap: (m) => Navigator.pushNamed<void>(context, AppRoutes.detail, arguments: DetailRouteArgs(item: m)), onLoadMore: (page) => repo.browseMore(more, page), filterKind: ZKind.movie, onSearch: (query, filters, page) => repo.streamingServicePage(
             s.id,
             query: query,
             filters: filters,
             page: page,
-          ),
-        ),
-      ),
-    );
+          )));
   }
 
-  void _openStreamingServices() => Navigator.of(context).push(
-    MaterialPageRoute<void>(builder: (_) => const StreamingServicesScreenTv()),
-  );
+  void _openStreamingServices() => Navigator.of(context).pushNamed<void>(AppRoutes.streamingServicesTv);
 
   Widget _catalogScroll(
     List<HomeSection> sections,
@@ -1373,22 +1342,14 @@ class _TvNoSourcesGuide extends StatelessWidget {
           const SizedBox(height: 30),
           TvFocusable(
             autofocus: true,
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (_) => const BrowseSourcesScreen(),
-              ),
-            ),
+            onTap: () => Navigator.of(context).pushNamed<void>(AppRoutes.browseSources),
             // ExcludeFocus so the D-pad stops on the TvFocusable itself, not on
             // the button inside it — same reason the TV onboarding buttons do.
             child: ExcludeFocus(
               child: SizedBox(
                 height: 56,
                 child: FilledButton.icon(
-                  onPressed: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => const BrowseSourcesScreen(),
-                    ),
-                  ),
+                  onPressed: () => Navigator.of(context).pushNamed<void>(AppRoutes.browseSources),
                   icon: const Icon(Icons.add_rounded, size: 22),
                   label: Text(l10n.browseSources),
                   style: FilledButton.styleFrom(

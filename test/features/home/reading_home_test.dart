@@ -48,6 +48,7 @@ import 'package:hutatsu/core/supabase/supabase_service.dart';
 import 'package:hutatsu/core/tracker/tracker_hub.dart';
 import 'package:hutatsu/core/ui/content_row.dart';
 import 'package:hutatsu/core/ui/continue_card.dart';
+import 'package:hutatsu/core/routing/app_routes.dart';
 import 'package:hutatsu/features/auth/auth_cubit.dart';
 import 'package:hutatsu/features/home/continue_section.dart';
 import 'package:hutatsu/features/home/home_screen.dart' show readerFor;
@@ -193,6 +194,7 @@ void main() {
         );
         await tester.pumpWidget(
           MaterialApp(
+            onGenerateRoute: AppRoutes.onGenerateRoute,
             home: Scaffold(
               body: CustomScrollView(
                 slivers: [
@@ -252,6 +254,7 @@ void main() {
         );
         await tester.pumpWidget(
           MaterialApp(
+            onGenerateRoute: AppRoutes.onGenerateRoute,
             home: Scaffold(
               body: CustomScrollView(
                 slivers: [
@@ -279,6 +282,7 @@ void main() {
       (tester) async {
         await tester.pumpWidget(
           MaterialApp(
+            onGenerateRoute: AppRoutes.onGenerateRoute,
             home: Scaffold(
               body: CustomScrollView(
                 slivers: [
@@ -304,6 +308,7 @@ void main() {
       ReadEntry? resumed;
       await tester.pumpWidget(
         MaterialApp(
+          onGenerateRoute: AppRoutes.onGenerateRoute,
           home: Scaffold(
             body: CustomScrollView(
               slivers: [
@@ -372,6 +377,7 @@ void main() {
       sl.registerSingleton<ContentModeCubit>(_FakeContentModeCubit(mode));
       await tester.pumpWidget(
         MaterialApp(
+          onGenerateRoute: AppRoutes.onGenerateRoute,
           home: Scaffold(
             body: CustomScrollView(
               slivers: [
@@ -471,6 +477,7 @@ void main() {
 
       await tester.pumpWidget(
         MaterialApp(
+          onGenerateRoute: AppRoutes.onGenerateRoute,
           home: Scaffold(
             body: CustomScrollView(
               slivers: [
@@ -550,6 +557,7 @@ void main() {
 
         await tester.pumpWidget(
           MaterialApp(
+            onGenerateRoute: AppRoutes.onGenerateRoute,
             home: Scaffold(
               body: CustomScrollView(
                 slivers: [
@@ -642,7 +650,7 @@ void main() {
           _FakeContentModeCubit(ContentMode.anime),
         );
 
-        await tester.pumpWidget(const MaterialApp(home: MyListScreen()));
+        await tester.pumpWidget(MaterialApp(onGenerateRoute: AppRoutes.onGenerateRoute, home: MyListScreen()));
         await tester.pumpAndSettle();
 
         expect(find.text('Anime Show'), findsOneWidget);
@@ -661,7 +669,10 @@ void main() {
       final observer = _RecordingNavigatorObserver();
 
       await tester.pumpWidget(
-        MaterialApp(navigatorObservers: [observer], home: const MyListScreen()),
+        MaterialApp(
+          onGenerateRoute: AppRoutes.onGenerateRoute,
+          navigatorObservers: [observer], home: const MyListScreen(),
+        ),
       );
       await tester.pumpAndSettle();
 
@@ -728,7 +739,7 @@ void main() {
           _FakeContentModeCubit(ContentMode.manga),
         );
 
-        await tester.pumpWidget(const MaterialApp(home: MyListScreen()));
+        await tester.pumpWidget(MaterialApp(onGenerateRoute: AppRoutes.onGenerateRoute, home: MyListScreen()));
         await tester.pumpAndSettle();
 
         expect(find.text('Manga Title'), findsOneWidget);
@@ -745,7 +756,7 @@ void main() {
           _FakeContentModeCubit(ContentMode.novel),
         );
 
-        await tester.pumpWidget(const MaterialApp(home: MyListScreen()));
+        await tester.pumpWidget(MaterialApp(onGenerateRoute: AppRoutes.onGenerateRoute, home: MyListScreen()));
         await tester.pumpAndSettle();
 
         expect(find.text('Novel Title'), findsOneWidget);
@@ -768,7 +779,7 @@ void main() {
       user: AuthUser(id: 'u1', name: 'Tester', email: 't@example.com'),
     );
 
-    Widget authed(Widget child) => MaterialApp(
+    Widget authed(Widget child) => MaterialApp(onGenerateRoute: AppRoutes.onGenerateRoute, 
       home: BlocProvider<AuthCubit>.value(
         value: _FakeAuthCubit(authedState),
         child: child,

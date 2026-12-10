@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/features/home/tv_search/tv_sources_page.dart';
+import 'package:hutatsu/core/routing/app_routes.dart';
 
 /// A catalogue provider, two anime sources and a movie source.
 const _entries = [
@@ -45,6 +46,7 @@ Future<_Result> _open(WidgetTester tester, Set<String> initialOn) async {
   final result = _Result();
   await tester.pumpWidget(
     MaterialApp(
+      onGenerateRoute: AppRoutes.onGenerateRoute,
       home: Builder(
         builder: (context) => TextButton(
           onPressed: () async {

@@ -61,6 +61,7 @@ import 'watch_page_info.dart';
 import 'in_app_mini_player.dart';
 import '../../l10n/l10n.dart';
 import '../detail/cubit/detail_cubit.dart' show seasonOf;
+import 'package:hutatsu/core/routing/app_routes.dart';
 
 /// True once the native player has put its first frame on screen. The loading
 /// cover Flutter keeps underneath it is only needed until then; afterwards it
@@ -984,11 +985,7 @@ class PhoneNativePlayer {
     if (navigator == null || _subtitleStyleOpen) return;
     _subtitleStyleOpen = true;
     // Only the sheet and its scrim should paint over the native video.
-    final cover = PageRouteBuilder<void>(
-      transitionDuration: Duration.zero,
-      reverseTransitionDuration: Duration.zero,
-      pageBuilder: (_, _, _) => const SizedBox.expand(),
-    );
+    final cover = AppRoutes.coverRoute();
     unawaited(navigator.push(cover));
     String? stagedFont;
     Future<String?>? fontPath;
@@ -1043,11 +1040,7 @@ class PhoneNativePlayer {
     final navigator = rootNavigatorKey.currentState;
     if (navigator == null || _subtitleStyleOpen) return;
     _subtitleStyleOpen = true;
-    final cover = PageRouteBuilder<void>(
-      transitionDuration: Duration.zero,
-      reverseTransitionDuration: Duration.zero,
-      pageBuilder: (_, _, _) => const SizedBox.expand(),
-    );
+    final cover = AppRoutes.coverRoute();
     unawaited(navigator.push(cover));
     try {
       final prefs = sl<PlaybackPrefs>();
@@ -1076,11 +1069,7 @@ class PhoneNativePlayer {
     final navigator = rootNavigatorKey.currentState;
     if (navigator == null || _subtitleStyleOpen) return;
     _subtitleStyleOpen = true;
-    final cover = PageRouteBuilder<void>(
-      transitionDuration: Duration.zero,
-      reverseTransitionDuration: Duration.zero,
-      pageBuilder: (_, _, _) => const SizedBox.expand(),
-    );
+    final cover = AppRoutes.coverRoute();
     unawaited(navigator.push(cover));
     try {
       final title = _showTitle.trim().isNotEmpty
@@ -1126,11 +1115,7 @@ class PhoneNativePlayer {
     final navigator = rootNavigatorKey.currentState;
     if (navigator == null || _subtitleStyleOpen) return;
     _subtitleStyleOpen = true;
-    final cover = PageRouteBuilder<void>(
-      transitionDuration: Duration.zero,
-      reverseTransitionDuration: Duration.zero,
-      pageBuilder: (_, _, _) => const SizedBox.expand(),
-    );
+    final cover = AppRoutes.coverRoute();
     unawaited(navigator.push(cover));
     String? iso;
     try {

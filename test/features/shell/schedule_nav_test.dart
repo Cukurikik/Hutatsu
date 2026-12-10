@@ -59,6 +59,7 @@ import 'package:hutatsu/core/tracker/tracker_hub.dart';
 import 'package:hutatsu/core/download/chapter_download_store.dart';
 import 'package:hutatsu/core/zmode/metadata_repository.dart';
 import 'package:hutatsu/core/zmode/zmode_prefs.dart';
+import 'package:hutatsu/core/routing/app_routes.dart';
 import 'package:hutatsu/features/auth/auth_cubit.dart';
 import 'package:hutatsu/features/home/cubit/home_cubit.dart';
 import 'package:hutatsu/features/home/home_screen.dart';
@@ -489,7 +490,7 @@ void main() {
       BlocProvider<ActiveSourceCubit>.value(value: activeSource),
       BlocProvider<AuthCubit>.value(value: authCubit),
     ],
-    child: MaterialApp(home: child),
+    child: MaterialApp(onGenerateRoute: AppRoutes.onGenerateRoute, home: child),
   );
 
   // Home now has its own Schedule card (Anime mode only, same label as the

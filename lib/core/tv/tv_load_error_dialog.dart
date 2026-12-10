@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 
-import '../../features/sources/providers_hub_screen.dart';
 import '../../l10n/l10n.dart';
 import '../../l10n/ui_strings.dart';
 import '../mode/content_mode.dart';
 import 'tv_alert_dialog.dart';
 import 'tv_playback_failure.dart';
+import 'package:hutatsu/core/routing/app_routes.dart';
 
 /// Inserts a blocking loading overlay while play-time source resolution runs.
 /// Returns a dismiss callback — call it in a `finally` block.
@@ -70,9 +70,7 @@ class _TvPlaybackLoadErrorDialog extends StatelessWidget {
         primaryLabel = l10n.browseSources;
         onPrimary = () {
           Navigator.pop(context);
-          Navigator.of(context).push(
-            MaterialPageRoute<void>(builder: (_) => const ProvidersHubScreen()),
-          );
+          Navigator.of(context).pushNamed<void>(AppRoutes.providersHub);
         };
       case TvPlaybackLoadFailureKind.noSourceMatch:
         // When a source never actually answered, "none of them have this" is a

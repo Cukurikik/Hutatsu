@@ -3,10 +3,10 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import '../auth/auth_cubit.dart';
 import '../../core/di/injector.dart';
+import '../../core/routing/app_routes.dart';
 import '../../core/ui/global_messenger.dart';
 import 'model/room_state.dart';
 import 'sync_math.dart';
-import 'ui/party_player_route.dart';
 import 'watch_room_service.dart';
 
 class WatchTogetherController extends ChangeNotifier {
@@ -323,11 +323,16 @@ class WatchTogetherController extends ChangeNotifier {
     if (nav == null) return;
     _viewerStageKey = target;
     if (target != null) {
-      final route = buildPartyPlayerRoute(r);
       if (_viewerPlayerUp) {
-        nav.pushReplacement(route);
+        nav.pushReplacementNamed<dynamic, dynamic>(
+          AppRoutes.partyPlayer,
+          arguments: PartyPlayerRouteArgs(room: r),
+        );
       } else {
-        nav.push(route);
+        nav.pushNamed<dynamic>(
+          AppRoutes.partyPlayer,
+          arguments: PartyPlayerRouteArgs(room: r),
+        );
         _viewerPlayerUp = true;
       }
     } else if (_viewerPlayerUp) {

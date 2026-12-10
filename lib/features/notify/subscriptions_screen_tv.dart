@@ -11,8 +11,8 @@ import '../../core/theme/app_text.dart';
 import '../../core/tv/tv_back_button.dart';
 import '../../core/tv/tv_list_focusable.dart';
 import '../../core/ui/states.dart';
-import '../detail/detail_screen.dart';
 import '../../l10n/l10n.dart';
+import 'package:hutatsu/core/routing/app_routes.dart';
 
 /// TV Notifications / Subscriptions list — D-pad focusable vertical list of
 /// subscribed shows. Reuses the existing subscription row widget (ListTile +
@@ -33,9 +33,7 @@ class _SubscriptionsScreenTvState extends State<SubscriptionsScreenTv> {
   SubscriptionStore get _store => sl<SubscriptionStore>();
 
   Future<void> _openDetail(Subscription s) async {
-    await Navigator.of(context).push(
-      DetailScreen.route(
-        MediaItem(
+    await Navigator.of(context).pushNamed<void>(AppRoutes.detail, arguments: DetailRouteArgs(item: MediaItem(
           id: s.url,
           title: s.title,
           url: s.url,
@@ -43,9 +41,7 @@ class _SubscriptionsScreenTvState extends State<SubscriptionsScreenTv> {
           sourceId: s.sourceId,
           cover: s.cover,
           coverHeaders: s.coverHeaders,
-        ),
-      ),
-    );
+        )));
     if (mounted) setState(() {}); // reflect an unsubscribe done from the detail
   }
 

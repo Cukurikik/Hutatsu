@@ -20,8 +20,8 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/ui/settings_widgets.dart';
 import 'companion_catalogue.dart';
-import '../home/search_screen.dart';
 import '../home/phone_voice_search_sheet.dart';
+import 'package:hutatsu/core/routing/app_routes.dart';
 
 /// TV receiver setup or mobile remote page, selected by the current app mode.
 class CompanionSettingsScreen extends StatefulWidget {
@@ -1112,7 +1112,7 @@ class _CompanionSettingsScreenState extends State<CompanionSettingsScreen>
       if (mounted) {
         await Navigator.of(
           context,
-        ).push(MaterialPageRoute<void>(builder: (_) => const SearchScreen()));
+        ).pushNamed<void>(AppRoutes.search, arguments: SearchRouteArgs());
       }
     }
   }

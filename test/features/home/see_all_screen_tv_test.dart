@@ -4,6 +4,7 @@ import 'package:hutatsu/core/models/media_item.dart';
 import 'package:hutatsu/core/models/provider_info.dart';
 import 'package:hutatsu/core/tv/tv_focusable.dart';
 import 'package:hutatsu/core/zmode/zmode_ids.dart';
+import 'package:hutatsu/core/routing/app_routes.dart';
 import 'package:hutatsu/features/home/see_all_screen_tv.dart';
 import 'package:hutatsu/l10n/app_localizations.dart';
 
@@ -30,6 +31,7 @@ void main() {
     (tester) async {
       await tester.pumpWidget(
         MaterialApp(
+          onGenerateRoute: AppRoutes.onGenerateRoute,
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           home: SeeAllScreenTv(
@@ -69,6 +71,7 @@ void main() {
 
     await tester.pumpWidget(
       MaterialApp(
+        onGenerateRoute: AppRoutes.onGenerateRoute,
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         home: SeeAllScreenTv(
@@ -95,6 +98,7 @@ void main() {
     final queries = <String>[];
     await tester.pumpWidget(
       MaterialApp(
+        onGenerateRoute: AppRoutes.onGenerateRoute,
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         home: SeeAllScreenTv(
@@ -135,6 +139,7 @@ void main() {
     final requestedPages = <int>[];
     await tester.pumpWidget(
       MaterialApp(
+        onGenerateRoute: AppRoutes.onGenerateRoute,
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         home: SeeAllScreenTv(

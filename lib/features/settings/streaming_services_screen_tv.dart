@@ -13,9 +13,8 @@ import '../../core/zmode/metadata_repository.dart';
 import '../../core/zmode/tmdb_catalogue.dart';
 import '../../core/zmode/zmode_ids.dart';
 import '../../l10n/l10n.dart';
-import '../detail/detail_screen.dart';
-import '../home/see_all_screen_tv.dart';
 import '../home/streaming_service_card.dart';
+import 'package:hutatsu/core/routing/app_routes.dart';
 
 /// TV twin of the phone streaming-services grid.
 ///
@@ -57,16 +56,7 @@ class _StreamingServicesScreenTvState extends State<StreamingServicesScreenTv> {
       first = const [];
     }
     if (!mounted) return;
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => SeeAllScreenTv(
-          title: s.name,
-          items: first,
-          onTap: (m) => Navigator.push(context, DetailScreen.route(m)),
-          onLoadMore: (page) => repo.browseMore(more, page),
-        ),
-      ),
-    );
+    await Navigator.of(context).pushNamed<void>(AppRoutes.seeAllTv, arguments: SeeAllTvRouteArgs(title: s.name, items: first, onTap: (m) => Navigator.pushNamed<void>(context, AppRoutes.detail, arguments: DetailRouteArgs(item: m)), onLoadMore: (page) => repo.browseMore(more, page)));
   }
 
   @override

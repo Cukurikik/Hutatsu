@@ -20,6 +20,7 @@ import '../reader/manga_reader_screen.dart';
 import '../reader/novel_reader_screen.dart';
 import '../../core/ui/poster_card.dart' show posterGridColumns;
 import 'download_library_widgets.dart';
+import 'package:hutatsu/core/routing/app_routes.dart';
 
 /// Saved chapters for one reading mode.
 ///
@@ -250,16 +251,12 @@ class _ChapterDownloadsScreenState extends State<ChapterDownloadsScreen> {
                       sizeLabel: fmtDownloadSize(bytes),
                       deleteTooltip: l10n.deleteAllChaptersTooltip,
                       onDelete: () => _confirmDeleteChapters(context, chapters),
-                      onOpen: () => Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => _DownloadedChaptersScreen(
+                      onOpen: () => Navigator.of(context).pushNamed<void>(AppRoutes.downloadedChapters, arguments: PageBuilderRouteArgs(builder: (_) => _DownloadedChaptersScreen(
                             sourceId: head.sourceId,
                             showId: head.showId,
                             mode: widget.mode,
                             query: _effectiveQuery,
-                          ),
-                        ),
-                      ),
+                          ))),
                     );
                   }, childCount: groups.length),
                 ),
@@ -740,9 +737,7 @@ void _openReader(
   ];
   final index = ordered.indexWhere((c) => c.id == tapped.id);
   final head = ordered.first;
-  Navigator.of(context).push(
-    MaterialPageRoute<void>(
-      builder: (_) => tapped.mode == ContentMode.novel
+  Navigator.of(context).pushNamed<void>(AppRoutes.reader, arguments: PageBuilderRouteArgs(builder: (_) => tapped.mode == ContentMode.novel
           ? NovelReaderScreen(
               sourceId: head.sourceId,
               showId: head.showId,
@@ -758,9 +753,7 @@ void _openReader(
               cover: head.cover,
               chapters: eps,
               startIndex: index < 0 ? 0 : index,
-            ),
-    ),
-  );
+            )));
 }
 
 /// One saved chapter — tapping reads it offline.

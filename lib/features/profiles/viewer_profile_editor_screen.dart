@@ -22,6 +22,7 @@ import '../../core/ui/settings_widgets.dart';
 import '../auth/auth_cubit.dart';
 import '../auth/auth_screens.dart' show requireLogin;
 import 'klipy_gif_picker.dart';
+import 'package:hutatsu/core/routing/app_routes.dart';
 
 /// Move [profileId] on or off the main profile's source list. Leaving it gives
 /// the profile a list of its own, which starts empty; going back keeps that list
@@ -41,16 +42,7 @@ Future<void> openViewerProfileEditor(
   int initialAvatar = 0,
   Future<bool> Function(BuildContext)? onDelete,
 }) async {
-  final result = await Navigator.of(context).push<ProfileEditorResult>(
-    MaterialPageRoute<ProfileEditorResult>(
-      builder: (_) => ViewerProfileEditorScreen(
-        profile: profile,
-        initialAvatar: initialAvatar,
-        onDelete: onDelete,
-        klipyGifService: KlipyGifService.shared,
-      ),
-    ),
-  );
+  final result = await Navigator.of(context).pushNamed<ProfileEditorResult>(AppRoutes.profileEditor, arguments: ProfileEditorRouteArgs(profile: profile, initialAvatar: initialAvatar, onDelete: onDelete, klipyGifService: KlipyGifService.shared));
   if (result == null) return;
   if (profile == null) {
     final created = await profiles.create(

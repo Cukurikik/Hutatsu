@@ -28,6 +28,7 @@ import 'package:hutatsu/core/theme/theme_controller.dart';
 import 'package:hutatsu/core/ui/settings_widgets.dart';
 import 'package:hutatsu/core/tracker/mal_service.dart';
 import 'package:hutatsu/core/tracker/simkl_service.dart';
+import 'package:hutatsu/core/routing/app_routes.dart';
 import 'package:hutatsu/features/auth/auth_cubit.dart';
 import 'package:hutatsu/features/profiles/viewer_profile_home_screen.dart';
 import 'package:hutatsu/features/settings/settings_screen.dart';
@@ -196,7 +197,7 @@ void main() {
           BlocProvider<AuthCubit>.value(value: authCubit),
           BlocProvider<ActiveSourceCubit>.value(value: activeCubit),
         ],
-        child: MaterialApp(
+        child: MaterialApp(onGenerateRoute: AppRoutes.onGenerateRoute, 
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           home: openFromProfile

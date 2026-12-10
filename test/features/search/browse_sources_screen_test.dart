@@ -6,6 +6,7 @@ import 'package:hive/hive.dart';
 import 'package:hutatsu/core/di/injector.dart' show sl;
 import 'package:hutatsu/core/provider/provider_registry.dart';
 import 'package:hutatsu/core/provider/provider_repo_registry.dart';
+import 'package:hutatsu/core/routing/app_routes.dart';
 import 'package:hutatsu/features/search/browse_sources_screen.dart';
 import 'package:hutatsu/features/sources/providers_hub_screen.dart';
 
@@ -68,7 +69,7 @@ void main() {
   });
 
   testWidgets('Streaming tab combines the anime and movie buckets', (t) async {
-    await t.pumpWidget(const MaterialApp(home: BrowseSourcesScreen()));
+    await t.pumpWidget(MaterialApp(onGenerateRoute: AppRoutes.onGenerateRoute, home: BrowseSourcesScreen()));
     await t.pumpAndSettle();
 
     // Streaming is the first (default) tab.
@@ -85,6 +86,7 @@ void main() {
   testWidgets('the dock inset reaches the list through the screen', (t) async {
     await t.pumpWidget(
       MaterialApp(
+        onGenerateRoute: AppRoutes.onGenerateRoute,
         home: Builder(
           builder: (context) => MediaQuery(
             data: MediaQuery.of(
@@ -106,7 +108,7 @@ void main() {
   });
 
   testWidgets('Manga tab shows only the manga bucket', (t) async {
-    await t.pumpWidget(const MaterialApp(home: BrowseSourcesScreen()));
+    await t.pumpWidget(MaterialApp(onGenerateRoute: AppRoutes.onGenerateRoute, home: BrowseSourcesScreen()));
     await t.pumpAndSettle();
 
     await t.tap(find.text('Manga'));
@@ -118,7 +120,7 @@ void main() {
   });
 
   testWidgets('Novel tab says so when nothing is installed', (t) async {
-    await t.pumpWidget(const MaterialApp(home: BrowseSourcesScreen()));
+    await t.pumpWidget(MaterialApp(onGenerateRoute: AppRoutes.onGenerateRoute, home: BrowseSourcesScreen()));
     await t.pumpAndSettle();
 
     await t.tap(find.text('Novel'));
@@ -133,14 +135,14 @@ void main() {
   // covered by search_scope_screen_test.dart. This just proves the entry
   // point is present in the app bar.
   testWidgets('has a search action in the app bar', (t) async {
-    await t.pumpWidget(const MaterialApp(home: BrowseSourcesScreen()));
+    await t.pumpWidget(MaterialApp(onGenerateRoute: AppRoutes.onGenerateRoute, home: BrowseSourcesScreen()));
     await t.pumpAndSettle();
 
     expect(find.byIcon(Icons.search_rounded), findsOneWidget);
   });
 
   testWidgets('provider settings action opens the providers hub', (t) async {
-    await t.pumpWidget(const MaterialApp(home: BrowseSourcesScreen()));
+    await t.pumpWidget(MaterialApp(onGenerateRoute: AppRoutes.onGenerateRoute, home: BrowseSourcesScreen()));
     await t.pumpAndSettle();
 
     await t.tap(find.byKey(const ValueKey('browse-sources-providers')));

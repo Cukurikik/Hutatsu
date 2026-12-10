@@ -9,10 +9,9 @@ import '../../core/tv/tv_focusable.dart';
 import '../../core/tv/tv_list_focusable.dart';
 import '../../core/ui/source_switcher.dart';
 import '../../l10n/l10n.dart';
-import '../home/search_screen.dart';
 import '../sources/sources_search_field.dart';
-import 'browse_source_screen_tv.dart';
 import 'browse_sources_list.dart';
+import 'package:hutatsu/core/routing/app_routes.dart';
 
 /// TV entry for browsing installed sources without changing Home's active source.
 class BrowseSourcesScreenTv extends StatefulWidget {
@@ -44,14 +43,7 @@ class _BrowseSourcesScreenTvState extends State<BrowseSourcesScreenTv> {
   }
 
   void _openSearch() {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => SearchScreen(
-          forceSources: true,
-          forceMode: _modeOf(_kinds[_tabIndex]),
-        ),
-      ),
-    );
+    Navigator.of(context).pushNamed<void>(AppRoutes.search, arguments: SearchRouteArgs(forceSources: true, forceMode: _modeOf(_kinds[_tabIndex])));
   }
 
   @override
@@ -124,12 +116,7 @@ class _BrowseSourcesScreenTvState extends State<BrowseSourcesScreenTv> {
               child: _BrowseSourcesListTv(
                 kind: _kinds[_tabIndex],
                 query: _query,
-                onBrowse: (id, name) => Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) =>
-                        BrowseSourceScreenTv(sourceId: id, title: name),
-                  ),
-                ),
+                onBrowse: (id, name) => Navigator.of(context).pushNamed<void>(AppRoutes.browseSourceTv, arguments: BrowseSourceRouteArgs(sourceId: id, title: name)),
               ),
             ),
           ],

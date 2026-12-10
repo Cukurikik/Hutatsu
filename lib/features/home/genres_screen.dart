@@ -23,7 +23,7 @@ import '../../core/zmode/zmode_module.dart';
 import '../../core/zmode/zmode_prefs.dart';
 import '../../l10n/l10n.dart';
 import 'cubit/home_cubit.dart';
-import 'search_screen.dart';
+import 'package:hutatsu/core/routing/app_routes.dart';
 
 /// A cover to stand behind a genre tile.
 typedef GenreArt = ({String url, Map<String, String>? headers});
@@ -235,11 +235,7 @@ class _GenreTile extends StatelessWidget {
       showAppToast(context, context.l10n.filtersNeedProvider(needed));
       return;
     }
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => SearchScreen(initialFilters: genreFilters(genre)),
-      ),
-    );
+    Navigator.of(context).pushNamed<void>(AppRoutes.search, arguments: SearchRouteArgs(initialFilters: genreFilters(genre)));
   }
 
   @override

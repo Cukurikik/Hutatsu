@@ -46,16 +46,12 @@ import '../../core/ui/states.dart';
 import '../../core/ui/tracker_entry_sheet.dart';
 import '../../core/ui/tracker_badge.dart';
 import '../auth/auth_cubit.dart';
-import '../auth/auth_screens.dart';
-import '../detail/detail_screen.dart';
 import 'cubit/my_list_cubit.dart';
-import 'series_screen.dart';
 import 'cubit/tracker_list_cubit.dart';
-import 'arrange_tabs_screen.dart';
 import 'library_filter.dart';
 import 'library_tabs.dart';
 import 'my_list_screen_tv.dart';
-import 'search_screen.dart';
+import 'package:hutatsu/core/routing/app_routes.dart';
 
 /// How much smaller a grouped-series card renders than a normal poster, so
 /// the fanned side peeks have margin to show inside the cell instead of
@@ -264,7 +260,7 @@ class _MyListViewState extends State<_MyListView> with WidgetsBindingObserver {
     PreferredProvider? prefer,
   }) async {
     final cubit = context.read<MyListCubit>();
-    await Navigator.push(context, DetailScreen.route(item, prefer: prefer));
+    await Navigator.pushNamed<void>(context, AppRoutes.detail, arguments: DetailRouteArgs(item: item, prefer: prefer));
     cubit.reload();
   }
 
@@ -663,15 +659,7 @@ class _MyListViewState extends State<_MyListView> with WidgetsBindingObserver {
                   .where(_categoryFitsKind(counts))
                   .toList();
               final profileId = _cats?.profileId ?? kDefaultProfileId;
-              await Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (_) => ArrangeTabsScreen(
-                    reading: mode.isReading,
-                    categories: categories,
-                    profileId: profileId,
-                  ),
-                ),
-              );
+              await Navigator.of(context).pushNamed<void>(AppRoutes.arrangeTabs, arguments: ArrangeTabsRouteArgs(reading: mode.isReading, categories: categories, profileId: profileId));
               if (mounted) setState(() {});
             },
             style: _libraryMenuItemStyle(),
@@ -1484,14 +1472,7 @@ class _MyListViewState extends State<_MyListView> with WidgetsBindingObserver {
       headers: entry.item.coverHeaders,
       cellWidth: effectiveCellW,
       onTap: () => entry is SeriesCardEntry
-          ? Navigator.of(context).push(
-              MaterialPageRoute(
-                builder: (_) => SeriesScreen(
-                  group: entry.group,
-                  members: entry.memberItems,
-                ),
-              ),
-            )
+          ? Navigator.of(context).pushNamed<void>(AppRoutes.series, arguments: SeriesRouteArgs(group: entry.group, members: entry.memberItems))
           : onTap(entry.item),
       // Long-press opens the per-card edit sheet (own list →
       // status/remove; tracker → the tracker editor).
@@ -1580,11 +1561,7 @@ class _MyListViewState extends State<_MyListView> with WidgetsBindingObserver {
       _openItem(context, prefer: _providerOf(tracker), item);
       return;
     }
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => SearchScreen(initialQuery: stub.title),
-      ),
-    );
+    Navigator.of(context).pushNamed<void>(AppRoutes.search, arguments: SearchRouteArgs(initialQuery: stub.title));
   }
 
   /// Drop the selected category when it does not belong to [k].
@@ -1664,9 +1641,7 @@ class _MyListViewState extends State<_MyListView> with WidgetsBindingObserver {
                 child: PrimaryButton(
                   pill: true,
                   label: context.l10n.signIn,
-                  onPressed: () => Navigator.of(context).push(
-                    MaterialPageRoute(builder: (_) => const LoginScreen()),
-                  ),
+                  onPressed: () => Navigator.of(context).pushNamed<void>(AppRoutes.login),
                 ),
               ),
             ],

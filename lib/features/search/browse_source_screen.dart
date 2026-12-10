@@ -29,8 +29,6 @@ import '../../core/zmode/source_matcher.dart';
 import '../../core/zmode/zmode_ids.dart';
 import '../../core/zmode/zmode_prefs.dart';
 import '../../l10n/l10n.dart';
-import '../detail/detail_screen.dart';
-import '../home/see_all_screen.dart';
 import '../../core/aniyomi/aniyomi_filters.dart';
 import '../../core/mihon/mihon_filters.dart';
 import '../aniyomi/aniyomi_filter_sheet.dart';
@@ -39,6 +37,7 @@ import 'mangayomi_filter_sheet.dart';
 import 'dart:convert';
 import 'bloc/search_state.dart' show SearchEcosystem, ecosystemOf;
 import 'cubit/browse_source_cubit.dart';
+import 'package:hutatsu/core/routing/app_routes.dart';
 
 /// How long a tap waits on the catalogue before it just opens the source's own
 /// page. Short on purpose: this sits between a tap and a screen, and a title
@@ -240,7 +239,7 @@ class _BrowseSourceViewState extends State<_BrowseSourceView> {
     try {
       final canonical = await canonicalTargetFor(item);
       if (!mounted) return;
-      nav.push(DetailScreen.route(canonical ?? item));
+      nav.pushNamed<void>(AppRoutes.detail, arguments: DetailRouteArgs(item: canonical ?? item));
     } finally {
       show.cancel();
       _opening = false;
@@ -249,19 +248,10 @@ class _BrowseSourceViewState extends State<_BrowseSourceView> {
   }
 
   void _openSeeAll(BuildContext context, HomeSection section) =>
-      Navigator.of(context).push(
-        MaterialPageRoute<void>(
-          builder: (_) => SeeAllScreen(
-            title: section.title,
-            items: section.items,
-            onTap: (i) => _openDetail(context, i),
-            onLoadMore: section.more == null
+      Navigator.of(context).pushNamed<void>(AppRoutes.seeAll, arguments: SeeAllRouteArgs(title: section.title, items: section.items, onTap: (i) => _openDetail(context, i), onLoadMore: section.more == null
                 ? null
                 : (page) =>
-                      sl<SourceRepository>().browseMore(section.more!, page),
-          ),
-        ),
-      );
+                      sl<SourceRepository>().browseMore(section.more!, page)));
 
   void _startSearch() {
     setState(() => _searching = true);

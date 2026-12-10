@@ -21,6 +21,7 @@ import 'package:hutatsu/core/platform/apple_tv.dart';
 import 'package:hutatsu/core/notify/notification_service.dart';
 import 'package:hutatsu/core/notify/push_service.dart';
 import 'package:hutatsu/core/ui/route_observer.dart';
+import 'package:hutatsu/core/routing/app_routes.dart';
 import 'package:hutatsu/core/ui/poster_card.dart';
 import 'package:hutatsu/core/playback/history_merge.dart';
 import 'package:hutatsu/core/playback/resume_store.dart';
@@ -448,6 +449,8 @@ class _HutatsuAppState extends State<HutatsuApp> {
           ],
         ],
         home: _buildHome(),
+        onGenerateRoute: AppRoutes.onGenerateRoute,
+        onUnknownRoute: AppRoutes.onUnknownRoute,
         builder: (_, child) {
           final content = shellFeatures
               ? Stack(

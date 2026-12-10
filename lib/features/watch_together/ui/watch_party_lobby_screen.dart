@@ -8,6 +8,7 @@ import '../model/room_state.dart';
 import '../watch_together_controller.dart';
 import 'host_choosing_screen.dart';
 import '../../../l10n/l10n.dart';
+import 'package:hutatsu/core/routing/app_routes.dart';
 
 /// Create/Join entry screen for Watch Party.
 ///
@@ -255,9 +256,7 @@ Future<void> routeAfterJoin(
   if (controller.room == null) return;
 
   final nav = Navigator.of(context, rootNavigator: true);
-  nav.push(MaterialPageRoute(
-    builder: (_) => const HostChoosingScreen(),
-  ));
+  nav.pushNamed<void>(AppRoutes.hostChoosing);
   controller.refollow();
 }
 

@@ -23,11 +23,11 @@ import 'bloc/sources_bloc.dart';
 import 'locked_sources_banner.dart';
 import 'bloc/sources_event.dart';
 import 'bloc/sources_state.dart';
-import 'source_settings_screen.dart';
 import 'sources_search_field.dart';
 import 'sources_ui.dart';
 import '../../core/ui/app_dialog.dart';
 import '../../l10n/l10n.dart';
+import 'package:hutatsu/core/routing/app_routes.dart';
 
 part 'hutatsu_sources_screen_phone.dart';
 part 'hutatsu_sources_screen_tv.dart';

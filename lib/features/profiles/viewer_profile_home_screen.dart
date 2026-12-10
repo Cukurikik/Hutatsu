@@ -13,11 +13,10 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../auth/auth_cubit.dart';
 import '../auth/auth_screens.dart' show ProfileAccountSection;
-import '../companion/companion_settings_screen.dart';
 import '../settings/settings_route.dart';
-import '../settings/settings_screen.dart';
 import 'viewer_profile_editor_screen.dart';
 import 'viewer_profiles_screen.dart';
+import 'package:hutatsu/core/routing/app_routes.dart';
 
 class ViewerProfileHomeScreen extends StatelessWidget {
   const ViewerProfileHomeScreen({
@@ -36,7 +35,7 @@ class ViewerProfileHomeScreen extends StatelessWidget {
 
   void _openSettings(BuildContext context) => pushSettingsRoute<void>(
     context,
-    SettingsScreen.route(
+    AppRoutes.settingsRoute(
       showBackButton: true,
       originRect: settingsNavigatorOriginRect(context),
       fromIcon: true,
@@ -44,8 +43,7 @@ class ViewerProfileHomeScreen extends StatelessWidget {
   );
 
   Future<void> _openChooser(BuildContext context) async {
-    final route = ProfilePickerRoute(
-      reduceMotion: MediaQuery.disableAnimationsOf(context),
+    final route = AppRoutes.profilePickerRoute(reduceMotion: MediaQuery.disableAnimationsOf(context),
       builder: (pickerContext) => ViewerProfilesScreen(
         selectionOnly: true,
         onProfilePrepared: onProfileSelected,
@@ -398,11 +396,7 @@ class ViewerProfileHomeScreen extends StatelessWidget {
 
   /// Opens the phone remote (moved here from the dock) as a pushed page with
   /// a back button, so it polls the TV only while it is on screen.
-  void _openRemote(BuildContext context) => Navigator.of(context).push<void>(
-    MaterialPageRoute<void>(
-      builder: (_) => const CompanionSettingsScreen(showBack: true),
-    ),
-  );
+  void _openRemote(BuildContext context) => Navigator.of(context).pushNamed<void>(AppRoutes.companion, arguments: CompanionRouteArgs(showBack: true));
 
   /// The profile's feature tiles, in grid order. Add a feature by adding an
   /// entry here; the grid lays it out.

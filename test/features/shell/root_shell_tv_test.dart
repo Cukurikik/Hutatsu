@@ -46,6 +46,7 @@ import 'package:hutatsu/core/tracker/simkl_service.dart';
 import 'package:hutatsu/core/tracker/tracker_hub.dart';
 import 'package:hutatsu/core/tv/tv_focusable.dart';
 import 'package:hutatsu/core/tv/tv_viewport.dart';
+import 'package:hutatsu/core/routing/app_routes.dart';
 import 'package:hutatsu/features/auth/auth_cubit.dart';
 import 'package:hutatsu/features/home/cubit/home_cubit.dart';
 import 'package:hutatsu/features/shell/root_shell_tv.dart';
@@ -435,7 +436,7 @@ void main() {
           BlocProvider<ActiveSourceCubit>.value(value: activeSource),
           BlocProvider<AuthCubit>.value(value: authCubit),
         ],
-        child: const MaterialApp(home: RootShellTv()),
+        child: MaterialApp(onGenerateRoute: AppRoutes.onGenerateRoute, home: RootShellTv()),
       ),
     );
     await tester.pumpAndSettle();
@@ -455,7 +456,7 @@ void main() {
           BlocProvider<ActiveSourceCubit>.value(value: activeSource),
           BlocProvider<AuthCubit>.value(value: authCubit),
         ],
-        child: MaterialApp(
+        child: MaterialApp(onGenerateRoute: AppRoutes.onGenerateRoute, 
           builder: (_, child) => TvViewport(child: child!),
           home: const RootShellTv(),
         ),
@@ -491,7 +492,7 @@ void main() {
             BlocProvider<ActiveSourceCubit>.value(value: activeSource),
             BlocProvider<AuthCubit>.value(value: authCubit),
           ],
-          child: MaterialApp(
+          child: MaterialApp(onGenerateRoute: AppRoutes.onGenerateRoute, 
             builder: (_, child) => TvViewport(child: child!),
             home: const RootShellTv(),
           ),
@@ -536,7 +537,7 @@ void main() {
           BlocProvider<ActiveSourceCubit>.value(value: activeSource),
           BlocProvider<AuthCubit>.value(value: authCubit),
         ],
-        child: const MaterialApp(home: RootShellTv()),
+        child: MaterialApp(onGenerateRoute: AppRoutes.onGenerateRoute, home: RootShellTv()),
       ),
     );
     await tester.pumpAndSettle();
@@ -591,7 +592,7 @@ void main() {
           BlocProvider<ActiveSourceCubit>.value(value: activeSource),
           BlocProvider<AuthCubit>.value(value: authCubit),
         ],
-        child: const MaterialApp(home: RootShellTv()),
+        child: MaterialApp(onGenerateRoute: AppRoutes.onGenerateRoute, home: RootShellTv()),
       ),
     );
     await tester.pumpAndSettle();
@@ -608,7 +609,7 @@ void main() {
             BlocProvider<ActiveSourceCubit>.value(value: activeSource),
             BlocProvider<AuthCubit>.value(value: authCubit),
           ],
-          child: const MaterialApp(home: RootShellTv()),
+          child: MaterialApp(onGenerateRoute: AppRoutes.onGenerateRoute, home: RootShellTv()),
         ),
       );
       await tester.pumpAndSettle();
@@ -647,7 +648,7 @@ void main() {
           BlocProvider<ActiveSourceCubit>.value(value: activeSource),
           BlocProvider<AuthCubit>.value(value: authCubit),
         ],
-        child: const MaterialApp(home: RootShellTv()),
+        child: MaterialApp(onGenerateRoute: AppRoutes.onGenerateRoute, home: RootShellTv()),
       ),
     );
     await tester.pumpAndSettle();
@@ -670,7 +671,7 @@ void main() {
             BlocProvider<ActiveSourceCubit>.value(value: activeSource),
             BlocProvider<AuthCubit>.value(value: authCubit),
           ],
-          child: const MaterialApp(home: RootShellTv()),
+          child: MaterialApp(onGenerateRoute: AppRoutes.onGenerateRoute, home: RootShellTv()),
         ),
       );
       await tester.pumpAndSettle();
@@ -698,7 +699,7 @@ void main() {
             BlocProvider<ActiveSourceCubit>.value(value: activeSource),
             BlocProvider<AuthCubit>.value(value: authCubit),
           ],
-          child: const MaterialApp(home: RootShellTv()),
+          child: MaterialApp(onGenerateRoute: AppRoutes.onGenerateRoute, home: RootShellTv()),
         ),
       );
       await tester.pumpAndSettle();
@@ -750,7 +751,7 @@ void main() {
             BlocProvider<ActiveSourceCubit>.value(value: activeSource),
             BlocProvider<AuthCubit>.value(value: authCubit),
           ],
-          child: MaterialApp(
+          child: MaterialApp(onGenerateRoute: AppRoutes.onGenerateRoute, 
             home: MediaQuery(
               data: const MediaQueryData(accessibleNavigation: false),
               child: const RootShellTv(),
@@ -829,7 +830,7 @@ void main() {
             BlocProvider<ActiveSourceCubit>.value(value: activeSource),
             BlocProvider<AuthCubit>.value(value: authCubit),
           ],
-          child: MaterialApp(
+          child: MaterialApp(onGenerateRoute: AppRoutes.onGenerateRoute, 
             home: MediaQuery(
               data: const MediaQueryData(accessibleNavigation: true),
               child: const RootShellTv(),
@@ -885,7 +886,7 @@ void main() {
               BlocProvider<ActiveSourceCubit>.value(value: activeSource),
               BlocProvider<AuthCubit>.value(value: authCubit),
             ],
-            child: MaterialApp(
+            child: MaterialApp(onGenerateRoute: AppRoutes.onGenerateRoute, 
               theme: ThemeData(platform: TargetPlatform.iOS),
               builder: (context, child) => MediaQuery(
                 data: MediaQuery.of(

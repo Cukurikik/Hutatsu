@@ -14,9 +14,8 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/ui/series_stacked_cover.dart';
 import '../../l10n/l10n.dart';
-import '../detail/detail_screen.dart';
-import '../player/episode_player_route.dart';
 import '../player/player_screen.dart';
+import 'package:hutatsu/core/routing/app_routes.dart';
 
 /// A grouped series: its members in hand order, each still a normal title
 /// you can open on its own Detail screen. Rename, reorder, remove a member,
@@ -72,10 +71,7 @@ class _SeriesScreenState extends State<SeriesScreen>
   }
 
   void _openEpisode(MediaItem item, List<Episode> episodes, int index) {
-    Navigator.push(
-      context,
-      episodePlayerRoute(
-        builder: (_) => PlayerScreen(
+    Navigator.pushNamed<void>(context, AppRoutes.player, arguments: PlayerRouteArgs(builder: (_) => PlayerScreen(
           sourceId: item.sourceId,
           resume: sl<ResumeStore>(),
           resolveSources: (u) => sl<CatalogueRepository>().sources(
@@ -89,9 +85,7 @@ class _SeriesScreenState extends State<SeriesScreen>
           cover: item.cover,
           coverHeaders: item.coverHeaders,
           showUrl: item.url,
-        ),
-      ),
-    );
+        )));
   }
 
   Future<void> _rename() async {
@@ -349,9 +343,7 @@ class _SeriesScreenState extends State<SeriesScreen>
             fallbackTitle: key,
             onTap: item == null
                 ? null
-                : () => Navigator.of(context).push(
-                    MaterialPageRoute(builder: (_) => DetailScreen(item: item)),
-                  ),
+                : () => Navigator.of(context).pushNamed<void>(AppRoutes.detailPlain, arguments: DetailRouteArgs(item: item)),
             onRemove: () async {
               await _store.removeMember(group.id, key);
               if (mounted) setState(() {});

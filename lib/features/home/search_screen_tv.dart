@@ -36,7 +36,6 @@ import '../companion/tv_search_source_bridge.dart';
 import '../search/search_target.dart';
 import '../../core/zmode/metadata_provider_prefs.dart';
 import '../detail/detail_screen.dart';
-import 'genres_screen_tv.dart';
 import 'tv_search/tv_glass_pill.dart';
 import 'tv_search/tv_sources_page.dart';
 import 'tv_search_input_screen.dart';
@@ -46,6 +45,7 @@ import '../search/bloc/search_state.dart';
 import '../search/meta_filter_dialog_tv.dart';
 import '../search/meta_filter_options.dart';
 import '../search/search_meta_filter_helpers.dart';
+import 'package:hutatsu/core/routing/app_routes.dart';
 
 /// TV Search: D-pad-navigable layout backed by the same [SearchBloc] provided
 /// by the parent [SearchScreen].
@@ -301,7 +301,7 @@ class _SearchScreenTvState extends State<SearchScreenTv> {
     final prefer = _isLibrary
         ? widget.metadataPrefer
         : _catalogueOfResult(item);
-    Navigator.push(context, DetailScreen.route(item, prefer: prefer));
+    Navigator.pushNamed<void>(context, AppRoutes.detail, arguments: DetailRouteArgs(item: item, prefer: prefer));
   }
 
   /// The catalogue provider whose row [item] sits in, when this is a mixed
@@ -1482,11 +1482,7 @@ class _SearchScreenTvState extends State<SearchScreenTv> {
           variant: TvFocusVariant.pill,
           waitForKeyUp: true,
           semanticLabel: context.l10n.genres,
-          onTap: () => Navigator.of(context).push(
-            MaterialPageRoute<void>(
-              builder: (_) => GenresScreenTv(prefer: prefer),
-            ),
-          ),
+          onTap: () => Navigator.of(context).pushNamed<void>(AppRoutes.genresTv, arguments: GenresTvRouteArgs(prefer: prefer)),
           builder: (focused) {
             final fg = focused ? Colors.black : AppColors.accent;
             return Padding(

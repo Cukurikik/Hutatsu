@@ -8,6 +8,7 @@ import 'package:hutatsu/core/profiles/klipy_gif_service.dart';
 import 'package:hutatsu/core/profiles/viewer_profile.dart';
 import 'package:hutatsu/core/supabase/auth_user.dart';
 import 'package:hutatsu/core/theme/app_colors.dart';
+import 'package:hutatsu/core/routing/app_routes.dart';
 import 'package:hutatsu/features/auth/auth_cubit.dart';
 import 'package:hutatsu/features/profiles/viewer_profile_editor_screen.dart';
 
@@ -18,7 +19,7 @@ Widget _profileEditorHost(
   bool signedIn = true,
 }) => BlocProvider<AuthCubit>(
   create: (_) => _RecordingAuthCubit(signedIn: signedIn),
-  child: MaterialApp(
+  child: MaterialApp(onGenerateRoute: AppRoutes.onGenerateRoute, 
     home: Builder(
       builder: (context) => Scaffold(
         body: TextButton(
@@ -48,7 +49,7 @@ Widget _profileStoreEditorHost(
   bool signedIn = true,
 }) => BlocProvider<AuthCubit>(
   create: (_) => _RecordingAuthCubit(signedIn: signedIn),
-  child: MaterialApp(
+  child: MaterialApp(onGenerateRoute: AppRoutes.onGenerateRoute, 
     home: Builder(
       builder: (context) => Scaffold(
         body: TextButton(

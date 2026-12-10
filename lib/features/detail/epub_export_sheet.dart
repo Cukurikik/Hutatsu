@@ -15,7 +15,7 @@ import '../../core/theme/app_text.dart';
 import '../../core/ui/app_toast.dart';
 import '../../core/ui/settings_widgets.dart';
 import '../../l10n/l10n.dart';
-import '../settings/download_location_screen.dart';
+import 'package:hutatsu/core/routing/app_routes.dart';
 
 /// "Export as EPUB" — packs every DOWNLOADED chapter of a novel (or a picked
 /// range of them) into a real EPUB file. A chapter's text only exists on
@@ -136,9 +136,7 @@ class _EpubExportBodyState extends State<_EpubExportBody> {
   }
 
   Future<void> _changeFolder() async {
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => const DownloadLocationScreen()),
-    );
+    await Navigator.of(context).pushNamed<void>(AppRoutes.downloadLocation);
     if (mounted) setState(() {}); // the folder label may have changed
   }
 

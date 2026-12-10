@@ -25,8 +25,6 @@ import '../../core/theme/app_text.dart';
 import '../../core/ui/states.dart';
 import '../../core/ui/poster_card.dart' show posterGridColumns;
 import '../../l10n/l10n.dart';
-import '../settings/download_location_screen.dart';
-import '../player/episode_player_route.dart';
 import '../player/player_screen.dart';
 import '../player/tv_playback_launch.dart';
 import 'downloaded_episode_playback.dart';
@@ -35,6 +33,7 @@ import 'downloads_screen_tv.dart';
 import 'download_library_widgets.dart';
 import '../home/search_screen.dart';
 import '../sources/sources_ui.dart';
+import 'package:hutatsu/core/routing/app_routes.dart';
 
 /// Poster library for saved shows, opening the existing episode controls.
 class DownloadsScreen extends StatefulWidget {
@@ -221,11 +220,7 @@ class _DownloadsScreenState extends State<DownloadsScreen>
           ),
           TextButton(
             onPressed: () async {
-              await Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => const DownloadLocationScreen(),
-                ),
-              );
+              await Navigator.of(context).pushNamed<void>(AppRoutes.downloadLocation);
               if (mounted) setState(() {}); // refresh the shown folder
             },
             child: Text(
@@ -452,7 +447,7 @@ class _DownloadsScreenState extends State<DownloadsScreen>
     }
     Navigator.of(
       context,
-    ).push(MaterialPageRoute<void>(builder: (_) => const SearchScreen()));
+    ).pushNamed<void>(AppRoutes.search, arguments: SearchRouteArgs());
   }
 
   void _onTabChanged() => _selectKind(ContentMode.values[_tabs.index]);
@@ -547,14 +542,10 @@ class _DownloadsScreenState extends State<DownloadsScreen>
                     final group = shown[index];
                     return _DownloadPoster(
                       records: group.records,
-                      onOpen: () => Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => _DownloadedShowScreen(
+                      onOpen: () => Navigator.of(context).pushNamed<void>(AppRoutes.downloadedShow, arguments: PageBuilderRouteArgs(builder: (_) => _DownloadedShowScreen(
                             showId: group.id,
                             query: _query,
-                          ),
-                        ),
-                      ),
+                          ))),
                       onDelete: () =>
                           _confirmDeleteShow(context, group.records, manager),
                     );
@@ -987,9 +978,7 @@ Future<void> launchDownloadedEpisode(
     return;
   }
 
-  await Navigator.of(context).push(
-    episodePlayerRoute(
-      builder: (_) => PlayerScreen(
+  await Navigator.of(context).pushNamed<void>(AppRoutes.player, arguments: PlayerRouteArgs(builder: (_) => PlayerScreen(
         sourceId: record.sourceId,
         episodes: queue.episodes,
         startIndex: queue.startIndex,
@@ -1008,9 +997,7 @@ Future<void> launchDownloadedEpisode(
         malId: record.malId,
         scrobbleTitle: scrobbleTitle,
         playerOverride: playerOverride,
-      ),
-    ),
-  );
+      )));
 }
 
 class DownloadTile extends StatelessWidget {

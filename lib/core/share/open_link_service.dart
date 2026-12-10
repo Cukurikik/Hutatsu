@@ -1,15 +1,10 @@
 import 'dart:async';
 
 import 'package:app_links/app_links.dart';
-import 'package:flutter/material.dart';
 import '../../features/companion/remote_session.dart';
-import '../../features/companion/companion_settings_screen.dart';
 
 import '../zmode/zmode_ids.dart';
 import '../supabase/auth_route.dart';
-import '../../features/auth/pair_tv_screen.dart';
-import '../../features/auth/send_trackers_to_tv_screen.dart';
-import '../../features/detail/detail_screen.dart';
 import '../di/injector.dart';
 import '../models/media_item.dart';
 import '../platform/apple_tv.dart';
@@ -18,6 +13,7 @@ import '../ui/global_messenger.dart';
 import 'local_video_link.dart';
 import 'pair_link.dart';
 import 'share_link.dart';
+import 'package:hutatsu/core/routing/app_routes.dart';
 
 /// Listens for incoming share links (`hutatsu://open?…`) and pairing links
 /// (`hutatsu://pair?…` or `https://zangetsu.online/pair/?…`) and opens the
@@ -104,9 +100,7 @@ class OpenLinkService {
       }
       return;
     }
-    nav.push(
-      MaterialPageRoute<void>(builder: (_) => const CompanionSettingsScreen()),
-    );
+    nav.pushNamed<void>(AppRoutes.companion, arguments: CompanionRouteArgs());
     unawaited(
       RemoteSession.instance.connectQr(uri.toString()).catchError((_) {}),
     );
@@ -126,7 +120,7 @@ class OpenLinkService {
       }
       return;
     }
-    nav.push(LocalVideoLink.route(uri));
+    nav.pushNamed<void>(AppRoutes.localVideo, arguments: LocalVideoRouteArgs(uri: uri));
   }
 
   /// Open the phone's "Pair a TV" screen prefilled with the scanned code.
@@ -142,7 +136,7 @@ class OpenLinkService {
       }
       return;
     }
-    nav.push(PairTvScreen.route(code, nonce));
+    nav.pushNamed<void>(AppRoutes.pairTv, arguments: PairTvRouteArgs(code: code, nonce: nonce));
   }
 
   /// Open the phone's "Send to TV" tracker picker (Flow B — trackers-only,
@@ -158,7 +152,7 @@ class OpenLinkService {
       }
       return;
     }
-    nav.push(SendTrackersToTvScreen.route(code, nonce));
+    nav.pushNamed<void>(AppRoutes.sendTrackers, arguments: SendTrackersRouteArgs(code: code, nonce: nonce));
   }
 
   /// Waits (briefly, cold-start safe) for the root Navigator to exist, then
@@ -180,7 +174,7 @@ class OpenLinkService {
       );
       return;
     }
-    nav.push(DetailScreen.route(item));
+    nav.pushNamed<void>(AppRoutes.detail, arguments: DetailRouteArgs(item: item));
   }
 
   bool _sourceInstalled(String sourceId) {

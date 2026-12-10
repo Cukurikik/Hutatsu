@@ -20,8 +20,8 @@ import '../../core/zmode/zmode_ids.dart';
 import '../shell/tv_source_picker.dart';
 import 'playback_loading_title.dart';
 import 'tv_av_native_player.dart';
-import 'tv_exo_player_screen.dart';
 import 'tv_native_player.dart';
+import 'package:hutatsu/core/routing/app_routes.dart';
 
 /// Which TV player backend to use.
 enum TvPlayerKind {
@@ -415,29 +415,7 @@ Future<void> launchTvPlayback({
 
     if (!context.mounted) return;
 
-    await Navigator.of(context).push<void>(
-      MaterialPageRoute<void>(
-        builder: (_) => TvExoPlayerScreen(
-          sourceId: sourceId,
-          episodes: episodes,
-          startIndex: startIndex,
-          resume: resume,
-          resolveSources: trackedResolve,
-          pollSources: pollSources,
-          showUrl: showUrl,
-          showTitle: showTitle,
-          cover: cover,
-          coverHeaders: coverHeaders,
-          category: category,
-          availableCategories: availableCategories,
-          malId: malId,
-          scrobbleTitle: scrobbleTitle,
-          tmdbId: tmdbId,
-          tmdbIsTv: tmdbIsTv,
-          imdbId: imdbId,
-        ),
-      ),
-    );
+    await Navigator.of(context).pushNamed<void>(AppRoutes.tvPlayer, arguments: TvPlayerRouteArgs(sourceId: sourceId, episodes: episodes, startIndex: startIndex, resume: resume, resolveSources: trackedResolve, pollSources: pollSources, showUrl: showUrl, showTitle: showTitle, cover: cover, coverHeaders: coverHeaders, category: category, availableCategories: availableCategories, malId: malId, scrobbleTitle: scrobbleTitle, tmdbId: tmdbId, tmdbIsTv: tmdbIsTv, imdbId: imdbId));
   } on NoSourceMatch catch (e) {
     debugPrint('[tv-playback] launchTvPlayback · NoSourceMatch caught · $e');
     if (context.mounted) {

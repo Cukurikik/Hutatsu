@@ -1,10 +1,10 @@
-import '../../features/detail/detail_screen.dart';
 import '../di/injector.dart';
 import '../models/media_item.dart';
 import '../mode/content_mode.dart';
 import '../models/provider_info.dart';
 import '../ui/global_messenger.dart';
 import 'subscription_store.dart';
+import 'package:hutatsu/core/routing/app_routes.dart';
 
 /// Open the Detail screen for the show a new-episode/chapter alert points to.
 /// [payload] is "sourceId|url" (split on the FIRST '|' — a url may contain one).
@@ -30,9 +30,7 @@ Future<void> openShowFromNotification(String? payload) async {
 
   final nav = rootNavigatorKey.currentState;
   if (nav == null) return;
-  await nav.push(
-    DetailScreen.route(
-      MediaItem(
+  await nav.pushNamed<void>(AppRoutes.detail, arguments: DetailRouteArgs(item: MediaItem(
         id: url,
         title: sub?.title ?? '',
         url: url,
@@ -46,7 +44,5 @@ Future<void> openShowFromNotification(String? payload) async {
         sourceId: sourceId,
         cover: sub?.cover,
         coverHeaders: sub?.coverHeaders,
-      ),
-    ),
-  );
+      )));
 }

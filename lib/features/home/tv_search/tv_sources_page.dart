@@ -13,6 +13,7 @@ import '../../../core/ui/source_switcher.dart';
 import '../../search/search_target.dart';
 import 'tv_glass_pill.dart';
 import 'tv_search_tint.dart';
+import 'package:hutatsu/core/routing/app_routes.dart';
 
 /// What kind of card a [TvSourceEntry] is, for the page's filter chips.
 enum TvSourceKind {
@@ -141,17 +142,8 @@ Future<Set<String>?> showTvSourcesPage(
   required List<TvSourceEntry> entries,
   required Set<String> initialOn,
 }) {
-  return Navigator.of(context, rootNavigator: true).push<Set<String>>(
-    PageRouteBuilder<Set<String>>(
-      opaque: true,
-      transitionDuration: const Duration(milliseconds: 160),
-      reverseTransitionDuration: const Duration(milliseconds: 120),
-      pageBuilder: (_, _, _) =>
-          _TvSourcesPage(entries: entries, initialOn: initialOn),
-      transitionsBuilder: (_, animation, _, child) =>
-          FadeTransition(opacity: animation, child: child),
-    ),
-  );
+  return Navigator.of(context, rootNavigator: true).pushNamed<Set<String>>(AppRoutes.tvSources, arguments: FadePageRouteArgs(pageBuilder: (_, _, _) =>
+          _TvSourcesPage(entries: entries, initialOn: initialOn), transitionDuration: const Duration(milliseconds: 160), reverseTransitionDuration: const Duration(milliseconds: 120)));
 }
 
 /// Filter chips across the top of the page.

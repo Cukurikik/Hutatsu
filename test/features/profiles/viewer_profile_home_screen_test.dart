@@ -10,6 +10,7 @@ import 'package:hutatsu/core/app_mode.dart';
 import 'package:hutatsu/core/profiles/viewer_profile.dart';
 import 'package:hutatsu/core/supabase/auth_user.dart';
 import 'package:hutatsu/core/theme/app_colors.dart';
+import 'package:hutatsu/core/routing/app_routes.dart';
 import 'package:hutatsu/features/auth/auth_cubit.dart';
 import 'package:hutatsu/features/companion/companion_settings_screen.dart';
 import 'package:hutatsu/features/profiles/viewer_profile_home_screen.dart';
@@ -335,7 +336,7 @@ void main() {
 
 Widget _app(_TestAuthCubit auth) => BlocProvider<AuthCubit>.value(
   value: auth,
-  child: const MaterialApp(home: ViewerProfileHomeScreen()),
+  child: MaterialApp(onGenerateRoute: AppRoutes.onGenerateRoute, home: ViewerProfileHomeScreen()),
 );
 
 class _TestViewerProfileStore extends ViewerProfileStore {

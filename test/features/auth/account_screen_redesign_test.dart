@@ -11,6 +11,7 @@ import 'package:get_it/get_it.dart';
 import 'package:hive/hive.dart';
 import 'package:hutatsu/core/app_mode.dart';
 import 'package:hutatsu/core/theme/app_colors.dart';
+import 'package:hutatsu/core/routing/app_routes.dart';
 import 'package:hutatsu/features/auth/account_screen.dart';
 import 'package:hutatsu/features/auth/auth_cubit.dart';
 import 'package:hutatsu/l10n/app_localizations.dart';
@@ -53,7 +54,7 @@ void main() {
     await tester.pumpWidget(
       BlocProvider<AuthCubit>.value(
         value: auth,
-        child: const MaterialApp(
+        child: MaterialApp(onGenerateRoute: AppRoutes.onGenerateRoute, 
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           locale: Locale('id'),

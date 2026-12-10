@@ -52,14 +52,10 @@ import '../../core/announce/announcement.dart';
 import '../announce/announcement_sheet.dart';
 import '../community/community_sheet.dart';
 import '../downloads/downloads_screen.dart';
-import '../notify/subscriptions_screen.dart';
 import '../reader/manga_reader_screen.dart';
 import '../reader/novel_reader_screen.dart';
-import '../settings/streaming_services_screen.dart';
 import '../sources/aniyomi_repo_tab.dart' show kAniyomiReposBoxName;
-import '../sources/providers_hub_screen.dart';
 import '../sources/source_picker_row_actions.dart';
-import '../sources/hutatsu_sources_screen.dart';
 import '../update/update_dialog.dart';
 import 'continue_section.dart';
 import '../../core/ui/placement_slide.dart';
@@ -87,9 +83,6 @@ import '../../core/ui/source_switcher.dart';
 import '../../core/ui/states.dart';
 import '../auth/auth_cubit.dart';
 import '../auth/reconnect.dart';
-import '../detail/detail_screen.dart';
-import '../history/history_screen.dart';
-import '../player/episode_player_route.dart';
 import '../player/player_screen.dart';
 import '../shell/dock_icons.dart';
 import '../../core/zmode/source_matcher.dart';
@@ -102,7 +95,7 @@ import 'cubit/home_rows_composer.dart';
 import 'home_screen_tv.dart';
 import 'search_screen.dart';
 import 'cubit/tracker_home_rows.dart' show releasedCount;
-import 'see_all_screen.dart';
+import 'package:hutatsu/core/routing/app_routes.dart';
 
 /// Provides the [HomeCubit] (which owns the three browse rows + the carousel's
 /// trending source) and kicks off the first load. The view itself stays
@@ -549,7 +542,7 @@ class _HomeViewState extends State<_HomeView> {
     // Watching/Reading rows already listen to their Hive boxes, so a blanket
     // setState made every back-press rebuild the whole page for nothing.
     final listRev = _myList.revision.value;
-    Navigator.push(context, DetailScreen.route(item)).then((_) {
+    Navigator.pushNamed<void>(context, AppRoutes.detail, arguments: DetailRouteArgs(item: item)).then((_) {
       if (mounted && _myList.revision.value != listRev) setState(() {});
     });
   }
@@ -750,11 +743,7 @@ class _HomeViewState extends State<_HomeView> {
         sl<TitlePrefsStore>().category(item.sourceId, item.url) ??
         sl<PlaybackPrefs>().defaultCategory;
     // Instant nav — the player resolves the episode list behind its loader.
-    await Navigator.push(
-      context,
-      episodePlayerRoute(
-        nativeHandoff: _nativePlayerHandoff,
-        builder: (_) => PlayerScreen(
+    await Navigator.pushNamed<void>(context, AppRoutes.player, arguments: PlayerRouteArgs(builder: (_) => PlayerScreen(
           sourceId: item.sourceId,
           episodesResolver: () =>
               _repo.episodes(item.url, sourceId: item.sourceId),
@@ -774,9 +763,7 @@ class _HomeViewState extends State<_HomeView> {
           scrobbleTitle: item.type == ProviderType.anime ? item.title : null,
           tmdbId: item.tmdbId,
           tmdbIsTv: item.tmdbIsTv,
-        ),
-      ),
-    );
+        ), nativeHandoff: _nativePlayerHandoff));
     if (mounted) setState(() {});
   }
 
@@ -836,11 +823,7 @@ class _HomeViewState extends State<_HomeView> {
   /// player resolves the episode list behind its own branded loader (no blocking
   /// pre-navigation spinner).
   Future<void> _resume(HistoryEntry e) async {
-    await Navigator.push(
-      context,
-      episodePlayerRoute(
-        nativeHandoff: _nativePlayerHandoff,
-        builder: (_) => PlayerScreen(
+    await Navigator.pushNamed<void>(context, AppRoutes.player, arguments: PlayerRouteArgs(builder: (_) => PlayerScreen(
           sourceId: e.sourceId,
           episodesResolver: () => _repo.episodes(
             e.showUrl,
@@ -861,9 +844,7 @@ class _HomeViewState extends State<_HomeView> {
           category: e.category,
           malId: e.malId,
           scrobbleTitle: e.malId != null ? e.showTitle : null,
-        ),
-      ),
-    );
+        ), nativeHandoff: _nativePlayerHandoff));
     if (mounted) setState(() {});
   }
 
@@ -890,10 +871,7 @@ class _HomeViewState extends State<_HomeView> {
       number: e.chapterNumber,
       url: e.chapterUrl,
     );
-    await Navigator.push(
-      context,
-      MaterialPageRoute(builder: (_) => readerFor(e, chapter)),
-    );
+    await Navigator.pushNamed<void>(context, AppRoutes.reader, arguments: PageBuilderRouteArgs(builder: (_) => readerFor(e, chapter)));
     if (mounted) setState(() {});
   }
 
@@ -975,15 +953,9 @@ class _HomeViewState extends State<_HomeView> {
   void _openBrowse() {
     final go = widget.onBrowseSelected;
     if (go != null) return go();
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => SearchScreen(
-          fixedSourceId: _sourceCatalogueSelected
+    Navigator.of(context).pushNamed<void>(AppRoutes.search, arguments: SearchRouteArgs(fixedSourceId: _sourceCatalogueSelected
               ? _sourceCatalogueSourceId
-              : null,
-        ),
-      ),
-    );
+              : null));
   }
 
   /// Floating brand header — always positioned on top of the hero or bg.
@@ -1209,9 +1181,7 @@ class _HomeViewState extends State<_HomeView> {
   /// announcement is unseen and clears itself reactively (the screen calls
   /// markAllSeen, the Hive box updates, the listenable rebuilds).
   Widget _notificationBell(BuildContext context, {bool edgeBanner = false}) {
-    void openNotifications() => Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => const SubscriptionsScreen()),
-    );
+    void openNotifications() => Navigator.of(context).pushNamed<void>(AppRoutes.subscriptions);
 
     Widget icon() => Stack(
       clipBehavior: Clip.none,
@@ -1389,23 +1359,12 @@ class _HomeViewState extends State<_HomeView> {
       first = const [];
     }
     if (!mounted) return;
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => SeeAllScreen(
-          title: s.name,
-          items: first,
-          onTap: (m) => Navigator.push(context, DetailScreen.route(m)),
-          onLoadMore: (page) => repo.browseMore(more, page),
-          filterKind: ZKind.movie,
-          onSearch: (query, filters, page) => repo.streamingServicePage(
+    await Navigator.of(context).pushNamed<void>(AppRoutes.seeAll, arguments: SeeAllRouteArgs(title: s.name, items: first, onTap: (m) => Navigator.pushNamed<void>(context, AppRoutes.detail, arguments: DetailRouteArgs(item: m)), onLoadMore: (page) => repo.browseMore(more, page), filterKind: ZKind.movie, onSearch: (query, filters, page) => repo.streamingServicePage(
             s.id,
             query: query,
             filters: filters,
             page: page,
-          ),
-        ),
-      ),
-    );
+          )));
   }
 
   /// One row of the merged home arrangement, as a sliver. Every [HomeRow]
@@ -1435,11 +1394,7 @@ class _HomeViewState extends State<_HomeView> {
     ),
     StreamingServicesHomeRow() => StreamingServicesRow(
       onOpen: _openStreamingService,
-      onSeeAll: () => Navigator.of(context).push(
-        MaterialPageRoute<void>(
-          builder: (_) => const StreamingServicesScreen(),
-        ),
-      ),
+      onSeeAll: () => Navigator.of(context).pushNamed<void>(AppRoutes.streamingServices),
     ),
     ProviderHomeRow(:final section) => _sectionRow(section),
     TrackerContinueHomeRow(:final items, :final trackerName) =>
@@ -1524,17 +1479,7 @@ class _HomeViewState extends State<_HomeView> {
     final waiting = {
       for (final e in items) e.item.id: releasedCount(e) - (e.progress ?? 0),
     };
-    Navigator.push(
-      context,
-      MaterialPageRoute<void>(
-        builder: (_) => SeeAllScreen(
-          title: context.l10n.homeRowNewEpisodes,
-          items: [for (final e in items) e.item],
-          onTap: _openTrackerItem,
-          tagsFor: (item) => ['+${waiting[item.id] ?? 0}'],
-        ),
-      ),
-    );
+    Navigator.pushNamed<void>(context, AppRoutes.seeAll, arguments: SeeAllRouteArgs(title: context.l10n.homeRowNewEpisodes, items: [for (final e in items) e.item], onTap: _openTrackerItem, tagsFor: (item) => ['+${waiting[item.id] ?? 0}']));
   }
 
   /// "See all" on a tracker row: that tracker's whole library, opened on the
@@ -1550,18 +1495,9 @@ class _HomeViewState extends State<_HomeView> {
       if (t.displayName == trackerName) tracker = t;
     }
     if (tracker == null) return;
-    Navigator.push(
-      context,
-      MaterialPageRoute<void>(
-        builder: (_) => MyListScreen(
-          initialTracker: tracker,
-          // The row was built for the mode Home is in, so the library has to
-          // open on the same kind rather than following the app afterwards.
-          initialKind: sl<ContentModeCubit>().state,
-          initialStatus: status,
-        ),
-      ),
-    );
+    Navigator.pushNamed<void>(context, AppRoutes.myList, arguments: MyListRouteArgs(initialTracker: tracker, initialKind: // The row was built for the mode Home is in, so the library has to
+// open on the same kind rather than following the app afterwards.
+sl<ContentModeCubit>().state, initialStatus: status));
   }
 
   /// Open a tracker entry from the home rows. The stub carries no provider,
@@ -1583,55 +1519,32 @@ class _HomeViewState extends State<_HomeView> {
       _openDetail(playable);
       return;
     }
-    Navigator.push(
-      context,
-      MaterialPageRoute<void>(
-        builder: (_) => SearchScreen(initialQuery: item.title),
-      ),
-    );
+    Navigator.pushNamed<void>(context, AppRoutes.search, arguments: SearchRouteArgs(initialQuery: item.title));
   }
 
   /// Open the full history screen ("See all"). Lands on the tab matching the
   /// current content mode — the [ContentMode] enum is ordered anime/manga/novel,
   /// the same order as the History tabs — so reading modes open on Manga/Novel.
   void _openHistory() {
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (_) =>
-            HistoryScreen(initialIndex: sl<ContentModeCubit>().state.index),
-      ),
-    ).then((_) {
+    Navigator.pushNamed<void>(context, AppRoutes.history, arguments: HistoryRouteArgs(initialIndex: sl<ContentModeCubit>().state.index)).then((_) {
       if (mounted) setState(() {});
     });
   }
 
   /// Open the full-grid "See All" view of a browse row.
   void _openSeeAll(HomeSection section, {bool sourceCatalogue = false}) {
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (_) => SeeAllScreen(
-          title: section.title,
-          items: section.items,
-          lazyFixedList: section.more == null && section.lazyFallback,
-          onTap: sourceCatalogue ? _openSourceCatalogueDetail : _openDetail,
-          onLongPress: sourceCatalogue ? _showSourceCatalogueInfo : _showInfo,
-          // Only paginable rows carry a `more` descriptor; everything else
-          // stays a fixed list. Pagination isn't part of CatalogueRepository,
-          // so go to whichever repository owns the row: the metadata providers
-          // stamp the Z Mode source id, everything else is a real source.
-          onLoadMore: section.more == null
+    Navigator.pushNamed<void>(context, AppRoutes.seeAll, arguments: SeeAllRouteArgs(title: section.title, items: section.items, lazyFixedList: section.more == null && section.lazyFallback, onTap: sourceCatalogue ? _openSourceCatalogueDetail : _openDetail, onLongPress: sourceCatalogue ? _showSourceCatalogueInfo : _showInfo, onLoadMore: // Only paginable rows carry a `more` descriptor; everything else
+// stays a fixed list. Pagination isn't part of CatalogueRepository,
+// so go to whichever repository owns the row: the metadata providers
+// stamp the Z Mode source id, everything else is a real source.
+section.more == null
               ? null
               // Compare the source id, NOT ZmodeIds.isZ — that tests a zm://
               // URL, and a sourceId is never one, so every metadata row would
               // have been sent to the source repository instead.
               : (page) => section.more!.sourceId == ZmodeIds.sourceId
                     ? sl<MetadataRepository>().browseMore(section.more!, page)
-                    : sl<SourceRepository>().browseMore(section.more!, page),
-        ),
-      ),
-    ).then((_) {
+                    : sl<SourceRepository>().browseMore(section.more!, page))).then((_) {
       if (mounted) setState(() {});
     });
   }
@@ -1901,11 +1814,7 @@ class _HomeViewState extends State<_HomeView> {
                             // No-source guide points at the Providers hub (all
                             // ecosystems); the source-returned-nothing case
                             // (_SourceUnavailable) keeps its retry.
-                            onInstallSources: () => Navigator.of(context).push(
-                              MaterialPageRoute<void>(
-                                builder: (_) => const ProvidersHubScreen(),
-                              ),
-                            ),
+                            onInstallSources: () => Navigator.of(context).pushNamed<void>(AppRoutes.providersHub),
                             // Cloudflare-blocked source: solve, then reload after
                             // the user closes the WebView.
                             cloudflareUrl: state.cloudflareUrl,
@@ -1976,11 +1885,7 @@ class HomeDownloadsAction extends StatelessWidget {
               ),
               tooltip: context.l10n.downloads,
               style: edgeBanner ? _edgeHeaderButtonStyle() : null,
-              onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => const DownloadsScreen(),
-                ),
-              ),
+              onPressed: () => Navigator.of(context).pushNamed<void>(AppRoutes.downloads),
             ),
     );
   }
@@ -2018,11 +1923,7 @@ class HomeSearchAction extends StatelessWidget {
               ),
               tooltip: context.l10n.search,
               style: edgeBanner ? _edgeHeaderButtonStyle() : null,
-              onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => SearchScreen(fixedSourceId: fixedSourceId),
-                ),
-              ),
+              onPressed: () => Navigator.of(context).pushNamed<void>(AppRoutes.search, arguments: SearchRouteArgs(fixedSourceId: fixedSourceId)),
             ),
     );
   }
@@ -2071,12 +1972,7 @@ class HomeSourceSwitcherSlot extends StatelessWidget {
                     await context.read<HomeCubit>().load(reset: true);
                   },
                 ),
-                onInstallSources: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) =>
-                        const HutatsuSourcesScreen(openToRepos: true),
-                  ),
-                ),
+                onInstallSources: () => Navigator.of(context).pushNamed<void>(AppRoutes.hutatsuSources, arguments: HutatsuSourcesRouteArgs(openToRepos: true)),
               ),
             )
           : const SizedBox.shrink(),

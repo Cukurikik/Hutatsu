@@ -38,6 +38,7 @@ import 'package:hutatsu/core/theme/theme_controller.dart';
 import 'package:hutatsu/core/torrent/torrent_prefs.dart';
 import 'package:hutatsu/core/tracker/mal_service.dart';
 import 'package:hutatsu/core/tracker/simkl_service.dart';
+import 'package:hutatsu/core/routing/app_routes.dart';
 import 'package:hutatsu/features/auth/auth_cubit.dart';
 import 'package:hutatsu/features/settings/settings_screen.dart';
 import 'package:hutatsu/features/sources/providers_hub_screen.dart';
@@ -134,7 +135,7 @@ void main() {
     });
 
     Future<void> pump(WidgetTester tester) async {
-      await tester.pumpWidget(const MaterialApp(home: ProvidersHubScreen()));
+      await tester.pumpWidget(MaterialApp(onGenerateRoute: AppRoutes.onGenerateRoute, home: ProvidersHubScreen()));
       await tester.pumpAndSettle();
     }
 
@@ -225,7 +226,10 @@ void main() {
       'to reading providers, with a Show all escape hatch back to everything',
       (tester) async {
         await tester.pumpWidget(
-          const MaterialApp(home: HutatsuSourcesScreen(scopeToReading: true)),
+          MaterialApp(
+            onGenerateRoute: AppRoutes.onGenerateRoute,
+            home: HutatsuSourcesScreen(scopeToReading: true),
+          ),
         );
         await tester.pumpAndSettle();
 
@@ -329,7 +333,7 @@ void main() {
             BlocProvider<AuthCubit>.value(value: authCubit),
             BlocProvider<ActiveSourceCubit>.value(value: activeCubit),
           ],
-          child: const MaterialApp(home: SettingsScreen()),
+          child: MaterialApp(onGenerateRoute: AppRoutes.onGenerateRoute, home: SettingsScreen()),
         ),
       );
       await tester.pumpAndSettle();

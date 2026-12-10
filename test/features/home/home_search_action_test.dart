@@ -6,6 +6,7 @@ import 'package:hive/hive.dart';
 import 'package:hutatsu/core/di/injector.dart';
 import 'package:hutatsu/core/ui/nav_prefs.dart';
 import 'package:hutatsu/core/zmode/zmode_prefs.dart';
+import 'package:hutatsu/core/routing/app_routes.dart';
 import 'package:hutatsu/features/home/home_screen.dart';
 import 'package:hutatsu/features/home/search_screen.dart';
 import 'package:hutatsu/features/shell/dock_icons.dart';
@@ -58,6 +59,7 @@ void main() {
     final observer = _RecordingNavigatorObserver();
     await tester.pumpWidget(
       MaterialApp(
+        onGenerateRoute: AppRoutes.onGenerateRoute,
         navigatorObservers: [observer],
         home: Scaffold(body: HomeSearchAction(fixedSourceId: fixedSourceId)),
       ),

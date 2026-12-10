@@ -23,10 +23,9 @@ import '../../l10n/l10n.dart';
 import '../../core/ui/app_dialog.dart';
 import '../../core/ui/list_status_sheet.dart';
 import '../../core/ui/media_info_sheet.dart';
-import '../detail/detail_screen.dart';
 import '../home/home_screen.dart' show readerFor;
-import '../player/episode_player_route.dart';
 import '../player/player_screen.dart';
+import 'package:hutatsu/core/routing/app_routes.dart';
 
 /// Full history, newest-first and grouped by day (Today / Yesterday / date),
 /// split into three tabs: Anime (watch history, [WatchHistory]) and Manga /
@@ -153,10 +152,7 @@ class _HistoryScreenState extends State<HistoryScreen>
   }
 
   void _openDetail(MediaItem item) {
-    Navigator.push(
-      context,
-      DetailScreen.route(item),
-    ).then((_) => _reloadAnime());
+    Navigator.pushNamed<void>(context, AppRoutes.detail, arguments: DetailRouteArgs(item: item)).then((_) => _reloadAnime());
   }
 
   /// Long-press info sheet — mirrors the Home Continue Watching card
@@ -196,14 +192,7 @@ class _HistoryScreenState extends State<HistoryScreen>
   }
 
   Future<void> _resume(HistoryEntry e) async {
-    await Navigator.push(
-      context,
-      episodePlayerRoute(
-        nativeHandoff:
-            Platform.isAndroid &&
-            sl<PlaybackPrefs>().externalPlayerPackage ==
-                PlaybackPrefs.androidPlayerId,
-        builder: (_) => PlayerScreen(
+    await Navigator.pushNamed<void>(context, AppRoutes.player, arguments: PlayerRouteArgs(builder: (_) => PlayerScreen(
           sourceId: e.sourceId,
           episodesResolver: () => _repo.episodes(
             e.showUrl,
@@ -224,9 +213,9 @@ class _HistoryScreenState extends State<HistoryScreen>
           category: e.category,
           malId: e.malId,
           scrobbleTitle: e.malId != null ? e.showTitle : null,
-        ),
-      ),
-    );
+        ), nativeHandoff: Platform.isAndroid &&
+            sl<PlaybackPrefs>().externalPlayerPackage ==
+                PlaybackPrefs.androidPlayerId));
     _reloadAnime();
   }
 
@@ -247,10 +236,7 @@ class _HistoryScreenState extends State<HistoryScreen>
       number: e.chapterNumber,
       url: e.chapterUrl,
     );
-    await Navigator.push(
-      context,
-      MaterialPageRoute(builder: (_) => readerFor(e, chapter)),
-    );
+    await Navigator.pushNamed<void>(context, AppRoutes.reader, arguments: PageBuilderRouteArgs(builder: (_) => readerFor(e, chapter)));
     _reloadReading();
   }
 
@@ -271,10 +257,7 @@ class _HistoryScreenState extends State<HistoryScreen>
   );
 
   void _openReadDetail(MediaItem item) {
-    Navigator.push(
-      context,
-      DetailScreen.route(item),
-    ).then((_) => _reloadReading());
+    Navigator.pushNamed<void>(context, AppRoutes.detail, arguments: DetailRouteArgs(item: item)).then((_) => _reloadReading());
   }
 
   /// Long-press info sheet for a manga/novel row — the reading twin of

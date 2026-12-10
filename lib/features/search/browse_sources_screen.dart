@@ -11,7 +11,7 @@ import '../home/search_screen.dart';
 import '../sources/sources_ui.dart';
 import 'browse_source_screen.dart';
 import 'browse_sources_list.dart';
-import '../sources/providers_hub_screen.dart';
+import 'package:hutatsu/core/routing/app_routes.dart';
 
 /// Entry point for browsing installed sources without disturbing Home's
 /// active source, reached from Home's header action while Z Mode is on (see
@@ -53,7 +53,7 @@ class _BrowseSourcesScreenState extends State<BrowseSourcesScreen>
 
   void _openProviders() => Navigator.of(
     context,
-  ).push(MaterialPageRoute<void>(builder: (_) => const ProvidersHubScreen()));
+  ).pushNamed<void>(AppRoutes.providersHub);
 
   @override
   void dispose() {
@@ -89,14 +89,7 @@ class _BrowseSourcesScreenState extends State<BrowseSourcesScreen>
             // forceMode: the tab this was opened from, so the search fans out
             // over that tab's sources instead of Home's global content mode —
             // see [SearchScreen.forceMode].
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (_) => SearchScreen(
-                  forceSources: true,
-                  forceMode: _modeOf(SourceListKind.values[_tab.index]),
-                ),
-              ),
-            ),
+            onPressed: () => Navigator.of(context).pushNamed<void>(AppRoutes.search, arguments: SearchRouteArgs(forceSources: true, forceMode: _modeOf(SourceListKind.values[_tab.index]))),
           ),
         ],
       ),
@@ -179,12 +172,7 @@ class _BrowseSourcesScreenState extends State<BrowseSourcesScreen>
                     kind: k,
                     query: _query,
                     onExploreSources: _openProviders,
-                    onBrowse: (id, name) => Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) =>
-                            BrowseSourceScreen(sourceId: id, title: name),
-                      ),
-                    ),
+                    onBrowse: (id, name) => Navigator.of(context).pushNamed<void>(AppRoutes.browseSource, arguments: BrowseSourceRouteArgs(sourceId: id, title: name)),
                   ),
               ],
             ),

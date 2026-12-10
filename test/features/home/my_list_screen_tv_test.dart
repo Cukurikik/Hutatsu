@@ -21,6 +21,7 @@ import 'package:hutatsu/features/home/my_list_screen_tv.dart';
 import 'package:hutatsu/features/home/my_list_tv_panel.dart';
 import 'package:hutatsu/features/home/tv_search/tv_glass_pill.dart';
 import 'package:hutatsu/core/tv/tv_poster_tile.dart';
+import 'package:hutatsu/core/routing/app_routes.dart';
 
 // ── Minimal fakes ─────────────────────────────────────────────────────────────
 
@@ -163,7 +164,7 @@ Widget _pumpTree({
       BlocProvider<MyListCubit>.value(value: myList),
       BlocProvider<TrackerListCubit>.value(value: trackerList),
     ],
-    child: MaterialApp(
+    child: MaterialApp(onGenerateRoute: AppRoutes.onGenerateRoute, 
       navigatorObservers: navigatorObservers,
       home: const MyListScreenTv(),
     ),

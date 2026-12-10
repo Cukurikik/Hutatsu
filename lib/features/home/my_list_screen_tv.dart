@@ -19,7 +19,6 @@ import '../../core/playback/watch_history.dart';
 import '../../core/stremio/stremio_library_badge.dart';
 import '../../core/stremio/stremio_ref.dart';
 import '../../core/prefs/list_sort.dart';
-import 'arrange_tabs_screen.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/tracker/tracker_item_url.dart';
 import '../../l10n/l10n.dart';
@@ -32,14 +31,13 @@ import '../../core/ui/list_status_sheet.dart';
 import '../../core/ui/states.dart';
 import '../../core/ui/tracker_entry_sheet.dart';
 import '../../core/ui/tracker_badge.dart';
-import '../detail/detail_screen.dart';
 import 'cubit/my_list_cubit.dart';
 import 'cubit/tracker_list_cubit.dart';
 import 'library_filter.dart';
 import 'home_screen_tv.dart' show TvBackdropStage;
 import 'my_list_tv_panel.dart';
-import 'search_screen.dart';
 import 'tv_search/tv_glass_pill.dart';
+import 'package:hutatsu/core/routing/app_routes.dart';
 
 /// Left inset of the tabs and grid, the same as Home's rows.
 const double _kEdge = 24;
@@ -307,7 +305,7 @@ class _MyListScreenTvState extends State<MyListScreenTv> {
 
   Future<void> _openOwnItem(BuildContext context, MediaItem item) async {
     final cubit = context.read<MyListCubit>();
-    await Navigator.push(context, DetailScreen.route(item));
+    await Navigator.pushNamed<void>(context, AppRoutes.detail, arguments: DetailRouteArgs(item: item));
     cubit.reload();
   }
 
@@ -320,11 +318,7 @@ class _MyListScreenTvState extends State<MyListScreenTv> {
       _openOwnItem(context, item);
       return;
     }
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => SearchScreen(initialQuery: stub.title),
-      ),
-    );
+    Navigator.of(context).pushNamed<void>(AppRoutes.search, arguments: SearchRouteArgs(initialQuery: stub.title));
   }
 
   ListSort _sortFor({required bool isMyList}) {
@@ -346,17 +340,8 @@ class _MyListScreenTvState extends State<MyListScreenTv> {
 
   Future<void> _arrangeTabs(List<ListCategory> categories) async {
     final profileId = _cats?.profileId ?? kDefaultProfileId;
-    await Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => ArrangeTabsScreen(
-          categories: categories,
-          profileId: profileId,
-          reading:
-              sl.isRegistered<ContentModeCubit>() &&
-              sl<ContentModeCubit>().state.isReading,
-        ),
-      ),
-    );
+    await Navigator.of(context).pushNamed<void>(AppRoutes.arrangeTabs, arguments: ArrangeTabsRouteArgs(categories: categories, profileId: profileId, reading: sl.isRegistered<ContentModeCubit>() &&
+              sl<ContentModeCubit>().state.isReading));
     if (mounted) setState(() {});
   }
 

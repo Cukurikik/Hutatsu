@@ -25,11 +25,8 @@ import '../../core/ui/content_row.dart';
 import '../../core/ui/poster_card.dart';
 import '../../core/poster_source/custom_poster_prefs.dart';
 import '../../core/ui/row_skeleton.dart';
-import '../detail/detail_screen.dart';
 import '../search/browse_source_screen.dart' show canonicalTargetFor;
-import '../sources/providers_hub_screen.dart';
-import '../sources/stremio_sources_screen.dart';
-import 'see_all_screen.dart';
+import 'package:hutatsu/core/routing/app_routes.dart';
 
 /// Use the same metadata identity as source browsing, or keep source-only
 /// titles available when matching is off, slow, or uncertain.
@@ -448,26 +445,16 @@ class SourceCatalogueHomeContentState
     _openingItem = true;
     try {
       final target = await sourceCatalogueTargetFor(item);
-      if (mounted) Navigator.of(context).push(DetailScreen.route(target));
+      if (mounted) Navigator.of(context).pushNamed<void>(AppRoutes.detail, arguments: DetailRouteArgs(item: target));
     } finally {
       _openingItem = false;
     }
   }
 
   void _openSection(HomeSection section) {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => SeeAllScreen(
-          title: section.title,
-          items: section.items,
-          lazyFixedList: section.more == null && section.lazyFallback,
-          onTap: _openItem,
-          onLoadMore: section.more == null
+    Navigator.of(context).pushNamed<void>(AppRoutes.seeAll, arguments: SeeAllRouteArgs(title: section.title, items: section.items, lazyFixedList: section.more == null && section.lazyFallback, onTap: _openItem, onLoadMore: section.more == null
               ? null
-              : (page) => _repository.browseMore(section.more!, page),
-        ),
-      ),
-    );
+              : (page) => _repository.browseMore(section.more!, page)));
   }
 
   @override
@@ -613,9 +600,7 @@ class SourceCatalogueHomeContentState
           : !enabled
           ? 'Enable a catalogue addon to browse Stremio here.'
           : 'Check your enabled catalogue addons and connection.',
-      action: () => Navigator.of(context).push(
-        MaterialPageRoute<void>(builder: (_) => const StremioSourcesScreen()),
-      ),
+      action: () => Navigator.of(context).pushNamed<void>(AppRoutes.stremioSources),
       actionLabel: installed ? 'Manage addons' : 'Add addons',
     );
   }
@@ -736,5 +721,5 @@ class SourceCatalogueHomeContentState
 
   void _openSources() => Navigator.of(
     context,
-  ).push(MaterialPageRoute<void>(builder: (_) => const ProvidersHubScreen()));
+  ).pushNamed<void>(AppRoutes.providersHub);
 }

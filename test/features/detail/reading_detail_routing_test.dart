@@ -42,6 +42,7 @@ import 'package:hutatsu/core/reading/read_store.dart';
 import 'package:hutatsu/core/reading/reader_prefs.dart';
 import 'package:hutatsu/core/repository/catalogue_repository.dart';
 import 'package:hutatsu/core/repository/source_repository.dart';
+import 'package:hutatsu/core/routing/app_routes.dart';
 import 'package:hutatsu/core/supabase/supabase_service.dart';
 import 'package:hutatsu/core/tracker/tracker_hub.dart';
 import 'package:hutatsu/core/trailer/trailer_service.dart';
@@ -688,6 +689,7 @@ void main() {
         sl.registerSingleton<CatalogueRepository>(stub);
         await tester.pumpWidget(
           MaterialApp(
+            onGenerateRoute: AppRoutes.onGenerateRoute,
             home: DetailScreen(
               item: reading ? _novelItem : _animeItem,
               initialTab: 1,
@@ -711,7 +713,10 @@ void main() {
     sl.registerSingleton<SourceRepository>(stub);
     sl.registerSingleton<CatalogueRepository>(stub);
     await tester.pumpWidget(
-      const MaterialApp(home: DetailScreen(item: _animeItem, initialTab: 1)),
+      MaterialApp(
+        onGenerateRoute: AppRoutes.onGenerateRoute,
+        home: DetailScreen(item: _animeItem, initialTab: 1),
+      ),
     );
     await tester.pump();
     expect(pool.preparations, 0);
@@ -734,7 +739,10 @@ void main() {
       sl.registerSingleton<CatalogueRepository>(sl<SourceRepository>());
 
       await tester.pumpWidget(
-        const MaterialApp(home: DetailScreen(item: _novelItem, initialTab: 1)),
+        MaterialApp(
+          onGenerateRoute: AppRoutes.onGenerateRoute,
+          home: DetailScreen(item: _novelItem, initialTab: 1),
+        ),
       );
       await tester.pump(); // let the cubit's load() resolve
       await tester.pump(); // flush _maybePrefetch's post-frame callback, if any
@@ -785,7 +793,10 @@ void main() {
       );
 
       await tester.pumpWidget(
-        const MaterialApp(home: DetailScreen(item: _novelItem, initialTab: 1)),
+        MaterialApp(
+          onGenerateRoute: AppRoutes.onGenerateRoute,
+          home: DetailScreen(item: _novelItem, initialTab: 1),
+        ),
       );
       await tester.pump();
       await tester.pump();
@@ -844,7 +855,10 @@ void main() {
       sl.registerSingleton<CatalogueRepository>(sl<SourceRepository>());
 
       await tester.pumpWidget(
-        MaterialApp(home: DetailScreen(item: item, initialTab: 1)),
+        MaterialApp(
+          onGenerateRoute: AppRoutes.onGenerateRoute,
+          home: DetailScreen(item: item, initialTab: 1),
+        ),
       );
       await tester.pump();
       await tester.pump();
@@ -880,7 +894,10 @@ void main() {
       sl.registerSingleton<CatalogueRepository>(sl<SourceRepository>());
 
       await tester.pumpWidget(
-        const MaterialApp(home: DetailScreen(item: _novelItem, initialTab: 1)),
+        MaterialApp(
+          onGenerateRoute: AppRoutes.onGenerateRoute,
+          home: DetailScreen(item: _novelItem, initialTab: 1),
+        ),
       );
       await tester.pump();
       await tester.pump();
@@ -928,7 +945,10 @@ void main() {
       sl.registerSingleton<CatalogueRepository>(sl<SourceRepository>());
 
       await tester.pumpWidget(
-        const MaterialApp(home: DetailScreen(item: _animeItem, initialTab: 1)),
+        MaterialApp(
+          onGenerateRoute: AppRoutes.onGenerateRoute,
+          home: DetailScreen(item: _animeItem, initialTab: 1),
+        ),
       );
       await tester.pump();
       await tester.pump();
@@ -988,7 +1008,10 @@ void main() {
     sl.registerSingleton<CatalogueRepository>(sl<SourceRepository>());
 
     await tester.pumpWidget(
-      const MaterialApp(home: DetailScreen(item: _animeItem, initialTab: 1)),
+      MaterialApp(
+        onGenerateRoute: AppRoutes.onGenerateRoute,
+        home: DetailScreen(item: _animeItem, initialTab: 1),
+      ),
     );
     await tester.pump();
     await tester.pump();
@@ -1019,7 +1042,10 @@ void main() {
     await sl.unregister<DownloadManager>();
     sl.registerSingleton<DownloadManager>(downloads);
     await tester.pumpWidget(
-      const MaterialApp(home: DetailScreen(item: _animeItem, initialTab: 1)),
+      MaterialApp(
+        onGenerateRoute: AppRoutes.onGenerateRoute,
+        home: DetailScreen(item: _animeItem, initialTab: 1),
+      ),
     );
     await tester.pump();
     await tester.pump();
@@ -1060,7 +1086,10 @@ void main() {
       await sl.unregister<DownloadManager>();
       sl.registerSingleton<DownloadManager>(downloads);
       await tester.pumpWidget(
-        const MaterialApp(home: DetailScreen(item: _animeItem, initialTab: 1)),
+        MaterialApp(
+          onGenerateRoute: AppRoutes.onGenerateRoute,
+          home: DetailScreen(item: _animeItem, initialTab: 1),
+        ),
       );
       await tester.pump();
       await tester.pump();
@@ -1105,7 +1134,10 @@ void main() {
     await sl.unregister<DownloadManager>();
     sl.registerSingleton<DownloadManager>(downloads);
     await tester.pumpWidget(
-      const MaterialApp(home: DetailScreen(item: _animeItem, initialTab: 1)),
+      MaterialApp(
+        onGenerateRoute: AppRoutes.onGenerateRoute,
+        home: DetailScreen(item: _animeItem, initialTab: 1),
+      ),
     );
     await tester.pump();
     await tester.pump();
@@ -1147,7 +1179,10 @@ void main() {
       await sl.unregister<DownloadManager>();
       sl.registerSingleton<DownloadManager>(downloads);
       await tester.pumpWidget(
-        const MaterialApp(home: DetailScreen(item: _animeItem, initialTab: 1)),
+        MaterialApp(
+          onGenerateRoute: AppRoutes.onGenerateRoute,
+          home: DetailScreen(item: _animeItem, initialTab: 1),
+        ),
       );
       await tester.pump();
       await tester.pump();
@@ -1179,7 +1214,10 @@ void main() {
     );
     sl.registerSingleton<CatalogueRepository>(sl<SourceRepository>());
     await tester.pumpWidget(
-      const MaterialApp(home: DetailScreen(item: _animeItem, initialTab: 1)),
+      MaterialApp(
+        onGenerateRoute: AppRoutes.onGenerateRoute,
+        home: DetailScreen(item: _animeItem, initialTab: 1),
+      ),
     );
     await tester.pump();
     await tester.pump();
@@ -1211,7 +1249,10 @@ void main() {
       );
 
       await tester.pumpWidget(
-        const MaterialApp(home: DetailScreen(item: _novelItem, initialTab: 1)),
+        MaterialApp(
+          onGenerateRoute: AppRoutes.onGenerateRoute,
+          home: DetailScreen(item: _novelItem, initialTab: 1),
+        ),
       );
       await tester.pump();
       await tester.pump();
@@ -1260,7 +1301,10 @@ void main() {
       );
 
       await tester.pumpWidget(
-        const MaterialApp(home: DetailScreen(item: _novelItem, initialTab: 1)),
+        MaterialApp(
+          onGenerateRoute: AppRoutes.onGenerateRoute,
+          home: DetailScreen(item: _novelItem, initialTab: 1),
+        ),
       );
       await tester.pump();
       await tester.pump();
@@ -1297,6 +1341,7 @@ void main() {
       final observer = _RecordingNavigatorObserver();
       await tester.pumpWidget(
         MaterialApp(
+          onGenerateRoute: AppRoutes.onGenerateRoute,
           navigatorObservers: [observer],
           home: const DetailScreen(item: _animeItem, initialTab: 1),
         ),
@@ -1349,7 +1394,10 @@ void main() {
     sl.registerSingleton<SourceRepository>(repository);
     sl.registerSingleton<CatalogueRepository>(repository);
     await tester.pumpWidget(
-      const MaterialApp(home: DetailScreen(item: _animeItem, initialTab: 1)),
+      MaterialApp(
+        onGenerateRoute: AppRoutes.onGenerateRoute,
+        home: DetailScreen(item: _animeItem, initialTab: 1),
+      ),
     );
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 699));
@@ -1412,7 +1460,10 @@ void main() {
       sourceId: 'test',
     );
     await tester.pumpWidget(
-      const MaterialApp(home: DetailScreen(item: manga, initialTab: 1)),
+      MaterialApp(
+        onGenerateRoute: AppRoutes.onGenerateRoute,
+        home: DetailScreen(item: manga, initialTab: 1),
+      ),
     );
     await tester.pumpAndSettle();
 
@@ -1510,7 +1561,10 @@ void main() {
     );
     sl.registerSingleton<CatalogueRepository>(sl<SourceRepository>());
     await tester.pumpWidget(
-      const MaterialApp(home: DetailScreen(item: manga, initialTab: 1)),
+      MaterialApp(
+        onGenerateRoute: AppRoutes.onGenerateRoute,
+        home: DetailScreen(item: manga, initialTab: 1),
+      ),
     );
     await tester.pumpAndSettle();
     await tester.tap(find.byIcon(Icons.more_vert_rounded));
@@ -1549,7 +1603,10 @@ void main() {
       sl.registerSingleton<CatalogueRepository>(sl<SourceRepository>());
 
       await tester.pumpWidget(
-        const MaterialApp(home: DetailScreen(item: _novelItem, initialTab: 1)),
+        MaterialApp(
+          onGenerateRoute: AppRoutes.onGenerateRoute,
+          home: DetailScreen(item: _novelItem, initialTab: 1),
+        ),
       );
       await tester.pump();
       await tester.pump();
@@ -1599,7 +1656,10 @@ void main() {
     sl.registerSingleton<ReadStore>(store);
 
     await tester.pumpWidget(
-      const MaterialApp(home: DetailScreen(item: _novelItem, initialTab: 1)),
+      MaterialApp(
+        onGenerateRoute: AppRoutes.onGenerateRoute,
+        home: DetailScreen(item: _novelItem, initialTab: 1),
+      ),
     );
     await tester.pump();
     await tester.pump();
@@ -1636,7 +1696,10 @@ void main() {
     sl.registerSingleton<CatalogueRepository>(sl<SourceRepository>());
 
     await tester.pumpWidget(
-      const MaterialApp(home: DetailScreen(item: _novelItem, initialTab: 1)),
+      MaterialApp(
+        onGenerateRoute: AppRoutes.onGenerateRoute,
+        home: DetailScreen(item: _novelItem, initialTab: 1),
+      ),
     );
     await tester.pump();
     await tester.pump();
@@ -1668,7 +1731,10 @@ void main() {
       sl.registerSingleton<CatalogueRepository>(sl<SourceRepository>());
 
       await tester.pumpWidget(
-        const MaterialApp(home: DetailScreen(item: _novelItem, initialTab: 1)),
+        MaterialApp(
+          onGenerateRoute: AppRoutes.onGenerateRoute,
+          home: DetailScreen(item: _novelItem, initialTab: 1),
+        ),
       );
       await tester.pump();
       await tester.pump();
@@ -1702,7 +1768,10 @@ void main() {
       );
 
       await tester.pumpWidget(
-        const MaterialApp(home: DetailScreen(item: _novelItem, initialTab: 1)),
+        MaterialApp(
+          onGenerateRoute: AppRoutes.onGenerateRoute,
+          home: DetailScreen(item: _novelItem, initialTab: 1),
+        ),
       );
       await tester.pump();
       await tester.pump();
@@ -1738,7 +1807,10 @@ void main() {
       sl.registerSingleton<CatalogueRepository>(sl<SourceRepository>());
 
       await tester.pumpWidget(
-        const MaterialApp(home: DetailScreen(item: _animeItem, initialTab: 1)),
+        MaterialApp(
+          onGenerateRoute: AppRoutes.onGenerateRoute,
+          home: DetailScreen(item: _animeItem, initialTab: 1),
+        ),
       );
       await tester.pump();
       await tester.pump();

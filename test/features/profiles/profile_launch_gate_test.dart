@@ -22,6 +22,7 @@ import 'package:hutatsu/core/tv/tv_list_focusable.dart';
 import 'package:hutatsu/features/home/cubit/home_cubit.dart';
 import 'package:hutatsu/core/profiles/profile_lock_store.dart';
 import 'package:hutatsu/core/profiles/profile_lock_remote.dart';
+import 'package:hutatsu/core/routing/app_routes.dart';
 import 'package:hutatsu/features/profiles/profile_launch_gate.dart';
 import 'package:hutatsu/features/profiles/viewer_profiles_screen.dart';
 
@@ -46,7 +47,9 @@ void main() {
   });
 
   Widget app() =>
-      const MaterialApp(home: ProfileLaunchGate(child: Text('Main screen')));
+      MaterialApp(
+        onGenerateRoute: AppRoutes.onGenerateRoute,
+        home: ProfileLaunchGate(child: Text('Main screen')));
 
   testWidgets('a single profile goes straight in without asking', (
     tester,
@@ -95,13 +98,19 @@ void main() {
     GetIt.instance.registerSingleton<ViewerProfileStore>(profiles);
 
     await tester.pumpWidget(
-      const MaterialApp(home: ViewerProfilesScreen(selectionOnly: true)),
+      MaterialApp(
+        onGenerateRoute: AppRoutes.onGenerateRoute,
+        home: ViewerProfilesScreen(selectionOnly: true),
+      ),
     );
     await tester.pump();
 
     expect(find.text('Old Guest is on this phone only'), findsNothing);
     await tester.pumpWidget(
-      MaterialApp(home: ViewerProfilesScreen(onSwitchProfile: () {})),
+      MaterialApp(
+        onGenerateRoute: AppRoutes.onGenerateRoute,
+        home: ViewerProfilesScreen(onSwitchProfile: () {}),
+      ),
     );
     await tester.pumpAndSettle();
     await tester.tap(find.text('Recover Old Guest'));
@@ -141,6 +150,7 @@ void main() {
     final deferredStates = <bool>[];
     await tester.pumpWidget(
       MaterialApp(
+        onGenerateRoute: AppRoutes.onGenerateRoute,
         home: ProfileLaunchGate(
           child: _ProfileGateShellProbe(onBuild: deferredStates.add),
         ),
@@ -160,7 +170,10 @@ void main() {
     tester,
   ) async {
     await tester.pumpWidget(
-      const MaterialApp(home: ViewerProfilesScreen(selectionOnly: true)),
+      MaterialApp(
+        onGenerateRoute: AppRoutes.onGenerateRoute,
+        home: ViewerProfilesScreen(selectionOnly: true),
+      ),
     );
 
     expect(find.text("Who's watching?"), findsOneWidget);
@@ -188,7 +201,7 @@ void main() {
   testWidgets('profile manager does not add a page entrance animation', (
     tester,
   ) async {
-    await tester.pumpWidget(const MaterialApp(home: ViewerProfilesScreen()));
+    await tester.pumpWidget(MaterialApp(onGenerateRoute: AppRoutes.onGenerateRoute, home: ViewerProfilesScreen()));
 
     expect(
       find.byKey(const ValueKey('profile-manager-content-entrance')),
@@ -210,7 +223,10 @@ void main() {
     });
 
     await tester.pumpWidget(
-      const MaterialApp(home: ViewerProfilesScreen(selectionOnly: true)),
+      MaterialApp(
+        onGenerateRoute: AppRoutes.onGenerateRoute,
+        home: ViewerProfilesScreen(selectionOnly: true),
+      ),
     );
 
     expect(
@@ -248,7 +264,10 @@ void main() {
     });
 
     await tester.pumpWidget(
-      const MaterialApp(home: ViewerProfilesScreen(selectionOnly: true)),
+      MaterialApp(
+        onGenerateRoute: AppRoutes.onGenerateRoute,
+        home: ViewerProfilesScreen(selectionOnly: true),
+      ),
     );
 
     final background = tester.widget<DecoratedBox>(
@@ -340,7 +359,10 @@ void main() {
     );
 
     await tester.pumpWidget(
-      const MaterialApp(home: ViewerProfilesScreen(selectionOnly: true)),
+      MaterialApp(
+        onGenerateRoute: AppRoutes.onGenerateRoute,
+        home: ViewerProfilesScreen(selectionOnly: true),
+      ),
     );
 
     final artwork = tester.widget<Image>(
@@ -391,7 +413,10 @@ void main() {
     );
 
     await tester.pumpWidget(
-      const MaterialApp(home: ViewerProfilesScreen(selectionOnly: true)),
+      MaterialApp(
+        onGenerateRoute: AppRoutes.onGenerateRoute,
+        home: ViewerProfilesScreen(selectionOnly: true),
+      ),
     );
 
     final artwork = tester.widget<Image>(
@@ -414,6 +439,7 @@ void main() {
     var selected = false;
     await tester.pumpWidget(
       MaterialApp(
+        onGenerateRoute: AppRoutes.onGenerateRoute,
         home: ViewerProfilesScreen(
           selectionOnly: true,
           onSelected: () => selected = true,
@@ -511,6 +537,7 @@ void main() {
     var selected = false;
     await tester.pumpWidget(
       MaterialApp(
+        onGenerateRoute: AppRoutes.onGenerateRoute,
         home: ViewerProfilesScreen(
           selectionOnly: true,
           onSelected: () => selected = true,
@@ -548,7 +575,10 @@ void main() {
     });
 
     await tester.pumpWidget(
-      const MaterialApp(home: ViewerProfilesScreen(selectionOnly: true)),
+      MaterialApp(
+        onGenerateRoute: AppRoutes.onGenerateRoute,
+        home: ViewerProfilesScreen(selectionOnly: true),
+      ),
     );
 
     expect(find.text('Manage profiles'), findsOneWidget);
@@ -566,6 +596,7 @@ void main() {
     final observer = _CountingNavigatorObserver();
     await tester.pumpWidget(
       MaterialApp(
+        onGenerateRoute: AppRoutes.onGenerateRoute,
         navigatorObservers: [observer],
         home: const ViewerProfilesScreen(selectionOnly: true),
       ),
@@ -586,7 +617,10 @@ void main() {
 
   testWidgets('picker add tile opens the profile editor', (tester) async {
     await tester.pumpWidget(
-      const MaterialApp(home: ViewerProfilesScreen(selectionOnly: true)),
+      MaterialApp(
+        onGenerateRoute: AppRoutes.onGenerateRoute,
+        home: ViewerProfilesScreen(selectionOnly: true),
+      ),
     );
 
     await tester.tap(find.text('Add'));
@@ -602,7 +636,10 @@ void main() {
     GetIt.instance.registerSingleton<AppMode>(const AppMode(isTv: true));
 
     await tester.pumpWidget(
-      const MaterialApp(home: ViewerProfilesScreen(selectionOnly: true)),
+      MaterialApp(
+        onGenerateRoute: AppRoutes.onGenerateRoute,
+        home: ViewerProfilesScreen(selectionOnly: true),
+      ),
     );
 
     expect(find.byType(TvListFocusable), findsNWidgets(3));
@@ -720,7 +757,10 @@ void main() {
       }
     });
     await tester.pumpWidget(
-      const MaterialApp(home: ViewerProfilesScreen(selectionOnly: true)),
+      MaterialApp(
+        onGenerateRoute: AppRoutes.onGenerateRoute,
+        home: ViewerProfilesScreen(selectionOnly: true),
+      ),
     );
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 150));
@@ -751,6 +791,7 @@ void main() {
     final tabStates = <bool>[];
     await tester.pumpWidget(
       MaterialApp(
+        onGenerateRoute: AppRoutes.onGenerateRoute,
         home: ProfileLaunchGate(
           child: _ProfileGateShellProbe(
             onBuild: deferredStates.add,
@@ -780,6 +821,7 @@ void main() {
     await tester.runAsync(() => profiles.create('Second'));
     await tester.pumpWidget(
       MaterialApp(
+        onGenerateRoute: AppRoutes.onGenerateRoute,
         home: ProfileLaunchGate(
           child: _ProfileGateHeroProbe(profiles: profiles),
         ),
@@ -848,6 +890,7 @@ void main() {
 
       await tester.pumpWidget(
         MaterialApp(
+          onGenerateRoute: AppRoutes.onGenerateRoute,
           home: ProfileLaunchGate(
             child: _ProfileGateHeroProbe(profiles: profiles),
           ),
@@ -889,6 +932,7 @@ void main() {
     GetIt.instance.registerSingleton<ProfileLockStore>(locks);
     await tester.pumpWidget(
       MaterialApp(
+        onGenerateRoute: AppRoutes.onGenerateRoute,
         home: ProfileLaunchGate(
           child: _ProfileGateHeroProbe(profiles: profiles),
         ),
@@ -943,6 +987,7 @@ void main() {
     var selections = 0;
     await tester.pumpWidget(
       MaterialApp(
+        onGenerateRoute: AppRoutes.onGenerateRoute,
         home: ViewerProfilesScreen(
           selectionOnly: true,
           onSelected: () => selections++,
@@ -964,6 +1009,7 @@ void main() {
     });
     await tester.pumpWidget(
       MaterialApp(
+        onGenerateRoute: AppRoutes.onGenerateRoute,
         home: MediaQuery(
           data: const MediaQueryData(disableAnimations: true),
           child: const ViewerProfilesScreen(selectionOnly: true),
@@ -987,6 +1033,7 @@ void main() {
   testWidgets('manager-screen tap pops without hero flight', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
+        onGenerateRoute: AppRoutes.onGenerateRoute,
         home: Builder(
           builder: (context) => TextButton(
             onPressed: () => Navigator.of(context).push<void>(
@@ -1012,7 +1059,7 @@ void main() {
       await profiles.create('Colored');
       await profiles.update(profiles.profiles.last.id, avatar: 3);
     });
-    await tester.pumpWidget(const MaterialApp(home: ViewerProfilesScreen()));
+    await tester.pumpWidget(MaterialApp(onGenerateRoute: AppRoutes.onGenerateRoute, home: ViewerProfilesScreen()));
     await tester.pumpAndSettle();
     final id = profiles.profiles.last.id;
     final avatar = find.byKey(ValueKey('profile-tile-avatar-$id'));
@@ -1074,7 +1121,10 @@ void main() {
     });
     GetIt.instance.registerSingleton<AuthCubit>(_PhotoAuthCubit());
     await tester.pumpWidget(
-      const MaterialApp(home: ViewerProfilesScreen(selectionOnly: true)),
+      MaterialApp(
+        onGenerateRoute: AppRoutes.onGenerateRoute,
+        home: ViewerProfilesScreen(selectionOnly: true),
+      ),
     );
     await tester.pumpAndSettle();
     final defaultId = profiles.profiles.first.id;
@@ -1106,7 +1156,10 @@ void main() {
     GetIt.instance.registerSingleton<AuthCubit>(_PhotoAuthCubit());
 
     await tester.pumpWidget(
-      const MaterialApp(home: ViewerProfilesScreen(selectionOnly: true)),
+      MaterialApp(
+        onGenerateRoute: AppRoutes.onGenerateRoute,
+        home: ViewerProfilesScreen(selectionOnly: true),
+      ),
     );
     await tester.pumpAndSettle();
 
@@ -1141,7 +1194,7 @@ void main() {
     tester,
   ) async {
     GetIt.instance.registerSingleton<AuthCubit>(_PhotoAuthCubit());
-    await tester.pumpWidget(const MaterialApp(home: ViewerProfilesScreen()));
+    await tester.pumpWidget(MaterialApp(onGenerateRoute: AppRoutes.onGenerateRoute, home: ViewerProfilesScreen()));
     await tester.pumpAndSettle();
     final defaultId = profiles.profiles.first.id;
     expect(
@@ -1162,7 +1215,7 @@ void main() {
       customProfile = await profiles.create('Custom', photoUrl: photoUrl);
     });
 
-    await tester.pumpWidget(const MaterialApp(home: ViewerProfilesScreen()));
+    await tester.pumpWidget(MaterialApp(onGenerateRoute: AppRoutes.onGenerateRoute, home: ViewerProfilesScreen()));
     await tester.pumpAndSettle();
 
     final avatar = find.byKey(
@@ -1187,7 +1240,7 @@ void main() {
   testWidgets('editing a profile opens a full page and can be cancelled', (
     tester,
   ) async {
-    await tester.pumpWidget(const MaterialApp(home: ViewerProfilesScreen()));
+    await tester.pumpWidget(MaterialApp(onGenerateRoute: AppRoutes.onGenerateRoute, home: ViewerProfilesScreen()));
     await tester.pumpAndSettle();
 
     await tester.tap(find.byTooltip('Edit Home'));
@@ -1204,7 +1257,10 @@ void main() {
 
   testWidgets('picker greets the active profile', (tester) async {
     await tester.pumpWidget(
-      const MaterialApp(home: ViewerProfilesScreen(selectionOnly: true)),
+      MaterialApp(
+        onGenerateRoute: AppRoutes.onGenerateRoute,
+        home: ViewerProfilesScreen(selectionOnly: true),
+      ),
     );
     await tester.pumpAndSettle();
     expect(find.text('Ready for the next watch, Home?'), findsOneWidget);
@@ -1215,7 +1271,10 @@ void main() {
     // fake clock wedges teardown after a dialog-driven write.
     await tester.runAsync(() async {
       await tester.pumpWidget(
-        const MaterialApp(home: ViewerProfilesScreen(selectionOnly: true)),
+        MaterialApp(
+          onGenerateRoute: AppRoutes.onGenerateRoute,
+          home: ViewerProfilesScreen(selectionOnly: true),
+        ),
       );
       await tester.pumpAndSettle();
       await tester.tap(find.text('Manage profiles'));
@@ -1235,7 +1294,10 @@ void main() {
     tester,
   ) async {
     await tester.pumpWidget(
-      const MaterialApp(home: ViewerProfilesScreen(selectionOnly: true)),
+      MaterialApp(
+        onGenerateRoute: AppRoutes.onGenerateRoute,
+        home: ViewerProfilesScreen(selectionOnly: true),
+      ),
     );
     await tester.pumpAndSettle();
     await tester.tap(find.text('Manage profiles'));
@@ -1254,7 +1316,10 @@ void main() {
 
   testWidgets('picker greeting follows a rename', (tester) async {
     await tester.pumpWidget(
-      const MaterialApp(home: ViewerProfilesScreen(selectionOnly: true)),
+      MaterialApp(
+        onGenerateRoute: AppRoutes.onGenerateRoute,
+        home: ViewerProfilesScreen(selectionOnly: true),
+      ),
     );
     await tester.pumpAndSettle();
     await tester.runAsync(

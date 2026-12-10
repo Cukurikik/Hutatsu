@@ -16,6 +16,7 @@ import 'package:hutatsu/core/playback/series_groups.dart';
 import 'package:hutatsu/core/supabase/auth_user.dart';
 import 'package:hutatsu/core/tracker/tracker_hub.dart';
 import 'package:hutatsu/core/ui/poster_card.dart';
+import 'package:hutatsu/core/routing/app_routes.dart';
 import 'package:hutatsu/features/auth/auth_cubit.dart';
 import 'package:hutatsu/features/home/my_list_screen.dart';
 
@@ -147,6 +148,7 @@ void main() {
     addTearDown(categories.revision.dispose);
     await t.pumpWidget(
       MaterialApp(
+        onGenerateRoute: AppRoutes.onGenerateRoute,
         home: BlocProvider<AuthCubit>(
           create: (_) => _Auth(
             const AuthState(
@@ -179,6 +181,7 @@ void main() {
     addTearDown(t.view.reset);
     await t.pumpWidget(
       MaterialApp(
+        onGenerateRoute: AppRoutes.onGenerateRoute,
         home: BlocProvider<AuthCubit>.value(
           value: _Auth(
             const AuthState(

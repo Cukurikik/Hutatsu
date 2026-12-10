@@ -24,14 +24,13 @@ import '../../core/tv/tv_focusable.dart';
 import '../../core/tv/tv_shell_tab_scope.dart';
 import '../../core/ui/dock_visibility.dart';
 import '../auth/auth_cubit.dart';
-import '../auth/auth_screens_tv.dart';
 import '../auth/reconnect.dart';
 import '../downloads/downloads_screen.dart';
 import '../../l10n/l10n.dart';
 import '../home/cubit/home_cubit.dart';
 import '../schedule/schedule_screen.dart';
-import '../profiles/viewer_profiles_screen.dart';
 import 'root_shell.dart';
+import 'package:hutatsu/core/routing/app_routes.dart';
 
 /// Width of the TV-only navigation zone while it is focused.
 const double _kNavExpanded = 224;
@@ -633,11 +632,7 @@ class _RootShellTvState extends State<RootShellTv> with WidgetsBindingObserver {
       await safeLogout(context);
       return;
     }
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => const ViewerProfilesScreen(selectionOnly: true),
-      ),
-    );
+    await Navigator.of(context).pushNamed<void>(AppRoutes.viewerProfiles, arguments: ViewerProfilesRouteArgs(selectionOnly: true));
     if (mounted) _openRail();
   }
 
@@ -661,9 +656,7 @@ class _RootShellTvState extends State<RootShellTv> with WidgetsBindingObserver {
           if (auth.isLoggedIn) {
             _confirmProfileSwitch();
           } else {
-            Navigator.of(context).push(
-              MaterialPageRoute<void>(builder: (_) => const LoginScreenTv()),
-            );
+            Navigator.of(context).pushNamed<void>(AppRoutes.loginTv);
           }
         },
         builder: (focused) => SizedBox(

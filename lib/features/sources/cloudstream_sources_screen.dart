@@ -26,6 +26,7 @@ import 'sources_search_field.dart';
 import 'sources_ui.dart';
 import '../../core/ui/app_dialog.dart';
 import '../../l10n/l10n.dart';
+import 'package:hutatsu/core/routing/app_routes.dart';
 
 part 'cloudstream_sources_screen_phone.dart';
 part 'cloudstream_sources_screen_tv.dart';

@@ -459,15 +459,7 @@ class _CsScreenSourceRowState extends State<_CsScreenSourceRow> {
               tooltip: context.l10n.sourceSettings,
               icon: const Icon(Icons.tune_rounded, size: 20),
               color: AppColors.textSecondary,
-              onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (_) => SourceSettingsScreen(
-                    sourceId: source.sourceId,
-                    repoUrl: '',
-                    displayName: source.displayName,
-                  ),
-                ),
-              ),
+              onPressed: () => Navigator.of(context).pushNamed<void>(AppRoutes.sourceSettings, arguments: SourceSettingsRouteArgs(sourceId: source.sourceId, repoUrl: '', displayName: source.displayName)),
             ),
             IconButton(
               tooltip: context.l10n.uninstall,

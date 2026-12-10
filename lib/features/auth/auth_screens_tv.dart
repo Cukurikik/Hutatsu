@@ -8,9 +8,9 @@ import '../../core/tv/tv_back_button.dart';
 import '../../core/tv/tv_focusable.dart';
 import '../../core/tv/tv_text_field.dart';
 import 'auth_cubit.dart';
-import 'tv_pair_screen.dart';
 import '../../l10n/l10n.dart';
 import '../../l10n/ui_strings.dart';
+import 'package:hutatsu/core/routing/app_routes.dart';
 
 /// Puts [TvBackButton] in layout flow so D-pad up from the first field can
 /// reach it. Overlaying Back on the form made it unreachable.
@@ -191,11 +191,7 @@ class _LoginScreenTvState extends State<LoginScreenTv> {
               // Sign in without typing: pair with the already-signed-in phone.
               TvFocusable(
                 onTap: () async {
-                  final paired = await Navigator.of(context).push<bool>(
-                    MaterialPageRoute<bool>(
-                      builder: (_) => const TvPairScreen(),
-                    ),
-                  );
+                  final paired = await Navigator.of(context).pushNamed<bool>(AppRoutes.tvPair);
                   // Paired via phone → the TV is signed in now; pop this login
                   // screen too so we land straight back in the app instead of
                   // lingering on the form.
@@ -226,9 +222,7 @@ class _LoginScreenTvState extends State<LoginScreenTv> {
 
               const SizedBox(height: 8),
               TvFocusable(
-                onTap: () => Navigator.of(context).pushReplacement(
-                  MaterialPageRoute(builder: (_) => const SignupScreenTv()),
-                ),
+                onTap: () => Navigator.of(context).pushReplacementNamed<void, void>(AppRoutes.signupTv),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(vertical: 12),
                   child: Text.rich(
@@ -428,9 +422,7 @@ class _SignupScreenTvState extends State<SignupScreenTv> {
 
               const SizedBox(height: 16),
               TvFocusable(
-                onTap: () => Navigator.of(context).pushReplacement(
-                  MaterialPageRoute(builder: (_) => const LoginScreenTv()),
-                ),
+                onTap: () => Navigator.of(context).pushReplacementNamed<void, void>(AppRoutes.loginTv),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(vertical: 12),
                   child: Text.rich(
