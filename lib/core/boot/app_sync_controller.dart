@@ -198,11 +198,18 @@ class HutatsuAppSyncController {
       if (!isCurrentUser() || sl<ViewerProfileStore>().activeId != profileId) {
         return;
       }
+      // Bounded like the seed (8s) and pull (6s) phases above: a retry
+      // replays queued writes with one RPC per entry, and on a blackholed
+      // network those RPCs never answer — without a timeout the retry
+      // traps boot sync until the 45s watchdog. 6s matches the pull
+      // phase: the same post-seed cloud round-trips over the same stores.
+      // A timed-out retry is logged by the catch below, and the entries
+      // stay queued for the next resume retry.
       await Future.wait([
         sl<MyListStore>().retryPending(),
         sl<WatchHistory>().retryPending(),
         sl<ReadHistory>().retryPending(),
-      ]);
+      ]).timeout(const Duration(seconds: 6));
     } catch (error, stack) {
       ErrorReporting.logError(error, stack);
     } finally {

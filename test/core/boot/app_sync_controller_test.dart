@@ -2,6 +2,8 @@
 // Unit tests for HutatsuAppSyncController in isolation: fakes registered in
 // the GetIt container (the repo's DI pattern), no widget needed.
 
+import 'dart:async';
+
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/boot/app_sync_controller.dart';
@@ -87,9 +89,14 @@ class _FakeMyListStore implements MyListStore {
   @override
   Future<void> pullFromCloud({String? forProfileId}) async => calls.add('pull');
 
+  bool hangOnRetry = false;
+  bool retryStarted = false;
+
   @override
   Future<void> retryPending() async {
     if (throwOnRetry) throw StateError('retry failed');
+    retryStarted = true;
+    if (hangOnRetry) return Completer<void>().future;
     calls.add('retry');
   }
 
@@ -452,6 +459,38 @@ void main() {
       sl.registerSingleton<ViewerProfileStore>(_FakeViewerProfileStore());
       await controller.syncBootCloud(bootOffline: false, isAlive: () => true);
     });
+
+    test(
+      'a hanging retry does not trap boot sync (ronde 16)',
+      () async {
+        // Ronde 12 audit, dugaan #4: the retry phase of syncBootCloud had
+        // no timeout, unlike seed (8s) / pull (6s). On a blackholed network
+        // a store's retryPending can hang forever (its RPC never answers),
+        // trapping boot sync until the 45s watchdog fires BootErrorScreen.
+        // The retry phase must be bounded like the phases around it: a
+        // hung retry is logged and boot proceeds, and the entries stay
+        // queued for the next resume retry.
+        final myList = _FakeMyListStore()..hangOnRetry = true;
+        registerStores(
+          authState: _authed(),
+          myList: myList,
+          history: _FakeWatchHistory(),
+          reading: _FakeReadHistory(),
+          categories: _FakeCategoryStore(),
+          groups: _FakeSeriesGroupStore(),
+        );
+        final stopwatch = Stopwatch()..start();
+        await controller.syncBootCloud(bootOffline: false, isAlive: () => true);
+        stopwatch.stop();
+        expect(myList.retryStarted, isTrue);
+        expect(myList.calls, [
+          'seed',
+          'pullStale:${HutatsuAppSyncController.syncFreshness}',
+        ]);
+        expect(stopwatch.elapsed, lessThan(const Duration(seconds: 15)));
+      },
+      timeout: const Timeout(Duration(seconds: 15)),
+    );
   });
 
   group('syncLibrary / syncOnResume', () {
