@@ -251,16 +251,25 @@ class _AniSourceRowState extends State<_AniSourceRow> {
   }
 
   Future<void> _applyUpdate(AniyomiUpdate update) async {
-    final l10n = context.l10n;
+    // Re-read after awaits below: the locale may have changed meanwhile.
+    var l10n = context.l10n;
     final messenger = ScaffoldMessenger.of(context);
     setState(() => _busy = true);
     try {
       final apply = widget.applyUpdateFn ?? _defaultApplyUpdate;
       await apply(update);
+      // Re-read after the await: the locale may have changed meanwhile.
+      if (mounted) {
+        l10n = context.l10n;
+      }
       messenger
         ..clearSnackBars()
         ..showSnackBar(SnackBar(content: Text(l10n.updatedName(update.name))));
     } catch (e) {
+    // Re-read after the await: the locale may have changed meanwhile.
+    if (mounted) {
+      l10n = context.l10n;
+    }
       messenger
         ..clearSnackBars()
         ..showSnackBar(SnackBar(content: Text(l10n.updateFailed('$e'))));

@@ -1175,9 +1175,14 @@ class _DetailViewState extends State<_DetailView>
         detail.type == ProviderType.manga || detail.type == ProviderType.novel;
     // Read before the first await: nothing below needs a fresh BuildContext,
     // and grabbing it up front avoids holding context across the async gaps.
-    final l10n = context.l10n;
+    // Re-read after awaits below: the locale may have changed meanwhile.
+    var l10n = context.l10n;
     if (_subscribed) {
       await store.remove(item.sourceId, item.url);
+      // Re-read after the await: the locale may have changed meanwhile.
+      if (mounted) {
+        l10n = context.l10n;
+      }
       _snack(l10n.notificationsOffFor(item.title));
     } else {
       await store.add(
@@ -1198,6 +1203,10 @@ class _DetailViewState extends State<_DetailView>
         ),
       );
       await NotificationService.instance.init(); // ask for permission now
+      // Re-read after the await: the locale may have changed meanwhile.
+      if (mounted) {
+        l10n = context.l10n;
+      }
       _snack(
         await NotificationService.instance.canShowAlerts
             ? reading

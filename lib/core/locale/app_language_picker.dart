@@ -21,7 +21,6 @@ String appLanguageValueLabel(BuildContext context) {
 
 /// Phone: bottom sheet with System (auto) + fixed locale list.
 Future<void> pickAppLanguagePhone(BuildContext context) async {
-  final l10n = context.l10n;
   final device = View.of(context).platformDispatcher.locale;
   final current = LocaleController.tag;
 
@@ -36,7 +35,7 @@ Future<void> pickAppLanguagePhone(BuildContext context) async {
       borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
     ),
     builder: (ctx) {
-      final systemSubtitle = l10n.appLanguageSystemSubtitle(
+      final systemSubtitle = ctx.l10n.appLanguageSystemSubtitle(
         LocaleController.nativeNameForDevice(device),
       );
       return SafeArea(
@@ -56,7 +55,7 @@ Future<void> pickAppLanguagePhone(BuildContext context) async {
               padding: const EdgeInsets.fromLTRB(20, 4, 20, 4),
               child: Align(
                 alignment: AlignmentDirectional.centerStart,
-                child: Text(l10n.appLanguage, style: AppText.headline),
+                child: Text(ctx.l10n.appLanguage, style: AppText.headline),
               ),
             ),
             const Divider(color: AppColors.hairline, height: 1),
@@ -66,7 +65,7 @@ Future<void> pickAppLanguagePhone(BuildContext context) async {
                 padding: EdgeInsets.zero,
                 children: [
                   ListTile(
-                    title: Text(l10n.appLanguageSystem, style: AppText.body),
+                    title: Text(ctx.l10n.appLanguageSystem, style: AppText.body),
                     subtitle: Text(systemSubtitle, style: AppText.caption),
                     trailing: current == LocaleController.systemTag
                         ? Icon(Icons.check_rounded, color: AppColors.accent)
@@ -129,7 +128,7 @@ Future<void> pickAppLanguageTv(BuildContext context) async {
               Padding(
                 padding: const EdgeInsets.fromLTRB(24, 20, 24, 12),
                 child: Text(
-                  l10n.appLanguage,
+                  ctx.l10n.appLanguage,
                   style: AppText.title.copyWith(color: AppColors.textPrimary),
                 ),
               ),
@@ -163,7 +162,7 @@ Future<void> pickAppLanguageTv(BuildContext context) async {
                                               CrossAxisAlignment.start,
                                           children: [
                                             Text(
-                                              l10n.appLanguageSystem,
+                                              ctx.l10n.appLanguageSystem,
                                               style: AppText.headline,
                                             ),
                                             Text(

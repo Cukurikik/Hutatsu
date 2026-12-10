@@ -314,4 +314,33 @@ void main() {
       expect(sl.isRegistered<MetadataRepository>(), isFalse);
     });
   });
+
+  group('locator use goes through sl, never GetIt directly', () {
+    test('no GetIt.instance / GetIt.I call site outside the sl definition',
+        () {
+      // Ronde 10: the last direct uses were unified to `sl`. The only
+      // remaining occurrences are the definition itself in injector.dart
+      // and two /// doc lines describing the fallback in prose.
+      final offenders = <String>[];
+      final pattern = RegExp(r'GetIt\.(instance|I)\b');
+      for (final entity in Directory('lib').listSync(recursive: true)) {
+        if (entity is! File || !entity.path.endsWith('.dart')) continue;
+        final lines = entity.readAsStringSync().split('\n');
+        for (var i = 0; i < lines.length; i++) {
+          final line = lines[i];
+          if (!pattern.hasMatch(line)) continue;
+          final trimmed = line.trimLeft();
+          if (trimmed.startsWith('///') || trimmed.startsWith('//')) {
+            continue;
+          }
+          if (entity.path.endsWith('lib/core/di/injector.dart') &&
+              line.contains('final GetIt sl = GetIt.instance;')) {
+            continue;
+          }
+          offenders.add('${entity.path}:${i + 1}: ${line.trim()}');
+        }
+      }
+      expect(offenders, isEmpty, reason: offenders.join('\n'));
+    });
+  });
 }

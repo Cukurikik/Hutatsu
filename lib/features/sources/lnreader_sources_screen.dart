@@ -878,7 +878,8 @@ class _LnReaderSourceRowState extends State<_LnReaderSourceRow> {
   bool _busy = false;
 
   Future<void> _install() async {
-    final l10n = context.l10n;
+    // Re-read after awaits below: the locale may have changed meanwhile.
+    var l10n = context.l10n;
     final messenger = ScaffoldMessenger.of(context);
     setState(() => _busy = true);
     try {
@@ -887,6 +888,10 @@ class _LnReaderSourceRowState extends State<_LnReaderSourceRow> {
       // given id wins, whichever repo it came from. Acceptable: it just
       // overwrites the stored JS, never crashes.
       await sl<LnReaderManager>().install(widget.meta);
+      // Re-read after the await: the locale may have changed meanwhile.
+      if (mounted) {
+        l10n = context.l10n;
+      }
       widget.onChanged();
       messenger
         ..clearSnackBars()
@@ -894,6 +899,10 @@ class _LnReaderSourceRowState extends State<_LnReaderSourceRow> {
           SnackBar(content: Text(l10n.installedName(widget.meta.name))),
         );
     } catch (e) {
+    // Re-read after the await: the locale may have changed meanwhile.
+    if (mounted) {
+      l10n = context.l10n;
+    }
       messenger
         ..clearSnackBars()
         ..showSnackBar(
@@ -913,11 +922,16 @@ class _LnReaderSourceRowState extends State<_LnReaderSourceRow> {
   // than Mihon/Aniyomi and doesn't ask for one. Add if novel-source
   // uninstalls turn out to be a common misfire.
   Future<void> _remove() async {
-    final l10n = context.l10n;
+    // Re-read after awaits below: the locale may have changed meanwhile.
+    var l10n = context.l10n;
     final messenger = ScaffoldMessenger.of(context);
     setState(() => _busy = true);
     try {
       await sl<LnReaderManager>().uninstall(widget.meta.id);
+      // Re-read after the await: the locale may have changed meanwhile.
+      if (mounted) {
+        l10n = context.l10n;
+      }
       widget.onChanged();
       messenger
         ..clearSnackBars()
@@ -925,6 +939,10 @@ class _LnReaderSourceRowState extends State<_LnReaderSourceRow> {
           SnackBar(content: Text(l10n.removedName(widget.meta.name))),
         );
     } catch (e) {
+    // Re-read after the await: the locale may have changed meanwhile.
+    if (mounted) {
+      l10n = context.l10n;
+    }
       messenger
         ..clearSnackBars()
         ..showSnackBar(

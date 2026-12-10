@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -373,4 +374,164 @@ void main() {
       expect(csRepoUrlIsInstalled(repos, resolved), isFalse);
     });
   });
+
+  group('default short-code probe retry (no network)', () {
+    test('a failed retry still reports the original lookup failure',
+        () async {
+      // Drives the REAL _probeShortcode through HttpOverrides: the first
+      // cutt.ly request fails, the Cloudflare DoH lookup answers, the
+      // retry fails differently. The failure reported must be the
+      // ORIGINAL one, not the retry's (ronde 6 LOW-2). A bare `rethrow`
+      // in the inner catch would surface the retry's SocketException
+      // ('network error') instead and fail this test.
+      final client = _ScriptedHttpClient([
+        // First cutt.ly request: the blocked DNS lookup.
+        () async => throw TimeoutException('slow'),
+        // Cloudflare DoH lookup answers with an address.
+        () async => _FakeRequest(
+          _FakeResponse(
+            HttpStatus.ok,
+            utf8.encode('{"Answer":[{"type":1,"data":"1.2.3.4"}]}'),
+          ),
+        ),
+        // Retry against the DoH address fails differently.
+        () async => throw const SocketException('retry blocked'),
+      ]);
+      await HttpOverrides.runWithHttpOverrides(
+        () async {
+          await expectLater(
+            resolveCsRepoUrl('examplecode'),
+            throwsA(
+              isA<CsRepoShortcodeException>().having(
+                (e) => e.reason,
+                'reason',
+                'the lookup timed out',
+              ),
+            ),
+          );
+        },
+        _ScriptedHttpOverrides(client),
+      );
+      expect(client.calls, 3);
+    });
+
+    test('py.md has no DoH fallback: the first failure is reported at once',
+        () async {
+      final client = _ScriptedHttpClient([
+        () async => throw const SocketException('offline'),
+      ]);
+      await HttpOverrides.runWithHttpOverrides(
+        () async {
+          await expectLater(
+            resolveCsRepoUrl('!somecode'),
+            throwsA(
+              isA<CsRepoShortcodeException>().having(
+                (e) => e.reason,
+                'reason',
+                'network error',
+              ),
+            ),
+          );
+        },
+        _ScriptedHttpOverrides(client),
+      );
+      // No second call: no DoH lookup was attempted for py.md.
+      expect(client.calls, 1);
+    });
+  });
+}
+
+/// Scripted [HttpClient]: each `getUrl` runs the next scripted step.
+/// Steps that return a request get a canned response; steps that throw
+/// simulate the network failing at that point.
+class _ScriptedHttpClient implements HttpClient {
+  _ScriptedHttpClient(this._steps);
+
+  final List<Future<HttpClientRequest> Function()> _steps;
+  var calls = 0;
+
+  @override
+  Future<HttpClientRequest> getUrl(Uri url) => _steps[calls++]();
+
+  @override
+  set connectionTimeout(Duration? value) {}
+
+  @override
+  set userAgent(String? value) {}
+
+  @override
+  set connectionFactory(
+    Future<ConnectionTask<Socket>> Function(Uri url, String? proxyHost, int? proxyPort)?
+    factory,
+  ) {}
+
+  @override
+  void close({bool force = false}) {}
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _ScriptedHttpOverrides extends HttpOverrides {
+  _ScriptedHttpOverrides(this._client);
+
+  final HttpClient _client;
+
+  @override
+  HttpClient createHttpClient(SecurityContext? context) => _client;
+}
+
+class _FakeHeaders implements HttpHeaders {
+  // The only header call the probe code makes. A noSuchMethod fallback
+  // cannot serve it: the call carries a named argument, so the dispatch
+  // fails before noSuchMethod can answer.
+  @override
+  void set(String name, Object value, {bool preserveHeaderCase = false}) {}
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _FakeRequest implements HttpClientRequest {
+  _FakeRequest(this._response);
+
+  final HttpClientResponse _response;
+
+  @override
+  final HttpHeaders headers = _FakeHeaders();
+
+  @override
+  bool followRedirects = true;
+
+  @override
+  Future<HttpClientResponse> close() async => _response;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _FakeResponse extends Stream<List<int>> implements HttpClientResponse {
+  _FakeResponse(this.statusCode, List<int> body) : _body = Stream.value(body);
+
+  final Stream<List<int>> _body;
+
+  @override
+  final int statusCode;
+
+  @override
+  StreamSubscription<List<int>> listen(
+    void Function(List<int> event)? onData, {
+    Function? onError,
+    void Function()? onDone,
+    bool? cancelOnError,
+  }) =>
+      _body.listen(
+        onData,
+        onError: onError,
+        onDone: onDone,
+        cancelOnError: cancelOnError,
+      );
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }

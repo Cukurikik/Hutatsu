@@ -165,9 +165,10 @@ class BootProgressController extends ValueNotifier<BootProgress> {
   Completer<BootDecision>? _decisionCompleter;
   /// Stage the current waiter (if any) is asking about.
   BootStage? _awaitingStage;
-  BootDecision? _stashedDecision;
-  /// Stage the stashed decision was tapped for.
-  BootStage? _stashedStage;
+  /// Decisions tapped before any waiter asked for their stage, one slot
+  /// per stage: a second tap for another stage must not overwrite the
+  /// first (the single-slot stash of ronde 5 did exactly that).
+  final Map<BootStage, BootDecision> _stashedDecisions = {};
 
   void markRunning(BootStage stage) {
     value = value.copyWith(current: stage);
@@ -216,10 +217,8 @@ class BootProgressController extends ValueNotifier<BootProgress> {
   /// not be consumed as the decision for this stage. It stays stashed,
   /// tagged with its own stage, for a later wait for that stage.
   Future<BootDecision> waitForDecision(BootStage stage) {
-    final stashed = _stashedDecision;
-    if (stashed != null && _stashedStage == stage) {
-      _stashedDecision = null;
-      _stashedStage = null;
+    final stashed = _stashedDecisions.remove(stage);
+    if (stashed != null) {
       return Future.value(stashed);
     }
     final completer = Completer<BootDecision>();
@@ -248,9 +247,9 @@ class BootProgressController extends ValueNotifier<BootProgress> {
     } else {
       // Nobody is waiting for this stage (yet, or the waiter is asking
       // about another stage): stash it tagged, so only a later wait for
-      // the same stage consumes it.
-      _stashedDecision = decision;
-      _stashedStage = stage;
+      // the same stage consumes it. Per-stage slots, so a tap for another
+      // stage never overwrites this one.
+      _stashedDecisions[stage] = decision;
     }
   }
 }

@@ -37,12 +37,11 @@ class _MangaTranslationAppearanceSheetState
   Future<void> _pickColor({required bool textColor}) async {
     final initialColor = textColor ? _textColor : _backgroundColor;
     var pickedColor = initialColor;
-    final l10n = context.l10n;
     final result = await showDialog<Color>(
       context: context,
       builder: (dialogContext) => AlertDialog(
         backgroundColor: AppColors.surface,
-        title: Text(l10n.customColour, style: AppText.headline),
+        title: Text(dialogContext.l10n.customColour, style: AppText.headline),
         content: SingleChildScrollView(
           child: ColorPicker(
             pickerColor: initialColor,
@@ -58,13 +57,13 @@ class _MangaTranslationAppearanceSheetState
           TextButton(
             onPressed: () => Navigator.pop(dialogContext),
             child: Text(
-              l10n.cancel,
+              dialogContext.l10n.cancel,
               style: TextStyle(color: AppColors.textSecondary),
             ),
           ),
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, pickedColor),
-            child: Text(l10n.apply, style: TextStyle(color: AppColors.accent)),
+            child: Text(dialogContext.l10n.apply, style: TextStyle(color: AppColors.accent)),
           ),
         ],
       ),

@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:equatable/equatable.dart';
 import 'package:flutter/foundation.dart' show debugPrint, ValueNotifier;
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:get_it/get_it.dart';
 
 import '../../../core/anilist/anilist_network_policy.dart';
 import '../../../core/app_mode.dart';
@@ -31,7 +30,7 @@ import 'home_cache.dart';
 import 'home_rows_composer.dart';
 import 'tracker_home_rows.dart';
 
-final _sl = GetIt.instance;
+final _sl = sl;
 
 /// Immutable view-state for the Home screen. The rows are CloudStream-style:
 /// the active provider decides what sections exist (and what they're named),

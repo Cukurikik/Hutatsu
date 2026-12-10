@@ -7,9 +7,9 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
-import 'package:get_it/get_it.dart';
 import 'package:hive/hive.dart';
 
+import '../di/injector.dart';
 import '../models/episode.dart';
 import '../models/home_section.dart';
 import '../models/media_detail.dart';
@@ -1815,8 +1815,8 @@ class CloudStreamManager extends ChangeNotifier {
       if (n.isNotEmpty) nameCounts[n] = (nameCounts[n] ?? 0) + 1;
     }
     final isTv =
-        GetIt.instance.isRegistered<AppMode>() &&
-        GetIt.instance<AppMode>().isTv;
+        sl.isRegistered<AppMode>() &&
+        sl<AppMode>().isTv;
     for (final m in entries) {
       final name = (m['name'] ?? '').toString();
       if (name.isEmpty) continue;

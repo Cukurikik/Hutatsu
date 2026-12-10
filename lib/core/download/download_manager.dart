@@ -7,11 +7,11 @@ import 'package:background_downloader/background_downloader.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
-import 'package:get_it/get_it.dart';
 import 'package:hive/hive.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:permission_handler/permission_handler.dart';
 
+import '../di/injector.dart';
 import '../logging/app_logger.dart';
 import '../models/episode.dart';
 import '../models/video_source.dart';
@@ -678,13 +678,13 @@ class DownloadManager extends ChangeNotifier {
     if (!ZmodeIds.isZ(rec.episodeUrl)) {
       return false; // only the catalogue sweeps
     }
-    if (!GetIt.I.isRegistered<MetadataRepository>()) return false;
+    if (!sl.isRegistered<MetadataRepository>()) return false;
     if (_sweeping.contains(rec.id)) {
       return false; // already looking for this one
     }
     _sweeping.add(rec.id);
     try {
-      final next = await GetIt.I<MetadataRepository>().sourcesWhere(
+      final next = await sl<MetadataRepository>().sourcesWhere(
         rec.episodeUrl,
         (streams) => sourcesForDownloadCategory(
           streams,

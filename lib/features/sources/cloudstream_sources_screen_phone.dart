@@ -209,7 +209,8 @@ class _CsReposTab extends StatelessWidget {
 /// building one here and disposing it right after the await crashes the exit
 /// animation.
 Future<void> _showAddCsRepoDialog(BuildContext context) async {
-  final l10n = context.l10n;
+  // Re-read after awaits below: the locale may have changed meanwhile.
+  var l10n = context.l10n;
   final url = await showDialog<String>(
     context: context,
     builder: (_) => const _CsScreenAddRepoDialog(),
@@ -219,6 +220,10 @@ Future<void> _showAddCsRepoDialog(BuildContext context) async {
   final messenger = ScaffoldMessenger.of(context);
   try {
     final count = await sl<CloudStreamManager>().addRepo(url);
+    // Re-read after the await: the locale may have changed meanwhile.
+    if (context.mounted) {
+      l10n = context.l10n;
+    }
     messenger
       ..clearSnackBars()
       ..showSnackBar(
@@ -235,6 +240,10 @@ Future<void> _showAddCsRepoDialog(BuildContext context) async {
       ..clearSnackBars()
       ..showSnackBar(SnackBar(content: Text('$e')));
   } catch (e) {
+  // Re-read after the await: the locale may have changed meanwhile.
+  if (context.mounted) {
+    l10n = context.l10n;
+  }
     messenger
       ..clearSnackBars()
       ..showSnackBar(
@@ -481,7 +490,8 @@ Future<void> _uninstallCsPlugin(
   String repoUrl,
 ) async {
   final messenger = ScaffoldMessenger.of(context);
-  final l10n = context.l10n;
+  // Re-read after awaits below: the locale may have changed meanwhile.
+  var l10n = context.l10n;
   final ok = await AppDialog.confirm(
     context,
     title: l10n.uninstallNameQuestion(plugin.name),
@@ -490,6 +500,8 @@ Future<void> _uninstallCsPlugin(
     destructive: true,
   );
   if (ok != true || !context.mounted) return;
+  // Re-read after the await: the locale may have changed meanwhile.
+  l10n = context.l10n;
   final successMessage = l10n.uninstalledName(plugin.name);
   try {
     await sl<CloudStreamManager>().uninstallPlugin(plugin, repoUrl: repoUrl);
@@ -499,6 +511,8 @@ Future<void> _uninstallCsPlugin(
       ..showSnackBar(SnackBar(content: Text(successMessage)));
   } catch (e) {
     if (!context.mounted || !messenger.mounted) return;
+  // Re-read after the await: the locale may have changed meanwhile.
+  l10n = context.l10n;
     messenger
       ..clearSnackBars()
       ..showSnackBar(SnackBar(content: Text(l10n.uninstallFailed('$e'))));
@@ -516,7 +530,8 @@ Future<void> _confirmDeleteCsRepo(
   BuildContext context,
   CsRepoGroup group,
 ) async {
-  final l10n = context.l10n;
+  // Re-read after awaits below: the locale may have changed meanwhile.
+  var l10n = context.l10n;
   final messenger = ScaffoldMessenger.of(context);
   final ok = await AppDialog.confirm(
     context,
@@ -527,6 +542,10 @@ Future<void> _confirmDeleteCsRepo(
   );
   if (ok != true) return;
   await sl<CloudStreamManager>().deleteRepo(group.url);
+  // Re-read after the await: the locale may have changed meanwhile.
+  if (context.mounted) {
+    l10n = context.l10n;
+  }
   messenger
     ..clearSnackBars()
     ..showSnackBar(SnackBar(content: Text(l10n.removed)));
@@ -537,13 +556,18 @@ Future<void> _confirmDeleteCsRepo(
 /// updates are available; the accent badge + per-plugin context.l10n.update buttons then
 /// appear.
 Future<void> _checkCsUpdates(BuildContext context, CsRepoGroup group) async {
-  final l10n = context.l10n;
+  // Re-read after awaits below: the locale may have changed meanwhile.
+  var l10n = context.l10n;
   final messenger = ScaffoldMessenger.of(context);
   messenger
     ..clearSnackBars()
     ..showSnackBar(SnackBar(content: Text(context.l10n.checkingForUpdates)));
   try {
     final updates = await sl<CloudStreamManager>().checkRepoUpdates(group.url);
+    // Re-read after the await: the locale may have changed meanwhile.
+    if (context.mounted) {
+      l10n = context.l10n;
+    }
     messenger
       ..hideCurrentSnackBar()
       ..showSnackBar(
@@ -556,6 +580,10 @@ Future<void> _checkCsUpdates(BuildContext context, CsRepoGroup group) async {
         ),
       );
   } catch (e) {
+  // Re-read after the await: the locale may have changed meanwhile.
+  if (context.mounted) {
+    l10n = context.l10n;
+  }
     messenger
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(content: Text(l10n.checkFailed('$e'))));
@@ -568,13 +596,18 @@ Future<void> _applyCsRepoUpdates(
   BuildContext context,
   CsRepoGroup group,
 ) async {
-  final l10n = context.l10n;
+  // Re-read after awaits below: the locale may have changed meanwhile.
+  var l10n = context.l10n;
   final messenger = ScaffoldMessenger.of(context);
   messenger
     ..clearSnackBars()
     ..showSnackBar(SnackBar(content: Text(context.l10n.updating)));
   try {
     final count = await sl<CloudStreamManager>().updateRepo(group.url);
+    // Re-read after the await: the locale may have changed meanwhile.
+    if (context.mounted) {
+      l10n = context.l10n;
+    }
     messenger
       ..hideCurrentSnackBar()
       ..showSnackBar(
@@ -587,6 +620,10 @@ Future<void> _applyCsRepoUpdates(
         ),
       );
   } catch (e) {
+  // Re-read after the await: the locale may have changed meanwhile.
+  if (context.mounted) {
+    l10n = context.l10n;
+  }
     messenger
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(content: Text(l10n.updateFailed('$e'))));
@@ -951,7 +988,8 @@ class _CsScreenPluginRowState extends State<_CsScreenPluginRow> {
   }
 
   Future<void> _install() async {
-    final l10n = context.l10n;
+    // Re-read after awaits below: the locale may have changed meanwhile.
+    var l10n = context.l10n;
     final messenger = ScaffoldMessenger.of(context);
     setState(() => _busy = true);
     try {
@@ -959,6 +997,10 @@ class _CsScreenPluginRowState extends State<_CsScreenPluginRow> {
         widget.plugin,
         repoUrl: widget.repoUrl,
       );
+      // Re-read after the await: the locale may have changed meanwhile.
+      if (mounted) {
+        l10n = context.l10n;
+      }
       messenger
         ..clearSnackBars()
         ..showSnackBar(
@@ -967,6 +1009,10 @@ class _CsScreenPluginRowState extends State<_CsScreenPluginRow> {
           ),
         );
     } catch (e) {
+    // Re-read after the await: the locale may have changed meanwhile.
+    if (mounted) {
+      l10n = context.l10n;
+    }
       messenger
         ..clearSnackBars()
         ..showSnackBar(
@@ -978,7 +1024,8 @@ class _CsScreenPluginRowState extends State<_CsScreenPluginRow> {
   }
 
   Future<void> _update() async {
-    final l10n = context.l10n;
+    // Re-read after awaits below: the locale may have changed meanwhile.
+    var l10n = context.l10n;
     final update = widget.update;
     if (update == null) return;
     final messenger = ScaffoldMessenger.of(context);
@@ -988,12 +1035,20 @@ class _CsScreenPluginRowState extends State<_CsScreenPluginRow> {
         update,
         repoUrl: widget.repoUrl,
       );
+      // Re-read after the await: the locale may have changed meanwhile.
+      if (mounted) {
+        l10n = context.l10n;
+      }
       messenger
         ..clearSnackBars()
         ..showSnackBar(
           SnackBar(content: Text(l10n.updatedName(widget.plugin.name))),
         );
     } catch (e) {
+    // Re-read after the await: the locale may have changed meanwhile.
+    if (mounted) {
+      l10n = context.l10n;
+    }
       messenger
         ..clearSnackBars()
         ..showSnackBar(

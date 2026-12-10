@@ -102,7 +102,8 @@ class _VoiceSheetState extends State<_VoiceSheet> {
   };
 
   Future<void> _use(String id) async {
-    final l10n = context.l10n;
+    // Re-read after awaits below: the locale may have changed meanwhile.
+    var l10n = context.l10n;
     final messenger = ScaffoldMessenger.of(context);
     final navigator = Navigator.of(context);
     final cubit = widget.cubit;
@@ -112,6 +113,10 @@ class _VoiceSheetState extends State<_VoiceSheet> {
     if (cubit.isClosed || cubit.state.stopped) return;
     final used = await widget.voice.useVoice(id);
     await sl<ReaderPrefs>().setNovelVoice(used);
+    // Re-read after the await: the locale may have changed meanwhile.
+    if (mounted) {
+      l10n = context.l10n;
+    }
     if (used != id) {
       messenger.showSnackBar(SnackBar(content: Text(l10n.ttsVoiceUnavailable)));
     }
@@ -122,7 +127,8 @@ class _VoiceSheetState extends State<_VoiceSheet> {
   Future<void> _tap(PiperVoice v) async {
     if (_downloads.busy || _starting != null) return;
     if (!_ready.contains(v.id)) {
-      final l10n = context.l10n;
+      // Re-read after awaits below: the locale may have changed meanwhile.
+      var l10n = context.l10n;
       final messenger = ScaffoldMessenger.of(context);
       if (!_store.supported) {
         messenger.showSnackBar(
@@ -132,6 +138,10 @@ class _VoiceSheetState extends State<_VoiceSheet> {
       }
       // Runs in PiperDownloads, so closing the sheet doesn't stop it.
       if (!await _downloads.download(v)) {
+        // Re-read after the await: the locale may have changed meanwhile.
+        if (mounted) {
+          l10n = context.l10n;
+        }
         messenger.showSnackBar(
           SnackBar(content: Text(l10n.ttsVoiceDownloadFailed)),
         );

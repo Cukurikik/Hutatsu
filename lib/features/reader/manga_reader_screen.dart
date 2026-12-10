@@ -1540,16 +1540,16 @@ class _MangaReaderScreenState extends State<MangaReaderScreen>
     return await showDialog<bool>(
           context: context,
           builder: (context) => AlertDialog(
-            title: Text(l10n.mangaTranslationModelConsentTitle),
+            title: Text(context.l10n.mangaTranslationModelConsentTitle),
             content: Text(message),
             actions: [
               TextButton(
                 onPressed: () => Navigator.of(context).pop(false),
-                child: Text(l10n.cancel),
+                child: Text(context.l10n.cancel),
               ),
               FilledButton(
                 onPressed: () => Navigator.of(context).pop(true),
-                child: Text(l10n.download),
+                child: Text(context.l10n.download),
               ),
             ],
           ),
@@ -4835,12 +4835,14 @@ class _MangaReaderScreenState extends State<MangaReaderScreen>
     );
     if (url == null || url.isEmpty) return;
     if (!mounted) return;
-    final l10n = context.l10n;
     final ok = await launchUrl(
       Uri.parse(url),
       mode: LaunchMode.externalApplication,
     );
-    if (!ok) _toast(l10n.couldNotOpenSourceSite);
+    if (!ok) {
+      if (!mounted) return;
+      _toast(context.l10n.couldNotOpenSourceSite);
+    }
   }
 
   void _toast(String message) {

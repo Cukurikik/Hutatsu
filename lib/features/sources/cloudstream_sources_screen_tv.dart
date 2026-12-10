@@ -24,7 +24,8 @@ class _CsTvViewState extends State<_CsTvView> {
   }
 
   Future<void> _showAddCsRepoDialog() async {
-    final l10n = context.l10n;
+    // Re-read after awaits below: the locale may have changed meanwhile.
+    var l10n = context.l10n;
     final url = await showDialog<String>(
       context: context,
       builder: (_) => const _CsScreenTvAddRepoDialog(),
@@ -34,6 +35,10 @@ class _CsTvViewState extends State<_CsTvView> {
     final messenger = ScaffoldMessenger.of(context);
     try {
       final count = await sl<CloudStreamManager>().addRepo(url);
+      // Re-read after the await: the locale may have changed meanwhile.
+      if (mounted) {
+        l10n = context.l10n;
+      }
       messenger
         ..clearSnackBars()
         ..showSnackBar(
@@ -50,6 +55,10 @@ class _CsTvViewState extends State<_CsTvView> {
         ..clearSnackBars()
         ..showSnackBar(SnackBar(content: Text('$e')));
     } catch (e) {
+    // Re-read after the await: the locale may have changed meanwhile.
+    if (mounted) {
+      l10n = context.l10n;
+    }
       messenger
         ..clearSnackBars()
         ..showSnackBar(
@@ -1166,7 +1175,8 @@ class _CsScreenTvPluginRowState extends State<_CsScreenTvPluginRow> {
   }
 
   Future<void> _install() async {
-    final l10n = context.l10n;
+    // Re-read after awaits below: the locale may have changed meanwhile.
+    var l10n = context.l10n;
     final messenger = ScaffoldMessenger.of(context);
     setState(() => _busy = true);
     try {
@@ -1174,6 +1184,10 @@ class _CsScreenTvPluginRowState extends State<_CsScreenTvPluginRow> {
         widget.plugin,
         repoUrl: widget.repoUrl,
       );
+      // Re-read after the await: the locale may have changed meanwhile.
+      if (mounted) {
+        l10n = context.l10n;
+      }
       messenger
         ..clearSnackBars()
         ..showSnackBar(
@@ -1182,6 +1196,10 @@ class _CsScreenTvPluginRowState extends State<_CsScreenTvPluginRow> {
           ),
         );
     } catch (e) {
+    // Re-read after the await: the locale may have changed meanwhile.
+    if (mounted) {
+      l10n = context.l10n;
+    }
       messenger
         ..clearSnackBars()
         ..showSnackBar(
@@ -1193,19 +1211,28 @@ class _CsScreenTvPluginRowState extends State<_CsScreenTvPluginRow> {
   }
 
   Future<void> _update() async {
-    final l10n = context.l10n;
+    // Re-read after awaits below: the locale may have changed meanwhile.
+    var l10n = context.l10n;
     final upd = widget.update;
     if (upd == null) return;
     final messenger = ScaffoldMessenger.of(context);
     setState(() => _busy = true);
     try {
       await sl<CloudStreamManager>().updatePlugin(upd, repoUrl: widget.repoUrl);
+      // Re-read after the await: the locale may have changed meanwhile.
+      if (mounted) {
+        l10n = context.l10n;
+      }
       messenger
         ..clearSnackBars()
         ..showSnackBar(
           SnackBar(content: Text(l10n.updatedName(widget.plugin.name))),
         );
     } catch (e) {
+    // Re-read after the await: the locale may have changed meanwhile.
+    if (mounted) {
+      l10n = context.l10n;
+    }
       messenger
         ..clearSnackBars()
         ..showSnackBar(
@@ -1217,7 +1244,8 @@ class _CsScreenTvPluginRowState extends State<_CsScreenTvPluginRow> {
   }
 
   Future<void> _uninstall() async {
-    final l10n = context.l10n;
+    // Re-read after awaits below: the locale may have changed meanwhile.
+    var l10n = context.l10n;
     final ok = await _csScreenTvConfirm(
       context,
       title: context.l10n.uninstallNameQuestion(widget.plugin.name),
@@ -1233,6 +1261,10 @@ class _CsScreenTvPluginRowState extends State<_CsScreenTvPluginRow> {
         widget.plugin,
         repoUrl: widget.repoUrl,
       );
+      // Re-read after the await: the locale may have changed meanwhile.
+      if (mounted) {
+        l10n = context.l10n;
+      }
       messenger
         ..clearSnackBars()
         ..showSnackBar(
@@ -1241,6 +1273,10 @@ class _CsScreenTvPluginRowState extends State<_CsScreenTvPluginRow> {
           ),
         );
     } catch (e) {
+    // Re-read after the await: the locale may have changed meanwhile.
+    if (mounted) {
+      l10n = context.l10n;
+    }
       messenger
         ..clearSnackBars()
         ..showSnackBar(

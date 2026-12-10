@@ -9,7 +9,6 @@ class StorageSettingsScreen extends StatelessWidget {
   const StorageSettingsScreen({super.key});
 
   Future<void> _clearImageCache(BuildContext context) async {
-    final l10n = context.l10n;
     final messenger = ScaffoldMessenger.of(context);
     PaintingBinding.instance.imageCache.clear();
     PaintingBinding.instance.imageCache.clearLiveImages();
@@ -19,15 +18,18 @@ class StorageSettingsScreen extends StatelessWidget {
       // Best-effort — clearing the live image cache above is the part
       // that matters for freeing memory immediately.
     }
+    if (!context.mounted) return;
+    final l10n = context.l10n;
     messenger.showSnackBar(
       SnackBar(content: Text(l10n.imageCacheCleared)),
     );
   }
 
   Future<void> _clearProviderCache(BuildContext context) async {
-    final l10n = context.l10n;
     final messenger = ScaffoldMessenger.of(context);
     await sl<ProviderDownloader>().clear();
+    if (!context.mounted) return;
+    final l10n = context.l10n;
     messenger.showSnackBar(
       SnackBar(content: Text(l10n.providerCacheCleared)),
     );

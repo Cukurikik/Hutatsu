@@ -1,6 +1,5 @@
 import 'locked_sources_banner.dart' show kOnDeviceTag;
 import 'package:flutter/material.dart';
-import 'package:get_it/get_it.dart';
 import 'package:hive/hive.dart';
 
 import '../../core/aniyomi/aniyomi_extension_service.dart';
@@ -275,8 +274,8 @@ class _AniyomiRepoSectionState extends State<_AniyomiRepoSection> {
 
   /// Installed for the ACTIVE profile (the APK itself is shared).
   bool _ownsPkg(String pkg) =>
-      !GetIt.instance.isRegistered<AniyomiManager>() ||
-      GetIt.instance.get<AniyomiManager>().owns(pkg);
+      !sl.isRegistered<AniyomiManager>() ||
+      sl.get<AniyomiManager>().owns(pkg);
 
   Future<void> _fetchCatalog() async {
     try {
@@ -323,13 +322,18 @@ class _AniyomiRepoSectionState extends State<_AniyomiRepoSection> {
   /// [AniyomiManager.checkRepoUpdates] (no download). Reports how many are
   /// available; the accent badge + "Update all" menu item then appear.
   Future<void> _checkForUpdates() async {
-    final l10n = context.l10n;
+    // Re-read after awaits below: the locale may have changed meanwhile.
+    var l10n = context.l10n;
     final mgr = _manager;
     if (mgr == null) return;
     final messenger = ScaffoldMessenger.of(context);
     setState(() => _checking = true);
     try {
       final list = await mgr.checkRepoUpdates(widget.url);
+      // Re-read after the await: the locale may have changed meanwhile.
+      if (mounted) {
+        l10n = context.l10n;
+      }
       messenger
         ..clearSnackBars()
         ..showSnackBar(
@@ -374,7 +378,8 @@ class _AniyomiRepoSectionState extends State<_AniyomiRepoSection> {
   /// succeeded — a failed download must keep reporting the source as
   /// outdated rather than silently clearing the badge.
   Future<void> _updateAll() async {
-    final l10n = context.l10n;
+    // Re-read after awaits below: the locale may have changed meanwhile.
+    var l10n = context.l10n;
     final mgr = _manager;
     if (mgr == null || _updating) return;
     final messenger = ScaffoldMessenger.of(context);
@@ -393,6 +398,10 @@ class _AniyomiRepoSectionState extends State<_AniyomiRepoSection> {
       }
     } finally {
       if (mounted) setState(() => _updating = false);
+    }
+    // Re-read after the await: the locale may have changed meanwhile.
+    if (mounted) {
+      l10n = context.l10n;
     }
     messenger
       ..clearSnackBars()
@@ -725,8 +734,8 @@ class _AniyomiExtensionRowState extends State<_AniyomiExtensionRow> {
       if (_entry.lang.isNotEmpty) _entry.lang,
       if (_entry.version.isNotEmpty) 'v${_entry.version}',
       if (!widget.installed &&
-          GetIt.instance.isRegistered<AniyomiManager>() &&
-          GetIt.instance
+          sl.isRegistered<AniyomiManager>() &&
+          sl
               .get<AniyomiManager>()
               .allInstalled
               .whereType<AniyomiProvider>()
@@ -744,24 +753,33 @@ class _AniyomiExtensionRowState extends State<_AniyomiExtensionRow> {
     // once it is. Reading `context.l10n` afterwards took out the catch block
     // too, so a failed install said nothing at all instead of saying why.
     // The messenger is the app-level one, so it still shows the snackbar.
-    final l10n = context.l10n;
+    // Re-read after awaits below: the locale may have changed meanwhile.
+    var l10n = context.l10n;
     setState(() => _busy = true);
     try {
       if (widget.installFn != null) {
         await widget.installFn!(_entry);
       } else {
-        final mgr = GetIt.instance.isRegistered<AniyomiManager>()
-            ? GetIt.instance.get<AniyomiManager>()
+        final mgr = sl.isRegistered<AniyomiManager>()
+            ? sl.get<AniyomiManager>()
             : null;
         final providers = await AniyomiExtensionService().installFromRepo(
           _entry,
           manager: mgr,
         );
+        // Re-read after the await: the locale may have changed meanwhile.
+        if (mounted) {
+          l10n = context.l10n;
+        }
         // installFromRepo never throws — it returns an empty list on failure.
         // Treat "no source loaded" as a failure so we don't mislabel context.l10n.installed.
         if (providers.isEmpty) {
           throw Exception(l10n.noSourceLoaded);
         }
+      }
+      // Re-read after the await: the locale may have changed meanwhile.
+      if (mounted) {
+        l10n = context.l10n;
       }
       widget.onInstalled();
       messenger
@@ -770,6 +788,10 @@ class _AniyomiExtensionRowState extends State<_AniyomiExtensionRow> {
           SnackBar(content: Text(l10n.installedName(_entry.name))),
         );
     } catch (e) {
+    // Re-read after the await: the locale may have changed meanwhile.
+    if (mounted) {
+      l10n = context.l10n;
+    }
       messenger
         ..clearSnackBars()
         ..showSnackBar(SnackBar(content: Text(l10n.installFailed('$e'))));
@@ -779,7 +801,8 @@ class _AniyomiExtensionRowState extends State<_AniyomiExtensionRow> {
   }
 
   Future<void> _uninstall() async {
-    final l10n = context.l10n;
+    // Re-read after awaits below: the locale may have changed meanwhile.
+    var l10n = context.l10n;
     final ok = await AppDialog.confirm(
       context,
       title: context.l10n.uninstallNameQuestion(_entry.name),
@@ -797,6 +820,10 @@ class _AniyomiExtensionRowState extends State<_AniyomiExtensionRow> {
       } else {
         await _defaultUninstall();
       }
+      // Re-read after the await: the locale may have changed meanwhile.
+      if (mounted) {
+        l10n = context.l10n;
+      }
       widget.onUninstalled();
       messenger
         ..clearSnackBars()
@@ -804,6 +831,10 @@ class _AniyomiExtensionRowState extends State<_AniyomiExtensionRow> {
           SnackBar(content: Text(l10n.uninstalledName(_entry.name))),
         );
     } catch (e) {
+    // Re-read after the await: the locale may have changed meanwhile.
+    if (mounted) {
+      l10n = context.l10n;
+    }
       messenger
         ..clearSnackBars()
         ..showSnackBar(
@@ -816,8 +847,8 @@ class _AniyomiExtensionRowState extends State<_AniyomiExtensionRow> {
 
   Future<void> _defaultUninstall() async {
     // Another profile may still have it: then only this profile's copy goes.
-    if (GetIt.instance.isRegistered<AniyomiManager>() &&
-        !await GetIt.instance.get<AniyomiManager>().releaseExtension(
+    if (sl.isRegistered<AniyomiManager>() &&
+        !await sl.get<AniyomiManager>().releaseExtension(
           _entry.pkg,
         )) {
       return;
@@ -831,8 +862,8 @@ class _AniyomiExtensionRowState extends State<_AniyomiExtensionRow> {
       }
     } catch (_) {}
     // Remove from the manager so the source disappears from the picker.
-    if (GetIt.instance.isRegistered<AniyomiManager>()) {
-      GetIt.instance.get<AniyomiManager>().removeWhere(
+    if (sl.isRegistered<AniyomiManager>()) {
+      sl.get<AniyomiManager>().removeWhere(
         (p) => p is AniyomiProvider && p.info.pkg == _entry.pkg,
       );
     }

@@ -143,6 +143,33 @@ void main() {
       expect(await second, BootDecision.continueBoot);
     });
 
+    test('two taps for different stages before any wait are both kept',
+        () async {
+      final controller = BootProgressController();
+      // A Retry tap for Firebase, then a Continue tap for Supabase, both
+      // before the gate waits for either: the second must not overwrite
+      // the first (single-slot stash, ronde 5 LOW-1).
+      controller.decideRetry(BootStage.firebase);
+      controller.decideContinue(BootStage.supabase);
+      expect(
+        await controller.waitForDecision(BootStage.firebase),
+        BootDecision.retry,
+      );
+      expect(
+        await controller.waitForDecision(BootStage.supabase),
+        BootDecision.continueBoot,
+      );
+      // Both were consumed once: a fresh wait blocks until a new tap.
+      final again = controller.waitForDecision(BootStage.firebase);
+      var answered = false;
+      unawaited(again.then((_) => answered = true));
+      await Future<void>.delayed(Duration.zero);
+      await Future<void>.delayed(Duration.zero);
+      expect(answered, isFalse);
+      controller.decideRetry(BootStage.firebase);
+      expect(await again, BootDecision.retry);
+    });
+
     test('a decision for another stage is not consumed by this wait', () async {
       final controller = BootProgressController();
       // Stray tap for Firebase while the gate waits on Supabase.

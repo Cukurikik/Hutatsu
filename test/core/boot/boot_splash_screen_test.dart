@@ -321,5 +321,31 @@ void main() {
       expect(retryStage, BootStage.supabase);
     });
 
+    testWidgets('dismiss + refresh() hides a visible failed block at once', (
+      tester,
+    ) async {
+      // LOW-2 (ronde 5): no test covered BootProgressController.refresh().
+      // The gate dismisses a stage by adding it to the SAME dismissed set
+      // the splash was pumped with, then calls refresh() so the block
+      // disappears without waiting for the next progress report.
+      final dismissed = <BootStage>{};
+      await pumpSplash(tester, dismissed: dismissed);
+      await tester.pumpAndSettle();
+      controller.markFailed(BootStage.supabase);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('boot-retry-button')), findsOneWidget);
+      expect(find.text("Couldn't start Cloud sync"), findsWidgets);
+
+      dismissed.add(BootStage.supabase);
+      controller.refresh();
+      // The failure block itself is gone on the next frame; the stage
+      // label cross-fades (300 ms), so settle before asserting its text.
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('boot-retry-button')), findsNothing);
+      expect(find.byKey(const Key('boot-continue-button')), findsNothing);
+      expect(find.text("Couldn't start Cloud sync"), findsNothing);
+    });
+
   });
 }

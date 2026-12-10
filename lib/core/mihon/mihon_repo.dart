@@ -1,9 +1,9 @@
 import 'dart:convert';
 
 import 'package:dio/dio.dart';
-import 'package:get_it/get_it.dart';
 
 import '../aniyomi/aniyomi_repo.dart';
+import '../di/injector.dart';
 import '../hive/source_icon_store.dart';
 import 'mihon_extension_service.dart' show githubMirrors;
 import 'mihon_pb_index.dart';
@@ -204,7 +204,7 @@ class MihonRepo {
   /// nothing could be fetched or parsed, so the UI shows a failure instead of
   /// an empty repo.
   static Future<List<AniyomiRepoEntry>> fetchIndex(String repoBaseUrl) async {
-    final dio = GetIt.instance<Dio>();
+    final dio = sl<Dio>();
     final base = AniyomiRepo.normalizeBase(repoBaseUrl);
     // jsDelivr answers with `application/json`, which Dio would helpfully
     // decode into a Map and then fail to cast to String — force plain text.

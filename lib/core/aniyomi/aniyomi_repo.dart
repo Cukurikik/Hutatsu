@@ -1,8 +1,8 @@
 import 'dart:convert';
 
 import 'package:dio/dio.dart';
-import 'package:get_it/get_it.dart';
 
+import '../di/injector.dart';
 import '../hive/source_icon_store.dart';
 // The manga twin's fetcher already walks index.pb → index.json →
 // index.min.json and hands back this same entry type, so reuse its parsers
@@ -211,7 +211,7 @@ class AniyomiRepo {
   /// Like the Mihon fetcher, this no longer degrades to an empty list — an
   /// empty repo and a broken one have to look different to the user.
   static Future<List<AniyomiRepoEntry>> fetchIndex(String repoBaseUrl) async {
-    final dio = GetIt.instance<Dio>();
+    final dio = sl<Dio>();
     final base = normalizeBase(repoBaseUrl);
     // jsDelivr answers with `application/json`, which Dio would helpfully
     // decode into a Map and then fail to cast to String — force plain text.

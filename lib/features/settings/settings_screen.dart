@@ -359,7 +359,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         context: context,
         barrierColor: Colors.black54,
         builder: (ctx) => _TvOptionPicker<TitleLanguage>(
-          title: l10n.titleLanguage,
+          title: ctx.l10n.titleLanguage,
           options: options,
           current: prefs.titleLanguage,
         ),
@@ -376,14 +376,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
             mainAxisSize: MainAxisSize.min,
             children: [
               const SizedBox(height: 14),
-              Text(l10n.titleLanguage, style: AppText.headline),
+              Text(sheet.l10n.titleLanguage, style: AppText.headline),
               const SizedBox(height: 10),
               for (final t in TitleLanguage.values)
                 ListTile(
                   title: Text(switch (t) {
                     TitleLanguage.romaji => 'Romaji',
                     TitleLanguage.english => 'English',
-                    TitleLanguage.native => l10n.titleLanguageNative,
+                    TitleLanguage.native => sheet.l10n.titleLanguageNative,
                   }, style: AppText.body),
                   trailing: prefs.titleLanguage == t
                       ? Icon(Icons.check_rounded, color: AppColors.accent)

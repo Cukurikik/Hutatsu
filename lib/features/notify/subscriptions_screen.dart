@@ -70,9 +70,14 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
   /// and push code ask the store before adding anything back.
   Future<void> _deleteAnnouncement(Announcement a) async {
     final messenger = ScaffoldMessenger.of(context);
-    final l10n = context.l10n;
+    // Re-read after awaits below: the locale may have changed meanwhile.
+    var l10n = context.l10n;
     setState(() => _hidden.add(a.id));
     final removed = await _announcements.remove(a.id);
+    // Re-read after the await: the locale may have changed meanwhile.
+    if (mounted) {
+      l10n = context.l10n;
+    }
     if (mounted) setState(() => _hidden.remove(a.id));
     messenger
       ..clearSnackBars()
@@ -102,9 +107,14 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
     );
     if (ok != true || !mounted) return;
     final messenger = ScaffoldMessenger.of(context);
-    final l10n = context.l10n;
+    // Re-read after awaits below: the locale may have changed meanwhile.
+    var l10n = context.l10n;
     setState(() => _hidden.addAll(_announcements.all().map((a) => a.id)));
     final removed = await _announcements.clearAll();
+    // Re-read after the await: the locale may have changed meanwhile.
+    if (mounted) {
+      l10n = context.l10n;
+    }
     if (mounted) setState(_hidden.clear);
     messenger
       ..clearSnackBars()

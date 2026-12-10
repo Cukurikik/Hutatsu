@@ -1,5 +1,6 @@
 import '../profiles/profile_sources.dart';
 import '../ui/global_messenger.dart';
+import '../di/injector.dart';
 import '../models/source_pref.dart';
 import 'dart:convert';
 import 'dart:io';
@@ -7,7 +8,6 @@ import 'dart:io';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
-import 'package:get_it/get_it.dart';
 import 'package:hive/hive.dart';
 import 'package:path_provider/path_provider.dart';
 
@@ -334,8 +334,8 @@ class MihonExtensionService {
   }) async {
     try {
       // Profiles: the APK is installed once for the whole device.
-      final owners = GetIt.instance.isRegistered<ProfileSources>()
-          ? GetIt.instance.get<ProfileSources>()
+      final owners = sl.isRegistered<ProfileSources>()
+          ? sl.get<ProfileSources>()
           : null;
       final deviceHas =
           Hive.isBoxOpen(installedBoxName) &&
@@ -347,8 +347,8 @@ class MihonExtensionService {
         }
         final mgr =
             manager ??
-            (GetIt.instance.isRegistered<MihonManager>()
-                ? GetIt.instance.get<MihonManager>()
+            (sl.isRegistered<MihonManager>()
+                ? sl.get<MihonManager>()
                 : null);
         if (deviceHas &&
             mgr != null &&
@@ -390,7 +390,7 @@ class MihonExtensionService {
       if (downloader != null) {
         await downloader(entry.apkUrl, apkPath);
       } else {
-        final effectiveDio = dio ?? GetIt.instance.get<Dio>();
+        final effectiveDio = dio ?? sl.get<Dio>();
         await _downloadApk(effectiveDio, entry.apkUrl, apkPath);
       }
 
@@ -410,8 +410,8 @@ class MihonExtensionService {
       // 5. Register in the MihonManager.
       final effectiveManager =
           manager ??
-          (GetIt.instance.isRegistered<MihonManager>()
-              ? GetIt.instance.get<MihonManager>()
+          (sl.isRegistered<MihonManager>()
+              ? sl.get<MihonManager>()
               : null);
       effectiveManager?.registerAll(providers);
       if (claim && owners != null) {

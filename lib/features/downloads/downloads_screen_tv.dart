@@ -225,7 +225,6 @@ class _TvShowGroup extends StatelessWidget {
   /// D-pad confirm, then wipe every episode of this show. Defaults focus to
   /// Cancel so a stray OK press can't delete a whole show.
   Future<void> _confirmDeleteAllTv(BuildContext context) async {
-    final l10n = context.l10n;
     final n = records.length;
     await showDialog<void>(
       context: context,
@@ -242,21 +241,21 @@ class _TvShowGroup extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.fromLTRB(24, 20, 24, 6),
                 child: Text(
-                  l10n.deleteAllDownloads,
+                  dctx.l10n.deleteAllDownloads,
                   style: AppText.title.copyWith(color: AppColors.textPrimary),
                 ),
               ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(24, 0, 24, 12),
                 child: Text(
-                  l10n.removeAllEpisodesOfShow(n, records.first.showTitle),
+                  dctx.l10n.removeAllEpisodesOfShow(n, records.first.showTitle),
                   style: AppText.body,
                 ),
               ),
               const Divider(height: 1, color: AppColors.hairline),
               TvListFocusable(
                 autofocus: true,
-                semanticLabel: l10n.cancel,
+                semanticLabel: dctx.l10n.cancel,
                 onTap: () => Navigator.of(dctx).pop(),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(
@@ -271,13 +270,13 @@ class _TvShowGroup extends StatelessWidget {
                         size: 22,
                       ),
                       const SizedBox(width: 16),
-                      Text(l10n.cancel, style: AppText.headline),
+                      Text(dctx.l10n.cancel, style: AppText.headline),
                     ],
                   ),
                 ),
               ),
               TvListFocusable(
-                semanticLabel: l10n.deleteAll,
+                semanticLabel: dctx.l10n.deleteAll,
                 onTap: () {
                   Navigator.of(dctx).pop();
                   unawaited(manager.deleteAll(records));
@@ -296,7 +295,7 @@ class _TvShowGroup extends StatelessWidget {
                       ),
                       const SizedBox(width: 16),
                       Text(
-                        l10n.deleteAll,
+                        dctx.l10n.deleteAll,
                         style: AppText.headline.copyWith(
                           color: AppColors.accent,
                         ),

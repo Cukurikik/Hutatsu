@@ -919,7 +919,8 @@ class _AniScreenTvExtensionRowState extends State<_AniScreenTvExtensionRow> {
   bool _busy = false;
 
   Future<void> _install() async {
-    final l10n = context.l10n;
+    // Re-read after awaits below: the locale may have changed meanwhile.
+    var l10n = context.l10n;
     setState(() => _busy = true);
     final messenger = ScaffoldMessenger.of(context);
     try {
@@ -928,6 +929,10 @@ class _AniScreenTvExtensionRowState extends State<_AniScreenTvExtensionRow> {
         widget.entry,
         manager: mgr,
       );
+      // Re-read after the await: the locale may have changed meanwhile.
+      if (mounted) {
+        l10n = context.l10n;
+      }
       widget.onInstalled();
       messenger
         ..clearSnackBars()
@@ -937,6 +942,10 @@ class _AniScreenTvExtensionRowState extends State<_AniScreenTvExtensionRow> {
           ),
         );
     } catch (e) {
+    // Re-read after the await: the locale may have changed meanwhile.
+    if (mounted) {
+      l10n = context.l10n;
+    }
       messenger
         ..clearSnackBars()
         ..showSnackBar(
@@ -948,7 +957,8 @@ class _AniScreenTvExtensionRowState extends State<_AniScreenTvExtensionRow> {
   }
 
   Future<void> _uninstall() async {
-    final l10n = context.l10n;
+    // Re-read after awaits below: the locale may have changed meanwhile.
+    var l10n = context.l10n;
     final ok = await _aniScreenTvConfirm(
       context,
       title: context.l10n.uninstallNameQuestion(widget.entry.name),
@@ -972,6 +982,10 @@ class _AniScreenTvExtensionRowState extends State<_AniScreenTvExtensionRow> {
       sl<AniyomiManager>().removeWhere(
         (p) => p is AniyomiProvider && p.info.pkg == widget.entry.pkg,
       );
+      // Re-read after the await: the locale may have changed meanwhile.
+      if (mounted) {
+        l10n = context.l10n;
+      }
       widget.onUninstalled();
       messenger
         ..clearSnackBars()
@@ -981,6 +995,10 @@ class _AniScreenTvExtensionRowState extends State<_AniScreenTvExtensionRow> {
           ),
         );
     } catch (e) {
+    // Re-read after the await: the locale may have changed meanwhile.
+    if (mounted) {
+      l10n = context.l10n;
+    }
       messenger
         ..clearSnackBars()
         ..showSnackBar(

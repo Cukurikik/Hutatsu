@@ -1,6 +1,5 @@
 import 'locked_sources_banner.dart' show kOnDeviceTag;
 import 'package:flutter/material.dart';
-import 'package:get_it/get_it.dart';
 import 'package:hive/hive.dart';
 
 import '../../core/aniyomi/aniyomi_repo.dart';
@@ -290,8 +289,8 @@ class _MihonRepoSectionState extends State<_MihonRepoSection> {
 
   /// Installed for the ACTIVE profile (the APK itself is shared).
   bool _ownsPkg(String pkg) =>
-      !GetIt.instance.isRegistered<MihonManager>() ||
-      GetIt.instance.get<MihonManager>().owns(pkg);
+      !sl.isRegistered<MihonManager>() ||
+      sl.get<MihonManager>().owns(pkg);
 
   Future<void> _fetchCatalog() async {
     try {
@@ -338,13 +337,18 @@ class _MihonRepoSectionState extends State<_MihonRepoSection> {
   /// [MihonManager.checkRepoUpdates] (no download). Reports how many are
   /// available; the accent badge + "Update all" menu item then appear.
   Future<void> _checkForUpdates() async {
-    final l10n = context.l10n;
+    // Re-read after awaits below: the locale may have changed meanwhile.
+    var l10n = context.l10n;
     final mgr = _manager;
     if (mgr == null) return;
     final messenger = ScaffoldMessenger.of(context);
     setState(() => _checking = true);
     try {
       final list = await mgr.checkRepoUpdates(widget.url);
+      // Re-read after the await: the locale may have changed meanwhile.
+      if (mounted) {
+        l10n = context.l10n;
+      }
       messenger
         ..clearSnackBars()
         ..showSnackBar(
@@ -389,7 +393,8 @@ class _MihonRepoSectionState extends State<_MihonRepoSection> {
   /// succeeded — a failed download must keep reporting the source as
   /// outdated rather than silently clearing the badge.
   Future<void> _updateAll() async {
-    final l10n = context.l10n;
+    // Re-read after awaits below: the locale may have changed meanwhile.
+    var l10n = context.l10n;
     final mgr = _manager;
     if (mgr == null || _updating) return;
     final messenger = ScaffoldMessenger.of(context);
@@ -408,6 +413,10 @@ class _MihonRepoSectionState extends State<_MihonRepoSection> {
       }
     } finally {
       if (mounted) setState(() => _updating = false);
+    }
+    // Re-read after the await: the locale may have changed meanwhile.
+    if (mounted) {
+      l10n = context.l10n;
     }
     messenger
       ..clearSnackBars()
@@ -744,8 +753,8 @@ class _MihonExtensionRowState extends State<_MihonExtensionRow> {
       if (_entry.lang.isNotEmpty) _entry.lang,
       if (_entry.version.isNotEmpty) 'v${_entry.version}',
       if (!widget.installed &&
-          GetIt.instance.isRegistered<MihonManager>() &&
-          GetIt.instance.get<MihonManager>().allInstalled.any(
+          sl.isRegistered<MihonManager>() &&
+          sl.get<MihonManager>().allInstalled.any(
             (p) => p.pkg == _entry.pkg,
           ))
         kOnDeviceTag,
@@ -761,24 +770,33 @@ class _MihonExtensionRowState extends State<_MihonExtensionRow> {
     // once it is. Reading `context.l10n` afterwards took out the catch block
     // too, so a failed install said nothing at all instead of saying why.
     // The messenger is the app-level one, so it still shows the snackbar.
-    final l10n = context.l10n;
+    // Re-read after awaits below: the locale may have changed meanwhile.
+    var l10n = context.l10n;
     setState(() => _busy = true);
     try {
       if (widget.installFn != null) {
         await widget.installFn!(_entry);
       } else {
-        final mgr = GetIt.instance.isRegistered<MihonManager>()
-            ? GetIt.instance.get<MihonManager>()
+        final mgr = sl.isRegistered<MihonManager>()
+            ? sl.get<MihonManager>()
             : null;
         final providers = await MihonExtensionService().installFromRepo(
           _entry,
           manager: mgr,
         );
+        // Re-read after the await: the locale may have changed meanwhile.
+        if (mounted) {
+          l10n = context.l10n;
+        }
         // installFromRepo never throws — it returns an empty list on failure.
         // Treat "no source loaded" as a failure so we don't mislabel context.l10n.installed.
         if (providers.isEmpty) {
           throw Exception(l10n.noSourceLoaded);
         }
+      }
+      // Re-read after the await: the locale may have changed meanwhile.
+      if (mounted) {
+        l10n = context.l10n;
       }
       widget.onInstalled();
       messenger
@@ -787,6 +805,10 @@ class _MihonExtensionRowState extends State<_MihonExtensionRow> {
           SnackBar(content: Text(l10n.installedName(_entry.name))),
         );
     } catch (e) {
+    // Re-read after the await: the locale may have changed meanwhile.
+    if (mounted) {
+      l10n = context.l10n;
+    }
       messenger
         ..clearSnackBars()
         ..showSnackBar(SnackBar(content: Text(l10n.installFailed('$e'))));
@@ -796,7 +818,8 @@ class _MihonExtensionRowState extends State<_MihonExtensionRow> {
   }
 
   Future<void> _uninstall() async {
-    final l10n = context.l10n;
+    // Re-read after awaits below: the locale may have changed meanwhile.
+    var l10n = context.l10n;
     final ok = await AppDialog.confirm(
       context,
       title: context.l10n.uninstallNameQuestion(_entry.name),
@@ -814,6 +837,10 @@ class _MihonExtensionRowState extends State<_MihonExtensionRow> {
       } else {
         await _defaultUninstall();
       }
+      // Re-read after the await: the locale may have changed meanwhile.
+      if (mounted) {
+        l10n = context.l10n;
+      }
       widget.onUninstalled();
       messenger
         ..clearSnackBars()
@@ -821,6 +848,10 @@ class _MihonExtensionRowState extends State<_MihonExtensionRow> {
           SnackBar(content: Text(l10n.uninstalledName(_entry.name))),
         );
     } catch (e) {
+    // Re-read after the await: the locale may have changed meanwhile.
+    if (mounted) {
+      l10n = context.l10n;
+    }
       messenger
         ..clearSnackBars()
         ..showSnackBar(
@@ -837,8 +868,8 @@ class _MihonExtensionRowState extends State<_MihonExtensionRow> {
     // on every cold start — so deleting only the box entry left the extension
     // to come back on the next launch.
     // Another profile may still have it: then only this profile's copy goes.
-    if (GetIt.instance.isRegistered<MihonManager>() &&
-        !await GetIt.instance.get<MihonManager>().releaseExtension(
+    if (sl.isRegistered<MihonManager>() &&
+        !await sl.get<MihonManager>().releaseExtension(
           _entry.pkg,
         )) {
       return;
@@ -849,8 +880,8 @@ class _MihonExtensionRowState extends State<_MihonExtensionRow> {
     // needs an `is AniyomiProvider` narrowing check), MihonManager._sources is
     // already typed Map<String, MihonProvider> — removeWhere's predicate
     // takes a MihonProvider directly, so no type check is needed here.
-    if (GetIt.instance.isRegistered<MihonManager>()) {
-      GetIt.instance.get<MihonManager>().removeWhere(
+    if (sl.isRegistered<MihonManager>()) {
+      sl.get<MihonManager>().removeWhere(
         (p) => p.pkg == _entry.pkg,
       );
     }

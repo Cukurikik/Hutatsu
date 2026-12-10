@@ -227,7 +227,7 @@ Future<String?> _probeShortcode(String shortcode) async {
 
   try {
     return await _requestLocation(uri);
-  } on Exception catch (error) {
+  } on Exception catch (error, stackTrace) {
     // py.md has no fallback in CloudStream; only cutt.ly gets the DoH retry.
     if (isPy) rethrow;
 
@@ -236,8 +236,11 @@ Future<String?> _probeShortcode(String shortcode) async {
     try {
       return await _requestLocation(uri, address: address);
     } on Exception {
-      // Report the original failure (the blocked DNS lookup), not the retry.
-      throw error;
+      // Report the original failure (the blocked DNS lookup), not the
+      // retry. `throw error` would rethrow the same object with a reset
+      // stack trace pointing here; rethrowing instead would report the
+      // retry's own error. Neither is right: keep error AND stack.
+      Error.throwWithStackTrace(error, stackTrace);
     }
   }
 }

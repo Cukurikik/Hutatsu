@@ -228,7 +228,8 @@ class _ReconnectDialogState extends State<_ReconnectDialog> {
 /// Pushes the local library (history + My List) to the cloud with snackbar
 /// feedback on the Account screen.
 Future<void> syncLibraryNow(BuildContext context) async {
-  final l10n = context.l10n;
+  // Re-read after awaits below: the locale may have changed meanwhile.
+  var l10n = context.l10n;
   final messenger = ScaffoldMessenger.of(context);
   final auth = sl<AuthCubit>();
   final userId = auth.state.user?.id;
@@ -240,6 +241,8 @@ Future<void> syncLibraryNow(BuildContext context) async {
   // first, otherwise every upsert silently no-ops ("Synced 0").
   final live = await ensureLiveSession(context);
   if (!context.mounted || auth.state.user?.id != userId) return;
+  // Re-read after the await: the locale may have changed meanwhile.
+  l10n = context.l10n;
   if (!live) {
     messenger.showSnackBar(
       SnackBar(content: Text(l10n.reconnectToSyncLibrary)),
@@ -251,6 +254,8 @@ Future<void> syncLibraryNow(BuildContext context) async {
     ..showSnackBar(SnackBar(content: Text(l10n.syncingLibraryToCloud)));
   final result = await _pushLibrary();
   if (!context.mounted || auth.state.user?.id != userId) return;
+  // Re-read after the await: the locale may have changed meanwhile.
+  l10n = context.l10n;
   messenger
     ..clearSnackBars()
     ..showSnackBar(
