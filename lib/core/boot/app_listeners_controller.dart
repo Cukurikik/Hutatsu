@@ -83,7 +83,14 @@ class HutatsuAppListenersController {
     final was = _wasOnline;
     _wasOnline = now;
     if (was == null || now == null || was == now) return;
-    if (now && sl.isRegistered<HomeCubit>() && sl<HomeCubit>().state.offline) {
+    final homeOffline =
+        sl.isRegistered<HomeCubit>() &&
+        switch (sl<HomeCubit>().state) {
+          HomeInitial() || HomeLoading(previous: null) => false,
+          HomeLoading(previous: final previous?) => previous.offline,
+          HomeLoaded(:final offline) => offline,
+        };
+    if (now && homeOffline) {
       unawaited(sl<HomeCubit>().load());
     }
   }

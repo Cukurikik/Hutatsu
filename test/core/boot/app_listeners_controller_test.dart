@@ -18,7 +18,7 @@ import 'package:hutatsu/core/zmode/zmode_prefs.dart';
 import 'package:hutatsu/features/home/cubit/home_cubit.dart';
 
 class _FakeHomeCubit extends Cubit<HomeState> implements HomeCubit {
-  _FakeHomeCubit({bool offline = false}) : super(HomeState(offline: offline));
+  _FakeHomeCubit({bool offline = false}) : super(HomeLoaded(sections: const [], offline: offline));
 
   final calls = <String>[];
 

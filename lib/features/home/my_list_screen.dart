@@ -1136,33 +1136,42 @@ class _MyListViewState extends State<_MyListView> with WidgetsBindingObserver {
 
   Widget _trackerBody(BuildContext context, TrackerListState tlState) {
     final Widget content;
-    switch (tlState.status) {
-      case TrackerListStatus.loading:
+    // Ronde 23: exhaustive switch over the sealed phase. My List never
+    // reaches this body (the caller branches on it), but the phase must
+    // still be handled: it renders the same empty state the old idle
+    // status did.
+    switch (tlState) {
+      case TrackerListLoading():
         _shuffleAction = null;
         content = Center(
           child: CircularProgressIndicator(color: AppColors.accent),
         );
-      case TrackerListStatus.error:
+      case TrackerListError():
         _shuffleAction = null;
         content = EmptyState(
           icon: Icons.cloud_off_rounded,
           message: context.l10n.couldnTLoadPullToRefresh,
         );
-      case TrackerListStatus.idle:
-      case TrackerListStatus.ready:
-        if (tlState.entries.isEmpty) _shuffleAction = null;
-        content = tlState.entries.isEmpty
+      case TrackerListMyList():
+        _shuffleAction = null;
+        content = EmptyState(
+          icon: Icons.bookmark_outline,
+          message: context.l10n.noTitlesInThisList,
+        );
+      case TrackerListReady(:final entries):
+        if (entries.isEmpty) _shuffleAction = null;
+        content = entries.isEmpty
             ? EmptyState(
                 icon: Icons.bookmark_outline,
                 message: context.l10n.noTitlesInThisList,
               )
             : _grid(
                 context,
-                tlState.entries,
+                entries,
                 onTap: (item) => _openTrackerItem(context, item),
                 onMore: (entry) => showTrackerEntrySheet(
                   context,
-                  tracker: tlState.tracker!,
+                  tracker: tlState.tracker,
                   item: entry.item,
                   status: entry.status,
                   progress: entry.progress,
@@ -1182,8 +1191,7 @@ class _MyListViewState extends State<_MyListView> with WidgetsBindingObserver {
       backgroundColor: AppColors.surface,
       onRefresh: () => context.read<TrackerListCubit>().refresh(),
       child:
-          tlState.status == TrackerListStatus.ready &&
-              tlState.entries.isNotEmpty
+          tlState is TrackerListReady && tlState.entries.isNotEmpty
           ? content
           : ListView(
               physics: const AlwaysScrollableScrollPhysics(),
@@ -1266,7 +1274,14 @@ class _MyListViewState extends State<_MyListView> with WidgetsBindingObserver {
     // The account's own list names first — a list created but not yet filled
     // still deserves a tab. Anything an entry claims to be in is unioned on
     // top, so a stale name-fetch can't hide a tab that clearly has titles.
-    final customLists = <String>[...trackerState.customListNames];
+    final customLists = <String>[
+      ...switch (trackerState) {
+        TrackerListMyList() => const <String>[],
+        TrackerListLoading(:final customListNames) => customListNames,
+        TrackerListReady(:final customListNames) => customListNames,
+        TrackerListError(:final customListNames) => customListNames,
+      },
+    ];
     for (final e in modeEntries) {
       for (final name in e.customLists) {
         if (!customLists.contains(name)) customLists.add(name);

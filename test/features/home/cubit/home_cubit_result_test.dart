@@ -44,6 +44,9 @@ class _Repo implements CatalogueRepository {
   noSuchMethod(Invocation i) => super.noSuchMethod(i);
 }
 
+/// The finished-load phase; a load that lands anywhere else fails here.
+HomeLoaded _loaded(HomeCubit cubit) => cubit.state as HomeLoaded;
+
 MediaItem _item(String title) => MediaItem(
   id: title,
   title: title,
@@ -85,11 +88,11 @@ void main() {
         ],
       ),
     );
-    expect(cubit.state.sections?.single.title, 'Trending');
-    expect(cubit.state.loading, isFalse);
-    expect(cubit.state.offline, isFalse);
-    expect(cubit.state.cloudflareUrl, isNull);
-    expect(cubit.state.rateLimitedSeconds, isNull);
+    expect(_loaded(cubit).sections.single.title, 'Trending');
+    expect(cubit.state, isA<HomeLoaded>());
+    expect(_loaded(cubit).offline, isFalse);
+    expect(_loaded(cubit).cloudflareUrl, isNull);
+    expect(_loaded(cubit).rateLimitedSeconds, isNull);
   });
 
   test('cloudflare still surfaces the solve url', () async {
@@ -100,10 +103,10 @@ void main() {
         ),
       ),
     );
-    expect(cubit.state.sections, isEmpty);
-    expect(cubit.state.cloudflareUrl, 'https://source.example/challenge');
-    expect(cubit.state.offline, isFalse);
-    expect(cubit.state.rateLimitedSeconds, isNull);
+    expect(_loaded(cubit).sections, isEmpty);
+    expect(_loaded(cubit).cloudflareUrl, 'https://source.example/challenge');
+    expect(_loaded(cubit).offline, isFalse);
+    expect(_loaded(cubit).rateLimitedSeconds, isNull);
   });
 
   test('a rate limit still carries its wait and is not offline', () async {
@@ -111,10 +114,10 @@ void main() {
     final cubit = await loaded(
       _Repo(error: const AniListRateLimited(Duration(seconds: 42))),
     );
-    expect(cubit.state.sections, isEmpty);
-    expect(cubit.state.rateLimitedSeconds, 42);
-    expect(cubit.state.offline, isFalse);
-    expect(cubit.state.cloudflareUrl, isNull);
+    expect(_loaded(cubit).sections, isEmpty);
+    expect(_loaded(cubit).rateLimitedSeconds, 42);
+    expect(_loaded(cubit).offline, isFalse);
+    expect(_loaded(cubit).cloudflareUrl, isNull);
   });
 
   test('a confirmed outage is still the offline home', () async {
@@ -122,9 +125,9 @@ void main() {
     final cubit = await loaded(
       _Repo(error: const SocketException('no route')),
     );
-    expect(cubit.state.sections, isEmpty);
-    expect(cubit.state.offline, isTrue);
-    expect(cubit.state.rateLimitedSeconds, isNull);
+    expect(_loaded(cubit).sections, isEmpty);
+    expect(_loaded(cubit).offline, isTrue);
+    expect(_loaded(cubit).rateLimitedSeconds, isNull);
   });
 
   test('a dead source domain is still not called offline', () async {
@@ -136,25 +139,25 @@ void main() {
         ),
       ),
     );
-    expect(cubit.state.sections, isEmpty);
-    expect(cubit.state.offline, isFalse);
+    expect(_loaded(cubit).sections, isEmpty);
+    expect(_loaded(cubit).offline, isFalse);
   });
 
   test('a deadline timeout is still offline with nothing to show', () async {
     final cubit = await loaded(_Repo(error: TimeoutException('slow')));
-    expect(cubit.state.sections, isEmpty);
-    expect(cubit.state.offline, isTrue);
-    expect(cubit.state.cloudflareUrl, isNull);
+    expect(_loaded(cubit).sections, isEmpty);
+    expect(_loaded(cubit).offline, isTrue);
+    expect(_loaded(cubit).cloudflareUrl, isNull);
   });
 
   test('a generic failure is still an empty, non-offline home', () async {
     hasRouteOut = () async =>
         fail('a generic failure must not probe for a route');
     final cubit = await loaded(_Repo(error: StateError('boom')));
-    expect(cubit.state.sections, isEmpty);
-    expect(cubit.state.loading, isFalse);
-    expect(cubit.state.offline, isFalse);
-    expect(cubit.state.cloudflareUrl, isNull);
-    expect(cubit.state.rateLimitedSeconds, isNull);
+    expect(_loaded(cubit).sections, isEmpty);
+    expect(cubit.state, isA<HomeLoaded>());
+    expect(_loaded(cubit).offline, isFalse);
+    expect(_loaded(cubit).cloudflareUrl, isNull);
+    expect(_loaded(cubit).rateLimitedSeconds, isNull);
   });
 }

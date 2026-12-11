@@ -329,7 +329,7 @@ void main() {
     const safeUrl = 'https://image.tmdb.org/t/p/w780/safe-banner.jpg';
     GetIt.instance.registerSingleton<HomeCubit>(
       _SeededHomeCubit(
-        HomeState(
+        HomeLoaded(
           sections: [
             HomeSection(
               title: 'Trending',
@@ -391,7 +391,7 @@ void main() {
 
     GetIt.instance.registerSingleton<HomeCubit>(
       _SeededHomeCubit(
-        HomeState(
+        HomeLoaded(
           sections: [
             HomeSection(
               title: 'Trending',

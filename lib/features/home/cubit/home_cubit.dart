@@ -33,38 +33,101 @@ import 'package:hutatsu/core/logging/error_reporting.dart';
 
 final _sl = sl;
 
-/// Immutable view-state for the Home screen. The rows are CloudStream-style:
-/// the active provider decides what sections exist (and what they're named),
-/// so the cubit just holds whatever [SourceRepository.home] returns.
+/// Immutable view-state for the Home screen, as a sealed phase hierarchy
+/// (ronde 23): the old single class let `sections == null` mean "not yet
+/// loaded OR failed" and combined `loading` with stale failure flags, so
+/// impossible combinations were representable. Now each phase carries only
+/// its own data and every reader switches exhaustively.
 ///
-/// A null [sections] means "not yet loaded OR failed". The first section also
-/// feeds the hero carousel via [heroItems]; the screen renders the remaining
+/// The rows are CloudStream-style: the active provider decides what
+/// sections exist (and what they're named), so the cubit just holds
+/// whatever [SourceRepository.home] returns. The first section also feeds
+/// the hero carousel via [heroItems]; the screen renders the remaining
 /// sections as browse rows.
-///
-/// [rows] is the merged, user-arranged view of the same load: local continue
-/// row, tracker rows (when enabled in Settings → Interface → Appearance →
-/// Home rows) and
-/// the provider sections, in the saved order. Additive on top of [sections],
-/// which stays the raw fetch so the empty/offline/hero logic is unchanged.
-class HomeState extends Equatable {
-  const HomeState({
-    this.sections,
-    this.loading = false,
+sealed class HomeState extends Equatable {
+  const HomeState();
+
+  /// Items that drive the hero carousel. Prefers the Trending section — the
+  /// banner is a trending spotlight, same as every catalogue names one
+  /// (Simkl prefixes its titles, hence the startsWith) — so the opening row
+  /// can be something else (recently released) without changing what the
+  /// banner shows. Falls back to the first section for sources with no
+  /// Trending row (CloudStream feeds, Aniyomi/Mihon Popular), which is
+  /// every non-Z source. Empty until something loads; a refresh keeps
+  /// showing the previous load's hero.
+  List<MediaItem> get heroItems => switch (this) {
+    HomeInitial() => const [],
+    HomeLoading(previous: final previous?) => previous.heroItems,
+    HomeLoading() => const [],
+    HomeLoaded(:final sections) => _heroItemsOf(sections),
+  };
+
+  static List<MediaItem> _heroItemsOf(List<HomeSection> sections) {
+    if (sections.isEmpty) return const [];
+    if (sections.first.more?.sourceId == 'stremio') {
+      return stremioHeroItems(sections);
+    }
+    for (final section in sections) {
+      if (section.title.startsWith('Trending')) return section.items;
+    }
+    return sections.first.items;
+  }
+}
+
+/// Nothing has been fetched yet. Distinct from a load that finished empty
+/// ([HomeLoaded] with no sections) — the old null `sections` conflated
+/// "not yet loaded" with "failed".
+final class HomeInitial extends HomeState {
+  const HomeInitial();
+
+  @override
+  List<Object?> get props => const [];
+}
+
+/// A load is in flight. [previous] is the last completed load, kept on
+/// screen so a refresh never flashes the rows away; null on a cold start
+/// or a reset (source switch), where skeletons show instead. The previous
+/// load's failure flags ride inside it, exactly as the old `copyWith`
+/// retained them across a non-reset reload.
+final class HomeLoading extends HomeState {
+  const HomeLoading({this.previous});
+
+  final HomeLoaded? previous;
+
+  @override
+  List<Object?> get props => [previous];
+}
+
+/// A load finished — with rows, or empty (a dead/blocked source, or a
+/// search-only one). The failure flags below describe THIS load; they are
+/// only meaningful when [sections] is empty, except that swapping cached
+/// sections in over a failed load retains them (see
+/// [HomeCubit.applyMetadataCacheIfEmpty]), as the old `copyWith` did.
+final class HomeLoaded extends HomeState {
+  const HomeLoaded({
+    required this.sections,
+    this.rows,
     this.cloudflareUrl,
     this.offline = false,
     this.rateLimitedSeconds,
-    this.rows,
   });
 
-  /// The provider's named home rows, in order. Null until the first load.
-  final List<HomeSection>? sections;
+  /// The provider's named home rows, in order. Empty when the load came
+  /// back with nothing.
+  final List<HomeSection> sections;
 
-  /// True while the rows are being (re)fetched.
-  final bool loading;
+  /// The merged arrangement the screens render: local continue row,
+  /// tracker rows (when enabled in Settings → Interface → Appearance →
+  /// Home rows) and the provider sections, in the saved order. Additive on
+  /// top of [sections], which stays the raw fetch so the
+  /// empty/offline/hero logic is unchanged. Null only in the instant
+  /// between cached sections being swapped in and the re-merge landing.
+  final List<HomeRow>? rows;
 
-  /// Set when the active (Mihon) source is blocked by a Cloudflare challenge the
-  /// headless solver couldn't pass — the URL to open in the visible WebView
-  /// solve. Null in every other state. Drives the "Solve Cloudflare" empty view.
+  /// Set when the active (Mihon) source is blocked by a Cloudflare
+  /// challenge the headless solver couldn't pass — the URL to open in the
+  /// visible WebView solve. Null in every other state. Drives the "Solve
+  /// Cloudflare" empty view.
   final String? cloudflareUrl;
 
   /// The last load failed because the request never left the device — no
@@ -74,57 +137,26 @@ class HomeState extends Equatable {
   final bool offline;
 
   /// Seconds until the metadata provider will answer again, when the load
-  /// failed because we are rate-limited. Null in every other case — a limit
-  /// passes on its own, and saying how long is the difference between waiting
-  /// and hunting a fault that isn't there.
+  /// failed because we are rate-limited. Null in every other case — a
+  /// limit passes on its own, and saying how long is the difference
+  /// between waiting and hunting a fault that isn't there.
   final int? rateLimitedSeconds;
 
-  /// The merged arrangement the screens render. Null until the first load
-  /// completes (skeletons show meanwhile), kept as-is across reloads so a
-  /// refresh never flashes the rows away.
-  final List<HomeRow>? rows;
-
-  /// Items that drive the hero carousel. Prefers the Trending section — the
-  /// banner is a trending spotlight, same as every catalogue names one (Simkl
-  /// prefixes its titles, hence the startsWith) — so the opening row can be
-  /// something else (recently released) without changing what the banner
-  /// shows. Falls back to the first section for sources with no Trending row
-  /// (CloudStream feeds, Aniyomi/Mihon Popular), which is every non-Z source.
-  /// Empty until something loads.
-  List<MediaItem> get heroItems {
-    final s = sections;
-    if (s == null || s.isEmpty) return const [];
-    if (s.first.more?.sourceId == 'stremio') return stremioHeroItems(s);
-    for (final section in s) {
-      if (section.title.startsWith('Trending')) return section.items;
-    }
-    return s.first.items;
-  }
-
-  HomeState copyWith({
-    List<HomeSection>? sections,
-    bool? loading,
-    String? cloudflareUrl,
-    bool? offline,
-    int? rateLimitedSeconds,
-    List<HomeRow>? rows,
-  }) => HomeState(
-    sections: sections ?? this.sections,
-    loading: loading ?? this.loading,
-    cloudflareUrl: cloudflareUrl ?? this.cloudflareUrl,
-    offline: offline ?? this.offline,
-    rateLimitedSeconds: rateLimitedSeconds ?? this.rateLimitedSeconds,
+  HomeLoaded copyWith({List<HomeRow>? rows}) => HomeLoaded(
+    sections: sections,
     rows: rows ?? this.rows,
+    cloudflareUrl: cloudflareUrl,
+    offline: offline,
+    rateLimitedSeconds: rateLimitedSeconds,
   );
 
   @override
   List<Object?> get props => [
     sections,
-    loading,
+    rows,
     cloudflareUrl,
     offline,
     rateLimitedSeconds,
-    rows,
   ];
 }
 
@@ -140,7 +172,7 @@ class HomeState extends Equatable {
 class HomeCubit extends Cubit<HomeState> {
   HomeCubit(this._repo, {TrackerHub? trackerHub})
     : _hub = trackerHub,
-      super(const HomeState());
+      super(const HomeInitial());
 
   final CatalogueRepository _repo;
   final TrackerHub? _hub;
@@ -226,18 +258,27 @@ class HomeCubit extends Cubit<HomeState> {
     // Cold start with a remembered home: paint it on the first frame and
     // refresh silently underneath. Same rows, same order — only the wait is
     // gone. A miss simply keeps the normal loading state.
-    final remembered = state.sections == null
-        ? HomeCache.read(sourceId, cacheKey)
-        : null;
+    // A remembered home only paints over a state with no sections yet
+    // (initial, or a reset load still in flight) — the old null check.
+    final remembered = switch (state) {
+      HomeInitial() || HomeLoading(previous: null) =>
+        HomeCache.read(sourceId, cacheKey),
+      HomeLoading() || HomeLoaded() => null,
+    };
     emit(
       reset
-          ? const HomeState(loading: true)
-          : state.copyWith(
-              loading: true,
-              sections: remembered ?? state.sections,
-              rows: remembered != null
-                  ? _mergedRows(remembered, kind, null, null)
-                  : state.rows,
+          ? const HomeLoading()
+          : HomeLoading(
+              previous: remembered != null
+                  ? HomeLoaded(
+                      sections: remembered,
+                      rows: _mergedRows(remembered, kind, null, null),
+                    )
+                  : switch (state) {
+                      HomeInitial() => null,
+                      HomeLoading(:final previous) => previous,
+                      HomeLoaded() => state as HomeLoaded,
+                    },
             ),
     );
 
@@ -269,7 +310,7 @@ class HomeCubit extends Cubit<HomeState> {
 
     if (isAppleTv && !_repo.hasSource(sourceId)) {
       if (isClosed || gen != _gen) return;
-      emit(const HomeState(sections: [], loading: false, rows: []));
+      emit(const HomeLoaded(sections: [], rows: []));
       return;
     }
 
@@ -340,9 +381,8 @@ class HomeCubit extends Cubit<HomeState> {
       unawaited(HomeCache.write(sourceId, cacheKey, sections));
     }
     emit(
-      HomeState(
+      HomeLoaded(
         sections: sections,
-        loading: false,
         cloudflareUrl: cloudflareUrl,
         // Only meaningful when nothing came back: a partial load that hit one
         // bad row is not an offline screen.
@@ -360,9 +400,14 @@ class HomeCubit extends Cubit<HomeState> {
   /// instead would put a provider round trip behind every switch flip and
   /// every drag in the editor.
   void relayout() {
-    final sections = state.sections;
     // Nothing fetched yet — the first load merges the new arrangement itself.
-    if (sections == null) return;
+    final loaded = switch (state) {
+      HomeInitial() || HomeLoading(previous: null) => null,
+      HomeLoading(previous: final previous?) => previous,
+      HomeLoaded() => state as HomeLoaded,
+    };
+    if (loaded == null) return;
+    final sections = loaded.sections;
     final kind = _browseKind;
     Tracker? tracker;
     List<TrackerListItem>? library;
@@ -384,7 +429,14 @@ class HomeCubit extends Cubit<HomeState> {
         }
       }
     }
-    emit(state.copyWith(rows: _mergedRows(sections, kind, library, tracker)));
+    final rows = _mergedRows(sections, kind, library, tracker);
+    emit(
+      switch (state) {
+        // A refresh in flight keeps its phase; only the arrangement moves.
+        HomeLoading() => HomeLoading(previous: loaded.copyWith(rows: rows)),
+        HomeInitial() || HomeLoaded() => loaded.copyWith(rows: rows),
+      },
+    );
   }
 
   /// The sanitized, merged arrangement of one load. Pure given its inputs;
@@ -464,7 +516,7 @@ class HomeCubit extends Cubit<HomeState> {
     final zModeEnabled = ZModePrefs.enabled;
     if (zModeEnabled) {
       ++_gen; // Ignore any older Home request that could still contain adult rows.
-      emit(const HomeState(loading: true));
+      emit(const HomeLoading());
     }
     clearStreamKindCache();
     await HomeCache.clearSource(ZmodeIds.sourceId);
@@ -477,7 +529,7 @@ class HomeCubit extends Cubit<HomeState> {
   Future<void> reloadAfterProfileChange() async {
     clearStreamKindCache();
     await HomeCache.clearSource(ZmodeIds.sourceId);
-    emit(const HomeState(loading: true));
+    emit(const HomeLoading());
     await load();
   }
 
@@ -511,18 +563,29 @@ class HomeCubit extends Cubit<HomeState> {
   /// paint the cached rows so Home doesn't stay on "Couldn't load AniList".
   void applyMetadataCacheIfEmpty() {
     if (!ZModePrefs.enabled || isClosed) return;
-    if (state.loading) return;
-    if (state.sections != null && state.sections!.isNotEmpty) return;
+    final current = switch (state) {
+      HomeLoading() => null,
+      HomeInitial() => const HomeLoaded(sections: []),
+      HomeLoaded() => state as HomeLoaded,
+    };
+    if (current == null || current.sections.isNotEmpty) return;
     if (!sl.isRegistered<ContentModeCubit>() ||
         sl<ContentModeCubit>().state != ContentMode.anime) {
       return;
     }
     final rows = _cachedRowsForStreamKind(ZModePrefs.streamKind);
     if (rows == null || rows.isEmpty) return;
-    // copyWith, not a fresh HomeState: this class carries `rows` and
-    // `rateLimitedSeconds` that the phone screen reads, and listing fields by
-    // hand here would drop them.
-    emit(state.copyWith(sections: rows, loading: false));
+    // Carry the old rows and failure flags over the swap, exactly as the
+    // old copyWith did: listing only the sections would drop them.
+    emit(
+      HomeLoaded(
+        sections: rows,
+        rows: current.rows,
+        cloudflareUrl: current.cloudflareUrl,
+        offline: current.offline,
+        rateLimitedSeconds: current.rateLimitedSeconds,
+      ),
+    );
     // …and re-merge the ARRANGEMENT over the sections we just swapped in.
     // Without this, `sections` changed while `state.rows` kept pointing at the
     // old set — so Home fell back to raw sections and the arrangement's own
@@ -533,15 +596,18 @@ class HomeCubit extends Cubit<HomeState> {
   /// True when the cubit has no paintable rows — including the metadata
   /// stream cache, which can fill while [HomeState.sections] is still empty.
   bool get showsEmptyHome {
-    if (state.loading) return false;
-    if (state.sections != null && state.sections!.isNotEmpty) return false;
+    final loaded = switch (state) {
+      HomeLoading() || HomeInitial() => null,
+      HomeLoaded() => state as HomeLoaded,
+    };
+    if (loaded == null || loaded.sections.isNotEmpty) return false;
     if (ZModePrefs.enabled &&
         sl.isRegistered<ContentModeCubit>() &&
         sl<ContentModeCubit>().state == ContentMode.anime) {
       final cached = sectionsFor(ZModePrefs.streamKind);
       if (cached != null && cached.isNotEmpty) return false;
     }
-    return state.sections != null && state.sections!.isEmpty;
+    return loaded.sections.isEmpty;
   }
 
   /// Anime ↔ Movie/TV flip. Shows cached rows immediately when revisiting a
@@ -563,7 +629,23 @@ class HomeCubit extends Cubit<HomeState> {
       // 10-foot hero and every poster, and freeze for seconds.
       final tv = sl.isRegistered<AppMode>() && sl<AppMode>().isTv;
       if (!tv) {
-        emit(state.copyWith(sections: cached, loading: false));
+        // Same carry-over as applyMetadataCacheIfEmpty: the old copyWith
+        // kept rows and failure flags (and cleared loading) over the swap.
+        final current = switch (state) {
+          HomeInitial() => const HomeLoaded(sections: []),
+          HomeLoading(previous: final previous?) => previous,
+          HomeLoading() => const HomeLoaded(sections: []),
+          HomeLoaded() => state as HomeLoaded,
+        };
+        emit(
+          HomeLoaded(
+            sections: cached,
+            rows: current.rows,
+            cloudflareUrl: current.cloudflareUrl,
+            offline: current.offline,
+            rateLimitedSeconds: current.rateLimitedSeconds,
+          ),
+        );
         // Same reason as applyMetadataCacheIfEmpty: swapping sections without
         // re-merging leaves state.rows describing the previous set, and the
         // arrangement's own rows vanish.

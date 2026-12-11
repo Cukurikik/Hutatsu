@@ -480,15 +480,21 @@ class _MyListScreenTvState extends State<MyListScreenTv> {
   ) {
     // AniList and MAL hand back the manga side of the account too; the TV
     // has no reader, so those rows stay off this page like the own list's.
-    final trackerEntries = _videoOnly(tlState.entries);
+    // Ronde 23: exhaustive switch over the sealed phase. My List never
+    // reaches this body, but renders the old idle empty state if it did.
+    final trackerEntries = _videoOnly(switch (tlState) {
+      TrackerListMyList() || TrackerListLoading() => const <MyListEntry>[],
+      TrackerListReady(:final entries) => entries,
+      TrackerListError(:final entries) => entries,
+    });
     // Loading, error and empty states leave the backdrop on the last title.
-    if (tlState.status == TrackerListStatus.loading ||
-        tlState.status == TrackerListStatus.error ||
+    if (tlState is TrackerListLoading ||
+        tlState is TrackerListError ||
         trackerEntries.isEmpty) {
       _publishShown(const []);
     }
-    switch (tlState.status) {
-      case TrackerListStatus.loading:
+    switch (tlState) {
+      case TrackerListLoading():
         return (
           null,
           Align(
@@ -499,7 +505,7 @@ class _MyListScreenTvState extends State<MyListScreenTv> {
             ),
           ),
         );
-      case TrackerListStatus.error:
+      case TrackerListError():
         return (
           null,
           EmptyState(
@@ -507,8 +513,15 @@ class _MyListScreenTvState extends State<MyListScreenTv> {
             message: context.l10n.couldnTLoadTryAgainFromSettings,
           ),
         );
-      case TrackerListStatus.idle:
-      case TrackerListStatus.ready:
+      case TrackerListMyList():
+        return (
+          null,
+          EmptyState(
+            icon: Icons.bookmark_outline,
+            message: context.l10n.noTitlesInThisList,
+          ),
+        );
+      case TrackerListReady(:final customListNames):
         if (trackerEntries.isEmpty) {
           return (
             null,
@@ -518,14 +531,14 @@ class _MyListScreenTvState extends State<MyListScreenTv> {
             ),
           );
         }
-        final tracker = tlState.tracker!;
+        final tracker = tlState.tracker;
         return (
           null,
           _filteredGrid(
             context,
             entries: trackerEntries,
             isMyList: false,
-            customListNames: tlState.customListNames,
+            customListNames: customListNames,
             autofocusFirst: true,
             onTap: (item) => _openTrackerItem(context, item),
             onLongPress: (entry) {

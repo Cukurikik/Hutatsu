@@ -152,10 +152,19 @@ class _BrowseSourceScreenTvViewState extends State<_BrowseSourceScreenTvView> {
             Expanded(
               child: BlocBuilder<BrowseSourceCubit, BrowseSourceState>(
                 builder: (context, state) {
-                  if (state.isSearchActive) {
+                  // Ronde 23: exhaustive switch over the sealed phase.
+                  final (sections, searchActive) = switch (state) {
+                    BrowseSourceSearching() ||
+                    BrowseSourceSearchFailed() ||
+                    BrowseSourceResults() => (const <HomeSection>[], true),
+                    BrowseSourceLoading() ||
+                    BrowseSourceFailed() => (const <HomeSection>[], false),
+                    BrowseSourceCatalogue(:final sections) => (sections, false),
+                  };
+                  if (searchActive) {
                     return _searchGrid(state);
                   }
-                  if (state.loading) {
+                  if (state is BrowseSourceLoading) {
                     return Padding(
                       padding: const EdgeInsets.all(40),
                       child: SkeletonGrid(
@@ -164,10 +173,10 @@ class _BrowseSourceScreenTvViewState extends State<_BrowseSourceScreenTvView> {
                       ),
                     );
                   }
-                  if (state.failed || state.sections.isEmpty) {
+                  if (state is BrowseSourceFailed || sections.isEmpty) {
                     return Center(
                       child: Text(
-                        state.failed
+                        state is BrowseSourceFailed
                             ? l10n.somethingWentWrong
                             : l10n.noTitlesInThisList,
                         style: AppText.headline.copyWith(
@@ -179,11 +188,11 @@ class _BrowseSourceScreenTvViewState extends State<_BrowseSourceScreenTvView> {
                   }
                   return ListView.builder(
                     padding: const EdgeInsets.only(bottom: 32),
-                    itemCount: state.sections.length,
+                    itemCount: sections.length,
                     itemBuilder: (_, i) => TvRail(
-                      section: state.sections[i],
+                      section: sections[i],
                       onTap: _openDetail,
-                      onSeeAll: () => _openSeeAll(state.sections[i]),
+                      onSeeAll: () => _openSeeAll(sections[i]),
                       firstAutofocus: i == 0 && !_searching,
                     ),
                   );
@@ -197,7 +206,7 @@ class _BrowseSourceScreenTvViewState extends State<_BrowseSourceScreenTvView> {
   }
 
   Widget _searchGrid(BrowseSourceState state) {
-    if (state.searching) {
+    if (state is BrowseSourceSearching) {
       return Padding(
         padding: const EdgeInsets.all(40),
         child: SkeletonGrid(
@@ -206,7 +215,7 @@ class _BrowseSourceScreenTvViewState extends State<_BrowseSourceScreenTvView> {
         ),
       );
     }
-    if (state.searchFailed) {
+    if (state is BrowseSourceSearchFailed) {
       return Center(
         child: Text(
           context.l10n.somethingWentWrong,
@@ -214,7 +223,7 @@ class _BrowseSourceScreenTvViewState extends State<_BrowseSourceScreenTvView> {
         ),
       );
     }
-    final results = state.searchResults ?? const [];
+    final results = state is BrowseSourceResults ? state.results : const [];
     if (results.isEmpty) {
       return Center(
         child: Text(
@@ -240,7 +249,9 @@ class _BrowseSourceScreenTvViewState extends State<_BrowseSourceScreenTvView> {
           crossAxisSpacing: 18,
           mainAxisSpacing: 22,
         ),
-        itemCount: results.length + (state.loadingMore ? 1 : 0),
+        itemCount:
+            results.length +
+            (state is BrowseSourceResults && state.loadingMore ? 1 : 0),
         itemBuilder: (_, i) {
           if (i >= results.length) {
             return Center(

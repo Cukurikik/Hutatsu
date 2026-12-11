@@ -5,14 +5,37 @@ import '../../../core/models/home_section.dart';
 import '../../../core/models/media_item.dart';
 import '../../../core/repository/catalogue_repository.dart';
 
-class BrowseSourceState {
-  const BrowseSourceState({
-    this.sections = const [],
-    this.loading = true,
-    this.failed = false,
-    this.searching = false,
-    this.searchFailed = false,
-    this.searchResults,
+/// One source's catalogue screen, as a sealed phase hierarchy (ronde 23).
+/// The old single class combined `loading`/`failed`/`searching`/
+/// `searchFailed`/`searchResults` flags, so e.g. searching-while-failed
+/// was representable and "browsing" was encoded as a null results list.
+/// Now each phase carries only its own data; the catalogue [sections]
+/// ride along in every post-load phase so clearing a search returns to
+/// them without a refetch.
+sealed class BrowseSourceState {
+  const BrowseSourceState();
+}
+
+/// The catalogue fetch is in flight.
+final class BrowseSourceLoading extends BrowseSourceState {
+  const BrowseSourceLoading();
+}
+
+/// The catalogue fetch threw. Distinct from "returned nothing" — an empty
+/// catalogue is a legitimate answer ([BrowseSourceCatalogue] with no
+/// sections) and must not be dressed up as a failure.
+final class BrowseSourceFailed extends BrowseSourceState {
+  const BrowseSourceFailed();
+}
+
+/// Browsing the catalogue rows. Also the landing phase when a page fetch
+/// that started from a search phase fails (or is still running): the old
+/// flag state dropped `searching`/`searchFailed` and the results list
+/// there, showing the catalogue with the search's [query]/[filtersJson]
+/// retained — [loadingMore] marks that page fetch still in flight.
+final class BrowseSourceCatalogue extends BrowseSourceState {
+  const BrowseSourceCatalogue({
+    required this.sections,
     this.filtersJson = '',
     this.query = '',
     this.page = 1,
@@ -21,44 +44,77 @@ class BrowseSourceState {
   });
 
   final List<HomeSection> sections;
-  final bool loading;
 
-  /// The source threw. Distinct from "returned nothing" — an empty catalogue
-  /// is a legitimate answer and must not be dressed up as a failure.
-  final bool failed;
-
-  /// A search request is in flight.
-  final bool searching;
-
-  /// The search itself threw. Distinct from [searchResults] coming back
-  /// empty, same reasoning as [failed] vs. an empty catalogue.
-  final bool searchFailed;
-
-  /// Non-null once a search has completed — the screen shows these instead
-  /// of [sections] until the query is cleared. Null means "browsing", not
-  /// "searched and found nothing" (that's an empty, non-null list).
-  final List<MediaItem>? searchResults;
-
-  /// The source's own filter selection currently applied, as selection JSON.
-  /// Empty means unfiltered. Kept so the sheet reopens on the last choice and
-  /// the app bar can show the filter as active.
+  /// The source's own filter selection currently applied, as selection
+  /// JSON. Empty means unfiltered. Kept so the sheet reopens on the last
+  /// choice and the app bar can show the filter as active.
   final String filtersJson;
 
-  /// The query behind [searchResults], kept so the next page can ask for the
-  /// same thing.
+  /// The query behind the last search, kept so the next page can ask for
+  /// the same thing.
   final String query;
 
   /// Last page fetched. The first request is page 1.
   final int page;
   final bool loadingMore;
 
-  /// No more pages: an empty page, or one whose items we already had. Sources
-  /// rarely report a total, so the end is something you discover.
+  /// No more pages: an empty page, or one whose items we already had.
+  /// Sources rarely report a total, so the end is something you discover.
   final bool atEnd;
+}
 
-  /// Whether the screen should be showing search results/spinner/failure
-  /// instead of the catalogue rows.
-  bool get isSearchActive => searching || searchFailed || searchResults != null;
+/// A search (or filtered browse) request is in flight.
+final class BrowseSourceSearching extends BrowseSourceState {
+  const BrowseSourceSearching({
+    required this.sections,
+    required this.filtersJson,
+    required this.query,
+  });
+
+  final List<HomeSection> sections;
+  final String filtersJson;
+  final String query;
+}
+
+/// The search itself threw. Distinct from results coming back empty, same
+/// reasoning as [BrowseSourceFailed] vs. an empty catalogue.
+final class BrowseSourceSearchFailed extends BrowseSourceState {
+  const BrowseSourceSearchFailed({
+    required this.sections,
+    required this.filtersJson,
+    required this.query,
+  });
+
+  final List<HomeSection> sections;
+  final String filtersJson;
+  final String query;
+}
+
+/// A search completed — the screen shows [results] instead of [sections]
+/// until the query is cleared. An empty [results] means "searched and
+/// found nothing", not "browsing".
+final class BrowseSourceResults extends BrowseSourceState {
+  const BrowseSourceResults({
+    required this.sections,
+    required this.results,
+    required this.filtersJson,
+    required this.query,
+    this.page = 1,
+    this.loadingMore = false,
+    this.atEnd = false,
+  });
+
+  final List<HomeSection> sections;
+  final List<MediaItem> results;
+  final String filtersJson;
+  final String query;
+
+  /// Last page fetched. The first request is page 1.
+  final int page;
+  final bool loadingMore;
+
+  /// No more pages: an empty page, or one whose items we already had.
+  final bool atEnd;
 }
 
 /// One source's own catalogue. Deliberately holds a [CatalogueRepository] and
@@ -70,7 +126,7 @@ class BrowseSourceCubit extends Cubit<BrowseSourceState> {
     required this.sourceId,
     this.timeout = const Duration(seconds: 40),
   }) : _repo = repo,
-       super(const BrowseSourceState());
+       super(const BrowseSourceLoading());
 
   final CatalogueRepository _repo;
   final String sourceId;
@@ -83,12 +139,30 @@ class BrowseSourceCubit extends Cubit<BrowseSourceState> {
   /// pays for the challenge solve before the real request even starts.
   final Duration timeout;
 
+  /// The catalogue rows held by the current phase, empty before load.
+  List<HomeSection> get _sections => switch (state) {
+    BrowseSourceLoading() || BrowseSourceFailed() => const [],
+    BrowseSourceCatalogue(:final sections) => sections,
+    BrowseSourceSearching(:final sections) => sections,
+    BrowseSourceSearchFailed(:final sections) => sections,
+    BrowseSourceResults(:final sections) => sections,
+  };
+
+  /// The filter selection held by the current phase, empty before load.
+  String get _filtersJson => switch (state) {
+    BrowseSourceLoading() || BrowseSourceFailed() => '',
+    BrowseSourceCatalogue(:final filtersJson) => filtersJson,
+    BrowseSourceSearching(:final filtersJson) => filtersJson,
+    BrowseSourceSearchFailed(:final filtersJson) => filtersJson,
+    BrowseSourceResults(:final filtersJson) => filtersJson,
+  };
+
   Future<void> load() async {
-    emit(const BrowseSourceState());
+    emit(const BrowseSourceLoading());
     // Ronde 22: failures arrive as a typed Err, not a throw. The state
     // emitted for each case is exactly what the try/catch emitted, and —
     // as before — nothing is logged here; this screen's failure surface
-    // is the failed flag, not the log file.
+    // is the failed phase, not the log file.
     final result = await _repo.homeResult(
       sourceId: sourceId,
       timeout: timeout,
@@ -96,9 +170,9 @@ class BrowseSourceCubit extends Cubit<BrowseSourceState> {
     if (isClosed) return;
     switch (result) {
       case Ok(:final value):
-        emit(BrowseSourceState(sections: value, loading: false));
+        emit(BrowseSourceCatalogue(sections: value));
       case Err():
-        emit(const BrowseSourceState(loading: false, failed: true));
+        emit(const BrowseSourceFailed());
     }
   }
 
@@ -106,17 +180,15 @@ class BrowseSourceCubit extends Cubit<BrowseSourceState> {
   /// back to the catalogue, same as [clearSearch].
   Future<void> search(String query) async {
     final q = query.trim();
-    final filters = state.filtersJson;
+    final filters = _filtersJson;
     if (q.isEmpty) {
       clearSearch();
       return;
     }
     emit(
-      BrowseSourceState(
-        sections: state.sections,
-        loading: false,
-        searching: true,
-        filtersJson: state.filtersJson,
+      BrowseSourceSearching(
+        sections: _sections,
+        filtersJson: filters,
         query: q,
       ),
     );
@@ -132,20 +204,17 @@ class BrowseSourceCubit extends Cubit<BrowseSourceState> {
     switch (result) {
       case Ok(:final value):
         emit(
-          BrowseSourceState(
-            sections: state.sections,
-            loading: false,
-            searchResults: value,
+          BrowseSourceResults(
+            sections: _sections,
+            results: value,
             filtersJson: filters,
             query: q,
           ),
         );
       case Err():
         emit(
-          BrowseSourceState(
-            sections: state.sections,
-            loading: false,
-            searchFailed: true,
+          BrowseSourceSearchFailed(
+            sections: _sections,
             filtersJson: filters,
             query: q,
           ),
@@ -164,11 +233,10 @@ class BrowseSourceCubit extends Cubit<BrowseSourceState> {
       return;
     }
     emit(
-      BrowseSourceState(
-        sections: state.sections,
-        loading: false,
-        searching: true,
+      BrowseSourceSearching(
+        sections: _sections,
         filtersJson: filtersJson,
+        query: '',
       ),
     );
     final result = await _repo.searchStatusResult(
@@ -180,20 +248,19 @@ class BrowseSourceCubit extends Cubit<BrowseSourceState> {
     switch (result) {
       case Ok(:final value):
         emit(
-          BrowseSourceState(
-            sections: state.sections,
-            loading: false,
-            searchResults: value.items,
+          BrowseSourceResults(
+            sections: _sections,
+            results: value.items,
             filtersJson: filtersJson,
+            query: '',
           ),
         );
       case Err():
         emit(
-          BrowseSourceState(
-            sections: state.sections,
-            loading: false,
-            searchFailed: true,
+          BrowseSourceSearchFailed(
+            sections: _sections,
             filtersJson: filtersJson,
+            query: '',
           ),
         );
     }
@@ -206,14 +273,19 @@ class BrowseSourceCubit extends Cubit<BrowseSourceState> {
   /// how many pages exist, and several answer an out-of-range page with the
   /// first one again, which would otherwise scroll forever.
   Future<void> loadMore() async {
-    if (state.loadingMore || state.atEnd || !state.isSearchActive) return;
-    final current = state.searchResults ?? const [];
+    // Only a search phase pages. From searching/search-failed the old flag
+    // state had no results list yet, so the page fetch ran over an empty
+    // current list and the screen fell back to the catalogue meanwhile;
+    // that is the BrowseSourceCatalogue(loadingMore: true) phase now.
+    final start = _snapshot();
+    if (!start.searchActive || start.loadingMore || start.atEnd) return;
+    final current = start.results ?? const <MediaItem>[];
     emit(_copy(loadingMore: true));
     final result = await _repo.searchStatusResult(
-      state.query,
+      start.query,
       sourceId: sourceId,
-      filtersJson: state.filtersJson.isEmpty ? null : state.filtersJson,
-      page: state.page + 1,
+      filtersJson: start.filtersJson.isEmpty ? null : start.filtersJson,
+      page: start.page + 1,
     );
     if (isClosed) return;
     switch (result) {
@@ -225,8 +297,8 @@ class BrowseSourceCubit extends Cubit<BrowseSourceState> {
         ];
         emit(
           _copy(
-            searchResults: [...current, ...fresh],
-            page: state.page + 1,
+            results: [...current, ...fresh],
+            page: _snapshot().page + 1,
             loadingMore: false,
             atEnd: fresh.isEmpty,
           ),
@@ -237,31 +309,136 @@ class BrowseSourceCubit extends Cubit<BrowseSourceState> {
     }
   }
 
+  /// The current phase flattened to the fields paging reads, with the old
+  /// flag state's defaults for phases that do not carry a field.
+  ({
+    List<HomeSection> sections,
+    List<MediaItem>? results,
+    String filtersJson,
+    String query,
+    int page,
+    bool loadingMore,
+    bool atEnd,
+    bool searchActive,
+  }) _snapshot() => switch (state) {
+    BrowseSourceLoading() || BrowseSourceFailed() => (
+      sections: const [],
+      results: null,
+      filtersJson: '',
+      query: '',
+      page: 1,
+      loadingMore: false,
+      atEnd: false,
+      searchActive: false,
+    ),
+    BrowseSourceCatalogue(
+      :final sections,
+      :final filtersJson,
+      :final query,
+      :final page,
+      :final loadingMore,
+      :final atEnd,
+    ) =>
+      (
+        sections: sections,
+        results: null,
+        filtersJson: filtersJson,
+        query: query,
+        page: page,
+        loadingMore: loadingMore,
+        atEnd: atEnd,
+        searchActive: false,
+      ),
+    BrowseSourceSearching(:final sections, :final filtersJson, :final query) =>
+      (
+        sections: sections,
+        results: null,
+        filtersJson: filtersJson,
+        query: query,
+        page: 1,
+        loadingMore: false,
+        atEnd: false,
+        searchActive: true,
+      ),
+    BrowseSourceSearchFailed(
+      :final sections,
+      :final filtersJson,
+      :final query,
+    ) =>
+      (
+        sections: sections,
+        results: null,
+        filtersJson: filtersJson,
+        query: query,
+        page: 1,
+        loadingMore: false,
+        atEnd: false,
+        searchActive: true,
+      ),
+    BrowseSourceResults(
+      :final sections,
+      :final results,
+      :final filtersJson,
+      :final query,
+      :final page,
+      :final loadingMore,
+      :final atEnd,
+    ) =>
+      (
+        sections: sections,
+        results: results,
+        filtersJson: filtersJson,
+        query: query,
+        page: page,
+        loadingMore: loadingMore,
+        atEnd: atEnd,
+        searchActive: true,
+      ),
+  };
+
+  /// Rebuilds the current phase with paging fields replaced — the old
+  /// `_copy`, reading the state at emit time. A phase with a results list
+  /// stays results; one without shows the catalogue.
   BrowseSourceState _copy({
-    List<MediaItem>? searchResults,
+    List<MediaItem>? results,
     int? page,
     bool? loadingMore,
     bool? atEnd,
-  }) => BrowseSourceState(
-    sections: state.sections,
-    loading: false,
-    searchResults: searchResults ?? state.searchResults,
-    filtersJson: state.filtersJson,
-    query: state.query,
-    page: page ?? state.page,
-    loadingMore: loadingMore ?? state.loadingMore,
-    atEnd: atEnd ?? state.atEnd,
-  );
+  }) {
+    final snap = _snapshot();
+    final effectiveResults = results ?? snap.results;
+    if (effectiveResults != null) {
+      return BrowseSourceResults(
+        sections: snap.sections,
+        results: effectiveResults,
+        filtersJson: snap.filtersJson,
+        query: snap.query,
+        page: page ?? snap.page,
+        loadingMore: loadingMore ?? snap.loadingMore,
+        atEnd: atEnd ?? snap.atEnd,
+      );
+    }
+    return BrowseSourceCatalogue(
+      sections: snap.sections,
+      filtersJson: snap.filtersJson,
+      query: snap.query,
+      page: page ?? snap.page,
+      loadingMore: loadingMore ?? snap.loadingMore,
+      atEnd: atEnd ?? snap.atEnd,
+    );
+  }
 
   /// Drops the search results and returns to the already-loaded catalogue
   /// rows — never re-fetches [home].
   void clearSearch() {
-    emit(
-      BrowseSourceState(
-        sections: state.sections,
-        loading: state.loading,
-        failed: state.failed,
-      ),
-    );
+    emit(switch (state) {
+      BrowseSourceLoading() => const BrowseSourceLoading(),
+      BrowseSourceFailed() => const BrowseSourceFailed(),
+      BrowseSourceCatalogue(:final sections) ||
+      BrowseSourceSearching(:final sections) ||
+      BrowseSourceSearchFailed(:final sections) ||
+      BrowseSourceResults(:final sections) =>
+        BrowseSourceCatalogue(sections: sections),
+    });
   }
 }

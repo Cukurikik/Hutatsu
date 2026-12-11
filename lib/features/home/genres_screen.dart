@@ -116,7 +116,11 @@ class _GenresScreenState extends State<GenresScreen> {
   /// and neither is worth failing over — the tiles fall back to their tint.
   static Map<String, GenreArt> _artByGenre() {
     if (!sl.isRegistered<HomeCubit>()) return const {};
-    return genreArtFrom(sl<HomeCubit>().state.sections ?? const []);
+    return genreArtFrom(switch (sl<HomeCubit>().state) {
+      HomeInitial() || HomeLoading(previous: null) => const [],
+      HomeLoading(previous: final previous?) => previous.sections,
+      HomeLoaded(:final sections) => sections,
+    });
   }
 
   bool get _adultAllowed =>

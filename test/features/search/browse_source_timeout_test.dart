@@ -39,8 +39,8 @@ void main() {
     final c = cubit();
     await c.load();
 
-    expect(c.state.loading, isFalse);
-    expect(c.state.failed, isTrue);
+    expect(c.state, isNot(isA<BrowseSourceLoading>()));
+    expect(c.state, isA<BrowseSourceFailed>());
     await c.close();
   });
 
@@ -48,8 +48,8 @@ void main() {
     final c = cubit();
     await c.search('anything');
 
-    expect(c.state.searching, isFalse);
-    expect(c.state.searchFailed, isTrue);
+    expect(c.state, isNot(isA<BrowseSourceSearching>()));
+    expect(c.state, isA<BrowseSourceSearchFailed>());
     await c.close();
   });
 

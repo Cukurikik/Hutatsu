@@ -10,78 +10,91 @@ import '../../../core/anilist/anilist_service.dart';
 import '../../../core/tracker/tracker.dart';
 import 'my_list_cubit.dart';
 
-/// Which "source" the My List screen is currently showing: the app's own
-/// My List, or one connected tracker's full library.
-sealed class TrackerListSource {
-  const TrackerListSource();
+/// State of the My List source-switcher, as a sealed phase hierarchy
+/// (ronde 23). The old single class paired a [TrackerListSource] with a
+/// status enum, so e.g. My List could carry a tracker status and a
+/// tracker could sit in `idle` with entries. Now the source is part of
+/// the phase: [TrackerListMyList] holds no data (the grid is driven by
+/// the existing [MyListCubit] instead), and each tracker phase carries
+/// only what that phase has.
+sealed class TrackerListState {
+  const TrackerListState();
+
+  bool get isMyList => this is TrackerListMyList;
+
+  /// The active tracker, or null when My List is selected.
+  Tracker? get tracker => switch (this) {
+    TrackerListMyList() => null,
+    TrackerListLoading(:final tracker) => tracker,
+    TrackerListReady(:final tracker) => tracker,
+    TrackerListError(:final tracker) => tracker,
+  };
 }
 
-/// The app's own saved list — rendered by the existing [MyListCubit]; this
-/// cubit holds NO data for it (don't duplicate that store).
-class MyListSource extends TrackerListSource {
-  const MyListSource();
+/// The app's own saved list is showing.
+final class TrackerListMyList extends TrackerListState {
+  const TrackerListMyList();
 }
 
-/// A specific tracker's library (AniList / MAL / Simkl).
-class TrackerSource extends TrackerListSource {
-  const TrackerSource(this.tracker);
+/// A tracker's library fetch is in flight. [customListNames] can already
+/// be present: the names arrive on their own request and a kind switch
+/// folds them in whatever the phase.
+final class TrackerListLoading extends TrackerListState {
+  const TrackerListLoading({
+    required this.tracker,
+    this.customListNames = const [],
+  });
+
+  @override
   final Tracker tracker;
+
+  /// The tracker's OWN custom lists, straight from the account rather
+  /// than inferred from entries. Taken from the source so a list that's
+  /// been created but has nothing in it still gets a tab — deriving from
+  /// entries alone made a new list invisible until something was filed
+  /// into it. AniList only; empty for MAL and Simkl, which have no such
+  /// concept.
+  final List<String> customListNames;
 }
 
-/// Load lifecycle for a tracker's fetched library.
-enum TrackerListStatus { idle, loading, ready, error }
+/// A tracker's library is on screen.
+final class TrackerListReady extends TrackerListState {
+  const TrackerListReady({
+    required this.tracker,
+    required this.entries,
+    this.customListNames = const [],
+  });
 
-/// State of the My List source-switcher: the active [source], plus — when a
-/// tracker is active — its fetched entries and load status. When [source] is a
-/// [MyListSource] the grid is driven by the existing [MyListCubit] instead, so
-/// [entries]/[status] are irrelevant.
-class TrackerListState {
-  const TrackerListState({
-    required this.source,
-    this.status = TrackerListStatus.idle,
+  @override
+  final Tracker tracker;
+  final List<MyListEntry> entries;
+  final List<String> customListNames;
+}
+
+/// A tracker fetch failed. [entries] keeps whatever was already on
+/// screen (a failed pull-to-refresh does not blank the grid), as the old
+/// status copyWith retained them.
+final class TrackerListError extends TrackerListState {
+  const TrackerListError({
+    required this.tracker,
     this.entries = const [],
     this.customListNames = const [],
   });
 
-  final TrackerListSource source;
-  final TrackerListStatus status;
+  @override
+  final Tracker tracker;
   final List<MyListEntry> entries;
-
-  /// The tracker's OWN custom lists, straight from the account rather than
-  /// inferred from [entries]. Taken from the source so a list that's been
-  /// created but has nothing in it still gets a tab — deriving from entries
-  /// alone made a new list invisible until something was filed into it.
-  ///
-  /// AniList only; empty for MAL and Simkl, which have no such concept.
   final List<String> customListNames;
-
-  bool get isMyList => source is MyListSource;
-
-  /// The active tracker, or null when My List is selected.
-  Tracker? get tracker =>
-      source is TrackerSource ? (source as TrackerSource).tracker : null;
-
-  TrackerListState copyWith({
-    TrackerListSource? source,
-    TrackerListStatus? status,
-    List<MyListEntry>? entries,
-    List<String>? customListNames,
-  }) => TrackerListState(
-    source: source ?? this.source,
-    status: status ?? this.status,
-    entries: entries ?? this.entries,
-    customListNames: customListNames ?? this.customListNames,
-  );
 }
 
 /// Drives the My List screen's source switcher. Holds the selected source and,
 /// for a tracker, fetches its library once and caches it for the session (a
 /// re-select doesn't refetch). [refresh] re-calls `tracker.fetchList()` for
-/// pull-to-refresh. Selecting [MyListSource] just flips back to the existing
+/// pull-to-refresh. Selecting My List just flips back to the existing
 /// [MyListCubit]-driven grid — no data is held here for it.
 class TrackerListCubit extends Cubit<TrackerListState> {
   TrackerListCubit({this.pinnedKind})
-    : super(const TrackerListState(source: MyListSource()));
+    : super(const TrackerListMyList());
 
   /// The kind this screen was opened FOR, when it was opened for one.
   ///
@@ -97,7 +110,7 @@ class TrackerListCubit extends Cubit<TrackerListState> {
   /// Switch back to the app's own My List (rendered by [MyListCubit]).
   void selectMyList() {
     if (state.isMyList) return;
-    emit(const TrackerListState(source: MyListSource()));
+    emit(const TrackerListMyList());
   }
 
   /// Switch to [tracker]'s library. Uses the session cache when present;
@@ -107,9 +120,8 @@ class TrackerListCubit extends Cubit<TrackerListState> {
     final cached = _cache[tracker];
     if (cached != null) {
       emit(
-        TrackerListState(
-          source: TrackerSource(tracker),
-          status: TrackerListStatus.ready,
+        TrackerListReady(
+          tracker: tracker,
           entries: cached,
           // Carry the names over. Emitting a bare state dropped them, so the
           // custom-list tabs disappeared every time you switched back to this
@@ -124,12 +136,7 @@ class TrackerListCubit extends Cubit<TrackerListState> {
       unawaited(_fetch(tracker));
       return;
     }
-    emit(
-      TrackerListState(
-        source: TrackerSource(tracker),
-        status: TrackerListStatus.loading,
-      ),
-    );
+    emit(TrackerListLoading(tracker: tracker));
     unawaited(_fetch(tracker));
   }
 
@@ -141,9 +148,7 @@ class TrackerListCubit extends Cubit<TrackerListState> {
     _viewKind = kind;
     final tracker = state.tracker;
     if (tracker is! AniListService) return;
-    emit(
-      state.copyWith(customListNames: _nameCache[(tracker, _kind)] ?? const []),
-    );
+    emit(_withCustomListNames(_nameCache[(tracker, _kind)] ?? const []));
     unawaited(_loadCustomListNames(tracker));
   }
 
@@ -183,6 +188,27 @@ class TrackerListCubit extends Cubit<TrackerListState> {
   @visibleForTesting
   Future<void> loadCustomListNamesForTest(Tracker t) => _loadCustomListNames(t);
 
+  /// The current phase with its custom-list names replaced. The names
+  /// arrive separately from the library, so they fold into whichever
+  /// tracker phase is showing; My List has no names to fold.
+  TrackerListState _withCustomListNames(List<String> names) => switch (state) {
+    TrackerListMyList() => state,
+    TrackerListLoading(:final tracker) => TrackerListLoading(
+      tracker: tracker,
+      customListNames: names,
+    ),
+    TrackerListReady(:final tracker, :final entries) => TrackerListReady(
+      tracker: tracker,
+      entries: entries,
+      customListNames: names,
+    ),
+    TrackerListError(:final tracker, :final entries) => TrackerListError(
+      tracker: tracker,
+      entries: entries,
+      customListNames: names,
+    ),
+  };
+
   Future<void> _loadCustomListNames(Tracker tracker) async {
     if (tracker is! AniListService) return;
     // Which side of AniList to read. It has no novel lists — novels live on
@@ -191,7 +217,7 @@ class TrackerListCubit extends Cubit<TrackerListState> {
     final cached = _nameCache[(tracker, kind)];
     if (cached != null) {
       if (!isClosed && state.tracker == tracker) {
-        emit(state.copyWith(customListNames: cached));
+        emit(_withCustomListNames(cached));
       }
       return;
     }
@@ -199,7 +225,7 @@ class TrackerListCubit extends Cubit<TrackerListState> {
       final names = await tracker.customListNames(kind: kind);
       _nameCache[(tracker, kind)] = names;
       if (isClosed || state.tracker != tracker || kind != _kind) return;
-      emit(state.copyWith(customListNames: names));
+      emit(_withCustomListNames(names));
     } catch (_) {
       // Leave the tabs off rather than disturbing a library that loaded fine.
     }
@@ -233,7 +259,18 @@ class TrackerListCubit extends Cubit<TrackerListState> {
       if (isClosed) return;
       // Ignore a result that lands after the user switched away.
       if (state.tracker != tracker) return;
-      emit(state.copyWith(status: TrackerListStatus.ready, entries: entries));
+      emit(
+        TrackerListReady(
+          tracker: tracker,
+          entries: entries,
+          customListNames: switch (state) {
+            TrackerListMyList() => const [],
+            TrackerListLoading(:final customListNames) => customListNames,
+            TrackerListReady(:final customListNames) => customListNames,
+            TrackerListError(:final customListNames) => customListNames,
+          },
+        ),
+      );
       // The account's own list names arrive SEPARATELY, after the library is
       // already on screen. Awaiting them inline made the whole tab wait on a
       // second request it doesn't need — it looked unresponsive, and the
@@ -241,7 +278,20 @@ class TrackerListCubit extends Cubit<TrackerListState> {
       unawaited(_loadCustomListNames(tracker));
     } catch (_) {
       if (isClosed || state.tracker != tracker) return;
-      emit(state.copyWith(status: TrackerListStatus.error));
+      emit(switch (state) {
+        TrackerListMyList() => state,
+        TrackerListLoading(:final customListNames) => TrackerListError(
+          tracker: tracker,
+          customListNames: customListNames,
+        ),
+        TrackerListReady(:final entries, :final customListNames) =>
+          TrackerListError(
+            tracker: tracker,
+            entries: entries,
+            customListNames: customListNames,
+          ),
+        TrackerListError() => state,
+      });
     }
   }
 }

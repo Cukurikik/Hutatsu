@@ -104,7 +104,11 @@ class _GenresScreenTvState extends State<GenresScreenTv> {
 
   Map<String, GenreArt> get _art => {
     if (sl.isRegistered<HomeCubit>())
-      ...genreArtFrom(sl<HomeCubit>().state.sections ?? const []),
+      ...genreArtFrom(switch (sl<HomeCubit>().state) {
+        HomeInitial() || HomeLoading(previous: null) => const [],
+        HomeLoading(previous: final previous?) => previous.sections,
+        HomeLoaded(:final sections) => sections,
+      }),
     kAdultGenre: ?_adultArt,
   };
 

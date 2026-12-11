@@ -360,9 +360,8 @@ void main() {
     final cubit = _makeCubit([]);
     final tlCubit = _SeededTrackerListCubit()
       ..seed(
-        TrackerListState(
-          source: TrackerSource(anilist),
-          status: TrackerListStatus.ready,
+        TrackerListReady(
+          tracker: anilist,
           entries: [
             const MyListEntry(
               trackerItem,
@@ -388,9 +387,8 @@ void main() {
     final cubit = _makeCubit([item1]);
     final tlCubit = _SeededTrackerListCubit()
       ..seed(
-        TrackerListState(
-          source: TrackerSource(anilist),
-          status: TrackerListStatus.ready,
+        TrackerListReady(
+          tracker: anilist,
           entries: [const MyListEntry(trackerItem, WatchStatus.planning)],
         ),
       );
@@ -424,10 +422,7 @@ void main() {
     final cubit = _makeCubit([item1]);
     final tlCubit = _SeededTrackerListCubit()
       ..seed(
-        TrackerListState(
-          source: TrackerSource(anilist),
-          status: TrackerListStatus.loading,
-        ),
+        TrackerListLoading(tracker: anilist),
       );
     addTearDown(cubit.close);
     addTearDown(tlCubit.close);
@@ -448,9 +443,8 @@ void main() {
     final cubit = _makeCubit([item1]);
     final tlCubit = _SeededTrackerListCubit()
       ..seed(
-        TrackerListState(
-          source: TrackerSource(anilist),
-          status: TrackerListStatus.ready,
+        TrackerListReady(
+          tracker: anilist,
           entries: const [],
         ),
       );
@@ -462,10 +456,7 @@ void main() {
     expect(find.text('No titles in this list'), findsOneWidget);
 
     tlCubit.seed(
-      TrackerListState(
-        source: TrackerSource(anilist),
-        status: TrackerListStatus.error,
-      ),
+      TrackerListError(tracker: anilist),
     );
     await tester.pumpAndSettle();
     expect(

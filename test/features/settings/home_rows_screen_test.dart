@@ -87,7 +87,7 @@ void main() {
     // Phone rule: the first section of a non-zm source is dropped from the
     // rows (it feeds the banner), so Discover offers only the rest.
     cubit.emit(
-      HomeState(sections: [_section('Trending'), _section('Popular'), _section('Upcoming')]),
+      HomeLoaded(sections: [_section('Trending'), _section('Popular'), _section('Upcoming')]),
     );
     sl.registerSingleton<HomeCubit>(cubit);
     sl.registerSingleton<CatalogueRepository>(const _StubRepo());
@@ -302,7 +302,7 @@ void main() {
     expect(switchOf('local:continue'), findsNothing);
 
     pending.emit(
-      HomeState(sections: [_section('Trending'), _section('Popular')]),
+      HomeLoaded(sections: [_section('Trending'), _section('Popular')]),
     );
     await tester.pumpAndSettle();
 

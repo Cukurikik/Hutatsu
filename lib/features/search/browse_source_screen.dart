@@ -286,10 +286,12 @@ class _BrowseSourceViewState extends State<_BrowseSourceView> {
     if (widget.sourceId.startsWith('mg:') && mounted) {
       final cubit = context.read<BrowseSourceCubit>();
       final state = cubit.state;
-      if (state.searchFailed && state.query.isNotEmpty) {
-        await cubit.search(state.query);
-      } else if (state.searchFailed && state.filtersJson.isNotEmpty) {
-        await cubit.applyFilters(state.filtersJson);
+      if (state case BrowseSourceSearchFailed(:final query)
+          when query.isNotEmpty) {
+        await cubit.search(query);
+      } else if (state case BrowseSourceSearchFailed(:final filtersJson)
+          when filtersJson.isNotEmpty) {
+        await cubit.applyFilters(filtersJson);
       } else {
         await cubit.load();
       }
@@ -478,9 +480,10 @@ class _BrowseSourceViewState extends State<_BrowseSourceView> {
         actions: [
           if (_canFilter && !_searching)
             BlocBuilder<BrowseSourceCubit, BrowseSourceState>(
-              buildWhen: (a, b) => a.filtersJson != b.filtersJson,
+              buildWhen: (a, b) => _filtersJsonOf(a) != _filtersJsonOf(b),
               builder: (context, state) {
-                final on = state.filtersJson.isNotEmpty;
+                final filtersJson = _filtersJsonOf(state);
+                final on = filtersJson.isNotEmpty;
                 return Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -492,7 +495,7 @@ class _BrowseSourceViewState extends State<_BrowseSourceView> {
                         color: on ? AppColors.accent : null,
                       ),
                       tooltip: context.l10n.sourceFilters,
-                      onPressed: () => _openFilters(state.filtersJson),
+                      onPressed: () => _openFilters(filtersJson),
                     ),
                     // The sheet's Reset only restores default VALUES, and those
                     // still serialise to a selection, so it can't be the way
@@ -549,6 +552,15 @@ class _BrowseSourceViewState extends State<_BrowseSourceView> {
     );
   }
 
+  /// The filter selection a phase carries, empty before load.
+  static String _filtersJsonOf(BrowseSourceState state) => switch (state) {
+    BrowseSourceLoading() || BrowseSourceFailed() => '',
+    BrowseSourceCatalogue(:final filtersJson) => filtersJson,
+    BrowseSourceSearching(:final filtersJson) => filtersJson,
+    BrowseSourceSearchFailed(:final filtersJson) => filtersJson,
+    BrowseSourceResults(:final filtersJson) => filtersJson,
+  };
+
   Widget _body(BuildContext context) {
     return Column(
       children: [
@@ -569,13 +581,26 @@ class _BrowseSourceViewState extends State<_BrowseSourceView> {
         Expanded(
           child: BlocBuilder<BrowseSourceCubit, BrowseSourceState>(
             builder: (context, state) {
-              if (state.isSearchActive) {
+              // Ronde 23: exhaustive switch over the sealed phase.
+              final (sections, searchActive, loading) = switch (state) {
+                BrowseSourceSearching() ||
+                BrowseSourceSearchFailed() ||
+                BrowseSourceResults() => (const <HomeSection>[], true, false),
+                BrowseSourceLoading() => (const <HomeSection>[], false, true),
+                BrowseSourceFailed() => (const <HomeSection>[], false, false),
+                BrowseSourceCatalogue(:final sections) => (
+                  sections,
+                  false,
+                  false,
+                ),
+              };
+              if (searchActive) {
                 return _searchBody(context, state);
               }
-              if (state.loading) {
+              if (loading) {
                 return const Center(child: CircularProgressIndicator());
               }
-              if (state.failed || state.sections.isEmpty) {
+              if (state is BrowseSourceFailed || sections.isEmpty) {
                 // A source that answers with nothing used to be a dead end:
                 // the reason is usually a Cloudflare challenge or a blip, and
                 // both are fixable from right here rather than from the
@@ -588,7 +613,7 @@ class _BrowseSourceViewState extends State<_BrowseSourceView> {
                   icon: blocked
                       ? Icons.shield_outlined
                       : Icons.cloud_off_rounded,
-                  message: state.failed
+                  message: state is BrowseSourceFailed
                       ? context.l10n.somethingWentWrong
                       : context.l10n.noTitlesInThisList,
                   actionLabel: blocked
@@ -601,9 +626,9 @@ class _BrowseSourceViewState extends State<_BrowseSourceView> {
               }
               return ListView.builder(
                 padding: const EdgeInsets.only(bottom: 24),
-                itemCount: state.sections.length,
+                itemCount: sections.length,
                 itemBuilder: (_, i) {
-                  final section = state.sections[i];
+                  final section = sections[i];
                   final items = section.items;
                   return ContentRow(
                     title: section.title,
@@ -639,10 +664,10 @@ class _BrowseSourceViewState extends State<_BrowseSourceView> {
   /// Search spinner / failure / empty / results grid — mirrors the
   /// single-source flat grid in `search_screen.dart`'s `_resultsGrid`.
   Widget _searchBody(BuildContext context, BrowseSourceState state) {
-    if (state.searching) {
+    if (state is BrowseSourceSearching) {
       return const Center(child: CircularProgressIndicator());
     }
-    if (state.searchFailed) {
+    if (state is BrowseSourceSearchFailed) {
       if (widget.sourceId.startsWith('mg:') &&
           CfSolveNeeded.sourceFlagged(widget.sourceId)) {
         return _mangayomiCloudflareState(context);
@@ -658,7 +683,7 @@ class _BrowseSourceViewState extends State<_BrowseSourceView> {
         ),
       );
     }
-    final results = state.searchResults ?? const [];
+    final results = state is BrowseSourceResults ? state.results : const [];
     if (results.isEmpty) {
       return Center(
         child: Padding(
@@ -693,7 +718,9 @@ class _BrowseSourceViewState extends State<_BrowseSourceView> {
           mainAxisSpacing: 16,
         ),
         // One trailing cell for the spinner while the next page is coming.
-        itemCount: results.length + (state.loadingMore ? 1 : 0),
+        itemCount:
+            results.length +
+            (state is BrowseSourceResults && state.loadingMore ? 1 : 0),
         itemBuilder: (_, i) {
           if (i >= results.length) {
             return Center(

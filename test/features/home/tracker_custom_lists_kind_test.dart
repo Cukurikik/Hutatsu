@@ -46,6 +46,13 @@ class _DelayedAniList extends _FakeAniList {
       kind == MediaKind.manga ? manga.future : anime.future;
 }
 
+List<String> _names(TrackerListCubit cubit) => switch (cubit.state) {
+  TrackerListMyList() => const [],
+  TrackerListLoading(:final customListNames) => customListNames,
+  TrackerListReady(:final customListNames) => customListNames,
+  TrackerListError(:final customListNames) => customListNames,
+};
+
 void main() {
   test(
     'local category changes read the matching lists without refetching entries',
@@ -55,16 +62,16 @@ void main() {
       addTearDown(cubit.close);
       cubit.selectTracker(tracker, kind: ContentMode.anime);
       await Future<void>.delayed(Duration.zero);
-      expect(cubit.state.customListNames, ['Anime Shelf']);
+      expect(_names(cubit), ['Anime Shelf']);
       cubit.selectKind(ContentMode.manga);
       await Future<void>.delayed(Duration.zero);
-      expect(cubit.state.customListNames, ['Manga Shelf']);
+      expect(_names(cubit), ['Manga Shelf']);
       cubit.selectKind(ContentMode.novel);
       await Future<void>.delayed(Duration.zero);
-      expect(cubit.state.customListNames, ['Manga Shelf']);
+      expect(_names(cubit), ['Manga Shelf']);
       cubit.selectKind(ContentMode.anime);
       await Future<void>.delayed(Duration.zero);
-      expect(cubit.state.customListNames, ['Anime Shelf']);
+      expect(_names(cubit), ['Anime Shelf']);
       expect(tracker.asked, [MediaKind.anime, MediaKind.manga]);
       expect(tracker.fetches, 1);
     },
@@ -81,10 +88,10 @@ void main() {
       cubit.selectKind(ContentMode.manga);
       tracker.manga.complete(['Manga Shelf']);
       await Future<void>.delayed(Duration.zero);
-      expect(cubit.state.customListNames, ['Manga Shelf']);
+      expect(_names(cubit), ['Manga Shelf']);
       tracker.anime.complete(['Anime Shelf']);
       await Future<void>.delayed(Duration.zero);
-      expect(cubit.state.customListNames, ['Manga Shelf']);
+      expect(_names(cubit), ['Manga Shelf']);
     },
   );
 

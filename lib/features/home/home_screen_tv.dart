@@ -129,8 +129,12 @@ class _HomeScreenTvState extends State<HomeScreenTv> {
       final cubit = context.read<HomeCubit>();
       rows =
           cubit.sectionsFor(ZModePrefs.streamKind) ??
-          cubit.state.sections ??
-          const <HomeSection>[];
+          switch (cubit.state) {
+            HomeInitial() || HomeLoading(previous: null) =>
+              const <HomeSection>[],
+            HomeLoading(previous: final previous?) => previous.sections,
+            HomeLoaded(:final sections) => sections,
+          };
     }
     final seen = <String>{};
     return [
@@ -172,7 +176,7 @@ class _HomeScreenTvState extends State<HomeScreenTv> {
       if (!mounted) return;
       if (isAppleTv) setState(() => _historyLive = true);
       final cubit = context.read<HomeCubit>();
-      if (cubit.state.sections == null && !cubit.state.loading) {
+      if (cubit.state is HomeInitial) {
         cubit.load();
       }
       if (ZModePrefs.enabled && sl.isRegistered<MetadataRepository>()) {
@@ -780,7 +784,24 @@ section.more == null
   @override
   Widget build(BuildContext context) {
     final state = context.watch<HomeCubit>().state;
-    final sections = state.sections ?? const <HomeSection>[];
+    // Ronde 23: destructure the sealed phase once; a refresh keeps the
+    // previous load's sections and failure flags on screen.
+    final (sections, loading, offline, cloudflareUrl) = switch (state) {
+      HomeInitial() => (const <HomeSection>[], false, false, null),
+      HomeLoading(previous: final previous?) => (
+        previous.sections,
+        true,
+        previous.offline,
+        previous.cloudflareUrl,
+      ),
+      HomeLoading() => (const <HomeSection>[], true, false, null),
+      HomeLoaded() => (
+        state.sections,
+        false,
+        state.offline,
+        state.cloudflareUrl,
+      ),
+    };
 
     // Nothing installed for this mode. The phone shows _NoSourcesGuide here;
     // TV used to fall through and render an empty scroll view — a blank pane
@@ -797,7 +818,7 @@ section.more == null
     ErrorReporting.debug(
       '[tv-home] build · mode=$mode zMode=${ZModePrefs.enabled} '
       'sections=${sections.length} '
-      'loading=${state.loading}',
+        'loading=$loading',
     );
     // Metadata-first Home browse doesn't require installed extensions. Match
     // mobile: only show the no-sources guide in source-only mode (tests).
@@ -840,26 +861,26 @@ section.more == null
       ErrorReporting.debug(
         '[tv-home] build → HomeLoadedEmptyView '
         '(noSourceForMode=$noSourceForMode loadedEmpty=$loadedEmpty '
-        'offline=${state.offline})',
+        'offline=$offline)',
       );
       return Scaffold(
         backgroundColor: AppColors.bg,
         body: HomeLoadedEmptyView(
-          offline: state.offline,
+          offline: offline,
           mode: mode ?? ContentMode.anime,
           sourceName: repo.displayName(repo.sourceId),
           onRetry: () => context.read<HomeCubit>().load(reset: true),
           onInstallSources: () => Navigator.of(context).pushNamed<void>(AppRoutes.providersHub),
-          cloudflareUrl: state.cloudflareUrl,
-          onSolveCloudflare: state.cloudflareUrl == null
+          cloudflareUrl: cloudflareUrl,
+          onSolveCloudflare: cloudflareUrl == null
               ? null
               : () async {
                   // Native-extension Cloudflare solve — same path as phone Home.
                   if (repo.sourceId.startsWith('mg:')) {
-                    await MangayomiCloudflare.solve(state.cloudflareUrl!);
+                    await MangayomiCloudflare.solve(cloudflareUrl);
                   } else {
                     await MihonExtensionService.solveCloudflare(
-                      state.cloudflareUrl!,
+                      cloudflareUrl,
                     );
                   }
                   if (context.mounted) {
@@ -890,7 +911,7 @@ section.more == null
               animeSections: animeRows,
               movieSections: movieRows,
               history: history,
-              loading: state.loading,
+              loading: loading,
               buildCatalog: _catalogScroll,
             );
           }
@@ -917,7 +938,7 @@ section.more == null
               return _catalogScroll(
                 rows,
                 filteredHistory,
-                loading: state.loading,
+                loading: loading,
                 autofocus: true,
                 active: true,
                 kind: kind,

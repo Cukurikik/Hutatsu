@@ -876,9 +876,13 @@ class _WrongTitleViewState extends State<_WrongTitleView> {
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 2, 16, 8),
                     child: Text(
-                      state.loading
-                          ? '${l10n.searching}: ${state.query}'
-                          : l10n.matchResultCount(state.results.length),
+                      switch (state) {
+                        WrongTitleSearching(:final query) =>
+                          '${l10n.searching}: $query',
+                        WrongTitleInitial() => l10n.matchResultCount(0),
+                        WrongTitleResults(:final results) =>
+                          l10n.matchResultCount(results.length),
+                      },
                       style: AppText.caption.copyWith(
                         color: AppColors.textTertiary,
                       ),
@@ -1017,8 +1021,14 @@ class _Results extends StatelessWidget {
       ),
     );
     final isTv = sl<AppMode>().isTv;
-    if (state.results.isEmpty) {
-      if (state.loading) {
+    // Ronde 23: exhaustive switch over the sealed phase.
+    final (results, loading) = switch (state) {
+      WrongTitleInitial() => (const <MediaItem>[], false),
+      WrongTitleSearching(:final results) => (results, true),
+      WrongTitleResults(:final results) => (results, false),
+    };
+    if (results.isEmpty) {
+      if (loading) {
         return Padding(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
           child: SkeletonGrid(
@@ -1049,9 +1059,9 @@ class _Results extends StatelessWidget {
         crossAxisSpacing: 12,
         mainAxisSpacing: 16,
       ),
-      itemCount: state.results.length,
+      itemCount: results.length,
       itemBuilder: (_, i) {
-        final r = state.results[i];
+        final r = results[i];
         // A source can answer with five results all titled the same — the
         // cover is the only thing that separates them, so it is the whole
         // cell. Marking the one already pinned stops it being re-picked as

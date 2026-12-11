@@ -93,7 +93,11 @@ class _HomeRowsScreenState extends State<HomeRowsScreen> {
     // the loading text until the screen is reopened.
     if (!_ready && sl.isRegistered<HomeCubit>()) {
       _sub = sl<HomeCubit>().stream.listen((s) {
-        if (s.sections == null || !mounted) return;
+        final hasSections = switch (s) {
+          HomeInitial() || HomeLoading(previous: null) => false,
+          HomeLoading() || HomeLoaded() => true,
+        };
+        if (!hasSections || !mounted) return;
         _sub?.cancel();
         _sub = null;
         setState(_reload);
@@ -150,7 +154,11 @@ class _HomeRowsScreenState extends State<HomeRowsScreen> {
       sectionIds = info.sectionIds;
     } else {
       final sections = sl.isRegistered<HomeCubit>()
-          ? sl<HomeCubit>().state.sections
+          ? switch (sl<HomeCubit>().state) {
+              HomeInitial() || HomeLoading(previous: null) => null,
+              HomeLoading(previous: final previous?) => previous.sections,
+              HomeLoaded(:final sections) => sections,
+            }
           : null;
       if (sections == null) return; // not loaded yet — nothing safe to edit
       sectionIds = [

@@ -85,6 +85,12 @@ MediaItem _item(String id, String title) => MediaItem(
   sourceId: 'ani:1',
 );
 
+/// Phase extractors: a transition landing in the wrong phase fails here.
+BrowseSourceCatalogue _catalogue(BrowseSourceCubit cubit) =>
+    cubit.state as BrowseSourceCatalogue;
+BrowseSourceResults _results(BrowseSourceCubit cubit) =>
+    cubit.state as BrowseSourceResults;
+
 void main() {
   test('loads the named source, not the active one', () async {
     final repo = _Repo([_section('Latest')]);
@@ -93,17 +99,17 @@ void main() {
     await cubit.load();
 
     expect(repo.askedFor, 'ani:1');
-    expect(cubit.state.sections.single.title, 'Latest');
-    expect(cubit.state.loading, isFalse);
-    expect(cubit.state.failed, isFalse);
+    expect(_catalogue(cubit).sections.single.title, 'Latest');
+    expect(cubit.state, isNot(isA<BrowseSourceLoading>()));
+    expect(cubit.state, isNot(isA<BrowseSourceFailed>()));
     await cubit.close();
   });
 
   test('an empty catalogue is empty, not an error', () async {
     final cubit = BrowseSourceCubit(repo: _Repo(const []), sourceId: 'ani:1');
     await cubit.load();
-    expect(cubit.state.sections, isEmpty);
-    expect(cubit.state.failed, isFalse);
+    expect(_catalogue(cubit).sections, isEmpty);
+    expect(cubit.state, isNot(isA<BrowseSourceFailed>()));
     await cubit.close();
   });
 
@@ -113,8 +119,8 @@ void main() {
       sourceId: 'ani:1',
     );
     await cubit.load();
-    expect(cubit.state.failed, isTrue);
-    expect(cubit.state.loading, isFalse);
+    expect(cubit.state, isA<BrowseSourceFailed>());
+    expect(cubit.state, isNot(isA<BrowseSourceLoading>()));
     await cubit.close();
   });
 
@@ -130,11 +136,11 @@ void main() {
 
     expect(repo.lastQuery, 'found');
     expect(repo.searchAskedFor, 'ani:1');
-    expect(cubit.state.searchResults, hasLength(1));
-    expect(cubit.state.searchResults!.single.title, 'Found it');
-    expect(cubit.state.searching, isFalse);
-    expect(cubit.state.searchFailed, isFalse);
-    expect(cubit.state.isSearchActive, isTrue);
+    expect(_results(cubit).results, hasLength(1));
+    expect(_results(cubit).results.single.title, 'Found it');
+    expect(cubit.state, isNot(isA<BrowseSourceSearching>()));
+    expect(cubit.state, isNot(isA<BrowseSourceSearchFailed>()));
+    expect(cubit.state, isA<BrowseSourceResults>());
     await cubit.close();
   });
 
@@ -145,9 +151,9 @@ void main() {
 
     await cubit.search('nothing here');
 
-    expect(cubit.state.searchResults, isEmpty);
-    expect(cubit.state.searchFailed, isFalse);
-    expect(cubit.state.isSearchActive, isTrue);
+    expect(_results(cubit).results, isEmpty);
+    expect(cubit.state, isNot(isA<BrowseSourceSearchFailed>()));
+    expect(cubit.state, isA<BrowseSourceResults>());
     await cubit.close();
   });
 
@@ -158,10 +164,10 @@ void main() {
 
     await cubit.search('boom');
 
-    expect(cubit.state.searchFailed, isTrue);
-    expect(cubit.state.searchResults, isNull);
-    expect(cubit.state.searching, isFalse);
-    expect(cubit.state.isSearchActive, isTrue);
+    expect(cubit.state, isA<BrowseSourceSearchFailed>());
+    expect(cubit.state, isNot(isA<BrowseSourceResults>()));
+    expect(cubit.state, isNot(isA<BrowseSourceSearching>()));
+    expect(cubit.state, isA<BrowseSourceSearchFailed>());
     await cubit.close();
   });
 
@@ -177,12 +183,12 @@ void main() {
       expect(repo.homeCalls, 1);
 
       await cubit.search('found');
-      expect(cubit.state.isSearchActive, isTrue);
+      expect(cubit.state, isA<BrowseSourceResults>());
 
       cubit.clearSearch();
 
-      expect(cubit.state.isSearchActive, isFalse);
-      expect(cubit.state.sections.single.title, 'Latest');
+      expect(cubit.state, isA<BrowseSourceCatalogue>());
+      expect(_catalogue(cubit).sections.single.title, 'Latest');
       expect(repo.homeCalls, 1);
       await cubit.close();
     },
@@ -199,8 +205,8 @@ void main() {
 
     await cubit.search('   ');
 
-    expect(cubit.state.isSearchActive, isFalse);
-    expect(cubit.state.sections.single.title, 'Latest');
+    expect(cubit.state, isA<BrowseSourceCatalogue>());
+    expect(_catalogue(cubit).sections.single.title, 'Latest');
     expect(repo.homeCalls, 1);
     await cubit.close();
   });
@@ -217,10 +223,10 @@ void main() {
     expect(repo.filteredQuery, '');
     expect(repo.lastFiltersJson, '{"genre":"action"}');
     expect(repo.searchAskedFor, 'ani:1');
-    expect(cubit.state.searchResults!.single.title, 'B');
-    expect(cubit.state.filtersJson, '{"genre":"action"}');
+    expect(_results(cubit).results.single.title, 'B');
+    expect(_results(cubit).filtersJson, '{"genre":"action"}');
     // The catalogue stays behind the results so clearing returns to it.
-    expect(cubit.state.sections.single.title, 'Latest');
+    expect(_results(cubit).sections.single.title, 'Latest');
     await cubit.close();
   });
 
@@ -232,9 +238,9 @@ void main() {
 
     await cubit.applyFilters('');
 
-    expect(cubit.state.filtersJson, isEmpty);
-    expect(cubit.state.searchResults, isNull);
-    expect(cubit.state.sections.single.title, 'Latest');
+    expect(_catalogue(cubit).filtersJson, isEmpty);
+    expect(cubit.state, isNot(isA<BrowseSourceResults>()));
+    expect(_catalogue(cubit).sections.single.title, 'Latest');
     expect(repo.homeCalls, 1, reason: 'must not re-fetch the catalogue');
     await cubit.close();
   });
@@ -246,8 +252,8 @@ void main() {
 
     await cubit.applyFilters('{"genre":"action"}');
 
-    expect(cubit.state.searchFailed, isTrue);
-    expect(cubit.state.searchResults, isNull);
+    expect(cubit.state, isA<BrowseSourceSearchFailed>());
+    expect(cubit.state, isNot(isA<BrowseSourceResults>()));
     await cubit.close();
   });
 
@@ -266,7 +272,7 @@ void main() {
     await cubit.loadMore();
 
     expect(repo.lastPage, 2);
-    expect(cubit.state.searchResults!.map((i) => i.title), ['One', 'Two']);
+    expect(_results(cubit).results.map((i) => i.title), ['One', 'Two']);
   });
 
   test('an empty page ends it', () async {
@@ -280,7 +286,7 @@ void main() {
     await cubit.applyFilters('{"g":1}');
 
     await cubit.loadMore();
-    expect(cubit.state.atEnd, isTrue);
+    expect(_results(cubit).atEnd, isTrue);
 
     // And it stops asking.
     await cubit.loadMore();
@@ -301,8 +307,8 @@ void main() {
 
     await cubit.loadMore();
 
-    expect(cubit.state.atEnd, isTrue);
-    expect(cubit.state.searchResults!.length, 1, reason: 'no duplicate card');
+    expect(_results(cubit).atEnd, isTrue);
+    expect(_results(cubit).results.length, 1, reason: 'no duplicate card');
   });
 
   test('the catalogue rows do not page', () async {

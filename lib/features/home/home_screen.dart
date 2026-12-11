@@ -226,7 +226,7 @@ class _HomeViewState extends State<_HomeView> {
     // pushes Home immediately; fresh installs see Onboarding first and miss it).
     if (!isAppleTv) {
       final cubit = context.read<HomeCubit>();
-      if (cubit.state.sections == null && !cubit.state.loading) cubit.load();
+      if (cubit.state is HomeInitial) cubit.load();
     }
     _maybeStartLaunchChecks();
   }
@@ -1646,21 +1646,67 @@ section.more == null
               },
               child: BlocBuilder<HomeCubit, HomeState>(
                 builder: (context, state) {
-                  final sections = state.sections ?? const <HomeSection>[];
+                  // Ronde 23: the sealed phase decides what is on screen.
+                  // A refresh keeps the previous load's sections/rows and
+                  // failure flags; only a finished empty load shows the
+                  // empty view.
+                  final (
+                    sections,
+                    rows,
+                    offline,
+                    rateLimitedSeconds,
+                    cloudflareUrl,
+                    showSkeletons,
+                    loadedEmpty,
+                  ) = switch (state) {
+                    HomeInitial() => (
+                      const <HomeSection>[],
+                      null,
+                      false,
+                      null,
+                      null,
+                      false,
+                      false,
+                    ),
+                    HomeLoading(previous: final previous?) => (
+                      previous.sections,
+                      previous.rows,
+                      previous.offline,
+                      previous.rateLimitedSeconds,
+                      previous.cloudflareUrl,
+                      previous.sections.isEmpty,
+                      false,
+                    ),
+                    HomeLoading() => (
+                      const <HomeSection>[],
+                      null,
+                      false,
+                      null,
+                      null,
+                      true,
+                      false,
+                    ),
+                    HomeLoaded() => (
+                      state.sections,
+                      state.rows,
+                      state.offline,
+                      state.rateLimitedSeconds,
+                      state.cloudflareUrl,
+                      false,
+                      state.sections.isEmpty,
+                    ),
+                  };
                   // Which sections render as rows (the phone drops a
                   // non-repeating first section so the hero isn't duplicated
                   // right below itself) is decided by the cubit's merge now —
                   // providerRowSections in home_rows_composer.dart, moved
                   // verbatim from here. This build only branches on whether a
                   // load finished at all.
-                  final showSkeletons = state.loading && sections.isEmpty;
-                  // The load finished but the source returned no rows — almost
-                  // always a dead/blocked site (or a search-only source). Show a
-                  // clear message instead of a blank screen.
-                  final loadedEmpty =
-                      !state.loading &&
-                      state.sections != null &&
-                      state.sections!.isEmpty;
+                  // showSkeletons / loadedEmpty come from the phase switch
+                  // above: skeletons while a load with nothing to show
+                  // runs; the empty view when a load finished with no
+                  // rows — almost always a dead/blocked site (or a
+                  // search-only source), shown instead of a blank screen.
                   // Manga/novel with nothing installed: the mode-switch fallback
                   // sets a matching source when one exists, so a reading mode
                   // still on a non-matching (usually stale anime) active id means
@@ -1749,7 +1795,7 @@ section.more == null
                       // arranged. Before the first merge lands (rows null), the
                       // ContinueSection keeps its old spot above the skeletons
                       // so the loading screen is exactly today's.
-                      if (state.rows case final rows?)
+                      if (rows case final rows?)
                         if (_sourceCatalogueSelected)
                           ..._sourceCatalogueHomeSlivers(rows)
                         else
@@ -1796,7 +1842,7 @@ section.more == null
                         SliverFillRemaining(
                           hasScrollBody: false,
                           child: HomeLoadedEmptyView(
-                            offline: state.offline,
+                            offline: offline,
                             mode: sl<ContentModeCubit>().state,
                             // Name whatever ACTUALLY answered: in Z Mode the
                             // rows come from AniList/MAL/TMDB/Simkl, not the
@@ -1809,7 +1855,7 @@ section.more == null
                             // apply to it.
                             isMetadataProvider:
                                 _repo.sourceId == ZmodeIds.sourceId,
-                            rateLimitedSeconds: state.rateLimitedSeconds,
+                            rateLimitedSeconds: rateLimitedSeconds,
                             onRetry: () =>
                                 context.read<HomeCubit>().load(reset: true),
                             // No-source guide points at the Providers hub (all
@@ -1818,17 +1864,17 @@ section.more == null
                             onInstallSources: () => Navigator.of(context).pushNamed<void>(AppRoutes.providersHub),
                             // Cloudflare-blocked source: solve, then reload after
                             // the user closes the WebView.
-                            cloudflareUrl: state.cloudflareUrl,
-                            onSolveCloudflare: state.cloudflareUrl == null
+                            cloudflareUrl: cloudflareUrl,
+                            onSolveCloudflare: cloudflareUrl == null
                                 ? null
                                 : () async {
                                     if (_repo.sourceId.startsWith('mg:')) {
                                       await MangayomiCloudflare.solve(
-                                        state.cloudflareUrl!,
+                                        cloudflareUrl,
                                       );
                                     } else {
                                       await MihonExtensionService.solveCloudflare(
-                                        state.cloudflareUrl!,
+                                        cloudflareUrl,
                                       );
                                     }
                                     if (context.mounted) {

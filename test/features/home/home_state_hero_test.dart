@@ -24,7 +24,7 @@ void main() {
   );
 
   test('the banner takes the Trending section, not the opening row', () {
-    final state = HomeState(
+    final state = HomeLoaded(
       sections: [
         section('Recently released', 1),
         section('Trending', 2),
@@ -35,21 +35,21 @@ void main() {
   });
 
   test("Simkl's prefixed Trending titles count as Trending", () {
-    final state = HomeState(
+    final state = HomeLoaded(
       sections: [section('Anticipated', 1), section('Trending series', 2)],
     );
     expect(state.heroItems.single.title, 'Item 2');
   });
 
   test('a source with no Trending row falls back to the first section', () {
-    final state = HomeState(
+    final state = HomeLoaded(
       sections: [section('Latest', 1), section('Popular', 2)],
     );
     expect(state.heroItems.single.title, 'Item 1');
   });
 
   test('nothing loaded, nothing to show', () {
-    expect(const HomeState().heroItems, isEmpty);
-    expect(HomeState(sections: const []).heroItems, isEmpty);
+    expect(const HomeInitial().heroItems, isEmpty);
+    expect(const HomeLoaded(sections: []).heroItems, isEmpty);
   });
 }

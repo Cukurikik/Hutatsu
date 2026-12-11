@@ -7,29 +7,39 @@ import '../../../core/zmode/source_matcher.dart';
 import '../../../core/zmode/zmode_ids.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
 
-class WrongTitleState {
-  const WrongTitleState({
-    this.results = const [],
-    this.loading = false,
-    this.query = '',
-  });
+/// The wrong-title correction sheet, as a sealed phase hierarchy
+/// (ronde 23). The old single class combined a `loading` flag with the
+/// results list, so "searching with stale results" and "done" differed
+/// only by that flag. Now the phase is the type.
+sealed class WrongTitleState {
+  const WrongTitleState();
+}
 
-  final List<MediaItem> results;
-  final bool loading;
+/// No search has run yet.
+final class WrongTitleInitial extends WrongTitleState {
+  const WrongTitleInitial();
+}
 
-  /// What the running search is for. Shown while it runs, so a slow source
-  /// says what it is doing instead of only spinning.
+/// A search is running. [results] keeps whatever is already on screen —
+/// the previous search's hits, or the primary results while alias
+/// retries run — so the grid does not blank under the spinner text.
+final class WrongTitleSearching extends WrongTitleState {
+  const WrongTitleSearching({required this.query, required this.results});
+
+  /// What the running search is for. Shown while it runs, so a slow
+  /// source says what it is doing instead of only spinning.
   final String query;
+  final List<MediaItem> results;
+}
 
-  WrongTitleState copyWith({
-    List<MediaItem>? results,
-    bool? loading,
-    String? query,
-  }) => WrongTitleState(
-    results: results ?? this.results,
-    loading: loading ?? this.loading,
-    query: query ?? this.query,
-  );
+/// A search finished (possibly with nothing, or after a failure cleared
+/// the list — the sheet shows the same empty state either way, as
+/// before).
+final class WrongTitleResults extends WrongTitleState {
+  const WrongTitleResults({required this.query, required this.results});
+
+  final String query;
+  final List<MediaItem> results;
 }
 
 /// Manual re-match against one source: search it and pin the right result.
@@ -46,7 +56,7 @@ class WrongTitleCubit extends Cubit<WrongTitleState> {
        _matcher = matcher,
        _canonical = canonical,
        _sourceId = sourceId,
-       super(const WrongTitleState());
+       super(const WrongTitleInitial());
 
   final SourceRepository _sources;
   final SourceMatcher _matcher;
@@ -73,9 +83,14 @@ class WrongTitleCubit extends Cubit<WrongTitleState> {
   Future<void> setSource(String id) async {
     if (id == _sourceId) return;
     _sourceId = id;
+    final query = switch (state) {
+      WrongTitleInitial() => '',
+      WrongTitleSearching(:final query) => query,
+      WrongTitleResults(:final query) => query,
+    };
     await search(
-      state.query,
-      retryWithMetadataAliases: state.query == _metadataRetryQuery,
+      query,
+      retryWithMetadataAliases: query == _metadataRetryQuery,
       metadataAliases: _metadataRetryAliases,
       malId: _metadataRetryMalId,
     );
@@ -100,12 +115,21 @@ class WrongTitleCubit extends Cubit<WrongTitleState> {
       _metadataRetryMalId = null;
     }
     final generation = ++_searchGeneration;
-    emit(state.copyWith(loading: true, query: q));
+    emit(
+      WrongTitleSearching(
+        query: q,
+        results: switch (state) {
+          WrongTitleInitial() => const [],
+          WrongTitleSearching(:final results) => results,
+          WrongTitleResults(:final results) => results,
+        },
+      ),
+    );
     try {
       var results = await _sources.search(q, sourceId: _sourceId);
       if (!_isCurrentSearch(generation)) return;
       results = _uniqueResults(results);
-      emit(state.copyWith(results: results));
+      emit(WrongTitleSearching(query: q, results: results));
 
       if (retryWithMetadataAliases &&
           !_hasClearMatch(results, [q, ...metadataAliases], malId)) {
@@ -117,7 +141,7 @@ class WrongTitleCubit extends Cubit<WrongTitleState> {
             );
             if (!_isCurrentSearch(generation)) return;
             results = _uniqueResults([...results, ...aliasResults]);
-            emit(state.copyWith(results: results));
+            emit(WrongTitleSearching(query: q, results: results));
             if (_hasClearMatch(results, [q, ...metadataAliases], malId)) break;
           } catch (e) {
             ErrorReporting.debug('[zmode] manual alias search on $_sourceId failed: $e');
@@ -127,11 +151,20 @@ class WrongTitleCubit extends Cubit<WrongTitleState> {
     } catch (e) {
       ErrorReporting.debug('[zmode] manual search on $_sourceId failed: $e');
       if (_isCurrentSearch(generation)) {
-        emit(state.copyWith(results: const []));
+        emit(WrongTitleSearching(query: q, results: const []));
       }
     } finally {
       if (_isCurrentSearch(generation)) {
-        emit(state.copyWith(loading: false));
+        emit(
+          WrongTitleResults(
+            query: q,
+            results: switch (state) {
+              WrongTitleInitial() => const [],
+              WrongTitleSearching(:final results) => results,
+              WrongTitleResults(:final results) => results,
+            },
+          ),
+        );
       }
     }
   }

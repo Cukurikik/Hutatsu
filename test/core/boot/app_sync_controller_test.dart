@@ -260,7 +260,7 @@ class _FakeResumeStore implements ResumeStore {
 }
 
 class _FakeHomeCubit extends Cubit<HomeState> implements HomeCubit {
-  _FakeHomeCubit() : super(const HomeState());
+  _FakeHomeCubit() : super(const HomeInitial());
 
   final calls = <String>[];
 

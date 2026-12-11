@@ -58,6 +58,13 @@ class _Src implements SourceRepository {
   }
 }
 
+/// The results a phase carries; initial carries none.
+List<MediaItem> _results(WrongTitleCubit c) => switch (c.state) {
+  WrongTitleInitial() => const [],
+  WrongTitleSearching(:final results) => results,
+  WrongTitleResults(:final results) => results,
+};
+
 void main() {
   late Directory dir;
   late MatchStore store;
@@ -94,8 +101,8 @@ void main() {
   test('starts with no results, scoped to the given source', () {
     final c = build(_Src());
     expect(c.sourceId, 'allanime');
-    expect(c.state.results, isEmpty);
-    expect(c.state.loading, isFalse);
+    expect(_results(c), isEmpty);
+    expect(c.state, isA<WrongTitleInitial>());
   });
 
   test('search only ever searches the fixed source', () async {
@@ -103,15 +110,15 @@ void main() {
     final c = build(src, sourceId: 'hianime');
     await c.search('fma');
     expect(src.searched, ['hianime']);
-    expect(c.state.results.single.sourceId, 'hianime');
-    expect(c.state.loading, isFalse);
+    expect(_results(c).single.sourceId, 'hianime');
+    expect(c.state, isA<WrongTitleResults>());
   });
 
   test('a dead source empties results instead of throwing', () async {
     final c = build(_Src(fail: true));
     await c.search('fma');
-    expect(c.state.results, isEmpty);
-    expect(c.state.loading, isFalse);
+    expect(_results(c), isEmpty);
+    expect(c.state, isA<WrongTitleResults>());
   });
 
   test(
@@ -163,16 +170,16 @@ void main() {
       await Future<void>.delayed(Duration.zero);
 
       expect(src.queries, ['English title', 'Romaji title', japaneseTitle]);
-      expect(c.state.query, 'English title');
-      expect(c.state.loading, isTrue);
-      expect(c.state.results, [first], reason: 'primary results stay visible');
+      expect((c.state as WrongTitleSearching).query, 'English title');
+      expect(c.state, isA<WrongTitleSearching>());
+      expect(_results(c), [first], reason: 'primary results stay visible');
 
       aliasSearch.complete([correct]);
       await search;
 
       expect(src.queries, ['English title', 'Romaji title', japaneseTitle]);
-      expect(c.state.results, [first, correct]);
-      expect(c.state.loading, isFalse);
+      expect(_results(c), [first, correct]);
+      expect(c.state, isA<WrongTitleResults>());
     },
   );
 
@@ -200,8 +207,8 @@ void main() {
       );
 
       expect(src.queries, ['English title']);
-      expect(c.state.results, [result]);
-      expect(c.state.loading, isFalse);
+      expect(_results(c), [result]);
+      expect(c.state, isA<WrongTitleResults>());
     },
   );
 
@@ -267,7 +274,7 @@ void main() {
   test('choose pins the pick for its source', () async {
     final c = build(_Src(), sourceId: 'hianime');
     await c.search('fma');
-    final m = await c.choose(c.state.results.single);
+    final m = await c.choose(_results(c).single);
     expect(m.pinned, isTrue);
     expect(store.get(fma, 'hianime')?.showId, 'fmab');
     // For this title only — the kind default is not a place to record one
