@@ -193,4 +193,24 @@ void main() {
       c.dispose();
     });
   });
+
+  group('TvExoController.dispose', () {
+    test('releases every listenable, including playerError/videoTracks/'
+        'videoHeight', () {
+      final c = TvExoController(0);
+      void listener() {}
+      c.playerError.addListener(listener);
+      c.videoTracks.addListener(listener);
+      c.videoHeight.addListener(listener);
+      c.dispose();
+      // Old code disposed only 7 of the 10 notifiers; these three kept
+      // their listeners (the drm screen's _rebuild on playerError among
+      // them) for the lifetime of the controller. A disposed notifier
+      // rejects writes, so assigning proves the dispose happened.
+      // (hasListeners is @protected, so it cannot be read from a test.)
+      expect(() => c.playerError.value = 'boom', throwsFlutterError);
+      expect(() => c.videoTracks.value = [], throwsFlutterError);
+      expect(() => c.videoHeight.value = 1, throwsFlutterError);
+    });
+  });
 }

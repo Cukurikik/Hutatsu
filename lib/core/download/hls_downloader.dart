@@ -78,51 +78,60 @@ class HlsDownloader {
     String? failReason;
 
     Future<void> worker() async {
-      while (true) {
-        if (failed || canceled()) return;
-        // Throttle so a slow early segment can't blow up the pending buffer.
-        while (nextIndex - nextWrite > _maxAhead && !failed && !canceled()) {
-          await Future<void>.delayed(const Duration(milliseconds: 40));
-        }
-        if (failed || canceled()) return;
-        final i = nextIndex++;
-        if (i >= total) return;
+      // A worker must never throw: Future.wait would rethrow, skipping the
+      // sink close and the partial-file cleanup below, and the throw never
+      // sets [failed], so the surviving workers keep spinning in the
+      // throttle loop. Record the failure and let the shared cleanup run.
+      try {
+        while (true) {
+          if (failed || canceled()) return;
+          // Throttle so a slow early segment can't blow up the pending buffer.
+          while (nextIndex - nextWrite > _maxAhead && !failed && !canceled()) {
+            await Future<void>.delayed(const Duration(milliseconds: 40));
+          }
+          if (failed || canceled()) return;
+          final i = nextIndex++;
+          if (i >= total) return;
 
-        Uint8List? bytes = await _fetchBytes(pl.segments[i], headers);
-        if (bytes == null) {
-          failed = true;
-          failReason ??= 'segment ${i + 1}/$total unreachable';
-          return;
+          Uint8List? bytes = await _fetchBytes(pl.segments[i], headers);
+          if (bytes == null) {
+            failed = true;
+            failReason ??= 'segment ${i + 1}/$total unreachable';
+            return;
+          }
+          if (key != null) {
+            final iv = pl.explicitIv ?? hlsSeqIv(pl.mediaSequence + i);
+            // Off the main isolate. AES-128-CBC here is pure Dart (PointyCastle),
+            // so a few MB per segment is real CPU work on the thread that draws
+            // frames — with up to 16 of these in flight, downloading an encrypted
+            // stream visibly stutters the UI. Decrypting is the only part heavy
+            // enough to be worth moving; fetching and writing are I/O and already
+            // yield.
+            //
+            // One isolate per segment is the right trade here: spawning costs a
+            // few ms against tens of ms of decryption, and only encrypted streams
+            // pay it at all — an unencrypted download never reaches this branch.
+            bytes = await compute(_decryptSegment, (
+              data: bytes,
+              key: key,
+              iv: iv,
+            ));
+          }
+          // TS segments only (fMP4 has an init header and no 0x47 sync): drop any
+          // decoy prefix so the saved file is clean TS external players can demux.
+          if (pl.initUrl == null) bytes = hlsStripToTsSync(bytes);
+          pending[i] = bytes;
+          // Flush every now-contiguous segment (sync, no await → no interleave).
+          while (pending.containsKey(nextWrite)) {
+            sink.add(pending.remove(nextWrite)!);
+            nextWrite++;
+            done++;
+            onProgress(done / total);
+          }
         }
-        if (key != null) {
-          final iv = pl.explicitIv ?? hlsSeqIv(pl.mediaSequence + i);
-          // Off the main isolate. AES-128-CBC here is pure Dart (PointyCastle),
-          // so a few MB per segment is real CPU work on the thread that draws
-          // frames — with up to 16 of these in flight, downloading an encrypted
-          // stream visibly stutters the UI. Decrypting is the only part heavy
-          // enough to be worth moving; fetching and writing are I/O and already
-          // yield.
-          //
-          // One isolate per segment is the right trade here: spawning costs a
-          // few ms against tens of ms of decryption, and only encrypted streams
-          // pay it at all — an unencrypted download never reaches this branch.
-          bytes = await compute(_decryptSegment, (
-            data: bytes,
-            key: key,
-            iv: iv,
-          ));
-        }
-        // TS segments only (fMP4 has an init header and no 0x47 sync): drop any
-        // decoy prefix so the saved file is clean TS external players can demux.
-        if (pl.initUrl == null) bytes = hlsStripToTsSync(bytes);
-        pending[i] = bytes;
-        // Flush every now-contiguous segment (sync, no await → no interleave).
-        while (pending.containsKey(nextWrite)) {
-          sink.add(pending.remove(nextWrite)!);
-          nextWrite++;
-          done++;
-          onProgress(done / total);
-        }
+      } catch (e) {
+        failed = true;
+        failReason ??= 'download error: $e';
       }
     }
 
@@ -143,8 +152,17 @@ class HlsDownloader {
     }
 
     await Future.wait(List.generate(concurrency, (_) => worker()));
-    await sink.flush();
-    await sink.close();
+    // The workers never throw now, but a flush can still fail (disk full) —
+    // that must not skip the close and the partial-file cleanup either.
+    try {
+      await sink.flush();
+    } catch (e) {
+      failed = true;
+      failReason ??= 'download error: $e';
+    }
+    try {
+      await sink.close();
+    } catch (_) {}
 
     if (failed || canceled() || nextWrite < total) {
       try {

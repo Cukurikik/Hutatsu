@@ -121,7 +121,14 @@ class ProviderDownloader implements ProviderJsFetcher {
   CachedProvider? _read(String name) {
     final raw = _box.get(name);
     if (raw == null) return null;
-    return CachedProvider.fromJson(Map<String, dynamic>.from(raw));
+    try {
+      return CachedProvider.fromJson(Map<String, dynamic>.from(raw));
+    } catch (_) {
+      // A corrupt entry (torn write, older schema) is a cache miss, not a
+      // fatal error: fetch() re-downloads and overwrites it. Without this
+      // the provider is bricked until the box is cleared by hand.
+      return null;
+    }
   }
 
   CachedProvider? readCached(String name) => _read(name);

@@ -1,0 +1,86 @@
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:dio/dio.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:hutatsu/core/download/hls_downloader.dart';
+
+/// Valid TS segment: 4 packets of 188 bytes, 0x47 sync at each boundary, so
+/// [hlsStripToTsSync] leaves it unchanged.
+Uint8List _tsSegment() {
+  final b = Uint8List(188 * 4)..fillRange(0, 188 * 4, 0x11);
+  for (var p = 0; p < 4; p++) {
+    b[p * 188] = 0x47;
+  }
+  return b;
+}
+
+const _mediaPlaylist = '''
+#EXTM3U
+#EXT-X-TARGETDURATION:10
+#EXTINF:10,
+seg0.ts
+#EXTINF:10,
+seg1.ts
+''';
+
+/// Serves the media playlist + both segments; everything else 404s.
+Dio _fakeDio() {
+  final dio = Dio();
+  dio.interceptors.add(
+    InterceptorsWrapper(
+      onRequest: (options, handler) {
+        final url = options.uri.toString();
+        if (url.endsWith('.m3u8')) {
+          return handler.resolve(
+            Response<String>(
+              requestOptions: options,
+              statusCode: 200,
+              data: _mediaPlaylist,
+            ),
+          );
+        }
+        if (url.endsWith('.ts')) {
+          return handler.resolve(
+            Response<List<int>>(
+              requestOptions: options,
+              statusCode: 200,
+              data: _tsSegment(),
+            ),
+          );
+        }
+        return handler.resolve(
+          Response<String>(requestOptions: options, statusCode: 404, data: ''),
+        );
+      },
+    ),
+  );
+  return dio;
+}
+
+void main() {
+  test('a throwing progress callback returns a reason and removes the '
+      'partial file instead of throwing', () async {
+    final dir = await Directory.systemTemp.createTemp('hls_downloader');
+    final out = '${dir.path}/out.ts';
+    try {
+      final dl = HlsDownloader(_fakeDio());
+      final reason = await dl.download(
+        url: 'https://cdn.test/master.m3u8',
+        headers: const {},
+        outputPath: out,
+        preferredQuality: 'best',
+        onProgress: (_) => throw StateError('progress listener broke'),
+        canceled: () => false,
+      );
+      // The documented contract: on failure a short reason string is
+      // returned and the partial file is removed. The old code let the
+      // worker throw escape through Future.wait instead: the sink was
+      // never closed and the partial file was never deleted.
+      expect(reason, isNotNull);
+      expect(await File(out).exists(), isFalse);
+    } finally {
+      await dir.delete(recursive: true);
+    }
+  });
+}

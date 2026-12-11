@@ -807,7 +807,18 @@ class PlayerCubit extends Cubit<PlayerState> {
       if (_episodeUrl(currentEpisode) != epUrl) return;
       final existing = state.sources;
       if (existing.isEmpty) return; // reset mid-flight; nothing to add to
-      final result = await poll(epUrl);
+      // The poll reads live resolver state and can throw (a Z-mode sweep
+      // that finds no source, a network error) — this loop runs unawaited,
+      // so a throw here escapes as an unhandled async error and kills
+      // late-mirror collection. The sibling loops (_pollLateMirrors,
+      // collectLatePlaybackMirrors) swallow poll failures the same way:
+      // the first batch stays available.
+      late final ({List<VideoSource> sources, bool done}) result;
+      try {
+        result = await poll(epUrl);
+      } catch (_) {
+        return;
+      }
       if (isClosed || _episodeUrl(currentEpisode) != epUrl) return;
       final seen = existing.map((s) => s.url).toSet();
       final extra = result.sources.where((s) => seen.add(s.url)).toList();

@@ -154,6 +154,11 @@ class ReaderAutoScroll {
   }
 
   void dispose() {
+    // Stop first: it clears the pending resume token and resets the
+    // notifiers while they are still alive. Without it, a resume scheduled
+    // by [resumeAfterTouch] fires after dispose and writes to the disposed
+    // [paused] notifier.
+    stop();
     _ticker.dispose();
     running.dispose();
     paused.dispose();

@@ -173,8 +173,11 @@ class TvExoController {
     playing.dispose();
     buffering.dispose();
     ended.dispose();
+    playerError.dispose();
     audioTracks.dispose();
     textTracks.dispose();
+    videoTracks.dispose();
+    videoHeight.dispose();
   }
 
   /// New source / episode — duration is unknown until the next ready event.
