@@ -102,6 +102,15 @@ class HutatsuAppSyncController {
       // the retries and the reconcile that follow it (ronde 12 audit), and
       // nothing here may escape as an uncaught zone error -- this closure
       // is fire-and-forget from the resume timer.
+      // Bounded like the pull phase of syncBootCloud (6s, ronde 16) and
+      // the retry phase below (6s, ronde 17): a pull is a cloud round-trip
+      // whose first PostgREST call (MyListRemote.currentVersion) never
+      // answers on a blackholed network, and pullFromCloud's own catch
+      // never fires because the future never completes -- without a timeout
+      // the pull traps this fire-and-forget resume sync, delaying
+      // reconcile forever. 6s matches the syncBootCloud twin: the same
+      // post-seed cloud round-trips over the same stores. A timed-out pull
+      // is logged by the catch below, and retry + reconcile still run.
       try {
         await Future.wait([
           sl<MyListStore>().pullFromCloudIfStale(maxAge: maxAge),
@@ -111,7 +120,7 @@ class HutatsuAppSyncController {
           // and they have to arrive with the list they label.
           sl<CategoryStore>().pullFromCloudIfStale(maxAge: maxAge),
           sl<SeriesGroupStore>().pullFromCloudIfStale(maxAge: maxAge),
-        ]);
+        ]).timeout(const Duration(seconds: 6));
       } catch (error, stack) {
         ErrorReporting.logError(error, stack);
       }

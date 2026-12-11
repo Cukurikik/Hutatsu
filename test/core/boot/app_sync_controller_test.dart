@@ -78,11 +78,16 @@ class _FakeMyListStore implements MyListStore {
     onSeed?.call();
   }
 
+  bool hangOnPullStale = false;
+  bool pullStarted = false;
+
   @override
   Future<void> pullFromCloudIfStale({
     Duration maxAge = const Duration(hours: 12),
   }) async {
     if (throwOnPullStale) throw StateError('pull failed');
+    pullStarted = true;
+    if (hangOnPullStale) return Completer<void>().future;
     calls.add('pullStale:$maxAge');
   }
 
@@ -630,6 +635,43 @@ void main() {
     stopwatch.stop();
     expect(myList.retryStarted, isTrue);
     expect(myList.calls, ['pullStale:0:10:00.000000']);
+    expect(notify.calls, contains('reconcileIfStale'));
+    expect(stopwatch.elapsed, lessThan(const Duration(seconds: 15)));
+  }, timeout: const Timeout(Duration(seconds: 15)));
+
+  test('a hanging resume pull does not trap reconcile (ronde 19)', () async {
+    // Follow-up ronde 17 review LOW-1: the pull phase of syncLibrary had
+    // no timeout, unlike its syncBootCloud twin (6s, ronde 16) and the
+    // retry phase right below it (6s, ronde 17). A store's
+    // pullFromCloudIfStale can hang forever on a blackholed network: the
+    // first PostgREST call (MyListRemote.currentVersion) never answers,
+    // and pullFromCloud's own catch never fires because the future never
+    // completes. syncLibrary is fire-and-forget, so the hang only delays
+    // reconcileIfStale -- but without a bound it delays it forever. The
+    // pull phase must be bounded like its twins (6s): a hung pull is
+    // logged and retry + reconcile still run.
+    final myList = _FakeMyListStore()..hangOnPullStale = true;
+    final notify = _FakeNotifySync();
+    final reconciled = Completer<void>();
+    notify.onReconcileIfStale = () {
+      if (!reconciled.isCompleted) reconciled.complete();
+    };
+    registerStores(
+      authState: _authed(),
+      myList: myList,
+      history: _FakeWatchHistory(),
+      reading: _FakeReadHistory(),
+      categories: _FakeCategoryStore(),
+      groups: _FakeSeriesGroupStore(),
+      notify: notify,
+      stremio: _FakeStremioSync(),
+    );
+    final stopwatch = Stopwatch()..start();
+    controller.syncLibrary(maxAge: const Duration(minutes: 10));
+    await reconciled.future;
+    stopwatch.stop();
+    expect(myList.pullStarted, isTrue);
+    expect(myList.calls, contains('retry'));
     expect(notify.calls, contains('reconcileIfStale'));
     expect(stopwatch.elapsed, lessThan(const Duration(seconds: 15)));
   }, timeout: const Timeout(Duration(seconds: 15)));
