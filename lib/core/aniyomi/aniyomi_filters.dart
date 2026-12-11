@@ -119,9 +119,10 @@ class AniyomiFilters {
   /// the input is completely malformed rather than throwing.
   static List<AniyomiFilter> parse(String json) {
     try {
-      final dynamic raw = jsonDecode(json);
-      if (raw is! List) return const [];
-      return _parseList(raw);
+      return switch (jsonDecode(json)) {
+        List<dynamic> raw => _parseList(raw),
+        _ => const <AniyomiFilter>[],
+      };
     } catch (_) {
       return const [];
     }
@@ -129,94 +130,142 @@ class AniyomiFilters {
 
   static List<AniyomiFilter> _parseList(List<dynamic> raw) {
     final result = <AniyomiFilter>[];
-    for (final dynamic element in raw) {
-      if (element is! Map) continue;
-      try {
-        final filter = _parseElement(element as Map<String, dynamic>);
-        if (filter != null) result.add(filter);
-      } catch (_) {
-        // Skip malformed elements defensively.
+    for (final element in raw) {
+      // A non-map element is skipped. A map whose keys are not
+      // strings - which the old cast rejected and the catch below
+      // skipped - also simply does not match, same outcome.
+      if (element case Map<String, dynamic> map) {
+        try {
+          if (_parseElement(map) case final filter?) result.add(filter);
+        } catch (_) {
+          // Skip malformed elements defensively.
+        }
       }
     }
     return result;
   }
 
   static AniyomiFilter? _parseElement(Map<String, dynamic> e) {
-    final String? type = e['type'] as String?;
-    final String name = (e['name'] as String?) ?? '';
-
-    switch (type) {
-      case 'header':
-        return AniyomiHeader(name: name);
-
-      case 'separator':
-        return AniyomiSeparator(name: name);
-
-      case 'select':
-        final selectVals = _stringList(e['values']);
-        int selectState = (e['state'] as num?)?.toInt() ?? 0;
-        if (selectVals.isEmpty || selectState < 0 || selectState >= selectVals.length) {
-          selectState = 0;
-        }
-        return AniyomiSelect(
-          name: name,
-          values: selectVals,
-          state: selectState,
-        );
-
-      case 'text':
-        return AniyomiText(
-          name: name,
-          state: (e['state'] as String?) ?? '',
-        );
-
-      case 'checkbox':
-        return AniyomiCheckBox(
-          name: name,
-          state: (e['state'] as bool?) ?? false,
-        );
-
-      case 'tristate':
-        return AniyomiTriState(
-          name: name,
-          state: (e['state'] as num?)?.toInt() ?? 0,
-        );
-
-      case 'sort':
-        final dynamic stateObj = e['state'];
-        int? index;
-        bool ascending = true;
-        if (stateObj is Map) {
-          index = (stateObj['index'] as num?)?.toInt();
-          ascending = (stateObj['ascending'] as bool?) ?? true;
-        }
-        final sortVals = _stringList(e['values']);
-        if (index != null &&
-            (sortVals.isEmpty || index < 0 || index >= sortVals.length)) {
-          index = null;
-        }
-        return AniyomiSort(
-          name: name,
-          values: sortVals,
-          index: index,
-          ascending: ascending,
-        );
-
-      case 'group':
-        final dynamic filtersRaw = e['filters'];
-        final List<AniyomiFilter> children =
-            filtersRaw is List ? _parseList(filtersRaw) : const [];
-        return AniyomiGroup(name: name, children: children);
-
-      default:
-        // Unknown type — skip defensively.
-        return null;
-    }
+    // Record pattern over (type, name): a missing key looks up as
+    // null, so an absent name defaults to '' and an absent or
+    // unknown type is skipped. A wrong-typed type or name matches
+    // no branch and _rejectBadTypeOrName replays the original
+    // casts, throwing the same TypeError the caller catches to
+    // skip the element. (A whole-map pattern cannot express this:
+    // a missing key makes it not match at all.)
+    return switch ((e['type'], e['name'])) {
+      ('header', String? name) => AniyomiHeader(name: name ?? ''),
+      ('separator', String? name) => AniyomiSeparator(name: name ?? ''),
+      ('select', String? name) =>
+        _select(name ?? '', e['values'], e['state']),
+      ('text', String? name) => AniyomiText(
+          name: name ?? '',
+          state: switch (e['state']) {
+            String value => value,
+            null => '',
+            final other => (other as String?) ?? '',
+          },
+        ),
+      ('checkbox', String? name) => AniyomiCheckBox(
+          name: name ?? '',
+          state: switch (e['state']) {
+            bool value => value,
+            null => false,
+            final other => (other as bool?) ?? false,
+          },
+        ),
+      ('tristate', String? name) => AniyomiTriState(
+          name: name ?? '',
+          state: switch (e['state']) {
+            num value => value.toInt(),
+            null => 0,
+            final other => (other as num?)?.toInt() ?? 0,
+          },
+        ),
+      ('sort', String? name) => _sort(name ?? '', e['values'], e['state']),
+      ('group', String? name) => AniyomiGroup(
+          name: name ?? '',
+          children: switch (e['filters']) {
+            List<dynamic> filters => _parseList(filters),
+            _ => const <AniyomiFilter>[],
+          },
+        ),
+      (String? _, String? _) => null,
+      _ => _rejectBadTypeOrName(e),
+    };
   }
 
-  static List<String> _stringList(dynamic raw) {
-    if (raw is! List) return const [];
-    return raw.map<String>((dynamic v) => v.toString()).toList();
+  static Never _rejectBadTypeOrName(Map<String, dynamic> e) {
+    // Original cast order: type first, then name. The switch above
+    // only falls through when at least one of these throws.
+    e['type'] as String?;
+    e['name'] as String?;
+    throw StateError('unreachable');
+  }
+
+  static AniyomiSelect _select(String name, Object? valuesRaw, Object? stateRaw) {
+    final values = _stringList(valuesRaw);
+    final state = switch (stateRaw) {
+      num value => value.toInt(),
+      null => 0,
+      final other => (other as num?)?.toInt() ?? 0,
+    };
+    return AniyomiSelect(
+      name: name,
+      values: values,
+      // The guard keeps an in-range index; anything else (including
+      // an empty values list) resets to 0, as before.
+      state: switch (state) {
+        final value when value >= 0 && value < values.length => value,
+        _ => 0,
+      },
+    );
+  }
+
+  static AniyomiSort _sort(String name, Object? valuesRaw, Object? stateRaw) {
+    final values = _stringList(valuesRaw);
+    final (index, ascending) = switch (stateRaw) {
+      // Whole-shape map pattern: both keys present and correctly
+      // typed (null counts, and keeps the old defaults).
+      {'index': num? rawIndex, 'ascending': bool? rawAscending} =>
+        (rawIndex?.toInt(), rawAscending ?? true),
+      // A map missing either key - which a map pattern would not
+      // match - or carrying a wrong-typed value: per-field
+      // patterns preserve the defaults and the original cast
+      // failure for the wrong-typed case.
+      Map<dynamic, dynamic> state => (
+          switch (state['index']) {
+            num value => value.toInt(),
+            null => null,
+            final other => (other as num?)?.toInt(),
+          },
+          switch (state['ascending']) {
+            bool value => value,
+            null => true,
+            final other => (other as bool?) ?? true,
+          },
+        ),
+      // Non-map state (including null/missing): defaults, no throw.
+      _ => (null, true),
+    };
+    return AniyomiSort(
+      name: name,
+      values: values,
+      // Null-check pattern plus guard: only an in-range index
+      // survives; null and out-of-range both become null, as before.
+      index: switch (index) {
+        final value? when value >= 0 && value < values.length => value,
+        _ => null,
+      },
+      ascending: ascending,
+    );
+  }
+
+  static List<String> _stringList(Object? raw) {
+    return switch (raw) {
+      [...final values] => values.map((v) => v.toString()).toList(),
+      _ => const [],
+    };
   }
 
   /// Serialises [list] to a selection JSON string consumed by the native

@@ -45,21 +45,64 @@ class AniyomiSourceInfo {
 
   /// Deserialises one element of the JSON array produced by the native bridge.
   factory AniyomiSourceInfo.fromJson(Map<String, dynamic> json) {
+    // Pattern matching splits each field into a present value versus
+    // the missing/null lookup result, which keeps the old fallback.
+    // A wrong-typed value still goes through the original cast, so
+    // it throws the same TypeError as the pre-pattern parser instead
+    // of silently falling back. A whole-map pattern cannot be used
+    // here: a missing key makes a map pattern not match at all,
+    // while the bridge legitimately omits optional keys.
     return AniyomiSourceInfo(
-      id: EntityNumericId((json['id'] as num).toInt()),
-      name: (json['name'] as String?) ?? '',
-      lang: (json['lang'] as String?) ?? '',
-      baseUrl: BaseUrl((json['baseUrl'] as String?) ?? ''),
-      pkg: (json['pkg'] as String?) ?? '',
-      version: (json['version'] as String?) ?? '',
-      versionCode: (json['versionCode'] as num?)?.toInt() ?? 0,
-      // Native side serialises a Kotlin Boolean → JSON true/false.
-      nsfw: (json['nsfw'] as bool?) ?? false,
+      id: EntityNumericId(switch (json['id']) {
+        num value => value.toInt(),
+        final other => (other as num).toInt(),
+      }),
+      name: switch (json['name']) {
+        String value => value,
+        null => '',
+        final other => (other as String?) ?? '',
+      },
+      lang: switch (json['lang']) {
+        String value => value,
+        null => '',
+        final other => (other as String?) ?? '',
+      },
+      baseUrl: BaseUrl(switch (json['baseUrl']) {
+        String value => value,
+        null => '',
+        final other => (other as String?) ?? '',
+      }),
+      pkg: switch (json['pkg']) {
+        String value => value,
+        null => '',
+        final other => (other as String?) ?? '',
+      },
+      version: switch (json['version']) {
+        String value => value,
+        null => '',
+        final other => (other as String?) ?? '',
+      },
+      versionCode: switch (json['versionCode']) {
+        num value => value.toInt(),
+        null => 0,
+        final other => (other as num?)?.toInt() ?? 0,
+      },
+      // Native side serialises a Kotlin Boolean to JSON true/false.
+      nsfw: switch (json['nsfw']) {
+        bool value => value,
+        null => false,
+        final other => (other as bool?) ?? false,
+      },
       // Native side serialises source-level OkHttp headers as a JSON object.
-      headers: (json['headers'] as Map?)?.map(
-            (k, v) => MapEntry(k.toString(), v.toString()),
-          ) ??
-          const {},
+      headers: switch (json['headers']) {
+        Map<dynamic, dynamic> value =>
+          value.map((k, v) => MapEntry(k.toString(), v.toString())),
+        null => const <String, String>{},
+        final other => (other as Map?)?.map(
+              (k, v) => MapEntry(k.toString(), v.toString()),
+            ) ??
+            const <String, String>{},
+      },
     );
   }
 }

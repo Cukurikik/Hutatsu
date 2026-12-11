@@ -119,4 +119,101 @@ void main() {
       expect(sources, isEmpty);
     });
   });
+
+  group('AniyomiRepoSource.fromJson fallback semantics (round 26)', () {
+    test('double id truncates; missing/null/wrong id throws TypeError', () {
+      expect(AniyomiRepoSource.fromJson(const {'id': 9.9}).id, 9);
+      expect(() => AniyomiRepoSource.fromJson(const {}),
+          throwsA(isA<TypeError>()));
+      expect(() => AniyomiRepoSource.fromJson(const {'id': null}),
+          throwsA(isA<TypeError>()));
+      expect(() => AniyomiRepoSource.fromJson(const {'id': '9'}),
+          throwsA(isA<TypeError>()));
+    });
+
+    test('string fields missing/null default empty; wrong type throws', () {
+      final source = AniyomiRepoSource.fromJson(const {'id': 1});
+      expect(source.lang, '');
+      expect(source.name, '');
+      expect(source.baseUrl, '');
+      final nulled = AniyomiRepoSource.fromJson(
+          const {'id': 1, 'lang': null, 'name': null, 'baseUrl': null});
+      expect(nulled.name, '');
+      expect(
+          () => AniyomiRepoSource.fromJson(const {'id': 1, 'name': 42}),
+          throwsA(isA<TypeError>()));
+    });
+  });
+
+  group('AniyomiRepo.parseIndex fallback semantics (round 26)', () {
+    List<AniyomiRepoEntry> parse(String json) =>
+        AniyomiRepo.parseIndex(json, repoBaseUrl: RepoUrl('https://x.dev/r'));
+
+    test('non-list top level returns empty list', () {
+      expect(parse('{"name":"x"}'), isEmpty);
+      expect(parse('"x"'), isEmpty);
+      expect(parse('42'), isEmpty);
+      expect(parse('null'), isEmpty);
+    });
+
+    test('non-map entries are skipped, valid siblings kept', () {
+      final entries = parse('[42,"x",null,[],{"name":"Good","pkg":"p",'
+          '"apk":"a.apk","lang":"en","code":1,"version":"1","nsfw":0,'
+          '"sources":[]}]');
+      expect(entries, hasLength(1));
+      expect(entries.single.name, 'Good');
+    });
+
+    test('missing and null entry fields default', () {
+      final missing = parse('[{}]').single;
+      expect(missing.name, '');
+      expect(missing.pkg, '');
+      expect(missing.apk, '');
+      expect(missing.lang, '');
+      expect(missing.version, '');
+      expect(missing.code, 0);
+      expect(missing.nsfw, isFalse);
+      expect(missing.sources, isEmpty);
+      final nulled = parse('[{"name":null,"pkg":null,"apk":null,'
+              '"lang":null,"version":null,"code":null,"nsfw":null,'
+              '"sources":null}]')
+          .single;
+      expect(nulled.name, '');
+      expect(nulled.code, 0);
+      expect(nulled.nsfw, isFalse);
+      expect(nulled.sources, isEmpty);
+    });
+
+    test('code and nsfw doubles truncate before mapping', () {
+      expect(parse('[{"code":5.9,"nsfw":0.5}]').single.code, 5);
+      expect(parse('[{"nsfw":0.5}]').single.nsfw, isFalse);
+      expect(parse('[{"nsfw":1.9}]').single.nsfw, isTrue);
+      expect(parse('[{"nsfw":-2}]').single.nsfw, isTrue);
+    });
+
+    test('wrong-typed entry field skips only that entry', () {
+      final entries = parse('[{"name":42},{"code":"x"},{"nsfw":true},'
+          '{"name":"Good","sources":[]}]');
+      expect(entries, hasLength(1));
+      expect(entries.single.name, 'Good');
+    });
+
+    test('sources non-list defaults empty; malformed sources skipped', () {
+      expect(parse('[{"name":"A","sources":"nope"}]').single.sources,
+          isEmpty);
+      final entry = parse('[{"name":"A","sources":[42,null,'
+              '{"id":"x"},{"id":7,"lang":"en","name":"S",'
+              '"baseUrl":"https://s.test"}]}]')
+          .single;
+      expect(entry.sources, hasLength(1));
+      expect(entry.sources.single.id, 7);
+    });
+
+    test('source missing string fields default empty', () {
+      final source = parse('[{"sources":[{"id":7}]}]').single.sources.single;
+      expect(source.lang, '');
+      expect(source.name, '');
+      expect(source.baseUrl, '');
+    });
+  });
 }

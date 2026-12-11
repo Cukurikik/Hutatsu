@@ -251,4 +251,170 @@ void main() {
       expect(group.children, isEmpty);
     });
   });
+
+  group('pattern-matching fallback semantics (round 26)', () {
+    test('wrong-typed type skips the element, siblings kept', () {
+      final filters = MihonFilters.parse(
+          '[{"type":42,"name":"Bad"},{"type":"header","name":"Good"}]');
+      expect(filters, hasLength(1));
+      expect(filters.single.name, 'Good');
+    });
+
+    test('wrong-typed name skips even an unknown type', () {
+      expect(
+          MihonFilters.parse('[{"type":"mystery","name":42}]'), isEmpty);
+      expect(MihonFilters.parse('[{"type":"header","name":42}]'), isEmpty);
+    });
+
+    test('missing name defaults empty; missing/unknown type skipped', () {
+      final filters = MihonFilters.parse(
+          '[{"type":"header"},{"name":"NoType"},{"type":"mystery","name":"M"}]');
+      expect(filters, hasLength(1));
+      expect(filters.single.name, '');
+    });
+
+    test('non-map elements are skipped', () {
+      final filters = MihonFilters.parse(
+          '[42,"x",null,[],{"type":"header","name":"Good"}]');
+      expect(filters, hasLength(1));
+      expect(filters.single.name, 'Good');
+    });
+
+    test('select values non-list defaults empty and resets state', () {
+      final select = MihonFilters.parse(
+              '[{"type":"select","name":"S","values":"nope","state":2}]')
+          .single as MihonSelect;
+      expect(select.values, isEmpty);
+      expect(select.state, 0);
+    });
+
+    test('select values are stringified, including null and numbers', () {
+      final select = MihonFilters.parse(
+              '[{"type":"select","name":"S","values":["A",1,null,true],'
+              '"state":1}]')
+          .single as MihonSelect;
+      expect(select.values, ['A', '1', 'null', 'true']);
+      expect(select.state, 1);
+    });
+
+    test('select state double truncates; missing/null default 0', () {
+      final parsed = MihonFilters.parse(
+          '[{"type":"select","name":"A","values":["x","y","z"],"state":2.9},'
+          '{"type":"select","name":"B","values":["x"]},'
+          '{"type":"select","name":"C","values":["x"],"state":null}]');
+      expect((parsed[0] as MihonSelect).state, 2);
+      expect((parsed[1] as MihonSelect).state, 0);
+      expect((parsed[2] as MihonSelect).state, 0);
+    });
+
+    test('select wrong-typed state skips the element', () {
+      expect(
+          MihonFilters.parse(
+              '[{"type":"select","name":"S","values":["x"],"state":"1"}]'),
+          isEmpty);
+    });
+
+    test('text/checkbox/tristate missing and null state default', () {
+      final parsed = MihonFilters.parse(
+          '[{"type":"text","name":"T"},{"type":"checkbox","name":"C",'
+          '"state":null},{"type":"tristate","name":"Tri"}]');
+      expect((parsed[0] as MihonText).state, '');
+      expect((parsed[1] as MihonCheckBox).state, isFalse);
+      expect((parsed[2] as MihonTriState).state, 0);
+    });
+
+    test('text/checkbox/tristate wrong-typed state skips the element', () {
+      expect(MihonFilters.parse('[{"type":"text","name":"T","state":1}]'),
+          isEmpty);
+      expect(
+          MihonFilters.parse('[{"type":"checkbox","name":"C","state":1}]'),
+          isEmpty);
+      expect(
+          MihonFilters.parse('[{"type":"tristate","name":"T","state":"1"}]'),
+          isEmpty);
+    });
+
+    test('tristate double truncates and out-of-range value is kept', () {
+      final parsed = MihonFilters.parse(
+          '[{"type":"tristate","name":"A","state":2.9},'
+          '{"type":"tristate","name":"B","state":7}]');
+      expect((parsed[0] as MihonTriState).state, 2);
+      expect((parsed[1] as MihonTriState).state, 7);
+    });
+
+    test('sort non-map state defaults to null index, ascending', () {
+      final parsed = MihonFilters.parse(
+          '[{"type":"sort","name":"A","values":["x"],"state":"nope"},'
+          '{"type":"sort","name":"B","values":["x"],"state":3},'
+          '{"type":"sort","name":"C","values":["x"]}]');
+      for (final filter in parsed) {
+        final sort = filter as MihonSort;
+        expect(sort.index, isNull);
+        expect(sort.ascending, isTrue);
+      }
+    });
+
+    test('sort missing index/ascending keys keep per-field defaults', () {
+      final parsed = MihonFilters.parse(
+          '[{"type":"sort","name":"A","values":["x","y"],'
+          '"state":{"index":1}},'
+          '{"type":"sort","name":"B","values":["x","y"],'
+          '"state":{"ascending":false}},'
+          '{"type":"sort","name":"C","values":["x","y"],'
+          '"state":{"index":null,"ascending":null}}]');
+      expect((parsed[0] as MihonSort).index, 1);
+      expect((parsed[0] as MihonSort).ascending, isTrue);
+      expect((parsed[1] as MihonSort).index, isNull);
+      expect((parsed[1] as MihonSort).ascending, isFalse);
+      expect((parsed[2] as MihonSort).index, isNull);
+      expect((parsed[2] as MihonSort).ascending, isTrue);
+    });
+
+    test('sort double index truncates', () {
+      final sort = MihonFilters.parse(
+              '[{"type":"sort","name":"S","values":["x","y","z"],'
+              '"state":{"index":2.9,"ascending":false}}]')
+          .single as MihonSort;
+      expect(sort.index, 2);
+      expect(sort.ascending, isFalse);
+    });
+
+    test('sort wrong-typed index or ascending skips the element', () {
+      expect(
+          MihonFilters.parse('[{"type":"sort","name":"S","values":["x"],'
+              '"state":{"index":"0","ascending":true}}]'),
+          isEmpty);
+      expect(
+          MihonFilters.parse('[{"type":"sort","name":"S","values":["x"],'
+              '"state":{"ascending":"yes"}}]'),
+          isEmpty);
+    });
+
+    test('sort values non-list defaults empty and nulls the index', () {
+      final sort = MihonFilters.parse(
+              '[{"type":"sort","name":"S","values":"nope",'
+              '"state":{"index":0,"ascending":true}}]')
+          .single as MihonSort;
+      expect(sort.values, isEmpty);
+      expect(sort.index, isNull);
+    });
+
+    test('group missing/null filters default to empty children', () {
+      final parsed = MihonFilters.parse(
+          '[{"type":"group","name":"A"},'
+          '{"type":"group","name":"B","filters":null}]');
+      expect((parsed[0] as MihonGroup).children, isEmpty);
+      expect((parsed[1] as MihonGroup).children, isEmpty);
+    });
+
+    test('group malformed child skipped, valid siblings kept', () {
+      final group = MihonFilters.parse(
+              '[{"type":"group","name":"G","filters":[42,'
+              '{"type":"checkbox","name":"Ok","state":true},'
+              '{"type":"checkbox","name":"Bad","state":1}]}]')
+          .single as MihonGroup;
+      expect(group.children, hasLength(1));
+      expect(group.children.single.name, 'Ok');
+    });
+  });
 }

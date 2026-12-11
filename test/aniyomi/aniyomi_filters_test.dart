@@ -229,4 +229,84 @@ void main() {
       expect((filters[1] as AniyomiSort).ascending, isFalse);
     });
   });
+
+  group('pattern-matching fallback semantics (round 26)', () {
+    test('wrong-typed type skips the element, siblings kept', () {
+      final filters = AniyomiFilters.parse(
+          '[{"type":42,"name":"Bad"},{"type":"header","name":"Good"}]');
+      expect(filters, hasLength(1));
+      expect(filters.single.name, 'Good');
+    });
+
+    test('wrong-typed name skips even an unknown type', () {
+      expect(
+          AniyomiFilters.parse('[{"type":"mystery","name":42}]'), isEmpty);
+      expect(AniyomiFilters.parse('[{"type":"header","name":42}]'), isEmpty);
+    });
+
+    test('missing name defaults empty; missing/unknown type skipped', () {
+      final filters = AniyomiFilters.parse(
+          '[{"type":"header"},{"name":"NoType"},{"type":"mystery","name":"M"}]');
+      expect(filters, hasLength(1));
+      expect(filters.single.name, '');
+    });
+
+    test('non-map elements are skipped', () {
+      final filters = AniyomiFilters.parse(
+          '[42,"x",null,[],{"type":"header","name":"Good"}]');
+      expect(filters, hasLength(1));
+      expect(filters.single.name, 'Good');
+    });
+
+    test('select mixed values stringify; double state truncates', () {
+      final select = AniyomiFilters.parse(
+              '[{"type":"select","name":"S","values":["A",1,null],'
+              '"state":2.9}]')
+          .single as AniyomiSelect;
+      expect(select.values, ['A', '1', 'null']);
+      expect(select.state, 2);
+    });
+
+    test('select/text/checkbox/tristate wrong state skips; defaults hold',
+        () {
+      expect(
+          AniyomiFilters.parse(
+              '[{"type":"select","name":"S","values":["x"],"state":"1"}]'),
+          isEmpty);
+      expect(AniyomiFilters.parse('[{"type":"text","name":"T","state":1}]'),
+          isEmpty);
+      expect(
+          AniyomiFilters.parse('[{"type":"checkbox","name":"C","state":1}]'),
+          isEmpty);
+      final parsed = AniyomiFilters.parse(
+          '[{"type":"text","name":"T"},{"type":"tristate","name":"Tri",'
+          '"state":2.9}]');
+      expect((parsed[0] as AniyomiText).state, '');
+      expect((parsed[1] as AniyomiTriState).state, 2);
+    });
+
+    test('sort missing keys default per field; wrong types skip', () {
+      final parsed = AniyomiFilters.parse(
+          '[{"type":"sort","name":"A","values":["x","y"],'
+          '"state":{"index":1}},'
+          '{"type":"sort","name":"B","values":["x"],"state":"nope"}]');
+      expect((parsed[0] as AniyomiSort).index, 1);
+      expect((parsed[0] as AniyomiSort).ascending, isTrue);
+      expect((parsed[1] as AniyomiSort).index, isNull);
+      expect(
+          AniyomiFilters.parse('[{"type":"sort","name":"S","values":["x"],'
+              '"state":{"ascending":"yes"}}]'),
+          isEmpty);
+    });
+
+    test('group missing filters defaults empty; malformed child skipped',
+        () {
+      final parsed = AniyomiFilters.parse(
+          '[{"type":"group","name":"A"},'
+          '{"type":"group","name":"G","filters":[42,'
+          '{"type":"checkbox","name":"Ok","state":true}]}]');
+      expect((parsed[0] as AniyomiGroup).children, isEmpty);
+      expect((parsed[1] as AniyomiGroup).children, hasLength(1));
+    });
+  });
 }

@@ -26,11 +26,30 @@ class AniyomiRepoSource {
   final BaseUrl baseUrl;
 
   factory AniyomiRepoSource.fromJson(Map<String, dynamic> json) {
+    // Present value versus missing/null fallback per field; a
+    // wrong-typed value still throws through the original cast.
+    // (A whole-map pattern would not match when a key is absent,
+    // while absent keys legitimately default here.)
     return AniyomiRepoSource(
-      id: EntityNumericId((json['id'] as num).toInt()),
-      lang: (json['lang'] as String?) ?? '',
-      name: (json['name'] as String?) ?? '',
-      baseUrl: BaseUrl((json['baseUrl'] as String?) ?? ''),
+      id: EntityNumericId(switch (json['id']) {
+        num value => value.toInt(),
+        final other => (other as num).toInt(),
+      }),
+      lang: switch (json['lang']) {
+        String value => value,
+        null => '',
+        final other => (other as String?) ?? '',
+      },
+      name: switch (json['name']) {
+        String value => value,
+        null => '',
+        final other => (other as String?) ?? '',
+      },
+      baseUrl: BaseUrl(switch (json['baseUrl']) {
+        String value => value,
+        null => '',
+        final other => (other as String?) ?? '',
+      }),
     );
   }
 }
@@ -154,17 +173,29 @@ class AniyomiRepo {
   }) {
     final entries = <AniyomiRepoEntry>[];
     try {
-      final list = jsonDecode(json) as List<dynamic>;
+      // A non-list top level still fails through the original cast
+      // and is swallowed by the outer catch as an empty list.
+      final list = switch (jsonDecode(json)) {
+        List<dynamic> value => value,
+        final other => other as List<dynamic>,
+      };
       for (final raw in list) {
         try {
-          final m = raw as Map<String, dynamic>;
-          final rawSources = m['sources'];
+          final m = switch (raw) {
+            Map<String, dynamic> value => value,
+            final other => other as Map<String, dynamic>,
+          };
           final sources = <AniyomiRepoSource>[];
-          if (rawSources is List) {
+          // Missing/null/non-list sources keep the old empty list;
+          // only a real list is walked, skipping malformed sources.
+          if (m['sources'] case final List<dynamic> rawSources) {
             for (final s in rawSources) {
               try {
                 sources.add(
-                  AniyomiRepoSource.fromJson(s as Map<String, dynamic>),
+                  AniyomiRepoSource.fromJson(switch (s) {
+                    Map<String, dynamic> value => value,
+                    final other => other as Map<String, dynamic>,
+                  }),
                 );
               } catch (_) {
                 // skip malformed source entry
@@ -173,13 +204,42 @@ class AniyomiRepo {
           }
           entries.add(
             AniyomiRepoEntry(
-              name: (m['name'] as String?) ?? '',
-              pkg: (m['pkg'] as String?) ?? '',
-              apk: (m['apk'] as String?) ?? '',
-              lang: (m['lang'] as String?) ?? '',
-              version: (m['version'] as String?) ?? '',
-              code: (m['code'] as num?)?.toInt() ?? 0,
-              nsfw: ((m['nsfw'] as num?)?.toInt() ?? 0) != 0,
+              name: switch (m['name']) {
+                String value => value,
+                null => '',
+                final other => (other as String?) ?? '',
+              },
+              pkg: switch (m['pkg']) {
+                String value => value,
+                null => '',
+                final other => (other as String?) ?? '',
+              },
+              apk: switch (m['apk']) {
+                String value => value,
+                null => '',
+                final other => (other as String?) ?? '',
+              },
+              lang: switch (m['lang']) {
+                String value => value,
+                null => '',
+                final other => (other as String?) ?? '',
+              },
+              version: switch (m['version']) {
+                String value => value,
+                null => '',
+                final other => (other as String?) ?? '',
+              },
+              code: switch (m['code']) {
+                num value => value.toInt(),
+                null => 0,
+                final other => (other as num?)?.toInt() ?? 0,
+              },
+              nsfw: switch (m['nsfw']) {
+                num value when value.toInt() != 0 => true,
+                num _ => false,
+                null => false,
+                final other => ((other as num?)?.toInt() ?? 0) != 0,
+              },
               sources: sources,
               repoBaseUrl: repoBaseUrl,
             ),
@@ -189,7 +249,7 @@ class AniyomiRepo {
         }
       }
     } catch (_) {
-      // totally invalid JSON — return empty
+      // totally invalid JSON - return empty
     }
     return entries;
   }
