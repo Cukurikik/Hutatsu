@@ -20,7 +20,8 @@ class MetaFilters {
     this.sort = MetaSort.popularity,
     this.minScore,
     this.adult = false,
-  });
+  }) : assert(minScore == null || (minScore >= 0 && minScore <= 100),
+            'minScore is on the 0..100 scale');
 
   /// Genre names as the provider spells them, e.g. `Action`. Translated to
   /// TMDB's numeric ids on the way out; AniList takes the names directly.

@@ -802,7 +802,7 @@ class CsPluginMeta {
     this.language,
     this.tvTypes = const [],
     this.iconUrl,
-  });
+  }) : assert(version >= 0, 'plugin version is never negative');
 
   final String internalName;
   final String name;
@@ -851,7 +851,8 @@ class CsUpdate {
     required this.url,
     required this.installedVersion,
     required this.onlineVersion,
-  });
+  }) : assert(installedVersion >= 0 && onlineVersion >= 0,
+            'plugin versions are never negative');
 
   final String internalName;
   final String name;

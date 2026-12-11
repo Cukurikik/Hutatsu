@@ -95,7 +95,8 @@ final class RateLimitedFailure extends Failure {
     required this.seconds,
     required super.cause,
     super.stackTrace,
-  });
+  }) : assert(seconds >= 1 && seconds <= 3600,
+            'seconds is the clamped 1..3600 wait');
 
   final int seconds;
 }

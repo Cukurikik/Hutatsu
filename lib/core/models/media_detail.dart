@@ -207,7 +207,16 @@ class MediaDetail extends Equatable {
     this.isAdult = false,
     this.hasScheduledVideos = false,
     this.isLive = false,
-  });
+  }) : assert(score == null || (score >= 0 && score <= 100),
+            'score is on the 0..100 scale'),
+        assert(
+            (subCount == null || subCount >= 0) &&
+                (dubCount == null || dubCount >= 0) &&
+                (durationMins == null || durationMins >= 0) &&
+                (nextEpisode == null || nextEpisode >= 0) &&
+                (popularity == null || popularity >= 0) &&
+                (favourites == null || favourites >= 0),
+            'counts, minutes, and episode numbers are never negative');
 
   factory MediaDetail.fromJson(Map<String, dynamic> json) =>
       _$MediaDetailFromJson(json);
@@ -348,7 +357,9 @@ class MediaDetail extends Equatable {
 /// One AniList tag: a descriptor with how strongly voters think it applies.
 @JsonSerializable()
 class MediaTag extends Equatable {
-  const MediaTag({required this.name, this.rank, this.isSpoiler = false});
+  const MediaTag({required this.name, this.rank, this.isSpoiler = false})
+      : assert(rank == null || (rank >= 0 && rank <= 100),
+            'tag rank is a 0..100 percentage');
 
   factory MediaTag.fromJson(Map<String, dynamic> json) =>
       _$MediaTagFromJson(json);

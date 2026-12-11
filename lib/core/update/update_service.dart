@@ -20,7 +20,7 @@ class UpdateInfo {
     required this.assetName,
     required this.apkSize,
     this.isPrerelease = false,
-  });
+  }) : assert(apkSize >= 0, 'apkSize is a byte count, 0 when unknown');
 
   /// Normalised version, e.g. "1.3.0".
   final String version;

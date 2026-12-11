@@ -165,7 +165,12 @@ class MediaItem extends Equatable {
     this.status,
     this.score,
     this.isAdult = false,
-  });
+  }) : assert(score == null || (score >= 0 && score <= 100),
+            'score is on the 0..100 scale'),
+        assert(subCount == null || subCount >= 0, 'subCount is a count'),
+        assert(dubCount == null || dubCount >= 0, 'dubCount is a count'),
+        assert(savedAtMs == null || savedAtMs >= 0,
+            'savedAtMs is ms since epoch');
 
   factory MediaItem.fromJson(Map<String, dynamic> json) =>
       _$MediaItemFromJson(json);

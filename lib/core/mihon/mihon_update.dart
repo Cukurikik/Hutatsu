@@ -18,7 +18,8 @@ class MihonUpdate {
     required this.availableCode,
     required this.availableVersion,
     required this.entry,
-  });
+  }) : assert(installedCode >= 0 && availableCode > installedCode,
+            'an update only exists when available > installed');
 
   final String pkg;
   final String name;

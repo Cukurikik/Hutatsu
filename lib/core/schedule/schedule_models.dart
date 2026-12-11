@@ -13,7 +13,7 @@ class AiringEntry extends Equatable {
     this.altTitle,
     this.bannerUrl,
     this.synopsis,
-  });
+  }) : assert(episode >= 0, 'episode is 0 when unknown, never negative');
 
   final MalId? malId;
   final String title;
@@ -54,7 +54,8 @@ class ComingSoonEntry extends Equatable {
     this.synopsis,
     this.episodeLabel,
     this.rank,
-  });
+  }) : assert(rank == null || rank > 0,
+            'rank 0 means none and is stored as null');
 
   final TmdbId tmdbId;
   final bool isTv;

@@ -15,7 +15,7 @@ class AniyomiSourceInfo {
     this.headers = const {},
     this.version = '',
     this.versionCode = 0,
-  });
+  }) : assert(versionCode >= 0, 'versionCode is 0 when unknown, never negative');
 
   /// Numeric source id matching `AnimeSource.id` on the native side.
   final EntityNumericId id;

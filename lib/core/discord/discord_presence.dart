@@ -80,7 +80,10 @@ class DiscordActivity {
     this.startMs,
     this.endMs,
     this.buttons = const [],
-  });
+  }) : assert(type == 0 || type == 2 || type == 3,
+            'type is 0 Playing, 2 Listening, or 3 Watching'),
+        assert(startMs == null || endMs == null || endMs >= startMs,
+            'presence end cannot precede its start');
 
   final String name;
   final int type;

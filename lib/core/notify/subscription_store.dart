@@ -19,7 +19,9 @@ class Subscription {
     this.mode = ContentMode.anime,
     this.updatedAt,
     this.sourceName,
-  });
+  }) : assert(lastCount >= 0, 'lastCount is a count'),
+        assert(updatedAt == null || updatedAt >= 0,
+            'updatedAt is ms since epoch');
 
   final SourceId sourceId;
   final WebUrl url;
