@@ -1,5 +1,6 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../core/error/result.dart';
 import '../../../core/models/home_section.dart';
 import '../../../core/models/media_item.dart';
 import '../../../core/repository/catalogue_repository.dart';
@@ -84,13 +85,20 @@ class BrowseSourceCubit extends Cubit<BrowseSourceState> {
 
   Future<void> load() async {
     emit(const BrowseSourceState());
-    try {
-      final sections = await _repo.home(sourceId: sourceId).timeout(timeout);
-      if (isClosed) return;
-      emit(BrowseSourceState(sections: sections, loading: false));
-    } catch (_) {
-      if (isClosed) return;
-      emit(const BrowseSourceState(loading: false, failed: true));
+    // Ronde 22: failures arrive as a typed Err, not a throw. The state
+    // emitted for each case is exactly what the try/catch emitted, and —
+    // as before — nothing is logged here; this screen's failure surface
+    // is the failed flag, not the log file.
+    final result = await _repo.homeResult(
+      sourceId: sourceId,
+      timeout: timeout,
+    );
+    if (isClosed) return;
+    switch (result) {
+      case Ok(:final value):
+        emit(BrowseSourceState(sections: value, loading: false));
+      case Err():
+        emit(const BrowseSourceState(loading: false, failed: true));
     }
   }
 
@@ -112,34 +120,36 @@ class BrowseSourceCubit extends Cubit<BrowseSourceState> {
         query: q,
       ),
     );
-    try {
-      final results = filters.isNotEmpty && sourceId.startsWith('mg:')
-          ? (await _repo
-                    .searchStatus(q, sourceId: sourceId, filtersJson: filters)
-                    .timeout(timeout))
-                .items
-          : await _repo.search(q, sourceId: sourceId).timeout(timeout);
-      if (isClosed) return;
-      emit(
-        BrowseSourceState(
-          sections: state.sections,
-          loading: false,
-          searchResults: results,
-          filtersJson: filters,
-          query: q,
-        ),
-      );
-    } catch (_) {
-      if (isClosed) return;
-      emit(
-        BrowseSourceState(
-          sections: state.sections,
-          loading: false,
-          searchFailed: true,
-          filtersJson: filters,
-          query: q,
-        ),
-      );
+    final result = filters.isNotEmpty && sourceId.startsWith('mg:')
+        ? (await _repo.searchStatusResult(
+            q,
+            sourceId: sourceId,
+            filtersJson: filters,
+            timeout: timeout,
+          )).map((res) => res.items)
+        : await _repo.searchResult(q, sourceId: sourceId, timeout: timeout);
+    if (isClosed) return;
+    switch (result) {
+      case Ok(:final value):
+        emit(
+          BrowseSourceState(
+            sections: state.sections,
+            loading: false,
+            searchResults: value,
+            filtersJson: filters,
+            query: q,
+          ),
+        );
+      case Err():
+        emit(
+          BrowseSourceState(
+            sections: state.sections,
+            loading: false,
+            searchFailed: true,
+            filtersJson: filters,
+            query: q,
+          ),
+        );
     }
   }
 
@@ -161,31 +171,31 @@ class BrowseSourceCubit extends Cubit<BrowseSourceState> {
         filtersJson: filtersJson,
       ),
     );
-    try {
-      final res = await _repo.searchStatus(
-        '',
-        sourceId: sourceId,
-        filtersJson: filtersJson,
-      );
-      if (isClosed) return;
-      emit(
-        BrowseSourceState(
-          sections: state.sections,
-          loading: false,
-          searchResults: res.items,
-          filtersJson: filtersJson,
-        ),
-      );
-    } catch (_) {
-      if (isClosed) return;
-      emit(
-        BrowseSourceState(
-          sections: state.sections,
-          loading: false,
-          searchFailed: true,
-          filtersJson: filtersJson,
-        ),
-      );
+    final result = await _repo.searchStatusResult(
+      '',
+      sourceId: sourceId,
+      filtersJson: filtersJson,
+    );
+    if (isClosed) return;
+    switch (result) {
+      case Ok(:final value):
+        emit(
+          BrowseSourceState(
+            sections: state.sections,
+            loading: false,
+            searchResults: value.items,
+            filtersJson: filtersJson,
+          ),
+        );
+      case Err():
+        emit(
+          BrowseSourceState(
+            sections: state.sections,
+            loading: false,
+            searchFailed: true,
+            filtersJson: filtersJson,
+          ),
+        );
     }
   }
 
@@ -199,31 +209,31 @@ class BrowseSourceCubit extends Cubit<BrowseSourceState> {
     if (state.loadingMore || state.atEnd || !state.isSearchActive) return;
     final current = state.searchResults ?? const [];
     emit(_copy(loadingMore: true));
-    try {
-      final res = await _repo.searchStatus(
-        state.query,
-        sourceId: sourceId,
-        filtersJson: state.filtersJson.isEmpty ? null : state.filtersJson,
-        page: state.page + 1,
-      );
-      if (isClosed) return;
-      final seen = {for (final i in current) i.url};
-      final fresh = [
-        for (final i in res.items)
-          if (seen.add(i.url)) i,
-      ];
-      emit(
-        _copy(
-          searchResults: [...current, ...fresh],
-          page: state.page + 1,
-          loadingMore: false,
-          atEnd: fresh.isEmpty,
-        ),
-      );
-    } catch (_) {
-      if (isClosed) return;
-      // A failed page is not the end — the next scroll may work.
-      emit(_copy(loadingMore: false));
+    final result = await _repo.searchStatusResult(
+      state.query,
+      sourceId: sourceId,
+      filtersJson: state.filtersJson.isEmpty ? null : state.filtersJson,
+      page: state.page + 1,
+    );
+    if (isClosed) return;
+    switch (result) {
+      case Ok(:final value):
+        final seen = {for (final i in current) i.url};
+        final fresh = [
+          for (final i in value.items)
+            if (seen.add(i.url)) i,
+        ];
+        emit(
+          _copy(
+            searchResults: [...current, ...fresh],
+            page: state.page + 1,
+            loadingMore: false,
+            atEnd: fresh.isEmpty,
+          ),
+        );
+      case Err():
+        // A failed page is not the end — the next scroll may work.
+        emit(_copy(loadingMore: false));
     }
   }
 

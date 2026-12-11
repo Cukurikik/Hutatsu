@@ -4,10 +4,10 @@ import 'package:equatable/equatable.dart';
 import 'package:flutter/foundation.dart' show ValueNotifier;
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../../../core/anilist/anilist_network_policy.dart';
 import '../../../core/app_mode.dart';
 import '../../../core/di/injector.dart';
-import '../../../core/error/exceptions.dart';
+import '../../../core/error/failure.dart';
+import '../../../core/error/result.dart';
 import '../../../core/error/network_failure.dart';
 import '../../../core/lnreader/novel_cloudflare.dart';
 import '../../../core/models/home_row.dart';
@@ -273,28 +273,44 @@ class HomeCubit extends Cubit<HomeState> {
       return;
     }
 
-    List<HomeSection> sections;
+    List<HomeSection> sections = const <HomeSection>[];
     String? cloudflareUrl;
     var offline = false;
     int? limitedSeconds;
-    try {
-      final homeFuture = _repo.home();
-      sections = isAppleTv
-          ? await homeFuture.timeout(const Duration(seconds: 20))
-          : await homeFuture;
-    } on TimeoutException catch (_) {
-      ErrorReporting.debug('[home] load timed out · source=$sourceId');
-      sections = const <HomeSection>[];
-      offline = true; // nothing came back at all — same story as no route
-    } on CloudflareRequiredException catch (e) {
-      ErrorReporting.debug('[home] load needs Cloudflare · source=$sourceId');
-      sections = const <HomeSection>[];
-      cloudflareUrl = e.url;
-    } catch (e, st) {
-      ErrorReporting.debug('[home] load failed · source=$sourceId · $e\n$st');
-      sections = const <HomeSection>[];
-      limitedSeconds = aniListRateLimitOf(e)?.seconds;
-      offline = limitedSeconds == null && await isOfflineErrorConfirmed(e);
+    // Ronde 22: the repository boundary returns a typed Result instead of
+    // throwing, and this switch is exhaustive over the Failure taxonomy.
+    // Every branch is the old catch branch verbatim — same log line through
+    // ErrorReporting, same state fields — only the representation changed.
+    final result = await _repo.homeResult(
+      timeout: isAppleTv ? const Duration(seconds: 20) : null,
+    );
+    // The old generic catch logged once for every failure that was not a
+    // timeout or Cloudflare; the typed branches below share that one log
+    // line (and its one ErrorReporting site) through this helper.
+    void logFailed(Failure failure) => ErrorReporting.debug(
+      '[home] load failed · source=$sourceId · '
+      '${failure.cause}\n${failure.stackTrace}',
+    );
+    switch (result) {
+      case Ok(:final value):
+        sections = value;
+      case Err(failure: TimeoutFailure()):
+        ErrorReporting.debug('[home] load timed out · source=$sourceId');
+        offline = true; // nothing came back at all — same story as no route
+      case Err(failure: CloudflareFailure(:final url)):
+        ErrorReporting.debug(
+          '[home] load needs Cloudflare · source=$sourceId',
+        );
+        cloudflareUrl = url;
+      case Err(failure: RateLimitedFailure(:final seconds) && final failure):
+        logFailed(failure);
+        limitedSeconds = seconds;
+      case Err(
+        failure:
+            (OfflineFailure() || UnknownFailure()) && final failure,
+      ):
+        logFailed(failure);
+        offline = await isOfflineErrorConfirmed(failure.cause);
     }
 
     // The tracker read finishes on its own; a miss just means no tracker rows

@@ -1,3 +1,5 @@
+import '../error/failure.dart';
+import '../error/result.dart';
 import '../models/episode.dart';
 import '../models/home_section.dart';
 import '../models/media_detail.dart';
@@ -78,5 +80,63 @@ abstract interface class CatalogueRepository {
   Future<({List<VideoSource> sources, bool done})> polledSources(
     String episodeUrl, {
     String? sourceId,
+  });
+}
+
+/// The [Result]-returning form of the catalogue reads (ronde 22).
+///
+/// The interface above still throws, and its three implementations
+/// (source, metadata, router) are untouched: this extension is the
+/// boundary where a throw becomes a typed [Err], so the cubits that
+/// consume home/search branch on a value instead of catching. It lives
+/// in an extension rather than as concrete interface methods because
+/// every test fake `implements CatalogueRepository` — a concrete method
+/// would have to be re-implemented by all of them, while an extension
+/// applies to the real repositories and the fakes alike. A later ronde
+/// can fold these into the interface once the remaining callers migrate.
+///
+/// [timeout], when given, is applied to the underlying future exactly
+/// where callers used to apply `.timeout(...)` themselves, so a deadline
+/// still surfaces as a [TimeoutFailure] and not as a thrown
+/// `TimeoutException` escaping the boundary.
+extension CatalogueRepositoryResult on CatalogueRepository {
+  Future<Result<List<HomeSection>>> homeResult({
+    String category = 'sub',
+    String? sourceId,
+    Duration? timeout,
+  }) => Result.guard(() {
+    final future = home(category: category, sourceId: sourceId);
+    return timeout == null ? future : future.timeout(timeout);
+  });
+
+  Future<Result<List<MediaItem>>> searchResult(
+    String query, {
+    String category = 'sub',
+    String? sourceId,
+    Duration? timeout,
+  }) => Result.guard(() {
+    final future = search(query, category: category, sourceId: sourceId);
+    return timeout == null ? future : future.timeout(timeout);
+  });
+
+  Future<Result<({List<MediaItem> items, SourceOutcome outcome})>>
+  searchStatusResult(
+    String query, {
+    String category = 'sub',
+    String? sourceId,
+    String? filtersJson,
+    bool cache = false,
+    int page = 1,
+    Duration? timeout,
+  }) => Result.guard(() {
+    final future = searchStatus(
+      query,
+      category: category,
+      sourceId: sourceId,
+      filtersJson: filtersJson,
+      cache: cache,
+      page: page,
+    );
+    return timeout == null ? future : future.timeout(timeout);
   });
 }
