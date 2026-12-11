@@ -27,10 +27,17 @@ class PiperDownloads extends ChangeNotifier {
   /// Returns false if it failed; nothing half-installed is left behind.
   Future<bool> download(PiperVoice v) async {
     if (busy) return false;
-    final engineMb = await _store.engineReady() ? 0 : _engineMb;
-    final total = engineMb + v.megabytes;
+    // Claim the slot synchronously, BEFORE the first await: the guard
+    // above and the claim below used to straddle `await engineReady()`,
+    // so two calls arriving together both passed the guard and installed
+    // at once. The claim is progress 0, so the bar still starts at 0.
+    // The engine check now runs inside the try as well, so a store that
+    // throws fails the download (false, as documented) instead of
+    // escaping to the caller — and a throw can no longer strand the claim.
     _set(v, 0);
     try {
+      final engineMb = await _store.engineReady() ? 0 : _engineMb;
+      final total = engineMb + v.megabytes;
       await _store.installEngine(
         onProgress: (p) => _set(v, p * engineMb / total),
         onUnpack: () => _set(v, engineMb / total, unpacking: true),

@@ -83,4 +83,26 @@ void main() {
       await dir.delete(recursive: true);
     }
   });
+
+  test('an output path that cannot be opened returns a reason instead of '
+      'throwing (ronde 21)', () async {
+    final dir = await Directory.systemTemp.createTemp('hls_downloader');
+    try {
+      final dl = HlsDownloader(_fakeDio());
+      // The output path is an existing directory, so file.openWrite()
+      // throws before any segment is fetched — the pre-sink phase the D1
+      // fix did not cover. The contract is a reason string, not a throw.
+      final reason = await dl.download(
+        url: 'https://cdn.test/master.m3u8',
+        headers: const {},
+        outputPath: dir.path,
+        preferredQuality: 'best',
+        onProgress: (_) {},
+        canceled: () => false,
+      );
+      expect(reason, isNotNull);
+    } finally {
+      await dir.delete(recursive: true);
+    }
+  });
 }

@@ -46,6 +46,11 @@ class ReaderImageBudget {
     _depth++;
     if (_depth > 1 || _saved != null) return;
     final ram = await _ram();
+    // The reader may have closed while the lookup was in flight: _depth
+    // is back to 0, and raising the budget now would leave it raised
+    // until the next reader opens and closes. A depth of 0 means nobody
+    // is reading.
+    if (_depth == 0) return;
     final want = budgetFor(ram);
     if (want == 0) return;
     final cache = PaintingBinding.instance.imageCache;

@@ -83,6 +83,36 @@ void main() {
       expect(cache.maximumSizeBytes, 80 << 20);
     });
 
+    test('a release during the RAM lookup does not leave the budget raised',
+        () async {
+      // acquire() bumps _depth, then awaits _ram(). If release() runs in
+      // that gap, _depth is back to 0 — but the old code raised the budget
+      // anyway, and it only came back down when the NEXT reader opened
+      // and closed. The lookup on the host answers in a microtask, so the
+      // interleave is: start the acquire, release synchronously, then let
+      // the acquire finish.
+      cache.maximumSizeBytes = 80 << 20;
+      cache.maximumSize = 300;
+      ReaderImageBudget.debugRamMb = 6144;
+      try {
+        final acquiring = ReaderImageBudget.acquire();
+        ReaderImageBudget.release();
+        await acquiring;
+        expect(
+          cache.maximumSizeBytes,
+          80 << 20,
+          reason: 'nobody is reading — the budget must stay at the app '
+              'default',
+        );
+        expect(cache.maximumSize, 300);
+      } finally {
+        // The old code leaves the cache raised (and _saved set); put it
+        // back so the next test in this file starts from the app budget.
+        cache.maximumSizeBytes = 80 << 20;
+        cache.maximumSize = 300;
+      }
+    });
+
     test('release without acquire does nothing', () {
       cache.maximumSizeBytes = 80 << 20;
       ReaderImageBudget.release();

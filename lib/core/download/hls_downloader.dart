@@ -48,27 +48,49 @@ class HlsDownloader {
   }) async {
     // Segment-fetch parallelism for THIS download (clamped); defaults to 4.
     final concurrency = (connections ?? _concurrency).clamp(1, _concurrency * 4);
-    // 1. Resolve a master playlist down to a media (segment) playlist.
-    final media = await _resolveMediaPlaylist(url, headers, preferredQuality);
-    if (media == null) return 'playlist unreachable';
-    final mediaUrl = media.$1;
-    final playlist = media.$2;
-
-    // 2. Parse segments + (optional) AES-128 key reference.
-    final pl = _parseMedia(playlist, mediaUrl);
-    if (pl.segments.isEmpty) return 'empty playlist (no segments)';
-
-    // 3. Fetch the decryption key if the stream is encrypted.
-    Uint8List? key;
-    if (pl.keyUrl != null) {
-      key = await _fetchBytes(pl.keyUrl!, headers);
-      if (key == null || key.length != 16) return 'AES key fetch failed';
-    }
-
-    // 4. Download segments with bounded parallelism, writing strictly in order.
+    // 1-4. Resolve the playlist, parse it, fetch the key, open the file.
+    // Any of these throwing is a download failure, not a crash: the
+    // contract is a short reason string. Nothing is on disk yet here (the
+    // sink is not open), so there is no partial file to remove.
     final file = File(outputPath);
-    await file.parent.create(recursive: true);
-    final sink = file.openWrite();
+    late final _MediaPlaylist pl;
+    Uint8List? key;
+    late final IOSink sink;
+    try {
+      // 1. Resolve a master playlist down to a media (segment) playlist.
+      final media = await _resolveMediaPlaylist(url, headers, preferredQuality);
+      if (media == null) return 'playlist unreachable';
+      final mediaUrl = media.$1;
+      final playlist = media.$2;
+
+      // 2. Parse segments + (optional) AES-128 key reference.
+      pl = _parseMedia(playlist, mediaUrl);
+      if (pl.segments.isEmpty) return 'empty playlist (no segments)';
+
+      // 3. Fetch the decryption key if the stream is encrypted.
+      if (pl.keyUrl != null) {
+        key = await _fetchBytes(pl.keyUrl!, headers);
+        if (key == null || key.length != 16) return 'AES key fetch failed';
+      }
+
+      // 4. Open the output file.
+      await file.parent.create(recursive: true);
+      // Create the file first: create() throws (as a normal future error)
+      // when the path cannot be a file, while openWrite() opens lazily —
+      // its failure escapes as an unhandled async error if any await comes
+      // between the open and the first write, and the sink then never
+      // drains, so a later flush() hangs forever. With the file already a
+      // regular file, the open below cannot fail for path reasons.
+      // (Probed on the box: openWrite() on a directory throws nothing
+      // synchronously; the error surfaces later through the sink's done
+      // future / a hanging flush. A probe flush on the empty sink does
+      // not help — with nothing queued it returns without observing the
+      // open.)
+      await file.create();
+      sink = file.openWrite();
+    } catch (e) {
+      return 'download error: $e';
+    }
     final pending = <int, Uint8List>{};
     final total = pl.segments.length;
     var nextIndex = 0;

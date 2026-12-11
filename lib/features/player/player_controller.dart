@@ -3170,8 +3170,13 @@ class PlayerCubit extends Cubit<PlayerState> {
     // Some streams ignore Media.start (the seek-on-open doesn't take), so the
     // user lands back at 0. Verify a moment later and re-seek if needed.
     if (start > Duration.zero) {
-      _verifyResume(start, g);
-      _resumeWatchdog(g);
+      // Fire-and-forget like the poll loops, and guarded like them: the
+      // generation check passes, then close() can still land mid-seek and
+      // the seek throws — without a catch that escapes as an unhandled
+      // async error. Playback is already running, so there is nothing to
+      // surface; the seek simply does not happen.
+      unawaited(_verifyResume(start, g).catchError((_) {}));
+      unawaited(_resumeWatchdog(g).catchError((_) {}));
     }
     // Styled subtitles (libass) can silently fail to render on some sources (a
     // missing font glyph, an unfetchable sub) — tell the user how to recover,

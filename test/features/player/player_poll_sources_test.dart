@@ -125,8 +125,15 @@ void main() {
       )..init(0);
       await opened;
       await Future<void>.delayed(Duration.zero);
-      // The first poll fires 900ms after the open; wait past it.
-      await Future<void>.delayed(const Duration(milliseconds: 1200));
+      // The first poll fires 900ms after the open. Wait for it with a
+      // deadline instead of a fixed sleep: a fixed 1200ms wait leaves only
+      // ~300ms of margin when the box is busy, and a slow poll looks
+      // exactly like a missing one. The deadline only bounds the wait;
+      // the poll normally lands in ~900ms.
+      for (var i = 0; i < 200; i++) {
+        if (polls >= 1) break;
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+      }
       expect(polls, greaterThanOrEqualTo(1));
       // The first batch stays open and no error is surfaced; on the old code
       // this test fails with the StateError escaping the unawaited poll loop.

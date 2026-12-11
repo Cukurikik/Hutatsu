@@ -240,10 +240,17 @@ class ChapterDownloader extends ChangeNotifier {
     if (start == null) return;
     var rec = start;
 
-    final dir = await _store.dirFor(rec);
-    final part = Directory('${dir.path}${ChapterDownloadStore.partSuffix}');
-
+    // The staging folder is declared here so the finally below can still
+    // clean it up, but the lookup itself lives inside the try: a dirFor
+    // that throws (path_provider failing) used to escape _download, kill
+    // _pump, and strand the rest of the queue with no record of the
+    // failure. Inside the try it marks this chapter failed and the queue
+    // moves on.
+    Directory? partDir;
     try {
+      final dir = await _store.dirFor(rec);
+      final part = Directory('${dir.path}${ChapterDownloadStore.partSuffix}');
+      partDir = part;
       if (_cancelled.contains(id)) return;
       rec = rec.copyWith(
         status: ChapterDownloadStatus.downloading,
@@ -286,7 +293,8 @@ class ChapterDownloader extends ChangeNotifier {
       notifyListeners();
     } finally {
       if (_cancelled.remove(id)) {
-        await ChapterDownloadStore.deleteDir(part);
+        final doomed = partDir;
+        if (doomed != null) await ChapterDownloadStore.deleteDir(doomed);
         await _store.remove(id);
         _live.remove(id);
         notifyListeners();
@@ -424,7 +432,15 @@ class ChapterDownloader extends ChangeNotifier {
         }
         done++;
         current = current.copyWith(pagesDone: done, bytes: bytes);
-        await _emit(current);
+        try {
+          await _emit(current);
+        } catch (_) {
+          // Progress reporting is best-effort: a Hive write (or a
+          // listener) that throws must not fail a chapter whose pages
+          // downloaded fine. The final put in _download still persists
+          // the finished record — if that fails, the chapter fails
+          // properly there.
+        }
       }
     }
 
