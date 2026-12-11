@@ -274,12 +274,16 @@ class _FakeHomeCubit extends Cubit<HomeState> implements HomeCubit {
 
 class _FakeSubscriptionChecker implements SubscriptionChecker {
   final calls = <String>[];
+  bool throwOnCheckAll = false;
 
   @override
   noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 
   @override
-  Future<void> checkAll() async => calls.add('checkAll');
+  Future<void> checkAll() async {
+    calls.add('checkAll');
+    if (throwOnCheckAll) throw StateError('check failed');
+  }
 }
 
 class _FakeSubscriptionStore implements SubscriptionStore {
@@ -946,6 +950,19 @@ void main() {
       await controller.checkSubscriptions(syncCloudStream: true);
       expect(checker.calls, isEmpty);
       expect(subs.calls, isEmpty);
+    });
+
+    test('a failed check does not consume the cooldown (ronde 20)', () async {
+      final checker = _FakeSubscriptionChecker()..throwOnCheckAll = true;
+      final subs = _FakeSubscriptionStore();
+      final log = _FakeEpisodeAlertLog();
+      sl.registerSingleton<SubscriptionChecker>(checker);
+      sl.registerSingleton<SubscriptionStore>(subs);
+      sl.registerSingleton<EpisodeAlertLog>(log);
+      final android = HutatsuAppSyncController(isAndroid: () => true);
+      await android.checkSubscriptions();
+      await android.checkSubscriptions();
+      expect(checker.calls, ['checkAll', 'checkAll']);
     });
   });
 }

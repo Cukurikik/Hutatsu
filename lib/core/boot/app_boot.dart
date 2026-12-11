@@ -102,6 +102,44 @@ Future<bool> _openSplashBox() async {
   }
 }
 
+/// Result of [readStoredAuthSession]: whether a session was stored, and
+/// the user id it belongs to (null when there is none or it is malformed).
+class StoredAuthSession {
+  const StoredAuthSession({required this.hadSession, this.userId});
+
+  final bool hadSession;
+  final String? userId;
+}
+
+/// Reads the stored Supabase session for the auth-route change check in
+/// [bootHutatsu]. The preferences source is injectable so tests can supply
+/// a throwing one (ronde 20). A failed read means "no stored session": boot
+/// continues logged-out instead of trapping on the splash.
+Future<StoredAuthSession> readStoredAuthSession({
+  Future<SharedPreferences> Function()? getPreferences,
+}) async {
+  try {
+    final prefs = await (getPreferences ?? SharedPreferences.getInstance)();
+    final storedSession = prefs.getString(
+      Environment.supabaseSessionStorageKey,
+    );
+    final hadSession = storedSession?.isNotEmpty ?? false;
+    String? userId;
+    if (hadSession) {
+      try {
+        final stored = jsonDecode(storedSession!);
+        userId = stored['user']['id'] as String?;
+      } catch (_) {
+        /* A malformed saved session must not produce a success message. */
+      }
+    }
+    return StoredAuthSession(hadSession: hadSession, userId: userId);
+  } catch (e, stack) {
+    ErrorReporting.logError(e, stack);
+    return const StoredAuthSession(hadSession: false);
+  }
+}
+
 void bootHutatsu() {
   // Run inside a guarded zone so uncaught async errors land in the shareable
   // in-app log (binding + runApp must share this zone — hence both inside).
@@ -284,18 +322,9 @@ void bootHutatsu() {
       final authDecision = await authRouteFuture;
       AuthRoute.active = authDecision.route;
       if (authDecision.changed) {
-        final storedSession = (await SharedPreferences.getInstance()).getString(
-          Environment.supabaseSessionStorageKey,
-        );
-        hadStoredAuthSession = storedSession?.isNotEmpty ?? false;
-        if (hadStoredAuthSession) {
-          try {
-            final stored = jsonDecode(storedSession!);
-            expectedAuthUserId = stored['user']['id'] as String?;
-          } catch (_) {
-            /* A malformed saved session must not produce a success message. */
-          }
-        }
+        final stored = await readStoredAuthSession();
+        hadStoredAuthSession = stored.hadSession;
+        expectedAuthUserId = stored.userId;
         authConnectionPhase.value = AuthConnectionPhase.preparing;
       }
       // The route resolver may have shown its own "Connection settings

@@ -9,6 +9,19 @@ import 'package:hutatsu/core/provider/cs_repo_url.dart';
 /// a repo is fetched — modelled on CloudStream's `RepositoryManager.parseRepoUrl`
 /// (verified against their source) but never rejecting, so no link that worked
 /// before can stop working.
+
+/// Named probes (ronde 20): the function name must survive in the caught
+/// stack trace, proving the resolver rethrows with the original stack
+/// instead of a fresh one that starts at the resolver.
+Future<String?> _throwTimeout(String code) async =>
+    throw TimeoutException('slow');
+
+Future<String?> _throwSocket(String code) async =>
+    throw const SocketException('offline');
+
+Future<String?> _throwGeneric(String code) async =>
+    throw Exception('boom');
+
 void main() {
   Future<String> resolve(String raw, String? location) =>
       resolveCsRepoUrl(raw, probe: (_) async => location);
@@ -349,6 +362,42 @@ void main() {
         ),
       );
     });
+
+    // Ronde 20 (R15 R10-1): the wrapped error must keep the probe's own
+    // stack trace - a fresh `throw` would point at the resolver instead of
+    // the failing lookup, hiding where it actually failed.
+    test('a timeout keeps the probe stack trace (ronde 20)', () async {
+      try {
+        await resolveCsRepoUrl('examplecode', probe: _throwTimeout);
+        fail('expected a CsRepoShortcodeException');
+      } on CsRepoShortcodeException catch (e, s) {
+        expect(e.reason, 'the lookup timed out');
+        expect(s.toString(), contains('_throwTimeout'));
+      }
+    });
+
+    test('a network error keeps the probe stack trace (ronde 20)', () async {
+      try {
+        await resolveCsRepoUrl('examplecode', probe: _throwSocket);
+        fail('expected a CsRepoShortcodeException');
+      } on CsRepoShortcodeException catch (e, s) {
+        expect(e.reason, 'network error');
+        expect(s.toString(), contains('_throwSocket'));
+      }
+    });
+
+    test(
+      'any other lookup failure keeps the probe stack trace (ronde 20)',
+      () async {
+        try {
+          await resolveCsRepoUrl('examplecode', probe: _throwGeneric);
+          fail('expected a CsRepoShortcodeException');
+        } on CsRepoShortcodeException catch (e, s) {
+          expect(e.reason, 'the lookup failed');
+          expect(s.toString(), contains('_throwGeneric'));
+        }
+      },
+    );
   });
 
   group('duplicate check after resolution', () {

@@ -6,6 +6,7 @@ import 'package:supabase_flutter/supabase_flutter.dart'
     show PostgrestClient, PostgrestException;
 
 import '../hive/safe_box.dart';
+import '../logging/error_reporting.dart';
 import '../supabase/cloud_postgrest.dart';
 import '../supabase/supabase_service.dart';
 import '../theme/theme_controller.dart';
@@ -318,23 +319,44 @@ class ViewerProfileStore {
     final request = ++_loadRequest;
     final userId = _currentUserId?.call();
     final owner = userId ?? 'local';
-    if (userId != null && _box.get(_isolatedGuestKey) != true) {
-      await _box.put(_isolatedGuestKey, true);
-      if (request != _loadRequest || owner != _owner) return;
-    }
+    // Declared outside the try: the remote merge below reuses them, and the
+    // catch returns early, so they are only read after a successful load.
+    var local = const <ViewerProfile>[];
+    var recoverable = const <ViewerProfile>[];
+    try {
+      if (userId != null && _box.get(_isolatedGuestKey) != true) {
+        await _box.put(_isolatedGuestKey, true);
+        if (request != _loadRequest || owner != _owner) return;
+      }
 
-    final local = _readLocal(owner);
-    final recoverable = _readProfiles(_recoveryKey(owner));
-    final next = local.isEmpty ? [_defaultProfile(displayName)] : local;
-    // Local first: boot (and the splash) never waits on the network. The
-    // cloud merge below re-applies over this when it arrives.
-    await _finishLoad(
-      recoverable: recoverable,
-      next: next,
-      owner: owner,
-      displayName: displayName,
-      request: request,
-    );
+      local = _readLocal(owner);
+      recoverable = _readProfiles(_recoveryKey(owner));
+      final next = local.isEmpty ? [_defaultProfile(displayName)] : local;
+      // Local first: boot (and the splash) never waits on the network. The
+      // cloud merge below re-applies over this when it arrives.
+      await _finishLoad(
+        recoverable: recoverable,
+        next: next,
+        owner: owner,
+        displayName: displayName,
+        request: request,
+      );
+    } catch (e, stack) {
+      // A broken local box (closed/corrupt Hive box) must not trap boot on
+      // the error screen (ronde 20): fall back to an in-memory default
+      // profile and keep going. The remote merge below is skipped - it
+      // cannot persist anything while the box is unusable.
+      ErrorReporting.logError(e, stack);
+      final fallback = _defaultProfile(displayName);
+      _loadedOwner = owner;
+      _profiles = [fallback];
+      active.value = fallback;
+      try {
+        await _applyTheme(fallback);
+      } catch (_) {}
+      revision.value++;
+      return;
+    }
 
     final remote = _remote;
     // A blackholed network hangs every RPC until its timeout; when the

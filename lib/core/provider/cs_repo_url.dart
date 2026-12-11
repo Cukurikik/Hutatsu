@@ -125,12 +125,25 @@ Future<String> resolveCsRepoUrl(String raw, {CsShortcodeProbe? probe}) async {
   String? location;
   try {
     location = await (probe ?? _probeShortcode)(normalized);
-  } on TimeoutException {
-    throw CsRepoShortcodeException(normalized, 'the lookup timed out');
-  } on SocketException {
-    throw CsRepoShortcodeException(normalized, 'network error');
-  } on Exception {
-    throw CsRepoShortcodeException(normalized, 'the lookup failed');
+    // Keep the lookup's own stack trace: a fresh throw would blame this
+    // resolver instead of the failing probe, hiding where the lookup
+    // actually failed (ronde 20, R15 R10-1). Only `.stackTrace` changes;
+    // the exception type, message and UI are untouched.
+  } on TimeoutException catch (_, stackTrace) {
+    Error.throwWithStackTrace(
+      CsRepoShortcodeException(normalized, 'the lookup timed out'),
+      stackTrace,
+    );
+  } on SocketException catch (_, stackTrace) {
+    Error.throwWithStackTrace(
+      CsRepoShortcodeException(normalized, 'network error'),
+      stackTrace,
+    );
+  } on Exception catch (_, stackTrace) {
+    Error.throwWithStackTrace(
+      CsRepoShortcodeException(normalized, 'the lookup failed'),
+      stackTrace,
+    );
   }
 
   final resolved = _validShortcodeTarget(location);

@@ -32,6 +32,14 @@ import 'package:hutatsu/core/logging/error_reporting.dart';
 /// container exactly as before, so unit tests register fakes in [sl] the
 /// same way other repo tests do.
 class HutatsuAppSyncController {
+  /// Test seam (ronde 20): the Android gate is a `dart:io` static that host
+  /// tests cannot override, so the check is injectable. Production keeps
+  /// the real platform answer; tests pass `() => true`.
+  HutatsuAppSyncController({bool Function()? isAndroid})
+    : _isAndroid = isAndroid ?? (() => Platform.isAndroid);
+
+  final bool Function() _isAndroid;
+
   /// Maximum age of the local cloud snapshot before a launch/resume pull.
   /// This balances cross-device freshness against repeated database reads.
   static const Duration syncFreshness = Duration(minutes: 10);
@@ -55,7 +63,7 @@ class HutatsuAppSyncController {
   }
 
   Future<void> checkSubscriptions({bool syncCloudStream = false}) async {
-    if (!Platform.isAndroid ||
+    if (!_isAndroid() ||
         !sl.isRegistered<SubscriptionChecker>() ||
         !sl.isRegistered<SubscriptionStore>()) {
       return;
@@ -68,13 +76,16 @@ class HutatsuAppSyncController {
         now.difference(_lastSubscriptionCheck!) < subscriptionCheckCooldown) {
       return;
     }
-    _lastSubscriptionCheck = now;
     try {
       if (syncCloudStream) {
         await CsNotify.sync(sl<SubscriptionStore>().all());
       }
       await sl<SubscriptionChecker>().checkAll();
       await CsNotify.checkNow();
+      // Only a completed check consumes the cooldown (ronde 20): stamping
+      // it before the try meant a failed check still silenced the next
+      // resume check for 15 minutes.
+      _lastSubscriptionCheck = now;
       // That run finishes in the background a few seconds later.
       unawaited(
         Future<void>.delayed(const Duration(seconds: 25), collectNativeAlerts),

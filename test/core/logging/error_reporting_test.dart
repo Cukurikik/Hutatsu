@@ -259,7 +259,9 @@ void main() {
       // 71 AppLogger.log (47 info + 6 warning + 14 error + 4 dynamic level),
       // 24 logError (21 log-only + 3 merged into reportError) at ronde 14,
       // plus 1 more log-only site in ronde 15 (the _guarded helper in
-      // app_sync_controller.dart); 14 error toasts moved from showGlobalSnack.
+      // app_sync_controller.dart) and 2 more in ronde 20 (the loadForUser
+      // fallback in viewer_profile.dart and the readStoredAuthSession guard
+      // in app_boot.dart); 14 error toasts moved from showGlobalSnack.
       // The debug count below is 348,
       // not 349: one migrated site is a commented-out line
       // (provider_manager.dart) and comments are stripped before counting.
@@ -268,7 +270,7 @@ void main() {
       expect(warning, 6, reason: 'warning sites');
       expect(error, 14, reason: 'error sites');
       expect(log, 4, reason: 'dynamic-level sites');
-      expect(logError, 22, reason: 'log-only error sites');
+      expect(logError, 24, reason: 'log-only error sites');
       expect(reportError, 3, reason: 'zone-handler pairs');
       expect(showError, 14, reason: 'error toast sites');
     });
