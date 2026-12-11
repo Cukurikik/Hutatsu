@@ -144,7 +144,7 @@ Future<TvPlaybackErrorAction> showTvPlaybackErrorDialog(
   required String showTitle,
 }) async {
   ErrorReporting.debug(
-    '[tv-dialog] showTvPlaybackErrorDialog · code=$errorCode show=$showTitle',
+    'showTvPlaybackErrorDialog · code=$errorCode show=$showTitle', context: 'tv-dialog',
   );
   final result = await showDialog<TvPlaybackErrorAction>(
     context: context,

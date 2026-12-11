@@ -88,7 +88,7 @@ class CatalogueRouter implements CatalogueRepository {
     bool Function()? abandoned,
   }) {
     final via = ZmodeIds.isZ(url) ? 'metadata' : 'source';
-    ErrorReporting.info('[detail] route $via url=$url sourceId=$sourceId');
+    ErrorReporting.info('route $via url=$url sourceId=$sourceId', context: 'detail');
     return _forUrl(url).detail(
       url,
       category: category,

@@ -384,7 +384,7 @@ class AniListService extends ChangeNotifier implements Tracker {
       kind: kind,
       novel: novel,
     );
-    ErrorReporting.debug('[AniList] scrobble ep$episode (mal=$malId title="$title") -> $r');
+    ErrorReporting.debug('scrobble ep$episode (mal=$malId title="$title") -> $r', context: 'AniList');
     // Stay silent on success — only surface a real failure (so a sync can't
     // break unnoticed). Unmatched/skipped are quiet too.
     if (r == _Scrobble.failed) {
@@ -401,7 +401,7 @@ class AniListService extends ChangeNotifier implements Tracker {
   }) async {
     final media = await _resolveMedia(malId, title, kind, novel);
     if (media == null) {
-      ErrorReporting.debug('[AniList] no AniList match for mal=$malId title="$title"');
+      ErrorReporting.debug('no AniList match for mal=$malId title="$title"', context: 'AniList');
       return _Scrobble.unmatched;
     }
     final mediaId = media.id;
@@ -516,7 +516,7 @@ class AniListService extends ChangeNotifier implements Tracker {
       return; // already completed — don't downgrade to Watching
     }
     final ok = await _api.saveStatus(mediaId: media.id, status: 'CURRENT');
-    ErrorReporting.debug('[AniList] markWatching (mal=$malId title="$title") -> $ok');
+    ErrorReporting.debug('markWatching (mal=$malId title="$title") -> $ok', context: 'AniList');
   }
 
   // ── Library read-back (for the My List tracker switcher) ────────────────────
@@ -641,7 +641,7 @@ class AniListService extends ChangeNotifier implements Tracker {
     try {
       return await _api.addCustomList(kind, name);
     } catch (e) {
-      ErrorReporting.debug('[AniList] createCustomList failed: $e');
+      ErrorReporting.debug('createCustomList failed: $e', context: 'AniList');
       return null;
     }
   }
@@ -669,7 +669,7 @@ class AniListService extends ChangeNotifier implements Tracker {
     try {
       return await _api.saveCustomLists(mediaId, names);
     } catch (e) {
-      ErrorReporting.debug('[AniList] setCustomLists failed: $e');
+      ErrorReporting.debug('setCustomLists failed: $e', context: 'AniList');
       return false;
     }
   }

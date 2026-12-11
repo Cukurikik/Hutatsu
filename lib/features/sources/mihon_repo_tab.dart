@@ -887,7 +887,7 @@ class _MihonExtensionRowState extends State<_MihonExtensionRow> {
       );
     }
     if (failure != null) {
-      ErrorReporting.debug('[mihon] repo-tab uninstall ${_entry.pkg}: $failure');
+      ErrorReporting.debug('repo-tab uninstall ${_entry.pkg}: $failure', context: 'mihon');
     }
   }
 

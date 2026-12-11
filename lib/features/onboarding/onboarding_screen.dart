@@ -230,7 +230,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     try {
       await _markOnboarded();
     } catch (e) {
-      ErrorReporting.debug('[onboarding] could not save the done flag: $e');
+      ErrorReporting.debug('could not save the done flag: $e', context: 'onboarding');
     }
     if (mounted) widget.onDone();
   }

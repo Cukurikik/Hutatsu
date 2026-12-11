@@ -5,6 +5,7 @@ import 'dart:ui' show PlatformDispatcher;
 
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:visibility_detector/visibility_detector.dart';
@@ -25,6 +26,7 @@ import 'package:hutatsu/core/supabase/auth_route.dart';
 import 'package:hutatsu/features/auth/auth_connection_screen.dart';
 import 'package:hutatsu/core/logging/crash_reports.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
+import 'package:hutatsu/core/logging/observability.dart';
 import 'package:hutatsu/core/platform/apple_tv.dart';
 import 'package:hutatsu/core/platform/android_mpv.dart';
 import 'package:hutatsu/core/platform/trusted_certificates.dart';
@@ -146,6 +148,8 @@ void bootHutatsu() {
   runZonedGuarded(
     () async {
       WidgetsFlutterBinding.ensureInitialized();
+      // Ronde 24: the one bloc observer (type names only, no contents).
+      Bloc.observer = AppBlocObserver();
       final bootStart = DateTime.now();
       unawaited(LiquidGlassWidgets.initialize(enablePerformanceMonitor: false));
       await ErrorReporting.init();
@@ -266,11 +270,14 @@ void bootHutatsu() {
         Future<bool> Function() work,
       ) async {
         bootProgress.markRunning(stage);
+        Observability.bootStage(stage.name, 'running');
         final ok = await work();
         if (ok) {
           bootProgress.markCompleted(stage);
+          Observability.bootStage(stage.name, 'completed');
         } else {
           bootProgress.markFailed(stage);
+          Observability.bootStage(stage.name, 'failed');
         }
         return ok;
       }
@@ -377,11 +384,14 @@ void bootHutatsu() {
 
       retryStage[BootStage.supabase] = trySupabaseInit;
       bootProgress.markRunning(BootStage.supabase);
+      Observability.bootStage(BootStage.supabase.name, 'running');
       var supabaseOk = await trySupabaseInit();
       if (supabaseOk) {
         bootProgress.markCompleted(BootStage.supabase);
+        Observability.bootStage(BootStage.supabase.name, 'completed');
       } else {
         bootProgress.markFailed(BootStage.supabase);
+        Observability.bootStage(BootStage.supabase.name, 'failed');
       }
       // Manual Supabase retries are single initialize attempts (max 3) —
       // they do NOT touch the 15x15s background auto-retry below, whose

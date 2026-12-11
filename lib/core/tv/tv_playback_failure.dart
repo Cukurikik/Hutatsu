@@ -57,11 +57,11 @@ ContentMode playbackContentMode({String? showUrl}) {
   if (sl.isRegistered<ContentModeCubit>()) {
     final mode = sl<ContentModeCubit>().state;
     ErrorReporting.debug(
-      '[tv-playback] playbackContentMode · no showUrl → cubit mode=$mode',
+      'playbackContentMode · no showUrl → cubit mode=$mode', context: 'tv-playback',
     );
     return mode;
   }
-  ErrorReporting.debug('[tv-playback] playbackContentMode · fallback → anime');
+  ErrorReporting.debug('playbackContentMode · fallback → anime', context: 'tv-playback');
   return ContentMode.anime;
 }
 
@@ -151,7 +151,7 @@ TvPlaybackLoadFailure classifyPlaybackError(
     );
     return TvPlaybackLoadFailure(kind, mode: mode, detail: detail);
   }
-  ErrorReporting.debug('[tv-playback] classifyPlaybackError · generic · $error');
+  ErrorReporting.debug('classifyPlaybackError · generic · $error', context: 'tv-playback');
   return TvPlaybackLoadFailure(TvPlaybackLoadFailureKind.generic, mode: mode);
 }
 

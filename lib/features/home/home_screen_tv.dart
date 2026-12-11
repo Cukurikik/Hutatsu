@@ -517,7 +517,7 @@ class _HomeScreenTvState extends State<HomeScreenTv> {
     // through CatalogueRouter → PlaybackResolver, so skip the check for them.
     if (e.sourceId != ZmodeIds.sourceId &&
         !await sl<SourceRepository>().ensureSourceLoaded(e.sourceId)) {
-      ErrorReporting.debug('[tv-home] _resume · source load FAILED for ${e.sourceId}');
+      ErrorReporting.debug('_resume · source load FAILED for ${e.sourceId}', context: 'tv-home');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -540,17 +540,17 @@ class _HomeScreenTvState extends State<HomeScreenTv> {
             : e.category);
     List<Episode> episodes;
     try {
-      ErrorReporting.debug('[tv-home] _resume · fetching episodes ...');
+      ErrorReporting.debug('_resume · fetching episodes ...', context: 'tv-home');
       episodes = await sl<CatalogueRepository>().episodes(
         e.showUrl,
         category: category,
         sourceId: e.sourceId,
       );
       ErrorReporting.debug(
-        '[tv-home] _resume · episodes fetched · count=${episodes.length}',
+        '_resume · episodes fetched · count=${episodes.length}', context: 'tv-home',
       );
     } catch (err, st) {
-      ErrorReporting.debug('[tv-home] _resume · episodes FETCH FAILED · $err\n$st');
+      ErrorReporting.debug('_resume · episodes FETCH FAILED · $err\n$st', context: 'tv-home');
       episodes = const [];
     }
     if (!mounted || episodes.isEmpty) {
@@ -618,7 +618,7 @@ class _HomeScreenTvState extends State<HomeScreenTv> {
         malId: e.malId,
       ),
     );
-    ErrorReporting.debug('[tv-home] _resume · launch complete');
+    ErrorReporting.debug('_resume · launch complete', context: 'tv-home');
     if (mounted) setState(() {});
   }
 

@@ -2,6 +2,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:hutatsu/core/hive/safe_box.dart';
 import 'package:hive/hive.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
+import 'package:hutatsu/core/logging/observability.dart';
 
 /// Holds the id of the currently-active content source (e.g. 'allanime',
 /// 'netmirror_pv') and **persists** it so the user's pick survives restarts.
@@ -16,7 +17,10 @@ class ActiveSourceCubit extends Cubit<String> {
     String fallback = 'allanime',
     Set<String>? valid,
   })  : _box = box,
-        super(_restore(box, fallback, valid));
+        super(_restore(box, fallback, valid)) {
+    // Ecosystem only, never the source id itself (ronde 24).
+    Observability.ecosystemForSource(state);
+  }
 
   static const String boxName = 'app_prefs';
   static const String _key = 'active_source';
@@ -51,6 +55,7 @@ class ActiveSourceCubit extends Cubit<String> {
   void setSource(String id) {
     if (id == state) return;
     emit(id);
+    Observability.ecosystemForSource(id);
     // Fire-and-forget; Hive serializes writes so ordering is preserved.
     _box?.put(_key, id);
   }
@@ -71,11 +76,12 @@ class ActiveSourceCubit extends Cubit<String> {
       return false;
     }
     if (!isNowValid(saved)) {
-      ErrorReporting.debug('[active-source] reapplySaved · "$saved" not yet valid');
+      ErrorReporting.debug('reapplySaved · "$saved" not yet valid', context: 'active-source');
       return false;
     }
-    ErrorReporting.debug('[active-source] reapplySaved · "$saved" → applied');
+    ErrorReporting.debug('reapplySaved · "$saved" → applied', context: 'active-source');
     emit(saved);
+    Observability.ecosystemForSource(saved);
     return true;
   }
 }

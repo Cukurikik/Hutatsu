@@ -22,9 +22,9 @@ class MangayomiCloudflare {
       final host = Uri.tryParse(url)?.host;
       if (host != null && host.isNotEmpty) CfSolveNeeded.clear(host);
     } on PlatformException catch (error) {
-      ErrorReporting.debug('[mangayomi] Cloudflare solve failed: $error');
+      ErrorReporting.debug('Cloudflare solve failed: $error', context: 'mangayomi');
     } on MissingPluginException {
-      ErrorReporting.debug('[mangayomi] iOS Cloudflare solver is unavailable');
+      ErrorReporting.debug('iOS Cloudflare solver is unavailable', context: 'mangayomi');
     }
   }
 }

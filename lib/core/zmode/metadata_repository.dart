@@ -154,14 +154,14 @@ class MetadataRepository implements CatalogueRepository {
     if (hit != null) return hit;
     final generation = _homeCacheGeneration;
     final sw = Stopwatch()..start();
-    ErrorReporting.debug('[metadata] warm · kind=$kind · fetch');
+    ErrorReporting.debug('warm · kind=$kind · fetch', context: 'metadata');
     final rows = await _homeForKind(kind);
     if (generation == _homeCacheGeneration) {
       if (!_homeFailed(rows)) _homeCache[kind] = rows; // same rule as home()
       _syncHomeCubitStreamCache(kind, rows);
     }
     ErrorReporting.debug(
-      '[metadata] warm · kind=$kind · ${rows.length} rows · ${sw.elapsedMilliseconds}ms',
+      'warm · kind=$kind · ${rows.length} rows · ${sw.elapsedMilliseconds}ms', context: 'metadata',
     );
     return rows;
   }
@@ -436,12 +436,12 @@ class MetadataRepository implements CatalogueRepository {
     final k = _browseKind();
     final cached = _homeCache[k];
     if (cached != null) {
-      ErrorReporting.debug('[metadata] home · kind=$k · cache (${cached.length} rows)');
+      ErrorReporting.debug('home · kind=$k · cache (${cached.length} rows)', context: 'metadata');
       return cached;
     }
     final running = _homeInFlight[k];
     if (running != null) {
-      ErrorReporting.debug('[metadata] home · kind=$k · joined the load already running');
+      ErrorReporting.debug('home · kind=$k · joined the load already running', context: 'metadata');
       return running;
     }
     final generation = _homeCacheGeneration;
@@ -452,7 +452,7 @@ class MetadataRepository implements CatalogueRepository {
 
   Future<List<HomeSection>> _loadHome(ZKind k, int generation) async {
     final sw = Stopwatch()..start();
-    ErrorReporting.debug('[metadata] home · kind=$k · fetch');
+    ErrorReporting.debug('home · kind=$k · fetch', context: 'metadata');
     try {
       final rows = await _homeForKind(k);
       // No rows is a FAILURE, not an answer — [_homeFailed] already says so,
@@ -467,7 +467,7 @@ class MetadataRepository implements CatalogueRepository {
         _prefetchStreamingCounterpart(k, generation);
       }
       ErrorReporting.debug(
-        '[metadata] home · kind=$k · ${rows.length} rows · ${sw.elapsedMilliseconds}ms',
+        'home · kind=$k · ${rows.length} rows · ${sw.elapsedMilliseconds}ms', context: 'metadata',
       );
       return rows;
     } finally {
@@ -505,10 +505,10 @@ class MetadataRepository implements CatalogueRepository {
         if (!_homeFailed(rows)) _homeCache[other] = rows; // same rule as home()
         _syncHomeCubitStreamCache(other, rows);
         ErrorReporting.debug(
-          '[metadata] prefetch · kind=$other · ${rows.length} rows · ${sw.elapsedMilliseconds}ms',
+          'prefetch · kind=$other · ${rows.length} rows · ${sw.elapsedMilliseconds}ms', context: 'metadata',
         );
       } catch (e) {
-        ErrorReporting.debug('[metadata] prefetch · kind=$other · failed · $e');
+        ErrorReporting.debug('prefetch · kind=$other · failed · $e', context: 'metadata');
       }
     }());
   }
@@ -824,7 +824,7 @@ class MetadataRepository implements CatalogueRepository {
     final sw = Stopwatch()..start();
     final via = _isTmdb(c.kind) ? 'video' : 'anime';
     ErrorReporting.info(
-      '[metadata] detail start kind=${c.kind} via=$via key=${c.key}',
+      'detail start kind=${c.kind} via=$via key=${c.key}', context: 'metadata',
     );
     final d = _isTmdb(c.kind)
         ? await _viaVideo((x) => x.detail(c), prefer: prefer)
@@ -853,7 +853,7 @@ class MetadataRepository implements CatalogueRepository {
     }
 
     if (c.kind == ZKind.manga || c.kind == ZKind.novel) {
-      ErrorReporting.info('[metadata] detail matching source…');
+      ErrorReporting.info('detail matching source…', context: 'metadata');
       // Reading: the reader screens fetch pages/text from SourceRepository
       // with the detail's sourceId + id, so hand them the matched source's
       // chapters, real urls and all — progress there is keyed off that.

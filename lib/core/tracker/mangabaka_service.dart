@@ -549,7 +549,7 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
           : await _series(id);
       final seriesTitle = '${series?['title'] ?? ''}';
       if (seriesTitle.isEmpty) {
-        ErrorReporting.debug('[mb] entry $id still has no title; keys=${row.keys.toList()}');
+        ErrorReporting.debug('entry $id still has no title; keys=${row.keys.toList()}', context: 'mb');
       }
       return TrackerEntry(
         trackerName: displayName,
@@ -713,7 +713,7 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
           validateStatus: (s) => s != null && s < 500,
         ),
       );
-      ErrorReporting.debug('[mb] add $seriesId -> ${add.statusCode}');
+      ErrorReporting.debug('add $seriesId -> ${add.statusCode}', context: 'mb');
     } catch (_) {
       // Best-effort, like every other tracker write.
     }

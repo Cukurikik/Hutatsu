@@ -106,7 +106,7 @@ class DiscordRpc {
   }
 
   void _onIncognitoChanged() {
-    ErrorReporting.debug('[discord] incognito=${IncognitoMode.on}');
+    ErrorReporting.debug('incognito=${IncognitoMode.on}', context: 'discord');
     if (_canRun) {
       unawaited(_connect());
     } else {
@@ -117,7 +117,7 @@ class DiscordRpc {
   Future<void> setEnabled(bool value) async {
     _enabled = value;
     await _box.put('enabled', value);
-    ErrorReporting.debug('[discord] setEnabled $value');
+    ErrorReporting.debug('setEnabled $value', context: 'discord');
     if (_canRun) {
       unawaited(_connect());
     } else {
@@ -155,7 +155,7 @@ class DiscordRpc {
     try {
       return await launchUrl(url, mode: mode);
     } catch (e) {
-      ErrorReporting.debug('[discord] launch ($mode) threw: $e');
+      ErrorReporting.debug('launch ($mode) threw: $e', context: 'discord');
       return false;
     }
   }
@@ -282,11 +282,11 @@ class DiscordRpc {
       await _storeSession(d);
       await _fetchAccount();
       _accessToken = _box.get('accessToken') as String?;
-      ErrorReporting.debug('[discord] oauth login stored');
+      ErrorReporting.debug('oauth login stored', context: 'discord');
       if (_canRun) unawaited(_connect());
       return true;
     } catch (e) {
-      ErrorReporting.debug('[discord] code exchange failed: $e');
+      ErrorReporting.debug('code exchange failed: $e', context: 'discord');
       return false;
     }
   }
@@ -342,10 +342,10 @@ class DiscordRpc {
       if (d is! Map || d['access_token'] == null) return null;
       await _storeSession(d);
       _accessToken = _box.get('accessToken') as String?;
-      ErrorReporting.debug('[discord] token refreshed');
+      ErrorReporting.debug('token refreshed', context: 'discord');
       return _accessToken;
     } catch (e) {
-      ErrorReporting.debug('[discord] refresh failed: $e');
+      ErrorReporting.debug('refresh failed: $e', context: 'discord');
       return null;
     }
   }
@@ -373,7 +373,7 @@ class DiscordRpc {
         DiscordAuth.avatarUrl(id, d['avatar'] as String?) ?? '',
       );
     } catch (e) {
-      ErrorReporting.debug('[discord] profile fetch failed: $e');
+      ErrorReporting.debug('profile fetch failed: $e', context: 'discord');
     }
   }
 
@@ -393,26 +393,26 @@ class DiscordRpc {
     }
     _accessToken = null;
     _current = null;
-    ErrorReporting.debug('[discord] logged out');
+    ErrorReporting.debug('logged out', context: 'discord');
   }
 
   // ── Lifecycle ─────────────────────────────────────────────────────────────
   void onForeground() {
     _foreground = true;
-    ErrorReporting.debug('[discord] foreground');
+    ErrorReporting.debug('foreground', context: 'discord');
     if (_canRun) unawaited(_connect());
   }
 
   /// Flutter `paused` — keep the gateway. Native video surfaces trigger this
   /// for the entire playback session; clearing here made Watching vanish.
   void onPaused() {
-    ErrorReporting.debug('[discord] lifecycle paused — keeping gateway + presence');
+    ErrorReporting.debug('lifecycle paused — keeping gateway + presence', context: 'discord');
   }
 
   /// Process is going away — flush an empty activity so the profile drops.
   void onDetached() {
     _foreground = false;
-    ErrorReporting.debug('[discord] detached — clearing presence + disconnect');
+    ErrorReporting.debug('detached — clearing presence + disconnect', context: 'discord');
     unawaited(_disconnect());
   }
 
@@ -524,13 +524,13 @@ class DiscordRpc {
     if (_canRun) {
       _queuePresenceSend();
     } else {
-      ErrorReporting.debug('[discord] setWatching held, not sent ($_skipReason)');
+      ErrorReporting.debug('setWatching held, not sent ($_skipReason)', context: 'discord');
     }
   }
 
   Future<void> setBrowsing({String? title, String? posterUrl}) async {
     if (!_allowed) {
-      ErrorReporting.debug('[discord] setBrowsing skipped ($_skipReason)');
+      ErrorReporting.debug('setBrowsing skipped ($_skipReason)', context: 'discord');
       return;
     }
     _cancelScheduledClear();
@@ -555,7 +555,7 @@ class DiscordRpc {
     if (_canRun) {
       _queuePresenceSend();
     } else {
-      ErrorReporting.debug('[discord] setBrowsing held, not sent ($_skipReason)');
+      ErrorReporting.debug('setBrowsing held, not sent ($_skipReason)', context: 'discord');
     }
   }
 
@@ -580,13 +580,13 @@ class DiscordRpc {
       _applyClear();
       return;
     }
-    ErrorReporting.debug('[discord] clear scheduled in ${delay.inMilliseconds}ms');
+    ErrorReporting.debug('clear scheduled in ${delay.inMilliseconds}ms', context: 'discord');
     _clearTimer = Timer(delay, _applyClear);
   }
 
   void _cancelScheduledClear() {
     if (_clearTimer == null) return;
-    ErrorReporting.debug('[discord] clear cancelled (new presence)');
+    ErrorReporting.debug('clear cancelled (new presence)', context: 'discord');
     _clearTimer!.cancel();
     _clearTimer = null;
   }
@@ -595,7 +595,7 @@ class DiscordRpc {
     _clearTimer = null;
     _presenceSendTimer?.cancel();
     _presenceSendTimer = null;
-    ErrorReporting.debug('[discord] clear presence gateway=${_gateway != null}');
+    ErrorReporting.debug('clear presence gateway=${_gateway != null}', context: 'discord');
     _current = null;
     _gateway?.setPresence(null, status: presenceStatus);
   }
@@ -604,7 +604,7 @@ class DiscordRpc {
   Future<void> _connect() async {
     if (_gateway != null) {
       ErrorReporting.debug(
-        '[discord] already connected — re-push current=${_current?.name}',
+        'already connected — re-push current=${_current?.name}', context: 'discord',
       );
       _presenceSendTimer?.cancel();
       _gateway!.setPresence(_current, status: presenceStatus);
@@ -612,10 +612,10 @@ class DiscordRpc {
     }
     final token = await getValidAccessToken();
     if (token == null || token.isEmpty) {
-      ErrorReporting.debug('[discord] connect skipped (no valid token)');
+      ErrorReporting.debug('connect skipped (no valid token)', context: 'discord');
       return;
     }
-    ErrorReporting.debug('[discord] connecting gateway');
+    ErrorReporting.debug('connecting gateway', context: 'discord');
     _gateway =
         (supportsNativeDiscordPresence
               ? DiscordSdkGateway(token, onAuthFailure: _onAuthFailure)
@@ -627,10 +627,10 @@ class DiscordRpc {
   /// Gateway rejected the session (op 9): refresh once and resume on the same
   /// socket; a dead refresh token means logout and the settings show login.
   Future<void> _onAuthFailure() async {
-    ErrorReporting.debug('[discord] session rejected — refreshing');
+    ErrorReporting.debug('session rejected — refreshing', context: 'discord');
     final token = await _refreshNow();
     if (token == null || token.isEmpty) {
-      ErrorReporting.debug('[discord] refresh dead — logging out');
+      ErrorReporting.debug('refresh dead — logging out', context: 'discord');
       await logout();
       return;
     }
@@ -645,7 +645,7 @@ class DiscordRpc {
     _cancelScheduledClear();
     _presenceSendTimer?.cancel();
     _presenceSendTimer = null;
-    ErrorReporting.debug('[discord] disconnect (flush clear first)');
+    ErrorReporting.debug('disconnect (flush clear first)', context: 'discord');
     await g.clearThenClose();
   }
 
@@ -691,7 +691,7 @@ class DiscordRpc {
       _assetCache[url] = key;
       return key;
     } catch (e) {
-      ErrorReporting.debug('[discord] external asset failed: $e');
+      ErrorReporting.debug('external asset failed: $e', context: 'discord');
       return null; // fall back to the app logo
     }
   }

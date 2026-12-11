@@ -39,7 +39,7 @@ class Analytics {
     try {
       await FirebaseAnalytics.instance.logEvent(name: name, parameters: params);
     } catch (e) {
-      if (kDebugMode) ErrorReporting.debug('[analytics] logEvent($name) failed: $e');
+      if (kDebugMode) ErrorReporting.debug('logEvent($name) failed: $e', context: 'analytics');
     }
   }
 }

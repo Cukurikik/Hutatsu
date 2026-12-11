@@ -144,12 +144,12 @@ class WrongTitleCubit extends Cubit<WrongTitleState> {
             emit(WrongTitleSearching(query: q, results: results));
             if (_hasClearMatch(results, [q, ...metadataAliases], malId)) break;
           } catch (e) {
-            ErrorReporting.debug('[zmode] manual alias search on $_sourceId failed: $e');
+            ErrorReporting.debug('manual alias search on $_sourceId failed: $e', context: 'zmode');
           }
         }
       }
     } catch (e) {
-      ErrorReporting.debug('[zmode] manual search on $_sourceId failed: $e');
+      ErrorReporting.debug('manual search on $_sourceId failed: $e', context: 'zmode');
       if (_isCurrentSearch(generation)) {
         emit(WrongTitleSearching(query: q, results: const []));
       }

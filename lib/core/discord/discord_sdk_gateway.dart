@@ -39,7 +39,7 @@ class DiscordSdkGateway extends DiscordGateway {
       if (call.method == 'authFailed') {
         await onAuthFailure?.call();
       } else {
-        ErrorReporting.debug('[discord] SDK ${call.method}: ${call.arguments}');
+        ErrorReporting.debug('SDK ${call.method}: ${call.arguments}', context: 'discord');
       }
     });
     unawaited(_start());
@@ -61,9 +61,9 @@ class DiscordSdkGateway extends DiscordGateway {
       await _channel.invokeMethod<void>(method, arguments);
       return true;
     } on PlatformException catch (e) {
-      ErrorReporting.debug('[discord] SDK $method failed: ${e.code}');
+      ErrorReporting.debug('SDK $method failed: ${e.code}', context: 'discord');
     } on MissingPluginException {
-      ErrorReporting.debug('[discord] SDK unavailable on this build');
+      ErrorReporting.debug('SDK unavailable on this build', context: 'discord');
     }
     return false;
   }

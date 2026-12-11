@@ -232,7 +232,7 @@ class MihonProvider implements BaseProvider, ReadingProvider {
         headers: _coverHeaders,
       );
     } catch (e) {
-      ErrorReporting.debug('[mihon] getDetail parse failed for $url: $e');
+      ErrorReporting.debug('getDetail parse failed for $url: $e', context: 'mihon');
       return fallback.copyWith(episodes: chapters);
     }
   }
@@ -294,7 +294,7 @@ class MihonProvider implements BaseProvider, ReadingProvider {
       pages = pagesFromJson(jsonDecode(raw));
     } catch (e) {
       // Same reasoning as above: unreadable is not empty.
-      ErrorReporting.debug('[mihon] getPages parse failed for $chapterUrl: $e');
+      ErrorReporting.debug('getPages parse failed for $chapterUrl: $e', context: 'mihon');
       throw ProviderException('getPages returned unreadable data: $e');
     }
     if (pages.isEmpty) return pages;
@@ -315,7 +315,7 @@ class MihonProvider implements BaseProvider, ReadingProvider {
           PageImage(url: p.url, headers: {...?p.headers, ...cookieHeaders}),
       ];
     } catch (e) {
-      ErrorReporting.debug('[mihon] cookie headers failed for $chapterUrl: $e');
+      ErrorReporting.debug('cookie headers failed for $chapterUrl: $e', context: 'mihon');
       return pages;
     }
   }
@@ -367,10 +367,10 @@ class MihonProvider implements BaseProvider, ReadingProvider {
           (e.message?.isNotEmpty ?? false) ? e.message! : info.baseUrl,
         );
       }
-      ErrorReporting.debug('[mihon] $method(sourceId=${info.id}) failed: $e');
+      ErrorReporting.debug('$method(sourceId=${info.id}) failed: $e', context: 'mihon');
       return null;
     } catch (e) {
-      ErrorReporting.debug('[mihon] $method(sourceId=${info.id}) failed: $e');
+      ErrorReporting.debug('$method(sourceId=${info.id}) failed: $e', context: 'mihon');
       return null;
     }
   }
@@ -396,7 +396,7 @@ class MihonProvider implements BaseProvider, ReadingProvider {
           )
           .toList();
     } catch (e) {
-      ErrorReporting.debug('[mihon] $method parse failed: $e');
+      ErrorReporting.debug('$method parse failed: $e', context: 'mihon');
       return const [];
     }
   }

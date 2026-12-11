@@ -188,7 +188,7 @@ Future<void> runDeferredAppleTvBootTasks() async {
   try {
     await task().timeout(const Duration(seconds: 30));
   } catch (e, st) {
-    ErrorReporting.debug('[boot] tvOS deferred provider load failed: $e\n$st');
+    ErrorReporting.debug('tvOS deferred provider load failed: $e\n$st', context: 'boot');
   } finally {
     tvosProvidersReady = true;
   }
@@ -1072,7 +1072,7 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
         }
       }
     } catch (e, st) {
-      ErrorReporting.debug('[aniyomi] boot step failed (non-fatal): $e\n$st');
+      ErrorReporting.debug('boot step failed (non-fatal): $e\n$st', context: 'aniyomi');
     }
   });
 
@@ -1157,7 +1157,7 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
         }
       }
     } catch (e, st) {
-      ErrorReporting.debug('[mihon] boot step failed (non-fatal): $e\n$st');
+      ErrorReporting.debug('boot step failed (non-fatal): $e\n$st', context: 'mihon');
     }
   });
 
@@ -1393,7 +1393,7 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
         }
       }
     } catch (e, st) {
-      ErrorReporting.debug('[cloudstream] deferred load failed (non-fatal): $e\n$st');
+      ErrorReporting.debug('deferred load failed (non-fatal): $e\n$st', context: 'cloudstream');
     }
   });
 }

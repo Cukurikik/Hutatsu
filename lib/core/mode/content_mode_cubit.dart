@@ -10,6 +10,7 @@ import '../repository/source_repository.dart';
 import '../state/active_source_cubit.dart';
 import 'content_mode.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
+import 'package:hutatsu/core/logging/observability.dart';
 
 /// App-wide content mode (anime | manga | novel), persisted across launches.
 /// Also remembers the active source separately per mode, so flipping to Manga
@@ -22,7 +23,9 @@ class ContentModeCubit extends Cubit<ContentMode> {
 
   static Future<ContentModeCubit> create(ActiveSourceCubit active) async {
     final box = await openBoxSafely('content_mode');
-    return ContentModeCubit._(box, active, _restore(box));
+    final cubit = ContentModeCubit._(box, active, _restore(box));
+    Observability.mode(cubit.state.name);
+    return cubit;
   }
 
   static ContentMode _restore(Box box) {
@@ -88,6 +91,7 @@ class ContentModeCubit extends Cubit<ContentMode> {
     final outgoingMode = state;
     final outgoingSource = _active.state;
     emit(m); // update the UI first; persistence below is fire-and-forget.
+    Observability.mode(m.name);
 
     // Restore the incoming mode's remembered source — but only if it's still
     // loaded. A stale/uninstalled id would otherwise leave Home silently
@@ -114,7 +118,7 @@ class ContentModeCubit extends Cubit<ContentMode> {
           .put('src.${outgoingMode.name}', outgoingSource)
           .catchError(
             (e) => ErrorReporting.debug(
-              '[ContentModeCubit] failed to park $outgoingSource: $e',
+              'failed to park $outgoingSource: $e', context: 'ContentModeCubit',
             ),
       ),
     );
@@ -123,7 +127,7 @@ class ContentModeCubit extends Cubit<ContentMode> {
           .put('mode', m.name)
           .catchError(
             (e) => ErrorReporting.debug(
-              '[ContentModeCubit] failed to persist mode ${m.name}: $e',
+              'failed to persist mode ${m.name}: $e', context: 'ContentModeCubit',
             ),
       ),
     );

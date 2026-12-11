@@ -191,7 +191,7 @@ class LnReaderProvider implements BaseProvider, ReadingProvider {
     try {
       return await manager.callPlugin(meta.id, method, args);
     } catch (e) {
-      ErrorReporting.debug('[lnreader] $method(${meta.id}) failed: $e');
+      ErrorReporting.debug('$method(${meta.id}) failed: $e', context: 'lnreader');
       return null;
     }
   }

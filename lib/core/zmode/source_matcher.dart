@@ -152,7 +152,7 @@ class SourceMatcher {
             CfSolveNeeded.needsSolve(host, e.url, sourceId: sourceId);
           }
         }
-        ErrorReporting.debug('[zmode] $sourceId search THREW for "$q": $e');
+        ErrorReporting.debug('$sourceId search THREW for "$q": $e', context: 'zmode');
         return null;
       }
     }
@@ -163,7 +163,7 @@ class SourceMatcher {
     // A source that searched fine but title-missed and one that came back
     // empty because it was blocked both just vanish from matching, so say
     // which happened — otherwise "no source has this" is undebuggable.
-    ErrorReporting.debug('[zmode] $sourceId -> ${results.length} results for "$title"');
+    ErrorReporting.debug('$sourceId -> ${results.length} results for "$title"', context: 'zmode');
     var hit = bestTitleMatch(
       results,
       title,
@@ -191,11 +191,11 @@ class SourceMatcher {
         metadataAliases,
       )) {
         if (abandoned?.call() ?? false) return null;
-        ErrorReporting.debug('[zmode] $sourceId · nothing for "$title", trying "$alias"');
+        ErrorReporting.debug('$sourceId · nothing for "$title", trying "$alias"', context: 'zmode');
         final alternateResults = await searchFor(alias);
         if (alternateResults == null) continue;
         ErrorReporting.debug(
-          '[zmode] $sourceId -> ${alternateResults.length} results for "$alias"',
+          '$sourceId -> ${alternateResults.length} results for "$alias"', context: 'zmode',
         );
         final alternateHit = bestTitleMatch(
           alternateResults,
@@ -232,7 +232,7 @@ class SourceMatcher {
     // now (the second search can replace it), so it does not promote — pin it
     // to a final here rather than sprinkling `!` through the constructor.
     final found = hit!;
-    ErrorReporting.debug('[zmode] $sourceId MATCHED "$title" -> "${found.title}"');
+    ErrorReporting.debug('$sourceId MATCHED "$title" -> "${found.title}"', context: 'zmode');
     final m = SourceMatch(
       sourceId: found.sourceId,
       showUrl: found.url,
@@ -412,7 +412,7 @@ class SourceMatcher {
   }) async {
     if (abandoned?.call() ?? false) {
       ErrorReporting.debug(
-        '[source-matcher] _resolve · abandoned before source selection',
+        '_resolve · abandoned before source selection', context: 'source-matcher',
       );
       return null;
     }
@@ -511,7 +511,7 @@ class SourceMatcher {
       final left = abandoned?.call() ?? false;
       if (left) {
         ErrorReporting.debug(
-          '[source-matcher] _resolve · abandoned before "${s.id}", viewer left',
+          '_resolve · abandoned before "${s.id}", viewer left', context: 'source-matcher',
         );
         return null;
       }
@@ -527,13 +527,13 @@ class SourceMatcher {
       );
       if (abandoned?.call() ?? false) return null;
       if (m != null) {
-        ErrorReporting.debug('[source-matcher] _resolve · AUTO → ${s.id}');
+        ErrorReporting.debug('_resolve · AUTO → ${s.id}', context: 'source-matcher');
         if (isReading) await _prefs.rememberLastGood(c.kind, s.id);
         return m;
       }
     }
     ErrorReporting.debug(
-      '[source-matcher] _resolve · AUTO → null (no candidate matched)',
+      '_resolve · AUTO → null (no candidate matched)', context: 'source-matcher',
     );
     return null;
   }
@@ -556,11 +556,11 @@ class SourceMatcher {
     final saved = _prefs.get(kind);
     if (saved != null && list.any((s) => s.id == saved)) {
       ErrorReporting.debug(
-        '[source-matcher] selectedFor($kind) → "$saved" (saved, still valid)',
+        'selectedFor($kind) → "$saved" (saved, still valid)', context: 'source-matcher',
       );
       return saved;
     }
-    ErrorReporting.debug('[source-matcher] selectedFor($kind) → null (no kind default)');
+    ErrorReporting.debug('selectedFor($kind) → null (no kind default)', context: 'source-matcher');
     return null;
   }
 

@@ -41,20 +41,20 @@ class DiscordGateway {
   void _open() {
     _cleanupSocket();
     _ready = false;
-    ErrorReporting.debug('[discord] gateway opening ${DiscordConfig.gatewayUrl}');
+    ErrorReporting.debug('gateway opening ${DiscordConfig.gatewayUrl}', context: 'discord');
     try {
       _ch = WebSocketChannel.connect(Uri.parse(DiscordConfig.gatewayUrl));
       _sub = _ch!.stream.listen(
         _onMessage,
         onDone: _onDone,
         onError: (e, st) {
-          ErrorReporting.debug('[discord] gateway socket error: $e');
+          ErrorReporting.debug('gateway socket error: $e', context: 'discord');
           _onDone();
         },
         cancelOnError: true,
       );
     } catch (e) {
-      ErrorReporting.debug('[discord] gateway connect failed: $e');
+      ErrorReporting.debug('gateway connect failed: $e', context: 'discord');
       _scheduleReconnect();
     }
   }
@@ -64,7 +64,7 @@ class DiscordGateway {
     try {
       msg = jsonDecode(raw as String) as Map<String, dynamic>;
     } catch (e) {
-      ErrorReporting.debug('[discord] gateway bad json: $e');
+      ErrorReporting.debug('gateway bad json: $e', context: 'discord');
       return;
     }
     if (msg['s'] != null) _seq = (msg['s'] as num).toInt();
@@ -72,7 +72,7 @@ class DiscordGateway {
       case 10: // HELLO
         final interval =
             ((msg['d'] as Map)['heartbeat_interval'] as num).toInt();
-        ErrorReporting.debug('[discord] gateway HELLO heartbeat=${interval}ms — identifying');
+        ErrorReporting.debug('gateway HELLO heartbeat=${interval}ms — identifying', context: 'discord');
         _startHeartbeat(interval);
         _identify();
       case 11: // heartbeat ACK
@@ -80,10 +80,10 @@ class DiscordGateway {
       case 1: // server requested a heartbeat
         _sendHeartbeat();
       case 7: // must reconnect
-        ErrorReporting.debug('[discord] gateway requested reconnect (op 7)');
+        ErrorReporting.debug('gateway requested reconnect (op 7)', context: 'discord');
         _reconnect();
       case 9: // invalid session
-        ErrorReporting.debug('[discord] gateway invalid session (op 9) — token/identify rejected');
+        ErrorReporting.debug('gateway invalid session (op 9) — token/identify rejected', context: 'discord');
         unawaited(_onInvalidSession());
         return;
       case 0: // dispatch
@@ -92,14 +92,14 @@ class DiscordGateway {
           _ready = true;
           final user = (msg['d'] as Map?)?['user'] as Map?;
           final name = user?['username'] ?? user?['global_name'] ?? '?';
-          ErrorReporting.debug('[discord] gateway READY as $name — pushing presence');
+          ErrorReporting.debug('gateway READY as $name — pushing presence', context: 'discord');
           _sendPresence(_pending, _pendingStatus);
         }
     }
   }
 
   void _identify() {
-    ErrorReporting.debug('[discord] gateway IDENTIFY');
+    ErrorReporting.debug('gateway IDENTIFY', context: 'discord');
     _send({
       'op': 2,
       'd': {
@@ -129,7 +129,7 @@ class DiscordGateway {
       _sendPresence(activity, status);
     } else {
       ErrorReporting.debug(
-        '[discord] presence queued until READY: ${activity == null ? "clear" : "type=${activity.type} ${activity.name}"}',
+        'presence queued until READY: ${activity == null ? "clear" : "type=${activity.type} ${activity.name}"}', context: 'discord',
       );
     }
   }
@@ -161,7 +161,7 @@ class DiscordGateway {
     _acked = true;
     _heartbeat = Timer.periodic(Duration(milliseconds: intervalMs), (_) {
       if (!_acked) {
-        ErrorReporting.debug('[discord] gateway heartbeat missed — reconnecting');
+        ErrorReporting.debug('gateway heartbeat missed — reconnecting', context: 'discord');
         _reconnect();
         return;
       }
@@ -188,7 +188,7 @@ class DiscordGateway {
   /// reconnect storm.
   void updateToken(String token) {
     _token = token;
-    ErrorReporting.debug('[discord] gateway token rotated — re-identifying');
+    ErrorReporting.debug('gateway token rotated — re-identifying', context: 'discord');
     _reconnect();
   }
 
@@ -201,7 +201,7 @@ class DiscordGateway {
     try {
       _ch?.sink.add(jsonEncode(data));
     } catch (e) {
-      ErrorReporting.debug('[discord] gateway send failed: $e');
+      ErrorReporting.debug('gateway send failed: $e', context: 'discord');
     }
   }
 
@@ -216,7 +216,7 @@ class DiscordGateway {
   void _scheduleReconnect() {
     _cleanupSocket();
     if (_closed) return;
-    ErrorReporting.debug('[discord] gateway reconnect in 5s');
+    ErrorReporting.debug('gateway reconnect in 5s', context: 'discord');
     Future<void>.delayed(const Duration(seconds: 5), () {
       if (!_closed) _open();
     });

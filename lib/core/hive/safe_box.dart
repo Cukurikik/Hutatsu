@@ -64,7 +64,7 @@ Future<Box<E>> openBoxSafely<E>(String name) async {
   try {
     return await Hive.openBox<E>(name);
   } catch (e) {
-    ErrorReporting.debug('[Hive] box "$name" is unreadable ($e) — quarantining it.');
+    ErrorReporting.debug('box "$name" is unreadable ($e) — quarantining it.', context: 'Hive');
     await _quarantine(name);
     quarantinedBoxes.add(name);
     return await Hive.openBox<E>(name);
@@ -87,11 +87,11 @@ Future<void> _quarantine(String name) async {
         final previous = File(kept);
         if (previous.existsSync()) previous.deleteSync();
         await file.rename(kept);
-        ErrorReporting.debug('[Hive] kept the unreadable "$name" at $kept');
+        ErrorReporting.debug('kept the unreadable "$name" at $kept', context: 'Hive');
         return;
       }
     } catch (e) {
-      ErrorReporting.debug('[Hive] could not move "$name" aside ($e) — deleting it.');
+      ErrorReporting.debug('could not move "$name" aside ($e) — deleting it.', context: 'Hive');
     }
   }
   try {
@@ -103,7 +103,7 @@ Future<void> _quarantine(String name) async {
     // file is already gone. Don't let that abort recovery; the reopen above is
     // what actually matters.
     ErrorReporting.debug(
-      '[Hive] cleanup of "$name" hit $deleteError — reopening anyway.',
+      'cleanup of "$name" hit $deleteError — reopening anyway.', context: 'Hive',
     );
   }
 }

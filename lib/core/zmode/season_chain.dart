@@ -209,7 +209,7 @@ class SeasonChain {
       try {
         neighbours = await _api.seasonNeighbours(id);
       } catch (e) {
-        ErrorReporting.debug('[seasons] walk $relation stopped at $id: $e');
+        ErrorReporting.debug('walk $relation stopped at $id: $e', context: 'seasons');
         break;
       }
       final next = neighbours

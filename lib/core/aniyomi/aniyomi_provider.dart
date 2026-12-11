@@ -213,7 +213,7 @@ class AniyomiProvider implements BaseProvider {
         headers: _coverHeaders,
       );
     } catch (e) {
-      ErrorReporting.debug('[aniyomi] getDetail parse failed for $url: $e');
+      ErrorReporting.debug('getDetail parse failed for $url: $e', context: 'aniyomi');
       return fallback.copyWith(episodes: episodes);
     }
   }
@@ -261,7 +261,7 @@ class AniyomiProvider implements BaseProvider {
           .where((v) => v.url.isNotEmpty)
           .toList();
     } catch (e) {
-      ErrorReporting.debug('[aniyomi] getVideoList parse failed for $episodeUrl: $e');
+      ErrorReporting.debug('getVideoList parse failed for $episodeUrl: $e', context: 'aniyomi');
       return const [];
     }
   }
@@ -333,10 +333,10 @@ class AniyomiProvider implements BaseProvider {
           (e.message?.isNotEmpty ?? false) ? e.message! : info.baseUrl,
         );
       }
-      ErrorReporting.debug('[aniyomi] $method(sourceId=${info.id}) failed: $e');
+      ErrorReporting.debug('$method(sourceId=${info.id}) failed: $e', context: 'aniyomi');
       return null;
     } catch (e) {
-      ErrorReporting.debug('[aniyomi] $method(sourceId=${info.id}) failed: $e');
+      ErrorReporting.debug('$method(sourceId=${info.id}) failed: $e', context: 'aniyomi');
       return null;
     }
   }
@@ -367,7 +367,7 @@ class AniyomiProvider implements BaseProvider {
           )
           .toList();
     } catch (e) {
-      ErrorReporting.debug('[aniyomi] $method parse failed: $e');
+      ErrorReporting.debug('$method parse failed: $e', context: 'aniyomi');
       return const [];
     }
   }

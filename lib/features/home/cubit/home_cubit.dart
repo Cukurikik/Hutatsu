@@ -336,11 +336,11 @@ class HomeCubit extends Cubit<HomeState> {
       case Ok(:final value):
         sections = value;
       case Err(failure: TimeoutFailure()):
-        ErrorReporting.debug('[home] load timed out · source=$sourceId');
+        ErrorReporting.debug('load timed out · source=$sourceId', context: 'home');
         offline = true; // nothing came back at all — same story as no route
       case Err(failure: CloudflareFailure(:final url)):
         ErrorReporting.debug(
-          '[home] load needs Cloudflare · source=$sourceId',
+          'load needs Cloudflare · source=$sourceId', context: 'home',
         );
         cloudflareUrl = url;
       case Err(failure: RateLimitedFailure(:final seconds) && final failure):

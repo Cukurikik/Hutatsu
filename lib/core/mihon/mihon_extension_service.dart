@@ -76,14 +76,14 @@ class MihonExtensionService {
     // reporting failure and leaving the file to resurrect the source.
     apkPath ??= await _conventionalApkPath(pkg, mihonDir);
     if (apkPath == null) {
-      ErrorReporting.debug('[mihon] uninstall $pkg: no apk found for pkg');
+      ErrorReporting.debug('uninstall $pkg: no apk found for pkg', context: 'mihon');
       return 'apk not found';
     }
     try {
       final f = File(apkPath);
       if (await f.exists()) await f.delete();
     } catch (e) {
-      ErrorReporting.debug('[mihon] uninstall $pkg: deleting $apkPath failed: $e');
+      ErrorReporting.debug('uninstall $pkg: deleting $apkPath failed: $e', context: 'mihon');
       return '$e';
     }
     return null;
@@ -212,7 +212,7 @@ class MihonExtensionService {
         'sourceId': sourceId,
       });
     } on PlatformException catch (e) {
-      ErrorReporting.debug('[mihon] openSourceSettings($sourceId) failed: $e');
+      ErrorReporting.debug('openSourceSettings($sourceId) failed: $e', context: 'mihon');
     }
   }
 
@@ -237,7 +237,7 @@ class MihonExtensionService {
       final host = Uri.tryParse(url)?.host;
       if (host != null && host.isNotEmpty) CfSolveNeeded.clear(host);
     } on PlatformException catch (e) {
-      ErrorReporting.debug('[mihon] solveCloudflare failed: $e');
+      ErrorReporting.debug('solveCloudflare failed: $e', context: 'mihon');
     } on MissingPluginException {
       // Non-Android host — no native solver.
     }
@@ -256,7 +256,7 @@ class MihonExtensionService {
         'title': title,
       });
     } on PlatformException catch (e) {
-      ErrorReporting.debug('[mihon] openSourceWebView failed: $e');
+      ErrorReporting.debug('openSourceWebView failed: $e', context: 'mihon');
     } on MissingPluginException {
       // Non-Android host — no native WebView.
     }
@@ -276,7 +276,7 @@ class MihonExtensionService {
       );
       return SourcePref.listFrom(raw);
     } catch (e) {
-      ErrorReporting.debug('[mihon] readSourceSettings($sourceId) failed: $e');
+      ErrorReporting.debug('readSourceSettings($sourceId) failed: $e', context: 'mihon');
       return null;
     }
   }
@@ -299,7 +299,7 @@ class MihonExtensionService {
       });
       return ok ?? false;
     } catch (e) {
-      ErrorReporting.debug('[mihon] writeSourceSetting($key) failed: $e');
+      ErrorReporting.debug('writeSourceSetting($key) failed: $e', context: 'mihon');
       return false;
     }
   }
@@ -425,7 +425,7 @@ class MihonExtensionService {
 
       return providers;
     } catch (e, st) {
-      ErrorReporting.debug('[mihon] installFromRepo(${entry.pkg}) failed: $e\n$st');
+      ErrorReporting.debug('installFromRepo(${entry.pkg}) failed: $e\n$st', context: 'mihon');
       return [];
     }
   }
@@ -502,7 +502,7 @@ class MihonExtensionService {
       }
       return out;
     } catch (e) {
-      ErrorReporting.debug('[mihon] checkRepoForUpdates($repoUrl) failed: $e');
+      ErrorReporting.debug('checkRepoForUpdates($repoUrl) failed: $e', context: 'mihon');
       return const [];
     }
   }

@@ -96,7 +96,7 @@ class _NativeHeroTrailerState extends State<_NativeHeroTrailer>
   void didPushNext() {
     if (!_routeLifecycle.cover()) return;
     ErrorReporting.info(
-      '[detail-hero] covered trailer=${_player != null} ready=$_ready',
+      'covered trailer=${_player != null} ready=$_ready', context: 'detail-hero',
     );
     unawaited(_disposePlayer());
   }
@@ -286,7 +286,7 @@ class _NativeHeroTrailerState extends State<_NativeHeroTrailer>
     _stopBarWatch();
     _barZoom = 1;
     if (mounted && _routeLifecycle.canUpdateUi) setState(() {});
-    ErrorReporting.info('[detail-hero] retiring native trailer player');
+    ErrorReporting.info('retiring native trailer player', context: 'detail-hero');
 
     final teardownLease = playerRouteTeardownBarrier.acquire();
     _playerTeardown = lifecycle
@@ -295,13 +295,13 @@ class _NativeHeroTrailerState extends State<_NativeHeroTrailer>
           dispose: () async {
             await player.dispose();
             ErrorReporting.info(
-              '[detail-hero] native trailer player retired',
+              'native trailer player retired', context: 'detail-hero',
             );
           },
         )
         .catchError((Object error) {
           ErrorReporting.info(
-            '[detail-hero] player teardown failed: $error',
+            'player teardown failed: $error', context: 'detail-hero',
           );
         })
         .whenComplete(teardownLease.release);

@@ -178,7 +178,7 @@ class NotifySync {
         ).put(_lastSyncKey, _clock().millisecondsSinceEpoch);
       }
     } catch (e) {
-      ErrorReporting.debug('[notify_sync] reconcile failed: $e');
+      ErrorReporting.debug('reconcile failed: $e', context: 'notify_sync');
     } finally {
       _running = false;
     }
@@ -535,7 +535,7 @@ class NotifySync {
       if (notes.isNotEmpty) await _pushNotifications(notes);
     } catch (e) {
       // Left for the next reconcile, which diffs against the account.
-      ErrorReporting.debug('[notify_sync] push failed: $e');
+      ErrorReporting.debug('push failed: $e', context: 'notify_sync');
     }
   }
 

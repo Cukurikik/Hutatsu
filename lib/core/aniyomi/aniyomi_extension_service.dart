@@ -100,7 +100,7 @@ class AniyomiExtensionService {
     try {
       await _channel.invokeMethod<void>('openSourceSettings', {'sourceId': sourceId});
     } on PlatformException catch (e) {
-      ErrorReporting.debug('[aniyomi] openSourceSettings($sourceId) failed: $e');
+      ErrorReporting.debug('openSourceSettings($sourceId) failed: $e', context: 'aniyomi');
     }
   }
 
@@ -118,7 +118,7 @@ class AniyomiExtensionService {
       );
       return SourcePref.listFrom(raw);
     } catch (e) {
-      ErrorReporting.debug('[aniyomi] readSourceSettings($sourceId) failed: $e');
+      ErrorReporting.debug('readSourceSettings($sourceId) failed: $e', context: 'aniyomi');
       return null;
     }
   }
@@ -141,7 +141,7 @@ class AniyomiExtensionService {
       });
       return ok ?? false;
     } catch (e) {
-      ErrorReporting.debug('[aniyomi] writeSourceSetting($key) failed: $e');
+      ErrorReporting.debug('writeSourceSetting($key) failed: $e', context: 'aniyomi');
       return false;
     }
   }
@@ -266,7 +266,7 @@ class AniyomiExtensionService {
 
       return providers;
     } catch (e, st) {
-      ErrorReporting.debug('[aniyomi] installFromRepo(${entry.pkg}) failed: $e\n$st');
+      ErrorReporting.debug('installFromRepo(${entry.pkg}) failed: $e\n$st', context: 'aniyomi');
       return [];
     }
   }
@@ -341,7 +341,7 @@ class AniyomiExtensionService {
       }
       return out;
     } catch (e) {
-      ErrorReporting.debug('[aniyomi] checkRepoForUpdates($repoUrl) failed: $e');
+      ErrorReporting.debug('checkRepoForUpdates($repoUrl) failed: $e', context: 'aniyomi');
       return const [];
     }
   }

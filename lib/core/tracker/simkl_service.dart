@@ -211,11 +211,11 @@ class SimklService extends ChangeNotifier implements Tracker {
       // nothing behind it in a shared log. Only the failures are logged;
       // a working scrobble stays quiet.
       if (!ok) {
-        ErrorReporting.debug('[simkl] POST $path → ${res.statusCode} ${res.data}');
+        ErrorReporting.debug('POST $path → ${res.statusCode} ${res.data}', context: 'simkl');
       }
       return ok;
     } catch (e) {
-      ErrorReporting.debug('[simkl] POST $path failed: $e');
+      ErrorReporting.debug('POST $path failed: $e', context: 'simkl');
       return false;
     }
   }
@@ -668,7 +668,7 @@ class SimklService extends ChangeNotifier implements Tracker {
       _listCacheAt = DateTime.now();
       return out;
     } catch (e) {
-      ErrorReporting.debug('[simkl] fetchList failed: $e');
+      ErrorReporting.debug('fetchList failed: $e', context: 'simkl');
       return const [];
     }
   }

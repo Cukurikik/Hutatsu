@@ -70,7 +70,7 @@ class SubscriptionChecker {
           // subscription that silently never fires is undiagnosable: the
           // `zm` breakage above sat behind this exact catch.
           ErrorReporting.info(
-            '[notify] check failed · ${sub.sourceId} · ${sub.title} · $e',
+            'check failed · ${sub.sourceId} · ${sub.title} · $e', context: 'notify',
           );
         }
       }

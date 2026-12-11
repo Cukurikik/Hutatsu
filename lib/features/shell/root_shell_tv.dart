@@ -431,7 +431,7 @@ class _RootShellTvState extends State<RootShellTv> with WidgetsBindingObserver {
   /// tvOS: load provider JS before [HomeCubit] hits QuickJS — a cloud-restore
   /// pick (e.g. AniKoto) can be enabled in the registry but not yet evaluated.
   Future<void> _reloadHomeForSource(String sourceId) async {
-    ErrorReporting.debug('[tv-shell] _reloadHomeForSource · sourceId=$sourceId');
+    ErrorReporting.debug('_reloadHomeForSource · sourceId=$sourceId', context: 'tv-shell');
     if (isAppleTv) {
       final ok = await sl<ProviderRegistry>()
           .ensureRuntimeLoaded(sourceId)
@@ -444,7 +444,7 @@ class _RootShellTvState extends State<RootShellTv> with WidgetsBindingObserver {
         return;
       }
     }
-    ErrorReporting.debug('[tv-shell] _reloadHomeForSource → loading HomeCubit');
+    ErrorReporting.debug('_reloadHomeForSource → loading HomeCubit', context: 'tv-shell');
     sl<HomeCubit>().load(reset: true);
   }
 

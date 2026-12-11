@@ -55,6 +55,7 @@ import 'package:hutatsu/features/companion/remote_session.dart';
 import 'package:hutatsu/features/watch_together/watch_together_controller.dart';
 import 'package:hutatsu/core/widget/continue_widget_service.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
+import 'package:hutatsu/core/logging/observability.dart';
 
 /// Boots the app: runs [initDependencies] behind a splash, then builds the
 /// real app with the global cubits provided ABOVE the [MaterialApp]'s Navigator
@@ -444,6 +445,7 @@ class _HutatsuAppState extends State<HutatsuApp> {
           _themeRepaint,
           if (shellFeatures) ...[
             Analytics.observer,
+            RouteBreadcrumbObserver(),
             appRouteObserver,
             TvRoutePopGuardObserver(),
           ],

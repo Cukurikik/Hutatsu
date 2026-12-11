@@ -559,7 +559,7 @@ bool hasSourcesFor(ContentMode mode) {
     );
     return result;
   } catch (e) {
-    ErrorReporting.debug('[source-switcher] hasSourcesFor($mode) → catch → true · $e');
+    ErrorReporting.debug('hasSourcesFor($mode) → catch → true · $e', context: 'source-switcher');
     return true;
   }
 }

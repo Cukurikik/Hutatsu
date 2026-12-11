@@ -613,7 +613,7 @@ class SourceRepository implements CatalogueRepository {
     try {
       return await sl<ProviderRegistry>().ensureRuntimeLoaded(sourceId);
     } catch (e) {
-      ErrorReporting.debug('[source-repo] ensureSourceLoaded failed for $sourceId: $e');
+      ErrorReporting.debug('ensureSourceLoaded failed for $sourceId: $e', context: 'source-repo');
       return false;
     }
   }
@@ -970,7 +970,7 @@ class SourceRepository implements CatalogueRepository {
     final sw = Stopwatch()..start();
     final sid = sourceId ?? _active.state;
     ErrorReporting.info(
-      '[detail] source fetch start sourceId=$sid url=$url',
+      'source fetch start sourceId=$sid url=$url', context: 'detail',
     );
     try {
       final p = await _providerReady(sourceId);
@@ -1159,7 +1159,7 @@ class SourceRepository implements CatalogueRepository {
     // The reader shows a spinner for exactly this long, and until now nothing
     // recorded it — so "it was black for a few seconds" was unanswerable from
     // a shared log. Cheap, and the number is the whole diagnosis.
-    ErrorReporting.debug('[reader] ${fetched.length} pages in ${ms}ms · $chapterUrl');
+    ErrorReporting.debug('${fetched.length} pages in ${ms}ms · $chapterUrl', context: 'reader');
     if (fetched.isNotEmpty) _rememberPages(key, fetched);
     return fetched;
   }
