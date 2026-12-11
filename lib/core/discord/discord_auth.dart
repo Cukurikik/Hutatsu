@@ -22,8 +22,8 @@ class DiscordAuth {
 
   /// Custom-scheme redirect registered in the Discord portal (OAuth2 panel)
   /// and in the Android manifest / iOS plist.
-  static String redirectUri(AppId applicationId) =>
-      'discord-$applicationId:/authorize/callback';
+  static AuthUrl redirectUri(AppId applicationId) =>
+      AuthUrl('discord-$applicationId:/authorize/callback');
 
   static Uri nativeAuthorizeUri(Uri browserUri) =>
       browserUri.replace(scheme: 'discord', host: 'action');

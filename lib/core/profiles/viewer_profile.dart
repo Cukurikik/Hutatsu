@@ -193,15 +193,17 @@ class ViewerProfileStore {
     return List.unmodifiable(
       _readProfiles(
         _recoveryKey(owner),
-      ).where((profile) => !dismissed.contains(profile.id)),
+      ).where((profile) => !dismissed.contains(ProfileId(profile.id))),
     );
   }
 
   String _dismissedRecoveryKey(String owner) => 'dismissed-recovery:$owner';
 
-  Set<String> _dismissedRecoveryIds(String owner) {
+  Set<ProfileId> _dismissedRecoveryIds(String owner) {
     final saved = _box.get(_dismissedRecoveryKey(owner));
-    return saved is List ? saved.whereType<String>().toSet() : <String>{};
+    return saved is List
+        ? saved.whereType<String>().map(ProfileId.new).toSet()
+        : <ProfileId>{};
   }
 
   Future<void> dismissRecovery(ProfileId profileId, {required String owner}) {

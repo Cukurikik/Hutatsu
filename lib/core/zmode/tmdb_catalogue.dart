@@ -497,8 +497,8 @@ class TmdbCatalogue implements VideoCatalogue {
     return MediaDetail(
       id: c.id,
       title: (isTv ? m['name'] : m['title']) as String? ?? '',
-      cover: ImageUrl.fromNullable(_poster(m['poster_path'] as String?)),
-      banner: ImageUrl.fromNullable(_backdrop(m['backdrop_path'] as String?)),
+      cover: _poster(m['poster_path'] as String?),
+      banner: _backdrop(m['backdrop_path'] as String?),
       url: WebUrl(ZmodeIds.showUrl(c)),
       description: m['overview'] as String?,
       status: switch (m['status'] as String?) {
@@ -569,12 +569,12 @@ class TmdbCatalogue implements VideoCatalogue {
   static DateTime? _isoDate(String? raw) =>
       (raw == null || raw.isEmpty) ? null : DateTime.tryParse(raw);
 
-  static String? _poster(String? path) =>
-      path == null ? null : '${Tmdb.img}/w500$path';
+  static ImageUrl? _poster(String? path) =>
+      path == null ? null : ImageUrl('${Tmdb.img}/w500$path');
 
   /// Wide 16:9 art for the hero — TMDB's `backdrop_path`.
-  static String? _backdrop(String? path) =>
-      path == null ? null : '${Tmdb.img}/w780$path';
+  static ImageUrl? _backdrop(String? path) =>
+      path == null ? null : ImageUrl('${Tmdb.img}/w780$path');
 
   /// [forcedTv]: list endpoints don't carry `media_type`, so the caller says
   /// (see [home]); null means read `media_type` off each result and skip
@@ -601,8 +601,8 @@ class TmdbCatalogue implements VideoCatalogue {
         MediaItem(
           id: c.id,
           title: ((isTv ? m['name'] : m['title']) as String?) ?? '',
-          cover: ImageUrl.fromNullable(_poster(m['poster_path'] as String?)),
-          banner: ImageUrl.fromNullable(_backdrop(m['backdrop_path'] as String?)),
+          cover: _poster(m['poster_path'] as String?),
+          banner: _backdrop(m['backdrop_path'] as String?),
           url: WebUrl(ZmodeIds.showUrl(c)),
           type: ProviderType.movie,
           sourceId: ZmodeIds.sourceId,

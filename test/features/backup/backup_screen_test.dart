@@ -27,7 +27,7 @@ class _StubRegistry implements ProviderRegistry {
   @override
   ProviderRegistryEntry? entryFor(SourceId sourceId) => null;
   @override
-  Set<String> nsfwSourceIds() => const {};
+  Set<SourceId> nsfwSourceIds() => const {};
   @override
   Stream<BoxEvent> watch() => const Stream.empty();
   @override

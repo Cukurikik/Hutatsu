@@ -139,7 +139,7 @@ final List<RowId> trackerRowIds = [
 /// `hasNewEpisode` is false for manga and novel — so a reading layout never
 /// gets the new-episodes row, and the editor shouldn't offer a switch that
 /// can never light up.
-List<String> trackerRowIdsFor(ZKind? kind) =>
+List<RowId> trackerRowIdsFor(ZKind? kind) =>
     kind == ZKind.manga || kind == ZKind.novel
     ? [
         for (final id in trackerRowIds)

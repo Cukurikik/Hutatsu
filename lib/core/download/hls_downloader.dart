@@ -522,7 +522,7 @@ Uint8List? hlsParseHexIv(String s) {
 }
 
 /// First non-comment URI line in an HLS playlist (variant or segment).
-String? hlsFirstUriLine(String playlist) {
+ResourceUri? hlsFirstUriLine(String playlist) {
   var expectUri = false;
   for (final raw in playlist.split('\n')) {
     final line = raw.trim();
@@ -534,13 +534,13 @@ String? hlsFirstUriLine(String playlist) {
       continue;
     }
     if (line.startsWith('#')) continue;
-    if (expectUri) return line;
+    if (expectUri) return ResourceUri(line);
   }
   // Media playlists sometimes omit a recognizable tag before the first URI.
   for (final raw in playlist.split('\n')) {
     final line = raw.trim();
     if (line.isEmpty || line.startsWith('#')) continue;
-    return line;
+    return ResourceUri(line);
   }
   return null;
 }
@@ -845,11 +845,11 @@ bool isoLooksLikeFmp4(Uint8List data) {
       type == 'sidx';
 }
 
-String? hlsExtXMapUri(String playlist) {
+ResourceUri? hlsExtXMapUri(String playlist) {
   for (final raw in playlist.split('\n')) {
     final line = raw.trim();
     if (!line.toUpperCase().startsWith('#EXT-X-MAP:')) continue;
-    return hlsAttr(line, 'URI');
+    return ResourceUri.fromNullable(hlsAttr(line, 'URI'));
   }
   return null;
 }
@@ -1083,7 +1083,7 @@ String hlsExtinfFingerprint(List<HlsMediaSegment> segs) {
 }
 
 /// Highest-resolution variant, preferring [preferBasename] when present.
-String? hlsPreferredVariantUri(
+MediaUrl? hlsPreferredVariantUri(
   String master,
   MediaUrl masterUrl, {
   String? preferBasename,
@@ -1097,27 +1097,27 @@ String? hlsPreferredVariantUri(
 }
 
 /// Variant URLs from a master: matching basename first, then high→low res.
-List<String> hlsVariantUrisOrdered(
+List<MediaUrl> hlsVariantUrisOrdered(
   String master,
   MediaUrl masterUrl, {
   String? preferBasename,
 }) {
   final variants = parseHlsMaster(master, masterUrl);
-  final out = <String>[];
+  final out = <MediaUrl>[];
   if (preferBasename != null && preferBasename.isNotEmpty) {
     for (final v in variants) {
       if (Uri.parse(v.url).pathSegments.last == preferBasename) {
-        out.add(v.url);
+        out.add(MediaUrl(v.url));
         break;
       }
     }
   }
   for (final v in variants) {
-    if (!out.contains(v.url)) out.add(v.url);
+    if (!out.contains(MediaUrl(v.url))) out.add(MediaUrl(v.url));
   }
   if (out.isEmpty) {
     final first = hlsFirstUriLine(master);
-    if (first != null) out.add(Uri.parse(masterUrl).resolve(first).toString());
+    if (first != null) out.add(MediaUrl(Uri.parse(masterUrl).resolve(first).toString()));
   }
   return out;
 }

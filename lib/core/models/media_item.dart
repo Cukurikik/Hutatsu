@@ -7,6 +7,16 @@ import 'package:hutatsu/core/types/id_url_types.dart';
 
 part 'media_item.g.dart';
 
+/// Tracker ids arrive as JSON numbers; a payload spelling one as a double
+/// (`123.0`, e.g. from a JS provider) must read exactly like the pre-extension
+/// -type `(num?)?.toInt()` cast did instead of throwing on `as MalId?`.
+MalId? _malIdFromJson(num? value) =>
+    value == null ? null : MalId(value.toInt());
+AnilistId? _anilistIdFromJson(num? value) =>
+    value == null ? null : AnilistId(value.toInt());
+TmdbId? _tmdbIdFromJson(num? value) =>
+    value == null ? null : TmdbId(value.toInt());
+
 /// One row in a search / browse listing. The video-native analogue of
 /// Sozo Read's `BookItem`.
 @JsonSerializable()
@@ -59,14 +69,17 @@ class MediaItem extends Equatable {
 
   /// MyAnimeList id, when the source exposes it (anime). Carried so tracker
   /// sync (AniList) can match this title without re-fetching the detail.
+  @JsonKey(fromJson: _malIdFromJson)
   final MalId? malId;
 
   /// AniList's own media id. Plenty of AniList entries carry no MAL id at all
   /// — Korean and Chinese titles especially — and without this they had no
   /// metadata identity, so a tap fell back to searching for their name.
+  @JsonKey(fromJson: _anilistIdFromJson)
   final AnilistId? anilistId;
 
   /// TMDB id (movies/series) for Simkl tracking; [tmdbIsTv] selects namespace.
+  @JsonKey(fromJson: _tmdbIdFromJson)
   final TmdbId? tmdbId;
   final bool tmdbIsTv;
 

@@ -1289,10 +1289,10 @@ void main() {
         _FakeReadHistory(
           ReadEntry(
             sourceId: SourceId('test'),
-            showId: SourceId('test-novel'),
-            title: SourceId('Test Novel'),
-            chapterId: SourceId('c1'),
-            chapterUrl: SourceId('/c1'),
+            showId: ShowId('test-novel'),
+            title: 'Test Novel',
+            chapterId: ChapterId('c1'),
+            chapterUrl: ChapterUrl('/c1'),
             pos: 19,
             total: 20, // finished
             updatedMs: 1,

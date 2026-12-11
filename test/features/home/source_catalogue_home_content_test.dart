@@ -87,7 +87,7 @@ class _StubSourceRepository implements SourceRepository {
 
 class _CatalogueRegistry extends Fake implements ProviderRegistry {
   @override
-  Set<String> nsfwSourceIds() => {};
+  Set<SourceId> nsfwSourceIds() => {};
 
   @override
   List<ProviderRegistryEntry> getAll() => [

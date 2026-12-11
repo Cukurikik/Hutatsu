@@ -158,7 +158,7 @@ class KlipyGifService {
     return null;
   }
 
-  String _url(String path) => '$_baseUrl/$path';
+  ApiUrl _url(String path) => ApiUrl('$_baseUrl/$path');
 
   static List<Object?> _rows(Object? body) {
     if (body is! Map || body['result'] != true) return const [];

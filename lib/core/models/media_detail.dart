@@ -8,6 +8,13 @@ import 'package:hutatsu/core/types/id_url_types.dart';
 
 part 'media_detail.g.dart';
 
+/// See `_malIdFromJson` in media_item.dart: keep the old `(num?)?.toInt()`
+/// tolerance for tracker ids spelled as JSON doubles.
+MalId? _malIdFromJson(num? value) =>
+    value == null ? null : MalId(value.toInt());
+TmdbId? _tmdbIdFromJson(num? value) =>
+    value == null ? null : TmdbId(value.toInt());
+
 enum MediaStatus {
   @JsonValue('ongoing')
   ongoing,
@@ -71,10 +78,12 @@ class MediaDetail extends Equatable {
 
   /// MyAnimeList id, when the source exposes it (anime). Drives tracker sync
   /// (AniList/MAL/Simkl) — the scrobble target and the list-import match key.
+  @JsonKey(fromJson: _malIdFromJson)
   final MalId? malId;
 
   /// TMDB id (movies/series), when the source exposes it. Drives Simkl tracking
   /// for non-anime content; [tmdbIsTv] selects TMDB's movie vs tv namespace.
+  @JsonKey(fromJson: _tmdbIdFromJson)
   final TmdbId? tmdbId;
   final bool tmdbIsTv;
 

@@ -80,8 +80,8 @@ String sourceRowName(String label) {
 /// was installed from does, keyed by the plugin's internal name. Shared by the
 /// picker and the CloudStream sources screen so the two cannot disagree.
 /// Best-effort: an icon must never stop a list from building.
-Map<String, String> cloudStreamIconUrls() {
-  final out = <String, String>{};
+Map<SourceId, ImageUrl> cloudStreamIconUrls() {
+  final out = <SourceId, ImageUrl>{};
   try {
     for (final g in sl<CloudStreamManager>().repoGroups) {
       for (final s in g.sources) {

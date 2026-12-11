@@ -107,7 +107,7 @@ List<HomeSection> providerRowSections(
 /// row first, the tracker rows (when the layout can have them), then the
 /// provider's sections. This is the sanitize universe — ids outside it are
 /// dropped from a saved layout.
-List<String> availableRowIds(
+List<RowId> availableRowIds(
   List<HomeSection> rowSections, {
   required bool withTrackerRows,
   ZKind? kind,
@@ -116,7 +116,7 @@ List<String> availableRowIds(
   localContinueRowId,
   if (withStreamingRail) streamingServicesRowId,
   if (withTrackerRows) ...trackerRowIdsFor(kind),
-  for (final s in rowSections) 'section:${s.title}',
+  for (final s in rowSections) RowId('section:${s.title}'),
 ];
 
 /// The shipped arrangement for a layout: local row on, tracker rows present

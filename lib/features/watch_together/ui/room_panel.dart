@@ -5,6 +5,7 @@ import '../model/room_state.dart';
 import '../watch_together_controller.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../l10n/l10n.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Opens a bottom sheet listing room participants. The host sees a "Give
 /// control" action per other participant; viewers see a read-only list.
@@ -104,7 +105,7 @@ class _RoomParticipantsSheet extends StatelessWidget {
                           itemBuilder: (context, i) {
                             final p = participants[i];
                             final isThisHost =
-                                controller.room?.hostId == p.userId;
+                                controller.room?.hostId == HostId(p.userId);
                             return ListTile(
                               leading: CircleAvatar(
                                 radius: 16,

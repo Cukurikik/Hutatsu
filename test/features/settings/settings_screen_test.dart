@@ -59,7 +59,7 @@ class _StubProviderRegistry implements ProviderRegistry {
   ProviderRegistryEntry? entryFor(SourceId sourceId) => null;
 
   @override
-  Set<String> nsfwSourceIds() => const {};
+  Set<SourceId> nsfwSourceIds() => const {};
 }
 
 class _StubAniList implements AniListService {

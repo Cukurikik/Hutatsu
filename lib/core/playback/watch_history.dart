@@ -30,13 +30,13 @@ class HistoryEntry {
     required this.updatedAt,
     this.malId,
   });
-  final SourceId sourceId,
-      showId,
-      showTitle,
-      showUrl,
-      category,
-      episodeId,
-      episodeUrl;
+  final SourceId sourceId;
+  final ShowId showId;
+  final String showTitle;
+  final ShowUrl showUrl;
+  final String category;
+  final EpisodeId episodeId;
+  final EpisodeUrl episodeUrl;
   final ImageUrl? cover;
   final Map<String, String>? coverHeaders;
 
@@ -437,18 +437,18 @@ class WatchHistory {
     final m = Map<String, dynamic>.from(raw);
     return HistoryEntry(
       sourceId: SourceId(m['sourceId'] as String),
-      showId: SourceId(m['showId'] as String),
-      showTitle: SourceId(m['showTitle'] as String? ?? ''),
+      showId: ShowId(m['showId'] as String),
+      showTitle: m['showTitle'] as String? ?? '',
       cover: ImageUrl.fromNullable(m['cover'] as String?),
       coverHeaders: (m['coverHeaders'] as Map?)?.map(
         (k, v) => MapEntry('$k', '$v'),
       ),
       thumbnail: ImageUrl.fromNullable(m['thumbnail'] as String?),
-      showUrl: SourceId(m['showUrl'] as String? ?? ''),
-      category: SourceId(m['category'] as String? ?? 'sub'),
-      episodeId: SourceId(m['episodeId'] as String? ?? ''),
+      showUrl: ShowUrl(m['showUrl'] as String? ?? ''),
+      category: m['category'] as String? ?? 'sub',
+      episodeId: EpisodeId(m['episodeId'] as String? ?? ''),
       episodeNumber: (m['episodeNumber'] as num?)?.toDouble(),
-      episodeUrl: SourceId(m['episodeUrl'] as String? ?? ''),
+      episodeUrl: EpisodeUrl(m['episodeUrl'] as String? ?? ''),
       position: Duration(milliseconds: (m['positionMs'] as num?)?.toInt() ?? 0),
       duration: Duration(milliseconds: (m['durationMs'] as num?)?.toInt() ?? 0),
       updatedAt: (m['updatedAt'] as num?)?.toInt() ?? 0,

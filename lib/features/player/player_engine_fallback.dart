@@ -39,8 +39,8 @@ PhonePlayerRoute resolvePhonePlayerRoute({
 
 /// Tracks failed engines for the current episode without changing saved choices.
 class PlayerEngineFallback {
-  (String, String)? _episode;
-  final _failed = <String, Set<PlaybackEngine>>{};
+  (EpisodeUrl, String)? _episode;
+  final _failed = <WebUrl, Set<PlaybackEngine>>{};
 
   PlaybackEngine? next({
     required bool enabled,
@@ -71,7 +71,7 @@ class PlayerEngineFallback {
     return failed.contains(other) ? null : other;
   }
 
-  Set<String> blockedUrls(EpisodeUrl episodeUrl, String category) =>
+  Set<WebUrl> blockedUrls(EpisodeUrl episodeUrl, String category) =>
       _episode == (episodeUrl, category)
       ? {
           for (final entry in _failed.entries)

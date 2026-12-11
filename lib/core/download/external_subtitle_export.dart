@@ -40,14 +40,14 @@ ExternalSubtitleDestination externalSubtitleDestination({
 }
 
 /// Recovers the granted SAF tree from a document URI returned for a video.
-String? externalSubtitleTreeUri(String videoPath) {
+TreeUri? externalSubtitleTreeUri(String videoPath) {
   if (!videoPath.startsWith('content://')) return null;
   final documentIndex = videoPath.indexOf('/document/');
   final treeIndex = videoPath.indexOf('/tree/');
   if (documentIndex < 0 || treeIndex < 0 || treeIndex > documentIndex) {
     return null;
   }
-  return videoPath.substring(0, documentIndex);
+  return TreeUri(videoPath.substring(0, documentIndex));
 }
 
 /// Private videos must never get a public subtitle sidecar.

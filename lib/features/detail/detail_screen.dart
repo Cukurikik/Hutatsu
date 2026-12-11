@@ -994,7 +994,9 @@ class _DetailViewState extends State<_DetailView>
           tmdbId: detail.tmdbId ?? widget.item.tmdbId,
           tmdbIsTv: detail.tmdbIsTv,
           imdbId: detail.imdbId ?? widget.item.imdbId,
-          pinnedIds: pins.isEmpty ? null : pins,
+          pinnedIds: pins.isEmpty
+              ? null
+              : pins.map((k, v) => MapEntry(k, EntityId(v))),
           kind: reading ? MediaKind.manga : MediaKind.anime,
           novel: detail.type == ProviderType.novel,
         )

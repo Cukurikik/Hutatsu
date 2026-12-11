@@ -262,13 +262,13 @@ class ProviderRegistry {
 
   /// Source ids advertised as NSFW by any cached repo manifest. Used to gate
   /// adult sources behind the Privacy toggle.
-  Set<String> nsfwSourceIds() {
+  Set<SourceId> nsfwSourceIds() {
     final repos = _repos;
-    if (repos == null) return const <String>{};
-    final out = <String>{};
+    if (repos == null) return const <SourceId>{};
+    final out = <SourceId>{};
     for (final repo in repos.getAllRaw()) {
       for (final s in repo.sources) {
-        if (s.nsfw) out.add(s.id);
+        if (s.nsfw) out.add(SourceId(s.id));
       }
     }
     return out;

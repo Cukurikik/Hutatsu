@@ -182,7 +182,7 @@ class TrackerHub {
     TmdbId? tmdbId,
     bool tmdbIsTv = false,
     ImdbId? imdbId,
-    Map<String, String>? pinnedIds,
+    Map<String, EntityId>? pinnedIds,
     MediaKind kind = MediaKind.anime,
     bool novel = false,
   }) async {
@@ -214,7 +214,7 @@ class TrackerHub {
     TmdbId? tmdbId,
     bool tmdbIsTv = false,
     ImdbId? imdbId,
-    Map<String, String>? pinnedIds,
+    Map<String, EntityId>? pinnedIds,
     MediaKind kind = MediaKind.anime,
     bool novel = false,
   }) async {
@@ -227,7 +227,7 @@ class TrackerHub {
             tmdbId: tmdbId,
             tmdbIsTv: tmdbIsTv,
             imdbId: imdbId,
-            pinnedId: EntityId.fromNullable(pinnedIds?[t.displayName]),
+            pinnedId: pinnedIds?[t.displayName],
             kind: kind,
             novel: novel,
           );
@@ -251,7 +251,7 @@ class TrackerHub {
     TmdbId? tmdbId,
     bool tmdbIsTv = false,
     ImdbId? imdbId,
-    Map<String, String>? pinnedIds,
+    Map<String, EntityId>? pinnedIds,
     WatchStatus? status,
     double? score,
     int? progress,
@@ -263,7 +263,7 @@ class TrackerHub {
         await tracker.updateEntry(
           malId: malId,
           title: title,
-          pinnedId: EntityId.fromNullable(pinnedIds?[tracker.displayName]),
+          pinnedId: pinnedIds?[tracker.displayName],
           isPrivate: isPrivate,
           kind: kind,
         );
@@ -277,7 +277,7 @@ class TrackerHub {
         tmdbId: tmdbId,
         tmdbIsTv: tmdbIsTv,
         imdbId: imdbId,
-        pinnedId: EntityId.fromNullable(pinnedIds?[t.displayName]),
+        pinnedId: pinnedIds?[t.displayName],
         status: status,
         score: score,
         progress: progress,

@@ -380,14 +380,14 @@ void main() {
         HistoryEntry? longPressed;
         final entry = HistoryEntry(
           sourceId: SourceId('src'),
-          showId: SourceId('long-id'),
+          showId: ShowId('long-id'),
           showTitle:
               SourceId('A Very Long Anime Title That Must Ellipsize Cleanly Even On Small Cards'),
-          showUrl: SourceId('/long'),
-          category: SourceId('sub'),
-          episodeId: SourceId('ep1'),
+          showUrl: ShowUrl('/long'),
+          category: 'sub',
+          episodeId: EpisodeId('ep1'),
           episodeNumber: 12,
-          episodeUrl: SourceId('/long/12'),
+          episodeUrl: EpisodeUrl('/long/12'),
           position: const Duration(minutes: 2),
           duration: const Duration(hours: 1, minutes: 14),
           updatedAt: 1,

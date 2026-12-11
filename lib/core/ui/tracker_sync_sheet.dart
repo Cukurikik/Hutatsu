@@ -178,7 +178,7 @@ class _TrackerSyncSheetState extends State<TrackerSyncSheet> {
       tmdbId: widget.tmdbId,
       tmdbIsTv: widget.tmdbIsTv,
       imdbId: widget.imdbId,
-      pinnedIds: _pinnedIds,
+      pinnedIds: _pinnedIds.map((k, v) => MapEntry(k, EntityId(v))),
       kind: _kind,
     );
     _private =
@@ -276,7 +276,7 @@ class _TrackerSyncSheetState extends State<TrackerSyncSheet> {
           tmdbId: widget.tmdbId,
           tmdbIsTv: widget.tmdbIsTv,
           imdbId: widget.imdbId,
-          pinnedIds: _pinnedIds,
+          pinnedIds: _pinnedIds.map((k, v) => MapEntry(k, EntityId(v))),
           status: statusChanged ? _status : null,
           score: scoreChanged ? _score.toDouble() : null,
           progress: progressChanged ? _progress : null,

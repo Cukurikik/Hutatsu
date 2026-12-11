@@ -5,14 +5,14 @@ import 'package:hutatsu/features/watch_together/sync_math.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
 RoomState _room({required int positionMs, required bool playing, required int updatedAt}) =>
-    RoomState(code: 'X', hostId: 'h', hostName: '', hostAvatar: '', sourceId: '',
-        sourceLabel: '', showUrl: ShowUrl(''), showTitle: ShowUrl(''), cover: ShowUrl(''), episodeId: ShowUrl(''),
-        episodeNumber: null, episodeUrl: ShowUrl(''), category: ShowUrl('sub'), malId: null, tmdbId: null,
+    RoomState(code: 'X', hostId: HostId('h'), hostName: '', hostAvatar: ImageUrl(''), sourceId: SourceId(''),
+        sourceLabel: '', showUrl: ShowUrl(''), showTitle: '', cover: ImageUrl(''), episodeId: EpisodeId(''),
+        episodeNumber: null, episodeUrl: EpisodeUrl(''), category: 'sub', malId: null, tmdbId: null,
         positionMs: positionMs, playing: playing, rate: 1.0, updatedAt: updatedAt,
-        status: ShowUrl('active'));
+        status: 'active');
 
 RoomParticipant _p(EntityId id, {required int joinedAt, required int lastSeenAt, String state = 'watching'}) =>
-    RoomParticipant(userId: UserId(id), name: UserId(id), avatar: UserId(''), state: UserId(state),
+    RoomParticipant(userId: UserId(id), name: id, avatar: ImageUrl(''), state: state,
         joinedAt: joinedAt, lastSeenAt: lastSeenAt);
 
 void main() {

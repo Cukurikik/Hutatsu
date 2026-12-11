@@ -22,7 +22,7 @@ class _FakeProviderRegistry implements ProviderRegistry {
   ProviderRegistryEntry? entryFor(SourceId sourceId) => null;
 
   @override
-  Set<String> nsfwSourceIds() => const {};
+  Set<SourceId> nsfwSourceIds() => const {};
 
   @override
   Map<String, String> typeMapOf() => const {};

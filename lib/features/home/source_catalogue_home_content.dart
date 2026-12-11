@@ -260,7 +260,7 @@ class SourceCatalogueHomeContentState
       final registry = sl<ProviderRegistry>();
       final showNsfw =
           sl.isRegistered<PlaybackPrefs>() && sl<PlaybackPrefs>().nsfwSources;
-      final hidden = showNsfw ? const <String>{} : registry.nsfwSourceIds();
+      final hidden = showNsfw ? const <SourceId>{} : registry.nsfwSourceIds();
       for (final entry in registry.getAll()) {
         if (entry.enabled && !hidden.contains(entry.name)) {
           sources.putIfAbsent(

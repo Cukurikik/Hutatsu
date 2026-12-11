@@ -58,7 +58,7 @@ class _FakeProviderRegistry implements ProviderRegistry {
   }
 
   @override
-  Set<String> nsfwSourceIds() => const {};
+  Set<SourceId> nsfwSourceIds() => const {};
 
   @override
   String? typeOf(SourceId sourceId) => null;

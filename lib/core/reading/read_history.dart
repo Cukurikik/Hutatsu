@@ -68,7 +68,11 @@ class ReadEntry {
     required this.type,
   });
 
-  final SourceId sourceId, showId, title, chapterId, chapterUrl;
+  final SourceId sourceId;
+  final ShowId showId;
+  final String title;
+  final ChapterId chapterId;
+  final ChapterUrl chapterUrl;
   final ShowUrl? showUrl;
   final ImageUrl? cover;
   final double? chapterNumber;
@@ -134,13 +138,13 @@ class ReadEntry {
 
   factory ReadEntry.fromJson(Map<String, dynamic> m) => ReadEntry(
     sourceId: SourceId(m['sourceId'] as String),
-    showId: SourceId(m['showId'] as String),
+    showId: ShowId(m['showId'] as String),
     showUrl: ShowUrl.fromNullable(m['showUrl'] as String?),
-    title: SourceId(m['title'] as String? ?? ''),
+    title: m['title'] as String? ?? '',
     cover: ImageUrl.fromNullable(m['cover'] as String?),
-    chapterId: SourceId(m['chapterId'] as String? ?? ''),
+    chapterId: ChapterId(m['chapterId'] as String? ?? ''),
     chapterNumber: (m['chapterNumber'] as num?)?.toDouble(),
-    chapterUrl: SourceId(m['chapterUrl'] as String? ?? ''),
+    chapterUrl: ChapterUrl(m['chapterUrl'] as String? ?? ''),
     pos: (m['pos'] as num?)?.toInt() ?? 0,
     total: (m['total'] as num?)?.toInt() ?? 0,
     updatedMs: (m['updatedMs'] as num?)?.toInt() ?? 0,

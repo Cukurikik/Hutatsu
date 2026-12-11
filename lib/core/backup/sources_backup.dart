@@ -524,13 +524,13 @@ class SourcesBackup {
   /// `List<Map>`, each map containing a `'url'` entry. Reading the box directly
   /// (rather than going through the manager) keeps the backup codec independent
   /// of Android platform availability.
-  List<String> _readCsRepoUrls() {
+  List<RepoUrl> _readCsRepoUrls() {
     if (!Hive.isBoxOpen(CloudStreamManager.boxName)) return const [];
     final raw = Hive.box(CloudStreamManager.boxName).get(_csReposKey);
     if (raw is! List) return const [];
     return [
       for (final r in raw)
-        if (r is Map) (r['url'] ?? '').toString(),
+        if (r is Map) RepoUrl((r['url'] ?? '').toString()),
     ].where((u) => u.isNotEmpty).toList();
   }
 
@@ -561,13 +561,13 @@ class SourcesBackup {
       : sl<ProfileSources>().ownedOf(ns, list);
 
   /// Tracked Aniyomi repo base URLs (empty when the box isn't open).
-  List<String> _readAniyomiRepoUrls({bool all = false}) =>
+  List<RepoUrl> _readAniyomiRepoUrls({bool all = false}) =>
       Hive.isBoxOpen(_aniReposBoxName)
       ? _mine(
           all,
           ProfileSources.nsAniRepo,
           Hive.box<String>(_aniReposBoxName).values.toList(),
-        )
+        ).map(RepoUrl.new).toList()
       : const [];
 
   /// Installed Aniyomi extension package names (empty when the box isn't open).
@@ -583,13 +583,13 @@ class SourcesBackup {
       : const [];
 
   /// Tracked Mihon repo base URLs (empty when the box isn't open).
-  List<String> _readMihonRepoUrls({bool all = false}) =>
+  List<RepoUrl> _readMihonRepoUrls({bool all = false}) =>
       Hive.isBoxOpen(_mihonReposBoxName)
       ? _mine(
           all,
           ProfileSources.nsMihonRepo,
           Hive.box<String>(_mihonReposBoxName).values.toList(),
-        )
+        ).map(RepoUrl.new).toList()
       : const [];
 
   /// Installed Mihon extension package names (empty when the box isn't open).
@@ -605,13 +605,13 @@ class SourcesBackup {
       : const [];
 
   /// Tracked LNReader repo index URLs (empty when the box isn't open).
-  List<String> _readLnReaderRepoUrls({bool all = false}) =>
+  List<RepoUrl> _readLnReaderRepoUrls({bool all = false}) =>
       Hive.isBoxOpen(_lnrReposBoxName)
       ? _mine(
           all,
           ProfileSources.nsLnrRepo,
           Hive.box<String>(_lnrReposBoxName).values.toList(),
-        )
+        ).map(RepoUrl.new).toList()
       : const [];
 
   /// Installed LNReader plugin ids (empty when the box isn't open).

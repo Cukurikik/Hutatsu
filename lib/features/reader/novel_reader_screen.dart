@@ -514,7 +514,7 @@ class _NovelReaderScreenState extends State<NovelReaderScreen>
     sl<ReadHistory>().save(
       ReadEntry(
         sourceId: widget.sourceId,
-        showId: SourceId(widget.showId),
+        showId: ShowId(widget.showId),
         // Metadata link when the title has one, so the Continue Reading
         // card reopens the metadata detail like streaming cards do —
         // otherwise it reopens whichever source page the session began on.
@@ -524,11 +524,11 @@ class _NovelReaderScreenState extends State<NovelReaderScreen>
           showId: widget.showId,
           showUrl: widget.showUrl,
         )),
-        title: SourceId(widget.showTitle),
+        title: widget.showTitle,
         cover: widget.cover,
-        chapterId: SourceId(ep.id),
+        chapterId: ChapterId(ep.id),
         chapterNumber: ep.number,
-        chapterUrl: SourceId(ep.url),
+        chapterUrl: ChapterUrl(ep.url),
         pos: permille,
         total: 1000,
         updatedMs: DateTime.now().millisecondsSinceEpoch,

@@ -251,10 +251,10 @@ class AnnouncementStore {
   ];
 
   /// The ids the user deleted.
-  List<String> deletedIds() => [
+  List<EntityId> deletedIds() => [
     for (final raw in _box.values)
       if (raw is List && raw.isNotEmpty && raw.first is String)
-        raw.first as String,
+        EntityId(raw.first as String),
   ];
 
   /// A row from a backup or the cloud, reduced to the fields we know and the

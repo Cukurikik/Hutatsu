@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/models/episode.dart';
+import 'package:hutatsu/core/models/media_detail.dart';
 import 'package:hutatsu/core/models/media_item.dart';
 import 'package:hutatsu/core/models/provider_info.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
@@ -129,6 +130,37 @@ void main() {
       expect(episode.url, 'https://e.test/ep-1');
       expect(episode.thumbnail, 'https://e.test/thumb.jpg');
       expect(episode.toJson(), raw);
+    });
+
+    test('tracker ids spelled as JSON doubles still read as ints', () {
+      // Pre-extension-type generated code cast these via `(num?)?.toInt()`;
+      // a JS provider payload spelling an id `5114.0` must not throw.
+      final item = MediaItem.fromJson(<String, dynamic>{
+        'id': 'show-3',
+        'title': 'Double ids',
+        'url': 'https://e.test/show-3',
+        'type': 'anime',
+        'sourceId': 'src-3',
+        'malId': 5114.0,
+        'anilistId': 16498.0,
+        'tmdbId': 1396.0,
+      });
+      expect(item.malId, 5114);
+      expect(item.anilistId, 16498);
+      expect(item.tmdbId, 1396);
+      expect(item.toJson()['malId'], 5114);
+
+      final detail = MediaDetail.fromJson(<String, dynamic>{
+        'id': 'show-3',
+        'title': 'Double ids',
+        'url': 'https://e.test/show-3',
+        'type': 'anime',
+        'sourceId': 'src-3',
+        'malId': 5114.0,
+        'tmdbId': 1396.0,
+      });
+      expect(detail.malId, 5114);
+      expect(detail.tmdbId, 1396);
     });
 
     test('typed constructor values serialize to the raw map', () {

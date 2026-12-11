@@ -92,7 +92,7 @@ String decodePossiblyCompressedUtf8(List<int> raw, {String? contentEncoding}) {
 
 /// First `#EXT-X-STREAM-INF` variant URI, resolved against [base]. Null when
 /// [body] is not a master playlist.
-String? firstHlsVariantUri(String body, Uri base) {
+MediaUrl? firstHlsVariantUri(String body, Uri base) {
   var pending = false;
   for (final raw in const LineSplitter().convert(body)) {
     final line = raw.trim();
@@ -101,7 +101,7 @@ String? firstHlsVariantUri(String body, Uri base) {
       continue;
     }
     if (pending && line.isNotEmpty && !line.startsWith('#')) {
-      return base.resolve(line).toString();
+      return MediaUrl(base.resolve(line).toString());
     }
   }
   return null;

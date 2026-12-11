@@ -24,8 +24,8 @@ void main() {
   });
 
   HistoryEntry mk(String show, int updatedAt, {int pos = 60000, int dur = 1200000}) => HistoryEntry(
-    sourceId: SourceId('allanime'), showId: SourceId(show), showTitle: SourceId('Show $show'), showUrl: SourceId(show),
-    category: SourceId('sub'), episodeId: SourceId('sub:1'), episodeNumber: 1, episodeUrl: SourceId('allanime://$show/sub/1'),
+    sourceId: SourceId('allanime'), showId: ShowId(show), showTitle: 'Show $show', showUrl: ShowUrl(show),
+    category: 'sub', episodeId: EpisodeId('sub:1'), episodeNumber: 1, episodeUrl: EpisodeUrl('allanime://$show/sub/1'),
     position: Duration(milliseconds: pos), duration: Duration(milliseconds: dur), updatedAt: updatedAt);
 
   test('recent() is newest-first', () async {

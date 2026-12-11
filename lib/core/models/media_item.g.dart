@@ -23,9 +23,9 @@ MediaItem _$MediaItemFromJson(Map<String, dynamic> json) => MediaItem(
   dubCount: (json['dubCount'] as num?)?.toInt(),
   savedFrom: json['savedFrom'] as String?,
   savedAtMs: (json['savedAtMs'] as num?)?.toInt(),
-  malId: json['malId'] as MalId?,
-  anilistId: json['anilistId'] as AnilistId?,
-  tmdbId: json['tmdbId'] as TmdbId?,
+  malId: _malIdFromJson(json['malId'] as num?),
+  anilistId: _anilistIdFromJson(json['anilistId'] as num?),
+  tmdbId: _tmdbIdFromJson(json['tmdbId'] as num?),
   tmdbIsTv: json['tmdbIsTv'] as bool? ?? false,
   imdbId: json['imdbId'] as ImdbId?,
   genres:

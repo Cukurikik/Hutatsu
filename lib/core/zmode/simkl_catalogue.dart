@@ -208,8 +208,8 @@ class SimklCatalogue implements VideoCatalogue {
     return MediaDetail(
       id: c.id,
       title: map['title'] as String? ?? '',
-      cover: ImageUrl.fromNullable(_poster(map['poster'] as String?)),
-      banner: ImageUrl.fromNullable(_fanart(map['fanart'] as String?)),
+      cover: _poster(map['poster'] as String?),
+      banner: _fanart(map['fanart'] as String?),
       url: WebUrl(ZmodeIds.showUrl(c)),
       description: map['overview'] as String?,
       genres: [for (final g in (map['genres'] as List? ?? const [])) '$g'],
@@ -348,12 +348,13 @@ class SimklCatalogue implements VideoCatalogue {
 
   /// Simkl serves art off its own CDN by path, the same shape the release
   /// calendar uses (see `parseSimklCalendar`).
-  static String? _poster(String? p) =>
-      (p == null || p.isEmpty) ? null : 'https://simkl.in/posters/${p}_m.jpg';
-
-  static String? _fanart(String? p) => (p == null || p.isEmpty)
+  static ImageUrl? _poster(String? p) => (p == null || p.isEmpty)
       ? null
-      : 'https://simkl.in/fanart/${p}_medium.jpg';
+      : ImageUrl('https://simkl.in/posters/${p}_m.jpg');
+
+  static ImageUrl? _fanart(String? p) => (p == null || p.isEmpty)
+      ? null
+      : ImageUrl('https://simkl.in/fanart/${p}_medium.jpg');
 
   /// Rows without a TMDB id are dropped: Detail is keyed `tmdb:<n>`, so one
   /// would render as a card that opens nothing.
@@ -382,8 +383,8 @@ class SimklCatalogue implements VideoCatalogue {
         MediaItem(
           id: c.id,
           title: title,
-          cover: ImageUrl.fromNullable(_poster(row['poster'] as String?)),
-          banner: ImageUrl.fromNullable(_fanart(row['fanart'] as String?)),
+          cover: _poster(row['poster'] as String?),
+          banner: _fanart(row['fanart'] as String?),
           url: WebUrl(ZmodeIds.showUrl(c)),
           type: ProviderType.movie,
           sourceId: ZmodeIds.sourceId,

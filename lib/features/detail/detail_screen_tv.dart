@@ -287,9 +287,9 @@ class _DetailScreenTvState extends State<DetailScreenTv> {
     for (final h in sl<WatchHistory>().all()) {
       final sameEntry =
           h.sourceId == item.sourceId &&
-          (h.showId == SourceId(item.url) ||
-              h.showId == SourceId(item.id) ||
-              h.showUrl == SourceId(item.url));
+          (h.showId == ShowId(item.url) ||
+              h.showId == ShowId(item.id) ||
+              h.showUrl == ShowUrl(item.url));
       if (sameEntry || (malId != null && h.malId == malId)) {
         _history = h;
         _historySameEntry = sameEntry;
@@ -600,7 +600,9 @@ class _DetailScreenTvState extends State<DetailScreenTv> {
           tmdbId: detail.tmdbId ?? widget.item.tmdbId,
           tmdbIsTv: detail.tmdbIsTv,
           imdbId: detail.imdbId ?? widget.item.imdbId,
-          pinnedIds: pins.isEmpty ? null : pins,
+          pinnedIds: pins.isEmpty
+              ? null
+              : pins.map((k, v) => MapEntry(k, EntityId(v))),
         )
         .then((e) {
           if (!mounted) return;
