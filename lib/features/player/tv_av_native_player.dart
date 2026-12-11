@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:dio/dio.dart';
+import 'package:hutatsu/core/network/network_client.dart';
 import 'package:flutter/services.dart';
 
 import '../../core/download/hls_downloader.dart';
@@ -468,19 +469,8 @@ class TvAvNativePlayer {
           rawH.forEach((k, v) => hdrs['$k'] = '$v');
         }
         try {
-          final dio = Dio(
-            BaseOptions(
-              connectTimeout: const Duration(seconds: 20),
-              receiveTimeout: const Duration(seconds: 30),
-              responseType: ResponseType.plain,
-              headers: {
-                'User-Agent':
-                    'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) '
-                    'AppleWebKit/537.36 (KHTML, like Gecko) '
-                    'Chrome/122.0.0.0 Safari/537.36',
-                ...hdrs,
-              },
-            ),
+          final dio = NetworkClientProfile.cdnSubtitleFetch.create(
+            extraHeaders: hdrs,
           );
           final res = await dio.get<String>(url);
           final text = res.data;
@@ -826,11 +816,6 @@ class TvAvNativePlayer {
     return null;
   }
 
-  static const _cdnUserAgent =
-      'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) '
-      'AppleWebKit/537.36 (KHTML, like Gecko) '
-      'Chrome/122.0.0.0 Safari/537.36';
-
   /// Media-timeline origin for HLS sideloaded VTT mapping.
   /// Returns `{seconds, reason}` from fMP4 tfdt, MPEG-TS PTS, or EXT-X-START.
   static Future<Map<String, dynamic>> _probeHlsEpoch(
@@ -839,13 +824,8 @@ class TvAvNativePlayer {
   ) async {
     ErrorReporting.debug('[hutatsu-sub-timing] HLS epoch probe GET $url');
     try {
-      final textDio = Dio(
-        BaseOptions(
-          connectTimeout: const Duration(seconds: 12),
-          receiveTimeout: const Duration(seconds: 15),
-          responseType: ResponseType.plain,
-          headers: {'User-Agent': _cdnUserAgent, ...headers},
-        ),
+      final textDio = NetworkClientProfile.cdnText.create(
+        extraHeaders: headers,
       );
       var playlistUrl = url;
       var text = (await textDio.get<String>(playlistUrl)).data;
@@ -899,19 +879,8 @@ class TvAvNativePlayer {
 
       Future<Uint8List?> fetchPrefix(String u) async {
         try {
-          final bytesDio = Dio(
-            BaseOptions(
-              connectTimeout: const Duration(seconds: 12),
-              receiveTimeout: const Duration(seconds: 15),
-              responseType: ResponseType.bytes,
-              validateStatus: (code) =>
-                  code != null && code >= 200 && code < 400,
-              headers: {
-                'User-Agent': _cdnUserAgent,
-                'Range': 'bytes=0-1048575',
-                ...headers,
-              },
-            ),
+          final bytesDio = NetworkClientProfile.cdnBytes.create(
+            extraHeaders: {'Range': 'bytes=0-1048575', ...headers},
           );
           final res = await bytesDio.get<List<int>>(u);
           final raw = res.data;
@@ -1103,14 +1072,8 @@ class TvAvNativePlayer {
       return {'seconds': 0.0, 'reason': 'same encode'};
     }
 
-    final textDio = Dio(
-      BaseOptions(
-        connectTimeout: const Duration(seconds: 12),
-        receiveTimeout: const Duration(seconds: 15),
-        responseType: ResponseType.plain,
-        validateStatus: (s) => s != null && s < 500,
-        headers: {'User-Agent': _cdnUserAgent, ...headers},
-      ),
+    final textDio = NetworkClientProfile.cdnTextLenient.create(
+      extraHeaders: headers,
     );
 
     Future<String?> getText(WebUrl url, String label) async {

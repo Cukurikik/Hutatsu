@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:dio/dio.dart';
+import 'package:hutatsu/core/network/network_client.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
@@ -121,7 +121,7 @@ class _TvExoPlayerScreenState extends State<TvExoPlayerScreen> {
   Timer? _discordPauseTimer;
   bool _discordPaused = false;
 
-  final _dio = Dio();
+  final _dio = NetworkClientProfile.unbounded.create();
   late String _category;
   late final _sourceLookup = TvProgressiveSources(
     (url, _) => Stream.fromFuture(widget.resolveSources(EpisodeUrl(url))),

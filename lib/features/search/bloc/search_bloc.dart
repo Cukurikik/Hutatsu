@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:dio/dio.dart' show CancelToken;
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/zmode/metadata_provider_prefs.dart';
@@ -252,6 +253,12 @@ class SearchBloc extends Bloc<SearchEvent, SearchState> {
   /// query's suggestions.
   int _suggestSeq = 0;
 
+  /// Cancels the in-flight autocomplete fetch when its query is superseded
+  /// (new keystroke, cleared field, heavy search run, pinned-source switch)
+  /// or the bloc closes. The service swallows the cancel, so it never
+  /// becomes an error state; [_suggestSeq] still guards result ordering.
+  CancelToken? _suggestCancel;
+
   /// The last query an actual search was run for. When the field text drifts
   /// away from this, we drop back to the suggestion view so typing after a
   /// completed search shows fresh suggestions instead of stale results.
@@ -289,6 +296,7 @@ class SearchBloc extends Bloc<SearchEvent, SearchState> {
     final q = event.query;
     emit(state.copyWith(query: q));
     _suggestDebounce?.cancel();
+    _suggestCancel?.cancel();
 
     final trimmed = q.trim();
     if (trimmed.isEmpty) {
@@ -326,7 +334,9 @@ class SearchBloc extends Bloc<SearchEvent, SearchState> {
     // Then fetch live title autocomplete (one fast call) and merge it in.
     final seq = ++_suggestSeq;
     _suggestDebounce = Timer(const Duration(milliseconds: 250), () async {
-      final live = await _suggestions.suggest(trimmed);
+      final token = CancelToken();
+      _suggestCancel = token;
+      final live = await _suggestions.suggest(trimmed, cancelToken: token);
       if (isClosed || seq != _suggestSeq) return;
       add(SearchSuggestionsUpdated(_merge(historyMatches, live)));
     });
@@ -441,6 +451,7 @@ class SearchBloc extends Bloc<SearchEvent, SearchState> {
     Emitter<SearchState> emit,
   ) async {
     _suggestDebounce?.cancel();
+    _suggestCancel?.cancel();
     final q = (event.query ?? state.query).trim();
     if (q.isEmpty) return;
     // Reset only the per-search source chip + ecosystem tab — the user's
@@ -466,6 +477,7 @@ class SearchBloc extends Bloc<SearchEvent, SearchState> {
     Emitter<SearchState> emit,
   ) async {
     _suggestDebounce?.cancel();
+    _suggestCancel?.cancel();
     final q = state.query.trim();
     if (q.isEmpty) return;
     emit(state.copyWith(suggestions: const []));
@@ -1077,6 +1089,7 @@ class SearchBloc extends Bloc<SearchEvent, SearchState> {
     _sourceGen++; // and its Top picks, filter re-fetches and browses
     _suggestSeq++;
     _suggestDebounce?.cancel();
+    _suggestCancel?.cancel();
     emit(
       state.copyWith(
         switchedSourceId: event.sourceId,
@@ -1109,6 +1122,7 @@ class SearchBloc extends Bloc<SearchEvent, SearchState> {
   @override
   Future<void> close() {
     _suggestDebounce?.cancel();
+    _suggestCancel?.cancel();
     _modeSub?.cancel();
     MetadataProviderPrefs.revision.removeListener(_onProviderChanged);
     return super.close();

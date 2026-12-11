@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:dio/dio.dart';
+import 'package:hutatsu/core/network/network_client.dart';
 
 /// Translates plain text with Google's keyless translation endpoint.
 ///
@@ -70,11 +71,6 @@ class PlainTextTranslationService {
     }
   }
 
-  static Dio _createDio() => Dio(
-    BaseOptions(
-      responseType: ResponseType.plain,
-      connectTimeout: _timeout,
-      receiveTimeout: _timeout,
-    ),
-  );
+  static Dio _createDio() =>
+      NetworkClientProfile.plainTextTranslation.create();
 }

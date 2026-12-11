@@ -3,6 +3,7 @@ import 'package:hutatsu/core/hive/safe_box.dart';
 
 import 'package:device_info_plus/device_info_plus.dart';
 import 'package:dio/dio.dart';
+import 'package:hutatsu/core/network/network_client.dart';
 import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:hive/hive.dart';
 import 'package:open_filex/open_filex.dart';
@@ -64,7 +65,8 @@ class UpdateService {
   static const String _skipKey = 'skippedVersion';
   static const String _betaKey = 'betaOptIn';
 
-  UpdateService({Dio? dio}) : _dio = dio ?? Dio();
+  UpdateService({Dio? dio})
+    : _dio = dio ?? NetworkClientProfile.unbounded.create();
 
   final Dio _dio;
 

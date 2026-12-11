@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
+import 'package:hutatsu/core/network/network_client.dart';
 import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter/services.dart' show FontLoader;
 import '../../core/di/injector.dart';
@@ -30,12 +31,7 @@ class SubtitleFontService {
   static const String _base =
       'https://raw.githubusercontent.com/Spyou/Zangetsu/main/assets/fonts/';
 
-  final Dio _dio = Dio(
-    BaseOptions(
-      connectTimeout: const Duration(seconds: 20),
-      receiveTimeout: const Duration(seconds: 30),
-    ),
-  );
+  final Dio _dio = NetworkClientProfile.longFetch.create();
   final Set<String> _registered = {}; // FontLoader-registered this session
   Directory? _dir;
 

@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:dio/dio.dart';
+import 'package:hutatsu/core/network/network_client.dart';
 
 import 'stremio_backup_cipher.dart';
 
@@ -13,7 +14,7 @@ class StremioRemote {
   }) : _endpoint = endpoint,
        _accessToken = accessToken,
        _currentUserId = currentUserId,
-       _client = client ?? Dio() {
+       _client = client ?? NetworkClientProfile.unbounded.create() {
     if (endpoint.scheme != 'https' ||
         endpoint.host.isEmpty ||
         endpoint.hasQuery ||

@@ -3,6 +3,7 @@ import 'dart:isolate';
 
 import 'package:archive/archive.dart';
 import 'package:dio/dio.dart';
+import 'package:hutatsu/core/network/network_client.dart';
 import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
@@ -235,7 +236,9 @@ class PiperStore {
     WebUrl url,
     void Function(double)? onProgress,
   ) async {
-    final res = await Dio().get<List<int>>(
+    final res = await NetworkClientProfile.unbounded
+        .create()
+        .get<List<int>>(
       url,
       options: Options(responseType: ResponseType.bytes),
       onReceiveProgress: (got, total) {

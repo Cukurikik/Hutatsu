@@ -5,6 +5,7 @@ import 'dart:io';
 
 import 'package:background_downloader/background_downloader.dart';
 import 'package:dio/dio.dart';
+import 'package:hutatsu/core/network/network_client.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:hive/hive.dart';
@@ -98,12 +99,7 @@ class DownloadManager extends ChangeNotifier {
   final MemoryTaskQueue _mp4Queue = MemoryTaskQueue();
   // Small HTTP client for fetching subtitle sidecar files (they're tiny, so a
   // direct GET in the UI isolate beats threading them through the downloaders).
-  final Dio _dio = Dio(
-    BaseOptions(
-      connectTimeout: const Duration(seconds: 20),
-      receiveTimeout: const Duration(seconds: 30),
-    ),
-  );
+  final Dio _dio = NetworkClientProfile.longFetch.create();
 
   /// In-memory cache of records, keyed by id (mirrors the Hive box).
   final Map<String, DownloadRecord> _records = {};

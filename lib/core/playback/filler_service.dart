@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:dio/dio.dart';
+import 'package:hutatsu/core/network/network_client.dart';
 import 'package:flutter/foundation.dart';
 
 import '../models/episode.dart';
@@ -54,12 +55,7 @@ class FillerService {
   FillerService.withClient(this._dio);
 
   static final FillerService instance = FillerService._(
-    Dio(
-      BaseOptions(
-        connectTimeout: const Duration(seconds: 10),
-        receiveTimeout: const Duration(seconds: 10),
-      ),
-    ),
+    NetworkClientProfile.filler.create(),
   );
 
   final Dio _dio;

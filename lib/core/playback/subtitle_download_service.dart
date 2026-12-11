@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:archive/archive.dart';
 import 'package:dio/dio.dart';
+import 'package:hutatsu/core/network/network_client.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../di/injector.dart';
@@ -23,12 +24,7 @@ class SubtitleDownloadService {
   SubtitleDownloadService({Dio? dio})
     : _dio =
           dio ??
-          Dio(
-            BaseOptions(
-              connectTimeout: const Duration(seconds: 12),
-              receiveTimeout: const Duration(seconds: 12),
-            ),
-          );
+          NetworkClientProfile.subtitleDownload.create();
 
   final Dio _dio;
 

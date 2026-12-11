@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:ui';
 
-import 'package:dio/dio.dart';
+import 'package:hutatsu/core/network/network_client.dart';
 import 'package:flutter_background_service/flutter_background_service.dart';
 import 'package:path_provider/path_provider.dart';
 
@@ -79,13 +79,7 @@ bool _iosOnBackground(ServiceInstance service) => true;
 void downloadServiceOnStart(ServiceInstance service) async {
   DartPluginRegistrant.ensureInitialized();
 
-  final dio = Dio(
-    BaseOptions(
-      headers: {'User-Agent': 'Mozilla/5.0 (Zangetsu) Chrome/120.0'},
-      connectTimeout: const Duration(seconds: 20),
-      receiveTimeout: const Duration(seconds: 60),
-    ),
-  );
+  final dio = NetworkClientProfile.episodeDownload.create();
   final hls = HlsDownloader(dio);
   final queue = <Map<String, dynamic>>[];
   final canceled = <String>{};

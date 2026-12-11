@@ -80,7 +80,11 @@ class _FakeSuggestions extends TitleSuggestionService {
   _FakeSuggestions() : super(Dio());
 
   @override
-  Future<List<String>> suggest(String query, {int limit = 8}) async => [];
+  Future<List<String>> suggest(
+    String query, {
+    int limit = 8,
+    CancelToken? cancelToken,
+  }) async => [];
 }
 
 class _FakeSearchSourcePrefs extends SearchSourcePrefs {

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:dio/dio.dart';
+import 'package:hutatsu/core/network/network_client.dart';
 import 'package:flutter/services.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:path_provider/path_provider.dart';
@@ -103,7 +104,7 @@ class ContinueWidgetService {
     );
     if (_coverUrl == ImageUrl(url) && await file.exists()) return file.path;
     try {
-      await Dio().download(
+      await NetworkClientProfile.unbounded.create().download(
         url,
         file.path,
         options: Options(

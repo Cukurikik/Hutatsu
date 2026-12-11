@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:hutatsu/core/network/network_client.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Lightweight title autocomplete for the search field. Per debounced keystroke
@@ -20,14 +21,26 @@ class TitleSuggestionService {
 
   /// Best-effort live title suggestions for [query] — a mix of anime + movie/TV
   /// titles, up to [limit] distinct entries. Never throws.
-  Future<List<String>> suggest(String query, {int limit = 8}) async {
+  ///
+  /// [cancelToken] lets the owner (SearchBloc) abandon a superseded query:
+  /// both in-flight calls are cancelled, the cancel is swallowed here (it
+  /// never surfaces as an error), the TMDB retry is not attempted, and the
+  /// empty result is not cached under the query.
+  Future<List<String>> suggest(
+    String query, {
+    int limit = 8,
+    CancelToken? cancelToken,
+  }) async {
     final q = query.trim();
     if (q.length < 2) return const [];
     final key = q.toLowerCase();
     final cached = _cache[key];
     if (cached != null) return cached;
 
-    final results = await Future.wait([_anilist(q, limit), _tmdb(q, limit)]);
+    final results = await Future.wait([
+      _anilist(q, limit, cancelToken),
+      _tmdb(q, limit, cancelToken),
+    ]);
     final anime = results[0];
     final film = results[1];
 
@@ -48,11 +61,15 @@ class TitleSuggestionService {
         }
       }
     }
-    _cache[key] = out;
+    if (cancelToken?.isCancelled != true) _cache[key] = out;
     return out;
   }
 
-  Future<List<String>> _anilist(String q, int limit) async {
+  Future<List<String>> _anilist(
+    String q,
+    int limit,
+    CancelToken? cancelToken,
+  ) async {
     try {
       final res = await _dio.post<dynamic>(
         _anilistEndpoint,
@@ -63,6 +80,7 @@ class TitleSuggestionService {
               'title{ romaji english } } } }',
           'variables': {'search': q, 'n': limit},
         },
+        cancelToken: cancelToken,
         options: Options(
           headers: const {
             'Content-Type': 'application/json',
@@ -98,7 +116,11 @@ class TitleSuggestionService {
     }
   }
 
-  Future<List<String>> _tmdb(String q, int limit) async {
+  Future<List<String>> _tmdb(
+    String q,
+    int limit,
+    CancelToken? cancelToken,
+  ) async {
     // TMDB/CloudFront occasionally RST-resets a connection under bursty load;
     // one retry after a short wait clears the transient case.
     for (var attempt = 0; attempt < 2; attempt++) {
@@ -106,6 +128,7 @@ class TitleSuggestionService {
         final res = await _dio.get<dynamic>(
           '$_tmdbBase/search/multi',
           queryParameters: {'query': q, 'include_adult': 'false'},
+          cancelToken: cancelToken,
           options: Options(
             sendTimeout: const Duration(seconds: 4),
             receiveTimeout: const Duration(seconds: 4),
@@ -126,7 +149,11 @@ class TitleSuggestionService {
           if (out.length >= limit) break;
         }
         return out;
-      } catch (_) {
+      } catch (e) {
+        // A cancelled (superseded) query must not retry.
+        if (isNetworkCancel(e) || cancelToken?.isCancelled == true) {
+          return const [];
+        }
         if (attempt == 0) {
           await Future<void>.delayed(const Duration(milliseconds: 600));
           continue;

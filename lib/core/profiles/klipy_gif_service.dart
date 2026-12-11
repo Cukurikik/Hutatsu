@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:hutatsu/core/network/network_client.dart';
 
 import '../environment.dart';
 import '../supabase/supabase_service.dart';
@@ -49,12 +50,7 @@ class KlipyGifService {
        _accessToken = accessToken;
 
   static final shared = KlipyGifService(
-    Dio(
-      BaseOptions(
-        connectTimeout: const Duration(seconds: 8),
-        receiveTimeout: const Duration(seconds: 8),
-      ),
-    ),
+    NetworkClientProfile.klipySearch.create(),
     baseUrl:
         BaseUrl('${Environment.vpsSyncUrl.replaceFirst(RegExp(r'/+$'), '')}/klipy/v1'),
     accessToken: () {

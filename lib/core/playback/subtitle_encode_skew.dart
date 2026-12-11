@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:dio/dio.dart';
+import 'package:hutatsu/core/network/network_client.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../models/video_source.dart';
@@ -165,19 +165,8 @@ Future<VideoSource> materializeSkewedSubtitles(VideoSource src) async {
     '${(await getTemporaryDirectory()).path}/hutatsu_sub_skew',
   );
   if (!dir.existsSync()) dir.createSync(recursive: true);
-  final dio = Dio(
-    BaseOptions(
-      connectTimeout: const Duration(seconds: 15),
-      receiveTimeout: const Duration(seconds: 20),
-      responseType: ResponseType.plain,
-      headers: {
-        'User-Agent':
-            'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) '
-            'AppleWebKit/537.36 (KHTML, like Gecko) '
-            'Chrome/122.0.0.0 Safari/537.36',
-        ...?src.headers,
-      },
-    ),
+  final dio = NetworkClientProfile.subtitleSkew.create(
+    extraHeaders: src.headers,
   );
   final out = <Subtitle>[];
   for (var i = 0; i < src.subtitles.length; i++) {

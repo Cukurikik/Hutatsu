@@ -142,7 +142,11 @@ class _StubSuggestions extends TitleSuggestionService {
   _StubSuggestions() : super(Dio());
 
   @override
-  Future<List<String>> suggest(String query, {int limit = 8}) async => const [];
+  Future<List<String>> suggest(
+    String query, {
+    int limit = 8,
+    CancelToken? cancelToken,
+  }) async => const [];
 }
 
 /// [SourceRepository] stub: implements the class interface.

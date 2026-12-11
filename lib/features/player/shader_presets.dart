@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:dio/dio.dart';
+import 'package:hutatsu/core/network/network_client.dart';
 import '../../core/platform/app_paths.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
@@ -134,7 +135,7 @@ class ShaderPresets {
     try {
       final dir = await _dir();
       if (!dir.existsSync()) dir.createSync(recursive: true);
-      final dio = Dio();
+      final dio = NetworkClientProfile.unbounded.create();
       for (var i = 0; i < _allFiles.length; i++) {
         final f = _allFiles[i];
         final out = File('${dir.path}/$f');

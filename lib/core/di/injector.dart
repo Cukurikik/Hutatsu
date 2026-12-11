@@ -11,6 +11,7 @@ import 'package:hutatsu/core/hive/source_icon_store.dart';
 import 'package:hutatsu/core/lnreader/novel_cloudflare.dart';
 
 import 'package:dio/dio.dart';
+import 'package:hutatsu/core/network/network_client.dart';
 import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/services.dart' show MethodChannel, rootBundle;
 import 'package:get_it/get_it.dart';
@@ -654,15 +655,9 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
   // across restarts instead of re-popping the "Verifying…" solver each session.
   await CfClearanceStore.init();
 
-  final dio = Dio(
-    BaseOptions(
-      // 8s bounds every provider/extractor fetch (incl. embed hosts that hang,
-      // e.g. streamlare's anti-bot endpoint) so source resolution can't stall ~20s.
-      connectTimeout: const Duration(seconds: 8),
-      receiveTimeout: const Duration(seconds: 8),
-      headers: {'User-Agent': 'Mozilla/5.0 (WATCH_APP) Chrome/120.0'},
-    ),
-  );
+  // 8s bounds every provider/extractor fetch (incl. embed hosts that hang,
+  // e.g. streamlare's anti-bot endpoint) so source resolution can't stall ~20s.
+  final dio = NetworkClientProfile.sharedProvider.create();
   // TMDB v3 auth: attach our api_key to every TMDB request (the old keyless
   // proxy died with a 1027). Per-IP limits, so one key scales to all users.
   dio.interceptors.add(

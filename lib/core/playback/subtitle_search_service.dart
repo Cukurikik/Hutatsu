@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:dio/dio.dart';
+import 'package:hutatsu/core/network/network_client.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../di/injector.dart';
@@ -56,12 +57,7 @@ class SubtitleSearchService {
   SubtitleSearchService({Dio? dio})
     : _dio =
           dio ??
-          Dio(
-            BaseOptions(
-              connectTimeout: const Duration(seconds: 12),
-              receiveTimeout: const Duration(seconds: 20),
-            ),
-          );
+          NetworkClientProfile.subtitleSearch.create();
 
   final Dio _dio;
 

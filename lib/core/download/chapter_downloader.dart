@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:dio/dio.dart';
+import 'package:hutatsu/core/network/network_client.dart';
 import 'package:flutter/foundation.dart';
 
 import '../di/injector.dart';
@@ -31,12 +32,7 @@ class ChapterDownloader extends ChangeNotifier {
   ChapterDownloader(this._repo, this._store, {Dio? dio})
     : _dio =
           dio ??
-          Dio(
-            BaseOptions(
-              connectTimeout: const Duration(seconds: 20),
-              receiveTimeout: const Duration(seconds: 60),
-            ),
-          );
+          NetworkClientProfile.chapterDownload.create();
 
   final SourceRepository _repo;
   final ChapterDownloadStore _store;

@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:dio/dio.dart';
+import 'package:hutatsu/core/network/network_client.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
@@ -23,7 +24,7 @@ class NotificationService {
 
   final FlutterLocalNotificationsPlugin _plugin =
       FlutterLocalNotificationsPlugin();
-  final Dio _dio = Dio();
+  final Dio _dio = NetworkClientProfile.unbounded.create();
   // Native (CS worker) notification taps come over this channel.
   static const MethodChannel _notifChannel = MethodChannel(
     'zangetsu/notifications',

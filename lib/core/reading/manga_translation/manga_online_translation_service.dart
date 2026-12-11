@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:dio/dio.dart';
+import 'package:hutatsu/core/network/network_client.dart';
 import 'package:flutter/foundation.dart';
 import 'package:hutatsu/core/translation/plain_text_translation_service.dart';
 
@@ -372,12 +373,6 @@ class MangaOnlineTranslationService {
     if (kDebugMode) ErrorReporting.debug('[MangaTranslation] $message');
   }
 
-  static Dio _createDio() => Dio(
-    BaseOptions(
-      connectTimeout: const Duration(seconds: 12),
-      receiveTimeout: const Duration(seconds: 30),
-      sendTimeout: const Duration(seconds: 12),
-      responseType: ResponseType.json,
-    ),
-  );
+  static Dio _createDio() =>
+      NetworkClientProfile.mangaTranslation.create();
 }

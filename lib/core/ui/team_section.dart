@@ -1,5 +1,6 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:dio/dio.dart';
+import 'package:hutatsu/core/network/network_client.dart';
 import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
@@ -106,7 +107,9 @@ List<TeamMember> parseCommunity(List<dynamic> json) {
 // credits page won't get near that, so no caching.
 Future<List<TeamMember>> fetchCommunity() async {
   try {
-    final resp = await Dio().get<List<dynamic>>(
+    final resp = await NetworkClientProfile.unbounded
+        .create()
+        .get<List<dynamic>>(
       'https://api.github.com/repos/Spyou/Zangetsu/contributors',
       queryParameters: const {'per_page': 100, 'anon': 0},
       options: Options(
