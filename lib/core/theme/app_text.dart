@@ -8,7 +8,7 @@ import 'app_colors.dart';
 /// (Settings → Interface → Appearance → Font) and changes while the app runs,
 /// so a style baked at compile time would keep whatever font it was built
 /// with. Nothing in the app const-constructs these, so this costs nothing.
-abstract class AppText {
+abstract final class AppText {
   /// The family every style below is drawn in. Set from [AppFontPrefs] at
   /// boot and on every change — same shape as [AppColors.accent].
   static String fontFamily = defaultFontFamily;

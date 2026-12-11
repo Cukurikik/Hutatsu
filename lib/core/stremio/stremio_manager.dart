@@ -21,7 +21,7 @@ part 'stremio_configuration.dart';
 ///
 /// URLs can carry debrid keys or account tokens, so they never go into Hive,
 /// logs or unencrypted exports.
-abstract class StremioSecretStore {
+abstract interface class StremioSecretStore {
   Future<String?> read(String key);
   Future<void> write(String key, String value);
   Future<void> delete(String key);

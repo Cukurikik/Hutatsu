@@ -1,7 +1,7 @@
 import 'package:hutatsu/core/types/id_url_types.dart';
 /// Leaf content for reading sources — the analogue of [VideoSource] for
 /// manga (page images) and novels (chapter text).
-class PageImage {
+final class PageImage {
   const PageImage({required this.url, this.headers});
 
   final WebUrl url;
@@ -25,7 +25,7 @@ class PageImage {
       : j.map(fromJson).whereType<PageImage>().toList();
 }
 
-class ChapterText {
+final class ChapterText {
   const ChapterText({required this.html, this.title, this.folder});
 
   final String html;

@@ -9,7 +9,7 @@ import 'package:hutatsu/core/types/id_url_types.dart';
 /// `implements`, which requires a real body for every member — folding these
 /// in there would force CloudStream/Aniyomi (video-only, no JS-style default
 /// bodies) to stub out methods they'll never use.
-abstract class ReadingProvider {
+abstract interface class ReadingProvider {
   /// Manga leaf: ordered page images for a chapter.
   Future<List<PageImage>> getPages(ChapterUrl chapterUrl);
 

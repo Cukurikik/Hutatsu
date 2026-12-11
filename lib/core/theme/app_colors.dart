@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-abstract class AppColors {
+abstract final class AppColors {
   /// The default near-black background.
   static const Color defaultBg = Color(0xFF0B0B0F);
 

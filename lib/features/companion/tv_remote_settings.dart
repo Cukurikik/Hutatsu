@@ -7,7 +7,7 @@ import '../player/subtitle_font_service.dart';
 import 'apple_companion.dart';
 
 /// A Dart TV player (the mpv PlayerScreen) the phone remote can drive.
-abstract class TvRemotePlayer {
+abstract interface class TvRemotePlayer {
   /// Player id sent to the phone as `player`; `'mpv'` for PlayerScreen.
   String get kind;
 

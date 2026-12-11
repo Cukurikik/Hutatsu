@@ -31,7 +31,7 @@ enum MediaStatus {
 /// Full series detail. The video-native analogue of Sozo Read's
 /// `BookDetail` (chapters → episodes, authors → studios).
 @JsonSerializable(explicitToJson: true)
-class MediaDetail extends Equatable {
+final class MediaDetail extends Equatable {
   final EntityId id;
   final String title;
   final String? englishTitle;
@@ -356,7 +356,7 @@ class MediaDetail extends Equatable {
 
 /// One AniList tag: a descriptor with how strongly voters think it applies.
 @JsonSerializable()
-class MediaTag extends Equatable {
+final class MediaTag extends Equatable {
   const MediaTag({required this.name, this.rank, this.isSpoiler = false})
       : assert(rank == null || (rank >= 0 && rank <= 100),
             'tag rank is a 0..100 percentage');

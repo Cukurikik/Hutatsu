@@ -17,7 +17,7 @@ enum SourcePrefType {
   unknown,
 }
 
-class SourcePref {
+final class SourcePref {
   const SourcePref({
     required this.key,
     required this.type,

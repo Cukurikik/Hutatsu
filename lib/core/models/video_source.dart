@@ -30,7 +30,7 @@ enum AudioKind {
 }
 
 @JsonSerializable()
-class Subtitle extends Equatable {
+final class Subtitle extends Equatable {
   final WebUrl url;
   final String lang;
   final String? label;
@@ -77,7 +77,7 @@ class Subtitle extends Equatable {
 /// Sozo Read's `PageContent`. A provider returns a LIST of these; the UI
 /// filters by [kind]/[audioLang]/[quality].
 @JsonSerializable(explicitToJson: true)
-class VideoSource extends Equatable {
+final class VideoSource extends Equatable {
   final WebUrl url;
   final String? quality;
 

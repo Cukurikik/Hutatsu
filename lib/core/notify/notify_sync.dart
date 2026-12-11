@@ -14,7 +14,7 @@ import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// The wire to the two cloud tables (`subscriptions`, `notifications`). Thin on
 /// purpose; [NotifySync] owns the rules.
-abstract class NotifyRemote {
+abstract interface class NotifyRemote {
   Future<List<Map<String, dynamic>>> subscriptions(String uid);
   Future<List<Map<String, dynamic>>> notifications(String uid);
   Future<void> upsertSubscriptions(List<Map<String, dynamic>> rows);

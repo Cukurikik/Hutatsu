@@ -27,7 +27,7 @@ String? scanlatorLabel(String? raw) {
 /// `Chapter` — same wire keys (`id/title/number/url/date`) plus two video
 /// extras.
 @JsonSerializable()
-class Episode extends Equatable {
+final class Episode extends Equatable {
   final EntityId id;
   final String title;
   final double? number;

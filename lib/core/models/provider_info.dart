@@ -18,7 +18,7 @@ enum ProviderType {
 }
 
 @JsonSerializable()
-class ProviderInfo extends Equatable {
+final class ProviderInfo extends Equatable {
   final String name;
   final String lang;
   final BaseUrl baseUrl;

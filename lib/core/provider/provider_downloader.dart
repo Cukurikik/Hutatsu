@@ -35,7 +35,7 @@ class CachedProvider {
 
 /// Minimal contract the [ProviderRegistry] needs to fetch + evict repo
 /// provider JS. Lets tests inject a stub without real network / Hive.
-abstract class ProviderJsFetcher {
+abstract interface class ProviderJsFetcher {
   Future<CachedProvider> fetch({
     required String name,
     required WebUrl url,

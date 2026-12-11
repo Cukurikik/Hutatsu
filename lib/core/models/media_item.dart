@@ -20,7 +20,7 @@ TmdbId? _tmdbIdFromJson(num? value) =>
 /// One row in a search / browse listing. The video-native analogue of
 /// Sozo Read's `BookItem`.
 @JsonSerializable()
-class MediaItem extends Equatable {
+final class MediaItem extends Equatable {
   final EntityId id;
   final String title;
 
@@ -256,7 +256,7 @@ class MediaItem extends Equatable {
 
 /// A catalogue page keeps its paging signal even when client-side filters
 /// remove every item from that page.
-class MediaItemPage {
+final class MediaItemPage {
   const MediaItemPage({required this.items, required this.hasMore});
 
   final List<MediaItem> items;

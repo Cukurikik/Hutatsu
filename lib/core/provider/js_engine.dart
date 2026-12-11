@@ -37,7 +37,7 @@ typedef JsChannelSink = void Function(String channel, dynamic payload);
 ///
 /// That is what `PlaybackResolver.defaultPerSourceBudget` was really bounding:
 /// not a source's patience, but how long the screen could be frozen.
-abstract class JsEngine {
+abstract interface class JsEngine {
   /// True when provider JS runs on its own isolate, so time spent inside it
   /// is no longer time the UI cannot draw.
   ///

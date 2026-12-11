@@ -4,7 +4,7 @@
 /// crashing the settings form.
 enum ProviderSettingType { bool_, enum_, multiEnum, text }
 
-class ProviderSettingOption {
+final class ProviderSettingOption {
   const ProviderSettingOption({required this.value, required this.label});
   final String value;
   final String label;
@@ -18,7 +18,7 @@ class ProviderSettingOption {
   }
 }
 
-class ProviderSettingSchema {
+final class ProviderSettingSchema {
   const ProviderSettingSchema({
     required this.key,
     required this.label,

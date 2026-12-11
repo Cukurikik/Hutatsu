@@ -6,7 +6,7 @@ import 'package:hutatsu/core/types/id_url_types.dart';
 /// "Action & Adventure"), and the UI renders whatever it returns. A provider
 /// that returns no sections (or has no `getHome`) falls back to a default set
 /// built from `popular()` — see [SourceRepository.home].
-class HomeSection {
+final class HomeSection {
   const HomeSection({
     required this.title,
     required this.items,
@@ -36,7 +36,7 @@ class HomeSection {
 /// It's an opaque handle the repository knows how to route: [sourceId] selects
 /// the provider, [kind] selects the paging endpoint, and [categoryId] carries
 /// any extra identifier that endpoint needs.
-class BrowseMore {
+final class BrowseMore {
   const BrowseMore({
     required this.sourceId,
     required this.kind,

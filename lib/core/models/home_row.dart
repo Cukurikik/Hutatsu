@@ -21,7 +21,7 @@ sealed class HomeRow {
 /// The local Continue Watching / Continue Reading row, driven by the watch /
 /// read history box exactly as before this feature existed. Always emitted —
 /// the widget self-gates on sign-in and history (it vanishes on its own).
-class LocalContinueHomeRow extends HomeRow {
+final class LocalContinueHomeRow extends HomeRow {
   const LocalContinueHomeRow();
 
   @override
@@ -30,7 +30,7 @@ class LocalContinueHomeRow extends HomeRow {
 
 /// A provider-defined browse row (AniList / MAL / TMDB / Simkl / CloudStream
 /// section). Wraps the section unchanged.
-class ProviderHomeRow extends HomeRow {
+final class ProviderHomeRow extends HomeRow {
   const ProviderHomeRow(this.section);
 
   final HomeSection section;
@@ -41,7 +41,7 @@ class ProviderHomeRow extends HomeRow {
 
 /// In-progress entries of the connected tracker — "continue on the tracker":
 /// watching/reading entries with progress, most recently updated first.
-class TrackerContinueHomeRow extends HomeRow {
+final class TrackerContinueHomeRow extends HomeRow {
   const TrackerContinueHomeRow({
     required this.items,
     required this.trackerName,
@@ -60,7 +60,7 @@ class TrackerContinueHomeRow extends HomeRow {
 /// Watching entries that have released episodes the user hasn't seen — new
 /// episodes waiting. Only exists for anime/video layouts (episodes are the
 /// unit); reading has no equivalent.
-class NewEpisodesHomeRow extends HomeRow {
+final class NewEpisodesHomeRow extends HomeRow {
   const NewEpisodesHomeRow({
     required this.items,
     required this.trackerName,
@@ -76,7 +76,7 @@ class NewEpisodesHomeRow extends HomeRow {
 /// One status bucket of the connected tracker's library (watching, planning,
 /// paused, dropped). The ids are status-based; the reading modes relabel them
 /// in the UI ("Reading", "Plan to read") without changing what's stored.
-class TrackerListHomeRow extends HomeRow {
+final class TrackerListHomeRow extends HomeRow {
   const TrackerListHomeRow({
     required this.status,
     required this.items,
@@ -97,7 +97,7 @@ class TrackerListHomeRow extends HomeRow {
 ///
 /// Carries no items — the rail fetches its own list, because the services
 /// available in a country are not a [HomeSection] and do not page.
-class StreamingServicesHomeRow extends HomeRow {
+final class StreamingServicesHomeRow extends HomeRow {
   const StreamingServicesHomeRow();
 
   @override

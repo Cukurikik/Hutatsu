@@ -14,7 +14,7 @@ import 'package:hutatsu/core/types/id_url_types.dart';
 ///   - getDetail(url, opts)
 ///   - getEpisodes(url, opts)
 ///   - getVideoSources(episodeUrl)   // returns playable streams
-abstract class BaseProvider {
+abstract interface class BaseProvider {
   SourceId get sourceId;
 
   /// Human-friendly label for the source picker / labelling. Falls back to

@@ -8,7 +8,7 @@ enum PersonSource { anilistCharacter, anilistStaff, tmdb }
 /// actor/staff (AniList), or a movie/TV person (TMDB). Carried on
 /// [CastMember] so a cast card can open the person's page, and used for links
 /// between pages (a character's voice actors, etc.). Runtime-only.
-class PersonRef extends Equatable {
+final class PersonRef extends Equatable {
   const PersonRef({
     required this.id,
     required this.source,
@@ -30,7 +30,7 @@ class PersonRef extends Equatable {
 }
 
 /// A fully-loaded person profile shown on the person page.
-class PersonProfile extends Equatable {
+final class PersonProfile extends Equatable {
   const PersonProfile({
     required this.name,
     this.nativeName,
@@ -72,7 +72,7 @@ class PersonProfile extends Equatable {
 
 /// One media entry on a person page (a role / appearance). Tapping opens the
 /// title in the active source (searched by [title], like the Relations tab).
-class PersonWork extends Equatable {
+final class PersonWork extends Equatable {
   const PersonWork({
     required this.title,
     this.romaji,

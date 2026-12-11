@@ -1126,7 +1126,7 @@ class JsProvider implements BaseProvider, ReadingProvider {
 
 /// Minimal contract the [ProviderRegistry] needs from a runtime host.
 /// Lets tests inject a no-op loader without spinning up native QuickJS.
-abstract class ProviderRuntimeLoader {
+abstract interface class ProviderRuntimeLoader {
   JsProvider? get(EntityId id);
 
   /// Loads [jsSource] into the runtime under [sourceId]. Returns `Future<void>`

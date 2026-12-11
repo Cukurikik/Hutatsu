@@ -11,7 +11,7 @@ import 'package:flutter/services.dart';
 ///
 /// [TvTextField] and the New search keyboard register one explicitly; any
 /// other focused [EditableText] is picked up generically by the bridge.
-abstract class TvKeyboardTarget {
+abstract interface class TvKeyboardTarget {
   /// The box (or its D-pad chrome) holds focus.
   bool get focused;
 

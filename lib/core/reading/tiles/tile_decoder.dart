@@ -73,7 +73,7 @@ class TileLru {
 /// its own sake: the widget's tile arithmetic is the part most likely to be
 /// wrong, and a fake standing in here is the only way to test it without a
 /// device.
-abstract class TileSource {
+abstract interface class TileSource {
   /// Whether this source can tile at all. Checked once when a page is built,
   /// so a device that cannot tile never paints an empty frame before falling
   /// back — asking per page, after a decode has already failed, is one black
