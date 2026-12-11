@@ -17,19 +17,16 @@ import 'package:dio/dio.dart';
 bool isOfflineError(Object? error) {
   if (error is SocketException) return true;
   if (error is DioException) {
-    switch (error.type) {
-      case DioExceptionType.connectionError:
-      case DioExceptionType.connectionTimeout:
-      case DioExceptionType.sendTimeout:
-      case DioExceptionType.receiveTimeout:
-        return true;
-      case DioExceptionType.unknown:
-        // Dio wraps the real cause here; a socket failure underneath is still
-        // a socket failure.
-        return error.error is SocketException;
-      default:
-        return false;
-    }
+    return switch (error.type) {
+      DioExceptionType.connectionError ||
+      DioExceptionType.connectionTimeout ||
+      DioExceptionType.sendTimeout ||
+      DioExceptionType.receiveTimeout => true,
+      // Dio wraps the real cause here; a socket failure underneath is still
+      // a socket failure.
+      DioExceptionType.unknown => error.error is SocketException,
+      _ => false,
+    };
   }
   // Providers wrap their own failures, so fall back to the message. Narrow on
   // purpose — matching loosely would label a source's own error as offline.

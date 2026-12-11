@@ -396,16 +396,10 @@ class CloudStreamProvider implements BaseProvider {
 
   /// True for CloudStream types that map to TMDB's `tv` namespace (series),
   /// false for movies — picks the right Simkl/TMDB lookup for [MediaDetail].
-  bool _csTypeIsTv(String? csType) {
-    switch (csType) {
-      case 'Movie':
-      case 'AnimeMovie':
-      case 'Torrent':
-        return false;
-      default:
-        return true; // TvSeries, Anime, OVA, Cartoon, AsianDrama, Documentary…
-    }
-  }
+  bool _csTypeIsTv(String? csType) => switch (csType) {
+    'Movie' || 'AnimeMovie' || 'Torrent' => false,
+    _ => true, // TvSeries, Anime, OVA, Cartoon, AsianDrama, Documentary…
+  };
 
   List<CastMember> _castFrom(dynamic raw) {
     if (raw is! List) return const [];

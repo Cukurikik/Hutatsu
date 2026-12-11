@@ -15,16 +15,11 @@ class PeopleService {
   static const String _tmdbBase = 'https://api.themoviedb.org/3';
   static const String _img = 'https://image.tmdb.org/t/p';
 
-  Future<PersonProfile?> load(PersonRef ref) {
-    switch (ref.source) {
-      case PersonSource.anilistCharacter:
-        return _character(ref.id);
-      case PersonSource.anilistStaff:
-        return _staff(ref.id);
-      case PersonSource.tmdb:
-        return _tmdbPerson(ref.id);
-    }
-  }
+  Future<PersonProfile?> load(PersonRef ref) => switch (ref.source) {
+    PersonSource.anilistCharacter => _character(ref.id),
+    PersonSource.anilistStaff => _staff(ref.id),
+    PersonSource.tmdb => _tmdbPerson(ref.id),
+  };
 
   // ── AniList ─────────────────────────────────────────────────────────────────
 

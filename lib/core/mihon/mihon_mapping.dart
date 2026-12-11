@@ -13,20 +13,13 @@ import 'package:hutatsu/core/types/id_url_types.dart';
 // the M4a report ("same constants as SAnime.status"). Duplicated rather than
 // shared per Decision 3 (see aniyomi_mapping.dart's twin of this function).
 
-MediaStatus _statusFromInt(int? v) {
-  switch (v) {
-    case 1:
-      return MediaStatus.ongoing;
-    case 2:
-      return MediaStatus.completed;
-    case 5:
-      return MediaStatus.cancelled;
-    case 6:
-      return MediaStatus.hiatus;
-    default:
-      return MediaStatus.unknown;
-  }
-}
+MediaStatus _statusFromInt(int? v) => switch (v) {
+  1 => MediaStatus.ongoing,
+  2 => MediaStatus.completed,
+  5 => MediaStatus.cancelled,
+  6 => MediaStatus.hiatus,
+  _ => MediaStatus.unknown,
+};
 
 /// Same as [_statusFromInt] but folds the "unknown" fallback to null —
 /// [MediaItem.status] uses null to mean "this source didn't say", so it stays

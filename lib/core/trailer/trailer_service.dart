@@ -32,22 +32,19 @@ class TrailerService {
     String? englishTitle,
     required ProviderType type,
     String? year,
-  }) async {
-    switch (type) {
-      case ProviderType.anime:
-        return _anilistTrailer(title: title, englishTitle: englishTitle);
-      case ProviderType.movie:
-        return _tmdbTrailer(
-          title: title,
-          englishTitle: englishTitle,
-          year: year,
-        );
-      case ProviderType.manga:
-      case ProviderType.novel:
-        // No trailer source for reading types.
-        return null;
-    }
-  }
+  }) async => switch (type) {
+    ProviderType.anime => _anilistTrailer(
+      title: title,
+      englishTitle: englishTitle,
+    ),
+    ProviderType.movie => _tmdbTrailer(
+      title: title,
+      englishTitle: englishTitle,
+      year: year,
+    ),
+    // No trailer source for reading types.
+    ProviderType.manga || ProviderType.novel => null,
+  };
 
   // ── Direct stream extraction (youtube_explode_dart) ───────────────────────
 

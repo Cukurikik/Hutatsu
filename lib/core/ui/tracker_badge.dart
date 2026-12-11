@@ -14,25 +14,23 @@ class TrackerBadge extends StatelessWidget {
   final String name;
   final double size;
 
-  ({Color bg, String label, double scale}) get _brand {
-    switch (name.toLowerCase()) {
-      // AniList's blue, from its own branding.
-      case 'anilist':
-        return (bg: const Color(0xFF02A9FF), label: 'AL', scale: 0.36);
-      // MAL's navy.
-      case 'myanimelist':
-      case 'mal':
-        return (bg: const Color(0xFF2E51A2), label: 'MAL', scale: 0.28);
-      case 'simkl':
-        return (bg: const Color(0xFF0B1622), label: 'SK', scale: 0.36);
-      default:
-        return (
+  ({Color bg, String label, double scale}) get _brand =>
+      switch (name.toLowerCase()) {
+        // AniList's blue, from its own branding.
+        'anilist' => (bg: const Color(0xFF02A9FF), label: 'AL', scale: 0.36),
+        // MAL's navy.
+        'myanimelist' || 'mal' => (
+          bg: const Color(0xFF2E51A2),
+          label: 'MAL',
+          scale: 0.28,
+        ),
+        'simkl' => (bg: const Color(0xFF0B1622), label: 'SK', scale: 0.36),
+        _ => (
           bg: const Color(0xFF3A3A3C),
           label: name.isEmpty ? '?' : name.characters.first.toUpperCase(),
           scale: 0.40,
-        );
-    }
-  }
+        ),
+      };
 
   @override
   Widget build(BuildContext context) {

@@ -268,20 +268,11 @@ class LnReaderProvider implements BaseProvider, ReadingProvider {
 /// LNReader's `NovelStatus` values (`@libs/novelStatus`) mapped onto the
 /// app's shared [MediaStatus] enum. Case-insensitive since plugins are not
 /// consistent about casing.
-MediaStatus _statusFromString(String? s) {
-  switch (s?.toLowerCase().trim()) {
-    case 'ongoing':
-      return MediaStatus.ongoing;
-    case 'completed':
-    case 'publishing finished':
-      return MediaStatus.completed;
-    case 'on hiatus':
-    case 'hiatus':
-      return MediaStatus.hiatus;
-    case 'cancelled':
-    case 'canceled':
-      return MediaStatus.cancelled;
-    default:
-      return MediaStatus.unknown;
-  }
-}
+MediaStatus _statusFromString(String? s) =>
+    switch (s?.toLowerCase().trim()) {
+      'ongoing' => MediaStatus.ongoing,
+      'completed' || 'publishing finished' => MediaStatus.completed,
+      'on hiatus' || 'hiatus' => MediaStatus.hiatus,
+      'cancelled' || 'canceled' => MediaStatus.cancelled,
+      _ => MediaStatus.unknown,
+    };

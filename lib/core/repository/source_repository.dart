@@ -741,32 +741,27 @@ class SourceRepository implements CatalogueRepository {
         );
       }
       final p = await _providerReady(EntityId(more.sourceId));
-      switch (more.kind) {
-        case 'ani_popular':
-          return p.popular(page: page);
-        case 'ani_latest':
-          return p is AniyomiProvider ? p.latest(page: page) : const [];
-        case 'mihon_popular':
-          return p.popular(page: page);
-        case 'mihon_latest':
-          return p is MihonProvider ? p.latest(page: page) : const [];
-        case 'lnr_popular':
-          return p.popular(page: page);
-        case 'mg_popular':
-          return p.popular(page: page);
-        case 'mg_latest':
-          return p is MangayomiProvider ? p.latest(page: page) : const [];
-        case 'cs_mainpage':
-          return (p is CloudStreamProvider && more.categoryId != null)
+      return switch (more.kind) {
+        'ani_popular' => p.popular(page: page),
+        'ani_latest' =>
+          p is AniyomiProvider ? p.latest(page: page) : const [],
+        'mihon_popular' => p.popular(page: page),
+        'mihon_latest' =>
+          p is MihonProvider ? p.latest(page: page) : const [],
+        'lnr_popular' => p.popular(page: page),
+        'mg_popular' => p.popular(page: page),
+        'mg_latest' =>
+          p is MangayomiProvider ? p.latest(page: page) : const [],
+        'cs_mainpage' =>
+          (p is CloudStreamProvider && more.categoryId != null)
               ? p.browseMainPage(more.categoryId!, page)
-              : const [];
-        case 'js_home':
-          return (p is JsProvider && more.categoryId != null)
+              : const [],
+        'js_home' =>
+          (p is JsProvider && more.categoryId != null)
               ? p.getHomePage(RowId(more.categoryId!), page)
-              : const [];
-        default:
-          return const [];
-      }
+              : const [],
+        _ => const [],
+      };
     } catch (_) {
       return const [];
     }

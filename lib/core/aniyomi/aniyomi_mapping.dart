@@ -9,20 +9,13 @@ import 'package:hutatsu/core/types/id_url_types.dart';
 //   0 = UNKNOWN, 1 = ONGOING, 2 = COMPLETED, 3 = LICENSED,
 //   4 = PUBLISHING_FINISHED, 5 = CANCELLED, 6 = ON_HIATUS
 
-MediaStatus _statusFromInt(int? v) {
-  switch (v) {
-    case 1:
-      return MediaStatus.ongoing;
-    case 2:
-      return MediaStatus.completed;
-    case 5:
-      return MediaStatus.cancelled;
-    case 6:
-      return MediaStatus.hiatus;
-    default:
-      return MediaStatus.unknown;
-  }
-}
+MediaStatus _statusFromInt(int? v) => switch (v) {
+  1 => MediaStatus.ongoing,
+  2 => MediaStatus.completed,
+  5 => MediaStatus.cancelled,
+  6 => MediaStatus.hiatus,
+  _ => MediaStatus.unknown,
+};
 
 /// Same as [_statusFromInt] but folds the "unknown" fallback to null —
 /// [MediaItem.status] uses null to mean "this source didn't say", so it stays

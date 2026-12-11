@@ -68,20 +68,16 @@ bool canCastSubtitle(Subtitle s) {
 /// - [hls]     → `application/x-mpegURL`
 /// - [mp4]     → `video/mp4`
 /// - [unknown] → sniffs by URL extension (`.m3u8` → HLS, otherwise MP4)
-String castMimeFor(SourceContainer c, WebUrl url) {
-  switch (c) {
-    case SourceContainer.hls:
-      return 'application/x-mpegURL';
-    case SourceContainer.mp4:
-    case SourceContainer.torrent: // can't cast a torrent stream; treat as mp4
-      return 'video/mp4';
-    case SourceContainer.unknown:
-      // Strip query string before checking extension.
-      final path = Uri.tryParse(url)?.path ?? url;
-      if (path.contains('.m3u8')) return 'application/x-mpegURL';
-      return 'video/mp4';
-  }
-}
+String castMimeFor(SourceContainer c, WebUrl url) => switch (c) {
+  SourceContainer.hls => 'application/x-mpegURL',
+  // Can't cast a torrent stream; treat as mp4.
+  SourceContainer.mp4 || SourceContainer.torrent => 'video/mp4',
+  // Strip query string before checking extension.
+  SourceContainer.unknown =>
+    (Uri.tryParse(url)?.path ?? url).contains('.m3u8')
+        ? 'application/x-mpegURL'
+        : 'video/mp4',
+};
 
 // ---------------------------------------------------------------------------
 // CastController
@@ -158,19 +154,12 @@ class CastController extends ChangeNotifier {
     final prevError = loadError;
 
     final stateStr = map['state'] as String?;
-    switch (stateStr) {
-      case 'available':
-        state = CastState.available;
-        break;
-      case 'connecting':
-        state = CastState.connecting;
-        break;
-      case 'connected':
-        state = CastState.connected;
-        break;
-      default:
-        state = CastState.unavailable;
-    }
+    state = switch (stateStr) {
+      'available' => CastState.available,
+      'connecting' => CastState.connecting,
+      'connected' => CastState.connected,
+      _ => CastState.unavailable,
+    };
 
     deviceName = map['device'] as String?;
     final posMs = (map['positionMs'] as num?)?.toInt() ?? 0;

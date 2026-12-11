@@ -479,14 +479,12 @@ class CastProxyServer {
     // CAF defaults to MPEG-TS. fMP4 without an explicit hint is the usual
     // "title + spinner for 2s → Invalid Request / 2001" failure on Shield.
     void apply(CastHlsContainer c) {
-      switch (c) {
-        case CastHlsContainer.fmp4:
-          lastHlsSegmentFormat = 'fmp4';
-          lastHlsVideoSegmentFormat = 'fmp4';
-        case CastHlsContainer.ts:
-          lastHlsSegmentFormat = 'ts';
-          lastHlsVideoSegmentFormat = 'mpeg2_ts';
-      }
+      final (segmentFormat, videoSegmentFormat) = switch (c) {
+        CastHlsContainer.fmp4 => ('fmp4', 'fmp4'),
+        CastHlsContainer.ts => ('ts', 'mpeg2_ts'),
+      };
+      lastHlsSegmentFormat = segmentFormat;
+      lastHlsVideoSegmentFormat = videoSegmentFormat;
     }
 
     try {

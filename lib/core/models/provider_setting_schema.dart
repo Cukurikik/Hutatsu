@@ -42,17 +42,13 @@ final class ProviderSettingSchema {
 
   static ProviderSettingType? _parseType(dynamic raw) {
     if (raw is! String) return null;
-    switch (raw) {
-      case 'bool':
-        return ProviderSettingType.bool_;
-      case 'enum':
-        return ProviderSettingType.enum_;
-      case 'multiEnum':
-        return ProviderSettingType.multiEnum;
-      case 'text':
-        return ProviderSettingType.text;
-    }
-    return null;
+    return switch (raw) {
+      'bool' => ProviderSettingType.bool_,
+      'enum' => ProviderSettingType.enum_,
+      'multiEnum' => ProviderSettingType.multiEnum,
+      'text' => ProviderSettingType.text,
+      _ => null,
+    };
   }
 
   /// Tolerant parser. Returns null for any entry that's missing

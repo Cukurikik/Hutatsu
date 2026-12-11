@@ -322,23 +322,16 @@ class TvKeyboardBridge {
   }
 
   /// Wire name of the phone's return key; unsupported actions become 'done'.
-  static String _action(TextInputAction? action, bool multiline) {
-    switch (action ??
-        (multiline ? TextInputAction.newline : TextInputAction.done)) {
-      case TextInputAction.search:
-        return 'search';
-      case TextInputAction.go:
-        return 'go';
-      case TextInputAction.next:
-        return 'next';
-      case TextInputAction.send:
-        return 'send';
-      case TextInputAction.newline:
-        return 'newline';
-      default:
-        return 'done';
-    }
-  }
+  static String _action(TextInputAction? action, bool multiline) =>
+      switch (action ??
+          (multiline ? TextInputAction.newline : TextInputAction.done)) {
+        TextInputAction.search => 'search',
+        TextInputAction.go => 'go',
+        TextInputAction.next => 'next',
+        TextInputAction.send => 'send',
+        TextInputAction.newline => 'newline',
+        _ => 'done',
+      };
 
   /// Wire name of the phone keyboard layout: number, email, url or text.
   static String _type(TextInputType? type) {

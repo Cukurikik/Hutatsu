@@ -77,26 +77,16 @@ class LocaleController {
   }
 
   /// Parse a stored BCP-47-ish tag into a [Locale].
-  static Locale localeFromTag(String storedTag) {
-    switch (storedTag) {
-      case 'zh_CN':
-      case 'zh-CN':
-      case 'zh_Hans':
-      case 'zh-Hans':
-        return const Locale('zh');
-      case 'zh_TW':
-      case 'zh-TW':
-      case 'zh_Hant':
-      case 'zh-Hant':
-        return const Locale.fromSubtags(languageCode: 'zh', countryCode: 'TW');
-      default:
-        final parts = storedTag.split(RegExp('[-_]'));
-        if (parts.length >= 2 && parts[1].isNotEmpty) {
-          return Locale(parts[0], parts[1]);
-        }
-        return Locale(parts.first);
-    }
-  }
+  static Locale localeFromTag(String storedTag) => switch (storedTag) {
+    'zh_CN' || 'zh-CN' || 'zh_Hans' || 'zh-Hans' => const Locale('zh'),
+    'zh_TW' || 'zh-TW' || 'zh_Hant' || 'zh-Hant' =>
+      const Locale.fromSubtags(languageCode: 'zh', countryCode: 'TW'),
+    _ => switch (storedTag.split(RegExp('[-_]'))) {
+      [final first, final second, ...] when second.isNotEmpty =>
+        Locale(first, second),
+      final parts => Locale(parts.first),
+    },
+  };
 
   /// Native name for whatever [resolveAppLocale] would pick for [device].
   static String nativeNameForDevice(Locale device) {

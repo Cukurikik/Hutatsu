@@ -55,51 +55,47 @@ class _TvPlaybackLoadErrorDialog extends StatelessWidget {
     final l10n = context.l10n;
     final mode = failure.mode ?? ContentMode.anime;
 
-    late final String title;
-    late final String body;
-    late final String primaryLabel;
-    late final VoidCallback onPrimary;
     final showCancel =
         failure.kind == TvPlaybackLoadFailureKind.noSourcesInstalled;
 
-    switch (failure.kind) {
-      case TvPlaybackLoadFailureKind.noSourcesInstalled:
-        title = l10n.noModeSourcesYet(contentModeLabel(l10n, mode));
-        body = l10n.addSourceFromProvidersHint(
-          contentModeContentNoun(l10n, mode),
-        );
-        primaryLabel = l10n.browseSources;
-        onPrimary = () {
+    final (title, body, primaryLabel, onPrimary) = switch (failure.kind) {
+      TvPlaybackLoadFailureKind.noSourcesInstalled => (
+        l10n.noModeSourcesYet(contentModeLabel(l10n, mode)),
+        l10n.addSourceFromProvidersHint(contentModeContentNoun(l10n, mode)),
+        l10n.browseSources,
+        () {
           Navigator.pop(context);
           Navigator.of(context).pushNamed<void>(AppRoutes.providersHub);
-        };
-      case TvPlaybackLoadFailureKind.noSourceMatch:
-        // When a source never actually answered, "none of them have this" is a
-        // verdict we haven't earned — say what happened instead.
-        title = failure.detail == null
+        },
+      ),
+      // When a source never actually answered, "none of them have this" is a
+      // verdict we haven't earned — say what happened instead.
+      TvPlaybackLoadFailureKind.noSourceMatch => (
+        failure.detail == null
             ? l10n.checkedTopSources
-            : "Couldn't check every source";
-        body =
-            failure.detail ??
+            : "Couldn't check every source",
+        failure.detail ??
             'None of your installed sources have this title. Try another source '
-                'from the detail screen, or install more in Providers.';
-        primaryLabel = l10n.ok;
-        onPrimary = () => Navigator.pop(context);
-      case TvPlaybackLoadFailureKind.episodeNotAvailable:
-        title = failure.detail == null
+                'from the detail screen, or install more in Providers.',
+        l10n.ok,
+        () => Navigator.pop(context),
+      ),
+      TvPlaybackLoadFailureKind.episodeNotAvailable => (
+        failure.detail == null
             ? "Couldn't load this episode"
-            : "Couldn't check every source";
-        body = failure.detail ?? l10n.noSourcesFoundForThisEpisode;
-        primaryLabel = l10n.ok;
-        onPrimary = () => Navigator.pop(context);
-      case TvPlaybackLoadFailureKind.generic:
-        title = "Couldn't load this episode";
-        body =
-            'There was an issue loading this content. If this continues, '
-            'try changing sources.';
-        primaryLabel = l10n.ok;
-        onPrimary = () => Navigator.pop(context);
-    }
+            : "Couldn't check every source",
+        failure.detail ?? l10n.noSourcesFoundForThisEpisode,
+        l10n.ok,
+        () => Navigator.pop(context),
+      ),
+      TvPlaybackLoadFailureKind.generic => (
+        "Couldn't load this episode",
+        'There was an issue loading this content. If this continues, '
+            'try changing sources.',
+        l10n.ok,
+        () => Navigator.pop(context),
+      ),
+    };
 
     return TvAlertDialog(
       title: title,
