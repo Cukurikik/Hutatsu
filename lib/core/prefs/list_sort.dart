@@ -9,35 +9,57 @@ import '../../features/home/cubit/my_list_cubit.dart';
 /// nothing. [optionsFor] is the source of truth for what a given list shows.
 enum ListSort {
   /// Alphabetical.
-  title,
+  title(
+    label: 'Title',
+    ascendingLabel: 'A → Z',
+    descendingLabel: 'Z → A',
+  ),
 
   /// The order titles were saved in. Free: the local store already returns
   /// items in insertion order, so this is today's behaviour with a name.
-  added,
+  added(
+    label: 'Recently added',
+    ascendingLabel: 'Oldest first',
+    descendingLabel: 'Newest first',
+  ),
 
   /// The user's score on a tracker. Tracker lists only.
-  score,
+  score(
+    label: 'Score',
+    ascendingLabel: 'Low → High',
+    descendingLabel: 'High → Low',
+  ),
 
   /// When the tracker last changed the entry. Tracker lists only — the own
   /// list keeps no such timestamp.
-  updated,
+  updated(
+    label: 'Last updated',
+    ascendingLabel: 'Oldest first',
+    descendingLabel: 'Recent first',
+  );
+
+  const ListSort({
+    required this.label,
+    required this.ascendingLabel,
+    required this.descendingLabel,
+  });
+
+  /// Label, worded for the field rather than a generic ascending/descending.
+  final String label;
+
+  /// Direction label when not descending (e.g. "A → Z" for [title]).
+  final String ascendingLabel;
+
+  /// Direction label when descending (e.g. "Z → A" for [title]).
+  final String descendingLabel;
 }
 
 /// Labels, worded for the field rather than a generic ascending/descending —
 /// "Z → A" reads better than "descending" on a title.
-String listSortLabel(ListSort s) => switch (s) {
-  ListSort.title => 'Title',
-  ListSort.added => 'Recently added',
-  ListSort.score => 'Score',
-  ListSort.updated => 'Last updated',
-};
+String listSortLabel(ListSort s) => s.label;
 
-String listSortDirectionLabel(ListSort s, bool desc) => switch (s) {
-  ListSort.title => desc ? 'Z → A' : 'A → Z',
-  ListSort.added => desc ? 'Newest first' : 'Oldest first',
-  ListSort.score => desc ? 'High → Low' : 'Low → High',
-  ListSort.updated => desc ? 'Recent first' : 'Oldest first',
-};
+String listSortDirectionLabel(ListSort s, bool desc) =>
+    desc ? s.descendingLabel : s.ascendingLabel;
 
 /// What a given list can honestly sort by.
 List<ListSort> optionsFor({required bool isMyList}) => isMyList

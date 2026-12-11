@@ -143,11 +143,47 @@ class MetaFilters {
   }
 }
 
-enum MetaSeason { winter, spring, summer, fall }
+enum MetaSeason {
+  winter('Winter'),
+  spring('Spring'),
+  summer('Summer'),
+  fall('Fall');
 
-enum MetaFormat { tv, movie, ova, special, manga, novel, oneShot }
+  const MetaSeason(this.label);
 
-enum MetaStatus { releasing, finished, notYetReleased, cancelled }
+  final String label;
+}
+
+enum MetaFormat {
+  tv(label: 'TV', anilist: 'TV'),
+  movie(label: 'Movie', anilist: 'MOVIE'),
+  ova(label: 'OVA', anilist: 'OVA'),
+  special(label: 'Special', anilist: 'SPECIAL'),
+  manga(label: 'Manga', anilist: 'MANGA'),
+  novel(label: 'Novel', anilist: 'NOVEL'),
+  oneShot(label: 'One shot', anilist: 'ONE_SHOT');
+
+  const MetaFormat({required this.label, required this.anilist});
+
+  final String label;
+
+  /// AniList `MediaFormat` value.
+  final String anilist;
+}
+
+enum MetaStatus {
+  releasing(label: 'Airing', anilist: 'RELEASING'),
+  finished(label: 'Finished', anilist: 'FINISHED'),
+  notYetReleased(label: 'Upcoming', anilist: 'NOT_YET_RELEASED'),
+  cancelled(label: 'Cancelled', anilist: 'CANCELLED');
+
+  const MetaStatus({required this.label, required this.anilist});
+
+  final String label;
+
+  /// AniList `MediaStatus` value.
+  final String anilist;
+}
 
 enum MetaSort { popularity, score, trending, newest, title }
 

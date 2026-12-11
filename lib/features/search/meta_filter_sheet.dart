@@ -496,27 +496,9 @@ class _MetaFilterSheetState extends State<_MetaFilterSheet> {
     MetaSort.title => c.l10n.sortTitle,
   };
 
-  static String _seasonLabel(MetaSeason s) => switch (s) {
-    MetaSeason.winter => 'Winter',
-    MetaSeason.spring => 'Spring',
-    MetaSeason.summer => 'Summer',
-    MetaSeason.fall => 'Fall',
-  };
+  static String _seasonLabel(MetaSeason s) => s.label;
 
-  static String _formatLabel(MetaFormat f) => switch (f) {
-    MetaFormat.tv => 'TV',
-    MetaFormat.movie => 'Movie',
-    MetaFormat.ova => 'OVA',
-    MetaFormat.special => 'Special',
-    MetaFormat.manga => 'Manga',
-    MetaFormat.novel => 'Novel',
-    MetaFormat.oneShot => 'One shot',
-  };
+  static String _formatLabel(MetaFormat f) => f.label;
 
-  static String _statusLabel(MetaStatus s) => switch (s) {
-    MetaStatus.releasing => 'Airing',
-    MetaStatus.finished => 'Finished',
-    MetaStatus.notYetReleased => 'Upcoming',
-    MetaStatus.cancelled => 'Cancelled',
-  };
+  static String _statusLabel(MetaStatus s) => s.label;
 }

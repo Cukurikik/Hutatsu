@@ -295,24 +295,9 @@ class AniListCatalogue implements AnimeCatalogue {
     return _items(await _gql(full, vars), kind);
   }
 
-  static String? _alFormat(MetaFormat? f) => switch (f) {
-    null => null,
-    MetaFormat.tv => 'TV',
-    MetaFormat.movie => 'MOVIE',
-    MetaFormat.ova => 'OVA',
-    MetaFormat.special => 'SPECIAL',
-    MetaFormat.manga => 'MANGA',
-    MetaFormat.novel => 'NOVEL',
-    MetaFormat.oneShot => 'ONE_SHOT',
-  };
+  static String? _alFormat(MetaFormat? f) => f?.anilist;
 
-  static String? _alStatus(MetaStatus? s) => switch (s) {
-    null => null,
-    MetaStatus.releasing => 'RELEASING',
-    MetaStatus.finished => 'FINISHED',
-    MetaStatus.notYetReleased => 'NOT_YET_RELEASED',
-    MetaStatus.cancelled => 'CANCELLED',
-  };
+  static String? _alStatus(MetaStatus? s) => s?.anilist;
 
   static String _alSort(MetaSort s) => switch (s) {
     MetaSort.popularity => 'POPULARITY_DESC',

@@ -503,28 +503,10 @@ String metaSortLabel(BuildContext c, MetaSort s) => switch (s) {
 };
 
 /// Label for an anime season.
-String metaSeasonLabel(MetaSeason s) => switch (s) {
-  MetaSeason.winter => 'Winter',
-  MetaSeason.spring => 'Spring',
-  MetaSeason.summer => 'Summer',
-  MetaSeason.fall => 'Fall',
-};
+String metaSeasonLabel(MetaSeason s) => s.label;
 
 /// Label for a format.
-String metaFormatLabel(MetaFormat f) => switch (f) {
-  MetaFormat.tv => 'TV',
-  MetaFormat.movie => 'Movie',
-  MetaFormat.ova => 'OVA',
-  MetaFormat.special => 'Special',
-  MetaFormat.manga => 'Manga',
-  MetaFormat.novel => 'Novel',
-  MetaFormat.oneShot => 'One shot',
-};
+String metaFormatLabel(MetaFormat f) => f.label;
 
 /// Label for a release status.
-String metaStatusLabel(MetaStatus s) => switch (s) {
-  MetaStatus.releasing => 'Airing',
-  MetaStatus.finished => 'Finished',
-  MetaStatus.notYetReleased => 'Upcoming',
-  MetaStatus.cancelled => 'Cancelled',
-};
+String metaStatusLabel(MetaStatus s) => s.label;
