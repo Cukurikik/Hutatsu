@@ -13,6 +13,7 @@ import 'package:hutatsu/core/repository/source_repository.dart';
 import 'package:hutatsu/core/search/title_suggestion_service.dart';
 import 'package:hutatsu/features/search/bloc/search_bloc.dart';
 import 'package:hutatsu/features/search/bloc/search_state.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Fake prefs whose sortName is fixed at construction — models whatever an
 /// older build already wrote to the Hive box before this run starts.
@@ -72,7 +73,7 @@ class _FakeSuggestions extends TitleSuggestionService {
 /// only restores state from prefs.
 class _FakeRepo implements SourceRepository {
   @override
-  List<({String id, String name})> get pickableSources => loadedSources;
+  List<({EntityId id, String name})> get pickableSources => loadedSources;
 
   @override
   dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();

@@ -13,9 +13,10 @@ import 'package:hutatsu/core/models/provider_info.dart';
 import 'package:hutatsu/core/zmode/metadata_filters.dart';
 import 'package:hutatsu/core/zmode/video_catalogue.dart';
 import 'package:hutatsu/core/zmode/zmode_ids.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 class _Video implements VideoCatalogue {
-  String? lastRowId;
+  RowId? lastRowId;
   int? lastPage;
 
   @override
@@ -28,7 +29,7 @@ class _Video implements VideoCatalogue {
   Future<MediaDetail> detail(ZCanonical c) async => MediaDetail(
     id: c.id,
     title: 'x',
-    url: ZmodeIds.showUrl(c),
+    url: WebUrl(ZmodeIds.showUrl(c)),
     type: ProviderType.movie,
     sourceId: ZmodeIds.sourceId,
   );
@@ -44,14 +45,14 @@ class _Video implements VideoCatalogue {
   }) async => const [];
 
   @override
-  Future<List<MediaItem>> browseRow(String rowId, int page) async {
+  Future<List<MediaItem>> browseRow(RowId rowId, int page) async {
     lastRowId = rowId;
     lastPage = page;
     return [
       MediaItem(
-        id: 'm$page',
+        id: EntityId('m$page'),
         title: 'page $page',
-        url: 'zm://m/$page',
+        url: WebUrl('zm://m/$page'),
         type: ProviderType.movie,
         sourceId: ZmodeIds.sourceId,
       ),
@@ -81,7 +82,7 @@ void main() {
       more: BrowseMore(
         sourceId: ZmodeIds.sourceId,
         kind: 'zm_video',
-        categoryId: '/movie/popular',
+        categoryId: CategoryId('/movie/popular'),
       ),
     );
 
@@ -90,7 +91,7 @@ void main() {
     // URL, and a sourceId is never one.
     expect(s.more!.sourceId, ZmodeIds.sourceId,
         reason: 'See all routes on this to pick the right repository');
-    expect(ZmodeIds.isZ(s.more!.sourceId), isFalse,
+    expect(ZmodeIds.isZ(WebUrl(s.more!.sourceId)), isFalse,
         reason: 'guards the mistake this test caught');
     expect(s.more!.categoryId, '/movie/popular');
   });
@@ -98,7 +99,7 @@ void main() {
   test('the catalogue is asked for the page the grid asked for', () async {
     final v = _Video();
 
-    final page2 = await v.browseRow('/movie/popular', 2);
+    final page2 = await v.browseRow(RowId('/movie/popular'), 2);
 
     expect(v.lastRowId, '/movie/popular');
     expect(v.lastPage, 2, reason: 'page 1 is what home() already showed');
@@ -111,7 +112,7 @@ void main() {
     const unknown = BrowseMore(
       sourceId: ZmodeIds.sourceId,
       kind: 'zm_something_else',
-      categoryId: 'x',
+      categoryId: CategoryId('x'),
     );
     expect(unknown.kind.startsWith('zm_'), isTrue);
     expect(

@@ -17,6 +17,7 @@ import '../../l10n/l10n.dart';
 import '../home/home_screen_tv.dart';
 import 'cubit/browse_source_cubit.dart';
 import 'package:hutatsu/core/routing/app_routes.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// TV layout for browsing one installed source's catalogue.
 class BrowseSourceScreenTv extends StatelessWidget {
@@ -26,7 +27,7 @@ class BrowseSourceScreenTv extends StatelessWidget {
     required this.title,
   });
 
-  final String sourceId;
+  final SourceId sourceId;
   final String title;
 
   @override
@@ -44,7 +45,7 @@ class _BrowseSourceScreenTvView extends StatefulWidget {
     required this.title,
   });
 
-  final String sourceId;
+  final SourceId sourceId;
   final String title;
 
   @override

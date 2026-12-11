@@ -10,6 +10,7 @@ import 'package:supabase_flutter/supabase_flutter.dart'
 
 import '../../core/supabase/auth_user.dart';
 import '../../core/supabase/supabase_service.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 enum AuthStatus { unknown, authenticated, unauthenticated }
 
@@ -27,7 +28,7 @@ class AuthState extends Equatable {
 
   final AuthStatus status;
   final AuthUser? user;
-  final String? avatarUrl;
+  final ImageUrl? avatarUrl;
   final bool busy; // an auth action (login/signup/upload) is in flight
 
   /// We show the user as logged-in (from cache) but the Supabase client has no
@@ -51,7 +52,7 @@ class AuthState extends Equatable {
   }) => AuthState(
     status: status ?? this.status,
     user: user != null ? user() : this.user,
-    avatarUrl: avatarUrl != null ? avatarUrl() : this.avatarUrl,
+    avatarUrl: ImageUrl.fromNullable(avatarUrl != null ? avatarUrl() : this.avatarUrl),
     busy: busy ?? this.busy,
     error: error != null ? error() : this.error,
     needsReconnect: needsReconnect ?? this.needsReconnect,
@@ -206,7 +207,7 @@ class AuthCubit extends Cubit<AuthState> {
     if (path == null || path.isEmpty) return null;
     final url = _sb.avatarUrl(path);
     if (_deadAvatars.contains(url)) return null;
-    unawaited(_verifyAvatar(url));
+    unawaited(_verifyAvatar(WebUrl(url)));
     return url;
   }
 
@@ -216,7 +217,7 @@ class AuthCubit extends Cubit<AuthState> {
   /// Only a 4xx counts. A timeout or a dead network says nothing about the
   /// file — treating those as gone would hide a perfectly good avatar from
   /// anyone who opened the app on a bad connection.
-  Future<void> _verifyAvatar(String url) async {
+  Future<void> _verifyAvatar(WebUrl url) async {
     if (!_checkedAvatars.add(url)) return;
     final client = HttpClient()
       ..connectionTimeout = const Duration(seconds: 10);
@@ -226,7 +227,7 @@ class AuthCubit extends Cubit<AuthState> {
       await res.drain<void>();
       if (res.statusCode >= 400 && res.statusCode < 500) {
         _deadAvatars.add(url);
-        if (!isClosed && state.avatarUrl == url) {
+        if (!isClosed && state.avatarUrl == ImageUrl(url)) {
           emit(state.copyWith(avatarUrl: () => null));
         }
       }

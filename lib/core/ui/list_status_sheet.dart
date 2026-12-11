@@ -23,6 +23,7 @@ import '../theme/app_text.dart';
 import '../tracker/tracker.dart';
 import '../tracker/tracker_hub.dart';
 import '../../features/auth/auth_cubit.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Sentinel popped by [ListStatusSheet] for the "Remove from list" row.
 const String _kRemove = '__remove__';
@@ -50,10 +51,10 @@ const String _kSeries = '__series__';
 Future<void> showListStatusSheet(
   BuildContext context, {
   required MediaItem item,
-  int? malId,
-  int? tmdbId,
+  MalId? malId,
+  TmdbId? tmdbId,
   bool tmdbIsTv = false,
-  String? imdbId,
+  ImdbId? imdbId,
   VoidCallback? onChanged,
   Future<void> Function(MediaItem item, Future<void> Function() commit)?
   onRemove,
@@ -168,10 +169,10 @@ Future<void> showListStatusSheet(
 Future<void> _syncToTrackers(
   MediaItem item,
   WatchStatus? status,
-  int? malId,
-  int? tmdbId,
+  MalId? malId,
+  TmdbId? tmdbId,
   bool tmdbIsTv,
-  String? imdbId,
+  ImdbId? imdbId,
   bool isAnime, {
   required bool reading,
   bool remove = false,

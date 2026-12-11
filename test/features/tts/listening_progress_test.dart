@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
 import 'package:hutatsu/core/reading/read_store.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 void main() {
   test(
@@ -19,23 +20,23 @@ void main() {
       await ReadStore.init();
       final store = ReadStore();
 
-      await store.save('source', 'novel', 'chapter', pos: 130, total: 1000);
-      expect(store.sentenceIndex('source', 'novel', 'chapter'), isNull);
+      await store.save(SourceId('source'), ShowId('novel'), ChapterId('chapter'), pos: 130, total: 1000);
+      expect(store.sentenceIndex(SourceId('source'), ShowId('novel'), ChapterId('chapter')), isNull);
       await store.save(
-        'source',
-        'novel',
-        'chapter',
+        SourceId('source'),
+        ShowId('novel'),
+        ChapterId('chapter'),
         pos: 250,
         total: 1000,
         sentenceIndex: 8,
       );
-      await store.setRead('source', 'novel', 'chapter', read: true);
-      await store.save('source', 'novel', 'chapter', pos: 300, total: 1000);
-      expect(store.sentenceIndex('source', 'novel', 'chapter'), 8);
-      expect(store.get('source', 'novel', 'chapter')?.pos, 300);
-      expect(store.finished('source', 'novel', 'chapter'), isTrue);
-      await store.setRead('source', 'novel', 'chapter', read: false);
-      expect(store.sentenceIndex('source', 'novel', 'chapter'), isNull);
+      await store.setRead(SourceId('source'), ShowId('novel'), ChapterId('chapter'), read: true);
+      await store.save(SourceId('source'), ShowId('novel'), ChapterId('chapter'), pos: 300, total: 1000);
+      expect(store.sentenceIndex(SourceId('source'), ShowId('novel'), ChapterId('chapter')), 8);
+      expect(store.get(SourceId('source'), ShowId('novel'), ChapterId('chapter'))?.pos, 300);
+      expect(store.finished(SourceId('source'), ShowId('novel'), ChapterId('chapter')), isTrue);
+      await store.setRead(SourceId('source'), ShowId('novel'), ChapterId('chapter'), read: false);
+      expect(store.sentenceIndex(SourceId('source'), ShowId('novel'), ChapterId('chapter')), isNull);
     },
   );
 }

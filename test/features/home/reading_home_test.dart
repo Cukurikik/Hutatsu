@@ -56,6 +56,7 @@ import 'package:hutatsu/features/home/my_list_screen.dart';
 import 'package:hutatsu/features/home/library_tabs.dart';
 import 'package:hutatsu/features/reader/manga_reader_screen.dart';
 import 'package:hutatsu/features/reader/novel_reader_screen.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 // ── Shared fakes ─────────────────────────────────────────────────────────────
 
@@ -120,12 +121,12 @@ class _CountingCategoryStore implements CategoryStore {
   @override
   final revision = ValueNotifier<int>(0);
   @override
-  String get profileId => 'profile';
+  ProfileId get profileId => ProfileId('profile');
   int reads = 0;
   bool member = true;
   @override
   List<ListCategory> all() => const [
-    ListCategory(id: 'cat', name: 'Favorites', position: 0, kind: 'anime'),
+    ListCategory(id: EntityId('cat'), name: 'Favorites', position: 0, kind: 'anime'),
   ];
   @override
   Set<String> categoriesOf(MediaItem item) {
@@ -134,7 +135,7 @@ class _CountingCategoryStore implements CategoryStore {
   }
 
   @override
-  bool isIn(MediaItem item, String id) => member && id == 'cat';
+  bool isIn(MediaItem item, CategoryId id) => member && id == 'cat';
   @override
   noSuchMethod(Invocation i) => super.noSuchMethod(i);
 }
@@ -177,17 +178,17 @@ void main() {
         HistoryEntry? resumed;
         HistoryEntry? longPressed;
         final entry = HistoryEntry(
-          sourceId: 'src',
-          showId: 'show1',
-          showTitle: 'Anime Show',
-          cover: 'https://example.com/cover.jpg',
+          sourceId: SourceId('src'),
+          showId: SourceId('show1'),
+          showTitle: SourceId('Anime Show'),
+          cover: ImageUrl('https://example.com/cover.jpg'),
           coverHeaders: const {'x-h': '1'},
-          thumbnail: 'https://example.com/thumb.jpg',
-          showUrl: '/show1',
-          category: 'sub',
-          episodeId: 'e1',
+          thumbnail: ImageUrl('https://example.com/thumb.jpg'),
+          showUrl: SourceId('/show1'),
+          category: SourceId('sub'),
+          episodeId: SourceId('e1'),
           episodeNumber: 3,
-          episodeUrl: '/e1',
+          episodeUrl: SourceId('/e1'),
           position: const Duration(minutes: 6),
           duration: const Duration(minutes: 24),
           updatedAt: 1,
@@ -239,15 +240,15 @@ void main() {
       'no episode thumbnail',
       (tester) async {
         final entry = HistoryEntry(
-          sourceId: 'src',
-          showId: 'show1',
-          showTitle: 'Anime Show',
-          cover: 'https://example.com/cover.jpg',
-          showUrl: '/show1',
-          category: 'sub',
-          episodeId: 'e1',
+          sourceId: SourceId('src'),
+          showId: SourceId('show1'),
+          showTitle: SourceId('Anime Show'),
+          cover: ImageUrl('https://example.com/cover.jpg'),
+          showUrl: SourceId('/show1'),
+          category: SourceId('sub'),
+          episodeId: SourceId('e1'),
           episodeNumber: null,
-          episodeUrl: '/e1',
+          episodeUrl: SourceId('/e1'),
           position: Duration.zero,
           duration: const Duration(minutes: 24),
           updatedAt: 1,
@@ -315,12 +316,12 @@ void main() {
                 ContinueReadingRow(
                   history: [
                     ReadEntry(
-                      sourceId: 'src',
-                      showId: 'show2',
-                      title: 'Novel Title',
-                      chapterId: 'c5',
+                      sourceId: SourceId('src'),
+                      showId: SourceId('show2'),
+                      title: SourceId('Novel Title'),
+                      chapterId: SourceId('c5'),
                       chapterNumber: 5,
-                      chapterUrl: '/c5',
+                      chapterUrl: SourceId('/c5'),
                       pos: 3,
                       total: 20,
                       updatedMs: 1,
@@ -457,14 +458,14 @@ void main() {
       await tester.runAsync(
         () => sl<WatchHistory>().save(
           HistoryEntry(
-            sourceId: 'src',
-            showId: 'show1',
-            showTitle: 'Anime Show',
-            showUrl: '/show1',
-            category: 'sub',
-            episodeId: 'e1',
+            sourceId: SourceId('src'),
+            showId: SourceId('show1'),
+            showTitle: SourceId('Anime Show'),
+            showUrl: SourceId('/show1'),
+            category: SourceId('sub'),
+            episodeId: SourceId('e1'),
             episodeNumber: 1,
-            episodeUrl: '/e1',
+            episodeUrl: SourceId('/e1'),
             position: const Duration(minutes: 1),
             duration: const Duration(minutes: 24),
             updatedAt: 1,
@@ -525,12 +526,12 @@ void main() {
         await tester.runAsync(() async {
           await history.save(
             ReadEntry(
-              sourceId: 'src',
-              showId: 'manga',
-              title: 'Manga Title',
-              chapterId: 'm1',
+              sourceId: SourceId('src'),
+              showId: SourceId('manga'),
+              title: SourceId('Manga Title'),
+              chapterId: SourceId('m1'),
               chapterNumber: 1,
-              chapterUrl: '/m1',
+              chapterUrl: SourceId('/m1'),
               pos: 1,
               total: 20,
               updatedMs: 1,
@@ -539,12 +540,12 @@ void main() {
           );
           await history.save(
             ReadEntry(
-              sourceId: 'src',
-              showId: 'novel',
-              title: 'Novel Title',
-              chapterId: 'n1',
+              sourceId: SourceId('src'),
+              showId: SourceId('novel'),
+              title: SourceId('Novel Title'),
+              chapterId: SourceId('n1'),
               chapterNumber: 1,
-              chapterUrl: '/n1',
+              chapterUrl: SourceId('/n1'),
               pos: 1,
               total: 20,
               updatedMs: 2,
@@ -599,32 +600,32 @@ void main() {
 
   group('MyListScreen mode filter', () {
     const animeItem = MediaItem(
-      id: 'a1',
+      id: EntityId('a1'),
       title: 'Anime Show',
-      url: '/a1',
+      url: WebUrl('/a1'),
       type: ProviderType.anime,
-      sourceId: 's',
+      sourceId: SourceId('s'),
     );
     const movieItem = MediaItem(
-      id: 'm1',
+      id: EntityId('m1'),
       title: 'Movie Show',
-      url: '/m1',
+      url: WebUrl('/m1'),
       type: ProviderType.movie,
-      sourceId: 's',
+      sourceId: SourceId('s'),
     );
     const mangaItem = MediaItem(
-      id: 'g1',
+      id: EntityId('g1'),
       title: 'Manga Title',
-      url: '/g1',
+      url: WebUrl('/g1'),
       type: ProviderType.manga,
-      sourceId: 's',
+      sourceId: SourceId('s'),
     );
     const novelItem = MediaItem(
-      id: 'n1',
+      id: EntityId('n1'),
       title: 'Novel Title',
-      url: '/n1',
+      url: WebUrl('/n1'),
       type: ProviderType.novel,
-      sourceId: 's',
+      sourceId: SourceId('s'),
     );
 
     setUp(() async {
@@ -776,7 +777,7 @@ void main() {
   group('MyListScreen empty-state wording', () {
     const authedState = AuthState(
       status: AuthStatus.authenticated,
-      user: AuthUser(id: 'u1', name: 'Tester', email: 't@example.com'),
+      user: AuthUser(id: EntityId('u1'), name: 'Tester', email: 't@example.com'),
     );
 
     Widget authed(Widget child) => MaterialApp(onGenerateRoute: AppRoutes.onGenerateRoute,
@@ -802,10 +803,10 @@ void main() {
       'resizing reuses category counts; assignment changes refresh them',
       (tester) async {
         const item = MediaItem(
-          id: 'a',
+          id: EntityId('a'),
           title: 'Anime',
-          url: '/a',
-          sourceId: 's',
+          url: WebUrl('/a'),
+          sourceId: SourceId('s'),
           type: ProviderType.anime,
         );
         final cats = _CountingCategoryStore();
@@ -884,11 +885,11 @@ void main() {
       'unchanged "Nothing here in this filter" wording (regression)',
       (tester) async {
         const mangaItem = MediaItem(
-          id: 'g1',
+          id: EntityId('g1'),
           title: 'Manga Title',
-          url: '/g1',
+          url: WebUrl('/g1'),
           type: ProviderType.manga,
-          sourceId: 's',
+          sourceId: SourceId('s'),
         );
         sl.registerSingleton<MyListStore>(_FakeMyListStore([mangaItem]));
         sl.registerSingleton<ContentModeCubit>(
@@ -907,11 +908,11 @@ void main() {
       'reading-specific filtered wording',
       (tester) async {
         const animeItem = MediaItem(
-          id: 'a1',
+          id: EntityId('a1'),
           title: 'Anime Show',
-          url: '/a1',
+          url: WebUrl('/a1'),
           type: ProviderType.anime,
-          sourceId: 's',
+          sourceId: SourceId('s'),
         );
         sl.registerSingleton<MyListStore>(_FakeMyListStore([animeItem]));
         sl.registerSingleton<ContentModeCubit>(
@@ -936,19 +937,19 @@ void main() {
 
   group('readerFor routing', () {
     const chapter = Episode(
-      id: 'c1',
+      id: EntityId('c1'),
       title: 'Chapter 1',
-      url: '/c1',
+      url: WebUrl('/c1'),
       number: 1,
     );
 
     ReadEntry entryOf(ProviderType type) => ReadEntry(
-      sourceId: 'src',
-      showId: 'show',
-      title: 'Title',
-      chapterId: 'c1',
+      sourceId: SourceId('src'),
+      showId: SourceId('show'),
+      title: SourceId('Title'),
+      chapterId: SourceId('c1'),
       chapterNumber: 1,
-      chapterUrl: '/c1',
+      chapterUrl: SourceId('/c1'),
       pos: 1,
       total: 20,
       updatedMs: 1,

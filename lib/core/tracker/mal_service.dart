@@ -14,6 +14,7 @@ import '../models/provider_info.dart';
 import '../models/watch_status.dart';
 import '../platform/apple_tv.dart';
 import 'tracker.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// MAL's list-endpoint root for [kind] — `anime` or `manga` (novels are
 /// filed under manga on MAL; there's no separate novel list).
@@ -45,11 +46,11 @@ String malSearchPath(MediaKind kind, String title) =>
     '${malRoot(kind)}?q=${Uri.encodeComponent(title)}&limit=1&fields=${malTotalField(kind)}';
 
 /// Path for the by-id total-count lookup (`_totalEpisodes`/`_totalChapters`).
-String malTotalPath(MediaKind kind, int id) =>
+String malTotalPath(MediaKind kind, EntityNumericId id) =>
     '${malRoot(kind)}/$id?fields=${malTotalField(kind)}';
 
 /// Path for the single-entry read ([MalService.fetchEntry]).
-String malEntryPath(MediaKind kind, int id) =>
+String malEntryPath(MediaKind kind, EntityNumericId id) =>
     '${malRoot(kind)}/$id?fields=${malTotalField(kind)},my_list_status';
 
 /// Path for the match-fixer search ([MalService.searchEntries]).
@@ -58,7 +59,7 @@ String malSearchEntriesPath(MediaKind kind, String query) =>
     '&fields=${malTotalField(kind)},media_type,start_season,main_picture';
 
 /// Path for a write/delete against `my_list_status` (`_patch`/`removeFromList`).
-String malListStatusPath(MediaKind kind, int id) =>
+String malListStatusPath(MediaKind kind, EntityNumericId id) =>
     '${malRoot(kind)}/$id/my_list_status';
 
 /// Path for the whole-library read-back ([MalService.fetchList]) — MAL's
@@ -133,15 +134,15 @@ List<TrackerListItem> parseMalListPage(Object? body, MediaKind kind) {
           // Reading kinds get their own id namespace — MAL's anime and manga
           // id spaces overlap, so `tracker:mal:21` would otherwise name two
           // different titles.
-          id: kind == MediaKind.manga
+          id: EntityId(kind == MediaKind.manga
               ? 'tracker:mal:manga:$id'
-              : 'tracker:mal:$id',
+              : 'tracker:mal:$id'),
           title: '${node['title'] ?? ''}',
-          cover: cover,
+          cover: ImageUrl.fromNullable(cover),
           type: malProviderType(kind, node['media_type'] as String?),
-          malId: id,
-          url: '',
-          sourceId: '',
+          malId: MalId(id),
+          url: WebUrl(''),
+          sourceId: SourceId(''),
         ),
         status: status,
         // Chapters read for manga/novel, episodes watched for anime.
@@ -203,7 +204,7 @@ class MalService extends ChangeNotifier implements Tracker {
   @override
   String? get viewerName => _box.get('viewerName') as String?;
   @override
-  String? get viewerAvatar => _box.get('viewerAvatar') as String?;
+  ImageUrl? get viewerAvatar => ImageUrl.fromNullable(_box.get('viewerAvatar') as String?);
 
   @override
   bool get autoSync => (_box.get('autoSync') as bool?) ?? true;
@@ -382,17 +383,17 @@ class MalService extends ChangeNotifier implements Tracker {
   // ── Anime resolution (MAL id is direct; else title search) ──────────────────
 
   /// Returns `(id, total episodes)` for the anime, or null.
-  Future<({int id, int? total})?> _resolve(int? malId, String? title) async {
+  Future<({EntityNumericId id, int? total})?> _resolve(MalId? malId, String? title) async {
     final token = await _validToken();
     if (token == null) return null;
     if (malId != null) {
-      return (id: malId, total: await _totalEpisodes(malId, token));
+      return (id: EntityNumericId(malId), total: await _totalEpisodes(EntityNumericId(malId), token));
     }
     if (title == null || title.trim().isEmpty) return null;
     final key = title.trim().toLowerCase();
     final cached = (_box.get('title2mal') as Map?)?[key];
     if (cached is int) {
-      return (id: cached, total: await _totalEpisodes(cached, token));
+      return (id: EntityNumericId(cached), total: await _totalEpisodes(EntityNumericId(cached), token));
     }
     try {
       final res = await _dio.get<dynamic>(
@@ -414,14 +415,14 @@ class MalService extends ChangeNotifier implements Tracker {
       m[key] = id;
       await _box.put('title2mal', m);
       final total = (node?['num_episodes'] as num?)?.toInt();
-      if (total != null && total > 0) await _cacheEps(id, total);
-      return (id: id, total: total);
+      if (total != null && total > 0) await _cacheEps(EntityNumericId(id), total);
+      return (id: EntityNumericId(id), total: total);
     } catch (_) {
       return null;
     }
   }
 
-  Future<int?> _totalEpisodes(int id, String token) async {
+  Future<int?> _totalEpisodes(EntityNumericId id, String token) async {
     final cached = (_box.get('eps') as Map?)?['$id'];
     if (cached is int) return cached;
     try {
@@ -442,7 +443,7 @@ class MalService extends ChangeNotifier implements Tracker {
     }
   }
 
-  Future<void> _cacheEps(int id, int total) async {
+  Future<void> _cacheEps(EntityNumericId id, int total) async {
     final m = Map<String, dynamic>.from((_box.get('eps') as Map?) ?? {});
     m['$id'] = total;
     await _box.put('eps', m);
@@ -456,20 +457,20 @@ class MalService extends ChangeNotifier implements Tracker {
   // `/v2/manga` root instead. ─────────────────────────────────────────────
 
   /// Returns `(id, total chapters)` for the manga/novel, or null.
-  Future<({int id, int? total})?> _resolveManga(
-    int? malId,
+  Future<({EntityNumericId id, int? total})?> _resolveManga(
+    MalId? malId,
     String? title,
   ) async {
     final token = await _validToken();
     if (token == null) return null;
     if (malId != null) {
-      return (id: malId, total: await _totalChapters(malId, token));
+      return (id: EntityNumericId(malId), total: await _totalChapters(EntityNumericId(malId), token));
     }
     if (title == null || title.trim().isEmpty) return null;
     final key = title.trim().toLowerCase();
     final cached = (_box.get('title2mal_manga') as Map?)?[key];
     if (cached is int) {
-      return (id: cached, total: await _totalChapters(cached, token));
+      return (id: EntityNumericId(cached), total: await _totalChapters(EntityNumericId(cached), token));
     }
     try {
       final res = await _dio.get<dynamic>(
@@ -491,14 +492,14 @@ class MalService extends ChangeNotifier implements Tracker {
       m[key] = id;
       await _box.put('title2mal_manga', m);
       final total = (node?['num_chapters'] as num?)?.toInt();
-      if (total != null && total > 0) await _cacheChapters(id, total);
-      return (id: id, total: total);
+      if (total != null && total > 0) await _cacheChapters(EntityNumericId(id), total);
+      return (id: EntityNumericId(id), total: total);
     } catch (_) {
       return null;
     }
   }
 
-  Future<int?> _totalChapters(int id, String token) async {
+  Future<int?> _totalChapters(EntityNumericId id, String token) async {
     final cached = (_box.get('eps_manga') as Map?)?['$id'];
     if (cached is int) return cached;
     try {
@@ -519,7 +520,7 @@ class MalService extends ChangeNotifier implements Tracker {
     }
   }
 
-  Future<void> _cacheChapters(int id, int total) async {
+  Future<void> _cacheChapters(EntityNumericId id, int total) async {
     final m = Map<String, dynamic>.from((_box.get('eps_manga') as Map?) ?? {});
     m['$id'] = total;
     await _box.put('eps_manga', m);
@@ -527,9 +528,9 @@ class MalService extends ChangeNotifier implements Tracker {
 
   /// [malId]/[title] resolution for [kind] — routes to the anime or manga
   /// resolver (and its own cache). Anime is [_resolve], unchanged.
-  Future<({int id, int? total})?> _resolveFor(
+  Future<({EntityNumericId id, int? total})?> _resolveFor(
     MediaKind kind,
-    int? malId,
+    MalId? malId,
     String? title,
   ) => kind == MediaKind.manga
       ? _resolveManga(malId, title)
@@ -538,13 +539,13 @@ class MalService extends ChangeNotifier implements Tracker {
   // ── Scrobble high-water mark + writes — kind-namespaced for the same
   // overlapping-id-space reason as the resolver cache above. ───────────────
 
-  int _scrobbled(int id, MediaKind kind) {
+  int _scrobbled(EntityNumericId id, MediaKind kind) {
     final box = kind == MediaKind.manga ? 'scrobbled_manga' : 'scrobbled';
     final v = (_box.get(box) as Map?)?['$id'];
     return v is int ? v : 0;
   }
 
-  Future<void> _setScrobbled(int id, MediaKind kind, int progress) async {
+  Future<void> _setScrobbled(EntityNumericId id, MediaKind kind, int progress) async {
     final box = kind == MediaKind.manga ? 'scrobbled_manga' : 'scrobbled';
     final m = Map<String, dynamic>.from((_box.get(box) as Map?) ?? {});
     m['$id'] = progress;
@@ -552,7 +553,7 @@ class MalService extends ChangeNotifier implements Tracker {
   }
 
   Future<bool> _patch(
-    int id,
+    EntityNumericId id,
     MediaKind kind,
     Map<String, dynamic> fields,
   ) async {
@@ -578,11 +579,11 @@ class MalService extends ChangeNotifier implements Tracker {
 
   @override
   Future<void> markWatching({
-    int? malId,
+    MalId? malId,
     String? title,
-    int? tmdbId,
+    TmdbId? tmdbId,
     bool tmdbIsTv = false,
-    String? imdbId,
+    ImdbId? imdbId,
     MediaKind kind = MediaKind.anime,
   }) async {
     if (!isConnected || !autoSync) return;
@@ -601,11 +602,11 @@ class MalService extends ChangeNotifier implements Tracker {
 
   @override
   Future<void> scrobble({
-    int? malId,
+    MalId? malId,
     String? title,
-    int? tmdbId,
+    TmdbId? tmdbId,
     bool tmdbIsTv = false,
-    String? imdbId,
+    ImdbId? imdbId,
     required int episode,
     int? season, // seasons are separate entries here — unused
     int? seasonEpisode,
@@ -632,11 +633,11 @@ class MalService extends ChangeNotifier implements Tracker {
 
   @override
   Future<void> setStatus({
-    int? malId,
+    MalId? malId,
     String? title,
-    int? tmdbId,
+    TmdbId? tmdbId,
     bool tmdbIsTv = false,
-    String? imdbId,
+    ImdbId? imdbId,
     required WatchStatus status,
     MediaKind kind = MediaKind.anime,
   }) async {
@@ -655,12 +656,12 @@ class MalService extends ChangeNotifier implements Tracker {
 
   @override
   Future<void> removeFromList({
-    int? malId,
+    MalId? malId,
     String? title,
-    int? tmdbId,
+    TmdbId? tmdbId,
     bool tmdbIsTv = false,
-    String? imdbId,
-    String? pinnedId,
+    ImdbId? imdbId,
+    EntityId? pinnedId,
     MediaKind kind = MediaKind.anime,
   }) async {
     if (!isConnected) return;
@@ -673,13 +674,13 @@ class MalService extends ChangeNotifier implements Tracker {
     if (token == null) return;
     try {
       await _dio.delete<dynamic>(
-        '$_api/${malListStatusPath(kind, id)}',
+        '$_api/${malListStatusPath(kind, EntityNumericId(id))}',
         options: Options(
           headers: {'Authorization': 'Bearer $token'},
           validateStatus: (s) => s != null && s < 500,
         ),
       );
-      await _setScrobbled(id, kind, 0);
+      await _setScrobbled(EntityNumericId(id), kind, 0);
     } catch (_) {}
   }
 
@@ -734,12 +735,12 @@ class MalService extends ChangeNotifier implements Tracker {
 
   @override
   Future<TrackerEntry?> fetchEntry({
-    int? malId,
+    MalId? malId,
     String? title,
-    int? tmdbId,
+    TmdbId? tmdbId,
     bool tmdbIsTv = false,
-    String? imdbId,
-    String? pinnedId,
+    ImdbId? imdbId,
+    EntityId? pinnedId,
     MediaKind kind = MediaKind.anime,
     bool novel = false, // MAL has no format filter for this yet — ignored
   }) async {
@@ -751,7 +752,7 @@ class MalService extends ChangeNotifier implements Tracker {
     if (id == null) return null;
     try {
       final res = await _dio.get<dynamic>(
-        '$_api/${malEntryPath(kind, id)}',
+        '$_api/${malEntryPath(kind, EntityNumericId(id))}',
         options: Options(
           headers: {'Authorization': 'Bearer $token'},
           validateStatus: (s) => s != null && s < 500,
@@ -767,7 +768,7 @@ class MalService extends ChangeNotifier implements Tracker {
       return TrackerEntry(
         trackerName: displayName,
         onList: ls != null,
-        url: 'https://myanimelist.net/${reading ? 'manga' : 'anime'}/$id',
+        url: WebUrl('https://myanimelist.net/${reading ? 'manga' : 'anime'}/$id'),
         // MAL returns id/title/main_picture whether or not `fields` asks for
         // them, so this needs no change to the request path.
         title: (d['title'] as String?)?.trim(),
@@ -784,12 +785,12 @@ class MalService extends ChangeNotifier implements Tracker {
 
   @override
   Future<void> updateEntry({
-    int? malId,
+    MalId? malId,
     String? title,
-    int? tmdbId,
+    TmdbId? tmdbId,
     bool tmdbIsTv = false,
-    String? imdbId,
-    String? pinnedId,
+    ImdbId? imdbId,
+    EntityId? pinnedId,
     WatchStatus? status,
     double? score,
     int? progress,
@@ -807,8 +808,8 @@ class MalService extends ChangeNotifier implements Tracker {
     if (progress != null) fields[malProgressField(kind)] = progress;
     if (score != null) fields['score'] = score.round().clamp(0, 10);
     if (fields.isEmpty) return;
-    final ok = await _patch(id, kind, fields);
-    if (ok && progress != null) await _setScrobbled(id, kind, progress);
+    final ok = await _patch(EntityNumericId(id), kind, fields);
+    if (ok && progress != null) await _setScrobbled(EntityNumericId(id), kind, progress);
   }
 
   @override
@@ -842,9 +843,9 @@ class MalService extends ChangeNotifier implements Tracker {
         out.add(
           TrackerSearchResult(
             trackerName: displayName,
-            id: '$id',
+            id: EntityId('$id'),
             title: '${node['title'] ?? 'Unknown'}',
-            cover: (pic?['medium'] as String?) ?? (pic?['large'] as String?),
+            cover: ImageUrl.fromNullable((pic?['medium'] as String?) ?? (pic?['large'] as String?)),
             subtitle: _searchSubtitle(node),
             maxEpisodes: (total != null && total > 0) ? total : null,
           ),

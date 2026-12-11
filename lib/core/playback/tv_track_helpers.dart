@@ -1,5 +1,6 @@
 import 'hls.dart';
 import 'subtitle_language.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Pure track/subtitle decisions for the TV ExoPlayer player. Device-free and
 /// unit-tested. Several functions mirror logic that currently lives inside
@@ -15,7 +16,7 @@ class TvTrack {
     this.selected = false,
     this.height,
   });
-  final String id; // "<groupIndex>:<trackIndex>"
+  final EntityId id; // "<groupIndex>:<trackIndex>"
   final String language;
   final String? label;
   final bool selected;
@@ -34,7 +35,7 @@ class TvSubtitleConfig {
     this.label,
     required this.mime,
   });
-  final String url;
+  final WebUrl url;
   final String lang;
   final String? label;
   final String mime;
@@ -182,21 +183,21 @@ class TvCaptionStyle {
 }
 
 /// mirrors PlayerCubit._episodeUrl; unify in SP1d.
-String tvEpisodeUrl(String url, String category) {
+EpisodeUrl tvEpisodeUrl(WebUrl url, String category) {
   if (category == 'dub' && url.contains('/sub/')) {
-    return url.replaceFirst('/sub/', '/dub/');
+    return EpisodeUrl(url.replaceFirst('/sub/', '/dub/'));
   }
   if (category == 'sub' && url.contains('/dub/')) {
-    return url.replaceFirst('/dub/', '/sub/');
+    return EpisodeUrl(url.replaceFirst('/dub/', '/sub/'));
   }
-  return url;
+  return EpisodeUrl(url);
 }
 
 /// True when `/sub/`↔`/dub/` rewrite can't express the cut — the caller must
 /// fetch the other category's episode list before resolving, or Sub/Dub keeps
 /// playing the previous cut's stream (opaque CloudStream / AniKoto urls).
-bool categorySwitchNeedsEpisodeRefetch(String currentUrl, String category) =>
-    tvEpisodeUrl(currentUrl, category) == currentUrl;
+bool categorySwitchNeedsEpisodeRefetch(WebUrl currentUrl, String category) =>
+    tvEpisodeUrl(currentUrl, category) == EpisodeUrl(currentUrl);
 
 /// Episode URL to open after a Sub/Dub switch.
 ///
@@ -204,13 +205,13 @@ bool categorySwitchNeedsEpisodeRefetch(String currentUrl, String category) =>
 /// when [categorySwitchNeedsEpisodeRefetch] is true; ignored when the URL
 /// rewrite already flipped the cut.
 String episodeUrlAfterCategorySwitch({
-  required String currentUrl,
+  required WebUrl currentUrl,
   required String category,
   required int index,
-  List<String> otherCategoryUrls = const [],
+  List<WebUrl> otherCategoryUrls = const [],
 }) {
   final rewritten = tvEpisodeUrl(currentUrl, category);
-  if (rewritten != currentUrl) return rewritten;
+  if (rewritten != EpisodeUrl(currentUrl)) return rewritten;
   if (otherCategoryUrls.isEmpty) return currentUrl;
   final i = index < otherCategoryUrls.length ? index : 0;
   return otherCategoryUrls[i];
@@ -218,7 +219,7 @@ String episodeUrlAfterCategorySwitch({
 
 /// ExoPlayer needs the correct MIME for side-loaded subtitles or they don't
 /// parse. Prefer the provider's [format], else sniff the [url] extension.
-String subtitleMime(String? format, {String url = ''}) {
+String subtitleMime(String? format, {WebUrl url = const WebUrl('')}) {
   final f = (format ?? '').toLowerCase();
   final u = url.toLowerCase();
   if (f == 'vtt' || f == 'webvtt' || u.contains('.vtt')) return 'text/vtt';

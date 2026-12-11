@@ -1,4 +1,5 @@
 import 'package:flutter/services.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// One progress event for a torrent DOWNLOAD (offline save), distinct from the
 /// streaming engine. `status` in: queued | downloading | copying | done |
@@ -14,7 +15,7 @@ class TorrentDownloadProgress {
     this.error,
   });
 
-  final String id;
+  final EntityId id;
   final String status;
   final double progress; // 0..1
   final int peers;
@@ -24,7 +25,7 @@ class TorrentDownloadProgress {
 
   static TorrentDownloadProgress fromMap(Map<dynamic, dynamic> m) =>
       TorrentDownloadProgress(
-        id: (m['id'] ?? '') as String,
+        id: EntityId((m['id'] ?? '') as String),
         status: (m['status'] ?? 'queued') as String,
         progress: ((m['progress'] ?? 0) as num).toDouble(),
         peers: ((m['peers'] ?? 0) as num).toInt(),
@@ -46,9 +47,9 @@ class TorrentDownloadService {
   /// [saveTreeUri] is the user's chosen SAF folder (null = app storage). Throws
   /// a `wifi_only` PlatformException when metered + [allowMobileData] is false.
   Future<void> enqueue(
-    String id,
-    String uri, {
-    String? saveTreeUri,
+    EntityId id,
+    ResourceUri uri, {
+    TreeUri? saveTreeUri,
     required bool allowMobileData,
   }) =>
       _method.invokeMethod('enqueue', {
@@ -58,9 +59,9 @@ class TorrentDownloadService {
         'allowMobileData': allowMobileData,
       });
 
-  Future<void> pause(String id) => _method.invokeMethod('pause', {'id': id});
-  Future<void> resume(String id) => _method.invokeMethod('resume', {'id': id});
-  Future<void> cancel(String id) => _method.invokeMethod('cancel', {'id': id});
+  Future<void> pause(EntityId id) => _method.invokeMethod('pause', {'id': id});
+  Future<void> resume(EntityId id) => _method.invokeMethod('resume', {'id': id});
+  Future<void> cancel(EntityId id) => _method.invokeMethod('cancel', {'id': id});
 
   Stream<TorrentDownloadProgress> events() => _events
       .receiveBroadcastStream()

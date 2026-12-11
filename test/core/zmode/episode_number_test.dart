@@ -1,14 +1,15 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/models/episode.dart';
 import 'package:hutatsu/core/zmode/episode_number.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 // Asking a source for "episode 5" by taking its 5th entry breaks the moment it
 // slips a recap into the list — every episode after shifts, and the tracker is
 // told the wrong number too. These pin the number-first lookup and, just as
 // importantly, that it falls back to position wherever it cannot do better.
 
-Episode _ep(String title, {double? number, String url = 'u'}) =>
-    Episode(id: title, title: title, number: number, url: url);
+Episode _ep(String title, {double? number, WebUrl url = const WebUrl('u')}) =>
+    Episode(id: EntityId(title), title: title, number: number, url: WebUrl(url));
 
 void main() {
   group('parseEpisodeNumber', () {

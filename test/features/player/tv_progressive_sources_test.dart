@@ -3,10 +3,11 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/models/video_source.dart';
 import 'package:hutatsu/features/player/tv_progressive_sources.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 void main() {
-  const first = VideoSource(url: 'https://example.com/first', quality: '720p');
-  const later = VideoSource(url: 'https://example.com/later', quality: '1080p');
+  const first = VideoSource(url: WebUrl('https://example.com/first'), quality: '720p');
+  const later = VideoSource(url: WebUrl('https://example.com/later'), quality: '1080p');
 
   test(
     'starts with the first result and keeps later sources for the picker',
@@ -20,13 +21,13 @@ void main() {
         return events.stream;
       });
 
-      final opening = lookup.first('zm://anime/mal:1/ep/1', 'sub');
+      final opening = lookup.first(WebUrl('zm://anime/mal:1/ep/1'), 'sub');
       events.add(const [first]);
       expect(await opening, const [first]);
 
       events.add(const [first, later]);
       await Future<void>.delayed(Duration.zero);
-      expect(await lookup.latest('zm://anime/mal:1/ep/1', 'sub'), const [
+      expect(await lookup.latest(WebUrl('zm://anime/mal:1/ep/1'), 'sub'), const [
         first,
         later,
       ]);
@@ -42,24 +43,24 @@ void main() {
       return Stream.value(category == 'sub' ? const [first] : const [later]);
     });
 
-    expect(await lookup.first('zm://anime/mal:1/ep/1', 'sub'), const [first]);
-    expect(await lookup.first('zm://anime/mal:1/ep/1', 'dub'), const [later]);
+    expect(await lookup.first(WebUrl('zm://anime/mal:1/ep/1'), 'sub'), const [first]);
+    expect(await lookup.first(WebUrl('zm://anime/mal:1/ep/1'), 'dub'), const [later]);
     await lookup.dispose();
   });
 
   test('late mirror metadata replaces the same URL in the picker', () async {
     const enriched = VideoSource(
-      url: 'https://example.com/first',
+      url: WebUrl('https://example.com/first'),
       quality: '720p',
-      subtitles: [Subtitle(url: 'https://example.com/hi.vtt', lang: 'hi')],
+      subtitles: [Subtitle(url: WebUrl('https://example.com/hi.vtt'), lang: 'hi')],
     );
     final lookup = TvProgressiveSources(
       (url, category) => Stream.value(const [first]),
       poll: (url, category) async => const [enriched],
     );
 
-    expect(await lookup.first('zm://anime/mal:1/ep/1', 'sub'), const [first]);
-    expect(await lookup.latest('zm://anime/mal:1/ep/1', 'sub'), const [
+    expect(await lookup.first(WebUrl('zm://anime/mal:1/ep/1'), 'sub'), const [first]);
+    expect(await lookup.latest(WebUrl('zm://anime/mal:1/ep/1'), 'sub'), const [
       enriched,
     ]);
     await lookup.dispose();
@@ -75,12 +76,12 @@ void main() {
             ++polls == 1 ? const [first, later] : const <VideoSource>[],
       );
 
-      expect(await lookup.first('zm://anime/mal:1/ep/1', 'sub'), const [first]);
-      expect(await lookup.latest('zm://anime/mal:1/ep/1', 'sub'), const [
+      expect(await lookup.first(WebUrl('zm://anime/mal:1/ep/1'), 'sub'), const [first]);
+      expect(await lookup.latest(WebUrl('zm://anime/mal:1/ep/1'), 'sub'), const [
         first,
         later,
       ]);
-      expect(await lookup.latest('zm://anime/mal:1/ep/1', 'sub'), const [
+      expect(await lookup.latest(WebUrl('zm://anime/mal:1/ep/1'), 'sub'), const [
         first,
         later,
       ]);
@@ -94,9 +95,9 @@ void main() {
       calls++;
       return Stream.value(const [first]);
     });
-    await lookup.prefetch('episode-2', 'dub');
-    await lookup.prefetch('episode-2', 'dub');
-    expect(await lookup.first('episode-2', 'dub'), [first]);
+    await lookup.prefetch(WebUrl('episode-2'), 'dub');
+    await lookup.prefetch(WebUrl('episode-2'), 'dub');
+    expect(await lookup.first(WebUrl('episode-2'), 'dub'), [first]);
     expect(calls, 1);
     await lookup.dispose();
   });
@@ -110,8 +111,8 @@ void main() {
             ? Stream.error(StateError('offline'))
             : Stream.value(const [first]);
       });
-      await lookup.prefetch('episode-2', 'sub');
-      expect(await lookup.first('episode-2', 'sub'), [first]);
+      await lookup.prefetch(WebUrl('episode-2'), 'sub');
+      expect(await lookup.first(WebUrl('episode-2'), 'sub'), [first]);
       expect(calls, 2);
       await lookup.dispose();
     },
@@ -121,39 +122,39 @@ void main() {
     final lookup = TvProgressiveSources(
       (url, category) => const Stream.empty(),
     );
-    expect(await lookup.first('zm://anime/mal:1/ep/1', 'sub'), isEmpty);
+    expect(await lookup.first(WebUrl('zm://anime/mal:1/ep/1'), 'sub'), isEmpty);
     await lookup.dispose();
   });
 
   test('addMirrors merges fresh links into latest by url', () async {
     const refreshed = VideoSource(
-      url: 'https://example.com/later',
+      url: WebUrl('https://example.com/later'),
       quality: '1080p',
       label: 'fresh',
     );
-    const extra = VideoSource(url: 'https://example.com/extra');
+    const extra = VideoSource(url: WebUrl('https://example.com/extra'));
     final lookup = TvProgressiveSources(
       (url, category) => Stream.value(const [first, later]),
     );
-    await lookup.first('ep', 'sub');
+    await lookup.first(WebUrl('ep'), 'sub');
 
-    lookup.addMirrors('ep', 'sub', const [refreshed, extra]);
+    lookup.addMirrors(WebUrl('ep'), 'sub', const [refreshed, extra]);
 
-    final latest = await lookup.latest('ep', 'sub');
+    final latest = await lookup.latest(WebUrl('ep'), 'sub');
     expect(latest.map((s) => s.url), [first.url, later.url, extra.url]);
     expect(latest[1].label, 'fresh');
-    expect(await lookup.latest('ep', 'dub'), const [first, later]);
+    expect(await lookup.latest(WebUrl('ep'), 'dub'), const [first, later]);
     await lookup.dispose();
   });
 
   test('waits for dub links when the first batch is only sub', () async {
     const sub = VideoSource(
-      url: 'https://example.com/sub',
+      url: WebUrl('https://example.com/sub'),
       quality: '1080p',
       kind: AudioKind.sub,
     );
     const dub = VideoSource(
-      url: 'https://example.com/dub',
+      url: WebUrl('https://example.com/dub'),
       quality: '1080p',
       kind: AudioKind.dub,
     );
@@ -162,14 +163,14 @@ void main() {
       poll: (url, category) async => const [sub, dub],
     );
 
-    final picked = await lookup.first('zm://anime/mal:1/ep/1', 'dub');
+    final picked = await lookup.first(WebUrl('zm://anime/mal:1/ep/1'), 'dub');
     expect(picked.any((s) => s.kind == AudioKind.dub), isTrue);
     await lookup.dispose();
   });
 
   test('stops waiting for dub after the time limit', () async {
     const sub = VideoSource(
-      url: 'https://example.com/sub',
+      url: WebUrl('https://example.com/sub'),
       quality: '1080p',
       kind: AudioKind.sub,
     );
@@ -179,7 +180,7 @@ void main() {
     );
 
     final picked = await lookup.first(
-      'zm://anime/mal:1/ep/1',
+      WebUrl('zm://anime/mal:1/ep/1'),
       'dub',
       dubWait: const Duration(milliseconds: 50),
     );

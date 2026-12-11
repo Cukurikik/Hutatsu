@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:hutatsu/core/lnreader/lnreader_runtime.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 const _fakePlugin = '''
 exports.default = {
@@ -23,14 +24,14 @@ void main() {
       fetch: (url, init) async => const LnReaderHttpResponse(
         status: 200,
         body: '<h1>Hello</h1>',
-        url: 'http://x/a',
+        url: WebUrl('http://x/a'),
       ),
     );
 
-    final name = await runtime.loadPlugin('fake', _fakePlugin);
+    final name = await runtime.loadPlugin(PluginId('fake'), _fakePlugin);
     expect(name, 'Fake');
 
-    final result = await runtime.call('fake', 'parseNovel', ['/a']);
+    final result = await runtime.call(PluginId('fake'), 'parseNovel', ['/a']);
     expect(result, {'name': 'Hello'});
 
     runtime.dispose();
@@ -44,10 +45,10 @@ void main() {
             throw Exception('boom: connection refused'),
       );
 
-      await runtime.loadPlugin('fake', _fakePlugin);
+      await runtime.loadPlugin(PluginId('fake'), _fakePlugin);
 
       await expectLater(
-        runtime.call('fake', 'parseNovel', ['/a']),
+        runtime.call(PluginId('fake'), 'parseNovel', ['/a']),
         throwsA(
           isA<StateError>().having(
             (e) => e.message,
@@ -70,19 +71,19 @@ void main() {
       fetch: (url, init) async => const LnReaderHttpResponse(
         status: 200,
         body: '<h1>Hello</h1>',
-        url: 'http://x/a',
+        url: WebUrl('http://x/a'),
       ),
     );
 
-    await runtime.loadPlugin('fake', _fakePlugin);
-    expect(await runtime.call('fake', 'parseNovel', ['/a']), {'name': 'Hello'});
+    await runtime.loadPlugin(PluginId('fake'), _fakePlugin);
+    expect(await runtime.call(PluginId('fake'), 'parseNovel', ['/a']), {'name': 'Hello'});
 
     runtime.dispose();
 
     // Same instance, used again after dispose() — must rebuild, not hit the
     // stale _readyFuture / a null _rt.
-    await runtime.loadPlugin('fake', _fakePlugin);
-    expect(await runtime.call('fake', 'parseNovel', ['/a']), {'name': 'Hello'});
+    await runtime.loadPlugin(PluginId('fake'), _fakePlugin);
+    expect(await runtime.call(PluginId('fake'), 'parseNovel', ['/a']), {'name': 'Hello'});
 
     runtime.dispose();
   });

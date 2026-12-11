@@ -13,6 +13,7 @@ import 'package:hutatsu/core/repository/catalogue_repository.dart';
 import 'package:hutatsu/core/ui/home_rows_prefs.dart';
 import 'package:hutatsu/core/zmode/zmode_prefs.dart';
 import 'package:hutatsu/features/home/cubit/home_cubit.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 // Ronde 22 slice proof: HomeCubit.load now consumes a typed Result from
 // the catalogue boundary instead of catching exceptions. Each case pins
@@ -29,12 +30,12 @@ class _Repo implements CatalogueRepository {
   final Object? error;
 
   @override
-  String get sourceId => 'test';
+  SourceId get sourceId => SourceId('test');
 
   @override
   Future<List<HomeSection>> home({
     String category = 'sub',
-    String? sourceId,
+    SourceId? sourceId,
   }) async {
     if (error != null) throw error!;
     return sections;
@@ -48,11 +49,11 @@ class _Repo implements CatalogueRepository {
 HomeLoaded _loaded(HomeCubit cubit) => cubit.state as HomeLoaded;
 
 MediaItem _item(String title) => MediaItem(
-  id: title,
+  id: EntityId(title),
   title: title,
-  url: 'zm://anime/mal:1',
+  url: WebUrl('zm://anime/mal:1'),
   type: ProviderType.anime,
-  sourceId: 'zm',
+  sourceId: SourceId('zm'),
 );
 
 void main() {
@@ -99,7 +100,7 @@ void main() {
     final cubit = await loaded(
       _Repo(
         error: const CloudflareRequiredException(
-          'https://source.example/challenge',
+          WebUrl('https://source.example/challenge'),
         ),
       ),
     );

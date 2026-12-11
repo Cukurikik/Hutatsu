@@ -1,6 +1,7 @@
 import 'package:hive/hive.dart';
 
 import '../hive/safe_box.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// How many times each source has actually played something on this device.
 ///
@@ -25,10 +26,10 @@ class SourceScoreStore {
   /// Successful plays recorded for [id]. Zero for a source nobody has used —
   /// never null, because the ranker treats "never played" as a real value
   /// rather than a missing one.
-  int plays(String id) => _box.get(id) ?? 0;
+  int plays(EntityId id) => _box.get(id) ?? 0;
 
   /// One more successful play for [id].
-  Future<void> bump(String id) => _box.put(id, plays(id) + 1);
+  Future<void> bump(EntityId id) => _box.put(id, plays(id) + 1);
 
   Future<void> clear() => _box.clear();
 }

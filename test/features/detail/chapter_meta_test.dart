@@ -6,11 +6,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/models/episode.dart';
 import 'package:hutatsu/features/detail/chapter_meta.dart';
 import 'package:hutatsu/l10n/app_localizations.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 Episode chapter({String? date, String? scanlator}) => Episode(
-      id: 'c1',
+      id: EntityId('c1'),
       title: 'Chapter 1',
-      url: '/c1',
+      url: WebUrl('/c1'),
       number: 1,
       date: date,
       scanlator: scanlator,

@@ -6,6 +6,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../l10n/l10n.dart';
 import 'chapter_download_selection.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Lets a reader choose an inclusive range of exact chapter rows to download.
 ///
@@ -25,7 +26,7 @@ class ChapterDownloadRangeSheet extends StatefulWidget {
   final List<Episode> chapters;
   final int initialFromIndex;
   final int initialToIndex;
-  final Set<String> unavailableUrls;
+  final Set<WebUrl> unavailableUrls;
   final bool isChapter;
 
   @override

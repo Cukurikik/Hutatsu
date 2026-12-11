@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/cast/cast_proxy.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 void main() {
   // Proxify wraps an absolute URL as /p?u=<url> (raw, not encoded — keeps the
@@ -151,9 +152,9 @@ seg0.ts
 
   group('subtitle conversion', () {
     test('looksSubtitleUri matches caption suffixes', () {
-      expect(looksSubtitleUri('https://cdn.example/en.vtt'), isTrue);
-      expect(looksSubtitleUri('subs.srt?x=1'), isTrue);
-      expect(looksSubtitleUri('seg-1.jpg'), isFalse);
+      expect(looksSubtitleUri(ResourceUri('https://cdn.example/en.vtt')), isTrue);
+      expect(looksSubtitleUri(ResourceUri('subs.srt?x=1')), isTrue);
+      expect(looksSubtitleUri(ResourceUri('seg-1.jpg')), isFalse);
     });
 
     test('srtToWebVtt converts commas and prefixes WEBVTT', () {
@@ -189,15 +190,15 @@ World
 
   group('looksDisguisedHlsSegment', () {
     test('treats image/script extensions as decoys', () {
-      expect(looksDisguisedHlsSegment('seg-1-f1-v1-a1.jpg'), isTrue);
+      expect(looksDisguisedHlsSegment(ResourceUri('seg-1-f1-v1-a1.jpg')), isTrue);
       expect(
-        looksDisguisedHlsSegment('https://cdn.example/a/seg.jpg?x=1'),
+        looksDisguisedHlsSegment(ResourceUri('https://cdn.example/a/seg.jpg?x=1')),
         isTrue,
       );
-      expect(looksDisguisedHlsSegment('chunk.js'), isTrue);
-      expect(looksDisguisedHlsSegment('seg-26-f1-v1-a1.ico'), isTrue);
-      expect(looksDisguisedHlsSegment('seg001.ts'), isFalse);
-      expect(looksDisguisedHlsSegment('init.mp4'), isFalse);
+      expect(looksDisguisedHlsSegment(ResourceUri('chunk.js')), isTrue);
+      expect(looksDisguisedHlsSegment(ResourceUri('seg-26-f1-v1-a1.ico')), isTrue);
+      expect(looksDisguisedHlsSegment(ResourceUri('seg001.ts')), isFalse);
+      expect(looksDisguisedHlsSegment(ResourceUri('init.mp4')), isFalse);
     });
   });
 

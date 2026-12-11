@@ -9,6 +9,7 @@ import '../models/provider_info.dart';
 import 'anime_catalogue.dart';
 import 'metadata_filters.dart';
 import 'zmode_ids.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Anime/manga metadata from MyAnimeList, as a stand-in for AniList.
 ///
@@ -113,7 +114,7 @@ class MalCatalogue implements AnimeCatalogue {
   /// them before choosing an endpoint.
   static const String _recentRow = 'season_recent';
   static const String _seasonRow = 'season_popular';
-  static bool _isSeasonRow(String id) => id == _recentRow || id == _seasonRow;
+  static bool _isSeasonRow(EntityId id) => id == _recentRow || id == _seasonRow;
 
   static (int year, String season) _currentSeason([DateTime? now]) {
     final n = now ?? DateTime.now();
@@ -156,7 +157,7 @@ class MalCatalogue implements AnimeCatalogue {
   /// One Piece and Detective Conan sat at the top of a row titled "Popular
   /// this season". `season_recent` sorts by start date, newest first, and
   /// drops anything not out yet.
-  static List<dynamic> _cutSeason(List<dynamic> rows, String rowId) {
+  static List<dynamic> _cutSeason(List<dynamic> rows, RowId rowId) {
     final now = DateTime.now();
     if (rowId == _seasonRow) {
       final from = _seasonStart(now);
@@ -184,14 +185,14 @@ class MalCatalogue implements AnimeCatalogue {
     // Fetched once and shared by both seasonal rows rather than per row — they
     // read the same page two different ways, and asking MAL for it twice would
     // be a second round-trip for data already in hand.
-    final season = rows.any((r) => _isSeasonRow(r.$2))
+    final season = rows.any((r) => _isSeasonRow(EntityId(r.$2)))
         ? await _seasonRows().catchError((_) => const <dynamic>[])
         : const <dynamic>[];
     final results = await Future.wait([
       for (final (_, rankingType) in rows)
-        if (_isSeasonRow(rankingType))
+        if (_isSeasonRow(EntityId(rankingType)))
           Future.value(
-            _items({'data': _cutSeason(season, rankingType)}, kind),
+            _items({'data': _cutSeason(season, RowId(rankingType))}, kind),
           )
         else
           _get('/${_path(kind)}/ranking', {
@@ -215,7 +216,7 @@ class MalCatalogue implements AnimeCatalogue {
             more: BrowseMore(
               sourceId: ZmodeIds.sourceId,
               kind: 'zm_${kind.name}',
-              categoryId: rankingType,
+              categoryId: CategoryId(rankingType),
             ),
           ),
         );
@@ -225,12 +226,12 @@ class MalCatalogue implements AnimeCatalogue {
   }
 
   @override
-  Future<List<MediaItem>> browseRow(ZKind kind, String rowId, int page) async {
+  Future<List<MediaItem>> browseRow(ZKind kind, RowId rowId, int page) async {
     // MAL pages by offset rather than page number, and page 1 is what home()
     // already showed.
     const limit = 30;
     try {
-      if (_isSeasonRow(rowId)) {
+      if (_isSeasonRow(EntityId(rowId))) {
         // The season is one page of 100 on MAL's side, so See-all pages
         // through what we already cut rather than asking for more.
         final cut = _cutSeason(await _seasonRows(), rowId);
@@ -308,10 +309,10 @@ class MalCatalogue implements AnimeCatalogue {
       englishTitle: (titles['en'] as String?)?.trim().isNotEmpty == true
           ? titles['en'] as String
           : null,
-      cover: _picture(map, large: true),
+      cover: ImageUrl.fromNullable(_picture(map, large: true)),
       // MAL has no banner art at all; the Detail hero falls back to the cover.
       banner: null,
-      url: ZmodeIds.showUrl(c),
+      url: WebUrl(ZmodeIds.showUrl(c)),
       description: map['synopsis'] as String?,
       status: _status(map['status'] as String?),
       genres: [
@@ -326,7 +327,7 @@ class MalCatalogue implements AnimeCatalogue {
       year: (map['start_season'] as Map?)?['year']?.toString(),
       type: _providerType(c.kind),
       sourceId: ZmodeIds.sourceId,
-      malId: int.tryParse(id),
+      malId: MalId.fromNullable(int.tryParse(id)),
       // MAL scores out of 10, the model holds out of 100 — the same scale
       // AniList reports, so the page can print one number either way.
       score: _score(map['mean']),
@@ -449,10 +450,10 @@ class MalCatalogue implements AnimeCatalogue {
     return [
       for (var i = 1; i <= n; i++)
         Episode(
-          id: '$i',
+          id: EntityId('$i'),
           title: '$word $i',
           number: i.toDouble(),
-          url: ZmodeIds.episodeUrl(c, i),
+          url: WebUrl(ZmodeIds.episodeUrl(c, i)),
         ),
     ];
   }
@@ -468,7 +469,7 @@ class MalCatalogue implements AnimeCatalogue {
       final m = Map<String, dynamic>.from(node);
       final id = m['id'];
       if (id is! int) continue;
-      final c = ZCanonical(kind, 'mal:$id');
+      final c = ZCanonical(kind, EntityId('mal:$id'));
       final titles = m['alternative_titles'] as Map? ?? const {};
       out.add(
         MediaItem(
@@ -477,12 +478,12 @@ class MalCatalogue implements AnimeCatalogue {
           englishTitle: (titles['en'] as String?)?.trim().isNotEmpty == true
               ? titles['en'] as String
               : null,
-          cover: _picture(m, large: true),
+          cover: ImageUrl.fromNullable(_picture(m, large: true)),
           banner: null,
-          url: ZmodeIds.showUrl(c),
+          url: WebUrl(ZmodeIds.showUrl(c)),
           type: _typeOf(kind, m['media_type'] as String?),
           sourceId: ZmodeIds.sourceId,
-          malId: id,
+          malId: MalId(id),
           genres: [
             for (final g in (m['genres'] as List? ?? const []))
               if (g is Map && g['name'] is String) g['name'] as String,

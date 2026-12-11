@@ -22,6 +22,7 @@ import 'package:flutter/painting.dart';
 import 'package:flutter/services.dart';
 
 import '../cache/app_image_cache.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 const MethodChannel _kMihonChannel = MethodChannel('zangetsu/mihon');
 
@@ -33,10 +34,10 @@ class MihonImage extends ImageProvider<MihonImage> {
   const MihonImage(this.sourceId, this.url);
 
   /// The numeric Mihon source id as registered in `MihonSourceManager`.
-  final int sourceId;
+  final SourceNumericId sourceId;
 
   /// Absolute URL of the cover / page image.
-  final String url;
+  final WebUrl url;
 
   @override
   Future<MihonImage> obtainKey(ImageConfiguration configuration) =>
@@ -82,11 +83,11 @@ class MihonImage extends ImageProvider<MihonImage> {
 /// Returns the right [ImageProvider] for a Mihon source cover: a native,
 /// CF-aware [MihonImage] when [headers] carries the `x-mihon-src` marker,
 /// otherwise the normal [CachedNetworkImageProvider].
-ImageProvider mihonCoverProvider(String url, Map<String, String>? headers) {
+ImageProvider mihonCoverProvider(WebUrl url, Map<String, String>? headers) {
   final marker = headers?['x-mihon-src'];
   if (marker != null) {
     final id = int.tryParse(marker);
-    if (id != null) return MihonImage(id, url);
+    if (id != null) return MihonImage(SourceNumericId(id), url);
   }
   return AppImageCache.imageProvider(url, headers: headers);
 }

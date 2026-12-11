@@ -8,6 +8,7 @@ import 'lnreader_sources_screen.dart';
 import 'mangayomi_sources_screen.dart';
 import 'mihon_sources_screen.dart';
 import 'hutatsu_sources_screen.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Opens the Sources screen that owns [sourceId], so the user can uninstall it
 /// where uninstalling already lives.
@@ -25,7 +26,7 @@ import 'hutatsu_sources_screen.dart';
 ///
 /// Null for an id no screen owns, so a caller can hide the action rather than
 /// offer one that goes nowhere.
-Widget? manageSourceScreenFor(String sourceId) {
+Widget? manageSourceScreenFor(SourceId sourceId) {
   if (sourceId.startsWith('cs:')) return const CloudStreamSourcesScreen();
   if (sourceId.startsWith('ani:')) return const AniyomiSourcesScreen();
   if (sourceId.startsWith('mihon:')) return const MihonSourcesScreen();
@@ -38,11 +39,11 @@ Widget? manageSourceScreenFor(String sourceId) {
 
 /// Whether [sourceId] can be managed at all. Z-Mode is the one that cannot:
 /// it is a meta-source with nothing installed behind it.
-bool canManageSource(String sourceId) =>
+bool canManageSource(SourceId sourceId) =>
     sourceId.isNotEmpty && sourceId != 'zm';
 
 /// Pushes the owning Sources screen for [sourceId].
-Future<void> openManageSource(BuildContext context, String sourceId) async {
+Future<void> openManageSource(BuildContext context, SourceId sourceId) async {
   if (!canManageSource(sourceId)) return;
   if (manageSourceScreenFor(sourceId) == null) return;
   await Navigator.of(context).pushNamed<void>(

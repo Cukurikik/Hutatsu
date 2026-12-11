@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:hive/hive.dart';
 
 import '../../core/mode/content_mode.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// What Home is showing: a metadata catalogue, an installed source, or the
 /// Stremio addon catalogue.
@@ -79,10 +80,10 @@ class HomeCataloguePrefs {
   }
 
   /// Legacy single slot: pre-split installs only. New code uses [sourceIdFor].
-  static String? get sourceId {
+  static SourceId? get sourceId {
     if (!Hive.isBoxOpen(boxName)) return null;
     final id = Hive.box(boxName).get(_sourceIdKey);
-    return id is String && id.isNotEmpty ? id : null;
+    return SourceId.fromNullable(id is String && id.isNotEmpty ? id : null);
   }
 
   static Future<void> setCatalogue(
@@ -100,7 +101,7 @@ class HomeCataloguePrefs {
     _changed();
   }
 
-  static Future<void> setSourceIdFor(ContentMode mode, String id) async {
+  static Future<void> setSourceIdFor(ContentMode mode, EntityId id) async {
     if (!Hive.isBoxOpen(boxName) || id.isEmpty) return;
     if (id == 'stremio') {
       await Hive.box(boxName).put(_modeKey, 'stremio');
@@ -115,12 +116,12 @@ class HomeCataloguePrefs {
   }
 
   /// Legacy single-slot write (pre-split installs). Prefer [setSourceIdFor].
-  static Future<void> setSourceId(String id) async {
+  static Future<void> setSourceId(EntityId id) async {
     if (!Hive.isBoxOpen(boxName) || id.isEmpty) return;
     await Hive.box(boxName).put(_sourceIdKey, id);
   }
 
-  static Future<void> _putSourceId(ContentMode mode, String id) async {
+  static Future<void> _putSourceId(ContentMode mode, EntityId id) async {
     final box = Hive.box(boxName);
     await box.put(_keyFor(mode), id);
     // The split supersedes the shared slot; drop it so a stale value can

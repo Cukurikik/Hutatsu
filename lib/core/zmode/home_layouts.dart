@@ -4,6 +4,7 @@ import 'mal_catalogue.dart';
 import 'simkl_catalogue.dart';
 import 'tmdb_catalogue.dart';
 import 'zmode_ids.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// One way Home can be composed: a metadata provider paired with a browse
 /// kind. Each has its own saved row arrangement, because each has its own
@@ -48,14 +49,14 @@ class HomeLayout {
 List<HomeLayout> allHomeLayouts() => [
   for (final kind in const [ZKind.anime, ZKind.manga, ZKind.novel]) ...[
     HomeLayout(
-      key: layoutKeyFor(sourceId: '', zModeOn: true, browseKind: kind),
+      key: layoutKeyFor(sourceId: SourceId(''), zModeOn: true, browseKind: kind),
       provider: 'AniList',
       kind: kind,
       sectionTitles: AniListCatalogue.rowTitles(kind),
     ),
     HomeLayout(
       key: layoutKeyFor(
-        sourceId: '',
+        sourceId: SourceId(''),
         zModeOn: true,
         browseKind: kind,
         malPreferred: true,
@@ -66,14 +67,14 @@ List<HomeLayout> allHomeLayouts() => [
     ),
   ],
   HomeLayout(
-    key: layoutKeyFor(sourceId: '', zModeOn: true, browseKind: ZKind.movie),
+    key: layoutKeyFor(sourceId: SourceId(''), zModeOn: true, browseKind: ZKind.movie),
     provider: 'TMDB',
     kind: ZKind.movie,
     sectionTitles: TmdbCatalogue.rowTitles(),
   ),
   HomeLayout(
     key: layoutKeyFor(
-      sourceId: '',
+      sourceId: SourceId(''),
       zModeOn: true,
       browseKind: ZKind.movie,
       simklPreferred: true,

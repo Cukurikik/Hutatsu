@@ -14,6 +14,7 @@ import 'package:hutatsu/core/zmode/match_store.dart';
 import 'package:hutatsu/core/zmode/source_matcher.dart';
 import 'package:hutatsu/core/zmode/zmode_ids.dart';
 import 'package:hutatsu/core/zmode/zmode_source_prefs.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 class _Src implements SourceRepository {
   _Src(this.bySource);
@@ -25,25 +26,25 @@ class _Src implements SourceRepository {
   @override
   noSuchMethod(Invocation i) => super.noSuchMethod(i);
   @override
-  List<({String id, String name})> get pickableSources => loadedSources;
+  List<({EntityId id, String name})> get pickableSources => loadedSources;
   @override
-  bool hasSource(String sourceId) => bySource.containsKey(sourceId);
+  bool hasSource(SourceId sourceId) => bySource.containsKey(sourceId);
   @override
-  Future<bool> ensureSourceLoaded(String sourceId) async => true;
+  Future<bool> ensureSourceLoaded(SourceId sourceId) async => true;
   @override
   Future<List<MediaItem>> search(
     String q, {
     String category = 'sub',
-    String? sourceId,
+    SourceId? sourceId,
   }) async => bySource[sourceId] ?? const [];
 }
 
 MediaItem _hit(String src, String title) => MediaItem(
-  id: '$src-id',
+  id: EntityId('$src-id'),
   title: title,
-  url: 'https://$src/$title',
+  url: WebUrl('https://$src/$title'),
   type: ProviderType.manga,
-  sourceId: src,
+  sourceId: SourceId(src),
 );
 
 void main() {
@@ -51,8 +52,8 @@ void main() {
   late MatchStore store;
   late ZSourcePrefs prefs;
 
-  const manga = ZCanonical(ZKind.manga, 'mal:11');
-  const novel = ZCanonical(ZKind.novel, 'mal:22');
+  const manga = ZCanonical(ZKind.manga, EntityId('mal:11'));
+  const novel = ZCanonical(ZKind.novel, EntityId('mal:22'));
   const title = 'The Swordmasters Son';
 
   /// [only] names the sources that actually have the title.
@@ -61,10 +62,10 @@ void main() {
     store: store,
     prefs: prefs,
     candidates: (_) => const [
-      (id: 'mihon:dex', name: 'MangaDex'),
-      (id: 'mihon:nato', name: 'MangaNato'),
-      (id: 'lnr:a', name: 'Novel A'),
-      (id: 'lnr:b', name: 'Novel B'),
+      (id: EntityId('mihon:dex'), name: 'MangaDex'),
+      (id: EntityId('mihon:nato'), name: 'MangaNato'),
+      (id: EntityId('lnr:a'), name: 'Novel A'),
+      (id: EntityId('lnr:b'), name: 'Novel B'),
     ],
   );
 
@@ -84,13 +85,13 @@ void main() {
     test('manga: the chapters follow the new source', () async {
       final m = matcherWith(['mihon:dex', 'mihon:nato']);
 
-      await m.pinTitleToSource(manga, 'mihon:dex', title: title);
+      await m.pinTitleToSource(manga, SourceId('mihon:dex'), title: title);
       expect(
         (await m.resolve(manga, title: title))!.showUrl,
         contains('mihon:dex'),
       );
 
-      await m.pinTitleToSource(manga, 'mihon:nato', title: title);
+      await m.pinTitleToSource(manga, SourceId('mihon:nato'), title: title);
       expect(
         (await m.resolve(manga, title: title))!.showUrl,
         contains('mihon:nato'),
@@ -101,8 +102,8 @@ void main() {
     test('novel: same, since both run the same branch', () async {
       final m = matcherWith(['lnr:a', 'lnr:b']);
 
-      await m.pinTitleToSource(novel, 'lnr:a', title: title);
-      await m.pinTitleToSource(novel, 'lnr:b', title: title);
+      await m.pinTitleToSource(novel, SourceId('lnr:a'), title: title);
+      await m.pinTitleToSource(novel, SourceId('lnr:b'), title: title);
 
       expect((await m.resolve(novel, title: title))!.showUrl, contains('lnr:b'));
     });
@@ -116,8 +117,8 @@ void main() {
       // showing.
       final m = matcherWith(['mihon:dex']); // nato has nothing
 
-      await m.pinTitleToSource(manga, 'mihon:dex', title: title);
-      await m.pinTitleToSource(manga, 'mihon:nato', title: title);
+      await m.pinTitleToSource(manga, SourceId('mihon:dex'), title: title);
+      await m.pinTitleToSource(manga, SourceId('mihon:nato'), title: title);
 
       final after = await m.resolve(manga, title: title);
       expect(
@@ -135,8 +136,8 @@ void main() {
         () async {
       final m = matcherWith(['mihon:dex']);
 
-      await m.pinTitleToSource(manga, 'mihon:dex', title: title);
-      await m.pinTitleToSource(manga, 'mihon:nato', title: title);
+      await m.pinTitleToSource(manga, SourceId('mihon:dex'), title: title);
+      await m.pinTitleToSource(manga, SourceId('mihon:nato'), title: title);
 
       // Not "unpin and fall back to Auto Resolve" — that sweeps and lands on
       // MangaDex again, which is the thing the user just moved away from.
@@ -147,7 +148,7 @@ void main() {
       // A source that gains the title later (or was just blocked at that
       // moment) has to be able to answer on a later open.
       final m = matcherWith(['mihon:dex']);
-      await m.pinTitleToSource(manga, 'mihon:nato', title: title);
+      await m.pinTitleToSource(manga, SourceId('mihon:nato'), title: title);
 
       final later = matcherWith(['mihon:dex', 'mihon:nato']);
       expect(
@@ -164,7 +165,7 @@ void main() {
       final told = <ZCanonical>[];
       m.bindSourceChanged(told.add);
 
-      await m.pinTitleToSource(manga, 'mihon:nato', title: title);
+      await m.pinTitleToSource(manga, SourceId('mihon:nato'), title: title);
 
       expect(told, [manga]);
     });
@@ -172,8 +173,8 @@ void main() {
     test('novel: same', () async {
       final m = matcherWith(['lnr:a']); // b has nothing
 
-      await m.pinTitleToSource(novel, 'lnr:a', title: title);
-      await m.pinTitleToSource(novel, 'lnr:b', title: title);
+      await m.pinTitleToSource(novel, SourceId('lnr:a'), title: title);
+      await m.pinTitleToSource(novel, SourceId('lnr:b'), title: title);
 
       final after = await m.resolve(novel, title: title);
       expect(after?.sourceId, isNot('lnr:a'));

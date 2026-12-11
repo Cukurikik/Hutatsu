@@ -7,6 +7,7 @@ import 'package:hive/hive.dart';
 import 'package:hutatsu/core/download/download_prefs.dart';
 import 'package:hutatsu/core/download/download_manager.dart';
 import 'package:hutatsu/features/settings/download_location_screen.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 class _DownloadManager extends Fake implements DownloadManager {
   @override
@@ -43,19 +44,19 @@ void main() {
   });
 
   group('folderLabelFromUri', () {
-    Uri tree(String docId) => Uri.parse(
+    Uri tree(EntityId docId) => Uri.parse(
         'content://com.android.externalstorage.documents/tree/$docId');
 
     test('internal storage folder', () {
-      expect(folderLabelFromUri(tree('primary%3AMovies')),
+      expect(folderLabelFromUri(tree(EntityId('primary%3AMovies'))),
           'Internal storage › Movies');
     });
     test('nested internal folder', () {
-      expect(folderLabelFromUri(tree('primary%3AMovies%2FAnime')),
+      expect(folderLabelFromUri(tree(EntityId('primary%3AMovies%2FAnime'))),
           'Internal storage › Movies › Anime');
     });
     test('SD card folder', () {
-      expect(folderLabelFromUri(tree('1A2B-3C4D%3ADownloads')),
+      expect(folderLabelFromUri(tree(EntityId('1A2B-3C4D%3ADownloads'))),
           'SD card › Downloads');
     });
     test('falls back to Folder when unparseable', () {

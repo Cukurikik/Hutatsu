@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestClient;
 
 import '../supabase/cloud_postgrest.dart';
 import '../supabase/supabase_service.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Thin transport seam over the `backups` cloud table, injectable so
 /// [BackupCloud] is unit-testable without a live backend.
@@ -50,7 +51,7 @@ class BackupCloud {
   /// This is an explicit, user-initiated backup, so a failure is **not**
   /// swallowed — the caller must be able to report when it didn't save (e.g.
   /// the device is offline). Throws on failure.
-  Future<void> upload(String userId, Map<String, dynamic> payload) async {
+  Future<void> upload(UserId userId, Map<String, dynamic> payload) async {
     await _remote.upsertRow({
       'user_key': userId,
       'payload': jsonEncode(payload),
@@ -62,7 +63,7 @@ class BackupCloud {
   ///
   /// Returns the decoded [Map] stored in the `payload` column, or `null` if
   /// there is no row for [userId].
-  Future<Map<String, dynamic>?> download(String userId) async {
+  Future<Map<String, dynamic>?> download(UserId userId) async {
     final row = await _remote.getRow(userId);
     if (row == null) return null;
     return jsonDecode(row['payload'] as String) as Map<String, dynamic>;
@@ -70,7 +71,7 @@ class BackupCloud {
 
   /// Returns the UTC timestamp of the last successful cloud backup, or `null`
   /// if no row exists for [userId] or `updated_at` doesn't parse.
-  Future<DateTime?> lastBackupAt(String userId) async {
+  Future<DateTime?> lastBackupAt(UserId userId) async {
     final row = await _remote.getRow(userId);
     if (row == null) return null;
     return DateTime.tryParse(row['updated_at'] as String? ?? '');

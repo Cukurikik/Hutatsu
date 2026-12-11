@@ -90,6 +90,7 @@ import 'settings_search_index.dart';
 import 'cubit/settings_cubit.dart';
 import '../../core/tv/tv_focusable.dart';
 import 'package:hutatsu/core/routing/app_routes.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 part 'settings_playback.dart';
 part 'settings_storage.dart';
@@ -787,10 +788,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       backgroundColor: viewerProfileAvatarColor(profile.avatar),
                       child: ProfileAvatarFace(
                         profile: profile,
-                        photoUrl: profilePhotoForFace(
+                        photoUrl: ImageUrl.fromNullable(profilePhotoForFace(
                           profile: profile,
                           accountPhotoUrl: auth.avatarUrl,
-                        ),
+                        )),
                         iconSize: 19,
                         photoDiameter: 34,
                       ),
@@ -1068,7 +1069,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     // Playback & downloads
     _SettingsEntry(
       section: SettingsSection.playback,
-      id: LeafParent.playback,
+      id: EntityId(LeafParent.playback),
       icon: Icons.play_circle_outline,
       title: l10n.playback,
       subtitle: l10n.playbackSubtitle,
@@ -1083,7 +1084,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     if (!_isTv)
       _SettingsEntry(
         section: SettingsSection.reading,
-        id: LeafParent.reader,
+        id: EntityId(LeafParent.reader),
         icon: Icons.menu_book_outlined,
         title: l10n.reader,
         subtitle: l10n.readerSubtitle,
@@ -1107,7 +1108,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     ),
     _SettingsEntry(
       section: SettingsSection.downloads,
-      id: LeafParent.downloads,
+      id: EntityId(LeafParent.downloads),
       icon: Icons.download_outlined,
       title: l10n.downloads,
       subtitle: _isTv ? l10n.downloadsSubtitleTv : l10n.downloadsSubtitle,
@@ -1119,7 +1120,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     ),
     _SettingsEntry(
       section: SettingsSection.downloads,
-      id: LeafParent.storage,
+      id: EntityId(LeafParent.storage),
       icon: Icons.sd_storage_outlined,
       title: l10n.storage,
       subtitle: l10n.storageSubtitle,
@@ -1143,7 +1144,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     // Interface & notifications
     _SettingsEntry(
       section: SettingsSection.interface,
-      id: LeafParent.appearance,
+      id: EntityId(LeafParent.appearance),
       group: 'Look',
       icon: Icons.palette_outlined,
       title: 'Theme & colour',
@@ -1389,7 +1390,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     ),
     _SettingsEntry(
       section: SettingsSection.advanced,
-      id: LeafParent.privacy,
+      id: EntityId(LeafParent.privacy),
       icon: Icons.shield_outlined,
       title: l10n.privacy,
       subtitle: l10n.privacySubtitle,
@@ -2012,7 +2013,7 @@ class _SettingsEntry {
   /// Stable [LeafParent] id, set only on rows whose sub-page holds settings
   /// listed in [settingsLeaves]. Titles are translated, so search results can't
   /// find their category row by name.
-  final String? id;
+  final EntityId? id;
   final IconData icon;
   final String title;
   final String? subtitle;

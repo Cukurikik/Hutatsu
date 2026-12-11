@@ -11,6 +11,7 @@ import 'package:hutatsu/core/provider/provider_manager.dart';
 import 'package:hutatsu/core/repository/source_repository.dart';
 import 'package:hutatsu/core/state/active_source_cubit.dart';
 import 'package:hutatsu/features/search/browse_source_screen.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 class _FakeRepo implements SourceRepository {
   @override
@@ -18,26 +19,26 @@ class _FakeRepo implements SourceRepository {
   // Added with the on-demand resolver: SourceMatcher now asks whether a JS
   // provider is loaded before searching it. These fakes are already "loaded".
   @override
-  Future<bool> ensureSourceLoaded(String sourceId) async => true;
+  Future<bool> ensureSourceLoaded(SourceId sourceId) async => true;
 
 
   @override
   Future<List<HomeSection>> home({
     String category = 'sub',
-    String? sourceId,
+    SourceId? sourceId,
   }) async => const [];
 
   @override
-  String baseUrlFor(String sourceId) => '';
+  String baseUrlFor(SourceId sourceId) => '';
 
   @override
-  Future<String?> cfSolveTargetFor(String sourceId) async => null;
+  Future<String?> cfSolveTargetFor(SourceId sourceId) async => null;
 
   @override
-  String displayName(String sourceId) => sourceId;
+  String displayName(SourceId sourceId) => sourceId;
 
   @override
-  String? languageFor(String sourceId) => null;
+  String? languageFor(SourceId sourceId) => null;
 }
 
 /// [ProviderManager] with no Zangetsu (JS) providers loaded: the source
@@ -47,7 +48,7 @@ class _NoJsProviders implements ProviderManager {
   noSuchMethod(Invocation i) => super.noSuchMethod(i);
 
   @override
-  JsProvider? get(String id) => null;
+  JsProvider? get(EntityId id) => null;
 }
 
 void main() {
@@ -82,7 +83,7 @@ void main() {
 
   testWidgets('an Aniyomi source offers filters', (t) async {
     await t.pumpWidget(
-      harness(const BrowseSourceScreen(sourceId: 'ani:1', title: 'AllAnime')),
+      harness(const BrowseSourceScreen(sourceId: SourceId('ani:1'), title: 'AllAnime')),
     );
     await t.pumpAndSettle();
 
@@ -93,7 +94,7 @@ void main() {
 
   testWidgets('a Mihon source offers filters', (t) async {
     await t.pumpWidget(
-      harness(const BrowseSourceScreen(sourceId: 'mihon:1', title: 'MangaDex')),
+      harness(const BrowseSourceScreen(sourceId: SourceId('mihon:1'), title: 'MangaDex')),
     );
     await t.pumpAndSettle();
 
@@ -106,7 +107,7 @@ void main() {
     // CloudStream's would send the identity header into a GetIt registry this
     // test has no reason to stand up (same trap the overflow test documents).
     await t.pumpWidget(
-      harness(const BrowseSourceScreen(sourceId: 'lnr:1', title: 'Some Novel')),
+      harness(const BrowseSourceScreen(sourceId: SourceId('lnr:1'), title: 'Some Novel')),
     );
     await t.pumpAndSettle();
 

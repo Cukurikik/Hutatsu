@@ -1,24 +1,25 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/models/video_source.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 void main() {
   test('adding subtitle tracks preserves playback and DRM fields', () {
     const source = VideoSource(
-      url: 'magnet:?xt=urn:btih:test',
+      url: WebUrl('magnet:?xt=urn:btih:test'),
       label: 'Chosen',
       quality: '1080p',
       container: SourceContainer.torrent,
       torrentFileIndex: 2,
       drmKid: 'kid',
       drmKey: 'key',
-      proxyUrl: 'https://proxy.test',
+      proxyUrl: ProxyUrl('https://proxy.test'),
       headers: {'Referer': 'https://site.test'},
       audioLang: 'eng',
       kind: AudioKind.dub,
       subtitleSkewSeconds: 2,
       subtitleSkewAfterSeconds: 3,
     );
-    const track = Subtitle(url: 'https://sub.test/en.srt', lang: 'eng');
+    const track = Subtitle(url: WebUrl('https://sub.test/en.srt'), lang: 'eng');
     final result = source.withSubtitles([track]);
     expect(result.toJson(), {
       ...source.toJson(),
@@ -32,7 +33,7 @@ void main() {
 
   test('bingeGroup survives copy without leaking into JSON', () {
     const source = VideoSource(
-      url: 'https://cdn.test/ep1.m3u8',
+      url: WebUrl('https://cdn.test/ep1.m3u8'),
       label: 'BluRay 1080p',
       bingeGroup: 'bluray-1080p',
     );
@@ -45,7 +46,7 @@ void main() {
     'subtitle provider names survive saving without changing legacy JSON',
     () {
       const subtitle = Subtitle(
-        url: 'https://subs/en.srt',
+        url: WebUrl('https://subs/en.srt'),
         lang: 'en',
         label: 'English',
         providerName: 'Subtitle Addon',
@@ -53,7 +54,7 @@ void main() {
       final restored = Subtitle.fromJson(subtitle.toJson());
       expect(restored.providerName, 'Subtitle Addon');
       expect(restored.displayLabel, 'English · Subtitle Addon');
-      const legacy = Subtitle(url: 'https://subs/en.srt', lang: 'en');
+      const legacy = Subtitle(url: WebUrl('https://subs/en.srt'), lang: 'en');
       expect(legacy.toJson(), isNot(contains('providerName')));
       expect(Subtitle.fromJson(legacy.toJson()).displayLabel, 'en');
     },

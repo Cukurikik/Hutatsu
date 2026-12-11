@@ -8,6 +8,7 @@ import '../../core/tv/tv_keyboard_bridge.dart';
 import '../../core/ui/global_messenger.dart';
 import 'companion_wire.dart';
 import 'tv_search_source_bridge.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Method channel the remote UI talks to on every platform.
 ///
@@ -366,7 +367,7 @@ class AppleCompanion {
           uri.port > 65535) {
         throw StateError('Enter the TV address shown in settings.');
       }
-      wire = CompanionWire(await _open(uri.host, uri.port));
+      wire = CompanionWire(await _open(HostName(uri.host), uri.port));
       final challenge = await wire.read(timeout: const Duration(seconds: 10));
       if (challenge['type'] != 'challenge') {
         throw StateError('Unsupported TV receiver');
@@ -412,7 +413,7 @@ class AppleCompanion {
         nonce: nonce,
         tvKey: tvKey,
         clientKey: clientKey,
-        clientId: clientId,
+        clientId: ClientId(clientId),
       );
       wire.send({
         'version': companionPairingVersion,
@@ -438,7 +439,7 @@ class AppleCompanion {
         reply['token'] = companionPairingToken(
           pairingKey.shared(tvKey),
           nonce,
-          clientId,
+          ClientId(clientId),
         );
       }
       _client?.close();
@@ -466,7 +467,7 @@ class AppleCompanion {
   }
 
   /// Opens the TCP link; retries once while the Local Network prompt shows.
-  Future<Socket> _open(String host, int port) async {
+  Future<Socket> _open(HostName host, int port) async {
     try {
       return await Socket.connect(
         host,
@@ -881,7 +882,7 @@ class AppleCompanion {
         nonce: nonce,
         tvKey: pairingKey.publicHex,
         clientKey: clientKey!,
-        clientId: id,
+        clientId: ClientId(id),
       );
       if (secret is! String ||
           clientKey == null ||
@@ -905,7 +906,7 @@ class AppleCompanion {
         final token = companionPairingToken(
           pairingKey.shared(clientKey),
           nonce,
-          id,
+          ClientId(id),
         );
         if (clients.length >= 10 && !clients.containsKey(id)) {
           clients.remove(clients.keys.first);

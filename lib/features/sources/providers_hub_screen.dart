@@ -24,6 +24,7 @@ import '../../core/tv/tv_list_focusable.dart';
 import '../../core/ui/source_switcher.dart';
 import 'bloc/sources_state.dart';
 import '../../l10n/l10n.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 const Widget _kChevron = Icon(
   Icons.chevron_right_rounded,
@@ -135,7 +136,7 @@ class _HubPhoneView extends StatelessWidget {
     final activeId = sl<ActiveSourceCubit>().state;
     final activeName = activeId.isEmpty
         ? context.l10n.subtitleOutlineNone
-        : _activeSourceLabel(activeId);
+        : _activeSourceLabel(EntityId(activeId));
     final activeIsCs = activeId.startsWith('cs:');
     final activeIsAni = activeId.startsWith('ani:');
     final activeIsMihon = activeId.startsWith('mihon:');
@@ -159,7 +160,7 @@ class _HubPhoneView extends StatelessWidget {
     // source can still be installed and active, and the Hutatsu STREAMING row
     // must not light up as ACTIVE when it is.
     final activeIsReading =
-        activeIsHutatsu && isReadingType(sourceTypeOf(activeId));
+        activeIsHutatsu && isReadingType(sourceTypeOf(EntityId(activeId)));
 
     return Scaffold(
       backgroundColor: AppColors.bg,
@@ -307,22 +308,22 @@ class _SectionLabel extends StatelessWidget {
 
 /// Resolves an active-source id to its display name, mirroring the Settings
 /// screen's `_activeLabel` (cs:/ani: prefixes route to their managers).
-String _activeSourceLabel(String id) {
+String _activeSourceLabel(EntityId id) {
   if (id.startsWith('cs:')) {
-    return sl<CloudStreamManager>().get(id)?.displayName ?? id;
+    return sl<CloudStreamManager>().get(SourceId(id))?.displayName ?? id;
   }
   if (id.startsWith('ani:')) {
-    return sl<AniyomiManager>().get(id)?.displayName ?? id;
+    return sl<AniyomiManager>().get(SourceId(id))?.displayName ?? id;
   }
   if (id.startsWith('mihon:')) {
-    return sl<MihonManager>().get(id)?.displayName ?? id;
+    return sl<MihonManager>().get(SourceId(id))?.displayName ?? id;
   }
   if (id.startsWith('lnr:')) {
     return sl.isRegistered<LnReaderManager>()
-        ? (sl<LnReaderManager>().metaFor(id.substring(4))?.name ?? id)
+        ? (sl<LnReaderManager>().metaFor(PluginId(id.substring(4)))?.name ?? id)
         : id;
   }
-  final e = sl<ProviderRegistry>().entryFor(id);
+  final e = sl<ProviderRegistry>().entryFor(SourceId(id));
   if (e == null) return id;
   return e.displayName.isNotEmpty ? e.displayName : e.name;
 }

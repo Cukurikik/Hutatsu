@@ -66,9 +66,9 @@ class _EpisodesTab extends StatefulWidget {
   final Set<int> seasonSet;
   final int currentSeason;
   final ValueChanged<int> onSelectSeason;
-  final String coverUrl;
+  final ImageUrl coverUrl;
   final Map<String, String>? coverHeaders;
-  final String sourceId;
+  final SourceId sourceId;
 
   /// The source that owns the chapter FILES, which for a metadata title is
   /// the matched extension rather than the `zm` pseudo-source in [sourceId].
@@ -76,9 +76,9 @@ class _EpisodesTab extends StatefulWidget {
   /// Kept apart on purpose: reading progress is keyed to the canonical id and
   /// must stay there, while downloads have to name the source that can
   /// actually fetch the pages.
-  final String downloadSourceId;
-  final String showId;
-  final String showUrl;
+  final SourceId downloadSourceId;
+  final ShowId showId;
+  final ShowUrl showUrl;
   final int Function(List<Episode>) resumeIndex;
   final bool hasAnyMark;
 
@@ -140,7 +140,7 @@ class _EpisodesTabState extends State<_EpisodesTab> {
   String? _scanlator;
   bool _bookmarkedOnly = false;
   int _rangeIndex = 0;
-  String? _highlightEpId; // outlines a grid tile right after a jump
+  EpisodeId? _highlightEpId; // outlines a grid tile right after a jump
 
   @override
   void initState() {
@@ -212,13 +212,13 @@ class _EpisodesTabState extends State<_EpisodesTab> {
       : widget.sourceId;
 
   bool _isBookmarked(Episode chapter) =>
-      sl<ReadStore>().isBookmarked(_readingSource, widget.showId, chapter.id);
+      sl<ReadStore>().isBookmarked(SourceId(_readingSource), widget.showId, ChapterId(chapter.id));
 
   Future<void> _toggleBookmark(Episode chapter) async {
     await sl<ReadStore>().setBookmarked(
-      _readingSource,
+      SourceId(_readingSource),
       widget.showId,
-      chapter.id,
+      ChapterId(chapter.id),
       bookmarked: !_isBookmarked(chapter),
     );
     if (mounted) setState(() {});
@@ -240,8 +240,8 @@ class _EpisodesTabState extends State<_EpisodesTab> {
     // metadata title is the `zm` pseudo-source. The reader writes under the
     // real source for the same reason it fetches pages with it, so looking
     // them up under `zm` found nothing and a finished chapter never dimmed.
-    final mark = store.get(_readingSource, widget.showId, ep.id);
-    final done = store.finished(_readingSource, widget.showId, ep.id);
+    final mark = store.get(SourceId(_readingSource), widget.showId, ChapterId(ep.id));
+    final done = store.finished(SourceId(_readingSource), widget.showId, ChapterId(ep.id));
     final inProgress = mark != null && !done && mark.total > 0;
     final watched =
         done ||
@@ -264,7 +264,7 @@ class _EpisodesTabState extends State<_EpisodesTab> {
     int fullIndex,
   ) {
     if (widget.isReading) return _readStateFor(ep);
-    final mark = store.get(widget.sourceId, widget.showUrl, ep.id);
+    final mark = store.get(widget.sourceId, ShowId(widget.showUrl), EpisodeId(ep.id));
     final inProgress =
         mark != null && !mark.finished && mark.duration > Duration.zero;
     // Watched = finished locally, OR at/below the tracker's watched count.
@@ -323,7 +323,7 @@ class _EpisodesTabState extends State<_EpisodesTab> {
         reversed: _reverseList,
       );
       _grid = true; // the grid makes the jumped-to episode easy to spot
-      _highlightEpId = eps[local].id;
+      _highlightEpId = EpisodeId(eps[local].id);
     });
   }
 
@@ -490,9 +490,9 @@ class _EpisodesTabState extends State<_EpisodesTab> {
     final downloader = sl<ChapterDownloader>();
     final unavailableUrls = <String>{};
     for (final chapter in eps) {
-      final id = ChapterDownload.idFor(widget.downloadSourceId, chapter.url);
-      if (store.isDownloaded(widget.downloadSourceId, chapter.url) ||
-          downloader.isBusy(id)) {
+      final id = ChapterDownload.idFor(widget.downloadSourceId, ChapterUrl(chapter.url));
+      if (store.isDownloaded(widget.downloadSourceId, ChapterUrl(chapter.url)) ||
+          downloader.isBusy(EntityId(id))) {
         unavailableUrls.add(chapter.url);
       }
     }
@@ -500,7 +500,7 @@ class _EpisodesTabState extends State<_EpisodesTab> {
       chapters: eps,
       fromIndex: 0,
       toIndex: eps.length - 1,
-      unavailableUrls: unavailableUrls,
+      unavailableUrls: (unavailableUrls).map(WebUrl.new).toSet(),
     );
 
     if (pending.isEmpty) {
@@ -511,8 +511,8 @@ class _EpisodesTabState extends State<_EpisodesTab> {
     final resume = widget.resumeChapter;
     final startIndex = resolveChapterDownloadStartIndex(
       chapters: eps,
-      resumeChapterId: resume?.id,
-      resumeChapterUrl: resume?.url,
+      resumeChapterId: ChapterId.fromNullable(resume?.id),
+      resumeChapterUrl: ChapterUrl.fromNullable(resume?.url),
       resumeChapterNumber: resume?.number,
     );
     // We only need to know whether each offered preset can be filled. Capping
@@ -522,7 +522,7 @@ class _EpisodesTabState extends State<_EpisodesTab> {
       chapters: eps,
       startIndex: startIndex,
       count: 50,
-      unavailableUrls: unavailableUrls,
+      unavailableUrls: (unavailableUrls).map(WebUrl.new).toSet(),
     );
     final counts = [
       for (final n in [10, 25, 50])
@@ -574,7 +574,7 @@ class _EpisodesTabState extends State<_EpisodesTab> {
                     chapters: eps,
                     startIndex: startIndex,
                     count: n,
-                    unavailableUrls: unavailableUrls,
+                    unavailableUrls: (unavailableUrls).map(WebUrl.new).toSet(),
                   );
                   final first = eps.indexOf(chapters.first);
                   final last = eps.indexOf(chapters.last);
@@ -625,7 +625,7 @@ class _EpisodesTabState extends State<_EpisodesTab> {
                     chapters: eps,
                     initialFromIndex: startIndex,
                     initialToIndex: (startIndex + 9).clamp(0, eps.length - 1),
-                    unavailableUrls: unavailableUrls,
+                    unavailableUrls: (unavailableUrls).map(WebUrl.new).toSet(),
                   ),
                 );
                 if (range == null || !mounted) return;
@@ -633,7 +633,7 @@ class _EpisodesTabState extends State<_EpisodesTab> {
                   chapters: eps,
                   fromIndex: range.from,
                   toIndex: range.to,
-                  unavailableUrls: unavailableUrls,
+                  unavailableUrls: (unavailableUrls).map(WebUrl.new).toSet(),
                 );
                 if (chapters.isNotEmpty) _enqueueAll(chapters);
               },
@@ -795,7 +795,7 @@ class _EpisodesTabState extends State<_EpisodesTab> {
             isResume: st.resume,
             isFiller: ep.filler,
             bookmarked: widget.canBookmarkChapters && _isBookmarked(ep),
-            highlight: _highlightEpId == ep.id,
+            highlight: _highlightEpId == EpisodeId(ep.id),
             fraction: st.fraction,
             available: ep.available,
             onTap: () => widget.onOpen(fullIndex),
@@ -1444,7 +1444,7 @@ class _ChapterRow extends StatelessWidget {
   final Episode ep;
   final int number;
   final String displayTitle;
-  final String coverUrl;
+  final ImageUrl coverUrl;
   final Map<String, String>? coverHeaders;
   final bool isRead;
   final bool isInProgress;
@@ -1459,11 +1459,11 @@ class _ChapterRow extends StatelessWidget {
   final VoidCallback onDownload;
   final bool bookmarked;
   final VoidCallback? onToggleBookmark;
-  final String sourceId;
+  final SourceId sourceId;
 
   /// The source holding the chapter files — the matched extension for a
   /// metadata title, where [sourceId] is the pseudo-source.
-  final String downloadSourceId;
+  final SourceId downloadSourceId;
 
   @override
   Widget build(BuildContext context) {
@@ -1579,7 +1579,7 @@ class _ChapterRow extends StatelessWidget {
               const SizedBox(width: 8),
               _ChapterDownloadIcon(
                 sourceId: downloadSourceId,
-                chapterUrl: ep.url,
+                chapterUrl: ChapterUrl(ep.url),
                 onDownload: onDownload,
               ),
             ],
@@ -1624,7 +1624,7 @@ class _EpisodeRow extends StatelessWidget {
   final int epNum;
   final String displayTitle;
   final bool filler;
-  final String coverUrl;
+  final ImageUrl coverUrl;
   final Map<String, String>? coverHeaders;
   final bool isWatched;
   final bool isInProgress;
@@ -1637,8 +1637,8 @@ class _EpisodeRow extends StatelessWidget {
   /// player picker has nothing to say.
   final VoidCallback? onLongPress;
   final VoidCallback onDownload;
-  final String sourceId;
-  final String showId;
+  final SourceId sourceId;
+  final ShowId showId;
 
   @override
   Widget build(BuildContext context) {
@@ -1868,7 +1868,7 @@ class _EpisodeRow extends StatelessWidget {
                   _EpisodeDownloadIcon(
                     sourceId: sourceId,
                     showId: showId,
-                    episodeId: ep.id,
+                    episodeId: EpisodeId(ep.id),
                     onTap: onDownload,
                   ),
                 ],
@@ -1906,8 +1906,8 @@ class _ChapterDownloadIcon extends StatelessWidget {
     required this.onDownload,
   });
 
-  final String sourceId;
-  final String chapterUrl;
+  final SourceId sourceId;
+  final ChapterUrl chapterUrl;
   final VoidCallback onDownload;
 
   @override
@@ -1922,7 +1922,7 @@ class _ChapterDownloadIcon extends StatelessWidget {
         if (live != null) {
           return _button(
             tooltip: context.l10n.cancelDownload,
-            onPressed: () => unawaited(downloader.cancel(id)),
+            onPressed: () => unawaited(downloader.cancel(EntityId(id))),
             icon: SizedBox(
               width: 20,
               height: 20,
@@ -1938,7 +1938,7 @@ class _ChapterDownloadIcon extends StatelessWidget {
         if (store.isDownloaded(sourceId, chapterUrl)) {
           return _button(
             tooltip: context.l10n.downloaded,
-            onPressed: () => _offerDelete(context, store, id),
+            onPressed: () => _offerDelete(context, store, EntityId(id)),
             icon: Icon(
               Icons.check_circle_rounded,
               color: AppColors.accent,
@@ -1974,7 +1974,7 @@ class _ChapterDownloadIcon extends StatelessWidget {
   void _offerDelete(
     BuildContext context,
     ChapterDownloadStore store,
-    String id,
+    EntityId id,
   ) {
     showModalBottomSheet<void>(
       context: context,

@@ -3,11 +3,12 @@ import 'package:hutatsu/core/hive/safe_box.dart';
 import 'package:hive/hive.dart';
 
 import '../error/exceptions.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 class CachedProvider {
   final String name;
   final String jsCode;
-  final String url;
+  final WebUrl url;
   final DateTime fetchedAt;
 
   CachedProvider({
@@ -27,7 +28,7 @@ class CachedProvider {
   factory CachedProvider.fromJson(Map<String, dynamic> j) => CachedProvider(
     name: j['name'] as String,
     jsCode: j['jsCode'] as String,
-    url: j['url'] as String,
+    url: WebUrl(j['url'] as String),
     fetchedAt: DateTime.parse(j['fetchedAt'] as String),
   );
 }
@@ -37,7 +38,7 @@ class CachedProvider {
 abstract class ProviderJsFetcher {
   Future<CachedProvider> fetch({
     required String name,
-    required String url,
+    required WebUrl url,
     bool force,
   });
   Future<void> remove(String name);
@@ -62,7 +63,7 @@ class ProviderDownloader implements ProviderJsFetcher {
   @override
   Future<CachedProvider> fetch({
     required String name,
-    required String url,
+    required WebUrl url,
     bool force = false,
   }) async {
     final cached = _read(name);

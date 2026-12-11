@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import '../models/video_source.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// A light early start for players that load the video themselves (mpv):
 /// a tiny request to the link the next episode will use, so DNS, TLS and the
@@ -13,7 +14,7 @@ class LinkWarmup {
   /// The link and headers worth warming for [pick], or null when there is
   /// nothing to gain: nothing picked, a protected or torrent stream, or
   /// anything that is not a plain web link.
-  static ({String url, Map<String, String> headers})? targetFor(
+  static ({WebUrl url, Map<String, String> headers})? targetFor(
     VideoSource? pick,
   ) {
     if (pick == null ||
@@ -30,7 +31,7 @@ class LinkWarmup {
   /// byte range of a file. Gives up after [timeout]. Returns true if the
   /// server answered.
   static Future<bool> warm(
-    String url,
+    WebUrl url,
     Map<String, String> headers, {
     Duration timeout = const Duration(seconds: 8),
     HttpClient Function()? clientFactory,
@@ -47,7 +48,7 @@ class LinkWarmup {
 
   static Future<bool> _fetch(
     HttpClient client,
-    String url,
+    WebUrl url,
     Map<String, String> headers,
   ) async {
     final playlist = Uri.parse(url).path.toLowerCase().contains('.m3u8');

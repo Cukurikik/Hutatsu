@@ -13,6 +13,7 @@ import 'package:hutatsu/core/zmode/match_store.dart';
 import 'package:hutatsu/core/zmode/playback_resolver.dart';
 import 'package:hutatsu/core/zmode/source_matcher.dart';
 import 'package:hutatsu/core/zmode/zmode_source_prefs.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 const _ep2 = 'zm://anime/mal:100/ep/2';
 
@@ -29,63 +30,63 @@ class _Src implements SourceRepository {
   noSuchMethod(Invocation i) => super.noSuchMethod(i);
 
   @override
-  List<({String id, String name})> get loadedSources => [
-    (id: 'src-a', name: 'A'),
-    (id: 'src-b', name: 'B'),
+  List<({EntityId id, String name})> get loadedSources => [
+    (id: EntityId('src-a'), name: 'A'),
+    (id: EntityId('src-b'), name: 'B'),
   ];
 
   @override
-  List<({String id, String name})> get pickableSources => loadedSources;
+  List<({EntityId id, String name})> get pickableSources => loadedSources;
 
   @override
-  bool hasSource(String sourceId) => true;
+  bool hasSource(SourceId sourceId) => true;
 
   @override
-  Future<bool> ensureSourceLoaded(String sourceId) async => true;
+  Future<bool> ensureSourceLoaded(SourceId sourceId) async => true;
 
   @override
-  String displayName(String sourceId) => sourceId;
+  String displayName(SourceId sourceId) => sourceId;
 
   @override
   Future<List<MediaItem>> search(
     String q, {
     String category = 'sub',
-    String? sourceId,
+    SourceId? sourceId,
   }) async {
     log.add('search:$sourceId');
     return [
       MediaItem(
-        id: sourceId ?? '',
+        id: EntityId(sourceId ?? ''),
         title: 'FMA',
-        url: 'https://${sourceId ?? ""}/show',
+        url: WebUrl('https://${sourceId ?? ""}/show'),
         type: ProviderType.anime,
-        sourceId: sourceId ?? '',
+        sourceId: SourceId(sourceId ?? ''),
       ),
     ];
   }
 
   @override
   Future<List<Episode>> episodes(
-    String url, {
+    WebUrl url, {
     String category = 'sub',
-    String? sourceId,
+    SourceId? sourceId,
   }) async {
     log.add('episodes:$sourceId');
     if (slow.contains(sourceId)) return Completer<List<Episode>>().future;
     return [
-      Episode(id: '1', title: 'Ep 1', number: 1, url: 'https://$sourceId/1'),
-      Episode(id: '2', title: 'Ep 2', number: 2, url: 'https://$sourceId/2'),
+      Episode(id: EntityId('1'), title: 'Ep 1', number: 1, url: WebUrl('https://$sourceId/1')),
+      Episode(id: EntityId('2'), title: 'Ep 2', number: 2, url: WebUrl('https://$sourceId/2')),
     ];
   }
 
   @override
   Future<List<VideoSource>> sources(
-    String episodeUrl, {
-    String? sourceId,
+    EpisodeUrl episodeUrl, {
+    SourceId? sourceId,
     bool fast = false,
   }) async {
     log.add('sources:$sourceId');
-    return [VideoSource(url: 'https://$sourceId/stream')];
+    return [VideoSource(url: WebUrl('https://$sourceId/stream'))];
   }
 }
 
@@ -115,7 +116,7 @@ void main() {
       sources: src,
       store: store,
       prefs: prefs,
-      candidates: (_) => src.loadedSources,
+      candidates: (_) => (src.loadedSources).map((e) => (id: EntityId(e.id), name: e.name)).toList(),
     );
     final r = PlaybackResolver(
       matcher: matcher,
@@ -123,18 +124,18 @@ void main() {
       store: store,
       prefs: prefs,
       health: health,
-      candidates: (_) => src.loadedSources,
+      candidates: (_) => (src.loadedSources).map((e) => (id: EntityId(e.id), name: e.name)).toList(),
       // Short so the hung first candidate gives the loop back quickly; the
       // real one is 8s.
       perSourceBudget: const Duration(milliseconds: 120),
     );
-    r.bindTitleLookup((_) async => (title: 'FMA', alt: null, malId: 100));
+    r.bindTitleLookup((_) async => (title: 'FMA', alt: null, malId: MalId(100)));
     return (resolver: r, src: src);
   }
 
   test('leaving mid-sweep stops it before the next source is asked', () async {
     final b = build(slow: {'src-a'});
-    final f = b.resolver.resolveForPlayback(_ep2);
+    final f = b.resolver.resolveForPlayback(EpisodeUrl(_ep2));
     b.resolver.abortSweeps(); // the viewer pressed back
 
     await expectLater(f, throwsA(isA<PlaybackAborted>()));
@@ -151,12 +152,12 @@ void main() {
     // so recording it would make the next tap fail instantly for the whole
     // cooldown — on sources that were never tried.
     final b = build(slow: {'src-a'});
-    final f = b.resolver.resolveForPlayback(_ep2);
+    final f = b.resolver.resolveForPlayback(EpisodeUrl(_ep2));
     b.resolver.abortSweeps();
     await expectLater(f, throwsA(isA<PlaybackAborted>()));
 
     // Tapping again sweeps properly and finds B.
-    final again = await b.resolver.resolveForPlayback(_ep2);
+    final again = await b.resolver.resolveForPlayback(EpisodeUrl(_ep2));
     expect(again.match.sourceId, 'src-b');
   });
 
@@ -165,7 +166,7 @@ void main() {
     // screen — closing the player must not kill one.
     final b = build(slow: {'src-a'});
     final f = b.resolver.resolveForPlayback(
-      _ep2,
+      EpisodeUrl(_ep2),
       accept: (streams) => streams.isNotEmpty,
     );
     b.resolver.abortSweeps();
@@ -177,13 +178,13 @@ void main() {
   test('a sweep started after the abort runs normally', () async {
     final b = build();
     b.resolver.abortSweeps(); // an earlier player closed
-    final resolved = await b.resolver.resolveForPlayback(_ep2);
+    final resolved = await b.resolver.resolveForPlayback(EpisodeUrl(_ep2));
     expect(resolved.match.sourceId, 'src-a');
   });
 
   test('nothing changes when the viewer stays', () async {
     final b = build();
-    final resolved = await b.resolver.resolveForPlayback(_ep2);
+    final resolved = await b.resolver.resolveForPlayback(EpisodeUrl(_ep2));
     expect(resolved.match.sourceId, 'src-a');
     expect(resolved.streams.single.url, 'https://src-a/stream');
   });

@@ -25,6 +25,7 @@ import 'package:hutatsu/core/tracker/simkl_service.dart';
 import 'package:hutatsu/features/auth/auth_cubit.dart';
 import 'package:hutatsu/features/settings/settings_screen.dart';
 import 'package:hutatsu/l10n/app_localizations.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// On Android and iOS the Settings account card holds two entries, TV remote
 /// and Connected services. Guards that both render on phone and TV without an
@@ -50,7 +51,7 @@ class _StubProviderRegistry implements ProviderRegistry {
   List<ProviderRegistryEntry> getAll() => const [];
 
   @override
-  ProviderRegistryEntry? entryFor(String sourceId) => null;
+  ProviderRegistryEntry? entryFor(SourceId sourceId) => null;
 
   @override
   Set<String> nsfwSourceIds() => const {};

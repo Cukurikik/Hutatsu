@@ -15,6 +15,7 @@ import 'package:hutatsu/core/ui/continue_card.dart';
 import 'package:hutatsu/core/ui/poster_card.dart';
 import 'package:hutatsu/features/home/continue_section.dart';
 import 'package:hutatsu/l10n/app_localizations.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 void main() {
   setUp(() {
@@ -36,7 +37,7 @@ void main() {
                   height: 107,
                   child: ContinueCard(
                     title: 'Abu Dhabi GP',
-                    imageUrl: 'https://example.com/f1.jpg',
+                    imageUrl: ImageUrl('https://example.com/f1.jpg'),
                     progress: 0.35,
                     position: const Duration(minutes: 2),
                     duration: const Duration(minutes: 24),
@@ -137,7 +138,7 @@ void main() {
                   height: 107,
                   child: ContinueCard(
                     title: 'Shinja Zero no Megami',
-                    imageUrl: 'https://example.com/blue.jpg',
+                    imageUrl: ImageUrl('https://example.com/blue.jpg'),
                     progress: 0.72,
                     position: const Duration(minutes: 6),
                     duration: const Duration(minutes: 24),
@@ -261,8 +262,8 @@ void main() {
                   height: 107,
                   child: ContinueCard(
                     title: 'Custom Art Show',
-                    imageUrl: 'https://custom.example/rpdb.jpg',
-                    fallbackImageUrl: 'https://example.com/thumb.jpg',
+                    imageUrl: ImageUrl('https://custom.example/rpdb.jpg'),
+                    fallbackImageUrl: ImageUrl('https://example.com/thumb.jpg'),
                     progress: 0.45,
                     position: const Duration(minutes: 10),
                     duration: const Duration(minutes: 24),
@@ -378,15 +379,15 @@ void main() {
         HistoryEntry? tapped;
         HistoryEntry? longPressed;
         final entry = HistoryEntry(
-          sourceId: 'src',
-          showId: 'long-id',
+          sourceId: SourceId('src'),
+          showId: SourceId('long-id'),
           showTitle:
-              'A Very Long Anime Title That Must Ellipsize Cleanly Even On Small Cards',
-          showUrl: '/long',
-          category: 'sub',
-          episodeId: 'ep1',
+              SourceId('A Very Long Anime Title That Must Ellipsize Cleanly Even On Small Cards'),
+          showUrl: SourceId('/long'),
+          category: SourceId('sub'),
+          episodeId: SourceId('ep1'),
           episodeNumber: 12,
-          episodeUrl: '/long/12',
+          episodeUrl: SourceId('/long/12'),
           position: const Duration(minutes: 2),
           duration: const Duration(hours: 1, minutes: 14),
           updatedAt: 1,

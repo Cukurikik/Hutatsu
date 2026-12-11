@@ -3,6 +3,7 @@ import 'package:hive/hive.dart';
 
 import '../hive/safe_box.dart';
 import 'profile_scope.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Which profile has which source switched on.
 ///
@@ -68,7 +69,7 @@ class ProfileSources {
   /// Call after the profile is switched.
   void profileChanged() => revision.value++;
 
-  bool usesPrimary(String profileId) =>
+  bool usesPrimary(ProfileId profileId) =>
       profileId != kDefaultProfileId &&
       // A signed-out device with leftover account data runs as this guest
       // profile. It has no profile record to hold a switch, so it works
@@ -76,7 +77,7 @@ class ProfileSources {
       profileId != kGuestProfileId &&
       (_box.get('uses:$profileId') as bool? ?? true);
 
-  Future<void> setUsesPrimary(String profileId, bool value) async {
+  Future<void> setUsesPrimary(ProfileId profileId, bool value) async {
     if (profileId == kDefaultProfileId) return;
     final changed = usesPrimary(profileId) != value;
     await _box.put('uses:$profileId', value);
@@ -96,15 +97,15 @@ class ProfileSources {
   }
 
   /// The profile whose list [profileId] actually reads.
-  String effective([String? profileId]) {
+  String effective([ProfileId? profileId]) {
     final id = profileId ?? activeProfile;
     if (id == kGuestProfileId) return kDefaultProfileId;
-    return usesPrimary(id) ? kDefaultProfileId : id;
+    return usesPrimary(ProfileId(id)) ? kDefaultProfileId : id;
   }
 
   /// True while the active profile is on the primary's list: it can look, but
   /// adding, removing and switching sources off belong to the primary profile.
-  bool get isLocked => usesPrimary(activeProfile);
+  bool get isLocked => usesPrimary(ProfileId(activeProfile));
 
   /// A fresh copy, safe to change. Writers use this.
   Map<String, List<String>> _read(String name) {
@@ -149,7 +150,7 @@ class ProfileSources {
   }
 
   /// Whether the active profile (through primary if it uses it) has [key].
-  bool isVisible(String ns, String key, [String? profileId]) =>
+  bool isVisible(String ns, String key, [ProfileId? profileId]) =>
       owners(ns, key).contains(effective(profileId));
 
   bool _restoring = false;
@@ -230,7 +231,7 @@ class ProfileSources {
     await _write('owners:$ns', owners);
   });
 
-  bool isOff(String ns, String key, [String? profileId]) =>
+  bool isOff(String ns, String key, [ProfileId? profileId]) =>
       (_view('off:$ns')[key] ?? const []).contains(effective(profileId));
 
   Future<void> setOff(String ns, String key, bool off) {
@@ -334,7 +335,7 @@ class ProfileSources {
 
   /// A deleted profile must stop counting as an owner, or its sources would
   /// never be removed from the device.
-  Future<void> forgetProfile(String profileId) => _serial(() async {
+  Future<void> forgetProfile(ProfileId profileId) => _serial(() async {
     for (final ns in [
       nsJs,
       nsRepo,

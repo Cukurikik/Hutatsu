@@ -1,3 +1,4 @@
+import 'package:hutatsu/core/types/id_url_types.dart';
 /*
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -44,10 +45,10 @@ class AniyomiImage extends ImageProvider<AniyomiImage> {
   const AniyomiImage(this.sourceId, this.url);
 
   /// The numeric Aniyomi source id as registered in [AniyomiSourceManager].
-  final int sourceId;
+  final SourceNumericId sourceId;
 
   /// Absolute URL of the thumbnail / cover image.
-  final String url;
+  final WebUrl url;
 
   // ── ImageProvider ────────────────────────────────────────────────────────────
 
@@ -105,11 +106,11 @@ class AniyomiImage extends ImageProvider<AniyomiImage> {
 /// Use this at provider-form call sites (hero palette / decoration images) so
 /// they get the CF-aware loader for Aniyomi covers without changing behaviour
 /// for every other source.
-ImageProvider aniyomiCoverProvider(String url, Map<String, String>? headers) {
+ImageProvider aniyomiCoverProvider(WebUrl url, Map<String, String>? headers) {
   final marker = headers?['x-ani-src'];
   if (marker != null) {
     final id = int.tryParse(marker);
-    if (id != null) return AniyomiImage(id, url);
+    if (id != null) return AniyomiImage(SourceNumericId(id), url);
   }
   return AppImageCache.imageProvider(url, headers: headers);
 }

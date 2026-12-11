@@ -29,7 +29,7 @@ class _EpisodesPanel extends StatefulWidget {
 
   final List<Episode> episodes;
   final int currentIndex;
-  final String? cover;
+  final ImageUrl? cover;
   final Map<String, String>? coverHeaders;
 
   /// Filler episode numbers from Tenrai, snapshotted when the panel opens.

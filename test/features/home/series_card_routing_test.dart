@@ -17,6 +17,7 @@ import 'package:hutatsu/core/routing/app_routes.dart';
 import 'package:hutatsu/features/auth/auth_cubit.dart';
 import 'package:hutatsu/features/home/my_list_screen.dart';
 import 'package:hutatsu/features/home/series_screen.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 class _Store implements MyListStore {
   _Store(this._items) : revision = ValueNotifier<int>(0);
@@ -47,7 +48,7 @@ class _Series implements SeriesGroupStore {
   @override
   List<SeriesGroup> all() => [
     SeriesGroup(
-      id: 'g1',
+      id: EntityId('g1'),
       title: 'Merged Show',
       position: 0,
       memberKeys: memberKeys,
@@ -83,11 +84,11 @@ Future<void> _pumpMyList(WidgetTester t) async {
   sl.registerSingleton<MyListStore>(
     _Store([
       const MediaItem(
-        id: 'g1',
+        id: EntityId('g1'),
         title: 'Season 1',
-        url: 's::g1',
+        url: WebUrl('s::g1'),
         type: ProviderType.anime,
-        sourceId: 's',
+        sourceId: SourceId('s'),
       ),
     ]),
   );
@@ -102,7 +103,7 @@ Future<void> _pumpMyList(WidgetTester t) async {
         value: _Auth(
           const AuthState(
             status: AuthStatus.authenticated,
-            user: AuthUser(id: 'u1', name: 'T', email: 't@example.com'),
+            user: AuthUser(id: EntityId('u1'), name: 'T', email: 't@example.com'),
           ),
         ),
         child: const MyListScreen(),

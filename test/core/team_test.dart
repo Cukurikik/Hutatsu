@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/ui/team_section.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 void main() {
   test('parseCommunity drops core team, ghost + bots, tags Contributor', () {
@@ -52,9 +53,9 @@ void main() {
   });
 
   test('TeamMember.avatar falls back to the GitHub avatar, then empty', () {
-    const gh = TeamMember(name: 'x', role: 'r', link: 'l', github: 'octocat');
+    const gh = TeamMember(name: 'x', role: 'r', link: WebUrl('l'), github: 'octocat');
     expect(gh.avatar, 'https://github.com/octocat.png?size=200');
-    const manual = TeamMember(name: 'Riyoc', role: 'r', link: 'l');
+    const manual = TeamMember(name: 'Riyoc', role: 'r', link: WebUrl('l'));
     expect(manual.avatar, '');
   });
 }

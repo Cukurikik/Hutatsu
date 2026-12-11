@@ -5,6 +5,7 @@ import 'package:hutatsu/core/hive/hive_key.dart';
 import '../privacy/incognito_mode.dart';
 import '../profiles/profile_scope.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// A saved playback position for one episode.
 class ResumeMark {
@@ -35,7 +36,7 @@ class ResumeStore {
     : _currentProfileId = currentProfileId;
 
   final String? Function()? _currentProfileId;
-  String get _profileId => _currentProfileId?.call() ?? kDefaultProfileId;
+  ProfileId get _profileId => ProfileId(_currentProfileId?.call() ?? kDefaultProfileId);
 
   static const String boxName = 'resume_positions';
 
@@ -50,13 +51,13 @@ class ResumeStore {
   // Key includes the SHOW because providers like 4khdhub reuse episode ids
   // ('S1E3', …) across every title — without it, one show's resume position
   // collides with another's.
-  String _key(String sourceId, String showId, String episodeId) =>
+  String _key(SourceId sourceId, ShowId showId, EpisodeId episodeId) =>
       profileScopedKey(_profileId, hiveKey('$sourceId::$showId::$episodeId'));
 
   Future<void> save(
-    String sourceId,
-    String showId,
-    String episodeId,
+    SourceId sourceId,
+    ShowId showId,
+    EpisodeId episodeId,
     Duration position,
     Duration duration,
   ) async {
@@ -79,7 +80,7 @@ class ResumeStore {
     );
   }
 
-  ResumeMark? get(String sourceId, String showId, String episodeId) {
+  ResumeMark? get(SourceId sourceId, ShowId showId, EpisodeId episodeId) {
     final raw = _box.get(_key(sourceId, showId, episodeId));
     if (raw == null) return null;
     final m = Map<String, dynamic>.from(raw);
@@ -99,9 +100,9 @@ class ResumeStore {
   /// stale position would leave the episode showing a progress bar it no
   /// longer deserves.
   Future<void> setWatched(
-    String sourceId,
-    String showId,
-    String episodeId, {
+    SourceId sourceId,
+    ShowId showId,
+    EpisodeId episodeId, {
     required bool watched,
   }) async {
     final key = _key(sourceId, showId, episodeId);

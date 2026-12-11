@@ -15,6 +15,7 @@ import 'package:hutatsu/features/home/search_screen_tv.dart';
 import 'package:hutatsu/features/search/bloc/search_bloc.dart';
 import 'package:hutatsu/features/search/bloc/search_event.dart';
 import 'package:hutatsu/features/search/bloc/search_state.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 // ── Minimal stubs (mirrors test/features/home/search_screen_tv_test.dart) ──
 
@@ -68,27 +69,27 @@ class _StubSourceRepository implements SourceRepository {
   // Added with the on-demand resolver: SourceMatcher now asks whether a JS
   // provider is loaded before searching it. These fakes are already "loaded".
   @override
-  Future<bool> ensureSourceLoaded(String sourceId) async => true;
+  Future<bool> ensureSourceLoaded(SourceId sourceId) async => true;
 
   @override
-  List<({String id, String name})> get pickableSources => loadedSources;
+  List<({EntityId id, String name})> get pickableSources => loadedSources;
 
   @override
-  String get sourceId => 'stub';
+  SourceId get sourceId => SourceId('stub');
 
   @override
-  List<({String id, String name})> get loadedSources => const [];
+  List<({EntityId id, String name})> get loadedSources => const [];
 
   @override
-  String displayName(String id) => id;
+  String displayName(SourceId id) => id;
 
   @override
-  bool hasSource(String id) => false;
+  bool hasSource(SourceId id) => false;
 
   @override
   Future<List<HomeSection>> home({
     String category = 'sub',
-    String? sourceId,
+    SourceId? sourceId,
   }) async => const [];
 }
 

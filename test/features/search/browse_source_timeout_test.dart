@@ -10,6 +10,7 @@ import 'package:hutatsu/core/models/home_section.dart';
 import 'package:hutatsu/core/models/media_item.dart';
 import 'package:hutatsu/core/repository/catalogue_repository.dart';
 import 'package:hutatsu/features/search/cubit/browse_source_cubit.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Never completes, like a provider stuck on a challenge.
 class _HangingRepo implements CatalogueRepository {
@@ -17,21 +18,21 @@ class _HangingRepo implements CatalogueRepository {
   noSuchMethod(Invocation i) => super.noSuchMethod(i);
 
   @override
-  Future<List<HomeSection>> home({String category = 'sub', String? sourceId}) =>
+  Future<List<HomeSection>> home({String category = 'sub', SourceId? sourceId}) =>
       Completer<List<HomeSection>>().future;
 
   @override
   Future<List<MediaItem>> search(
     String query, {
     String category = 'sub',
-    String? sourceId,
+    SourceId? sourceId,
   }) => Completer<List<MediaItem>>().future;
 }
 
 void main() {
   BrowseSourceCubit cubit() => BrowseSourceCubit(
     repo: _HangingRepo(),
-    sourceId: 'cs:Stuck',
+    sourceId: SourceId('cs:Stuck'),
     timeout: const Duration(milliseconds: 60),
   );
 
@@ -56,7 +57,7 @@ void main() {
   test('the default ceiling is generous enough for a challenge solve', () async {
     // A first visit to a Cloudflare host pays for the solve before the real
     // request starts, so this cannot be tight — it only has to be finite.
-    final c = BrowseSourceCubit(repo: _HangingRepo(), sourceId: 'x');
+    final c = BrowseSourceCubit(repo: _HangingRepo(), sourceId: SourceId('x'));
     expect(c.timeout.inSeconds, greaterThanOrEqualTo(35));
     await c.close();
   });

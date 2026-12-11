@@ -13,6 +13,7 @@ import 'package:hutatsu/core/di/injector.dart' show sl;
 import 'package:hutatsu/core/repository/source_actions.dart' as source_actions;
 import 'package:hutatsu/core/repository/source_repository.dart';
 import 'package:hutatsu/core/zmode/zmode_ids.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Minimal [SourceRepository] stub — only [baseUrlFor] is used by
 /// [source_actions.webViewUrlFor], the rest just isn't called from these tests.
@@ -26,11 +27,11 @@ class _FakeSourceRepository implements SourceRepository {
   // Added with the on-demand resolver: SourceMatcher now asks whether a JS
   // provider is loaded before searching it. These fakes are already "loaded".
   @override
-  Future<bool> ensureSourceLoaded(String sourceId) async => true;
+  Future<bool> ensureSourceLoaded(SourceId sourceId) async => true;
 
 
   @override
-  String baseUrlFor(String sourceId) => _urls[sourceId] ?? '';
+  String baseUrlFor(SourceId sourceId) => _urls[sourceId] ?? '';
 }
 
 void main() {
@@ -42,7 +43,7 @@ void main() {
 
   test('a source with no known site offers no browser', () {
     sl.registerSingleton<SourceRepository>(_FakeSourceRepository(const {}));
-    expect(source_actions.webViewUrlFor('not-a-real-source'), isNull);
+    expect(source_actions.webViewUrlFor(SourceId('not-a-real-source')), isNull);
   });
 
   test('a source with a known site offers its trimmed url', () {
@@ -50,7 +51,7 @@ void main() {
       _FakeSourceRepository(const {'mihon:asurascans': '  https://asuracomic.net  '}),
     );
     expect(
-      source_actions.webViewUrlFor('mihon:asurascans'),
+      source_actions.webViewUrlFor(SourceId('mihon:asurascans')),
       'https://asuracomic.net',
     );
   });
@@ -64,7 +65,7 @@ void main() {
       _FakeSourceRepository(const {ZmodeIds.sourceId: 'https://zangetsu.online'}),
     );
     expect(
-      source_actions.webViewUrlFor('not-zm'),
+      source_actions.webViewUrlFor(SourceId('not-zm')),
       isNull,
       reason: 'guard sanity: the fake answers for zm and nothing else',
     );
@@ -76,6 +77,6 @@ void main() {
     // screen that somehow runs before DI is set up) — the DI guard in
     // webViewUrlFor, not SourceRepository's own logic.
     expect(sl.isRegistered<SourceRepository>(), isFalse);
-    expect(source_actions.webViewUrlFor('mihon:asurascans'), isNull);
+    expect(source_actions.webViewUrlFor(SourceId('mihon:asurascans')), isNull);
   });
 }

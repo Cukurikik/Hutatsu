@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:hutatsu/features/home/phone_voice_search_sheet.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 void main() {
   const voice = MethodChannel('zangetsu/phone_voice_search');
@@ -193,7 +194,7 @@ void main() {
     final id =
         (calls.firstWhere((c) => c.method == 'listen').arguments
             as Map)['sessionId'];
-    Future<void> emit(int sessionId, String state) async {
+    Future<void> emit(SessionId sessionId, String state) async {
       await TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .handlePlatformMessage(
             voice.name,
@@ -209,11 +210,11 @@ void main() {
       await tester.pump();
     }
 
-    await emit((id as int) + 1, 'processing');
+    await emit(SessionId((id as int) + 1), 'processing');
     expect(find.text('Getting ready…'), findsOneWidget);
-    await emit(id, 'listening');
+    await emit(SessionId(id), 'listening');
     expect(find.text('Listening…'), findsOneWidget);
-    await emit(id, 'processing');
+    await emit(SessionId(id), 'processing');
     expect(find.text('Finding the words…'), findsOneWidget);
     result.complete(null);
     await tester.pumpAndSettle();

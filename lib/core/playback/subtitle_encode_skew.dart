@@ -4,6 +4,7 @@ import 'package:dio/dio.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../models/video_source.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Cross-encode subtitle timing when MegaPlay (etc.) serves captions timed to
 /// a different pack than the playing video — typically dub video + sub VTT.
@@ -209,7 +210,7 @@ Future<VideoSource> materializeSkewedSubtitles(VideoSource src) async {
       await File(path).writeAsString(skewed);
       out.add(
         Subtitle(
-          url: path,
+          url: WebUrl(path),
           lang: s.lang,
           label: s.label,
           format: s.format ?? ext,

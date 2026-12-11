@@ -20,29 +20,30 @@ import 'package:hutatsu/core/zmode/match_store.dart';
 import 'package:hutatsu/core/zmode/zmode_ids.dart';
 
 import 'watch_history_supabase_test.dart' show FakeHistoryRemote;
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 HistoryEntry _sourceRow({
-  String sourceId = 'animecube',
-  String showUrl = 'https://cube/renegade',
-  int? malId = 5114,
+  SourceId sourceId = const SourceId('animecube'),
+  ShowUrl showUrl = const ShowUrl('https://cube/renegade'),
+  MalId? malId = const MalId(5114),
   double? episodeNumber = 3,
-  String episodeId = 'ep-3',
+  EpisodeId episodeId = const EpisodeId('ep-3'),
   int updatedAt = 2000,
   Duration position = const Duration(minutes: 7),
 }) => HistoryEntry(
-  sourceId: sourceId,
-  showId: showUrl,
-  showTitle: 'Renegade Immortal',
-  cover: 'https://cube/cover.jpg',
-  showUrl: showUrl,
-  category: 'sub',
-  episodeId: episodeId,
+  sourceId: SourceId(sourceId),
+  showId: SourceId(showUrl),
+  showTitle: SourceId('Renegade Immortal'),
+  cover: ImageUrl('https://cube/cover.jpg'),
+  showUrl: SourceId(showUrl),
+  category: SourceId('sub'),
+  episodeId: SourceId(episodeId),
   episodeNumber: episodeNumber,
-  episodeUrl: '$showUrl/$episodeId',
+  episodeUrl: SourceId('$showUrl/$episodeId'),
   position: position,
   duration: const Duration(minutes: 24),
   updatedAt: updatedAt,
-  malId: malId,
+  malId: MalId.fromNullable(malId),
 );
 
 void main() {
@@ -53,7 +54,7 @@ void main() {
   late FakeHistoryRemote remote;
 
   const canonicalUrl = 'zm://anime/mal:5114';
-  const canonical = ZCanonical(ZKind.anime, 'mal:5114');
+  const canonical = ZCanonical(ZKind.anime, EntityId('mal:5114'));
 
   Future<int> run() => HistoryCanonicalMerge.runOnce(
     history: history,
@@ -108,16 +109,16 @@ void main() {
     // same way — miss it and the merged row resumes from zero.
     await history.save(_sourceRow());
     await resume.save(
-      'animecube',
-      'https://cube/renegade',
-      'ep-3',
+      SourceId('animecube'),
+      ShowId('https://cube/renegade'),
+      EpisodeId('ep-3'),
       const Duration(minutes: 7),
       const Duration(minutes: 24),
     );
 
     await run();
 
-    final mark = resume.get(ZmodeIds.sourceId, canonicalUrl, '3');
+    final mark = resume.get(ZmodeIds.sourceId, ShowId(canonicalUrl), EpisodeId('3'));
     expect(mark?.position, const Duration(minutes: 7));
     expect(mark?.duration, const Duration(minutes: 24));
   });
@@ -151,17 +152,17 @@ void main() {
     test('rows that are already canonical are left alone', () async {
       await history.save(HistoryEntry(
         sourceId: ZmodeIds.sourceId,
-        showId: canonicalUrl,
-        showTitle: 'Xian Ni',
-        showUrl: canonicalUrl,
-        category: 'sub',
-        episodeId: '1',
+        showId: SourceId(canonicalUrl),
+        showTitle: SourceId('Xian Ni'),
+        showUrl: SourceId(canonicalUrl),
+        category: SourceId('sub'),
+        episodeId: SourceId('1'),
         episodeNumber: 1,
-        episodeUrl: '$canonicalUrl/ep/1',
+        episodeUrl: SourceId('$canonicalUrl/ep/1'),
         position: const Duration(minutes: 2),
         duration: const Duration(minutes: 24),
         updatedAt: 1000,
-        malId: 5114,
+        malId: MalId(5114),
       ));
 
       expect(await run(), 0);
@@ -173,17 +174,17 @@ void main() {
       () async {
     await history.save(HistoryEntry(
       sourceId: ZmodeIds.sourceId,
-      showId: canonicalUrl,
-      showTitle: 'Xian Ni',
-      showUrl: canonicalUrl,
-      category: 'sub',
-      episodeId: '9',
+      showId: SourceId(canonicalUrl),
+      showTitle: SourceId('Xian Ni'),
+      showUrl: SourceId(canonicalUrl),
+      category: SourceId('sub'),
+      episodeId: SourceId('9'),
       episodeNumber: 9,
-      episodeUrl: '$canonicalUrl/ep/9',
+      episodeUrl: SourceId('$canonicalUrl/ep/9'),
       position: const Duration(minutes: 3),
       duration: const Duration(minutes: 24),
       updatedAt: 5000,
-      malId: 5114,
+      malId: MalId(5114),
     ));
     await history.save(_sourceRow(updatedAt: 2000));
 
@@ -199,17 +200,17 @@ void main() {
       () async {
     await history.save(HistoryEntry(
       sourceId: ZmodeIds.sourceId,
-      showId: canonicalUrl,
-      showTitle: 'Xian Ni',
-      showUrl: canonicalUrl,
-      category: 'sub',
-      episodeId: '1',
+      showId: SourceId(canonicalUrl),
+      showTitle: SourceId('Xian Ni'),
+      showUrl: SourceId(canonicalUrl),
+      category: SourceId('sub'),
+      episodeId: SourceId('1'),
       episodeNumber: 1,
-      episodeUrl: '$canonicalUrl/ep/1',
+      episodeUrl: SourceId('$canonicalUrl/ep/1'),
       position: const Duration(minutes: 1),
       duration: const Duration(minutes: 24),
       updatedAt: 1000,
-      malId: 5114,
+      malId: MalId(5114),
     ));
     await history.save(_sourceRow(updatedAt: 9000));
 
@@ -223,16 +224,16 @@ void main() {
   test('it runs once, not on every launch', () async {
     await history.save(_sourceRow());
     expect(await run(), 1);
-    await history.save(_sourceRow(showUrl: 'https://cube/another'));
+    await history.save(_sourceRow(showUrl: ShowUrl('https://cube/another')));
     expect(await run(), 0);
   });
 
   test('two shows both move', () async {
     await history.save(_sourceRow());
     await history.save(_sourceRow(
-      sourceId: 'hianime',
-      showUrl: 'https://h/other',
-      malId: 21,
+      sourceId: SourceId('hianime'),
+      showUrl: ShowUrl('https://h/other'),
+      malId: MalId(21),
       episodeNumber: 5,
     ));
 

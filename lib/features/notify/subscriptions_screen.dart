@@ -20,6 +20,7 @@ import '../announce/announcement_sheet.dart';
 import 'subscriptions_screen_tv.dart';
 import '../../l10n/l10n.dart';
 import 'package:hutatsu/core/routing/app_routes.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// The Notifications screen: developer announcements (history) on top, then the
 /// "new episode" subscriptions (the shows the bell on Detail subscribed to).
@@ -49,7 +50,7 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
 
   Future<void> _openDetail(Subscription s) async {
     await Navigator.of(context).pushNamed<void>(AppRoutes.detail, arguments: DetailRouteArgs(item: MediaItem(
-          id: s.url,
+          id: EntityId(s.url),
           title: s.title,
           url: s.url,
           type: ProviderType.anime,

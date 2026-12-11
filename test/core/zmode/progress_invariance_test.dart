@@ -21,6 +21,7 @@ import 'package:hutatsu/core/zmode/match_store.dart';
 import 'package:hutatsu/core/zmode/zmode_source_prefs.dart';
 import 'package:hutatsu/core/zmode/source_matcher.dart';
 import 'package:hutatsu/core/zmode/zmode_ids.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 class _Src implements SourceRepository {
   _Src(this.bySource);
@@ -30,24 +31,24 @@ class _Src implements SourceRepository {
   // Added with the on-demand resolver: SourceMatcher now asks whether a JS
   // provider is loaded before searching it. These fakes are already "loaded".
   @override
-  Future<bool> ensureSourceLoaded(String sourceId) async => true;
+  Future<bool> ensureSourceLoaded(SourceId sourceId) async => true;
 
   @override
-  List<({String id, String name})> get pickableSources => loadedSources;
+  List<({EntityId id, String name})> get pickableSources => loadedSources;
   @override
-  bool hasSource(String sourceId) => bySource.containsKey(sourceId);
+  bool hasSource(SourceId sourceId) => bySource.containsKey(sourceId);
   @override
-  Future<List<MediaItem>> search(String q, {String category = 'sub', String? sourceId}) async =>
+  Future<List<MediaItem>> search(String q, {String category = 'sub', SourceId? sourceId}) async =>
       bySource[sourceId] ?? const [];
 }
 
 MediaItem _hit(String src, String title) => MediaItem(
-  id: title.toLowerCase(), title: title, url: 'https://$src/$title',
-  type: ProviderType.anime, sourceId: src);
+  id: EntityId(title.toLowerCase()), title: title, url: WebUrl('https://$src/$title'),
+  type: ProviderType.anime, sourceId: SourceId(src));
 
 void main() {
   late Directory dir;
-  const c = ZCanonical(ZKind.anime, 'mal:5114');
+  const c = ZCanonical(ZKind.anime, EntityId('mal:5114'));
 
   setUp(() async {
     dir = await Directory.systemTemp.createTemp('progress_invariance');
@@ -75,7 +76,7 @@ void main() {
     final matcher = SourceMatcher(
       sources: src,
       store: store, prefs: prefs,
-      candidates: (_) => [(id: 'allanime', name: 'AllAnime'), (id: 'hianime', name: 'HiAnime')],
+      candidates: (_) => [(id: EntityId('allanime'), name: 'AllAnime'), (id: EntityId('hianime'), name: 'HiAnime')],
     );
 
     // A realistic sequence: auto-resolve, switch source, pin a correction —
@@ -88,7 +89,7 @@ void main() {
     // first candidate standing in as a default.
     expect(matcher.selectedFor(c.kind), isNull);
 
-    await prefs.set(c.kind, 'hianime');
+    await prefs.set(c.kind, SourceId('hianime'));
     await matcher.resolve(c, title: 'Fullmetal Alchemist: Brotherhood');
     expect(prefs.get(c.kind), 'hianime');
 
@@ -106,7 +107,7 @@ void main() {
     // SourceMatch — a fresh ZCanonical with no MatchStore entry at all
     // produces byte-identical urls to the one that's been switched/pinned
     // three times over.
-    const fresh = ZCanonical(ZKind.anime, 'mal:5114');
+    const fresh = ZCanonical(ZKind.anime, EntityId('mal:5114'));
     expect(ZmodeIds.showUrl(fresh), showUrlBefore);
     expect(ZmodeIds.episodeUrl(fresh, 7), episodeUrlBefore);
   });
@@ -119,7 +120,7 @@ void main() {
     final prefs = await ZSourcePrefs.open();
     final src = _Src({'allanime': [_hit('allanime', 'FMA')]});
     final matcher = SourceMatcher(
-        sources: src, store: store, prefs: prefs, candidates: (_) => [(id: 'allanime', name: 'AllAnime')]);
+        sources: src, store: store, prefs: prefs, candidates: (_) => [(id: EntityId('allanime'), name: 'AllAnime')]);
     final keyBefore = c.key;
     await matcher.resolve(c, title: 'FMA');
     await matcher.pinManual(c, _hit('allanime', 'FMA'));

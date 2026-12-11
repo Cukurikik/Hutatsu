@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/torrent/torrent_util.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 const _hash = '0123456789abcdef0123456789abcdef01234567';
 
@@ -47,8 +48,8 @@ void main() {
   });
 
   test('existing torrent detection is unchanged', () {
-    expect(isTorrentUrl(buildTorrentMagnet(infoHash: _hash)!), isTrue);
-    expect(isTorrentUrl('https://x/a.torrent'), isTrue);
-    expect(isTorrentUrl('https://x/a.m3u8'), isFalse);
+    expect(isTorrentUrl(WebUrl(buildTorrentMagnet(infoHash: _hash)!)), isTrue);
+    expect(isTorrentUrl(WebUrl('https://x/a.torrent')), isTrue);
+    expect(isTorrentUrl(WebUrl('https://x/a.m3u8')), isFalse);
   });
 }

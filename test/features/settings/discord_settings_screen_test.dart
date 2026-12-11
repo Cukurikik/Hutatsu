@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/di/injector.dart';
 import 'package:hutatsu/core/discord/discord_rpc.dart';
 import 'package:hutatsu/features/settings/discord_settings_screen.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 class _Discord extends DiscordRpc {
   _Discord() : super(Dio());
@@ -20,7 +21,7 @@ class _Discord extends DiscordRpc {
   @override
   String get username => 'krishna';
   @override
-  String get avatarUrl => '';
+  ImageUrl get avatarUrl => ImageUrl('');
   @override
   String get nameSrc => 'title';
   @override

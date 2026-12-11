@@ -19,6 +19,7 @@ import 'package:hutatsu/core/provider/cloudstream_provider.dart';
 import 'package:hutatsu/core/provider/provider_manager.dart';
 import 'package:hutatsu/core/repository/source_repository.dart';
 import 'package:hutatsu/core/state/active_source_cubit.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// M7 wiring net for `SourceRepository`: proves a `mihon:` id actually routes
 /// to its [MihonProvider], and proves the anime (`ani:`) routing next to it is
@@ -31,25 +32,25 @@ import 'package:hutatsu/core/state/active_source_cubit.dart';
 const _channel = MethodChannel('zangetsu/mihon');
 
 MihonSourceInfo _info({
-  int id = 7,
+  EntityNumericId id = const EntityNumericId(7),
   String name = 'MangaSrc',
-  String baseUrl = 'https://m.example.com',
+  BaseUrl baseUrl = const BaseUrl('https://m.example.com'),
   bool nsfw = false,
 }) => MihonSourceInfo(
-  id: id,
+  id: EntityNumericId(id),
   name: name,
   lang: 'en',
-  baseUrl: baseUrl,
+  baseUrl: BaseUrl(baseUrl),
   pkg: 'com.test.manga',
   nsfw: nsfw,
 );
 
-AniyomiSourceInfo _aniInfo({int id = 1, String name = 'AnimeSrc'}) =>
+AniyomiSourceInfo _aniInfo({EntityNumericId id = const EntityNumericId(1), String name = 'AnimeSrc'}) =>
     AniyomiSourceInfo(
-      id: id,
+      id: EntityNumericId(id),
       name: name,
       lang: 'en',
-      baseUrl: 'https://a.example.com',
+      baseUrl: BaseUrl('https://a.example.com'),
       pkg: 'com.test.anime',
       nsfw: false,
     );
@@ -58,15 +59,15 @@ AniyomiSourceInfo _aniInfo({int id = 1, String name = 'AnimeSrc'}) =>
 /// cases are proven to hit `popular`/`latest` specifically — not just "some
 /// non-empty list came back".
 class _RecordingMihonProvider extends MihonProvider {
-  _RecordingMihonProvider(int id) : super(info: _info(id: id));
+  _RecordingMihonProvider(EntityNumericId id) : super(info: _info(id: id));
 
   String? calledMethod;
   int? calledPage;
 
   MediaItem _sentinel(String tag) => MediaItem(
-    id: tag,
+    id: EntityId(tag),
     title: tag,
-    url: 'https://fake.test/$tag',
+    url: WebUrl('https://fake.test/$tag'),
     type: ProviderType.manga,
     sourceId: sourceId,
   );
@@ -151,12 +152,12 @@ void main() {
         }
         return null;
       });
-      final mihon = MihonManager()..register(MihonProvider(info: _info(id: 7)));
+      final mihon = MihonManager()..register(MihonProvider(info: _info(id: EntityNumericId(7))));
       final repo = _repoWith(mihon: mihon);
 
       // Reaching the provider at all is the routing proof: an unresolved id
       // throws StateError('Provider not loaded') out of _providerFor.
-      final chapters = await repo.episodes('/manga-1', sourceId: 'mihon:7');
+      final chapters = await repo.episodes(WebUrl('/manga-1'), sourceId: SourceId('mihon:7'));
 
       expect(log.single.method, 'getChapters');
       expect((log.single.arguments as Map)['sourceId'], 7);
@@ -166,7 +167,7 @@ void main() {
     test('an unregistered mihon: id still throws StateError', () {
       final repo = _repoWith(mihon: MihonManager());
       expect(
-        () => repo.episodes('/x', sourceId: 'mihon:999'),
+        () => repo.episodes(WebUrl('/x'), sourceId: SourceId('mihon:999')),
         throwsA(isA<StateError>()),
       );
     });
@@ -176,9 +177,9 @@ void main() {
       // this pins the resulting behaviour: an EMPTY registry, never a crash
       // and never a silent fallback to some other provider.
       final repo = _repoWith();
-      expect(repo.hasSource('mihon:7'), isFalse);
+      expect(repo.hasSource(SourceId('mihon:7')), isFalse);
       expect(
-        () => repo.episodes('/x', sourceId: 'mihon:7'),
+        () => repo.episodes(WebUrl('/x'), sourceId: SourceId('mihon:7')),
         throwsA(isA<StateError>()),
       );
     });
@@ -187,16 +188,16 @@ void main() {
       final mihon = MihonManager()
         ..register(
           MihonProvider(
-            info: _info(id: 7, name: 'MangaDex', baseUrl: 'https://md.test'),
+            info: _info(id: EntityNumericId(7), name: 'MangaDex', baseUrl: BaseUrl('https://md.test')),
           ),
         );
       final repo = _repoWith(mihon: mihon);
 
-      expect(repo.displayName('mihon:7'), 'MangaDex');
-      expect(repo.hasSource('mihon:7'), isTrue);
-      expect(repo.hasSource('mihon:8'), isFalse);
+      expect(repo.displayName(SourceId('mihon:7')), 'MangaDex');
+      expect(repo.hasSource(SourceId('mihon:7')), isTrue);
+      expect(repo.hasSource(SourceId('mihon:8')), isFalse);
       // Mihon item urls are paths, so the base url is needed to build a link.
-      expect(repo.baseUrlFor('mihon:7'), 'https://md.test');
+      expect(repo.baseUrlFor(SourceId('mihon:7')), 'https://md.test');
     });
   });
 
@@ -217,7 +218,7 @@ void main() {
       });
       final repo = _repoWith(cs: cs);
 
-      expect(repo.baseUrlFor('cs:Netflix'), 'https://cncsite.example.com');
+      expect(repo.baseUrlFor(SourceId('cs:Netflix')), 'https://cncsite.example.com');
     });
 
     test('a CS source with no mainUrl answers with \'\'', () {
@@ -230,12 +231,12 @@ void main() {
       });
       final repo = _repoWith(cs: cs);
 
-      expect(repo.baseUrlFor('cs:NoSite'), '');
+      expect(repo.baseUrlFor(SourceId('cs:NoSite')), '');
     });
 
     test('an uninstalled cs: id still answers with \'\' (unchanged)', () {
       final repo = _repoWith(cs: CloudStreamManager());
-      expect(repo.baseUrlFor('cs:Whatever'), '');
+      expect(repo.baseUrlFor(SourceId('cs:Whatever')), '');
     });
 
     test('CS ordering does not shadow Mihon/Aniyomi/LNReader branches', () {
@@ -245,7 +246,7 @@ void main() {
       final mihon = MihonManager()
         ..register(
           MihonProvider(
-            info: _info(id: 7, name: 'MangaDex', baseUrl: 'https://md.test'),
+            info: _info(id: EntityNumericId(7), name: 'MangaDex', baseUrl: BaseUrl('https://md.test')),
           ),
         );
       final cs = csWith({
@@ -256,17 +257,17 @@ void main() {
       });
       final repo = _repoWith(mihon: mihon, cs: cs);
 
-      expect(repo.baseUrlFor('mihon:7'), 'https://md.test');
-      expect(repo.baseUrlFor('cs:Netflix'), 'https://cncsite.example.com');
+      expect(repo.baseUrlFor(SourceId('mihon:7')), 'https://md.test');
+      expect(repo.baseUrlFor(SourceId('cs:Netflix')), 'https://cncsite.example.com');
     });
   });
 
   group('loadedSources', () {
     test('lists mihon sources alongside aniyomi ones', () {
       final ani = AniyomiManager()
-        ..register(AniyomiProvider(info: _aniInfo(id: 1, name: 'HiAnime')));
+        ..register(AniyomiProvider(info: _aniInfo(id: EntityNumericId(1), name: 'HiAnime')));
       final mihon = MihonManager()
-        ..register(MihonProvider(info: _info(id: 7, name: 'MangaDex')));
+        ..register(MihonProvider(info: _info(id: EntityNumericId(7), name: 'MangaDex')));
       final repo = _repoWith(mihon: mihon, ani: ani);
 
       final ids = repo.loadedSources.map((s) => s.id).toList();
@@ -282,8 +283,8 @@ void main() {
       final prefs = PlaybackPrefs();
       await prefs.setNsfwSources(false);
       final mihon = MihonManager()
-        ..register(MihonProvider(info: _info(id: 7, nsfw: true)))
-        ..register(MihonProvider(info: _info(id: 8, nsfw: false)));
+        ..register(MihonProvider(info: _info(id: EntityNumericId(7), nsfw: true)))
+        ..register(MihonProvider(info: _info(id: EntityNumericId(8), nsfw: false)));
 
       var ids = _repoWith(
         mihon: mihon,
@@ -302,7 +303,7 @@ void main() {
 
   group('browseMore — the two Mihon kinds', () {
     test('mihon_popular routes to popular(page:) and returns items', () async {
-      final p = _RecordingMihonProvider(7);
+      final p = _RecordingMihonProvider(EntityNumericId(7));
       final repo = _repoWith(mihon: MihonManager()..register(p));
 
       final res = await repo.browseMore(
@@ -319,7 +320,7 @@ void main() {
     });
 
     test('mihon_latest routes to latest(page:) and returns items', () async {
-      final p = _RecordingMihonProvider(8);
+      final p = _RecordingMihonProvider(EntityNumericId(8));
       final repo = _repoWith(mihon: MihonManager()..register(p));
 
       final res = await repo.browseMore(
@@ -344,7 +345,7 @@ void main() {
         }
         return null;
       });
-      final provider = MihonProvider(info: _info(id: 7));
+      final provider = MihonProvider(info: _info(id: EntityNumericId(7)));
       final sections = await provider.getHome();
       final kinds = sections!.map((s) => s.more!.kind).toList();
       expect(kinds, ['mihon_popular', 'mihon_latest']);
@@ -363,7 +364,7 @@ void main() {
       final ani = AniyomiManager()..register(AniyomiProvider(info: _aniInfo()));
       final repo = _repoWith(ani: ani);
       final res = await repo.browseMore(
-        const BrowseMore(sourceId: 'ani:1', kind: 'mihon_latest'),
+        const BrowseMore(sourceId: SourceId('ani:1'), kind: 'mihon_latest'),
         1,
       );
       expect(res, isEmpty);
@@ -381,10 +382,10 @@ void main() {
         }
         return null;
       });
-      final mihon = MihonManager()..register(MihonProvider(info: _info(id: 7)));
+      final mihon = MihonManager()..register(MihonProvider(info: _info(id: EntityNumericId(7))));
       final repo = _repoWith(mihon: mihon);
 
-      final pages = await repo.pages('/c1', sourceId: 'mihon:7');
+      final pages = await repo.pages(ChapterUrl('/c1'), sourceId: SourceId('mihon:7'));
 
       final request = log.where((call) => call.method == 'getPages').single;
       expect(request.arguments, {'sourceId': 7, 'url': '/c1'});
@@ -399,7 +400,7 @@ void main() {
       'not the repository\'s ReadingProvider guard',
       () async {
         final mihon = MihonManager()
-          ..register(MihonProvider(info: _info(id: 7)));
+          ..register(MihonProvider(info: _info(id: EntityNumericId(7))));
         final repo = _repoWith(mihon: mihon);
 
         // MihonProvider IS a ReadingProvider, so the repository's
@@ -408,7 +409,7 @@ void main() {
         // message is what distinguishes "routed correctly" from "not routed".
         // (Thrown synchronously: neither chapterText nor getText is `async`.)
         expect(
-          () => repo.chapterText('/c1', sourceId: 'mihon:7'),
+          () => repo.chapterText(ChapterUrl('/c1'), sourceId: SourceId('mihon:7')),
           throwsA(
             isA<UnsupportedError>().having(
               (e) => e.message,
@@ -423,13 +424,13 @@ void main() {
 
   group('anime routing is unchanged', () {
     test('ani_popular / ani_latest still route to the Aniyomi provider', () async {
-      final ani = AniyomiManager()..register(_RecordingAniProvider(1));
-      final p = ani.get('ani:1') as _RecordingAniProvider;
+      final ani = AniyomiManager()..register(_RecordingAniProvider(EntityNumericId(1)));
+      final p = ani.get(SourceId('ani:1')) as _RecordingAniProvider;
       final repo = _repoWith(ani: ani, mihon: MihonManager());
 
       expect(
         (await repo.browseMore(
-          const BrowseMore(sourceId: 'ani:1', kind: 'ani_popular'),
+          const BrowseMore(sourceId: SourceId('ani:1'), kind: 'ani_popular'),
           2,
         )).single.id,
         'popular',
@@ -438,7 +439,7 @@ void main() {
 
       expect(
         (await repo.browseMore(
-          const BrowseMore(sourceId: 'ani:1', kind: 'ani_latest'),
+          const BrowseMore(sourceId: SourceId('ani:1'), kind: 'ani_latest'),
           5,
         )).single.id,
         'latest',
@@ -447,11 +448,11 @@ void main() {
     });
 
     test('an unknown kind still returns [] (default arm intact)', () async {
-      final ani = AniyomiManager()..register(_RecordingAniProvider(1));
+      final ani = AniyomiManager()..register(_RecordingAniProvider(EntityNumericId(1)));
       final repo = _repoWith(ani: ani, mihon: MihonManager());
       expect(
         await repo.browseMore(
-          const BrowseMore(sourceId: 'ani:1', kind: 'totally_unknown'),
+          const BrowseMore(sourceId: SourceId('ani:1'), kind: 'totally_unknown'),
           1,
         ),
         isEmpty,
@@ -460,31 +461,31 @@ void main() {
 
     test('a registered MihonManager does not shadow ani:/js: resolution', () {
       final ani = AniyomiManager()
-        ..register(AniyomiProvider(info: _aniInfo(id: 1, name: 'HiAnime')));
+        ..register(AniyomiProvider(info: _aniInfo(id: EntityNumericId(1), name: 'HiAnime')));
       final mihon = MihonManager()
-        ..register(MihonProvider(info: _info(id: 1, name: 'MangaDex')));
+        ..register(MihonProvider(info: _info(id: EntityNumericId(1), name: 'MangaDex')));
       final repo = _repoWith(ani: ani, mihon: mihon);
 
       // Same numeric id on both sides — the prefix, not the number, decides.
-      expect(repo.displayName('ani:1'), 'HiAnime');
-      expect(repo.displayName('mihon:1'), 'MangaDex');
-      expect(repo.baseUrlFor('ani:1'), 'https://a.example.com');
-      expect(repo.hasSource('ani:1'), isTrue);
-      expect(repo.hasSource('js:whatever'), isFalse);
+      expect(repo.displayName(SourceId('ani:1')), 'HiAnime');
+      expect(repo.displayName(SourceId('mihon:1')), 'MangaDex');
+      expect(repo.baseUrlFor(SourceId('ani:1')), 'https://a.example.com');
+      expect(repo.hasSource(SourceId('ani:1')), isTrue);
+      expect(repo.hasSource(SourceId('js:whatever')), isFalse);
     });
 
     test('aniFilters still ignores non-Aniyomi ids, incl. mihon:', () async {
       final repo = _repoWith(
-        mihon: MihonManager()..register(MihonProvider(info: _info(id: 7))),
+        mihon: MihonManager()..register(MihonProvider(info: _info(id: EntityNumericId(7)))),
       );
-      expect(await repo.aniFilters('mihon:7'), isEmpty);
-      expect(await repo.aniFilters('cs:whatever'), isEmpty);
+      expect(await repo.aniFilters(SourceId('mihon:7')), isEmpty);
+      expect(await repo.aniFilters(SourceId('cs:whatever')), isEmpty);
     });
 
     test('mihonFilters ignores non-Mihon ids', () async {
       final ani = AniyomiManager()..register(AniyomiProvider(info: _aniInfo()));
       final repo = _repoWith(ani: ani);
-      expect(await repo.mihonFilters('ani:1'), isEmpty);
+      expect(await repo.mihonFilters(SourceId('ani:1')), isEmpty);
     });
   });
 
@@ -504,13 +505,13 @@ void main() {
         }
         return null;
       });
-      final mihon = MihonManager()..register(MihonProvider(info: _info(id: 7)));
+      final mihon = MihonManager()..register(MihonProvider(info: _info(id: EntityNumericId(7))));
       final repo = _repoWith(mihon: mihon);
 
       const selection = '[{"type":"select","state":2}]';
       final res = await repo.searchStatus(
         'dragon',
-        sourceId: 'mihon:7',
+        sourceId: SourceId('mihon:7'),
         filtersJson: selection,
       );
 
@@ -525,10 +526,10 @@ void main() {
 
     test('searchStatus without filtersJson sends no filters key', () async {
       mockChannel((call) async => call.method == 'search' ? '[]' : null);
-      final mihon = MihonManager()..register(MihonProvider(info: _info(id: 7)));
+      final mihon = MihonManager()..register(MihonProvider(info: _info(id: EntityNumericId(7))));
       final repo = _repoWith(mihon: mihon);
 
-      await repo.searchStatus('dragon', sourceId: 'mihon:7');
+      await repo.searchStatus('dragon', sourceId: SourceId('mihon:7'));
 
       expect((log.single.arguments as Map).containsKey('filters'), isFalse);
     });
@@ -545,10 +546,10 @@ void main() {
         }
         return null;
       });
-      final mihon = MihonManager()..register(MihonProvider(info: _info(id: 7)));
+      final mihon = MihonManager()..register(MihonProvider(info: _info(id: EntityNumericId(7))));
       final repo = _repoWith(mihon: mihon);
 
-      final filters = await repo.mihonFilters('mihon:7');
+      final filters = await repo.mihonFilters(SourceId('mihon:7'));
 
       expect(log.single.method, 'getFilterList');
       expect((log.single.arguments as Map)['sourceId'], 7);
@@ -561,14 +562,14 @@ void main() {
 /// Aniyomi twin of [_RecordingMihonProvider], so the "anime is unchanged"
 /// group asserts real routing rather than assuming it.
 class _RecordingAniProvider extends AniyomiProvider {
-  _RecordingAniProvider(int id) : super(info: _aniInfo(id: id));
+  _RecordingAniProvider(EntityNumericId id) : super(info: _aniInfo(id: id));
 
   int? calledPage;
 
   MediaItem _sentinel(String tag) => MediaItem(
-    id: tag,
+    id: EntityId(tag),
     title: tag,
-    url: 'https://fake.test/$tag',
+    url: WebUrl('https://fake.test/$tag'),
     type: ProviderType.anime,
     sourceId: sourceId,
   );

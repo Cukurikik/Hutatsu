@@ -10,6 +10,7 @@ import '../../core/trailer/trailer_service.dart';
 import '../../core/ui/brand_loader.dart';
 
 import '../../l10n/l10n.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Fullscreen in-app trailer playback. Extracts a direct muxed stream for the
 /// YouTube id (via [TrailerService.streamUrl]) and plays it natively with
@@ -19,7 +20,7 @@ import '../../l10n/l10n.dart';
 /// TMDB for movies/TV).
 class TrailerScreen extends StatefulWidget {
   const TrailerScreen({super.key, required this.videoId});
-  final String videoId;
+  final VideoId videoId;
 
   @override
   State<TrailerScreen> createState() => _TrailerScreenState();
@@ -44,11 +45,11 @@ class _TrailerScreenState extends State<TrailerScreen> {
     // external track. Falls through to the light muxed stream if HD extraction
     // or playback setup fails, so the trailer still plays.
     if (sl<PlaybackPrefs>().trailerHd) {
-      final hd = await svc.streamUrlHd(widget.videoId);
+      final hd = await svc.streamUrlHd(YoutubeId(widget.videoId));
       if (!mounted) return;
       if (hd != null && await _openHd(hd)) return;
     }
-    final url = await svc.streamUrl(widget.videoId, low: false);
+    final url = await svc.streamUrl(YoutubeId(widget.videoId), low: false);
     if (!mounted) return;
     if (url == null || url.isEmpty) {
       setState(() => _resolved = false);

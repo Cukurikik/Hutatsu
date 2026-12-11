@@ -5,6 +5,7 @@ import 'package:archive/archive.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// sherpa-onnx 2.x dropped the built-in Piper phonemizer, so this stays on the
 /// last 1.x. The engine and voices are downloaded on demand; none of it ships
@@ -22,15 +23,15 @@ class PiperVoice {
     this.gender, {
     this.megabytes = 21,
   });
-  final String id;
+  final EntityId id;
   final String label;
   final String archive; // sherpa-onnx release asset, without .tar.bz2
   final String accent; // 'US' or 'UK'
   final VoiceGender gender;
   final int megabytes;
 
-  String get url =>
-      'https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/$archive.tar.bz2';
+  WebUrl get url =>
+      WebUrl('https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/$archive.tar.bz2');
 }
 
 // Only voices whose dataset licence allows this (public domain, CC0, CC BY,
@@ -38,77 +39,77 @@ class PiperVoice {
 // download near 21 MB. Gender is from a pitch check of each voice's output.
 const piperVoices = [
   PiperVoice(
-    'ljspeech',
+    EntityId('ljspeech'),
     'LJSpeech',
     'vits-piper-en_US-ljspeech-medium-int8',
     'US',
     VoiceGender.female,
   ),
   PiperVoice(
-    'kristin',
+    EntityId('kristin'),
     'Kristin',
     'vits-piper-en_US-kristin-medium-int8',
     'US',
     VoiceGender.female,
   ),
   PiperVoice(
-    'kathleen',
+    EntityId('kathleen'),
     'Kathleen',
     'vits-piper-en_US-kathleen-low-int8',
     'US',
     VoiceGender.female,
   ),
   PiperVoice(
-    'norman',
+    EntityId('norman'),
     'Norman',
     'vits-piper-en_US-norman-medium-int8',
     'US',
     VoiceGender.male,
   ),
   PiperVoice(
-    'john',
+    EntityId('john'),
     'John',
     'vits-piper-en_US-john-medium-int8',
     'US',
     VoiceGender.male,
   ),
   PiperVoice(
-    'joe',
+    EntityId('joe'),
     'Joe',
     'vits-piper-en_US-joe-medium-int8',
     'US',
     VoiceGender.male,
   ),
   PiperVoice(
-    'bryce',
+    EntityId('bryce'),
     'Bryce',
     'vits-piper-en_US-bryce-medium-int8',
     'US',
     VoiceGender.male,
   ),
   PiperVoice(
-    'sam',
+    EntityId('sam'),
     'Sam',
     'vits-piper-en_US-sam-medium-int8',
     'US',
     VoiceGender.neutral,
   ),
   PiperVoice(
-    'alba',
+    EntityId('alba'),
     'Alba',
     'vits-piper-en_GB-alba-medium-int8',
     'UK',
     VoiceGender.female,
   ),
   PiperVoice(
-    'cori',
+    EntityId('cori'),
     'Cori',
     'vits-piper-en_GB-cori-medium-int8',
     'UK',
     VoiceGender.female,
   ),
   PiperVoice(
-    'aru',
+    EntityId('aru'),
     'Aru',
     'vits-piper-en_GB-aru-medium-int8',
     'UK',
@@ -116,7 +117,7 @@ const piperVoices = [
     megabytes: 23,
   ),
   PiperVoice(
-    'northern',
+    EntityId('northern'),
     'Northern English',
     'vits-piper-en_GB-northern_english_male-medium-int8',
     'UK',
@@ -124,7 +125,7 @@ const piperVoices = [
   ),
 ];
 
-PiperVoice? piperVoiceById(String id) {
+PiperVoice? piperVoiceById(EntityId id) {
   for (final v in piperVoices) {
     if (v.id == id) return v;
   }
@@ -187,7 +188,7 @@ class PiperStore {
     final abi = piperAbi(Platform.version);
     if (abi == null) throw UnsupportedError('No Piper engine for this device');
     final bytes = await _fetch(
-      'https://pub.dev/api/archives/${abi.package}-$piperEngineVersion.tar.gz',
+      WebUrl('https://pub.dev/api/archives/${abi.package}-$piperEngineVersion.tar.gz'),
       onProgress,
     );
     onUnpack?.call();
@@ -231,7 +232,7 @@ class PiperStore {
   }
 
   Future<Uint8List> _fetch(
-    String url,
+    WebUrl url,
     void Function(double)? onProgress,
   ) async {
     final res = await Dio().get<List<int>>(

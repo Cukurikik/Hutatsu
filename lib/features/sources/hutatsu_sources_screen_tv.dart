@@ -274,9 +274,9 @@ class _ZTvInstalledListState extends State<_ZTvInstalledList> {
       groups.putIfAbsent(key, () => []).add(e);
     }
     final repoByUrl = {for (final r in state.repos) r.url: r};
-    String nameFor(String repoUrl) {
+    String nameFor(RepoUrl repoUrl) {
       if (repoUrl == kBundledRepoUrl) return context.l10n.builtIn;
-      final repo = repoByUrl[repoUrl];
+      final repo = repoByUrl[WebUrl(repoUrl)];
       if (repo != null) return repo.displayName;
       return groups[repoUrl]!
           .map((e) => e.displayName)
@@ -289,7 +289,7 @@ class _ZTvInstalledListState extends State<_ZTvInstalledList> {
       ..sort((a, b) {
         if (a == kBundledRepoUrl) return -1;
         if (b == kBundledRepoUrl) return 1;
-        return nameFor(a).toLowerCase().compareTo(nameFor(b).toLowerCase());
+        return nameFor(RepoUrl(a)).toLowerCase().compareTo(nameFor(RepoUrl(b)).toLowerCase());
       });
     // A live search keeps every group open so its matches show.
     final searching = query.trim().isNotEmpty;
@@ -298,7 +298,7 @@ class _ZTvInstalledListState extends State<_ZTvInstalledList> {
       final key = keys[g];
       final rows = groups[key]!..sort((a, b) => shown(a).compareTo(shown(b)));
       lines.add(
-        _ZTvGroupHeaderLine(key, nameFor(key), rows.length, first: g == 0),
+        _ZTvGroupHeaderLine(key, nameFor(RepoUrl(key)), rows.length, first: g == 0),
       );
       if (!searching && _collapsed.contains(key)) continue;
       for (var i = 0; i < rows.length; i++) {
@@ -436,7 +436,7 @@ class _ZTvInstalledRow extends StatelessWidget {
   final SourcesState state;
 
   String get _key =>
-      ProviderRegistry.providerKey(entry.originRepoUrl, entry.name);
+      ProviderRegistry.providerKey(entry.originRepoUrl, SourceId(entry.name));
 
   Future<void> _confirmRemove(BuildContext context) async {
     final bloc = context.read<SourcesBloc>();
@@ -669,7 +669,7 @@ class _ZTvReposListState extends State<_ZTvReposList> {
           final updateCount = repo.sources
               .where(
                 (s) => updatableKeys.contains(
-                  ProviderRegistry.providerKey(repo.url, s.id),
+                  ProviderRegistry.providerKey(RepoUrl(repo.url), SourceId(s.id)),
                 ),
               )
               .length;
@@ -692,7 +692,7 @@ class _ZTvReposListState extends State<_ZTvReposList> {
                     sourceSearchMatches(query, s.name, s.lang),
               ))
                 () {
-                  final key = ProviderRegistry.providerKey(repo.url, source.id);
+                  final key = ProviderRegistry.providerKey(RepoUrl(repo.url), SourceId(source.id));
                   return Column(
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -880,7 +880,7 @@ class _ZTvRepoHeader extends StatelessWidget {
               children: [
                 TvListFocusable(
                   onTap: () =>
-                      context.read<SourcesBloc>().add(RepoRefreshed(repo.url)),
+                      context.read<SourcesBloc>().add(RepoRefreshed(RepoUrl(repo.url))),
                   semanticLabel: '${repo.displayName}, refresh',
                   child: ExcludeSemantics(
                     child: Padding(
@@ -900,7 +900,7 @@ class _ZTvRepoHeader extends StatelessWidget {
                 if (updateCount > 0)
                   TvListFocusable(
                     onTap: () =>
-                        context.read<SourcesBloc>().add(RepoUpdated(repo.url)),
+                        context.read<SourcesBloc>().add(RepoUpdated(RepoUrl(repo.url))),
                     semanticLabel:
                         '${repo.displayName}, update all ($updateCount)',
                     child: ExcludeSemantics(
@@ -961,7 +961,7 @@ class _ZTvRepoSourceRow extends StatelessWidget {
   final bool installed;
   final bool hasUpdate;
 
-  String get _key => ProviderRegistry.providerKey(repo.url, source.id);
+  String get _key => ProviderRegistry.providerKey(RepoUrl(repo.url), SourceId(source.id));
 
   Future<void> _uninstall(BuildContext context) async {
     final bloc = context.read<SourcesBloc>();
@@ -1113,7 +1113,7 @@ class _ZTvAddRepoDialogState extends State<_ZTvAddRepoDialog> {
     });
     final name = _nameCtrl.text.trim();
     final error = await widget.bloc.addRepo(
-      url,
+      WebUrl(url),
       customName: name.isEmpty ? null : name,
     );
     if (!mounted) return;

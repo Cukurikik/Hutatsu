@@ -1,46 +1,47 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/stremio/stremio_ref.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 void main() {
   group('StremioRef', () {
     test('round-trips custom item and video ids', () {
       const ref = StremioRef(
-        installationId: 'stremio_1',
+        installationId: InstallationId('stremio_1'),
         type: 'series',
-        itemId: 'custom:season/one?part=2',
-        videoId: 'custom:season/one?part=2:1:1',
+        itemId: ItemId('custom:season/one?part=2'),
+        videoId: VideoId('custom:season/one?part=2:1:1'),
       );
-      final decoded = StremioRef.parse(ref.encode());
+      final decoded = StremioRef.parse(WebUrl(ref.encode()));
       expect(decoded, ref);
     });
 
     test('request id prefers the selected video', () {
       const ref = StremioRef(
-        installationId: 'i',
+        installationId: InstallationId('i'),
         type: 'series',
-        itemId: 'tt1',
-        videoId: 'tt1:1:2',
+        itemId: ItemId('tt1'),
+        videoId: VideoId('tt1:1:2'),
       );
       expect(ref.requestId, 'tt1:1:2');
       expect(ref.withVideo(null).requestId, 'tt1');
     });
 
     test('encoded ref carries no addon URL or token', () {
-      const ref = StremioRef(installationId: 'i', type: 'movie', itemId: 'tt1');
+      const ref = StremioRef(installationId: InstallationId('i'), type: 'movie', itemId: ItemId('tt1'));
       final encoded = ref.encode();
       expect(encoded, isNot(contains('https')));
       expect(encoded, isNot(contains('token')));
-      expect(StremioRef.isRef(encoded), isTrue);
+      expect(StremioRef.isRef(WebUrl(encoded)), isTrue);
     });
 
     test('rejects foreign and incomplete refs', () {
-      expect(() => StremioRef.parse('https://x'), throwsFormatException);
+      expect(() => StremioRef.parse(WebUrl('https://x')), throwsFormatException);
       expect(
-        () => StremioRef.parse('stremio://ref?v=1&i=x&t=movie'),
+        () => StremioRef.parse(WebUrl('stremio://ref?v=1&i=x&t=movie')),
         throwsFormatException,
       );
       expect(
-        () => StremioRef.parse('stremio://ref?v=9&i=x&t=movie&m=1'),
+        () => StremioRef.parse(WebUrl('stremio://ref?v=9&i=x&t=movie&m=1')),
         throwsFormatException,
       );
     });
@@ -50,13 +51,13 @@ void main() {
     test('one external title from two addons shares a saved id', () {
       final a = stremioMediaId(
         type: 'series',
-        itemId: 'tt0944947',
-        installationId: 'a',
+        itemId: ItemId('tt0944947'),
+        installationId: InstallationId('a'),
       );
       final b = stremioMediaId(
         type: 'series',
-        itemId: 'tt0944947',
-        installationId: 'b',
+        itemId: ItemId('tt0944947'),
+        installationId: InstallationId('b'),
       );
       expect(a, b);
       expect(a, 'series:tt0944947');
@@ -64,27 +65,27 @@ void main() {
 
     test('type and namespace keep collisions apart', () {
       expect(
-        stremioMediaId(type: 'movie', itemId: 'tmdb:1', installationId: 'a'),
+        stremioMediaId(type: 'movie', itemId: ItemId('tmdb:1'), installationId: InstallationId('a')),
         isNot(
-          stremioMediaId(type: 'series', itemId: 'tmdb:1', installationId: 'a'),
+          stremioMediaId(type: 'series', itemId: ItemId('tmdb:1'), installationId: InstallationId('a')),
         ),
       );
-      expect(isVerifiedStremioId('tmdb:1'), isTrue);
-      expect(isVerifiedStremioId('kitsu:1'), isTrue);
-      expect(isVerifiedStremioId('mal:1'), isTrue);
-      expect(isVerifiedStremioId('title-1'), isFalse);
+      expect(isVerifiedStremioId(EntityId('tmdb:1')), isTrue);
+      expect(isVerifiedStremioId(EntityId('kitsu:1')), isTrue);
+      expect(isVerifiedStremioId(EntityId('mal:1')), isTrue);
+      expect(isVerifiedStremioId(EntityId('title-1')), isFalse);
     });
 
     test('custom ids stay scoped to their installation', () {
       final a = stremioMediaId(
         type: 'movie',
-        itemId: 'local:7',
-        installationId: 'a',
+        itemId: ItemId('local:7'),
+        installationId: InstallationId('a'),
       );
       final b = stremioMediaId(
         type: 'movie',
-        itemId: 'local:7',
-        installationId: 'b',
+        itemId: ItemId('local:7'),
+        installationId: InstallationId('b'),
       );
       expect(a, isNot(b));
       expect(a, 'movie:a:local:7');
@@ -93,27 +94,27 @@ void main() {
     test('episode ids merge only for verified titles', () {
       expect(
         stremioEpisodeId(
-          itemId: 'tt0944947',
-          videoId: 'tt0944947:1:1',
-          installationId: 'a',
+          itemId: ItemId('tt0944947'),
+          videoId: VideoId('tt0944947:1:1'),
+          installationId: InstallationId('a'),
         ),
         stremioEpisodeId(
-          itemId: 'tt0944947',
-          videoId: 'tt0944947:1:1',
-          installationId: 'b',
+          itemId: ItemId('tt0944947'),
+          videoId: VideoId('tt0944947:1:1'),
+          installationId: InstallationId('b'),
         ),
       );
       expect(
         stremioEpisodeId(
-          itemId: 'local:7',
-          videoId: 'local:7:1:1',
-          installationId: 'a',
+          itemId: ItemId('local:7'),
+          videoId: VideoId('local:7:1:1'),
+          installationId: InstallationId('a'),
         ),
         isNot(
           stremioEpisodeId(
-            itemId: 'local:7',
-            videoId: 'local:7:1:1',
-            installationId: 'b',
+            itemId: ItemId('local:7'),
+            videoId: VideoId('local:7:1:1'),
+            installationId: InstallationId('b'),
           ),
         ),
       );

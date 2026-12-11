@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/download/hls_downloader.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 Uint8List _encodePts(int pts) {
   final pts3230 = (pts >> 30) & 0x7;
@@ -18,7 +19,7 @@ Uint8List _encodePts(int pts) {
 
 Uint8List _tsPacket({
   required int pid,
-  required int streamId,
+  required EntityNumericId streamId,
   required int pts,
 }) {
   final out = Uint8List(188)..fillRange(0, 188, 0xFF);
@@ -41,7 +42,7 @@ Uint8List _tsPacket({
 }
 
 Uint8List _tsWithPts(int pts, {int packets = 3}) {
-  final first = _tsPacket(pid: 0x100, streamId: 0xE0, pts: pts);
+  final first = _tsPacket(pid: 0x100, streamId: EntityNumericId(0xE0), pts: pts);
   final out = Uint8List(188 * packets)..fillRange(0, 188 * packets, 0xFF);
   out.setRange(0, 188, first);
   for (var p = 1; p < packets; p++) {
@@ -80,8 +81,8 @@ void main() {
   });
 
   test('mpegTsInspect uses first audio PTS when dub audio starts after video', () {
-    final video = _tsPacket(pid: 0x100, streamId: 0xE0, pts: 15120);
-    final audio = _tsPacket(pid: 0x101, streamId: 0xBD, pts: 1170000);
+    final video = _tsPacket(pid: 0x100, streamId: EntityNumericId(0xE0), pts: 15120);
+    final audio = _tsPacket(pid: 0x101, streamId: EntityNumericId(0xBD), pts: 1170000);
     final ts = Uint8List(188 * 2)
       ..setRange(0, 188, video)
       ..setRange(188, 376, audio);
@@ -157,10 +158,10 @@ void main() {
     const vtt =
         'https://cdn.example/anime/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/'
         'cccccccccccccccccccccccccccccccc/subtitles/en.vtt';
-    expect(hlsCdnEncodeId(stream), 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb');
-    expect(hlsCdnEncodeId(vtt), 'cccccccccccccccccccccccccccccccc');
+    expect(hlsCdnEncodeId(WebUrl(stream)), 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb');
+    expect(hlsCdnEncodeId(WebUrl(vtt)), 'cccccccccccccccccccccccccccccccc');
     expect(
-      hlsCdnSwapEncode(stream, 'cccccccccccccccccccccccccccccccc'),
+      hlsCdnSwapEncode(WebUrl(stream), EntityId('cccccccccccccccccccccccccccccccc')),
       'https://cdn.example/anime/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/'
       'cccccccccccccccccccccccccccccccc/index.m3u8',
     );
@@ -178,7 +179,7 @@ void main() {
   test('hlsExtinfFingerprint reports head, tail, and repeated EXTINF runs', () {
     final segs = [
       for (final d in [1.0, 2.0, 10.4, 10.4, 10.4, 10.4, 3.0])
-        HlsMediaSegment(duration: d, uri: 'x', discontinuity: false),
+        HlsMediaSegment(duration: d, uri: ResourceUri('x'), discontinuity: false),
     ];
     final fp = hlsExtinfFingerprint(segs);
     expect(fp, contains('n=7'));
@@ -202,13 +203,13 @@ void main() {
     expect(
       hlsPreferredVariantUri(
         master,
-        'https://cdn.example/enc/master.m3u8',
+        MediaUrl('https://cdn.example/enc/master.m3u8'),
         preferBasename: 'index-f2-v1-a1.m3u8',
       ),
       'https://cdn.example/enc/index-f2-v1-a1.m3u8',
     );
     expect(
-      hlsPreferredVariantUri(master, 'https://cdn.example/enc/master.m3u8'),
+      hlsPreferredVariantUri(master, MediaUrl('https://cdn.example/enc/master.m3u8')),
       'https://cdn.example/enc/index-f2-v1-a1.m3u8',
     );
   });

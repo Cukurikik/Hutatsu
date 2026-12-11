@@ -4,6 +4,7 @@ import 'package:json_annotation/json_annotation.dart';
 import 'episode.dart';
 import 'media_extras.dart';
 import 'provider_info.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 part 'media_detail.g.dart';
 
@@ -24,18 +25,18 @@ enum MediaStatus {
 /// `BookDetail` (chapters → episodes, authors → studios).
 @JsonSerializable(explicitToJson: true)
 class MediaDetail extends Equatable {
-  final String id;
+  final EntityId id;
   final String title;
   final String? englishTitle;
-  final String? cover;
+  final ImageUrl? cover;
   final Map<String, String>? coverHeaders;
 
   /// Wide 16:9 art (AniList `bannerImage` / TMDB `backdrop_path`), for the
   /// detail hero. Null outside Z Mode — every existing source keeps
   /// rendering its hero from [cover], exactly as before this field existed.
-  final String? banner;
+  final ImageUrl? banner;
 
-  final String url;
+  final WebUrl url;
   final String? description;
 
   @JsonKey(
@@ -64,22 +65,22 @@ class MediaDetail extends Equatable {
   final String? year;
 
   final ProviderType type;
-  final String sourceId;
+  final SourceId sourceId;
   final int? subCount;
   final int? dubCount;
 
   /// MyAnimeList id, when the source exposes it (anime). Drives tracker sync
   /// (AniList/MAL/Simkl) — the scrobble target and the list-import match key.
-  final int? malId;
+  final MalId? malId;
 
   /// TMDB id (movies/series), when the source exposes it. Drives Simkl tracking
   /// for non-anime content; [tmdbIsTv] selects TMDB's movie vs tv namespace.
-  final int? tmdbId;
+  final TmdbId? tmdbId;
   final bool tmdbIsTv;
 
   /// IMDb id (e.g. `tt1234567`), when the source exposes it but not a TMDB id.
   /// Also drives Simkl tracking — Simkl accepts an `imdb` id in its ids object.
-  final String? imdbId;
+  final ImdbId? imdbId;
 
   /// Rich cast (name + role + photo) supplied directly by the source, when it
   /// has one (e.g. CloudStream's `actors`). Runtime-only — never persisted.
@@ -204,13 +205,13 @@ class MediaDetail extends Equatable {
   Map<String, dynamic> toJson() => _$MediaDetailToJson(this);
 
   MediaDetail copyWith({
-    String? id,
+    EntityId? id,
     String? title,
     String? englishTitle,
-    String? cover,
+    ImageUrl? cover,
     Map<String, String>? coverHeaders,
-    String? banner,
-    String? url,
+    ImageUrl? banner,
+    WebUrl? url,
     String? description,
     MediaStatus? status,
     List<String>? genres,
@@ -219,13 +220,13 @@ class MediaDetail extends Equatable {
     List<String>? cast,
     String? year,
     ProviderType? type,
-    String? sourceId,
+    SourceId? sourceId,
     int? subCount,
     int? dubCount,
-    int? malId,
-    int? tmdbId,
+    MalId? malId,
+    TmdbId? tmdbId,
     bool? tmdbIsTv,
-    String? imdbId,
+    ImdbId? imdbId,
     List<CastMember>? castMembers,
     List<MediaRelation>? relations,
     int? score,

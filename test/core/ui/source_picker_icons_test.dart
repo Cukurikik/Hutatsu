@@ -23,6 +23,7 @@ import 'package:hutatsu/core/provider/provider_manager.dart';
 import 'package:hutatsu/core/provider/provider_registry.dart';
 import 'package:hutatsu/core/state/active_source_cubit.dart';
 import 'package:hutatsu/core/ui/source_switcher.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 // Task: source icons in the picker. `_SourceRow` (source_switcher.dart) is
 // private, so these drive it the same way source_picker_test.dart does — via
@@ -30,50 +31,50 @@ import 'package:hutatsu/core/ui/source_switcher.dart';
 
 class _FakeManager implements ProviderRuntimeLoader {
   @override
-  JsProvider? get(String id) => null;
+  JsProvider? get(EntityId id) => null;
   @override
   Future<void> load({
-    required String sourceId,
+    required SourceId sourceId,
     required String jsSource,
-    String originRepoUrl = '',
+    RepoUrl originRepoUrl = const RepoUrl(''),
     String displayName = '',
   }) async {}
   @override
-  void setSettings(String sourceId, Map<String, dynamic> settings) {}
+  void setSettings(SourceId sourceId, Map<String, dynamic> settings) {}
   @override
-  void remove(String id) {}
+  void remove(EntityId id) {}
 }
 
 class _FakeFetcher implements ProviderJsFetcher {
   @override
   Future<CachedProvider> fetch({
     required String name,
-    required String url,
+    required WebUrl url,
     bool force = false,
   }) async =>
-      CachedProvider(name: name, jsCode: '', url: url, fetchedAt: DateTime.now());
+      CachedProvider(name: name, jsCode: '', url: WebUrl(url), fetchedAt: DateTime.now());
   @override
   Future<void> remove(String name) async {}
 }
 
 const _metaNoIcon = LnReaderPluginMeta(
-  id: 'plugin-no-icon',
+  id: EntityId('plugin-no-icon'),
   name: 'No Icon Source',
   site: 'https://a.test/',
   lang: 'en',
   version: '1.0.0',
-  url: 'https://cdn.test/a.js',
-  iconUrl: '',
+  url: WebUrl('https://cdn.test/a.js'),
+  iconUrl: ImageUrl(''),
 );
 
 const _metaWithIcon = LnReaderPluginMeta(
-  id: 'plugin-icon',
+  id: EntityId('plugin-icon'),
   name: 'Icon Source',
   site: 'https://b.test/',
   lang: 'en',
   version: '1.0.0',
-  url: 'https://cdn.test/b.js',
-  iconUrl: 'https://cdn.test/b.png',
+  url: WebUrl('https://cdn.test/b.js'),
+  iconUrl: ImageUrl('https://cdn.test/b.png'),
 );
 
 void main() {
@@ -136,7 +137,7 @@ void main() {
           home: Scaffold(
             body: Builder(
               builder: (context) => SourceSwitcher(
-                currentId: 'lnr:${meta.id}',
+                currentId: EntityId('lnr:${meta.id}'),
                 onChanged: (_) {},
               ),
             ),
@@ -301,20 +302,20 @@ void main() {
         AniyomiManager()
           ..register(AniyomiProvider(
             info: const AniyomiSourceInfo(
-              id: 1,
+              id: EntityNumericId(1),
               name: 'HiAnime',
               lang: 'en',
-              baseUrl: 'https://a.test',
+              baseUrl: BaseUrl('https://a.test'),
               pkg: 'com.test.anime',
               nsfw: false,
             ),
           ))
           ..register(AniyomiProvider(
             info: const AniyomiSourceInfo(
-              id: 2,
+              id: EntityNumericId(2),
               name: 'Unseen',
               lang: 'en',
-              baseUrl: 'https://b.test',
+              baseUrl: BaseUrl('https://b.test'),
               pkg: 'com.test.unseen',
               nsfw: false,
             ),
@@ -324,10 +325,10 @@ void main() {
         MihonManager()
           ..register(MihonProvider(
             info: const MihonSourceInfo(
-              id: 42,
+              id: EntityNumericId(42),
               name: 'MangaDex',
               lang: 'en',
-              baseUrl: 'https://md.test',
+              baseUrl: BaseUrl('https://md.test'),
               pkg: 'com.test.manga',
               nsfw: false,
             ),

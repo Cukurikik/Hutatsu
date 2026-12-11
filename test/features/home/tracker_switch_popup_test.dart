@@ -3,6 +3,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/tracker/tracker.dart';
 import 'package:hutatsu/features/home/tracker_switch_popup.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 class _FakeTracker extends ChangeNotifier implements Tracker {
   _FakeTracker(this._name, {this.viewerName, this.viewerAvatar});
@@ -10,7 +11,7 @@ class _FakeTracker extends ChangeNotifier implements Tracker {
   @override
   final String? viewerName;
   @override
-  final String? viewerAvatar;
+  final ImageUrl? viewerAvatar;
 
   final String _name;
 
@@ -26,7 +27,7 @@ class _FakeTracker extends ChangeNotifier implements Tracker {
 Future<void> _open(
   WidgetTester t, {
   Tracker? current,
-  String? ownAvatarUrl,
+  ImageUrl? ownAvatarUrl,
   String? ownName,
   required List<Tracker> trackers,
   required ValueChanged<Tracker?> onPick,
@@ -39,7 +40,7 @@ Future<void> _open(
             onPressed: () => showTrackerSwitchPopup(
               context,
               current: current,
-              ownAvatarUrl: ownAvatarUrl,
+              ownAvatarUrl: ImageUrl.fromNullable(ownAvatarUrl),
               ownName: ownName,
               trackers: trackers,
               onPick: onPick,
@@ -104,13 +105,13 @@ void main() {
       final a = _FakeTracker(
         'AniList',
         viewerName: 'anime-fan',
-        viewerAvatar: 'https://example.com/al.png',
+        viewerAvatar: ImageUrl('https://example.com/al.png'),
       );
       await _open(
         t,
         trackers: [a],
         ownName: 'Krishna',
-        ownAvatarUrl: 'https://example.com/me.png',
+        ownAvatarUrl: ImageUrl('https://example.com/me.png'),
         onPick: (_) {},
       );
       expect(find.text('Krishna'), findsOneWidget);

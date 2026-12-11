@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/playback/hls.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// A Netflix-style master: two video renditions plus alternate audio tracks.
 /// FFmpeg opens every audio rendition and pulls segments from each before it
@@ -22,7 +23,7 @@ const _base = 'https://cdn.example/files/99/master.m3u8';
 void main() {
   group('parseHlsAudioRenditions', () {
     test('reads every alternate audio track, resolving relative URIs', () {
-      final a = parseHlsAudioRenditions(_master, _base);
+      final a = parseHlsAudioRenditions(_master, MediaUrl(_base));
       expect(a.map((r) => r.lang), ['eng', 'hin', 'fra']);
       expect(a.map((r) => r.name), ['English', 'Hindi', 'French']);
       expect(a.first.uri, 'https://cdn.example/files/99/a/0/0.m3u8');
@@ -33,29 +34,29 @@ void main() {
     });
 
     test('subtitle renditions are not audio', () {
-      final a = parseHlsAudioRenditions(_master, _base);
+      final a = parseHlsAudioRenditions(_master, MediaUrl(_base));
       expect(a.any((r) => r.uri.contains('/s/')), isFalse);
     });
 
     test('a media playlist has none, so the caller leaves the url alone', () {
       expect(
-        parseHlsAudioRenditions('#EXTM3U\n#EXTINF:4,\nseg0.ts\n', _base),
+        parseHlsAudioRenditions('#EXTM3U\n#EXTINF:4,\nseg0.ts\n', MediaUrl(_base)),
         isEmpty,
       );
     });
   });
 
   group('buildTrimmedMaster', () {
-    final keep = parseHlsAudioRenditions(_master, _base)[1].uri; // Hindi
+    final keep = parseHlsAudioRenditions(_master, MediaUrl(_base))[1].uri; // Hindi
 
     test('keeps only the wanted audio track', () {
-      final out = buildTrimmedMaster(_master, _base, keep)!;
-      expect(parseHlsAudioRenditions(out, _base).map((r) => r.lang), ['hin']);
+      final out = buildTrimmedMaster(_master, MediaUrl(_base), keep)!;
+      expect(parseHlsAudioRenditions(out, MediaUrl(_base)).map((r) => r.lang), ['hin']);
     });
 
     test('keeps both video renditions and makes their URIs absolute', () {
-      final out = buildTrimmedMaster(_master, _base, keep)!;
-      final v = parseHlsMaster(out, _base);
+      final out = buildTrimmedMaster(_master, MediaUrl(_base), keep)!;
+      final v = parseHlsMaster(out, MediaUrl(_base));
       expect(v.map((x) => x.quality), ['1080p', '720p']);
       // Absolute, so the copy still resolves when opened from a local file.
       expect(v.every((x) => x.url.startsWith('https://')), isTrue);
@@ -64,7 +65,7 @@ void main() {
 
     test('absolutises subtitle and iframe URIs while leaving other tags intact', () {
       const withIframe = '$_master#EXT-X-I-FRAME-STREAM-INF:BANDWIDTH=80000,URI="if/1080.m3u8"\n';
-      final out = buildTrimmedMaster(withIframe, _base, keep)!;
+      final out = buildTrimmedMaster(withIframe, MediaUrl(_base), keep)!;
       expect(out, contains('#EXT-X-VERSION:3'));
       expect(
         out,
@@ -77,7 +78,7 @@ void main() {
     });
 
     test('returns null when the wanted track is not in the playlist', () {
-      expect(buildTrimmedMaster(_master, _base, 'https://nope/x.m3u8'), isNull);
+      expect(buildTrimmedMaster(_master, MediaUrl(_base), ResourceUri('https://nope/x.m3u8')), isNull);
     });
   });
 }

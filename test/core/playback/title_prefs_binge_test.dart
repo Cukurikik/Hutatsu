@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
 import 'package:hutatsu/core/playback/title_prefs.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 void main() {
   late Directory tempDir;
@@ -22,17 +23,17 @@ void main() {
 
   test('remembered binge group is returned per show', () async {
     final store = TitlePrefsStore();
-    expect(store.stremioBingeGroup('show-1'), isNull);
+    expect(store.stremioBingeGroup(ShowUrl('show-1')), isNull);
 
-    await store.rememberStremioBingeGroup('show-1', 'bluray-1080p');
-    expect(store.stremioBingeGroup('show-1'), 'bluray-1080p');
+    await store.rememberStremioBingeGroup(ShowUrl('show-1'), 'bluray-1080p');
+    expect(store.stremioBingeGroup(ShowUrl('show-1')), 'bluray-1080p');
 
     // Other shows are unaffected.
-    expect(store.stremioBingeGroup('show-2'), isNull);
+    expect(store.stremioBingeGroup(ShowUrl('show-2')), isNull);
 
     // Empty groups never overwrite a remembered one.
-    await store.rememberStremioBingeGroup('show-1', null);
-    await store.rememberStremioBingeGroup('show-1', '');
-    expect(store.stremioBingeGroup('show-1'), 'bluray-1080p');
+    await store.rememberStremioBingeGroup(ShowUrl('show-1'), null);
+    await store.rememberStremioBingeGroup(ShowUrl('show-1'), '');
+    expect(store.stremioBingeGroup(ShowUrl('show-1')), 'bluray-1080p');
   });
 }

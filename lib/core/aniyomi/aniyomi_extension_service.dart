@@ -19,6 +19,7 @@ import 'aniyomi_update.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
 
 export 'aniyomi_source_info.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Dart-side wrapper around the `zangetsu/aniyomi` [MethodChannel].
 ///
@@ -64,7 +65,7 @@ class AniyomiExtensionService {
 
   /// Returns the source's filter-list schema JSON (see [AniyomiFilters]), or
   /// null when the source has no filters or any channel error occurs.
-  Future<String?> getFilterList(int sourceId) async {
+  Future<String?> getFilterList(SourceNumericId sourceId) async {
     try {
       return await _channel.invokeMethod<String>(
         'getFilterList',
@@ -81,7 +82,7 @@ class AniyomiExtensionService {
   /// ConfigurableAnimeSource and has settings to show.
   ///
   /// Returns false on any channel error (source not found, not configurable).
-  Future<bool> hasSourceSettings(int sourceId) async {
+  Future<bool> hasSourceSettings(SourceNumericId sourceId) async {
     try {
       final result = await _channel.invokeMethod<bool>(
         'hasSourceSettings',
@@ -96,7 +97,7 @@ class AniyomiExtensionService {
   /// Launches the native AniyomiSettingsActivity for the source with [sourceId].
   ///
   /// No-op (returns without error) when the source has no settings.
-  Future<void> openSourceSettings(int sourceId) async {
+  Future<void> openSourceSettings(SourceNumericId sourceId) async {
     try {
       await _channel.invokeMethod<void>('openSourceSettings', {'sourceId': sourceId});
     } on PlatformException catch (e) {
@@ -110,7 +111,7 @@ class AniyomiExtensionService {
   /// declaring its settings returns null, and the caller falls back to the
   /// native screen ([openSourceSettings]) rather than showing an empty page for
   /// a source that does have settings.
-  Future<List<SourcePref>?> readSourceSettings(int sourceId) async {
+  Future<List<SourcePref>?> readSourceSettings(SourceNumericId sourceId) async {
     try {
       final raw = await _channel.invokeMethod<List<Object?>>(
         'readSourceSettings',
@@ -129,7 +130,7 @@ class AniyomiExtensionService {
   /// side, so a source that reacts to a setting — a domain switcher, a language
   /// toggle — reacts exactly as it would on its own screen.
   Future<bool> writeSourceSetting(
-    int sourceId,
+    SourceNumericId sourceId,
     String key,
     Object? value,
   ) async {
@@ -168,7 +169,7 @@ class AniyomiExtensionService {
     AniyomiRepoEntry entry, {
     Dio? dio,
     Directory? apkDirectory,
-    Future<void> Function(String url, String savePath)? downloader,
+    Future<void> Function(WebUrl url, String savePath)? downloader,
     AniyomiManager? manager,
 
     /// Add it to the active profile's list. Updates of an extension someone
@@ -231,10 +232,10 @@ class AniyomiExtensionService {
 
       // 2. Download the APK.
       if (downloader != null) {
-        await downloader(entry.apkUrl, apkPath);
+        await downloader(WebUrl(entry.apkUrl), apkPath);
       } else {
         final effectiveDio = dio ?? sl.get<Dio>();
-        await _downloadApk(effectiveDio, entry.apkUrl, apkPath);
+        await _downloadApk(effectiveDio, WebUrl(entry.apkUrl), apkPath);
       }
 
       // 3. Install and list sources.
@@ -284,7 +285,7 @@ class AniyomiExtensionService {
   /// sat waiting on — and a mirror retry means several connections to make.
   static const Duration _apkConnectTimeout = Duration(seconds: 30);
 
-  Future<void> _downloadApk(Dio dio, String url, String savePath) async {
+  Future<void> _downloadApk(Dio dio, WebUrl url, String savePath) async {
     final opts = Options(
       receiveTimeout: _apkDownloadTimeout,
       sendTimeout: _apkDownloadTimeout,
@@ -316,9 +317,9 @@ class AniyomiExtensionService {
   /// installed package whose repo `code` is newer than [installedCodes]. Never
   /// throws — a failed fetch degrades to an empty list. Does NOT download APKs.
   Future<List<AniyomiUpdate>> checkRepoForUpdates(
-    String repoUrl,
+    RepoUrl repoUrl,
     Map<String, int> installedCodes, {
-    Future<List<AniyomiRepoEntry>> Function(String url)? fetchIndex,
+    Future<List<AniyomiRepoEntry>> Function(RepoUrl url)? fetchIndex,
   }) async {
     try {
       final fetch = fetchIndex ?? AniyomiRepo.fetchIndex;
@@ -353,7 +354,7 @@ class AniyomiExtensionService {
 ///
 /// `raw.githubusercontent.com/<owner>/<repo>/<ref>/<path…>`
 ///   → `cdn.jsdelivr.net/gh/<owner>/<repo>@<ref>/<path…>`
-String? jsdelivrMirror(String url) {
+String? jsdelivrMirror(WebUrl url) {
   final u = Uri.tryParse(url);
   if (u == null || u.host != 'raw.githubusercontent.com') return null;
   final segs = u.pathSegments;
@@ -370,7 +371,7 @@ String? jsdelivrMirror(String url) {
 /// an empty list for non-GitHub-raw URLs. jsDelivr is a CDN mirror (can lag or
 /// miss files); gh-proxy and statically proxy the LIVE raw URL 1:1, so they
 /// serve anything GitHub raw has — the reliable fallback when jsDelivr 404s.
-List<String> githubMirrors(String url) {
+List<String> githubMirrors(WebUrl url) {
   final u = Uri.tryParse(url);
   if (u == null || u.host != 'raw.githubusercontent.com') return const [];
   final segs = u.pathSegments;

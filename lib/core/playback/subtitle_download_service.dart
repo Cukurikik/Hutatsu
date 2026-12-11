@@ -6,6 +6,7 @@ import 'package:path_provider/path_provider.dart';
 
 import '../di/injector.dart';
 import '../metadata/tmdb.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Online subtitle lookup for the auto-download feature, in two tiers:
 ///
@@ -52,9 +53,9 @@ class SubtitleDownloadService {
   /// Resolution order for the id: [imdbId] → TMDB external_ids for [tmdbId] →
   /// TMDB title search for [title]. For series pass `isTv = true` with [season]
   /// and [episode]. Never throws — returns `[]` on any error.
-  Future<List<({String lang, String url})>> find({
-    String? imdbId,
-    int? tmdbId,
+  Future<List<({String lang, WebUrl url})>> find({
+    ImdbId? imdbId,
+    TmdbId? tmdbId,
     bool isTv = false,
     int? season,
     int? episode,
@@ -80,7 +81,7 @@ class SubtitleDownloadService {
     // 2. SubDL fallback (covers languages Stremio omits). Only when keyed.
     if (subDlApiKey.isNotEmpty && iso1.trim().isNotEmpty) {
       return _findSubDl(
-        imdbId: resolvedImdb,
+        imdbId: ImdbId.fromNullable(resolvedImdb),
         tmdbId: tmdbId,
         isTv: isTv,
         season: season,
@@ -93,7 +94,7 @@ class SubtitleDownloadService {
   }
 
   /// Stremio OpenSubtitles v3 addon lookup. Filters by ISO-639-2 [iso2].
-  Future<List<({String lang, String url})>> _findStremio(
+  Future<List<({String lang, WebUrl url})>> _findStremio(
     String imdb,
     bool isTv,
     int? season,
@@ -112,13 +113,13 @@ class SubtitleDownloadService {
       final subtitlesList = res.data?['subtitles'];
       if (subtitlesList is! List) return const [];
       final filter = iso2.trim().toLowerCase();
-      final out = <({String lang, String url})>[];
+      final out = <({String lang, WebUrl url})>[];
       for (final item in subtitlesList) {
         if (item is! Map) continue;
         final lang = (item['lang'] as String?)?.trim() ?? '';
         final url = (item['url'] as String?)?.trim() ?? '';
         if (url.isEmpty) continue;
-        if (lang.toLowerCase() == filter) out.add((lang: lang, url: url));
+        if (lang.toLowerCase() == filter) out.add((lang: lang, url: WebUrl(url)));
       }
       return out;
     } catch (_) {
@@ -129,9 +130,9 @@ class SubtitleDownloadService {
   /// SubDL lookup, filtered to [iso1Upper] (uppercase ISO-639-1, e.g. `'HI'`).
   /// Uses `unpack=1` so the response carries direct `.srt` file URLs (no ZIP
   /// extraction needed). Identifier preference: imdb_id → tmdb_id → film_name.
-  Future<List<({String lang, String url})>> _findSubDl({
-    String? imdbId,
-    int? tmdbId,
+  Future<List<({String lang, WebUrl url})>> _findSubDl({
+    ImdbId? imdbId,
+    TmdbId? tmdbId,
     bool isTv = false,
     int? season,
     int? episode,
@@ -179,8 +180,8 @@ class SubtitleDownloadService {
             iso1Upper;
         final rel = (item['url'] as String?)?.trim() ?? '';
         if (rel.isEmpty) continue;
-        final path = await _downloadAndExtractSub(_subDlUrl(rel));
-        if (path != null) return [(lang: lang, url: path)];
+        final path = await _downloadAndExtractSub(DownloadUrl(_subDlUrl(rel)));
+        if (path != null) return [(lang: lang, url: WebUrl(path))];
       }
       return const [];
     } catch (_) {
@@ -189,12 +190,12 @@ class SubtitleDownloadService {
   }
 
   /// Absolute SubDL download URL ([u] is relative to the SubDL CDN).
-  String _subDlUrl(String u) =>
-      u.startsWith('http') ? u : '$_subDlCdn${u.startsWith('/') ? '' : '/'}$u';
+  SubtitleUrl _subDlUrl(String u) =>
+      SubtitleUrl(u.startsWith('http') ? u : '$_subDlCdn${u.startsWith('/') ? '' : '/'}$u');
 
   /// Downloads a SubDL subtitle ZIP and extracts the first subtitle file to a
   /// temp file, returning its path (or null on any failure).
-  Future<String?> _downloadAndExtractSub(String zipUrl) async {
+  Future<String?> _downloadAndExtractSub(DownloadUrl zipUrl) async {
     try {
       final res = await _dio.get<List<int>>(
         zipUrl,
@@ -233,8 +234,8 @@ class SubtitleDownloadService {
   /// searches TMDB by title to obtain a tmdbId first, then continues with the
   /// external_ids lookup. Returns `null` when no usable id can be resolved.
   Future<String?> _resolveImdbId({
-    String? imdbId,
-    int? tmdbId,
+    ImdbId? imdbId,
+    TmdbId? tmdbId,
     bool isTv = false,
     String? title,
     int? year,
@@ -243,11 +244,11 @@ class SubtitleDownloadService {
     if (trimmed.isNotEmpty) return trimmed;
 
     // When no tmdbId is provided but we have a title, search TMDB to get one.
-    int? resolvedTmdbId = tmdbId;
+    TmdbId? resolvedTmdbId = tmdbId;
     if (resolvedTmdbId == null) {
       final t = title?.trim() ?? '';
       if (t.isEmpty) return null;
-      resolvedTmdbId = await _searchTmdbId(t, isTv: isTv, year: year);
+      resolvedTmdbId = TmdbId.fromNullable(await _searchTmdbId(t, isTv: isTv, year: year));
       if (resolvedTmdbId == null) return null;
     }
 

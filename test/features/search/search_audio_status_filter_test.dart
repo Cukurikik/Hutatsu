@@ -10,19 +10,20 @@ import 'package:hutatsu/core/models/media_detail.dart';
 import 'package:hutatsu/core/models/media_item.dart';
 import 'package:hutatsu/core/models/provider_info.dart';
 import 'package:hutatsu/features/search/bloc/search_state.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 MediaItem _item(
   String title, {
   int? subCount,
   int? dubCount,
   MediaStatus? status,
-  String sourceId = 'src',
+  SourceId sourceId = const SourceId('src'),
 }) => MediaItem(
-  id: 'id-$sourceId-$title',
+  id: EntityId('id-$sourceId-$title'),
   title: title,
-  url: 'https://example.com/$sourceId/$title',
+  url: WebUrl('https://example.com/$sourceId/$title'),
   type: ProviderType.anime,
-  sourceId: sourceId,
+  sourceId: SourceId(sourceId),
   subCount: subCount,
   dubCount: dubCount,
   status: status,
@@ -73,7 +74,7 @@ void main() {
         audioFilter: SearchAudioFilter.subbed,
         groups: [
           SourceResultGroup(
-            sourceId: 'src',
+            sourceId: SourceId('src'),
             sourceName: 'src',
             items: [
               _item('Subbed', subCount: 1),
@@ -91,7 +92,7 @@ void main() {
         audioFilter: SearchAudioFilter.dubbed,
         groups: [
           SourceResultGroup(
-            sourceId: 'src',
+            sourceId: SourceId('src'),
             sourceName: 'src',
             items: [_item('Subbed', subCount: 1), _item('Dubbed', dubCount: 1)],
           ),
@@ -104,7 +105,7 @@ void main() {
       final state = SearchState(
         groups: [
           SourceResultGroup(
-            sourceId: 'src',
+            sourceId: SourceId('src'),
             sourceName: 'src',
             items: [_item('Subbed', subCount: 1), _item('Dubbed', dubCount: 1)],
           ),
@@ -170,7 +171,7 @@ void main() {
         statusFilter: SearchStatusFilter.ongoing,
         groups: [
           SourceResultGroup(
-            sourceId: 'src',
+            sourceId: SourceId('src'),
             sourceName: 'src',
             items: [
               _item('Ongoing', status: MediaStatus.ongoing),
@@ -189,7 +190,7 @@ void main() {
       final state = SearchState(
         groups: [
           SourceResultGroup(
-            sourceId: 'a',
+            sourceId: SourceId('a'),
             sourceName: 'a',
             items: [
               _item('Has status', status: MediaStatus.ongoing),
@@ -206,7 +207,7 @@ void main() {
       final state = SearchState(
         groups: [
           SourceResultGroup(
-            sourceId: 'a',
+            sourceId: SourceId('a'),
             sourceName: 'a',
             items: [_item('No status'), _item('Also none')],
           ),
@@ -252,7 +253,7 @@ void main() {
   group('live result count (totalCount) — the "Show N results" source', () {
     final groups = [
       SourceResultGroup(
-        sourceId: 'src',
+        sourceId: SourceId('src'),
         sourceName: 'src',
         items: [
           _item('Sub Ongoing', subCount: 1, status: MediaStatus.ongoing),

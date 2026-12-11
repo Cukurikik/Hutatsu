@@ -52,6 +52,7 @@ import 'library_tabs.dart';
 import 'my_list_screen_tv.dart';
 import 'package:hutatsu/core/routing/app_routes.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// How much smaller a grouped-series card renders than a normal poster, so
 /// the fanned side peeks have margin to show inside the cell instead of
@@ -1294,14 +1295,14 @@ class _MyListViewState extends State<_MyListView> with WidgetsBindingObserver {
     // side in a TabBarView and be swiped between.
     final builtViews = <LibraryTab>[
       LibraryTab(
-        id: 'all',
+        id: EntityId('all'),
         label: context.l10n.all,
         count: modeEntries.length,
         test: (_) => true,
       ),
       for (final st in presentStatuses)
         LibraryTab(
-          id: 'status:${st.name}',
+          id: EntityId('status:${st.name}'),
           label: shortLabelFor(st, reading: mode.isReading),
           count: modeEntries.where((e) => e.status == st).length,
           test: (e) => e.status == st,
@@ -1317,10 +1318,10 @@ class _MyListViewState extends State<_MyListView> with WidgetsBindingObserver {
           _categoryFitsKind(categoryCounts),
         ))
           LibraryTab(
-            id: 'cat:${c.id}',
+            id: EntityId('cat:${c.id}'),
             label: c.name,
             count: categoryCounts[c.id] ?? 0,
-            test: (e) => _cats?.isIn(e.item, c.id) ?? false,
+            test: (e) => _cats?.isIn(e.item, CategoryId(c.id)) ?? false,
             onLongPress: () => _manageCategory(context, c),
           ),
       // AniList's own custom lists. Only ever non-empty on that tab — MAL and
@@ -1328,7 +1329,7 @@ class _MyListViewState extends State<_MyListView> with WidgetsBindingObserver {
       if (!isMyList)
         for (final name in customLists)
           LibraryTab(
-            id: 'list:$name',
+            id: EntityId('list:$name'),
             label: name,
             count: modeEntries
                 .where((e) => e.customLists.contains(name))
@@ -1377,8 +1378,8 @@ class _MyListViewState extends State<_MyListView> with WidgetsBindingObserver {
 
     return LibraryTabs(
       tabs: views,
-      selectedId: selectedId,
-      onSelected: _selectTab,
+      selectedId: EntityId(selectedId),
+      onSelected: ((String v) => (_selectTab)(EntityId(v))),
       onAdd: onAdd,
       bodyFor: (view) {
         final filtered = modeEntries
@@ -1531,14 +1532,14 @@ class _MyListViewState extends State<_MyListView> with WidgetsBindingObserver {
   }
 
   /// The selection, in the same id space the tabs use.
-  String get _selectedTabId {
-    if (_categoryFilter != null) return 'cat:$_categoryFilter';
-    if (_customListFilter != null) return 'list:$_customListFilter';
-    if (_statusFilter != null) return 'status:${_statusFilter!.name}';
-    return 'all';
+  TabId get _selectedTabId {
+    if (_categoryFilter != null) return TabId('cat:$_categoryFilter');
+    if (_customListFilter != null) return TabId('list:$_customListFilter');
+    if (_statusFilter != null) return TabId('status:${_statusFilter!.name}');
+    return TabId('all');
   }
 
-  void _selectTab(String id) {
+  void _selectTab(EntityId id) {
     setState(() {
       _pickedTab = true;
       _statusFilter = null;
@@ -1620,7 +1621,7 @@ class _MyListViewState extends State<_MyListView> with WidgetsBindingObserver {
       final madeIn = c.kind;
       if (madeIn != null) return madeIn == _kind.name;
       if ((counts[c.id] ?? 0) > 0) return true;
-      return (_categoryCounts?.total(c.id) ?? 0) == 0;
+      return (_categoryCounts?.total(CategoryId(c.id)) ?? 0) == 0;
     };
   }
 

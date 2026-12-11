@@ -18,6 +18,7 @@ import '../../l10n/l10n.dart';
 import '../settings/download_location_screen.dart' show folderLabelFromUri;
 import 'downloads_screen.dart';
 import 'downloaded_episode_playback.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// TV Downloads: a full-screen focusable list of downloaded episodes backed by
 /// [DownloadManager]. Mirrors the phone's [DownloadsScreen] layout and data;
@@ -562,7 +563,7 @@ class _TvLocationPickerState extends State<_TvLocationPicker> {
 
   Future<void> _select(String? path, String? label) async {
     final nav = Navigator.of(context);
-    await sl<DownloadPrefs>().setLocation(path, label);
+    await sl<DownloadPrefs>().setLocation(ResourceUri.fromNullable(path), label);
     if (mounted) nav.pop();
   }
 
@@ -578,7 +579,7 @@ class _TvLocationPickerState extends State<_TvLocationPicker> {
     }
     if (uri == null) return; // canceled or unavailable
     await sl<DownloadPrefs>().setLocation(
-      uri.toString(),
+      ResourceUri(uri.toString()),
       folderLabelFromUri(uri),
     );
     if (mounted) nav.pop();

@@ -2,6 +2,7 @@ import '../zmode/zmode_ids.dart';
 import 'episode.dart';
 import 'media_detail.dart';
 import 'provider_info.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// True when this title plays as one continuous video — a film.
 ///
@@ -16,9 +17,9 @@ bool isFilmContent({
   required List<Episode> episodes,
   String? showTitle,
   String? format,
-  int? tmdbId,
+  TmdbId? tmdbId,
   bool tmdbIsTv = false,
-  String? zmUrl,
+  WebUrl? zmUrl,
 }) {
   final kind = zmUrl == null ? null : ZmodeIds.parseShow(zmUrl)?.kind;
   if (kind == ZKind.movie) return true;

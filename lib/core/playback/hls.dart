@@ -1,11 +1,12 @@
 import 'package:dio/dio.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// One selectable quality from an HLS master playlist.
 class HlsVariant {
   HlsVariant({required this.quality, required this.url, this.bandwidth = 0});
   final String quality; // e.g. '1080p'
-  final String url;
+  final WebUrl url;
 
   /// The variant's `BANDWIDTH` (bits/s), 0 when the master omits it. Used to
   /// pin the quality via mpv's `hls-bitrate` while keeping the master open
@@ -23,17 +24,17 @@ String _resolve(String ref, String base) {
 /// Parses an HLS master playlist into its variant streams, sorted highest
 /// resolution first. Returns `[]` if [playlist] has no `#EXT-X-STREAM-INF`
 /// (i.e. it's a media playlist, not a master).
-List<HlsVariant> parseHlsMaster(String playlist, String masterUrl) {
+List<HlsVariant> parseHlsMaster(String playlist, MediaUrl masterUrl) {
   final lines = playlist.split(RegExp(r'\r?\n'));
   final out = <_RankedVariant>[];
   for (var i = 0; i < lines.length; i++) {
     final line = lines[i].trim();
     if (!line.startsWith('#EXT-X-STREAM-INF:')) continue;
-    String? uri;
+    ResourceUri? uri;
     for (var j = i + 1; j < lines.length; j++) {
       final cand = lines[j].trim();
       if (cand.isEmpty || cand.startsWith('#')) continue;
-      uri = cand;
+      uri = ResourceUri(cand);
       break;
     }
     if (uri == null) continue;
@@ -54,7 +55,7 @@ List<HlsVariant> parseHlsMaster(String playlist, String masterUrl) {
     out.add(
       _RankedVariant(
         quality: quality,
-        url: _resolve(uri, masterUrl),
+        url: WebUrl(_resolve(uri, masterUrl)),
         rank: rank,
         bandwidth: bandwidth,
       ),
@@ -83,7 +84,7 @@ class HlsAudioRendition {
     required this.isDefault,
     this.channels = '',
   });
-  final String uri;
+  final ResourceUri uri;
   final String lang;
   final String name;
   final bool isDefault;
@@ -113,7 +114,7 @@ String? hlsAttr(String line, String key) {
 /// and attach the rest on demand.
 List<HlsAudioRendition> parseHlsAudioRenditions(
   String playlist,
-  String masterUrl,
+  MediaUrl masterUrl,
 ) {
   final out = <HlsAudioRendition>[];
   for (final raw in playlist.split(RegExp(r'\r?\n'))) {
@@ -124,7 +125,7 @@ List<HlsAudioRendition> parseHlsAudioRenditions(
     if (uri == null || uri.isEmpty) continue;
     out.add(
       HlsAudioRendition(
-        uri: _resolve(uri, masterUrl),
+        uri: ResourceUri(_resolve(uri, masterUrl)),
         lang: hlsAttr(line, 'LANGUAGE') ?? '',
         name: hlsAttr(line, 'NAME') ?? '',
         channels: hlsAttr(line, 'CHANNELS') ?? '',
@@ -138,7 +139,7 @@ List<HlsAudioRendition> parseHlsAudioRenditions(
 /// [playlist] rewritten to keep every video variant but only the audio
 /// rendition whose resolved URI is [keepUri]. All URIs are made absolute so the
 /// result plays from a local file. Returns null if [keepUri] isn't in there.
-String? buildTrimmedMaster(String playlist, String masterUrl, String keepUri) {
+String? buildTrimmedMaster(String playlist, MediaUrl masterUrl, ResourceUri keepUri) {
   final lines = playlist.split(RegExp(r'\r?\n'));
   final out = <String>[];
   var kept = false;
@@ -174,7 +175,7 @@ String? buildTrimmedMaster(String playlist, String masterUrl, String keepUri) {
   return out.join('\n');
 }
 
-String _absolutizeUriAttr(String line, String masterUrl) {
+String _absolutizeUriAttr(String line, MediaUrl masterUrl) {
   final uri = hlsAttr(line, 'URI');
   if (uri == null || uri.isEmpty) return line;
   final abs = _resolve(uri, masterUrl);
@@ -184,7 +185,7 @@ String _absolutizeUriAttr(String line, String masterUrl) {
 /// Whether [url] names a playlist by its path. Query-aware: plenty of CDNs
 /// hang `?token=...` off the end, and a few put `.m3u8` in a query value only,
 /// which doesn't count.
-bool looksLikeHlsUrl(String url) {
+bool looksLikeHlsUrl(WebUrl url) {
   final path = Uri.tryParse(url)?.path.toLowerCase() ?? url.toLowerCase();
   return path.contains('.m3u8');
 }
@@ -199,7 +200,7 @@ bool looksLikeHlsUrl(String url) {
 /// already known to be HLS, so that path issues exactly the request it always
 /// did — a Range header some CDNs answer with a 416 would break what works.
 Future<List<HlsVariant>> fetchHlsVariants(
-  String masterUrl,
+  MediaUrl masterUrl,
   Map<String, String>? headers,
   Dio dio, {
   bool sniff = false,
@@ -244,7 +245,7 @@ class HlsSubtitleTrack {
   });
 
   /// The rendition's own playlist (absolute), itself a list of .vtt segments.
-  final String url;
+  final WebUrl url;
   final String lang;
   final String label;
   final bool isDefault;
@@ -262,7 +263,7 @@ String? _attr(String line, String name) {
 ///
 /// Returns `[]` for a media playlist, a master with no subtitles, or any entry
 /// missing a URI — a rendition we cannot fetch is not worth reporting.
-List<HlsSubtitleTrack> parseHlsSubtitles(String playlist, String masterUrl) {
+List<HlsSubtitleTrack> parseHlsSubtitles(String playlist, MediaUrl masterUrl) {
   final out = <HlsSubtitleTrack>[];
   for (final raw in playlist.split(RegExp(r'\r?\n'))) {
     final line = raw.trim();
@@ -274,7 +275,7 @@ List<HlsSubtitleTrack> parseHlsSubtitles(String playlist, String masterUrl) {
     final name = _attr(line, 'NAME') ?? '';
     out.add(
       HlsSubtitleTrack(
-        url: _resolve(uri, masterUrl),
+        url: WebUrl(_resolve(uri, masterUrl)),
         lang: lang,
         // NAME is what the site shows a viewer; fall back to the language code
         // so a track is never nameless in the picker.

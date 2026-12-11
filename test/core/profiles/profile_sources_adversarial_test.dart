@@ -7,6 +7,7 @@ import 'package:hutatsu/core/profiles/profile_sources.dart';
 import 'package:hutatsu/core/provider/provider_downloader.dart';
 import 'package:hutatsu/core/provider/provider_manager.dart';
 import 'package:hutatsu/core/provider/provider_registry.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Hostile cases for per-profile sources: races, odd profiles, deleted
 /// profiles, a locked profile reaching for the registry directly, and a big
@@ -32,8 +33,8 @@ void main() {
   });
 
   test('many installs at once all keep their owner (no lost update)', () async {
-    await sources.setUsesPrimary('p2', false);
-    active = 'p2';
+    await sources.setUsesPrimary(ProfileId('p2'), false);
+    active = ProfileId('p2');
     // Two Install taps in a row used to read the same old record and the second
     // write erased the first.
     await Future.wait([
@@ -48,8 +49,8 @@ void main() {
   });
 
   test('add and remove racing leave a consistent record', () async {
-    await sources.setUsesPrimary('p2', false);
-    active = 'p2';
+    await sources.setUsesPrimary(ProfileId('p2'), false);
+    active = ProfileId('p2');
     await Future.wait([
       sources.addOwner(js, 'r::a', alreadyOnDevice: false),
       sources.removeOwner(js, 'r::a'),
@@ -72,8 +73,8 @@ void main() {
   test(
     'a profile cannot take a source it never had off someone else',
     () async {
-      await sources.setUsesPrimary('p2', false);
-      active = 'p2'; // own list, never owned r::a (the main profile's)
+      await sources.setUsesPrimary(ProfileId('p2'), false);
+      active = ProfileId('p2'); // own list, never owned r::a (the main profile's)
       expect(
         await sources.removeOwner(js, 'r::a'),
         isFalse,
@@ -85,21 +86,21 @@ void main() {
   );
 
   test('switching to primary and back keeps the profile\'s own list', () async {
-    await sources.setUsesPrimary('p2', false);
-    active = 'p2';
+    await sources.setUsesPrimary(ProfileId('p2'), false);
+    active = ProfileId('p2');
     await sources.addOwner(js, 'r::mine', alreadyOnDevice: false);
-    await sources.setUsesPrimary('p2', true);
+    await sources.setUsesPrimary(ProfileId('p2'), true);
     expect(sources.isVisible(js, 'r::mine'), isFalse, reason: 'on primary now');
-    await sources.setUsesPrimary('p2', false);
+    await sources.setUsesPrimary(ProfileId('p2'), false);
     expect(sources.isVisible(js, 'r::mine'), isTrue, reason: 'list came back');
   });
 
   test('a deleted profile\'s private source is not lost, it falls to the main '
       'profile', () async {
-    await sources.setUsesPrimary('p2', false);
-    active = 'p2';
+    await sources.setUsesPrimary(ProfileId('p2'), false);
+    active = ProfileId('p2');
     await sources.addOwner(js, 'r::private', alreadyOnDevice: false);
-    await sources.forgetProfile('p2');
+    await sources.forgetProfile(ProfileId('p2'));
     active = kDefaultProfileId;
     // Visible (and removable) rather than hidden junk taking up space.
     expect(sources.isVisible(js, 'r::private'), isTrue);
@@ -124,10 +125,10 @@ void main() {
       manager: _Loader(),
       profiles: sources,
     );
-    await registry.install(sourceId: 'a', fileUrl: 'u', repoUrl: 'repo');
-    active = 'p3'; // uses primary
+    await registry.install(sourceId: SourceId('a'), fileUrl: DownloadUrl('u'), repoUrl: RepoUrl('repo'));
+    active = ProfileId('p3'); // uses primary
     await expectLater(
-      registry.install(sourceId: 'b', fileUrl: 'u', repoUrl: 'repo'),
+      registry.install(sourceId: SourceId('b'), fileUrl: DownloadUrl('u'), repoUrl: RepoUrl('repo')),
       throwsA(isA<SourcesLockedException>()),
     );
     await registry.uninstall('repo::a'); // ignored
@@ -144,20 +145,20 @@ void main() {
       manager: _Loader(),
       profiles: sources,
     );
-    await registry.install(sourceId: 'a', fileUrl: 'u', repoUrl: 'repo');
-    active = 'p3'; // uses primary: may refresh the shared file
+    await registry.install(sourceId: SourceId('a'), fileUrl: DownloadUrl('u'), repoUrl: RepoUrl('repo'));
+    active = ProfileId('p3'); // uses primary: may refresh the shared file
     await registry.install(
-      sourceId: 'a',
-      fileUrl: 'u2',
-      repoUrl: 'repo',
+      sourceId: SourceId('a'),
+      fileUrl: DownloadUrl('u2'),
+      repoUrl: RepoUrl('repo'),
       claim: false,
     );
     expect(sources.owners(js, 'repo::a'), [kDefaultProfileId]);
   });
 
   test('a long list stays fast to filter', () async {
-    await sources.setUsesPrimary('p2', false);
-    active = 'p2';
+    await sources.setUsesPrimary(ProfileId('p2'), false);
+    active = ProfileId('p2');
     for (var i = 0; i < 400; i++) {
       await sources.addOwner(js, 'r::s$i', alreadyOnDevice: false);
     }
@@ -181,12 +182,12 @@ class _Fetcher implements ProviderJsFetcher {
   @override
   Future<CachedProvider> fetch({
     required String name,
-    required String url,
+    required WebUrl url,
     bool force = false,
   }) async => CachedProvider(
     name: name,
     jsCode: '',
-    url: url,
+    url: WebUrl(url),
     fetchedAt: DateTime.now(),
   );
   @override
@@ -195,16 +196,16 @@ class _Fetcher implements ProviderJsFetcher {
 
 class _Loader implements ProviderRuntimeLoader {
   @override
-  JsProvider? get(String id) => null;
+  JsProvider? get(EntityId id) => null;
   @override
   Future<void> load({
-    required String sourceId,
+    required SourceId sourceId,
     required String jsSource,
-    String originRepoUrl = '',
+    RepoUrl originRepoUrl = const RepoUrl(''),
     String displayName = '',
   }) async {}
   @override
-  void setSettings(String sourceId, Map<String, dynamic> settings) {}
+  void setSettings(SourceId sourceId, Map<String, dynamic> settings) {}
   @override
-  void remove(String id) {}
+  void remove(EntityId id) {}
 }

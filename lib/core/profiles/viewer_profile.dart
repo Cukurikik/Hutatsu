@@ -13,6 +13,7 @@ import '../theme/theme_controller.dart';
 import 'profile_scope.dart';
 
 export 'profile_scope.dart' show kDefaultProfileId;
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 class ViewerProfile {
   const ViewerProfile({
@@ -28,18 +29,18 @@ class ViewerProfile {
     this.amoled,
   });
 
-  final String id;
+  final EntityId id;
   final String name;
   final String bio;
   final int avatar;
   final bool isKids;
-  final String? photoUrl;
-  final String? coverUrl;
+  final ImageUrl? photoUrl;
+  final ImageUrl? coverUrl;
   final int? accentColor;
   final bool? materialYou;
   final bool? amoled;
 
-  bool get isDefault => id == kDefaultProfileId;
+  bool get isDefault => id == EntityId(kDefaultProfileId);
 
   Map<String, dynamic> toJson() => {
     'id': id,
@@ -55,13 +56,13 @@ class ViewerProfile {
   };
 
   factory ViewerProfile.fromJson(Map<String, dynamic> json) => ViewerProfile(
-    id: json['id'] as String,
+    id: EntityId(json['id'] as String),
     name: json['name'] as String,
     bio: json['bio'] as String? ?? '',
     avatar: (json['avatar'] as num?)?.toInt() ?? 0,
     isKids: json['isKids'] == true,
-    photoUrl: json['photoUrl'] as String?,
-    coverUrl: json['coverUrl'] as String?,
+    photoUrl: ImageUrl.fromNullable(json['photoUrl'] as String?),
+    coverUrl: ImageUrl.fromNullable(json['coverUrl'] as String?),
     accentColor: (json['accentColor'] as num?)?.toInt(),
     materialYou: json['materialYou'] as bool?,
     amoled: json['amoled'] as bool?,
@@ -72,8 +73,8 @@ class ViewerProfile {
     String? bio,
     int? avatar,
     bool? isKids,
-    String? photoUrl,
-    String? coverUrl,
+    ImageUrl? photoUrl,
+    ImageUrl? coverUrl,
     int? accentColor,
     bool? materialYou,
     bool? amoled,
@@ -106,7 +107,7 @@ class ViewerProfileRemote {
 
   final CloudPostgrest _cloud;
 
-  Future<List<Map<String, dynamic>>> listFor(String userId) async {
+  Future<List<Map<String, dynamic>>> listFor(UserId userId) async {
     final rows = await _cloud
         .from('viewer_profiles')
         .select()
@@ -127,7 +128,7 @@ class ViewerProfileRemote {
     }
   }
 
-  Future<void> upsert(String userId, ViewerProfile profile) async {
+  Future<void> upsert(UserId userId, ViewerProfile profile) async {
     await _cloud.from('viewer_profiles').upsert({
       'user_key': userId,
       'profile_id': profile.id,
@@ -144,7 +145,7 @@ class ViewerProfileRemote {
     });
   }
 
-  Future<void> delete(String userId, String profileId) async {
+  Future<void> delete(UserId userId, ProfileId profileId) async {
     await _cloud.from('viewer_profiles').delete().match({
       'user_key': userId,
       'profile_id': profileId,
@@ -160,7 +161,7 @@ class ViewerProfileStore {
   ViewerProfileStore({
     ViewerProfileRemote? remote,
     String? Function()? currentUserId,
-    Future<bool> Function(String url)? deleteAvatar,
+    Future<bool> Function(WebUrl url)? deleteAvatar,
     this.onProfileDataDeleted,
   }) : _remote = remote,
        _currentUserId = currentUserId,
@@ -175,8 +176,8 @@ class ViewerProfileStore {
 
   final ViewerProfileRemote? _remote;
   final String? Function()? _currentUserId;
-  final Future<bool> Function(String url)? _deleteAvatar;
-  final Future<void> Function(String owner, String profileId)?
+  final Future<bool> Function(WebUrl url)? _deleteAvatar;
+  final Future<void> Function(String owner, ProfileId profileId)?
   onProfileDataDeleted;
   int _loadRequest = 0;
   String? _loadedOwner;
@@ -203,7 +204,7 @@ class ViewerProfileStore {
     return saved is List ? saved.whereType<String>().toSet() : <String>{};
   }
 
-  Future<void> dismissRecovery(String profileId, {required String owner}) {
+  Future<void> dismissRecovery(ProfileId profileId, {required String owner}) {
     if (owner != _owner || owner != (_loadedOwner ?? _owner)) {
       return Future.value();
     }
@@ -217,12 +218,12 @@ class ViewerProfileStore {
   }
 
   ViewerProfile get activeProfile =>
-      active.value ?? const ViewerProfile(id: kDefaultProfileId, name: 'Home');
-  String get activeId => activeProfile.id;
+      active.value ?? const ViewerProfile(id: EntityId(kDefaultProfileId), name: 'Home');
+  EntityId get activeId => activeProfile.id;
 
   /// Guest mode must not read a signed-in account's legacy default bucket.
-  String get dataProfileId {
-    if (_currentUserId?.call() != null) return activeId;
+  ProfileId get dataProfileId {
+    if (_currentUserId?.call() != null) return ProfileId(activeId);
     final hasAccountData =
         _box.get(_isolatedGuestKey) == true ||
         _box.keys.any(
@@ -231,7 +232,7 @@ class ViewerProfileStore {
               key.startsWith('profiles:') &&
               key != _profilesKey('local'),
         );
-    return hasAccountData ? kGuestProfileId : activeId;
+    return ProfileId(hasAccountData ? kGuestProfileId : activeId);
   }
 
   Future<void> isolateGuestData() async {
@@ -293,7 +294,7 @@ class ViewerProfileStore {
 
   Future<void> _setPending(
     String owner,
-    String id,
+    EntityId id,
     _PendingProfileWrite? operation,
   ) async {
     final pending = _pending(owner);
@@ -365,7 +366,7 @@ class ViewerProfileStore {
     try {
       await _mergeRemote(
         remote: remote,
-        userId: userId,
+        userId: UserId(userId),
         local: local,
         recoverable: recoverable,
         owner: owner,
@@ -382,7 +383,7 @@ class ViewerProfileStore {
   /// timeout at the call site) so a dead network can't trap boot.
   Future<void> _mergeRemote({
     required ViewerProfileRemote remote,
-    required String userId,
+    required UserId userId,
     required List<ViewerProfile> local,
     required List<ViewerProfile> recoverable,
     required String owner,
@@ -415,7 +416,7 @@ class ViewerProfileStore {
               !cloudIds.contains(profile.id))
             profile.id: profile,
         for (final profile in local)
-          if (profile.id != kDefaultProfileId &&
+          if (profile.id != EntityId(kDefaultProfileId) &&
               !deletedIds.contains(profile.id) &&
               !cloudIds.contains(profile.id) &&
               pending[profile.id] == null)
@@ -433,7 +434,7 @@ class ViewerProfileStore {
         for (final profile in [...local, ...recoverable])
           if (deletedIds.contains(profile.id)) profile.id,
         for (final profile in local)
-          if (profile.id != kDefaultProfileId &&
+          if (profile.id != EntityId(kDefaultProfileId) &&
               pending[profile.id] == _PendingProfileWrite.update &&
               !cloudIds.contains(profile.id))
             profile.id,
@@ -442,16 +443,16 @@ class ViewerProfileStore {
         for (final profile in cloud) profile.id: profile,
         for (final profile in unsynced) profile.id: profile,
       }.values.toList();
-      if (!merged.any((p) => p.id == kDefaultProfileId)) {
+      if (!merged.any((p) => p.id == EntityId(kDefaultProfileId))) {
         final fallback =
-            local.where((p) => p.id == kDefaultProfileId).firstOrNull ??
+            local.where((p) => p.id == EntityId(kDefaultProfileId)).firstOrNull ??
             _defaultProfile(displayName);
         merged.insert(0, fallback);
         await remote.upsert(userId, fallback);
         if (!isCurrentLoad()) return;
       }
       for (final profileId in deletedWhileOffline) {
-        await _deleteLocalProfileData(profileId);
+        await _deleteLocalProfileData(ProfileId(profileId));
         await _setPending(owner, profileId, null);
         if (!isCurrentLoad()) return;
       }
@@ -487,10 +488,10 @@ class ViewerProfileStore {
     bool isCurrentLoad() => request == _loadRequest && owner == _owner;
     final result = [...next];
     // Do not trim older profiles to make room for Home; let users remove them.
-    if (!result.any((p) => p.id == kDefaultProfileId)) {
+    if (!result.any((p) => p.id == EntityId(kDefaultProfileId))) {
       result.insert(0, _defaultProfile(displayName));
     }
-    final defaultIndex = result.indexWhere((p) => p.id == kDefaultProfileId);
+    final defaultIndex = result.indexWhere((p) => p.id == EntityId(kDefaultProfileId));
     if (defaultIndex > 0) result.insert(0, result.removeAt(defaultIndex));
     if (!isCurrentLoad()) return;
     await _box.put(_recoveryKey(owner), [
@@ -504,7 +505,7 @@ class ViewerProfileStore {
     final storedId = _box.get(_activeKey(owner)) as String?;
     final chosen =
         result.where((p) => p.id == storedId).firstOrNull ??
-        result.firstWhere((p) => p.id == kDefaultProfileId);
+        result.firstWhere((p) => p.id == EntityId(kDefaultProfileId));
     active.value = chosen;
     await _applyTheme(chosen);
     revision.value++;
@@ -515,8 +516,8 @@ class ViewerProfileStore {
     String bio = '',
     int avatar = 0,
     bool isKids = false,
-    String? photoUrl,
-    String? coverUrl,
+    ImageUrl? photoUrl,
+    ImageUrl? coverUrl,
   }) async {
     final normalized = name.trim();
     if (!_validName(normalized) ||
@@ -525,7 +526,7 @@ class ViewerProfileStore {
       return null;
     }
     final profile = ViewerProfile(
-      id: _uuidV4(),
+      id: EntityId(_uuidV4()),
       name: normalized,
       bio: bio.trim(),
       avatar: avatar.clamp(0, 11).toInt(),
@@ -540,7 +541,7 @@ class ViewerProfileStore {
     return profile;
   }
 
-  Future<bool> restoreRecoverable(String profileId) async {
+  Future<bool> restoreRecoverable(ProfileId profileId) async {
     final owner = _loadedOwner;
     final remote = _remote;
     if (owner == null ||
@@ -551,10 +552,10 @@ class ViewerProfileStore {
       return false;
     }
     final recoverable = _readProfiles(_recoveryKey(owner));
-    final profile = recoverable.where((p) => p.id == profileId).firstOrNull;
+    final profile = recoverable.where((p) => p.id == EntityId(profileId)).firstOrNull;
     if (profile == null) return false;
     try {
-      await remote.upsert(owner, profile);
+      await remote.upsert(UserId(owner), profile);
     } catch (_) {
       return false;
     }
@@ -563,43 +564,43 @@ class ViewerProfileStore {
     await _saveLocal(owner);
     await _box.put(_recoveryKey(owner), [
       for (final candidate in recoverable)
-        if (candidate.id != profileId) candidate.toJson(),
+        if (candidate.id != EntityId(profileId)) candidate.toJson(),
     ]);
     revision.value++;
     return true;
   }
 
-  Future<bool> rename(String profileId, String name) async {
+  Future<bool> rename(ProfileId profileId, String name) async {
     final normalized = name.trim();
-    if (!_validName(normalized) || !_profiles.any((p) => p.id == profileId)) {
+    if (!_validName(normalized) || !_profiles.any((p) => p.id == EntityId(profileId))) {
       return false;
     }
     _profiles = [
       for (final profile in _profiles)
-        if (profile.id == profileId)
+        if (profile.id == EntityId(profileId))
           profile.copyWith(name: normalized)
         else
           profile,
     ];
     await _saveLocal(_loadedOwner ?? _owner);
     final synced = await _saveRemote(
-      _profiles.firstWhere((p) => p.id == profileId),
+      _profiles.firstWhere((p) => p.id == EntityId(profileId)),
     );
     _refreshActive(profileId);
     return synced;
   }
 
   Future<bool> update(
-    String profileId, {
+    ProfileId profileId, {
     String? bio,
     int? avatar,
     bool? isKids,
-    String? photoUrl,
+    ImageUrl? photoUrl,
     bool clearPhotoUrl = false,
-    String? coverUrl,
+    ImageUrl? coverUrl,
     bool clearCoverUrl = false,
   }) async {
-    final index = _profiles.indexWhere((p) => p.id == profileId);
+    final index = _profiles.indexWhere((p) => p.id == EntityId(profileId));
     if (index < 0 || (bio != null && bio.trim().runes.length > maxBioLength)) {
       return false;
     }
@@ -613,7 +614,7 @@ class ViewerProfileStore {
       clearCoverUrl: clearCoverUrl,
     );
     final activePolicyChanged =
-        activeId == profileId && _profiles[index].isKids != profile.isKids;
+        activeId == EntityId(profileId) && _profiles[index].isKids != profile.isKids;
     _profiles = [
       for (var i = 0; i < _profiles.length; i++)
         if (i == index) profile else _profiles[i],
@@ -626,12 +627,12 @@ class ViewerProfileStore {
   }
 
   Future<bool> updateTheme(
-    String profileId, {
+    ProfileId profileId, {
     int? accentColor,
     bool? materialYou,
     bool? amoled,
   }) async {
-    final index = _profiles.indexWhere((profile) => profile.id == profileId);
+    final index = _profiles.indexWhere((profile) => profile.id == EntityId(profileId));
     if (index < 0) return false;
     final profile = _profiles[index].copyWith(
       accentColor: accentColor,
@@ -643,7 +644,7 @@ class ViewerProfileStore {
         if (i == index) profile else _profiles[i],
     ];
     await _saveLocal(_loadedOwner ?? _owner);
-    if (activeId == profileId) {
+    if (activeId == EntityId(profileId)) {
       active.value = profile;
       await _applyTheme(profile);
     }
@@ -651,8 +652,8 @@ class ViewerProfileStore {
     return _saveRemote(profile);
   }
 
-  Future<void> switchTo(String profileId) async {
-    final profile = _profiles.where((p) => p.id == profileId).firstOrNull;
+  Future<void> switchTo(ProfileId profileId) async {
+    final profile = _profiles.where((p) => p.id == EntityId(profileId)).firstOrNull;
     if (profile == null || profile.id == activeId) return;
     final owner = _loadedOwner ?? _owner;
     await _applyTheme(profile);
@@ -663,26 +664,26 @@ class ViewerProfileStore {
     contextRevision.value++;
   }
 
-  Future<bool> delete(String profileId) async {
+  Future<bool> delete(ProfileId profileId) async {
     final owner = _loadedOwner ?? _owner;
     if (owner != _owner ||
         profileId == kDefaultProfileId ||
         _profiles.length <= 1 ||
-        !_profiles.any((profile) => profile.id == profileId)) {
+        !_profiles.any((profile) => profile.id == EntityId(profileId))) {
       return false;
     }
-    final profile = _profiles.firstWhere((profile) => profile.id == profileId);
+    final profile = _profiles.firstWhere((profile) => profile.id == EntityId(profileId));
     final photoUrl = profile.photoUrl;
     final coverUrl = profile.coverUrl;
     final photoIsShared =
         photoUrl != null &&
         _profiles.any(
-          (other) => other.id != profileId && other.photoUrl == photoUrl,
+          (other) => other.id != EntityId(profileId) && other.photoUrl == photoUrl,
         );
     final userId = _currentUserId?.call();
     if (userId != null && _remote != null) {
       try {
-        await _remote.delete(userId, profileId);
+        await _remote.delete(UserId(userId), profileId);
       } catch (_) {
         return false;
       }
@@ -690,19 +691,19 @@ class ViewerProfileStore {
     if (owner != _owner || owner != (_loadedOwner ?? _owner)) return false;
     // A cloud list fetched before deletion must not resurrect the profile.
     _loadRequest++;
-    final remaining = _profiles.where((p) => p.id != profileId).toList();
+    final remaining = _profiles.where((p) => p.id != EntityId(profileId)).toList();
     _profiles = remaining;
     final saved = _saveLocal(owner, remaining);
     revision.value++;
-    if (activeId == profileId) await switchTo(kDefaultProfileId);
+    if (activeId == EntityId(profileId)) await switchTo(kDefaultProfileId);
     await saved;
-    await _setPending(owner, profileId, null);
+    await _setPending(owner, EntityId(profileId), null);
     await dismissRecovery(profileId, owner: owner);
     await _deleteLocalProfileData(profileId);
     await onProfileDataDeleted?.call(owner, profileId);
     if (photoUrl != null && !photoIsShared) {
       try {
-        await _deleteAvatar?.call(photoUrl);
+        await _deleteAvatar?.call(WebUrl(photoUrl));
       } catch (_) {}
     }
     if (coverUrl != null &&
@@ -711,13 +712,13 @@ class ViewerProfileStore {
           (other) => other.photoUrl == coverUrl || other.coverUrl == coverUrl,
         )) {
       try {
-        await _deleteAvatar?.call(coverUrl);
+        await _deleteAvatar?.call(WebUrl(coverUrl));
       } catch (_) {}
     }
     return true;
   }
 
-  Future<void> _deleteLocalProfileData(String profileId) async {
+  Future<void> _deleteLocalProfileData(ProfileId profileId) async {
     final prefix = profileScopePrefix(profileId);
     for (final name in [
       'my_list',
@@ -741,7 +742,7 @@ class ViewerProfileStore {
       name.isNotEmpty && name.length <= maxNameLength;
 
   ViewerProfile _defaultProfile(String name) => ViewerProfile(
-    id: kDefaultProfileId,
+    id: EntityId(kDefaultProfileId),
     name: name.trim().isEmpty
         ? 'Home'
         : name.trim().substring(0, min(name.trim().length, maxNameLength)),
@@ -753,15 +754,15 @@ class ViewerProfileStore {
       (row['name'] as String).trim().isNotEmpty;
 
   ViewerProfile _fromRemote(Map<String, dynamic> row) => ViewerProfile(
-    id: row['profile_id'] as String,
+    id: EntityId(row['profile_id'] as String),
     name: row['name'] as String,
     bio: row['bio'] as String? ?? '',
     avatar: (row['avatar'] as num?)?.toInt() ?? 0,
     isKids: row['is_kids'] == true,
-    photoUrl: row['photo_url'] as String?,
-    coverUrl: (row['cover_url'] as String?)?.isNotEmpty == true
+    photoUrl: ImageUrl.fromNullable(row['photo_url'] as String?),
+    coverUrl: ImageUrl.fromNullable((row['cover_url'] as String?)?.isNotEmpty == true
         ? row['cover_url'] as String
-        : null,
+        : null),
     accentColor: (row['accent_color'] as num?)?.toInt(),
     materialYou: row['material_you'] as bool?,
     amoled: row['amoled'] as bool?,
@@ -805,7 +806,7 @@ class ViewerProfileStore {
     final remote = _remote;
     if (userId == null || remote == null) return true;
     try {
-      await remote.upsert(userId, profile);
+      await remote.upsert(UserId(userId), profile);
       await _setPending(userId, profile.id, null);
       return true;
     } catch (_) {
@@ -814,9 +815,9 @@ class ViewerProfileStore {
     }
   }
 
-  void _refreshActive(String profileId) {
-    if (activeId == profileId) {
-      active.value = _profiles.firstWhere((p) => p.id == profileId);
+  void _refreshActive(ProfileId profileId) {
+    if (activeId == EntityId(profileId)) {
+      active.value = _profiles.firstWhere((p) => p.id == EntityId(profileId));
     }
     revision.value++;
   }

@@ -67,6 +67,7 @@ import 'package:hutatsu/features/sources/stremio_sources_screen.dart';
 import 'package:hutatsu/features/trailer/trailer_screen.dart';
 import 'package:hutatsu/features/watch_together/model/room_state.dart';
 import 'package:hutatsu/features/watch_together/ui/host_choosing_screen.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 const _marker = SizedBox(key: ValueKey('route-test-marker'));
 
@@ -78,12 +79,12 @@ class _StubSourceRepository implements SourceRepository {
   noSuchMethod(Invocation i) => super.noSuchMethod(i);
 }
 
-MediaItem _item(String id) => MediaItem(
-      id: id,
+MediaItem _item(EntityId id) => MediaItem(
+      id: EntityId(id),
       title: 'Title $id',
-      url: 'https://example.test/$id',
+      url: WebUrl('https://example.test/$id'),
       type: ProviderType.anime,
-      sourceId: 'test',
+      sourceId: SourceId('test'),
     );
 
 RoomState _room() => const RoomState(
@@ -93,20 +94,20 @@ RoomState _room() => const RoomState(
       hostAvatar: '',
       sourceId: 'test',
       sourceLabel: 'Test',
-      showUrl: 'https://example.test/show',
-      showTitle: 'Show',
-      cover: '',
-      episodeId: 'ep-1',
+      showUrl: ShowUrl('https://example.test/show'),
+      showTitle: ShowUrl('Show'),
+      cover: ShowUrl(''),
+      episodeId: ShowUrl('ep-1'),
       episodeNumber: 1,
-      episodeUrl: 'https://example.test/ep1',
-      category: 'sub',
+      episodeUrl: ShowUrl('https://example.test/ep1'),
+      category: ShowUrl('sub'),
       malId: null,
       tmdbId: null,
       positionMs: 0,
       playing: false,
       rate: 1,
       updatedAt: 0,
-      status: 'lobby',
+      status: ShowUrl('lobby'),
     );
 
 void main() {
@@ -220,7 +221,7 @@ void main() {
       final cases = <(String, Object?, Type)>[
         (
           AppRoutes.detailPlain,
-          DetailRouteArgs(item: _item('1')),
+          DetailRouteArgs(item: _item(EntityId('1'))),
           DetailScreen,
         ),
         (
@@ -268,7 +269,7 @@ void main() {
           AppRoutes.person,
           PersonRouteArgs(
             person: const PersonRef(
-              id: 1,
+              id: EntityNumericId(1),
               source: PersonSource.tmdb,
               name: 'Some One',
             ),
@@ -300,7 +301,7 @@ void main() {
         (
           AppRoutes.series,
           SeriesRouteArgs(
-            group: const SeriesGroup(id: 'g', title: 'G', position: 0),
+            group: const SeriesGroup(id: EntityId('g'), title: 'G', position: 0),
             members: const [],
           ),
           SeriesScreen,
@@ -347,8 +348,8 @@ void main() {
         (
           AppRoutes.drmPlayer,
           DrmPlayerRouteArgs(
-            sources: const [VideoSource(url: 'https://example.test/v.mp4')],
-            initial: const VideoSource(url: 'https://example.test/v.mp4'),
+            sources: const [VideoSource(url: WebUrl('https://example.test/v.mp4'))],
+            initial: const VideoSource(url: WebUrl('https://example.test/v.mp4')),
           ),
           DrmPlayerScreen,
         ),
@@ -439,7 +440,7 @@ void main() {
         expectResolves(name, args, screen);
       }
       // /detail is a Cue route (see expectResolvesCue): resolve + factory type.
-      expectResolvesCue(AppRoutes.detail, DetailRouteArgs(item: _item('1')));
+      expectResolvesCue(AppRoutes.detail, DetailRouteArgs(item: _item(EntityId('1'))));
       // /party-player builds PopScope > PlayerScreen via its factory.
       final partyRoute = AppRoutes.onGenerateRoute(
         RouteSettings(
@@ -470,7 +471,7 @@ void main() {
       );
       expect(
         AppRoutes.onGenerateRoute(
-          RouteSettings(name: AppRoutes.search, arguments: DetailRouteArgs(item: _item('1'))),
+          RouteSettings(name: AppRoutes.search, arguments: DetailRouteArgs(item: _item(EntityId('1')))),
         ),
         isNull,
       );
@@ -530,7 +531,7 @@ void main() {
         (tester) async {
       await captureContext(tester);
       // hutatsu://open?…
-      expectResolvesCue(AppRoutes.detail, DetailRouteArgs(item: _item('9')));
+      expectResolvesCue(AppRoutes.detail, DetailRouteArgs(item: _item(EntityId('9'))));
       // hutatsu://pair?code=…&nonce=… (and https://…/pair/, zangetsu://pair)
       expectResolves(
         AppRoutes.pairTv,

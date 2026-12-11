@@ -1,19 +1,20 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/download/download_manager.dart';
 import 'package:hutatsu/core/models/video_source.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 void main() {
   test('isTorrentSource is true only for the torrent container', () {
     const torrent = VideoSource(
-      url: 'magnet:?xt=urn:btih:abc',
+      url: WebUrl('magnet:?xt=urn:btih:abc'),
       container: SourceContainer.torrent,
     );
     const hls = VideoSource(
-      url: 'https://x/y.m3u8',
+      url: WebUrl('https://x/y.m3u8'),
       container: SourceContainer.hls,
     );
     const mp4 = VideoSource(
-      url: 'https://x/y.mp4',
+      url: WebUrl('https://x/y.mp4'),
       container: SourceContainer.mp4,
     );
 

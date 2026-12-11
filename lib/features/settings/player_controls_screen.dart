@@ -7,6 +7,7 @@ import '../../core/theme/app_text.dart';
 import '../../core/ui/settings_widgets.dart';
 import '../../l10n/l10n.dart';
 import '../player/player_controls_config.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Arrange the player's controls: which bar each one sits on, in what order,
 /// and which are put away.
@@ -52,7 +53,7 @@ class _PlayerControlsScreenState extends State<PlayerControlsScreen> {
   void _reorder(List<String> list, int from, int to) =>
       _apply(() => list.insert(to, list.removeAt(from)));
 
-  void _moveTo(String id, ControlSlot slot) => _apply(() {
+  void _moveTo(EntityId id, ControlSlot slot) => _apply(() {
     // Enforced here as well as in the menu — the menu greys the option out,
     // but the cap shouldn't depend on the UI being the only way in.
     if (slot == ControlSlot.top &&
@@ -133,7 +134,7 @@ class _PlayerControlsScreenState extends State<PlayerControlsScreen> {
   /// what the player ends up looking like — and it's the only way to see the
   /// title being squeezed as controls pile into the top bar.
   Widget _preview() {
-    Widget icons(List<String> ids) => Row(
+    Widget icons(List<EntityId> ids) => Row(
       mainAxisSize: MainAxisSize.min,
       children: [
         for (final id in ids)
@@ -148,7 +149,7 @@ class _PlayerControlsScreenState extends State<PlayerControlsScreen> {
       ],
     );
 
-    Widget group(List<String> ids) => DecoratedBox(
+    Widget group(List<EntityId> ids) => DecoratedBox(
       decoration: BoxDecoration(
         color: Colors.black.withValues(alpha: 0.35),
         borderRadius: BorderRadius.circular(19),
@@ -196,7 +197,7 @@ class _PlayerControlsScreenState extends State<PlayerControlsScreen> {
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
-                    icons(_top),
+                    icons((_top).map(EntityId.new).toList()),
                     const SizedBox(width: 4),
                     const Icon(
                       Icons.lock_open_rounded,
@@ -214,9 +215,9 @@ class _PlayerControlsScreenState extends State<PlayerControlsScreen> {
                 const Spacer(),
                 Row(
                   children: [
-                    if (_left.isNotEmpty) group(_left),
+                    if (_left.isNotEmpty) group((_left).map(EntityId.new).toList()),
                     const Spacer(),
-                    if (_right.isNotEmpty) group(_right),
+                    if (_right.isNotEmpty) group((_right).map(EntityId.new).toList()),
                   ],
                 ),
               ],
@@ -250,7 +251,7 @@ class _PlayerControlsScreenState extends State<PlayerControlsScreen> {
     // Hidden has no meaningful order, so it doesn't get drag handles.
     if (slot == ControlSlot.hidden) {
       return SettingsCard(
-        children: [for (final id in ids) _row(id, slot, null)],
+        children: [for (final id in ids) _row(EntityId(id), slot, null)],
       );
     }
     return SettingsCard(
@@ -261,14 +262,14 @@ class _PlayerControlsScreenState extends State<PlayerControlsScreen> {
           buildDefaultDragHandles: false,
           onReorderItem: (f, t) => _reorder(ids, f, t),
           children: [
-            for (var i = 0; i < ids.length; i++) _row(ids[i], slot, i),
+            for (var i = 0; i < ids.length; i++) _row(EntityId(ids[i]), slot, i),
           ],
         ),
       ],
     );
   }
 
-  Widget _row(String id, ControlSlot slot, int? index) {
+  Widget _row(EntityId id, ControlSlot slot, int? index) {
     final c = controlById(id)!;
     final hidden = slot == ControlSlot.hidden;
     final tint = hidden ? AppColors.textTertiary : AppColors.textPrimary;
@@ -320,7 +321,7 @@ class _PlayerControlsScreenState extends State<PlayerControlsScreen> {
 
   /// Four destinations means the old "send it to the other side" arrow no
   /// longer says enough, so each row picks its slot explicitly.
-  Widget _moveMenu(String id, ControlSlot from, bool pinned) {
+  Widget _moveMenu(EntityId id, ControlSlot from, bool pinned) {
     // A pinned control can go anywhere except away — it's the route back to
     // everything in Hidden.
     final options = [

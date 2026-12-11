@@ -10,6 +10,7 @@ import 'package:hutatsu/core/routing/app_routes.dart';
 import 'package:hutatsu/features/home/home_screen.dart';
 import 'package:hutatsu/features/home/search_screen.dart';
 import 'package:hutatsu/features/shell/dock_icons.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Search is a default dock tab (Explore) since the 5-tab redesign
 /// (10531a3c), so this header icon — beside [HomeBrowseSourcesAction] — is
@@ -54,14 +55,14 @@ void main() {
 
   Future<_RecordingNavigatorObserver> pumpAction(
     WidgetTester tester, {
-    String? fixedSourceId,
+    SourceId? fixedSourceId,
   }) async {
     final observer = _RecordingNavigatorObserver();
     await tester.pumpWidget(
       MaterialApp(
         onGenerateRoute: AppRoutes.onGenerateRoute,
         navigatorObservers: [observer],
-        home: Scaffold(body: HomeSearchAction(fixedSourceId: fixedSourceId)),
+        home: Scaffold(body: HomeSearchAction(fixedSourceId: SourceId.fromNullable(fixedSourceId))),
       ),
     );
     return observer;
@@ -134,7 +135,7 @@ void main() {
     tester,
   ) async {
     await registerDockWithoutSearch();
-    final observer = await pumpAction(tester, fixedSourceId: 'cs:selected');
+    final observer = await pumpAction(tester, fixedSourceId: SourceId('cs:selected'));
     final before = observer.pushed.length;
 
     await tester.tap(

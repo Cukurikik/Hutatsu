@@ -3,6 +3,7 @@ import '../models/media_detail.dart';
 import '../models/media_item.dart';
 import '../models/provider_info.dart';
 import '../models/video_source.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 // ── SAnime status constants (from SAnime.kt companion object) ─────────────────
 //   0 = UNKNOWN, 1 = ONGOING, 2 = COMPLETED, 3 = LICENSED,
@@ -65,7 +66,7 @@ List<String> _parseGenres(String? genre) {
 ///                   unknown, see [_itemStatus].
 MediaItem mediaItemFromSAnime(
   Map<String, dynamic> j, {
-  required String sourceId,
+  required SourceId sourceId,
   Map<String, String>? headers,
 }) {
   final url = (j['url'] as String?) ?? '';
@@ -81,11 +82,11 @@ MediaItem mediaItemFromSAnime(
     coverHeaders = {...headers, 'x-ani-src': numericId};
   }
   return MediaItem(
-    id: url,
+    id: EntityId(url),
     title: (j['title'] as String?) ?? '',
-    cover: j['thumbnail_url'] as String?,
+    cover: ImageUrl.fromNullable(j['thumbnail_url'] as String?),
     coverHeaders: coverHeaders,
-    url: url,
+    url: WebUrl(url),
     type: ProviderType.anime,
     sourceId: sourceId,
     genres: _parseGenres(j['genre'] as String?),
@@ -112,7 +113,7 @@ MediaItem mediaItemFromSAnime(
 MediaDetail mediaDetailFromSAnime(
   Map<String, dynamic> j,
   List<Episode> episodes, {
-  required String sourceId,
+  required SourceId sourceId,
   Map<String, String>? headers,
 }) {
   final url = (j['url'] as String?) ?? '';
@@ -126,11 +127,11 @@ MediaDetail mediaDetailFromSAnime(
     coverHeaders = {...headers, 'x-ani-src': numericId};
   }
   return MediaDetail(
-    id: url,
+    id: EntityId(url),
     title: (j['title'] as String?) ?? '',
-    cover: j['thumbnail_url'] as String?,
+    cover: ImageUrl.fromNullable(j['thumbnail_url'] as String?),
     coverHeaders: coverHeaders,
-    url: url,
+    url: WebUrl(url),
     description: j['description'] as String?,
     status: _statusFromInt((j['status'] as num?)?.toInt()),
     genres: _parseGenres(j['genre'] as String?),
@@ -169,12 +170,12 @@ Episode episodeFromSEpisode(Map<String, dynamic> j) {
   }
 
   return Episode(
-    id: id.isNotEmpty ? id : url,
+    id: EntityId(id.isNotEmpty ? id : url),
     title: (j['name'] as String?) ?? '',
     number: epNum,
-    url: url,
+    url: WebUrl(url),
     date: dateStr,
-    thumbnail: j['preview_url'] as String?,
+    thumbnail: ImageUrl.fromNullable(j['preview_url'] as String?),
     filler: (j['fillermark'] as bool?) ?? false,
   );
 }
@@ -283,7 +284,7 @@ VideoSource videoSourceFromVideo(
         final subUrl = (s['url'] as String?) ?? '';
         if (subUrl.isNotEmpty) {
           subtitles.add(
-            Subtitle(url: subUrl, lang: (s['lang'] as String?) ?? ''),
+            Subtitle(url: WebUrl(subUrl), lang: (s['lang'] as String?) ?? ''),
           );
         }
       }
@@ -298,12 +299,12 @@ VideoSource videoSourceFromVideo(
   final proxyUrl = j['proxyUrl'] as String?;
 
   return VideoSource(
-    url: videoUrl,
+    url: WebUrl(videoUrl),
     quality: (quality?.isNotEmpty == true) ? quality : null,
     kind: audio.kind == AudioKind.unknown ? fallbackKind : audio.kind,
     container: container,
     headers: (headers != null && headers.isEmpty) ? null : headers,
     subtitles: subtitles,
-    proxyUrl: (proxyUrl?.isNotEmpty == true) ? proxyUrl : null,
+    proxyUrl: ProxyUrl.fromNullable((proxyUrl?.isNotEmpty == true) ? proxyUrl : null),
   );
 }

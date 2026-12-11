@@ -1,4 +1,5 @@
 import 'tmdb.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// The big services, in the order most people would expect to see them.
 ///
@@ -11,19 +12,19 @@ import 'tmdb.dart';
 /// Every id below was read from the live API across IN/US/GB, not guessed.
 /// Amazon and Apple appear twice on purpose: TMDB uses a different id for the
 /// same service in different regions.
-const List<int> kPopularProviderIds = [
-  8, // Netflix
-  9, // Amazon Prime Video (US, GB)
-  119, // Amazon Prime Video (IN)
-  337, // Disney Plus
-  350, // Apple TV
-  283, // Crunchyroll
-  1899, // HBO Max
-  15, // Hulu
-  531, // Paramount Plus
-  386, // Peacock Premium
-  2336, // JioHotstar
-  232, // Zee5
+const List<ProviderId> kPopularProviderIds = [
+  ProviderId(8), // Netflix
+  ProviderId(9), // Amazon Prime Video (US, GB)
+  ProviderId(119), // Amazon Prime Video (IN)
+  ProviderId(337), // Disney Plus
+  ProviderId(350), // Apple TV
+  ProviderId(283), // Crunchyroll
+  ProviderId(1899), // HBO Max
+  ProviderId(15), // Hulu
+  ProviderId(531), // Paramount Plus
+  ProviderId(386), // Peacock Premium
+  ProviderId(2336), // JioHotstar
+  ProviderId(232), // Zee5
 ];
 
 /// Rent-and-buy stores and profile variants. Not services you subscribe to,
@@ -49,7 +50,7 @@ const Set<int> _notASubscription = {
 ///
 /// A service sold ONLY as an Amazon channel drops out with them. That is the
 /// accepted cost: the alternative is a rail where Apple appears twice.
-bool isSubscribableService(int id, String name) {
+bool isSubscribableService(EntityNumericId id, String name) {
   if (_notASubscription.contains(id)) return false;
   final n = name.toLowerCase().trim();
   return !n.endsWith('channel') &&
@@ -71,7 +72,7 @@ class StreamingService {
   });
 
   /// TMDB `provider_id` — the value `with_watch_providers` takes.
-  final int id;
+  final EntityNumericId id;
   final String name;
   final String? logoPath;
 
@@ -81,8 +82,8 @@ class StreamingService {
 
   /// Logos are small and often wide; `original` is the only size TMDB
   /// guarantees for every provider.
-  String? get logoUrl =>
-      logoPath == null ? null : '${Tmdb.img}/original$logoPath';
+  ImageUrl? get logoUrl =>
+      ImageUrl.fromNullable(logoPath == null ? null : '${Tmdb.img}/original$logoPath');
 
   /// Null when the row cannot identify a service. A row with no id is unusable
   /// (nothing to query) and a row with no name has nothing to label a home row
@@ -94,7 +95,7 @@ class StreamingService {
     final logo = m['logo_path'];
     final p = m['display_priority'];
     return StreamingService(
-      id: id,
+      id: EntityNumericId(id),
       name: name,
       logoPath: logo is String && logo.isNotEmpty ? logo : null,
       priority: p is int ? p : 9999,

@@ -11,6 +11,7 @@ import '../../core/tv/tv_keyboard_bridge.dart';
 import '../../l10n/l10n.dart';
 import 'tv_search/tv_glass_pill.dart';
 import 'tv_search/tv_search_tint.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// One row of a mixed TV search's results: a catalogue's or a source's
 /// [items] under its [name].
@@ -24,7 +25,7 @@ class TvSearchResultGroup {
   });
 
   /// The catalogue's or source's id (keys the row).
-  final String id;
+  final EntityId id;
 
   /// Row title.
   final String name;
@@ -734,7 +735,7 @@ class _TvSearchInputScreenState extends State<TvSearchInputScreen>
 
   /// Builds a remote key that requires its own press before accepting release.
   Widget _key(
-    String id,
+    EntityId id,
     String label,
     VoidCallback action, {
     bool autofocus = false,
@@ -838,7 +839,7 @@ class _TvSearchInputScreenState extends State<TvSearchInputScreen>
             children: [
               for (final letter in rows[row].split(''))
                 _key(
-                  letter,
+                  EntityId(letter),
                   _uppercase ? letter : letter.toLowerCase(),
                   () => _insert(_uppercase ? letter : letter.toLowerCase()),
                   compact: true,
@@ -846,7 +847,7 @@ class _TvSearchInputScreenState extends State<TvSearchInputScreen>
                 ),
               if (row == 0)
                 _key(
-                  'delete',
+                  EntityId('delete'),
                   context.l10n.delete,
                   _delete,
                   compact: true,
@@ -854,7 +855,7 @@ class _TvSearchInputScreenState extends State<TvSearchInputScreen>
                 )
               else if (row == 1)
                 _key(
-                  'symbols',
+                  EntityId('symbols'),
                   _symbols ? 'ABC' : '&123',
                   () => setState(() {
                     _symbols = !_symbols;
@@ -864,7 +865,7 @@ class _TvSearchInputScreenState extends State<TvSearchInputScreen>
                 )
               else if (row == 2)
                 _key(
-                  'case',
+                  EntityId('case'),
                   'aA',
                   () => setState(() {
                     _uppercase = !_uppercase;
@@ -875,28 +876,28 @@ class _TvSearchInputScreenState extends State<TvSearchInputScreen>
                   compact: true,
                 )
               else
-                _key('.', '.', () => _insert('.'), compact: true),
+                _key(EntityId('.'), '.', () => _insert('.'), compact: true),
             ],
           ),
         const SizedBox(height: 4),
         Row(
           children: [
             _key(
-              'space',
+              EntityId('space'),
               'SPACE',
               () => _insert(' '),
               compact: true,
               actionKey: true,
             ),
             _key(
-              'clear',
+              EntityId('clear'),
               context.l10n.clear.toUpperCase(),
               _clear,
               compact: true,
               actionKey: true,
             ),
             _key(
-              'done',
+              EntityId('done'),
               context.l10n.search.toUpperCase(),
               _finish,
               compact: true,
@@ -1110,7 +1111,7 @@ class _TvSearchInputScreenState extends State<TvSearchInputScreen>
   /// rest, a white pill with black text when focused. Each key shares the
   /// row's width, so the row fits any TV width.
   Widget _rowKey(
-    String id,
+    EntityId id,
     String label,
     VoidCallback action, {
     bool autofocus = false,
@@ -1206,14 +1207,14 @@ class _TvSearchInputScreenState extends State<TvSearchInputScreen>
         const SizedBox(width: 6),
         for (final key in keys.split(''))
           _rowKey(
-            key,
+            EntityId(key),
             key,
             () => _insert(_typed(key)),
             autofocus: !_symbols && key == 'a',
           ),
         const SizedBox(width: 4),
         _rowKey(
-          'delete',
+          EntityId('delete'),
           context.l10n.delete,
           _delete,
           icon: Icons.backspace_outlined,
@@ -1406,7 +1407,7 @@ class _TvSearchInputScreenState extends State<TvSearchInputScreen>
 
   /// Id of the first result that last tinted the page, so the tint is only
   /// offered once per new first result.
-  String? _tintedFirstId;
+  EntityId? _tintedFirstId;
 
   /// Offers the first visible result as the page tint, after this frame.
   void _offerTint(List<MediaItem> results) {
@@ -1414,7 +1415,7 @@ class _TvSearchInputScreenState extends State<TvSearchInputScreen>
     final first = results.first;
     final id = '${first.sourceId}:${first.id}';
     if (id == _tintedFirstId) return;
-    _tintedFirstId = id;
+    _tintedFirstId = EntityId(id);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) TvSearchTint.offerFirstResult(first);
     });
@@ -1501,7 +1502,7 @@ class _TvSearchInputScreenState extends State<TvSearchInputScreen>
                                 children: [
                                   for (final letter in row.split(''))
                                     _key(
-                                      letter,
+                                      EntityId(letter),
                                       letter,
                                       () => _insert(letter),
                                       autofocus: letter == 'q',
@@ -1510,10 +1511,10 @@ class _TvSearchInputScreenState extends State<TvSearchInputScreen>
                               ),
                             Row(
                               children: [
-                                _key('space', '␣', () => _insert(' ')),
-                                _key('delete', '⌫', _delete),
-                                _key('clear', context.l10n.clear, _clear),
-                                _key('done', context.l10n.done, _finish),
+                                _key(EntityId('space'), '␣', () => _insert(' ')),
+                                _key(EntityId('delete'), '⌫', _delete),
+                                _key(EntityId('clear'), context.l10n.clear, _clear),
+                                _key(EntityId('done'), context.l10n.done, _finish),
                               ],
                             ),
                             const SizedBox(height: 12),

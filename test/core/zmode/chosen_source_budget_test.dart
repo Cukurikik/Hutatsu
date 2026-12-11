@@ -14,8 +14,9 @@ import 'package:hutatsu/core/zmode/playback_resolver.dart';
 import 'package:hutatsu/core/zmode/source_matcher.dart';
 import 'package:hutatsu/core/zmode/zmode_ids.dart';
 import 'package:hutatsu/core/zmode/zmode_source_prefs.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
-const _show = ZCanonical(ZKind.anime, 'mal:100');
+const _show = ZCanonical(ZKind.anime, EntityId('mal:100'));
 const _ep2 = 'zm://anime/mal:100/ep/2';
 
 /// src-a answers, but slowly. src-b answers at once but has no episode 2.
@@ -32,65 +33,65 @@ class _SlowSrc implements SourceRepository {
   noSuchMethod(Invocation i) => super.noSuchMethod(i);
 
   @override
-  List<({String id, String name})> get loadedSources => [
-    (id: 'src-a', name: 'Slowpoke'),
-    (id: 'src-b', name: 'Quickdraw'),
+  List<({EntityId id, String name})> get loadedSources => [
+    (id: EntityId('src-a'), name: 'Slowpoke'),
+    (id: EntityId('src-b'), name: 'Quickdraw'),
   ];
 
   @override
-  List<({String id, String name})> get pickableSources => loadedSources;
+  List<({EntityId id, String name})> get pickableSources => loadedSources;
 
   @override
-  bool hasSource(String sourceId) => true;
+  bool hasSource(SourceId sourceId) => true;
 
   @override
-  Future<bool> ensureSourceLoaded(String sourceId) async => true;
+  Future<bool> ensureSourceLoaded(SourceId sourceId) async => true;
 
   @override
-  String displayName(String sourceId) =>
+  String displayName(SourceId sourceId) =>
       sourceId == 'src-a' ? 'Slowpoke' : 'Quickdraw';
 
   @override
   Future<List<MediaItem>> search(
     String q, {
     String category = 'sub',
-    String? sourceId,
+    SourceId? sourceId,
   }) async => [
     MediaItem(
-      id: sourceId!,
+      id: EntityId(sourceId!),
       title: 'FMA',
-      url: 'https://$sourceId/show',
+      url: WebUrl('https://$sourceId/show'),
       type: ProviderType.anime,
-      sourceId: sourceId,
+      sourceId: SourceId(sourceId),
     ),
   ];
 
   @override
   Future<List<Episode>> episodes(
-    String url, {
+    WebUrl url, {
     String category = 'sub',
-    String? sourceId,
+    SourceId? sourceId,
   }) async {
     if (sourceId == 'src-a') {
       await Future<void>.delayed(aDelay);
       return const [
-        Episode(id: '1', title: 'Ep 1', number: 1, url: 'https://a/1'),
-        Episode(id: '2', title: 'Ep 2', number: 2, url: 'https://a/2'),
+        Episode(id: EntityId('1'), title: 'Ep 1', number: 1, url: WebUrl('https://a/1')),
+        Episode(id: EntityId('2'), title: 'Ep 2', number: 2, url: WebUrl('https://a/2')),
       ];
     }
     return [
-      const Episode(id: '1', title: 'Ep 1', number: 1, url: 'https://b/1'),
+      const Episode(id: EntityId('1'), title: 'Ep 1', number: 1, url: WebUrl('https://b/1')),
       if (bHasEpisode)
-        const Episode(id: '2', title: 'Ep 2', number: 2, url: 'https://b/2'),
+        const Episode(id: EntityId('2'), title: 'Ep 2', number: 2, url: WebUrl('https://b/2')),
     ];
   }
 
   @override
   Future<List<VideoSource>> sources(
-    String episodeUrl, {
-    String? sourceId,
+    EpisodeUrl episodeUrl, {
+    SourceId? sourceId,
     bool fast = false,
-  }) async => const [VideoSource(url: 'https://a/stream')];
+  }) async => const [VideoSource(url: WebUrl('https://a/stream'))];
 }
 
 void main() {
@@ -122,7 +123,7 @@ void main() {
       sources: src,
       store: store,
       prefs: prefs,
-      candidates: (_) => src.loadedSources,
+      candidates: (_) => (src.loadedSources).map((e) => (id: EntityId(e.id), name: e.name)).toList(),
     );
     final r = PlaybackResolver(
       matcher: matcher,
@@ -130,13 +131,13 @@ void main() {
       store: store,
       prefs: prefs,
       health: health,
-      candidates: (_) => src.loadedSources,
+      candidates: (_) => (src.loadedSources).map((e) => (id: EntityId(e.id), name: e.name)).toList(),
       // Scaled-down stand-ins for 8s, 20s and 25s.
       perSourceBudget: const Duration(milliseconds: 60),
       relaxedBudget: relaxedBudget ?? const Duration(milliseconds: 60),
       chosenBudget: const Duration(milliseconds: 600),
     );
-    r.bindTitleLookup((_) async => (title: 'FMA', alt: null, malId: 100));
+    r.bindTitleLookup((_) async => (title: 'FMA', alt: null, malId: MalId(100)));
     return (r: r, m: matcher);
   }
 
@@ -148,9 +149,9 @@ void main() {
       JsEngine.debugRunsOffUiIsolateOverride = true;
       final src = _SlowSrc(aDelay: const Duration(milliseconds: 250));
       final b = build(src);
-      await b.m.pinTitleToSource(_show, 'src-a', title: 'FMA');
+      await b.m.pinTitleToSource(_show, SourceId('src-a'), title: 'FMA');
 
-      final res = await b.r.resolveForPlayback(_ep2);
+      final res = await b.r.resolveForPlayback(EpisodeUrl(_ep2));
       expect(res.match.sourceId, 'src-a');
     });
 
@@ -163,7 +164,7 @@ void main() {
       final b = build(src);
 
       await expectLater(
-        b.r.resolveForPlayback(_ep2),
+        b.r.resolveForPlayback(EpisodeUrl(_ep2)),
         throwsA(isA<EpisodeNotAvailable>()),
       );
     });
@@ -175,10 +176,10 @@ void main() {
       JsEngine.debugRunsOffUiIsolateOverride = false;
       final src = _SlowSrc(aDelay: const Duration(milliseconds: 250));
       final b = build(src);
-      await b.m.pinTitleToSource(_show, 'src-a', title: 'FMA');
+      await b.m.pinTitleToSource(_show, SourceId('src-a'), title: 'FMA');
 
       await expectLater(
-        b.r.resolveForPlayback(_ep2),
+        b.r.resolveForPlayback(EpisodeUrl(_ep2)),
         throwsA(isA<EpisodeNotAvailable>()),
       );
     });
@@ -191,7 +192,7 @@ void main() {
     final b = build(src);
 
     try {
-      await b.r.resolveForPlayback(_ep2);
+      await b.r.resolveForPlayback(EpisodeUrl(_ep2));
       fail('expected the sweep to fail');
     } on EpisodeNotAvailable catch (e) {
       expect(
@@ -214,10 +215,10 @@ void main() {
       JsEngine.debugRunsOffUiIsolateOverride = true;
       final src = _SlowSrc(aDelay: const Duration(milliseconds: 900));
       final b = build(src);
-      await b.m.pinTitleToSource(_show, 'src-a', title: 'FMA');
+      await b.m.pinTitleToSource(_show, SourceId('src-a'), title: 'FMA');
 
       final sw = Stopwatch()..start();
-      final call = b.r.resolveForPlayback(_ep2);
+      final call = b.r.resolveForPlayback(EpisodeUrl(_ep2));
       await Future<void>.delayed(const Duration(milliseconds: 40));
       b.r.abortSweeps();
       await expectLater(call, throwsA(isA<PlaybackAborted>()));
@@ -237,9 +238,9 @@ void main() {
       JsEngine.debugRunsOffUiIsolateOverride = true;
       final src = _SlowSrc(aDelay: const Duration(milliseconds: 250));
       final b = build(src);
-      await b.m.pinTitleToSource(_show, 'src-a', title: 'FMA');
+      await b.m.pinTitleToSource(_show, SourceId('src-a'), title: 'FMA');
 
-      final res = await b.r.resolveForPlayback(_ep2);
+      final res = await b.r.resolveForPlayback(EpisodeUrl(_ep2));
       expect(res.match.sourceId, 'src-a');
     });
   });
@@ -252,11 +253,11 @@ void main() {
       JsEngine.debugRunsOffUiIsolateOverride = true;
       final src = _SlowSrc(aDelay: const Duration(seconds: 5), bHasEpisode: true);
       final b = build(src);
-      await b.m.pinTitleToSource(_show, 'src-a', title: 'FMA');
+      await b.m.pinTitleToSource(_show, SourceId('src-a'), title: 'FMA');
 
       // src-b could serve it, and without the guard it would.
       await expectLater(
-        b.r.resolveForPlayback(_ep2),
+        b.r.resolveForPlayback(EpisodeUrl(_ep2)),
         throwsA(anyOf(isA<EpisodeNotAvailable>(), isA<NoSourceMatch>())),
       );
     });
@@ -266,14 +267,14 @@ void main() {
       JsEngine.debugRunsOffUiIsolateOverride = true;
       final src = _SlowSrc(aDelay: const Duration(seconds: 5), bHasEpisode: true);
       final b = build(src); // nothing pinned
-      final res = await b.r.resolveForPlayback(_ep2);
+      final res = await b.r.resolveForPlayback(EpisodeUrl(_ep2));
       expect(res.match.sourceId, 'src-b');
     });
   });
 
   group('sweepFailureDetail', () {
     SweepOutcome o(String name, SweepReason r) =>
-        (sourceId: name, name: name, reason: r);
+        (sourceId: SourceId(name), name: name, reason: r);
 
     test('stays quiet when every source genuinely answered', () {
       // Nothing to add: the caller's own "not available" line is the truth.
@@ -338,16 +339,16 @@ void main() {
       JsEngine.debugRunsOffUiIsolateOverride = true;
       final src = _SlowSrc(aDelay: Duration.zero, bHasEpisode: true);
       final b = build(src);
-      await b.m.pinTitleToSource(_show, 'src-a', title: 'FMA');
+      await b.m.pinTitleToSource(_show, SourceId('src-a'), title: 'FMA');
 
-      expect((await b.r.resolveForPlayback(_ep2)).match.sourceId, 'src-a');
+      expect((await b.r.resolveForPlayback(EpisodeUrl(_ep2))).match.sourceId, 'src-a');
 
       // src-a's links turned out to be dead.
-      b.r.markSourceUnplayable(_ep2, 'src-a');
-      expect(b.r.unplayableCount(_ep2), 1);
+      b.r.markSourceUnplayable(EpisodeUrl(_ep2), SourceId('src-a'));
+      expect(b.r.unplayableCount(EpisodeUrl(_ep2)), 1);
 
       // Even though it is still PINNED, the next resolve moves on.
-      expect((await b.r.resolveForPlayback(_ep2)).match.sourceId, 'src-b');
+      expect((await b.r.resolveForPlayback(EpisodeUrl(_ep2))).match.sourceId, 'src-b');
     });
 
     test('the cached winner goes with it, so nothing replays the dead link',
@@ -356,10 +357,10 @@ void main() {
       final src = _SlowSrc(aDelay: Duration.zero, bHasEpisode: true);
       final b = build(src);
 
-      await b.r.resolveForPlayback(_ep2);
-      expect(b.r.resolvedSourceId(_ep2), 'src-a');
-      b.r.markSourceUnplayable(_ep2, 'src-a');
-      expect(b.r.resolvedSourceId(_ep2), isNull);
+      await b.r.resolveForPlayback(EpisodeUrl(_ep2));
+      expect(b.r.resolvedSourceId(EpisodeUrl(_ep2)), 'src-a');
+      b.r.markSourceUnplayable(EpisodeUrl(_ep2), SourceId('src-a'));
+      expect(b.r.resolvedSourceId(EpisodeUrl(_ep2)), isNull);
     });
 
     test('when nothing is left, the failure says the links were dead', () async {
@@ -367,11 +368,11 @@ void main() {
       final src = _SlowSrc(aDelay: Duration.zero, bHasEpisode: false);
       final b = build(src);
 
-      await b.r.resolveForPlayback(_ep2);
-      b.r.markSourceUnplayable(_ep2, 'src-a');
+      await b.r.resolveForPlayback(EpisodeUrl(_ep2));
+      b.r.markSourceUnplayable(EpisodeUrl(_ep2), SourceId('src-a'));
 
       try {
-        await b.r.resolveForPlayback(_ep2);
+        await b.r.resolveForPlayback(EpisodeUrl(_ep2));
         fail('expected the sweep to fail');
       } on EpisodeNotAvailable catch (e) {
         expect(
@@ -387,15 +388,15 @@ void main() {
       JsEngine.debugRunsOffUiIsolateOverride = true;
       final src = _SlowSrc(aDelay: Duration.zero, bHasEpisode: true);
       final b = build(src);
-      await b.m.pinTitleToSource(_show, 'src-a', title: 'FMA');
+      await b.m.pinTitleToSource(_show, SourceId('src-a'), title: 'FMA');
 
-      await b.r.resolveForPlayback(_ep2);
-      b.r.markSourceUnplayable(_ep2, 'src-a');
-      expect((await b.r.resolveForPlayback(_ep2)).match.sourceId, 'src-b');
+      await b.r.resolveForPlayback(EpisodeUrl(_ep2));
+      b.r.markSourceUnplayable(EpisodeUrl(_ep2), SourceId('src-a'));
+      expect((await b.r.resolveForPlayback(EpisodeUrl(_ep2))).match.sourceId, 'src-b');
 
-      b.r.invalidateWinner(_ep2);
-      expect(b.r.unplayableCount(_ep2), 0);
-      expect((await b.r.resolveForPlayback(_ep2)).match.sourceId, 'src-a');
+      b.r.invalidateWinner(EpisodeUrl(_ep2));
+      expect(b.r.unplayableCount(EpisodeUrl(_ep2)), 0);
+      expect((await b.r.resolveForPlayback(EpisodeUrl(_ep2))).match.sourceId, 'src-a');
     });
   });
 
@@ -414,7 +415,7 @@ void main() {
     final src = _SlowSrc(aDelay: const Duration(milliseconds: 150));
     final b = build(src, relaxedBudget: const Duration(milliseconds: 300));
     // Nothing pinned, no kind default — this is a plain Auto Resolve sweep.
-    final out = await b.r.sources('zm://anime/mal:100/ep/2');
+    final out = await b.r.sources(EpisodeUrl('zm://anime/mal:100/ep/2'));
     expect(out, isNotEmpty,
         reason: 'the slow source answered inside the relaxed budget, so Auto '
             'Resolve must accept it — being picked by hand is not what makes '
@@ -431,7 +432,7 @@ void main() {
     // A sweep with nothing left to offer throws rather than returning an
     // empty list — that is how the failure sheet gets a reason to show.
     await expectLater(
-      b.r.sources('zm://anime/mal:100/ep/2'),
+      b.r.sources(EpisodeUrl('zm://anime/mal:100/ep/2')),
       throwsA(isA<Exception>()),
       reason: '8s bounded UI freeze, and on that platform it still does, so '
           'the slow source is still dropped',

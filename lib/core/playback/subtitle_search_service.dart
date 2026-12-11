@@ -5,6 +5,7 @@ import 'package:path_provider/path_provider.dart';
 
 import '../di/injector.dart';
 import 'playback_prefs.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// One subtitle hit from an OpenSubtitles search. [fileId] is what the
 /// `/download` endpoint needs to mint a one-time download link; [name] is a
@@ -20,7 +21,7 @@ class SubtitleSearchResult {
   });
 
   /// The subtitle entry id (`data[].id`).
-  final String id;
+  final EntityId id;
 
   /// Display name — release/movie name, falling back to the file name.
   final String name;
@@ -29,7 +30,7 @@ class SubtitleSearchResult {
   final String language;
 
   /// `data[].attributes.files[0].file_id` — required to request a download.
-  final int fileId;
+  final FileId fileId;
 
   /// File extension reported by the API (`srt`/`vtt`), when known.
   final String? format;
@@ -94,8 +95,8 @@ class SubtitleSearchService {
   Future<List<SubtitleSearchResult>> search(
     String query, {
     String language = 'en',
-    String? imdbId,
-    int? tmdbId,
+    ImdbId? imdbId,
+    TmdbId? tmdbId,
   }) async {
     final q = query.trim();
     if (q.isEmpty) return const [];
@@ -134,10 +135,10 @@ class SubtitleSearchService {
             : 'Subtitle';
         out.add(
           SubtitleSearchResult(
-            id: (item['id'] ?? fileId).toString(),
+            id: EntityId((item['id'] ?? fileId).toString()),
             name: name,
             language: (attrs['language'] as String?)?.trim() ?? language,
-            fileId: fileId,
+            fileId: FileId(fileId),
             format: (attrs['format'] as String?)?.trim(),
           ),
         );
@@ -156,7 +157,7 @@ class SubtitleSearchService {
   /// media_kit detects the format.
   Future<String> download(SubtitleSearchResult result) async {
     final headers = _headers(); // throws early if no key
-    String link;
+    WebUrl link;
     try {
       final res = await _dio.post<Map<String, dynamic>>(
         '$_base/download',
@@ -169,7 +170,7 @@ class SubtitleSearchService {
       if (url == null || url.isEmpty) {
         throw const SubtitleSearchException('No download link returned');
       }
-      link = url;
+      link = WebUrl(url);
     } on DioException catch (e) {
       throw SubtitleSearchException(_dioMessage(e, 'download'));
     }

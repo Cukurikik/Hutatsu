@@ -6,6 +6,7 @@ import 'package:hutatsu/core/announce/announcement.dart';
 import 'package:hutatsu/core/mode/content_mode.dart';
 import 'package:hutatsu/core/notify/notify_sync.dart';
 import 'package:hutatsu/core/notify/subscription_store.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Subscribed shows and notifications, synced with the account.
 class _Cloud implements NotifyRemote {
@@ -67,7 +68,7 @@ class _Cloud implements NotifyRemote {
 const _a = 'user-a';
 const _b = 'user-b';
 
-Announcement _n(String id) => Announcement(id: id, title: 'T $id', body: 'B');
+Announcement _n(EntityId id) => Announcement(id: EntityId(id), title: 'T $id', body: 'B');
 
 void main() {
   late Directory dir;
@@ -90,15 +91,15 @@ void main() {
       );
 
   Subscription sub(
-    String url, {
+    WebUrl url, {
     int count = 1,
     int? at,
     String src = 'ani:1',
   }) => Subscription(
-    sourceId: src,
-    url: url,
+    sourceId: SourceId(src),
+    url: WebUrl(url),
     title: 'Show $url',
-    cover: 'https://c.test/$url.jpg',
+    cover: ImageUrl('https://c.test/$url.jpg'),
     coverHeaders: const {'Referer': 'https://c.test'},
     lastCount: count,
     mode: ContentMode.manga,
@@ -126,7 +127,7 @@ void main() {
 
   group('subscriptions', () {
     test('a reinstall gets the account\'s shows back', () async {
-      await subs.add(sub('a', count: 7));
+      await subs.add(sub(WebUrl('a'), count: 7));
       await make().reconcile();
       expect(cloud.subs.values.single['last_count'], 7);
 
@@ -149,7 +150,7 @@ void main() {
     });
 
     test('a show only on this phone is uploaded, once', () async {
-      await subs.add(sub('a'));
+      await subs.add(sub(WebUrl('a')));
       final sync = make();
       await sync.reconcile();
       expect(cloud.subs, hasLength(1));
@@ -159,10 +160,10 @@ void main() {
     });
 
     test('unsubscribing reaches the account and stays gone', () async {
-      await subs.add(sub('a'));
+      await subs.add(sub(WebUrl('a')));
       final sync = make();
       await sync.reconcile();
-      await subs.remove('ani:1', 'a');
+      await subs.remove(SourceId('ani:1'), WebUrl('a'));
       await sync.reconcile();
       expect(cloud.subs.values.single['deleted_at'], isNotNull);
 
@@ -178,19 +179,19 @@ void main() {
       // deletion and would rightly win instead — that is what made this
       // test see the show survive. Same pattern as the "subscribing AFTER"
       // test below, which also plants its timestamp with `put`.
-      await subs.put(sub('a', at: 1000));
+      await subs.put(sub(WebUrl('a'), at: 1000));
       final sync = make();
       await sync.reconcile();
       cloud.subs.values.single['deleted_at'] = '2026-11-29T13:00:00.000Z';
       await sync.reconcile();
       expect(subs.all(), isEmpty);
-      expect(subs.removedAt('ani:1', 'a'), isNotNull);
+      expect(subs.removedAt(SourceId('ani:1'), WebUrl('a')), isNotNull);
     });
 
     test('subscribing AFTER the account\'s unsubscribe wins', () async {
-      cloud.subs['$_a|${NotifySync.subId('ani:1', 'a')}'] = {
+      cloud.subs['$_a|${NotifySync.subId(SourceId('ani:1'), WebUrl('a'))}'] = {
         'user_key': _a,
-        'id': NotifySync.subId('ani:1', 'a'),
+        'id': NotifySync.subId(SourceId('ani:1'), WebUrl('a')),
         'source_id': 'ani:1',
         'url': 'a',
         'title': 'Show a',
@@ -200,7 +201,7 @@ void main() {
         'deleted_at': '2026-11-29T10:00:00.000Z',
       };
       await subs.put(
-        sub('a', at: DateTime.utc(2026, 11, 29, 11).millisecondsSinceEpoch),
+        sub(WebUrl('a'), at: DateTime.utc(2026, 11, 29, 11).millisecondsSinceEpoch),
       );
       await make().reconcile();
       expect(subs.all().single.url, 'a', reason: 'the later action wins');
@@ -208,9 +209,9 @@ void main() {
     });
 
     test('unsubscribing AFTER the account\'s copy wins', () async {
-      cloud.subs['$_a|${NotifySync.subId('ani:1', 'a')}'] = {
+      cloud.subs['$_a|${NotifySync.subId(SourceId('ani:1'), WebUrl('a'))}'] = {
         'user_key': _a,
-        'id': NotifySync.subId('ani:1', 'a'),
+        'id': NotifySync.subId(SourceId('ani:1'), WebUrl('a')),
         'source_id': 'ani:1',
         'url': 'a',
         'title': 'Show a',
@@ -220,8 +221,8 @@ void main() {
         'deleted_at': null,
       };
       await subs.applyRemovedAt(
-        'ani:1',
-        'a',
+        SourceId('ani:1'),
+        WebUrl('a'),
         DateTime.utc(2026, 11, 29, 9).millisecondsSinceEpoch,
       );
       await make().reconcile();
@@ -230,20 +231,20 @@ void main() {
     });
 
     test('the larger episode count wins, in both directions', () async {
-      await subs.add(sub('a', count: 3));
+      await subs.add(sub(WebUrl('a'), count: 3));
       final sync = make();
       await sync.reconcile();
       cloud.subs.values.single['last_count'] = 9; // another phone saw more
       await sync.reconcile();
       expect(subs.all().single.lastCount, 9);
 
-      await subs.setCount('ani:1', 'a', 12); // this phone saw more
+      await subs.setCount(SourceId('ani:1'), WebUrl('a'), 12); // this phone saw more
       await sync.reconcile();
       expect(cloud.subs.values.single['last_count'], 12);
     });
 
     test('the source name is saved for the "install it" hint', () async {
-      await subs.add(sub('a', src: 'cs:AnimePahe'));
+      await subs.add(sub(WebUrl('a'), src: 'cs:AnimePahe'));
       await make().reconcile();
       expect(cloud.subs.values.single['source_name'], 'AnimePahe');
     });
@@ -253,8 +254,8 @@ void main() {
       () async {
         await subs.add(
           const Subscription(
-            sourceId: 'ani:99',
-            url: 'a',
+            sourceId: SourceId('ani:99'),
+            url: WebUrl('a'),
             title: 'T',
             sourceName: 'Some Source',
           ),
@@ -267,7 +268,7 @@ void main() {
     test(
       'a show saved before names were kept gets one from this phone',
       () async {
-        await subs.add(sub('a', src: 'ani:99'));
+        await subs.add(sub(WebUrl('a'), src: 'ani:99'));
         final sync = NotifySync(
           remote: cloud,
           subscriptions: subs,
@@ -285,8 +286,8 @@ void main() {
     test('a restored show remembers the source it needs', () async {
       await subs.add(
         const Subscription(
-          sourceId: 'ani:99',
-          url: 'a',
+          sourceId: SourceId('ani:99'),
+          url: WebUrl('a'),
           title: 'T',
           sourceName: 'Some Source',
         ),
@@ -304,12 +305,12 @@ void main() {
 
     test('a very long show url syncs and unsubscribes cleanly', () async {
       final url = 'https://s.test/?data=${'x' * 800}';
-      await subs.add(sub(url));
+      await subs.add(sub(WebUrl(url)));
       final sync = make();
       await sync.reconcile();
       final row = cloud.subs.values.single;
       expect((row['id'] as String).length, lessThan(256));
-      await subs.remove('ani:1', url);
+      await subs.remove(SourceId('ani:1'), WebUrl(url));
       await sync.reconcile();
       expect(cloud.subs.values.single['deleted_at'], isNotNull);
     });
@@ -319,10 +320,10 @@ void main() {
     test(
       'the list restores on a fresh phone, read state and deletions kept',
       () async {
-        await feed.saveNew(_n('keep'), 5);
-        await feed.markSeen('keep');
-        await feed.saveNew(_n('drop'), 6);
-        await feed.remove('drop');
+        await feed.saveNew(_n(EntityId('keep')), 5);
+        await feed.markSeen(EntityId('keep'));
+        await feed.saveNew(_n(EntityId('drop')), 6);
+        await feed.remove(EntityId('drop'));
         await make().reconcile();
 
         await Hive.deleteFromDisk();
@@ -331,48 +332,48 @@ void main() {
         await AnnouncementStore.init();
         await Hive.openBox('library_sync_meta');
         // The feed was fetched on first launch, before the account was reached.
-        await feed.saveNew(_n('drop'), 9);
+        await feed.saveNew(_n(EntityId('drop')), 9);
 
         await make().reconcile();
         expect(feed.all().map((a) => a.id), ['keep']);
-        expect(feed.isUnseen('keep'), isFalse);
-        expect(feed.isDeleted('drop'), isTrue);
+        expect(feed.isUnseen(EntityId('keep')), isFalse);
+        expect(feed.isDeleted(EntityId('drop')), isTrue);
       },
     );
 
     test(
       'a deletion made here reaches the account; Undo reaches it too',
       () async {
-        await feed.saveNew(_n('x'), 1);
+        await feed.saveNew(_n(EntityId('x')), 1);
         final sync = make();
         await sync.reconcile();
-        await feed.remove('x');
+        await feed.remove(EntityId('x'));
         await sync.reconcile();
         expect(cloud.notes.values.single['deleted_at'], isNotNull);
       },
     );
 
     test('a deletion on another phone removes it here', () async {
-      await feed.saveNew(_n('x'), 1);
+      await feed.saveNew(_n(EntityId('x')), 1);
       final sync = make();
       await sync.reconcile();
       cloud.notes.values.single['deleted_at'] = '2026-11-29T13:00:00.000Z';
       await sync.reconcile();
       expect(feed.all(), isEmpty);
-      expect(feed.isDeleted('x'), isTrue);
+      expect(feed.isDeleted(EntityId('x')), isTrue);
     });
 
     test('read on one phone is read on the other', () async {
-      await feed.saveNew(_n('x'), 1);
+      await feed.saveNew(_n(EntityId('x')), 1);
       final sync = make();
       await sync.reconcile();
       cloud.notes.values.single['seen'] = true;
       await sync.reconcile();
-      expect(feed.isUnseen('x'), isFalse);
+      expect(feed.isUnseen(EntityId('x')), isFalse);
 
-      await feed.saveNew(_n('y'), 2);
+      await feed.saveNew(_n(EntityId('y')), 2);
       await sync.reconcile();
-      await feed.markSeen('y');
+      await feed.markSeen(EntityId('y'));
       await sync.reconcile();
       expect(
         cloud.notes.values.firstWhere((r) => r['ref_id'] == 'y')['seen'],
@@ -382,7 +383,7 @@ void main() {
 
     test('a notification with a long id round-trips', () async {
       final id = 'ep:ani:1|https://s.test/?data=${'x' * 800}|4';
-      await feed.saveNew(_n(id), 1);
+      await feed.saveNew(_n(EntityId(id)), 1);
       await make().reconcile();
       final row = cloud.notes.values.single;
       expect(row['ref_id'], id);
@@ -392,14 +393,14 @@ void main() {
     test('episode alert fields survive the account', () async {
       await feed.saveNew(
         const Announcement(
-          id: 'ep:1',
+          id: EntityId('ep:1'),
           title: 'Show',
           body: 'Episode 3 is out',
           type: 'episode',
-          sourceId: 'ani:1',
-          showUrl: 'https://s.test/1',
+          sourceId: SourceId('ani:1'),
+          showUrl: ShowUrl('https://s.test/1'),
           mode: 'manga',
-          imageUrl: 'https://c.test/c.jpg',
+          imageUrl: ImageUrl('https://c.test/c.jpg'),
           imageHeaders: {'Referer': 'r'},
         ),
         1,
@@ -423,8 +424,8 @@ void main() {
     test(
       'another account signing in never receives this one\'s lists',
       () async {
-        await subs.add(sub('mine'));
-        await feed.saveNew(_n('mine-note'), 1);
+        await subs.add(sub(WebUrl('mine')));
+        await feed.saveNew(_n(EntityId('mine-note')), 1);
         final sync = make();
         await sync.adoptUser(_a);
         await sync.reconcile();
@@ -447,8 +448,8 @@ void main() {
 
     test('a phone that was never signed in uploads what it has on first '
         'sign-in', () async {
-      await subs.add(sub('guest-show'));
-      await feed.saveNew(_n('guest-note'), 1);
+      await subs.add(sub(WebUrl('guest-show')));
+      await feed.saveNew(_n(EntityId('guest-note')), 1);
       final sync = make();
       await sync.adoptUser(_a); // first ever: nothing to wipe
       await sync.reconcile();
@@ -459,7 +460,7 @@ void main() {
     test(
       'signing out wipes the account\'s lists, but not a guest\'s',
       () async {
-        await subs.add(sub('a'));
+        await subs.add(sub(WebUrl('a')));
         final sync = make();
         await sync.forgetUser(); // never signed in
         expect(subs.all(), hasLength(1), reason: 'a guest keeps their shows');
@@ -474,7 +475,7 @@ void main() {
     test(
       'signing out keeps the lists if they never reached the account',
       () async {
-        await subs.add(sub('a'));
+        await subs.add(sub(WebUrl('a')));
         final sync = make();
         await sync.adoptUser(_a);
         cloud.failing = true; // e.g. the cloud tables aren't deployed yet
@@ -492,7 +493,7 @@ void main() {
 
     test('nothing happens while signed out', () async {
       user = null;
-      await subs.add(sub('a'));
+      await subs.add(sub(WebUrl('a')));
       await make().reconcile();
       expect(cloud.subs, isEmpty);
     });
@@ -502,8 +503,8 @@ void main() {
     test(
       'an offline reconcile changes nothing and the next one catches up',
       () async {
-        await subs.add(sub('a'));
-        await feed.saveNew(_n('x'), 1);
+        await subs.add(sub(WebUrl('a')));
+        await feed.saveNew(_n(EntityId('x')), 1);
         final sync = make();
         cloud.failing = true;
         await sync.reconcile(); // must not throw
@@ -519,10 +520,10 @@ void main() {
     );
 
     test('a stale reconcile is skipped, a forced one runs', () async {
-      await subs.add(sub('a'));
+      await subs.add(sub(WebUrl('a')));
       final sync = make();
       await sync.reconcile();
-      await subs.add(sub('b'));
+      await subs.add(sub(WebUrl('b')));
       await sync.reconcileIfStale(maxAge: const Duration(hours: 6));
       expect(cloud.subs, hasLength(1), reason: 'too soon');
       now = now.add(const Duration(hours: 7));
@@ -549,12 +550,12 @@ void main() {
     test(
       'a delete is sent shortly after, without waiting for a reconcile',
       () async {
-        await feed.saveNew(_n('x'), 1);
+        await feed.saveNew(_n(EntityId('x')), 1);
         final sync = make(pushDelay: const Duration(milliseconds: 20))..start();
         addTearDown(sync.stop);
         await sync.reconcile();
 
-        await feed.remove('x');
+        await feed.remove(EntityId('x'));
         await Future<void>.delayed(const Duration(milliseconds: 250));
         expect(cloud.notes.values.single['deleted_at'], isNotNull);
       },
@@ -563,7 +564,7 @@ void main() {
     test('a new subscription is sent shortly after', () async {
       final sync = make(pushDelay: const Duration(milliseconds: 20))..start();
       addTearDown(sync.stop);
-      await subs.add(sub('a'));
+      await subs.add(sub(WebUrl('a')));
       await Future<void>.delayed(const Duration(milliseconds: 250));
       expect(cloud.subs.values.single['url'], 'a');
     });
@@ -572,7 +573,7 @@ void main() {
       user = null;
       final sync = make(pushDelay: const Duration(milliseconds: 20))..start();
       addTearDown(sync.stop);
-      await subs.add(sub('a'));
+      await subs.add(sub(WebUrl('a')));
       await Future<void>.delayed(const Duration(milliseconds: 250));
       expect(cloud.subs, isEmpty);
     });

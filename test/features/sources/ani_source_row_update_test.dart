@@ -7,10 +7,11 @@ import 'package:hutatsu/core/aniyomi/aniyomi_repo.dart';
 import 'package:hutatsu/core/aniyomi/aniyomi_update.dart';
 import 'package:hutatsu/core/state/active_source_cubit.dart';
 import 'package:hutatsu/features/sources/sources_screen.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 AniyomiProvider _prov() => AniyomiProvider(
       info: const AniyomiSourceInfo(
-        id: 1, name: 'HiAnime', lang: 'en', baseUrl: '',
+        id: EntityNumericId(1), name: 'HiAnime', lang: 'en', baseUrl: BaseUrl(''),
         pkg: 'p.hianime', nsfw: false, version: '1.4.20', versionCode: 20,
       ),
     );
@@ -21,7 +22,7 @@ AniyomiUpdate _upd() => AniyomiUpdate(
       entry: AniyomiRepoEntry(
         name: 'HiAnime', pkg: 'p.hianime', apk: 'x.apk', lang: 'en',
         version: '1.4.21', code: 21, nsfw: false, sources: const [],
-        repoBaseUrl: 'https://r/x',
+        repoBaseUrl: RepoUrl('https://r/x'),
       ),
     );
 
@@ -35,7 +36,7 @@ void main() {
 
   testWidgets('no Update button when there is no update', (t) async {
     await t.pumpWidget(host(debugAniSourceRow(
-      source: _prov(), activeId: 'ani:1',
+      source: _prov(), activeId: EntityId('ani:1'),
       updateLookupFn: (_) => null,
     )));
     expect(find.textContaining('Update'), findsNothing);
@@ -44,7 +45,7 @@ void main() {
   testWidgets('shows Update button and applies on tap', (t) async {
     var applied = false;
     await t.pumpWidget(host(debugAniSourceRow(
-      source: _prov(), activeId: 'ani:1',
+      source: _prov(), activeId: EntityId('ani:1'),
       updateLookupFn: (pkg) => pkg == 'p.hianime' ? _upd() : null,
       applyUpdateFn: (u) async => applied = true,
     )));

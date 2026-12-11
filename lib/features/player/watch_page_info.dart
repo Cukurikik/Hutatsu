@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:hutatsu/core/models/episode.dart';
 import 'package:hutatsu/core/models/episode_title.dart';
 import '../detail/cubit/detail_cubit.dart' show seasonOf;
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Immutable display data for the portrait watch page header: the episode
 /// title (UI clamps to two lines), the series/season/episode line, and the
@@ -97,7 +98,7 @@ class WatchPageEpisode {
   /// Detail-screen heading: "1. The Fall", or "Episode 1" when nameless.
   final String heading;
   final String label;
-  final String thumb;
+  final ImageUrl thumb;
   final bool current;
   final bool watched;
 
@@ -164,7 +165,7 @@ List<WatchPageEpisode> watchPageEpisodes({
                     (episodeNumberInt(episodes[i]) != null
                         ? 'Episode ${episodeNumberInt(episodes[i])}'
                         : episodes[i].title),
-          thumb: artOf(episodes[i]),
+          thumb: ImageUrl(artOf(episodes[i])),
           current: i == currentIndex,
           watched: isWatched?.call(episodes[i]) ?? false,
           number: singleMovie ? null : episodeNumberInt(episodes[i]),

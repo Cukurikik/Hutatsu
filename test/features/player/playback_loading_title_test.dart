@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:hutatsu/features/player/playback_loading_title.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 void main() {
   test('artwork keeps cover headers only for the same origin', () {
@@ -9,24 +10,24 @@ void main() {
     const headers = {'Cookie': 'example'};
     expect(
       playbackArtworkHeaders(
-        'https://images.example/still.jpg',
-        cover,
+        ImageUrl('https://images.example/still.jpg'),
+        ImageUrl(cover),
         headers,
       ),
       headers,
     );
     expect(
-      playbackArtworkHeaders('https://other.example/still.jpg', cover, headers),
+      playbackArtworkHeaders(ImageUrl('https://other.example/still.jpg'), ImageUrl(cover), headers),
       isNull,
     );
     expect(
-      playbackArtworkHeaders('http://images.example/still.jpg', cover, headers),
+      playbackArtworkHeaders(ImageUrl('http://images.example/still.jpg'), ImageUrl(cover), headers),
       isNull,
     );
     expect(
       playbackArtworkHeaders(
-        'https://images.example:8443/still.jpg',
-        cover,
+        ImageUrl('https://images.example:8443/still.jpg'),
+        ImageUrl(cover),
         headers,
       ),
       isNull,

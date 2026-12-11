@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/aniyomi/aniyomi_repo.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 void main() {
   group('AniyomiRepo.normalizeBase', () {
@@ -58,7 +59,7 @@ void main() {
     final entries = AniyomiRepo.parseIndex(
       json,
       repoBaseUrl:
-          'https://raw.githubusercontent.com/salmanbappi/extensions-repo/main/index.min.json',
+          RepoUrl('https://raw.githubusercontent.com/salmanbappi/extensions-repo/main/index.min.json'),
     );
     expect(entries, hasLength(1));
     expect(

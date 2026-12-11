@@ -13,6 +13,7 @@ import 'package:hutatsu/core/stremio/stremio_manager.dart';
 import 'package:hutatsu/core/stremio/stremio_provider.dart';
 import 'package:hutatsu/core/stremio/stremio_ref.dart';
 import 'package:zangetsu_source_bridge/stremio.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 const _manifest = {
   'id': 'org.test.addon',
@@ -264,16 +265,16 @@ class _Server {
 
 class _BrokenMetadataManager extends StremioManager {
   _BrokenMetadataManager({required super.client, required super.secrets});
-  String? brokenId;
+  EntityId? brokenId;
 
   @override
   Future<StremioMeta?> meta(
-    String id, {
+    EntityId id, {
     required String type,
-    required String itemId,
+    required ItemId itemId,
   }) async {
     if (id == brokenId) throw StateError('invalid metadata');
-    return super.meta(id, type: type, itemId: itemId);
+    return super.meta(EntityId(id), type: type, itemId: ItemId(itemId));
   }
 }
 
@@ -310,7 +311,7 @@ void main() {
   }) async {
     final s = server ?? _Server();
     final manager = makeManager(s);
-    final installation = await manager.install('https://addon.example/addon');
+    final installation = await manager.install(WebUrl('https://addon.example/addon'));
     return (manager, StremioProvider(manager), installation);
   }
 
@@ -320,8 +321,8 @@ void main() {
       final gate = Completer<void>();
       final server = _Server()..holdCatalogHosts['slow.example'] = gate;
       final manager = makeManager(server);
-      await manager.install('https://slow.example');
-      final ready = await manager.install('https://ready.example');
+      await manager.install(WebUrl('https://slow.example'));
+      final ready = await manager.install(WebUrl('https://ready.example'));
       final snapshots = <List<HomeSection>>[];
       var completed = false;
       final loading = StremioProvider(manager)
@@ -364,7 +365,7 @@ void main() {
     final server = _Server()..holdCatalogHosts['slow.example'] = gate;
     final manager = makeManager(server);
     for (final host in ['slow', 'second', 'third']) {
-      await manager.install('https://$host.example');
+      await manager.install(WebUrl('https://$host.example'));
     }
     final loading = StremioProvider(manager).getHome();
     try {
@@ -391,14 +392,14 @@ void main() {
         client: StremioClient(httpClient: MockClient(server.handle)),
         secrets: secrets,
       );
-      final origin = await manager.install('https://origin.example');
-      manager.brokenId = (await manager.install('https://broken.example')).id;
+      final origin = await manager.install(WebUrl('https://origin.example'));
+      manager.brokenId = (await manager.install(WebUrl('https://broken.example'))).id;
       final detail = await StremioProvider(manager).getDetail(
-        StremioRef(
-          installationId: origin.id,
+        WebUrl(StremioRef(
+          installationId: InstallationId(origin.id),
           type: 'series',
-          itemId: 'tt0944947',
-        ).encode(),
+          itemId: ItemId('tt0944947'),
+        ).encode()),
       );
       await Future<void>.delayed(Duration.zero);
       expect(detail.title, 'Game of Thrones');
@@ -411,16 +412,16 @@ void main() {
       client: StremioClient(httpClient: MockClient(server.handle)),
       secrets: secrets,
     );
-    final origin = await manager.install('https://origin.example');
-    await manager.install('https://fallback.example');
+    final origin = await manager.install(WebUrl('https://origin.example'));
+    await manager.install(WebUrl('https://fallback.example'));
     manager.brokenId = origin.id;
     await expectLater(
       StremioProvider(manager).getDetail(
-        StremioRef(
-          installationId: origin.id,
+        WebUrl(StremioRef(
+          installationId: InstallationId(origin.id),
           type: 'series',
-          itemId: 'tt0944947',
-        ).encode(),
+          itemId: ItemId('tt0944947'),
+        ).encode()),
       ),
       throwsStateError,
     );
@@ -431,8 +432,8 @@ void main() {
     () async {
       final server = _Server()..failCatalogHosts.add('broken.example');
       final manager = makeManager(server);
-      final broken = await manager.install('https://broken.example');
-      final good = await manager.install('https://good.example');
+      final broken = await manager.install(WebUrl('https://broken.example'));
+      final good = await manager.install(WebUrl('https://good.example'));
       final failed = <String>[];
       final rows = (await StremioProvider(
         manager,
@@ -452,16 +453,16 @@ void main() {
       final gate = Completer<void>();
       final server = _Server()..holdMetadataHosts['origin.example'] = gate;
       final manager = makeManager(server);
-      final origin = await manager.install('https://origin.example');
-      await manager.install('https://fallback.example');
+      final origin = await manager.install(WebUrl('https://origin.example'));
+      await manager.install(WebUrl('https://fallback.example'));
       var completed = false;
       final loading = StremioProvider(manager)
           .getDetail(
-            StremioRef(
-              installationId: origin.id,
+            WebUrl(StremioRef(
+              installationId: InstallationId(origin.id),
               type: 'series',
-              itemId: 'tt0944947',
-            ).encode(),
+              itemId: ItemId('tt0944947'),
+            ).encode()),
           )
           .then((detail) {
             completed = true;
@@ -491,13 +492,13 @@ void main() {
       final server = _Server();
       final (manager, provider, installed) = await setup(server: server);
       final episode = StremioRef(
-        installationId: installed.id,
+        installationId: InstallationId(installed.id),
         type: 'series',
-        itemId: 'tt0944947',
-        videoId: 'tt0944947:1:2',
+        itemId: ItemId('tt0944947'),
+        videoId: VideoId('tt0944947:1:2'),
       );
       final sources = await provider.getVideoSources(
-        episode.encode(),
+        EpisodeUrl(episode.encode()),
         allowTorrent: true,
       );
       final torrent = sources.firstWhere(
@@ -511,7 +512,7 @@ void main() {
       );
       expect(
         (await provider.getVideoSources(
-          episode.encode(),
+          EpisodeUrl(episode.encode()),
         )).every((source) => source.torrentFileIndex == null),
         isTrue,
       );
@@ -523,8 +524,8 @@ void main() {
     'Home skips disabled addons and addons whose Home rows are all hidden',
     () async {
       final manager = makeManager(_Server());
-      final first = await manager.install('https://first.example');
-      final second = await manager.install('https://unique.example');
+      final first = await manager.install(WebUrl('https://first.example'));
+      final second = await manager.install(WebUrl('https://unique.example'));
       final provider = StremioProvider(manager);
       await manager.setEnabled(first.id, false);
       var rows = await provider.getHome();
@@ -535,8 +536,8 @@ void main() {
         isTrue,
       );
       await manager.setEnabled(first.id, true);
-      await manager.setCatalogVisible(first.id, 'movie', 'top', false);
-      await manager.setCatalogVisible(first.id, 'series', 'shows', false);
+      await manager.setCatalogVisible(first.id, 'movie', CatalogId('top'), false);
+      await manager.setCatalogVisible(first.id, 'series', CatalogId('shows'), false);
       rows = await provider.getHome();
       expect(rows, hasLength(2));
       expect(
@@ -551,8 +552,8 @@ void main() {
   test('Home includes every enabled catalogue addon in saved order', () async {
     final server = _Server();
     final manager = makeManager(server);
-    final first = await manager.install('https://first.example');
-    final second = await manager.install('https://second.example');
+    final first = await manager.install(WebUrl('https://first.example'));
+    final second = await manager.install(WebUrl('https://second.example'));
     final provider = StremioProvider(manager);
     final rows = await provider.getHome();
     expect(rows, hasLength(4));
@@ -589,17 +590,17 @@ void main() {
     'Home includes catalogue addons with different manifest identities',
     () async {
       final manager = makeManager(_Server());
-      await manager.install('https://first.example');
-      await manager.install('https://unique.example');
+      await manager.install(WebUrl('https://first.example'));
+      await manager.install(WebUrl('https://unique.example'));
       expect(await StremioProvider(manager).getHome(), hasLength(4));
     },
   );
 
   test('hiding one row leaves the other addons visible', () async {
     final manager = makeManager(_Server());
-    final first = await manager.install('https://first.example');
-    final second = await manager.install('https://second.example');
-    await manager.setCatalogVisible(first.id, 'movie', 'top', false);
+    final first = await manager.install(WebUrl('https://first.example'));
+    final second = await manager.install(WebUrl('https://second.example'));
+    await manager.setCatalogVisible(first.id, 'movie', CatalogId('top'), false);
     final rows = await StremioProvider(manager).getHome();
     expect(rows, hasLength(3));
     expect(rows!.map((row) => jsonDecode(row.more!.categoryId!)['i']), [
@@ -612,8 +613,8 @@ void main() {
   test('a failing catalogue addon does not hide the other addons', () async {
     final server = _Server()..failCatalogHosts.add('first.example');
     final manager = makeManager(server);
-    await manager.install('https://first.example');
-    final second = await manager.install('https://second.example');
+    await manager.install(WebUrl('https://first.example'));
+    final second = await manager.install(WebUrl('https://second.example'));
 
     final rows = await StremioProvider(manager).getHome();
 
@@ -627,16 +628,16 @@ void main() {
   test('disabled metadata addons are not used as fallback', () async {
     final server = _Server();
     final manager = makeManager(server);
-    final catalog = await manager.install('https://catalog.example');
-    final meta = await manager.install('https://metadata.example');
+    final catalog = await manager.install(WebUrl('https://catalog.example'));
+    final meta = await manager.install(WebUrl('https://metadata.example'));
     await manager.setEnabled(meta.id, false);
     await expectLater(
       StremioProvider(manager).getDetail(
-        StremioRef(
-          installationId: catalog.id,
+        WebUrl(StremioRef(
+          installationId: InstallationId(catalog.id),
           type: 'movie',
-          itemId: 'tt0372784',
-        ).encode(),
+          itemId: ItemId('tt0372784'),
+        ).encode()),
       ),
       throwsA(isA<StremioInstallException>()),
     );
@@ -676,16 +677,16 @@ void main() {
     final server = _Server();
     final (_, provider, installation) = await setup(server: server);
     final ref = StremioRef(
-      installationId: installation.id,
+      installationId: InstallationId(installation.id),
       type: 'series',
-      itemId: 'tt0944947',
+      itemId: ItemId('tt0944947'),
     );
     final item = MediaItem(
-      id: 'series:tt0944947',
+      id: EntityId('series:tt0944947'),
       title: 'Example',
-      url: ref.encode(),
+      url: WebUrl(ref.encode()),
       type: ProviderType.movie,
-      sourceId: 'stremio',
+      sourceId: SourceId('stremio'),
     );
     final results = await Future.wait<Object?>([
       provider.getDetail(item.url),
@@ -703,10 +704,10 @@ void main() {
     () async {
       final server = _Server();
       final manager = makeManager(server);
-      final first = await manager.install('https://first.example');
-      final second = await manager.install('https://unique.example');
-      final disabled = await manager.install('https://disabled.example');
-      final broken = await manager.install('https://broken.example');
+      final first = await manager.install(WebUrl('https://first.example'));
+      final second = await manager.install(WebUrl('https://unique.example'));
+      final disabled = await manager.install(WebUrl('https://disabled.example'));
+      final broken = await manager.install(WebUrl('https://broken.example'));
       await manager.setEnabled(disabled.id, false);
       server.failCatalogHosts.add('broken.example');
       server.requests.clear();
@@ -747,7 +748,7 @@ void main() {
 
   test('same-named movie and series catalogues have distinct labels', () async {
     final manager = makeManager(_Server());
-    await manager.install('https://same-name.example');
+    await manager.install(WebUrl('https://same-name.example'));
     final rows = await StremioProvider(
       manager,
     ).searchAddons('example').toList();
@@ -773,8 +774,8 @@ void main() {
       secrets: secrets,
       clock: () => DateTime(2026, 1, 1),
     );
-    await manager.install('https://slow.example');
-    final fast = await manager.install('https://unique.example');
+    await manager.install(WebUrl('https://slow.example'));
+    final fast = await manager.install(WebUrl('https://unique.example'));
     try {
       final first = await StremioProvider(
         manager,
@@ -791,13 +792,13 @@ void main() {
     () async {
       final server = _Server();
       final manager = makeManager(server);
-      final addon = await manager.install('https://catalog.example');
+      final addon = await manager.install(WebUrl('https://catalog.example'));
       final provider = StremioProvider(manager);
       server.requests.clear();
       final items = await provider.browseCatalog(
-        installationId: addon.id,
+        installationId: InstallationId(addon.id),
         type: 'movie',
-        catalogId: 'filtered',
+        catalogId: CatalogId('filtered'),
         page: 1,
         genre: 'Action',
       );
@@ -805,17 +806,17 @@ void main() {
       expect(server.requests.single.path, contains('genre=Action'));
       server.requests.clear();
       await provider.browseCatalog(
-        installationId: addon.id,
+        installationId: InstallationId(addon.id),
         type: 'movie',
-        catalogId: 'top',
+        catalogId: CatalogId('top'),
         page: 2,
       );
       expect(server.requests.single.path, contains('skip=100'));
       await expectLater(
         provider.browseCatalog(
-          installationId: addon.id,
+          installationId: InstallationId(addon.id),
           type: 'movie',
-          catalogId: 'filtered',
+          catalogId: CatalogId('filtered'),
           page: 1,
           genre: 'Unknown',
         ),
@@ -824,9 +825,9 @@ void main() {
       await manager.setEnabled(addon.id, false);
       await expectLater(
         provider.browseCatalog(
-          installationId: addon.id,
+          installationId: InstallationId(addon.id),
           type: 'movie',
-          catalogId: 'filtered',
+          catalogId: CatalogId('filtered'),
           page: 1,
           genre: 'Action',
         ),
@@ -865,7 +866,7 @@ void main() {
   test('search dedupes across installations and pages with skip', () async {
     final server = _Server();
     final (manager, provider, _) = await setup(server: server);
-    await manager.install('https://b.example/addon');
+    await manager.install(WebUrl('https://b.example/addon'));
 
     final page1 = await provider.search('batman', 1);
     expect(page1.map((i) => i.id).toSet(), {
@@ -893,18 +894,18 @@ void main() {
     () async {
       final server = _Server();
       final manager = makeManager(server);
-      final catalog = await manager.install('https://catalog.example');
-      await manager.install('https://metadata.example');
+      final catalog = await manager.install(WebUrl('https://catalog.example'));
+      await manager.install(WebUrl('https://metadata.example'));
       final provider = StremioProvider(manager);
       final ref = StremioRef(
-        installationId: catalog.id,
+        installationId: InstallationId(catalog.id),
         type: 'series',
-        itemId: 'tt0944947',
+        itemId: ItemId('tt0944947'),
       );
-      final detail = await provider.getDetail(ref.encode());
+      final detail = await provider.getDetail(WebUrl(ref.encode()));
       expect(detail.title, 'Game of Thrones');
       expect(detail.episodes, isNotEmpty);
-      expect(await provider.getEpisodes(ref.encode()), detail.episodes);
+      expect(await provider.getEpisodes(WebUrl(ref.encode())), detail.episodes);
       expect(
         server.requests.where(
           (u) => u.host == 'catalog.example' && u.path.contains('/meta/'),
@@ -917,14 +918,14 @@ void main() {
   test('metadata failure tries the next compatible enabled addon', () async {
     final server = _Server()..failMetadataHosts.add('broken.example');
     final manager = makeManager(server);
-    final first = await manager.install('https://broken.example');
-    await manager.install('https://working.example');
+    final first = await manager.install(WebUrl('https://broken.example'));
+    await manager.install(WebUrl('https://working.example'));
     final detail = await StremioProvider(manager).getDetail(
-      StremioRef(
-        installationId: first.id,
+      WebUrl(StremioRef(
+        installationId: InstallationId(first.id),
         type: 'movie',
-        itemId: 'tt0372784',
-      ).encode(),
+        itemId: ItemId('tt0372784'),
+      ).encode()),
     );
     expect(detail.title, 'Batman Begins');
   });
@@ -932,15 +933,15 @@ void main() {
   test('addon-local IDs never cross into another metadata addon', () async {
     final server = _Server();
     final manager = makeManager(server);
-    final catalog = await manager.install('https://catalog.example');
-    await manager.install('https://metadata.example');
+    final catalog = await manager.install(WebUrl('https://catalog.example'));
+    await manager.install(WebUrl('https://metadata.example'));
     await expectLater(
       StremioProvider(manager).getDetail(
-        StremioRef(
-          installationId: catalog.id,
+        WebUrl(StremioRef(
+          installationId: InstallationId(catalog.id),
           type: 'movie',
-          itemId: 'local:7',
-        ).encode(),
+          itemId: ItemId('local:7'),
+        ).encode()),
       ),
       throwsA(isA<StremioInstallException>()),
     );
@@ -951,7 +952,7 @@ void main() {
     'Home excludes catalogues requiring a year or genre selection',
     () async {
       final manager = makeManager(_Server());
-      await manager.install('https://catalog.example');
+      await manager.install(WebUrl('https://catalog.example'));
       final rows = await StremioProvider(manager).getHome();
       expect(rows, hasLength(2));
       expect(rows!.map((r) => r.title), isNot(contains('Requires genre')));
@@ -976,16 +977,16 @@ void main() {
 
   test('Home skips hidden rows while metadata keeps working', () async {
     final (manager, provider, installation) = await setup();
-    await manager.setCatalogVisible(installation.id, 'movie', 'top', false);
+    await manager.setCatalogVisible(installation.id, 'movie', CatalogId('top'), false);
     final rows = await provider.getHome();
     expect(rows!.map((row) => row.title), ['Shows']);
     expect(
       (await provider.getDetail(
-        StremioRef(
-          installationId: installation.id,
+        WebUrl(StremioRef(
+          installationId: InstallationId(installation.id),
           type: 'movie',
-          itemId: 'tt0372784',
-        ).encode(),
+          itemId: ItemId('tt0372784'),
+        ).encode()),
       )).title,
       'Batman Begins',
     );
@@ -994,11 +995,11 @@ void main() {
   test('detail uses addon metadata and the full episode ids', () async {
     final (_, provider, installation) = await setup();
     final ref = StremioRef(
-      installationId: installation.id,
+      installationId: InstallationId(installation.id),
       type: 'series',
-      itemId: 'tt0944947',
+      itemId: ItemId('tt0944947'),
     );
-    final detail = await provider.getDetail(ref.encode());
+    final detail = await provider.getDetail(WebUrl(ref.encode()));
 
     expect(detail.id, 'series:tt0944947');
     expect(detail.title, 'Game of Thrones');
@@ -1023,11 +1024,11 @@ void main() {
   test('a movie without videos gets one metadata-id entry', () async {
     final (_, provider, installation) = await setup();
     final ref = StremioRef(
-      installationId: installation.id,
+      installationId: InstallationId(installation.id),
       type: 'movie',
-      itemId: 'tt0372784',
+      itemId: ItemId('tt0372784'),
     );
-    final detail = await provider.getDetail(ref.encode());
+    final detail = await provider.getDetail(WebUrl(ref.encode()));
 
     expect(detail.episodes, hasLength(1));
     expect(detail.id, 'movie:tt0372784');
@@ -1038,14 +1039,14 @@ void main() {
   test('a scheduled series reports not-yet-aired with no episodes', () async {
     final server = _Server();
     final manager = makeManager(server);
-    final installation = await manager.install('https://addon.example/addon');
+    final installation = await manager.install(WebUrl('https://addon.example/addon'));
     final provider = StremioProvider(manager);
     final detail = await provider.getDetail(
-      StremioRef(
-        installationId: installation.id,
+      WebUrl(StremioRef(
+        installationId: InstallationId(installation.id),
         type: 'series',
-        itemId: 'tt9999999',
-      ).encode(),
+        itemId: ItemId('tt9999999'),
+      ).encode()),
     );
     expect(detail.hasScheduledVideos, isTrue);
     expect(detail.episodes, isEmpty);
@@ -1054,20 +1055,20 @@ void main() {
   test('a live channel without videos gets one playable Live entry', () async {
     final server = _Server();
     final manager = makeManager(server);
-    final installation = await manager.install('https://tv.example/addon');
+    final installation = await manager.install(WebUrl('https://tv.example/addon'));
     final provider = StremioProvider(manager);
     final ref = StremioRef(
-      installationId: installation.id,
+      installationId: InstallationId(installation.id),
       type: 'tv',
-      itemId: 'tt9000001',
+      itemId: ItemId('tt9000001'),
     );
-    final detail = await provider.getDetail(ref.encode());
+    final detail = await provider.getDetail(WebUrl(ref.encode()));
 
     expect(detail.episodes, hasLength(1));
     final live = detail.episodes.single;
     // No video id: streams resolve via stream/tv/{itemId}.
     expect(StremioRef.parse(live.url).videoId, isNull);
-    final sources = await provider.getVideoSources(live.url);
+    final sources = await provider.getVideoSources(EpisodeUrl(live.url));
     expect(sources, isNotEmpty);
     expect(
       server.requests.any((u) => u.path.contains('/stream/')),
@@ -1078,14 +1079,14 @@ void main() {
   test('removed origin installation falls back for a verified id', () async {
     final (manager, provider, installation) = await setup();
     final ref = StremioRef(
-      installationId: installation.id,
+      installationId: InstallationId(installation.id),
       type: 'series',
-      itemId: 'tt0944947',
+      itemId: ItemId('tt0944947'),
     );
     await manager.remove(installation.id);
-    await manager.install('https://b.example/addon');
+    await manager.install(WebUrl('https://b.example/addon'));
 
-    final detail = await provider.getDetail(ref.encode());
+    final detail = await provider.getDetail(WebUrl(ref.encode()));
     expect(detail.id, 'series:tt0944947');
     expect(detail.title, 'Game of Thrones');
   });
@@ -1093,14 +1094,14 @@ void main() {
   test('removed origin with no compatible addon fails visibly', () async {
     final (manager, provider, installation) = await setup();
     final ref = StremioRef(
-      installationId: installation.id,
+      installationId: InstallationId(installation.id),
       type: 'movie',
-      itemId: 'local:7',
+      itemId: ItemId('local:7'),
     );
     await manager.remove(installation.id);
 
     await expectLater(
-      provider.getDetail(ref.encode()),
+      provider.getDetail(WebUrl(ref.encode())),
       throwsA(isA<StremioInstallException>()),
     );
   });
@@ -1109,13 +1110,13 @@ void main() {
     final server = _Server();
     final (_, provider, installation) = await setup(server: server);
     final ref = StremioRef(
-      installationId: installation.id,
+      installationId: InstallationId(installation.id),
       type: 'series',
-      itemId: 'tt0944947',
-      videoId: 'tt0944947:1:2',
+      itemId: ItemId('tt0944947'),
+      videoId: VideoId('tt0944947:1:2'),
     );
 
-    final episodes = await provider.getEpisodes(ref.encode());
+    final episodes = await provider.getEpisodes(WebUrl(ref.encode()));
     expect(episodes, hasLength(3));
     expect(episodes[2].id, 'tt0944947:1:2');
   });
@@ -1129,18 +1130,18 @@ void main() {
         secrets: secrets,
         streamsTtl: Duration.zero,
       );
-      final installed = await manager.install('https://addon.example/addon');
+      final installed = await manager.install(WebUrl('https://addon.example/addon'));
       final provider = StremioProvider(manager);
       final ref = StremioRef(
-        installationId: installed.id,
+        installationId: InstallationId(installed.id),
         type: 'series',
-        itemId: 'tt0944947',
-        videoId: 'tt0944947:1:2',
+        itemId: ItemId('tt0944947'),
+        videoId: VideoId('tt0944947:1:2'),
       );
-      await provider.prefetchVideoSources(ref.encode(), allowTorrent: true);
+      await provider.prefetchVideoSources(WebUrl(ref.encode()), allowTorrent: true);
       server.requests.clear();
       final warmed = await provider.getVideoSources(
-        ref.encode(),
+        EpisodeUrl(ref.encode()),
         fast: true,
         allowTorrent: true,
       );
@@ -1149,10 +1150,10 @@ void main() {
         server.requests.where((u) => u.path.contains('/stream/')),
         isEmpty,
       );
-      await provider.prefetchVideoSources(ref.encode(), allowTorrent: true);
+      await provider.prefetchVideoSources(WebUrl(ref.encode()), allowTorrent: true);
       server.requests.clear();
       await provider.getVideoSources(
-        ref.withVideo('tt0944947:1:3').encode(),
+        EpisodeUrl(ref.withVideo('tt0944947:1:3').encode()),
         fast: true,
         allowTorrent: true,
       );
@@ -1161,7 +1162,7 @@ void main() {
         isTrue,
       );
       server.requests.clear();
-      final direct = await provider.getVideoSources(ref.encode(), fast: true);
+      final direct = await provider.getVideoSources(EpisodeUrl(ref.encode()), fast: true);
       expect(direct.every((s) => s.torrentFileIndex == null), isTrue);
       expect(
         server.requests.where((u) => u.path.contains('/stream/')),
@@ -1174,15 +1175,15 @@ void main() {
     final server = _Server();
     final (manager, provider, installed) = await setup(server: server);
     final ref = StremioRef(
-      installationId: installed.id,
+      installationId: InstallationId(installed.id),
       type: 'movie',
-      itemId: 'tt0372784',
+      itemId: ItemId('tt0372784'),
     );
-    await provider.prefetchVideoSources(ref.encode(), allowTorrent: true);
+    await provider.prefetchVideoSources(WebUrl(ref.encode()), allowTorrent: true);
     await manager.setEnabled(installed.id, false);
     expect(
       await provider.getVideoSources(
-        ref.encode(),
+        EpisodeUrl(ref.encode()),
         fast: true,
         allowTorrent: true,
       ),
@@ -1193,16 +1194,16 @@ void main() {
   test('sources keep exact headers, dedupe and skip torrents', () async {
     final server = _Server();
     final manager = makeManager(server);
-    final first = await manager.install('https://a.example/addon');
-    await manager.install('https://b.example/addon');
+    final first = await manager.install(WebUrl('https://a.example/addon'));
+    await manager.install(WebUrl('https://b.example/addon'));
     final provider = StremioProvider(manager);
 
     final ref = StremioRef(
-      installationId: first.id,
+      installationId: InstallationId(first.id),
       type: 'movie',
-      itemId: 'tt0372784',
+      itemId: ItemId('tt0372784'),
     );
-    final sources = await provider.getVideoSources(ref.encode());
+    final sources = await provider.getVideoSources(EpisodeUrl(ref.encode()));
 
     expect(sources, hasLength(1));
     expect(sources.single.url, 'https://cdn.example/v.m3u8');

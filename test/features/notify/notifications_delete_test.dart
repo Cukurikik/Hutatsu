@@ -9,6 +9,7 @@ import 'package:hutatsu/core/di/injector.dart' show sl;
 import 'package:hutatsu/core/notify/subscription_store.dart';
 import 'package:hutatsu/features/notify/subscriptions_screen.dart';
 import 'package:hutatsu/l10n/app_localizations.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Every notification can be deleted, and Undo brings it back.
 ///
@@ -29,10 +30,10 @@ class _MemStore extends AnnouncementStore {
   Future<void> markAllSeen() async {}
 
   @override
-  bool isDeleted(String id) => deleted.contains(id);
+  bool isDeleted(EntityId id) => deleted.contains(id);
 
   @override
-  Future<Map?> remove(String id) async {
+  Future<Map?> remove(EntityId id) async {
     final raw = items.remove(id);
     deleted.add(id);
     return raw;
@@ -54,7 +55,7 @@ class _MemStore extends AnnouncementStore {
   }
 }
 
-Map _row(String id, String title) => {
+Map _row(EntityId id, String title) => {
   'id': id,
   'title': title,
   'body': 'body $id',
@@ -71,8 +72,8 @@ void main() {
     await SubscriptionStore.init();
     await sl.reset();
     store = _MemStore();
-    store.items['one'] = _row('one', 'First news');
-    store.items['two'] = _row('two', 'Second news');
+    store.items['one'] = _row(EntityId('one'), 'First news');
+    store.items['two'] = _row(EntityId('two'), 'Second news');
     sl.registerSingleton<AnnouncementStore>(store);
     sl.registerSingleton<SubscriptionStore>(SubscriptionStore());
     sl.registerSingleton<AppMode>(const AppMode(isTv: false));

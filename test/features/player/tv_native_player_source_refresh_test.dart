@@ -13,11 +13,12 @@ import 'package:hutatsu/core/playback/source_health_store.dart';
 import 'package:hutatsu/core/repository/catalogue_repository.dart';
 import 'package:hutatsu/core/zmode/playback_resolver.dart';
 import 'package:hutatsu/features/player/tv_native_player.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
-const _old = VideoSource(url: 'https://host/a', label: 'A');
-const _stale = VideoSource(url: 'https://host/b', label: 'B-old');
-const _freshB = VideoSource(url: 'https://host/b', label: 'B-new');
-const _freshC = VideoSource(url: 'https://host/c', label: 'C');
+const _old = VideoSource(url: WebUrl('https://host/a'), label: 'A');
+const _stale = VideoSource(url: WebUrl('https://host/b'), label: 'B-old');
+const _freshB = VideoSource(url: WebUrl('https://host/b'), label: 'B-new');
+const _freshC = VideoSource(url: WebUrl('https://host/c'), label: 'C');
 
 void main() {
   final binding = TestWidgetsFlutterBinding.ensureInitialized();
@@ -49,22 +50,22 @@ void main() {
 
   /// Opens a TV session and leaves the player "on screen" until tearDown.
   Future<Future<bool>> open({
-    String showUrl = 'https://show',
+    ShowUrl showUrl = const ShowUrl('https://show'),
     String category = 'sub',
-    Future<List<VideoSource>> Function(String url)? poll,
-    Future<List<VideoSource>> Function(String url)? resolve,
+    Future<List<VideoSource>> Function(WebUrl url)? poll,
+    Future<List<VideoSource>> Function(WebUrl url)? resolve,
   }) async {
     final play = TvNativePlayer.play(
-      sourceId: 'fourkhdhub',
+      sourceId: SourceId('fourkhdhub'),
       episodes: const [
-        Episode(id: '1', title: 'Episode 1', url: 'zm://anime/mal:1/ep/1'),
-        Episode(id: '2', title: 'Episode 2', url: 'zm://anime/mal:1/ep/2'),
+        Episode(id: EntityId('1'), title: 'Episode 1', url: WebUrl('zm://anime/mal:1/ep/1')),
+        Episode(id: EntityId('2'), title: 'Episode 2', url: WebUrl('zm://anime/mal:1/ep/2')),
       ],
       startIndex: 0,
       resume: _UnusedResumeStore(),
-      resolveSources: resolve ?? (_) async => const [_old, _stale],
-      pollSources: poll,
-      showUrl: showUrl,
+      resolveSources: ((EpisodeUrl v) => (resolve ?? (_) async => const [_old, _stale])(WebUrl(v))),
+      pollSources: (poll == null ? null : ((EpisodeUrl v) => (poll)(WebUrl(v)))),
+      showUrl: ShowUrl(showUrl),
       category: category,
     );
     await Future<void>.delayed(Duration.zero);
@@ -160,7 +161,7 @@ void main() {
       final health = _FakeHealth();
       sl.registerSingleton<PlaybackResolver>(resolver);
       sl.registerSingleton<SourceHealthStore>(health);
-      await open(showUrl: 'zm://anime/mal:1', category: 'dub');
+      await open(showUrl: ShowUrl('zm://anime/mal:1'), category: 'dub');
 
       await TvNativePlayer.debugHandleNativeCall(
         const MethodCall('playbackError', {
@@ -192,8 +193,8 @@ class _FakeCatalogue implements CatalogueRepository {
 
   @override
   Future<List<VideoSource>> sources(
-    String episodeUrl, {
-    String? sourceId,
+    EpisodeUrl episodeUrl, {
+    SourceId? sourceId,
     bool fast = false,
   }) {
     fastFlags.add(fast);
@@ -203,8 +204,8 @@ class _FakeCatalogue implements CatalogueRepository {
 
   @override
   Future<({List<VideoSource> sources, bool done})> polledSources(
-    String episodeUrl, {
-    String? sourceId,
+    EpisodeUrl episodeUrl, {
+    SourceId? sourceId,
   }) async => (sources: snapshot, done: true);
 
   @override
@@ -216,15 +217,15 @@ class _FakeResolver implements PlaybackResolver {
   final unplayable = <String>[];
 
   @override
-  String? resolvedSourceId(String zmEpisodeUrl, {String category = 'sub'}) {
+  SourceId? resolvedSourceId(EpisodeUrl zmEpisodeUrl, {String category = 'sub'}) {
     askedCategories.add(category);
-    return category == 'dub' ? 'fourkhdhub-dub' : 'fourkhdhub-sub';
+    return SourceId(category == 'dub' ? 'fourkhdhub-dub' : 'fourkhdhub-sub');
   }
 
   @override
   void markSourceUnplayable(
-    String zmEpisodeUrl,
-    String sourceId, {
+    EpisodeUrl zmEpisodeUrl,
+    SourceId sourceId, {
     String category = 'sub',
   }) => unplayable.add('$sourceId|$category');
 
@@ -237,14 +238,14 @@ class _FakeHealth implements SourceHealthStore {
 
   @override
   Future<void> record(
-    String id,
+    EntityId id,
     SourceOutcome outcome, {
     int? responseMs,
   }) async => records.add('$id:$outcome');
 
   @override
   Future<void> recordPlayback(
-    String id,
+    EntityId id,
     String titleKey, {
     required bool ok,
   }) async => records.add('$id:playback:$ok');

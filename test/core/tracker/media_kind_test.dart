@@ -5,6 +5,7 @@ import 'package:hutatsu/core/models/watch_status.dart';
 import 'package:hutatsu/core/tracker/simkl_service.dart';
 import 'package:hutatsu/core/tracker/tracker.dart';
 import 'package:hutatsu/core/tracker/tracker_hub.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Records the [MediaKind] it was called with, for every kind-aware method.
 class _FakeTracker extends ChangeNotifier implements Tracker {
@@ -20,7 +21,7 @@ class _FakeTracker extends ChangeNotifier implements Tracker {
   @override
   String? get viewerName => 'someone';
   @override
-  String? get viewerAvatar => null;
+  ImageUrl? get viewerAvatar => null;
   @override
   bool get autoSync => true;
   @override
@@ -33,21 +34,21 @@ class _FakeTracker extends ChangeNotifier implements Tracker {
 
   @override
   Future<void> markWatching({
-    int? malId,
+    MalId? malId,
     String? title,
-    int? tmdbId,
+    TmdbId? tmdbId,
     bool tmdbIsTv = false,
-    String? imdbId,
+    ImdbId? imdbId,
     MediaKind kind = MediaKind.anime,
   }) async {}
 
   @override
   Future<void> scrobble({
-    int? malId,
+    MalId? malId,
     String? title,
-    int? tmdbId,
+    TmdbId? tmdbId,
     bool tmdbIsTv = false,
-    String? imdbId,
+    ImdbId? imdbId,
     required int episode,
     int? season,
     int? seasonEpisode,
@@ -59,23 +60,23 @@ class _FakeTracker extends ChangeNotifier implements Tracker {
 
   @override
   Future<void> setStatus({
-    int? malId,
+    MalId? malId,
     String? title,
-    int? tmdbId,
+    TmdbId? tmdbId,
     bool tmdbIsTv = false,
-    String? imdbId,
+    ImdbId? imdbId,
     required WatchStatus status,
     MediaKind kind = MediaKind.anime,
   }) async {}
 
   @override
   Future<void> removeFromList({
-    int? malId,
+    MalId? malId,
     String? title,
-    int? tmdbId,
+    TmdbId? tmdbId,
     bool tmdbIsTv = false,
-    String? imdbId,
-    String? pinnedId,
+    ImdbId? imdbId,
+    EntityId? pinnedId,
     MediaKind kind = MediaKind.anime,
   }) async {}
 
@@ -84,24 +85,24 @@ class _FakeTracker extends ChangeNotifier implements Tracker {
 
   @override
   Future<TrackerEntry?> fetchEntry({
-    int? malId,
+    MalId? malId,
     String? title,
-    int? tmdbId,
+    TmdbId? tmdbId,
     bool tmdbIsTv = false,
-    String? imdbId,
-    String? pinnedId,
+    ImdbId? imdbId,
+    EntityId? pinnedId,
     MediaKind kind = MediaKind.anime,
     bool novel = false,
   }) async => null;
 
   @override
   Future<void> updateEntry({
-    int? malId,
+    MalId? malId,
     String? title,
-    int? tmdbId,
+    TmdbId? tmdbId,
     bool tmdbIsTv = false,
-    String? imdbId,
-    String? pinnedId,
+    ImdbId? imdbId,
+    EntityId? pinnedId,
     WatchStatus? status,
     double? score,
     int? progress,
@@ -132,7 +133,7 @@ void main() {
       final b = _FakeTracker();
       final hub = TrackerHub([a, b]);
 
-      await hub.scrobble(malId: 1, episode: 5, kind: MediaKind.manga);
+      await hub.scrobble(malId: MalId(1), episode: 5, kind: MediaKind.manga);
 
       expect(a.scrobbleKind, MediaKind.manga);
       expect(b.scrobbleKind, MediaKind.manga);
@@ -143,7 +144,7 @@ void main() {
       final a = _FakeTracker();
       final hub = TrackerHub([a]);
 
-      await hub.scrobble(malId: 1, episode: 5); // kind not passed
+      await hub.scrobble(malId: MalId(1), episode: 5); // kind not passed
 
       expect(a.scrobbleKind, MediaKind.anime);
     });
@@ -160,7 +161,7 @@ void main() {
       addTearDown(simkl.dispose);
 
       await expectLater(
-        simkl.scrobble(malId: 1, episode: 5, kind: MediaKind.manga),
+        simkl.scrobble(malId: MalId(1), episode: 5, kind: MediaKind.manga),
         completes,
       );
     });

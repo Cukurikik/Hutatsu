@@ -97,6 +97,7 @@ import 'search_screen.dart';
 import 'cubit/tracker_home_rows.dart' show releasedCount;
 import 'package:hutatsu/core/routing/app_routes.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Provides the [HomeCubit] (which owns the three browse rows + the carousel's
 /// trending source) and kicks off the first load. The view itself stays
@@ -160,7 +161,7 @@ class _HomeViewState extends State<_HomeView> {
   late final ValueNotifier<bool> _sourceCatalogueSelection;
   // Per-mode pick, loaded in initState (needs the cubit) and reloaded on
   // every mode switch — a single shared id is what made manga forget anime.
-  String? _sourceCatalogueSourceId;
+  SourceId? _sourceCatalogueSourceId;
   List<HomeSection> _sourceCatalogueSections = const [];
   bool _sourceCatalogueSelected = HomeCataloguePrefs.catalogueShown;
 
@@ -200,9 +201,9 @@ class _HomeViewState extends State<_HomeView> {
     _sourceCatalogueSelection = HomeCataloguePrefs.sourceSelection;
     _sourceCatalogueSelection.addListener(_onSourceCatalogueSelectionChanged);
     HomeCataloguePrefs.revision.addListener(_onCatalogueRevision);
-    _sourceCatalogueSourceId = HomeCataloguePrefs.sourceIdFor(
+    _sourceCatalogueSourceId = SourceId.fromNullable(HomeCataloguePrefs.sourceIdFor(
       sl<ContentModeCubit>().state,
-    );
+    ));
     _sourceCatalogueModeSubscription = sl<ContentModeCubit>().stream.listen((
       mode,
     ) {
@@ -212,7 +213,7 @@ class _HomeViewState extends State<_HomeView> {
         // fallback from the id we hand it, so handing it the other mode's id
         // would persist a fallback over this mode's real pick.
         setState(() {
-          _sourceCatalogueSourceId = HomeCataloguePrefs.sourceIdFor(mode);
+          _sourceCatalogueSourceId = SourceId.fromNullable(HomeCataloguePrefs.sourceIdFor(mode));
           _sourceCatalogueSections = const [];
         });
       }
@@ -261,9 +262,9 @@ class _HomeViewState extends State<_HomeView> {
         : null;
     Future<void> commit() async {
       if (watch != null) {
-        await sl<WatchHistory>().remove(watch.sourceId, watch.showId);
+        await sl<WatchHistory>().remove(watch.sourceId, ShowId(watch.showId));
       } else if (reading != null) {
-        await sl<ReadHistory>().remove(reading.sourceId, reading.showId);
+        await sl<ReadHistory>().remove(reading.sourceId, ShowId(reading.showId));
       }
     }
 
@@ -333,10 +334,10 @@ class _HomeViewState extends State<_HomeView> {
     }
     setState(() {
       _sourceCatalogueSelected = selected;
-      _sourceCatalogueSourceId = sourceId;
+      _sourceCatalogueSourceId = SourceId.fromNullable(sourceId);
       _sourceCatalogueSections = const [];
       if (selected && sourceId == null) {
-        _sourceCatalogueSourceId = sl<ActiveSourceCubit>().state;
+        _sourceCatalogueSourceId = SourceId(sl<ActiveSourceCubit>().state);
       }
     });
   }
@@ -358,7 +359,7 @@ class _HomeViewState extends State<_HomeView> {
     await HomeCataloguePrefs.setCatalogue(mode, kind);
   }
 
-  void _selectHomeCatalogueSource(String sourceId) {
+  void _selectHomeCatalogueSource(SourceId sourceId) {
     final mode = sl<ContentModeCubit>().state;
     if (sourceId == _sourceCatalogueSourceId &&
         sourceId == HomeCataloguePrefs.sourceIdFor(mode)) {
@@ -368,7 +369,7 @@ class _HomeViewState extends State<_HomeView> {
       _sourceCatalogueSourceId = sourceId;
       _sourceCatalogueSections = const [];
     });
-    unawaited(HomeCataloguePrefs.setSourceIdFor(mode, sourceId));
+    unawaited(HomeCataloguePrefs.setSourceIdFor(mode, EntityId(sourceId)));
   }
 
   void _setSourceCatalogueSections(List<HomeSection> sections) {
@@ -414,7 +415,7 @@ class _HomeViewState extends State<_HomeView> {
       if (updated > 0) {
         final title = context.l10n.extensionsUpdated;
         await NotificationService.instance.showMessage(
-          id: 779100,
+          id: EntityNumericId(779100),
           title: title,
           body:
               '$updated extension${updated == 1 ? '' : 's'} updated to the latest version.',
@@ -433,7 +434,7 @@ class _HomeViewState extends State<_HomeView> {
             ? Hive.box<String>(kAniyomiReposBoxName).values.toList()
             : const <String>[];
         if (repoUrls.isNotEmpty) {
-          aniCount = await sl<AniyomiManager>().checkAllUpdates(repoUrls);
+          aniCount = await sl<AniyomiManager>().checkAllUpdates((repoUrls).map(RepoUrl.new).toList());
         }
       } catch (_) {
         /* aniyomi check must never break the CS check or startup */
@@ -524,9 +525,9 @@ class _HomeViewState extends State<_HomeView> {
           if (!sl.isRegistered<PlaybackResolver>()) {
             return Future.value(<VideoSource>[]);
           }
-          return sl<PlaybackResolver>().prewarmRememberedSource(e.episodeUrl);
+          return sl<PlaybackResolver>().prewarmRememberedSource(EpisodeUrl(e.episodeUrl));
         }
-        return _repo.sources(e.episodeUrl, sourceId: e.sourceId, fast: true);
+        return _repo.sources(EpisodeUrl(e.episodeUrl), sourceId: e.sourceId, fast: true);
       }).catchError((_) => <VideoSource>[]);
     });
   }
@@ -574,8 +575,8 @@ class _HomeViewState extends State<_HomeView> {
       t == ProviderType.movie ? 'Movie' : 'Anime';
 
   Future<MediaDetail?> _detailOf(
-    String url,
-    String sourceId, {
+    WebUrl url,
+    SourceId sourceId, {
     void Function(MediaDetail partial)? onPartial,
     bool Function()? abandoned,
   }) async {
@@ -622,11 +623,11 @@ class _HomeViewState extends State<_HomeView> {
   /// Long-press info card for a Continue Watching item — adds Resume + Remove.
   void _showContinueInfo(HistoryEntry e) {
     final stub = MediaItem(
-      id: e.showId,
+      id: EntityId(e.showId),
       title: e.showTitle,
       cover: e.cover,
       coverHeaders: e.coverHeaders,
-      url: e.showUrl,
+      url: WebUrl(e.showUrl),
       type: ProviderType.anime,
       sourceId: e.sourceId,
     );
@@ -636,7 +637,7 @@ class _HomeViewState extends State<_HomeView> {
       title: e.showTitle,
       cover: e.cover,
       headers: e.coverHeaders,
-      detail: _detailOf(e.showUrl, e.sourceId),
+      detail: _detailOf(WebUrl(e.showUrl), e.sourceId),
       inMyList: _myList.contains(stub),
       playLabel: 'Resume',
       progress: e.progress,
@@ -671,7 +672,7 @@ class _HomeViewState extends State<_HomeView> {
   void _showContinueReadingInfo(ReadEntry e) {
     final showUrl = e.detailUrl;
     final stub = MediaItem(
-      id: e.showId,
+      id: EntityId(e.showId),
       title: e.title,
       cover: e.cover,
       url: showUrl,
@@ -741,7 +742,7 @@ class _HomeViewState extends State<_HomeView> {
     // Fresh play: prefer a saved per-title sub/dub choice, else the global
     // default category, else 'sub'.
     final category =
-        sl<TitlePrefsStore>().category(item.sourceId, item.url) ??
+        sl<TitlePrefsStore>().category(item.sourceId, ShowUrl(item.url)) ??
         sl<PlaybackPrefs>().defaultCategory;
     // Instant nav — the player resolves the episode list behind its loader.
     await Navigator.pushNamed<void>(context, AppRoutes.player, arguments: PlayerRouteArgs(builder: (_) => PlayerScreen(
@@ -757,8 +758,8 @@ class _HomeViewState extends State<_HomeView> {
           loadingBackdrop: item.banner,
           cover: item.cover,
           coverHeaders: item.coverHeaders,
-          showUrl: item.url,
-          downloadShowId: item.id,
+          showUrl: ShowUrl(item.url),
+          downloadShowId: ShowId(item.id),
           category: category,
           malId: item.malId,
           scrobbleTitle: item.type == ProviderType.anime ? item.title : null,
@@ -781,7 +782,7 @@ class _HomeViewState extends State<_HomeView> {
   // Handled here because this is where Home's own resume lives, so a widget
   // tap runs the very same path as tapping the card.
   static bool _widgetInitialHandled = false;
-  static String? _lastWidgetLink;
+  static WebUrl? _lastWidgetLink;
   static DateTime _lastWidgetAt = DateTime.fromMillisecondsSinceEpoch(0);
   StreamSubscription<Uri>? _widgetLinkSub;
 
@@ -809,7 +810,7 @@ class _HomeViewState extends State<_HomeView> {
         now.difference(_lastWidgetAt) < const Duration(seconds: 3)) {
       return;
     }
-    _lastWidgetLink = '$uri';
+    _lastWidgetLink = WebUrl('$uri');
     _lastWidgetAt = now;
     final source = uri.queryParameters['s'];
     final show = uri.queryParameters['id'];
@@ -827,11 +828,11 @@ class _HomeViewState extends State<_HomeView> {
     await Navigator.pushNamed<void>(context, AppRoutes.player, arguments: PlayerRouteArgs(builder: (_) => PlayerScreen(
           sourceId: e.sourceId,
           episodesResolver: () => _repo.episodes(
-            e.showUrl,
+            WebUrl(e.showUrl),
             category: e.category,
             sourceId: e.sourceId,
           ),
-          resumeEpisodeId: e.episodeId,
+          resumeEpisodeId: EpisodeId(e.episodeId),
           resumeEpisodeNumber: e.episodeNumber,
           resumePosition: e.position,
           resume: sl<ResumeStore>(),
@@ -841,7 +842,7 @@ class _HomeViewState extends State<_HomeView> {
           showTitle: e.showTitle,
           cover: e.cover,
           coverHeaders: e.coverHeaders,
-          showUrl: e.showUrl,
+          showUrl: ShowUrl(e.showUrl),
           category: e.category,
           malId: e.malId,
           scrobbleTitle: e.malId != null ? e.showTitle : null,
@@ -865,12 +866,12 @@ class _HomeViewState extends State<_HomeView> {
   /// an existing gap, not something this resume path can close on its own.
   Future<void> _resumeReading(ReadEntry e) async {
     final chapter = Episode(
-      id: e.chapterId,
+      id: EntityId(e.chapterId),
       title: e.chapterNumber != null
           ? 'Chapter ${e.chapterNumber!.toInt()}'
           : 'Chapter',
       number: e.chapterNumber,
-      url: e.chapterUrl,
+      url: WebUrl(e.chapterUrl),
     );
     await Navigator.pushNamed<void>(context, AppRoutes.reader, arguments: PageBuilderRouteArgs(builder: (_) => readerFor(e, chapter)));
     if (mounted) setState(() {});
@@ -967,10 +968,10 @@ class _HomeViewState extends State<_HomeView> {
       final sourceId = _sourceCatalogueSourceId;
       if (sourceId == null) return const SizedBox.shrink();
       return SourceSwitcher(
-        currentId: sourceId,
-        onChanged: _selectHomeCatalogueSource,
+        currentId: EntityId(sourceId),
+        onChanged: ((EntityId v) => (_selectHomeCatalogueSource)(SourceId(v))),
         trailingBuilder: (id) => SourcePickerRowActions(
-          sourceId: id,
+          sourceId: SourceId(id),
           onCloudflareSolved: (solvedId) async {
             if (!mounted || solvedId != _sourceCatalogueSourceId) return;
             await _sourceCatalogueController.refresh();
@@ -1096,7 +1097,7 @@ class _HomeViewState extends State<_HomeView> {
   /// The banner for [bannerId], with the same items and the same callbacks
   /// whichever one is showing.
   Widget _featuredBanner(
-    String bannerId,
+    BannerId bannerId,
     List<MediaItem> heroItems,
     bool isActive,
   ) {
@@ -1351,7 +1352,7 @@ class _HomeViewState extends State<_HomeView> {
     final more = BrowseMore(
       sourceId: ZmodeIds.sourceId,
       kind: 'zm_video',
-      categoryId: TmdbCatalogue.wpRowId(s.id),
+      categoryId: CategoryId(TmdbCatalogue.wpRowId(ProviderId(s.id))),
     );
     List<MediaItem> first;
     try {
@@ -1361,7 +1362,7 @@ class _HomeViewState extends State<_HomeView> {
     }
     if (!mounted) return;
     await Navigator.of(context).pushNamed<void>(AppRoutes.seeAll, arguments: SeeAllRouteArgs(title: s.name, items: first, onTap: (m) => Navigator.pushNamed<void>(context, AppRoutes.detail, arguments: DetailRouteArgs(item: m)), onLoadMore: (page) => repo.browseMore(more, page), filterKind: ZKind.movie, onSearch: (query, filters, page) => repo.streamingServicePage(
-            s.id,
+            ProviderId(s.id),
             query: query,
             filters: filters,
             page: page,
@@ -1380,11 +1381,11 @@ class _HomeViewState extends State<_HomeView> {
           onSeeAll: _openHistory,
           onResumeReading: _resumeReading,
           onLongPressReading: _showContinueReadingInfo,
-          exitingIds: {..._exitingWatch.keys, ..._exitingReading.keys},
+          exitingIds: {...(_exitingWatch.keys).map(EntityId.new), ...(_exitingReading.keys).map(EntityId.new)},
           ghostWatch: _exitingWatch.values.toList(),
           ghostReading: _exitingReading.values.toList(),
-          hiddenIds: _goneContinue,
-          pendingIds: _pendingContinue.keys.toSet(),
+          hiddenIds: (_goneContinue).map(EntityId.new).toSet(),
+          pendingIds: (_pendingContinue.keys.toSet()).map(EntityId.new).toSet(),
           onExited: _commitContinueExit,
         )
       : SliverToBoxAdapter(child: _homeRowContent(row));
@@ -1455,11 +1456,11 @@ class _HomeViewState extends State<_HomeView> {
         // Fresh prefs read, not the field: the cubit emits before our stream
         // listener refreshes the field, and handing the content a stale
         // (other-mode) id here is exactly what persisted fallbacks over picks.
-        initialSourceId: HomeCataloguePrefs.sourceIdFor(mode),
+        initialSourceId: SourceId.fromNullable(HomeCataloguePrefs.sourceIdFor(mode)),
         onSourceSelected: (sourceId) {
-          _sourceCatalogueSourceId = sourceId;
+          _sourceCatalogueSourceId = SourceId(sourceId);
           if (HomeCataloguePrefs.sourceIdFor(mode) == null) {
-            unawaited(HomeCataloguePrefs.setSourceIdFor(mode, sourceId));
+            unawaited(HomeCataloguePrefs.setSourceIdFor(mode, EntityId(sourceId)));
           }
         },
         onSectionsChanged: _setSourceCatalogueSections,
@@ -1724,11 +1725,11 @@ section.more == null
                       ? false
                       : switch (sl<ContentModeCubit>().state) {
                           ContentMode.manga => !sourceIdMatchesContentMode(
-                            activeId,
+                            SourceId(activeId),
                             ContentMode.manga,
                           ),
                           ContentMode.novel => !sourceIdMatchesContentMode(
-                            activeId,
+                            SourceId(activeId),
                             ContentMode.novel,
                           ),
                           ContentMode.anime => false,
@@ -1813,13 +1814,13 @@ section.more == null
                           onResumeReading: _resumeReading,
                           onLongPressReading: _showContinueReadingInfo,
                           exitingIds: {
-                            ..._exitingWatch.keys,
-                            ..._exitingReading.keys,
+                            ...(_exitingWatch.keys).map(EntityId.new),
+                            ...(_exitingReading.keys).map(EntityId.new),
                           },
                           ghostWatch: _exitingWatch.values.toList(),
                           ghostReading: _exitingReading.values.toList(),
-                          hiddenIds: _goneContinue,
-                          pendingIds: _pendingContinue.keys.toSet(),
+                          hiddenIds: (_goneContinue).map(EntityId.new).toSet(),
+                          pendingIds: (_pendingContinue.keys.toSet()).map(EntityId.new).toSet(),
                           onExited: _commitContinueExit,
                         ),
                         if (_sourceCatalogueSelected)
@@ -1870,11 +1871,11 @@ section.more == null
                                 : () async {
                                     if (_repo.sourceId.startsWith('mg:')) {
                                       await MangayomiCloudflare.solve(
-                                        cloudflareUrl,
+                                        WebUrl(cloudflareUrl),
                                       );
                                     } else {
                                       await MihonExtensionService.solveCloudflare(
-                                        cloudflareUrl,
+                                        WebUrl(cloudflareUrl),
                                       );
                                     }
                                     if (context.mounted) {
@@ -1950,7 +1951,7 @@ class HomeSearchAction extends StatelessWidget {
   });
 
   final bool edgeBanner;
-  final String? fixedSourceId;
+  final SourceId? fixedSourceId;
 
   @override
   Widget build(BuildContext context) {
@@ -2006,11 +2007,11 @@ class HomeSourceSwitcherSlot extends StatelessWidget {
       builder: (context, _, _) => !ZModePrefs.enabled
           ? BlocBuilder<ActiveSourceCubit, String>(
               builder: (context, id) => SourceSwitcher(
-                currentId: id,
+                currentId: EntityId(id),
                 onChanged: (newId) =>
                     context.read<ActiveSourceCubit>().setSource(newId),
                 trailingBuilder: (sourceId) => SourcePickerRowActions(
-                  sourceId: sourceId,
+                  sourceId: SourceId(sourceId),
                   onCloudflareSolved: (solvedId) async {
                     if (!context.mounted ||
                         context.read<ActiveSourceCubit>().state != solvedId) {
@@ -2073,7 +2074,7 @@ class HomeLoadedEmptyView extends StatelessWidget {
 
   /// Non-null when the active source is blocked by a Cloudflare challenge;
   /// [onSolveCloudflare] opens the visible solve WebView and reloads after.
-  final String? cloudflareUrl;
+  final CloudflareUrl? cloudflareUrl;
   final Future<void> Function()? onSolveCloudflare;
   final bool cloudflareUnsupported;
 
@@ -2363,8 +2364,8 @@ Widget readerFor(ReadEntry e, Episode chapter) {
   if (e.type == ProviderType.manga) {
     return MangaReaderScreen(
       sourceId: e.sourceId,
-      showId: e.showId,
-      showUrl: e.detailUrl,
+      showId: ShowId(e.showId),
+      showUrl: ShowUrl(e.detailUrl),
       showTitle: e.title,
       cover: e.cover,
       chapters: [chapter],
@@ -2374,8 +2375,8 @@ Widget readerFor(ReadEntry e, Episode chapter) {
   }
   return NovelReaderScreen(
     sourceId: e.sourceId,
-    showId: e.showId,
-    showUrl: e.detailUrl,
+    showId: ShowId(e.showId),
+    showUrl: ShowUrl(e.detailUrl),
     showTitle: e.title,
     cover: e.cover,
     chapters: [chapter],

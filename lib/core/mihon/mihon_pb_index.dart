@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io' show gzip;
 import 'dart:typed_data';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Decodes a Mihon `index.pb` repository index into raw extension maps shaped
 /// exactly like the objects inside `index.json`'s `extensionList.extensions` —
@@ -71,8 +72,8 @@ Map<String, dynamic> _decodeExtension(Uint8List bytes) {
   String versionName = '';
   int versionCode = 0;
   int contentWarning = 0;
-  String apkUrl = '';
-  String iconUrl = '';
+  DownloadUrl apkUrl = DownloadUrl('');
+  ImageUrl iconUrl = ImageUrl('');
   final sources = <Map<String, dynamic>>[];
   while (!r.isAtEnd) {
     final tag = r.readVarint();
@@ -96,8 +97,8 @@ Map<String, dynamic> _decodeExtension(Uint8List bytes) {
       case 3:
         if (wire == 2) {
           final res = _decodeResources(r.readLengthDelimited());
-          apkUrl = res.apk;
-          iconUrl = res.icon;
+          apkUrl = DownloadUrl(res.apk);
+          iconUrl = ImageUrl(res.icon);
         } else {
           r.skip(wire);
         }
@@ -149,16 +150,16 @@ Map<String, dynamic> _decodeExtension(Uint8List bytes) {
 /// Resources { apkUrl=1 iconUrl=2 jarUrl=501 } — we read the APK and the icon.
 ({String apk, String icon}) _decodeResources(Uint8List bytes) {
   final r = _PbReader(bytes);
-  String apkUrl = '';
-  String iconUrl = '';
+  DownloadUrl apkUrl = DownloadUrl('');
+  ImageUrl iconUrl = ImageUrl('');
   while (!r.isAtEnd) {
     final tag = r.readVarint();
     final field = tag >> 3;
     final wire = tag & 0x7;
     if (field == 1 && wire == 2) {
-      apkUrl = r.readString();
+      apkUrl = DownloadUrl(r.readString());
     } else if (field == 2 && wire == 2) {
-      iconUrl = r.readString();
+      iconUrl = ImageUrl(r.readString());
     } else {
       r.skip(wire);
     }
@@ -173,10 +174,10 @@ Map<String, dynamic> _decodeExtension(Uint8List bytes) {
 // web > 2^53, which this app never targets.)
 Map<String, dynamic> _decodeSource(Uint8List bytes) {
   final r = _PbReader(bytes);
-  int id = 0;
+  EntityNumericId id = EntityNumericId(0);
   String name = '';
   String language = '';
-  String homeUrl = '';
+  WebUrl homeUrl = WebUrl('');
   while (!r.isAtEnd) {
     final tag = r.readVarint();
     final field = tag >> 3;
@@ -184,7 +185,7 @@ Map<String, dynamic> _decodeSource(Uint8List bytes) {
     switch (field) {
       case 1:
         if (wire == 0) {
-          id = r.readVarint();
+          id = EntityNumericId(r.readVarint());
         } else {
           r.skip(wire);
         }
@@ -205,7 +206,7 @@ Map<String, dynamic> _decodeSource(Uint8List bytes) {
         break;
       case 4:
         if (wire == 2) {
-          homeUrl = r.readString();
+          homeUrl = WebUrl(r.readString());
         } else {
           r.skip(wire);
         }

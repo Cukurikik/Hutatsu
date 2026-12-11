@@ -6,6 +6,7 @@ import 'package:hive/hive.dart';
 
 import '../profiles/profile_sources.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// A single source entry inside a provider repo manifest. Matches the
 /// minimal v1 manifest schema.
@@ -22,7 +23,7 @@ class RepoSource {
   });
 
   /// Stable id used in URLs / source-switcher rows. Lowercase, no spaces.
-  final String id;
+  final EntityId id;
   final String name;
   final String version;
 
@@ -33,7 +34,7 @@ class RepoSource {
   /// Relative path to the .js file (joined against the manifest's
   /// directory at install time) or an absolute http(s) URL.
   final String file;
-  final String? logo;
+  final ImageUrl? logo;
   final bool nsfw;
 
   Map<String, dynamic> toJson() => {
@@ -48,13 +49,13 @@ class RepoSource {
   };
 
   factory RepoSource.fromJson(Map<String, dynamic> j) => RepoSource(
-    id: (j['id'] as String).trim(),
+    id: EntityId((j['id'] as String).trim()),
     name: (j['name'] as String).trim(),
     version: (j['version'] as String?) ?? '1.0.0',
     type: (j['type'] as String?) ?? 'anime',
     lang: (j['lang'] as String?) ?? 'en',
     file: (j['file'] as String).trim(),
-    logo: j['logo'] as String?,
+    logo: ImageUrl.fromNullable(j['logo'] as String?),
     nsfw: (j['nsfw'] as bool?) ?? false,
   );
 }
@@ -73,7 +74,7 @@ class ProviderRepo {
   });
 
   /// Manifest URL — `https://.../index.json` style.
-  final String url;
+  final WebUrl url;
 
   /// Display name straight from the manifest. Use [displayName] in UI
   /// — it falls back to this when no [customName] override is set.
@@ -105,7 +106,7 @@ class ProviderRepo {
   };
 
   factory ProviderRepo.fromJson(Map<String, dynamic> j) => ProviderRepo(
-    url: j['url'] as String,
+    url: WebUrl(j['url'] as String),
     name: (j['name'] as String?) ?? 'Unnamed repo',
     description: (j['description'] as String?) ?? '',
     sources: ((j['sources'] as List<dynamic>?) ?? const [])
@@ -181,7 +182,7 @@ class ProviderReposRegistry {
     return out;
   }
 
-  ProviderRepo? get(String url) {
+  ProviderRepo? get(WebUrl url) {
     final raw = _box.get(url);
     if (raw == null) return null;
     try {
@@ -191,7 +192,7 @@ class ProviderReposRegistry {
     }
   }
 
-  bool has(String url) => _box.containsKey(url);
+  bool has(WebUrl url) => _box.containsKey(url);
 
   /// Fetches the manifest at [url], parses it, persists it. Throws
   /// [ProviderRepoException] on HTTP / parse failure so the UI can show
@@ -205,7 +206,7 @@ class ProviderReposRegistry {
   /// of repos someone already has pass false so they can't hand it to whoever
   /// happens to be signed in.
   Future<ProviderRepo> fetchAndCache(
-    String url, {
+    WebUrl url, {
     String? customName,
     bool claim = true,
   }) async {
@@ -216,7 +217,7 @@ class ProviderReposRegistry {
     // Preserve any existing customName across refreshes; only the explicit
     // [customName] argument (passed at first-add or via setCustomName)
     // can change it.
-    final existing = get(trimmed);
+    final existing = get(WebUrl(trimmed));
     final resolvedCustomName = customName?.trim().isNotEmpty == true
         ? customName!.trim()
         : existing?.customName;
@@ -240,7 +241,7 @@ class ProviderReposRegistry {
       }
       final json = jsonDecode(body) as Map<String, dynamic>;
       final repo = ProviderRepo(
-        url: trimmed,
+        url: WebUrl(trimmed),
         name: (json['name'] as String?) ?? 'Unnamed repo',
         description: (json['description'] as String?) ?? '',
         sources: ((json['sources'] as List<dynamic>?) ?? const [])
@@ -275,7 +276,7 @@ class ProviderReposRegistry {
   ///
   /// With profiles, this only takes the repo off the active profile's list; the
   /// manifest is deleted once no profile has it.
-  Future<void> remove(String url) async {
+  Future<void> remove(WebUrl url) async {
     final p = profiles;
     if (p != null && !await p.removeOwner(ProfileSources.nsRepo, url)) return;
     await _box.delete(url);
@@ -284,7 +285,7 @@ class ProviderReposRegistry {
   /// Sets (or clears) the user's display-name override for [url].
   /// Pass an empty/whitespace string to clear and revert to the
   /// manifest's own name.
-  Future<void> setCustomName(String url, String? name) async {
+  Future<void> setCustomName(WebUrl url, String? name) async {
     final existing = get(url);
     if (existing == null) return;
     final trimmed = name?.trim();
@@ -305,23 +306,23 @@ class ProviderReposRegistry {
   ///
   /// e.g. manifest at `https://x/y/index.json` + file `allanime.js`
   ///   → `https://x/y/allanime.js`. Absolute http(s) `file` passes through.
-  String resolveFileUrl(ProviderRepo repo, RepoSource source) {
+  DownloadUrl resolveFileUrl(ProviderRepo repo, RepoSource source) {
     // Absolute URL → use as-is. Lets a repo point at sources hosted
     // elsewhere.
     if (source.file.startsWith('http://') ||
         source.file.startsWith('https://')) {
-      return source.file;
+      return DownloadUrl(source.file);
     }
     final uri = Uri.parse(repo.url);
     final segs = List<String>.from(uri.pathSegments);
     if (segs.isNotEmpty) segs.removeLast(); // drop `index.json`
     final dir = segs.isEmpty ? '' : '${segs.join('/')}/';
-    return uri.replace(path: '/$dir${source.file}').toString();
+    return DownloadUrl(uri.replace(path: '/$dir${source.file}').toString());
   }
 
   /// A source's optional `logo`, joined the same way [resolveFileUrl] joins
   /// `file`. Null when the manifest declares none.
-  static String? resolveLogoUrl(ProviderRepo repo, RepoSource source) {
+  static ImageUrl? resolveLogoUrl(ProviderRepo repo, RepoSource source) {
     final logo = source.logo;
     if (logo == null || logo.isEmpty) return null;
     if (logo.startsWith('http://') || logo.startsWith('https://')) return logo;
@@ -329,7 +330,7 @@ class ProviderReposRegistry {
     final segs = List<String>.from(uri.pathSegments);
     if (segs.isNotEmpty) segs.removeLast(); // drop `index.json`
     final dir = segs.isEmpty ? '' : '${segs.join('/')}/';
-    return uri.replace(path: '/$dir$logo').toString();
+    return ImageUrl(uri.replace(path: '/$dir$logo').toString());
   }
 
   Stream<BoxEvent> watch() => _box.watch();

@@ -7,6 +7,7 @@ import 'package:hutatsu/core/models/media_item.dart';
 import 'package:hutatsu/core/models/provider_info.dart';
 import 'package:hutatsu/core/playback/playback_prefs.dart';
 import 'package:hutatsu/core/ui/poster_card.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 Widget _wrap(Widget child) =>
     MaterialApp(home: Scaffold(body: Center(child: child)));
@@ -78,15 +79,15 @@ void main() {
     // It lists fields by hand, and was already dropping genres and status —
     // a re-pointed row must not quietly lose its rating too.
     const item = MediaItem(
-      id: 'a',
+      id: EntityId('a'),
       title: 'A',
-      url: 'u',
+      url: WebUrl('u'),
       type: ProviderType.anime,
-      sourceId: 's',
+      sourceId: SourceId('s'),
       score: 86,
       genres: ['Action'],
     );
-    final copy = item.copyWith(sourceId: 'other');
+    final copy = item.copyWith(sourceId: SourceId('other'));
     expect(copy.score, 86);
     expect(copy.genres, ['Action']);
   });

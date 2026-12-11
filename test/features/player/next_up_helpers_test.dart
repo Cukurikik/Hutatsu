@@ -5,13 +5,14 @@ import 'package:hutatsu/core/playback/playback_prefs.dart';
 import 'package:hutatsu/features/player/next_up_helpers.dart';
 import 'package:hutatsu/features/player/phone_playback_launch.dart';
 import 'package:hutatsu/l10n/app_localizations.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 void main() {
   group('cleanNextEpisodeTitleText', () {
     test('keeps a real episode name', () {
       const ep = Episode(
-        id: '2',
-        url: 'https://example.com/2',
+        id: EntityId('2'),
+        url: WebUrl('https://example.com/2'),
         title: 'Sapphire Berry',
         number: 2,
       );
@@ -27,15 +28,15 @@ void main() {
 
     test('drops generic and show-identical names', () {
       const generic = Episode(
-        id: '3',
-        url: 'https://example.com/3',
+        id: EntityId('3'),
+        url: WebUrl('https://example.com/3'),
         title: 'Episode 3',
         number: 3,
       );
       expect(cleanNextEpisodeTitleText(episode: generic, index: 2), '');
       const sameAsShow = Episode(
-        id: '4',
-        url: 'https://example.com/4',
+        id: EntityId('4'),
+        url: WebUrl('https://example.com/4'),
         title: 'Fool Night',
         number: 4,
       );

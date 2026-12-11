@@ -1,3 +1,4 @@
+import 'package:hutatsu/core/types/id_url_types.dart';
 /// Lifecycle of one downloaded episode/movie.
 enum DownloadStatus {
   queued, // accepted, waiting to resolve a source
@@ -101,15 +102,15 @@ class DownloadRecord {
     required this.createdAt,
   });
 
-  final String id;
-  final String sourceId;
-  final String showId;
+  final EntityId id;
+  final SourceId sourceId;
+  final ShowId showId;
   final String showTitle;
-  final String? cover;
+  final ImageUrl? cover;
   final Map<String, String>? coverHeaders;
-  final String showUrl;
-  final String episodeId;
-  final String episodeUrl;
+  final ShowUrl showUrl;
+  final EpisodeId episodeId;
+  final EpisodeUrl episodeUrl;
   final double? episodeNumber;
 
   /// Source-reported season for offline ordering; absent on older downloads.
@@ -118,7 +119,7 @@ class DownloadRecord {
 
   /// This episode's own still, when the source or TMDB had one. Falls back to
   /// [cover] in the UI; null on records saved before it was captured.
-  final String? episodeThumbnail;
+  final ImageUrl? episodeThumbnail;
   final String category; // sub/dub — kept for re-resolution + offline history
   final String quality; // requested quality label (e.g. '1080p' / 'best')
   final DownloadStatus status;
@@ -133,7 +134,7 @@ class DownloadRecord {
   final String? supersededPath;
   final String? error;
   final List<OfflineSubtitle> subtitles; // soft-sub files saved for offline use
-  final int? malId; // anime MAL id → AniList auto-scrobble on offline playback
+  final MalId? malId; // anime MAL id → AniList auto-scrobble on offline playback
   // Downloaded via the torrent engine rather than background_downloader.
   final bool isTorrent;
   final int createdAt;
@@ -214,21 +215,21 @@ class DownloadRecord {
   factory DownloadRecord.fromMap(Map raw) {
     final m = Map<String, dynamic>.from(raw);
     return DownloadRecord(
-      id: m['id'] as String,
-      sourceId: m['sourceId'] as String? ?? '',
-      showId: m['showId'] as String? ?? '',
+      id: EntityId(m['id'] as String),
+      sourceId: SourceId(m['sourceId'] as String? ?? ''),
+      showId: ShowId(m['showId'] as String? ?? ''),
       showTitle: m['showTitle'] as String? ?? '',
-      cover: m['cover'] as String?,
+      cover: ImageUrl.fromNullable(m['cover'] as String?),
       coverHeaders: (m['coverHeaders'] as Map?)?.map(
         (k, v) => MapEntry('$k', '$v'),
       ),
-      showUrl: m['showUrl'] as String? ?? '',
-      episodeId: m['episodeId'] as String? ?? '',
-      episodeUrl: m['episodeUrl'] as String? ?? '',
+      showUrl: ShowUrl(m['showUrl'] as String? ?? ''),
+      episodeId: EpisodeId(m['episodeId'] as String? ?? ''),
+      episodeUrl: EpisodeUrl(m['episodeUrl'] as String? ?? ''),
       episodeNumber: (m['episodeNumber'] as num?)?.toDouble(),
       episodeSeason: (m['episodeSeason'] as num?)?.toInt(),
       episodeTitle: m['episodeTitle'] as String? ?? '',
-      episodeThumbnail: m['episodeThumbnail'] as String?,
+      episodeThumbnail: ImageUrl.fromNullable(m['episodeThumbnail'] as String?),
       category: m['category'] as String? ?? 'sub',
       quality: m['quality'] as String? ?? 'best',
       status: _statusFromName(m['status'] as String?),
@@ -242,7 +243,7 @@ class DownloadRecord {
           .map(OfflineSubtitle.fromMap)
           .where((s) => s.path.isNotEmpty)
           .toList(),
-      malId: (m['malId'] as num?)?.toInt(),
+      malId: MalId.fromNullable((m['malId'] as num?)?.toInt()),
       isTorrent: (m['isTorrent'] as bool?) ?? false,
       createdAt: (m['createdAt'] as num?)?.toInt() ?? 0,
     );

@@ -8,6 +8,7 @@ import 'package:hutatsu/core/tracker/tracker_binding_store.dart';
 import 'package:hutatsu/core/tracker/tracker_hub.dart';
 import 'package:hutatsu/core/tv/tv_focusable.dart';
 import 'package:hutatsu/core/ui/tracker_list_sheet.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// A connected tracker that hands back a canned entry and records what a
 /// removal was actually aimed at — the thing that matters when the user has
@@ -18,7 +19,7 @@ class _FakeTracker extends ChangeNotifier implements Tracker {
   final TrackerEntry? entry;
 
   int removeCalls = 0;
-  String? removedPinnedId;
+  EntityId? removedPinnedId;
 
   @override
   String get displayName => 'AniList';
@@ -29,7 +30,7 @@ class _FakeTracker extends ChangeNotifier implements Tracker {
   @override
   String? get viewerName => 'someone';
   @override
-  String? get viewerAvatar => null;
+  ImageUrl? get viewerAvatar => null;
   @override
   bool get autoSync => true;
   @override
@@ -42,21 +43,21 @@ class _FakeTracker extends ChangeNotifier implements Tracker {
 
   @override
   Future<void> markWatching({
-    int? malId,
+    MalId? malId,
     String? title,
-    int? tmdbId,
+    TmdbId? tmdbId,
     bool tmdbIsTv = false,
-    String? imdbId,
+    ImdbId? imdbId,
     MediaKind kind = MediaKind.anime,
   }) async {}
 
   @override
   Future<void> scrobble({
-    int? malId,
+    MalId? malId,
     String? title,
-    int? tmdbId,
+    TmdbId? tmdbId,
     bool tmdbIsTv = false,
-    String? imdbId,
+    ImdbId? imdbId,
     required int episode,
     int? season,
     int? seasonEpisode,
@@ -66,23 +67,23 @@ class _FakeTracker extends ChangeNotifier implements Tracker {
 
   @override
   Future<void> setStatus({
-    int? malId,
+    MalId? malId,
     String? title,
-    int? tmdbId,
+    TmdbId? tmdbId,
     bool tmdbIsTv = false,
-    String? imdbId,
+    ImdbId? imdbId,
     required WatchStatus status,
     MediaKind kind = MediaKind.anime,
   }) async {}
 
   @override
   Future<void> removeFromList({
-    int? malId,
+    MalId? malId,
     String? title,
-    int? tmdbId,
+    TmdbId? tmdbId,
     bool tmdbIsTv = false,
-    String? imdbId,
-    String? pinnedId,
+    ImdbId? imdbId,
+    EntityId? pinnedId,
     MediaKind kind = MediaKind.anime,
   }) async {
     removeCalls++;
@@ -94,24 +95,24 @@ class _FakeTracker extends ChangeNotifier implements Tracker {
 
   @override
   Future<TrackerEntry?> fetchEntry({
-    int? malId,
+    MalId? malId,
     String? title,
-    int? tmdbId,
+    TmdbId? tmdbId,
     bool tmdbIsTv = false,
-    String? imdbId,
-    String? pinnedId,
+    ImdbId? imdbId,
+    EntityId? pinnedId,
     MediaKind kind = MediaKind.anime,
     bool novel = false,
   }) async => entry;
 
   @override
   Future<void> updateEntry({
-    int? malId,
+    MalId? malId,
     String? title,
-    int? tmdbId,
+    TmdbId? tmdbId,
     bool tmdbIsTv = false,
-    String? imdbId,
-    String? pinnedId,
+    ImdbId? imdbId,
+    EntityId? pinnedId,
     WatchStatus? status,
     double? score,
     int? progress,
@@ -141,7 +142,7 @@ class _MemoryBindingStore extends TrackerBindingStore {
   Map<String, String> get(String key) => _data[key] ?? const {};
 
   @override
-  Future<void> set(String key, String trackerName, String id) async =>
+  Future<void> set(String key, String trackerName, EntityId id) async =>
       _data.putIfAbsent(key, () => {})[trackerName] = id;
 
   @override
@@ -173,7 +174,7 @@ void main() {
           body: TrackerListSheet(
             title: 'Solo Leveling',
             isAnime: true,
-            malId: 1,
+            malId: MalId(1),
             bindingKey: bindingKey,
           ),
         ),
@@ -190,12 +191,12 @@ void main() {
         trackerName: 'AniList',
         onList: true,
         title: 'Solo Leveling',
-        url: 'https://anilist.co/anime/999',
+        url: WebUrl('https://anilist.co/anime/999'),
       ),
     );
     sl.registerSingleton<TrackerHub>(TrackerHub([fake]));
     // The user corrected the match by hand — 999 is the entry that must go.
-    await sl<TrackerBindingStore>().set(bindingKey, 'AniList', '999');
+    await sl<TrackerBindingStore>().set(bindingKey, 'AniList', EntityId('999'));
 
     await pumpSheet(tester);
 

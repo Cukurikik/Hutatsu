@@ -20,6 +20,7 @@ import 'package:hutatsu/core/zmode/zmode_source_prefs.dart';
 import 'package:hutatsu/features/detail/wrong_title_sheet.dart';
 
 import '../../support/picker_deps.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Two results with the SAME title and different covers — the case the grid
 /// exists for. A list spends its width on text that is identical twice over.
@@ -31,45 +32,45 @@ class _Src implements SourceRepository {
   @override
   noSuchMethod(Invocation i) => super.noSuchMethod(i);
   @override
-  Future<bool> ensureSourceLoaded(String sourceId) async => true;
+  Future<bool> ensureSourceLoaded(SourceId sourceId) async => true;
   @override
-  List<({String id, String name})> get pickableSources => loadedSources;
+  List<({EntityId id, String name})> get pickableSources => loadedSources;
   @override
-  List<({String id, String name})> get loadedSources => const [
-    (id: 'ani:1', name: 'AllAnime'),
+  List<({EntityId id, String name})> get loadedSources => const [
+    (id: EntityId('ani:1'), name: 'AllAnime'),
   ];
   @override
-  String baseUrlFor(String id) => 'https://example.test';
+  String baseUrlFor(SourceId id) => 'https://example.test';
   @override
-  bool hasSource(String sourceId) => true;
+  bool hasSource(SourceId sourceId) => true;
   @override
-  String displayName(String id) => 'AllAnime';
+  String displayName(SourceId id) => 'AllAnime';
   @override
   Future<List<MediaItem>> search(
     String q, {
     String category = 'sub',
-    String? sourceId,
+    SourceId? sourceId,
   }) async => results;
 }
 
-MediaItem _hit(String id) => MediaItem(
-  id: id,
+MediaItem _hit(EntityId id) => MediaItem(
+  id: EntityId(id),
   title: 'Paradise Hotel',
-  url: 'https://a/$id',
+  url: WebUrl('https://a/$id'),
   type: ProviderType.anime,
-  sourceId: 'ani:1',
+  sourceId: SourceId('ani:1'),
 );
 
 void main() {
   late Directory dir;
-  const c = ZCanonical(ZKind.anime, 'mal:5114');
+  const c = ZCanonical(ZKind.anime, EntityId('mal:5114'));
 
   late _Src src;
 
   setUp(() async {
     dir = await Directory.systemTemp.createTemp('wrongtitlegrid');
     Hive.init(dir.path);
-    await registerPickerDeps(aniyomi: [aniSource(id: 1, name: 'AllAnime')]);
+    await registerPickerDeps(aniyomi: [aniSource(id: EntityNumericId(1), name: 'AllAnime')]);
     for (final ch in const ['zangetsu/aniyomi', 'zangetsu/mihon']) {
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(
@@ -88,7 +89,7 @@ void main() {
         sources: src,
         store: store,
         prefs: prefs,
-        candidates: (_) => src.loadedSources,
+        candidates: (_) => (src.loadedSources).map((e) => (id: EntityId(e.id), name: e.name)).toList(),
       ),
     );
   });
@@ -112,7 +113,7 @@ void main() {
                 ctx,
                 canonical: c,
                 title: 'Paradise Hotel',
-                sourceId: 'ani:1',
+                sourceId: SourceId('ani:1'),
               ),
               child: const Text('go'),
             ),
@@ -135,7 +136,7 @@ void main() {
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.resetPhysicalSize);
     addTearDown(t.view.resetDevicePixelRatio);
-    src.results = [_hit('a'), _hit('b')];
+    src.results = [_hit(EntityId('a')), _hit(EntityId('b'))];
     await open(t);
 
     expect(find.byType(PosterCard), findsNWidgets(2));
@@ -151,7 +152,7 @@ void main() {
   });
 
   testWidgets('posters get the staggered reveal My List uses', (t) async {
-    src.results = [_hit('a'), _hit('b')];
+    src.results = [_hit(EntityId('a')), _hit(EntityId('b'))];
     await open(t);
 
     // Wrapped per item and keyed by index — that index is what staggers the
@@ -169,7 +170,7 @@ void main() {
     // without the wrapper the sheet opens and nothing can be selected.
     sl.unregister<AppMode>();
     sl.registerSingleton<AppMode>(const AppMode(isTv: true));
-    src.results = [_hit('a'), _hit('b')];
+    src.results = [_hit(EntityId('a')), _hit(EntityId('b'))];
     await open(t);
 
     expect(find.byType(TvFocusable), findsNWidgets(2));
@@ -187,7 +188,7 @@ void main() {
       // and the same press's KeyUp activates it — sheet flashes and closes.
       sl.unregister<AppMode>();
       sl.registerSingleton<AppMode>(const AppMode(isTv: true));
-      src.results = [_hit('a'), _hit('b')];
+      src.results = [_hit(EntityId('a')), _hit(EntityId('b'))];
 
       await t.pumpWidget(
         MaterialApp(
@@ -200,7 +201,7 @@ void main() {
                   ctx,
                   canonical: c,
                   title: 'Paradise Hotel',
-                  sourceId: 'ani:1',
+                  sourceId: SourceId('ani:1'),
                 ),
                 child: const Text('Wrong title?'),
               ),
@@ -227,7 +228,7 @@ void main() {
   );
 
   testWidgets('on phone the poster keeps its own tap', (t) async {
-    src.results = [_hit('a')];
+    src.results = [_hit(EntityId('a'))];
     await open(t);
 
     expect(find.byType(TvFocusable), findsNothing);
@@ -235,14 +236,14 @@ void main() {
   });
 
   testWidgets('only the already-pinned result is marked CURRENT', (t) async {
-    src.results = [_hit('a'), _hit('b')];
+    src.results = [_hit(EntityId('a')), _hit(EntityId('b'))];
     await t.runAsync(
       () => sl<MatchStore>().pin(
         c,
         const SourceMatch(
-          sourceId: 'ani:1',
-          showUrl: 'https://a/b',
-          showId: 'b',
+          sourceId: SourceId('ani:1'),
+          showUrl: ShowUrl('https://a/b'),
+          showId: ShowId('b'),
           showTitle: 'Paradise Hotel',
           pinned: true,
         ),
@@ -273,7 +274,7 @@ void main() {
   });
 
   testWidgets('the pre-filled query can be cleared in one tap', (t) async {
-    src.results = [_hit('a')];
+    src.results = [_hit(EntityId('a'))];
     await open(t);
 
     expect(

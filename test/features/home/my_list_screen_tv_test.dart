@@ -22,6 +22,7 @@ import 'package:hutatsu/features/home/my_list_tv_panel.dart';
 import 'package:hutatsu/features/home/tv_search/tv_glass_pill.dart';
 import 'package:hutatsu/core/tv/tv_poster_tile.dart';
 import 'package:hutatsu/core/routing/app_routes.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 // ── Minimal fakes ─────────────────────────────────────────────────────────────
 
@@ -106,7 +107,7 @@ class _FakeTracker extends ChangeNotifier implements Tracker {
   String? get viewerName => connected ? 'viewer' : null;
 
   @override
-  String? get viewerAvatar => null;
+  ImageUrl? get viewerAvatar => null;
 
   @override
   bool get autoSync => true;
@@ -195,26 +196,26 @@ Future<void> _registerHub(List<Tracker> trackers) async {
 
 void main() {
   const item1 = MediaItem(
-    id: '1',
+    id: EntityId('1'),
     title: 'Attack on Titan',
-    url: '/aot',
+    url: WebUrl('/aot'),
     type: ProviderType.anime,
-    sourceId: 'test',
+    sourceId: SourceId('test'),
   );
   const item2 = MediaItem(
-    id: '2',
+    id: EntityId('2'),
     title: 'Demon Slayer',
-    url: '/ds',
+    url: WebUrl('/ds'),
     type: ProviderType.anime,
-    sourceId: 'test',
+    sourceId: SourceId('test'),
   );
   const trackerItem = MediaItem(
-    id: 'al-99',
+    id: EntityId('al-99'),
     title: 'Jujutsu Kaisen',
-    url: '',
+    url: WebUrl(''),
     type: ProviderType.anime,
-    sourceId: '',
-    anilistId: 99,
+    sourceId: SourceId(''),
+    anilistId: AnilistId(99),
   );
 
   setUp(() async {
@@ -230,11 +231,11 @@ void main() {
     final cubit = _makeCubit([
       item1,
       const MediaItem(
-        id: 'movie:tt123',
+        id: EntityId('movie:tt123'),
         title: 'Stremio movie',
-        url: 'stremio://ref',
+        url: WebUrl('stremio://ref'),
         type: ProviderType.movie,
-        sourceId: 'stremio',
+        sourceId: SourceId('stremio'),
       ),
     ]);
     final tracker = TrackerListCubit();
@@ -484,18 +485,18 @@ void main() {
     tester,
   ) async {
     const low = MediaItem(
-      id: 'low',
+      id: EntityId('low'),
       title: 'Low Score',
-      url: '/low',
+      url: WebUrl('/low'),
       type: ProviderType.anime,
-      sourceId: 'test',
+      sourceId: SourceId('test'),
     );
     const high = MediaItem(
-      id: 'high',
+      id: EntityId('high'),
       title: 'High Score',
-      url: '/high',
+      url: WebUrl('/high'),
       type: ProviderType.anime,
-      sourceId: 'test',
+      sourceId: SourceId('test'),
     );
     final anilist = _FakeTracker(
       name: 'AniList',

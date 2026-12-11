@@ -1,5 +1,6 @@
 import 'package:equatable/equatable.dart';
 import 'package:json_annotation/json_annotation.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 part 'provider_info.g.dart';
 
@@ -20,8 +21,8 @@ enum ProviderType {
 class ProviderInfo extends Equatable {
   final String name;
   final String lang;
-  final String baseUrl;
-  final String? logo;
+  final BaseUrl baseUrl;
+  final ImageUrl? logo;
   final ProviderType type;
   final String? version;
 

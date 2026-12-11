@@ -2,6 +2,7 @@ import 'package:hive/hive.dart';
 import 'package:hutatsu/core/hive/hive_key.dart';
 import 'package:hutatsu/core/mode/content_mode.dart';
 import 'package:hutatsu/core/hive/safe_box.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// A developer announcement fetched from the app's public announcements.json.
 ///
@@ -25,7 +26,7 @@ class Announcement {
   });
 
   /// Unique, stable id. Drives "show once" — never reuse an id for new content.
-  final String id;
+  final EntityId id;
   final String title;
   final String body;
 
@@ -34,20 +35,20 @@ class Announcement {
 
   /// Optional call-to-action. [actionUrl] opens in the browser (http/https).
   final String? actionLabel;
-  final String? actionUrl;
+  final WebUrl? actionUrl;
 
   /// Publish date string from the JSON (display only).
   final String? date;
 
   /// Optional image — shown full-width in the sheet and as the list thumbnail.
-  final String? imageUrl;
+  final ImageUrl? imageUrl;
 
   /// Only for a new-episode alert (`type == 'episode'`): which show it is for,
   /// so tapping it opens that show. [mode] is the show's content mode name
   /// (`anime` / `manga` / `novel`) and [imageHeaders] the cover's request
   /// headers. Null on every announcement and push.
-  final String? sourceId;
-  final String? showUrl;
+  final SourceId? sourceId;
+  final ShowUrl? showUrl;
   final String? mode;
   final Map<String, String>? imageHeaders;
 
@@ -65,7 +66,7 @@ class Announcement {
     if (id.isEmpty || title.isEmpty) return null;
 
     String? label;
-    String? url;
+    WebUrl? url;
     final action = m['action'];
     if (action is Map) {
       final l = (action['label'] ?? '').toString().trim();
@@ -74,20 +75,20 @@ class Announcement {
       if (l.isNotEmpty &&
           (u.startsWith('http://') || u.startsWith('https://'))) {
         label = l;
-        url = u;
+        url = WebUrl(u);
       }
     }
 
     final img = (m['imageUrl'] ?? m['image'] ?? '').toString().trim();
     return Announcement(
-      id: id,
+      id: EntityId(id),
       title: title,
       body: (m['body'] ?? '').toString().trim(),
       type: (m['type'] ?? 'info').toString().trim().toLowerCase(),
       actionLabel: label,
       actionUrl: url,
       date: (m['date'] as String?)?.trim(),
-      imageUrl: img.isEmpty ? null : img,
+      imageUrl: ImageUrl.fromNullable(img.isEmpty ? null : img),
     );
   }
 
@@ -107,16 +108,16 @@ class Announcement {
   };
 
   static Announcement fromMap(Map m) => Announcement(
-    id: (m['id'] ?? '').toString(),
+    id: EntityId((m['id'] ?? '').toString()),
     title: (m['title'] ?? '').toString(),
     body: (m['body'] ?? '').toString(),
     type: (m['type'] ?? 'info').toString(),
     actionLabel: m['actionLabel'] as String?,
-    actionUrl: m['actionUrl'] as String?,
+    actionUrl: WebUrl.fromNullable(m['actionUrl'] as String?),
     date: m['date'] as String?,
-    imageUrl: m['imageUrl'] as String?,
-    sourceId: m['sourceId'] as String?,
-    showUrl: m['showUrl'] as String?,
+    imageUrl: ImageUrl.fromNullable(m['imageUrl'] as String?),
+    sourceId: SourceId.fromNullable(m['sourceId'] as String?),
+    showUrl: ShowUrl.fromNullable(m['showUrl'] as String?),
     mode: m['mode'] as String?,
     imageHeaders: m['imageHeaders'] is Map
         ? (m['imageHeaders'] as Map).map((k, v) => MapEntry('$k', '$v'))
@@ -140,22 +141,22 @@ class AnnouncementStore {
   /// a Map, so the list, the unseen count and every `whereType<Map>` here ignore
   /// it. The id is kept inside because the key may be a hash (see [_key]) and a
   /// backup has to say WHICH ids were deleted.
-  String _tombstone(String id) => hiveKey('deleted:$id');
+  String _tombstone(EntityId id) => hiveKey('deleted:$id');
 
   /// The box key for an announcement id. An id from a feed or a push can be
   /// any length, and a key over 255 bytes corrupts the whole box on a release
   /// build (see [hiveKey]). Short ids, which is all of them so far, are
   /// unchanged.
-  String _key(String id) => hiveKey(id);
+  String _key(EntityId id) => hiveKey(id);
 
   /// Whether this id was deleted by the user. A deleted notification must never
   /// come back: the feed is re-fetched every launch and a push can be recorded
   /// twice, and both go through [saveNew] / [has].
-  bool isDeleted(String id) => _box.containsKey(_tombstone(id));
+  bool isDeleted(EntityId id) => _box.containsKey(_tombstone(id));
 
   /// True when the id is stored OR was deleted — "already dealt with", which is
   /// what the feed and push code mean when they ask.
-  bool has(String id) => _box.containsKey(_key(id)) || isDeleted(id);
+  bool has(EntityId id) => _box.containsKey(_key(id)) || isDeleted(id);
 
   /// Store a newly-received announcement as unseen. No-op if already stored or
   /// deleted, so re-fetching the same feed never resurrects a dismissed one.
@@ -169,12 +170,12 @@ class AnnouncementStore {
     });
   }
 
-  Future<void> _bury(String id) =>
+  Future<void> _bury(EntityId id) =>
       _box.put(_tombstone(id), [id, DateTime.now().millisecondsSinceEpoch]);
 
   /// Deletes one notification for good (it stays deleted — see [isDeleted]).
   /// Returns what was stored so the caller can offer Undo via [putBack].
-  Future<Map?> remove(String id) async {
+  Future<Map?> remove(EntityId id) async {
     final raw = _box.get(_key(id));
     await _box.delete(_key(id));
     await _bury(id);
@@ -190,7 +191,7 @@ class AnnouncementStore {
       final id = (raw['id'] ?? k).toString();
       removed.add(Map<String, dynamic>.from(raw));
       await _box.delete(k);
-      await _bury(id);
+      await _bury(EntityId(id));
     }
     return removed;
   }
@@ -200,11 +201,11 @@ class AnnouncementStore {
   Future<void> putBack(Map raw) async {
     final id = (raw['id'] ?? '').toString();
     if (id.isEmpty) return;
-    await _box.delete(_tombstone(id));
-    await _box.put(_key(id), Map<String, dynamic>.from(raw));
+    await _box.delete(_tombstone(EntityId(id)));
+    await _box.put(_key(EntityId(id)), Map<String, dynamic>.from(raw));
   }
 
-  Future<void> markSeen(String id) async {
+  Future<void> markSeen(EntityId id) async {
     final raw = _box.get(_key(id));
     if (raw is Map && raw['seen'] != true) {
       await _box.put(_key(id), {...raw, 'seen': true});
@@ -232,7 +233,7 @@ class AnnouncementStore {
   }
 
   /// Whether a given stored announcement id is still unseen.
-  bool isUnseen(String id) {
+  bool isUnseen(EntityId id) {
     final raw = _box.get(_key(id));
     return raw is Map && raw['seen'] != true;
   }
@@ -299,31 +300,31 @@ class AnnouncementStore {
   Future<bool> restoreRow(Map row) async {
     final clean = cleanRow(row);
     final id = clean['id'] as String;
-    if (id.isEmpty || (clean['title'] as String).isEmpty || has(id)) {
+    if (id.isEmpty || (clean['title'] as String).isEmpty || has(EntityId(id))) {
       return false;
     }
-    await _box.put(_key(id), clean);
+    await _box.put(_key(EntityId(id)), clean);
     return true;
   }
 
   /// Applies a deletion made elsewhere: removes the notification if it is here,
   /// and remembers the id so it can't come back.
-  Future<void> applyDeleted(String id) async {
+  Future<void> applyDeleted(EntityId id) async {
     if (id.isEmpty || isDeleted(id)) return;
     await _box.delete(_key(id));
     await _bury(id);
   }
 
   /// Every deletion with the time it was made, for syncing.
-  List<({String id, int at})> deletions() => [
+  List<({EntityId id, int at})> deletions() => [
     for (final raw in _box.values)
       if (raw is List && raw.length >= 2 && raw.first is String)
-        (id: raw.first as String, at: (raw[1] as num?)?.toInt() ?? 0),
+        (id: EntityId(raw.first as String), at: (raw[1] as num?)?.toInt() ?? 0),
   ];
 
   /// Applies a deletion made elsewhere at [at] (keeps that time, so the two
   /// sides agree on when it happened).
-  Future<void> applyDeletedAt(String id, int at) async {
+  Future<void> applyDeletedAt(EntityId id, int at) async {
     if (id.isEmpty) return;
     await _box.delete(_key(id));
     await _box.put(_tombstone(id), [id, at]);

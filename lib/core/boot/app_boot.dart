@@ -30,6 +30,7 @@ import 'package:hutatsu/core/logging/observability.dart';
 import 'package:hutatsu/core/platform/apple_tv.dart';
 import 'package:hutatsu/core/platform/android_mpv.dart';
 import 'package:hutatsu/core/platform/trusted_certificates.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Image cache budget in MB: about 2% of the phone's RAM, kept between 80 and
 /// 200. Android only (reads /proc/meminfo); anywhere else it is the old 80.
@@ -110,7 +111,7 @@ class StoredAuthSession {
   const StoredAuthSession({required this.hadSession, this.userId});
 
   final bool hadSession;
-  final String? userId;
+  final UserId? userId;
 }
 
 /// Reads the stored Supabase session for the auth-route change check in
@@ -126,11 +127,11 @@ Future<StoredAuthSession> readStoredAuthSession({
       Environment.supabaseSessionStorageKey,
     );
     final hadSession = storedSession?.isNotEmpty ?? false;
-    String? userId;
+    UserId? userId;
     if (hadSession) {
       try {
         final stored = jsonDecode(storedSession!);
-        userId = stored['user']['id'] as String?;
+        userId = UserId.fromNullable(stored['user']['id'] as String?);
       } catch (_) {
         /* A malformed saved session must not produce a success message. */
       }
@@ -251,7 +252,7 @@ void bootHutatsu() {
       // When the probe says offline, boot stays local-only; the retry loop,
       // resume sync, and lock-status cache cover the reconnect.
       final probeHost = Uri.tryParse(Environment.vpsSyncUrl)?.host ?? '';
-      final bootOfflineFuture = probeBootOffline(host: probeHost);
+      final bootOfflineFuture = probeBootOffline(host: HostName(probeHost));
       // The Apple TV answer, captured by whichever attempt lands it — the
       // raw future may complete with an error, so it is never awaited twice.
       var appleTv = false;

@@ -65,7 +65,7 @@ class TvBackdropStage extends StatefulWidget {
   /// Builds the top-left info for a title in place of Home's
   /// [TvBackdropInfo] (another TV page with its own meta line). Null keeps
   /// Home's info block.
-  final Widget Function(MediaItem item, String? logoUrl)? infoBuilder;
+  final Widget Function(MediaItem item, ImageUrl? logoUrl)? infoBuilder;
 
   /// Drawn in the row-title band just above the rows (for example a page's
   /// own filter pills over its first row). Null leaves the band to the rows.
@@ -92,8 +92,8 @@ class _TvBackdropStageState extends State<TvBackdropStage> {
   static const double _infoTop = 30;
 
   MediaItem? _item;
-  String? _bannerUrl;
-  String? _logoUrl;
+  ImageUrl? _bannerUrl;
+  ImageUrl? _logoUrl;
   Timer? _settleTimer;
 
   @override
@@ -138,9 +138,9 @@ class _TvBackdropStageState extends State<TvBackdropStage> {
     setState(() {
       _item = item;
       _bannerUrl = null;
-      _logoUrl = sl.isRegistered<TitleLogoService>()
+      _logoUrl = ImageUrl.fromNullable(sl.isRegistered<TitleLogoService>()
           ? sl<TitleLogoService>().cachedLogoFor(item)
-          : null;
+          : null);
     });
     if (widget.active) _loadArtwork(item);
   }
@@ -160,8 +160,8 @@ class _TvBackdropStageState extends State<TvBackdropStage> {
       ]);
       if (!mounted || _item?.url != item.url) return;
       setState(() {
-        _logoUrl = results[0] ?? _logoUrl;
-        _bannerUrl = results[1];
+        _logoUrl = ImageUrl.fromNullable(results[0] ?? _logoUrl);
+        _bannerUrl = ImageUrl.fromNullable(results[1]);
       });
     } catch (_) {}
   }
@@ -210,7 +210,7 @@ class _TvBackdropStageState extends State<TvBackdropStage> {
                     ? const SizedBox.expand(key: ValueKey('tv-backdrop-none'))
                     : _TvBackdropArt(
                         key: ValueKey('tv-backdrop-$art'),
-                        url: art,
+                        url: WebUrl(art),
                         headers: item!.coverHeaders,
                         decodeHeight: memH,
                         soft: coverOnly,
@@ -357,7 +357,7 @@ class TvBackdropInfo extends StatelessWidget {
   final MediaItem item;
 
   /// The title's logo art, when known.
-  final String? logoUrl;
+  final ImageUrl? logoUrl;
 
   /// Genres, year and synopsis, loaded on demand.
   final Future<TvBackdropMeta?> meta;
@@ -561,7 +561,7 @@ class _TvBackdropArt extends StatelessWidget {
     required this.height,
   });
 
-  final String url;
+  final WebUrl url;
   final Map<String, String>? headers;
   final int decodeHeight;
   final bool soft;
@@ -580,7 +580,7 @@ class _TvBackdropArt extends StatelessWidget {
     );
     return Image(
       image: ResizeImage(
-        nativeCoverProvider(sized, headers),
+        nativeCoverProvider(WebUrl(sized), headers),
         height: soft ? _kSoftArtHeight : decodeHeight,
       ),
       fit: BoxFit.cover,

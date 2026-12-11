@@ -9,35 +9,36 @@ import 'package:hutatsu/core/models/provider_info.dart';
 import 'package:hutatsu/features/home/tv_search/tv_search_tint.dart';
 import 'package:hutatsu/features/home/tv_search_input_screen.dart';
 import 'package:hutatsu/core/tv/tv_focusable.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 const solo = MediaItem(
-  id: 'solo',
+  id: EntityId('solo'),
   title: 'Solo Leveling',
-  url: '/solo',
+  url: WebUrl('/solo'),
   type: ProviderType.anime,
-  sourceId: 'metadata',
+  sourceId: SourceId('metadata'),
 );
 const solanin = MediaItem(
-  id: 'solanin',
+  id: EntityId('solanin'),
   title: 'Solanin',
-  url: '/solanin',
+  url: WebUrl('/solanin'),
   type: ProviderType.anime,
-  sourceId: 'metadata',
+  sourceId: SourceId('metadata'),
 );
 const unrelated = MediaItem(
-  id: 'naruto',
+  id: EntityId('naruto'),
   title: 'Naruto',
-  url: '/naruto',
+  url: WebUrl('/naruto'),
   type: ProviderType.anime,
-  sourceId: 'metadata',
+  sourceId: SourceId('metadata'),
 );
 const alternative = MediaItem(
-  id: 'solo2',
+  id: EntityId('solo2'),
   title: 'Ore dake Level Up na Ken',
   englishTitle: 'Solo Leveling Season 2',
-  url: '/solo2',
+  url: WebUrl('/solo2'),
   type: ProviderType.anime,
-  sourceId: 'metadata',
+  sourceId: SourceId('metadata'),
 );
 
 void main() {
@@ -154,28 +155,28 @@ void main() {
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
       const tanya = MediaItem(
-        id: 'tanya',
+        id: EntityId('tanya'),
         title: 'Youjo Senki',
         englishTitle: 'The Saga of Tanya the Evil',
-        url: '/tanya',
+        url: WebUrl('/tanya'),
         type: ProviderType.anime,
-        sourceId: 'metadata',
-        cover: 'https://artwork.invalid/tanya-poster.jpg',
-        banner: 'https://artwork.invalid/tanya-banner.jpg',
+        sourceId: SourceId('metadata'),
+        cover: ImageUrl('https://artwork.invalid/tanya-poster.jpg'),
+        banner: ImageUrl('https://artwork.invalid/tanya-banner.jpg'),
       );
       const alias = MediaItem(
-        id: 'alias',
+        id: EntityId('alias'),
         title: 'Youjo Senki Movie',
-        url: '/movie',
+        url: WebUrl('/movie'),
         type: ProviderType.anime,
-        sourceId: 'metadata',
+        sourceId: SourceId('metadata'),
       );
       const short = MediaItem(
-        id: 'short',
+        id: EntityId('short'),
         title: 'Tanya',
-        url: '/short',
+        url: WebUrl('/short'),
         type: ProviderType.anime,
-        sourceId: 'metadata',
+        sourceId: SourceId('metadata'),
       );
       var revision = 0;
       late StateSetter update;

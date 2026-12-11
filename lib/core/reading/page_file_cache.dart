@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import '../cache/app_image_cache.dart';
 import '../download/cbz_image.dart';
 import '../platform/app_paths.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Resolves a chapter page to a real file on disk, because a region decoder
 /// needs a file descriptor and most pages do not have one.
@@ -27,9 +28,9 @@ class PageFileCache {
     Directory? dir,
     this.maxBytes = 256 * 1024 * 1024,
     Future<Uint8List?> Function(String archivePath, int index)? readCbzEntry,
-    Future<Uint8List?> Function(String channel, int sourceId, String url)?
+    Future<Uint8List?> Function(String channel, SourceNumericId sourceId, WebUrl url)?
     fetchNativeBytes,
-    Future<File?> Function(String url)? lookupCachedFile,
+    Future<File?> Function(WebUrl url)? lookupCachedFile,
   }) : _dir = dir,
        _readCbzEntry = readCbzEntry ?? readCbzArchiveEntry,
        _fetchNativeBytes = fetchNativeBytes ?? _defaultFetchNativeBytes,
@@ -39,18 +40,18 @@ class PageFileCache {
   final int maxBytes;
   final Future<Uint8List?> Function(String archivePath, int index)
   _readCbzEntry;
-  final Future<Uint8List?> Function(String channel, int sourceId, String url)
+  final Future<Uint8List?> Function(String channel, SourceNumericId sourceId, WebUrl url)
   _fetchNativeBytes;
   // Kept behind a seam like the other two native-ish paths: flutter_cache_
   // manager's default store is sqflite-backed, and sqflite has no
   // databaseFactory in a plain unit test — the failure surfaces from a
   // detached future chain a try/catch can't see, so it hangs the test
   // instead of throwing. Real callers get the real cache; tests get a fake.
-  final Future<File?> Function(String url) _lookupCachedFile;
+  final Future<File?> Function(WebUrl url) _lookupCachedFile;
 
   /// The page's bytes as a file, or null when one cannot be had.
   /// Never throws: a page that cannot be resolved just means no tiling.
-  Future<File?> fileFor(String url, Map<String, String>? headers) async {
+  Future<File?> fileFor(WebUrl url, Map<String, String>? headers) async {
     try {
       final cbz = CbzImage.tryParse(url);
       if (cbz != null) {
@@ -72,7 +73,7 @@ class PageFileCache {
         final id = int.tryParse(marker);
         if (id == null) return null;
         final channel = mihonId != null ? 'zangetsu/mihon' : 'zangetsu/aniyomi';
-        return _cacheBytes(url, () => _fetchNativeBytes(channel, id, url));
+        return _cacheBytes(url, () => _fetchNativeBytes(channel, SourceNumericId(id), url));
       }
 
       return await _lookupCachedFile(url);
@@ -136,7 +137,7 @@ class PageFileCache {
   /// Writes [fetch]'s bytes to this url's cache file, unless it's already
   /// there — a second call for the same url neither re-fetches nor rewrites.
   Future<File?> _cacheBytes(
-    String url,
+    WebUrl url,
     Future<Uint8List?> Function() fetch,
   ) async {
     final dir = await _resolveDir();
@@ -161,15 +162,15 @@ class PageFileCache {
   }
 }
 
-Future<File?> _defaultLookupCachedFile(String url) async {
+Future<File?> _defaultLookupCachedFile(WebUrl url) async {
   final info = await AppImageCache.manager.getFileFromCache(url);
   return info?.file;
 }
 
 Future<Uint8List?> _defaultFetchNativeBytes(
   String channel,
-  int sourceId,
-  String url,
+  SourceNumericId sourceId,
+  WebUrl url,
 ) async {
   try {
     return await MethodChannel(channel).invokeMethod<Uint8List>('getImage', {
@@ -185,12 +186,12 @@ Future<Uint8List?> _defaultFetchNativeBytes(
 /// same file, and keeps the url's own extension where it has a sane one —
 /// the region decoder sniffs the format either way, but a real extension
 /// helps anyone poking at the cache dir by hand.
-String _cacheFileName(String url) {
+String _cacheFileName(WebUrl url) {
   final hash = sha1.convert(utf8.encode(url)).toString();
   return '$hash${_extensionOf(url)}';
 }
 
-String _extensionOf(String url) {
+String _extensionOf(WebUrl url) {
   final withoutQuery = url.split('?').first;
   final slash = withoutQuery.lastIndexOf('/');
   final name = slash == -1

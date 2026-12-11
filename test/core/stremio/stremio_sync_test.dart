@@ -9,6 +9,7 @@ import 'package:hutatsu/core/stremio/stremio_manager.dart';
 import 'package:hutatsu/core/stremio/stremio_remote.dart';
 import 'package:hutatsu/core/stremio/stremio_sync.dart';
 import 'package:zangetsu_source_bridge/stremio.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 class Secrets implements StremioSecretStore {
   final values = <String, String>{};
@@ -111,10 +112,10 @@ void main() {
     'an interrupted account switch cannot upload the other account URLs',
     () async {
       await sync.setAccount('a');
-      await manager.install('https://addon.test/account-a-token');
+      await manager.install(WebUrl('https://addon.test/account-a-token'));
       await sync.refresh();
       await sync.setAccount('b');
-      await manager.install('https://addon.test/account-b-token');
+      await manager.install(WebUrl('https://addon.test/account-b-token'));
       await sync.refresh();
       sync.dispose();
       await secrets.write(
@@ -133,7 +134,7 @@ void main() {
   test('offline edits survive retry, and deletion propagates', () async {
     await sync.setAccount('a');
     remote.offline = true;
-    final addon = await manager.install('https://addon.test/private-token');
+    final addon = await manager.install(WebUrl('https://addon.test/private-token'));
     await sync.refresh();
     expect(manager.installations, hasLength(1));
     remote.offline = false;
@@ -149,7 +150,7 @@ void main() {
   });
   test('account switch restores isolated local configurations', () async {
     await sync.setAccount('a');
-    await manager.install('https://addon.test/account-a-token');
+    await manager.install(WebUrl('https://addon.test/account-a-token'));
     await sync.refresh();
     await sync.setAccount('b');
     expect(
@@ -158,7 +159,7 @@ void main() {
       ),
       isTrue,
     );
-    await manager.install('https://addon.test/account-b-token');
+    await manager.install(WebUrl('https://addon.test/account-b-token'));
     await sync.refresh();
     expect(jsonEncode(remote.rows['b']), isNot(contains('account-a-token')));
     await sync.setAccount(null);

@@ -14,6 +14,7 @@ import 'package:hutatsu/core/di/injector.dart';
 import 'package:hutatsu/core/environment.dart';
 import 'package:hutatsu/core/zmode/simkl_catalogue.dart';
 import 'package:hutatsu/core/zmode/zmode_ids.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Records every URL asked for and answers from [respond].
 class _Adapter implements HttpClientAdapter {
@@ -127,7 +128,7 @@ void main() {
       final adapter = _Adapter((_) => [_row(1, 11, 'A')]);
       await SimklCatalogue(
         Dio()..httpClientAdapter = adapter,
-      ).browseRow('movies/week_100', 1);
+      ).browseRow(RowId('movies/week_100'), 1);
 
       expect(adapter.asked.single.path, contains('week_500'));
     });
@@ -138,9 +139,9 @@ void main() {
       );
       final cat = SimklCatalogue(Dio()..httpClientAdapter = adapter);
 
-      final first = await cat.browseRow('movies/week_100', 1);
+      final first = await cat.browseRow(RowId('movies/week_100'), 1);
       final asked = adapter.asked.length;
-      final second = await cat.browseRow('movies/week_100', 2);
+      final second = await cat.browseRow(RowId('movies/week_100'), 2);
 
       expect(first, hasLength(30));
       expect(second, hasLength(30));
@@ -156,8 +157,8 @@ void main() {
           ),
       );
 
-      expect(await cat.browseRow('tv/week_100', 2), hasLength(10));
-      expect(await cat.browseRow('tv/week_100', 3), isEmpty);
+      expect(await cat.browseRow(RowId('tv/week_100'), 2), hasLength(10));
+      expect(await cat.browseRow(RowId('tv/week_100'), 3), isEmpty);
     });
   });
 
@@ -171,7 +172,7 @@ void main() {
 
       await cat.home();
       adapter.asked.clear();
-      await cat.detail(const ZCanonical(ZKind.movie, 'tmdb:550'));
+      await cat.detail(const ZCanonical(ZKind.movie, EntityId('tmdb:550')));
 
       expect(
         adapter.asked.any((u) => u.path == '/redirect'),
@@ -189,7 +190,7 @@ void main() {
       final cat = SimklCatalogue(Dio()..httpClientAdapter = adapter);
 
       // Cold: nothing fetched this session, e.g. opened from My List.
-      final d = await cat.detail(const ZCanonical(ZKind.movie, 'tmdb:987654'));
+      final d = await cat.detail(const ZCanonical(ZKind.movie, EntityId('tmdb:987654')));
 
       expect(d.title, 'From a library');
       expect(adapter.asked.first.path, '/redirect');
@@ -200,12 +201,12 @@ void main() {
     // Their synced list carries both ids for every entry, and a title someone
     // tracks is the one they're most likely to open. SimklService feeds these
     // in as it parses the list — this is the seam it writes through.
-    SimklCatalogue.rememberSimklId(27205, 472214);
+    SimklCatalogue.rememberSimklId(TmdbId(27205), 472214);
 
     expect(
       SimklCatalogue.simklIdFor(
         Dio()..httpClientAdapter = _Adapter((_) => throw StateError('asked!')),
-        27205,
+        TmdbId(27205),
         isTv: false,
       ),
       completion(472214),
@@ -213,14 +214,14 @@ void main() {
   });
 
   group('the params Simkl requires on every request', () {
-    RequestOptions optionsFor(String url) {
+    RequestOptions optionsFor(WebUrl url) {
       final o = RequestOptions(path: url);
       applySimklConventions(o);
       return o;
     }
 
     test('the API host gets all three plus a User-Agent', () {
-      final o = optionsFor('https://api.simkl.com/movies/550');
+      final o = optionsFor(WebUrl('https://api.simkl.com/movies/550'));
 
       expect(o.queryParameters['client_id'], Environment.simklClientId);
       expect(o.queryParameters['app-name'], Environment.simklAppName);
@@ -232,7 +233,7 @@ void main() {
       // Simkl says to send these even where no api key is needed — it is how
       // they see us in their log at all.
       final o = optionsFor(
-        'https://data.simkl.in/discover/trending/movies/week_100.json',
+        WebUrl('https://data.simkl.in/discover/trending/movies/week_100.json'),
       );
 
       expect(o.queryParameters['client_id'], Environment.simklClientId);
@@ -240,7 +241,7 @@ void main() {
     });
 
     test('everything else is left alone', () {
-      final o = optionsFor('https://api.themoviedb.org/3/movie/550');
+      final o = optionsFor(WebUrl('https://api.themoviedb.org/3/movie/550'));
 
       expect(o.queryParameters, isEmpty);
       expect(o.headers['User-Agent'], isNull);

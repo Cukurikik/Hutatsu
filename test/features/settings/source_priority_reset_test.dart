@@ -5,6 +5,7 @@ import 'package:hive/hive.dart';
 import 'package:hutatsu/core/zmode/source_order_prefs.dart';
 import 'package:hutatsu/core/zmode/zmode_ids.dart';
 import 'package:hutatsu/l10n/app_localizations_en.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 void main() {
   late Directory dir;
@@ -39,7 +40,7 @@ void main() {
 
   test('dragging saves an order; reset clears it and automatic returns',
       () async {
-    await prefs.set(ZKind.anime, ['b', 'a']);
+    await prefs.set(ZKind.anime, [EntityId('b'), EntityId('a')]);
     expect(prefs.get(ZKind.anime), ['b', 'a']);
     await prefs.clear(ZKind.anime);
     expect(prefs.get(ZKind.anime), isEmpty);
@@ -48,7 +49,7 @@ void main() {
   // If a switch ever started writing an order, one tap would silently freeze
   // the ranking forever — the user would be in manual mode without asking.
   test('switching a source off does not create a saved order', () async {
-    await prefs.setExcluded(ZKind.anime, {'a'});
+    await prefs.setExcluded(ZKind.anime, {EntityId('a')});
     expect(prefs.excluded(ZKind.anime), {'a'});
     expect(prefs.get(ZKind.anime), isEmpty);
   });
@@ -57,8 +58,8 @@ void main() {
   // off: those are separate decisions, and silently re-enabling three sources
   // someone deliberately turned off is not what "reset the order" promises.
   test('reset clears the order but leaves switched-off sources off', () async {
-    await prefs.set(ZKind.anime, ['b', 'a']);
-    await prefs.setExcluded(ZKind.anime, {'c'});
+    await prefs.set(ZKind.anime, [EntityId('b'), EntityId('a')]);
+    await prefs.setExcluded(ZKind.anime, {EntityId('c')});
     await prefs.clear(ZKind.anime);
     expect(prefs.get(ZKind.anime), isEmpty);
     expect(prefs.excluded(ZKind.anime), {'c'},

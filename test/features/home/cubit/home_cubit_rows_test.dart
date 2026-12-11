@@ -16,6 +16,7 @@ import 'package:hutatsu/core/ui/home_rows_prefs.dart';
 import 'package:hutatsu/core/zmode/metadata_provider_prefs.dart';
 import 'package:hutatsu/core/zmode/zmode_prefs.dart';
 import 'package:hutatsu/features/home/cubit/home_cubit.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 // The cubit-level promises of the home rows: the tracker library is fetched
 // alongside the provider's sections, the DEFAULT arrangement hides every
@@ -31,23 +32,23 @@ HomeLoaded _loaded(HomeCubit cubit) => cubit.state as HomeLoaded;
 HomeSection _zmSection(String title) => HomeSection(
   title: title,
   items: [_item(title)],
-  more: const BrowseMore(sourceId: 'zm', kind: 'zm_home'),
+  more: const BrowseMore(sourceId: SourceId('zm'), kind: 'zm_home'),
 );
 
 /// CloudStream-style sections — the phone drops a non-repeating first one.
 HomeSection _csSection(String title) => HomeSection(
   title: title,
   items: [_item(title)],
-  more: const BrowseMore(sourceId: 'cs:Example', kind: 'cs_mainpage'),
+  more: const BrowseMore(sourceId: SourceId('cs:Example'), kind: 'cs_mainpage'),
 );
 
 MediaItem _item(String t) => MediaItem(
-  id: t,
+  id: EntityId(t),
   title: t,
   cover: null,
-  url: 'zm://anime/mal:1',
+  url: WebUrl('zm://anime/mal:1'),
   type: ProviderType.anime,
-  sourceId: 'zm',
+  sourceId: SourceId('zm'),
 );
 
 class _StubRepo implements CatalogueRepository {
@@ -61,14 +62,14 @@ class _StubRepo implements CatalogueRepository {
   @override
   Future<List<HomeSection>> home({
     String category = 'sub',
-    String? sourceId,
+    SourceId? sourceId,
   }) async {
     homeCount++;
     return _sections;
   }
 
   @override
-  String get sourceId => 'test';
+  SourceId get sourceId => SourceId('test');
 
   @override
   noSuchMethod(Invocation i) => super.noSuchMethod(i);

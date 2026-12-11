@@ -14,6 +14,7 @@ import 'package:hutatsu/core/routing/app_routes.dart';
 import 'package:hutatsu/features/auth/auth_cubit.dart';
 import 'package:hutatsu/features/companion/companion_settings_screen.dart';
 import 'package:hutatsu/features/profiles/viewer_profile_home_screen.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 void main() {
   late Directory directory;
@@ -130,9 +131,9 @@ void main() {
     tester,
   ) async {
     final guest = await tester.runAsync(() => profiles.create('Guest'));
-    await profiles.switchTo(guest!.id);
+    await profiles.switchTo(ProfileId(guest!.id));
     await tester.runAsync(
-      () => profiles.update(guest.id, bio: 'Reading tonight'),
+      () => profiles.update(ProfileId(guest.id), bio: 'Reading tonight'),
     );
     await tester.pumpWidget(_app(auth));
     expect(find.text('Reading tonight'), findsOneWidget);
@@ -341,8 +342,8 @@ Widget _app(_TestAuthCubit auth) => BlocProvider<AuthCubit>.value(
 
 class _TestViewerProfileStore extends ViewerProfileStore {
   @override
-  Future<void> switchTo(String profileId) async {
-    active.value = profiles.firstWhere((profile) => profile.id == profileId);
+  Future<void> switchTo(ProfileId profileId) async {
+    active.value = profiles.firstWhere((profile) => profile.id == EntityId(profileId));
     revision.value++;
   }
 }
@@ -353,7 +354,7 @@ class _TestAuthCubit extends Cubit<AuthState> implements AuthCubit {
         const AuthState(
           status: AuthStatus.authenticated,
           user: AuthUser(
-            id: 'user-1',
+            id: EntityId('user-1'),
             name: 'Test user',
             email: 'test@example.com',
           ),

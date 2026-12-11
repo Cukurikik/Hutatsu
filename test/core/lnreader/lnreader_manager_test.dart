@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
 import 'package:hutatsu/core/lnreader/lnreader_extension_service.dart';
 import 'package:hutatsu/core/lnreader/lnreader_manager.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// A stand-in repo index URL — LNReader ships no built-in catalog, so
 /// `fetchIndex` always takes a URL the caller supplies (a user-added repo in
@@ -35,22 +36,22 @@ module.exports.default = {
 ''';
 
 const _metaA = LnReaderPluginMeta(
-  id: 'plugin-a',
+  id: EntityId('plugin-a'),
   name: 'Plugin A',
   site: 'https://a.test/',
   lang: 'en',
   version: '1.0.0',
-  url: 'https://cdn.test/a.js',
-  iconUrl: 'https://cdn.test/a.png',
+  url: WebUrl('https://cdn.test/a.js'),
+  iconUrl: ImageUrl('https://cdn.test/a.png'),
 );
 const _metaB = LnReaderPluginMeta(
-  id: 'plugin-b',
+  id: EntityId('plugin-b'),
   name: 'Plugin B',
   site: 'https://b.test/',
   lang: 'en',
   version: '2.0.0',
-  url: 'https://cdn.test/b.js',
-  iconUrl: 'https://cdn.test/b.png',
+  url: WebUrl('https://cdn.test/b.js'),
+  iconUrl: ImageUrl('https://cdn.test/b.png'),
 );
 
 /// A second, DIFFERENT install for `plugin-a`'s id — used by the uninstall
@@ -59,13 +60,13 @@ const _metaB = LnReaderPluginMeta(
 /// other fake plugin here, which returns `[]`) so a data call can tell the
 /// two versions apart.
 const _metaA2 = LnReaderPluginMeta(
-  id: 'plugin-a',
+  id: EntityId('plugin-a'),
   name: 'Plugin A v2',
   site: 'https://a2.test/',
   lang: 'en',
   version: '2.0.0',
-  url: 'https://cdn.test/a2.js',
-  iconUrl: 'https://cdn.test/a2.png',
+  url: WebUrl('https://cdn.test/a2.js'),
+  iconUrl: ImageUrl('https://cdn.test/a2.png'),
 );
 const _pluginJsV2 = '''
 module.exports.default = {
@@ -112,7 +113,7 @@ void main() {
   });
 
   test('fetchIndex() parses the 2-entry plugin index', () async {
-    final metas = await service.fetchIndex(_testIndexUrl);
+    final metas = await service.fetchIndex(ApiUrl(_testIndexUrl));
 
     expect(metas, hasLength(2));
     expect(metas[0].id, 'plugin-a');
@@ -136,10 +137,10 @@ void main() {
     expect(list.single.version, '1.0.0');
 
     expect(
-      service.jsFor('plugin-a'),
+      service.jsFor(EntityId('plugin-a')),
       _pluginJs('Plugin A', _metaA.site, filtersJs: _sortFiltersJs),
     );
-    expect(service.jsFor('nope'), isNull);
+    expect(service.jsFor(EntityId('nope')), isNull);
   });
 
   test('init() opens the box but does NOT build the runtime', () async {
@@ -167,8 +168,8 @@ void main() {
     await manager.init();
     await service.install(_metaA);
 
-    expect(manager.metaFor('plugin-a')?.name, 'Plugin A');
-    expect(manager.metaFor('nope'), isNull);
+    expect(manager.metaFor(PluginId('plugin-a'))?.name, 'Plugin A');
+    expect(manager.metaFor(PluginId('nope')), isNull);
   });
 
   test(
@@ -178,7 +179,7 @@ void main() {
       await service.install(_metaA);
 
       expect(manager.runtimeBuilt, isFalse);
-      final provider = manager.get('lnr:plugin-a');
+      final provider = manager.get(SourceId('lnr:plugin-a'));
       expect(manager.runtimeBuilt, isFalse);
 
       expect(provider, isNotNull);
@@ -186,13 +187,13 @@ void main() {
       expect(provider.displayName, 'Plugin A');
 
       // Cached: the same instance comes back on a second lookup.
-      expect(manager.get('lnr:plugin-a'), same(provider));
+      expect(manager.get(SourceId('lnr:plugin-a')), same(provider));
     },
   );
 
   test('get() returns null for a plugin id that was never installed', () async {
     await manager.init();
-    expect(manager.get('lnr:nope'), isNull);
+    expect(manager.get(SourceId('lnr:nope')), isNull);
   });
 
   test(
@@ -202,12 +203,12 @@ void main() {
       await service.install(_metaA);
 
       expect(manager.runtimeBuilt, isFalse);
-      await manager.ensureLoaded('plugin-a');
+      await manager.ensureLoaded(PluginId('plugin-a'));
       expect(manager.runtimeBuilt, isTrue);
 
       // Idempotent — a second call for the same plugin doesn't throw or
       // rebuild anything.
-      await manager.ensureLoaded('plugin-a');
+      await manager.ensureLoaded(PluginId('plugin-a'));
       expect(manager.runtimeBuilt, isTrue);
     },
   );
@@ -216,7 +217,7 @@ void main() {
     'ensureLoaded() throws for a plugin id that was never installed, without building the runtime',
     () async {
       await manager.init();
-      await expectLater(manager.ensureLoaded('nope'), throwsStateError);
+      await expectLater(manager.ensureLoaded(PluginId('nope')), throwsStateError);
       expect(manager.runtimeBuilt, isFalse);
     },
   );
@@ -226,7 +227,7 @@ void main() {
     await service.install(_metaA);
 
     expect(manager.runtimeBuilt, isFalse);
-    final result = await manager.callPlugin('plugin-a', 'popularNovels', [1, {}]);
+    final result = await manager.callPlugin(PluginId('plugin-a'), 'popularNovels', [1, {}]);
     expect(manager.runtimeBuilt, isTrue);
     expect(result, isEmpty);
   });
@@ -236,13 +237,13 @@ void main() {
     await service.install(_metaA);
     await service.install(_metaB);
 
-    await manager.ensureLoaded('plugin-a');
-    await manager.ensureLoaded('plugin-b');
+    await manager.ensureLoaded(PluginId('plugin-a'));
+    await manager.ensureLoaded(PluginId('plugin-b'));
 
-    expect(manager.filtersFor('plugin-a'), {
+    expect(manager.filtersFor(PluginId('plugin-a')), {
       'sort': {'type': 'Picker', 'label': 'Sort'},
     });
-    expect(manager.filtersFor('plugin-b'), <String, dynamic>{});
+    expect(manager.filtersFor(PluginId('plugin-b')), <String, dynamic>{});
   });
 
   test(
@@ -252,16 +253,16 @@ void main() {
       await manager.init();
       await service.install(_metaA);
 
-      final provider = manager.get('lnr:plugin-a'); // populates _providerCache
+      final provider = manager.get(SourceId('lnr:plugin-a')); // populates _providerCache
       expect(provider, isNotNull);
-      final firstResult = await manager.callPlugin('plugin-a', 'popularNovels', [1, {}]); // loads it
+      final firstResult = await manager.callPlugin(PluginId('plugin-a'), 'popularNovels', [1, {}]); // loads it
       expect(manager.runtimeBuilt, isTrue);
       expect(firstResult, isEmpty);
 
-      await manager.uninstall('plugin-a');
+      await manager.uninstall(PluginId('plugin-a'));
 
       expect(service.installed(), isEmpty);
-      expect(manager.get('lnr:plugin-a'), isNull);
+      expect(manager.get(SourceId('lnr:plugin-a')), isNull);
 
       // Reinstall the SAME id with DIFFERENT js, through the SAME manager/
       // runtime. If uninstall() left the old plugin id in the runtime's
@@ -271,12 +272,12 @@ void main() {
       // throw "unknown plugin" instead of returning the v2 marker.
       await service.install(_metaA2);
 
-      final provider2 = manager.get('lnr:plugin-a');
+      final provider2 = manager.get(SourceId('lnr:plugin-a'));
       expect(provider2, isNotNull);
       expect(provider2!.displayName, 'Plugin A v2');
       expect(provider2, isNot(same(provider))); // cache was actually rebuilt
 
-      final secondResult = await manager.callPlugin('plugin-a', 'popularNovels', [1, {}]);
+      final secondResult = await manager.callPlugin(PluginId('plugin-a'), 'popularNovels', [1, {}]);
       expect(secondResult, [
         {'name': 'v2-novel', 'path': '/v2'},
       ]);

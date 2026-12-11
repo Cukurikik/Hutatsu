@@ -6,19 +6,20 @@ import 'package:hutatsu/core/models/media_item.dart';
 import 'package:hutatsu/core/models/provider_info.dart';
 import 'package:hutatsu/core/zmode/zmode_ids.dart';
 import 'package:hutatsu/features/home/see_all_screen.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
-MediaItem _item(String id) => MediaItem(
-  id: id,
+MediaItem _item(EntityId id) => MediaItem(
+  id: EntityId(id),
   title: id,
   // Null cover keeps PosterCard on its placeholder — no network in tests.
   cover: null,
-  url: 'https://x.test/$id',
+  url: WebUrl('https://x.test/$id'),
   type: ProviderType.anime,
-  sourceId: 'ani:1',
+  sourceId: SourceId('ani:1'),
 );
 
 List<MediaItem> _page(int start, int count) => [
-  for (var i = start; i < start + count; i++) _item('m$i'),
+  for (var i = start; i < start + count; i++) _item(EntityId('m$i')),
 ];
 
 Widget _wrap(Widget child) => MaterialApp(home: child);
@@ -110,7 +111,7 @@ void main() {
             pagesRequested.add(page);
             if (page == 2) {
               // Overlaps page 1 by one item (m29) to exercise dedupe.
-              return [_item('m29'), ..._page(30, 20)]; // m30..m49 + dup
+              return [_item(EntityId('m29')), ..._page(30, 20)]; // m30..m49 + dup
             }
             return const []; // page 3 → end of list
           },

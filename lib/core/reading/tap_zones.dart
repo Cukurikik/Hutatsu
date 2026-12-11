@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter/painting.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// What a tap somewhere on the page does.
 enum ReaderAction {
@@ -91,9 +92,9 @@ class TapZoneLayout {
   static const String paged = 'paged';
   static const String webtoon = 'webtoon';
 
-  static const List<String> ids = [paged, webtoon];
+  static const List<EntityId> ids = [EntityId(paged), EntityId(webtoon)];
 
-  final String id;
+  final EntityId id;
   final String name;
   final List<TapZone> zones;
 
@@ -132,7 +133,7 @@ class TapZoneLayout {
   /// Parses a saved layout, falling back to the default for [id] if the stored
   /// value is missing, corrupt, or has no usable zones — a bad layout would
   /// otherwise leave the reader with a screen that does nothing at all.
-  static TapZoneLayout fromJsonString(String? raw, String id) {
+  static TapZoneLayout fromJsonString(String? raw, EntityId id) {
     if (raw == null || raw.isEmpty) return defaultFor(id);
     try {
       final map = jsonDecode(raw);
@@ -148,7 +149,7 @@ class TapZoneLayout {
     }
   }
 
-  static TapZoneLayout defaultFor(String id) => switch (id) {
+  static TapZoneLayout defaultFor(EntityId id) => switch (id) {
     webtoon => _defaultWebtoon,
     _ => _defaultPaged,
   };
@@ -157,7 +158,7 @@ class TapZoneLayout {
   /// layout every manga reader uses, and what this reader did before zones
   /// were configurable.
   static const TapZoneLayout _defaultPaged = TapZoneLayout(
-    id: paged,
+    id: EntityId(paged),
     name: 'Paged',
     zones: [
       TapZone(
@@ -178,7 +179,7 @@ class TapZoneLayout {
   /// A long strip has no pages to turn, so the top and bottom scroll instead.
   /// Tapping used to do nothing here but open the controls.
   static const TapZoneLayout _defaultWebtoon = TapZoneLayout(
-    id: webtoon,
+    id: EntityId(webtoon),
     name: 'Webtoon',
     zones: [
       TapZone(

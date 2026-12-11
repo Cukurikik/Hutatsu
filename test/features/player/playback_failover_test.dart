@@ -1,9 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/models/video_source.dart';
 import 'package:hutatsu/features/player/playback_failover.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
-VideoSource _source(String id, String quality, AudioKind kind) => VideoSource(
-  url: 'https://example.test/$id',
+VideoSource _source(EntityId id, String quality, AudioKind kind) => VideoSource(
+  url: WebUrl('https://example.test/$id'),
   quality: quality,
   container: SourceContainer.hls,
   kind: kind,
@@ -60,7 +61,7 @@ void main() {
 
   test('late mirrors are collected without dropping the first link', () async {
     var pollCount = 0;
-    final initial = [_source('first', '720p', AudioKind.sub)];
+    final initial = [_source(EntityId('first'), '720p', AudioKind.sub)];
 
     final result = await collectLatePlaybackMirrors(
       initial: initial,
@@ -68,8 +69,8 @@ void main() {
         pollCount++;
         return (
           sources: [
-            _source('first', '720p', AudioKind.sub),
-            if (pollCount > 1) _source('preferred', '1080p', AudioKind.sub),
+            _source(EntityId('first'), '720p', AudioKind.sub),
+            if (pollCount > 1) _source(EntityId('preferred'), '1080p', AudioKind.sub),
           ],
           done: pollCount > 1,
         );
@@ -85,13 +86,13 @@ void main() {
   });
 
   test('startup fallback preserves audio cut and saved quality preference', () {
-    final failed = _source('failed', '720p', AudioKind.sub);
+    final failed = _source(EntityId('failed'), '720p', AudioKind.sub);
     final fallback = pickPlaybackFallback(
       failed: failed,
       sources: [
-        _source('dub-1080', '1080p', AudioKind.dub),
-        _source('sub-480', '480p', AudioKind.sub),
-        _source('sub-720', '720p', AudioKind.sub),
+        _source(EntityId('dub-1080'), '1080p', AudioKind.dub),
+        _source(EntityId('sub-480'), '480p', AudioKind.sub),
+        _source(EntityId('sub-720'), '720p', AudioKind.sub),
       ],
       triedUrls: {failed.url},
       preferredQuality: '720p',
@@ -102,12 +103,12 @@ void main() {
   });
 
   test('unknown-audio mirrors may be used but known opposite cuts may not', () {
-    final failed = _source('failed', '720p', AudioKind.sub);
+    final failed = _source(EntityId('failed'), '720p', AudioKind.sub);
     final fallback = pickPlaybackFallback(
       failed: failed,
       sources: [
-        _source('dub', '1080p', AudioKind.dub),
-        _source('unknown', '480p', AudioKind.unknown),
+        _source(EntityId('dub'), '1080p', AudioKind.dub),
+        _source(EntityId('unknown'), '480p', AudioKind.unknown),
       ],
       triedUrls: {failed.url},
       preferredQuality: 'highest',

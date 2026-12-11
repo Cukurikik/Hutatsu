@@ -34,6 +34,7 @@ import 'download_library_widgets.dart';
 import '../home/search_screen.dart';
 import '../sources/sources_ui.dart';
 import 'package:hutatsu/core/routing/app_routes.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Poster library for saved shows, opening the existing episode controls.
 class DownloadsScreen extends StatefulWidget {
@@ -490,7 +491,7 @@ class _DownloadsScreenState extends State<DownloadsScreen>
     final shown =
         <
           ({
-            String id,
+            EntityId id,
             List<DownloadRecord> records,
             List<DownloadRecord> episodes,
           })
@@ -505,7 +506,7 @@ class _DownloadsScreenState extends State<DownloadsScreen>
           ? records
           : records.where((r) => _episodeSearchText(r).contains(q)).toList();
       if (episodes.isNotEmpty) {
-        shown.add((id: entry.key, records: records, episodes: episodes));
+        shown.add((id: EntityId(entry.key), records: records, episodes: episodes));
       }
     }
     return LayoutBuilder(
@@ -543,7 +544,7 @@ class _DownloadsScreenState extends State<DownloadsScreen>
                     return _DownloadPoster(
                       records: group.records,
                       onOpen: () => Navigator.of(context).pushNamed<void>(AppRoutes.downloadedShow, arguments: PageBuilderRouteArgs(builder: (_) => _DownloadedShowScreen(
-                            showId: group.id,
+                            showId: ShowId(group.id),
                             query: _query,
                           ))),
                       onDelete: () =>
@@ -658,7 +659,7 @@ Future<void> _confirmDeleteShow(
 
 class _DownloadedShowScreen extends StatefulWidget {
   const _DownloadedShowScreen({required this.showId, required this.query});
-  final String showId;
+  final ShowId showId;
   final String query;
 
   @override
@@ -678,7 +679,7 @@ class _DownloadedShowScreenState extends State<_DownloadedShowScreen> {
     });
   }
 
-  void _toggleSelection(String id) {
+  void _toggleSelection(EntityId id) {
     if (_busy) return;
     setState(() {
       _selecting = true;
@@ -891,8 +892,8 @@ Future<void> launchDownloadedEpisode(
   DownloadRecord record, {
   List<Episode>? episodes,
   int startIndex = 0,
-  Future<List<VideoSource>> Function(String episodeUrl)? fallbackResolveSources,
-  Future<({List<VideoSource> sources, bool done})> Function(String episodeUrl)?
+  Future<List<VideoSource>> Function(EpisodeUrl episodeUrl)? fallbackResolveSources,
+  Future<({List<VideoSource> sources, bool done})> Function(EpisodeUrl episodeUrl)?
   pollSources,
   String? playerOverride,
 }) async {
@@ -916,10 +917,10 @@ Future<void> launchDownloadedEpisode(
   );
   final selectedEpisodeUrl = queue.episodes[queue.startIndex].url;
 
-  Future<List<VideoSource>?> resolveDownloadedSources(String episodeUrl) async {
+  Future<List<VideoSource>?> resolveDownloadedSources(EpisodeUrl episodeUrl) async {
     Episode? episode;
     for (final candidate in queue.episodes) {
-      if (candidate.url == episodeUrl) {
+      if (candidate.url == WebUrl(episodeUrl)) {
         episode = candidate;
         break;
       }
@@ -930,14 +931,14 @@ Future<void> launchDownloadedEpisode(
     // has regenerated its opaque episode id or URL. Other queue entries are
     // matched against their source/show keys and stable episode metadata.
     DownloadRecord? downloaded;
-    if (episodeUrl == selectedEpisodeUrl) {
+    if (episodeUrl == EpisodeUrl(selectedEpisodeUrl)) {
       downloaded = record;
     } else {
       downloaded = await manager.finishedForEpisode(
         sourceId: record.sourceId,
         showId: record.showId,
-        episodeId: episode.id,
-        episodeUrl: episode.url,
+        episodeId: EpisodeId(episode.id),
+        episodeUrl: EpisodeUrl(episode.url),
         malId: record.malId,
         episodeNumber: episode.number,
       );
@@ -951,7 +952,7 @@ Future<void> launchDownloadedEpisode(
   // External players and TV call this resolver directly. The in-app phone
   // player checks the dedicated local callback before any progressive sweep.
   // Downloads itself intentionally has no network fallback.
-  Future<List<VideoSource>> resolveSources(String episodeUrl) async {
+  Future<List<VideoSource>> resolveSources(EpisodeUrl episodeUrl) async {
     final local = await resolveDownloadedSources(episodeUrl);
     if (local != null) return local;
     return await fallbackResolveSources?.call(episodeUrl) ?? const [];
@@ -1139,7 +1140,7 @@ class DownloadTile extends StatelessWidget {
           child: Row(
             children: [
               _TileThumb(
-                url: thumb,
+                url: WebUrl.fromNullable(thumb),
                 headers: record.coverHeaders,
                 record: record,
                 resume: resume,
@@ -1231,7 +1232,7 @@ class _TileThumb extends StatelessWidget {
     required this.onSelect,
   });
 
-  final String? url;
+  final WebUrl? url;
   final Map<String, String>? headers;
   final DownloadRecord record;
   final ResumeStore? resume;
@@ -1337,7 +1338,7 @@ class _ThumbWatchBadge extends StatelessWidget {
       builder: (context, _, _) {
         final mark = resume.get(
           record.sourceId,
-          record.showUrl,
+          ShowId(record.showUrl),
           record.episodeId,
         );
         if (mark?.finished ?? false) {
@@ -1401,7 +1402,7 @@ class _ThumbDuration extends StatelessWidget {
       valueListenable: Hive.box<Map>(ResumeStore.boxName).listenable(),
       builder: (context, _, _) {
         final total = resume
-            .get(record.sourceId, record.showUrl, record.episodeId)
+            .get(record.sourceId, ShowId(record.showUrl), record.episodeId)
             ?.duration;
         if (total == null || total.inMilliseconds <= 0) {
           return const SizedBox.shrink();
@@ -1455,7 +1456,7 @@ class _WatchMeta extends StatelessWidget {
       valueListenable: Hive.box<Map>(ResumeStore.boxName).listenable(),
       builder: (context, _, _) => _line(
         context,
-        resume.get(record.sourceId, record.showUrl, record.episodeId),
+        resume.get(record.sourceId, ShowId(record.showUrl), record.episodeId),
       ),
     );
   }

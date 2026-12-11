@@ -12,6 +12,7 @@ import 'package:get_it/get_it.dart';
 import 'package:hutatsu/core/aniyomi/aniyomi_repo.dart';
 import 'package:hutatsu/core/prefs/source_lang_prefs.dart';
 import 'package:hutatsu/features/sources/mihon_repo_tab.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 class _FakeMangaLangPrefs extends MangaLangPrefs {
   _FakeMangaLangPrefs(this._langs);
@@ -34,7 +35,7 @@ AniyomiRepoEntry _entry(String name, String lang) => AniyomiRepoEntry(
       code: 1,
       nsfw: false,
       sources: const [],
-      repoBaseUrl: 'https://repo.example.com',
+      repoBaseUrl: RepoUrl('https://repo.example.com'),
     );
 
 Widget _wrap(Widget child) => MaterialApp(home: Scaffold(body: child));
@@ -45,7 +46,7 @@ void main() {
   Future<void> pumpTab(WidgetTester tester, List<AniyomiRepoEntry> entries) async {
     await tester.pumpWidget(_wrap(
       MihonRepoTab(
-        repoUrls: const ['https://repo.example.com'],
+        repoUrls: const [RepoUrl('https://repo.example.com')],
         onRemoveRepo: (_) {},
         fetchIndexFn: (_) async => entries,
         installedPkgsFn: (_) => false,

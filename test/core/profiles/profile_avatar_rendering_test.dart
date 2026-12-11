@@ -5,6 +5,7 @@ import 'package:dio/dio.dart';
 import 'package:hutatsu/core/profiles/klipy_gif_service.dart';
 import 'package:hutatsu/core/profiles/viewer_profile.dart';
 import 'package:hutatsu/core/profiles/viewer_profile_avatar.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 void main() {
   testWidgets('decodes GIF avatars at their physical display size', (
@@ -16,8 +17,8 @@ void main() {
         child: const Directionality(
           textDirection: TextDirection.ltr,
           child: ProfileAvatarFace(
-            profile: ViewerProfile(id: 'test', name: 'Test'),
-            photoUrl: 'https://cdn.example/avatar.gif?version=1',
+            profile: ViewerProfile(id: EntityId('test'), name: 'Test'),
+            photoUrl: ImageUrl('https://cdn.example/avatar.gif?version=1'),
             iconSize: 24,
             photoDiameter: 48,
           ),
@@ -41,8 +42,8 @@ void main() {
         child: const Directionality(
           textDirection: TextDirection.ltr,
           child: ProfileAvatarFace(
-            profile: ViewerProfile(id: 'test', name: 'Test'),
-            photoUrl: 'https://cdn.example/avatar.jpg',
+            profile: ViewerProfile(id: EntityId('test'), name: 'Test'),
+            photoUrl: ImageUrl('https://cdn.example/avatar.jpg'),
             iconSize: 24,
             photoDiameter: 48,
           ),
@@ -66,11 +67,11 @@ void main() {
         home: Scaffold(
           body: ProfileAvatarFace(
             profile: const ViewerProfile(
-              id: 'test',
+              id: EntityId('test'),
               name: 'Test',
-              photoUrl: 'klipy:zoro-wave',
+              photoUrl: ImageUrl('klipy:zoro-wave'),
             ),
-            photoUrl: 'klipy:zoro-wave',
+            photoUrl: ImageUrl('klipy:zoro-wave'),
             iconSize: 24,
             photoDiameter: 48,
             klipyGifService: service,
@@ -98,8 +99,8 @@ void main() {
       const MaterialApp(
         home: Scaffold(
           body: ProfileAvatarFace(
-            profile: ViewerProfile(id: 'test', name: 'Test', photoUrl: url),
-            photoUrl: url,
+            profile: ViewerProfile(id: EntityId('test'), name: 'Test', photoUrl: ImageUrl(url)),
+            photoUrl: ImageUrl(url),
             iconSize: 24,
             photoDiameter: 48,
           ),
@@ -118,11 +119,11 @@ class _KlipyAvatarUrlService extends KlipyGifService {
   _KlipyAvatarUrlService()
     : super(
         Dio(),
-        baseUrl: 'https://sync.zangetsu.online/klipy/v1',
+        baseUrl: BaseUrl('https://sync.zangetsu.online/klipy/v1'),
         accessToken: () => 'test-access-token',
       );
 
   @override
-  Future<String?> avatarUrlForSlug(String slug) async =>
+  Future<String?> avatarUrlForSlug(SlugId slug) async =>
       slug == 'zoro-wave' ? 'https://static.klipy.com/zoro-avatar.gif' : null;
 }

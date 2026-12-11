@@ -1,5 +1,6 @@
 import 'package:supabase_flutter/supabase_flutter.dart'
     show PostgrestClient, PostgrestException;
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 class ProfileLockException implements Exception {
   const ProfileLockException(this.code, {this.retryAfter});
@@ -33,7 +34,7 @@ class ProfileLockException implements Exception {
 abstract interface class ProfileLockRemote {
   Future<Map<String, dynamic>> request(
     String action, {
-    String? profileId,
+    ProfileId? profileId,
     String? pin,
     String? newPin,
     String? secret,
@@ -48,7 +49,7 @@ class PostgrestProfileLockRemote implements ProfileLockRemote {
   @override
   Future<Map<String, dynamic>> request(
     String action, {
-    String? profileId,
+    ProfileId? profileId,
     String? pin,
     String? newPin,
     String? secret,

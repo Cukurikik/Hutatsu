@@ -11,6 +11,7 @@ import '../profiles/profile_scope.dart';
 import '../supabase/cloud_postgrest.dart';
 import '../supabase/supabase_service.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// One user-made category ("Persona", "Gym"). [id] is stable and never shown —
 /// renaming changes [name] only, so assignments survive a rename.
@@ -22,7 +23,7 @@ class ListCategory {
     this.kind,
   });
 
-  final String id;
+  final EntityId id;
   final String name;
   final int position;
 
@@ -54,7 +55,7 @@ class ListCategory {
     }
     final kind = raw['kind'];
     return ListCategory(
-      id: id,
+      id: EntityId(id),
       name: name,
       position: (raw['position'] as num?)?.toInt() ?? 0,
       kind: kind is String && kind.isNotEmpty ? kind : null,
@@ -90,7 +91,7 @@ class CategoryRemote {
 
   Future<List<Map<String, dynamic>>> categoriesFor(
     String uid, {
-    String? profileId,
+    ProfileId? profileId,
   }) async {
     final table = profileId == null
         ? 'list_categories'
@@ -103,7 +104,7 @@ class CategoryRemote {
 
   Future<List<Map<String, dynamic>>> assignmentsFor(
     String uid, {
-    String? profileId,
+    ProfileId? profileId,
   }) async {
     final table = profileId == null
         ? 'mylist_categories'
@@ -122,7 +123,7 @@ class CategoryRemote {
       )
       .upsert(row);
 
-  Future<void> deleteCategory(String uid, String id, {String? profileId}) =>
+  Future<void> deleteCategory(String uid, EntityId id, {ProfileId? profileId}) =>
       _cloud
           .from(
             profileId == null ? 'list_categories' : 'profile_list_categories',
@@ -144,10 +145,10 @@ class CategoryRemote {
 
   Future<void> removeAssignment(
     String uid,
-    String sourceId,
-    String itemId,
-    String categoryId, {
-    String? profileId,
+    SourceId sourceId,
+    ItemId itemId,
+    CategoryId categoryId, {
+    ProfileId? profileId,
   }) => _cloud
       .from(
         profileId == null ? 'mylist_categories' : 'profile_mylist_categories',
@@ -188,17 +189,17 @@ class CategoryStore {
   final String? Function()? _currentUserId;
   final String? Function()? _currentProfileId;
   final String _backendNamespace;
-  String get _profileId => _currentProfileId?.call() ?? kDefaultProfileId;
+  ProfileId get _profileId => ProfileId(_currentProfileId?.call() ?? kDefaultProfileId);
 
   /// Scope of the current category reads, including derived UI caches.
-  String get profileId => _profileId;
-  String? _remoteProfileId(String id) => id == kDefaultProfileId ? null : id;
+  ProfileId get profileId => _profileId;
+  ProfileId? _remoteProfileId(EntityId id) => ProfileId.fromNullable(id == EntityId(kDefaultProfileId) ? null : id);
 
   static const String boxName = 'list_categories';
   static const String _catsKey = '__categories__';
-  String _categoriesKey([String? profileId]) =>
+  String _categoriesKey([ProfileId? profileId]) =>
       profileScopedKey(profileId ?? _profileId, _catsKey);
-  String _metaKey([String? profileId]) => profileScopedKey(
+  String _metaKey([ProfileId? profileId]) => profileScopedKey(
     profileId ?? _profileId,
     _backendNamespace.isEmpty
         ? _syncMetaKey
@@ -248,7 +249,7 @@ class CategoryStore {
   /// In display order. Ties fall back to name so the order is never arbitrary.
   List<ListCategory> all() => _allFor(_profileId);
 
-  List<ListCategory> _allFor(String profileId) {
+  List<ListCategory> _allFor(ProfileId profileId) {
     final raw = _box.get(_categoriesKey(profileId));
     if (raw is! List) return const [];
     final out = raw.map(ListCategory.fromMap).whereType<ListCategory>().toList()
@@ -261,7 +262,7 @@ class CategoryStore {
     return out;
   }
 
-  Future<void> _writeAll(List<ListCategory> cats, [String? profileId]) async {
+  Future<void> _writeAll(List<ListCategory> cats, [ProfileId? profileId]) async {
     await _box.put(_categoriesKey(profileId), [
       for (final c in cats) c.toMap(),
     ]);
@@ -282,7 +283,7 @@ class CategoryStore {
     final cat = ListCategory(
       // A real UUID, because the cloud column is one — an id shaped any other
       // way would need a mapping table to sync.
-      id: _uuidV4(),
+      id: EntityId(_uuidV4()),
       name: trimmed,
       position: cats.isEmpty ? 0 : cats.last.position + 1,
       kind: kind,
@@ -301,7 +302,7 @@ class CategoryStore {
   }
 
   /// Renames in place. Assignments are keyed by id, so they all survive.
-  Future<bool> rename(String id, String name) async {
+  Future<bool> rename(EntityId id, String name) async {
     final trimmed = name.trim();
     if (trimmed.isEmpty) return false;
     final profileId = _profileId;
@@ -338,7 +339,7 @@ class CategoryStore {
 
   /// Removes the category and every assignment to it. Titles are untouched —
   /// deleting a category loses the label, never anything from the list.
-  Future<void> delete(String id) async {
+  Future<void> delete(EntityId id) async {
     final profileId = _profileId;
     await _writeAll(
       _allFor(profileId).where((c) => c.id != id).toList(),
@@ -360,12 +361,12 @@ class CategoryStore {
     // The cloud cascades the assignments itself (foreign key on delete).
     _push(
       (r, uid) =>
-          r.deleteCategory(uid, id, profileId: _remoteProfileId(profileId)),
+          r.deleteCategory(uid, id, profileId: ProfileId.fromNullable(_remoteProfileId(EntityId(profileId)))),
     );
   }
 
   /// Persists a new order. [orderedIds] is the full list, first to last.
-  Future<void> reorder(List<String> orderedIds) async {
+  Future<void> reorder(List<EntityId> orderedIds) async {
     final profileId = _profileId;
     final byId = {for (final c in _allFor(profileId)) c.id: c};
     final out = <ListCategory>[];
@@ -410,12 +411,12 @@ class CategoryStore {
   /// Category ids this title belongs to.
   Set<String> categoriesOf(MediaItem m) => _idsFor(keyOf(m));
 
-  bool isIn(MediaItem m, String categoryId) =>
+  bool isIn(MediaItem m, CategoryId categoryId) =>
       _idsFor(keyOf(m)).contains(categoryId);
 
   Future<void> setMembership(
     MediaItem m,
-    String categoryId,
+    CategoryId categoryId,
     bool member,
   ) async {
     final profileId = _profileId;
@@ -440,9 +441,9 @@ class CategoryStore {
           : r.removeAssignment(
               uid,
               m.sourceId,
-              m.id,
+              ItemId(m.id),
               categoryId,
-              profileId: _remoteProfileId(profileId),
+              profileId: ProfileId.fromNullable(_remoteProfileId(EntityId(profileId))),
             ),
     );
   }
@@ -474,11 +475,11 @@ class CategoryStore {
     try {
       catRows = await r.categoriesFor(
         uid,
-        profileId: _remoteProfileId(profileId),
+        profileId: ProfileId.fromNullable(_remoteProfileId(EntityId(profileId))),
       );
       linkRows = await r.assignmentsFor(
         uid,
-        profileId: _remoteProfileId(profileId),
+        profileId: ProfileId.fromNullable(_remoteProfileId(EntityId(profileId))),
       );
     } catch (e) {
       ErrorReporting.debug('[categories] cloud pull failed: $e');
@@ -492,7 +493,7 @@ class CategoryStore {
       if (id is! String || name is! String) continue;
       cats.add(
         ListCategory(
-          id: id,
+          id: EntityId(id),
           name: name,
           position: (row['position'] as num?)?.toInt() ?? 0,
           kind: localKinds[id],
@@ -577,7 +578,7 @@ class CategoryStore {
     revision.value++;
   }
 
-  void _markPulled(String profileId) {
+  void _markPulled(ProfileId profileId) {
     if (Hive.isBoxOpen(syncMetaBox)) {
       Hive.box(
         syncMetaBox,
@@ -590,7 +591,7 @@ class CategoryStore {
   bool _sameAsLocal(
     List<ListCategory> cats,
     Map<String, Set<String>> byKey,
-    String profileId,
+    ProfileId profileId,
   ) {
     final local = _allFor(profileId);
     if (local.length != cats.length) return false;
@@ -607,7 +608,7 @@ class CategoryStore {
 
   /// How many titles are in a category, counted from the assignments so an
   /// empty category honestly reads 0.
-  int countIn(String categoryId) {
+  int countIn(CategoryId categoryId) {
     var n = 0;
     final profileId = _profileId;
     for (final key in _box.keys) {

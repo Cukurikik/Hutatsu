@@ -3,6 +3,7 @@ import '../models/media_detail.dart';
 import '../models/media_item.dart';
 import 'metadata_filters.dart';
 import 'zmode_ids.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// What a movie/TV metadata provider has to answer, so TMDB and Simkl are
 /// interchangeable behind [MetadataRepository]. The anime twin is
@@ -16,7 +17,7 @@ abstract interface class VideoCatalogue {
   /// One home row's next page — the movie/TV twin of
   /// [AnimeCatalogue.browseRow]. Same contract: 1-based, page 1 is [home]'s
   /// output, empty means stop.
-  Future<List<MediaItem>> browseRow(String rowId, int page);
+  Future<List<MediaItem>> browseRow(RowId rowId, int page);
   Future<List<MediaItem>> search(String q);
 
   /// Movie/TV twin of [AnimeCatalogue.searchFiltered]. Simkl ignores filter

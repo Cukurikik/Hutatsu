@@ -1,10 +1,11 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/playback/subtitle_language.dart';
 import 'package:hutatsu/core/models/video_source.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 Language _lang(String iso1) => languageByPref(iso1)!;
 Subtitle _sub(String lang, [String? label]) =>
-    Subtitle(url: 'u', lang: lang, label: label);
+    Subtitle(url: WebUrl('u'), lang: lang, label: label);
 
 void main() {
   group('matchesSourceLang — broadened', () {

@@ -1,6 +1,7 @@
 import '../models/media_item.dart';
 import '../models/provider_info.dart';
 import '../zmode/zmode_ids.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// The metadata identity of a tracker stub, or null when it has none.
 ///
@@ -16,11 +17,11 @@ ZCanonical? trackerCanonical(MediaItem stub) {
       ProviderType.manga => ZKind.manga,
       ProviderType.novel => ZKind.novel,
       _ => ZKind.anime,
-    }, 'mal:$mal');
+    }, EntityId('mal:$mal'));
   }
   final tmdb = stub.tmdbId;
   if (tmdb != null) {
-    return ZCanonical(stub.tmdbIsTv ? ZKind.tv : ZKind.movie, 'tmdb:$tmdb');
+    return ZCanonical(stub.tmdbIsTv ? ZKind.tv : ZKind.movie, EntityId('tmdb:$tmdb'));
   }
   // AniList's own id, for the many entries with no MAL id — the catalogue
   // already resolves `al:` (it keys its own browse rows that way when idMal is
@@ -31,7 +32,7 @@ ZCanonical? trackerCanonical(MediaItem stub) {
       ProviderType.manga => ZKind.manga,
       ProviderType.novel => ZKind.novel,
       _ => ZKind.anime,
-    }, 'al:$al');
+    }, EntityId('al:$al'));
   }
   return null;
 }
@@ -42,7 +43,7 @@ ZCanonical? trackerCanonical(MediaItem stub) {
 /// them in the url (`zm://anime/mal:123`) or the item id (`mal:123`). Used
 /// when adding/removing on a tracker so we never ask [SourceRepository] to
 /// load the `zm` pseudo-provider.
-({int? malId, int? anilistId, int? tmdbId, bool tmdbIsTv}) trackerIdsFromItem(
+({MalId? malId, AnilistId? anilistId, TmdbId? tmdbId, bool tmdbIsTv}) trackerIdsFromItem(
   MediaItem item,
 ) {
   var mal = item.malId;
@@ -54,11 +55,11 @@ ZCanonical? trackerCanonical(MediaItem stub) {
   final raw = z?.id ?? (item.sourceId == ZmodeIds.sourceId ? item.id : null);
   if (raw != null) {
     if (raw.startsWith('mal:')) {
-      mal ??= int.tryParse(raw.substring(4));
+      mal ??= MalId.fromNullable(int.tryParse(raw.substring(4)));
     } else if (raw.startsWith('al:')) {
-      al ??= int.tryParse(raw.substring(3));
+      al ??= AnilistId.fromNullable(int.tryParse(raw.substring(3)));
     } else if (raw.startsWith('tmdb:')) {
-      tmdb ??= int.tryParse(raw.substring(5));
+      tmdb ??= TmdbId.fromNullable(int.tryParse(raw.substring(5)));
     }
     if (z != null) isTv = z.kind == ZKind.tv;
   }
@@ -76,7 +77,7 @@ MediaItem? playableTrackerItem(MediaItem stub, {String? savedFrom}) {
     title: stub.title,
     englishTitle: stub.englishTitle,
     cover: stub.cover,
-    url: ZmodeIds.showUrl(c),
+    url: WebUrl(ZmodeIds.showUrl(c)),
     type: stub.type,
     sourceId: ZmodeIds.sourceId,
     malId: stub.malId,

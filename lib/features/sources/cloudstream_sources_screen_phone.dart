@@ -83,13 +83,13 @@ class _CsUpdatesTab extends StatelessWidget {
         items: [
           for (final g in manager.repoGroups)
             if (g.url.isNotEmpty)
-              for (final u in manager.updatesFor(g.url))
+              for (final u in manager.updatesFor(RepoUrl(g.url)))
                 SourceUpdateItem(
-                  id: '${g.url}|${u.internalName}',
+                  id: EntityId('${g.url}|${u.internalName}'),
                   name: u.name,
                   detail: 'v${u.installedVersion} → v${u.onlineVersion}',
                   group: g.name.isNotEmpty ? g.name : null,
-                  apply: () => manager.updatePlugin(u, repoUrl: g.url),
+                  apply: () => manager.updatePlugin(u, repoUrl: RepoUrl(g.url)),
                 ),
         ],
       ),
@@ -136,7 +136,7 @@ class _CsInstalledTab extends StatelessWidget {
             builder: (context, activeId) => Column(
               children: [
                 for (final group in installedGroups)
-                  _CsScreenInstalledGroup(group: group, activeId: activeId),
+                  _CsScreenInstalledGroup(group: group, activeId: EntityId(activeId)),
               ],
             ),
           ),
@@ -193,7 +193,7 @@ class _CsReposTab extends StatelessWidget {
                 for (final group in groups)
                   _CsScreenRepoSection(
                     group: group,
-                    activeId: activeId,
+                    activeId: EntityId(activeId),
                     searching: searching,
                   ),
               ],
@@ -219,7 +219,7 @@ Future<void> _showAddCsRepoDialog(BuildContext context) async {
   if (!context.mounted) return;
   final messenger = ScaffoldMessenger.of(context);
   try {
-    final count = await sl<CloudStreamManager>().addRepo(url);
+    final count = await sl<CloudStreamManager>().addRepo(WebUrl(url));
     // Re-read after the await: the locale may have changed meanwhile.
     if (context.mounted) {
       l10n = context.l10n;
@@ -264,7 +264,7 @@ class _CsScreenInstalledGroup extends StatefulWidget {
   const _CsScreenInstalledGroup({required this.group, required this.activeId});
 
   final CsRepoGroup group;
-  final String activeId;
+  final EntityId activeId;
 
   @override
   State<_CsScreenInstalledGroup> createState() =>
@@ -371,7 +371,7 @@ class _CsScreenSourceRow extends StatefulWidget {
   });
 
   final CloudStreamProvider source;
-  final String activeId;
+  final EntityId activeId;
   final CsRepoGroup group;
 
   @override
@@ -391,12 +391,12 @@ class _CsScreenSourceRowState extends State<_CsScreenSourceRow> {
         CsPluginMeta(
           internalName: internalName,
           name: source.displayName,
-          url: '',
+          url: WebUrl(''),
           version: 0,
         );
     setState(() => _removing = true);
     try {
-      await _uninstallCsPlugin(context, plugin, widget.group.url);
+      await _uninstallCsPlugin(context, plugin, RepoUrl(widget.group.url));
     } finally {
       if (mounted) setState(() => _removing = false);
     }
@@ -407,7 +407,7 @@ class _CsScreenSourceRowState extends State<_CsScreenSourceRow> {
     final source = widget.source;
     final manager = sl<CloudStreamManager>();
     final enabled = manager.isEnabled(source.sourceId);
-    final active = source.sourceId == widget.activeId;
+    final active = source.sourceId == SourceId(widget.activeId);
     final nameColor = !enabled
         ? AppColors.textSecondary
         : active
@@ -415,7 +415,7 @@ class _CsScreenSourceRowState extends State<_CsScreenSourceRow> {
         : AppColors.textPrimary;
     return InkWell(
       onTap: () {
-        context.read<ActiveSourceCubit>().setSource(source.sourceId);
+        context.read<ActiveSourceCubit>().setSource(EntityId(source.sourceId));
         ScaffoldMessenger.of(context)
           ..clearSnackBars()
           ..showSnackBar(
@@ -487,7 +487,7 @@ class _CsScreenSourceRowState extends State<_CsScreenSourceRow> {
 Future<void> _uninstallCsPlugin(
   BuildContext context,
   CsPluginMeta plugin,
-  String repoUrl,
+  RepoUrl repoUrl,
 ) async {
   final messenger = ScaffoldMessenger.of(context);
   // Re-read after awaits below: the locale may have changed meanwhile.
@@ -649,7 +649,7 @@ class _CsScreenRepoSection extends StatefulWidget {
   });
 
   final CsRepoGroup group;
-  final String activeId;
+  final EntityId activeId;
 
   /// True while a search query is active: the section stays expanded so the
   /// matches are visible, and the lazy catalog fetch is skipped (the filtered
@@ -695,7 +695,7 @@ class _CsScreenRepoSectionState extends State<_CsScreenRepoSection> {
       CsPluginMeta(
         internalName: (s.sourcePlugin ?? s.name).split('@').first,
         name: s.displayName,
-        url: '',
+        url: WebUrl(''),
         version: 0,
       ),
   ];
@@ -706,7 +706,7 @@ class _CsScreenRepoSectionState extends State<_CsScreenRepoSection> {
     final isOther = group.url.isEmpty;
     final updates = isOther
         ? const <CsUpdate>[]
-        : manager.updatesFor(group.url);
+        : manager.updatesFor(RepoUrl(group.url));
     final catalog = isOther ? _otherCatalog : group.catalog;
     final installedCount = isOther
         ? group.sources.length
@@ -714,7 +714,7 @@ class _CsScreenRepoSectionState extends State<_CsScreenRepoSection> {
               .where(
                 (p) => manager.isPluginInstalled(
                   p.internalName,
-                  repoUrl: group.url,
+                  repoUrl: RepoUrl(group.url),
                 ),
               )
               .length;
@@ -921,16 +921,16 @@ class _CsScreenRepoSectionState extends State<_CsScreenRepoSection> {
                                       '${group.url}|${plugin.internalName}',
                                     ),
                                     plugin: plugin,
-                                    repoUrl: group.url,
+                                    repoUrl: RepoUrl(group.url),
                                     installed: manager.isPluginInstalled(
                                       plugin.internalName,
-                                      repoUrl: group.url,
+                                      repoUrl: RepoUrl(group.url),
                                     ),
                                     update: isOther
                                         ? null
                                         : manager.updateFor(
                                             plugin.internalName,
-                                            group.url,
+                                            RepoUrl(group.url),
                                           ),
                                   ),
                                 ],
@@ -956,7 +956,7 @@ class _CsScreenPluginRow extends StatefulWidget {
     super.key,
     required this.plugin,
     required this.installed,
-    this.repoUrl = '',
+    this.repoUrl = const RepoUrl(''),
     this.update,
   });
 
@@ -966,7 +966,7 @@ class _CsScreenPluginRow extends StatefulWidget {
   /// The repository this catalog row belongs to — threaded into install /
   /// uninstall so the cache file is tagged per repo (same plugin, two repos →
   /// two independent installs).
-  final String repoUrl;
+  final RepoUrl repoUrl;
 
   /// A newer version available for this (installed) plugin, or null. When
   /// set, the row shows an context.l10n.update button instead of context.l10n.installed.

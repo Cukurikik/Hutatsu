@@ -14,6 +14,7 @@ import 'package:hutatsu/core/repository/source_repository.dart';
 import 'package:hutatsu/core/search/title_suggestion_service.dart';
 import 'package:hutatsu/features/search/bloc/search_bloc.dart';
 import 'package:hutatsu/features/search/bloc/search_event.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 // ---------------------------------------------------------------------------
 // Fakes — all use `extends`/`implements` to bypass native-plugin constructors
@@ -78,13 +79,13 @@ class _FakeSuggestions extends TitleSuggestionService {
 /// real logic; everything else throws UnimplementedError.
 class _FakeRepo implements SourceRepository {
   @override
-  List<({String id, String name})> get pickableSources => loadedSources;
+  List<({EntityId id, String name})> get pickableSources => loadedSources;
 
   /// The items returned by the next `searchStatus` call.
   List<MediaItem> searchItems = const [];
 
   /// Captured args from the most recent `searchStatus` call.
-  String? capturedSourceId;
+  SourceId? capturedSourceId;
   String? capturedFiltersJson;
   String? capturedQuery;
   int? capturedPage;
@@ -107,7 +108,7 @@ class _FakeRepo implements SourceRepository {
   Future<({List<MediaItem> items, SourceOutcome outcome})> searchStatus(
     String query, {
     String category = 'sub',
-    String? sourceId,
+    SourceId? sourceId,
     String? filtersJson,
     bool cache = false,
     int page = 1,
@@ -127,13 +128,13 @@ class _FakeRepo implements SourceRepository {
   }
 
   @override
-  String displayName(String sourceId) => 'Fake Source';
+  String displayName(SourceId sourceId) => 'Fake Source';
 
   @override
-  List<({String id, String name})> get loadedSources => [];
+  List<({EntityId id, String name})> get loadedSources => [];
 
   @override
-  String get sourceId => 'ani:1';
+  SourceId get sourceId => SourceId('ani:1');
 
   // ── Everything else — never called in these tests ─────────────────────────
 
@@ -144,25 +145,25 @@ class _FakeRepo implements SourceRepository {
   dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
 
   @override
-  bool hasSource(String sourceId) => throw UnimplementedError();
+  bool hasSource(SourceId sourceId) => throw UnimplementedError();
 
   @override
   Future<List<MediaItem>> popular({
     String category = 'sub',
     int dateRange = 7,
     int page = 1,
-    String? sourceId,
+    SourceId? sourceId,
   }) => throw UnimplementedError();
 
   @override
-  Future<List<HomeSection>> home({String category = 'sub', String? sourceId}) =>
+  Future<List<HomeSection>> home({String category = 'sub', SourceId? sourceId}) =>
       throw UnimplementedError();
 
   @override
   Future<List<MediaItem>> search(
     String query, {
     String category = 'sub',
-    String? sourceId,
+    SourceId? sourceId,
   }) => throw UnimplementedError();
 
   @override
@@ -170,41 +171,41 @@ class _FakeRepo implements SourceRepository {
       throw UnimplementedError();
 
   @override
-  Future<List<AniyomiFilter>> aniFilters(String sourceId) =>
+  Future<List<AniyomiFilter>> aniFilters(SourceId sourceId) =>
       throw UnimplementedError();
 
   @override
   Future<MediaDetail> detail(
-    String url, {
+    WebUrl url, {
     String category = 'sub',
-    String? sourceId,
+    SourceId? sourceId,
     void Function(MediaDetail partial)? onPartial,
     bool Function()? abandoned,
   }) => throw UnimplementedError();
 
   @override
   Future<List<Episode>> episodes(
-    String url, {
+    WebUrl url, {
     String category = 'sub',
-    String? sourceId,
+    SourceId? sourceId,
   }) => throw UnimplementedError();
 
   @override
   Future<List<VideoSource>> sources(
-    String episodeUrl, {
-    String? sourceId,
+    EpisodeUrl episodeUrl, {
+    SourceId? sourceId,
     bool fast = false,
   }) => throw UnimplementedError();
 
   @override
   void invalidateSources(
-    String episodeUrl, {
-    String? sourceId,
+    EpisodeUrl episodeUrl, {
+    SourceId? sourceId,
     bool includePrefetch = false,
   }) => throw UnimplementedError();
 
   @override
-  void prefetch(String episodeUrl, {String? sourceId}) =>
+  void prefetch(EpisodeUrl episodeUrl, {SourceId? sourceId}) =>
       throw UnimplementedError();
 }
 
@@ -215,12 +216,12 @@ class _FakeRepo implements SourceRepository {
 /// A distinct item per (sourceId, title). The url has to vary with the title:
 /// paging dedupes by url, so a fixed url would make every page look like a
 /// repeat of the first.
-MediaItem _fakeItem(String sourceId, {String title = 'Naruto'}) => MediaItem(
-  id: 'id-$sourceId-$title',
+MediaItem _fakeItem(SourceId sourceId, {String title = 'Naruto'}) => MediaItem(
+  id: EntityId('id-$sourceId-$title'),
   title: title,
-  url: 'https://example.com/$sourceId/${title.toLowerCase()}',
+  url: WebUrl('https://example.com/$sourceId/${title.toLowerCase()}'),
   type: ProviderType.anime,
-  sourceId: sourceId,
+  sourceId: SourceId(sourceId),
 );
 
 /// Seeds a non-empty query into [bloc] and drains the resulting state changes.
@@ -262,9 +263,9 @@ void main() {
       () async {
         await _seedQuery(bloc, 'naruto');
 
-        repo.searchItems = [_fakeItem('ani:1')];
+        repo.searchItems = [_fakeItem(SourceId('ani:1'))];
 
-        bloc.add(const SearchSourceFiltersApplied('ani:1', '["sel"]'));
+        bloc.add(const SearchSourceFiltersApplied(SourceId('ani:1'), '["sel"]'));
         // One microtask loop lets the first synchronous emit complete; a second
         // allows the awaited searchStatus future to resolve.
         await Future<void>.delayed(const Duration(milliseconds: 10));
@@ -295,14 +296,14 @@ void main() {
         await _seedQuery(bloc, 'naruto');
 
         // Build up a filter entry first.
-        repo.searchItems = [_fakeItem('ani:1')];
-        bloc.add(const SearchSourceFiltersApplied('ani:1', '["sel"]'));
+        repo.searchItems = [_fakeItem(SourceId('ani:1'))];
+        bloc.add(const SearchSourceFiltersApplied(SourceId('ani:1'), '["sel"]'));
         await Future<void>.delayed(const Duration(milliseconds: 10));
         expect(bloc.state.aniFiltersBySource, contains('ani:1'));
 
         // Clear it.
         repo.capturedFiltersJson = 'sentinel_should_be_overwritten';
-        bloc.add(const SearchSourceFiltersApplied('ani:1', ''));
+        bloc.add(const SearchSourceFiltersApplied(SourceId('ani:1'), ''));
         await Future<void>.delayed(const Duration(milliseconds: 10));
 
         expect(
@@ -326,8 +327,8 @@ void main() {
         await _seedQuery(bloc, 'naruto');
         expect(bloc.state.groups, isEmpty);
 
-        repo.searchItems = [_fakeItem('ani:1')];
-        bloc.add(const SearchSourceFiltersApplied('ani:1', '["s1"]'));
+        repo.searchItems = [_fakeItem(SourceId('ani:1'))];
+        bloc.add(const SearchSourceFiltersApplied(SourceId('ani:1'), '["s1"]'));
         await Future<void>.delayed(const Duration(milliseconds: 10));
 
         expect(bloc.state.groups, hasLength(1));
@@ -348,14 +349,14 @@ void main() {
         await _seedQuery(bloc, 'naruto');
 
         // Seed the group.
-        repo.searchItems = [_fakeItem('ani:1', title: 'Naruto')];
-        bloc.add(const SearchSourceFiltersApplied('ani:1', '["s1"]'));
+        repo.searchItems = [_fakeItem(SourceId('ani:1'), title: 'Naruto')];
+        bloc.add(const SearchSourceFiltersApplied(SourceId('ani:1'), '["s1"]'));
         await Future<void>.delayed(const Duration(milliseconds: 10));
         final originalArrival = bloc.state.groups.first.arrivalIndex;
 
         // Replace with different items.
-        repo.searchItems = [_fakeItem('ani:1', title: 'Bleach')];
-        bloc.add(const SearchSourceFiltersApplied('ani:1', '["s2"]'));
+        repo.searchItems = [_fakeItem(SourceId('ani:1'), title: 'Bleach')];
+        bloc.add(const SearchSourceFiltersApplied(SourceId('ani:1'), '["s2"]'));
         await Future<void>.delayed(const Duration(milliseconds: 10));
 
         expect(
@@ -380,14 +381,14 @@ void main() {
         await _seedQuery(bloc, 'naruto');
 
         // Seed a group.
-        repo.searchItems = [_fakeItem('ani:1')];
-        bloc.add(const SearchSourceFiltersApplied('ani:1', '["s1"]'));
+        repo.searchItems = [_fakeItem(SourceId('ani:1'))];
+        bloc.add(const SearchSourceFiltersApplied(SourceId('ani:1'), '["s1"]'));
         await Future<void>.delayed(const Duration(milliseconds: 10));
         expect(bloc.state.groups, hasLength(1));
 
         // Return empty → group removed.
         repo.searchItems = [];
-        bloc.add(const SearchSourceFiltersApplied('ani:1', '["s2"]'));
+        bloc.add(const SearchSourceFiltersApplied(SourceId('ani:1'), '["s2"]'));
         await Future<void>.delayed(const Duration(milliseconds: 10));
 
         expect(
@@ -406,9 +407,9 @@ void main() {
     test('searches with an empty query and the filters, and shows the results',
         () async {
       expect(bloc.state.query, isEmpty, reason: 'no query seeded');
-      repo.searchItems = [_fakeItem('ani:1', title: 'Action Anime')];
+      repo.searchItems = [_fakeItem(SourceId('ani:1'), title: 'Action Anime')];
 
-      bloc.add(const SearchSourceFiltersApplied('ani:1', '["genre:action"]'));
+      bloc.add(const SearchSourceFiltersApplied(SourceId('ani:1'), '["genre:action"]'));
       await Future<void>.delayed(const Duration(milliseconds: 10));
 
       expect(
@@ -425,8 +426,8 @@ void main() {
     });
 
     test('leaves the normal search groups alone', () async {
-      repo.searchItems = [_fakeItem('ani:1')];
-      bloc.add(const SearchSourceFiltersApplied('ani:1', '["s"]'));
+      repo.searchItems = [_fakeItem(SourceId('ani:1'))];
+      bloc.add(const SearchSourceFiltersApplied(SourceId('ani:1'), '["s"]'));
       await Future<void>.delayed(const Duration(milliseconds: 10));
 
       expect(
@@ -438,13 +439,13 @@ void main() {
 
     test('clearing the filters drops the browse without issuing a request',
         () async {
-      repo.searchItems = [_fakeItem('ani:1')];
-      bloc.add(const SearchSourceFiltersApplied('ani:1', '["s"]'));
+      repo.searchItems = [_fakeItem(SourceId('ani:1'))];
+      bloc.add(const SearchSourceFiltersApplied(SourceId('ani:1'), '["s"]'));
       await Future<void>.delayed(const Duration(milliseconds: 10));
       expect(bloc.state.hasFilteredBrowse, isTrue);
 
       final callsBefore = repo.searchCalls;
-      bloc.add(const SearchSourceFiltersApplied('ani:1', ''));
+      bloc.add(const SearchSourceFiltersApplied(SourceId('ani:1'), ''));
       await Future<void>.delayed(const Duration(milliseconds: 10));
 
       expect(bloc.state.filteredBrowse, isEmpty);
@@ -458,7 +459,7 @@ void main() {
 
     test('no results leaves the browse inactive so Top picks stays', () async {
       repo.searchItems = [];
-      bloc.add(const SearchSourceFiltersApplied('ani:1', '["s"]'));
+      bloc.add(const SearchSourceFiltersApplied(SourceId('ani:1'), '["s"]'));
       await Future<void>.delayed(const Duration(milliseconds: 10));
 
       expect(bloc.state.filteredBrowse, isEmpty);
@@ -470,7 +471,7 @@ void main() {
         () async {
       repo.throwOnSearch = StateError('source rejected empty query');
 
-      bloc.add(const SearchSourceFiltersApplied('ani:1', '["s"]'));
+      bloc.add(const SearchSourceFiltersApplied(SourceId('ani:1'), '["s"]'));
       await Future<void>.delayed(const Duration(milliseconds: 10));
 
       expect(bloc.state.hasFilteredBrowse, isFalse);
@@ -484,9 +485,9 @@ void main() {
     test('a query still takes the normal grouped path, not the browse path',
         () async {
       await _seedQuery(bloc, 'naruto');
-      repo.searchItems = [_fakeItem('ani:1')];
+      repo.searchItems = [_fakeItem(SourceId('ani:1'))];
 
-      bloc.add(const SearchSourceFiltersApplied('ani:1', '["s"]'));
+      bloc.add(const SearchSourceFiltersApplied(SourceId('ani:1'), '["s"]'));
       await Future<void>.delayed(const Duration(milliseconds: 10));
 
       expect(repo.capturedQuery, 'naruto');
@@ -503,15 +504,15 @@ void main() {
     /// Starts a browse whose first page is [first].
     Future<void> startBrowse(List<MediaItem> first) async {
       repo.searchItems = first;
-      bloc.add(const SearchSourceFiltersApplied('ani:1', '["s"]'));
+      bloc.add(const SearchSourceFiltersApplied(SourceId('ani:1'), '["s"]'));
       await Future<void>.delayed(const Duration(milliseconds: 10));
     }
 
     test('appends the next page and advances the page counter', () async {
-      await startBrowse([_fakeItem('ani:1', title: 'One')]);
+      await startBrowse([_fakeItem(SourceId('ani:1'), title: 'One')]);
       expect(bloc.state.filteredBrowsePage, 1);
 
-      repo.searchItems = [_fakeItem('ani:1', title: 'Two')];
+      repo.searchItems = [_fakeItem(SourceId('ani:1'), title: 'Two')];
       bloc.add(const SearchFilteredBrowseMore());
       await Future<void>.delayed(const Duration(milliseconds: 10));
 
@@ -529,7 +530,7 @@ void main() {
     });
 
     test('an empty page ends paging', () async {
-      await startBrowse([_fakeItem('ani:1', title: 'One')]);
+      await startBrowse([_fakeItem(SourceId('ani:1'), title: 'One')]);
 
       repo.searchItems = [];
       bloc.add(const SearchFilteredBrowseMore());
@@ -542,7 +543,7 @@ void main() {
 
     test('a source that repeats page 1 forever ends paging instead of looping',
         () async {
-      final page1 = [_fakeItem('ani:1', title: 'One')];
+      final page1 = [_fakeItem(SourceId('ani:1'), title: 'One')];
       await startBrowse(page1);
 
       // Same item back again — some sources ignore the page param entirely.
@@ -574,7 +575,7 @@ void main() {
 
     test('stops paging when a page fails rather than retrying every scroll',
         () async {
-      await startBrowse([_fakeItem('ani:1', title: 'One')]);
+      await startBrowse([_fakeItem(SourceId('ani:1'), title: 'One')]);
 
       repo.throwOnSearch = StateError('boom');
       bloc.add(const SearchFilteredBrowseMore());
@@ -600,7 +601,7 @@ void main() {
       final seen = <bool>[];
       final sub = bloc.stream.listen((s) => seen.add(s.filteredBrowseLoading));
 
-      await startBrowse([_fakeItem('ani:1', title: 'One')]);
+      await startBrowse([_fakeItem(SourceId('ani:1'), title: 'One')]);
       await sub.cancel();
 
       expect(seen, contains(true), reason: 'the skeleton needs a cue to show');
@@ -613,7 +614,7 @@ void main() {
 
     test('a failed browse still lowers the flag', () async {
       repo.throwOnSearch = StateError('source rejected the browse');
-      bloc.add(const SearchSourceFiltersApplied('ani:1', '["s"]'));
+      bloc.add(const SearchSourceFiltersApplied(SourceId('ani:1'), '["s"]'));
       await Future<void>.delayed(const Duration(milliseconds: 10));
 
       expect(bloc.state.filteredBrowse, isEmpty);
@@ -625,23 +626,23 @@ void main() {
     });
 
     test('clearing the filters lowers the flag too', () async {
-      await startBrowse([_fakeItem('ani:1', title: 'One')]);
-      bloc.add(const SearchSourceFiltersApplied('ani:1', ''));
+      await startBrowse([_fakeItem(SourceId('ani:1'), title: 'One')]);
+      bloc.add(const SearchSourceFiltersApplied(SourceId('ani:1'), ''));
       await Future<void>.delayed(const Duration(milliseconds: 10));
 
       expect(bloc.state.filteredBrowseLoading, isFalse);
     });
 
     test('re-applying filters resets paging to page 1', () async {
-      await startBrowse([_fakeItem('ani:1', title: 'One')]);
-      repo.searchItems = [_fakeItem('ani:1', title: 'Two')];
+      await startBrowse([_fakeItem(SourceId('ani:1'), title: 'One')]);
+      repo.searchItems = [_fakeItem(SourceId('ani:1'), title: 'Two')];
       bloc.add(const SearchFilteredBrowseMore());
       await Future<void>.delayed(const Duration(milliseconds: 10));
       expect(bloc.state.filteredBrowsePage, 2);
 
       // New selection → fresh browse from the top.
-      repo.searchItems = [_fakeItem('ani:1', title: 'Fresh')];
-      bloc.add(const SearchSourceFiltersApplied('ani:1', '["other"]'));
+      repo.searchItems = [_fakeItem(SourceId('ani:1'), title: 'Fresh')];
+      bloc.add(const SearchSourceFiltersApplied(SourceId('ani:1'), '["other"]'));
       await Future<void>.delayed(const Duration(milliseconds: 10));
 
       expect(bloc.state.filteredBrowsePage, 1);

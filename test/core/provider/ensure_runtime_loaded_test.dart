@@ -5,6 +5,7 @@ import 'package:hive/hive.dart';
 import 'package:hutatsu/core/provider/provider_downloader.dart';
 import 'package:hutatsu/core/provider/provider_manager.dart';
 import 'package:hutatsu/core/provider/provider_registry.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// On TV `loadAll` is skipped and providers load on demand, so opening a title
 /// fires several calls that all want the same provider — the detail fetch, the
@@ -41,9 +42,9 @@ void main() {
     final r = registry();
 
     await Future.wait([
-      r.ensureRuntimeLoaded('src'),
-      r.ensureRuntimeLoaded('src'),
-      r.ensureRuntimeLoaded('src'),
+      r.ensureRuntimeLoaded(SourceId('src')),
+      r.ensureRuntimeLoaded(SourceId('src')),
+      r.ensureRuntimeLoaded(SourceId('src')),
     ]);
 
     expect(loader.loads, 1);
@@ -54,8 +55,8 @@ void main() {
     final r = registry();
 
     final answers = await Future.wait([
-      r.ensureRuntimeLoaded('src'),
-      r.ensureRuntimeLoaded('src'),
+      r.ensureRuntimeLoaded(SourceId('src')),
+      r.ensureRuntimeLoaded(SourceId('src')),
     ]);
 
     expect(answers, everyElement(isFalse)); // this loader never registers it
@@ -64,15 +65,15 @@ void main() {
   test('a source with no registry entry never reaches the loader', () async {
     final r = registry();
 
-    expect(await r.ensureRuntimeLoaded('missing'), isFalse);
+    expect(await r.ensureRuntimeLoaded(SourceId('missing')), isFalse);
     expect(loader.loads, 0);
   });
 
   test('the guard is released, so a later call can try again', () async {
     final r = registry();
 
-    await r.ensureRuntimeLoaded('src');
-    await r.ensureRuntimeLoaded('src');
+    await r.ensureRuntimeLoaded(SourceId('src'));
+    await r.ensureRuntimeLoaded(SourceId('src'));
 
     // Nothing here caches a FAILED load — the guard only collapses calls that
     // overlap, so a fresh attempt must still be allowed to run.
@@ -88,8 +89,8 @@ void main() {
         'originRepoUrl': 'repo',
       });
       final r = registry();
-      final home = r.ensureRuntimeLoaded('src');
-      final startup = r.loadAll(preferredSourceId: 'src');
+      final home = r.ensureRuntimeLoaded(SourceId('src'));
+      final startup = r.loadAll(preferredSourceId: SourceId('src'));
       expect(await startup, ['repo::src', 'repo::other']);
       await home;
       expect(fetcher.requested, ['src', 'other']);
@@ -100,7 +101,7 @@ void main() {
     'disabling a source during its startup fetch prevents registration',
     () async {
       final r = registry();
-      final startup = r.loadAll(preferredSourceId: 'src');
+      final startup = r.loadAll(preferredSourceId: SourceId('src'));
       expect(fetcher.requested, ['src']);
       await r.setEnabled('repo::src', false);
       expect(await startup, isEmpty);
@@ -116,7 +117,7 @@ class _CountingFetcher implements ProviderJsFetcher {
   @override
   Future<CachedProvider> fetch({
     required String name,
-    required String url,
+    required WebUrl url,
     bool force = false,
   }) async {
     requested.add(name);
@@ -124,7 +125,7 @@ class _CountingFetcher implements ProviderJsFetcher {
     return CachedProvider(
       name: name,
       jsCode: '',
-      url: url,
+      url: WebUrl(url),
       fetchedAt: DateTime.now(),
     );
   }
@@ -137,21 +138,21 @@ class _CountingLoader implements ProviderRuntimeLoader {
   int loads = 0;
 
   @override
-  JsProvider? get(String id) => null;
+  JsProvider? get(EntityId id) => null;
 
   @override
   Future<void> load({
-    required String sourceId,
+    required SourceId sourceId,
     required String jsSource,
-    String originRepoUrl = '',
+    RepoUrl originRepoUrl = const RepoUrl(''),
     String displayName = '',
   }) async {
     loads++;
   }
 
   @override
-  void setSettings(String sourceId, Map<String, dynamic> settings) {}
+  void setSettings(SourceId sourceId, Map<String, dynamic> settings) {}
 
   @override
-  void remove(String id) {}
+  void remove(EntityId id) {}
 }

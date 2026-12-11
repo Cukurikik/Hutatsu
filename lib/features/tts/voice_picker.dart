@@ -8,6 +8,7 @@ import 'piper_store.dart';
 import 'system_tts.dart';
 import 'tts_cubit.dart';
 import 'tts_theme.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 const _store = PiperStore();
 
@@ -101,7 +102,7 @@ class _VoiceSheetState extends State<_VoiceSheet> {
     VoiceGender.neutral => Icons.person_outline,
   };
 
-  Future<void> _use(String id) async {
+  Future<void> _use(EntityId id) async {
     // Re-read after awaits below: the locale may have changed meanwhile.
     var l10n = context.l10n;
     final messenger = ScaffoldMessenger.of(context);
@@ -112,7 +113,7 @@ class _VoiceSheetState extends State<_VoiceSheet> {
     await cubit.pause();
     if (cubit.isClosed || cubit.state.stopped) return;
     final used = await widget.voice.useVoice(id);
-    await sl<ReaderPrefs>().setNovelVoice(used);
+    await sl<ReaderPrefs>().setNovelVoice(EntityId(used));
     // Re-read after the await: the locale may have changed meanwhile.
     if (mounted) {
       l10n = context.l10n;
@@ -154,10 +155,10 @@ class _VoiceSheetState extends State<_VoiceSheet> {
   }
 
   Future<void> _remove(PiperVoice v) async {
-    if (widget.voice.voiceId == v.id) {
+    if (widget.voice.voiceId == VoiceId(v.id)) {
       await widget.cubit.pause();
-      await widget.voice.useVoice('');
-      await sl<ReaderPrefs>().setNovelVoice('');
+      await widget.voice.useVoice(EntityId(''));
+      await sl<ReaderPrefs>().setNovelVoice(EntityId(''));
     }
     await _store.removeVoice(v);
     await _refresh();
@@ -227,13 +228,13 @@ class _VoiceSheetState extends State<_VoiceSheet> {
                 selected: current.isEmpty,
                 onTap: _downloads.busy || _starting != null
                     ? null
-                    : () => _use(''),
+                    : () => _use(EntityId('')),
                 trailing: current.isEmpty
                     ? Icon(Icons.check_circle, color: scheme.primary)
                     : null,
               ),
               for (final v in piperVoices)
-                if (_shown(v)) _voiceTile(v, current == v.id),
+                if (_shown(v)) _voiceTile(v, current == VoiceId(v.id)),
             ],
           );
         },

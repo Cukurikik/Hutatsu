@@ -34,7 +34,7 @@ class _CsTvViewState extends State<_CsTvView> {
     if (!mounted) return;
     final messenger = ScaffoldMessenger.of(context);
     try {
-      final count = await sl<CloudStreamManager>().addRepo(url);
+      final count = await sl<CloudStreamManager>().addRepo(WebUrl(url));
       // Re-read after the await: the locale may have changed meanwhile.
       if (mounted) {
         l10n = context.l10n;
@@ -379,7 +379,7 @@ class _CsScreenTvInstalledListState extends State<_CsScreenTvInstalledList> {
           }
           return switch (lines[i - 1]) {
             final _CsTvInstalledHeaderLine h => _header(h),
-            final _CsTvSourceLine s => _row(s, activeId, icons),
+            final _CsTvSourceLine s => _row(s, EntityId(activeId), icons),
           };
         },
       ),
@@ -432,7 +432,7 @@ class _CsScreenTvInstalledListState extends State<_CsScreenTvInstalledList> {
   }
 
   /// A source row drawn as its slice of the group's rounded card.
-  Widget _row(_CsTvSourceLine s, String activeId, Map<String, String> icons) {
+  Widget _row(_CsTvSourceLine s, EntityId activeId, Map<String, String> icons) {
     const r = Radius.circular(14);
     return DecoratedBox(
       decoration: BoxDecoration(
@@ -472,7 +472,7 @@ class _CsScreenTvSourceRow extends StatelessWidget {
   });
 
   final CloudStreamProvider source;
-  final String activeId;
+  final EntityId activeId;
 
   /// Icon url from the repo catalog, looked up once by the list.
   final String? icon;
@@ -481,7 +481,7 @@ class _CsScreenTvSourceRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final manager = sl<CloudStreamManager>();
     final enabled = manager.isEnabled(source.sourceId);
-    final active = source.sourceId == activeId;
+    final active = source.sourceId == SourceId(activeId);
     final nameColor = !enabled
         ? AppColors.textSecondary
         : active
@@ -496,7 +496,7 @@ class _CsScreenTvSourceRow extends StatelessWidget {
           Expanded(
             child: TvListFocusable(
               onTap: () {
-                context.read<ActiveSourceCubit>().setSource(source.sourceId);
+                context.read<ActiveSourceCubit>().setSource(EntityId(source.sourceId));
                 ScaffoldMessenger.of(context)
                   ..clearSnackBars()
                   ..showSnackBar(
@@ -651,7 +651,7 @@ class _CsTvPluginLine extends _CsTvRepoLine {
   final CsPluginMeta plugin;
 
   /// Repo the plugin installs from (empty for the "Other" group).
-  final String repoUrl;
+  final RepoUrl repoUrl;
 
   /// True in the synthetic "Other" group, which has no updates.
   final bool isOther;
@@ -706,7 +706,7 @@ class _CsScreenTvReposListState extends State<_CsScreenTvReposList> {
       CsPluginMeta(
         internalName: (s.sourcePlugin ?? s.name).split('@').first,
         name: s.displayName,
-        url: '',
+        url: WebUrl(''),
         version: 0,
       ),
   ];
@@ -722,7 +722,7 @@ class _CsScreenTvReposListState extends State<_CsScreenTvReposList> {
       final isOther = group.url.isEmpty;
       final updates = isOther
           ? const <CsUpdate>[]
-          : manager.updatesFor(group.url);
+          : manager.updatesFor(RepoUrl(group.url));
       final catalog = isOther ? _otherCatalog(group) : group.catalog;
       final title = group.name.isNotEmpty
           ? group.name
@@ -733,7 +733,7 @@ class _CsScreenTvReposListState extends State<_CsScreenTvReposList> {
                 .where(
                   (p) => manager.isPluginInstalled(
                     p.internalName,
-                    repoUrl: group.url,
+                    repoUrl: RepoUrl(group.url),
                   ),
                 )
                 .length;
@@ -766,7 +766,7 @@ class _CsScreenTvReposListState extends State<_CsScreenTvReposList> {
         lines.add(
           _CsTvPluginLine(
             plugin: catalog[i],
-            repoUrl: group.url,
+            repoUrl: RepoUrl(group.url),
             isOther: isOther,
             last: i == catalog.length - 1,
           ),
@@ -1150,13 +1150,13 @@ class _CsScreenTvPluginRow extends StatefulWidget {
     super.key,
     required this.plugin,
     required this.installed,
-    this.repoUrl = '',
+    this.repoUrl = const RepoUrl(''),
     this.update,
   });
 
   final CsPluginMeta plugin;
   final bool installed;
-  final String repoUrl;
+  final RepoUrl repoUrl;
   final CsUpdate? update;
 
   @override

@@ -5,6 +5,7 @@ import 'dart:collection';
 // the manager owns the scheduler. Dart allows it, and moving the exception to
 // a third file just to dodge it would be churn for a lint.
 import 'provider_manager.dart' show ProviderCallAbandoned;
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Which queue a provider call is waiting in.
 ///
@@ -72,7 +73,7 @@ CallLane currentProviderLane() =>
 class ProviderCallQueueTimeout implements Exception {
   const ProviderCallQueueTimeout(this.sourceId, this.method, this.waited);
 
-  final String sourceId;
+  final SourceId sourceId;
   final String method;
   final Duration waited;
 
@@ -120,7 +121,7 @@ class JsCallScheduler {
   static void Function(String message)? debugLog;
 
   Future<T> enqueue<T>(
-    String sourceId,
+    SourceId sourceId,
     String method,
     Future<T> Function() action, {
     CallLane lane = CallLane.interactive,
@@ -250,7 +251,7 @@ class _Entry<T> {
     this.abandoned,
   });
 
-  final String sourceId;
+  final SourceId sourceId;
   final String method;
   final Future<T> Function() action;
   final Completer<T> done;

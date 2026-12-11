@@ -7,6 +7,7 @@ import '../di/injector.dart';
 import '../trailer/trailer_service.dart';
 import 'stremio_manager.dart';
 import 'stremio_ref.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// One playable row inside an addon group, carrying the complete stream so the
 /// selected response is not resolved again.
@@ -19,7 +20,7 @@ class StremioLinkChoice {
     this.inline = false,
   });
 
-  final String installationId;
+  final InstallationId installationId;
   final StremioRef ref;
   final StremioStream stream;
   final String label;
@@ -53,7 +54,7 @@ class StremioLinkSession {
     required List<StremioStream> inlineStreams,
     required this.activeLimit,
   }) {
-    final origin = _manager.byId(_ref.installationId);
+    final origin = _manager.byId(EntityId(_ref.installationId));
     final eligible = _manager.enabled.where(
       (i) => i.supports('stream') && i.accepts(_ref.type, _ref.itemId),
     );
@@ -67,7 +68,7 @@ class StremioLinkSession {
     for (final installation in list) {
       _revisions[installation.id] = installation.revision;
       _groups[installation.id] = StremioLinkGroup(installation: installation);
-      final isOrigin = installation.id == _ref.installationId;
+      final isOrigin = installation.id == EntityId(_ref.installationId);
       if (isOrigin && inlineStreams.isNotEmpty) {
         final choices = _choices(installation, inlineStreams, inline: true);
         _inline[installation.id] = choices;
@@ -127,7 +128,7 @@ class StremioLinkSession {
   Future<void> get done => _done.future;
 
   bool isCurrent(StremioLinkChoice choice) {
-    final current = _manager.byId(choice.installationId);
+    final current = _manager.byId(EntityId(choice.installationId));
     return !_disposed &&
         current != null &&
         current.enabled &&
@@ -158,7 +159,7 @@ class StremioLinkSession {
         await _manager.streams(
           installation.id,
           type: _ref.type,
-          itemId: _ref.requestId,
+          itemId: ItemId(_ref.requestId),
         ),
       );
       if (_disposed) return;
@@ -173,7 +174,7 @@ class StremioLinkSession {
         );
         return;
       }
-      final choices = _merge(installation.id, _choices(installation, streams));
+      final choices = _merge(InstallationId(installation.id), _choices(installation, streams));
       _emit(
         StremioLinkGroup(
           installation: installation,
@@ -208,8 +209,8 @@ class StremioLinkSession {
   }
 
   /// Resolves a YouTube id to a playable URL on this device. Tests replace it.
-  static Future<String?> Function(String id) youtubeUrl = (id) =>
-      sl<TrailerService>().streamUrl(id);
+  static Future<String?> Function(EntityId id) youtubeUrl = (id) =>
+      sl<TrailerService>().streamUrl(YoutubeId(id));
 
   /// Addons like YouTube ones answer with a video id, not a URL. Turn each into
   /// a direct stream so the rest of the pipeline treats it like any other link;
@@ -221,7 +222,7 @@ class StremioLinkSession {
     final resolved = await Future.wait([
       for (final stream in streams)
         if (stream.kind == StremioStreamKind.youtube && stream.ytId != null)
-          youtubeUrl(stream.ytId!).then(
+          youtubeUrl(EntityId(stream.ytId!)).then(
             (url) => url == null
                 ? null
                 : StremioStream(
@@ -240,7 +241,7 @@ class StremioLinkSession {
   }
 
   List<StremioLinkChoice> _merge(
-    String installationId,
+    InstallationId installationId,
     List<StremioLinkChoice> fetched,
   ) {
     final inline = _inline[installationId];
@@ -265,7 +266,7 @@ class StremioLinkSession {
       if (!seen.add(key)) continue;
       choices.add(
         StremioLinkChoice(
-          installationId: installation.id,
+          installationId: InstallationId(installation.id),
           ref: _ref,
           stream: stream,
           label: _label(stream),

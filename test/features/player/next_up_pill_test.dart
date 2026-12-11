@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/playback/skip_service.dart';
 import 'package:hutatsu/features/player/next_up_helpers.dart';
 import 'package:hutatsu/features/player/next_up_pill.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 void main() {
   const min = 60000;
@@ -113,7 +114,7 @@ void main() {
               totalMs: 6000,
               header: (s) => 'UP NEXT · ${s}s',
               title: 'Ep 6 · Liriope',
-              thumbUrl: '',
+              thumbUrl: ImageUrl(''),
               onPlay: onPlay ?? () {},
               onDismiss: onDismiss ?? () {},
             ),

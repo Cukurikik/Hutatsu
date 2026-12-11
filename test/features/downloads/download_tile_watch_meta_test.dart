@@ -7,6 +7,7 @@ import 'package:hutatsu/core/download/download_manager.dart';
 import 'package:hutatsu/core/download/download_record.dart';
 import 'package:hutatsu/core/playback/resume_store.dart';
 import 'package:hutatsu/features/downloads/downloads_screen.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 class _FakeDownloadManager extends ChangeNotifier implements DownloadManager {
   @override
@@ -20,13 +21,13 @@ class _FakeDownloadManager extends ChangeNotifier implements DownloadManager {
 }
 
 DownloadRecord _record() => DownloadRecord(
-  id: 'd1',
-  sourceId: 'src',
-  showId: 'show',
+  id: EntityId('d1'),
+  sourceId: SourceId('src'),
+  showId: ShowId('show'),
   showTitle: 'Show',
-  showUrl: '/show/1',
-  episodeId: 'ep1',
-  episodeUrl: '',
+  showUrl: ShowUrl('/show/1'),
+  episodeId: EpisodeId('ep1'),
+  episodeUrl: EpisodeUrl(''),
   episodeNumber: 3,
   episodeTitle: 'Pilot',
   category: 'sub',
@@ -60,9 +61,9 @@ void main() {
   ) async {
     await tester.runAsync(
       () => resume.save(
-        'src',
-        '/show/1',
-        'ep1',
+        SourceId('src'),
+        ShowId('/show/1'),
+        EpisodeId('ep1'),
         const Duration(minutes: 8, seconds: 32),
         const Duration(minutes: 24, seconds: 10),
       ),
@@ -83,9 +84,9 @@ void main() {
     // A saved position from another screen refreshes the line in place.
     await tester.runAsync(
       () => resume.save(
-        'src',
-        '/show/1',
-        'ep1',
+        SourceId('src'),
+        ShowId('/show/1'),
+        EpisodeId('ep1'),
         const Duration(minutes: 12),
         const Duration(minutes: 24, seconds: 10),
       ),

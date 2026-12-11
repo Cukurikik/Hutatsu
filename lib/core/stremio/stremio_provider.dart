@@ -11,6 +11,7 @@ import 'stremio_manager.dart';
 import 'stremio_ref.dart';
 import 'stremio_stream_mapping.dart';
 import 'package:zangetsu_source_bridge/stremio.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Retains only catalogues that failed, while accepting genuinely empty results.
 List<HomeSection> retainFailedStremioRows(
@@ -43,7 +44,7 @@ class StremioProvider implements BaseProvider {
   final StremioManager manager;
 
   ({
-    String url,
+    WebUrl url,
     bool allowTorrent,
     int revision,
     DateTime at,
@@ -52,7 +53,7 @@ class StremioProvider implements BaseProvider {
   _prefetched;
 
   Future<void> prefetchVideoSources(
-    String url, {
+    WebUrl url, {
     bool allowTorrent = false,
   }) async {
     final previous = _prefetched;
@@ -65,7 +66,7 @@ class StremioProvider implements BaseProvider {
       return;
     }
     final future = getVideoSources(
-      url,
+      EpisodeUrl(url),
       allowTorrent: allowTorrent,
     ).catchError((_) => <VideoSource>[]);
     _prefetched = (
@@ -79,7 +80,7 @@ class StremioProvider implements BaseProvider {
   }
 
   @override
-  String get sourceId => stremioSourceId;
+  SourceId get sourceId => stremioSourceId;
 
   @override
   String get displayName => 'Stremio';
@@ -93,7 +94,7 @@ class StremioProvider implements BaseProvider {
   Future<ProviderInfo> getInfo() async => const ProviderInfo(
     name: 'Stremio',
     lang: 'en',
-    baseUrl: '',
+    baseUrl: BaseUrl(''),
     type: ProviderType.movie,
     version: '1.0.0',
   );
@@ -103,7 +104,7 @@ class StremioProvider implements BaseProvider {
     String category = 'sub',
     void Function(List<HomeSection>)? onSections,
     bool forceRefresh = false,
-    void Function(String categoryId)? onFailure,
+    void Function(CategoryId categoryId)? onFailure,
   }) async {
     final jobs = <(StremioInstallation, StremioCatalog)>[];
     for (final installation in _enabled) {
@@ -120,7 +121,7 @@ class StremioProvider implements BaseProvider {
       }
       for (final catalog in catalogs) {
         if (!catalog.extras.any((e) => e.isRequired) &&
-            installation.isCatalogVisible(catalog.type, catalog.id)) {
+            installation.isCatalogVisible(catalog.type, CatalogId(catalog.id))) {
           jobs.add((installation, catalog));
         }
       }
@@ -142,7 +143,7 @@ class StremioProvider implements BaseProvider {
           search: null,
           skip: 0,
           forceRefresh: forceRefresh,
-          onFailure: () => onFailure?.call(categoryId),
+          onFailure: () => onFailure?.call(CategoryId(categoryId)),
         );
         if (items.isEmpty) continue;
         final duplicateName =
@@ -162,7 +163,7 @@ class StremioProvider implements BaseProvider {
           more: BrowseMore(
             sourceId: stremioSourceId,
             kind: 'stremio_catalog',
-            categoryId: categoryId,
+            categoryId: CategoryId(categoryId),
           ),
         );
         onSections?.call(List.unmodifiable(rows.whereType<HomeSection>()));
@@ -237,13 +238,13 @@ class StremioProvider implements BaseProvider {
       );
 
   Future<List<MediaItem>> browseCatalog({
-    required String installationId,
+    required InstallationId installationId,
     required String type,
-    required String catalogId,
+    required CatalogId catalogId,
     required int page,
     String? genre,
   }) async {
-    final addon = manager.byId(installationId);
+    final addon = manager.byId(EntityId(installationId));
     if (addon == null || !addon.enabled) {
       throw const StremioInstallException('Addon is no longer available');
     }
@@ -266,7 +267,7 @@ class StremioProvider implements BaseProvider {
     final result = await manager.catalog(
       addon.id,
       type: catalog.type,
-      catalogId: catalog.id,
+      catalogId: CatalogId(catalog.id),
       genre: selectedGenre,
       skip: page > 1 ? (page - 1) * 100 : null,
     );
@@ -282,7 +283,7 @@ class StremioProvider implements BaseProvider {
   }
 
   /// Searches catalogue rows in bounded batches, preserving their addon.
-  Stream<({String id, String name, String category, List<MediaItem> items})>
+  Stream<({EntityId id, String name, String category, List<MediaItem> items})>
   searchAddons(String query) async* {
     final jobs = <(StremioInstallation, StremioCatalog)>[];
     for (final addon in _enabled) {
@@ -335,12 +336,12 @@ class StremioProvider implements BaseProvider {
   /// One page of a catalogue for the Home "See all" grid. The handle stored
   /// on [HomeSection.more] carries installation + type + catalogue id.
   Future<List<MediaItem>> catalogPage({
-    required String installationId,
+    required InstallationId installationId,
     required String type,
-    required String catalogId,
+    required CatalogId catalogId,
     required int page,
   }) async {
-    final installation = manager.byId(installationId);
+    final installation = manager.byId(EntityId(installationId));
     if (installation == null) return const [];
     final catalog = installation.catalogs.firstWhere(
       (c) => c.id == catalogId && c.type == type,
@@ -355,7 +356,7 @@ class StremioProvider implements BaseProvider {
   }
 
   @override
-  Future<MediaDetail> getDetail(String url, {String category = 'sub'}) async {
+  Future<MediaDetail> getDetail(WebUrl url, {String category = 'sub'}) async {
     final ref = StremioRef.parse(url);
     final meta = await _metadataFor(ref);
     if (meta == null) {
@@ -363,14 +364,14 @@ class StremioProvider implements BaseProvider {
     }
     final mediaType = meta.type.isEmpty ? ref.type : meta.type;
     return MediaDetail(
-      id: stremioMediaId(
+      id: EntityId(stremioMediaId(
         type: mediaType,
         itemId: ref.itemId,
         installationId: ref.installationId,
-      ),
+      )),
       title: meta.name,
-      cover: meta.poster,
-      banner: meta.background,
+      cover: ImageUrl.fromNullable(meta.poster),
+      banner: ImageUrl.fromNullable(meta.background),
       url: url,
       description: meta.description,
       genres: meta.genres,
@@ -378,10 +379,10 @@ class StremioProvider implements BaseProvider {
       year: _yearOf(meta.releaseInfo),
       type: ProviderType.movie,
       sourceId: stremioSourceId,
-      malId: int.tryParse(meta.externalId('mal') ?? ''),
-      tmdbId: int.tryParse(meta.externalId('tmdb') ?? ''),
+      malId: MalId.fromNullable(int.tryParse(meta.externalId('mal') ?? '')),
+      tmdbId: TmdbId.fromNullable(int.tryParse(meta.externalId('tmdb') ?? '')),
       tmdbIsTv: !isStremioMovieType(mediaType),
-      imdbId: meta.externalId('imdb'),
+      imdbId: ImdbId.fromNullable(meta.externalId('imdb')),
       hasScheduledVideos: meta.hasScheduledVideos,
       // TV channels are live: the Android player handles them (see detail_screen).
       isLive: isStremioChannelType(mediaType) || isStremioChannelType(ref.type),
@@ -390,7 +391,7 @@ class StremioProvider implements BaseProvider {
 
   @override
   Future<List<Episode>> getEpisodes(
-    String url, {
+    WebUrl url, {
     String category = 'sub',
   }) async {
     final ref = StremioRef.parse(url);
@@ -401,18 +402,18 @@ class StremioProvider implements BaseProvider {
 
   @override
   Future<List<VideoSource>> getVideoSources(
-    String episodeUrl, {
+    EpisodeUrl episodeUrl, {
     bool fast = false,
     bool allowTorrent = false,
   }) async {
-    final ref = StremioRef.parse(episodeUrl);
+    final ref = StremioRef.parse(WebUrl(episodeUrl));
     if (!manager.canOpen(ref)) {
       throw const StremioInstallException('addon is not installed');
     }
     final warmed = _prefetched;
     if (fast &&
         warmed != null &&
-        warmed.url == episodeUrl &&
+        warmed.url == WebUrl(episodeUrl) &&
         warmed.allowTorrent == allowTorrent) {
       _prefetched = null;
       if (warmed.revision == manager.revision &&
@@ -449,8 +450,8 @@ class StremioProvider implements BaseProvider {
   }
 
   Future<StremioMeta?> _metadataFor(StremioRef ref) async {
-    final origin = manager.byId(ref.installationId);
-    final sharedId = isVerifiedStremioId(ref.itemId);
+    final origin = manager.byId(EntityId(ref.installationId));
+    final sharedId = isVerifiedStremioId(EntityId(ref.itemId));
     if (origin == null && !sharedId) {
       throw const StremioInstallException('addon is not installed');
     }
@@ -522,7 +523,7 @@ class StremioProvider implements BaseProvider {
       final page = await manager.catalog(
         installation.id,
         type: catalog.type,
-        catalogId: catalog.id,
+        catalogId: CatalogId(catalog.id),
         search: search,
         genre: catalog.extras
             .where(
@@ -550,28 +551,28 @@ class StremioProvider implements BaseProvider {
   ) {
     final type = meta.type.isEmpty ? catalog.type : meta.type;
     return MediaItem(
-      id: stremioMediaId(
+      id: EntityId(stremioMediaId(
         type: type,
-        itemId: meta.id,
-        installationId: installation.id,
-      ),
+        itemId: ItemId(meta.id),
+        installationId: InstallationId(installation.id),
+      )),
       title: meta.name,
-      cover: meta.poster,
-      banner: meta.background,
-      titleLogo: meta.logo,
+      cover: ImageUrl.fromNullable(meta.poster),
+      banner: ImageUrl.fromNullable(meta.background),
+      titleLogo: ImageUrl.fromNullable(meta.logo),
       posterShape: meta.posterShape,
-      landscapePoster: meta.landscapePoster,
-      url: StremioRef(
-        installationId: installation.id,
+      landscapePoster: ImageUrl.fromNullable(meta.landscapePoster),
+      url: WebUrl(StremioRef(
+        installationId: InstallationId(installation.id),
         type: type,
-        itemId: meta.id,
-      ).encode(),
+        itemId: ItemId(meta.id),
+      ).encode()),
       type: ProviderType.movie,
       sourceId: stremioSourceId,
-      imdbId: RegExp(r'^tt\d+$').hasMatch(meta.id) ? meta.id : null,
-      tmdbId: int.tryParse(
+      imdbId: ImdbId.fromNullable(RegExp(r'^tt\d+$').hasMatch(meta.id) ? meta.id : null),
+      tmdbId: TmdbId.fromNullable(int.tryParse(
         RegExp(r'^tmdb:(\d+)$').firstMatch(meta.id)?.group(1) ?? '',
-      ),
+      )),
     );
   }
 
@@ -595,18 +596,18 @@ class StremioProvider implements BaseProvider {
     if (isStremioMovieType(meta.type) || isStremioMovieType(ref.type)) {
       return [
         Episode(
-          id: stremioEpisodeId(
+          id: EntityId(stremioEpisodeId(
             itemId: ref.itemId,
-            videoId: ref.itemId,
+            videoId: VideoId(ref.itemId),
             installationId: ref.installationId,
-          ),
+          )),
           title: meta.name,
           number: 1,
-          url: StremioRef(
+          url: WebUrl(StremioRef(
             installationId: ref.installationId,
             type: ref.type,
             itemId: ref.itemId,
-          ).encode(),
+          ).encode()),
         ),
       ];
     }
@@ -618,18 +619,18 @@ class StremioProvider implements BaseProvider {
     if (isStremioChannelType(meta.type) || isStremioChannelType(ref.type)) {
       return [
         Episode(
-          id: stremioEpisodeId(
+          id: EntityId(stremioEpisodeId(
             itemId: ref.itemId,
-            videoId: ref.itemId,
+            videoId: VideoId(ref.itemId),
             installationId: ref.installationId,
-          ),
+          )),
           title: meta.name,
           number: 1,
-          url: StremioRef(
+          url: WebUrl(StremioRef(
             installationId: ref.installationId,
             type: ref.type,
             itemId: ref.itemId,
-          ).encode(),
+          ).encode()),
         ),
       ];
     }
@@ -638,21 +639,21 @@ class StremioProvider implements BaseProvider {
 
   Episode _episode(StremioRef ref, StremioVideo video) {
     return Episode(
-      id: stremioEpisodeId(
+      id: EntityId(stremioEpisodeId(
         itemId: ref.itemId,
-        videoId: video.id,
+        videoId: VideoId(video.id),
         installationId: ref.installationId,
-      ),
+      )),
       title: video.title ?? 'Episode ${video.episode ?? ''}'.trim(),
       number: video.episode?.toDouble(),
-      url: StremioRef(
+      url: WebUrl(StremioRef(
         installationId: ref.installationId,
         type: ref.type,
         itemId: ref.itemId,
-        videoId: video.id,
-      ).encode(),
+        videoId: VideoId(video.id),
+      ).encode()),
       date: video.released,
-      thumbnail: video.thumbnail,
+      thumbnail: ImageUrl.fromNullable(video.thumbnail),
       season: video.season,
       description: video.overview,
       metaTitle: video.title,

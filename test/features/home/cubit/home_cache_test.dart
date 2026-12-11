@@ -6,6 +6,7 @@ import 'package:hutatsu/core/models/home_section.dart';
 import 'package:hutatsu/core/models/media_item.dart';
 import 'package:hutatsu/core/models/provider_info.dart';
 import 'package:hutatsu/features/home/cubit/home_cache.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 void main() {
   late Directory dir;
@@ -27,22 +28,22 @@ void main() {
         title: 'Popular',
         items: [
           MediaItem(
-            id: '1',
+            id: EntityId('1'),
             title: 'Title',
-            url: 'zm://anime/mal:1',
+            url: WebUrl('zm://anime/mal:1'),
             type: ProviderType.anime,
-            sourceId: 'zm',
+            sourceId: SourceId('zm'),
           ),
         ],
       ),
     ];
-    await HomeCache.write('zm', 'anime', rows);
-    await HomeCache.write('other-source', 'all', rows);
+    await HomeCache.write(SourceId('zm'), 'anime', rows);
+    await HomeCache.write(SourceId('other-source'), 'all', rows);
 
-    await HomeCache.clearSource('zm');
+    await HomeCache.clearSource(SourceId('zm'));
 
-    expect(HomeCache.read('zm', 'anime'), isNull);
-    expect(HomeCache.read('other-source', 'all'), isNotNull);
+    expect(HomeCache.read(SourceId('zm'), 'anime'), isNull);
+    expect(HomeCache.read(SourceId('other-source'), 'all'), isNotNull);
   });
 
   test(
@@ -53,36 +54,36 @@ void main() {
           title: 'Paged',
           items: [
             MediaItem(
-              id: '1',
+              id: EntityId('1'),
               title: 'Title',
-              url: 'https://x.test/1',
+              url: WebUrl('https://x.test/1'),
               type: ProviderType.anime,
-              sourceId: 'js:1',
+              sourceId: SourceId('js:1'),
             ),
           ],
           more: const BrowseMore(
-            sourceId: 'js:1',
+            sourceId: SourceId('js:1'),
             kind: 'js_home',
-            categoryId: 'row-a',
+            categoryId: CategoryId('row-a'),
           ),
         ),
         HomeSection(
           title: 'Lazy only',
           items: [
             MediaItem(
-              id: '2',
+              id: EntityId('2'),
               title: 'Other',
-              url: 'https://x.test/2',
+              url: WebUrl('https://x.test/2'),
               type: ProviderType.anime,
-              sourceId: 'js:1',
+              sourceId: SourceId('js:1'),
             ),
           ],
           lazyFallback: true,
         ),
       ];
-      await HomeCache.write('js:1', 'all', rows);
+      await HomeCache.write(SourceId('js:1'), 'all', rows);
 
-      final cached = HomeCache.read('js:1', 'all');
+      final cached = HomeCache.read(SourceId('js:1'), 'all');
       expect(cached, isNotNull);
       expect(cached![0].more?.kind, 'js_home');
       expect(cached[0].more?.categoryId, 'row-a');

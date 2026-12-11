@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/mihon/mihon_mapping.dart';
 import 'package:hutatsu/core/models/media_detail.dart';
 import 'package:hutatsu/core/models/provider_info.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 void main() {
   _chapterNumberFallbackTests();
@@ -14,7 +15,7 @@ void main() {
           'title': 'One Piece',
           'thumbnail_url': 'https://img.test/op.jpg',
         },
-        sourceId: 'mihon:123456',
+        sourceId: SourceId('mihon:123456'),
       );
 
       expect(item.id, 'https://source.test/manga/1');
@@ -28,7 +29,7 @@ void main() {
     test('null/absent thumbnail_url produces null cover', () {
       final item = mediaItemFromSManga(
         {'url': 'https://source.test/manga/2', 'title': 'Title'},
-        sourceId: 'mihon:789',
+        sourceId: SourceId('mihon:789'),
       );
       expect(item.cover, isNull);
     });
@@ -40,7 +41,7 @@ void main() {
           'title': 'Cover Headers Test',
           'thumbnail_url': 'https://img.test/cover.jpg',
         },
-        sourceId: 'mihon:111',
+        sourceId: SourceId('mihon:111'),
         headers: {'Referer': 'https://source.test/'},
       );
       expect(item.coverHeaders, {
@@ -52,7 +53,7 @@ void main() {
     test('empty headers produce null coverHeaders', () {
       final item = mediaItemFromSManga(
         {'url': 'u', 'title': 'T'},
-        sourceId: 'mihon:222',
+        sourceId: SourceId('mihon:222'),
         headers: {},
       );
       expect(item.coverHeaders, isNull);
@@ -60,10 +61,10 @@ void main() {
 
     test('missing url/title default to empty strings, not throw', () {
       expect(
-        () => mediaItemFromSManga(const {}, sourceId: 'mihon:0'),
+        () => mediaItemFromSManga(const {}, sourceId: SourceId('mihon:0')),
         returnsNormally,
       );
-      final item = mediaItemFromSManga(const {}, sourceId: 'mihon:0');
+      final item = mediaItemFromSManga(const {}, sourceId: SourceId('mihon:0'));
       expect(item.url, '');
       expect(item.title, '');
     });
@@ -84,7 +85,7 @@ void main() {
           'artist': 'Eiichiro Oda',
         },
         const [],
-        sourceId: 'mihon:1',
+        sourceId: SourceId('mihon:1'),
       );
 
       expect(detail.status, MediaStatus.ongoing);
@@ -101,7 +102,7 @@ void main() {
       final detail = mediaDetailFromSManga(
         {'url': 'u', 'title': 'T', 'author': 'Writer Name', 'artist': 'Artist Name'},
         const [],
-        sourceId: 'mihon:2',
+        sourceId: SourceId('mihon:2'),
       );
       expect(detail.studios, ['Writer Name', 'Artist Name']);
     });
@@ -110,7 +111,7 @@ void main() {
       final detail = mediaDetailFromSManga(
         {'url': 'u', 'title': 'T'},
         const [],
-        sourceId: 'mihon:3',
+        sourceId: SourceId('mihon:3'),
       );
       expect(detail.studios, isEmpty);
     });
@@ -119,7 +120,7 @@ void main() {
       final detail = mediaDetailFromSManga(
         {'url': 'u', 'title': 'T', 'artist': 'Solo Artist'},
         const [],
-        sourceId: 'mihon:4',
+        sourceId: SourceId('mihon:4'),
       );
       expect(detail.studios, ['Solo Artist']);
     });
@@ -128,7 +129,7 @@ void main() {
       final detail = mediaDetailFromSManga(
         {'url': 'u', 'title': 'T', 'status': 1},
         const [],
-        sourceId: 'mihon:10',
+        sourceId: SourceId('mihon:10'),
         headers: {'Referer': 'https://source.test/'},
       );
       expect(detail.coverHeaders, {
@@ -141,7 +142,7 @@ void main() {
       MediaStatus statusFor(int code) => mediaDetailFromSManga(
             {'url': 'u', 'title': 'T', 'status': code},
             const [],
-            sourceId: 'mihon:s',
+            sourceId: SourceId('mihon:s'),
           ).status;
       expect(statusFor(2), MediaStatus.completed);
       expect(statusFor(5), MediaStatus.cancelled);
@@ -153,7 +154,7 @@ void main() {
       final detail = mediaDetailFromSManga(
         {'url': 'u', 'title': 'T'},
         const [],
-        sourceId: 'mihon:4b',
+        sourceId: SourceId('mihon:4b'),
       );
       expect(detail.genres, isEmpty);
     });
@@ -168,7 +169,7 @@ void main() {
       final detail = mediaDetailFromSManga(
         {'url': 'u', 'title': 'T'},
         [ch],
-        sourceId: 'mihon:5',
+        sourceId: SourceId('mihon:5'),
       );
       expect(detail.episodes, hasLength(1));
       expect(detail.episodes.first.url, 'https://source.test/ch/1');

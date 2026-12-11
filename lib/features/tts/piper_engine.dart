@@ -10,6 +10,7 @@ import 'package:sherpa_onnx/sherpa_onnx.dart' as sherpa;
 
 import 'piper_store.dart';
 import 'tts_cubit.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 // What the worker isolate needs to boot a voice.
 class _Boot {
@@ -23,7 +24,7 @@ class _Boot {
 
 class _Job {
   _Job(this.id, this.text, this.speed);
-  final int id;
+  final EntityNumericId id;
   final String text;
   final double speed;
 }
@@ -106,7 +107,7 @@ class PiperEngine {
   Player? _player;
   String? _current;
   Completer<bool>? _playing;
-  int _nextId = 0;
+  EntityNumericId _nextId = EntityNumericId(0);
   int _generation = 0;
 
   /// Null when the engine or voice can't start (caller falls back to the
@@ -162,7 +163,7 @@ class PiperEngine {
 
   Future<String?> _clip(String text, double speed) {
     return _clips.putIfAbsent('$speed|$text', () {
-      final id = _nextId++;
+      final id = EntityNumericId((EntityNumericId((EntityNumericId((_nextId++ as num).toInt()) as num).toInt()) as num).toInt());
       final done = _pending[id] = Completer<String?>();
       _jobs.send(_Job(id, text, speed));
       return done.future;

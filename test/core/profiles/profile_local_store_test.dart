@@ -9,6 +9,7 @@ import 'package:hutatsu/core/playback/category_store.dart';
 import 'package:hutatsu/core/playback/list_status_store.dart';
 import 'package:hutatsu/core/playback/resume_store.dart';
 import 'package:hutatsu/core/reading/read_store.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 void main() {
   late Directory directory;
@@ -32,28 +33,28 @@ void main() {
     final read = ReadStore(currentProfileId: () => activeProfileId);
 
     await resume.save(
-      'src',
-      'show',
-      'ep',
+      SourceId('src'),
+      ShowId('show'),
+      EpisodeId('ep'),
       const Duration(seconds: 20),
       const Duration(minutes: 20),
     );
-    await read.save('src', 'manga', 'chapter', pos: 4, total: 20);
+    await read.save(SourceId('src'), ShowId('manga'), ChapterId('chapter'), pos: 4, total: 20);
     activeProfileId = 'kid';
-    expect(resume.get('src', 'show', 'ep'), isNull);
-    expect(read.get('src', 'manga', 'chapter'), isNull);
+    expect(resume.get(SourceId('src'), ShowId('show'), EpisodeId('ep')), isNull);
+    expect(read.get(SourceId('src'), ShowId('manga'), ChapterId('chapter')), isNull);
 
     await resume.save(
-      'src',
-      'show',
-      'ep',
+      SourceId('src'),
+      ShowId('show'),
+      EpisodeId('ep'),
       const Duration(seconds: 70),
       const Duration(minutes: 20),
     );
-    await read.save('src', 'manga', 'chapter', pos: 12, total: 20);
+    await read.save(SourceId('src'), ShowId('manga'), ChapterId('chapter'), pos: 12, total: 20);
     activeProfileId = 'default';
-    expect(resume.get('src', 'show', 'ep')!.position.inSeconds, 20);
-    expect(read.get('src', 'manga', 'chapter')!.pos, 4);
+    expect(resume.get(SourceId('src'), ShowId('show'), EpisodeId('ep'))!.position.inSeconds, 20);
+    expect(read.get(SourceId('src'), ShowId('manga'), ChapterId('chapter'))!.pos, 4);
   });
 
   test('statuses and custom categories are separate per profile', () async {
@@ -61,11 +62,11 @@ void main() {
     final status = ListStatusStore(currentProfileId: () => activeProfileId);
     final categories = CategoryStore(currentProfileId: () => activeProfileId);
     final item = MediaItem(
-      id: 'show',
-      sourceId: 'src',
+      id: EntityId('show'),
+      sourceId: SourceId('src'),
       title: 'Show',
-      cover: '',
-      url: '/show',
+      cover: ImageUrl(''),
+      url: WebUrl('/show'),
       type: ProviderType.anime,
     );
 

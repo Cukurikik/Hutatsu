@@ -38,6 +38,7 @@ import 'dart:convert';
 import 'bloc/search_state.dart' show SearchEcosystem, ecosystemOf;
 import 'cubit/browse_source_cubit.dart';
 import 'package:hutatsu/core/routing/app_routes.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// How long a tap waits on the catalogue before it just opens the source's own
 /// page. Short on purpose: this sits between a tap and a screen, and a title
@@ -92,7 +93,7 @@ class BrowseSourceScreen extends StatelessWidget {
     required this.title,
   });
 
-  final String sourceId;
+  final SourceId sourceId;
   final String title;
 
   @override
@@ -107,7 +108,7 @@ class BrowseSourceScreen extends StatelessWidget {
 class _BrowseSourceView extends StatefulWidget {
   const _BrowseSourceView({required this.sourceId, required this.title});
 
-  final String sourceId;
+  final SourceId sourceId;
   final String title;
 
   @override
@@ -150,7 +151,7 @@ class _BrowseSourceViewState extends State<_BrowseSourceView> {
       _eco == SearchEcosystem.aniyomi ||
       _eco == SearchEcosystem.mihon ||
       _eco == SearchEcosystem.mangayomi;
-  late final String _kind = sourceTypeOf(widget.sourceId).name;
+  late final String _kind = sourceTypeOf(EntityId(widget.sourceId)).name;
   late final String? _language = sl<SourceRepository>().languageFor(
     widget.sourceId,
   );
@@ -160,25 +161,25 @@ class _BrowseSourceViewState extends State<_BrowseSourceView> {
   // platform-channel round trip, so it stays a Future the menu awaits.
   // Not `late final`: setting a domain override changes what this answers,
   // and the menu has to reflect that without reopening the screen.
-  String get _baseUrl => sl<SourceRepository>().baseUrlFor(widget.sourceId);
+  BaseUrl get _baseUrl => BaseUrl(sl<SourceRepository>().baseUrlFor(widget.sourceId));
 
   /// The header icon, resolved exactly like the browse list resolves its
   /// own tiles — repo/manifest logo first, CloudStream catalog next, site
   /// favicon last. Same picture in both places (never letter here, logo
   /// there), and null when nothing names one, which keeps the letter tile.
-  String? get _sourceIconUrl {
+  ImageUrl? get _sourceIconUrl {
     final id = widget.sourceId;
     try {
       final b = categorizedSources();
       for (final group in [b.anime, b.movies, b.nsfw, b.manga, b.novel]) {
         for (final r in group) {
-          if (r.id == id && (r.icon?.isNotEmpty ?? false)) return r.icon;
+          if (r.id == EntityId(id) && (r.icon?.isNotEmpty ?? false)) return ImageUrl.fromNullable(r.icon);
         }
       }
     } catch (_) {}
     try {
       final cs = cloudStreamIconUrls()[id];
-      if (cs?.isNotEmpty ?? false) return cs;
+      if (cs?.isNotEmpty ?? false) return ImageUrl.fromNullable(cs);
     } catch (_) {}
     return _sourceLogoUrl;
   }
@@ -187,12 +188,12 @@ class _BrowseSourceViewState extends State<_BrowseSourceView> {
   /// Null when the source has no website — the header then keeps its
   /// initial-letter tile, exactly as before. A site without a favicon falls
   /// back the same way (the image's error widget is the letter tile).
-  String? get _sourceLogoUrl {
+  ImageUrl? get _sourceLogoUrl {
     final base = _baseUrl.trim();
     if (base.isEmpty) return null;
     final uri = Uri.tryParse(base);
     if (uri == null || !uri.hasScheme || uri.host.isEmpty) return null;
-    return '${uri.scheme}://${uri.host}/favicon.ico';
+    return ImageUrl('${uri.scheme}://${uri.host}/favicon.ico');
   }
 
   bool get _canSolveCloudflare => _baseUrl.isNotEmpty;
@@ -201,10 +202,10 @@ class _BrowseSourceViewState extends State<_BrowseSourceView> {
   // url would offer an item that opens nothing.
   bool get _canSignIn => source_actions.webViewUrlFor(widget.sourceId) != null;
   late final Future<bool> _hasSettings = source_actions.hasSourceSettings(
-    widget.sourceId,
+    EntityId(widget.sourceId),
   );
   late final bool _canResetData = source_actions.canResetSourceData(
-    widget.sourceId,
+    EntityId(widget.sourceId),
   );
 
   @override
@@ -279,9 +280,9 @@ class _BrowseSourceViewState extends State<_BrowseSourceView> {
     );
     if (target == null || target.isEmpty) return;
     if (widget.sourceId.startsWith('mg:')) {
-      await MangayomiCloudflare.solve(target);
+      await MangayomiCloudflare.solve(WebUrl(target));
     } else {
-      await MihonExtensionService.solveCloudflare(target);
+      await MihonExtensionService.solveCloudflare(WebUrl(target));
     }
     if (widget.sourceId.startsWith('mg:') && mounted) {
       final cubit = context.read<BrowseSourceCubit>();
@@ -353,7 +354,7 @@ class _BrowseSourceViewState extends State<_BrowseSourceView> {
     controller.dispose();
     if (saved == null) return; // cancelled
     if (saved) {
-      await store.set(widget.sourceId, controller.text);
+      await store.set(widget.sourceId, WebUrl(controller.text));
     } else {
       await store.clear(widget.sourceId);
     }
@@ -390,7 +391,7 @@ class _BrowseSourceViewState extends State<_BrowseSourceView> {
       destructive: true,
     );
     if (ok != true) return;
-    await source_actions.resetSourceData(widget.sourceId);
+    await source_actions.resetSourceData(EntityId(widget.sourceId));
     if (!mounted) return;
     ScaffoldMessenger.of(context)
       ..clearSnackBars()
@@ -527,7 +528,7 @@ class _BrowseSourceViewState extends State<_BrowseSourceView> {
             canResetData: _canResetData,
             onSettings: () => source_actions.openSourceSettings(
               context,
-              widget.sourceId,
+              EntityId(widget.sourceId),
               _displayName,
             ),
             onSolveCloudflare: _solveCloudflare,

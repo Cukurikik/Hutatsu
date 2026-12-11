@@ -2,17 +2,18 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/models/provider_info.dart';
 import 'package:hutatsu/core/zmode/anilist_catalogue.dart';
 import 'package:hutatsu/core/zmode/zmode_ids.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 Map<String, dynamic> _media({
-  int id = 1,
-  int? idMal = 100,
+  EntityNumericId id = const EntityNumericId(1),
+  MalId? idMal = const MalId(100),
   String romaji = 'Fullmetal Alchemist',
   String? english = 'FMA',
   int? episodes = 64,
   int? chapters,
   String status = 'FINISHED',
   int? nextEp,
-  String? banner = 'https://img/banner.jpg',
+  ImageUrl? banner = const ImageUrl('https://img/banner.jpg'),
 }) => {
   'id': id,
   'idMal': idMal,
@@ -145,7 +146,7 @@ void main() {
 
   test('falls back to the AniList id when there is no MAL id', () async {
     final cat = AniListCatalogue((q, v) async =>
-        {'Page': {'media': [_media(idMal: null, id: 77)]}});
+        {'Page': {'media': [_media(idMal: null, id: EntityNumericId(77))]}});
     final rows = await cat.search('x', ZKind.anime);
     expect(rows.single.url, 'zm://anime/al:77');
     expect(rows.single.malId, isNull);
@@ -171,7 +172,7 @@ void main() {
 
   test('detail lists episodes 1..n with zm urls', () async {
     final cat = AniListCatalogue((q, v) async => {'Media': _media()});
-    final d = await cat.detail(const ZCanonical(ZKind.anime, 'mal:100'));
+    final d = await cat.detail(const ZCanonical(ZKind.anime, EntityId('mal:100')));
     expect(d.title, 'Fullmetal Alchemist');
     expect(d.studios, ['Bones']);
     expect(d.year, '2009');
@@ -184,14 +185,14 @@ void main() {
   test('an airing show lists only the episodes that are out', () async {
     final cat = AniListCatalogue((q, v) async =>
         {'Media': _media(episodes: null, status: 'RELEASING', nextEp: 8)});
-    final d = await cat.detail(const ZCanonical(ZKind.anime, 'mal:100'));
+    final d = await cat.detail(const ZCanonical(ZKind.anime, EntityId('mal:100')));
     expect(d.episodes.length, 7);
   });
 
   test('manga with no chapter count has no chapter list', () async {
     final cat = AniListCatalogue((q, v) async =>
         {'Media': _media(episodes: null, chapters: null)});
-    final d = await cat.detail(const ZCanonical(ZKind.manga, 'mal:100'));
+    final d = await cat.detail(const ZCanonical(ZKind.manga, EntityId('mal:100')));
     expect(d.episodes, isEmpty);
   });
 
@@ -201,15 +202,15 @@ void main() {
       vars.add(v);
       return {'Media': _media()};
     });
-    await cat.detail(const ZCanonical(ZKind.anime, 'mal:100'));
-    await cat.detail(const ZCanonical(ZKind.anime, 'al:77'));
+    await cat.detail(const ZCanonical(ZKind.anime, EntityId('mal:100')));
+    await cat.detail(const ZCanonical(ZKind.anime, EntityId('al:77')));
     expect(vars[0], {'idMal': 100});
     expect(vars[1], {'id': 77});
   });
 
   test('detail carries the banner image through', () async {
     final cat = AniListCatalogue((q, v) async => {'Media': _media()});
-    final d = await cat.detail(const ZCanonical(ZKind.anime, 'mal:100'));
+    final d = await cat.detail(const ZCanonical(ZKind.anime, EntityId('mal:100')));
     expect(d.banner, 'https://img/banner.jpg');
   });
 }

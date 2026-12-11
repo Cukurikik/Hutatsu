@@ -17,6 +17,7 @@ import 'package:hutatsu/core/repository/source_repository.dart';
 import 'package:hutatsu/features/detail/cubit/detail_cubit.dart';
 import 'package:dio/dio.dart';
 import 'package:hutatsu/core/models/media_extras.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 class _FakeTitlePrefs extends TitlePrefsStore {
   @override
@@ -52,7 +53,7 @@ class _FakeMetadataEnrichment extends MetadataEnrichment {
 /// load() (0 successes first) and refresh() (1 success, then the block).
 class _CloudflareRepo implements SourceRepository {
   _CloudflareRepo(this.cfUrl, {this.ok, this.succeedTimes = 0});
-  final String cfUrl;
+  final WebUrl cfUrl;
   final MediaDetail? ok;
   final int succeedTimes;
   int calls = 0;
@@ -62,25 +63,25 @@ class _CloudflareRepo implements SourceRepository {
   // Added with the on-demand resolver: SourceMatcher now asks whether a JS
   // provider is loaded before searching it. These fakes are already "loaded".
   @override
-  Future<bool> ensureSourceLoaded(String sourceId) async => true;
+  Future<bool> ensureSourceLoaded(SourceId sourceId) async => true;
 
   @override
-  List<({String id, String name})> get pickableSources => loadedSources;
+  List<({EntityId id, String name})> get pickableSources => loadedSources;
 
   @override
   Future<void> clearHttpCache() async {}
 
   @override
   Future<MediaDetail> detail(
-    String url, {
+    WebUrl url, {
     String category = 'sub',
-    String? sourceId,
+    SourceId? sourceId,
     void Function(MediaDetail partial)? onPartial,
     bool Function()? abandoned,
   }) async {
     calls++;
     if (calls <= succeedTimes) return ok!;
-    throw CloudflareRequiredException(cfUrl);
+    throw CloudflareRequiredException(WebUrl(cfUrl));
   }
 }
 
@@ -94,19 +95,19 @@ class _NormalRepo implements SourceRepository {
   // Added with the on-demand resolver: SourceMatcher now asks whether a JS
   // provider is loaded before searching it. These fakes are already "loaded".
   @override
-  Future<bool> ensureSourceLoaded(String sourceId) async => true;
+  Future<bool> ensureSourceLoaded(SourceId sourceId) async => true;
 
   @override
-  List<({String id, String name})> get pickableSources => loadedSources;
+  List<({EntityId id, String name})> get pickableSources => loadedSources;
 
   @override
   Future<void> clearHttpCache() async {}
 
   @override
   Future<MediaDetail> detail(
-    String url, {
+    WebUrl url, {
     String category = 'sub',
-    String? sourceId,
+    SourceId? sourceId,
     void Function(MediaDetail partial)? onPartial,
     bool Function()? abandoned,
   }) async => okDetail;
@@ -117,45 +118,45 @@ class _NormalRepo implements SourceRepository {
 /// (LnReaderProvider.getDetail's fallback), never an exception.
 class _NovelLatchRepo implements SourceRepository {
   _NovelLatchRepo(this.url);
-  final String url;
+  final WebUrl url;
 
   @override
   noSuchMethod(Invocation i) => super.noSuchMethod(i);
   // Added with the on-demand resolver: SourceMatcher now asks whether a JS
   // provider is loaded before searching it. These fakes are already "loaded".
   @override
-  Future<bool> ensureSourceLoaded(String sourceId) async => true;
+  Future<bool> ensureSourceLoaded(SourceId sourceId) async => true;
 
   @override
-  List<({String id, String name})> get pickableSources => loadedSources;
+  List<({EntityId id, String name})> get pickableSources => loadedSources;
 
   @override
   Future<void> clearHttpCache() async {}
 
   @override
   Future<MediaDetail> detail(
-    String url, {
+    WebUrl url, {
     String category = 'sub',
-    String? sourceId,
+    SourceId? sourceId,
     void Function(MediaDetail partial)? onPartial,
     bool Function()? abandoned,
   }) async => MediaDetail(
-    id: url,
+    id: EntityId(url),
     title: '',
-    url: url,
+    url: WebUrl(url),
     type: ProviderType.novel,
-    sourceId: 'lnr:test',
+    sourceId: SourceId('lnr:test'),
   );
 }
 
 const _cfUrl = 'https://example.test/cf';
 
 MediaDetail _detail({String title = 'Some Title'}) => MediaDetail(
-  id: 't1',
+  id: EntityId('t1'),
   title: title,
-  url: 'http://test/t1',
+  url: WebUrl('http://test/t1'),
   type: ProviderType.anime,
-  sourceId: 'test',
+  sourceId: SourceId('test'),
 );
 
 void main() {
@@ -172,8 +173,8 @@ void main() {
   test('load() exposes the Cloudflare URL instead of a generic error',
       () async {
     final cubit = DetailCubit(
-      repo: _CloudflareRepo(_cfUrl),
-      url: 'http://test/t1',
+      repo: _CloudflareRepo(WebUrl(_cfUrl)),
+      url: WebUrl('http://test/t1'),
       prefs: _FakeTitlePrefs(),
     );
     await cubit.load();
@@ -187,8 +188,8 @@ void main() {
   test('refresh() exposes the Cloudflare URL instead of a generic error',
       () async {
     final cubit = DetailCubit(
-      repo: _CloudflareRepo(_cfUrl, ok: _detail(), succeedTimes: 1),
-      url: 'http://test/t1',
+      repo: _CloudflareRepo(WebUrl(_cfUrl), ok: _detail(), succeedTimes: 1),
+      url: WebUrl('http://test/t1'),
       prefs: _FakeTitlePrefs(),
     );
     await cubit.load();
@@ -203,7 +204,7 @@ void main() {
   test('a normal load succeeds and sets no Cloudflare URL', () async {
     final cubit = DetailCubit(
       repo: _NormalRepo(_detail()),
-      url: 'http://test/t1',
+      url: WebUrl('http://test/t1'),
       prefs: _FakeTitlePrefs(),
     );
     await cubit.load();
@@ -216,10 +217,10 @@ void main() {
     'load() picks up the novel-plugin Cloudflare latch when the detail '
     'comes back empty instead of throwing',
     () async {
-      NovelCloudflare.needsSolve(_cfUrl);
+      NovelCloudflare.needsSolve(WebUrl(_cfUrl));
       final cubit = DetailCubit(
-        repo: _NovelLatchRepo('http://novel.test/t1'),
-        url: 'http://novel.test/t1',
+        repo: _NovelLatchRepo(WebUrl('http://novel.test/t1')),
+        url: WebUrl('http://novel.test/t1'),
         prefs: _FakeTitlePrefs(),
       );
       await cubit.load();

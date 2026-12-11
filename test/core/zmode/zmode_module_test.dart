@@ -4,6 +4,7 @@ import 'package:hutatsu/core/repository/source_repository.dart';
 import 'package:hutatsu/core/zmode/zmode_ids.dart';
 import 'package:hutatsu/core/zmode/zmode_module.dart';
 import 'package:hutatsu/core/zmode/zmode_prefs.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 class _Repo implements SourceRepository {
   @override
@@ -11,19 +12,19 @@ class _Repo implements SourceRepository {
   // Added with the on-demand resolver: SourceMatcher now asks whether a JS
   // provider is loaded before searching it. These fakes are already "loaded".
   @override
-  Future<bool> ensureSourceLoaded(String sourceId) async => true;
+  Future<bool> ensureSourceLoaded(SourceId sourceId) async => true;
 
   @override
-  List<({String id, String name})> get pickableSources => loadedSources;
+  List<({EntityId id, String name})> get pickableSources => loadedSources;
   @override
-  List<({String id, String name})> get loadedSources => const [
-    (id: 'allanime', name: 'AllAnime'),
-    (id: 'mihon:1', name: 'MangaDex'),
-    (id: 'lnr:2', name: 'NovelUpdates'),
-    (id: 'cs:3', name: 'A CS source'),
-    (id: 'mg:repo:1:1:3', name: 'MG Anime'),
-    (id: 'mg:repo:0:0:4', name: 'MG Manga'),
-    (id: 'mg:repo:2:0:5', name: 'MG Novel'),
+  List<({EntityId id, String name})> get loadedSources => const [
+    (id: EntityId('allanime'), name: 'AllAnime'),
+    (id: EntityId('mihon:1'), name: 'MangaDex'),
+    (id: EntityId('lnr:2'), name: 'NovelUpdates'),
+    (id: EntityId('cs:3'), name: 'A CS source'),
+    (id: EntityId('mg:repo:1:1:3'), name: 'MG Anime'),
+    (id: EntityId('mg:repo:0:0:4'), name: 'MG Manga'),
+    (id: EntityId('mg:repo:2:0:5'), name: 'MG Novel'),
   ];
 }
 

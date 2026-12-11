@@ -1,9 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/models/video_source.dart';
 import 'package:hutatsu/core/playback/source_selection.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 VideoSource _s(String q, AudioKind k) => VideoSource(
-  url: 'https://x/$q',
+  url: WebUrl('https://x/$q'),
   quality: q,
   container: SourceContainer.hls,
   kind: k,
@@ -82,7 +83,7 @@ void main() {
           return (
             sources: [
               VideoSource(
-                url: 'https://x/${polls == 1 ? 'dub' : 'sub'}/1080p',
+                url: WebUrl('https://x/${polls == 1 ? 'dub' : 'sub'}/1080p'),
                 quality: '1080p',
                 container: SourceContainer.hls,
                 kind: polls == 1 ? AudioKind.dub : AudioKind.sub,

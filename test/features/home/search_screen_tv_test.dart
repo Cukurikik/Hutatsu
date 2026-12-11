@@ -30,6 +30,7 @@ import 'package:hutatsu/features/search/bloc/search_bloc.dart';
 import 'package:hutatsu/features/search/bloc/search_event.dart';
 import 'package:hutatsu/features/search/bloc/search_state.dart';
 import 'package:hutatsu/features/search/search_target.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 // ── Minimal stubs ─────────────────────────────────────────────────────────────
 
@@ -112,7 +113,7 @@ class _MemorySearchSourcePrefs extends SearchSourcePrefs {
   Set<String> get excluded => {..._excluded};
 
   @override
-  Future<void> setManyIncluded(Iterable<String> ids, bool included) async {
+  Future<void> setManyIncluded(Iterable<EntityId> ids, bool included) async {
     final list = ids.toList();
     included ? _excluded.removeAll(list) : _excluded.addAll(list);
   }
@@ -152,43 +153,43 @@ class _StubSourceRepository implements SourceRepository {
   // Added with the on-demand resolver: SourceMatcher now asks whether a JS
   // provider is loaded before searching it. These fakes are already "loaded".
   @override
-  Future<bool> ensureSourceLoaded(String sourceId) async => true;
+  Future<bool> ensureSourceLoaded(SourceId sourceId) async => true;
 
   @override
-  List<({String id, String name})> get pickableSources => loadedSources;
+  List<({EntityId id, String name})> get pickableSources => loadedSources;
 
   @override
-  String get sourceId => 'stub';
+  SourceId get sourceId => SourceId('stub');
 
   @override
-  List<({String id, String name})> get loadedSources => const [];
+  List<({EntityId id, String name})> get loadedSources => const [];
 
   @override
-  String displayName(String id) => id;
+  String displayName(SourceId id) => id;
 
   @override
-  bool hasSource(String id) => false;
+  bool hasSource(SourceId id) => false;
 
   @override
   Future<List<HomeSection>> home({
     String category = 'sub',
-    String? sourceId,
+    SourceId? sourceId,
   }) async => const [];
 }
 
 /// Two installed sources, First and Second, for the Sources page.
 class _TwoSourcesRepository extends _StubSourceRepository {
   @override
-  List<({String id, String name})> get loadedSources => const [
-    (id: 'first', name: 'First'),
-    (id: 'second', name: 'Second'),
+  List<({EntityId id, String name})> get loadedSources => const [
+    (id: EntityId('first'), name: 'First'),
+    (id: EntityId('second'), name: 'Second'),
   ];
 
   @override
-  String displayName(String id) => id == 'first' ? 'First' : 'Second';
+  String displayName(SourceId id) => id == 'first' ? 'First' : 'Second';
 
   @override
-  String? languageFor(String sourceId) => null;
+  String? languageFor(SourceId sourceId) => null;
 }
 
 /// Fake [SearchBloc] that extends the real class (so it satisfies
@@ -239,7 +240,7 @@ Widget _buildUnderTest(
   SearchHistory? history,
   SearchScope scope = SearchScope.sources,
   String? initialQuery,
-  String? fixedSourceId,
+  SourceId? fixedSourceId,
   String? fixedSourceName,
 }) => BlocProvider<SearchBloc>.value(
   value: bloc,
@@ -248,7 +249,7 @@ Widget _buildUnderTest(
       history: history,
       scope: scope,
       initialQuery: initialQuery,
-      fixedSourceId: fixedSourceId,
+      fixedSourceId: SourceId.fromNullable(fixedSourceId),
       fixedSourceName: fixedSourceName,
     ),
   ),
@@ -288,18 +289,18 @@ class _FiltersRepo implements MetadataRepository {
 
 void main() {
   const item1 = MediaItem(
-    id: '1',
+    id: EntityId('1'),
     title: 'Attack on Titan',
-    url: '/aot',
+    url: WebUrl('/aot'),
     type: ProviderType.anime,
-    sourceId: 'test',
+    sourceId: SourceId('test'),
   );
   const item2 = MediaItem(
-    id: '2',
+    id: EntityId('2'),
     title: 'Demon Slayer',
-    url: '/ds',
+    url: WebUrl('/ds'),
     type: ProviderType.anime,
-    sourceId: 'test',
+    sourceId: SourceId('test'),
   );
 
   group('Genres entry (restored after 097192ba dropped it)', () {
@@ -442,28 +443,28 @@ void main() {
     expect(bloc.submittedQueries, ['Naruto']);
     bloc.showResults(const [
       SourceResultGroup(
-        sourceId: 'first',
+        sourceId: SourceId('first'),
         sourceName: 'First',
         items: [
           MediaItem(
-            id: 'a',
+            id: EntityId('a'),
             title: 'Naruto A',
-            url: '/a',
+            url: WebUrl('/a'),
             type: ProviderType.anime,
-            sourceId: 'first',
+            sourceId: SourceId('first'),
           ),
         ],
       ),
       SourceResultGroup(
-        sourceId: 'second',
+        sourceId: SourceId('second'),
         sourceName: 'Second',
         items: [
           MediaItem(
-            id: 'b',
+            id: EntityId('b'),
             title: 'Naruto B',
-            url: '/b',
+            url: WebUrl('/b'),
             type: ProviderType.anime,
-            sourceId: 'second',
+            sourceId: SourceId('second'),
           ),
         ],
       ),
@@ -483,11 +484,11 @@ void main() {
     tester,
   ) async {
     const item = MediaItem(
-      id: 'naruto',
+      id: EntityId('naruto'),
       title: 'Naruto',
-      url: '/naruto',
+      url: WebUrl('/naruto'),
       type: ProviderType.anime,
-      sourceId: 'first',
+      sourceId: SourceId('first'),
     );
     final submitted = <String>[];
     MediaItem? selected;
@@ -798,7 +799,7 @@ void main() {
       addTearDown(bloc.close);
       final picked = <SearchTarget>[];
       await tester.pumpWidget(
-        page(bloc, const SearchTarget.source('first'), picked),
+        page(bloc, const SearchTarget.source(SourceId('first')), picked),
       );
       await tester.pumpAndSettle();
       final pill = find.byKey(const ValueKey('tv-search-target'));
@@ -821,7 +822,7 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('tv-sources-done')));
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('tv-sources-done')), findsNothing);
-      expect(picked, [const SearchTarget.source('second')]);
+      expect(picked, [const SearchTarget.source(SourceId('second'))]);
       expect(prefs.currentSourceOnlyWrites, isEmpty);
     });
 
@@ -829,12 +830,12 @@ void main() {
       tester,
     ) async {
       tvScreen(tester);
-      await sourcePrefs.setManyIncluded(['second'], false);
+      await sourcePrefs.setManyIncluded([EntityId('second')], false);
       final bloc = _FakeSearchBloc(SearchState());
       addTearDown(bloc.close);
       final picked = <SearchTarget>[];
       await tester.pumpWidget(
-        page(bloc, const SearchTarget.source('first'), picked),
+        page(bloc, const SearchTarget.source(SourceId('first')), picked),
       );
       await tester.pumpAndSettle();
 
@@ -881,7 +882,7 @@ void main() {
       await tester.pump();
       await tester.tap(find.byKey(const ValueKey('tv-sources-done')));
       await tester.pumpAndSettle();
-      expect(picked, [const SearchTarget.source('first')]);
+      expect(picked, [const SearchTarget.source(SourceId('first'))]);
     });
   });
   testWidgets('SearchScreenTv shows idle state when bloc is idle', (
@@ -913,7 +914,7 @@ void main() {
     await tester.pumpWidget(
       _buildUnderTest(
         bloc,
-        fixedSourceId: 'cs:selected',
+        fixedSourceId: SourceId('cs:selected'),
         fixedSourceName: 'Selected Source',
       ),
     );
@@ -929,7 +930,7 @@ void main() {
     'and the first result card has autofocus',
     (tester) async {
       final group = SourceResultGroup(
-        sourceId: 'test',
+        sourceId: SourceId('test'),
         sourceName: 'Test Source',
         items: [item1, item2],
         arrivalIndex: 0,
@@ -1133,7 +1134,7 @@ void main() {
     tester,
   ) async {
     final group = SourceResultGroup(
-      sourceId: 'test',
+      sourceId: SourceId('test'),
       sourceName: 'Test Source',
       items: [item1],
       arrivalIndex: 0,

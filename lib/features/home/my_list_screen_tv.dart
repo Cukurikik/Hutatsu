@@ -38,6 +38,7 @@ import 'home_screen_tv.dart' show TvBackdropStage;
 import 'my_list_tv_panel.dart';
 import 'tv_search/tv_glass_pill.dart';
 import 'package:hutatsu/core/routing/app_routes.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Left inset of the tabs and grid, the same as Home's rows.
 const double _kEdge = 24;
@@ -350,7 +351,7 @@ class _MyListScreenTvState extends State<MyListScreenTv> {
     ListSortPrefs.save(_sortFor(isMyList: isMyList), _sortDesc);
   }
 
-  void _selectFilter(String id) {
+  void _selectFilter(EntityId id) {
     setState(() {
       _statusFilter = null;
       _customListFilter = null;
@@ -367,11 +368,11 @@ class _MyListScreenTvState extends State<MyListScreenTv> {
     });
   }
 
-  String get _selectedFilterId {
-    if (_categoryFilter != null) return 'cat:$_categoryFilter';
-    if (_customListFilter != null) return 'list:$_customListFilter';
-    if (_statusFilter != null) return 'status:${_statusFilter!.name}';
-    return 'all';
+  EntityId get _selectedFilterId {
+    if (_categoryFilter != null) return EntityId('cat:$_categoryFilter');
+    if (_customListFilter != null) return EntityId('list:$_customListFilter');
+    if (_statusFilter != null) return EntityId('status:${_statusFilter!.name}');
+    return EntityId('all');
   }
 
   @override
@@ -627,7 +628,7 @@ class _MyListScreenTvState extends State<MyListScreenTv> {
         customList: _customListFilter,
         inCategory: categoryId == null
             ? null
-            : (e) => _cats?.isIn(e.item, categoryId) ?? false,
+            : (e) => _cats?.isIn(e.item, CategoryId(categoryId)) ?? false,
       ),
       _sortFor(isMyList: isMyList),
       _sortDesc,
@@ -647,11 +648,11 @@ class _MyListScreenTvState extends State<MyListScreenTv> {
           counts: counts,
           customLists: isMyList ? const [] : customLists,
           categories: categories,
-          selectedId: selectedId,
+          selectedId: EntityId(selectedId),
           sortLabel: _sortChipLabel(isMyList: isMyList),
           // The first poster takes focus; with none, the first chip does.
           autofocusAll: shown.isEmpty,
-          tabIds: orderedIds,
+          tabIds: (orderedIds).map(TabId.new).toList(),
           onArrange: isMyList ? () => _arrangeTabs(categories) : null,
           onSelect: _selectFilter,
           onCycleSort: () => _cycleSort(isMyList: isMyList),
@@ -881,15 +882,15 @@ class _FilterChips extends StatelessWidget {
   final Map<String, int> counts;
   final List<String> customLists;
   final List<ListCategory> categories;
-  final String selectedId;
+  final EntityId selectedId;
   final String sortLabel;
   final bool autofocusAll;
-  final void Function(String id) onSelect;
+  final void Function(EntityId id) onSelect;
   final VoidCallback onCycleSort;
   final VoidCallback onToggleSortDir;
   final VoidCallback? onShuffle;
   /// All, status and category tab ids, in the order they show.
-  final List<String> tabIds;
+  final List<TabId> tabIds;
   final VoidCallback? onArrange;
 
   @override
@@ -897,7 +898,7 @@ class _FilterChips extends StatelessWidget {
     final reading =
         sl.isRegistered<ContentModeCubit>() &&
         sl<ContentModeCubit>().state.isReading;
-    Widget tab(String id, String label, {bool autofocus = false}) =>
+    Widget tab(EntityId id, String label, {bool autofocus = false}) =>
         TvGlassPill(
           autofocus: autofocus,
           label: label,
@@ -914,11 +915,11 @@ class _FilterChips extends StatelessWidget {
     final chips = <Widget>[
       for (var i = 0; i < tabIds.length; i++) ...[
         if (i > 0) const SizedBox(width: 8),
-        tab(tabIds[i], labels[tabIds[i]]!, autofocus: i == 0 && autofocusAll),
+        tab(EntityId(tabIds[i]), labels[tabIds[i]]!, autofocus: i == 0 && autofocusAll),
       ],
       for (final name in customLists) ...[
         const SizedBox(width: 8),
-        tab('list:$name', name),
+        tab(EntityId('list:$name'), name),
       ],
       const SizedBox(width: 16),
       TvGlassPill(

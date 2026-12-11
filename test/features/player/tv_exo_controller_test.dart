@@ -1,12 +1,13 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/features/player/tv_exo_controller.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   group('TvExoController.applyEvent (event → state)', () {
     test('maps a full event map to the listenables', () {
-      final c = TvExoController(0);
+      final c = TvExoController(ViewId(0));
       c.applyEvent({
         'positionMs': 5000,
         'durationMs': 90000,
@@ -23,7 +24,7 @@ void main() {
     });
 
     test('keeps a known duration when a later event still reports 0', () {
-      final c = TvExoController(0);
+      final c = TvExoController(ViewId(0));
       c.applyEvent({'positionMs': 1000, 'durationMs': 90000});
       c.applyEvent({'positionMs': 2000, 'durationMs': 0});
       expect(c.duration.value, 90000);
@@ -32,7 +33,7 @@ void main() {
     });
 
     test('missing/garbage fields fall back to safe defaults', () {
-      final c = TvExoController(0);
+      final c = TvExoController(ViewId(0));
       c.applyEvent({'positionMs': 'x', 'playing': null});
       expect(c.position.value, 0);
       expect(c.duration.value, 0);
@@ -41,7 +42,7 @@ void main() {
     });
 
     test('carries a native player error, cleared by a healthy event', () {
-      final c = TvExoController(0);
+      final c = TvExoController(ViewId(0));
       expect(c.playerError.value, isNull);
       c.applyEvent({'error': 'Source error'});
       expect(c.playerError.value, 'Source error');
@@ -51,7 +52,7 @@ void main() {
     });
 
     test('garbage error values read as no error', () {
-      final c = TvExoController(0);
+      final c = TvExoController(ViewId(0));
       c.applyEvent({'error': ''});
       expect(c.playerError.value, isNull);
       c.applyEvent({'error': 403});
@@ -62,7 +63,7 @@ void main() {
 
   group('TvExoController.applyEvent (tracks)', () {
     test('parses audio/text track lists', () {
-      final c = TvExoController(9001);
+      final c = TvExoController(ViewId(9001));
       c.applyEvent({
         'positionMs': 0,
         'durationMs': 0,
@@ -83,7 +84,7 @@ void main() {
     });
 
     test('missing/garbage track fields fall back to empty lists', () {
-      final c = TvExoController(9002);
+      final c = TvExoController(ViewId(9002));
       c.applyEvent({'positionMs': 0, 'durationMs': 0}); // no track keys
       expect(c.audioTracks.value, isEmpty);
       c.applyEvent({'audioTracks': 'nope', 'textTracks': 42});
@@ -93,7 +94,7 @@ void main() {
     });
 
     test('unchanged list does not create a new notifier value', () {
-      final c = TvExoController(9003);
+      final c = TvExoController(ViewId(9003));
       const payload = {
         'audioTracks': [
           {'id': '0:0', 'language': 'jpn', 'label': 'Japanese', 'selected': true},
@@ -148,7 +149,7 @@ void main() {
   // servers and belong under Sources.
   group('video tracks', () {
     test('parses renditions and sorts them tallest first', () {
-      final c = TvExoController(0);
+      final c = TvExoController(ViewId(0));
       c.applyEvent({
         'videoTracks': [
           {'id': '0:1', 'label': '', 'language': '', 'selected': false, 'height': 720},
@@ -162,7 +163,7 @@ void main() {
     });
 
     test('a rendition with no usable height is dropped, not shown as 0p', () {
-      final c = TvExoController(0);
+      final c = TvExoController(ViewId(0));
       c.applyEvent({
         'videoTracks': [
           {'id': '0:0', 'selected': false, 'height': 1080},
@@ -176,7 +177,7 @@ void main() {
     });
 
     test('garbage and absence leave it empty rather than throwing', () {
-      final c = TvExoController(0);
+      final c = TvExoController(ViewId(0));
       c.applyEvent({'positionMs': 1});
       expect(c.videoTracks.value, isEmpty);
       c.applyEvent({'videoTracks': 'nope'});
@@ -185,7 +186,7 @@ void main() {
     });
 
     test('videoHeight tracks the frame actually on screen', () {
-      final c = TvExoController(0);
+      final c = TvExoController(ViewId(0));
       c.applyEvent({'videoHeight': 1080});
       expect(c.videoHeight.value, 1080);
       c.applyEvent({'positionMs': 1});
@@ -197,7 +198,7 @@ void main() {
   group('TvExoController.dispose', () {
     test('releases every listenable, including playerError/videoTracks/'
         'videoHeight', () {
-      final c = TvExoController(0);
+      final c = TvExoController(ViewId(0));
       void listener() {}
       c.playerError.addListener(listener);
       c.videoTracks.addListener(listener);

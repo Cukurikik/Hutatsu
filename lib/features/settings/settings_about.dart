@@ -14,13 +14,13 @@ class AboutSettingsScreen extends StatefulWidget {
 }
 
 class _AboutSettingsScreenState extends State<AboutSettingsScreen> {
-  static const String _websiteUrl = 'https://zangetsu.online';
-  static const String _telegramUrl = 'https://t.me/+9mQlsdvDlo83Mjk1';
-  static const String _discordUrl = kDiscordInviteUrl;
+  static const WebUrl _websiteUrl = WebUrl('https://zangetsu.online');
+  static const WebUrl _telegramUrl = WebUrl('https://t.me/+9mQlsdvDlo83Mjk1');
+  static const WebUrl _discordUrl = kDiscordInviteUrl;
   // Hutatsu fork: source code lives here. Website/Telegram/Discord still
   // point at upstream's — no Hutatsu community channels exist yet (see
   // Hutatsu-exploration/REBRAND.md, pending owner decision).
-  static const String _githubUrl = 'https://github.com/Cukurikik/Hutatsu';
+  static const WebUrl _githubUrl = WebUrl('https://github.com/Cukurikik/Hutatsu');
 
   final UpdateService _updateService = UpdateService();
   bool _betaUpdates = false;
@@ -33,7 +33,7 @@ class _AboutSettingsScreenState extends State<AboutSettingsScreen> {
     });
   }
 
-  Future<void> _open(String url) async {
+  Future<void> _open(WebUrl url) async {
     final uri = Uri.parse(url);
     if (!await launchUrl(uri, mode: LaunchMode.externalApplication)) {
       await launchUrl(uri, mode: LaunchMode.platformDefault);
@@ -245,7 +245,7 @@ class _DeveloperRow extends StatelessWidget {
             child: Row(
               children: [
                 const TeamAvatar(
-                  url: 'https://github.com/spyou.png?size=200',
+                  url: WebUrl('https://github.com/spyou.png?size=200'),
                   name: 'Spyou',
                   size: 46,
                 ),

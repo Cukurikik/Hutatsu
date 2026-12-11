@@ -12,6 +12,7 @@ import '../../l10n/l10n.dart';
 import '../sources/sources_search_field.dart';
 import 'browse_sources_list.dart';
 import 'package:hutatsu/core/routing/app_routes.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// TV entry for browsing installed sources without changing Home's active source.
 class BrowseSourcesScreenTv extends StatefulWidget {
@@ -183,7 +184,7 @@ class _BrowseSourcesListTv extends StatelessWidget {
     this.query = '',
   });
 
-  final void Function(String sourceId, String name) onBrowse;
+  final void Function(SourceId sourceId, String name) onBrowse;
   final String query;
   final SourceListKind kind;
 
@@ -191,7 +192,7 @@ class _BrowseSourcesListTv extends StatelessWidget {
   Widget build(BuildContext context) {
     final b = categorizedSources();
     final q = query.trim().toLowerCase();
-    bool matches(({String id, String label, String? repo, String? icon}) s) =>
+    bool matches(({EntityId id, String label, String? repo, String? icon}) s) =>
         q.isEmpty ||
         s.label.toLowerCase().contains(q) ||
         (s.repo?.toLowerCase().contains(q) ?? false);
@@ -200,7 +201,7 @@ class _BrowseSourcesListTv extends StatelessWidget {
     final showManga = kind == SourceListKind.manga;
     final showNovel = kind == SourceListKind.novel;
 
-    final groups = <(String, List<({String id, String label, String? repo, String? icon})>)>[
+    final groups = <(String, List<({EntityId id, String label, String? repo, String? icon})>)>[
       if (showStreaming) (context.l10n.anime, b.anime.where(matches).toList()),
       if (showStreaming)
         (context.l10n.moviesSeries, b.movies.where(matches).toList()),
@@ -240,7 +241,7 @@ class _BrowseSourcesListTv extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 2),
               child: TvListFocusable(
-                onTap: () => onBrowse(s.id, s.label),
+                onTap: () => onBrowse(SourceId(s.id), s.label),
                 semanticLabel: s.label,
                 child: ExcludeSemantics(
                   child: Container(

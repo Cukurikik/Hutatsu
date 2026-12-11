@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
 import 'package:hutatsu/core/mode/content_mode.dart';
 import 'package:hutatsu/features/home/home_catalogue_prefs.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 void main() {
   late Directory tempDir;
@@ -32,7 +33,7 @@ void main() {
       await HomeCataloguePrefs.setSourceSelected(true);
       await HomeCataloguePrefs.setSourceIdFor(
         ContentMode.anime,
-        'cs:anikoto',
+        EntityId('cs:anikoto'),
       );
       await Hive.box(HomeCataloguePrefs.boxName).close();
       await Hive.openBox(HomeCataloguePrefs.boxName);
@@ -53,8 +54,8 @@ void main() {
   );
 
   test('anime and manga remember different sources', () async {
-    await HomeCataloguePrefs.setSourceIdFor(ContentMode.anime, 'cs:anikoto');
-    await HomeCataloguePrefs.setSourceIdFor(ContentMode.manga, 'mihon:reader');
+    await HomeCataloguePrefs.setSourceIdFor(ContentMode.anime, EntityId('cs:anikoto'));
+    await HomeCataloguePrefs.setSourceIdFor(ContentMode.manga, EntityId('mihon:reader'));
 
     // Switching modes must not clobber: each mode reads its own slot.
     expect(HomeCataloguePrefs.sourceIdFor(ContentMode.anime), 'cs:anikoto');
@@ -62,13 +63,13 @@ void main() {
 
     // Rewriting one mode leaves the other alone (the reported bug: manga's
     // fallback overwrote anime's pick and vice versa).
-    await HomeCataloguePrefs.setSourceIdFor(ContentMode.manga, 'mihon:other');
+    await HomeCataloguePrefs.setSourceIdFor(ContentMode.manga, EntityId('mihon:other'));
     expect(HomeCataloguePrefs.sourceIdFor(ContentMode.anime), 'cs:anikoto');
     expect(HomeCataloguePrefs.sourceIdFor(ContentMode.manga), 'mihon:other');
   });
 
   test('a pre-split single slot migrates into the mode once', () async {
-    await HomeCataloguePrefs.setSourceId('cs:anikoto');
+    await HomeCataloguePrefs.setSourceId(EntityId('cs:anikoto'));
 
     expect(
       HomeCataloguePrefs.sourceIdFor(ContentMode.anime),
@@ -76,7 +77,7 @@ void main() {
     );
 
     // First per-mode write retires the shared slot.
-    await HomeCataloguePrefs.setSourceIdFor(ContentMode.anime, 'cs:other');
+    await HomeCataloguePrefs.setSourceIdFor(ContentMode.anime, EntityId('cs:other'));
     expect(HomeCataloguePrefs.sourceId, isNull);
     expect(
       HomeCataloguePrefs.sourceIdFor(ContentMode.anime),

@@ -4,6 +4,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/metadata/people_service.dart';
 import 'package:hutatsu/core/models/person.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 class _Adapter implements HttpClientAdapter {
   _Adapter(this.respond);
@@ -51,7 +52,7 @@ void main() {
     (uri) => uri.path.endsWith('/combined_credits')
         ? credits(cast)
         : person,
-  ).load(const PersonRef(id: 1, source: PersonSource.tmdb, name: 'X'));
+  ).load(const PersonRef(id: EntityNumericId(1), source: PersonSource.tmdb, name: 'X'));
 
   test('top-billed TMDB credits read as Main, the rest as Supporting', () async {
     final p = await load([

@@ -10,6 +10,7 @@ import '../app_mode.dart';
 import '../di/injector.dart';
 import '../playback/watch_history.dart';
 import '../privacy/incognito_mode.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// "Episode 12 · 9 min left" — the widget's second line. Without a known
 /// duration there is no time left to show, so it is just the episode.
@@ -40,7 +41,7 @@ class ContinueWidgetService {
 
   Timer? _debounce;
   String? _lastSent;
-  String? _coverUrl;
+  ImageUrl? _coverUrl;
 
   Future<void> init() async {
     if (!Platform.isAndroid ||
@@ -75,7 +76,7 @@ class ContinueWidgetService {
         duration: entry.duration,
         position: entry.position,
       );
-      final cover = await _coverFile(entry.cover, entry.coverHeaders);
+      final cover = await _coverFile(WebUrl.fromNullable(entry.cover), entry.coverHeaders);
       final payload = {
         'title': entry.showTitle,
         'sub': sub,
@@ -95,12 +96,12 @@ class ContinueWidgetService {
 
   /// The cover saved as a small file the widget can read. Re-downloaded only
   /// when the url changes.
-  Future<String?> _coverFile(String? url, Map<String, String>? headers) async {
+  Future<String?> _coverFile(WebUrl? url, Map<String, String>? headers) async {
     if (url == null || url.isEmpty) return null;
     final file = File(
       '${(await getApplicationSupportDirectory()).path}/widget_cover.img',
     );
-    if (_coverUrl == url && await file.exists()) return file.path;
+    if (_coverUrl == ImageUrl(url) && await file.exists()) return file.path;
     try {
       await Dio().download(
         url,
@@ -111,7 +112,7 @@ class ContinueWidgetService {
           sendTimeout: const Duration(seconds: 8),
         ),
       );
-      _coverUrl = url;
+      _coverUrl = ImageUrl(url);
       return file.path;
     } catch (_) {
       return null;

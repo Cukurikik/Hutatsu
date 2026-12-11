@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
 import 'package:hutatsu/core/repository/source_domain_overrides.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 void main() {
   late Directory dir;
@@ -47,28 +48,28 @@ void main() {
 
   group('store', () {
     test('round-trips a set value', () async {
-      expect(store.get('cs:Netflix'), isNull);
-      await store.set('cs:Netflix', 'netmirror.gg');
-      expect(store.get('cs:Netflix'), 'https://netmirror.gg');
+      expect(store.get(SourceId('cs:Netflix')), isNull);
+      await store.set(SourceId('cs:Netflix'), WebUrl('netmirror.gg'));
+      expect(store.get(SourceId('cs:Netflix')), 'https://netmirror.gg');
     });
 
     test('saving a blank clears rather than storing an empty domain', () async {
-      await store.set('cs:Netflix', 'netmirror.gg');
-      await store.set('cs:Netflix', '   ');
+      await store.set(SourceId('cs:Netflix'), WebUrl('netmirror.gg'));
+      await store.set(SourceId('cs:Netflix'), WebUrl('   '));
       // Not '' — an empty override would hide the source's own domain and
       // leave the site actions pointing at nothing.
-      expect(store.get('cs:Netflix'), isNull);
+      expect(store.get(SourceId('cs:Netflix')), isNull);
     });
 
     test('clear returns the source to its own domain', () async {
-      await store.set('cs:Netflix', 'netmirror.gg');
-      await store.clear('cs:Netflix');
-      expect(store.get('cs:Netflix'), isNull);
+      await store.set(SourceId('cs:Netflix'), WebUrl('netmirror.gg'));
+      await store.clear(SourceId('cs:Netflix'));
+      expect(store.get(SourceId('cs:Netflix')), isNull);
     });
 
     test('one source override does not leak to another', () async {
-      await store.set('cs:Netflix', 'netmirror.gg');
-      expect(store.get('cs:4K HDHUB'), isNull);
+      await store.set(SourceId('cs:Netflix'), WebUrl('netmirror.gg'));
+      expect(store.get(SourceId('cs:4K HDHUB')), isNull);
     });
   });
 }

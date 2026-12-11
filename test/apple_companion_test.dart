@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/tv/tv_keyboard_bridge.dart';
 import 'package:hutatsu/features/companion/apple_companion.dart';
 import 'package:hutatsu/features/companion/companion_wire.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -41,7 +42,7 @@ void main() {
         nonce: challenge['nonce'] as String,
         tvKey: challenge['key'] as String,
         clientKey: key.publicHex,
-        clientId: clientId,
+        clientId: ClientId(clientId),
       ),
       'key': key.publicHex,
     });
@@ -335,7 +336,7 @@ void main() {
               nonce: nonce,
               tvKey: tvKey,
               clientKey: '',
-              clientId: hello['clientId'] as String,
+              clientId: ClientId(hello['clientId'] as String),
             ),
           });
           while (wire.alive) {

@@ -5,6 +5,7 @@ import 'package:hive/hive.dart';
 import 'package:hutatsu/core/profiles/profile_scope.dart';
 import 'package:hutatsu/core/profiles/profile_sources.dart';
 import 'package:hutatsu/core/provider/cloudstream_provider.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// CloudStream per profile: plugin files are installed once, each profile has
 /// its own view and its own on/off switches.
@@ -42,13 +43,13 @@ void main() {
 
   test('plugins installed before profiles belong to the main profile', () {
     expect(names(), ['A', 'B']);
-    active = 'p2'; // uses primary: same list
+    active = ProfileId('p2'); // uses primary: same list
     expect(names(), ['A', 'B']);
   });
 
   test('a profile with its own list sees only what it owns', () async {
-    await sources.setUsesPrimary('p2', false);
-    active = 'p2';
+    await sources.setUsesPrimary(ProfileId('p2'), false);
+    active = ProfileId('p2');
     expect(names(), isEmpty, reason: 'nothing copied yet');
     await sources.addOwner(
       ProfileSources.nsCs,
@@ -69,18 +70,18 @@ void main() {
   });
 
   test('switching a source off is per profile', () async {
-    await sources.setUsesPrimary('p2', false);
-    active = 'p2';
+    await sources.setUsesPrimary(ProfileId('p2'), false);
+    active = ProfileId('p2');
     for (final key in ['A@tagx', 'B@tagx']) {
       await sources.addOwner(ProfileSources.nsCs, key, alreadyOnDevice: true);
     }
-    active = 'p2';
-    await cs.setEnabled('cs:A', false);
-    expect(cs.isEnabled('cs:A'), isFalse);
+    active = ProfileId('p2');
+    await cs.setEnabled(SourceId('cs:A'), false);
+    expect(cs.isEnabled(SourceId('cs:A')), isFalse);
     expect(names(), ['B']);
     active = kDefaultProfileId;
     expect(
-      cs.isEnabled('cs:A'),
+      cs.isEnabled(SourceId('cs:A')),
       isTrue,
       reason: 'the main profile is unaffected',
     );
@@ -88,9 +89,9 @@ void main() {
   });
 
   test('a profile on the main list cannot switch sources', () async {
-    active = 'p3'; // uses primary
-    await cs.setEnabled('cs:A', false);
+    active = ProfileId('p3'); // uses primary
+    await cs.setEnabled(SourceId('cs:A'), false);
     active = kDefaultProfileId;
-    expect(cs.isEnabled('cs:A'), isTrue);
+    expect(cs.isEnabled(SourceId('cs:A')), isTrue);
   });
 }

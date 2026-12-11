@@ -18,6 +18,7 @@ import 'mihon_filters.dart';
 import 'mihon_mapping.dart';
 import 'mihon_source_info.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Shared channel — matches the name registered in [MihonBridge.attach].
 const MethodChannel _mihonChannel = MethodChannel('zangetsu/mihon');
@@ -74,7 +75,7 @@ class MihonProvider implements BaseProvider, ReadingProvider {
   final MihonSourceInfo info;
 
   @override
-  String get sourceId => 'mihon:${info.id}';
+  SourceId get sourceId => SourceId('mihon:${info.id}');
 
   @override
   String get displayName => info.name;
@@ -202,9 +203,9 @@ class MihonProvider implements BaseProvider, ReadingProvider {
   /// Fetches the detail page and chapter list for [url] in parallel and
   /// returns a [MediaDetail] with the chapters embedded.
   @override
-  Future<MediaDetail> getDetail(String url, {String category = 'sub'}) async {
+  Future<MediaDetail> getDetail(WebUrl url, {String category = 'sub'}) async {
     final fallback = MediaDetail(
-      id: url,
+      id: EntityId(url),
       title: '',
       url: url,
       type: ProviderType.manga,
@@ -246,7 +247,7 @@ class MihonProvider implements BaseProvider, ReadingProvider {
   /// `MihonBridge.kt`'s method-surface doc comment).
   @override
   Future<List<Episode>> getEpisodes(
-    String url, {
+    WebUrl url, {
     String category = 'sub',
   }) async {
     final raw = await _safeInvoke('getChapters', {
@@ -260,7 +261,7 @@ class MihonProvider implements BaseProvider, ReadingProvider {
   /// streams to return. Real video playback stays on the anime/CS/JS paths.
   @override
   Future<List<VideoSource>> getVideoSources(
-    String episodeUrl, {
+    EpisodeUrl episodeUrl, {
     bool fast = false,
   }) async => const [];
 
@@ -274,7 +275,7 @@ class MihonProvider implements BaseProvider, ReadingProvider {
   /// for that one page. [pagesFromJson] drops such pages rather than failing
   /// the whole chapter — one bad page must not take the rest down with it.
   @override
-  Future<List<PageImage>> getPages(String chapterUrl) async {
+  Future<List<PageImage>> getPages(ChapterUrl chapterUrl) async {
     final raw = await _safeInvoke('getPages', {
       'sourceId': info.id,
       'url': chapterUrl,
@@ -323,7 +324,7 @@ class MihonProvider implements BaseProvider, ReadingProvider {
   /// Cookie + User-Agent to send with page-image requests so
   /// `cached_network_image` can clear a Cloudflare-gated image host, via the
   /// native `imageCookie` (reads the WebView CookieManager the solve wrote to).
-  Future<Map<String, String>> _imageCookieHeaders(String url) async {
+  Future<Map<String, String>> _imageCookieHeaders(WebUrl url) async {
     try {
       final res = await _mihonChannel
           .invokeMethod<Map<dynamic, dynamic>>('imageCookie', {'url': url});
@@ -337,7 +338,7 @@ class MihonProvider implements BaseProvider, ReadingProvider {
   /// Mihon manga sources never serve novel text — novels stay on the JS
   /// provider path. Always throws.
   @override
-  Future<ChapterText> getText(String chapterUrl) {
+  Future<ChapterText> getText(ChapterUrl chapterUrl) {
     throw UnsupportedError(
       'MihonProvider is manga-only; it has no text chapters ($chapterUrl).',
     );
@@ -364,7 +365,7 @@ class MihonProvider implements BaseProvider, ReadingProvider {
     } on PlatformException catch (e) {
       if (surfaceCloudflare && e.code == 'CLOUDFLARE') {
         throw CloudflareRequiredException(
-          (e.message?.isNotEmpty ?? false) ? e.message! : info.baseUrl,
+          WebUrl((e.message?.isNotEmpty ?? false) ? e.message! : info.baseUrl),
         );
       }
       ErrorReporting.debug('$method(sourceId=${info.id}) failed: $e', context: 'mihon');

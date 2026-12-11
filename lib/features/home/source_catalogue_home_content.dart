@@ -27,6 +27,7 @@ import '../../core/poster_source/custom_poster_prefs.dart';
 import '../../core/ui/row_skeleton.dart';
 import '../search/browse_source_screen.dart' show canonicalTargetFor;
 import 'package:hutatsu/core/routing/app_routes.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Use the same metadata identity as source browsing, or keep source-only
 /// titles available when matching is off, slow, or uncertain.
@@ -74,7 +75,7 @@ class SourceCatalogueHomeContent extends StatefulWidget {
     this.sliver = false,
   });
 
-  final String? initialSourceId;
+  final SourceId? initialSourceId;
   final ContentMode? mode;
   final SourceCatalogueHomeController? controller;
   final ValueChanged<String>? onSourceSelected;
@@ -97,9 +98,9 @@ class SourceCatalogueHomeContentState
   late final SourceRepository _repository =
       widget.repository ?? sl<SourceRepository>();
   late ContentMode _mode;
-  List<({String id, String name})> _sources = const [];
+  List<({EntityId id, String name})> _sources = const [];
 
-  String? _sourceId;
+  SourceId? _sourceId;
   List<HomeSection>? _sections;
   bool _loading = false;
   bool _failed = false;
@@ -134,7 +135,7 @@ class SourceCatalogueHomeContentState
     widget.controller?._attach(_controllerOwner, refresh);
     _mode = _modeFor(widget);
     _sources = _sourcesForMode();
-    _sourceId = _chooseSourceId(widget.initialSourceId);
+    _sourceId = SourceId.fromNullable(_chooseSourceId(widget.initialSourceId));
     _nativeSources.addListener(_onNativeSourcesChanged);
     _rememberSource();
     if (_sourceId != null) _load(reset: true);
@@ -158,7 +159,7 @@ class SourceCatalogueHomeContentState
     _mode = nextMode;
     _sources = _sourcesForMode();
     _generation++;
-    _sourceId = _chooseSourceId(widget.initialSourceId);
+    _sourceId = SourceId.fromNullable(_chooseSourceId(widget.initialSourceId));
     _rememberSource();
     _sections = null;
     _loading = false;
@@ -224,23 +225,23 @@ class SourceCatalogueHomeContentState
     final sources = _sourcesForMode();
     if (listEquals(sources, _sources)) return false;
     _sources = sources;
-    _sourceId = _chooseSourceId(
+    _sourceId = SourceId.fromNullable(_chooseSourceId(
       widget.showSourcePicker
           ? _sourceId ?? widget.initialSourceId
           : widget.initialSourceId ?? _sourceId,
-    );
+    ));
     _rememberSource();
     return true;
   }
 
-  String? _chooseSourceId([String? preferred]) {
-    if (widget.initialSourceId == 'stremio') return 'stremio';
-    if (_sources.any((source) => source.id == preferred)) return preferred;
+  SourceId? _chooseSourceId([String? preferred]) {
+    if (widget.initialSourceId == 'stremio') return SourceId('stremio');
+    if (_sources.any((source) => source.id == preferred)) return SourceId.fromNullable(preferred);
     final activeId = sl.isRegistered<ActiveSourceCubit>()
         ? sl<ActiveSourceCubit>().state
         : null;
-    if (_sources.any((source) => source.id == activeId)) return activeId;
-    return _sources.firstOrNull?.id;
+    if (_sources.any((source) => source.id == activeId)) return SourceId.fromNullable(activeId);
+    return SourceId.fromNullable(_sources.firstOrNull?.id);
   }
 
   void _rememberSource() {
@@ -248,7 +249,7 @@ class SourceCatalogueHomeContentState
     if (sourceId != null) widget.onSourceSelected?.call(sourceId);
   }
 
-  List<({String id, String name})> _sourcesForMode() {
+  List<({EntityId id, String name})> _sourcesForMode() {
     final loaded = _repository.loadedSources;
     if (widget.initialSourceId == 'stremio') {
       return loaded.where((source) => source.id == 'stremio').toList();
@@ -263,9 +264,9 @@ class SourceCatalogueHomeContentState
       for (final entry in registry.getAll()) {
         if (entry.enabled && !hidden.contains(entry.name)) {
           sources.putIfAbsent(
-            entry.name,
+            EntityId(entry.name),
             () => (
-              id: entry.name,
+              id: EntityId(entry.name),
               name: entry.displayName.isEmpty ? entry.name : entry.displayName,
             ),
           );
@@ -276,7 +277,7 @@ class SourceCatalogueHomeContentState
         .where(
           (source) =>
               source.id != 'stremio' &&
-              sourceIdMatchesContentMode(source.id, _mode),
+              sourceIdMatchesContentMode(SourceId(source.id), _mode),
         )
         .toList(growable: false);
   }
@@ -290,7 +291,7 @@ class SourceCatalogueHomeContentState
         : _sections ?? const <HomeSection>[];
     final sourceId = _sourceId;
     if (sourceId == null) return;
-    if (sourceId == 'stremio' && !_sources.any((s) => s.id == sourceId)) {
+    if (sourceId == 'stremio' && !_sources.any((s) => s.id == EntityId(sourceId))) {
       _generation++;
       setState(() {
         _loading = false;
@@ -432,7 +433,7 @@ class SourceCatalogueHomeContentState
     }
   }
 
-  void _selectSource(String? sourceId) {
+  void _selectSource(SourceId? sourceId) {
     if (sourceId == null || sourceId == _sourceId) return;
     setState(() => _sourceId = sourceId);
     _rememberSource();
@@ -655,7 +656,10 @@ class SourceCatalogueHomeContentState
                         ),
                       ),
                   ],
-                  onChanged: _loading ? null : _selectSource,
+                  onChanged: _loading
+                      ? null
+                      : (String? v) =>
+                            _selectSource(SourceId.fromNullable(v)),
                 ),
               ),
             ),

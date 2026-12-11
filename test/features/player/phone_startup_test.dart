@@ -16,6 +16,7 @@ import 'package:hutatsu/core/playback/title_prefs.dart';
 import 'package:hutatsu/core/tracker/simkl_service.dart';
 import 'package:hutatsu/core/tracker/tracker_hub.dart';
 import 'package:hutatsu/features/player/phone_playback_launch.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -69,10 +70,10 @@ void main() {
       return true;
     });
     playback = PhoneNativePlayer.play(
-      sourceId: 'source',
+      sourceId: SourceId('source'),
       episodes: const [
-        Episode(id: '1', title: 'First', url: 'https://site/sub/1', number: 1),
-        Episode(id: '2', title: 'Second', url: 'https://site/sub/2', number: 2),
+        Episode(id: EntityId('1'), title: 'First', url: WebUrl('https://site/sub/1'), number: 1),
+        Episode(id: EntityId('2'), title: 'Second', url: WebUrl('https://site/sub/2'), number: 2),
       ],
       startIndex: 0,
       resume: ResumeStore(),
@@ -80,12 +81,12 @@ void main() {
         resolved.add(url);
         return [
           VideoSource(
-            url: 'https://high.test/video',
+            url: WebUrl('https://high.test/video'),
             quality: '1080p',
             kind: AudioKind.dub,
           ),
           VideoSource(
-            url: 'https://low.test/video',
+            url: WebUrl('https://low.test/video'),
             quality: '480p',
             kind: AudioKind.dub,
           ),
@@ -97,11 +98,11 @@ void main() {
           : null,
       category: 'dub',
       availableCategories: ['sub', 'dub'],
-      showUrl: 'https://show/title',
+      showUrl: ShowUrl('https://show/title'),
       showTitle: 'Title',
       showDescription: 'Synopsis',
-      malId: 21,
-      imdbId: 'tt1234567',
+      malId: MalId(21),
+      imdbId: ImdbId('tt1234567'),
     );
     await launched.future;
   });
@@ -186,20 +187,20 @@ void main() {
       return true;
     });
     const picked = VideoSource(
-      url: 'https://chosen.test/file',
+      url: WebUrl('https://chosen.test/file'),
       label: 'Chosen',
       quality: '480p',
     );
     const other = VideoSource(
-      url: 'https://other.test/file',
+      url: WebUrl('https://other.test/file'),
       label: 'Other',
       quality: '1080p',
     );
     playback = PhoneNativePlayer.play(
-      sourceId: 'stremio',
+      sourceId: SourceId('stremio'),
       episodes: const [
-        Episode(id: 'one', title: 'First', url: 'episode-one'),
-        Episode(id: 'two', title: 'Second', url: 'episode-two'),
+        Episode(id: EntityId('one'), title: 'First', url: WebUrl('episode-one')),
+        Episode(id: EntityId('two'), title: 'Second', url: WebUrl('episode-two')),
       ],
       startIndex: 0,
       resume: ResumeStore(),
@@ -208,7 +209,7 @@ void main() {
         resolved.add(url);
         return [other, picked];
       },
-      showUrl: 'stremio-show',
+      showUrl: ShowUrl('stremio-show'),
     );
     await launched.future;
     expect(launchArgs!['stremioSubtitles'], isTrue);
@@ -238,7 +239,7 @@ void main() {
       'url': picked.url,
     });
     expect(
-      sl<TitlePrefsStore>().preferredStremioLink('episode-two', [
+      sl<TitlePrefsStore>().preferredStremioLink(EpisodeUrl('episode-two'), [
         other,
         picked,
       ]),
@@ -257,7 +258,7 @@ void main() {
     final prefs = sl<PlaybackPrefs>();
     await prefs.setAutoDownloadSubtitles(true);
     await prefs.setPreferredSubtitleLanguage('en');
-    savedDownload = const VideoSource(url: 'content://downloads/episode.mp4');
+    savedDownload = const VideoSource(url: WebUrl('content://downloads/episode.mp4'));
     var networkAttempts = 0;
     final payload = await HttpOverrides.runZoned(
       () async => await send('resolveEpisode', {'index': 0}) as Map,
@@ -303,7 +304,7 @@ void main() {
         int index,
         int position,
         bool playing, {
-        int? sessionId,
+        SessionId? sessionId,
       }) => send('discordPresence', {
         'sessionId': sessionId ?? session,
         'index': index,
@@ -312,7 +313,7 @@ void main() {
         'actualPlaying': playing,
         'playing': playing,
       });
-      await state(0, 1000, true, sessionId: -1);
+      await state(0, 1000, true, sessionId: SessionId(-1));
       await state(0, 1000, true);
       await send('playbackStarted', {'index': 0});
       await state(0, 30000, false);
@@ -347,8 +348,8 @@ void main() {
 
   test('native title quality wins over global preference', () async {
     await sl<TitlePrefsStore>().setQuality(
-      'source',
-      'https://show/title',
+      SourceId('source'),
+      ShowUrl('https://show/title'),
       '480p',
     );
     final payload = await send('resolveEpisode', {'index': 0}) as Map;
@@ -394,13 +395,13 @@ void main() {
       return true;
     });
     final relaunched = PhoneNativePlayer.play(
-      sourceId: 'source',
+      sourceId: SourceId('source'),
       episodes: const [
         Episode(
-          id: '1',
+          id: EntityId('1'),
           title: 'Episode 1',
           number: 1,
-          url: 'https://site/sub/1',
+          url: WebUrl('https://site/sub/1'),
         ),
       ],
       startIndex: 0,

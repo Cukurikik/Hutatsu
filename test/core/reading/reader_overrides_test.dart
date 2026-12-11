@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
 import 'package:hutatsu/core/reading/reader_overrides.dart';
 import 'package:hutatsu/core/reading/reader_prefs.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 void main() {
   late Directory dir;
@@ -27,10 +28,10 @@ void main() {
       await prefs.setFitMode('width');
       final store = ReaderOverrideStore();
 
-      expect(store.modeOverride('src', 'show'), isNull);
-      expect(store.fitOverride('src', 'show'), isNull);
-      expect(store.effectiveMode('src', 'show', prefs), 'rtl');
-      expect(store.effectiveFit('src', 'show', prefs), 'width');
+      expect(store.modeOverride(SourceId('src'), ShowId('show')), isNull);
+      expect(store.fitOverride(SourceId('src'), ShowId('show')), isNull);
+      expect(store.effectiveMode(SourceId('src'), ShowId('show'), prefs), 'rtl');
+      expect(store.effectiveFit(SourceId('src'), ShowId('show'), prefs), 'width');
     },
   );
 
@@ -42,11 +43,11 @@ void main() {
       await prefs.setFitMode('contain');
       final store = ReaderOverrideStore();
 
-      await store.setModeOverride('src', 'show', 'rtl');
-      await store.setFitOverride('src', 'show', 'height');
+      await store.setModeOverride(SourceId('src'), ShowId('show'), 'rtl');
+      await store.setFitOverride(SourceId('src'), ShowId('show'), 'height');
 
-      expect(store.effectiveMode('src', 'show', prefs), 'rtl');
-      expect(store.effectiveFit('src', 'show', prefs), 'height');
+      expect(store.effectiveMode(SourceId('src'), ShowId('show'), prefs), 'rtl');
+      expect(store.effectiveFit(SourceId('src'), ShowId('show'), prefs), 'height');
     },
   );
 
@@ -55,12 +56,12 @@ void main() {
     await prefs.setDirection('ltr');
     final store = ReaderOverrideStore();
 
-    await store.setModeOverride('src', 'show', 'vertical');
-    expect(store.effectiveMode('src', 'show', prefs), 'vertical');
+    await store.setModeOverride(SourceId('src'), ShowId('show'), 'vertical');
+    expect(store.effectiveMode(SourceId('src'), ShowId('show'), prefs), 'vertical');
 
-    await store.setModeOverride('src', 'show', null);
-    expect(store.modeOverride('src', 'show'), isNull);
-    expect(store.effectiveMode('src', 'show', prefs), 'ltr');
+    await store.setModeOverride(SourceId('src'), ShowId('show'), null);
+    expect(store.modeOverride(SourceId('src'), ShowId('show')), isNull);
+    expect(store.effectiveMode(SourceId('src'), ShowId('show'), prefs), 'ltr');
   });
 
   test('two different sourceId:showId keys are independent', () async {
@@ -68,23 +69,23 @@ void main() {
     await prefs.setDirection('ltr');
     final store = ReaderOverrideStore();
 
-    await store.setModeOverride('srcA', 'show1', 'rtl');
-    await store.setModeOverride('srcB', 'show1', 'vertical');
+    await store.setModeOverride(SourceId('srcA'), ShowId('show1'), 'rtl');
+    await store.setModeOverride(SourceId('srcB'), ShowId('show1'), 'vertical');
 
-    expect(store.effectiveMode('srcA', 'show1', prefs), 'rtl');
-    expect(store.effectiveMode('srcB', 'show1', prefs), 'vertical');
+    expect(store.effectiveMode(SourceId('srcA'), ShowId('show1'), prefs), 'rtl');
+    expect(store.effectiveMode(SourceId('srcB'), ShowId('show1'), prefs), 'vertical');
     // Same showId under a different sourceId never leaked in.
-    expect(store.modeOverride('srcA', 'show2'), isNull);
+    expect(store.modeOverride(SourceId('srcA'), ShowId('show2')), isNull);
   });
 
   test(
     'mode and fit are independent fields — setting one leaves the other clear',
     () async {
       final store = ReaderOverrideStore();
-      await store.setFitOverride('src', 'show', 'width');
+      await store.setFitOverride(SourceId('src'), ShowId('show'), 'width');
 
-      expect(store.modeOverride('src', 'show'), isNull);
-      expect(store.fitOverride('src', 'show'), 'width');
+      expect(store.modeOverride(SourceId('src'), ShowId('show')), isNull);
+      expect(store.fitOverride(SourceId('src'), ShowId('show')), 'width');
     },
   );
 }

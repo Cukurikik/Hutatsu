@@ -9,6 +9,7 @@ import '../zmode/source_matcher.dart';
 import '../zmode/playback_resolver.dart';
 import '../zmode/zmode_ids.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 enum TvPlaybackLoadFailureKind {
   /// No streaming/manga/novel extensions installed for this mode.
@@ -40,8 +41,8 @@ class TvPlaybackLoadFailure {
       'TvPlaybackLoadFailure($kind, mode=$mode, detail=$detail)';
 }
 
-ContentMode playbackContentMode({String? showUrl}) {
-  final c = showUrl != null ? ZmodeIds.parseShow(showUrl) : null;
+ContentMode playbackContentMode({ShowUrl? showUrl}) {
+  final c = showUrl != null ? ZmodeIds.parseShow(WebUrl(showUrl)) : null;
   if (c != null) {
     final mode = switch (c.kind) {
       ZKind.manga => ContentMode.manga,
@@ -108,13 +109,13 @@ bool hasInstalledPlaybackSources(ContentMode mode) {
 
   final result = switch (mode) {
     ContentMode.manga => allIds.any(
-      (id) => sourceIdMatchesContentMode(id, ContentMode.manga),
+      (id) => sourceIdMatchesContentMode(SourceId(id), ContentMode.manga),
     ),
     ContentMode.novel => allIds.any(
-      (id) => sourceIdMatchesContentMode(id, ContentMode.novel),
+      (id) => sourceIdMatchesContentMode(SourceId(id), ContentMode.novel),
     ),
     ContentMode.anime => allIds.any(
-      (id) => sourceIdMatchesContentMode(id, ContentMode.anime),
+      (id) => sourceIdMatchesContentMode(SourceId(id), ContentMode.anime),
     ),
   };
   ErrorReporting.debug(
@@ -155,7 +156,7 @@ TvPlaybackLoadFailure classifyPlaybackError(
   return TvPlaybackLoadFailure(TvPlaybackLoadFailureKind.generic, mode: mode);
 }
 
-TvPlaybackLoadFailure? noSourcesFailureForPlay({String? showUrl}) {
+TvPlaybackLoadFailure? noSourcesFailureForPlay({ShowUrl? showUrl}) {
   final mode = playbackContentMode(showUrl: showUrl);
   final hasSources = hasInstalledPlaybackSources(mode);
   ErrorReporting.debug(

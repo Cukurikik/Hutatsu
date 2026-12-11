@@ -39,6 +39,7 @@ import 'playback_loading_title.dart' show playbackArtworkHeaders;
 import 'subtitle_font_service.dart';
 import 'tv_progressive_sources.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Launches and services the fully-native TV player (TvPlayerActivity —
 /// real-window ExoPlayer/SurfaceView) instead of the Flutter platform-view
@@ -85,52 +86,52 @@ class TvNativePlayer {
   // Current session context — set on [play], read by the native→Dart handlers.
   // Only one native player is on screen at a time, so a plain static context is
   // enough (a new play() overwrites it).
-  static Future<List<VideoSource>> Function(String episodeUrl)? _resolve;
+  static Future<List<VideoSource>> Function(EpisodeUrl episodeUrl)? _resolve;
   static TvProgressiveSources? _progressiveSources;
   static int _session = 0;
   static List<Episode> _episodes = const [];
-  static String _sourceId = '';
-  static String _showId = '';
-  static String? _showUrl;
+  static SourceId _sourceId = SourceId('');
+  static ShowId _showId = ShowId('');
+  static ShowUrl? _showUrl;
   static String _showTitle = '';
-  static String? _cover;
+  static ImageUrl? _cover;
   static Map<String, String>? _coverHeaders;
-  static int? _malId;
+  static MalId? _malId;
   static String? _skipTitle;
-  static String? _skipImdbId;
-  static int? _skipTmdbId;
+  static ImdbId? _skipImdbId;
+  static TmdbId? _skipTmdbId;
   static bool _skipIsTv = false;
   static TvPlaybackTracker? _tracker;
   static List<SubtitleSearchResult> _subResults =
       const []; // last online search
   static String _category = 'sub';
   static ResumeStore? _resume;
-  static String? _torrentId; // active torrent stream (stopped on switch/close)
+  static TorrentId? _torrentId; // active torrent stream (stopped on switch/close)
 
   /// Returns `false` when the episode could not be resolved or started (no
   /// sources, torrent blocked, etc.). Callers should surface that to the user;
   /// this method itself has no UI.
   static Future<bool> play({
-    required String sourceId,
+    required SourceId sourceId,
     required List<Episode> episodes,
     required int startIndex,
     required ResumeStore resume,
-    required Future<List<VideoSource>> Function(String episodeUrl)
+    required Future<List<VideoSource>> Function(EpisodeUrl episodeUrl)
     resolveSources,
-    Future<List<VideoSource>> Function(String episodeUrl)? pollSources,
-    String? showUrl,
+    Future<List<VideoSource>> Function(EpisodeUrl episodeUrl)? pollSources,
+    ShowUrl? showUrl,
     String? showTitle,
-    String? cover,
+    ImageUrl? cover,
     Map<String, String>? coverHeaders,
-    String? loadingArtwork,
-    String? loadingLogo,
+    ImageUrl? loadingArtwork,
+    ImageUrl? loadingLogo,
     String category = 'sub',
     List<String> availableCategories = const [],
-    int? malId,
+    MalId? malId,
     String? scrobbleTitle,
-    int? tmdbId,
+    TmdbId? tmdbId,
     bool tmdbIsTv = false,
-    String? imdbId,
+    ImdbId? imdbId,
     String? synopsis,
     String? year,
     List<String> cast = const [],
@@ -146,7 +147,7 @@ class TvNativePlayer {
     _episodes = episodes;
     _sourceId = sourceId;
     _showUrl = showUrl;
-    _showId = showUrl ?? sourceId;
+    _showId = ShowId(showUrl ?? sourceId);
     _showTitle = showTitle ?? '';
     _cover = cover;
     _coverHeaders = coverHeaders;
@@ -168,15 +169,15 @@ class TvNativePlayer {
       final resolver = sl<PlaybackResolver>();
       _progressiveSources = TvProgressiveSources(
         (url, cut) => resolver
-            .resolveProgressive(url, category: cut, stopAfterFirstWave: true)
+            .resolveProgressive(EpisodeUrl(url), category: cut, stopAfterFirstWave: true)
             .map((event) => event.streams),
         poll: (url, cut) async =>
-            (await resolver.polledSources(url, category: cut)).sources,
+            (await resolver.polledSources(EpisodeUrl(url), category: cut)).sources,
       );
     } else if (pollSources != null) {
       _progressiveSources = TvProgressiveSources(
-        (url, _) => Stream.fromFuture(resolveSources(url)),
-        poll: (url, _) => pollSources(url),
+        (url, _) => Stream.fromFuture(resolveSources(EpisodeUrl(url))),
+        poll: (url, _) => pollSources(EpisodeUrl(url)),
       );
     }
     if (!_handlerBound) {
@@ -234,7 +235,7 @@ class TvNativePlayer {
       'loadingArtwork': startupArtwork,
       'loadingLogo': ?loadingLogo,
       'loadingArtworkHeaders': ?playbackArtworkHeaders(
-        startupArtwork,
+        ImageUrl.fromNullable(startupArtwork),
         cover,
         coverHeaders,
       ),
@@ -351,7 +352,7 @@ class TvNativePlayer {
         if (_session != session || playUrl == null) return null;
         _category = category;
         _tracker?.maybeMarkWatching();
-        final mark = _resume?.get(_sourceId, _showId, ep.id);
+        final mark = _resume?.get(_sourceId, _showId, EpisodeId(ep.id));
         // Episode switch / Next Episode → advance the Discord "Watching" line.
         _announceWatching(
           ep,
@@ -405,7 +406,7 @@ class TvNativePlayer {
             args['playing'] == true) {
           unawaited(
             progressive.prefetch(
-              tvEpisodeUrl(_episodes[index + 1].url, _category),
+              WebUrl(tvEpisodeUrl(_episodes[index + 1].url, _category)),
               _category,
             ),
           );
@@ -432,7 +433,7 @@ class TvNativePlayer {
             await sl<TitlePrefsStore>().setCategory(_sourceId, _showUrl!, cat);
             try {
               final other = await sl<CatalogueRepository>().episodes(
-                _showUrl!,
+                WebUrl(_showUrl!),
                 category: cat,
                 sourceId: _sourceId,
               );
@@ -531,7 +532,7 @@ class TvNativePlayer {
       case 'resolveTorrent':
         // A magnet/.torrent picked from the Sources menu → local stream URL.
         final url = (call.arguments as Map)['url'] as String?;
-        return url == null ? null : await _playableUrl(url);
+        return url == null ? null : await _playableUrl(WebUrl(url));
       case 'sourcesFor':
         // The full mirror list for the Server/Source picker, and the mirror
         // walk the native player runs after a playback error. `refresh: true`
@@ -549,16 +550,16 @@ class TvNativePlayer {
           final url = tvEpisodeUrl(_episodes[index].url, category);
           final progressive = _progressiveSources;
           var sources = progressive != null
-              ? await progressive.latest(url, category)
-              : await _snapshotOrResolve(url);
+              ? await progressive.latest(WebUrl(url), category)
+              : await _snapshotOrResolve(WebUrl(url));
           if (stale()) return const <Map>[];
           if (refresh) {
-            final fresh = await _freshSources(url);
+            final fresh = await _freshSources(WebUrl(url));
             if (stale()) return const <Map>[];
             if (fresh.isNotEmpty) {
               if (progressive != null &&
                   identical(progressive, _progressiveSources)) {
-                progressive.addMirrors(url, category, fresh);
+                progressive.addMirrors(WebUrl(url), category, fresh);
               }
               sources = mergeSourcesByUrl(sources, fresh);
             }
@@ -579,7 +580,7 @@ class TvNativePlayer {
         if (url == null) return const <String, dynamic>{};
         try {
           final d = await sl<CatalogueRepository>().detail(
-            url,
+            WebUrl(url),
             category: _category,
             sourceId: _sourceId,
           );
@@ -666,20 +667,20 @@ class TvNativePlayer {
     if (_showUrl == null) return;
     // The actual source that served the stream (fourkhdhub, etc.) — for metadata
     // (zm) this differs from _sourceId (which is 'zm').
-    String failedSourceId = _sourceId;
-    if (ZmodeIds.isZ(_showUrl!) && index >= 0 && index < _episodes.length) {
+    SourceId failedSourceId = _sourceId;
+    if (ZmodeIds.isZ(WebUrl(_showUrl!)) && index >= 0 && index < _episodes.length) {
       final epUrl = tvEpisodeUrl(_episodes[index].url, _category);
       if (sl.isRegistered<PlaybackResolver>()) {
         final resolver = sl<PlaybackResolver>();
         failedSourceId =
-            resolver.resolvedSourceId(epUrl, category: _category) ?? _sourceId;
+            SourceId(resolver.resolvedSourceId(EpisodeUrl(epUrl), category: _category) ?? _sourceId);
         // Exclude THIS source for THIS episode, rather than forgetting
         // everything we know about the episode. invalidateWinner wipes the
         // _unplayable set as part of its job, so using it here would clear the
         // very memory we are trying to write and the next sweep would hand
         // back the same dead link. Same call the phone player makes.
         resolver.markSourceUnplayable(
-          epUrl,
+          EpisodeUrl(epUrl),
           failedSourceId,
           category: _category,
         );
@@ -713,14 +714,14 @@ class TvNativePlayer {
 
   /// A full (non-fast) resolve for expired links. Never throws: a timeout or
   /// failure returns no links and the caller keeps what it already had.
-  static Future<List<VideoSource>> _freshSources(String url) async {
+  static Future<List<VideoSource>> _freshSources(WebUrl url) async {
     try {
       if (sl.isRegistered<CatalogueRepository>()) {
         return await sl<CatalogueRepository>()
-            .sources(url, sourceId: _sourceId, fast: false)
+            .sources(EpisodeUrl(url), sourceId: _sourceId, fast: false)
             .timeout(refreshTimeout);
       }
-      return await _resolve!(url).timeout(refreshTimeout);
+      return await _resolve!(EpisodeUrl(url)).timeout(refreshTimeout);
     } catch (e) {
       ErrorReporting.debug('[TvNativePlayer] refresh failed · $e');
       return const [];
@@ -730,18 +731,18 @@ class TvNativePlayer {
   /// The running resolve's snapshot first, so the picker doesn't start a new
   /// lookup (that replaces the plugin's link session and kills the mirrors
   /// still arriving). Falls back to a resolve only when the snapshot is empty.
-  static Future<List<VideoSource>> _snapshotOrResolve(String url) async {
+  static Future<List<VideoSource>> _snapshotOrResolve(WebUrl url) async {
     if (sl.isRegistered<CatalogueRepository>()) {
       try {
         final polled = await sl<CatalogueRepository>()
-            .polledSources(url, sourceId: _sourceId)
+            .polledSources(EpisodeUrl(url), sourceId: _sourceId)
             .timeout(pollSnapshotTimeout);
         if (polled.sources.isNotEmpty) return polled.sources;
       } catch (_) {
         // Resolve below.
       }
     }
-    return _resolve!(url);
+    return _resolve!(EpisodeUrl(url));
   }
 
   /// Bakes a provider's subtitle timing skew into local files, as the phone
@@ -851,7 +852,7 @@ class TvNativePlayer {
     if (_showUrl == null) return index;
     try {
       final other = await sl<CatalogueRepository>().episodes(
-        _showUrl!,
+        WebUrl(_showUrl!),
         category: category,
         sourceId: _sourceId,
       );
@@ -873,14 +874,14 @@ class TvNativePlayer {
       final url = tvEpisodeUrl(ep.url, cat);
       final progressive = _progressiveSources;
       final sources = progressive != null
-          ? await progressive.first(url, cat)
-          : await _resolve!(url);
+          ? await progressive.first(WebUrl(url), cat)
+          : await _resolve!(EpisodeUrl(url));
       if (_session != session) return null;
       // A Stremio title replays the link the viewer picked last time.
       final saved =
           _sourceId == stremioSourceId && sl.isRegistered<TitlePrefsStore>()
           ? sl<TitlePrefsStore>().preferredStremioLink(
-              ep.url,
+              EpisodeUrl(ep.url),
               sources,
               showUrl: _showUrl,
             )
@@ -936,21 +937,21 @@ class TvNativePlayer {
   /// [TorrentService] (libtorrent → a local http:// stream) exactly like the phone
   /// player does; anything else passes through unchanged. Returns null on
   /// torrent failure / Wi-Fi-only.
-  static Future<String?> _playableUrl(String url) async {
+  static Future<String?> _playableUrl(WebUrl url) async {
     if (!isTorrentUrl(url)) return url;
     final session = _session;
     _stopTorrent();
     try {
       final torrents = sl<TorrentService>();
       final t = await torrents.startStream(
-        url,
+        ResourceUri(url),
         allowMobileData: sl<TorrentPrefs>().allowMobileData,
       );
       if (_session != session) {
         await torrents.stop(t.id);
         return null;
       }
-      _torrentId = t.id;
+      _torrentId = TorrentId(t.id);
       return t.localUrl;
     } catch (_) {
       return null;
@@ -960,7 +961,7 @@ class TvNativePlayer {
   static void _stopTorrent() {
     final id = _torrentId;
     if (id != null) {
-      sl<TorrentService>().stop(id);
+      sl<TorrentService>().stop(EntityId(id));
       _torrentId = null;
     }
   }
@@ -981,22 +982,22 @@ class TvNativePlayer {
     _resume?.save(
       _sourceId,
       _showId,
-      ep.id,
+      EpisodeId(ep.id),
       Duration(milliseconds: posMs),
       Duration(milliseconds: durMs),
     );
     sl<WatchHistory>().save(
       HistoryEntry(
         sourceId: _sourceId,
-        showId: _showId,
-        showTitle: _showTitle,
+        showId: SourceId(_showId),
+        showTitle: SourceId(_showTitle),
         cover: _cover,
         coverHeaders: _coverHeaders,
-        showUrl: _showUrl ?? '',
-        category: _category,
-        episodeId: ep.id,
+        showUrl: SourceId(_showUrl ?? ''),
+        category: SourceId(_category),
+        episodeId: SourceId(ep.id),
         episodeNumber: ep.number,
-        episodeUrl: ep.url,
+        episodeUrl: SourceId(ep.url),
         position: Duration(milliseconds: posMs),
         duration: Duration(milliseconds: durMs),
         updatedAt: DateTime.now().millisecondsSinceEpoch,
@@ -1056,10 +1057,10 @@ class TvNativePlayer {
           index >= 0 &&
           index < _episodes.length) {
         final winner = sl<PlaybackResolver>().resolvedSourceId(
-          tvEpisodeUrl(_episodes[index].url, category),
+          EpisodeUrl(tvEpisodeUrl(_episodes[index].url, category)),
           category: category,
         );
-        if (winner != null && winner.isNotEmpty) id = winner;
+        if (winner != null && winner.isNotEmpty) id = SourceId(winner);
       }
       if (sl.isRegistered<SourceRepository>()) {
         final name = sl<SourceRepository>().displayName(id);
@@ -1083,8 +1084,8 @@ class TvNativePlayer {
 
   static Future<List<Episode>> _enrichEpisodes(
     List<Episode> episodes, {
-    int? malId,
-    int? tmdbId,
+    MalId? malId,
+    TmdbId? tmdbId,
     bool tmdbIsTv = false,
     bool anime = false,
   }) async {

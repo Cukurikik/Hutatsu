@@ -1,5 +1,6 @@
 import 'package:hive/hive.dart';
 import 'package:hutatsu/core/hive/safe_box.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Persists solved Cloudflare clearances (the cf_clearance cookie + the exact
 /// User-Agent that solved it) per host, so a JS source that was cleared once
@@ -62,7 +63,7 @@ class CfClearanceStore {
   }
 
   /// Persist a freshly-solved clearance for [host].
-  void remember(String host, String cookie, String? ua) {
+  void remember(HostName host, String cookie, String? ua) {
     _box?.put(host, {
       'cookie': cookie,
       if (ua != null && ua.isNotEmpty) 'ua': ua,
@@ -71,5 +72,5 @@ class CfClearanceStore {
   }
 
   /// Drop a clearance that turned out to be stale (got challenged on reuse).
-  void forget(String host) => _box?.delete(host);
+  void forget(HostName host) => _box?.delete(host);
 }

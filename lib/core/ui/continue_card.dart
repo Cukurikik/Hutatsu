@@ -11,6 +11,7 @@ import '../theme/app_colors.dart';
 import '../theme/app_text.dart';
 import 'image_fade.dart';
 import 'poster_palette.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Poster-derived colours used across [ContinueCard]'s scrim, pill, and subtitle.
 @immutable
@@ -166,12 +167,12 @@ class ContinueCard extends StatefulWidget {
   });
 
   final String title;
-  final String? imageUrl;
+  final ImageUrl? imageUrl;
 
   /// Original episode thumbnail / cover. When [imageUrl] is a custom poster
   /// that fails to load, the card retries this once, inside the same image
   /// slot — no flicker, no layout change.
-  final String? fallbackImageUrl;
+  final ImageUrl? fallbackImageUrl;
   final Map<String, String>? headers;
 
   /// Playback progress in [0, 1].
@@ -185,7 +186,7 @@ class ContinueCard extends StatefulWidget {
   final String? episodeTitle;
 
   /// Optional override for poster palette extraction, primarily for tests.
-  final Future<Color?> Function(String url, Map<String, String>? headers)?
+  final Future<Color?> Function(ImageUrl url, Map<String, String>? headers)?
   paletteLoader;
 
   final VoidCallback? onTap;
@@ -218,7 +219,7 @@ class _ContinueCardState extends State<ContinueCard> {
 
   bool _pressed = false;
   bool _customArtFailed = false;
-  String? _paletteUrl;
+  ImageUrl? _paletteUrl;
   Color? _extractedColor;
 
   bool get _usingCustom =>
@@ -226,7 +227,7 @@ class _ContinueCardState extends State<ContinueCard> {
       widget.fallbackImageUrl != null &&
       widget.fallbackImageUrl != widget.imageUrl;
 
-  String? get _resolvedArtUrl => _usingCustom
+  ImageUrl? get _resolvedArtUrl => _usingCustom
       ? widget.imageUrl
       : (widget.fallbackImageUrl ?? widget.imageUrl);
 
@@ -281,16 +282,16 @@ class _ContinueCardState extends State<ContinueCard> {
       return;
     }
     _paletteUrl = url;
-    unawaited(_loadPalette(url, headers: _usingCustom ? null : widget.headers));
+    unawaited(_loadPalette(WebUrl(url), headers: _usingCustom ? null : widget.headers));
   }
 
-  void _schedulePaletteExtraction(String url, {required bool usingCustom}) {
-    if (widget.paletteLoader != null || _paletteUrl == url) return;
-    _paletteUrl = url;
+  void _schedulePaletteExtraction(WebUrl url, {required bool usingCustom}) {
+    if (widget.paletteLoader != null || _paletteUrl == ImageUrl(url)) return;
+    _paletteUrl = ImageUrl(url);
     final cached = _paletteCache[url];
     if (cached != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted || _resolvedArtUrl != url) return;
+        if (!mounted || _resolvedArtUrl != ImageUrl(url)) return;
         if (_extractedColor != cached) {
           setState(() => _extractedColor = cached);
         }
@@ -298,7 +299,7 @@ class _ContinueCardState extends State<ContinueCard> {
       return;
     }
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || _resolvedArtUrl != url) return;
+      if (!mounted || _resolvedArtUrl != ImageUrl(url)) return;
       unawaited(
         _loadPalette(url, headers: usingCustom ? null : widget.headers),
       );
@@ -306,12 +307,12 @@ class _ContinueCardState extends State<ContinueCard> {
   }
 
   Future<void> _loadPalette(
-    String url, {
+    WebUrl url, {
     Map<String, String>? headers,
   }) async {
     final loader = widget.paletteLoader ?? extractAdaptiveColor;
-    final color = await loader(url, headers);
-    if (!mounted || _resolvedArtUrl != url) return;
+    final color = await loader(ImageUrl(url), headers);
+    if (!mounted || _resolvedArtUrl != ImageUrl(url)) return;
     if (widget.paletteLoader == null && color != null) {
       if (_paletteCache.length >= _maxPaletteCacheEntries) {
         _paletteCache.remove(_paletteCache.keys.first);
@@ -349,16 +350,16 @@ class _ContinueCardState extends State<ContinueCard> {
       episodeNumber: widget.episodeNumber,
       episodeTitle: widget.episodeTitle,
     );
-    Widget artwork(String url, [Set<String> failedUrls = const {}]) {
+    Widget artwork(WebUrl url, [Set<WebUrl> failedUrls = const {}]) {
       final fallbackUrl =
           widget.fallbackImageUrl != null &&
-              widget.fallbackImageUrl != url &&
-              !failedUrls.contains(widget.fallbackImageUrl)
+              widget.fallbackImageUrl != ImageUrl(url) &&
+              !failedUrls.contains(WebUrl.fromNullable(widget.fallbackImageUrl))
           ? widget.fallbackImageUrl
           : null;
       return CachedNetworkImage(
         imageUrl: url,
-        httpHeaders: url == widget.fallbackImageUrl ? widget.headers : null,
+        httpHeaders: url == WebUrl.fromNullable(widget.fallbackImageUrl) ? widget.headers : null,
         memCacheWidth: memW,
         fit: BoxFit.cover,
         fadeInDuration: const Duration(milliseconds: 180),
@@ -380,7 +381,7 @@ class _ContinueCardState extends State<ContinueCard> {
                 });
               }
             });
-            return artwork(fallbackUrl, failed);
+            return artwork(WebUrl(fallbackUrl), (failed).map(WebUrl.new).toSet());
           }
           return ColoredBox(color: AppColors.surface2);
         },
@@ -415,19 +416,19 @@ class _ContinueCardState extends State<ContinueCard> {
                     image: ResizeImage(
                       widget.headers?['x-ani-src'] != null
                           ? AniyomiImage(
-                              int.parse(widget.headers!['x-ani-src']!),
-                              artUrl,
+                              SourceNumericId(int.parse(widget.headers!['x-ani-src']!)),
+                              WebUrl(artUrl),
                             )
                           : MihonImage(
-                              int.parse(widget.headers!['x-mihon-src']!),
-                              artUrl,
+                              SourceNumericId(int.parse(widget.headers!['x-mihon-src']!)),
+                              WebUrl(artUrl),
                             ),
                       width: memW,
                     ),
                     fit: BoxFit.cover,
                     frameBuilder: (context, child, frame, sync) {
                       if (frame != null || sync) {
-                        _schedulePaletteExtraction(artUrl, usingCustom: false);
+                        _schedulePaletteExtraction(WebUrl(artUrl), usingCustom: false);
                       }
                       return imageFadeIn(context, child, frame, sync);
                     },
@@ -435,7 +436,7 @@ class _ContinueCardState extends State<ContinueCard> {
                         ColoredBox(color: AppColors.surface2),
                   )
                 else
-                  artwork(artUrl),
+                  artwork(WebUrl(artUrl)),
 
                 // Custom artwork often carries its own text. Hide our labels
                 // (and the scrim/pill) so nothing overlaps the art.
@@ -596,7 +597,7 @@ class ContinueReadingCard extends StatefulWidget {
   });
 
   final String title;
-  final String? imageUrl;
+  final ImageUrl? imageUrl;
   final Map<String, String>? headers;
 
   /// Read progress in [0, 1].
@@ -702,8 +703,8 @@ class _ContinueReadingCardState extends State<ContinueReadingCard> {
       return Image(
         image: ResizeImage(
           widget.headers?['x-ani-src'] != null
-              ? AniyomiImage(int.parse(widget.headers!['x-ani-src']!), url)
-              : MihonImage(int.parse(widget.headers!['x-mihon-src']!), url),
+              ? AniyomiImage(SourceNumericId(int.parse(widget.headers!['x-ani-src']!)), WebUrl(url))
+              : MihonImage(SourceNumericId(int.parse(widget.headers!['x-mihon-src']!)), WebUrl(url)),
           width: memW,
         ),
         fit: BoxFit.cover,

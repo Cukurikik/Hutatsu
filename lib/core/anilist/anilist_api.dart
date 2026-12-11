@@ -7,6 +7,7 @@ import '../zmode/metadata_provider_prefs.dart';
 import 'anilist_title.dart';
 import '../models/person.dart';
 import '../tracker/tracker.dart' show MediaKind;
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// AniList's `type:` enum value for [kind].
 String _anilistType(MediaKind kind) =>
@@ -88,9 +89,9 @@ class AniListViewer {
 
   /// The account's own title-language setting, when AniList reported one.
   final TitleLanguage? titleLanguage;
-  final int id;
+  final EntityNumericId id;
   final String name;
-  final String? avatar;
+  final ImageUrl? avatar;
 }
 
 /// Thin AniList GraphQL client (https://graphql.anilist.co). Read-only queries
@@ -101,7 +102,7 @@ class AniListApi {
   final Dio _dio;
   final String? Function() _token;
 
-  static const String _endpoint = AniListGraphql.endpoint;
+  static const ApiUrl _endpoint = AniListGraphql.endpoint;
 
   Future<Map<String, dynamic>?> _gql(
     String query,
@@ -198,7 +199,7 @@ class AniListApi {
   /// it should be in — AniList treats this as the whole membership, so
   /// omitting a name removes it. Names must already exist in the user's
   /// settings; unknown ones are ignored by AniList rather than created.
-  Future<bool> saveCustomLists(int mediaId, List<String> names) async {
+  Future<bool> saveCustomLists(MediaId mediaId, List<String> names) async {
     final d = await _gql(
       'mutation(\$mediaId:Int,\$lists:[String]){'
       ' SaveMediaListEntry(mediaId:\$mediaId, customLists:\$lists){ id } }',
@@ -219,9 +220,9 @@ class AniListApi {
     if (v is! Map) return null;
     final av = v['avatar'];
     return AniListViewer(
-      id: (v['id'] as num).toInt(),
+      id: EntityNumericId((v['id'] as num).toInt()),
       name: '${v['name']}',
-      avatar: av is Map ? (av['large'] ?? av['medium']) as String? : null,
+      avatar: ImageUrl.fromNullable(av is Map ? (av['large'] ?? av['medium']) as String? : null),
       titleLanguage: _titleLanguage(
         (v['options'] as Map?)?['titleLanguage'] as String?,
       ),
@@ -231,20 +232,20 @@ class AniListApi {
   /// Resolve an AniList media id (+ total episodes, or chapters for
   /// [MediaKind.manga]) from a MAL id. Returns `(id, episodes)` or null when
   /// unmatched.
-  Future<({int id, int? episodes})?> mediaByMalId(
-    int malId, {
+  Future<({EntityNumericId id, int? episodes})?> mediaByMalId(
+    MalId malId, {
     MediaKind kind = MediaKind.anime,
   }) async {
     final d = await _gql(mediaByMalIdQuery(kind), {'idMal': malId});
     final m = d?['Media'];
     if (m is! Map || m['id'] == null) return null;
     final total = kind == MediaKind.manga ? m['chapters'] : m['episodes'];
-    return (id: (m['id'] as num).toInt(), episodes: (total as num?)?.toInt());
+    return (id: EntityNumericId((m['id'] as num).toInt()), episodes: (total as num?)?.toInt());
   }
 
   /// Resolve an AniList media id (+ total episodes/chapters) by title search.
   /// Fallback for when no MAL id is available. Null when unmatched.
-  Future<({int id, int? episodes})?> mediaBySearch(
+  Future<({EntityNumericId id, int? episodes})?> mediaBySearch(
     String search, {
     MediaKind kind = MediaKind.anime,
   }) async {
@@ -252,7 +253,7 @@ class AniListApi {
     final m = d?['Media'];
     if (m is! Map || m['id'] == null) return null;
     final total = kind == MediaKind.manga ? m['chapters'] : m['episodes'];
-    return (id: (m['id'] as num).toInt(), episodes: (total as num?)?.toInt());
+    return (id: EntityNumericId((m['id'] as num).toInt()), episodes: (total as num?)?.toInt());
   }
 
   /// The characters + relations selection, shared by the MAL-id and
@@ -349,7 +350,7 @@ class AniListApi {
           person: id == null
               ? null
               : PersonRef(
-                  id: id,
+                  id: EntityNumericId(id),
                   source: PersonSource.anilistStaff,
                   name: name,
                   photo: img,
@@ -368,9 +369,9 @@ class AniListApi {
   /// `relations` is only ever ONE level deep in AniList's schema, so reaching
   /// season 1 from season 3 means asking again per hop; keeping the selection
   /// this small is what makes that affordable.
-  Future<List<({String relation, int id, int? idMal, String? format,
-      String title, String? cover, int? episodes})>> seasonNeighbours(
-    int anilistId,
+  Future<List<({String relation, EntityNumericId id, MalId? idMal, String? format,
+      String title, ImageUrl? cover, int? episodes})>> seasonNeighbours(
+    AnilistId anilistId,
   ) async {
     final d = await _gql(
       'query(\$id:Int){ Media(id:\$id,type:ANIME){ relations{ edges{ '
@@ -381,8 +382,8 @@ class AniListApi {
     final edges = (d?['Media'] is Map) ? d!['Media']['relations'] : null;
     final list = (edges is Map) ? edges['edges'] : null;
     if (list is! List) return const [];
-    final out = <({String relation, int id, int? idMal, String? format,
-        String title, String? cover, int? episodes})>[];
+    final out = <({String relation, EntityNumericId id, MalId? idMal, String? format,
+        String title, ImageUrl? cover, int? episodes})>[];
     for (final e in list) {
       if (e is! Map) continue;
       final node = e['node'];
@@ -392,13 +393,13 @@ class AniListApi {
       if (title == null || title.isEmpty || id == null) continue;
       out.add((
         relation: (e['relationType'] as String?) ?? '',
-        id: id,
-        idMal: (node['idMal'] as num?)?.toInt(),
+        id: EntityNumericId(id),
+        idMal: MalId.fromNullable((node['idMal'] as num?)?.toInt()),
         format: node['format'] as String?,
         title: title,
-        cover: (node['coverImage'] is Map)
+        cover: ImageUrl.fromNullable((node['coverImage'] is Map)
             ? node['coverImage']['large'] as String?
-            : null,
+            : null),
         episodes: (node['episodes'] as num?)?.toInt(),
       ));
     }
@@ -408,7 +409,7 @@ class AniListApi {
   /// Cast (characters + their Japanese voice actors) and related anime titles
   /// for an anime, by MAL id. Unauthenticated; returns empty lists on miss.
   Future<({List<CastMember> cast, List<MediaRelation> relations})> mediaExtras(
-    int idMal,
+    MalId idMal,
   ) async {
     final d = await _gql(
       'query(\$idMal:Int){ Media(idMal:\$idMal,type:ANIME){ $_extrasSelection } }',
@@ -423,7 +424,7 @@ class AniListApi {
 
   /// The people behind an anime, with their roles, by MAL id — raw, for the
   /// caller to read (see `anilistStaffCredits`). Null when AniList has nothing.
-  Future<Map<String, dynamic>?> animeStaff(int idMal) async {
+  Future<Map<String, dynamic>?> animeStaff(MalId idMal) async {
     final d = await _gql(
       'query(\$idMal:Int){ Media(idMal:\$idMal,type:ANIME){ '
       'staff(sort:[RELEVANCE],perPage:25){ edges{ role node{ name{ full } } } } '
@@ -443,7 +444,7 @@ class AniListApi {
   /// for every id-carrying source, so the tabs filled with a stranger's cast,
   /// or stayed empty when no anime held the number at all.
   Future<({List<CastMember> cast, List<MediaRelation> relations})>
-  readingExtras(int idMal) async {
+  readingExtras(MalId idMal) async {
     final d = await _gql(
       'query(\$idMal:Int){ Media(idMal:\$idMal,type:MANGA){ '
       '$_readingExtrasSelection } }',
@@ -578,7 +579,7 @@ class AniListApi {
             person: charId == null
                 ? null
                 : PersonRef(
-                    id: charId,
+                    id: EntityNumericId(charId),
                     source: PersonSource.anilistCharacter,
                     name: name,
                     photo: img,
@@ -608,13 +609,13 @@ class AniListApi {
           MediaRelation(
             title: title,
             romaji: romaji,
-            cover: cover,
+            cover: ImageUrl.fromNullable(cover),
             relation: _relationLabel(
               e['relationType'] as String?,
               node['format'] as String?,
             ),
-            malId: (node['idMal'] as num?)?.toInt(),
-            anilistId: (node['id'] as num?)?.toInt(),
+            malId: MalId.fromNullable((node['idMal'] as num?)?.toInt()),
+            anilistId: AnilistId.fromNullable((node['id'] as num?)?.toInt()),
             isReading: node['type'] == 'MANGA',
           ),
         );
@@ -643,12 +644,12 @@ class AniListApi {
           MediaRelation(
             title: title,
             romaji: (t is Map) ? t['romaji'] as String? : null,
-            cover: (rec['coverImage'] is Map)
+            cover: ImageUrl.fromNullable((rec['coverImage'] is Map)
                 ? rec['coverImage']['large'] as String?
-                : null,
+                : null),
             relation: 'Recommended',
-            malId: (rec['idMal'] as num?)?.toInt(),
-            anilistId: (rec['id'] as num?)?.toInt(),
+            malId: MalId.fromNullable((rec['idMal'] as num?)?.toInt()),
+            anilistId: AnilistId.fromNullable((rec['id'] as num?)?.toInt()),
             isReading: rec['type'] == 'MANGA',
           ),
         );
@@ -665,7 +666,7 @@ class AniListApi {
 
   /// Push progress/status for [mediaId]. Returns true on success.
   Future<bool> saveProgress({
-    required int mediaId,
+    required MediaId mediaId,
     required int progress,
     required String status, // CURRENT / COMPLETED / ...
   }) async {
@@ -681,7 +682,7 @@ class AniListApi {
   /// Set only the list status for [mediaId] (no progress change). Returns true
   /// on success.
   Future<bool> saveStatus({
-    required int mediaId,
+    required MediaId mediaId,
     required String status,
   }) async {
     final d = await _gql(
@@ -694,7 +695,7 @@ class AniListApi {
   }
 
   /// Remove [mediaId] from the user's list entirely. Best-effort.
-  Future<bool> deleteEntry(int mediaId) async {
+  Future<bool> deleteEntry(MediaId mediaId) async {
     // DeleteMediaListEntry needs the LIST entry id, not the media id — look it
     // up, then delete.
     final d = await _gql(
@@ -718,7 +719,7 @@ class AniListApi {
   /// title isn't on the user's list. Returns null on error. Score is read on
   /// the 0–10 scale.
   Future<Map<String, dynamic>?> mediaEntry(
-    int mediaId, {
+    MediaId mediaId, {
     MediaKind kind = MediaKind.anime,
   }) async {
     final d = await _gql(mediaEntryQuery(kind), {'id': mediaId}, auth: true);
@@ -731,7 +732,7 @@ class AniListApi {
   /// [scoreRaw] is 0–100 (AniList's internal scale, independent of the user's
   /// display format). Returns true on success.
   Future<bool> saveEntry({
-    required int mediaId,
+    required MediaId mediaId,
     String? status,
     int? progress,
     int? scoreRaw,

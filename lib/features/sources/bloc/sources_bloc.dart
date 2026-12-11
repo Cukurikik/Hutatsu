@@ -10,6 +10,7 @@ import '../../../core/provider/provider_repo_registry.dart';
 import 'sources_event.dart';
 import 'sources_state.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Owns the data for the Sources screen — the installed registry and the
 /// tracked repos.
@@ -106,10 +107,10 @@ class SourcesBloc extends Bloc<SourcesEvent, SourcesState> {
     final repo = event.repo;
     try {
       await _registry.install(
-        sourceId: source.id,
-        fileUrl: _repos.resolveFileUrl(repo, source),
-        logoUrl: ProviderReposRegistry.resolveLogoUrl(repo, source) ?? '',
-        repoUrl: repo.url,
+        sourceId: SourceId(source.id),
+        fileUrl: DownloadUrl(_repos.resolveFileUrl(repo, source)),
+        logoUrl: ImageUrl(ProviderReposRegistry.resolveLogoUrl(repo, source) ?? ''),
+        repoUrl: RepoUrl(repo.url),
         displayName: source.name,
         version: source.version,
         // Always pull fresh JS on install: a leftover 24h Hive cache entry from
@@ -130,7 +131,7 @@ class SourcesBloc extends Bloc<SourcesEvent, SourcesState> {
   ) async {
     final repoUrl = ProviderRegistry.repoUrlOf(event.key);
     final sourceId = ProviderRegistry.sourceIdOf(event.key);
-    final repo = _repos.get(repoUrl);
+    final repo = _repos.get(WebUrl(repoUrl));
     RepoSource? source;
     if (repo != null) {
       for (final s in repo.sources) {
@@ -146,10 +147,10 @@ class SourcesBloc extends Bloc<SourcesEvent, SourcesState> {
     }
     try {
       await _registry.install(
-        sourceId: source.id,
-        fileUrl: _repos.resolveFileUrl(repo, source),
-        logoUrl: ProviderReposRegistry.resolveLogoUrl(repo, source) ?? '',
-        repoUrl: repo.url,
+        sourceId: SourceId(source.id),
+        fileUrl: DownloadUrl(_repos.resolveFileUrl(repo, source)),
+        logoUrl: ImageUrl(ProviderReposRegistry.resolveLogoUrl(repo, source) ?? ''),
+        repoUrl: RepoUrl(repo.url),
         displayName: source.name,
         version: source.version,
         force: true,
@@ -166,24 +167,24 @@ class SourcesBloc extends Bloc<SourcesEvent, SourcesState> {
     RepoUpdated event,
     Emitter<SourcesState> emit,
   ) async {
-    final repo = _repos.get(event.repoUrl);
+    final repo = _repos.get(WebUrl(event.repoUrl));
     if (repo == null) return;
     final installed = <String, ProviderRegistryEntry>{
       for (final e in _registry.getAll())
-        ProviderRegistry.providerKey(e.originRepoUrl, e.name): e,
+        ProviderRegistry.providerKey(e.originRepoUrl, SourceId(e.name)): e,
     };
     var updated = 0;
     for (final source in repo.sources) {
-      final key = ProviderRegistry.providerKey(repo.url, source.id);
+      final key = ProviderRegistry.providerKey(RepoUrl(repo.url), SourceId(source.id));
       final entry = installed[key];
       if (entry == null) continue;
       if (!isProviderVersionNewer(source.version, entry.version)) continue;
       try {
         await _registry.install(
-          sourceId: source.id,
-          fileUrl: _repos.resolveFileUrl(repo, source),
-          logoUrl: ProviderReposRegistry.resolveLogoUrl(repo, source) ?? '',
-          repoUrl: repo.url,
+          sourceId: SourceId(source.id),
+          fileUrl: DownloadUrl(_repos.resolveFileUrl(repo, source)),
+          logoUrl: ImageUrl(ProviderReposRegistry.resolveLogoUrl(repo, source) ?? ''),
+          repoUrl: RepoUrl(repo.url),
           displayName: source.name,
           version: source.version,
           force: true,
@@ -239,15 +240,15 @@ class SourcesBloc extends Bloc<SourcesEvent, SourcesState> {
     Emitter<SourcesState> emit,
   ) async {
     try {
-      final repo = await _repos.fetchAndCache(event.repoUrl);
+      final repo = await _repos.fetchAndCache(WebUrl(event.repoUrl));
       // The box-watch re-emits the snapshot; surface a count of updates found.
       final installed = <String, ProviderRegistryEntry>{
         for (final e in _registry.getAll())
-          ProviderRegistry.providerKey(e.originRepoUrl, e.name): e,
+          ProviderRegistry.providerKey(e.originRepoUrl, SourceId(e.name)): e,
       };
       var updates = 0;
       for (final s in repo.sources) {
-        final entry = installed[ProviderRegistry.providerKey(repo.url, s.id)];
+        final entry = installed[ProviderRegistry.providerKey(RepoUrl(repo.url), SourceId(s.id))];
         if (entry != null && isProviderVersionNewer(s.version, entry.version)) {
           updates++;
         }
@@ -312,7 +313,7 @@ class SourcesBloc extends Bloc<SourcesEvent, SourcesState> {
   /// failure). Returns null on success (and queues an "Added …" notice via
   /// [SourcesNoticeRequested]), or the error message on failure (no notice
   /// — the dialog renders it inline).
-  Future<String?> addRepo(String url, {String? customName}) async {
+  Future<String?> addRepo(WebUrl url, {String? customName}) async {
     if (_locked) return "This profile uses the main profile's sources.";
     try {
       final repo = await _repos.fetchAndCache(url, customName: customName);

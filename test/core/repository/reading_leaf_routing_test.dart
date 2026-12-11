@@ -14,6 +14,7 @@ import 'package:hutatsu/core/provider/provider_manager.dart';
 import 'package:hutatsu/core/provider/reading_provider.dart';
 import 'package:hutatsu/core/repository/source_repository.dart';
 import 'package:hutatsu/core/state/active_source_cubit.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// A fake reading-capable source — mirrors a real JsProvider, which is both a
 /// [BaseProvider] and a [ReadingProvider] — so pages()/chapterText() routing
@@ -22,7 +23,7 @@ class _FakeReadingProvider implements BaseProvider, ReadingProvider {
   _FakeReadingProvider(this.sourceId);
 
   @override
-  final String sourceId;
+  final SourceId sourceId;
 
   @override
   String get displayName => sourceId;
@@ -49,25 +50,25 @@ class _FakeReadingProvider implements BaseProvider, ReadingProvider {
   }) => throw UnimplementedError();
 
   @override
-  Future<MediaDetail> getDetail(String url, {String category = 'sub'}) =>
+  Future<MediaDetail> getDetail(WebUrl url, {String category = 'sub'}) =>
       throw UnimplementedError();
 
   @override
-  Future<List<Episode>> getEpisodes(String url, {String category = 'sub'}) =>
+  Future<List<Episode>> getEpisodes(WebUrl url, {String category = 'sub'}) =>
       throw UnimplementedError();
 
   @override
   Future<List<VideoSource>> getVideoSources(
-    String episodeUrl, {
+    EpisodeUrl episodeUrl, {
     bool fast = false,
   }) => throw UnimplementedError();
 
   @override
-  Future<List<PageImage>> getPages(String chapterUrl) async =>
-      [const PageImage(url: 'https://img/1.jpg')];
+  Future<List<PageImage>> getPages(ChapterUrl chapterUrl) async =>
+      [const PageImage(url: WebUrl('https://img/1.jpg'))];
 
   @override
-  Future<ChapterText> getText(String chapterUrl) async =>
+  Future<ChapterText> getText(ChapterUrl chapterUrl) async =>
       const ChapterText(html: '<p>hello</p>');
 }
 
@@ -78,7 +79,7 @@ class _FakeVideoOnlyProvider implements BaseProvider {
   _FakeVideoOnlyProvider(this.sourceId);
 
   @override
-  final String sourceId;
+  final SourceId sourceId;
 
   @override
   String get displayName => sourceId;
@@ -105,16 +106,16 @@ class _FakeVideoOnlyProvider implements BaseProvider {
   }) => throw UnimplementedError();
 
   @override
-  Future<MediaDetail> getDetail(String url, {String category = 'sub'}) =>
+  Future<MediaDetail> getDetail(WebUrl url, {String category = 'sub'}) =>
       throw UnimplementedError();
 
   @override
-  Future<List<Episode>> getEpisodes(String url, {String category = 'sub'}) =>
+  Future<List<Episode>> getEpisodes(WebUrl url, {String category = 'sub'}) =>
       throw UnimplementedError();
 
   @override
   Future<List<VideoSource>> getVideoSources(
-    String episodeUrl, {
+    EpisodeUrl episodeUrl, {
     bool fast = false,
   }) => throw UnimplementedError();
 }
@@ -135,32 +136,32 @@ void main() {
   group('SourceRepository reading-leaf routing', () {
     test('pages() routes to the provider for the given sourceId', () async {
       final ani = AniyomiManager();
-      final fake = _FakeReadingProvider('ani:fake-manga');
+      final fake = _FakeReadingProvider(SourceId('ani:fake-manga'));
       ani.register(fake);
       final repo = _repoWith(ani);
 
-      final pages = await repo.pages('https://x/ch1', sourceId: fake.sourceId);
+      final pages = await repo.pages(ChapterUrl('https://x/ch1'), sourceId: SourceId(fake.sourceId));
       expect(pages.single.url, 'https://img/1.jpg');
     });
 
     test('chapterText() routes and returns text', () async {
       final ani = AniyomiManager();
-      final fake = _FakeReadingProvider('ani:fake-novel');
+      final fake = _FakeReadingProvider(SourceId('ani:fake-novel'));
       ani.register(fake);
       final repo = _repoWith(ani);
 
-      final t = await repo.chapterText('https://x/ch1', sourceId: fake.sourceId);
+      final t = await repo.chapterText(ChapterUrl('https://x/ch1'), sourceId: SourceId(fake.sourceId));
       expect(t.html, contains('hello'));
     });
 
     test('pages() throws UnsupportedError for a non-reading source', () async {
       final ani = AniyomiManager();
-      final fake = _FakeVideoOnlyProvider('ani:video-only');
+      final fake = _FakeVideoOnlyProvider(SourceId('ani:video-only'));
       ani.register(fake);
       final repo = _repoWith(ani);
 
       expect(
-        () => repo.pages('https://x/ch1', sourceId: fake.sourceId),
+        () => repo.pages(ChapterUrl('https://x/ch1'), sourceId: SourceId(fake.sourceId)),
         throwsA(isA<UnsupportedError>()),
       );
     });
@@ -169,12 +170,12 @@ void main() {
       'chapterText() throws UnsupportedError for a non-reading source',
       () async {
         final ani = AniyomiManager();
-        final fake = _FakeVideoOnlyProvider('ani:video-only-2');
+        final fake = _FakeVideoOnlyProvider(SourceId('ani:video-only-2'));
         ani.register(fake);
         final repo = _repoWith(ani);
 
         expect(
-          () => repo.chapterText('https://x/ch1', sourceId: fake.sourceId),
+          () => repo.chapterText(ChapterUrl('https://x/ch1'), sourceId: SourceId(fake.sourceId)),
           throwsA(isA<UnsupportedError>()),
         );
       },

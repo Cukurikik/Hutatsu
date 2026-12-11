@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 
 import '../metadata/tmdb.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// One line of the "content warnings" card: a category and how strong it is.
 class ParentalWarning {
@@ -42,8 +43,8 @@ class ParentalGuideService {
 
   /// Warnings for a title, worst first, at most five. Empty when unknown.
   Future<List<ParentalWarning>> warnings({
-    String? imdbId,
-    int? tmdbId,
+    ImdbId? imdbId,
+    TmdbId? tmdbId,
     required bool isTv,
   }) async {
     try {
@@ -68,7 +69,7 @@ class ParentalGuideService {
     }
   }
 
-  Future<String?> _resolveImdb(String? imdbId, int? tmdbId, bool isTv) async {
+  Future<String?> _resolveImdb(ImdbId? imdbId, TmdbId? tmdbId, bool isTv) async {
     final direct = imdbId == null ? null : _imdbPattern.stringMatch(imdbId);
     if (direct != null) return direct;
     if (tmdbId == null || tmdbId <= 0) return null;

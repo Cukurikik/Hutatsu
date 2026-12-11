@@ -46,6 +46,7 @@ import '../search/meta_filter_dialog_tv.dart';
 import '../search/meta_filter_options.dart';
 import '../search/search_meta_filter_helpers.dart';
 import 'package:hutatsu/core/routing/app_routes.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// TV Search: D-pad-navigable layout backed by the same [SearchBloc] provided
 /// by the parent [SearchScreen].
@@ -84,7 +85,7 @@ class SearchScreenTv extends StatefulWidget {
   final ContentMode? forceMode;
 
   /// Pins this screen to Home's selected Source Catalogue source.
-  final String? fixedSourceId;
+  final SourceId? fixedSourceId;
   final String? fixedSourceName;
 
   /// Metadata provider picked for this search; null runs on the saved one.
@@ -308,7 +309,7 @@ class _SearchScreenTvState extends State<SearchScreenTv> {
   /// all-sources search; null for a source's result.
   PreferredProvider? _catalogueOfResult(MediaItem item) {
     for (final g in context.read<SearchBloc>().state.groups) {
-      final provider = catalogueOfGroupId(g.sourceId);
+      final provider = catalogueOfGroupId(EntityId(g.sourceId));
       if (provider != null && g.items.contains(item)) return provider;
     }
     return null;
@@ -376,7 +377,7 @@ class _SearchScreenTvState extends State<SearchScreenTv> {
 
   /// Flips one Filters & Genres choice from the phone remote (group [key]
   /// and choice [id]; key `clear` resets them all).
-  void _onRemoteFilter(String key, String id) {
+  void _onRemoteFilter(String key, EntityId id) {
     if (!mounted || !_metaSupportsFilters) {
       throw StateError('Filters need a catalogue search on the TV.');
     }
@@ -920,7 +921,7 @@ class _SearchScreenTvState extends State<SearchScreenTv> {
 
   /// Source this pinned search queries now (switched on this page, or the
   /// Home Source Catalogue one); null when Search is not pinned to a source.
-  String? get _pinnedSourceId =>
+  SourceId? get _pinnedSourceId =>
       context.read<SearchBloc>().pinnedSourceId ?? widget.fixedSourceId;
 
   /// What this search runs on now: the pinned source (which can change
@@ -1049,7 +1050,7 @@ class _SearchScreenTvState extends State<SearchScreenTv> {
   Set<String> _allSourcesOn(List<SearchTarget> targets) {
     final bloc = context.read<SearchBloc>();
     if (bloc.state.currentSourceOnly) {
-      final home = SearchTarget.source(sl<ActiveSourceCubit>().state);
+      final home = SearchTarget.source(SourceId(sl<ActiveSourceCubit>().state));
       // Only when it is one of the listed sources (it can be hidden).
       return targets.contains(home) ? {home.id} : {};
     }
@@ -1082,7 +1083,7 @@ class _SearchScreenTvState extends State<SearchScreenTv> {
     if (target != const SearchTarget.allSources()) return _targetName(target);
     final on = _allSourcesOn(_targets());
     return on.length == 1
-        ? _targetName(SearchTarget.fromId(on.first) ?? target)
+        ? _targetName(SearchTarget.fromId(EntityId(on.first)) ?? target)
         : context.l10n.sourcesCount(on.length);
   }
 
@@ -1134,12 +1135,12 @@ class _SearchScreenTvState extends State<SearchScreenTv> {
       return _switchTarget(SearchTarget.metadata(catalogues.single));
     }
     if (catalogues.isEmpty && ids.length == 1) {
-      return _switchTarget(SearchTarget.source(ids.first));
+      return _switchTarget(SearchTarget.source(SourceId(ids.first)));
     }
     final prefs = sl<SearchSourcePrefs>();
     await prefs.setCatalogues({for (final p in catalogues) p.name});
-    await prefs.setManyIncluded(ids, true);
-    await prefs.setManyIncluded(all.where((id) => !ids.contains(id)), false);
+    await prefs.setManyIncluded((ids).map(EntityId.new), true);
+    await prefs.setManyIncluded((all.where((id) => !ids.contains(id))).map(EntityId.new), false);
     if (!mounted) return;
     const target = SearchTarget.allSources();
     if (_currentTarget != target) {
@@ -1226,7 +1227,7 @@ class _SearchScreenTvState extends State<SearchScreenTv> {
     if (id != null &&
         bloc.fixedSourceId != null &&
         (id == bloc.fixedSourceId ||
-            bloc.switchableSources().any((s) => s.id == id))) {
+            bloc.switchableSources().any((s) => s.id == EntityId(id)))) {
       _switchSource(id);
       return;
     }
@@ -1236,7 +1237,7 @@ class _SearchScreenTvState extends State<SearchScreenTv> {
   /// Switches this pinned search to [sourceId] inside the bloc. A typed but
   /// not yet submitted query is searched on the new source too, so the
   /// results panel never comes up empty.
-  void _switchSource(String sourceId) {
+  void _switchSource(SourceId sourceId) {
     if (!mounted) return;
     final bloc = context.read<SearchBloc>();
     bloc.add(SearchPinnedSourceChanged(sourceId));
@@ -1285,7 +1286,7 @@ class _SearchScreenTvState extends State<SearchScreenTv> {
             : [
                 for (final g in state.sortedVisibleGroups)
                   TvSearchResultGroup(
-                    id: g.sourceId,
+                    id: EntityId(g.sourceId),
                     name: g.sourceName,
                     items: g.items,
                   ),

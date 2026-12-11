@@ -16,6 +16,7 @@ import 'package:hutatsu/core/provider/provider_manager.dart';
 import 'package:hutatsu/core/provider/reading_provider.dart';
 import 'package:hutatsu/core/repository/source_repository.dart';
 import 'package:hutatsu/core/state/active_source_cubit.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Counts what it was actually asked for, so a test can tell a cache hit from
 /// a second request.
@@ -23,7 +24,7 @@ class _CountingProvider implements BaseProvider, ReadingProvider {
   _CountingProvider(this.sourceId, {this.empty = false});
 
   @override
-  final String sourceId;
+  final SourceId sourceId;
 
   /// Answers with an empty page list — the transient source hiccup the reader
   /// already retries for.
@@ -35,10 +36,10 @@ class _CountingProvider implements BaseProvider, ReadingProvider {
   String get displayName => sourceId;
 
   @override
-  Future<List<PageImage>> getPages(String chapterUrl) async {
+  Future<List<PageImage>> getPages(ChapterUrl chapterUrl) async {
     calls.add(chapterUrl);
     if (empty) return const [];
-    return [PageImage(url: 'https://img/$chapterUrl/1.jpg')];
+    return [PageImage(url: WebUrl('https://img/$chapterUrl/1.jpg'))];
   }
 
   @override
@@ -59,18 +60,18 @@ class _CountingProvider implements BaseProvider, ReadingProvider {
     String category = '',
   }) => throw UnimplementedError();
   @override
-  Future<MediaDetail> getDetail(String url, {String category = 'sub'}) =>
+  Future<MediaDetail> getDetail(WebUrl url, {String category = 'sub'}) =>
       throw UnimplementedError();
   @override
-  Future<List<Episode>> getEpisodes(String url, {String category = 'sub'}) =>
+  Future<List<Episode>> getEpisodes(WebUrl url, {String category = 'sub'}) =>
       throw UnimplementedError();
   @override
   Future<List<VideoSource>> getVideoSources(
-    String episodeUrl, {
+    EpisodeUrl episodeUrl, {
     bool fast = false,
   }) => throw UnimplementedError();
   @override
-  Future<ChapterText> getText(String chapterUrl) => throw UnimplementedError();
+  Future<ChapterText> getText(ChapterUrl chapterUrl) => throw UnimplementedError();
 }
 
 SourceRepository _repoWith(AniyomiManager ani) => SourceRepository(
@@ -88,7 +89,7 @@ void main() {
   /// what keeps one test's fetch out of the next one's.
   (SourceRepository, _CountingProvider) harness({bool empty = false}) {
     final ani = AniyomiManager();
-    final fake = _CountingProvider('ani:manga', empty: empty);
+    final fake = _CountingProvider(SourceId('ani:manga'), empty: empty);
     ani.register(fake);
     return (_repoWith(ani), fake);
   }
@@ -100,8 +101,8 @@ void main() {
     test('reopening a chapter does not re-request its pages', () async {
       final (repo, fake) = harness();
 
-      final first = await repo.pages('c1', sourceId: 'ani:manga');
-      final second = await repo.pages('c1', sourceId: 'ani:manga');
+      final first = await repo.pages(ChapterUrl('c1'), sourceId: SourceId('ani:manga'));
+      final second = await repo.pages(ChapterUrl('c1'), sourceId: SourceId('ani:manga'));
 
       expect(fake.calls, ['c1']); // asked once, not twice
       expect(second, first);
@@ -110,8 +111,8 @@ void main() {
     test('a different chapter is still fetched', () async {
       final (repo, fake) = harness();
 
-      await repo.pages('c1', sourceId: 'ani:manga');
-      await repo.pages('c2', sourceId: 'ani:manga');
+      await repo.pages(ChapterUrl('c1'), sourceId: SourceId('ani:manga'));
+      await repo.pages(ChapterUrl('c2'), sourceId: SourceId('ani:manga'));
 
       expect(fake.calls, ['c1', 'c2']);
     });
@@ -122,8 +123,8 @@ void main() {
     test('an empty page list is never cached', () async {
       final (repo, fake) = harness(empty: true);
 
-      await repo.pages('c1', sourceId: 'ani:manga');
-      await repo.pages('c1', sourceId: 'ani:manga');
+      await repo.pages(ChapterUrl('c1'), sourceId: SourceId('ani:manga'));
+      await repo.pages(ChapterUrl('c1'), sourceId: SourceId('ani:manga'));
 
       expect(fake.calls, ['c1', 'c1']);
     });
@@ -131,10 +132,10 @@ void main() {
     test('warmPages makes the next chapter free to open', () async {
       final (repo, fake) = harness();
 
-      await repo.warmPages('c2', sourceId: 'ani:manga');
+      await repo.warmPages(ChapterUrl('c2'), sourceId: SourceId('ani:manga'));
       expect(fake.calls, ['c2']);
 
-      final pages = await repo.pages('c2', sourceId: 'ani:manga');
+      final pages = await repo.pages(ChapterUrl('c2'), sourceId: SourceId('ani:manga'));
       expect(fake.calls, ['c2']); // still one — the reader opened from cache
       expect(pages, isNotEmpty);
     });
@@ -148,17 +149,17 @@ void main() {
       () async {
         final ani = AniyomiManager();
         final gate = Completer<List<PageImage>>();
-        final fake = _GatedProvider('ani:manga', gate.future);
+        final fake = _GatedProvider(SourceId('ani:manga'), gate.future);
         ani.register(fake);
         final repo = _repoWith(ani);
 
-        final a = repo.pages('c1', sourceId: 'ani:manga'); // the warm
+        final a = repo.pages(ChapterUrl('c1'), sourceId: SourceId('ani:manga')); // the warm
         final b = repo.pages(
-          'c1',
-          sourceId: 'ani:manga',
+          ChapterUrl('c1'),
+          sourceId: SourceId('ani:manga'),
         ); // the user tapping in
 
-        gate.complete([const PageImage(url: 'https://img/1.jpg')]);
+        gate.complete([const PageImage(url: WebUrl('https://img/1.jpg'))]);
         expect(await a, await b);
         expect(fake.calls, ['c1']); // one request, both callers served
       },
@@ -169,7 +170,7 @@ void main() {
       final repo = _repoWith(ani); // nothing registered — pages() will throw
 
       await expectLater(
-        repo.warmPages('c9', sourceId: 'ani:missing'),
+        repo.warmPages(ChapterUrl('c9'), sourceId: SourceId('ani:missing')),
         completes,
       );
     });
@@ -180,13 +181,13 @@ void main() {
       final (repo, fake) = harness();
 
       for (var i = 0; i < 14; i++) {
-        await repo.pages('c$i', sourceId: 'ani:manga');
+        await repo.pages(ChapterUrl('c$i'), sourceId: SourceId('ani:manga'));
       }
       // c0 and c1 were pushed out by the 12-chapter cap; c13 is still there.
-      await repo.pages('c13', sourceId: 'ani:manga');
+      await repo.pages(ChapterUrl('c13'), sourceId: SourceId('ani:manga'));
       expect(fake.calls.where((c) => c == 'c13').length, 1);
 
-      await repo.pages('c0', sourceId: 'ani:manga');
+      await repo.pages(ChapterUrl('c0'), sourceId: SourceId('ani:manga'));
       expect(fake.calls.where((c) => c == 'c0').length, 2);
     });
   });
@@ -200,7 +201,7 @@ class _GatedProvider extends _CountingProvider {
   final Future<List<PageImage>> gate;
 
   @override
-  Future<List<PageImage>> getPages(String chapterUrl) {
+  Future<List<PageImage>> getPages(ChapterUrl chapterUrl) {
     calls.add(chapterUrl);
     return gate;
   }

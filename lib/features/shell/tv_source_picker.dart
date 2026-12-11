@@ -13,6 +13,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/tv/tv_list_focusable.dart';
 import '../../core/ui/source_switcher.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Full-screen D-pad-navigable source picker for TV.
 ///
@@ -33,7 +34,7 @@ class TvSourcePicker extends StatelessWidget {
     this.autoSelected = false,
   });
 
-  final String currentId;
+  final EntityId currentId;
 
   /// When set, choosing a row calls this and closes the dialog without
   /// changing [ActiveSourceCubit] — used by Z Mode's per-title source selector.
@@ -55,7 +56,7 @@ class TvSourcePicker extends StatelessWidget {
 
     void addSection(
         String header,
-        List<({String id, String label, String? repo, String? icon})> sources) {
+        List<({EntityId id, String label, String? repo, String? icon})> sources) {
       if (sources.isEmpty) return;
       rows.add(_PickerRow.header(header));
       for (final s in sources) {
@@ -73,7 +74,7 @@ class TvSourcePicker extends StatelessWidget {
 
     // Index of the currently-active source row, used for autofocus so D-pad
     // focus lands on the current selection when the picker opens.
-    final activeIndex = rows.indexWhere((r) => r.sourceId == currentId);
+    final activeIndex = rows.indexWhere((r) => r.sourceId == SourceId(currentId));
 
     return Dialog(
       backgroundColor: AppColors.surface,
@@ -160,7 +161,7 @@ class TvSourcePicker extends StatelessWidget {
                     );
                   }
 
-                  final isActive = !autoSelected && row.sourceId == currentId;
+                  final isActive = !autoSelected && row.sourceId == SourceId(currentId);
 
                   return TvListFocusable(
                     // The currently-active row gets autofocus so focus lands
@@ -230,13 +231,13 @@ class TvSourcePicker extends StatelessWidget {
   }
 }
 
-Future<void> _selectSource(BuildContext context, String sourceId) async {
+Future<void> _selectSource(BuildContext context, SourceId sourceId) async {
   if (isAppleTv) {
     final ok = await sl<ProviderRegistry>()
         .ensureRuntimeLoaded(sourceId)
         .catchError((_) => false);
     if (!context.mounted) return;
-    if (!ok || sl<ProviderManager>().get(sourceId) == null) {
+    if (!ok || sl<ProviderManager>().get(EntityId(sourceId)) == null) {
       Navigator.of(context).pop();
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -247,7 +248,7 @@ Future<void> _selectSource(BuildContext context, String sourceId) async {
     }
   }
   if (!context.mounted) return;
-  context.read<ActiveSourceCubit>().setSource(sourceId);
+  context.read<ActiveSourceCubit>().setSource(EntityId(sourceId));
   Navigator.of(context).pop();
 }
 
@@ -266,14 +267,14 @@ class _PickerRow {
       _PickerRow._(label: label, isHeader: true);
 
   factory _PickerRow.source(
-    String id,
+    EntityId id,
     String label,
     String? repo,
     String? icon,
   ) => _PickerRow._(
     label: label,
     isHeader: false,
-    sourceId: id,
+    sourceId: SourceId(id),
     repo: repo,
     icon: icon,
   );
@@ -282,7 +283,7 @@ class _PickerRow {
   final bool isHeader;
 
   /// Non-null for source rows, null for headers.
-  final String? sourceId;
+  final SourceId? sourceId;
 
   /// The source's logo, when its catalogue or repo index named one.
   final String? icon;

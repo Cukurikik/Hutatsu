@@ -2,6 +2,7 @@ import 'home_section.dart';
 import 'watch_status.dart';
 import '../tracker/tracker.dart';
 import '../zmode/zmode_ids.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// One row of the customizable home screen, in the arrangement the user saved
 /// (Settings → Interface → Appearance → Home rows). Sealed so phone and TV
@@ -14,7 +15,7 @@ sealed class HomeRow {
   /// Stable persistence id: `'local:continue'`, `'tracker:<status>'`,
   /// `'section:<catalogue row title>'`. Section titles are the catalogue's
   /// own English strings, stable per provider, and scoped by the layout key.
-  String get id;
+  EntityId get id;
 }
 
 /// The local Continue Watching / Continue Reading row, driven by the watch /
@@ -24,7 +25,7 @@ class LocalContinueHomeRow extends HomeRow {
   const LocalContinueHomeRow();
 
   @override
-  String get id => localContinueRowId;
+  EntityId get id => EntityId(localContinueRowId);
 }
 
 /// A provider-defined browse row (AniList / MAL / TMDB / Simkl / CloudStream
@@ -35,7 +36,7 @@ class ProviderHomeRow extends HomeRow {
   final HomeSection section;
 
   @override
-  String get id => 'section:${section.title}';
+  EntityId get id => EntityId('section:${section.title}');
 }
 
 /// In-progress entries of the connected tracker — "continue on the tracker":
@@ -53,7 +54,7 @@ class TrackerContinueHomeRow extends HomeRow {
   final String trackerName;
 
   @override
-  String get id => trackerContinueRowId;
+  EntityId get id => EntityId(trackerContinueRowId);
 }
 
 /// Watching entries that have released episodes the user hasn't seen — new
@@ -69,7 +70,7 @@ class NewEpisodesHomeRow extends HomeRow {
   final String trackerName;
 
   @override
-  String get id => newEpisodesRowId;
+  EntityId get id => EntityId(newEpisodesRowId);
 }
 
 /// One status bucket of the connected tracker's library (watching, planning,
@@ -87,7 +88,7 @@ class TrackerListHomeRow extends HomeRow {
   final String trackerName;
 
   @override
-  String get id => 'tracker:${status.name}';
+  EntityId get id => EntityId('tracker:${status.name}');
 }
 
 /// The streaming-service rail: a horizontal strip of service logos (Netflix,
@@ -100,20 +101,20 @@ class StreamingServicesHomeRow extends HomeRow {
   const StreamingServicesHomeRow();
 
   @override
-  String get id => streamingServicesRowId;
+  EntityId get id => EntityId(streamingServicesRowId);
 }
 
 // ── Fixed row ids ───────────────────────────────────────────────────────────
 // Constants (not getters on the classes) so the composer and editor can build
 // the available-id list without instantiating rows.
 
-const String localContinueRowId = 'local:continue';
-const String trackerContinueRowId = 'tracker:continue';
-const String newEpisodesRowId = 'tracker:new-episodes';
+const RowId localContinueRowId = RowId('local:continue');
+const RowId trackerContinueRowId = RowId('tracker:continue');
+const RowId newEpisodesRowId = RowId('tracker:new-episodes');
 
 /// Video layouts only — `with_watch_providers` is a TMDB parameter, so the
 /// rail has nothing to show on an anime/manga layout.
-const String streamingServicesRowId = 'local:streaming-services';
+const RowId streamingServicesRowId = RowId('local:streaming-services');
 
 /// Statuses that get a row, in default order. Completed is deliberately not
 /// one of them: it's the whole backlog, unbounded and rarely browsed from a
@@ -128,10 +129,10 @@ const List<WatchStatus> trackerListRowStatuses = [
 /// Every tracker-driven row id, in default order — continue and new episodes
 /// first, then the status buckets. Derived, not retyped, so the two lists
 /// can't drift apart.
-final List<String> trackerRowIds = [
+final List<RowId> trackerRowIds = [
   trackerContinueRowId,
   newEpisodesRowId,
-  for (final s in trackerListRowStatuses) 'tracker:${s.name}',
+  for (final s in trackerListRowStatuses) RowId('tracker:${s.name}'),
 ];
 
 /// The tracker rows [kind] can actually fill. Reading has no episode feed —
@@ -148,4 +149,4 @@ List<String> trackerRowIdsFor(ZKind? kind) =>
 
 /// Whether [id] is one of the tracker rows (they default to hidden and only
 /// exist where a tracker can answer).
-bool isTrackerRowId(String id) => id.startsWith('tracker:');
+bool isTrackerRowId(EntityId id) => id.startsWith('tracker:');

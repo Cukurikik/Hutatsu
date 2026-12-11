@@ -9,6 +9,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/tv/tv_focusable.dart';
 import '../../l10n/l10n.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Support / Donate screen — a short message and one way to tip: Buy Me a
 /// Coffee. The PayPal and UPI buttons were removed along with their handlers
@@ -16,9 +17,9 @@ import '../../l10n/l10n.dart';
 class DonateScreen extends StatelessWidget {
   const DonateScreen({super.key});
 
-  static const String _bmcUrl = 'https://buymeacoffee.com/zangetsu6';
+  static const WebUrl _bmcUrl = WebUrl('https://buymeacoffee.com/zangetsu6');
 
-  Future<void> _open(String url) async {
+  Future<void> _open(WebUrl url) async {
     if (url.isEmpty) return;
     final uri = Uri.parse(url);
     if (!await launchUrl(uri, mode: LaunchMode.externalApplication)) {

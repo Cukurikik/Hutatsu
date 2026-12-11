@@ -27,6 +27,7 @@ import 'package:hutatsu/core/zmode/playback_resolver.dart';
 import 'package:hutatsu/core/zmode/source_matcher.dart';
 import 'package:hutatsu/core/zmode/tmdb_catalogue.dart';
 import 'package:hutatsu/core/zmode/zmode_ids.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 Map<String, dynamic> _al({int? chapters, int? episodes = 12}) => {
   'id': 1, 'idMal': 100, 'title': {'romaji': 'FMA', 'english': null},
@@ -39,7 +40,7 @@ Map<String, dynamic> _al({int? chapters, int? episodes = 12}) => {
   'countryOfOrigin': 'JP', 'format': 'MANGA',
 };
 
-const _stream = [VideoSource(url: 'https://stream/1')];
+const _stream = [VideoSource(url: WebUrl('https://stream/1'))];
 
 MetadataRepository _metaRepo({
   required SourceRepository sources,
@@ -51,7 +52,7 @@ MetadataRepository _metaRepo({
   TmdbCatalogue? tmdb,
   MalCatalogue? mal,
   void Function(String message)? onProviderFallback,
-  List<({String id, String name})> Function(ZKind)? candidates,
+  List<({EntityId id, String name})> Function(ZKind)? candidates,
 }) => MetadataRepository(
   anilist:
       anilist ??
@@ -79,7 +80,7 @@ MetadataRepository _metaRepo({
   matchStore: store,
   sourcePrefs: prefs,
   health: SourceHealthStore(),
-  candidates: candidates ?? ((_) => [(id: 'allanime', name: 'AllAnime')]),
+  candidates: candidates ?? ((_) => [(id: EntityId('allanime'), name: 'AllAnime')]),
   browseKind: browseKind,
 );
 
@@ -90,7 +91,7 @@ class _ContingencySource extends _Src {
   Future<({List<MediaItem> items, SourceOutcome outcome})> searchStatus(
     String query, {
     String category = 'sub',
-    String? sourceId,
+    SourceId? sourceId,
     String? filtersJson,
     bool cache = false,
     int page = 1,
@@ -99,10 +100,10 @@ class _ContingencySource extends _Src {
     return (
       items: [
         MediaItem(
-          id: 'naruto',
+          id: EntityId('naruto'),
           title: 'Naruto',
-          url: 'https://source.example/naruto',
-          sourceId: 'contingency',
+          url: WebUrl('https://source.example/naruto'),
+          sourceId: SourceId('contingency'),
           type: ProviderType.anime,
         ),
       ],
@@ -119,25 +120,25 @@ class _Src implements SourceRepository {
   // Added with the on-demand resolver: SourceMatcher now asks whether a JS
   // provider is loaded before searching it. These fakes are already "loaded".
   @override
-  Future<bool> ensureSourceLoaded(String sourceId) async => true;
+  Future<bool> ensureSourceLoaded(SourceId sourceId) async => true;
 
   // Named in the row when an episode is past the end of this source's list.
   @override
-  String displayName(String sourceId) => sourceId;
+  String displayName(SourceId sourceId) => sourceId;
 
   @override
-  List<({String id, String name})> get loadedSources => [
-    (id: 'allanime', name: 'AllAnime'),
+  List<({EntityId id, String name})> get loadedSources => [
+    (id: EntityId('allanime'), name: 'AllAnime'),
   ];
   @override
-  List<({String id, String name})> get pickableSources => loadedSources;
+  List<({EntityId id, String name})> get pickableSources => loadedSources;
   @override
-  bool hasSource(String sourceId) => true;
+  bool hasSource(SourceId sourceId) => true;
   @override
   Future<List<MediaItem>> search(
     String q, {
     String category = 'sub',
-    String? sourceId,
+    SourceId? sourceId,
   }) async {
     // What the real SourceRepository does with an id no provider is loaded
     // for. `zm` is this router's own pseudo id, so asking a provider for it
@@ -148,28 +149,28 @@ class _Src implements SourceRepository {
     }
     return [
       MediaItem(
-        id: 'fma',
+        id: EntityId('fma'),
         title: 'FMA',
-        url: 'https://src/fma',
+        url: WebUrl('https://src/fma'),
         type: ProviderType.anime,
-        sourceId: 'allanime',
+        sourceId: SourceId('allanime'),
       ),
     ];
   }
 
   @override
   Future<List<Episode>> episodes(
-    String url, {
+    WebUrl url, {
     String category = 'sub',
-    String? sourceId,
+    SourceId? sourceId,
   }) async {
     log.add('episodes:$url:$category');
     return _eps;
   }
 
   static const _eps = [
-    Episode(id: 'a', title: 'Ep 1', number: 1, url: 'https://src/fma/1'),
-    Episode(id: 'b', title: 'Ep 2', number: 2, url: 'https://src/fma/2'),
+    Episode(id: EntityId('a'), title: 'Ep 1', number: 1, url: WebUrl('https://src/fma/1')),
+    Episode(id: EntityId('b'), title: 'Ep 2', number: 2, url: WebUrl('https://src/fma/2')),
   ];
 
   // Detail, not episodes, is what Z Mode asks for now — same request either
@@ -177,19 +178,19 @@ class _Src implements SourceRepository {
   // counts the Sub/Dub toggle is built from.
   @override
   Future<MediaDetail> detail(
-    String url, {
+    WebUrl url, {
     String category = 'sub',
-    String? sourceId,
+    SourceId? sourceId,
     void Function(MediaDetail)? onPartial,
     bool Function()? abandoned,
   }) async {
     log.add('detail:$url:$category');
     return MediaDetail(
-      id: 'fma',
+      id: EntityId('fma'),
       title: 'FMA',
-      url: url,
+      url: WebUrl(url),
       type: ProviderType.anime,
-      sourceId: 'allanime',
+      sourceId: SourceId('allanime'),
       episodes: _eps,
       subCount: 2,
       dubCount: 2,
@@ -198,8 +199,8 @@ class _Src implements SourceRepository {
 
   @override
   Future<List<VideoSource>> sources(
-    String episodeUrl, {
-    String? sourceId,
+    EpisodeUrl episodeUrl, {
+    SourceId? sourceId,
     bool fast = false,
   }) async {
     log.add('sources:$episodeUrl:$sourceId');
@@ -217,64 +218,64 @@ class _EpSrc implements SourceRepository {
   // Added with the on-demand resolver: SourceMatcher now asks whether a JS
   // provider is loaded before searching it. These fakes are already "loaded".
   @override
-  Future<bool> ensureSourceLoaded(String sourceId) async => true;
+  Future<bool> ensureSourceLoaded(SourceId sourceId) async => true;
 
   // Named in the row when an episode is past the end of this source's list.
   @override
-  String displayName(String sourceId) => sourceId;
+  String displayName(SourceId sourceId) => sourceId;
 
   @override
-  List<({String id, String name})> get loadedSources => [
-    (id: 'allanime', name: 'AllAnime'),
+  List<({EntityId id, String name})> get loadedSources => [
+    (id: EntityId('allanime'), name: 'AllAnime'),
   ];
   @override
-  List<({String id, String name})> get pickableSources => loadedSources;
+  List<({EntityId id, String name})> get pickableSources => loadedSources;
   @override
-  bool hasSource(String sourceId) => true;
+  bool hasSource(SourceId sourceId) => true;
   @override
   Future<List<MediaItem>> search(
     String q, {
     String category = 'sub',
-    String? sourceId,
+    SourceId? sourceId,
   }) async => [
     MediaItem(
-      id: 'fma',
+      id: EntityId('fma'),
       title: 'FMA',
-      url: 'https://src/fma',
+      url: WebUrl('https://src/fma'),
       type: ProviderType.anime,
-      sourceId: 'allanime',
+      sourceId: SourceId('allanime'),
     ),
   ];
   @override
   Future<List<Episode>> episodes(
-    String url, {
+    WebUrl url, {
     String category = 'sub',
-    String? sourceId,
+    SourceId? sourceId,
   }) async => _eps;
 
   @override
   Future<MediaDetail> detail(
-    String url, {
+    WebUrl url, {
     String category = 'sub',
-    String? sourceId,
+    SourceId? sourceId,
     void Function(MediaDetail)? onPartial,
     bool Function()? abandoned,
   }) async {
     log.add('detail:$url:$category');
     return MediaDetail(
-      id: 'fma',
+      id: EntityId('fma'),
       title: 'FMA',
-      url: url,
+      url: WebUrl(url),
       type: ProviderType.anime,
-      sourceId: 'allanime',
+      sourceId: SourceId('allanime'),
       episodes: _eps,
     );
   }
 
   @override
   Future<List<VideoSource>> sources(
-    String episodeUrl, {
-    String? sourceId,
+    EpisodeUrl episodeUrl, {
+    SourceId? sourceId,
     bool fast = false,
   }) async {
     log.add('sources:$episodeUrl:$sourceId');
@@ -306,7 +307,7 @@ void main() {
         sources: src,
         store: store,
         prefs: prefs,
-        candidates: (_) => [(id: 'allanime', name: 'AllAnime')],
+        candidates: (_) => [(id: EntityId('allanime'), name: 'AllAnime')],
       ),
     );
   });
@@ -332,7 +333,7 @@ void main() {
         sources: src,
         store: store,
         prefs: prefs,
-        candidates: (_) => [(id: 'allanime', name: 'AllAnime')],
+        candidates: (_) => [(id: EntityId('allanime'), name: 'AllAnime')],
       ),
       anilist: AniListCatalogue((q, v) async {
         final aliases = RegExp(
@@ -414,13 +415,13 @@ void main() {
           sources: src,
           store: store,
           prefs: prefs,
-          candidates: (_) => [(id: 'allanime', name: 'AllAnime')],
+          candidates: (_) => [(id: EntityId('allanime'), name: 'AllAnime')],
         ),
         tmdb: tmdb,
       );
 
       final items = (await r.streamingServicePage(
-        8,
+        ProviderId(8),
         query: 'The Office',
       )).items;
 
@@ -461,7 +462,7 @@ void main() {
         sources: src,
         store: store,
         prefs: prefs,
-        candidates: (_) => [(id: 'allanime', name: 'AllAnime')],
+        candidates: (_) => [(id: EntityId('allanime'), name: 'AllAnime')],
       ),
       anilist: catalogue,
     );
@@ -511,7 +512,7 @@ void main() {
           sources: src,
           store: store,
           prefs: prefs,
-          candidates: (_) => [(id: 'allanime', name: 'AllAnime')],
+          candidates: (_) => [(id: EntityId('allanime'), name: 'AllAnime')],
         ),
         anilist: AniListCatalogue((q, v) async {
           final aliases = RegExp(
@@ -568,7 +569,7 @@ void main() {
           sources: stuck,
           store: store,
           prefs: prefs,
-          candidates: (_) => [(id: 'allanime', name: 'AllAnime')],
+          candidates: (_) => [(id: EntityId('allanime'), name: 'AllAnime')],
         ),
       );
 
@@ -576,7 +577,7 @@ void main() {
       var finished = false;
       unawaited(
         r
-            .detail('zm://anime/mal:100', onPartial: (d) => partial = d)
+            .detail(WebUrl('zm://anime/mal:100'), onPartial: (d) => partial = d)
             .then((_) => finished = true),
       );
       await Future<void>.delayed(const Duration(milliseconds: 50));
@@ -640,7 +641,7 @@ void main() {
         sources: src,
         store: store,
         prefs: prefs,
-        candidates: (_) => [(id: 'allanime', name: 'AllAnime')],
+        candidates: (_) => [(id: EntityId('allanime'), name: 'AllAnime')],
       ),
       anilist: AniListCatalogue((q, v) async => null),
       mal: MalCatalogue(dio),
@@ -702,7 +703,7 @@ void main() {
           sources: src,
           store: store,
           prefs: prefs,
-          candidates: (_) => [(id: 'allanime', name: 'AllAnime')],
+          candidates: (_) => [(id: EntityId('allanime'), name: 'AllAnime')],
         ),
         anilist: AniListCatalogue(AniListCatalogue.dioGql(dio)),
         mal: MalCatalogue(dio),
@@ -743,12 +744,12 @@ void main() {
         store: store,
         prefs: prefs,
         browseKind: () => ZKind.anime,
-        candidates: (_) => [(id: 'contingency', name: 'Installed source')],
+        candidates: (_) => [(id: EntityId('contingency'), name: 'Installed source')],
         matcher: SourceMatcher(
           sources: source,
           store: store,
           prefs: prefs,
-          candidates: (_) => [(id: 'contingency', name: 'Installed source')],
+          candidates: (_) => [(id: EntityId('contingency'), name: 'Installed source')],
         ),
         anilist: AniListCatalogue(AniListCatalogue.dioGql(dio)),
         mal: MalCatalogue(dio),
@@ -772,12 +773,12 @@ void main() {
         store: store,
         prefs: prefs,
         browseKind: () => ZKind.anime,
-        candidates: (_) => [(id: 'contingency', name: 'Installed source')],
+        candidates: (_) => [(id: EntityId('contingency'), name: 'Installed source')],
         matcher: SourceMatcher(
           sources: source,
           store: store,
           prefs: prefs,
-          candidates: (_) => [(id: 'contingency', name: 'Installed source')],
+          candidates: (_) => [(id: EntityId('contingency'), name: 'Installed source')],
         ),
         anilist: AniListCatalogue(
           (q, v) async => {
@@ -799,12 +800,12 @@ void main() {
         store: store,
         prefs: prefs,
         browseKind: () => ZKind.anime,
-        candidates: (_) => [(id: 'contingency', name: 'Installed source')],
+        candidates: (_) => [(id: EntityId('contingency'), name: 'Installed source')],
         matcher: SourceMatcher(
           sources: source,
           store: store,
           prefs: prefs,
-          candidates: (_) => [(id: 'contingency', name: 'Installed source')],
+          candidates: (_) => [(id: EntityId('contingency'), name: 'Installed source')],
         ),
         anilist: AniListCatalogue((q, v) async => throw StateError('offline')),
       );
@@ -847,12 +848,12 @@ void main() {
           store: store,
           prefs: prefs,
           browseKind: () => ZKind.anime,
-          candidates: (_) => [(id: 'contingency', name: 'Installed source')],
+          candidates: (_) => [(id: EntityId('contingency'), name: 'Installed source')],
           matcher: SourceMatcher(
             sources: source,
             store: store,
             prefs: prefs,
-            candidates: (_) => [(id: 'contingency', name: 'Installed source')],
+            candidates: (_) => [(id: EntityId('contingency'), name: 'Installed source')],
           ),
           anilist: AniListCatalogue(AniListCatalogue.dioGql(dio)),
           mal: MalCatalogue(dio),
@@ -898,7 +899,7 @@ void main() {
     'sources() resolves the show then plays the same-numbered episode',
     () async {
       kind = ZKind.anime;
-      await repo.sources('zm://anime/mal:100/ep/2', fast: true);
+      await repo.sources(EpisodeUrl('zm://anime/mal:100/ep/2'), fast: true);
       expect(src.log, [
         'episodes:https://src/fma:sub',
         'sources:https://src/fma/2:allanime',
@@ -912,12 +913,12 @@ void main() {
     // and asks for it by name; this dropped the name and answered from the
     // resolver's winner — whichever source last PLAYED the episode.
     kind = ZKind.anime;
-    await repo.sources('zm://anime/mal:100/ep/2', fast: true);
+    await repo.sources(EpisodeUrl('zm://anime/mal:100/ep/2'), fast: true);
     src.log.clear();
 
     await repo.sources(
-      'zm://anime/mal:100/ep/2',
-      sourceId: 'allanime',
+      EpisodeUrl('zm://anime/mal:100/ep/2'),
+      sourceId: SourceId('allanime'),
       fast: true,
     );
     expect(
@@ -933,11 +934,11 @@ void main() {
       kind = ZKind.anime;
       src.streams = const [];
       await store.pin(
-        const ZCanonical(ZKind.anime, 'mal:100'),
+        const ZCanonical(ZKind.anime, EntityId('mal:100')),
         const SourceMatch(
-          sourceId: 'allanime',
-          showUrl: 'https://src/fma',
-          showId: 'fma',
+          sourceId: SourceId('allanime'),
+          showUrl: ShowUrl('https://src/fma'),
+          showId: ShowId('fma'),
           showTitle: 'FMA',
           pinned: true,
         ),
@@ -945,8 +946,8 @@ void main() {
 
       await expectLater(
         repo.sources(
-          'zm://anime/mal:100/ep/2',
-          sourceId: 'allanime',
+          EpisodeUrl('zm://anime/mal:100/ep/2'),
+          sourceId: SourceId('allanime'),
           fast: true,
         ),
         completion(isEmpty),
@@ -966,7 +967,7 @@ void main() {
     // Treating it as a named source would make every ordinary play fail.
     kind = ZKind.anime;
     final out = await repo.sources(
-      'zm://anime/mal:100/ep/2',
+      EpisodeUrl('zm://anime/mal:100/ep/2'),
       sourceId: ZmodeIds.sourceId,
       fast: true,
     );
@@ -985,29 +986,29 @@ void main() {
       store: await MatchStore.open(),
       prefs: await ZSourcePrefs.open(),
       browseKind: () => ZKind.anime,
-      candidates: (_) => [(id: 'x', name: 'X')],
+      candidates: (_) => [(id: EntityId('x'), name: 'X')],
       matcher: SourceMatcher(
         sources: dead,
         store: store,
         prefs: prefs,
-        candidates: (_) => [(id: 'x', name: 'X')],
+        candidates: (_) => [(id: EntityId('x'), name: 'X')],
       ),
       anilist: AniListCatalogue((q, v) async => {'Media': _al()}),
     );
     expect(
-      () => r.sources('zm://anime/mal:100/ep/1'),
+      () => r.sources(EpisodeUrl('zm://anime/mal:100/ep/1')),
       throwsA(isA<NoSourceMatch>()),
     );
   });
 
   group('a Cloudflare wall belongs to the source reading uses', () {
-    tearDown(() => CfSolveNeeded.clear('blocked.test'));
+    tearDown(() => CfSolveNeeded.clear(HostName('blocked.test')));
 
-    Future<MetadataRepository> readingRepoWith(String flaggedSourceId) async {
+    Future<MetadataRepository> readingRepoWith(SourceId flaggedSourceId) async {
       CfSolveNeeded.needsSolve(
-        'blocked.test',
-        'https://blocked.test/x',
-        sourceId: flaggedSourceId,
+        HostName('blocked.test'),
+        WebUrl('https://blocked.test/x'),
+        sourceId: SourceId(flaggedSourceId),
       );
       final dead = _NoHits();
       return _metaRepo(
@@ -1016,16 +1017,16 @@ void main() {
         prefs: await ZSourcePrefs.open(),
         browseKind: () => ZKind.manga,
         candidates: (_) => [
-          (id: 'mine', name: 'Mine'),
-          (id: 'other', name: 'Other'),
+          (id: EntityId('mine'), name: 'Mine'),
+          (id: EntityId('other'), name: 'Other'),
         ],
         matcher: SourceMatcher(
           sources: dead,
           store: store,
           prefs: prefs,
           candidates: (_) => [
-            (id: 'mine', name: 'Mine'),
-            (id: 'other', name: 'Other'),
+            (id: EntityId('mine'), name: 'Mine'),
+            (id: EntityId('other'), name: 'Other'),
           ],
         ),
         anilist: AniListCatalogue((q, v) async => {'Media': _al()}),
@@ -1039,9 +1040,9 @@ void main() {
         // Cloudflare-gated extension anywhere in the library turned every
         // unmatched manga into a Cloudflare screen naming a source the reader
         // has never opened. Video never behaved this way.
-        final r = await readingRepoWith('other');
+        final r = await readingRepoWith(SourceId('other'));
 
-        final d = await r.detail('zm://manga/mal:100');
+        final d = await r.detail(WebUrl('zm://manga/mal:100'));
 
         expect(d.episodes, isEmpty, reason: 'no match is still no chapters');
         expect(d.title, isNotEmpty, reason: 'but the page renders');
@@ -1051,7 +1052,7 @@ void main() {
 
   test('manga detail carries the matched source chapters and ids', () async {
     kind = ZKind.manga;
-    final d = await repo.detail('zm://manga/mal:100');
+    final d = await repo.detail(WebUrl('zm://manga/mal:100'));
     expect(d.sourceId, 'allanime');
     expect(d.id, 'fma');
     expect(d.episodes.length, 2);
@@ -1075,7 +1076,7 @@ void main() {
     // switch fetched the sub list again, found the same episode and replayed
     // Japanese under a Dub badge.
     kind = ZKind.anime;
-    await repo.episodes('zm://anime/mal:100', category: 'dub');
+    await repo.episodes(WebUrl('zm://anime/mal:100'), category: 'dub');
     expect(
       src.log.where((l) => l.startsWith('detail:')),
       contains(endsWith(':dub')),
@@ -1089,9 +1090,9 @@ void main() {
     // sources() reuses that. Without this, Default audio / a Dub badge can
     // resolve the sub list and still play Japanese.
     kind = ZKind.anime;
-    await repo.detail('zm://anime/mal:100', category: 'dub');
+    await repo.detail(WebUrl('zm://anime/mal:100'), category: 'dub');
     src.log.clear();
-    await repo.sources('zm://anime/mal:100/ep/1', fast: true);
+    await repo.sources(EpisodeUrl('zm://anime/mal:100/ep/1'), fast: true);
     expect(
       src.log,
       contains('episodes:https://src/fma:dub'),
@@ -1108,10 +1109,10 @@ void main() {
       // Going through SourceRepository instead left the cut on sub — Dub badge,
       // Japanese audio. Regression for that TV bug.
       kind = ZKind.anime;
-      await repo.detail('zm://anime/mal:100', category: 'sub');
-      await repo.episodes('zm://anime/mal:100', category: 'dub');
+      await repo.detail(WebUrl('zm://anime/mal:100'), category: 'sub');
+      await repo.episodes(WebUrl('zm://anime/mal:100'), category: 'dub');
       src.log.clear();
-      await repo.sources('zm://anime/mal:100/ep/1', fast: true);
+      await repo.sources(EpisodeUrl('zm://anime/mal:100/ep/1'), fast: true);
       expect(
         src.log,
         contains('episodes:https://src/fma:dub'),
@@ -1127,7 +1128,7 @@ void main() {
     // source sweep that could only fail. It cuts both ways too — MAL reports 0
     // for open-ended shows and Simkl builds no list at all.
     kind = ZKind.anime;
-    final d = await repo.detail('zm://anime/mal:100');
+    final d = await repo.detail(WebUrl('zm://anime/mal:100'));
     expect(d.sourceId, ZmodeIds.sourceId);
     expect(d.id, 'mal:100');
     // Both lists are kept: 12 rows, but only the 2 the source actually has
@@ -1160,7 +1161,7 @@ void main() {
           sources: dead,
           store: store,
           prefs: prefs,
-          candidates: (_) => [(id: 'x', name: 'X')],
+          candidates: (_) => [(id: EntityId('x'), name: 'X')],
         ),
         anilist: AniListCatalogue(
           (q, v) async => q.contains('Media(')
@@ -1172,7 +1173,7 @@ void main() {
                 },
         ),
       );
-      final d = await r.detail('zm://anime/mal:100');
+      final d = await r.detail(WebUrl('zm://anime/mal:100'));
       expect(d.episodes.length, 12);
       expect(d.episodes.first.url, 'zm://anime/mal:100/ep/1');
       expect(d.sourceId, ZmodeIds.sourceId);
@@ -1208,7 +1209,7 @@ void main() {
                 },
         ),
       );
-      final d = await r.detail('zm://anime/mal:100');
+      final d = await r.detail(WebUrl('zm://anime/mal:100'));
       expect(d.episodes.length, 12);
       expect(d.episodes.first.url, 'zm://anime/mal:100/ep/1');
       // Nothing is marked unavailable: with no source to ask we don't KNOW that
@@ -1224,9 +1225,9 @@ void main() {
       // to build no list at all — the exact case that showed "no episodes
       // available" on a title that plays perfectly well. The source fills it.
       final es = _EpSrc(const [
-        Episode(id: 'a', title: 'Ep 1', number: 1, url: 'https://src/fma/1'),
-        Episode(id: 'b', title: 'Ep 2', number: 2, url: 'https://src/fma/2'),
-        Episode(id: 'c', title: 'Ep 3', number: 3, url: 'https://src/fma/3'),
+        Episode(id: EntityId('a'), title: 'Ep 1', number: 1, url: WebUrl('https://src/fma/1')),
+        Episode(id: EntityId('b'), title: 'Ep 2', number: 2, url: WebUrl('https://src/fma/2')),
+        Episode(id: EntityId('c'), title: 'Ep 3', number: 3, url: WebUrl('https://src/fma/3')),
       ]);
       final r = _metaRepo(
         sources: es,
@@ -1237,7 +1238,7 @@ void main() {
           sources: es,
           store: store,
           prefs: prefs,
-          candidates: (_) => [(id: 'allanime', name: 'AllAnime')],
+          candidates: (_) => [(id: EntityId('allanime'), name: 'AllAnime')],
         ),
         // episodes: null — the catalogue knows of none.
         anilist: AniListCatalogue(
@@ -1250,7 +1251,7 @@ void main() {
                 },
         ),
       );
-      final d = await r.detail('zm://anime/mal:100');
+      final d = await r.detail(WebUrl('zm://anime/mal:100'));
       expect(d.episodes.length, 3);
       expect(d.episodes.every((e) => e.available), isTrue);
       expect(d.episodes.last.url, 'zm://anime/mal:100/ep/3');
@@ -1259,8 +1260,8 @@ void main() {
 
   test('sources() plays the episode url that detail() displays', () async {
     kind = ZKind.anime;
-    final d = await repo.detail('zm://anime/mal:100');
-    await repo.sources(d.episodes[1].url, fast: true);
+    final d = await repo.detail(WebUrl('zm://anime/mal:100'));
+    await repo.sources(EpisodeUrl(d.episodes[1].url), fast: true);
     expect(src.log.last, 'sources:https://src/fma/2:allanime');
   });
 
@@ -1275,7 +1276,7 @@ void main() {
         sources: dead,
         store: store,
         prefs: prefs,
-        candidates: (_) => [(id: 'x', name: 'X')],
+        candidates: (_) => [(id: EntityId('x'), name: 'X')],
       ),
       anilist: AniListCatalogue(
         (q, v) async => q.contains('Media(')
@@ -1287,15 +1288,15 @@ void main() {
               },
       ),
     );
-    final d = await r.detail('zm://manga/mal:100');
+    final d = await r.detail(WebUrl('zm://manga/mal:100'));
     expect(d.episodes, isEmpty);
     expect(d.sourceId, ZmodeIds.sourceId);
   });
 
   test('episode missing on all sources throws EpisodeNotAvailable', () async {
     final es = _EpSrc(const [
-      Episode(id: 'a', title: 'Ep 1', number: 1, url: 'https://src/fma/1'),
-      Episode(id: 'b', title: 'Ep 2', number: 2, url: 'https://src/fma/2'),
+      Episode(id: EntityId('a'), title: 'Ep 1', number: 1, url: WebUrl('https://src/fma/1')),
+      Episode(id: EntityId('b'), title: 'Ep 2', number: 2, url: WebUrl('https://src/fma/2')),
     ]);
     final r = _metaRepo(
       sources: es,
@@ -1306,7 +1307,7 @@ void main() {
         sources: es,
         store: store,
         prefs: prefs,
-        candidates: (_) => [(id: 'allanime', name: 'AllAnime')],
+        candidates: (_) => [(id: EntityId('allanime'), name: 'AllAnime')],
       ),
       anilist: AniListCatalogue(
         (q, v) async => q.contains('Media(')
@@ -1319,15 +1320,15 @@ void main() {
       ),
     );
     expect(
-      () => r.sources('zm://anime/mal:100/ep/5'),
+      () => r.sources(EpisodeUrl('zm://anime/mal:100/ep/5')),
       throwsA(isA<EpisodeNotAvailable>()),
     );
   });
 
   test('unnumbered source episodes resolve by position at play time', () async {
     final es = _EpSrc(const [
-      Episode(id: 'a', title: 'Ch 1', url: 'https://src/fma/1'),
-      Episode(id: 'b', title: 'Ch 2', url: 'https://src/fma/2'),
+      Episode(id: EntityId('a'), title: 'Ch 1', url: WebUrl('https://src/fma/1')),
+      Episode(id: EntityId('b'), title: 'Ch 2', url: WebUrl('https://src/fma/2')),
     ]);
     final r = _metaRepo(
       sources: es,
@@ -1338,10 +1339,10 @@ void main() {
         sources: es,
         store: store,
         prefs: prefs,
-        candidates: (_) => [(id: 'allanime', name: 'AllAnime')],
+        candidates: (_) => [(id: EntityId('allanime'), name: 'AllAnime')],
       ),
     );
-    await r.sources('zm://anime/mal:100/ep/2');
+    await r.sources(EpisodeUrl('zm://anime/mal:100/ep/2'));
     expect(es.log, ['sources:https://src/fma/2:allanime']);
   });
 
@@ -1349,8 +1350,8 @@ void main() {
     'detail shows catalogue numbering; play uses source list position',
     () async {
       final es = _EpSrc(const [
-        Episode(id: 'a', title: 'Ep 0', number: 0, url: 'https://src/fma/0'),
-        Episode(id: 'b', title: 'Ep 1', number: 1, url: 'https://src/fma/1'),
+        Episode(id: EntityId('a'), title: 'Ep 0', number: 0, url: WebUrl('https://src/fma/0')),
+        Episode(id: EntityId('b'), title: 'Ep 1', number: 1, url: WebUrl('https://src/fma/1')),
       ]);
       final r = _metaRepo(
         sources: es,
@@ -1361,10 +1362,10 @@ void main() {
           sources: es,
           store: store,
           prefs: prefs,
-          candidates: (_) => [(id: 'allanime', name: 'AllAnime')],
+          candidates: (_) => [(id: EntityId('allanime'), name: 'AllAnime')],
         ),
       );
-      final d = await r.detail('zm://anime/mal:100');
+      final d = await r.detail(WebUrl('zm://anime/mal:100'));
       // Display keeps a real source title ("Ep 0"); id/url/number are rewritten
       // to the canonical position so a source that starts at 0, or restarts per
       // season, still scrobbles right. Generic "Episode N" source stubs do NOT
@@ -1372,7 +1373,7 @@ void main() {
       expect(d.episodes[0].title, 'Ep 0');
       expect(d.episodes[0].number, 1);
       expect(d.episodes[0].url, 'zm://anime/mal:100/ep/1');
-      await r.sources(d.episodes[0].url, fast: true);
+      await r.sources(EpisodeUrl(d.episodes[0].url), fast: true);
       // The detail call is the source's episode list being fetched — same one
       // request as before, now asked for as `detail` so the sub/dub counts come
       // with it. What matters here is the stream call: the CANONICAL url the
@@ -1385,18 +1386,18 @@ void main() {
   );
 
   test('a saved match skips search when title is already cached', () async {
-    const canonical = ZCanonical(ZKind.anime, 'mal:100');
+    const canonical = ZCanonical(ZKind.anime, EntityId('mal:100'));
     await store.save(
       canonical,
       const SourceMatch(
-        sourceId: 'allanime',
-        showUrl: 'https://src/fma',
-        showId: 'fma',
+        sourceId: SourceId('allanime'),
+        showUrl: ShowUrl('https://src/fma'),
+        showId: ShowId('fma'),
         showTitle: 'FMA',
         pinned: false,
       ),
     );
-    prefs.set(canonical.kind, 'allanime');
+    prefs.set(canonical.kind, SourceId('allanime'));
     var gqlCalls = 0;
     final r = _metaRepo(
       sources: src,
@@ -1407,17 +1408,17 @@ void main() {
         sources: src,
         store: store,
         prefs: prefs,
-        candidates: (_) => [(id: 'allanime', name: 'AllAnime')],
+        candidates: (_) => [(id: EntityId('allanime'), name: 'AllAnime')],
       ),
       anilist: AniListCatalogue((q, v) async {
         gqlCalls++;
         return {'Media': _al()};
       }),
     );
-    await r.detail('zm://anime/mal:100');
+    await r.detail(WebUrl('zm://anime/mal:100'));
     gqlCalls = 0;
     src.log.clear();
-    await r.sources('zm://anime/mal:100/ep/2');
+    await r.sources(EpisodeUrl('zm://anime/mal:100/ep/2'));
     expect(gqlCalls, 0);
     expect(src.log, [
       'episodes:https://src/fma:sub',
@@ -1432,23 +1433,23 @@ class _NoHits implements SourceRepository {
   // Added with the on-demand resolver: SourceMatcher now asks whether a JS
   // provider is loaded before searching it. These fakes are already "loaded".
   @override
-  Future<bool> ensureSourceLoaded(String sourceId) async => true;
+  Future<bool> ensureSourceLoaded(SourceId sourceId) async => true;
 
   // Named in the row when an episode is past the end of this source's list.
   @override
-  String displayName(String sourceId) => sourceId;
+  String displayName(SourceId sourceId) => sourceId;
 
   @override
-  List<({String id, String name})> get loadedSources => [(id: 'x', name: 'X')];
+  List<({EntityId id, String name})> get loadedSources => [(id: EntityId('x'), name: 'X')];
   @override
-  List<({String id, String name})> get pickableSources => loadedSources;
+  List<({EntityId id, String name})> get pickableSources => loadedSources;
   @override
-  bool hasSource(String sourceId) => true;
+  bool hasSource(SourceId sourceId) => true;
   @override
   Future<List<MediaItem>> search(
     String q, {
     String category = 'sub',
-    String? sourceId,
+    SourceId? sourceId,
   }) async => const [];
 }
 
@@ -1458,21 +1459,21 @@ class _StuckSrc implements SourceRepository {
   @override
   noSuchMethod(Invocation i) => super.noSuchMethod(i);
   @override
-  Future<bool> ensureSourceLoaded(String sourceId) async => true;
+  Future<bool> ensureSourceLoaded(SourceId sourceId) async => true;
   @override
-  String displayName(String sourceId) => sourceId;
+  String displayName(SourceId sourceId) => sourceId;
   @override
-  List<({String id, String name})> get loadedSources => [
-    (id: 'allanime', name: 'AllAnime'),
+  List<({EntityId id, String name})> get loadedSources => [
+    (id: EntityId('allanime'), name: 'AllAnime'),
   ];
   @override
-  List<({String id, String name})> get pickableSources => loadedSources;
+  List<({EntityId id, String name})> get pickableSources => loadedSources;
   @override
-  bool hasSource(String sourceId) => true;
+  bool hasSource(SourceId sourceId) => true;
   @override
   Future<List<MediaItem>> search(
     String q, {
     String category = 'sub',
-    String? sourceId,
+    SourceId? sourceId,
   }) => Completer<List<MediaItem>>().future;
 }

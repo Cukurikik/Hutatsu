@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// One anime episode airing event (from AniList AiringSchedule).
 class AiringEntry extends Equatable {
@@ -14,7 +15,7 @@ class AiringEntry extends Equatable {
     this.synopsis,
   });
 
-  final int? malId;
+  final MalId? malId;
   final String title;
 
   /// The other title AniList had (romaji when [title] is the English one).
@@ -23,14 +24,14 @@ class AiringEntry extends Equatable {
   /// list entry saved from a source is usually the romaji spelling while
   /// AniList hands back the English one. Null when they're the same.
   final String? altTitle;
-  final String? coverUrl;
+  final ImageUrl? coverUrl;
   final int episode;
   final DateTime airsAtLocal;
   final String format;
 
   /// Wide 16:9 art (AniList `bannerImage`), for the New&Hot backdrop cards.
   /// Often null — the UI falls back to [coverUrl].
-  final String? bannerUrl;
+  final ImageUrl? bannerUrl;
 
   /// Plain-text synopsis (AniList `description`), or null.
   final String? synopsis;
@@ -55,14 +56,14 @@ class ComingSoonEntry extends Equatable {
     this.rank,
   });
 
-  final int tmdbId;
+  final TmdbId tmdbId;
   final bool isTv;
   final String title;
-  final String? posterUrl;
+  final ImageUrl? posterUrl;
   final DateTime? releaseDate;
 
   /// Wide 16:9 art (TMDB `backdrop_path`); falls back to [posterUrl].
-  final String? backdropUrl;
+  final ImageUrl? backdropUrl;
 
   /// Plain-text synopsis (TMDB `overview`), or null.
   final String? synopsis;

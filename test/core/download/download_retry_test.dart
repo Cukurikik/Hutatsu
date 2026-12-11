@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/download/hls_downloader.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Fails the first [failures] requests for any URL containing [failFor], then
 /// answers normally. Counts every attempt so a test can prove a retry happened
@@ -99,7 +100,7 @@ void main() {
       final err = await HlsDownloader(
         _dioWith(_PlaylistAdapter(flaky, 3)),
       ).download(
-        url: 'https://cdn.test/index.m3u8',
+        url: WebUrl('https://cdn.test/index.m3u8'),
         outputPath: out,
         headers: const {},
         preferredQuality: 'best',
@@ -121,7 +122,7 @@ void main() {
       final err = await HlsDownloader(
         _dioWith(_PlaylistAdapter(flaky, 3)),
       ).download(
-        url: 'https://cdn.test/index.m3u8',
+        url: WebUrl('https://cdn.test/index.m3u8'),
         outputPath: out,
         headers: const {},
         preferredQuality: 'best',
@@ -145,7 +146,7 @@ void main() {
       final out = '${dir.path}/out.mp4';
 
       await HlsDownloader(_dioWith(_PlaylistAdapter(flaky, 3))).download(
-        url: 'https://cdn.test/index.m3u8',
+        url: WebUrl('https://cdn.test/index.m3u8'),
         outputPath: out,
         headers: const {},
         preferredQuality: 'best',
@@ -166,7 +167,7 @@ void main() {
       final err = await HlsDownloader(
         _dioWith(_PlaylistAdapter(flaky, 3)),
       ).download(
-        url: 'https://cdn.test/index.m3u8',
+        url: WebUrl('https://cdn.test/index.m3u8'),
         outputPath: out,
         headers: const {},
         preferredQuality: 'best',

@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 import 'package:hutatsu/core/aniyomi/aniyomi_repo.dart';
 import 'package:hutatsu/core/mihon/mihon_repo.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Both fixtures were downloaded from the live keiyoushi repo on 2026-08-05
 /// and are committed verbatim:
@@ -27,7 +28,7 @@ void main() {
     setUpAll(() {
       entries = MihonRepo.parseIndex(
         _fixture('keiyoushi_index.json'),
-        repoBaseUrl: _base,
+        repoBaseUrl: RepoUrl(_base),
       );
     });
 
@@ -113,7 +114,7 @@ void main() {
         '{"extensionList":{"extensions":[{'
         '"name":"S","packageName":"p.s","versionCode":"77","versionName":"1.7.7",'
         '"resources":{"apkUrl":"https://cdn/apk/s-v1.7.7.apk"},"sources":[]}]}}',
-        repoBaseUrl: _base,
+        repoBaseUrl: RepoUrl(_base),
       );
       expect(entries.single.code, 77);
       expect(entries.single.lang, 'all'); // no sources → falls back to 'all'
@@ -133,7 +134,7 @@ void main() {
         '"name":"AHottie","packageName":"p.a","versionCode":"4",'
         '"versionName":"1.6.4","resources":{"apkUrl":"$released"},'
         '"sources":[]}]}}',
-        repoBaseUrl: _base,
+        repoBaseUrl: RepoUrl(_base),
       );
       expect(entries.single.apkUrl, released);
       expect(entries.single.apkUrl, isNot(startsWith('$_base/apk/')));
@@ -195,7 +196,7 @@ void main() {
 
       final entries = MihonRepo.parsePbIndex(
         gzip.encode(store),
-        repoBaseUrl: _base,
+        repoBaseUrl: RepoUrl(_base),
       );
 
       expect(entries.single.apkUrl, released);
@@ -208,7 +209,7 @@ void main() {
     test('parses the legacy array shape via the anime parser', () {
       final entries = MihonRepo.parseIndex(
         _fixture('keiyoushi_index_min.json'),
-        repoBaseUrl: _base,
+        repoBaseUrl: RepoUrl(_base),
       );
       // This is the shape the old code read — and this is all it ever got.
       expect(entries, hasLength(2));
@@ -223,14 +224,14 @@ void main() {
     });
 
     test('an empty legacy array is a valid (empty) repo, not an error', () {
-      expect(MihonRepo.parseIndex('[]', repoBaseUrl: _base), isEmpty);
+      expect(MihonRepo.parseIndex('[]', repoBaseUrl: RepoUrl(_base)), isEmpty);
     });
 
     test('an empty extensions list is a valid (empty) repo', () {
       expect(
         MihonRepo.parseIndex(
           '{"extensionList":{"extensions":[]}}',
-          repoBaseUrl: _base,
+          repoBaseUrl: RepoUrl(_base),
         ),
         isEmpty,
       );
@@ -240,13 +241,13 @@ void main() {
   group('MihonRepo.parseIndex — failures are visible', () {
     test('invalid JSON throws instead of returning an empty list', () {
       expect(
-        () => MihonRepo.parseIndex('not json at all', repoBaseUrl: _base),
+        () => MihonRepo.parseIndex('not json at all', repoBaseUrl: RepoUrl(_base)),
         throwsA(isA<MihonRepoException>()),
       );
       // The contrast that made the original bug invisible: the anime parser
       // swallows the same input and reports "no extensions".
       expect(
-        AniyomiRepo.parseIndex('not json at all', repoBaseUrl: _base),
+        AniyomiRepo.parseIndex('not json at all', repoBaseUrl: RepoUrl(_base)),
         isEmpty,
       );
     });
@@ -255,7 +256,7 @@ void main() {
       expect(
         () => MihonRepo.parseIndex(
           '{"name":"Some repo","extensions":[]}',
-          repoBaseUrl: _base,
+          repoBaseUrl: RepoUrl(_base),
         ),
         throwsA(
           isA<MihonRepoException>().having(
@@ -276,7 +277,7 @@ void main() {
         '{"name":"Good","packageName":"p.g","versionCode":"2",'
         '"resources":{"apkUrl":"https://cdn/apk/g-v1.0.apk"},"sources":[]}'
         ']}}',
-        repoBaseUrl: _base,
+        repoBaseUrl: RepoUrl(_base),
       );
       expect(entries.map((e) => e.name), ['Good']);
     });
@@ -300,7 +301,7 @@ void main() {
       });
       registerDio(adapter);
 
-      final entries = await MihonRepo.fetchIndex(_base);
+      final entries = await MihonRepo.fetchIndex(RepoUrl(_base));
       expect(entries, hasLength(1369));
       // index.pb is the smaller mirror of the same data, so it's asked for
       // first; this adapter doesn't serve it, so the run falls through to
@@ -322,7 +323,7 @@ void main() {
       });
       registerDio(adapter);
 
-      final entries = await MihonRepo.fetchIndex(_base);
+      final entries = await MihonRepo.fetchIndex(RepoUrl(_base));
       expect(entries, hasLength(2));
       expect(entries.first.pkg, 'eu.kanade.tachiyomi.extension.all.keiyoushi');
       // Order matters: index.pb, then index.json (each direct then through
@@ -344,7 +345,7 @@ void main() {
       registerDio(adapter);
 
       await expectLater(
-        MihonRepo.fetchIndex(_base),
+        MihonRepo.fetchIndex(RepoUrl(_base)),
         throwsA(
           isA<MihonRepoException>().having(
             (e) => e.toString(),
@@ -368,7 +369,7 @@ void main() {
       registerDio(_RoutingAdapter({'$_base/index.json': '<html>blocked</html>'}));
 
       await expectLater(
-        MihonRepo.fetchIndex(_base),
+        MihonRepo.fetchIndex(RepoUrl(_base)),
         throwsA(
           isA<MihonRepoException>().having(
             (e) => e.toString(),
@@ -384,7 +385,7 @@ void main() {
       registerDio(adapter);
 
       await expectLater(
-        MihonRepo.fetchIndex(_base),
+        MihonRepo.fetchIndex(RepoUrl(_base)),
         throwsA(isA<MihonRepoException>()),
       );
       // All three index files, each direct + 3 GitHub mirrors.
@@ -398,7 +399,7 @@ void main() {
       });
       registerDio(adapter);
 
-      final entries = await MihonRepo.fetchIndex('$_base/index.min.json');
+      final entries = await MihonRepo.fetchIndex(RepoUrl('$_base/index.min.json'));
       expect(entries, hasLength(1369));
       // Assert the normalisation directly: the saved filename is stripped and
       // the index is fetched from the DIRECTORY, never `…/index.min.json/…`.

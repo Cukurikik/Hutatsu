@@ -15,8 +15,9 @@ import 'package:hutatsu/core/zmode/source_matcher.dart';
 import 'package:hutatsu/core/zmode/source_score_store.dart';
 import 'package:hutatsu/core/zmode/zmode_ids.dart';
 import 'package:hutatsu/core/zmode/zmode_source_prefs.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
-const _show = ZCanonical(ZKind.anime, 'mal:100');
+const _show = ZCanonical(ZKind.anime, EntityId('mal:100'));
 const _ep2 = 'zm://anime/mal:100/ep/2';
 
 class _SweepSrc implements SourceRepository {
@@ -40,38 +41,38 @@ class _SweepSrc implements SourceRepository {
   noSuchMethod(Invocation i) => super.noSuchMethod(i);
 
   @override
-  List<({String id, String name})> get loadedSources => [
-    (id: 'src-a', name: 'A'),
-    (id: 'src-b', name: 'B'),
+  List<({EntityId id, String name})> get loadedSources => [
+    (id: EntityId('src-a'), name: 'A'),
+    (id: EntityId('src-b'), name: 'B'),
   ];
 
   @override
-  List<({String id, String name})> get pickableSources => loadedSources;
+  List<({EntityId id, String name})> get pickableSources => loadedSources;
 
   @override
-  bool hasSource(String sourceId) => true;
+  bool hasSource(SourceId sourceId) => true;
 
   @override
-  Future<bool> ensureSourceLoaded(String sourceId) async => true;
+  Future<bool> ensureSourceLoaded(SourceId sourceId) async => true;
 
   // Shown per row by the "Where to watch" sheet.
   @override
-  String displayName(String sourceId) => sourceId;
+  String displayName(SourceId sourceId) => sourceId;
 
   @override
-  Future<List<MediaItem>> search(String q, {String category = 'sub', String? sourceId}) async {
+  Future<List<MediaItem>> search(String q, {String category = 'sub', SourceId? sourceId}) async {
     log.add('search:$sourceId');
     if (sourceId == 'src-a') {
-      return [MediaItem(id: 'a', title: 'FMA', url: 'https://a/show', type: ProviderType.anime, sourceId: 'src-a')];
+      return [MediaItem(id: EntityId('a'), title: 'FMA', url: WebUrl('https://a/show'), type: ProviderType.anime, sourceId: SourceId('src-a'))];
     }
     if (sourceId == 'src-b') {
-      return [MediaItem(id: 'b', title: 'FMA', url: 'https://b/show', type: ProviderType.anime, sourceId: 'src-b')];
+      return [MediaItem(id: EntityId('b'), title: 'FMA', url: WebUrl('https://b/show'), type: ProviderType.anime, sourceId: SourceId('src-b'))];
     }
     return const [];
   }
 
   @override
-  Future<List<Episode>> episodes(String url, {String category = 'sub', String? sourceId}) async {
+  Future<List<Episode>> episodes(WebUrl url, {String category = 'sub', SourceId? sourceId}) async {
     log.add('episodes:$url:$sourceId');
     cats.add(category);
     if (hangs.contains(sourceId)) return Completer<List<Episode>>().future;
@@ -81,10 +82,10 @@ class _SweepSrc implements SourceRepository {
   }
 
   @override
-  Future<List<VideoSource>> sources(String episodeUrl, {String? sourceId, bool fast = false}) async {
+  Future<List<VideoSource>> sources(EpisodeUrl episodeUrl, {SourceId? sourceId, bool fast = false}) async {
     log.add('sources:$episodeUrl:$sourceId');
-    if (sourceId == 'src-a') return const [VideoSource(url: 'https://a/stream')];
-    if (sourceId == 'src-b') return const [VideoSource(url: 'https://b/stream')];
+    if (sourceId == 'src-a') return const [VideoSource(url: WebUrl('https://a/stream'))];
+    if (sourceId == 'src-b') return const [VideoSource(url: WebUrl('https://b/stream'))];
     return const [];
   }
 }
@@ -117,18 +118,18 @@ void main() {
     String? preferred,
     Duration? budget,
   }) {
-    if (preferred != null) prefs.set(_show.kind, preferred);
+    if (preferred != null) prefs.set(_show.kind, SourceId(preferred));
     final r = PlaybackResolver(
       matcher: matcher,
       sources: sources,
       store: store,
       prefs: prefs,
       health: health,
-      candidates: (_) => [(id: 'src-a', name: 'A'), (id: 'src-b', name: 'B')],
+      candidates: (_) => [(id: EntityId('src-a'), name: 'A'), (id: EntityId('src-b'), name: 'B')],
       perSourceBudget: budget,
       scores: scores,
     );
-    r.bindTitleLookup((_) async => (title: 'FMA', alt: null, malId: 100));
+    r.bindTitleLookup((_) async => (title: 'FMA', alt: null, malId: MalId(100)));
     return r;
   }
 
@@ -139,59 +140,59 @@ void main() {
     // because sources() answers from _winners before consulting the pin.
     final src = _SweepSrc(
       aEps: const [
-        Episode(id: '1', title: 'Ep 1', number: 1, url: 'https://a/1'),
-        Episode(id: '2', title: 'Ep 2', number: 2, url: 'https://a/2'),
+        Episode(id: EntityId('1'), title: 'Ep 1', number: 1, url: WebUrl('https://a/1')),
+        Episode(id: EntityId('2'), title: 'Ep 2', number: 2, url: WebUrl('https://a/2')),
       ],
       bEps: const [
-        Episode(id: '1', title: 'Ep 1', number: 1, url: 'https://b/1'),
-        Episode(id: '2', title: 'Ep 2', number: 2, url: 'https://b/2'),
+        Episode(id: EntityId('1'), title: 'Ep 1', number: 1, url: WebUrl('https://b/1')),
+        Episode(id: EntityId('2'), title: 'Ep 2', number: 2, url: WebUrl('https://b/2')),
       ],
     );
     final matcher = SourceMatcher(
       sources: src,
       store: store,
       prefs: prefs,
-      candidates: (_) => src.loadedSources,
+      candidates: (_) => (src.loadedSources).map((e) => (id: EntityId(e.id), name: e.name)).toList(),
     );
     final r = resolver(sources: src, matcher: matcher, preferred: 'src-a');
     matcher.bindSourceChanged(r.invalidateShow);
 
     // Played once on A — the winner is now cached for this episode.
-    expect((await r.resolveForPlayback(_ep2)).match.sourceId, 'src-a');
-    expect(r.resolvedSourceId(_ep2), 'src-a');
+    expect((await r.resolveForPlayback(EpisodeUrl(_ep2))).match.sourceId, 'src-a');
+    expect(r.resolvedSourceId(EpisodeUrl(_ep2)), 'src-a');
 
     // The user switches this title to B.
-    await matcher.pinTitleToSource(_show, 'src-b', title: 'FMA');
+    await matcher.pinTitleToSource(_show, SourceId('src-b'), title: 'FMA');
 
     // Without the invalidation this still answered from A's cached winner.
-    expect(r.resolvedSourceId(_ep2), isNull, reason: 'cached winner survived');
-    final streams = await r.sources(_ep2);
+    expect(r.resolvedSourceId(EpisodeUrl(_ep2)), isNull, reason: 'cached winner survived');
+    final streams = await r.sources(EpisodeUrl(_ep2));
     expect(streams.single.url, 'https://b/stream');
   });
 
   test('a resolved playback credits the source that served it', () async {
     final src = _SweepSrc(
       aEps: const [
-        Episode(id: '1', title: 'Ep 1', number: 1, url: 'https://a/1'),
-        Episode(id: '2', title: 'Ep 2', number: 2, url: 'https://a/2'),
+        Episode(id: EntityId('1'), title: 'Ep 1', number: 1, url: WebUrl('https://a/1')),
+        Episode(id: EntityId('2'), title: 'Ep 2', number: 2, url: WebUrl('https://a/2')),
       ],
       bEps: const [
-        Episode(id: '1', title: 'Ep 1', number: 1, url: 'https://b/1'),
-        Episode(id: '2', title: 'Ep 2', number: 2, url: 'https://b/2'),
+        Episode(id: EntityId('1'), title: 'Ep 1', number: 1, url: WebUrl('https://b/1')),
+        Episode(id: EntityId('2'), title: 'Ep 2', number: 2, url: WebUrl('https://b/2')),
       ],
     );
     final matcher = SourceMatcher(
       sources: src,
       store: store,
       prefs: prefs,
-      candidates: (_) => src.loadedSources,
+      candidates: (_) => (src.loadedSources).map((e) => (id: EntityId(e.id), name: e.name)).toList(),
     );
     final r = resolver(sources: src, matcher: matcher, preferred: 'src-a');
 
-    expect((await r.resolveForPlayback(_ep2)).match.sourceId, 'src-a');
+    expect((await r.resolveForPlayback(EpisodeUrl(_ep2))).match.sourceId, 'src-a');
 
-    expect(scores.plays('src-a'), 1);
-    expect(scores.plays('src-b'), 0,
+    expect(scores.plays(EntityId('src-a')), 1);
+    expect(scores.plays(EntityId('src-b')), 0,
         reason: 'only the source that served the stream is credited');
   });
 
@@ -200,8 +201,8 @@ void main() {
     // every title that happens to be resolved.
     final src = _SweepSrc(
       aEps: const [
-        Episode(id: '1', title: 'Ep 1', number: 1, url: 'https://a/1'),
-        Episode(id: '2', title: 'Ep 2', number: 2, url: 'https://a/2'),
+        Episode(id: EntityId('1'), title: 'Ep 1', number: 1, url: WebUrl('https://a/1')),
+        Episode(id: EntityId('2'), title: 'Ep 2', number: 2, url: WebUrl('https://a/2')),
       ],
       bEps: const [],
     );
@@ -209,36 +210,36 @@ void main() {
       sources: src,
       store: store,
       prefs: prefs,
-      candidates: (_) => src.loadedSources,
+      candidates: (_) => (src.loadedSources).map((e) => (id: EntityId(e.id), name: e.name)).toList(),
     );
     final r = resolver(sources: src, matcher: matcher, preferred: 'src-a');
     matcher.bindSourceChanged(r.invalidateShow);
 
-    await r.resolveForPlayback(_ep2);
-    expect(r.resolvedSourceId(_ep2), 'src-a');
+    await r.resolveForPlayback(EpisodeUrl(_ep2));
+    expect(r.resolvedSourceId(EpisodeUrl(_ep2)), 'src-a');
 
-    r.invalidateShow(const ZCanonical(ZKind.anime, 'mal:999'));
-    expect(r.resolvedSourceId(_ep2), 'src-a', reason: 'wrong show cleared');
+    r.invalidateShow(const ZCanonical(ZKind.anime, EntityId('mal:999')));
+    expect(r.resolvedSourceId(EpisodeUrl(_ep2)), 'src-a', reason: 'wrong show cleared');
   });
 
   test('tries second source when first lacks the episode', () async {
     final src = _SweepSrc(
       aEps: const [
-        Episode(id: '1', title: 'Ep 1', number: 1, url: 'https://a/1'),
+        Episode(id: EntityId('1'), title: 'Ep 1', number: 1, url: WebUrl('https://a/1')),
       ],
       bEps: const [
-        Episode(id: '1', title: 'Ep 1', number: 1, url: 'https://b/1'),
-        Episode(id: '2', title: 'Ep 2', number: 2, url: 'https://b/2'),
+        Episode(id: EntityId('1'), title: 'Ep 1', number: 1, url: WebUrl('https://b/1')),
+        Episode(id: EntityId('2'), title: 'Ep 2', number: 2, url: WebUrl('https://b/2')),
       ],
     );
     final matcher = SourceMatcher(
       sources: src,
       store: store,
       prefs: prefs,
-      candidates: (_) => src.loadedSources,
+      candidates: (_) => (src.loadedSources).map((e) => (id: EntityId(e.id), name: e.name)).toList(),
     );
     final r = resolver(sources: src, matcher: matcher, preferred: 'src-a');
-    final out = await r.resolveForPlayback(_ep2);
+    final out = await r.resolveForPlayback(EpisodeUrl(_ep2));
     expect(out.match.sourceId, 'src-b');
     expect(out.episodeUrl, 'https://b/2');
     expect(src.log, contains('sources:https://b/2:src-b'));
@@ -246,61 +247,61 @@ void main() {
 
   test('prefers pinned source over preferred', () async {
     await store.pin(_show, const SourceMatch(
-      sourceId: 'src-a',
-      showUrl: 'https://a/show',
-      showId: 'a',
+      sourceId: SourceId('src-a'),
+      showUrl: ShowUrl('https://a/show'),
+      showId: ShowId('a'),
       showTitle: 'FMA',
       pinned: true,
     ));
     final src = _SweepSrc(
       aEps: const [
-        Episode(id: '1', title: 'Ep 1', number: 1, url: 'https://a/1'),
-        Episode(id: '2', title: 'Ep 2', number: 2, url: 'https://a/2'),
+        Episode(id: EntityId('1'), title: 'Ep 1', number: 1, url: WebUrl('https://a/1')),
+        Episode(id: EntityId('2'), title: 'Ep 2', number: 2, url: WebUrl('https://a/2')),
       ],
       bEps: const [
-        Episode(id: '1', title: 'Ep 1', number: 1, url: 'https://b/1'),
-        Episode(id: '2', title: 'Ep 2', number: 2, url: 'https://b/2'),
+        Episode(id: EntityId('1'), title: 'Ep 1', number: 1, url: WebUrl('https://b/1')),
+        Episode(id: EntityId('2'), title: 'Ep 2', number: 2, url: WebUrl('https://b/2')),
       ],
     );
     final matcher = SourceMatcher(
       sources: src,
       store: store,
       prefs: prefs,
-      candidates: (_) => src.loadedSources,
+      candidates: (_) => (src.loadedSources).map((e) => (id: EntityId(e.id), name: e.name)).toList(),
     );
-    prefs.set(_show.kind, 'src-b');
+    prefs.set(_show.kind, SourceId('src-b'));
     final r = resolver(sources: src, matcher: matcher);
-    final out = await r.resolveForPlayback(_ep2);
+    final out = await r.resolveForPlayback(EpisodeUrl(_ep2));
     expect(out.match.sourceId, 'src-a');
   });
 
   test('Continue Watching prewarm asks only the remembered source', () async {
     await store.pin(_show, const SourceMatch(
-      sourceId: 'src-a',
-      showUrl: 'https://a/show',
-      showId: 'a',
+      sourceId: SourceId('src-a'),
+      showUrl: ShowUrl('https://a/show'),
+      showId: ShowId('a'),
       showTitle: 'FMA',
       pinned: true,
     ));
     final src = _SweepSrc(
       aEps: const [
-        Episode(id: '1', title: 'Ep 1', number: 1, url: 'https://a/1'),
-        Episode(id: '2', title: 'Ep 2', number: 2, url: 'https://a/2'),
+        Episode(id: EntityId('1'), title: 'Ep 1', number: 1, url: WebUrl('https://a/1')),
+        Episode(id: EntityId('2'), title: 'Ep 2', number: 2, url: WebUrl('https://a/2')),
       ],
       bEps: const [
-        Episode(id: '1', title: 'Ep 1', number: 1, url: 'https://b/1'),
-        Episode(id: '2', title: 'Ep 2', number: 2, url: 'https://b/2'),
+        Episode(id: EntityId('1'), title: 'Ep 1', number: 1, url: WebUrl('https://b/1')),
+        Episode(id: EntityId('2'), title: 'Ep 2', number: 2, url: WebUrl('https://b/2')),
       ],
     );
     final matcher = SourceMatcher(
       sources: src,
       store: store,
       prefs: prefs,
-      candidates: (_) => src.loadedSources,
+      candidates: (_) => (src.loadedSources).map((e) => (id: EntityId(e.id), name: e.name)).toList(),
     );
     final r = resolver(sources: src, matcher: matcher);
 
-    final streams = await r.prewarmRememberedSource(_ep2);
+    final streams = await r.prewarmRememberedSource(EpisodeUrl(_ep2));
 
     expect(streams, isEmpty);
     expect(src.log.where((call) => call.startsWith('sources:')), isEmpty);
@@ -309,18 +310,18 @@ void main() {
 
   test('throws EpisodeNotAvailable when episode missing everywhere', () async {
     final src = _SweepSrc(
-      aEps: const [Episode(id: '1', title: 'Ep 1', number: 1, url: 'https://a/1')],
-      bEps: const [Episode(id: '1', title: 'Ep 1', number: 1, url: 'https://b/1')],
+      aEps: const [Episode(id: EntityId('1'), title: 'Ep 1', number: 1, url: WebUrl('https://a/1'))],
+      bEps: const [Episode(id: EntityId('1'), title: 'Ep 1', number: 1, url: WebUrl('https://b/1'))],
     );
     final matcher = SourceMatcher(
       sources: src,
       store: store,
       prefs: prefs,
-      candidates: (_) => src.loadedSources,
+      candidates: (_) => (src.loadedSources).map((e) => (id: EntityId(e.id), name: e.name)).toList(),
     );
     final r = resolver(sources: src, matcher: matcher);
     expect(
-      () => r.resolveForPlayback('zm://anime/mal:100/ep/5'),
+      () => r.resolveForPlayback(EpisodeUrl('zm://anime/mal:100/ep/5')),
       throwsA(isA<EpisodeNotAvailable>().having((e) => e.hadTitleMatch, 'hadTitleMatch', isTrue)),
     );
   });
@@ -328,8 +329,8 @@ void main() {
   test('dedupes in-flight resolves for the same episode url', () async {
     final src = _SweepSrc(
       aEps: const [
-        Episode(id: '1', title: 'Ep 1', number: 1, url: 'https://a/1'),
-        Episode(id: '2', title: 'Ep 2', number: 2, url: 'https://a/2'),
+        Episode(id: EntityId('1'), title: 'Ep 1', number: 1, url: WebUrl('https://a/1')),
+        Episode(id: EntityId('2'), title: 'Ep 2', number: 2, url: WebUrl('https://a/2')),
       ],
       bEps: const [],
     );
@@ -337,11 +338,11 @@ void main() {
       sources: src,
       store: store,
       prefs: prefs,
-      candidates: (_) => src.loadedSources,
+      candidates: (_) => (src.loadedSources).map((e) => (id: EntityId(e.id), name: e.name)).toList(),
     );
     final r = resolver(sources: src, matcher: matcher, preferred: 'src-a');
-    final a = r.resolveForPlayback(_ep2);
-    final b = r.resolveForPlayback(_ep2);
+    final a = r.resolveForPlayback(EpisodeUrl(_ep2));
+    final b = r.resolveForPlayback(EpisodeUrl(_ep2));
     expect(identical(await a, await b), isTrue);
   });
 
@@ -352,14 +353,14 @@ void main() {
     final src = _SweepSrc(
       aEps: const [],
       bEps: const [
-        Episode(id: '1', title: 'Ep 1', number: 1, url: 'https://b/1'),
-        Episode(id: '2', title: 'Ep 2', number: 2, url: 'https://b/2'),
+        Episode(id: EntityId('1'), title: 'Ep 1', number: 1, url: WebUrl('https://b/1')),
+        Episode(id: EntityId('2'), title: 'Ep 2', number: 2, url: WebUrl('https://b/2')),
       ],
       hangs: const {'src-a'},
     );
     final matcher = SourceMatcher(
       sources: src, store: store, prefs: prefs,
-      candidates: (_) => src.loadedSources,
+      candidates: (_) => (src.loadedSources).map((e) => (id: EntityId(e.id), name: e.name)).toList(),
     );
     final r = resolver(
       sources: src,
@@ -368,7 +369,7 @@ void main() {
       budget: const Duration(milliseconds: 60),
     );
 
-    final out = await r.resolveForPlayback(_ep2);
+    final out = await r.resolveForPlayback(EpisodeUrl(_ep2));
     expect(out.match.sourceId, 'src-b');
     expect(out.episodeUrl, 'https://b/2');
   });
@@ -379,15 +380,15 @@ void main() {
     final src = _SweepSrc(
       aEps: const [],
       bEps: const [
-        Episode(id: '1', title: 'Ep 1', number: 1, url: 'https://b/1'),
-        Episode(id: '2', title: 'Ep 2', number: 2, url: 'https://b/2'),
-        Episode(id: '3', title: 'Ep 3', number: 3, url: 'https://b/3'),
+        Episode(id: EntityId('1'), title: 'Ep 1', number: 1, url: WebUrl('https://b/1')),
+        Episode(id: EntityId('2'), title: 'Ep 2', number: 2, url: WebUrl('https://b/2')),
+        Episode(id: EntityId('3'), title: 'Ep 3', number: 3, url: WebUrl('https://b/3')),
       ],
       hangs: const {'src-a'},
     );
     final matcher = SourceMatcher(
       sources: src, store: store, prefs: prefs,
-      candidates: (_) => src.loadedSources,
+      candidates: (_) => (src.loadedSources).map((e) => (id: EntityId(e.id), name: e.name)).toList(),
     );
     final r = resolver(
       sources: src,
@@ -396,9 +397,9 @@ void main() {
       budget: const Duration(milliseconds: 60),
     );
 
-    await r.resolveForPlayback(_ep2);
+    await r.resolveForPlayback(EpisodeUrl(_ep2));
     src.log.clear();
-    await r.resolveForPlayback('zm://anime/mal:100/ep/3');
+    await r.resolveForPlayback(EpisodeUrl('zm://anime/mal:100/ep/3'));
 
     expect(src.log.where((l) => l.endsWith(':src-a')), isEmpty,
         reason: 'src-a blew the budget once; it must not be asked again');
@@ -409,26 +410,26 @@ void main() {
     // The viewer picked it, so a slow answer must not put it on the skip list:
     // that turned their next tap into "no sources" without trying anything.
     await store.pin(_show, const SourceMatch(
-      sourceId: 'src-a',
-      showUrl: 'https://a/show',
-      showId: 'a',
+      sourceId: SourceId('src-a'),
+      showUrl: ShowUrl('https://a/show'),
+      showId: ShowId('a'),
       showTitle: 'FMA',
       pinned: true,
     ));
     final src = _SweepSrc(
       aEps: const [
-        Episode(id: '1', title: 'Ep 1', number: 1, url: 'https://a/1'),
-        Episode(id: '2', title: 'Ep 2', number: 2, url: 'https://a/2'),
+        Episode(id: EntityId('1'), title: 'Ep 1', number: 1, url: WebUrl('https://a/1')),
+        Episode(id: EntityId('2'), title: 'Ep 2', number: 2, url: WebUrl('https://a/2')),
       ],
       bEps: const [
-        Episode(id: '1', title: 'Ep 1', number: 1, url: 'https://b/1'),
-        Episode(id: '2', title: 'Ep 2', number: 2, url: 'https://b/2'),
+        Episode(id: EntityId('1'), title: 'Ep 1', number: 1, url: WebUrl('https://b/1')),
+        Episode(id: EntityId('2'), title: 'Ep 2', number: 2, url: WebUrl('https://b/2')),
       ],
       hangs: const {'src-a'},
     );
     final matcher = SourceMatcher(
       sources: src, store: store, prefs: prefs,
-      candidates: (_) => src.loadedSources,
+      candidates: (_) => (src.loadedSources).map((e) => (id: EntityId(e.id), name: e.name)).toList(),
     );
     final r = resolver(
       sources: src,
@@ -436,12 +437,12 @@ void main() {
       budget: const Duration(milliseconds: 60),
     );
 
-    await expectLater(r.resolveForPlayback(_ep2), throwsA(anything));
+    await expectLater(r.resolveForPlayback(EpisodeUrl(_ep2)), throwsA(anything));
     src.log.clear();
     // Another episode, so the remembered "nothing has it" for ep 2 isn't what
     // answers — only the over-budget skip is under test.
     await expectLater(
-      r.resolveForPlayback('zm://anime/mal:100/ep/1'),
+      r.resolveForPlayback(EpisodeUrl('zm://anime/mal:100/ep/1')),
       throwsA(anything),
     );
 
@@ -454,22 +455,22 @@ void main() {
     // again. The cooldown only protects automatic follow-on sweeps.
     final src = _SweepSrc(
       aEps: const [
-        Episode(id: '1', title: 'Ep 1', number: 1, url: 'https://a/1'),
-        Episode(id: '2', title: 'Ep 2', number: 2, url: 'https://a/2'),
-        Episode(id: '3', title: 'Ep 3', number: 3, url: 'https://a/3'),
+        Episode(id: EntityId('1'), title: 'Ep 1', number: 1, url: WebUrl('https://a/1')),
+        Episode(id: EntityId('2'), title: 'Ep 2', number: 2, url: WebUrl('https://a/2')),
+        Episode(id: EntityId('3'), title: 'Ep 3', number: 3, url: WebUrl('https://a/3')),
       ],
       // b can serve ep2 (so the first sweep finishes) but not ep3 — the retry
       // must fall through to src-a, which is only possible if the cooldown
       // was cleared.
       bEps: const [
-        Episode(id: '1', title: 'Ep 1', number: 1, url: 'https://b/1'),
-        Episode(id: '2', title: 'Ep 2', number: 2, url: 'https://b/2'),
+        Episode(id: EntityId('1'), title: 'Ep 1', number: 1, url: WebUrl('https://b/1')),
+        Episode(id: EntityId('2'), title: 'Ep 2', number: 2, url: WebUrl('https://b/2')),
       ],
       hangs: const {'src-a'},
     );
     final matcher = SourceMatcher(
       sources: src, store: store, prefs: prefs,
-      candidates: (_) => src.loadedSources,
+      candidates: (_) => (src.loadedSources).map((e) => (id: EntityId(e.id), name: e.name)).toList(),
     );
     final r = resolver(
       sources: src,
@@ -478,11 +479,11 @@ void main() {
       budget: const Duration(milliseconds: 60),
     );
 
-    await r.resolveForPlayback(_ep2);
+    await r.resolveForPlayback(EpisodeUrl(_ep2));
     src.log.clear();
-    r.invalidateWinner('zm://anime/mal:100/ep/3');
+    r.invalidateWinner(EpisodeUrl('zm://anime/mal:100/ep/3'));
     await expectLater(
-      r.resolveForPlayback('zm://anime/mal:100/ep/3'),
+      r.resolveForPlayback(EpisodeUrl('zm://anime/mal:100/ep/3')),
       throwsA(isA<EpisodeNotAvailable>()),
     );
 
@@ -497,8 +498,8 @@ void main() {
     // the source at all, so every fetch came back sub regardless.
     final src = _SweepSrc(
       aEps: const [
-        Episode(id: '1', title: 'Ep 1', number: 1, url: 'https://a/1'),
-        Episode(id: '2', title: 'Ep 2', number: 2, url: 'https://a/2'),
+        Episode(id: EntityId('1'), title: 'Ep 1', number: 1, url: WebUrl('https://a/1')),
+        Episode(id: EntityId('2'), title: 'Ep 2', number: 2, url: WebUrl('https://a/2')),
       ],
       bEps: const [],
     );
@@ -506,16 +507,16 @@ void main() {
       sources: src,
       store: store,
       prefs: prefs,
-      candidates: (_) => src.loadedSources,
+      candidates: (_) => (src.loadedSources).map((e) => (id: EntityId(e.id), name: e.name)).toList(),
     );
     final r = resolver(sources: src, matcher: matcher, preferred: 'src-a');
 
     // Play once as sub. This is what fills the winner cache.
-    await r.sources(_ep2);
-    expect(r.resolvedSourceId(_ep2), 'src-a');
+    await r.sources(EpisodeUrl(_ep2));
+    expect(r.resolvedSourceId(EpisodeUrl(_ep2)), 'src-a');
     // Nothing is remembered for dub yet — a shared key would claim otherwise.
     expect(
-      r.resolvedSourceId(_ep2, category: 'dub'),
+      r.resolvedSourceId(EpisodeUrl(_ep2), category: 'dub'),
       isNull,
       reason: 'the sub winner was returned for dub',
     );
@@ -525,20 +526,20 @@ void main() {
 
     // sources() answers from _winners BEFORE consulting anything else, so on
     // a shared key this returns the sub stream and never asks the source.
-    await r.sources(_ep2, category: 'dub');
+    await r.sources(EpisodeUrl(_ep2), category: 'dub');
     expect(
       src.cats,
       contains('dub'),
       reason: 'dub was served from the sub cache without asking the source',
     );
-    expect(r.resolvedSourceId(_ep2, category: 'dub'), 'src-a');
+    expect(r.resolvedSourceId(EpisodeUrl(_ep2), category: 'dub'), 'src-a');
   });
 
   test('the category reaches the source', () async {
     final src = _SweepSrc(
       aEps: const [
-        Episode(id: '1', title: 'Ep 1', number: 1, url: 'https://a/1'),
-        Episode(id: '2', title: 'Ep 2', number: 2, url: 'https://a/2'),
+        Episode(id: EntityId('1'), title: 'Ep 1', number: 1, url: WebUrl('https://a/1')),
+        Episode(id: EntityId('2'), title: 'Ep 2', number: 2, url: WebUrl('https://a/2')),
       ],
       bEps: const [],
     );
@@ -546,10 +547,10 @@ void main() {
       sources: src,
       store: store,
       prefs: prefs,
-      candidates: (_) => src.loadedSources,
+      candidates: (_) => (src.loadedSources).map((e) => (id: EntityId(e.id), name: e.name)).toList(),
     );
     final r = resolver(sources: src, matcher: matcher, preferred: 'src-a');
-    await r.resolveForPlayback(_ep2, category: 'dub');
+    await r.resolveForPlayback(EpisodeUrl(_ep2), category: 'dub');
     // Zangetsu JS and CloudStream sources key their episode list on this and
     // quietly answer with sub when it is missing, which is why Dub never
     // played: the argument was never sent.
@@ -562,26 +563,26 @@ void main() {
     // candidate — and ran again the moment Home re-asked after backing out of
     // the player.
     final src = _SweepSrc(
-      aEps: const [Episode(id: '1', title: 'Ep 1', number: 1, url: 'https://a/1')],
-      bEps: const [Episode(id: '1', title: 'Ep 1', number: 1, url: 'https://b/1')],
+      aEps: const [Episode(id: EntityId('1'), title: 'Ep 1', number: 1, url: WebUrl('https://a/1'))],
+      bEps: const [Episode(id: EntityId('1'), title: 'Ep 1', number: 1, url: WebUrl('https://b/1'))],
     );
     final matcher = SourceMatcher(
       sources: src, store: store, prefs: prefs,
-      candidates: (_) => src.loadedSources,
+      candidates: (_) => (src.loadedSources).map((e) => (id: EntityId(e.id), name: e.name)).toList(),
     );
     final r = resolver(sources: src, matcher: matcher);
 
-    await expectLater(r.resolveForPlayback(_ep2), throwsA(isA<EpisodeNotAvailable>()));
+    await expectLater(r.resolveForPlayback(EpisodeUrl(_ep2)), throwsA(isA<EpisodeNotAvailable>()));
     expect(src.log.where((l) => l.startsWith('episodes:')), isNotEmpty);
 
     src.log.clear();
-    await expectLater(r.resolveForPlayback(_ep2), throwsA(isA<EpisodeNotAvailable>()));
+    await expectLater(r.resolveForPlayback(EpisodeUrl(_ep2)), throwsA(isA<EpisodeNotAvailable>()));
     expect(src.log, isEmpty,
         reason: 'the second ask must answer from memory, not 36 more fetches');
 
     // Retry / a source switch has to get a real sweep back.
-    r.invalidateWinner(_ep2);
-    await expectLater(r.resolveForPlayback(_ep2), throwsA(isA<EpisodeNotAvailable>()));
+    r.invalidateWinner(EpisodeUrl(_ep2));
+    await expectLater(r.resolveForPlayback(EpisodeUrl(_ep2)), throwsA(isA<EpisodeNotAvailable>()));
     expect(src.log.where((l) => l.startsWith('episodes:')), isNotEmpty);
   });
 
@@ -591,28 +592,28 @@ void main() {
     // stopped before the slow ones that actually matter.
     final src = _SweepSrc(
       aEps: const [
-        Episode(id: '1', title: 'Ep 1', number: 1, url: 'https://a/1'),
-        Episode(id: '2', title: 'Ep 2', number: 2, url: 'https://a/2'),
+        Episode(id: EntityId('1'), title: 'Ep 1', number: 1, url: WebUrl('https://a/1')),
+        Episode(id: EntityId('2'), title: 'Ep 2', number: 2, url: WebUrl('https://a/2')),
       ],
       bEps: const [
-        Episode(id: '1', title: 'Ep 1', number: 1, url: 'https://b/1'),
-        Episode(id: '2', title: 'Ep 2', number: 2, url: 'https://b/2'),
+        Episode(id: EntityId('1'), title: 'Ep 1', number: 1, url: WebUrl('https://b/1')),
+        Episode(id: EntityId('2'), title: 'Ep 2', number: 2, url: WebUrl('https://b/2')),
       ],
     );
     final matcher = SourceMatcher(
       sources: src, store: store, prefs: prefs,
-      candidates: (_) => src.loadedSources,
+      candidates: (_) => (src.loadedSources).map((e) => (id: EntityId(e.id), name: e.name)).toList(),
     );
     final r = resolver(sources: src, matcher: matcher);
 
     final asked = await r
-        .probeEach(_ep2, wallClock: Duration.zero)
+        .probeEach(EpisodeUrl(_ep2), wallClock: Duration.zero)
         .where((p) => !p.checking)
         .toList();
     expect(asked, isEmpty, reason: 'no time left, so nothing is asked');
 
     final full = await r
-        .probeEach(_ep2)
+        .probeEach(EpisodeUrl(_ep2))
         .where((p) => !p.checking)
         .toList();
     expect(full.length, 2, reason: 'with time, every candidate is asked');
@@ -623,7 +624,7 @@ void main() {
 
     // …and `skip` resumes past one rather than asking it again.
     final rest = await r
-        .probeEach(_ep2, skip: {full.first.sourceId})
+        .probeEach(EpisodeUrl(_ep2), skip: {full.first.sourceId})
         .where((p) => !p.checking)
         .toList();
     expect(rest.map((p) => p.sourceId), isNot(contains(full.first.sourceId)));
@@ -635,21 +636,21 @@ void main() {
     // isolate, so abandoning it has to actually abandon it.
     final src = _SweepSrc(
       aEps: const [
-        Episode(id: '1', title: 'Ep 1', number: 1, url: 'https://a/1'),
-        Episode(id: '2', title: 'Ep 2', number: 2, url: 'https://a/2'),
+        Episode(id: EntityId('1'), title: 'Ep 1', number: 1, url: WebUrl('https://a/1')),
+        Episode(id: EntityId('2'), title: 'Ep 2', number: 2, url: WebUrl('https://a/2')),
       ],
       bEps: const [
-        Episode(id: '1', title: 'Ep 1', number: 1, url: 'https://b/1'),
-        Episode(id: '2', title: 'Ep 2', number: 2, url: 'https://b/2'),
+        Episode(id: EntityId('1'), title: 'Ep 1', number: 1, url: WebUrl('https://b/1')),
+        Episode(id: EntityId('2'), title: 'Ep 2', number: 2, url: WebUrl('https://b/2')),
       ],
     );
     final matcher = SourceMatcher(
       sources: src, store: store, prefs: prefs,
-      candidates: (_) => src.loadedSources,
+      candidates: (_) => (src.loadedSources).map((e) => (id: EntityId(e.id), name: e.name)).toList(),
     );
     final r = resolver(sources: src, matcher: matcher);
 
-    final sub = r.probeEach(_ep2).listen(null);
+    final sub = r.probeEach(EpisodeUrl(_ep2)).listen(null);
     await sub.cancel();
     src.log.clear();
     await Future<void>.delayed(const Duration(milliseconds: 80));

@@ -30,19 +30,20 @@ import 'package:hutatsu/core/mihon/mihon_update.dart';
 import 'package:hutatsu/core/state/active_source_cubit.dart';
 import 'package:hutatsu/features/sources/mihon_repo_tab.dart';
 import 'package:hutatsu/features/sources/mihon_sources_screen.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 MihonProvider _prov({
-  int id = 1,
+  EntityNumericId id = const EntityNumericId(1),
   String pkg = 'p.manga',
   String name = 'MangaSrc',
   String lang = 'en',
 }) =>
     MihonProvider(
       info: MihonSourceInfo(
-        id: id,
+        id: EntityNumericId(id),
         name: name,
         lang: lang,
-        baseUrl: '',
+        baseUrl: BaseUrl(''),
         pkg: pkg,
         nsfw: false,
         version: '1.0',
@@ -65,7 +66,7 @@ MihonUpdate _upd() => MihonUpdate(
         code: 2,
         nsfw: false,
         sources: const [],
-        repoBaseUrl: 'https://r/x',
+        repoBaseUrl: RepoUrl('https://r/x'),
       ),
     );
 
@@ -209,7 +210,7 @@ void main() {
     testWidgets('no Update button when there is no update', (t) async {
       await t.pumpWidget(host(debugMihonSourceRow(
         source: _prov(),
-        activeId: 'mihon:1',
+        activeId: EntityId('mihon:1'),
         updateLookupFn: (_) => null,
       )));
       expect(find.textContaining('Update'), findsNothing);
@@ -219,7 +220,7 @@ void main() {
       var applied = false;
       await t.pumpWidget(host(debugMihonSourceRow(
         source: _prov(),
-        activeId: 'mihon:1',
+        activeId: EntityId('mihon:1'),
         updateLookupFn: (pkg) => pkg == 'p.manga' ? _upd() : null,
         applyUpdateFn: (u) async => applied = true,
       )));

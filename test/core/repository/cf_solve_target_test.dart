@@ -17,6 +17,7 @@ import 'package:hutatsu/core/provider/cloudstream_provider.dart';
 import 'package:hutatsu/core/provider/provider_manager.dart';
 import 'package:hutatsu/core/repository/source_repository.dart';
 import 'package:hutatsu/core/state/active_source_cubit.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 const _channel = MethodChannel('zangetsu/cloudstream');
 
@@ -24,7 +25,7 @@ const _channel = MethodChannel('zangetsu/cloudstream');
 /// captured at listing time — the same shape `installedApis()` sends and
 /// [CloudStreamManager.rebuildFromForTest] already exists to accept without a
 /// platform-channel round trip.
-CloudStreamManager _csWith(String cachedMainUrl) {
+CloudStreamManager _csWith(WebUrl cachedMainUrl) {
   final cs = CloudStreamManager();
   cs.rebuildFromForTest([
     {
@@ -54,23 +55,23 @@ void main() {
   const sourceId = 'cs:Test';
 
   tearDown(() {
-    CfSolveNeeded.clear('challenged.test');
+    CfSolveNeeded.clear(HostName('challenged.test'));
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(_channel, null);
   });
 
   test('prefers a recorded challenge url over mainUrl entirely', () async {
     CfSolveNeeded.needsSolve(
-      'challenged.test',
-      'https://challenged.test/path',
-      sourceId: sourceId,
+      HostName('challenged.test'),
+      WebUrl('https://challenged.test/path'),
+      sourceId: SourceId(sourceId),
     );
     // No handler installed for 'liveMainUrl' — if the resolver reached for it
     // first this would throw past the recorded-url short-circuit.
-    final repo = _repoWith(_csWith('https://stale-listing.test'));
+    final repo = _repoWith(_csWith(WebUrl('https://stale-listing.test')));
 
     expect(
-      await repo.cfSolveTargetFor(sourceId),
+      await repo.cfSolveTargetFor(SourceId(sourceId)),
       'https://challenged.test/path',
     );
   });
@@ -81,12 +82,12 @@ void main() {
       if (call.method == 'liveMainUrl') return 'https://live-domain.test';
       return null;
     });
-    final repo = _repoWith(_csWith('https://stale-listing.test'));
+    final repo = _repoWith(_csWith(WebUrl('https://stale-listing.test')));
 
     // The plugin has since rewritten its own mainUrl at runtime — the live
     // lookup must win over the value captured when the source was listed.
     expect(
-      await repo.cfSolveTargetFor(sourceId),
+      await repo.cfSolveTargetFor(SourceId(sourceId)),
       'https://live-domain.test',
     );
   });
@@ -100,10 +101,10 @@ void main() {
         if (call.method == 'liveMainUrl') return null; // not loaded natively
         return null;
       });
-      final repo = _repoWith(_csWith('https://stale-listing.test'));
+      final repo = _repoWith(_csWith(WebUrl('https://stale-listing.test')));
 
       expect(
-        await repo.cfSolveTargetFor(sourceId),
+        await repo.cfSolveTargetFor(SourceId(sourceId)),
         'https://stale-listing.test',
       );
     },
@@ -116,8 +117,8 @@ void main() {
       if (call.method == 'liveMainUrl') return null;
       return null;
     });
-    final repo = _repoWith(_csWith('')); // plugin declares no url at all
+    final repo = _repoWith(_csWith(WebUrl(''))); // plugin declares no url at all
 
-    expect(await repo.cfSolveTargetFor(sourceId), isNull);
+    expect(await repo.cfSolveTargetFor(SourceId(sourceId)), isNull);
   });
 }

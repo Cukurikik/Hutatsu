@@ -9,6 +9,7 @@ import '../../core/platform/apple_tv.dart';
 import 'piper_engine.dart';
 import 'piper_store.dart';
 import 'tts_cubit.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 bool get supportsNovelTts =>
     !kIsWeb &&
@@ -57,23 +58,23 @@ class SystemTts extends BaseAudioHandler implements TtsOutput {
   int _speechGeneration = 0;
   double? _speechSpeed;
   PiperEngine? _piper;
-  String _voiceId = '';
+  VoiceId _voiceId = VoiceId('');
 
   /// The voice now in use: '' for the phone's own, else a Piper voice id.
-  String get voiceId => _voiceId;
+  VoiceId get voiceId => _voiceId;
 
   /// Switch voice. Falls back to the phone's own voice if the downloaded one
   /// can't start; returns the id actually in use.
-  Future<String> useVoice(String id) async {
-    if (id == _voiceId && (_piper != null || id.isEmpty)) return _voiceId;
+  Future<String> useVoice(EntityId id) async {
+    if (id == EntityId(_voiceId) && (_piper != null || id.isEmpty)) return _voiceId;
     final old = _piper;
     _piper = null;
     await old?.dispose();
-    _voiceId = '';
+    _voiceId = VoiceId('');
     final voice = piperVoiceById(id);
     if (voice != null) {
       _piper = await PiperEngine.start(voice);
-      if (_piper != null) _voiceId = id;
+      if (_piper != null) _voiceId = VoiceId(id);
     }
     return _voiceId;
   }
@@ -97,7 +98,7 @@ class SystemTts extends BaseAudioHandler implements TtsOutput {
     mediaItem.add(null);
   }
 
-  void setChapter(String id, String title, String chapter) {
+  void setChapter(EntityId id, String title, String chapter) {
     mediaItem.add(MediaItem(id: id, title: chapter, album: title));
   }
 
@@ -166,7 +167,7 @@ class SystemTts extends BaseAudioHandler implements TtsOutput {
       if (spoken != null) return spoken;
       // The voice failed on this sentence: use the phone's own from here on.
       _piper = null;
-      _voiceId = '';
+      _voiceId = VoiceId('');
       unawaited(piper.dispose());
     }
     final generation = ++_speechGeneration;

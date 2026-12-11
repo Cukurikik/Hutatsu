@@ -1,15 +1,16 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/models/media_item.dart';
 import 'package:hutatsu/core/models/provider_info.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
-MediaItem _item(String title, {String? english, int? malId}) => MediaItem(
-  id: title,
+MediaItem _item(String title, {String? english, MalId? malId}) => MediaItem(
+  id: EntityId(title),
   title: title,
   englishTitle: english,
-  url: title,
+  url: WebUrl(title),
   type: ProviderType.anime,
-  sourceId: 'src',
-  malId: malId,
+  sourceId: SourceId('src'),
+  malId: MalId.fromNullable(malId),
 );
 
 void main() {
@@ -63,19 +64,19 @@ void main() {
       // Source names season 1 differently than AniList, so title won't match —
       // but the MAL id does, so it must still open season 1.
       final results = [
-        _item('Mushoku Tensei III', malId: 111),
-        _item('Mushoku Tensei', malId: 222),
+        _item('Mushoku Tensei III', malId: MalId(111)),
+        _item('Mushoku Tensei', malId: MalId(222)),
       ];
       final match = bestTitleMatch(
         results,
         'Mushoku Tensei: Jobless Reincarnation',
-        wantedMalId: 222,
+        wantedMalId: MalId(222),
       );
       expect(match!.malId, 222);
     });
 
     test('ignores a null MAL id and falls through to title match', () {
-      final results = [_item('First', malId: 1), _item('Target', malId: 2)];
+      final results = [_item('First', malId: MalId(1)), _item('Target', malId: MalId(2))];
       final match = bestTitleMatch(results, 'Target', wantedMalId: null);
       expect(match!.title, 'Target');
     });

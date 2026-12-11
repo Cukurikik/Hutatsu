@@ -7,18 +7,19 @@ import 'package:hutatsu/core/download/chapter_download.dart';
 import 'package:hutatsu/core/download/chapter_download_store.dart';
 import 'package:hutatsu/core/download/download_prefs.dart';
 import 'package:hutatsu/core/mode/content_mode.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 void main() {
   late Directory dir;
   late ChapterDownloadStore store;
 
   ChapterDownload novelRec() => ChapterDownload(
-    id: ChapterDownload.idFor('src', 'https://x/c1'),
-    sourceId: 'src',
-    showId: 'show',
+    id: EntityId(ChapterDownload.idFor(SourceId('src'), ChapterUrl('https://x/c1'))),
+    sourceId: SourceId('src'),
+    showId: ShowId('show'),
     showTitle: 'Show',
-    chapterId: 'c1',
-    chapterUrl: 'https://x/c1',
+    chapterId: ChapterId('c1'),
+    chapterUrl: ChapterUrl('https://x/c1'),
     chapterTitle: 'Chapter 1',
     mode: ContentMode.novel,
     status: ChapterDownloadStatus.downloading,
@@ -32,7 +33,7 @@ void main() {
     // A plain path (not content://) routes publish() through a bare
     // File.copy instead of the shared-storage platform channel, which has no
     // implementation in a unit test.
-    await DownloadPrefs().setLocation('${dir.path}/drive', 'Test drive');
+    await DownloadPrefs().setLocation(ResourceUri('${dir.path}/drive'), 'Test drive');
     sl.registerSingleton<DownloadPrefs>(DownloadPrefs());
     store = ChapterDownloadStore();
   });
@@ -74,13 +75,13 @@ void main() {
   // the show folder shared with every other chapter of that series.
   test('ownedFolder claims a novel chapter folder but never a manga one', () {
     final novel = ChapterDownload(
-      id: 'n',
-      sourceId: 's',
-      showId: 'sh',
+      id: EntityId('n'),
+      sourceId: SourceId('s'),
+      showId: ShowId('sh'),
       showTitle: 'Show',
-      chapterId: 'c1',
+      chapterId: ChapterId('c1'),
       chapterTitle: 'Chapter 1',
-      chapterUrl: 'u',
+      chapterUrl: ChapterUrl('u'),
       mode: ContentMode.novel,
       status: ChapterDownloadStatus.done,
       textPath: '/dl/Zangetsu/Show/Chapter 1/text.html',
@@ -91,13 +92,13 @@ void main() {
     );
 
     final manga = ChapterDownload(
-      id: 'm',
-      sourceId: 's',
-      showId: 'sh',
+      id: EntityId('m'),
+      sourceId: SourceId('s'),
+      showId: ShowId('sh'),
       showTitle: 'Show',
-      chapterId: 'c1',
+      chapterId: ChapterId('c1'),
       chapterTitle: 'Chapter 1',
-      chapterUrl: 'u',
+      chapterUrl: ChapterUrl('u'),
       mode: ContentMode.manga,
       status: ChapterDownloadStatus.done,
       archivePath: '/dl/Zangetsu/Show/Chapter 1.cbz',
@@ -113,13 +114,13 @@ void main() {
     expect(
       ChapterDownloadStore.ownedFolder(
         ChapterDownload(
-          id: 'x',
-          sourceId: 's',
-          showId: 'sh',
+          id: EntityId('x'),
+          sourceId: SourceId('s'),
+          showId: ShowId('sh'),
           showTitle: 'Show',
-          chapterId: 'c1',
+          chapterId: ChapterId('c1'),
           chapterTitle: 'C',
-          chapterUrl: 'u',
+          chapterUrl: ChapterUrl('u'),
           mode: ContentMode.novel,
           status: ChapterDownloadStatus.done,
         ),

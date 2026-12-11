@@ -7,10 +7,11 @@ import 'package:hutatsu/core/mangayomi/mangayomi_manager.dart';
 import 'package:hutatsu/core/prefs/source_lang_prefs.dart';
 import 'package:hutatsu/features/sources/mangayomi_sources_screen.dart';
 import 'package:zangetsu_source_bridge/zangetsu_source_bridge.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 MangayomiSource source(
   Uri repository,
-  int id,
+  EntityNumericId id,
   String name,
   int type, {
   bool nsfw = false,
@@ -75,12 +76,12 @@ void main() {
     final newNovel = Uri.parse('https://new.example/novel_index.json');
     manager = MangayomiManager(
       FakeMangayomiExtensionService({
-        anime: [source(anime, 1, 'StreamingOnly', 1)],
-        newAnime: [source(newAnime, 4, 'NewStreaming', 1, nsfw: true)],
-        newNovel: [source(newNovel, 5, 'NewNovel', 2)],
+        anime: [source(anime, EntityNumericId(1), 'StreamingOnly', 1)],
+        newAnime: [source(newAnime, EntityNumericId(4), 'NewStreaming', 1, nsfw: true)],
+        newNovel: [source(newNovel, EntityNumericId(5), 'NewNovel', 2)],
         mixed: [
-          source(mixed, 2, 'MangaSource', 0),
-          source(mixed, 3, 'NovelSource', 2),
+          source(mixed, EntityNumericId(2), 'MangaSource', 0),
+          source(mixed, EntityNumericId(3), 'NovelSource', 2),
         ],
       }),
     );

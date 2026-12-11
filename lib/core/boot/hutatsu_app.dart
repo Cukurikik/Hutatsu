@@ -56,6 +56,7 @@ import 'package:hutatsu/features/watch_together/watch_together_controller.dart';
 import 'package:hutatsu/core/widget/continue_widget_service.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
 import 'package:hutatsu/core/logging/observability.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Boots the app: runs [initDependencies] behind a splash, then builds the
 /// real app with the global cubits provided ABOVE the [MaterialApp]'s Navigator
@@ -382,11 +383,11 @@ class _HutatsuAppState extends State<HutatsuApp> {
         final registry = sl<ProviderRegistry>();
         final selected = sl<ActiveSourceCubit>().state;
         final repo = sl<SourceRepository>();
-        final readyAtStart = repo.hasSource(selected);
+        final readyAtStart = repo.hasSource(SourceId(selected));
         unawaited(() async {
           try {
             await registry.loadAll(
-              preferredSourceId: selected,
+              preferredSourceId: SourceId(selected),
               perEntryTimeout: const Duration(seconds: 6),
             );
           } catch (error, stack) {
@@ -395,8 +396,8 @@ class _HutatsuAppState extends State<HutatsuApp> {
           // Screens opened during the warm-up saw a short source list; give
           // them the full one. Home only reloads if its source wasn't ready.
           if (!mounted) return;
-          sl<ActiveSourceCubit>().reapplySaved(repo.hasSource);
-          if (!readyAtStart && repo.hasSource(sl<ActiveSourceCubit>().state)) {
+          sl<ActiveSourceCubit>().reapplySaved(((EntityId v) => (repo.hasSource)(SourceId(v))));
+          if (!readyAtStart && repo.hasSource(SourceId(sl<ActiveSourceCubit>().state))) {
             sl<HomeCubit>().load();
           }
         }());

@@ -7,6 +7,7 @@ import 'package:hive/hive.dart';
 import 'package:hutatsu/core/metadata/title_logo_service.dart';
 import 'package:hutatsu/core/models/media_item.dart';
 import 'package:hutatsu/core/models/provider_info.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Fake TMDB: `/search/multi` returns a same-named movie ranked ABOVE the
 /// real tv series (mirrors TMDB's own popularity ranking), and `/images`
@@ -70,11 +71,11 @@ class _Adapter implements HttpClientAdapter {
 }
 
 MediaItem _animeItem({String title = 'Example Anime'}) => MediaItem(
-  id: 'al:1',
+  id: EntityId('al:1'),
   title: title,
-  url: 'zm://anime/al:1',
+  url: WebUrl('zm://anime/al:1'),
   type: ProviderType.anime,
-  sourceId: 'zm',
+  sourceId: SourceId('zm'),
 );
 
 void main() {

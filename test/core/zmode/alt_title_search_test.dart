@@ -9,6 +9,7 @@ import 'package:hutatsu/core/zmode/match_store.dart';
 import 'package:hutatsu/core/zmode/source_matcher.dart';
 import 'package:hutatsu/core/zmode/zmode_ids.dart';
 import 'package:hutatsu/core/zmode/zmode_source_prefs.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// A source that answers a QUERY, not a source id — which is the whole point
 /// here. The shared `_FakeSources` in `source_matcher_test.dart` returns the
@@ -26,23 +27,23 @@ class _ByQuery implements SourceRepository {
   noSuchMethod(Invocation i) => super.noSuchMethod(i);
 
   @override
-  bool hasSource(String sourceId) => true;
+  bool hasSource(SourceId sourceId) => true;
   @override
-  Future<bool> ensureSourceLoaded(String sourceId) async => true;
+  Future<bool> ensureSourceLoaded(SourceId sourceId) async => true;
   @override
-  String displayName(String sourceId) => sourceId;
+  String displayName(SourceId sourceId) => sourceId;
   @override
-  List<({String id, String name})> get loadedSources => [
-    (id: 'src', name: 'src'),
+  List<({EntityId id, String name})> get loadedSources => [
+    (id: EntityId('src'), name: 'src'),
   ];
   @override
-  List<({String id, String name})> get pickableSources => loadedSources;
+  List<({EntityId id, String name})> get pickableSources => loadedSources;
 
   @override
   Future<List<MediaItem>> search(
     String query, {
     String category = 'sub',
-    String? sourceId,
+    SourceId? sourceId,
   }) async {
     asked.add(query);
     return byQuery[query] ?? const [];
@@ -50,18 +51,18 @@ class _ByQuery implements SourceRepository {
 }
 
 MediaItem _item(String title) => MediaItem(
-  id: title.toLowerCase(),
+  id: EntityId(title.toLowerCase()),
   title: title,
-  url: 'https://src/$title',
+  url: WebUrl('https://src/$title'),
   type: ProviderType.anime,
-  sourceId: 'src',
+  sourceId: SourceId('src'),
 );
 
 void main() {
   late Directory dir;
   late MatchStore store;
   late ZSourcePrefs prefs;
-  const show = ZCanonical(ZKind.anime, 'mal:63150');
+  const show = ZCanonical(ZKind.anime, EntityId('mal:63150'));
   const romaji = 'Otome Kaijuu Caraméliser';
   const english = 'Kaiju Girl Caramelise';
 
@@ -80,7 +81,7 @@ void main() {
     sources: repo,
     store: store,
     prefs: prefs,
-    candidates: (_) => [(id: 'src', name: 'src')],
+    candidates: (_) => [(id: EntityId('src'), name: 'src')],
   );
 
   // The measured bug: `animecube -> 0 results for "Otome Kaijuu Caraméliser"`
@@ -92,7 +93,7 @@ void main() {
     });
     final r = await matcher(
       repo,
-    ).resolveOn(show, 'src', title: romaji, altTitle: english);
+    ).resolveOn(show, SourceId('src'), title: romaji, altTitle: english);
     expect(r?.showTitle, english);
     expect(repo.asked, [romaji, english], reason: 'romaji first, then English');
   });
@@ -125,7 +126,7 @@ void main() {
 
     final r = await matcher(repo).resolveOn(
       show,
-      'src',
+      SourceId('src'),
       title: romaji,
       altTitle: english,
       metadataAliases: const [korean],
@@ -142,7 +143,7 @@ void main() {
 
       await matcher(repo).resolveOn(
         show,
-        'src',
+        SourceId('src'),
         title: romaji,
         altTitle: english,
         metadataAliases: const [
@@ -164,7 +165,7 @@ void main() {
     });
     final r = await matcher(
       repo,
-    ).resolveOn(show, 'src', title: romaji, altTitle: english);
+    ).resolveOn(show, SourceId('src'), title: romaji, altTitle: english);
     expect(r?.showTitle, romaji);
     expect(repo.asked, [romaji], reason: 'the second name was never needed');
   });
@@ -174,7 +175,7 @@ void main() {
     final repo = _ByQuery(const {});
     await matcher(repo).resolveOn(
       show,
-      'src',
+      SourceId('src'),
       title: 'One Piece',
       // Same name, different punctuation and case — normalizeTitle sees
       // through that, and so must this.
@@ -185,7 +186,7 @@ void main() {
 
   test('no alt title means one search, exactly as before', () async {
     final repo = _ByQuery(const {});
-    await matcher(repo).resolveOn(show, 'src', title: romaji);
+    await matcher(repo).resolveOn(show, SourceId('src'), title: romaji);
     expect(repo.asked, [romaji]);
   });
 
@@ -199,7 +200,7 @@ void main() {
       });
       final r = await matcher(
         repo,
-      ).resolveOn(show, 'src', title: romaji, altTitle: english);
+      ).resolveOn(show, SourceId('src'), title: romaji, altTitle: english);
       expect(r, isNull);
       expect(repo.asked, [romaji, english], reason: 'it looked, and said no');
     },

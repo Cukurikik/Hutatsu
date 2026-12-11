@@ -13,6 +13,7 @@ import '../../core/playback/playback_prefs.dart';
 import '../../core/theme/app_colors.dart';
 import '../../l10n/l10n.dart';
 import 'tv_exo_controller.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// A dedicated fullscreen player for DRM (clearkey CENC/DASH) sources — the
 /// CNC/PlayzTV live channels mpv can't decrypt. It renders the native ExoPlayer
@@ -72,8 +73,8 @@ class _DrmPlayerScreenState extends State<DrmPlayerScreen> {
     super.dispose();
   }
 
-  void _onViewCreated(int id) {
-    final c = TvExoController(id);
+  void _onViewCreated(EntityNumericId id) {
+    final c = TvExoController(ViewId(id));
     _c = c;
     c.buffering.addListener(_rebuild);
     c.playing.addListener(_rebuild);
@@ -258,7 +259,7 @@ class _DrmPlayerScreenState extends State<DrmPlayerScreen> {
                     onFocus: () => params.onFocusChanged(true),
                   )
                     ..addOnPlatformViewCreatedListener(params.onPlatformViewCreated)
-                    ..addOnPlatformViewCreatedListener(_onViewCreated)
+                    ..addOnPlatformViewCreatedListener(((int v) => (_onViewCreated)(EntityNumericId(v))))
                     ..create();
                 },
               ),

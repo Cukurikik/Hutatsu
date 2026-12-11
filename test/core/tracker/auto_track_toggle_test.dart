@@ -8,6 +8,7 @@ import 'package:hutatsu/core/models/watch_status.dart';
 import 'package:hutatsu/core/playback/playback_prefs.dart';
 import 'package:hutatsu/core/tracker/tracker.dart';
 import 'package:hutatsu/core/tracker/tracker_hub.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Counts what actually reached a tracker, so a gate that silently swallows a
 /// write is distinguishable from one that lets it through.
@@ -24,7 +25,7 @@ class _CountingTracker extends ChangeNotifier implements Tracker {
   @override
   String? get viewerName => 'someone';
   @override
-  String? get viewerAvatar => null;
+  ImageUrl? get viewerAvatar => null;
   @override
   bool get autoSync => true;
   @override
@@ -37,11 +38,11 @@ class _CountingTracker extends ChangeNotifier implements Tracker {
 
   @override
   Future<void> markWatching({
-    int? malId,
+    MalId? malId,
     String? title,
-    int? tmdbId,
+    TmdbId? tmdbId,
     bool tmdbIsTv = false,
-    String? imdbId,
+    ImdbId? imdbId,
     MediaKind kind = MediaKind.anime,
   }) async {
     watching++;
@@ -49,11 +50,11 @@ class _CountingTracker extends ChangeNotifier implements Tracker {
 
   @override
   Future<void> scrobble({
-    int? malId,
+    MalId? malId,
     String? title,
-    int? tmdbId,
+    TmdbId? tmdbId,
     bool tmdbIsTv = false,
-    String? imdbId,
+    ImdbId? imdbId,
     required int episode,
     int? season,
     int? seasonEpisode,
@@ -65,46 +66,46 @@ class _CountingTracker extends ChangeNotifier implements Tracker {
 
   @override
   Future<void> setStatus({
-    int? malId,
+    MalId? malId,
     String? title,
-    int? tmdbId,
+    TmdbId? tmdbId,
     bool tmdbIsTv = false,
-    String? imdbId,
+    ImdbId? imdbId,
     required WatchStatus status,
     MediaKind kind = MediaKind.anime,
   }) async {}
 
   @override
   Future<void> removeFromList({
-    int? malId,
+    MalId? malId,
     String? title,
-    int? tmdbId,
+    TmdbId? tmdbId,
     bool tmdbIsTv = false,
-    String? imdbId,
-    String? pinnedId,
+    ImdbId? imdbId,
+    EntityId? pinnedId,
     MediaKind kind = MediaKind.anime,
   }) async {}
 
   @override
   Future<TrackerEntry?> fetchEntry({
-    int? malId,
+    MalId? malId,
     String? title,
-    int? tmdbId,
+    TmdbId? tmdbId,
     bool tmdbIsTv = false,
-    String? imdbId,
-    String? pinnedId,
+    ImdbId? imdbId,
+    EntityId? pinnedId,
     MediaKind kind = MediaKind.anime,
     bool novel = false,
   }) async => null;
 
   @override
   Future<void> updateEntry({
-    int? malId,
+    MalId? malId,
     String? title,
-    int? tmdbId,
+    TmdbId? tmdbId,
     bool tmdbIsTv = false,
-    String? imdbId,
-    String? pinnedId,
+    ImdbId? imdbId,
+    EntityId? pinnedId,
     WatchStatus? status,
     double? score,
     int? progress,
@@ -157,16 +158,16 @@ void main() {
   });
 
   test('auto-track on: playback writes reach the tracker', () async {
-    await hub.markWatching(malId: 1, title: 'Show');
-    await hub.scrobble(malId: 1, title: 'Show', episode: 3);
+    await hub.markWatching(malId: MalId(1), title: 'Show');
+    await hub.scrobble(malId: MalId(1), title: 'Show', episode: 3);
     expect(tracker.watching, 1);
     expect(tracker.scrobbles, 1);
   });
 
   test('auto-track off: nothing is written just from watching', () async {
     await sl<PlaybackPrefs>().setAutoTrack(false);
-    await hub.markWatching(malId: 1, title: 'Show');
-    await hub.scrobble(malId: 1, title: 'Show', episode: 3);
+    await hub.markWatching(malId: MalId(1), title: 'Show');
+    await hub.scrobble(malId: MalId(1), title: 'Show', episode: 3);
     expect(tracker.watching, 0);
     expect(tracker.scrobbles, 0);
   });
@@ -175,7 +176,7 @@ void main() {
     'auto-track off: a by-hand mark still goes out (auto: false)',
     () async {
       await sl<PlaybackPrefs>().setAutoTrack(false);
-      await hub.scrobble(malId: 1, title: 'Show', episode: 3, auto: false);
+      await hub.scrobble(malId: MalId(1), title: 'Show', episode: 3, auto: false);
       expect(tracker.scrobbles, 1);
     },
   );

@@ -1,6 +1,7 @@
 import 'package:equatable/equatable.dart';
 
 import '../../../core/provider/provider_repo_registry.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 abstract class SourcesEvent extends Equatable {
   const SourcesEvent();
@@ -42,7 +43,7 @@ class SourceUpdated extends SourcesEvent {
 /// version ("Update all").
 class RepoUpdated extends SourcesEvent {
   const RepoUpdated(this.repoUrl);
-  final String repoUrl;
+  final RepoUrl repoUrl;
   @override
   List<Object?> get props => [repoUrl];
 }
@@ -51,7 +52,7 @@ class RepoUpdated extends SourcesEvent {
 /// (Check for updates).
 class RepoRefreshed extends SourcesEvent {
   const RepoRefreshed(this.repoUrl);
-  final String repoUrl;
+  final RepoUrl repoUrl;
   @override
   List<Object?> get props => [repoUrl];
 }
@@ -79,7 +80,7 @@ class SourceEnabledToggled extends SourcesEvent {
 /// Fetch + cache a repo manifest from [url], optionally renaming it.
 class RepoAdded extends SourcesEvent {
   const RepoAdded(this.url, {this.customName});
-  final String url;
+  final WebUrl url;
   final String? customName;
   @override
   List<Object?> get props => [url, customName];
@@ -88,7 +89,7 @@ class RepoAdded extends SourcesEvent {
 /// Remove a tracked repo (installed sources stay installed).
 class RepoRemoved extends SourcesEvent {
   const RepoRemoved(this.url, {this.displayName});
-  final String url;
+  final WebUrl url;
   final String? displayName;
   @override
   List<Object?> get props => [url, displayName];

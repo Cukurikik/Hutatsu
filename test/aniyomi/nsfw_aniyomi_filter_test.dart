@@ -10,6 +10,7 @@ import 'package:hutatsu/core/provider/cloudstream_provider.dart';
 import 'package:hutatsu/core/provider/provider_downloader.dart';
 import 'package:hutatsu/core/provider/provider_manager.dart';
 import 'package:hutatsu/core/provider/provider_registry.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 // ---------------------------------------------------------------------------
 // Stubs
@@ -17,28 +18,28 @@ import 'package:hutatsu/core/provider/provider_registry.dart';
 
 class _FakeManager implements ProviderRuntimeLoader {
   @override
-  JsProvider? get(String id) => null;
+  JsProvider? get(EntityId id) => null;
   @override
   Future<void> load({
-    required String sourceId,
+    required SourceId sourceId,
     required String jsSource,
-    String originRepoUrl = '',
+    RepoUrl originRepoUrl = const RepoUrl(''),
     String displayName = '',
   }) async {}
   @override
-  void setSettings(String sourceId, Map<String, dynamic> settings) {}
+  void setSettings(SourceId sourceId, Map<String, dynamic> settings) {}
   @override
-  void remove(String id) {}
+  void remove(EntityId id) {}
 }
 
 class _FakeFetcher implements ProviderJsFetcher {
   @override
   Future<CachedProvider> fetch({
     required String name,
-    required String url,
+    required WebUrl url,
     bool force = false,
   }) async =>
-      CachedProvider(name: name, jsCode: '', url: url, fetchedAt: DateTime.now());
+      CachedProvider(name: name, jsCode: '', url: WebUrl(url), fetchedAt: DateTime.now());
   @override
   Future<void> remove(String name) async {}
 }
@@ -48,20 +49,20 @@ class _FakeFetcher implements ProviderJsFetcher {
 // ---------------------------------------------------------------------------
 
 AniyomiSourceInfo _makeInfo({
-  int id = 1,
+  EntityNumericId id = const EntityNumericId(1),
   String name = 'TestSource',
   bool nsfw = false,
 }) =>
     AniyomiSourceInfo(
-      id: id,
+      id: EntityNumericId(id),
       name: name,
       lang: 'en',
-      baseUrl: 'https://example.com',
+      baseUrl: BaseUrl('https://example.com'),
       pkg: 'com.test.$id',
       nsfw: nsfw,
     );
 
-AniyomiProvider _provider({int id = 1, String name = 'Src', bool nsfw = false}) =>
+AniyomiProvider _provider({EntityNumericId id = const EntityNumericId(1), String name = 'Src', bool nsfw = false}) =>
     AniyomiProvider(info: _makeInfo(id: id, name: name, nsfw: nsfw));
 
 /// Simulates the loadedSources filter: runs [providers] through
@@ -84,18 +85,18 @@ void main() {
 
   group('aniyomiNsfwVisible', () {
     test('non-NSFW Aniyomi provider is visible regardless of pref', () {
-      final p = _provider(id: 1, nsfw: false);
+      final p = _provider(id: EntityNumericId(1), nsfw: false);
       expect(aniyomiNsfwVisible(p, showNsfwAniyomi: false), isTrue);
       expect(aniyomiNsfwVisible(p, showNsfwAniyomi: true), isTrue);
     });
 
     test('NSFW Aniyomi provider hidden when pref is false', () {
-      final p = _provider(id: 2, nsfw: true);
+      final p = _provider(id: EntityNumericId(2), nsfw: true);
       expect(aniyomiNsfwVisible(p, showNsfwAniyomi: false), isFalse);
     });
 
     test('NSFW Aniyomi provider visible when pref is true', () {
-      final p = _provider(id: 3, nsfw: true);
+      final p = _provider(id: EntityNumericId(3), nsfw: true);
       expect(aniyomiNsfwVisible(p, showNsfwAniyomi: true), isTrue);
     });
   });
@@ -105,8 +106,8 @@ void main() {
   group('filter logic (loadedSources equivalent)', () {
     test('excludes NSFW source when pref is off', () {
       final sources = [
-        _provider(id: 10, nsfw: false, name: 'Safe'),
-        _provider(id: 11, nsfw: true, name: 'Adult'),
+        _provider(id: EntityNumericId(10), nsfw: false, name: 'Safe'),
+        _provider(id: EntityNumericId(11), nsfw: true, name: 'Adult'),
       ];
       final ids = _filteredIds(sources, showNsfwAniyomi: false);
       expect(ids, contains('ani:10'));
@@ -115,8 +116,8 @@ void main() {
 
     test('includes NSFW source when pref is true', () {
       final sources = [
-        _provider(id: 20, nsfw: false, name: 'Safe'),
-        _provider(id: 21, nsfw: true, name: 'Adult'),
+        _provider(id: EntityNumericId(20), nsfw: false, name: 'Safe'),
+        _provider(id: EntityNumericId(21), nsfw: true, name: 'Adult'),
       ];
       final ids = _filteredIds(sources, showNsfwAniyomi: true);
       expect(ids, contains('ani:20'));
@@ -125,8 +126,8 @@ void main() {
 
     test('all non-NSFW sources always present', () {
       final sources = [
-        _provider(id: 30, nsfw: false, name: 'A'),
-        _provider(id: 31, nsfw: false, name: 'B'),
+        _provider(id: EntityNumericId(30), nsfw: false, name: 'A'),
+        _provider(id: EntityNumericId(31), nsfw: false, name: 'B'),
       ];
       final ids = _filteredIds(sources, showNsfwAniyomi: false);
       expect(ids, containsAll(['ani:30', 'ani:31']));
@@ -177,8 +178,8 @@ void main() {
 
     test('only non-NSFW providers visible when pref is off', () async {
       aniManager.registerAll([
-        _provider(id: 40, nsfw: false, name: 'Safe'),
-        _provider(id: 41, nsfw: true, name: 'Adult'),
+        _provider(id: EntityNumericId(40), nsfw: false, name: 'Safe'),
+        _provider(id: EntityNumericId(41), nsfw: true, name: 'Adult'),
       ]);
       await prefs.setShowNsfwAniyomi(false);
 
@@ -193,8 +194,8 @@ void main() {
 
     test('all providers visible when pref is true', () async {
       aniManager.registerAll([
-        _provider(id: 50, nsfw: false, name: 'Safe'),
-        _provider(id: 51, nsfw: true, name: 'Adult'),
+        _provider(id: EntityNumericId(50), nsfw: false, name: 'Safe'),
+        _provider(id: EntityNumericId(51), nsfw: true, name: 'Adult'),
       ]);
       await prefs.setShowNsfwAniyomi(true);
 

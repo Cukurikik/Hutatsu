@@ -5,6 +5,7 @@ import 'package:hive/hive.dart';
 import 'package:hutatsu/core/models/provider_info.dart';
 import 'package:hutatsu/core/reading/read_history.dart';
 import 'package:hutatsu/core/supabase/supabase_service.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// In-memory fake for [ReadingHistoryRemote], mirroring FakeHistoryRemote in
 /// watch_history_supabase_test.dart, so the store's throttle/flush/merge
@@ -33,7 +34,7 @@ class FakeReadingHistoryRemote implements ReadingHistoryRemote {
   @override
   Future<List<Map<String, dynamic>>> listFor(
     String userKey, {
-    String? profileId,
+    ProfileId? profileId,
   }) async {
     return rows
         .where((r) => r['user_key'] == userKey && r['profile_id'] == profileId)
@@ -43,7 +44,7 @@ class FakeReadingHistoryRemote implements ReadingHistoryRemote {
   @override
   Future<List<Map<String, dynamic>>> pageFor(
     String userKey, {
-    String? profileId,
+    ProfileId? profileId,
     required ProviderType type,
     required int offset,
   }) async {
@@ -79,9 +80,9 @@ class FakeReadingHistoryRemote implements ReadingHistoryRemote {
   @override
   Future<Map<String, dynamic>?> getFor(
     String userKey, {
-    String? profileId,
-    required String sourceId,
-    required String showId,
+    ProfileId? profileId,
+    required SourceId sourceId,
+    required ShowId showId,
   }) async {
     targetedReads++;
     for (final row in rows) {
@@ -98,9 +99,9 @@ class FakeReadingHistoryRemote implements ReadingHistoryRemote {
   @override
   Future<void> deleteRow(
     String userKey,
-    String sourceId,
-    String showId, {
-    String? profileId,
+    SourceId sourceId,
+    ShowId showId, {
+    ProfileId? profileId,
   }) async {
     rows.removeWhere(
       (r) =>
@@ -115,7 +116,7 @@ class FakeReadingHistoryRemote implements ReadingHistoryRemote {
   Future<void> deleteAllForType(
     String userKey,
     String typeName, {
-    String? profileId,
+    ProfileId? profileId,
   }) async {
     rows.removeWhere(
       (r) =>
@@ -137,7 +138,7 @@ class _BrokenReadingHistoryRemote implements ReadingHistoryRemote {
   @override
   Future<List<Map<String, dynamic>>> listFor(
     String userKey, {
-    String? profileId,
+    ProfileId? profileId,
   }) async {
     throw Exception('relation "reading_history" does not exist');
   }
@@ -145,7 +146,7 @@ class _BrokenReadingHistoryRemote implements ReadingHistoryRemote {
   @override
   Future<List<Map<String, dynamic>>> pageFor(
     String userKey, {
-    String? profileId,
+    ProfileId? profileId,
     required ProviderType type,
     required int offset,
   }) async {
@@ -155,9 +156,9 @@ class _BrokenReadingHistoryRemote implements ReadingHistoryRemote {
   @override
   Future<Map<String, dynamic>?> getFor(
     String userKey, {
-    String? profileId,
-    required String sourceId,
-    required String showId,
+    ProfileId? profileId,
+    required SourceId sourceId,
+    required ShowId showId,
   }) async {
     throw Exception('relation "reading_history" does not exist');
   }
@@ -165,9 +166,9 @@ class _BrokenReadingHistoryRemote implements ReadingHistoryRemote {
   @override
   Future<void> deleteRow(
     String userKey,
-    String sourceId,
-    String showId, {
-    String? profileId,
+    SourceId sourceId,
+    ShowId showId, {
+    ProfileId? profileId,
   }) async {
     throw Exception('relation "reading_history" does not exist');
   }
@@ -176,7 +177,7 @@ class _BrokenReadingHistoryRemote implements ReadingHistoryRemote {
   Future<void> deleteAllForType(
     String userKey,
     String typeName, {
-    String? profileId,
+    ProfileId? profileId,
   }) async {
     throw Exception('relation "reading_history" does not exist');
   }
@@ -201,13 +202,13 @@ void main() {
     int ts = 0,
     ProviderType type = ProviderType.novel,
   }) => ReadEntry(
-    sourceId: 'js:m',
-    showId: show,
-    title: show,
+    sourceId: SourceId('js:m'),
+    showId: SourceId(show),
+    title: SourceId(show),
     cover: null,
-    chapterId: 'ch1',
+    chapterId: SourceId('ch1'),
     chapterNumber: 1,
-    chapterUrl: 'u',
+    chapterUrl: SourceId('u'),
     pos: pos,
     total: total,
     updatedMs: ts,
@@ -359,7 +360,7 @@ void main() {
       expect(fake.upsertCalls, failedAttempts);
       expect(fake.rows.single['updated_ms'], 200);
       expect(fake.rows.single['pos'], 18);
-      expect(h.get('js:m', 'shared')?.pos, 18);
+      expect(h.get(SourceId('js:m'), ShowId('shared'))?.pos, 18);
     },
   );
 
@@ -580,7 +581,7 @@ void main() {
   // without it, boot/resume have nothing to call and Continue Reading only
   // ever restores on sign-in.
 
-  Map<String, dynamic> cloudRow(String showId, {int updatedMs = 100}) => {
+  Map<String, dynamic> cloudRow(ShowId showId, {int updatedMs = 100}) => {
     'user_key': 'user1',
     'source_id': 'js:m',
     'show_id': showId,
@@ -596,14 +597,14 @@ void main() {
 
   test('title progress can be fetched by its exact cloud key', () async {
     final remote = FakeReadingHistoryRemote()
-      ..rows.add(cloudRow('olderTitle', updatedMs: 10));
+      ..rows.add(cloudRow(ShowId('olderTitle'), updatedMs: 10));
     final history = ReadHistory(
       SupabaseService(),
       () => 'user1',
       remote: remote,
     );
 
-    final entry = await history.refreshFromCloud('js:m', 'olderTitle');
+    final entry = await history.refreshFromCloud(SourceId('js:m'), ShowId('olderTitle'));
 
     expect(entry?.chapterId, 'chCloud');
     expect(remote.targetedReads, 1);
@@ -611,7 +612,7 @@ void main() {
 
   test('title refresh never replaces newer local reading progress', () async {
     final remote = FakeReadingHistoryRemote()
-      ..rows.add(cloudRow('title', updatedMs: 10));
+      ..rows.add(cloudRow(ShowId('title'), updatedMs: 10));
     final history = ReadHistory(
       SupabaseService(),
       () => 'user1',
@@ -619,7 +620,7 @@ void main() {
     );
     await history.save(entry('title', pos: 8, ts: 20));
 
-    final refreshed = await history.refreshFromCloud('js:m', 'title');
+    final refreshed = await history.refreshFromCloud(SourceId('js:m'), ShowId('title'));
 
     expect(refreshed?.pos, 8);
     expect(refreshed?.updatedMs, 20);
@@ -629,7 +630,7 @@ void main() {
   test(
     'pullFromCloudIfStale() pulls when there is no prior pull marker',
     () async {
-      final fake = FakeReadingHistoryRemote()..rows.add(cloudRow('fromCloud'));
+      final fake = FakeReadingHistoryRemote()..rows.add(cloudRow(ShowId('fromCloud')));
       final h = ReadHistory(SupabaseService(), () => 'user1', remote: fake);
 
       await h.pullFromCloudIfStale();
@@ -640,10 +641,10 @@ void main() {
 
   test('pullFromCloudIfStale() skips the pull when the marker is fresher '
       'than maxAge', () async {
-    final fake = FakeReadingHistoryRemote()..rows.add(cloudRow('fromCloud'));
+    final fake = FakeReadingHistoryRemote()..rows.add(cloudRow(ShowId('fromCloud')));
     final h = ReadHistory(SupabaseService(), () => 'user1', remote: fake);
     await h.pullFromCloud(); // sets the "just pulled" marker
-    fake.rows.add(cloudRow('addedAfterMarker')); // arrives after that pull
+    fake.rows.add(cloudRow(ShowId('addedAfterMarker'))); // arrives after that pull
 
     await h.pullFromCloudIfStale(maxAge: const Duration(hours: 12));
 
@@ -657,7 +658,7 @@ void main() {
   test(
     'pullFromCloudIfStale() pulls when the marker is older than maxAge',
     () async {
-      final fake = FakeReadingHistoryRemote()..rows.add(cloudRow('fromCloud'));
+      final fake = FakeReadingHistoryRemote()..rows.add(cloudRow(ShowId('fromCloud')));
       final h = ReadHistory(SupabaseService(), () => 'user1', remote: fake);
       await h.pullFromCloud();
       // Back-date the marker past maxAge so the next call treats it as stale.
@@ -666,7 +667,7 @@ void main() {
         DateTime.now().millisecondsSinceEpoch -
             const Duration(days: 1).inMilliseconds,
       );
-      fake.rows.add(cloudRow('addedLater', updatedMs: 200));
+      fake.rows.add(cloudRow(ShowId('addedLater'), updatedMs: 200));
 
       await h.pullFromCloudIfStale(maxAge: const Duration(hours: 12));
 
@@ -675,7 +676,7 @@ void main() {
   );
 
   test('pullFromCloudIfStale() does nothing when signed out', () async {
-    final fake = FakeReadingHistoryRemote()..rows.add(cloudRow('fromCloud'));
+    final fake = FakeReadingHistoryRemote()..rows.add(cloudRow(ShowId('fromCloud')));
     final h = ReadHistory(SupabaseService(), () => null, remote: fake);
 
     await h.pullFromCloudIfStale();
@@ -743,18 +744,18 @@ void main() {
     expect(
       preferredHistoryUrl(
         ProviderType.manga,
-        malId: 42,
-        showId: 'src:abc',
-        showUrl: 'https://manga.example/title/42',
+        malId: MalId(42),
+        showId: ShowId('src:abc'),
+        showUrl: ShowUrl('https://manga.example/title/42'),
       ),
       'zm://manga/mal:42',
     );
     expect(
       preferredHistoryUrl(
         ProviderType.novel,
-        malId: 7,
-        showId: 'src:xyz',
-        showUrl: 'https://novel.example/title/7',
+        malId: MalId(7),
+        showId: ShowId('src:xyz'),
+        showUrl: ShowUrl('https://novel.example/title/7'),
       ),
       'zm://novel/mal:7',
     );
@@ -764,9 +765,9 @@ void main() {
     expect(
       preferredHistoryUrl(
         ProviderType.manga,
-        malId: 99,
-        showId: 'src:abc',
-        showUrl: 'zm://manga/mal:42',
+        malId: MalId(99),
+        showId: ShowId('src:abc'),
+        showUrl: ShowUrl('zm://manga/mal:42'),
       ),
       'zm://manga/mal:42',
     );
@@ -776,8 +777,8 @@ void main() {
     expect(
       preferredHistoryUrl(
         ProviderType.manga,
-        showId: 'src:abc',
-        showUrl: 'https://manga.example/title/42',
+        showId: ShowId('src:abc'),
+        showUrl: ShowUrl('https://manga.example/title/42'),
       ),
       'https://manga.example/title/42',
     );
@@ -812,13 +813,13 @@ void main() {
   test('get() returns the saved entry for a title, or null when there is '
       'none — the Read button\'s cross-device resume fallback', () async {
     final h = ReadHistory(SupabaseService(), () => null);
-    expect(h.get('js:m', 'a'), isNull);
+    expect(h.get(SourceId('js:m'), ShowId('a')), isNull);
 
     await h.save(entry('a', pos: 4, ts: 1));
-    final got = h.get('js:m', 'a');
+    final got = h.get(SourceId('js:m'), ShowId('a'));
     expect(got?.showId, 'a');
     expect(got?.pos, 4);
-    expect(h.get('js:m', 'other'), isNull); // different show, no entry
+    expect(h.get(SourceId('js:m'), ShowId('other')), isNull); // different show, no entry
   });
 
   test('remove() deletes the row locally and from the cloud', () async {
@@ -827,7 +828,7 @@ void main() {
     await h.save(entry('a', pos: 1, ts: 1), flush: true);
     expect(fake.rows, hasLength(1));
 
-    await h.remove('js:m', 'a');
+    await h.remove(SourceId('js:m'), ShowId('a'));
 
     expect(h.all(), isEmpty); // local gone
     expect(fake.rows, isEmpty); // cloud gone, so it can't sync back

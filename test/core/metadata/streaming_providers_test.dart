@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/metadata/streaming_providers.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// One fake TMDB transport. Records the calls so the test can assert the region
 /// actually reached the wire — a provider list for the wrong country is the
@@ -20,7 +21,7 @@ class _FakeGet {
   }
 }
 
-Map<String, dynamic> _row(int id, String name, String? logo, int priority) => {
+Map<String, dynamic> _row(EntityNumericId id, String name, ImageUrl? logo, int priority) => {
   'provider_id': id,
   'provider_name': name,
   'logo_path': logo,
@@ -32,14 +33,14 @@ void main() {
     final fake = _FakeGet({
       '/watch/providers/tv': {
         'results': [
-          _row(8, 'Netflix', '/n.png', 0),
-          _row(283, 'Crunchyroll', '/c.png', 12),
+          _row(EntityNumericId(8), 'Netflix', ImageUrl('/n.png'), 0),
+          _row(EntityNumericId(283), 'Crunchyroll', ImageUrl('/c.png'), 12),
         ],
       },
       '/watch/providers/movie': {
         'results': [
-          _row(8, 'Netflix', '/n.png', 0), // duplicate across both endpoints
-          _row(119, 'Amazon Prime Video', '/a.png', 3),
+          _row(EntityNumericId(8), 'Netflix', ImageUrl('/n.png'), 0), // duplicate across both endpoints
+          _row(EntityNumericId(119), 'Amazon Prime Video', ImageUrl('/a.png'), 3),
         ],
       },
     });
@@ -58,11 +59,11 @@ void main() {
     final fake = _FakeGet({
       '/watch/providers/tv': {
         'results': [
-          _row(701, 'FilmBox+', '/f.png', 1),
-          _row(692, 'Cultpix', '/c.png', 2),
-          _row(283, 'Crunchyroll', '/cr.png', 40),
-          _row(8, 'Netflix', '/n.png', 30),
-          _row(119, 'Amazon Prime Video', '/a.png', 35),
+          _row(EntityNumericId(701), 'FilmBox+', ImageUrl('/f.png'), 1),
+          _row(EntityNumericId(692), 'Cultpix', ImageUrl('/c.png'), 2),
+          _row(EntityNumericId(283), 'Crunchyroll', ImageUrl('/cr.png'), 40),
+          _row(EntityNumericId(8), 'Netflix', ImageUrl('/n.png'), 30),
+          _row(EntityNumericId(119), 'Amazon Prime Video', ImageUrl('/a.png'), 35),
         ],
       },
     });
@@ -84,8 +85,8 @@ void main() {
     final fake = _FakeGet({
       '/watch/providers/tv': {
         'results': [
-          _row(692, 'Cultpix', '/c.png', 9),
-          _row(701, 'FilmBox+', '/f.png', 2),
+          _row(EntityNumericId(692), 'Cultpix', ImageUrl('/c.png'), 9),
+          _row(EntityNumericId(701), 'FilmBox+', ImageUrl('/f.png'), 2),
         ],
       },
     });
@@ -100,16 +101,16 @@ void main() {
     final fake = _FakeGet({
       '/watch/providers/tv': {
         'results': [
-          _row(8, 'Netflix', '/n.png', 0),
-          _row(350, 'Apple TV', '/at.png', 1),
-          _row(2, 'Apple TV Store', '/as.png', 2),
-          _row(2243, 'Apple TV Amazon Channel', '/ac.png', 3),
-          _row(1968, 'Crunchyroll Amazon Channel', '/cc.png', 4),
-          _row(2100, 'Amazon Prime Video with Ads', '/aa.png', 5),
-          _row(175, 'Netflix Kids', '/nk.png', 6),
-          _row(2285, 'JustWatch TV', '/jw.png', 7),
-          _row(10, 'Amazon Video', '/av.png', 8),
-          _row(283, 'Crunchyroll', '/cr.png', 9),
+          _row(EntityNumericId(8), 'Netflix', ImageUrl('/n.png'), 0),
+          _row(EntityNumericId(350), 'Apple TV', ImageUrl('/at.png'), 1),
+          _row(EntityNumericId(2), 'Apple TV Store', ImageUrl('/as.png'), 2),
+          _row(EntityNumericId(2243), 'Apple TV Amazon Channel', ImageUrl('/ac.png'), 3),
+          _row(EntityNumericId(1968), 'Crunchyroll Amazon Channel', ImageUrl('/cc.png'), 4),
+          _row(EntityNumericId(2100), 'Amazon Prime Video with Ads', ImageUrl('/aa.png'), 5),
+          _row(EntityNumericId(175), 'Netflix Kids', ImageUrl('/nk.png'), 6),
+          _row(EntityNumericId(2285), 'JustWatch TV', ImageUrl('/jw.png'), 7),
+          _row(EntityNumericId(10), 'Amazon Video', ImageUrl('/av.png'), 8),
+          _row(EntityNumericId(283), 'Crunchyroll', ImageUrl('/cr.png'), 9),
         ],
       },
     });
@@ -128,9 +129,9 @@ void main() {
     final fake = _FakeGet({
       '/watch/providers/tv': {
         'results': [
-          _row(9001, 'Channel 4', '/c4.png', 1),
-          _row(9002, 'Discovery Kids Plus', '/dk.png', 2),
-          _row(9003, 'The Store Next Door TV', '/sn.png', 3),
+          _row(EntityNumericId(9001), 'Channel 4', ImageUrl('/c4.png'), 1),
+          _row(EntityNumericId(9002), 'Discovery Kids Plus', ImageUrl('/dk.png'), 2),
+          _row(EntityNumericId(9003), 'The Store Next Door TV', ImageUrl('/sn.png'), 3),
         ],
       },
     });
@@ -155,7 +156,7 @@ void main() {
       () async {
     final fake = _FakeGet({
       '/watch/providers/tv': {
-        'results': [_row(8, 'Netflix', '/n.png', 0)],
+        'results': [_row(EntityNumericId(8), 'Netflix', ImageUrl('/n.png'), 0)],
       },
     });
     final svc = StreamingProvidersService(fake.call);
@@ -178,7 +179,7 @@ void main() {
       if (empty) return {'results': <dynamic>[]};
       return path == '/watch/providers/tv'
           ? {
-              'results': [_row(8, 'Netflix', '/n.png', 0)],
+              'results': [_row(EntityNumericId(8), 'Netflix', ImageUrl('/n.png'), 0)],
             }
           : null;
     }
@@ -198,7 +199,7 @@ void main() {
         'results': [
           {'provider_name': 'No Id', 'display_priority': 1},
           {'provider_id': 9, 'display_priority': 1},
-          _row(8, 'Netflix', null, 0),
+          _row(EntityNumericId(8), 'Netflix', null, 0),
         ],
       },
     });

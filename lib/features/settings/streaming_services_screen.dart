@@ -14,6 +14,7 @@ import '../../core/zmode/zmode_ids.dart';
 import '../../l10n/l10n.dart';
 import '../home/streaming_service_card.dart';
 import 'package:hutatsu/core/routing/app_routes.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Browse films and series by the service that carries them where you are.
 ///
@@ -46,7 +47,7 @@ class _StreamingServicesScreenState extends State<StreamingServicesScreen> {
     final more = BrowseMore(
       sourceId: ZmodeIds.sourceId,
       kind: 'zm_video',
-      categoryId: TmdbCatalogue.wpRowId(s.id),
+      categoryId: CategoryId(TmdbCatalogue.wpRowId(ProviderId(s.id))),
     );
     List<MediaItem> first;
     try {

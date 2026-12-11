@@ -18,6 +18,7 @@ import 'source_score_store.dart';
 import 'zmode_ids.dart';
 import 'zmode_source_prefs.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Why one source did not end the sweep. Recorded for every candidate so a
 /// failure can say what actually happened instead of "no source has this".
@@ -40,7 +41,7 @@ enum SweepReason {
 }
 
 /// One candidate's verdict in a sweep.
-typedef SweepOutcome = ({String sourceId, String name, SweepReason reason});
+typedef SweepOutcome = ({SourceId sourceId, String name, SweepReason reason});
 
 /// A short, true sentence about why a sweep found nothing, or null when the
 /// outcomes say nothing the caller doesn't already know.
@@ -126,7 +127,7 @@ class ResolvedPlayback {
   });
 
   final SourceMatch match;
-  final String episodeUrl;
+  final EpisodeUrl episodeUrl;
   final List<VideoSource> streams;
   final ZCanonical show;
   final int episode;
@@ -144,7 +145,7 @@ class ProgressiveResolve {
   });
 
   final SourceMatch match;
-  final String episodeUrl;
+  final EpisodeUrl episodeUrl;
   final List<VideoSource> streams;
   final bool done;
 }
@@ -159,7 +160,7 @@ class PlaybackResolver {
     required MatchStore store,
     required ZSourcePrefs prefs,
     required SourceHealthStore health,
-    required List<({String id, String name})> Function(ZKind) candidates,
+    required List<({EntityId id, String name})> Function(ZKind) candidates,
 
     /// Overridable so tests don't have to wait [defaultPerSourceBudget] out.
     Duration? perSourceBudget,
@@ -190,18 +191,18 @@ class PlaybackResolver {
   final MatchStore _store;
   final ZSourcePrefs _prefs;
   final SourceHealthStore _health;
-  final List<({String id, String name})> Function(ZKind) _candidates;
+  final List<({EntityId id, String name})> Function(ZKind) _candidates;
 
   /// Counts a play against the source that served it, so Auto Resolve can rank
   /// on what has actually worked. Optional: every existing test builds this
   /// resolver without one, and a missing store simply means nothing is counted.
   final SourceScoreStore? _scores;
-  late Future<({String title, String? alt, int? malId})> Function(ZCanonical c)
+  late Future<({String title, String? alt, MalId? malId})> Function(ZCanonical c)
   _titleLookup;
 
   /// Wired by [MetadataRepository] after construction to break the cycle.
   void bindTitleLookup(
-    Future<({String title, String? alt, int? malId})> Function(ZCanonical c) fn,
+    Future<({String title, String? alt, MalId? malId})> Function(ZCanonical c) fn,
   ) {
     _titleLookup = fn;
   }
@@ -215,10 +216,10 @@ class PlaybackResolver {
   ///
   /// The winning match is kept too, so [resolveProgressive] can replay it
   /// without re-sweeping.
-  final Map<String, ({String episodeUrl, String sourceId, SourceMatch match})>
+  final Map<String, ({EpisodeUrl episodeUrl, SourceId sourceId, SourceMatch match})>
   _winners = {};
 
-  static String _winKey(String zmEpisodeUrl, String category) =>
+  static String _winKey(EpisodeUrl zmEpisodeUrl, String category) =>
       '$zmEpisodeUrl|$category';
 
   /// In-flight resolves keyed by metadata episode url.
@@ -289,7 +290,7 @@ class PlaybackResolver {
   /// the most patience, and everything else gets [relaxedPerSourceBudget]
   /// rather than the old 8s. Where it is not free, the tight budget applies to
   /// everything, chosen or not — exactly as before.
-  Duration _budgetFor(String sourceId, Set<String> chosen) {
+  Duration _budgetFor(SourceId sourceId, Set<String> chosen) {
     if (!JsEngine.runsOffUiIsolate) return _budget;
     return chosen.contains(sourceId) ? _chosenBudget : _relaxedBudget;
   }
@@ -341,8 +342,8 @@ class PlaybackResolver {
   /// Deliberately NOT [invalidateWinner]: that clears the very memory this is
   /// trying to write, and the next sweep would pick the same dead source.
   void markSourceUnplayable(
-    String zmEpisodeUrl,
-    String sourceId, {
+    EpisodeUrl zmEpisodeUrl,
+    SourceId sourceId, {
     String category = 'sub',
   }) {
     final key = _winKey(zmEpisodeUrl, category);
@@ -357,7 +358,7 @@ class PlaybackResolver {
 
   /// How many sources have been tried and found unplayable for this episode.
   /// The player says so when it finally gives up.
-  int unplayableCount(String zmEpisodeUrl, {String category = 'sub'}) =>
+  int unplayableCount(EpisodeUrl zmEpisodeUrl, {String category = 'sub'}) =>
       _unplayable[_winKey(zmEpisodeUrl, category)]?.length ?? 0;
 
   /// Bumped by [abortSweeps]. A sweep captures this before its loop and stops
@@ -412,7 +413,7 @@ class PlaybackResolver {
   final Map<String, ({DateTime at, bool hadTitleMatch})> _noSource = {};
   static const Duration noSourceCooldown = Duration(minutes: 5);
 
-  bool _recentlyOverBudget(String id) {
+  bool _recentlyOverBudget(EntityId id) {
     final at = _overBudget[id];
     if (at == null) return false;
     if (DateTime.now().difference(at) < overBudgetCooldown) return true;
@@ -423,7 +424,7 @@ class PlaybackResolver {
   /// Resolves [zmEpisodeUrl] to playable streams, trying sources in priority
   /// order until one succeeds.
   Future<ResolvedPlayback> resolveForPlayback(
-    String zmEpisodeUrl, {
+    EpisodeUrl zmEpisodeUrl, {
     bool fast = false,
     String category = 'sub',
     bool Function(List<VideoSource> streams)? accept,
@@ -444,10 +445,10 @@ class PlaybackResolver {
           '[playback] resolveForPlayback · $zmEpisodeUrl → no source '
           '(remembered, skipping the sweep)',
         );
-        final p = ZmodeIds.parseEpisode(zmEpisodeUrl);
+        final p = ZmodeIds.parseEpisode(WebUrl(zmEpisodeUrl));
         return Future.error(
           p == null || !miss.hadTitleMatch
-              ? NoSourceMatch(p?.show ?? const ZCanonical(ZKind.anime, ''))
+              ? NoSourceMatch(p?.show ?? const ZCanonical(ZKind.anime, EntityId('')))
               : EpisodeNotAvailable(p.show, p.episode, hadTitleMatch: true),
         );
       }
@@ -491,7 +492,7 @@ class PlaybackResolver {
   /// immediately (same short-circuit as [sources]) and the stream ends — the
   /// poll path still collects the rest, exactly as on a replay today.
   Stream<ProgressiveResolve> resolveProgressive(
-    String zmEpisodeUrl, {
+    EpisodeUrl zmEpisodeUrl, {
     String category = 'sub',
     bool stopAfterFirstWave = false,
   }) async* {
@@ -501,7 +502,7 @@ class PlaybackResolver {
     final gen = _sweepGen;
     // Derived ONCE per sweep, not per candidate — same reason as [_resolve].
     final abortFuture = _abortSignal.future.then<_Attempt?>((_) => null);
-    final p = ZmodeIds.parseEpisode(zmEpisodeUrl);
+    final p = ZmodeIds.parseEpisode(WebUrl(zmEpisodeUrl));
     if (p == null) {
       throw ArgumentError('not a metadata episode url: $zmEpisodeUrl');
     }
@@ -557,7 +558,7 @@ class PlaybackResolver {
     final dead =
         _unplayable[_winKey(zmEpisodeUrl, category)] ?? const <String>{};
     final outcomes = <SweepOutcome>[];
-    void note(String sourceId, SweepReason reason) => outcomes.add((
+    void note(SourceId sourceId, SweepReason reason) => outcomes.add((
       sourceId: sourceId,
       name: _sources.displayName(sourceId),
       reason: reason,
@@ -567,7 +568,7 @@ class PlaybackResolver {
 
     // One candidate, start to finish — same body as [_resolve]'s `ask`, minus
     // the download branch: progressive is always the foreground wait.
-    Future<_Attempt?> ask(String sourceId) async {
+    Future<_Attempt?> ask(SourceId sourceId) async {
       _Attempt? attempt;
       final budget = _budgetFor(sourceId, chosen);
       try {
@@ -625,7 +626,7 @@ class PlaybackResolver {
         );
         if (!attempt.match.pinned) {
           await _store.rememberLastPlayed(p.show, attempt.match.sourceId);
-          await _scores?.bump(attempt.match.sourceId);
+          await _scores?.bump(EntityId(attempt.match.sourceId));
         }
       }
       for (final s in attempt.streams) {
@@ -643,7 +644,7 @@ class PlaybackResolver {
     // the first wave. Finish after its fast links; the player's poll path still
     // collects late mirrors belonging to this same winning provider.
     if (selectedSource != null) {
-      final attempt = await ask(selectedSource);
+      final attempt = await ask(SourceId(selectedSource));
       if (gen != _sweepGen) throw const PlaybackAborted();
       if (attempt != null) {
         final event = await recordHit(attempt);
@@ -675,22 +676,22 @@ class PlaybackResolver {
       final wave = <String>[];
       for (final sourceId in candidates) {
         if (dead.contains(sourceId)) {
-          note(sourceId, SweepReason.streamsDead);
+          note(SourceId(sourceId), SweepReason.streamsDead);
           continue;
         }
-        if (CfSolveNeeded.sourceFlagged(sourceId)) {
-          note(sourceId, SweepReason.cloudflare);
+        if (CfSolveNeeded.sourceFlagged(SourceId(sourceId))) {
+          note(SourceId(sourceId), SweepReason.cloudflare);
           continue;
         }
-        if (_health.isSkippable(sourceId)) {
-          note(sourceId, SweepReason.unhealthy);
+        if (_health.isSkippable(EntityId(sourceId))) {
+          note(SourceId(sourceId), SweepReason.unhealthy);
           continue;
         }
         // A source pinned to this title by hand is never skipped for an earlier
         // timeout: they asked for it, so it gets tried (and may fail) each time.
         if (sourceId != _matcher.pinnedSource(p.show) &&
-            _recentlyOverBudget(sourceId)) {
-          note(sourceId, SweepReason.cooldown);
+            _recentlyOverBudget(EntityId(sourceId))) {
+          note(SourceId(sourceId), SweepReason.cooldown);
           continue;
         }
         wave.add(sourceId);
@@ -701,7 +702,7 @@ class PlaybackResolver {
       // candidate id and the wave drains from the front, so a hit is yielded
       // only once all higher-priority candidates in the wave have answered.
       final pending = <String, Future<_Attempt?>>{
-        for (final id in wave) id: ask(id),
+        for (final id in wave) id: ask(SourceId(id)),
       };
       final verdicts = <String, _Attempt?>{};
       var cursor = 0;
@@ -713,8 +714,8 @@ class PlaybackResolver {
         final landed = await Future.any([
           for (final entry in pending.entries)
             if (!verdicts.containsKey(entry.key))
-              entry.value.then<({String id, _Attempt? attempt})>(
-                (a) => (id: entry.key, attempt: a),
+              entry.value.then<({EntityId id, _Attempt? attempt})>(
+                (a) => (id: EntityId(entry.key), attempt: a),
               ),
         ]);
         verdicts[landed.id] = landed.attempt;
@@ -762,7 +763,7 @@ class PlaybackResolver {
           outcomes: outcomes,
           selectedSourceName: selectedSource == null
               ? null
-              : _sources.displayName(selectedSource),
+              : _sources.displayName(SourceId(selectedSource)),
         );
       }
       throw NoSourceMatch(
@@ -770,7 +771,7 @@ class PlaybackResolver {
         outcomes: outcomes,
         selectedSourceName: selectedSource == null
             ? null
-            : _sources.displayName(selectedSource),
+            : _sources.displayName(SourceId(selectedSource)),
       );
     }
     // The full accumulation in candidate order — not the last hit alone.
@@ -785,7 +786,7 @@ class PlaybackResolver {
   }
 
   Future<ResolvedPlayback> _resolve(
-    String zmEpisodeUrl, {
+    EpisodeUrl zmEpisodeUrl, {
     required bool fast,
     String category = 'sub',
     bool Function(List<VideoSource> streams)? accept,
@@ -798,7 +799,7 @@ class PlaybackResolver {
     // listener on the completer, and one per candidate would pile up 37 of
     // them each sweep on a signal that usually never fires.
     final abortFuture = _abortSignal.future.then<_Attempt?>((_) => null);
-    final p = ZmodeIds.parseEpisode(zmEpisodeUrl);
+    final p = ZmodeIds.parseEpisode(WebUrl(zmEpisodeUrl));
     if (p == null) {
       ErrorReporting.debug('_resolve → ArgumentError: not a zm episode url', context: 'playback');
       throw ArgumentError('not a metadata episode url: $zmEpisodeUrl');
@@ -830,7 +831,7 @@ class PlaybackResolver {
     final dead =
         _unplayable[_winKey(zmEpisodeUrl, category)] ?? const <String>{};
     final outcomes = <SweepOutcome>[];
-    void note(String sourceId, SweepReason reason) => outcomes.add((
+    void note(SourceId sourceId, SweepReason reason) => outcomes.add((
       sourceId: sourceId,
       name: _sources.displayName(sourceId),
       reason: reason,
@@ -842,7 +843,7 @@ class PlaybackResolver {
     // sweep can run several at once without the per-source rules changing: the
     // try/catch is still per candidate, so one source throwing ("no sources in
     // response") or hanging cannot kill the others.
-    Future<_Attempt?> ask(String sourceId) async {
+    Future<_Attempt?> ask(SourceId sourceId) async {
       ErrorReporting.debug('_resolve · trying $sourceId', context: 'playback');
       _Attempt? attempt;
       final budget = _budgetFor(sourceId, chosen);
@@ -937,27 +938,27 @@ class PlaybackResolver {
           ErrorReporting.debug(
             '_resolve · skip $sourceId (its links did not play)', context: 'playback',
           );
-          note(sourceId, SweepReason.streamsDead);
+          note(SourceId(sourceId), SweepReason.streamsDead);
           continue;
         }
-        if (CfSolveNeeded.sourceFlagged(sourceId)) {
+        if (CfSolveNeeded.sourceFlagged(SourceId(sourceId))) {
           ErrorReporting.debug('_resolve · skip $sourceId (CF blocked)', context: 'playback');
-          note(sourceId, SweepReason.cloudflare);
+          note(SourceId(sourceId), SweepReason.cloudflare);
           continue;
         }
-        if (_health.isSkippable(sourceId)) {
+        if (_health.isSkippable(EntityId(sourceId))) {
           ErrorReporting.debug('_resolve · skip $sourceId (unhealthy)', context: 'playback');
-          note(sourceId, SweepReason.unhealthy);
+          note(SourceId(sourceId), SweepReason.unhealthy);
           continue;
         }
         // A source pinned to this title by hand is never skipped for an earlier
         // timeout: they asked for it, so it gets tried (and may fail) each time.
         if (sourceId != _matcher.pinnedSource(p.show) &&
-            _recentlyOverBudget(sourceId)) {
+            _recentlyOverBudget(EntityId(sourceId))) {
           ErrorReporting.debug(
             '_resolve · skip $sourceId (over budget recently)', context: 'playback',
           );
-          note(sourceId, SweepReason.cooldown);
+          note(SourceId(sourceId), SweepReason.cooldown);
           continue;
         }
         wave.add(sourceId);
@@ -966,7 +967,7 @@ class PlaybackResolver {
 
       // `ask` never throws — every failure inside it is caught and returns
       // null — so one bad source in a wave cannot take the others down.
-      final answers = await Future.wait([for (final id in wave) ask(id)]);
+      final answers = await Future.wait([for (final id in wave) ask(SourceId(id))]);
 
       // Again on the way out, not only on the way in. Every candidate in the
       // wave races the abort signal and comes back null the moment it fires,
@@ -1052,7 +1053,7 @@ class PlaybackResolver {
         // the kind is exactly the bug this design fixes.
         if (!attempt.match.pinned) {
           await _store.rememberLastPlayed(p.show, attempt.match.sourceId);
-          await _scores?.bump(attempt.match.sourceId);
+          await _scores?.bump(EntityId(attempt.match.sourceId));
         }
         ErrorReporting.debug(
           '[playback] $zmEpisodeUrl -> ${attempt.match.sourceId} '
@@ -1110,7 +1111,7 @@ class PlaybackResolver {
   /// to [SourceRepository.sources] so stream URLs are resolved with the fast
   /// path (first usable link) and served from the TTL cache when fresh.
   Future<List<VideoSource>> sources(
-    String zmEpisodeUrl, {
+    EpisodeUrl zmEpisodeUrl, {
     bool fast = false,
     String category = 'sub',
   }) async {
@@ -1130,7 +1131,7 @@ class PlaybackResolver {
   }
 
   Future<({List<VideoSource> sources, bool done})> polledSources(
-    String zmEpisodeUrl, {
+    EpisodeUrl zmEpisodeUrl, {
     String category = 'sub',
   }) async {
     final key = _winKey(zmEpisodeUrl, category);
@@ -1146,7 +1147,7 @@ class PlaybackResolver {
   }
 
   /// The source that last resolved [zmEpisodeUrl], if any this session.
-  String? resolvedSourceId(String zmEpisodeUrl, {String category = 'sub'}) =>
+  SourceId? resolvedSourceId(EpisodeUrl zmEpisodeUrl, {String category = 'sub'}) =>
       _winners[_winKey(zmEpisodeUrl, category)]?.sourceId;
 
   /// Drop the cached winner for [zmEpisodeUrl] so the next
@@ -1155,7 +1156,7 @@ class PlaybackResolver {
   /// Also clears over-budget cooldowns: an episode tap / Retry is the viewer
   /// asking to try again, so a source that timed out on the previous attempt
   /// must be eligible. Background sweeps keep the cooldown until this runs.
-  void invalidateWinner(String zmEpisodeUrl) {
+  void invalidateWinner(EpisodeUrl zmEpisodeUrl) {
     // Also drops a remembered "nothing has this episode": Retry and the
     // player's own source-switch both come through here, and they must get a
     // real sweep rather than the cached no.
@@ -1241,7 +1242,7 @@ class PlaybackResolver {
   /// Answered over a method channel by native code, rather than by the JS
   /// runtime on this isolate — which decides whether a probe can run alongside
   /// its neighbours or has to wait its turn.
-  static bool _isNativeSource(String id) =>
+  static bool _isNativeSource(EntityId id) =>
       id.startsWith('cs:') ||
       id.startsWith('ani:') ||
       id.startsWith('mihon:') ||
@@ -1252,12 +1253,12 @@ class PlaybackResolver {
   /// Exposed so a list can show the whole queue up front — a row appearing out
   /// of nowhere reads as a stall, whereas a pending row turning into an answer
   /// reads as progress, and the count tells you how much is left.
-  List<({String id, String name})> candidatesForEpisode(String zmEpisodeUrl) {
-    final p = ZmodeIds.parseEpisode(zmEpisodeUrl);
+  List<({EntityId id, String name})> candidatesForEpisode(EpisodeUrl zmEpisodeUrl) {
+    final p = ZmodeIds.parseEpisode(WebUrl(zmEpisodeUrl));
     if (p == null) return const [];
     return [
       for (final id in _orderedCandidates(p.show))
-        (id: id, name: _sources.displayName(id)),
+        (id: EntityId(id), name: _sources.displayName(SourceId(id))),
     ];
   }
 
@@ -1283,7 +1284,7 @@ class PlaybackResolver {
   /// so the yield between them is not politeness, it is the only chance the UI
   /// gets to draw the answer that just landed.
   Stream<SourceProbe> probeEach(
-    String zmEpisodeUrl, {
+    EpisodeUrl zmEpisodeUrl, {
     Duration wallClock = const Duration(seconds: 20),
     Set<String> skip = const {},
   }) {
@@ -1293,7 +1294,7 @@ class PlaybackResolver {
     bool full() => stopped || out.isClosed || clock.elapsed > wallClock;
 
     Future<void> run() async {
-      final p = ZmodeIds.parseEpisode(zmEpisodeUrl);
+      final p = ZmodeIds.parseEpisode(WebUrl(zmEpisodeUrl));
       if (p == null) return;
       final t = await _titleLookup(p.show);
       final all = _orderedCandidates(
@@ -1305,12 +1306,12 @@ class PlaybackResolver {
       );
 
       /// True when this one blew its budget — the JS lane uses that to stop.
-      Future<bool> probeOne(String sourceId) async {
+      Future<bool> probeOne(SourceId sourceId) async {
         if (full()) return false;
         final name = _sources.displayName(sourceId);
         if (CfSolveNeeded.sourceFlagged(sourceId) ||
-            _health.isSkippable(sourceId) ||
-            _recentlyOverBudget(sourceId)) {
+            _health.isSkippable(EntityId(sourceId)) ||
+            _recentlyOverBudget(EntityId(sourceId))) {
           if (!out.isClosed) {
             out.add(SourceProbe(sourceId: sourceId, name: name, skipped: true));
           }
@@ -1353,7 +1354,7 @@ class PlaybackResolver {
             SourceProbe(
               sourceId: sourceId,
               name: name,
-              episodeUrl: srcEp?.url,
+              episodeUrl: EpisodeUrl.fromNullable(srcEp?.url),
               match: match,
             ),
           );
@@ -1377,7 +1378,7 @@ class PlaybackResolver {
       final native = <String>[];
       final js = <String>[];
       for (final id in all) {
-        (_isNativeSource(id) ? native : js).add(id);
+        (_isNativeSource(EntityId(id)) ? native : js).add(id);
       }
 
       // Workers pulling from a shared queue, NOT batches of five: a batch is
@@ -1389,7 +1390,7 @@ class PlaybackResolver {
         while (!full()) {
           if (next >= native.length) return;
           final id = native[next++];
-          await probeOne(id);
+          await probeOne(SourceId(id));
           await Future<void>.delayed(Duration.zero);
         }
       }
@@ -1400,7 +1401,7 @@ class PlaybackResolver {
       Future<void> jsLane() async {
         for (final id in js) {
           if (full()) return;
-          final timedOut = await probeOne(id);
+          final timedOut = await probeOne(SourceId(id));
           // ONE timeout ends this lane for the pass.
           //
           // `.timeout()` abandons the WAIT, not the work: a JS call that blew
@@ -1446,12 +1447,12 @@ class PlaybackResolver {
   /// substituting another — a download from a source you didn't choose is the
   /// bug, not the fallback.
   Future<List<VideoSource>> sourcesFrom(
-    String zmEpisodeUrl,
-    String sourceId, {
+    EpisodeUrl zmEpisodeUrl,
+    SourceId sourceId, {
     bool fast = false,
     String category = 'sub',
   }) async {
-    final p = ZmodeIds.parseEpisode(zmEpisodeUrl);
+    final p = ZmodeIds.parseEpisode(WebUrl(zmEpisodeUrl));
     if (p == null) return const [];
     final t = await _titleLookup(p.show);
     final (match, ep) = await _hasEpisode(p, sourceId, t, category: category);
@@ -1459,7 +1460,7 @@ class PlaybackResolver {
       ErrorReporting.debug('sourcesFrom · $sourceId has no ep ${p.episode}', context: 'playback');
       return const [];
     }
-    return _sources.sources(ep.url, sourceId: match.sourceId, fast: fast);
+    return _sources.sources(EpisodeUrl(ep.url), sourceId: match.sourceId, fast: fast);
   }
 
   /// Warms Continue Watching from the source already remembered for this
@@ -1470,10 +1471,10 @@ class PlaybackResolver {
   /// Contacting fallback sources here makes merely opening Home run provider
   /// searches the viewer never requested.
   Future<List<VideoSource>> prewarmRememberedSource(
-    String zmEpisodeUrl, {
+    EpisodeUrl zmEpisodeUrl, {
     String category = 'sub',
   }) async {
-    final parsed = ZmodeIds.parseEpisode(zmEpisodeUrl);
+    final parsed = ZmodeIds.parseEpisode(WebUrl(zmEpisodeUrl));
     if (parsed == null) return const [];
     final remembered = _store.bestFor(parsed.show);
     if (remembered == null) return const [];
@@ -1505,8 +1506,8 @@ class PlaybackResolver {
   /// answers in well under a second per source.
   Future<(SourceMatch?, Episode?)> _hasEpisode(
     ({ZCanonical show, int episode}) p,
-    String sourceId,
-    ({String title, String? alt, int? malId}) t, {
+    SourceId sourceId,
+    ({String title, String? alt, MalId? malId}) t, {
     String category = 'sub',
   }) async {
     final match = await _matcher.matchOn(
@@ -1518,7 +1519,7 @@ class PlaybackResolver {
     );
     if (match == null) return (null, null);
     final eps = await _sources.episodes(
-      match.showUrl,
+      WebUrl(match.showUrl),
       sourceId: match.sourceId,
       category: category,
     );
@@ -1530,16 +1531,16 @@ class PlaybackResolver {
   /// The winner cache holds only (episode url, source id), so a probe that
   /// stopped short of the streams is enough — the player resolves them for the
   /// one source that was picked, which is the work that had to happen anyway.
-  Future<void> useProbed(String zmEpisodeUrl, SourceProbe probe) async {
+  Future<void> useProbed(EpisodeUrl zmEpisodeUrl, SourceProbe probe) async {
     final url = probe.episodeUrl;
     final m = probe.match;
     if (url == null || m == null) return;
     _noSource.remove(zmEpisodeUrl);
     _winners[zmEpisodeUrl] = (episodeUrl: url, sourceId: m.sourceId, match: m);
-    final p = ZmodeIds.parseEpisode(zmEpisodeUrl);
+    final p = ZmodeIds.parseEpisode(WebUrl(zmEpisodeUrl));
     if (p != null && !m.pinned) {
       await _store.rememberLastPlayed(p.show, m.sourceId);
-      await _scores?.bump(m.sourceId);
+      await _scores?.bump(EntityId(m.sourceId));
     }
   }
 
@@ -1549,8 +1550,8 @@ class PlaybackResolver {
   /// when the source itself failed.
   Future<_Attempt?> _tryCandidate(
     ({ZCanonical show, int episode}) p,
-    String sourceId,
-    ({String title, String? alt, int? malId}) t, {
+    SourceId sourceId,
+    ({String title, String? alt, MalId? malId}) t, {
     required bool fast,
     required void Function() onTitleMatch,
     required void Function(SweepReason) onMiss,
@@ -1572,7 +1573,7 @@ class PlaybackResolver {
 
     final srcEp = _episodeAtIndex(
       await _sources.episodes(
-        match.showUrl,
+        WebUrl(match.showUrl),
         sourceId: match.sourceId,
         category: category,
       ),
@@ -1587,7 +1588,7 @@ class PlaybackResolver {
     }
 
     final streams = await _sources.sources(
-      srcEp.url,
+      EpisodeUrl(srcEp.url),
       sourceId: match.sourceId,
       fast: fast,
     );
@@ -1598,7 +1599,7 @@ class PlaybackResolver {
       onMiss(SweepReason.noStreams);
       return null;
     }
-    return _Attempt(match: match, episodeUrl: srcEp.url, streams: streams);
+    return _Attempt(match: match, episodeUrl: EpisodeUrl(srcEp.url), streams: streams);
   }
 
   String? _rememberedPlaybackSource(ZCanonical c, List<String> ordered) {
@@ -1609,7 +1610,7 @@ class PlaybackResolver {
     }
     final last = _store.lastPlayed(c);
     if (last == null || ordered.first != last) return null;
-    final match = _store.get(c, last);
+    final match = _store.get(c, SourceId(last));
     return match != null && match.showUrl.isNotEmpty ? last : null;
   }
 
@@ -1637,7 +1638,7 @@ class PlaybackResolver {
     final last = _store.lastPlayed(c);
     final preferred = _prefs.get(c.kind);
 
-    int rank(String id) {
+    int rank(EntityId id) {
       if (id == pinned) return 0;
       if (id == last) return 1;
       if (id == preferred) return 2;
@@ -1678,7 +1679,7 @@ class PlaybackResolver {
       ? sl<SourceOrderPrefs>().cap(kind)
       : 1 << 30;
 
-  int _healthRank(String id) => switch (_health.statusOf(id)) {
+  int _healthRank(EntityId id) => switch (_health.statusOf(id)) {
     SourceHealth.ok => 0,
     SourceHealth.slow => 1,
     SourceHealth.dead => 2,
@@ -1695,7 +1696,7 @@ class _Attempt {
     required this.streams,
   });
   final SourceMatch match;
-  final String episodeUrl;
+  final EpisodeUrl episodeUrl;
   final List<VideoSource> streams;
 }
 
@@ -1711,7 +1712,7 @@ class SourceProbe {
     this.match,
   });
 
-  final String sourceId;
+  final SourceId sourceId;
   final String name;
 
   /// Queued but not reached yet. Never emitted by [PlaybackResolver.probeEach]
@@ -1726,7 +1727,7 @@ class SourceProbe {
   /// recently. Reported rather than hidden — "not asked" is not "hasn't got it".
   final bool skipped;
 
-  final String? episodeUrl;
+  final EpisodeUrl? episodeUrl;
   final SourceMatch? match;
 
   /// This source lists the episode. Not a promise that it will play — see

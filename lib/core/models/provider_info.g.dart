@@ -9,8 +9,8 @@ part of 'provider_info.dart';
 ProviderInfo _$ProviderInfoFromJson(Map<String, dynamic> json) => ProviderInfo(
   name: json['name'] as String,
   lang: json['lang'] as String,
-  baseUrl: json['baseUrl'] as String,
-  logo: json['logo'] as String?,
+  baseUrl: json['baseUrl'] as BaseUrl,
+  logo: json['logo'] as ImageUrl?,
   type: $enumDecode(_$ProviderTypeEnumMap, json['type']),
   version: json['version'] as String?,
 );

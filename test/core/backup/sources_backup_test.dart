@@ -22,12 +22,13 @@ import 'package:hutatsu/core/provider/provider_manager.dart'
 import 'package:hutatsu/core/provider/provider_registry.dart';
 import 'package:hutatsu/core/provider/provider_repo_registry.dart';
 import 'package:zangetsu_source_bridge/zangetsu_source_bridge.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 // ── Stubs ──────────────────────────────────────────────────────────────────────
 
 /// A minimal [ProviderRepo] helper for tests.
-ProviderRepo _repo(String url) => ProviderRepo(
-      url: url,
+ProviderRepo _repo(WebUrl url) => ProviderRepo(
+      url: WebUrl(url),
       name: 'Test Repo',
       description: '',
       sources: const [],
@@ -36,15 +37,15 @@ ProviderRepo _repo(String url) => ProviderRepo(
 
 /// A minimal [ProviderRegistryEntry] helper for tests.
 ProviderRegistryEntry _entry({
-  required String sourceId,
-  required String fileUrl,
-  String repoUrl = 'https://repo.example.com/index.json',
+  required SourceId sourceId,
+  required DownloadUrl fileUrl,
+  RepoUrl repoUrl = const RepoUrl('https://repo.example.com/index.json'),
 }) => ProviderRegistryEntry(
       name: sourceId,
-      url: fileUrl,
+      url: WebUrl(fileUrl),
       version: '1.0.0',
       enabled: true,
-      originRepoUrl: repoUrl,
+      originRepoUrl: RepoUrl(repoUrl),
       displayName: sourceId,
     );
 
@@ -52,13 +53,13 @@ ProviderRegistryEntry _entry({
 /// [fetchAndCache] calls. Throws [ProviderRepoException] when [_throwUrls]
 /// contains the url.
 class _StubRepos implements ProviderReposRegistry {
-  _StubRepos(List<ProviderRepo> initial, {Set<String>? throwUrls})
+  _StubRepos(List<ProviderRepo> initial, {Set<WebUrl>? throwUrls})
       : _repos = List<ProviderRepo>.from(initial),
         _throwUrls = throwUrls ?? {};
 
   final List<ProviderRepo> _repos;
-  final Set<String> _throwUrls;
-  final List<String> fetchedUrls = [];
+  final Set<WebUrl> _throwUrls;
+  final List<WebUrl> fetchedUrls = [];
 
   @override
   List<ProviderRepo> getAll() => List.unmodifiable(_repos);
@@ -68,7 +69,7 @@ class _StubRepos implements ProviderReposRegistry {
 
   @override
   Future<ProviderRepo> fetchAndCache(
-    String url, {
+    WebUrl url, {
     String? customName,
     bool claim = true,
   }) async {
@@ -89,13 +90,13 @@ class _StubRepos implements ProviderReposRegistry {
 /// [install] calls. Throws when [_throwSourceIds] contains the sourceId.
 class _StubProviderRegistry implements ProviderRegistry {
   _StubProviderRegistry(List<ProviderRegistryEntry> initial,
-      {Set<String>? throwSourceIds})
+      {Set<SourceId>? throwSourceIds})
       : _entries = List<ProviderRegistryEntry>.from(initial),
         _throwSourceIds = throwSourceIds ?? {};
 
   final List<ProviderRegistryEntry> _entries;
-  final Set<String> _throwSourceIds;
-  final List<String> installedIds = [];
+  final Set<SourceId> _throwSourceIds;
+  final List<EntityId> installedIds = [];
 
   @override
   List<ProviderRegistryEntry> getAll() => List.unmodifiable(_entries);
@@ -104,21 +105,21 @@ class _StubProviderRegistry implements ProviderRegistry {
   List<ProviderRegistryEntry> getAllInstalled() => List.unmodifiable(_entries);
 
   @override
-  ProviderRegistryEntry? entryFor(String sourceId) =>
+  ProviderRegistryEntry? entryFor(SourceId sourceId) =>
       _entries.where((e) => e.name == sourceId).firstOrNull;
 
   @override
   Future<ProviderRegistryEntry> install({
-    required String sourceId,
-    required String fileUrl,
-    String repoUrl = '',
+    required SourceId sourceId,
+    required DownloadUrl fileUrl,
+    RepoUrl repoUrl = const RepoUrl(''),
     String displayName = '',
     String version = '1.0.0',
-    String logoUrl = '',
+    ImageUrl logoUrl = const ImageUrl(''),
     bool force = false,
     bool claim = true,
   }) async {
-    installedIds.add(sourceId);
+    installedIds.add(EntityId(sourceId));
     if (_throwSourceIds.contains(sourceId)) {
       throw Exception('Simulated install failure for $sourceId');
     }
@@ -151,8 +152,8 @@ void main() {
 
   test('build: collects jsRepoUrls from repos registry', () {
     final repos = _StubRepos([
-      _repo('https://repo1.example.com/index.json'),
-      _repo('https://repo2.example.com/index.json'),
+      _repo(WebUrl('https://repo1.example.com/index.json')),
+      _repo(WebUrl('https://repo2.example.com/index.json')),
     ]);
     final registry = _StubProviderRegistry([]);
     final backup = SourcesBackup(repos, registry, null);
@@ -169,8 +170,8 @@ void main() {
     final repos = _StubRepos([]);
     final registry = _StubProviderRegistry([
       _entry(
-          sourceId: 'allanime',
-          fileUrl: 'https://cdn.example.com/allanime.js'),
+          sourceId: SourceId('allanime'),
+          fileUrl: DownloadUrl('https://cdn.example.com/allanime.js')),
     ]);
     final backup = SourcesBackup(repos, registry, null);
 
@@ -258,7 +259,7 @@ void main() {
   test('merge: skips fetchAndCache when repo url is already in getAll()',
       () async {
     const existingUrl = 'https://already-added.example.com/index.json';
-    final repos = _StubRepos([_repo(existingUrl)]);
+    final repos = _StubRepos([_repo(WebUrl(existingUrl))]);
     final registry = _StubProviderRegistry([]);
     final backup = SourcesBackup(repos, registry, null);
 
@@ -324,7 +325,7 @@ void main() {
     test(
       'build: carries every profile\'s list, not just the active one',
       () async {
-        await lists.setUsesPrimary('p2', false);
+        await lists.setUsesPrimary(ProfileId('p2'), false);
         active = 'p2';
         await lists.addOwner(
           ProfileSources.nsJs,
@@ -336,12 +337,12 @@ void main() {
           'pkg.mine',
           alreadyOnDevice: false,
         );
-        await lists.setUsesPrimary('p3', true);
+        await lists.setUsesPrimary(ProfileId('p3'), true);
 
         final backup = SourcesBackup(
-          _StubRepos([_repo('https://a.example/index.json')]),
+          _StubRepos([_repo(WebUrl('https://a.example/index.json'))]),
           _StubProviderRegistry([
-            _entry(sourceId: 'mine', fileUrl: 'u', repoUrl: 'repo'),
+            _entry(sourceId: SourceId('mine'), fileUrl: DownloadUrl('u'), repoUrl: RepoUrl('repo')),
           ]),
           null,
         );
@@ -392,7 +393,7 @@ void main() {
       expect(failures, isEmpty);
       expect(registry.installedIds, ['only-p2']);
 
-      expect(lists.usesPrimary('p2'), isFalse);
+      expect(lists.usesPrimary(ProfileId('p2')), isFalse);
       active = 'p2';
       expect(
         lists.isVisible(
@@ -419,7 +420,7 @@ void main() {
     test(
       'merge: a restore never changes a profile that already has a choice',
       () async {
-        await lists.setUsesPrimary('p2', true); // chose "use primary" here
+        await lists.setUsesPrimary(ProfileId('p2'), true); // chose "use primary" here
         await SourcesBackup(
           _StubRepos([]),
           _StubProviderRegistry([]),
@@ -433,7 +434,7 @@ void main() {
             'off': {},
           },
         });
-        expect(lists.usesPrimary('p2'), isTrue, reason: 'existing choice kept');
+        expect(lists.usesPrimary(ProfileId('p2')), isTrue, reason: 'existing choice kept');
       },
     );
 
@@ -473,7 +474,7 @@ void main() {
     test(
       'merge: an OLD backup (no lists) still goes to the active profile',
       () async {
-        await lists.setUsesPrimary('p2', false);
+        await lists.setUsesPrimary(ProfileId('p2'), false);
         active = 'p2';
         final registry = _StubProviderRegistry([]);
         await SourcesBackup(_StubRepos([]), registry, null).merge({
@@ -494,15 +495,15 @@ void main() {
     final repos = _StubRepos([]);
     final registry = _StubProviderRegistry(
       [],
-      throwSourceIds: {'bad-provider'},
+      throwSourceIds: {SourceId('bad-provider')},
     );
     final backup = SourcesBackup(repos, registry, null);
 
     final providers = [
-      _entry(sourceId: 'bad-provider',
-          fileUrl: 'https://cdn.example.com/bad.js').toJson(),
-      _entry(sourceId: 'good-provider',
-          fileUrl: 'https://cdn.example.com/good.js').toJson(),
+      _entry(sourceId: SourceId('bad-provider'),
+          fileUrl: DownloadUrl('https://cdn.example.com/bad.js')).toJson(),
+      _entry(sourceId: SourceId('good-provider'),
+          fileUrl: DownloadUrl('https://cdn.example.com/good.js')).toJson(),
     ];
 
     final failures = await backup.merge({
@@ -569,8 +570,8 @@ void main() {
       () async {
     final repos = _StubRepos([]);
     final registry = _StubProviderRegistry([
-      _entry(sourceId: 'already-installed',
-          fileUrl: 'https://cdn.example.com/alr.js'),
+      _entry(sourceId: SourceId('already-installed'),
+          fileUrl: DownloadUrl('https://cdn.example.com/alr.js')),
     ]);
     final backup = SourcesBackup(repos, registry, null);
 
@@ -578,8 +579,8 @@ void main() {
       'jsRepoUrls': [],
       'csRepoUrls': [],
       'providers': [
-        _entry(sourceId: 'already-installed',
-            fileUrl: 'https://cdn.example.com/alr.js').toJson(),
+        _entry(sourceId: SourceId('already-installed'),
+            fileUrl: DownloadUrl('https://cdn.example.com/alr.js')).toJson(),
       ],
       'settings': {},
     });
@@ -637,7 +638,7 @@ void main() {
       code: 1,
       nsfw: false,
       sources: const [],
-      repoBaseUrl: 'https://repo.example/main',
+      repoBaseUrl: RepoUrl('https://repo.example/main'),
     );
 
     final backup = SourcesBackup(
@@ -730,7 +731,7 @@ void main() {
       code: 1,
       nsfw: false,
       sources: const [],
-      repoBaseUrl: 'https://repo.example/mihon',
+      repoBaseUrl: RepoUrl('https://repo.example/mihon'),
     );
 
     final backup = SourcesBackup(
@@ -838,7 +839,7 @@ void main() {
 
     expect(failures, ['Novel source: ghost']);
     expect(lnr.installed().map((m) => m.id), contains('novelsite'));
-    expect(lnr.jsFor('novelsite'), 'js-source-code');
+    expect(lnr.jsFor(EntityId('novelsite')), 'js-source-code');
   });
 
   test('merge: does not reinstall an already-installed lnreader plugin',
@@ -901,7 +902,7 @@ class _StubAniyomiService implements AniyomiExtensionService {
     AniyomiRepoEntry entry, {
     Dio? dio,
     Directory? apkDirectory,
-    Future<void> Function(String url, String savePath)? downloader,
+    Future<void> Function(WebUrl url, String savePath)? downloader,
     AniyomiManager? manager,
     bool claim = true,
   }) async {
@@ -910,10 +911,10 @@ class _StubAniyomiService implements AniyomiExtensionService {
     return [
       AniyomiProvider(
         info: const AniyomiSourceInfo(
-          id: 1,
+          id: EntityNumericId(1),
           name: 'AnimeWorld',
           lang: 'it',
-          baseUrl: 'https://animeworld.example',
+          baseUrl: BaseUrl('https://animeworld.example'),
           pkg: 'eu.kanade.ext.animeworld',
           nsfw: false,
         ),
@@ -934,7 +935,7 @@ class _StubMihonService implements MihonExtensionService {
     AniyomiRepoEntry entry, {
     Dio? dio,
     Directory? apkDirectory,
-    Future<void> Function(String url, String savePath)? downloader,
+    Future<void> Function(WebUrl url, String savePath)? downloader,
     MihonManager? manager,
     bool claim = true,
   }) async {
@@ -943,10 +944,10 @@ class _StubMihonService implements MihonExtensionService {
     return [
       MihonProvider(
         info: const MihonSourceInfo(
-          id: 1,
+          id: EntityNumericId(1),
           name: 'MangaWorld',
           lang: 'en',
-          baseUrl: 'https://mangaworld.example',
+          baseUrl: BaseUrl('https://mangaworld.example'),
           pkg: 'eu.kanade.ext.mangaworld',
           nsfw: false,
         ),

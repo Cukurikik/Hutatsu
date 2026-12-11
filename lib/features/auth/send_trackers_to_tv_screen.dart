@@ -11,6 +11,7 @@ import '../../core/tracker/simkl_service.dart';
 import '../../core/tracker/tracker.dart';
 import 'tv_pairing_service.dart';
 import '../../l10n/l10n.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Phone: after scanning a TV's trackers-only QR, pick which connected trackers
 /// to relay (connecting a missing one first if desired), then send.
@@ -36,13 +37,13 @@ class _SendTrackersToTvScreenState extends State<SendTrackersToTvScreen> {
   // No labels here: [initState] reads this list, and resolving translations
   // needs an inherited widget lookup, which isn't allowed until initState has
   // finished. Labels come from [_labelFor] at build time instead.
-  late final _rows = <({String id, Tracker t})>[
-    (id: 'anilist', t: sl<AniListService>()),
-    (id: 'mal', t: sl<MalService>()),
-    (id: 'simkl', t: sl<SimklService>()),
+  late final _rows = <({EntityId id, Tracker t})>[
+    (id: EntityId('anilist'), t: sl<AniListService>()),
+    (id: EntityId('mal'), t: sl<MalService>()),
+    (id: EntityId('simkl'), t: sl<SimklService>()),
   ];
 
-  String _labelFor(String id, AppLocalizations l10n) => switch (id) {
+  String _labelFor(EntityId id, AppLocalizations l10n) => switch (id) {
     'anilist' => l10n.anilist,
     'mal' => l10n.myAnimeList,
     _ => l10n.simkl,

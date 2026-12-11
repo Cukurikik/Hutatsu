@@ -1,5 +1,6 @@
 import '../zmode/tmdb_catalogue.dart' show TmdbGet;
 import 'streaming_service.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// The streaming services TMDB lists for a country.
 ///
@@ -44,7 +45,7 @@ class StreamingProvidersService {
       // difference between seeing Netflix and seeing a documentary catalogue
       // nobody subscribes to.
       int rank(StreamingService s) {
-        final i = kPopularProviderIds.indexOf(s.id);
+        final i = kPopularProviderIds.indexOf(ProviderId(s.id));
         return i < 0 ? kPopularProviderIds.length : i;
       }
 

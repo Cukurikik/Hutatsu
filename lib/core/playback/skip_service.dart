@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 
 import '../metadata/tmdb.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// One opening/ending interval to skip.
 class SkipInterval {
@@ -80,8 +81,8 @@ class SkipService {
   static final _imdbPattern = RegExp(r'^tt[0-9]+$');
 
   Future<List<SkipInterval>> introDbTimes({
-    required String? imdbId,
-    required int? tmdbId,
+    required ImdbId? imdbId,
+    required TmdbId? tmdbId,
     required bool isTv,
     required int? season,
     required double? episode,
@@ -102,7 +103,7 @@ class SkipService {
       if (id == null || !_imdbPattern.hasMatch(id)) {
         if (tmdbId == null || tmdbId <= 0) return const [];
         final key = (isTv, tmdbId);
-        id = _imdbCache[key];
+        id = ImdbId.fromNullable(_imdbCache[key]);
         if (id == null) {
           final kind = isTv ? 'tv' : 'movie';
           final response = await _dio.get<Map<String, dynamic>>(
@@ -112,7 +113,7 @@ class SkipService {
           if (value is! String || !_imdbPattern.hasMatch(value)) {
             return const [];
           }
-          id = _imdbCache[key] = value;
+          id = ImdbId(_imdbCache[key] = value);
         }
       }
       final response = await _dio.get<Map<String, dynamic>>(

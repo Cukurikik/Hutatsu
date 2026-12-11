@@ -46,7 +46,7 @@ class _SeekRowState extends State<PlayerSeekBar> {
   bool _showRemaining = false;
 
   SeekPreview? _preview;
-  String? _prewarmedUri;
+  ResourceUri? _prewarmedUri;
 
   bool get _supportsOnlinePreview {
     if (!Platform.isAndroid || sl<AppMode>().isTv) return false;

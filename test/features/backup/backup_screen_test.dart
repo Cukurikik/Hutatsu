@@ -17,6 +17,7 @@ import 'package:hutatsu/core/supabase/supabase_service.dart';
 import 'package:hutatsu/core/tv/tv_focusable.dart';
 import 'package:hutatsu/features/auth/auth_cubit.dart';
 import 'package:hutatsu/features/backup/backup_screen.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 // ── Stubs ─────────────────────────────────────────────────────────────────────
 
@@ -24,7 +25,7 @@ class _StubRegistry implements ProviderRegistry {
   @override
   List<ProviderRegistryEntry> getAll() => const [];
   @override
-  ProviderRegistryEntry? entryFor(String sourceId) => null;
+  ProviderRegistryEntry? entryFor(SourceId sourceId) => null;
   @override
   Set<String> nsfwSourceIds() => const {};
   @override

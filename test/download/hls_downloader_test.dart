@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/download/hls_downloader.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Valid TS segment: 4 packets of 188 bytes, 0x47 sync at each boundary, so
 /// [hlsStripToTsSync] leaves it unchanged.
@@ -66,7 +67,7 @@ void main() {
     try {
       final dl = HlsDownloader(_fakeDio());
       final reason = await dl.download(
-        url: 'https://cdn.test/master.m3u8',
+        url: WebUrl('https://cdn.test/master.m3u8'),
         headers: const {},
         outputPath: out,
         preferredQuality: 'best',
@@ -93,7 +94,7 @@ void main() {
       // throws before any segment is fetched — the pre-sink phase the D1
       // fix did not cover. The contract is a reason string, not a throw.
       final reason = await dl.download(
-        url: 'https://cdn.test/master.m3u8',
+        url: WebUrl('https://cdn.test/master.m3u8'),
         headers: const {},
         outputPath: dir.path,
         preferredQuality: 'best',

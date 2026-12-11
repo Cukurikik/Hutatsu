@@ -15,6 +15,7 @@ import '../../core/zmode/zmode_ids.dart';
 import '../../l10n/l10n.dart';
 import '../home/streaming_service_card.dart';
 import 'package:hutatsu/core/routing/app_routes.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// TV twin of the phone streaming-services grid.
 ///
@@ -47,7 +48,7 @@ class _StreamingServicesScreenTvState extends State<StreamingServicesScreenTv> {
     final more = BrowseMore(
       sourceId: ZmodeIds.sourceId,
       kind: 'zm_video',
-      categoryId: TmdbCatalogue.wpRowId(s.id),
+      categoryId: CategoryId(TmdbCatalogue.wpRowId(ProviderId(s.id))),
     );
     List<MediaItem> first;
     try {

@@ -24,6 +24,7 @@ import 'link_patience.dart';
 import 'cs_repo_url.dart';
 import '../app_mode.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Native MethodChannel bridging to the CloudStream plugin host. All methods
 /// are async, Android-only, and return JSON-shaped collections. Every call is
@@ -32,10 +33,10 @@ import 'package:hutatsu/core/logging/error_reporting.dart';
 const MethodChannel _csChannel = MethodChannel('zangetsu/cloudstream');
 
 /// Keeps the provider's category name and opaque data intact for pagination.
-String csMainPageCategoryId(String name, String data) =>
-    jsonEncode([name, data]);
+CategoryId csMainPageCategoryId(String name, String data) =>
+    CategoryId(jsonEncode([name, data]));
 
-({String name, String data}) csMainPageCategory(String id) {
+({String name, String data}) csMainPageCategory(EntityId id) {
   try {
     final parts = jsonDecode(id);
     if (parts is List &&
@@ -137,7 +138,7 @@ ProviderType? _typeFromCsType(String? csType) {
 /// (same internalName, even the same .cs3 URL) install independently: different
 /// repo url → different tag → different cache file. MUST match the native
 /// `RepoManager.repoTag` (Java `String.hashCode` then `Integer.toHexString`).
-String _csRepoTag(String repoUrl) {
+String _csRepoTag(RepoUrl repoUrl) {
   final s = repoUrl.toLowerCase();
   var h = 0;
   for (var i = 0; i < s.length; i++) {
@@ -166,7 +167,7 @@ class CloudStreamProvider implements BaseProvider {
     this.sourcePlugin,
     this.disambiguate = false,
     this.repoLabel,
-    this.mainUrl = '',
+    this.mainUrl = const WebUrl(''),
   });
 
   /// The bare CloudStream source name (no `cs:` prefix).
@@ -180,7 +181,7 @@ class CloudStreamProvider implements BaseProvider {
   /// solve / open-in-browser stay hidden rather than offering a dead control).
   /// Unlike Mihon/Aniyomi, CS item urls are already absolute, so this is
   /// display/action-only — never prepended to an item url.
-  final String mainUrl;
+  final WebUrl mainUrl;
 
   /// The `.cs3` file id (`internalName@version`) that registered this source.
   /// Used to group it under (and delete it with) its repo. Null for sources
@@ -212,10 +213,10 @@ class CloudStreamProvider implements BaseProvider {
       : name;
 
   @override
-  String get sourceId =>
-      (disambiguate && sourcePlugin != null && sourcePlugin!.isNotEmpty)
+  SourceId get sourceId =>
+      SourceId((disambiguate && sourcePlugin != null && sourcePlugin!.isNotEmpty)
       ? 'cs:${sourcePlugin!}'
-      : 'cs:$name';
+      : 'cs:$name');
 
   @override
   String get displayName {
@@ -266,7 +267,7 @@ class CloudStreamProvider implements BaseProvider {
   Future<ProviderInfo> getInfo() async => ProviderInfo(
     name: name,
     lang: lang,
-    baseUrl: mainUrl,
+    baseUrl: BaseUrl(mainUrl),
     type: _providerType,
   );
 
@@ -315,10 +316,10 @@ class CloudStreamProvider implements BaseProvider {
   }
 
   @override
-  Future<MediaDetail> getDetail(String url, {String category = 'sub'}) async {
+  Future<MediaDetail> getDetail(WebUrl url, {String category = 'sub'}) async {
     if (!Platform.isAndroid) {
       return MediaDetail(
-        id: url,
+        id: EntityId(url),
         title: '',
         url: url,
         type: _providerType,
@@ -343,10 +344,10 @@ class CloudStreamProvider implements BaseProvider {
     final csType = m['type'] as String?;
     final ids = _parseSyncIds(m['syncData']);
     return MediaDetail(
-      id: (m['url'] ?? url).toString(),
+      id: EntityId((m['url'] ?? url).toString()),
       title: (m['name'] ?? '').toString(),
-      cover: (m['posterUrl'] as String?),
-      url: (m['url'] ?? url).toString(),
+      cover: (ImageUrl.fromNullable(m['posterUrl'] as String?)),
+      url: WebUrl((m['url'] ?? url).toString()),
       description: (m['plot'] as String?),
       episodes: episodes,
       year: (m['year'] as num?)?.toInt().toString(),
@@ -370,23 +371,23 @@ class CloudStreamProvider implements BaseProvider {
 
   /// Extracts the ids a CloudStream provider stamped into `syncData`. Keys vary
   /// by version (e.g. `mal`, `anilist`, `imdb`, `tmdb`), so match by substring.
-  ({int? malId, int? tmdbId, String? imdbId}) _parseSyncIds(dynamic raw) {
-    int? malId;
-    int? tmdbId;
-    String? imdbId;
+  ({MalId? malId, TmdbId? tmdbId, ImdbId? imdbId}) _parseSyncIds(dynamic raw) {
+    MalId? malId;
+    TmdbId? tmdbId;
+    ImdbId? imdbId;
     if (raw is Map) {
       raw.forEach((k, v) {
         final key = k.toString().toLowerCase();
         final val = v?.toString() ?? '';
         if (val.isEmpty) return;
         if (key.contains('imdb')) {
-          imdbId = val;
+          imdbId = ImdbId(val);
         } else if (key.contains('tmdb')) {
-          tmdbId = int.tryParse(val) ?? tmdbId;
+          tmdbId = TmdbId.fromNullable(int.tryParse(val) ?? tmdbId);
         } else if (key.contains('anilist')) {
           // No anilist-id field on MediaDetail; AniList sync keys off malId.
         } else if (key.contains('mal')) {
-          malId = int.tryParse(val) ?? malId;
+          malId = MalId.fromNullable(int.tryParse(val) ?? malId);
         }
       });
     }
@@ -438,7 +439,7 @@ class CloudStreamProvider implements BaseProvider {
       out.add(
         MediaRelation(
           title: title,
-          cover: (rm['posterUrl'] as String?),
+          cover: (ImageUrl.fromNullable(rm['posterUrl'] as String?)),
           relation: 'Recommended',
         ),
       );
@@ -448,7 +449,7 @@ class CloudStreamProvider implements BaseProvider {
 
   @override
   Future<List<Episode>> getEpisodes(
-    String url, {
+    WebUrl url, {
     String category = 'sub',
   }) async {
     final detail = await getDetail(url, category: category);
@@ -457,7 +458,7 @@ class CloudStreamProvider implements BaseProvider {
 
   @override
   Future<List<VideoSource>> getVideoSources(
-    String episodeUrl, {
+    EpisodeUrl episodeUrl, {
     bool fast = false,
   }) async {
     if (!Platform.isAndroid) return const [];
@@ -524,7 +525,7 @@ class CloudStreamProvider implements BaseProvider {
   /// after playback has already started. This reads that growing set. Purely a
   /// read: it never starts a resolve, so calling it is cheap and safe to repeat.
   Future<({List<VideoSource> sources, bool done})> pollVideoSources(
-    String episodeUrl,
+    EpisodeUrl episodeUrl,
   ) async {
     if (!Platform.isAndroid) {
       return (sources: const <VideoSource>[], done: true);
@@ -544,7 +545,7 @@ class CloudStreamProvider implements BaseProvider {
   /// True when [url] is an address mpv (or the native players) can open:
   /// http(s), magnet, torrent file, local file. Rejects junk bodies plugins
   /// sometimes return instead of a link (e.g. the literal "Ok").
-  static bool _isPlayableUrl(String url) {
+  static bool _isPlayableUrl(WebUrl url) {
     final lower = url.toLowerCase();
     return lower.startsWith('http://') ||
         lower.startsWith('https://') ||
@@ -570,7 +571,7 @@ class CloudStreamProvider implements BaseProvider {
         final subUrl = (sm['url'] ?? '').toString();
         if (subUrl.isEmpty) continue;
         subtitles.add(
-          Subtitle(url: subUrl, lang: (sm['lang'] ?? '').toString()),
+          Subtitle(url: WebUrl(subUrl), lang: (sm['lang'] ?? '').toString()),
         );
       }
     }
@@ -585,7 +586,7 @@ class CloudStreamProvider implements BaseProvider {
         // A plugin sometimes answers with a junk body ("Ok") instead of a
         // link. Only real addresses pass — bare words would otherwise ride all
         // the way to mpv ("No host specified in URI Ok") and stall playback.
-        if (!_isPlayableUrl(streamUrl)) continue;
+        if (!_isPlayableUrl(WebUrl(streamUrl))) continue;
         // Torrents / magnet links now stream via the native engine (Phase 1),
         // so keep them — tagged as torrent so the player routes them there.
         final lower = streamUrl.toLowerCase();
@@ -619,7 +620,7 @@ class CloudStreamProvider implements BaseProvider {
 
         sources.add(
           VideoSource(
-            url: streamUrl,
+            url: WebUrl(streamUrl),
             // 0 is CloudStream's "Auto"; 400 is its `Qualities.Unknown`,
             // which CloudStream's own UI renders as blank. Passing 400 through
             // invented a "400p" that no stream has, and it then sorted as if it
@@ -704,7 +705,7 @@ class CloudStreamProvider implements BaseProvider {
           : BrowseMore(
               sourceId: sourceId,
               kind: 'cs_mainpage',
-              categoryId: csMainPageCategoryId(catName, catData),
+              categoryId: CategoryId(csMainPageCategoryId(catName, catData)),
             );
       sections.add(
         HomeSection(
@@ -721,9 +722,9 @@ class CloudStreamProvider implements BaseProvider {
   /// browse grid's infinite scroll. [categoryId] preserves both category fields
   /// produced in [_fetchHome]; [page] is 1-based. Android-only; returns `[]` on
   /// any error (never throws) so a failed page just stops the scroll.
-  Future<List<MediaItem>> browseMainPage(String categoryId, int page) async {
+  Future<List<MediaItem>> browseMainPage(CategoryId categoryId, int page) async {
     if (!Platform.isAndroid) return const [];
-    final (:name, :data) = csMainPageCategory(categoryId);
+    final (:name, :data) = csMainPageCategory(EntityId(categoryId));
     try {
       final raw = await _csChannel.invokeMethod<List<dynamic>>(
         'getMainPagePaged',
@@ -752,11 +753,11 @@ class CloudStreamProvider implements BaseProvider {
       coverHeaders = ph.map((k, v) => MapEntry('$k', '$v'));
     }
     return MediaItem(
-      id: url,
+      id: EntityId(url),
       title: (m['name'] ?? '').toString(),
-      cover: (m['posterUrl'] as String?),
+      cover: (ImageUrl.fromNullable(m['posterUrl'] as String?)),
       coverHeaders: coverHeaders,
-      url: url,
+      url: WebUrl(url),
       type: itemType(m['type'] as String?),
       sourceId: sourceId,
       // Only CloudStream reports this, and plenty of its providers don't set
@@ -776,12 +777,12 @@ class CloudStreamProvider implements BaseProvider {
         ? 'S${season ?? 0}E${episode ?? 0}'
         : (e['data'] ?? '').toString();
     return Episode(
-      id: id,
+      id: EntityId(id),
       title: (e['name'] ?? '').toString(),
       number: episode?.toDouble(),
       // The opaque CloudStream dataUrl — passed straight back to loadLinks.
-      url: (e['data'] ?? '').toString(),
-      thumbnail: (e['posterUrl'] as String?),
+      url: WebUrl((e['data'] ?? '').toString()),
+      thumbnail: (ImageUrl.fromNullable(e['posterUrl'] as String?)),
       // CloudStream reports the season per episode; keep it so the season
       // selector works even when the title has no "S1"-style prefix.
       season: season,
@@ -805,18 +806,18 @@ class CsPluginMeta {
 
   final String internalName;
   final String name;
-  final String url; // the .cs3 download URL
+  final WebUrl url; // the .cs3 download URL
   final int version;
   final String? language;
   final List<String> tvTypes;
-  final String? iconUrl;
+  final ImageUrl? iconUrl;
 
-  String get id => '$internalName@$version';
+  EntityId get id => EntityId('$internalName@$version');
 
   factory CsPluginMeta.fromMap(Map<dynamic, dynamic> m) => CsPluginMeta(
     internalName: (m['internalName'] ?? '').toString(),
     name: (m['name'] ?? m['internalName'] ?? '').toString(),
-    url: (m['url'] ?? '').toString(),
+    url: WebUrl((m['url'] ?? '').toString()),
     version: (m['version'] is num) ? (m['version'] as num).toInt() : 1,
     language: (m['language'] as String?)?.isNotEmpty == true
         ? m['language'] as String
@@ -824,9 +825,9 @@ class CsPluginMeta {
     tvTypes: (m['tvTypes'] is List)
         ? [for (final t in m['tvTypes'] as List) '$t']
         : const [],
-    iconUrl: (m['iconUrl'] as String?)?.isNotEmpty == true
+    iconUrl: ImageUrl.fromNullable((m['iconUrl'] as String?)?.isNotEmpty == true
         ? m['iconUrl'] as String
-        : null,
+        : null),
   );
 
   Map<String, dynamic> toJson() => {
@@ -854,14 +855,14 @@ class CsUpdate {
 
   final String internalName;
   final String name;
-  final String url; // the NEW .cs3 download URL
+  final WebUrl url; // the NEW .cs3 download URL
   final int installedVersion;
   final int onlineVersion;
 
   factory CsUpdate.fromMap(Map<dynamic, dynamic> m) => CsUpdate(
     internalName: (m['internalName'] ?? '').toString(),
     name: (m['name'] ?? m['internalName'] ?? '').toString(),
-    url: (m['url'] ?? '').toString(),
+    url: WebUrl((m['url'] ?? '').toString()),
     installedVersion: (m['installedVersion'] is num)
         ? (m['installedVersion'] as num).toInt()
         : 0,
@@ -888,7 +889,7 @@ class CsRepoGroup {
     required this.sources,
   });
 
-  final String url;
+  final WebUrl url;
   final String name;
   final String owner;
   final List<CsPluginMeta> catalog;
@@ -929,7 +930,7 @@ class CloudStreamManager extends ChangeNotifier {
   bool _owned(CloudStreamProvider p) =>
       profiles == null || profiles!.isVisible(ProfileSources.nsCs, _ownKey(p));
 
-  bool _repoVisible(String url) =>
+  bool _repoVisible(WebUrl url) =>
       profiles == null || profiles!.isVisible(ProfileSources.nsCsRepo, url);
 
   /// A profile on the main profile's list can look but not change it.
@@ -976,18 +977,18 @@ class CloudStreamManager extends ChangeNotifier {
 
   /// Total installed plugins (across all repos) with an available update.
   int get updateCount => _updates.entries
-      .where((e) => _repoVisible(e.key))
+      .where((e) => _repoVisible(WebUrl(e.key)))
       .fold(0, (sum, e) => sum + e.value.length);
 
   /// Whether any installed plugin has an available update.
   bool get hasUpdates => updateCount > 0;
 
   /// The known available updates for a repo (empty when none / unchecked).
-  List<CsUpdate> updatesFor(String repoUrl) =>
+  List<CsUpdate> updatesFor(RepoUrl repoUrl) =>
       List.unmodifiable(_updates[repoUrl] ?? const []);
 
   /// The available update for a specific installed plugin, or null.
-  CsUpdate? updateFor(String internalName, String repoUrl) {
+  CsUpdate? updateFor(String internalName, RepoUrl repoUrl) {
     for (final u in _updates[repoUrl] ?? const <CsUpdate>[]) {
       if (u.internalName == internalName) return u;
     }
@@ -1015,11 +1016,11 @@ class CloudStreamManager extends ChangeNotifier {
       .toList();
 
   /// Provider for a `cs:<name>` source id, or null when not installed.
-  BaseProvider? get(String sourceId) => _providers[sourceId];
+  BaseProvider? get(SourceId sourceId) => _providers[sourceId];
 
   /// Whether a repo with this exact [url] has already been added (used to show
   /// an "Added" state for recommended repos instead of a duplicate "Add").
-  bool hasRepo(String url) => _repos.any(
+  bool hasRepo(WebUrl url) => _repos.any(
     (r) => (r['url'] ?? '').toString() == url && _repoVisible(url),
   );
 
@@ -1030,7 +1031,7 @@ class CloudStreamManager extends ChangeNotifier {
   /// SAME provider from a different repo or version. Exact match runs first, so
   /// normal playback is unaffected — the name fallback only triggers when the
   /// exact id is missing.
-  BaseProvider? resolveCompatible(String sourceId) {
+  BaseProvider? resolveCompatible(SourceId sourceId) {
     final exact = _providers[sourceId];
     if (exact != null) return exact;
     final wanted = _identity(sourceId);
@@ -1052,7 +1053,7 @@ class CloudStreamManager extends ChangeNotifier {
 
   /// Repo/version-agnostic identity token of a `cs:` source id — the
   /// internalName (first `@`-segment of the plugin id) or the bare name.
-  static String _identity(String sourceId) {
+  static String _identity(SourceId sourceId) {
     final body = sourceId.startsWith('cs:') ? sourceId.substring(3) : sourceId;
     final at = body.indexOf('@');
     return (at >= 0 ? body.substring(0, at) : body).toLowerCase();
@@ -1061,7 +1062,7 @@ class CloudStreamManager extends ChangeNotifier {
   /// The origin repo's display name for an installed CS source, or null when it
   /// isn't attributable to a persisted repo (e.g. the synthetic "Other" group).
   /// Used to show "which repo" a source came from (detail screen, etc.).
-  String? repoNameForSourceId(String sourceId) {
+  String? repoNameForSourceId(SourceId sourceId) {
     for (final g in _repoGroups(all: true)) {
       if (g.name.isEmpty) continue;
       if (g.sources.any((s) => s.sourceId == sourceId)) return g.name;
@@ -1072,7 +1073,7 @@ class CloudStreamManager extends ChangeNotifier {
   /// Whether a source is enabled (not toggled off by the user). The main
   /// profile's switches are the legacy [_disabled] set; another profile with
   /// its own list keeps its own.
-  bool isEnabled(String sourceId) {
+  bool isEnabled(SourceId sourceId) {
     final p = profiles;
     if (p == null || p.effective() == kDefaultProfileId) {
       return !_disabled.contains(sourceId);
@@ -1082,7 +1083,7 @@ class CloudStreamManager extends ChangeNotifier {
 
   /// Toggle a source on/off (persisted). Disabled sources stay listed in the
   /// Providers screen but are hidden from the source pickers.
-  Future<void> setEnabled(String sourceId, bool value) async {
+  Future<void> setEnabled(SourceId sourceId, bool value) async {
     final p = profiles;
     if (p != null && p.isLocked) return; // the main profile's to change
     if (p != null && p.effective() != kDefaultProfileId) {
@@ -1101,7 +1102,7 @@ class CloudStreamManager extends ChangeNotifier {
 
   /// Remove a repo entirely: unregister + delete its cached `.cs3`s natively,
   /// drop the persisted record, and rebuild. No-op channel on non-Android.
-  Future<void> deleteRepo(String url) async {
+  Future<void> deleteRepo(WebUrl url) async {
     _requireOwnList();
     final repo = _repos.firstWhere(
       (r) => (r['url'] ?? '').toString() == url,
@@ -1146,7 +1147,7 @@ class CloudStreamManager extends ChangeNotifier {
   /// installed plugins whose version changed (already-current ones are skipped
   /// natively). Updates the persisted record + rebuilds. Returns the number of
   /// plugins ACTUALLY updated (0 = already up to date). No-op on non-Android.
-  Future<int> updateRepo(String url) async {
+  Future<int> updateRepo(WebUrl url) async {
     if (!Platform.isAndroid) return 0;
     try {
       final repo = await _csChannel.invokeMethod<Map<dynamic, dynamic>>(
@@ -1172,7 +1173,7 @@ class CloudStreamManager extends ChangeNotifier {
   /// plugins have a newer version online — WITHOUT downloading anything (no disk
   /// or plugin-state mutation). Updates [_updates] for this repo + notifies.
   /// Returns the outdated list (empty off Android or on any error — never throws).
-  Future<List<CsUpdate>> checkRepoUpdates(String url) async {
+  Future<List<CsUpdate>> checkRepoUpdates(WebUrl url) async {
     if (!Platform.isAndroid || url.isEmpty) return const [];
     try {
       final res = await _csChannel.invokeMethod<Map<dynamic, dynamic>>(
@@ -1215,7 +1216,7 @@ class CloudStreamManager extends ChangeNotifier {
         if ((r['url'] ?? '').toString().isNotEmpty) (r['url']).toString(),
     ];
     for (final url in urls) {
-      await checkRepoUpdates(url);
+      await checkRepoUpdates(WebUrl(url));
     }
     return updateCount;
   }
@@ -1223,7 +1224,7 @@ class CloudStreamManager extends ChangeNotifier {
   /// Update ONE installed plugin to its available newer version (download + load
   /// the new `.cs3`, repo-scoped via [repoUrl]). On success the plugin is dropped
   /// from [_updates]. Rebuilds + notifies. No-op off Android; rethrows on failure.
-  Future<void> updatePlugin(CsUpdate update, {required String repoUrl}) async {
+  Future<void> updatePlugin(CsUpdate update, {required RepoUrl repoUrl}) async {
     if (!Platform.isAndroid) return;
     try {
       final raw = await _csChannel.invokeMethod<List<dynamic>>('updatePlugin', {
@@ -1265,8 +1266,8 @@ class CloudStreamManager extends ChangeNotifier {
 
     for (final repo in _repos) {
       final repoUrl = (repo['url'] ?? '').toString();
-      if (!all && !_repoVisible(repoUrl)) continue;
-      final repoTag = _csRepoTag(repoUrl);
+      if (!all && !_repoVisible(WebUrl(repoUrl))) continue;
+      final repoTag = _csRepoTag(RepoUrl(repoUrl));
       final files = <String>{};
       final rawFiles = repo['files'];
       if (rawFiles is List) {
@@ -1301,9 +1302,9 @@ class CloudStreamManager extends ChangeNotifier {
       }
       groups.add(
         CsRepoGroup(
-          url: (repo['url'] ?? '').toString(),
+          url: WebUrl((repo['url'] ?? '').toString()),
           name: (repo['name'] ?? '').toString(),
-          owner: _ownerOf((repo['url'] ?? '').toString()),
+          owner: _ownerOf(WebUrl((repo['url'] ?? '').toString())),
           catalog: catalog,
           sources: sources,
         ),
@@ -1316,7 +1317,7 @@ class CloudStreamManager extends ChangeNotifier {
     if (orphans.isNotEmpty) {
       groups.add(
         CsRepoGroup(
-          url: '',
+          url: WebUrl(''),
           name: 'Other',
           owner: '',
           catalog: const [],
@@ -1344,7 +1345,7 @@ class CloudStreamManager extends ChangeNotifier {
   /// copy). Without [repoUrl] it's the legacy name-only check.
   bool isPluginInstalled(
     String internalName, {
-    String? repoUrl,
+    RepoUrl? repoUrl,
     bool anyProfile = false,
   }) => _matching(internalName, repoUrl).any((p) => anyProfile || _owned(p));
 
@@ -1352,7 +1353,7 @@ class CloudStreamManager extends ChangeNotifier {
   /// (see [isPluginInstalled] for the legacy un-tagged rule).
   Iterable<CloudStreamProvider> _matching(
     String internalName,
-    String? repoUrl,
+    RepoUrl? repoUrl,
   ) {
     final tag = (repoUrl != null && repoUrl.isNotEmpty)
         ? _csRepoTag(repoUrl)
@@ -1370,7 +1371,7 @@ class CloudStreamManager extends ChangeNotifier {
   /// the repository the user added — the cache file is tagged with it so the
   /// SAME plugin installed from two repos lands in two files. Rebuilds. No-op
   /// off Android.
-  Future<void> installPlugin(CsPluginMeta plugin, {String repoUrl = ''}) async {
+  Future<void> installPlugin(CsPluginMeta plugin, {RepoUrl repoUrl = const RepoUrl('')}) async {
     if (!Platform.isAndroid) return;
     _requireOwnList();
     final p = profiles;
@@ -1419,7 +1420,7 @@ class CloudStreamManager extends ChangeNotifier {
   /// same-named plugin from another repo is left intact. Rebuilds.
   Future<void> uninstallPlugin(
     CsPluginMeta plugin, {
-    String repoUrl = '',
+    RepoUrl repoUrl = const RepoUrl(''),
   }) async {
     if (!Platform.isAndroid) return;
     _requireOwnList();
@@ -1458,7 +1459,7 @@ class CloudStreamManager extends ChangeNotifier {
 
   /// Lazily fetches a repo's catalog if it isn't loaded yet (e.g. a repo added
   /// before per-plugin install existed). Best-effort; safe to call repeatedly.
-  Future<void> ensureCatalog(String url) async {
+  Future<void> ensureCatalog(WebUrl url) async {
     if (!Platform.isAndroid || url.isEmpty) return;
     final repo = _repos.firstWhere(
       (r) => (r['url'] ?? '').toString() == url,
@@ -1481,7 +1482,7 @@ class CloudStreamManager extends ChangeNotifier {
   /// Parses the repo owner from [url]: the GitHub owner for
   /// `raw.githubusercontent.com/<owner>/...` or `github.com/<owner>/...`,
   /// otherwise the URL host. Empty when unparseable.
-  String _ownerOf(String url) {
+  String _ownerOf(WebUrl url) {
     if (url.isEmpty) return '';
     final uri = Uri.tryParse(url);
     if (uri == null) return '';
@@ -1500,7 +1501,7 @@ class CloudStreamManager extends ChangeNotifier {
   /// NOT install anything — the user installs plugins one by one via
   /// [installPlugin]. Returns the number of installable plugins the repo
   /// advertises. No-op on non-Android.
-  Future<int> addRepo(String rawUrl, {bool claim = true}) async {
+  Future<int> addRepo(WebUrl rawUrl, {bool claim = true}) async {
     if (!Platform.isAndroid) return 0;
     // [claim] false is the mega-repo bridge: a plugin registering more repos
     // while it loads must not hand them to whoever is signed in.
@@ -1517,8 +1518,8 @@ class CloudStreamManager extends ChangeNotifier {
         'addRepo',
         {'url': url},
       );
-      final existed = csRepoUrlIsInstalled(_repos, url);
-      _upsertRepo(repo, fallbackUrl: url);
+      final existed = csRepoUrlIsInstalled(_repos, WebUrl(url));
+      _upsertRepo(repo, fallbackUrl: WebUrl(url));
       if (claim) {
         await profiles?.addOwner(
           ProfileSources.nsCsRepo,
@@ -1542,7 +1543,7 @@ class CloudStreamManager extends ChangeNotifier {
   /// the persisted list, replacing any existing entry with the same url. Keeps
   /// `files` as the UNION of any legacy file ids and the catalog's file ids so
   /// grouping/delete keep working across the migration. Tolerant of missing keys.
-  void _upsertRepo(Map<dynamic, dynamic>? repo, {required String fallbackUrl}) {
+  void _upsertRepo(Map<dynamic, dynamic>? repo, {required WebUrl fallbackUrl}) {
     final m = repo == null ? const {} : Map<String, dynamic>.from(repo);
     final repoUrl = (m['url'] ?? fallbackUrl).toString();
 
@@ -1567,7 +1568,7 @@ class CloudStreamManager extends ChangeNotifier {
         files.add('$f');
       }
     }
-    final repoTag = _csRepoTag(repoUrl); // tag derived from THIS repo's url
+    final repoTag = _csRepoTag(RepoUrl(repoUrl)); // tag derived from THIS repo's url
     for (final p in catalog) {
       final base = '${p['internalName']}@${p['version']}';
       files.add(
@@ -1667,7 +1668,7 @@ class CloudStreamManager extends ChangeNotifier {
           final url = call.arguments as String?;
           if (url != null && url.isNotEmpty) {
             try {
-              await addRepo(url, claim: false);
+              await addRepo(WebUrl(url), claim: false);
             } catch (e) {
               ErrorReporting.debug('[cloudstream] mega-repo addRepo failed: $e');
             }
@@ -1695,9 +1696,9 @@ class CloudStreamManager extends ChangeNotifier {
     final apiKey = args['sourceId'] as String?;
     if (host == null || host.isEmpty || url == null || url.isEmpty) return;
     CfSolveNeeded.needsSolve(
-      host,
-      url,
-      sourceId: apiKey == null ? null : _sourceIdForHostKey(apiKey),
+      HostName(host),
+      WebUrl(url),
+      sourceId: SourceId.fromNullable(apiKey == null ? null : _sourceIdForHostKey(apiKey)),
     );
   }
 
@@ -1823,7 +1824,7 @@ class CloudStreamManager extends ChangeNotifier {
       if (name.isEmpty) continue;
       // The TV only plays video. Comic-site plugins that call themselves
       // Anime would otherwise be tried by Auto Resolve and open a comic page.
-      if (isTv && _isComicSite((m['mainUrl'] ?? '').toString())) continue;
+      if (isTv && _isComicSite(WebUrl((m['mainUrl'] ?? '').toString()))) continue;
       final types = <String>[];
       final rawTypes = m['types'];
       if (rawTypes is List) {
@@ -1847,7 +1848,7 @@ class CloudStreamManager extends ChangeNotifier {
         repoLabel: dup ? _repoLabelFor(sourcePlugin) : null,
         // Absent on an older native build (pre this field) → '', same as a
         // plugin that genuinely declares no mainUrl.
-        mainUrl: (m['mainUrl'] ?? '').toString(),
+        mainUrl: WebUrl((m['mainUrl'] ?? '').toString()),
       );
       _providers[provider.sourceId] = provider;
     }
@@ -1864,7 +1865,7 @@ class CloudStreamManager extends ChangeNotifier {
     if ('@'.allMatches(sourcePlugin).length >= 2) {
       final tag = sourcePlugin.substring(sourcePlugin.lastIndexOf('@') + 1);
       for (final r in _repos) {
-        if (_csRepoTag((r['url'] ?? '').toString()) == tag) {
+        if (_csRepoTag(RepoUrl((r['url'] ?? '').toString())) == tag) {
           final nm = (r['name'] ?? '').toString();
           if (nm.isNotEmpty) return nm;
         }
@@ -1887,7 +1888,7 @@ class CloudStreamManager extends ChangeNotifier {
 const _kComicHosts = {'comix.to'};
 
 /// Whether [mainUrl] is one of [_kComicHosts] or a subdomain of one.
-bool _isComicSite(String mainUrl) {
+bool _isComicSite(WebUrl mainUrl) {
   final host = Uri.tryParse(mainUrl)?.host.toLowerCase() ?? '';
   return _kComicHosts.any((h) => host == h || host.endsWith('.$h'));
 }

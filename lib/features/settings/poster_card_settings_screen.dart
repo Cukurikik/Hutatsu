@@ -12,43 +12,44 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/ui/poster_card.dart';
 import '../../core/ui/settings_widgets.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 const _previewItem = MediaItem(
-  id: 'tmdb:tv:76479',
+  id: EntityId('tmdb:tv:76479'),
   title: 'The Boys',
   englishTitle: 'The Boys',
-  cover: '${Tmdb.img}/w500/in1R2dDc421JxsoRWaIIAqVI2KE.jpg',
-  banner: '${Tmdb.img}/w780/bq28ajZaoMyzEIm6REelqyqtEDZ.jpg',
-  url: 'preview:the-boys',
+  cover: ImageUrl('${Tmdb.img}/w500/in1R2dDc421JxsoRWaIIAqVI2KE.jpg'),
+  banner: ImageUrl('${Tmdb.img}/w780/bq28ajZaoMyzEIm6REelqyqtEDZ.jpg'),
+  url: WebUrl('preview:the-boys'),
   type: ProviderType.movie,
-  sourceId: 'poster-preview',
+  sourceId: SourceId('poster-preview'),
   genres: ['Action'],
   isAdult: true,
-  tmdbId: 76479,
+  tmdbId: TmdbId(76479),
   tmdbIsTv: true,
 );
 
 const _previewItems = [
   _previewItem,
   MediaItem(
-    id: 'tmdb:tv:1396',
+    id: EntityId('tmdb:tv:1396'),
     title: 'Breaking Bad',
     englishTitle: 'Breaking Bad',
-    cover: '${Tmdb.img}/w500/ggFHVNu6YYI5L9pCfOacjizRGt.jpg',
-    banner: '${Tmdb.img}/w780/bsNm9z2TJfe0WO3RedPGWQ8mG1X.jpg',
-    url: 'preview:breaking-bad',
+    cover: ImageUrl('${Tmdb.img}/w500/ggFHVNu6YYI5L9pCfOacjizRGt.jpg'),
+    banner: ImageUrl('${Tmdb.img}/w780/bsNm9z2TJfe0WO3RedPGWQ8mG1X.jpg'),
+    url: WebUrl('preview:breaking-bad'),
     type: ProviderType.movie,
-    sourceId: 'poster-preview',
+    sourceId: SourceId('poster-preview'),
     genres: ['Crime'],
   ),
   MediaItem(
-    id: 'tmdb:tv:94605',
+    id: EntityId('tmdb:tv:94605'),
     title: 'Arcane',
     englishTitle: 'Arcane',
-    cover: '${Tmdb.img}/w500/fqldf2t8ztc9aiwn3k6mlX3tvRT.jpg',
-    url: 'preview:arcane',
+    cover: ImageUrl('${Tmdb.img}/w500/fqldf2t8ztc9aiwn3k6mlX3tvRT.jpg'),
+    url: WebUrl('preview:arcane'),
     type: ProviderType.movie,
-    sourceId: 'poster-preview',
+    sourceId: SourceId('poster-preview'),
     genres: ['Animation'],
   ),
 ];

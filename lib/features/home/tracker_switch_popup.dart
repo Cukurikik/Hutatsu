@@ -6,6 +6,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/tracker/tracker.dart';
 import '../../l10n/l10n.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// A null pick selects the app's own list; dismissing leaves it unchanged.
 Future<void> showTrackerSwitchPopup(
@@ -13,7 +14,7 @@ Future<void> showTrackerSwitchPopup(
   required Tracker? current,
   required List<Tracker> trackers,
   required ValueChanged<Tracker?> onPick,
-  String? ownAvatarUrl,
+  ImageUrl? ownAvatarUrl,
   String? ownName,
 }) {
   return showGeneralDialog<void>(
@@ -65,7 +66,7 @@ class _TrackerSwitchDialog extends StatelessWidget {
   final Tracker? current;
   final List<Tracker> trackers;
   final ValueChanged<Tracker?> onPick;
-  final String? ownAvatarUrl;
+  final ImageUrl? ownAvatarUrl;
   final String? ownName;
 
   @override

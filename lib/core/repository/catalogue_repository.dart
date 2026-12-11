@@ -6,30 +6,31 @@ import '../models/media_detail.dart';
 import '../models/media_item.dart';
 import '../playback/source_health_store.dart';
 import '../models/video_source.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// What the catalogue screens (Home, Detail, Search) need from whatever is
 /// feeding them. `SourceRepository` already satisfies this; `MetadataRepository`
 /// is the other implementation. Screens hold this type and never learn which
 /// one they have.
 abstract interface class CatalogueRepository {
-  String get sourceId;
-  List<({String id, String name})> get loadedSources;
-  bool hasSource(String sourceId);
-  String displayName(String sourceId);
+  SourceId get sourceId;
+  List<({EntityId id, String name})> get loadedSources;
+  bool hasSource(SourceId sourceId);
+  String displayName(SourceId sourceId);
   void syncSearchCache();
 
-  Future<List<HomeSection>> home({String category = 'sub', String? sourceId});
+  Future<List<HomeSection>> home({String category = 'sub', SourceId? sourceId});
 
   Future<List<MediaItem>> search(
     String query, {
     String category = 'sub',
-    String? sourceId,
+    SourceId? sourceId,
   });
 
   Future<({List<MediaItem> items, SourceOutcome outcome})> searchStatus(
     String query, {
     String category = 'sub',
-    String? sourceId,
+    SourceId? sourceId,
     String? filtersJson,
     bool cache = false,
     int page = 1,
@@ -56,9 +57,9 @@ abstract interface class CatalogueRepository {
   /// Optional and null by default: every existing caller keeps exactly the
   /// behaviour it has, and only a screen that knows when it is gone opts in.
   Future<MediaDetail> detail(
-    String url, {
+    WebUrl url, {
     String category = 'sub',
-    String? sourceId,
+    SourceId? sourceId,
     void Function(MediaDetail partial)? onPartial,
     bool Function()? abandoned,
   });
@@ -66,20 +67,20 @@ abstract interface class CatalogueRepository {
   Future<void> clearHttpCache();
 
   Future<List<Episode>> episodes(
-    String url, {
+    WebUrl url, {
     String category = 'sub',
-    String? sourceId,
+    SourceId? sourceId,
   });
 
   Future<List<VideoSource>> sources(
-    String episodeUrl, {
-    String? sourceId,
+    EpisodeUrl episodeUrl, {
+    SourceId? sourceId,
     bool fast = false,
   });
 
   Future<({List<VideoSource> sources, bool done})> polledSources(
-    String episodeUrl, {
-    String? sourceId,
+    EpisodeUrl episodeUrl, {
+    SourceId? sourceId,
   });
 }
 
@@ -102,7 +103,7 @@ abstract interface class CatalogueRepository {
 extension CatalogueRepositoryResult on CatalogueRepository {
   Future<Result<List<HomeSection>>> homeResult({
     String category = 'sub',
-    String? sourceId,
+    SourceId? sourceId,
     Duration? timeout,
   }) => Result.guard(() {
     final future = home(category: category, sourceId: sourceId);
@@ -112,7 +113,7 @@ extension CatalogueRepositoryResult on CatalogueRepository {
   Future<Result<List<MediaItem>>> searchResult(
     String query, {
     String category = 'sub',
-    String? sourceId,
+    SourceId? sourceId,
     Duration? timeout,
   }) => Result.guard(() {
     final future = search(query, category: category, sourceId: sourceId);
@@ -123,7 +124,7 @@ extension CatalogueRepositoryResult on CatalogueRepository {
   searchStatusResult(
     String query, {
     String category = 'sub',
-    String? sourceId,
+    SourceId? sourceId,
     String? filtersJson,
     bool cache = false,
     int page = 1,

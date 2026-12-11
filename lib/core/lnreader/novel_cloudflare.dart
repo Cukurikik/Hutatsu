@@ -1,3 +1,4 @@
+import 'package:hutatsu/core/types/id_url_types.dart';
 /// Remembers that a novel source's last fetch hit a Cloudflare challenge.
 ///
 /// Why a latch rather than an exception: an LNReader plugin is JavaScript and
@@ -14,12 +15,12 @@
 class NovelCloudflare {
   NovelCloudflare._();
 
-  static String? _pendingUrl;
+  static WebUrl? _pendingUrl;
 
   /// The page to open in the solver, or null when nothing is waiting.
-  static String? get pendingUrl => _pendingUrl;
+  static WebUrl? get pendingUrl => _pendingUrl;
 
-  static void needsSolve(String url) => _pendingUrl = url;
+  static void needsSolve(WebUrl url) => _pendingUrl = url;
 
   static void clear() => _pendingUrl = null;
 }

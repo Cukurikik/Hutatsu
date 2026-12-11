@@ -3,6 +3,7 @@ import 'dart:async';
 import '../anilist/anilist_network_policy.dart';
 import 'exceptions.dart';
 import 'network_failure.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// A typed catalogue failure (ronde 22): the value form of the exceptions
 /// the catalogue slice used to throw across the repository boundary.
@@ -77,7 +78,7 @@ final class CloudflareFailure extends Failure {
     super.stackTrace,
   });
 
-  final String url;
+  final WebUrl url;
 }
 
 /// Nothing came back inside the caller's deadline. Distinct from

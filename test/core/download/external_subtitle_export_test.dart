@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/download/external_subtitle_export.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 void main() {
   test('exports subtitles into the same custom destination as the video', () {
@@ -9,7 +10,7 @@ void main() {
             'content://com.android.externalstorage.documents/tree/primary%3AZangetsu/document/primary%3AZangetsu%2FE1.mp4',
         privateStorageRoot: '/data/user/0/app/files',
         locationUri:
-            'content://com.android.externalstorage.documents/tree/primary%3AZangetsu',
+            ResourceUri('content://com.android.externalstorage.documents/tree/primary%3AZangetsu'),
       ),
       ExternalSubtitleDestination.safTree,
     );
@@ -18,7 +19,7 @@ void main() {
         videoPath:
             '/storage/ABCD-1234/Android/data/app/files/Downloads/Zangetsu/Show/E1.mp4',
         privateStorageRoot: '/data/user/0/app/files',
-        locationUri: '/storage/ABCD-1234/Android/data/app/files/Downloads',
+        locationUri: ResourceUri('/storage/ABCD-1234/Android/data/app/files/Downloads'),
       ),
       ExternalSubtitleDestination.besideVideo,
     );

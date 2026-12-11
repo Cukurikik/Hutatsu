@@ -1,6 +1,7 @@
 import '../../core/models/video_source.dart';
 import '../../core/playback/playback_prefs.dart';
 import '../../core/torrent/torrent_util.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 enum PlaybackEngine { mpv, nativePlayer }
 
@@ -44,7 +45,7 @@ class PlayerEngineFallback {
   PlaybackEngine? next({
     required bool enabled,
     required PlaybackEngine failedEngine,
-    required String episodeUrl,
+    required EpisodeUrl episodeUrl,
     required String category,
     required VideoSource source,
   }) {
@@ -70,7 +71,7 @@ class PlayerEngineFallback {
     return failed.contains(other) ? null : other;
   }
 
-  Set<String> blockedUrls(String episodeUrl, String category) =>
+  Set<String> blockedUrls(EpisodeUrl episodeUrl, String category) =>
       _episode == (episodeUrl, category)
       ? {
           for (final entry in _failed.entries)

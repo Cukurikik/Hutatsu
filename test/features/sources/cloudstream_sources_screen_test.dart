@@ -6,19 +6,20 @@ import 'package:hutatsu/core/app_mode.dart';
 import 'package:hutatsu/core/provider/cloudstream_provider.dart';
 import 'package:hutatsu/core/state/active_source_cubit.dart';
 import 'package:hutatsu/features/sources/cloudstream_sources_screen.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 class _Manager extends CloudStreamManager {
   final groups = [
     for (final tag in ['first', 'second'])
       CsRepoGroup(
-        url: 'https://$tag.example/repo.json',
+        url: WebUrl('https://$tag.example/repo.json'),
         name: tag,
         owner: '',
         catalog: const [
           CsPluginMeta(
             internalName: 'Bundle',
             name: 'Bundle',
-            url: '',
+            url: WebUrl(''),
             version: 1,
           ),
         ],
@@ -45,12 +46,12 @@ class _Manager extends CloudStreamManager {
   @override
   Future<void> uninstallPlugin(
     CsPluginMeta plugin, {
-    String repoUrl = '',
+    RepoUrl repoUrl = const RepoUrl(''),
   }) async {
     if (fail) throw Exception('test failure');
     removedRepo = repoUrl;
     removedPlugin = plugin.internalName;
-    groups.removeWhere((g) => g.url == repoUrl);
+    groups.removeWhere((g) => g.url == WebUrl(repoUrl));
     notifyListeners();
   }
 }

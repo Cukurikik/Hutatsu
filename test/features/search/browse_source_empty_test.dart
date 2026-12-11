@@ -13,6 +13,7 @@ import 'package:hutatsu/core/provider/cloudstream_provider.dart';
 import 'package:hutatsu/core/repository/source_repository.dart';
 import 'package:hutatsu/core/state/active_source_cubit.dart';
 import 'package:hutatsu/features/search/browse_source_screen.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 class _EmptyRepo implements SourceRepository {
   int homeCalls = 0;
@@ -22,23 +23,23 @@ class _EmptyRepo implements SourceRepository {
   // Added with the on-demand resolver: SourceMatcher now asks whether a JS
   // provider is loaded before searching it. These fakes are already "loaded".
   @override
-  Future<bool> ensureSourceLoaded(String sourceId) async => true;
+  Future<bool> ensureSourceLoaded(SourceId sourceId) async => true;
 
 
   @override
-  Future<List<HomeSection>> home({String category = 'sub', String? sourceId}) async {
+  Future<List<HomeSection>> home({String category = 'sub', SourceId? sourceId}) async {
     homeCalls++;
     return const [];
   }
 
   @override
-  String baseUrlFor(String sourceId) => 'https://dead.example';
+  String baseUrlFor(SourceId sourceId) => 'https://dead.example';
 
   @override
-  String displayName(String sourceId) => sourceId;
+  String displayName(SourceId sourceId) => sourceId;
 
   @override
-  String? languageFor(String sourceId) => null;
+  String? languageFor(SourceId sourceId) => null;
 }
 
 class _FakeCloudStreamManager extends ChangeNotifier
@@ -48,12 +49,12 @@ class _FakeCloudStreamManager extends ChangeNotifier
   // Added with the on-demand resolver: SourceMatcher now asks whether a JS
   // provider is loaded before searching it. These fakes are already "loaded".
   // No @override: CloudStreamManager does not declare ensureSourceLoaded.
-  Future<bool> ensureSourceLoaded(String sourceId) async => true;
+  Future<bool> ensureSourceLoaded(SourceId sourceId) async => true;
 
   @override
-  BaseProvider? get(String sourceId) => null;
+  BaseProvider? get(SourceId sourceId) => null;
   @override
-  String? repoNameForSourceId(String sourceId) => null;
+  String? repoNameForSourceId(SourceId sourceId) => null;
 }
 
 void main() {
@@ -69,14 +70,14 @@ void main() {
   });
 
   tearDown(() async {
-    CfSolveNeeded.clear('dead.example');
+    CfSolveNeeded.clear(HostName('dead.example'));
     await sl<ActiveSourceCubit>().close();
     await sl.reset();
   });
 
   testWidgets('an empty source offers a retry, and it reloads', (t) async {
     await t.pumpWidget(harness(
-      const BrowseSourceScreen(sourceId: 'cs:Dead', title: 'Dead'),
+      const BrowseSourceScreen(sourceId: SourceId('cs:Dead'), title: 'Dead'),
     ));
     await t.pumpAndSettle();
 
@@ -94,13 +95,13 @@ void main() {
     // Retrying a suppressed request just fails again; the challenge is the
     // thing standing in the way, so that is the action to offer.
     CfSolveNeeded.needsSolve(
-      'dead.example',
-      'https://dead.example',
-      sourceId: 'cs:Dead',
+      HostName('dead.example'),
+      WebUrl('https://dead.example'),
+      sourceId: SourceId('cs:Dead'),
     );
 
     await t.pumpWidget(harness(
-      const BrowseSourceScreen(sourceId: 'cs:Dead', title: 'Dead'),
+      const BrowseSourceScreen(sourceId: SourceId('cs:Dead'), title: 'Dead'),
     ));
     await t.pumpAndSettle();
 

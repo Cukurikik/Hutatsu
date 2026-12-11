@@ -16,6 +16,7 @@ import 'package:hutatsu/core/zmode/match_store.dart';
 import 'package:hutatsu/core/zmode/source_matcher.dart';
 import 'package:hutatsu/core/zmode/zmode_ids.dart';
 import 'package:hutatsu/core/zmode/zmode_source_prefs.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 class _Src implements SourceRepository {
   _Src(this.bySource);
@@ -23,22 +24,22 @@ class _Src implements SourceRepository {
   @override
   noSuchMethod(Invocation i) => super.noSuchMethod(i);
   @override
-  List<({String id, String name})> get pickableSources => loadedSources;
+  List<({EntityId id, String name})> get pickableSources => loadedSources;
   @override
-  bool hasSource(String sourceId) => bySource.containsKey(sourceId);
+  bool hasSource(SourceId sourceId) => bySource.containsKey(sourceId);
   @override
-  Future<bool> ensureSourceLoaded(String sourceId) async => true;
+  Future<bool> ensureSourceLoaded(SourceId sourceId) async => true;
   @override
-  Future<List<MediaItem>> search(String q, {String category = 'sub', String? sourceId}) async =>
+  Future<List<MediaItem>> search(String q, {String category = 'sub', SourceId? sourceId}) async =>
       bySource[sourceId] ?? const [];
 }
 
 MediaItem _hit(String src, String title) => MediaItem(
-      id: title.toLowerCase(),
+      id: EntityId(title.toLowerCase()),
       title: title,
-      url: 'https://$src/$title',
+      url: WebUrl('https://$src/$title'),
       type: ProviderType.anime,
-      sourceId: src,
+      sourceId: SourceId(src),
     );
 
 void main() {
@@ -46,8 +47,8 @@ void main() {
   late MatchStore store;
   late ZSourcePrefs prefs;
   late SourceMatcher matcher;
-  const fma = ZCanonical(ZKind.anime, 'mal:5114');
-  const other = ZCanonical(ZKind.anime, 'mal:21');
+  const fma = ZCanonical(ZKind.anime, EntityId('mal:5114'));
+  const other = ZCanonical(ZKind.anime, EntityId('mal:21'));
 
   setUp(() async {
     dir = await Directory.systemTemp.createTemp('per_title_source');
@@ -62,8 +63,8 @@ void main() {
       store: store,
       prefs: prefs,
       candidates: (_) => [
-        (id: 'allanime', name: 'AllAnime'),
-        (id: 'hianime', name: 'HiAnime'),
+        (id: EntityId('allanime'), name: 'AllAnime'),
+        (id: EntityId('hianime'), name: 'HiAnime'),
       ],
     );
   });
@@ -76,14 +77,14 @@ void main() {
   group('MatchStore.pinnedFor', () {
     test('is null until the user chooses', () async {
       await store.save(fma, const SourceMatch(
-        sourceId: 'allanime', showUrl: 'https://a/fma', showId: 'fma',
+        sourceId: SourceId('allanime'), showUrl: ShowUrl('https://a/fma'), showId: ShowId('fma'),
         showTitle: 'FMA', pinned: false));
       expect(store.pinnedFor(fma), isNull);
     });
 
     test('finds a pin on ANY source, not just the default one', () async {
       await store.pin(fma, const SourceMatch(
-        sourceId: 'hianime', showUrl: 'https://h/fma', showId: 'fma-h',
+        sourceId: SourceId('hianime'), showUrl: ShowUrl('https://h/fma'), showId: ShowId('fma-h'),
         showTitle: 'FMA', pinned: false));
       expect(store.pinnedFor(fma)?.sourceId, 'hianime');
     });
@@ -92,43 +93,43 @@ void main() {
       // Two pinned entries would make the answer depend on Hive key order,
       // so the title would follow whichever source the box happened to list.
       await store.pin(fma, const SourceMatch(
-        sourceId: 'hianime', showUrl: 'https://h/fma', showId: 'h',
+        sourceId: SourceId('hianime'), showUrl: ShowUrl('https://h/fma'), showId: ShowId('h'),
         showTitle: 'FMA', pinned: false));
       await store.pin(fma, const SourceMatch(
-        sourceId: 'allanime', showUrl: 'https://a/fma', showId: 'a',
+        sourceId: SourceId('allanime'), showUrl: ShowUrl('https://a/fma'), showId: ShowId('a'),
         showTitle: 'FMA', pinned: false));
 
       expect(store.pinnedFor(fma)?.sourceId, 'allanime');
-      expect(store.get(fma, 'hianime')?.pinned, isFalse);
+      expect(store.get(fma, SourceId('hianime'))?.pinned, isFalse);
       // Demoted, not deleted — it is still a good remembered match.
-      expect(store.get(fma, 'hianime')?.showUrl, 'https://h/fma');
+      expect(store.get(fma, SourceId('hianime'))?.showUrl, 'https://h/fma');
     });
 
     test('a pin belongs to one title only', () async {
       await store.pin(fma, const SourceMatch(
-        sourceId: 'hianime', showUrl: 'https://h/fma', showId: 'h',
+        sourceId: SourceId('hianime'), showUrl: ShowUrl('https://h/fma'), showId: ShowId('h'),
         showTitle: 'FMA', pinned: false));
       expect(store.pinnedFor(other), isNull);
     });
 
     test('unpinAll hands the title back to the kind default', () async {
       await store.pin(fma, const SourceMatch(
-        sourceId: 'hianime', showUrl: 'https://h/fma', showId: 'h',
+        sourceId: SourceId('hianime'), showUrl: ShowUrl('https://h/fma'), showId: ShowId('h'),
         showTitle: 'FMA', pinned: false));
       await store.unpinAll(fma);
       expect(store.pinnedFor(fma), isNull);
-      expect(store.get(fma, 'hianime')?.showUrl, 'https://h/fma');
+      expect(store.get(fma, SourceId('hianime'))?.showUrl, 'https://h/fma');
     });
   });
 
   group('SourceMatcher.sourceForTitle', () {
     test('falls back to the kind default when nothing is pinned', () async {
-      await prefs.set(ZKind.anime, 'allanime');
+      await prefs.set(ZKind.anime, SourceId('allanime'));
       expect(matcher.sourceForTitle(fma), 'allanime');
     });
 
     test('the pinned source wins over the kind default', () async {
-      await prefs.set(ZKind.anime, 'allanime');
+      await prefs.set(ZKind.anime, SourceId('allanime'));
       await matcher.pinForTitle(fma, _hit('hianime', 'FMA'));
       expect(matcher.sourceForTitle(fma), 'hianime');
       // …and only for this title.
@@ -136,20 +137,20 @@ void main() {
     });
 
     test('resolve() plays the pinned source, not the default', () async {
-      await prefs.set(ZKind.anime, 'allanime');
+      await prefs.set(ZKind.anime, SourceId('allanime'));
       await matcher.pinForTitle(fma, _hit('hianime', 'FMA'));
       final m = await matcher.resolve(fma, title: 'FMA');
       expect(m?.sourceId, 'hianime');
     });
 
     test('saved() reads the pinned source too', () async {
-      await prefs.set(ZKind.anime, 'allanime');
+      await prefs.set(ZKind.anime, SourceId('allanime'));
       await matcher.pinForTitle(fma, _hit('hianime', 'FMA'));
       expect(matcher.saved(fma)?.sourceId, 'hianime');
     });
 
     test('clearTitlePin puts the title back on the default', () async {
-      await prefs.set(ZKind.anime, 'allanime');
+      await prefs.set(ZKind.anime, SourceId('allanime'));
       await matcher.pinForTitle(fma, _hit('hianime', 'FMA'));
       await matcher.clearTitlePin(fma);
       expect(matcher.sourceForTitle(fma), 'allanime');
@@ -160,10 +161,10 @@ void main() {
     test('clears the title pin AND moves the kind default', () async {
       // Both halves matter: without the first the pick is ignored on this very
       // title, without the second it is forgotten on every other one.
-      await prefs.set(ZKind.anime, 'allanime');
+      await prefs.set(ZKind.anime, SourceId('allanime'));
       await matcher.pinForTitle(fma, _hit('hianime', 'FMA'));
 
-      await matcher.chooseSource(fma, 'allanime');
+      await matcher.chooseSource(fma, SourceId('allanime'));
 
       expect(store.pinnedFor(fma), isNull);
       expect(prefs.get(ZKind.anime), 'allanime');
@@ -176,7 +177,7 @@ void main() {
       // This is the whole point: browsing a source and opening a show there is
       // a choice about that show. If this ever sets the kind default again,
       // one tap silently re-points every other title of the kind.
-      await prefs.set(ZKind.anime, 'allanime');
+      await prefs.set(ZKind.anime, SourceId('allanime'));
       await matcher.pinForTitle(fma, _hit('hianime', 'FMA'));
       expect(prefs.get(ZKind.anime), 'allanime');
     });
@@ -185,7 +186,7 @@ void main() {
       // Correcting one show's match used to re-point every other anime and
       // movie at that source — and since a kind default is honoured as-is,
       // that switched Auto Resolve off for all of them.
-      await prefs.set(ZKind.anime, 'allanime');
+      await prefs.set(ZKind.anime, SourceId('allanime'));
       await matcher.pinManual(fma, _hit('hianime', 'FMA'));
       expect(prefs.get(ZKind.anime), 'allanime');
       // This title still follows the correction, via its own pin.

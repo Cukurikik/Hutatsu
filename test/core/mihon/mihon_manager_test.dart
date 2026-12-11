@@ -4,13 +4,14 @@ import 'package:hutatsu/core/mihon/mihon_manager.dart';
 import 'package:hutatsu/core/mihon/mihon_provider.dart';
 import 'package:hutatsu/core/mihon/mihon_source_info.dart';
 import 'package:hutatsu/core/mihon/mihon_update.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
-MihonProvider _src(int id, String pkg, int code) => MihonProvider(
+MihonProvider _src(EntityNumericId id, String pkg, int code) => MihonProvider(
       info: MihonSourceInfo(
-        id: id,
+        id: EntityNumericId(id),
         name: 'S$id',
         lang: 'en',
-        baseUrl: '',
+        baseUrl: BaseUrl(''),
         pkg: pkg,
         nsfw: false,
         version: '0.0.$code',
@@ -27,14 +28,14 @@ MihonUpdate _upd(String pkg, int from, int to) => MihonUpdate(
       entry: AniyomiRepoEntry(
         name: pkg, pkg: pkg, apk: '$pkg.apk', lang: 'en',
         version: '0.0.$to', code: to, nsfw: false, sources: const [],
-        repoBaseUrl: 'https://r/x',
+        repoBaseUrl: RepoUrl('https://r/x'),
       ),
     );
 
 void main() {
   test('idFor namespaces with mihon: not ani:', () {
-    expect(MihonManager.idFor(42), 'mihon:42');
-    expect(MihonManager.idFor(42), isNot('ani:42'));
+    expect(MihonManager.idFor(SourceNumericId(42)), 'mihon:42');
+    expect(MihonManager.idFor(SourceNumericId(42)), isNot('ani:42'));
   });
 
   test('register keys sources under mihon:<id> and notifies listeners', () {
@@ -42,13 +43,13 @@ void main() {
     var notifications = 0;
     m.addListener(() => notifications++);
 
-    m.register(_src(7, 'com.test.manga', 3));
+    m.register(_src(EntityNumericId(7), 'com.test.manga', 3));
 
     expect(notifications, 1);
     expect(m.all, hasLength(1));
-    expect(m.get('mihon:7')!.pkg, 'com.test.manga');
-    expect(m.get('7'), isNull);
-    expect(m.get('ani:7'), isNull);
+    expect(m.get(SourceId('mihon:7'))!.pkg, 'com.test.manga');
+    expect(m.get(SourceId('7')), isNull);
+    expect(m.get(SourceId('ani:7')), isNull);
   });
 
   test('registerAll replaces same-id entries and only notifies when non-empty', () {
@@ -59,19 +60,19 @@ void main() {
     m.registerAll([]);
     expect(notifications, 0, reason: 'empty batch must not notify');
 
-    m.registerAll([_src(1, 'a', 1), _src(2, 'a', 1)]);
+    m.registerAll([_src(EntityNumericId(1), 'a', 1), _src(EntityNumericId(2), 'a', 1)]);
     expect(notifications, 1);
     expect(m.all, hasLength(2));
 
     // Re-registering the same id replaces rather than duplicates.
-    m.registerAll([_src(1, 'a', 2)]);
+    m.registerAll([_src(EntityNumericId(1), 'a', 2)]);
     expect(m.all, hasLength(2));
-    expect(m.get('mihon:1')!.versionCode, 2);
+    expect(m.get(SourceId('mihon:1'))!.versionCode, 2);
   });
 
   test('removeWhere drops matching sources and notifies once', () {
     final m = MihonManager()
-      ..registerAll([_src(1, 'a', 1), _src(2, 'b', 1), _src(3, 'b', 1)]);
+      ..registerAll([_src(EntityNumericId(1), 'a', 1), _src(EntityNumericId(2), 'b', 1), _src(EntityNumericId(3), 'b', 1)]);
     var notifications = 0;
     m.addListener(() => notifications++);
 
@@ -82,7 +83,7 @@ void main() {
   });
 
   test('removeWhere with no match does not notify', () {
-    final m = MihonManager()..registerAll([_src(1, 'a', 1)]);
+    final m = MihonManager()..registerAll([_src(EntityNumericId(1), 'a', 1)]);
     var notifications = 0;
     m.addListener(() => notifications++);
 
@@ -94,19 +95,19 @@ void main() {
 
   test('installedCodes maps pkg -> versionCode from registered sources', () {
     final m = MihonManager()
-      ..register(_src(1, 'a', 20))
-      ..register(_src(2, 'a', 20)) // same pkg, second source
-      ..register(_src(3, 'b', 5));
+      ..register(_src(EntityNumericId(1), 'a', 20))
+      ..register(_src(EntityNumericId(2), 'a', 20)) // same pkg, second source
+      ..register(_src(EntityNumericId(3), 'b', 5));
     expect(m.installedCodes, {'a': 20, 'b': 5});
   });
 
   test('checkRepoUpdates stores results, updateFor + updateCount reflect them',
       () async {
-    final m = MihonManager()..register(_src(1, 'a', 20));
+    final m = MihonManager()..register(_src(EntityNumericId(1), 'a', 20));
     m.checkerOverride = (url, codes) async => [_upd('a', 20, 21)];
-    final list = await m.checkRepoUpdates('https://r/x');
+    final list = await m.checkRepoUpdates(WebUrl('https://r/x'));
     expect(list.single.pkg, 'a');
-    expect(m.updatesFor('https://r/x').single.availableCode, 21);
+    expect(m.updatesFor(WebUrl('https://r/x')).single.availableCode, 21);
     expect(m.updateFor('a')!.availableVersion, '0.0.21');
     expect(m.updateFor('nope'), isNull);
     expect(m.updateCount, 1);
@@ -115,9 +116,9 @@ void main() {
   test('empty result clears any prior updates for that url', () async {
     final m = MihonManager();
     m.checkerOverride = (url, codes) async => [_upd('a', 20, 21)];
-    await m.checkRepoUpdates('https://r/x');
+    await m.checkRepoUpdates(WebUrl('https://r/x'));
     m.checkerOverride = (url, codes) async => const [];
-    await m.checkRepoUpdates('https://r/x');
+    await m.checkRepoUpdates(WebUrl('https://r/x'));
     expect(m.updateCount, 0);
   });
 
@@ -125,7 +126,7 @@ void main() {
       () async {
     final m = MihonManager();
     m.checkerOverride = (url, codes) async => throw Exception('boom');
-    final result = await m.checkRepoUpdates('https://r/x');
+    final result = await m.checkRepoUpdates(WebUrl('https://r/x'));
     expect(result, isEmpty);
     expect(m.updateCount, 0);
   });
@@ -133,7 +134,7 @@ void main() {
   test('clearUpdatesForPkg removes just that package', () async {
     final m = MihonManager();
     m.checkerOverride = (url, codes) async => [_upd('a', 1, 2), _upd('b', 1, 2)];
-    await m.checkRepoUpdates('https://r/x');
+    await m.checkRepoUpdates(WebUrl('https://r/x'));
     m.clearUpdatesForPkg('a');
     expect(m.updateFor('a'), isNull);
     expect(m.updateFor('b'), isNotNull);
@@ -147,10 +148,10 @@ void main() {
       calls++;
       return const [];
     };
-    await m.checkAllUpdates(['https://r/x']);
-    await m.checkAllUpdates(['https://r/x']); // within TTL -> skipped
+    await m.checkAllUpdates([RepoUrl('https://r/x')]);
+    await m.checkAllUpdates([RepoUrl('https://r/x')]); // within TTL -> skipped
     expect(calls, 1);
-    await m.checkAllUpdates(['https://r/x'], force: true);
+    await m.checkAllUpdates([RepoUrl('https://r/x')], force: true);
     expect(calls, 2);
   });
 }

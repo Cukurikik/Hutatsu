@@ -10,12 +10,13 @@ import 'package:hutatsu/core/provider/provider_manager.dart';
 import 'package:hutatsu/core/provider/provider_registry.dart';
 import 'package:hutatsu/core/repository/provider_settings_repository.dart';
 import 'package:hutatsu/features/sources/source_settings_screen.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 class _StubDownloader implements ProviderJsFetcher {
   @override
   Future<CachedProvider> fetch({
     required String name,
-    required String url,
+    required WebUrl url,
     bool force = false,
   }) =>
       throw UnimplementedError('must not fetch for a cs: source');
@@ -57,7 +58,7 @@ void main() {
     // settings" — it should fall through to the native/no-settings state.
     await tester.pumpWidget(
       const MaterialApp(
-        home: SourceSettingsScreen(sourceId: 'cs:Missing', repoUrl: ''),
+        home: SourceSettingsScreen(sourceId: SourceId('cs:Missing'), repoUrl: RepoUrl('')),
       ),
     );
     await tester.pumpAndSettle();

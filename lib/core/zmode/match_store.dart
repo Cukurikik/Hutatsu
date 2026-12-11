@@ -2,6 +2,7 @@ import 'package:hive/hive.dart';
 
 import '../hive/safe_box.dart';
 import 'zmode_ids.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Which source show a metadata title plays through.
 class SourceMatch {
@@ -13,9 +14,9 @@ class SourceMatch {
     required this.pinned,
   });
 
-  final String sourceId;
-  final String showUrl;
-  final String showId;
+  final SourceId sourceId;
+  final ShowUrl showUrl;
+  final ShowId showId;
   final String showTitle;
 
   /// Set by the user through "Wrong title?". A pinned match is never replaced
@@ -35,9 +36,9 @@ class SourceMatch {
     final sourceId = m['sourceId'], showUrl = m['showUrl'];
     if (sourceId is! String || showUrl is! String) return null;
     return SourceMatch(
-      sourceId: sourceId,
-      showUrl: showUrl,
-      showId: m['showId'] is String ? m['showId'] as String : '',
+      sourceId: SourceId(sourceId),
+      showUrl: ShowUrl(showUrl),
+      showId: ShowId(m['showId'] is String ? m['showId'] as String : ''),
       showTitle: m['showTitle'] is String ? m['showTitle'] as String : '',
       pinned: m['pinned'] == true,
     );
@@ -71,9 +72,9 @@ class MatchStore {
   static Future<MatchStore> open() async =>
       MatchStore._(await openBoxSafely<Map>(boxName));
 
-  String _key(ZCanonical c, String sourceId) => '${c.key}@$sourceId';
+  String _key(ZCanonical c, SourceId sourceId) => '${c.key}@$sourceId';
 
-  SourceMatch? get(ZCanonical c, String sourceId) =>
+  SourceMatch? get(ZCanonical c, SourceId sourceId) =>
       SourceMatch.fromMap(_box.get(_key(c, sourceId)));
 
   /// A guess for [m.sourceId]. Does nothing if that source is already pinned
@@ -114,7 +115,7 @@ class MatchStore {
     final prefix = '${c.key}@';
     for (final k in _box.keys.toList()) {
       if (k is! String || !k.startsWith(prefix)) continue;
-      if (except != null && k == _key(c, except)) continue;
+      if (except != null && k == _key(c, SourceId(except))) continue;
       final m = SourceMatch.fromMap(_box.get(k));
       if (m == null || !m.pinned) continue;
       await _box.put(k, {...m.toMap(), 'pinned': false});
@@ -165,7 +166,7 @@ class MatchStore {
     return played ?? any;
   }
 
-  Future<void> forget(ZCanonical c, String sourceId) =>
+  Future<void> forget(ZCanonical c, SourceId sourceId) =>
       _box.delete(_key(c, sourceId));
 
   static const String _lastPrefix = 'last:';
@@ -181,7 +182,7 @@ class MatchStore {
   Future<void> clearLastPlayed(ZCanonical c) => _box.delete(_lastKey(c));
 
   /// Remember which source served this title on the last successful play.
-  Future<void> rememberLastPlayed(ZCanonical c, String sourceId) => _box.put(
+  Future<void> rememberLastPlayed(ZCanonical c, SourceId sourceId) => _box.put(
     _lastKey(c),
     {'sourceId': sourceId, 'at': DateTime.now().millisecondsSinceEpoch},
   );

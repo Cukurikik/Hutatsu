@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
 import 'package:hutatsu/core/hive/safe_box.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// A stand-in for a type an OLD build persisted via a registered adapter
 /// (typeId 116). The current build no longer registers it — so reopening a box
@@ -13,7 +14,7 @@ class _Legacy {}
 
 class _Id116Adapter extends TypeAdapter<_Legacy> {
   @override
-  final int typeId = 116;
+  final EntityNumericId typeId = EntityNumericId(116);
   @override
   _Legacy read(BinaryReader reader) => _Legacy();
   @override

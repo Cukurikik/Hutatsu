@@ -22,6 +22,7 @@ import 'package:hutatsu/features/detail/cubit/wrong_title_cubit.dart';
 import 'package:hutatsu/features/home/cubit/home_cubit.dart';
 import 'package:hutatsu/features/home/cubit/tracker_list_cubit.dart';
 import 'package:hutatsu/features/search/cubit/browse_source_cubit.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 // Ronde 23: the four migrated states are sealed phase hierarchies. These
 // tests pin the phase SEQUENCE each cubit walks — the same transitions
@@ -31,11 +32,11 @@ import 'package:hutatsu/features/search/cubit/browse_source_cubit.dart';
 // the previous results under the spinner.
 
 MediaItem _item(String title) => MediaItem(
-  id: title,
+  id: EntityId(title),
   title: title,
-  url: 'https://x/$title',
+  url: WebUrl('https://x/$title'),
   type: ProviderType.anime,
-  sourceId: 'ani:1',
+  sourceId: SourceId('ani:1'),
 );
 
 HomeSection _section(String title) =>
@@ -49,12 +50,12 @@ class _CatalogueRepo implements CatalogueRepository {
   bool pageThrows = false;
 
   @override
-  String get sourceId => 'ani:1';
+  SourceId get sourceId => SourceId('ani:1');
 
   @override
   Future<List<HomeSection>> home({
     String category = 'sub',
-    String? sourceId,
+    SourceId? sourceId,
   }) async {
     if (homeThrows) throw StateError('boom');
     final gate = homeGate;
@@ -66,7 +67,7 @@ class _CatalogueRepo implements CatalogueRepository {
   Future<List<MediaItem>> search(
     String query, {
     String category = 'sub',
-    String? sourceId,
+    SourceId? sourceId,
   }) async {
     if (searchThrows) throw StateError('boom');
     final gate = searchGate;
@@ -78,7 +79,7 @@ class _CatalogueRepo implements CatalogueRepository {
   Future<({List<MediaItem> items, SourceOutcome outcome})> searchStatus(
     String query, {
     String category = 'sub',
-    String? sourceId,
+    SourceId? sourceId,
     String? filtersJson,
     bool cache = false,
     int page = 1,
@@ -123,20 +124,20 @@ class _SourceRepo implements SourceRepository {
   Completer<List<MediaItem>>? gate;
 
   @override
-  Future<bool> ensureSourceLoaded(String sourceId) async => true;
+  Future<bool> ensureSourceLoaded(SourceId sourceId) async => true;
   @override
-  List<({String id, String name})> get pickableSources => const [
-    (id: 'allanime', name: 'AllAnime'),
+  List<({EntityId id, String name})> get pickableSources => const [
+    (id: EntityId('allanime'), name: 'AllAnime'),
   ];
   @override
-  String baseUrlFor(String id) => 'https://example.test';
+  String baseUrlFor(SourceId id) => 'https://example.test';
   @override
-  bool hasSource(String sourceId) => true;
+  bool hasSource(SourceId sourceId) => true;
   @override
   Future<List<MediaItem>> search(
     String q, {
     String category = 'sub',
-    String? sourceId,
+    SourceId? sourceId,
   }) async {
     final g = gate;
     if (g != null) return g.future;
@@ -214,7 +215,7 @@ void main() {
     test('loading -> catalogue -> searching -> results -> catalogue',
         () async {
       final repo = _CatalogueRepo();
-      final cubit = BrowseSourceCubit(repo: repo, sourceId: 'ani:1');
+      final cubit = BrowseSourceCubit(repo: repo, sourceId: SourceId('ani:1'));
       addTearDown(cubit.close);
       expect(cubit.state, isA<BrowseSourceLoading>());
 
@@ -244,7 +245,7 @@ void main() {
 
     test('catalogue and search failures are distinct phases', () async {
       final repo = _CatalogueRepo()..homeThrows = true;
-      final cubit = BrowseSourceCubit(repo: repo, sourceId: 'ani:1');
+      final cubit = BrowseSourceCubit(repo: repo, sourceId: SourceId('ani:1'));
       addTearDown(cubit.close);
       await cubit.load();
       expect(cubit.state, isA<BrowseSourceFailed>());
@@ -260,7 +261,7 @@ void main() {
 
     test('a failed page keeps the results phase', () async {
       final repo = _CatalogueRepo();
-      final cubit = BrowseSourceCubit(repo: repo, sourceId: 'ani:1');
+      final cubit = BrowseSourceCubit(repo: repo, sourceId: SourceId('ani:1'));
       addTearDown(cubit.close);
       await cubit.load();
       await cubit.search('found');
@@ -310,10 +311,10 @@ void main() {
         sources: src,
         store: store,
         prefs: prefs,
-        candidates: (_) => [(id: 'allanime', name: 'AllAnime')],
+        candidates: (_) => [(id: EntityId('allanime'), name: 'AllAnime')],
       ),
-      canonical: const ZCanonical(ZKind.anime, 'mal:5114'),
-      sourceId: 'allanime',
+      canonical: const ZCanonical(ZKind.anime, EntityId('mal:5114')),
+      sourceId: SourceId('allanime'),
     );
 
     test('initial -> searching -> results, searching keeps prior hits',

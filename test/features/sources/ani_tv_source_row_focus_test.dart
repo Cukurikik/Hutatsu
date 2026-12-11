@@ -12,13 +12,14 @@ import 'package:hutatsu/core/aniyomi/aniyomi_source_info.dart';
 import 'package:hutatsu/core/state/active_source_cubit.dart';
 import 'package:hutatsu/core/tv/tv_list_focusable.dart';
 import 'package:hutatsu/features/sources/aniyomi_sources_screen.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 AniyomiProvider _prov() => AniyomiProvider(
   info: const AniyomiSourceInfo(
-    id: 1,
+    id: EntityNumericId(1),
     name: 'Anikoto',
     lang: 'en',
-    baseUrl: '',
+    baseUrl: BaseUrl(''),
     pkg: 'p.anikoto',
     nsfw: false,
     version: '1.0',
@@ -37,7 +38,7 @@ void main() {
   testWidgets('the gear is its own focusable, not nested in the row',
       (t) async {
     await t.pumpWidget(host(
-      debugAniTvSourceRow(source: _prov(), activeId: 'ani:1'),
+      debugAniTvSourceRow(source: _prov(), activeId: EntityId('ani:1')),
     ));
     await t.pump();
 
@@ -68,7 +69,7 @@ void main() {
 
   testWidgets('a source with no settings shows only the row', (t) async {
     await t.pumpWidget(host(
-      debugAniTvSourceRow(source: _prov(), activeId: 'ani:1', hasSettings: false),
+      debugAniTvSourceRow(source: _prov(), activeId: EntityId('ani:1'), hasSettings: false),
     ));
     await t.pump();
 

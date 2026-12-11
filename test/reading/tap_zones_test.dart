@@ -1,6 +1,7 @@
 import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/reading/tap_zones.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 const topLeft = Offset(0.1, 0.1);
 const centre = Offset(0.5, 0.5);
@@ -8,7 +9,7 @@ const bottomRight = Offset(0.9, 0.9);
 
 void main() {
   group('paged defaults match how the reader always behaved', () {
-    final l = TapZoneLayout.defaultFor(TapZoneLayout.paged);
+    final l = TapZoneLayout.defaultFor(EntityId(TapZoneLayout.paged));
 
     test('left goes back, right goes forward, middle opens the controls', () {
       expect(l.actionAt(topLeft), ReaderAction.prevPage);
@@ -26,7 +27,7 @@ void main() {
 
   test('webtoon scrolls instead of paging', () {
     // A long strip has no pages to turn — tapping used to do nothing here.
-    final l = TapZoneLayout.defaultFor(TapZoneLayout.webtoon);
+    final l = TapZoneLayout.defaultFor(EntityId(TapZoneLayout.webtoon));
     expect(l.actionAt(const Offset(0.5, 0.1)), ReaderAction.scrollUp);
     expect(l.actionAt(centre), ReaderAction.toggleMenu);
     expect(l.actionAt(const Offset(0.5, 0.9)), ReaderAction.scrollDown);
@@ -57,11 +58,11 @@ void main() {
   group('persistence', () {
     test('a customised layout round-trips', () {
       final custom = TapZoneLayout.defaultFor(
-        TapZoneLayout.paged,
+        EntityId(TapZoneLayout.paged),
       ).withZoneAction(0, ReaderAction.prevChapter);
       final back = TapZoneLayout.fromJsonString(
         custom.toJsonString(),
-        TapZoneLayout.paged,
+        EntityId(TapZoneLayout.paged),
       );
       expect(back.actionAt(topLeft), ReaderAction.prevChapter);
       expect(back.actionAt(bottomRight), ReaderAction.nextPage);
@@ -70,7 +71,7 @@ void main() {
     test('corrupt or empty saved data falls back to the default', () {
       // A broken layout would otherwise leave a screen where nothing responds.
       for (final bad in [null, '', 'not json', '{}', '{"zones":[]}']) {
-        final l = TapZoneLayout.fromJsonString(bad, TapZoneLayout.paged);
+        final l = TapZoneLayout.fromJsonString(bad, EntityId(TapZoneLayout.paged));
         expect(l.actionAt(topLeft), ReaderAction.prevPage, reason: '$bad');
       }
     });
@@ -99,7 +100,7 @@ void main() {
 
   test('overlapping zones resolve to the one on top', () {
     final l = TapZoneLayout(
-      id: 'x',
+      id: EntityId('x'),
       name: 'x',
       zones: const [
         TapZone(bounds: Rect.fromLTRB(0, 0, 1, 1), action: ReaderAction.none),

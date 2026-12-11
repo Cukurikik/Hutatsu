@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/download/webvtt_merge.dart';
 import 'package:hutatsu/core/playback/hls.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// A downloaded episode came back with no subtitles even when the stream had
 /// them: nothing read `#EXT-X-MEDIA:TYPE=SUBTITLES`, and MediaMuxer cannot
@@ -18,7 +19,7 @@ v/720.m3u8
 ''';
 
     test('finds every subtitle rendition and resolves relative urls', () {
-      final subs = parseHlsSubtitles(master, 'https://cdn.test/x/master.m3u8');
+      final subs = parseHlsSubtitles(master, MediaUrl('https://cdn.test/x/master.m3u8'));
 
       expect(subs, hasLength(2));
       expect(subs[0].url, 'https://cdn.test/x/s/en.m3u8');
@@ -30,13 +31,13 @@ v/720.m3u8
     });
 
     test('ignores audio renditions and video variants', () {
-      final subs = parseHlsSubtitles(master, 'https://cdn.test/x/master.m3u8');
+      final subs = parseHlsSubtitles(master, MediaUrl('https://cdn.test/x/master.m3u8'));
       expect(subs.map((s) => s.lang), ['en', 'ar']);
     });
 
     test('a media playlist has none', () {
       expect(
-        parseHlsSubtitles('#EXTM3U\n#EXTINF:6,\na.ts\n', 'https://x/m.m3u8'),
+        parseHlsSubtitles('#EXTM3U\n#EXTINF:6,\na.ts\n', MediaUrl('https://x/m.m3u8')),
         isEmpty,
       );
     });
@@ -44,13 +45,13 @@ v/720.m3u8
     test('a rendition with no URI is skipped, not half-reported', () {
       const noUri =
           '#EXT-X-MEDIA:TYPE=SUBTITLES,NAME="Broken",LANGUAGE="fr"\n';
-      expect(parseHlsSubtitles(noUri, 'https://x/m.m3u8'), isEmpty);
+      expect(parseHlsSubtitles(noUri, MediaUrl('https://x/m.m3u8')), isEmpty);
     });
 
     test('falls back to the language when a rendition has no name', () {
       const noName =
           '#EXT-X-MEDIA:TYPE=SUBTITLES,LANGUAGE="es",URI="s/es.m3u8"\n';
-      final subs = parseHlsSubtitles(noName, 'https://x/m.m3u8');
+      final subs = parseHlsSubtitles(noName, MediaUrl('https://x/m.m3u8'));
       expect(subs.single.label, 'es');
     });
   });

@@ -11,6 +11,7 @@ import '../models/home_section.dart';
 import '../models/media_item.dart';
 import '../tracker/relay/tracker_relay_crypto.dart';
 import 'stremio_manager.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// An encrypted last-good preview; fresh catalogue requests always run alongside it.
 ///
@@ -77,7 +78,7 @@ class StremioHomeCache {
     return Directory('${support.path}/stremio_home_cache');
   }();
 
-  Future<File> _file(String id) async =>
+  Future<File> _file(EntityId id) async =>
       File('${(await _folder()).path}/$id.bin');
 
   /// The old box is dead weight now; drop it once (a cache, so nothing to save).
@@ -93,13 +94,13 @@ class StremioHomeCache {
     try {
       unawaited(_dropLegacyBox());
       final id = _digest(scope);
-      final file = await _file(id);
+      final file = await _file(EntityId(id));
       if (!await file.exists()) return null;
       final data = await file.readAsString();
       if (data.length > _maxBytes * 2) return null;
       final key = await _key();
       final now = _clock().millisecondsSinceEpoch;
-      return await Isolate.run(() => _decode(data, key, id, now));
+      return await Isolate.run(() => _decode(data, key, EntityId(id), now));
     } catch (_) {
       return null;
     }
@@ -108,7 +109,7 @@ class StremioHomeCache {
   static List<HomeSection>? _decode(
     String data,
     String key,
-    String id,
+    EntityId id,
     int now,
   ) {
     final snapshot = jsonDecode(TrackerRelayCrypto.decrypt(data, key)) as Map;
@@ -128,17 +129,17 @@ class StremioHomeCache {
               MediaItem.fromJson(
                 Map<String, dynamic>.from(rawItem as Map),
               ).copyWith(
-                titleLogo: rawItem['titleLogo'] as String?,
+                titleLogo: ImageUrl.fromNullable(rawItem['titleLogo'] as String?),
                 posterShape: rawItem['posterShape'] as String?,
-                landscapePoster: rawItem['landscapePoster'] as String?,
+                landscapePoster: ImageUrl.fromNullable(rawItem['landscapePoster'] as String?),
               ),
           ],
           more: rawSection['more'] == null
               ? null
               : BrowseMore(
-                  sourceId: rawSection['more']['sourceId'] as String,
+                  sourceId: SourceId(rawSection['more']['sourceId'] as String),
                   kind: rawSection['more']['kind'] as String,
-                  categoryId: rawSection['more']['categoryId'] as String?,
+                  categoryId: CategoryId.fromNullable(rawSection['more']['categoryId'] as String?),
                 ),
         ),
     ];
@@ -151,14 +152,14 @@ class StremioHomeCache {
     try {
       unawaited(_dropLegacyBox());
       final id = _digest(scope);
-      final file = await _file(id);
+      final file = await _file(EntityId(id));
       if (sections.isEmpty) {
         if (await file.exists()) await file.delete();
         return;
       }
       final at = _clock().millisecondsSinceEpoch;
       final key = await _key();
-      final data = await Isolate.run(() => _encode(sections, id, at, key));
+      final data = await Isolate.run(() => _encode(sections, EntityId(id), at, key));
       if (data == null) return;
       await (await _folder()).create(recursive: true);
       // Write beside, then rename: a crash mid-write can't leave a torn file.
@@ -188,7 +189,7 @@ class StremioHomeCache {
 
   static String? _encode(
     List<HomeSection> sections,
-    String id,
+    EntityId id,
     int at,
     String key,
   ) {

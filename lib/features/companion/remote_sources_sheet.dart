@@ -4,10 +4,11 @@ import 'package:flutter/services.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import 'remote_picker_sheet.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// One card of the TV Sources page as the phone sees it.
 typedef RemoteSourceEntry = ({
-  String id,
+  EntityId id,
   String name,
   String subtitle,
   String kind,
@@ -23,7 +24,7 @@ List<RemoteSourceEntry>? remoteSourceEntries(Map<String, dynamic> state) {
     for (final e in source['entries'] as List)
       if (e is Map && e['id'] is String && e['name'] is String)
         (
-          id: e['id'] as String,
+          id: EntityId(e['id'] as String),
           name: e['name'] as String,
           subtitle: e['subtitle'] is String ? e['subtitle'] as String : '',
           kind: e['kind'] is String ? e['kind'] as String : '',
@@ -67,14 +68,14 @@ class RemoteSourcesSheet extends StatefulWidget {
   final Set<String> initialOn;
 
   /// Sends the ids turned on to the TV.
-  final Future<Map<String, dynamic>> Function(Set<String> ids) send;
+  final Future<Map<String, dynamic>> Function(Set<EntityId> ids) send;
 
   /// Opens the sheet.
   static Future<void> show(
     BuildContext context, {
     required List<RemoteSourceEntry> entries,
     required Set<String> initialOn,
-    required Future<Map<String, dynamic>> Function(Set<String> ids) send,
+    required Future<Map<String, dynamic>> Function(Set<EntityId> ids) send,
   }) => showModalBottomSheet<void>(
     context: context,
     backgroundColor: RemotePickerSheet.background,
@@ -128,7 +129,7 @@ class _RemoteSourcesSheetState extends State<RemoteSourcesSheet> {
   }
 
   /// Turns [id] on or off.
-  void _toggle(String id) {
+  void _toggle(EntityId id) {
     HapticFeedback.selectionClick();
     setState(() {
       if (!_on.remove(id)) _on.add(id);
@@ -158,7 +159,7 @@ class _RemoteSourcesSheetState extends State<RemoteSourcesSheet> {
       _sending = true;
       _error = null;
     });
-    final reply = await widget.send({..._on});
+    final reply = await widget.send({...(_on).map(EntityId.new)});
     if (!mounted) return;
     // The remote answers {} when the TV refused or did not answer.
     if (reply.isEmpty) {

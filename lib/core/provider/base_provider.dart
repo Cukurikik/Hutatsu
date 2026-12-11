@@ -4,6 +4,7 @@ import '../models/media_detail.dart';
 import '../models/media_item.dart';
 import '../models/provider_info.dart';
 import '../models/video_source.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Dart-side mirror of the JS provider contract. Every JS provider in
 /// `providers/*.js` exports these globals:
@@ -14,7 +15,7 @@ import '../models/video_source.dart';
 ///   - getEpisodes(url, opts)
 ///   - getVideoSources(episodeUrl)   // returns playable streams
 abstract class BaseProvider {
-  String get sourceId;
+  SourceId get sourceId;
 
   /// Human-friendly label for the source picker / labelling. Falls back to
   /// [sourceId] when a provider has no nicer name.
@@ -43,10 +44,10 @@ abstract class BaseProvider {
   });
 
   /// [category] is 'sub' or 'dub' — controls which episode list is fetched.
-  Future<MediaDetail> getDetail(String url, {String category = 'sub'});
+  Future<MediaDetail> getDetail(WebUrl url, {String category = 'sub'});
 
   /// [category] is 'sub' or 'dub'.
-  Future<List<Episode>> getEpisodes(String url, {String category = 'sub'});
+  Future<List<Episode>> getEpisodes(WebUrl url, {String category = 'sub'});
 
   /// The video leaf — returns one or more playable [VideoSource]s for an
   /// episode (the UI filters by kind/quality/lang).
@@ -55,7 +56,7 @@ abstract class BaseProvider {
   /// playable link(s) are ready instead of waiting for every mirror — trims the
   /// "tap → playing" delay. Downloads leave it false to get all servers.
   Future<List<VideoSource>> getVideoSources(
-    String episodeUrl, {
+    EpisodeUrl episodeUrl, {
     bool fast = false,
   });
 }

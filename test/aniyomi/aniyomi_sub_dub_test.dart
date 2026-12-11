@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/aniyomi/aniyomi_mapping.dart';
 import 'package:hutatsu/core/playback/source_selection.dart';
 import 'package:hutatsu/core/models/video_source.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Aniyomi has no sub/dub parameter — `getVideoList(episode)` takes an episode
 /// and nothing else. A source carrying both cuts says so in each video's OWN
@@ -116,15 +117,15 @@ void main() {
       for (final k in availableKinds(sources)) ...sourcesForKind(sources, k),
     ];
 
-    VideoSource src(String url, AudioKind k) =>
-        VideoSource(url: url, kind: k, quality: '1080p');
+    VideoSource src(WebUrl url, AudioKind k) =>
+        VideoSource(url: WebUrl(url), kind: k, quality: '1080p');
 
     test('a mixed sub/dub list loses nothing', () {
       final all = [
-        src('a', AudioKind.sub),
-        src('b', AudioKind.dub),
-        src('c', AudioKind.sub),
-        src('d', AudioKind.dub),
+        src(WebUrl('a'), AudioKind.sub),
+        src(WebUrl('b'), AudioKind.dub),
+        src(WebUrl('c'), AudioKind.sub),
+        src(WebUrl('d'), AudioKind.dub),
       ];
       expect(asRendered(all).toSet(), all.toSet());
       expect(asRendered(all), hasLength(all.length));
@@ -132,8 +133,8 @@ void main() {
 
     test('an all-unknown list — the untouched-source case — loses nothing', () {
       final all = [
-        src('a', AudioKind.unknown),
-        src('b', AudioKind.unknown),
+        src(WebUrl('a'), AudioKind.unknown),
+        src(WebUrl('b'), AudioKind.unknown),
       ];
       expect(asRendered(all), all);
     });
@@ -144,9 +145,9 @@ void main() {
         for (var j = 0; j < kinds.length; j++) {
           for (var k = 0; k < kinds.length; k++) {
             final all = [
-              src('a', kinds[i]),
-              src('b', kinds[j]),
-              src('c', kinds[k]),
+              src(WebUrl('a'), kinds[i]),
+              src(WebUrl('b'), kinds[j]),
+              src(WebUrl('c'), kinds[k]),
             ];
             expect(
               asRendered(all).toSet(),
@@ -164,9 +165,9 @@ void main() {
     // depends on — that a mixed list really does hand back the wrong cut when
     // nobody says which one is wanted.
     final mixed = [
-      const VideoSource(url: 'sub-1080', kind: AudioKind.sub, quality: '1080p'),
-      const VideoSource(url: 'dub-1080', kind: AudioKind.dub, quality: '1080p'),
-      const VideoSource(url: 'dub-720', kind: AudioKind.dub, quality: '720p'),
+      const VideoSource(url: WebUrl('sub-1080'), kind: AudioKind.sub, quality: '1080p'),
+      const VideoSource(url: WebUrl('dub-1080'), kind: AudioKind.dub, quality: '1080p'),
+      const VideoSource(url: WebUrl('dub-720'), kind: AudioKind.dub, quality: '720p'),
     ];
 
     test('asking for dub gets dub', () {
@@ -183,8 +184,8 @@ void main() {
       // Every Aniyomi source that never mentions a dub stays `unknown`, so
       // neither kind matches and the whole pool is used, exactly as before.
       final unknownOnly = [
-        const VideoSource(url: 'a', kind: AudioKind.unknown, quality: '1080p'),
-        const VideoSource(url: 'b', kind: AudioKind.unknown, quality: '720p'),
+        const VideoSource(url: WebUrl('a'), kind: AudioKind.unknown, quality: '1080p'),
+        const VideoSource(url: WebUrl('b'), kind: AudioKind.unknown, quality: '720p'),
       ];
       expect(pickDefault(unknownOnly, prefer: AudioKind.dub)!.url, 'a');
       expect(pickDefault(unknownOnly, prefer: AudioKind.sub)!.url, 'a');
@@ -199,8 +200,8 @@ void main() {
 void _noToggleNarrowing() {
   group('no toggle means no narrowing', () {
     final mixed = [
-      const VideoSource(url: 'sub-480', quality: '480p', kind: AudioKind.sub),
-      const VideoSource(url: 'dub-1080', quality: '1080p', kind: AudioKind.dub),
+      const VideoSource(url: WebUrl('sub-480'), quality: '480p', kind: AudioKind.sub),
+      const VideoSource(url: WebUrl('dub-1080'), quality: '1080p', kind: AudioKind.dub),
     ];
 
     test('the whole list is in play when nothing narrows it', () {
@@ -218,8 +219,8 @@ void _noToggleNarrowing() {
 
     test('an unlabelled list is unaffected either way', () {
       final plain = [
-        const VideoSource(url: 'a', quality: '720p'),
-        const VideoSource(url: 'b', quality: '1080p'),
+        const VideoSource(url: WebUrl('a'), quality: '720p'),
+        const VideoSource(url: WebUrl('b'), quality: '1080p'),
       ];
       expect(pickDefault(plain, prefer: AudioKind.unknown)?.url, 'b');
       expect(pickDefault(plain, prefer: AudioKind.sub)?.url, 'b');

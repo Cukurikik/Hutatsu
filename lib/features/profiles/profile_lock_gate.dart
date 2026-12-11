@@ -11,6 +11,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../l10n/l10n.dart';
 import 'package:hutatsu/core/routing/app_routes.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Reuses authentication only for the active profile. Switching back to a
 /// locked profile requires biometric/PIN verification again.
@@ -25,7 +26,7 @@ Future<bool> ensureProfileUnlocked(
   // Widget tests build screens with a minimal DI set — no store, no lock.
   if (store == null) return true;
   try {
-    if (!await store.isLocked(profile.id)) return true;
+    if (!await store.isLocked(ProfileId(profile.id))) return true;
   } catch (error) {
     if (context.mounted) {
       if (error is ProfileLockException && error.code == 'sign_in_required') {
@@ -40,7 +41,7 @@ Future<bool> ensureProfileUnlocked(
     }
     return false;
   }
-  if (store.isUnlocked(profile.id) &&
+  if (store.isUnlocked(ProfileId(profile.id)) &&
       sl.isRegistered<ViewerProfileStore>() &&
       sl<ViewerProfileStore>().activeId == profile.id) {
     return true;
@@ -61,7 +62,7 @@ String _lockErrorText(BuildContext context, Object error) =>
 Future<void> _showRecoveryCode(
   BuildContext context,
   ProfileLockStore locks,
-  String profileId,
+  ProfileId profileId,
 ) async {
   if (!context.mounted) return;
   final code = locks.takeRecoveryCode(profileId);
@@ -104,7 +105,7 @@ Future<void> _showRecoveryCode(
 /// afterwards, null when the user backed out without changing anything.
 Future<bool?> manageProfilePin(
   BuildContext context, {
-  required String profileId,
+  required ProfileId profileId,
   required String profileName,
   ProfileLockStore? locks,
   bool openChange = false,
@@ -450,7 +451,7 @@ class _PinUnlockSheetState extends State<_PinUnlockSheet> {
 
   Future<void> _loadPinLength() async {
     try {
-      final length = await widget.locks.pinLength(widget.profile.id);
+      final length = await widget.locks.pinLength(ProfileId(widget.profile.id));
       if (mounted && _pin.text.isEmpty) setState(() => _knownLength = length);
     } catch (_) {
       // Length only affects the keypad; verification can still proceed.
@@ -460,7 +461,7 @@ class _PinUnlockSheetState extends State<_PinUnlockSheet> {
   Future<void> _loadBiometrics() async {
     try {
       final available = await widget.locks.canUnlockWithBiometrics(
-        widget.profile.id,
+        ProfileId(widget.profile.id),
       );
       if (mounted) {
         setState(() {
@@ -493,7 +494,7 @@ class _PinUnlockSheetState extends State<_PinUnlockSheet> {
     bool ok;
     try {
       ok = await widget.locks.verify(
-        widget.profile.id,
+        ProfileId(widget.profile.id),
         value,
         localPin: _localPin.text.trim(),
       );
@@ -514,12 +515,12 @@ class _PinUnlockSheetState extends State<_PinUnlockSheet> {
     }
     if (!mounted) return;
     if (ok) {
-      await _showRecoveryCode(context, widget.locks, widget.profile.id);
+      await _showRecoveryCode(context, widget.locks, ProfileId(widget.profile.id));
       if (mounted) Navigator.of(context).pop(true);
       return;
     }
     try {
-      final legacy = await widget.locks.needsLegacyPin(widget.profile.id);
+      final legacy = await widget.locks.needsLegacyPin(ProfileId(widget.profile.id));
       if (!mounted) return;
       setState(() => _needsLegacyPin = legacy);
     } catch (_) {}
@@ -538,7 +539,7 @@ class _PinUnlockSheetState extends State<_PinUnlockSheet> {
     try {
       ok = await widget.locks.authenticateBiometric(
         context.l10n.enterProfilePin(widget.profile.name),
-        profileId: widget.profile.id,
+        profileId: ProfileId(widget.profile.id),
       );
     } catch (error) {
       if (mounted) {
@@ -551,7 +552,7 @@ class _PinUnlockSheetState extends State<_PinUnlockSheet> {
     }
     if (!mounted) return;
     if (ok) {
-      widget.locks.markUnlocked(widget.profile.id);
+      widget.locks.markUnlocked(ProfileId(widget.profile.id));
       Navigator.of(context).pop(true);
       return;
     }
@@ -610,14 +611,14 @@ class _PinUnlockSheetState extends State<_PinUnlockSheet> {
                   : () async {
                       final changed = await manageProfilePin(
                         context,
-                        profileId: widget.profile.id,
+                        profileId: ProfileId(widget.profile.id),
                         profileName: widget.profile.name,
                         locks: widget.locks,
                         openChange: true,
                       );
                       if (context.mounted &&
                           changed == true &&
-                          widget.locks.isUnlocked(widget.profile.id)) {
+                          widget.locks.isUnlocked(ProfileId(widget.profile.id))) {
                         Navigator.of(context).pop(true);
                       }
                     },
@@ -677,7 +678,7 @@ class _PinSetupSheet extends StatefulWidget {
     required this.openChange,
   });
 
-  final String profileId;
+  final ProfileId profileId;
   final String profileName;
   final ProfileLockStore locks;
   final bool openChange;
@@ -1180,7 +1181,7 @@ class _PinRecoverySheetState extends State<_PinRecoverySheet> {
   void initState() {
     super.initState();
     widget.locks
-        .needsLegacyPin(widget.profile.id)
+        .needsLegacyPin(ProfileId(widget.profile.id))
         .then((value) {
           if (mounted) setState(() => _needsLegacyPin = value);
         })
@@ -1217,14 +1218,14 @@ class _PinRecoverySheetState extends State<_PinRecoverySheet> {
     });
     try {
       final ok = await widget.locks.recover(
-        widget.profile.id,
+        ProfileId(widget.profile.id),
         _code.text.trim(),
         _pin.text.trim(),
         localPin: _localPin.text.trim(),
       );
       if (!mounted) return;
       if (!ok) throw const ProfileLockException('verification_failed');
-      await _showRecoveryCode(context, widget.locks, widget.profile.id);
+      await _showRecoveryCode(context, widget.locks, ProfileId(widget.profile.id));
       if (mounted) Navigator.of(context).pop(true);
     } catch (error) {
       if (mounted) {

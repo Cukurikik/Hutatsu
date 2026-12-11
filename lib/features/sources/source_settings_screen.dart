@@ -16,6 +16,7 @@ import '../../core/tv/tv_text_field.dart';
 import '../../core/ui/settings_widgets.dart';
 import '../../core/ui/states.dart';
 import '../../l10n/l10n.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Generic per-provider settings form rendered from the provider's
 /// `getSettings()` schema. The composite `(repoUrl, sourceId)` key keeps
@@ -28,8 +29,8 @@ class SourceSettingsScreen extends StatefulWidget {
     this.displayName,
   });
 
-  final String sourceId;
-  final String repoUrl;
+  final SourceId sourceId;
+  final RepoUrl repoUrl;
 
   /// Optional pre-fetched pretty name for the AppBar title.
   final String? displayName;
@@ -86,7 +87,7 @@ class _SourceSettingsScreenState extends State<SourceSettingsScreen> {
     if (_csApiName != null) return null;
     // TV skips loadAll at boot; open settings before playback and the JS
     // provider may not be in the runtime yet.
-    if (_manager.get(widget.sourceId) == null) {
+    if (_manager.get(EntityId(widget.sourceId)) == null) {
       final loaded = await sl<ProviderRegistry>().ensureRuntimeLoaded(
         widget.sourceId,
       );
@@ -97,7 +98,7 @@ class _SourceSettingsScreenState extends State<SourceSettingsScreen> {
         );
       }
     }
-    final provider = _manager.get(widget.sourceId);
+    final provider = _manager.get(EntityId(widget.sourceId));
     if (provider == null) return null;
     final raw = await provider.getSettingsSchema();
     if (raw == null) return null;

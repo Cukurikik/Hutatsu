@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
 import 'package:hutatsu/core/discord/discord_rpc.dart';
 import 'package:hutatsu/core/privacy/incognito_mode.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -77,7 +78,7 @@ void main() {
       debugDefaultTargetPlatformOverride = platform;
       await rpc.setBrowsing(
         title: 'Title A',
-        posterUrl: 'https://example.com/a.jpg',
+        posterUrl: ImageUrl('https://example.com/a.jpg'),
       );
       await settle();
       final activity = activities().single;
@@ -154,8 +155,8 @@ void main() {
 
   test('rapid title changes publish only the latest title', () async {
     await Future.wait([
-      rpc.setBrowsing(title: 'Old', posterUrl: 'https://example.com/a.jpg'),
-      rpc.setBrowsing(title: 'Latest', posterUrl: 'https://example.com/b.jpg'),
+      rpc.setBrowsing(title: 'Old', posterUrl: ImageUrl('https://example.com/a.jpg')),
+      rpc.setBrowsing(title: 'Latest', posterUrl: ImageUrl('https://example.com/b.jpg')),
     ]);
     await settle();
     expect(activities(), hasLength(1));
@@ -166,7 +167,7 @@ void main() {
     await Future.wait([
       rpc.setBrowsing(
         title: 'Old detail',
-        posterUrl: 'https://example.com/a.jpg',
+        posterUrl: ImageUrl('https://example.com/a.jpg'),
       ),
       rpc.setWatching(
         title: 'Playing now',
@@ -215,7 +216,7 @@ void main() {
       rpc.setBrowsing(title: 'Old detail'),
       rpc.setWatching(
         title: 'Playing now',
-        posterUrl: 'https://example.com/a.jpg',
+        posterUrl: ImageUrl('https://example.com/a.jpg'),
       ),
     ]);
     await settle();

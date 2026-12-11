@@ -6,6 +6,7 @@ import 'package:hutatsu/core/mihon/mihon_manager.dart';
 import 'package:hutatsu/core/profiles/profile_scope.dart';
 import 'package:hutatsu/core/profiles/profile_sources.dart';
 import 'package:hutatsu/core/provider/provider_manager.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Aniyomi and Mihon per profile: the APK is installed once, each profile owns
 /// its own list, and the file is only deleted with the last owner.
@@ -34,14 +35,14 @@ void main() {
     final ani = AniyomiManager(profiles: sources);
     expect(mihon.owns('eu.kanade.tachiyomi.extension.en.x'), isTrue);
     expect(ani.owns('eu.kanade.tachiyomi.animeextension.en.y'), isTrue);
-    active = 'p2'; // on primary by default: same list
+    active = ProfileId('p2'); // on primary by default: same list
     expect(mihon.owns('eu.kanade.tachiyomi.extension.en.x'), isTrue);
   });
 
   test('a profile with its own list only sees what it added', () async {
     final mihon = MihonManager(profiles: sources);
-    await sources.setUsesPrimary('p2', false);
-    active = 'p2';
+    await sources.setUsesPrimary(ProfileId('p2'), false);
+    active = ProfileId('p2');
     expect(mihon.owns('pkg.old'), isFalse, reason: 'not copied yet');
     await sources.addOwner(
       ProfileSources.nsMihon,
@@ -55,8 +56,8 @@ void main() {
 
   test('the APK is deleted only when the last owner removes it', () async {
     final mihon = MihonManager(profiles: sources);
-    await sources.setUsesPrimary('p2', false);
-    active = 'p2';
+    await sources.setUsesPrimary(ProfileId('p2'), false);
+    active = ProfileId('p2');
     await sources.addOwner(
       ProfileSources.nsMihon,
       'pkg.shared',
@@ -70,7 +71,7 @@ void main() {
 
   test('a profile on the main list cannot remove anything', () async {
     final ani = AniyomiManager(profiles: sources);
-    active = 'p3'; // uses primary
+    active = ProfileId('p3'); // uses primary
     expect(await ani.releaseExtension('pkg.a'), isFalse);
     active = kDefaultProfileId;
     expect(ani.owns('pkg.a'), isTrue);

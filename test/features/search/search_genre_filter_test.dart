@@ -7,17 +7,18 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/models/media_item.dart';
 import 'package:hutatsu/core/models/provider_info.dart';
 import 'package:hutatsu/features/search/bloc/search_state.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 MediaItem _item(
   String title, {
   List<String> genres = const [],
-  String sourceId = 'src',
+  SourceId sourceId = const SourceId('src'),
 }) => MediaItem(
-  id: 'id-$title',
+  id: EntityId('id-$title'),
   title: title,
-  url: 'https://example.com/$title',
+  url: WebUrl('https://example.com/$title'),
   type: ProviderType.anime,
-  sourceId: sourceId,
+  sourceId: SourceId(sourceId),
   genres: genres,
 );
 
@@ -47,7 +48,7 @@ void main() {
         genreFilter: 'Action',
         groups: [
           SourceResultGroup(
-            sourceId: 'src',
+            sourceId: SourceId('src'),
             sourceName: 'src',
             items: [
               _item('Has genre', genres: const ['Action']),
@@ -67,7 +68,7 @@ void main() {
       final state = SearchState(
         groups: [
           SourceResultGroup(
-            sourceId: 'src',
+            sourceId: SourceId('src'),
             sourceName: 'src',
             items: [
               _item('Has genre', genres: const ['Action']),
@@ -86,7 +87,7 @@ void main() {
       final state = SearchState(
         groups: [
           SourceResultGroup(
-            sourceId: 'a',
+            sourceId: SourceId('a'),
             sourceName: 'a',
             items: [
               _item('One', genres: const ['Action', 'Comedy']),
@@ -103,7 +104,7 @@ void main() {
       final state = SearchState(
         groups: [
           SourceResultGroup(
-            sourceId: 'a',
+            sourceId: SourceId('a'),
             sourceName: 'a',
             items: [_item('One', genres: genres)],
           ),
@@ -118,7 +119,7 @@ void main() {
       final state = SearchState(
         groups: [
           SourceResultGroup(
-            sourceId: 'a',
+            sourceId: SourceId('a'),
             sourceName: 'a',
             items: [
               _item('Has genre', genres: const ['Action']),
@@ -134,7 +135,7 @@ void main() {
       final state = SearchState(
         groups: [
           SourceResultGroup(
-            sourceId: 'a',
+            sourceId: SourceId('a'),
             sourceName: 'a',
             items: [_item('Has genre', genres: const ['Action'])],
           ),

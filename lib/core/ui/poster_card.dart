@@ -17,6 +17,7 @@ import '../aniyomi/aniyomi_image_provider.dart';
 import '../mihon/mihon_image_provider.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_text.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 const _posterTextScrim = LinearGradient(
   begin: Alignment.bottomCenter,
@@ -52,8 +53,8 @@ class PosterCard extends StatefulWidget {
     this.surface,
   });
   final String title;
-  final String? imageUrl;
-  final String? wideImageUrl;
+  final ImageUrl? imageUrl;
+  final ImageUrl? wideImageUrl;
   final Map<String, String>? headers;
   final VoidCallback? onTap;
   final VoidCallback? onLongPress;
@@ -341,19 +342,19 @@ class _PosterCardState extends State<PosterCard> {
   /// or malformed. Parsing here (instead of inline with `!`/`int.parse`) keeps
   /// a bad `x-ani-src` value or a null cover from throwing during build — an
   /// unhandled throw here renders the whole card as Flutter's grey error box.
-  int? get _aniSrcId {
+  EntityNumericId? get _aniSrcId {
     final raw = widget.headers?['x-ani-src'];
     if (raw == null || widget.imageUrl == null) return null;
-    return int.tryParse(raw);
+    return EntityNumericId.fromNullable(int.tryParse(raw));
   }
 
   /// The Mihon source id for this cover, or null. Twin of [_aniSrcId] — routes
   /// Cloudflare-gated manga covers through the native, cf_clearance-carrying
   /// [MihonImage] instead of CachedNetworkImage.
-  int? get _mihonSrcId {
+  EntityNumericId? get _mihonSrcId {
     final raw = widget.headers?['x-mihon-src'];
     if (raw == null || widget.imageUrl == null) return null;
-    return int.tryParse(raw);
+    return EntityNumericId.fromNullable(int.tryParse(raw));
   }
 
   @override
@@ -464,7 +465,7 @@ class _PosterCardState extends State<PosterCard> {
           _PosterTag(widget.progressBadge!, maxWidth: widget.cellWidth - 22),
       ],
     );
-    Widget networkArtwork(String url, [Set<String> failedUrls = const {}]) {
+    Widget networkArtwork(WebUrl url, [Set<WebUrl> failedUrls = const {}]) {
       // A custom URL gets exactly one silent retry with the real poster. The
       // retry runs inside the same CachedNetworkImage error callback, so the
       // layout never changes and a 404/timeout is invisible to the user.
@@ -477,7 +478,7 @@ class _PosterCardState extends State<PosterCard> {
       return CachedNetworkImage(
         imageUrl: url,
         cacheManager: AppImageCache.manager,
-        httpHeaders: url == widget.imageUrl ? widget.headers : null,
+        httpHeaders: url == WebUrl.fromNullable(widget.imageUrl) ? widget.headers : null,
         memCacheWidth: memW,
         fit: artFit,
         fadeInDuration: sl.isRegistered<AppMode>() && sl<AppMode>().isTv
@@ -497,7 +498,7 @@ class _PosterCardState extends State<PosterCard> {
                 setState(() => _customArtFailed = true);
               }
             });
-            return networkArtwork(fallbackUrl, failed);
+            return networkArtwork(WebUrl(fallbackUrl), failed);
           }
           final next = stremio && !usingCustomArt
               ? stremioPosterImage(
@@ -508,7 +509,7 @@ class _PosterCardState extends State<PosterCard> {
               : null;
           return next == null
               ? ColoredBox(color: AppColors.surface2)
-              : networkArtwork(next, failed);
+              : networkArtwork(WebUrl(next), failed);
         },
       );
     }
@@ -545,8 +546,8 @@ class _PosterCardState extends State<PosterCard> {
                           // memCacheWidth the non-native path already uses).
                           image: ResizeImage(
                             aniSrcId != null
-                                ? AniyomiImage(aniSrcId, artUrl)
-                                : MihonImage(mihonSrcId!, artUrl),
+                                ? AniyomiImage(SourceNumericId(aniSrcId), WebUrl(artUrl))
+                                : MihonImage(SourceNumericId(mihonSrcId!), WebUrl(artUrl)),
                             width: memW,
                           ),
                           fit: artFit,
@@ -559,7 +560,7 @@ class _PosterCardState extends State<PosterCard> {
                               ColoredBox(color: AppColors.surface2),
                         )
                       else
-                        networkArtwork(artUrl),
+                        networkArtwork(WebUrl(artUrl)),
                       if (overlayTitle || hasBottomBadges || hasRightBadges)
                         const DecoratedBox(
                           decoration: BoxDecoration(gradient: _posterTextScrim),
@@ -732,7 +733,7 @@ class PosterCardTitle extends StatefulWidget {
 }
 
 class _PosterCardTitleState extends State<PosterCardTitle> {
-  String? _logoUrl;
+  ImageUrl? _logoUrl;
   String? _loadedTitle;
   int _request = 0;
 
@@ -776,7 +777,7 @@ class _PosterCardTitleState extends State<PosterCardTitle> {
     try {
       final url = await sl<TitleLogoService>().logoForPoster(widget.logoItem!);
       if (mounted && request == _request && widget.title == title) {
-        setState(() => _logoUrl = url);
+        setState(() => _logoUrl = ImageUrl.fromNullable(url));
       }
     } catch (_) {
       // Title artwork is optional; the regular title remains visible.

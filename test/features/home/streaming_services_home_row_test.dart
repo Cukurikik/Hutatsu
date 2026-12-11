@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/models/home_row.dart';
 import 'package:hutatsu/core/zmode/zmode_ids.dart';
 import 'package:hutatsu/features/home/cubit/home_rows_composer.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 void main() {
   // TMDB and Simkl share ZKind.movie, so the kind alone cannot tell them
@@ -25,14 +26,14 @@ void main() {
     test('the key the app actually builds for TMDB is the one that matches',
         () {
       final key = layoutKeyFor(
-        sourceId: '',
+        sourceId: SourceId(''),
         zModeOn: true,
         browseKind: ZKind.movie,
       );
       expect(streamingRailForLayout(key), isTrue);
 
       final simkl = layoutKeyFor(
-        sourceId: '',
+        sourceId: SourceId(''),
         zModeOn: true,
         browseKind: ZKind.movie,
         simklPreferred: true,
@@ -70,7 +71,7 @@ void main() {
 
   test('a visible entry merges into a StreamingServicesHomeRow', () {
     final rows = mergeHomeRows(
-      layout: const [HomeRowEntry(streamingServicesRowId, false)],
+      layout: const [HomeRowEntry(EntityId(streamingServicesRowId), false)],
       rowSections: const [],
       trackerRows: const [],
     );
@@ -80,7 +81,7 @@ void main() {
 
   test('hiding it in the editor removes it from Home', () {
     final rows = mergeHomeRows(
-      layout: const [HomeRowEntry(streamingServicesRowId, true)],
+      layout: const [HomeRowEntry(EntityId(streamingServicesRowId), true)],
       rowSections: const [],
       trackerRows: const [],
     );

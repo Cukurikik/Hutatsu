@@ -14,6 +14,7 @@ import 'package:hutatsu/core/models/media_detail.dart';
 import 'package:hutatsu/core/models/provider_info.dart';
 import 'package:hutatsu/core/zmode/metadata_provider_prefs.dart';
 import 'package:hutatsu/core/zmode/simkl_catalogue.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 class _Adapter implements HttpClientAdapter {
   _Adapter(this.respond);
@@ -87,17 +88,17 @@ const _simklFull = {
 
 MediaDetail _detail({
   required ProviderType type,
-  int? malId,
-  int? tmdbId,
+  MalId? malId,
+  TmdbId? tmdbId,
   bool tmdbIsTv = false,
 }) => MediaDetail(
-  id: 'x',
+  id: EntityId('x'),
   title: 'T',
-  url: 'u',
+  url: WebUrl('u'),
   type: type,
-  sourceId: 's',
-  malId: malId,
-  tmdbId: tmdbId,
+  sourceId: SourceId('s'),
+  malId: MalId.fromNullable(malId),
+  tmdbId: TmdbId.fromNullable(tmdbId),
   tmdbIsTv: tmdbIsTv,
 );
 
@@ -138,7 +139,7 @@ void main() {
     final out = await build(
       a,
       await prefsWith(anime: AnimeProvider.mal),
-    ).fetch(_detail(type: ProviderType.anime, malId: 5114));
+    ).fetch(_detail(type: ProviderType.anime, malId: MalId(5114)));
 
     expect(a.seen.any((u) => u.path == '/v2/anime/5114'), isTrue);
     expect(out.relations.map((r) => r.title), [
@@ -159,7 +160,7 @@ void main() {
     final out = await build(
       a,
       await prefsWith(anime: AnimeProvider.mal),
-    ).fetch(_detail(type: ProviderType.manga, malId: 25));
+    ).fetch(_detail(type: ProviderType.manga, malId: MalId(25)));
 
     expect(a.seen.any((u) => u.path == '/v2/manga/25'), isTrue);
     expect(out.relations.single.title, 'Fullmetal Alchemist: Prototype');
@@ -173,7 +174,7 @@ void main() {
     final out = await build(
       a,
       await prefsWith(anime: AnimeProvider.anilist),
-    ).fetch(_detail(type: ProviderType.anime, malId: 5114));
+    ).fetch(_detail(type: ProviderType.anime, malId: MalId(5114)));
 
     expect(a.seen.any((u) => u.host == 'api.myanimelist.net'), isFalse);
     expect(out.relations, isEmpty);
@@ -189,7 +190,7 @@ void main() {
     final out = await build(
       a,
       await prefsWith(video: VideoProvider.simkl),
-    ).fetch(_detail(type: ProviderType.movie, tmdbId: 27205));
+    ).fetch(_detail(type: ProviderType.movie, tmdbId: TmdbId(27205)));
 
     expect(a.seen.map((u) => u.path), contains('/movies/472214'));
     expect(out.relations.single.title, 'Interstellar');
@@ -218,7 +219,7 @@ void main() {
     final out = await build(
       a,
       await prefsWith(video: VideoProvider.simkl),
-    ).fetch(_detail(type: ProviderType.movie, tmdbId: 27205));
+    ).fetch(_detail(type: ProviderType.movie, tmdbId: TmdbId(27205)));
 
     expect(a.seen.map((u) => u.path), isNot(contains('/redirect')));
     expect(out.relations.single.title, 'Interstellar');
@@ -255,7 +256,7 @@ void main() {
         return null;
       });
       final out = await build(a, null)
-          .fetch(_detail(type: ProviderType.movie, tmdbId: 27205));
+          .fetch(_detail(type: ProviderType.movie, tmdbId: TmdbId(27205)));
 
       expect(out.cast.length, creditsOk ? 1 : 0);
       expect(out.relations.length, recsOk ? 1 : 0);
@@ -286,7 +287,7 @@ void main() {
       final dio = Dio()
         ..httpClientAdapter = _Recorder((body) => asked = typeIn(body));
       await MetadataEnrichment(dio, () => null, () => null)
-          .fetch(_detail(type: type, malId: 25));
+          .fetch(_detail(type: type, malId: MalId(25)));
       // Keeps the analyzer honest about the unused adapter above.
       expect(a.seen, isEmpty);
       return asked;
@@ -308,7 +309,7 @@ void main() {
   test('no preference reader leaves the old behaviour alone', () async {
     final a = _Adapter((uri) => null);
     final out = await build(a, null)
-        .fetch(_detail(type: ProviderType.anime, malId: 5114));
+        .fetch(_detail(type: ProviderType.anime, malId: MalId(5114)));
 
     expect(a.seen.any((u) => u.host == 'api.myanimelist.net'), isFalse);
     expect(out.relations, isEmpty);

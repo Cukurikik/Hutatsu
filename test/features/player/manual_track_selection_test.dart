@@ -15,6 +15,7 @@ import 'package:hutatsu/core/playback/resume_store.dart';
 import 'package:hutatsu/core/playback/title_prefs.dart';
 import 'package:hutatsu/features/player/mpv_player_pool.dart';
 import 'package:hutatsu/features/player/player_controller.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 class _Player extends Fake implements mk.Player {
   final subtitles = <mk.SubtitleTrack>[];
@@ -27,8 +28,8 @@ class _Player extends Fake implements mk.Player {
   @override
   Future<void> setAudioTrack(mk.AudioTrack track) async {
     audioPreferenceAtSelection = sl<TitlePrefsStore>().audioTrack(
-      'stremio',
-      'show',
+      SourceId('stremio'),
+      ShowUrl('show'),
     );
   }
 
@@ -36,8 +37,8 @@ class _Player extends Fake implements mk.Player {
   Future<void> setSubtitleTrack(mk.SubtitleTrack track) async {
     subtitles.add(track);
     subtitlePreferenceAtSelection = sl<TitlePrefsStore>().subtitleChoice(
-      'stremio',
-      'show',
+      SourceId('stremio'),
+      ShowUrl('show'),
     );
     onSubtitle?.call();
   }
@@ -53,10 +54,10 @@ class _Player extends Fake implements mk.Player {
 class _Cubit extends PlayerCubit {
   _Cubit(Dio dio)
     : super(
-        sourceId: 'stremio',
-        showUrl: 'show',
+        sourceId: SourceId('stremio'),
+        showUrl: ShowUrl('show'),
         episodes: const [
-          Episode(id: '1', title: 'Episode 1', url: 'episode-one'),
+          Episode(id: EntityId('1'), title: 'Episode 1', url: WebUrl('episode-one')),
         ],
         resume: ResumeStore(),
         resolveSources: (_) async => [],
@@ -71,8 +72,8 @@ void main() {
   late _Player player;
   late _Cubit cubit;
   late Dio dio;
-  const english = Subtitle(url: 'https://sub.test/en.srt', lang: 'en');
-  const arabic = Subtitle(url: 'https://sub.test/ar.srt', lang: 'ar');
+  const english = Subtitle(url: WebUrl('https://sub.test/en.srt'), lang: 'en');
+  const arabic = Subtitle(url: WebUrl('https://sub.test/ar.srt'), lang: 'ar');
   const pathChannel = MethodChannel('plugins.flutter.io/path_provider');
 
   setUp(() async {
@@ -106,7 +107,7 @@ void main() {
     cubit = _Cubit(dio)
       ..source(
         const VideoSource(
-          url: 'https://video.test',
+          url: WebUrl('https://video.test'),
           subtitles: [english, arabic],
         ),
       );
@@ -127,8 +128,8 @@ void main() {
     'one audio selection saves the new preference before native callbacks',
     () async {
       await sl<TitlePrefsStore>().setAudioTrack(
-        'stremio',
-        'show',
+        SourceId('stremio'),
+        ShowUrl('show'),
         'en|English',
       );
       await Future.sync(
@@ -142,7 +143,7 @@ void main() {
     'one soft-subtitle selection cannot be restored to the old language',
     () async {
       await sl<PlaybackPrefs>().setSubtitlePreference('en');
-      await sl<TitlePrefsStore>().setSubtitleChoice('stremio', 'show', 'en');
+      await sl<TitlePrefsStore>().setSubtitleChoice(SourceId('stremio'), ShowUrl('show'), 'en');
       var first = true;
       player.onSubtitle = () {
         if (!first) return;
@@ -161,11 +162,11 @@ void main() {
     final selected = player.subtitles.single.id;
     expect(selected, isNot(arabic.url));
     expect(File(selected).existsSync(), isTrue);
-    expect(cubit.isSoftSubtitleSelected(arabic, selected), isTrue);
-    expect(cubit.isSoftSubtitleSelected(english, selected), isFalse);
+    expect(cubit.isSoftSubtitleSelected(arabic, EntityId(selected)), isTrue);
+    expect(cubit.isSoftSubtitleSelected(english, EntityId(selected)), isFalse);
     await cubit.subtitlesOff();
     expect(
-      cubit.isSoftSubtitleSelected(arabic, player.subtitles.last.id),
+      cubit.isSoftSubtitleSelected(arabic, EntityId(player.subtitles.last.id)),
       isFalse,
     );
   });
@@ -174,7 +175,7 @@ void main() {
     'a late automatic subtitle cannot overwrite a newer manual choice',
     () async {
       await sl<PlaybackPrefs>().setSubtitlePreference('en');
-      await sl<TitlePrefsStore>().setSubtitleChoice('stremio', 'show', 'en');
+      await sl<TitlePrefsStore>().setSubtitleChoice(SourceId('stremio'), ShowUrl('show'), 'en');
       final started = Completer<void>();
       final release = Completer<void>();
       dio.interceptors.insert(
@@ -203,7 +204,7 @@ void main() {
     'embedded tracks with an unknown language use their readable title',
     () async {
       await cubit.setSubtitle(const mk.SubtitleTrack('3', 'Arabic', 'und'));
-      expect(sl<TitlePrefsStore>().subtitleChoice('stremio', 'show'), 'ar');
+      expect(sl<TitlePrefsStore>().subtitleChoice(SourceId('stremio'), ShowUrl('show')), 'ar');
       expect(player.subtitles.single.id, '3');
     },
   );

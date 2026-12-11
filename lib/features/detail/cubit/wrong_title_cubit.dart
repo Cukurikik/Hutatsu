@@ -6,6 +6,7 @@ import '../../../core/zmode/match_store.dart';
 import '../../../core/zmode/source_matcher.dart';
 import '../../../core/zmode/zmode_ids.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// The wrong-title correction sheet, as a sealed phase hierarchy
 /// (ronde 23). The old single class combined a `loading` flag with the
@@ -51,7 +52,7 @@ class WrongTitleCubit extends Cubit<WrongTitleState> {
     required SourceRepository sources,
     required SourceMatcher matcher,
     required ZCanonical canonical,
-    required String sourceId,
+    required SourceId sourceId,
   }) : _sources = sources,
        _matcher = matcher,
        _canonical = canonical,
@@ -68,11 +69,11 @@ class WrongTitleCubit extends Cubit<WrongTitleState> {
   ZCanonical get canonical => _canonical;
 
   /// The source this correction currently applies to.
-  String _sourceId;
-  String get sourceId => _sourceId;
+  SourceId _sourceId;
+  SourceId get sourceId => _sourceId;
   String? _metadataRetryQuery;
   List<String> _metadataRetryAliases = const [];
-  int? _metadataRetryMalId;
+  MalId? _metadataRetryMalId;
 
   /// Correct against a different source, re-running the same query against it.
   /// This only changes which source THIS correction searches — nothing is
@@ -80,9 +81,9 @@ class WrongTitleCubit extends Cubit<WrongTitleState> {
   /// Writing a kind-wide default just from browsing the dropdown was the bug
   /// this design fixes: every title started naming whichever source was last
   /// glanced at here.
-  Future<void> setSource(String id) async {
-    if (id == _sourceId) return;
-    _sourceId = id;
+  Future<void> setSource(EntityId id) async {
+    if (id == EntityId(_sourceId)) return;
+    _sourceId = SourceId(id);
     final query = switch (state) {
       WrongTitleInitial() => '',
       WrongTitleSearching(:final query) => query,
@@ -102,7 +103,7 @@ class WrongTitleCubit extends Cubit<WrongTitleState> {
     String query, {
     bool retryWithMetadataAliases = false,
     List<String> metadataAliases = const [],
-    int? malId,
+    MalId? malId,
   }) async {
     final q = query.trim();
     if (retryWithMetadataAliases) {
@@ -186,7 +187,7 @@ class WrongTitleCubit extends Cubit<WrongTitleState> {
   bool _hasClearMatch(
     List<MediaItem> results,
     List<String> knownTitles,
-    int? malId,
+    MalId? malId,
   ) {
     String key(String value) =>
         value.trim().toLowerCase().replaceAll(RegExp(r'\s+'), ' ');

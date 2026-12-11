@@ -8,23 +8,24 @@
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/features/home/search_screen.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 void main() {
   group('sourceFilterEcosystemOf', () {
     test('ani: sources route to Aniyomi', () {
-      expect(sourceFilterEcosystemOf('ani:1'), SourceFilterEcosystem.aniyomi);
+      expect(sourceFilterEcosystemOf(SourceId('ani:1')), SourceFilterEcosystem.aniyomi);
     });
 
     test('mihon: sources route to Mihon', () {
-      expect(sourceFilterEcosystemOf('mihon:1'), SourceFilterEcosystem.mihon);
+      expect(sourceFilterEcosystemOf(SourceId('mihon:1')), SourceFilterEcosystem.mihon);
     });
 
     test('cs: sources have no per-source filter sheet', () {
-      expect(sourceFilterEcosystemOf('cs:1'), isNull);
+      expect(sourceFilterEcosystemOf(SourceId('cs:1')), isNull);
     });
 
     test('unprefixed (Zangetsu) sources have no per-source filter sheet', () {
-      expect(sourceFilterEcosystemOf('some-js-source'), isNull);
+      expect(sourceFilterEcosystemOf(SourceId('some-js-source')), isNull);
     });
   });
 }

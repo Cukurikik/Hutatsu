@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/models/video_source.dart';
 import 'package:hutatsu/core/playback/playback_prefs.dart';
 import 'package:hutatsu/features/player/player_engine_fallback.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 void main() {
   late PlayerEngineFallback fallback;
@@ -12,18 +13,18 @@ void main() {
     bool enabled = true,
     String episode = 'episode-1',
     String category = 'sub',
-    VideoSource source = const VideoSource(url: 'https://cdn.test/video'),
+    VideoSource source = const VideoSource(url: WebUrl('https://cdn.test/video')),
   }) => fallback.next(
     enabled: enabled,
     failedEngine: engine,
-    episodeUrl: episode,
+    episodeUrl: EpisodeUrl(episode),
     category: category,
     source: source,
   );
 
   test('off leaves both players and mirror ordering alone', () {
     expect(fail(PlaybackEngine.mpv, enabled: false), isNull);
-    expect(fallback.blockedUrls('episode-1', 'sub'), isEmpty);
+    expect(fallback.blockedUrls(EpisodeUrl('episode-1'), 'sub'), isEmpty);
     expect(fail(PlaybackEngine.mpv), PlaybackEngine.nativePlayer);
   });
 
@@ -34,9 +35,9 @@ void main() {
         final other = PlaybackEngine.values.firstWhere((e) => e != engine);
         expect(fail(engine), other);
         expect(fail(engine), isNull);
-        expect(fallback.blockedUrls('episode-1', 'sub'), isEmpty);
+        expect(fallback.blockedUrls(EpisodeUrl('episode-1'), 'sub'), isEmpty);
         expect(fail(other), isNull);
-        expect(fallback.blockedUrls('episode-1', 'sub'), {
+        expect(fallback.blockedUrls(EpisodeUrl('episode-1'), 'sub'), {
           'https://cdn.test/video',
         });
         expect(fail(engine), isNull);
@@ -44,7 +45,7 @@ void main() {
         expect(
           fail(
             other,
-            source: const VideoSource(url: 'https://cdn.test/second'),
+            source: const VideoSource(url: WebUrl('https://cdn.test/second')),
           ),
           engine,
         );
@@ -55,7 +56,7 @@ void main() {
   test('a new episode or Sub/Dub choice gets a fresh attempt', () {
     expect(fail(PlaybackEngine.mpv), PlaybackEngine.nativePlayer);
     expect(fail(PlaybackEngine.nativePlayer), isNull);
-    expect(fallback.blockedUrls('episode-2', 'sub'), isEmpty);
+    expect(fallback.blockedUrls(EpisodeUrl('episode-2'), 'sub'), isEmpty);
     expect(
       fail(PlaybackEngine.mpv, episode: 'episode-2'),
       PlaybackEngine.nativePlayer,
@@ -72,7 +73,7 @@ void main() {
         fail(
           engine,
           source: const VideoSource(
-            url: 'https://cdn.test/video',
+            url: WebUrl('https://cdn.test/video'),
             drmKid: 'id',
             drmKey: 'key',
           ),
@@ -80,21 +81,21 @@ void main() {
         isNull,
       );
     }
-    expect(fallback.blockedUrls('episode-1', 'sub'), isEmpty);
+    expect(fallback.blockedUrls(EpisodeUrl('episode-1'), 'sub'), isEmpty);
   });
 
   test('torrents only move native toward mpv, never the reverse', () {
-    const torrent = VideoSource(url: 'magnet:?xt=urn:btih:abc');
+    const torrent = VideoSource(url: WebUrl('magnet:?xt=urn:btih:abc'));
     // Native can't open magnets — may yield to mpv once.
     expect(fail(PlaybackEngine.nativePlayer, source: torrent), PlaybackEngine.mpv);
     // mpv plays torrents itself; bouncing one to native is an instant loop.
     expect(fail(PlaybackEngine.mpv, source: torrent), isNull);
-    expect(fallback.blockedUrls('episode-1', 'sub'), isEmpty);
+    expect(fallback.blockedUrls(EpisodeUrl('episode-1'), 'sub'), isEmpty);
   });
 
   test('phone route never sends the native choice down the external path', () {
-    const torrent = VideoSource(url: 'magnet:?xt=urn:btih:abc');
-    const http = VideoSource(url: 'https://cdn.test/video');
+    const torrent = VideoSource(url: WebUrl('magnet:?xt=urn:btih:abc'));
+    const http = VideoSource(url: WebUrl('https://cdn.test/video'));
     // Native choice, no seed yet (episode flow resolves later) → native.
     expect(
       resolvePhonePlayerRoute(

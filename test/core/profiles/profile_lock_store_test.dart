@@ -2,6 +2,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:local_auth/local_auth.dart';
 import 'package:hutatsu/core/profiles/profile_lock_store.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 class _MemoryStorage extends FlutterSecureStorage {
   _MemoryStorage() : super();
@@ -66,7 +67,7 @@ void main() {
     () async {
       final storage = _MemoryStorage()..failRead = true;
       final locks = ProfileLockStore(storage: storage);
-      await expectLater(locks.isLocked('p1'), throwsStateError);
+      await expectLater(locks.isLocked(ProfileId('p1')), throwsStateError);
     },
   );
 
@@ -74,7 +75,7 @@ void main() {
     final storage = _MemoryStorage();
     storage.map['profile_lock_p1'] = 'corrupted';
     final locks = ProfileLockStore(storage: storage);
-    await expectLater(locks.isLocked('p1'), throwsFormatException);
+    await expectLater(locks.isLocked(ProfileId('p1')), throwsFormatException);
   });
 
   test('identical PINs on two profiles hash differently (salted)', () {
@@ -90,26 +91,26 @@ void main() {
       storage: storage,
       biometrics: _NoBiometrics(),
     );
-    expect(await locks.isLocked('p1'), isFalse);
-    expect(await locks.verify('p1', '1234'), isFalse);
+    expect(await locks.isLocked(ProfileId('p1')), isFalse);
+    expect(await locks.verify(ProfileId('p1'), '1234'), isFalse);
 
-    expect(await locks.setPin('p1', '123'), isFalse); // too short
-    expect(await locks.isLocked('p1'), isFalse);
-    expect(await locks.setPin('p1', '1234'), isTrue);
-    expect(await locks.isLocked('p1'), isTrue);
+    expect(await locks.setPin(ProfileId('p1'), '123'), isFalse); // too short
+    expect(await locks.isLocked(ProfileId('p1')), isFalse);
+    expect(await locks.setPin(ProfileId('p1'), '1234'), isTrue);
+    expect(await locks.isLocked(ProfileId('p1')), isTrue);
 
-    expect(await locks.verify('p1', '1234'), isTrue);
-    expect(await locks.verify('p1', '0000'), isFalse);
+    expect(await locks.verify(ProfileId('p1'), '1234'), isTrue);
+    expect(await locks.verify(ProfileId('p1'), '0000'), isFalse);
     // A fresh store (new process) has no session unlock but keeps the lock.
     final fresh = ProfileLockStore(
       storage: storage,
       biometrics: _NoBiometrics(),
     );
-    expect(fresh.isUnlocked('p1'), isFalse);
-    expect(await fresh.isLocked('p1'), isTrue);
+    expect(fresh.isUnlocked(ProfileId('p1')), isFalse);
+    expect(await fresh.isLocked(ProfileId('p1')), isTrue);
 
-    await locks.clear('p1');
-    expect(await locks.isLocked('p1'), isFalse);
+    await locks.clear(ProfileId('p1'));
+    expect(await locks.isLocked(ProfileId('p1')), isFalse);
   });
 
   test('biometrics unavailable degrades to PIN-only', () async {

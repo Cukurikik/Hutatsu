@@ -4,6 +4,7 @@ import 'package:cue/cue.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../l10n/l10n.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 class DownloadEntrance extends StatelessWidget {
   const DownloadEntrance({super.key, required this.child});
@@ -29,7 +30,7 @@ class DownloadArtwork extends StatelessWidget {
     this.radius = 12,
   });
   final Object heroTag;
-  final String? cover;
+  final ImageUrl? cover;
   final Map<String, String>? coverHeaders;
   final double radius;
 
@@ -91,7 +92,7 @@ class DownloadLibraryPoster extends StatelessWidget {
   });
   final String title;
   final Object heroTag;
-  final String? cover;
+  final ImageUrl? cover;
   final Map<String, String>? coverHeaders;
   final String countLabel;
   final String sizeLabel;
@@ -253,7 +254,7 @@ class DownloadTitleSummary extends StatelessWidget {
   final String title;
   final Object heroTag;
   final String subtitle;
-  final String? cover;
+  final ImageUrl? cover;
   final Map<String, String>? coverHeaders;
   final VoidCallback? onDelete;
   final String deleteTooltip;

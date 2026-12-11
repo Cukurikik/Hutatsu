@@ -17,6 +17,7 @@ import '../settings/settings_route.dart';
 import 'viewer_profile_editor_screen.dart';
 import 'viewer_profiles_screen.dart';
 import 'package:hutatsu/core/routing/app_routes.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 class ViewerProfileHomeScreen extends StatelessWidget {
   const ViewerProfileHomeScreen({
@@ -241,7 +242,7 @@ class ViewerProfileHomeScreen extends StatelessWidget {
   Widget _cover(BuildContext context, ViewerProfile profile) {
     final photo = profilePhotoForFace(
       profile: profile,
-      accountPhotoUrl: _accountPhoto(),
+      accountPhotoUrl: ImageUrl.fromNullable(_accountPhoto()),
     );
     final topInset = MediaQuery.paddingOf(context).top;
     final imageWidth =
@@ -372,7 +373,7 @@ class ViewerProfileHomeScreen extends StatelessWidget {
                     backgroundColor: viewerProfileAvatarColor(profile.avatar),
                     child: ProfileAvatarFace(
                       profile: profile,
-                      photoUrl: photo,
+                      photoUrl: ImageUrl.fromNullable(photo),
                       iconSize: 38,
                       photoDiameter: 84,
                     ),

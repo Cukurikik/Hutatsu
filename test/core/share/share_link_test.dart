@@ -1,13 +1,14 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/models/provider_info.dart';
 import 'package:hutatsu/core/share/share_link.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 void main() {
   group('ShareLink.watchUrl', () {
     test('builds the https open link for the Discord button', () {
       final url = ShareLink.watchUrl(
-        sourceId: 'cs:hiAnime',
-        url: 'https://hianime.to/watch/one-piece-100',
+        sourceId: SourceId('cs:hiAnime'),
+        url: WebUrl('https://hianime.to/watch/one-piece-100'),
         title: 'One Piece',
         type: ProviderType.anime,
       );
@@ -19,8 +20,8 @@ void main() {
     test('null when the title identity is incomplete', () {
       expect(
         ShareLink.watchUrl(
-          sourceId: '',
-          url: 'https://hianime.to/watch/x',
+          sourceId: SourceId(''),
+          url: WebUrl('https://hianime.to/watch/x'),
           title: 'X',
           type: ProviderType.anime,
         ),
@@ -28,7 +29,7 @@ void main() {
       );
       expect(
         ShareLink.watchUrl(
-          sourceId: 'cs:hiAnime',
+          sourceId: SourceId('cs:hiAnime'),
           url: null,
           title: 'X',
           type: ProviderType.anime,
@@ -37,8 +38,8 @@ void main() {
       );
       expect(
         ShareLink.watchUrl(
-          sourceId: 'cs:hiAnime',
-          url: '',
+          sourceId: SourceId('cs:hiAnime'),
+          url: WebUrl(''),
           title: 'X',
           type: ProviderType.anime,
         ),

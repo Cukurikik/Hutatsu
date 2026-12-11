@@ -6,6 +6,7 @@ import '../../core/playback/series_groups.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../l10n/l10n.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// "Add to series" picker: existing groups as a single-select list (a title
 /// belongs to at most one) + an inline "New series" field that creates and
@@ -51,7 +52,7 @@ class _SeriesSheetState extends State<SeriesSheet> {
   Future<void> _create() async {
     final made = await _store.create(_newGroupController.text);
     if (made == null) return; // blank name: nothing happened, stay open
-    await _store.addMember(made.id, widget.titleKey);
+    await _store.addMember(GroupId(made.id), widget.titleKey);
     if (mounted) Navigator.pop(context);
   }
 
@@ -83,12 +84,12 @@ class _SeriesSheetState extends State<SeriesSheet> {
                   if (value == null) {
                     if (currentGroupId != null) {
                       await store.removeMember(
-                        currentGroupId,
+                        GroupId(currentGroupId),
                         widget.titleKey,
                       );
                     }
                   } else {
-                    await store.addMember(value, widget.titleKey);
+                    await store.addMember(GroupId(value), widget.titleKey);
                   }
                   if (context.mounted) Navigator.pop(context);
                 },

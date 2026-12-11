@@ -13,18 +13,19 @@ import 'package:hutatsu/core/playback/title_prefs.dart';
 import 'package:hutatsu/core/repository/catalogue_repository.dart';
 import 'package:hutatsu/features/player/phone_playback_launch.dart';
 import 'package:hutatsu/features/player/player_engine_fallback.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 class _RefreshRepo extends Fake implements CatalogueRepository {
-  final requests = <({String url, String? sourceId, bool fast})>[];
+  final requests = <({WebUrl url, SourceId? sourceId, bool fast})>[];
 
   @override
   Future<List<VideoSource>> sources(
-    String episodeUrl, {
-    String? sourceId,
+    EpisodeUrl episodeUrl, {
+    SourceId? sourceId,
     bool fast = false,
   }) async {
-    requests.add((url: episodeUrl, sourceId: sourceId, fast: fast));
-    return const [VideoSource(url: 'https://cdn.test/refreshed')];
+    requests.add((url: WebUrl(episodeUrl), sourceId: sourceId, fast: fast));
+    return const [VideoSource(url: WebUrl('https://cdn.test/refreshed'))];
   }
 }
 
@@ -34,12 +35,12 @@ void main() {
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
   const channel = MethodChannel('zangetsu/phone_player');
   const source = VideoSource(
-    url: 'https://cdn.test/high',
+    url: WebUrl('https://cdn.test/high'),
     quality: '1080p',
     headers: {'Referer': 'https://site.test'},
-    subtitles: [Subtitle(url: 'https://sub.test/en.srt', lang: 'en')],
+    subtitles: [Subtitle(url: WebUrl('https://sub.test/en.srt'), lang: 'en')],
   );
-  const second = VideoSource(url: 'https://cdn.test/low', quality: '480p');
+  const second = VideoSource(url: WebUrl('https://cdn.test/low'), quality: '480p');
   late Directory dir;
   late PlayerEngineFallback fallback;
   late Future<bool> playback;
@@ -58,7 +59,7 @@ void main() {
     return done.future;
   }
 
-  Future<void> close({bool recovery = false, String? url}) async {
+  Future<void> close({bool recovery = false, WebUrl? url}) async {
     await send('playerClosed', {
       'sessionId': launch['sessionId'],
       'episodeIndex': 0,
@@ -87,9 +88,9 @@ void main() {
       return true;
     });
     playback = PhoneNativePlayer.play(
-      sourceId: 'source',
+      sourceId: SourceId('source'),
       episodes: const [
-        Episode(id: '1', title: 'First', url: 'episode-1', number: 1),
+        Episode(id: EntityId('1'), title: 'First', url: WebUrl('episode-1'), number: 1),
       ],
       startIndex: 0,
       resume: ResumeStore(),
@@ -108,7 +109,7 @@ void main() {
 
   Future<dynamic> request({
     int? session,
-    String? url,
+    WebUrl? url,
     int index = 0,
     bool manual = false,
   }) => send('tryOtherPlayer', {
@@ -216,7 +217,7 @@ void main() {
   test(
     'off still yields a torrent to mpv (native can never play it)',
     () async {
-      const torrent = VideoSource(url: 'magnet:?xt=urn:btih:abc');
+      const torrent = VideoSource(url: WebUrl('magnet:?xt=urn:btih:abc'));
       await start(enabled: false, resolve: (_) async => [torrent]);
       await send('resolveEpisode', {'index': 0});
       expect(await request(url: torrent.url), isTrue);
@@ -272,7 +273,7 @@ void main() {
       await start();
       await send('resolveEpisode', {'index': 0});
       expect(await request(session: -1), isFalse);
-      expect(await request(url: 'https://unknown.test'), isFalse);
+      expect(await request(url: WebUrl('https://unknown.test')), isFalse);
       expect(await request(index: 1), isFalse);
       expect(failure, isNull);
     },
@@ -285,7 +286,7 @@ void main() {
       fallback.next(
         enabled: true,
         failedEngine: PlaybackEngine.mpv,
-        episodeUrl: 'episode-1',
+        episodeUrl: EpisodeUrl('episode-1'),
         category: 'dub',
         source: source,
       );
@@ -307,7 +308,7 @@ void main() {
       await close();
       await start();
       await send('resolveEpisode', {'index': 0});
-      const oldSource = VideoSource(url: 'https://old-session.test/video');
+      const oldSource = VideoSource(url: WebUrl('https://old-session.test/video'));
       late.complete([oldSource]);
       expect(await oldReply, isNull);
       expect(await request(url: oldSource.url), isFalse);
@@ -317,7 +318,7 @@ void main() {
 
   test('DRM stays in the native player', () async {
     const drm = VideoSource(
-      url: 'https://cdn.test/drm',
+      url: WebUrl('https://cdn.test/drm'),
       drmKid: 'id',
       drmKey: 'key',
     );

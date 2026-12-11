@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Provider fetches are deduplicated while in flight: a second request for a
 /// URL already being fetched waits for that one instead of issuing a duplicate.
@@ -17,7 +18,7 @@ void main() {
   late Map<String, Future<String>> inFlight;
   late int issued;
 
-  Future<String> request(String url) {
+  Future<String> request(WebUrl url) {
     final running = inFlight[url];
     if (running != null) return running;
     issued++;
@@ -43,16 +44,16 @@ void main() {
 
   test('concurrent requests for the same url issue one fetch', () async {
     final results = await Future.wait([
-      request('https://x/a'),
-      request('https://x/a'),
-      request('https://x/a'),
+      request(WebUrl('https://x/a')),
+      request(WebUrl('https://x/a')),
+      request(WebUrl('https://x/a')),
     ]);
     expect(issued, 1, reason: 'three callers, one request on the wire');
     expect(results, everyElement('body:https://x/a'));
   });
 
   test('a different url is not deduped against the first', () async {
-    await Future.wait([request('https://x/a'), request('https://x/b')]);
+    await Future.wait([request(WebUrl('https://x/a')), request(WebUrl('https://x/b'))]);
     expect(issued, 2);
   });
 
@@ -60,8 +61,8 @@ void main() {
     // The point of the boundary: in-flight sharing must not turn into a cache.
     // A viewer who reloads links, or a source that changed its host, has to get
     // the current body rather than whatever the earlier call returned.
-    final first = await request('https://x/a');
-    final second = await request('https://x/a');
+    final first = await request(WebUrl('https://x/a'));
+    final second = await request(WebUrl('https://x/a'));
     expect(issued, 2, reason: 'a settled request must not be replayed');
     expect(first, second);
   });

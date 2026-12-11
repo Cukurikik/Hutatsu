@@ -10,6 +10,7 @@ import '../privacy/incognito_mode.dart';
 import '../profiles/profile_scope.dart';
 import '../supabase/cloud_postgrest.dart';
 import '../supabase/supabase_service.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 class HistoryEntry {
   HistoryEntry({
@@ -29,25 +30,25 @@ class HistoryEntry {
     required this.updatedAt,
     this.malId,
   });
-  final String sourceId,
+  final SourceId sourceId,
       showId,
       showTitle,
       showUrl,
       category,
       episodeId,
       episodeUrl;
-  final String? cover;
+  final ImageUrl? cover;
   final Map<String, String>? coverHeaders;
 
   /// Landscape episode thumbnail (16:9) for the Continue Watching card. Local
   /// only (not cloud-synced) — a resumed entry from another device falls back
   /// to [cover]. Null for older entries and sources without episode thumbnails.
-  final String? thumbnail;
+  final ImageUrl? thumbnail;
   final double? episodeNumber;
 
   /// MyAnimeList id (anime), carried so a resume from Continue Watching can
   /// still auto-scrobble to AniList.
-  final int? malId;
+  final MalId? malId;
   final Duration position, duration;
   final int updatedAt;
   bool get finished =>
@@ -92,9 +93,9 @@ class HistoryRemote {
 
   Future<Map<String, dynamic>?> getFor(
     String userKey, {
-    String? profileId,
-    required String sourceId,
-    required String showId,
+    ProfileId? profileId,
+    required SourceId sourceId,
+    required ShowId showId,
   }) async {
     final table = profileId == null ? 'history' : 'profile_history';
     var query = _from(table)
@@ -109,9 +110,9 @@ class HistoryRemote {
 
   Future<void> deleteRow(
     String userKey,
-    String sourceId,
-    String showId, {
-    String? profileId,
+    SourceId sourceId,
+    ShowId showId, {
+    ProfileId? profileId,
   }) async {
     final table = profileId == null ? 'history' : 'profile_history';
     await _from(table).delete().match({
@@ -124,7 +125,7 @@ class HistoryRemote {
 
   /// Delete EVERY history row for [userKey] — used by "Clear history" so it
   /// can't sync back on the next pull.
-  Future<void> deleteAllFor(String userKey, {String? profileId}) async {
+  Future<void> deleteAllFor(String userKey, {ProfileId? profileId}) async {
     final table = profileId == null ? 'history' : 'profile_history';
     var query = _from(table).delete().eq('user_key', userKey);
     if (profileId != null) query = query.eq('profile_id', profileId);
@@ -133,7 +134,7 @@ class HistoryRemote {
 
   Future<List<Map<String, dynamic>>> listFor(
     String userKey, {
-    String? profileId,
+    ProfileId? profileId,
   }) async {
     final table = profileId == null ? 'history' : 'profile_history';
     final rows = <Map<String, dynamic>>[];
@@ -162,7 +163,7 @@ class HistoryRemote {
   /// keyset cursors if users observe skipped rows while scrolling.
   Future<List<Map<String, dynamic>>> pageFor(
     String userKey, {
-    String? profileId,
+    ProfileId? profileId,
     required int offset,
   }) async {
     final table = profileId == null ? 'history' : 'profile_history';
@@ -200,8 +201,8 @@ class WatchHistory {
   final String _backendNamespace;
   String _metadataKey(String key) =>
       _backendNamespace.isEmpty ? key : '${key}_$_backendNamespace';
-  String get _profileId => _currentProfileId?.call() ?? kDefaultProfileId;
-  String? _remoteProfileId(String id) => id == kDefaultProfileId ? null : id;
+  ProfileId get _profileId => ProfileId(_currentProfileId?.call() ?? kDefaultProfileId);
+  ProfileId? _remoteProfileId(EntityId id) => ProfileId.fromNullable(id == EntityId(kDefaultProfileId) ? null : id);
 
   static const String boxName = 'watch_history';
   // Cloud progress-sync throttle. The player calls [save] every ~1s during
@@ -244,24 +245,24 @@ class WatchHistory {
   }
 
   Box<Map> get _box => Hive.box<Map>(boxName);
-  String _key(String sourceId, String showId, [String? profileId]) =>
+  String _key(SourceId sourceId, ShowId showId, [ProfileId? profileId]) =>
       profileScopedKey(profileId ?? _profileId, hiveKey('$sourceId::$showId'));
 
-  String _cloudPageKey(String userId, String profileId) => profileScopedKey(
+  String _cloudPageKey(UserId userId, ProfileId profileId) => profileScopedKey(
     profileId,
     '$_cloudPagePrefix${_backendNamespace.isEmpty ? '' : 'vps:'}${hiveKey(userId)}',
   );
 
-  String _pendingMetaKey([String? profileId]) =>
+  String _pendingMetaKey([ProfileId? profileId]) =>
       profileScopedKey(profileId ?? _profileId, _pendingKey);
 
-  Set<String> pendingKeys([String? profileId]) {
+  Set<String> pendingKeys([ProfileId? profileId]) {
     if (!Hive.isBoxOpen(syncMetaBox)) return <String>{};
     final raw = Hive.box(syncMetaBox).get(_pendingMetaKey(profileId));
     return raw is List ? raw.map((value) => '$value').toSet() : <String>{};
   }
 
-  Future<void> _markPending(String key, String profileId) async {
+  Future<void> _markPending(String key, ProfileId profileId) async {
     if (!Hive.isBoxOpen(syncMetaBox)) return;
     final pending = pendingKeys(profileId)..add(key);
     await Hive.box(
@@ -269,7 +270,7 @@ class WatchHistory {
     ).put(_pendingMetaKey(profileId), pending.toList());
   }
 
-  Future<void> _clearPending(String key, String profileId) async {
+  Future<void> _clearPending(String key, ProfileId profileId) async {
     if (!Hive.isBoxOpen(syncMetaBox)) return;
     final pending = pendingKeys(profileId);
     if (pending.remove(key)) {
@@ -279,22 +280,22 @@ class WatchHistory {
     }
   }
 
-  Map _cloudPageState(String userId, String profileId) {
+  Map _cloudPageState(UserId userId, ProfileId profileId) {
     if (!Hive.isBoxOpen(syncMetaBox)) return const {};
     final state = Hive.box(syncMetaBox).get(_cloudPageKey(userId, profileId));
     return state is Map ? state : const {};
   }
 
-  bool hasMoreCloudPages({String? forProfileId}) {
+  bool hasMoreCloudPages({ProfileId? forProfileId}) {
     final uid = _currentUserId();
     if (uid == null) return false;
     final profileId = forProfileId ?? _profileId;
-    return _cloudPageState(uid, profileId)['hasMore'] as bool? ?? true;
+    return _cloudPageState(UserId(uid), profileId)['hasMore'] as bool? ?? true;
   }
 
   Future<void> _saveCloudPageState(
-    String userId,
-    String profileId, {
+    UserId userId,
+    ProfileId profileId, {
     required int offset,
     required bool hasMore,
   }) async {
@@ -314,7 +315,7 @@ class WatchHistory {
   Future<void> save(HistoryEntry e, {bool flush = false}) async {
     if (IncognitoMode.on) return; // incognito: don't record what's watched
     final profileId = _profileId;
-    final key = _key(e.sourceId, e.showId, profileId);
+    final key = _key(e.sourceId, ShowId(e.showId), profileId);
     await _box.put(key, {
       'sourceId': e.sourceId,
       'showId': e.showId,
@@ -341,7 +342,7 @@ class WatchHistory {
 
   /// Throttled, best-effort cloud upsert. [force] bypasses the throttle for
   /// the flush moments (see [save]).
-  Map<String, dynamic> _rowFor(String uid, HistoryEntry e, String profileId) =>
+  Map<String, dynamic> _rowFor(String uid, HistoryEntry e, ProfileId profileId) =>
       {
         'user_key': uid,
         if (profileId != kDefaultProfileId) 'profile_id': profileId,
@@ -364,7 +365,7 @@ class WatchHistory {
   Future<void> _pushToCloud(
     String key,
     HistoryEntry e,
-    String profileId, {
+    ProfileId profileId, {
     bool force = false,
   }) async {
     final uid = _currentUserId();
@@ -410,9 +411,9 @@ class WatchHistory {
         final entry = _fromMap(raw);
         final cloud = await _remote.getFor(
           uid,
-          profileId: _remoteProfileId(profileId),
+          profileId: ProfileId.fromNullable(_remoteProfileId(EntityId(profileId))),
           sourceId: entry.sourceId,
-          showId: entry.showId,
+          showId: ShowId(entry.showId),
         );
         final cloudUpdated = (cloud?['updated_at'] as num?)?.toInt() ?? -1;
         if (cloud != null && cloudUpdated > entry.updatedAt) {
@@ -435,23 +436,23 @@ class WatchHistory {
   HistoryEntry _fromMap(Map raw) {
     final m = Map<String, dynamic>.from(raw);
     return HistoryEntry(
-      sourceId: m['sourceId'] as String,
-      showId: m['showId'] as String,
-      showTitle: m['showTitle'] as String? ?? '',
-      cover: m['cover'] as String?,
+      sourceId: SourceId(m['sourceId'] as String),
+      showId: SourceId(m['showId'] as String),
+      showTitle: SourceId(m['showTitle'] as String? ?? ''),
+      cover: ImageUrl.fromNullable(m['cover'] as String?),
       coverHeaders: (m['coverHeaders'] as Map?)?.map(
         (k, v) => MapEntry('$k', '$v'),
       ),
-      thumbnail: m['thumbnail'] as String?,
-      showUrl: m['showUrl'] as String? ?? '',
-      category: m['category'] as String? ?? 'sub',
-      episodeId: m['episodeId'] as String? ?? '',
+      thumbnail: ImageUrl.fromNullable(m['thumbnail'] as String?),
+      showUrl: SourceId(m['showUrl'] as String? ?? ''),
+      category: SourceId(m['category'] as String? ?? 'sub'),
+      episodeId: SourceId(m['episodeId'] as String? ?? ''),
       episodeNumber: (m['episodeNumber'] as num?)?.toDouble(),
-      episodeUrl: m['episodeUrl'] as String? ?? '',
+      episodeUrl: SourceId(m['episodeUrl'] as String? ?? ''),
       position: Duration(milliseconds: (m['positionMs'] as num?)?.toInt() ?? 0),
       duration: Duration(milliseconds: (m['durationMs'] as num?)?.toInt() ?? 0),
       updatedAt: (m['updatedAt'] as num?)?.toInt() ?? 0,
-      malId: (m['malId'] as num?)?.toInt(),
+      malId: MalId.fromNullable((m['malId'] as num?)?.toInt()),
     );
   }
 
@@ -469,7 +470,7 @@ class WatchHistory {
       ..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
   }
 
-  List<HistoryEntry> _entriesFor(String profileId) => [
+  List<HistoryEntry> _entriesFor(ProfileId profileId) => [
     for (final key in _box.keys)
       if (profileOwnsKey(key, profileId)) _fromMap(_box.get(key)!),
   ];
@@ -494,9 +495,9 @@ class WatchHistory {
     try {
       for (final m in await _remote.listFor(
         uid,
-        profileId: _remoteProfileId(profileId),
+        profileId: ProfileId.fromNullable(_remoteProfileId(EntityId(profileId))),
       )) {
-        cloudTimes[_key('${m['source_id']}', '${m['show_id']}', profileId)] =
+        cloudTimes[_key(SourceId('${m['source_id']}'), ShowId('${m['show_id']}'), profileId)] =
             (m['updated_at'] as num?)?.toInt() ?? 0;
       }
     } catch (_) {
@@ -504,7 +505,7 @@ class WatchHistory {
     }
     var pushed = 0, failed = 0;
     for (final e in _entriesFor(profileId)) {
-      final key = _key(e.sourceId, e.showId, profileId);
+      final key = _key(e.sourceId, ShowId(e.showId), profileId);
       final cloudT = cloudTimes[key];
       if (cloudT != null && cloudT >= e.updatedAt) continue; // cloud same/newer
       try {
@@ -546,21 +547,21 @@ class WatchHistory {
   /// NEVER be able to wipe a device's Continue Watching. Deletions propagate
   /// through [remove]/[clearAll] deleting the cloud row directly, not through a
   /// pull observing an absence.
-  Future<void> pullFromCloud({String? forProfileId}) async {
+  Future<void> pullFromCloud({ProfileId? forProfileId}) async {
     final uid = _currentUserId();
     if (uid == null) return;
     final profileId = forProfileId ?? _profileId;
     try {
       final rows = await _remote.pageFor(
         uid,
-        profileId: _remoteProfileId(profileId),
+        profileId: ProfileId.fromNullable(_remoteProfileId(EntityId(profileId))),
         offset: 0,
       );
       await _mergeCloudRows(rows, profileId);
-      final pageState = _cloudPageState(uid, profileId);
+      final pageState = _cloudPageState(UserId(uid), profileId);
       final oldOffset = pageState['offset'] as int? ?? 0;
       await _saveCloudPageState(
-        uid,
+        UserId(uid),
         profileId,
         offset: oldOffset < rows.length ? rows.length : oldOffset,
         hasMore: rows.length == HistoryRemote.pageSize,
@@ -571,22 +572,22 @@ class WatchHistory {
     }
   }
 
-  Future<bool> loadMoreFromCloud({String? forProfileId}) async {
+  Future<bool> loadMoreFromCloud({ProfileId? forProfileId}) async {
     final uid = _currentUserId();
     if (uid == null) return false;
     final profileId = forProfileId ?? _profileId;
-    final state = _cloudPageState(uid, profileId);
+    final state = _cloudPageState(UserId(uid), profileId);
     if (state['hasMore'] == false) return false;
     final offset = state['offset'] as int? ?? 0;
     try {
       final rows = await _remote.pageFor(
         uid,
-        profileId: _remoteProfileId(profileId),
+        profileId: ProfileId.fromNullable(_remoteProfileId(EntityId(profileId))),
         offset: offset,
       );
       await _mergeCloudRows(rows, profileId);
       await _saveCloudPageState(
-        uid,
+        UserId(uid),
         profileId,
         offset: offset + rows.length,
         hasMore: rows.length == HistoryRemote.pageSize,
@@ -599,10 +600,10 @@ class WatchHistory {
 
   Future<void> _mergeCloudRows(
     List<Map<String, dynamic>> rows,
-    String profileId,
+    ProfileId profileId,
   ) async {
     for (final m in rows) {
-      final key = _key('${m['source_id']}', '${m['show_id']}', profileId);
+      final key = _key(SourceId('${m['source_id']}'), ShowId('${m['show_id']}'), profileId);
       final cloudUpdated = (m['updated_at'] as num?)?.toInt() ?? 0;
       final localUpdated = (_box.get(key)?['updatedAt'] as num?)?.toInt() ?? -1;
       if (cloudUpdated <= localUpdated) continue;
@@ -633,7 +634,7 @@ class WatchHistory {
 
   /// Remove a single show from Continue Watching, locally and (when signed in)
   /// from the cloud so it doesn't sync back. Best-effort on the cloud side.
-  Future<void> remove(String sourceId, String showId) async {
+  Future<void> remove(SourceId sourceId, ShowId showId) async {
     final profileId = _profileId;
     final key = _key(sourceId, showId, profileId);
     await _box.delete(key);
@@ -646,7 +647,7 @@ class WatchHistory {
         uid,
         sourceId,
         showId,
-        profileId: _remoteProfileId(profileId),
+        profileId: ProfileId.fromNullable(_remoteProfileId(EntityId(profileId))),
       );
     } catch (_) {
       /* best-effort */
@@ -676,7 +677,7 @@ class WatchHistory {
     await pullFromCloud(forProfileId: profileId);
   }
 
-  void _markPulled(String profileId) {
+  void _markPulled(ProfileId profileId) {
     if (Hive.isBoxOpen(syncMetaBox)) {
       Hive.box(syncMetaBox).put(
         profileScopedKey(profileId, _metadataKey(_syncMetaKey)),
@@ -712,7 +713,7 @@ class WatchHistory {
     final profileId = _profileId;
     if (uid != null) {
       try {
-        await _remote.deleteAllFor(uid, profileId: _remoteProfileId(profileId));
+        await _remote.deleteAllFor(uid, profileId: ProfileId.fromNullable(_remoteProfileId(EntityId(profileId))));
       } catch (_) {
         /* best-effort — local still clears */
       }
@@ -728,7 +729,7 @@ class WatchHistory {
       );
       await meta.delete(_pendingMetaKey(profileId));
       if (uid != null) {
-        await meta.delete(_cloudPageKey(uid, profileId));
+        await meta.delete(_cloudPageKey(UserId(uid), profileId));
       }
     }
   }

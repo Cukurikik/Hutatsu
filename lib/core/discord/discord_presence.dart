@@ -1,5 +1,6 @@
 import '../models/episode.dart';
 import '../models/episode_title.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Presence "details" line: episode number plus a real title when we have one.
 /// Discord caps [details] at 128 characters.
@@ -51,7 +52,7 @@ String discordSourceLine(
 /// Rich Presence stuck on the profile.
 Map<String, dynamic> discordPresenceUpdate(
   DiscordActivity? activity,
-  String appId, {
+  AppId appId, {
   String status = 'online',
 }) {
   return {
@@ -88,15 +89,15 @@ class DiscordActivity {
 
   /// Asset key uploaded to the app, OR an `mp:external/...` key from the
   /// external-assets API (real poster URL).
-  final String? largeImage;
+  final ImageUrl? largeImage;
   final String? largeText;
-  final String? smallImage;
+  final ImageUrl? smallImage;
   final String? smallText;
   final int? startMs;
   final int? endMs;
-  final List<({String label, String url})> buttons;
+  final List<({String label, WebUrl url})> buttons;
 
-  Map<String, dynamic> toJson(String appId) {
+  Map<String, dynamic> toJson(AppId appId) {
     final assets = <String, dynamic>{
       if (largeImage != null) 'large_image': largeImage,
       if (largeText != null) 'large_text': largeText,

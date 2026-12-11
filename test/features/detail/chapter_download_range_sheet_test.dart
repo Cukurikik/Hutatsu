@@ -4,6 +4,7 @@ import 'package:hutatsu/core/theme/app_colors.dart';
 import 'package:hutatsu/core/models/episode.dart';
 import 'package:hutatsu/features/detail/chapter_download_range_sheet.dart';
 import 'package:hutatsu/l10n/app_localizations.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 void main() {
   testWidgets('start can move past the preset end and extend the range', (
@@ -16,10 +17,10 @@ void main() {
     final episodes = List.generate(
       100,
       (i) => Episode(
-        id: 'c${i + 1}',
+        id: EntityId('c${i + 1}'),
         title: 'Chapter ${i + 1}',
         number: (i + 1).toDouble(),
-        url: '/c${i + 1}',
+        url: WebUrl('/c${i + 1}'),
       ),
     );
     final result = <({int from, int to})?>[];
@@ -88,10 +89,10 @@ void main() {
     final episodes = List.generate(
       12,
       (i) => Episode(
-        id: 'c${i + 1}',
+        id: EntityId('c${i + 1}'),
         title: 'Chapter ${i + 1}',
         number: (i + 1).toDouble(),
-        url: '/c${i + 1}',
+        url: WebUrl('/c${i + 1}'),
       ),
     );
     final result = <({int from, int to})?>[];
@@ -145,10 +146,10 @@ void main() {
     final episodes = List.generate(
       12,
       (i) => Episode(
-        id: 'e${i + 1}',
+        id: EntityId('e${i + 1}'),
         title: 'Episode ${i + 1}',
         number: (i + 1).toDouble(),
-        url: '/e${i + 1}',
+        url: WebUrl('/e${i + 1}'),
       ),
     );
 

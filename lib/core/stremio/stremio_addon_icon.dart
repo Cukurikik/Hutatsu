@@ -2,10 +2,11 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 class StremioAddonIcon extends StatelessWidget {
   const StremioAddonIcon({super.key, this.url, this.size = 32});
-  final String? url;
+  final WebUrl? url;
   final double size;
 
   @override

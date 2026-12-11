@@ -20,6 +20,7 @@ import 'package:hutatsu/core/zmode/zmode_ids.dart';
 import 'package:hutatsu/core/routing/app_routes.dart';
 import 'package:hutatsu/features/home/genres_screen.dart';
 import 'package:hutatsu/l10n/app_localizations.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 class _FakeContentModeCubit extends Cubit<ContentMode>
     implements ContentModeCubit {
@@ -127,13 +128,13 @@ void main() {
     expect(pushes.count, 0);
   });
   group('genreArtFrom', () {
-    MediaItem item(String id, String? cover, List<String> genres) => MediaItem(
-          id: id,
+    MediaItem item(EntityId id, ImageUrl? cover, List<String> genres) => MediaItem(
+          id: EntityId(id),
           title: id,
-          url: '/$id',
-          sourceId: 'zm',
+          url: WebUrl('/$id'),
+          sourceId: SourceId('zm'),
           type: ProviderType.anime,
-          cover: cover,
+          cover: ImageUrl.fromNullable(cover),
           genres: genres,
         );
 
@@ -142,7 +143,7 @@ void main() {
 
     test('first match wins, so the grid is stable between visits', () {
       final art = genreArtFrom([
-        row([item('a', 'A.jpg', ['Action']), item('b', 'B.jpg', ['Action'])]),
+        row([item(EntityId('a'), ImageUrl('A.jpg'), ['Action']), item(EntityId('b'), ImageUrl('B.jpg'), ['Action'])]),
       ]);
       expect(art['Action']?.url, 'A.jpg');
     });
@@ -151,7 +152,7 @@ void main() {
       // The inner break, not the dedupe: a title carrying three genres must
       // not paper three tiles with itself.
       final art = genreArtFrom([
-        row([item('a', 'A.jpg', ['Action', 'Comedy', 'Drama'])]),
+        row([item(EntityId('a'), ImageUrl('A.jpg'), ['Action', 'Comedy', 'Drama'])]),
       ]);
       expect(art.length, 1);
       expect(art['Action']?.url, 'A.jpg');
@@ -163,8 +164,8 @@ void main() {
       // MediaItems with one artwork, and without `used` it would sit under
       // both Action and Comedy.
       final art = genreArtFrom([
-        row([item('a', 'A.jpg', ['Action'])]),
-        row([item('b', 'A.jpg', ['Comedy'])]),
+        row([item(EntityId('a'), ImageUrl('A.jpg'), ['Action'])]),
+        row([item(EntityId('b'), ImageUrl('A.jpg'), ['Comedy'])]),
       ]);
       expect(art['Action']?.url, 'A.jpg');
       expect(art['Comedy'], isNull, reason: 'A.jpg was already spoken for');
@@ -173,8 +174,8 @@ void main() {
     test('a second title fills the next genre', () {
       final art = genreArtFrom([
         row([
-          item('a', 'A.jpg', ['Action', 'Comedy']),
-          item('b', 'B.jpg', ['Comedy']),
+          item(EntityId('a'), ImageUrl('A.jpg'), ['Action', 'Comedy']),
+          item(EntityId('b'), ImageUrl('B.jpg'), ['Comedy']),
         ]),
       ]);
       expect(art['Action']?.url, 'A.jpg');
@@ -184,9 +185,9 @@ void main() {
     test('skips items with no cover or no genres', () {
       final art = genreArtFrom([
         row([
-          item('a', null, ['Action']),
-          item('b', '', ['Action']),
-          item('c', 'C.jpg', const []),
+          item(EntityId('a'), null, ['Action']),
+          item(EntityId('b'), ImageUrl(''), ['Action']),
+          item(EntityId('c'), ImageUrl('C.jpg'), const []),
         ]),
       ]);
       expect(art, isEmpty);

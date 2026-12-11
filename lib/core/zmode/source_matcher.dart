@@ -8,6 +8,7 @@ import 'playback_resolver.dart' show SweepReason;
 import 'zmode_ids.dart';
 import 'zmode_source_prefs.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Thrown by playback when a metadata title has no source at all.
 class NoSourceMatch implements Exception {
@@ -20,7 +21,7 @@ class NoSourceMatch implements Exception {
 
   /// What each candidate did, when this came from a full sweep. Empty when
   /// there was nothing to ask. See `sweepFailureDetail`.
-  final List<({String sourceId, String name, SweepReason reason})> outcomes;
+  final List<({SourceId sourceId, String name, SweepReason reason})> outcomes;
 
   /// Set when a user-selected source alone was checked.
   final String? selectedSourceName;
@@ -49,8 +50,8 @@ class SourceMatcher {
     required SourceRepository sources,
     required MatchStore store,
     required ZSourcePrefs prefs,
-    required List<({String id, String name})> Function(ZKind) candidates,
-    List<({String id, String name})> Function(ZKind)? sweepCandidates,
+    required List<({EntityId id, String name})> Function(ZKind) candidates,
+    List<({EntityId id, String name})> Function(ZKind)? sweepCandidates,
   }) : _sources = sources,
        _store = store,
        _prefs = prefs,
@@ -60,7 +61,7 @@ class SourceMatcher {
   final SourceRepository _sources;
   final MatchStore _store;
   final ZSourcePrefs _prefs;
-  final List<({String id, String name})> Function(ZKind) _candidates;
+  final List<({EntityId id, String name})> Function(ZKind) _candidates;
 
   /// What Auto Resolve actually searches — narrowed to the languages the user
   /// enabled, where [_candidates] is every installed source.
@@ -72,7 +73,7 @@ class SourceMatcher {
   /// language the user turned off is pure cost. It was searching all of them:
   /// 123 sources on a library with the usual multi-language extensions
   /// installed, at up to 3s each.
-  final List<({String id, String name})> Function(ZKind) _sweepCandidates;
+  final List<({EntityId id, String name})> Function(ZKind) _sweepCandidates;
 
   /// Called whenever a title's source changes, by any route — a pin, a
   /// correction, the recovery picker, or going back to Auto Resolve.
@@ -96,7 +97,7 @@ class SourceMatcher {
   /// source would genuinely match it.
   SourceMatch? saved(ZCanonical c) {
     final sel = sourceForTitle(c);
-    return sel == null ? null : _store.get(c, sel);
+    return sel == null ? null : _store.get(c, SourceId(sel));
   }
 
   /// Match this title on exactly [sourceId]. Null when that source genuinely
@@ -110,11 +111,11 @@ class SourceMatcher {
   /// this title and "no source has this yet" would become unreachable.
   Future<SourceMatch?> resolveOn(
     ZCanonical c,
-    String sourceId, {
+    SourceId sourceId, {
     required String title,
     String? altTitle,
     List<String> metadataAliases = const [],
-    int? malId,
+    MalId? malId,
     bool Function()? abandoned,
   }) async {
     // On TV, JS providers may not be loaded in the runtime (loadAll was
@@ -149,7 +150,7 @@ class SourceMatcher {
         if (e is CloudflareRequiredException) {
           final host = Uri.tryParse(e.url)?.host ?? '';
           if (host.isNotEmpty) {
-            CfSolveNeeded.needsSolve(host, e.url, sourceId: sourceId);
+            CfSolveNeeded.needsSolve(HostName(host), e.url, sourceId: sourceId);
           }
         }
         ErrorReporting.debug('$sourceId search THREW for "$q": $e', context: 'zmode');
@@ -235,8 +236,8 @@ class SourceMatcher {
     ErrorReporting.debug('$sourceId MATCHED "$title" -> "${found.title}"', context: 'zmode');
     final m = SourceMatch(
       sourceId: found.sourceId,
-      showUrl: found.url,
-      showId: found.id,
+      showUrl: ShowUrl(found.url),
+      showId: ShowId(found.id),
       showTitle: found.title,
       pinned: false,
     );
@@ -269,11 +270,11 @@ class SourceMatcher {
   /// A source's remembered/fresh match — see [_matchOn].
   Future<SourceMatch?> matchOn(
     ZCanonical c,
-    String sourceId, {
+    SourceId sourceId, {
     required String title,
     String? altTitle,
     List<String> metadataAliases = const [],
-    int? malId,
+    MalId? malId,
     bool Function()? abandoned,
   }) async {
     if (abandoned?.call() ?? false) return null;
@@ -359,7 +360,7 @@ class SourceMatcher {
     required String title,
     String? altTitle,
     List<String> metadataAliases = const [],
-    int? malId,
+    MalId? malId,
     bool Function()? abandoned,
     void Function(String sourceName, int current, int total)? onProgress,
   }) {
@@ -406,7 +407,7 @@ class SourceMatcher {
     required String title,
     String? altTitle,
     List<String> metadataAliases = const [],
-    int? malId,
+    MalId? malId,
     bool Function()? abandoned,
     void Function(String sourceName, int current, int total)? onProgress,
   }) async {
@@ -427,7 +428,7 @@ class SourceMatcher {
       );
       return matchOn(
         c,
-        pinned,
+        SourceId(pinned),
         title: title,
         altTitle: altTitle,
         metadataAliases: metadataAliases,
@@ -446,7 +447,7 @@ class SourceMatcher {
       );
       return matchOn(
         c,
-        selId,
+        SourceId(selId),
         title: title,
         altTitle: altTitle,
         metadataAliases: metadataAliases,
@@ -482,7 +483,7 @@ class SourceMatcher {
       );
       return matchOn(
         c,
-        remembered,
+        SourceId(remembered),
         title: title,
         altTitle: altTitle,
         metadataAliases: metadataAliases,
@@ -518,7 +519,7 @@ class SourceMatcher {
       onProgress?.call(s.name, i + 1, sweep.length);
       final m = await matchOn(
         c,
-        s.id,
+        SourceId(s.id),
         title: title,
         altTitle: altTitle,
         metadataAliases: metadataAliases,
@@ -528,7 +529,7 @@ class SourceMatcher {
       if (abandoned?.call() ?? false) return null;
       if (m != null) {
         ErrorReporting.debug('_resolve · AUTO → ${s.id}', context: 'source-matcher');
-        if (isReading) await _prefs.rememberLastGood(c.kind, s.id);
+        if (isReading) await _prefs.rememberLastGood(c.kind, SourceId(s.id));
         return m;
       }
     }
@@ -541,7 +542,7 @@ class SourceMatcher {
   /// Which [sourceId] has a pinned match for [c], if any.
   String? pinnedSource(ZCanonical c) {
     for (final s in _candidates(c.kind)) {
-      if (_store.get(c, s.id)?.pinned == true) return s.id;
+      if (_store.get(c, SourceId(s.id))?.pinned == true) return s.id;
     }
     return null;
   }
@@ -589,13 +590,13 @@ class SourceMatcher {
 
   /// Make [sourceId] the explicit default for [kind], for every title of that
   /// kind that isn't itself pinned to something else.
-  Future<void> selectSource(ZKind kind, String sourceId) =>
+  Future<void> selectSource(ZKind kind, SourceId sourceId) =>
       _prefs.set(kind, sourceId);
 
   /// The "source went quiet" recovery picker: clears this title's own pin (a
   /// stale pin would otherwise keep pointing at the dead source) and sets
   /// [sourceId] as the kind's new explicit default.
-  Future<void> chooseSource(ZCanonical c, String sourceId) async {
+  Future<void> chooseSource(ZCanonical c, SourceId sourceId) async {
     await clearTitlePin(c);
     await selectSource(c.kind, sourceId);
   }
@@ -607,11 +608,11 @@ class SourceMatcher {
   /// so the next resolve falls back to the kind default / Auto Resolve.
   Future<SourceMatch?> pinTitleToSource(
     ZCanonical c,
-    String sourceId, {
+    SourceId sourceId, {
     required String title,
     String? altTitle,
     List<String> metadataAliases = const [],
-    int? malId,
+    MalId? malId,
   }) async {
     final m = await matchOn(
       c,
@@ -632,8 +633,8 @@ class SourceMatcher {
         c,
         SourceMatch(
           sourceId: sourceId,
-          showUrl: '',
-          showId: '',
+          showUrl: ShowUrl(''),
+          showId: ShowId(''),
           showTitle: '',
           pinned: true,
         ),
@@ -681,8 +682,8 @@ class SourceMatcher {
   /// doesn't say WHY — this lets a caller tell "genuinely not on any
   /// source" apart from "was on a source, but the search got suppressed by
   /// a Cloudflare challenge" and offer a solve instead of a flat miss.
-  String? cfBlockedUrl(ZKind kind) =>
-      CfSolveNeeded.urlForAny(_candidates(kind).map((s) => s.id));
+  CloudflareUrl? cfBlockedUrl(ZKind kind) =>
+      CloudflareUrl.fromNullable(CfSolveNeeded.urlForAny(_candidates(kind).map((s) => SourceId(s.id))));
 
   /// The user picked [picked] by hand from "Wrong title?". Pinned for its
   /// source, this title only — like [pinForTitle], the kind default is left
@@ -696,8 +697,8 @@ class SourceMatcher {
   Future<SourceMatch> pinManual(ZCanonical c, MediaItem picked) async {
     final m = SourceMatch(
       sourceId: picked.sourceId,
-      showUrl: picked.url,
-      showId: picked.id,
+      showUrl: ShowUrl(picked.url),
+      showId: ShowId(picked.id),
       showTitle: picked.title,
       pinned: true,
     );
@@ -712,8 +713,8 @@ class SourceMatcher {
   Future<SourceMatch> pinForTitle(ZCanonical c, MediaItem picked) async {
     final m = SourceMatch(
       sourceId: picked.sourceId,
-      showUrl: picked.url,
-      showId: picked.id,
+      showUrl: ShowUrl(picked.url),
+      showId: ShowId(picked.id),
       showTitle: picked.title,
       pinned: true,
     );

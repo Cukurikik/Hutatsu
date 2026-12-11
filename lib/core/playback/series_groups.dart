@@ -8,6 +8,7 @@ import 'package:hutatsu/core/hive/safe_box.dart';
 import '../supabase/cloud_postgrest.dart';
 import '../supabase/supabase_service.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// How a series group picks its grid cover.
 enum SeriesCoverMode { auto, entry, custom }
@@ -36,7 +37,7 @@ class SeriesGroup {
     this.coverMemberKey,
   });
 
-  final String id;
+  final EntityId id;
   final String title;
   final int position;
 
@@ -66,7 +67,7 @@ class SeriesGroup {
     }
     final members = raw['member_keys'];
     return SeriesGroup(
-      id: id,
+      id: EntityId(id),
       title: title,
       position: (raw['position'] as num?)?.toInt() ?? 0,
       memberKeys: members is List
@@ -113,7 +114,7 @@ class SeriesGroupRemote {
   Future<void> upsertGroup(Map<String, dynamic> row) =>
       _cloud.from('series_groups').upsert(row);
 
-  Future<void> deleteGroup(String uid, String id) =>
+  Future<void> deleteGroup(String uid, EntityId id) =>
       _cloud.from('series_groups').delete().match({'user_key': uid, 'id': id});
 }
 
@@ -186,7 +187,7 @@ class SeriesGroupStore {
     revision.value++;
   }
 
-  SeriesGroup? _byId(List<SeriesGroup> groups, String id) {
+  SeriesGroup? _byId(List<SeriesGroup> groups, EntityId id) {
     for (final g in groups) {
       if (g.id == id) return g;
     }
@@ -206,7 +207,7 @@ class SeriesGroupStore {
     if (trimmed.isEmpty) return null;
     final groups = all();
     final group = SeriesGroup(
-      id: _uuidV4(),
+      id: EntityId(_uuidV4()),
       title: trimmed,
       position: groups.isEmpty ? 0 : groups.last.position + 1,
     );
@@ -215,7 +216,7 @@ class SeriesGroupStore {
     return group;
   }
 
-  Future<bool> rename(String id, String title) async {
+  Future<bool> rename(EntityId id, String title) async {
     final trimmed = title.trim();
     if (trimmed.isEmpty) return false;
     final groups = all();
@@ -239,7 +240,7 @@ class SeriesGroupStore {
 
   /// Removes the group. Titles are untouched — deleting a group loses the
   /// grouping, never anything from My List.
-  Future<void> delete(String id) async {
+  Future<void> delete(EntityId id) async {
     final groups = all();
     if (_byId(groups, id) == null) return;
     await _writeAll(groups.where((g) => g.id != id).toList());
@@ -248,22 +249,22 @@ class SeriesGroupStore {
 
   /// Adds [key] to [groupId], first removing it from whichever other group
   /// holds it (membership is exclusive). Dup-into-same-group is a no-op.
-  Future<void> addMember(String groupId, String key) async {
+  Future<void> addMember(GroupId groupId, String key) async {
     var groups = all();
-    final target = _byId(groups, groupId);
+    final target = _byId(groups, EntityId(groupId));
     if (target == null) return;
     if (target.memberKeys.contains(key)) return;
 
     final stripped = <SeriesGroup>[];
     groups = [
       for (final g in groups)
-        if (g.id != groupId && g.memberKeys.contains(key))
+        if (g.id != EntityId(groupId) && g.memberKeys.contains(key))
           _withoutMember(g, key, into: stripped)
         else
           g,
     ];
 
-    final updatedTarget = _byId(groups, groupId)!;
+    final updatedTarget = _byId(groups, EntityId(groupId))!;
     final withMember = SeriesGroup(
       id: updatedTarget.id,
       title: updatedTarget.title,
@@ -274,7 +275,7 @@ class SeriesGroupStore {
     );
     final result = [
       for (final g in groups)
-        if (g.id == groupId) withMember else g,
+        if (g.id == EntityId(groupId)) withMember else g,
     ];
     await _writeAll(result);
     _pushGroup(withMember);
@@ -300,9 +301,9 @@ class SeriesGroupStore {
     return updated;
   }
 
-  Future<void> removeMember(String groupId, String key) async {
+  Future<void> removeMember(GroupId groupId, String key) async {
     final groups = all();
-    final group = _byId(groups, groupId);
+    final group = _byId(groups, EntityId(groupId));
     if (group == null || !group.memberKeys.contains(key)) return;
     final updated = SeriesGroup(
       id: group.id,
@@ -314,14 +315,14 @@ class SeriesGroupStore {
     );
     await _writeAll([
       for (final g in groups)
-        if (g.id == groupId) updated else g,
+        if (g.id == EntityId(groupId)) updated else g,
     ]);
     _pushGroup(updated);
   }
 
-  Future<void> moveMember(String groupId, String key, int toIndex) async {
+  Future<void> moveMember(GroupId groupId, String key, int toIndex) async {
     final groups = all();
-    final group = _byId(groups, groupId);
+    final group = _byId(groups, EntityId(groupId));
     if (group == null || !group.memberKeys.contains(key)) return;
     final members = group.memberKeys.where((m) => m != key).toList();
     members.insert(toIndex.clamp(0, members.length), key);
@@ -335,14 +336,14 @@ class SeriesGroupStore {
     );
     await _writeAll([
       for (final g in groups)
-        if (g.id == groupId) updated else g,
+        if (g.id == EntityId(groupId)) updated else g,
     ]);
     _pushGroup(updated);
   }
 
-  Future<void> setCoverAuto(String groupId) async {
+  Future<void> setCoverAuto(GroupId groupId) async {
     final groups = all();
-    final group = _byId(groups, groupId);
+    final group = _byId(groups, EntityId(groupId));
     if (group == null) return;
     final updated = SeriesGroup(
       id: group.id,
@@ -353,14 +354,14 @@ class SeriesGroupStore {
     );
     await _writeAll([
       for (final g in groups)
-        if (g.id == groupId) updated else g,
+        if (g.id == EntityId(groupId)) updated else g,
     ]);
     _pushGroup(updated);
   }
 
-  Future<void> setCoverEntry(String groupId, String key) async {
+  Future<void> setCoverEntry(GroupId groupId, String key) async {
     final groups = all();
-    final group = _byId(groups, groupId);
+    final group = _byId(groups, EntityId(groupId));
     if (group == null || !group.memberKeys.contains(key)) return;
     final updated = SeriesGroup(
       id: group.id,
@@ -372,7 +373,7 @@ class SeriesGroupStore {
     );
     await _writeAll([
       for (final g in groups)
-        if (g.id == groupId) updated else g,
+        if (g.id == EntityId(groupId)) updated else g,
     ]);
     _pushGroup(updated);
   }

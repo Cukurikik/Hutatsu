@@ -33,6 +33,7 @@ import 'package:hutatsu/core/zmode/zmode_prefs.dart';
 import 'package:hutatsu/features/home/search_screen.dart';
 
 import '../../support/picker_deps.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// The repository actually being searched — `SourceRepository` — with a
 /// display name distinctive enough that it can't be confused for the
@@ -41,20 +42,20 @@ class _FakeSourceRepo implements SourceRepository {
   @override
   dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);
   @override
-  List<({String id, String name})> get pickableSources => loadedSources;
+  List<({EntityId id, String name})> get pickableSources => loadedSources;
   @override
-  List<({String id, String name})> get loadedSources => const [];
+  List<({EntityId id, String name})> get loadedSources => const [];
   @override
-  String get sourceId => 'fake-source';
+  SourceId get sourceId => SourceId('fake-source');
   @override
-  String displayName(String id) =>
+  String displayName(SourceId id) =>
       id == 'source:selected' ? 'Selected Source' : 'Real Source';
   @override
-  bool hasSource(String id) => true;
+  bool hasSource(SourceId id) => true;
   @override
   Future<List<HomeSection>> home({
     String category = 'sub',
-    String? sourceId,
+    SourceId? sourceId,
   }) async => const [];
 }
 
@@ -66,17 +67,17 @@ class _FakeRouterRepo implements CatalogueRepository {
   @override
   dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);
   @override
-  List<({String id, String name})> get loadedSources => const [];
+  List<({EntityId id, String name})> get loadedSources => const [];
   @override
-  String get sourceId => 'zm';
+  SourceId get sourceId => SourceId('zm');
   @override
-  String displayName(String id) => 'AniList';
+  String displayName(SourceId id) => 'AniList';
   @override
-  bool hasSource(String id) => false;
+  bool hasSource(SourceId id) => false;
   @override
   Future<List<HomeSection>> home({
     String category = 'sub',
-    String? sourceId,
+    SourceId? sourceId,
   }) async => const [];
 }
 
@@ -161,7 +162,7 @@ void main() {
       MaterialApp(
         home: BlocProvider<ActiveSourceCubit>.value(
           value: sl<ActiveSourceCubit>(),
-          child: const SearchScreen(fixedSourceId: 'source:selected'),
+          child: const SearchScreen(fixedSourceId: SourceId('source:selected')),
         ),
       ),
     );

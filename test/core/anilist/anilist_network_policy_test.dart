@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/anilist/anilist_network_policy.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 // AniList shares the app-wide Dio, whose 8s bound exists to stop a hanging
 // embed host stalling source resolution. The home read is the opposite shape
@@ -21,7 +22,7 @@ class _IgnoringErrorHandler extends ErrorInterceptorHandler {
 
 ErrorInterceptorHandler _errHandler() => _IgnoringErrorHandler();
 
-RequestOptions _req({String host = AniListNetworkPolicy.host}) =>
+RequestOptions _req({HostName host = AniListNetworkPolicy.host}) =>
     RequestOptions(path: 'https://$host/', baseUrl: 'https://$host');
 
 Response<dynamic> _res429({String? retryAfter}) => Response<dynamic>(
@@ -41,7 +42,7 @@ void main() {
     expect(ani.receiveTimeout, AniListNetworkPolicy.readTimeout);
 
     // An extractor must not inherit AniList's patience.
-    final other = _req(host: 'some-embed-host.example');
+    final other = _req(host: HostName('some-embed-host.example'));
     final before = other.receiveTimeout;
     policy.onRequest(other, RequestInterceptorHandler());
     expect(other.receiveTimeout, before);
@@ -61,7 +62,7 @@ void main() {
 
   test('other hosts are not given an AniList Referer', () {
     final policy = AniListNetworkPolicy();
-    final other = _req(host: 'some-embed-host.example');
+    final other = _req(host: HostName('some-embed-host.example'));
     policy.onRequest(other, RequestInterceptorHandler());
     expect(other.headers[AniListNetworkPolicy.referer], isNull);
   });
@@ -100,9 +101,9 @@ void main() {
     final policy = AniListNetworkPolicy(now: () => DateTime(2026));
     policy.onError(
       DioException(
-        requestOptions: _req(host: 'other.example'),
+        requestOptions: _req(host: HostName('other.example')),
         response: Response<dynamic>(
-          requestOptions: _req(host: 'other.example'),
+          requestOptions: _req(host: HostName('other.example')),
           statusCode: 429,
         ),
       ),

@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/zmode/anilist_catalogue.dart';
 import 'package:hutatsu/core/zmode/metadata_filters.dart';
 import 'package:hutatsu/core/zmode/zmode_ids.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 void main() {
   late List<String> sent;
@@ -34,7 +35,7 @@ void main() {
 
   test('adult titles are excluded from later home pages by default', () async {
     final c = catalogue();
-    await c.browseRow(ZKind.anime, 'sort:POPULARITY_DESC', 2);
+    await c.browseRow(ZKind.anime, RowId('sort:POPULARITY_DESC'), 2);
 
     expect(sent.single, contains('isAdult:false'));
   });
@@ -49,7 +50,7 @@ void main() {
     }, adultAllowed: () => true);
 
     await c.home(ZKind.anime);
-    await c.browseRow(ZKind.anime, 'sort:POPULARITY_DESC', 2);
+    await c.browseRow(ZKind.anime, RowId('sort:POPULARITY_DESC'), 2);
 
     expect(sent, hasLength(2));
     for (final query in sent) {

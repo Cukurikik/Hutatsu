@@ -8,18 +8,19 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/zmode/zmode_ids.dart';
 import 'package:hutatsu/features/detail/open_related.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 void main() {
   test('a manga id resolves against the manga catalogue', () {
-    final c = canonicalForRelated(isReading: true, malId: 25);
+    final c = canonicalForRelated(isReading: true, malId: MalId(25));
 
     expect(c!.kind, ZKind.manga);
     expect(c.id, 'mal:25');
   });
 
   test('the same number as an anime is a different title', () {
-    final manga = canonicalForRelated(isReading: true, malId: 25)!;
-    final anime = canonicalForRelated(isReading: false, malId: 25)!;
+    final manga = canonicalForRelated(isReading: true, malId: MalId(25))!;
+    final anime = canonicalForRelated(isReading: false, malId: MalId(25))!;
 
     // MAL manga 25 is Fullmetal Alchemist; MAL anime 25 is Sunabouzu. Same
     // number, unrelated shows — which is why reading the flag matters.
@@ -29,17 +30,17 @@ void main() {
 
   test('a TMDB series and a film are told apart', () {
     expect(
-      canonicalForRelated(isReading: false, tmdbId: 1396, tmdbIsTv: true)!.kind,
+      canonicalForRelated(isReading: false, tmdbId: TmdbId(1396), tmdbIsTv: true)!.kind,
       ZKind.tv,
     );
     expect(
-      canonicalForRelated(isReading: false, tmdbId: 27205)!.kind,
+      canonicalForRelated(isReading: false, tmdbId: TmdbId(27205))!.kind,
       ZKind.movie,
     );
   });
 
   test('MAL wins over TMDB when a relation carries both', () {
-    final c = canonicalForRelated(isReading: false, malId: 5114, tmdbId: 31911);
+    final c = canonicalForRelated(isReading: false, malId: MalId(5114), tmdbId: TmdbId(31911));
 
     expect(c!.id, 'mal:5114');
   });
@@ -55,7 +56,7 @@ void main() {
       // Korean and Chinese titles routinely carry no MAL id. Without this a
       // relation had nothing to open, so the tap could only search the source
       // and dead-end on "not on this source".
-      final c = canonicalForRelated(isReading: false, anilistId: 12345)!;
+      final c = canonicalForRelated(isReading: false, anilistId: AnilistId(12345))!;
       expect(c.id, 'al:12345');
       expect(c.kind, ZKind.anime);
     });
@@ -63,15 +64,15 @@ void main() {
     test('a MAL id still wins — most of the catalogue is keyed by it', () {
       final c = canonicalForRelated(
         isReading: false,
-        malId: 21,
-        anilistId: 999,
+        malId: MalId(21),
+        anilistId: AnilistId(999),
       )!;
       expect(c.id, 'mal:21');
     });
 
     test('the reading flag still decides the kind', () {
       expect(
-        canonicalForRelated(isReading: true, anilistId: 7)!.kind,
+        canonicalForRelated(isReading: true, anilistId: AnilistId(7))!.kind,
         ZKind.manga,
       );
     });
@@ -79,8 +80,8 @@ void main() {
     test('TMDB wins over an AniList id', () {
       final c = canonicalForRelated(
         isReading: false,
-        anilistId: 7,
-        tmdbId: 42,
+        anilistId: AnilistId(7),
+        tmdbId: TmdbId(42),
         tmdbIsTv: true,
       )!;
       expect(c.id, 'tmdb:42');

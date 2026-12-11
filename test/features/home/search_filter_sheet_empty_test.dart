@@ -16,14 +16,15 @@ import 'package:hutatsu/core/mode/content_mode.dart';
 import 'package:hutatsu/core/ui/source_switcher.dart';
 import 'package:hutatsu/features/home/search_screen.dart';
 import 'package:hutatsu/l10n/app_localizations.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 SourceBuckets _buckets({
-  List<({String id, String label, String? repo, String? icon})> anime = const [],
-  List<({String id, String label, String? repo, String? icon})> movies = const [],
-  List<({String id, String label, String? repo, String? icon})> nsfw = const [],
-  List<({String id, String label, String? repo, String? icon})> manga = const [],
-  List<({String id, String label, String? repo, String? icon})> novel = const [],
-}) => (anime: anime, movies: movies, nsfw: nsfw, manga: manga, novel: novel);
+  List<({EntityId id, String label, String? repo, String? icon})> anime = const [],
+  List<({EntityId id, String label, String? repo, String? icon})> movies = const [],
+  List<({EntityId id, String label, String? repo, String? icon})> nsfw = const [],
+  List<({EntityId id, String label, String? repo, String? icon})> manga = const [],
+  List<({EntityId id, String label, String? repo, String? icon})> novel = const [],
+}) => (anime: (anime).map((e) => (id: EntityId(e.id), label: e.label, repo: e.repo, icon: e.icon)).toList(), movies: (movies).map((e) => (id: EntityId(e.id), label: e.label, repo: e.repo, icon: e.icon)).toList(), nsfw: (nsfw).map((e) => (id: EntityId(e.id), label: e.label, repo: e.repo, icon: e.icon)).toList(), manga: (manga).map((e) => (id: EntityId(e.id), label: e.label, repo: e.repo, icon: e.icon)).toList(), novel: (novel).map((e) => (id: EntityId(e.id), label: e.label, repo: e.repo, icon: e.icon)).toList());
 
 const _row = (id: 'js:x', label: 'X', repo: null, icon: null);
 
@@ -41,11 +42,11 @@ void main() {
       'like the original hardcoded literal — reading buckets never leak in',
       () {
         final buckets = _buckets(
-          anime: [_row],
-          movies: [_row],
-          nsfw: [_row],
-          manga: [_row],
-          novel: [_row],
+          anime: [(icon: _row.icon, id: EntityId(_row.id), label: _row.label, repo: _row.repo)],
+          movies: [(icon: _row.icon, id: EntityId(_row.id), label: _row.label, repo: _row.repo)],
+          nsfw: [(icon: _row.icon, id: EntityId(_row.id), label: _row.label, repo: _row.repo)],
+          manga: [(icon: _row.icon, id: EntityId(_row.id), label: _row.label, repo: _row.repo)],
+          novel: [(icon: _row.icon, id: EntityId(_row.id), label: _row.label, repo: _row.repo)],
         );
         final sections = searchFilterSections(buckets, ContentMode.anime, _l10n);
         expect(sections.map((s) => s.title).toList(), [
@@ -65,10 +66,10 @@ void main() {
     test('manga mode with a manga source installed → a single Manga section, '
         'never Anime/Movies/NSFW even if those buckets are non-empty', () {
       final buckets = _buckets(
-        manga: [_row],
-        anime: [_row],
-        movies: [_row],
-        nsfw: [_row],
+        manga: [(icon: _row.icon, id: EntityId(_row.id), label: _row.label, repo: _row.repo)],
+        anime: [(icon: _row.icon, id: EntityId(_row.id), label: _row.label, repo: _row.repo)],
+        movies: [(icon: _row.icon, id: EntityId(_row.id), label: _row.label, repo: _row.repo)],
+        nsfw: [(icon: _row.icon, id: EntityId(_row.id), label: _row.label, repo: _row.repo)],
       );
       final sections = searchFilterSections(buckets, ContentMode.manga, _l10n);
       expect(sections.map((s) => s.title).toList(), ['Manga']);
@@ -78,7 +79,7 @@ void main() {
     test(
       'novel mode with a novel source installed → a single Novel section',
       () {
-        final buckets = _buckets(novel: [_row]);
+        final buckets = _buckets(novel: [(icon: _row.icon, id: EntityId(_row.id), label: _row.label, repo: _row.repo)]);
         final sections = searchFilterSections(buckets, ContentMode.novel, _l10n);
         expect(sections.map((s) => s.title).toList(), ['Novel']);
       },

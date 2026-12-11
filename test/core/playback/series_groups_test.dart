@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
 import 'package:hutatsu/core/playback/series_groups.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 void main() {
   late Directory dir;
@@ -22,12 +23,12 @@ void main() {
   test('create + add + reorder + remove round-trips in order', () async {
     final store = SeriesGroupStore();
     final g = (await store.create('Fate'))!;
-    await store.addMember(g.id, 'a::1');
-    await store.addMember(g.id, 'a::2');
-    await store.addMember(g.id, 'a::1'); // dup into same group: no-op
-    await store.moveMember(g.id, 'a::2', 0);
+    await store.addMember(GroupId(g.id), 'a::1');
+    await store.addMember(GroupId(g.id), 'a::2');
+    await store.addMember(GroupId(g.id), 'a::1'); // dup into same group: no-op
+    await store.moveMember(GroupId(g.id), 'a::2', 0);
     expect(store.groupOf('a::1')!.memberKeys, ['a::2', 'a::1']);
-    await store.removeMember(g.id, 'a::2');
+    await store.removeMember(GroupId(g.id), 'a::2');
     expect(store.groupOf('a::1')!.memberKeys, ['a::1']);
   });
 
@@ -35,8 +36,8 @@ void main() {
     final store = SeriesGroupStore();
     final a = (await store.create('A'))!;
     final b = (await store.create('B'))!;
-    await store.addMember(a.id, 'x::1');
-    await store.addMember(b.id, 'x::1');
+    await store.addMember(GroupId(a.id), 'x::1');
+    await store.addMember(GroupId(b.id), 'x::1');
     expect(store.groupOf('x::1')!.id, b.id);
     final refreshedA = store.all().firstWhere((g) => g.id == a.id);
     expect(refreshedA.memberKeys, isEmpty);
@@ -47,7 +48,7 @@ void main() {
     () async {
       final store = SeriesGroupStore();
       final g = (await store.create('A'))!;
-      await store.addMember(g.id, 's::9');
+      await store.addMember(GroupId(g.id), 's::9');
       await store.purgeTitle('s::9');
       expect(store.all().any((x) => x.id == g.id), isFalse);
     },
@@ -56,8 +57,8 @@ void main() {
   test('purgeTitle leaves a multi-member group intact', () async {
     final store = SeriesGroupStore();
     final g = (await store.create('A'))!;
-    await store.addMember(g.id, 's::1');
-    await store.addMember(g.id, 's::2');
+    await store.addMember(GroupId(g.id), 's::1');
+    await store.addMember(GroupId(g.id), 's::2');
     await store.purgeTitle('s::1');
     final remaining = store.all().firstWhere((x) => x.id == g.id);
     expect(remaining.memberKeys, ['s::2']);
@@ -68,7 +69,7 @@ void main() {
     () async {
       final store = SeriesGroupStore();
       final g = (await store.create('A'))!;
-      await store.addMember(g.id, 's::1');
+      await store.addMember(GroupId(g.id), 's::1');
       expect(store.all().single.memberKeys, ['s::1']);
     },
   );
@@ -78,7 +79,7 @@ void main() {
     () async {
       final store = SeriesGroupStore();
       final g = (await store.create('A'))!;
-      await store.addMember(g.id, 's::1');
+      await store.addMember(GroupId(g.id), 's::1');
       await store.delete(g.id);
       expect(store.all(), isEmpty);
     },
@@ -91,7 +92,7 @@ void main() {
       currentUserId: () => 'user-1',
     );
     final g = (await store.create('A'))!;
-    await store.addMember(g.id, 'a');
+    await store.addMember(GroupId(g.id), 'a');
     remote.rows = [
       {
         'id': g.id,
@@ -138,7 +139,7 @@ void main() {
     // stale last-pull marker must not make the next login skip its pull.
     final store = SeriesGroupStore();
     final g = (await store.create('Fate'))!;
-    await store.addMember(g.id, 'a::1');
+    await store.addMember(GroupId(g.id), 'a::1');
     final before = store.revision.value;
     final meta = Hive.box(SeriesGroupStore.syncMetaBox);
     await meta.put('series_groups_last_pull', 123);
@@ -166,5 +167,5 @@ class _FakeSeriesGroupRemote implements SeriesGroupRemote {
   Future<void> upsertGroup(Map<String, dynamic> row) async {}
 
   @override
-  Future<void> deleteGroup(String uid, String id) async {}
+  Future<void> deleteGroup(String uid, EntityId id) async {}
 }

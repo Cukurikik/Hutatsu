@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/models/media_item.dart';
 import 'package:hutatsu/core/models/provider_info.dart';
 import 'package:hutatsu/features/home/cubit/my_list_cubit.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 MyListEntry entry({
   ProviderType type = ProviderType.anime,
@@ -11,7 +12,7 @@ MyListEntry entry({
   bool tmdbIsTv = false,
   bool isUnreleased = false,
 }) => MyListEntry(
-  MediaItem(id: 'x', title: 'X', url: '', type: type, sourceId: ''),
+  MediaItem(id: EntityId('x'), title: 'X', url: WebUrl(''), type: type, sourceId: SourceId('')),
   null,
   progress: progress,
   tmdbIsTv: tmdbIsTv,

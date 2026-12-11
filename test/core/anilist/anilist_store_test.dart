@@ -8,6 +8,7 @@ import 'package:hive/hive.dart';
 import 'package:hutatsu/core/anilist/anilist_service.dart';
 import 'package:hutatsu/core/anilist/anilist_store.dart';
 import 'package:hutatsu/core/tracker/tracker.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Fake Dio adapter that inspects the GraphQL query text it was asked to
 /// send and returns a matching canned response — no real network. Lets the
@@ -111,28 +112,28 @@ void main() {
         'AniList ids — no cross-kind hit', () async {
       final store = AniListStore();
       await store.cacheMediaId(
-        21,
-        555,
+        MalId(21),
+        MediaId(555),
         MediaKind.anime,
       ); // e.g. One Piece anime
       await store.cacheMediaId(
-        21,
-        777,
+        MalId(21),
+        MediaId(777),
         MediaKind.manga,
       ); // unrelated manga, same malId
 
-      expect(store.cachedMediaId(21, MediaKind.anime), 555);
-      expect(store.cachedMediaId(21, MediaKind.manga), 777);
+      expect(store.cachedMediaId(MalId(21), MediaKind.anime), 555);
+      expect(store.cachedMediaId(MalId(21), MediaKind.manga), 777);
     });
 
     test(
       'cachedMediaId defaults to the anime map, unchanged from before',
       () async {
         final store = AniListStore();
-        await store.cacheMediaId(100, 200); // no kind passed — anime default
-        expect(store.cachedMediaId(100), 200); // read back with no kind, too
-        expect(store.cachedMediaId(100, MediaKind.anime), 200);
-        expect(store.cachedMediaId(100, MediaKind.manga), isNull);
+        await store.cacheMediaId(MalId(100), MediaId(200)); // no kind passed — anime default
+        expect(store.cachedMediaId(MalId(100)), 200); // read back with no kind, too
+        expect(store.cachedMediaId(MalId(100), MediaKind.anime), 200);
+        expect(store.cachedMediaId(MalId(100), MediaKind.manga), isNull);
       },
     );
 
@@ -140,15 +141,15 @@ void main() {
       'title cache and episode/chapter-total cache are namespaced too',
       () async {
         final store = AniListStore();
-        await store.cacheMediaIdByTitle('naruto', 1, MediaKind.anime);
-        await store.cacheMediaIdByTitle('naruto', 2, MediaKind.manga);
+        await store.cacheMediaIdByTitle('naruto', MediaId(1), MediaKind.anime);
+        await store.cacheMediaIdByTitle('naruto', MediaId(2), MediaKind.manga);
         expect(store.cachedMediaIdByTitle('naruto', MediaKind.anime), 1);
         expect(store.cachedMediaIdByTitle('naruto', MediaKind.manga), 2);
 
-        await store.cacheEpisodes(1, 220, MediaKind.anime);
-        await store.cacheEpisodes(1, 700, MediaKind.manga);
-        expect(store.cachedEpisodes(1, MediaKind.anime), 220);
-        expect(store.cachedEpisodes(1, MediaKind.manga), 700);
+        await store.cacheEpisodes(MediaId(1), 220, MediaKind.anime);
+        await store.cacheEpisodes(MediaId(1), 700, MediaKind.manga);
+        expect(store.cachedEpisodes(MediaId(1), MediaKind.anime), 220);
+        expect(store.cachedEpisodes(MediaId(1), MediaKind.manga), 700);
       },
     );
   });
@@ -169,7 +170,7 @@ void main() {
 
     test('queueScrobble(kind: manga) persists it on the row', () async {
       final store = AniListStore();
-      await store.queueScrobble(malId: 5, episode: 3, kind: MediaKind.manga);
+      await store.queueScrobble(malId: MalId(5), episode: 3, kind: MediaKind.manga);
       final rows = store.pendingScrobbles;
       expect(rows.single['kind'], 'manga');
     });
@@ -193,8 +194,8 @@ void main() {
     test('queuing the same malId for anime AND manga keeps both rows — no '
         'cross-kind dedup collision', () async {
       final store = AniListStore();
-      await store.queueScrobble(malId: 21, episode: 5, kind: MediaKind.anime);
-      await store.queueScrobble(malId: 21, episode: 8, kind: MediaKind.manga);
+      await store.queueScrobble(malId: MalId(21), episode: 5, kind: MediaKind.anime);
+      await store.queueScrobble(malId: MalId(21), episode: 8, kind: MediaKind.manga);
       expect(store.pendingScrobbles, hasLength(2));
     });
   });
@@ -212,7 +213,7 @@ void main() {
       // Seed a connected session directly via the store (bypassing OAuth).
       final store = AniListStore();
       await store.saveSession(token: 'tok', expiresAt: 0); // 0 = never expires
-      await store.saveViewer(id: 1, name: 'me');
+      await store.saveViewer(id: EntityNumericId(1), name: 'me');
 
       adapter = _RecordingAdapter();
       final dio = Dio()..httpClientAdapter = adapter;
@@ -228,7 +229,7 @@ void main() {
     test('a queued MANGA scrobble replays against a type:MANGA query, not '
         'type:ANIME', () async {
       await AniListStore().queueScrobble(
-        malId: 42,
+        malId: MalId(42),
         episode: 7,
         kind: MediaKind.manga,
       );
@@ -251,7 +252,7 @@ void main() {
       'a queued ANIME scrobble still replays against type:ANIME (unchanged)',
       () async {
         await AniListStore().queueScrobble(
-          malId: 43,
+          malId: MalId(43),
           episode: 4,
           kind: MediaKind.anime,
         );
@@ -278,7 +279,7 @@ void main() {
 
       final store = AniListStore();
       await store.saveSession(token: 'tok', expiresAt: 0);
-      await store.saveViewer(id: 1, name: 'me');
+      await store.saveViewer(id: EntityNumericId(1), name: 'me');
 
       adapter = _RecordingAdapter();
       final dio = Dio()..httpClientAdapter = adapter;
@@ -309,7 +310,7 @@ void main() {
 
       // Progress landed on the id the format-aware search returned (4242),
       // not whatever a plain search would have picked.
-      expect(AniListStore().scrobbledProgress(4242), 5);
+      expect(AniListStore().scrobbledProgress(MediaId(4242)), 5);
     });
 
     test('novel:false (plain manga) with the same title stays on the '
@@ -326,7 +327,7 @@ void main() {
       expect(plainSearch, isNotEmpty);
       expect(plainSearch.single, isNot(contains('format_in')));
       expect(adapter.queries.any((q) => q.contains('Page(perPage')), isFalse);
-      expect(AniListStore().scrobbledProgress(1234), 5);
+      expect(AniListStore().scrobbledProgress(MediaId(1234)), 5);
     });
 
     test('a novel and a same-titled manga resolve independently — the title '
@@ -347,8 +348,8 @@ void main() {
       // call did not short-circuit off the first's cached title→id entry.
       expect(adapter.queries.where((q) => q.contains('Page(perPage')), isNotEmpty);
       expect(adapter.queries.where((q) => q.contains('Media(search')), isNotEmpty);
-      expect(AniListStore().scrobbledProgress(4242), 1); // the novel
-      expect(AniListStore().scrobbledProgress(1234), 1); // the manga
+      expect(AniListStore().scrobbledProgress(MediaId(4242)), 1); // the novel
+      expect(AniListStore().scrobbledProgress(MediaId(1234)), 1); // the manga
     });
   });
 }

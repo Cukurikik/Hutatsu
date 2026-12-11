@@ -30,6 +30,7 @@ import 'reader_auto_scroll_ui.dart';
 import 'reader_comfort.dart';
 import 'reader_pull_chapter.dart';
 import '../../l10n/l10n.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Text reader for manga/novel chapters — the reading counterpart of the
 /// video player. Phone-only (no TV twin, no TV focus handling needed).
@@ -51,11 +52,11 @@ class NovelReaderScreen extends StatefulWidget {
     this.createTts = SystemTts.instance,
   });
 
-  final String sourceId;
-  final String showId;
-  final String? showUrl;
+  final SourceId sourceId;
+  final ShowId showId;
+  final ShowUrl? showUrl;
   final String showTitle;
-  final String? cover;
+  final ImageUrl? cover;
   final List<Episode> chapters;
   final int startIndex;
   final Future<SystemTts> Function() createTts;
@@ -70,7 +71,7 @@ class NovelReaderScreen extends StatefulWidget {
 
   /// MAL id, when known — identifies the title for tracker chapter scrobble
   /// (AniList/MAL manga list). Falls back to [showTitle] when null/unmatched.
-  final int? malId;
+  final MalId? malId;
 
   /// True when [chapters] may be a single-chapter placeholder (e.g. a
   /// Continue Reading resume, which only has the last-read chapter) that
@@ -115,7 +116,7 @@ class _NovelReaderScreenState extends State<NovelReaderScreen>
   bool _startingTts = false;
   bool _cancelledTtsStart = false;
   bool _listening = false;
-  String? _ttsChapterId;
+  ChapterId? _ttsChapterId;
   TtsState? _previousSpeech;
   int _loadRequest = 0;
 
@@ -184,7 +185,7 @@ class _NovelReaderScreenState extends State<NovelReaderScreen>
     final current = _chapter;
     try {
       final fetched = await sl<SourceRepository>().episodes(
-        widget.showId,
+        WebUrl(widget.showId),
         sourceId: widget.sourceId,
       );
       if (!mounted || fetched.length <= 1) return;
@@ -210,7 +211,7 @@ class _NovelReaderScreenState extends State<NovelReaderScreen>
     });
     try {
       final text = await sl<SourceRepository>().chapterText(
-        _chapter.url,
+        ChapterUrl(_chapter.url),
         sourceId: widget.sourceId,
       );
       if (!mounted || request != _loadRequest) return;
@@ -257,12 +258,12 @@ class _NovelReaderScreenState extends State<NovelReaderScreen>
       _ttsSubscription ??= cubit.stream.listen(_onSpeechChanged);
       await voice.attach(cubit);
       // The saved voice; falls back to the phone's own if it can't start.
-      await voice.useVoice(sl<ReaderPrefs>().novelVoice);
+      await voice.useVoice(EntityId(sl<ReaderPrefs>().novelVoice));
       if (!mounted || _cancelledTtsStart || !identical(text, _text)) return;
       final saved = sl<ReadStore>().sentenceIndex(
         widget.sourceId,
         widget.showId,
-        _chapter.id,
+        ChapterId(_chapter.id),
       );
       if (await _loadSpeech(text, index: saved ?? 0) &&
           mounted &&
@@ -316,7 +317,7 @@ class _NovelReaderScreenState extends State<NovelReaderScreen>
     }
     _voice?.setChapter(chapter.id, widget.showTitle, _chapterLabel(_index)!);
     setState(() {
-      _ttsChapterId = chapter.id;
+      _ttsChapterId = ChapterId(chapter.id);
       _listening = true;
     });
     return true;
@@ -335,7 +336,7 @@ class _NovelReaderScreenState extends State<NovelReaderScreen>
       _restoreScrollPosition();
       return;
     }
-    if (_ttsChapterId != _chapter.id || _text == null) return;
+    if (_ttsChapterId != ChapterId(_chapter.id) || _text == null) return;
     final previous = _previousSpeech;
     _previousSpeech = state;
     if (state.continueChapter && previous?.continueChapter != true) {
@@ -379,7 +380,7 @@ class _NovelReaderScreenState extends State<NovelReaderScreen>
     final saved = sl<ReadStore>().get(
       widget.sourceId,
       widget.showId,
-      _chapter.id,
+      ChapterId(_chapter.id),
     );
     if (saved == null || saved.pos <= 0) return;
     // Set now, not after the poll lands — a dispose before the poll settles
@@ -464,7 +465,7 @@ class _NovelReaderScreenState extends State<NovelReaderScreen>
     final saved = sl<ReadStore>().get(
       widget.sourceId,
       widget.showId,
-      _chapter.id,
+      ChapterId(_chapter.id),
     );
     if (saved == null) return 0;
     final p = saved.pos;
@@ -496,7 +497,7 @@ class _NovelReaderScreenState extends State<NovelReaderScreen>
     if (widget.peek) return; // just looking — leave saved progress alone
     if (_text == null) return; // nothing loaded for this chapter yet
     final ep = _chapter;
-    final speech = _listening && _ttsChapterId == ep.id ? _tts : null;
+    final speech = _listening && _ttsChapterId == ChapterId(ep.id) ? _tts : null;
     final permille = speech == null
         ? _currentPermille()
         : speech.state.completed
@@ -505,7 +506,7 @@ class _NovelReaderScreenState extends State<NovelReaderScreen>
     sl<ReadStore>().save(
       widget.sourceId,
       widget.showId,
-      ep.id,
+      ChapterId(ep.id),
       pos: permille,
       total: 1000,
       sentenceIndex: speech?.state.index,
@@ -513,21 +514,21 @@ class _NovelReaderScreenState extends State<NovelReaderScreen>
     sl<ReadHistory>().save(
       ReadEntry(
         sourceId: widget.sourceId,
-        showId: widget.showId,
+        showId: SourceId(widget.showId),
         // Metadata link when the title has one, so the Continue Reading
         // card reopens the metadata detail like streaming cards do —
         // otherwise it reopens whichever source page the session began on.
-        showUrl: preferredHistoryUrl(
+        showUrl: ShowUrl(preferredHistoryUrl(
           ProviderType.novel,
           malId: widget.malId,
           showId: widget.showId,
           showUrl: widget.showUrl,
-        ),
-        title: widget.showTitle,
+        )),
+        title: SourceId(widget.showTitle),
         cover: widget.cover,
-        chapterId: ep.id,
+        chapterId: SourceId(ep.id),
         chapterNumber: ep.number,
-        chapterUrl: ep.url,
+        chapterUrl: SourceId(ep.url),
         pos: permille,
         total: 1000,
         updatedMs: DateTime.now().millisecondsSinceEpoch,
@@ -535,7 +536,7 @@ class _NovelReaderScreenState extends State<NovelReaderScreen>
       ),
       flush: flush,
     );
-    if (sl<ReadStore>().finished(widget.sourceId, widget.showId, ep.id)) {
+    if (sl<ReadStore>().finished(widget.sourceId, widget.showId, ChapterId(ep.id))) {
       _maybeScrobble(ep);
     }
   }
@@ -671,7 +672,7 @@ class _NovelReaderScreenState extends State<NovelReaderScreen>
 
   Widget _buildListeningBody(_ReaderTheme theme, ReaderPrefs prefs) {
     final chapterText = _text;
-    return chapterText == null || _ttsChapterId != _chapter.id
+    return chapterText == null || _ttsChapterId != ChapterId(_chapter.id)
         ? Center(
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -988,7 +989,7 @@ class _NovelReaderScreenState extends State<NovelReaderScreen>
     // Novels are laid out left-to-right whichever manga mode is set, so the
     // paged layout is read directly rather than through the reading mode.
     final layout = prefs.tapZones(
-      prefs.novelPaginated ? TapZoneLayout.paged : TapZoneLayout.webtoon,
+      TapLayoutId(prefs.novelPaginated ? TapZoneLayout.paged : TapZoneLayout.webtoon),
     );
     _runReaderAction(
       layout.actionAt(
@@ -1728,7 +1729,7 @@ class _NovelReaderScreenState extends State<NovelReaderScreen>
                                   'paper',
                                 ])
                                   _themeSwatch(
-                                    t,
+                                    EntityId(t),
                                     prefs.theme == t,
                                     () => apply(() => prefs.setTheme(t)),
                                   ),
@@ -1834,7 +1835,7 @@ class _NovelReaderScreenState extends State<NovelReaderScreen>
     _ => 'Inter',
   };
 
-  Widget _themeSwatch(String id, bool selected, VoidCallback onTap) {
+  Widget _themeSwatch(EntityId id, bool selected, VoidCallback onTap) {
     final theme = _readerTheme(id);
     return GestureDetector(
       onTap: onTap,

@@ -37,6 +37,7 @@ import 'sources_search_field.dart';
 import 'sources_ui.dart';
 import '../../core/ui/app_dialog.dart';
 import '../../l10n/l10n.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 part 'aniyomi_sources_screen_phone.dart';
 part 'aniyomi_sources_screen_tv.dart';
@@ -63,7 +64,7 @@ class AniyomiSourcesScreen extends StatefulWidget {
 
 class _AniyomiSourcesScreenState extends State<AniyomiSourcesScreen> {
   // ── Aniyomi repo state (moved from _SourcesViewState) ─────────────────────
-  List<String> _aniyomiRepoUrls = [];
+  List<RepoUrl> _aniyomiRepoUrls = [];
 
   @override
   void initState() {
@@ -76,7 +77,7 @@ class _AniyomiSourcesScreenState extends State<AniyomiSourcesScreen> {
       await openBoxSafely<String>(kAniyomiReposBoxName);
     }
     final box = Hive.box<String>(kAniyomiReposBoxName);
-    if (mounted) setState(() => _aniyomiRepoUrls = _visibleRepos(box));
+    if (mounted) setState(() => _aniyomiRepoUrls = (_visibleRepos(box)).map(RepoUrl.new).toList());
   }
 
   /// The repos the ACTIVE profile has added (the list in the box is shared).
@@ -85,7 +86,7 @@ class _AniyomiSourcesScreenState extends State<AniyomiSourcesScreen> {
       ? sl<ProfileSources>().ownedOf(ProfileSources.nsAniRepo, box.values)
       : box.values.toList();
 
-  Future<void> _addAniyomiRepo(String url) async {
+  Future<void> _addAniyomiRepo(WebUrl url) async {
     if (!Hive.isBoxOpen(kAniyomiReposBoxName)) {
       await openBoxSafely<String>(kAniyomiReposBoxName);
     }
@@ -108,10 +109,10 @@ class _AniyomiSourcesScreenState extends State<AniyomiSourcesScreen> {
       url,
       alreadyOnDevice: existed,
     );
-    if (mounted) setState(() => _aniyomiRepoUrls = _visibleRepos(box));
+    if (mounted) setState(() => _aniyomiRepoUrls = (_visibleRepos(box)).map(RepoUrl.new).toList());
   }
 
-  Future<void> _removeAniyomiRepo(String url) async {
+  Future<void> _removeAniyomiRepo(WebUrl url) async {
     if (!Hive.isBoxOpen(kAniyomiReposBoxName)) return;
     final box = Hive.box<String>(kAniyomiReposBoxName);
     final key = box
@@ -132,7 +133,7 @@ class _AniyomiSourcesScreenState extends State<AniyomiSourcesScreen> {
         owners == null ||
         await owners.removeOwner(ProfileSources.nsAniRepo, url);
     if (key != null && last) await box.delete(key);
-    if (mounted) setState(() => _aniyomiRepoUrls = _visibleRepos(box));
+    if (mounted) setState(() => _aniyomiRepoUrls = (_visibleRepos(box)).map(RepoUrl.new).toList());
   }
 
   /// Shows the add-repo dialog and, on a chosen URL, persists it directly.
@@ -147,10 +148,10 @@ class _AniyomiSourcesScreenState extends State<AniyomiSourcesScreen> {
     }
     final url = await showDialog<String>(
       context: context,
-      builder: (_) => AniyomiAddRepoDialog(alreadyAddedUrls: alreadyAdded),
+      builder: (_) => AniyomiAddRepoDialog(alreadyAddedUrls: (alreadyAdded).map(WebUrl.new).toSet()),
     );
     if (url == null || url.isEmpty) return;
-    await _addAniyomiRepo(url);
+    await _addAniyomiRepo(WebUrl(url));
   }
 
   Future<void> _showAddAniyomiRepoDialogTv() async {
@@ -160,7 +161,7 @@ class _AniyomiSourcesScreenState extends State<AniyomiSourcesScreen> {
     );
     if (url == null || url.isEmpty) return;
     if (!mounted) return;
-    await _addAniyomiRepo(url);
+    await _addAniyomiRepo(WebUrl(url));
   }
 
   @override

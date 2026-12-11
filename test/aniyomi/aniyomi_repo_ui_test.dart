@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
 import 'package:hutatsu/core/aniyomi/aniyomi_repo.dart';
 import 'package:hutatsu/features/sources/aniyomi_repo_tab.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Wraps [child] in a minimal MaterialApp+Scaffold suitable for widget tests.
 Widget _wrap(Widget child) => MaterialApp(
@@ -20,7 +21,7 @@ AniyomiRepoEntry _fakeEntry(String name, String pkg) => AniyomiRepoEntry(
       code: 1,
       nsfw: false,
       sources: [],
-      repoBaseUrl: 'https://repo.example.com',
+      repoBaseUrl: RepoUrl('https://repo.example.com'),
     );
 
 void main() {
@@ -129,7 +130,7 @@ void main() {
 
       final fakeEntry = _fakeEntry('Fake Anime', 'com.fake.anime');
 
-      Future<List<AniyomiRepoEntry>> fakeFetch(String url) async => [fakeEntry];
+      Future<List<AniyomiRepoEntry>> fakeFetch(WebUrl url) async => [fakeEntry];
       Future<void> fakeInstall(AniyomiRepoEntry entry) async {
         installCalled = true;
         installedEntry = entry;
@@ -138,9 +139,9 @@ void main() {
 
       await tester.pumpWidget(_wrap(
         AniyomiRepoTab(
-          repoUrls: const [repoUrl],
+          repoUrls: const [RepoUrl(repoUrl)],
           onRemoveRepo: (_) {},
-          fetchIndexFn: fakeFetch,
+          fetchIndexFn: ((RepoUrl v) => (fakeFetch)(WebUrl(v))),
           installFn: fakeInstall,
           installedPkgsFn: fakeInstalled,
         ),
@@ -177,7 +178,7 @@ void main() {
 
       final fakeEntry = _fakeEntry('Fake Anime', 'com.fake.anime');
 
-      Future<List<AniyomiRepoEntry>> fakeFetch(String url) async => [fakeEntry];
+      Future<List<AniyomiRepoEntry>> fakeFetch(WebUrl url) async => [fakeEntry];
       Future<void> fakeUninstall(String pkg) async {
         uninstallCalled = true;
       }
@@ -185,9 +186,9 @@ void main() {
 
       await tester.pumpWidget(_wrap(
         AniyomiRepoTab(
-          repoUrls: const [repoUrl],
+          repoUrls: const [RepoUrl(repoUrl)],
           onRemoveRepo: (_) {},
-          fetchIndexFn: fakeFetch,
+          fetchIndexFn: ((RepoUrl v) => (fakeFetch)(WebUrl(v))),
           uninstallFn: fakeUninstall,
           installedPkgsFn: fakeInstalled,
         ),

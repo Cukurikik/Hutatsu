@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
 import 'package:hutatsu/core/playback/watch_history.dart';
 import 'package:hutatsu/core/supabase/supabase_service.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 // Logged-out callback → save() never touches the network (cloud push is
 // skipped when the user id is null), so these stay pure local-Hive tests.
@@ -23,8 +24,8 @@ void main() {
   });
 
   HistoryEntry mk(String show, int updatedAt, {int pos = 60000, int dur = 1200000}) => HistoryEntry(
-    sourceId: 'allanime', showId: show, showTitle: 'Show $show', showUrl: show,
-    category: 'sub', episodeId: 'sub:1', episodeNumber: 1, episodeUrl: 'allanime://$show/sub/1',
+    sourceId: SourceId('allanime'), showId: SourceId(show), showTitle: SourceId('Show $show'), showUrl: SourceId(show),
+    category: SourceId('sub'), episodeId: SourceId('sub:1'), episodeNumber: 1, episodeUrl: SourceId('allanime://$show/sub/1'),
     position: Duration(milliseconds: pos), duration: Duration(milliseconds: dur), updatedAt: updatedAt);
 
   test('recent() is newest-first', () async {

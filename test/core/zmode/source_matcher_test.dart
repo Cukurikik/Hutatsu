@@ -10,15 +10,16 @@ import 'package:hutatsu/core/zmode/match_store.dart';
 import 'package:hutatsu/core/zmode/zmode_source_prefs.dart';
 import 'package:hutatsu/core/zmode/source_matcher.dart';
 import 'package:hutatsu/core/zmode/zmode_ids.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
-MediaItem _hit(String src, String title, {int? malId, String? englishTitle}) =>
+MediaItem _hit(String src, String title, {MalId? malId, String? englishTitle}) =>
     MediaItem(
-      id: title.toLowerCase(),
+      id: EntityId(title.toLowerCase()),
       title: title,
-      url: 'https://$src/$title',
+      url: WebUrl('https://$src/$title'),
       type: ProviderType.anime,
-      sourceId: src,
-      malId: malId,
+      sourceId: SourceId(src),
+      malId: MalId.fromNullable(malId),
       englishTitle: englishTitle,
     );
 
@@ -38,19 +39,19 @@ class _FakeSources implements SourceRepository {
   // Added with the on-demand resolver: SourceMatcher now asks whether a JS
   // provider is loaded before searching it. These fakes are already "loaded".
   @override
-  Future<bool> ensureSourceLoaded(String sourceId) async => true;
+  Future<bool> ensureSourceLoaded(SourceId sourceId) async => true;
 
   @override
-  List<({String id, String name})> get pickableSources => loadedSources;
+  List<({EntityId id, String name})> get pickableSources => loadedSources;
 
   @override
-  bool hasSource(String sourceId) => installed.contains(sourceId);
+  bool hasSource(SourceId sourceId) => installed.contains(sourceId);
 
   @override
   Future<List<MediaItem>> search(
     String query, {
     String category = 'sub',
-    String? sourceId,
+    SourceId? sourceId,
   }) async {
     searched.add(sourceId!);
     final r = bySource[sourceId];
@@ -70,7 +71,7 @@ class _GatedFakeSources extends _FakeSources {
   Future<List<MediaItem>> search(
     String query, {
     String category = 'sub',
-    String? sourceId,
+    SourceId? sourceId,
   }) async {
     searched.add(sourceId!);
     if (!started.isCompleted) started.complete();
@@ -82,7 +83,7 @@ void main() {
   late Directory dir;
   late MatchStore store;
   late ZSourcePrefs prefs;
-  const fma = ZCanonical(ZKind.anime, 'mal:5114');
+  const fma = ZCanonical(ZKind.anime, EntityId('mal:5114'));
   final two = [
     (id: 'allanime', name: 'AllAnime'),
     (id: 'hianime', name: 'HiAnime'),
@@ -112,16 +113,16 @@ void main() {
         sources: repo,
         store: store,
         prefs: prefs,
-        candidates: (_) => two,
+        candidates: (_) => (two).map((e) => (id: EntityId(e.id), name: e.name)).toList(),
       );
       final r = await m.resolveOn(
         fma,
-        'hianime',
+        SourceId('hianime'),
         title: 'Fullmetal Alchemist: Brotherhood',
       );
       expect(r?.sourceId, 'hianime');
       expect(repo.searched, ['hianime']); // allanime was never touched
-      expect(store.get(fma, 'hianime')?.sourceId, 'hianime');
+      expect(store.get(fma, SourceId('hianime'))?.sourceId, 'hianime');
     });
 
     test(
@@ -134,15 +135,15 @@ void main() {
           sources: repo,
           store: store,
           prefs: prefs,
-          candidates: (_) => two,
+          candidates: (_) => (two).map((e) => (id: EntityId(e.id), name: e.name)).toList(),
         );
         final r = await m.resolveOn(
           fma,
-          'allanime',
+          SourceId('allanime'),
           title: 'Fullmetal Alchemist: Brotherhood',
         );
         expect(r, isNull);
-        expect(store.get(fma, 'allanime'), isNull);
+        expect(store.get(fma, SourceId('allanime')), isNull);
       },
     );
 
@@ -152,9 +153,9 @@ void main() {
         sources: repo,
         store: store,
         prefs: prefs,
-        candidates: (_) => two,
+        candidates: (_) => (two).map((e) => (id: EntityId(e.id), name: e.name)).toList(),
       );
-      expect(await m.resolveOn(fma, 'allanime', title: 'anything'), isNull);
+      expect(await m.resolveOn(fma, SourceId('allanime'), title: 'anything'), isNull);
     });
   });
 
@@ -169,7 +170,7 @@ void main() {
           sources: repo,
           store: store,
           prefs: prefs,
-          candidates: (_) => two,
+          candidates: (_) => (two).map((e) => (id: EntityId(e.id), name: e.name)).toList(),
         );
 
         final original = m.resolve(
@@ -209,11 +210,11 @@ void main() {
         sources: repo,
         store: store,
         prefs: prefs,
-        candidates: (_) => two,
+        candidates: (_) => (two).map((e) => (id: EntityId(e.id), name: e.name)).toList(),
       );
       final r = await m.resolve(fma, title: 'Fullmetal Alchemist: Brotherhood');
       expect(r?.sourceId, 'allanime');
-      expect(store.get(fma, 'allanime')?.sourceId, 'allanime');
+      expect(store.get(fma, SourceId('allanime'))?.sourceId, 'allanime');
       // The defining rule: one source is asked, never a sweep of all of them.
       expect(repo.searched, ['allanime']);
     });
@@ -222,14 +223,14 @@ void main() {
       await store.save(
         fma,
         const SourceMatch(
-          sourceId: 'hianime',
-          showUrl: 'u',
-          showId: 'i',
+          sourceId: SourceId('hianime'),
+          showUrl: ShowUrl('u'),
+          showId: ShowId('i'),
           showTitle: 't',
           pinned: false,
         ),
       );
-      prefs.set(fma.kind, 'hianime');
+      prefs.set(fma.kind, SourceId('hianime'));
       final repo = _FakeSources(
         {
           'allanime': [_hit('allanime', 'Fullmetal Alchemist Brotherhood')],
@@ -240,7 +241,7 @@ void main() {
         sources: repo,
         store: store,
         prefs: prefs,
-        candidates: (_) => two,
+        candidates: (_) => (two).map((e) => (id: EntityId(e.id), name: e.name)).toList(),
       );
       final r = await m.resolve(fma, title: 'anything');
       expect(r?.sourceId, 'hianime');
@@ -250,7 +251,7 @@ void main() {
     test(
       'a selected, installed source with no match returns null honestly, no fallback sweep',
       () async {
-        prefs.set(fma.kind, 'allanime');
+        prefs.set(fma.kind, SourceId('allanime'));
         final repo = _FakeSources(
           {
             'allanime': [_hit('allanime', 'Naruto')], // genuinely not FMA
@@ -262,7 +263,7 @@ void main() {
           sources: repo,
           store: store,
           prefs: prefs,
-          candidates: (_) => two,
+          candidates: (_) => (two).map((e) => (id: EntityId(e.id), name: e.name)).toList(),
         );
         final r = await m.resolve(
           fma,
@@ -280,14 +281,14 @@ void main() {
         await store.save(
           fma,
           const SourceMatch(
-            sourceId: 'allanime',
-            showUrl: 'u',
-            showId: 'i',
+            sourceId: SourceId('allanime'),
+            showUrl: ShowUrl('u'),
+            showId: ShowId('i'),
             showTitle: 't',
             pinned: false,
           ),
         );
-        await prefs.set(fma.kind, 'allanime');
+        await prefs.set(fma.kind, SourceId('allanime'));
         // allanime is gone — candidatesForKind only ever lists installed sources,
         // so the stored pick no longer appears in it.
         final repo = _FakeSources(
@@ -300,11 +301,11 @@ void main() {
           sources: repo,
           store: store,
           prefs: prefs,
-          candidates: (_) => [(id: 'hianime', name: 'HiAnime')],
+          candidates: (_) => [(id: EntityId('hianime'), name: 'HiAnime')],
         );
         final r = await m.resolve(fma, title: 'FMA');
         expect(r?.sourceId, 'hianime');
-        expect(store.get(fma, 'hianime')?.sourceId, 'hianime');
+        expect(store.get(fma, SourceId('hianime'))?.sourceId, 'hianime');
         // The stored pick is NOT rewritten by falling back — reinstall allanime
         // and it is the source again, without the user re-choosing it.
         expect(prefs.get(fma.kind), 'allanime');
@@ -317,14 +318,14 @@ void main() {
         await store.pin(
           fma,
           const SourceMatch(
-            sourceId: 'allanime',
-            showUrl: 'u',
-            showId: 'i',
+            sourceId: SourceId('allanime'),
+            showUrl: ShowUrl('u'),
+            showId: ShowId('i'),
             showTitle: 't',
             pinned: true,
           ),
         );
-        prefs.set(fma.kind, 'allanime');
+        prefs.set(fma.kind, SourceId('allanime'));
         final repo = _FakeSources(
           {
             'hianime': [_hit('hianime', 'FMA')],
@@ -335,7 +336,7 @@ void main() {
           sources: repo,
           store: store,
           prefs: prefs,
-          candidates: (_) => two,
+          candidates: (_) => (two).map((e) => (id: EntityId(e.id), name: e.name)).toList(),
         );
         final r = await m.resolve(fma, title: 'FMA');
         expect(r?.sourceId, 'allanime');
@@ -356,7 +357,7 @@ void main() {
         sources: repo,
         store: store,
         prefs: prefs,
-        candidates: (_) => two,
+        candidates: (_) => (two).map((e) => (id: EntityId(e.id), name: e.name)).toList(),
       );
       expect((await m.resolve(fma, title: 'FMA'))?.sourceId, 'hianime');
     });
@@ -367,7 +368,7 @@ void main() {
         sources: repo,
         store: store,
         prefs: prefs,
-        candidates: (_) => two,
+        candidates: (_) => (two).map((e) => (id: EntityId(e.id), name: e.name)).toList(),
       );
       expect(await m.resolve(fma, title: 'x'), isNull);
       expect(prefs.get(fma.kind), isNull);
@@ -376,17 +377,17 @@ void main() {
     test('a MAL id on the result beats a closer title', () async {
       final repo = _FakeSources({
         'allanime': [
-          _hit('allanime', 'Fullmetal Alchemist', malId: 121),
-          _hit('allanime', 'FMA Brotherhood', malId: 5114),
+          _hit('allanime', 'Fullmetal Alchemist', malId: MalId(121)),
+          _hit('allanime', 'FMA Brotherhood', malId: MalId(5114)),
         ],
       });
       final m = SourceMatcher(
         sources: repo,
         store: store,
         prefs: prefs,
-        candidates: (_) => [two.first],
+        candidates: (_) => [(id: EntityId(two.first.id), name: two.first.name)],
       );
-      final r = await m.resolve(fma, title: 'Fullmetal Alchemist', malId: 5114);
+      final r = await m.resolve(fma, title: 'Fullmetal Alchemist', malId: MalId(5114));
       expect(r?.showUrl, 'https://allanime/FMA Brotherhood');
     });
 
@@ -401,7 +402,7 @@ void main() {
           sources: repo,
           store: store,
           prefs: prefs,
-          candidates: (_) => two,
+          candidates: (_) => (two).map((e) => (id: EntityId(e.id), name: e.name)).toList(),
         );
         final r = await m.resolve(
           fma,
@@ -421,7 +422,7 @@ void main() {
         sources: repo,
         store: store,
         prefs: prefs,
-        candidates: (_) => two,
+        candidates: (_) => (two).map((e) => (id: EntityId(e.id), name: e.name)).toList(),
       );
       final r = await m.resolve(fma, title: 'Fullmetal Alchemist: Brotherhood');
       expect(r?.sourceId, 'allanime');
@@ -443,12 +444,12 @@ void main() {
         sources: repo,
         store: store,
         prefs: prefs,
-        candidates: (_) => two,
+        candidates: (_) => (two).map((e) => (id: EntityId(e.id), name: e.name)).toList(),
       );
       final r = await m.resolve(fma, title: 'Fullmetal Alchemist: Brotherhood');
       expect(r?.sourceId, 'allanime');
       expect(r?.showTitle, 'Hagane no Renkinjutsushi');
-      expect(store.get(fma, 'allanime')?.sourceId, 'allanime');
+      expect(store.get(fma, SourceId('allanime'))?.sourceId, 'allanime');
     });
 
     test('the last candidate source throwing does not propagate', () async {
@@ -461,7 +462,7 @@ void main() {
         sources: repo,
         store: store,
         prefs: prefs,
-        candidates: (_) => two,
+        candidates: (_) => (two).map((e) => (id: EntityId(e.id), name: e.name)).toList(),
       );
       expect(await m.resolve(fma, title: 'anything'), isNull);
       expect(prefs.get(fma.kind), isNull);
@@ -473,9 +474,9 @@ void main() {
       await store.save(
         fma,
         const SourceMatch(
-          sourceId: 'allanime',
-          showUrl: 'a',
-          showId: 'a',
+          sourceId: SourceId('allanime'),
+          showUrl: ShowUrl('a'),
+          showId: ShowId('a'),
           showTitle: 'a',
           pinned: false,
         ),
@@ -483,9 +484,9 @@ void main() {
       await store.save(
         fma,
         const SourceMatch(
-          sourceId: 'hianime',
-          showUrl: 'h',
-          showId: 'h',
+          sourceId: SourceId('hianime'),
+          showUrl: ShowUrl('h'),
+          showId: ShowId('h'),
           showTitle: 'h',
           pinned: false,
         ),
@@ -494,12 +495,12 @@ void main() {
         sources: _FakeSources({}),
         store: store,
         prefs: prefs,
-        candidates: (_) => two,
+        candidates: (_) => (two).map((e) => (id: EntityId(e.id), name: e.name)).toList(),
       );
       // No stored pick, so there is no selected source to answer for: Auto
       // Resolve decides at play time instead of a standing kind default.
       expect(m.selectedFor(fma.kind), isNull);
-      await prefs.set(fma.kind, 'hianime');
+      await prefs.set(fma.kind, SourceId('hianime'));
       expect(m.saved(fma)?.sourceId, 'hianime');
     });
   });
@@ -511,11 +512,11 @@ void main() {
         sources: repo,
         store: store,
         prefs: prefs,
-        candidates: (_) => two,
+        candidates: (_) => (two).map((e) => (id: EntityId(e.id), name: e.name)).toList(),
       );
       final r = await m.pinManual(fma, _hit('hianime', 'FMA'));
       expect(r.pinned, isTrue);
-      expect(store.get(fma, 'hianime')?.pinned, isTrue);
+      expect(store.get(fma, SourceId('hianime'))?.pinned, isTrue);
       // The pin alone is what makes this title play on hianime.
       expect(m.sourceForTitle(fma), 'hianime');
       // ...and every OTHER title is untouched, so Auto Resolve still runs.
@@ -536,7 +537,7 @@ void main() {
         sources: repo,
         store: store,
         prefs: prefs,
-        candidates: (_) => two,
+        candidates: (_) => (two).map((e) => (id: EntityId(e.id), name: e.name)).toList(),
       );
 
       expect(await m.resolve(fma, title: 'Fullmetal Alchemist'), isNull);
@@ -557,7 +558,7 @@ void main() {
         sources: repo,
         store: store,
         prefs: prefs,
-        candidates: (_) => two,
+        candidates: (_) => (two).map((e) => (id: EntityId(e.id), name: e.name)).toList(),
       );
 
       final first = await m.resolve(fma, title: 'Fullmetal Alchemist');
@@ -591,7 +592,7 @@ void main() {
         sources: repo,
         store: store,
         prefs: prefs,
-        candidates: (_) => two,
+        candidates: (_) => (two).map((e) => (id: EntityId(e.id), name: e.name)).toList(),
       );
       final r = await m.resolve(fma, title: 'Naruto', abandoned: () => true);
       expect(r, isNull, reason: 'nobody is waiting for this match');
@@ -613,7 +614,7 @@ void main() {
         sources: repo,
         store: store,
         prefs: prefs,
-        candidates: (_) => two,
+        candidates: (_) => (two).map((e) => (id: EntityId(e.id), name: e.name)).toList(),
       );
       await m.pinManual(fma, _hit('allanime', 'Naruto'));
 
@@ -639,7 +640,7 @@ void main() {
         sources: repo,
         store: store,
         prefs: prefs,
-        candidates: (_) => two,
+        candidates: (_) => (two).map((e) => (id: EntityId(e.id), name: e.name)).toList(),
       );
       final r = await m.resolve(fma, title: 'Naruto', abandoned: () => false);
       expect(r?.sourceId, 'allanime');
@@ -654,9 +655,9 @@ void main() {
         store: store,
         prefs: prefs,
         candidates: (_) => [
-          (id: 'a', name: 'A'),
-          (id: 'b', name: 'B'),
-          (id: 'c', name: 'C'),
+          (id: EntityId('a'), name: 'A'),
+          (id: EntityId('b'), name: 'B'),
+          (id: EntityId('c'), name: 'C'),
         ],
       );
       var checks = 0;
@@ -684,19 +685,19 @@ class _CountingSources implements SourceRepository {
   noSuchMethod(Invocation i) => super.noSuchMethod(i);
 
   @override
-  Future<bool> ensureSourceLoaded(String sourceId) async => true;
+  Future<bool> ensureSourceLoaded(SourceId sourceId) async => true;
 
   @override
-  bool hasSource(String sourceId) => true;
+  bool hasSource(SourceId sourceId) => true;
 
   @override
-  List<({String id, String name})> get pickableSources => const [];
+  List<({EntityId id, String name})> get pickableSources => const [];
 
   @override
   Future<List<MediaItem>> search(
     String query, {
     String category = 'sub',
-    String? sourceId,
+    SourceId? sourceId,
   }) async {
     onSearch();
     return const [];

@@ -1,5 +1,6 @@
 import 'package:hive/hive.dart';
 import 'package:hutatsu/core/hive/safe_box.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Whether a stored download path is a SAF content:// URI (vs a plain file
 /// path). Used to route delete through UriUtils instead of dart:io File.
@@ -29,12 +30,12 @@ class DownloadPrefs {
   Box get _box => Hive.box(boxName);
 
   /// The picked SAF directory tree URI, or null for the default location.
-  String? get locationUri => _box.get('locationUri') as String?;
+  ResourceUri? get locationUri => ResourceUri.fromNullable(_box.get('locationUri') as String?);
 
   /// A short human name for the picked folder (for the settings subtitle).
   String? get locationLabel => _box.get('locationLabel') as String?;
 
-  Future<void> setLocation(String? uri, String? label) async {
+  Future<void> setLocation(ResourceUri? uri, String? label) async {
     if (uri == null) {
       await _box.delete('locationUri');
       await _box.delete('locationLabel');

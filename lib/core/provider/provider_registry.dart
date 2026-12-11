@@ -8,6 +8,7 @@ import 'provider_downloader.dart';
 import 'provider_manager.dart';
 import 'provider_repo_registry.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Separator inside a composite provider key (`'$repoUrl::$sourceId'`).
 const String kProviderKeySep = '::';
@@ -15,7 +16,7 @@ const String kProviderKeySep = '::';
 /// Synthetic origin used for built-in / bundled providers that don't
 /// come from a tracked repo. Keeps the composite key non-empty so
 /// lookups behave consistently.
-const String kBundledRepoUrl = 'bundled://';
+const RepoUrl kBundledRepoUrl = RepoUrl('bundled://');
 
 /// True if [candidate] is a newer version than [current] (numeric, dot-split
 /// semver; non-numeric segments count as 0). Used to flag source updates when
@@ -44,9 +45,9 @@ class ProviderRegistryEntry {
     required this.url,
     this.version = '1.0.0',
     this.enabled = true,
-    this.originRepoUrl = '',
+    this.originRepoUrl = const RepoUrl(''),
     this.displayName = '',
-    this.logoUrl = '',
+    this.logoUrl = const ImageUrl(''),
   });
 
   /// The sourceId — used to key the runtime slot (`__providers[name]`).
@@ -54,13 +55,13 @@ class ProviderRegistryEntry {
 
   /// `.js` download URL for repo providers, or `'bundled://<name>'` for
   /// providers shipped in the app's assets.
-  final String url;
+  final WebUrl url;
   final String version;
   final bool enabled;
 
   /// The repo manifest URL the provider originally came from, or
   /// [kBundledRepoUrl] for app-shipped providers.
-  final String originRepoUrl;
+  final RepoUrl originRepoUrl;
 
   /// Display name snapshotted at install time so the source picker can
   /// label rows without re-resolving the repo manifest.
@@ -73,7 +74,7 @@ class ProviderRegistryEntry {
   /// today: the field has existed on [RepoSource] all along and simply had no
   /// caller, so the app had no way to show an icon for its own sources while
   /// Aniyomi, Mihon and CloudStream all did. Empty keeps the letter tile.
-  final String logoUrl;
+  final ImageUrl logoUrl;
 
   Map<String, dynamic> toJson() => {
     'name': name,
@@ -88,21 +89,21 @@ class ProviderRegistryEntry {
   factory ProviderRegistryEntry.fromJson(Map<String, dynamic> j) =>
       ProviderRegistryEntry(
         name: j['name'] as String,
-        url: j['url'] as String,
+        url: WebUrl(j['url'] as String),
         version: j['version'] as String? ?? '1.0.0',
         enabled: j['enabled'] as bool? ?? true,
-        originRepoUrl: (j['originRepoUrl'] as String?) ?? '',
+        originRepoUrl: RepoUrl((j['originRepoUrl'] as String?) ?? ''),
         displayName: (j['displayName'] as String?) ?? '',
-        logoUrl: (j['logoUrl'] as String?) ?? '',
+        logoUrl: ImageUrl((j['logoUrl'] as String?) ?? ''),
       );
 
   ProviderRegistryEntry copyWith({
     bool? enabled,
     String? version,
-    String? url,
-    String? originRepoUrl,
+    WebUrl? url,
+    RepoUrl? originRepoUrl,
     String? displayName,
-    String? logoUrl,
+    ImageUrl? logoUrl,
   }) => ProviderRegistryEntry(
     name: name,
     url: url ?? this.url,
@@ -182,7 +183,7 @@ class ProviderRegistry {
   }
 
   /// Composite key shape: `'$repoUrl::$sourceId'`.
-  static String providerKey(String repoUrl, String sourceId) =>
+  static String providerKey(RepoUrl repoUrl, SourceId sourceId) =>
       '$repoUrl$kProviderKeySep$sourceId';
 
   /// Returns the sourceId portion of [key]. Bare ids (no separator) are
@@ -209,14 +210,14 @@ class ProviderRegistry {
       for (final e in getAllInstalled())
         if (p.isVisible(
           ProfileSources.nsJs,
-          providerKey(e.originRepoUrl, e.name),
+          providerKey(e.originRepoUrl, SourceId(e.name)),
         ))
           e.copyWith(
             enabled:
                 e.enabled &&
                 !p.isOff(
                   ProfileSources.nsJs,
-                  providerKey(e.originRepoUrl, e.name),
+                  providerKey(e.originRepoUrl, SourceId(e.name)),
                 ),
           ),
     ];
@@ -244,7 +245,7 @@ class ProviderRegistry {
   bool isInstalledOnDevice(String key) => _box.containsKey(key);
 
   /// First installed entry whose sourceId == [sourceId], or null.
-  ProviderRegistryEntry? entryFor(String sourceId) {
+  ProviderRegistryEntry? entryFor(SourceId sourceId) {
     for (final raw in _box.keys) {
       final k = raw.toString();
       if (sourceIdOf(k) != sourceId) continue;
@@ -275,12 +276,12 @@ class ProviderRegistry {
 
   /// Manifest content type for [sourceId] (`'anime'` / `'movie'`), or null when
   /// no cached manifest declares it. Used to group the source picker.
-  String? typeOf(String sourceId) {
+  String? typeOf(SourceId sourceId) {
     final repos = _repos;
     if (repos == null) return null;
     for (final repo in repos.getAllRaw()) {
       for (final s in repo.sources) {
-        if (s.id == sourceId) return s.type;
+        if (s.id == EntityId(sourceId)) return s.type;
       }
     }
     return null;
@@ -345,7 +346,7 @@ class ProviderRegistry {
     String displayName = 'Bundled',
   }) async {
     _bundledJs[name] = jsSource;
-    final key = providerKey(kBundledRepoUrl, name);
+    final key = providerKey(kBundledRepoUrl, SourceId(name));
     final existing = _box.get(key);
     // Preserve a user's enabled toggle across re-seeds; default enabled.
     final enabled = existing == null
@@ -355,7 +356,7 @@ class ProviderRegistry {
           ).enabled);
     final entry = ProviderRegistryEntry(
       name: name,
-      url: '$kBundledRepoUrl$name',
+      url: WebUrl('$kBundledRepoUrl$name'),
       enabled: enabled,
       originRepoUrl: kBundledRepoUrl,
       displayName: displayName,
@@ -363,7 +364,7 @@ class ProviderRegistry {
     await _box.put(key, entry.toJson());
     if (enabled) {
       await _manager.load(
-        sourceId: name,
+        sourceId: SourceId(name),
         jsSource: jsSource,
         originRepoUrl: kBundledRepoUrl,
         displayName: displayName,
@@ -376,12 +377,12 @@ class ProviderRegistry {
   /// so two repos publishing the same sourceId coexist. Downloads the
   /// `.js` and loads it into the runtime.
   Future<ProviderRegistryEntry> install({
-    required String sourceId,
-    required String fileUrl,
-    String repoUrl = '',
+    required SourceId sourceId,
+    required DownloadUrl fileUrl,
+    RepoUrl repoUrl = const RepoUrl(''),
     String displayName = '',
     String version = '1.0.0',
-    String logoUrl = '',
+    ImageUrl logoUrl = const ImageUrl(''),
     bool force = false,
 
     /// Add it to the active profile's list. Updates of a source someone
@@ -394,7 +395,7 @@ class ProviderRegistry {
     final resolvedRepo = repoUrl.isEmpty ? kBundledRepoUrl : repoUrl;
     final entry = ProviderRegistryEntry(
       name: sourceId,
-      url: fileUrl,
+      url: WebUrl(fileUrl),
       version: version,
       originRepoUrl: resolvedRepo,
       displayName: displayName,
@@ -437,7 +438,7 @@ class ProviderRegistry {
         .toList();
     for (final k in keys) {
       final sourceId = sourceIdOf(k);
-      _manager.remove(sourceId);
+      _manager.remove(EntityId(sourceId));
       _bundledJs.remove(sourceId);
       await _box.delete(k);
     }
@@ -460,11 +461,11 @@ class ProviderRegistry {
     final remaining = getAllInstalled()
         .where(
           (e) =>
-              e.name == sourceId && providerKey(e.originRepoUrl, e.name) != key,
+              e.name == sourceId && providerKey(e.originRepoUrl, SourceId(e.name)) != key,
         )
         .toList();
     if (remaining.isEmpty) {
-      _manager.remove(sourceId);
+      _manager.remove(EntityId(sourceId));
       _bundledJs.remove(sourceId);
       await _downloader.remove(sourceId);
     }
@@ -505,7 +506,7 @@ class ProviderRegistry {
     if (enabled) {
       await _loadEntryIntoRuntime(entry);
     } else {
-      _manager.remove(entry.name);
+      _manager.remove(EntityId(entry.name));
     }
   }
 
@@ -515,7 +516,7 @@ class ProviderRegistry {
   Future<List<String>> loadAll({
     bool force = false,
     Duration? perEntryTimeout,
-    String? preferredSourceId,
+    SourceId? preferredSourceId,
   }) async {
     final allEntries = getAllInstalled();
     final enabledEntries = allEntries.where((e) => e.enabled).toList();
@@ -535,14 +536,14 @@ class ProviderRegistry {
       try {
         final alreadyLoaded =
             preferredSourceId != null &&
-            _manager.get(entry.name)?.originRepoUrl == entry.originRepoUrl;
+            _manager.get(EntityId(entry.name))?.originRepoUrl == entry.originRepoUrl;
         final load = force
             ? _loadEntryIntoRuntime(entry, force: true)
             : alreadyLoaded
             ? Future<void>.value()
             : _loadRegisteredEntry(entry);
         await (perEntryTimeout == null ? load : load.timeout(perEntryTimeout));
-        loaded.add(providerKey(entry.originRepoUrl, entry.name));
+        loaded.add(providerKey(entry.originRepoUrl, SourceId(entry.name)));
       } catch (e) {
         // A stalled provider must not delay the rest of the warmup.
         skipped.add(entry.name);
@@ -563,10 +564,10 @@ class ProviderRegistry {
   /// Loads [sourceId] into the JS runtime when it is installed+enabled but not
   /// yet evaluated (e.g. a prior boot timed it out). Returns false on failure.
   Future<bool> ensureRuntimeLoaded(
-    String sourceId, {
+    SourceId sourceId, {
     Duration timeout = const Duration(seconds: 8),
   }) {
-    if (_manager.get(sourceId) != null) return Future.value(true);
+    if (_manager.get(EntityId(sourceId)) != null) return Future.value(true);
     // One load per source at a time. On TV nothing is loaded at boot, so
     // opening a title fires several calls that all want the same provider
     // (detail, episodes, the playback prefetch). Without this each one would
@@ -581,12 +582,12 @@ class ProviderRegistry {
         });
   }
 
-  Future<bool> _loadIntoRuntime(String sourceId, Duration timeout) async {
+  Future<bool> _loadIntoRuntime(SourceId sourceId, Duration timeout) async {
     final entry = entryFor(sourceId);
     if (entry == null || !entry.enabled) return false;
     try {
       await _loadRegisteredEntry(entry).timeout(timeout);
-      return _manager.get(sourceId) != null;
+      return _manager.get(EntityId(sourceId)) != null;
     } catch (e) {
       ErrorReporting.debug(
         '[ProviderRegistry] ensureRuntimeLoaded failed for $sourceId: $e',
@@ -598,7 +599,7 @@ class ProviderRegistry {
   final Map<String, Future<void>> _entryLoads = {};
 
   Future<void> _loadRegisteredEntry(ProviderRegistryEntry entry) {
-    final key = providerKey(entry.originRepoUrl, entry.name);
+    final key = providerKey(entry.originRepoUrl, SourceId(entry.name));
     return _entryLoads[key] ??=
         _loadEntryIntoRuntime(
           entry,
@@ -628,7 +629,7 @@ class ProviderRegistry {
         );
       }
       await _manager.load(
-        sourceId: entry.name,
+        sourceId: SourceId(entry.name),
         jsSource: js,
         originRepoUrl: entry.originRepoUrl,
         displayName: entry.displayName,
@@ -644,16 +645,16 @@ class ProviderRegistry {
       throw StateError('Source changed while loading: ${entry.name}');
     }
     await _manager.load(
-      sourceId: entry.name,
+      sourceId: SourceId(entry.name),
       jsSource: cached.jsCode,
       originRepoUrl: entry.originRepoUrl,
       displayName: entry.displayName,
     );
     if (stillEnabled != null) {
-      final current = _box.get(providerKey(entry.originRepoUrl, entry.name));
+      final current = _box.get(providerKey(entry.originRepoUrl, SourceId(entry.name)));
       if ((current == null || current['enabled'] == false) &&
-          _manager.get(entry.name)?.originRepoUrl == entry.originRepoUrl) {
-        _manager.remove(entry.name);
+          _manager.get(EntityId(entry.name))?.originRepoUrl == entry.originRepoUrl) {
+        _manager.remove(EntityId(entry.name));
         throw StateError('Source changed while loading: ${entry.name}');
       }
     }

@@ -38,6 +38,7 @@ import '../stremio/stremio_ref.dart';
 import 'catalogue_repository.dart';
 import 'source_domain_overrides.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Facade over the active provider runtime for the UI layer.
 /// The active source is driven by [activeSource] so callers can switch at
@@ -141,11 +142,11 @@ class SourceRepository implements CatalogueRepository {
   static const Duration _searchTtl = Duration(minutes: 3);
   String _searchSourcesSig = '';
 
-  String _prefetchKey(String url, String? sourceId) =>
+  String _prefetchKey(WebUrl url, SourceId? sourceId) =>
       '${sourceId ?? _active.state}|$url';
 
   String _searchKey(
-    String sourceId,
+    SourceId sourceId,
     String query,
     String category,
     String? filtersJson,
@@ -169,30 +170,30 @@ class SourceRepository implements CatalogueRepository {
 
   /// True for CloudStream source ids (`cs:<name>`), which route to the native
   /// plugin host instead of the JS runtime.
-  static bool _isCloudStream(String id) => id.startsWith('cs:');
+  static bool _isCloudStream(EntityId id) => id.startsWith('cs:');
 
   /// True for Aniyomi source ids (`ani:<sourceId>`).
-  static bool _isAniyomi(String id) => id.startsWith('ani:');
+  static bool _isAniyomi(EntityId id) => id.startsWith('ani:');
 
   /// True for Mihon manga source ids (`mihon:<sourceId>`). A separate prefix
   /// from `ani:` on purpose (spec Decision 1) — `sourceTypeOf` hardcodes
   /// `ani:` to anime, so reusing it would type every manga source as anime.
-  static bool _isMihon(String id) => id.startsWith('mihon:');
+  static bool _isMihon(EntityId id) => id.startsWith('mihon:');
 
   /// True for LNReader novel source ids (`lnr:<pluginId>`). Novel twin of
   /// [_isMihon] — its own prefix so `sourceTypeOf` can type it novel without
   /// disturbing the `mihon:`/`ani:` lines.
-  static bool _isLnReader(String id) => id.startsWith('lnr:');
+  static bool _isLnReader(EntityId id) => id.startsWith('lnr:');
 
   /// True for installed Mangayomi bridge sources (`mg:<stable-key>`).
-  static bool _isMangayomi(String id) => id.startsWith('mg:');
+  static bool _isMangayomi(EntityId id) => id.startsWith('mg:');
 
   /// The one aggregator provider that owns every enabled Stremio addon.
-  static bool _isStremio(String id) => id == stremioSourceId;
+  static bool _isStremio(EntityId id) => id == EntityId(stremioSourceId);
 
   /// The currently-active source identifier.
   @override
-  String get sourceId => _active.state;
+  SourceId get sourceId => SourceId(_active.state);
 
   /// All currently-loaded sources (id + display name), for cross-source search
   /// and source labelling. JS providers first (registry order), then any
@@ -220,7 +221,7 @@ class SourceRepository implements CatalogueRepository {
   /// what's currently loaded.
   /// Cached answer for [pickableSources], and the fingerprint it was built
   /// from. See the getter.
-  List<({String id, String name})>? _pickableCache;
+  List<({EntityId id, String name})>? _pickableCache;
   int? _pickableKey;
 
   /// Everything [pickableSources] reads, in a form that is cheap to compute.
@@ -250,7 +251,7 @@ class SourceRepository implements CatalogueRepository {
     sl.isRegistered<ProviderRegistry>() ? sl<ProviderRegistry>().revision : 0,
   ]);
 
-  List<({String id, String name})> get pickableSources {
+  List<({EntityId id, String name})> get pickableSources {
     // Memoised because this is on the source matcher's hot path: it is called
     // once per candidate lookup, and a home reload (what the Cloudflare
     // "solve" button triggers) ran it TWELVE times inside one 30ms frame with
@@ -267,12 +268,12 @@ class SourceRepository implements CatalogueRepository {
     // `hianime`, but only one can be live. Without dedupe the priority
     // screen (and anything else keyed on id) crashes on duplicate keys.
     final seenIds = raw.map((s) => s.id).toSet();
-    final registryOnly = <({String id, String name, String? lang})>[];
+    final registryOnly = <({EntityId id, String name, String? lang})>[];
     if (sl.isRegistered<ProviderRegistry>()) {
       for (final entry in sl<ProviderRegistry>().getAll()) {
-        if (entry.enabled && seenIds.add(entry.name)) {
+        if (entry.enabled && seenIds.add(EntityId(entry.name))) {
           registryOnly.add((
-            id: entry.name,
+            id: EntityId(entry.name),
             name: (entry.displayName.isNotEmpty
                 ? entry.displayName
                 : entry.name),
@@ -297,7 +298,7 @@ class SourceRepository implements CatalogueRepository {
   }
 
   @override
-  List<({String id, String name})> get loadedSources =>
+  List<({EntityId id, String name})> get loadedSources =>
       _named(_rawLoadedSources);
 
   /// Disambiguates same-named sources by appending their language code.
@@ -306,8 +307,8 @@ class SourceRepository implements CatalogueRepository {
   /// extensions use distinct ids per language, so those still all appear —
   /// this only drops true same-id collisions (two registry installs of one
   /// JS sourceId, etc.).
-  List<({String id, String name})> _named(
-    List<({String id, String name, String? lang})> raw,
+  List<({EntityId id, String name})> _named(
+    List<({EntityId id, String name, String? lang})> raw,
   ) {
     final counts = <String, int>{};
     for (final s in raw) {
@@ -359,7 +360,7 @@ class SourceRepository implements CatalogueRepository {
   bool _langOk(String? lang, Set<String>? enabled) =>
       enabled == null || sourceLangVisible(lang ?? '', enabled);
 
-  List<({String id, String name, String? lang})> get _rawLoadedSources =>
+  List<({EntityId id, String name, String? lang})> get _rawLoadedSources =>
       _rawSources(narrowByLang: true);
 
   /// [narrowByLang] false keeps sources the LANGUAGE preference would drop.
@@ -367,19 +368,19 @@ class SourceRepository implements CatalogueRepository {
   /// not fan a query across a dozen copies of itself. A per-title picker is
   /// the opposite situation: the user is choosing one source by hand, and an
   /// installed source missing from that list just reads as broken.
-  List<({String id, String name, String? lang})> _rawSources({
+  List<({EntityId id, String name, String? lang})> _rawSources({
     required bool narrowByLang,
   }) => [
     if (sl.isRegistered<StremioManager>() &&
         sl<StremioManager>().enabled.isNotEmpty)
-      (id: stremioSourceId, name: 'Stremio', lang: null),
+      (id: EntityId(stremioSourceId), name: 'Stremio', lang: null),
     ..._manager.all.map(
-      (p) => (id: p.sourceId, name: p.displayName, lang: null),
+      (p) => (id: EntityId(p.sourceId), name: p.displayName, lang: null),
     ),
     // Only ENABLED CloudStream sources — a disabled source shouldn't be
     // searched (and skipping them trims the search fan-out).
     ..._csManager.enabled.map(
-      (p) => (id: p.sourceId, name: p.displayName, lang: null),
+      (p) => (id: EntityId(p.sourceId), name: p.displayName, lang: null),
     ),
     // Aniyomi sources — NSFW entries filtered when the pref is off.
     ..._aniManager.all
@@ -388,7 +389,7 @@ class SourceRepository implements CatalogueRepository {
         )
         .map(
           (p) => (
-            id: p.sourceId,
+            id: EntityId(p.sourceId),
             name: p.displayName,
             lang: p is AniyomiProvider ? p.info.lang : null,
           ),
@@ -400,7 +401,7 @@ class SourceRepository implements CatalogueRepository {
     // until the user opts in, exactly like every other NSFW source.
     ..._mihonManager.all
         .where((p) => !p.info.nsfw || _prefs.nsfwSources)
-        .map((p) => (id: p.sourceId, name: p.displayName, lang: p.info.lang))
+        .map((p) => (id: EntityId(p.sourceId), name: p.displayName, lang: p.info.lang))
         // A multi-language extension installs one source PER language, so
         // installing MangaDex registered a dozen of them and search queried
         // every one — Hebrew results for a user who'd chosen English. The
@@ -418,7 +419,7 @@ class SourceRepository implements CatalogueRepository {
           .where((p) => !p.source.isNsfw || _prefs.nsfwSources)
           .map(
             (p) =>
-                (id: p.sourceId, name: p.displayName, lang: p.source.language),
+                (id: EntityId(p.sourceId), name: p.displayName, lang: p.source.language),
           ),
   ];
 
@@ -429,7 +430,7 @@ class SourceRepository implements CatalogueRepository {
   /// need a URL, not an item) have one to work with. Both gate on
   /// `.isNotEmpty`, so a source with no known site simply hides the actions
   /// rather than offering a control that can't work.
-  String baseUrlFor(String sourceId) {
+  String baseUrlFor(SourceId sourceId) {
     // A domain the user set by hand outranks whatever the extension reports —
     // that's the whole point of setting one (see [SourceDomainOverrides]).
     final override = _domainOverride(sourceId);
@@ -475,7 +476,7 @@ class SourceRepository implements CatalogueRepository {
   ///
   /// Null when none of those is usable — callers must hide the solve action
   /// rather than open a url that can't be solved.
-  Future<String?> cfSolveTargetFor(String sourceId) async {
+  Future<String?> cfSolveTargetFor(SourceId sourceId) async {
     // Ahead of every derived value: the user set this precisely because the
     // derived ones were wrong.
     final override = _domainOverride(sourceId);
@@ -495,7 +496,7 @@ class SourceRepository implements CatalogueRepository {
   /// rather than the constructor so the many `implements SourceRepository`
   /// fakes don't all have to grow a parameter; guarded on registration so a
   /// test that never registers the store behaves exactly as before.
-  String? _domainOverride(String sourceId) =>
+  String? _domainOverride(SourceId sourceId) =>
       sl.isRegistered<SourceDomainOverrides>()
       ? sl<SourceDomainOverrides>().get(sourceId)
       : null;
@@ -506,7 +507,7 @@ class SourceRepository implements CatalogueRepository {
   /// null for CloudStream/JS/LNReader) — used for display only (the browse
   /// screen's identity tags), never for the language-filtering this class
   /// already does elsewhere.
-  String? languageFor(String sourceId) {
+  String? languageFor(SourceId sourceId) {
     final a = _aniManager.get(sourceId);
     if (a is AniyomiProvider) return a.info.lang.isEmpty ? null : a.info.lang;
     final m = _mihonManager.get(sourceId);
@@ -520,7 +521,7 @@ class SourceRepository implements CatalogueRepository {
 
   /// The ecosystem a source id belongs to, in the same words the picker uses.
   /// Null for the app's own JS providers — they are the unmarked default.
-  static String? ecosystemTag(String id) {
+  static String? ecosystemTag(EntityId id) {
     if (_isCloudStream(id)) return 'CS';
     if (_isAniyomi(id)) return 'Ani';
     if (_isMihon(id)) return 'Mihon';
@@ -531,24 +532,24 @@ class SourceRepository implements CatalogueRepository {
 
   /// Human-friendly name for a source id (falls back to the id itself).
   @override
-  String displayName(String sourceId) {
-    if (_isCloudStream(sourceId)) {
+  String displayName(SourceId sourceId) {
+    if (_isCloudStream(EntityId(sourceId))) {
       return _csManager.get(sourceId)?.displayName ?? sourceId;
     }
-    if (_isAniyomi(sourceId)) {
+    if (_isAniyomi(EntityId(sourceId))) {
       return _aniManager.get(sourceId)?.displayName ?? sourceId;
     }
-    if (_isMihon(sourceId)) {
+    if (_isMihon(EntityId(sourceId))) {
       return _mihonManager.get(sourceId)?.displayName ?? sourceId;
     }
-    if (_isLnReader(sourceId)) {
+    if (_isLnReader(EntityId(sourceId))) {
       return _lnrManager?.get(sourceId)?.displayName ?? sourceId;
     }
-    if (_isMangayomi(sourceId)) {
+    if (_isMangayomi(EntityId(sourceId))) {
       return _mangayomiManager?.get(sourceId)?.displayName ?? sourceId;
     }
-    if (_isStremio(sourceId)) return 'Stremio';
-    return _manager.get(sourceId)?.displayName ?? sourceId;
+    if (_isStremio(EntityId(sourceId))) return 'Stremio';
+    return _manager.get(EntityId(sourceId))?.displayName ?? sourceId;
   }
 
   /// Returns true when [sourceId] resolves to an installed/enabled provider on
@@ -562,30 +563,30 @@ class SourceRepository implements CatalogueRepository {
   /// providers we also check the [ProviderRegistry] — the registry is the
   /// source of truth for what's installed+enabled; the runtime is just a cache
   /// of what's currently loaded.
-  bool hasSource(String sourceId) {
-    if (_isCloudStream(sourceId)) {
+  bool hasSource(SourceId sourceId) {
+    if (_isCloudStream(EntityId(sourceId))) {
       return _csManager.resolveCompatible(sourceId) != null;
     }
-    if (_isAniyomi(sourceId)) {
+    if (_isAniyomi(EntityId(sourceId))) {
       return _aniManager.get(sourceId) != null;
     }
-    if (_isMihon(sourceId)) {
+    if (_isMihon(EntityId(sourceId))) {
       return _mihonManager.get(sourceId) != null;
     }
-    if (_isLnReader(sourceId)) {
+    if (_isLnReader(EntityId(sourceId))) {
       return _lnrManager?.get(sourceId) != null;
     }
-    if (_isMangayomi(sourceId)) {
+    if (_isMangayomi(EntityId(sourceId))) {
       return _mangayomiManager?.get(sourceId) != null;
     }
-    if (_isStremio(sourceId)) {
+    if (_isStremio(EntityId(sourceId))) {
       return sl.isRegistered<StremioProvider>() &&
           sl.isRegistered<StremioManager>() &&
           sl<StremioManager>().enabled.isNotEmpty;
     }
     // JS provider: check runtime first, then registry (TV: runtime may be
     // empty because loadAll was skipped).
-    if (_manager.get(sourceId) != null) return true;
+    if (_manager.get(EntityId(sourceId)) != null) return true;
     if (sl.isRegistered<ProviderRegistry>()) {
       final entry = sl<ProviderRegistry>().entryFor(sourceId);
       if (entry != null && entry.enabled) return true;
@@ -599,16 +600,16 @@ class SourceRepository implements CatalogueRepository {
   /// Returns true if the provider is now available (was already loaded or
   /// loaded successfully). Returns false on timeout or failure — callers
   /// should skip the source.
-  Future<bool> ensureSourceLoaded(String sourceId) async {
-    if (_isCloudStream(sourceId) ||
-        _isAniyomi(sourceId) ||
-        _isMihon(sourceId) ||
-        _isLnReader(sourceId) ||
-        _isMangayomi(sourceId) ||
-        _isStremio(sourceId)) {
+  Future<bool> ensureSourceLoaded(SourceId sourceId) async {
+    if (_isCloudStream(EntityId(sourceId)) ||
+        _isAniyomi(EntityId(sourceId)) ||
+        _isMihon(EntityId(sourceId)) ||
+        _isLnReader(EntityId(sourceId)) ||
+        _isMangayomi(EntityId(sourceId)) ||
+        _isStremio(EntityId(sourceId))) {
       return true; // non-JS sources are always available
     }
-    if (_manager.get(sourceId) != null) return true; // already loaded
+    if (_manager.get(EntityId(sourceId)) != null) return true; // already loaded
     if (!sl.isRegistered<ProviderRegistry>()) return false;
     try {
       return await sl<ProviderRegistry>().ensureRuntimeLoaded(sourceId);
@@ -624,27 +625,27 @@ class SourceRepository implements CatalogueRepository {
   /// CloudStream ids (`cs:<name>`) route to the native plugin host; Aniyomi
   /// ids (`ani:<id>`) route to the Aniyomi manager; all others go to the JS
   /// runtime.
-  BaseProvider _providerFor(String? id) {
+  BaseProvider _providerFor(EntityId? id) {
     final resolved = id ?? _active.state;
     // CloudStream ids carry a `@version@repoTag` suffix that differs between
     // installs, so resolve by provider IDENTITY (exact id first) — otherwise a
     // Watch Together room created on one device can't open on another that has
     // the same provider from a different repo/version.
     final BaseProvider? p;
-    if (_isCloudStream(resolved)) {
-      p = _csManager.resolveCompatible(resolved);
-    } else if (_isAniyomi(resolved)) {
-      p = _aniManager.get(resolved);
-    } else if (_isMihon(resolved)) {
-      p = _mihonManager.get(resolved);
-    } else if (_isLnReader(resolved)) {
-      p = _lnrManager?.get(resolved);
-    } else if (_isMangayomi(resolved)) {
-      p = _mangayomiManager?.get(resolved);
-    } else if (_isStremio(resolved)) {
+    if (_isCloudStream(EntityId(resolved))) {
+      p = _csManager.resolveCompatible(SourceId(resolved));
+    } else if (_isAniyomi(EntityId(resolved))) {
+      p = _aniManager.get(SourceId(resolved));
+    } else if (_isMihon(EntityId(resolved))) {
+      p = _mihonManager.get(SourceId(resolved));
+    } else if (_isLnReader(EntityId(resolved))) {
+      p = _lnrManager?.get(SourceId(resolved));
+    } else if (_isMangayomi(EntityId(resolved))) {
+      p = _mangayomiManager?.get(SourceId(resolved));
+    } else if (_isStremio(EntityId(resolved))) {
       p = sl.isRegistered<StremioProvider>() ? sl<StremioProvider>() : null;
     } else {
-      p = _manager.get(resolved);
+      p = _manager.get(EntityId(resolved));
     }
     if (p == null) {
       throw StateError('Provider not loaded: $resolved');
@@ -661,19 +662,19 @@ class SourceRepository implements CatalogueRepository {
   ///
   /// A source that still will not load falls through to [_providerFor] and
   /// throws exactly as it did before.
-  Future<BaseProvider> _providerReady(String? id) async {
+  Future<BaseProvider> _providerReady(EntityId? id) async {
     final resolved = id ?? _active.state;
-    await ensureSourceLoaded(resolved);
-    return _providerFor(resolved);
+    await ensureSourceLoaded(SourceId(resolved));
+    return _providerFor(EntityId(resolved));
   }
 
   Future<List<MediaItem>> popular({
     String category = 'sub',
     int dateRange = 7,
     int page = 1,
-    String? sourceId,
+    SourceId? sourceId,
   }) async => (await _providerReady(
-    sourceId,
+    EntityId.fromNullable(sourceId),
   )).popular(category: category, dateRange: dateRange, page: page);
 
   /// CloudStream-style Home: the active provider's own named rows. When the
@@ -684,9 +685,9 @@ class SourceRepository implements CatalogueRepository {
   @override
   Future<List<HomeSection>> home({
     String category = 'sub',
-    String? sourceId,
+    SourceId? sourceId,
   }) async {
-    final provider = await _providerReady(sourceId);
+    final provider = await _providerReady(EntityId.fromNullable(sourceId));
 
     final sections = await provider.getHome(category: category);
     if (sections != null) {
@@ -733,13 +734,13 @@ class SourceRepository implements CatalogueRepository {
         if (raw == null) return const [];
         final handle = jsonDecode(raw) as Map;
         return await sl<StremioProvider>().catalogPage(
-          installationId: handle['i'] as String,
+          installationId: InstallationId(handle['i'] as String),
           type: handle['t'] as String,
-          catalogId: handle['c'] as String,
+          catalogId: CatalogId(handle['c'] as String),
           page: page,
         );
       }
-      final p = await _providerReady(more.sourceId);
+      final p = await _providerReady(EntityId(more.sourceId));
       switch (more.kind) {
         case 'ani_popular':
           return p.popular(page: page);
@@ -761,7 +762,7 @@ class SourceRepository implements CatalogueRepository {
               : const [];
         case 'js_home':
           return (p is JsProvider && more.categoryId != null)
-              ? p.getHomePage(more.categoryId!, page)
+              ? p.getHomePage(RowId(more.categoryId!), page)
               : const [];
         default:
           return const [];
@@ -775,9 +776,9 @@ class SourceRepository implements CatalogueRepository {
   Future<List<MediaItem>> search(
     String query, {
     String category = 'sub',
-    String? sourceId,
+    SourceId? sourceId,
   }) async =>
-      (await _providerReady(sourceId)).search(query, 1, category: category);
+      (await _providerReady(EntityId.fromNullable(sourceId))).search(query, 1, category: category);
 
   /// Status-reporting search for the source-health feature (search ordering +
   /// the "Test sources" screen). Unlike [search] it surfaces whether a source
@@ -806,7 +807,7 @@ class SourceRepository implements CatalogueRepository {
   Future<({List<MediaItem> items, SourceOutcome outcome})> searchStatus(
     String query, {
     String category = 'sub',
-    String? sourceId,
+    SourceId? sourceId,
     String? filtersJson,
     bool cache = false,
     int page = 1,
@@ -816,12 +817,12 @@ class SourceRepository implements CatalogueRepository {
       return _searchStatusUncached(
         query,
         category: category,
-        sourceId: resolved,
+        sourceId: SourceId(resolved),
         filtersJson: filtersJson,
         page: page,
       );
     }
-    final key = _searchKey(resolved, query, category, filtersJson, page);
+    final key = _searchKey(SourceId(resolved), query, category, filtersJson, page);
     final hit = _searchCache[key];
     if (hit != null && DateTime.now().difference(hit.at) < _searchTtl) {
       return Future.value((items: hit.items, outcome: hit.outcome));
@@ -832,7 +833,7 @@ class SourceRepository implements CatalogueRepository {
         _searchStatusUncached(
           query,
           category: category,
-          sourceId: resolved,
+          sourceId: SourceId(resolved),
           filtersJson: filtersJson,
           page: page,
         ).then((res) {
@@ -856,14 +857,14 @@ class SourceRepository implements CatalogueRepository {
   _searchStatusUncached(
     String query, {
     String category = 'sub',
-    String? sourceId,
+    SourceId? sourceId,
     String? filtersJson,
     int page = 1,
   }) async {
     final resolved = sourceId ?? _active.state;
     try {
-      if (_isCloudStream(resolved)) {
-        final p = _csManager.get(resolved);
+      if (_isCloudStream(EntityId(resolved))) {
+        final p = _csManager.get(SourceId(resolved));
         if (p is! CloudStreamProvider) {
           return (items: const <MediaItem>[], outcome: SourceOutcome.error);
         }
@@ -876,22 +877,22 @@ class SourceRepository implements CatalogueRepository {
           outcome: r.items.isEmpty ? SourceOutcome.empty : SourceOutcome.ok,
         );
       }
-      final provider = await _providerReady(resolved);
-      final items = (_isAniyomi(resolved) && provider is AniyomiProvider)
+      final provider = await _providerReady(EntityId(resolved));
+      final items = (_isAniyomi(EntityId(resolved)) && provider is AniyomiProvider)
           ? await provider.search(
               query,
               page,
               category: category,
               filtersJson: filtersJson,
             )
-          : (_isMihon(resolved) && provider is MihonProvider)
+          : (_isMihon(EntityId(resolved)) && provider is MihonProvider)
           ? await provider.search(
               query,
               page,
               category: category,
               filtersJson: filtersJson,
             )
-          : (_isMangayomi(resolved) && provider is MangayomiProvider)
+          : (_isMangayomi(EntityId(resolved)) && provider is MangayomiProvider)
           ? await provider.search(
               query,
               page,
@@ -910,13 +911,13 @@ class SourceRepository implements CatalogueRepository {
 
   /// Returns the typed Aniyomi filter schema for [sourceId], or an empty list
   /// for non-Aniyomi sources or when the source has no filters.
-  Future<List<AniyomiFilter>> aniFilters(String sourceId) async {
-    if (!_isAniyomi(sourceId)) return const [];
-    final p = _providerFor(sourceId);
+  Future<List<AniyomiFilter>> aniFilters(SourceId sourceId) async {
+    if (!_isAniyomi(EntityId(sourceId))) return const [];
+    final p = _providerFor(EntityId(sourceId));
     return p is AniyomiProvider ? p.getFilters() : const [];
   }
 
-  Future<List<Map<String, dynamic>>> mangayomiFilters(String sourceId) async {
+  Future<List<Map<String, dynamic>>> mangayomiFilters(SourceId sourceId) async {
     final provider = _mangayomiManager?.get(sourceId);
     if (provider == null) return const [];
     try {
@@ -930,9 +931,9 @@ class SourceRepository implements CatalogueRepository {
   /// or an empty list for non-Mihon sources / sources with no filters. Separate
   /// method (and a separate `MihonFilter` type) rather than a shared one, per
   /// spec Decision 3: the anime path never changes for a manga change.
-  Future<List<MihonFilter>> mihonFilters(String sourceId) async {
-    if (!_isMihon(sourceId)) return const [];
-    final p = _providerFor(sourceId);
+  Future<List<MihonFilter>> mihonFilters(SourceId sourceId) async {
+    if (!_isMihon(EntityId(sourceId))) return const [];
+    final p = _providerFor(EntityId(sourceId));
     return p is MihonProvider ? p.getFilters() : const [];
   }
 
@@ -959,9 +960,9 @@ class SourceRepository implements CatalogueRepository {
 
   @override
   Future<MediaDetail> detail(
-    String url, {
+    WebUrl url, {
     String category = 'sub',
-    String? sourceId,
+    SourceId? sourceId,
     // A source detail arrives whole — there is no slow second half to skip
     // ahead of, so this is accepted for the interface and never called.
     void Function(MediaDetail partial)? onPartial,
@@ -973,7 +974,7 @@ class SourceRepository implements CatalogueRepository {
       'source fetch start sourceId=$sid url=$url', context: 'detail',
     );
     try {
-      final p = await _providerReady(sourceId);
+      final p = await _providerReady(EntityId.fromNullable(sourceId));
       // Only the JS providers share the serialized call queue this is meant to
       // unblock; the native ecosystems each run their own calls, so there is
       // nothing for them to wait behind and nothing to pass on.
@@ -1003,11 +1004,11 @@ class SourceRepository implements CatalogueRepository {
 
   @override
   Future<List<Episode>> episodes(
-    String url, {
+    WebUrl url, {
     String category = 'sub',
-    String? sourceId,
+    SourceId? sourceId,
   }) async => normalizeEpisodeOrder(
-    await (await _providerReady(sourceId)).getEpisodes(url, category: category),
+    await (await _providerReady(EntityId.fromNullable(sourceId))).getEpisodes(url, category: category),
   );
 
   /// The links resolved SO FAR for [episodeUrl], plus whether more may arrive.
@@ -1021,10 +1022,10 @@ class SourceRepository implements CatalogueRepository {
   /// no sources, which tells a caller to simply stop asking.
   @override
   Future<({List<VideoSource> sources, bool done})> polledSources(
-    String episodeUrl, {
-    String? sourceId,
+    EpisodeUrl episodeUrl, {
+    SourceId? sourceId,
   }) async {
-    final provider = _providerFor(sourceId);
+    final provider = _providerFor(EntityId.fromNullable(sourceId));
     if (provider is! CloudStreamProvider) {
       return (sources: const <VideoSource>[], done: true);
     }
@@ -1041,12 +1042,12 @@ class SourceRepository implements CatalogueRepository {
   /// call reuses a fresh [prefetch] for the same episode when one exists.
   @override
   Future<List<VideoSource>> sources(
-    String episodeUrl, {
-    String? sourceId,
+    EpisodeUrl episodeUrl, {
+    SourceId? sourceId,
     bool fast = false,
   }) async {
     if (fast) {
-      final key = _prefetchKey(episodeUrl, sourceId);
+      final key = _prefetchKey(WebUrl(episodeUrl), sourceId);
       // 1. One-shot prefetch started on the detail screen.
       final entry = _prefetch.remove(key);
       if (entry != null && DateTime.now().difference(entry.at) < _prefetchTtl) {
@@ -1069,7 +1070,7 @@ class SourceRepository implements CatalogueRepository {
       // The provider is resolved BEFORE the running-lookup check on purpose
       // (see pages()): an await between the check and the registration below
       // would let a second caller slip past it.
-      final provider = await _providerReady(sourceId);
+      final provider = await _providerReady(EntityId.fromNullable(sourceId));
       final running = _fastLookups[key];
       if (running != null) {
         // A shared lookup that failed, found nothing, took too long, or was
@@ -1097,7 +1098,7 @@ class SourceRepository implements CatalogueRepository {
       }
     }
     return (await _providerReady(
-      sourceId,
+      EntityId.fromNullable(sourceId),
     )).getVideoSources(episodeUrl, fast: fast);
   }
 
@@ -1106,7 +1107,7 @@ class SourceRepository implements CatalogueRepository {
   /// never touches [_prefetch]/[_resolved]. Throws [UnsupportedError] if the
   /// resolved source isn't a [ReadingProvider] (e.g. CloudStream/Aniyomi) —
   /// unreachable through mode-filtered UI, but a hard guard regardless.
-  Future<List<PageImage>> pages(String chapterUrl, {String? sourceId}) async {
+  Future<List<PageImage>> pages(ChapterUrl chapterUrl, {SourceId? sourceId}) async {
     // Saved chapter wins, so a download is actually worth having. Local paths
     // come back in `url` with no headers; the reader picks the file loader for
     // anything that isn't http.
@@ -1129,7 +1130,7 @@ class SourceRepository implements CatalogueRepository {
     // loads a provider on demand), and an await between that check and the
     // registration below would let a second caller slip past it and fetch the
     // same chapter twice — the exact waste the check exists to stop.
-    final p = await _providerReady(sourceId);
+    final p = await _providerReady(EntityId.fromNullable(sourceId));
 
     final inFlight = _pageFetches[key];
     if (inFlight != null) return inFlight;
@@ -1151,7 +1152,7 @@ class SourceRepository implements CatalogueRepository {
   Future<List<PageImage>> _fetchPages(
     ReadingProvider p,
     String key,
-    String chapterUrl,
+    ChapterUrl chapterUrl,
   ) async {
     final started = DateTime.now();
     final fetched = await p.getPages(chapterUrl);
@@ -1194,7 +1195,7 @@ class SourceRepository implements CatalogueRepository {
   /// through the current one, so tapping through lands on pages instead of a
   /// spinner. Silent on failure: this is a guess about what you'll read next,
   /// and a wrong guess must never surface as an error.
-  Future<void> warmPages(String chapterUrl, {String? sourceId}) async {
+  Future<void> warmPages(ChapterUrl chapterUrl, {SourceId? sourceId}) async {
     final key = '${sourceId ?? _active.state}|$chapterUrl';
     final hit = _pageListCache[key];
     if (hit != null && !hit.stale) return;
@@ -1207,19 +1208,19 @@ class SourceRepository implements CatalogueRepository {
   /// through the locator rather than a constructor field so the repository
   /// keeps working in tests that never register the store.
   Future<List<PageImage>?> _localPages(
-    String chapterUrl,
-    String? sourceId,
+    ChapterUrl chapterUrl,
+    SourceId? sourceId,
   ) async {
     if (!sl.isRegistered<ChapterDownloadStore>()) return null;
     try {
       final store = sl<ChapterDownloadStore>();
       final rec = store.get(
-        ChapterDownload.idFor(sourceId ?? _active.state, chapterUrl),
+        EntityId(ChapterDownload.idFor(SourceId(sourceId ?? _active.state), chapterUrl)),
       );
       if (rec == null || rec.status != ChapterDownloadStatus.done) return null;
       final paths = await store.localPages(rec);
       if (paths.isEmpty) return null;
-      return [for (final path in paths) PageImage(url: path)];
+      return [for (final path in paths) PageImage(url: WebUrl(path))];
     } catch (_) {
       return null; // a broken download must not stop the chapter opening
     }
@@ -1227,12 +1228,12 @@ class SourceRepository implements CatalogueRepository {
 
   /// Novel leaf — chapter text for [chapterUrl]. Same no-cache rationale and
   /// [ReadingProvider] guard as [pages].
-  Future<ChapterText> chapterText(String chapterUrl, {String? sourceId}) async {
+  Future<ChapterText> chapterText(ChapterUrl chapterUrl, {SourceId? sourceId}) async {
     if (sl.isRegistered<ChapterDownloadStore>()) {
       try {
         final store = sl<ChapterDownloadStore>();
         final rec = store.get(
-          ChapterDownload.idFor(sourceId ?? _active.state, chapterUrl),
+          EntityId(ChapterDownload.idFor(SourceId(sourceId ?? _active.state), chapterUrl)),
         );
         if (rec != null && rec.status == ChapterDownloadStatus.done) {
           final html = await store.localText(rec);
@@ -1250,7 +1251,7 @@ class SourceRepository implements CatalogueRepository {
         // fall through to the network
       }
     }
-    final p = await _providerReady(sourceId);
+    final p = await _providerReady(EntityId.fromNullable(sourceId));
     if (p is! ReadingProvider) {
       throw UnsupportedError('${p.sourceId} does not support reading content');
     }
@@ -1268,11 +1269,11 @@ class SourceRepository implements CatalogueRepository {
   /// [_resolved], so leaving it would hand back the same stale links and make
   /// the reload look like it did nothing.
   void invalidateSources(
-    String episodeUrl, {
-    String? sourceId,
+    EpisodeUrl episodeUrl, {
+    SourceId? sourceId,
     bool includePrefetch = false,
   }) {
-    final key = _prefetchKey(episodeUrl, sourceId);
+    final key = _prefetchKey(WebUrl(episodeUrl), sourceId);
     final hadResolved = _resolved.remove(key) != null;
     // A reload must never join a look-up that started before it.
     _fastLookups.remove(key);
@@ -1282,7 +1283,7 @@ class SourceRepository implements CatalogueRepository {
     // no-op: the caches are in-memory, and a reload that cleared nothing looks
     // exactly like one that cleared everything.
     ErrorReporting.info(
-      '[links] invalidate ${_short(episodeUrl)} '
+      '[links] invalidate ${_short(WebUrl(episodeUrl))} '
       'resolved=${hadResolved ? "cleared" : "none"} '
       'prefetch=${hadPrefetch
           ? "cleared"
@@ -1294,7 +1295,7 @@ class SourceRepository implements CatalogueRepository {
 
   /// Tail of a URL — enough to tell two episodes apart in a log without
   /// printing signed query strings.
-  static String _short(String url) {
+  static String _short(WebUrl url) {
     final path = url.split('?').first;
     return path.length <= 42 ? path : '…${path.substring(path.length - 42)}';
   }
@@ -1302,14 +1303,14 @@ class SourceRepository implements CatalogueRepository {
   /// Fire-and-forget background resolution for [episodeUrl] (the episode the
   /// detail screen's Play will start) so the actual play is near-instant. Safe
   /// to call repeatedly — deduped within [_prefetchTtl], errors swallowed.
-  void prefetch(String episodeUrl, {String? sourceId}) {
-    final key = _prefetchKey(episodeUrl, sourceId);
+  void prefetch(EpisodeUrl episodeUrl, {SourceId? sourceId}) {
+    final key = _prefetchKey(WebUrl(episodeUrl), sourceId);
     final existing = _prefetch[key];
     if (existing != null &&
         DateTime.now().difference(existing.at) < _prefetchTtl) {
       return;
     }
-    final future = _providerFor(sourceId)
+    final future = _providerFor(EntityId.fromNullable(sourceId))
         .getVideoSources(episodeUrl, fast: true)
         .catchError((_) => <VideoSource>[]);
     _prefetch[key] = (at: DateTime.now(), future: future);
@@ -1329,9 +1330,9 @@ class SourceRepository implements CatalogueRepository {
 /// noSuchMethod, so a new instance method would throw in each of them for a
 /// name they only ever wanted composed from displayName.
 extension SourceNameTag on SourceRepository {
-  String taggedName(String sourceId) {
+  String taggedName(SourceId sourceId) {
     final name = displayName(sourceId);
-    final tag = SourceRepository.ecosystemTag(sourceId);
+    final tag = SourceRepository.ecosystemTag(EntityId(sourceId));
     return tag == null ? name : '$tag · $name';
   }
 }

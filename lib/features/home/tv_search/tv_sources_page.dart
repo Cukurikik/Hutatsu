@@ -14,6 +14,7 @@ import '../../search/search_target.dart';
 import 'tv_glass_pill.dart';
 import 'tv_search_tint.dart';
 import 'package:hutatsu/core/routing/app_routes.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// What kind of card a [TvSourceEntry] is, for the page's filter chips.
 enum TvSourceKind {
@@ -40,7 +41,7 @@ class TvSourceEntry {
   });
 
   /// The [SearchTarget.id] this card stands for.
-  final String id;
+  final EntityId id;
 
   /// Name on the card.
   final String name;
@@ -73,7 +74,7 @@ List<TvSourceEntry> tvSourceEntries(
           kind: TvSourceKind.metadata,
         )
       else if (t.sourceId case final id?)
-        _sourceEntry(t, id, nameOf(t), repo, l10n.moviesTV),
+        _sourceEntry(t, EntityId(id), nameOf(t), repo, l10n.moviesTV),
   ];
 }
 
@@ -81,13 +82,13 @@ List<TvSourceEntry> tvSourceEntries(
 /// one) and its kind make the small line.
 TvSourceEntry _sourceEntry(
   SearchTarget target,
-  String id,
+  EntityId id,
   String name,
   SourceRepository? repo,
   String moviesLabel,
 ) {
-  final movies = id == stremioSourceId || _isMovieSource(id);
-  final lang = _languageName(repo?.languageFor(id));
+  final movies = id == EntityId(stremioSourceId) || _isMovieSource(id);
+  final lang = _languageName(repo?.languageFor(SourceId(id)));
   final parts = [?lang, if (movies) moviesLabel];
   return TvSourceEntry(
     id: target.id,
@@ -98,7 +99,7 @@ TvSourceEntry _sourceEntry(
 }
 
 /// True when the source says it serves movies and TV rather than anime.
-bool _isMovieSource(String id) {
+bool _isMovieSource(EntityId id) {
   try {
     return sourceTypeOf(id) == ProviderType.movie;
   } catch (_) {

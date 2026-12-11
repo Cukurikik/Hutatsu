@@ -253,9 +253,9 @@ class _InfoOverlayState extends State<_InfoOverlay> {
           // 'zm' under Z Mode, and Aniyomi ids are opaque numbers, so the
           // resolver's winner plus the display name keeps it knowable.
           out[key] = providerInfoLabel(
-            c.playingSourceId,
+            EntityId(c.playingSourceId),
             (id) => sl.isRegistered<SourceRepository>()
-                ? sl<SourceRepository>().displayName(id)
+                ? sl<SourceRepository>().displayName(SourceId(id))
                 : id,
           );
         case 'quality':
@@ -267,10 +267,10 @@ class _InfoOverlayState extends State<_InfoOverlay> {
         case 'speed':
           out[key] = '${st.rate}×';
         case 'atrack':
-          out[key] = _trackLabel(st.track.audio.id, st.track.audio.title,
+          out[key] = _trackLabel(EntityId(st.track.audio.id), st.track.audio.title,
               st.track.audio.language);
         case 'strack':
-          out[key] = _trackLabel(st.track.subtitle.id, st.track.subtitle.title,
+          out[key] = _trackLabel(EntityId(st.track.subtitle.id), st.track.subtitle.title,
               st.track.subtitle.language);
         case 'vcodec':
           out[key] = await c.mpvStat('video-codec') ?? '—';
@@ -301,7 +301,7 @@ class _InfoOverlayState extends State<_InfoOverlay> {
     _ => 'Hardware+', // copy
   };
 
-  String _trackLabel(String id, String? title, String? language) {
+  String _trackLabel(EntityId id, String? title, String? language) {
     if (id == 'no') return 'Off';
     final t = title?.trim();
     if (t != null && t.isNotEmpty) return t;

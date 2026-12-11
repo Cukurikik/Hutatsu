@@ -1,24 +1,25 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/download/download_manager.dart';
 import 'package:hutatsu/core/models/video_source.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 VideoSource _source(
-  String url, {
+  WebUrl url, {
   AudioKind kind = AudioKind.unknown,
   String? audioLang,
-}) => VideoSource(url: url, kind: kind, audioLang: audioLang);
+}) => VideoSource(url: WebUrl(url), kind: kind, audioLang: audioLang);
 
 void main() {
   test('keeps all links matching the requested cut and their languages', () {
     final sources = [
-      _source('sub-1080', kind: AudioKind.sub, audioLang: 'en'),
+      _source(WebUrl('sub-1080'), kind: AudioKind.sub, audioLang: 'en'),
       VideoSource(
-        url: 'dub-hindi-720',
+        url: WebUrl('dub-hindi-720'),
         kind: AudioKind.dub,
         audioLang: 'hi',
-        subtitles: const [Subtitle(url: 'dub-hindi.vtt', lang: 'en')],
+        subtitles: const [Subtitle(url: WebUrl('dub-hindi.vtt'), lang: 'en')],
       ),
-      _source('dub-english-1080', kind: AudioKind.dub, audioLang: 'en'),
+      _source(WebUrl('dub-english-1080'), kind: AudioKind.dub, audioLang: 'en'),
     ];
 
     final selected = DownloadManager.sourcesForDownloadCategory(sources, 'dub');
@@ -33,8 +34,8 @@ void main() {
 
   test('preserves unlabelled language links when no cut metadata is given', () {
     final sources = [
-      _source('hindi', audioLang: 'hi'),
-      _source('english', audioLang: 'en'),
+      _source(WebUrl('hindi'), audioLang: 'hi'),
+      _source(WebUrl('english'), audioLang: 'en'),
     ];
 
     expect(
@@ -44,7 +45,7 @@ void main() {
   });
 
   test('leaves a single-cut source list unchanged', () {
-    final sources = [_source('sub', kind: AudioKind.sub)];
+    final sources = [_source(WebUrl('sub'), kind: AudioKind.sub)];
 
     expect(
       DownloadManager.sourcesForDownloadCategory(sources, 'dub'),

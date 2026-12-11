@@ -25,6 +25,7 @@ import 'package:hutatsu/core/profiles/profile_lock_remote.dart';
 import 'package:hutatsu/core/routing/app_routes.dart';
 import 'package:hutatsu/features/profiles/profile_launch_gate.dart';
 import 'package:hutatsu/features/profiles/viewer_profiles_screen.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 void main() {
   late Directory directory;
@@ -81,12 +82,12 @@ void main() {
     final box = Hive.box(ViewerProfileStore.boxName);
     await tester.runAsync(() async {
       await box.put('profiles:test-user', [
-        const ViewerProfile(id: kDefaultProfileId, name: 'Home').toJson(),
-        const ViewerProfile(id: 'old-guest', name: 'Old Guest').toJson(),
+        const ViewerProfile(id: EntityId(kDefaultProfileId), name: 'Home').toJson(),
+        const ViewerProfile(id: EntityId('old-guest'), name: 'Old Guest').toJson(),
       ]);
     });
     remote.rows[kDefaultProfileId] = const ViewerProfile(
-      id: kDefaultProfileId,
+      id: EntityId(kDefaultProfileId),
       name: 'Home',
     );
     profiles = ViewerProfileStore(
@@ -335,21 +336,21 @@ void main() {
               title: 'Trending',
               items: const [
                 MediaItem(
-                  id: 'adult',
+                  id: EntityId('adult'),
                   title: 'Adult title',
-                  banner: adultUrl,
-                  url: '/adult',
+                  banner: ImageUrl(adultUrl),
+                  url: WebUrl('/adult'),
                   type: ProviderType.anime,
-                  sourceId: 'test',
+                  sourceId: SourceId('test'),
                   isAdult: true,
                 ),
                 MediaItem(
-                  id: 'safe',
+                  id: EntityId('safe'),
                   title: 'Safe title',
-                  banner: safeUrl,
-                  url: '/safe',
+                  banner: ImageUrl(safeUrl),
+                  url: WebUrl('/safe'),
                   type: ProviderType.anime,
-                  sourceId: 'test',
+                  sourceId: SourceId('test'),
                 ),
               ],
             ),
@@ -397,13 +398,13 @@ void main() {
               title: 'Trending',
               items: const [
                 MediaItem(
-                  id: 'safe',
+                  id: EntityId('safe'),
                   title: 'Safe title',
-                  cover: 'https://image.tmdb.org/t/p/w500/safe-poster.jpg',
-                  banner: 'https://image.tmdb.org/t/p/w780/safe-banner.jpg',
-                  url: '/safe',
+                  cover: ImageUrl('https://image.tmdb.org/t/p/w500/safe-poster.jpg'),
+                  banner: ImageUrl('https://image.tmdb.org/t/p/w780/safe-banner.jpg'),
+                  url: WebUrl('/safe'),
                   type: ProviderType.anime,
-                  sourceId: 'test',
+                  sourceId: SourceId('test'),
                 ),
               ],
             ),
@@ -1057,7 +1058,7 @@ void main() {
   testWidgets('manager tile paints the profile avatar color', (tester) async {
     await tester.runAsync(() async {
       await profiles.create('Colored');
-      await profiles.update(profiles.profiles.last.id, avatar: 3);
+      await profiles.update(ProfileId(profiles.profiles.last.id), avatar: 3);
     });
     await tester.pumpWidget(MaterialApp(onGenerateRoute: AppRoutes.onGenerateRoute, home: ViewerProfilesScreen()));
     await tester.pumpAndSettle();
@@ -1087,27 +1088,27 @@ void main() {
 
   test('profile photo takes priority over the default account photo', () {
     final profile = ViewerProfile(
-      id: kDefaultProfileId,
+      id: EntityId(kDefaultProfileId),
       name: 'Home',
-      photoUrl: 'https://example.com/profile.png',
+      photoUrl: ImageUrl('https://example.com/profile.png'),
     );
     expect(
       profilePhotoForFace(
         profile: profile,
-        accountPhotoUrl: 'https://example.com/pic.png',
+        accountPhotoUrl: ImageUrl('https://example.com/pic.png'),
       ),
       'https://example.com/profile.png',
     );
     expect(
       profilePhotoForFace(
-        profile: ViewerProfile(id: kDefaultProfileId, name: 'Home'),
-        accountPhotoUrl: 'https://example.com/pic.png',
+        profile: ViewerProfile(id: EntityId(kDefaultProfileId), name: 'Home'),
+        accountPhotoUrl: ImageUrl('https://example.com/pic.png'),
       ),
       'https://example.com/pic.png',
     );
     expect(
       profilePhotoForFace(
-        profile: ViewerProfile(id: 'custom', name: 'Custom'),
+        profile: ViewerProfile(id: EntityId('custom'), name: 'Custom'),
         accountPhotoUrl: null,
       ),
       isNull,
@@ -1117,7 +1118,7 @@ void main() {
   testWidgets('default profile avatar shows the account photo', (tester) async {
     await tester.runAsync(() async {
       await profiles.create('Other');
-      await profiles.update(profiles.profiles.last.id, avatar: 1);
+      await profiles.update(ProfileId(profiles.profiles.last.id), avatar: 1);
     });
     GetIt.instance.registerSingleton<AuthCubit>(_PhotoAuthCubit());
     await tester.pumpWidget(
@@ -1151,7 +1152,7 @@ void main() {
     const photoUrl = 'https://cdn.example/profile.jpg';
     ViewerProfile? customProfile;
     await tester.runAsync(() async {
-      customProfile = await profiles.create('Custom', photoUrl: photoUrl);
+      customProfile = await profiles.create('Custom', photoUrl: ImageUrl(photoUrl));
     });
     GetIt.instance.registerSingleton<AuthCubit>(_PhotoAuthCubit());
 
@@ -1212,7 +1213,7 @@ void main() {
     const photoUrl = 'https://cdn.example/custom-profile.jpg';
     ViewerProfile? customProfile;
     await tester.runAsync(() async {
-      customProfile = await profiles.create('Custom', photoUrl: photoUrl);
+      customProfile = await profiles.create('Custom', photoUrl: ImageUrl(photoUrl));
     });
 
     await tester.pumpWidget(MaterialApp(onGenerateRoute: AppRoutes.onGenerateRoute, home: ViewerProfilesScreen()));
@@ -1323,7 +1324,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     await tester.runAsync(
-      () => profiles.rename(profiles.profiles.first.id, 'Evening'),
+      () => profiles.rename(ProfileId(profiles.profiles.first.id), 'Evening'),
     );
     await tester.pump();
     expect(find.text('Ready for the next watch, Evening?'), findsOneWidget);
@@ -1333,25 +1334,25 @@ void main() {
 class _BadgeLockStore extends ProfileLockStore {
   _BadgeLockStore(this.lockedId);
 
-  final String lockedId;
+  final EntityId lockedId;
 
   @override
-  Future<bool> isLocked(String profileId) async => profileId == lockedId;
+  Future<bool> isLocked(ProfileId profileId) async => profileId == ProfileId(lockedId);
 }
 
 class _AlwaysLockedStore extends ProfileLockStore {
   @override
-  Future<bool> isLocked(String profileId) async => true;
+  Future<bool> isLocked(ProfileId profileId) async => true;
 }
 
 class _SixDigitLockStore extends _AlwaysLockedStore {
   int attempts = 0;
 
   @override
-  Future<int?> pinLength(String profileId) async => 6;
+  Future<int?> pinLength(ProfileId profileId) async => 6;
 
   @override
-  Future<bool> verify(String profileId, String pin, {String? localPin}) async {
+  Future<bool> verify(ProfileId profileId, String pin, {String? localPin}) async {
     attempts++;
     return pin == '012345';
   }
@@ -1359,7 +1360,7 @@ class _SixDigitLockStore extends _AlwaysLockedStore {
 
 class _ThrowingLockStore extends ProfileLockStore {
   @override
-  Future<bool> isLocked(String profileId) async =>
+  Future<bool> isLocked(ProfileId profileId) async =>
       throw const ProfileLockException('online_required');
 }
 
@@ -1377,7 +1378,7 @@ class _PhotoAuthCubit extends Cubit<AuthState> implements AuthCubit {
     : super(
         const AuthState(
           status: AuthStatus.authenticated,
-          avatarUrl: 'https://example.com/pic.png',
+          avatarUrl: ImageUrl('https://example.com/pic.png'),
         ),
       );
 
@@ -1419,9 +1420,9 @@ class _DelayedProfileStore extends ViewerProfileStore {
   final ready = Completer<void>();
 
   @override
-  Future<void> switchTo(String profileId) async {
+  Future<void> switchTo(ProfileId profileId) async {
     await ready.future;
-    await super.switchTo(profileId);
+    await super.switchTo(ProfileId(profileId));
   }
 }
 
@@ -1442,7 +1443,7 @@ class _ProfileGateHeroProbe extends StatelessWidget {
         child: profile == null
             ? const SizedBox.shrink()
             : Hero(
-                tag: viewerProfileHeroTag(profile.id),
+                tag: viewerProfileHeroTag(ProfileId(profile.id)),
                 child: Container(
                   width: 24,
                   height: 24,
@@ -1466,18 +1467,18 @@ class _RecoveryProfileRemote implements ViewerProfileRemote {
   final rows = <String, ViewerProfile>{};
 
   @override
-  Future<List<Map<String, dynamic>>> listFor(String userId) async => [
+  Future<List<Map<String, dynamic>>> listFor(UserId userId) async => [
     for (final profile in rows.values)
       {'profile_id': profile.id, ...profile.toJson()},
   ];
 
   @override
-  Future<void> upsert(String userId, ViewerProfile profile) async {
+  Future<void> upsert(UserId userId, ViewerProfile profile) async {
     rows[profile.id] = profile;
   }
 
   @override
-  Future<void> delete(String userId, String profileId) async {
+  Future<void> delete(UserId userId, ProfileId profileId) async {
     rows.remove(profileId);
   }
 }

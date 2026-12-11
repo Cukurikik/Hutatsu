@@ -6,6 +6,7 @@ import '../ui/global_messenger.dart';
 import 'mihon_extension_service.dart'; // also re-exports mihon_source_info.dart
 import 'mihon_provider.dart';
 import 'mihon_update.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Holds all registered Mihon manga sources — the manga twin of
 /// `AniyomiManager` (`lib/core/provider/provider_manager.dart:837`).
@@ -66,14 +67,14 @@ class MihonManager extends ChangeNotifier {
   final Map<String, List<MihonUpdate>> _updates = {};
 
   /// Overridable checker (test seam). Defaults to the real service fetch.
-  Future<List<MihonUpdate>> Function(String url, Map<String, int> codes)?
+  Future<List<MihonUpdate>> Function(WebUrl url, Map<String, int> codes)?
   checkerOverride;
 
   DateTime? _lastUpdateCheck;
   static const Duration _updatesTtl = Duration(minutes: 30);
 
   /// Namespaces a native `Source.id` as `mihon:<id>` (spec Decision 1).
-  static String idFor(int sourceId) => 'mihon:$sourceId';
+  static String idFor(SourceNumericId sourceId) => 'mihon:$sourceId';
 
   /// Installed extension packages → versionCode, derived from registered
   /// Mihon sources (first source per pkg wins; all sources share a code).
@@ -86,10 +87,10 @@ class MihonManager extends ChangeNotifier {
   }
 
   /// Read-only update check for a single repo; stores + notifies. Never throws.
-  Future<List<MihonUpdate>> checkRepoUpdates(String url) async {
+  Future<List<MihonUpdate>> checkRepoUpdates(WebUrl url) async {
     final checker =
         checkerOverride ??
-        (u, codes) => MihonExtensionService().checkRepoForUpdates(u, codes);
+        (u, codes) => MihonExtensionService().checkRepoForUpdates(RepoUrl(u), codes);
     try {
       final list = await checker(url, installedCodes);
       if (list.isEmpty) {
@@ -104,7 +105,7 @@ class MihonManager extends ChangeNotifier {
     }
   }
 
-  List<MihonUpdate> updatesFor(String url) => _updates[url] ?? const [];
+  List<MihonUpdate> updatesFor(WebUrl url) => _updates[url] ?? const [];
 
   /// The update for [pkg] across all repos, or null.
   MihonUpdate? updateFor(String pkg) {
@@ -121,7 +122,7 @@ class MihonManager extends ChangeNotifier {
   /// Checks every repo URL. TTL-debounced (30 min) unless [force]. Returns the
   /// total update count. Never throws.
   Future<int> checkAllUpdates(
-    List<String> repoUrls, {
+    List<RepoUrl> repoUrls, {
     bool force = false,
   }) async {
     final last = _lastUpdateCheck;
@@ -132,7 +133,7 @@ class MihonManager extends ChangeNotifier {
     }
     _lastUpdateCheck = DateTime.now();
     for (final url in repoUrls) {
-      if (url.isNotEmpty) await checkRepoUpdates(url);
+      if (url.isNotEmpty) await checkRepoUpdates(WebUrl(url));
     }
     return updateCount;
   }
@@ -162,7 +163,7 @@ class MihonManager extends ChangeNotifier {
 
   /// Resolves a provider by its `mihon:<sourceId>` identifier, or null when
   /// not installed.
-  MihonProvider? get(String sourceId) => _sources[sourceId];
+  MihonProvider? get(SourceId sourceId) => _sources[sourceId];
 
   /// Register [provider] under its [MihonProvider.sourceId]. Replaces any
   /// existing entry with the same id.

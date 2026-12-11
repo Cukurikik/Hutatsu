@@ -4,16 +4,17 @@ import 'package:hutatsu/core/app_mode.dart';
 import 'package:hutatsu/core/di/injector.dart';
 import 'package:hutatsu/core/playback/watch_history.dart';
 import 'package:hutatsu/features/home/continue_section.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
-HistoryEntry _row(String title, String showUrl) => HistoryEntry(
-  sourceId: showUrl.startsWith('zm://') ? 'zm' : 'cs:HDHub4U',
-  showId: title,
-  showTitle: title,
-  showUrl: showUrl,
-  category: 'sub',
-  episodeId: '1',
+HistoryEntry _row(String title, ShowUrl showUrl) => HistoryEntry(
+  sourceId: SourceId(showUrl.startsWith('zm://') ? 'zm' : 'cs:HDHub4U'),
+  showId: SourceId(title),
+  showTitle: SourceId(title),
+  showUrl: SourceId(showUrl),
+  category: SourceId('sub'),
+  episodeId: SourceId('1'),
   episodeNumber: 1,
-  episodeUrl: '$showUrl/ep/1',
+  episodeUrl: SourceId('$showUrl/ep/1'),
   position: Duration.zero,
   duration: const Duration(minutes: 24),
   updatedAt: 0,
@@ -32,10 +33,10 @@ void main() {
     // manifest carries, so every row resolved to null and Movie/TV was empty.
     // Reading (manga/novel) is still its own row — a different store entirely.
     final history = [
-      _row('Bleach', 'zm://anime/mal:41467'),
-      _row('The Odyssey', 'zm://movie/tmdb:1108427'),
-      _row('Reacher', 'zm://tv/tmdb:108978'),
-      _row('Lanterns', 'https://new5.hdhub4u.cl/lanterns-season-1/'),
+      _row('Bleach', ShowUrl('zm://anime/mal:41467')),
+      _row('The Odyssey', ShowUrl('zm://movie/tmdb:1108427')),
+      _row('Reacher', ShowUrl('zm://tv/tmdb:108978')),
+      _row('Lanterns', ShowUrl('https://new5.hdhub4u.cl/lanterns-season-1/')),
     ];
 
     await t.pumpWidget(

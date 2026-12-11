@@ -6,6 +6,7 @@ import 'package:pointycastle/export.dart';
 
 import '../playback/hls.dart';
 import 'webvtt_merge.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Downloads an HLS (m3u8) stream to a single local file by fetching every
 /// segment, decrypting AES-128 if needed, and concatenating into one .mp4.
@@ -38,7 +39,7 @@ class HlsDownloader {
   /// returned — surfaced on the download tile and logged by the manager, so a
   /// failed HLS download is no longer a silent black box.
   Future<String?> download({
-    required String url,
+    required WebUrl url,
     required Map<String, String> headers,
     required String outputPath,
     required String preferredQuality,
@@ -64,12 +65,12 @@ class HlsDownloader {
       final playlist = media.$2;
 
       // 2. Parse segments + (optional) AES-128 key reference.
-      pl = _parseMedia(playlist, mediaUrl);
+      pl = _parseMedia(playlist, MediaUrl(mediaUrl));
       if (pl.segments.isEmpty) return 'empty playlist (no segments)';
 
       // 3. Fetch the decryption key if the stream is encrypted.
       if (pl.keyUrl != null) {
-        key = await _fetchBytes(pl.keyUrl!, headers);
+        key = await _fetchBytes(WebUrl(pl.keyUrl!), headers);
         if (key == null || key.length != 16) return 'AES key fetch failed';
       }
 
@@ -115,7 +116,7 @@ class HlsDownloader {
           final i = nextIndex++;
           if (i >= total) return;
 
-          Uint8List? bytes = await _fetchBytes(pl.segments[i], headers);
+          Uint8List? bytes = await _fetchBytes(WebUrl(pl.segments[i]), headers);
           if (bytes == null) {
             failed = true;
             failReason ??= 'segment ${i + 1}/$total unreachable';
@@ -216,17 +217,17 @@ class HlsDownloader {
   /// on top of a video that already downloaded fine.
   Future<List<({String lang, String label, bool isDefault, String vtt})>>
   fetchSubtitleTracks(
-    String masterUrl,
+    MediaUrl masterUrl,
     Map<String, String> headers, {
     bool Function()? canceled,
   }) async {
     final out = <({String lang, String label, bool isDefault, String vtt})>[];
     try {
-      final master = await _fetchText(masterUrl, headers);
+      final master = await _fetchText(WebUrl(masterUrl), headers);
       if (master == null) return out;
       for (final track in parseHlsSubtitles(master, masterUrl)) {
         if (canceled?.call() ?? false) return out;
-        final vtt = await _mergeRendition(track.url, headers, canceled);
+        final vtt = await _mergeRendition(MediaUrl(track.url), headers, canceled);
         if (vtt == null) continue;
         out.add((
           lang: track.lang,
@@ -247,11 +248,11 @@ class HlsDownloader {
   /// files, and this runs after the video is already on disk, so there is
   /// nothing to be gained by competing with anything for bandwidth.
   Future<String?> _mergeRendition(
-    String playlistUrl,
+    MediaUrl playlistUrl,
     Map<String, String> headers,
     bool Function()? canceled,
   ) async {
-    final text = await _fetchText(playlistUrl, headers);
+    final text = await _fetchText(WebUrl(playlistUrl), headers);
     if (text == null) return null;
     final segs = <VttSegment>[];
     var start = 0.0;
@@ -274,11 +275,11 @@ class HlsDownloader {
   /// Read here rather than from [_parseMedia] because only this path needs the
   /// durations — they are what place a segment on the media timeline when its
   /// cues turn out to be segment-relative.
-  List<({String url, double seconds})> _timedSegments(
+  List<({WebUrl url, double seconds})> _timedSegments(
     String text,
-    String playlistUrl,
+    MediaUrl playlistUrl,
   ) {
-    final out = <({String url, double seconds})>[];
+    final out = <({WebUrl url, double seconds})>[];
     var pending = 0.0;
     for (final raw in text.split(RegExp(r'\r?\n'))) {
       final line = raw.trim();
@@ -292,14 +293,14 @@ class HlsDownloader {
         continue;
       }
       if (line.startsWith('#')) continue;
-      out.add((url: _resolveRef(line, playlistUrl), seconds: pending));
+      out.add((url: WebUrl(_resolveRef(line, playlistUrl)), seconds: pending));
       pending = 0.0;
     }
     return out;
   }
 
   Future<(String, String)?> _resolveMediaPlaylist(
-    String url,
+    WebUrl url,
     Map<String, String> headers,
     String preferredQuality,
   ) async {
@@ -307,7 +308,7 @@ class HlsDownloader {
     for (var depth = 0; depth < 3; depth++) {
       final text = await _fetchText(current, headers);
       if (text == null) return null;
-      final variants = parseHlsMaster(text, current);
+      final variants = parseHlsMaster(text, MediaUrl(current));
       if (variants.isEmpty) return (current, text); // it's a media playlist
       current = _pickVariant(variants, preferredQuality).url;
     }
@@ -333,7 +334,7 @@ class HlsDownloader {
     return best;
   }
 
-  _MediaPlaylist _parseMedia(String text, String mediaUrl) {
+  _MediaPlaylist _parseMedia(String text, MediaUrl mediaUrl) {
     final pl = _MediaPlaylist();
     final lines = text.split(RegExp(r'\r?\n'));
     for (var i = 0; i < lines.length; i++) {
@@ -344,7 +345,7 @@ class HlsDownloader {
         final method = RegExp(r'METHOD=([^,]+)').firstMatch(line)?.group(1) ?? 'NONE';
         if (method.toUpperCase().contains('AES')) {
           final uri = RegExp(r'URI="([^"]+)"').firstMatch(line)?.group(1);
-          if (uri != null) pl.keyUrl = _resolveRef(uri, mediaUrl);
+          if (uri != null) pl.keyUrl = ApiUrl(_resolveRef(uri, mediaUrl));
           final iv = RegExp(r'IV=([0-9A-Fa-fxX]+)').firstMatch(line)?.group(1);
           if (iv != null) pl.explicitIv = hlsParseHexIv(iv);
         }
@@ -352,7 +353,7 @@ class HlsDownloader {
         // fMP4 init segment — must be written before any fragment. (We don't
         // handle BYTERANGE inits, rare; the common case is a full init file.)
         final uri = RegExp(r'URI="([^"]+)"').firstMatch(line)?.group(1);
-        if (uri != null) pl.initUrl = _resolveRef(uri, mediaUrl);
+        if (uri != null) pl.initUrl = WebUrl(_resolveRef(uri, mediaUrl));
       } else if (line.startsWith('#EXTINF:')) {
         for (var j = i + 1; j < lines.length; j++) {
           final c = lines[j].trim();
@@ -367,7 +368,7 @@ class HlsDownloader {
 
   // ── HTTP ──────────────────────────────────────────────────────────────────
 
-  Future<String?> _fetchText(String url, Map<String, String> headers) async {
+  Future<String?> _fetchText(WebUrl url, Map<String, String> headers) async {
     try {
       final r = await _dio.getUri<String>(
         Uri.parse(url),
@@ -394,7 +395,7 @@ class HlsDownloader {
   ///
   /// A 4xx is not retried: the segment is gone or forbidden, and asking three
   /// times only makes the failure slower.
-  Future<Uint8List?> _fetchBytes(String url, Map<String, String> headers) async {
+  Future<Uint8List?> _fetchBytes(WebUrl url, Map<String, String> headers) async {
     for (var attempt = 1; attempt <= _segmentAttempts; attempt++) {
       try {
         final r = await _dio.getUri<List<int>>(
@@ -428,13 +429,13 @@ class HlsDownloader {
 
 class _MediaPlaylist {
   final List<String> segments = [];
-  String? keyUrl;
+  ApiUrl? keyUrl;
   Uint8List? explicitIv;
   int mediaSequence = 0;
 
   /// fMP4 initialization segment (`#EXT-X-MAP:URI="…"`) — the ftyp+moov header
   /// the `.m4s` fragments lack. Null for plain TS playlists.
-  String? initUrl;
+  WebUrl? initUrl;
 }
 
 /// [hlsAesCbcDecrypt] shaped for [compute] — one argument, top-level, so it can
@@ -869,7 +870,7 @@ class HlsMediaSegment {
     required this.discontinuity,
   });
   final double duration;
-  final String uri;
+  final ResourceUri uri;
   final bool discontinuity;
 }
 
@@ -901,7 +902,7 @@ List<HlsMediaSegment> hlsMediaSegments(String playlist, {int max = 32}) {
     out.add(
       HlsMediaSegment(
         duration: pendingDuration,
-        uri: line,
+        uri: ResourceUri(line),
         discontinuity: pendingDisc,
       ),
     );
@@ -959,17 +960,17 @@ String hlsPlaylistTagSummary(String playlist, {int max = 40}) {
 final _hlsHexId = RegExp(r'^[a-fA-F0-9]{32}$');
 
 /// Last 32-hex path folder (Kryntal-style encode id), or null.
-String? hlsCdnEncodeId(String url) {
+EntityId? hlsCdnEncodeId(WebUrl url) {
   final segs = Uri.tryParse(url)?.pathSegments ?? const <String>[];
   String? last;
   for (final s in segs) {
     if (_hlsHexId.hasMatch(s)) last = s;
   }
-  return last;
+  return EntityId.fromNullable(last);
 }
 
 /// Rewrite the encode folder in [url] (last 32-hex segment) to [newEncodeId].
-String? hlsCdnSwapEncode(String url, String newEncodeId) {
+String? hlsCdnSwapEncode(WebUrl url, EntityId newEncodeId) {
   final uri = Uri.tryParse(url);
   if (uri == null) return null;
   final segs = List<String>.from(uri.pathSegments);
@@ -1084,7 +1085,7 @@ String hlsExtinfFingerprint(List<HlsMediaSegment> segs) {
 /// Highest-resolution variant, preferring [preferBasename] when present.
 String? hlsPreferredVariantUri(
   String master,
-  String masterUrl, {
+  MediaUrl masterUrl, {
   String? preferBasename,
 }) {
   final uris = hlsVariantUrisOrdered(
@@ -1098,7 +1099,7 @@ String? hlsPreferredVariantUri(
 /// Variant URLs from a master: matching basename first, then high→low res.
 List<String> hlsVariantUrisOrdered(
   String master,
-  String masterUrl, {
+  MediaUrl masterUrl, {
   String? preferBasename,
 }) {
   final variants = parseHlsMaster(master, masterUrl);

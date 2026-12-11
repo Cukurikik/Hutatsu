@@ -9,6 +9,7 @@ import '../../core/repository/source_actions.dart' as source_actions;
 import '../../core/repository/source_repository.dart';
 import '../../core/theme/app_colors.dart';
 import '../../l10n/l10n.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Per-source overflow actions shared by Home and the detail source picker.
 class SourcePickerRowActions extends StatelessWidget {
@@ -18,8 +19,8 @@ class SourcePickerRowActions extends StatelessWidget {
     this.onCloudflareSolved,
   });
 
-  final String sourceId;
-  final Future<void> Function(String sourceId)? onCloudflareSolved;
+  final SourceId sourceId;
+  final Future<void> Function(SourceId sourceId)? onCloudflareSolved;
 
   static const Color _cfOrange = Color(0xFFF48120);
 
@@ -39,7 +40,7 @@ class SourcePickerRowActions extends StatelessWidget {
         !sourceId.startsWith('mg:');
 
     return FutureBuilder<bool>(
-      future: source_actions.hasSourceSettings(sourceId),
+      future: source_actions.hasSourceSettings(EntityId(sourceId)),
       builder: (context, snapshot) {
         final showSettings = snapshot.data == true;
         final menuSolve = showSolve && !flagged;
@@ -60,7 +61,7 @@ class SourcePickerRowActions extends StatelessWidget {
                 color: _cfOrange,
                 onPressed: () => _solveCloudflare(
                   context,
-                  sourceId,
+                  EntityId(sourceId),
                   solveTarget,
                   isJs: isJs,
                 ),
@@ -68,7 +69,7 @@ class SourcePickerRowActions extends StatelessWidget {
             if (hasMenu)
               _overflow(
                 context,
-                sourceId,
+                EntityId(sourceId),
                 solveTarget,
                 isJs: isJs,
                 showSolve: menuSolve,
@@ -83,7 +84,7 @@ class SourcePickerRowActions extends StatelessWidget {
 
   Widget _overflow(
     BuildContext context,
-    String id,
+    EntityId id,
     String solveTarget, {
     required bool isJs,
     required bool showSolve,
@@ -103,7 +104,7 @@ class SourcePickerRowActions extends StatelessWidget {
         ),
       if (showSignIn)
         PopupMenuItem<VoidCallback>(
-          value: () => source_actions.openSourceWebView(id),
+          value: () => source_actions.openSourceWebView(SourceId(id)),
           child: Text(context.l10n.signInToSource),
         ),
       if (showSettings)
@@ -111,7 +112,7 @@ class SourcePickerRowActions extends StatelessWidget {
           value: () => source_actions.openSourceSettings(
             context,
             id,
-            sl<SourceRepository>().displayName(id),
+            sl<SourceRepository>().displayName(SourceId(id)),
           ),
           child: Text(context.l10n.sourceSettings),
         ),
@@ -120,23 +121,23 @@ class SourcePickerRowActions extends StatelessWidget {
 
   Future<void> _solveCloudflare(
     BuildContext context,
-    String id,
+    EntityId id,
     String fallbackTarget, {
     required bool isJs,
   }) async {
     final target =
-        await sl<SourceRepository>().cfSolveTargetFor(id) ?? fallbackTarget;
+        await sl<SourceRepository>().cfSolveTargetFor(SourceId(id)) ?? fallbackTarget;
     if (target.isEmpty) return;
     if (id.startsWith('mg:')) {
-      await MangayomiCloudflare.solve(target);
+      await MangayomiCloudflare.solve(WebUrl(target));
     } else if (isJs) {
       await sl<ProviderManager>().solveCloudflareForHost(
-        Uri.parse(target).host,
-        target,
+        HostName(Uri.parse(target).host),
+        WebUrl(target),
       );
     } else {
-      await MihonExtensionService.solveCloudflare(target);
+      await MihonExtensionService.solveCloudflare(WebUrl(target));
     }
-    await onCloudflareSolved?.call(id);
+    await onCloudflareSolved?.call(SourceId(id));
   }
 }

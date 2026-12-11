@@ -11,6 +11,7 @@ import '../watch_room_service.dart';
 import '../watch_together_controller.dart';
 import '../../../l10n/l10n.dart';
 import 'package:hutatsu/core/routing/app_routes.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 Future<void> showWatchTogetherSheet(
   BuildContext context, {
@@ -85,21 +86,21 @@ Future<void> joinWatchPartyByCode(BuildContext context, String code) async {
   }
   final repo = sl<SourceRepository>();
   Navigator.of(context, rootNavigator: true).pushNamed<void>(AppRoutes.player, arguments: PlayerRouteArgs(builder: (_) => PlayerScreen(
-      sourceId: room.sourceId,
+      sourceId: SourceId(room.sourceId),
       episodesResolver: () => repo.episodes(
-        room.showUrl,
+        WebUrl(room.showUrl),
         category: room.category,
-        sourceId: room.sourceId,
+        sourceId: SourceId(room.sourceId),
       ),
-      resumeEpisodeId: room.episodeId,
+      resumeEpisodeId: EpisodeId(room.episodeId),
       resumeEpisodeNumber: room.episodeNumber,
       resumePosition: Duration(milliseconds: room.positionMs),
       resume: sl<ResumeStore>(),
       resolveSources: (u) =>
-          repo.sources(u, sourceId: room.sourceId, fast: true),
+          repo.sources(u, sourceId: SourceId(room.sourceId), fast: true),
       history: sl<WatchHistory>(),
       showTitle: room.showTitle,
-      cover: room.cover,
+      cover: ImageUrl(room.cover),
       showUrl: room.showUrl,
       category: room.category,
       malId: room.malId,

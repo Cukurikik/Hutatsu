@@ -6,8 +6,9 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/anilist/anilist_api.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
-Map<String, dynamic> _rec(String english, {String? type = 'ANIME', int? idMal}) => {
+Map<String, dynamic> _rec(String english, {String? type = 'ANIME', MalId? idMal}) => {
   'node': {
     'mediaRecommendation': type == null
         ? null
@@ -47,7 +48,7 @@ void main() {
     final out = api.parseExtrasForTest(
       _media(
         relations: [relation('Brotherhood', 'ALTERNATIVE')],
-        recommendations: [_rec('Hunter x Hunter', idMal: 11061)],
+        recommendations: [_rec('Hunter x Hunter', idMal: MalId(11061))],
       ),
     );
 

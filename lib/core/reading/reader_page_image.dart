@@ -1,4 +1,5 @@
 import 'package:flutter/widgets.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Retains a displayed page while the same page resolves at a new zoom size.
 class ReaderPageImage extends StatefulWidget {
@@ -13,7 +14,7 @@ class ReaderPageImage extends StatefulWidget {
     this.width,
   });
 
-  final String pageUrl;
+  final PageUrl pageUrl;
   final ImageProvider image;
   final BoxFit fit;
   final double? width;

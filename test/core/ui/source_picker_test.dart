@@ -17,6 +17,7 @@ import 'package:hutatsu/core/provider/provider_repo_registry.dart';
 import 'package:hutatsu/core/state/active_source_cubit.dart';
 import 'package:hutatsu/core/ui/source_switcher.dart';
 import 'package:hutatsu/features/sources/hutatsu_sources_screen.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 // ---------------------------------------------------------------------------
 // Stubs (same shape as test/features/sources/mode_filtered_sources_test.dart)
@@ -24,36 +25,36 @@ import 'package:hutatsu/features/sources/hutatsu_sources_screen.dart';
 
 class _FakeManager implements ProviderRuntimeLoader {
   @override
-  JsProvider? get(String id) => null;
+  JsProvider? get(EntityId id) => null;
   @override
   Future<void> load({
-    required String sourceId,
+    required SourceId sourceId,
     required String jsSource,
-    String originRepoUrl = '',
+    RepoUrl originRepoUrl = const RepoUrl(''),
     String displayName = '',
   }) async {}
   @override
-  void setSettings(String sourceId, Map<String, dynamic> settings) {}
+  void setSettings(SourceId sourceId, Map<String, dynamic> settings) {}
   @override
-  void remove(String id) {}
+  void remove(EntityId id) {}
 }
 
 class _FakeFetcher implements ProviderJsFetcher {
   @override
   Future<CachedProvider> fetch({
     required String name,
-    required String url,
+    required WebUrl url,
     bool force = false,
   }) async =>
-      CachedProvider(name: name, jsCode: '', url: url, fetchedAt: DateTime.now());
+      CachedProvider(name: name, jsCode: '', url: WebUrl(url), fetchedAt: DateTime.now());
   @override
   Future<void> remove(String name) async {}
 }
 
 Future<void> _seedJsSource({
-  required String id,
+  required EntityId id,
   required String type,
-  String repoUrl = 'https://example.com/repo/index.json',
+  RepoUrl repoUrl = const RepoUrl('https://example.com/repo/index.json'),
 }) async {
   final reposBox = Hive.box<Map>(ProviderReposRegistry.boxName);
   final existingRaw = reposBox.get(repoUrl);
@@ -61,13 +62,13 @@ Future<void> _seedJsSource({
       ? const <RepoSource>[]
       : ProviderRepo.fromJson(Map<String, dynamic>.from(existingRaw)).sources;
   final repo = ProviderRepo(
-    url: repoUrl,
+    url: WebUrl(repoUrl),
     name: 'Test Repo',
     description: '',
     lastSyncedAt: DateTime.now(),
     sources: [
       ...existingSources,
-      RepoSource(id: id, name: id, version: '1.0.0', type: type, lang: 'en', file: '$id.js'),
+      RepoSource(id: EntityId(id), name: id, version: '1.0.0', type: type, lang: 'en', file: '$id.js'),
     ],
   );
   await reposBox.put(repoUrl, repo.toJson());
@@ -75,11 +76,11 @@ Future<void> _seedJsSource({
   final regBox = Hive.box<Map>(ProviderRegistry.boxName);
   final entry = ProviderRegistryEntry(
     name: id,
-    url: '$repoUrl/$id.js',
-    originRepoUrl: repoUrl,
+    url: WebUrl('$repoUrl/$id.js'),
+    originRepoUrl: RepoUrl(repoUrl),
     displayName: id,
   );
-  await regBox.put(ProviderRegistry.providerKey(repoUrl, id), entry.toJson());
+  await regBox.put(ProviderRegistry.providerKey(RepoUrl(repoUrl), SourceId(id)), entry.toJson());
 }
 
 void main() {
@@ -124,13 +125,13 @@ void main() {
     } catch (_) {}
   });
 
-  Future<void> pumpSwitcher(WidgetTester tester, {String currentId = 'js:a'}) async {
+  Future<void> pumpSwitcher(WidgetTester tester, {EntityId currentId = const EntityId('js:a')}) async {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
           body: Builder(
             builder: (context) => SourceSwitcher(
-              currentId: currentId,
+              currentId: EntityId(currentId),
               onChanged: (_) {},
               onInstallSources: () => Navigator.of(context).push(
                 MaterialPageRoute<void>(
@@ -154,8 +155,8 @@ void main() {
       // automated (pump-driven) testWidgets binding, or they never actually
       // land (same class of issue as mode_switcher_test.dart's setMode note).
       await tester.runAsync(() async {
-        await _seedJsSource(id: 'js:a', type: 'anime');
-        await _seedJsSource(id: 'js:mv', type: 'movie');
+        await _seedJsSource(id: EntityId('js:a'), type: 'anime');
+        await _seedJsSource(id: EntityId('js:mv'), type: 'movie');
       });
 
       await pumpSwitcher(tester);
@@ -215,12 +216,12 @@ void main() {
     (tester) async {
       // Real Hive I/O — see the comment on the first test above.
       await tester.runAsync(() async {
-        await _seedJsSource(id: 'js:m', type: 'manga');
+        await _seedJsSource(id: EntityId('js:m'), type: 'manga');
         await modeCubit.setMode(ContentMode.manga);
         await Future<void>.delayed(const Duration(milliseconds: 100));
       });
 
-      await pumpSwitcher(tester, currentId: 'js:m');
+      await pumpSwitcher(tester, currentId: EntityId('js:m'));
 
       // findsWidgets: the pill itself also shows the current source's name.
       expect(find.text('js:m'), findsWidgets);

@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/mihon/mihon_extension_service.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Channel-surface tests for [MihonExtensionService].
 ///
@@ -92,7 +93,7 @@ void main() {
     const fakeJson = '[{"type":"header","name":"Sort"}]';
     install((call) async => call.method == 'getFilterList' ? fakeJson : null);
     final svc = MihonExtensionService();
-    final result = await svc.getFilterList(42);
+    final result = await svc.getFilterList(SourceNumericId(42));
 
     expect(result, fakeJson);
     expect(log.length, 1);
@@ -105,20 +106,20 @@ void main() {
       throw PlatformException(code: 'NO_FILTERS');
     });
     final svc = MihonExtensionService();
-    expect(await svc.getFilterList(42), isNull);
+    expect(await svc.getFilterList(SourceNumericId(42)), isNull);
   });
 
   test('getFilterList returns null when channel is unregistered', () async {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(channel, null);
     final svc = MihonExtensionService();
-    expect(await svc.getFilterList(42), isNull);
+    expect(await svc.getFilterList(SourceNumericId(42)), isNull);
   });
 
   test('hasSourceSettings invokes "hasSourceSettings" with sourceId', () async {
     install((call) async => call.method == 'hasSourceSettings' ? true : null);
     final svc = MihonExtensionService();
-    final result = await svc.hasSourceSettings(12345);
+    final result = await svc.hasSourceSettings(SourceNumericId(12345));
 
     expect(result, isTrue);
     expect(log.length, 1);
@@ -131,13 +132,13 @@ void main() {
       throw PlatformException(code: 'NOT_FOUND');
     });
     final svc = MihonExtensionService();
-    expect(await svc.hasSourceSettings(12345), isFalse);
+    expect(await svc.hasSourceSettings(SourceNumericId(12345)), isFalse);
   });
 
   test('openSourceSettings invokes "openSourceSettings" with sourceId', () async {
     install((call) async => null);
     final svc = MihonExtensionService();
-    await svc.openSourceSettings(99);
+    await svc.openSourceSettings(SourceNumericId(99));
 
     expect(log.length, 1);
     expect(log.first.method, 'openSourceSettings');
@@ -151,6 +152,6 @@ void main() {
     });
     final svc = MihonExtensionService();
     // Must not throw.
-    await svc.openSourceSettings(99);
+    await svc.openSourceSettings(SourceNumericId(99));
   });
 }

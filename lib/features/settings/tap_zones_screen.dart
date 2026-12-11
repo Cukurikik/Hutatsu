@@ -7,6 +7,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/ui/settings_widgets.dart';
 import '../../l10n/l10n.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Assign what tapping each part of the page does, per reading mode.
 ///
@@ -21,15 +22,15 @@ class TapZonesScreen extends StatefulWidget {
 }
 
 class _TapZonesScreenState extends State<TapZonesScreen> {
-  String _layoutId = TapZoneLayout.paged;
+  TapLayoutId _layoutId = TapLayoutId(TapZoneLayout.paged);
 
   ReaderPrefs get _prefs => sl<ReaderPrefs>();
 
   /// Mirrors the reader's own modes: left-to-right and right-to-left share the
   /// paged layout, vertical is the strip.
-  List<({String id, String label})> get _modes => [
-    (id: TapZoneLayout.paged, label: context.l10n.paged),
-    (id: TapZoneLayout.webtoon, label: context.l10n.vertical),
+  List<({EntityId id, String label})> get _modes => [
+    (id: EntityId(TapZoneLayout.paged), label: context.l10n.paged),
+    (id: EntityId(TapZoneLayout.webtoon), label: context.l10n.vertical),
   ];
 
   /// Only what makes sense for the mode being edited — offering "next page" on
@@ -129,8 +130,8 @@ class _TapZonesScreenState extends State<TapZonesScreen> {
                   Expanded(
                     child: _ModeChip(
                       label: m.label,
-                      selected: _layoutId == m.id,
-                      onTap: () => setState(() => _layoutId = m.id),
+                      selected: _layoutId == TapLayoutId(m.id),
+                      onTap: () => setState(() => _layoutId = TapLayoutId(m.id)),
                     ),
                   ),
                   if (m != _modes.last) const SizedBox(width: 8),

@@ -19,6 +19,7 @@ import 'sources_ui.dart';
 import '../../core/update/update_service.dart';
 import '../../l10n/l10n.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Hive box name for persisted LNReader repo index URLs — the novel twin of
 /// `kMihonReposBoxName` (`lib/features/sources/mihon_repo_tab.dart`).
@@ -58,7 +59,7 @@ class _RepoCatalog {
 
 class _LnReaderSourcesScreenState extends State<LnReaderSourcesScreen> {
   _LoadState _state = _LoadState.loading;
-  List<String> _repoUrls = [];
+  List<RepoUrl> _repoUrls = [];
   final Map<String, _RepoCatalog> _catalogs = {};
 
   final _searchCtrl = TextEditingController();
@@ -167,7 +168,7 @@ class _LnReaderSourcesScreenState extends State<LnReaderSourcesScreen> {
         try {
           return MapEntry(
             url,
-            _RepoCatalog(entries: await service.fetchIndex(url)),
+            _RepoCatalog(entries: await service.fetchIndex(ApiUrl(url))),
           );
         } catch (e) {
           return MapEntry(url, _RepoCatalog(error: e));
@@ -176,7 +177,7 @@ class _LnReaderSourcesScreenState extends State<LnReaderSourcesScreen> {
     );
     if (!mounted) return;
     setState(() {
-      _repoUrls = urls;
+      _repoUrls = (urls).map(RepoUrl.new).toList();
       _catalogs
         ..clear()
         ..addEntries(fetched);
@@ -190,7 +191,7 @@ class _LnReaderSourcesScreenState extends State<LnReaderSourcesScreen> {
       ? sl<ProfileSources>().ownedOf(ProfileSources.nsLnrRepo, box.values)
       : box.values.toList();
 
-  Future<void> _addRepo(String url) async {
+  Future<void> _addRepo(WebUrl url) async {
     if (!Hive.isBoxOpen(kLnReaderReposBoxName)) {
       await openBoxSafely<String>(kLnReaderReposBoxName);
     }
@@ -216,7 +217,7 @@ class _LnReaderSourcesScreenState extends State<LnReaderSourcesScreen> {
     await _load(refresh: true);
   }
 
-  Future<void> _removeRepo(String url) async {
+  Future<void> _removeRepo(WebUrl url) async {
     if (!Hive.isBoxOpen(kLnReaderReposBoxName)) return;
     final box = Hive.box<String>(kLnReaderReposBoxName);
     final key = box
@@ -239,13 +240,13 @@ class _LnReaderSourcesScreenState extends State<LnReaderSourcesScreen> {
     if (key != null && last) await box.delete(key);
     if (mounted) {
       setState(() {
-        _repoUrls = _visibleRepos(box);
+        _repoUrls = (_visibleRepos(box)).map(RepoUrl.new).toList();
         _catalogs.remove(url);
       });
     }
   }
 
-  Future<void> _confirmRemoveRepo(String url) async {
+  Future<void> _confirmRemoveRepo(WebUrl url) async {
     final ok = await AppDialog.confirm(
       context,
       title: context.l10n.removeRepo,
@@ -264,7 +265,7 @@ class _LnReaderSourcesScreenState extends State<LnReaderSourcesScreen> {
       builder: (_) => const LnReaderAddRepoDialog(),
     );
     if (url == null || url.isEmpty) return;
-    await _addRepo(url);
+    await _addRepo(WebUrl(url));
   }
 
   @override
@@ -499,12 +500,12 @@ class _LnReaderSourcesScreenState extends State<LnReaderSourcesScreen> {
           else
             for (final url in _repoUrls)
               _LnReaderRepoSection(
-                url: url,
+                url: WebUrl(url),
                 catalog: _catalogs[url],
                 query: _query,
                 enabledLangs: enabled,
                 installedIds: installedIds,
-                onRemove: () => _confirmRemoveRepo(url),
+                onRemove: () => _confirmRemoveRepo(WebUrl(url)),
                 onRefresh: () => _load(refresh: true),
                 onChanged: () => setState(() {}),
               ),
@@ -621,11 +622,11 @@ class _LnReaderRepoSection extends StatefulWidget {
     required this.onChanged,
   });
 
-  final String url;
+  final WebUrl url;
   final _RepoCatalog? catalog;
   final String query;
   final Set<String> enabledLangs;
-  final Set<String> installedIds;
+  final Set<EntityId> installedIds;
   final VoidCallback onRemove;
   final VoidCallback onRefresh;
   final VoidCallback onChanged;
@@ -805,7 +806,7 @@ class _LnReaderCatalogCard extends StatelessWidget {
   });
 
   final List<LnReaderPluginMeta> entries;
-  final Set<String> installedIds;
+  final Set<EntityId> installedIds;
   final VoidCallback onChanged;
   final bool bare;
 
@@ -915,7 +916,7 @@ class _LnReaderSourceRowState extends State<_LnReaderSourceRow> {
 
   /// The id [SourceRepository] knows this plugin by — the manager registers
   /// every LNReader plugin as `lnr:<pluginId>`.
-  String get _sourceId => 'lnr:${widget.meta.id}';
+  SourceId get _sourceId => SourceId('lnr:${widget.meta.id}');
 
   // ponytail: no confirm dialog here (every sibling *Reader/*Mihon uninstall
   // row has one) — the brief calls this screen out as deliberately simpler
@@ -927,7 +928,7 @@ class _LnReaderSourceRowState extends State<_LnReaderSourceRow> {
     final messenger = ScaffoldMessenger.of(context);
     setState(() => _busy = true);
     try {
-      await sl<LnReaderManager>().uninstall(widget.meta.id);
+      await sl<LnReaderManager>().uninstall(PluginId(widget.meta.id));
       // Re-read after the await: the locale may have changed meanwhile.
       if (mounted) {
         l10n = context.l10n;

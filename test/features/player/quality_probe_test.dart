@@ -13,6 +13,7 @@ import 'package:hutatsu/core/playback/resume_store.dart';
 import 'package:hutatsu/core/playback/title_prefs.dart';
 import 'package:hutatsu/features/player/mpv_player_pool.dart';
 import 'package:hutatsu/features/player/player_controller.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 class _Player extends Fake implements mk.Player {
   @override
@@ -28,10 +29,10 @@ class _Player extends Fake implements mk.Player {
 class _Cubit extends PlayerCubit {
   _Cubit(Dio dio)
     : super(
-        sourceId: 'cs:AniKoto',
-        showUrl: 'show',
+        sourceId: SourceId('cs:AniKoto'),
+        showUrl: ShowUrl('show'),
         episodes: const [
-          Episode(id: '1', title: 'Episode 4', url: 'ep-4'),
+          Episode(id: EntityId('1'), title: 'Episode 4', url: WebUrl('ep-4')),
         ],
         resume: ResumeStore(),
         resolveSources: (_) async => [],
@@ -68,7 +69,7 @@ void main() {
   late Directory dir;
   late Dio dio;
   late _Cubit cubit;
-  late List<String> requestedUrls;
+  late List<WebUrl> requestedUrls;
 
   setUp(() async {
     await sl.reset();
@@ -85,13 +86,13 @@ void main() {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(pathChannel, (_) async => dir.path);
 
-    requestedUrls = <String>[];
+    requestedUrls = (<String>[]).map(WebUrl.new).toList();
     dio = Dio()
       ..interceptors.add(
         InterceptorsWrapper(
           onRequest: (options, handler) {
             final url = options.uri.toString();
-            requestedUrls.add(url);
+            requestedUrls.add(WebUrl(url));
             final body = url.contains('master.m3u8')
                 ? _masterPlaylist
                 : _mediaPlaylist;
@@ -120,12 +121,12 @@ void main() {
 
   test('falls through a single-variant media playlist to a real master', () async {
     const mediaSource = VideoSource(
-      url: 'https://cdn.test/1080/media.m3u8',
+      url: WebUrl('https://cdn.test/1080/media.m3u8'),
       label: 'Vidstream-1 [Sub]',
       container: SourceContainer.hls,
     );
     const masterSource = VideoSource(
-      url: 'https://cdn.test/master.m3u8',
+      url: WebUrl('https://cdn.test/master.m3u8'),
       label: 'Vidstream-2 [Sub]',
       container: SourceContainer.hls,
     );
@@ -143,12 +144,12 @@ void main() {
 
   test('prefers active HLS source over earlier single-variant sources', () async {
     const mediaSource = VideoSource(
-      url: 'https://cdn.test/1080/media.m3u8',
+      url: WebUrl('https://cdn.test/1080/media.m3u8'),
       label: 'Mirror-1',
       container: SourceContainer.hls,
     );
     const activeMaster = VideoSource(
-      url: 'https://cdn.test/master.m3u8',
+      url: WebUrl('https://cdn.test/master.m3u8'),
       label: 'Mirror-2',
       container: SourceContainer.hls,
     );
@@ -163,7 +164,7 @@ void main() {
 
   test('clears _hlsMaster when every HLS candidate has at most one variant', () async {
     const single = VideoSource(
-      url: 'https://cdn.test/1080/media.m3u8',
+      url: WebUrl('https://cdn.test/1080/media.m3u8'),
       label: 'SingleOnly',
       container: SourceContainer.hls,
     );

@@ -24,9 +24,10 @@ import '../../core/zmode/zmode_prefs.dart';
 import '../../l10n/l10n.dart';
 import 'cubit/home_cubit.dart';
 import 'package:hutatsu/core/routing/app_routes.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// A cover to stand behind a genre tile.
-typedef GenreArt = ({String url, Map<String, String>? headers});
+typedef GenreArt = ({WebUrl url, Map<String, String>? headers});
 
 /// One cover per genre, picked out of rows that are already on screen.
 ///
@@ -52,7 +53,7 @@ Map<String, GenreArt> genreArtFrom(List<HomeSection> sections) {
       for (final g in m.genres) {
         if (out.containsKey(g)) continue;
         if (!used.add(url)) break; // this artwork is already spoken for
-        out[g] = (url: url, headers: m.coverHeaders);
+        out[g] = (url: WebUrl(url), headers: m.coverHeaders);
         break;
       }
     }
@@ -172,7 +173,7 @@ class _GenresScreenState extends State<GenresScreen> {
       final withCover = res.where((m) => m.cover?.isNotEmpty ?? false);
       if (withCover.isEmpty || !mounted) return;
       final hit = withCover.first;
-      setState(() => _adultArt = (url: hit.cover!, headers: hit.coverHeaders));
+      setState(() => _adultArt = (url: WebUrl(hit.cover!), headers: hit.coverHeaders));
     } catch (_) {
       // A blank tile is a fine outcome; the grid must not fail over artwork.
     }

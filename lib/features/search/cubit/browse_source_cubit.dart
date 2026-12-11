@@ -4,6 +4,7 @@ import '../../../core/error/result.dart';
 import '../../../core/models/home_section.dart';
 import '../../../core/models/media_item.dart';
 import '../../../core/repository/catalogue_repository.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// One source's catalogue screen, as a sealed phase hierarchy (ronde 23).
 /// The old single class combined `loading`/`failed`/`searching`/
@@ -129,7 +130,7 @@ class BrowseSourceCubit extends Cubit<BrowseSourceState> {
        super(const BrowseSourceLoading());
 
   final CatalogueRepository _repo;
-  final String sourceId;
+  final SourceId sourceId;
 
   /// How long a source gets before the screen gives up on it.
   ///

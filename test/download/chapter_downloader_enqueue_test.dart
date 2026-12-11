@@ -11,6 +11,7 @@ import 'package:hutatsu/core/mode/content_mode.dart';
 import 'package:hutatsu/core/models/episode.dart';
 import 'package:hutatsu/core/models/page_content.dart';
 import 'package:hutatsu/core/repository/source_repository.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Fetching hangs forever, on purpose. These tests are about the queue, and a
 /// fetch that never resolves keeps the first chapter parked in the downloader
@@ -22,17 +23,17 @@ class _FakeSourceRepository implements SourceRepository {
   // Added with the on-demand resolver: SourceMatcher now asks whether a JS
   // provider is loaded before searching it. These fakes are already "loaded".
   @override
-  Future<bool> ensureSourceLoaded(String sourceId) async => true;
+  Future<bool> ensureSourceLoaded(SourceId sourceId) async => true;
 
   @override
-  List<({String id, String name})> get pickableSources => loadedSources;
+  List<({EntityId id, String name})> get pickableSources => loadedSources;
 
   @override
-  Future<List<PageImage>> pages(String chapterUrl, {String? sourceId}) =>
+  Future<List<PageImage>> pages(ChapterUrl chapterUrl, {SourceId? sourceId}) =>
       Completer<List<PageImage>>().future;
 
   @override
-  Future<ChapterText> chapterText(String chapterUrl, {String? sourceId}) =>
+  Future<ChapterText> chapterText(ChapterUrl chapterUrl, {SourceId? sourceId}) =>
       Completer<ChapterText>().future;
 }
 
@@ -60,9 +61,9 @@ class _CountingStore extends ChapterDownloadStore {
 List<Episode> chapters(int n) => [
   for (var i = 0; i < n; i++)
     Episode(
-      id: 'c$i',
+      id: EntityId('c$i'),
       title: 'Chapter ${i + 1}',
-      url: 'https://x/c$i',
+      url: WebUrl('https://x/c$i'),
       number: (i + 1).toDouble(),
     ),
 ];
@@ -119,8 +120,8 @@ void main() {
 
     await downloader.enqueueMany(
       chapters: chapters(500),
-      sourceId: 'src',
-      showId: 'show',
+      sourceId: SourceId('src'),
+      showId: ShowId('show'),
       showTitle: 'Show',
       mode: ContentMode.manga,
     );
@@ -137,8 +138,8 @@ void main() {
   test('a batch keeps its order so it downloads front to back', () async {
     await downloader.enqueueMany(
       chapters: chapters(3),
-      sourceId: 'src',
-      showId: 'show',
+      sourceId: SourceId('src'),
+      showId: ShowId('show'),
       showTitle: 'Show',
       mode: ContentMode.manga,
     );
@@ -159,16 +160,16 @@ void main() {
     final eps = chapters(3);
     await downloader.enqueueMany(
       chapters: eps,
-      sourceId: 'src',
-      showId: 'show',
+      sourceId: SourceId('src'),
+      showId: ShowId('show'),
       showTitle: 'Show',
       mode: ContentMode.manga,
     );
     // Re-queueing the same run must not double up the queue.
     await downloader.enqueueMany(
       chapters: eps,
-      sourceId: 'src',
-      showId: 'show',
+      sourceId: SourceId('src'),
+      showId: ShowId('show'),
       showTitle: 'Show',
       mode: ContentMode.manga,
     );
@@ -179,8 +180,8 @@ void main() {
   test('stopping everything clears the queue and its records', () async {
     await downloader.enqueueMany(
       chapters: chapters(200),
-      sourceId: 'src',
-      showId: 'show',
+      sourceId: SourceId('src'),
+      showId: ShowId('show'),
       showTitle: 'Show',
       mode: ContentMode.manga,
     );
@@ -199,8 +200,8 @@ void main() {
     // garbage the user had to clear by hand.
     await downloader.enqueueMany(
       chapters: chapters(200),
-      sourceId: 'src',
-      showId: 'show',
+      sourceId: SourceId('src'),
+      showId: ShowId('show'),
       showTitle: 'Show',
       mode: ContentMode.manga,
     );
@@ -214,12 +215,12 @@ void main() {
     // A dead source must not re-queue itself on every launch.
     await store.put(
       ChapterDownload(
-        id: 'src|https://x/dead',
-        sourceId: 'src',
-        showId: 'show',
+        id: EntityId('src|https://x/dead'),
+        sourceId: SourceId('src'),
+        showId: ShowId('show'),
         showTitle: 'Show',
-        chapterId: 'dead',
-        chapterUrl: 'https://x/dead',
+        chapterId: ChapterId('dead'),
+        chapterUrl: ChapterUrl('https://x/dead'),
         chapterTitle: 'Dead',
         mode: ContentMode.manga,
         status: ChapterDownloadStatus.failed,
@@ -234,8 +235,8 @@ void main() {
   test('a single enqueue still works through the batch path', () async {
     await downloader.enqueue(
       chapter: chapters(1).first,
-      sourceId: 'src',
-      showId: 'show',
+      sourceId: SourceId('src'),
+      showId: ShowId('show'),
       showTitle: 'Show',
       mode: ContentMode.novel,
     );

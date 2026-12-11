@@ -9,6 +9,7 @@ import 'package:hutatsu/core/stremio/stremio_backup_cipher.dart';
 import 'package:hutatsu/core/stremio/stremio_manager.dart';
 import 'package:hutatsu/core/stremio/stremio_remote.dart';
 import 'package:zangetsu_source_bridge/stremio.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 class Secrets implements StremioSecretStore {
   final values = <String, String>{};
@@ -54,7 +55,7 @@ void main() {
       ),
     );
     await manager.init();
-    await manager.install('https://addon.test/private-token');
+    await manager.install(WebUrl('https://addon.test/private-token'));
     remote = StremioRemote(
       endpoint: Uri.parse('https://sync.test'),
       currentUserId: () => owner,

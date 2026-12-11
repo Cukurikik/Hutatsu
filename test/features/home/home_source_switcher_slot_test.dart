@@ -10,6 +10,7 @@ import 'package:hutatsu/core/state/active_source_cubit.dart';
 import 'package:hutatsu/core/ui/source_switcher.dart';
 import 'package:hutatsu/core/zmode/zmode_prefs.dart';
 import 'package:hutatsu/features/home/home_screen.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// [SourceSwitcher]'s closed-chip render (this suite never taps it open)
 /// only touches [ProviderRegistry.entryFor] for an unprefixed id — a bare
@@ -18,7 +19,7 @@ class _FakeProviderRegistry implements ProviderRegistry {
   @override
   noSuchMethod(Invocation i) => super.noSuchMethod(i);
   @override
-  ProviderRegistryEntry? entryFor(String sourceId) => null;
+  ProviderRegistryEntry? entryFor(SourceId sourceId) => null;
   @override
   List<ProviderRegistryEntry> getAll() => const [];
 }

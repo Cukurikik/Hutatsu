@@ -13,6 +13,7 @@ import '../repository/source_repository.dart';
 import '../zmode/zmode_prefs.dart';
 import 'app_logger.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Sends the in-app diagnostic log to the intake Worker
 /// (`cloudflare/log-intake/`), which stores it and pings Discord.
@@ -145,7 +146,7 @@ class LogReportService {
   /// source, and asking "what have you got installed" every time was a round
   /// trip that told us what the app already knew.
   @visibleForTesting
-  static String sourcesSummary(List<String> ids) {
+  static String sourcesSummary(List<EntityId> ids) {
     var js = 0, cs = 0, ani = 0, mihon = 0, lnr = 0;
     for (final id in ids) {
       if (id.startsWith('cs:')) {

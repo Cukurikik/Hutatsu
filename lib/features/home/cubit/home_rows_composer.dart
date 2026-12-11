@@ -9,6 +9,7 @@ import '../../../core/models/home_row.dart';
 import '../../../core/models/home_section.dart';
 import '../../../core/models/media_item.dart';
 import '../../../core/zmode/zmode_ids.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// One parsed entry of a saved layout: a row id plus whether the user hid it.
 ///
@@ -18,7 +19,7 @@ import '../../../core/zmode/zmode_ids.dart';
 class HomeRowEntry {
   const HomeRowEntry(this.id, this.hidden);
 
-  final String id;
+  final EntityId id;
   final bool hidden;
 
   @override
@@ -32,8 +33,8 @@ class HomeRowEntry {
 
 /// Decode one stored layout string.
 HomeRowEntry parseRowEntry(String stored) => stored.startsWith('!')
-    ? HomeRowEntry(stored.substring(1), true)
-    : HomeRowEntry(stored, false);
+    ? HomeRowEntry(EntityId(stored.substring(1)), true)
+    : HomeRowEntry(EntityId(stored), false);
 
 /// Encode one entry back to its stored form.
 String encodeRowEntry(HomeRowEntry e) => e.hidden ? '!${e.id}' : e.id;
@@ -52,7 +53,7 @@ String encodeRowEntry(HomeRowEntry e) => e.hidden ? '!${e.id}' : e.id;
 /// sanitize to a fresh default for that one load, never corrupting the saved
 /// arrangement.
 String layoutKeyFor({
-  required String sourceId,
+  required SourceId sourceId,
   required bool zModeOn,
   ZKind? browseKind,
   bool malPreferred = false,
@@ -123,7 +124,7 @@ List<String> availableRowIds(
 /// above the sections so a newly-enabled one lands with "your lists", not
 /// below the discover rows.
 List<String> defaultLayout(
-  List<String> sectionIds, {
+  List<SectionId> sectionIds, {
   required bool withTrackerRows,
   ZKind? kind,
   bool withStreamingRail = false,
@@ -153,7 +154,7 @@ List<String> defaultLayout(
 /// VISIBLE new row landed above the row the user thinks of as first. Slotting
 /// it after its predecessor puts it where [defaultLayout] says it belongs.
 List<HomeRowEntry> sanitizeLayout(List<String> stored, List<String> available) {
-  bool defaultHidden(String id) => isTrackerRowId(id);
+  bool defaultHidden(EntityId id) => isTrackerRowId(id);
   final seen = <String>{};
   final out = <HomeRowEntry>[];
   for (final raw in stored) {
@@ -174,11 +175,11 @@ List<HomeRowEntry> sanitizeLayout(List<String> stored, List<String> available) {
         break;
       }
     }
-    out.insert(at, HomeRowEntry(id, defaultHidden(id)));
+    out.insert(at, HomeRowEntry(EntityId(id), defaultHidden(EntityId(id))));
   }
   // New sections re-enter at the end, visible.
   for (final id in missing.where((id) => id.startsWith('section:'))) {
-    out.add(HomeRowEntry(id, defaultHidden(id)));
+    out.add(HomeRowEntry(EntityId(id), defaultHidden(EntityId(id))));
   }
   return out;
 }
@@ -200,9 +201,9 @@ List<HomeRow> mergeHomeRows({
   final out = <HomeRow>[];
   for (final e in layout) {
     if (e.hidden) continue;
-    if (e.id == localContinueRowId) {
+    if (e.id == EntityId(localContinueRowId)) {
       out.add(const LocalContinueHomeRow());
-    } else if (e.id == streamingServicesRowId) {
+    } else if (e.id == EntityId(streamingServicesRowId)) {
       out.add(const StreamingServicesHomeRow());
     } else if (isTrackerRowId(e.id)) {
       final r = trackersById[e.id];

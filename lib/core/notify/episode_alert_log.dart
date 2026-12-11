@@ -4,6 +4,7 @@ import '../announce/announcement.dart';
 import '../mode/content_mode.dart';
 import 'cs_notify.dart';
 import 'subscription_store.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Puts every "new episode / chapter" alert into the Notifications list as well
 /// as the system tray, so it can be found again after the tray notification is
@@ -17,18 +18,18 @@ class EpisodeAlertLog {
 
   final AnnouncementStore _store;
 
-  static String idFor(String sourceId, String url, int number) =>
+  static String idFor(SourceId sourceId, WebUrl url, int number) =>
       'ep:$sourceId|$url|$number';
 
   /// Records one alert. Never throws: the list is a convenience and must not
   /// break the check that found the episode.
   Future<void> record({
-    required String sourceId,
-    required String url,
+    required SourceId sourceId,
+    required WebUrl url,
     required String title,
     required int number,
     required ContentMode mode,
-    String? cover,
+    ImageUrl? cover,
     Map<String, String>? coverHeaders,
     DateTime? at,
   }) async {
@@ -37,7 +38,7 @@ class EpisodeAlertLog {
       final when = at ?? DateTime.now();
       await _store.saveNew(
         Announcement(
-          id: idFor(sourceId, url, number),
+          id: EntityId(idFor(sourceId, url, number)),
           title: title.isEmpty
               ? (reading ? 'New chapter' : 'New episode')
               : title,
@@ -48,7 +49,7 @@ class EpisodeAlertLog {
               '${when.day.toString().padLeft(2, '0')}',
           imageUrl: (cover == null || cover.isEmpty) ? null : cover,
           sourceId: sourceId,
-          showUrl: url,
+          showUrl: ShowUrl(url),
           mode: mode.name,
           imageHeaders: coverHeaders,
         ),
@@ -92,8 +93,8 @@ class EpisodeAlertLog {
         }
       }
       await record(
-        sourceId: sourceId,
-        url: url,
+        sourceId: SourceId(sourceId),
+        url: WebUrl(url),
         title: sub?.title ?? (item['title'] ?? '').toString(),
         number: number,
         mode: sub?.mode ?? ContentMode.anime,

@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/logging/log_report_service.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 void main() {
   group('refOf', () {
@@ -45,11 +46,11 @@ void main() {
     test('counts by ecosystem so we stop having to ask', () {
       expect(
         LogReportService.sourcesSummary([
-          'cs:Netflix', 'cs:Hotstar',
-          'ani:1234',
-          'mihon:99', 'mihon:100', 'mihon:101',
-          'lnr:novelupdates',
-          'allanime', 'hianime',
+          EntityId('cs:Netflix'), EntityId('cs:Hotstar'),
+          EntityId('ani:1234'),
+          EntityId('mihon:99'), EntityId('mihon:100'), EntityId('mihon:101'),
+          EntityId('lnr:novelupdates'),
+          EntityId('allanime'), EntityId('hianime'),
         ]),
         'js:2 cs:2 ani:1 mihon:3 lnr:1',
       );
@@ -57,7 +58,7 @@ void main() {
 
     test('an unprefixed id counts as a JS provider', () {
       // JS sources have bare ids — everything else carries its prefix.
-      expect(LogReportService.sourcesSummary(['allanime']), 'js:1 cs:0 ani:0 mihon:0 lnr:0');
+      expect(LogReportService.sourcesSummary([EntityId('allanime')]), 'js:1 cs:0 ani:0 mihon:0 lnr:0');
     });
 
     test('no sources installed still reports', () {

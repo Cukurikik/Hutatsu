@@ -4,9 +4,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/download/download_size_estimate.dart';
 import 'package:hutatsu/core/models/video_source.dart';
 import 'package:hutatsu/l10n/app_localizations_en.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
-VideoSource src(String url, {String? quality}) =>
-    VideoSource(url: url, quality: quality, container: SourceContainer.mp4);
+VideoSource src(WebUrl url, {String? quality}) =>
+    VideoSource(url: WebUrl(url), quality: quality, container: SourceContainer.mp4);
 
 void main() {
   group('parseHlsVariants', () {
@@ -156,7 +157,7 @@ novariant.m3u8
 
     test('direct file reads content-length, solid', () async {
       final est = await estimateEpisodeBytes(
-        src('${base.replace(path: '/video.mp4')}'),
+        src(WebUrl('${base.replace(path: '/video.mp4')}')),
       );
 
       expect(est?.bytes, 42 * (1 << 20));
@@ -166,7 +167,7 @@ novariant.m3u8
     test('missing length is unknown, not zero', () async {
       expect(
         await estimateEpisodeBytes(
-          src('${base.replace(path: '/nolength.mp4')}'),
+          src(WebUrl('${base.replace(path: '/nolength.mp4')}')),
         ),
         isNull,
       );
@@ -174,7 +175,7 @@ novariant.m3u8
 
     test('an error response length is not a video size', () async {
       expect(
-        await estimateEpisodeBytes(src('${base.replace(path: '/error.mp4')}')),
+        await estimateEpisodeBytes(src(WebUrl('${base.replace(path: '/error.mp4')}'))),
         isNull,
       );
     });
@@ -182,13 +183,13 @@ novariant.m3u8
     test('hls master math is solid; without runtime it is unknown', () async {
       final url = '${base.replace(path: '/master.m3u8')}';
       final est = await estimateEpisodeBytes(
-        src(url, quality: '1080p'),
+        src(WebUrl(url), quality: '1080p'),
         runtimeMinutes: 20,
       );
 
       expect(est?.bytes, 4000000 ~/ 8 * 20 * 60);
       expect(est?.solid, isTrue);
-      expect(await estimateEpisodeBytes(src(url, quality: '1080p')), isNull);
+      expect(await estimateEpisodeBytes(src(WebUrl(url), quality: '1080p')), isNull);
     });
 
     test('media playlist falls back to assumed bitrate, not solid', () async {
@@ -204,7 +205,7 @@ novariant.m3u8
           await req.response.close();
         });
         final url = 'http://127.0.0.1:${media.port}/media.m3u8';
-        final est = await estimateEpisodeBytes(src(url, quality: '1080p'));
+        final est = await estimateEpisodeBytes(src(WebUrl(url), quality: '1080p'));
 
         // 12s at assumed 8 Mbps → 12 MB, flagged low-confidence.
         expect(est?.bytes, 8000000 ~/ 8 * 12);
@@ -215,17 +216,17 @@ novariant.m3u8
     });
 
     test('garbage in, null out', () async {
-      expect(await estimateEpisodeBytes(src('')), isNull);
-      expect(await estimateEpisodeBytes(src('not a url')), isNull);
+      expect(await estimateEpisodeBytes(src(WebUrl(''))), isNull);
+      expect(await estimateEpisodeBytes(src(WebUrl('not a url'))), isNull);
       expect(
-        await estimateEpisodeBytes(src('${base.replace(path: '/missing')}')),
+        await estimateEpisodeBytes(src(WebUrl('${base.replace(path: '/missing')}'))),
         isNull,
       );
     });
 
     test('dash is skipped without fetching', () async {
       expect(
-        await estimateEpisodeBytes(src('${base.replace(path: '/x.mpd')}')),
+        await estimateEpisodeBytes(src(WebUrl('${base.replace(path: '/x.mpd')}'))),
         isNull,
       );
     });

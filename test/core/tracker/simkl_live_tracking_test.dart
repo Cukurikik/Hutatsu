@@ -9,6 +9,7 @@ import 'package:hutatsu/core/playback/playback_prefs.dart';
 import 'package:hutatsu/core/privacy/incognito_mode.dart';
 import 'package:hutatsu/core/tracker/simkl_service.dart';
 import 'package:hutatsu/core/tracker/tracker_hub.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -54,7 +55,7 @@ void main() {
           },
         ),
       );
-      final session = hub.simklPlayback(malId: 21, episode: 8)!;
+      final session = hub.simklPlayback(malId: MalId(21), episode: 8)!;
       session.update(positionMs: 1000, durationMs: 100000, playing: true);
       session.update(positionMs: 2000, durationMs: 100000, playing: false);
       session.update(positionMs: 2000, durationMs: 100000, playing: true);
@@ -86,13 +87,13 @@ void main() {
       final prefs = PlaybackPrefs();
       sl.registerSingleton<PlaybackPrefs>(prefs);
       await prefs.setAutoTrack(false);
-      expect(hub.simklPlayback(malId: 21, episode: 1), isNull);
+      expect(hub.simklPlayback(malId: MalId(21), episode: 1), isNull);
       await prefs.setAutoTrack(true);
       await IncognitoMode.set(true);
-      expect(hub.simklPlayback(malId: 21, episode: 1), isNull);
+      expect(hub.simklPlayback(malId: MalId(21), episode: 1), isNull);
       await IncognitoMode.set(false);
       await box.delete('accessToken');
-      expect(hub.simklPlayback(malId: 21, episode: 1), isNull);
+      expect(hub.simklPlayback(malId: MalId(21), episode: 1), isNull);
     },
   );
 
@@ -106,7 +107,7 @@ void main() {
         },
       ),
     );
-    final session = hub.simklPlayback(malId: 21, episode: 1)!;
+    final session = hub.simklPlayback(malId: MalId(21), episode: 1)!;
     await box.put('accessToken', 'different-account');
     session.update(positionMs: 1000, durationMs: 100000, playing: true);
     session.stop();
@@ -135,7 +136,7 @@ void main() {
         },
       ),
     );
-    final session = hub.simklPlayback(malId: 21, episode: 8)!;
+    final session = hub.simklPlayback(malId: MalId(21), episode: 8)!;
     session.update(positionMs: 1000, durationMs: 100000, playing: true);
     session.update(positionMs: 2000, durationMs: 100000, playing: false);
     session.stop();

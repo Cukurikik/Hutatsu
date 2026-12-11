@@ -6,6 +6,7 @@ import 'package:hive/hive.dart';
 import '../models/media_item.dart';
 import '../models/watch_status.dart';
 import '../profiles/profile_scope.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Local, device-side status for every title in My List, keyed by
 /// `sourceId::id`. Deliberately a SEPARATE box from [MyListStore] (which clears
@@ -17,7 +18,7 @@ class ListStatusStore {
     : _currentProfileId = currentProfileId;
 
   final String? Function()? _currentProfileId;
-  String get _profileId => _currentProfileId?.call() ?? kDefaultProfileId;
+  ProfileId get _profileId => ProfileId(_currentProfileId?.call() ?? kDefaultProfileId);
 
   static const String boxName = 'list_status';
 

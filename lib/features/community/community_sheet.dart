@@ -10,6 +10,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/tv/tv_alert_dialog.dart' show TvFocusClaim;
 import '../../core/tv/tv_list_focusable.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 const _telegramUrl = 'https://t.me/ZangetsuStream';
 const _discordUrl = kDiscordInviteUrl;
@@ -67,7 +68,7 @@ class _CommunitySheetState extends State<_CommunitySheet> {
     super.dispose();
   }
 
-  Future<void> _open(String url) async {
+  Future<void> _open(WebUrl url) async {
     final uri = Uri.tryParse(url);
     if (uri == null) return;
     try {
@@ -137,7 +138,7 @@ class _CommunitySheetState extends State<_CommunitySheet> {
               icon: Icons.send_rounded,
               label: 'Telegram',
               color: const Color(0xFF229ED9),
-              url: _telegramUrl,
+              url: WebUrl(_telegramUrl),
               autofocus: isTv, // first button gets D-pad focus on TV
               isTv: isTv,
             ),
@@ -168,7 +169,7 @@ class _CommunitySheetState extends State<_CommunitySheet> {
     required IconData icon,
     required String label,
     required Color color,
-    required String url,
+    required WebUrl url,
     required bool autofocus,
     required bool isTv,
   }) {

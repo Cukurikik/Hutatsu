@@ -9,6 +9,7 @@ import 'package:hutatsu/core/tv/tv_focusable.dart';
 import 'package:hutatsu/features/schedule/schedule_cubit.dart';
 import 'package:hutatsu/features/schedule/schedule_screen_tv.dart';
 import 'package:hutatsu/l10n/app_localizations.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 class _StubCubit extends ScheduleCubit {
   _StubCubit(super.a, super.b, super.c, ScheduleState seed) { emit(seed); }
@@ -32,7 +33,7 @@ void main() {
     final seed = ScheduleState(
       airingByDay: {
         today:
-            [AiringEntry(malId: 1, title: 'TV Anime', coverUrl: null, episode: 3,
+            [AiringEntry(malId: MalId(1), title: 'TV Anime', coverUrl: null, episode: 3,
                 airsAtLocal: today.add(const Duration(hours: 18)), format: 'TV')],
       },
       loadingAiring: false, loadingSoon: false,

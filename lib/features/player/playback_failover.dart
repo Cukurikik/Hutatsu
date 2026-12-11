@@ -2,6 +2,7 @@ import 'dart:async';
 
 import '../../core/models/video_source.dart';
 import '../../core/playback/source_selection.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// A pause or a reached checkpoint must never erase a saved resume position.
 bool shouldResetStremioResume({
@@ -102,7 +103,7 @@ Future<List<VideoSource>> collectLatePlaybackMirrors({
 VideoSource? pickPlaybackFallback({
   required VideoSource failed,
   required List<VideoSource> sources,
-  required Set<String> triedUrls,
+  required Set<WebUrl> triedUrls,
   required String preferredQuality,
 }) {
   final untried = sources

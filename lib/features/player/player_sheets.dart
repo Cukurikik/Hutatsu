@@ -1,7 +1,7 @@
 // Audio & subtitles, online subtitle search, subtitle styling and colour sheets.
 part of 'player_screen.dart';
 
-String _subtitleOutlineLabel(AppLocalizations l10n, String id) => switch (id) {
+String _subtitleOutlineLabel(AppLocalizations l10n, EntityId id) => switch (id) {
   'none' => l10n.subtitleOutlineNone,
   'soft' => l10n.subtitleOutlineSoft,
   'outline' => l10n.subtitleOutlineOutline,
@@ -70,7 +70,7 @@ class _AudioSubsSheetState extends State<_AudioSubsSheet> {
   String? _pendingSubtitle;
 
   Future<void> _selectTrack({
-    required String id,
+    required EntityId id,
     required bool audio,
     required Future<void> Function() apply,
   }) async {
@@ -144,14 +144,14 @@ class _AudioSubsSheetState extends State<_AudioSubsSheet> {
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      if (show.audio) Expanded(child: _audioColumn(c, audioId)),
+                      if (show.audio) Expanded(child: _audioColumn(c, AudioTrackId(audioId))),
                       if (show.audio && show.subtitles)
                         Container(
                           width: 0.5,
                           margin: const EdgeInsets.symmetric(vertical: 8),
                           color: AppColors.hairline,
                         ),
-                      if (show.subtitles) Expanded(child: _subColumn(c, subId)),
+                      if (show.subtitles) Expanded(child: _subColumn(c, SubtitleTrackId(subId))),
                     ],
                   ),
                 ),
@@ -215,7 +215,7 @@ class _AudioSubsSheetState extends State<_AudioSubsSheet> {
     );
   }
 
-  Widget _audioColumn(PlayerCubit c, String audioId) {
+  Widget _audioColumn(PlayerCubit c, AudioTrackId audioId) {
     final cats = c.categories;
     final tracks = c.mediaAudioTracks;
     return Column(
@@ -256,7 +256,7 @@ class _AudioSubsSheetState extends State<_AudioSubsSheet> {
                     active: audioId == t.id,
                     loading: _pendingAudio == t.id,
                     onTap: () => _selectTrack(
-                      id: t.id,
+                      id: EntityId(t.id),
                       audio: true,
                       apply: () => c.setAudioTrack(t),
                     ),
@@ -274,13 +274,13 @@ class _AudioSubsSheetState extends State<_AudioSubsSheet> {
     );
   }
 
-  Widget _subColumn(PlayerCubit c, String subId) =>
+  Widget _subColumn(PlayerCubit c, SubtitleTrackId subId) =>
       BlocBuilder<PlayerCubit, PlayerState>(
         bloc: c,
         builder: (context, state) => _subtitleChoices(c, subId),
       );
 
-  Widget _subtitleChoices(PlayerCubit c, String subId) {
+  Widget _subtitleChoices(PlayerCubit c, SubtitleTrackId subId) {
     final embedded = c.mediaSubtitleTracks;
     final soft = c.softSubs;
     return Column(
@@ -321,7 +321,7 @@ class _AudioSubsSheetState extends State<_AudioSubsSheet> {
                 active: subId == 'no',
                 loading: _pendingSubtitle == 'no',
                 onTap: () => _selectTrack(
-                  id: 'no',
+                  id: EntityId('no'),
                   audio: false,
                   apply: () async {
                     widget.onSubtitlesOff?.call();
@@ -373,7 +373,7 @@ class _AudioSubsSheetState extends State<_AudioSubsSheet> {
                     active: subId == t.id,
                     loading: _pendingSubtitle == t.id,
                     onTap: () => _selectTrack(
-                      id: t.id,
+                      id: EntityId(t.id),
                       audio: false,
                       apply: () => c.setSubtitle(t),
                     ),
@@ -382,10 +382,10 @@ class _AudioSubsSheetState extends State<_AudioSubsSheet> {
                 _SheetRow(
                   label: s.label ?? s.lang,
                   subtitle: s.providerName,
-                  active: c.isSoftSubtitleSelected(s, subId),
+                  active: c.isSoftSubtitleSelected(s, EntityId(subId)),
                   loading: _pendingSubtitle == s.url,
                   onTap: () => _selectTrack(
-                    id: s.url,
+                    id: EntityId(s.url),
                     audio: false,
                     apply: () async {
                       widget.onSoftSubPicked?.call(s);
@@ -443,8 +443,8 @@ class _OnlineSubtitleSheet extends StatefulWidget {
 
   /// When non-null, passed to [SubtitleSearchService.search] for higher
   /// accuracy (OpenSubtitles can search by IMDb/TMDB id in addition to title).
-  final String? imdbId;
-  final int? tmdbId;
+  final ImdbId? imdbId;
+  final TmdbId? tmdbId;
 
   @override
   State<_OnlineSubtitleSheet> createState() => _OnlineSubtitleSheetState();
@@ -752,8 +752,8 @@ Future<void> showOnlineSubtitleSheet(
   BuildContext context, {
   required String initialQuery,
   required Future<void> Function(String localPath) onApply,
-  String? imdbId,
-  int? tmdbId,
+  ImdbId? imdbId,
+  TmdbId? tmdbId,
   ValueChanged<ModalRoute<dynamic>?>? onRoute,
 }) {
   // Default the manual search to the preferred language, falling back to
@@ -1090,7 +1090,7 @@ class _SubtitleStyleSheetState extends State<_SubtitleStyleSheet> {
                   ),
                 for (final (id, _) in kSubtitleOutlineTypes)
                   _SheetRow(
-                    label: _subtitleOutlineLabel(context.l10n, id),
+                    label: _subtitleOutlineLabel(context.l10n, EntityId(id)),
                     active: _prefs.subtitleOutlineType == id,
                     onTap: () =>
                         _apply(() => _prefs.setSubtitleOutlineType(id)),
@@ -1585,7 +1585,7 @@ class _ColorSheetState extends State<_ColorSheet> {
                 Padding(
                   padding: const EdgeInsetsDirectional.only(end: 8),
                   child: GestureDetector(
-                    onTap: () => _applyPreset(ColorProfiles.byId(id)),
+                    onTap: () => _applyPreset(ColorProfiles.byId(EntityId(id))),
                     child: Container(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 14,
@@ -1596,7 +1596,7 @@ class _ColorSheetState extends State<_ColorSheet> {
                         borderRadius: BorderRadius.circular(18),
                       ),
                       child: Text(
-                        ColorProfiles.byId(id).label,
+                        ColorProfiles.byId(EntityId(id)).label,
                         style: AppText.body,
                       ),
                     ),

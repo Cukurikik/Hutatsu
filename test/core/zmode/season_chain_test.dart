@@ -7,6 +7,7 @@ import 'package:hive/hive.dart';
 import 'package:hutatsu/core/anilist/anilist_api.dart';
 import 'package:hutatsu/core/metadata/episode_metadata_service.dart';
 import 'package:hutatsu/core/zmode/season_chain.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Answers AniList's relations query from a table of id → neighbours, and
 /// counts requests so a test can prove the walk is bounded and cached rather
@@ -15,7 +16,7 @@ class _FakeAniList implements HttpClientAdapter {
   _FakeAniList(this.graph, {this.seasonOf = const {}});
 
   /// id → list of (relationType, id, format)
-  final Map<int, List<({String rel, int id, String format})>> graph;
+  final Map<int, List<({String rel, EntityNumericId id, String format})>> graph;
 
   /// MAL id → the real season AniZip reports. Absent means unmapped, which is
   /// what makes the chain fall back to position numbering.
@@ -50,7 +51,7 @@ class _FakeAniList implements HttpClientAdapter {
     final id = (body['variables'] as Map)['id'] as int;
     asked.add(id);
     final edges = [
-      for (final n in graph[id] ?? const <({String rel, int id, String format})>[])
+      for (final n in graph[id] ?? const <({String rel, EntityNumericId id, String format})>[])
         {
           'relationType': n.rel,
           'node': {
@@ -106,13 +107,13 @@ void main() {
       // so the number has to come from position once the head is found.
       final fake = _FakeAniList({
         2: [
-          (rel: 'PREQUEL', id: 1, format: 'TV'),
-          (rel: 'SEQUEL', id: 3, format: 'TV'),
+          (rel: 'PREQUEL', id: EntityNumericId(1), format: 'TV'),
+          (rel: 'SEQUEL', id: EntityNumericId(3), format: 'TV'),
         ],
-        1: [(rel: 'SEQUEL', id: 2, format: 'TV')],
-        3: [(rel: 'PREQUEL', id: 2, format: 'TV')],
+        1: [(rel: 'SEQUEL', id: EntityNumericId(2), format: 'TV')],
+        3: [(rel: 'PREQUEL', id: EntityNumericId(2), format: 'TV')],
       });
-      final seasons = await _chain(fake).of(anilistId: 2, currentTitle: 'S2');
+      final seasons = await _chain(fake).of(anilistId: AnilistId(2), currentTitle: 'S2');
 
       expect(seasons.map((s) => s.number), [1, 2, 3]);
       expect(seasons.map((s) => s.anilistId), [1, 2, 3]);
@@ -123,7 +124,7 @@ void main() {
     test('a title with no prequel and no sequel gets no section', () async {
       // Most titles. An empty list is what tells the UI to draw nothing.
       final fake = _FakeAniList({1: []});
-      expect(await _chain(fake).of(anilistId: 1, currentTitle: 'Solo'), isEmpty);
+      expect(await _chain(fake).of(anilistId: AnilistId(1), currentTitle: 'Solo'), isEmpty);
     });
 
     test('movies, specials and OVAs stay out of the numbering', () async {
@@ -131,12 +132,12 @@ void main() {
       // "Season 2" is worse than leaving it where it is.
       final fake = _FakeAniList({
         1: [
-          (rel: 'SEQUEL', id: 9, format: 'MOVIE'),
-          (rel: 'SEQUEL', id: 2, format: 'TV'),
+          (rel: 'SEQUEL', id: EntityNumericId(9), format: 'MOVIE'),
+          (rel: 'SEQUEL', id: EntityNumericId(2), format: 'TV'),
         ],
-        2: [(rel: 'PREQUEL', id: 1, format: 'TV')],
+        2: [(rel: 'PREQUEL', id: EntityNumericId(1), format: 'TV')],
       });
-      final seasons = await _chain(fake).of(anilistId: 1, currentTitle: 'S1');
+      final seasons = await _chain(fake).of(anilistId: AnilistId(1), currentTitle: 'S1');
       expect(seasons.map((s) => s.anilistId), [1, 2]);
       expect(seasons.any((s) => s.anilistId == 9), isFalse);
     });
@@ -146,10 +147,10 @@ void main() {
       // an earlier entry. Without the seen-set the walk runs to the cap every
       // time — eight wasted requests per open.
       final fake = _FakeAniList({
-        1: [(rel: 'SEQUEL', id: 2, format: 'TV')],
-        2: [(rel: 'SEQUEL', id: 1, format: 'TV')],
+        1: [(rel: 'SEQUEL', id: EntityNumericId(2), format: 'TV')],
+        2: [(rel: 'SEQUEL', id: EntityNumericId(1), format: 'TV')],
       });
-      final seasons = await _chain(fake).of(anilistId: 1, currentTitle: 'S1');
+      final seasons = await _chain(fake).of(anilistId: AnilistId(1), currentTitle: 'S1');
       expect(seasons.map((s) => s.anilistId), [1, 2]);
       expect(fake.asked.length, lessThan(SeasonChain.maxSeasons));
     });
@@ -157,9 +158,9 @@ void main() {
     test('a very long franchise stops at the cap', () async {
       final fake = _FakeAniList({
         for (var i = 1; i <= 40; i++)
-          i: [(rel: 'SEQUEL', id: i + 1, format: 'TV')],
+          i: [(rel: 'SEQUEL', id: EntityNumericId(i + 1), format: 'TV')],
       });
-      final seasons = await _chain(fake).of(anilistId: 1, currentTitle: 'S1');
+      final seasons = await _chain(fake).of(anilistId: AnilistId(1), currentTitle: 'S1');
       expect(seasons.length, SeasonChain.maxSeasons + 1);
     });
 
@@ -167,10 +168,10 @@ void main() {
       // AniList rate-limits. Losing the whole section because hop three failed
       // would be worse than showing the two seasons already in hand.
       final fake = _FakeAniList({
-        1: [(rel: 'SEQUEL', id: 2, format: 'TV')],
+        1: [(rel: 'SEQUEL', id: EntityNumericId(2), format: 'TV')],
         // id 2 is absent → the fake returns no edges, so the walk just ends.
       });
-      final seasons = await _chain(fake).of(anilistId: 1, currentTitle: 'S1');
+      final seasons = await _chain(fake).of(anilistId: AnilistId(1), currentTitle: 'S1');
       expect(seasons.map((s) => s.number), [1, 2]);
     });
   });
@@ -178,17 +179,17 @@ void main() {
   test('the chain is built once per franchise, not once per season', () async {
     // Opening S1 then S3 must not re-walk: every member caches the same list.
     final fake = _FakeAniList({
-      1: [(rel: 'SEQUEL', id: 2, format: 'TV')],
+      1: [(rel: 'SEQUEL', id: EntityNumericId(2), format: 'TV')],
       2: [
-        (rel: 'PREQUEL', id: 1, format: 'TV'),
-        (rel: 'SEQUEL', id: 3, format: 'TV'),
+        (rel: 'PREQUEL', id: EntityNumericId(1), format: 'TV'),
+        (rel: 'SEQUEL', id: EntityNumericId(3), format: 'TV'),
       ],
-      3: [(rel: 'PREQUEL', id: 2, format: 'TV')],
+      3: [(rel: 'PREQUEL', id: EntityNumericId(2), format: 'TV')],
     });
     final chain = _chain(fake);
-    await chain.of(anilistId: 1, currentTitle: 'S1');
+    await chain.of(anilistId: AnilistId(1), currentTitle: 'S1');
     final firstPass = fake.asked.length;
-    await chain.of(anilistId: 3, currentTitle: 'S3');
+    await chain.of(anilistId: AnilistId(3), currentTitle: 'S3');
     expect(fake.asked.length, firstPass, reason: 're-walked a cached chain');
   });
 
@@ -201,27 +202,27 @@ void main() {
     // Chain 1→2→3→4→5, real seasons 1,1,2,2,3. The fake mints mal = id + 1000.
     _FakeAniList splitCour() => _FakeAniList(
       {
-        1: [(rel: 'SEQUEL', id: 2, format: 'TV')],
+        1: [(rel: 'SEQUEL', id: EntityNumericId(2), format: 'TV')],
         2: [
-          (rel: 'PREQUEL', id: 1, format: 'TV'),
-          (rel: 'SEQUEL', id: 3, format: 'TV'),
+          (rel: 'PREQUEL', id: EntityNumericId(1), format: 'TV'),
+          (rel: 'SEQUEL', id: EntityNumericId(3), format: 'TV'),
         ],
         3: [
-          (rel: 'PREQUEL', id: 2, format: 'TV'),
-          (rel: 'SEQUEL', id: 4, format: 'TV'),
+          (rel: 'PREQUEL', id: EntityNumericId(2), format: 'TV'),
+          (rel: 'SEQUEL', id: EntityNumericId(4), format: 'TV'),
         ],
         4: [
-          (rel: 'PREQUEL', id: 3, format: 'TV'),
-          (rel: 'SEQUEL', id: 5, format: 'TV'),
+          (rel: 'PREQUEL', id: EntityNumericId(3), format: 'TV'),
+          (rel: 'SEQUEL', id: EntityNumericId(5), format: 'TV'),
         ],
-        5: [(rel: 'PREQUEL', id: 4, format: 'TV')],
+        5: [(rel: 'PREQUEL', id: EntityNumericId(4), format: 'TV')],
       },
       seasonOf: {1001: 1, 1002: 1, 1003: 2, 1004: 2, 1005: 3},
     );
 
     test('five chain entries become three seasons', () async {
       final seasons = await _chain(splitCour())
-          .of(anilistId: 5, currentTitle: 'S3', currentMalId: 1005);
+          .of(anilistId: AnilistId(5), currentTitle: 'S3', currentMalId: MalId(1005));
       expect(seasons.map((s) => s.number), [1, 2, 3],
           reason: 'position numbering would say 1,2,3,4,5');
       expect(seasons.length, 3);
@@ -229,7 +230,7 @@ void main() {
 
     test('a collapsed season points at its FIRST cour', () async {
       final seasons = await _chain(splitCour())
-          .of(anilistId: 5, currentTitle: 'S3', currentMalId: 1005);
+          .of(anilistId: AnilistId(5), currentTitle: 'S3', currentMalId: MalId(1005));
       expect(seasons.firstWhere((s) => s.number == 2).anilistId, 3,
           reason: 'season 2 starts at its first cour, not its second');
     });
@@ -238,7 +239,7 @@ void main() {
       // Opened on the SECOND cour of season 2 — "you are here" has to land on
       // that card, not send you back to cour one.
       final seasons = await _chain(splitCour())
-          .of(anilistId: 4, currentTitle: 'S2 Part 2', currentMalId: 1004);
+          .of(anilistId: AnilistId(4), currentTitle: 'S2 Part 2', currentMalId: MalId(1004));
       final s2 = seasons.firstWhere((s) => s.number == 2);
       expect(s2.anilistId, 4);
       expect(s2.isCurrent, isTrue);
@@ -250,23 +251,23 @@ void main() {
       // which is which, so it is all-or-nothing.
       final fake = _FakeAniList(
         {
-          1: [(rel: 'SEQUEL', id: 2, format: 'TV')],
-          2: [(rel: 'PREQUEL', id: 1, format: 'TV')],
+          1: [(rel: 'SEQUEL', id: EntityNumericId(2), format: 'TV')],
+          2: [(rel: 'PREQUEL', id: EntityNumericId(1), format: 'TV')],
         },
         seasonOf: {1001: 1}, // 1002 missing — AniZip lags on new seasons
       );
       final seasons =
-          await _chain(fake).of(anilistId: 1, currentTitle: 'S1', currentMalId: 1001);
+          await _chain(fake).of(anilistId: AnilistId(1), currentTitle: 'S1', currentMalId: MalId(1001));
       expect(seasons.map((s) => s.number), [1, 2]);
     });
 
     test('no AniZip mapping at all still produces an ordered list', () async {
       final fake = _FakeAniList({
-        1: [(rel: 'SEQUEL', id: 2, format: 'TV')],
-        2: [(rel: 'PREQUEL', id: 1, format: 'TV')],
+        1: [(rel: 'SEQUEL', id: EntityNumericId(2), format: 'TV')],
+        2: [(rel: 'PREQUEL', id: EntityNumericId(1), format: 'TV')],
       });
       final seasons =
-          await _chain(fake).of(anilistId: 1, currentTitle: 'S1', currentMalId: 1001);
+          await _chain(fake).of(anilistId: AnilistId(1), currentTitle: 'S1', currentMalId: MalId(1001));
       expect(seasons.map((s) => s.number), [1, 2]);
     });
   });

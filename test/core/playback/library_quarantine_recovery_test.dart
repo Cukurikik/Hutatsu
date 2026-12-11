@@ -7,6 +7,7 @@ import 'package:hutatsu/core/hive/safe_box.dart';
 import 'package:hutatsu/core/playback/my_list.dart';
 import 'package:hutatsu/core/playback/watch_history.dart';
 import 'package:hutatsu/core/reading/read_history.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// A value only an OLD build could read, used to make a box unreadable —
 /// exactly the `HiveError: Cannot read, unknown typeId` seen on real devices.
@@ -14,7 +15,7 @@ class _Legacy {}
 
 class _LegacyAdapter extends TypeAdapter<_Legacy> {
   @override
-  final int typeId = 116;
+  final EntityNumericId typeId = EntityNumericId(116);
   @override
   _Legacy read(BinaryReader reader) => _Legacy();
   @override

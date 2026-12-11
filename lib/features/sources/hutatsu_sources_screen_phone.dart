@@ -144,11 +144,11 @@ class _ZUpdatesTab extends StatelessWidget {
         final versions = state.manifestVersions;
         final items = <SourceUpdateItem>[];
         for (final e in state.installed) {
-          final key = ProviderRegistry.providerKey(e.originRepoUrl, e.name);
+          final key = ProviderRegistry.providerKey(e.originRepoUrl, SourceId(e.name));
           if (!state.hasUpdate(key)) continue;
           items.add(
             SourceUpdateItem(
-              id: key,
+              id: EntityId(key),
               name: e.displayName.isNotEmpty ? e.displayName : e.name,
               detail: 'v${e.version} → v${versions[key]}',
               apply: () async {
@@ -232,9 +232,9 @@ class _ZInstalledSection extends StatelessWidget {
           groups.putIfAbsent(key, () => []).add(e);
         }
         final repoByUrl = {for (final r in state.repos) r.url: r};
-        String nameFor(String repoUrl) {
+        String nameFor(RepoUrl repoUrl) {
           if (repoUrl == kBundledRepoUrl) return context.l10n.builtIn;
-          final repo = repoByUrl[repoUrl];
+          final repo = repoByUrl[WebUrl(repoUrl)];
           if (repo != null) return repo.displayName;
           // Fall back to a display name snapshotted on an entry, else the URL.
           final snap = groups[repoUrl]!
@@ -247,15 +247,15 @@ class _ZInstalledSection extends StatelessWidget {
           ..sort((a, b) {
             if (a == kBundledRepoUrl) return -1;
             if (b == kBundledRepoUrl) return 1;
-            return nameFor(a).toLowerCase().compareTo(nameFor(b).toLowerCase());
+            return nameFor(RepoUrl(a)).toLowerCase().compareTo(nameFor(RepoUrl(b)).toLowerCase());
           });
 
         return Column(
           children: [
             for (final key in keys)
               _ZInstalledGroup(
-                title: nameFor(key),
-                repoUrl: key,
+                title: nameFor(RepoUrl(key)),
+                repoUrl: RepoUrl(key),
                 searching: query.trim().isNotEmpty,
                 entries: groups[key]!
                   ..sort((a, b) {
@@ -278,7 +278,7 @@ class _ZInstalledSection extends StatelessWidget {
 /// sourceTypeOf is the app's one ProviderType resolver — reused here for the
 /// Manga & Novel scoped view rather than re-derived.
 bool _isReadingEntry(ProviderRegistryEntry e) {
-  final t = sourceTypeOf(e.name);
+  final t = sourceTypeOf(EntityId(e.name));
   return t == ProviderType.manga || t == ProviderType.novel;
 }
 
@@ -344,7 +344,7 @@ class _ZInstalledGroup extends StatefulWidget {
   });
 
   final String title;
-  final String repoUrl;
+  final RepoUrl repoUrl;
   final List<ProviderRegistryEntry> entries;
 
   /// True while a search query is active — the group stays expanded so its
@@ -440,7 +440,7 @@ class _ZInstalledRow extends StatelessWidget {
   final ProviderRegistryEntry entry;
 
   String get _key =>
-      ProviderRegistry.providerKey(entry.originRepoUrl, entry.name);
+      ProviderRegistry.providerKey(entry.originRepoUrl, SourceId(entry.name));
 
   Future<void> _confirmRemove(BuildContext context) async {
     final bloc = context.read<SourcesBloc>();
@@ -570,7 +570,7 @@ class _ZRepoSectionState extends State<_ZRepoSection> {
   int get _updateCount => repo.sources
       .where(
         (s) => updatableKeys.contains(
-          ProviderRegistry.providerKey(repo.url, s.id),
+          ProviderRegistry.providerKey(RepoUrl(repo.url), SourceId(s.id)),
         ),
       )
       .length;
@@ -653,7 +653,7 @@ class _ZRepoSectionState extends State<_ZRepoSection> {
                 if (_updateCount > 0)
                   TextButton.icon(
                     onPressed: () =>
-                        context.read<SourcesBloc>().add(RepoUpdated(repo.url)),
+                        context.read<SourcesBloc>().add(RepoUpdated(RepoUrl(repo.url))),
                     icon: const Icon(Icons.download_rounded, size: 18),
                     label: Text(context.l10n.updateAllCount(_updateCount)),
                     style: TextButton.styleFrom(
@@ -669,10 +669,10 @@ class _ZRepoSectionState extends State<_ZRepoSection> {
                   onSelected: (v) {
                     if (v == 'remove') _remove(context);
                     if (v == 'update') {
-                      context.read<SourcesBloc>().add(RepoUpdated(repo.url));
+                      context.read<SourcesBloc>().add(RepoUpdated(RepoUrl(repo.url)));
                     }
                     if (v == 'refresh') {
-                      context.read<SourcesBloc>().add(RepoRefreshed(repo.url));
+                      context.read<SourcesBloc>().add(RepoRefreshed(RepoUrl(repo.url)));
                     }
                   },
                   itemBuilder: (_) => [
@@ -744,10 +744,10 @@ class _ZRepoSectionState extends State<_ZRepoSection> {
                             repo: repo,
                             source: source,
                             installed: installedKeys.contains(
-                              ProviderRegistry.providerKey(repo.url, source.id),
+                              ProviderRegistry.providerKey(RepoUrl(repo.url), SourceId(source.id)),
                             ),
                             hasUpdate: updatableKeys.contains(
-                              ProviderRegistry.providerKey(repo.url, source.id),
+                              ProviderRegistry.providerKey(RepoUrl(repo.url), SourceId(source.id)),
                             ),
                           ),
                         ],
@@ -799,7 +799,7 @@ class _ZRepoSourceRow extends StatelessWidget {
   final bool installed;
   final bool hasUpdate;
 
-  String get _key => ProviderRegistry.providerKey(repo.url, source.id);
+  String get _key => ProviderRegistry.providerKey(RepoUrl(repo.url), SourceId(source.id));
 
   void _install(BuildContext context) {
     context.read<SourcesBloc>().add(
@@ -956,7 +956,7 @@ class _ZAddRepoDialogState extends State<_ZAddRepoDialog> {
     // The bloc emits the "Added …" notice on success; on failure it returns
     // the message so we can render it inline and keep the dialog open.
     final error = await widget.bloc.addRepo(
-      url,
+      WebUrl(url),
       customName: name.isEmpty ? null : name,
     );
     if (!mounted) return;

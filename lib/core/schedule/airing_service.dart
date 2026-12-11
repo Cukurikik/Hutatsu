@@ -4,8 +4,9 @@ import '../anilist/anilist_graphql.dart';
 import '../models/media_item.dart' show normalizeTitle;
 import '../error/network_failure.dart';
 import 'schedule_models.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
-const String _kAniListEndpoint = AniListGraphql.endpoint;
+const ApiUrl _kAniListEndpoint = AniListGraphql.endpoint;
 
 /// UTC-epoch-seconds window: local midnight today .. +7 days.
 ({int startSec, int endSec}) weekWindowUtc(DateTime nowLocal) {
@@ -46,14 +47,14 @@ List<AiringEntry> parseAiringSchedules(Map<String, dynamic> data) {
         : null;
     out.add(AiringEntry(
       altTitle: alt,
-      malId: media['idMal'] as int?,
+      malId: MalId.fromNullable(media['idMal'] as int?),
       title: title,
-      coverUrl: cover,
+      coverUrl: ImageUrl.fromNullable(cover),
       episode: (raw['episode'] as int?) ?? 0,
       airsAtLocal:
           DateTime.fromMillisecondsSinceEpoch(airingAt * 1000).toLocal(),
       format: (media['format'] as String?) ?? '',
-      bannerUrl: media['bannerImage'] as String?,
+      bannerUrl: ImageUrl.fromNullable(media['bannerImage'] as String?),
       synopsis: _cleanDescription(media['description'] as String?),
     ));
   }
@@ -86,7 +87,7 @@ Map<DateTime, List<AiringEntry>> groupByLocalDay(List<AiringEntry> entries) {
   return map;
 }
 
-List<AiringEntry> filterByMalIds(List<AiringEntry> entries, Set<int> malIds) =>
+List<AiringEntry> filterByMalIds(List<AiringEntry> entries, Set<MalId> malIds) =>
     entries.where((e) => e.malId != null && malIds.contains(e.malId)).toList();
 
 /// The shows the "My List" filter should keep.
@@ -103,7 +104,7 @@ List<AiringEntry> filterByMalIds(List<AiringEntry> entries, Set<int> malIds) =>
 class FollowedShows {
   const FollowedShows({this.malIds = const {}, this.titles = const {}});
 
-  final Set<int> malIds;
+  final Set<MalId> malIds;
 
   /// Already normalized via [normalizeTitle].
   final Set<String> titles;

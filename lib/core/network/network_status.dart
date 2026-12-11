@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Whether the phone can really reach the internet: `true` online, `false`
 /// offline, `null` not checked yet.
@@ -52,13 +53,13 @@ class NetworkStatus {
 const _timeout = Duration(milliseconds: 4500);
 
 Future<bool> _probe() async =>
-    await _reach('https://www.gstatic.com/generate_204') ||
-    await _reach('https://cloudflare.com/cdn-cgi/trace');
+    await _reach(WebUrl('https://www.gstatic.com/generate_204')) ||
+    await _reach(WebUrl('https://cloudflare.com/cdn-cgi/trace'));
 
 // Any HTTP reply means a route out. Demanding an exact status would call a
 // VPN's 403 or a filtering DNS's rewritten reply "offline" and show a false
 // "No internet" while everything works.
-Future<bool> _reach(String url) async {
+Future<bool> _reach(WebUrl url) async {
   final client = HttpClient()..connectionTimeout = _timeout;
   try {
     final req = await client.getUrl(Uri.parse(url)).timeout(_timeout);

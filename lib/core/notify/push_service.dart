@@ -6,6 +6,7 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import '../announce/announcement.dart';
 import '../di/injector.dart';
 import 'notification_service.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Firebase Cloud Messaging — broadcast a custom notification to every user for
 /// free (FCM is $0 on all Firebase plans, unmetered).
@@ -62,10 +63,10 @@ class PushService {
       final n = m.notification;
       if (n != null) {
         NotificationService.instance.showMessage(
-          id: m.hashCode & 0x7fffffff,
+          id: EntityNumericId(m.hashCode & 0x7fffffff),
           title: n.title ?? 'Hutatsu',
           body: n.body ?? '',
-          imageUrl: n.android?.imageUrl,
+          imageUrl: ImageUrl.fromNullable(n.android?.imageUrl),
         );
       }
       _record(m);
@@ -84,7 +85,7 @@ class PushService {
     try {
       final store = sl<AnnouncementStore>();
       final id = 'push_${m.messageId ?? m.hashCode}';
-      if (store.has(id)) return;
+      if (store.has(EntityId(id))) return;
       final rawLink = m.data['url'] ?? m.data['link'];
       final link = rawLink is String &&
               (rawLink.startsWith('http://') || rawLink.startsWith('https://'))
@@ -92,13 +93,13 @@ class PushService {
           : null;
       unawaited(store.saveNew(
         Announcement(
-          id: id,
+          id: EntityId(id),
           title: n.title ?? 'Hutatsu',
           body: n.body ?? '',
           actionLabel: link != null ? 'Open' : null,
-          actionUrl: link,
+          actionUrl: WebUrl.fromNullable(link),
           date: _today(m.sentTime),
-          imageUrl: n.android?.imageUrl,
+          imageUrl: ImageUrl.fromNullable(n.android?.imageUrl),
         ),
         m.sentTime?.millisecondsSinceEpoch ??
             DateTime.now().millisecondsSinceEpoch,

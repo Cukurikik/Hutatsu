@@ -11,6 +11,7 @@ import 'package:hutatsu/core/zmode/anime_catalogue.dart';
 import 'package:hutatsu/core/zmode/metadata_filters.dart';
 import 'package:hutatsu/core/zmode/metadata_provider_prefs.dart';
 import 'package:hutatsu/core/zmode/zmode_ids.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Stands in for either provider: answers, or throws on command.
 class _Cat implements AnimeCatalogue {
@@ -40,7 +41,7 @@ class _Cat implements AnimeCatalogue {
       : MediaDetail(
           id: c.id,
           title: name,
-          url: ZmodeIds.showUrl(c),
+          url: WebUrl(ZmodeIds.showUrl(c)),
           type: ProviderType.anime,
           sourceId: ZmodeIds.sourceId,
         );
@@ -66,20 +67,20 @@ class _Cat implements AnimeCatalogue {
   }
 
   ZKind? lastRowKind;
-  String? lastRowId;
+  RowId? lastRowId;
   int? lastPage;
 
   @override
-  Future<List<MediaItem>> browseRow(ZKind kind, String rowId, int page) async {
+  Future<List<MediaItem>> browseRow(ZKind kind, RowId rowId, int page) async {
     if (broken) _fail();
     lastRowKind = kind;
     lastRowId = rowId;
     lastPage = page;
     return [
       MediaItem(
-        id: 'p$page',
+        id: EntityId('p$page'),
         title: '$name page $page',
-        url: 'zm://x/p$page',
+        url: WebUrl('zm://x/p$page'),
         type: ProviderType.anime,
         sourceId: ZmodeIds.sourceId,
       ),

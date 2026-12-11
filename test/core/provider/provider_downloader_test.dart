@@ -4,6 +4,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
 import 'package:hutatsu/core/provider/provider_downloader.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 Dio _fakeDio(String js) {
   final dio = Dio();
@@ -53,12 +54,12 @@ void main() {
       // New code: the corrupt entry reads as a miss and fresh JS is fetched.
       final first = await dl.fetch(
         name: 'broken',
-        url: 'https://example.test/broken.js',
+        url: WebUrl('https://example.test/broken.js'),
       );
       expect(first.jsCode, 'fresh js');
       final second = await dl.fetch(
         name: 'bad-date',
-        url: 'https://example.test/bad.js',
+        url: WebUrl('https://example.test/bad.js'),
       );
       expect(second.jsCode, 'fresh js');
     },

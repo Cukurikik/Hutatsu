@@ -30,6 +30,7 @@ import 'home_cache.dart';
 import 'home_rows_composer.dart';
 import 'tracker_home_rows.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 final _sl = sl;
 
@@ -128,7 +129,7 @@ final class HomeLoaded extends HomeState {
   /// challenge the headless solver couldn't pass — the URL to open in the
   /// visible WebView solve. Null in every other state. Drives the "Solve
   /// Cloudflare" empty view.
-  final String? cloudflareUrl;
+  final CloudflareUrl? cloudflareUrl;
 
   /// The last load failed because the request never left the device — no
   /// route, DNS down, captive portal. Distinct from a source that answered
@@ -315,7 +316,7 @@ class HomeCubit extends Cubit<HomeState> {
     }
 
     List<HomeSection> sections = const <HomeSection>[];
-    String? cloudflareUrl;
+    CloudflareUrl? cloudflareUrl;
     var offline = false;
     int? limitedSeconds;
     // Ronde 22: the repository boundary returns a typed Result instead of
@@ -342,7 +343,7 @@ class HomeCubit extends Cubit<HomeState> {
         ErrorReporting.debug(
           'load needs Cloudflare · source=$sourceId', context: 'home',
         );
-        cloudflareUrl = url;
+        cloudflareUrl = CloudflareUrl(url);
       case Err(failure: RateLimitedFailure(:final seconds) && final failure):
         logFailed(failure);
         limitedSeconds = seconds;
@@ -370,7 +371,7 @@ class HomeCubit extends Cubit<HomeState> {
     // there is genuinely nothing to show, so a source that partly worked is
     // never interrupted.
     if (cloudflareUrl == null && sections.isEmpty) {
-      cloudflareUrl = NovelCloudflare.pendingUrl;
+      cloudflareUrl = CloudflareUrl.fromNullable(NovelCloudflare.pendingUrl);
     }
     if (sections.isNotEmpty) NovelCloudflare.clear();
 
@@ -463,7 +464,7 @@ class HomeCubit extends Cubit<HomeState> {
     final layout = sanitizeLayout(
       saved ??
           defaultLayout(
-            [for (final s in rowSections) 'section:${s.title}'],
+            [for (final s in rowSections) SectionId('section:${s.title}')],
             withTrackerRows: withTrackerRows,
             kind: kind,
             withStreamingRail: withRail,

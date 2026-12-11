@@ -4,6 +4,7 @@ import '../../core/zmode/metadata_filters.dart';
 import '../../core/zmode/zmode_ids.dart';
 import '../../l10n/l10n.dart';
 import 'meta_filter_dialog_tv.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Years offered in the Year filter, newest first.
 List<int> metaFilterYears() {
@@ -38,7 +39,7 @@ class MetaFilterChoice {
   const MetaFilterChoice(this.id, this.label, {required this.on});
 
   /// Value sent back to pick this choice.
-  final String id;
+  final EntityId id;
 
   /// Text shown for it.
   final String label;
@@ -95,34 +96,34 @@ List<MetaFilterGroup> metaFilterGroups(
   return [
     MetaFilterGroup('genres', l10n.genres, [
       for (final g in metaGenresFor(kind, adult: f.adult))
-        MetaFilterChoice(g, g, on: f.genres.contains(g)),
+        MetaFilterChoice(EntityId(g), g, on: f.genres.contains(g)),
     ], multi: true),
     MetaFilterGroup('sort', l10n.sortBy, [
       for (final s in MetaSort.values)
-        MetaFilterChoice(s.name, metaSortLabel(context, s), on: f.sort == s),
+        MetaFilterChoice(EntityId(s.name), metaSortLabel(context, s), on: f.sort == s),
     ]),
     if (formats.isNotEmpty)
       MetaFilterGroup('format', l10n.format, [
         for (final v in formats)
-          MetaFilterChoice(v.name, metaFormatLabel(v), on: f.format == v),
+          MetaFilterChoice(EntityId(v.name), metaFormatLabel(v), on: f.format == v),
       ]),
     if (showStatus)
       MetaFilterGroup('status', l10n.status, [
         for (final v in MetaStatus.values)
-          MetaFilterChoice(v.name, metaStatusLabel(v), on: f.status == v),
+          MetaFilterChoice(EntityId(v.name), metaStatusLabel(v), on: f.status == v),
       ]),
     if (!metaKindIsVideo(kind))
       MetaFilterGroup('season', l10n.season, [
         for (final v in MetaSeason.values)
-          MetaFilterChoice(v.name, metaSeasonLabel(v), on: f.season == v),
+          MetaFilterChoice(EntityId(v.name), metaSeasonLabel(v), on: f.season == v),
       ]),
     MetaFilterGroup('year', l10n.year, [
       for (final y in metaFilterYears())
-        MetaFilterChoice('$y', '$y', on: f.year == y),
+        MetaFilterChoice(EntityId('$y'), '$y', on: f.year == y),
     ]),
     MetaFilterGroup('score', l10n.minimumScore, [
       for (final s in metaFilterScores)
-        MetaFilterChoice('$s', '$s+', on: f.minScore == s),
+        MetaFilterChoice(EntityId('$s'), '$s+', on: f.minScore == s),
     ]),
   ];
 }
@@ -134,7 +135,7 @@ List<MetaFilterGroup> metaFilterGroups(
 MetaFilters? metaFilterToggled(
   MetaFilters f,
   String key,
-  String id, {
+  EntityId id, {
   List<String>? genres,
 }) {
   T? byName<T extends Enum>(List<T> values) {

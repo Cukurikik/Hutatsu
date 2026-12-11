@@ -1,17 +1,18 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/models/episode.dart';
 import 'package:hutatsu/features/detail/episode_filter.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
-Episode ep(String id, String title, double? number) =>
-    Episode(id: id, title: title, number: number, url: 'u$id');
+Episode ep(EntityId id, String title, double? number) =>
+    Episode(id: EntityId(id), title: title, number: number, url: WebUrl('u$id'));
 
 void main() {
   final eps = [
-    ep('1', 'The Beginning', 1),
-    ep('2', 'A New Threat', 2),
-    ep('12', 'Twelfth Night', 12),
-    ep('s1', 'OVA Special', 1.5),
-    ep('u', 'Untitled', null),
+    ep(EntityId('1'), 'The Beginning', 1),
+    ep(EntityId('2'), 'A New Threat', 2),
+    ep(EntityId('12'), 'Twelfth Night', 12),
+    ep(EntityId('s1'), 'OVA Special', 1.5),
+    ep(EntityId('u'), 'Untitled', null),
   ];
 
   group('filterEpisodes', () {
@@ -98,24 +99,24 @@ void main() {
 
     test('episodeRangeLabel uses episode numbers with fallbacks', () {
       final numbered = [
-        for (var i = 1; i <= 60; i++) ep('$i', 'Ep $i', i.toDouble()),
+        for (var i = 1; i <= 60; i++) ep(EntityId('$i'), 'Ep $i', i.toDouble()),
       ];
       expect(episodeRangeLabel(numbered, 0), '1–50');
       expect(episodeRangeLabel(numbered, 1), '51–60');
 
-      final partial = [ep('a', 'First', 51), ep('b', 'Second', null)];
+      final partial = [ep(EntityId('a'), 'First', 51), ep(EntityId('b'), 'Second', null)];
       expect(episodeRangeLabel(partial, 0), '51–2');
     });
 
     test('reversed labels match their slices and numberless row labels', () {
       final reversedNumbered = [
-        for (var i = 60; i >= 1; i--) ep('$i', 'Ep $i', i.toDouble()),
+        for (var i = 60; i >= 1; i--) ep(EntityId('$i'), 'Ep $i', i.toDouble()),
       ];
       expect(episodeRangeLabel(reversedNumbered, 0, reversed: true), '60–51');
       expect(episodeRangeLabel(reversedNumbered, 1, reversed: true), '50–1');
 
       final reversedNumberless = [
-        for (var i = 60; i >= 1; i--) ep('$i', 'Ep $i', null),
+        for (var i = 60; i >= 1; i--) ep(EntityId('$i'), 'Ep $i', null),
       ];
       expect(episodeRangeLabel(reversedNumberless, 0, reversed: true), '60–51');
       expect(episodeRangeLabel(reversedNumberless, 1, reversed: true), '50–1');

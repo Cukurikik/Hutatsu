@@ -19,6 +19,7 @@ import '../../core/ui/disintegrating_poster.dart';
 import '../../core/ui/placement_slide.dart';
 import '../../core/ui/poster_card.dart';
 import '../../l10n/l10n.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Identity for an exiting continue card. Plain `sourceId::showId` — the set
 /// only lives for the animation inside this row, so it needs a stable string,
@@ -68,7 +69,7 @@ class ContinueSection extends StatelessWidget {
   /// Keys (watchGhostKey/readGhostKey) of cards currently crumbling, with
   /// their ghost entries kept in the row until [onExited] commits the real
   /// removal — same exiting-retention as My List's poster grid.
-  final Set<String> exitingIds;
+  final Set<EntityId> exitingIds;
   final List<HistoryEntry> ghostWatch;
   final List<ReadEntry> ghostReading;
 
@@ -76,11 +77,11 @@ class ContinueSection extends StatelessWidget {
   /// confirmed gone by the store's reload. Hidden instantly so the slot
   /// closes and neighbours glide right away — instead of waiting out the
   /// store write plus the cloud round-trip.
-  final Set<String> hiddenIds;
+  final Set<EntityId> hiddenIds;
 
   /// Keys with a commit currently in flight. A hidden key back in the list
   /// with no commit in flight was re-added — show it again at once.
-  final Set<String> pendingIds;
+  final Set<EntityId> pendingIds;
   final void Function(String key)? onExited;
 
   @override
@@ -229,7 +230,7 @@ class ContinueWatchingRow extends StatelessWidget {
   final VoidCallback onSeeAll;
   final void Function(HistoryEntry) onResume;
   final void Function(HistoryEntry) onLongPress;
-  final Set<String> exitingIds;
+  final Set<EntityId> exitingIds;
   final void Function(String key)? onExited;
 
   @override
@@ -275,7 +276,7 @@ class ContinueWatchingRow extends StatelessWidget {
                     // portrait cover (older entries / sources without them).
                     // A custom poster, when configured, replaces the art and
                     // keeps the original for the load-error retry.
-                    imageUrl: customImage ?? originalImage,
+                    imageUrl: ImageUrl.fromNullable(customImage ?? originalImage),
                     fallbackImageUrl: originalImage,
                     headers: e.coverHeaders,
                     progress: e.progress,
@@ -322,7 +323,7 @@ class ContinueReadingRow extends StatelessWidget {
   final void Function(ReadEntry) onResumeReading;
   final void Function(ReadEntry)? onLongPress;
   final VoidCallback? onSeeAll;
-  final Set<String> exitingIds;
+  final Set<EntityId> exitingIds;
   final void Function(String key)? onExited;
 
   @override

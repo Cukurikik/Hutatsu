@@ -18,6 +18,7 @@ import 'package:hutatsu/core/zmode/zmode_ids.dart';
 import 'package:hutatsu/core/zmode/zmode_prefs.dart';
 import 'package:hutatsu/features/home/cubit/home_cubit.dart';
 import 'package:hutatsu/features/settings/home_rows_screen.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 // The editor edits the CURRENT layout through the same composer the cubit
 // merges with (pure functions covered by home_rows_composer_test). These pump
@@ -30,7 +31,7 @@ class _StubRepo implements CatalogueRepository {
   @override
   noSuchMethod(Invocation i) => super.noSuchMethod(i);
   @override
-  String get sourceId => 'test';
+  SourceId get sourceId => SourceId('test');
 }
 
 class _FakeTracker implements Tracker {
@@ -59,11 +60,11 @@ HomeSection _section(String title) => HomeSection(
   title: title,
   items: const [
     MediaItem(
-      id: 'x',
+      id: EntityId('x'),
       title: 'Show',
-      url: '',
+      url: WebUrl(''),
       type: ProviderType.anime,
-      sourceId: '',
+      sourceId: SourceId(''),
     ),
   ],
 );
@@ -124,7 +125,7 @@ void main() {
   /// Each editor row is keyed by its persistence id; the switch is a
   /// descendant of the row (a sibling of the title text, so ancestor-of-text
   /// finders can't reach it).
-  Finder switchOf(String rowId) => find.descendant(
+  Finder switchOf(RowId rowId) => find.descendant(
     of: find.byKey(ValueKey(rowId)),
     matching: find.byType(Switch),
   );
@@ -162,9 +163,9 @@ void main() {
     expect(find.text('Trending'), findsOneWidget);
 
     // Defaults: local + sections on, tracker rows hidden.
-    expect(tester.widget<Switch>(switchOf('local:continue')).value, isTrue);
-    expect(tester.widget<Switch>(switchOf('section:Trending')).value, isTrue);
-    expect(tester.widget<Switch>(switchOf('tracker:watching')).value, isFalse);
+    expect(tester.widget<Switch>(switchOf(RowId('local:continue'))).value, isTrue);
+    expect(tester.widget<Switch>(switchOf(RowId('section:Trending'))).value, isTrue);
+    expect(tester.widget<Switch>(switchOf(RowId('tracker:watching'))).value, isFalse);
   });
 
   testWidgets('the layout provider is also the tracker behind its rows', (
@@ -204,9 +205,9 @@ void main() {
 
     // The AniList layout is open and AniList isn't signed in. MAL's lists are
     // not a stand-in for it — switch to the MyAnimeList layout for those.
-    expect(switchOf('tracker:watching'), findsNothing);
+    expect(switchOf(RowId('tracker:watching')), findsNothing);
     expect(find.textContaining('Continue on'), findsNothing);
-    expect(switchOf('local:continue'), findsOneWidget);
+    expect(switchOf(RowId('local:continue')), findsOneWidget);
   });
 
   testWidgets('a layout no connected tracker can serve offers no list rows', (
@@ -225,8 +226,8 @@ void main() {
     expect(find.text('DISCOVER'), findsOneWidget);
     expect(find.text('Now playing'), findsOneWidget);
     // The local row survives — it is history, not a tracker.
-    expect(switchOf('local:continue'), findsOneWidget);
-    expect(switchOf('tracker:watching'), findsNothing);
+    expect(switchOf(RowId('local:continue')), findsOneWidget);
+    expect(switchOf(RowId('tracker:watching')), findsNothing);
     expect(find.textContaining('Continue on'), findsNothing);
   });
 
@@ -245,7 +246,7 @@ void main() {
 
     // Simkl holds movie lists, but this is the TMDB home — showing Simkl's
     // library under it read as if it were TMDB's.
-    expect(switchOf('tracker:watching'), findsNothing);
+    expect(switchOf(RowId('tracker:watching')), findsNothing);
     expect(find.text('Continue on Simkl'), findsNothing);
 
     // Simkl's own layout is where those live.
@@ -274,7 +275,7 @@ void main() {
     // Chapters have no airing schedule, so there is no new-episode feed to
     // offer — Home never builds that row for a reading kind.
     expect(find.text('New Episodes'), findsNothing);
-    expect(switchOf('tracker:new-episodes'), findsNothing);
+    expect(switchOf(RowId('tracker:new-episodes')), findsNothing);
     // And the local row is named for what Home actually renders here.
     expect(find.text('Continue Reading'), findsOneWidget);
     expect(find.text('Continue Watching'), findsNothing);
@@ -299,7 +300,7 @@ void main() {
     await pumpEditor(tester);
 
     expect(find.text('Loading\u2026'), findsOneWidget);
-    expect(switchOf('local:continue'), findsNothing);
+    expect(switchOf(RowId('local:continue')), findsNothing);
 
     pending.emit(
       HomeLoaded(sections: [_section('Trending'), _section('Popular')]),
@@ -307,11 +308,11 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Loading\u2026'), findsNothing);
-    expect(switchOf('local:continue'), findsOneWidget);
+    expect(switchOf(RowId('local:continue')), findsOneWidget);
     // No tracker rows on a source-backed home, and the phone drops the first
     // section of a non-zm source.
     expect(find.text('Popular'), findsOneWidget);
-    expect(switchOf('tracker:watching'), findsNothing);
+    expect(switchOf(RowId('tracker:watching')), findsNothing);
   });
 
   testWidgets('every layout is reachable without switching mode', (
@@ -354,7 +355,7 @@ void main() {
     expect(find.text('Trending movies'), findsOneWidget);
     expect(find.text('Popular this season'), findsNothing);
 
-    await tester.tap(switchOf('section:Trending movies'));
+    await tester.tap(switchOf(RowId('section:Trending movies')));
     await tester.pump();
     await flushWrites(tester);
 
@@ -374,7 +375,7 @@ void main() {
     await pumpEditor(tester);
 
     // Trending is on by default; tapping its switch hides it.
-    await tester.tap(switchOf('section:Trending'));
+    await tester.tap(switchOf(RowId('section:Trending')));
     await tester.pump();
     await flushWrites(tester);
 
@@ -388,7 +389,7 @@ void main() {
     expect(saved, contains('section:Recently released'));
     // The switch the test just flipped reflects it in the UI too.
     expect(
-      tester.widget<Switch>(switchOf('section:Trending')).value,
+      tester.widget<Switch>(switchOf(RowId('section:Trending'))).value,
       isFalse,
     );
   });
@@ -399,7 +400,7 @@ void main() {
     sl.registerSingleton<TrackerHub>(TrackerHub([_FakeTracker('AniList')]));
     await pumpEditor(tester);
 
-    await tester.tap(switchOf('section:Trending'));
+    await tester.tap(switchOf(RowId('section:Trending')));
     await tester.pump();
     await flushWrites(tester);
     expect(HomeRowsPrefs.savedFor(layoutKey), isNotNull);
@@ -409,7 +410,7 @@ void main() {
     await flushWrites(tester);
 
     expect(HomeRowsPrefs.savedFor(layoutKey), isNull);
-    expect(tester.widget<Switch>(switchOf('section:Trending')).value, isTrue);
-    expect(tester.widget<Switch>(switchOf('tracker:watching')).value, isFalse);
+    expect(tester.widget<Switch>(switchOf(RowId('section:Trending'))).value, isTrue);
+    expect(tester.widget<Switch>(switchOf(RowId('tracker:watching'))).value, isFalse);
   });
 }

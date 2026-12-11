@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
 import 'package:hutatsu/core/app_icon/app_icon_service.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -116,14 +117,14 @@ void main() {
     );
 
     test('an agreeing pref is left alone', () async {
-      await icons.select('crescent');
+      await icons.select(EntityId('crescent'));
       nativeSays('crescent');
       expect(await icons.reconciledId(), 'crescent');
       expect(icons.selectedId, 'crescent');
     });
 
     test('an unreadable native side never clobbers a good pref', () async {
-      await icons.select('crescent');
+      await icons.select(EntityId('crescent'));
       nativeSays(null);
       expect(await icons.reconciledId(), 'crescent');
       expect(icons.selectedId, 'crescent');

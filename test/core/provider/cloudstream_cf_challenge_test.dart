@@ -18,12 +18,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/provider/cf_solve_needed.dart';
 import 'package:hutatsu/core/provider/cloudstream_provider.dart';
 import 'package:hutatsu/core/provider/provider_manager.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   tearDown(() {
-    CfSolveNeeded.clear('cf-cs.test');
+    CfSolveNeeded.clear(HostName('cf-cs.test'));
   });
 
   test('the native onCfChallenge push flags the host', () {
@@ -38,8 +39,8 @@ void main() {
       'sourceId': 'SomeSource',
     });
 
-    expect(CfSolveNeeded.hostFlagged('cf-cs.test'), isTrue);
-    expect(CfSolveNeeded.sourceFlagged('cs:SomeSource'), isFalse);
+    expect(CfSolveNeeded.hostFlagged(HostName('cf-cs.test')), isTrue);
+    expect(CfSolveNeeded.sourceFlagged(SourceId('cs:SomeSource')), isFalse);
   });
 
   test('a malformed push (missing host/url) is ignored', () {
@@ -47,7 +48,7 @@ void main() {
     manager.handleCfChallenge({'sourceId': 'SomeSource'});
     manager.handleCfChallenge({'host': '', 'url': 'https://x.test/'});
 
-    expect(CfSolveNeeded.hostFlagged('cf-cs.test'), isFalse);
+    expect(CfSolveNeeded.hostFlagged(HostName('cf-cs.test')), isFalse);
   });
 
   test('a successful solve clears a CS-flagged host', () async {
@@ -56,7 +57,7 @@ void main() {
       'host': 'cf-cs.test',
       'url': 'https://cf-cs.test/search?q=foo',
     });
-    expect(CfSolveNeeded.hostFlagged('cf-cs.test'), isTrue);
+    expect(CfSolveNeeded.hostFlagged(HostName('cf-cs.test')), isTrue);
 
     const channel = MethodChannel('zangetsu/cloudstream');
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
@@ -75,9 +76,9 @@ void main() {
     // the shared latch + solve plumbing clears a CS-originated flag too.
     final solved = await ProviderManager(
       dio: Dio(),
-    ).solveCloudflareForHost('cf-cs.test', 'https://cf-cs.test/search?q=foo');
+    ).solveCloudflareForHost(HostName('cf-cs.test'), WebUrl('https://cf-cs.test/search?q=foo'));
 
     expect(solved, isTrue);
-    expect(CfSolveNeeded.hostFlagged('cf-cs.test'), isFalse);
+    expect(CfSolveNeeded.hostFlagged(HostName('cf-cs.test')), isFalse);
   });
 }

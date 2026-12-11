@@ -10,6 +10,7 @@ import '../ui/streaming_prefs.dart';
 import 'video_catalogue.dart';
 import 'metadata_filters.dart';
 import 'zmode_ids.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 typedef TmdbGet =
     Future<Map<String, dynamic>?> Function(
@@ -93,18 +94,18 @@ class TmdbCatalogue implements VideoCatalogue {
             more: BrowseMore(
               sourceId: ZmodeIds.sourceId,
               kind: 'zm_video',
-              categoryId: path,
+              categoryId: CategoryId(path),
             ),
           );
   }
 
   @override
-  Future<List<MediaItem>> browseRow(String rowId, int page) async {
+  Future<List<MediaItem>> browseRow(RowId rowId, int page) async {
     if (rowId.startsWith(wpPrefix)) {
       final id = int.tryParse(rowId.substring(wpPrefix.length));
       // No id means nothing to query — return empty rather than asking TMDB
       // for provider "abc" and getting an unrelated unfiltered page back.
-      return id == null ? const [] : _discoverProvider(id, page);
+      return id == null ? const [] : _discoverProvider(ProviderId(id), page);
     }
     final forcedTv = rowId.startsWith('/tv/')
         ? true
@@ -123,11 +124,11 @@ class TmdbCatalogue implements VideoCatalogue {
   /// "See all" grid and the Home-rows editor need no changes.
   static const String wpPrefix = 'wp:';
 
-  static String wpRowId(int providerId) => '$wpPrefix$providerId';
+  static RowId wpRowId(ProviderId providerId) => RowId('$wpPrefix$providerId');
 
   /// Browse one service while preserving TMDB's server-side filters.
   Future<MediaItemPage> browseProvider(
-    int providerId,
+    ProviderId providerId,
     int page, {
     MetaFilters filters = const MetaFilters(),
   }) async {
@@ -160,7 +161,7 @@ class TmdbCatalogue implements VideoCatalogue {
   }
 
   Future<MediaItemPage> _discoverProviderFiltered(
-    int providerId,
+    ProviderId providerId,
     int page,
     MetaFilters filters, {
     required String region,
@@ -214,7 +215,7 @@ class TmdbCatalogue implements VideoCatalogue {
   /// the user's region. TMDB separates text search from provider availability,
   /// so the availability lookup is on-demand and cached per title.
   Future<MediaItemPage> searchProvider(
-    int providerId,
+    ProviderId providerId,
     String query, {
     MetaFilters filters = const MetaFilters(),
     int page = 1,
@@ -266,7 +267,7 @@ class TmdbCatalogue implements VideoCatalogue {
   }
 
   Future<bool> _hasProvider(
-    int providerId,
+    ProviderId providerId,
     Map<String, dynamic> item,
     String region,
   ) async {
@@ -376,7 +377,7 @@ class TmdbCatalogue implements VideoCatalogue {
   /// Films and series are separate endpoints on TMDB, and a service's shelf is
   /// both, so this asks for the same page of each and interleaves them. Two
   /// calls per page is the cost of a mixed grid; it is why pins are capped.
-  Future<List<MediaItem>> _discoverProvider(int providerId, int page) async {
+  Future<List<MediaItem>> _discoverProvider(ProviderId providerId, int page) async {
     final params = <String, dynamic>{
       'with_watch_providers': '$providerId',
       'watch_region': StreamingPrefs.region,
@@ -496,9 +497,9 @@ class TmdbCatalogue implements VideoCatalogue {
     return MediaDetail(
       id: c.id,
       title: (isTv ? m['name'] : m['title']) as String? ?? '',
-      cover: _poster(m['poster_path'] as String?),
-      banner: _backdrop(m['backdrop_path'] as String?),
-      url: ZmodeIds.showUrl(c),
+      cover: ImageUrl.fromNullable(_poster(m['poster_path'] as String?)),
+      banner: ImageUrl.fromNullable(_backdrop(m['backdrop_path'] as String?)),
+      url: WebUrl(ZmodeIds.showUrl(c)),
       description: m['overview'] as String?,
       status: switch (m['status'] as String?) {
         'Returning Series' => MediaStatus.ongoing,
@@ -514,16 +515,16 @@ class TmdbCatalogue implements VideoCatalogue {
           ? _tvEpisodes(m, c)
           : [
               Episode(
-                id: '1',
+                id: EntityId('1'),
                 title: (m['title'] as String?) ?? 'Movie',
                 number: 1,
-                url: ZmodeIds.episodeUrl(c, 1),
+                url: WebUrl(ZmodeIds.episodeUrl(c, 1)),
               ),
             ],
       year: date != null && date.length >= 4 ? date.substring(0, 4) : null,
       type: ProviderType.movie,
       sourceId: ZmodeIds.sourceId,
-      tmdbId: int.tryParse(id),
+      tmdbId: TmdbId.fromNullable(int.tryParse(id)),
       // Out of 10 in the payload, out of 100 in the model.
       score: _score(m['vote_average']),
       // vote_count, not `popularity`: TMDB's popularity is an internal
@@ -595,17 +596,17 @@ class TmdbCatalogue implements VideoCatalogue {
       final isTv = forcedTv ?? (mediaType == 'tv');
       final id = m['id'];
       if (id is! int) continue;
-      final c = ZCanonical(isTv ? ZKind.tv : ZKind.movie, 'tmdb:$id');
+      final c = ZCanonical(isTv ? ZKind.tv : ZKind.movie, EntityId('tmdb:$id'));
       out.add(
         MediaItem(
           id: c.id,
           title: ((isTv ? m['name'] : m['title']) as String?) ?? '',
-          cover: _poster(m['poster_path'] as String?),
-          banner: _backdrop(m['backdrop_path'] as String?),
-          url: ZmodeIds.showUrl(c),
+          cover: ImageUrl.fromNullable(_poster(m['poster_path'] as String?)),
+          banner: ImageUrl.fromNullable(_backdrop(m['backdrop_path'] as String?)),
+          url: WebUrl(ZmodeIds.showUrl(c)),
           type: ProviderType.movie,
           sourceId: ZmodeIds.sourceId,
-          tmdbId: id,
+          tmdbId: TmdbId(id),
           tmdbIsTv: isTv,
           // List responses carry genre_ids, not genre objects. Mapping them
           // here is what lets anything downstream key on genres at all.
@@ -644,10 +645,10 @@ class TmdbCatalogue implements VideoCatalogue {
         n++;
         out.add(
           Episode(
-            id: '$n',
+            id: EntityId('$n'),
             title: 'S$season · E$i',
             number: n.toDouble(),
-            url: ZmodeIds.episodeUrl(c, n),
+            url: WebUrl(ZmodeIds.episodeUrl(c, n)),
             season: season,
           ),
         );

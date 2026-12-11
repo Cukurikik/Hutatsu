@@ -11,6 +11,7 @@ import 'package:hutatsu/core/theme/app_colors.dart';
 import 'package:hutatsu/core/routing/app_routes.dart';
 import 'package:hutatsu/features/auth/auth_cubit.dart';
 import 'package:hutatsu/features/profiles/viewer_profile_editor_screen.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 Widget _profileEditorHost(
   ValueChanged<ProfileEditorResult?> onResult, {
@@ -80,7 +81,7 @@ Future<void> _scrollTo(WidgetTester tester, Finder target) async {
   await tester.pumpAndSettle();
 }
 
-const profile = ViewerProfile(id: 'default', name: 'Home', avatar: 1);
+const profile = ViewerProfile(id: EntityId('default'), name: 'Home', avatar: 1);
 
 void main() {
   testWidgets('editor uses one form and removes built-in avatar choices', (
@@ -173,7 +174,7 @@ void main() {
       _profileEditorHost(
         (value) => result = value,
         editingProfile: const ViewerProfile(
-          id: 'guest',
+          id: EntityId('guest'),
           name: 'Guest',
           bio: 'Old bio',
         ),
@@ -196,9 +197,9 @@ void main() {
       _profileEditorHost(
         (value) => result = value,
         editingProfile: const ViewerProfile(
-          id: 'guest',
+          id: EntityId('guest'),
           name: 'Guest',
-          coverUrl: 'https://cdn.example/cover.jpg',
+          coverUrl: ImageUrl('https://cdn.example/cover.jpg'),
         ),
       ),
     );
@@ -232,17 +233,17 @@ void main() {
   ) async {
     final profiles = _RecordingProfileStore();
     const photoProfile = ViewerProfile(
-      id: 'photo-profile',
+      id: EntityId('photo-profile'),
       name: 'Photo profile',
       avatar: 4,
-      photoUrl: 'https://cdn.example/deleted.jpg',
+      photoUrl: ImageUrl('https://cdn.example/deleted.jpg'),
     );
     profiles.visibleProfiles = [
       photoProfile,
       const ViewerProfile(
-        id: 'shared-photo-profile',
+        id: EntityId('shared-photo-profile'),
         name: 'Shared photo profile',
-        photoUrl: 'https://cdn.example/deleted.jpg',
+        photoUrl: ImageUrl('https://cdn.example/deleted.jpg'),
       ),
     ];
     profiles.synced = true;
@@ -434,7 +435,7 @@ void main() {
     await tester.pumpWidget(
       _profileStoreEditorHost(
         store,
-        editingProfile: const ViewerProfile(id: 'guest', name: 'Guest'),
+        editingProfile: const ViewerProfile(id: EntityId('guest'), name: 'Guest'),
       ),
     );
     await tester.tap(find.text('Open editor'));
@@ -529,7 +530,7 @@ class _RecordingAuthCubit extends Cubit<AuthState> implements AuthCubit {
             ? const AuthState(
                 status: AuthStatus.authenticated,
                 user: AuthUser(
-                  id: 'user',
+                  id: EntityId('user'),
                   name: 'Home',
                   email: 'user@example.com',
                 ),
@@ -560,17 +561,17 @@ class _RecordingProfileStore extends ViewerProfileStore {
   bool renameSucceeds = true;
   int? updatedAvatar;
   bool? updatedIsKids;
-  String? updatedPhotoUrl;
+  ImageUrl? updatedPhotoUrl;
   bool? clearedPhotoUrl;
   String? updatedBio;
-  String? updatedCoverUrl;
+  ImageUrl? updatedCoverUrl;
   bool? clearedCoverUrl;
 
   @override
   List<ViewerProfile> get profiles => visibleProfiles;
 
   @override
-  Future<bool> rename(String profileId, String name) async {
+  Future<bool> rename(ProfileId profileId, String name) async {
     renamedTo = name;
     renameCalls.add(name);
     return renameSucceeds;
@@ -578,13 +579,13 @@ class _RecordingProfileStore extends ViewerProfileStore {
 
   @override
   Future<bool> update(
-    String profileId, {
+    ProfileId profileId, {
     String? bio,
     int? avatar,
     bool? isKids,
-    String? photoUrl,
+    ImageUrl? photoUrl,
     bool clearPhotoUrl = false,
-    String? coverUrl,
+    ImageUrl? coverUrl,
     bool clearCoverUrl = false,
   }) async {
     updatedAvatar = avatar;
@@ -602,15 +603,15 @@ class _FakeKlipyGifService extends KlipyGifService {
   _FakeKlipyGifService()
     : super(
         Dio(),
-        baseUrl: 'https://sync.zangetsu.online/klipy/v1',
+        baseUrl: BaseUrl('https://sync.zangetsu.online/klipy/v1'),
         accessToken: () => 'test-access-token',
       );
 
   static const gif = KlipyGif(
-    slug: 'zoro-wave',
+    slug: SlugId('zoro-wave'),
     title: 'Zoro Wave',
-    thumbnailUrl: 'https://static.klipy.com/zoro-small.gif',
-    avatarUrl: 'https://static.klipy.com/zoro-avatar.gif',
+    thumbnailUrl: ImageUrl('https://static.klipy.com/zoro-small.gif'),
+    avatarUrl: ImageUrl('https://static.klipy.com/zoro-avatar.gif'),
   );
 
   final searches = <String>[];
@@ -631,6 +632,6 @@ class _FakeKlipyGifService extends KlipyGifService {
   }
 
   @override
-  Future<String?> avatarUrlForSlug(String slug) async =>
+  Future<String?> avatarUrlForSlug(SlugId slug) async =>
       slug == gif.slug ? gif.avatarUrl : null;
 }

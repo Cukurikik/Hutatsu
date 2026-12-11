@@ -30,6 +30,7 @@ import 'tmdb_catalogue.dart';
 import 'zmode_ids.dart';
 import 'zmode_source_prefs.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// The Hutatsu Mode catalogue: browsing and episode lists come from
 /// AniList/TMDB; playback sweeps installed sources at play time via
@@ -43,13 +44,13 @@ class MetadataRepository implements CatalogueRepository {
     required MatchStore matchStore,
     required ZSourcePrefs sourcePrefs,
     required ZKind Function() browseKind,
-    List<({String id, String name})> Function(ZKind)? searchCandidates,
+    List<({EntityId id, String name})> Function(ZKind)? searchCandidates,
     MalCatalogue? mal,
     SimklCatalogue? simkl,
     MetadataProviderPrefs? providerPrefs,
     void Function(String message)? onProviderFallback,
     SourceHealthStore? health,
-    List<({String id, String name})> Function(ZKind)? candidates,
+    List<({EntityId id, String name})> Function(ZKind)? candidates,
   }) : _al = anilist,
        _tmdb = tmdb,
        _mal = mal,
@@ -79,7 +80,7 @@ class MetadataRepository implements CatalogueRepository {
     _bindPlayback();
   }
 
-  static List<({String id, String name})> Function(ZKind) _defaultCandidates(
+  static List<({EntityId id, String name})> Function(ZKind) _defaultCandidates(
     SourceRepository sources,
   ) => (kind) {
     final all = sources.pickableSources;
@@ -90,7 +91,7 @@ class MetadataRepository implements CatalogueRepository {
     };
     return [
       for (final s in all)
-        if (sourceIdMatchesContentMode(s.id, mode)) s,
+        if (sourceIdMatchesContentMode(SourceId(s.id), mode)) s,
     ];
   };
 
@@ -111,7 +112,7 @@ class MetadataRepository implements CatalogueRepository {
   final SourceMatcher _matcher;
   final PlaybackResolver _playback;
   final ZKind Function() _browseKind;
-  final List<({String id, String name})> Function(ZKind) _searchCandidates;
+  final List<({EntityId id, String name})> Function(ZKind) _searchCandidates;
 
   /// Exposed so [PlaybackResolver] can be registered in DI and accessed
   /// directly for cache invalidation on playback errors.
@@ -174,7 +175,7 @@ class MetadataRepository implements CatalogueRepository {
 
   /// Titles seen on this run, so `sources()` can search by name without a
   /// second metadata round-trip.
-  final _titles = <String, ({String title, String? alt, int? malId})>{};
+  final _titles = <String, ({String title, String? alt, MalId? malId})>{};
 
   /// The sub/dub cut each show was last opened as, by canonical key.
   ///
@@ -189,8 +190,8 @@ class MetadataRepository implements CatalogueRepository {
 
   /// The cut to resolve [zmEpisodeUrl] with — what Detail last showed, else
   /// sub, which is what every source defaults to anyway.
-  String _cutFor(String zmEpisodeUrl) {
-    final p = ZmodeIds.parseEpisode(zmEpisodeUrl);
+  String _cutFor(EpisodeUrl zmEpisodeUrl) {
+    final p = ZmodeIds.parseEpisode(WebUrl(zmEpisodeUrl));
     if (p == null) return 'sub';
     return _cuts[p.show.key] ?? 'sub';
   }
@@ -349,19 +350,19 @@ class MetadataRepository implements CatalogueRepository {
   // ── identity ─────────────────────────────────────────────────────────────
 
   @override
-  String get sourceId => ZmodeIds.sourceId;
+  SourceId get sourceId => ZmodeIds.sourceId;
   @override
-  List<({String id, String name})> get loadedSources => [
-    (id: ZmodeIds.sourceId, name: displayName(ZmodeIds.sourceId)),
+  List<({EntityId id, String name})> get loadedSources => [
+    (id: EntityId(ZmodeIds.sourceId), name: displayName(ZmodeIds.sourceId)),
   ];
   @override
-  bool hasSource(String sourceId) => sourceId == ZmodeIds.sourceId;
+  bool hasSource(SourceId sourceId) => sourceId == ZmodeIds.sourceId;
 
   /// The provider actually answering right now, so an error can name what
   /// failed. Hardcoding TMDB/AniList here stopped being true the moment MAL
   /// and Simkl could stand in for them.
   @override
-  String displayName(String sourceId) {
+  String displayName(SourceId sourceId) {
     if (_isTmdb(_browseKind())) {
       return _providerPrefs?.video == VideoProvider.simkl ? 'Simkl' : 'TMDB';
     }
@@ -431,7 +432,7 @@ class MetadataRepository implements CatalogueRepository {
   // which is a different contract than every caller was written against.
   Future<List<HomeSection>> home({
     String category = 'sub',
-    String? sourceId,
+    SourceId? sourceId,
   }) async {
     final k = _browseKind();
     final cached = _homeCache[k];
@@ -604,7 +605,7 @@ class MetadataRepository implements CatalogueRepository {
         candidates.map((source) async {
           try {
             final result = await _src
-                .searchStatus(query, sourceId: source.id, cache: true)
+                .searchStatus(query, sourceId: SourceId(source.id), cache: true)
                 .timeout(const Duration(seconds: 8));
             return (source: source, result: result);
           } catch (_) {
@@ -713,15 +714,15 @@ class MetadataRepository implements CatalogueRepository {
     final rowId = more.categoryId;
     if (rowId == null || rowId.isEmpty) return const [];
     final items = switch (more.kind) {
-      'zm_video' => await _viaVideo((c) => c.browseRow(rowId, page)),
+      'zm_video' => await _viaVideo((c) => c.browseRow(RowId(rowId), page)),
       'zm_anime' => await _viaAnime(
-        (c) => c.browseRow(ZKind.anime, rowId, page),
+        (c) => c.browseRow(ZKind.anime, RowId(rowId), page),
       ),
       'zm_manga' => await _viaAnime(
-        (c) => c.browseRow(ZKind.manga, rowId, page),
+        (c) => c.browseRow(ZKind.manga, RowId(rowId), page),
       ),
       'zm_novel' => await _viaAnime(
-        (c) => c.browseRow(ZKind.novel, rowId, page),
+        (c) => c.browseRow(ZKind.novel, RowId(rowId), page),
       ),
       _ => const <MediaItem>[],
     };
@@ -733,7 +734,7 @@ class MetadataRepository implements CatalogueRepository {
   /// TMDB catalogue that owns the provider id, even if the global preference
   /// changes while this page is open.
   Future<MediaItemPage> streamingServicePage(
-    int providerId, {
+    ProviderId providerId, {
     String query = '',
     MetaFilters filters = const MetaFilters(),
     int page = 1,
@@ -759,7 +760,7 @@ class MetadataRepository implements CatalogueRepository {
   Future<List<MediaItem>> search(
     String query, {
     String category = 'sub',
-    String? sourceId,
+    SourceId? sourceId,
     PreferredProvider? prefer,
   }) async {
     final k = _kindFor(prefer);
@@ -774,7 +775,7 @@ class MetadataRepository implements CatalogueRepository {
   Future<({List<MediaItem> items, SourceOutcome outcome})> searchStatus(
     String query, {
     String category = 'sub',
-    String? sourceId,
+    SourceId? sourceId,
     String? filtersJson,
     bool cache = false,
     int page = 1,
@@ -807,9 +808,9 @@ class MetadataRepository implements CatalogueRepository {
 
   @override
   Future<MediaDetail> detail(
-    String url, {
+    WebUrl url, {
     String category = 'sub',
-    String? sourceId,
+    SourceId? sourceId,
     void Function(MediaDetail partial)? onPartial,
 
     /// Read this title from a specific catalogue — the tracker you opened it
@@ -881,8 +882,8 @@ class MetadataRepository implements CatalogueRepository {
         // source the reader has never opened. Video never did this: it keeps
         // the page and raises Cloudflare at playback, where the user acted.
         final reading = _matcher.sourceForTitle(c);
-        final blocked = reading == null ? null : CfSolveNeeded.urlFor(reading);
-        if (blocked != null) throw CloudflareRequiredException(blocked);
+        final blocked = reading == null ? null : CfSolveNeeded.urlFor(SourceId(reading));
+        if (blocked != null) throw CloudflareRequiredException(WebUrl(blocked));
         ErrorReporting.warning(
           '[metadata] detail no source match ${sw.elapsedMilliseconds}ms');
         // No match: AniList may still have synthesised a full zm://…/ep/n
@@ -892,7 +893,7 @@ class MetadataRepository implements CatalogueRepository {
         // it tries to read one.
         return d.copyWith(episodes: const <Episode>[]);
       }
-      final chapters = await _src.episodes(m.showUrl, sourceId: m.sourceId);
+      final chapters = await _src.episodes(WebUrl(m.showUrl), sourceId: m.sourceId);
       ErrorReporting.info(
         '[metadata] detail matched ${m.sourceId} chapters=${chapters.length} '
         '${sw.elapsedMilliseconds}ms',
@@ -904,7 +905,7 @@ class MetadataRepository implements CatalogueRepository {
       // resolver and was quietly losing 24 fields on every manga and novel:
       // score, tags, cast, relations, synonyms, dates, and coverHeaders, which
       // header-locked cover hosts need to render at all.
-      return d.copyWith(id: m.showId, episodes: chapters, sourceId: m.sourceId);
+      return d.copyWith(id: EntityId(m.showId), episodes: chapters, sourceId: m.sourceId);
     }
 
     // Video: the catalogue's list has already been painted (onPartial above),
@@ -960,7 +961,7 @@ class MetadataRepository implements CatalogueRepository {
     // this argument was never sent. Aniyomi ignores it; it has no such split.
     _cuts[c.key] = category;
     final srcDetail = await _src.detail(
-      m.showUrl,
+      WebUrl(m.showUrl),
       sourceId: m.sourceId,
       category: category,
       // The slow half: the catalogue list is already on screen by now, and
@@ -1082,10 +1083,10 @@ class MetadataRepository implements CatalogueRepository {
     Episode? catalogue,
   }) {
     final playable = Episode(
-      id: '$n',
+      id: EntityId('$n'),
       title: e.title,
       number: n.toDouble(),
-      url: ZmodeIds.episodeUrl(c, n),
+      url: WebUrl(ZmodeIds.episodeUrl(c, n)),
       date: e.date,
       thumbnail: e.thumbnail,
       filler: e.filler,
@@ -1111,9 +1112,9 @@ class MetadataRepository implements CatalogueRepository {
   /// replayed Japanese under a Dub badge.
   @override
   Future<List<Episode>> episodes(
-    String url, {
+    WebUrl url, {
     String category = 'sub',
-    String? sourceId,
+    SourceId? sourceId,
   }) async => (await detail(url, category: category)).episodes;
 
   // ── playback ─────────────────────────────────────────────────────────────
@@ -1129,8 +1130,8 @@ class MetadataRepository implements CatalogueRepository {
   /// means "no preference" and takes the normal sweep.
   @override
   Future<List<VideoSource>> sources(
-    String episodeUrl, {
-    String? sourceId,
+    EpisodeUrl episodeUrl, {
+    SourceId? sourceId,
     bool fast = false,
   }) async {
     final cut = _cutFor(episodeUrl);
@@ -1143,7 +1144,7 @@ class MetadataRepository implements CatalogueRepository {
         fast: fast,
         category: cut,
       );
-      final parsed = ZmodeIds.parseEpisode(episodeUrl);
+      final parsed = ZmodeIds.parseEpisode(WebUrl(episodeUrl));
       final explicitlySelected =
           parsed != null && _matcher.sourceForTitle(parsed.show) == sourceId;
       if (named.isNotEmpty || explicitlySelected) return named;
@@ -1161,8 +1162,8 @@ class MetadataRepository implements CatalogueRepository {
   /// widening that interface would mean touching every implementation and
   /// every test fake for one caller. A source can play perfectly and still be
   /// undownloadable (all-DASH), which is a thing only the caller can judge.
-  Future<({List<VideoSource> streams, String sourceId})> sourcesWhere(
-    String episodeUrl,
+  Future<({List<VideoSource> streams, SourceId sourceId})> sourcesWhere(
+    EpisodeUrl episodeUrl,
     bool Function(List<VideoSource> streams) accept,
   ) async {
     final r = await _playback.resolveForPlayback(
@@ -1175,13 +1176,13 @@ class MetadataRepository implements CatalogueRepository {
 
   @override
   Future<({List<VideoSource> sources, bool done})> polledSources(
-    String episodeUrl, {
-    String? sourceId,
+    EpisodeUrl episodeUrl, {
+    SourceId? sourceId,
   }) async =>
       _playback.polledSources(episodeUrl, category: _cutFor(episodeUrl));
 
   /// Title metadata for play-time resolution — cached from detail/browse.
-  Future<({String title, String? alt, int? malId})> titleFor(
+  Future<({String title, String? alt, MalId? malId})> titleFor(
     ZCanonical c,
   ) async {
     var t = _titles[c.key];

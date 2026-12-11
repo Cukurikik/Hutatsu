@@ -2,6 +2,7 @@ import 'dart:io';
 import 'package:hive/hive.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/download/download_prefs.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 void main() {
   late Directory dir;
@@ -19,7 +20,7 @@ void main() {
     final p = DownloadPrefs();
     expect(p.locationUri, isNull);
     expect(p.locationLabel, isNull);
-    await p.setLocation('content://tree/primary%3ADownloads/x', 'Movies');
+    await p.setLocation(ResourceUri('content://tree/primary%3ADownloads/x'), 'Movies');
     expect(p.locationUri, 'content://tree/primary%3ADownloads/x');
     expect(p.locationLabel, 'Movies');
     await p.setLocation(null, null);

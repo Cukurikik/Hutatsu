@@ -2,6 +2,7 @@ import 'package:hive/hive.dart';
 import 'package:hutatsu/core/hive/safe_box.dart';
 import 'package:hutatsu/core/hive/hive_key.dart';
 import 'package:hutatsu/core/reading/reader_prefs.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Per-series reading overrides for the manga reader — the "this title
 /// always reads this way, regardless of my global default" escape hatch.
@@ -27,10 +28,10 @@ class ReaderOverrideStore {
 
   Box get _box => Hive.box(boxName);
 
-  String _key(String sourceId, String showId) =>
+  String _key(SourceId sourceId, ShowId showId) =>
       hiveKey('$sourceId:$showId');
 
-  Map<String, dynamic> _entry(String sourceId, String showId) {
+  Map<String, dynamic> _entry(SourceId sourceId, ShowId showId) {
     final raw = _box.get(_key(sourceId, showId));
     if (raw is Map) return Map<String, dynamic>.from(raw);
     return {};
@@ -40,8 +41,8 @@ class ReaderOverrideStore {
   /// override entry. Drops the whole entry once it holds nothing, so a title
   /// with every override cleared leaves no trace in the box.
   Future<void> _putField(
-    String sourceId,
-    String showId,
+    SourceId sourceId,
+    ShowId showId,
     String field,
     String? value,
   ) {
@@ -58,27 +59,27 @@ class ReaderOverrideStore {
   /// This series' reading-direction override: 'ltr' | 'rtl' | 'vertical' —
   /// the same values `ReaderPrefs.direction` uses — or null when the title
   /// just follows the global default.
-  String? modeOverride(String sourceId, String showId) =>
+  String? modeOverride(SourceId sourceId, ShowId showId) =>
       _entry(sourceId, showId)['mode'] as String?;
 
-  Future<void> setModeOverride(String sourceId, String showId, String? value) =>
+  Future<void> setModeOverride(SourceId sourceId, ShowId showId, String? value) =>
       _putField(sourceId, showId, 'mode', value);
 
   /// This series' fit override — same value set as `ReaderPrefs.fitMode` —
   /// or null when it follows the global default.
-  String? fitOverride(String sourceId, String showId) =>
+  String? fitOverride(SourceId sourceId, ShowId showId) =>
       _entry(sourceId, showId)['fit'] as String?;
 
-  Future<void> setFitOverride(String sourceId, String showId, String? value) =>
+  Future<void> setFitOverride(SourceId sourceId, ShowId showId, String? value) =>
       _putField(sourceId, showId, 'fit', value);
 
   /// The direction this series actually reads with: its own override if
   /// set, else the global default.
-  String effectiveMode(String sourceId, String showId, ReaderPrefs prefs) =>
+  String effectiveMode(SourceId sourceId, ShowId showId, ReaderPrefs prefs) =>
       modeOverride(sourceId, showId) ?? prefs.direction;
 
   /// The fit this series actually renders with: its own override if set,
   /// else the global default.
-  String effectiveFit(String sourceId, String showId, ReaderPrefs prefs) =>
+  String effectiveFit(SourceId sourceId, ShowId showId, ReaderPrefs prefs) =>
       fitOverride(sourceId, showId) ?? prefs.fitMode;
 }

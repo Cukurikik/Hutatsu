@@ -9,6 +9,7 @@ import 'package:http/testing.dart';
 import 'package:hutatsu/core/stremio/stremio_manager.dart';
 import 'package:hutatsu/core/stremio/stremio_ref.dart';
 import 'package:zangetsu_source_bridge/stremio.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 const _manifest = {
   'id': 'org.test.addon',
@@ -56,7 +57,7 @@ class _FakeSecrets implements StremioSecretStore {
 
 class _Server {
   int manifests = 0;
-  String manifestId = 'org.test.addon';
+  ManifestId manifestId = ManifestId('org.test.addon');
   int streams = 0;
   int metas = 0;
   final requests = <Uri>[];
@@ -127,9 +128,9 @@ void main() {
   test('catalogue results are reused until their short TTL expires', () async {
     final server = _Server();
     final manager = makeManager(server);
-    final addon = await manager.install('https://addon.example');
+    final addon = await manager.install(WebUrl('https://addon.example'));
     Future<StremioCatalogPage> load() =>
-        manager.catalog(addon.id, type: 'movie', catalogId: 'top');
+        manager.catalog(addon.id, type: 'movie', catalogId: CatalogId('top'));
     await load();
     await load();
     expect(
@@ -147,12 +148,12 @@ void main() {
   test('explicit catalogue refresh bypasses cached results', () async {
     final server = _Server();
     final manager = makeManager(server);
-    final addon = await manager.install('https://addon.example');
-    await manager.catalog(addon.id, type: 'movie', catalogId: 'top');
+    final addon = await manager.install(WebUrl('https://addon.example'));
+    await manager.catalog(addon.id, type: 'movie', catalogId: CatalogId('top'));
     await manager.catalog(
       addon.id,
       type: 'movie',
-      catalogId: 'top',
+      catalogId: CatalogId('top'),
       forceRefresh: true,
     );
     expect(
@@ -164,11 +165,11 @@ void main() {
   test('changing an addon invalidates its catalogue cache', () async {
     final server = _Server();
     final manager = makeManager(server);
-    final addon = await manager.install('https://addon.example');
-    await manager.catalog(addon.id, type: 'movie', catalogId: 'top');
+    final addon = await manager.install(WebUrl('https://addon.example'));
+    await manager.catalog(addon.id, type: 'movie', catalogId: CatalogId('top'));
     await manager.setEnabled(addon.id, false);
     await manager.setEnabled(addon.id, true);
-    await manager.catalog(addon.id, type: 'movie', catalogId: 'top');
+    await manager.catalog(addon.id, type: 'movie', catalogId: CatalogId('top'));
     expect(
       server.requests.where((u) => u.path.contains('/catalog/')),
       hasLength(2),
@@ -180,9 +181,9 @@ void main() {
     () async {
       final manager = makeManager(_Server());
       await manager.ensureDefaultMetadata();
-      await manager.remove(StremioManager.defaultMetadataId);
+      await manager.remove(EntityId(StremioManager.defaultMetadataId));
       final addon = await manager.install(
-        'https://addon.example/private-token/manifest.json',
+        WebUrl('https://addon.example/private-token/manifest.json'),
       );
       await manager.setEnabled(addon.id, false);
       final saved = await manager.exportConfiguration();
@@ -210,18 +211,18 @@ void main() {
     'restore deduplicates URLs and keeps saved origin IDs openable',
     () async {
       final manager = makeManager(_Server());
-      final addon = await manager.install('https://addon.example');
+      final addon = await manager.install(WebUrl('https://addon.example'));
       final saved = await manager.exportConfiguration();
       final entry = (saved['installations'] as List).single as Map;
       (entry['metadata'] as Map)['id'] = 'stremio_other_device';
       await manager.restoreConfiguration(saved);
       expect(manager.installations, hasLength(1));
-      expect(manager.byId('stremio_other_device')?.id, addon.id);
+      expect(manager.byId(EntityId('stremio_other_device'))?.id, addon.id);
       expect(
-        (await manager.baseUri('stremio_other_device')).toString(),
+        (await manager.baseUri(EntityId('stremio_other_device'))).toString(),
         'https://addon.example',
       );
-      await manager.setEnabled('stremio_other_device', false);
+      await manager.setEnabled(EntityId('stremio_other_device'), false);
       expect(manager.installations, hasLength(1));
       expect(manager.installations.single.enabled, isFalse);
     },
@@ -231,7 +232,7 @@ void main() {
     'failed secure restore leaves the installed configuration intact',
     () async {
       final manager = makeManager(_Server());
-      final addon = await manager.install('https://addon.example');
+      final addon = await manager.install(WebUrl('https://addon.example'));
       final saved = await manager.exportConfiguration();
       secrets.unavailable = true;
       await expectLater(
@@ -252,11 +253,11 @@ void main() {
     () async {
       final manager = makeManager(_Server());
       await manager.ensureDefaultMetadata();
-      await manager.setEnabled(StremioManager.defaultMetadataId, false);
+      await manager.setEnabled(EntityId(StremioManager.defaultMetadataId), false);
       final saved = await manager.exportConfiguration();
-      await manager.setEnabled(StremioManager.defaultMetadataId, true);
+      await manager.setEnabled(EntityId(StremioManager.defaultMetadataId), true);
       await manager.restoreConfiguration(saved);
-      expect(manager.byId(StremioManager.defaultMetadataId)!.enabled, isFalse);
+      expect(manager.byId(EntityId(StremioManager.defaultMetadataId))!.enabled, isFalse);
     },
   );
 
@@ -266,22 +267,22 @@ void main() {
       final manager = makeManager(_Server());
       await manager.init();
       const shared = StremioRef(
-        installationId: 'old-device',
+        installationId: InstallationId('old-device'),
         type: 'series',
-        itemId: 'tt1',
+        itemId: ItemId('tt1'),
       );
       const local = StremioRef(
-        installationId: 'old-device',
+        installationId: InstallationId('old-device'),
         type: 'series',
-        itemId: 'local:1',
+        itemId: ItemId('local:1'),
       );
       expect(manager.canOpen(shared), isTrue);
       expect(manager.canOpen(local), isFalse);
-      final installed = await manager.install('https://addon.example');
+      final installed = await manager.install(WebUrl('https://addon.example'));
       final localInstalled = StremioRef(
-        installationId: installed.id,
+        installationId: InstallationId(installed.id),
         type: 'series',
-        itemId: 'local:1',
+        itemId: ItemId('local:1'),
       );
       expect(
         manager.canOpen(localInstalled, revision: installed.revision),
@@ -299,23 +300,23 @@ void main() {
     'hidden Home catalogues persist without disabling metadata or invalidating streams',
     () async {
       final manager = makeManager(_Server());
-      final installed = await manager.install('https://addon.example');
-      await manager.setCatalogVisible(installed.id, 'movie', 'top', false);
+      final installed = await manager.install(WebUrl('https://addon.example'));
+      await manager.setCatalogVisible(installed.id, 'movie', CatalogId('top'), false);
       final restored = makeManager(_Server());
       await restored.init();
       final saved = restored.installations.single;
-      expect(saved.isCatalogVisible('movie', 'top'), isFalse);
+      expect(saved.isCatalogVisible('movie', CatalogId('top')), isFalse);
       expect(saved.enabled, isTrue);
       expect(saved.supports('meta'), isTrue);
       expect(saved.revision, installed.revision);
-      await restored.configure(saved.id, 'https://updated.example');
+      await restored.configure(saved.id, WebUrl('https://updated.example'));
       expect(
-        restored.installations.single.isCatalogVisible('movie', 'top'),
+        restored.installations.single.isCatalogVisible('movie', CatalogId('top')),
         isFalse,
       );
-      await restored.setCatalogVisible(saved.id, 'movie', 'top', true);
+      await restored.setCatalogVisible(saved.id, 'movie', CatalogId('top'), true);
       expect(
-        restored.installations.single.isCatalogVisible('movie', 'top'),
+        restored.installations.single.isCatalogVisible('movie', CatalogId('top')),
         isTrue,
       );
     },
@@ -323,8 +324,8 @@ void main() {
 
   test('addon order can move and survives restart', () async {
     final manager = makeManager(_Server());
-    final first = await manager.install('https://first.example');
-    final second = await manager.install('https://second.example');
+    final first = await manager.install(WebUrl('https://first.example'));
+    final second = await manager.install(WebUrl('https://second.example'));
     await manager.move(second.id, -1);
     expect(manager.installations.first.id, second.id);
     final restored = makeManager(_Server());
@@ -337,7 +338,7 @@ void main() {
   test('accepts Stremio installation links', () async {
     final manager = makeManager(_Server());
     final addon = await manager.install(
-      'stremio://addon.example/manifest.json',
+      WebUrl('stremio://addon.example/manifest.json'),
     );
     expect((await manager.baseUri(addon.id))!.scheme, 'https');
   });
@@ -367,7 +368,7 @@ void main() {
     () async {
       final manager = makeManager(_Server());
       await manager.ensureDefaultMetadata();
-      await manager.remove(StremioManager.defaultMetadataId);
+      await manager.remove(EntityId(StremioManager.defaultMetadataId));
       expect(manager.installations, isEmpty);
       await Hive.box<Map>(StremioManager.boxName).close();
       final restored = makeManager(_Server());
@@ -383,15 +384,15 @@ void main() {
       final server = _Server();
       final manager = makeManager(server);
       await manager.ensureDefaultMetadata();
-      final other = await manager.install('https://other.example');
-      await manager.remove(StremioManager.defaultMetadataId);
+      final other = await manager.install(WebUrl('https://other.example'));
+      await manager.remove(EntityId(StremioManager.defaultMetadataId));
       final restored = makeManager(server);
       await restored.ensureDefaultMetadata();
       expect(restored.installations.single.id, other.id);
-      server.manifestId = 'com.linvo.cinemeta';
+      server.manifestId = ManifestId('com.linvo.cinemeta');
       now = now.add(const Duration(seconds: 1));
       final reinstalled = await restored.install(
-        StremioManager.defaultMetadataUrl,
+        WebUrl(StremioManager.defaultMetadataUrl),
       );
       await restored.ensureDefaultMetadata();
       expect(restored.byId(reinstalled.id)?.enabled, isTrue);
@@ -402,10 +403,10 @@ void main() {
   test(
     'removing a manually installed Cinemeta does not trigger default seeding',
     () async {
-      final server = _Server()..manifestId = 'com.linvo.cinemeta';
+      final server = _Server()..manifestId = ManifestId('com.linvo.cinemeta');
       final manager = makeManager(server);
       final installed = await manager.install(
-        StremioManager.defaultMetadataUrl,
+        WebUrl(StremioManager.defaultMetadataUrl),
       );
       await manager.ensureDefaultMetadata();
       expect(manager.installations.single.id, installed.id);
@@ -420,7 +421,7 @@ void main() {
     'removing another addon still allows first-time default metadata',
     () async {
       final manager = makeManager(_Server());
-      final installed = await manager.install('https://other.example');
+      final installed = await manager.install(WebUrl('https://other.example'));
       await manager.remove(installed.id);
       await manager.ensureDefaultMetadata();
       expect(manager.installations.single.id, StremioManager.defaultMetadataId);
@@ -452,7 +453,7 @@ void main() {
     final server = _Server();
     final manager = makeManager(server);
     final installation = await manager.install(
-      'https://addon.example/configured/manifest.json?token=abc',
+      WebUrl('https://addon.example/configured/manifest.json?token=abc'),
     );
 
     expect(installation.name, 'Test Addon');
@@ -474,10 +475,10 @@ void main() {
   test('duplicate configured URL is rejected in any spelling', () async {
     final server = _Server();
     final manager = makeManager(server);
-    await manager.install('https://addon.example/addon');
+    await manager.install(WebUrl('https://addon.example/addon'));
 
     await expectLater(
-      manager.install('https://addon.example/addon/manifest.json'),
+      manager.install(WebUrl('https://addon.example/addon/manifest.json')),
       throwsA(isA<StremioInstallException>()),
     );
     expect(manager.installations, hasLength(1));
@@ -486,8 +487,8 @@ void main() {
   test('two configurations sharing a manifest id stay independent', () async {
     final server = _Server();
     final manager = makeManager(server);
-    await manager.install('https://a.example/addon');
-    await manager.install('https://b.example/addon');
+    await manager.install(WebUrl('https://a.example/addon'));
+    await manager.install(WebUrl('https://b.example/addon'));
 
     final ids = manager.installations.map((i) => i.id).toSet();
     expect(ids, hasLength(2));
@@ -498,12 +499,12 @@ void main() {
     await manager.streams(
       manager.installations.first.id,
       type: 'movie',
-      itemId: 'tt1',
+      itemId: ItemId('tt1'),
     );
     await manager.streams(
       manager.installations.last.id,
       type: 'movie',
-      itemId: 'tt1',
+      itemId: ItemId('tt1'),
     );
     expect(server.streams, 2);
     expect(server.requests.where((u) => u.host == 'a.example'), isNotEmpty);
@@ -516,7 +517,7 @@ void main() {
     secrets.unavailable = true;
 
     await expectLater(
-      manager.install('https://addon.example/addon'),
+      manager.install(WebUrl('https://addon.example/addon')),
       throwsA(isA<StremioInstallException>()),
     );
     expect(manager.installations, isEmpty);
@@ -530,14 +531,14 @@ void main() {
   test('configure keeps the local id and bumps the revision', () async {
     final server = _Server();
     final manager = makeManager(server);
-    final first = await manager.install('https://addon.example/addon');
+    final first = await manager.install(WebUrl('https://addon.example/addon'));
 
-    await manager.streams(first.id, type: 'movie', itemId: 'tt1');
+    await manager.streams(first.id, type: 'movie', itemId: ItemId('tt1'));
     expect(server.streams, 1);
 
     final updated = await manager.configure(
       first.id,
-      'https://addon.example/addon2',
+      WebUrl('https://addon.example/addon2'),
     );
     expect(updated.id, first.id);
     expect(updated.revision, first.revision + 1);
@@ -546,18 +547,18 @@ void main() {
       Uri.parse('https://addon.example/addon2'),
     );
 
-    await manager.streams(first.id, type: 'movie', itemId: 'tt1');
+    await manager.streams(first.id, type: 'movie', itemId: ItemId('tt1'));
     expect(server.streams, 2);
   });
 
   test('configure cannot take another installation URL', () async {
     final server = _Server();
     final manager = makeManager(server);
-    final first = await manager.install('https://a.example/addon');
-    await manager.install('https://b.example/addon');
+    final first = await manager.install(WebUrl('https://a.example/addon'));
+    await manager.install(WebUrl('https://b.example/addon'));
 
     await expectLater(
-      manager.configure(first.id, 'https://b.example/addon'),
+      manager.configure(first.id, WebUrl('https://b.example/addon')),
       throwsA(isA<StremioInstallException>()),
     );
   });
@@ -565,7 +566,7 @@ void main() {
   test('remove deletes record and secret', () async {
     final server = _Server();
     final manager = makeManager(server);
-    final installation = await manager.install('https://addon.example/addon');
+    final installation = await manager.install(WebUrl('https://addon.example/addon'));
 
     await manager.remove(installation.id);
 
@@ -579,10 +580,10 @@ void main() {
   test('enable and disable invalidate cached streams', () async {
     final server = _Server();
     final manager = makeManager(server);
-    final installation = await manager.install('https://addon.example/addon');
+    final installation = await manager.install(WebUrl('https://addon.example/addon'));
 
-    await manager.streams(installation.id, type: 'movie', itemId: 'tt1');
-    await manager.streams(installation.id, type: 'movie', itemId: 'tt1');
+    await manager.streams(installation.id, type: 'movie', itemId: ItemId('tt1'));
+    await manager.streams(installation.id, type: 'movie', itemId: ItemId('tt1'));
     expect(server.streams, 1);
 
     await manager.setEnabled(installation.id, false);
@@ -590,58 +591,58 @@ void main() {
     await manager.setEnabled(installation.id, true);
     expect(manager.byId(installation.id)!.revision, 2);
 
-    await manager.streams(installation.id, type: 'movie', itemId: 'tt1');
+    await manager.streams(installation.id, type: 'movie', itemId: ItemId('tt1'));
     expect(server.streams, 2);
   });
 
   test('manifest and meta caches are bounded by ttl', () async {
     final server = _Server();
     final manager = makeManager(server);
-    final installation = await manager.install('https://addon.example/addon');
+    final installation = await manager.install(WebUrl('https://addon.example/addon'));
     expect(server.manifests, 1);
 
     await manager.manifest(installation.id);
     await manager.manifest(installation.id);
     expect(server.manifests, 1);
 
-    await manager.meta(installation.id, type: 'movie', itemId: 'tt1');
-    await manager.meta(installation.id, type: 'movie', itemId: 'tt1');
+    await manager.meta(installation.id, type: 'movie', itemId: ItemId('tt1'));
+    await manager.meta(installation.id, type: 'movie', itemId: ItemId('tt1'));
     expect(server.metas, 1);
 
     now = now.add(const Duration(minutes: 6));
-    await manager.meta(installation.id, type: 'movie', itemId: 'tt1');
+    await manager.meta(installation.id, type: 'movie', itemId: ItemId('tt1'));
     expect(server.metas, 2);
   });
 
   test('expired stream links are refetched after the ttl', () async {
     final server = _Server();
     final manager = makeManager(server);
-    final installation = await manager.install('https://addon.example/addon');
+    final installation = await manager.install(WebUrl('https://addon.example/addon'));
 
-    await manager.streams(installation.id, type: 'movie', itemId: 'tt1');
-    await manager.streams(installation.id, type: 'movie', itemId: 'tt1');
+    await manager.streams(installation.id, type: 'movie', itemId: ItemId('tt1'));
+    await manager.streams(installation.id, type: 'movie', itemId: ItemId('tt1'));
     expect(server.streams, 1);
 
     now = now.add(const Duration(seconds: 31));
-    await manager.streams(installation.id, type: 'movie', itemId: 'tt1');
+    await manager.streams(installation.id, type: 'movie', itemId: ItemId('tt1'));
     expect(server.streams, 2);
   });
 
   test('concurrent identical requests are coalesced', () async {
     final server = _Server();
     final manager = makeManager(server);
-    final installation = await manager.install('https://addon.example/addon');
+    final installation = await manager.install(WebUrl('https://addon.example/addon'));
     server.holdStreams = Completer<void>();
 
     final first = manager.streams(
       installation.id,
       type: 'movie',
-      itemId: 'tt1',
+      itemId: ItemId('tt1'),
     );
     final second = manager.streams(
       installation.id,
       type: 'movie',
-      itemId: 'tt1',
+      itemId: ItemId('tt1'),
     );
     await Future<void>.delayed(Duration.zero);
     server.holdStreams!.complete();
@@ -655,10 +656,10 @@ void main() {
   test('cache stays bounded', () async {
     final server = _Server();
     final manager = makeManager(server);
-    final installation = await manager.install('https://addon.example/addon');
+    final installation = await manager.install(WebUrl('https://addon.example/addon'));
 
     for (var i = 0; i < 205; i++) {
-      await manager.meta(installation.id, type: 'movie', itemId: 'tt$i');
+      await manager.meta(installation.id, type: 'movie', itemId: ItemId('tt$i'));
     }
     expect(manager.cacheSize, lessThanOrEqualTo(200));
   });
@@ -666,12 +667,12 @@ void main() {
   test('failures never expose the configured URL or token', () async {
     final server = _Server();
     final manager = makeManager(server);
-    final installation = await manager.install('https://addon.example/token');
+    final installation = await manager.install(WebUrl('https://addon.example/token'));
     server.status = 500;
 
     StremioFailure? failure;
     try {
-      await manager.streams(installation.id, type: 'movie', itemId: 'tt1');
+      await manager.streams(installation.id, type: 'movie', itemId: ItemId('tt1'));
     } on StremioFailure catch (error) {
       failure = error;
     }
@@ -684,11 +685,11 @@ void main() {
   test('failed configure keeps the old configuration', () async {
     final server = _Server();
     final manager = makeManager(server);
-    final installation = await manager.install('https://addon.example/old');
+    final installation = await manager.install(WebUrl('https://addon.example/old'));
     secrets.unavailable = true;
 
     await expectLater(
-      manager.configure(installation.id, 'https://addon.example/new'),
+      manager.configure(installation.id, WebUrl('https://addon.example/new')),
       throwsA(isA<StremioInstallException>()),
     );
     secrets.unavailable = false;
@@ -702,11 +703,11 @@ void main() {
   test('missing secure storage keeps the installation unavailable', () async {
     final server = _Server();
     final manager = makeManager(server);
-    final installation = await manager.install('https://addon.example/addon');
+    final installation = await manager.install(WebUrl('https://addon.example/addon'));
     secrets.values.clear();
 
     await expectLater(
-      manager.streams(installation.id, type: 'movie', itemId: 'tt1'),
+      manager.streams(installation.id, type: 'movie', itemId: ItemId('tt1')),
       throwsA(isA<StremioInstallException>()),
     );
     expect(manager.installations, hasLength(1));

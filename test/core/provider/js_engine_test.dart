@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/error/exceptions.dart';
 import 'package:hutatsu/core/provider/js_engine.dart';
 import 'package:hutatsu/core/provider/provider_manager.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// The runtime moved off the UI isolate on Android (see [JsEngine]). These
 /// pin the seam that move went through: `load` became async, and it still has
@@ -22,10 +23,10 @@ void main() {
 
   test('a provider that evaluates cleanly loads and is registered', () async {
     await manager.load(
-      sourceId: 'ok',
+      sourceId: SourceId('ok'),
       jsSource: 'function getInfo() { return { name: "ok" }; }',
     );
-    expect(manager.get('ok'), isNotNull);
+    expect(manager.get(EntityId('ok')), isNotNull);
     expect(manager.installedIds, contains('ok'));
   });
 
@@ -35,15 +36,15 @@ void main() {
     // source skipped. If it stopped throwing, a broken source would look
     // installed and fail one confusing call at a time instead.
     await expectLater(
-      manager.load(sourceId: 'bad', jsSource: 'function ( { syntax error'),
+      manager.load(sourceId: SourceId('bad'), jsSource: 'function ( { syntax error'),
       throwsA(isA<JsRuntimeException>()),
     );
-    expect(manager.get('bad'), isNull);
+    expect(manager.get(EntityId('bad')), isNull);
   });
 
   test('an extractor that does not parse throws too', () async {
     await expectLater(
-      manager.loadExtractor(extractorId: 'bad', jsSource: 'var = ;'),
+      manager.loadExtractor(extractorId: ExtractorId('bad'), jsSource: 'var = ;'),
       throwsA(isA<JsRuntimeException>()),
     );
   });
@@ -52,16 +53,16 @@ void main() {
       () async {
     // Best-effort by contract — it is called on every settings change and
     // must not be able to take a screen down.
-    expect(() => manager.setSettings('nobody', {'a': 1}), returnsNormally);
+    expect(() => manager.setSettings(SourceId('nobody'), {'a': 1}), returnsNormally);
   });
 
   test('a loaded provider can be removed and stops being registered', () async {
     await manager.load(
-      sourceId: 'gone',
+      sourceId: SourceId('gone'),
       jsSource: 'function getInfo() { return {}; }',
     );
-    expect(manager.get('gone'), isNotNull);
-    manager.remove('gone');
-    expect(manager.get('gone'), isNull);
+    expect(manager.get(EntityId('gone')), isNotNull);
+    manager.remove(EntityId('gone'));
+    expect(manager.get(EntityId('gone')), isNull);
   });
 }

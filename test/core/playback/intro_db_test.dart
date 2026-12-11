@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/playback/skip_service.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 void main() {
   late Dio dio;
@@ -38,7 +39,7 @@ void main() {
     () async {
       final skips = await service.introDbTimes(
         imdbId: null,
-        tmdbId: 1396,
+        tmdbId: TmdbId(1396),
         isTv: true,
         season: 2,
         episode: 3,
@@ -56,7 +57,7 @@ void main() {
 
   test('movie uses its IMDb ID without episode coordinates', () async {
     final skips = await service.introDbTimes(
-      imdbId: 'tt0371746',
+      imdbId: ImdbId('tt0371746'),
       tmdbId: null,
       isTv: false,
       season: null,
@@ -72,7 +73,7 @@ void main() {
 
   test('unknown season never falls back to another episode', () async {
     final skips = await service.introDbTimes(
-      imdbId: 'tt0903747',
+      imdbId: ImdbId('tt0903747'),
       tmdbId: null,
       isTv: true,
       season: null,

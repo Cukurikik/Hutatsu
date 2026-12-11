@@ -1,4 +1,5 @@
 import '../models/media_item.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Only Stremio catalogue cards opt into addon-defined artwork geometry.
 double? stremioPosterAspect(MediaItem item, {bool landscape = false}) {
@@ -16,13 +17,13 @@ double? stremioPosterAspect(MediaItem item, {bool landscape = false}) {
 String? stremioPosterImage(
   MediaItem item, {
   required bool landscape,
-  Set<String> failedUrls = const {},
+  Set<WebUrl> failedUrls = const {},
 }) {
   final candidates = landscape
       ? [item.landscapePoster, item.banner, item.cover]
       : [item.cover];
   for (final url in candidates) {
-    if (url != null && url.trim().isNotEmpty && !failedUrls.contains(url)) {
+    if (url != null && url.trim().isNotEmpty && !failedUrls.contains(WebUrl(url))) {
       return url;
     }
   }

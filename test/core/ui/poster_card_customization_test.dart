@@ -14,6 +14,7 @@ import 'package:hutatsu/core/tv/tv_poster_tile.dart';
 import 'package:hutatsu/core/ui/settings_widgets.dart';
 import 'package:hutatsu/features/home/home_screen_tv.dart';
 import 'package:hutatsu/features/settings/poster_card_settings_screen.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 void main() {
   late Directory temp;
@@ -35,12 +36,12 @@ void main() {
     tester,
   ) async {
     const item = MediaItem(
-      id: 's',
+      id: EntityId('s'),
       title: 'Addon title',
-      url: '',
-      sourceId: 'stremio',
+      url: WebUrl(''),
+      sourceId: SourceId('stremio'),
       type: ProviderType.movie,
-      landscapePoster: 'https://img.example/landscape',
+      landscapePoster: ImageUrl('https://img.example/landscape'),
     );
     await tester.pumpWidget(
       const MaterialApp(
@@ -74,13 +75,13 @@ void main() {
         () => PlaybackPrefs().setPosterCardLayout(PosterCardLayout.wide),
       );
       const item = MediaItem(
-        id: 's',
+        id: EntityId('s'),
         title: 'Addon title',
-        url: '',
-        sourceId: 'stremio',
+        url: WebUrl(''),
+        sourceId: SourceId('stremio'),
         type: ProviderType.movie,
-        banner: 'https://img.example/backdrop',
-        titleLogo: 'https://img.example/logo',
+        banner: ImageUrl('https://img.example/backdrop'),
+        titleLogo: ImageUrl('https://img.example/logo'),
       );
       await tester.pumpWidget(
         const MaterialApp(
@@ -114,12 +115,12 @@ void main() {
     tester,
   ) async {
     const item = MediaItem(
-      id: 's',
+      id: EntityId('s'),
       title: 'Addon title',
-      url: '',
-      sourceId: 'stremio',
+      url: WebUrl(''),
+      sourceId: SourceId('stremio'),
       type: ProviderType.movie,
-      banner: 'https://img.example/backdrop',
+      banner: ImageUrl('https://img.example/backdrop'),
     );
     for (final placement in [
       PosterTitlePlacement.inside,
@@ -157,10 +158,10 @@ void main() {
       () => PlaybackPrefs().setPosterCardLayout(PosterCardLayout.wide),
     );
     const item = MediaItem(
-      id: 's',
+      id: EntityId('s'),
       title: 'Addon title',
-      url: '',
-      sourceId: 'stremio',
+      url: WebUrl(''),
+      sourceId: SourceId('stremio'),
       type: ProviderType.movie,
     );
     await tester.pumpWidget(
@@ -189,10 +190,10 @@ void main() {
       () => PlaybackPrefs().setPosterCardLayout(PosterCardLayout.wide),
     );
     const item = MediaItem(
-      id: 's',
+      id: EntityId('s'),
       title: 'Saved title',
-      url: '',
-      sourceId: 'stremio',
+      url: WebUrl(''),
+      sourceId: SourceId('stremio'),
       type: ProviderType.movie,
     );
     await tester.pumpWidget(
@@ -227,14 +228,14 @@ void main() {
       () => PlaybackPrefs().setPosterCardLayout(PosterCardLayout.wide),
     );
     const item = MediaItem(
-      id: 's',
+      id: EntityId('s'),
       title: 'Title',
-      url: '',
-      sourceId: 'stremio',
+      url: WebUrl(''),
+      sourceId: SourceId('stremio'),
       type: ProviderType.movie,
-      cover: 'https://img.example/poster',
-      banner: 'https://img.example/backdrop',
-      landscapePoster: 'https://img.example/wide',
+      cover: ImageUrl('https://img.example/poster'),
+      banner: ImageUrl('https://img.example/backdrop'),
+      landscapePoster: ImageUrl('https://img.example/wide'),
     );
     await tester.pumpWidget(
       const MaterialApp(
@@ -476,14 +477,14 @@ void main() {
 
   test('known adult status survives a source repoint', () {
     const item = MediaItem(
-      id: '1',
+      id: EntityId('1'),
       title: 'Example',
-      url: 'url',
+      url: WebUrl('url'),
       type: ProviderType.anime,
-      sourceId: 'a',
+      sourceId: SourceId('a'),
       isAdult: true,
     );
-    expect(item.copyWith(sourceId: 'b').isAdult, isTrue);
+    expect(item.copyWith(sourceId: SourceId('b')).isAdult, isTrue);
     expect(MediaItem.fromJson(item.toJson()).isAdult, isTrue);
     expect(
       MediaItem.fromJson({...item.toJson()}..remove('isAdult')).isAdult,
@@ -672,8 +673,8 @@ void main() {
               height: 146,
               child: const PosterCard(
                 title: 'Backdrop',
-                imageUrl: 'https://example.com/poster.jpg',
-                wideImageUrl: 'https://example.com/backdrop.jpg',
+                imageUrl: ImageUrl('https://example.com/poster.jpg'),
+                wideImageUrl: ImageUrl('https://example.com/backdrop.jpg'),
               ),
             ),
           ),
@@ -695,7 +696,7 @@ void main() {
               height: 146,
               child: const PosterCard(
                 title: 'Fallback',
-                imageUrl: 'https://example.com/poster.jpg',
+                imageUrl: ImageUrl('https://example.com/poster.jpg'),
               ),
             ),
           ),
@@ -914,11 +915,11 @@ void main() {
                 title: 'Featured',
                 items: [
                   MediaItem(
-                    id: 'movie',
+                    id: EntityId('movie'),
                     title: 'Actual rail title',
-                    url: 'url',
+                    url: WebUrl('url'),
                     type: ProviderType.movie,
-                    sourceId: 'source',
+                    sourceId: SourceId('source'),
                   ),
                 ],
               ),

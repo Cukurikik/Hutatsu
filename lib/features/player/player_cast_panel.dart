@@ -15,7 +15,7 @@ class _CastRemotePanel extends StatefulWidget {
 
   final String deviceName;
   final String? showTitle;
-  final String? cover;
+  final ImageUrl? cover;
   final String? loadError;
   final VoidCallback onBack;
   final VoidCallback onStop;

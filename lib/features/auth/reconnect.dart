@@ -9,6 +9,7 @@ import '../../core/ui/buttons.dart';
 import 'auth_cubit.dart';
 import '../../l10n/l10n.dart';
 import '../../l10n/ui_strings.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Make sure the app has a LIVE Supabase session before a cloud write. When the
 /// session has lapsed (the user is logged-in from cache only) this prompts for
@@ -45,9 +46,9 @@ Future<({int history, int list, int failed})> _pushLibrary() async {
   );
 }
 
-Future<bool> _backupForLogout(BuildContext context, String? userId) async {
+Future<bool> _backupForLogout(BuildContext context, UserId? userId) async {
   final auth = sl<AuthCubit>();
-  if (!auth.hasLiveSession || auth.state.user?.id != userId) return false;
+  if (!auth.hasLiveSession || auth.state.user?.id != EntityId.fromNullable(userId)) return false;
   final backup = await _pushLibrary();
   if (backup.failed == 0) return true;
   if (context.mounted) {
@@ -72,7 +73,7 @@ Future<bool> safeLogout(BuildContext context) async {
   if (hasLocal) {
     if (cubit.hasLiveSession) {
       // Back the library up before the logout wipes the local cache.
-      if (!await _backupForLogout(context, userId)) return false;
+      if (!await _backupForLogout(context, UserId.fromNullable(userId))) return false;
     } else {
       final choice = await showDialog<String>(
         context: context,
@@ -114,7 +115,7 @@ Future<bool> safeLogout(BuildContext context) async {
         if (!context.mounted) return false;
         final ok = await ensureLiveSession(context);
         if (!ok) return false; // couldn't reconnect → don't risk the wipe
-        if (!context.mounted || !await _backupForLogout(context, userId)) {
+        if (!context.mounted || !await _backupForLogout(context, UserId.fromNullable(userId))) {
           return false;
         }
       }

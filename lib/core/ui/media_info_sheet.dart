@@ -7,6 +7,7 @@ import '../models/media_detail.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_text.dart';
 import '../tv/tv_focusable.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Netflix-style "more info" card shown on long-press of any row item.
 ///
@@ -19,7 +20,7 @@ Future<void> showMediaInfoSheet(
   BuildContext context, {
   required String title,
   String? englishTitle,
-  String? cover,
+  ImageUrl? cover,
   Map<String, String>? headers,
   String? typeLabel,
   int? subCount,
@@ -82,7 +83,7 @@ class _MediaInfoSheet extends StatefulWidget {
 
   final String title;
   final String? englishTitle;
-  final String? cover;
+  final ImageUrl? cover;
   final Map<String, String>? headers;
   final String? typeLabel;
   final int? subCount;

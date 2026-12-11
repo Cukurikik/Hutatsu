@@ -5,6 +5,7 @@ import 'package:hive/hive.dart';
 import 'package:hutatsu/core/provider/provider_downloader.dart';
 import 'package:hutatsu/core/provider/provider_manager.dart';
 import 'package:hutatsu/core/provider/provider_registry.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// [ProviderRegistry.revision] is what lets SourceRepository cache
 /// `pickableSources` — a getter that reads and JSON-parses every registry
@@ -84,12 +85,12 @@ class _NoopFetcher implements ProviderJsFetcher {
   @override
   Future<CachedProvider> fetch({
     required String name,
-    required String url,
+    required WebUrl url,
     bool force = false,
   }) async => CachedProvider(
     name: name,
     jsCode: '',
-    url: url,
+    url: WebUrl(url),
     fetchedAt: DateTime.now(),
   );
   @override
@@ -98,16 +99,16 @@ class _NoopFetcher implements ProviderJsFetcher {
 
 class _NoopLoader implements ProviderRuntimeLoader {
   @override
-  JsProvider? get(String id) => null;
+  JsProvider? get(EntityId id) => null;
   @override
   Future<void> load({
-    required String sourceId,
+    required SourceId sourceId,
     required String jsSource,
-    String originRepoUrl = '',
+    RepoUrl originRepoUrl = const RepoUrl(''),
     String displayName = '',
   }) async {}
   @override
-  void setSettings(String sourceId, Map<String, dynamic> settings) {}
+  void setSettings(SourceId sourceId, Map<String, dynamic> settings) {}
   @override
-  void remove(String id) {}
+  void remove(EntityId id) {}
 }

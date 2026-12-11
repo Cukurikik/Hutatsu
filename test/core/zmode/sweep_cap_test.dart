@@ -12,20 +12,21 @@ import 'package:hutatsu/core/zmode/source_order_prefs.dart';
 import 'package:hutatsu/core/zmode/source_score_store.dart';
 import 'package:hutatsu/core/zmode/zmode_ids.dart';
 import 'package:hutatsu/core/zmode/zmode_module.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 // Ids with no `mihon:`/`lnr:` prefix land in the video pool `candidatesForKind`
 // builds for anime/movie/tv — matches every real installed streaming source.
 class _FakeSources implements SourceRepository {
   _FakeSources(this.ids);
-  final List<String> ids;
+  final List<EntityId> ids;
 
   @override
   noSuchMethod(Invocation i) => super.noSuchMethod(i);
 
   @override
-  List<({String id, String name})> get pickableSources => loadedSources;
+  List<({EntityId id, String name})> get pickableSources => loadedSources;
   @override
-  List<({String id, String name})> get loadedSources =>
+  List<({EntityId id, String name})> get loadedSources =>
       [for (final id in ids) (id: id, name: id)];
 }
 
@@ -36,9 +37,9 @@ class _FakeScores implements SourceScoreStore {
   noSuchMethod(Invocation i) => super.noSuchMethod(i);
 
   @override
-  int plays(String id) => _plays[id] ?? 0;
+  int plays(EntityId id) => _plays[id] ?? 0;
 
-  void seed(String id, int n) => _plays[id] = n;
+  void seed(EntityId id, int n) => _plays[id] = n;
 }
 
 // A saved order is the manual/automatic switch itself (`.get(kind).isNotEmpty`)
@@ -52,7 +53,7 @@ class _FakeOrderPrefs implements SourceOrderPrefs {
   @override
   List<String> get(ZKind kind) => _order[kind] ?? const [];
   @override
-  Future<void> set(ZKind kind, List<String> orderedIds) async {
+  Future<void> set(ZKind kind, List<EntityId> orderedIds) async {
     _order[kind] = orderedIds;
   }
 
@@ -62,7 +63,7 @@ class _FakeOrderPrefs implements SourceOrderPrefs {
   @override
   Set<String> excluded(ZKind kind) => _excluded[kind] ?? const {};
   @override
-  Future<void> setExcluded(ZKind kind, Set<String> ids) async {
+  Future<void> setExcluded(ZKind kind, Set<EntityId> ids) async {
     _excluded[kind] = ids;
   }
 
@@ -84,7 +85,7 @@ void main() {
   late _FakeOrderPrefs orderPrefs;
 
   setUp(() {
-    sources = _FakeSources([for (var i = 0; i < 20; i++) 's$i']);
+    sources = _FakeSources([for (var i = 0; i < 20; i++) EntityId('s$i')]);
     scores = _FakeScores();
     orderPrefs = _FakeOrderPrefs();
     sl.registerSingleton<SourceRepository>(sources);
@@ -111,7 +112,7 @@ void main() {
   // ever hands `.take(kAutoResolveCap)` the unranked list directly.
   test('ranking actually runs: heavy history moves a source to the front',
       () {
-    scores.seed('s19', 500);
+    scores.seed(EntityId('s19'), 500);
     expect(sweepList(ZKind.anime).first.id, 's19');
   });
 
@@ -119,9 +120,9 @@ void main() {
   // exists. Fails if the `sourceOrderPrefs.get(kind).isNotEmpty` early return
   // is ever deleted from `sweepList`.
   test('a saved manual order is respected — ranking does not run', () async {
-    await orderPrefs.set(ZKind.anime, ['s5', 's3']);
+    await orderPrefs.set(ZKind.anime, [EntityId('s5'), EntityId('s3')]);
     // Without the early return this history would promote s19 to the front.
-    scores.seed('s19', 999999);
+    scores.seed(EntityId('s19'), 999999);
     final swept = sweepList(ZKind.anime);
     expect([for (final s in swept.take(2)) s.id], ['s5', 's3']);
   });
@@ -178,7 +179,7 @@ void main() {
   // once used the removed toggle would have sources silently off forever with
   // no UI left to find them.
   test('a saved exclude set from the old toggle no longer hides a source', () {
-    orderPrefs.setExcluded(ZKind.anime, {'s0'});
+    orderPrefs.setExcluded(ZKind.anime, {EntityId('s0')});
     expect(
       [for (final x in sweepList(ZKind.anime)) x.id],
       contains('s0'),

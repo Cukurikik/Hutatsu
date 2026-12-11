@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/models/watch_status.dart';
 import 'package:hutatsu/core/tracker/tracker.dart';
 import 'package:hutatsu/core/tracker/tracker_hub.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// A tracker that answers with whatever entry it was handed, and records the
 /// writes it received so a test can prove a write did (or didn't) reach it.
@@ -24,7 +25,7 @@ class _StubTracker extends ChangeNotifier implements Tracker {
   @override
   String? get viewerName => 'someone';
   @override
-  String? get viewerAvatar => null;
+  ImageUrl? get viewerAvatar => null;
   @override
   bool get autoSync => true;
   @override
@@ -37,12 +38,12 @@ class _StubTracker extends ChangeNotifier implements Tracker {
 
   @override
   Future<TrackerEntry?> fetchEntry({
-    int? malId,
+    MalId? malId,
     String? title,
-    int? tmdbId,
+    TmdbId? tmdbId,
     bool tmdbIsTv = false,
-    String? imdbId,
-    String? pinnedId,
+    ImdbId? imdbId,
+    EntityId? pinnedId,
     MediaKind kind = MediaKind.anime,
     bool novel = false,
   }) async {
@@ -52,12 +53,12 @@ class _StubTracker extends ChangeNotifier implements Tracker {
 
   @override
   Future<void> updateEntry({
-    int? malId,
+    MalId? malId,
     String? title,
-    int? tmdbId,
+    TmdbId? tmdbId,
     bool tmdbIsTv = false,
-    String? imdbId,
-    String? pinnedId,
+    ImdbId? imdbId,
+    EntityId? pinnedId,
     WatchStatus? status,
     double? score,
     int? progress,
@@ -69,21 +70,21 @@ class _StubTracker extends ChangeNotifier implements Tracker {
 
   @override
   Future<void> markWatching({
-    int? malId,
+    MalId? malId,
     String? title,
-    int? tmdbId,
+    TmdbId? tmdbId,
     bool tmdbIsTv = false,
-    String? imdbId,
+    ImdbId? imdbId,
     MediaKind kind = MediaKind.anime,
   }) async {}
 
   @override
   Future<void> scrobble({
-    int? malId,
+    MalId? malId,
     String? title,
-    int? tmdbId,
+    TmdbId? tmdbId,
     bool tmdbIsTv = false,
-    String? imdbId,
+    ImdbId? imdbId,
     required int episode,
     int? season,
     int? seasonEpisode,
@@ -93,23 +94,23 @@ class _StubTracker extends ChangeNotifier implements Tracker {
 
   @override
   Future<void> setStatus({
-    int? malId,
+    MalId? malId,
     String? title,
-    int? tmdbId,
+    TmdbId? tmdbId,
     bool tmdbIsTv = false,
-    String? imdbId,
+    ImdbId? imdbId,
     required WatchStatus status,
     MediaKind kind = MediaKind.anime,
   }) async {}
 
   @override
   Future<void> removeFromList({
-    int? malId,
+    MalId? malId,
     String? title,
-    int? tmdbId,
+    TmdbId? tmdbId,
     bool tmdbIsTv = false,
-    String? imdbId,
-    String? pinnedId,
+    ImdbId? imdbId,
+    EntityId? pinnedId,
     MediaKind kind = MediaKind.anime,
   }) async {}
 
@@ -162,7 +163,7 @@ void main() {
         _StubTracker('AniList', entry: _entry('AniList', progress: 12)),
         _StubTracker('MAL', entry: _entry('MAL', progress: 5)),
       ]);
-      final all = await hub.fetchEntries(malId: 1);
+      final all = await hub.fetchEntries(malId: MalId(1));
       expect(all.map((e) => e.trackerName), ['AniList', 'MAL']);
     });
 
@@ -171,7 +172,7 @@ void main() {
         _StubTracker('AniList', entry: _entry('AniList', progress: 12)),
         _StubTracker('MAL'), // null entry
       ]);
-      expect((await hub.fetchEntries(malId: 1)).length, 1);
+      expect((await hub.fetchEntries(malId: MalId(1))).length, 1);
     });
 
     test('one tracker throwing does not lose the others', () async {
@@ -179,7 +180,7 @@ void main() {
         _StubTracker('AniList', throwOnFetch: true),
         _StubTracker('MAL', entry: _entry('MAL', progress: 5)),
       ]);
-      final all = await hub.fetchEntries(malId: 1);
+      final all = await hub.fetchEntries(malId: MalId(1));
       expect(all.map((e) => e.trackerName), ['MAL']);
     });
   });
@@ -190,7 +191,7 @@ void main() {
         _StubTracker('AniList', entry: _entry('AniList', onList: false)),
         _StubTracker('MAL', entry: _entry('MAL', onList: true, progress: 5)),
       ]);
-      expect((await hub.fetchEntry(malId: 1))?.trackerName, 'MAL');
+      expect((await hub.fetchEntry(malId: MalId(1)))?.trackerName, 'MAL');
     });
 
     test('falls back to the first that answered when none are on a list',
@@ -199,12 +200,12 @@ void main() {
         _StubTracker('AniList', entry: _entry('AniList', onList: false)),
         _StubTracker('MAL', entry: _entry('MAL', onList: false)),
       ]);
-      expect((await hub.fetchEntry(malId: 1))?.trackerName, 'AniList');
+      expect((await hub.fetchEntry(malId: MalId(1)))?.trackerName, 'AniList');
     });
 
     test('null when nothing answered', () async {
       final hub = TrackerHub([_StubTracker('AniList'), _StubTracker('MAL')]);
-      expect(await hub.fetchEntry(malId: 1), isNull);
+      expect(await hub.fetchEntry(malId: MalId(1)), isNull);
     });
   });
 
@@ -278,7 +279,7 @@ void main() {
     test('updateEntry on one tracker leaves the other untouched', () async {
       final al = _StubTracker('AniList', entry: _entry('AniList'));
       final mal = _StubTracker('MAL', entry: _entry('MAL'));
-      await al.updateEntry(malId: 1, progress: 9);
+      await al.updateEntry(malId: MalId(1), progress: 9);
       expect(al.writes, 1);
       expect(mal.writes, 0, reason: 'per-tracker edit must not fan out');
     });
@@ -286,7 +287,7 @@ void main() {
     test('the hub still writes to every connected tracker', () async {
       final al = _StubTracker('AniList', entry: _entry('AniList'));
       final mal = _StubTracker('MAL', entry: _entry('MAL'));
-      await TrackerHub([al, mal]).updateEntry(malId: 1, progress: 9);
+      await TrackerHub([al, mal]).updateEntry(malId: MalId(1), progress: 9);
       expect(al.writes, 1);
       expect(mal.writes, 1);
     });

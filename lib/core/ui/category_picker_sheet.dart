@@ -5,6 +5,7 @@ import '../models/media_item.dart';
 import '../playback/category_store.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_text.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Tick which of the user's categories [item] belongs to.
 ///
@@ -47,7 +48,7 @@ Future<void> showCategoryPicker(BuildContext context, MediaItem item) async {
                 children: [
                   for (final c in store.all())
                     CheckboxListTile(
-                      value: store.isIn(item, c.id),
+                      value: store.isIn(item, CategoryId(c.id)),
                       activeColor: AppColors.accent,
                       title: Text(
                         c.name,
@@ -55,7 +56,7 @@ Future<void> showCategoryPicker(BuildContext context, MediaItem item) async {
                             AppText.body.copyWith(color: AppColors.textPrimary),
                       ),
                       onChanged: (v) async {
-                        await store.setMembership(item, c.id, v ?? false);
+                        await store.setMembership(item, CategoryId(c.id), v ?? false);
                         setSheetState(() {});
                       },
                     ),
@@ -72,7 +73,7 @@ Future<void> showCategoryPicker(BuildContext context, MediaItem item) async {
                 final made = await _promptNewCategory(ctx, store);
                 // Filing it straight away saves a second trip through the sheet.
                 if (made != null) {
-                  await store.setMembership(item, made.id, true);
+                  await store.setMembership(item, CategoryId(made.id), true);
                   setSheetState(() {});
                 }
               },

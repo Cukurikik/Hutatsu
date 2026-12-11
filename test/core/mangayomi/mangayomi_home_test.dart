@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/mangayomi/mangayomi_manager.dart';
 import 'package:hutatsu/core/mangayomi/mangayomi_provider.dart';
 import 'package:zangetsu_source_bridge/zangetsu_source_bridge.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 class _FakeManager extends MangayomiManager {
   _FakeManager(this.worker)
@@ -13,7 +14,7 @@ class _FakeManager extends MangayomiManager {
 
   @override
   Future<T> run<T>(
-    String sourceId,
+    SourceId sourceId,
     Future<T> Function(MangayomiRuntimeWorker worker) operation,
   ) => operation(worker);
 }

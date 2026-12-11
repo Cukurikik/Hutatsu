@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/reading/page_file_cache.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 void main() {
   late Directory dir;
@@ -18,9 +19,9 @@ void main() {
   PageFileCache cache({
     int maxBytes = 256 * 1024 * 1024,
     Future<Uint8List?> Function(String archivePath, int index)? readCbzEntry,
-    Future<Uint8List?> Function(String channel, int sourceId, String url)?
+    Future<Uint8List?> Function(String channel, SourceNumericId sourceId, WebUrl url)?
     fetchNativeBytes,
-    Future<File?> Function(String url)? lookupCachedFile,
+    Future<File?> Function(WebUrl url)? lookupCachedFile,
   }) {
     return PageFileCache(
       dir: dir,
@@ -35,7 +36,7 @@ void main() {
     final local = File('${dir.path}/page.jpg')..writeAsBytesSync([1, 2, 3]);
     final c = cache();
 
-    final f = await c.fileFor(local.path, null);
+    final f = await c.fileFor(WebUrl(local.path), null);
 
     expect(f?.path, local.path);
     // Only the file we created ourselves should exist in the dir — a copy
@@ -46,7 +47,7 @@ void main() {
 
   test('missing local file returns null rather than throwing', () async {
     final c = cache();
-    final f = await c.fileFor('${dir.path}/does_not_exist.jpg', null);
+    final f = await c.fileFor(WebUrl('${dir.path}/does_not_exist.jpg'), null);
     expect(f, isNull);
   });
 
@@ -59,7 +60,7 @@ void main() {
       },
     );
 
-    final f = await c.fileFor('https://example.com/page.jpg', null);
+    final f = await c.fileFor(WebUrl('https://example.com/page.jpg'), null);
 
     expect(f, isNull);
     expect(lookups, 1);
@@ -75,8 +76,8 @@ void main() {
     );
     const url = 'cbz:/some/Chapter 1.cbz#2';
 
-    final first = await c.fileFor(url, null);
-    final second = await c.fileFor(url, null);
+    final first = await c.fileFor(WebUrl(url), null);
+    final second = await c.fileFor(WebUrl(url), null);
 
     expect(first, isNotNull);
     expect(second?.path, first?.path);
@@ -116,7 +117,7 @@ void main() {
           Uint8List.fromList([9, 9, 9]),
     );
 
-    final f = await c.fileFor('https://example.com/no-extension-here', {
+    final f = await c.fileFor(WebUrl('https://example.com/no-extension-here'), {
       'x-mihon-src': '7',
     });
 

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/provider/js_call_scheduler.dart';
 import 'package:hutatsu/core/provider/provider_manager.dart' show ProviderCallAbandoned;
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 void main() {
   late JsCallScheduler s;
@@ -27,7 +28,7 @@ void main() {
 
     for (var i = 0; i < 3; i++) {
       gates.add(Completer<void>());
-      s.enqueue('src', 'm', () async {
+      s.enqueue(SourceId('src'), 'm', () async {
         running++;
         if (running > maxConcurrent) maxConcurrent = running;
         await gates[i].future;
@@ -51,7 +52,7 @@ void main() {
     final order = <String>[];
     final bg = Completer<void>();
 
-    s.enqueue('s', 'bg', () async {
+    s.enqueue(SourceId('s'), 'bg', () async {
       order.add('bg-running');
       await bg.future;
       return 'bg';
@@ -59,12 +60,12 @@ void main() {
     await settle();
     expect(order, ['bg-running'], reason: 'the prefetch should start on an idle queue');
 
-    s.enqueue('s', 'bg2', () async {
+    s.enqueue(SourceId('s'), 'bg2', () async {
       order.add('bg2');
       return 'bg2';
     }, lane: CallLane.background);
     // The viewer taps while the prefetch is still running.
-    s.enqueue('s', 'tap', () async {
+    s.enqueue(SourceId('s'), 'tap', () async {
       order.add('tap');
       return 'tap';
     }, lane: CallLane.interactive);
@@ -82,18 +83,18 @@ void main() {
     final hold = Completer<void>();
 
     // A tap is already running, so the prefetch and the burst genuinely queue.
-    s.enqueue('s', 'hold', () async {
+    s.enqueue(SourceId('s'), 'hold', () async {
       order.add('hold');
       await hold.future;
       return 'hold';
     }, lane: CallLane.interactive);
     await settle();
-    s.enqueue('s', 'bg', () async {
+    s.enqueue(SourceId('s'), 'bg', () async {
       order.add('bg');
       return 'bg';
     }, lane: CallLane.background);
     for (var i = 0; i < 5; i++) {
-      s.enqueue('s', 'tap$i', () async {
+      s.enqueue(SourceId('s'), 'tap$i', () async {
         order.add('tap$i');
         return 't';
       }, lane: CallLane.interactive);
@@ -112,12 +113,12 @@ void main() {
     final order = <String>[];
     final hold = Completer<void>();
 
-    s.enqueue('s', 'hold', () async {
+    s.enqueue(SourceId('s'), 'hold', () async {
       await hold.future;
       return 'hold';
     }, lane: CallLane.interactive);
     for (final n in ['b1', 'b2', 'b3']) {
-      s.enqueue('s', n, () async {
+      s.enqueue(SourceId('s'), n, () async {
         order.add(n);
         return n;
       }, lane: CallLane.background);
@@ -130,7 +131,7 @@ void main() {
 
   test('an abandoned caller never runs its call', () async {
     var ran = false;
-    final f = s.enqueue('s', 'gone', () async {
+    final f = s.enqueue(SourceId('s'), 'gone', () async {
       ran = true;
       return 'x';
     }, abandoned: () => true);
@@ -141,7 +142,7 @@ void main() {
 
   test('a call that waited past its ceiling fails instead of hanging', () async {
     final hold = Completer<void>();
-    s.enqueue('s', 'hold', () async {
+    s.enqueue(SourceId('s'), 'hold', () async {
       await hold.future;
       return 'hold';
     }, lane: CallLane.interactive);
@@ -152,7 +153,7 @@ void main() {
     // full 30s, which is the hang this exists to prevent.
     final started = DateTime.now();
     final slow = s.enqueue(
-      's', 'slow', () async => 'slow',
+      SourceId('s'), 'slow', () async => 'slow',
       lane: CallLane.background,
     );
     await expectLater(slow, throwsA(isA<ProviderCallQueueTimeout>()));
@@ -164,8 +165,8 @@ void main() {
   });
 
   test('a failure releases the lane for the next caller', () async {
-    final f1 = s.enqueue('s', 'boom', () async => throw StateError('boom'));
-    final f2 = s.enqueue('s', 'after', () async => 'after');
+    final f1 = s.enqueue(SourceId('s'), 'boom', () async => throw StateError('boom'));
+    final f2 = s.enqueue(SourceId('s'), 'after', () async => 'after');
     await expectLater(f1, throwsA(isA<StateError>()));
     expect(await f2, 'after');
   });
@@ -178,7 +179,7 @@ void main() {
     test('a background origin marks the calls it makes', () async {
       CallLane? seen;
       final hold = Completer<void>();
-      s.enqueue('s', 'hold', () async {
+      s.enqueue(SourceId('s'), 'hold', () async {
         await hold.future;
         return 'hold';
       });
@@ -187,7 +188,7 @@ void main() {
         // Read at ENQUEUE time, which is what the scheduler does — the pump
         // runs long after this zone is gone.
         seen = currentProviderLane();
-        final f = s.enqueue('s', 'warm', () async => 'warm');
+        final f = s.enqueue(SourceId('s'), 'warm', () async => 'warm');
         expect(seen, CallLane.background);
         hold.complete();
         await f;
@@ -225,14 +226,14 @@ void main() {
       // The BMG7K8 shape: tap one is superseded while its calls sit queued.
       var alive = true;
       final hold = Completer<void>();
-      s.enqueue('s', 'running', () async {
+      s.enqueue(SourceId('s'), 'running', () async {
         await hold.future;
         return 'running';
       });
 
       var ran = false;
       final queued = inProviderCaller(() async {
-        final f = s.enqueue('s', 'superseded', () async {
+        final f = s.enqueue(SourceId('s'), 'superseded', () async {
           ran = true;
           return 'x';
         });

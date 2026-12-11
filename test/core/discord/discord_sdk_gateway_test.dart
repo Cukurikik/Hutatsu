@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/discord/discord_presence.dart';
 import 'package:hutatsu/core/discord/discord_sdk_gateway.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -36,7 +37,7 @@ void main() {
             details: 'Episode 2',
             startMs: 100,
             endMs: 200,
-            buttons: [(label: 'Open', url: 'https://zangetsu.online')],
+            buttons: [(label: 'Open', url: WebUrl('https://zangetsu.online'))],
           ),
           status: 'dnd',
         );

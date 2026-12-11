@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/ui/states.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// The Installed / Repositories / Updates tab bar every provider screen shares,
 /// so the pill highlight and spacing are defined once.
@@ -108,7 +109,7 @@ class SourceUpdateItem {
   });
 
   /// Unique within the list (a repo can repeat a name).
-  final String id;
+  final EntityId id;
   final String name;
 
   /// "v1 → v2", whatever the provider can say about the change.

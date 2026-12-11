@@ -667,7 +667,7 @@ class _MangayomiTvViewState extends State<_MangayomiTvView> {
   Widget _catalogueActions(MangayomiSource source) {
     final host = _host;
     if (host._loading.contains(source.key)) return const _MangayomiTvBusy();
-    final installed = host._manager.get(source.key)?.source;
+    final installed = host._manager.get(SourceId(source.key))?.source;
     void install() =>
         host._install(source.key, () => host._manager.install(source));
     if (installed == null) {

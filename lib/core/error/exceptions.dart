@@ -1,3 +1,4 @@
+import 'package:hutatsu/core/types/id_url_types.dart';
 /// Thrown when the JS runtime or a provider call fails.
 class ProviderException implements Exception {
   ProviderException(this.message);
@@ -27,7 +28,7 @@ class CloudflareRequiredException implements Exception {
   const CloudflareRequiredException(this.url);
 
   /// The page URL to load in the solve WebView.
-  final String url;
+  final WebUrl url;
 
   @override
   String toString() => 'CloudflareRequiredException($url)';

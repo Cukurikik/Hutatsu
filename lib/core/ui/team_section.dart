@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
 import '../theme/app_text.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// A person on the Contributors page — a curated core member with a role, or a
 /// community contributor auto-pulled from the repo's GitHub contributors.
@@ -18,15 +19,15 @@ class TeamMember {
 
   final String name;
   final String role;
-  final String link; // opened on tap (GitHub / Discord / …)
+  final WebUrl link; // opened on tap (GitHub / Discord / …)
   final String? github; // login → avatar + default link
-  final String? avatarUrl;
+  final ImageUrl? avatarUrl;
 
   /// Avatar image url: an explicit one, else the GitHub avatar, else empty
   /// (the tile falls back to the name's initial).
-  String get avatar =>
-      avatarUrl ??
-      (github != null ? 'https://github.com/$github.png?size=200' : '');
+  ImageUrl get avatar =>
+      ImageUrl(avatarUrl ??
+      (github != null ? 'https://github.com/$github.png?size=200' : ''));
 }
 
 /// The curated core team, shown first on the Contributors page with their
@@ -37,19 +38,19 @@ const List<TeamMember> kCoreTeam = [
     name: 'Spyou',
     role: 'Lead Developer',
     github: 'spyou',
-    link: 'https://github.com/spyou',
+    link: WebUrl('https://github.com/spyou'),
   ),
   TeamMember(
     name: 'NeighborhoodNerd',
     role: 'Contributor',
     github: 'neighborhoodnerd',
-    link: 'https://github.com/NeighborhoodNerd',
+    link: WebUrl('https://github.com/NeighborhoodNerd'),
   ),
   TeamMember(
     name: 'Ombryal',
     role: 'Discord Head Admin · Contributor',
     github: 'ombryal',
-    link: 'https://github.com/Ombryal',
+    link: WebUrl('https://github.com/Ombryal'),
   ),
 ];
 
@@ -60,7 +61,7 @@ const List<TeamMember> kFixedCommunity = [
   TeamMember(
     name: 'Riyoc',
     role: 'New logo creator',
-    link: 'https://discord.com/users/1443370547877646447',
+    link: WebUrl('https://discord.com/users/1443370547877646447'),
   ),
 ];
 
@@ -91,8 +92,8 @@ List<TeamMember> parseCommunity(List<dynamic> json) {
         name: login,
         role: 'Contributor',
         github: login,
-        link: (e['html_url'] ?? 'https://github.com/$login').toString(),
-        avatarUrl: avatar.isEmpty ? null : avatar,
+        link: WebUrl((e['html_url'] ?? 'https://github.com/$login').toString()),
+        avatarUrl: ImageUrl.fromNullable(avatar.isEmpty ? null : avatar),
       ),
     );
   }
@@ -130,7 +131,7 @@ class TeamAvatar extends StatelessWidget {
     this.size = 42,
   });
 
-  final String url;
+  final WebUrl url;
   final String name;
   final double size;
 

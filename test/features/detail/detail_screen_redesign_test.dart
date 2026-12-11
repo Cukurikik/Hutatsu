@@ -50,6 +50,7 @@ import 'package:hutatsu/features/auth/auth_cubit.dart';
 import 'package:hutatsu/features/detail/detail_screen.dart';
 import 'package:hutatsu/features/player/mpv_player_pool.dart';
 import 'package:hutatsu/l10n/app_localizations.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 // ── Minimal stubs — no Hive, no platform channels, no network ───────────────
 
@@ -61,52 +62,52 @@ class _StubSourceRepository implements SourceRepository {
   noSuchMethod(Invocation i) => super.noSuchMethod(i);
 
   @override
-  Future<bool> ensureSourceLoaded(String sourceId) async => true;
+  Future<bool> ensureSourceLoaded(SourceId sourceId) async => true;
 
   @override
-  String baseUrlFor(String sourceId) => '';
+  String baseUrlFor(SourceId sourceId) => '';
 
   @override
-  List<({String id, String name})> get pickableSources => loadedSources;
+  List<({EntityId id, String name})> get pickableSources => loadedSources;
 
   @override
   Future<MediaDetail> detail(
-    String url, {
+    WebUrl url, {
     String category = 'sub',
-    String? sourceId,
+    SourceId? sourceId,
     void Function(MediaDetail partial)? onPartial,
     bool Function()? abandoned,
   }) async => _detail;
 
   @override
   Future<List<VideoSource>> sources(
-    String episodeUrl, {
-    String? sourceId,
+    EpisodeUrl episodeUrl, {
+    SourceId? sourceId,
     bool fast = false,
   }) async => const [
-    VideoSource(url: 'https://test/video.m3u8', quality: '1080p'),
+    VideoSource(url: WebUrl('https://test/video.m3u8'), quality: '1080p'),
   ];
 
   @override
   Future<({List<VideoSource> sources, bool done})> polledSources(
-    String episodeUrl, {
-    String? sourceId,
+    EpisodeUrl episodeUrl, {
+    SourceId? sourceId,
   }) async => (sources: const <VideoSource>[], done: true);
 
   @override
-  void prefetch(String url, {String? sourceId}) {}
+  void prefetch(EpisodeUrl url, {SourceId? sourceId}) {}
 
   @override
-  String get sourceId => 'test';
+  SourceId get sourceId => SourceId('test');
 
   @override
-  bool hasSource(String id) => false;
+  bool hasSource(SourceId id) => false;
 
   @override
-  String displayName(String id) => id;
+  String displayName(SourceId id) => id;
 
   @override
-  List<({String id, String name})> get loadedSources => const [];
+  List<({EntityId id, String name})> get loadedSources => const [];
 }
 
 class _FakeTitlePrefs extends TitlePrefsStore {
@@ -117,7 +118,7 @@ class _FakeTitlePrefs extends TitlePrefsStore {
   Future<void> setCategory(String s, String u, String c) async {}
 
   @override
-  bool hasStremioPreference(String episodeUrl, String showUrl) => false;
+  bool hasStremioPreference(EpisodeUrl episodeUrl, ShowUrl showUrl) => false;
 
   @override
   String? sourceLabel(String s, String u) => null;
@@ -153,26 +154,26 @@ class _FakeResumeStore implements ResumeStore {
   noSuchMethod(Invocation i) => super.noSuchMethod(i);
 
   @override
-  ResumeMark? get(String sourceId, String showId, String episodeId) => null;
+  ResumeMark? get(SourceId sourceId, ShowId showId, EpisodeId episodeId) => null;
 }
 
 class _FakeReadStore extends ReadStore {
   @override
   ({int pos, int total})? get(
-    String sourceId,
-    String showId,
-    String chapterId,
+    SourceId sourceId,
+    ShowId showId,
+    ChapterId chapterId,
   ) => null;
 
   @override
-  bool finished(String sourceId, String showId, String chapterId) => false;
+  bool finished(SourceId sourceId, ShowId showId, ChapterId chapterId) => false;
 }
 
 class _FakeReadHistory extends ReadHistory {
   _FakeReadHistory() : super(SupabaseService(), () => null);
 
   @override
-  ReadEntry? get(String sourceId, String showId) => null;
+  ReadEntry? get(SourceId sourceId, ShowId showId) => null;
 }
 
 class _FakeProviderRegistry implements ProviderRegistry {
@@ -180,7 +181,7 @@ class _FakeProviderRegistry implements ProviderRegistry {
   noSuchMethod(Invocation i) => super.noSuchMethod(i);
 
   @override
-  ProviderRegistryEntry? entryFor(String sourceId) => null;
+  ProviderRegistryEntry? entryFor(SourceId sourceId) => null;
 
   @override
   List<ProviderRegistryEntry> getAll() => const [];
@@ -192,10 +193,10 @@ class _FakeCloudStreamManager extends ChangeNotifier
   noSuchMethod(Invocation i) => super.noSuchMethod(i);
 
   @override
-  BaseProvider? get(String sourceId) => null;
+  BaseProvider? get(SourceId sourceId) => null;
 
   @override
-  String? repoNameForSourceId(String sourceId) => null;
+  String? repoNameForSourceId(SourceId sourceId) => null;
 
   @override
   List<CloudStreamProvider> get enabled => const [];
@@ -206,16 +207,16 @@ class _FakeDownloadManager extends ChangeNotifier implements DownloadManager {
   noSuchMethod(Invocation i) => super.noSuchMethod(i);
 
   @override
-  DownloadRecord? recordFor(String sourceId, String showId, String episodeId) =>
+  DownloadRecord? recordFor(SourceId sourceId, ShowId showId, EpisodeId episodeId) =>
       null;
 
   @override
   Future<DownloadRecord?> finishedForEpisode({
-    required String sourceId,
-    required String showId,
-    required String episodeId,
-    String? episodeUrl,
-    int? malId,
+    required SourceId sourceId,
+    required ShowId showId,
+    required EpisodeId episodeId,
+    EpisodeUrl? episodeUrl,
+    MalId? malId,
     double? episodeNumber,
   }) async => null;
 }
@@ -268,44 +269,44 @@ class _FakeAuthCubit extends Cubit<AuthState> implements AuthCubit {
 // ── Test data ────────────────────────────────────────────────────────────────
 
 const _animeItem = MediaItem(
-  id: 'test-anime',
+  id: EntityId('test-anime'),
   title: 'Test Anime',
-  url: 'http://test/anime',
+  url: WebUrl('http://test/anime'),
   type: ProviderType.anime,
-  sourceId: 'test',
+  sourceId: SourceId('test'),
 );
 
 const _animeDetail = MediaDetail(
-  id: 'test-anime',
+  id: EntityId('test-anime'),
   title: 'Test Anime',
-  url: 'http://test/anime',
+  url: WebUrl('http://test/anime'),
   type: ProviderType.anime,
-  sourceId: 'test',
+  sourceId: SourceId('test'),
   description: 'A test synopsis.',
   genres: ['Action', 'Fantasy'],
   year: '2026',
   status: MediaStatus.ongoing,
   score: 74,
   episodes: [
-    Episode(id: 'e1', title: 'Episode 1', url: '/e1', number: 1),
-    Episode(id: 'e2', title: 'Episode 2', url: '/e2', number: 2),
+    Episode(id: EntityId('e1'), title: 'Episode 1', url: WebUrl('/e1'), number: 1),
+    Episode(id: EntityId('e2'), title: 'Episode 2', url: WebUrl('/e2'), number: 2),
   ],
 );
 
 const _fullDetail = MediaDetail(
-  id: 'test-anime',
+  id: EntityId('test-anime'),
   title: 'Test Anime',
-  url: 'http://test/anime',
+  url: WebUrl('http://test/anime'),
   type: ProviderType.anime,
-  sourceId: 'test',
+  sourceId: SourceId('test'),
   description: 'A test synopsis.',
   genres: ['Action', 'Fantasy'],
   year: '2026',
   status: MediaStatus.ongoing,
   score: 74,
   episodes: [
-    Episode(id: 'e1', title: 'Episode 1', url: '/e1', number: 1),
-    Episode(id: 'e2', title: 'Episode 2', url: '/e2', number: 2),
+    Episode(id: EntityId('e1'), title: 'Episode 1', url: WebUrl('/e1'), number: 1),
+    Episode(id: EntityId('e2'), title: 'Episode 2', url: WebUrl('/e2'), number: 2),
   ],
   relations: [
     MediaRelation(title: 'Related Show', relation: 'Sequel'),

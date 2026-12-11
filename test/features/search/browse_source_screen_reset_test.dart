@@ -17,6 +17,7 @@ import 'package:hutatsu/core/repository/source_repository.dart';
 import 'package:hutatsu/core/state/active_source_cubit.dart';
 import 'package:hutatsu/core/ui/app_dialog.dart';
 import 'package:hutatsu/features/search/browse_source_screen.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 class _FakeRepo implements SourceRepository {
   @override
@@ -24,21 +25,21 @@ class _FakeRepo implements SourceRepository {
   // Added with the on-demand resolver: SourceMatcher now asks whether a JS
   // provider is loaded before searching it. These fakes are already "loaded".
   @override
-  Future<bool> ensureSourceLoaded(String sourceId) async => true;
+  Future<bool> ensureSourceLoaded(SourceId sourceId) async => true;
 
 
   @override
-  Future<List<HomeSection>> home({String category = 'sub', String? sourceId}) async =>
+  Future<List<HomeSection>> home({String category = 'sub', SourceId? sourceId}) async =>
       const [];
 
   @override
-  String baseUrlFor(String sourceId) => '';
+  String baseUrlFor(SourceId sourceId) => '';
 
   @override
-  String displayName(String sourceId) => sourceId;
+  String displayName(SourceId sourceId) => sourceId;
 
   @override
-  String? languageFor(String sourceId) => null;
+  String? languageFor(SourceId sourceId) => null;
 }
 
 class _FakeCloudStreamManager extends ChangeNotifier
@@ -48,14 +49,14 @@ class _FakeCloudStreamManager extends ChangeNotifier
   // Added with the on-demand resolver: SourceMatcher now asks whether a JS
   // provider is loaded before searching it. These fakes are already "loaded".
   // No @override: CloudStreamManager does not declare ensureSourceLoaded.
-  Future<bool> ensureSourceLoaded(String sourceId) async => true;
+  Future<bool> ensureSourceLoaded(SourceId sourceId) async => true;
 
 
   @override
-  BaseProvider? get(String sourceId) => null;
+  BaseProvider? get(SourceId sourceId) => null;
 
   @override
-  String? repoNameForSourceId(String sourceId) => null;
+  String? repoNameForSourceId(SourceId sourceId) => null;
 }
 
 void main() {
@@ -75,7 +76,7 @@ void main() {
   testWidgets('a CloudStream source offers Reset in the overflow menu',
       (t) async {
     await t.pumpWidget(
-        harness(const BrowseSourceScreen(sourceId: 'cs:AnimePahe', title: 'AnimePahe')));
+        harness(const BrowseSourceScreen(sourceId: SourceId('cs:AnimePahe'), title: 'AnimePahe')));
     await t.pumpAndSettle();
 
     await t.tap(find.byIcon(Icons.more_vert_rounded));
@@ -86,7 +87,7 @@ void main() {
 
   testWidgets('a Mihon source has no Reset entry', (t) async {
     await t.pumpWidget(
-        harness(const BrowseSourceScreen(sourceId: 'mihon:1', title: 'MangaDex')));
+        harness(const BrowseSourceScreen(sourceId: SourceId('mihon:1'), title: 'MangaDex')));
     await t.pumpAndSettle();
 
     // The menu itself is always present now (Source domain is unconditional),
@@ -101,7 +102,7 @@ void main() {
     'tapping Reset asks for confirmation before doing anything',
     (t) async {
       await t.pumpWidget(
-          harness(const BrowseSourceScreen(sourceId: 'cs:AnimePahe', title: 'AnimePahe')));
+          harness(const BrowseSourceScreen(sourceId: SourceId('cs:AnimePahe'), title: 'AnimePahe')));
       await t.pumpAndSettle();
 
       await t.tap(find.byIcon(Icons.more_vert_rounded));

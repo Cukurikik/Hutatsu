@@ -13,6 +13,7 @@ import 'chapter_download.dart';
 import 'chapter_download_store.dart';
 import 'download_prefs.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Fetches manga pages / novel text for offline reading.
 ///
@@ -67,9 +68,9 @@ class ChapterDownloader extends ChangeNotifier {
   /// that have finished (or failed) leave here and live in the store.
   Map<String, ChapterDownload> get inFlight => Map.unmodifiable(_live);
 
-  ChapterDownload? progressOf(String id) => _live[id];
+  ChapterDownload? progressOf(EntityId id) => _live[id];
 
-  bool isBusy(String id) => _live.containsKey(id);
+  bool isBusy(EntityId id) => _live.containsKey(id);
 
   /// Re-queue everything a kill interrupted. Called once at startup.
   ///
@@ -104,10 +105,10 @@ class ChapterDownloader extends ChangeNotifier {
 
   Future<void> enqueue({
     required Episode chapter,
-    required String sourceId,
-    required String showId,
+    required SourceId sourceId,
+    required ShowId showId,
     required String showTitle,
-    String? cover,
+    ImageUrl? cover,
     required ContentMode mode,
   }) => enqueueMany(
     chapters: [chapter],
@@ -125,10 +126,10 @@ class ChapterDownloader extends ChangeNotifier {
   /// before a single page had been fetched.
   Future<void> enqueueMany({
     required List<Episode> chapters,
-    required String sourceId,
-    required String showId,
+    required SourceId sourceId,
+    required ShowId showId,
     required String showTitle,
-    String? cover,
+    ImageUrl? cover,
     required ContentMode mode,
   }) async {
     // Timestamps step by one so a batch keeps its list order. Stamping them
@@ -139,20 +140,20 @@ class ChapterDownloader extends ChangeNotifier {
 
     for (var i = 0; i < chapters.length; i++) {
       final chapter = chapters[i];
-      final id = ChapterDownload.idFor(sourceId, chapter.url);
+      final id = ChapterDownload.idFor(sourceId, ChapterUrl(chapter.url));
       if (_live.containsKey(id)) continue;
-      if (_store.isDownloaded(sourceId, chapter.url)) continue;
+      if (_store.isDownloaded(sourceId, ChapterUrl(chapter.url))) continue;
       _cancelled.remove(id);
 
       final rec = ChapterDownload(
-        id: id,
+        id: EntityId(id),
         sourceId: sourceId,
         showId: showId,
         showTitle: showTitle,
         cover: cover,
         thumbnail: chapter.thumbnail,
-        chapterId: chapter.id,
-        chapterUrl: chapter.url,
+        chapterId: ChapterId(chapter.id),
+        chapterUrl: ChapterUrl(chapter.url),
         chapterTitle: chapter.title,
         mode: mode,
         number: chapter.number,
@@ -173,7 +174,7 @@ class ChapterDownloader extends ChangeNotifier {
   /// Stops a download and throws away whatever it had — both the record and
   /// the files. A running chapter notices between pages; the mop-up happens
   /// when its loop unwinds.
-  Future<void> cancel(String id) async {
+  Future<void> cancel(EntityId id) async {
     _cancelled.add(id);
     _queue.remove(id);
     final wasQueued = _live.remove(id)?.status == ChapterDownloadStatus.queued;
@@ -228,14 +229,14 @@ class ChapterDownloader extends ChangeNotifier {
     _running = true;
     try {
       while (_queue.isNotEmpty) {
-        await _download(_queue.removeAt(0));
+        await _download(EntityId(_queue.removeAt(0)));
       }
     } finally {
       _running = false;
     }
   }
 
-  Future<void> _download(String id) async {
+  Future<void> _download(EntityId id) async {
     final start = _live[id];
     if (start == null) return;
     var rec = start;
@@ -343,7 +344,7 @@ class ChapterDownloader extends ChangeNotifier {
   /// Returns the rewritten html and the total bytes written to disk.
   Future<(String, int)> _downloadImages(
     String html,
-    String chapterUrl,
+    ChapterUrl chapterUrl,
     Directory part,
   ) async {
     final matches = _imgTagSrc.allMatches(html).toList();
@@ -521,7 +522,7 @@ class ChapterDownloader extends ChangeNotifier {
     await _store.put(rec);
   }
 
-  static String _pageName(int index, String url) =>
+  static String _pageName(int index, WebUrl url) =>
       '${(index + 1).toString().padLeft(3, '0')}${_ext(url)}';
 
   static const Set<String> _imageExts = {
@@ -534,7 +535,7 @@ class ChapterDownloader extends ChangeNotifier {
     '.bmp',
   };
 
-  static String _ext(String url) {
+  static String _ext(WebUrl url) {
     final path = Uri.tryParse(url)?.path ?? '';
     final dot = path.lastIndexOf('.');
     if (dot < 0) return '.jpg';

@@ -16,6 +16,7 @@ import '../platform/apple_tv.dart';
 import 'tracker.dart';
 import 'simkl_playback_session.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Simkl tracker (movies + TV + anime). OAuth2 authorization-code with a client
 /// secret; tokens don't expire. Every API call carries `Authorization: Bearer`
@@ -60,7 +61,7 @@ class SimklService extends ChangeNotifier implements Tracker {
   @override
   String? get viewerName => _box.get('viewerName') as String?;
   @override
-  String? get viewerAvatar => _box.get('viewerAvatar') as String?;
+  ImageUrl? get viewerAvatar => ImageUrl.fromNullable(_box.get('viewerAvatar') as String?);
 
   @override
   bool get autoSync => (_box.get('autoSync') as bool?) ?? true;
@@ -179,10 +180,10 @@ class SimklService extends ChangeNotifier implements Tracker {
   /// title that we promoted to anime by a season-specific mal Simkl lacks still
   /// resolves via its tmdb id. Null when there's no usable id at all.
   ({String bucket, Map<String, dynamic> ids})? _target(
-    int? malId,
-    int? tmdbId,
+    MalId? malId,
+    TmdbId? tmdbId,
     bool tmdbIsTv,
-    String? imdbId,
+    ImdbId? imdbId,
   ) {
     final ids = <String, dynamic>{};
     if (malId != null) ids['mal'] = '$malId';
@@ -242,10 +243,10 @@ class SimklService extends ChangeNotifier implements Tracker {
 
   @visibleForTesting
   static Map<String, dynamic>? playbackBody({
-    int? malId,
-    int? tmdbId,
+    MalId? malId,
+    TmdbId? tmdbId,
     bool tmdbIsTv = false,
-    String? imdbId,
+    ImdbId? imdbId,
     int? episode,
     int? season,
     int? seasonEpisode,
@@ -282,10 +283,10 @@ class SimklService extends ChangeNotifier implements Tracker {
   }
 
   SimklPlaybackSession? playbackSession({
-    int? malId,
-    int? tmdbId,
+    MalId? malId,
+    TmdbId? tmdbId,
     bool tmdbIsTv = false,
-    String? imdbId,
+    ImdbId? imdbId,
     int? episode,
     int? season,
     int? seasonEpisode,
@@ -322,11 +323,11 @@ class SimklService extends ChangeNotifier implements Tracker {
 
   @override
   Future<void> markWatching({
-    int? malId,
+    MalId? malId,
     String? title,
-    int? tmdbId,
+    TmdbId? tmdbId,
     bool tmdbIsTv = false,
-    String? imdbId,
+    ImdbId? imdbId,
     MediaKind kind = MediaKind.anime,
   }) async {
     // The library just changed, so the cached copy is a lie. Dropped
@@ -342,11 +343,11 @@ class SimklService extends ChangeNotifier implements Tracker {
 
   @override
   Future<void> scrobble({
-    int? malId,
+    MalId? malId,
     String? title,
-    int? tmdbId,
+    TmdbId? tmdbId,
     bool tmdbIsTv = false,
-    String? imdbId,
+    ImdbId? imdbId,
     required int episode,
     int? season,
     int? seasonEpisode,
@@ -413,7 +414,7 @@ class SimklService extends ChangeNotifier implements Tracker {
     int episode,
     int? season,
     int? seasonEpisode,
-    int? malId,
+    MalId? malId,
   ) {
     if (season == null || season <= 0 || seasonEpisode == null ||
         seasonEpisode <= 0 || malId != null) {
@@ -445,11 +446,11 @@ class SimklService extends ChangeNotifier implements Tracker {
 
   @override
   Future<void> setStatus({
-    int? malId,
+    MalId? malId,
     String? title,
-    int? tmdbId,
+    TmdbId? tmdbId,
     bool tmdbIsTv = false,
-    String? imdbId,
+    ImdbId? imdbId,
     required WatchStatus status,
     MediaKind kind = MediaKind.anime,
   }) async {
@@ -463,12 +464,12 @@ class SimklService extends ChangeNotifier implements Tracker {
 
   @override
   Future<void> removeFromList({
-    int? malId,
+    MalId? malId,
     String? title,
-    int? tmdbId,
+    TmdbId? tmdbId,
     bool tmdbIsTv = false,
-    String? imdbId,
-    String? pinnedId,
+    ImdbId? imdbId,
+    EntityId? pinnedId,
     MediaKind kind = MediaKind.anime,
   }) async {
     // The library just changed, so the cached copy is a lie. Dropped
@@ -491,10 +492,10 @@ class SimklService extends ChangeNotifier implements Tracker {
   /// Expand a Simkl `poster` path (e.g. `12/12abcd0e1f2a3b4c`) into a full CDN
   /// url. Simkl serves posters from `simkl.in/posters/<path>_<size>.jpg`; `_m`
   /// is the medium thumbnail. Already-absolute urls pass through unchanged.
-  static String? _posterUrl(Object? poster) {
+  static ImageUrl? _posterUrl(Object? poster) {
     if (poster is! String || poster.isEmpty) return null;
-    if (poster.startsWith('http')) return poster;
-    return 'https://simkl.in/posters/${poster}_m.jpg';
+    if (poster.startsWith('http')) return ImageUrl(poster);
+    return ImageUrl('https://simkl.in/posters/${poster}_m.jpg');
   }
 
   /// Map a Simkl list name to our [WatchStatus]. `notinteresting` collapses to
@@ -609,7 +610,7 @@ class SimklService extends ChangeNotifier implements Tracker {
           // titles they actually open, and every entry carries both ids. Free
           // here, saves a lookup later.
           if (tmdbId != null && simklId != null) {
-            SimklCatalogue.rememberSimklId(tmdbId, simklId);
+            SimklCatalogue.rememberSimklId(TmdbId(tmdbId), simklId);
           }
           final title = (media['title'] as String?) ??
               (e['title'] as String?) ??
@@ -628,14 +629,14 @@ class SimklService extends ChangeNotifier implements Tracker {
                 ? null
                 : DateTime.tryParse(updatedRaw.replaceFirst(' ', 'T')),
             item: MediaItem(
-              id: 'tracker:simkl:${simklId ?? malId ?? tmdbId ?? out.length}',
+              id: EntityId('tracker:simkl:${simklId ?? malId ?? tmdbId ?? out.length}'),
               title: title,
-              cover: _posterUrl(media['poster']),
-              url: '',
+              cover: ImageUrl.fromNullable(_posterUrl(media['poster'])),
+              url: WebUrl(''),
               type: type,
-              sourceId: '',
-              malId: malId,
-              tmdbId: tmdbId,
+              sourceId: SourceId(''),
+              malId: MalId.fromNullable(malId),
+              tmdbId: TmdbId.fromNullable(tmdbId),
               tmdbIsTv: isTv,
             ),
             status: status,
@@ -677,12 +678,12 @@ class SimklService extends ChangeNotifier implements Tracker {
 
   @override
   Future<TrackerEntry?> fetchEntry({
-    int? malId,
+    MalId? malId,
     String? title,
-    int? tmdbId,
+    TmdbId? tmdbId,
     bool tmdbIsTv = false,
-    String? imdbId,
-    String? pinnedId,
+    ImdbId? imdbId,
+    EntityId? pinnedId,
     MediaKind kind = MediaKind.anime,
     bool novel = false, // no manga/novel API to disambiguate — ignored
   }) async {
@@ -722,11 +723,11 @@ class SimklService extends ChangeNotifier implements Tracker {
           onList: true,
           // simkl.com files these under three different paths; /anime/ for a
           // film would 404. Anime stays exactly as it was.
-          url: simklId == null
+          url: WebUrl.fromNullable(simklId == null
               ? null
               : 'https://simkl.com/'
                     '${matchesMal || malId != null ? 'anime' : (it.tmdbIsTv ? 'tv' : 'movies')}'
-                    '/$simklId',
+                    '/$simklId'),
           title: it.item.title,
           status: it.status,
           score: it.score,
@@ -739,12 +740,12 @@ class SimklService extends ChangeNotifier implements Tracker {
 
   @override
   Future<void> updateEntry({
-    int? malId,
+    MalId? malId,
     String? title,
-    int? tmdbId,
+    TmdbId? tmdbId,
     bool tmdbIsTv = false,
-    String? imdbId,
-    String? pinnedId,
+    ImdbId? imdbId,
+    EntityId? pinnedId,
     WatchStatus? status,
     double? score,
     int? progress,
@@ -815,9 +816,9 @@ class SimklService extends ChangeNotifier implements Tracker {
         final year = _asInt(e['year']);
         out.add(TrackerSearchResult(
           trackerName: displayName,
-          id: '$simkl',
+          id: EntityId('$simkl'),
           title: '${e['title'] ?? 'Unknown'}',
-          cover: _posterUrl(e['poster']),
+          cover: ImageUrl.fromNullable(_posterUrl(e['poster'])),
           subtitle: year == null ? null : '$year',
           maxEpisodes: (total != null && total > 0) ? total : null,
         ));

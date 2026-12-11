@@ -13,6 +13,7 @@ import 'featured_hero.dart' show HeroMeta, heroTopReserve;
 import 'image_fade.dart';
 import 'native_cover_provider.dart';
 import 'tmdb_hero_banner.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// The "Panels" Home banner: a manga spread.
 ///
@@ -133,7 +134,7 @@ class _FeaturedBannerPanelsState extends State<FeaturedBannerPanels> {
         return url == null || url.isEmpty
             ? null
             : ResizeImage(
-                nativeCoverProvider(url, item.coverHeaders),
+                nativeCoverProvider(WebUrl(url), item.coverHeaders),
                 width: (mq.size.width * mq.devicePixelRatio * 0.7).round(),
               );
       },
@@ -374,7 +375,7 @@ class _FeaturedBannerPanelsState extends State<FeaturedBannerPanels> {
       child: Image(
         key: ValueKey(url),
         image: ResizeImage(
-          nativeCoverProvider(url, item.coverHeaders),
+          nativeCoverProvider(WebUrl(url), item.coverHeaders),
           width: memW,
         ),
         fit: BoxFit.cover,

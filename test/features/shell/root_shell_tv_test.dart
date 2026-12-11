@@ -50,6 +50,7 @@ import 'package:hutatsu/core/routing/app_routes.dart';
 import 'package:hutatsu/features/auth/auth_cubit.dart';
 import 'package:hutatsu/features/home/cubit/home_cubit.dart';
 import 'package:hutatsu/features/shell/root_shell_tv.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 // ── Minimal fakes (no platform channels, no Hive) ──────────────────────────
 
@@ -62,29 +63,29 @@ class _FakeSourceRepository implements SourceRepository {
   // Added with the on-demand resolver: SourceMatcher now asks whether a JS
   // provider is loaded before searching it. These fakes are already "loaded".
   @override
-  Future<bool> ensureSourceLoaded(String sourceId) async => true;
+  Future<bool> ensureSourceLoaded(SourceId sourceId) async => true;
 
   @override
-  List<({String id, String name})> get pickableSources => loadedSources;
+  List<({EntityId id, String name})> get pickableSources => loadedSources;
 
   @override
   Future<List<HomeSection>> home({
     String category = 'sub',
-    String? sourceId,
+    SourceId? sourceId,
   }) async =>
       throw UnimplementedError('_FakeSourceRepository.home — caught upstream');
 
   @override
-  String displayName(String sourceId) => sourceId;
+  String displayName(SourceId sourceId) => sourceId;
 
   @override
-  String get sourceId => 'allanime';
+  SourceId get sourceId => SourceId('allanime');
 
   @override
-  List<({String id, String name})> get loadedSources => const [];
+  List<({EntityId id, String name})> get loadedSources => const [];
 
   @override
-  bool hasSource(String sourceId) => false;
+  bool hasSource(SourceId sourceId) => false;
 }
 
 /// Fake MyListStore — empty list, no Hive box.
@@ -94,7 +95,7 @@ class _FakeMyListStore implements MyListStore {
   // Added with the on-demand resolver: SourceMatcher now asks whether a JS
   // provider is loaded before searching it. These fakes are already "loaded".
   // No @override: MyListStore does not declare ensureSourceLoaded.
-  Future<bool> ensureSourceLoaded(String sourceId) async => true;
+  Future<bool> ensureSourceLoaded(SourceId sourceId) async => true;
 
   @override
   List<MediaItem> all() => const [];
@@ -113,7 +114,7 @@ class _FakeSearchHistory implements SearchHistory {
   // Added with the on-demand resolver: SourceMatcher now asks whether a JS
   // provider is loaded before searching it. These fakes are already "loaded".
   // No @override: SearchHistory does not declare ensureSourceLoaded.
-  Future<bool> ensureSourceLoaded(String sourceId) async => true;
+  Future<bool> ensureSourceLoaded(SourceId sourceId) async => true;
 
   @override
   List<String> recent() => const [];
@@ -126,7 +127,7 @@ class _FakeSearchPrefs extends ChangeNotifier implements SearchPrefs {
   // Added with the on-demand resolver: SourceMatcher now asks whether a JS
   // provider is loaded before searching it. These fakes are already "loaded".
   // No @override: SearchPrefs does not declare ensureSourceLoaded.
-  Future<bool> ensureSourceLoaded(String sourceId) async => true;
+  Future<bool> ensureSourceLoaded(SourceId sourceId) async => true;
 
   @override
   SearchLayout get layout => SearchLayout.vertical;
@@ -161,13 +162,13 @@ class _FakeSearchSourcePrefs extends ChangeNotifier
   // Added with the on-demand resolver: SourceMatcher now asks whether a JS
   // provider is loaded before searching it. These fakes are already "loaded".
   // No @override: SearchSourcePrefs does not declare ensureSourceLoaded.
-  Future<bool> ensureSourceLoaded(String sourceId) async => true;
+  Future<bool> ensureSourceLoaded(SourceId sourceId) async => true;
 
   @override
   Set<String> get excluded => const {};
 
   @override
-  bool isIncluded(String id) => true;
+  bool isIncluded(EntityId id) => true;
 }
 
 /// Fake ProviderRegistry — empty registry, no Hive box.
@@ -177,13 +178,13 @@ class _FakeProviderRegistry implements ProviderRegistry {
   // Added with the on-demand resolver: SourceMatcher now asks whether a JS
   // provider is loaded before searching it. These fakes are already "loaded".
   // No @override: ProviderRegistry does not declare ensureSourceLoaded.
-  Future<bool> ensureSourceLoaded(String sourceId) async => true;
+  Future<bool> ensureSourceLoaded(SourceId sourceId) async => true;
 
   @override
   List<ProviderRegistryEntry> getAll() => const [];
 
   @override
-  ProviderRegistryEntry? entryFor(String sourceId) => null;
+  ProviderRegistryEntry? entryFor(SourceId sourceId) => null;
 
   @override
   Set<String> nsfwSourceIds() => const {};
@@ -202,7 +203,7 @@ class _FakeAniListService extends ChangeNotifier implements AniListService {
   // Added with the on-demand resolver: SourceMatcher now asks whether a JS
   // provider is loaded before searching it. These fakes are already "loaded".
   // No @override: AniListService does not declare ensureSourceLoaded.
-  Future<bool> ensureSourceLoaded(String sourceId) async => true;
+  Future<bool> ensureSourceLoaded(SourceId sourceId) async => true;
 
   @override
   bool get isConnected => false;
@@ -214,7 +215,7 @@ class _FakeAniListService extends ChangeNotifier implements AniListService {
   String? get viewerName => null;
 
   @override
-  String? get viewerAvatar => null;
+  ImageUrl? get viewerAvatar => null;
 }
 
 class _FakeMalService extends ChangeNotifier implements MalService {
@@ -223,7 +224,7 @@ class _FakeMalService extends ChangeNotifier implements MalService {
   // Added with the on-demand resolver: SourceMatcher now asks whether a JS
   // provider is loaded before searching it. These fakes are already "loaded".
   // No @override: MalService does not declare ensureSourceLoaded.
-  Future<bool> ensureSourceLoaded(String sourceId) async => true;
+  Future<bool> ensureSourceLoaded(SourceId sourceId) async => true;
 
   @override
   bool get isConnected => false;
@@ -235,7 +236,7 @@ class _FakeMalService extends ChangeNotifier implements MalService {
   String? get viewerName => null;
 
   @override
-  String? get viewerAvatar => null;
+  ImageUrl? get viewerAvatar => null;
 }
 
 class _FakeSimklService extends ChangeNotifier implements SimklService {
@@ -244,7 +245,7 @@ class _FakeSimklService extends ChangeNotifier implements SimklService {
   // Added with the on-demand resolver: SourceMatcher now asks whether a JS
   // provider is loaded before searching it. These fakes are already "loaded".
   // No @override: SimklService does not declare ensureSourceLoaded.
-  Future<bool> ensureSourceLoaded(String sourceId) async => true;
+  Future<bool> ensureSourceLoaded(SourceId sourceId) async => true;
 
   @override
   bool get isConnected => false;
@@ -256,13 +257,13 @@ class _FakeSimklService extends ChangeNotifier implements SimklService {
   String? get viewerName => null;
 
   @override
-  String? get viewerAvatar => null;
+  ImageUrl? get viewerAvatar => null;
 }
 
 /// Fake DownloadPrefs — always null (default location), no Hive box.
 class _FakeDownloadPrefs extends DownloadPrefs {
   @override
-  String? get locationUri => null;
+  ResourceUri? get locationUri => null;
 
   @override
   String? get locationLabel => null;
@@ -281,7 +282,7 @@ class _FakeAiringService extends AiringService {
   @override
   Future<List<AiringEntry>> weekAiring({DateTime? now}) async => [
     AiringEntry(
-      malId: 1,
+      malId: MalId(1),
       title: 'x',
       coverUrl: null,
       episode: 1,
@@ -296,7 +297,7 @@ class _FakeComingSoonService extends ComingSoonService {
   @override
   Future<List<ComingSoonEntry>> upcoming() async => const [
     ComingSoonEntry(
-      tmdbId: 1,
+      tmdbId: TmdbId(1),
       isTv: false,
       title: 'x',
       posterUrl: null,
@@ -552,7 +553,7 @@ void main() {
       const AuthState(
         status: AuthStatus.authenticated,
         user: AuthUser(
-          id: 'viewer',
+          id: EntityId('viewer'),
           name: 'Viewer',
           email: 'viewer@example.com',
         ),

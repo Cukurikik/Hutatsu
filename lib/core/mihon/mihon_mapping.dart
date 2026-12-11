@@ -3,6 +3,7 @@ import '../models/media_detail.dart';
 import '../models/media_item.dart';
 import '../models/page_content.dart';
 import '../models/provider_info.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 // ── SManga status constants (from SManga.kt companion object) ─────────────────
 //   0 = UNKNOWN, 1 = ONGOING, 2 = COMPLETED, 3 = LICENSED,
@@ -90,7 +91,7 @@ List<String> _authorsToStudios(String? author, String? artist) {
 ///                   unknown, see [_itemStatus].
 MediaItem mediaItemFromSManga(
   Map<String, dynamic> j, {
-  required String sourceId,
+  required SourceId sourceId,
   Map<String, String>? headers,
 }) {
   final url = (j['url'] as String?) ?? '';
@@ -107,11 +108,11 @@ MediaItem mediaItemFromSManga(
         }
       : null;
   return MediaItem(
-    id: url,
+    id: EntityId(url),
     title: (j['title'] as String?) ?? '',
-    cover: j['thumbnail_url'] as String?,
+    cover: ImageUrl.fromNullable(j['thumbnail_url'] as String?),
     coverHeaders: coverHeaders,
-    url: url,
+    url: WebUrl(url),
     type: ProviderType.manga,
     sourceId: sourceId,
     genres: _parseGenres(j['genre'] as String?),
@@ -137,7 +138,7 @@ MediaItem mediaItemFromSManga(
 MediaDetail mediaDetailFromSManga(
   Map<String, dynamic> j,
   List<Episode> chapters, {
-  required String sourceId,
+  required SourceId sourceId,
   Map<String, String>? headers,
 }) {
   final url = (j['url'] as String?) ?? '';
@@ -154,11 +155,11 @@ MediaDetail mediaDetailFromSManga(
         }
       : null;
   return MediaDetail(
-    id: url,
+    id: EntityId(url),
     title: (j['title'] as String?) ?? '',
-    cover: j['thumbnail_url'] as String?,
+    cover: ImageUrl.fromNullable(j['thumbnail_url'] as String?),
     coverHeaders: coverHeaders,
-    url: url,
+    url: WebUrl(url),
     description: j['description'] as String?,
     status: _statusFromInt((j['status'] as num?)?.toInt()),
     genres: _parseGenres(j['genre'] as String?),
@@ -223,10 +224,10 @@ Episode episodeFromSChapter(Map<String, dynamic> j) {
   }
 
   return Episode(
-    id: id.isNotEmpty ? id : url,
+    id: EntityId(id.isNotEmpty ? id : url),
     title: (j['name'] as String?) ?? '',
     number: chapterNum,
-    url: url,
+    url: WebUrl(url),
     date: dateStr,
     // Normalised for display only — the id above keeps the raw value so
     // chapter ids (and the read progress keyed to them) don't shift.
@@ -260,7 +261,7 @@ PageImage? pageImageFromJson(Map<String, dynamic> j) {
     headers = {for (final e in rawHeaders.entries) '${e.key}': '${e.value}'};
   }
 
-  return PageImage(url: imageUrl, headers: headers);
+  return PageImage(url: WebUrl(imageUrl), headers: headers);
 }
 
 /// Converts the full `getPages` JSON array (already `jsonDecode`d) into an

@@ -2,21 +2,22 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/models/media_item.dart';
 import 'package:hutatsu/core/models/provider_info.dart';
 import 'package:hutatsu/features/search/bloc/search_state.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 MediaItem _item(String title, {String? english}) => MediaItem(
-  id: 'id-$title',
+  id: EntityId('id-$title'),
   title: title,
   englishTitle: english,
-  url: 'https://example.com/$title',
+  url: WebUrl('https://example.com/$title'),
   type: ProviderType.anime,
-  sourceId: 'src',
+  sourceId: SourceId('src'),
 );
 
 SearchState _stateFor(String query, List<MediaItem> items) => SearchState(
   status: SearchStatus.success,
   query: query,
   groups: [
-    SourceResultGroup(sourceId: 'src', sourceName: 'src', items: items),
+    SourceResultGroup(sourceId: SourceId('src'), sourceName: 'src', items: items),
   ],
 );
 
@@ -87,13 +88,13 @@ void main() {
         query: 'one piece',
         groups: [
           SourceResultGroup(
-            sourceId: 'fast',
+            sourceId: SourceId('fast'),
             sourceName: 'fast',
             items: [_item('One Piece Film: Red')], // prefix (80)
             arrivalIndex: 0,
           ),
           SourceResultGroup(
-            sourceId: 'slow',
+            sourceId: SourceId('slow'),
             sourceName: 'slow',
             items: [_item('One Piece')], // exact (100), arrived later
             arrivalIndex: 1,

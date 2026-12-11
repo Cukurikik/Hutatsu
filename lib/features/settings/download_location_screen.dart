@@ -9,6 +9,7 @@ import '../../core/theme/app_text.dart';
 import '../../l10n/l10n.dart';
 import '../../core/ui/settings_widgets.dart';
 import '../../core/ui/settings_search_target.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// A clear, human folder name derived from a SAF directory tree URI — the
 /// SAME uri downloads are written into — so the label can never misname the
@@ -122,7 +123,7 @@ class _DownloadLocationScreenState extends State<DownloadLocationScreen> {
                           )
                         : null,
                     onTap: () async {
-                      await sl<DownloadPrefs>().setLocation(v.path, v.label);
+                      await sl<DownloadPrefs>().setLocation(ResourceUri(v.path), v.label);
                       if (mounted) setState(() {});
                     },
                   ),
@@ -141,7 +142,7 @@ class _DownloadLocationScreenState extends State<DownloadLocationScreen> {
                     );
                     if (uri == null) return; // canceled
                     await sl<DownloadPrefs>().setLocation(
-                      uri.toString(),
+                      ResourceUri(uri.toString()),
                       folderLabelFromUri(uri),
                     );
                     if (mounted) setState(() {});

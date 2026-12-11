@@ -7,7 +7,7 @@ part of 'video_source.dart';
 // **************************************************************************
 
 Subtitle _$SubtitleFromJson(Map<String, dynamic> json) => Subtitle(
-  url: json['url'] as String,
+  url: json['url'] as WebUrl,
   lang: json['lang'] as String,
   label: json['label'] as String?,
   format: json['format'] as String?,
@@ -25,7 +25,7 @@ Map<String, dynamic> _$SubtitleToJson(Subtitle instance) => <String, dynamic>{
 };
 
 VideoSource _$VideoSourceFromJson(Map<String, dynamic> json) => VideoSource(
-  url: json['url'] as String,
+  url: json['url'] as WebUrl,
   quality: json['quality'] as String?,
   label: json['label'] as String?,
   container:

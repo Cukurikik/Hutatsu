@@ -11,23 +11,24 @@ import 'package:hutatsu/features/search/browse_sources_screen.dart';
 import 'package:hutatsu/features/sources/providers_hub_screen.dart';
 
 import '../../support/picker_deps.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Writes a repo manifest entry + an enabled registry entry directly into the
 /// Hive boxes [ProviderRegistry]/[ProviderReposRegistry] read from — same
 /// technique as `reading_source_buckets_test.dart`, the establshed way to put
 /// a non-anime-typed row into `categorizedSources().movies` without the full
 /// CloudStream plugin machinery.
-Future<void> _seedJsSource({required String id, required String type}) async {
+Future<void> _seedJsSource({required EntityId id, required String type}) async {
   const repoUrl = 'https://example.com/repo/index.json';
   final reposBox = Hive.box<Map>(ProviderReposRegistry.boxName);
   final repo = ProviderRepo(
-    url: repoUrl,
+    url: WebUrl(repoUrl),
     name: 'Test Repo',
     description: '',
     lastSyncedAt: DateTime.now(),
     sources: [
       RepoSource(
-        id: id,
+        id: EntityId(id),
         name: id,
         version: '1.0.0',
         type: type,
@@ -41,11 +42,11 @@ Future<void> _seedJsSource({required String id, required String type}) async {
   final regBox = Hive.box<Map>(ProviderRegistry.boxName);
   final entry = ProviderRegistryEntry(
     name: id,
-    url: '$repoUrl/$id.js',
-    originRepoUrl: repoUrl,
+    url: WebUrl('$repoUrl/$id.js'),
+    originRepoUrl: RepoUrl(repoUrl),
     displayName: id,
   );
-  await regBox.put(ProviderRegistry.providerKey(repoUrl, id), entry.toJson());
+  await regBox.put(ProviderRegistry.providerKey(RepoUrl(repoUrl), SourceId(id)), entry.toJson());
 }
 
 void main() {
@@ -55,10 +56,10 @@ void main() {
     dir = await Directory.systemTemp.createTemp('browse_sources_screen');
     Hive.init(dir.path);
     await registerPickerDeps(
-      aniyomi: [aniSource(id: 1, name: 'HiAnime')],
-      mihon: [mihonSource(id: 1, name: 'MangaDex')],
+      aniyomi: [aniSource(id: EntityNumericId(1), name: 'HiAnime')],
+      mihon: [mihonSource(id: EntityNumericId(1), name: 'MangaDex')],
     );
-    await _seedJsSource(id: 'js:movie', type: 'movie');
+    await _seedJsSource(id: EntityId('js:movie'), type: 'movie');
   });
 
   tearDown(() async {

@@ -1,5 +1,6 @@
 import 'package:hive/hive.dart';
 import 'package:hutatsu/core/hive/safe_box.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Persists the user's manual "this show = that tracker entry" corrections
 /// (the match-fixer), keyed by `sourceId|showUrl`. The value maps each
@@ -16,7 +17,7 @@ class TrackerBindingStore {
 
   Box get _box => Hive.box(boxName);
 
-  static String keyOf(String sourceId, String showUrl) => '$sourceId|$showUrl';
+  static String keyOf(SourceId sourceId, ShowUrl showUrl) => '$sourceId|$showUrl';
 
   /// The pinned `{trackerName: id}` map for a show, or empty when none set.
   Map<String, String> get(String key) {
@@ -30,7 +31,7 @@ class TrackerBindingStore {
   }
 
   /// Pin [trackerName] → [id] for a show, merged with any existing pins.
-  Future<void> set(String key, String trackerName, String id) async {
+  Future<void> set(String key, String trackerName, EntityId id) async {
     final next = Map<String, String>.from(get(key));
     next[trackerName] = id;
     await _box.put(key, next);

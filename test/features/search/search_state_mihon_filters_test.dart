@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/aniyomi/aniyomi_filters.dart';
 import 'package:hutatsu/core/mihon/mihon_filters.dart';
 import 'package:hutatsu/features/search/bloc/search_state.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 void main() {
   group('SearchState.mihonFiltersBySource', () {
@@ -55,20 +56,20 @@ void main() {
         aniFiltersBySource: {'mihon:1': 'WRONG_MAP'},
         mihonFiltersBySource: {'mihon:1': '["right"]'},
       );
-      expect(state.filterSelectionFor('mihon:1'), '["right"]');
+      expect(state.filterSelectionFor(SourceId('mihon:1')), '["right"]');
     });
 
     test('an ani: id reads aniFiltersBySource', () {
       final state = SearchState().copyWith(
         aniFiltersBySource: {'ani:1': '["a"]'},
       );
-      expect(state.filterSelectionFor('ani:1'), '["a"]');
+      expect(state.filterSelectionFor(SourceId('ani:1')), '["a"]');
     });
 
     test('an id with no stored selection returns null', () {
       final state = SearchState();
-      expect(state.filterSelectionFor('mihon:missing'), isNull);
-      expect(state.filterSelectionFor('ani:missing'), isNull);
+      expect(state.filterSelectionFor(SourceId('mihon:missing')), isNull);
+      expect(state.filterSelectionFor(SourceId('ani:missing')), isNull);
     });
   });
 
@@ -80,7 +81,7 @@ void main() {
         mihonFiltersBySource: {'mihon:1': json},
       );
 
-      final stored = state.filterSelectionFor('mihon:1');
+      final stored = state.filterSelectionFor(SourceId('mihon:1'));
       final parsed = MihonFilters.parse(stored!);
 
       expect(parsed, hasLength(1));
@@ -97,7 +98,7 @@ void main() {
           aniFiltersBySource: {'ani:1': json},
         );
 
-        final stored = state.filterSelectionFor('ani:1');
+        final stored = state.filterSelectionFor(SourceId('ani:1'));
         final parsed = AniyomiFilters.parse(stored!);
 
         expect(parsed, hasLength(1));

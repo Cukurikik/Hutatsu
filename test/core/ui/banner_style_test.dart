@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
 import 'package:hutatsu/core/ui/banner_style.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 void main() {
   late Directory tmp;
@@ -58,8 +59,8 @@ void main() {
 
     test('an unknown id is refused, not written', () async {
       await BannerStyle.select(BannerStyle.panelsId);
-      await BannerStyle.select('moon'); // a style that was cut before shipping
-      await BannerStyle.select('nonsense');
+      await BannerStyle.select(EntityId('moon')); // a style that was cut before shipping
+      await BannerStyle.select(EntityId('nonsense'));
       expect(BannerStyle.selectedId, BannerStyle.panelsId);
       expect(BannerStyle.current.value, BannerStyle.panelsId);
     });

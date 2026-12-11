@@ -17,6 +17,7 @@ import 'package:hutatsu/core/zmode/zmode_prefs.dart';
 import 'package:hutatsu/features/home/home_catalogue_prefs.dart';
 import 'package:hutatsu/features/home/metadata_switch_sheet.dart';
 import 'package:zangetsu_source_bridge/stremio.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 const _manifest = {
   'id': 'org.test.addon',
@@ -112,7 +113,7 @@ void main() {
     test(
       'Stremio overrides reading mode without erasing its source choice',
       () async {
-        await HomeCataloguePrefs.setSourceIdFor(ContentMode.manga, 'mihan-a');
+        await HomeCataloguePrefs.setSourceIdFor(ContentMode.manga, EntityId('mihan-a'));
         await HomeCataloguePrefs.setCatalogue(
           ContentMode.anime,
           HomeCatalogueKind.stremio,
@@ -129,7 +130,7 @@ void main() {
     );
 
     test('switching back does not erase saved source ids', () async {
-      await HomeCataloguePrefs.setSourceIdFor(ContentMode.anime, 'source-a');
+      await HomeCataloguePrefs.setSourceIdFor(ContentMode.anime, EntityId('source-a'));
       await HomeCataloguePrefs.setCatalogue(
         ContentMode.anime,
         HomeCatalogueKind.stremio,
@@ -148,7 +149,7 @@ void main() {
         ContentMode.anime,
         HomeCatalogueKind.stremio,
       );
-      await HomeCataloguePrefs.setSourceIdFor(ContentMode.anime, 'source-a');
+      await HomeCataloguePrefs.setSourceIdFor(ContentMode.anime, EntityId('source-a'));
 
       expect(HomeCataloguePrefs.catalogueKind, HomeCatalogueKind.source);
       expect(HomeCataloguePrefs.stremioSelected, isFalse);
@@ -162,7 +163,7 @@ void main() {
         HomeCatalogueKind.source,
       );
       expect(HomeCataloguePrefs.revision.value, before + 1);
-      await HomeCataloguePrefs.setSourceIdFor(ContentMode.anime, 'source-a');
+      await HomeCataloguePrefs.setSourceIdFor(ContentMode.anime, EntityId('source-a'));
       expect(HomeCataloguePrefs.revision.value, before + 2);
     });
   });
@@ -178,7 +179,7 @@ void main() {
         ),
         secrets: _FakeSecrets(),
       );
-      await manager.install('https://addon.example/addon');
+      await manager.install(WebUrl('https://addon.example/addon'));
       sl.registerSingleton<StremioManager>(manager);
 
       await ZModePrefs.init();

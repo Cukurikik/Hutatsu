@@ -6,6 +6,7 @@ import 'package:hutatsu/core/lnreader/lnreader_extension_service.dart';
 import 'package:hutatsu/core/lnreader/lnreader_manager.dart';
 import 'package:hutatsu/core/profiles/profile_scope.dart';
 import 'package:hutatsu/core/profiles/profile_sources.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// LNReader per profile: the plugin JS is stored once, each profile owns its
 /// own list, and the plugin is only deleted with its last owner.
@@ -19,14 +20,14 @@ module.exports.default = {
 };
 ''';
 
-LnReaderPluginMeta _meta(String id) => LnReaderPluginMeta(
-  id: id,
+LnReaderPluginMeta _meta(EntityId id) => LnReaderPluginMeta(
+  id: EntityId(id),
   name: 'Plugin $id',
   site: 'https://$id.test/',
   lang: 'en',
   version: '1.0.0',
-  url: 'https://cdn.test/$id.js',
-  iconUrl: '',
+  url: WebUrl('https://cdn.test/$id.js'),
+  iconUrl: ImageUrl(''),
 );
 
 void main() {
@@ -62,19 +63,19 @@ void main() {
   test(
     'a plugin installed before profiles belongs to the main profile',
     () async {
-      await manager.service.install(_meta('a')); // as an old install would be
+      await manager.service.install(_meta(EntityId('a'))); // as an old install would be
       expect(ids(), ['a']);
-      active = 'p2'; // on primary by default
+      active = ProfileId('p2'); // on primary by default
       expect(ids(), ['a']);
     },
   );
 
   test('a profile with its own list sees only what it installs', () async {
-    await sources.setUsesPrimary('p2', false);
-    await manager.service.install(_meta('old'));
-    active = 'p2';
+    await sources.setUsesPrimary(ProfileId('p2'), false);
+    await manager.service.install(_meta(EntityId('old')));
+    active = ProfileId('p2');
     expect(ids(), isEmpty);
-    await manager.install(_meta('new'));
+    await manager.install(_meta(EntityId('new')));
     expect(ids(), ['new']);
     expect(manager.installedSources.map((s) => s.id), ['lnr:new']);
     active = kDefaultProfileId;
@@ -84,36 +85,36 @@ void main() {
   });
 
   test('installing what another profile has needs no download', () async {
-    await manager.install(_meta('a')); // main profile
-    await sources.setUsesPrimary('p2', false);
-    active = 'p2';
-    await manager.install(_meta('a')); // already on the device
+    await manager.install(_meta(EntityId('a'))); // main profile
+    await sources.setUsesPrimary(ProfileId('p2'), false);
+    active = ProfileId('p2');
+    await manager.install(_meta(EntityId('a'))); // already on the device
     expect(ids(), ['a']);
   });
 
   test('the plugin goes only with its last owner', () async {
-    await manager.install(_meta('a'));
-    await sources.setUsesPrimary('p2', false);
-    active = 'p2';
-    await manager.install(_meta('a'));
-    await manager.uninstall('a'); // p2 leaves
+    await manager.install(_meta(EntityId('a')));
+    await sources.setUsesPrimary(ProfileId('p2'), false);
+    active = ProfileId('p2');
+    await manager.install(_meta(EntityId('a')));
+    await manager.uninstall(PluginId('a')); // p2 leaves
     expect(ids(), isEmpty);
-    expect(manager.metaFor('a'), isNotNull, reason: 'still on the device');
+    expect(manager.metaFor(PluginId('a')), isNotNull, reason: 'still on the device');
     active = kDefaultProfileId;
     expect(ids(), ['a']);
-    await manager.uninstall('a'); // last owner
-    expect(manager.metaFor('a'), isNull);
+    await manager.uninstall(PluginId('a')); // last owner
+    expect(manager.metaFor(PluginId('a')), isNull);
   });
 
   test('a profile on the main list cannot install or remove', () async {
-    await manager.install(_meta('a'));
-    active = 'p3'; // uses primary
+    await manager.install(_meta(EntityId('a')));
+    active = ProfileId('p3'); // uses primary
     expect(
-      () => manager.install(_meta('b')),
+      () => manager.install(_meta(EntityId('b'))),
       throwsA(isA<SourcesLockedException>()),
     );
     expect(
-      () => manager.uninstall('a'),
+      () => manager.uninstall(PluginId('a')),
       throwsA(isA<SourcesLockedException>()),
     );
     active = kDefaultProfileId;

@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/zmode/metadata_filters.dart';
 import 'package:hutatsu/core/zmode/zmode_ids.dart';
 import 'package:hutatsu/features/search/meta_filter_options.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Builds the filter rows for [kind] and [filters] inside a real context.
 Future<List<MetaFilterGroup>> _groups(
@@ -35,60 +36,60 @@ void main() {
     const none = MetaFilters();
 
     test('a genre toggles on and off and keeps the others', () {
-      final one = metaFilterToggled(none, 'genres', 'Action')!;
+      final one = metaFilterToggled(none, 'genres', EntityId('Action'))!;
       expect(one.genres, ['Action']);
-      final two = metaFilterToggled(one, 'genres', 'Comedy')!;
+      final two = metaFilterToggled(one, 'genres', EntityId('Comedy'))!;
       expect(two.genres, ['Action', 'Comedy']);
-      expect(metaFilterToggled(two, 'genres', 'Action')!.genres, ['Comedy']);
+      expect(metaFilterToggled(two, 'genres', EntityId('Action'))!.genres, ['Comedy']);
     });
 
     test('sort always stays on its pick', () {
-      final score = metaFilterToggled(none, 'sort', 'score')!;
+      final score = metaFilterToggled(none, 'sort', EntityId('score'))!;
       expect(score.sort, MetaSort.score);
-      expect(metaFilterToggled(score, 'sort', 'score')!.sort, MetaSort.score);
+      expect(metaFilterToggled(score, 'sort', EntityId('score'))!.sort, MetaSort.score);
     });
 
     test('format, status and season go back to Any on a second pick', () {
-      final movie = metaFilterToggled(none, 'format', 'movie')!;
+      final movie = metaFilterToggled(none, 'format', EntityId('movie'))!;
       expect(movie.format, MetaFormat.movie);
-      expect(metaFilterToggled(movie, 'format', 'movie')!.format, isNull);
-      expect(metaFilterToggled(movie, 'format', 'tv')!.format, MetaFormat.tv);
+      expect(metaFilterToggled(movie, 'format', EntityId('movie'))!.format, isNull);
+      expect(metaFilterToggled(movie, 'format', EntityId('tv'))!.format, MetaFormat.tv);
 
-      final airing = metaFilterToggled(none, 'status', 'releasing')!;
+      final airing = metaFilterToggled(none, 'status', EntityId('releasing'))!;
       expect(airing.status, MetaStatus.releasing);
-      expect(metaFilterToggled(airing, 'status', 'releasing')!.status, isNull);
+      expect(metaFilterToggled(airing, 'status', EntityId('releasing'))!.status, isNull);
 
-      final fall = metaFilterToggled(none, 'season', 'fall')!;
+      final fall = metaFilterToggled(none, 'season', EntityId('fall'))!;
       expect(fall.season, MetaSeason.fall);
-      expect(metaFilterToggled(fall, 'season', 'fall')!.season, isNull);
+      expect(metaFilterToggled(fall, 'season', EntityId('fall'))!.season, isNull);
     });
 
     test('year and score parse numbers and toggle back to Any', () {
-      final year = metaFilterToggled(none, 'year', '2020')!;
+      final year = metaFilterToggled(none, 'year', EntityId('2020'))!;
       expect(year.year, 2020);
-      expect(metaFilterToggled(year, 'year', '2020')!.year, isNull);
+      expect(metaFilterToggled(year, 'year', EntityId('2020'))!.year, isNull);
 
-      final score = metaFilterToggled(none, 'score', '70')!;
+      final score = metaFilterToggled(none, 'score', EntityId('70'))!;
       expect(score.minScore, 70);
-      expect(metaFilterToggled(score, 'score', '70')!.minScore, isNull);
+      expect(metaFilterToggled(score, 'score', EntityId('70'))!.minScore, isNull);
     });
 
     test('other picks are left alone', () {
       const start = MetaFilters(genres: ['Drama'], year: 2019, adult: true);
-      final next = metaFilterToggled(start, 'format', 'tv')!;
+      final next = metaFilterToggled(start, 'format', EntityId('tv'))!;
       expect(next.genres, ['Drama']);
       expect(next.year, 2019);
       expect(next.adult, isTrue);
     });
 
     test('an unknown group or choice gives null', () {
-      expect(metaFilterToggled(none, 'colour', 'red'), isNull);
-      expect(metaFilterToggled(none, 'sort', 'loudest'), isNull);
-      expect(metaFilterToggled(none, 'format', 'vinyl'), isNull);
-      expect(metaFilterToggled(none, 'status', 'paused'), isNull);
-      expect(metaFilterToggled(none, 'season', 'monsoon'), isNull);
-      expect(metaFilterToggled(none, 'year', 'last'), isNull);
-      expect(metaFilterToggled(none, 'score', 'high'), isNull);
+      expect(metaFilterToggled(none, 'colour', EntityId('red')), isNull);
+      expect(metaFilterToggled(none, 'sort', EntityId('loudest')), isNull);
+      expect(metaFilterToggled(none, 'format', EntityId('vinyl')), isNull);
+      expect(metaFilterToggled(none, 'status', EntityId('paused')), isNull);
+      expect(metaFilterToggled(none, 'season', EntityId('monsoon')), isNull);
+      expect(metaFilterToggled(none, 'year', EntityId('last')), isNull);
+      expect(metaFilterToggled(none, 'score', EntityId('high')), isNull);
     });
   });
 

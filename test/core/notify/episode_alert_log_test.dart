@@ -9,6 +9,7 @@ import 'package:hutatsu/core/notify/episode_alert_log.dart';
 import 'package:hutatsu/core/notify/subscription_checker.dart';
 import 'package:hutatsu/core/notify/subscription_store.dart';
 import 'package:hutatsu/core/repository/catalogue_repository.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// New-episode alerts are also kept in the Notifications list, until the user
 /// deletes them.
@@ -17,12 +18,12 @@ class _Repo implements CatalogueRepository {
   final int count;
   @override
   Future<List<Episode>> episodes(
-    String url, {
+    WebUrl url, {
     String category = 'sub',
-    String? sourceId,
+    SourceId? sourceId,
   }) async => [
     for (var i = 0; i < count; i++)
-      Episode(id: '$i', number: i + 1, title: 'Ep $i', url: '$url/$i'),
+      Episode(id: EntityId('$i'), number: i + 1, title: 'Ep $i', url: WebUrl('$url/$i')),
   ];
   @override
   noSuchMethod(Invocation i) => super.noSuchMethod(i);
@@ -49,14 +50,14 @@ void main() {
     await dir.delete(recursive: true);
   });
 
-  Future<void> record({int number = 12, String url = 'https://s.test/1'}) =>
+  Future<void> record({int number = 12, WebUrl url = const WebUrl('https://s.test/1')}) =>
       log.record(
-        sourceId: 'ani:1',
-        url: url,
+        sourceId: SourceId('ani:1'),
+        url: WebUrl(url),
         title: 'A Show',
         number: number,
         mode: ContentMode.anime,
-        cover: 'https://s.test/c.jpg',
+        cover: ImageUrl('https://s.test/c.jpg'),
         coverHeaders: const {'Referer': 'https://s.test'},
       );
 
@@ -100,8 +101,8 @@ void main() {
 
   test('a chapter says chapter', () async {
     await log.record(
-      sourceId: 'mihon:9',
-      url: 'https://m.test/1',
+      sourceId: SourceId('mihon:9'),
+      url: WebUrl('https://m.test/1'),
       title: 'A Manga',
       number: 40,
       mode: ContentMode.manga,
@@ -112,25 +113,25 @@ void main() {
 
   test('a very long show url still records and can be deleted', () async {
     final url = 'https://s.test/?data=${'x' * 600}';
-    await record(url: url);
+    await record(url: WebUrl(url));
     final a = store.all().single;
     await store.remove(a.id);
-    await record(url: url);
+    await record(url: WebUrl(url));
     expect(store.all(), isEmpty);
   });
 
   test('the model round-trips the alert fields and keeps plain news plain', () {
-    const news = Announcement(id: 'n', title: 'News', body: 'b');
+    const news = Announcement(id: EntityId('n'), title: 'News', body: 'b');
     expect(Announcement.fromMap(news.toMap()).isEpisodeAlert, isFalse);
     expect(news.toMap().containsKey('sourceId'), isFalse);
     final alert = Announcement.fromMap(
       const Announcement(
-        id: 'e',
+        id: EntityId('e'),
         title: 'T',
         body: 'b',
         type: 'episode',
-        sourceId: 'ani:1',
-        showUrl: 'u',
+        sourceId: SourceId('ani:1'),
+        showUrl: ShowUrl('u'),
         mode: 'novel',
         imageHeaders: {'a': 'b'},
       ).toMap(),
@@ -143,10 +144,10 @@ void main() {
   test('the checker records the alert when a show gains an episode', () async {
     await subs.add(
       const Subscription(
-        sourceId: 'ani:1',
-        url: 'https://s.test/1',
+        sourceId: SourceId('ani:1'),
+        url: WebUrl('https://s.test/1'),
         title: 'A Show',
-        cover: 'https://s.test/c.jpg',
+        cover: ImageUrl('https://s.test/c.jpg'),
         lastCount: 5,
       ),
     );
@@ -158,8 +159,8 @@ void main() {
   test('the first check after subscribing records nothing', () async {
     await subs.add(
       const Subscription(
-        sourceId: 'ani:1',
-        url: 'https://s.test/1',
+        sourceId: SourceId('ani:1'),
+        url: WebUrl('https://s.test/1'),
         title: 'A Show',
       ),
     );
@@ -171,10 +172,10 @@ void main() {
     test('are recorded with the subscription\'s cover and mode', () async {
       await subs.add(
         const Subscription(
-          sourceId: 'cs:Pahe',
-          url: 'https://p.test/1',
+          sourceId: SourceId('cs:Pahe'),
+          url: WebUrl('https://p.test/1'),
           title: 'CS Show',
-          cover: 'https://p.test/c.jpg',
+          cover: ImageUrl('https://p.test/c.jpg'),
         ),
       );
       await log.recordFromJson(

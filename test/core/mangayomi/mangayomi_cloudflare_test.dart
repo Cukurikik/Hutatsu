@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/mangayomi/mangayomi_manager.dart';
 import 'package:hutatsu/core/mangayomi/mangayomi_provider.dart';
 import 'package:zangetsu_source_bridge/zangetsu_source_bridge.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 class _FakeManager extends MangayomiManager {
   _FakeManager(this.worker)
@@ -14,7 +15,7 @@ class _FakeManager extends MangayomiManager {
 
   @override
   Future<T> run<T>(
-    String sourceId,
+    SourceId sourceId,
     Future<T> Function(MangayomiRuntimeWorker worker) operation,
   ) => operation(worker);
 }
@@ -104,8 +105,8 @@ void main() {
         installed: InstalledMangayomiSource(source, File('unused.js')),
       );
 
-      final videos = await provider.getVideoSources('/episode');
-      final pages = await provider.getPages('/chapter');
+      final videos = await provider.getVideoSources(EpisodeUrl('/episode'));
+      final pages = await provider.getPages(ChapterUrl('/chapter'));
 
       expect(cookieLookups, 2); // one video host and one page host
       for (final video in videos) {
@@ -138,8 +139,8 @@ void main() {
       installed: InstalledMangayomiSource(source, File('unused.js')),
     );
 
-    final videos = await provider.getVideoSources('/episode');
-    final pages = await provider.getPages('/chapter');
+    final videos = await provider.getVideoSources(EpisodeUrl('/episode'));
+    final pages = await provider.getPages(ChapterUrl('/chapter'));
     expect(videos.first.headers, containsPair('user-agent', 'Extension UA'));
     expect(videos.last.headers, isNull);
     expect(pages.first.headers, containsPair('cookie', 'session=source'));
@@ -154,8 +155,8 @@ void main() {
       installed: InstalledMangayomiSource(source, File('unused.js')),
     );
 
-    final videos = await provider.getVideoSources('/episode');
-    final pages = await provider.getPages('/chapter');
+    final videos = await provider.getVideoSources(EpisodeUrl('/episode'));
+    final pages = await provider.getPages(ChapterUrl('/chapter'));
     expect(videos.first.headers, containsPair('user-agent', 'Extension UA'));
     expect(videos.first.headers, isNot(contains('Cookie')));
     expect(pages.first.headers, containsPair('cookie', 'session=source'));

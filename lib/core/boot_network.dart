@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// One-shot boot connectivity probe. Cold start awaits cloud work serially
 /// (Supabase init, profile merge, library sync, lock-status RPC), and on a
@@ -10,7 +11,7 @@ import 'dart:io';
 /// cache fallback). Any failure means offline — skipping cloud work when the
 /// network is merely strange only delays a sync that retries anyway.
 Future<bool> probeBootOffline({
-  required String host,
+  required HostName host,
   Duration timeout = const Duration(seconds: 2),
 }) async {
   if (host.isEmpty) return false;

@@ -7,6 +7,7 @@ import 'package:local_auth/local_auth.dart';
 import 'package:hutatsu/core/profiles/profile_lock_remote.dart';
 import 'package:hutatsu/core/profiles/synced_profile_lock_store.dart';
 import 'package:hutatsu/core/profiles/profile_lock_store.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 class _Storage extends FlutterSecureStorage {
   final values = <String, String>{};
@@ -102,7 +103,7 @@ class _Remote implements ProfileLockRemote {
   @override
   Future<Map<String, dynamic>> request(
     String action, {
-    String? profileId,
+    ProfileId? profileId,
     String? pin,
     String? newPin,
     String? secret,
@@ -172,10 +173,10 @@ void main() {
 
   test('verification reports when the server removed an open lock', () async {
     final locks = create();
-    expect(await locks.isLocked('private'), isTrue);
+    expect(await locks.isLocked(ProfileId('private')), isTrue);
     remote.locked = false;
     await expectLater(
-      locks.verify('private', '0000'),
+      locks.verify(ProfileId('private'), '0000'),
       throwsA(
         isA<ProfileLockException>().having(
           (error) => error.code,
@@ -190,15 +191,15 @@ void main() {
     'repeat unlock makes one request and reuses the current verifier',
     () async {
       final locks = create();
-      expect(await locks.isLocked('private'), isTrue);
+      expect(await locks.isLocked(ProfileId('private')), isTrue);
       remote.actions.clear();
-      expect(await locks.verify('private', '1234'), isTrue);
+      expect(await locks.verify(ProfileId('private'), '1234'), isTrue);
       expect(remote.actions, ['unlock']);
 
       const key = 'synced_profile_offline_pin_account-a_private';
       final saved = storage.values[key];
       remote.actions.clear();
-      expect(await locks.verify('private', '1234'), isTrue);
+      expect(await locks.verify(ProfileId('private'), '1234'), isTrue);
       expect(remote.actions, ['unlock']);
       final original = jsonDecode(saved!) as Map<String, dynamic>;
       final reused = jsonDecode(storage.values[key]!) as Map<String, dynamic>;
@@ -210,15 +211,15 @@ void main() {
 
   test('a verified PIN unlocks cached data offline after restart', () async {
     final locks = create();
-    expect(await locks.verify('private', '1234'), isTrue);
+    expect(await locks.verify(ProfileId('private'), '1234'), isTrue);
     remote.offline = true;
     final restarted = create();
-    expect(await restarted.isLocked('private'), isTrue);
-    expect(await restarted.pinLength('private'), 4);
-    expect(await restarted.verify('private', '0000'), isFalse);
-    expect(restarted.isUnlocked('private'), isFalse);
-    expect(await restarted.verify('private', '1234'), isTrue);
-    expect(restarted.isUnlocked('private'), isTrue);
+    expect(await restarted.isLocked(ProfileId('private')), isTrue);
+    expect(await restarted.pinLength(ProfileId('private')), 4);
+    expect(await restarted.verify(ProfileId('private'), '0000'), isFalse);
+    expect(restarted.isUnlocked(ProfileId('private')), isFalse);
+    expect(await restarted.verify(ProfileId('private'), '1234'), isTrue);
+    expect(restarted.isUnlocked(ProfileId('private')), isTrue);
     expect(restarted.grantHeaders, isEmpty);
   });
 
@@ -226,56 +227,56 @@ void main() {
     'lock badges read bulk status and fall back to cached status offline',
     () async {
       final locks = create();
-      expect(await locks.verify('private', '1234'), isTrue);
+      expect(await locks.verify(ProfileId('private'), '1234'), isTrue);
       final grants = locks.grantHeaders;
       remote.actions.clear();
-      expect(await locks.lockedProfileIds(['private', 'other']), {'private'});
+      expect(await locks.lockedProfileIds([EntityId('private'), EntityId('other')]), {'private'});
       expect(remote.actions, ['status']);
       expect(locks.grantHeaders, grants);
       remote.offline = true;
-      expect(await locks.lockedProfileIds(['private', 'other']), {'private'});
+      expect(await locks.lockedProfileIds([EntityId('private'), EntityId('other')]), {'private'});
       owner = 'account-b';
-      expect(await locks.lockedProfileIds(['private', 'other']), isEmpty);
+      expect(await locks.lockedProfileIds([EntityId('private'), EntityId('other')]), isEmpty);
     },
   );
 
   test('offline PIN approval belongs to its account and profile', () async {
-    await create().verify('private', '1234');
+    await create().verify(ProfileId('private'), '1234');
     remote.offline = true;
     owner = 'account-b';
-    expect(await create().pinLength('private'), isNull);
+    expect(await create().pinLength(ProfileId('private')), isNull);
     await expectLater(
-      create().verify('private', '1234'),
+      create().verify(ProfileId('private'), '1234'),
       throwsA(isA<ProfileLockException>()),
     );
     owner = 'account-a';
     await expectLater(
-      create().verify('another-profile', '1234'),
+      create().verify(ProfileId('another-profile'), '1234'),
       throwsA(isA<ProfileLockException>()),
     );
   });
 
   test('seeing a newer PIN version invalidates its offline verifier', () async {
     final locks = create();
-    await locks.verify('private', '1234');
+    await locks.verify(ProfileId('private'), '1234');
     remote.version++;
-    expect(await locks.isLocked('private'), isTrue);
-    expect(await locks.pinLength('private'), isNull);
+    expect(await locks.isLocked(ProfileId('private')), isTrue);
+    expect(await locks.pinLength(ProfileId('private')), isNull);
     remote.offline = true;
     await expectLater(
-      create().verify('private', '1234'),
+      create().verify(ProfileId('private'), '1234'),
       throwsA(isA<ProfileLockException>()),
     );
   });
 
   test('offline wrong-PIN attempts stay limited after restart', () async {
-    await create().verify('private', '1234');
+    await create().verify(ProfileId('private'), '1234');
     remote.offline = true;
     for (var i = 0; i < 5; i++) {
-      expect(await create().verify('private', '0000'), isFalse);
+      expect(await create().verify(ProfileId('private'), '0000'), isFalse);
     }
     await expectLater(
-      create().verify('private', '1234'),
+      create().verify(ProfileId('private'), '1234'),
       throwsA(
         isA<ProfileLockException>().having(
           (error) => error.code,
@@ -287,10 +288,10 @@ void main() {
   });
 
   test('a server denial never falls back to the saved offline PIN', () async {
-    await create().verify('private', '1234');
+    await create().verify(ProfileId('private'), '1234');
     remote.failureCode = 'sign_in_required';
     await expectLater(
-      create().verify('private', '1234'),
+      create().verify(ProfileId('private'), '1234'),
       throwsA(
         isA<ProfileLockException>().having(
           (error) => error.code,
@@ -304,7 +305,7 @@ void main() {
   test(
     'an offline unlock cannot cross an account switch during storage read',
     () async {
-      await create().verify('private', '1234');
+      await create().verify(ProfileId('private'), '1234');
       remote.offline = true;
       final locks = create();
       storage.onRead = (key) {
@@ -313,7 +314,7 @@ void main() {
         }
       };
       await expectLater(
-        locks.verify('private', '1234'),
+        locks.verify(ProfileId('private'), '1234'),
         throwsA(
           isA<ProfileLockException>().having(
             (error) => error.code,
@@ -322,7 +323,7 @@ void main() {
           ),
         ),
       );
-      expect(locks.isUnlocked('private'), isFalse);
+      expect(locks.isUnlocked(ProfileId('private')), isFalse);
       expect(locks.grantHeaders, isEmpty);
     },
   );
@@ -331,14 +332,14 @@ void main() {
     'offline PIN attempts cannot race around the local retry limit',
     () async {
       final locks = create();
-      await locks.verify('private', '1234');
+      await locks.verify(ProfileId('private'), '1234');
       remote.offline = true;
       final attempts = await Future.wait(
-        List.generate(5, (_) => locks.verify('private', '0000')),
+        List.generate(5, (_) => locks.verify(ProfileId('private'), '0000')),
       );
       expect(attempts, everyElement(isFalse));
       await expectLater(
-        locks.verify('private', '1234'),
+        locks.verify(ProfileId('private'), '1234'),
         throwsA(
           isA<ProfileLockException>().having(
             (error) => error.code,
@@ -353,29 +354,29 @@ void main() {
   test(
     'enrolled biometrics can unlock local data offline but cannot grant cloud access',
     () async {
-      await create().setBiometricEnabled('private', true, pin: '1234');
+      await create().setBiometricEnabled(ProfileId('private'), true, pin: '1234');
       remote.offline = true;
       final locks = create();
       expect(
-        await locks.authenticateBiometric('Unlock', profileId: 'private'),
+        await locks.authenticateBiometric('Unlock', profileId: ProfileId('private')),
         isTrue,
       );
-      expect(locks.isUnlocked('private'), isTrue);
+      expect(locks.isUnlocked(ProfileId('private')), isTrue);
       expect(locks.grantHeaders, isEmpty);
     },
   );
 
   test('deleting a profile removes its offline verifier', () async {
     final locks = create();
-    await locks.verify('private', '1234');
-    await locks.forgetDeletedProfile('account-a', 'private');
+    await locks.verify(ProfileId('private'), '1234');
+    await locks.forgetDeletedProfile('account-a', ProfileId('private'));
     expect(
       storage.values.keys,
       isNot(contains('synced_profile_offline_pin_account-a_private')),
     );
     remote.offline = true;
     await expectLater(
-      create().verify('private', '1234'),
+      create().verify(ProfileId('private'), '1234'),
       throwsA(isA<ProfileLockException>()),
     );
   });
@@ -384,8 +385,8 @@ void main() {
     'a newer lock observed during offline verification cancels the unlock',
     () async {
       final locks = create();
-      await locks.verify('private', '1234');
-      locks.lockEntry('private');
+      await locks.verify(ProfileId('private'), '1234');
+      locks.lockEntry(ProfileId('private'));
       remote.offline = true;
       Future<bool>? refresh;
       storage.onRead = (key) {
@@ -393,11 +394,11 @@ void main() {
           storage.onRead = null;
           remote.offline = false;
           remote.version++;
-          refresh = locks.isLocked('private');
+          refresh = locks.isLocked(ProfileId('private'));
         }
       };
       await expectLater(
-        locks.verify('private', '1234'),
+        locks.verify(ProfileId('private'), '1234'),
         throwsA(
           isA<ProfileLockException>().having(
             (error) => error.code,
@@ -407,10 +408,10 @@ void main() {
         ),
       );
       await refresh;
-      expect(locks.isUnlocked('private'), isFalse);
+      expect(locks.isUnlocked(ProfileId('private')), isFalse);
       remote.offline = true;
       await expectLater(
-        create().verify('private', '1234'),
+        create().verify(ProfileId('private'), '1234'),
         throwsA(isA<ProfileLockException>()),
       );
     },
@@ -428,12 +429,12 @@ void main() {
           isolated = true;
         },
       );
-      await locks.verify('default', '1234');
+      await locks.verify(ProfileId('default'), '1234');
       owner = null;
       remote.offline = true;
-      expect(await locks.isLocked('default'), isFalse);
+      expect(await locks.isLocked(ProfileId('default')), isFalse);
       expect(isolated, isTrue);
-      expect(locks.isUnlocked('default'), isFalse);
+      expect(locks.isUnlocked(ProfileId('default')), isFalse);
       expect(locks.grantHeaders, isEmpty);
       expect(
         storage.values.containsKey('synced_profile_status_account-a_default'),
@@ -451,26 +452,26 @@ void main() {
         throw StateError('storage unavailable');
       },
     );
-    await locks.verify('default', '1234');
+    await locks.verify(ProfileId('default'), '1234');
     owner = null;
-    await expectLater(locks.isLocked('default'), throwsA(isA<StateError>()));
+    await expectLater(locks.isLocked(ProfileId('default')), throwsA(isA<StateError>()));
   });
 
   test('changing the PIN replaces the offline verifier', () async {
     final locks = create();
-    await locks.verify('private', '1234');
-    expect(await locks.setPin('private', '567890', currentPin: '1234'), isTrue);
+    await locks.verify(ProfileId('private'), '1234');
+    expect(await locks.setPin(ProfileId('private'), '567890', currentPin: '1234'), isTrue);
     remote.offline = true;
     final restarted = create();
-    expect(await restarted.verify('private', '1234'), isFalse);
-    expect(await restarted.verify('private', '567890'), isTrue);
+    expect(await restarted.verify(ProfileId('private'), '1234'), isFalse);
+    expect(await restarted.verify(ProfileId('private'), '567890'), isTrue);
     expect(restarted.grantHeaders, isEmpty);
   });
 
   test('removing the PIN deletes its saved offline verifier', () async {
     final locks = create();
-    await locks.verify('private', '1234');
-    await locks.clear('private', pin: '1234');
+    await locks.verify(ProfileId('private'), '1234');
+    await locks.clear(ProfileId('private'), pin: '1234');
     expect(
       storage.values.keys,
       isNot(contains('synced_profile_offline_pin_account-a_private')),
@@ -478,27 +479,27 @@ void main() {
   });
 
   test('corrupt offline PIN storage denies access', () async {
-    await create().verify('private', '1234');
+    await create().verify(ProfileId('private'), '1234');
     storage.values['synced_profile_offline_pin_account-a_private'] = 'invalid';
     remote.offline = true;
     final locks = create();
     await expectLater(
-      locks.verify('private', '1234'),
+      locks.verify(ProfileId('private'), '1234'),
       throwsA(isA<FormatException>()),
     );
-    expect(locks.isUnlocked('private'), isFalse);
+    expect(locks.isUnlocked(ProfileId('private')), isFalse);
     expect(locks.grantHeaders, isEmpty);
   });
 
   test(
     'a correct online PIN repairs corrupt offline verification data',
     () async {
-      await create().verify('private', '1234');
+      await create().verify(ProfileId('private'), '1234');
       storage.values['synced_profile_offline_pin_account-a_private'] =
           'invalid';
-      expect(await create().verify('private', '1234'), isTrue);
+      expect(await create().verify(ProfileId('private'), '1234'), isTrue);
       remote.offline = true;
-      expect(await create().verify('private', '1234'), isTrue);
+      expect(await create().verify(ProfileId('private'), '1234'), isTrue);
     },
   );
 
@@ -507,7 +508,7 @@ void main() {
     () async {
       remote.locked = false;
       final locks = create();
-      await locks.isLocked('private');
+      await locks.isLocked(ProfileId('private'));
       owner = null;
       remote.offline = true;
       await expectLater(
@@ -522,7 +523,7 @@ void main() {
     () async {
       remote.locked = false;
       final locks = create();
-      await locks.isLocked('private');
+      await locks.isLocked(ProfileId('private'));
       owner = 'account-b';
       await expectLater(
         locks.requireBackupAccess(),
@@ -536,13 +537,13 @@ void main() {
     () async {
       remote.locked = false;
       final locks = create();
-      expect(await locks.isLocked('private'), isFalse);
+      expect(await locks.isLocked(ProfileId('private')), isFalse);
       remote.locked = true;
       remote.offline = true;
-      expect(await locks.isLocked('private'), isFalse);
-      expect(await create().isLocked('private'), isFalse);
+      expect(await locks.isLocked(ProfileId('private')), isFalse);
+      expect(await create().isLocked(ProfileId('private')), isFalse);
       remote.offline = false;
-      expect(await create().isLocked('private'), isTrue);
+      expect(await create().isLocked(ProfileId('private')), isTrue);
     },
   );
 
@@ -572,16 +573,16 @@ void main() {
         storage: storage,
         biometrics: bio,
       );
-      await locks.setBiometricEnabled('private', true, pin: '1234');
+      await locks.setBiometricEnabled(ProfileId('private'), true, pin: '1234');
       owner = 'account-b';
-      await locks.setBiometricEnabled('private', true, pin: '1234');
+      await locks.setBiometricEnabled(ProfileId('private'), true, pin: '1234');
       owner = 'account-a';
       bio.onPrompt = () {
         owner = 'account-b';
       };
       remote.actions.clear();
       await expectLater(
-        locks.authenticateBiometric('Unlock', profileId: 'private'),
+        locks.authenticateBiometric('Unlock', profileId: ProfileId('private')),
         throwsA(isA<ProfileLockException>()),
       );
       expect(remote.actions, isNot(contains('device_unlock')));
@@ -592,9 +593,9 @@ void main() {
     'account switch while disabling cannot delete another account token',
     () async {
       final locks = create();
-      await locks.setBiometricEnabled('private', true, pin: '1234');
+      await locks.setBiometricEnabled(ProfileId('private'), true, pin: '1234');
       owner = 'account-b';
-      await locks.setBiometricEnabled('private', true, pin: '1234');
+      await locks.setBiometricEnabled(ProfileId('private'), true, pin: '1234');
       final token = storage.values['synced_profile_device_account-b_private'];
       owner = 'account-a';
       storage.onRead = (key) {
@@ -603,7 +604,7 @@ void main() {
         }
       };
       await expectLater(
-        locks.setBiometricEnabled('private', false),
+        locks.setBiometricEnabled(ProfileId('private'), false),
         throwsA(isA<ProfileLockException>()),
       );
       expect(storage.values['synced_profile_device_account-b_private'], token);
@@ -624,7 +625,7 @@ void main() {
         biometrics: bio,
       );
       await expectLater(
-        locks.setBiometricEnabled('private', true, pin: '1234'),
+        locks.setBiometricEnabled(ProfileId('private'), true, pin: '1234'),
         throwsA(isA<ProfileLockException>()),
       );
       expect(remote.enrollments, 0);
@@ -648,21 +649,21 @@ void main() {
         biometrics: bio,
       );
       await expectLater(
-        locks.setBiometricEnabled('private', true, pin: '0000'),
+        locks.setBiometricEnabled(ProfileId('private'), true, pin: '0000'),
         throwsA(isA<ProfileLockException>()),
       );
       expect(bio.prompts, 0);
       await expectLater(
-        locks.setBiometricEnabled('private', true, pin: '1234'),
+        locks.setBiometricEnabled(ProfileId('private'), true, pin: '1234'),
         throwsA(isA<ProfileLockException>()),
       );
       expect(bio.prompts, 1);
       expect(remote.enrollments, 0);
-      expect(await locks.biometricEnabled('private'), isFalse);
+      expect(await locks.biometricEnabled(ProfileId('private')), isFalse);
       bio.accept = true;
-      await locks.setBiometricEnabled('private', true, pin: '1234');
+      await locks.setBiometricEnabled(ProfileId('private'), true, pin: '1234');
       expect(remote.enrollments, 1);
-      expect(await locks.biometricEnabled('private'), isTrue);
+      expect(await locks.biometricEnabled(ProfileId('private')), isTrue);
     },
   );
 
@@ -672,19 +673,19 @@ void main() {
       remote.locked = false;
       await ProfileLockStore(
         storage: storage,
-      ).setPin('private', 'old-password');
+      ).setPin(ProfileId('private'), 'old-password');
       final locks = create();
       await expectLater(
-        locks.verify('private', 'old-password'),
+        locks.verify(ProfileId('private'), 'old-password'),
         throwsA(isA<ProfileLockException>()),
       );
       expect(storage.values.containsKey('profile_lock_private'), isTrue);
       await expectLater(
-        locks.setPin('private', '012345', currentPin: 'wrong'),
+        locks.setPin(ProfileId('private'), '012345', currentPin: 'wrong'),
         throwsA(isA<ProfileLockException>()),
       );
       expect(
-        await locks.setPin('private', '012345', currentPin: 'old-password'),
+        await locks.setPin(ProfileId('private'), '012345', currentPin: 'old-password'),
         isTrue,
       );
     },
@@ -694,13 +695,13 @@ void main() {
     remote.locked = false;
     final locks = create();
     for (final pin in ['123', '12345', '1234567', 'abcd', '12a4']) {
-      expect(await locks.setPin('private', pin), isFalse);
+      expect(await locks.setPin(ProfileId('private'), pin), isFalse);
     }
     expect(remote.actions, isEmpty);
-    expect(await locks.setPin('private', '0123'), isTrue);
-    expect(await locks.setPin('private', '012345', currentPin: '0123'), isTrue);
+    expect(await locks.setPin(ProfileId('private'), '0123'), isTrue);
+    expect(await locks.setPin(ProfileId('private'), '012345', currentPin: '0123'), isTrue);
     await expectLater(
-      locks.recover('private', 'code', '12345'),
+      locks.recover(ProfileId('private'), 'code', '12345'),
       throwsA(isA<ProfileLockException>()),
     );
   });
@@ -734,8 +735,8 @@ void main() {
     'deleted profile metadata does not block another account backup',
     () async {
       final locks = create();
-      await locks.isLocked('private');
-      await locks.forgetDeletedProfile('account-a', 'private');
+      await locks.isLocked(ProfileId('private'));
+      await locks.forgetDeletedProfile('account-a', ProfileId('private'));
       owner = 'account-b';
       remote.locked = false;
       await locks.requireBackupAccess();
@@ -747,33 +748,33 @@ void main() {
   );
 
   test('existing local and server PINs both need verification', () async {
-    await ProfileLockStore(storage: storage).setPin('private', '1111');
+    await ProfileLockStore(storage: storage).setPin(ProfileId('private'), '1111');
     final locks = create();
-    expect(await locks.verify('private', '1234'), isFalse);
-    expect(await locks.verify('private', '1234', localPin: '1111'), isTrue);
+    expect(await locks.verify(ProfileId('private'), '1234'), isFalse);
+    expect(await locks.verify(ProfileId('private'), '1234', localPin: '1111'), isTrue);
     expect(storage.values.containsKey('profile_lock_private'), isFalse);
   });
 
   test('failed status write cannot reuse an earlier unlocked cache', () async {
     remote.locked = false;
     final locks = create();
-    expect(await locks.isLocked('private'), isFalse);
+    expect(await locks.isLocked(ProfileId('private')), isFalse);
     remote.locked = true;
     storage.failWrites = true;
-    await expectLater(locks.isLocked('private'), throwsA(isA<StateError>()));
+    await expectLater(locks.isLocked(ProfileId('private')), throwsA(isA<StateError>()));
     storage.failWrites = false;
     remote.offline = true;
     await expectLater(
-      locks.isLocked('private'),
+      locks.isLocked(ProfileId('private')),
       throwsA(isA<ProfileLockException>()),
     );
   });
 
   test('recovery cannot erase an unverified legacy PIN', () async {
-    await ProfileLockStore(storage: storage).setPin('private', '1111');
+    await ProfileLockStore(storage: storage).setPin(ProfileId('private'), '1111');
     final locks = create();
     await expectLater(
-      locks.recover('private', 'recovery', '5678'),
+      locks.recover(ProfileId('private'), 'recovery', '5678'),
       throwsA(isA<ProfileLockException>()),
     );
     expect(remote.actions, isNot(contains('recover')));
@@ -785,14 +786,14 @@ void main() {
     () async {
       remote.locked = false;
       final legacy = ProfileLockStore(storage: storage);
-      await legacy.setPin('private', '1234');
+      await legacy.setPin(ProfileId('private'), '1234');
       final locks = create();
-      expect(await locks.isLocked('private'), isTrue);
-      expect(await locks.verify('private', '0000'), isFalse);
+      expect(await locks.isLocked(ProfileId('private')), isTrue);
+      expect(await locks.verify(ProfileId('private'), '0000'), isFalse);
       expect(remote.actions, isNot(contains('set')));
-      expect(await locks.verify('private', '1234'), isTrue);
+      expect(await locks.verify(ProfileId('private'), '1234'), isTrue);
       expect(remote.actions, contains('set'));
-      expect(locks.takeRecoveryCode('private'), 'c' * 32);
+      expect(locks.takeRecoveryCode(ProfileId('private')), 'c' * 32);
       expect(storage.values.containsKey('profile_lock_private'), isFalse);
     },
   );
@@ -801,10 +802,10 @@ void main() {
     'signing out cannot expose cached locked default-profile data',
     () async {
       final locks = create();
-      await locks.isLocked('default');
+      await locks.isLocked(ProfileId('default'));
       owner = null;
       await expectLater(
-        locks.isLocked('default'),
+        locks.isLocked(ProfileId('default')),
         throwsA(isA<ProfileLockException>()),
       );
     },
@@ -815,7 +816,7 @@ void main() {
     () async {
       owner = null;
       remote.offline = true;
-      expect(await create().isLocked('default'), isFalse);
+      expect(await create().isLocked(ProfileId('default')), isFalse);
       expect(remote.actions, isEmpty);
     },
   );
@@ -824,7 +825,7 @@ void main() {
     'backup cannot export locked cached data belonging to another account',
     () async {
       final locks = create();
-      await locks.isLocked('private');
+      await locks.isLocked(ProfileId('private'));
       owner = 'account-b';
       await expectLater(
         locks.requireBackupAccess(),
@@ -835,11 +836,11 @@ void main() {
 
   test('server verification grants access only with the correct PIN', () async {
     final locks = create();
-    expect(await locks.isLocked('private'), isTrue);
-    expect(await locks.verify('private', '0000'), isFalse);
-    expect(locks.isUnlocked('private'), isFalse);
-    expect(await locks.verify('private', '1234'), isTrue);
-    expect(locks.isUnlocked('private'), isTrue);
+    expect(await locks.isLocked(ProfileId('private')), isTrue);
+    expect(await locks.verify(ProfileId('private'), '0000'), isFalse);
+    expect(locks.isUnlocked(ProfileId('private')), isFalse);
+    expect(await locks.verify(ProfileId('private'), '1234'), isTrue);
+    expect(locks.isUnlocked(ProfileId('private')), isTrue);
     expect(locks.grantHeaders['private'], 'a' * 64);
     expect(
       storage.values.values.any((value) => value.contains('1234')),
@@ -849,22 +850,22 @@ void main() {
 
   test('offline unlock grants local access without a cloud grant', () async {
     final locks = create();
-    await locks.verify('private', '1234');
-    locks.lockEntry('private');
+    await locks.verify(ProfileId('private'), '1234');
+    locks.lockEntry(ProfileId('private'));
     remote.offline = true;
-    expect(await locks.isLocked('private'), isTrue);
-    expect(await locks.verify('private', '1234'), isTrue);
-    expect(locks.isUnlocked('private'), isTrue);
+    expect(await locks.isLocked(ProfileId('private')), isTrue);
+    expect(await locks.verify(ProfileId('private'), '1234'), isTrue);
+    expect(locks.isUnlocked(ProfileId('private')), isTrue);
     expect(locks.grantHeaders, isEmpty);
   });
 
   test('only previously checked signed-in profiles can open offline', () async {
     remote.locked = false;
-    await create().isLocked('public');
+    await create().isLocked(ProfileId('public'));
     remote.offline = true;
-    expect(await create().isLocked('public'), isFalse);
+    expect(await create().isLocked(ProfileId('public')), isFalse);
     await expectLater(
-      create().isLocked('unknown'),
+      create().isLocked(ProfileId('unknown')),
       throwsA(isA<ProfileLockException>()),
     );
   });
@@ -873,21 +874,21 @@ void main() {
     'fingerprint is off on another device and needs PIN enrollment',
     () async {
       final locks = create();
-      expect(await locks.canUnlockWithBiometrics('private'), isFalse);
+      expect(await locks.canUnlockWithBiometrics(ProfileId('private')), isFalse);
       await expectLater(
-        locks.setBiometricEnabled('private', true, pin: '0000'),
+        locks.setBiometricEnabled(ProfileId('private'), true, pin: '0000'),
         throwsA(isA<ProfileLockException>()),
       );
-      expect(await locks.canUnlockWithBiometrics('private'), isFalse);
-      await locks.setBiometricEnabled('private', true, pin: '1234');
-      expect(await locks.canUnlockWithBiometrics('private'), isTrue);
+      expect(await locks.canUnlockWithBiometrics(ProfileId('private')), isFalse);
+      await locks.setBiometricEnabled(ProfileId('private'), true, pin: '1234');
+      expect(await locks.canUnlockWithBiometrics(ProfileId('private')), isTrue);
       final otherDevice = SyncedProfileLockStore(
         remote: remote,
         currentUserId: () => owner,
         storage: _Storage(),
         biometrics: _Biometrics(),
       );
-      expect(await otherDevice.canUnlockWithBiometrics('private'), isFalse);
+      expect(await otherDevice.canUnlockWithBiometrics(ProfileId('private')), isFalse);
     },
   );
 
@@ -895,12 +896,12 @@ void main() {
     'account changes clear unlocks and do not reuse fingerprint approval',
     () async {
       final locks = create();
-      await locks.verify('private', '1234');
-      await locks.setBiometricEnabled('private', true, pin: '1234');
+      await locks.verify(ProfileId('private'), '1234');
+      await locks.setBiometricEnabled(ProfileId('private'), true, pin: '1234');
       owner = 'account-b';
-      expect(locks.isUnlocked('private'), isFalse);
+      expect(locks.isUnlocked(ProfileId('private')), isFalse);
       expect(locks.grantHeaders, isEmpty);
-      expect(await locks.canUnlockWithBiometrics('private'), isFalse);
+      expect(await locks.canUnlockWithBiometrics(ProfileId('private')), isFalse);
     },
   );
 
@@ -908,12 +909,12 @@ void main() {
     'PIN version changes invalidate the old grant and device approval',
     () async {
       final locks = create();
-      await locks.verify('private', '1234');
-      await locks.setBiometricEnabled('private', true, pin: '1234');
+      await locks.verify(ProfileId('private'), '1234');
+      await locks.setBiometricEnabled(ProfileId('private'), true, pin: '1234');
       remote.version++;
-      await locks.isLocked('private');
-      expect(locks.isUnlocked('private'), isFalse);
-      expect(await locks.canUnlockWithBiometrics('private'), isFalse);
+      await locks.isLocked(ProfileId('private'));
+      expect(locks.isUnlocked(ProfileId('private')), isFalse);
+      expect(await locks.canUnlockWithBiometrics(ProfileId('private')), isFalse);
     },
   );
 
@@ -933,7 +934,7 @@ void main() {
         isOffline: () => true,
       );
       final sw = Stopwatch()..start();
-      expect(await locks.isLocked('default'), isFalse);
+      expect(await locks.isLocked(ProfileId('default')), isFalse);
       expect(sw.elapsed, lessThan(const Duration(seconds: 5)));
       expect(hanging.calls, isZero);
     },
@@ -952,7 +953,7 @@ void main() {
       );
       final sw = Stopwatch()..start();
       await expectLater(
-        locks.isLocked('default'),
+        locks.isLocked(ProfileId('default')),
         throwsA(isA<ProfileLockException>()),
       );
       expect(sw.elapsed, lessThan(const Duration(seconds: 5)));
@@ -966,7 +967,7 @@ class _HangingLockRemote implements ProfileLockRemote {
   @override
   Future<Map<String, dynamic>> request(
     String action, {
-    String? profileId,
+    ProfileId? profileId,
     String? pin,
     String? newPin,
     String? secret,

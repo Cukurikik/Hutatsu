@@ -7,11 +7,12 @@ import 'package:hutatsu/core/mode/content_mode.dart';
 import 'package:hutatsu/core/mode/content_mode_cubit.dart';
 import 'package:hutatsu/core/repository/source_repository.dart';
 import 'package:hutatsu/core/state/active_source_cubit.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Minimal [SourceRepository] stub — only [loadedSources] is used by
 /// [ContentModeCubit], the rest just isn't called from these tests.
 class _FakeSourceRepository implements SourceRepository {
-  _FakeSourceRepository(List<String> ids)
+  _FakeSourceRepository(List<EntityId> ids)
       : loadedSources = [for (final id in ids) (id: id, name: id)];
 
   @override
@@ -19,13 +20,13 @@ class _FakeSourceRepository implements SourceRepository {
   // Added with the on-demand resolver: SourceMatcher now asks whether a JS
   // provider is loaded before searching it. These fakes are already "loaded".
   @override
-  Future<bool> ensureSourceLoaded(String sourceId) async => true;
+  Future<bool> ensureSourceLoaded(SourceId sourceId) async => true;
 
   @override
-  List<({String id, String name})> get pickableSources => loadedSources;
+  List<({EntityId id, String name})> get pickableSources => loadedSources;
 
   @override
-  final List<({String id, String name})> loadedSources;
+  final List<({EntityId id, String name})> loadedSources;
 }
 
 void main() {
@@ -79,9 +80,9 @@ void main() {
     final active = ActiveSourceCubit(box: Hive.box(ActiveSourceCubit.boxName));
     final cubit = await ContentModeCubit.create(active);
 
-    active.setSource('js:animesrc');
+    active.setSource(EntityId('js:animesrc'));
     await cubit.setMode(ContentMode.manga); // stores js:animesrc under src.anime
-    active.setSource('js:mangasrc');
+    active.setSource(EntityId('js:mangasrc'));
     await cubit.setMode(ContentMode.anime); // stores js:mangasrc under src.manga
     expect(active.state, 'js:animesrc'); // anime source restored
 
@@ -95,14 +96,14 @@ void main() {
     final active = ActiveSourceCubit(box: Hive.box(ActiveSourceCubit.boxName));
     final cubit = await ContentModeCubit.create(active);
 
-    active.setSource('js:animesrc');
+    active.setSource(EntityId('js:animesrc'));
     await cubit.setMode(ContentMode.manga);
-    active.setSource('js:stale_manga_src');
+    active.setSource(EntityId('js:stale_manga_src'));
     await cubit.setMode(ContentMode.anime); // parks js:stale_manga_src under src.manga
 
     // The manga source was uninstalled since it was parked.
     sl.registerSingleton<SourceRepository>(
-      _FakeSourceRepository(['js:animesrc']),
+      _FakeSourceRepository([EntityId('js:animesrc')]),
     );
 
     await cubit.setMode(ContentMode.manga);
@@ -115,13 +116,13 @@ void main() {
     final active = ActiveSourceCubit(box: Hive.box(ActiveSourceCubit.boxName));
     final cubit = await ContentModeCubit.create(active);
 
-    active.setSource('js:animesrc');
+    active.setSource(EntityId('js:animesrc'));
     await cubit.setMode(ContentMode.manga);
-    active.setSource('js:mangasrc');
+    active.setSource(EntityId('js:mangasrc'));
     await cubit.setMode(ContentMode.anime); // parks js:mangasrc under src.manga
 
     sl.registerSingleton<SourceRepository>(
-      _FakeSourceRepository(['js:animesrc', 'js:mangasrc']),
+      _FakeSourceRepository([EntityId('js:animesrc'), EntityId('js:mangasrc')]),
     );
 
     await cubit.setMode(ContentMode.manga);
@@ -134,9 +135,9 @@ void main() {
     await ActiveSourceCubit.init();
     final active = ActiveSourceCubit(box: Hive.box(ActiveSourceCubit.boxName));
     final cubit = await ContentModeCubit.create(active);
-    active.setSource('allanime'); // an anime source is active
+    active.setSource(EntityId('allanime')); // an anime source is active
     sl.registerSingleton<SourceRepository>(
-      _FakeSourceRepository(['allanime', 'lnr:wbnovel']),
+      _FakeSourceRepository([EntityId('allanime'), EntityId('lnr:wbnovel')]),
     );
 
     await cubit.setMode(ContentMode.novel); // first time in novel — no memory
@@ -148,9 +149,9 @@ void main() {
     await ActiveSourceCubit.init();
     final active = ActiveSourceCubit(box: Hive.box(ActiveSourceCubit.boxName));
     final cubit = await ContentModeCubit.create(active);
-    active.setSource('lnr:a');
+    active.setSource(EntityId('lnr:a'));
     sl.registerSingleton<SourceRepository>(
-      _FakeSourceRepository(['lnr:a', 'lnr:b']),
+      _FakeSourceRepository([EntityId('lnr:a'), EntityId('lnr:b')]),
     );
 
     await cubit.setMode(ContentMode.novel);
@@ -163,9 +164,9 @@ void main() {
     final active = ActiveSourceCubit(box: Hive.box(ActiveSourceCubit.boxName));
     final cubit = await ContentModeCubit.create(active);
     await cubit.setMode(ContentMode.novel); // mode is novel (no repo yet → no-op)
-    active.setSource('allanime'); // simulate boot restoring an anime source
+    active.setSource(EntityId('allanime')); // simulate boot restoring an anime source
     sl.registerSingleton<SourceRepository>(
-      _FakeSourceRepository(['allanime', 'lnr:wbnovel']),
+      _FakeSourceRepository([EntityId('allanime'), EntityId('lnr:wbnovel')]),
     );
 
     cubit.ensureSourceForMode();

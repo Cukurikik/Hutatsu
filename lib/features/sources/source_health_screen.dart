@@ -17,6 +17,7 @@ import '../../core/theme/app_text.dart';
 import '../../core/tv/tv_list_focusable.dart';
 import '../../core/tv/tv_focusable.dart';
 import '../../l10n/l10n.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// "Test sources" — probes every enabled source concurrently and shows, per
 /// source, whether it's Working / Slow / Dead (with the reason). A probe asks
@@ -39,7 +40,7 @@ class SourceHealthScreen extends StatefulWidget {
 class _ProbeResult {
   _ProbeResult({required this.id, required this.name});
 
-  final String id;
+  final EntityId id;
   final String name;
   bool running = true;
   SourceOutcome? outcome;
@@ -52,7 +53,7 @@ class _ProbeResult {
   /// or episodes (a stub entry, or everything filtered out by language), and
   /// judging a whole source on that one pick is how a healthy source gets called
   /// broken.
-  List<String> topUrls = const [];
+  List<WebUrl> topUrls = const [];
 
   /// Deep check: did opening a title and listing its episodes/chapters work?
   /// Null when the deep check hasn't run (or couldn't).
@@ -176,7 +177,7 @@ class _SourceHealthScreenState extends State<SourceHealthScreen> {
       if (gen != _runGen) return; // superseded mid-probe; stop making requests
       try {
         final res = await _repo
-            .searchStatus(q, sourceId: r.id)
+            .searchStatus(q, sourceId: SourceId(r.id))
             .timeout(
               _probeTimeout,
               onTimeout: () =>
@@ -212,9 +213,9 @@ class _SourceHealthScreenState extends State<SourceHealthScreen> {
       r.outcome = outcome;
       r.responseMs = sw.elapsedMilliseconds;
       r.resultCount = count;
-      r.topUrls = topUrls;
+      r.topUrls = (topUrls).map(WebUrl.new).toList();
     });
-    if (deep && topUrls.isNotEmpty) await _deepCheck(r, topUrls, gen);
+    if (deep && topUrls.isNotEmpty) await _deepCheck(r, (topUrls).map(WebUrl.new).toList(), gen);
   }
 
   /// Opens the first search hit and lists its episodes/chapters.
@@ -225,7 +226,7 @@ class _SourceHealthScreenState extends State<SourceHealthScreen> {
   /// and resolves video links; this stops at the episode list, which is the
   /// same check for every mode (anime episodes, manga and novel chapters all
   /// come back through `episodes`).
-  Future<void> _deepCheck(_ProbeResult r, List<String> urls, int gen) async {
+  Future<void> _deepCheck(_ProbeResult r, List<WebUrl> urls, int gen) async {
     bool ok = false;
     String? note;
     var opened = false;
@@ -233,7 +234,7 @@ class _SourceHealthScreenState extends State<SourceHealthScreen> {
       if (gen != _runGen) return;
       try {
         final eps = await _repo
-            .episodes(url, sourceId: r.id)
+            .episodes(url, sourceId: SourceId(r.id))
             .timeout(_probeTimeout, onTimeout: () => const []);
         opened = true;
         if (eps.isNotEmpty) {
@@ -396,9 +397,9 @@ class _SourceHealthScreenState extends State<SourceHealthScreen> {
                             playbackFails: _health.playbackFailures(
                               _results[i].id,
                             ),
-                            onManage: canManageSource(_results[i].id)
+                            onManage: canManageSource(SourceId(_results[i].id))
                                 ? () =>
-                                      openManageSource(context, _results[i].id)
+                                      openManageSource(context, SourceId(_results[i].id))
                                 : null,
                           ),
                         ],

@@ -58,6 +58,7 @@ import 'reader_pull_chapter.dart';
 import 'manga_page_translation_settings_sheet.dart';
 import 'paper_turn_pager.dart';
 import 'manga_translation_floating_control.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Image reader for manga chapters — the paged/webtoon counterpart of
 /// [package:hutatsu/features/reader/novel_reader_screen.dart]'s text
@@ -79,11 +80,11 @@ class MangaReaderScreen extends StatefulWidget {
     this.pageFileCache,
   });
 
-  final String sourceId;
-  final String showId;
-  final String? showUrl;
+  final SourceId sourceId;
+  final ShowId showId;
+  final ShowUrl? showUrl;
   final String showTitle;
-  final String? cover;
+  final ImageUrl? cover;
   final List<Episode> chapters;
   final int startIndex;
 
@@ -97,7 +98,7 @@ class MangaReaderScreen extends StatefulWidget {
 
   /// MAL id, when known — identifies the title for tracker chapter scrobble
   /// (AniList/MAL manga list). Falls back to [showTitle] when null/unmatched.
-  final int? malId;
+  final MalId? malId;
 
   /// True when [chapters] may be a single-chapter placeholder (e.g. a
   /// Continue Reading resume, which only has the last-read chapter) that
@@ -151,7 +152,7 @@ class _MangaReaderScreenState extends State<MangaReaderScreen>
 
   bool _loading = true;
   String? _error;
-  String? _cloudflareUrl;
+  CloudflareUrl? _cloudflareUrl;
   bool _solvingCloudflare = false;
 
   /// Every page currently in the strip — which, once you read past the end of
@@ -391,7 +392,7 @@ class _MangaReaderScreenState extends State<MangaReaderScreen>
     final current = _chapter;
     try {
       final fetched = await sl<SourceRepository>().episodes(
-        widget.showId,
+        WebUrl(widget.showId),
         sourceId: widget.sourceId,
       );
       if (!mounted || fetched.length <= 1) return;
@@ -435,7 +436,7 @@ class _MangaReaderScreenState extends State<MangaReaderScreen>
       final saved = sl<ReadStore>().get(
         widget.sourceId,
         widget.showId,
-        _chapter.id,
+        ChapterId(_chapter.id),
       );
       var start = clampPageIndex(saved?.pos ?? 0, pages.length);
       // Reopening a chapter you read to the end used to drop you straight onto
@@ -473,7 +474,7 @@ class _MangaReaderScreenState extends State<MangaReaderScreen>
       setState(() {
         _error = kChapterLoadFailedMessage;
         if (widget.sourceId.startsWith('mg:')) {
-          _cloudflareUrl = error.url;
+          _cloudflareUrl = CloudflareUrl(error.url);
         }
         _loading = false;
       });
@@ -503,7 +504,7 @@ class _MangaReaderScreenState extends State<MangaReaderScreen>
     for (var attempt = 1; attempt <= _loadAttempts; attempt++) {
       try {
         final pages = await sl<SourceRepository>().pages(
-          _chapter.url,
+          ChapterUrl(_chapter.url),
           sourceId: widget.sourceId,
         );
         if (pages.isNotEmpty || attempt == _loadAttempts) return pages;
@@ -700,7 +701,7 @@ class _MangaReaderScreenState extends State<MangaReaderScreen>
     setState(() => _appending = true);
     try {
       final next = await sl<SourceRepository>().pages(
-        _chapters[after].url,
+        ChapterUrl(_chapters[after].url),
         sourceId: widget.sourceId,
       );
       if (!mounted || next.isEmpty) return;
@@ -749,7 +750,7 @@ class _MangaReaderScreenState extends State<MangaReaderScreen>
     _warmedNext = true;
     unawaited(
       sl<SourceRepository>().warmPages(
-        _chapters[next].url,
+        ChapterUrl(_chapters[next].url),
         sourceId: widget.sourceId,
       ),
     );
@@ -824,7 +825,7 @@ class _MangaReaderScreenState extends State<MangaReaderScreen>
   /// is the size the page will really draw at. Storing the full aspect and
   /// then drawing a cropped image would just move the flat band from inside
   /// the picture to underneath it.
-  Future<void> _recordShape(String url, ui.Image image, int w, int h) async {
+  Future<void> _recordShape(WebUrl url, ui.Image image, int w, int h) async {
     if (sl<ReaderPrefs>().cropBorders && !_cropChecked.contains(url)) {
       try {
         final data = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
@@ -909,7 +910,7 @@ class _MangaReaderScreenState extends State<MangaReaderScreen>
   /// [PageFileCache] resolved for it. Header-only on purpose: the point is to
   /// avoid decoding the page, so pulling the whole thing in to ask how big it
   /// is would defeat the feature it serves.
-  Future<void> _recordPageFile(File file, String url) async {
+  Future<void> _recordPageFile(File file, WebUrl url) async {
     if (_pageFile[url] == file.path && _pixelSize.containsKey(url)) return;
     ui.ImmutableBuffer? buffer;
     ui.ImageDescriptor? desc;
@@ -930,7 +931,7 @@ class _MangaReaderScreenState extends State<MangaReaderScreen>
     }
   }
 
-  Future<void> _measureFromFile(File file, String url, int index) async {
+  Future<void> _measureFromFile(File file, WebUrl url, int index) async {
     if (!mounted || _aspect.containsKey(url)) return;
     // ONLY pages below the one being read.
     //
@@ -1316,7 +1317,7 @@ class _MangaReaderScreenState extends State<MangaReaderScreen>
           final file = await _translationPageFile(target);
           if (!_isCurrentMangaTranslation(generation, chapterIndex)) break;
           final result = await _translationService.translatePage(
-            pageUrl: target.page.url,
+            pageUrl: PageUrl(target.page.url),
             filePath: file.path,
             sourceLanguage: sourceLanguage,
             targetLanguage: targetLanguage,
@@ -1798,28 +1799,28 @@ class _MangaReaderScreenState extends State<MangaReaderScreen>
     sl<ReadStore>().save(
       widget.sourceId,
       widget.showId,
-      ep.id,
+      ChapterId(ep.id),
       pos: pos,
       total: total,
     );
     sl<ReadHistory>().save(
       ReadEntry(
         sourceId: widget.sourceId,
-        showId: widget.showId,
+        showId: SourceId(widget.showId),
         // Metadata link when the title has one, so the Continue Reading
         // card reopens the metadata detail like streaming cards do —
         // otherwise it reopens whichever source page the session began on.
-        showUrl: preferredHistoryUrl(
+        showUrl: ShowUrl(preferredHistoryUrl(
           ProviderType.manga,
           malId: widget.malId,
           showId: widget.showId,
           showUrl: widget.showUrl,
-        ),
-        title: widget.showTitle,
+        )),
+        title: SourceId(widget.showTitle),
         cover: widget.cover,
-        chapterId: ep.id,
+        chapterId: SourceId(ep.id),
         chapterNumber: ep.number,
-        chapterUrl: ep.url,
+        chapterUrl: SourceId(ep.url),
         pos: pos,
         total: total,
         updatedMs: DateTime.now().millisecondsSinceEpoch,
@@ -1827,7 +1828,7 @@ class _MangaReaderScreenState extends State<MangaReaderScreen>
       ),
       flush: flush,
     );
-    if (sl<ReadStore>().finished(widget.sourceId, widget.showId, ep.id)) {
+    if (sl<ReadStore>().finished(widget.sourceId, widget.showId, ChapterId(ep.id))) {
       _maybeScrobble(ep);
     }
   }
@@ -2602,7 +2603,7 @@ class _MangaReaderScreenState extends State<MangaReaderScreen>
     );
   }
 
-  Widget _fitCroppedPage(Widget image, String url, BoxFit fit) {
+  Widget _fitCroppedPage(Widget image, WebUrl url, BoxFit fit) {
     final crop = sl<ReaderPrefs>().cropBorders ? _crop[url] : null;
     final size = _decodedSize[url];
     if (crop == null || size == null) return image;
@@ -2958,7 +2959,7 @@ class _MangaReaderScreenState extends State<MangaReaderScreen>
           final fittedPage = _fitCroppedPage(
             _withPageTranslation(
               ReaderPageImage(
-                pageUrl: page.url,
+                pageUrl: PageUrl(page.url),
                 image: _pageProvider(page, width),
                 fit: innerFit,
                 onLoaded: () => _loaded.add(index),
@@ -3181,7 +3182,7 @@ class _MangaReaderScreenState extends State<MangaReaderScreen>
   }) {
     final width = _webtoonDecodeWidth(context);
     return ReaderPageImage(
-      pageUrl: page.url,
+      pageUrl: PageUrl(page.url),
       image: _pageProvider(page, width),
       width: double.infinity,
       fit: fit ?? _verticalBoxFit(_effectiveFit(sl<ReaderPrefs>())),
@@ -3529,7 +3530,7 @@ class _MangaReaderScreenState extends State<MangaReaderScreen>
             FilledButton.icon(
               onPressed: _solvingCloudflare
                   ? null
-                  : () => unawaited(_solveMangayomiCloudflare(url)),
+                  : () => unawaited(_solveMangayomiCloudflare(WebUrl(url))),
               icon: _solvingCloudflare
                   ? const SizedBox(
                       width: 18,
@@ -3545,7 +3546,7 @@ class _MangaReaderScreenState extends State<MangaReaderScreen>
     );
   }
 
-  Future<void> _solveMangayomiCloudflare(String url) async {
+  Future<void> _solveMangayomiCloudflare(WebUrl url) async {
     setState(() => _solvingCloudflare = true);
     await MangayomiCloudflare.solve(url);
     if (!mounted) return;
@@ -3589,7 +3590,7 @@ class _MangaReaderScreenState extends State<MangaReaderScreen>
                 ),
                 if (source_actions.canOpenInBrowser(
                   widget.sourceId,
-                  _chapter.url,
+                  ChapterUrl(_chapter.url),
                 ))
                   TextButton(
                     onPressed: () => unawaited(() async {
@@ -3597,10 +3598,10 @@ class _MangaReaderScreenState extends State<MangaReaderScreen>
                       // chapter key is not always the page (resolveChapterWebUrl).
                       final url = await source_actions.resolveChapterWebUrl(
                         widget.sourceId,
-                        _chapter.url,
+                        ChapterUrl(_chapter.url),
                       );
                       await source_actions.openUrlInSourceWebView(
-                        url ?? '',
+                        WebUrl(url ?? ''),
                         title: widget.showTitle,
                       );
                     }()),
@@ -4013,7 +4014,7 @@ class _MangaReaderScreenState extends State<MangaReaderScreen>
 
   /// True for a saved page — those come back from the repository as a file
   /// path, not a URL, and CachedNetworkImage can't load one.
-  static bool _isLocal(String url) => !url.startsWith('http');
+  static bool _isLocal(WebUrl url) => !url.startsWith('http');
 
   /// Pages whose shape must be measured through their image provider.
   static bool _drawnLocally(PageImage page) =>
@@ -4063,7 +4064,7 @@ class _MangaReaderScreenState extends State<MangaReaderScreen>
         pages != null && pages.isNotEmpty && _pageIndex < pages.length;
     final canBrowse = source_actions.canOpenInBrowser(
       widget.sourceId,
-      chapter.url,
+      ChapterUrl(chapter.url),
     );
     final box = _menuButtonKey.currentContext?.findRenderObject() as RenderBox?;
     final overlay =
@@ -4130,11 +4131,11 @@ class _MangaReaderScreenState extends State<MangaReaderScreen>
     switch (picked) {
       case _ReaderMenuAction.openInWebView:
         await source_actions.openUrlInSourceWebView(
-          await source_actions.resolveChapterWebUrl(
+          WebUrl(await source_actions.resolveChapterWebUrl(
                 widget.sourceId,
-                chapter.url,
+                ChapterUrl(chapter.url),
               ) ??
-              '',
+              ''),
           title: widget.showTitle,
         );
       case _ReaderMenuAction.openInBrowser:
@@ -4164,14 +4165,14 @@ class _MangaReaderScreenState extends State<MangaReaderScreen>
   );
 
   bool get _markedRead =>
-      sl<ReadStore>().finished(widget.sourceId, widget.showId, _chapter.id);
+      sl<ReadStore>().finished(widget.sourceId, widget.showId, ChapterId(_chapter.id));
 
   Future<void> _toggleReadFromMenu() async {
     final now = !_markedRead;
     await sl<ReadStore>().setRead(
       widget.sourceId,
       widget.showId,
-      _chapter.id,
+      ChapterId(_chapter.id),
       read: now,
     );
     if (!mounted) return;
@@ -4831,7 +4832,7 @@ class _MangaReaderScreenState extends State<MangaReaderScreen>
     // plain join when it can't say (see resolveChapterWebUrl).
     final url = await source_actions.resolveChapterWebUrl(
       widget.sourceId,
-      chapter.url,
+      ChapterUrl(chapter.url),
     );
     if (url == null || url.isEmpty) return;
     if (!mounted) return;

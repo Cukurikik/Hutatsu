@@ -1,4 +1,5 @@
 import '../mode/content_mode.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 enum ChapterDownloadStatus { queued, downloading, done, failed }
 
@@ -35,17 +36,17 @@ class ChapterDownload {
 
   /// `sourceId|chapterUrl` — stable across a chapter-list refetch, which
   /// chapter ids from some sources are not.
-  final String id;
-  final String sourceId;
-  final String showId;
+  final EntityId id;
+  final SourceId sourceId;
+  final ShowId showId;
   final String showTitle;
-  final String? cover;
+  final ImageUrl? cover;
 
   /// The chapter's own image when the source has one (Mangayomi/Aniyomi
   /// previews); most manga sources and every novel leave it null.
-  final String? thumbnail;
-  final String chapterId;
-  final String chapterUrl;
+  final ImageUrl? thumbnail;
+  final ChapterId chapterId;
+  final ChapterUrl chapterUrl;
   final String chapterTitle;
 
   /// manga or novel. Drives which reader opens it and which icon it gets;
@@ -98,7 +99,7 @@ class ChapterDownload {
     return (pagesDone / pageCount).clamp(0.0, 1.0);
   }
 
-  static String idFor(String sourceId, String chapterUrl) =>
+  static String idFor(SourceId sourceId, ChapterUrl chapterUrl) =>
       '$sourceId|$chapterUrl';
 
   ChapterDownload copyWith({
@@ -162,14 +163,14 @@ class ChapterDownload {
     final id = m['id'];
     if (id is! String || id.isEmpty) return null;
     return ChapterDownload(
-      id: id,
-      sourceId: '${m['sourceId'] ?? ''}',
-      showId: '${m['showId'] ?? ''}',
+      id: EntityId(id),
+      sourceId: SourceId('${m['sourceId'] ?? ''}'),
+      showId: ShowId('${m['showId'] ?? ''}'),
       showTitle: '${m['showTitle'] ?? ''}',
-      cover: m['cover'] as String?,
-      thumbnail: m['thumbnail'] as String?,
-      chapterId: '${m['chapterId'] ?? ''}',
-      chapterUrl: '${m['chapterUrl'] ?? ''}',
+      cover: ImageUrl.fromNullable(m['cover'] as String?),
+      thumbnail: ImageUrl.fromNullable(m['thumbnail'] as String?),
+      chapterId: ChapterId('${m['chapterId'] ?? ''}'),
+      chapterUrl: ChapterUrl('${m['chapterUrl'] ?? ''}'),
       chapterTitle: '${m['chapterTitle'] ?? ''}',
       mode: ContentMode.values.firstWhere(
         (e) => e.name == m['mode'],

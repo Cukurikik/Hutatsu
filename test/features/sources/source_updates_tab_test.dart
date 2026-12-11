@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/features/sources/sources_ui.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 void main() {
   Widget host(List<SourceUpdateItem> items) => MaterialApp(
@@ -19,7 +20,7 @@ void main() {
     await tester.pumpWidget(
       host([
         SourceUpdateItem(
-          id: 'a',
+          id: EntityId('a'),
           name: 'Alpha',
           detail: 'v1 → v2',
           group: 'repo',
@@ -40,7 +41,7 @@ void main() {
     await tester.pumpWidget(
       host([
         SourceUpdateItem(
-          id: 'a',
+          id: EntityId('a'),
           name: 'Alpha',
           detail: 'v1 → v2',
           apply: () async => throw Exception('boom'),

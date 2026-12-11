@@ -11,6 +11,7 @@ import 'package:hutatsu/core/models/video_source.dart';
 import 'package:hutatsu/core/stremio/stremio_ref.dart';
 import 'package:hutatsu/core/stremio/stremio_subtitles.dart';
 import 'package:zangetsu_source_bridge/stremio.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 const _manifest = {
   'id': 'org.test.addon',
@@ -39,7 +40,7 @@ class _Server {
   Map<String, Object> manifest = _manifest;
   Completer<void>? gate;
   bool failSecond = false;
-  String subtitleUrl = 'https://subs.example/en.srt';
+  SubtitleUrl subtitleUrl = SubtitleUrl('https://subs.example/en.srt');
 
   Future<http.Response> handle(http.Request request) async {
     requests.add(request.url);
@@ -92,23 +93,23 @@ void main() {
       secrets: _FakeSecrets(),
       clock: () => DateTime(2026, 1, 1),
     );
-    first = await manager.install('https://a.example/addon');
-    second = await manager.install('https://b.example/addon');
+    first = await manager.install(WebUrl('https://a.example/addon'));
+    second = await manager.install(WebUrl('https://b.example/addon'));
   });
 
   StremioRef refFor(StremioInstallation installation) => StremioRef(
-    installationId: installation.id,
+    installationId: InstallationId(installation.id),
     type: 'series',
-    itemId: 'tt1',
-    videoId: 'tt1:1:1',
+    itemId: ItemId('tt1'),
+    videoId: VideoId('tt1:1:1'),
   );
 
   test(
     'OpenSubtitles opaque download URLs retain their SubRip format',
     () async {
       server.manifest = {..._manifest, 'id': 'org.stremio.opensubtitlesv3'};
-      server.subtitleUrl = 'https://subs.example/download/1234';
-      final opensubs = await manager.install('https://opensubs.example/addon');
+      server.subtitleUrl = SubtitleUrl('https://subs.example/download/1234');
+      final opensubs = await manager.install(WebUrl('https://opensubs.example/addon'));
       await manager.setEnabled(first.id, false);
       await manager.setEnabled(second.id, false);
       final tracks = await stremioSubtitlesFor(
@@ -126,9 +127,9 @@ void main() {
     () async {
       final ref = refFor(first);
       const source = VideoSource(
-        url: 'https://video.test/chosen',
+        url: WebUrl('https://video.test/chosen'),
         subtitles: [
-          Subtitle(url: 'https://subs.example/inline.srt', lang: 'eng'),
+          Subtitle(url: WebUrl('https://subs.example/inline.srt'), lang: 'eng'),
         ],
       );
       manager.rememberSubtitleStream(
@@ -178,7 +179,7 @@ void main() {
       };
       await manager.remove(first.id);
       await manager.remove(second.id);
-      first = await manager.install('https://c.example/addon');
+      first = await manager.install(WebUrl('https://c.example/addon'));
       final tracks = await stremioSubtitlesFor(
         manager,
         refFor(first),

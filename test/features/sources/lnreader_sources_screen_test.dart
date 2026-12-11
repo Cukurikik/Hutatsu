@@ -66,27 +66,28 @@ import 'package:hutatsu/core/lnreader/lnreader_extension_service.dart';
 import 'package:hutatsu/core/lnreader/lnreader_manager.dart';
 import 'package:hutatsu/core/lnreader/novel_lang_prefs.dart';
 import 'package:hutatsu/features/sources/lnreader_sources_screen.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 const _repoUrl = 'https://repo.test/plugins.min.json';
 
 const _catalog = <LnReaderPluginMeta>[
   LnReaderPluginMeta(
-    id: 'plugin-a',
+    id: EntityId('plugin-a'),
     name: 'Plugin A',
     site: 'https://a.test/',
     lang: 'en',
     version: '1.0.0',
-    url: 'https://cdn.test/a.js',
-    iconUrl: 'https://cdn.test/a.png',
+    url: WebUrl('https://cdn.test/a.js'),
+    iconUrl: ImageUrl('https://cdn.test/a.png'),
   ),
   LnReaderPluginMeta(
-    id: 'plugin-b',
+    id: EntityId('plugin-b'),
     name: 'Plugin B',
     site: 'https://b.test/',
     lang: 'id',
     version: '2.0.0',
-    url: 'https://cdn.test/b.js',
-    iconUrl: 'https://cdn.test/b.png',
+    url: WebUrl('https://cdn.test/b.js'),
+    iconUrl: ImageUrl('https://cdn.test/b.png'),
   ),
 ];
 
@@ -97,11 +98,11 @@ class _FakeLnrService extends LnReaderExtensionService {
   /// url -> catalog, populated per test. A url with no entry here fetches as
   /// an empty catalog (never throws) unless [errorUrls] says otherwise.
   final Map<String, List<LnReaderPluginMeta>> catalogs = {};
-  final Set<String> errorUrls = {};
+  final Set<WebUrl> errorUrls = {};
 
   @override
-  Future<List<LnReaderPluginMeta>> fetchIndex(String indexUrl) async {
-    if (errorUrls.contains(indexUrl)) throw StateError('repo unreachable');
+  Future<List<LnReaderPluginMeta>> fetchIndex(ApiUrl indexUrl) async {
+    if (errorUrls.contains(WebUrl(indexUrl))) throw StateError('repo unreachable');
     return catalogs[indexUrl] ?? const [];
   }
 
@@ -110,9 +111,9 @@ class _FakeLnrService extends LnReaderExtensionService {
   @override
   List<LnReaderPluginMeta> installed() => _installed.values.toList();
   @override
-  Future<void> uninstall(String id) async => _installed.remove(id);
+  Future<void> uninstall(EntityId id) async => _installed.remove(id);
   @override
-  String? jsFor(String id) => _installed.containsKey(id) ? '/*js*/' : null;
+  String? jsFor(EntityId id) => _installed.containsKey(id) ? '/*js*/' : null;
 }
 
 /// Spy on top of the real [LnReaderManager] — delegates to it (so state still
@@ -124,9 +125,9 @@ class _SpyLnReaderManager extends LnReaderManager {
   final List<String> uninstallCalls = [];
 
   @override
-  Future<void> uninstall(String pluginId) async {
+  Future<void> uninstall(PluginId pluginId) async {
     uninstallCalls.add(pluginId);
-    await super.uninstall(pluginId);
+    await super.uninstall(PluginId(pluginId));
   }
 }
 
@@ -197,7 +198,7 @@ void main() {
   /// Seeds the (real) repo box with [url] before the screen mounts. Run
   /// through `tester.runAsync` — see the file header for why a bare `await`
   /// on a real Hive write hangs under this file's fake-async zone.
-  Future<void> seedRepo(WidgetTester tester, String url) =>
+  Future<void> seedRepo(WidgetTester tester, WebUrl url) =>
       tester.runAsync(() => Hive.box<String>(kLnReaderReposBoxName).add(url));
 
   // Bounded pumps — never pumpAndSettle (see file header).
@@ -269,7 +270,7 @@ void main() {
     testWidgets("lists a tracked repo's catalog entries with Install",
         (tester) async {
       service.catalogs[_repoUrl] = _catalog;
-      await seedRepo(tester, _repoUrl);
+      await seedRepo(tester, WebUrl(_repoUrl));
       await loadScreen(tester);
       await tapTab(tester, 'Repositories');
 
@@ -285,7 +286,7 @@ void main() {
         'tapping Install installs the plugin, flips the row to Remove, and '
         'Remove routes back through LnReaderManager', (tester) async {
       service.catalogs[_repoUrl] = _catalog;
-      await seedRepo(tester, _repoUrl);
+      await seedRepo(tester, WebUrl(_repoUrl));
       await loadScreen(tester);
       await tapTab(tester, 'Repositories');
       expect(service.installed(), isEmpty);
@@ -312,7 +313,7 @@ void main() {
     testWidgets('a search query filters the list down to matching rows',
         (tester) async {
       service.catalogs[_repoUrl] = _catalog;
-      await seedRepo(tester, _repoUrl);
+      await seedRepo(tester, WebUrl(_repoUrl));
       await loadScreen(tester);
       await tapTab(tester, 'Repositories');
 
@@ -328,7 +329,7 @@ void main() {
     testWidgets('the language filter hides sources of unselected languages',
         (tester) async {
       service.catalogs[_repoUrl] = _catalog;
-      await seedRepo(tester, _repoUrl);
+      await seedRepo(tester, WebUrl(_repoUrl));
       await sl<NovelLangPrefs>().setEnabled({'en'}); // Indonesian off
       await loadScreen(tester);
       await tapTab(tester, 'Repositories');
@@ -339,8 +340,8 @@ void main() {
 
     testWidgets('a repo that fails to fetch shows a failure message, not a crash',
         (tester) async {
-      service.errorUrls.add(_repoUrl);
-      await seedRepo(tester, _repoUrl);
+      service.errorUrls.add(WebUrl(_repoUrl));
+      await seedRepo(tester, WebUrl(_repoUrl));
       await loadScreen(tester);
       await tapTab(tester, 'Repositories');
 
@@ -406,7 +407,7 @@ void main() {
         'from it stays installed and shows up under the Installed tab',
         (tester) async {
       service.catalogs[_repoUrl] = _catalog;
-      await seedRepo(tester, _repoUrl);
+      await seedRepo(tester, WebUrl(_repoUrl));
       await loadScreen(tester);
       await tapTab(tester, 'Repositories');
       await tester.tap(find.widgetWithText(FilledButton, 'Install').first);

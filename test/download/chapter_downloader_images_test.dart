@@ -13,6 +13,7 @@ import 'package:hutatsu/core/mode/content_mode.dart';
 import 'package:hutatsu/core/models/episode.dart';
 import 'package:hutatsu/core/models/page_content.dart';
 import 'package:hutatsu/core/repository/source_repository.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Hands back fixed HTML for every chapter — the download side only asks
 /// for one chapter, so nothing here needs to key off the URL.
@@ -24,10 +25,10 @@ class _FakeTextRepo implements SourceRepository {
   noSuchMethod(Invocation i) => super.noSuchMethod(i);
 
   @override
-  Future<bool> ensureSourceLoaded(String sourceId) async => true;
+  Future<bool> ensureSourceLoaded(SourceId sourceId) async => true;
 
   @override
-  Future<ChapterText> chapterText(String chapterUrl, {String? sourceId}) async =>
+  Future<ChapterText> chapterText(ChapterUrl chapterUrl, {SourceId? sourceId}) async =>
       ChapterText(html: html);
 }
 
@@ -85,7 +86,7 @@ void main() {
     // File.copy instead of the shared-storage platform channel, which isn't
     // mocked here — so the record's textPath actually gets set and the
     // published folder is easy to find.
-    await DownloadPrefs().setLocation('${dir.path}/drive', 'Test drive');
+    await DownloadPrefs().setLocation(ResourceUri('${dir.path}/drive'), 'Test drive');
     sl.registerSingleton<DownloadPrefs>(DownloadPrefs());
     store = ChapterDownloadStore();
 
@@ -103,9 +104,9 @@ void main() {
     if (await dir.exists()) await dir.delete(recursive: true);
   });
 
-  Future<void> waitUntilDone(String id) async {
+  Future<void> waitUntilDone(EntityId id) async {
     for (var i = 0; i < 400; i++) {
-      if (!downloader.isBusy(id)) return;
+      if (!downloader.isBusy(EntityId(id))) return;
       await Future<void>.delayed(const Duration(milliseconds: 5));
     }
     fail('chapter never finished downloading');
@@ -115,23 +116,23 @@ void main() {
     'downloads the images an offline chapter references and rewrites their '
     'src to bare filenames, without failing on the one that 404s',
     () async {
-      final id = ChapterDownload.idFor('src', chapterUrl);
+      final id = ChapterDownload.idFor(SourceId('src'), ChapterUrl(chapterUrl));
 
       await downloader.enqueue(
         chapter: Episode(
-          id: 'c1',
+          id: EntityId('c1'),
           title: 'Chapter 1',
-          url: chapterUrl,
+          url: WebUrl(chapterUrl),
           number: 1,
         ),
-        sourceId: 'src',
-        showId: 'show',
+        sourceId: SourceId('src'),
+        showId: ShowId('show'),
         showTitle: 'Show',
         mode: ContentMode.novel,
       );
-      await waitUntilDone(id);
+      await waitUntilDone(EntityId(id));
 
-      final rec = store.get(id)!;
+      final rec = store.get(EntityId(id))!;
       expect(rec.status, ChapterDownloadStatus.done);
       expect(rec.textPath, isNotNull);
 

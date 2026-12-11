@@ -8,6 +8,7 @@ import '../../core/tv/tv_alert_dialog.dart' show TvFocusClaim;
 import '../../core/tv/tv_focusable.dart';
 import '../../core/update/update_service.dart';
 import '../../l10n/l10n.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Check for an update and, if one exists, show the update dialog.
 ///
@@ -244,7 +245,7 @@ class _UpdateDialogState extends State<_UpdateDialog> {
     });
     try {
       final file = await widget.service.downloadApk(
-        widget.info.apkUrl,
+        WebUrl(widget.info.apkUrl),
         expectedSize: widget.info.apkSize,
         onProgress: (p) {
           if (mounted) setState(() => _progress = p);

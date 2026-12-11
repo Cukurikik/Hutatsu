@@ -1,15 +1,16 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/models/episode.dart';
 import 'package:hutatsu/core/repository/source_repository.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 Episode _ep(double n, {int? season}) => Episode(
-  id: 'e$n',
+  id: EntityId('e$n'),
   title: 'Ep $n',
   number: n,
-  url: 'u$n',
+  url: WebUrl('u$n'),
   season: season,
 );
-Episode _epNoNum(String u) => Episode(id: u, title: u, url: u);
+Episode _epNoNum(String u) => Episode(id: EntityId(u), title: u, url: WebUrl(u));
 
 void main() {
   group('normalizeEpisodeOrder (any provider order → chronological)', () {

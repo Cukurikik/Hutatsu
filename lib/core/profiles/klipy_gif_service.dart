@@ -3,6 +3,7 @@ import 'package:dio/dio.dart';
 import '../environment.dart';
 import '../supabase/supabase_service.dart';
 import 'profile_avatar_reference.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 class KlipyGif {
   const KlipyGif({
@@ -12,16 +13,16 @@ class KlipyGif {
     required this.avatarUrl,
   });
 
-  final String slug;
+  final SlugId slug;
   final String title;
-  final String thumbnailUrl;
-  final String avatarUrl;
+  final ImageUrl thumbnailUrl;
+  final ImageUrl avatarUrl;
 
   static KlipyGif? fromJson(Object? value) {
     if (value is! Map) return null;
     final slug = value['slug'];
     if (slug is! String ||
-        klipyAvatarSlug(klipyAvatarReference(slug)) == null) {
+        klipyAvatarSlug(klipyAvatarReference(SlugId(slug))) == null) {
       return null;
     }
     final files = value['file'];
@@ -31,10 +32,10 @@ class KlipyGif {
     if (thumbnail == null || avatar == null) return null;
     final title = value['title'];
     return KlipyGif(
-      slug: slug,
+      slug: SlugId(slug),
       title: title is String ? title : '',
-      thumbnailUrl: thumbnail,
-      avatarUrl: avatar,
+      thumbnailUrl: ImageUrl(thumbnail),
+      avatarUrl: ImageUrl(avatar),
     );
   }
 }
@@ -42,9 +43,9 @@ class KlipyGif {
 class KlipyGifService {
   KlipyGifService(
     this._dio, {
-    required String baseUrl,
+    required BaseUrl baseUrl,
     required String? Function() accessToken,
-  }) : _baseUrl = baseUrl.replaceFirst(RegExp(r'/+$'), ''),
+  }) : _baseUrl = BaseUrl(baseUrl.replaceFirst(RegExp(r'/+$'), '')),
        _accessToken = accessToken;
 
   static final shared = KlipyGifService(
@@ -55,7 +56,7 @@ class KlipyGifService {
       ),
     ),
     baseUrl:
-        '${Environment.vpsSyncUrl.replaceFirst(RegExp(r'/+$'), '')}/klipy/v1',
+        BaseUrl('${Environment.vpsSyncUrl.replaceFirst(RegExp(r'/+$'), '')}/klipy/v1'),
     accessToken: () {
       try {
         return SupabaseService().client.auth.currentSession?.accessToken;
@@ -66,7 +67,7 @@ class KlipyGifService {
   );
 
   final Dio _dio;
-  final String _baseUrl;
+  final BaseUrl _baseUrl;
   final String? Function() _accessToken;
   final Map<String, Future<String?>> _avatarUrls = {};
 
@@ -115,7 +116,7 @@ class KlipyGifService {
   }
 
   /// Resolves older profiles that stored only a KLIPY slug.
-  Future<String?> avatarUrlForSlug(String slug) {
+  Future<String?> avatarUrlForSlug(SlugId slug) {
     if (_authOptions == null ||
         klipyAvatarSlug(klipyAvatarReference(slug)) == null) {
       return Future.value(null);
@@ -137,7 +138,7 @@ class KlipyGifService {
     }
   }
 
-  Future<String?> _resolveAvatar(String slug) async {
+  Future<String?> _resolveAvatar(SlugId slug) async {
     try {
       final options = _authOptions;
       if (options == null) return null;
@@ -167,7 +168,7 @@ class KlipyGifService {
   }
 }
 
-String? _mediaUrl(Object? files, List<String> sizes) {
+MediaUrl? _mediaUrl(Object? files, List<String> sizes) {
   if (files is! Map) return null;
   for (final size in sizes) {
     final formats = files[size];
@@ -175,7 +176,7 @@ String? _mediaUrl(Object? files, List<String> sizes) {
     final image = formats['gif'];
     if (image is! Map || image['url'] is! String) continue;
     final value = image['url'] as String;
-    if (isKlipyAvatarMediaUrl(value)) return value;
+    if (isKlipyAvatarMediaUrl(value)) return MediaUrl(value);
   }
   return null;
 }

@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/discord/discord_auth.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 void main() {
   group('DiscordAuth', () {
@@ -16,7 +17,7 @@ void main() {
 
     test('authorize URL carries the client, redirect, scopes and PKCE', () {
       final uri = DiscordAuth.authorizeUri(
-        applicationId: '123',
+        applicationId: AppId('123'),
         state: 's',
         challenge: 'c',
       );
@@ -36,7 +37,7 @@ void main() {
 
     test('native authorization keeps the browser OAuth parameters', () {
       final web = DiscordAuth.authorizeUri(
-        applicationId: '123',
+        applicationId: AppId('123'),
         state: 's',
         challenge: 'c',
       );
@@ -51,25 +52,25 @@ void main() {
       expect(
         DiscordAuth.isCallback(
           Uri.parse('discord-123:/authorize/callback?code=x'),
-          '123',
+          AppId('123'),
         ),
         isTrue,
       );
       expect(
-        DiscordAuth.isCallback(Uri.parse('discord-123:/other?code=x'), '123'),
+        DiscordAuth.isCallback(Uri.parse('discord-123:/other?code=x'), AppId('123')),
         isFalse,
       );
       expect(
         DiscordAuth.isCallback(
           Uri.parse('discord-123://other/authorize/callback'),
-          '123',
+          AppId('123'),
         ),
         isFalse,
       );
       expect(
         DiscordAuth.isCallback(
           Uri.parse('discord-456:/authorize/callback'),
-          '123',
+          AppId('123'),
         ),
         isFalse,
       );
@@ -77,15 +78,15 @@ void main() {
 
     test('avatar URL animates for a_ hashes, png otherwise', () {
       expect(
-        DiscordAuth.avatarUrl('1', 'a_abc'),
+        DiscordAuth.avatarUrl(UserId('1'), 'a_abc'),
         'https://cdn.discordapp.com/avatars/1/a_abc.gif?size=256',
       );
       expect(
-        DiscordAuth.avatarUrl('1', 'abc'),
+        DiscordAuth.avatarUrl(UserId('1'), 'abc'),
         'https://cdn.discordapp.com/avatars/1/abc.png?size=256',
       );
-      expect(DiscordAuth.avatarUrl('', 'abc'), isNull);
-      expect(DiscordAuth.avatarUrl('1', null), isNull);
+      expect(DiscordAuth.avatarUrl(UserId(''), 'abc'), isNull);
+      expect(DiscordAuth.avatarUrl(UserId('1'), null), isNull);
     });
   });
 }

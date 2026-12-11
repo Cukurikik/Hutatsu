@@ -12,6 +12,7 @@ import 'package:hutatsu/core/profiles/viewer_profile.dart';
 import 'package:hutatsu/core/supabase/auth_user.dart';
 import 'package:hutatsu/features/auth/auth_cubit.dart';
 import 'package:hutatsu/features/auth/auth_screens.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 void main() {
   late Directory directory;
@@ -58,7 +59,7 @@ void main() {
     await tester.runAsync(
       () => profiles.update(
         kDefaultProfileId,
-        photoUrl: 'https://example.com/main-profile.jpg',
+        photoUrl: ImageUrl('https://example.com/main-profile.jpg'),
       ),
     );
     await tester.pump();
@@ -68,7 +69,7 @@ void main() {
     final guest = await tester.runAsync(() => profiles.create('Guest'));
     await tester.runAsync(
       () =>
-          profiles.update(guest!.id, photoUrl: 'https://example.com/guest.jpg'),
+          profiles.update(ProfileId(guest!.id), photoUrl: ImageUrl('https://example.com/guest.jpg')),
     );
     await tester.pump();
     expect(_accountAvatarUrl(tester), 'https://example.com/main-profile.jpg');
@@ -114,7 +115,7 @@ void main() {
     tester,
   ) async {
     final accountProfiles = await _registerFastProfiles([
-      const ViewerProfile(id: kDefaultProfileId, name: 'Account'),
+      const ViewerProfile(id: EntityId(kDefaultProfileId), name: 'Account'),
     ]);
 
     await tester.pumpWidget(
@@ -145,7 +146,7 @@ void main() {
     tester,
   ) async {
     final accountProfiles = await _registerFastProfiles([
-      const ViewerProfile(id: kDefaultProfileId, name: 'Taman'),
+      const ViewerProfile(id: EntityId(kDefaultProfileId), name: 'Taman'),
     ]);
     await auth.updateName('Tamanna');
     final accountUpdatesBeforeSave = auth.nameUpdateCount;
@@ -200,8 +201,8 @@ class _TestAuthCubit extends Cubit<AuthState> implements AuthCubit {
     : super(
         const AuthState(
           status: AuthStatus.authenticated,
-          user: AuthUser(id: 'user-1', name: 'Account', email: 'a@example.com'),
-          avatarUrl: 'https://example.com/legacy-account.jpg',
+          user: AuthUser(id: EntityId('user-1'), name: 'Account', email: 'a@example.com'),
+          avatarUrl: ImageUrl('https://example.com/legacy-account.jpg'),
         ),
       );
 
@@ -236,11 +237,11 @@ class _FastViewerProfileStore extends ViewerProfileStore {
   List<ViewerProfile> get profiles => List.unmodifiable(_profiles);
 
   @override
-  Future<bool> rename(String profileId, String name) async {
-    if (!_profiles.any((profile) => profile.id == profileId)) return false;
+  Future<bool> rename(ProfileId profileId, String name) async {
+    if (!_profiles.any((profile) => profile.id == EntityId(profileId))) return false;
     _profiles = [
       for (final profile in _profiles)
-        if (profile.id == profileId) profile.copyWith(name: name) else profile,
+        if (profile.id == EntityId(profileId)) profile.copyWith(name: name) else profile,
     ];
     revision.value++;
     return true;

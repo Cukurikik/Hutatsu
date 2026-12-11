@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/features/tts/piper_store.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 void main() {
   test('picks the engine package from the Dart platform string', () {
@@ -20,7 +21,7 @@ void main() {
       expect(piperVoices.any((v) => v.gender == g), isTrue, reason: '$g');
     }
     expect({for (final v in piperVoices) v.accent}, {'US', 'UK'});
-    expect(piperVoiceById('ljspeech')?.megabytes, 21);
-    expect(piperVoiceById('nope'), isNull);
+    expect(piperVoiceById(EntityId('ljspeech'))?.megabytes, 21);
+    expect(piperVoiceById(EntityId('nope')), isNull);
   });
 }

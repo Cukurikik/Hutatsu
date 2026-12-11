@@ -5,6 +5,7 @@ import '../zmode/match_store.dart';
 import '../zmode/zmode_ids.dart';
 import 'resume_store.dart';
 import 'watch_history.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Moves Continue Watching rows that were saved under a SOURCE onto the
 /// catalogue title they belong to. Runs once.
@@ -66,7 +67,7 @@ class HistoryCanonicalMerge {
           continue;
         }
 
-        final c = ZCanonical(ZKind.anime, 'mal:$malId');
+        final c = ZCanonical(ZKind.anime, EntityId('mal:$malId'));
         final showUrl = ZmodeIds.showUrl(c);
         final ep = n.toInt();
         final newer = canonicalAt[showUrl];
@@ -81,8 +82,8 @@ class HistoryCanonicalMerge {
               c,
               SourceMatch(
                 sourceId: e.sourceId,
-                showUrl: e.showUrl,
-                showId: e.showId,
+                showUrl: ShowUrl(e.showUrl),
+                showId: ShowId(e.showId),
                 showTitle: e.showTitle,
                 pinned: false,
               ),
@@ -91,27 +92,27 @@ class HistoryCanonicalMerge {
           // The in-player resume position lives in its own store, keyed the
           // same way. Without this the merged row would show the right
           // episode and then start it from zero.
-          final mark = resume.get(e.sourceId, e.showId, e.episodeId);
+          final mark = resume.get(e.sourceId, ShowId(e.showId), EpisodeId(e.episodeId));
           await resume.save(
             ZmodeIds.sourceId,
-            showUrl,
-            '$ep',
+            ShowId(showUrl),
+            EpisodeId('$ep'),
             mark?.position ?? e.position,
             mark?.duration ?? e.duration,
           );
           await history.save(
             HistoryEntry(
               sourceId: ZmodeIds.sourceId,
-              showId: showUrl,
+              showId: SourceId(showUrl),
               showTitle: e.showTitle,
               cover: e.cover,
               coverHeaders: e.coverHeaders,
               thumbnail: e.thumbnail,
-              showUrl: showUrl,
+              showUrl: SourceId(showUrl),
               category: e.category,
-              episodeId: '$ep',
+              episodeId: SourceId('$ep'),
               episodeNumber: n,
-              episodeUrl: ZmodeIds.episodeUrl(c, ep),
+              episodeUrl: SourceId(ZmodeIds.episodeUrl(c, ep)),
               position: e.position,
               duration: e.duration,
               updatedAt: e.updatedAt,
@@ -124,7 +125,7 @@ class HistoryCanonicalMerge {
 
         // Last, so a failure above leaves the original row untouched rather
         // than losing it.
-        await history.remove(e.sourceId, e.showId);
+        await history.remove(e.sourceId, ShowId(e.showId));
         moved++;
       }
     } catch (_) {

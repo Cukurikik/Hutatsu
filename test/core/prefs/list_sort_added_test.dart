@@ -7,14 +7,15 @@ import 'package:hutatsu/core/models/media_item.dart';
 import 'package:hutatsu/core/models/provider_info.dart';
 import 'package:hutatsu/core/prefs/list_sort.dart';
 import 'package:hutatsu/features/home/cubit/my_list_cubit.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 MyListEntry _e(String title, {int? savedAtMs}) => MyListEntry(
   MediaItem(
-    id: title,
+    id: EntityId(title),
     title: title,
-    url: 'zm://anime/mal:$title',
+    url: WebUrl('zm://anime/mal:$title'),
     type: ProviderType.anime,
-    sourceId: 'zm',
+    sourceId: SourceId('zm'),
     savedAtMs: savedAtMs,
   ),
   null,

@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/discord/discord_presence.dart';
 import 'package:hutatsu/core/models/episode.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 void main() {
   final now = DateTime.fromMillisecondsSinceEpoch(1_700_000_000_000);
@@ -46,7 +47,7 @@ void main() {
       double? number,
       String? metaTitle,
     }) =>
-        Episode(id: '1', title: title, url: 'u', number: number, metaTitle: metaTitle);
+        Episode(id: EntityId('1'), title: title, url: WebUrl('u'), number: number, metaTitle: metaTitle);
 
     test('number plus real title', () {
       expect(
@@ -113,7 +114,7 @@ void main() {
         details: 'Episode 4',
         startMs: 100,
         endMs: 200,
-      ).toJson('app');
+      ).toJson(AppId('app'));
       expect(json['type'], 3);
       expect(json['name'], 'Frieren');
       expect(json['timestamps'], {'start': 100, 'end': 200});
@@ -123,8 +124,8 @@ void main() {
       final json = const DiscordActivity(
         name: 'Frieren',
         type: 3,
-        buttons: [(label: 'Open in Zangetsu', url: 'https://zangetsu.online/open/?s=x')],
-      ).toJson('app');
+        buttons: [(label: 'Open in Zangetsu', url: WebUrl('https://zangetsu.online/open/?s=x'))],
+      ).toJson(AppId('app'));
       expect(json['buttons'], ['Open in Zangetsu']);
       expect(
         (json['metadata'] as Map)['button_urls'],
@@ -133,7 +134,7 @@ void main() {
     });
 
     test('no buttons key when the list is empty', () {
-      final json = const DiscordActivity(name: 'Frieren', type: 3).toJson('app');
+      final json = const DiscordActivity(name: 'Frieren', type: 3).toJson(AppId('app'));
       expect(json.containsKey('buttons'), isFalse);
       expect(json.containsKey('metadata'), isFalse);
     });
@@ -141,22 +142,22 @@ void main() {
 
   group('discordPresenceUpdate', () {
     test('null activity sends an empty list so the profile status drops', () {
-      final payload = discordPresenceUpdate(null, 'app');
+      final payload = discordPresenceUpdate(null, AppId('app'));
       expect(payload['activities'], isEmpty);
     });
 
     test('watching activity is wrapped as the sole presence', () {
       const a = DiscordActivity(name: 'Frieren', type: 3);
-      final payload = discordPresenceUpdate(a, 'app');
+      final payload = discordPresenceUpdate(a, AppId('app'));
       expect(payload['activities'], hasLength(1));
       expect((payload['activities'] as List).single['type'], 3);
     });
 
     test('status override is carried on the payload', () {
       const a = DiscordActivity(name: 'Frieren', type: 3);
-      expect(discordPresenceUpdate(a, 'app')['status'], 'online');
+      expect(discordPresenceUpdate(a, AppId('app'))['status'], 'online');
       expect(
-        discordPresenceUpdate(a, 'app', status: 'idle')['status'],
+        discordPresenceUpdate(a, AppId('app'), status: 'idle')['status'],
         'idle',
       );
     });

@@ -13,6 +13,7 @@ import '../../core/zmode/source_order_prefs.dart';
 import '../../core/zmode/source_score_store.dart';
 import '../../core/zmode/zmode_ids.dart';
 import '../../core/zmode/zmode_module.dart' show sweepCandidates;
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Why a source sits where it does, in one short line.
 ///
@@ -48,7 +49,7 @@ class _SourcePriorityScreenState extends State<SourcePriorityScreen> {
   // One list. Anime and Movies/TV share the same installed pool, so two
   // orders of the same sources was twice the list to keep straight for a
   // distinction most people don't draw.
-  late List<({String id, String name})> _sources = _ordered(ZKind.anime);
+  late List<({EntityId id, String name})> _sources = _ordered(ZKind.anime);
   late int _cap = _prefs.cap(ZKind.anime);
 
 
@@ -61,7 +62,7 @@ class _SourcePriorityScreenState extends State<SourcePriorityScreen> {
   /// sources the language filter narrows out, and on TV sources whose runtime
   /// was never loaded) made that claim false for anyone with a language filter
   /// set. One function, one answer.
-  List<({String id, String name})> _ordered(ZKind kind) =>
+  List<({EntityId id, String name})> _ordered(ZKind kind) =>
       sweepCandidates(kind);
 
   /// True once the user has pinned at least one source by dragging it.
@@ -109,11 +110,11 @@ class _SourcePriorityScreenState extends State<SourcePriorityScreen> {
 
   /// The name to show for [s] — the picker's label when we have it, so the
   /// two screens call the same source the same thing.
-  String _labelFor(({String id, String name}) s) =>
+  String _labelFor(({EntityId id, String name}) s) =>
       _tags[s.id]?.label ?? s.name;
 
   Widget _nameAndRepo(
-    ({String id, String name}) s, {
+    ({EntityId id, String name}) s, {
     required Color color,
     String? reason,
   }) {
@@ -158,7 +159,7 @@ class _SourcePriorityScreenState extends State<SourcePriorityScreen> {
 
   /// Why this source is where it is. The thing the old screen could not say,
   /// and the reason nobody knew which ten to keep.
-  String? _reasonFor(String id) => reasonForSource(
+  String? _reasonFor(EntityId id) => reasonForSource(
     plays: sl<SourceScoreStore>().plays(id),
     health: sl<SourceHealthStore>().statusOf(id),
   );
@@ -166,7 +167,7 @@ class _SourcePriorityScreenState extends State<SourcePriorityScreen> {
   // Dead is the accent (same as the Source Health screen's "dead"), slow is
   // the shared warning token — so a source reads the same in both places.
 
-  ({String label, Color color})? _health(String id) {
+  ({String label, Color color})? _health(EntityId id) {
     if (!sl.isRegistered<SourceHealthStore>()) return null;
     final r = sl<SourceHealthStore>().recordOf(id);
     if (r == null) return null;
@@ -185,7 +186,7 @@ class _SourcePriorityScreenState extends State<SourcePriorityScreen> {
   /// with it, and everything below stays the app's to sort.
   Future<void> _save(
     ZKind kind,
-    List<({String id, String name})> list, {
+    List<({EntityId id, String name})> list, {
     required int placedAt,
   }) => _prefs.set(kind, [
     for (final s in list.take(placedAt + 1)) s.id,
@@ -454,7 +455,7 @@ class _SourcePriorityScreenState extends State<SourcePriorityScreen> {
     ),
   );
 
-  Widget _section(ZKind kind, List<({String id, String name})> list) {
+  Widget _section(ZKind kind, List<({EntityId id, String name})> list) {
     if (list.isEmpty) {
       return SettingsCard(
         children: [
@@ -492,7 +493,7 @@ class _SourcePriorityScreenState extends State<SourcePriorityScreen> {
     ]);
   }
 
-  Widget _row(ZKind kind, ({String id, String name}) s, int index) {
+  Widget _row(ZKind kind, ({EntityId id, String name}) s, int index) {
     final health = _health(s.id);
     final tried = index < _cap;
     // The cut is drawn UNDER the last tried row rather than as its own list
@@ -671,7 +672,7 @@ class _SourcePriorityScreenState extends State<SourcePriorityScreen> {
   /// D-pad-drivable, so this is the only way to reorder with a remote.
   Widget _tvRow(
     ZKind kind,
-    ({String id, String name}) s,
+    ({EntityId id, String name}) s,
     int index,
     int count,
   ) {

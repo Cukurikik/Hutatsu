@@ -7,26 +7,27 @@ import 'package:hutatsu/core/models/media_extras.dart';
 import 'package:hutatsu/core/models/media_item.dart';
 import 'package:hutatsu/core/models/provider_info.dart';
 import 'package:hutatsu/core/playback/watch_history.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 void main() {
   group('CustomPosterUrlResolver', () {
     group('extractIds', () {
       test('parses IMDb id', () {
-        final ids = CustomPosterUrlResolver.extractIds('tt0137523');
+        final ids = CustomPosterUrlResolver.extractIds(EntityId('tt0137523'));
         expect(ids.id, 'tt0137523');
         expect(ids.imdbId, 'tt0137523');
         expect(ids.tmdbId, isNull);
       });
 
       test('parses TMDB id', () {
-        final ids = CustomPosterUrlResolver.extractIds('tmdb:1396');
+        final ids = CustomPosterUrlResolver.extractIds(EntityId('tmdb:1396'));
         expect(ids.id, 'tmdb:1396');
         expect(ids.tmdbId, '1396');
         expect(ids.imdbId, isNull);
       });
 
       test('parses Kitsu id', () {
-        final ids = CustomPosterUrlResolver.extractIds('kitsu:7442');
+        final ids = CustomPosterUrlResolver.extractIds(EntityId('kitsu:7442'));
         expect(ids.id, 'kitsu:7442');
         expect(ids.kitsuId, '7442');
         expect(ids.imdbId, isNull);
@@ -34,19 +35,19 @@ void main() {
       });
 
       test('parses AniList id', () {
-        final ids = CustomPosterUrlResolver.extractIds('anilist:21');
+        final ids = CustomPosterUrlResolver.extractIds(EntityId('anilist:21'));
         expect(ids.anilistId, '21');
       });
 
       test('parses MAL id', () {
-        final ids = CustomPosterUrlResolver.extractIds('mal:1535');
+        final ids = CustomPosterUrlResolver.extractIds(EntityId('mal:1535'));
         expect(ids.malId, '1535');
       });
 
       test('uses explicit imdbId over parsed', () {
         final ids = CustomPosterUrlResolver.extractIds(
-          'tmdb:1396',
-          explicitImdbId: 'tt0903747',
+          EntityId('tmdb:1396'),
+          explicitImdbId: ImdbId('tt0903747'),
         );
         expect(ids.id, 'tmdb:1396');
         expect(ids.tmdbId, '1396');
@@ -55,8 +56,8 @@ void main() {
 
       test('explicit imdbId fills when stremio id is not imdb', () {
         final ids = CustomPosterUrlResolver.extractIds(
-          'kitsu:7442',
-          explicitImdbId: 'tt0137523',
+          EntityId('kitsu:7442'),
+          explicitImdbId: ImdbId('tt0137523'),
         );
         expect(ids.kitsuId, '7442');
         expect(ids.imdbId, 'tt0137523');
@@ -65,7 +66,7 @@ void main() {
 
     group('native placeholders', () {
       test('resolve nuvio native pattern with IMDb id', () {
-        final ids = CustomPosterUrlResolver.extractIds('tt0137523');
+        final ids = CustomPosterUrlResolver.extractIds(EntityId('tt0137523'));
         final url = CustomPosterUrlResolver.resolve(
           'https://example.com/poster?id={id}&id_type={id_type}&type={type}',
           ids,
@@ -78,7 +79,7 @@ void main() {
       });
 
       test('resolve nuvio native pattern with TMDB id', () {
-        final ids = CustomPosterUrlResolver.extractIds('tmdb:1396');
+        final ids = CustomPosterUrlResolver.extractIds(EntityId('tmdb:1396'));
         final url = CustomPosterUrlResolver.resolve(
           'https://example.com/poster?id={id}&id_type={id_type}&type={type}',
           ids,
@@ -91,7 +92,7 @@ void main() {
       });
 
       test('resolve nuvio native pattern with Kitsu id', () {
-        final ids = CustomPosterUrlResolver.extractIds('kitsu:7442');
+        final ids = CustomPosterUrlResolver.extractIds(EntityId('kitsu:7442'));
         final url = CustomPosterUrlResolver.resolve(
           'https://example.com/poster?id={id}&id_type={id_type}&type={type}',
           ids,
@@ -106,7 +107,7 @@ void main() {
 
     group('RPDB standard pattern', () {
       test('resolve RPDB pattern with IMDb id', () {
-        final ids = CustomPosterUrlResolver.extractIds('tt0137523');
+        final ids = CustomPosterUrlResolver.extractIds(EntityId('tt0137523'));
         final url = CustomPosterUrlResolver.resolve(
           'https://api.ratingposterdb.com/t1-key/imdb/poster-default/{imdb_id}.jpg?fallback=true',
           ids,
@@ -119,7 +120,7 @@ void main() {
       });
 
       test('RPDB pattern falls back to TMDB when IMDb id missing', () {
-        final ids = CustomPosterUrlResolver.extractIds('tmdb:1396');
+        final ids = CustomPosterUrlResolver.extractIds(EntityId('tmdb:1396'));
         final url = CustomPosterUrlResolver.resolve(
           'https://api.ratingposterdb.com/t1-key/imdb/poster-default/{imdb_id}.jpg?fallback=true',
           ids,
@@ -132,7 +133,7 @@ void main() {
       });
 
       test('RPDB pattern falls back to TVDB when IMDb and TMDB missing', () {
-        final ids = CustomPosterIds(id: 'tvdb:81189', tvdbId: '81189');
+        final ids = CustomPosterIds(id: EntityId('tvdb:81189'), tvdbId: TvdbId('81189'));
         final url = CustomPosterUrlResolver.resolve(
           'https://api.ratingposterdb.com/t1-key/imdb/poster-default/{imdb_id}.jpg?fallback=true',
           ids,
@@ -146,9 +147,9 @@ void main() {
 
       test('RPDB with both IMDb and TMDB prefers IMDb', () {
         final ids = CustomPosterIds(
-          id: 'tt0903747',
-          imdbId: 'tt0903747',
-          tmdbId: '1396',
+          id: EntityId('tt0903747'),
+          imdbId: ImdbId('tt0903747'),
+          tmdbId: TmdbStringId('1396'),
         );
         final url = CustomPosterUrlResolver.resolve(
           'https://api.ratingposterdb.com/t1-key/imdb/poster-default/{imdb_id}.jpg?fallback=true',
@@ -164,7 +165,7 @@ void main() {
 
     group('aioratings', () {
       test('aioratings pattern falls back to TMDB', () {
-        final ids = CustomPosterUrlResolver.extractIds('tmdb:550');
+        final ids = CustomPosterUrlResolver.extractIds(EntityId('tmdb:550'));
         final url = CustomPosterUrlResolver.resolve(
           'https://api.aioratings.com/mykey/imdb/poster-default/{imdb_id}.jpg?fallback=true',
           ids,
@@ -179,7 +180,7 @@ void main() {
 
     group('BetterPosters', () {
       test('BetterPosters pattern with IMDb id', () {
-        final ids = CustomPosterUrlResolver.extractIds('tt0137523');
+        final ids = CustomPosterUrlResolver.extractIds(EntityId('tt0137523'));
         final url = CustomPosterUrlResolver.resolve(
           'https://btttr.cc/poster/imdb/poster-default/{imdb_id}.jpg',
           ids,
@@ -192,7 +193,7 @@ void main() {
       });
 
       test('BetterPosters falls back to TMDB when IMDb id missing', () {
-        final ids = CustomPosterUrlResolver.extractIds('tmdb:1396');
+        final ids = CustomPosterUrlResolver.extractIds(EntityId('tmdb:1396'));
         final url = CustomPosterUrlResolver.resolve(
           'https://btttr.cc/poster/imdb/poster-default/{imdb_id}.jpg',
           ids,
@@ -207,7 +208,7 @@ void main() {
 
     group('PostersPlus', () {
       test('PostersPlus pattern with TMDB id', () {
-        final ids = CustomPosterUrlResolver.extractIds('tmdb:1396');
+        final ids = CustomPosterUrlResolver.extractIds(EntityId('tmdb:1396'));
         final url = CustomPosterUrlResolver.resolve(
           'https://postersplus.example.com/poster?tmdb_id={tmdb_id}&type={type}',
           ids,
@@ -221,8 +222,8 @@ void main() {
 
       test('PostersPlus with optional imdb id', () {
         final ids = CustomPosterUrlResolver.extractIds(
-          'tmdb:1396',
-          explicitImdbId: 'tt0903747',
+          EntityId('tmdb:1396'),
+          explicitImdbId: ImdbId('tt0903747'),
         );
         final url = CustomPosterUrlResolver.resolve(
           'https://postersplus.example.com/poster?tmdb_id={tmdb_id}&imdb_id={imdb_id?}&type={type}',
@@ -236,7 +237,7 @@ void main() {
       });
 
       test('PostersPlus optional imdb id resolves to empty when missing', () {
-        final ids = CustomPosterUrlResolver.extractIds('tmdb:1396');
+        final ids = CustomPosterUrlResolver.extractIds(EntityId('tmdb:1396'));
         final url = CustomPosterUrlResolver.resolve(
           'https://postersplus.example.com/poster?tmdb_id={tmdb_id}&imdb_id={imdb_id?}&type={type}',
           ids,
@@ -249,7 +250,7 @@ void main() {
       });
 
       test('PostersPlus returns null when tmdb_id missing', () {
-        final ids = CustomPosterUrlResolver.extractIds('tt0137523');
+        final ids = CustomPosterUrlResolver.extractIds(EntityId('tt0137523'));
         final url = CustomPosterUrlResolver.resolve(
           'https://postersplus.example.com/poster?tmdb_id={tmdb_id}&type={type}',
           ids,
@@ -259,7 +260,7 @@ void main() {
       });
 
       test('PostersPlus with stremio id for anime', () {
-        final ids = CustomPosterUrlResolver.extractIds('kitsu:7442');
+        final ids = CustomPosterUrlResolver.extractIds(EntityId('kitsu:7442'));
         final url = CustomPosterUrlResolver.resolve(
           'https://postersplus.example.com/poster?tmdb_id={tmdb_id?}&stremio_id={id}&type={type}',
           ids,
@@ -274,7 +275,7 @@ void main() {
 
     group('Pipe syntax', () {
       test('pipe picks first available ID', () {
-        final ids = CustomPosterUrlResolver.extractIds('tt0137523');
+        final ids = CustomPosterUrlResolver.extractIds(EntityId('tt0137523'));
         final url = CustomPosterUrlResolver.resolve(
           'https://example.com/poster?content_id={imdb_id|tmdb_id|kitsu_id}&type={type}',
           ids,
@@ -287,7 +288,7 @@ void main() {
       });
 
       test('pipe skips unavailable and picks second', () {
-        final ids = CustomPosterUrlResolver.extractIds('kitsu:7442');
+        final ids = CustomPosterUrlResolver.extractIds(EntityId('kitsu:7442'));
         final url = CustomPosterUrlResolver.resolve(
           'https://example.com/poster?content_id={imdb_id|kitsu_id|tvdb_id}&type={type}',
           ids,
@@ -297,7 +298,7 @@ void main() {
       });
 
       test('pipe returns null when no declared ID available', () {
-        final ids = CustomPosterUrlResolver.extractIds('tmdb:1396');
+        final ids = CustomPosterUrlResolver.extractIds(EntityId('tmdb:1396'));
         final url = CustomPosterUrlResolver.resolve(
           'https://example.com/poster?content_id={imdb_id|kitsu_id}&type={type}',
           ids,
@@ -307,7 +308,7 @@ void main() {
       });
 
       test('pipe with shape', () {
-        final ids = CustomPosterUrlResolver.extractIds('tmdb:550');
+        final ids = CustomPosterUrlResolver.extractIds(EntityId('tmdb:550'));
         final url = CustomPosterUrlResolver.resolve(
           'https://example.com/art?id={imdb_id|tmdb_id}&type={type}&shape={shape}',
           ids,
@@ -323,7 +324,7 @@ void main() {
 
     group('typed_id', () {
       test('typed_id for IMDb stays as-is', () {
-        final ids = CustomPosterUrlResolver.extractIds('tt0137523');
+        final ids = CustomPosterUrlResolver.extractIds(EntityId('tt0137523'));
         final url = CustomPosterUrlResolver.resolve(
           'https://api.aioratings.com/KEY/{id_type}/poster-default/{typed_id}.jpg',
           ids,
@@ -336,7 +337,7 @@ void main() {
       });
 
       test('typed_id for TMDB adds movie prefix', () {
-        final ids = CustomPosterUrlResolver.extractIds('tmdb:550');
+        final ids = CustomPosterUrlResolver.extractIds(EntityId('tmdb:550'));
         final url = CustomPosterUrlResolver.resolve(
           'https://api.aioratings.com/KEY/{id_type}/poster-default/{typed_id}.jpg',
           ids,
@@ -349,7 +350,7 @@ void main() {
       });
 
       test('typed_id for TMDB series adds series prefix', () {
-        final ids = CustomPosterUrlResolver.extractIds('tmdb:1396');
+        final ids = CustomPosterUrlResolver.extractIds(EntityId('tmdb:1396'));
         final url = CustomPosterUrlResolver.resolve(
           'https://api.aioratings.com/KEY/{id_type}/poster-default/{typed_id}.jpg',
           ids,
@@ -364,7 +365,7 @@ void main() {
 
     group('Shape placeholder', () {
       test('resolve with shape placeholder for landscape', () {
-        final ids = CustomPosterUrlResolver.extractIds('tmdb:1396');
+        final ids = CustomPosterUrlResolver.extractIds(EntityId('tmdb:1396'));
         final url = CustomPosterUrlResolver.resolve(
           'https://example.com/poster?id={id}&id_type={id_type}&type={type}&shape={shape}',
           ids,
@@ -378,7 +379,7 @@ void main() {
       });
 
       test('shape defaults to poster', () {
-        final ids = CustomPosterUrlResolver.extractIds('tt0137523');
+        final ids = CustomPosterUrlResolver.extractIds(EntityId('tt0137523'));
         final url = CustomPosterUrlResolver.resolve(
           'https://example.com/poster?id={id}&shape={shape}',
           ids,
@@ -390,13 +391,13 @@ void main() {
 
     group('Edge cases', () {
       test('returns null for blank pattern', () {
-        final ids = CustomPosterUrlResolver.extractIds('tt0137523');
+        final ids = CustomPosterUrlResolver.extractIds(EntityId('tt0137523'));
         expect(CustomPosterUrlResolver.resolve('', ids, 'movie'), isNull);
         expect(CustomPosterUrlResolver.resolve('   ', ids, 'movie'), isNull);
       });
 
       test('pattern without placeholders returns as-is', () {
-        final ids = CustomPosterUrlResolver.extractIds('tt0137523');
+        final ids = CustomPosterUrlResolver.extractIds(EntityId('tt0137523'));
         final url = CustomPosterUrlResolver.resolve(
           'https://example.com/static-poster.jpg',
           ids,
@@ -407,9 +408,9 @@ void main() {
 
       test('OpenPosterDB backdrop pattern with tmdb type prefix', () {
         final ids = CustomPosterIds(
-          id: 'tt0137523',
-          imdbId: 'tt0137523',
-          tmdbId: '550',
+          id: EntityId('tt0137523'),
+          imdbId: ImdbId('tt0137523'),
+          tmdbId: TmdbStringId('550'),
         );
         final url = CustomPosterUrlResolver.resolve(
           'https://opdb.example.com/key123/tmdb/backdrop-default/{type}-{tmdb_id}.jpg',
@@ -544,12 +545,12 @@ void main() {
 
     test('returns null for manga items', () {
       final item = MediaItem(
-        id: 'tmdb:123',
+        id: EntityId('tmdb:123'),
         title: 'Test Manga',
-        cover: 'https://example.com/cover.jpg',
-        url: 'test',
+        cover: ImageUrl('https://example.com/cover.jpg'),
+        url: WebUrl('test'),
         type: ProviderType.manga,
-        sourceId: 'test',
+        sourceId: SourceId('test'),
         genres: [],
       );
       final url = CustomPosterSource.urlForItem(
@@ -562,12 +563,12 @@ void main() {
 
     test('returns null for novel items', () {
       final item = MediaItem(
-        id: 'tmdb:123',
+        id: EntityId('tmdb:123'),
         title: 'Test Novel',
-        cover: 'https://example.com/cover.jpg',
-        url: 'test',
+        cover: ImageUrl('https://example.com/cover.jpg'),
+        url: WebUrl('test'),
         type: ProviderType.novel,
-        sourceId: 'test',
+        sourceId: SourceId('test'),
         genres: [],
       );
       final url = CustomPosterSource.urlForItem(
@@ -580,14 +581,14 @@ void main() {
 
     test('returns null when pattern is empty', () {
       final item = MediaItem(
-        id: 'tmdb:1396',
+        id: EntityId('tmdb:1396'),
         title: 'Breaking Bad',
-        cover: 'https://example.com/cover.jpg',
-        url: 'test',
+        cover: ImageUrl('https://example.com/cover.jpg'),
+        url: WebUrl('test'),
         type: ProviderType.movie,
-        sourceId: 'test',
+        sourceId: SourceId('test'),
         genres: [],
-        tmdbId: 1396,
+        tmdbId: TmdbId(1396),
       );
       final url = CustomPosterSource.urlForItem(
         item,
@@ -600,14 +601,14 @@ void main() {
     test('returns resolved URL for movie with TMDB id', () async {
       await CustomPosterPrefs.setPattern('https://example.com/{tmdb_id}.jpg');
       final item = MediaItem(
-        id: 'tmdb:1396',
+        id: EntityId('tmdb:1396'),
         title: 'Breaking Bad',
-        cover: 'https://example.com/cover.jpg',
-        url: 'test',
+        cover: ImageUrl('https://example.com/cover.jpg'),
+        url: WebUrl('test'),
         type: ProviderType.movie,
-        sourceId: 'test',
+        sourceId: SourceId('test'),
         genres: [],
-        tmdbId: 1396,
+        tmdbId: TmdbId(1396),
       );
       final url = CustomPosterSource.urlForItem(
         item,
@@ -622,15 +623,15 @@ void main() {
       () async {
         await CustomPosterPrefs.setPattern('https://example.com/{tmdb_id}.jpg');
         final item = MediaItem(
-          id: 'tmdb:1396',
+          id: EntityId('tmdb:1396'),
           title: 'Breaking Bad',
-          cover: 'https://example.com/cover.jpg',
-          banner: 'https://example.com/banner.jpg',
-          url: 'test',
+          cover: ImageUrl('https://example.com/cover.jpg'),
+          banner: ImageUrl('https://example.com/banner.jpg'),
+          url: WebUrl('test'),
           type: ProviderType.movie,
-          sourceId: 'test',
+          sourceId: SourceId('test'),
           genres: [],
-          tmdbId: 1396,
+          tmdbId: TmdbId(1396),
         );
         final url = CustomPosterSource.urlForItem(
           item,
@@ -644,15 +645,15 @@ void main() {
     test('urlForHistory resolves correctly', () async {
       await CustomPosterPrefs.setPattern('https://example.com/{imdb_id}.jpg');
       final entry = HistoryEntry(
-        sourceId: 'test',
-        showId: 'tt0137523',
-        showTitle: 'Test Show',
-        cover: 'https://example.com/cover.jpg',
-        showUrl: 'zm://tv/tt0137523',
-        category: 'sub',
-        episodeId: 'ep1',
+        sourceId: SourceId('test'),
+        showId: SourceId('tt0137523'),
+        showTitle: SourceId('Test Show'),
+        cover: ImageUrl('https://example.com/cover.jpg'),
+        showUrl: SourceId('zm://tv/tt0137523'),
+        category: SourceId('sub'),
+        episodeId: SourceId('ep1'),
         episodeNumber: 1.0,
-        episodeUrl: 'ep1',
+        episodeUrl: SourceId('ep1'),
         position: Duration.zero,
         duration: Duration.zero,
         updatedAt: 0,
@@ -669,8 +670,8 @@ void main() {
       await CustomPosterPrefs.setPattern('https://example.com/{tmdb_id}.jpg');
       final relation = MediaRelation(
         title: 'Related Movie',
-        cover: 'https://example.com/cover.jpg',
-        tmdbId: 550,
+        cover: ImageUrl('https://example.com/cover.jpg'),
+        tmdbId: TmdbId(550),
         tmdbIsTv: false,
         isReading: false,
       );
@@ -686,8 +687,8 @@ void main() {
       await CustomPosterPrefs.setPattern('https://example.com/{mal_id}.jpg');
       final relation = MediaRelation(
         title: 'Related Manga',
-        cover: 'https://example.com/cover.jpg',
-        malId: 123,
+        cover: ImageUrl('https://example.com/cover.jpg'),
+        malId: MalId(123),
         isReading: true,
       );
       final url = CustomPosterSource.urlForRelation(
@@ -702,39 +703,39 @@ void main() {
   group('CustomPosterIds', () {
     test('ContentIds equality', () {
       final ids1 = CustomPosterIds(
-        id: 'tt0137523',
-        imdbId: 'tt0137523',
-        tmdbId: '1396',
+        id: EntityId('tt0137523'),
+        imdbId: ImdbId('tt0137523'),
+        tmdbId: TmdbStringId('1396'),
       );
       final ids2 = CustomPosterIds(
-        id: 'tt0137523',
-        imdbId: 'tt0137523',
-        tmdbId: '1396',
+        id: EntityId('tt0137523'),
+        imdbId: ImdbId('tt0137523'),
+        tmdbId: TmdbStringId('1396'),
       );
       expect(ids1, equals(ids2));
     });
   });
 
   group('content type for {type}', () {
-    MediaItem anime(String id) => MediaItem(
-      id: id,
+    MediaItem anime(EntityId id) => MediaItem(
+      id: EntityId(id),
       title: 't',
-      url: 'u',
+      url: WebUrl('u'),
       type: ProviderType.anime,
-      sourceId: 's',
+      sourceId: SourceId('s'),
       genres: const [],
     );
 
     test('an anime with a movie id is a movie, a plain anime a series', () {
       expect(
-        CustomPosterSource.contentTypeForItem(anime('movie:tt1')),
+        CustomPosterSource.contentTypeForItem(anime(EntityId('movie:tt1'))),
         'movie',
       );
       expect(
-        CustomPosterSource.contentTypeForItem(anime('tmdb:movie:5')),
+        CustomPosterSource.contentTypeForItem(anime(EntityId('tmdb:movie:5'))),
         'movie',
       );
-      expect(CustomPosterSource.contentTypeForItem(anime('mal:20')), 'series');
+      expect(CustomPosterSource.contentTypeForItem(anime(EntityId('mal:20'))), 'series');
     });
   });
 

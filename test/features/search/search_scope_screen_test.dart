@@ -31,6 +31,7 @@ import 'package:hutatsu/core/zmode/zmode_prefs.dart';
 import 'package:hutatsu/features/home/search_screen.dart';
 
 import '../../support/picker_deps.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 // ---------------------------------------------------------------------------
 // Fakes — `implements` (not `extends`) so the real constructors (which need
@@ -47,19 +48,19 @@ class _FakeSourceRepo implements SourceRepository {
   @override
   dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);
   @override
-  List<({String id, String name})> get pickableSources => loadedSources;
+  List<({EntityId id, String name})> get pickableSources => loadedSources;
   @override
-  List<({String id, String name})> get loadedSources => const [];
+  List<({EntityId id, String name})> get loadedSources => const [];
   @override
-  String get sourceId => 'fake-source';
+  SourceId get sourceId => SourceId('fake-source');
   @override
-  String displayName(String id) => id;
+  String displayName(SourceId id) => id;
   @override
-  bool hasSource(String id) => false;
+  bool hasSource(SourceId id) => false;
   @override
   Future<List<HomeSection>> home({
     String category = 'sub',
-    String? sourceId,
+    SourceId? sourceId,
   }) async => const [];
 
   /// Drives a filters-only browse (`SearchBloc._browseWithFilters`) so tests
@@ -68,18 +69,18 @@ class _FakeSourceRepo implements SourceRepository {
   Future<({List<MediaItem> items, SourceOutcome outcome})> searchStatus(
     String query, {
     String category = 'sub',
-    String? sourceId,
+    SourceId? sourceId,
     String? filtersJson,
     bool cache = false,
     int page = 1,
   }) async => (
     items: [
       MediaItem(
-        id: '1',
+        id: EntityId('1'),
         title: 'Browsed show',
-        url: 'https://x/1',
+        url: WebUrl('https://x/1'),
         type: ProviderType.anime,
-        sourceId: sourceId ?? '',
+        sourceId: SourceId(sourceId ?? ''),
       ),
     ],
     outcome: SourceOutcome.ok,
@@ -90,21 +91,21 @@ class _FakeMetadataRepo implements MetadataRepository {
   @override
   dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);
   @override
-  String get sourceId => 'zm';
+  SourceId get sourceId => SourceId('zm');
   // The pill row asks before rendering: a provider that cannot filter gets a
   // line of text instead of controls that would not work.
   @override
   bool get supportsFilters => true;
   @override
-  List<({String id, String name})> get loadedSources => const [];
+  List<({EntityId id, String name})> get loadedSources => const [];
   @override
-  String displayName(String id) => id;
+  String displayName(SourceId id) => id;
   @override
-  bool hasSource(String id) => false;
+  bool hasSource(SourceId id) => false;
   @override
   Future<List<HomeSection>> home({
     String category = 'sub',
-    String? sourceId,
+    SourceId? sourceId,
   }) async => const [];
 }
 

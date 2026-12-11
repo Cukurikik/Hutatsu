@@ -11,6 +11,7 @@ import '../state/active_source_cubit.dart';
 import 'content_mode.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
 import 'package:hutatsu/core/logging/observability.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// App-wide content mode (anime | manga | novel), persisted across launches.
 /// Also remembers the active source separately per mode, so flipping to Manga
@@ -51,14 +52,14 @@ class ContentModeCubit extends Cubit<ContentMode> {
   /// the mode switcher, SourceRepository is long since registered; if for
   /// some reason it isn't yet, we can't validate, so trust the id rather
   /// than dropping a legitimate pick.
-  bool _sourceStillLoaded(String id) {
+  bool _sourceStillLoaded(EntityId id) {
     if (!sl.isRegistered<SourceRepository>()) return true;
     return sl<SourceRepository>().loadedSources.any((s) => s.id == id);
   }
 
   /// Cheap ID-only mode check; Mangayomi's key encodes its declared type.
-  static bool _sourceInMode(String id, ContentMode m) =>
-      sourceIdMatchesContentMode(id, m);
+  static bool _sourceInMode(EntityId id, ContentMode m) =>
+      sourceIdMatchesContentMode(SourceId(id), m);
 
   /// No valid remembered source for [m] — don't leave a source from another
   /// mode active (the "enter Novel and the header still shows an anime source"
@@ -68,7 +69,7 @@ class ContentModeCubit extends Cubit<ContentMode> {
   /// source alone.
   void _fallBackToModeSource(ContentMode m) {
     if (!sl.isRegistered<SourceRepository>()) return;
-    if (_sourceInMode(_active.state, m)) return; // already fits — keep it
+    if (_sourceInMode(EntityId(_active.state), m)) return; // already fits — keep it
     for (final s in sl<SourceRepository>().loadedSources) {
       if (_sourceInMode(s.id, m)) {
         _active.setSource(s.id);
@@ -100,8 +101,8 @@ class ContentModeCubit extends Cubit<ContentMode> {
     final remembered = _box.get('src.${m.name}') as String?;
     if (remembered != null &&
         remembered.isNotEmpty &&
-        _sourceStillLoaded(remembered)) {
-      _active.setSource(remembered);
+        _sourceStillLoaded(EntityId(remembered))) {
+      _active.setSource(EntityId(remembered));
     } else {
       // No valid remembered source for this mode — don't strand a reading mode
       // on the anime source that was active; land on a source of this mode.

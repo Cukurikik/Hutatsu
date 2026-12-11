@@ -11,6 +11,7 @@ import '../provider/reading_provider.dart';
 import 'lnreader_extension_service.dart';
 import 'lnreader_manager.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// A single LNReader plugin wrapped as a [BaseProvider] + [ReadingProvider].
 ///
@@ -36,7 +37,7 @@ class LnReaderProvider implements BaseProvider, ReadingProvider {
   final LnReaderPluginMeta meta;
 
   @override
-  String get sourceId => 'lnr:${meta.id}';
+  SourceId get sourceId => SourceId('lnr:${meta.id}');
 
   @override
   String get displayName => meta.name;
@@ -56,7 +57,7 @@ class LnReaderProvider implements BaseProvider, ReadingProvider {
     // top-level one already on meta — fall back to 'en' the same way the
     // pre-refactor runtime-backed getInfo() did when it was absent.
     lang: meta.lang.isEmpty ? 'en' : meta.lang,
-    baseUrl: meta.site,
+    baseUrl: BaseUrl(meta.site),
     type: ProviderType.novel,
     version: meta.version.isEmpty ? null : meta.version,
   );
@@ -91,8 +92,8 @@ class LnReaderProvider implements BaseProvider, ReadingProvider {
     int dateRange = 7,
     int page = 1,
   }) async {
-    await manager.ensureLoaded(meta.id);
-    final filters = manager.filtersFor(meta.id);
+    await manager.ensureLoaded(PluginId(meta.id));
+    final filters = manager.filtersFor(PluginId(meta.id));
     return _fetchNovelList('popularNovels', [
       page,
       {'showLatestNovels': false, 'filters': filters},
@@ -104,27 +105,27 @@ class LnReaderProvider implements BaseProvider, ReadingProvider {
   /// plugin-interface mapping.
   @override
   Future<List<MediaItem>> search(String query, int page, {String category = ''}) async {
-    await manager.ensureLoaded(meta.id);
+    await manager.ensureLoaded(PluginId(meta.id));
     return _fetchNovelList('searchNovels', [query, page]);
   }
 
   @override
-  Future<MediaDetail> getDetail(String url, {String category = 'sub'}) async {
+  Future<MediaDetail> getDetail(WebUrl url, {String category = 'sub'}) async {
     final fallback = MediaDetail(
-      id: url,
+      id: EntityId(url),
       title: '',
       url: url,
       type: ProviderType.novel,
       sourceId: sourceId,
     );
-    await manager.ensureLoaded(meta.id);
+    await manager.ensureLoaded(PluginId(meta.id));
     final raw = await _safeCall('parseNovel', [url]);
     if (raw is! Map) return fallback;
     final j = Map<String, dynamic>.from(raw);
     return MediaDetail(
-      id: url,
+      id: EntityId(url),
       title: (j['name'] as String?) ?? '',
-      cover: _resolve(j['cover'] as String?),
+      cover: ImageUrl.fromNullable(_resolve(j['cover'] as String?)),
       url: url,
       description: j['summary'] as String?,
       status: _statusFromString(j['status'] as String?),
@@ -141,8 +142,8 @@ class LnReaderProvider implements BaseProvider, ReadingProvider {
   }
 
   @override
-  Future<List<Episode>> getEpisodes(String url, {String category = 'sub'}) async {
-    await manager.ensureLoaded(meta.id);
+  Future<List<Episode>> getEpisodes(WebUrl url, {String category = 'sub'}) async {
+    await manager.ensureLoaded(PluginId(meta.id));
     final raw = await _safeCall('parseNovel', [url]);
     if (raw is! Map) return const [];
     return _chaptersFromNovel(Map<String, dynamic>.from(raw));
@@ -151,7 +152,7 @@ class LnReaderProvider implements BaseProvider, ReadingProvider {
   /// LNReader is a reading source, not a video one — no playable streams.
   /// Doesn't touch the runtime at all.
   @override
-  Future<List<VideoSource>> getVideoSources(String episodeUrl, {bool fast = false}) async =>
+  Future<List<VideoSource>> getVideoSources(EpisodeUrl episodeUrl, {bool fast = false}) async =>
       const [];
 
   // ── ReadingProvider ─────────────────────────────────────────────────────────
@@ -159,15 +160,15 @@ class LnReaderProvider implements BaseProvider, ReadingProvider {
   /// LNReader plugins serve novel text, never page images — manga stays on
   /// the Mihon path.
   @override
-  Future<List<PageImage>> getPages(String chapterUrl) {
+  Future<List<PageImage>> getPages(ChapterUrl chapterUrl) {
     throw UnsupportedError(
       'LnReaderProvider is novel-only; it has no page images ($chapterUrl).',
     );
   }
 
   @override
-  Future<ChapterText> getText(String chapterUrl) async {
-    await manager.ensureLoaded(meta.id);
+  Future<ChapterText> getText(ChapterUrl chapterUrl) async {
+    await manager.ensureLoaded(PluginId(meta.id));
     final raw = await _safeCall('parseChapter', [chapterUrl]);
     // A failed parse (dead site, 403, Cloudflare, timeout — _safeCall returns
     // null) used to come back as an empty-but-successful chapter: the reader
@@ -189,7 +190,7 @@ class LnReaderProvider implements BaseProvider, ReadingProvider {
   /// MihonProvider's `_safeInvoke`).
   Future<dynamic> _safeCall(String method, List<Object?> args) async {
     try {
-      return await manager.callPlugin(meta.id, method, args);
+      return await manager.callPlugin(PluginId(meta.id), method, args);
     } catch (e) {
       ErrorReporting.debug('$method(${meta.id}) failed: $e', context: 'lnreader');
       return null;
@@ -210,10 +211,10 @@ class LnReaderProvider implements BaseProvider, ReadingProvider {
   MediaItem _mediaItemFromNovel(Map<String, dynamic> j) {
     final path = (j['path'] as String?) ?? '';
     return MediaItem(
-      id: path,
+      id: EntityId(path),
       title: (j['name'] as String?) ?? '',
-      cover: _resolve(j['cover'] as String?),
-      url: path,
+      cover: ImageUrl.fromNullable(_resolve(j['cover'] as String?)),
+      url: WebUrl(path),
       type: ProviderType.novel,
       sourceId: sourceId,
     );
@@ -240,10 +241,10 @@ class LnReaderProvider implements BaseProvider, ReadingProvider {
     // it's the same field the manga path uses, so they get the label for free.
     final scanlator = scanlatorLabel(j['scanlator'] as String?);
     return Episode(
-      id: path.isNotEmpty ? path : 'ch-$index',
+      id: EntityId(path.isNotEmpty ? path : 'ch-$index'),
       title: (j['name'] as String?) ?? '',
       number: chapterNumber ?? (index + 1).toDouble(),
-      url: path,
+      url: WebUrl(path),
       date: (releaseTime is String && releaseTime.isNotEmpty) ? releaseTime : null,
       scanlator: scanlator,
     );

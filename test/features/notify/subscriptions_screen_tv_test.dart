@@ -4,6 +4,7 @@ import 'package:get_it/get_it.dart';
 import 'package:hutatsu/core/notify/subscription_store.dart';
 import 'package:hutatsu/core/tv/tv_focusable.dart';
 import 'package:hutatsu/features/notify/subscriptions_screen_tv.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 // ── Minimal fakes ─────────────────────────────────────────────────────────────
 
@@ -21,10 +22,10 @@ class _FakeSubscriptionStore extends SubscriptionStore {
   Future<void> add(Subscription sub) async {}
 
   @override
-  Future<void> remove(String sourceId, String url) async {}
+  Future<void> remove(SourceId sourceId, WebUrl url) async {}
 
   @override
-  bool contains(String sourceId, String url) => false;
+  bool contains(SourceId sourceId, WebUrl url) => false;
 }
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -39,13 +40,13 @@ void _registerStubs(List<Subscription> subs) {
 
 void main() {
   const sub1 = Subscription(
-    sourceId: 'allanime',
-    url: '/aot',
+    sourceId: SourceId('allanime'),
+    url: WebUrl('/aot'),
     title: 'Attack on Titan',
   );
   const sub2 = Subscription(
-    sourceId: 'cs:AnimePahe',
-    url: '/ds',
+    sourceId: SourceId('cs:AnimePahe'),
+    url: WebUrl('/ds'),
     title: 'Demon Slayer',
   );
 

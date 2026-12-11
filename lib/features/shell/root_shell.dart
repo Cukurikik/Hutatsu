@@ -48,6 +48,7 @@ import 'mode_bar.dart';
 import '../../core/ui/dock_visibility.dart';
 import 'root_shell_tv.dart';
 import 'package:hutatsu/core/routing/app_routes.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Main pages for [RootShellTv]'s navigation rail.
 ///
@@ -62,7 +63,7 @@ List<Widget> buildShellPages(
   ValueNotifier<int>? searchFocusSignal, {
   bool homeIsActive = true,
   bool deferHomeStartupPrompts = false,
-  String? searchFixedSourceId,
+  SourceId? searchFixedSourceId,
 }) => [
   HomeScreen(
     isTabActive: homeIsActive,
@@ -86,7 +87,7 @@ List<Widget> buildShellPages(
 /// applies. The caller re-reads it on every rebuild (each tab switch), and
 /// [SearchScreen] recreates its bloc on scope change, so the tab follows
 /// catalogue picks with no extra plumbing.
-String? dockSearchFixedSourceId([ContentMode? mode]) {
+SourceId? dockSearchFixedSourceId([ContentMode? mode]) {
   if (!HomeCataloguePrefs.catalogueShown) return null;
   final m =
       mode ??
@@ -94,7 +95,7 @@ String? dockSearchFixedSourceId([ContentMode? mode]) {
           ? sl<ContentModeCubit>().state
           : null);
   if (m == null) return HomeCataloguePrefs.sourceId;
-  return HomeCataloguePrefs.sourceIdFor(m);
+  return SourceId.fromNullable(HomeCataloguePrefs.sourceIdFor(m));
 }
 
 /// What the TV Search rail page searches: the installed source Home's Source
@@ -104,7 +105,7 @@ String? dockSearchFixedSourceId([ContentMode? mode]) {
 /// Unlike [dockSearchFixedSourceId] this leaves Stremio out: the TV search
 /// page has no Stremio results layout, so a Stremio Home keeps the metadata
 /// search it had before.
-String? tvSearchFixedSourceId([ContentMode? mode]) {
+SourceId? tvSearchFixedSourceId([ContentMode? mode]) {
   if (!HomeCataloguePrefs.sourceSelected) return null;
   final id = dockSearchFixedSourceId(mode);
   return id == 'stremio' ? null : id;
@@ -133,7 +134,7 @@ class _RootShellState extends State<RootShell>
   late final _selectedTab = ValueNotifier(_navPrefs.startTab);
   DockTab get _tab => _selectedTab.value;
   final _visitedTabs = <DockTab>{};
-  String? _visitedTabsProfileId;
+  ProfileId? _visitedTabsProfileId;
 
   /// Whether the floating mode bar (Anime / Movie/TV / Manga / Novel) is
   /// showing above the dock. Z Mode only — the centre button that toggles it
@@ -222,10 +223,10 @@ class _RootShellState extends State<RootShell>
     if (sl.isRegistered<HomeCubit>()) {
       unawaited(sl<HomeCubit>().reloadAfterProfileChange());
     }
-    unawaited(_syncProfile(profileId));
+    unawaited(_syncProfile(ProfileId(profileId)));
   }
 
-  Future<void> _syncProfile(String profileId) async {
+  Future<void> _syncProfile(ProfileId profileId) async {
     if (!sl.isRegistered<MyListStore>() ||
         !sl.isRegistered<WatchHistory>() ||
         !sl.isRegistered<ReadHistory>() ||
@@ -239,7 +240,7 @@ class _RootShellState extends State<RootShell>
         sl<WatchHistory>().seedCloudIfNeeded(),
         sl<ReadHistory>().seedCloudIfNeeded(),
       ]).timeout(const Duration(seconds: 8));
-      if (!mounted || sl<ViewerProfileStore>().activeId != profileId) return;
+      if (!mounted || sl<ViewerProfileStore>().activeId != EntityId(profileId)) return;
       await Future.wait([
         sl<MyListStore>().pullFromCloud(forProfileId: profileId),
         sl<WatchHistory>().pullFromCloud(forProfileId: profileId),
@@ -247,7 +248,7 @@ class _RootShellState extends State<RootShell>
         sl<CategoryStore>().pullFromCloud(),
         sl<SeriesGroupStore>().pullFromCloud(),
       ]).timeout(const Duration(seconds: 8));
-      if (mounted && sl<ViewerProfileStore>().activeId == profileId) {
+      if (mounted && sl<ViewerProfileStore>().activeId == EntityId(profileId)) {
         sl<HomeCubit>().relayout();
       }
     } catch (_) {
@@ -380,7 +381,7 @@ class _RootShellState extends State<RootShell>
   /// destination.
   List<Widget> _pagesFor(
     List<DockTab> tabs,
-    String profileId, {
+    ProfileId profileId, {
     required bool deferInactiveTabs,
   }) {
     if (_visitedTabsProfileId != profileId) {
@@ -394,7 +395,7 @@ class _RootShellState extends State<RootShell>
     if (_visitedTabs.contains(DockTab.search)) {
       final sourceId = dockSearchFixedSourceId();
       if (sourceId != _searchPage.fixedSourceId) {
-        _searchPage = SearchScreen(showBack: false, fixedSourceId: sourceId);
+        _searchPage = SearchScreen(showBack: false, fixedSourceId: SourceId.fromNullable(sourceId));
       }
     }
     return [
@@ -500,9 +501,9 @@ class _RootShellState extends State<RootShell>
                         index: math.max(0, visible.indexOf(_tab)),
                         children: _pagesFor(
                           visible,
-                          sl.isRegistered<ViewerProfileStore>()
+                          ProfileId(sl.isRegistered<ViewerProfileStore>()
                               ? sl<ViewerProfileStore>().dataProfileId
-                              : 'default',
+                              : 'default'),
                           deferInactiveTabs: deferInactiveTabs,
                         ),
                       ),
@@ -694,12 +695,12 @@ class _LiquidNavDock extends StatelessWidget {
         final avatar = ClipOval(
           child: ProfileAvatarFace(
             profile: profile,
-            photoUrl: profilePhotoForFace(
+            photoUrl: ImageUrl.fromNullable(profilePhotoForFace(
               profile: profile,
               accountPhotoUrl: sl.isRegistered<AuthCubit>()
                   ? sl<AuthCubit>().state.avatarUrl
                   : null,
-            ),
+            )),
             iconSize: 18,
             photoDiameter: 26,
           ),
@@ -707,7 +708,7 @@ class _LiquidNavDock extends StatelessWidget {
         // The glass indicator renders a second, selected copy of nearby tabs.
         return selected
             ? avatar
-            : Hero(tag: viewerProfileHeroTag(profile.id), child: avatar);
+            : Hero(tag: viewerProfileHeroTag(ProfileId(profile.id)), child: avatar);
       }
       return Icon(Icons.person_outline_rounded, color: color);
     }
@@ -1361,11 +1362,11 @@ Future<void> _switchProfile(
     final locks = sl.isRegistered<ProfileLockStore>()
         ? sl<ProfileLockStore>()
         : null;
-    if (profiles.activeId != profile.id) locks?.approveSwitch(profile.id);
+    if (profiles.activeId != profile.id) locks?.approveSwitch(ProfileId(profile.id));
     try {
-      await profiles.switchTo(profile.id);
+      await profiles.switchTo(ProfileId(profile.id));
     } finally {
-      locks?.consumeSwitchApproval(profile.id);
+      locks?.consumeSwitchApproval(ProfileId(profile.id));
     }
   } catch (_) {
     if (context.mounted) {
@@ -1493,7 +1494,7 @@ class _ProfileDockItem extends StatelessWidget {
                                   },
                                 )
                               : Hero(
-                                  tag: viewerProfileHeroTag(profile.id),
+                                  tag: viewerProfileHeroTag(ProfileId(profile.id)),
                                   child: Container(
                                     width: 24,
                                     height: 24,
@@ -1512,13 +1513,13 @@ class _ProfileDockItem extends StatelessWidget {
                                     alignment: Alignment.center,
                                     child: ProfileAvatarFace(
                                       profile: profile,
-                                      photoUrl: profilePhotoForFace(
+                                      photoUrl: ImageUrl.fromNullable(profilePhotoForFace(
                                         profile: profile,
                                         accountPhotoUrl:
                                             sl.isRegistered<AuthCubit>()
                                             ? sl<AuthCubit>().state.avatarUrl
                                             : null,
-                                      ),
+                                      )),
                                       iconSize: 14,
                                       photoDiameter: 24,
                                     ),
@@ -1646,10 +1647,10 @@ class _ProfileSwitcherSheet extends StatelessWidget {
                                 child: ClipOval(
                                   child: ProfileAvatarFace(
                                     profile: profile,
-                                    photoUrl: profilePhotoForFace(
+                                    photoUrl: ImageUrl.fromNullable(profilePhotoForFace(
                                       profile: profile,
                                       accountPhotoUrl: accountPhotoUrl,
-                                    ),
+                                    )),
                                     iconSize: 17,
                                     photoDiameter: 38,
                                   ),

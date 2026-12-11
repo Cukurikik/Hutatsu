@@ -27,6 +27,7 @@ import 'package:hutatsu/core/zmode/playback_resolver.dart';
 import 'package:hutatsu/core/zmode/source_matcher.dart';
 import 'package:hutatsu/core/zmode/source_order_prefs.dart';
 import 'package:hutatsu/core/zmode/zmode_source_prefs.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 // A fake source repo: the same shape the zmode tests use (`implements` +
 // `noSuchMethod`, real getters only where registration actually reads them).
@@ -35,16 +36,16 @@ class _Repo implements SourceRepository {
   noSuchMethod(Invocation i) => super.noSuchMethod(i);
 
   @override
-  Future<bool> ensureSourceLoaded(String sourceId) async => true;
+  Future<bool> ensureSourceLoaded(SourceId sourceId) async => true;
 
   @override
-  List<({String id, String name})> get pickableSources => loadedSources;
+  List<({EntityId id, String name})> get pickableSources => loadedSources;
 
   @override
-  List<({String id, String name})> get loadedSources => const [
-    (id: 'allanime', name: 'AllAnime'),
-    (id: 'mihon:1', name: 'MangaDex'),
-    (id: 'lnr:2', name: 'NovelUpdates'),
+  List<({EntityId id, String name})> get loadedSources => const [
+    (id: EntityId('allanime'), name: 'AllAnime'),
+    (id: EntityId('mihon:1'), name: 'MangaDex'),
+    (id: EntityId('lnr:2'), name: 'NovelUpdates'),
   ];
 }
 

@@ -10,6 +10,7 @@ import 'package:hutatsu/core/stremio/stremio_link_session.dart';
 import 'package:hutatsu/core/stremio/stremio_manager.dart';
 import 'package:hutatsu/core/stremio/stremio_ref.dart';
 import 'package:zangetsu_source_bridge/stremio.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 const _manifest = {
   'id': 'org.test.addon',
@@ -140,11 +141,11 @@ void main() {
     );
   });
 
-  Future<StremioInstallation> addon(String host) =>
-      manager.install('https://$host/addon');
+  Future<StremioInstallation> addon(HostName host) =>
+      manager.install(WebUrl('https://$host/addon'));
 
   StremioRef refFor(StremioInstallation installation) =>
-      StremioRef(installationId: installation.id, type: 'movie', itemId: 'tt1');
+      StremioRef(installationId: InstallationId(installation.id), type: 'movie', itemId: ItemId('tt1'));
 
   test(
     'a YouTube id becomes a playable link; unresolvable ones are dropped',
@@ -154,7 +155,7 @@ void main() {
       StremioLinkSession.youtubeUrl = (id) async =>
           id == 'abc123' ? 'https://googlevideo.example/abc123.mp4' : null;
       server.youtube = true;
-      final installed = await addon('yt.example');
+      final installed = await addon(HostName('yt.example'));
       final session = manager.openLinks(refFor(installed));
       await session.done;
       final choices = session.currentGroups.single.choices;
@@ -168,12 +169,12 @@ void main() {
   );
 
   test('a ready link becomes stale when its addon changes', () async {
-    final installed = await addon('a.example');
+    final installed = await addon(HostName('a.example'));
     final session = manager.openLinks(refFor(installed));
     await session.done;
     final choice = session.currentGroups.single.choices.single;
     expect(session.isCurrent(choice), isTrue);
-    await manager.configure(installed.id, 'https://b.example');
+    await manager.configure(installed.id, WebUrl('https://b.example'));
     expect(session.isCurrent(choice), isFalse);
     session.dispose();
   });
@@ -182,11 +183,11 @@ void main() {
     'metadata origin is not a pending stream group unless it has inline links',
     () async {
       await manager.ensureDefaultMetadata();
-      final streamAddon = await addon('streams.example');
+      final streamAddon = await addon(HostName('streams.example'));
       final ref = StremioRef(
-        installationId: StremioManager.defaultMetadataId,
+        installationId: InstallationId(StremioManager.defaultMetadataId),
         type: 'movie',
-        itemId: 'tt1',
+        itemId: ItemId('tt1'),
       );
       final session = manager.openLinks(ref);
       await session.done;
@@ -215,8 +216,8 @@ void main() {
   );
 
   test('partial results arrive in stable installation order', () async {
-    final first = await addon('a.example');
-    final second = await addon('b.example');
+    final first = await addon(HostName('a.example'));
+    final second = await addon(HostName('b.example'));
     server.gates['a.example'] = Completer<void>();
     server.gates['b.example'] = Completer<void>();
 
@@ -248,11 +249,11 @@ void main() {
   test('never runs more than four addon requests at once', () async {
     final hosts = List.generate(6, (i) => 'h$i.example');
     for (final host in hosts) {
-      await addon(host);
+      await addon(HostName(host));
       server.gates[host] = Completer<void>();
     }
 
-    final session = manager.openLinks(refFor(await addon('origin.example')));
+    final session = manager.openLinks(refFor(await addon(HostName('origin.example'))));
     await waitUntil(() => server.streamHosts.length == 4);
     expect(server.maxActive, 4);
 
@@ -269,7 +270,7 @@ void main() {
 
   test('fifty addons stay ordered and capped', () async {
     for (var i = 0; i < 50; i++) {
-      await addon('a$i.example');
+      await addon(HostName('a$i.example'));
     }
     final session = manager.openLinks(refFor(manager.installations.first));
     await session.done;
@@ -284,7 +285,7 @@ void main() {
 
   test('dispose stops queued work and late replies', () async {
     for (var i = 0; i < 6; i++) {
-      await addon('d$i.example');
+      await addon(HostName('d$i.example'));
       server.gates['d$i.example'] = Completer<void>();
     }
     final session = manager.openLinks(refFor(manager.installations.first));
@@ -303,7 +304,7 @@ void main() {
   });
 
   test('a config change rejects the late reply', () async {
-    final installation = await addon('a.example');
+    final installation = await addon(HostName('a.example'));
     server.gates['a.example'] = Completer<void>();
     final session = manager.openLinks(refFor(installation));
     await waitUntil(() => server.streamHosts.isNotEmpty);
@@ -319,7 +320,7 @@ void main() {
   });
 
   test('duplicates are removed inside an addon group', () async {
-    final installation = await addon('a.example');
+    final installation = await addon(HostName('a.example'));
     server.duplicates = true;
 
     final session = manager.openLinks(refFor(installation));
@@ -332,8 +333,8 @@ void main() {
   });
 
   test('disabling an addon removes its group', () async {
-    final first = await addon('a.example');
-    final second = await addon('b.example');
+    final first = await addon(HostName('a.example'));
+    final second = await addon(HostName('b.example'));
     await manager.setEnabled(second.id, false);
 
     final session = manager.openLinks(refFor(first));
@@ -346,7 +347,7 @@ void main() {
   test(
     'two sessions share one coalesced request; cancelling one is safe',
     () async {
-      final installation = await addon('a.example');
+      final installation = await addon(HostName('a.example'));
       server.gates['a.example'] = Completer<void>();
       final ref = refFor(installation);
 
@@ -372,7 +373,7 @@ void main() {
   );
 
   test('inline video streams stay in their origin group', () async {
-    final installation = await addon('a.example');
+    final installation = await addon(HostName('a.example'));
     server.gates['a.example'] = Completer<void>();
     final inline = StremioStream(
       kind: StremioStreamKind.direct,

@@ -2,29 +2,30 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/features/home/tv_search/tv_sources_page.dart';
 import 'package:hutatsu/core/routing/app_routes.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// A catalogue provider, two anime sources and a movie source.
 const _entries = [
   TvSourceEntry(
-    id: 'meta:anilist',
+    id: EntityId('meta:anilist'),
     name: 'AniList',
     subtitle: 'Info & search',
     kind: TvSourceKind.metadata,
   ),
   TvSourceEntry(
-    id: 'first',
+    id: EntityId('first'),
     name: 'First',
     subtitle: 'English',
     kind: TvSourceKind.anime,
   ),
   TvSourceEntry(
-    id: 'second',
+    id: EntityId('second'),
     name: 'Second',
     subtitle: 'Japanese',
     kind: TvSourceKind.anime,
   ),
   TvSourceEntry(
-    id: 'films',
+    id: EntityId('films'),
     name: 'Films',
     subtitle: 'Movies & TV',
     kind: TvSourceKind.movies,

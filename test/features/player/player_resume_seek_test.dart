@@ -13,6 +13,7 @@ import 'package:hutatsu/core/playback/resume_store.dart';
 import 'package:hutatsu/core/playback/title_prefs.dart';
 import 'package:hutatsu/features/player/mpv_player_pool.dart';
 import 'package:hutatsu/features/player/player_controller.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Same fake player as player_poll_sources_test, except `state` reports a
 /// known 30-minute duration (so _verifyResume actually issues its seek)
@@ -94,7 +95,7 @@ void main() {
   late Directory dir;
   late _Player player;
   PlayerCubit? cubit;
-  const first = VideoSource(url: 'https://cdn.test/first.mp4');
+  const first = VideoSource(url: WebUrl('https://cdn.test/first.mp4'));
 
   setUp(() async {
     dir = await Directory.systemTemp.createTemp('player_resume_seek');
@@ -128,8 +129,8 @@ void main() {
     () async {
       final opened = player.opens.stream.first;
       cubit = PlayerCubit(
-        sourceId: 'source',
-        episodes: const [Episode(id: '1', title: 'First', url: 'episode-1')],
+        sourceId: SourceId('source'),
+        episodes: const [Episode(id: EntityId('1'), title: 'First', url: WebUrl('episode-1'))],
         resume: ResumeStore(),
         resolveSources: (_) async => [first],
         dio: Dio(),

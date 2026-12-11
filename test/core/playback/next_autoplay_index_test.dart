@@ -1,21 +1,22 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/models/episode.dart';
 import 'package:hutatsu/core/playback/filler_service.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 Episode _unaired(int n) => Episode(
-  id: 'e$n',
+  id: EntityId('e$n'),
   title: 'Episode $n',
   number: n.toDouble(),
-  url: 'https://example.com/$n',
+  url: WebUrl('https://example.com/$n'),
   unavailable: 'Not out yet',
 );
 
 Episode _ep(int n, {bool filler = false}) => Episode(
   filler: filler,
-  id: 'e$n',
+  id: EntityId('e$n'),
   title: 'Episode $n',
   number: n.toDouble(),
-  url: 'https://example.com/$n',
+  url: WebUrl('https://example.com/$n'),
 );
 
 void main() {

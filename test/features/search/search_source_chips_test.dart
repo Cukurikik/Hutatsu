@@ -2,18 +2,19 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/models/media_item.dart';
 import 'package:hutatsu/core/models/provider_info.dart';
 import 'package:hutatsu/features/search/bloc/search_state.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
-MediaItem _item(String sourceId, ProviderType type) => MediaItem(
-  id: '$sourceId-${type.name}',
+MediaItem _item(SourceId sourceId, ProviderType type) => MediaItem(
+  id: EntityId('$sourceId-${type.name}'),
   title: 'Result',
-  url: 'https://example.com/$sourceId',
+  url: WebUrl('https://example.com/$sourceId'),
   type: type,
-  sourceId: sourceId,
+  sourceId: SourceId(sourceId),
 );
 
-SourceResultGroup _group(String sourceId, List<ProviderType> types) =>
+SourceResultGroup _group(SourceId sourceId, List<ProviderType> types) =>
     SourceResultGroup(
-      sourceId: sourceId,
+      sourceId: SourceId(sourceId),
       sourceName: sourceId,
       items: [for (final t in types) _item(sourceId, t)],
     );
@@ -30,8 +31,8 @@ void main() {
         query: 'x',
         contentFilter: SearchContentFilter.anime,
         groups: [
-          _group('cs:A', [ProviderType.movie]),
-          _group('cs:B', [ProviderType.movie]),
+          _group(SourceId('cs:A'), [ProviderType.movie]),
+          _group(SourceId('cs:B'), [ProviderType.movie]),
         ],
       );
       expect(state.visibleGroups, isEmpty); // nothing matches the filter
@@ -44,8 +45,8 @@ void main() {
         status: SearchStatus.success,
         query: 'x',
         groups: [
-          _group('cs:A', [ProviderType.anime]),
-          _group('cs:B', const []), // returned no results
+          _group(SourceId('cs:A'), [ProviderType.anime]),
+          _group(SourceId('cs:B'), const []), // returned no results
         ],
       );
       expect(state.sourceChipGroups.map((g) => g.sourceId), ['cs:A']);
@@ -57,8 +58,8 @@ void main() {
         query: 'x',
         ecosystem: SearchEcosystem.aniyomi,
         groups: [
-          _group('ani:1', [ProviderType.anime]),
-          _group('cs:B', [ProviderType.anime]),
+          _group(SourceId('ani:1'), [ProviderType.anime]),
+          _group(SourceId('cs:B'), [ProviderType.anime]),
         ],
       );
       // Only the Aniyomi source's chip shows on the Aniyomi tab.

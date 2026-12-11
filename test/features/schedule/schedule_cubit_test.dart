@@ -10,6 +10,7 @@ import 'package:hutatsu/core/schedule/coming_soon_service.dart';
 import 'package:hutatsu/core/schedule/schedule_models.dart';
 import 'package:hutatsu/core/playback/my_list.dart';
 import 'package:hutatsu/features/schedule/schedule_cubit.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 class _FakeAiring implements AiringService {
   @override
@@ -84,7 +85,7 @@ class _FakeTracker extends ChangeNotifier implements Tracker {
 }
 
 AiringEntry _entry(int? mal) => AiringEntry(
-  malId: mal,
+  malId: MalId.fromNullable(mal),
   title: 't$mal',
   coverUrl: null,
   episode: 1,
@@ -100,7 +101,7 @@ void main() {
         _FakeAiring([_entry(1), _entry(2)]),
         _FakeSoon([
           const ComingSoonEntry(
-            tmdbId: 9,
+            tmdbId: TmdbId(9),
             isTv: false,
             title: 'm',
             posterUrl: null,
@@ -127,12 +128,12 @@ void main() {
         _FakeSoon(const []),
         _FakeMyList([
           const MediaItem(
-            id: 'a',
+            id: EntityId('a'),
             title: 'A',
-            url: '/a',
+            url: WebUrl('/a'),
             type: ProviderType.anime,
-            sourceId: 's',
-            malId: 2,
+            sourceId: SourceId('s'),
+            malId: MalId(2),
           ),
         ]),
         retryDelays: const [], // empty soon is intentional here — skip retries
@@ -151,7 +152,7 @@ void main() {
       _FlakyAiring([_entry(1), _entry(2)], 2), // empty twice, then real
       _FakeSoon([
         const ComingSoonEntry(
-          tmdbId: 9,
+          tmdbId: TmdbId(9),
           isTv: false,
           title: 'm',
           posterUrl: null,
@@ -171,7 +172,7 @@ void main() {
       _FakeAiring(const []), // always empty
       _FakeSoon([
         const ComingSoonEntry(
-          tmdbId: 9,
+          tmdbId: TmdbId(9),
           isTv: false,
           title: 'm',
           posterUrl: null,
@@ -193,33 +194,33 @@ void main() {
       final tracker = _FakeTracker([
         TrackerListItem(
           item: const MediaItem(
-            id: 'mal:2',
+            id: EntityId('mal:2'),
             title: 'Tracked',
-            url: '',
+            url: WebUrl(''),
             type: ProviderType.anime,
-            sourceId: '',
-            malId: 2,
+            sourceId: SourceId(''),
+            malId: MalId(2),
           ),
           status: WatchStatus.planning,
         ),
         TrackerListItem(
           item: const MediaItem(
-            id: 'anime:no-mal-id',
+            id: EntityId('anime:no-mal-id'),
             title: 't1',
-            url: '',
+            url: WebUrl(''),
             type: ProviderType.anime,
-            sourceId: '',
+            sourceId: SourceId(''),
           ),
           status: WatchStatus.watching,
         ),
         TrackerListItem(
           item: const MediaItem(
-            id: 'manga:4',
+            id: EntityId('manga:4'),
             title: 'Not Anime',
-            url: '',
+            url: WebUrl(''),
             type: ProviderType.manga,
-            sourceId: '',
-            malId: 4,
+            sourceId: SourceId(''),
+            malId: MalId(4),
           ),
           status: WatchStatus.planning,
         ),
@@ -227,7 +228,7 @@ void main() {
       final cubit = ScheduleCubit(
         _FakeAiring([_entry(1), _entry(2)]),
         _FakeSoon(const []),
-        _FakeMyList([_item(1)]),
+        _FakeMyList([_item(MalId(1))]),
         trackerHub: TrackerHub([tracker]),
         retryDelays: const [],
       );
@@ -260,11 +261,11 @@ void main() {
   );
 }
 
-MediaItem _item(int malId) => MediaItem(
-  id: 'local:$malId',
+MediaItem _item(MalId malId) => MediaItem(
+  id: EntityId('local:$malId'),
   title: 'Local $malId',
-  url: '',
+  url: WebUrl(''),
   type: ProviderType.anime,
-  sourceId: '',
-  malId: malId,
+  sourceId: SourceId(''),
+  malId: MalId(malId),
 );

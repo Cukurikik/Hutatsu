@@ -1,3 +1,4 @@
+import 'package:hutatsu/core/types/id_url_types.dart';
 /// Remembers which JS-provider hosts hit a Cloudflare challenge while a
 /// solve was deliberately suppressed — see `_suppressCfSolve` in
 /// `_JsHost._runCall`/`_onFetch` (provider_manager.dart), set for the
@@ -21,21 +22,21 @@ class CfSolveNeeded {
   // host -> (sourceId, challenge url). sourceId is best-effort — the JS
   // bootstrap tags every fetch with its provider's __src, but that's null
   // for a request made outside any loaded provider's namespace.
-  static final Map<String, ({String? sourceId, String url})> _hosts = {};
+  static final Map<String, ({SourceId? sourceId, WebUrl url})> _hosts = {};
 
-  static void needsSolve(String host, String url, {String? sourceId}) =>
+  static void needsSolve(HostName host, WebUrl url, {SourceId? sourceId}) =>
       _hosts[host] = (sourceId: sourceId, url: url);
 
   /// Clears the flag for [host] — call once a solve for it succeeds.
-  static void clear(String host) => _hosts.remove(host);
+  static void clear(HostName host) => _hosts.remove(host);
 
-  static bool hostFlagged(String host) => _hosts.containsKey(host);
+  static bool hostFlagged(HostName host) => _hosts.containsKey(host);
 
-  static bool sourceFlagged(String sourceId) =>
+  static bool sourceFlagged(SourceId sourceId) =>
       _hosts.values.any((v) => v.sourceId == sourceId);
 
   /// The challenge url recorded for [sourceId], or null when it isn't flagged.
-  static String? urlFor(String sourceId) {
+  static String? urlFor(SourceId sourceId) {
     for (final v in _hosts.values) {
       if (v.sourceId == sourceId) return v.url;
     }
@@ -43,7 +44,7 @@ class CfSolveNeeded {
   }
 
   /// The challenge url for the first of [sourceIds] that's flagged, or null.
-  static String? urlForAny(Iterable<String> sourceIds) {
+  static String? urlForAny(Iterable<SourceId> sourceIds) {
     for (final id in sourceIds) {
       final u = urlFor(id);
       if (u != null) return u;

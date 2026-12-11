@@ -5,6 +5,7 @@ import 'package:hutatsu/core/models/provider_info.dart';
 import 'package:hutatsu/core/playback/source_health_store.dart';
 import 'package:hutatsu/core/repository/catalogue_repository.dart';
 import 'package:hutatsu/features/search/cubit/browse_source_cubit.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 class _Repo implements CatalogueRepository {
   _Repo(
@@ -32,7 +33,7 @@ class _Repo implements CatalogueRepository {
   @override
   Future<List<HomeSection>> home({
     String category = 'sub',
-    String? sourceId,
+    SourceId? sourceId,
   }) async {
     homeCalls++;
     askedFor = sourceId;
@@ -44,7 +45,7 @@ class _Repo implements CatalogueRepository {
   Future<List<MediaItem>> search(
     String query, {
     String category = 'sub',
-    String? sourceId,
+    SourceId? sourceId,
   }) async {
     lastQuery = query;
     searchAskedFor = sourceId;
@@ -56,7 +57,7 @@ class _Repo implements CatalogueRepository {
   Future<({List<MediaItem> items, SourceOutcome outcome})> searchStatus(
     String query, {
     String category = 'sub',
-    String? sourceId,
+    SourceId? sourceId,
     String? filtersJson,
     bool cache = false,
     int page = 1,
@@ -75,14 +76,14 @@ class _Repo implements CatalogueRepository {
 }
 
 HomeSection _section(String title) =>
-    HomeSection(title: title, items: [_item('1', 'A show')]);
+    HomeSection(title: title, items: [_item(EntityId('1'), 'A show')]);
 
-MediaItem _item(String id, String title) => MediaItem(
-  id: id,
+MediaItem _item(EntityId id, String title) => MediaItem(
+  id: EntityId(id),
   title: title,
-  url: 'https://x/$id',
+  url: WebUrl('https://x/$id'),
   type: ProviderType.anime,
-  sourceId: 'ani:1',
+  sourceId: SourceId('ani:1'),
 );
 
 /// Phase extractors: a transition landing in the wrong phase fails here.
@@ -94,7 +95,7 @@ BrowseSourceResults _results(BrowseSourceCubit cubit) =>
 void main() {
   test('loads the named source, not the active one', () async {
     final repo = _Repo([_section('Latest')]);
-    final cubit = BrowseSourceCubit(repo: repo, sourceId: 'ani:1');
+    final cubit = BrowseSourceCubit(repo: repo, sourceId: SourceId('ani:1'));
 
     await cubit.load();
 
@@ -106,7 +107,7 @@ void main() {
   });
 
   test('an empty catalogue is empty, not an error', () async {
-    final cubit = BrowseSourceCubit(repo: _Repo(const []), sourceId: 'ani:1');
+    final cubit = BrowseSourceCubit(repo: _Repo(const []), sourceId: SourceId('ani:1'));
     await cubit.load();
     expect(_catalogue(cubit).sections, isEmpty);
     expect(cubit.state, isNot(isA<BrowseSourceFailed>()));
@@ -116,7 +117,7 @@ void main() {
   test('a throwing source surfaces as failed, without crashing', () async {
     final cubit = BrowseSourceCubit(
       repo: _Repo(const [], throws: true),
-      sourceId: 'ani:1',
+      sourceId: SourceId('ani:1'),
     );
     await cubit.load();
     expect(cubit.state, isA<BrowseSourceFailed>());
@@ -127,9 +128,9 @@ void main() {
   test('a search returns results and they replace the sections', () async {
     final repo = _Repo(
       [_section('Latest')],
-      searchResults: [_item('2', 'Found it')],
+      searchResults: [_item(EntityId('2'), 'Found it')],
     );
-    final cubit = BrowseSourceCubit(repo: repo, sourceId: 'ani:1');
+    final cubit = BrowseSourceCubit(repo: repo, sourceId: SourceId('ani:1'));
     await cubit.load();
 
     await cubit.search('found');
@@ -146,7 +147,7 @@ void main() {
 
   test('a search returning nothing is empty, not failed', () async {
     final repo = _Repo([_section('Latest')]);
-    final cubit = BrowseSourceCubit(repo: repo, sourceId: 'ani:1');
+    final cubit = BrowseSourceCubit(repo: repo, sourceId: SourceId('ani:1'));
     await cubit.load();
 
     await cubit.search('nothing here');
@@ -159,7 +160,7 @@ void main() {
 
   test('a throwing search surfaces as failed', () async {
     final repo = _Repo([_section('Latest')], searchThrows: true);
-    final cubit = BrowseSourceCubit(repo: repo, sourceId: 'ani:1');
+    final cubit = BrowseSourceCubit(repo: repo, sourceId: SourceId('ani:1'));
     await cubit.load();
 
     await cubit.search('boom');
@@ -176,9 +177,9 @@ void main() {
     () async {
       final repo = _Repo(
         [_section('Latest')],
-        searchResults: [_item('2', 'Found it')],
+        searchResults: [_item(EntityId('2'), 'Found it')],
       );
-      final cubit = BrowseSourceCubit(repo: repo, sourceId: 'ani:1');
+      final cubit = BrowseSourceCubit(repo: repo, sourceId: SourceId('ani:1'));
       await cubit.load();
       expect(repo.homeCalls, 1);
 
@@ -197,9 +198,9 @@ void main() {
   test('searching a blank query clears back to the catalogue', () async {
     final repo = _Repo(
       [_section('Latest')],
-      searchResults: [_item('2', 'Found it')],
+      searchResults: [_item(EntityId('2'), 'Found it')],
     );
-    final cubit = BrowseSourceCubit(repo: repo, sourceId: 'ani:1');
+    final cubit = BrowseSourceCubit(repo: repo, sourceId: SourceId('ani:1'));
     await cubit.load();
     await cubit.search('found');
 
@@ -212,8 +213,8 @@ void main() {
   });
 
   test('filters browse with no query, the way extensions expect', () async {
-    final repo = _Repo([_section('Latest')], searchResults: [_item('2', 'B')]);
-    final cubit = BrowseSourceCubit(repo: repo, sourceId: 'ani:1');
+    final repo = _Repo([_section('Latest')], searchResults: [_item(EntityId('2'), 'B')]);
+    final cubit = BrowseSourceCubit(repo: repo, sourceId: SourceId('ani:1'));
     await cubit.load();
 
     await cubit.applyFilters('{"genre":"action"}');
@@ -231,8 +232,8 @@ void main() {
   });
 
   test('clearing filters goes back to the catalogue', () async {
-    final repo = _Repo([_section('Latest')], searchResults: [_item('2', 'B')]);
-    final cubit = BrowseSourceCubit(repo: repo, sourceId: 'ani:1');
+    final repo = _Repo([_section('Latest')], searchResults: [_item(EntityId('2'), 'B')]);
+    final cubit = BrowseSourceCubit(repo: repo, sourceId: SourceId('ani:1'));
     await cubit.load();
     await cubit.applyFilters('{"genre":"action"}');
 
@@ -247,7 +248,7 @@ void main() {
 
   test('a filtered browse that throws is a failure, not empty', () async {
     final repo = _Repo([_section('Latest')], searchThrows: true);
-    final cubit = BrowseSourceCubit(repo: repo, sourceId: 'ani:1');
+    final cubit = BrowseSourceCubit(repo: repo, sourceId: SourceId('ani:1'));
     await cubit.load();
 
     await cubit.applyFilters('{"genre":"action"}');
@@ -260,12 +261,12 @@ void main() {
   test('scrolling asks for the next page and appends it', () async {
     final repo = _Repo(
       [_section('Latest')],
-      searchResults: [_item('1', 'One')],
+      searchResults: [_item(EntityId('1'), 'One')],
     )..pages = {
-        1: [_item('1', 'One')],
-        2: [_item('2', 'Two')],
+        1: [_item(EntityId('1'), 'One')],
+        2: [_item(EntityId('2'), 'Two')],
       };
-    final cubit = BrowseSourceCubit(repo: repo, sourceId: 'ani:1');
+    final cubit = BrowseSourceCubit(repo: repo, sourceId: SourceId('ani:1'));
     await cubit.load();
     await cubit.applyFilters('{"g":1}');
 
@@ -278,10 +279,10 @@ void main() {
   test('an empty page ends it', () async {
     final repo = _Repo([_section('Latest')])
       ..pages = {
-        1: [_item('1', 'One')],
+        1: [_item(EntityId('1'), 'One')],
         2: const [],
       };
-    final cubit = BrowseSourceCubit(repo: repo, sourceId: 'ani:1');
+    final cubit = BrowseSourceCubit(repo: repo, sourceId: SourceId('ani:1'));
     await cubit.load();
     await cubit.applyFilters('{"g":1}');
 
@@ -298,10 +299,10 @@ void main() {
     // which would scroll forever and duplicate every card.
     final repo = _Repo([_section('Latest')])
       ..pages = {
-        1: [_item('1', 'One')],
-        2: [_item('1', 'One')],
+        1: [_item(EntityId('1'), 'One')],
+        2: [_item(EntityId('1'), 'One')],
       };
-    final cubit = BrowseSourceCubit(repo: repo, sourceId: 'ani:1');
+    final cubit = BrowseSourceCubit(repo: repo, sourceId: SourceId('ani:1'));
     await cubit.load();
     await cubit.applyFilters('{"g":1}');
 
@@ -314,7 +315,7 @@ void main() {
   test('the catalogue rows do not page', () async {
     // Nothing is searched or filtered, so there is no page 2 to ask for.
     final repo = _Repo([_section('Latest')]);
-    final cubit = BrowseSourceCubit(repo: repo, sourceId: 'ani:1');
+    final cubit = BrowseSourceCubit(repo: repo, sourceId: SourceId('ani:1'));
     await cubit.load();
 
     await cubit.loadMore();

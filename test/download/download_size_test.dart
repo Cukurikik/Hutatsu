@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/download/download_manager.dart';
 import 'package:hutatsu/core/download/download_record.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 void main() {
   late Directory dir;
@@ -46,13 +47,13 @@ void main() {
 
   group('supersededPath survives a restart', () {
     const base = DownloadRecord(
-      id: 'a',
-      sourceId: 's',
-      showId: 'sh',
+      id: EntityId('a'),
+      sourceId: SourceId('s'),
+      showId: ShowId('sh'),
       showTitle: 'Show',
-      showUrl: 'https://x/show',
-      episodeId: 'e1',
-      episodeUrl: 'https://x/e1',
+      showUrl: ShowUrl('https://x/show'),
+      episodeId: EpisodeId('e1'),
+      episodeUrl: EpisodeUrl('https://x/e1'),
       episodeTitle: 'Episode 1',
       category: 'sub',
       quality: '1080p',
@@ -84,13 +85,13 @@ void main() {
       // _markDone passes null when the size is already set, so this is the
       // guarantee that a known size is never overwritten.
       const rec = DownloadRecord(
-        id: 'a',
-        sourceId: 's',
-        showId: 'sh',
+        id: EntityId('a'),
+        sourceId: SourceId('s'),
+        showId: ShowId('sh'),
         showTitle: 'Show',
-        showUrl: 'https://x/show',
-        episodeId: 'e1',
-        episodeUrl: 'https://x/e1',
+        showUrl: ShowUrl('https://x/show'),
+        episodeId: EpisodeId('e1'),
+        episodeUrl: EpisodeUrl('https://x/e1'),
         episodeTitle: 'Episode 1',
         category: 'sub',
         quality: '1080p',

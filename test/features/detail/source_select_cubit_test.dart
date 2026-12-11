@@ -10,13 +10,14 @@ import 'package:hutatsu/core/zmode/zmode_source_prefs.dart';
 import 'package:hutatsu/core/zmode/source_matcher.dart';
 import 'package:hutatsu/core/zmode/zmode_ids.dart';
 import 'package:hutatsu/features/detail/cubit/source_select_cubit.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 MediaItem _hit(String src, String title) => MediaItem(
-  id: title.toLowerCase(),
+  id: EntityId(title.toLowerCase()),
   title: title,
-  url: 'https://$src/$title',
+  url: WebUrl('https://$src/$title'),
   type: ProviderType.anime,
-  sourceId: src,
+  sourceId: SourceId(src),
 );
 
 class _Src implements SourceRepository {
@@ -29,23 +30,23 @@ class _Src implements SourceRepository {
   // Added with the on-demand resolver: SourceMatcher now asks whether a JS
   // provider is loaded before searching it. These fakes are already "loaded".
   @override
-  Future<bool> ensureSourceLoaded(String sourceId) async => true;
+  Future<bool> ensureSourceLoaded(SourceId sourceId) async => true;
 
   @override
-  List<({String id, String name})> get pickableSources => loadedSources;
+  List<({EntityId id, String name})> get pickableSources => loadedSources;
   @override
-  String baseUrlFor(String id) =>
+  String baseUrlFor(SourceId id) =>
       id.startsWith('ani:') || id.startsWith('mihon:') || id.startsWith('lnr:')
       ? 'https://example.test'
       : '';
   @override
-  bool hasSource(String sourceId) =>
+  bool hasSource(SourceId sourceId) =>
       bySource.containsKey(sourceId) || byQuery != null;
   @override
   Future<List<MediaItem>> search(
     String q, {
     String category = 'sub',
-    String? sourceId,
+    SourceId? sourceId,
   }) async {
     queries.add(q);
     if (byQuery != null) return byQuery![q] ?? const [];
@@ -57,7 +58,7 @@ void main() {
   late Directory dir;
   late MatchStore store;
   late ZSourcePrefs prefs;
-  const fma = ZCanonical(ZKind.anime, 'mal:5114');
+  const fma = ZCanonical(ZKind.anime, EntityId('mal:5114'));
   final two = [
     (id: 'allanime', name: 'AllAnime'),
     (id: 'hianime', name: 'HiAnime'),
@@ -76,7 +77,7 @@ void main() {
 
   SourceSelectCubit build(
     SourceRepository src, {
-    List<({String id, String name})>? sources,
+    List<({EntityId id, String name})>? sources,
     List<String> metadataAliases = const [],
   }) => SourceSelectCubit(
     store: store,
@@ -87,10 +88,10 @@ void main() {
       sources: src,
       store: store,
       prefs: prefs,
-      candidates: (_) => sources ?? two,
+      candidates: (_) => (sources ?? two).map((e) => (id: EntityId(e.id), name: e.name)).toList(),
     ),
     canonical: fma,
-    sources: sources ?? two,
+    sources: (sources ?? two).map((e) => (id: EntityId(e.id), name: e.name)).toList(),
     title: 'Fullmetal Alchemist: Brotherhood',
     metadataAliases: metadataAliases,
   );
@@ -119,7 +120,7 @@ void main() {
       // this kind, so there is no match. A deliberate pick is not silently
       // swapped for the source that happens to have the title; only Auto
       // Resolve sweeps, which is the test below.
-      await prefs.set(fma.kind, 'allanime');
+      await prefs.set(fma.kind, SourceId('allanime'));
       final c = build(
         _Src({
           'hianime': [_hit('hianime', 'Fullmetal Alchemist Brotherhood')],
@@ -183,16 +184,16 @@ void main() {
       );
       await c.load();
       expect(c.state.selectedId, 'allanime');
-      await c.selectSource('hianime');
+      await c.selectSource(EntityId('hianime'));
       expect(c.state.selectedId, 'hianime');
       expect(c.state.match?.sourceId, 'hianime');
       // Picking pins THIS title to hianime and deliberately leaves the kind
       // default alone — every other title of this kind still resolves on its own.
-      expect(store.get(fma, 'hianime')?.pinned, isTrue);
+      expect(store.get(fma, SourceId('hianime'))?.pinned, isTrue);
       expect(prefs.get(fma.kind), isNull);
       // Both sources kept their own match.
-      expect(store.get(fma, 'allanime')?.sourceId, 'allanime');
-      expect(store.get(fma, 'hianime')?.sourceId, 'hianime');
+      expect(store.get(fma, SourceId('allanime'))?.sourceId, 'allanime');
+      expect(store.get(fma, SourceId('hianime'))?.sourceId, 'hianime');
     },
   );
 
@@ -206,7 +207,7 @@ void main() {
         }),
       );
       await c.load();
-      await c.selectSource('hianime');
+      await c.selectSource(EntityId('hianime'));
       expect(c.state.selectedId, 'hianime');
       expect(c.state.match, isNull);
       expect(c.state.loading, isFalse);
@@ -219,9 +220,9 @@ void main() {
       final c = build(_Src({}));
       await c.load();
       const pinned = SourceMatch(
-        sourceId: 'hianime',
-        showUrl: 'u',
-        showId: 'i',
+        sourceId: SourceId('hianime'),
+        showUrl: ShowUrl('u'),
+        showId: ShowId('i'),
         showTitle: 't',
         pinned: true,
       );
@@ -238,13 +239,13 @@ void main() {
       // What the Detail screen sees on its first frame. Both reads are on disk
       // already, so holding the row blank until the sweep finished was
       // re-deriving an answer we had.
-      prefs.set(fma.kind, 'hianime');
+      prefs.set(fma.kind, SourceId('hianime'));
       await store.save(
         fma,
         const SourceMatch(
-          sourceId: 'hianime',
-          showUrl: 'h',
-          showId: 'h',
+          sourceId: SourceId('hianime'),
+          showUrl: ShowUrl('h'),
+          showId: ShowId('h'),
           showTitle: 'FMA',
           pinned: false,
         ),

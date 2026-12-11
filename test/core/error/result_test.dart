@@ -12,6 +12,7 @@ import 'package:hutatsu/core/models/media_item.dart';
 import 'package:hutatsu/core/models/provider_info.dart';
 import 'package:hutatsu/core/playback/source_health_store.dart';
 import 'package:hutatsu/core/repository/catalogue_repository.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 // Ronde 22: the sealed Result + typed Failure taxonomy, and the catalogue
 // repository boundary that produces it. The mapping cases pin the exact
@@ -70,7 +71,7 @@ void main() {
     final req = RequestOptions(path: '/x');
 
     test('cloudflare keeps its solve url', () {
-      const e = CloudflareRequiredException('https://source.example/cf');
+      const e = CloudflareRequiredException(WebUrl('https://source.example/cf'));
       final f = Failure.fromException(e);
       expect(f, isA<CloudflareFailure>());
       expect((f as CloudflareFailure).url, 'https://source.example/cf');
@@ -162,7 +163,7 @@ void main() {
   group('catalogue repository Result boundary', () {
     test('homeResult returns sections as Ok', () async {
       final repo = _Repo(sections: [_section('Latest')]);
-      final result = await repo.homeResult(sourceId: 'ani:1');
+      final result = await repo.homeResult(sourceId: SourceId('ani:1'));
       expect(repo.askedFor, 'ani:1');
       expect(
         result.fold((_) => 'err', (s) => s.single.title),
@@ -225,11 +226,11 @@ HomeSection _section(String title) =>
     HomeSection(title: title, items: [_item(title)]);
 
 MediaItem _item(String title) => MediaItem(
-  id: title,
+  id: EntityId(title),
   title: title,
-  url: 'https://x/$title',
+  url: WebUrl('https://x/$title'),
   type: ProviderType.anime,
-  sourceId: 'ani:1',
+  sourceId: SourceId('ani:1'),
 );
 
 class _Repo implements CatalogueRepository {
@@ -245,7 +246,7 @@ class _Repo implements CatalogueRepository {
   @override
   Future<List<HomeSection>> home({
     String category = 'sub',
-    String? sourceId,
+    SourceId? sourceId,
   }) async {
     askedFor = sourceId;
     if (hangs) await Completer<void>().future;
@@ -257,7 +258,7 @@ class _Repo implements CatalogueRepository {
   Future<List<MediaItem>> search(
     String query, {
     String category = 'sub',
-    String? sourceId,
+    SourceId? sourceId,
   }) async {
     if (error != null) throw error!;
     return items;
@@ -267,7 +268,7 @@ class _Repo implements CatalogueRepository {
   Future<({List<MediaItem> items, SourceOutcome outcome})> searchStatus(
     String query, {
     String category = 'sub',
-    String? sourceId,
+    SourceId? sourceId,
     String? filtersJson,
     bool cache = false,
     int page = 1,

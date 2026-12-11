@@ -243,7 +243,7 @@ class _TvScreensaverState extends State<_TvScreensaver> {
     final provider = ResizeImage(
       // Screen-sized from TMDB, not the 4K original.
       nativeCoverProvider(
-        tvArtUrl(art, mq.size.width * mq.devicePixelRatio),
+        WebUrl(tvArtUrl(WebUrl(art), mq.size.width * mq.devicePixelRatio)),
         item.coverHeaders,
       ),
       height: (mq.size.height * mq.devicePixelRatio).round(),
@@ -251,9 +251,9 @@ class _TvScreensaverState extends State<_TvScreensaver> {
     var ok = true;
     await precacheImage(provider, context, onError: (_, _) => ok = false);
     if (!ok) return null;
-    String? logo;
+    ImageUrl? logo;
     try {
-      logo = logos?.cachedLogoFor(item) ?? await logos?.logoFor(item);
+      logo = ImageUrl.fromNullable(logos?.cachedLogoFor(item) ?? await logos?.logoFor(item));
     } catch (_) {}
     var genres = item.genres;
     if (genres.isEmpty) {
@@ -332,7 +332,7 @@ class _Slide {
 
   final MediaItem item;
   final ImageProvider image;
-  final String? logo;
+  final ImageUrl? logo;
   final List<String> genres;
 }
 

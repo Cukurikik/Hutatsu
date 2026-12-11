@@ -10,6 +10,7 @@ import '../models/provider_info.dart';
 import 'anime_catalogue.dart';
 import 'metadata_filters.dart';
 import 'zmode_ids.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 typedef Gql =
     Future<Map<String, dynamic>?> Function(
@@ -198,7 +199,7 @@ class AniListCatalogue implements AnimeCatalogue {
           more: BrowseMore(
             sourceId: ZmodeIds.sourceId,
             kind: 'zm_${kind.name}',
-            categoryId: args,
+            categoryId: CategoryId(args),
           ),
         ),
       );
@@ -207,7 +208,7 @@ class AniListCatalogue implements AnimeCatalogue {
   }
 
   @override
-  Future<List<MediaItem>> browseRow(ZKind kind, String rowId, int page) async {
+  Future<List<MediaItem>> browseRow(ZKind kind, RowId rowId, int page) async {
     final data = await _gql(
       'query{ Page(page:$page,perPage:30){ '
       'media(type:${_type(kind)}$_adultExclusion${_format(kind)},$rowId){ $_listFields } }',
@@ -338,9 +339,9 @@ class AniListCatalogue implements AnimeCatalogue {
       // Whichever variant the display isn't — sources index by both, and
       // dropping one loses matches.
       englishTitle: aniListAltTitle(t, aniListTitle(t, titleLanguagePref)),
-      cover: (cover['extraLarge'] ?? cover['large']) as String?,
-      banner: map['bannerImage'] as String?,
-      url: ZmodeIds.showUrl(c),
+      cover: ImageUrl.fromNullable((cover['extraLarge'] ?? cover['large']) as String?),
+      banner: ImageUrl.fromNullable(map['bannerImage'] as String?),
+      url: WebUrl(ZmodeIds.showUrl(c)),
       description: map['description'] as String?,
       status: _status(map['status'] as String?),
       genres: [for (final g in (map['genres'] as List? ?? const [])) '$g'],
@@ -353,7 +354,7 @@ class AniListCatalogue implements AnimeCatalogue {
       year: map['seasonYear']?.toString(),
       type: _providerType(c.kind),
       sourceId: ZmodeIds.sourceId,
-      malId: map['idMal'] as int?,
+      malId: MalId.fromNullable(map['idMal'] as int?),
       score: map['averageScore'] as int?,
       format: _prettyEnum(map['format'] as String?),
       durationMins: map['duration'] as int?,
@@ -438,7 +439,7 @@ class AniListCatalogue implements AnimeCatalogue {
 
   static ZCanonical _canonical(Map<String, dynamic> m, ZKind kind) {
     final mal = m['idMal'] as int?;
-    return ZCanonical(kind, mal != null ? 'mal:$mal' : 'al:${m['id']}');
+    return ZCanonical(kind, EntityId(mal != null ? 'mal:$mal' : 'al:${m['id']}'));
   }
 
   static List<MediaItem> _items(Map<String, dynamic>? data, ZKind kind) =>
@@ -468,12 +469,12 @@ class AniListCatalogue implements AnimeCatalogue {
       // Whichever variant the display isn't — sources index by both, and
       // dropping one loses matches.
       englishTitle: aniListAltTitle(t, aniListTitle(t, titleLanguagePref)),
-      cover: (m['coverImage'] as Map?)?['large'] as String?,
-      banner: m['bannerImage'] as String?,
-      url: ZmodeIds.showUrl(c),
+      cover: ImageUrl.fromNullable((m['coverImage'] as Map?)?['large'] as String?),
+      banner: ImageUrl.fromNullable(m['bannerImage'] as String?),
+      url: WebUrl(ZmodeIds.showUrl(c)),
       type: _providerType(kind),
       sourceId: ZmodeIds.sourceId,
-      malId: m['idMal'] as int?,
+      malId: MalId.fromNullable(m['idMal'] as int?),
       genres: [for (final g in (m['genres'] as List? ?? const [])) '$g'],
       // Already 0-100 here; the other three scale theirs to match.
       score: m['averageScore'] as int?,
@@ -497,10 +498,10 @@ class AniListCatalogue implements AnimeCatalogue {
     return [
       for (var i = 1; i <= n; i++)
         Episode(
-          id: '$i',
+          id: EntityId('$i'),
           title: '$word $i',
           number: i.toDouble(),
-          url: ZmodeIds.episodeUrl(c, i),
+          url: WebUrl(ZmodeIds.episodeUrl(c, i)),
         ),
     ];
   }

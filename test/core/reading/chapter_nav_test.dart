@@ -6,12 +6,13 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/models/episode.dart';
 import 'package:hutatsu/core/reading/chapter_nav.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 Episode _c(double n, String? group) => Episode(
-  id: '$n-$group',
+  id: EntityId('$n-$group'),
   title: 'Chapter $n',
   number: n,
-  url: 'https://s/$n/$group',
+  url: WebUrl('https://s/$n/$group'),
   scanlator: group,
 );
 
@@ -102,8 +103,8 @@ void main() {
 
   test('unnumbered chapters fall back to the neighbouring row', () {
     final unnumbered = [
-      const Episode(id: 'a', title: 'A', url: 'a'),
-      const Episode(id: 'b', title: 'B', url: 'b'),
+      const Episode(id: EntityId('a'), title: 'A', url: WebUrl('a')),
+      const Episode(id: EntityId('b'), title: 'B', url: WebUrl('b')),
     ];
     expect(adjacentChapterIndex(unnumbered, 0, step: 1), 1);
   });
@@ -124,8 +125,8 @@ void main() {
 
   test('an unnumbered source falls back to the row position', () {
     final unnumbered = [
-      const Episode(id: 'a', title: 'A', url: 'a'),
-      const Episode(id: 'b', title: 'B', url: 'b'),
+      const Episode(id: EntityId('a'), title: 'A', url: WebUrl('a')),
+      const Episode(id: EntityId('b'), title: 'B', url: WebUrl('b')),
     ];
     expect(chapterNumberLabel(unnumbered, 1), '2');
     expect(chapterCountLabel(unnumbered), '2');

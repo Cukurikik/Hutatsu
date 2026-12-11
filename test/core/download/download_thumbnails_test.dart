@@ -2,20 +2,21 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/download/chapter_download.dart';
 import 'package:hutatsu/core/download/download_record.dart';
 import 'package:hutatsu/core/mode/content_mode.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 void main() {
   test('DownloadRecord keeps the per-episode thumbnail across a save/load', () {
     final rec = DownloadRecord(
-      id: 'd1',
-      sourceId: 'src',
-      showId: 'show',
+      id: EntityId('d1'),
+      sourceId: SourceId('src'),
+      showId: ShowId('show'),
       showTitle: 'Show',
-      showUrl: '/show/1',
-      episodeId: 'ep1',
-      episodeUrl: '/ep1',
+      showUrl: ShowUrl('/show/1'),
+      episodeId: EpisodeId('ep1'),
+      episodeUrl: EpisodeUrl('/ep1'),
       episodeNumber: 1,
       episodeTitle: 'Pilot',
-      episodeThumbnail: 'https://img/ep1.jpg',
+      episodeThumbnail: ImageUrl('https://img/ep1.jpg'),
       category: 'sub',
       quality: '1080p',
       status: DownloadStatus.done,
@@ -46,16 +47,16 @@ void main() {
 
   test('ChapterDownload keeps the chapter thumbnail across a save/load', () {
     final rec = ChapterDownload(
-      id: 'src|/ch1',
-      sourceId: 'src',
-      showId: 'show',
+      id: EntityId('src|/ch1'),
+      sourceId: SourceId('src'),
+      showId: ShowId('show'),
       showTitle: 'Show',
-      chapterId: 'ch1',
-      chapterUrl: '/ch1',
+      chapterId: ChapterId('ch1'),
+      chapterUrl: ChapterUrl('/ch1'),
       chapterTitle: 'Chapter 1',
       mode: ContentMode.manga,
       status: ChapterDownloadStatus.done,
-      thumbnail: 'https://img/ch1.jpg',
+      thumbnail: ImageUrl('https://img/ch1.jpg'),
     );
 
     final back = ChapterDownload.fromJson(rec.toJson())!;

@@ -5,6 +5,7 @@ import 'package:hutatsu/core/models/media_item.dart';
 import 'package:hutatsu/core/models/provider_info.dart';
 import 'package:hutatsu/core/playback/series_groups.dart';
 import 'package:hutatsu/features/home/series_screen.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 class _MemorySeriesGroupStore implements SeriesGroupStore {
   @override
@@ -27,7 +28,7 @@ class _MemorySeriesGroupStore implements SeriesGroupStore {
   }
 
   @override
-  Future<bool> rename(String id, String title) async {
+  Future<bool> rename(EntityId id, String title) async {
     _groups = [
       for (final g in _groups)
         if (g.id == id)
@@ -47,16 +48,16 @@ class _MemorySeriesGroupStore implements SeriesGroupStore {
   }
 
   @override
-  Future<void> delete(String id) async {
+  Future<void> delete(EntityId id) async {
     _groups = _groups.where((g) => g.id != id).toList();
     revision.value++;
   }
 
   @override
-  Future<void> removeMember(String groupId, String key) async {
+  Future<void> removeMember(GroupId groupId, String key) async {
     _groups = [
       for (final g in _groups)
-        if (g.id == groupId)
+        if (g.id == EntityId(groupId))
           SeriesGroup(
             id: g.id,
             title: g.title,
@@ -72,7 +73,7 @@ class _MemorySeriesGroupStore implements SeriesGroupStore {
   }
 
   @override
-  Future<void> moveMember(String groupId, String key, int toIndex) async {
+  Future<void> moveMember(GroupId groupId, String key, int toIndex) async {
     final g = _groups.single;
     final members = g.memberKeys.where((k) => k != key).toList();
     members.insert(toIndex.clamp(0, members.length), key);
@@ -90,10 +91,10 @@ class _MemorySeriesGroupStore implements SeriesGroupStore {
   }
 
   @override
-  Future<void> setCoverAuto(String groupId) async {
+  Future<void> setCoverAuto(GroupId groupId) async {
     _groups = [
       for (final g in _groups)
-        if (g.id == groupId)
+        if (g.id == EntityId(groupId))
           SeriesGroup(
             id: g.id,
             title: g.title,
@@ -112,7 +113,7 @@ class _MemorySeriesGroupStore implements SeriesGroupStore {
 }
 
 const _group = SeriesGroup(
-  id: 'g1',
+  id: EntityId('g1'),
   title: 'Merged',
   position: 0,
   memberKeys: ['s::1', 's::2'],
@@ -120,18 +121,18 @@ const _group = SeriesGroup(
 
 final _members = [
   const MediaItem(
-    id: '1',
+    id: EntityId('1'),
     title: 'Season 1',
-    url: 's::1',
+    url: WebUrl('s::1'),
     type: ProviderType.anime,
-    sourceId: 's',
+    sourceId: SourceId('s'),
   ),
   const MediaItem(
-    id: '2',
+    id: EntityId('2'),
     title: 'Season 2',
-    url: 's::2',
+    url: WebUrl('s::2'),
     type: ProviderType.anime,
-    sourceId: 's',
+    sourceId: SourceId('s'),
   ),
 ];
 

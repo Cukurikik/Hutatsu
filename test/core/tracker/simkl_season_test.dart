@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/models/episode.dart';
 import 'package:hutatsu/core/tracker/simkl_service.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Simkl keeps a series as ONE entry with seasons inside it, so an episode
 /// number on its own can't say which season — S3E3 and S1E3 are both "3".
@@ -50,7 +51,7 @@ void main() {
       // A MAL id resolves to a season-specific anime entry whose episodes
       // start at 1 — "season 3" is meaningless against it, and sending one
       // would break the anime path that is correct today.
-      final b = SimklService.watchedBody(3, 3, 3, 52991);
+      final b = SimklService.watchedBody(3, 3, 3, MalId(52991));
       expect(episodes(b).map((e) => e['number']), [1, 2, 3]);
       expect(b.containsKey('seasons'), isFalse);
     });
@@ -77,7 +78,7 @@ void main() {
     test('every episode up to the one watched is included', () {
       // Sending only episode 8 left an account eight episodes in reading
       // "Watching · 1", because Simkl counts what it was told about.
-      final b = SimklService.watchedBody(8, null, null, 20);
+      final b = SimklService.watchedBody(8, null, null, MalId(20));
       expect(episodes(b), hasLength(8));
       expect(episodes(b).first['number'], 1);
       expect(episodes(b).last['number'], 8);
@@ -96,16 +97,16 @@ void main() {
   });
 
   group('seasonEpisodeOf', () {
-    Episode ep(String id, int n, int? season) =>
-        Episode(id: id, title: id, number: n.toDouble(), url: id, season: season);
+    Episode ep(EntityId id, int n, int? season) =>
+        Episode(id: EntityId(id), title: id, number: n.toDouble(), url: WebUrl(id), season: season);
 
     test('a season numbered continuously still counts from 1', () {
       // The real shape that broke this: Reacher on CS · MovieBox numbers
       // season 3 as 17-24, so "19. Number 2 with a Bullet" is episode THREE.
       final eps = [
-        for (var i = 1; i <= 8; i++) ep('s1e$i', i, 1),
-        for (var i = 9; i <= 16; i++) ep('s2e$i', i, 2),
-        for (var i = 17; i <= 24; i++) ep('s3e$i', i, 3),
+        for (var i = 1; i <= 8; i++) ep(EntityId('s1e$i'), i, 1),
+        for (var i = 9; i <= 16; i++) ep(EntityId('s2e$i'), i, 2),
+        for (var i = 17; i <= 24; i++) ep(EntityId('s3e$i'), i, 3),
       ];
       expect(seasonEpisodeOf(eps, eps.firstWhere((e) => e.id == 's3e19')), 3);
       expect(seasonEpisodeOf(eps, eps.firstWhere((e) => e.id == 's3e17')), 1);
@@ -113,18 +114,18 @@ void main() {
     });
 
     test('a season already numbered from 1 is unchanged', () {
-      final eps = [for (var i = 1; i <= 8; i++) ep('e$i', i, 3)];
+      final eps = [for (var i = 1; i <= 8; i++) ep(EntityId('e$i'), i, 3)];
       expect(seasonEpisodeOf(eps, eps[2]), 3);
     });
 
     test('null when the episode reports no season', () {
-      final eps = [ep('a', 1, null), ep('b', 2, null)];
+      final eps = [ep(EntityId('a'), 1, null), ep(EntityId('b'), 2, null)];
       expect(seasonEpisodeOf(eps, eps[1]), isNull);
     });
 
     test('null when the episode is not in the list', () {
-      final eps = [ep('a', 1, 1)];
-      expect(seasonEpisodeOf(eps, ep('stranger', 9, 1)), isNull);
+      final eps = [ep(EntityId('a'), 1, 1)];
+      expect(seasonEpisodeOf(eps, ep(EntityId('stranger'), 9, 1)), isNull);
     });
   });
 }

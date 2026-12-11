@@ -14,6 +14,7 @@ import 'app_dialog.dart';
 import 'global_messenger.dart';
 import 'tracker_badge.dart';
 import 'tracker_sync_sheet.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Tracking entry point on phone: one row per connected tracker, each showing
 /// what that tracker matched and its own progress, plus a "Sync all at once"
@@ -31,10 +32,10 @@ Future<int?> showTrackerListSheet(
   required String title,
   required bool isAnime,
   bool reading = false,
-  int? malId,
-  int? tmdbId,
+  MalId? malId,
+  TmdbId? tmdbId,
   bool tmdbIsTv = false,
-  String? imdbId,
+  ImdbId? imdbId,
   String? bindingKey,
 }) {
   return showModalBottomSheet<int?>(
@@ -73,10 +74,10 @@ class TrackerListSheet extends StatefulWidget {
   final String title;
   final bool isAnime;
   final bool reading;
-  final int? malId;
-  final int? tmdbId;
+  final MalId? malId;
+  final TmdbId? tmdbId;
   final bool tmdbIsTv;
-  final String? imdbId;
+  final ImdbId? imdbId;
   final String? bindingKey;
 
   @override
@@ -134,7 +135,7 @@ class _TrackerListSheetState extends State<TrackerListSheet> {
             tmdbId: widget.tmdbId,
             tmdbIsTv: widget.tmdbIsTv,
             imdbId: widget.imdbId,
-            pinnedId: _pinnedIds[t.displayName],
+            pinnedId: EntityId.fromNullable(_pinnedIds[t.displayName]),
             kind: _kind,
           );
         } catch (_) {
@@ -232,7 +233,7 @@ class _TrackerListSheetState extends State<TrackerListSheet> {
       imdbId: widget.imdbId,
       // Without this a hand-fixed match would resolve back to the entry the
       // app first guessed, and the delete would hit the wrong title.
-      pinnedId: _pinnedIds[name],
+      pinnedId: EntityId.fromNullable(_pinnedIds[name]),
       kind: _kind,
     );
     // Drop the pin too — keeping it would re-bind the next read to an entry

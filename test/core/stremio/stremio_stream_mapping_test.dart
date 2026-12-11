@@ -4,16 +4,17 @@ import 'package:hutatsu/core/stremio/stremio_link_session.dart';
 import 'package:hutatsu/core/stremio/stremio_ref.dart';
 import 'package:hutatsu/core/stremio/stremio_stream_mapping.dart';
 import 'package:zangetsu_source_bridge/stremio.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 const _ref = StremioRef(
-  installationId: 'addon-a',
+  installationId: InstallationId('addon-a'),
   type: 'series',
-  itemId: 'tt1',
-  videoId: 'tt1:1:1',
+  itemId: ItemId('tt1'),
+  videoId: VideoId('tt1:1:1'),
 );
 
 StremioLinkChoice _choice(StremioStream stream) => StremioLinkChoice(
-  installationId: 'addon-a',
+  installationId: InstallationId('addon-a'),
   ref: _ref,
   stream: stream,
   label: stremioStreamLabel(stream),
@@ -24,15 +25,15 @@ void main() {
     'Stremio torrents use the built-in engine without changing other player preferences',
     () {
       const torrent = VideoSource(
-        url: 'magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567',
+        url: WebUrl('magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567'),
       );
-      const direct = VideoSource(url: 'https://cdn.example/video.m3u8');
-      expect(stremioPlayerPackage('stremio', torrent, 'native'), '');
-      expect(stremioPlayerPackage('stremio', direct, 'native'), 'native');
-      expect(stremioPlayerPackage('cs:test', torrent, 'native'), 'native');
-      expect(stremioPlayerPackage('stremio', null, 'external'), 'external');
-      expect(stremioSeedSources('stremio', direct), [direct]);
-      expect(stremioSeedSources('cs:test', direct), isNull);
+      const direct = VideoSource(url: WebUrl('https://cdn.example/video.m3u8'));
+      expect(stremioPlayerPackage(SourceId('stremio'), torrent, 'native'), '');
+      expect(stremioPlayerPackage(SourceId('stremio'), direct, 'native'), 'native');
+      expect(stremioPlayerPackage(SourceId('cs:test'), torrent, 'native'), 'native');
+      expect(stremioPlayerPackage(SourceId('stremio'), null, 'external'), 'external');
+      expect(stremioSeedSources(SourceId('stremio'), direct), [direct]);
+      expect(stremioSeedSources(SourceId('cs:test'), direct), isNull);
     },
   );
 
@@ -76,12 +77,12 @@ void main() {
       streamAddonName: 'Video Addon',
       extraSubtitles: const [
         Subtitle(
-          url: 'https://subs.example/en.srt',
+          url: WebUrl('https://subs.example/en.srt'),
           lang: 'English',
           format: 'srt',
         ),
         Subtitle(
-          url: 'https://subs.example/hi.vtt',
+          url: WebUrl('https://subs.example/hi.vtt'),
           lang: 'Hindi',
           format: 'vtt',
           providerName: 'Subtitle Addon',
@@ -113,9 +114,9 @@ void main() {
   });
 
   test('container helpers only claim known files', () {
-    expect(stremioStreamContainer('https://x/a.m3u8'), SourceContainer.hls);
-    expect(stremioStreamContainer('https://x/a.MP4'), SourceContainer.mp4);
-    expect(stremioStreamContainer('https://x/live'), SourceContainer.unknown);
+    expect(stremioStreamContainer(WebUrl('https://x/a.m3u8')), SourceContainer.hls);
+    expect(stremioStreamContainer(WebUrl('https://x/a.MP4')), SourceContainer.mp4);
+    expect(stremioStreamContainer(WebUrl('https://x/live')), SourceContainer.unknown);
     expect(stremioStreamQuality('1080p WEB-DL'), '1080p');
     expect(stremioStreamQuality('nothing'), isNull);
   });

@@ -14,6 +14,7 @@ import 'package:hutatsu/core/stremio/stremio_manager.dart';
 import 'package:hutatsu/core/stremio/stremio_sync.dart';
 import 'package:hutatsu/features/sources/stremio_sources_screen.dart';
 import 'package:zangetsu_source_bridge/stremio.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 class _FakeSync extends ChangeNotifier implements StremioSync {
   @override
@@ -40,16 +41,16 @@ class _FakeSecrets implements StremioSecretStore {
 }
 
 StremioInstallation _installation({
-  String id = 'stremio_1',
+  EntityId id = const EntityId('stremio_1'),
   bool streamOnly = false,
   bool enabled = true,
   int revision = 0,
 }) {
   return StremioInstallation(
-    id: id,
+    id: EntityId(id),
     name: streamOnly ? 'Streams Only' : 'Test Addon',
     version: '1.0.0',
-    manifestId: 'org.test.addon',
+    manifestId: ManifestId('org.test.addon'),
     types: const ['movie'],
     idPrefixes: streamOnly ? const ['tt'] : const [],
     resources: streamOnly
@@ -84,7 +85,7 @@ class _FakeManager extends StremioManager {
   Completer<void>? moveGate;
 
   @override
-  Future<void> move(String id, int delta) async {
+  Future<void> move(EntityId id, int delta) async {
     moves.add((id, delta));
     await moveGate?.future;
     final index = _items.indexWhere((item) => item.id == id);
@@ -98,7 +99,7 @@ class _FakeManager extends StremioManager {
       List<StremioInstallation>.unmodifiable(_items);
 
   @override
-  StremioInstallation? byId(String id) {
+  StremioInstallation? byId(EntityId id) {
     for (final item in _items) {
       if (item.id == id) return item;
     }
@@ -106,7 +107,7 @@ class _FakeManager extends StremioManager {
   }
 
   @override
-  Future<StremioInstallation> install(String rawUrl) async {
+  Future<StremioInstallation> install(WebUrl rawUrl) async {
     if (rawUrl.contains('bad')) {
       throw const StremioInstallException('Addon request failed');
     }
@@ -120,7 +121,7 @@ class _FakeManager extends StremioManager {
   }
 
   @override
-  Future<void> setEnabled(String id, bool enabled) async {
+  Future<void> setEnabled(EntityId id, bool enabled) async {
     final index = _items.indexWhere((i) => i.id == id);
     _items[index] = _items[index].copyWith(
       enabled: enabled,
@@ -130,7 +131,7 @@ class _FakeManager extends StremioManager {
   }
 
   @override
-  Future<StremioInstallation> configure(String id, String rawUrl) async {
+  Future<StremioInstallation> configure(EntityId id, WebUrl rawUrl) async {
     final index = _items.indexWhere((i) => i.id == id);
     _items[index] = _items[index].copyWith(
       revision: _items[index].revision + 1,
@@ -141,9 +142,9 @@ class _FakeManager extends StremioManager {
 
   @override
   Future<void> setCatalogVisible(
-    String id,
+    EntityId id,
     String type,
-    String catalogId,
+    CatalogId catalogId,
     bool visible,
   ) async {
     final index = _items.indexWhere((item) => item.id == id);
@@ -158,13 +159,13 @@ class _FakeManager extends StremioManager {
   }
 
   @override
-  Future<void> remove(String id) async {
+  Future<void> remove(EntityId id) async {
     _items.removeWhere((i) => i.id == id);
     notifyListeners();
   }
 
   @override
-  Future<Uri?> baseUri(String id) async => Uri.parse('https://addon.example');
+  Future<Uri?> baseUri(EntityId id) async => Uri.parse('https://addon.example');
 }
 
 void main() {
@@ -239,9 +240,9 @@ void main() {
     'TV remote reorders the focused addon and keeps its action focused',
     (tester) async {
       manager._items.addAll([
-        _installation(id: 'first'),
-        _installation(id: 'second'),
-        _installation(id: 'third'),
+        _installation(id: EntityId('first')),
+        _installation(id: EntityId('second')),
+        _installation(id: EntityId('third')),
       ]);
       await pumpTv(tester);
       manager.moveGate = Completer<void>();
@@ -364,7 +365,7 @@ void main() {
       await tester.sendKeyEvent(LogicalKeyboardKey.select);
       await tester.pumpAndSettle();
       expect(
-        manager.installations.single.isCatalogVisible('movie', 'top'),
+        manager.installations.single.isCatalogVisible('movie', CatalogId('top')),
         isFalse,
       );
       expect(manager.installations.single.enabled, isFalse);
@@ -421,7 +422,7 @@ void main() {
     },
   );
 
-  Future<void> addUrl(WidgetTester tester, String url) async {
+  Future<void> addUrl(WidgetTester tester, WebUrl url) async {
     await tester.ensureVisible(find.byType(TextField));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), url);
@@ -526,7 +527,7 @@ void main() {
     await pump(tester);
     expect(find.text('No addons yet. Add an addon to get started.'), findsOne);
 
-    await addUrl(tester, 'https://addon.example/manifest.json');
+    await addUrl(tester, WebUrl('https://addon.example/manifest.json'));
     expect(find.text('Test Addon'), findsOne);
     expect(find.text('1 catalogue · streams · metadata · subtitles'), findsOne);
     final installation = manager.installations.single;
@@ -560,7 +561,7 @@ void main() {
     tester,
   ) async {
     await pump(tester);
-    await addUrl(tester, 'https://addon.example');
+    await addUrl(tester, WebUrl('https://addon.example'));
     await tester.ensureVisible(find.text('Home rows'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Home rows'));
@@ -571,7 +572,7 @@ void main() {
     await tester.tap(row);
     await tester.pumpAndSettle();
     expect(
-      manager.installations.single.isCatalogVisible('movie', 'top'),
+      manager.installations.single.isCatalogVisible('movie', CatalogId('top')),
       isFalse,
     );
     expect(manager.installations.single.enabled, isTrue);
@@ -579,9 +580,9 @@ void main() {
 
   testWidgets('repeat add is rejected without a second row', (tester) async {
     await pump(tester);
-    await addUrl(tester, 'https://addon.example/manifest.json');
+    await addUrl(tester, WebUrl('https://addon.example/manifest.json'));
     await tester.pump(const Duration(seconds: 5));
-    await addUrl(tester, 'https://addon.example/manifest.json');
+    await addUrl(tester, WebUrl('https://addon.example/manifest.json'));
 
     expect(manager.installations, hasLength(1));
     expect(find.text('addon is already installed'), findsOne);
@@ -592,7 +593,7 @@ void main() {
     tester,
   ) async {
     await pump(tester);
-    await addUrl(tester, 'https://bad.example/manifest.json');
+    await addUrl(tester, WebUrl('https://bad.example/manifest.json'));
 
     expect(manager.installations, isEmpty);
     expect(find.text('Addon request failed'), findsOne);
@@ -602,7 +603,7 @@ void main() {
     tester,
   ) async {
     await pump(tester);
-    await addUrl(tester, 'https://addon.example/streams');
+    await addUrl(tester, WebUrl('https://addon.example/streams'));
 
     expect(find.text('Streams Only'), findsOne);
     expect(find.textContaining('add a catalogue addon to browse'), findsOne);

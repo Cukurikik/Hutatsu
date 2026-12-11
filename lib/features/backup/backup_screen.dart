@@ -24,6 +24,7 @@ import '../../core/ui/settings_widgets.dart';
 import '../auth/auth_cubit.dart';
 import '../auth/auth_screens.dart';
 import '../../l10n/l10n.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 class BackupScreen extends StatefulWidget {
   const BackupScreen({super.key});
@@ -47,8 +48,8 @@ class _BackupScreenState extends State<BackupScreen> {
           sl.isRegistered<ViewerProfileStore>()) {
         final locks = sl<ProfileLockStore>();
         for (final profile in sl<ViewerProfileStore>().profiles) {
-          if (await locks.isLocked(profile.id) &&
-              !locks.isUnlocked(profile.id)) {
+          if (await locks.isLocked(ProfileId(profile.id)) &&
+              !locks.isUnlocked(ProfileId(profile.id))) {
             if (!mounted || !await ensureProfileUnlocked(context, profile)) {
               return false;
             }
@@ -82,7 +83,7 @@ class _BackupScreenState extends State<BackupScreen> {
     setState(() => _busy = true);
     try {
       if (!await _authorizeBackup()) return;
-      await _cloud.upload(uid, await _service.buildProtected(_selected));
+      await _cloud.upload(UserId(uid), await _service.buildProtected(_selected));
       if (!mounted) return;
       ScaffoldMessenger.of(
         context,
@@ -158,7 +159,7 @@ class _BackupScreenState extends State<BackupScreen> {
     late final RestoreReport report;
     try {
       if (!await _authorizeBackup()) return;
-      final p = await _cloud.download(uid);
+      final p = await _cloud.download(UserId(uid));
       if (!mounted) return;
       if (p == null) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -481,7 +482,7 @@ class _BackupScreenState extends State<BackupScreen> {
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
                   child: FutureBuilder<DateTime?>(
-                    future: _cloud.lastBackupAt(uid),
+                    future: _cloud.lastBackupAt(UserId(uid)),
                     builder: (_, snap) {
                       final dt = snap.data;
                       final label = dt == null

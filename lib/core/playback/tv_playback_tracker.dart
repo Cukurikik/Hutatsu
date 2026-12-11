@@ -3,6 +3,7 @@ import '../models/episode.dart';
 import '../tracker/simkl_playback_session.dart';
 import '../tracker/tracker_hub.dart';
 import 'tv_playback_helpers.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Session-scoped AniList/MAL/Simkl auto-tracking for TV players.
 ///
@@ -18,11 +19,11 @@ class TvPlaybackTracker {
     TrackerHub? hub,
   }) : _hub = hub;
 
-  final int? malId;
+  final MalId? malId;
   final String? scrobbleTitle;
-  final int? tmdbId;
+  final TmdbId? tmdbId;
   final bool tmdbIsTv;
-  final String? imdbId;
+  final ImdbId? imdbId;
 
   final TrackerHub? _hub;
   final _scrobbled = <int>{};

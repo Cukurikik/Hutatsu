@@ -1,5 +1,6 @@
 import '../announce/announcement.dart';
 import '../notify/subscription_store.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// The "Notifications & subscribed shows" backup bundle: the shows you get
 /// new-episode alerts for, and your Notifications list.
@@ -85,7 +86,7 @@ class NotificationsBackup {
       for (final id in deleted) {
         if (id is! String) continue;
         try {
-          await feed.applyDeleted(id);
+          await feed.applyDeleted(EntityId(id));
         } catch (_) {
           failures.add('A deleted notification');
         }

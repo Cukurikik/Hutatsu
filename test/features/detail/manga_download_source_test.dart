@@ -6,18 +6,19 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/download/chapter_download.dart';
 import 'package:hutatsu/core/zmode/zmode_ids.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Mirrors the choice made when enqueuing: the matched source wins, and the
 /// item's own id is only the fallback.
 String downloadSourceFor({
-  required String detailSourceId,
-  required String itemSourceId,
+  required SourceId detailSourceId,
+  required SourceId itemSourceId,
 }) => detailSourceId.isNotEmpty ? detailSourceId : itemSourceId;
 
 void main() {
   test('a metadata title queues under the matched extension', () {
     final id = downloadSourceFor(
-      detailSourceId: 'mihon:123',
+      detailSourceId: SourceId('mihon:123'),
       itemSourceId: ZmodeIds.sourceId,
     );
 
@@ -27,7 +28,7 @@ void main() {
 
   test('a source title is unchanged', () {
     expect(
-      downloadSourceFor(detailSourceId: 'mihon:9', itemSourceId: 'mihon:9'),
+      downloadSourceFor(detailSourceId: SourceId('mihon:9'), itemSourceId: SourceId('mihon:9')),
       'mihon:9',
     );
   });
@@ -36,7 +37,7 @@ void main() {
     // No source matched yet: better to keep today's behaviour than to drop
     // the download.
     expect(
-      downloadSourceFor(detailSourceId: '', itemSourceId: ZmodeIds.sourceId),
+      downloadSourceFor(detailSourceId: SourceId(''), itemSourceId: ZmodeIds.sourceId),
       ZmodeIds.sourceId,
     );
   });
@@ -46,8 +47,8 @@ void main() {
     // source and looking up under another shows no progress at all.
     const url = 'https://example.test/ch/1';
     expect(
-      ChapterDownload.idFor('mihon:123', url),
-      isNot(ChapterDownload.idFor(ZmodeIds.sourceId, url)),
+      ChapterDownload.idFor(SourceId('mihon:123'), ChapterUrl(url)),
+      isNot(ChapterDownload.idFor(ZmodeIds.sourceId, ChapterUrl(url))),
     );
   });
 }

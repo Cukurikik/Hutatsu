@@ -14,6 +14,7 @@ import 'package:hutatsu/core/stremio/stremio_manager.dart';
 import 'package:hutatsu/core/stremio/stremio_ref.dart';
 import 'package:hutatsu/features/detail/stremio_episode_links_sheet.dart';
 import 'package:zangetsu_source_bridge/stremio.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 const _manifest = {
   'id': 'org.test.addon',
@@ -116,12 +117,12 @@ void main() {
       secrets: _FakeSecrets(),
       clock: () => DateTime(2026, 1, 1),
     );
-    final installation = await manager.install('https://addon.example/addon');
+    final installation = await manager.install(WebUrl('https://addon.example/addon'));
     ref = StremioRef(
-      installationId: installation.id,
+      installationId: InstallationId(installation.id),
       type: 'series',
-      itemId: 'tt1',
-      videoId: 'tt1:1:1',
+      itemId: ItemId('tt1'),
+      videoId: VideoId('tt1:1:1'),
     );
     sl.registerSingleton<StremioManager>(manager);
   });
@@ -358,15 +359,15 @@ void main() {
   });
 
   test('Stremio titles use the sheet for Play and Resume only', () {
-    expect(usesStremioLinks('stremio'), isTrue);
-    expect(usesStremioLinks('stremio', initialSource: null), isTrue);
+    expect(usesStremioLinks(SourceId('stremio')), isTrue);
+    expect(usesStremioLinks(SourceId('stremio'), initialSource: null), isTrue);
     expect(
       usesStremioLinks(
-        'stremio',
-        initialSource: const VideoSource(url: 'https://x'),
+        SourceId('stremio'),
+        initialSource: const VideoSource(url: WebUrl('https://x')),
       ),
       isFalse,
     );
-    expect(usesStremioLinks('source-a'), isFalse);
+    expect(usesStremioLinks(SourceId('source-a')), isFalse);
   });
 }

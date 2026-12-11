@@ -7,6 +7,7 @@ import '../di/injector.dart';
 import '../hive/source_icon_store.dart';
 import 'mihon_extension_service.dart' show githubMirrors;
 import 'mihon_pb_index.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Raised when a repo index was reachable but unusable (wrong format, invalid
 /// JSON) or unreachable on every URL we tried.
@@ -61,7 +62,7 @@ class MihonRepo {
   /// the whole repo.
   static List<AniyomiRepoEntry> parseIndex(
     String json, {
-    required String repoBaseUrl,
+    required RepoUrl repoBaseUrl,
   }) {
     final base = AniyomiRepo.normalizeBase(repoBaseUrl);
 
@@ -74,7 +75,7 @@ class MihonRepo {
 
     // Legacy Tachiyomi/Aniyomi `index.min.json`: a bare array of entries.
     if (decoded is List) {
-      return AniyomiRepo.parseIndex(json, repoBaseUrl: base);
+      return AniyomiRepo.parseIndex(json, repoBaseUrl: RepoUrl(base));
     }
 
     if (decoded is Map) {
@@ -131,10 +132,10 @@ class MihonRepo {
           AniyomiRepoSource(
             // Source ids are decimal strings here (they overflow JS numbers),
             // and the keys are `language`/`homeUrl`, not `lang`/`baseUrl`.
-            id: int.tryParse(_str(s['id'])) ?? 0,
+            id: EntityNumericId(int.tryParse(_str(s['id'])) ?? 0),
             lang: _str(s['language']),
             name: _str(s['name']),
-            baseUrl: _str(s['homeUrl']),
+            baseUrl: BaseUrl(_str(s['homeUrl'])),
           ),
         );
       }
@@ -160,9 +161,9 @@ class MihonRepo {
       // CONTENT_WARNING_MIXED exists too; only the explicit NSFW flag counts.
       nsfw: _str(raw['contentWarning']) == 'CONTENT_WARNING_NSFW',
       sources: sources,
-      repoBaseUrl: base,
-      absoluteApkUrl: apkUrl,
-      absoluteIconUrl: iconUrl,
+      repoBaseUrl: RepoUrl(base),
+      absoluteApkUrl: DownloadUrl(apkUrl),
+      absoluteIconUrl: ImageUrl(iconUrl),
     );
   }
 
@@ -172,7 +173,7 @@ class MihonRepo {
   /// can fall back to `index.json`.
   static List<AniyomiRepoEntry> parsePbIndex(
     List<int> bytes, {
-    required String repoBaseUrl,
+    required RepoUrl repoBaseUrl,
   }) {
     final base = AniyomiRepo.normalizeBase(repoBaseUrl);
     final entries = <AniyomiRepoEntry>[];
@@ -203,7 +204,7 @@ class MihonRepo {
   /// Unlike [AniyomiRepo.fetchIndex] this THROWS a [MihonRepoException] when
   /// nothing could be fetched or parsed, so the UI shows a failure instead of
   /// an empty repo.
-  static Future<List<AniyomiRepoEntry>> fetchIndex(String repoBaseUrl) async {
+  static Future<List<AniyomiRepoEntry>> fetchIndex(RepoUrl repoBaseUrl) async {
     final dio = sl<Dio>();
     final base = AniyomiRepo.normalizeBase(repoBaseUrl);
     // jsDelivr answers with `application/json`, which Dio would helpfully
@@ -214,7 +215,7 @@ class MihonRepo {
     for (final file in _indexFiles) {
       final isPb = file.endsWith('.pb');
       final direct = '$base/$file';
-      for (final url in <String>[direct, ...githubMirrors(direct)]) {
+      for (final url in <String>[direct, ...githubMirrors(WebUrl(direct))]) {
         if (isPb) {
           List<int>? bytes;
           try {
@@ -232,7 +233,7 @@ class MihonRepo {
           // repo: it's just a smaller mirror of the identical index.json, so on
           // any decode error (schema drift, corrupt gzip) fall through to JSON.
           try {
-            final entries = parsePbIndex(bytes, repoBaseUrl: base);
+            final entries = parsePbIndex(bytes, repoBaseUrl: RepoUrl(base));
             // Same reason as the Aniyomi fetcher: the index is the only place
             // that names an extension's logo.
             SourceIconStore.recordAll(entries);
@@ -257,7 +258,7 @@ class MihonRepo {
         // index.min.json here would hide the next schema change behind
         // whatever legacy stub the repo still serves — which is exactly how
         // the two "Outdated App" rows got shipped in the first place.
-        final entries = parseIndex(body, repoBaseUrl: base);
+        final entries = parseIndex(body, repoBaseUrl: RepoUrl(base));
         SourceIconStore.recordAll(entries);
         return entries;
       }

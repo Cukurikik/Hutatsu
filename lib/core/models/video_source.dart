@@ -1,5 +1,6 @@
 import 'package:equatable/equatable.dart';
 import 'package:json_annotation/json_annotation.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 part 'video_source.g.dart';
 
@@ -30,7 +31,7 @@ enum AudioKind {
 
 @JsonSerializable()
 class Subtitle extends Equatable {
-  final String url;
+  final WebUrl url;
   final String lang;
   final String? label;
 
@@ -77,7 +78,7 @@ class Subtitle extends Equatable {
 /// filters by [kind]/[audioLang]/[quality].
 @JsonSerializable(explicitToJson: true)
 class VideoSource extends Equatable {
-  final String url;
+  final WebUrl url;
   final String? quality;
 
   /// Optional human-friendly name for this stream, shown in the player's
@@ -118,7 +119,7 @@ class VideoSource extends Equatable {
   /// set only at resolution time. `@JsonKey(includeFromJson/ToJson: false)` keeps
   /// it out of the generated (de)serialization so no codegen change is needed.
   @JsonKey(includeFromJson: false, includeToJson: false)
-  final String? proxyUrl;
+  final ProxyUrl? proxyUrl;
 
   /// Explicit torrent file choice for a magnet built from a Stremio link.
   /// Runtime-only: never serialized, never inferred.

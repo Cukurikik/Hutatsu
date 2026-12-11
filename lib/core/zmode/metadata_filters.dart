@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'zmode_ids.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Filters for a metadata-provider search or browse.
 ///
@@ -284,5 +285,5 @@ List<String> tmdbGenreNames(List<dynamic> ids, {required bool isTv}) {
 /// The TMDB id for [genre], or null when that genre has no equivalent on this
 /// side (Horror and Thriller are movie-only, for instance) — a null must drop
 /// the genre rather than send a wrong id.
-int? tmdbGenreId(String genre, {required bool isTv}) =>
-    (isTv ? _tmdbTvGenres : _tmdbMovieGenres)[genre];
+TmdbGenreId? tmdbGenreId(String genre, {required bool isTv}) =>
+    TmdbGenreId.fromNullable((isTv ? _tmdbTvGenres : _tmdbMovieGenres)[genre]);

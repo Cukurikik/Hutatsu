@@ -15,6 +15,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/ui/states.dart';
 import 'package:hutatsu/core/routing/app_routes.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 part 'person_page_tv.dart';
 
@@ -33,7 +34,7 @@ class PersonPage extends StatefulWidget {
   final PersonRef person;
 
   /// The source to search when a title on this page is tapped. Null → active.
-  final String? sourceId;
+  final SourceId? sourceId;
 
   /// On TV, the full-screen art of the show the person was opened from,
   /// drawn behind the page so it carries on from the show page. Unused on
@@ -42,7 +43,7 @@ class PersonPage extends StatefulWidget {
 
   static Route<void> route(
     PersonRef person, {
-    String? sourceId,
+    SourceId? sourceId,
     Widget? tvBackdrop,
     RouteSettings? settings,
   }) => MaterialPageRoute<void>(

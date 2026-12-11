@@ -23,6 +23,7 @@ import '../home/cubit/home_cubit.dart';
 import '../home/cubit/home_rows_composer.dart';
 import '../home/cubit/tracker_home_rows.dart';
 import '../home/tracker_continue_section.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// The home-rows editor (Settings → Interface → Appearance → Customise Home,
 /// phone only).
@@ -79,9 +80,9 @@ class _HomeRowsScreenState extends State<HomeRowsScreen> {
         : null;
     _select(
       layoutKeyFor(
-        sourceId: sl.isRegistered<CatalogueRepository>()
+        sourceId: SourceId(sl.isRegistered<CatalogueRepository>()
             ? sl<CatalogueRepository>().sourceId
-            : '',
+            : ''),
         zModeOn: _kind != null,
         browseKind: _kind,
         malPreferred: providerPrefs?.anime == AnimeProvider.mal,
@@ -149,9 +150,9 @@ class _HomeRowsScreenState extends State<HomeRowsScreen> {
   /// sections, since a source's rows are whatever it just returned.
   void _reload() {
     final info = _layoutInfo;
-    List<String> sectionIds;
+    List<SectionId> sectionIds;
     if (info != null) {
-      sectionIds = info.sectionIds;
+      sectionIds = (info.sectionIds).map(SectionId.new).toList();
     } else {
       final sections = sl.isRegistered<HomeCubit>()
           ? switch (sl<HomeCubit>().state) {
@@ -163,7 +164,7 @@ class _HomeRowsScreenState extends State<HomeRowsScreen> {
       if (sections == null) return; // not loaded yet — nothing safe to edit
       sectionIds = [
         for (final s in providerRowSections(sections, isTv: false))
-          'section:${s.title}',
+          SectionId('section:${s.title}'),
       ];
     }
     final stored =
@@ -474,14 +475,14 @@ class _HomeRowsScreenState extends State<HomeRowsScreen> {
     final id = e.id;
     // Home swaps this row for ContinueReadingRow in a reading mode, so the
     // editor has to name the row Home will actually render.
-    if (id == localContinueRowId) {
+    if (id == EntityId(localContinueRowId)) {
       return _reading ? l10n.continueReading : l10n.continueWatching;
     }
-    if (id == trackerContinueRowId) {
+    if (id == EntityId(trackerContinueRowId)) {
       return l10n.homeRowTrackerContinue(_trackerName);
     }
-    if (id == newEpisodesRowId) return l10n.homeRowNewEpisodes;
-    if (id == streamingServicesRowId) return l10n.streamingServices;
+    if (id == EntityId(newEpisodesRowId)) return l10n.homeRowNewEpisodes;
+    if (id == EntityId(streamingServicesRowId)) return l10n.streamingServices;
     if (id.startsWith('section:')) return id.substring('section:'.length);
     final status = WatchStatus.values.asNameMap()[id.substring(
       'tracker:'.length,

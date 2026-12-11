@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:youtube_explode_dart/youtube_explode_dart.dart';
 
 import '../models/provider_info.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Resolves a YouTube trailer id for a title from a metadata provider.
 ///
@@ -17,7 +18,7 @@ class TrailerService {
   TrailerService(this._dio);
   final Dio _dio;
 
-  static const String _anilistEndpoint = 'https://graphql.anilist.co';
+  static const ApiUrl _anilistEndpoint = ApiUrl('https://graphql.anilist.co');
   // TMDB v3 — api_key attached by the Dio interceptor (initDependencies).
   static const String _tmdbBase = 'https://api.themoviedb.org/3';
 
@@ -64,7 +65,7 @@ class TrailerService {
   /// NOTE: googlevideo URLs are short-lived and can vary by region — resolve
   /// them fresh each time you want to play (the hero / fullscreen do exactly
   /// that), never persist them.
-  Future<String?> streamUrl(String youtubeId, {bool low = false}) async {
+  Future<String?> streamUrl(YoutubeId youtubeId, {bool low = false}) async {
     final yt = YoutubeExplode();
     try {
       final manifest = await yt.videos.streamsClient.getManifest(youtubeId);
@@ -90,7 +91,7 @@ class TrailerService {
   /// video has no adaptive streams or extraction fails — the caller then falls
   /// back to [streamUrl] (the light muxed 360p). Same short-lived-URL rule:
   /// resolve fresh, never persist.
-  Future<({String video, String audio})?> streamUrlHd(String youtubeId) async {
+  Future<({String video, String audio})?> streamUrlHd(YoutubeId youtubeId) async {
     final yt = YoutubeExplode();
     try {
       final manifest = await yt.videos.streamsClient.getManifest(youtubeId);

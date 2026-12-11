@@ -18,15 +18,16 @@ import 'discord_settings_screen.dart';
 import 'settings_route.dart';
 import 'tracker_settings_screen.dart';
 import 'package:hutatsu/core/routing/app_routes.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
-typedef _TrackerRow = ({String id, String name, Tracker tracker});
+typedef _TrackerRow = ({EntityId id, String name, Tracker tracker});
 
 List<_TrackerRow> _trackerRows() => [
-  (id: 'anilist', name: 'AniList', tracker: sl<AniListService>()),
-  (id: 'mal', name: 'MyAnimeList', tracker: sl<MalService>()),
-  (id: 'simkl', name: 'Simkl', tracker: sl<SimklService>()),
+  (id: EntityId('anilist'), name: 'AniList', tracker: sl<AniListService>()),
+  (id: EntityId('mal'), name: 'MyAnimeList', tracker: sl<MalService>()),
+  (id: EntityId('simkl'), name: 'Simkl', tracker: sl<SimklService>()),
   if (sl.isRegistered<MangaBakaService>())
-    (id: 'mangabaka', name: 'MangaBaka', tracker: sl<MangaBakaService>()),
+    (id: EntityId('mangabaka'), name: 'MangaBaka', tracker: sl<MangaBakaService>()),
 ];
 
 class ConnectedServicesScreen extends StatefulWidget {
@@ -66,13 +67,13 @@ class _ConnectedServicesScreenState extends State<ConnectedServicesScreen> {
       if (mounted) setState(() {});
     } else {
       await _open(
-        TvTrackerConnectScreen(trackerId: row.id),
+        TvTrackerConnectScreen(trackerId: TrackerId(row.id)),
         originRect: origin,
       );
     }
   }
 
-  Widget _serviceLogo(String id) {
+  Widget _serviceLogo(EntityId id) {
     final discord = id == 'discord';
     return Container(
       width: 34,
@@ -157,7 +158,7 @@ class _ConnectedServicesScreenState extends State<ConnectedServicesScreen> {
                     Builder(
                       builder: (rowContext) => SettingsTile(
                         icon: Icons.gamepad_outlined,
-                        leading: _serviceLogo('discord'),
+                        leading: _serviceLogo(EntityId('discord')),
                         title: l10n.discord,
                         subtitle: 'Show what you’re watching on Discord',
                         subtitleMaxLines: 2,

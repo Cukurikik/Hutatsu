@@ -23,6 +23,7 @@ import '../../../core/ui/source_switcher.dart';
 import '../search_target.dart';
 import 'search_event.dart';
 import 'search_state.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 class SearchBloc extends Bloc<SearchEvent, SearchState> {
   SearchBloc({
@@ -97,7 +98,7 @@ class SearchBloc extends Bloc<SearchEvent, SearchState> {
 
   /// Pins a Home Source Catalogue search to its selected source without
   /// changing the app-wide active source or saved search scope.
-  final String? fixedSourceId;
+  final SourceId? fixedSourceId;
 
   /// Metadata provider this search runs on instead of the saved one (TV
   /// search target chip). Only used when [_repo] is the metadata catalogue;
@@ -113,7 +114,7 @@ class SearchBloc extends Bloc<SearchEvent, SearchState> {
   /// a metadata search with a provider picked for it.
   Future<({List<MediaItem> items, SourceOutcome outcome})> _searchStatus(
     String query, {
-    String? sourceId,
+    SourceId? sourceId,
     String? filtersJson,
     bool cache = false,
     int page = 1,
@@ -141,12 +142,12 @@ class SearchBloc extends Bloc<SearchEvent, SearchState> {
   /// The source a pinned search queries now: the one picked on the search
   /// page ([SearchState.switchedSourceId]) or else [fixedSourceId]. Null for
   /// an unpinned search.
-  String? get pinnedSourceId => state.switchedSourceId ?? fixedSourceId;
+  SourceId? get pinnedSourceId => state.switchedSourceId ?? fixedSourceId;
 
   /// Sources a pinned search can switch to: installed sources for the
   /// current content mode (or [forceMode]), the same list Home's Source
   /// Catalogue picker offers. Stremio is left out; it is its own catalogue.
-  List<({String id, String name})> switchableSources() {
+  List<({EntityId id, String name})> switchableSources() {
     final mode =
         forceMode ??
         (sl.isRegistered<ContentModeCubit>()
@@ -154,8 +155,8 @@ class SearchBloc extends Bloc<SearchEvent, SearchState> {
             : null);
     return [
       for (final s in _repo.loadedSources)
-        if (s.id != stremioSourceId &&
-            (mode == null || sourceIdMatchesContentMode(s.id, mode)))
+        if (s.id != EntityId(stremioSourceId) &&
+            (mode == null || sourceIdMatchesContentMode(SourceId(s.id), mode)))
           (id: s.id, name: s.name),
     ];
   }
@@ -204,7 +205,7 @@ class SearchBloc extends Bloc<SearchEvent, SearchState> {
   /// `ContentMode.anime.matchesProvider` accepts anime AND movie, and
   /// `sourceTypeOf` types `cs:`/`ani:`/untyped sources as anime, so the only
   /// sources this drops are the manga and novel ones.
-  List<({String id, String name})> _modeSources() {
+  List<({EntityId id, String name})> _modeSources() {
     final mode = forceMode ?? sl<ContentModeCubit>().state;
     return filterSourcesForMode(
       {for (final s in _repo.loadedSources) s.id: s},
@@ -498,7 +499,7 @@ class SearchBloc extends Bloc<SearchEvent, SearchState> {
         if (addon.items.isEmpty) continue;
         groups.add(
           SourceResultGroup(
-            sourceId: 'stremio-addon:${addon.id}',
+            sourceId: SourceId('stremio-addon:${addon.id}'),
             sourceName: addon.category,
             addonName: addon.name,
             items: addon.items,
@@ -520,12 +521,12 @@ class SearchBloc extends Bloc<SearchEvent, SearchState> {
     // active Home source (read live, so a later source switch is picked up). In
     // all-sources mode it's every loaded source EXCEPT the ones the user
     // switched off for search (search-only — doesn't affect Home use).
-    List<({String id, String name})> sources;
+    List<({EntityId id, String name})> sources;
     if (pinnedSourceId case final id?) {
-      sources = _repo.loadedSources.where((source) => source.id == id).toList();
+      sources = _repo.loadedSources.where((source) => source.id == EntityId(id)).toList();
     } else if (state.currentSourceOnly) {
       final activeId = sl<ActiveSourceCubit>().state;
-      sources = [(id: activeId, name: _repo.displayName(activeId))];
+      sources = [(id: EntityId(activeId), name: _repo.displayName(SourceId(activeId)))];
     } else {
       final prefs = sl<SearchSourcePrefs>();
       sources = _modeSources().where((s) => prefs.isIncluded(s.id)).toList();
@@ -630,7 +631,7 @@ class SearchBloc extends Bloc<SearchEvent, SearchState> {
         if (res.items.isNotEmpty) {
           acc.add(
             SourceResultGroup(
-              sourceId: id,
+              sourceId: SourceId(id),
               sourceName: searchProviderName(p),
               items: res.items,
               arrivalIndex: arrived++,
@@ -665,8 +666,8 @@ class SearchBloc extends Bloc<SearchEvent, SearchState> {
         try {
           final res = await _searchStatus(
             q,
-            sourceId: s.id,
-            filtersJson: state.filterSelectionFor(s.id),
+            sourceId: SourceId(s.id),
+            filtersJson: state.filterSelectionFor(SourceId(s.id)),
             cache: true,
           ).timeout(sourceTimeout, onTimeout: _timedOut);
           sw.stop();
@@ -688,7 +689,7 @@ class SearchBloc extends Bloc<SearchEvent, SearchState> {
           if (res.items.isNotEmpty) {
             acc.add(
               SourceResultGroup(
-                sourceId: s.id,
+                sourceId: SourceId(s.id),
                 sourceName: s.name,
                 items: res.items,
                 arrivalIndex: arrived++,
@@ -772,13 +773,13 @@ class SearchBloc extends Bloc<SearchEvent, SearchState> {
 
     if (id == null) {
       for (final failedId in state.failedSources.keys) {
-        await health.clear(failedId);
+        await health.clear(EntityId(failedId));
       }
       await _runSearch(q, emit);
       return;
     }
 
-    await health.clear(id);
+    await health.clear(EntityId(id));
     // Back to "still searching" for this one source: drops the failed row and
     // puts its skeleton back, so the retry is visibly doing something.
     emit(
@@ -805,7 +806,7 @@ class SearchBloc extends Bloc<SearchEvent, SearchState> {
       outcome = SourceOutcome.slow;
     }
     // ignore: unawaited_futures
-    health.record(id, outcome, responseMs: sw.elapsedMilliseconds);
+    health.record(EntityId(id), outcome, responseMs: sw.elapsedMilliseconds);
 
     final failed = Map.of(state.failedSources);
     if (responded || outcome == SourceOutcome.slow) {
@@ -942,7 +943,7 @@ class SearchBloc extends Bloc<SearchEvent, SearchState> {
   /// filter tap on the idle screen, and a source that rejects empty queries
   /// should leave the user on "Top picks", not on an error page.
   Future<void> _browseWithFilters(
-    String sourceId,
+    SourceId sourceId,
     String? filtersJson,
     Emitter<SearchState> emit,
   ) async {
@@ -950,7 +951,7 @@ class SearchBloc extends Bloc<SearchEvent, SearchState> {
       emit(
         state.copyWith(
           filteredBrowse: const [],
-          filteredBrowseSourceId: '',
+          filteredBrowseSourceId: SourceId(''),
           filteredBrowseLoading: false,
         ),
       );
@@ -970,7 +971,7 @@ class SearchBloc extends Bloc<SearchEvent, SearchState> {
       emit(
         state.copyWith(
           filteredBrowse: res.items,
-          filteredBrowseSourceId: res.items.isEmpty ? '' : sourceId,
+          filteredBrowseSourceId: SourceId(res.items.isEmpty ? '' : sourceId),
           filteredBrowsePage: 1,
           filteredBrowseLoadingMore: false,
           filteredBrowseLoading: false,
@@ -982,7 +983,7 @@ class SearchBloc extends Bloc<SearchEvent, SearchState> {
       emit(
         state.copyWith(
           filteredBrowse: const [],
-          filteredBrowseSourceId: '',
+          filteredBrowseSourceId: SourceId(''),
           filteredBrowseLoading: false,
         ),
       );
@@ -1069,7 +1070,7 @@ class SearchBloc extends Bloc<SearchEvent, SearchState> {
     if (fixedSourceId == null || event.sourceId == pinnedSourceId) return;
     // The pinned source itself (Stremio included) is always a way back.
     if (event.sourceId != fixedSourceId &&
-        !switchableSources().any((s) => s.id == event.sourceId)) {
+        !switchableSources().any((s) => s.id == EntityId(event.sourceId))) {
       return;
     }
     _runGen++; // orphan the old source's run
@@ -1089,7 +1090,7 @@ class SearchBloc extends Bloc<SearchEvent, SearchState> {
         sourceFilter: kAllSources,
         ecosystem: SearchEcosystem.all,
         filteredBrowse: const [],
-        filteredBrowseSourceId: '',
+        filteredBrowseSourceId: SourceId(''),
         filteredBrowsePage: 1,
         filteredBrowseLoading: false,
         filteredBrowseLoadingMore: false,

@@ -16,6 +16,7 @@ import '../../core/tv/tv_focusable.dart';
 import 'auth_cubit.dart';
 import 'tv_pairing_service.dart';
 import '../../l10n/l10n.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// TV device-pairing: shows a QR + short code, the user approves on their
 /// already-signed-in phone, and the TV signs itself in. TV-only, no typing.
@@ -123,7 +124,7 @@ class _TvPairScreenState extends State<TvPairScreen> {
           ..showSnackBar(
             SnackBar(
               content: Text(
-                'Trackers synced: ${applied.map(_label).join(', ')}',
+                'Trackers synced: ${applied.map(((String v) => (_label)(EntityId(v)))).join(', ')}',
               ),
             ),
           );
@@ -134,7 +135,7 @@ class _TvPairScreenState extends State<TvPairScreen> {
     }
   }
 
-  String _label(String id) => switch (id) {
+  String _label(EntityId id) => switch (id) {
     'anilist' => context.l10n.anilist,
     'mal' => context.l10n.myAnimeList,
     'simkl' => context.l10n.simkl,

@@ -9,6 +9,7 @@ import 'package:hutatsu/core/metadata/title_logo_service.dart';
 import 'package:hutatsu/core/models/media_item.dart';
 import 'package:hutatsu/core/models/provider_info.dart';
 import 'package:hutatsu/core/ui/banner_image_preloader.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 class _Logos extends TitleLogoService {
   _Logos() : super(Dio());
@@ -38,11 +39,11 @@ void main() {
       final items = List.generate(
         4,
         (i) => MediaItem(
-          id: '$i',
+          id: EntityId('$i'),
           title: 'Title $i',
-          url: '/$i',
+          url: WebUrl('/$i'),
           type: ProviderType.anime,
-          sourceId: source,
+          sourceId: SourceId(source),
         ),
       );
       final preloader = BannerImagePreloader(
@@ -82,11 +83,11 @@ void main() {
     final items = List.generate(
       2,
       (i) => MediaItem(
-        id: '$i',
+        id: EntityId('$i'),
         title: '$i',
-        url: '/$i',
+        url: WebUrl('/$i'),
         type: ProviderType.anime,
-        sourceId: 'test',
+        sourceId: SourceId('test'),
       ),
     );
     final preloader = BannerImagePreloader(

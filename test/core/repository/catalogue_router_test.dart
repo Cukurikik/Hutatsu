@@ -8,6 +8,7 @@ import 'package:hutatsu/core/models/video_source.dart';
 import 'package:hutatsu/core/playback/source_health_store.dart';
 import 'package:hutatsu/core/repository/catalogue_repository.dart';
 import 'package:hutatsu/core/repository/catalogue_router.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Records which repo a call landed on. Every method not overridden throws,
 /// so an unexpected forward shows up as a failure, not a silent pass.
@@ -28,7 +29,7 @@ class _Spy implements CatalogueRepository {
       ));
     }
     if (i.memberName == #loadedSources) {
-      return const <({String id, String name})>[];
+      return const <({EntityId id, String name})>[];
     }
     if (i.memberName == #sources) return Future.value(const <VideoSource>[]);
     if (i.memberName == #episodes) return Future.value(const <Episode>[]);
@@ -37,7 +38,7 @@ class _Spy implements CatalogueRepository {
     }
     if (i.memberName == #detail) {
       return Future.value(MediaDetail(
-        id: 'x', title: 'x', url: 'x', type: ProviderType.anime, sourceId: name));
+        id: EntityId('x'), title: 'x', url: WebUrl('x'), type: ProviderType.anime, sourceId: SourceId(name)));
     }
     if (i.memberName == #sourceId) return name;
     return super.noSuchMethod(i);
@@ -86,19 +87,19 @@ void main() {
     () async {
       // Toggle ON, but every url is a source url — must stay on the source.
       on = true;
-      await router.detail('https://allanime.to/x');
-      await router.episodes('https://allanime.to/x');
-      await router.sources('https://allanime.to/x/1');
-      await router.polledSources('https://allanime.to/x/1');
+      await router.detail(WebUrl('https://allanime.to/x'));
+      await router.episodes(WebUrl('https://allanime.to/x'));
+      await router.sources(EpisodeUrl('https://allanime.to/x/1'));
+      await router.polledSources(EpisodeUrl('https://allanime.to/x/1'));
       expect(source.calls.length, 4);
       expect(meta.calls, isEmpty);
 
       // Toggle OFF, but every url is a zm:// url — must still hit metadata.
       on = false;
-      await router.detail('zm://anime/mal:1');
-      await router.episodes('zm://anime/mal:1');
-      await router.sources('zm://anime/mal:1/ep/1');
-      await router.polledSources('zm://anime/mal:1/ep/1');
+      await router.detail(WebUrl('zm://anime/mal:1'));
+      await router.episodes(WebUrl('zm://anime/mal:1'));
+      await router.sources(EpisodeUrl('zm://anime/mal:1/ep/1'));
+      await router.polledSources(EpisodeUrl('zm://anime/mal:1/ep/1'));
       expect(meta.calls.length, 4);
     },
   );

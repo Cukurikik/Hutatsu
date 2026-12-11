@@ -26,6 +26,7 @@ import 'package:hutatsu/core/state/active_source_cubit.dart';
 import 'package:hutatsu/features/search/bloc/search_bloc.dart';
 import 'package:hutatsu/features/search/bloc/search_event.dart';
 import 'package:hutatsu/features/search/bloc/search_state.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 // ---------------------------------------------------------------------------
 // This pins the fix in SearchBloc._modeSources(): the all-sources fan-out in
@@ -99,19 +100,19 @@ class _FakeSuggestions extends TitleSuggestionService {
 /// test is about.
 class _FakeSearchSourcePrefs extends SearchSourcePrefs {
   @override
-  bool isIncluded(String id) => true;
+  bool isIncluded(EntityId id) => true;
 }
 
 /// Every source reads as healthy and is never skipped — health-based
 /// ordering/skipping isn't what this test is about.
 class _FakeSourceHealthStore extends SourceHealthStore {
   @override
-  SourceHealth statusOf(String id) => SourceHealth.ok;
+  SourceHealth statusOf(EntityId id) => SourceHealth.ok;
   @override
-  bool isSkippable(String id) => false;
+  bool isSkippable(EntityId id) => false;
   @override
   Future<void> record(
-    String id,
+    EntityId id,
     SourceOutcome outcome, {
     int? responseMs,
   }) async {}
@@ -125,25 +126,25 @@ class _FakeSourceHealthStore extends SourceHealthStore {
 /// mode-filtering never gets this far at all.
 class _FakeRepo implements SourceRepository {
   @override
-  List<({String id, String name})> get pickableSources => loadedSources;
+  List<({EntityId id, String name})> get pickableSources => loadedSources;
 
   /// What `loadedSources` reports as installed — set per test to a mixed
   /// anime+manga list.
-  List<({String id, String name})> loadedSourcesSeed = const [];
+  List<({EntityId id, String name})> loadedSourcesSeed = const [];
 
   /// Items handed back for a given sourceId; missing entries return empty
   /// (no results, no error).
   final Map<String, List<MediaItem>> itemsFor = {};
 
   /// Every sourceId `searchStatus` was actually called with.
-  final List<String> searchedSourceIds = [];
+  final List<SourceId> searchedSourceIds = [];
   final List<String?> homeSourceIds = [];
 
   @override
   Future<({List<MediaItem> items, SourceOutcome outcome})> searchStatus(
     String query, {
     String category = 'sub',
-    String? sourceId,
+    SourceId? sourceId,
     String? filtersJson,
     bool cache = false,
     int page = 1,
@@ -157,13 +158,13 @@ class _FakeRepo implements SourceRepository {
   }
 
   @override
-  String displayName(String sourceId) => sourceId;
+  String displayName(SourceId sourceId) => sourceId;
 
   @override
-  List<({String id, String name})> get loadedSources => loadedSourcesSeed;
+  List<({EntityId id, String name})> get loadedSources => loadedSourcesSeed;
 
   @override
-  String get sourceId => 'ani:1';
+  SourceId get sourceId => SourceId('ani:1');
 
   @override
   void syncSearchCache() {}
@@ -176,20 +177,20 @@ class _FakeRepo implements SourceRepository {
   dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
 
   @override
-  bool hasSource(String sourceId) => throw UnimplementedError();
+  bool hasSource(SourceId sourceId) => throw UnimplementedError();
 
   @override
   Future<List<MediaItem>> popular({
     String category = 'sub',
     int dateRange = 7,
     int page = 1,
-    String? sourceId,
+    SourceId? sourceId,
   }) => throw UnimplementedError();
 
   @override
   Future<List<HomeSection>> home({
     String category = 'sub',
-    String? sourceId,
+    SourceId? sourceId,
   }) async {
     homeSourceIds.add(sourceId);
     return const [];
@@ -199,7 +200,7 @@ class _FakeRepo implements SourceRepository {
   Future<List<MediaItem>> search(
     String query, {
     String category = 'sub',
-    String? sourceId,
+    SourceId? sourceId,
   }) => throw UnimplementedError();
 
   @override
@@ -207,41 +208,41 @@ class _FakeRepo implements SourceRepository {
       throw UnimplementedError();
 
   @override
-  Future<List<AniyomiFilter>> aniFilters(String sourceId) =>
+  Future<List<AniyomiFilter>> aniFilters(SourceId sourceId) =>
       throw UnimplementedError();
 
   @override
   Future<MediaDetail> detail(
-    String url, {
+    WebUrl url, {
     String category = 'sub',
-    String? sourceId,
+    SourceId? sourceId,
     void Function(MediaDetail partial)? onPartial,
     bool Function()? abandoned,
   }) => throw UnimplementedError();
 
   @override
   Future<List<Episode>> episodes(
-    String url, {
+    WebUrl url, {
     String category = 'sub',
-    String? sourceId,
+    SourceId? sourceId,
   }) => throw UnimplementedError();
 
   @override
   Future<List<VideoSource>> sources(
-    String episodeUrl, {
-    String? sourceId,
+    EpisodeUrl episodeUrl, {
+    SourceId? sourceId,
     bool fast = false,
   }) => throw UnimplementedError();
 
   @override
   void invalidateSources(
-    String episodeUrl, {
-    String? sourceId,
+    EpisodeUrl episodeUrl, {
+    SourceId? sourceId,
     bool includePrefetch = false,
   }) => throw UnimplementedError();
 
   @override
-  void prefetch(String episodeUrl, {String? sourceId}) =>
+  void prefetch(EpisodeUrl episodeUrl, {SourceId? sourceId}) =>
       throw UnimplementedError();
 }
 
@@ -249,12 +250,12 @@ class _FakeRepo implements SourceRepository {
 // Helpers
 // ---------------------------------------------------------------------------
 
-MediaItem _fakeItem(String sourceId) => MediaItem(
-  id: 'id-$sourceId',
+MediaItem _fakeItem(SourceId sourceId) => MediaItem(
+  id: EntityId('id-$sourceId'),
   title: 'Naruto',
-  url: 'https://example.com/$sourceId',
+  url: WebUrl('https://example.com/$sourceId'),
   type: ProviderType.anime,
-  sourceId: sourceId,
+  sourceId: SourceId(sourceId),
 );
 
 // ---------------------------------------------------------------------------
@@ -265,25 +266,25 @@ class _FakeStremioProvider extends StremioProvider {
   _FakeStremioProvider() : super(StremioManager());
 
   @override
-  Stream<({String id, String name, String category, List<MediaItem> items})>
+  Stream<({EntityId id, String name, String category, List<MediaItem> items})>
   searchAddons(String query) async* {
     yield (
-      id: 'first',
+      id: EntityId('first'),
       name: 'First addon',
       category: 'Movies',
-      items: [_fakeItem('stremio')],
+      items: [_fakeItem(SourceId('stremio'))],
     );
     yield (
-      id: 'first',
+      id: EntityId('first'),
       name: 'First addon',
       category: 'Series',
-      items: [_fakeItem('stremio')],
+      items: [_fakeItem(SourceId('stremio'))],
     );
     yield (
-      id: 'second',
+      id: EntityId('second'),
       name: 'Second addon',
       category: 'Movies',
-      items: [_fakeItem('stremio')],
+      items: [_fakeItem(SourceId('stremio'))],
     );
   }
 }
@@ -293,14 +294,14 @@ class _DelayedStremioProvider extends StremioProvider {
   final Completer<void> gate;
 
   @override
-  Stream<({String id, String name, String category, List<MediaItem> items})>
+  Stream<({EntityId id, String name, String category, List<MediaItem> items})>
   searchAddons(String query) async* {
     await gate.future;
     yield (
-      id: 'late',
+      id: EntityId('late'),
       name: 'Late addon',
       category: 'Movies',
-      items: [_fakeItem('stremio')],
+      items: [_fakeItem(SourceId('stremio'))],
     );
   }
 }
@@ -326,11 +327,11 @@ void main() {
 
     repo = _FakeRepo()
       ..loadedSourcesSeed = const [
-        (id: 'ani:1', name: 'AniSource'),
-        (id: 'mihon:1', name: 'MangaSource'),
+        (id: EntityId('ani:1'), name: 'AniSource'),
+        (id: EntityId('mihon:1'), name: 'MangaSource'),
       ]
-      ..itemsFor['ani:1'] = [_fakeItem('ani:1')]
-      ..itemsFor['mihon:1'] = [_fakeItem('mihon:1')];
+      ..itemsFor['ani:1'] = [_fakeItem(SourceId('ani:1'))]
+      ..itemsFor['mihon:1'] = [_fakeItem(SourceId('mihon:1'))];
 
     bloc = SearchBloc(
       repo: repo,
@@ -360,7 +361,7 @@ void main() {
         history: _FakeSearchHistory(),
         prefs: _FakeSearchPrefs(),
         suggestions: _FakeSuggestions(),
-        fixedSourceId: 'stremio',
+        fixedSourceId: SourceId('stremio'),
       );
       addTearDown(fixed.close);
       fixed.add(const SearchRunRequested('naruto'));
@@ -390,7 +391,7 @@ void main() {
           history: _FakeSearchHistory(),
           prefs: _FakeSearchPrefs(),
           suggestions: _FakeSuggestions(),
-          fixedSourceId: 'stremio',
+          fixedSourceId: SourceId('stremio'),
         );
         addTearDown(fixed.close);
         fixed.add(const SearchRunRequested('naruto'));
@@ -407,16 +408,16 @@ void main() {
     test('a Home-fixed source searches only that source', () async {
       await modeCubit.setMode(ContentMode.anime);
       repo.loadedSourcesSeed = const [
-        (id: 'ani:1', name: 'First anime source'),
-        (id: 'ani:2', name: 'Selected Home source'),
-        (id: 'mihon:1', name: 'Manga source'),
+        (id: EntityId('ani:1'), name: 'First anime source'),
+        (id: EntityId('ani:2'), name: 'Selected Home source'),
+        (id: EntityId('mihon:1'), name: 'Manga source'),
       ];
       final fixed = SearchBloc(
         repo: repo,
         history: _FakeSearchHistory(),
         prefs: _FakeSearchPrefs(),
         suggestions: _FakeSuggestions(),
-        fixedSourceId: 'ani:2',
+        fixedSourceId: SourceId('ani:2'),
       );
       addTearDown(fixed.close);
 
@@ -432,7 +433,7 @@ void main() {
         history: _FakeSearchHistory(),
         prefs: _FakeSearchPrefs(),
         suggestions: _FakeSuggestions(),
-        fixedSourceId: 'ani:2',
+        fixedSourceId: SourceId('ani:2'),
       );
       addTearDown(fixed.close);
 
@@ -562,8 +563,8 @@ void main() {
         // A second manga source with no seeded items — searchStatus returns an
         // empty list for it, exactly like a real "no results" source.
         repo.loadedSourcesSeed = const [
-          (id: 'mihon:1', name: 'MangaSource'),
-          (id: 'mihon:2', name: 'EmptyMangaSource'),
+          (id: EntityId('mihon:1'), name: 'MangaSource'),
+          (id: EntityId('mihon:2'), name: 'EmptyMangaSource'),
         ];
 
         bloc.add(const SearchRunRequested('naruto'));

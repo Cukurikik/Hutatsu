@@ -4,11 +4,12 @@ import 'package:hutatsu/core/aniyomi/aniyomi_repo.dart';
 import 'package:hutatsu/core/aniyomi/aniyomi_update.dart';
 import 'package:hutatsu/core/provider/provider_manager.dart';
 import 'package:hutatsu/features/sources/aniyomi_repo_tab.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 AniyomiRepoEntry _entry(String pkg, int code) => AniyomiRepoEntry(
       name: pkg, pkg: pkg, apk: '$pkg.apk', lang: 'en',
       version: '0.0.$code', code: code, nsfw: false, sources: const [],
-      repoBaseUrl: 'https://r/x',
+      repoBaseUrl: RepoUrl('https://r/x'),
     );
 
 void main() {
@@ -18,7 +19,7 @@ void main() {
     await t.pumpWidget(MaterialApp(
       home: Scaffold(
         body: debugAniyomiRepoSection(
-          url: 'https://r/x',
+          url: WebUrl('https://r/x'),
           manager: manager,
           fetchIndexFn: (_) async => [_entry('a', 21)],
           installedPkgsFn: (pkg) => pkg == 'a',
@@ -49,7 +50,7 @@ void main() {
             entry: _entry('a', 21),
           ),
         ];
-    await manager.checkRepoUpdates('https://r/x');
+    await manager.checkRepoUpdates(WebUrl('https://r/x'));
     await t.pump();
 
     // Header badge is always visible (no menu needed).

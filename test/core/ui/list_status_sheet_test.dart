@@ -22,6 +22,7 @@ import 'package:hutatsu/core/tracker/tracker.dart';
 import 'package:hutatsu/core/tracker/tracker_hub.dart';
 import 'package:hutatsu/core/ui/list_status_sheet.dart';
 import 'package:hutatsu/features/auth/auth_cubit.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Minimal in-memory [MyListStore] stand-in — no Hive box needed.
 class _FakeMyListStore implements MyListStore {
@@ -74,7 +75,7 @@ class _TestAuthCubit extends Cubit<AuthState> implements AuthCubit {
             ? const AuthState(
                 status: AuthStatus.authenticated,
                 user: AuthUser(
-                  id: 'test-user',
+                  id: EntityId('test-user'),
                   name: 'Test user',
                   email: 'test@example.com',
                 ),
@@ -94,7 +95,7 @@ class _FakeTracker extends ChangeNotifier implements Tracker {
 
   MediaKind? lastSetStatusKind;
   MediaKind? lastRemoveKind;
-  int? lastRemoveMalId;
+  MalId? lastRemoveMalId;
 
   @override
   String get displayName => 'Fake';
@@ -103,7 +104,7 @@ class _FakeTracker extends ChangeNotifier implements Tracker {
   @override
   String? get viewerName => 'someone';
   @override
-  String? get viewerAvatar => null;
+  ImageUrl? get viewerAvatar => null;
   @override
   bool get autoSync => true;
   @override
@@ -116,21 +117,21 @@ class _FakeTracker extends ChangeNotifier implements Tracker {
 
   @override
   Future<void> markWatching({
-    int? malId,
+    MalId? malId,
     String? title,
-    int? tmdbId,
+    TmdbId? tmdbId,
     bool tmdbIsTv = false,
-    String? imdbId,
+    ImdbId? imdbId,
     MediaKind kind = MediaKind.anime,
   }) async {}
 
   @override
   Future<void> scrobble({
-    int? malId,
+    MalId? malId,
     String? title,
-    int? tmdbId,
+    TmdbId? tmdbId,
     bool tmdbIsTv = false,
-    String? imdbId,
+    ImdbId? imdbId,
     required int episode,
     int? season,
     int? seasonEpisode,
@@ -140,11 +141,11 @@ class _FakeTracker extends ChangeNotifier implements Tracker {
 
   @override
   Future<void> setStatus({
-    int? malId,
+    MalId? malId,
     String? title,
-    int? tmdbId,
+    TmdbId? tmdbId,
     bool tmdbIsTv = false,
-    String? imdbId,
+    ImdbId? imdbId,
     required WatchStatus status,
     MediaKind kind = MediaKind.anime,
   }) async {
@@ -153,12 +154,12 @@ class _FakeTracker extends ChangeNotifier implements Tracker {
 
   @override
   Future<void> removeFromList({
-    int? malId,
+    MalId? malId,
     String? title,
-    int? tmdbId,
+    TmdbId? tmdbId,
     bool tmdbIsTv = false,
-    String? imdbId,
-    String? pinnedId,
+    ImdbId? imdbId,
+    EntityId? pinnedId,
     MediaKind kind = MediaKind.anime,
   }) async {
     lastRemoveKind = kind;
@@ -170,24 +171,24 @@ class _FakeTracker extends ChangeNotifier implements Tracker {
 
   @override
   Future<TrackerEntry?> fetchEntry({
-    int? malId,
+    MalId? malId,
     String? title,
-    int? tmdbId,
+    TmdbId? tmdbId,
     bool tmdbIsTv = false,
-    String? imdbId,
-    String? pinnedId,
+    ImdbId? imdbId,
+    EntityId? pinnedId,
     MediaKind kind = MediaKind.anime,
     bool novel = false,
   }) async => null;
 
   @override
   Future<void> updateEntry({
-    int? malId,
+    MalId? malId,
     String? title,
-    int? tmdbId,
+    TmdbId? tmdbId,
     bool tmdbIsTv = false,
-    String? imdbId,
-    String? pinnedId,
+    ImdbId? imdbId,
+    EntityId? pinnedId,
     WatchStatus? status,
     double? score,
     int? progress,
@@ -208,21 +209,21 @@ class _FakeTracker extends ChangeNotifier implements Tracker {
 }
 
 const _animeItem = MediaItem(
-  id: 'a1',
+  id: EntityId('a1'),
   title: 'Anime Item',
-  url: 'http://test/a1',
+  url: WebUrl('http://test/a1'),
   type: ProviderType.anime,
-  sourceId: 'test',
-  malId: 1,
+  sourceId: SourceId('test'),
+  malId: MalId(1),
 );
 
 const _mangaItem = MediaItem(
-  id: 'm1',
+  id: EntityId('m1'),
   title: 'Manga Item',
-  url: 'http://test/m1',
+  url: WebUrl('http://test/m1'),
   type: ProviderType.manga,
-  sourceId: 'test',
-  malId: 2,
+  sourceId: SourceId('test'),
+  malId: MalId(2),
 );
 
 void main() {
@@ -392,11 +393,11 @@ void main() {
       final fake = _FakeTracker();
       sl.registerSingleton<TrackerHub>(TrackerHub([fake]));
       const zm = MediaItem(
-        id: 'mal:21',
+        id: EntityId('mal:21'),
         title: 'One Piece',
-        url: 'zm://anime/mal:21',
+        url: WebUrl('zm://anime/mal:21'),
         type: ProviderType.anime,
-        sourceId: 'zm',
+        sourceId: SourceId('zm'),
       );
       await sl<MyListStore>().add(zm);
 

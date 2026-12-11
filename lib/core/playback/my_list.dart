@@ -16,6 +16,7 @@ import '../supabase/cloud_postgrest.dart';
 import '../supabase/supabase_service.dart';
 import '../profiles/profile_scope.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Thin transport seam over the `mylist` cloud table, injectable so
 /// [MyListStore]'s pending-queue/pull-merge logic is unit-testable without a
@@ -44,9 +45,9 @@ class MyListRemote {
 
   Future<void> deleteRow(
     String userKey,
-    String sourceId,
-    String itemId, {
-    String? profileId,
+    SourceId sourceId,
+    ItemId itemId, {
+    ProfileId? profileId,
   }) async {
     final table = profileId == null ? 'mylist' : 'profile_mylist';
     final filters = <String, Object>{
@@ -60,7 +61,7 @@ class MyListRemote {
 
   Future<List<Map<String, dynamic>>> listFor(
     String userKey, {
-    String? profileId,
+    ProfileId? profileId,
   }) async {
     final table = profileId == null ? 'mylist' : 'profile_mylist';
     var query = _cloud.from(table).select('sync_id').eq('user_key', userKey);
@@ -72,11 +73,11 @@ class MyListRemote {
     return _listPages(
       userKey,
       profileId: profileId,
-      throughSyncId: throughSyncId,
+      throughSyncId: EntityNumericId(throughSyncId),
     );
   }
 
-  Future<int> currentVersion(String userKey, {String? profileId}) async {
+  Future<int> currentVersion(String userKey, {ProfileId? profileId}) async {
     final row = await _cloud
         .from('mylist_sync_clock')
         .select('version')
@@ -88,7 +89,7 @@ class MyListRemote {
 
   Future<List<Map<String, dynamic>>> changesFor(
     String userKey, {
-    String? profileId,
+    ProfileId? profileId,
     required int afterVersion,
     required int throughVersion,
   }) async {
@@ -118,7 +119,7 @@ class MyListRemote {
 
   Future<Set<String>> deletedKeysFor(
     String userKey, {
-    String? profileId,
+    ProfileId? profileId,
   }) async {
     final version = await currentVersion(userKey, profileId: profileId);
     return {
@@ -134,8 +135,8 @@ class MyListRemote {
 
   Future<List<Map<String, dynamic>>> _listPages(
     String userKey, {
-    String? profileId,
-    required int throughSyncId,
+    ProfileId? profileId,
+    required EntityNumericId throughSyncId,
   }) async {
     final table = profileId == null ? 'mylist' : 'profile_mylist';
     final rows = <Map<String, dynamic>>[];
@@ -165,7 +166,7 @@ class MyListRemote {
   Future<List<Map<String, dynamic>>> _versionedRows(
     String table,
     String userKey, {
-    String? profileId,
+    ProfileId? profileId,
     required int afterVersion,
     required int throughVersion,
   }) async {
@@ -195,7 +196,7 @@ class MyListRemote {
 
   Future<List<Map<String, dynamic>>> _tombstones(
     String userKey, {
-    String? profileId,
+    ProfileId? profileId,
     required int afterVersion,
     required int throughVersion,
   }) async {
@@ -259,8 +260,8 @@ class MyListStore {
   /// for the same decoupling reason as [_statusOf].
   final void Function(String key, String? statusName)? _onStatusPulled;
   final String? Function()? _currentProfileId;
-  String get _profileId => _currentProfileId?.call() ?? kDefaultProfileId;
-  String? _remoteProfileId(String id) => id == kDefaultProfileId ? null : id;
+  ProfileId get _profileId => ProfileId(_currentProfileId?.call() ?? kDefaultProfileId);
+  ProfileId? _remoteProfileId(EntityId id) => ProfileId.fromNullable(id == EntityId(kDefaultProfileId) ? null : id);
 
   /// Bumped whenever the contents change (toggle / cloud pull / clear) so
   /// listeners like MyListCubit can refresh — needed because a cloud pull
@@ -305,19 +306,19 @@ class MyListStore {
 
   Box<Map> get _box => Hive.box<Map>(boxName);
 
-  String _key(MediaItem m, [String? profileId]) => profileScopedKey(
+  String _key(MediaItem m, [ProfileId? profileId]) => profileScopedKey(
     profileId ?? _profileId,
     hiveKey('${m.sourceId}::${m.id}'),
   );
 
   bool contains(MediaItem m) => _box.containsKey(_key(m));
 
-  List<MediaItem> all() => _allFor(_profileId);
+  List<MediaItem> all() => _allFor(EntityId(_profileId));
 
-  List<MediaItem> _allFor(String id) {
+  List<MediaItem> _allFor(EntityId id) {
     return [
       for (final key in _box.keys)
-        if (profileOwnsKey(key, id)) _box.get(key),
+        if (profileOwnsKey(key, ProfileId(id))) _box.get(key),
     ].whereType<Map>().map(_itemFromHive).whereType<MediaItem>().toList();
   }
 
@@ -340,14 +341,14 @@ class MyListStore {
     try {
       for (final r in await _remote.listFor(
         uid,
-        profileId: _remoteProfileId(profileId),
+        profileId: ProfileId.fromNullable(_remoteProfileId(EntityId(profileId))),
       )) {
         cloudKeys.add(_keyFromIds(r['source_id'], r['item_id'], profileId));
       }
       deletedKeys.addAll(
         await _remote.deletedKeysFor(
           uid,
-          profileId: _remoteProfileId(profileId),
+          profileId: ProfileId.fromNullable(_remoteProfileId(EntityId(profileId))),
         ),
       );
     } catch (_) {
@@ -355,10 +356,10 @@ class MyListStore {
     }
     if (!readOk) return (pushed: 0, failed: 1);
     var pushed = 0, failed = 0;
-    for (final m in _allFor(profileId)) {
+    for (final m in _allFor(EntityId(profileId))) {
       final key = _key(m, profileId);
       if (cloudKeys.contains(key)) continue; // already in cloud — don't clobber
-      if (deletedKeys.contains(_deleteKey(m.sourceId, m.id)) &&
+      if (deletedKeys.contains(_deleteKey(m.sourceId, ItemId(m.id))) &&
           !pendingKeys(profileId).contains(key)) {
         continue; // don't resurrect a cloud delete from a stale local cache
       }
@@ -479,15 +480,15 @@ class MyListStore {
     try {
       if (adding) {
         await _remote.upsert(_cloudRow(uid, m, profileId));
-        _clearPendingDelete(m.sourceId, m.id, profileId);
+        _clearPendingDelete(m.sourceId, ItemId(m.id), profileId);
       } else {
         await _remote.deleteRow(
           uid,
           m.sourceId,
-          m.id,
-          profileId: _remoteProfileId(profileId),
+          ItemId(m.id),
+          profileId: ProfileId.fromNullable(_remoteProfileId(EntityId(profileId))),
         );
-        _clearPendingDelete(m.sourceId, m.id, profileId);
+        _clearPendingDelete(m.sourceId, ItemId(m.id), profileId);
       }
       _clearPending(k, profileId); // synced — nothing to retry
     } catch (e) {
@@ -499,12 +500,12 @@ class MyListStore {
       if (adding) {
         _markPending(k, profileId);
       } else {
-        _markPendingDelete(m.sourceId, m.id, profileId);
+        _markPendingDelete(m.sourceId, ItemId(m.id), profileId);
       }
     }
   }
 
-  Map<String, dynamic> _cloudRow(String uid, MediaItem m, String profileId) => {
+  Map<String, dynamic> _cloudRow(String uid, MediaItem m, ProfileId profileId) => {
     'user_key': uid,
     if (profileId != kDefaultProfileId) 'profile_id': profileId,
     'item_id': m.id,
@@ -545,29 +546,29 @@ class MyListStore {
   static const String _pendingKey = 'mylist_pending';
   static const String _pendingDeleteKey = 'mylist_pending_delete';
 
-  String _metaKey(String key, [String? profileId]) =>
+  String _metaKey(String key, [ProfileId? profileId]) =>
       profileScopedKey(profileId ?? _profileId, key);
 
-  String _userSyncMetaKey(String key, String userId, String profileId) =>
+  String _userSyncMetaKey(String key, UserId userId, ProfileId profileId) =>
       profileScopedKey(profileId, '${_metadataKey(key)}:${hiveKey(userId)}');
 
-  String _cursorKey(String userId, String profileId) =>
+  String _cursorKey(UserId userId, ProfileId profileId) =>
       _userSyncMetaKey(_syncCursorPrefix, userId, profileId);
 
-  Set<String> pendingKeys([String? profileId]) {
+  Set<String> pendingKeys([ProfileId? profileId]) {
     if (!Hive.isBoxOpen(syncMetaBox)) return <String>{};
     final raw = Hive.box(syncMetaBox).get(_metaKey(_pendingKey, profileId));
     return raw is List ? raw.map((e) => '$e').toSet() : <String>{};
   }
 
-  void _markPending(String k, [String? profileId]) {
+  void _markPending(String k, [ProfileId? profileId]) {
     if (!Hive.isBoxOpen(syncMetaBox)) return;
     final key = _metaKey(_pendingKey, profileId);
     final s = pendingKeys(profileId)..add(k);
     Hive.box(syncMetaBox).put(key, s.toList());
   }
 
-  void _clearPending(String k, [String? profileId]) {
+  void _clearPending(String k, [ProfileId? profileId]) {
     if (!Hive.isBoxOpen(syncMetaBox)) return;
     final key = _metaKey(_pendingKey, profileId);
     final s = pendingKeys(profileId);
@@ -576,7 +577,7 @@ class MyListStore {
 
   /// `sourceId::itemId` pairs whose cloud DELETE failed. A later pull must
   /// not resurrect them, and [retryPending] re-sends the delete.
-  Set<String> pendingDeleteKeys([String? profileId]) {
+  Set<String> pendingDeleteKeys([ProfileId? profileId]) {
     if (!Hive.isBoxOpen(syncMetaBox)) return <String>{};
     final raw = Hive.box(
       syncMetaBox,
@@ -584,9 +585,9 @@ class MyListStore {
     return raw is List ? raw.map((e) => '$e').toSet() : <String>{};
   }
 
-  String _deleteKey(String sourceId, String itemId) => '$sourceId::$itemId';
+  String _deleteKey(SourceId sourceId, ItemId itemId) => '$sourceId::$itemId';
 
-  void _markPendingDelete(String sourceId, String itemId, [String? profileId]) {
+  void _markPendingDelete(SourceId sourceId, ItemId itemId, [ProfileId? profileId]) {
     if (!Hive.isBoxOpen(syncMetaBox)) return;
     final key = _metaKey(_pendingDeleteKey, profileId);
     final s = pendingDeleteKeys(profileId)..add(_deleteKey(sourceId, itemId));
@@ -594,9 +595,9 @@ class MyListStore {
   }
 
   void _clearPendingDelete(
-    String sourceId,
-    String itemId, [
-    String? profileId,
+    SourceId sourceId,
+    ItemId itemId, [
+    ProfileId? profileId,
   ]) {
     if (!Hive.isBoxOpen(syncMetaBox)) return;
     final key = _metaKey(_pendingDeleteKey, profileId);
@@ -620,7 +621,7 @@ class MyListStore {
     for (final raw in pendingDeletes) {
       final split = raw.indexOf('::');
       if (split <= 0) {
-        _clearPendingDelete(raw, '', profileId);
+        _clearPendingDelete(SourceId(raw), ItemId(''), profileId);
         continue;
       }
       final sourceId = raw.substring(0, split);
@@ -628,11 +629,11 @@ class MyListStore {
       try {
         await _remote.deleteRow(
           uid,
-          sourceId,
-          itemId,
-          profileId: _remoteProfileId(profileId),
+          SourceId(sourceId),
+          ItemId(itemId),
+          profileId: ProfileId.fromNullable(_remoteProfileId(EntityId(profileId))),
         );
-        _clearPendingDelete(sourceId, itemId, profileId);
+        _clearPendingDelete(SourceId(sourceId), ItemId(itemId), profileId);
       } catch (_) {
         /* keep pending, retry next launch */
       }
@@ -664,25 +665,25 @@ class MyListStore {
   /// here. Unsynced local adds (the pending queue) and a pull that happens
   /// *before* seed still keep local-only rows, so an empty/orphaned cloud
   /// cannot wipe a device that has never successfully pushed.
-  Future<void> pullFromCloud({String? forProfileId}) async {
+  Future<void> pullFromCloud({ProfileId? forProfileId}) async {
     final uid = _currentUserId();
     if (uid == null) return;
     final profileId = forProfileId ?? _profileId;
-    final remoteProfileId = _remoteProfileId(profileId);
+    final remoteProfileId = _remoteProfileId(EntityId(profileId));
     try {
       final meta = Hive.box(syncMetaBox);
-      final cursorKey = _cursorKey(uid, profileId);
+      final cursorKey = _cursorKey(UserId(uid), profileId);
       final cursor = meta.get(cursorKey) as int?;
       final currentVersion = await _remote.currentVersion(
         uid,
-        profileId: remoteProfileId,
+        profileId: ProfileId.fromNullable(remoteProfileId),
       );
 
       if (cursor != null && cursor <= currentVersion) {
         if (cursor < currentVersion) {
           final changes = await _remote.changesFor(
             uid,
-            profileId: remoteProfileId,
+            profileId: ProfileId.fromNullable(remoteProfileId),
             afterVersion: cursor,
             throughVersion: currentVersion,
           );
@@ -696,14 +697,14 @@ class MyListStore {
 
       // First sync for this account/profile (or a reset server clock): read a
       // complete, paged snapshot, then replay writes made while it was loading.
-      final rows = await _remote.listFor(uid, profileId: remoteProfileId);
+      final rows = await _remote.listFor(uid, profileId: ProfileId.fromNullable(remoteProfileId));
       final throughVersion = await _remote.currentVersion(
         uid,
-        profileId: remoteProfileId,
+        profileId: ProfileId.fromNullable(remoteProfileId),
       );
       final changes = await _remote.changesFor(
         uid,
-        profileId: remoteProfileId,
+        profileId: ProfileId.fromNullable(remoteProfileId),
         afterVersion: currentVersion,
         throughVersion: throughVersion,
       );
@@ -724,7 +725,7 @@ class MyListStore {
     final activeRows = <String, Map<String, dynamic>>{};
     final versions = <String, int>{};
     for (final row in rows) {
-      final key = _deleteKey('${row['source_id']}', '${row['item_id']}');
+      final key = _deleteKey(SourceId('${row['source_id']}'), ItemId('${row['item_id']}'));
       activeRows[key] = row;
       versions[key] = (row['sync_version'] as num?)?.toInt() ?? 0;
     }
@@ -732,7 +733,7 @@ class MyListStore {
       final row = change['row'] as Map<String, dynamic>?;
       final sourceId = row?['source_id'] ?? change['source_id'];
       final itemId = row?['item_id'] ?? change['item_id'];
-      final key = _deleteKey('$sourceId', '$itemId');
+      final key = _deleteKey(SourceId('$sourceId'), ItemId('$itemId'));
       final version = (change['sync_version'] as num).toInt();
       if (version <= (versions[key] ?? -1)) continue;
       versions[key] = version;
@@ -747,7 +748,7 @@ class MyListStore {
 
   Future<void> _applyFullSnapshot(
     Map<String, Map<String, dynamic>> rows,
-    String profileId,
+    ProfileId profileId,
     String uid,
   ) async {
     final pendingDeletes = pendingDeleteKeys(profileId);
@@ -772,7 +773,7 @@ class MyListStore {
 
   Future<void> _applyIncrementalChanges(
     List<Map<String, dynamic>> changes,
-    String profileId,
+    ProfileId profileId,
   ) async {
     final pendingDeletes = pendingDeleteKeys(profileId);
     final pendingAdds = pendingKeys(profileId);
@@ -794,12 +795,12 @@ class MyListStore {
 
   Future<void> _applyCloudRow(
     Map<String, dynamic> row,
-    String profileId,
+    ProfileId profileId,
     Set<String> pendingDeletes,
   ) async {
     final sourceId = '${row['source_id']}';
     final itemId = '${row['item_id']}';
-    if (pendingDeletes.contains(_deleteKey(sourceId, itemId))) return;
+    if (pendingDeletes.contains(_deleteKey(SourceId(sourceId), ItemId(itemId)))) return;
     final headers = row['cover_headers'];
     Object? coverHeaders;
     try {
@@ -869,7 +870,7 @@ class MyListStore {
       last =
           Hive.box(
                 syncMetaBox,
-              ).get(_userSyncMetaKey(_syncMetaKey, uid, profileId))
+              ).get(_userSyncMetaKey(_syncMetaKey, UserId(uid), profileId))
               as int?;
     }
     if (last != null) {
@@ -879,10 +880,10 @@ class MyListStore {
     await pullFromCloud(forProfileId: profileId);
   }
 
-  String _keyFromIds(Object? sourceId, Object? itemId, String profileId) =>
+  String _keyFromIds(Object? sourceId, Object? itemId, ProfileId profileId) =>
       profileScopedKey(profileId, hiveKey('$sourceId::$itemId'));
 
-  Future<void> _pushStatusForProfile(MediaItem item, String profileId) async {
+  Future<void> _pushStatusForProfile(MediaItem item, ProfileId profileId) async {
     final uid = _currentUserId();
     if (uid == null) return;
     try {
@@ -892,7 +893,7 @@ class MyListStore {
     }
   }
 
-  bool _seededFor(String uid, String profileId) {
+  bool _seededFor(String uid, ProfileId profileId) {
     if (!Hive.isBoxOpen(syncMetaBox)) return false;
     return Hive.box(syncMetaBox).get(
           profileScopedKey(profileId, _metadataKey('$_seedFlagPrefix$uid')),
@@ -900,10 +901,10 @@ class MyListStore {
         true;
   }
 
-  void _markPulled(String profileId, String uid) {
+  void _markPulled(ProfileId profileId, String uid) {
     if (Hive.isBoxOpen(syncMetaBox)) {
       Hive.box(syncMetaBox).put(
-        _userSyncMetaKey(_syncMetaKey, uid, profileId),
+        _userSyncMetaKey(_syncMetaKey, UserId(uid), profileId),
         DateTime.now().millisecondsSinceEpoch,
       );
     }

@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'model/room_state.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 const _alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
@@ -20,9 +21,9 @@ bool needsCorrection(Duration localPos, Duration expected,
 // lastSeenAt staleness check is redundant and was wrongly excluding every
 // live participant once they'd been present longer than staleMs.
 String? electSuccessor(List<RoomParticipant> participants,
-    {required String leavingHostId, required int nowMs, int staleMs = 30000}) {
+    {required HostId leavingHostId, required int nowMs, int staleMs = 30000}) {
   final candidates = participants
-      .where((p) => p.userId != leavingHostId)
+      .where((p) => p.userId != UserId(leavingHostId))
       .where((p) => p.state != 'left')
       .toList()
     ..sort((a, b) {

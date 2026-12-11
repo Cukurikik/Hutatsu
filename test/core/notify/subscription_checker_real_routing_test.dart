@@ -26,19 +26,20 @@ import 'package:hutatsu/core/zmode/source_matcher.dart';
 import 'package:hutatsu/core/zmode/tmdb_catalogue.dart';
 import 'package:hutatsu/core/zmode/zmode_ids.dart';
 import 'package:hutatsu/core/zmode/zmode_source_prefs.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// The source that actually owns the episodes. Everything above this is real.
 class _Src implements SourceRepository {
   _Src(this.episodeCount);
   final int episodeCount;
-  String? askedUrl;
-  String? askedSourceId;
+  WebUrl? askedUrl;
+  SourceId? askedSourceId;
 
   @override
   Future<List<Episode>> episodes(
-    String url, {
+    WebUrl url, {
     String category = 'sub',
-    String? sourceId,
+    SourceId? sourceId,
   }) async {
     askedUrl = url;
     askedSourceId = sourceId;
@@ -49,7 +50,7 @@ class _Src implements SourceRepository {
     }
     return [
       for (var i = 0; i < episodeCount; i++)
-        Episode(id: '$i', number: i + 1, title: 'Ep ${i + 1}', url: '$url/$i'),
+        Episode(id: EntityId('$i'), number: i + 1, title: 'Ep ${i + 1}', url: WebUrl('$url/$i')),
     ];
   }
 
@@ -58,32 +59,32 @@ class _Src implements SourceRepository {
   /// sub/dub counts the Sub/Dub toggle needs.
   @override
   Future<MediaDetail> detail(
-    String url, {
+    WebUrl url, {
     String category = 'sub',
-    String? sourceId,
+    SourceId? sourceId,
     void Function(MediaDetail)? onPartial,
     bool Function()? abandoned,
   }) async => MediaDetail(
-    id: 'x',
+    id: EntityId('x'),
     title: 'x',
-    url: url,
+    url: WebUrl(url),
     type: ProviderType.anime,
-    sourceId: sourceId ?? '',
+    sourceId: SourceId(sourceId ?? ''),
     episodes: await episodes(url, category: category, sourceId: sourceId),
   );
 
   @override
-  bool hasSource(String sourceId) => sourceId == 'ani:1';
+  bool hasSource(SourceId sourceId) => sourceId == 'ani:1';
 
   @override
-  Future<List<HomeSection>> home({String category = 'sub', String? sourceId}) async => const [];
+  Future<List<HomeSection>> home({String category = 'sub', SourceId? sourceId}) async => const [];
 
   @override
   noSuchMethod(Invocation i) => super.noSuchMethod(i);
   // Added with the on-demand resolver: SourceMatcher now asks whether a JS
   // provider is loaded before searching it. These fakes are already "loaded".
   @override
-  Future<bool> ensureSourceLoaded(String sourceId) async => true;
+  Future<bool> ensureSourceLoaded(SourceId sourceId) async => true;
 
 }
 
@@ -103,7 +104,7 @@ void main() {
 
   test('a zm:// subscription reaches the matched source through the router',
       () async {
-    const canonical = ZCanonical(ZKind.anime, 'mal:1735');
+    const canonical = ZCanonical(ZKind.anime, EntityId('mal:1735'));
     final url = ZmodeIds.showUrl(canonical);
 
     final src = _Src(12);
@@ -113,16 +114,16 @@ void main() {
       sources: src,
       store: store,
       prefs: prefs,
-      candidates: (_) => [(id: 'ani:1', name: 'A Source')],
+      candidates: (_) => [(id: EntityId('ani:1'), name: 'A Source')],
     );
     // The title already has a source matched, as it would after being opened.
-    await matcher.selectSource(ZKind.anime, 'ani:1');
+    await matcher.selectSource(ZKind.anime, SourceId('ani:1'));
     await store.save(
       canonical,
       const SourceMatch(
-        sourceId: 'ani:1',
-        showUrl: 'https://src.test/show/1',
-        showId: '1',
+        sourceId: SourceId('ani:1'),
+        showUrl: ShowUrl('https://src.test/show/1'),
+        showId: ShowId('1'),
         showTitle: 'Naruto',
         pinned: true,
       ),
@@ -149,7 +150,7 @@ void main() {
     final subs = SubscriptionStore();
     await subs.add(Subscription(
       sourceId: ZmodeIds.sourceId,
-      url: url,
+      url: WebUrl(url),
       title: 'Naruto',
       lastCount: 3,
       mode: ContentMode.anime,
@@ -167,14 +168,14 @@ void main() {
   });
 
   test('the OLD wiring silently checks nothing — the bug, reproduced', () async {
-    const canonical = ZCanonical(ZKind.anime, 'mal:1735');
+    const canonical = ZCanonical(ZKind.anime, EntityId('mal:1735'));
     final url = ZmodeIds.showUrl(canonical);
     final src = _Src(12);
 
     final subs = SubscriptionStore();
     await subs.add(Subscription(
       sourceId: ZmodeIds.sourceId,
-      url: url,
+      url: WebUrl(url),
       title: 'Naruto',
       lastCount: 3,
       mode: ContentMode.anime,

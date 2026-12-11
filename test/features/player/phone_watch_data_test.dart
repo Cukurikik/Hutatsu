@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/models/episode.dart';
 import 'package:hutatsu/features/player/phone_playback_launch.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 void main() {
   test(
@@ -10,25 +11,25 @@ void main() {
           phoneWatchPageData(
                 episodes: const [
                   Episode(
-                    id: 'three',
+                    id: EntityId('three'),
                     title: 'Third',
                     number: 3,
                     season: 2,
-                    url: '/3',
-                    thumbnail: 'https://cdn/3.jpg',
+                    url: WebUrl('/3'),
+                    thumbnail: ImageUrl('https://cdn/3.jpg'),
                     description: 'Episode synopsis',
                   ),
                   Episode(
-                    id: 'one',
+                    id: EntityId('one'),
                     title: 'First',
                     number: 1,
-                    url: '/1',
+                    url: WebUrl('/1'),
                     unavailable: 'Not out yet',
                   ),
                 ],
                 showTitle: 'Series',
                 showDescription: 'Show synopsis',
-                cover: 'https://cdn/cover.jpg',
+                cover: ImageUrl('https://cdn/cover.jpg'),
               )['episodes']
               as List;
       expect(rows.map((dynamic row) => row['index']), [0, 1]);

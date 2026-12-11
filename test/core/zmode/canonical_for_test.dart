@@ -26,10 +26,11 @@ import 'package:hutatsu/core/zmode/source_matcher.dart';
 import 'package:hutatsu/core/zmode/tmdb_catalogue.dart';
 import 'package:hutatsu/core/zmode/zmode_ids.dart';
 import 'package:hutatsu/core/zmode/zmode_source_prefs.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 Map<String, dynamic> _al({
-  int id = 1,
-  int? idMal = 100,
+  EntityNumericId id = const EntityNumericId(1),
+  MalId? idMal = const MalId(100),
   String romaji = 'Fullmetal Alchemist',
   String? english = 'FMA',
   int? chapters,
@@ -55,25 +56,25 @@ class _Src implements SourceRepository {
   // Added with the on-demand resolver: SourceMatcher now asks whether a JS
   // provider is loaded before searching it. These fakes are already "loaded".
   @override
-  Future<bool> ensureSourceLoaded(String sourceId) async => true;
+  Future<bool> ensureSourceLoaded(SourceId sourceId) async => true;
 
   @override
-  List<({String id, String name})> get pickableSources => loadedSources;
+  List<({EntityId id, String name})> get pickableSources => loadedSources;
   @override
-  bool hasSource(String sourceId) => true;
+  bool hasSource(SourceId sourceId) => true;
 }
 
 MediaItem _fromSource(
   String title, {
   ProviderType type = ProviderType.anime,
-  int? malId,
+  MalId? malId,
 }) => MediaItem(
-  id: 'x',
+  id: EntityId('x'),
   title: title,
-  url: 'https://hianime/$title',
+  url: WebUrl('https://hianime/$title'),
   type: type,
-  sourceId: 'hianime',
-  malId: malId,
+  sourceId: SourceId('hianime'),
+  malId: MalId.fromNullable(malId),
 );
 
 /// A MAL /anime endpoint that always answers with [title].
@@ -150,7 +151,7 @@ void main() {
       sources: src,
       store: store,
       prefs: zPrefs,
-      candidates: (_) => [(id: 'hianime', name: 'HiAnime')],
+      candidates: (_) => [(id: EntityId('hianime'), name: 'HiAnime')],
     );
   });
 
@@ -189,7 +190,7 @@ void main() {
     // like the catalogue's still resolves.
     final repo = build(anilistResults: [_al(romaji: 'Hagane no Renkinjutsushi')]);
     final hit = await repo.canonicalFor(
-      _fromSource('FMA:B 2009 [Dual Audio]', malId: 100),
+      _fromSource('FMA:B 2009 [Dual Audio]', malId: MalId(100)),
     );
     expect(hit?.url, 'zm://anime/mal:100');
   });
@@ -246,7 +247,7 @@ void main() {
       _al(romaji: 'Shingeki no Kyojin', english: null),
     ]);
     final hit = await repo.canonicalFor(
-      _fromSource('Attack on Titan Season 3 [1080p]', malId: 100),
+      _fromSource('Attack on Titan Season 3 [1080p]', malId: MalId(100)),
     );
     expect(hit?.url, 'zm://anime/mal:100');
   });
@@ -259,11 +260,11 @@ void main() {
   test('a title that is already canonical is returned untouched', () async {
     final repo = build();
     const item = MediaItem(
-      id: 'mal:100',
+      id: EntityId('mal:100'),
       title: 'FMA',
-      url: 'zm://anime/mal:100',
+      url: WebUrl('zm://anime/mal:100'),
       type: ProviderType.anime,
-      sourceId: 'zm',
+      sourceId: SourceId('zm'),
     );
     expect((await repo.canonicalFor(item))?.url, 'zm://anime/mal:100');
     expect(anilistQueries, isEmpty);

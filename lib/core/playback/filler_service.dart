@@ -4,6 +4,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 
 import '../models/episode.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// A provider flag stays usable when the metadata lookup is unavailable.
 bool isFillerEpisode(
@@ -67,7 +68,7 @@ class FillerService {
   final Map<int, Future<Set<int>>> _inflight = {};
 
   /// Returns known filler episode numbers. Only complete responses are cached.
-  Future<Set<int>> fillerEpisodes(int malId) {
+  Future<Set<int>> fillerEpisodes(MalId malId) {
     final cached = _cache[malId];
     if (cached != null) return Future.value(cached);
     return _inflight[malId] ??= _fetch(malId).whenComplete(() {
@@ -77,7 +78,7 @@ class FillerService {
 
   /// Warm the in-memory cache without a network call (tests).
   @visibleForTesting
-  void debugSeedCache(int malId, Set<int> fillers) {
+  void debugSeedCache(MalId malId, Set<int> fillers) {
     _cache[malId] = fillers;
   }
 
@@ -89,9 +90,9 @@ class FillerService {
   }
 
   /// Synchronous peek of a warm cache entry (null if not fetched yet).
-  Set<int>? peekCache(int malId) => _cache[malId];
+  Set<int>? peekCache(MalId malId) => _cache[malId];
 
-  Future<Set<int>> _fetch(int malId) async {
+  Future<Set<int>> _fetch(MalId malId) async {
     final fillers = <int>{};
     try {
       var page = 1;

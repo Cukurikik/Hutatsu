@@ -11,6 +11,7 @@ import 'package:hutatsu/core/provider/provider_downloader.dart';
 import 'package:hutatsu/core/provider/provider_manager.dart';
 import 'package:hutatsu/core/provider/provider_registry.dart';
 import 'package:hutatsu/core/ui/source_switcher.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 // ---------------------------------------------------------------------------
 // Stubs
@@ -18,31 +19,31 @@ import 'package:hutatsu/core/ui/source_switcher.dart';
 
 class _FakeManager implements ProviderRuntimeLoader {
   @override
-  JsProvider? get(String id) => null;
+  JsProvider? get(EntityId id) => null;
 
   @override
   Future<void> load({
-    required String sourceId,
+    required SourceId sourceId,
     required String jsSource,
-    String originRepoUrl = '',
+    RepoUrl originRepoUrl = const RepoUrl(''),
     String displayName = '',
   }) async {}
 
   @override
-  void setSettings(String sourceId, Map<String, dynamic> settings) {}
+  void setSettings(SourceId sourceId, Map<String, dynamic> settings) {}
 
   @override
-  void remove(String id) {}
+  void remove(EntityId id) {}
 }
 
 class _FakeFetcher implements ProviderJsFetcher {
   @override
   Future<CachedProvider> fetch({
     required String name,
-    required String url,
+    required WebUrl url,
     bool force = false,
   }) async =>
-      CachedProvider(name: name, jsCode: '', url: url, fetchedAt: DateTime.now());
+      CachedProvider(name: name, jsCode: '', url: WebUrl(url), fetchedAt: DateTime.now());
 
   @override
   Future<void> remove(String name) async {}
@@ -53,16 +54,16 @@ class _FakeFetcher implements ProviderJsFetcher {
 // ---------------------------------------------------------------------------
 
 AniyomiSourceInfo _makeInfo({
-  int id = 1,
+  EntityNumericId id = const EntityNumericId(1),
   String name = 'TestSource',
   String lang = 'en',
   String pkg = 'com.test',
 }) =>
     AniyomiSourceInfo(
-      id: id,
+      id: EntityNumericId(id),
       name: name,
       lang: lang,
-      baseUrl: 'https://example.com',
+      baseUrl: BaseUrl('https://example.com'),
       pkg: pkg,
       nsfw: false,
     );
@@ -79,20 +80,20 @@ void main() {
     setUp(() => manager = AniyomiManager());
 
     test('get() returns null when nothing is registered', () {
-      expect(manager.get('ani:999'), isNull);
+      expect(manager.get(SourceId('ani:999')), isNull);
     });
 
     test('register() then get() returns the provider by sourceId', () {
-      final provider = AniyomiProvider(info: _makeInfo(id: 1, name: 'HiAnime'));
+      final provider = AniyomiProvider(info: _makeInfo(id: EntityNumericId(1), name: 'HiAnime'));
       manager.register(provider);
-      expect(manager.get('ani:1'), same(provider));
-      expect(manager.get('ani:1')?.displayName, 'HiAnime');
+      expect(manager.get(SourceId('ani:1')), same(provider));
+      expect(manager.get(SourceId('ani:1'))?.displayName, 'HiAnime');
     });
 
     test('_label equivalent: ani: id resolves to "Ani · <name>"', () {
       // The _label getter in SourceSwitcher performs exactly this lookup.
-      manager.register(AniyomiProvider(info: _makeInfo(id: 8272, name: 'HiAnime')));
-      final name = manager.get('ani:8272')?.displayName;
+      manager.register(AniyomiProvider(info: _makeInfo(id: EntityNumericId(8272), name: 'HiAnime')));
+      final name = manager.get(SourceId('ani:8272'))?.displayName;
       expect(name, 'HiAnime');
       final label =
           (name != null && name.isNotEmpty) ? 'Ani · $name' : 'ani:8272';
@@ -101,7 +102,7 @@ void main() {
 
     test('get() returns raw id fallback when source is not registered', () {
       const currentId = 'ani:8272';
-      final name = manager.get(currentId)?.displayName;
+      final name = manager.get(SourceId(currentId))?.displayName;
       // When name is null, the getter falls back to the raw id.
       final label =
           (name != null && name.isNotEmpty) ? 'Ani · $name' : currentId;
@@ -110,26 +111,26 @@ void main() {
 
     test('registerAll() registers every provider in the list', () {
       manager.registerAll([
-        AniyomiProvider(info: _makeInfo(id: 1, name: 'A', pkg: 'com.a')),
-        AniyomiProvider(info: _makeInfo(id: 2, name: 'B', pkg: 'com.b')),
+        AniyomiProvider(info: _makeInfo(id: EntityNumericId(1), name: 'A', pkg: 'com.a')),
+        AniyomiProvider(info: _makeInfo(id: EntityNumericId(2), name: 'B', pkg: 'com.b')),
       ]);
       expect(manager.all, hasLength(2));
     });
 
     test('removeWhere() removes matching provider by pkg', () {
       manager.registerAll([
-        AniyomiProvider(info: _makeInfo(id: 1, pkg: 'com.s1')),
-        AniyomiProvider(info: _makeInfo(id: 2, pkg: 'com.s2')),
+        AniyomiProvider(info: _makeInfo(id: EntityNumericId(1), pkg: 'com.s1')),
+        AniyomiProvider(info: _makeInfo(id: EntityNumericId(2), pkg: 'com.s2')),
       ]);
       manager.removeWhere(
         (p) => p is AniyomiProvider && p.info.pkg == 'com.s1',
       );
-      expect(manager.get('ani:1'), isNull);
-      expect(manager.get('ani:2'), isNotNull);
+      expect(manager.get(SourceId('ani:1')), isNull);
+      expect(manager.get(SourceId('ani:2')), isNotNull);
     });
 
     test('removeWhere() is a no-op when predicate matches nothing', () {
-      manager.register(AniyomiProvider(info: _makeInfo(id: 1, pkg: 'com.keep')));
+      manager.register(AniyomiProvider(info: _makeInfo(id: EntityNumericId(1), pkg: 'com.keep')));
       manager.removeWhere((p) => p is AniyomiProvider && p.info.pkg == 'com.gone');
       expect(manager.all, hasLength(1));
     });
@@ -160,7 +161,7 @@ void main() {
       final aniMgr = AniyomiManager();
       aniMgr.register(
         AniyomiProvider(
-          info: _makeInfo(id: 42, name: 'HiAnime', pkg: 'eu.kanade.hianime'),
+          info: _makeInfo(id: EntityNumericId(42), name: 'HiAnime', pkg: 'eu.kanade.hianime'),
         ),
       );
       sl.registerSingleton<AniyomiManager>(aniMgr);

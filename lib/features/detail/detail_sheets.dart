@@ -47,7 +47,7 @@ class _DownloadSheet extends StatefulWidget {
   final Map<int, List<Episode>> episodesBySeason;
   final int initialSeason;
   final Future<List<VideoSource>> Function(Episode) resolve;
-  final String coverUrl;
+  final ImageUrl coverUrl;
   final Map<String, String>? coverHeaders;
 
   /// Current sub/dub category + what the title offers. The Sub/Dub toggle is
@@ -67,7 +67,7 @@ class _DownloadSheetState extends State<_DownloadSheet> {
   late int _season;
   late String _category;
   late Map<int, List<Episode>> _episodesBySeason;
-  final Set<String> _selectedIds = {};
+  final Set<EntityId> _selectedIds = {};
   late Map<String, Episode> _byId;
 
   // Real, resolved download sources for the current season's first episode.
@@ -419,7 +419,7 @@ class _DownloadSheetState extends State<_DownloadSheet> {
     setState(() {
       _selectedIds
         ..clear()
-        ..addAll(updated);
+        ..addAll((updated).map(EntityId.new));
     });
   }
 

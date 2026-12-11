@@ -10,6 +10,7 @@ import '../profiles/profile_scope.dart';
 import '../supabase/cloud_postgrest.dart';
 import '../supabase/supabase_service.dart';
 import '../zmode/zmode_ids.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Parse a persisted [ReadEntry.type] name. Only 'manga'/'novel' are
 /// meaningful here; anything else — including a row saved before this field
@@ -30,25 +31,25 @@ ProviderType readEntryTypeFromName(String? name) =>
 /// already carry theirs, which is why those always land on metadata. Falls
 /// back to the given url for pure-source titles, which keep today's
 /// behaviour exactly.
-String preferredHistoryUrl(
+WebUrl preferredHistoryUrl(
   ProviderType type, {
-  int? malId,
-  String? showId,
-  String? showUrl,
+  MalId? malId,
+  ShowId? showId,
+  ShowUrl? showUrl,
 }) {
-  if (showUrl != null && ZmodeIds.isZ(showUrl)) return showUrl;
+  if (showUrl != null && ZmodeIds.isZ(WebUrl(showUrl))) return WebUrl(showUrl);
   final kind = switch (type) {
     ProviderType.manga => ZKind.manga,
     ProviderType.novel => ZKind.novel,
     _ => null,
   };
   if (kind != null) {
-    if (malId != null) return ZmodeIds.showUrl(ZCanonical(kind, 'mal:$malId'));
+    if (malId != null) return WebUrl(ZmodeIds.showUrl(ZCanonical(kind, EntityId('mal:$malId'))));
     if (showId != null && RegExp(r'^(?:al|mal):\d+$').hasMatch(showId)) {
-      return ZmodeIds.showUrl(ZCanonical(kind, showId));
+      return WebUrl(ZmodeIds.showUrl(ZCanonical(kind, EntityId(showId))));
     }
   }
-  return showUrl ?? showId ?? '';
+  return WebUrl(showUrl ?? showId ?? '');
 }
 
 class ReadEntry {
@@ -67,9 +68,9 @@ class ReadEntry {
     required this.type,
   });
 
-  final String sourceId, showId, title, chapterId, chapterUrl;
-  final String? showUrl;
-  final String? cover;
+  final SourceId sourceId, showId, title, chapterId, chapterUrl;
+  final ShowUrl? showUrl;
+  final ImageUrl? cover;
   final double? chapterNumber;
   final int pos, total, updatedMs;
 
@@ -81,17 +82,17 @@ class ReadEntry {
   /// a stable ID such as `mal:42`/`al:42` but must be routed by their `zm://`
   /// URL. Older rows did not store that URL, so recover it from those canonical
   /// IDs; ordinary source rows keep their previous showId fallback.
-  String get detailUrl {
-    if (showUrl != null && showUrl!.isNotEmpty) return showUrl!;
+  WebUrl get detailUrl {
+    if (showUrl != null && showUrl!.isNotEmpty) return WebUrl(showUrl!);
     final kind = switch (type) {
       ProviderType.manga => ZKind.manga,
       ProviderType.novel => ZKind.novel,
       _ => null,
     };
     if (kind != null && RegExp(r'^(?:al|mal):\d+$').hasMatch(showId)) {
-      return ZmodeIds.showUrl(ZCanonical(kind, showId));
+      return WebUrl(ZmodeIds.showUrl(ZCanonical(kind, EntityId(showId))));
     }
-    return showId;
+    return WebUrl(showId);
   }
 
   /// Same finished rule as [ReadStore]: total == 1000 is the novel
@@ -132,14 +133,14 @@ class ReadEntry {
   };
 
   factory ReadEntry.fromJson(Map<String, dynamic> m) => ReadEntry(
-    sourceId: m['sourceId'] as String,
-    showId: m['showId'] as String,
-    showUrl: m['showUrl'] as String?,
-    title: m['title'] as String? ?? '',
-    cover: m['cover'] as String?,
-    chapterId: m['chapterId'] as String? ?? '',
+    sourceId: SourceId(m['sourceId'] as String),
+    showId: SourceId(m['showId'] as String),
+    showUrl: ShowUrl.fromNullable(m['showUrl'] as String?),
+    title: SourceId(m['title'] as String? ?? ''),
+    cover: ImageUrl.fromNullable(m['cover'] as String?),
+    chapterId: SourceId(m['chapterId'] as String? ?? ''),
     chapterNumber: (m['chapterNumber'] as num?)?.toDouble(),
-    chapterUrl: m['chapterUrl'] as String? ?? '',
+    chapterUrl: SourceId(m['chapterUrl'] as String? ?? ''),
     pos: (m['pos'] as num?)?.toInt() ?? 0,
     total: (m['total'] as num?)?.toInt() ?? 0,
     updatedMs: (m['updatedMs'] as num?)?.toInt() ?? 0,
@@ -180,7 +181,7 @@ class ReadingHistoryRemote {
 
   Future<List<Map<String, dynamic>>> listFor(
     String userKey, {
-    String? profileId,
+    ProfileId? profileId,
   }) async {
     final table = profileId == null
         ? 'reading_history'
@@ -212,7 +213,7 @@ class ReadingHistoryRemote {
   /// keyset cursors if users observe skipped rows while scrolling.
   Future<List<Map<String, dynamic>>> pageFor(
     String userKey, {
-    String? profileId,
+    ProfileId? profileId,
     required ProviderType type,
     required int offset,
   }) async {
@@ -240,9 +241,9 @@ class ReadingHistoryRemote {
 
   Future<Map<String, dynamic>?> getFor(
     String userKey, {
-    String? profileId,
-    required String sourceId,
-    required String showId,
+    ProfileId? profileId,
+    required SourceId sourceId,
+    required ShowId showId,
   }) async {
     final table = profileId == null
         ? 'reading_history'
@@ -260,9 +261,9 @@ class ReadingHistoryRemote {
 
   Future<void> deleteRow(
     String userKey,
-    String sourceId,
-    String showId, {
-    String? profileId,
+    SourceId sourceId,
+    ShowId showId, {
+    ProfileId? profileId,
   }) async {
     final table = profileId == null
         ? 'reading_history'
@@ -281,7 +282,7 @@ class ReadingHistoryRemote {
   Future<void> deleteAllForType(
     String userKey,
     String typeName, {
-    String? profileId,
+    ProfileId? profileId,
   }) async {
     final table = profileId == null
         ? 'reading_history'
@@ -316,8 +317,8 @@ class ReadHistory {
   final String _backendNamespace;
   String _metadataKey(String key) =>
       _backendNamespace.isEmpty ? key : '${key}_$_backendNamespace';
-  String get _profileId => _currentProfileId?.call() ?? kDefaultProfileId;
-  String? _remoteProfileId(String id) => id == kDefaultProfileId ? null : id;
+  ProfileId get _profileId => ProfileId(_currentProfileId?.call() ?? kDefaultProfileId);
+  ProfileId? _remoteProfileId(EntityId id) => ProfileId.fromNullable(id == EntityId(kDefaultProfileId) ? null : id);
 
   static const String boxName = 'read_history';
   // Same rationale as WatchHistory's throttle: local saves stay instant, the
@@ -356,20 +357,20 @@ class ReadHistory {
   }
 
   Box<Map> get _box => Hive.box<Map>(boxName);
-  String _key(String sourceId, String showId, [String? profileId]) =>
+  String _key(SourceId sourceId, ShowId showId, [ProfileId? profileId]) =>
       profileScopedKey(profileId ?? _profileId, hiveKey('$sourceId::$showId'));
   final Map<String, int> _lastCloudPush = {};
 
-  String _pendingMetaKey([String? profileId]) =>
+  String _pendingMetaKey([ProfileId? profileId]) =>
       profileScopedKey(profileId ?? _profileId, _pendingKey);
 
-  Set<String> pendingKeys([String? profileId]) {
+  Set<String> pendingKeys([ProfileId? profileId]) {
     if (!Hive.isBoxOpen(syncMetaBox)) return <String>{};
     final raw = Hive.box(syncMetaBox).get(_pendingMetaKey(profileId));
     return raw is List ? raw.map((value) => '$value').toSet() : <String>{};
   }
 
-  Future<void> _markPending(String key, String profileId) async {
+  Future<void> _markPending(String key, ProfileId profileId) async {
     if (!Hive.isBoxOpen(syncMetaBox)) return;
     final pending = pendingKeys(profileId)..add(key);
     await Hive.box(
@@ -377,7 +378,7 @@ class ReadHistory {
     ).put(_pendingMetaKey(profileId), pending.toList());
   }
 
-  Future<void> _clearPending(String key, String profileId) async {
+  Future<void> _clearPending(String key, ProfileId profileId) async {
     if (!Hive.isBoxOpen(syncMetaBox)) return;
     final pending = pendingKeys(profileId);
     if (pending.remove(key)) {
@@ -387,13 +388,13 @@ class ReadHistory {
     }
   }
 
-  String _cloudPageKey(String userId, String profileId, ProviderType type) =>
+  String _cloudPageKey(UserId userId, ProfileId profileId, ProviderType type) =>
       profileScopedKey(
         profileId,
         _metadataKey('$_cloudPagePrefix${hiveKey(userId)}:${type.name}'),
       );
 
-  Map _cloudPageState(String userId, String profileId, ProviderType type) {
+  Map _cloudPageState(UserId userId, ProfileId profileId, ProviderType type) {
     if (!Hive.isBoxOpen(syncMetaBox)) return const {};
     final state = Hive.box(
       syncMetaBox,
@@ -401,16 +402,16 @@ class ReadHistory {
     return state is Map ? state : const {};
   }
 
-  bool hasMoreCloudPages(ProviderType type, {String? forProfileId}) {
+  bool hasMoreCloudPages(ProviderType type, {ProfileId? forProfileId}) {
     final uid = _currentUserId();
     if (uid == null) return false;
     final profileId = forProfileId ?? _profileId;
-    return _cloudPageState(uid, profileId, type)['hasMore'] as bool? ?? true;
+    return _cloudPageState(UserId(uid), profileId, type)['hasMore'] as bool? ?? true;
   }
 
   Future<void> _saveCloudPageState(
-    String userId,
-    String profileId,
+    UserId userId,
+    ProfileId profileId,
     ProviderType type, {
     required int offset,
     required bool hasMore,
@@ -427,7 +428,7 @@ class ReadHistory {
   Future<void> save(ReadEntry e, {bool flush = false}) async {
     if (IncognitoMode.on) return; // incognito: don't record what's read
     final profileId = _profileId;
-    final key = _key(e.sourceId, e.showId, profileId);
+    final key = _key(e.sourceId, ShowId(e.showId), profileId);
     await _box.put(key, e.toJson());
     if (flush) {
       await _pushToCloud(key, e, profileId, force: true);
@@ -436,7 +437,7 @@ class ReadHistory {
     }
   }
 
-  Map<String, dynamic> _rowFor(String uid, ReadEntry e, String profileId) => {
+  Map<String, dynamic> _rowFor(String uid, ReadEntry e, ProfileId profileId) => {
     'user_key': uid,
     if (profileId != kDefaultProfileId) 'profile_id': profileId,
     'source_id': e.sourceId,
@@ -455,7 +456,7 @@ class ReadHistory {
   Future<void> _pushToCloud(
     String key,
     ReadEntry e,
-    String profileId, {
+    ProfileId profileId, {
     bool force = false,
   }) async {
     final uid = _currentUserId();
@@ -501,9 +502,9 @@ class ReadHistory {
         final entry = _fromMap(raw);
         final cloud = await _remote.getFor(
           uid,
-          profileId: _remoteProfileId(profileId),
+          profileId: ProfileId.fromNullable(_remoteProfileId(EntityId(profileId))),
           sourceId: entry.sourceId,
-          showId: entry.showId,
+          showId: ShowId(entry.showId),
         );
         final cloudUpdated = (cloud?['updated_ms'] as num?)?.toInt() ?? -1;
         if (cloud != null && cloudUpdated > entry.updatedMs) {
@@ -549,7 +550,7 @@ class ReadHistory {
       ..sort((a, b) => b.updatedMs.compareTo(a.updatedMs));
   }
 
-  List<ReadEntry> _entriesFor(String profileId) => [
+  List<ReadEntry> _entriesFor(ProfileId profileId) => [
     for (final key in _box.keys)
       if (profileOwnsKey(key, profileId)) _fromMap(_box.get(key)!),
   ];
@@ -569,9 +570,9 @@ class ReadHistory {
     try {
       for (final m in await _remote.listFor(
         uid,
-        profileId: _remoteProfileId(profileId),
+        profileId: ProfileId.fromNullable(_remoteProfileId(EntityId(profileId))),
       )) {
-        cloudTimes[_key('${m['source_id']}', '${m['show_id']}', profileId)] =
+        cloudTimes[_key(SourceId('${m['source_id']}'), ShowId('${m['show_id']}'), profileId)] =
             (m['updated_ms'] as num?)?.toInt() ?? 0;
       }
     } catch (_) {
@@ -579,7 +580,7 @@ class ReadHistory {
     }
     var pushed = 0, failed = 0;
     for (final e in _entriesFor(profileId)) {
-      final key = _key(e.sourceId, e.showId, profileId);
+      final key = _key(e.sourceId, ShowId(e.showId), profileId);
       final cloudT = cloudTimes[key];
       if (cloudT != null && cloudT >= e.updatedMs) continue;
       try {
@@ -613,22 +614,22 @@ class ReadHistory {
   /// Merge the signed-in user's cloud reading history into the local cache,
   /// newest-wins, non-destructive — see [WatchHistory.pullFromCloud] for the
   /// full rationale (an empty/sparse cloud must never wipe local progress).
-  Future<void> pullFromCloud({String? forProfileId}) async {
+  Future<void> pullFromCloud({ProfileId? forProfileId}) async {
     final uid = _currentUserId();
     if (uid == null) return;
     final profileId = forProfileId ?? _profileId;
     try {
-      final profile = _remoteProfileId(profileId);
+      final profile = _remoteProfileId(EntityId(profileId));
       final pages = await Future.wait([
         _remote.pageFor(
           uid,
-          profileId: profile,
+          profileId: ProfileId.fromNullable(profile),
           type: ProviderType.manga,
           offset: 0,
         ),
         _remote.pageFor(
           uid,
-          profileId: profile,
+          profileId: ProfileId.fromNullable(profile),
           type: ProviderType.novel,
           offset: 0,
         ),
@@ -638,10 +639,10 @@ class ReadHistory {
         (ProviderType.manga, pages[0]),
         (ProviderType.novel, pages[1]),
       ]) {
-        final pageState = _cloudPageState(uid, profileId, type);
+        final pageState = _cloudPageState(UserId(uid), profileId, type);
         final oldOffset = pageState['offset'] as int? ?? 0;
         await _saveCloudPageState(
-          uid,
+          UserId(uid),
           profileId,
           type,
           offset: oldOffset < rows.length ? rows.length : oldOffset,
@@ -656,25 +657,25 @@ class ReadHistory {
 
   Future<bool> loadMoreFromCloud(
     ProviderType type, {
-    String? forProfileId,
+    ProfileId? forProfileId,
   }) async {
     final uid = _currentUserId();
     if (uid == null) return false;
     final profileId = forProfileId ?? _profileId;
-    final state = _cloudPageState(uid, profileId, type);
+    final state = _cloudPageState(UserId(uid), profileId, type);
     if (state['hasMore'] == false) return false;
     final offset = state['offset'] as int? ?? 0;
     try {
       final rows = await _remote.pageFor(
         uid,
-        profileId: _remoteProfileId(profileId),
+        profileId: ProfileId.fromNullable(_remoteProfileId(EntityId(profileId))),
         type: type,
         offset: offset,
       );
       await _mergeCloudRows(rows, profileId);
       final hasMore = rows.length == ReadingHistoryRemote.pageSize;
       await _saveCloudPageState(
-        uid,
+        UserId(uid),
         profileId,
         type,
         offset: offset + rows.length,
@@ -688,10 +689,10 @@ class ReadHistory {
 
   Future<void> _mergeCloudRows(
     List<Map<String, dynamic>> rows,
-    String profileId,
+    ProfileId profileId,
   ) async {
     for (final m in rows) {
-      final key = _key('${m['source_id']}', '${m['show_id']}', profileId);
+      final key = _key(SourceId('${m['source_id']}'), ShowId('${m['show_id']}'), profileId);
       final cloudUpdated = (m['updated_ms'] as num?)?.toInt() ?? 0;
       final localUpdated = (_box.get(key)?['updatedMs'] as num?)?.toInt() ?? -1;
       if (cloudUpdated <= localUpdated) continue;
@@ -735,7 +736,7 @@ class ReadHistory {
     await pullFromCloud(forProfileId: profileId);
   }
 
-  void _markPulled(String profileId) {
+  void _markPulled(ProfileId profileId) {
     if (Hive.isBoxOpen(syncMetaBox)) {
       Hive.box(syncMetaBox).put(
         profileScopedKey(profileId, _metadataKey(_syncMetaKey)),
@@ -748,18 +749,18 @@ class ReadHistory {
   /// chapter", which the Read button falls back to when [ReadStore] (this
   /// reader's own per-chapter positions, local-only) has no mark yet, e.g. a
   /// title read on another device. Same key as [remove].
-  ReadEntry? get(String sourceId, String showId) {
+  ReadEntry? get(SourceId sourceId, ShowId showId) {
     final raw = _box.get(_key(sourceId, showId));
     return raw == null ? null : _fromMap(raw);
   }
 
-  Future<ReadEntry?> refreshFromCloud(String sourceId, String showId) async {
+  Future<ReadEntry?> refreshFromCloud(SourceId sourceId, ShowId showId) async {
     final uid = _currentUserId();
     if (uid == null) return get(sourceId, showId);
     try {
       final row = await _remote.getFor(
         uid,
-        profileId: _remoteProfileId(_profileId),
+        profileId: ProfileId.fromNullable(_remoteProfileId(EntityId(_profileId))),
         sourceId: sourceId,
         showId: showId,
       );
@@ -772,7 +773,7 @@ class ReadHistory {
 
   /// Remove a single title from reading history, locally and (when signed in)
   /// from the cloud so it doesn't sync back — see [WatchHistory.remove].
-  Future<void> remove(String sourceId, String showId) async {
+  Future<void> remove(SourceId sourceId, ShowId showId) async {
     final profileId = _profileId;
     final key = _key(sourceId, showId, profileId);
     await _box.delete(key);
@@ -785,7 +786,7 @@ class ReadHistory {
         uid,
         sourceId,
         showId,
-        profileId: _remoteProfileId(profileId),
+        profileId: ProfileId.fromNullable(_remoteProfileId(EntityId(profileId))),
       );
     } catch (_) {
       /* best-effort */
@@ -804,7 +805,7 @@ class ReadHistory {
         await _remote.deleteAllForType(
           uid,
           type.name,
-          profileId: _remoteProfileId(profileId),
+          profileId: ProfileId.fromNullable(_remoteProfileId(EntityId(profileId))),
         );
       } catch (_) {
         /* best-effort — local still clears */
@@ -822,7 +823,7 @@ class ReadHistory {
       await _clearPending('$k', profileId);
     }
     if (uid != null && Hive.isBoxOpen(syncMetaBox)) {
-      await Hive.box(syncMetaBox).delete(_cloudPageKey(uid, profileId, type));
+      await Hive.box(syncMetaBox).delete(_cloudPageKey(UserId(uid), profileId, type));
     }
   }
 

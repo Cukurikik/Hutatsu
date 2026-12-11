@@ -19,6 +19,7 @@ import 'in_app_mini_player.dart';
 import 'seek_preview.dart';
 import 'watch_page_info.dart';
 import 'watch_page_motion.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Portrait watch page: the stable video surface on top, episode info below.
 ///
@@ -130,7 +131,7 @@ class PlayerWatchPage extends StatefulWidget {
   final Duration initialDuration;
 
   final bool hasPrevious;
-  final String? nextThumb;
+  final ImageUrl? nextThumb;
   final String? nextLabel;
   final String? nextTitle;
   final bool autoplay;
@@ -143,7 +144,7 @@ class PlayerWatchPage extends StatefulWidget {
   final ValueChanged<int?>? onSelectSeason;
 
   final String? serverName;
-  final String? coverUrl;
+  final ImageUrl? coverUrl;
 
   final VoidCallback onTogglePlay;
   final ValueChanged<Duration> onSeek;
@@ -154,7 +155,7 @@ class PlayerWatchPage extends StatefulWidget {
 
   /// Where scrub-preview frames come from; null when this source can't be
   /// previewed (TV, iOS, no url).
-  final ({String uri, Map<String, String>? headers, bool local})? Function()?
+  final ({ResourceUri uri, Map<String, String>? headers, bool local})? Function()?
   previewSource;
   final ValueChanged<Duration>? onSeekBy;
   final int doubleTapSeconds;
@@ -342,7 +343,7 @@ class _PlayerWatchPageState extends State<PlayerWatchPage>
     super.dispose();
   }
 
-  String? _sampledCover;
+  ImageUrl? _sampledCover;
 
   /// Decodes one grab tiny and keeps its mood color. Decoding small keeps
   /// this cheap; a corrupt read never swaps the glow out.
@@ -380,7 +381,7 @@ class _PlayerWatchPageState extends State<PlayerWatchPage>
   Future<void> _sampleCoverArt() async {
     final cover = (widget.coverUrl ?? '').trim();
     if (cover.isEmpty || !mounted || _sampledCover == cover) return;
-    _sampledCover = cover;
+    _sampledCover = ImageUrl(cover);
     final revAtRequest = _glowRev;
     try {
       final client = HttpClient();

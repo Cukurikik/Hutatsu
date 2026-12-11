@@ -1,3 +1,4 @@
+import 'package:hutatsu/core/types/id_url_types.dart';
 const String klipyAvatarPrefix = 'klipy:';
 const Set<String> _klipyAvatarHosts = {
   'static.klipy.com',
@@ -23,4 +24,4 @@ String? klipyAvatarSlug(String? value) {
       : null;
 }
 
-String klipyAvatarReference(String slug) => '$klipyAvatarPrefix$slug';
+String klipyAvatarReference(SlugId slug) => '$klipyAvatarPrefix$slug';

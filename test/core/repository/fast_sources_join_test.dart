@@ -14,13 +14,14 @@ import 'package:hutatsu/core/provider/cloudstream_provider.dart';
 import 'package:hutatsu/core/provider/provider_manager.dart';
 import 'package:hutatsu/core/repository/source_repository.dart';
 import 'package:hutatsu/core/state/active_source_cubit.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Answers each getVideoSources call from a queue of futures, and counts calls.
 class _QueuedProvider implements BaseProvider {
   _QueuedProvider(this.sourceId, this.answers);
 
   @override
-  final String sourceId;
+  final SourceId sourceId;
   final List<Future<List<VideoSource>> Function()> answers;
   final List<String> calls = [];
 
@@ -29,7 +30,7 @@ class _QueuedProvider implements BaseProvider {
 
   @override
   Future<List<VideoSource>> getVideoSources(
-    String episodeUrl, {
+    EpisodeUrl episodeUrl, {
     bool fast = false,
   }) {
     calls.add(episodeUrl);
@@ -54,21 +55,21 @@ class _QueuedProvider implements BaseProvider {
     String category = '',
   }) => throw UnimplementedError();
   @override
-  Future<MediaDetail> getDetail(String url, {String category = 'sub'}) =>
+  Future<MediaDetail> getDetail(WebUrl url, {String category = 'sub'}) =>
       throw UnimplementedError();
   @override
-  Future<List<Episode>> getEpisodes(String url, {String category = 'sub'}) =>
+  Future<List<Episode>> getEpisodes(WebUrl url, {String category = 'sub'}) =>
       throw UnimplementedError();
 }
 
-const _a = VideoSource(url: 'https://cdn/a.m3u8');
-const _b = VideoSource(url: 'https://cdn/b.m3u8');
+const _a = VideoSource(url: WebUrl('https://cdn/a.m3u8'));
+const _b = VideoSource(url: WebUrl('https://cdn/b.m3u8'));
 
 (SourceRepository, _QueuedProvider) _harness(
   List<Future<List<VideoSource>> Function()> answers,
 ) {
   final ani = AniyomiManager();
-  final fake = _QueuedProvider('ani:x', answers);
+  final fake = _QueuedProvider(SourceId('ani:x'), answers);
   ani.register(fake);
   final repo = SourceRepository(
     manager: ProviderManager(dio: Dio()),
@@ -84,7 +85,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   Future<List<VideoSource>> fast(SourceRepository r, String ep) =>
-      r.sources(ep, sourceId: 'ani:x', fast: true);
+      r.sources(EpisodeUrl(ep), sourceId: SourceId('ani:x'), fast: true);
 
   test('two overlapping fast lookups make one request', () async {
     final gate = Completer<List<VideoSource>>();
@@ -183,7 +184,7 @@ void main() {
 
     final before = fast(repo, 'ep2');
     await Future<void>.delayed(Duration.zero);
-    repo.invalidateSources('ep2', sourceId: 'ani:x', includePrefetch: true);
+    repo.invalidateSources(EpisodeUrl('ep2'), sourceId: SourceId('ani:x'), includePrefetch: true);
 
     expect(await fast(repo, 'ep2'), [_b]); // its own lookup
     expect(fake.calls, ['ep2', 'ep2']);
@@ -208,7 +209,7 @@ void main() {
       final owner = fast(repo, 'ep2');
       final waiter = fast(repo, 'ep2'); // joined, now waiting on the owner
       await Future<void>.delayed(Duration.zero);
-      repo.invalidateSources('ep2', sourceId: 'ani:x', includePrefetch: true);
+      repo.invalidateSources(EpisodeUrl('ep2'), sourceId: SourceId('ani:x'), includePrefetch: true);
       stale.complete([_a]); // answer from before the reload
 
       expect(await owner, [_a]); // the owner's own caller still gets it

@@ -27,6 +27,7 @@ import 'package:hutatsu/core/logging/error_reporting.dart';
 
 export '../../../core/models/episode_title.dart'
     show cleanTitle, carryEpisodeDisplayMeta;
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Lifecycle of the detail load. Mirrors Sozo Read's `DetailStatus`
 /// (we drop `initial` — the cubit starts in `loading` since `load()`
@@ -83,7 +84,7 @@ class DetailState extends Equatable {
   /// or a novel plugin's swallowed fetch failure is picked up from
   /// [NovelCloudflare]'s latch — the URL to open in the visible WebView
   /// solve. Null in every other state. Mirrors `HomeState.cloudflareUrl`.
-  final String? cloudflareUrl;
+  final CloudflareUrl? cloudflareUrl;
 
   /// True between the metadata landing and the episode list arriving. The
   /// screen is fully usable in that window — only the episode list is still
@@ -101,7 +102,7 @@ class DetailState extends Equatable {
     List<CastMember>? cast,
     List<MediaRelation>? relations,
     List<SeasonEntry>? seasons,
-    String? cloudflareUrl,
+    CloudflareUrl? cloudflareUrl,
     bool clearCloudflareUrl = false,
     bool? episodesLoading,
     bool? extrasLoading,
@@ -144,10 +145,10 @@ class DetailState extends Equatable {
 class DetailCubit extends Cubit<DetailState> {
   DetailCubit({
     required CatalogueRepository repo,
-    required String url,
-    String? sourceId,
+    required WebUrl url,
+    SourceId? sourceId,
     TitlePrefsStore? prefs,
-    int? seedMalId,
+    MalId? seedMalId,
     ProviderType? seedType,
     this.prefer,
   }) : _repo = repo,
@@ -163,7 +164,7 @@ class DetailCubit extends Cubit<DetailState> {
        super(
          DetailState(
            category:
-               (prefs ?? sl<TitlePrefsStore>()).category(sourceId ?? '', url) ??
+               (prefs ?? sl<TitlePrefsStore>()).category(SourceId(sourceId ?? ''), ShowUrl(url)) ??
                (sl.isRegistered<PlaybackPrefs>()
                    ? sl<PlaybackPrefs>().defaultCategory
                    : 'sub'),
@@ -218,7 +219,7 @@ class DetailCubit extends Cubit<DetailState> {
       abandoned: gone,
     );
   }
-  final String _url;
+  final WebUrl _url;
   final TitlePrefsStore _prefs;
 
   /// The in-flight (or completed) movie→anime MAL-id resolution for this title,
@@ -231,11 +232,11 @@ class DetailCubit extends Cubit<DetailState> {
   /// The owning item's source. When null, repo calls fall back to the
   /// active source. Set from `DetailScreen(item:).sourceId` so a title
   /// opened from My List / cross-source rows queries its OWN provider.
-  final String? _sourceId;
+  final SourceId? _sourceId;
 
   /// Stable key component for per-title prefs. Falls back to '' when the
   /// owning source is unknown (active-source title) — robust, never throws.
-  String get _prefsSourceId => _sourceId ?? '';
+  SourceId get _prefsSourceId => SourceId(_sourceId ?? '');
 
   /// True for zm:// anime/movie/tv — catalogue episodes land in one shot.
   bool get _zmVideoDetail {
@@ -300,7 +301,7 @@ class DetailCubit extends Cubit<DetailState> {
         _log('load cloudflare latched ${sw.elapsedMilliseconds}ms', level: 'W');
         emit(state.copyWith(
           status: DetailStatus.error,
-          cloudflareUrl: latched,
+          cloudflareUrl: CloudflareUrl(latched),
           episodesLoading: false,
         ));
         return;
@@ -332,7 +333,7 @@ class DetailCubit extends Cubit<DetailState> {
       _log('load cloudflare required ${e.url} ${sw.elapsedMilliseconds}ms', level: 'W');
       emit(state.copyWith(
         status: DetailStatus.error,
-        cloudflareUrl: e.url,
+        cloudflareUrl: CloudflareUrl(e.url),
         episodesLoading: false,
       ));
     } on ProviderCallAbandoned {
@@ -416,7 +417,7 @@ class DetailCubit extends Cubit<DetailState> {
       final latched = fresh.title.isEmpty ? NovelCloudflare.pendingUrl : null;
       if (latched != null) {
         _log('refresh cloudflare latched ${sw.elapsedMilliseconds}ms', level: 'W');
-        emit(state.copyWith(cloudflareUrl: latched, episodesLoading: false));
+        emit(state.copyWith(cloudflareUrl: CloudflareUrl(latched), episodesLoading: false));
         return;
       }
       NovelCloudflare.clear();
@@ -444,7 +445,7 @@ class DetailCubit extends Cubit<DetailState> {
     } on CloudflareRequiredException catch (e) {
       if (stale()) return;
       _log('refresh cloudflare required ${e.url} ${sw.elapsedMilliseconds}ms', level: 'W');
-      emit(state.copyWith(cloudflareUrl: e.url, episodesLoading: false));
+      emit(state.copyWith(cloudflareUrl: CloudflareUrl(e.url), episodesLoading: false));
     } catch (e, st) {
       _log('refresh failed ${sw.elapsedMilliseconds}ms: $e', level: 'E');
       ErrorReporting.logError(e, st);
@@ -586,8 +587,8 @@ class DetailCubit extends Cubit<DetailState> {
         );
         if (isClosed) return;
         if (id != null) {
-          d = d.copyWith(tmdbId: id);
-          _patchDetail((cur) => cur.copyWith(tmdbId: id));
+          d = d.copyWith(tmdbId: TmdbId(id));
+          _patchDetail((cur) => cur.copyWith(tmdbId: TmdbId(id)));
         }
       } catch (_) {/* keep going with what we have */}
     }
@@ -600,8 +601,8 @@ class DetailCubit extends Cubit<DetailState> {
         final resolved = await sl<MetadataEnrichment>().resolveMalId(d);
         if (isClosed) return;
         if (resolved != null) {
-          d = d.copyWith(malId: resolved);
-          _patchDetail((cur) => cur.copyWith(malId: resolved));
+          d = d.copyWith(malId: MalId(resolved));
+          _patchDetail((cur) => cur.copyWith(malId: MalId(resolved)));
         }
       } catch (_) {/* keep going without it */}
     }
@@ -617,9 +618,9 @@ class DetailCubit extends Cubit<DetailState> {
         final mal = await promotion;
         if (isClosed) return;
         if (mal != null) {
-          d = d.copyWith(malId: mal, type: ProviderType.anime);
+          d = d.copyWith(malId: MalId(mal), type: ProviderType.anime);
           _patchDetail(
-            (cur) => cur.copyWith(malId: mal, type: ProviderType.anime),
+            (cur) => cur.copyWith(malId: MalId(mal), type: ProviderType.anime),
           );
         }
       } catch (_) {/* stays a movie */}
@@ -808,7 +809,7 @@ class DetailCubit extends Cubit<DetailState> {
     try {
       final detail = await _fetchDetail(category: cat);
       if (stale()) return true;
-      await _prefs.setCategory(_prefsSourceId, _url, cat);
+      await _prefs.setCategory(_prefsSourceId, ShowUrl(_url), cat);
       if (stale()) return true;
       emit(state.copyWith(category: cat, detail: detail, selectedSeason: 1));
       return true;

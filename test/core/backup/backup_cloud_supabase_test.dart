@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/backup/backup_cloud.dart';
 import 'package:hutatsu/core/supabase/supabase_service.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// In-memory fake for [BackupRemote] so [BackupCloud] can be tested without a
 /// live Supabase project.
@@ -30,23 +31,23 @@ void main() {
   test('upload then download round-trips the payload map', () async {
     final payload = {'mylist': [1, 2, 3], 'settings': {'theme': 'dark'}};
 
-    await backup.upload('user1', payload);
-    final result = await backup.download('user1');
+    await backup.upload(UserId('user1'), payload);
+    final result = await backup.download(UserId('user1'));
 
     expect(result, payload);
   });
 
   test('lastBackupAt parses the stored updated_at to a DateTime', () async {
-    await backup.upload('user1', {'a': 1});
+    await backup.upload(UserId('user1'), {'a': 1});
 
-    final ts = await backup.lastBackupAt('user1');
+    final ts = await backup.lastBackupAt(UserId('user1'));
 
     expect(ts, isA<DateTime>());
     expect(ts!.difference(DateTime.now().toUtc()).abs() < const Duration(minutes: 1), isTrue);
   });
 
   test('download for a user with no row returns null', () async {
-    final result = await backup.download('nobody');
+    final result = await backup.download(UserId('nobody'));
     expect(result, isNull);
   });
 }

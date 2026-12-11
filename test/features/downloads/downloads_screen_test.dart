@@ -16,12 +16,13 @@ import 'package:hutatsu/core/playback/resume_store.dart';
 import 'package:hutatsu/core/mode/content_mode.dart';
 import 'package:hutatsu/core/routing/app_routes.dart';
 import 'package:hutatsu/features/downloads/downloads_screen.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 class _Manager extends ChangeNotifier implements DownloadManager {
   final records = <DownloadRecord>[
-    _record('a1', 'Show A', DownloadStatus.done),
-    _record('a2', 'Show A', DownloadStatus.paused),
-    _record('b1', 'Show B', DownloadStatus.failed),
+    _record(EntityId('a1'), 'Show A', DownloadStatus.done),
+    _record(EntityId('a2'), 'Show A', DownloadStatus.paused),
+    _record(EntityId('b1'), 'Show B', DownloadStatus.failed),
   ];
   DownloadRecord? resumed;
   DownloadRecord? retried;
@@ -80,15 +81,15 @@ class _ChapterDownloader extends ChangeNotifier implements ChapterDownloader {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-DownloadRecord _record(String id, String title, DownloadStatus status) =>
+DownloadRecord _record(EntityId id, String title, DownloadStatus status) =>
     DownloadRecord(
-      id: id,
-      sourceId: 'source',
-      showId: title,
+      id: EntityId(id),
+      sourceId: SourceId('source'),
+      showId: ShowId(title),
       showTitle: title,
-      showUrl: '/$title',
-      episodeId: id,
-      episodeUrl: '/$id',
+      showUrl: ShowUrl('/$title'),
+      episodeId: EpisodeId(id),
+      episodeUrl: EpisodeUrl('/$id'),
       episodeNumber: id.endsWith('1') ? 1 : 2,
       episodeTitle: id == 'a2' ? 'Hidden treasure' : 'Pilot',
       category: 'sub',
@@ -273,7 +274,7 @@ void main() {
   ) async {
     manager.records.clear();
     for (var i = 0; i < 30; i++) {
-      manager.records.add(_record('s$i', 'Show $i', DownloadStatus.done));
+      manager.records.add(_record(EntityId('s$i'), 'Show $i', DownloadStatus.done));
     }
     await open(tester);
     await tester.scrollUntilVisible(
@@ -334,12 +335,12 @@ void main() {
         for (final number in [2, 1]) {
           await store.put(
             ChapterDownload(
-              id: '${mode.name}$number',
-              sourceId: 'source',
-              showId: 'book',
+              id: EntityId('${mode.name}$number'),
+              sourceId: SourceId('source'),
+              showId: ShowId('book'),
               showTitle: '${mode.name} book',
-              chapterId: '$number',
-              chapterUrl: '/${mode.name}/$number',
+              chapterId: ChapterId('$number'),
+              chapterUrl: ChapterUrl('/${mode.name}/$number'),
               chapterTitle: 'Chapter $number',
               mode: mode,
               status: ChapterDownloadStatus.done,

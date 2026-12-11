@@ -44,6 +44,7 @@ import 'package:hutatsu/core/tracker/tracker_hub.dart';
 import 'package:hutatsu/features/reader/manga_reader_screen.dart';
 import 'package:hutatsu/features/reader/manga_page_translation_settings_sheet.dart';
 import 'package:hutatsu/features/reader/reader_pull_chapter.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 // ── Pure-logic tests ────────────────────────────────────────────────────────
 
@@ -253,9 +254,9 @@ class _FakeReadingProvider implements BaseProvider, ReadingProvider {
   final Future<void>? gate;
 
   @override
-  final String sourceId;
+  final SourceId sourceId;
   final Map<String, List<PageImage>> pagesByUrl;
-  final List<String> requestedChapterUrls = [];
+  final List<ChapterUrl> requestedChapterUrls = [];
 
   /// Full chapter list for `getEpisodes` — the `resolveChapters` upgrade
   /// test is the only one that sets this. Every other test leaves it null,
@@ -288,11 +289,11 @@ class _FakeReadingProvider implements BaseProvider, ReadingProvider {
   }) => throw UnimplementedError();
 
   @override
-  Future<MediaDetail> getDetail(String url, {String category = 'sub'}) =>
+  Future<MediaDetail> getDetail(WebUrl url, {String category = 'sub'}) =>
       throw UnimplementedError();
 
   @override
-  Future<List<Episode>> getEpisodes(String url, {String category = 'sub'}) {
+  Future<List<Episode>> getEpisodes(WebUrl url, {String category = 'sub'}) {
     final eps = episodes;
     if (eps == null) throw UnimplementedError();
     return Future.value(eps);
@@ -300,19 +301,19 @@ class _FakeReadingProvider implements BaseProvider, ReadingProvider {
 
   @override
   Future<List<VideoSource>> getVideoSources(
-    String episodeUrl, {
+    EpisodeUrl episodeUrl, {
     bool fast = false,
   }) => throw UnimplementedError();
 
   @override
-  Future<List<PageImage>> getPages(String chapterUrl) async {
+  Future<List<PageImage>> getPages(ChapterUrl chapterUrl) async {
     requestedChapterUrls.add(chapterUrl);
     if (gate != null) await gate;
     return pagesByUrl[chapterUrl] ?? const [];
   }
 
   @override
-  Future<ChapterText> getText(String chapterUrl) => throw UnimplementedError();
+  Future<ChapterText> getText(ChapterUrl chapterUrl) => throw UnimplementedError();
 }
 
 /// A reading source whose `getPages` throws for the first [failures] calls and
@@ -324,7 +325,7 @@ class _FlakyReadingProvider implements BaseProvider, ReadingProvider {
   final int failures;
 
   @override
-  final String sourceId;
+  final SourceId sourceId;
   final List<PageImage> pages;
   int calls = 0;
 
@@ -353,28 +354,28 @@ class _FlakyReadingProvider implements BaseProvider, ReadingProvider {
   }) => throw UnimplementedError();
 
   @override
-  Future<MediaDetail> getDetail(String url, {String category = 'sub'}) =>
+  Future<MediaDetail> getDetail(WebUrl url, {String category = 'sub'}) =>
       throw UnimplementedError();
 
   @override
-  Future<List<Episode>> getEpisodes(String url, {String category = 'sub'}) =>
+  Future<List<Episode>> getEpisodes(WebUrl url, {String category = 'sub'}) =>
       throw UnimplementedError();
 
   @override
   Future<List<VideoSource>> getVideoSources(
-    String episodeUrl, {
+    EpisodeUrl episodeUrl, {
     bool fast = false,
   }) => throw UnimplementedError();
 
   @override
-  Future<List<PageImage>> getPages(String chapterUrl) async {
+  Future<List<PageImage>> getPages(ChapterUrl chapterUrl) async {
     calls++;
     if (calls <= failures) throw Exception('network blip');
     return pages;
   }
 
   @override
-  Future<ChapterText> getText(String chapterUrl) => throw UnimplementedError();
+  Future<ChapterText> getText(ChapterUrl chapterUrl) => throw UnimplementedError();
 }
 
 class _TranslationPlatformFake implements MangaTranslationPlatform {
@@ -470,10 +471,10 @@ class _PageFileCacheFake extends PageFileCache {
 
   final File file;
   final Map<String, File> filesByUrl = {};
-  final List<String> requestedUrls = [];
+  final List<WebUrl> requestedUrls = [];
 
   @override
-  Future<File?> fileFor(String url, Map<String, String>? headers) async {
+  Future<File?> fileFor(WebUrl url, Map<String, String>? headers) async {
     requestedUrls.add(url);
     return filesByUrl[url] ?? file;
   }
@@ -516,8 +517,8 @@ class _SpyReadHistory extends ReadHistory {
   }
 }
 
-Episode chapter(String id, String url, {double? number}) =>
-    Episode(id: id, title: id, url: url, number: number);
+Episode chapter(EntityId id, WebUrl url, {double? number}) =>
+    Episode(id: EntityId(id), title: id, url: WebUrl(url), number: number);
 
 /// Records every [Tracker.scrobble] call — no network, everything else is a
 /// no-op. Mirrors media_kind_test.dart's `_FakeTracker`.
@@ -528,7 +529,7 @@ class _FakeTracker extends ChangeNotifier implements Tracker {
   int scrobbleCalls = 0;
   MediaKind? lastScrobbleKind;
   int? lastScrobbleEpisode;
-  int? lastScrobbleMalId;
+  MalId? lastScrobbleMalId;
   bool? lastScrobbleNovel;
 
   @override
@@ -538,7 +539,7 @@ class _FakeTracker extends ChangeNotifier implements Tracker {
   @override
   String? get viewerName => 'someone';
   @override
-  String? get viewerAvatar => null;
+  ImageUrl? get viewerAvatar => null;
   @override
   bool get autoSync => true;
   @override
@@ -551,21 +552,21 @@ class _FakeTracker extends ChangeNotifier implements Tracker {
 
   @override
   Future<void> markWatching({
-    int? malId,
+    MalId? malId,
     String? title,
-    int? tmdbId,
+    TmdbId? tmdbId,
     bool tmdbIsTv = false,
-    String? imdbId,
+    ImdbId? imdbId,
     MediaKind kind = MediaKind.anime,
   }) async {}
 
   @override
   Future<void> scrobble({
-    int? malId,
+    MalId? malId,
     String? title,
-    int? tmdbId,
+    TmdbId? tmdbId,
     bool tmdbIsTv = false,
-    String? imdbId,
+    ImdbId? imdbId,
     required int episode,
     int? season,
     int? seasonEpisode,
@@ -581,23 +582,23 @@ class _FakeTracker extends ChangeNotifier implements Tracker {
 
   @override
   Future<void> setStatus({
-    int? malId,
+    MalId? malId,
     String? title,
-    int? tmdbId,
+    TmdbId? tmdbId,
     bool tmdbIsTv = false,
-    String? imdbId,
+    ImdbId? imdbId,
     required WatchStatus status,
     MediaKind kind = MediaKind.anime,
   }) async {}
 
   @override
   Future<void> removeFromList({
-    int? malId,
+    MalId? malId,
     String? title,
-    int? tmdbId,
+    TmdbId? tmdbId,
     bool tmdbIsTv = false,
-    String? imdbId,
-    String? pinnedId,
+    ImdbId? imdbId,
+    EntityId? pinnedId,
     MediaKind kind = MediaKind.anime,
   }) async {}
 
@@ -606,24 +607,24 @@ class _FakeTracker extends ChangeNotifier implements Tracker {
 
   @override
   Future<TrackerEntry?> fetchEntry({
-    int? malId,
+    MalId? malId,
     String? title,
-    int? tmdbId,
+    TmdbId? tmdbId,
     bool tmdbIsTv = false,
-    String? imdbId,
-    String? pinnedId,
+    ImdbId? imdbId,
+    EntityId? pinnedId,
     MediaKind kind = MediaKind.anime,
     bool novel = false,
   }) async => null;
 
   @override
   Future<void> updateEntry({
-    int? malId,
+    MalId? malId,
     String? title,
-    int? tmdbId,
+    TmdbId? tmdbId,
     bool tmdbIsTv = false,
-    String? imdbId,
-    String? pinnedId,
+    ImdbId? imdbId,
+    EntityId? pinnedId,
     WatchStatus? status,
     double? score,
     int? progress,
@@ -644,7 +645,7 @@ class _FakeTracker extends ChangeNotifier implements Tracker {
 }
 
 List<PageImage> pages(int count, {String prefix = 'https://example.com/p'}) =>
-    List.generate(count, (i) => PageImage(url: '$prefix$i.jpg'));
+    List.generate(count, (i) => PageImage(url: WebUrl('$prefix$i.jpg')));
 
 /// Pumps a bounded, small number of frames instead of `pumpAndSettle()`.
 ///
@@ -691,7 +692,7 @@ Future<void> settleThroughRetry(WidgetTester tester) async {
 /// Preloading no longer shows up here at all: it warms the disk cache
 /// rather than decoding into memory, so these checks are now about what
 /// should be *absent* from the image cache.
-Future<bool> _imageTracked(String url, int width) async {
+Future<bool> _imageTracked(WebUrl url, int width) async {
   final key = await ResizeImage(
     CachedNetworkImageProvider(url),
     width: width,
@@ -866,7 +867,7 @@ void main() {
       ani = AniyomiManager();
       ani.register(
         // 'u3' returns NOTHING — the case that used to render a blank screen.
-        _FakeReadingProvider('ani:m', {
+        _FakeReadingProvider(SourceId('ani:m'), {
           'u1': pages(3),
           'u2': pages(2),
           'u3': pages(0),
@@ -900,11 +901,11 @@ void main() {
       PageFileCache? pageFileCache,
     }) => MaterialApp(
       home: MangaReaderScreen(
-        sourceId: 'ani:m',
-        showId: 'm1',
+        sourceId: SourceId('ani:m'),
+        showId: ShowId('m1'),
         showTitle: 'Some Manga',
         cover: null,
-        chapters: [chapter('c1', 'u1'), chapter('c2', 'u2')],
+        chapters: [chapter(EntityId('c1'), WebUrl('u1')), chapter(EntityId('c2'), WebUrl('u2'))],
         startIndex: startIndex,
         translationService: translationService,
         pageFileCache: pageFileCache,
@@ -914,11 +915,11 @@ void main() {
     /// A chapter whose source hands back an empty page list.
     Widget emptyChapterHarness() => MaterialApp(
       home: MangaReaderScreen(
-        sourceId: 'ani:m',
-        showId: 'm1',
+        sourceId: SourceId('ani:m'),
+        showId: ShowId('m1'),
         showTitle: 'Some Manga',
         cover: null,
-        chapters: [chapter('c3', 'u3')],
+        chapters: [chapter(EntityId('c3'), WebUrl('u3'))],
         startIndex: 0,
       ),
     );
@@ -1314,7 +1315,7 @@ void main() {
       });
       await settle(tester);
 
-      final saved = sl<ReadStore>().get('ani:m', 'm1', 'c1');
+      final saved = sl<ReadStore>().get(SourceId('ani:m'), ShowId('m1'), ChapterId('c1'));
       expect(saved, isNotNull);
       expect(saved!.pos, 1);
       expect(saved.total, 3);
@@ -1340,13 +1341,13 @@ void main() {
         await tester.pumpWidget(
           MaterialApp(
             home: MangaReaderScreen(
-              sourceId: 'ani:m',
-              showId: 'm1',
+              sourceId: SourceId('ani:m'),
+              showId: ShowId('m1'),
               showTitle: 'Some Manga',
               cover: null,
-              chapters: [chapter('c1', 'u1', number: 2), chapter('c2', 'u2')],
+              chapters: [chapter(EntityId('c1'), WebUrl('u1'), number: 2), chapter(EntityId('c2'), WebUrl('u2'))],
               startIndex: 0,
-              malId: 555,
+              malId: MalId(555),
             ),
           ),
         );
@@ -1422,14 +1423,14 @@ void main() {
       // per group. The row after Alpha's chapter 1 is BETA's chapter 1 —
       // the same chapter again, which is what the reader used to open.
       Episode c(int n, String group) => Episode(
-        id: 'c$n$group',
+        id: EntityId('c$n$group'),
         title: 'ch$n $group',
         number: n.toDouble(),
-        url: 'u$n$group',
+        url: WebUrl('u$n$group'),
         scanlator: group,
       );
       ani.register(
-        _FakeReadingProvider('ani:m', {
+        _FakeReadingProvider(SourceId('ani:m'), {
           'u1Alpha': pages(3),
           'u1Beta': pages(3),
           'u2Alpha': pages(3),
@@ -1440,8 +1441,8 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           home: MangaReaderScreen(
-            sourceId: 'ani:m',
-            showId: 'm1',
+            sourceId: SourceId('ani:m'),
+            showId: ShowId('m1'),
             showTitle: 'Some Manga',
             cover: null,
             chapters: [
@@ -1491,7 +1492,7 @@ void main() {
         // This used to stop at the error state and wait for a tap. The failure
         // is transient and the app already knows the fix is "ask again", so
         // making someone press a button to do that was our problem, not theirs.
-        final flaky = _FlakyReadingProvider('ani:m', pages(3));
+        final flaky = _FlakyReadingProvider(SourceId('ani:m'), pages(3));
         ani.register(flaky);
 
         await tester.pumpWidget(harness());
@@ -1510,7 +1511,7 @@ void main() {
       (tester) async {
         // Retrying forever would leave someone watching a spinner with no idea
         // anything is wrong. Two attempts, then say so.
-        final flaky = _FlakyReadingProvider('ani:m', pages(3), failures: 3);
+        final flaky = _FlakyReadingProvider(SourceId('ani:m'), pages(3), failures: 3);
         ani.register(flaky);
 
         await tester.pumpWidget(harness());
@@ -1535,7 +1536,7 @@ void main() {
       await tester.runAsync(() => sl<ReaderPrefs>().setDirection('ltr'));
       // Pre-seed a saved position: page index 2 of a 3-page chapter.
       await tester.runAsync(
-        () => sl<ReadStore>().save('ani:m', 'm1', 'c1', pos: 2, total: 3),
+        () => sl<ReadStore>().save(SourceId('ani:m'), ShowId('m1'), ChapterId('c1'), pos: 2, total: 3),
       );
 
       await tester.pumpWidget(harness());
@@ -1556,12 +1557,12 @@ void main() {
         // home_screen.dart's readerFor builds from a ReadEntry).
         ani.register(
           _FakeReadingProvider(
-            'ani:m',
+            SourceId('ani:m'),
             {'u1': pages(3), 'u2': pages(2), 'u3': pages(1)},
             episodes: [
-              chapter('c1', 'u1'),
-              chapter('c2', 'u2'),
-              chapter('c3', 'u3'),
+              chapter(EntityId('c1'), WebUrl('u1')),
+              chapter(EntityId('c2'), WebUrl('u2')),
+              chapter(EntityId('c3'), WebUrl('u3')),
             ],
           ),
         );
@@ -1569,11 +1570,11 @@ void main() {
         await tester.pumpWidget(
           MaterialApp(
             home: MangaReaderScreen(
-              sourceId: 'ani:m',
-              showId: 'm1',
+              sourceId: SourceId('ani:m'),
+              showId: ShowId('m1'),
               showTitle: 'Some Manga',
               cover: null,
-              chapters: [chapter('c2', 'u2')],
+              chapters: [chapter(EntityId('c2'), WebUrl('u2'))],
               startIndex: 0,
               resolveChapters: true,
             ),
@@ -1600,20 +1601,20 @@ void main() {
       (tester) async {
         ani.register(
           _FakeReadingProvider(
-            'ani:m',
+            SourceId('ani:m'),
             {'u1': pages(3)},
-            episodes: [chapter('c1', 'u1')],
+            episodes: [chapter(EntityId('c1'), WebUrl('u1'))],
           ),
         );
 
         await tester.pumpWidget(
           MaterialApp(
             home: MangaReaderScreen(
-              sourceId: 'ani:m',
-              showId: 'm1',
+              sourceId: SourceId('ani:m'),
+              showId: ShowId('m1'),
               showTitle: 'Some Manga',
               cover: null,
-              chapters: [chapter('c1', 'u1')],
+              chapters: [chapter(EntityId('c1'), WebUrl('u1'))],
               startIndex: 0,
               resolveChapters: true,
             ),
@@ -1654,10 +1655,10 @@ void main() {
       (tester) async {
         await tester.runAsync(() => sl<ReaderPrefs>().setDirection('ltr'));
         ani.register(
-          _FakeReadingProvider('ani:m', {
+          _FakeReadingProvider(SourceId('ani:m'), {
             'u1': [
               PageImage(
-                url: 'https://example.com/cf-page.jpg',
+                url: WebUrl('https://example.com/cf-page.jpg'),
                 headers: const {'cf-clearance': 'abc123'},
               ),
             ],
@@ -1694,7 +1695,7 @@ void main() {
       (tester) async {
         await tester.runAsync(() => sl<ReaderPrefs>().setDirection('ltr'));
         final sixPages = pages(6);
-        ani.register(_FakeReadingProvider('ani:m', {'u1': sixPages}));
+        ani.register(_FakeReadingProvider(SourceId('ani:m'), {'u1': sixPages}));
 
         await tester.pumpWidget(harness());
         await settle(tester);
@@ -1762,7 +1763,7 @@ void main() {
       (tester) async {
         await tester.runAsync(() => sl<ReaderPrefs>().setDirection('ltr'));
         final twentyPages = pages(20);
-        ani.register(_FakeReadingProvider('ani:m', {'u1': twentyPages}));
+        ani.register(_FakeReadingProvider(SourceId('ani:m'), {'u1': twentyPages}));
 
         await tester.pumpWidget(harness());
         await settle(tester);
@@ -1828,7 +1829,7 @@ void main() {
       (tester) async {
         await tester.runAsync(() => sl<ReaderPrefs>().setDirection('vertical'));
         final twentyPages = pages(20);
-        ani.register(_FakeReadingProvider('ani:m', {'u1': twentyPages}));
+        ani.register(_FakeReadingProvider(SourceId('ani:m'), {'u1': twentyPages}));
 
         await tester.pumpWidget(harness());
         await settle(tester);
@@ -1881,7 +1882,7 @@ void main() {
       (tester) async {
         await tester.runAsync(() => sl<ReaderPrefs>().setDirection('vertical'));
         await tester.runAsync(() => sl<ReaderPrefs>().setShowPageNumber(false));
-        ani.register(_FakeReadingProvider('ani:m', {'u1': pages(20)}));
+        ani.register(_FakeReadingProvider(SourceId('ani:m'), {'u1': pages(20)}));
 
         await tester.pumpWidget(harness());
         await settle(tester);
@@ -1920,7 +1921,7 @@ void main() {
 
     testWidgets('a two-finger pinch zooms the webtoon strip', (tester) async {
       await tester.runAsync(() => sl<ReaderPrefs>().setDirection('vertical'));
-      ani.register(_FakeReadingProvider('ani:m', {'u1': pages(20)}));
+      ani.register(_FakeReadingProvider(SourceId('ani:m'), {'u1': pages(20)}));
 
       await tester.pumpWidget(harness());
       await settle(tester);
@@ -1950,7 +1951,7 @@ void main() {
       tester,
     ) async {
       await tester.runAsync(() => sl<ReaderPrefs>().setDirection('vertical'));
-      ani.register(_FakeReadingProvider('ani:m', {'u1': pages(20)}));
+      ani.register(_FakeReadingProvider(SourceId('ani:m'), {'u1': pages(20)}));
 
       await tester.pumpWidget(harness());
       await settle(tester);
@@ -1986,9 +1987,9 @@ void main() {
       tester,
     ) async {
       await tester.runAsync(() => sl<ReaderPrefs>().setDirection('vertical'));
-      ani.register(_FakeReadingProvider('ani:m', {'u1': pages(20)}));
+      ani.register(_FakeReadingProvider(SourceId('ani:m'), {'u1': pages(20)}));
       await tester.runAsync(
-        () => sl<ReadStore>().save('ani:m', 'm1', 'c1', pos: 10, total: 20),
+        () => sl<ReadStore>().save(SourceId('ani:m'), ShowId('m1'), ChapterId('c1'), pos: 10, total: 20),
       );
 
       await tester.pumpWidget(harness());
@@ -2027,7 +2028,7 @@ void main() {
       tester,
     ) async {
       await tester.runAsync(() => sl<ReaderPrefs>().setDirection('vertical'));
-      ani.register(_FakeReadingProvider('ani:m', {'u1': pages(20)}));
+      ani.register(_FakeReadingProvider(SourceId('ani:m'), {'u1': pages(20)}));
 
       await tester.pumpWidget(harness());
       await settle(tester);
@@ -2052,7 +2053,7 @@ void main() {
       await tester.runAsync(() => sl<ReaderPrefs>().setDirection('vertical'));
       final gate = Completer<void>();
       ani.register(
-        _FakeReadingProvider('ani:m', {'u1': pages(5)}, gate: gate.future),
+        _FakeReadingProvider(SourceId('ani:m'), {'u1': pages(5)}, gate: gate.future),
       );
 
       await tester.pumpWidget(harness());
@@ -2083,9 +2084,9 @@ void main() {
     testWidgets('vertical: a finished chapter reopens at the top, not its end '
         'card', (tester) async {
       await tester.runAsync(() => sl<ReaderPrefs>().setDirection('vertical'));
-      ani.register(_FakeReadingProvider('ani:m', {'u1': pages(20)}));
+      ani.register(_FakeReadingProvider(SourceId('ani:m'), {'u1': pages(20)}));
       await tester.runAsync(
-        () => sl<ReadStore>().save('ani:m', 'm1', 'c1', pos: 19, total: 20),
+        () => sl<ReadStore>().save(SourceId('ani:m'), ShowId('m1'), ChapterId('c1'), pos: 19, total: 20),
       );
 
       await tester.pumpWidget(harness());
@@ -2110,7 +2111,7 @@ void main() {
     ) async {
       await tester.runAsync(() => sl<ReaderPrefs>().setDirection('vertical'));
       await tester.runAsync(() => sl<ReaderPrefs>().setShowPageNumber(false));
-      ani.register(_FakeReadingProvider('ani:m', {'u1': pages(20)}));
+      ani.register(_FakeReadingProvider(SourceId('ani:m'), {'u1': pages(20)}));
 
       await tester.pumpWidget(harness());
       await settle(tester);
@@ -2138,11 +2139,11 @@ void main() {
         await tester.runAsync(() => sl<ReaderPrefs>().setDirection('vertical'));
         // The marker header is what routes a page to the native provider.
         ani.register(
-          _FakeReadingProvider('ani:m', {
+          _FakeReadingProvider(SourceId('ani:m'), {
             'u1': [
               for (var i = 0; i < 4; i++)
                 PageImage(
-                  url: 'https://img/scrambled/$i.jpg',
+                  url: WebUrl('https://img/scrambled/$i.jpg'),
                   headers: const {'x-mihon-src': '7'},
                 ),
             ],
@@ -2202,7 +2203,7 @@ void main() {
       await tester.runAsync(() => sl<ReaderPrefs>().setDirection('vertical'));
       final cache = _PageFileCacheFake(File('${dir.path}/missing.jpg'));
       final chapterPages = pages(3);
-      ani.register(_FakeReadingProvider('ani:m', {'u1': chapterPages}));
+      ani.register(_FakeReadingProvider(SourceId('ani:m'), {'u1': chapterPages}));
 
       await tester.pumpWidget(harness(pageFileCache: cache));
       await settle(tester);
@@ -2226,8 +2227,8 @@ void main() {
       });
       final ready = Completer<File?>();
       ani.register(
-        _FakeReadingProvider('ani:m', {
-          'u1': [PageImage(url: 'https://example.com/tall-page.png')],
+        _FakeReadingProvider(SourceId('ani:m'), {
+          'u1': [PageImage(url: WebUrl('https://example.com/tall-page.png'))],
         }),
       );
       await tester.pumpWidget(
@@ -2274,10 +2275,10 @@ void main() {
         return pending.future;
       });
       ani.register(
-        _FakeReadingProvider('ani:m', {
+        _FakeReadingProvider(SourceId('ani:m'), {
           'u1': [
             PageImage(
-              url: 'https://example.com/zoom-page.png',
+              url: WebUrl('https://example.com/zoom-page.png'),
               headers: {'x-ani-src': '7'},
             ),
           ],
@@ -2345,8 +2346,8 @@ void main() {
     ) async {
       await tester.runAsync(() => sl<ReaderPrefs>().setDirection('vertical'));
       ani.register(
-        _FakeReadingProvider('ani:m', {
-          'u1': [PageImage(url: '${dir.path}/tall-page.jpg')],
+        _FakeReadingProvider(SourceId('ani:m'), {
+          'u1': [PageImage(url: WebUrl('${dir.path}/tall-page.jpg'))],
         }),
       );
 
@@ -2372,7 +2373,7 @@ void main() {
     ) async {
       await tester.runAsync(() => sl<ReaderPrefs>().setDirection('vertical'));
       await tester.runAsync(() => sl<ReaderPrefs>().setShowPageNumber(false));
-      ani.register(_FakeReadingProvider('ani:m', {'u1': pages(20)}));
+      ani.register(_FakeReadingProvider(SourceId('ani:m'), {'u1': pages(20)}));
 
       await tester.pumpWidget(harness());
       await settle(tester);
@@ -2392,7 +2393,7 @@ void main() {
       tester,
     ) async {
       await tester.runAsync(() => sl<ReaderPrefs>().setDirection('ltr'));
-      ani.register(_FakeReadingProvider('ani:m', {'u1': pages(3)}));
+      ani.register(_FakeReadingProvider(SourceId('ani:m'), {'u1': pages(3)}));
       final platform = _TranslationPlatformFake();
       final translationService = MangaPageTranslationService(
         platform: platform,
@@ -2465,8 +2466,8 @@ void main() {
         await sl<ReaderPrefs>().setDirection('ltr');
       });
       ani.register(
-        _FakeReadingProvider('ani:m', {
-          'u1': [PageImage(url: pageUrl)],
+        _FakeReadingProvider(SourceId('ani:m'), {
+          'u1': [PageImage(url: WebUrl(pageUrl))],
         }),
       );
       final platform = _TranslationPlatformFake()
@@ -2545,8 +2546,8 @@ void main() {
         );
       });
       ani.register(
-        _FakeReadingProvider('ani:m', {
-          'u1': [const PageImage(url: 'https://example.com/gemini-page.jpg')],
+        _FakeReadingProvider(SourceId('ani:m'), {
+          'u1': [const PageImage(url: WebUrl('https://example.com/gemini-page.jpg'))],
         }),
       );
       final platform = _TranslationPlatformFake()..ocrReady = true;
@@ -2624,8 +2625,8 @@ void main() {
         }
       });
       ani.register(
-        _FakeReadingProvider('ani:m', {
-          'u1': [for (final url in pageUrls) PageImage(url: url)],
+        _FakeReadingProvider(SourceId('ani:m'), {
+          'u1': [for (final url in pageUrls) PageImage(url: WebUrl(url))],
         }),
       );
       final platform = _TranslationPlatformFake()
@@ -2830,8 +2831,8 @@ void main() {
       ];
       await tester.runAsync(() => sl<ReaderPrefs>().setDirection('ltr'));
       ani.register(
-        _FakeReadingProvider('ani:m', {
-          'u1': [for (final url in pageUrls) PageImage(url: url)],
+        _FakeReadingProvider(SourceId('ani:m'), {
+          'u1': [for (final url in pageUrls) PageImage(url: WebUrl(url))],
         }),
       );
       final platform = _TranslationPlatformFake()..ocrReady = true;
@@ -2949,8 +2950,8 @@ void main() {
       ];
       await tester.runAsync(() => sl<ReaderPrefs>().setDirection('ltr'));
       ani.register(
-        _FakeReadingProvider('ani:m', {
-          'u1': [for (final url in pageUrls) PageImage(url: url)],
+        _FakeReadingProvider(SourceId('ani:m'), {
+          'u1': [for (final url in pageUrls) PageImage(url: WebUrl(url))],
         }),
       );
       final platform = _TranslationPlatformFake()..ocrReady = true;
@@ -3045,8 +3046,8 @@ void main() {
       const pagePaths = ['/tmp/download-1.png', '/tmp/download-2.png'];
       await tester.runAsync(() => sl<ReaderPrefs>().setDirection('ltr'));
       ani.register(
-        _FakeReadingProvider('ani:m', {
-          'u1': [for (final url in pageUrls) PageImage(url: url)],
+        _FakeReadingProvider(SourceId('ani:m'), {
+          'u1': [for (final url in pageUrls) PageImage(url: WebUrl(url))],
         }),
       );
       final platform = _TranslationPlatformFake()
@@ -3107,8 +3108,8 @@ void main() {
       const pagePath = '/tmp/restart.png';
       await tester.runAsync(() => sl<ReaderPrefs>().setDirection('ltr'));
       ani.register(
-        _FakeReadingProvider('ani:m', {
-          'u1': [PageImage(url: pageUrl)],
+        _FakeReadingProvider(SourceId('ani:m'), {
+          'u1': [PageImage(url: WebUrl(pageUrl))],
         }),
       );
       final platform = _TranslationPlatformFake()
@@ -3177,14 +3178,14 @@ void main() {
         await sl<ReaderPrefs>().setDirection('vertical');
         await sl<ReaderPrefs>().setOverscrollChapter(true);
       });
-      final provider = _FakeReadingProvider('ani:m', {
+      final provider = _FakeReadingProvider(SourceId('ani:m'), {
         'u1': [
-          PageImage(url: 'https://example.com/chapter-one-1.jpg'),
-          PageImage(url: 'https://example.com/chapter-one-2.jpg'),
+          PageImage(url: WebUrl('https://example.com/chapter-one-1.jpg')),
+          PageImage(url: WebUrl('https://example.com/chapter-one-2.jpg')),
         ],
         'u2': [
-          PageImage(url: 'https://example.com/chapter-two-1.jpg'),
-          PageImage(url: 'https://example.com/chapter-two-2.jpg'),
+          PageImage(url: WebUrl('https://example.com/chapter-two-1.jpg')),
+          PageImage(url: WebUrl('https://example.com/chapter-two-2.jpg')),
         ],
       });
       ani.register(provider);
@@ -3231,10 +3232,10 @@ void main() {
       tester,
     ) async {
       ani.register(
-        _FakeReadingProvider('ani:m', {
+        _FakeReadingProvider(SourceId('ani:m'), {
           'u1': [
-            PageImage(url: 'https://example.com/translation-test-1.jpg'),
-            PageImage(url: 'https://example.com/translation-test-2.jpg'),
+            PageImage(url: WebUrl('https://example.com/translation-test-1.jpg')),
+            PageImage(url: WebUrl('https://example.com/translation-test-2.jpg')),
           ],
         }),
       );

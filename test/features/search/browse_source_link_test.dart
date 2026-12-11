@@ -20,6 +20,7 @@ import 'package:hutatsu/core/zmode/zmode_ids.dart';
 import 'package:hutatsu/core/zmode/zmode_prefs.dart';
 import 'package:hutatsu/core/zmode/zmode_source_prefs.dart';
 import 'package:hutatsu/features/search/browse_source_screen.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 Map<String, dynamic> _al({String romaji = 'Fullmetal Alchemist'}) => {
   'id': 1,
@@ -42,20 +43,20 @@ class _Src implements SourceRepository {
   // Added with the on-demand resolver: SourceMatcher now asks whether a JS
   // provider is loaded before searching it. These fakes are already "loaded".
   @override
-  Future<bool> ensureSourceLoaded(String sourceId) async => true;
+  Future<bool> ensureSourceLoaded(SourceId sourceId) async => true;
 
   @override
-  List<({String id, String name})> get pickableSources => loadedSources;
+  List<({EntityId id, String name})> get pickableSources => loadedSources;
   @override
-  bool hasSource(String sourceId) => true;
+  bool hasSource(SourceId sourceId) => true;
 }
 
 const _tapped = MediaItem(
-  id: 'fma',
+  id: EntityId('fma'),
   title: 'Fullmetal Alchemist',
-  url: 'https://hianime/fma',
+  url: WebUrl('https://hianime/fma'),
   type: ProviderType.anime,
-  sourceId: 'hianime',
+  sourceId: SourceId('hianime'),
 );
 
 void main() {
@@ -73,8 +74,8 @@ void main() {
       store: store,
       prefs: prefs,
       candidates: (_) => [
-        (id: 'allanime', name: 'AllAnime'),
-        (id: 'hianime', name: 'HiAnime'),
+        (id: EntityId('allanime'), name: 'AllAnime'),
+        (id: EntityId('hianime'), name: 'HiAnime'),
       ],
     );
     sl.registerSingleton<SourceMatcher>(matcher);
@@ -118,7 +119,7 @@ void main() {
     await registerCatalogue(results: [_al()]);
     await canonicalTargetFor(_tapped);
 
-    const fma = ZCanonical(ZKind.anime, 'mal:100');
+    const fma = ZCanonical(ZKind.anime, EntityId('mal:100'));
     expect(store.pinnedFor(fma)?.sourceId, 'hianime');
     expect(store.pinnedFor(fma)?.showUrl, 'https://hianime/fma');
     // The kind default is untouched: browsing one source is not a decision
@@ -130,7 +131,7 @@ void main() {
       () async {
     await registerCatalogue(results: [_al(romaji: 'Something Else')]);
     expect(await canonicalTargetFor(_tapped), isNull);
-    expect(store.pinnedFor(const ZCanonical(ZKind.anime, 'mal:100')), isNull);
+    expect(store.pinnedFor(const ZCanonical(ZKind.anime, EntityId('mal:100'))), isNull);
   });
 
   test('with no catalogue registered it opens as the source item', () async {

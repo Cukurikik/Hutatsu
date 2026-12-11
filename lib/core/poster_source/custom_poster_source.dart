@@ -5,6 +5,7 @@ import '../playback/watch_history.dart';
 import '../zmode/zmode_ids.dart';
 import 'custom_poster_prefs.dart';
 import 'custom_poster_url_resolver.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Applies the Custom Poster Source to Hutatsu's content models.
 ///
@@ -48,9 +49,9 @@ class CustomPosterSource {
       CustomPosterUrlResolver.extractIds(
         item.id,
         explicitImdbId: item.imdbId,
-        explicitTmdbId: item.tmdbId?.toString(),
-        explicitAnilistId: item.anilistId?.toString(),
-        explicitMalId: item.malId?.toString(),
+        explicitTmdbId: TmdbStringId.fromNullable(item.tmdbId?.toString()),
+        explicitAnilistId: AnilistStringId.fromNullable(item.anilistId?.toString()),
+        explicitMalId: MalStringId.fromNullable(item.malId?.toString()),
       );
 
   /// `movie` or `series` for the `{type}` placeholder.
@@ -99,16 +100,16 @@ class CustomPosterSource {
   }
 
   static CustomPosterIds idsForHistory(HistoryEntry entry) {
-    final canonical = ZmodeIds.parseShow(entry.showUrl);
+    final canonical = ZmodeIds.parseShow(WebUrl(entry.showUrl));
     final id = canonical?.id ?? entry.showId;
     return CustomPosterUrlResolver.extractIds(
-      id,
-      explicitMalId: entry.malId?.toString(),
+      EntityId(id),
+      explicitMalId: MalStringId.fromNullable(entry.malId?.toString()),
     );
   }
 
   static String contentTypeForHistory(HistoryEntry entry) {
-    final kind = ZmodeIds.parseShow(entry.showUrl)?.kind;
+    final kind = ZmodeIds.parseShow(WebUrl(entry.showUrl))?.kind;
     if (kind == ZKind.movie) return 'movie';
     return 'series';
   }
@@ -146,10 +147,10 @@ class CustomPosterSource {
         ? 'anilist:$anilistId'
         : '';
     return CustomPosterUrlResolver.extractIds(
-      metaId,
-      explicitTmdbId: tmdbId,
-      explicitMalId: malId,
-      explicitAnilistId: anilistId,
+      EntityId(metaId),
+      explicitTmdbId: TmdbStringId.fromNullable(tmdbId),
+      explicitMalId: MalStringId.fromNullable(malId),
+      explicitAnilistId: AnilistStringId.fromNullable(anilistId),
     );
   }
 }

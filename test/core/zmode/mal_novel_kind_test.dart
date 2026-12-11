@@ -10,8 +10,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/models/provider_info.dart';
 import 'package:hutatsu/core/zmode/mal_catalogue.dart';
 import 'package:hutatsu/core/zmode/zmode_ids.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
-Map<String, dynamic> _node(int id, String title, String mediaType) => {
+Map<String, dynamic> _node(EntityNumericId id, String title, String mediaType) => {
   'node': {
     'id': id,
     'title': title,
@@ -30,10 +31,10 @@ void main() {
         lastQuery.add(q);
         return {
           'data': [
-            _node(1, 'A Manga', 'manga'),
-            _node(2, 'A Light Novel', 'light_novel'),
-            _node(3, 'A Novel', 'novel'),
-            _node(4, 'A Manhwa', 'manhwa'),
+            _node(EntityNumericId(1), 'A Manga', 'manga'),
+            _node(EntityNumericId(2), 'A Light Novel', 'light_novel'),
+            _node(EntityNumericId(3), 'A Novel', 'novel'),
+            _node(EntityNumericId(4), 'A Manhwa', 'manhwa'),
           ],
         };
       });

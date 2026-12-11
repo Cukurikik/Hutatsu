@@ -3,12 +3,13 @@ import 'package:zangetsu_source_bridge/zangetsu_source_bridge.dart';
 
 import '../mangayomi/mangayomi_source_id.dart';
 import '../models/provider_info.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// The app-wide content mode. Anime is the default and covers the whole
 /// existing video app (anime + movie sources); manga/novel are reading modes.
 enum ContentMode { anime, manga, novel }
 
-bool sourceIdMatchesContentMode(String sourceId, ContentMode mode) {
+bool sourceIdMatchesContentMode(SourceId sourceId, ContentMode mode) {
   final mangayomiType = mangayomiContentTypeOf(sourceId);
   if (mangayomiType != null) {
     return switch (mode) {

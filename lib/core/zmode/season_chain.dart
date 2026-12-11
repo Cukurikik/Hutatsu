@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import '../anilist/anilist_api.dart';
 import '../metadata/episode_metadata_service.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// One season of a franchise, as the Relations tab draws it.
 ///
@@ -28,9 +29,9 @@ class SeasonEntry {
   /// See [SeasonChain._numbered].
   final int number;
   final String title;
-  final int? anilistId;
-  final int? malId;
-  final String? cover;
+  final AnilistId? anilistId;
+  final MalId? malId;
+  final ImageUrl? cover;
   final int? episodes;
 
   /// The title the viewer is looking at right now.
@@ -77,10 +78,10 @@ class SeasonChain {
   /// has no prequel and no sequel — which is most of them, and which the UI
   /// reads as "draw no Seasons section".
   Future<List<SeasonEntry>> of({
-    required int anilistId,
+    required AnilistId anilistId,
     required String currentTitle,
-    int? currentMalId,
-    String? currentCover,
+    MalId? currentMalId,
+    ImageUrl? currentCover,
     int? currentEpisodes,
   }) async {
     final hit = _cache[anilistId];
@@ -88,8 +89,8 @@ class SeasonChain {
 
     // Walk backwards first: the head of the chain is season 1, and numbering
     // cannot start until it is known.
-    final before = await _walk(anilistId, 'PREQUEL');
-    final after = await _walk(anilistId, 'SEQUEL');
+    final before = await _walk(EntityNumericId(anilistId), 'PREQUEL');
+    final after = await _walk(EntityNumericId(anilistId), 'SEQUEL');
     if (before.isEmpty && after.isEmpty) {
       _cache[anilistId] = const [];
       return const [];
@@ -107,7 +108,7 @@ class SeasonChain {
       ...after,
     ];
 
-    final seasons = await _numbered(ordered, anilistId);
+    final seasons = await _numbered((ordered).map((e) => (cover: e.cover, episodes: e.episodes, id: EntityNumericId(e.id), idMal: e.idMal, title: e.title)).toList(), anilistId);
     if (seasons.isEmpty) {
       _cache[anilistId] = const [];
       return const [];
@@ -135,18 +136,18 @@ class SeasonChain {
   /// back to position numbering. Mixing the two would put a real "Season 2"
   /// next to a guessed one and there would be no way to tell which was which.
   Future<List<SeasonEntry>> _numbered(
-    List<({int id, int? idMal, String title, String? cover, int? episodes})>
+    List<({EntityNumericId id, MalId? idMal, String title, ImageUrl? cover, int? episodes})>
         ordered,
-    int currentAnilistId,
+    AnilistId currentAnilistId,
   ) async {
     SeasonEntry entry(
       int n,
-      ({int id, int? idMal, String title, String? cover, int? episodes}) e,
+      ({EntityNumericId id, MalId? idMal, String title, ImageUrl? cover, int? episodes}) e,
       bool current,
     ) => SeasonEntry(
       number: n,
       title: e.title,
-      anilistId: e.id,
+      anilistId: AnilistId(e.id),
       malId: e.idMal,
       cover: e.cover,
       episodes: e.episodes,
@@ -169,7 +170,7 @@ class SeasonChain {
       );
       return [
         for (var i = 0; i < ordered.length; i++)
-          entry(i + 1, ordered[i], ordered[i].id == currentAnilistId),
+          entry(i + 1, ordered[i], ordered[i].id == EntityNumericId(currentAnilistId)),
       ];
     }
 
@@ -182,32 +183,32 @@ class SeasonChain {
       // Prefer whichever entry the viewer is actually on, so "you are here"
       // lands on the right card; otherwise the first cour, which is where a
       // season starts.
-      if (chosen == null || ordered[i].id == currentAnilistId) {
+      if (chosen == null || ordered[i].id == EntityNumericId(currentAnilistId)) {
         byNumber[n] = i;
       }
     }
     final numbers = byNumber.keys.toList()..sort();
     return [
       for (final n in numbers)
-        entry(n, ordered[byNumber[n]!], ordered[byNumber[n]!].id == currentAnilistId),
+        entry(n, ordered[byNumber[n]!], ordered[byNumber[n]!].id == EntityNumericId(currentAnilistId)),
     ];
   }
 
   /// Follows [relation] from [startId] until it runs out, loops, or hits the
   /// cap. Returns nearest-first.
-  Future<List<({int id, int? idMal, String title, String? cover, int? episodes})>>
-      _walk(int startId, String relation) async {
-    final out = <({int id, int? idMal, String title, String? cover, int? episodes})>[];
+  Future<List<({EntityNumericId id, MalId? idMal, String title, ImageUrl? cover, int? episodes})>>
+      _walk(EntityNumericId startId, String relation) async {
+    final out = <({EntityNumericId id, MalId? idMal, String title, ImageUrl? cover, int? episodes})>[];
     // A franchise CAN link back on itself (a sequel whose prequel is a
     // different entry than the one you came from). Without this the walk
     // would loop until the cap every time.
     final seen = <int>{startId};
     var id = startId;
     while (out.length < maxSeasons) {
-      final List<({String relation, int id, int? idMal, String? format,
-          String title, String? cover, int? episodes})> neighbours;
+      final List<({String relation, EntityNumericId id, MalId? idMal, String? format,
+          String title, ImageUrl? cover, int? episodes})> neighbours;
       try {
-        neighbours = await _api.seasonNeighbours(id);
+        neighbours = await _api.seasonNeighbours(AnilistId(id));
       } catch (e) {
         ErrorReporting.debug('walk $relation stopped at $id: $e', context: 'seasons');
         break;

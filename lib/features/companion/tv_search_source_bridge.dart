@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 
 import 'apple_companion.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Lets the phone remote see and change what the TV Search page searches
 /// on: a metadata provider, Stremio, or a source.
@@ -19,9 +20,9 @@ class TvSearchSourceBridge {
 
   Object? _owner;
   Map<String, dynamic>? Function()? _snapshot;
-  void Function(String id)? _onSwitch;
-  void Function(String key, String id)? _onFilter;
-  void Function(Set<String> ids)? _onSources;
+  void Function(EntityId id)? _onSwitch;
+  void Function(String key, EntityId id)? _onFilter;
+  void Function(Set<EntityId> ids)? _onSources;
   StreamSubscription<Object?>? _sub;
   String? _lastPush;
   bool _pushedOnce = false;
@@ -38,9 +39,9 @@ class TvSearchSourceBridge {
   void attach(
     Object owner, {
     required Map<String, dynamic>? Function() snapshot,
-    required void Function(String id) onSwitch,
-    void Function(String key, String id)? onFilter,
-    void Function(Set<String> ids)? onSources,
+    required void Function(EntityId id) onSwitch,
+    void Function(String key, EntityId id)? onFilter,
+    void Function(Set<EntityId> ids)? onSources,
     required Stream<Object?> changes,
   }) {
     final same = identical(_owner, owner);
@@ -97,7 +98,7 @@ class TvSearchSourceBridge {
         !offered.any((s) => s is Map && s['id'] == id)) {
       throw StateError('That source is not available on the TV.');
     }
-    onSwitch(id);
+    onSwitch(EntityId(id));
     final name = offered.firstWhere((s) => s is Map && s['id'] == id)['name'];
     return {
       'ok': true,
@@ -121,7 +122,7 @@ class TvSearchSourceBridge {
     if (key is! String || (key != 'clear' && value is! String)) {
       throw StateError('That filter is not available on the TV.');
     }
-    onFilter(key, value is String ? value : '');
+    onFilter(key, EntityId(value is String ? value : ''));
     final after = snapshot();
     _push();
     return {'ok': true, 'searchSource': ?after};
@@ -149,7 +150,7 @@ class TvSearchSourceBridge {
     if (ids == null || ids.isEmpty) {
       throw StateError('Turn on at least one source.');
     }
-    onSources(ids);
+    onSources((ids).map(EntityId.new).toSet());
     return {'ok': true, 'searchSource': ?snapshot()};
   }
 

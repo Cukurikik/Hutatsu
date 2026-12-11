@@ -13,6 +13,7 @@ import '../../core/ui/source_icon_tile.dart';
 import '../../core/ui/source_switcher.dart';
 import '../../core/ui/states.dart';
 import '../../l10n/l10n.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Restricts [BrowseSourcesList] to one kind-tab's buckets. Streaming = anime
 /// + movies combined (they're one playback pool — see `ContentModeX.
@@ -21,7 +22,7 @@ import '../../l10n/l10n.dart';
 enum SourceListKind { streaming, manga, novel }
 
 /// One source row as the buckets describe it.
-typedef SourceRow = ({String id, String label, String? repo, String? icon});
+typedef SourceRow = ({EntityId id, String label, String? repo, String? icon});
 
 /// Move pinned sources into a single group at the top, in pin order.
 ///
@@ -34,7 +35,7 @@ typedef SourceRow = ({String id, String label, String? repo, String? icon});
 /// Pure so the ordering can be tested without Hive or a widget tree.
 List<(String, List<SourceRow>)> groupWithPinned(
   List<(String, List<SourceRow>)> groups,
-  List<String> pinnedIds,
+  List<EntityId> pinnedIds,
   String pinnedLabel,
 ) {
   final visible = [for (final g in groups) ...g.$2];
@@ -89,7 +90,7 @@ class BrowseSourcesList extends StatelessWidget {
     this.onExploreSources,
   });
 
-  final void Function(String sourceId, String name) onBrowse;
+  final void Function(SourceId sourceId, String name) onBrowse;
 
   /// Filters the rows by source name (label, and repo tag when present) —
   /// case-insensitive substring, empty = show everything. This narrows which
@@ -132,14 +133,14 @@ class BrowseSourcesList extends StatelessWidget {
       // change it too — rebuild rather than hand back a list that lies until
       // you leave the screen.
       valueListenable: PinnedSources.notifier,
-      builder: (context, pinnedIds, _) => _build(context, pinnedIds),
+      builder: (context, pinnedIds, _) => _build(context, (pinnedIds).map(EntityId.new).toList()),
     ),
   );
 
-  Widget _build(BuildContext context, List<String> pinnedIds) {
+  Widget _build(BuildContext context, List<EntityId> pinnedIds) {
     final b = categorizedSources();
     final q = query.trim().toLowerCase();
-    bool matches(({String id, String label, String? repo, String? icon}) s) =>
+    bool matches(({EntityId id, String label, String? repo, String? icon}) s) =>
         q.isEmpty ||
         s.label.toLowerCase().contains(q) ||
         (s.repo?.toLowerCase().contains(q) ?? false);
@@ -151,7 +152,7 @@ class BrowseSourcesList extends StatelessWidget {
     // One list per tab, not one per manifest type. Streaming used to split
     // into ANIME and MOVIES & SERIES, which put the same source two headers
     // apart depending on what it declares and made the A-Z rail meaningless.
-    final all = <({String id, String label, String? repo, String? icon})>[
+    final all = <({EntityId id, String label, String? repo, String? icon})>[
       if (showStreaming) ...b.anime.where(matches),
       if (showStreaming) ...b.movies.where(matches),
       if (showManga) ...b.manga.where(matches),
@@ -267,7 +268,7 @@ class _SourceListView extends StatefulWidget {
   /// pinned block, which is in pin order and so has no place in an A-Z rail.
   final int alphaStart;
   final Set<String> pinnedSet;
-  final void Function(String sourceId, String name) onBrowse;
+  final void Function(SourceId sourceId, String name) onBrowse;
 
   @override
   State<_SourceListView> createState() => _SourceListViewState();
@@ -514,7 +515,7 @@ class _SourceListViewState extends State<_SourceListView> {
         Icon(Icons.chevron_right_rounded, color: AppColors.textTertiary),
       ],
     ),
-    onTap: () => widget.onBrowse(s.id, s.label),
+    onTap: () => widget.onBrowse(SourceId(s.id), s.label),
     // Same gesture as the switcher, so there is one thing to learn.
     onLongPress: () => PinnedSources.toggle(s.id),
   );

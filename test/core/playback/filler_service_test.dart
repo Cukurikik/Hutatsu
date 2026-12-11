@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/playback/filler_service.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 void main() {
   test(
@@ -31,11 +32,11 @@ void main() {
       );
       final service = FillerService.withClient(dio);
 
-      final first = service.fillerEpisodes(1735);
-      expect(service.fillerEpisodes(1735), same(first));
+      final first = service.fillerEpisodes(MalId(1735));
+      expect(service.fillerEpisodes(MalId(1735)), same(first));
       expect(await first, {57, 271});
-      expect(service.peekCache(1735), {57, 271});
-      expect(await service.fillerEpisodes(1735), {57, 271});
+      expect(service.peekCache(MalId(1735)), {57, 271});
+      expect(await service.fillerEpisodes(MalId(1735)), {57, 271});
       expect(requests.map((request) => request.queryParameters['page']), [
         1,
         2,
@@ -75,9 +76,9 @@ void main() {
     );
     final service = FillerService.withClient(dio);
 
-    expect(await service.fillerEpisodes(20), isEmpty);
-    expect(service.peekCache(20), isNull);
-    expect(await service.fillerEpisodes(20), {97});
+    expect(await service.fillerEpisodes(MalId(20)), isEmpty);
+    expect(service.peekCache(MalId(20)), isNull);
+    expect(await service.fillerEpisodes(MalId(20)), {97});
     expect(requests, 2);
   });
 }

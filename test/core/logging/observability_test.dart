@@ -16,6 +16,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
 import 'package:hutatsu/core/logging/observability.dart';
 import 'package:hutatsu/core/repository/source_repository.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 class _Notes {
   final List<String> notes = [];
@@ -159,23 +160,23 @@ void main() {
         'mg:SECRET': 'Mangayomi',
       };
       samples.forEach((id, tag) {
-        expect(Observability.ecosystemTagFor(id), tag);
-        expect(SourceRepository.ecosystemTag(id), tag);
+        expect(Observability.ecosystemTagFor(SourceId(id)), tag);
+        expect(SourceRepository.ecosystemTag(EntityId(id)), tag);
       });
       // The two cases ecosystemTag leaves unmarked get static names here.
-      expect(SourceRepository.ecosystemTag('stremio'), isNull);
-      expect(Observability.ecosystemTagFor('stremio'), 'Stremio');
-      expect(SourceRepository.ecosystemTag('allanime'), isNull);
-      expect(Observability.ecosystemTagFor('allanime'), 'own');
+      expect(SourceRepository.ecosystemTag(EntityId('stremio')), isNull);
+      expect(Observability.ecosystemTagFor(SourceId('stremio')), 'Stremio');
+      expect(SourceRepository.ecosystemTag(EntityId('allanime')), isNull);
+      expect(Observability.ecosystemTagFor(SourceId('allanime')), 'own');
       // Documented fallback, semantics unchanged: empty/unknown/future
       // ids also tag as `own` (only the tag is ever emitted).
-      expect(Observability.ecosystemTagFor(''), 'own');
-      expect(Observability.ecosystemTagFor('future:SECRET'), 'own');
-      expect(Observability.ecosystemTagFor('unknown'), 'own');
+      expect(Observability.ecosystemTagFor(SourceId('')), 'own');
+      expect(Observability.ecosystemTagFor(SourceId('future:SECRET')), 'own');
+      expect(Observability.ecosystemTagFor(SourceId('unknown')), 'own');
     });
 
     test('ecosystemForSource emits only the tag', () {
-      Observability.ecosystemForSource('ani:SECRET-ID');
+      Observability.ecosystemForSource(SourceId('ani:SECRET-ID'));
       expect(sink.keys, [('ecosystem', 'Ani')]);
       expect(sink.notes, ['ecosystem=Ani']);
       expect(sink.notes.join(), isNot(contains('SECRET')));

@@ -33,10 +33,10 @@ class _TvDetailBackdrop extends StatefulWidget {
   final MediaItem item;
 
   /// The source's own wide art, or null.
-  final String? banner;
+  final ImageUrl? banner;
 
   /// The poster, used blurred when there is no wide art at all.
-  final String cover;
+  final ImageUrl cover;
 
   /// HTTP headers the source's images need.
   final Map<String, String>? headers;
@@ -59,11 +59,11 @@ class _TvDetailBackdropState extends State<_TvDetailBackdrop> {
   String? _tmdbArt;
 
   /// The art being shown now, and whether it is the blurred cover.
-  ({String url, bool blurred})? _art;
+  ({WebUrl url, bool blurred})? _art;
 
   /// The art shown before [_art], kept underneath until [_art] has faded in
   /// so a swap never dips to an empty screen.
-  ({String url, bool blurred})? _under;
+  ({WebUrl url, bool blurred})? _under;
 
   @override
   void initState() {
@@ -84,17 +84,17 @@ class _TvDetailBackdropState extends State<_TvDetailBackdrop> {
     final blurred = wide == null || wide.isEmpty;
     // Asked from TMDB at the size the screen needs, not the 4K original.
     final url = tvArtUrl(
-      blurred ? widget.cover : wide,
+      WebUrl(blurred ? widget.cover : wide),
       blurred ? 100 : size.width * dpr,
     );
     final bg = AppColors.bg;
-    if (url.isNotEmpty && url != _art?.url) {
+    if (url.isNotEmpty && url != ImageUrl.fromNullable(_art?.url)) {
       _under = _art;
-      _art = (url: url, blurred: blurred);
+      _art = (url: WebUrl(url), blurred: blurred);
     }
     final art = _art;
     final under = _under;
-    ImageProvider provider(({String url, bool blurred}) a) => ResizeImage(
+    ImageProvider provider(({WebUrl url, bool blurred}) a) => ResizeImage(
       CachedNetworkImageProvider(
         a.url,
         headers: widget.headers,
@@ -257,18 +257,18 @@ class _TvDetailTitle extends StatefulWidget {
 
 /// Looks the logo up once, from the cache first.
 class _TvDetailTitleState extends State<_TvDetailTitle> {
-  String? _logo;
+  ImageUrl? _logo;
 
   @override
   void initState() {
     super.initState();
     if (!sl.isRegistered<TitleLogoService>()) return;
     final logos = sl<TitleLogoService>();
-    _logo = logos.cachedLogoFor(widget.item);
+    _logo = ImageUrl.fromNullable(logos.cachedLogoFor(widget.item));
     if (_logo != null) return;
     logos.logoFor(widget.item).then((url) {
       if (mounted && url != null && url.isNotEmpty) {
-        setState(() => _logo = url);
+        setState(() => _logo = ImageUrl(url));
       }
     }, onError: (_) {});
   }
@@ -613,7 +613,7 @@ class _TvDetailEpisodeCard extends StatelessWidget {
   final String title;
 
   /// The episode still, or the show's cover when there is none.
-  final String thumbUrl;
+  final ImageUrl thumbUrl;
   final Map<String, String>? headers;
   final bool filler;
   final bool watched;

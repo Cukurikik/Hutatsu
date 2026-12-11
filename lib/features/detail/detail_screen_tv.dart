@@ -36,7 +36,7 @@ class _DetailScreenTvState extends State<DetailScreenTv> {
   // mirrors phone [_DetailViewState._fillerEps].
   Set<int> _fillerEps = const {};
   int? _fillerForMal;
-  void _ensureFiller(int? malId) {
+  void _ensureFiller(MalId? malId) {
     if (malId == _fillerForMal) return;
     _fillerForMal = malId;
     _fillerEps = malId == null
@@ -270,13 +270,13 @@ class _DetailScreenTvState extends State<DetailScreenTv> {
   /// The MAL id [_history] was looked up for, and whether it must be read
   /// again (a play just ended). Reading the history walks every row, so it
   /// is done once, not on every rebuild.
-  int? _historyMalId;
+  MalId? _historyMalId;
   bool _historyStale = true;
 
   /// Reads the newest history entry for this show into [_history]: this
   /// entry first, else the same MAL id. Titles are not trusted: a remake or
   /// a live-action version shares the name but not the episodes.
-  void _loadHistory(int? malId) {
+  void _loadHistory(MalId? malId) {
     if (!_historyStale && malId == _historyMalId) return;
     _historyStale = false;
     _historyMalId = malId;
@@ -287,9 +287,9 @@ class _DetailScreenTvState extends State<DetailScreenTv> {
     for (final h in sl<WatchHistory>().all()) {
       final sameEntry =
           h.sourceId == item.sourceId &&
-          (h.showId == item.url ||
-              h.showId == item.id ||
-              h.showUrl == item.url);
+          (h.showId == SourceId(item.url) ||
+              h.showId == SourceId(item.id) ||
+              h.showUrl == SourceId(item.url));
       if (sameEntry || (malId != null && h.malId == malId)) {
         _history = h;
         _historySameEntry = sameEntry;
@@ -306,7 +306,7 @@ class _DetailScreenTvState extends State<DetailScreenTv> {
   /// truth there (unmarking episodes must reset the page).
   int? _historyEpisode(List<Episode> eps, HistoryEntry h) {
     if (h.sourceId == widget.item.sourceId) {
-      final i = eps.indexWhere((e) => e.id == h.episodeId);
+      final i = eps.indexWhere((e) => e.id == EntityId(h.episodeId));
       if (i >= 0) return _historySameEntry ? null : i;
     }
     final n = h.episodeNumber;
@@ -335,14 +335,14 @@ class _DetailScreenTvState extends State<DetailScreenTv> {
     final fromHistory = _historyResumeIndex(eps);
     int? highestMarked;
     for (int j = 0; j < eps.length; j++) {
-      final mark = store.get(widget.item.sourceId, widget.item.url, eps[j].id);
+      final mark = store.get(widget.item.sourceId, ShowId(widget.item.url), EpisodeId(eps[j].id));
       if (mark != null) highestMarked = j;
     }
     if (highestMarked == null) return fromHistory ?? 0;
     final mark = store.get(
       widget.item.sourceId,
-      widget.item.url,
-      eps[highestMarked].id,
+      ShowId(widget.item.url),
+      EpisodeId(eps[highestMarked].id),
     )!;
     var local = highestMarked;
     if (mark.finished && highestMarked + 1 < eps.length) {
@@ -358,7 +358,7 @@ class _DetailScreenTvState extends State<DetailScreenTv> {
   bool _hasResumePoint(List<Episode> eps) {
     final store = sl<ResumeStore>();
     return eps.any(
-          (e) => store.get(widget.item.sourceId, widget.item.url, e.id) != null,
+          (e) => store.get(widget.item.sourceId, ShowId(widget.item.url), EpisodeId(e.id)) != null,
         ) ||
         _historyResumeIndex(eps) != null;
   }
@@ -396,7 +396,7 @@ class _DetailScreenTvState extends State<DetailScreenTv> {
     }
     final ref = StremioRef.parse(episodes[index].url);
     final manager = sl<StremioManager>();
-    final revision = manager.byId(ref.installationId)?.revision;
+    final revision = manager.byId(EntityId(ref.installationId))?.revision;
     if (!manager.canOpen(ref)) {
       showAppToast(context, 'This addon is no longer installed');
       return null;
@@ -445,9 +445,9 @@ class _DetailScreenTvState extends State<DetailScreenTv> {
       final ep = episodes[index];
       final dl = await sl<DownloadManager>().finishedForEpisode(
         sourceId: widget.item.sourceId,
-        showId: widget.item.id,
-        episodeId: ep.id,
-        episodeUrl: ep.url,
+        showId: ShowId(widget.item.id),
+        episodeId: EpisodeId(ep.id),
+        episodeUrl: EpisodeUrl(ep.url),
         malId: detail.malId ?? widget.item.malId,
         episodeNumber: ep.number,
       );
@@ -486,7 +486,7 @@ class _DetailScreenTvState extends State<DetailScreenTv> {
     ];
     final availableCategories = available.isEmpty ? [category] : available;
     final preferred =
-        sl<TitlePrefsStore>().category(widget.item.sourceId, widget.item.url) ??
+        sl<TitlePrefsStore>().category(widget.item.sourceId, ShowUrl(widget.item.url)) ??
         sl<PlaybackPrefs>().defaultCategory;
     final launchCategory =
         !showSubDubFor(detail) && availableCategories.contains(preferred)
@@ -499,7 +499,7 @@ class _DetailScreenTvState extends State<DetailScreenTv> {
         return Future.value([picked]);
       }
       return sl<CatalogueRepository>().sources(
-        u,
+        EpisodeUrl(u),
         sourceId: widget.item.sourceId,
         fast: true,
       );
@@ -517,7 +517,7 @@ class _DetailScreenTvState extends State<DetailScreenTv> {
             url,
             sourceId: widget.item.sourceId,
           )).sources,
-      showUrl: widget.item.url,
+      showUrl: ShowUrl(widget.item.url),
       showTitle: detail.title,
       cover: detail.cover ?? widget.item.cover,
       coverHeaders: detail.coverHeaders ?? widget.item.coverHeaders,
@@ -554,7 +554,7 @@ class _DetailScreenTvState extends State<DetailScreenTv> {
         h.sourceId == widget.item.sourceId &&
         index >= 0 &&
         index < episodes.length &&
-        episodes[index].id == h.episodeId;
+        episodes[index].id == EntityId(h.episodeId);
     return own || _historyEpisode(episodes, h) == index ? h.position : null;
   }
 
@@ -591,7 +591,7 @@ class _DetailScreenTvState extends State<DetailScreenTv> {
     if (!hub.anyConnected) return;
     final isAnime = detail.type == ProviderType.anime;
     final pins = sl<TrackerBindingStore>().get(
-      TrackerBindingStore.keyOf(widget.item.sourceId, widget.item.url),
+      TrackerBindingStore.keyOf(widget.item.sourceId, ShowUrl(widget.item.url)),
     );
     hub
         .fetchEntry(
@@ -638,7 +638,7 @@ class _DetailScreenTvState extends State<DetailScreenTv> {
       imdbId: detail.imdbId ?? widget.item.imdbId,
       bindingKey: TrackerBindingStore.keyOf(
         widget.item.sourceId,
-        widget.item.url,
+        ShowUrl(widget.item.url),
       ),
     );
     if (applied != null && mounted && applied > (_trackerProgress ?? 0)) {
@@ -659,7 +659,7 @@ class _DetailScreenTvState extends State<DetailScreenTv> {
   }) async {
     if (!await ensureTvPlaybackSourcesOrPrompt(
       context,
-      showUrl: widget.item.url,
+      showUrl: ShowUrl(widget.item.url),
     )) {
       return;
     }
@@ -697,10 +697,10 @@ class _DetailScreenTvState extends State<DetailScreenTv> {
             initialSeason: initialSeason,
             initialCategory: category,
             availableCategories: availableCategories,
-            coverUrl: detail.cover ?? widget.item.cover ?? '',
+            coverUrl: ImageUrl(detail.cover ?? widget.item.cover ?? ''),
             coverHeaders: detail.coverHeaders ?? widget.item.coverHeaders,
             resolve: (ep) => sl<CatalogueRepository>().sources(
-              ep.url,
+              EpisodeUrl(ep.url),
               sourceId: widget.item.sourceId,
             ),
             resolveEpisodes: _episodesByCategory,
@@ -747,7 +747,7 @@ class _DetailScreenTvState extends State<DetailScreenTv> {
         ],
         resolveEpisodes: _episodesByCategory,
         resolve: (episode) => sl<CatalogueRepository>().sources(
-          episode.url,
+          EpisodeUrl(episode.url),
           sourceId: item.sourceId,
         ),
       ),
@@ -756,11 +756,11 @@ class _DetailScreenTvState extends State<DetailScreenTv> {
     unawaited(
       sl<DownloadManager>().enqueueSource(
         sourceId: item.sourceId,
-        showId: item.id,
+        showId: ShowId(item.id),
         showTitle: detail.title,
         cover: detail.cover ?? item.cover,
         coverHeaders: detail.coverHeaders ?? item.coverHeaders,
-        showUrl: item.url,
+        showUrl: ShowUrl(item.url),
         category: res.category,
         episode: res.episode,
         source: res.chosen,
@@ -783,11 +783,11 @@ class _DetailScreenTvState extends State<DetailScreenTv> {
     unawaited(
       sl<DownloadManager>().enqueueEpisodes(
         sourceId: item.sourceId,
-        showId: item.id,
+        showId: ShowId(item.id),
         showTitle: detail.title,
         cover: detail.cover ?? item.cover,
         coverHeaders: detail.coverHeaders ?? item.coverHeaders,
-        showUrl: item.url,
+        showUrl: ShowUrl(item.url),
         category: category,
         quality: quality,
         episodes: episodes,
@@ -855,7 +855,7 @@ class _DetailScreenTvState extends State<DetailScreenTv> {
                   key: _backdropKey,
                   item: item,
                   banner: item.banner,
-                  cover: item.cover ?? '',
+                  cover: ImageUrl(item.cover ?? ''),
                   headers: item.coverHeaders,
                   scroll: _page,
                 ),
@@ -1223,9 +1223,9 @@ class _DetailScreenTvState extends State<DetailScreenTv> {
           currentSeason: currentSeason,
           onSelectSeason: context.read<DetailCubit>().selectSeason,
           sourceId: item.sourceId,
-          showId: item.id,
-          showUrl: item.url,
-          coverUrl: coverUrl,
+          showId: ShowId(item.id),
+          showUrl: ShowUrl(item.url),
+          coverUrl: ImageUrl(coverUrl),
           coverHeaders: coverHeaders,
           hasAnyMark: hasAnyMark,
           resumeIndex: _resumeIndex,
@@ -1246,7 +1246,7 @@ class _DetailScreenTvState extends State<DetailScreenTv> {
             onOpen: (ref) => Navigator.of(context).pushNamed<void>(AppRoutes.person, arguments: PersonRouteArgs(person: ref, sourceId: item.sourceId, tvBackdrop: _TvDetailBackdrop(
                   item: item,
                   banner: detail.banner ?? item.banner,
-                  cover: coverUrl,
+                  cover: ImageUrl(coverUrl),
                   headers: coverHeaders,
                   // The person page dims the art evenly over the whole
                   // screen instead.
@@ -1273,7 +1273,7 @@ class _DetailScreenTvState extends State<DetailScreenTv> {
               key: _backdropKey,
               item: item,
               banner: detail.banner ?? item.banner,
-              cover: coverUrl,
+              cover: ImageUrl(coverUrl),
               headers: coverHeaders,
               scroll: _page,
             ),
@@ -1452,10 +1452,10 @@ class _TvEpisodeList extends StatefulWidget {
   final Set<int> seasonSet;
   final int currentSeason;
   final ValueChanged<int> onSelectSeason;
-  final String sourceId;
-  final String showId;
-  final String showUrl;
-  final String coverUrl;
+  final SourceId sourceId;
+  final ShowId showId;
+  final ShowUrl showUrl;
+  final ImageUrl coverUrl;
   final Map<String, String>? coverHeaders;
   final bool hasAnyMark;
   final int Function(List<Episode>) resumeIndex;
@@ -1492,7 +1492,7 @@ class _TvEpisodeListState extends State<_TvEpisodeList> {
   String? _cardsFor;
 
   /// The card row's controller for [id], starting at [offset] when new.
-  ScrollController _cardsController(String id, double offset) {
+  ScrollController _cardsController(EntityId id, double offset) {
     if (_cardsFor == id && _cards != null) return _cards!;
     final old = _cards;
     // The row it drove is replaced in this same build; free it afterwards.
@@ -1569,7 +1569,7 @@ class _TvEpisodeListState extends State<_TvEpisodeList> {
     final resumeAt = widget.hasAnyMark ? widget.resumeIndex(eps) : -1;
     final resumeCard = visible.indexWhere((e) => eps.indexOf(e) == resumeAt);
     final cards = _cardsController(
-      '${widget.currentSeason}|$rangeIndex|${widget.query}',
+      EntityId('${widget.currentSeason}|$rangeIndex|${widget.query}'),
       resumeCard <= 0 ? 0 : resumeCard * (_kTvEpisodeCardWidth + 14),
     );
 
@@ -1621,7 +1621,7 @@ class _TvEpisodeListState extends State<_TvEpisodeList> {
           itemBuilder: (context, i) {
             final ep = visible[i];
             final fullIndex = eps.indexOf(ep);
-            final mark = store.get(widget.sourceId, widget.showUrl, ep.id);
+            final mark = store.get(widget.sourceId, ShowId(widget.showUrl), EpisodeId(ep.id));
             final inProgress =
                 mark != null && !mark.finished && mark.duration > Duration.zero;
             final watched =

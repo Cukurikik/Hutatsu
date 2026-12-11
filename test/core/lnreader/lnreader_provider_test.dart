@@ -7,6 +7,7 @@ import 'package:hutatsu/core/lnreader/lnreader_manager.dart';
 import 'package:hutatsu/core/lnreader/lnreader_provider.dart';
 import 'package:hutatsu/core/models/media_detail.dart';
 import 'package:hutatsu/core/models/provider_info.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 const _fakePlugin = '''
 module.exports.default = {
@@ -19,13 +20,13 @@ module.exports.default = {
 ''';
 
 const _meta = LnReaderPluginMeta(
-  id: 'fake',
+  id: EntityId('fake'),
   name: 'Fake',
   site: 'https://fake.test/',
   lang: 'en',
   version: '1.0.0',
-  url: 'https://cdn.test/fake.js',
-  iconUrl: 'https://cdn.test/fake.png',
+  url: WebUrl('https://cdn.test/fake.js'),
+  iconUrl: ImageUrl('https://cdn.test/fake.png'),
 );
 
 void main() {
@@ -56,7 +57,7 @@ void main() {
 
     // Same construction path SourceRepository will use: manager.get() —
     // built from stored meta alone, no runtime touched yet.
-    provider = manager.get('lnr:fake')!;
+    provider = manager.get(SourceId('lnr:fake'))!;
   });
 
   tearDown(() async {
@@ -112,7 +113,7 @@ void main() {
   test('getDetail() lazily builds the runtime and maps parseNovel into a MediaDetail with chapters', () async {
     expect(manager.runtimeBuilt, isFalse);
 
-    final detail = await provider.getDetail('/n1');
+    final detail = await provider.getDetail(WebUrl('/n1'));
 
     expect(manager.runtimeBuilt, isTrue);
     expect(detail.title, 'N1');
@@ -129,7 +130,7 @@ void main() {
   });
 
   test('getEpisodes() returns the same chapters as getDetail', () async {
-    final episodes = await provider.getEpisodes('/n1');
+    final episodes = await provider.getEpisodes(WebUrl('/n1'));
     expect(episodes, hasLength(2));
     expect(episodes[0].url, '/n1/1');
     expect(episodes[0].number, 1.0);
@@ -140,7 +141,7 @@ void main() {
   test('getText() lazily builds the runtime and maps parseChapter into ChapterText', () async {
     expect(manager.runtimeBuilt, isFalse);
 
-    final text = await provider.getText('/n1/1');
+    final text = await provider.getText(ChapterUrl('/n1/1'));
 
     expect(manager.runtimeBuilt, isTrue);
     expect(text.html, '<p>chapter body</p>');
@@ -162,12 +163,12 @@ void main() {
   });
 
   test('getVideoSources() is always empty and never touches the runtime', () async {
-    expect(await provider.getVideoSources('/n1/1'), isEmpty);
+    expect(await provider.getVideoSources(EpisodeUrl('/n1/1')), isEmpty);
     expect(manager.runtimeBuilt, isFalse);
   });
 
   test('getPages() throws — novels are text, not images — without touching the runtime', () {
-    expect(() => provider.getPages('/n1/1'), throwsUnsupportedError);
+    expect(() => provider.getPages(ChapterUrl('/n1/1')), throwsUnsupportedError);
     expect(manager.runtimeBuilt, isFalse);
   });
 }

@@ -8,6 +8,7 @@ import '../../core/profiles/profile_scope.dart';
 import '../../core/tracker/tracker.dart';
 import '../../core/tracker/tracker_hub.dart';
 import 'cubit/my_list_cubit.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 List<ContentMode> libraryKindsForTracker(Tracker? tracker) => [
   for (final mode in ContentMode.values)
@@ -101,7 +102,7 @@ class LibraryCategoryCounts {
     });
   }
 
-  int total(String categoryId) {
+  int total(CategoryId categoryId) {
     _syncScope();
     return _totals.putIfAbsent(categoryId, () => store.countIn(categoryId));
   }
@@ -125,7 +126,7 @@ class LibraryTabPrefs {
   static Box? get _box =>
       Hive.isBoxOpen('ui_prefs') ? Hive.box('ui_prefs') : null;
 
-  static List<String> order({String profileId = kDefaultProfileId}) {
+  static List<String> order({ProfileId profileId = kDefaultProfileId}) {
     final ownOrder = _box?.get(profileScopedKey(profileId, _key)) as List?;
     final saved = (ownOrder ?? (_box?.get(_key) as List?) ?? const [])
         .whereType<String>()
@@ -141,8 +142,8 @@ class LibraryTabPrefs {
 
   /// Replaces the visible slots while preserving tabs hidden in another mode.
   static Future<void> save(
-    List<String> ids, {
-    String profileId = kDefaultProfileId,
+    List<EntityId> ids, {
+    ProfileId profileId = kDefaultProfileId,
   }) async {
     final visible = ids.toSet();
     var index = 0;
@@ -159,7 +160,7 @@ class LibraryTabPrefs {
 List<T> orderLibraryTabs<T>(
   List<T> tabs,
   String Function(T) idOf, {
-  String profileId = kDefaultProfileId,
+  ProfileId profileId = kDefaultProfileId,
 }) {
   final order = LibraryTabPrefs.order(profileId: profileId);
   final head = tabs.where((t) => order.contains(idOf(t))).toList()

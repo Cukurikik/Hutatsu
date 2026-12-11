@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:hive/hive.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// One selectable Home banner.
 class BannerStyleOption {
@@ -10,7 +11,7 @@ class BannerStyleOption {
   });
 
   /// Persisted — never rename. Matches [BannerStyle.options].
-  final String id;
+  final EntityId id;
   final String label;
 
   /// One line under the card in the picker.
@@ -29,23 +30,23 @@ class BannerStyle {
   static const String boxName = 'app_prefs';
   static const String _key = 'homeBannerStyle';
 
-  static const String defaultId = edgeId;
-  static const String panelsId = 'panels';
-  static const String edgeId = 'edge';
+  static const EntityId defaultId = EntityId(edgeId);
+  static const EntityId panelsId = EntityId('panels');
+  static const EdgeId edgeId = EdgeId('edge');
 
   /// [defaultId] first, so the picker leads with what a fresh install wears.
   static const List<BannerStyleOption> options = [
-    BannerStyleOption(id: edgeId, label: 'Edge', blurb: 'Full-width artwork'),
-    BannerStyleOption(id: 'card', label: 'Card', blurb: 'Inset artwork card'),
+    BannerStyleOption(id: EntityId(edgeId), label: 'Edge', blurb: 'Full-width artwork'),
+    BannerStyleOption(id: EntityId('card'), label: 'Card', blurb: 'Inset artwork card'),
     BannerStyleOption(id: panelsId, label: 'Panels', blurb: 'A manga spread'),
   ];
 
   /// Falls back to [defaultId] for anything unknown, so a build that drops an
   /// option can't leave Home with no banner to draw.
-  static String get selectedId {
+  static EntityId get selectedId {
     if (!Hive.isBoxOpen(boxName)) return defaultId;
     final v = Hive.box(boxName).get(_key);
-    if (v is String && options.any((o) => o.id == v)) return v;
+    if (v is String && options.any((o) => o.id == v)) return EntityId(v);
     return defaultId;
   }
 
@@ -62,7 +63,7 @@ class BannerStyle {
     selectedId,
   );
 
-  static Future<void> select(String id) async {
+  static Future<void> select(EntityId id) async {
     if (!options.any((o) => o.id == id)) return;
     if (!Hive.isBoxOpen(boxName)) return;
     await Hive.box(boxName).put(_key, id);

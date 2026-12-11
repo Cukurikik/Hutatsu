@@ -32,6 +32,7 @@ import 'package:hutatsu/core/tracker/tracker_hub.dart';
 import 'package:hutatsu/features/reader/reader_chrome.dart';
 import 'package:hutatsu/features/reader/novel_reader_screen.dart';
 import 'package:hutatsu/features/tts/system_tts.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// A fake reading-capable source that hands back canned text per chapter
 /// URL — mirrors `_FakeReadingProvider` in reading_leaf_routing_test.dart,
@@ -40,7 +41,7 @@ class _FakeReadingProvider implements BaseProvider, ReadingProvider {
   _FakeReadingProvider(this.sourceId, this.textByUrl, {this.folderByUrl});
 
   @override
-  final String sourceId;
+  final SourceId sourceId;
   final Map<String, String> textByUrl;
 
   /// Stands in for a real downloaded chapter's on-disk folder, without any
@@ -74,25 +75,25 @@ class _FakeReadingProvider implements BaseProvider, ReadingProvider {
   }) => throw UnimplementedError();
 
   @override
-  Future<MediaDetail> getDetail(String url, {String category = 'sub'}) =>
+  Future<MediaDetail> getDetail(WebUrl url, {String category = 'sub'}) =>
       throw UnimplementedError();
 
   @override
-  Future<List<Episode>> getEpisodes(String url, {String category = 'sub'}) =>
+  Future<List<Episode>> getEpisodes(WebUrl url, {String category = 'sub'}) =>
       throw UnimplementedError();
 
   @override
   Future<List<VideoSource>> getVideoSources(
-    String episodeUrl, {
+    EpisodeUrl episodeUrl, {
     bool fast = false,
   }) => throw UnimplementedError();
 
   @override
-  Future<List<PageImage>> getPages(String chapterUrl) =>
+  Future<List<PageImage>> getPages(ChapterUrl chapterUrl) =>
       throw UnimplementedError();
 
   @override
-  Future<ChapterText> getText(String chapterUrl) async => ChapterText(
+  Future<ChapterText> getText(ChapterUrl chapterUrl) async => ChapterText(
     html: '<p>${textByUrl[chapterUrl] ?? 'missing'}</p>',
     folder: folderByUrl?[chapterUrl],
   );
@@ -104,7 +105,7 @@ class _FlakyReadingProvider implements BaseProvider, ReadingProvider {
   _FlakyReadingProvider(this.sourceId, this.text);
 
   @override
-  final String sourceId;
+  final SourceId sourceId;
   final String text;
   int calls = 0;
 
@@ -133,25 +134,25 @@ class _FlakyReadingProvider implements BaseProvider, ReadingProvider {
   }) => throw UnimplementedError();
 
   @override
-  Future<MediaDetail> getDetail(String url, {String category = 'sub'}) =>
+  Future<MediaDetail> getDetail(WebUrl url, {String category = 'sub'}) =>
       throw UnimplementedError();
 
   @override
-  Future<List<Episode>> getEpisodes(String url, {String category = 'sub'}) =>
+  Future<List<Episode>> getEpisodes(WebUrl url, {String category = 'sub'}) =>
       throw UnimplementedError();
 
   @override
   Future<List<VideoSource>> getVideoSources(
-    String episodeUrl, {
+    EpisodeUrl episodeUrl, {
     bool fast = false,
   }) => throw UnimplementedError();
 
   @override
-  Future<List<PageImage>> getPages(String chapterUrl) =>
+  Future<List<PageImage>> getPages(ChapterUrl chapterUrl) =>
       throw UnimplementedError();
 
   @override
-  Future<ChapterText> getText(String chapterUrl) async {
+  Future<ChapterText> getText(ChapterUrl chapterUrl) async {
     calls++;
     if (calls == 1) throw Exception('network blip');
     return ChapterText(html: '<p>$text</p>');
@@ -174,8 +175,8 @@ class _SpyReadHistory extends ReadHistory {
   }
 }
 
-Episode chapter(String id, String url, {double? number}) =>
-    Episode(id: id, title: id, url: url, number: number);
+Episode chapter(EntityId id, WebUrl url, {double? number}) =>
+    Episode(id: EntityId(id), title: id, url: WebUrl(url), number: number);
 
 /// Records every [Tracker.scrobble] call — no network, everything else is a
 /// no-op. Mirrors media_kind_test.dart's `_FakeTracker`.
@@ -186,7 +187,7 @@ class _FakeTracker extends ChangeNotifier implements Tracker {
   int scrobbleCalls = 0;
   MediaKind? lastScrobbleKind;
   int? lastScrobbleEpisode;
-  int? lastScrobbleMalId;
+  MalId? lastScrobbleMalId;
   bool? lastScrobbleNovel;
 
   @override
@@ -196,7 +197,7 @@ class _FakeTracker extends ChangeNotifier implements Tracker {
   @override
   String? get viewerName => 'someone';
   @override
-  String? get viewerAvatar => null;
+  ImageUrl? get viewerAvatar => null;
   @override
   bool get autoSync => true;
   @override
@@ -209,21 +210,21 @@ class _FakeTracker extends ChangeNotifier implements Tracker {
 
   @override
   Future<void> markWatching({
-    int? malId,
+    MalId? malId,
     String? title,
-    int? tmdbId,
+    TmdbId? tmdbId,
     bool tmdbIsTv = false,
-    String? imdbId,
+    ImdbId? imdbId,
     MediaKind kind = MediaKind.anime,
   }) async {}
 
   @override
   Future<void> scrobble({
-    int? malId,
+    MalId? malId,
     String? title,
-    int? tmdbId,
+    TmdbId? tmdbId,
     bool tmdbIsTv = false,
-    String? imdbId,
+    ImdbId? imdbId,
     required int episode,
     int? season,
     int? seasonEpisode,
@@ -239,23 +240,23 @@ class _FakeTracker extends ChangeNotifier implements Tracker {
 
   @override
   Future<void> setStatus({
-    int? malId,
+    MalId? malId,
     String? title,
-    int? tmdbId,
+    TmdbId? tmdbId,
     bool tmdbIsTv = false,
-    String? imdbId,
+    ImdbId? imdbId,
     required WatchStatus status,
     MediaKind kind = MediaKind.anime,
   }) async {}
 
   @override
   Future<void> removeFromList({
-    int? malId,
+    MalId? malId,
     String? title,
-    int? tmdbId,
+    TmdbId? tmdbId,
     bool tmdbIsTv = false,
-    String? imdbId,
-    String? pinnedId,
+    ImdbId? imdbId,
+    EntityId? pinnedId,
     MediaKind kind = MediaKind.anime,
   }) async {}
 
@@ -264,24 +265,24 @@ class _FakeTracker extends ChangeNotifier implements Tracker {
 
   @override
   Future<TrackerEntry?> fetchEntry({
-    int? malId,
+    MalId? malId,
     String? title,
-    int? tmdbId,
+    TmdbId? tmdbId,
     bool tmdbIsTv = false,
-    String? imdbId,
-    String? pinnedId,
+    ImdbId? imdbId,
+    EntityId? pinnedId,
     MediaKind kind = MediaKind.anime,
     bool novel = false,
   }) async => null;
 
   @override
   Future<void> updateEntry({
-    int? malId,
+    MalId? malId,
     String? title,
-    int? tmdbId,
+    TmdbId? tmdbId,
     bool tmdbIsTv = false,
-    String? imdbId,
-    String? pinnedId,
+    ImdbId? imdbId,
+    EntityId? pinnedId,
     WatchStatus? status,
     double? score,
     int? progress,
@@ -423,7 +424,7 @@ void main() {
 
       ani = AniyomiManager();
       ani.register(
-        _FakeReadingProvider('ani:n', {
+        _FakeReadingProvider(SourceId('ani:n'), {
           'u1': 'chapter one text',
           'u2': 'chapter two text',
         }),
@@ -449,11 +450,11 @@ void main() {
       Future<SystemTts> Function() createTts = SystemTts.instance,
     }) => MaterialApp(
       home: NovelReaderScreen(
-        sourceId: 'ani:n',
-        showId: 'b1',
+        sourceId: SourceId('ani:n'),
+        showId: ShowId('b1'),
         showTitle: 'Book',
         cover: null,
-        chapters: [chapter('c1', 'u1'), chapter('c2', 'u2')],
+        chapters: [chapter(EntityId('c1'), WebUrl('u1')), chapter(EntityId('c2'), WebUrl('u2'))],
         startIndex: 0,
         createTts: createTts,
       ),
@@ -605,7 +606,7 @@ void main() {
         // Swap in a source that fails once then succeeds, in place of the
         // shared setUp's always-succeeding fake — replaces the 'ani:n' entry
         // on the same AniyomiManager/SourceRepository setUp already built.
-        ani.register(_FlakyReadingProvider('ani:n', 'chapter one text'));
+        ani.register(_FlakyReadingProvider(SourceId('ani:n'), 'chapter one text'));
 
         await tester.pumpWidget(harness());
         await tester.pumpAndSettle();
@@ -645,23 +646,23 @@ void main() {
       // Same reasoning as the error/retry test: replace the fake in-place on
       // the existing AniyomiManager rather than building a second
       // ProviderManager.
-      ani.register(_FakeReadingProvider('ani:n', {'u1': longText}));
+      ani.register(_FakeReadingProvider(SourceId('ani:n'), {'u1': longText}));
       // Pre-seed a saved position: 50% scrolled. Real Hive I/O awaited
       // directly (not fire-and-forget like the production code), so it
       // needs runAsync too — a plain await inside testWidgets' FakeAsync
       // zone never resolves a real dart:io completion.
       await tester.runAsync(
-        () => sl<ReadStore>().save('ani:n', 'b1', 'c1', pos: 500, total: 1000),
+        () => sl<ReadStore>().save(SourceId('ani:n'), ShowId('b1'), ChapterId('c1'), pos: 500, total: 1000),
       );
 
       await tester.pumpWidget(
         MaterialApp(
           home: NovelReaderScreen(
-            sourceId: 'ani:n',
-            showId: 'b1',
+            sourceId: SourceId('ani:n'),
+            showId: ShowId('b1'),
             showTitle: 'Book',
             cover: null,
-            chapters: [chapter('c1', 'u1')],
+            chapters: [chapter(EntityId('c1'), WebUrl('u1'))],
             startIndex: 0,
           ),
         ),
@@ -706,20 +707,20 @@ void main() {
         120,
         (i) => 'Paragraph number $i with enough words to take real space.',
       ).join('</p><p>');
-      ani.register(_FakeReadingProvider('ani:n', {'u1': longText}));
+      ani.register(_FakeReadingProvider(SourceId('ani:n'), {'u1': longText}));
       final fake = _FakeTracker();
       sl.registerSingleton<TrackerHub>(TrackerHub([fake]));
 
       await tester.pumpWidget(
         MaterialApp(
           home: NovelReaderScreen(
-            sourceId: 'ani:n',
-            showId: 'b1',
+            sourceId: SourceId('ani:n'),
+            showId: ShowId('b1'),
             showTitle: 'Book',
             cover: null,
-            chapters: [chapter('c1', 'u1', number: 3)],
+            chapters: [chapter(EntityId('c1'), WebUrl('u1'), number: 3)],
             startIndex: 0,
-            malId: 777,
+            malId: MalId(777),
           ),
         ),
       );
@@ -762,7 +763,7 @@ void main() {
         200,
         (i) => 'Paragraph number $i with enough words to take real space.',
       ).join('</p><p>');
-      ani.register(_FakeReadingProvider('ani:n', {'u1': longText}));
+      ani.register(_FakeReadingProvider(SourceId('ani:n'), {'u1': longText}));
       final fake = _FakeTracker();
       sl.registerSingleton<TrackerHub>(TrackerHub([fake]));
       await tester.runAsync(() => sl<ReaderPrefs>().setNovelPaginated(true));
@@ -770,13 +771,13 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           home: NovelReaderScreen(
-            sourceId: 'ani:n',
-            showId: 'b1',
+            sourceId: SourceId('ani:n'),
+            showId: ShowId('b1'),
             showTitle: 'Book',
             cover: null,
-            chapters: [chapter('c1', 'u1', number: 4)],
+            chapters: [chapter(EntityId('c1'), WebUrl('u1'), number: 4)],
             startIndex: 0,
-            malId: 555,
+            malId: MalId(555),
           ),
         ),
       );
@@ -819,7 +820,7 @@ void main() {
         120,
         (i) => '<p>Paragraph number $i with enough words to take space.</p>',
       ).join();
-      ani.register(_FakeReadingProvider('ani:n', {'u1': longText}));
+      ani.register(_FakeReadingProvider(SourceId('ani:n'), {'u1': longText}));
       await tester.pumpWidget(harness());
       await tester.pumpAndSettle();
       expect(find.byType(PageView), findsNothing);
@@ -864,21 +865,21 @@ void main() {
         200,
         (i) => 'Paragraph number $i with enough words to take real space.',
       ).join('</p><p>');
-      ani.register(_FakeReadingProvider('ani:n', {'u1': longText}));
+      ani.register(_FakeReadingProvider(SourceId('ani:n'), {'u1': longText}));
       await tester.runAsync(() => sl<ReaderPrefs>().setNovelPaginated(true));
       // Saved at the very end → paged mode must open on the last page.
       await tester.runAsync(
-        () => sl<ReadStore>().save('ani:n', 'b1', 'c1', pos: 1000, total: 1000),
+        () => sl<ReadStore>().save(SourceId('ani:n'), ShowId('b1'), ChapterId('c1'), pos: 1000, total: 1000),
       );
 
       await tester.pumpWidget(
         MaterialApp(
           home: NovelReaderScreen(
-            sourceId: 'ani:n',
-            showId: 'b1',
+            sourceId: SourceId('ani:n'),
+            showId: ShowId('b1'),
             showTitle: 'Book',
             cover: null,
-            chapters: [chapter('c1', 'u1')],
+            chapters: [chapter(EntityId('c1'), WebUrl('u1'))],
             startIndex: 0,
           ),
         ),
@@ -913,7 +914,7 @@ void main() {
         // handed straight to HtmlWidget's baseUrl.
         ani.register(
           _FakeReadingProvider(
-            'ani:n',
+            SourceId('ani:n'),
             {'u1': 'chapter one text', 'u2': 'chapter two text'},
             folderByUrl: {'u1': '/fake/dl/book/chapter-1'},
           ),

@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/provider/provider_manager.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 void main() {
   const rowItem = {
@@ -16,7 +17,7 @@ void main() {
         'id': 'row-a',
         'items': [rowItem],
       },
-    ], 'js:1');
+    ], SourceId('js:1'));
     expect(rows, hasLength(1));
     expect(rows.single.more?.kind, 'js_home');
     expect(rows.single.more?.sourceId, 'js:1');
@@ -32,7 +33,7 @@ void main() {
           'title': 'Old provider',
           'items': [rowItem],
         },
-      ], 'js:2');
+      ], SourceId('js:2'));
       expect(rows.single.more, isNull);
       expect(rows.single.lazyFallback, isTrue);
     },

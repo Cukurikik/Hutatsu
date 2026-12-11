@@ -169,7 +169,7 @@ class _TvLandscapeCard extends StatelessWidget {
   final VoidCallback onTap;
   final VoidCallback? onLongPress;
   final bool autofocus;
-  final String? cover;
+  final ImageUrl? cover;
   final Map<String, String>? headers;
 
   @override

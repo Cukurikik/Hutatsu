@@ -167,8 +167,8 @@ extension StremioConfiguration on StremioManager {
     final oldSecrets = <String, String?>{};
     try {
       for (final entry in urls.entries) {
-        oldSecrets[entry.key] = await _readSecret(entry.key);
-        await _writeSecret(entry.key, entry.value);
+        oldSecrets[entry.key] = await _readSecret(EntityId(entry.key));
+        await _writeSecret(EntityId(entry.key), entry.value);
       }
       await box.putAll({
         for (final item in next.values) item.id: item.toJson(),
@@ -182,9 +182,9 @@ extension StremioConfiguration on StremioManager {
       for (final entry in oldSecrets.entries) {
         try {
           if (entry.value == null) {
-            await _deleteSecret(entry.key);
+            await _deleteSecret(EntityId(entry.key));
           } else {
-            await _writeSecretValue(entry.key, entry.value!);
+            await _writeSecretValue(EntityId(entry.key), entry.value!);
           }
         } catch (_) {
           /* Keep the original failure. */
@@ -213,7 +213,7 @@ extension StremioConfiguration on StremioManager {
     for (final id in obsolete) {
       await profiles?.dropKey(ProfileSources.nsStremio, id);
       try {
-        await _deleteSecret(id);
+        await _deleteSecret(EntityId(id));
       } catch (_) {
         /* Retry when this account is restored. */
       }

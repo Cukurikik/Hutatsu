@@ -13,9 +13,10 @@ import 'package:hutatsu/core/models/provider_info.dart';
 import 'package:hutatsu/core/models/watch_status.dart';
 import 'package:hutatsu/features/home/cubit/my_list_cubit.dart';
 import 'package:hutatsu/features/home/library_tabs.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
-LibraryTab _tab(String id) => LibraryTab(
-  id: id,
+LibraryTab _tab(EntityId id) => LibraryTab(
+  id: EntityId(id),
   label: id,
   count: 0,
   test: (_) => true,
@@ -37,18 +38,18 @@ class _Harness extends StatefulWidget {
 }
 
 class _HarnessState extends State<_Harness> {
-  late List<String> ids = widget.initial;
+  late List<EntityId> ids = (widget.initial).map(EntityId.new).toList();
   late String selected = widget.selected;
   final reported = <String>[];
 
-  void setTabs(List<String> next) => setState(() => ids = next);
+  void setTabs(List<String> next) => setState(() => ids = (next).map(EntityId.new).toList());
 
   @override
   Widget build(BuildContext context) => MaterialApp(
     home: Scaffold(
       body: LibraryTabs(
         tabs: [for (final id in ids) _tab(id)],
-        selectedId: selected,
+        selectedId: EntityId(selected),
         onSelected: (id) => setState(() {
           reported.add(id);
           selected = id;
@@ -117,8 +118,8 @@ void main() {
       MaterialApp(
         home: Scaffold(
           body: LibraryTabs(
-            tabs: [_tab('all')],
-            selectedId: 'all',
+            tabs: [_tab(EntityId('all'))],
+            selectedId: EntityId('all'),
             onSelected: (_) {},
             onAdd: () => added++,
             bodyFor: (t) => Center(child: Text('body:${t.id}')),
@@ -136,17 +137,17 @@ void main() {
 
   test('a tab keeps its own filter, so pages can sit side by side', () {
     final watching = LibraryTab(
-      id: 'status:watching',
+      id: EntityId('status:watching'),
       label: 'Watching',
       count: 1,
       test: (e) => e.status == WatchStatus.watching,
     );
     const item = MediaItem(
-      id: 'a',
+      id: EntityId('a'),
       title: 'A',
-      url: 'u',
+      url: WebUrl('u'),
       type: ProviderType.anime,
-      sourceId: 's',
+      sourceId: SourceId('s'),
     );
 
     expect(watching.test(const MyListEntry(item, WatchStatus.watching)), isTrue);

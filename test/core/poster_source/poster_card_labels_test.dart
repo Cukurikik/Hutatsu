@@ -5,15 +5,16 @@ import 'package:hutatsu/core/models/media_item.dart';
 import 'package:hutatsu/core/models/provider_info.dart';
 import 'package:hutatsu/core/poster_source/custom_poster_prefs.dart';
 import 'package:hutatsu/core/ui/poster_card.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 MediaItem _item() => MediaItem(
-  id: 'tt0137523',
+  id: EntityId('tt0137523'),
   title: 'Test Title',
-  cover: 'https://example.com/original.jpg',
-  url: 'test:item',
+  cover: ImageUrl('https://example.com/original.jpg'),
+  url: WebUrl('test:item'),
   type: ProviderType.movie,
-  sourceId: 'test',
-  imdbId: 'tt0137523',
+  sourceId: SourceId('test'),
+  imdbId: ImdbId('tt0137523'),
 );
 
 Widget _card({required bool showQuality}) => MaterialApp(

@@ -13,6 +13,7 @@ import 'package:hutatsu/core/models/home_section.dart';
 import 'package:hutatsu/core/repository/source_repository.dart';
 import 'package:hutatsu/core/state/active_source_cubit.dart';
 import 'package:hutatsu/features/search/browse_source_screen.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 class _FakeRepo implements SourceRepository {
   _FakeRepo({this.baseUrls = const {}});
@@ -23,30 +24,30 @@ class _FakeRepo implements SourceRepository {
   // Added with the on-demand resolver: SourceMatcher now asks whether a JS
   // provider is loaded before searching it. These fakes are already "loaded".
   @override
-  Future<bool> ensureSourceLoaded(String sourceId) async => true;
+  Future<bool> ensureSourceLoaded(SourceId sourceId) async => true;
 
 
   @override
-  Future<List<HomeSection>> home({String category = 'sub', String? sourceId}) async =>
+  Future<List<HomeSection>> home({String category = 'sub', SourceId? sourceId}) async =>
       const [];
 
   @override
-  String baseUrlFor(String sourceId) => baseUrls[sourceId] ?? '';
+  String baseUrlFor(SourceId sourceId) => baseUrls[sourceId] ?? '';
 
   // The overflow menu's solve action resolves its target through this
   // instead of baseUrlFor directly (Task 23) — this fake has no CfSolveNeeded
   // flags or CloudStream plugin to prefer, so it degrades to baseUrlFor.
   @override
-  Future<String?> cfSolveTargetFor(String sourceId) async {
+  Future<String?> cfSolveTargetFor(SourceId sourceId) async {
     final u = baseUrlFor(sourceId);
     return u.isEmpty ? null : u;
   }
 
   @override
-  String displayName(String sourceId) => sourceId;
+  String displayName(SourceId sourceId) => sourceId;
 
   @override
-  String? languageFor(String sourceId) => null;
+  String? languageFor(SourceId sourceId) => null;
 }
 
 void main() {
@@ -79,7 +80,7 @@ void main() {
     );
 
     await t.pumpWidget(
-        harness(const BrowseSourceScreen(sourceId: 'mihon:1', title: 'MangaDex')));
+        harness(const BrowseSourceScreen(sourceId: SourceId('mihon:1'), title: 'MangaDex')));
     await t.pumpAndSettle();
 
     await t.tap(find.byIcon(Icons.more_vert_rounded));
@@ -104,7 +105,7 @@ void main() {
     sl.registerSingleton<SourceRepository>(_FakeRepo()); // no base url anywhere
 
     await t.pumpWidget(
-        harness(const BrowseSourceScreen(sourceId: 'mihon:2', title: 'No Actions')));
+        harness(const BrowseSourceScreen(sourceId: SourceId('mihon:2'), title: 'No Actions')));
     await t.pumpAndSettle();
 
     expect(find.byIcon(Icons.more_vert_rounded), findsOneWidget);
@@ -128,7 +129,7 @@ void main() {
     );
 
     await t.pumpWidget(
-        harness(const BrowseSourceScreen(sourceId: 'mihon:1', title: 'MangaDex')));
+        harness(const BrowseSourceScreen(sourceId: SourceId('mihon:1'), title: 'MangaDex')));
     await t.pumpAndSettle();
 
     final before = sl<ActiveSourceCubit>().state;

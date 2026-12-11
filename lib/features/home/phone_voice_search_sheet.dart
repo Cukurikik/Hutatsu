@@ -6,10 +6,11 @@ import 'package:permission_handler/permission_handler.dart';
 
 import '../../core/cache/app_image_cache.dart';
 import '../../l10n/l10n.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 Future<String?> showPhoneVoiceSearchSheet(
   BuildContext context, {
-  String? gifUrl,
+  ImageUrl? gifUrl,
 }) async {
   ModalRoute<dynamic>? sheetRoute;
   final result = await showModalBottomSheet<String>(
@@ -30,7 +31,7 @@ Future<String?> showPhoneVoiceSearchSheet(
 
 class _PhoneVoiceSearchSheet extends StatefulWidget {
   const _PhoneVoiceSearchSheet({this.gifUrl});
-  final String? gifUrl;
+  final ImageUrl? gifUrl;
 
   @override
   State<_PhoneVoiceSearchSheet> createState() => _PhoneVoiceSearchSheetState();
@@ -244,7 +245,7 @@ class _PhoneVoiceSearchSheetState extends State<_PhoneVoiceSearchSheet>
                             ? const SizedBox.shrink()
                             : Image(
                                 image: AppImageCache.imageProvider(
-                                  widget.gifUrl!,
+                                  WebUrl(widget.gifUrl!),
                                 ),
                                 width: 152,
                                 height: 152,

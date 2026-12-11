@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/aniyomi/aniyomi_mapping.dart';
 import 'package:hutatsu/core/models/media_detail.dart';
 import 'package:hutatsu/core/models/video_source.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 void main() {
   // ── videoSourceFromVideo ────────────────────────────────────────────────────
@@ -155,7 +156,7 @@ void main() {
           'title': 'My Hero Academia',
           'thumbnail_url': 'https://img.test/mha.jpg',
         },
-        sourceId: 'ani:123456',
+        sourceId: SourceId('ani:123456'),
       );
 
       expect(item.id, 'https://source.test/anime/1');
@@ -168,7 +169,7 @@ void main() {
     test('null thumbnail_url produces null cover', () {
       final item = mediaItemFromSAnime(
         {'url': 'https://source.test/anime/2', 'title': 'Title'},
-        sourceId: 'ani:789',
+        sourceId: SourceId('ani:789'),
       );
       expect(item.cover, isNull);
     });
@@ -180,7 +181,7 @@ void main() {
           'title': 'Cover Headers Test',
           'thumbnail_url': 'https://img.test/cover.jpg',
         },
-        sourceId: 'ani:111',
+        sourceId: SourceId('ani:111'),
         headers: {'Referer': 'https://source.test/', 'User-Agent': 'Mozilla/5.0'},
       );
       expect(item.coverHeaders, isNotNull);
@@ -191,7 +192,7 @@ void main() {
     test('empty headers produce null coverHeaders', () {
       final item = mediaItemFromSAnime(
         {'url': 'u', 'title': 'T'},
-        sourceId: 'ani:222',
+        sourceId: SourceId('ani:222'),
         headers: {},
       );
       expect(item.coverHeaders, isNull);
@@ -200,7 +201,7 @@ void main() {
     test('null headers produce null coverHeaders', () {
       final item = mediaItemFromSAnime(
         {'url': 'u', 'title': 'T'},
-        sourceId: 'ani:333',
+        sourceId: SourceId('ani:333'),
       );
       expect(item.coverHeaders, isNull);
     });
@@ -212,7 +213,7 @@ void main() {
           'title': 'Marker Test',
           'thumbnail_url': 'https://i.animepahe.pw/cover.jpg',
         },
-        sourceId: 'ani:8272',
+        sourceId: SourceId('ani:8272'),
         headers: {'Referer': 'https://animepahe.ru/'},
       );
       expect(item.coverHeaders, isNotNull);
@@ -224,7 +225,7 @@ void main() {
     test('x-ani-src is absent when no headers are passed', () {
       final item = mediaItemFromSAnime(
         {'url': 'u', 'title': 'T'},
-        sourceId: 'ani:1234',
+        sourceId: SourceId('ani:1234'),
       );
       expect(item.coverHeaders, isNull);
     });
@@ -243,7 +244,7 @@ void main() {
           'status': 1,
         },
         const [],
-        sourceId: 'ani:1',
+        sourceId: SourceId('ani:1'),
       );
 
       expect(detail.status, MediaStatus.ongoing);
@@ -255,7 +256,7 @@ void main() {
       final detail = mediaDetailFromSAnime(
         {'url': 'u', 'title': 'T', 'status': 1},
         const [],
-        sourceId: 'ani:10',
+        sourceId: SourceId('ani:10'),
         headers: {'Referer': 'https://source.test/'},
       );
       expect(detail.coverHeaders, isNotNull);
@@ -266,7 +267,7 @@ void main() {
       final detail = mediaDetailFromSAnime(
         {'url': 'u', 'title': 'T'},
         const [],
-        sourceId: 'ani:11',
+        sourceId: SourceId('ani:11'),
         headers: {},
       );
       expect(detail.coverHeaders, isNull);
@@ -276,7 +277,7 @@ void main() {
       final detail = mediaDetailFromSAnime(
         {'url': 'u', 'title': 'T', 'status': 1},
         const [],
-        sourceId: 'ani:8272',
+        sourceId: SourceId('ani:8272'),
         headers: {'Referer': 'https://animepahe.ru/'},
       );
       expect(detail.coverHeaders, isNotNull);
@@ -288,7 +289,7 @@ void main() {
       final detail = mediaDetailFromSAnime(
         {'url': 'u', 'title': 'T', 'status': 2},
         const [],
-        sourceId: 'ani:2',
+        sourceId: SourceId('ani:2'),
       );
       expect(detail.status, MediaStatus.completed);
     });
@@ -297,7 +298,7 @@ void main() {
       final detail = mediaDetailFromSAnime(
         {'url': 'u', 'title': 'T', 'status': 99},
         const [],
-        sourceId: 'ani:3',
+        sourceId: SourceId('ani:3'),
       );
       expect(detail.status, MediaStatus.unknown);
     });
@@ -306,7 +307,7 @@ void main() {
       final detail = mediaDetailFromSAnime(
         {'url': 'u', 'title': 'T'},
         const [],
-        sourceId: 'ani:4',
+        sourceId: SourceId('ani:4'),
       );
       expect(detail.genres, isEmpty);
     });
@@ -322,7 +323,7 @@ void main() {
       final detail = mediaDetailFromSAnime(
         {'url': 'u', 'title': 'T'},
         [ep],
-        sourceId: 'ani:5',
+        sourceId: SourceId('ani:5'),
       );
       expect(detail.episodes, hasLength(1));
       expect(detail.episodes.first.url, 'https://source.test/ep/1');

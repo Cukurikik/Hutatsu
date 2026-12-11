@@ -12,6 +12,7 @@ import 'package:hutatsu/core/privacy/incognito_mode.dart';
 import 'package:hutatsu/core/tracker/simkl_playback_session.dart';
 import 'package:hutatsu/core/tracker/tracker.dart';
 import 'package:hutatsu/core/tracker/tracker_hub.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 class _CountingTracker extends ChangeNotifier implements Tracker {
   int watching = 0;
@@ -27,7 +28,7 @@ class _CountingTracker extends ChangeNotifier implements Tracker {
   @override
   String? get viewerName => 'someone';
   @override
-  String? get viewerAvatar => null;
+  ImageUrl? get viewerAvatar => null;
   @override
   bool get autoSync => true;
   @override
@@ -40,11 +41,11 @@ class _CountingTracker extends ChangeNotifier implements Tracker {
 
   @override
   Future<void> markWatching({
-    int? malId,
+    MalId? malId,
     String? title,
-    int? tmdbId,
+    TmdbId? tmdbId,
     bool tmdbIsTv = false,
-    String? imdbId,
+    ImdbId? imdbId,
     MediaKind kind = MediaKind.anime,
   }) async {
     watching++;
@@ -52,11 +53,11 @@ class _CountingTracker extends ChangeNotifier implements Tracker {
 
   @override
   Future<void> scrobble({
-    int? malId,
+    MalId? malId,
     String? title,
-    int? tmdbId,
+    TmdbId? tmdbId,
     bool tmdbIsTv = false,
-    String? imdbId,
+    ImdbId? imdbId,
     required int episode,
     int? season,
     int? seasonEpisode,
@@ -69,46 +70,46 @@ class _CountingTracker extends ChangeNotifier implements Tracker {
 
   @override
   Future<void> setStatus({
-    int? malId,
+    MalId? malId,
     String? title,
-    int? tmdbId,
+    TmdbId? tmdbId,
     bool tmdbIsTv = false,
-    String? imdbId,
+    ImdbId? imdbId,
     required WatchStatus status,
     MediaKind kind = MediaKind.anime,
   }) async {}
 
   @override
   Future<void> removeFromList({
-    int? malId,
+    MalId? malId,
     String? title,
-    int? tmdbId,
+    TmdbId? tmdbId,
     bool tmdbIsTv = false,
-    String? imdbId,
-    String? pinnedId,
+    ImdbId? imdbId,
+    EntityId? pinnedId,
     MediaKind kind = MediaKind.anime,
   }) async {}
 
   @override
   Future<TrackerEntry?> fetchEntry({
-    int? malId,
+    MalId? malId,
     String? title,
-    int? tmdbId,
+    TmdbId? tmdbId,
     bool tmdbIsTv = false,
-    String? imdbId,
-    String? pinnedId,
+    ImdbId? imdbId,
+    EntityId? pinnedId,
     MediaKind kind = MediaKind.anime,
     bool novel = false,
   }) async => null;
 
   @override
   Future<void> updateEntry({
-    int? malId,
+    MalId? malId,
     String? title,
-    int? tmdbId,
+    TmdbId? tmdbId,
     bool tmdbIsTv = false,
-    String? imdbId,
-    String? pinnedId,
+    ImdbId? imdbId,
+    EntityId? pinnedId,
     WatchStatus? status,
     double? score,
     int? progress,
@@ -140,10 +141,10 @@ class _LiveHub extends TrackerHub {
 
   @override
   SimklPlaybackSession? simklPlayback({
-    int? malId,
-    int? tmdbId,
+    MalId? malId,
+    TmdbId? tmdbId,
     bool tmdbIsTv = false,
-    String? imdbId,
+    ImdbId? imdbId,
     int? episode,
     int? season,
     int? seasonEpisode,
@@ -151,11 +152,11 @@ class _LiveHub extends TrackerHub {
 
   @override
   Future<void> scrobble({
-    int? malId,
+    MalId? malId,
     String? title,
-    int? tmdbId,
+    TmdbId? tmdbId,
     bool tmdbIsTv = false,
-    String? imdbId,
+    ImdbId? imdbId,
     required int episode,
     int? season,
     int? seasonEpisode,
@@ -166,11 +167,11 @@ class _LiveHub extends TrackerHub {
   }) {
     simklLiveOnScrobble = simklLive;
     return super.scrobble(
-      malId: malId,
+      malId: MalId.fromNullable(malId),
       title: title,
-      tmdbId: tmdbId,
+      tmdbId: TmdbId.fromNullable(tmdbId),
       tmdbIsTv: tmdbIsTv,
-      imdbId: imdbId,
+      imdbId: ImdbId.fromNullable(imdbId),
       episode: episode,
       season: season,
       seasonEpisode: seasonEpisode,
@@ -183,9 +184,9 @@ class _LiveHub extends TrackerHub {
 }
 
 Episode _ep(int number) => Episode(
-  id: 'e$number',
+  id: EntityId('e$number'),
   title: 'Episode $number',
-  url: '/$number',
+  url: WebUrl('/$number'),
   number: number.toDouble(),
 );
 
@@ -215,7 +216,7 @@ void main() {
   });
 
   TvPlaybackTracker makeTracker() =>
-      TvPlaybackTracker(malId: 42, scrobbleTitle: 'Show', hub: hub);
+      TvPlaybackTracker(malId: MalId(42), scrobbleTitle: 'Show', hub: hub);
 
   group('TvPlaybackTracker', () {
     test('scrobbles at/after 92%', () {
@@ -277,7 +278,7 @@ void main() {
       final t = makeTracker();
       t.maybeScrobble(
         index: 0,
-        episode: Episode(id: 'sp', title: 'Special', url: '/sp', number: 12.5),
+        episode: Episode(id: EntityId('sp'), title: 'Special', url: WebUrl('/sp'), number: 12.5),
         positionMs: 9500,
         durationMs: 10000,
         force: true,
@@ -317,7 +318,7 @@ void main() {
     test('live progress feeds Simkl and stops on completion', () {
       final liveHub = _LiveHub([tracker]);
       final t = TvPlaybackTracker(
-        malId: 42,
+        malId: MalId(42),
         scrobbleTitle: 'Show',
         hub: liveHub,
       );
@@ -347,7 +348,7 @@ void main() {
     test('the end scrobble defers to the live Simkl session', () {
       final liveHub = _LiveHub([tracker]);
       final t = TvPlaybackTracker(
-        malId: 42,
+        malId: MalId(42),
         scrobbleTitle: 'Show',
         hub: liveHub,
       );

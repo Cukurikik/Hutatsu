@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/features/player/seek_preview.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -23,7 +24,7 @@ void main() {
       return Uint8List.fromList([position ~/ 1000]);
     });
 
-    final preview = SeekPreview(uri: 'https://example.com/video', local: false);
+    final preview = SeekPreview(uri: ResourceUri('https://example.com/video'), local: false);
     addTearDown(() {
       messenger.setMockMethodCallHandler(channel, null);
     });

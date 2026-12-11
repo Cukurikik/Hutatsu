@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:hutatsu/core/hive/safe_box.dart';
 import 'package:hive/hive.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Which sources are turned OFF for search. Default: none — every source is
 /// searched. This is SEARCH-ONLY and independent of the global enable/disable,
@@ -29,10 +30,10 @@ class SearchSourcePrefs extends ChangeNotifier {
   }
 
   /// True when [id] participates in search (the default for any unknown id).
-  bool isIncluded(String id) => !excluded.contains(id);
+  bool isIncluded(EntityId id) => !excluded.contains(id);
 
   /// Turn one source on/off for search.
-  Future<void> setIncluded(String id, bool included) async {
+  Future<void> setIncluded(EntityId id, bool included) async {
     final set = excluded;
     if (included ? set.remove(id) : set.add(id)) {
       await _box.put(_excludedKey, set.toList());
@@ -41,7 +42,7 @@ class SearchSourcePrefs extends ChangeNotifier {
   }
 
   /// Turn many sources on/off for search at once (per-category select all/none).
-  Future<void> setManyIncluded(Iterable<String> ids, bool included) async {
+  Future<void> setManyIncluded(Iterable<EntityId> ids, bool included) async {
     final set = excluded;
     var changed = false;
     for (final id in ids) {

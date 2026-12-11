@@ -11,6 +11,7 @@ import '../platform/apple_tv.dart';
 import 'download_prefs.dart';
 import 'hls_download_journal.dart';
 import 'hls_downloader.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Foreground-service host for HLS downloads so they continue with the app
 /// backgrounded, screen off, or swiped away (Android). The UI isolate resolves
@@ -22,7 +23,7 @@ class DownloadService {
   static final FlutterBackgroundService _service = FlutterBackgroundService();
   static FlutterBackgroundService get instance => _service;
 
-  static const String channelId = 'zangetsu_downloads';
+  static const ChannelId channelId = ChannelId('zangetsu_downloads');
   static const String sharedDir = 'Zangetsu';
   static const String resultsDirName = '.results';
 
@@ -113,7 +114,7 @@ void downloadServiceOnStart(ServiceInstance service) async {
     try {
       journal = await journalFuture;
       if (canceled.remove(id)) {
-        await journal.remove(id);
+        await journal.remove(EntityId(id));
         return;
       }
 
@@ -131,7 +132,7 @@ void downloadServiceOnStart(ServiceInstance service) async {
 
       var lastPct = -1;
       final failReason = await hls.download(
-        url: url,
+        url: WebUrl(url),
         headers: headers,
         outputPath: outputPath,
         preferredQuality: quality,
@@ -148,14 +149,14 @@ void downloadServiceOnStart(ServiceInstance service) async {
       );
 
       if (canceled.remove(id)) {
-        await _writeResult(id, status: 'canceled');
-        await journal.remove(id);
+        await _writeResult(EntityId(id), status: 'canceled');
+        await journal.remove(EntityId(id));
         service.invoke('failed', {'id': id, 'canceled': true});
         return;
       }
       if (failReason != null) {
-        await _writeResult(id, status: 'failed', error: failReason);
-        await journal.remove(id);
+        await _writeResult(EntityId(id), status: 'failed', error: failReason);
+        await journal.remove(EntityId(id));
         service.invoke('failed', {'id': id, 'error': failReason});
         return;
       }
@@ -166,14 +167,14 @@ void downloadServiceOnStart(ServiceInstance service) async {
       // MediaStore move is reachable from this background isolate.
       final customUri = job['customUri'] as String?;
       await _writeResult(
-        id,
+        EntityId(id),
         status: 'done',
         filePath: outputPath,
         needsFinalize: true,
-        customUri: customUri,
+        customUri: ResourceUri.fromNullable(customUri),
         sharedSubDir: sharedSubDir,
       );
-      await journal.remove(id);
+      await journal.remove(EntityId(id));
       service.invoke('done', {
         'id': id,
         'filePath': outputPath,
@@ -183,16 +184,16 @@ void downloadServiceOnStart(ServiceInstance service) async {
       });
     } catch (_) {
       if (canceled.remove(id)) {
-        await _writeResult(id, status: 'canceled');
-        await journal?.remove(id);
+        await _writeResult(EntityId(id), status: 'canceled');
+        await journal?.remove(EntityId(id));
         service.invoke('failed', {'id': id, 'canceled': true});
       } else {
         await _writeResult(
-          id,
+          EntityId(id),
           status: 'failed',
           error: 'Background download stopped',
         );
-        await journal?.remove(id);
+        await journal?.remove(EntityId(id));
         service.invoke('failed', {
           'id': id,
           'error': 'Background download stopped',
@@ -251,7 +252,7 @@ void downloadServiceOnStart(ServiceInstance service) async {
       if (persist) await journal.save(job);
       if (canceled.contains(id)) {
         queuedIds.remove(id);
-        await journal.remove(id);
+        await journal.remove(EntityId(id));
         return;
       }
       queue.add(job);
@@ -259,10 +260,10 @@ void downloadServiceOnStart(ServiceInstance service) async {
     } catch (_) {
       queuedIds.remove(id);
       try {
-        await (await journalFuture).remove(id);
+        await (await journalFuture).remove(EntityId(id));
       } catch (_) {}
       await _writeResult(
-        id,
+        EntityId(id),
         status: 'failed',
         error: 'Could not queue download',
       );
@@ -305,7 +306,7 @@ void downloadServiceOnStart(ServiceInstance service) async {
       queuedIds.remove(id);
       queue.removeWhere((job) => job['id'] == id);
       try {
-        await (await journalFuture).remove(id);
+        await (await journalFuture).remove(EntityId(id));
       } catch (_) {}
     }
   });
@@ -317,12 +318,12 @@ void downloadServiceOnStart(ServiceInstance service) async {
 /// Persist a completion marker the UI reconciles on next launch (covers
 /// downloads that finished while the app was killed).
 Future<void> _writeResult(
-  String id, {
+  EntityId id, {
   required String status,
   String? filePath,
   String? error,
   bool needsFinalize = false,
-  String? customUri,
+  ResourceUri? customUri,
   String? sharedSubDir,
 }) async {
   try {

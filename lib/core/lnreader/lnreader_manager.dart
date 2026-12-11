@@ -7,6 +7,7 @@ import '../profiles/profile_sources.dart';
 import 'lnreader_extension_service.dart';
 import 'lnreader_provider.dart';
 import 'lnreader_runtime.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Owns the shared QuickJS runtime + installed-plugin metadata — the novel
 /// twin of `MihonManager` (`lib/core/mihon/mihon_manager.dart`). Deliberately
@@ -36,7 +37,7 @@ class LnReaderManager {
   /// and may add or remove.
   final ProfileSources? profiles;
 
-  bool owns(String pluginId) =>
+  bool owns(PluginId pluginId) =>
       profiles == null || profiles!.isVisible(ProfileSources.nsLnr, pluginId);
 
   /// A profile on the main profile's list can look but not change it.
@@ -47,7 +48,7 @@ class LnReaderManager {
   /// The plugins the ACTIVE profile has, with their stored metadata.
   List<LnReaderPluginMeta> installedMetas() => [
     for (final m in service.installed())
-      if (owns(m.id)) m,
+      if (owns(PluginId(m.id))) m,
   ];
 
   /// Installs [meta] for the active profile. A plugin already on the device for
@@ -55,8 +56,8 @@ class LnReaderManager {
   Future<void> install(LnReaderPluginMeta meta) async {
     _requireOwnList();
     final p = profiles;
-    final onDevice = metaFor(meta.id) != null;
-    if (p != null && onDevice && !owns(meta.id)) {
+    final onDevice = metaFor(PluginId(meta.id)) != null;
+    if (p != null && onDevice && !owns(PluginId(meta.id))) {
       await p.addOwner(ProfileSources.nsLnr, meta.id, alreadyOnDevice: true);
       return;
     }
@@ -64,10 +65,10 @@ class LnReaderManager {
     await p?.addOwner(ProfileSources.nsLnr, meta.id, alreadyOnDevice: onDevice);
   }
 
-  final Future<LnReaderHttpResponse> Function(String url, Map init) fetch;
+  final Future<LnReaderHttpResponse> Function(WebUrl url, Map init) fetch;
 
   LnReaderRuntime? _runtime;
-  final Set<String> _loadedPluginIds = {};
+  final Set<PluginId> _loadedPluginIds = {};
   final Map<String, LnReaderProvider> _providerCache = {};
 
   /// True once the shared runtime has been constructed — a test seam for the
@@ -87,19 +88,19 @@ class LnReaderManager {
   /// One `(id, name)` pair per installed plugin, straight from stored meta —
   /// what `SourceRepository` walks to register a provider per novel source.
   /// SYNC and never touches the runtime.
-  List<({String id, String name})> get installedSources => [
-    for (final m in installedMetas()) (id: 'lnr:${m.id}', name: m.name),
+  List<({EntityId id, String name})> get installedSources => [
+    for (final m in installedMetas()) (id: EntityId('lnr:${m.id}'), name: m.name),
   ];
 
   /// Looks up a [LnReaderProvider] by its `'lnr:<pluginId>'` [sourceId].
   /// SYNC — constructs (and caches) the provider straight from stored meta;
   /// never builds the runtime or loads the plugin. Returns null when the
   /// plugin isn't installed.
-  LnReaderProvider? get(String sourceId) {
+  LnReaderProvider? get(SourceId sourceId) {
     final pluginId = sourceId.startsWith('lnr:')
         ? sourceId.substring(4)
         : sourceId;
-    final meta = metaFor(pluginId);
+    final meta = metaFor(PluginId(pluginId));
     if (meta == null) return null;
     return _providerCache[pluginId] ??= LnReaderProvider(
       manager: this,
@@ -108,9 +109,9 @@ class LnReaderManager {
   }
 
   /// The stored metadata for an installed plugin, or null. SYNC.
-  LnReaderPluginMeta? metaFor(String pluginId) {
+  LnReaderPluginMeta? metaFor(PluginId pluginId) {
     for (final m in service.installed()) {
-      if (m.id == pluginId) return m;
+      if (m.id == EntityId(pluginId)) return m;
     }
     return null;
   }
@@ -124,9 +125,9 @@ class LnReaderManager {
   /// into it (first call per plugin only) — the ONLY place besides
   /// [callPlugin] that does either. Every `LnReaderProvider` data method
   /// awaits this before touching the plugin.
-  Future<void> ensureLoaded(String pluginId) async {
+  Future<void> ensureLoaded(PluginId pluginId) async {
     if (_loadedPluginIds.contains(pluginId)) return;
-    final js = service.jsFor(pluginId);
+    final js = service.jsFor(EntityId(pluginId));
     if (js == null) {
       throw StateError('lnreader plugin "$pluginId" is not installed');
     }
@@ -137,7 +138,7 @@ class LnReaderManager {
 
   /// Ensures [pluginId] is loaded, then calls `plugin[method](...args)`.
   Future<dynamic> callPlugin(
-    String pluginId,
+    PluginId pluginId,
     String method,
     List<Object?> args,
   ) async {
@@ -150,14 +151,14 @@ class LnReaderManager {
   /// evicts its JS from the runtime too. Without this, a later reinstall of
   /// the same id would keep serving the stale cached provider (`get`) or
   /// skip reloading JS (`ensureLoaded` short-circuits on `_loadedPluginIds`).
-  Future<void> uninstall(String pluginId) async {
+  Future<void> uninstall(PluginId pluginId) async {
     _requireOwnList();
     // Another profile may still have it: then only this profile's copy goes.
     final p = profiles;
     if (p != null && !await p.removeOwner(ProfileSources.nsLnr, pluginId)) {
       return;
     }
-    await service.uninstall(pluginId);
+    await service.uninstall(EntityId(pluginId));
     _providerCache.remove(pluginId);
     _loadedPluginIds.remove(pluginId);
     if (runtimeBuilt) await _runtime!.unloadPlugin(pluginId);
@@ -169,7 +170,7 @@ class LnReaderManager {
   /// optional the way it is for e.g. Mihon search. Only valid after
   /// [ensureLoaded] has resolved for [pluginId]; returns `{}` if the plugin
   /// carries no filter schema.
-  Map<String, dynamic> filtersFor(String pluginId) {
+  Map<String, dynamic> filtersFor(PluginId pluginId) {
     final filters = _runtime?.pluginInfo(pluginId)['filters'];
     return filters is Map ? Map<String, dynamic>.from(filters) : {};
   }

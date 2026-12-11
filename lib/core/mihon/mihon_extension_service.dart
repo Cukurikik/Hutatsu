@@ -21,6 +21,7 @@ import 'mihon_update.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
 
 export 'mihon_source_info.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Dart-side wrapper around the `zangetsu/mihon` [MethodChannel].
 ///
@@ -137,7 +138,7 @@ class MihonExtensionService {
 
   /// Returns the source's filter-list schema JSON (see `MihonFilters`), or
   /// null when the source has no filters or any channel error occurs.
-  Future<String?> getFilterList(int sourceId) async {
+  Future<String?> getFilterList(SourceNumericId sourceId) async {
     try {
       return await _channel.invokeMethod<String>('getFilterList', {
         'sourceId': sourceId,
@@ -160,9 +161,9 @@ class MihonExtensionService {
   /// and overrides the URL methods to build the real one. Joining by hand
   /// gives a 404 there.
   Future<String?> webUrl(
-    int sourceId, {
-    String? mangaUrl,
-    String? chapterUrl,
+    SourceNumericId sourceId, {
+    ShowUrl? mangaUrl,
+    ChapterUrl? chapterUrl,
   }) async {
     if ((mangaUrl == null || mangaUrl.isEmpty) &&
         (chapterUrl == null || chapterUrl.isEmpty)) {
@@ -192,7 +193,7 @@ class MihonExtensionService {
   /// ConfigurableSource and has settings to show.
   ///
   /// Returns false on any channel error (source not found, not configurable).
-  Future<bool> hasSourceSettings(int sourceId) async {
+  Future<bool> hasSourceSettings(SourceNumericId sourceId) async {
     try {
       final result = await _channel.invokeMethod<bool>('hasSourceSettings', {
         'sourceId': sourceId,
@@ -206,7 +207,7 @@ class MihonExtensionService {
   /// Launches the native MihonSettingsActivity for the source with [sourceId].
   ///
   /// No-op (returns without error) when the source has no settings.
-  Future<void> openSourceSettings(int sourceId) async {
+  Future<void> openSourceSettings(SourceNumericId sourceId) async {
     try {
       await _channel.invokeMethod<void>('openSourceSettings', {
         'sourceId': sourceId,
@@ -231,11 +232,11 @@ class MihonExtensionService {
   /// The native call resolves when the screen CLOSES, not on a verified
   /// clearance, so this also clears when the user simply backed out. That is
   /// self-correcting: the next request hits the challenge and re-flags it.
-  static Future<void> solveCloudflare(String url) async {
+  static Future<void> solveCloudflare(WebUrl url) async {
     try {
       await _channel.invokeMethod<void>('solveCloudflare', {'url': url});
       final host = Uri.tryParse(url)?.host;
-      if (host != null && host.isNotEmpty) CfSolveNeeded.clear(host);
+      if (host != null && host.isNotEmpty) CfSolveNeeded.clear(HostName(host));
     } on PlatformException catch (e) {
       ErrorReporting.debug('solveCloudflare failed: $e', context: 'mihon');
     } on MissingPluginException {
@@ -249,7 +250,7 @@ class MihonExtensionService {
   /// clearance lands, which is exactly wrong for a sign-in — so this asks for
   /// the mode that waits for the user instead. Returns as soon as the screen is
   /// launched; nothing waits on the login finishing.
-  static Future<void> openSourceWebView(String url, {String? title}) async {
+  static Future<void> openSourceWebView(WebUrl url, {String? title}) async {
     try {
       await _channel.invokeMethod<void>('openSourceWebView', {
         'url': url,
@@ -268,7 +269,7 @@ class MihonExtensionService {
   /// declaring its settings returns null, and the caller falls back to the
   /// native screen ([openSourceSettings]) rather than showing an empty page for
   /// a source that does have settings.
-  Future<List<SourcePref>?> readSourceSettings(int sourceId) async {
+  Future<List<SourcePref>?> readSourceSettings(SourceNumericId sourceId) async {
     try {
       final raw = await _channel.invokeMethod<List<Object?>>(
         'readSourceSettings',
@@ -287,7 +288,7 @@ class MihonExtensionService {
   /// side, so a source that reacts to a setting — a domain switcher, a language
   /// toggle — reacts exactly as it would on its own screen.
   Future<bool> writeSourceSetting(
-    int sourceId,
+    SourceNumericId sourceId,
     String key,
     Object? value,
   ) async {
@@ -326,7 +327,7 @@ class MihonExtensionService {
     AniyomiRepoEntry entry, {
     Dio? dio,
     Directory? apkDirectory,
-    Future<void> Function(String url, String savePath)? downloader,
+    Future<void> Function(WebUrl url, String savePath)? downloader,
     MihonManager? manager,
 
     /// Add it to the active profile's list. Updates of an extension someone
@@ -389,10 +390,10 @@ class MihonExtensionService {
 
       // 2. Download the APK.
       if (downloader != null) {
-        await downloader(entry.apkUrl, apkPath);
+        await downloader(WebUrl(entry.apkUrl), apkPath);
       } else {
         final effectiveDio = dio ?? sl.get<Dio>();
-        await _downloadApk(effectiveDio, entry.apkUrl, apkPath);
+        await _downloadApk(effectiveDio, WebUrl(entry.apkUrl), apkPath);
       }
 
       // 3. Install and list sources.
@@ -446,7 +447,7 @@ class MihonExtensionService {
   /// each rolling that dice on a weak signal.
   static const Duration _apkConnectTimeout = Duration(seconds: 30);
 
-  Future<void> _downloadApk(Dio dio, String url, String savePath) async {
+  Future<void> _downloadApk(Dio dio, WebUrl url, String savePath) async {
     final opts = Options(
       receiveTimeout: _apkDownloadTimeout,
       sendTimeout: _apkDownloadTimeout,
@@ -477,9 +478,9 @@ class MihonExtensionService {
   /// installed package whose repo `code` is newer than [installedCodes]. Never
   /// throws — a failed fetch degrades to an empty list. Does NOT download APKs.
   Future<List<MihonUpdate>> checkRepoForUpdates(
-    String repoUrl,
+    RepoUrl repoUrl,
     Map<String, int> installedCodes, {
-    Future<List<AniyomiRepoEntry>> Function(String url)? fetchIndex,
+    Future<List<AniyomiRepoEntry>> Function(RepoUrl url)? fetchIndex,
   }) async {
     try {
       final fetch = fetchIndex ?? MihonRepo.fetchIndex;
@@ -513,7 +514,7 @@ class MihonExtensionService {
 /// an empty list for non-GitHub-raw URLs. Structural twin of the anime path's
 /// `githubMirrors()` in `aniyomi_extension_service.dart` — duplicated per spec
 /// Decision 3, not imported, so the frozen anime file never has to change.
-List<String> githubMirrors(String url) {
+List<String> githubMirrors(WebUrl url) {
   final u = Uri.tryParse(url);
   if (u == null || u.host != 'raw.githubusercontent.com') return const [];
   final segs = u.pathSegments;

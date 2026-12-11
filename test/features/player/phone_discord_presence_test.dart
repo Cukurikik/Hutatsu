@@ -11,6 +11,7 @@ import 'package:hutatsu/core/models/episode.dart';
 import 'package:hutatsu/core/playback/playback_prefs.dart';
 import 'package:hutatsu/core/playback/resume_store.dart';
 import 'package:hutatsu/features/player/phone_playback_launch.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 class _Presence extends DiscordRpc {
   _Presence() : super(Dio());
@@ -21,11 +22,11 @@ class _Presence extends DiscordRpc {
   Future<void> setWatching({
     required String title,
     String? episodeLabel,
-    String? posterUrl,
+    ImageUrl? posterUrl,
     Duration position = Duration.zero,
     Duration duration = Duration.zero,
     bool playing = true,
-    String? openUrl,
+    WebUrl? openUrl,
   }) async {
     updates.add((
       title: title,
@@ -44,12 +45,12 @@ class _Presence extends DiscordRpc {
 class _Resume extends ResumeStore {
   int saves = 0;
   @override
-  ResumeMark? get(String sourceId, String showId, String episodeId) => null;
+  ResumeMark? get(SourceId sourceId, ShowId showId, EpisodeId episodeId) => null;
   @override
   Future<void> save(
-    String sourceId,
-    String showId,
-    String episodeId,
+    SourceId sourceId,
+    ShowId showId,
+    EpisodeId episodeId,
     Duration position,
     Duration duration,
   ) async {
@@ -97,16 +98,16 @@ void main() {
 
   Future<bool> open(_Resume resume, {bool peek = false}) =>
       PhoneNativePlayer.play(
-        sourceId: 'test',
+        sourceId: SourceId('test'),
         episodes: const [
-          Episode(id: '1', title: 'Episode 1', url: 'ep1', number: 1),
-          Episode(id: '2', title: 'Episode 2', url: 'ep2', number: 2),
+          Episode(id: EntityId('1'), title: 'Episode 1', url: WebUrl('ep1'), number: 1),
+          Episode(id: EntityId('2'), title: 'Episode 2', url: WebUrl('ep2'), number: 2),
         ],
         startIndex: 0,
         resume: resume,
         resolveSources: (_) async => [],
         showTitle: 'Series',
-        showUrl: 'series',
+        showUrl: ShowUrl('series'),
         peek: peek,
       );
   test(

@@ -32,6 +32,7 @@ import '../schedule/schedule_screen.dart';
 import 'root_shell.dart';
 import 'package:hutatsu/core/routing/app_routes.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Width of the TV-only navigation zone while it is focused.
 const double _kNavExpanded = 224;
@@ -169,10 +170,10 @@ class _RootShellTvState extends State<RootShellTv> with WidgetsBindingObserver {
     if (sl.isRegistered<HomeCubit>()) {
       unawaited(sl<HomeCubit>().reloadAfterProfileChange());
     }
-    unawaited(_syncProfile(profileId));
+    unawaited(_syncProfile(ProfileId(profileId)));
   }
 
-  Future<void> _syncProfile(String profileId) async {
+  Future<void> _syncProfile(ProfileId profileId) async {
     if (!sl.isRegistered<MyListStore>() ||
         !sl.isRegistered<WatchHistory>() ||
         !sl.isRegistered<ReadHistory>() ||
@@ -186,7 +187,7 @@ class _RootShellTvState extends State<RootShellTv> with WidgetsBindingObserver {
         sl<WatchHistory>().seedCloudIfNeeded(),
         sl<ReadHistory>().seedCloudIfNeeded(),
       ]).timeout(const Duration(seconds: 8));
-      if (!mounted || sl<ViewerProfileStore>().activeId != profileId) return;
+      if (!mounted || sl<ViewerProfileStore>().activeId != EntityId(profileId)) return;
       await Future.wait([
         sl<MyListStore>().pullFromCloud(forProfileId: profileId),
         sl<WatchHistory>().pullFromCloud(forProfileId: profileId),
@@ -194,7 +195,7 @@ class _RootShellTvState extends State<RootShellTv> with WidgetsBindingObserver {
         sl<CategoryStore>().pullFromCloud(),
         sl<SeriesGroupStore>().pullFromCloud(),
       ]).timeout(const Duration(seconds: 8));
-      if (mounted && sl<ViewerProfileStore>().activeId == profileId) {
+      if (mounted && sl<ViewerProfileStore>().activeId == EntityId(profileId)) {
         sl<HomeCubit>().relayout();
       }
     } catch (_) {
@@ -430,13 +431,13 @@ class _RootShellTvState extends State<RootShellTv> with WidgetsBindingObserver {
 
   /// tvOS: load provider JS before [HomeCubit] hits QuickJS — a cloud-restore
   /// pick (e.g. AniKoto) can be enabled in the registry but not yet evaluated.
-  Future<void> _reloadHomeForSource(String sourceId) async {
+  Future<void> _reloadHomeForSource(SourceId sourceId) async {
     ErrorReporting.debug('_reloadHomeForSource · sourceId=$sourceId', context: 'tv-shell');
     if (isAppleTv) {
       final ok = await sl<ProviderRegistry>()
           .ensureRuntimeLoaded(sourceId)
           .catchError((_) => false);
-      if (!ok || sl<ProviderManager>().get(sourceId) == null) {
+      if (!ok || sl<ProviderManager>().get(EntityId(sourceId)) == null) {
         ErrorReporting.debug(
           '[tv-shell] _reloadHomeForSource · '
           'ensureRuntimeLoaded failed or provider not found',
@@ -476,7 +477,7 @@ class _RootShellTvState extends State<RootShellTv> with WidgetsBindingObserver {
 
   List<Widget> _buildPages({
     required bool deferStartupPrompts,
-    required String? searchSourceId,
+    required SourceId? searchSourceId,
   }) {
     final shared = buildShellPages(
       _searchFocusSignal,
@@ -774,7 +775,7 @@ class _RootShellTvState extends State<RootShellTv> with WidgetsBindingObserver {
     if (_cachedPages == null || _cachedPageContext != pageContext) {
       _cachedPages = _buildPages(
         deferStartupPrompts: deferStartupPrompts,
-        searchSourceId: searchSourceId,
+        searchSourceId: SourceId.fromNullable(searchSourceId),
       );
       _cachedPageContext = pageContext;
     }
@@ -786,7 +787,7 @@ class _RootShellTvState extends State<RootShellTv> with WidgetsBindingObserver {
         listenWhen: (prev, curr) => prev != curr,
         listener: (context, sourceId) {
           if (sl<AppMode>().isTv && !tvosProvidersReady) return;
-          unawaited(_reloadHomeForSource(sourceId));
+          unawaited(_reloadHomeForSource(SourceId(sourceId)));
         },
         child: Actions(
           actions: <Type, Action<Intent>>{

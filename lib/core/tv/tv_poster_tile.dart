@@ -7,6 +7,7 @@ import '../theme/app_colors.dart';
 import '../playback/playback_prefs.dart';
 import '../ui/poster_card.dart';
 import 'tv_focusable.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Shared TV grid tile. Title placement and artwork follow poster settings;
 /// focus remains on the artwork itself.
@@ -34,8 +35,8 @@ class TvPosterTile extends StatelessWidget {
   });
 
   final String title;
-  final String? imageUrl;
-  final String? wideImageUrl;
+  final ImageUrl? imageUrl;
+  final ImageUrl? wideImageUrl;
   final Map<String, String>? headers;
   final List<String> tags;
 

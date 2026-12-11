@@ -15,6 +15,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/provider/cf_solve_needed.dart';
 import 'package:hutatsu/core/provider/provider_manager.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 const String _cfBlockedJs = r'''
 async function search(query, page, opts) {
@@ -81,8 +82,8 @@ void main() {
   });
 
   tearDown(() {
-    CfSolveNeeded.clear('cf-blocked.test');
-    CfSolveNeeded.clear('healthy.test');
+    CfSolveNeeded.clear(HostName('cf-blocked.test'));
+    CfSolveNeeded.clear(HostName('healthy.test'));
   });
 
   // OWNER-DISABLED 2026-10-03: the fetch path no longer records
@@ -92,22 +93,22 @@ void main() {
     'records the host as needing a solve',
     skip: 'CF handling owner-disabled 2026-10-03',
     () async {
-      final provider = await manager.load(sourceId: 'cf-src', jsSource: _cfBlockedJs);
+      final provider = await manager.load(sourceId: SourceId('cf-src'), jsSource: _cfBlockedJs);
       await provider.search('foo', 1);
 
-      expect(CfSolveNeeded.hostFlagged('cf-blocked.test'), isTrue);
-      expect(CfSolveNeeded.sourceFlagged('cf-src'), isTrue);
-      expect(CfSolveNeeded.urlFor('cf-src'), 'https://cf-blocked.test/s?q=foo');
+      expect(CfSolveNeeded.hostFlagged(HostName('cf-blocked.test')), isTrue);
+      expect(CfSolveNeeded.sourceFlagged(SourceId('cf-src')), isTrue);
+      expect(CfSolveNeeded.urlFor(SourceId('cf-src')), 'https://cf-blocked.test/s?q=foo');
     },
   );
 
   test('a search that succeeds records nothing', () async {
-    final provider = await manager.load(sourceId: 'ok-src', jsSource: _healthyJs);
+    final provider = await manager.load(sourceId: SourceId('ok-src'), jsSource: _healthyJs);
     final results = await provider.search('foo', 1);
 
     expect(results, isEmpty); // the fake's own answer, just proving it ran
-    expect(CfSolveNeeded.hostFlagged('healthy.test'), isFalse);
-    expect(CfSolveNeeded.sourceFlagged('ok-src'), isFalse);
+    expect(CfSolveNeeded.hostFlagged(HostName('healthy.test')), isFalse);
+    expect(CfSolveNeeded.sourceFlagged(SourceId('ok-src')), isFalse);
   });
 
   // OWNER-DISABLED 2026-10-03: the fetch path no longer records
@@ -128,13 +129,13 @@ void main() {
       });
 
       final provider = await manager.load(
-        sourceId: 'cf-home-src',
+        sourceId: SourceId('cf-home-src'),
         jsSource: _cfBlockedHomeJs,
       );
       await provider.getHome();
 
-      expect(CfSolveNeeded.hostFlagged('cf-blocked.test'), isTrue);
-      expect(CfSolveNeeded.sourceFlagged('cf-home-src'), isTrue);
+      expect(CfSolveNeeded.hostFlagged(HostName('cf-blocked.test')), isTrue);
+      expect(CfSolveNeeded.sourceFlagged(SourceId('cf-home-src')), isTrue);
     },
   );
 
@@ -142,9 +143,9 @@ void main() {
   // handling off) — restore when it is re-enabled.
   test('a successful solve clears the flag',
       skip: 'CF handling owner-disabled 2026-10-03', () async {
-    final provider = await manager.load(sourceId: 'cf-src', jsSource: _cfBlockedJs);
+    final provider = await manager.load(sourceId: SourceId('cf-src'), jsSource: _cfBlockedJs);
     await provider.search('foo', 1);
-    expect(CfSolveNeeded.hostFlagged('cf-blocked.test'), isTrue);
+    expect(CfSolveNeeded.hostFlagged(HostName('cf-blocked.test')), isTrue);
 
     const channel = MethodChannel('zangetsu/cloudstream');
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
@@ -160,11 +161,11 @@ void main() {
     });
 
     final solved = await manager.solveCloudflareForHost(
-      'cf-blocked.test',
-      'https://cf-blocked.test/s?q=foo',
+      HostName('cf-blocked.test'),
+      WebUrl('https://cf-blocked.test/s?q=foo'),
     );
 
     expect(solved, isTrue);
-    expect(CfSolveNeeded.hostFlagged('cf-blocked.test'), isFalse);
+    expect(CfSolveNeeded.hostFlagged(HostName('cf-blocked.test')), isFalse);
   });
 }

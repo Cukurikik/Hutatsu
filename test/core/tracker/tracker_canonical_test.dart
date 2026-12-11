@@ -3,6 +3,7 @@ import 'package:hutatsu/core/models/media_item.dart';
 import 'package:hutatsu/core/models/provider_info.dart';
 import 'package:hutatsu/core/tracker/tracker_item_url.dart';
 import 'package:hutatsu/core/zmode/zmode_ids.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 // A tracker entry opens Detail only if it can be re-keyed to a metadata
 // identity. Entries with no MAL id used to have none, so a tap fell back to
@@ -10,50 +11,50 @@ import 'package:hutatsu/core/zmode/zmode_ids.dart';
 // Chinese titles especially).
 
 MediaItem _stub({
-  int? malId,
-  int? anilistId,
-  int? tmdbId,
+  MalId? malId,
+  AnilistId? anilistId,
+  TmdbId? tmdbId,
   bool tmdbIsTv = false,
   ProviderType type = ProviderType.anime,
 }) => MediaItem(
-  id: 'tracker:anilist:x',
+  id: EntityId('tracker:anilist:x'),
   title: 'Whatever',
-  url: '',
+  url: WebUrl(''),
   type: type,
-  sourceId: '',
-  malId: malId,
-  anilistId: anilistId,
-  tmdbId: tmdbId,
+  sourceId: SourceId(''),
+  malId: MalId.fromNullable(malId),
+  anilistId: AnilistId.fromNullable(anilistId),
+  tmdbId: TmdbId.fromNullable(tmdbId),
   tmdbIsTv: tmdbIsTv,
 );
 
 void main() {
   test('a MAL id wins — it is what most of the catalogue is keyed by', () {
-    final c = trackerCanonical(_stub(malId: 21, anilistId: 999))!;
+    final c = trackerCanonical(_stub(malId: MalId(21), anilistId: AnilistId(999)))!;
     expect(c.id, 'mal:21');
     expect(c.kind, ZKind.anime);
   });
 
   test('no MAL id falls back to AniList own id, not to nothing', () {
-    final c = trackerCanonical(_stub(anilistId: 12345))!;
+    final c = trackerCanonical(_stub(anilistId: AnilistId(12345)))!;
     expect(c.id, 'al:12345');
     expect(c.kind, ZKind.anime);
   });
 
   test('the AniList fallback keeps the reading kinds apart', () {
     expect(
-      trackerCanonical(_stub(anilistId: 7, type: ProviderType.manga))!.kind,
+      trackerCanonical(_stub(anilistId: AnilistId(7), type: ProviderType.manga))!.kind,
       ZKind.manga,
     );
     expect(
-      trackerCanonical(_stub(anilistId: 7, type: ProviderType.novel))!.kind,
+      trackerCanonical(_stub(anilistId: AnilistId(7), type: ProviderType.novel))!.kind,
       ZKind.novel,
     );
   });
 
   test('TMDB still wins over an AniList id for video entries', () {
     final c = trackerCanonical(
-      _stub(tmdbId: 42, tmdbIsTv: true, type: ProviderType.movie),
+      _stub(tmdbId: TmdbId(42), tmdbIsTv: true, type: ProviderType.movie),
     )!;
     expect(c.id, 'tmdb:42');
     expect(c.kind, ZKind.tv);
@@ -66,7 +67,7 @@ void main() {
   test('the re-keyed item carries the AniList id onward', () {
     // The Detail page re-resolves from it; dropping it here would send the
     // next lookup back to square one.
-    final item = playableTrackerItem(_stub(anilistId: 12345))!;
+    final item = playableTrackerItem(_stub(anilistId: AnilistId(12345)))!;
     expect(item.anilistId, 12345);
     expect(item.sourceId, ZmodeIds.sourceId);
   });

@@ -2,29 +2,30 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/provider/provider_registry.dart';
 import 'package:hutatsu/core/provider/provider_repo_registry.dart';
 import 'package:hutatsu/features/sources/bloc/sources_state.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Zangetsu's own sources showed the plain letter tile while Aniyomi, Mihon and
 /// CloudStream all showed logos. `RepoSource.logo` and [resolveLogoUrl] existed
 /// the whole time and simply had no caller — nothing carried the URL from the
 /// manifest to the picker. These cover that wiring.
 
-ProviderRepo repoWith(RepoSource s, {String url = 'https://x.dev/r/index.json'}) =>
+ProviderRepo repoWith(RepoSource s, {WebUrl url = const WebUrl('https://x.dev/r/index.json')}) =>
     ProviderRepo(
-      url: url,
+      url: WebUrl(url),
       name: 'R',
       description: '',
       lastSyncedAt: DateTime.now(),
       sources: [s],
     );
 
-RepoSource src({String? logo}) => RepoSource(
-      id: 'anikoto',
+RepoSource src({ImageUrl? logo}) => RepoSource(
+      id: EntityId('anikoto'),
       name: 'AniKoto',
       version: '1.0.0',
       type: 'anime',
       lang: 'en',
       file: 'providers/anikoto.js',
-      logo: logo,
+      logo: ImageUrl.fromNullable(logo),
     );
 
 void main() {
@@ -35,12 +36,12 @@ void main() {
     });
 
     test('an empty logo is treated as none, not as an empty URL', () {
-      final s = src(logo: '');
+      final s = src(logo: ImageUrl(''));
       expect(ProviderReposRegistry.resolveLogoUrl(repoWith(s), s), isNull);
     });
 
     test('a relative logo is joined against the manifest directory', () {
-      final s = src(logo: 'icons/anikoto.png');
+      final s = src(logo: ImageUrl('icons/anikoto.png'));
       expect(
         ProviderReposRegistry.resolveLogoUrl(repoWith(s), s),
         'https://x.dev/r/icons/anikoto.png',
@@ -48,7 +49,7 @@ void main() {
     });
 
     test('an absolute logo is left alone', () {
-      final s = src(logo: 'https://cdn.example/a.png');
+      final s = src(logo: ImageUrl('https://cdn.example/a.png'));
       expect(
         ProviderReposRegistry.resolveLogoUrl(repoWith(s), s),
         'https://cdn.example/a.png',
@@ -60,15 +61,15 @@ void main() {
     test('round-trips through json', () {
       final e = ProviderRegistryEntry(
         name: 'anikoto',
-        url: 'https://x.dev/r/providers/anikoto.js',
-        logoUrl: 'https://x.dev/r/icons/anikoto.png',
+        url: WebUrl('https://x.dev/r/providers/anikoto.js'),
+        logoUrl: ImageUrl('https://x.dev/r/icons/anikoto.png'),
       );
       final back = ProviderRegistryEntry.fromJson(e.toJson());
       expect(back.logoUrl, 'https://x.dev/r/icons/anikoto.png');
     });
 
     test('an entry without one stays empty, and json omits the key', () {
-      final e = ProviderRegistryEntry(name: 'anikoto', url: 'u');
+      final e = ProviderRegistryEntry(name: 'anikoto', url: WebUrl('u'));
       expect(e.logoUrl, '');
       expect(e.toJson().containsKey('logoUrl'), isFalse,
           reason: 'no key = a settings backup is byte-identical to before');
@@ -87,7 +88,7 @@ void main() {
     });
 
     test('copyWith keeps it when not asked to change it', () {
-      final e = ProviderRegistryEntry(name: 'a', url: 'u', logoUrl: 'L');
+      final e = ProviderRegistryEntry(name: 'a', url: WebUrl('u'), logoUrl: ImageUrl('L'));
       expect(e.copyWith(enabled: false).logoUrl, 'L');
     });
   });
@@ -98,9 +99,9 @@ void main() {
     // Installed, because the entry's snapshot is only written at install time
     // and everything on the device predates it. Reading the manifest fixes
     // both old and new in one go.
-    final withLogo = src(logo: 'icons/anikoto.png');
+    final withLogo = src(logo: ImageUrl('icons/anikoto.png'));
     final noLogo = RepoSource(
-      id: 'plainone',
+      id: EntityId('plainone'),
       name: 'Plain',
       version: '1.0.0',
       type: 'anime',
@@ -108,7 +109,7 @@ void main() {
       file: 'providers/plainone.js',
     );
     final repo = ProviderRepo(
-      url: 'https://x.dev/r/index.json',
+      url: WebUrl('https://x.dev/r/index.json'),
       name: 'R',
       description: '',
       lastSyncedAt: DateTime.now(),
@@ -122,19 +123,19 @@ void main() {
           // exactly what is on the device today: installed before logoUrl
           ProviderRegistryEntry(
             name: 'anikoto',
-            url: 'https://x.dev/r/providers/anikoto.js',
-            originRepoUrl: 'https://x.dev/r/index.json',
+            url: WebUrl('https://x.dev/r/providers/anikoto.js'),
+            originRepoUrl: RepoUrl('https://x.dev/r/index.json'),
           ),
         ],
       );
-      final key = ProviderRegistry.providerKey(repo.url, 'anikoto');
+      final key = ProviderRegistry.providerKey(RepoUrl(repo.url), SourceId('anikoto'));
       expect(state.installed.single.logoUrl, '', reason: 'no snapshot');
       expect(state.manifestLogos[key], 'https://x.dev/r/icons/anikoto.png');
     });
 
     test('a source whose manifest declares no logo is absent, not empty', () {
       final state = SourcesState(repos: [repo]);
-      final key = ProviderRegistry.providerKey(repo.url, 'plainone');
+      final key = ProviderRegistry.providerKey(RepoUrl(repo.url), SourceId('plainone'));
       expect(state.manifestLogos.containsKey(key), isFalse,
           reason: 'absent means letter tile, and `?? snapshot` can kick in');
     });
@@ -145,19 +146,19 @@ void main() {
 
     test('keyed by composite key, so two repos with the same id coexist', () {
       final other = ProviderRepo(
-        url: 'https://other.dev/index.json',
+        url: WebUrl('https://other.dev/index.json'),
         name: 'O',
         description: '',
         lastSyncedAt: DateTime.now(),
-        sources: [src(logo: 'mine.png')],
+        sources: [src(logo: ImageUrl('mine.png'))],
       );
       final state = SourcesState(repos: [repo, other]);
       expect(
-        state.manifestLogos[ProviderRegistry.providerKey(repo.url, 'anikoto')],
+        state.manifestLogos[ProviderRegistry.providerKey(RepoUrl(repo.url), SourceId('anikoto'))],
         'https://x.dev/r/icons/anikoto.png',
       );
       expect(
-        state.manifestLogos[ProviderRegistry.providerKey(other.url, 'anikoto')],
+        state.manifestLogos[ProviderRegistry.providerKey(RepoUrl(other.url), SourceId('anikoto'))],
         'https://other.dev/mine.png',
       );
     });

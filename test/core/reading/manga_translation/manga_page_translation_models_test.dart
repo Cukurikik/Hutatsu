@@ -2,18 +2,19 @@ import 'dart:ui';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/reading/manga_translation/manga_page_translation_models.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 void main() {
   group('MangaPageTranslationKey', () {
     test('cache identity includes every request field', () {
       const key = MangaPageTranslationKey(
-        pageUrl: 'https://example.test/page.jpg',
+        pageUrl: PageUrl('https://example.test/page.jpg'),
         sourceLanguage: 'ja',
         targetLanguage: 'en',
         engine: MangaTranslationEngine.online,
       );
       const sameKey = MangaPageTranslationKey(
-        pageUrl: 'https://example.test/page.jpg',
+        pageUrl: PageUrl('https://example.test/page.jpg'),
         sourceLanguage: 'ja',
         targetLanguage: 'en',
         engine: MangaTranslationEngine.online,
@@ -25,31 +26,31 @@ void main() {
         {
           key,
           const MangaPageTranslationKey(
-            pageUrl: 'https://example.test/other.jpg',
+            pageUrl: PageUrl('https://example.test/other.jpg'),
             sourceLanguage: 'ja',
             targetLanguage: 'en',
             engine: MangaTranslationEngine.online,
           ),
           const MangaPageTranslationKey(
-            pageUrl: 'https://example.test/page.jpg',
+            pageUrl: PageUrl('https://example.test/page.jpg'),
             sourceLanguage: 'ko',
             targetLanguage: 'en',
             engine: MangaTranslationEngine.online,
           ),
           const MangaPageTranslationKey(
-            pageUrl: 'https://example.test/page.jpg',
+            pageUrl: PageUrl('https://example.test/page.jpg'),
             sourceLanguage: 'ja',
             targetLanguage: 'fr',
             engine: MangaTranslationEngine.online,
           ),
           const MangaPageTranslationKey(
-            pageUrl: 'https://example.test/page.jpg',
+            pageUrl: PageUrl('https://example.test/page.jpg'),
             sourceLanguage: 'ja',
             targetLanguage: 'en',
             engine: MangaTranslationEngine.offline,
           ),
           const MangaPageTranslationKey(
-            pageUrl: 'https://example.test/page.jpg',
+            pageUrl: PageUrl('https://example.test/page.jpg'),
             sourceLanguage: 'ja',
             targetLanguage: 'en',
             engine: MangaTranslationEngine.online,

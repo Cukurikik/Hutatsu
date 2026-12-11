@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:hutatsu/core/theme/app_colors.dart';
 import 'package:hutatsu/core/ui/poster_palette.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// 1x1 red pixel PNG, so palette extraction has real colour data to read.
 final Uint8List _redPng = Uint8List.fromList(
@@ -101,28 +102,28 @@ void main() {
   test('adaptive sample URL uses the reference TMDB sizes', () {
     expect(
       adaptiveSampleUrl(
-        'https://image.tmdb.org/t/p/original/poster.jpg',
+        WebUrl('https://image.tmdb.org/t/p/original/poster.jpg'),
         backdrop: false,
       ),
       'https://image.tmdb.org/t/p/w500/poster.jpg',
     );
     expect(
       adaptiveSampleUrl(
-        'https://image.tmdb.org/t/p/original/backdrop.jpg',
+        WebUrl('https://image.tmdb.org/t/p/original/backdrop.jpg'),
         backdrop: true,
       ),
       'https://image.tmdb.org/t/p/w1280/backdrop.jpg',
     );
     expect(
       adaptiveSampleUrl(
-        'https://image.tmdb.org/t/p/w780/backdrop.jpg',
+        WebUrl('https://image.tmdb.org/t/p/w780/backdrop.jpg'),
         backdrop: true,
       ),
       'https://image.tmdb.org/t/p/w1280/backdrop.jpg',
     );
     const other = 'https://cdn.example.test/art.jpg';
-    expect(adaptiveSampleUrl(other, backdrop: true), other);
-    expect(adaptiveSampleUrl(other, backdrop: false), other);
+    expect(adaptiveSampleUrl(WebUrl(other), backdrop: true), other);
+    expect(adaptiveSampleUrl(WebUrl(other), backdrop: false), other);
   });
 
   test('adaptive tint blends artwork into the current theme background', () {

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import 'cubit/my_list_cubit.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// One tab in the library row: a label, the test that fills its page, and the
 /// long-press that manages it (categories only).
@@ -17,7 +18,7 @@ class LibraryTab {
 
   /// Stable across rebuilds, so the selected tab survives the list changing
   /// under it — an index would silently move when a status empties out.
-  final String id;
+  final EntityId id;
   final String label;
 
   /// Counted before the search box narrows anything, so the row still shows
@@ -44,7 +45,7 @@ class LibraryTabs extends StatefulWidget {
   });
 
   final List<LibraryTab> tabs;
-  final String selectedId;
+  final EntityId selectedId;
   final ValueChanged<String> onSelected;
   final Widget Function(LibraryTab) bodyFor;
 

@@ -14,6 +14,7 @@ import '../../core/tv/tv_focusable.dart';
 import '../../core/ui/source_switcher.dart';
 import '../../core/zmode/playback_resolver.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// "Where can I watch this one?" — the sources that HAVE the episode, listed
 /// as they answer.
@@ -120,7 +121,7 @@ class _EpisodeSourcesBodyState extends State<_EpisodeSourcesBody> {
     super.initState();
     _watchFrames();
     _total = sl<PlaybackResolver>()
-        .candidatesForEpisode(widget.episode.url)
+        .candidatesForEpisode(EpisodeUrl(widget.episode.url))
         .length;
     // Best-effort: a missing repo tag must never stop the list from working.
     try {
@@ -139,7 +140,7 @@ class _EpisodeSourcesBodyState extends State<_EpisodeSourcesBody> {
     setState(() => _done = false);
     _sub?.cancel();
     _sub = sl<PlaybackResolver>()
-        .probeEach(widget.episode.url, skip: _asked)
+        .probeEach(EpisodeUrl(widget.episode.url), skip: _asked)
         .listen(
           (p) {
             if (!mounted) return;

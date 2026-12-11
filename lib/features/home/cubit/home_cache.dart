@@ -3,6 +3,7 @@ import 'package:hive/hive.dart';
 import '../../../core/hive/safe_box.dart';
 import '../../../core/models/home_section.dart';
 import '../../../core/models/media_item.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Last good Home rows, persisted per source so launch shows real content
 /// instantly and refreshes silently underneath.
@@ -32,13 +33,13 @@ class HomeCache {
     }
   }
 
-  static String _key(String sourceId, String kind) => '$sourceId|$kind';
+  static String _key(SourceId sourceId, String kind) => '$sourceId|$kind';
 
   static Box? get _box => Hive.isBoxOpen(boxName) ? Hive.box(boxName) : null;
 
   /// Drops all Home snapshots for [sourceId] after its catalogue visibility
   /// policy changes. Other providers' warm caches stay intact.
-  static Future<void> clearSource(String sourceId) async {
+  static Future<void> clearSource(SourceId sourceId) async {
     try {
       final box = _box;
       if (box == null) return;
@@ -55,7 +56,7 @@ class HomeCache {
 
   /// The last good sections for [sourceId]+[kind], or null when there is
   /// nothing usable cached. Never throws.
-  static List<HomeSection>? read(String sourceId, String kind) {
+  static List<HomeSection>? read(SourceId sourceId, String kind) {
     try {
       final box = _box;
       if (box == null) return null;
@@ -96,9 +97,9 @@ class HomeCache {
               kind != null &&
               kind.isNotEmpty) {
             more = BrowseMore(
-              sourceId: sourceId,
+              sourceId: SourceId(sourceId),
               kind: kind,
-              categoryId: rawMore['categoryId']?.toString(),
+              categoryId: CategoryId.fromNullable(rawMore['categoryId']?.toString()),
             );
           }
         }
@@ -119,7 +120,7 @@ class HomeCache {
 
   /// Remembers a successful load. Best-effort: never throws, never blocks.
   static Future<void> write(
-    String sourceId,
+    SourceId sourceId,
     String kind,
     List<HomeSection> sections,
   ) async {

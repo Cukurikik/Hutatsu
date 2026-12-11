@@ -3,17 +3,18 @@ import 'package:hutatsu/core/models/episode.dart';
 import 'package:hutatsu/core/models/film.dart';
 import 'package:hutatsu/core/models/media_detail.dart';
 import 'package:hutatsu/core/models/provider_info.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 void main() {
   Episode ep(String title, {double? number = 1}) =>
-      Episode(id: '1', title: title, number: number, url: '/e');
+      Episode(id: EntityId('1'), title: title, number: number, url: WebUrl('/e'));
 
   group('isFilm', () {
     test('zm movie url is a film (TMDB/Simkl films)', () {
       expect(
         isFilmContent(
           episodes: [ep('Whatever')],
-          zmUrl: 'zm://movie/tmdb:1234',
+          zmUrl: WebUrl('zm://movie/tmdb:1234'),
           showTitle: 'A',
         ),
         isTrue,
@@ -24,7 +25,7 @@ void main() {
       expect(
         isFilmContent(
           episodes: [ep('Episode 1')],
-          zmUrl: 'zm://anime/mal:1',
+          zmUrl: WebUrl('zm://anime/mal:1'),
           format: 'MOVIE',
         ),
         isTrue,
@@ -46,7 +47,7 @@ void main() {
           isFilmContent(
             episodes: [ep('Show')],
             showTitle: 'Show',
-            tmdbId: 9,
+            tmdbId: TmdbId(9),
             tmdbIsTv: true,
           ),
           isFalse,
@@ -58,7 +59,7 @@ void main() {
       expect(
         isFilmContent(
           episodes: [ep('Whatever')],
-          zmUrl: 'zm://tv/tmdb:1234',
+          zmUrl: WebUrl('zm://tv/tmdb:1234'),
           showTitle: 'A',
         ),
         isFalse,
@@ -80,7 +81,7 @@ void main() {
       expect(
         isFilmContent(
           episodes: [ep('X')],
-          tmdbId: 42,
+          tmdbId: TmdbId(42),
           tmdbIsTv: false,
           showTitle: 'A',
         ),
@@ -89,7 +90,7 @@ void main() {
       expect(
         isFilmContent(
           episodes: [ep('E1'), ep('E2')],
-          tmdbId: 42,
+          tmdbId: TmdbId(42),
           tmdbIsTv: true,
           showTitle: 'A',
         ),
@@ -140,23 +141,23 @@ void main() {
     test('reading titles never get movie presentation', () {
       for (final type in [ProviderType.manga, ProviderType.novel]) {
         final detail = MediaDetail(
-          id: 'r',
+          id: EntityId('r'),
           title: 'Movie',
-          url: '/r',
-          sourceId: 'test',
+          url: WebUrl('/r'),
+          sourceId: SourceId('test'),
           type: type,
           format: 'MOVIE',
-          episodes: const [Episode(id: '1', title: 'Movie', url: '/1')],
+          episodes: const [Episode(id: EntityId('1'), title: 'Movie', url: WebUrl('/1'))],
         );
         expect(detail.isFilm, isFalse);
       }
     });
     test('forwards the detail fields', () {
       const d = MediaDetail(
-        id: 'zm://movie/tmdb:9',
+        id: EntityId('zm://movie/tmdb:9'),
         title: 'Film',
-        url: 'zm://movie/tmdb:9',
-        sourceId: 'zm',
+        url: WebUrl('zm://movie/tmdb:9'),
+        sourceId: SourceId('zm'),
         type: ProviderType.movie,
       );
       expect(d.isFilm, isTrue);

@@ -4,6 +4,7 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../environment.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 class AuthRoute {
   // Selected once during startup and shared by pairing links.
@@ -19,9 +20,9 @@ class AuthRoute {
   final int generation;
   final String anonKey;
 
-  String get url => authority == 'vps'
+  WebUrl get url => WebUrl(authority == 'vps'
       ? 'https://sb.zangetsu.online'
-      : Environment.supabaseUrl;
+      : Environment.supabaseUrl);
 
   static const cloud = AuthRoute(
     authority: 'cloud',

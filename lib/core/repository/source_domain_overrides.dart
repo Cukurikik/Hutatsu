@@ -1,6 +1,7 @@
 import 'package:hive/hive.dart';
 
 import '../hive/safe_box.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// A user-set base url for one source, overriding whatever the extension
 /// itself reports.
@@ -26,7 +27,7 @@ class SourceDomainOverrides {
       SourceDomainOverrides._(await openBoxSafely<String>(boxName));
 
   /// The override for [sourceId], or null when the user hasn't set one.
-  String? get(String sourceId) {
+  String? get(SourceId sourceId) {
     final v = _box.get(sourceId)?.trim();
     return (v == null || v.isEmpty) ? null : v;
   }
@@ -34,12 +35,12 @@ class SourceDomainOverrides {
   /// Stores [url] for [sourceId]. A blank url clears the override instead of
   /// storing an empty one, so "clear the field and save" means "use the
   /// source's own domain again" rather than "use nothing".
-  Future<void> set(String sourceId, String url) {
+  Future<void> set(SourceId sourceId, WebUrl url) {
     final v = normalize(url);
     return v == null ? _box.delete(sourceId) : _box.put(sourceId, v);
   }
 
-  Future<void> clear(String sourceId) => _box.delete(sourceId);
+  Future<void> clear(SourceId sourceId) => _box.delete(sourceId);
 
   /// [raw] as a storable base url, or null when it isn't one. Adds a missing
   /// scheme (users type "netmirror.gg") and drops a trailing slash so the

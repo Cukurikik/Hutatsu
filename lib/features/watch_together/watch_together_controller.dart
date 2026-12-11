@@ -8,6 +8,7 @@ import '../../core/ui/global_messenger.dart';
 import 'model/room_state.dart';
 import 'sync_math.dart';
 import 'watch_room_service.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 class WatchTogetherController extends ChangeNotifier {
   static const bool isEnabled = false;
@@ -61,7 +62,7 @@ class WatchTogetherController extends ChangeNotifier {
   StreamSubscription<void>? _partSub;
   StreamSubscription<RoomMessage>? _msgSub;
   Timer? _hostBeat;
-  String? _lastEpisodeId;
+  EpisodeId? _lastEpisodeId;
   int? _joinedAt;
   bool _wantsControl = false;
   bool _disposed = false;
@@ -80,10 +81,10 @@ class WatchTogetherController extends ChangeNotifier {
     if (!isEnabled) return;
     if (room != null) return;
     final created = await _svc.createRoom(initial.copyWith(
-        hostId: _uid, hostName: _uname, updatedAt: _now, status: 'active'));
+        hostId: HostId(_uid), hostName: _uname, updatedAt: _now, status: 'active'));
     room = created;
     role = RoomRole.host;
-    _lastEpisodeId = created.episodeId;
+    _lastEpisodeId = EpisodeId(created.episodeId);
     await _enter(created.code);
   }
 
@@ -94,7 +95,7 @@ class WatchTogetherController extends ChangeNotifier {
     if (r == null || r.status == 'ended') return false;
     room = r;
     role = RoomRole.client;
-    _lastEpisodeId = r.episodeId;
+    _lastEpisodeId = EpisodeId(r.episodeId);
     await _enter(code);
     // Apply the current state right away.
     onEpisodeChange?.call(r);
@@ -148,7 +149,7 @@ class WatchTogetherController extends ChangeNotifier {
     // socket disconnect (crash/close), which _refreshParticipants below then
     // observes via watchParticipants ticks.
     await _svc.upsertParticipant(code, RoomParticipant(
-        userId: _uid, name: _uname, avatar: '', state: 'watching',
+        userId: UserId(_uid), name: UserId(_uname), avatar: UserId(''), state: UserId('watching'),
         joinedAt: _joinedAt ?? _now, lastSeenAt: _now,
         wantsControl: _wantsControl));
     _subscribeRoom(code);
@@ -183,8 +184,8 @@ class WatchTogetherController extends ChangeNotifier {
       _hostBeat?.cancel();
       _hostBeat = null;
     }
-    if (r.episodeId != _lastEpisodeId) {
-      _lastEpisodeId = r.episodeId;
+    if (r.episodeId != ShowUrl.fromNullable(_lastEpisodeId)) {
+      _lastEpisodeId = EpisodeId(r.episodeId);
       if (!isHost) onEpisodeChange?.call(r);
     }
     if (!isHost) {
@@ -205,8 +206,8 @@ class WatchTogetherController extends ChangeNotifier {
   void broadcastPlay(Duration p) { if (isHost) _writeHost(playing: true, positionMs: p.inMilliseconds); }
   void broadcastPause(Duration p) { if (isHost) _writeHost(playing: false, positionMs: p.inMilliseconds); }
   void broadcastSeek(Duration p) { if (isHost) _writeHost(positionMs: p.inMilliseconds); }
-  void broadcastEpisode({required String episodeId, required double? number,
-      required String episodeUrl}) {
+  void broadcastEpisode({required EpisodeId episodeId, required double? number,
+      required EpisodeUrl episodeUrl}) {
     if (!isHost) return;
     _lastEpisodeId = episodeId;
     _writeHost(extra: {'episodeId': episodeId, 'episodeNumber': number,
@@ -253,7 +254,7 @@ class WatchTogetherController extends ChangeNotifier {
     // the roster, so absence IS staleness — no periodic re-upsert needed.
     final hostStale = !participants.any((p) => p.userId == r.hostId);
     if (!hostStale) return;
-    final successor = electSuccessor(participants, leavingHostId: r.hostId, nowMs: _now);
+    final successor = electSuccessor(participants, leavingHostId: HostId(r.hostId), nowMs: _now);
     if (successor == _uid) {
       role = RoomRole.host;
       _startHostBeat();
@@ -269,7 +270,7 @@ class WatchTogetherController extends ChangeNotifier {
     _wantsControl = true;
     notifyListeners();
     await _svc.upsertParticipant(code, RoomParticipant(
-        userId: _uid, name: _uname, avatar: '', state: 'watching',
+        userId: UserId(_uid), name: UserId(_uname), avatar: UserId(''), state: UserId('watching'),
         joinedAt: _joinedAt ?? _now, lastSeenAt: _now, wantsControl: true));
   }
 
@@ -278,7 +279,7 @@ class WatchTogetherController extends ChangeNotifier {
     final name = participants.firstWhere(
         (p) => p.userId == uid,
         orElse: () => const RoomParticipant(
-            userId: '', name: '', avatar: '', state: '', joinedAt: 0, lastSeenAt: 0))
+            userId: UserId(''), name: UserId(''), avatar: UserId(''), state: UserId(''), joinedAt: 0, lastSeenAt: 0))
         .name;
     _writeHost(extra: {'hostId': uid, 'hostName': name});
   }
@@ -289,7 +290,7 @@ class WatchTogetherController extends ChangeNotifier {
     final existing = participants.firstWhere(
         (p) => p.userId == uid,
         orElse: () => const RoomParticipant(
-            userId: '', name: '', avatar: '', state: 'watching', joinedAt: 0, lastSeenAt: 0));
+            userId: UserId(''), name: UserId(''), avatar: UserId(''), state: UserId('watching'), joinedAt: 0, lastSeenAt: 0));
     if (existing.userId.isEmpty) return;
     await _svc.upsertParticipant(code, existing.copyWith(
         wantsControl: false, lastSeenAt: _now));
@@ -300,8 +301,8 @@ class WatchTogetherController extends ChangeNotifier {
     final t = text.trim();
     if (code == null || t.isEmpty) return;
     await _svc.sendMessage(code, RoomMessage(
-        userId: _uid, name: _uname, avatar: '',
-        text: t.length > 500 ? t.substring(0, 500) : t,
+        userId: UserId(_uid), name: UserId(_uname), avatar: UserId(''),
+        text: UserId(t.length > 500 ? t.substring(0, 500) : t),
         createdAt: _now));
   }
 
@@ -354,10 +355,10 @@ class WatchTogetherController extends ChangeNotifier {
   Future<void> leave() async {
     final code = room?.code;
     if (code != null && isHost) {
-      final successor = electSuccessor(participants, leavingHostId: _uid, nowMs: _now);
+      final successor = electSuccessor(participants, leavingHostId: HostId(_uid), nowMs: _now);
       final r = room;
       if (successor != null && r != null) {
-        final updated = r.copyWith(hostId: successor);
+        final updated = r.copyWith(hostId: HostId(successor));
         await _svc.updateRoom(code, {
           'content': updated.toMap(),
           'host_key': successor,
@@ -371,7 +372,7 @@ class WatchTogetherController extends ChangeNotifier {
       }
     }
     if (code != null) {
-      await _svc.removeParticipant(code, _uid);
+      await _svc.removeParticipant(code, UserId(_uid));
       _svc.closeChannel(code);
     }
     if (_viewerPlayerUp) {

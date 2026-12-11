@@ -6,6 +6,7 @@ import 'dart:typed_data';
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:pointycastle/export.dart' as pc;
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Creates a 256-bit random pairing credential encoded as hexadecimal.
 String companionSecret() => List.generate(
@@ -62,7 +63,7 @@ String companionTranscript({
   required String nonce,
   required String tvKey,
   required String clientKey,
-  required String clientId,
+  required ClientId clientId,
 }) =>
     'zangetsu-pair-v$companionPairingVersion|$label|$mode|$nonce|$tvKey|$clientKey|$clientId';
 
@@ -75,7 +76,7 @@ String companionPairingProof(
   required String nonce,
   required String tvKey,
   required String clientKey,
-  required String clientId,
+  required ClientId clientId,
 }) => companionProof(
   secret,
   companionTranscript(
@@ -90,7 +91,7 @@ String companionPairingProof(
 
 /// Derives the remembered-client token from an ECDH secret. Both sides compute
 /// it, so it never crosses the wire. Matches CompanionReceiver.pairingToken.
-String companionPairingToken(String shared, String nonce, String clientId) =>
+String companionPairingToken(String shared, String nonce, ClientId clientId) =>
     companionProof(shared, 'zangetsu-token|$nonce|$clientId');
 
 /// Largest reply the phone accepts from a paired TV, in bytes. Source lists

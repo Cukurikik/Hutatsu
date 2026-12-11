@@ -9,6 +9,7 @@ import 'package:hutatsu/core/profiles/profile_scope.dart';
 import 'package:hutatsu/core/profiles/profile_sources.dart';
 import 'package:hutatsu/core/stremio/stremio_manager.dart';
 import 'package:zangetsu_source_bridge/stremio.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Stremio addons per profile: stored once, owned per profile.
 class _Secrets implements StremioSecretStore {
@@ -46,7 +47,7 @@ void main() {
     await Hive.openBox<dynamic>(ProfileSources.boxName);
     active = kDefaultProfileId;
     sources = ProfileSources(activeProfileId: () => active);
-    await sources.setUsesPrimary('p2', false);
+    await sources.setUsesPrimary(ProfileId('p2'), false);
     manager = StremioManager(
       client: StremioClient(httpClient: MockClient(_server)),
       secrets: _Secrets(),
@@ -62,25 +63,25 @@ void main() {
   const url = 'https://addon.example/manifest.json';
 
   test('an addon the main profile installs is not in the other list', () async {
-    await manager.install(url);
+    await manager.install(WebUrl(url));
     expect(manager.installations, hasLength(1));
-    active = 'p2';
+    active = ProfileId('p2');
     expect(manager.installations, isEmpty);
   });
 
   test('installing the same addon in another profile just turns it on, no '
       'duplicate', () async {
-    final first = await manager.install(url);
-    active = 'p2';
-    final again = await manager.install(url);
+    final first = await manager.install(WebUrl(url));
+    active = ProfileId('p2');
+    final again = await manager.install(WebUrl(url));
     expect(again.id, first.id);
     expect(manager.installations, hasLength(1));
   });
 
   test('removing in one profile keeps it for the other', () async {
-    final a = await manager.install(url);
-    active = 'p2';
-    await manager.install(url);
+    final a = await manager.install(WebUrl(url));
+    active = ProfileId('p2');
+    await manager.install(WebUrl(url));
     await manager.remove(a.id); // p2 leaves
     expect(manager.installations, isEmpty);
     active = kDefaultProfileId;
@@ -91,9 +92,9 @@ void main() {
   });
 
   test('switching it off in one profile leaves it on in the other', () async {
-    final a = await manager.install(url);
-    active = 'p2';
-    await manager.install(url);
+    final a = await manager.install(WebUrl(url));
+    active = ProfileId('p2');
+    await manager.install(WebUrl(url));
     await manager.setEnabled(a.id, false);
     expect(manager.installations.single.enabled, isFalse);
     active = kDefaultProfileId;
@@ -101,20 +102,20 @@ void main() {
   });
 
   test('a profile on the main list cannot change it', () async {
-    await manager.install(url);
-    active = 'p3'; // uses primary by default
+    await manager.install(WebUrl(url));
+    active = ProfileId('p3'); // uses primary by default
     expect(
-      () => manager.install('https://other.example/manifest.json'),
+      () => manager.install(WebUrl('https://other.example/manifest.json')),
       throwsA(isA<StremioInstallException>()),
     );
   });
 
   test('account sync describes the main list and leaves other profiles '
       'alone', () async {
-    final mine = await manager.install(url);
-    active = 'p2';
+    final mine = await manager.install(WebUrl(url));
+    active = ProfileId('p2');
     final theirs = await manager.install(
-      'https://private.example/manifest.json',
+      WebUrl('https://private.example/manifest.json'),
     );
     active = kDefaultProfileId;
 
@@ -128,7 +129,7 @@ void main() {
 
     // The account replaces the main list; p2's private addon must survive.
     await manager.restoreConfiguration(exported, merge: false);
-    active = 'p2';
+    active = ProfileId('p2');
     expect(manager.installations.map((i) => i.id), contains(theirs.id));
   });
 }

@@ -1,14 +1,15 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/metadata/episode_metadata_service.dart';
 import 'package:hutatsu/core/models/episode.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 void main() {
   test('copyWith fills extras, preserves untouched fields', () {
-    const e = Episode(id: 'a', title: 'Ep', number: 1, url: 'u', season: 2);
+    const e = Episode(id: EntityId('a'), title: 'Ep', number: 1, url: WebUrl('u'), season: 2);
     final e2 = e.copyWith(
       description: 'A synopsis.',
       metaTitle: 'Real Title',
-      thumbnail: 'still.jpg',
+      thumbnail: ImageUrl('still.jpg'),
       date: '2024-01-01',
       rating: 8.1,
       runtimeMinutes: 24,
@@ -164,7 +165,7 @@ void main() {
       1: (
         title: 'One',
         overview: 'one',
-        image: 'meta-still.jpg',
+        image: ImageUrl('meta-still.jpg'),
         rating: 8.0,
         runtime: 24,
         airDate: '2024-01-02',
@@ -173,13 +174,13 @@ void main() {
 
     test('fills still/date only when the source left them empty', () {
       const eps = [
-        Episode(id: '1', title: 'A', number: 1, url: 'u1'), // no thumb/date
+        Episode(id: EntityId('1'), title: 'A', number: 1, url: WebUrl('u1')), // no thumb/date
         Episode(
-          id: '1b',
+          id: EntityId('1b'),
           title: 'A',
           number: 1,
-          url: 'u1',
-          thumbnail: 'src-still.jpg', // source has its own
+          url: WebUrl('u1'),
+          thumbnail: ImageUrl('src-still.jpg'), // source has its own
           date: '2024-09-09',
         ),
       ];
@@ -196,7 +197,7 @@ void main() {
     });
 
     test('no matches returns the same list instance', () {
-      const eps = [Episode(id: '9', title: 'Z', number: 9, url: 'u9')];
+      const eps = [Episode(id: EntityId('9'), title: 'Z', number: 9, url: WebUrl('u9'))];
       expect(identical(mergeMeta(eps, (_) => null), eps), isTrue);
     });
   });

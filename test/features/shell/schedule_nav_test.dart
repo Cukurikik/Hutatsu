@@ -67,6 +67,7 @@ import 'package:hutatsu/features/search/browse_sources_screen.dart';
 import 'package:hutatsu/features/shell/root_shell.dart';
 import 'package:hutatsu/features/shell/root_shell_tv.dart';
 import 'package:hutatsu/features/settings/settings_screen.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 // ── Minimal fakes (same shape as root_shell_tv_test.dart's harness) ────────
 
@@ -76,29 +77,29 @@ class _FakeSourceRepository implements SourceRepository {
   // Added with the on-demand resolver: SourceMatcher now asks whether a JS
   // provider is loaded before searching it. These fakes are already "loaded".
   @override
-  Future<bool> ensureSourceLoaded(String sourceId) async => true;
+  Future<bool> ensureSourceLoaded(SourceId sourceId) async => true;
 
   @override
-  List<({String id, String name})> get pickableSources => loadedSources;
+  List<({EntityId id, String name})> get pickableSources => loadedSources;
 
   @override
   Future<List<HomeSection>> home({
     String category = 'sub',
-    String? sourceId,
+    SourceId? sourceId,
   }) async =>
       throw UnimplementedError('_FakeSourceRepository.home — caught upstream');
 
   @override
-  String displayName(String sourceId) => sourceId;
+  String displayName(SourceId sourceId) => sourceId;
 
   @override
-  String get sourceId => 'allanime';
+  SourceId get sourceId => SourceId('allanime');
 
   @override
-  List<({String id, String name})> get loadedSources => const [];
+  List<({EntityId id, String name})> get loadedSources => const [];
 
   @override
-  bool hasSource(String sourceId) => false;
+  bool hasSource(SourceId sourceId) => false;
 }
 
 class _FakeMyListStore implements MyListStore {
@@ -107,7 +108,7 @@ class _FakeMyListStore implements MyListStore {
   // Added with the on-demand resolver: SourceMatcher now asks whether a JS
   // provider is loaded before searching it. These fakes are already "loaded".
   // No @override: MyListStore does not declare ensureSourceLoaded.
-  Future<bool> ensureSourceLoaded(String sourceId) async => true;
+  Future<bool> ensureSourceLoaded(SourceId sourceId) async => true;
 
   @override
   List<MediaItem> all() => const [];
@@ -127,7 +128,7 @@ class _FakeSearchHistory implements SearchHistory {
   // Added with the on-demand resolver: SourceMatcher now asks whether a JS
   // provider is loaded before searching it. These fakes are already "loaded".
   // No @override: SearchHistory does not declare ensureSourceLoaded.
-  Future<bool> ensureSourceLoaded(String sourceId) async => true;
+  Future<bool> ensureSourceLoaded(SourceId sourceId) async => true;
 
   @override
   List<String> recent() => queries;
@@ -142,7 +143,7 @@ class _FakeSearchPrefs extends ChangeNotifier implements SearchPrefs {
   // Added with the on-demand resolver: SourceMatcher now asks whether a JS
   // provider is loaded before searching it. These fakes are already "loaded".
   // No @override: SearchPrefs does not declare ensureSourceLoaded.
-  Future<bool> ensureSourceLoaded(String sourceId) async => true;
+  Future<bool> ensureSourceLoaded(SourceId sourceId) async => true;
 
   @override
   SearchLayout get layout => SearchLayout.vertical;
@@ -183,13 +184,13 @@ class _FakeSearchSourcePrefs extends ChangeNotifier
   // Added with the on-demand resolver: SourceMatcher now asks whether a JS
   // provider is loaded before searching it. These fakes are already "loaded".
   // No @override: SearchSourcePrefs does not declare ensureSourceLoaded.
-  Future<bool> ensureSourceLoaded(String sourceId) async => true;
+  Future<bool> ensureSourceLoaded(SourceId sourceId) async => true;
 
   @override
   Set<String> get excluded => const {};
 
   @override
-  bool isIncluded(String id) => true;
+  bool isIncluded(EntityId id) => true;
 }
 
 class _FakeProviderRegistry implements ProviderRegistry {
@@ -198,13 +199,13 @@ class _FakeProviderRegistry implements ProviderRegistry {
   // Added with the on-demand resolver: SourceMatcher now asks whether a JS
   // provider is loaded before searching it. These fakes are already "loaded".
   // No @override: ProviderRegistry does not declare ensureSourceLoaded.
-  Future<bool> ensureSourceLoaded(String sourceId) async => true;
+  Future<bool> ensureSourceLoaded(SourceId sourceId) async => true;
 
   @override
   List<ProviderRegistryEntry> getAll() => const [];
 
   @override
-  ProviderRegistryEntry? entryFor(String sourceId) => null;
+  ProviderRegistryEntry? entryFor(SourceId sourceId) => null;
 
   @override
   Set<String> nsfwSourceIds() => const {};
@@ -222,7 +223,7 @@ class _FakeAniListService extends ChangeNotifier implements AniListService {
   // Added with the on-demand resolver: SourceMatcher now asks whether a JS
   // provider is loaded before searching it. These fakes are already "loaded".
   // No @override: AniListService does not declare ensureSourceLoaded.
-  Future<bool> ensureSourceLoaded(String sourceId) async => true;
+  Future<bool> ensureSourceLoaded(SourceId sourceId) async => true;
 
   @override
   bool get isConnected => false;
@@ -234,7 +235,7 @@ class _FakeAniListService extends ChangeNotifier implements AniListService {
   String? get viewerName => null;
 
   @override
-  String? get viewerAvatar => null;
+  ImageUrl? get viewerAvatar => null;
 }
 
 class _FakeMalService extends ChangeNotifier implements MalService {
@@ -243,7 +244,7 @@ class _FakeMalService extends ChangeNotifier implements MalService {
   // Added with the on-demand resolver: SourceMatcher now asks whether a JS
   // provider is loaded before searching it. These fakes are already "loaded".
   // No @override: MalService does not declare ensureSourceLoaded.
-  Future<bool> ensureSourceLoaded(String sourceId) async => true;
+  Future<bool> ensureSourceLoaded(SourceId sourceId) async => true;
 
   @override
   bool get isConnected => false;
@@ -255,7 +256,7 @@ class _FakeMalService extends ChangeNotifier implements MalService {
   String? get viewerName => null;
 
   @override
-  String? get viewerAvatar => null;
+  ImageUrl? get viewerAvatar => null;
 }
 
 class _FakeSimklService extends ChangeNotifier implements SimklService {
@@ -264,7 +265,7 @@ class _FakeSimklService extends ChangeNotifier implements SimklService {
   // Added with the on-demand resolver: SourceMatcher now asks whether a JS
   // provider is loaded before searching it. These fakes are already "loaded".
   // No @override: SimklService does not declare ensureSourceLoaded.
-  Future<bool> ensureSourceLoaded(String sourceId) async => true;
+  Future<bool> ensureSourceLoaded(SourceId sourceId) async => true;
 
   @override
   bool get isConnected => false;
@@ -276,12 +277,12 @@ class _FakeSimklService extends ChangeNotifier implements SimklService {
   String? get viewerName => null;
 
   @override
-  String? get viewerAvatar => null;
+  ImageUrl? get viewerAvatar => null;
 }
 
 class _FakeDownloadPrefs extends DownloadPrefs {
   @override
-  String? get locationUri => null;
+  ResourceUri? get locationUri => null;
 
   @override
   String? get locationLabel => null;
@@ -317,10 +318,10 @@ class _FakeResumeStore implements ResumeStore {
   // Added with the on-demand resolver: SourceMatcher now asks whether a JS
   // provider is loaded before searching it. These fakes are already "loaded".
   // No @override: ResumeStore does not declare ensureSourceLoaded.
-  Future<bool> ensureSourceLoaded(String sourceId) async => true;
+  Future<bool> ensureSourceLoaded(SourceId sourceId) async => true;
 
   @override
-  ResumeMark? get(String sourceId, String showId, String episodeId) => null;
+  ResumeMark? get(SourceId sourceId, ShowId showId, EpisodeId episodeId) => null;
 }
 
 /// [ScheduleScreen] (built eagerly by both shells' IndexedStack) creates a
@@ -336,7 +337,7 @@ class _FakeAiringService extends AiringService {
   @override
   Future<List<AiringEntry>> weekAiring({DateTime? now}) async => [
     AiringEntry(
-      malId: 1,
+      malId: MalId(1),
       title: 'x',
       coverUrl: null,
       episode: 1,
@@ -351,7 +352,7 @@ class _FakeComingSoonService extends ComingSoonService {
   @override
   Future<List<ComingSoonEntry>> upcoming() async => const [
     ComingSoonEntry(
-      tmdbId: 1,
+      tmdbId: TmdbId(1),
       isTv: false,
       title: 'x',
       posterUrl: null,
@@ -869,8 +870,8 @@ void main() {
   ) async {
     sl.registerSingleton<AppMode>(const AppMode(isTv: false));
     final profiles = _TestViewerProfileStore([
-      const ViewerProfile(id: kDefaultProfileId, name: 'Home'),
-      const ViewerProfile(id: 'kids', name: 'Kids', isKids: true),
+      const ViewerProfile(id: EntityId(kDefaultProfileId), name: 'Home'),
+      const ViewerProfile(id: EntityId('kids'), name: 'Kids', isKids: true),
     ]);
     await sl.unregister<ViewerProfileStore>();
     sl.registerSingleton<ViewerProfileStore>(profiles);
@@ -901,8 +902,8 @@ void main() {
   ) async {
     sl.registerSingleton<AppMode>(const AppMode(isTv: false));
     final profiles = _TestViewerProfileStore([
-      const ViewerProfile(id: kDefaultProfileId, name: 'Home'),
-      const ViewerProfile(id: 'kids', name: 'Kids', isKids: true),
+      const ViewerProfile(id: EntityId(kDefaultProfileId), name: 'Home'),
+      const ViewerProfile(id: EntityId('kids'), name: 'Kids', isKids: true),
     ]);
     await sl.unregister<ViewerProfileStore>();
     sl.registerSingleton<ViewerProfileStore>(profiles);
@@ -1235,7 +1236,7 @@ class _FiltersRepo implements MetadataRepository {
   // Added with the on-demand resolver: SourceMatcher now asks whether a JS
   // provider is loaded before searching it. These fakes are already "loaded".
   // No @override: MetadataRepository does not declare ensureSourceLoaded.
-  Future<bool> ensureSourceLoaded(String sourceId) async => true;
+  Future<bool> ensureSourceLoaded(SourceId sourceId) async => true;
 }
 
 class _TestViewerProfileStore extends ViewerProfileStore {
@@ -1255,8 +1256,8 @@ class _TestViewerProfileStore extends ViewerProfileStore {
   bool get askOnLaunch => true;
 
   @override
-  Future<void> switchTo(String profileId) async {
-    active.value = _profiles.firstWhere((profile) => profile.id == profileId);
+  Future<void> switchTo(ProfileId profileId) async {
+    active.value = _profiles.firstWhere((profile) => profile.id == EntityId(profileId));
     revision.value++;
   }
 }

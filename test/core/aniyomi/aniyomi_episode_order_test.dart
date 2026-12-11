@@ -1,9 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/aniyomi/aniyomi_provider.dart';
 import 'package:hutatsu/core/models/episode.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
-Episode _ep(double n) => Episode(id: 'e$n', title: 'Ep $n', number: n, url: 'u$n');
-Episode _epNoNum(String u) => Episode(id: u, title: u, url: u);
+Episode _ep(double n) => Episode(id: EntityId('e$n'), title: 'Ep $n', number: n, url: WebUrl('u$n'));
+Episode _epNoNum(String u) => Episode(id: EntityId(u), title: u, url: WebUrl(u));
 
 void main() {
   group('sortEpisodesAscending (Aniyomi newest-first → chronological)', () {

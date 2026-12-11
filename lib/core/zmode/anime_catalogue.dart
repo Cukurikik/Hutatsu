@@ -4,6 +4,7 @@ import '../models/media_detail.dart';
 import '../models/media_item.dart';
 import 'metadata_filters.dart';
 import 'zmode_ids.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// What an anime/manga metadata provider has to answer, so AniList and MAL are
 /// interchangeable behind [MetadataRepository].
@@ -21,7 +22,7 @@ abstract interface class AnimeCatalogue {
   /// endpoint for another. Page numbers are 1-based and page 1 is what [home]
   /// already returned. An empty list means the end (or that the row cannot
   /// page), which is how the browse grid stops asking.
-  Future<List<MediaItem>> browseRow(ZKind kind, String rowId, int page);
+  Future<List<MediaItem>> browseRow(ZKind kind, RowId rowId, int page);
   Future<List<MediaItem>> search(String q, ZKind kind);
 
   /// Search and/or browse with [filters] applied by the SERVER.

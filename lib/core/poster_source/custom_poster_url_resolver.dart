@@ -1,3 +1,4 @@
+import 'package:hutatsu/core/types/id_url_types.dart';
 /// Resolves custom poster URL patterns by replacing placeholders with the
 /// identifiers a title actually carries.
 ///
@@ -55,54 +56,54 @@ class CustomPosterUrlResolver {
 
   /// All ids extracted from a title.
   static CustomPosterIds extractIds(
-    String metaId, {
-    String? explicitImdbId,
-    String? explicitTmdbId,
-    String? explicitTvdbId,
-    String? explicitKitsuId,
-    String? explicitAnilistId,
-    String? explicitMalId,
-    String? explicitAnidbId,
+    EntityId metaId, {
+    ImdbId? explicitImdbId,
+    TmdbStringId? explicitTmdbId,
+    TvdbId? explicitTvdbId,
+    KitsuId? explicitKitsuId,
+    AnilistStringId? explicitAnilistId,
+    MalStringId? explicitMalId,
+    AnidbId? explicitAnidbId,
   }) {
-    String? imdbId;
-    String? tmdbId;
-    String? tvdbId;
-    String? kitsuId;
-    String? anilistId;
-    String? malId;
-    String? anidbId;
+    ImdbId? imdbId;
+    TmdbStringId? tmdbId;
+    TvdbId? tvdbId;
+    KitsuId? kitsuId;
+    AnilistStringId? anilistId;
+    MalStringId? malId;
+    AnidbId? anidbId;
 
     final id = metaId.trim();
     if (id.startsWith('tt')) {
-      imdbId = id;
+      imdbId = ImdbId(id);
     } else if (id.startsWith('tmdb:')) {
-      tmdbId = _stripKindPrefix(id.substring(5));
+      tmdbId = TmdbStringId(_stripKindPrefix(id.substring(5)));
     } else if (id.startsWith('tvdb:')) {
-      tvdbId = id.substring(5);
+      tvdbId = TvdbId(id.substring(5));
     } else if (id.startsWith('kitsu:')) {
-      kitsuId = id.substring(6);
+      kitsuId = KitsuId(id.substring(6));
     } else if (id.startsWith('anilist:')) {
-      anilistId = id.substring(8);
+      anilistId = AnilistStringId(id.substring(8));
     } else if (id.startsWith('al:')) {
-      anilistId = id.substring(3);
+      anilistId = AnilistStringId(id.substring(3));
     } else if (id.startsWith('mal:')) {
-      malId = id.substring(4);
+      malId = MalStringId(id.substring(4));
     } else if (id.startsWith('anidb:')) {
-      anidbId = id.substring(6);
+      anidbId = AnidbId(id.substring(6));
     } else if (id.startsWith('movie:') || id.startsWith('series:')) {
       // Stremio ids: `movie:tt0137523`, `series:tt0903747`. Verified ids are
       // IMDb; custom addon ids stay opaque and simply resolve to nothing.
       final raw = id.substring(id.indexOf(':') + 1);
-      if (raw.startsWith('tt')) imdbId = raw;
+      if (raw.startsWith('tt')) imdbId = ImdbId(raw);
     }
 
-    if (_notBlank(explicitImdbId)) imdbId = explicitImdbId!.trim();
-    if (_notBlank(explicitTmdbId)) tmdbId = explicitTmdbId!.trim();
-    if (_notBlank(explicitTvdbId)) tvdbId = explicitTvdbId!.trim();
-    if (_notBlank(explicitKitsuId)) kitsuId = explicitKitsuId!.trim();
-    if (_notBlank(explicitAnilistId)) anilistId = explicitAnilistId!.trim();
-    if (_notBlank(explicitMalId)) malId = explicitMalId!.trim();
-    if (_notBlank(explicitAnidbId)) anidbId = explicitAnidbId!.trim();
+    if (_notBlank(explicitImdbId)) imdbId = ImdbId(explicitImdbId!.trim());
+    if (_notBlank(explicitTmdbId)) tmdbId = TmdbStringId(explicitTmdbId!.trim());
+    if (_notBlank(explicitTvdbId)) tvdbId = TvdbId(explicitTvdbId!.trim());
+    if (_notBlank(explicitKitsuId)) kitsuId = KitsuId(explicitKitsuId!.trim());
+    if (_notBlank(explicitAnilistId)) anilistId = AnilistStringId(explicitAnilistId!.trim());
+    if (_notBlank(explicitMalId)) malId = MalStringId(explicitMalId!.trim());
+    if (_notBlank(explicitAnidbId)) anidbId = AnidbId(explicitAnidbId!.trim());
 
     return CustomPosterIds(
       id: metaId,
@@ -262,7 +263,7 @@ class CustomPosterUrlResolver {
         ids,
         raw.id,
         raw.type,
-        typedId,
+        EntityId(typedId),
         type,
         shape,
       );
@@ -278,9 +279,9 @@ class CustomPosterUrlResolver {
     String decoded,
     _Token token,
     CustomPosterIds ids,
-    String rawId,
+    EntityId rawId,
     String rawType,
-    String typedId,
+    EntityId typedId,
     String type,
     String shape,
   ) {
@@ -317,9 +318,9 @@ class CustomPosterUrlResolver {
   static String? _lookup(
     String key,
     CustomPosterIds ids,
-    String rawId,
+    EntityId rawId,
     String rawType,
-    String typedId,
+    EntityId typedId,
     String type,
     String shape,
   ) => switch (key) {
@@ -388,32 +389,32 @@ class CustomPosterUrlResolver {
   }
 
   /// Raw id without namespace prefix, plus its namespace.
-  static ({String id, String type}) _extractRawIdAndType(CustomPosterIds ids) {
+  static ({EntityId id, String type}) _extractRawIdAndType(CustomPosterIds ids) {
     final metaId = ids.id.trim();
-    if (metaId.startsWith('tt')) return (id: metaId, type: 'imdb');
+    if (metaId.startsWith('tt')) return (id: EntityId(metaId), type: 'imdb');
     if (metaId.startsWith('movie:') || metaId.startsWith('series:')) {
       final raw = metaId.substring(metaId.indexOf(':') + 1);
-      if (raw.startsWith('tt')) return (id: raw, type: 'imdb');
-      return (id: raw, type: 'unknown');
+      if (raw.startsWith('tt')) return (id: EntityId(raw), type: 'imdb');
+      return (id: EntityId(raw), type: 'unknown');
     }
     if (metaId.contains(':')) {
       final colon = metaId.indexOf(':');
       final prefix = metaId.substring(0, colon);
       final raw = _stripKindPrefix(metaId.substring(colon + 1));
-      return (id: raw, type: prefix == 'al' ? 'anilist' : prefix);
+      return (id: EntityId(raw), type: prefix == 'al' ? 'anilist' : prefix);
     }
-    return (id: metaId, type: 'unknown');
+    return (id: EntityId(metaId), type: 'unknown');
   }
 
-  static String _formatTypedId(
-    String rawId,
+  static EntityId _formatTypedId(
+    EntityId rawId,
     String idType,
     String contentType,
   ) {
     if (idType == 'imdb') return rawId;
     if (idType == 'tmdb' || idType == 'tvdb') {
       final prefix = contentType == 'movie' ? 'movie' : 'series';
-      return '$prefix-$rawId';
+      return EntityId('$prefix-$rawId');
     }
     return rawId;
   }
@@ -502,14 +503,14 @@ class CustomPosterIds {
     this.anidbId,
   });
 
-  final String id;
-  final String? imdbId;
-  final String? tmdbId;
-  final String? tvdbId;
-  final String? kitsuId;
-  final String? anilistId;
-  final String? malId;
-  final String? anidbId;
+  final EntityId id;
+  final ImdbId? imdbId;
+  final TmdbStringId? tmdbId;
+  final TvdbId? tvdbId;
+  final KitsuId? kitsuId;
+  final AnilistStringId? anilistId;
+  final MalStringId? malId;
+  final AnidbId? anidbId;
 
   @override
   bool operator ==(Object other) =>

@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/provider/provider_manager.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 // Task E4 / Part A: Sozo Read's manga/novel JS contract uses different
 // method names than Zangetsu's for three things (chapter list, novel text,
@@ -92,23 +93,23 @@ void main() {
     late JsProvider provider;
 
     setUp(() async {
-      provider = await manager.load(sourceId: 'sozo-fake', jsSource: _sozoShapedJs);
+      provider = await manager.load(sourceId: SourceId('sozo-fake'), jsSource: _sozoShapedJs);
     });
 
     test('getEpisodes() falls back to getChapters()', () async {
-      final eps = await provider.getEpisodes('https://x/series1');
+      final eps = await provider.getEpisodes(WebUrl('https://x/series1'));
       expect(eps, hasLength(1));
       expect(eps.single.id, 'c1');
       expect(eps.single.title, 'Chapter 1');
     });
 
     test('getText() falls back to getChapterContent()', () async {
-      final t = await provider.getText('https://x/c1');
+      final t = await provider.getText(ChapterUrl('https://x/c1'));
       expect(t.html, contains('sozo chapter body for https://x/c1'));
     });
 
     test('getDetail() aliases chapters -> episodes', () async {
-      final d = await provider.getDetail('https://x/series1');
+      final d = await provider.getDetail(WebUrl('https://x/series1'));
       expect(d.episodes, hasLength(1));
       expect(d.episodes.single.id, 'c1');
     });
@@ -116,7 +117,7 @@ void main() {
     test(
       'getPages() still works (a wiring gap, not a name mismatch)',
       () async {
-        final pages = await provider.getPages('https://x/c1');
+        final pages = await provider.getPages(ChapterUrl('https://x/c1'));
         expect(pages, isNotEmpty);
         expect(pages.single.url, contains('c1'));
       },
@@ -128,7 +129,7 @@ void main() {
 
     setUp(() async {
       provider = await manager.load(
-        sourceId: 'zangetsu-fake',
+        sourceId: SourceId('zangetsu-fake'),
         jsSource: _zangetsuShapedJs,
       );
     });
@@ -136,7 +137,7 @@ void main() {
     test(
       'getEpisodes() uses getEpisodes(), never reaches getChapters()',
       () async {
-        final eps = await provider.getEpisodes('https://x/s1');
+        final eps = await provider.getEpisodes(WebUrl('https://x/s1'));
         expect(eps.single.id, 'primary-ep');
       },
     );
@@ -144,7 +145,7 @@ void main() {
     test(
       'getText() uses getText(), never reaches getChapterContent()',
       () async {
-        final t = await provider.getText('https://x/e1');
+        final t = await provider.getText(ChapterUrl('https://x/e1'));
         expect(t.html, 'primary text');
       },
     );
@@ -152,7 +153,7 @@ void main() {
     test(
       'getDetail() uses the episodes key, ignores the chapters key',
       () async {
-        final d = await provider.getDetail('https://x/s1');
+        final d = await provider.getDetail(WebUrl('https://x/s1'));
         expect(d.episodes, hasLength(1));
         expect(d.episodes.single.id, 'primary-ep');
       },
@@ -164,7 +165,7 @@ void main() {
 
     setUp(() async {
       provider = await manager.load(
-        sourceId: 'error-fake',
+        sourceId: SourceId('error-fake'),
         jsSource: _genuineErrorJs,
       );
     });
@@ -177,7 +178,7 @@ void main() {
       'getEpisodes() rethrows a real error instead of falling back',
       () async {
         await expectLater(
-          provider.getEpisodes('https://x/s1'),
+          provider.getEpisodes(WebUrl('https://x/s1')),
           throwsA(predicate((e) => e.toString().contains('network boom'))),
         );
       },
@@ -185,7 +186,7 @@ void main() {
 
     test('getText() rethrows a real error instead of falling back', () async {
       await expectLater(
-        provider.getText('https://x/c1'),
+        provider.getText(ChapterUrl('https://x/c1')),
         throwsA(predicate((e) => e.toString().contains('parse boom'))),
       );
     });

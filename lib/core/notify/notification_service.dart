@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
 import 'notification_router.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Thin wrapper over flutter_local_notifications.
 ///
@@ -92,7 +93,7 @@ class NotificationService {
   /// own so they can be muted without silencing episode alerts, and so the text
   /// doesn't call a chapter an episode.
   Future<void> showNewEpisode({
-    required int id,
+    required EntityNumericId id,
     required String title,
     required int episode,
     String? payload,
@@ -122,7 +123,7 @@ class NotificationService {
 
   /// Stable id for the "source updates available" notification, so a later check
   /// REPLACES the previous one instead of stacking.
-  static const int _sourceUpdatesNotifId = 90001;
+  static const NotificationId _sourceUpdatesNotifId = NotificationId(90001);
 
   /// Notify that [count] installed sources have updates available. A no-op when
   /// [count] is 0. No payload — tapping just opens the app (the badges/Update
@@ -153,10 +154,10 @@ class NotificationService {
   /// system draws itself, image included). [imageUrl], when set and reachable,
   /// renders as a big-picture notification; [payload] is optional tap data.
   Future<void> showMessage({
-    required int id,
+    required EntityNumericId id,
     required String title,
     required String body,
-    String? imageUrl,
+    ImageUrl? imageUrl,
     String? payload,
   }) async {
     // iOS draws foreground pushes itself once
@@ -166,7 +167,7 @@ class NotificationService {
     if (!_inited) await init();
     StyleInformation? style;
     if (imageUrl != null && imageUrl.isNotEmpty) {
-      final picture = await _downloadBitmap(imageUrl);
+      final picture = await _downloadBitmap(WebUrl(imageUrl));
       if (picture != null) {
         style = BigPictureStyleInformation(
           picture,
@@ -191,7 +192,7 @@ class NotificationService {
 
   /// Download a remote image into a temp file for a big-picture notification.
   /// Returns null on any failure so the notification still shows as text.
-  Future<FilePathAndroidBitmap?> _downloadBitmap(String url) async {
+  Future<FilePathAndroidBitmap?> _downloadBitmap(WebUrl url) async {
     try {
       final res = await _dio.get<List<int>>(
         url,

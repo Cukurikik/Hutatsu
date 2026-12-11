@@ -9,6 +9,7 @@ import 'package:hutatsu/core/di/injector.dart';
 import 'package:hutatsu/core/tv/tv_focusable.dart';
 import 'package:hutatsu/core/update/update_service.dart';
 import 'package:hutatsu/features/update/update_dialog.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 class _FakeUpdateService extends UpdateService {
   final skipped = <String>[];
@@ -20,7 +21,7 @@ class _FakeUpdateService extends UpdateService {
 
   @override
   Future<File> downloadApk(
-    String url, {
+    WebUrl url, {
     int expectedSize = 0,
     void Function(double progress)? onProgress,
   }) => download.future;
@@ -29,7 +30,7 @@ class _FakeUpdateService extends UpdateService {
 const _info = UpdateInfo(
   version: '9.9.9',
   notes: '',
-  apkUrl: 'https://example.invalid/app.apk',
+  apkUrl: DownloadUrl('https://example.invalid/app.apk'),
   assetName: 'app.apk',
   apkSize: 0,
 );

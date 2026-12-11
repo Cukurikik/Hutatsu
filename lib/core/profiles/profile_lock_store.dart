@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:crypto/crypto.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:local_auth/local_auth.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Legacy device-only PIN storage and the shared profile-lock interface.
 /// Production uses SyncedProfileLockStore, which migrates a legacy PIN only
@@ -28,11 +29,11 @@ class ProfileLockStore {
       (pin.length == 4 || pin.length == 6) &&
       pin.codeUnits.every((digit) => digit >= 48 && digit <= 57);
 
-  static String _key(String profileId) => 'profile_lock_$profileId';
+  static String _key(ProfileId profileId) => 'profile_lock_$profileId';
 
   /// A lock exists for this profile (secret stored), regardless of whether
   /// this session already unlocked it. Read errors must block access.
-  Future<bool> isLocked(String profileId) async {
+  Future<bool> isLocked(ProfileId profileId) async {
     final raw = await _storage.read(key: _key(profileId));
     if (raw == null) return false;
     if (!RegExp(r'^[0-9a-f]{32}:[0-9a-f]{64}$').hasMatch(raw)) {
@@ -41,11 +42,11 @@ class ProfileLockStore {
     return true;
   }
 
-  Future<Set<String>> lockedProfileIds(Iterable<String> ids) async {
+  Future<Set<String>> lockedProfileIds(Iterable<EntityId> ids) async {
     final statuses = await Future.wait(
       ids.map((id) async {
         try {
-          return (id, await isLocked(id));
+          return (id, await isLocked(ProfileId(id)));
         } catch (_) {
           return (id, false);
         }
@@ -57,23 +58,23 @@ class ProfileLockStore {
     };
   }
 
-  bool isUnlocked(String profileId) => _unlocked.contains(profileId);
+  bool isUnlocked(ProfileId profileId) => _unlocked.contains(profileId);
 
-  void markUnlocked(String profileId) => _unlocked.add(profileId);
+  void markUnlocked(ProfileId profileId) => _unlocked.add(profileId);
 
-  void approveSwitch(String profileId) => _switchApprovals.add(profileId);
-  bool consumeSwitchApproval(String profileId) =>
+  void approveSwitch(ProfileId profileId) => _switchApprovals.add(profileId);
+  bool consumeSwitchApproval(ProfileId profileId) =>
       _switchApprovals.remove(profileId);
   void clearSwitchApprovals() => _switchApprovals.clear();
-  void lockEntry(String profileId) => _unlocked.remove(profileId);
-  Future<int?> pinLength(String profileId) async => null;
+  void lockEntry(ProfileId profileId) => _unlocked.remove(profileId);
+  Future<int?> pinLength(ProfileId profileId) async => null;
 
-  Future<bool> needsLegacyPin(String profileId) async => false;
+  Future<bool> needsLegacyPin(ProfileId profileId) async => false;
 
   /// Set (or replace) the PIN. Minimum 4 characters — enforced here, not
   /// just in the UI, so every caller gets the same floor.
   Future<bool> setPin(
-    String profileId,
+    ProfileId profileId,
     String pin, {
     String? currentPin,
   }) async {
@@ -90,7 +91,7 @@ class ProfileLockStore {
 
   /// Wrong PIN (or no lock) returns false — never throws, so the gate sheet
   /// just shows its error line instead of crashing on a corrupt entry.
-  Future<bool> verify(String profileId, String pin, {String? localPin}) async {
+  Future<bool> verify(ProfileId profileId, String pin, {String? localPin}) async {
     try {
       final raw = await _storage.read(key: _key(profileId));
       if (raw == null) return false;
@@ -106,7 +107,7 @@ class ProfileLockStore {
     }
   }
 
-  Future<void> clear(String profileId, {String? pin}) async {
+  Future<void> clear(ProfileId profileId, {String? pin}) async {
     _unlocked.remove(profileId);
     try {
       await _storage.delete(key: _key(profileId));
@@ -124,24 +125,24 @@ class ProfileLockStore {
     }
   }
 
-  Future<bool> canUnlockWithBiometrics(String profileId) => canUseBiometrics;
+  Future<bool> canUnlockWithBiometrics(ProfileId profileId) => canUseBiometrics;
 
-  Future<bool> biometricEnabled(String profileId) async => false;
+  Future<bool> biometricEnabled(ProfileId profileId) async => false;
 
   Future<void> setBiometricEnabled(
-    String profileId,
+    ProfileId profileId,
     bool enabled, {
     String? pin,
   }) async {
     throw UnsupportedError('Synced profile locks are required');
   }
 
-  Future<void> forgetDeletedProfile(String owner, String profileId) async {}
+  Future<void> forgetDeletedProfile(String owner, ProfileId profileId) async {}
 
-  String? takeRecoveryCode(String profileId) => null;
+  String? takeRecoveryCode(ProfileId profileId) => null;
 
   Future<bool> recover(
-    String profileId,
+    ProfileId profileId,
     String code,
     String newPin, {
     String? localPin,
@@ -149,7 +150,7 @@ class ProfileLockStore {
 
   /// One biometric attempt. False covers fail, cancel, and unavailable —
   /// the caller always falls through to the PIN.
-  Future<bool> authenticateBiometric(String reason, {String? profileId}) async {
+  Future<bool> authenticateBiometric(String reason, {ProfileId? profileId}) async {
     try {
       final ok = await _biometrics.authenticate(
         localizedReason: reason,

@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/tracker/simkl_playback_session.dart';
 import 'package:hutatsu/core/tracker/simkl_service.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 void main() {
   test(
@@ -91,7 +92,7 @@ void main() {
   test(
     'live anime reports only the actual episode, not episodes 1 through N',
     () {
-      expect(SimklService.playbackBody(malId: 21, episode: 8), {
+      expect(SimklService.playbackBody(malId: MalId(21), episode: 8), {
         'anime': {
           'ids': {'mal': '21'},
         },
@@ -103,7 +104,7 @@ void main() {
   test('live TV uses the correct position inside a known season', () {
     expect(
       SimklService.playbackBody(
-        tmdbId: 123,
+        tmdbId: TmdbId(123),
         tmdbIsTv: true,
         episode: 19,
         season: 3,
@@ -119,12 +120,12 @@ void main() {
   });
 
   test('movies do not require an episode and unknown titles are skipped', () {
-    expect(SimklService.playbackBody(imdbId: 'tt123'), {
+    expect(SimklService.playbackBody(imdbId: ImdbId('tt123')), {
       'movie': {
         'ids': {'imdb': 'tt123'},
       },
     });
     expect(SimklService.playbackBody(episode: 1), isNull);
-    expect(SimklService.playbackBody(malId: 21, episode: 0), isNull);
+    expect(SimklService.playbackBody(malId: MalId(21), episode: 0), isNull);
   });
 }

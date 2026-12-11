@@ -2,6 +2,7 @@ import 'package:flutter/painting.dart';
 
 import '../aniyomi/aniyomi_image_provider.dart';
 import '../mihon/mihon_image_provider.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// The native image path for a CHAPTER PAGE, or null when the page is an
 /// ordinary one that Flutter should fetch itself.
@@ -22,16 +23,16 @@ import '../mihon/mihon_image_provider.dart';
 ///
 /// Returns null for an unmarked page, so the caller keeps its existing
 /// behaviour rather than this having to know about it.
-ImageProvider? nativePageProvider(String url, Map<String, String>? headers) {
+ImageProvider? nativePageProvider(WebUrl url, Map<String, String>? headers) {
   final ani = headers?['x-ani-src'];
   if (ani != null) {
     final id = int.tryParse(ani);
-    if (id != null) return AniyomiImage(id, url);
+    if (id != null) return AniyomiImage(SourceNumericId(id), url);
   }
   final mihon = headers?['x-mihon-src'];
   if (mihon != null) {
     final id = int.tryParse(mihon);
-    if (id != null) return MihonImage(id, url);
+    if (id != null) return MihonImage(SourceNumericId(id), url);
   }
   return null;
 }

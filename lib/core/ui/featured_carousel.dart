@@ -14,6 +14,7 @@ import 'mobile_hero_art.dart';
 import 'native_cover_provider.dart';
 import 'poster_palette.dart';
 import 'tmdb_hero_banner.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Hero height as a share of the screen, so the banner keeps the same
 /// proportions everywhere instead of the same pixel count.
@@ -105,7 +106,7 @@ class FeaturedCarousel extends StatefulWidget {
   final ValueListenable<Color?>? backgroundTint;
 
   @visibleForTesting
-  final Future<Color?> Function(String, Map<String, String>?)? paletteLoader;
+  final Future<Color?> Function(ImageUrl, Map<String, String>?)? paletteLoader;
 
   @override
   State<FeaturedCarousel> createState() => _FeaturedCarouselState();
@@ -287,20 +288,20 @@ class _FeaturedCarouselState extends State<FeaturedCarousel> with RouteAware {
     }
     final item = _pages[_realIndex];
     final banner = tmdbBannerFor(item, _tmdbBanners);
-    final art = homeHeroArt(item.cover, banner);
+    final art = homeHeroArt(item.cover, ImageUrl.fromNullable(banner));
     if (art == null || art.isEmpty) {
       widget.onArtColor?.call(null);
       return;
     }
     final poster = item.cover?.trim();
     final backdrop = banner?.trim();
-    final sampleArt = adaptiveArtUrl(poster, backdrop) ?? art;
+    final sampleArt = adaptiveArtUrl(ImageUrl.fromNullable(poster), ImageUrl.fromNullable(backdrop)) ?? art;
     final usingBackdrop =
         (poster == null || poster.isEmpty) &&
         backdrop != null &&
         backdrop.isNotEmpty;
     final color = await (widget.paletteLoader ?? extractAdaptiveColor)(
-      adaptiveSampleUrl(sampleArt, backdrop: usingBackdrop),
+      ImageUrl(WebUrl(adaptiveSampleUrl(WebUrl(sampleArt), backdrop: usingBackdrop))),
       item.coverHeaders,
     );
     if (!mounted || _pages.isEmpty || !identical(_pages[_realIndex], item)) {
@@ -396,12 +397,12 @@ class _FeaturedCarouselState extends State<FeaturedCarousel> with RouteAware {
         artwork: (item) {
           final url = homeHeroArt(
             item.cover,
-            tmdbBannerFor(item, _tmdbBanners),
+            ImageUrl.fromNullable(tmdbBannerFor(item, _tmdbBanners)),
           );
           if (url == null || url.isEmpty) return null;
           // The next pages' framing is worked out ahead too, so a page never
           // waits for it when it comes round.
-          final base = nativeCoverProvider(url, item.coverHeaders);
+          final base = nativeCoverProvider(WebUrl(url), item.coverHeaders);
           unawaited(backdropFocusFor(base, key: url));
           return heroImage(
             base,

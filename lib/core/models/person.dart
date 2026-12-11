@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Where a person page's data comes from (and which query to run).
 enum PersonSource { anilistCharacter, anilistStaff, tmdb }
@@ -15,7 +16,7 @@ class PersonRef extends Equatable {
     this.photo,
   });
 
-  final int id;
+  final EntityNumericId id;
   final PersonSource source;
 
   /// Shown as the page title while the full profile loads.
@@ -89,7 +90,7 @@ class PersonWork extends Equatable {
   /// Romaji title (AniList works), so a tap also matches Romaji-indexed sources.
   final String? romaji;
 
-  final String? cover;
+  final ImageUrl? cover;
 
   /// e.g. the character voiced, the job, or the role.
   final String? subtitle;
@@ -97,14 +98,14 @@ class PersonWork extends Equatable {
   /// MAL id (AniList works) — the reliable signal for opening the exact title
   /// on the source. Null for TMDB works (matched by title instead). Reads in
   /// the catalogue [isReading] names: MAL numbers manga and anime separately.
-  final int? malId;
+  final MalId? malId;
 
   /// AniList's own media id (AniList works). Opens the exact title when it
   /// has no MAL id, as many Chinese and Korean shows do.
-  final int? anilistId;
+  final AnilistId? anilistId;
 
   /// TMDB id (TMDB works), so a work opens its exact movie or series page.
-  final int? tmdbId;
+  final TmdbId? tmdbId;
 
   /// True when [tmdbId] is a TV series rather than a film.
   final bool tmdbIsTv;

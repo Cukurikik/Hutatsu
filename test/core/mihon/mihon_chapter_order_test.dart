@@ -1,9 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/mihon/mihon_provider.dart';
 import 'package:hutatsu/core/models/episode.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
-Episode _ch(double n) => Episode(id: 'c$n', title: 'Ch $n', number: n, url: 'u$n');
-Episode _chNoNum(String u) => Episode(id: u, title: u, url: u);
+Episode _ch(double n) => Episode(id: EntityId('c$n'), title: 'Ch $n', number: n, url: WebUrl('u$n'));
+Episode _chNoNum(String u) => Episode(id: EntityId(u), title: u, url: WebUrl(u));
 
 void main() {
   group('sortChaptersAscending (Mihon newest-first → chronological)', () {

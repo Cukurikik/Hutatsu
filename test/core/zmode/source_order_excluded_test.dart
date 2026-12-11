@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
 import 'package:hutatsu/core/zmode/source_order_prefs.dart';
 import 'package:hutatsu/core/zmode/zmode_ids.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 void main() {
   late Directory dir;
@@ -29,9 +30,9 @@ void main() {
   });
 
   test('a source can be switched off and back on', () async {
-    await prefs.exclude(ZKind.anime, 'animekai');
+    await prefs.exclude(ZKind.anime, EntityId('animekai'));
     expect(prefs.excluded(ZKind.anime), {'animekai'});
-    await prefs.include(ZKind.anime, 'animekai');
+    await prefs.include(ZKind.anime, EntityId('animekai'));
     expect(prefs.excluded(ZKind.anime), isEmpty);
   });
 
@@ -41,10 +42,10 @@ void main() {
     // meant two orders of the same sources — twice the list to keep straight
     // for a distinction most people don't draw. Manga and novel stay separate
     // because those genuinely are different sources.
-    await prefs.exclude(ZKind.anime, 'hdhub4u');
+    await prefs.exclude(ZKind.anime, EntityId('hdhub4u'));
     expect(prefs.excluded(ZKind.movie), {'hdhub4u'});
     expect(prefs.excluded(ZKind.manga), isEmpty);
-    await prefs.exclude(ZKind.manga, 'mihon:1');
+    await prefs.exclude(ZKind.manga, EntityId('mihon:1'));
     expect(prefs.excluded(ZKind.anime), {'hdhub4u'});
     expect(prefs.excluded(ZKind.manga), {'mihon:1'});
   });
@@ -56,7 +57,7 @@ void main() {
     expect(prefs.get(ZKind.anime), ['b', 'a']);
     expect(prefs.get(ZKind.movie), ['b', 'a']);
     // …until a new one is saved, which takes over.
-    await prefs.set(ZKind.anime, ['a', 'b']);
+    await prefs.set(ZKind.anime, [EntityId('a'), EntityId('b')]);
     expect(prefs.get(ZKind.movie), ['a', 'b']);
   });
 
@@ -64,15 +65,15 @@ void main() {
       () async {
     // They live in one box under different keys; writing one must not clear
     // the other.
-    await prefs.set(ZKind.anime, ['a', 'b', 'c']);
-    await prefs.exclude(ZKind.anime, 'b');
+    await prefs.set(ZKind.anime, [EntityId('a'), EntityId('b'), EntityId('c')]);
+    await prefs.exclude(ZKind.anime, EntityId('b'));
     expect(prefs.get(ZKind.anime), ['a', 'b', 'c']);
     expect(prefs.excluded(ZKind.anime), {'b'});
   });
 
   test('reset clears both', () async {
-    await prefs.set(ZKind.anime, ['a', 'b']);
-    await prefs.exclude(ZKind.anime, 'b');
+    await prefs.set(ZKind.anime, [EntityId('a'), EntityId('b')]);
+    await prefs.exclude(ZKind.anime, EntityId('b'));
     await prefs.clear(ZKind.anime);
     await prefs.setExcluded(ZKind.anime, const {});
     expect(prefs.get(ZKind.anime), isEmpty);
@@ -86,9 +87,9 @@ void main() {
       // Source Priority keys rows by id, so duplicates crash the screen.
       final out = applySourceOrder(
         const [
-          (id: 'hianime', name: 'HiAnime'),
-          (id: 'other', name: 'Other'),
-          (id: 'hianime', name: 'HiAnime (again)'),
+          (id: EntityId('hianime'), name: 'HiAnime'),
+          (id: EntityId('other'), name: 'Other'),
+          (id: EntityId('hianime'), name: 'HiAnime (again)'),
         ],
         const [],
       );
@@ -99,9 +100,9 @@ void main() {
     test('saved order also keeps each id once', () {
       final out = applySourceOrder(
         const [
-          (id: 'hianime', name: 'HiAnime'),
-          (id: 'hianime', name: 'HiAnime (again)'),
-          (id: 'other', name: 'Other'),
+          (id: EntityId('hianime'), name: 'HiAnime'),
+          (id: EntityId('hianime'), name: 'HiAnime (again)'),
+          (id: EntityId('other'), name: 'Other'),
         ],
         const ['other', 'hianime', 'hianime'],
       );
@@ -110,28 +111,28 @@ void main() {
   });
 
   group('what Auto Resolve actually sweeps', () {
-    List<({String id, String name})> pool(int n) =>
-        [for (var i = 1; i <= n; i++) (id: 's$i', name: 'S$i')];
+    List<({EntityId id, String name})> pool(int n) =>
+        [for (var i = 1; i <= n; i++) (id: EntityId('s$i'), name: 'S$i')];
 
     test('untouched, EVERY source is used', () {
       // No invented default. An earlier version used the first ten until the
       // user said otherwise, which presented a preference nobody had
       // expressed — with a hundred installed, those ten were whatever
       // happened to sort first.
-      final on = activeSources(pool(30), excluded: const {});
+      final on = activeSources((pool(30)).map((e) => (id: EntityId(e.id), name: e.name)).toList(), excluded: const {});
       expect(on.length, 30);
       expect(on.first.id, 's1');
       expect(on.last.id, 's30');
     });
 
     test('switched-off ones are dropped, order otherwise kept', () {
-      final on = activeSources(pool(6), excluded: const {'s2', 's5'});
+      final on = activeSources((pool(6)).map((e) => (id: EntityId(e.id), name: e.name)).toList(), excluded: const {'s2', 's5'});
       expect(on.map((s) => s.id), ['s1', 's3', 's4', 's6']);
     });
 
     test('switching everything off leaves nothing to sweep', () {
       final on = activeSources(
-        pool(3),
+        (pool(3)).map((e) => (id: EntityId(e.id), name: e.name)).toList(),
         excluded: const {'s1', 's2', 's3'},
       );
       expect(on, isEmpty);

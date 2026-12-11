@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Raised when AniList has rate-limited us and the window has not passed.
 ///
@@ -31,7 +32,7 @@ class AniListRateLimited implements Exception {
 class AniListNetworkPolicy extends Interceptor {
   AniListNetworkPolicy({DateTime Function()? now}) : _now = now ?? DateTime.now;
 
-  static const String host = 'graphql.anilist.co';
+  static const HostName host = HostName('graphql.anilist.co');
 
   /// Connect stays on the app default: reaching AniList is quick, it is the
   /// response that is heavy.

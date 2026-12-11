@@ -7,6 +7,7 @@ import '../metadata/title_logo_service.dart';
 import '../models/media_item.dart';
 import '../models/provider_info.dart';
 import 'native_cover_provider.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Resolves (and precaches) each anime item's TMDB banner independently —
 /// AniList's own `bannerImage` is often missing or low-res. Shared by every
@@ -21,7 +22,7 @@ void loadTmdbBanners(
   Map<String, String> cache, {
   required BuildContext context,
   required bool Function() mounted,
-  required void Function(String id, String url) onResolved,
+  required void Function(EntityId id, WebUrl url) onResolved,
 }) {
   if (!sl.isRegistered<TitleLogoService>()) return;
   final service = sl<TitleLogoService>();
@@ -38,12 +39,12 @@ void loadTmdbBanners(
         // blank frame instead of the backdrop.
         try {
           await precacheImage(
-            nativeCoverProvider(url, item.coverHeaders),
+            nativeCoverProvider(WebUrl(url), item.coverHeaders),
             context,
           );
         } catch (_) {}
         if (!mounted()) return;
-        onResolved(item.id, url);
+        onResolved(item.id, WebUrl(url));
       } catch (_) {}
     }());
   }

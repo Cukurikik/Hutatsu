@@ -3,12 +3,13 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 
 import 'package:hutatsu/core/logging/error_reporting.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Redacts query strings + long tokens so a logged stream URL stays readable
 /// and doesn't leak signed credentials. Keeps host + path for diagnosis.
-String _safeUrl(String url) {
+WebUrl _safeUrl(WebUrl url) {
   final q = url.indexOf('?');
-  return q >= 0 ? '${url.substring(0, q)}?…' : url;
+  return WebUrl(q >= 0 ? '${url.substring(0, q)}?…' : url);
 }
 
 /// Bridge to the native `zangetsu/external_player` channel: lists installed
@@ -61,7 +62,7 @@ class ExternalPlayer {
   /// Returns null on non-Android or any failure, so the caller can fall back
   /// to the built-in player.
   Future<String?> proxyStreamUrl(
-    String url,
+    WebUrl url,
     Map<String, String> headers,
   ) async {
     if (!Platform.isAndroid) return null;
@@ -94,7 +95,7 @@ class ExternalPlayer {
   ///    back to the built-in player.
   ///  - `positionMs`: watched position reported back (0 if unknown).
   Future<({bool launched, bool played, int positionMs})> launch({
-    required String url,
+    required WebUrl url,
     required String package,
     String? title,
     Map<String, String> headers = const {},

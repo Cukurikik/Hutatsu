@@ -21,6 +21,7 @@ import 'schedule_cubit.dart';
 import 'schedule_screen_tv.dart';
 import '../../l10n/l10n.dart';
 import 'package:hutatsu/core/routing/app_routes.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// The Schedule tab: a monthly/weekly anime airing calendar + upcoming
 /// movies/TV. Self-contained (creates its own ScheduleCubit) so it can sit
@@ -64,9 +65,9 @@ void openTitle(BuildContext context, String title) {
 void openCanonical(
   BuildContext context, {
   required ZKind kind,
-  required String? id,
+  required EntityId? id,
   required String title,
-  String? coverUrl,
+  ImageUrl? coverUrl,
 }) {
   if (id == null || id.isEmpty) {
     openTitle(context, title);
@@ -76,7 +77,7 @@ void openCanonical(
   Navigator.of(context).pushNamed<void>(AppRoutes.detail, arguments: DetailRouteArgs(item: MediaItem(
         id: c.id,
         title: title,
-        url: ZmodeIds.showUrl(c),
+        url: WebUrl(ZmodeIds.showUrl(c)),
         // Matches what TmdbCatalogue/AniListCatalogue stamp on their own
         // items, so a row opened from here is the same shape as one opened
         // from Home rather than a lookalike.
@@ -660,7 +661,7 @@ class _ScheduleBodyState extends State<ScheduleBody>
           onTap: () => openCanonical(
             context,
             kind: e.isTv ? ZKind.tv : ZKind.movie,
-            id: 'tmdb:${e.tmdbId}',
+            id: EntityId('tmdb:${e.tmdbId}'),
             title: e.title,
             coverUrl: e.posterUrl,
           ),
@@ -818,7 +819,7 @@ class _ScheduleBodyState extends State<ScheduleBody>
           onTap: () => openCanonical(
             context,
             kind: ZKind.anime,
-            id: e.malId == null ? null : 'mal:${e.malId}',
+            id: EntityId.fromNullable(e.malId == null ? null : 'mal:${e.malId}'),
             title: e.title,
             coverUrl: e.coverUrl,
           ),
@@ -948,7 +949,7 @@ class _TimelineRow extends StatelessWidget {
                   ),
                   child: Row(
                     children: [
-                      _thumb(entry.coverUrl, 36, 50),
+                      _thumb(WebUrl.fromNullable(entry.coverUrl), 36, 50),
                       const SizedBox(width: 10),
                       Expanded(
                         child: Column(
@@ -1004,7 +1005,7 @@ class _ReleaseCard extends StatelessWidget {
     required this.onTap,
   });
   final String title;
-  final String? imageUrl;
+  final ImageUrl? imageUrl;
   final String subtitle;
   final VoidCallback onTap;
 
@@ -1016,7 +1017,7 @@ class _ReleaseCard extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 7),
         child: Row(
           children: [
-            _thumb(imageUrl, 44, 62),
+            _thumb(WebUrl.fromNullable(imageUrl), 44, 62),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
@@ -1048,7 +1049,7 @@ class _ReleaseCard extends StatelessWidget {
 }
 
 // Shared poster thumbnail (dark placeholder, silent on error).
-Widget _thumb(String? url, double w, double h) => ClipRRect(
+Widget _thumb(WebUrl? url, double w, double h) => ClipRRect(
   borderRadius: BorderRadius.circular(7),
   child: SizedBox(
     width: w,

@@ -32,6 +32,7 @@ import 'package:hutatsu/core/provider/provider_registry.dart';
 import 'package:hutatsu/core/provider/provider_repo_registry.dart';
 import 'package:hutatsu/core/state/active_source_cubit.dart';
 import 'package:hutatsu/features/sources/providers_hub_screen.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 // ---------------------------------------------------------------------------
 // Fakes — same shape as manga_novel_hub_entry_test.dart's (private to that
@@ -49,7 +50,7 @@ class _FakeProviderRegistry implements ProviderRegistry {
   List<ProviderRegistryEntry> getAll() => _entries;
 
   @override
-  ProviderRegistryEntry? entryFor(String sourceId) {
+  ProviderRegistryEntry? entryFor(SourceId sourceId) {
     for (final e in _entries) {
       if (e.name == sourceId) return e;
     }
@@ -60,7 +61,7 @@ class _FakeProviderRegistry implements ProviderRegistry {
   Set<String> nsfwSourceIds() => const {};
 
   @override
-  String? typeOf(String sourceId) => null;
+  String? typeOf(SourceId sourceId) => null;
 
   @override
   Stream<BoxEvent> watch() => const Stream<BoxEvent>.empty();
@@ -77,12 +78,12 @@ class _FakeReposRegistry implements ProviderReposRegistry {
   Stream<BoxEvent> watch() => const Stream<BoxEvent>.empty();
 }
 
-MihonProvider _mihonSrc(int id, String name) => MihonProvider(
+MihonProvider _mihonSrc(EntityNumericId id, String name) => MihonProvider(
       info: MihonSourceInfo(
-        id: id,
+        id: EntityNumericId(id),
         name: name,
         lang: 'en',
-        baseUrl: '',
+        baseUrl: BaseUrl(''),
         pkg: 'p.$id',
         nsfw: false,
       ),
@@ -95,12 +96,12 @@ void main() {
     final entries = [
       ProviderRegistryEntry(
         name: 'anime1',
-        url: 'bundled://anime1',
+        url: WebUrl('bundled://anime1'),
         displayName: 'Anime One',
       ),
       ProviderRegistryEntry(
         name: 'anime2',
-        url: 'bundled://anime2',
+        url: WebUrl('bundled://anime2'),
         displayName: 'Anime Two',
       ),
     ];
@@ -140,7 +141,7 @@ void main() {
     (tester) async {
       sl.unregister<AppMode>();
       sl.registerSingleton<AppMode>(const AppMode(isTv: true));
-      sl<MihonManager>().register(_mihonSrc(1, 'Manga One'));
+      sl<MihonManager>().register(_mihonSrc(EntityNumericId(1), 'Manga One'));
 
       await pump(tester);
 
@@ -155,7 +156,7 @@ void main() {
     'the existing Zangetsu row count is unaffected by a registered Mihon '
     'source',
     (tester) async {
-      sl<MihonManager>().register(_mihonSrc(1, 'Manga One'));
+      sl<MihonManager>().register(_mihonSrc(EntityNumericId(1), 'Manga One'));
       await pump(tester);
 
       // Only the 2 Zangetsu entries — the Mihon source must not leak into
@@ -168,7 +169,7 @@ void main() {
     "a registered Mihon source and its pending update don't leak into the "
     'header total (the guard this task added: showMihon ? x : 0)',
     (tester) async {
-      final mihon = sl<MihonManager>()..register(_mihonSrc(1, 'Manga One'));
+      final mihon = sl<MihonManager>()..register(_mihonSrc(EntityNumericId(1), 'Manga One'));
       mihon.checkerOverride = (url, codes) async => [
             MihonUpdate(
               pkg: 'p.1',
@@ -185,11 +186,11 @@ void main() {
                 code: 2,
                 nsfw: false,
                 sources: const [],
-                repoBaseUrl: 'https://r/x',
+                repoBaseUrl: RepoUrl('https://r/x'),
               ),
             ),
           ];
-      await mihon.checkRepoUpdates('https://r/x');
+      await mihon.checkRepoUpdates(WebUrl('https://r/x'));
       expect(mihon.updateCount, 1, reason: 'sanity: the update is real');
 
       await pump(tester);
@@ -221,7 +222,7 @@ void main() {
   testWidgets(
     '_activeSourceLabel resolves a registered mihon: id to its display name',
     (tester) async {
-      sl<MihonManager>().register(_mihonSrc(1, 'Manga One'));
+      sl<MihonManager>().register(_mihonSrc(EntityNumericId(1), 'Manga One'));
       sl.unregister<ActiveSourceCubit>();
       sl.registerSingleton<ActiveSourceCubit>(
         ActiveSourceCubit(fallback: 'mihon:1'),

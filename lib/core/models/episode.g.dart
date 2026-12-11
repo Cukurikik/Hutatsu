@@ -7,12 +7,12 @@ part of 'episode.dart';
 // **************************************************************************
 
 Episode _$EpisodeFromJson(Map<String, dynamic> json) => Episode(
-  id: json['id'] as String,
+  id: json['id'] as EntityId,
   title: json['title'] as String,
   number: (json['number'] as num?)?.toDouble(),
-  url: json['url'] as String,
+  url: json['url'] as WebUrl,
   date: json['date'] as String?,
-  thumbnail: json['thumbnail'] as String?,
+  thumbnail: json['thumbnail'] as ImageUrl?,
   filler: json['filler'] as bool? ?? false,
 );
 

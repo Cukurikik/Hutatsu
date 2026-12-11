@@ -2,18 +2,19 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/models/media_item.dart';
 import 'package:hutatsu/core/models/provider_info.dart';
 import 'package:hutatsu/features/search/bloc/search_state.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
-MediaItem _item(String sourceId, String title) => MediaItem(
-  id: '$sourceId-$title',
+MediaItem _item(SourceId sourceId, String title) => MediaItem(
+  id: EntityId('$sourceId-$title'),
   title: title,
-  url: 'https://example.com/$sourceId',
+  url: WebUrl('https://example.com/$sourceId'),
   type: ProviderType.anime,
-  sourceId: sourceId,
+  sourceId: SourceId(sourceId),
 );
 
-SourceResultGroup _group(String sourceId, int arrival, List<String> titles) =>
+SourceResultGroup _group(SourceId sourceId, int arrival, List<String> titles) =>
     SourceResultGroup(
-      sourceId: sourceId,
+      sourceId: SourceId(sourceId),
       sourceName: sourceId,
       items: [for (final t in titles) _item(sourceId, t)],
       arrivalIndex: arrival,
@@ -37,8 +38,8 @@ void main() {
   group('source section ordering (best-match)', () {
     test('the better-matching source leads, even if it arrived later', () {
       final state = _state('one piece', [
-        _group('fast', 0, ['One Piece Film: Red']), // prefix (80)
-        _group('slow', 1, ['One Piece']), // exact (100), arrived later
+        _group(SourceId('fast'), 0, ['One Piece Film: Red']), // prefix (80)
+        _group(SourceId('slow'), 1, ['One Piece']), // exact (100), arrived later
       ]);
       expect(_order(state), ['slow', 'fast']);
     });
@@ -46,8 +47,8 @@ void main() {
     test('equally-matching sources keep arrival order (fast-first, no jank)',
         () {
       final state = _state('one piece', [
-        _group('fast', 0, ['One Piece']), // exact
-        _group('slow', 1, ['One Piece']), // exact — tie
+        _group(SourceId('fast'), 0, ['One Piece']), // exact
+        _group(SourceId('slow'), 1, ['One Piece']), // exact — tie
       ]);
       expect(_order(state), ['fast', 'slow']); // arrival tie-break
     });
@@ -57,24 +58,24 @@ void main() {
     // the order of items INSIDE a section (see the item-sort test below).
     test('an explicit item sort still ranks sections by relevance', () {
       final state = _state('one piece', [
-        _group('fast', 0, ['One Piece Film: Red']),
-        _group('slow', 1, ['One Piece']),
+        _group(SourceId('fast'), 0, ['One Piece Film: Red']),
+        _group(SourceId('slow'), 1, ['One Piece']),
       ], sort: SearchSort.titleAsc);
       expect(_order(state), ['slow', 'fast']); // relevance, not arrival
     });
 
     test('empty query keeps pure arrival order regardless of sort', () {
       final state = _state('', [
-        _group('fast', 0, ['One Piece Film: Red']),
-        _group('slow', 1, ['One Piece']),
+        _group(SourceId('fast'), 0, ['One Piece Film: Red']),
+        _group(SourceId('slow'), 1, ['One Piece']),
       ], sort: SearchSort.titleAsc);
       expect(_order(state), ['fast', 'slow']);
     });
 
     test('the chip row matches the row order (best source first)', () {
       final state = _state('one piece', [
-        _group('fast', 0, ['One Piece Film: Red']), // prefix
-        _group('slow', 1, ['One Piece']), // exact, arrived later
+        _group(SourceId('fast'), 0, ['One Piece Film: Red']), // prefix
+        _group(SourceId('slow'), 1, ['One Piece']), // exact, arrived later
       ]);
       final chips = state.sourceChipGroups.map((g) => g.sourceId).toList();
       expect(chips, ['slow', 'fast']); // same as _order(state)
@@ -84,8 +85,8 @@ void main() {
     test('the chip row ranks best-source-first even under a non-bestMatch '
         'sort — chip order is independent of item sort', () {
       final state = _state('one piece', [
-        _group('fast', 0, ['One Piece Film: Red']), // prefix
-        _group('slow', 1, ['One Piece']), // exact, arrived later
+        _group(SourceId('fast'), 0, ['One Piece Film: Red']), // prefix
+        _group(SourceId('slow'), 1, ['One Piece']), // exact, arrived later
       ], sort: SearchSort.titleAsc);
       final chips = state.sourceChipGroups.map((g) => g.sourceId).toList();
       expect(chips, ['slow', 'fast']); // relevance, not arrival

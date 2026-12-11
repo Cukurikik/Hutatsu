@@ -5,6 +5,7 @@ import 'package:hutatsu/core/di/injector.dart';
 import 'package:hutatsu/core/playback/playback_prefs.dart';
 import 'package:hutatsu/features/player/player_controller.dart';
 import 'package:hutatsu/features/player/player_screen.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 class _Prefs extends PlaybackPrefs {
   @override
@@ -33,7 +34,7 @@ class _Controller implements PlayerCubit {
   @override
   final player = _Player();
   @override
-  String? get previewUri => null;
+  ResourceUri? get previewUri => null;
   Duration? sought;
   @override
   void seekTo(Duration value) => sought = value;

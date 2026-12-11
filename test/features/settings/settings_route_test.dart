@@ -35,6 +35,7 @@ import 'package:hutatsu/features/settings/discord_settings_screen.dart';
 import 'package:hutatsu/features/settings/settings_route.dart';
 import 'package:hutatsu/features/settings/settings_screen.dart';
 import 'package:hutatsu/l10n/app_localizations.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 class _SignedOutAuthCubit extends AuthCubit {
   _SignedOutAuthCubit() : super(SupabaseService()) {
@@ -63,7 +64,7 @@ class _StubProviderRegistry implements ProviderRegistry {
   List<ProviderRegistryEntry> getAll() => const [];
 
   @override
-  ProviderRegistryEntry? entryFor(String sourceId) => null;
+  ProviderRegistryEntry? entryFor(SourceId sourceId) => null;
 
   @override
   Set<String> nsfwSourceIds() => const {};

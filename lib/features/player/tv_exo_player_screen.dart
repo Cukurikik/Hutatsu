@@ -53,6 +53,7 @@ import '../detail/episode_filter.dart';
 import 'tv_exo_controller.dart';
 import 'tv_progressive_sources.dart';
 import 'tv_track_menu.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// TV ExoPlayer player (SP1a core: play/pause, D-pad seek, resume, next/prev).
 /// Constructor mirrors PlayerScreen so the SP1d router can swap it in unchanged.
@@ -79,15 +80,15 @@ class TvExoPlayerScreen extends StatefulWidget {
     this.imdbId,
   });
 
-  final String sourceId;
+  final SourceId sourceId;
   final ResumeStore resume;
-  final Future<List<VideoSource>> Function(String episodeUrl) resolveSources;
-  final Future<List<VideoSource>> Function(String episodeUrl)? pollSources;
+  final Future<List<VideoSource>> Function(EpisodeUrl episodeUrl) resolveSources;
+  final Future<List<VideoSource>> Function(EpisodeUrl episodeUrl)? pollSources;
   final List<Episode> episodes;
   final int startIndex;
-  final String? showUrl;
+  final ShowUrl? showUrl;
   final String? showTitle;
-  final String? cover;
+  final ImageUrl? cover;
   final Map<String, String>? coverHeaders;
   final String category;
 
@@ -95,11 +96,11 @@ class TvExoPlayerScreen extends StatefulWidget {
   /// sub/dub counts. Drives the Version toggle even when the current stream
   /// pool only resolved one kind (separate sub/dub episode lists).
   final List<String> availableCategories;
-  final int? malId;
+  final MalId? malId;
   final String? scrobbleTitle;
-  final int? tmdbId;
+  final TmdbId? tmdbId;
   final bool tmdbIsTv;
-  final String? imdbId;
+  final ImdbId? imdbId;
 
   @override
   State<TvExoPlayerScreen> createState() => _TvExoPlayerScreenState();
@@ -123,8 +124,8 @@ class _TvExoPlayerScreenState extends State<TvExoPlayerScreen> {
   final _dio = Dio();
   late String _category;
   late final _sourceLookup = TvProgressiveSources(
-    (url, _) => Stream.fromFuture(widget.resolveSources(url)),
-    poll: (url, _) => widget.pollSources!(url),
+    (url, _) => Stream.fromFuture(widget.resolveSources(EpisodeUrl(url))),
+    poll: (url, _) => widget.pollSources!(EpisodeUrl(url)),
   );
   List<VideoSource> _sources = const [];
   VideoSource? _activeSource;
@@ -176,7 +177,7 @@ class _TvExoPlayerScreenState extends State<TvExoPlayerScreen> {
 
   late final TvPlaybackTracker _tracker;
 
-  String? _torrentId;
+  TorrentId? _torrentId;
   String? _torrentPhase; // non-null while a torrent is resolving
   int _loadGen = 0; // bumped per _open; guards stale async torrent resolves
   int? _upNextCountdown;
@@ -251,10 +252,10 @@ class _TvExoPlayerScreenState extends State<TvExoPlayerScreen> {
 
   Episode? get _ep => _episodes.isEmpty ? null : _episodes[_index];
 
-  String get _resumeShowId => widget.showUrl ?? widget.sourceId;
+  ShowId get _resumeShowId => ShowId(widget.showUrl ?? widget.sourceId);
 
-  void _onViewCreated(int id) {
-    final c = TvExoController(id);
+  void _onViewCreated(EntityNumericId id) {
+    final c = TvExoController(ViewId(id));
     _c = c;
     c.duration.addListener(_maybeResumeSeek);
     c.position.addListener(_maybeSaveProgress);
@@ -403,7 +404,7 @@ class _TvExoPlayerScreenState extends State<TvExoPlayerScreen> {
     _lastSavedMs = 0;
     try {
       final url = tvEpisodeUrl(ep.url, _category);
-      final sources = await _firstSources(url, _category);
+      final sources = await _firstSources(WebUrl(url), _category);
       final prefer = _category == 'dub' ? AudioKind.dub : AudioKind.sub;
       final src = pickDefault(sources, prefer: prefer);
       if (src == null) {
@@ -420,7 +421,7 @@ class _TvExoPlayerScreenState extends State<TvExoPlayerScreen> {
       if (!mounted) return;
       setState(() => _resolvingEpisode = false);
       _sources = sources;
-      final mark = widget.resume.get(widget.sourceId, _resumeShowId, ep.id);
+      final mark = widget.resume.get(widget.sourceId, _resumeShowId, EpisodeId(ep.id));
       await _open(src, seekToMs: mark?.position.inMilliseconds ?? 0);
       if (mounted && _ep == ep) unawaited(_refreshMirrors());
     } on NoSourceMatch catch (e) {
@@ -486,11 +487,11 @@ class _TvExoPlayerScreenState extends State<TvExoPlayerScreen> {
     var playUrl = src.url;
     var playHeaders = src.headers ?? const <String, String>{};
     if (isTorrentUrl(src.url)) {
-      final local = await _resolveTorrent(src.url, gen);
+      final local = await _resolveTorrent(ResourceUri(src.url), gen);
       // Bail if a newer _open superseded us while resolving, or on error/wifi
       // (shown by _resolveTorrent).
       if (local == null || gen != _loadGen || !mounted) return;
-      playUrl = local;
+      playUrl = WebUrl(local);
       playHeaders = const {};
     }
     final subs = _subtitleConfigs(src);
@@ -545,15 +546,15 @@ class _TvExoPlayerScreenState extends State<TvExoPlayerScreen> {
         position: Duration(milliseconds: c?.position.value ?? 0),
         duration: Duration(milliseconds: c?.duration.value ?? 0),
         playing: !_discordPaused,
-        openUrl: ShareLink.watchUrl(
+        openUrl: WebUrl.fromNullable(ShareLink.watchUrl(
           sourceId: widget.sourceId,
-          url: widget.showUrl,
+          url: WebUrl.fromNullable(widget.showUrl),
           title: title,
           type: (widget.scrobbleTitle != null || widget.malId != null)
               ? ProviderType.anime
               : ProviderType.movie,
           cover: widget.cover,
-        ),
+        )),
       ),
     );
   }
@@ -565,7 +566,7 @@ class _TvExoPlayerScreenState extends State<TvExoPlayerScreen> {
     sl<DiscordRpc>().clear(delay: DiscordRpc.playerExitClearDelay);
   }
 
-  Future<String?> _resolveTorrent(String uri, int gen) async {
+  Future<String?> _resolveTorrent(ResourceUri uri, int gen) async {
     setState(() => _torrentPhase = 'Finding peers…');
     // Local subscription (not a shared field) so an overlapping _open can't
     // cancel this resolve's stream, or vice-versa. Stale ticks are ignored.
@@ -591,7 +592,7 @@ class _TvExoPlayerScreenState extends State<TvExoPlayerScreen> {
         sl<TorrentService>().stop(t.id);
         return null;
       }
-      _torrentId = t.id;
+      _torrentId = TorrentId(t.id);
       if (mounted) setState(() => _torrentPhase = null);
       return t.localUrl;
     } on PlatformException catch (e) {
@@ -622,7 +623,7 @@ class _TvExoPlayerScreenState extends State<TvExoPlayerScreen> {
   void _stopTorrent() {
     final id = _torrentId;
     if (id != null) {
-      sl<TorrentService>().stop(id);
+      sl<TorrentService>().stop(EntityId(id));
       _torrentId = null;
     }
   }
@@ -647,7 +648,7 @@ class _TvExoPlayerScreenState extends State<TvExoPlayerScreen> {
     _holdingSpeed = false; // a fresh load always starts at the chosen speed
     final perTitle = sl<TitlePrefsStore>().speed(
       widget.sourceId,
-      _resumeShowId,
+      ShowUrl(_resumeShowId),
     );
     _speed = perTitle ?? sl<PlaybackPrefs>().defaultSpeed;
     _c?.setPlaybackSpeed(_speed);
@@ -762,7 +763,7 @@ class _TvExoPlayerScreenState extends State<TvExoPlayerScreen> {
     if (!torrent && !drm) {
       try {
         qs = await fetchHlsVariants(
-          src.url,
+          MediaUrl(src.url),
           src.headers ?? const {},
           _dio,
           sniff: !tagged && !byUrl,
@@ -847,10 +848,10 @@ class _TvExoPlayerScreenState extends State<TvExoPlayerScreen> {
   }
 
   /// The rendition the user pinned, or null while ExoPlayer is adapting freely.
-  String? _activeVideoTrackId;
+  TrackId? _activeVideoTrackId;
 
   void _selectVideoTrack(TvTrack? t) {
-    setState(() => _activeVideoTrackId = t?.id);
+    setState(() => _activeVideoTrackId = TrackId.fromNullable(t?.id));
     _c?.selectVideoTrack(t?.id);
   }
 
@@ -884,19 +885,19 @@ class _TvExoPlayerScreenState extends State<TvExoPlayerScreen> {
         var epUrl = rewritten;
         var newEpisodes = _episodes;
         var newIndex = _index;
-        if (rewritten == ep.url && widget.showUrl != null) {
+        if (rewritten == EpisodeUrl(ep.url) && widget.showUrl != null) {
           final other = await sl<CatalogueRepository>().episodes(
-            widget.showUrl!,
+            WebUrl(widget.showUrl!),
             category: cat,
             sourceId: widget.sourceId,
           );
           if (other.isNotEmpty) {
             newEpisodes = await _enrichList(other);
             newIndex = _index < other.length ? _index : 0;
-            epUrl = other[newIndex].url;
+            epUrl = EpisodeUrl(other[newIndex].url);
           }
         }
-        final sources = await _firstSources(epUrl, cat);
+        final sources = await _firstSources(WebUrl(epUrl), cat);
         final prefer = cat == 'dub' ? AudioKind.dub : AudioKind.sub;
         final src = pickDefault(sources, prefer: prefer);
         if (src == null) {
@@ -974,9 +975,9 @@ class _TvExoPlayerScreenState extends State<TvExoPlayerScreen> {
     };
   }
 
-  Future<List<VideoSource>> _firstSources(String url, String category) =>
+  Future<List<VideoSource>> _firstSources(WebUrl url, String category) =>
       widget.pollSources == null
-      ? widget.resolveSources(url)
+      ? widget.resolveSources(EpisodeUrl(url))
       : _sourceLookup.first(url, category);
 
   Future<void> _refreshMirrors() async {
@@ -987,7 +988,7 @@ class _TvExoPlayerScreenState extends State<TvExoPlayerScreen> {
     }
     try {
       final sources = await _sourceLookup.latest(
-        tvEpisodeUrl(episode.url, category),
+        WebUrl(tvEpisodeUrl(episode.url, category)),
         category,
       );
       if (!mounted ||
@@ -1091,24 +1092,24 @@ class _TvExoPlayerScreenState extends State<TvExoPlayerScreen> {
   /// info-overlay Provider row): the resolver's winner for the current
   /// episode, else the session id — plus the display name when the id is an
   /// opaque number ("HiAnime (ani:7667)").
-  String _playingProviderId() {
+  ProviderStringId _playingProviderId() {
     var id = widget.sourceId;
     try {
       final ep = _ep;
       if (ep != null && sl.isRegistered<PlaybackResolver>()) {
         final winner = sl<PlaybackResolver>().resolvedSourceId(
-          tvEpisodeUrl(ep.url, _category),
+          EpisodeUrl(tvEpisodeUrl(ep.url, _category)),
           category: _category,
         );
-        if (winner != null && winner.isNotEmpty) id = winner;
+        if (winner != null && winner.isNotEmpty) id = SourceId(winner);
       }
     } catch (_) {}
-    return providerInfoLabel(
-      id,
+    return ProviderStringId(providerInfoLabel(
+      EntityId(id),
       (sid) => sl.isRegistered<SourceRepository>()
-          ? sl<SourceRepository>().displayName(sid)
+          ? sl<SourceRepository>().displayName(SourceId(sid))
           : sid,
-    );
+    ));
   }
 
   String? _qualityTrailing(TvExoController c) {
@@ -1117,9 +1118,9 @@ class _TvExoPlayerScreenState extends State<TvExoPlayerScreen> {
     }
     if (c.videoTracks.value.length > 1) {
       final tracks = c.videoTracks.value;
-      final overridden = tracks.any((t) => t.id == _activeVideoTrackId);
+      final overridden = tracks.any((t) => t.id == EntityId.fromNullable(_activeVideoTrackId));
       if (!overridden) return 'Auto';
-      final t = tracks.where((t) => t.id == _activeVideoTrackId).firstOrNull;
+      final t = tracks.where((t) => t.id == EntityId.fromNullable(_activeVideoTrackId)).firstOrNull;
       return t?.height != null ? '${t!.height}p' : 'Track';
     }
     return null;
@@ -1172,7 +1173,7 @@ class _TvExoPlayerScreenState extends State<TvExoPlayerScreen> {
       }
     } else if (c.videoTracks.value.length > 1) {
       final tracks = c.videoTracks.value;
-      final overridden = tracks.any((t) => t.id == _activeVideoTrackId);
+      final overridden = tracks.any((t) => t.id == EntityId.fromNullable(_activeVideoTrackId));
       options.add(TvMenuOption(
         label: context.l10n.auto,
         selected: !overridden,
@@ -1184,7 +1185,7 @@ class _TvExoPlayerScreenState extends State<TvExoPlayerScreen> {
       for (final t in tracks) {
         options.add(TvMenuOption(
           label: '${t.height}p',
-          selected: overridden && t.id == _activeVideoTrackId,
+          selected: overridden && t.id == EntityId.fromNullable(_activeVideoTrackId),
           onSelect: () {
             _selectVideoTrack(t);
             setState(() {});
@@ -1330,7 +1331,7 @@ class _TvExoPlayerScreenState extends State<TvExoPlayerScreen> {
         TvMenuOption(
           label: label,
           selected: current == type,
-          onSelect: () => _setCaptionEdge(id),
+          onSelect: () => _setCaptionEdge(EntityId(id)),
         ),
     ];
   }
@@ -1396,7 +1397,7 @@ class _TvExoPlayerScreenState extends State<TvExoPlayerScreen> {
     if (mounted) setState(() {});
   }
 
-  Future<void> _setCaptionEdge(String id) async {
+  Future<void> _setCaptionEdge(EntityId id) async {
     await sl<PlaybackPrefs>().setSubtitleOutlineType(id);
     await _applyCaptionStyle();
     if (mounted) setState(() {});
@@ -1426,7 +1427,7 @@ class _TvExoPlayerScreenState extends State<TvExoPlayerScreen> {
       _speedMenuOpen = false;
     });
     _c?.setPlaybackSpeed(s);
-    sl<TitlePrefsStore>().setSpeed(widget.sourceId, _resumeShowId, s);
+    sl<TitlePrefsStore>().setSpeed(widget.sourceId, ShowUrl(_resumeShowId), s);
     sl<PlaybackPrefs>().setDefaultSpeed(s);
     _rootFocus.requestFocus();
   }
@@ -1467,7 +1468,7 @@ class _TvExoPlayerScreenState extends State<TvExoPlayerScreen> {
   }
 
   /// Manual track pick that also remembers the choice for this show.
-  void _selectSub(TvExoController c, String? id, String? language) {
+  void _selectSub(TvExoController c, EntityId? id, String? language) {
     c.selectTextTrack(id);
     if (id == null) {
       _rememberSubChoice('off');
@@ -1534,10 +1535,10 @@ class _TvExoPlayerScreenState extends State<TvExoPlayerScreen> {
     try {
       final path = await SubtitleSearchService().download(r);
       final cfg = TvSubtitleConfig(
-        url: path,
+        url: WebUrl(path),
         lang: r.language,
         label: r.name,
-        mime: subtitleMime(r.format, url: path),
+        mime: subtitleMime(r.format, url: WebUrl(path)),
       );
       _subDownloads.add(cfg);
       final src = _activeSource;
@@ -1716,7 +1717,7 @@ class _TvExoPlayerScreenState extends State<TvExoPlayerScreen> {
         _index + 1 < _episodes.length) {
       unawaited(
         _sourceLookup.prefetch(
-          tvEpisodeUrl(_episodes[_index + 1].url, _category),
+          WebUrl(tvEpisodeUrl(_episodes[_index + 1].url, _category)),
           _category,
         ),
       );
@@ -1724,7 +1725,7 @@ class _TvExoPlayerScreenState extends State<TvExoPlayerScreen> {
     widget.resume.save(
       widget.sourceId,
       _resumeShowId,
-      ep.id,
+      EpisodeId(ep.id),
       Duration(milliseconds: pos),
       Duration(milliseconds: c.duration.value),
     );
@@ -1742,15 +1743,15 @@ class _TvExoPlayerScreenState extends State<TvExoPlayerScreen> {
     sl<WatchHistory>().save(
       HistoryEntry(
         sourceId: widget.sourceId,
-        showId: widget.showUrl ?? widget.sourceId,
-        showTitle: widget.showTitle ?? '',
+        showId: SourceId(widget.showUrl ?? widget.sourceId),
+        showTitle: SourceId(widget.showTitle ?? ''),
         cover: widget.cover,
         coverHeaders: widget.coverHeaders,
-        showUrl: widget.showUrl ?? '',
-        category: _category,
-        episodeId: ep.id,
+        showUrl: SourceId(widget.showUrl ?? ''),
+        category: SourceId(_category),
+        episodeId: SourceId(ep.id),
         episodeNumber: ep.number,
-        episodeUrl: ep.url,
+        episodeUrl: SourceId(ep.url),
         position: Duration(milliseconds: c.position.value),
         duration: Duration(milliseconds: c.duration.value),
         updatedAt: DateTime.now().millisecondsSinceEpoch,
@@ -1981,7 +1982,7 @@ class _TvExoPlayerScreenState extends State<TvExoPlayerScreen> {
         widget.resume.save(
           widget.sourceId,
           _resumeShowId,
-          ep.id,
+          EpisodeId(ep.id),
           Duration(milliseconds: c.position.value),
           Duration(milliseconds: c.duration.value),
         );
@@ -2081,7 +2082,7 @@ class _TvExoPlayerScreenState extends State<TvExoPlayerScreen> {
                           ..addOnPlatformViewCreatedListener(
                             params.onPlatformViewCreated,
                           )
-                          ..addOnPlatformViewCreatedListener(_onViewCreated)
+                          ..addOnPlatformViewCreatedListener(((int v) => (_onViewCreated)(EntityNumericId(v))))
                           ..create();
                     return controller;
                   },

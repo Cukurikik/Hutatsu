@@ -6,6 +6,7 @@ import 'package:hutatsu/core/error/exceptions.dart';
 import 'package:hutatsu/core/mihon/mihon_provider.dart';
 import 'package:hutatsu/core/mihon/mihon_source_info.dart';
 import 'package:hutatsu/core/models/provider_info.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Channel-surface tests for [MihonProvider].
 ///
@@ -38,17 +39,17 @@ void main() {
   });
 
   MihonSourceInfo srcInfo({
-    int id = 7,
+    EntityNumericId id = const EntityNumericId(7),
     String name = 'MangaSrc',
     String lang = 'en',
-    String baseUrl = 'https://m.example.com',
+    BaseUrl baseUrl = const BaseUrl('https://m.example.com'),
     Map<String, String> headers = const {},
   }) =>
       MihonSourceInfo(
-        id: id,
+        id: EntityNumericId(id),
         name: name,
         lang: lang,
-        baseUrl: baseUrl,
+        baseUrl: BaseUrl(baseUrl),
         pkg: 'com.test.manga',
         nsfw: false,
         headers: headers,
@@ -58,7 +59,7 @@ void main() {
 
   group('identity', () {
     test('sourceId is namespaced mihon:<id>, not ani:<id>', () {
-      final p = MihonProvider(info: srcInfo(id: 42));
+      final p = MihonProvider(info: srcInfo(id: EntityNumericId(42)));
       expect(p.sourceId, 'mihon:42');
       expect(p.sourceId, isNot('ani:42'));
     });
@@ -66,7 +67,7 @@ void main() {
     test('getInfo returns ProviderType.manga with the source metadata',
         () async {
       final p = MihonProvider(
-        info: srcInfo(name: 'Mangalib', lang: 'fr', baseUrl: 'https://x.test'),
+        info: srcInfo(name: 'Mangalib', lang: 'fr', baseUrl: BaseUrl('https://x.test')),
       );
       final info = await p.getInfo();
       expect(info.type, ProviderType.manga);
@@ -101,8 +102,8 @@ void main() {
         }
         return null;
       });
-      final p = MihonProvider(info: srcInfo(id: 7));
-      final chapters = await p.getEpisodes('/manga/one-piece');
+      final p = MihonProvider(info: srcInfo(id: EntityNumericId(7)));
+      final chapters = await p.getEpisodes(WebUrl('/manga/one-piece'));
 
       expect(log, hasLength(1));
       expect(log.single.method, 'getChapters');
@@ -132,7 +133,7 @@ void main() {
       // either way) — it's the method-name assertion below that's load-bearing.
       install((call) async => call.method == 'getChapters' ? '[]' : null);
       final p = MihonProvider(info: srcInfo());
-      final chapters = await p.getEpisodes('/x');
+      final chapters = await p.getEpisodes(WebUrl('/x'));
       expect(chapters, isEmpty);
       expect(log.single.method, 'getChapters');
     });
@@ -160,8 +161,8 @@ void main() {
             return null;
         }
       });
-      final p = MihonProvider(info: srcInfo(id: 7));
-      final detail = await p.getDetail('/manga/one-piece');
+      final p = MihonProvider(info: srcInfo(id: EntityNumericId(7)));
+      final detail = await p.getDetail(WebUrl('/manga/one-piece'));
 
       final methods = log.map((c) => c.method).toSet();
       expect(methods, {'getDetails', 'getChapters'});
@@ -183,7 +184,7 @@ void main() {
     test('forwards query/page and only includes filters when non-empty',
         () async {
       install((call) async => call.method == 'search' ? '[]' : null);
-      final p = MihonProvider(info: srcInfo(id: 3));
+      final p = MihonProvider(info: srcInfo(id: EntityNumericId(3)));
 
       await p.search('luffy', 2);
       expect(log.single.method, 'search');
@@ -227,8 +228,8 @@ void main() {
         }
         return null;
       });
-      final p = MihonProvider(info: srcInfo(id: 7));
-      final pages = await p.getPages('/c1');
+      final p = MihonProvider(info: srcInfo(id: EntityNumericId(7)));
+      final pages = await p.getPages(ChapterUrl('/c1'));
 
       final request = log.where((call) => call.method == 'getPages').single;
       final args = request.arguments as Map;
@@ -251,7 +252,7 @@ void main() {
       // only an unusable WHOLE reply that now surfaces.
       install((call) async => call.method == 'getPages' ? 'not json' : null);
       final p = MihonProvider(info: srcInfo());
-      expect(() => p.getPages('/c1'), throwsA(isA<ProviderException>()));
+      expect(() => p.getPages(ChapterUrl('/c1')), throwsA(isA<ProviderException>()));
     });
 
     test('a failed call is a failure, not an empty chapter', () async {
@@ -260,7 +261,7 @@ void main() {
       // reader, and the one the bug report was about.
       install((call) async => throw PlatformException(code: 'boom'));
       final p = MihonProvider(info: srcInfo());
-      expect(() => p.getPages('/c1'), throwsA(isA<ProviderException>()));
+      expect(() => p.getPages(ChapterUrl('/c1')), throwsA(isA<ProviderException>()));
     });
 
     test('a source that genuinely has no pages still reports empty', () async {
@@ -268,7 +269,7 @@ void main() {
       // the source answered and had nothing, which is not an error.
       install((call) async => call.method == 'getPages' ? '' : null);
       final p = MihonProvider(info: srcInfo());
-      expect(await p.getPages('/c1'), isEmpty);
+      expect(await p.getPages(ChapterUrl('/c1')), isEmpty);
     });
   });
 
@@ -278,7 +279,7 @@ void main() {
         fail('MihonProvider.getVideoSources must not call the platform channel');
       });
       final p = MihonProvider(info: srcInfo());
-      final result = await p.getVideoSources('/c1');
+      final result = await p.getVideoSources(EpisodeUrl('/c1'));
       expect(result, isEmpty);
       expect(log, isEmpty);
     });
@@ -287,7 +288,7 @@ void main() {
   group('getText — manga-only, novels stay on the JS path', () {
     test('throws UnsupportedError', () async {
       final p = MihonProvider(info: srcInfo());
-      expect(() => p.getText('/c1'), throwsUnsupportedError);
+      expect(() => p.getText(ChapterUrl('/c1')), throwsUnsupportedError);
     });
   });
 
@@ -302,7 +303,7 @@ void main() {
         return null;
       });
       final p = MihonProvider(
-        info: srcInfo(baseUrl: 'https://m.example.com', headers: const {}),
+        info: srcInfo(baseUrl: BaseUrl('https://m.example.com'), headers: const {}),
       );
       final items = await p.popular();
       expect(items.single.coverHeaders, {
@@ -322,7 +323,7 @@ void main() {
       });
       final p = MihonProvider(
         info: srcInfo(
-          baseUrl: 'https://m.example.com',
+          baseUrl: BaseUrl('https://m.example.com'),
           headers: const {'referer': 'https://original.example.com'},
         ),
       );
@@ -342,7 +343,7 @@ void main() {
         }
         return null;
       });
-      final p = MihonProvider(info: srcInfo(baseUrl: '', headers: const {}));
+      final p = MihonProvider(info: srcInfo(baseUrl: BaseUrl(''), headers: const {}));
       final items = await p.popular();
       expect(items.single.coverHeaders, isNull);
     });

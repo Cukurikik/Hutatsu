@@ -17,6 +17,7 @@ import 'package:hutatsu/core/routing/app_routes.dart';
 import 'package:hutatsu/features/auth/auth_cubit.dart';
 import 'package:hutatsu/features/profiles/viewer_profile_home_screen.dart';
 import 'package:hutatsu/l10n/app_localizations.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 void main() {
   late Directory directory;
@@ -125,8 +126,8 @@ void main() {
 
 class _TestViewerProfileStore extends ViewerProfileStore {
   @override
-  Future<void> switchTo(String profileId) async {
-    active.value = profiles.firstWhere((profile) => profile.id == profileId);
+  Future<void> switchTo(ProfileId profileId) async {
+    active.value = profiles.firstWhere((profile) => profile.id == EntityId(profileId));
     revision.value++;
   }
 }

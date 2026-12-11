@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
 import 'package:hutatsu/core/zmode/metadata_provider_prefs.dart';
 import 'package:hutatsu/core/zmode/zmode_ids.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 void main() {
   late Directory dir;
@@ -60,8 +61,8 @@ void main() {
 
   test('a url carries the kind the label needs', () {
     // This is how Detail knows which to ask for.
-    expect(ZmodeIds.parseShow('zm://anime/mal:1735')?.kind, ZKind.anime);
-    expect(ZmodeIds.parseShow('zm://tv/tmdb:9')?.kind, ZKind.tv);
-    expect(ZmodeIds.parseShow('zm://manga/mal:11')?.kind, ZKind.manga);
+    expect(ZmodeIds.parseShow(WebUrl('zm://anime/mal:1735'))?.kind, ZKind.anime);
+    expect(ZmodeIds.parseShow(WebUrl('zm://tv/tmdb:9'))?.kind, ZKind.tv);
+    expect(ZmodeIds.parseShow(WebUrl('zm://manga/mal:11'))?.kind, ZKind.manga);
   });
 }

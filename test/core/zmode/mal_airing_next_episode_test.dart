@@ -11,8 +11,9 @@ import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/zmode/mal_catalogue.dart';
 import 'package:hutatsu/core/zmode/zmode_ids.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
-const _show = ZCanonical(ZKind.anime, 'mal:100');
+const _show = ZCanonical(ZKind.anime, EntityId('mal:100'));
 
 String _ago(int days) =>
     DateTime.now().subtract(Duration(days: days)).toIso8601String().split('T').first;

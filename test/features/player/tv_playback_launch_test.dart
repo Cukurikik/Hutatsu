@@ -13,6 +13,7 @@ import 'package:hutatsu/core/zmode/playback_resolver.dart';
 import 'package:hutatsu/features/player/tv_native_player.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/features/player/tv_playback_launch.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 void main() {
   final binding = TestWidgetsFlutterBinding.ensureInitialized();
@@ -40,8 +41,8 @@ void main() {
 
     expect(
       await TvNativePlayer.play(
-        sourceId: 'test',
-        episodes: const [Episode(id: '1', title: 'Episode 1', url: 'ep1')],
+        sourceId: SourceId('test'),
+        episodes: const [Episode(id: EntityId('1'), title: 'Episode 1', url: WebUrl('ep1'))],
         startIndex: 0,
         resume: _UnusedResumeStore(),
         resolveSources: (_) => throw StateError('Look up sources after launch'),
@@ -56,7 +57,7 @@ void main() {
     const channel = MethodChannel('zangetsu/tv_player');
     final episodes = [
       for (var i = 1; i <= 5; i++)
-        Episode(id: '$i', title: 'Episode $i', url: 'zm://anime/mal:1/ep/$i'),
+        Episode(id: EntityId('$i'), title: 'Episode $i', url: WebUrl('zm://anime/mal:1/ep/$i')),
     ];
 
     setUp(() async {
@@ -113,12 +114,12 @@ void main() {
       );
       final done = launchTvPlayback(
         context: context,
-        sourceId: 'zm',
+        sourceId: SourceId('zm'),
         episodes: episodes,
         startIndex: 0,
         resume: _UnusedResumeStore(),
         resolveSources: (_) async => const <VideoSource>[],
-        showUrl: 'zm://anime/mal:1',
+        showUrl: ShowUrl('zm://anime/mal:1'),
         sourceHop: sourceHop,
       );
       for (var i = 0; i < 10; i++) {
@@ -186,8 +187,8 @@ class _UnusedResumeStore implements ResumeStore {
 
 class _FakeSources implements SourceRepository {
   @override
-  List<({String id, String name})> get pickableSources => const [
-    (id: 'fourkhdhub', name: '4KHDHub'),
+  List<({EntityId id, String name})> get pickableSources => const [
+    (id: EntityId('fourkhdhub'), name: '4KHDHub'),
   ];
 
   @override
@@ -199,16 +200,16 @@ class _FakeResolver implements PlaybackResolver {
   final unplayable = <String>[];
 
   @override
-  void invalidateWinner(String zmEpisodeUrl) => invalidated.add(zmEpisodeUrl);
+  void invalidateWinner(EpisodeUrl zmEpisodeUrl) => invalidated.add(zmEpisodeUrl);
 
   @override
-  String? resolvedSourceId(String zmEpisodeUrl, {String category = 'sub'}) =>
-      'fourkhdhub';
+  SourceId? resolvedSourceId(EpisodeUrl zmEpisodeUrl, {String category = 'sub'}) =>
+      SourceId('fourkhdhub');
 
   @override
   void markSourceUnplayable(
-    String zmEpisodeUrl,
-    String sourceId, {
+    EpisodeUrl zmEpisodeUrl,
+    SourceId sourceId, {
     String category = 'sub',
   }) => unplayable.add(zmEpisodeUrl);
 

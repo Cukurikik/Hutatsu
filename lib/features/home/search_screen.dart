@@ -65,6 +65,7 @@ import '../search/bloc/search_event.dart';
 import '../search/bloc/search_state.dart';
 import '../search/search_target.dart';
 import 'package:hutatsu/core/routing/app_routes.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Dedicated search screen pushed from the Home header search icon.
 /// What a freshly opened Search starts filtered by.
@@ -127,7 +128,7 @@ class SearchScreen extends StatefulWidget {
 
   /// When set, Search stays on the selected Home Source Catalogue source and
   /// does not offer a switch to all sources.
-  final String? fixedSourceId;
+  final SourceId? fixedSourceId;
 
   /// Filters to open with, already applied. Set when this is pushed from a
   /// genre or tag chip on a detail page: the point of that tap is to land on
@@ -184,7 +185,7 @@ class _SearchScreenState extends State<SearchScreen> {
 
   /// What the TV search runs on now, for its target chip; null when it
   /// cannot be named (no metadata provider registered).
-  SearchTarget? _tvTargetFor(SearchScope scope, String? sourceId) {
+  SearchTarget? _tvTargetFor(SearchScope scope, SourceId? sourceId) {
     final picked = _tvTarget;
     if (picked != null) return picked;
     if (sourceId != null) return SearchTarget.source(sourceId);
@@ -211,7 +212,7 @@ class _SearchScreenState extends State<SearchScreen> {
 
   Widget _searchTree(
     SearchScope scope, {
-    String? sourceId,
+    SourceId? sourceId,
     PreferredProvider? prefer,
     String? initialQuery,
   }) {
@@ -343,7 +344,7 @@ class _SearchView extends StatefulWidget {
   final ValueListenable<int>? focusSignal;
   final SearchScope scope;
   final ContentMode? forceMode;
-  final String? fixedSourceId;
+  final SourceId? fixedSourceId;
   final MetaFilters? initialFilters;
 
   @override
@@ -413,11 +414,11 @@ class _SearchViewState extends State<_SearchView>
   /// drives the actual fan-out; this copy drives the ecosystem tabs and the
   /// pending skeletons, so a mismatch shows up as skeletons for sources that
   /// are never queried.
-  List<({String id, String name})> get _modeSources {
+  List<({EntityId id, String name})> get _modeSources {
     final fixedSourceId = context.read<SearchBloc>().pinnedSourceId;
     if (fixedSourceId != null) {
       return _repo.loadedSources
-          .where((source) => source.id == fixedSourceId)
+          .where((source) => source.id == EntityId(fixedSourceId))
           .toList(growable: false);
     }
     final mode = widget.forceMode ?? sl<ContentModeCubit>().state;
@@ -498,7 +499,7 @@ class _SearchViewState extends State<_SearchView>
     try {
       final text = await showPhoneVoiceSearchSheet(
         context,
-        gifUrl: _voiceArtwork.next(),
+        gifUrl: ImageUrl(_voiceArtwork.next()),
       );
       final query = text?.trim() ?? '';
       if (!mounted || request != _voiceRequest || query.isEmpty) return;
@@ -550,7 +551,7 @@ class _SearchViewState extends State<_SearchView>
   String _typeLabel(AppLocalizations l10n, ProviderType t) =>
       t == ProviderType.movie ? l10n.movieLabel : l10n.anime;
 
-  Future<MediaDetail?> _detailOf(String url, String sourceId) async {
+  Future<MediaDetail?> _detailOf(WebUrl url, SourceId sourceId) async {
     try {
       return await _repo.detail(url, sourceId: sourceId);
     } catch (_) {
@@ -592,7 +593,7 @@ null)).then((_) {
   /// Fetches the filter schema, shows the sheet, and dispatches
   /// [SearchSourceFiltersApplied] with the selection JSON when the user taps
   /// Apply. A brief SnackBar informs the user when the source has no filters.
-  Future<void> _openAniFilters(String sourceId) async {
+  Future<void> _openAniFilters(SourceId sourceId) async {
     final stored = context
         .read<SearchBloc>()
         .state
@@ -747,7 +748,7 @@ null)).then((_) {
 
   /// Mihon twin of [_openAniFilters] — same flow, [MihonFilter] types and
   /// `_repo.mihonFilters`/`showMihonFilterSheet` instead of the Aniyomi ones.
-  Future<void> _openMihonFilters(String sourceId) async {
+  Future<void> _openMihonFilters(SourceId sourceId) async {
     final stored = context
         .read<SearchBloc>()
         .state
@@ -777,7 +778,7 @@ null)).then((_) {
 
   Future<void> _play(MediaItem item) async {
     final category =
-        sl<TitlePrefsStore>().category(item.sourceId, item.url) ??
+        sl<TitlePrefsStore>().category(item.sourceId, ShowUrl(item.url)) ??
         sl<PlaybackPrefs>().defaultCategory;
     await Navigator.pushNamed<void>(context, AppRoutes.player, arguments: PlayerRouteArgs(builder: (_) => PlayerScreen(
           sourceId: item.sourceId,
@@ -790,8 +791,8 @@ null)).then((_) {
           showTitle: item.title,
           cover: item.cover,
           coverHeaders: item.coverHeaders,
-          showUrl: item.url,
-          downloadShowId: item.id,
+          showUrl: ShowUrl(item.url),
+          downloadShowId: ShowId(item.id),
           category: category,
           malId: item.malId,
           scrobbleTitle: item.type == ProviderType.anime ? item.title : null,
@@ -1230,7 +1231,7 @@ null)).then((_) {
             final value = fixedSourceId != null
                 ? _repo.displayName(fixedSourceId)
                 : currentOnly
-                ? _repo.displayName(activeId)
+                ? _repo.displayName(SourceId(activeId))
                 : context.l10n.allSources;
             return GestureDetector(
               behavior: HitTestBehavior.opaque,
@@ -1338,11 +1339,11 @@ null)).then((_) {
                     final s = sources[i];
                     return _sourcePickerRow(
                       label: s.name,
-                      selected: s.id == current,
+                      selected: s.id == EntityId.fromNullable(current),
                       onTap: () {
                         Navigator.pop(ctx);
-                        if (s.id == current) return;
-                        bloc.add(SearchPinnedSourceChanged(s.id));
+                        if (s.id == EntityId.fromNullable(current)) return;
+                        bloc.add(SearchPinnedSourceChanged(SourceId(s.id)));
                         // Refill the idle "Top picks" strip from the new
                         // source, as a freshly opened search would.
                         if (widget.scope != SearchScope.library) {
@@ -1503,7 +1504,7 @@ null)).then((_) {
   /// Unlike the old ecosystem-tabs band, this row never fully collapses: sort
   /// and filter must stay reachable in every state (idle included), exactly as
   /// they were when they lived inside the search bar.
-  Widget _controlRow(List<({String id, String name})> modeSources) {
+  Widget _controlRow(List<({EntityId id, String name})> modeSources) {
     // Stremio sources-scope search renders nothing here (count hidden,
     // actions hidden) — collapse the dead 30px instead of leaving a gap.
     if (_stremioSearch && widget.scope == SearchScope.sources) {
@@ -1592,7 +1593,7 @@ null)).then((_) {
     );
   }
 
-  Widget _controlRowLeft(List<({String id, String name})> modeSources) {
+  Widget _controlRowLeft(List<({EntityId id, String name})> modeSources) {
     return BlocBuilder<SearchBloc, SearchState>(
       buildWhen: (p, c) =>
           p.status != c.status ||
@@ -1628,7 +1629,7 @@ null)).then((_) {
         if (showingSuggestions || state.status != SearchStatus.success) {
           return const SizedBox.shrink();
         }
-        final tabs = ecosystemTabsFor(modeSources.map((s) => s.id));
+        final tabs = ecosystemTabsFor(modeSources.map((s) => SourceId(s.id)));
         // Fewer than three means "All" plus at most one real ecosystem — the
         // two would show identical results, so the strip is pointless. Show
         // the result count instead of leaving the row blank next to a lone
@@ -1770,7 +1771,7 @@ null)).then((_) {
   /// Shared by [_sourceFilterAction] and both source-section headers
   /// ([_sourceRow]/[_sourceGrid]) so the routing lives in exactly one place.
   ({VoidCallback? onFilter, bool active}) _sourceFilterFor(
-    String sourceId,
+    SourceId sourceId,
     SearchState state,
   ) {
     return switch (sourceFilterEcosystemOf(sourceId)) {
@@ -1806,14 +1807,14 @@ null)).then((_) {
         }
         return BlocBuilder<ActiveSourceCubit, String>(
           builder: (context, activeId) {
-            return _sourceFilterButton(activeId, state);
+            return _sourceFilterButton(SourceId(activeId), state);
           },
         );
       },
     );
   }
 
-  Widget _sourceFilterButton(String sourceId, SearchState state) {
+  Widget _sourceFilterButton(SourceId sourceId, SearchState state) {
     final filter = _sourceFilterFor(sourceId, state);
     if (filter.onFilter == null) return const SizedBox.shrink();
     return IconButton(
@@ -1940,7 +1941,7 @@ null)).then((_) {
                     label: 'All',
                     selected: state.sourceFilter == kAllSources,
                     onTap: () => context.read<SearchBloc>().add(
-                      const SearchSourceFilterChanged(kAllSources),
+                      const SearchSourceFilterChanged(SourceId(kAllSources)),
                     ),
                   ),
                   for (final addon in addons)
@@ -1952,7 +1953,7 @@ null)).then((_) {
                             state.sourceFilter == 'stremio-addon:${addon.id}',
                         onTap: () => context.read<SearchBloc>().add(
                           SearchSourceFilterChanged(
-                            'stremio-addon:${addon.id}',
+                            SourceId('stremio-addon:${addon.id}'),
                           ),
                         ),
                       ),
@@ -2013,7 +2014,7 @@ null)).then((_) {
             label: context.l10n.allCount(state.totalCount),
             selected: state.sourceFilter == kAllSources,
             onTap: () => context.read<SearchBloc>().add(
-              const SearchSourceFilterChanged(kAllSources),
+              const SearchSourceFilterChanged(SourceId(kAllSources)),
             ),
           ),
           for (final g in groups)
@@ -2071,7 +2072,7 @@ null)).then((_) {
   Widget _resultsBody(
     SearchState state,
     double cellW,
-    List<({String id, String name})> modeSources,
+    List<({EntityId id, String name})> modeSources,
   ) {
     final groups = state.sortedVisibleGroups;
 
@@ -2096,15 +2097,15 @@ null)).then((_) {
     // flight to time out.
     final pending =
         (state.currentSourceOnly || state.sourceFilter != kAllSources)
-        ? const <({String id, String name})>[]
+        ? const <({EntityId id, String name})>[]
         : modeSources
               .where(
                 (s) =>
                     state.queriedSources.contains(s.id) &&
-                    !landed.contains(s.id) &&
+                    !landed.contains(SourceId(s.id)) &&
                     !state.respondedSources.contains(s.id) &&
                     (state.ecosystem == SearchEcosystem.all ||
-                        ecosystemOf(s.id) == state.ecosystem),
+                        ecosystemOf(SourceId(s.id)) == state.ecosystem),
               )
               .toList();
     final stillLoading = pending.isNotEmpty;
@@ -2118,7 +2119,7 @@ null)).then((_) {
               .where(
                 (e) =>
                     state.ecosystem == SearchEcosystem.all ||
-                    ecosystemOf(e.key) == state.ecosystem,
+                    ecosystemOf(SourceId(e.key)) == state.ecosystem,
               )
               .toList();
 
@@ -2182,7 +2183,7 @@ null)).then((_) {
         for (final s in pending) _skeletonSection(s.name, layout),
       // Sources that broke. Shown in place, with why, rather than just going
       // missing from the list with no explanation.
-      for (final f in failed) _failedSection(f.key, f.value),
+      for (final f in failed) _failedSection(SourceId(f.key), f.value),
     ];
 
     return ListView(
@@ -2508,7 +2509,7 @@ null)).then((_) {
 
   /// A source that failed this run: its name, why it failed, and a retry that
   /// re-queries just this source.
-  Widget _failedSection(String sourceId, SourceOutcome outcome) {
+  Widget _failedSection(SourceId sourceId, SourceOutcome outcome) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Row(
@@ -2588,7 +2589,7 @@ null)).then((_) {
                 Padding(
                   padding: const EdgeInsets.only(top: 2),
                   child: Text(
-                    '${repo.displayName(f.key)} — '
+                    '${repo.displayName(SourceId(f.key))} — '
                     '${outcomeReason(context.l10n, f.value).toLowerCase()}',
                     textAlign: TextAlign.center,
                     style: AppText.caption,
@@ -3120,7 +3121,7 @@ null)).then((_) {
 List<
   ({
     String title,
-    List<({String id, String label, String? repo, String? icon})> rows,
+    List<({EntityId id, String label, String? repo, String? icon})> rows,
   })
 >
 searchFilterSections(
@@ -3160,7 +3161,7 @@ bool searchTypeAudioGroupsVisible(ContentMode mode) => !mode.isReading;
 /// [searchFilterSections]) so it's unit-testable without pumping the sheet.
 enum SourceFilterEcosystem { aniyomi, mihon }
 
-SourceFilterEcosystem? sourceFilterEcosystemOf(String sourceId) {
+SourceFilterEcosystem? sourceFilterEcosystemOf(SourceId sourceId) {
   if (sourceId.startsWith('ani:')) return SourceFilterEcosystem.aniyomi;
   if (sourceId.startsWith('mihon:')) return SourceFilterEcosystem.mihon;
   return null;
@@ -3216,7 +3217,7 @@ class _SearchFilterSheet extends StatelessWidget {
   /// Resets every group in this sheet back to its default, including
   /// [SearchSort] — sort now lives in the same sheet as the narrowing
   /// filters, so one Reset covers both.
-  void _reset(BuildContext context, List<String> allIds) {
+  void _reset(BuildContext context, List<EntityId> allIds) {
     final state = context.read<SearchBloc>().state;
     if (!state.currentSourceOnly) {
       sl<SearchSourcePrefs>().setManyIncluded(allIds, true);
@@ -3299,7 +3300,7 @@ class _SearchFilterSheet extends StatelessWidget {
   /// reset).
   Widget _header(
     BuildContext context,
-    List<String> allIds,
+    List<EntityId> allIds,
     SearchSourcePrefs prefs,
   ) {
     return Padding(
@@ -3367,7 +3368,7 @@ class _SearchFilterSheet extends StatelessWidget {
   /// updates the instant a pill is tapped without any re-search.
   Widget _footer(
     BuildContext context,
-    List<String> allIds,
+    List<EntityId> allIds,
     SearchSourcePrefs prefs,
   ) {
     return BlocBuilder<SearchBloc, SearchState>(
@@ -3704,7 +3705,7 @@ class _SearchFilterSheet extends StatelessWidget {
     List<
       ({
         String title,
-        List<({String id, String label, String? repo, String? icon})> rows,
+        List<({EntityId id, String label, String? repo, String? icon})> rows,
       })
     >
     sections,
@@ -3757,7 +3758,7 @@ class _SearchFilterSheet extends StatelessWidget {
     List<
       ({
         String title,
-        List<({String id, String label, String? repo, String? icon})> rows,
+        List<({EntityId id, String label, String? repo, String? icon})> rows,
       })
     >
     sections,
@@ -3854,7 +3855,7 @@ class _SearchFilterSheet extends StatelessWidget {
     BuildContext context,
     SearchSourcePrefs prefs,
     String title,
-    List<({String id, String label, String? repo, String? icon})> rows,
+    List<({EntityId id, String label, String? repo, String? icon})> rows,
   ) {
     final ids = rows.map((r) => r.id).toList();
     final onCount = ids.where(prefs.isIncluded).length;
@@ -3891,7 +3892,7 @@ class _SearchFilterSheet extends StatelessWidget {
 
   Widget _sourceRow(
     SearchSourcePrefs prefs,
-    ({String id, String label, String? repo, String? icon}) r,
+    ({EntityId id, String label, String? repo, String? icon}) r,
   ) {
     final on = prefs.isIncluded(r.id);
     return InkWell(
@@ -4025,9 +4026,9 @@ class _StremioDiscoverGridState extends State<_StremioDiscoverGrid> {
     try {
       final page = await widget.provider
           .browseCatalog(
-            installationId: selection.addon.id,
+            installationId: InstallationId(selection.addon.id),
             type: selection.catalog.type,
-            catalogId: selection.catalog.id,
+            catalogId: CatalogId(selection.catalog.id),
             genre: selection.genre,
             page: _page + 1,
           )

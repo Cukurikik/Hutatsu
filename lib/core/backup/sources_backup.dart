@@ -14,6 +14,7 @@ import '../mihon/mihon_repo.dart';
 import '../provider/cloudstream_provider.dart';
 import '../provider/provider_registry.dart';
 import '../provider/provider_repo_registry.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Codec that backs up and restores provider repos, installed providers, and
 /// per-source settings.
@@ -38,10 +39,10 @@ class SourcesBackup {
     this._registry,
     this._cs, {
     AniyomiExtensionService? aniyomi,
-    Future<List<AniyomiRepoEntry>> Function(String repoBaseUrl)?
+    Future<List<AniyomiRepoEntry>> Function(RepoUrl repoBaseUrl)?
     fetchAniyomiIndex,
     MihonExtensionService? mihon,
-    Future<List<AniyomiRepoEntry>> Function(String repoBaseUrl)?
+    Future<List<AniyomiRepoEntry>> Function(RepoUrl repoBaseUrl)?
     fetchMihonIndex,
     LnReaderExtensionService? lnreader,
     MangayomiManager? mangayomi,
@@ -61,13 +62,13 @@ class SourcesBackup {
   /// Null on non-Android platforms or in tests that don't need Aniyomi restore.
   final AniyomiExtensionService? _ani;
 
-  final Future<List<AniyomiRepoEntry>> Function(String repoBaseUrl)
+  final Future<List<AniyomiRepoEntry>> Function(RepoUrl repoBaseUrl)
   _fetchAniyomiIndex;
 
   /// Null on non-Android platforms or in tests that don't need Mihon restore.
   final MihonExtensionService? _mihon;
 
-  final Future<List<AniyomiRepoEntry>> Function(String repoBaseUrl)
+  final Future<List<AniyomiRepoEntry>> Function(RepoUrl repoBaseUrl)
   _fetchMihonIndex;
 
   /// Null in tests that don't need LNReader restore.
@@ -183,7 +184,7 @@ class SourcesBackup {
     for (final url in jsRepoUrls) {
       if (existingJsUrls.contains(url)) continue; // already present — skip
       try {
-        await _repos.fetchAndCache(url);
+        await _repos.fetchAndCache(WebUrl(url));
       } catch (_) {
         failures.add('Provider repo: $url');
       }
@@ -194,9 +195,9 @@ class SourcesBackup {
         (data['csRepoUrls'] as List?)?.cast<String>() ?? const <String>[];
     for (final url in csRepoUrls) {
       if (_cs == null) continue; // non-Android or test with null _cs — skip
-      if (_cs.hasRepo(url)) continue; // already added — skip
+      if (_cs.hasRepo(WebUrl(url))) continue; // already added — skip
       try {
-        await _cs.addRepo(url);
+        await _cs.addRepo(WebUrl(url));
       } catch (_) {
         failures.add('CloudStream repo: $url');
       }
@@ -212,7 +213,7 @@ class SourcesBackup {
       if (internalName.isEmpty) continue;
       if (_cs.isPluginInstalled(
         internalName,
-        repoUrl: repoUrl.isEmpty ? null : repoUrl,
+        repoUrl: RepoUrl.fromNullable(repoUrl.isEmpty ? null : repoUrl),
       )) {
         continue; // already installed — skip
       }
@@ -222,7 +223,7 @@ class SourcesBackup {
         final meta = group.catalog.firstWhere(
           (m) => m.internalName == internalName,
         );
-        await _cs.installPlugin(meta, repoUrl: repoUrl);
+        await _cs.installPlugin(meta, repoUrl: RepoUrl(repoUrl));
       } catch (_) {
         failures.add('CloudStream plugin: $internalName');
       }
@@ -269,7 +270,7 @@ class SourcesBackup {
         final entriesByPkg = <String, AniyomiRepoEntry>{};
         for (final url in repoUrls) {
           try {
-            for (final e in await _fetchAniyomiIndex(url)) {
+            for (final e in await _fetchAniyomiIndex(RepoUrl(url))) {
               entriesByPkg.putIfAbsent(e.pkg, () => e);
             }
           } catch (_) {} // fetchIndex never throws, but stay defensive
@@ -330,7 +331,7 @@ class SourcesBackup {
         final entriesByPkg = <String, AniyomiRepoEntry>{};
         for (final url in repoUrls) {
           try {
-            for (final e in await _fetchMihonIndex(url)) {
+            for (final e in await _fetchMihonIndex(RepoUrl(url))) {
               entriesByPkg.putIfAbsent(e.pkg, () => e);
             }
           } catch (_) {} // fetchIndex never throws, but stay defensive
@@ -386,7 +387,7 @@ class SourcesBackup {
         final entriesById = <String, LnReaderPluginMeta>{};
         for (final url in repoUrls) {
           try {
-            for (final m in await _lnr.fetchIndex(url)) {
+            for (final m in await _lnr.fetchIndex(ApiUrl(url))) {
               entriesById.putIfAbsent(m.id, () => m);
             }
           } catch (_) {} // fetchIndex may throw on a dead/unreachable repo
@@ -423,7 +424,7 @@ class SourcesBackup {
           (data['mangayomiSourceKeys'] as List?)?.whereType<String>() ??
           const <String>[];
       final wantedSources = sourceKeys
-          .where((key) => mg.sourceFor(key) == null)
+          .where((key) => mg.sourceFor(SourceId(key)) == null)
           .toSet();
       final available = <String, MangayomiSource>{};
       final handledUrls = <Uri>{};
@@ -480,14 +481,14 @@ class SourcesBackup {
       if (_registry.getAll().any((e) => e.name == sourceId)) continue;
       try {
         await _registry.install(
-          sourceId: sourceId,
-          fileUrl: (j['url'] as String?) ?? '',
-          repoUrl: (j['originRepoUrl'] as String?) ?? '',
+          sourceId: SourceId(sourceId),
+          fileUrl: DownloadUrl((j['url'] as String?) ?? ''),
+          repoUrl: RepoUrl((j['originRepoUrl'] as String?) ?? ''),
           displayName: (j['displayName'] as String?) ?? '',
           version: (j['version'] as String?) ?? '1.0.0',
           // Round-trips with toJson above; '' for a backup taken before the
           // field existed, which is just the letter tile as before.
-          logoUrl: (j['logoUrl'] as String?) ?? '',
+          logoUrl: ImageUrl((j['logoUrl'] as String?) ?? ''),
         );
       } catch (_) {
         failures.add('Provider: $sourceId');
@@ -543,7 +544,7 @@ class SourcesBackup {
         for (final m in g.catalog)
           if (cs.isPluginInstalled(
             m.internalName,
-            repoUrl: g.url,
+            repoUrl: RepoUrl(g.url),
             anyProfile: true,
           ))
             {'internalName': m.internalName, 'repoUrl': g.url},

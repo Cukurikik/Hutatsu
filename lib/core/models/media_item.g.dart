@@ -7,27 +7,27 @@ part of 'media_item.dart';
 // **************************************************************************
 
 MediaItem _$MediaItemFromJson(Map<String, dynamic> json) => MediaItem(
-  id: json['id'] as String,
+  id: json['id'] as EntityId,
   title: json['title'] as String,
   englishTitle: json['englishTitle'] as String?,
-  cover: json['cover'] as String?,
+  cover: json['cover'] as ImageUrl?,
   coverHeaders: (json['coverHeaders'] as Map<String, dynamic>?)?.map(
     (k, e) => MapEntry(k, e as String),
   ),
-  banner: json['banner'] as String?,
-  url: json['url'] as String,
+  banner: json['banner'] as ImageUrl?,
+  url: json['url'] as WebUrl,
   type: $enumDecode(_$ProviderTypeEnumMap, json['type']),
-  sourceId: json['sourceId'] as String,
+  sourceId: json['sourceId'] as SourceId,
   dubBadge: json['dubBadge'] as String?,
   subCount: (json['subCount'] as num?)?.toInt(),
   dubCount: (json['dubCount'] as num?)?.toInt(),
   savedFrom: json['savedFrom'] as String?,
   savedAtMs: (json['savedAtMs'] as num?)?.toInt(),
-  malId: (json['malId'] as num?)?.toInt(),
-  anilistId: (json['anilistId'] as num?)?.toInt(),
-  tmdbId: (json['tmdbId'] as num?)?.toInt(),
+  malId: json['malId'] as MalId?,
+  anilistId: json['anilistId'] as AnilistId?,
+  tmdbId: json['tmdbId'] as TmdbId?,
   tmdbIsTv: json['tmdbIsTv'] as bool? ?? false,
-  imdbId: json['imdbId'] as String?,
+  imdbId: json['imdbId'] as ImdbId?,
   genres:
       (json['genres'] as List<dynamic>?)?.map((e) => e as String).toList() ??
       const [],

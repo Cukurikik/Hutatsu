@@ -16,6 +16,7 @@ import '../models/media_item.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_text.dart';
 import 'tmdb_hero_banner.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Height of the floating home header the hero reserves room for, measured
 /// from the bottom of the status bar: 8px of top padding, a 48px icon row and
@@ -109,7 +110,7 @@ class FeaturedHero extends StatefulWidget {
 
 class _FeaturedHeroState extends State<FeaturedHero> {
   Color? _artColor;
-  String? _logoUrl; // TMDB title logo (null → show the text title)
+  ImageUrl? _logoUrl; // TMDB title logo (null → show the text title)
 
   /// TMDB backdrop for an AniList anime, keyed by item id, once resolved —
   /// AniList's own `bannerImage` is frequently missing or low-res. No entry
@@ -135,7 +136,7 @@ class _FeaturedHeroState extends State<FeaturedHero> {
   }
 
   /// Tall phone artwork uses TMDB's portrait poster when available.
-  String? _art(MediaItem item) => homeHeroArt(item.cover, _bannerFor(item));
+  String? _art(MediaItem item) => homeHeroArt(item.cover, ImageUrl.fromNullable(_bannerFor(item)));
 
   String? _bannerFor(MediaItem item) => tmdbBannerFor(item, _tmdbBanners);
 
@@ -183,9 +184,9 @@ class _FeaturedHeroState extends State<FeaturedHero> {
 
   /// Best-effort TMDB title-logo lookup; on a hit, swap the text title for the
   /// logo image. Stays as text until (and unless) a logo resolves.
-  Future<void> _loadLogo({String? failedUrl}) async {
+  Future<void> _loadLogo({WebUrl? failedUrl}) async {
     if (!sl.isRegistered<TitleLogoService>()) return;
-    if (failedUrl != null && failedUrl != _logoUrl) return;
+    if (failedUrl != null && failedUrl != WebUrl.fromNullable(_logoUrl)) return;
     final item = widget.item;
     try {
       final service = sl<TitleLogoService>();
@@ -198,7 +199,7 @@ class _FeaturedHeroState extends State<FeaturedHero> {
         return;
       }
       if (url != null || failedUrl != null) {
-        setState(() => _logoUrl = url);
+        setState(() => _logoUrl = ImageUrl.fromNullable(url));
       }
     } catch (_) {}
   }
@@ -206,7 +207,7 @@ class _FeaturedHeroState extends State<FeaturedHero> {
   Future<void> _loadPalette() async {
     final cover = _art(widget.item);
     if (cover == null || cover.isEmpty) return;
-    final c = await extractDominantColor(cover, widget.item.coverHeaders);
+    final c = await extractDominantColor(WebUrl(cover), widget.item.coverHeaders);
     // A slow decode can resolve after the carousel has moved on — only
     // apply the colour if this cover is still the one on screen.
     if (!mounted || _art(widget.item) != cover) return;
@@ -225,7 +226,7 @@ class _FeaturedHeroState extends State<FeaturedHero> {
     final pageColor = _bgTint ?? AppColors.bg;
 
     final provider = hasCover
-        ? nativeCoverProvider(cover, item.coverHeaders)
+        ? nativeCoverProvider(WebUrl(cover), item.coverHeaders)
         : null;
 
     return RepaintBoundary(
@@ -394,7 +395,7 @@ class _FeaturedHeroState extends State<FeaturedHero> {
                             errorWidget: (_, _, _) => _titleText(),
                             errorListener:
                                 widget.item.sourceId == stremioSourceId
-                                ? (_) => _loadLogo(failedUrl: logoUrl)
+                                ? (_) => _loadLogo(failedUrl: WebUrl(logoUrl))
                                 : null,
                           ),
                         )

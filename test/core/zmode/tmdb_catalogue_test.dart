@@ -4,17 +4,18 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/models/provider_info.dart';
 import 'package:hutatsu/core/zmode/tmdb_catalogue.dart';
 import 'package:hutatsu/core/zmode/zmode_ids.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 Map<String, dynamic> _movie({
-  int id = 438631,
+  EntityNumericId id = const EntityNumericId(438631),
   String title = 'Dune',
-  String? backdrop = '/b.jpg',
+  ImageUrl? backdrop = const ImageUrl('/b.jpg'),
 }) => {
   'id': id, 'title': title, 'poster_path': '/p.jpg', 'backdrop_path': backdrop,
   'release_date': '2021-10-22', 'overview': 'sand', 'media_type': 'movie',
   'genres': [{'name': 'Sci-Fi'}], 'status': 'Released',
 };
-Map<String, dynamic> _tv({int id = 1399, String name = 'Game of Thrones'}) => {
+Map<String, dynamic> _tv({EntityNumericId id = const EntityNumericId(1399), String name = 'Game of Thrones'}) => {
   'id': id, 'name': name, 'poster_path': '/t.jpg', 'backdrop_path': '/tb.jpg',
   'first_air_date': '2011-04-17',
   'overview': 'winter', 'media_type': 'tv', 'genres': [{'name': 'Drama'}],
@@ -81,7 +82,7 @@ void main() {
     expect(calledPaths.toSet(), _rowPaths.toSet());
 
     for (final path in calledPaths) {
-      completers[path]!.complete({'results': [_movie(id: path.hashCode)]});
+      completers[path]!.complete({'results': [_movie(id: EntityNumericId(path.hashCode))]});
     }
     final rows = await future;
 
@@ -122,7 +123,7 @@ void main() {
 
   test('movie detail is a single playable episode', () async {
     final cat = TmdbCatalogue((p, q) async => _movie());
-    final d = await cat.detail(const ZCanonical(ZKind.movie, 'tmdb:438631'));
+    final d = await cat.detail(const ZCanonical(ZKind.movie, EntityId('tmdb:438631')));
     expect(d.episodes.length, 1);
     expect(d.episodes.single.url, 'zm://movie/tmdb:438631/ep/1');
     expect(d.genres, ['Sci-Fi']);
@@ -133,14 +134,14 @@ void main() {
 
   test('detail banner is null when TMDB has no backdrop', () async {
     final cat = TmdbCatalogue((p, q) async => _movie(backdrop: null));
-    final d = await cat.detail(const ZCanonical(ZKind.movie, 'tmdb:438631'));
+    final d = await cat.detail(const ZCanonical(ZKind.movie, EntityId('tmdb:438631')));
     expect(d.banner, isNull);
   });
 
   test('tv detail flattens seasons into a numbered list, skipping specials',
       () async {
     final cat = TmdbCatalogue((p, q) async => _tv());
-    final d = await cat.detail(const ZCanonical(ZKind.tv, 'tmdb:1399'));
+    final d = await cat.detail(const ZCanonical(ZKind.tv, EntityId('tmdb:1399')));
     expect(d.episodes.length, 20);
     expect(d.episodes.first.season, 1);
     expect(d.episodes.first.number, 1);

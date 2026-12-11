@@ -7,6 +7,7 @@ import 'package:image/image.dart' as img;
 
 import '../app_config.dart';
 import 'profile_avatar_reference.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Uploads a profile photo through the intake Worker (`cloudflare/log-intake/`,
 /// `POST /v1/avatar-slot`), which stores the bytes in R2 and returns the
@@ -78,7 +79,7 @@ class ProfileAvatarUploader {
     }
   }
 
-  Future<bool> delete({required String url, required String token}) async {
+  Future<bool> delete({required WebUrl url, required String token}) async {
     if (isKlipyAvatarReference(url) || isKlipyAvatarMediaUrl(url)) return true;
     try {
       await _dio.delete<void>(

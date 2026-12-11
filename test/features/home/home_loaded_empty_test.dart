@@ -29,39 +29,40 @@ import 'package:hutatsu/core/provider/provider_registry.dart';
 import 'package:hutatsu/core/provider/provider_repo_registry.dart';
 import 'package:hutatsu/core/zmode/zmode_prefs.dart';
 import 'package:hutatsu/features/home/home_screen.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 class _FakeManager implements ProviderRuntimeLoader {
   @override
-  JsProvider? get(String id) => null;
+  JsProvider? get(EntityId id) => null;
   @override
   Future<void> load({
-    required String sourceId,
+    required SourceId sourceId,
     required String jsSource,
-    String originRepoUrl = '',
+    RepoUrl originRepoUrl = const RepoUrl(''),
     String displayName = '',
   }) async {}
   @override
-  void setSettings(String sourceId, Map<String, dynamic> settings) {}
+  void setSettings(SourceId sourceId, Map<String, dynamic> settings) {}
   @override
-  void remove(String id) {}
+  void remove(EntityId id) {}
 }
 
 class _FakeFetcher implements ProviderJsFetcher {
   @override
   Future<CachedProvider> fetch({
     required String name,
-    required String url,
+    required WebUrl url,
     bool force = false,
   }) async =>
-      CachedProvider(name: name, jsCode: '', url: url, fetchedAt: DateTime.now());
+      CachedProvider(name: name, jsCode: '', url: WebUrl(url), fetchedAt: DateTime.now());
   @override
   Future<void> remove(String name) async {}
 }
 
 Future<void> _seedJsSource({
-  required String id,
+  required EntityId id,
   required String type,
-  String repoUrl = 'https://example.com/repo/index.json',
+  RepoUrl repoUrl = const RepoUrl('https://example.com/repo/index.json'),
 }) async {
   final reposBox = Hive.box<Map>(ProviderReposRegistry.boxName);
   final existingRaw = reposBox.get(repoUrl);
@@ -69,13 +70,13 @@ Future<void> _seedJsSource({
       ? const <RepoSource>[]
       : ProviderRepo.fromJson(Map<String, dynamic>.from(existingRaw)).sources;
   final repo = ProviderRepo(
-    url: repoUrl,
+    url: WebUrl(repoUrl),
     name: 'Test Repo',
     description: '',
     lastSyncedAt: DateTime.now(),
     sources: [
       ...existingSources,
-      RepoSource(id: id, name: id, version: '1.0.0', type: type, lang: 'en', file: '$id.js'),
+      RepoSource(id: EntityId(id), name: id, version: '1.0.0', type: type, lang: 'en', file: '$id.js'),
     ],
   );
   await reposBox.put(repoUrl, repo.toJson());
@@ -83,11 +84,11 @@ Future<void> _seedJsSource({
   final regBox = Hive.box<Map>(ProviderRegistry.boxName);
   final entry = ProviderRegistryEntry(
     name: id,
-    url: '$repoUrl/$id.js',
-    originRepoUrl: repoUrl,
+    url: WebUrl('$repoUrl/$id.js'),
+    originRepoUrl: RepoUrl(repoUrl),
     displayName: id,
   );
-  await regBox.put(ProviderRegistry.providerKey(repoUrl, id), entry.toJson());
+  await regBox.put(ProviderRegistry.providerKey(RepoUrl(repoUrl), SourceId(id)), entry.toJson());
 }
 
 Future<void> pumpEmptyView(
@@ -95,7 +96,7 @@ Future<void> pumpEmptyView(
   required ContentMode mode,
   VoidCallback? onInstall,
   VoidCallback? onRetry,
-  String? cloudflareUrl,
+  CloudflareUrl? cloudflareUrl,
   Future<void> Function()? onSolveCloudflare,
   bool cloudflareUnsupported = false,
   bool offline = false,
@@ -108,7 +109,7 @@ Future<void> pumpEmptyView(
           sourceName: 'allanime',
           onRetry: onRetry ?? () {},
           onInstallSources: onInstall ?? () {},
-          cloudflareUrl: cloudflareUrl,
+          cloudflareUrl: CloudflareUrl.fromNullable(cloudflareUrl),
           onSolveCloudflare: onSolveCloudflare,
           cloudflareUnsupported: cloudflareUnsupported,
           offline: offline,
@@ -140,7 +141,7 @@ void main() {
       await pumpEmptyView(
         tester,
         mode: ContentMode.anime,
-        cloudflareUrl: 'https://source.example/challenge',
+        cloudflareUrl: CloudflareUrl('https://source.example/challenge'),
         cloudflareUnsupported: true,
       );
 
@@ -235,7 +236,7 @@ void main() {
       'anime mode, an anime source IS installed: keeps the "couldn\'t load" '
       'retry wording, not the install guide',
       (tester) async {
-        await tester.runAsync(() => _seedJsSource(id: 'js:a', type: 'anime'));
+        await tester.runAsync(() => _seedJsSource(id: EntityId('js:a'), type: 'anime'));
 
         await pumpEmptyView(tester, mode: ContentMode.anime);
 
@@ -270,7 +271,7 @@ void main() {
       'manga mode, a manga source IS installed: falls back to the existing '
       '"source failed" wording, not the install CTA',
       (tester) async {
-        await tester.runAsync(() => _seedJsSource(id: 'js:m', type: 'manga'));
+        await tester.runAsync(() => _seedJsSource(id: EntityId('js:m'), type: 'manga'));
 
         await pumpEmptyView(tester, mode: ContentMode.manga);
 
@@ -311,7 +312,7 @@ void main() {
         await pumpEmptyView(
           tester,
           mode: ContentMode.anime,
-          cloudflareUrl: 'https://animepahe.ru/',
+          cloudflareUrl: CloudflareUrl('https://animepahe.ru/'),
           onSolveCloudflare: () async {},
         );
 
@@ -331,7 +332,7 @@ void main() {
       await pumpEmptyView(
         tester,
         mode: ContentMode.anime,
-        cloudflareUrl: 'https://animepahe.ru/',
+        cloudflareUrl: CloudflareUrl('https://animepahe.ru/'),
         onSolveCloudflare: () async => solved = true,
       );
 
@@ -379,7 +380,7 @@ void main() {
         tester,
         mode: ContentMode.anime,
         offline: true,
-        cloudflareUrl: 'https://animepahe.ru/',
+        cloudflareUrl: CloudflareUrl('https://animepahe.ru/'),
         onSolveCloudflare: () async {},
       );
 

@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// The background a provider logo carries, sampled from its own edges.
 ///
@@ -65,13 +66,13 @@ class StreamingLogoTint {
   /// Already-known tint, or null if not read yet. Synchronous so a service
   /// seen once paints correctly on its FIRST frame instead of flashing the
   /// neutral plate every time the rail scrolls it back into view.
-  static StreamingTint? cached(String url) => _cache[url];
+  static StreamingTint? cached(WebUrl url) => _cache[url];
 
-  static bool isKnown(String url) => _cache.containsKey(url);
+  static bool isKnown(WebUrl url) => _cache.containsKey(url);
 
   /// Null when the image cannot be read, or when its edges are transparent —
   /// the caller then keeps its neutral plate, which is the honest fallback.
-  static Future<StreamingTint?> of(String url) {
+  static Future<StreamingTint?> of(WebUrl url) {
     if (_cache.containsKey(url)) return Future.value(_cache[url]);
     return _inFlight[url] ??= _read(url).then((t) {
       _cache[url] = t;
@@ -179,7 +180,7 @@ class StreamingLogoTint {
         (ch(a.b) - ch(b.b)).abs();
   }
 
-  static Future<StreamingTint?> _read(String url) async {
+  static Future<StreamingTint?> _read(WebUrl url) async {
     try {
       final image = await _resolve(NetworkImage(url));
       final data = await image.toByteData(format: ui.ImageByteFormat.rawRgba);

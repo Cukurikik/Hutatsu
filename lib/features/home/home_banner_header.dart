@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/ui/banner_style.dart';
 import '../../core/ui/featured_carousel.dart' show heroHeightFor;
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Keeps the selected header layout while banner artwork is still loading.
 class HomeBannerHeader extends StatelessWidget {
@@ -19,7 +20,7 @@ class HomeBannerHeader extends StatelessWidget {
   final ValueListenable<String> bannerStyle;
   final bool hasHero;
   final bool loading;
-  final Widget Function(String bannerId) bannerBuilder;
+  final Widget Function(BannerId bannerId) bannerBuilder;
   final Widget Function(bool edgeBanner) headerBuilder;
 
   @override
@@ -41,7 +42,7 @@ class HomeBannerHeader extends StatelessWidget {
           child: Stack(
             children: [
               if (hasHero)
-                bannerBuilder(bannerId)
+                bannerBuilder(BannerId(bannerId))
               else
                 const Positioned.fill(child: _HeroSkeleton()),
               Positioned(top: 0, left: 0, right: 0, child: header),

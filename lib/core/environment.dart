@@ -1,10 +1,11 @@
+import 'package:hutatsu/core/types/id_url_types.dart';
 /// Public compile-time application settings.
 class Environment {
   // Public Supabase configuration. Override for staging builds with --dart-define.
-  static const String supabaseUrl = String.fromEnvironment(
+  static const ApiUrl supabaseUrl = ApiUrl(String.fromEnvironment(
     'SUPABASE_URL',
     defaultValue: 'https://eogwzrlfoercfwcfwlmv.supabase.co',
-  );
+  ));
   static const String supabaseAnonKey = String.fromEnvironment(
     'SUPABASE_ANON_KEY',
     defaultValue:
@@ -16,31 +17,31 @@ class Environment {
       'sb-eogwzrlfoercfwcfwlmv-auth-token';
 
   // Supabase issues auth tokens; all app cloud-data sync uses the VPS.
-  static const String vpsSyncUrl = String.fromEnvironment(
+  static const ApiUrl vpsSyncUrl = ApiUrl(String.fromEnvironment(
     'VPS_SYNC_URL',
     defaultValue: 'https://sync.zangetsu.online',
-  );
+  ));
 
   /// Password-reset landing page.
   /// Password-reset landing. Supabase now drives reset (via the auth `site_url`,
   /// which points at this same page); kept for reference. Not used by the
   /// Supabase AuthCubit, which calls `resetPasswordForEmail`.
-  static const String passwordResetUrl = 'https://zangetsu.online/';
+  static const AuthUrl passwordResetUrl = AuthUrl('https://zangetsu.online/');
 
   /// Base of the Zangetsu website (landing + reset + the share "open" page).
-  static const String siteBaseUrl = 'https://zangetsu.online';
+  static const BaseUrl siteBaseUrl = BaseUrl('https://zangetsu.online');
 
   /// Share links point here. The page opens the app if installed (via the
   /// [openLinkScheme] scheme below), otherwise offers the download. Its domain
   /// uses the same domain as the password-reset page.
-  static const String siteOpenUrl = '$siteBaseUrl/open/';
+  static const WebUrl siteOpenUrl = WebUrl('$siteBaseUrl/open/');
 
   /// TV pairing page on the website. Used when someone opens a shared/https
   /// pair link in a browser; the page can hand off to the app via
   /// `hutatsu://pair` (share links) — tracker/pair QR deep links still use
   /// the `zangetsu` scheme ([trackerRedirectScheme]) until re-registered.
   /// App-facing TV QRs encode the deeplink directly.
-  static const String sitePairUrl = '$siteBaseUrl/pair/';
+  static const WebUrl sitePairUrl = WebUrl('$siteBaseUrl/pair/');
 
   /// The "open" page redirects to `hutatsu://open?…`; an installed app catches
   /// it (see [OpenLinkService] + the Android manifest intent-filter).
@@ -50,18 +51,18 @@ class Environment {
   /// MangaBaka — see Hutatsu-exploration/REBRAND.md. Do not reunite the two
   /// schemes without doing that re-registration first.
   static const String openLinkScheme = 'hutatsu';
-  static const String openLinkHost = 'open';
-  static const String pairLinkHost = 'pair';
+  static const HostName openLinkHost = HostName('open');
+  static const HostName pairLinkHost = HostName('pair');
 
   // Provisioned backend ids (see docs / setup).
-  static const String databaseId = 'main';
-  static const String mylistCollectionId = 'mylist';
-  static const String historyCollectionId = 'history';
-  static const String watchRoomsCollectionId = 'watch_rooms';
-  static const String roomParticipantsCollectionId = 'room_participants';
-  static const String roomMessagesCollectionId = 'room_messages';
-  static const String avatarsBucketId = 'avatars';
-  static const String backupsCollectionId = 'backups';
+  static const DatabaseId databaseId = DatabaseId('main');
+  static const CollectionId mylistCollectionId = CollectionId('mylist');
+  static const CollectionId historyCollectionId = CollectionId('history');
+  static const CollectionId watchRoomsCollectionId = CollectionId('watch_rooms');
+  static const CollectionId roomParticipantsCollectionId = CollectionId('room_participants');
+  static const CollectionId roomMessagesCollectionId = CollectionId('room_messages');
+  static const BucketId avatarsBucketId = BucketId('avatars');
+  static const CollectionId backupsCollectionId = CollectionId('backups');
 
   // ── Tracker OAuth ──────────────────────────────────────────────────────────
   // All redirects share the zangetsu:// scheme; each has its own host with a
@@ -77,32 +78,32 @@ class Environment {
   static const String trackerRedirectScheme = 'zangetsu';
 
   // AniList — implicit grant (token in URL fragment, 1-year, no secret).
-  static const String anilistClientId = '43052';
-  static const String anilistRedirectHost = 'anilist-auth';
-  static String get anilistRedirectUri =>
-      '$trackerRedirectScheme://$anilistRedirectHost';
+  static const ClientId anilistClientId = ClientId('43052');
+  static const HostName anilistRedirectHost = HostName('anilist-auth');
+  static ResourceUri get anilistRedirectUri =>
+      ResourceUri('$trackerRedirectScheme://$anilistRedirectHost');
 
   // MyAnimeList — OAuth2 PKCE (plain), no client secret.
-  static const String malClientId = 'ac006943589381143c4c4e54eac93a89';
-  static const String malRedirectHost = 'mal-auth';
-  static String get malRedirectUri =>
-      '$trackerRedirectScheme://$malRedirectHost';
+  static const ClientId malClientId = ClientId('ac006943589381143c4c4e54eac93a89');
+  static const HostName malRedirectHost = HostName('mal-auth');
+  static ResourceUri get malRedirectUri =>
+      ResourceUri('$trackerRedirectScheme://$malRedirectHost');
 
   // Simkl wants these on EVERY request (url params + a real User-Agent), or
   // the call is invisible in their debug log and they can't help when
   // something breaks. See https://api.simkl.org/conventions/headers.
   static const String simklAppName = 'hutatsu';
-  static const String simklApiHost = 'api.simkl.com';
-  static const String simklDataHost = 'data.simkl.in';
+  static const HostName simklApiHost = HostName('api.simkl.com');
+  static const HostName simklDataHost = HostName('data.simkl.in');
 
   // Simkl — OAuth2 authorization-code (needs the secret to exchange the code).
-  static const String simklClientId =
-      '8b847b09206ccdb0b3de4cc1293d6dd7d355821f5c179c57315da8ba9030eb53';
+  static const ClientId simklClientId =
+      ClientId('8b847b09206ccdb0b3de4cc1293d6dd7d355821f5c179c57315da8ba9030eb53');
   static const String simklClientSecret =
       '34ba8e5ac7c8a5c27926dfdf78205e5b913de9928361cb5a243558239298c96d';
-  static const String simklRedirectHost = 'simkl-auth';
-  static String get simklRedirectUri =>
-      '$trackerRedirectScheme://$simklRedirectHost';
+  static const HostName simklRedirectHost = HostName('simkl-auth');
+  static ResourceUri get simklRedirectUri =>
+      ResourceUri('$trackerRedirectScheme://$simklRedirectHost');
 
   // Back-compat alias (older AniList code referenced this name).
   // ── MangaBaka ────────────────────────────────────────────────────────────
@@ -116,16 +117,16 @@ class Environment {
   // (the `.org` host; `api.mangabaka.org/.well-known/*` is 404). MangaBaka's
   // own API docs mention neither OAuth nor tokens, so prefer the discovery
   // document over the docs if they ever disagree.
-  static const String mangabakaClientId = 'EkBIEASsBsfRvPKGevUZIcRLSdubVHPK';
-  static const String mangabakaRedirectHost = 'mangabaka-auth';
-  static String get mangabakaRedirectUri =>
-      '$trackerRedirectScheme://$mangabakaRedirectHost';
-  static const String mangabakaAuthorizeUrl =
-      'https://mangabaka.org/auth/oauth2/authorize';
-  static const String mangabakaTokenUrl =
-      'https://mangabaka.org/auth/oauth2/token';
-  static const String mangabakaRevokeUrl =
-      'https://mangabaka.org/auth/oauth2/revoke';
+  static const ClientId mangabakaClientId = ClientId('EkBIEASsBsfRvPKGevUZIcRLSdubVHPK');
+  static const HostName mangabakaRedirectHost = HostName('mangabaka-auth');
+  static ResourceUri get mangabakaRedirectUri =>
+      ResourceUri('$trackerRedirectScheme://$mangabakaRedirectHost');
+  static const AuthUrl mangabakaAuthorizeUrl =
+      AuthUrl('https://mangabaka.org/auth/oauth2/authorize');
+  static const AuthUrl mangabakaTokenUrl =
+      AuthUrl('https://mangabaka.org/auth/oauth2/token');
+  static const AuthUrl mangabakaRevokeUrl =
+      AuthUrl('https://mangabaka.org/auth/oauth2/revoke');
   static const String mangabakaApi = 'https://api.mangabaka.org';
 
   /// `library.write` is an official scope — third-party writes are supported,

@@ -16,6 +16,7 @@ import 'package:hutatsu/core/provider/provider_registry.dart';
 import 'package:hutatsu/core/provider/provider_repo_registry.dart';
 import 'package:hutatsu/core/ui/source_switcher.dart';
 import 'package:zangetsu_source_bridge/zangetsu_source_bridge.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 // ---------------------------------------------------------------------------
 // Stubs (same shape as test/features/sources/mode_filtered_sources_test.dart)
@@ -23,28 +24,28 @@ import 'package:zangetsu_source_bridge/zangetsu_source_bridge.dart';
 
 class _FakeManager implements ProviderRuntimeLoader {
   @override
-  JsProvider? get(String id) => null;
+  JsProvider? get(EntityId id) => null;
   @override
   Future<void> load({
-    required String sourceId,
+    required SourceId sourceId,
     required String jsSource,
-    String originRepoUrl = '',
+    RepoUrl originRepoUrl = const RepoUrl(''),
     String displayName = '',
   }) async {}
   @override
-  void setSettings(String sourceId, Map<String, dynamic> settings) {}
+  void setSettings(SourceId sourceId, Map<String, dynamic> settings) {}
   @override
-  void remove(String id) {}
+  void remove(EntityId id) {}
 }
 
 class _FakeFetcher implements ProviderJsFetcher {
   @override
   Future<CachedProvider> fetch({
     required String name,
-    required String url,
+    required WebUrl url,
     bool force = false,
   }) async =>
-      CachedProvider(name: name, jsCode: '', url: url, fetchedAt: DateTime.now());
+      CachedProvider(name: name, jsCode: '', url: WebUrl(url), fetchedAt: DateTime.now());
   @override
   Future<void> remove(String name) async {}
 }
@@ -53,9 +54,9 @@ class _FakeFetcher implements ProviderJsFetcher {
 /// the Hive boxes ProviderRegistry/ProviderReposRegistry read from — the
 /// same end state a real install would leave, without any network I/O.
 Future<void> _seedJsSource({
-  required String id,
+  required EntityId id,
   required String type,
-  String repoUrl = 'https://example.com/repo/index.json',
+  RepoUrl repoUrl = const RepoUrl('https://example.com/repo/index.json'),
 }) async {
   final reposBox = Hive.box<Map>(ProviderReposRegistry.boxName);
   final existingRaw = reposBox.get(repoUrl);
@@ -63,13 +64,13 @@ Future<void> _seedJsSource({
       ? const <RepoSource>[]
       : ProviderRepo.fromJson(Map<String, dynamic>.from(existingRaw)).sources;
   final repo = ProviderRepo(
-    url: repoUrl,
+    url: WebUrl(repoUrl),
     name: 'Test Repo',
     description: '',
     lastSyncedAt: DateTime.now(),
     sources: [
       ...existingSources,
-      RepoSource(id: id, name: id, version: '1.0.0', type: type, lang: 'en', file: '$id.js'),
+      RepoSource(id: EntityId(id), name: id, version: '1.0.0', type: type, lang: 'en', file: '$id.js'),
     ],
   );
   await reposBox.put(repoUrl, repo.toJson());
@@ -77,11 +78,11 @@ Future<void> _seedJsSource({
   final regBox = Hive.box<Map>(ProviderRegistry.boxName);
   final entry = ProviderRegistryEntry(
     name: id,
-    url: '$repoUrl/$id.js',
-    originRepoUrl: repoUrl,
+    url: WebUrl('$repoUrl/$id.js'),
+    originRepoUrl: RepoUrl(repoUrl),
     displayName: id,
   );
-  await regBox.put(ProviderRegistry.providerKey(repoUrl, id), entry.toJson());
+  await regBox.put(ProviderRegistry.providerKey(RepoUrl(repoUrl), SourceId(id)), entry.toJson());
 }
 
 void main() {
@@ -188,13 +189,13 @@ void main() {
   );
 
   test('a manga-typed JS source lands in categorizedSources().manga', () async {
-    await _seedJsSource(id: 'js:m', type: 'manga');
+    await _seedJsSource(id: EntityId('js:m'), type: 'manga');
     final buckets = categorizedSources();
     expect(buckets.manga.map((r) => r.id), contains('js:m'));
   });
 
   test('a novel-typed JS source lands in categorizedSources().novel', () async {
-    await _seedJsSource(id: 'js:n', type: 'novel');
+    await _seedJsSource(id: EntityId('js:n'), type: 'novel');
     final buckets = categorizedSources();
     expect(buckets.novel.map((r) => r.id), contains('js:n'));
   });
@@ -204,8 +205,8 @@ void main() {
     'unchanged from before this task, so TvSourcePicker (which reads only '
     '.anime/.movies/.nsfw and has no mode filter) renders exactly as it did',
     () async {
-      await _seedJsSource(id: 'js:m', type: 'manga');
-      await _seedJsSource(id: 'js:n', type: 'novel');
+      await _seedJsSource(id: EntityId('js:m'), type: 'manga');
+      await _seedJsSource(id: EntityId('js:n'), type: 'novel');
       final buckets = categorizedSources();
       expect(buckets.movies.map((r) => r.id), containsAll(['js:m', 'js:n']));
       expect(buckets.anime.map((r) => r.id), isNot(contains('js:m')));
@@ -214,7 +215,7 @@ void main() {
   );
 
   test('an anime-typed source is unaffected — lands only in .anime, never in .manga/.novel', () async {
-    await _seedJsSource(id: 'js:a', type: 'anime');
+    await _seedJsSource(id: EntityId('js:a'), type: 'anime');
     final buckets = categorizedSources();
     expect(buckets.anime.map((r) => r.id), contains('js:a'));
     expect(buckets.manga.map((r) => r.id), isNot(contains('js:a')));
@@ -222,9 +223,9 @@ void main() {
   });
 
   test('manga mode: filterBucketsForMode keeps only the manga row in .manga', () async {
-    await _seedJsSource(id: 'js:m', type: 'manga');
-    await _seedJsSource(id: 'js:n', type: 'novel');
-    await _seedJsSource(id: 'js:a', type: 'anime');
+    await _seedJsSource(id: EntityId('js:m'), type: 'manga');
+    await _seedJsSource(id: EntityId('js:n'), type: 'novel');
+    await _seedJsSource(id: EntityId('js:a'), type: 'anime');
     final raw = categorizedSources();
     final filtered = filterBucketsForMode(raw, ContentMode.manga);
     expect(filtered.manga.map((r) => r.id).toList(), ['js:m']);
@@ -232,8 +233,8 @@ void main() {
   });
 
   test('novel mode: filterBucketsForMode keeps only the novel row in .novel', () async {
-    await _seedJsSource(id: 'js:m', type: 'manga');
-    await _seedJsSource(id: 'js:n', type: 'novel');
+    await _seedJsSource(id: EntityId('js:m'), type: 'manga');
+    await _seedJsSource(id: EntityId('js:n'), type: 'novel');
     final raw = categorizedSources();
     final filtered = filterBucketsForMode(raw, ContentMode.novel);
     expect(filtered.novel.map((r) => r.id).toList(), ['js:n']);
@@ -241,9 +242,9 @@ void main() {
   });
 
   test('anime mode: reading buckets are always empty, regardless of what is installed', () async {
-    await _seedJsSource(id: 'js:m', type: 'manga');
-    await _seedJsSource(id: 'js:n', type: 'novel');
-    await _seedJsSource(id: 'js:a', type: 'anime');
+    await _seedJsSource(id: EntityId('js:m'), type: 'manga');
+    await _seedJsSource(id: EntityId('js:n'), type: 'novel');
+    await _seedJsSource(id: EntityId('js:a'), type: 'anime');
     final raw = categorizedSources();
     final filtered = filterBucketsForMode(raw, ContentMode.anime);
     expect(filtered.manga, isEmpty);
@@ -309,8 +310,8 @@ void main() {
 
   test('hasReadingSourcesFor: anime mode is always false, even with reading '
       'sources installed — anime has no reading bucket of its own', () async {
-    await _seedJsSource(id: 'js:m', type: 'manga');
-    await _seedJsSource(id: 'js:n', type: 'novel');
+    await _seedJsSource(id: EntityId('js:m'), type: 'manga');
+    await _seedJsSource(id: EntityId('js:n'), type: 'novel');
     expect(hasReadingSourcesFor(ContentMode.anime), isFalse);
   });
 
@@ -321,19 +322,19 @@ void main() {
 
   test('hasReadingSourcesFor: manga mode with a manga source installed is '
       'true', () async {
-    await _seedJsSource(id: 'js:m', type: 'manga');
+    await _seedJsSource(id: EntityId('js:m'), type: 'manga');
     expect(hasReadingSourcesFor(ContentMode.manga), isTrue);
   });
 
   test('hasReadingSourcesFor: manga mode is unmoved by a novel-only install',
       () async {
-    await _seedJsSource(id: 'js:n', type: 'novel');
+    await _seedJsSource(id: EntityId('js:n'), type: 'novel');
     expect(hasReadingSourcesFor(ContentMode.manga), isFalse);
   });
 
   test('hasReadingSourcesFor: novel mode with a novel source installed is '
       'true', () async {
-    await _seedJsSource(id: 'js:n', type: 'novel');
+    await _seedJsSource(id: EntityId('js:n'), type: 'novel');
     expect(hasReadingSourcesFor(ContentMode.novel), isTrue);
   });
 }

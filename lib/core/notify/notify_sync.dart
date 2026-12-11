@@ -10,6 +10,7 @@ import '../supabase/cloud_postgrest.dart';
 import '../supabase/supabase_service.dart';
 import 'subscription_store.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// The wire to the two cloud tables (`subscriptions`, `notifications`). Thin on
 /// purpose; [NotifySync] owns the rules.
@@ -105,7 +106,7 @@ class NotifySync {
 
   /// The real name of a source on THIS phone, for shows saved before their name
   /// was kept. Null when the source isn't here or has no better name than its id.
-  final String? Function(String sourceId)? sourceName;
+  final String? Function(SourceId sourceId)? sourceName;
 
   static const String _metaBox = 'library_sync_meta';
   static const String _lastSyncKey = 'notify_last_sync';
@@ -203,9 +204,9 @@ class NotifySync {
       final sourceId = (row['source_id'] ?? '').toString();
       final url = (row['url'] ?? '').toString();
       if (sourceId.isEmpty || url.isEmpty) continue;
-      seen.add(subId(sourceId, url));
-      final local = _local(sourceId, url);
-      final removedLocally = _subs.removedAt(sourceId, url);
+      seen.add(subId(SourceId(sourceId), WebUrl(url)));
+      final local = _local(SourceId(sourceId), WebUrl(url));
+      final removedLocally = _subs.removedAt(SourceId(sourceId), WebUrl(url));
       final deletedAt = _ms(row['deleted_at']);
       final cloudAt = _ms(row['updated_at']) ?? 0;
 
@@ -216,7 +217,7 @@ class NotifySync {
         } else {
           if (local != null) changed = true;
           if (local != null || removedLocally == null) {
-            await _subs.applyRemovedAt(sourceId, url, deletedAt);
+            await _subs.applyRemovedAt(SourceId(sourceId), WebUrl(url), deletedAt);
           }
         }
         continue;
@@ -224,15 +225,15 @@ class NotifySync {
       // The account says subscribed.
       if (removedLocally != null && removedLocally >= cloudAt) {
         // Unsubscribed here, after the account's copy: that wins.
-        push.add(_removedRow(uid, sourceId, url, removedLocally));
+        push.add(_removedRow(uid, SourceId(sourceId), WebUrl(url), removedLocally));
       } else if (local == null) {
-        if (removedLocally != null) await _subs.clearRemoval(sourceId, url);
+        if (removedLocally != null) await _subs.clearRemoval(SourceId(sourceId), WebUrl(url));
         await _subs.put(_fromRow(row));
         changed = true;
       } else if (row['last_count'] is num &&
           (row['last_count'] as num).toInt() > local.lastCount) {
         // The larger count wins, so a reinstall can't announce old episodes.
-        await _subs.setCount(sourceId, url, (row['last_count'] as num).toInt());
+        await _subs.setCount(SourceId(sourceId), WebUrl(url), (row['last_count'] as num).toInt());
         changed = true;
       } else if (local.lastCount >
           ((row['last_count'] as num?)?.toInt() ?? 0)) {
@@ -252,7 +253,7 @@ class NotifySync {
     return push;
   }
 
-  Subscription? _local(String sourceId, String url) {
+  Subscription? _local(SourceId sourceId, WebUrl url) {
     for (final s in _subs.all()) {
       if (s.sourceId == sourceId && s.url == url) return s;
     }
@@ -260,7 +261,7 @@ class NotifySync {
   }
 
   /// The row id for a show: the same safe key the local box uses.
-  static String subId(String sourceId, String url) => hiveKey('$sourceId|$url');
+  static SubtitleTrackId subId(SourceId sourceId, WebUrl url) => SubtitleTrackId(hiveKey('$sourceId|$url'));
 
   Map<String, dynamic> _subRow(String uid, Subscription s) => {
     'user_key': uid,
@@ -283,8 +284,8 @@ class NotifySync {
 
   Map<String, dynamic> _removedRow(
     String uid,
-    String sourceId,
-    String url,
+    SourceId sourceId,
+    WebUrl url,
     int at,
   ) => {
     'user_key': uid,
@@ -298,10 +299,10 @@ class NotifySync {
   };
 
   Subscription _fromRow(Map<String, dynamic> row) => Subscription(
-    sourceId: row['source_id'].toString(),
-    url: row['url'].toString(),
+    sourceId: SourceId(row['source_id'].toString()),
+    url: WebUrl(row['url'].toString()),
     title: (row['title'] ?? '').toString(),
-    cover: row['cover'] as String?,
+    cover: ImageUrl.fromNullable(row['cover'] as String?),
     coverHeaders: row['cover_headers'] is Map
         ? (row['cover_headers'] as Map).map((k, v) => MapEntry('$k', '$v'))
         : null,
@@ -335,14 +336,14 @@ class NotifySync {
       seen.add(refId);
       final deletedAt = _ms(row['deleted_at']);
       if (deletedAt != null) {
-        if (!_feed.isDeleted(refId) || localRows.containsKey(refId)) {
-          await _feed.applyDeletedAt(refId, deletedAt);
+        if (!_feed.isDeleted(EntityId(refId)) || localRows.containsKey(refId)) {
+          await _feed.applyDeletedAt(EntityId(refId), deletedAt);
         }
         continue;
       }
-      if (_feed.isDeleted(refId)) {
+      if (_feed.isDeleted(EntityId(refId))) {
         // Deleted here, and the account hasn't heard yet.
-        push.add(_noteRemovedRow(uid, refId, _deletedAtOf(refId)));
+        push.add(_noteRemovedRow(uid, EntityId(refId), _deletedAtOf(EntityId(refId))));
         continue;
       }
       final local = localRows[refId];
@@ -352,7 +353,7 @@ class NotifySync {
         final cloudSeen = row['seen'] == true;
         final localSeen = local['seen'] == true;
         if (cloudSeen && !localSeen) {
-          await _feed.markSeen(refId);
+          await _feed.markSeen(EntityId(refId));
         } else if (localSeen && !cloudSeen) {
           push.add(_noteRow(uid, local));
         }
@@ -368,7 +369,7 @@ class NotifySync {
     return push;
   }
 
-  int _deletedAtOf(String id) {
+  int _deletedAtOf(EntityId id) {
     for (final d in _feed.deletions()) {
       if (d.id == id) return d.at;
     }
@@ -398,7 +399,7 @@ class NotifySync {
     'deleted_at': null,
   };
 
-  Map<String, dynamic> _noteRemovedRow(String uid, String id, int at) => {
+  Map<String, dynamic> _noteRemovedRow(String uid, EntityId id, int at) => {
     'user_key': uid,
     'id': hiveKey(id),
     'ref_id': id,
@@ -505,8 +506,8 @@ class NotifySync {
             subs.add(
               _removedRow(
                 uid,
-                v[0] as String,
-                v[1].toString(),
+                SourceId(v[0] as String),
+                WebUrl(v[1].toString()),
                 (v[2] as num?)?.toInt() ?? 0,
               ),
             );
@@ -524,7 +525,7 @@ class NotifySync {
             notes.add(
               _noteRemovedRow(
                 uid,
-                v[0] as String,
+                EntityId(v[0] as String),
                 (v[1] as num?)?.toInt() ?? 0,
               ),
             );

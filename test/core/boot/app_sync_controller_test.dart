@@ -24,9 +24,10 @@ import 'package:hutatsu/core/supabase/auth_user.dart';
 import 'package:hutatsu/core/zmode/match_store.dart';
 import 'package:hutatsu/features/auth/auth_cubit.dart';
 import 'package:hutatsu/features/home/cubit/home_cubit.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 const _user = AuthUser(
-  id: 'user-1',
+  id: EntityId('user-1'),
   name: 'Test user',
   email: 'test@example.com',
 );
@@ -43,7 +44,7 @@ class _FakeAuthCubit extends Cubit<AuthState> implements AuthCubit {
 
 class _FakeViewerProfileStore implements ViewerProfileStore {
   @override
-  String activeId = 'profile-1';
+  EntityId activeId = EntityId('profile-1');
   final calls = <String>[];
   bool throwOnLoad = false;
 
@@ -92,7 +93,7 @@ class _FakeMyListStore implements MyListStore {
   }
 
   @override
-  Future<void> pullFromCloud({String? forProfileId}) async => calls.add('pull');
+  Future<void> pullFromCloud({ProfileId? forProfileId}) async => calls.add('pull');
 
   bool hangOnRetry = false;
   bool retryStarted = false;
@@ -127,7 +128,7 @@ class _FakeWatchHistory implements WatchHistory {
   }) async => calls.add('pullStale:$maxAge');
 
   @override
-  Future<void> pullFromCloud({String? forProfileId}) async => calls.add('pull');
+  Future<void> pullFromCloud({ProfileId? forProfileId}) async => calls.add('pull');
 
   @override
   Future<void> retryPending() async => calls.add('retry');
@@ -151,7 +152,7 @@ class _FakeReadHistory implements ReadHistory {
   }) async => calls.add('pullStale:$maxAge');
 
   @override
-  Future<void> pullFromCloud({String? forProfileId}) async => calls.add('pull');
+  Future<void> pullFromCloud({ProfileId? forProfileId}) async => calls.add('pull');
 
   @override
   Future<void> retryPending() async => calls.add('retry');
@@ -425,7 +426,7 @@ void main() {
         final history = _FakeWatchHistory();
         // The profile flips while the seed runs, i.e. after profileId was
         // captured: the guard must stop the pull phase.
-        myList.onSeed = () => profiles.activeId = 'profile-2';
+        myList.onSeed = () => profiles.activeId = EntityId('profile-2');
         registerStores(
           authState: _authed(),
           profiles: profiles,

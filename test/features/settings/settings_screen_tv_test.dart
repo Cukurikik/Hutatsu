@@ -42,6 +42,7 @@ import 'package:hutatsu/core/tv/tv_list_focusable.dart';
 import 'package:hutatsu/features/auth/auth_cubit.dart';
 import 'package:hutatsu/features/settings/settings_screen.dart';
 import 'package:hutatsu/l10n/app_localizations.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 // ── Minimal stubs ─────────────────────────────────────────────────────────────
 
@@ -50,7 +51,7 @@ class _SignedInAuthCubit extends AuthCubit {
     emit(
       const AuthState(
         status: AuthStatus.authenticated,
-        user: AuthUser(id: 'test', name: 'Maya', email: 'maya@example.com'),
+        user: AuthUser(id: EntityId('test'), name: 'Maya', email: 'maya@example.com'),
       ),
     );
   }
@@ -69,7 +70,7 @@ class _StubProviderRegistry implements ProviderRegistry {
   List<ProviderRegistryEntry> getAll() => const [];
 
   @override
-  ProviderRegistryEntry? entryFor(String sourceId) => null;
+  ProviderRegistryEntry? entryFor(SourceId sourceId) => null;
 
   @override
   Set<String> nsfwSourceIds() => const {};

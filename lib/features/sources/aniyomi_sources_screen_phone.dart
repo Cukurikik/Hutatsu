@@ -12,9 +12,9 @@ class _AniScreenPhoneView extends StatefulWidget {
     required this.onRemoveRepo,
   });
 
-  final List<String> repoUrls;
+  final List<RepoUrl> repoUrls;
   final VoidCallback onAddRepo;
-  final void Function(String url) onRemoveRepo;
+  final void Function(WebUrl url) onRemoveRepo;
 
   @override
   State<_AniScreenPhoneView> createState() => _AniScreenPhoneViewState();
@@ -102,7 +102,7 @@ class _AniScreenPhoneViewState extends State<_AniScreenPhoneView> {
 /// Updates tab: installed extensions with a newer version in their repo.
 class _AniyomiUpdatesTab extends StatelessWidget {
   const _AniyomiUpdatesTab({required this.repoUrls});
-  final List<String> repoUrls;
+  final List<RepoUrl> repoUrls;
 
   @override
   Widget build(BuildContext context) {
@@ -112,9 +112,9 @@ class _AniyomiUpdatesTab extends StatelessWidget {
       builder: (context, _) => SourceUpdatesTab(
         items: [
           for (final url in repoUrls)
-            for (final u in mgr.updatesFor(url))
+            for (final u in mgr.updatesFor(WebUrl(url)))
               SourceUpdateItem(
-                id: '$url|${u.pkg}',
+                id: EntityId('$url|${u.pkg}'),
                 name: u.name,
                 detail: 'Update to v${u.availableVersion}',
                 apply: () async {
@@ -250,7 +250,7 @@ class _AniyomiInstalledGroupState extends State<_AniyomiInstalledGroup> {
                                 ),
                               _AniSourceRow(
                                 source: sources[i],
-                                activeId: activeId,
+                                activeId: EntityId(activeId),
                               ),
                             ],
                           ],
@@ -277,7 +277,7 @@ class _AniSourceRow extends StatefulWidget {
   });
 
   final BaseProvider source;
-  final String activeId;
+  final EntityId activeId;
 
   /// Test seam: overrides the live `AniyomiManager.updateFor` lookup. When
   /// non-null the button also skips the `AnimatedBuilder` so widget tests
@@ -316,7 +316,7 @@ class _AniSourceRowState extends State<_AniSourceRow> {
   Future<void> _checkSettings() async {
     final src = widget.source;
     if (src is! AniyomiProvider) return;
-    final has = await AniyomiExtensionService().hasSourceSettings(src.info.id);
+    final has = await AniyomiExtensionService().hasSourceSettings(SourceNumericId(src.info.id));
     if (mounted) setState(() => _hasSettings = has);
   }
 
@@ -325,7 +325,7 @@ class _AniSourceRowState extends State<_AniSourceRow> {
     if (src is! AniyomiProvider) return;
     await source_actions.openSourceSettings(
       context,
-      'ani:${src.info.id}',
+      EntityId('ani:${src.info.id}'),
       src.info.name,
     );
   }
@@ -431,7 +431,7 @@ class _AniSourceRowState extends State<_AniSourceRow> {
   @override
   Widget build(BuildContext context) {
     final source = widget.source;
-    final active = source.sourceId == widget.activeId;
+    final active = source.sourceId == SourceId(widget.activeId);
     final lang = source is AniyomiProvider ? source.info.lang : '';
     final nameColor = active ? AppColors.accent : AppColors.textPrimary;
     final aniProvider = source is AniyomiProvider ? source : null;
@@ -477,7 +477,7 @@ class _AniSourceRowState extends State<_AniSourceRow> {
 
     return InkWell(
       onTap: () {
-        context.read<ActiveSourceCubit>().setSource(source.sourceId);
+        context.read<ActiveSourceCubit>().setSource(EntityId(source.sourceId));
         ScaffoldMessenger.of(context)
           ..clearSnackBars()
           ..showSnackBar(

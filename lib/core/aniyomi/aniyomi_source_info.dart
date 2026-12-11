@@ -1,3 +1,4 @@
+import 'package:hutatsu/core/types/id_url_types.dart';
 /// A single source entry as returned by the native `listSources` bridge call.
 ///
 /// Field names match the JSON keys emitted by `AniyomiBridge.sourcesJson()`:
@@ -17,12 +18,12 @@ class AniyomiSourceInfo {
   });
 
   /// Numeric source id matching `AnimeSource.id` on the native side.
-  final int id;
+  final EntityNumericId id;
   final String name;
   final String lang;
 
   /// The source's base URL; empty string for non-HTTP sources.
-  final String baseUrl;
+  final BaseUrl baseUrl;
 
   /// Package name of the owning extension APK.
   final String pkg;
@@ -45,10 +46,10 @@ class AniyomiSourceInfo {
   /// Deserialises one element of the JSON array produced by the native bridge.
   factory AniyomiSourceInfo.fromJson(Map<String, dynamic> json) {
     return AniyomiSourceInfo(
-      id: (json['id'] as num).toInt(),
+      id: EntityNumericId((json['id'] as num).toInt()),
       name: (json['name'] as String?) ?? '',
       lang: (json['lang'] as String?) ?? '',
-      baseUrl: (json['baseUrl'] as String?) ?? '',
+      baseUrl: BaseUrl((json['baseUrl'] as String?) ?? ''),
       pkg: (json['pkg'] as String?) ?? '',
       version: (json['version'] as String?) ?? '',
       versionCode: (json['versionCode'] as num?)?.toInt() ?? 0,

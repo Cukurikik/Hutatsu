@@ -2,6 +2,7 @@ import 'package:equatable/equatable.dart';
 
 import '../../../core/provider/provider_registry.dart';
 import '../../../core/provider/provider_repo_registry.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 enum SourcesStatus { initial, ready }
 
@@ -42,13 +43,13 @@ class SourcesState extends Equatable {
   /// Composite keys (`providerKey(repoUrl, sourceId)`) of every installed
   /// entry — drives the Repos tab's Install / Installed pill state.
   Set<String> get installedKeys => installed
-      .map((e) => ProviderRegistry.providerKey(e.originRepoUrl, e.name))
+      .map((e) => ProviderRegistry.providerKey(e.originRepoUrl, SourceId(e.name)))
       .toSet();
 
   /// Installed version per composite key.
   Map<String, String> get installedVersions => _installedV[this] ??= {
     for (final e in installed)
-      ProviderRegistry.providerKey(e.originRepoUrl, e.name): e.version,
+      ProviderRegistry.providerKey(e.originRepoUrl, SourceId(e.name)): e.version,
   };
 
   /// The latest manifest version advertised per composite key, across all
@@ -56,7 +57,7 @@ class SourcesState extends Equatable {
   Map<String, String> get manifestVersions => _manifestV[this] ??= {
     for (final repo in repos)
       for (final s in repo.sources)
-        ProviderRegistry.providerKey(repo.url, s.id): s.version,
+        ProviderRegistry.providerKey(RepoUrl(repo.url), SourceId(s.id)): s.version,
   };
 
   /// The logo each tracked manifest advertises, per composite key. Absent when
@@ -74,7 +75,7 @@ class SourcesState extends Equatable {
       for (final s in repo.sources) {
         final url = ProviderReposRegistry.resolveLogoUrl(repo, s);
         if (url != null && url.isNotEmpty) {
-          out[ProviderRegistry.providerKey(repo.url, s.id)] = url;
+          out[ProviderRegistry.providerKey(RepoUrl(repo.url), SourceId(s.id))] = url;
         }
       }
     }

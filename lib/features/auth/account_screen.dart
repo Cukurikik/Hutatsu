@@ -12,6 +12,7 @@ import '../../l10n/l10n.dart';
 import 'auth_cubit.dart';
 import 'reconnect.dart';
 import 'package:hutatsu/core/routing/app_routes.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Sign-in, cloud backup and TV pairing for the Hutatsu account.
 class AccountScreen extends StatelessWidget {
@@ -144,7 +145,7 @@ class _Header extends StatelessWidget {
                     signedIn &&
                         (photoUri?.scheme == 'https' ||
                             photoUri?.scheme == 'http')
-                    ? AppImageCache.imageProvider(photoUrl!)
+                    ? AppImageCache.imageProvider(WebUrl(photoUrl!))
                     : null,
                 child: signedIn && name.isNotEmpty
                     ? Text(

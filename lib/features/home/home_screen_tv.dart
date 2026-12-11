@@ -62,6 +62,7 @@ import 'home_catalogue_prefs.dart';
 import 'source_catalogue_home_content.dart';
 import 'package:hutatsu/core/routing/app_routes.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 part 'home_screen_tv_rail.dart';
 part 'home_screen_tv_continue.dart';
@@ -147,7 +148,7 @@ class _HomeScreenTvState extends State<HomeScreenTv> {
   bool _resuming = false;
   late final ValueNotifier<bool> _sourceCatalogueSelection;
   bool _sourceCatalogueSelected = false;
-  String? _sourceCatalogueSourceId;
+  SourceId? _sourceCatalogueSourceId;
   List<HomeSection> _sourceCatalogueSections = const [];
   final _sourceCatalogueController = SourceCatalogueHomeController();
 
@@ -166,9 +167,9 @@ class _HomeScreenTvState extends State<HomeScreenTv> {
       if (mounted) _screensaver.attach(context);
     });
     _sourceCatalogueSelected = HomeCataloguePrefs.catalogueShown;
-    _sourceCatalogueSourceId = HomeCataloguePrefs.sourceIdFor(
+    _sourceCatalogueSourceId = SourceId.fromNullable(HomeCataloguePrefs.sourceIdFor(
       sl<ContentModeCubit>().state,
-    );
+    ));
     _sourceCatalogueSelection = HomeCataloguePrefs.sourceSelection
       ..addListener(_onSourceCatalogueSelectionChanged);
     HomeCataloguePrefs.revision.addListener(_onCatalogueRevision);
@@ -220,14 +221,14 @@ class _HomeScreenTvState extends State<HomeScreenTv> {
     setState(() {
       _sourceCatalogueSelected = selected;
       _sourceCatalogueSections = const [];
-      _sourceCatalogueSourceId = sourceId;
+      _sourceCatalogueSourceId = SourceId.fromNullable(sourceId);
       if (selected && sourceId == null) {
         final activeId = context.read<ActiveSourceCubit>().state;
         if (sl.isRegistered<SourceRepository>() &&
             sl<SourceRepository>().loadedSources.any(
               (source) => source.id == activeId,
             )) {
-          _sourceCatalogueSourceId = activeId;
+          _sourceCatalogueSourceId = SourceId(activeId);
         }
       }
     });
@@ -244,7 +245,7 @@ class _HomeScreenTvState extends State<HomeScreenTv> {
     );
   }
 
-  void _selectHomeCatalogueSource(String sourceId) {
+  void _selectHomeCatalogueSource(SourceId sourceId) {
     final mode = sl<ContentModeCubit>().state;
     if (sourceId == _sourceCatalogueSourceId &&
         sourceId == HomeCataloguePrefs.sourceIdFor(mode)) {
@@ -254,7 +255,7 @@ class _HomeScreenTvState extends State<HomeScreenTv> {
       _sourceCatalogueSourceId = sourceId;
       _sourceCatalogueSections = const [];
     });
-    unawaited(HomeCataloguePrefs.setSourceIdFor(mode, sourceId));
+    unawaited(HomeCataloguePrefs.setSourceIdFor(mode, EntityId(sourceId)));
   }
 
   void _setSourceCatalogueSections(List<HomeSection> sections) {
@@ -280,7 +281,7 @@ class _HomeScreenTvState extends State<HomeScreenTv> {
         sourceId != null &&
         sl.isRegistered<SourceRepository>() &&
         sl<SourceRepository>().loadedSources.any(
-          (source) => source.id == sourceId,
+          (source) => source.id == EntityId(sourceId),
         );
     final showSource =
         _sourceCatalogueSelected &&
@@ -336,10 +337,10 @@ class _HomeScreenTvState extends State<HomeScreenTv> {
                     style: TextStyle(color: AppColors.textSecondary),
                   ),
                   SourceSwitcher(
-                    currentId: sourceId,
-                    onChanged: _selectHomeCatalogueSource,
+                    currentId: EntityId(sourceId),
+                    onChanged: ((EntityId v) => (_selectHomeCatalogueSource)(SourceId(v))),
                     trailingBuilder: (id) => SourcePickerRowActions(
-                      sourceId: id,
+                      sourceId: SourceId(id),
                       onCloudflareSolved: (solvedId) async {
                         if (!mounted || solvedId != _sourceCatalogueSourceId) {
                           return;
@@ -443,7 +444,7 @@ class _HomeScreenTvState extends State<HomeScreenTv> {
       'url=${item.url} title=${item.title}',
     );
     final category =
-        sl<TitlePrefsStore>().category(item.sourceId, item.url) ??
+        sl<TitlePrefsStore>().category(item.sourceId, ShowUrl(item.url)) ??
         sl<PlaybackPrefs>().defaultCategory;
     List<Episode> episodes;
     try {
@@ -457,7 +458,7 @@ class _HomeScreenTvState extends State<HomeScreenTv> {
     }
     if (!mounted || episodes.isEmpty) return;
     resolveSources(String u) => sl<CatalogueRepository>().sources(
-      u,
+      EpisodeUrl(u),
       sourceId: item.sourceId,
       fast: true,
     );
@@ -473,7 +474,7 @@ class _HomeScreenTvState extends State<HomeScreenTv> {
             url,
             sourceId: item.sourceId,
           )).sources,
-      showUrl: item.url,
+      showUrl: ShowUrl(item.url),
       showTitle: item.title,
       cover: item.cover,
       coverHeaders: item.coverHeaders,
@@ -531,7 +532,7 @@ class _HomeScreenTvState extends State<HomeScreenTv> {
     // setting. The history entry only says which version was watched last, so
     // using it kept a show on sub after Default audio was changed to Dub.
     final picked = sl.isRegistered<TitlePrefsStore>()
-        ? sl<TitlePrefsStore>().category(e.sourceId, e.showUrl)
+        ? sl<TitlePrefsStore>().category(e.sourceId, ShowUrl(e.showUrl))
         : null;
     final category =
         picked ??
@@ -542,7 +543,7 @@ class _HomeScreenTvState extends State<HomeScreenTv> {
     try {
       ErrorReporting.debug('_resume · fetching episodes ...', context: 'tv-home');
       episodes = await sl<CatalogueRepository>().episodes(
-        e.showUrl,
+        WebUrl(e.showUrl),
         category: category,
         sourceId: e.sourceId,
       );
@@ -560,7 +561,7 @@ class _HomeScreenTvState extends State<HomeScreenTv> {
       );
       return;
     }
-    var idx = episodes.indexWhere((ep) => ep.id == e.episodeId);
+    var idx = episodes.indexWhere((ep) => ep.id == EntityId(e.episodeId));
     // Episode ids differ between sub and dub (and between catalogue refreshes
     // on some sources), so an id miss used to drop the viewer on episode 1 at
     // 0:00. Fall back to the episode number before giving up.
@@ -580,7 +581,7 @@ class _HomeScreenTvState extends State<HomeScreenTv> {
     final matched = idx >= 0;
     if (idx < 0) idx = 0;
     resolveSources(String u) =>
-        sl<CatalogueRepository>().sources(u, sourceId: e.sourceId, fast: true);
+        sl<CatalogueRepository>().sources(EpisodeUrl(u), sourceId: e.sourceId, fast: true);
     ErrorReporting.debug(
       '[tv-home] _resume · launching playback · idx=$idx '
       'showTitle=${e.showTitle}',
@@ -597,7 +598,7 @@ class _HomeScreenTvState extends State<HomeScreenTv> {
             url,
             sourceId: e.sourceId,
           )).sources,
-      showUrl: e.showUrl,
+      showUrl: ShowUrl(e.showUrl),
       showTitle: e.showTitle,
       cover: e.cover,
       coverHeaders: e.coverHeaders,
@@ -611,7 +612,7 @@ class _HomeScreenTvState extends State<HomeScreenTv> {
       startDuration: e.duration,
       listItem: mediaItemForPlayback(
         sourceId: e.sourceId,
-        showUrl: e.showUrl,
+        showUrl: ShowUrl(e.showUrl),
         showTitle: e.showTitle,
         cover: e.cover,
         coverHeaders: e.coverHeaders,
@@ -693,7 +694,7 @@ section.more == null
   String _typeLabel(AppLocalizations l10n, ProviderType t) =>
       t == ProviderType.movie ? l10n.movieLabel : l10n.anime;
 
-  Future<MediaDetail?> _detailOf(String url, String sourceId) async {
+  Future<MediaDetail?> _detailOf(WebUrl url, SourceId sourceId) async {
     try {
       return await sl<CatalogueRepository>().detail(url, sourceId: sourceId);
     } catch (_) {
@@ -734,11 +735,11 @@ section.more == null
   /// List, matching the phone home continue long-press.
   void _showContinueInfo(HistoryEntry e) {
     final stub = MediaItem(
-      id: e.showId,
+      id: EntityId(e.showId),
       title: e.showTitle,
       cover: e.cover,
       coverHeaders: e.coverHeaders,
-      url: e.showUrl,
+      url: WebUrl(e.showUrl),
       type: ProviderType.anime,
       sourceId: e.sourceId,
     );
@@ -748,7 +749,7 @@ section.more == null
       title: e.showTitle,
       cover: e.cover,
       headers: e.coverHeaders,
-      detail: _detailOf(e.showUrl, e.sourceId),
+      detail: _detailOf(WebUrl(e.showUrl), e.sourceId),
       inMyList: _inList(stub),
       playLabel: context.l10n.resume,
       progress: e.progress,
@@ -769,7 +770,7 @@ section.more == null
       },
       onRemoveFromContinue: () async {
         try {
-          await sl<WatchHistory>().remove(e.sourceId, e.showId);
+          await sl<WatchHistory>().remove(e.sourceId, ShowId(e.showId));
         } catch (_) {
           ErrorReporting.showError("Couldn't remove from Continue Watching");
           return;
@@ -841,11 +842,11 @@ section.more == null
         ? false
         : switch (mode) {
             ContentMode.manga => !sourceIdMatchesContentMode(
-              activeId,
+              SourceId(activeId),
               ContentMode.manga,
             ),
             ContentMode.novel => !sourceIdMatchesContentMode(
-              activeId,
+              SourceId(activeId),
               ContentMode.novel,
             ),
             ContentMode.anime => false,
@@ -877,10 +878,10 @@ section.more == null
               : () async {
                   // Native-extension Cloudflare solve — same path as phone Home.
                   if (repo.sourceId.startsWith('mg:')) {
-                    await MangayomiCloudflare.solve(cloudflareUrl);
+                    await MangayomiCloudflare.solve(WebUrl(cloudflareUrl));
                   } else {
                     await MihonExtensionService.solveCloudflare(
-                      cloudflareUrl,
+                      WebUrl(cloudflareUrl),
                     );
                   }
                   if (context.mounted) {
@@ -970,7 +971,7 @@ section.more == null
         : null;
     return streamingRailForLayout(
       layoutKeyFor(
-        sourceId: '',
+        sourceId: SourceId(''),
         zModeOn: true,
         browseKind: ZKind.movie,
         simklPreferred: prefs?.video == VideoProvider.simkl,
@@ -985,7 +986,7 @@ section.more == null
     final more = BrowseMore(
       sourceId: ZmodeIds.sourceId,
       kind: 'zm_video',
-      categoryId: TmdbCatalogue.wpRowId(s.id),
+      categoryId: CategoryId(TmdbCatalogue.wpRowId(ProviderId(s.id))),
     );
     List<MediaItem> first;
     try {
@@ -995,7 +996,7 @@ section.more == null
     }
     if (!mounted) return;
     await Navigator.of(context).pushNamed<void>(AppRoutes.seeAllTv, arguments: SeeAllTvRouteArgs(title: s.name, items: first, onTap: (m) => Navigator.pushNamed<void>(context, AppRoutes.detail, arguments: DetailRouteArgs(item: m)), onLoadMore: (page) => repo.browseMore(more, page), filterKind: ZKind.movie, onSearch: (query, filters, page) => repo.streamingServicePage(
-            s.id,
+            ProviderId(s.id),
             query: query,
             filters: filters,
             page: page,
@@ -1110,7 +1111,7 @@ section.more == null
   /// A Continue Watching entry as a [MediaItem], for the backdrop.
   MediaItem? _historyItem(HistoryEntry e) => mediaItemForPlayback(
     sourceId: e.sourceId,
-    showUrl: e.showUrl,
+    showUrl: ShowUrl(e.showUrl),
     showTitle: e.showTitle,
     cover: e.cover,
     coverHeaders: e.coverHeaders,
@@ -1124,13 +1125,13 @@ section.more == null
     Widget sourceCatalogueContent(ContentMode contentMode) =>
         SourceCatalogueHomeContent(
           controller: _sourceCatalogueController,
-          initialSourceId: HomeCataloguePrefs.sourceIdFor(contentMode),
+          initialSourceId: SourceId.fromNullable(HomeCataloguePrefs.sourceIdFor(contentMode)),
           mode: contentMode,
           onSourceSelected: (sourceId) {
-            _sourceCatalogueSourceId = sourceId;
+            _sourceCatalogueSourceId = SourceId(sourceId);
             if (HomeCataloguePrefs.sourceIdFor(contentMode) == null) {
               unawaited(
-                HomeCataloguePrefs.setSourceIdFor(contentMode, sourceId),
+                HomeCataloguePrefs.setSourceIdFor(contentMode, EntityId(sourceId)),
               );
             }
           },

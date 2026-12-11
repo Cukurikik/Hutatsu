@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 
 import '../models/video_source.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 // ---------------------------------------------------------------------------
 // Cast state
@@ -67,7 +68,7 @@ bool canCastSubtitle(Subtitle s) {
 /// - [hls]     → `application/x-mpegURL`
 /// - [mp4]     → `video/mp4`
 /// - [unknown] → sniffs by URL extension (`.m3u8` → HLS, otherwise MP4)
-String castMimeFor(SourceContainer c, String url) {
+String castMimeFor(SourceContainer c, WebUrl url) {
   switch (c) {
     case SourceContainer.hls:
       return 'application/x-mpegURL';
@@ -205,12 +206,12 @@ class CastController extends ChangeNotifier {
   /// MIME type. [startAt] is sent as `startMs` so the receiver begins
   /// playback at the correct position (resume / manual seek).
   Future<void> loadCurrent({
-    required String url,
+    required WebUrl url,
     required SourceContainer container,
     Map<String, String>? headers,
     String? mime,
     String? title,
-    String? poster,
+    ImageUrl? poster,
     List<Subtitle> subtitles = const [],
     required Duration startAt,
     Duration duration = Duration.zero,

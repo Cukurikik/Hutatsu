@@ -7,6 +7,7 @@ import 'package:hutatsu/core/di/injector.dart';
 import 'package:hutatsu/core/tv/tv_focusable.dart';
 import 'package:hutatsu/features/announce/announcement_sheet.dart';
 import 'package:hutatsu/features/community/community_sheet.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// The community and announcement sheets open over Home at launch. On TV,
 /// Home mounting autofocused rows late (or anything below grabbing focus)
@@ -114,7 +115,7 @@ void main() {
     await pumpHome(tester);
     showAnnouncementSheet(
       homeContext,
-      const Announcement(id: 'a1', title: 'Hello', body: 'Body'),
+      const Announcement(id: EntityId('a1'), title: 'Hello', body: 'Body'),
     );
     await tester.pumpAndSettle();
     expect(focusInSheet(), isTrue);

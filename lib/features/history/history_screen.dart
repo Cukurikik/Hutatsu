@@ -26,6 +26,7 @@ import '../../core/ui/media_info_sheet.dart';
 import '../home/home_screen.dart' show readerFor;
 import '../player/player_screen.dart';
 import 'package:hutatsu/core/routing/app_routes.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Full history, newest-first and grouped by day (Today / Yesterday / date),
 /// split into three tabs: Anime (watch history, [WatchHistory]) and Manga /
@@ -134,16 +135,16 @@ class _HistoryScreenState extends State<HistoryScreen>
   // ── Anime (watch history) ─────────────────────────────────────────────────
 
   MediaItem _stub(HistoryEntry e) => MediaItem(
-    id: e.showId,
+    id: EntityId(e.showId),
     title: e.showTitle,
     cover: e.cover,
     coverHeaders: e.coverHeaders,
-    url: e.showUrl,
+    url: WebUrl(e.showUrl),
     type: ProviderType.anime,
     sourceId: e.sourceId,
   );
 
-  Future<MediaDetail?> _detailOf(String url, String sourceId) async {
+  Future<MediaDetail?> _detailOf(WebUrl url, SourceId sourceId) async {
     try {
       return await _repo.detail(url, sourceId: sourceId);
     } catch (_) {
@@ -165,7 +166,7 @@ class _HistoryScreenState extends State<HistoryScreen>
       title: e.showTitle,
       cover: e.cover,
       headers: e.coverHeaders,
-      detail: _detailOf(e.showUrl, e.sourceId),
+      detail: _detailOf(WebUrl(e.showUrl), e.sourceId),
       inMyList: _myList.contains(stub),
       playLabel: context.l10n.resume,
       progress: e.progress,
@@ -185,7 +186,7 @@ class _HistoryScreenState extends State<HistoryScreen>
         return _myList.contains(stub);
       },
       onRemoveFromContinue: () async {
-        await _watch.remove(e.sourceId, e.showId);
+        await _watch.remove(e.sourceId, ShowId(e.showId));
         _reloadAnime();
       },
     );
@@ -195,11 +196,11 @@ class _HistoryScreenState extends State<HistoryScreen>
     await Navigator.pushNamed<void>(context, AppRoutes.player, arguments: PlayerRouteArgs(builder: (_) => PlayerScreen(
           sourceId: e.sourceId,
           episodesResolver: () => _repo.episodes(
-            e.showUrl,
+            WebUrl(e.showUrl),
             category: e.category,
             sourceId: e.sourceId,
           ),
-          resumeEpisodeId: e.episodeId,
+          resumeEpisodeId: EpisodeId(e.episodeId),
           resumeEpisodeNumber: e.episodeNumber,
           resumePosition: e.position,
           resume: sl<ResumeStore>(),
@@ -209,7 +210,7 @@ class _HistoryScreenState extends State<HistoryScreen>
           showTitle: e.showTitle,
           cover: e.cover,
           coverHeaders: e.coverHeaders,
-          showUrl: e.showUrl,
+          showUrl: ShowUrl(e.showUrl),
           category: e.category,
           malId: e.malId,
           scrobbleTitle: e.malId != null ? e.showTitle : null,
@@ -220,7 +221,7 @@ class _HistoryScreenState extends State<HistoryScreen>
   }
 
   Future<void> _remove(HistoryEntry e) async {
-    await _watch.remove(e.sourceId, e.showId);
+    await _watch.remove(e.sourceId, ShowId(e.showId));
     _reloadAnime();
   }
 
@@ -229,29 +230,29 @@ class _HistoryScreenState extends State<HistoryScreen>
   Future<void> _resumeRead(ReadEntry e) async {
     final l10n = context.l10n;
     final chapter = Episode(
-      id: e.chapterId,
+      id: EntityId(e.chapterId),
       title: e.chapterNumber != null
           ? l10n.chapterLabel(e.chapterNumber!.toInt())
           : l10n.chapter,
       number: e.chapterNumber,
-      url: e.chapterUrl,
+      url: WebUrl(e.chapterUrl),
     );
     await Navigator.pushNamed<void>(context, AppRoutes.reader, arguments: PageBuilderRouteArgs(builder: (_) => readerFor(e, chapter)));
     _reloadReading();
   }
 
   Future<void> _removeRead(ReadEntry e) async {
-    await _read.remove(e.sourceId, e.showId);
+    await _read.remove(e.sourceId, ShowId(e.showId));
     _reloadReading();
   }
 
   /// Reading sources use `id == url` (both the series path), so a ReadEntry's
   /// [showId] doubles as the detail URL — enough to build a real MediaItem.
   MediaItem _readStub(ReadEntry e) => MediaItem(
-    id: e.showId,
+    id: EntityId(e.showId),
     title: e.title,
     cover: e.cover,
-    url: e.showId,
+    url: WebUrl(e.showId),
     type: e.type,
     sourceId: e.sourceId,
   );
@@ -278,7 +279,7 @@ class _HistoryScreenState extends State<HistoryScreen>
       title: e.title,
       cover: e.cover,
       typeLabel: e.type == ProviderType.manga ? l10n.modeManga : l10n.modeNovel,
-      detail: _detailOf(e.showId, e.sourceId),
+      detail: _detailOf(WebUrl(e.showId), e.sourceId),
       inMyList: _myList.contains(stub),
       playLabel: l10n.resume,
       progress: hasProgress ? progress : null,
@@ -296,7 +297,7 @@ class _HistoryScreenState extends State<HistoryScreen>
         return _myList.contains(stub);
       },
       onRemoveFromContinue: () async {
-        await _read.remove(e.sourceId, e.showId);
+        await _read.remove(e.sourceId, ShowId(e.showId));
         _reloadReading();
       },
     );
@@ -668,7 +669,7 @@ class _RowShell extends StatelessWidget {
 
   final String title;
   final String subtitle;
-  final String? cover;
+  final ImageUrl? cover;
   final Map<String, String>? headers;
   final double progress;
   final VoidCallback onTap;
@@ -685,7 +686,7 @@ class _RowShell extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
         child: Row(
           children: [
-            _Cover(url: cover, headers: headers, progress: progress),
+            _Cover(url: WebUrl.fromNullable(cover), headers: headers, progress: progress),
             const SizedBox(width: 14),
             Expanded(
               child: Column(
@@ -738,7 +739,7 @@ class _Cover extends StatelessWidget {
     required this.progress,
   });
 
-  final String? url;
+  final WebUrl? url;
   final Map<String, String>? headers;
   final double progress;
 
@@ -760,7 +761,7 @@ class _Cover extends StatelessWidget {
                 // Resize to the 48×72 thumb's pixel width (matches the
                 // non-Aniyomi memCacheWidth) so it isn't cached full-res.
                 image: ResizeImage(
-                  AniyomiImage(int.parse(headers!['x-ani-src']!), url!),
+                  AniyomiImage(SourceNumericId(int.parse(headers!['x-ani-src']!)), url!),
                   width: 144,
                 ),
                 fit: BoxFit.cover,

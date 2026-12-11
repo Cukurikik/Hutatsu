@@ -18,6 +18,7 @@ import 'native_cover_provider.dart';
 import 'poster_palette.dart';
 import 'route_observer.dart';
 import 'tmdb_hero_banner.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Full-bleed Home banner: centered title art, badges above the title, and
 /// a Watch Now / View Details action row over the artwork.
@@ -67,7 +68,7 @@ class FeaturedBannerEdge extends StatefulWidget {
   final ValueListenable<Color?>? backgroundTint;
 
   @visibleForTesting
-  final Future<Color?> Function(String, Map<String, String>?)? paletteLoader;
+  final Future<Color?> Function(ImageUrl, Map<String, String>?)? paletteLoader;
 
   @override
   State<FeaturedBannerEdge> createState() => _FeaturedBannerEdgeState();
@@ -250,20 +251,20 @@ class _FeaturedBannerEdgeState extends State<FeaturedBannerEdge>
     }
     final item = _pages[_index];
     final banner = _bannerFor(item);
-    final art = homeHeroArt(item.cover, banner);
+    final art = homeHeroArt(item.cover, ImageUrl.fromNullable(banner));
     if (art == null || art.isEmpty) {
       widget.onArtColor?.call(null);
       return;
     }
     final poster = item.cover?.trim();
     final backdrop = banner?.trim();
-    final sampleArt = adaptiveArtUrl(poster, backdrop) ?? art;
+    final sampleArt = adaptiveArtUrl(ImageUrl.fromNullable(poster), ImageUrl.fromNullable(backdrop)) ?? art;
     final usingBackdrop =
         (poster == null || poster.isEmpty) &&
         backdrop != null &&
         backdrop.isNotEmpty;
     final c = await (widget.paletteLoader ?? extractAdaptiveColor)(
-      adaptiveSampleUrl(sampleArt, backdrop: usingBackdrop),
+      ImageUrl(WebUrl(adaptiveSampleUrl(WebUrl(sampleArt), backdrop: usingBackdrop))),
       item.coverHeaders,
     );
     if (!mounted ||
@@ -287,11 +288,11 @@ class _FeaturedBannerEdgeState extends State<FeaturedBannerEdge>
         _pages,
         _index,
         artwork: (item) {
-          final url = homeHeroArt(item.cover, _bannerFor(item));
+          final url = homeHeroArt(item.cover, ImageUrl.fromNullable(_bannerFor(item)));
           if (url == null || url.isEmpty) return null;
           // The next pages' framing is worked out ahead too, so a page never
           // waits for it when it comes round.
-          final base = nativeCoverProvider(url, item.coverHeaders);
+          final base = nativeCoverProvider(WebUrl(url), item.coverHeaders);
           unawaited(backdropFocusFor(base, key: url));
           return heroImage(
             base,
@@ -512,10 +513,10 @@ class _FeaturedBannerEdgeState extends State<FeaturedBannerEdge>
   }
 
   Widget _artwork(MediaItem item, {required bool reduceMotion}) {
-    final url = homeHeroArt(item.cover, _bannerFor(item));
+    final url = homeHeroArt(item.cover, ImageUrl.fromNullable(_bannerFor(item)));
     final provider = url == null || url.isEmpty
         ? null
-        : nativeCoverProvider(url, item.coverHeaders);
+        : nativeCoverProvider(WebUrl(url), item.coverHeaders);
     final width =
         (MediaQuery.sizeOf(context).width *
                 MediaQuery.devicePixelRatioOf(context))

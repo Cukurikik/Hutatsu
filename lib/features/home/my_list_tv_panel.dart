@@ -15,6 +15,7 @@ import '../../core/theme/app_text.dart';
 import '../../core/zmode/metadata_repository.dart';
 import '../../core/zmode/zmode_ids.dart';
 import 'cubit/my_list_cubit.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Whether [item] is a series in the catalogue: its `zm://tv/...` link says
 /// so even when the saved `tmdbIsTv` flag was lost.
@@ -70,7 +71,7 @@ class MyListTvStageInfo extends StatelessWidget {
   final HistoryEntry? lastWatched;
 
   /// Title logo art, when one is known.
-  final String? logoUrl;
+  final ImageUrl? logoUrl;
 
   /// Maps a list item to the item to look its copy up by. Tracker stubs
   /// carry no catalogue url until they are re-keyed. Null uses the item.
@@ -151,7 +152,7 @@ class _MyListTvPanelInfo extends StatelessWidget {
   final HistoryEntry? lastWatched;
 
   /// Title logo art, when one is known.
-  final String? logoUrl;
+  final ImageUrl? logoUrl;
 
   /// Catalogue copy, still loading or null when there is none.
   final Future<MyListTvPanelMeta?>? meta;

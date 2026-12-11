@@ -1,6 +1,7 @@
 import '../environment.dart';
 import '../models/media_item.dart';
 import '../models/provider_info.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Encodes a [MediaItem] into a short shareable web link and decodes an incoming
 /// `hutatsu://open?…` deep link back into a [MediaItem].
@@ -48,18 +49,18 @@ class ShareLink {
   /// watching: the same https share link, so a friend with the app lands on
   /// this exact title and one without gets the install page. Null when the
   /// title identity is incomplete (no source or url to reopen).
-  static String? watchUrl({
-    required String sourceId,
-    required String? url,
+  static WatchUrl? watchUrl({
+    required SourceId sourceId,
+    required WebUrl? url,
     required String title,
     required ProviderType type,
-    String? cover,
+    ImageUrl? cover,
     String? savedFrom,
   }) {
     if (sourceId.isEmpty || url == null || url.isEmpty) return null;
-    return forItem(
+    return WatchUrl(forItem(
       MediaItem(
-        id: url,
+        id: EntityId(url),
         title: title,
         url: url,
         type: type,
@@ -67,7 +68,7 @@ class ShareLink {
         cover: (cover != null && cover.isNotEmpty) ? cover : null,
         savedFrom: savedFrom,
       ),
-    );
+    ));
   }
 
   /// Parse a `hutatsu://open?s=…&u=…` deep link into a [MediaItem], or null
@@ -91,14 +92,14 @@ class ShareLink {
     if (s == null || s.isEmpty || u == null || u.isEmpty) return null;
     final c = q['c'];
     return MediaItem(
-      id: u, // stable key; the source addresses the title by url anyway
+      id: EntityId(u), // stable key; the source addresses the title by url anyway
       title: q['t'] ?? '',
-      url: u,
+      url: WebUrl(u),
       type: q['y'] == 'm' ? ProviderType.movie : ProviderType.anime,
-      sourceId: s,
+      sourceId: SourceId(s),
       // Absent on links shared by older builds, which is why Detail still
       // falls back to whatever the source's detail call returns.
-      cover: (c != null && c.isNotEmpty) ? c : null,
+      cover: ImageUrl.fromNullable((c != null && c.isNotEmpty) ? c : null),
       // Null on an older link: the recipient then reads it with their own
       // provider, which is what happened before this was carried at all.
       savedFrom: q['p'],

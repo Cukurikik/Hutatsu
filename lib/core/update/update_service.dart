@@ -9,6 +9,7 @@ import 'package:open_filex/open_filex.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:permission_handler/permission_handler.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// A newer release found on GitHub (or the Codeberg backup).
 class UpdateInfo {
@@ -28,7 +29,7 @@ class UpdateInfo {
   final String notes;
 
   /// Direct download URL of the chosen .apk asset.
-  final String apkUrl;
+  final DownloadUrl apkUrl;
 
   /// File name of the chosen asset (shown while downloading).
   final String assetName;
@@ -53,11 +54,11 @@ class UpdateService {
   // (VIP-Potato/Zangetsu) as a fallback — removed here, because falling back
   // to it would "update" Hutatsu installs to upstream Zangetsu releases.
   // Add a Hutatsu Codeberg mirror here only once one exists.
-  static const List<String> _latestUrls = [
-    'https://api.github.com/repos/$_repo/releases/latest',
+  static const List<WebUrl> _latestUrls = [
+    WebUrl('https://api.github.com/repos/$_repo/releases/latest'),
   ];
-  static const List<String> _releasesUrls = [
-    'https://api.github.com/repos/$_repo/releases?per_page=10',
+  static const List<WebUrl> _releasesUrls = [
+    WebUrl('https://api.github.com/repos/$_repo/releases?per_page=10'),
   ];
   static const String _boxName = 'updates';
   static const String _skipKey = 'skippedVersion';
@@ -96,7 +97,7 @@ class UpdateService {
       return UpdateInfo(
         version: version,
         notes: ((release['body'] as String?) ?? '').trim(),
-        apkUrl: apk.$2,
+        apkUrl: DownloadUrl(apk.$2),
         assetName: apk.$1,
         apkSize: apk.$3,
         isPrerelease: release['prerelease'] == true,
@@ -108,7 +109,7 @@ class UpdateService {
 
   /// GET the first URL that answers; later ones are only tried if it throws.
   @visibleForTesting
-  Future<T?> getFirst<T>(List<String> urls) async {
+  Future<T?> getFirst<T>(List<WebUrl> urls) async {
     Object? last;
     for (final url in urls) {
       try {
@@ -169,7 +170,7 @@ class UpdateService {
   /// Download the APK to the cache dir, reporting 0..1 progress. Throws on
   /// failure so the dialog can surface an error.
   Future<File> downloadApk(
-    String url, {
+    WebUrl url, {
     int expectedSize = 0,
     void Function(double progress)? onProgress,
   }) async {

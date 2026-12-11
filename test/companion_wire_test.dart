@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/features/companion/apple_companion.dart';
 import 'package:hutatsu/features/companion/companion_wire.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// A version-2 hello from a raw test client, proving [secret] over the
 /// transcript the TV's [challenge] and the client's [key] make.
@@ -11,7 +12,7 @@ Map<String, dynamic> rawHello(
   Map<String, dynamic> challenge, {
   required String secret,
   required String mode,
-  required String clientId,
+  required ClientId clientId,
   CompanionKey? key,
   String? provedTvKey,
 }) => {
@@ -25,7 +26,7 @@ Map<String, dynamic> rawHello(
     nonce: challenge['nonce'] as String,
     tvKey: provedTvKey ?? challenge['key'] as String,
     clientKey: key?.publicHex ?? '',
-    clientId: clientId,
+    clientId: ClientId(clientId),
   ),
   if (key != null) 'key': key.publicHex,
 };
@@ -106,7 +107,7 @@ void main() {
       nonce: n ?? nonce,
       tvKey: tv ?? tvKey,
       clientKey: phone ?? phoneKey,
-      clientId: clientId,
+      clientId: ClientId(clientId),
     );
 
     test('matches the vector shared with the Kotlin receiver', () {
@@ -117,7 +118,7 @@ void main() {
           nonce: nonce,
           tvKey: tvKey,
           clientKey: phoneKey,
-          clientId: clientId,
+          clientId: ClientId(clientId),
         ),
         'zangetsu-pair-v2|phone|pin|$nonce|$tvKey|$phoneKey|$clientId',
       );
@@ -176,7 +177,7 @@ void main() {
           c,
           secret: qr,
           mode: 'qr',
-          clientId: clientId,
+          clientId: ClientId(clientId),
           key: phone,
           provedTvKey: attacker.publicHex,
         ),
@@ -189,7 +190,7 @@ void main() {
             c,
             secret: qr,
             mode: 'qr',
-            clientId: clientId,
+            clientId: ClientId(clientId),
             key: phone,
           ),
           'key': attacker.publicHex,
@@ -198,7 +199,7 @@ void main() {
       expect(phoneSwapped['type'], isNot('paired'));
       // QR pairing without a phone key is refused.
       final keyless = await attempt(
-        (c) => rawHello(c, secret: qr, mode: 'qr', clientId: clientId),
+        (c) => rawHello(c, secret: qr, mode: 'qr', clientId: ClientId(clientId)),
       );
       expect(keyless['type'], isNot('paired'));
       // A version-1 phone proving only the nonce gets a clear error.
@@ -217,7 +218,7 @@ void main() {
           challenge = c,
           secret: qr,
           mode: 'qr',
-          clientId: clientId,
+          clientId: ClientId(clientId),
           key: phone,
         ),
       );
@@ -232,7 +233,7 @@ void main() {
           nonce: challenge['nonce'] as String,
           tvKey: challenge['key'] as String,
           clientKey: phone.publicHex,
-          clientId: clientId,
+          clientId: ClientId(clientId),
         ),
       );
     });
@@ -273,7 +274,7 @@ void main() {
           nonce: c['nonce'] as String,
           tvKey: tvKey,
           clientKey: hello['key'] as String,
-          clientId: hello['clientId'] as String,
+          clientId: ClientId(hello['clientId'] as String),
         ),
       };
       Future<Object?> connect(int port) async {
@@ -432,7 +433,7 @@ void main() {
           challenge,
           secret: receiver['qr'] as String,
           mode: 'qr',
-          clientId: clientId,
+          clientId: ClientId(clientId),
           key: key,
         ),
       );
@@ -442,7 +443,7 @@ void main() {
       final token = companionPairingToken(
         key.shared(challenge['key'] as String),
         challenge['nonce'] as String,
-        clientId,
+        ClientId(clientId),
       );
       final state = await raw.exchange({'action': 'state'});
       expect(state['appForeground'], isTrue);
@@ -456,7 +457,7 @@ void main() {
           nextChallenge,
           secret: token,
           mode: 'remembered',
-          clientId: clientId,
+          clientId: ClientId(clientId),
         ),
       );
       final again = await remembered.read();
@@ -471,7 +472,7 @@ void main() {
           nonce: nextChallenge['nonce'] as String,
           tvKey: nextChallenge['key'] as String,
           clientKey: '',
-          clientId: clientId,
+          clientId: ClientId(clientId),
         ),
       );
       remembered.close();
@@ -511,7 +512,7 @@ void main() {
       '97924e3a767153b644bd1ded26dfe753fd131b024c1f197adedfb9e11625f2f3',
     );
     expect(
-      companionPairingToken(shared, 'n0nce', 'client-0123456789abcdef'),
+      companionPairingToken(shared, 'n0nce', ClientId('client-0123456789abcdef')),
       '21e28a2bc0e00ae7af60a500c8be22a87201304b975343b566b1bd1da35cb2fd',
     );
     final b = CompanionKey.generate();
@@ -549,7 +550,7 @@ void main() {
           challenge,
           secret: pin,
           mode: 'pin',
-          clientId: clientId,
+          clientId: ClientId(clientId),
           key: key,
         ),
       );
@@ -560,12 +561,12 @@ void main() {
       final token = companionPairingToken(
         key.shared(challenge['key'] as String),
         challenge['nonce'] as String,
-        clientId,
+        ClientId(clientId),
       );
       final again = CompanionWire(await Socket.connect('127.0.0.1', port));
       final next = await again.read();
       again.send(
-        rawHello(next, secret: token, mode: 'remembered', clientId: clientId),
+        rawHello(next, secret: token, mode: 'remembered', clientId: ClientId(clientId)),
       );
       expect((await again.read())['type'], 'paired');
       again.close();

@@ -32,6 +32,7 @@ import 'package:hutatsu/features/home/home_catalogue_prefs.dart';
 import 'package:hutatsu/features/home/home_screen_tv.dart';
 import 'package:hutatsu/features/home/source_catalogue_home_content.dart';
 import 'package:hutatsu/core/ui/source_switcher.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 // ── Minimal fake ──────────────────────────────────────────────────────────────
 
@@ -41,35 +42,35 @@ class _StubSourceRepository implements SourceRepository {
   const _StubSourceRepository(this._sections, {this.loaded = const []});
 
   final List<HomeSection> _sections;
-  final List<({String id, String name})> loaded;
+  final List<({EntityId id, String name})> loaded;
 
   @override
   noSuchMethod(Invocation i) => super.noSuchMethod(i);
   // Added with the on-demand resolver: SourceMatcher now asks whether a JS
   // provider is loaded before searching it. These fakes are already "loaded".
   @override
-  Future<bool> ensureSourceLoaded(String sourceId) async => true;
+  Future<bool> ensureSourceLoaded(SourceId sourceId) async => true;
 
   @override
-  List<({String id, String name})> get pickableSources => loadedSources;
+  List<({EntityId id, String name})> get pickableSources => loadedSources;
 
   @override
   Future<List<HomeSection>> home({
     String category = 'sub',
-    String? sourceId,
+    SourceId? sourceId,
   }) async => _sections;
 
   @override
-  String displayName(String id) => id;
+  String displayName(SourceId id) => id;
 
   @override
-  String get sourceId => loaded.firstOrNull?.id ?? 'test';
+  SourceId get sourceId => SourceId(loaded.firstOrNull?.id ?? 'test');
 
   @override
-  List<({String id, String name})> get loadedSources => loaded;
+  List<({EntityId id, String name})> get loadedSources => loaded;
 
   @override
-  bool hasSource(String id) => loaded.any((source) => source.id == id);
+  bool hasSource(SourceId id) => loaded.any((source) => source.id == EntityId(id));
 }
 
 class _BlockingEpisodesRepository extends _StubSourceRepository {
@@ -80,16 +81,16 @@ class _BlockingEpisodesRepository extends _StubSourceRepository {
   int episodeCalls = 0;
 
   @override
-  Future<bool> ensureSourceLoaded(String sourceId) async {
+  Future<bool> ensureSourceLoaded(SourceId sourceId) async {
     sourceLoadChecks.add(sourceId);
     return true;
   }
 
   @override
   Future<List<Episode>> episodes(
-    String url, {
+    WebUrl url, {
     String category = 'sub',
-    String? sourceId,
+    SourceId? sourceId,
   }) {
     episodeCalls++;
     return episodesResult.future;
@@ -98,7 +99,7 @@ class _BlockingEpisodesRepository extends _StubSourceRepository {
 
 class _EmptyProviderManager implements ProviderManager {
   @override
-  JsProvider? get(String id) => null;
+  JsProvider? get(EntityId id) => null;
 
   @override
   dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);
@@ -106,11 +107,11 @@ class _EmptyProviderManager implements ProviderManager {
 
 class _UnavailableJsRegistry implements ProviderRegistry {
   @override
-  String? typeOf(String sourceId) => 'anime';
+  String? typeOf(SourceId sourceId) => 'anime';
 
   @override
   Future<bool> ensureRuntimeLoaded(
-    String sourceId, {
+    SourceId sourceId, {
     Duration timeout = const Duration(seconds: 8),
   }) async => false;
 
@@ -142,7 +143,7 @@ class _FakeAuthCubit extends Cubit<AuthState> implements AuthCubit {
   noSuchMethod(Invocation i) => super.noSuchMethod(i);
   // Added with the on-demand resolver: SourceMatcher now asks whether a JS
   // provider is loaded before searching it. These fakes are already "loaded".
-  Future<bool> ensureSourceLoaded(String sourceId) async => true;
+  Future<bool> ensureSourceLoaded(SourceId sourceId) async => true;
 }
 
 class _FakeContentModeCubit extends Cubit<ContentMode>
@@ -185,18 +186,18 @@ void main() {
   // Two items in one section — enough to verify backdrop + rail rendering.
   const testItems = [
     MediaItem(
-      id: '1',
+      id: EntityId('1'),
       title: 'Anime One',
-      url: '/1',
+      url: WebUrl('/1'),
       type: ProviderType.anime,
-      sourceId: 'test',
+      sourceId: SourceId('test'),
     ),
     MediaItem(
-      id: '2',
+      id: EntityId('2'),
       title: 'Anime Two',
-      url: '/2',
+      url: WebUrl('/2'),
       type: ProviderType.anime,
-      sourceId: 'test',
+      sourceId: SourceId('test'),
     ),
   ];
 
@@ -326,11 +327,11 @@ void main() {
           title: 'Recommended',
           items: [
             MediaItem(
-              id: 'source-hero',
+              id: EntityId('source-hero'),
               title: 'Source Hero Title',
-              url: '/source-hero',
+              url: WebUrl('/source-hero'),
               type: ProviderType.anime,
-              sourceId: 'cs:source_one',
+              sourceId: SourceId('cs:source_one'),
             ),
           ],
         ),
@@ -338,11 +339,11 @@ void main() {
           title: 'Recently Added',
           items: [
             MediaItem(
-              id: 'source-row',
+              id: EntityId('source-row'),
               title: 'Source Row Title',
-              url: '/source-row',
+              url: WebUrl('/source-row'),
               type: ProviderType.anime,
-              sourceId: 'cs:source_one',
+              sourceId: SourceId('cs:source_one'),
             ),
           ],
         ),
@@ -351,8 +352,8 @@ void main() {
         const _StubSourceRepository(
           sourceSections,
           loaded: [
-            (id: 'cs:source_one', name: 'Source One'),
-            (id: 'cs:source_two', name: 'Source Two'),
+            (id: EntityId('cs:source_one'), name: 'Source One'),
+            (id: EntityId('cs:source_two'), name: 'Source Two'),
           ],
         ),
       );
@@ -411,7 +412,7 @@ void main() {
       await tester.runAsync(
         () => HomeCataloguePrefs.setSourceIdFor(
           ContentMode.anime,
-          'cs:source_one',
+          EntityId('cs:source_one'),
         ),
       );
       await tester.runAsync(
@@ -452,7 +453,7 @@ void main() {
       // source used for playback.
       await _changeCatalogue(
         tester,
-        () => sourceChip.onChanged('cs:source_two'),
+        () => sourceChip.onChanged(EntityId('cs:source_two')),
       );
       await tester.pumpAndSettle();
       expect(
@@ -548,14 +549,14 @@ void main() {
     await tester.runAsync(
       () => history.save(
         HistoryEntry(
-          sourceId: 'test',
-          showId: 'local-show',
-          showTitle: 'Local Show',
-          showUrl: '/local-show',
-          category: 'sub',
-          episodeId: 'episode-1',
+          sourceId: SourceId('test'),
+          showId: SourceId('local-show'),
+          showTitle: SourceId('Local Show'),
+          showUrl: SourceId('/local-show'),
+          category: SourceId('sub'),
+          episodeId: SourceId('episode-1'),
           episodeNumber: 1,
-          episodeUrl: '/local-show/1',
+          episodeUrl: SourceId('/local-show/1'),
           position: const Duration(minutes: 1),
           duration: const Duration(minutes: 24),
           updatedAt: 1,
@@ -601,13 +602,13 @@ void main() {
       () => history.save(
         HistoryEntry(
           sourceId: ZmodeIds.sourceId,
-          showId: 'mal:1',
-          showTitle: 'Local Show',
-          showUrl: 'zm://anime/mal:1',
-          category: 'sub',
-          episodeId: 'episode-1',
+          showId: SourceId('mal:1'),
+          showTitle: SourceId('Local Show'),
+          showUrl: SourceId('zm://anime/mal:1'),
+          category: SourceId('sub'),
+          episodeId: SourceId('episode-1'),
           episodeNumber: 1,
-          episodeUrl: 'zm://anime/mal:1/ep/1',
+          episodeUrl: SourceId('zm://anime/mal:1/ep/1'),
           position: const Duration(minutes: 1),
           duration: const Duration(minutes: 24),
           updatedAt: 1,
@@ -655,14 +656,14 @@ void main() {
     await tester.runAsync(
       () => history.save(
         HistoryEntry(
-          sourceId: 'cs:StreamPlay-Anime',
-          showId: 'cloudstream-show',
-          showTitle: 'CloudStream Show',
-          showUrl: 'https://anilist.co/anime/137683',
-          category: 'sub',
-          episodeId: 'S1E79',
+          sourceId: SourceId('cs:StreamPlay-Anime'),
+          showId: SourceId('cloudstream-show'),
+          showTitle: SourceId('CloudStream Show'),
+          showUrl: SourceId('https://anilist.co/anime/137683'),
+          category: SourceId('sub'),
+          episodeId: SourceId('S1E79'),
           episodeNumber: 79,
-          episodeUrl: 'https://example.com/episode/79',
+          episodeUrl: SourceId('https://example.com/episode/79'),
           position: const Duration(minutes: 1),
           duration: const Duration(minutes: 24),
           updatedAt: 1,
@@ -747,11 +748,11 @@ void main() {
 
     const movieItems = [
       MediaItem(
-        id: 'm1',
+        id: EntityId('m1'),
         title: 'Movie One',
-        url: '/m1',
+        url: WebUrl('/m1'),
         type: ProviderType.movie,
-        sourceId: 'test',
+        sourceId: SourceId('test'),
       ),
     ];
     cubit.rememberStreamKindRows(StreamKind.anime, [

@@ -1,6 +1,7 @@
 import '../../core/download/download_record.dart';
 import '../../core/models/episode.dart';
 import '../../core/models/video_source.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 final _seasonPrefix = RegExp(
   r'^S(\d+)(?=E\d|\s|[\u00b7.]|$)',
@@ -28,11 +29,11 @@ int? _downloadSeason(DownloadRecord record) {
     return (
       episodes: [
         Episode(
-          id: record.episodeId,
+          id: EntityId(record.episodeId),
           title: record.episodeTitle,
           number: record.episodeNumber,
           season: _downloadSeason(record),
-          url: record.episodeUrl,
+          url: WebUrl(record.episodeUrl),
         ),
       ],
       startIndex: 0,
@@ -79,11 +80,11 @@ Future<({List<Episode> episodes, int startIndex})> downloadedSiblingQueue({
   final episodes = [
     for (final r in done)
       Episode(
-        id: r.episodeId,
+        id: EntityId(r.episodeId),
         title: r.episodeTitle,
         number: r.episodeNumber,
         season: seasons[r.id],
-        url: r.episodeUrl,
+        url: WebUrl(r.episodeUrl),
       ),
   ];
   final startIndex = done.indexWhere((r) => r.id == record.id);
@@ -99,12 +100,12 @@ VideoSource downloadedVideoSource(DownloadRecord record) {
     throw ArgumentError.value(record.filePath, 'record.filePath');
   }
   return VideoSource(
-    url: path,
+    url: WebUrl(path),
     container: SourceContainer.mp4,
     subtitles: [
       for (final subtitle in record.subtitles)
         Subtitle(
-          url: subtitle.path,
+          url: WebUrl(subtitle.path),
           lang: subtitle.lang,
           label: subtitle.label,
           isDefault: subtitle.isDefault,

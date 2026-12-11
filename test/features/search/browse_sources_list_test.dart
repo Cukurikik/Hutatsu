@@ -10,6 +10,7 @@ import 'package:hutatsu/core/ui/source_icon_tile.dart';
 import 'package:hutatsu/features/search/browse_sources_list.dart';
 
 import '../../support/picker_deps.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 void main() {
   late Directory dir;
@@ -18,7 +19,7 @@ void main() {
     dir = await Directory.systemTemp.createTemp('browse_list');
     Hive.init(dir.path);
     await registerPickerDeps(
-      aniyomi: [aniSource(id: 1, name: 'HiAnime')],
+      aniyomi: [aniSource(id: EntityNumericId(1), name: 'HiAnime')],
     );
   });
 
@@ -30,10 +31,10 @@ void main() {
   });
 
   testWidgets('lists installed sources and reports the one tapped', (t) async {
-    String? tappedId;
+    EntityId? tappedId;
     await t.pumpWidget(MaterialApp(
       home: Scaffold(
-        body: BrowseSourcesList(onBrowse: (id, _) => tappedId = id),
+        body: BrowseSourcesList(onBrowse: (id, _) => tappedId = EntityId(id)),
       ),
     ));
     await t.pumpAndSettle();
@@ -86,7 +87,7 @@ void main() {
     expect(find.textContaining('AllAnime'), findsNothing);
 
     // What a late extension load does: register, then announce.
-    sl<AniyomiManager>().registerAll([aniSource(id: 2, name: 'AllAnime')]);
+    sl<AniyomiManager>().registerAll([aniSource(id: EntityNumericId(2), name: 'AllAnime')]);
     await t.pumpAndSettle();
 
     expect(find.textContaining('AllAnime'), findsOneWidget);
@@ -108,8 +109,8 @@ void main() {
     await sl.reset();
     await registerPickerDeps(
       aniyomi: [
-        aniSource(id: 1, name: 'HiAnime'),
-        aniSource(id: 2, name: 'AllAnime'),
+        aniSource(id: EntityNumericId(1), name: 'HiAnime'),
+        aniSource(id: EntityNumericId(2), name: 'AllAnime'),
       ],
     );
     await t.pumpWidget(MaterialApp(
@@ -152,8 +153,8 @@ void main() {
     await disposePickerDeps();
     await sl.reset();
     await registerPickerDeps(aniyomi: [
-      aniSource(id: 1, name: 'Zeta'),
-      aniSource(id: 2, name: 'Alpha'),
+      aniSource(id: EntityNumericId(1), name: 'Zeta'),
+      aniSource(id: EntityNumericId(2), name: 'Alpha'),
     ]);
 
     await t.pumpWidget(MaterialApp(
@@ -171,7 +172,7 @@ void main() {
       (t) async {
     await disposePickerDeps();
     await sl.reset();
-    await registerPickerDeps(aniyomi: [aniSource(id: 1, name: 'Zeta')]);
+    await registerPickerDeps(aniyomi: [aniSource(id: EntityNumericId(1), name: 'Zeta')]);
     // Two DIFFERENT tags on purpose. With one ecosystem the two orderings
     // agree and the test proves nothing: "Ani · Alpha" sorts before
     // "Ani · Zeta" either way. Across ecosystems they disagree — by raw label
@@ -199,7 +200,7 @@ void main() {
     await disposePickerDeps();
     await sl.reset();
     await registerPickerDeps(
-      aniyomi: [aniSource(id: 1, name: 'Only One')],
+      aniyomi: [aniSource(id: EntityNumericId(1), name: 'Only One')],
     );
 
     await t.pumpWidget(MaterialApp(
@@ -217,7 +218,7 @@ void main() {
     await sl.reset();
     await registerPickerDeps(aniyomi: [
       for (var i = 0; i < 20; i++)
-        aniSource(id: i + 1, name: String.fromCharCode(65 + i)),
+        aniSource(id: EntityNumericId(i + 1), name: String.fromCharCode(65 + i)),
     ]);
 
     await t.pumpWidget(MaterialApp(
@@ -243,7 +244,7 @@ void main() {
       (t) async {
     await disposePickerDeps();
     await sl.reset();
-    await registerPickerDeps(aniyomi: [aniSource(id: 1, name: 'Alpha')]);
+    await registerPickerDeps(aniyomi: [aniSource(id: EntityNumericId(1), name: 'Alpha')]);
     sl<CloudStreamManager>().rebuildFromForTest([
       {
         'name': '⚡SportzX',
@@ -280,7 +281,7 @@ void main() {
     await sl.reset();
     await registerPickerDeps(aniyomi: [
       for (var i = 0; i < 20; i++)
-        aniSource(id: i + 1, name: String.fromCharCode(65 + i)),
+        aniSource(id: EntityNumericId(i + 1), name: String.fromCharCode(65 + i)),
     ]);
 
     await t.pumpWidget(MaterialApp(
@@ -308,7 +309,7 @@ void main() {
     await sl.reset();
     await registerPickerDeps(aniyomi: [
       for (var i = 0; i < 20; i++)
-        aniSource(id: i + 1, name: String.fromCharCode(65 + i)),
+        aniSource(id: EntityNumericId(i + 1), name: String.fromCharCode(65 + i)),
     ]);
 
     await t.pumpWidget(MaterialApp(

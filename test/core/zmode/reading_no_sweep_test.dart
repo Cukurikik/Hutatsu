@@ -16,6 +16,7 @@ import 'package:hutatsu/core/zmode/match_store.dart';
 import 'package:hutatsu/core/zmode/source_matcher.dart';
 import 'package:hutatsu/core/zmode/zmode_ids.dart';
 import 'package:hutatsu/core/zmode/zmode_source_prefs.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 class _Src implements SourceRepository {
   _Src(this.bySource);
@@ -25,18 +26,18 @@ class _Src implements SourceRepository {
   @override
   noSuchMethod(Invocation i) => super.noSuchMethod(i);
   @override
-  List<({String id, String name})> get pickableSources => loadedSources;
+  List<({EntityId id, String name})> get pickableSources => loadedSources;
   /// Installed is not the same as "has results" — a source with nothing for
   /// this title is still installed, and still costs a search to find that out.
   @override
-  bool hasSource(String sourceId) => true;
+  bool hasSource(SourceId sourceId) => true;
   @override
-  Future<bool> ensureSourceLoaded(String sourceId) async => true;
+  Future<bool> ensureSourceLoaded(SourceId sourceId) async => true;
   @override
   Future<List<MediaItem>> search(
     String q, {
     String category = 'sub',
-    String? sourceId,
+    SourceId? sourceId,
   }) async {
     searched.add(sourceId ?? '');
     return bySource[sourceId] ?? const [];
@@ -44,11 +45,11 @@ class _Src implements SourceRepository {
 }
 
 MediaItem _hit(String src, String title) => MediaItem(
-  id: '$src-id',
+  id: EntityId('$src-id'),
   title: title,
-  url: 'https://$src/x',
+  url: WebUrl('https://$src/x'),
   type: ProviderType.manga,
-  sourceId: src,
+  sourceId: SourceId(src),
 );
 
 void main() {
@@ -57,9 +58,9 @@ void main() {
   late ZSourcePrefs prefs;
   late _Src src;
 
-  const one = ZCanonical(ZKind.manga, 'mal:1');
-  const two = ZCanonical(ZKind.manga, 'mal:2');
-  const anime = ZCanonical(ZKind.anime, 'mal:3');
+  const one = ZCanonical(ZKind.manga, EntityId('mal:1'));
+  const two = ZCanonical(ZKind.manga, EntityId('mal:2'));
+  const anime = ZCanonical(ZKind.anime, EntityId('mal:3'));
   const a = 'Solo Leveling';
   const b = 'Omniscient Reader';
 
@@ -84,8 +85,8 @@ void main() {
     sources: src,
     store: store,
     prefs: prefs,
-    candidates: (_) => all,
-    sweepCandidates: (_) => all,
+    candidates: (_) => (all).map((e) => (id: EntityId(e.id), name: e.name)).toList(),
+    sweepCandidates: (_) => (all).map((e) => (id: EntityId(e.id), name: e.name)).toList(),
   );
 
   test('the first reading title sweeps, and that source is kept', () async {
@@ -129,7 +130,7 @@ void main() {
   });
 
   group('novel keeps its own memory', () {
-    const novel = ZCanonical(ZKind.novel, 'mal:9');
+    const novel = ZCanonical(ZKind.novel, EntityId('mal:9'));
     const bothPools = [
       (id: 'mihon:asura', name: 'Asura'),
       (id: 'lnr:one', name: 'Novel One'),
@@ -139,8 +140,8 @@ void main() {
       sources: src,
       store: store,
       prefs: prefs,
-      candidates: (_) => bothPools,
-      sweepCandidates: (_) => bothPools,
+      candidates: (_) => (bothPools).map((e) => (id: EntityId(e.id), name: e.name)).toList(),
+      sweepCandidates: (_) => (bothPools).map((e) => (id: EntityId(e.id), name: e.name)).toList(),
     );
 
     test('a manga source is never handed to a novel', () async {
@@ -166,7 +167,7 @@ void main() {
       await m.resolve(novel, title: a);
       src.searched.clear();
 
-      await m.resolve(const ZCanonical(ZKind.novel, 'mal:10'), title: b);
+      await m.resolve(const ZCanonical(ZKind.novel, EntityId('mal:10')), title: b);
 
       expect(src.searched, ['lnr:one']);
     });
@@ -201,7 +202,7 @@ void main() {
       // remembering a source, that must be a deliberate change with its own
       // decision about the label, not one that happens silently here.
       src = _Src({'mihon:asura': [_hit('mihon:asura', a)]});
-      await prefs.rememberLastGood(ZKind.anime, 'mihon:asura');
+      await prefs.rememberLastGood(ZKind.anime, SourceId('mihon:asura'));
 
       expect(build().sourceForTitle(anime), isNull);
     });
@@ -213,10 +214,10 @@ void main() {
         sources: src = _Src({}),
         store: store,
         prefs: prefs,
-        candidates: (_) => all,
+        candidates: (_) => (all).map((e) => (id: EntityId(e.id), name: e.name)).toList(),
         sweepCandidates: (_) => const [],
       );
-      prefs.rememberLastGood(ZKind.manga, 'mihon:gone');
+      prefs.rememberLastGood(ZKind.manga, SourceId('mihon:gone'));
 
       expect(m.sourceForTitle(one), isNull);
     });
@@ -240,33 +241,33 @@ void main() {
     // opened. Video never did this — it keeps the page and raises Cloudflare
     // at playback, where you actually tapped.
     tearDown(() {
-      CfSolveNeeded.clear('blocked.test');
+      CfSolveNeeded.clear(HostName('blocked.test'));
     });
 
     test('a flag on some OTHER source is not this title\'s problem', () {
       CfSolveNeeded.needsSolve(
-        'blocked.test',
-        'https://blocked.test/x',
-        sourceId: 'mihon:dex',
+        HostName('blocked.test'),
+        WebUrl('https://blocked.test/x'),
+        sourceId: SourceId('mihon:dex'),
       );
 
-      expect(CfSolveNeeded.urlFor('mihon:asura'), isNull);
+      expect(CfSolveNeeded.urlFor(SourceId('mihon:asura')), isNull);
       // The old behaviour, kept here so the difference is visible: ANY
       // flagged candidate answered, which is what put the wall up.
       expect(
-        CfSolveNeeded.urlForAny(['mihon:asura', 'mihon:dex']),
+        CfSolveNeeded.urlForAny([SourceId('mihon:asura'), SourceId('mihon:dex')]),
         'https://blocked.test/x',
       );
     });
 
     test('a flag on the reading source itself still surfaces', () {
       CfSolveNeeded.needsSolve(
-        'blocked.test',
-        'https://blocked.test/x',
-        sourceId: 'mihon:asura',
+        HostName('blocked.test'),
+        WebUrl('https://blocked.test/x'),
+        sourceId: SourceId('mihon:asura'),
       );
 
-      expect(CfSolveNeeded.urlFor('mihon:asura'), 'https://blocked.test/x');
+      expect(CfSolveNeeded.urlFor(SourceId('mihon:asura')), 'https://blocked.test/x');
     });
   });
 

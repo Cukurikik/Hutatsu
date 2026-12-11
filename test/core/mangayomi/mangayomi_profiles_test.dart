@@ -6,10 +6,11 @@ import 'package:hutatsu/core/mangayomi/mangayomi_manager.dart';
 import 'package:hutatsu/core/profiles/profile_scope.dart';
 import 'package:hutatsu/core/profiles/profile_sources.dart';
 import 'package:zangetsu_source_bridge/zangetsu_source_bridge.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Mangayomi per profile: a source's code is installed once, each profile owns
 /// its own sources and repos, and the code goes with the last owner.
-MangayomiSource _source(Uri repo, int id) => MangayomiSource(
+MangayomiSource _source(Uri repo, EntityNumericId id) => MangayomiSource(
   repository: repo,
   key: 'mg:${repo.host}:$id',
   id: id,
@@ -86,11 +87,11 @@ void main() {
       manager.installed.map((i) => i.source.key).toList()..sort();
 
   test('a profile with its own list sees only what it installs', () async {
-    await sources.setUsesPrimary('p2', false);
-    await manager.install(_source(repo, 1)); // main profile
-    active = 'p2';
+    await sources.setUsesPrimary(ProfileId('p2'), false);
+    await manager.install(_source(repo, EntityNumericId(1))); // main profile
+    active = ProfileId('p2');
     expect(keys(), isEmpty);
-    await manager.install(_source(repo, 2));
+    await manager.install(_source(repo, EntityNumericId(2)));
     expect(keys(), ['mg:repo.example:2']);
     expect(manager.all.map((p) => p.sourceId), ['mg:repo.example:2']);
     active = kDefaultProfileId;
@@ -98,10 +99,10 @@ void main() {
   });
 
   test('installing what another profile has needs no download', () async {
-    await manager.install(_source(repo, 1));
-    await sources.setUsesPrimary('p2', false);
-    active = 'p2';
-    await manager.install(_source(repo, 1));
+    await manager.install(_source(repo, EntityNumericId(1)));
+    await sources.setUsesPrimary(ProfileId('p2'), false);
+    active = ProfileId('p2');
+    await manager.install(_source(repo, EntityNumericId(1)));
     expect(
       service.installs,
       1,
@@ -111,22 +112,22 @@ void main() {
   });
 
   test('the code goes only with the last owner', () async {
-    await manager.install(_source(repo, 1));
-    await sources.setUsesPrimary('p2', false);
-    active = 'p2';
-    await manager.install(_source(repo, 1));
-    await manager.uninstall('mg:repo.example:1');
+    await manager.install(_source(repo, EntityNumericId(1)));
+    await sources.setUsesPrimary(ProfileId('p2'), false);
+    active = ProfileId('p2');
+    await manager.install(_source(repo, EntityNumericId(1)));
+    await manager.uninstall(SourceId('mg:repo.example:1'));
     expect(keys(), isEmpty);
     expect(service.items, isNotEmpty, reason: 'still on the device');
     active = kDefaultProfileId;
-    await manager.uninstall('mg:repo.example:1');
+    await manager.uninstall(SourceId('mg:repo.example:1'));
     expect(service.items, isEmpty);
   });
 
   test('repos are per profile and dropped with their last owner', () async {
     await manager.addRepository(repo); // main profile
-    await sources.setUsesPrimary('p2', false);
-    active = 'p2';
+    await sources.setUsesPrimary(ProfileId('p2'), false);
+    active = ProfileId('p2');
     expect(manager.repositories, isEmpty);
     await manager.addRepository(repo); // already on the device
     expect(manager.repositories, [repo]);
@@ -139,14 +140,14 @@ void main() {
   });
 
   test('a profile on the main list cannot change anything', () async {
-    await manager.install(_source(repo, 1));
-    active = 'p3'; // uses primary
+    await manager.install(_source(repo, EntityNumericId(1)));
+    active = ProfileId('p3'); // uses primary
     expect(
-      () => manager.install(_source(repo, 2)),
+      () => manager.install(_source(repo, EntityNumericId(2))),
       throwsA(isA<SourcesLockedException>()),
     );
     expect(
-      () => manager.uninstall('mg:repo.example:1'),
+      () => manager.uninstall(SourceId('mg:repo.example:1')),
       throwsA(isA<SourcesLockedException>()),
     );
     expect(

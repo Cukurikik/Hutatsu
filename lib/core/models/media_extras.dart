@@ -1,6 +1,7 @@
 import 'package:equatable/equatable.dart';
 
 import 'person.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// One cast/crew entry shown in the Detail screen's Cast tab. Fetched at runtime
 /// from a metadata API (AniList for anime, TMDB for movie/TV) — never persisted,
@@ -48,7 +49,7 @@ class MediaRelation extends Equatable {
   /// by Romaji instead of the English [title]. Null for TMDB relations.
   final String? romaji;
 
-  final String? cover;
+  final ImageUrl? cover;
 
   /// Human label for the link, e.g. "Sequel", "Side Story", "Recommended".
   final String? relation;
@@ -63,13 +64,13 @@ class MediaRelation extends Equatable {
 
   /// MAL's id, in the catalogue [isReading] names — MAL numbers its manga and
   /// its anime separately, so this means nothing without that flag.
-  final int? malId;
+  final MalId? malId;
 
   /// AniList's own id, for the many entries carrying no MAL id — Korean and
   /// Chinese titles especially. Without it a relation had no metadata identity
   /// and a tap could only ever search the current source.
-  final int? anilistId;
-  final int? tmdbId;
+  final AnilistId? anilistId;
+  final TmdbId? tmdbId;
   final bool tmdbIsTv;
 
   @override

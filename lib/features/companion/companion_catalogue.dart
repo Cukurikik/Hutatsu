@@ -18,6 +18,7 @@ import '../../core/zmode/zmode_ids.dart';
 import '../player/tv_native_player.dart';
 import 'tv_remote_settings.dart';
 import 'tv_search_source_bridge.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// TV-side handler for phone remote catalogue requests (search, detail, play, player remote, keyboard).
 ///
@@ -43,7 +44,7 @@ class CompanionCatalogue {
   static List<Episode> _episodes = [];
 
   /// Bumped on every `detail`, so a stale `play` from an older detail is rejected.
-  static int _detailId = 0;
+  static DetailId _detailId = DetailId(0);
 
   /// True while a `play` launch is running, to block a second launch.
   static bool _launching = false;
@@ -95,7 +96,7 @@ class CompanionCatalogue {
 
   /// Whether the phone may search [sourceId]: on the TV only video sources,
   /// since the TV has no manga or novel reader.
-  static bool _videoSourceOrNotTv(String sourceId) =>
+  static bool _videoSourceOrNotTv(SourceId sourceId) =>
       !(sl.isRegistered<AppMode>() && sl<AppMode>().isTv) ||
       sourceIdMatchesContentMode(sourceId, ContentMode.anime);
 
@@ -147,7 +148,7 @@ class CompanionCatalogue {
         return {
           'items': [
             for (final source in repo.loadedSources)
-              if (_videoSourceOrNotTv(source.id))
+              if (_videoSourceOrNotTv(SourceId(source.id)))
                 {'id': source.id, 'name': source.name},
           ],
         };
@@ -156,13 +157,13 @@ class CompanionCatalogue {
         final source = request['sourceId'] as String;
         if (query.isEmpty ||
             query.length > 200 ||
-            !repo.hasSource(source) ||
-            !_videoSourceOrNotTv(source)) {
+            !repo.hasSource(SourceId(source)) ||
+            !_videoSourceOrNotTv(SourceId(source))) {
           throw StateError('Choose an installed source and enter a search');
         }
         _results = (await repo.search(
           query,
-          sourceId: source,
+          sourceId: SourceId(source),
         )).take(100).toList();
         return {
           'items': [
@@ -186,7 +187,7 @@ class CompanionCatalogue {
         _selected = selected;
         _detail = detail;
         _episodes = episodes;
-        _detailId++;
+        DetailId((DetailId((DetailId((_detailId++ as num).toInt()) as num).toInt()) as num).toInt());
         return {
           'title': detail.title,
           'detailId': '$_detailId',
@@ -220,8 +221,8 @@ class CompanionCatalogue {
         if (position > 0) {
           await sl<ResumeStore>().save(
             selected.sourceId,
-            selected.url,
-            _episodes[index].id,
+            ShowId(selected.url),
+            EpisodeId(_episodes[index].id),
             Duration(milliseconds: position.clamp(0, 86400000)),
             Duration.zero,
           );
@@ -234,7 +235,7 @@ class CompanionCatalogue {
               episodes: List.of(_episodes),
               startIndex: index,
               resume: sl<ResumeStore>(),
-              showUrl: selected.url,
+              showUrl: ShowUrl(selected.url),
               showTitle: detail.title,
               cover: detail.cover,
               coverHeaders: detail.coverHeaders,
@@ -289,8 +290,8 @@ class CompanionCatalogue {
     if (title.isEmpty || title.length > 300) {
       throw StateError('Choose a title before playing on TV.');
     }
-    String sourceId = request['sourceId'] as String? ?? '';
-    String showUrl;
+    SourceId sourceId = SourceId(request['sourceId'] as String? ?? '');
+    ShowUrl showUrl;
     final canonical = request['canonical'] as String?;
     if (canonical != null) {
       // Only canonical catalogue identifiers are accepted, never peer-supplied stream URLs.
@@ -299,7 +300,7 @@ class CompanionCatalogue {
       ).hasMatch(canonical)) {
         throw StateError('This title cannot be opened on TV.');
       }
-      showUrl = canonical;
+      showUrl = ShowUrl(canonical);
       sourceId = ZmodeIds.sourceId;
     } else {
       if (!sources.hasSource(sourceId)) {
@@ -319,12 +320,12 @@ class CompanionCatalogue {
           'Select the matching title using Search TV sources in the remote.',
         );
       }
-      showUrl = matches.single.url;
+      showUrl = ShowUrl(matches.single.url);
     }
-    final detail = await catalogue.detail(showUrl, sourceId: sourceId);
+    final detail = await catalogue.detail(WebUrl(showUrl), sourceId: sourceId);
     final episodes = detail.episodes.isNotEmpty
         ? detail.episodes
-        : await catalogue.episodes(showUrl, sourceId: sourceId);
+        : await catalogue.episodes(WebUrl(showUrl), sourceId: sourceId);
     if (episodes.isEmpty) {
       throw StateError('No episodes are available on this TV source.');
     }
@@ -350,8 +351,8 @@ class CompanionCatalogue {
     await Future<void>.delayed(const Duration(milliseconds: 400));
     await resume.save(
       sourceId,
-      showUrl,
-      episodes[index].id,
+      ShowId(showUrl),
+      EpisodeId(episodes[index].id),
       Duration(milliseconds: position),
       Duration.zero,
     );

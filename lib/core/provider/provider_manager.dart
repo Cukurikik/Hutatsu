@@ -29,6 +29,7 @@ import 'js_call_scheduler.dart';
 import 'js_engine.dart';
 import 'reading_provider.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 enum ProviderHealthStatus { healthy, degraded, broken }
 
@@ -211,15 +212,15 @@ class _JsHost {
 
   final Map<String, _ProviderHealth> _health = {};
 
-  ProviderHealthStatus healthFor(String sourceId) =>
+  ProviderHealthStatus healthFor(SourceId sourceId) =>
       _health[sourceId]?.status ?? ProviderHealthStatus.healthy;
-  String? lastErrorFor(String sourceId) => _health[sourceId]?.lastError;
-  int failuresFor(String sourceId) => _health[sourceId]?.failures ?? 0;
-  void resetHealth(String sourceId) => _health.remove(sourceId);
+  String? lastErrorFor(SourceId sourceId) => _health[sourceId]?.lastError;
+  int failuresFor(SourceId sourceId) => _health[sourceId]?.failures ?? 0;
+  void resetHealth(SourceId sourceId) => _health.remove(sourceId);
 
   /// Awaits the engine so a bootstrap failure surfaces here rather than as a
   /// pile of confusing per-call errors later.
-  Future<void> loadProvider(String sourceId, String jsSource) async {
+  Future<void> loadProvider(SourceId sourceId, String jsSource) async {
     await _engine.ready;
     final r = await _engine.eval(wrapProviderSource(sourceId, jsSource));
     if (r.isError) {
@@ -229,7 +230,7 @@ class _JsHost {
     }
   }
 
-  Future<void> loadExtractor(String extractorId, String jsSource) async {
+  Future<void> loadExtractor(ExtractorId extractorId, String jsSource) async {
     await _engine.ready;
     final r = await _engine.eval(wrapExtractorSource(extractorId, jsSource));
     if (r.isError) {
@@ -239,7 +240,7 @@ class _JsHost {
     }
   }
 
-  void removeProvider(String sourceId) {
+  void removeProvider(SourceId sourceId) {
     _engine.post('delete globalThis.__providers[${jsonEncode(sourceId)}];');
   }
 
@@ -248,7 +249,7 @@ class _JsHost {
   /// Replaces the slot entirely so cleared keys disappear from the JS side
   /// too. Providers read it as `__settings[__SOURCE_ID]` inside their wrapped
   /// closure.
-  void setSettings(String sourceId, Map<String, dynamic> settings) {
+  void setSettings(SourceId sourceId, Map<String, dynamic> settings) {
     _engine
         .eval('__settings[${jsonEncode(sourceId)}] = ${jsonEncode(settings)};')
         .then((r) {
@@ -272,7 +273,7 @@ class _JsHost {
       : CallLane.interactive;
 
   Future<String> call(
-    String sourceId,
+    SourceId sourceId,
     String method,
     List<Object?> args, {
     Duration timeout = const Duration(seconds: 15),
@@ -315,7 +316,7 @@ class _JsHost {
   }
 
   Future<String> _runCall(
-    String sourceId,
+    SourceId sourceId,
     String method,
     List<Object?> args,
     Duration timeout,
@@ -377,7 +378,7 @@ class _JsHost {
   /// sendMessage callback. JS queues native requests; Dart polls, services
   /// them, and injects their results back into the runtime.
   Future<String> _runAppleTvCall(
-    String sourceId,
+    SourceId sourceId,
     String method,
     String argsJson,
     Duration timeout,
@@ -409,11 +410,11 @@ class _JsHost {
         'Could not schedule $sourceId.$method: ${scheduled.value}',
       );
     }
-    return _pumpAppleTvCall(callId, method, timeout);
+    return _pumpAppleTvCall(CallId(callId), method, timeout);
   }
 
   Future<String> _pumpAppleTvCall(
-    String callId,
+    CallId callId,
     String method,
     Duration timeout,
   ) async {
@@ -471,10 +472,10 @@ class _JsHost {
   }
 
   Future<void> _onFetch(dynamic raw) async {
-    String? id;
+    EntityId? id;
     try {
       final payload = _coerceMap(raw);
-      id = payload['id'] as String;
+      id = EntityId(payload['id'] as String);
       final url = payload['url'] as String;
       // The JS bootstrap tags every fetch with its caller's __src: a real
       // provider's sourceId, or 'ex:<extractorId>' for an extractor call —
@@ -528,7 +529,7 @@ class _JsHost {
       // OWNER-DISABLED 2026-10-03 (see above): nothing is ever attached now.
       // final sentClearance = _cfCookie.containsKey(host);
       ErrorReporting.debug('[fetch] $method $url${wantCf ? ' (cf)' : ''}');
-      var resp = await _request(url, method, hdr, body, follow, tMs);
+      var resp = await _request(WebUrl(url), method, hdr, body, follow, tMs);
       // OWNER-DISABLED 2026-10-03 (see above): no blocked-lane retry, no
       // challenge solve + replay, no needs-solve recording. The raw response
       // goes straight to the provider.
@@ -612,7 +613,7 @@ class _JsHost {
   final Map<String, Future<Response<dynamic>>> _inFlightFetches = {};
 
   Future<Response<dynamic>> _request(
-    String url,
+    WebUrl url,
     String method,
     Map<String, String> headers,
     dynamic body,
@@ -638,7 +639,7 @@ class _JsHost {
   }
 
   Future<Response<dynamic>> _requestUnshared(
-    String url,
+    WebUrl url,
     String method,
     Map<String, String> headers,
     dynamic body,
@@ -697,7 +698,7 @@ class _JsHost {
   /// back at all.
   static const Duration solveTimeout = Duration(seconds: 35);
 
-  Future<void> _solveCf(String url, String host) {
+  Future<void> _solveCf(WebUrl url, HostName host) {
     final existing = _cfInflight[host];
     if (existing != null) return existing; // a solve for this host is running
     final fut = _solveCfImpl(url, host).whenComplete(() {
@@ -711,12 +712,12 @@ class _JsHost {
   /// suppressed-during-search case) — reuses [_solveCf], so a manual solve
   /// gets the same in-flight de-dupe and cookie/UA storage an automatic one
   /// does. Returns true once a clearance is in hand.
-  Future<bool> solveForUi(String host, String url) async {
+  Future<bool> solveForUi(HostName host, WebUrl url) async {
     await _solveCf(url, host);
     return _cfCookie.containsKey(host);
   }
 
-  Future<void> _solveCfImpl(String url, String host) async {
+  Future<void> _solveCfImpl(WebUrl url, HostName host) async {
     try {
       // Bounded: the solver runs a real WebView against a real challenge, and
       // a challenge it cannot pass leaves this await hanging for good. Every
@@ -753,10 +754,10 @@ class _JsHost {
   // re-enable that handling (see the OWNER-DISABLED note in _onFetch).
 
   void _onCrypto(dynamic raw) {
-    String? id;
+    EntityId? id;
     try {
       final payload = _coerceMap(raw);
-      id = payload['id'] as String;
+      id = EntityId(payload['id'] as String);
       final op = payload['op'] as String;
       String result;
       if (op == 'sha256') {
@@ -820,8 +821,8 @@ class JsProvider implements BaseProvider, ReadingProvider {
   }) : _host = host;
 
   @override
-  final String sourceId;
-  final String originRepoUrl;
+  final SourceId sourceId;
+  final RepoUrl originRepoUrl;
   @override
   final String displayName;
   final _JsHost _host;
@@ -890,7 +891,7 @@ class JsProvider implements BaseProvider, ReadingProvider {
   /// provider) get the client-side lazy fallback in See All.
   static List<HomeSection> homeSectionsFromJson(
     List<dynamic> decoded,
-    String sourceId,
+    SourceId sourceId,
   ) {
     final out = <HomeSection>[];
     for (final s in decoded) {
@@ -923,7 +924,7 @@ class JsProvider implements BaseProvider, ReadingProvider {
               : BrowseMore(
                   sourceId: sourceId,
                   kind: 'js_home',
-                  categoryId: rowId,
+                  categoryId: CategoryId(rowId),
                 ),
         ),
       );
@@ -932,7 +933,7 @@ class JsProvider implements BaseProvider, ReadingProvider {
   }
 
   Future<List<MediaItem>> getHomePage(
-    String rowId,
+    RowId rowId,
     int page, {
     String category = 'sub',
   }) async {
@@ -998,7 +999,7 @@ class JsProvider implements BaseProvider, ReadingProvider {
 
   @override
   Future<MediaDetail> getDetail(
-    String url, {
+    WebUrl url, {
     String category = 'sub',
     // Adding an optional parameter is a valid override, so the interface and
     // every other provider stay exactly as they are.
@@ -1028,7 +1029,7 @@ class JsProvider implements BaseProvider, ReadingProvider {
 
   @override
   Future<List<Episode>> getEpisodes(
-    String url, {
+    WebUrl url, {
     String category = 'sub',
   }) async {
     final args = [
@@ -1059,7 +1060,7 @@ class JsProvider implements BaseProvider, ReadingProvider {
 
   @override
   Future<List<VideoSource>> getVideoSources(
-    String episodeUrl, {
+    EpisodeUrl episodeUrl, {
     bool fast = false,
   }) async {
     // Video source resolution makes several network hops (decrypt + multiple
@@ -1074,13 +1075,13 @@ class JsProvider implements BaseProvider, ReadingProvider {
   }
 
   @override
-  Future<List<PageImage>> getPages(String chapterUrl) async {
+  Future<List<PageImage>> getPages(ChapterUrl chapterUrl) async {
     final raw = await _call('getPages', [chapterUrl]);
     return PageImage.listFromJson(await _decodeBig(raw));
   }
 
   @override
-  Future<ChapterText> getText(String chapterUrl) async {
+  Future<ChapterText> getText(ChapterUrl chapterUrl) async {
     String raw;
     try {
       raw = await _call('getText', [chapterUrl]);
@@ -1126,7 +1127,7 @@ class JsProvider implements BaseProvider, ReadingProvider {
 /// Minimal contract the [ProviderRegistry] needs from a runtime host.
 /// Lets tests inject a no-op loader without spinning up native QuickJS.
 abstract class ProviderRuntimeLoader {
-  JsProvider? get(String id);
+  JsProvider? get(EntityId id);
 
   /// Loads [jsSource] into the runtime under [sourceId]. Returns `Future<void>`
   /// here so test doubles needn't fabricate a [JsProvider]; the concrete
@@ -1136,16 +1137,16 @@ abstract class ProviderRuntimeLoader {
   /// finally makes [ProviderRegistry.loadAll]'s per-entry timeout real: a
   /// provider whose JS hangs used to block the boot regardless.
   Future<void> load({
-    required String sourceId,
+    required SourceId sourceId,
     required String jsSource,
-    String originRepoUrl,
+    RepoUrl originRepoUrl,
     String displayName,
   });
 
   /// Pushes per-source settings into the runtime as `__settings[sourceId]`.
-  void setSettings(String sourceId, Map<String, dynamic> settings);
+  void setSettings(SourceId sourceId, Map<String, dynamic> settings);
 
-  void remove(String id);
+  void remove(EntityId id);
 }
 
 /// Public manager. Owns the single shared QuickJS runtime + registered
@@ -1171,15 +1172,15 @@ class ProviderManager implements ProviderRuntimeLoader {
   Iterable<String> get installedIds => _host.providers.keys;
   List<JsProvider> get all => _host.providers.values.toList();
   @override
-  JsProvider? get(String id) => _host.providers[id];
+  JsProvider? get(EntityId id) => _host.providers[id];
 
   /// Loads [jsSource] as a provider under [sourceId]. One provider per
   /// sourceId is live at a time; reloading replaces it.
   @override
   Future<JsProvider> load({
-    required String sourceId,
+    required SourceId sourceId,
     required String jsSource,
-    String originRepoUrl = '',
+    RepoUrl originRepoUrl = const RepoUrl(''),
     String displayName = '',
   }) async {
     await _host.loadProvider(sourceId, jsSource);
@@ -1196,7 +1197,7 @@ class ProviderManager implements ProviderRuntimeLoader {
   /// Loads [jsSource] as an extractor; it registers itself under each host
   /// in its getInfo().hosts list and is reachable via extractVideo().
   Future<void> loadExtractor({
-    required String extractorId,
+    required ExtractorId extractorId,
     required String jsSource,
   }) => _host.loadExtractor(extractorId, jsSource);
 
@@ -1204,14 +1205,14 @@ class ProviderManager implements ProviderRuntimeLoader {
   /// provider calls can read them as `__settings[sourceId]`. Safe to
   /// call any time — the underlying eval is single-shot and best-effort.
   @override
-  void setSettings(String sourceId, Map<String, dynamic> settings) =>
+  void setSettings(SourceId sourceId, Map<String, dynamic> settings) =>
       _host.setSettings(sourceId, settings);
 
   @override
-  void remove(String id) {
-    _host.removeProvider(id);
+  void remove(EntityId id) {
+    _host.removeProvider(SourceId(id));
     _host.providers.remove(id);
-    _host.resetHealth(id);
+    _host.resetHealth(SourceId(id));
   }
 
   /// Manually solve Cloudflare for [host] (opening [url] in the native
@@ -1221,7 +1222,7 @@ class ProviderManager implements ProviderRuntimeLoader {
   /// Android's shared CookieManager, so the solved cookie has to land in
   /// THIS host's own cache, not just the system-wide one. Returns true once
   /// a clearance is obtained.
-  Future<bool> solveCloudflareForHost(String host, String url) =>
+  Future<bool> solveCloudflareForHost(HostName host, WebUrl url) =>
       _host.solveForUi(host, url);
 
   void disposeAll() {
@@ -1282,7 +1283,7 @@ class AniyomiManager extends ChangeNotifier {
   final Map<String, List<AniyomiUpdate>> _updates = {};
 
   /// Overridable checker (test seam). Defaults to the real service fetch.
-  Future<List<AniyomiUpdate>> Function(String url, Map<String, int> codes)?
+  Future<List<AniyomiUpdate>> Function(WebUrl url, Map<String, int> codes)?
   checkerOverride;
 
   DateTime? _lastUpdateCheck;
@@ -1301,10 +1302,10 @@ class AniyomiManager extends ChangeNotifier {
   }
 
   /// Read-only update check for a single repo; stores + notifies. Never throws.
-  Future<List<AniyomiUpdate>> checkRepoUpdates(String url) async {
+  Future<List<AniyomiUpdate>> checkRepoUpdates(WebUrl url) async {
     final checker =
         checkerOverride ??
-        (u, codes) => AniyomiExtensionService().checkRepoForUpdates(u, codes);
+        (u, codes) => AniyomiExtensionService().checkRepoForUpdates(RepoUrl(u), codes);
     try {
       final list = await checker(url, installedCodes);
       if (list.isEmpty) {
@@ -1319,7 +1320,7 @@ class AniyomiManager extends ChangeNotifier {
     }
   }
 
-  List<AniyomiUpdate> updatesFor(String url) => _updates[url] ?? const [];
+  List<AniyomiUpdate> updatesFor(WebUrl url) => _updates[url] ?? const [];
 
   /// The update for [pkg] across all repos, or null.
   AniyomiUpdate? updateFor(String pkg) {
@@ -1336,7 +1337,7 @@ class AniyomiManager extends ChangeNotifier {
   /// Checks every repo URL. TTL-debounced (30 min) unless [force]. Returns the
   /// total update count. Never throws.
   Future<int> checkAllUpdates(
-    List<String> repoUrls, {
+    List<RepoUrl> repoUrls, {
     bool force = false,
   }) async {
     final last = _lastUpdateCheck;
@@ -1347,7 +1348,7 @@ class AniyomiManager extends ChangeNotifier {
     }
     _lastUpdateCheck = DateTime.now();
     for (final url in repoUrls) {
-      if (url.isNotEmpty) await checkRepoUpdates(url);
+      if (url.isNotEmpty) await checkRepoUpdates(WebUrl(url));
     }
     return updateCount;
   }
@@ -1376,7 +1377,7 @@ class AniyomiManager extends ChangeNotifier {
 
   /// Resolves a provider by its `ani:<sourceId>` identifier, or null when not
   /// installed.
-  BaseProvider? get(String sourceId) => _providers[sourceId];
+  BaseProvider? get(SourceId sourceId) => _providers[sourceId];
 
   /// Register [provider] under its [BaseProvider.sourceId]. Replaces any
   /// existing entry with the same id.

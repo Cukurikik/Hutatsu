@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Lightweight title autocomplete for the search field. Per debounced keystroke
 /// it fires two fast metadata calls IN PARALLEL — AniList (anime) + TMDB
@@ -10,7 +11,7 @@ class TitleSuggestionService {
 
   final Dio _dio;
 
-  static const String _anilistEndpoint = 'https://graphql.anilist.co';
+  static const ApiUrl _anilistEndpoint = ApiUrl('https://graphql.anilist.co');
   // TMDB v3 — api_key attached by the Dio interceptor (initDependencies).
   static const String _tmdbBase = 'https://api.themoviedb.org/3';
 

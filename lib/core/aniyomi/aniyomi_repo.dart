@@ -9,6 +9,7 @@ import '../hive/source_icon_store.dart';
 // rather than keeping a second copy of the wire logic here. Dart allows the
 // import cycle; there are no top-level initialisers to order.
 import '../mihon/mihon_repo.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// A single anime source entry within a repo index entry.
 class AniyomiRepoSource {
@@ -19,17 +20,17 @@ class AniyomiRepoSource {
     required this.baseUrl,
   });
 
-  final int id;
+  final EntityNumericId id;
   final String lang;
   final String name;
-  final String baseUrl;
+  final BaseUrl baseUrl;
 
   factory AniyomiRepoSource.fromJson(Map<String, dynamic> json) {
     return AniyomiRepoSource(
-      id: (json['id'] as num).toInt(),
+      id: EntityNumericId((json['id'] as num).toInt()),
       lang: (json['lang'] as String?) ?? '',
       name: (json['name'] as String?) ?? '',
-      baseUrl: (json['baseUrl'] as String?) ?? '',
+      baseUrl: BaseUrl((json['baseUrl'] as String?) ?? ''),
     );
   }
 }
@@ -48,15 +49,15 @@ class AniyomiRepoEntry {
     required this.code,
     required this.nsfw,
     required this.sources,
-    required String repoBaseUrl,
-    String absoluteApkUrl = '',
-    String absoluteIconUrl = '',
-  })  : apkUrl = absoluteApkUrl.startsWith('http')
+    required RepoUrl repoBaseUrl,
+    DownloadUrl absoluteApkUrl = const DownloadUrl(''),
+    ImageUrl absoluteIconUrl = const ImageUrl(''),
+  })  : apkUrl = DownloadUrl(absoluteApkUrl.startsWith('http')
             ? absoluteApkUrl
-            : '${AniyomiRepo.normalizeBase(repoBaseUrl)}/apk/$apk',
-        iconUrl = absoluteIconUrl.startsWith('http')
+            : '${AniyomiRepo.normalizeBase(repoBaseUrl)}/apk/$apk'),
+        iconUrl = ImageUrl(absoluteIconUrl.startsWith('http')
             ? absoluteIconUrl
-            : '${AniyomiRepo.normalizeBase(repoBaseUrl)}/icon/$pkg.png';
+            : '${AniyomiRepo.normalizeBase(repoBaseUrl)}/icon/$pkg.png');
 
   final String name;
   final String pkg;
@@ -79,7 +80,7 @@ class AniyomiRepoEntry {
   /// (`.../releases/download/88e1412-0/ext-v1.6.4.apk`) that cannot be
   /// reconstructed from the base — rebuilding the old path 404s on all ~1400
   /// of its extensions, so nothing installs.
-  final String apkUrl;
+  final DownloadUrl apkUrl;
 
   /// Full URL to the extension's icon.
   ///
@@ -88,7 +89,7 @@ class AniyomiRepoEntry {
   /// index carries its own absolute link (same reason as [apkUrl]) and that
   /// wins when present. Not every repo publishes icons — a 404 here is
   /// expected and just falls back to the letter.
-  final String iconUrl;
+  final ImageUrl iconUrl;
 }
 
 /// Utilities for reading Aniyomi extension repository index files.
@@ -149,7 +150,7 @@ class AniyomiRepo {
   /// returns an empty list. Never throws.
   static List<AniyomiRepoEntry> parseIndex(
     String json, {
-    required String repoBaseUrl,
+    required RepoUrl repoBaseUrl,
   }) {
     final entries = <AniyomiRepoEntry>[];
     try {
@@ -210,7 +211,7 @@ class AniyomiRepo {
   ///
   /// Like the Mihon fetcher, this no longer degrades to an empty list — an
   /// empty repo and a broken one have to look different to the user.
-  static Future<List<AniyomiRepoEntry>> fetchIndex(String repoBaseUrl) async {
+  static Future<List<AniyomiRepoEntry>> fetchIndex(RepoUrl repoBaseUrl) async {
     final dio = sl<Dio>();
     final base = normalizeBase(repoBaseUrl);
     // jsDelivr answers with `application/json`, which Dio would helpfully
@@ -218,7 +219,7 @@ class AniyomiRepo {
     final text = Options(responseType: ResponseType.plain);
 
     /// jsDelivr mirror of [url], or null when it isn't a github-raw file.
-    String? jsDelivrUrl(String url) {
+    RepoUrl? jsDelivrUrl(WebUrl url) {
       final uri = Uri.tryParse(url);
       if (uri == null) return null;
       if (uri.host != 'raw.githubusercontent.com') return null;
@@ -228,15 +229,15 @@ class AniyomiRepo {
       final owner = segs[0];
       final repo = segs[1];
       final branch = segs[2];
-      return 'https://gcore.jsdelivr.net/gh/$owner/$repo@$branch/'
-          '${segs.skip(3).join('/')}';
+      return RepoUrl('https://gcore.jsdelivr.net/gh/$owner/$repo@$branch/'
+          '${segs.skip(3).join('/')}');
     }
 
     Object? lastError;
     for (final file in _indexFiles) {
       final isPb = file.endsWith('.pb');
       final direct = '$base/$file';
-      final mirror = jsDelivrUrl(direct);
+      final mirror = jsDelivrUrl(WebUrl(direct));
       for (final url in <String>[direct, ?mirror]) {
         if (isPb) {
           List<int>? bytes;
@@ -255,7 +256,7 @@ class AniyomiRepo {
           // repo: it's a smaller mirror of the identical index.json, so on any
           // decode error fall through.
           try {
-            final entries = MihonRepo.parsePbIndex(bytes, repoBaseUrl: base);
+            final entries = MihonRepo.parsePbIndex(bytes, repoBaseUrl: RepoUrl(base));
             // A pb that inflates to nothing decodes to zero entries rather than
             // throwing (Dart's gzip is lenient about garbage), and the same
             // data in index.json would have produced a repo. Falling through
@@ -288,7 +289,7 @@ class AniyomiRepo {
         // is the answer and it propagates. Falling through to index.min.json
         // here would hide the next schema change behind whatever legacy stub
         // the repo still serves.
-        final entries = MihonRepo.parseIndex(body, repoBaseUrl: base);
+        final entries = MihonRepo.parseIndex(body, repoBaseUrl: RepoUrl(base));
         SourceIconStore.recordAll(entries);
         return entries;
       }

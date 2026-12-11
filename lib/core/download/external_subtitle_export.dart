@@ -1,3 +1,4 @@
+import 'package:hutatsu/core/types/id_url_types.dart';
 /// Where the public subtitle sidecar should be written for a finished video.
 enum ExternalSubtitleDestination {
   privateStorage,
@@ -11,7 +12,7 @@ enum ExternalSubtitleDestination {
 ExternalSubtitleDestination externalSubtitleDestination({
   required String videoPath,
   required String privateStorageRoot,
-  required String? locationUri,
+  required ResourceUri? locationUri,
 }) {
   if (!shouldExportSubtitleSidecars(
     videoPath: videoPath,

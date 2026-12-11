@@ -5,6 +5,7 @@ import 'package:hive/hive.dart';
 import 'package:hutatsu/core/ui/streaming_prefs.dart';
 import 'package:hutatsu/core/zmode/metadata_filters.dart';
 import 'package:hutatsu/core/zmode/tmdb_catalogue.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 Map<String, dynamic> _page(List<(int, String)> rows) => {
   'results': [
@@ -46,7 +47,7 @@ void main() {
         '/discover/movie': _page([(2, 'Film')]),
       });
 
-      await c.browseRow(TmdbCatalogue.wpRowId(8), 2);
+      await c.browseRow(RowId(TmdbCatalogue.wpRowId(ProviderId(8))), 2);
 
       expect(calls.map((c) => c.$1).toSet(), {
         '/discover/tv',
@@ -65,10 +66,10 @@ void main() {
       '/discover/tv': _page([(1, 'Show')]),
       '/discover/movie': _page([(2, 'Film')]),
     });
-    await c.browseRow(TmdbCatalogue.wpRowId(8), 1);
+    await c.browseRow(RowId(TmdbCatalogue.wpRowId(ProviderId(8))), 1);
     await StreamingPrefs.setRegion('GB');
     calls.clear();
-    await c.browseRow(TmdbCatalogue.wpRowId(8), 1);
+    await c.browseRow(RowId(TmdbCatalogue.wpRowId(ProviderId(8))), 1);
     for (final (_, params) in calls) {
       expect(params['watch_region'], 'GB');
     }
@@ -80,7 +81,7 @@ void main() {
       '/discover/movie': _page([(2, 'M1'), (4, 'M2')]),
     });
 
-    final items = await c.browseRow(TmdbCatalogue.wpRowId(8), 1);
+    final items = await c.browseRow(RowId(TmdbCatalogue.wpRowId(ProviderId(8))), 1);
 
     expect(items.map((i) => i.title).toList(), ['S1', 'M1', 'S2', 'M2', 'S3']);
   });
@@ -89,7 +90,7 @@ void main() {
     final c = build({
       '/discover/tv': _page([(1, 'S1')]),
     });
-    final items = await c.browseRow(TmdbCatalogue.wpRowId(8), 1);
+    final items = await c.browseRow(RowId(TmdbCatalogue.wpRowId(ProviderId(8))), 1);
     expect(items.map((i) => i.title).toList(), ['S1']);
   });
 
@@ -100,7 +101,7 @@ void main() {
         '/discover/tv': _page([(1, 'S1')]),
         '/discover/movie': _page([(2, 'M1')]),
       });
-      final items = await c.browseRow(TmdbCatalogue.wpRowId(8), 1);
+      final items = await c.browseRow(RowId(TmdbCatalogue.wpRowId(ProviderId(8))), 1);
       expect(items.firstWhere((i) => i.title == 'S1').tmdbIsTv, isTrue);
       expect(items.firstWhere((i) => i.title == 'M1').tmdbIsTv, isFalse);
     },
@@ -108,8 +109,8 @@ void main() {
 
   test('a malformed wp: id is an empty list, not a crash', () async {
     final c = build({});
-    expect(await c.browseRow('wp:', 1), isEmpty);
-    expect(await c.browseRow('wp:abc', 1), isEmpty);
+    expect(await c.browseRow(RowId('wp:'), 1), isEmpty);
+    expect(await c.browseRow(RowId('wp:abc'), 1), isEmpty);
     expect(calls, isEmpty, reason: 'nothing to ask for, so do not ask');
   });
 
@@ -163,7 +164,7 @@ void main() {
         },
       });
 
-      final items = (await c.searchProvider(8, 'match')).items;
+      final items = (await c.searchProvider(ProviderId(8), 'match')).items;
 
       expect(items.map((item) => item.title), ['Movie match', 'Series match']);
       expect(items.map((item) => item.tmdbIsTv), [false, true]);
@@ -196,8 +197,8 @@ void main() {
       },
     });
 
-    await c.searchProvider(8, 'match');
-    await c.searchProvider(8, 'match');
+    await c.searchProvider(ProviderId(8), 'match');
+    await c.searchProvider(ProviderId(8), 'match');
 
     expect(
       calls.where((call) => call.$1 == '/movie/11/watch/providers'),
@@ -213,7 +214,7 @@ void main() {
       });
 
       await c.browseProvider(
-        8,
+        ProviderId(8),
         2,
         filters: const MetaFilters(
           format: MetaFormat.tv,
@@ -241,7 +242,7 @@ void main() {
     });
 
     final items = (await c.browseProvider(
-      8,
+      ProviderId(8),
       1,
       filters: const MetaFilters(genres: ['Horror']),
     )).items;
@@ -279,8 +280,8 @@ void main() {
         return null;
       });
 
-      final first = await c.searchProvider(8, 'match', page: 1);
-      final second = await c.searchProvider(8, 'match', page: 2);
+      final first = await c.searchProvider(ProviderId(8), 'match', page: 1);
+      final second = await c.searchProvider(ProviderId(8), 'match', page: 2);
 
       expect(first.items, isEmpty);
       expect(first.hasMore, isTrue);
@@ -293,7 +294,7 @@ void main() {
     final c = build({
       '/movie/popular': _page([(9, 'Pop')]),
     });
-    final items = await c.browseRow('/movie/popular', 3);
+    final items = await c.browseRow(RowId('/movie/popular'), 3);
     expect(items.single.title, 'Pop');
     expect(calls.single.$1, '/movie/popular');
     expect(calls.single.$2['page'], 3);

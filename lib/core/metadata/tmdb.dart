@@ -1,3 +1,4 @@
+import 'package:hutatsu/core/types/id_url_types.dart';
 /// TMDB API config. One embedded v3 key, used by every user — TMDB rate-limits
 /// per-IP, not per-key, so a single key scales cleanly across all installs (the
 /// same pattern other clients use). Powers movie/TV search autocomplete,
@@ -8,7 +9,7 @@
 class Tmdb {
   Tmdb._();
 
-  static const String host = 'api.themoviedb.org';
+  static const HostName host = HostName('api.themoviedb.org');
   static const String base = 'https://$host/3';
   static const String apiKey = 'fab792d6c5936a7332045ca4565c7353';
 
@@ -20,7 +21,7 @@ class Tmdb {
   /// Measured on Jio: api.themoviedb.org times out after 12s while this
   /// answers in 0.5s, same API, same key, same data. It is simply not on the
   /// same blocklists. The retry is wired in initDependencies.
-  static const String fallbackHost = 'api.tmdb.org';
+  static const HostName fallbackHost = HostName('api.tmdb.org');
 
   /// TMDB image CDN (no key needed).
   static const String img = 'https://image.tmdb.org/t/p';

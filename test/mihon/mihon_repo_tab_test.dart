@@ -7,6 +7,7 @@ import 'package:hive/hive.dart';
 import 'package:hutatsu/core/aniyomi/aniyomi_repo.dart';
 import 'package:hutatsu/core/mihon/mihon_extension_service.dart';
 import 'package:hutatsu/features/sources/mihon_repo_tab.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Widget tests for the Mihon repo add/browse/install UI. Structural twin of
 /// `test/aniyomi/aniyomi_repo_ui_test.dart` — deliberately duplicated per
@@ -26,7 +27,7 @@ AniyomiRepoEntry _fakeEntry(String name, String pkg) => AniyomiRepoEntry(
       code: 1,
       nsfw: false,
       sources: [],
-      repoBaseUrl: 'https://repo.example.com',
+      repoBaseUrl: RepoUrl('https://repo.example.com'),
     );
 
 void main() {
@@ -134,15 +135,15 @@ void main() {
         (tester) async {
       const repoUrl = 'https://repo.example.com';
 
-      Future<List<AniyomiRepoEntry>> failingFetch(String url) async {
+      Future<List<AniyomiRepoEntry>> failingFetch(WebUrl url) async {
         throw Exception('network unreachable');
       }
 
       await tester.pumpWidget(_wrap(
         MihonRepoTab(
-          repoUrls: const [repoUrl],
+          repoUrls: const [RepoUrl(repoUrl)],
           onRemoveRepo: (_) {},
-          fetchIndexFn: failingFetch,
+          fetchIndexFn: ((RepoUrl v) => (failingFetch)(WebUrl(v))),
           installedPkgsFn: (_) => false,
         ),
       ));
@@ -163,7 +164,7 @@ void main() {
 
       await tester.pumpWidget(_wrap(
         MihonRepoTab(
-          repoUrls: const [repoUrl],
+          repoUrls: const [RepoUrl(repoUrl)],
           onRemoveRepo: (_) {},
           fetchIndexFn: (_) async => const [],
           installedPkgsFn: (_) => false,
@@ -189,7 +190,7 @@ void main() {
 
       await tester.pumpWidget(_wrap(
         MihonRepoTab(
-          repoUrls: const ['https://repo.example.com'],
+          repoUrls: const [RepoUrl('https://repo.example.com')],
           onRemoveRepo: (_) {},
           fetchIndexFn: (_) async => [fakeEntry],
           installFn: (_) => gate.future,
@@ -229,7 +230,7 @@ void main() {
 
       final fakeEntry = _fakeEntry('Fake Manga', 'com.fake.manga');
 
-      Future<List<AniyomiRepoEntry>> fakeFetch(String url) async => [fakeEntry];
+      Future<List<AniyomiRepoEntry>> fakeFetch(WebUrl url) async => [fakeEntry];
       Future<void> fakeInstall(AniyomiRepoEntry entry) async {
         installCalled = true;
         installedEntry = entry;
@@ -238,9 +239,9 @@ void main() {
 
       await tester.pumpWidget(_wrap(
         MihonRepoTab(
-          repoUrls: const [repoUrl],
+          repoUrls: const [RepoUrl(repoUrl)],
           onRemoveRepo: (_) {},
-          fetchIndexFn: fakeFetch,
+          fetchIndexFn: ((RepoUrl v) => (fakeFetch)(WebUrl(v))),
           installFn: fakeInstall,
           installedPkgsFn: fakeInstalled,
         ),
@@ -280,7 +281,7 @@ void main() {
 
       await tester.pumpWidget(_wrap(
         MihonRepoTab(
-          repoUrls: const ['https://repo.example.com'],
+          repoUrls: const [RepoUrl('https://repo.example.com')],
           onRemoveRepo: (_) {},
           fetchIndexFn: (_) async => many,
           installedPkgsFn: (_) => false,
@@ -318,7 +319,7 @@ void main() {
 
       final fakeEntry = _fakeEntry('Fake Manga', 'com.fake.manga');
 
-      Future<List<AniyomiRepoEntry>> fakeFetch(String url) async => [fakeEntry];
+      Future<List<AniyomiRepoEntry>> fakeFetch(WebUrl url) async => [fakeEntry];
       Future<void> fakeUninstall(String pkg) async {
         uninstallCalled = true;
         uninstalledPkg = pkg;
@@ -327,9 +328,9 @@ void main() {
 
       await tester.pumpWidget(_wrap(
         MihonRepoTab(
-          repoUrls: const [repoUrl],
+          repoUrls: const [RepoUrl(repoUrl)],
           onRemoveRepo: (_) {},
-          fetchIndexFn: fakeFetch,
+          fetchIndexFn: ((RepoUrl v) => (fakeFetch)(WebUrl(v))),
           uninstallFn: fakeUninstall,
           installedPkgsFn: fakeInstalled,
         ),

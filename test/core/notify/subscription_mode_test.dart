@@ -1,10 +1,11 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/mode/content_mode.dart';
 import 'package:hutatsu/core/notify/subscription_store.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 Subscription sub({ContentMode mode = ContentMode.anime}) => Subscription(
-  sourceId: 'src',
-  url: 'https://x/show',
+  sourceId: SourceId('src'),
+  url: WebUrl('https://x/show'),
   title: 'Show',
   lastCount: 12,
   mode: mode,

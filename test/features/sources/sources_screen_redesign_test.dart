@@ -18,25 +18,26 @@ import 'package:hutatsu/core/theme/app_colors.dart';
 import 'package:hutatsu/features/sources/hutatsu_sources_screen.dart';
 import 'package:hutatsu/features/sources/sources_ui.dart';
 import 'package:hutatsu/l10n/app_localizations.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// No-op runtime loader — this screen never installs anything in these tests.
 class _FakeManager implements ProviderRuntimeLoader {
   @override
-  JsProvider? get(String id) => null;
+  JsProvider? get(EntityId id) => null;
 
   @override
   Future<void> load({
-    required String sourceId,
+    required SourceId sourceId,
     required String jsSource,
-    String originRepoUrl = '',
+    RepoUrl originRepoUrl = const RepoUrl(''),
     String displayName = '',
   }) async {}
 
   @override
-  void setSettings(String sourceId, Map<String, dynamic> s) {}
+  void setSettings(SourceId sourceId, Map<String, dynamic> s) {}
 
   @override
-  void remove(String id) {}
+  void remove(EntityId id) {}
 }
 
 /// Stub fetcher — repo providers aren't exercised in these tests.
@@ -44,12 +45,12 @@ class _FakeFetcher implements ProviderJsFetcher {
   @override
   Future<CachedProvider> fetch({
     required String name,
-    required String url,
+    required WebUrl url,
     bool force = false,
   }) async => CachedProvider(
     name: name,
     jsCode: '// $name',
-    url: url,
+    url: WebUrl(url),
     fetchedAt: DateTime.now(),
   );
 

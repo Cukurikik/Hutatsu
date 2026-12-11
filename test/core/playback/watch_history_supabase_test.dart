@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
 import 'package:hutatsu/core/playback/watch_history.dart';
 import 'package:hutatsu/core/supabase/supabase_service.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// In-memory fake for [HistoryRemote] so the store's throttle/flush logic can
 /// be tested without a live Supabase project.
@@ -31,9 +32,9 @@ class FakeHistoryRemote implements HistoryRemote {
   @override
   Future<Map<String, dynamic>?> getFor(
     String userKey, {
-    String? profileId,
-    required String sourceId,
-    required String showId,
+    ProfileId? profileId,
+    required SourceId sourceId,
+    required ShowId showId,
   }) async {
     targetedReads++;
     for (final row in rows) {
@@ -50,9 +51,9 @@ class FakeHistoryRemote implements HistoryRemote {
   @override
   Future<void> deleteRow(
     String userKey,
-    String sourceId,
-    String showId, {
-    String? profileId,
+    SourceId sourceId,
+    ShowId showId, {
+    ProfileId? profileId,
   }) async {
     rows.removeWhere(
       (r) =>
@@ -64,7 +65,7 @@ class FakeHistoryRemote implements HistoryRemote {
   }
 
   @override
-  Future<void> deleteAllFor(String userKey, {String? profileId}) async {
+  Future<void> deleteAllFor(String userKey, {ProfileId? profileId}) async {
     rows.removeWhere(
       (r) => r['user_key'] == userKey && r['profile_id'] == profileId,
     );
@@ -73,7 +74,7 @@ class FakeHistoryRemote implements HistoryRemote {
   @override
   Future<List<Map<String, dynamic>>> listFor(
     String userKey, {
-    String? profileId,
+    ProfileId? profileId,
   }) async {
     return rows
         .where((r) => r['user_key'] == userKey && r['profile_id'] == profileId)
@@ -83,7 +84,7 @@ class FakeHistoryRemote implements HistoryRemote {
   @override
   Future<List<Map<String, dynamic>>> pageFor(
     String userKey, {
-    String? profileId,
+    ProfileId? profileId,
     required int offset,
   }) async {
     if (failNextPage) {
@@ -111,18 +112,18 @@ class FakeHistoryRemote implements HistoryRemote {
 }
 
 HistoryEntry _entry({
-  String sourceId = 'src',
-  String showId = 'show1',
+  SourceId sourceId = const SourceId('src'),
+  ShowId showId = const ShowId('show1'),
   Duration position = const Duration(minutes: 1),
 }) => HistoryEntry(
-  sourceId: sourceId,
-  showId: showId,
-  showTitle: 'Title',
-  showUrl: 'https://x/$showId',
-  category: 'sub',
-  episodeId: 'ep1',
+  sourceId: SourceId(sourceId),
+  showId: SourceId(showId),
+  showTitle: SourceId('Title'),
+  showUrl: SourceId('https://x/$showId'),
+  category: SourceId('sub'),
+  episodeId: SourceId('ep1'),
   episodeNumber: 1,
-  episodeUrl: 'https://x/$showId/ep1',
+  episodeUrl: SourceId('https://x/$showId/ep1'),
   position: position,
   duration: const Duration(minutes: 24),
   updatedAt: DateTime.now().millisecondsSinceEpoch,
@@ -146,15 +147,15 @@ void main() {
     if (await tmpDir.exists()) await tmpDir.delete(recursive: true);
   });
 
-  HistoryEntry entryAt(String showId, int updatedAt) => HistoryEntry(
-    sourceId: 'src',
-    showId: showId,
-    showTitle: 'T',
-    showUrl: 'u',
-    category: 'sub',
-    episodeId: 'e',
+  HistoryEntry entryAt(ShowId showId, int updatedAt) => HistoryEntry(
+    sourceId: SourceId('src'),
+    showId: SourceId(showId),
+    showTitle: SourceId('T'),
+    showUrl: SourceId('u'),
+    category: SourceId('sub'),
+    episodeId: SourceId('e'),
     episodeNumber: 1,
-    episodeUrl: 'u',
+    episodeUrl: SourceId('u'),
     position: const Duration(seconds: 1),
     duration: const Duration(seconds: 2),
     updatedAt: updatedAt,
@@ -206,7 +207,7 @@ void main() {
 
   test('first VPS seed ignores the old Supabase seeded flag', () async {
     await Hive.box(WatchHistory.syncMetaBox).put('history_seeded_user1', true);
-    await history.save(_entry(showId: 'local-only'));
+    await history.save(_entry(showId: ShowId('local-only')));
     fake.rows.clear();
     final vpsHistory = WatchHistory(
       SupabaseService(),
@@ -230,11 +231,11 @@ void main() {
     );
 
     await scoped.save(
-      _entry(showId: 'same', position: const Duration(minutes: 1)),
+      _entry(showId: ShowId('same'), position: const Duration(minutes: 1)),
     );
     activeProfileId = 'kid';
     await scoped.save(
-      _entry(showId: 'same', position: const Duration(minutes: 3)),
+      _entry(showId: ShowId('same'), position: const Duration(minutes: 3)),
     );
 
     expect(scoped.all().single.position, const Duration(minutes: 3));
@@ -268,11 +269,11 @@ void main() {
     () async {
       fake.failUpserts = true;
       await history.save(
-        _entry(showId: 'retry', position: const Duration(minutes: 1)),
+        _entry(showId: ShowId('retry'), position: const Duration(minutes: 1)),
         flush: true,
       );
       await history.save(
-        _entry(showId: 'retry', position: const Duration(minutes: 2)),
+        _entry(showId: ShowId('retry'), position: const Duration(minutes: 2)),
         flush: true,
       );
       final failedAttempts = fake.upsertCalls;
@@ -319,7 +320,7 @@ void main() {
         'mal_id': null,
       });
       fake.failUpserts = true;
-      await history.save(entryAt('shared', 100), flush: true);
+      await history.save(entryAt(ShowId('shared'), 100), flush: true);
       fake.failUpserts = false;
       final failedAttempts = fake.upsertCalls;
 
@@ -337,7 +338,7 @@ void main() {
     // local-only row — a merge pull must KEEP it (the old replace wiped it,
     // which lost un-synced Continue Watching when the cloud was empty).
     final loggedOut = WatchHistory(SupabaseService(), () => null, remote: fake);
-    await loggedOut.save(_entry(showId: 'localOnly'));
+    await loggedOut.save(_entry(showId: ShowId('localOnly')));
     expect(history.all(), hasLength(1)); // same Hive box
 
     fake.rows.add({
@@ -437,8 +438,8 @@ void main() {
     // The exact bug: a device with local-only Continue Watching pulls against an
     // empty cloud (fresh/orphaned account, or a session that went live mid-boot).
     final loggedOut = WatchHistory(SupabaseService(), () => null, remote: fake);
-    await loggedOut.save(_entry(showId: 'a'));
-    await loggedOut.save(_entry(showId: 'b'));
+    await loggedOut.save(_entry(showId: ShowId('a')));
+    await loggedOut.save(_entry(showId: ShowId('b')));
     expect(
       fake.rows.where((r) => r['user_key'] == 'user1'),
       isEmpty,
@@ -457,7 +458,7 @@ void main() {
         () => null,
         remote: fake,
       );
-      await loggedOut.save(entryAt('shared', 100)); // local at t=100
+      await loggedOut.save(entryAt(ShowId('shared'), 100)); // local at t=100
       fake.rows.add({
         'user_key': 'user1', 'source_id': 'src', 'show_id': 'shared',
         'show_title': 'Cloud', 'cover': null, 'cover_headers': null,
@@ -478,8 +479,8 @@ void main() {
 
   test('clearAll() wipes local AND cloud, so a later pull restores nothing '
       '(the "cleared shows came back" bug)', () async {
-    await history.save(_entry(showId: 'a'), flush: true);
-    await history.save(_entry(showId: 'b'), flush: true);
+    await history.save(_entry(showId: ShowId('a')), flush: true);
+    await history.save(_entry(showId: ShowId('b')), flush: true);
     expect(fake.rows.where((r) => r['user_key'] == 'user1'), hasLength(2));
 
     await history.clearAll();
@@ -498,7 +499,7 @@ void main() {
   test(
     'clearLocal() keeps the cloud (logout path) — a pull restores it',
     () async {
-      await history.save(_entry(showId: 'a'), flush: true);
+      await history.save(_entry(showId: ShowId('a')), flush: true);
 
       await history.clearLocal();
       expect(history.all(), isEmpty); // local dropped
@@ -531,8 +532,8 @@ void main() {
     });
     // Local: a STALE copy of "shared" (t=50) + a fresh local-only show.
     final loggedOut = WatchHistory(SupabaseService(), () => null, remote: fake);
-    await loggedOut.save(entryAt('shared', 50));
-    await loggedOut.save(entryAt('localOnly', 999));
+    await loggedOut.save(entryAt(ShowId('shared'), 50));
+    await loggedOut.save(entryAt(ShowId('localOnly'), 999));
 
     final r = await history.pushAllLocalToCloud();
 
@@ -550,8 +551,8 @@ void main() {
       'pull restores it instead of wiping it (the empty-cloud case)', () async {
     // Local has shows; cloud is empty (rows stranded under an old id).
     final loggedOut = WatchHistory(SupabaseService(), () => null, remote: fake);
-    await loggedOut.save(_entry(showId: 'a'));
-    await loggedOut.save(_entry(showId: 'b'));
+    await loggedOut.save(_entry(showId: ShowId('a')));
+    await loggedOut.save(_entry(showId: ShowId('b')));
     expect(fake.rows.where((r) => r['user_key'] == 'user1'), isEmpty);
 
     await history.seedCloudIfNeeded(); // push local -> cloud, once

@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Generates Netflix/CloudStream-style scrub-preview frames.
 ///
@@ -20,7 +21,7 @@ import 'package:hutatsu/core/logging/error_reporting.dart';
 /// "Latest target wins": rapid [request] calls during a drag collapse to the
 /// newest position; only one extraction runs at a time.
 class SeekPreview {
-  final String uri;
+  final ResourceUri uri;
   final Map<String, String>? headers;
 
   /// True for on-device files (use MMR); false for http streams (use

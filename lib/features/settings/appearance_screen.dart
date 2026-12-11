@@ -14,6 +14,7 @@ import '../../core/profiles/viewer_profile.dart';
 import '../../l10n/l10n.dart';
 import '../../core/ui/animation_prefs.dart';
 import '../../core/ui/detail_prefs.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Theme and colour: accent as preview cards (+ a Custom colour picker), the
 /// pure-black AMOLED toggle, the adaptive poster tint, the app font and how
@@ -390,7 +391,7 @@ class _AppearanceScreenState extends State<AppearanceScreen> {
   }) async {
     final profiles = sl<ViewerProfileStore>();
     await profiles.updateTheme(
-      profiles.activeId,
+      ProfileId(profiles.activeId),
       accentColor: accentColor,
       materialYou: materialYou,
       amoled: amoled,

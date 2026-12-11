@@ -6,13 +6,14 @@ import 'package:hutatsu/core/models/media_item.dart';
 import 'package:hutatsu/core/models/provider_info.dart';
 import 'package:hutatsu/core/ui/featured_carousel.dart';
 import 'package:hutatsu/core/ui/route_observer.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
-MediaItem _item(String id) => MediaItem(
-  id: id,
+MediaItem _item(EntityId id) => MediaItem(
+  id: EntityId(id),
   title: 'Show $id',
-  url: 'https://example.test/$id',
+  url: WebUrl('https://example.test/$id'),
   type: ProviderType.anime,
-  sourceId: 'test',
+  sourceId: SourceId('test'),
 );
 
 void main() {
@@ -28,7 +29,7 @@ void main() {
           valueListenable: isHomeActive,
           builder: (context, active, _) => Scaffold(
             body: FeaturedCarousel(
-              items: [_item('first'), _item('second')],
+              items: [_item(EntityId('first')), _item(EntityId('second'))],
               inList: (_) => false,
               onPlay: (_) {},
               onInfo: (_) {},
@@ -79,7 +80,7 @@ void main() {
             homeContext = context;
             return Scaffold(
               body: FeaturedCarousel(
-                items: [_item('first'), _item('second')],
+                items: [_item(EntityId('first')), _item(EntityId('second'))],
                 inList: (_) => false,
                 onPlay: (_) {},
                 onInfo: (_) {},
@@ -132,7 +133,7 @@ void main() {
       MaterialApp(
         home: Scaffold(
           body: FeaturedCarousel(
-            items: [_item('same-first'), _item('old-source-second')],
+            items: [_item(EntityId('same-first')), _item(EntityId('old-source-second'))],
             inList: (_) => false,
             onPlay: (_) {},
             onInfo: (_) {},
@@ -148,7 +149,7 @@ void main() {
       MaterialApp(
         home: Scaffold(
           body: FeaturedCarousel(
-            items: [_item('same-first'), _item('new-source-second')],
+            items: [_item(EntityId('same-first')), _item(EntityId('new-source-second'))],
             inList: (_) => false,
             onPlay: (_) {},
             onInfo: (_) {},
@@ -174,20 +175,20 @@ void main() {
       final first = Completer<Color?>();
       final second = Completer<Color?>();
       final colors = <Color?>[];
-      MediaItem art(String id) => MediaItem(
-        id: id,
+      MediaItem art(EntityId id) => MediaItem(
+        id: EntityId(id),
         title: 'Show $id',
-        cover: 'https://example.test/$id.jpg',
-        url: 'https://example.test/$id',
+        cover: ImageUrl('https://example.test/$id.jpg'),
+        url: WebUrl('https://example.test/$id'),
         type: ProviderType.anime,
-        sourceId: 'test',
+        sourceId: SourceId('test'),
       );
 
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
             body: FeaturedCarousel(
-              items: [art('first'), art('second')],
+              items: [art(EntityId('first')), art(EntityId('second'))],
               inList: (_) => false,
               onPlay: (_) {},
               onInfo: (_) {},

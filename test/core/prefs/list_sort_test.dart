@@ -3,14 +3,15 @@ import 'package:hutatsu/core/models/media_item.dart';
 import 'package:hutatsu/core/models/provider_info.dart';
 import 'package:hutatsu/core/prefs/list_sort.dart';
 import 'package:hutatsu/features/home/cubit/my_list_cubit.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 MyListEntry e(String title, {double? score, DateTime? updated}) => MyListEntry(
       MediaItem(
-        id: title,
+        id: EntityId(title),
         title: title,
-        url: '/$title',
+        url: WebUrl('/$title'),
         type: ProviderType.anime,
-        sourceId: 's',
+        sourceId: SourceId('s'),
       ),
       null,
       score: score,

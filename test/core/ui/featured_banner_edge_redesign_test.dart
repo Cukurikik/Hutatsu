@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/models/media_item.dart';
 import 'package:hutatsu/core/models/provider_info.dart';
 import 'package:hutatsu/core/ui/featured_banner_edge.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Hero Edge for the Home redesign (UI-UX-REF.md §2.5.A): badge row that
 /// only shows the data that exists, dual Watch Now / View Details pills
@@ -13,16 +14,16 @@ import 'package:hutatsu/core/ui/featured_banner_edge.dart';
 /// [WidgetTester.pump] durations, so no test waits on a real clock and
 /// none can hang on the 5 s periodic timer.
 MediaItem _item(
-  String id,
+  EntityId id,
   String title, {
   int? score,
   String? quality,
 }) => MediaItem(
-  id: id,
+  id: EntityId(id),
   title: title,
-  url: 'https://example.test/$id',
+  url: WebUrl('https://example.test/$id'),
   type: ProviderType.anime,
-  sourceId: 'test',
+  sourceId: SourceId('test'),
   score: score,
   quality: quality,
 );
@@ -52,7 +53,7 @@ Future<void> _dispose(WidgetTester tester) async {
 void main() {
   testWidgets('hero badges show only the data that exists', (tester) async {
     await tester.pumpWidget(
-      _banner(items: [_item('1', 'First Show', score: 94, quality: '4K')]),
+      _banner(items: [_item(EntityId('1'), 'First Show', score: 94, quality: '4K')]),
     );
     await tester.pump();
 
@@ -67,7 +68,7 @@ void main() {
     tester,
   ) async {
     await tester.pumpWidget(
-      _banner(items: [_item('1', 'First Show', quality: '4K')]),
+      _banner(items: [_item(EntityId('1'), 'First Show', quality: '4K')]),
     );
     await tester.pump();
 
@@ -81,7 +82,7 @@ void main() {
     tester,
   ) async {
     await tester.pumpWidget(
-      _banner(items: [_item('1', 'First Show', score: 80, quality: 'HD')]),
+      _banner(items: [_item(EntityId('1'), 'First Show', score: 80, quality: 'HD')]),
     );
     await tester.pump();
 
@@ -93,7 +94,7 @@ void main() {
 
   testWidgets('second slide carries its own trending rank', (tester) async {
     await tester.pumpWidget(
-      _banner(items: [_item('1', 'First Show'), _item('2', 'Second Show')]),
+      _banner(items: [_item(EntityId('1'), 'First Show'), _item(EntityId('2'), 'Second Show')]),
     );
     await tester.pump();
     expect(find.text('TRENDING #1'), findsOneWidget);
@@ -112,7 +113,7 @@ void main() {
   testWidgets('Watch Now and View Details share the hero row at 54dp', (
     tester,
   ) async {
-    await tester.pumpWidget(_banner(items: [_item('1', 'First Show')]));
+    await tester.pumpWidget(_banner(items: [_item(EntityId('1'), 'First Show')]));
     await tester.pump();
 
     final watchButton = find.byKey(const ValueKey('edgeBannerWatchButton'));
@@ -134,7 +135,7 @@ void main() {
   });
 
   testWidgets('Watch Now calls onPlay when Home wires it', (tester) async {
-    final item = _item('1', 'First Show');
+    final item = _item(EntityId('1'), 'First Show');
     MediaItem? played;
     MediaItem? opened;
     await tester.pumpWidget(
@@ -156,7 +157,7 @@ void main() {
   testWidgets('Watch Now falls back to onInfo when onPlay is not wired', (
     tester,
   ) async {
-    final item = _item('1', 'First Show');
+    final item = _item(EntityId('1'), 'First Show');
     MediaItem? opened;
     await tester.pumpWidget(
       _banner(items: [item], onInfo: (m) => opened = m),
@@ -170,7 +171,7 @@ void main() {
   });
 
   testWidgets('bookmark hides when no toggle is wired', (tester) async {
-    await tester.pumpWidget(_banner(items: [_item('1', 'First Show')]));
+    await tester.pumpWidget(_banner(items: [_item(EntityId('1'), 'First Show')]));
     await tester.pump();
 
     expect(
@@ -183,7 +184,7 @@ void main() {
   testWidgets('bookmark shows, toggles, and reflects in-list state', (
     tester,
   ) async {
-    final item = _item('1', 'First Show');
+    final item = _item(EntityId('1'), 'First Show');
     final items = [item];
     final toggled = <MediaItem>[];
     Widget banner(bool inList) => _banner(
@@ -208,7 +209,7 @@ void main() {
 
   testWidgets('dots jump to the tapped slide', (tester) async {
     await tester.pumpWidget(
-      _banner(items: [_item('1', 'First Show'), _item('2', 'Second Show')]),
+      _banner(items: [_item(EntityId('1'), 'First Show'), _item(EntityId('2'), 'Second Show')]),
     );
     await tester.pump();
 
@@ -230,7 +231,7 @@ void main() {
   testWidgets(
     'touch pauses auto-advance and it resumes ten seconds after release',
     (tester) async {
-      final items = [_item('1', 'First Show'), _item('2', 'Second Show')];
+      final items = [_item(EntityId('1'), 'First Show'), _item(EntityId('2'), 'Second Show')];
       await tester.pumpWidget(_banner(items: items));
       await tester.pump();
       expect(find.text('First Show'), findsOneWidget);

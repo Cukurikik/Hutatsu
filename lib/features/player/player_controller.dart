@@ -59,6 +59,7 @@ import 'player_lifecycle.dart';
 import 'playback_failover.dart';
 import 'player_engine_fallback.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// The mpv video output (renderer) to create the player with, from the user's
 /// Video renderer setting.
@@ -261,13 +262,13 @@ class PlayerCubit extends Cubit<PlayerState> {
     required this.sourceId,
     required this.episodes,
     required this.resume,
-    required Future<List<VideoSource>> Function(String episodeUrl)
+    required Future<List<VideoSource>> Function(EpisodeUrl episodeUrl)
     resolveSources,
-    Future<List<VideoSource>?> Function(String episodeUrl)?
+    Future<List<VideoSource>?> Function(EpisodeUrl episodeUrl)?
     resolveDownloadedSources,
     this.localOnly = false,
     Future<({List<VideoSource> sources, bool done})> Function(
-      String episodeUrl,
+      EpisodeUrl episodeUrl,
     )?
     pollSources,
     required Dio dio,
@@ -297,15 +298,15 @@ class PlayerCubit extends Cubit<PlayerState> {
        _activeCategory = category ?? 'sub',
        super(const PlayerState());
 
-  final String sourceId;
+  final SourceId sourceId;
   // Mutable: switching Sub/Dub on a provider that separates the two by episode
   // DATA (not a /sub//dub/ URL segment) re-fetches the other category's episode
   // list and swaps it in (see [switchCategory]).
   List<Episode> episodes;
   final ResumeStore resume;
-  final Future<List<VideoSource>> Function(String episodeUrl) _resolveSources;
+  final Future<List<VideoSource>> Function(EpisodeUrl episodeUrl) _resolveSources;
 
-  final Future<List<VideoSource>?> Function(String episodeUrl)?
+  final Future<List<VideoSource>?> Function(EpisodeUrl episodeUrl)?
   _resolveDownloadedSources;
 
   /// True only for the Downloads screen, where a missing local file is an
@@ -320,7 +321,7 @@ class PlayerCubit extends Cubit<PlayerState> {
   /// This picks those up so the Sources sheet ends up complete without the
   /// player having waited for them. `done` reports that no more are coming.
   final Future<({List<VideoSource> sources, bool done})> Function(
-    String episodeUrl,
+    EpisodeUrl episodeUrl,
   )?
   _pollSources;
   final Dio _dio;
@@ -328,20 +329,20 @@ class PlayerCubit extends Cubit<PlayerState> {
   // Optional show-context for writing the Continue Watching history feed.
   final WatchHistory? history;
   final String? showTitle;
-  final String? cover;
+  final ImageUrl? cover;
   final Map<String, String>? coverHeaders;
-  final String? showUrl;
+  final ShowUrl? showUrl;
 
   /// MyAnimeList id for the show (anime), when known. Drives AniList
   /// auto-scrobble: each episode is pushed once it crosses 92%.
-  final int? malId;
+  final MalId? malId;
 
   /// Anime title used to resolve the AniList entry when [malId] is absent (old
   /// provider / AllAnime). Non-null only for anime — gates scrobbling.
   final String? scrobbleTitle;
 
   /// TMDB id (movies/series) for Simkl tracking; [tmdbIsTv] selects namespace.
-  final int? tmdbId;
+  final TmdbId? tmdbId;
   final bool tmdbIsTv;
 
   /// Opened as a look-ahead (or look-back) rather than as the current place:
@@ -351,7 +352,7 @@ class PlayerCubit extends Cubit<PlayerState> {
   final bool peek;
 
   /// IMDb id (movies/series) for Simkl tracking when no TMDB id is exposed.
-  final String? imdbId;
+  final ImdbId? imdbId;
 
   /// Episode indices already scrobbled this session (fire once per episode).
   final Set<int> _scrobbled = {};
@@ -552,7 +553,7 @@ class PlayerCubit extends Cubit<PlayerState> {
 
   /// The one rendition written into the trimmed master — mpv already lists it,
   /// so it must not also appear as an attachable track.
-  String? _keptAudioUri;
+  ResourceUri? _keptAudioUri;
 
   /// Fetches [s]'s master playlist and, when it names 3+ alternate audio
   /// tracks, writes a copy carrying just the wanted one. Returns the local
@@ -571,7 +572,7 @@ class PlayerCubit extends Cubit<PlayerState> {
       );
       final body = resp.data ?? '';
       if (!body.trimLeft().startsWith('#EXTM3U')) return null;
-      final auds = parseHlsAudioRenditions(body, s.url);
+      final auds = parseHlsAudioRenditions(body, MediaUrl(s.url));
       if (auds.length < 3) return null;
       _audioRenditions = auds;
       // Keep the language this title was last watched in, so the common case
@@ -598,7 +599,7 @@ class PlayerCubit extends Cubit<PlayerState> {
         }
       }
       pick ??= auds.firstWhere((a) => a.isDefault, orElse: () => auds.first);
-      final text = buildTrimmedMaster(body, s.url, pick.uri);
+      final text = buildTrimmedMaster(body, MediaUrl(s.url), pick.uri);
       if (text == null) return null;
       _keptAudioUri = pick.uri;
       final dir = await getTemporaryDirectory();
@@ -645,14 +646,14 @@ class PlayerCubit extends Cubit<PlayerState> {
   /// The provider actually playing, not the session id: a Z Mode session's
   /// own id is just 'zm', so read the resolver's winner for the current
   /// episode and fall back to [sourceId] when nothing resolved yet.
-  String get playingSourceId {
+  SourceId get playingSourceId {
     try {
       if (sl.isRegistered<PlaybackResolver>()) {
         final winner = sl<PlaybackResolver>().resolvedSourceId(
-          _episodeUrl(currentEpisode),
+          EpisodeUrl(_episodeUrl(currentEpisode)),
           category: _activeCategory,
         );
-        if (winner != null && winner.isNotEmpty) return winner;
+        if (winner != null && winner.isNotEmpty) return SourceId(winner);
       }
     } catch (_) {}
     return sourceId;
@@ -668,12 +669,12 @@ class PlayerCubit extends Cubit<PlayerState> {
   /// resolving the OTHER category's URL. Only rewrites when the title offers
   /// more than one category AND the URL carries a `/sub/` or `/dub/` segment
   /// (NetMirror etc. have no such segment → unchanged).
-  String _episodeUrl(Episode ep) {
+  EpisodeUrl _episodeUrl(Episode ep) {
     if (availableCategories.length > 1 &&
         RegExp(r'/(sub|dub)/').hasMatch(ep.url)) {
-      return ep.url.replaceFirst(RegExp(r'/(sub|dub)/'), '/$_activeCategory/');
+      return EpisodeUrl(ep.url.replaceFirst(RegExp(r'/(sub|dub)/'), '/$_activeCategory/'));
     }
-    return ep.url;
+    return EpisodeUrl(ep.url);
   }
 
   // ── Sub/Dub (category) switching — the player owns this now (not Detail) ──
@@ -692,7 +693,7 @@ class PlayerCubit extends Cubit<PlayerState> {
   Future<void> switchCategory(String cat) async {
     if (cat == _activeCategory || !availableCategories.contains(cat)) return;
     _activeCategory = cat;
-    await sl<TitlePrefsStore>().setCategory(sourceId, showUrl ?? '', cat);
+    await sl<TitlePrefsStore>().setCategory(sourceId, ShowUrl(showUrl ?? ''), cat);
 
     // Re-resolve the current episode in the new language — like openEpisode but
     // keeping currentIndex and the live position.
@@ -720,19 +721,19 @@ class PlayerCubit extends Cubit<PlayerState> {
       // unchanged; for those, re-fetch the other category's episode list and use
       // the matching episode's data, otherwise dub would just replay the sub.
       var epUrl = _episodeUrl(currentEpisode);
-      if (epUrl == currentEpisode.url && (showUrl?.isNotEmpty ?? false)) {
+      if (epUrl == EpisodeUrl(currentEpisode.url) && (showUrl?.isNotEmpty ?? false)) {
         final catEps = await sl<CatalogueRepository>().episodes(
-          showUrl!,
+          WebUrl(showUrl!),
           sourceId: sourceId,
           category: cat,
         );
         if (gen != _gen) return;
         if (state.currentIndex < catEps.length) {
           episodes = catEps;
-          epUrl = catEps[state.currentIndex].url;
+          epUrl = EpisodeUrl(catEps[state.currentIndex].url);
         }
       }
-      final resolved = await _resolveNoted(epUrl);
+      final resolved = await _resolveNoted(EpisodeUrl(epUrl));
       if (gen != _gen) return;
       emit(state.copyWith(sources: resolved, loadingSources: false));
       _buildQualityMenu(gen);
@@ -756,7 +757,7 @@ class PlayerCubit extends Cubit<PlayerState> {
       _applyDefaultQuality();
       // Same collection after a Sub/Dub switch — it resolves a different
       // episode URL, so its sheet would otherwise be short of servers too.
-      unawaited(_pollForMoreSources(epUrl));
+      unawaited(_pollForMoreSources(EpisodeUrl(epUrl)));
     } catch (e) {
       if (gen != _gen) return;
       emit(
@@ -781,7 +782,7 @@ class PlayerCubit extends Cubit<PlayerState> {
   /// for seconds while `_gen` legitimately advances for unrelated reasons (a
   /// re-open, a quality switch), and keying on that threw away good results.
   /// An episode or Sub/Dub switch changes the URL, which does stop it.
-  Future<void> _pollForMoreSources(String epUrl) async {
+  Future<void> _pollForMoreSources(EpisodeUrl epUrl) async {
     final poll = _pollSources;
     if (poll == null) return;
     // Back off quickly for the usual case, then keep checking CloudStream's
@@ -840,7 +841,7 @@ class PlayerCubit extends Cubit<PlayerState> {
   /// (not `_gen`, which legitimately advances mid-poll on re-opens — same
   /// reason [_pollForMoreSources] keys on the URL), compared via
   /// [_episodeUrl] so a Sub/Dub rewrite still matches the open episode.
-  void mergeArrivedStreams(String episodeUrl, List<VideoSource> streams) {
+  void mergeArrivedStreams(EpisodeUrl episodeUrl, List<VideoSource> streams) {
     if (isClosed || episodes.isEmpty) return;
     if (state.currentIndex >= episodes.length) return;
     if (_episodeUrl(currentEpisode) != episodeUrl) return;
@@ -999,7 +1000,7 @@ class PlayerCubit extends Cubit<PlayerState> {
     await sl<PlaybackPrefs>().setVideoShaderStyle(style);
     final p = player.platform;
     if (p is NativePlayer) await _applyShader(p);
-    _toast('Anime4K Enhancement: ${ShaderPresets.styleById(style).label}');
+    _toast('Anime4K Enhancement: ${ShaderPresets.styleById(EntityId(style)).label}');
   }
 
   /// Change the Anime4K GPU tier (mid/high) live and re-apply the current style.
@@ -1063,7 +1064,7 @@ class PlayerCubit extends Cubit<PlayerState> {
   }
 
   /// Reset all colour values to neutral (0).
-  Future<void> resetColor() => applyColorPreset(ColorProfiles.byId('natural'));
+  Future<void> resetColor() => applyColorPreset(ColorProfiles.byId(EntityId('natural')));
 
   // Extract-once guard (static: shared across player instances this session).
   static bool _subFontsExtracted = false;
@@ -1230,7 +1231,7 @@ class PlayerCubit extends Cubit<PlayerState> {
               sl.isRegistered<StremioProvider>()) {
             unawaited(
               sl<StremioProvider>().prefetchVideoSources(
-                nextUrl,
+                WebUrl(nextUrl),
                 allowTorrent: true,
               ),
             );
@@ -1243,13 +1244,13 @@ class PlayerCubit extends Cubit<PlayerState> {
             // playing from it. Fire-and-forget; a failure just means the next
             // Play does the work itself, exactly as it did before.
             sl<CatalogueRepository>()
-                .sources(nextUrl, sourceId: sourceId, fast: true)
+                .sources(EpisodeUrl(nextUrl), sourceId: sourceId, fast: true)
                 .catchError((_) => <VideoSource>[]);
           } else {
-            sl<SourceRepository>().prefetch(nextUrl, sourceId: sourceId);
+            sl<SourceRepository>().prefetch(EpisodeUrl(nextUrl), sourceId: sourceId);
             if (sl<PlaybackPrefs>().cacheNextEpisodeEarly &&
                 !sl<AppMode>().isTv) {
-              unawaited(_warmNextLink(nextUrl));
+              unawaited(_warmNextLink(WebUrl(nextUrl)));
             }
           }
         }
@@ -1438,7 +1439,7 @@ class PlayerCubit extends Cubit<PlayerState> {
 
   // ── Scrub-preview source (Netflix-style thumbnails) ───────────────────────
   /// The media URL a second, hidden player opens to generate scrub previews.
-  String? get previewUri => state.active?.url;
+  ResourceUri? get previewUri => ResourceUri.fromNullable(state.active?.url);
 
   /// HTTP headers needed to fetch [previewUri] (auth/referer for some mirrors).
   Map<String, String>? get previewHeaders => state.active?.headers;
@@ -1497,7 +1498,7 @@ class PlayerCubit extends Cubit<PlayerState> {
   String? audioDetail(AudioTrack t) {
     final parts = <String>[
       ?_channelLabel(
-        t.channelscount ?? _channelCount(t.channels) ?? _renditionCount(t.id),
+        t.channelscount ?? _channelCount(t.channels) ?? _renditionCount(EntityId(t.id)),
       ),
       ?t.codec?.toUpperCase(),
     ];
@@ -1506,9 +1507,9 @@ class PlayerCubit extends Cubit<PlayerState> {
 
   /// The channel count the master playlist declared for [id], for a rendition
   /// mpv has not opened and so knows nothing about.
-  int? _renditionCount(String id) {
+  int? _renditionCount(EntityId id) {
     for (final r in _audioRenditions) {
-      if (r.uri == id) return _channelCount(r.channels);
+      if (r.uri == ResourceUri(id)) return _channelCount(r.channels);
     }
     return null;
   }
@@ -1640,7 +1641,7 @@ class PlayerCubit extends Cubit<PlayerState> {
   ///
   /// A key with no bar in it is one of the old language-only ones, and still
   /// reads correctly — see [_wantedAudio].
-  static String audioPrefKey(String? language, String? title, String id) {
+  static String audioPrefKey(String? language, String? title, EntityId id) {
     final lang = language?.trim() ?? '';
     final name = title?.trim() ?? '';
     return (lang.isEmpty && name.isEmpty) ? id : '$lang|$name';
@@ -1660,7 +1661,7 @@ class PlayerCubit extends Cubit<PlayerState> {
     final generation = _gen;
     _audioApplied = true;
     final url = showUrl;
-    final pref = audioPrefKey(t.language, t.title, t.id);
+    final pref = audioPrefKey(t.language, t.title, EntityId(t.id));
     if (url != null && url.isNotEmpty && pref.isNotEmpty) {
       try {
         await sl<TitlePrefsStore>().setAudioTrack(sourceId, url, pref);
@@ -1711,7 +1712,7 @@ class PlayerCubit extends Cubit<PlayerState> {
   Future<void> _applyManualSubtitle(
     Future<void> Function() apply, {
     String? preference,
-    String? trackId,
+    TrackId? trackId,
   }) async {
     final generation = _gen;
     final revision = ++_subtitleChoiceRevision;
@@ -1729,7 +1730,7 @@ class PlayerCubit extends Cubit<PlayerState> {
         }
       }
       if (!current()) return;
-      if (trackId != null) _wantedSubId = trackId;
+      if (trackId != null) _wantedSubId = SubtitleTrackId(trackId);
       await apply();
       if (current()) _subApplied = true;
     } finally {
@@ -1742,13 +1743,13 @@ class PlayerCubit extends Cubit<PlayerState> {
     preference:
         (languageOfSource(t.language ?? '') ?? languageOfSource(t.title ?? ''))
             ?.iso1,
-    trackId: t.id,
+    trackId: TrackId(t.id),
   );
 
   Future<void> subtitlesOff() => _applyManualSubtitle(
     () => player.setSubtitleTrack(SubtitleTrack.no()),
     preference: 'off',
-    trackId: 'no',
+    trackId: TrackId('no'),
   );
 
   /// Per-title subtitle memory. Peek/incognito never persist.
@@ -1825,8 +1826,8 @@ class PlayerCubit extends Cubit<PlayerState> {
   List<Subtitle> get softSubs => state.active?.subtitles ?? const [];
 
   /// Load one of the source's soft-subs by URL.
-  bool isSoftSubtitleSelected(Subtitle subtitle, String selectedId) =>
-      selectedId == subtitle.url || selectedId == _localSubCache[subtitle.url];
+  bool isSoftSubtitleSelected(Subtitle subtitle, EntityId selectedId) =>
+      selectedId == EntityId(subtitle.url) || selectedId == _localSubCache[subtitle.url];
 
   Future<void> setSoftSub(Subtitle s) => _applyManualSubtitle(
     () => _setRemoteSub(s.url, title: s.label ?? s.lang, language: s.lang),
@@ -1837,7 +1838,7 @@ class PlayerCubit extends Cubit<PlayerState> {
   /// Load an external subtitle file from disk (picked via file_picker).
   Future<void> setSubtitleFromFile(String path) => _applyManualSubtitle(
     () => player.setSubtitleTrack(SubtitleTrack.uri(path)),
-    trackId: path,
+    trackId: TrackId(path),
   );
 
   /// url → local temp path for a downloaded soft-sub, so re-applying the same
@@ -1866,7 +1867,7 @@ class PlayerCubit extends Cubit<PlayerState> {
   /// sub-preference watcher matches the applied track's id and can't stomp it —
   /// the same pitfall the translate path handles.
   Future<void> _setRemoteSub(
-    String url, {
+    WebUrl url, {
     String? title,
     String? language,
   }) async {
@@ -1880,7 +1881,7 @@ class PlayerCubit extends Cubit<PlayerState> {
       await player.setSubtitleTrack(
         SubtitleTrack.uri(url, title: title, language: language),
       );
-      if (isCurrent()) _wantedSubId = url;
+      if (isCurrent()) _wantedSubId = SubtitleTrackId(url);
     }
 
     try {
@@ -1913,7 +1914,7 @@ class PlayerCubit extends Cubit<PlayerState> {
       await player.setSubtitleTrack(
         SubtitleTrack.uri(local, title: title, language: language),
       );
-      if (isCurrent()) _wantedSubId = local;
+      if (isCurrent()) _wantedSubId = SubtitleTrackId(local);
     } catch (_) {
       // A request can complete after close() disposed the native player. Do
       // not turn that cancellation into a second, late native call.
@@ -1930,7 +1931,7 @@ class PlayerCubit extends Cubit<PlayerState> {
 
   /// Subtitle file extension from a URL (default .srt), so the temp file keeps
   /// .ass/.vtt/.ssa and mpv selects the matching subtitle demuxer.
-  String _subExt(String url) {
+  String _subExt(WebUrl url) {
     final path = Uri.tryParse(url)?.path.toLowerCase() ?? '';
     for (final e in const ['.ass', '.ssa', '.vtt', '.srt', '.sub']) {
       if (path.endsWith(e)) return e;
@@ -1944,7 +1945,7 @@ class PlayerCubit extends Cubit<PlayerState> {
     final id = _wantedSubId;
     if (id == null || id == 'no') return false;
     if (id.contains('/translated_')) return false; // already a translation
-    return softSubs.any((s) => s.url == id) || File(id).existsSync();
+    return softSubs.any((s) => s.url == WebUrl(id)) || File(id).existsSync();
   }
 
   /// Translate a subtitle to [targetIso] (ISO-639-1) and load the result as a
@@ -1961,7 +1962,7 @@ class PlayerCubit extends Cubit<PlayerState> {
         // The active soft-sub, else the first available one.
         Subtitle? target;
         for (final s in softSubs) {
-          if (s.url == id) {
+          if (s.url == WebUrl.fromNullable(id)) {
             target = s;
             break;
           }
@@ -1971,7 +1972,7 @@ class PlayerCubit extends Cubit<PlayerState> {
           _toast('No external subtitle to translate');
           return;
         }
-        if (target.url != id) await setSoftSub(target); // select it first
+        if (target.url != WebUrl.fromNullable(id)) await setSoftSub(target); // select it first
         final resp = await _dio.get<String>(
           target.url,
           options: Options(
@@ -2016,7 +2017,7 @@ class PlayerCubit extends Cubit<PlayerState> {
       await player.setSubtitleTrack(
         SubtitleTrack.uri(out.path, title: 'Translated', language: targetIso),
       );
-      _wantedSubId = out.path;
+      _wantedSubId = SubtitleTrackId(out.path);
       _subApplied = true;
       _toast('Subtitles translated');
     } catch (_) {
@@ -2027,7 +2028,7 @@ class PlayerCubit extends Cubit<PlayerState> {
   bool _subApplied = false; // remembered-subtitle restored for this episode
   bool _autoSubDlTried =
       false; // keyless auto-download fired at most once/episode
-  String? _wantedSubId; // id/url of the subtitle we intend to keep selected
+  SubtitleTrackId? _wantedSubId; // id/url of the subtitle we intend to keep selected
   bool _subReadyReapplied =
       false; // re-asserted the sub pref once at STATE_READY
   bool _autoTranslateTried = false; // auto-translate fired at most once/episode
@@ -2085,7 +2086,7 @@ class PlayerCubit extends Cubit<PlayerState> {
     // 'off' → subtitles off on every video.
     if (prefRaw == 'off') {
       player.setSubtitleTrack(SubtitleTrack.no());
-      _wantedSubId = 'no';
+      _wantedSubId = SubtitleTrackId('no');
       _subApplied = true;
       return;
     }
@@ -2119,7 +2120,7 @@ class PlayerCubit extends Cubit<PlayerState> {
       if (matchesSourceLang(tLang, prefLang) ||
           matchesSourceLang(tTitle, prefLang)) {
         player.setSubtitleTrack(t);
-        _wantedSubId = t.id;
+        _wantedSubId = SubtitleTrackId(t.id);
         _subApplied = true;
         return;
       }
@@ -2270,8 +2271,8 @@ class PlayerCubit extends Cubit<PlayerState> {
     );
     if (resetSourceCooldowns &&
         sl.isRegistered<PlaybackResolver>() &&
-        (showUrl != null && ZmodeIds.isZ(showUrl!))) {
-      sl<PlaybackResolver>().invalidateWinner(_episodeUrl(currentEpisode));
+        (showUrl != null && ZmodeIds.isZ(WebUrl(showUrl!)))) {
+      sl<PlaybackResolver>().invalidateWinner(EpisodeUrl(_episodeUrl(currentEpisode)));
     }
     try {
       if (sourceOverride != null) {
@@ -2281,11 +2282,11 @@ class PlayerCubit extends Cubit<PlayerState> {
         return;
       }
       final epUrl = _episodeUrl(currentEpisode);
-      final downloaded = await _resolveDownloadedSources?.call(epUrl);
+      final downloaded = await _resolveDownloadedSources?.call(EpisodeUrl(epUrl));
       if (gen != _gen || isClosed) return;
       final hasLocalSource = downloaded != null && downloaded.isNotEmpty;
       final useProgressive = shouldUseProgressivePlayback(
-        progressiveAvailable: _useProgressive(epUrl),
+        progressiveAvailable: _useProgressive(EpisodeUrl(epUrl)),
         hasLocalSource: hasLocalSource,
       );
       if (hasLocalSource) {
@@ -2298,9 +2299,9 @@ class PlayerCubit extends Cubit<PlayerState> {
           ),
         );
       } else if (useProgressive) {
-        await _openProgressive(epUrl, gen);
+        await _openProgressive(EpisodeUrl(epUrl), gen);
       } else {
-        final resolved = await _resolveNoted(epUrl);
+        final resolved = await _resolveNoted(EpisodeUrl(epUrl));
         if (gen != _gen) return; // superseded by a newer open
         await _openResolved(resolved, gen);
       }
@@ -2372,8 +2373,8 @@ class PlayerCubit extends Cubit<PlayerState> {
   /// behind them. Anything else (single-source sessions, tests without DI)
   /// keeps the one-shot [_resolveNoted] path exactly as before —
   /// [PlaybackResolver.resolveProgressive] only answers metadata urls.
-  bool _useProgressive(String epUrl) =>
-      sl.isRegistered<PlaybackResolver>() && ZmodeIds.isZ(epUrl);
+  bool _useProgressive(EpisodeUrl epUrl) =>
+      sl.isRegistered<PlaybackResolver>() && ZmodeIds.isZ(WebUrl(epUrl));
 
   /// Drops the progressive subscription, if any. Late sweep events have no
   /// listener afterwards, so nothing can merge into a departed episode. (The
@@ -2391,7 +2392,7 @@ class PlayerCubit extends Cubit<PlayerState> {
   /// one-shot resolve does; later events merge into the Sources sheet via
   /// [mergeArrivedStreams] without touching the playing stream. The
   /// pre-existing poll path still runs after open, untouched.
-  Future<void> _openProgressive(String epUrl, int gen) async {
+  Future<void> _openProgressive(EpisodeUrl epUrl, int gen) async {
     await _cancelProgressive();
     final it = StreamIterator(
       sl<PlaybackResolver>().resolveProgressive(
@@ -2448,13 +2449,13 @@ class PlayerCubit extends Cubit<PlayerState> {
         initial: resolved,
         preferredQuality: _preferredQuality(),
         preferredKind: preferredKind,
-        poll: () => poll(_episodeUrl(currentEpisode)),
+        poll: () => poll(EpisodeUrl(_episodeUrl(currentEpisode))),
         isStillCurrent: () => gen == _gen && !isClosed,
       );
       if (gen != _gen || isClosed) return false;
     }
     final blocked = engineFallback?.blockedUrls(
-      currentEpisode.url,
+      EpisodeUrl(currentEpisode.url),
       _activeCategory,
     );
     if (blocked != null && blocked.isNotEmpty) {
@@ -2510,7 +2511,7 @@ class PlayerCubit extends Cubit<PlayerState> {
     // return, so the Sources sheet ends up complete. Started here rather than
     // alongside the open above so it can't compete with the stream starting.
     if (!_openedLocalFile) {
-      unawaited(_pollForMoreSources(_episodeUrl(currentEpisode)));
+      unawaited(_pollForMoreSources(EpisodeUrl(_episodeUrl(currentEpisode))));
     }
     if (roomRole == RoomRole.host) {
       onLocalPlayback?.call('episode', Duration.zero);
@@ -2637,7 +2638,7 @@ class PlayerCubit extends Cubit<PlayerState> {
     if (url == null) return null;
     if (sourceId == stremioSourceId) {
       return sl<TitlePrefsStore>().preferredStremioLink(
-        currentEpisode.url,
+        EpisodeUrl(currentEpisode.url),
         sources,
         showUrl: url,
       );
@@ -2736,7 +2737,7 @@ class PlayerCubit extends Cubit<PlayerState> {
         'container=${candidate.container.name} sniff=${entry.sniff}',
       );
       final vs = await fetchHlsVariants(
-        candidate.url,
+        MediaUrl(candidate.url),
         candidate.headers,
         _dio,
         sniff: entry.sniff,
@@ -2818,7 +2819,7 @@ class PlayerCubit extends Cubit<PlayerState> {
   // that label. Choosing between mirrors is what the Sources sheet is for.
 
   // Active torrent stream (Phase 1: one at a time). Null for normal playback.
-  String? _activeTorrentId;
+  TorrentId? _activeTorrentId;
   StreamSubscription<TorrentProgress>? _torrentSub;
 
   /// Streams a torrent [s] into a local http url, driving [PlayerState.torrentPhase]
@@ -2845,14 +2846,14 @@ class PlayerCubit extends Cubit<PlayerState> {
     _torrentSub = subscription;
     try {
       final t = await sl<TorrentService>().startStream(
-        s.url,
+        ResourceUri(s.url),
         allowMobileData: sl<TorrentPrefs>().allowMobileData,
         fileIndex: s.torrentFileIndex,
       );
       await subscription.cancel();
       if (identical(_torrentSub, subscription)) _torrentSub = null;
       if (g != _gen || isClosed) return null;
-      _activeTorrentId = t.id;
+      _activeTorrentId = TorrentId(t.id);
       emit(state.copyWith(torrentPhase: () => null));
       // A local progressive stream — treat as a plain file (mp4 tuning, no
       // headers); keep the original quality/label/subs.
@@ -2892,7 +2893,7 @@ class PlayerCubit extends Cubit<PlayerState> {
     _activeTorrentId = null;
     _torrentSub = null;
     final stopping = id != null || subscription != null
-        ? sl<TorrentService>().stop(id ?? '')
+        ? sl<TorrentService>().stop(EntityId(id ?? ''))
         : Future<void>.value();
     try {
       await Future.wait<void>([
@@ -2926,7 +2927,7 @@ class PlayerCubit extends Cubit<PlayerState> {
         final store = sl<TitlePrefsStore>();
         final episodeUrl = currentEpisode.url;
         final show = showUrl;
-        unawaited(store.rememberStremioLink(episodeUrl, s).catchError((_) {}));
+        unawaited(store.rememberStremioLink(EpisodeUrl(episodeUrl), s).catchError((_) {}));
         if (show != null && show.isNotEmpty) {
           unawaited(
             store
@@ -3011,7 +3012,7 @@ class PlayerCubit extends Cubit<PlayerState> {
     final autoResume =
         sl<PlaybackPrefs>().autoResume && roomRole == RoomRole.none;
     final mark = autoResume
-        ? resume.get(sourceId, _showKey, currentEpisode.id)
+        ? resume.get(sourceId, ShowId(_showKey), EpisodeId(currentEpisode.id))
         : null;
     var resumeAt = (mark != null && !mark.finished)
         ? mark.position
@@ -3362,7 +3363,7 @@ class PlayerCubit extends Cubit<PlayerState> {
       return;
     }
     _tried.addAll(
-      engineFallback?.blockedUrls(currentEpisode.url, _activeCategory) ?? {},
+      engineFallback?.blockedUrls(EpisodeUrl(currentEpisode.url), _activeCategory) ?? {},
     );
     // close() bumps _gen precisely so continuations like this one bail instead
     // of firing into a disposed player. This was the one that never checked:
@@ -3380,7 +3381,7 @@ class PlayerCubit extends Cubit<PlayerState> {
         : pickPlaybackFallback(
             failed: failed,
             sources: availableSources,
-            triedUrls: _tried,
+            triedUrls: (_tried).map(WebUrl.new).toSet(),
             preferredQuality: _preferredQuality(),
           );
     // Providers may emit their first playable URL before sibling mirrors have
@@ -3391,7 +3392,7 @@ class PlayerCubit extends Cubit<PlayerState> {
       final episodeUrl = _episodeUrl(currentEpisode);
       availableSources = await collectLatePlaybackMirrors(
         initial: availableSources,
-        poll: () => poll(episodeUrl),
+        poll: () => poll(EpisodeUrl(episodeUrl)),
         isStillCurrent: () => gen == _gen && !isClosed,
       );
       if (gen != _gen || isClosed) {
@@ -3404,7 +3405,7 @@ class PlayerCubit extends Cubit<PlayerState> {
       next = pickPlaybackFallback(
         failed: failed,
         sources: availableSources,
-        triedUrls: _tried,
+        triedUrls: (_tried).map(WebUrl.new).toSet(),
         preferredQuality: _preferredQuality(),
       );
     }
@@ -3464,7 +3465,7 @@ class PlayerCubit extends Cubit<PlayerState> {
     }
     final url = showUrl;
     if (url == null ||
-        !ZmodeIds.isZ(url) ||
+        !ZmodeIds.isZ(WebUrl(url)) ||
         !sl.isRegistered<PlaybackResolver>()) {
       return false;
     }
@@ -3474,7 +3475,7 @@ class PlayerCubit extends Cubit<PlayerState> {
     // looked ignored. The resolver already refuses to substitute for a pin
     // during its sweep; this is the same rule for the dead-link path, which
     // is where it actually bit.
-    final canonical = ZmodeIds.parseShow(url);
+    final canonical = ZmodeIds.parseShow(WebUrl(url));
     if (canonical != null && sl.isRegistered<SourceMatcher>()) {
       final pinned = sl<SourceMatcher>().pinnedSource(canonical);
       if (pinned != null) {
@@ -3498,16 +3499,16 @@ class PlayerCubit extends Cubit<PlayerState> {
     // 'zm', and excluding that matches no candidate at all, so the next sweep
     // cheerfully returns the same dead source. Read before marking: marking
     // drops the winner this reads.
-    final winner = resolver.resolvedSourceId(epUrl, category: _activeCategory);
+    final winner = resolver.resolvedSourceId(EpisodeUrl(epUrl), category: _activeCategory);
     if (winner == null) return false;
     // Failover re-resolves and emits a fresh list: a progressive subscription
     // still feeding the old sweep would merge its dead links straight back.
     await _cancelProgressive();
     _sourceHops++;
-    resolver.markSourceUnplayable(epUrl, winner, category: _activeCategory);
+    resolver.markSourceUnplayable(EpisodeUrl(epUrl), SourceId(winner), category: _activeCategory);
     _toast('That one didn\'t cut. Trying another source.');
     try {
-      final resolved = await _resolveNoted(epUrl);
+      final resolved = await _resolveNoted(EpisodeUrl(epUrl));
       if (gen != _gen) return true; // superseded; leaving is not a dead end
       final fresh = resolved.where((s) => !_tried.contains(s.url)).toList();
       if (fresh.isEmpty) return false;
@@ -3539,7 +3540,7 @@ class PlayerCubit extends Cubit<PlayerState> {
   ///
   /// Advisory only. It feeds the health screen; it never affects search order,
   /// never skips a source, and never removes anything.
-  Future<List<VideoSource>> _resolveNoted(String epUrl) async {
+  Future<List<VideoSource>> _resolveNoted(EpisodeUrl epUrl) async {
     final sw = Stopwatch()..start();
     try {
       final out =
@@ -3573,13 +3574,13 @@ class PlayerCubit extends Cubit<PlayerState> {
     // Z-Mode resolves across many sources behind one pseudo id, so an outcome
     // there says nothing about any particular source — attributing it would
     // convict whichever source happened to be asked last.
-    if (url == null || url.isEmpty || ZmodeIds.isZ(url)) return;
+    if (url == null || url.isEmpty || ZmodeIds.isZ(WebUrl(url))) return;
     if (!sl.isRegistered<SourceHealthStore>()) return;
     // Keyed by TITLE: retrying one broken title must count once, not once per
     // attempt. Fire-and-forget — playback must never wait on bookkeeping.
     unawaited(
       sl<SourceHealthStore>()
-          .recordPlayback(sourceId, url, ok: ok)
+          .recordPlayback(EntityId(sourceId), url, ok: ok)
           .catchError((_) {}),
     );
   }
@@ -3590,10 +3591,10 @@ class PlayerCubit extends Cubit<PlayerState> {
   String _deadEndMessage() {
     final url = showUrl;
     final sources =
-        url != null && ZmodeIds.isZ(url) && sl.isRegistered<PlaybackResolver>()
+        url != null && ZmodeIds.isZ(WebUrl(url)) && sl.isRegistered<PlaybackResolver>()
         // The source playing now is not in the excluded set yet.
         ? sl<PlaybackResolver>().unplayableCount(
-                _episodeUrl(currentEpisode),
+                EpisodeUrl(_episodeUrl(currentEpisode)),
                 category: _activeCategory,
               ) +
               1
@@ -3647,7 +3648,7 @@ class PlayerCubit extends Cubit<PlayerState> {
       return;
     }
     _tried.addAll(
-      engineFallback?.blockedUrls(currentEpisode.url, _activeCategory) ?? {},
+      engineFallback?.blockedUrls(EpisodeUrl(currentEpisode.url), _activeCategory) ?? {},
     );
     final dead = state.active;
     if (dead != null) _tried.add(dead.url);
@@ -3668,7 +3669,7 @@ class PlayerCubit extends Cubit<PlayerState> {
       // dead/expired, so drop it so the user's "retry" re-scrapes fresh links
       // instead of replaying the same dead cache.
       sl<SourceRepository>().invalidateSources(
-        _episodeUrl(currentEpisode),
+        EpisodeUrl(_episodeUrl(currentEpisode)),
         sourceId: sourceId,
       );
       // A source whose every mirror stalls is as unplayable as one whose links
@@ -3722,8 +3723,8 @@ class PlayerCubit extends Cubit<PlayerState> {
       await player.seek(Duration.zero);
       await resume.save(
         sourceId,
-        _showKey,
-        currentEpisode.id,
+        ShowId(_showKey),
+        EpisodeId(currentEpisode.id),
         Duration.zero,
         _lastDur,
       );
@@ -3823,10 +3824,10 @@ class PlayerCubit extends Cubit<PlayerState> {
   /// request to the link Play will pick (same picker) so the server and DNS
   /// are warm when it opens. Plain sources only; Stremio and Z Mode keep their
   /// own path. Never changes what plays and never throws.
-  Future<void> _warmNextLink(String nextUrl) async {
+  Future<void> _warmNextLink(WebUrl nextUrl) async {
     try {
       final sources = await sl<SourceRepository>().sources(
-        nextUrl,
+        EpisodeUrl(nextUrl),
         sourceId: sourceId,
         fast: true,
       );
@@ -4195,8 +4196,8 @@ class PlayerCubit extends Cubit<PlayerState> {
     // ResumeMark.finished is false at duration 0, so resume still seeks back.
     await resume.save(
       sourceId,
-      _showKey,
-      currentEpisode.id,
+      ShowId(_showKey),
+      EpisodeId(currentEpisode.id),
       _lastPos,
       _lastDur,
     );
@@ -4206,16 +4207,16 @@ class PlayerCubit extends Cubit<PlayerState> {
       await h.save(
         HistoryEntry(
           sourceId: sourceId,
-          showId: showUrl ?? sourceId,
-          showTitle: title,
+          showId: SourceId(showUrl ?? sourceId),
+          showTitle: SourceId(title),
           cover: cover,
           coverHeaders: coverHeaders,
           thumbnail: currentEpisode.thumbnail,
-          showUrl: showUrl ?? '',
-          category: _activeCategory,
-          episodeId: currentEpisode.id,
+          showUrl: SourceId(showUrl ?? ''),
+          category: SourceId(_activeCategory),
+          episodeId: SourceId(currentEpisode.id),
           episodeNumber: currentEpisode.number,
-          episodeUrl: currentEpisode.url,
+          episodeUrl: SourceId(currentEpisode.url),
           position: _lastPos,
           duration: _lastDur,
           updatedAt: DateTime.now().millisecondsSinceEpoch,
@@ -4335,15 +4336,15 @@ class PlayerCubit extends Cubit<PlayerState> {
         // Friend tapping "Open in Zangetsu" lands on this exact title (or the
         // install page without the app). Same anime/movie call as episode
         // enrichment so the link's type hint matches.
-        openUrl: ShareLink.watchUrl(
+        openUrl: WebUrl.fromNullable(ShareLink.watchUrl(
           sourceId: sourceId,
-          url: showUrl,
+          url: WebUrl.fromNullable(showUrl),
           title: discordTitle,
           type: (scrobbleTitle != null || malId != null)
               ? ProviderType.anime
               : ProviderType.movie,
           cover: cover,
-        ),
+        )),
       ),
     );
   }

@@ -2,6 +2,7 @@ import 'package:hive/hive.dart';
 import 'package:hutatsu/core/hive/safe_box.dart';
 
 import '../tracker/tracker.dart' show MediaKind, mediaKindFromName;
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Local persistence for the AniList integration: the implicit-grant access
 /// token + the signed-in viewer, the auto-sync preference, the MAL→AniList id
@@ -27,9 +28,9 @@ class AniListStore {
     return exp == 0 || DateTime.now().millisecondsSinceEpoch < exp;
   }
 
-  int? get viewerId => _box.get('viewerId') as int?;
+  EntityNumericId? get viewerId => EntityNumericId.fromNullable(_box.get('viewerId') as int?);
   String? get viewerName => _box.get('viewerName') as String?;
-  String? get viewerAvatar => _box.get('viewerAvatar') as String?;
+  ImageUrl? get viewerAvatar => ImageUrl.fromNullable(_box.get('viewerAvatar') as String?);
 
   Future<void> saveSession({
     required String token,
@@ -40,9 +41,9 @@ class AniListStore {
   }
 
   Future<void> saveViewer({
-    required int id,
+    required EntityNumericId id,
     required String name,
-    String? avatar,
+    ImageUrl? avatar,
   }) async {
     await _box.put('viewerId', id);
     await _box.put('viewerName', name);
@@ -107,15 +108,15 @@ class AniListStore {
   String _epsMapKey(MediaKind kind) =>
       kind == MediaKind.manga ? 'mediaEps_manga' : 'mediaEps';
 
-  int? cachedMediaId(int malId, [MediaKind kind = MediaKind.anime]) {
+  MediaId? cachedMediaId(MalId malId, [MediaKind kind = MediaKind.anime]) {
     final m = _box.get(_malMapKey(kind)) as Map?;
     final v = m?['$malId'];
-    return v is int ? v : null;
+    return MediaId.fromNullable(v is int ? v : null);
   }
 
   Future<void> cacheMediaId(
-    int malId,
-    int mediaId, [
+    MalId malId,
+    MediaId mediaId, [
     MediaKind kind = MediaKind.anime,
   ]) async {
     final key = _malMapKey(kind);
@@ -133,7 +134,7 @@ class AniListStore {
 
   Future<void> cacheMediaIdByTitle(
     String key,
-    int mediaId, [
+    MediaId mediaId, [
     MediaKind kind = MediaKind.anime,
   ]) async {
     final boxKey = _titleMapKey(kind);
@@ -143,14 +144,14 @@ class AniListStore {
   }
 
   // ── Total episodes/chapters per AniList media id (to decide COMPLETED) ─────
-  int? cachedEpisodes(int mediaId, [MediaKind kind = MediaKind.anime]) {
+  int? cachedEpisodes(MediaId mediaId, [MediaKind kind = MediaKind.anime]) {
     final m = _box.get(_epsMapKey(kind)) as Map?;
     final v = m?['$mediaId'];
     return v is int ? v : null;
   }
 
   Future<void> cacheEpisodes(
-    int mediaId,
+    MediaId mediaId,
     int episodes, [
     MediaKind kind = MediaKind.anime,
   ]) async {
@@ -161,13 +162,13 @@ class AniListStore {
   }
 
   // ── Scrobble high-water mark (never push progress backwards / twice) ───────
-  int scrobbledProgress(int mediaId) {
+  int scrobbledProgress(MediaId mediaId) {
     final m = _box.get('scrobbled') as Map?;
     final v = m?['$mediaId'];
     return v is int ? v : 0;
   }
 
-  Future<void> setScrobbledProgress(int mediaId, int progress) async {
+  Future<void> setScrobbledProgress(MediaId mediaId, int progress) async {
     final m = Map<String, dynamic>.from((_box.get('scrobbled') as Map?) ?? {});
     m['$mediaId'] = progress;
     await _box.put('scrobbled', m);
@@ -193,7 +194,7 @@ class AniListStore {
   // anime, matching what it always implicitly meant. [novel] is folded in
   // the same way, suffix-only, so a pre-novel row's key is untouched.
   static String _pendingKey(
-    int? malId,
+    MalId? malId,
     String? title,
     MediaKind kind, [
     bool novel = false,
@@ -209,7 +210,7 @@ class AniListStore {
   /// Add or update a queued scrobble (keyed by malId/title/kind/novel —
   /// newest ep wins).
   Future<void> queueScrobble({
-    int? malId,
+    MalId? malId,
     String? title,
     required int episode,
     MediaKind kind = MediaKind.anime,
@@ -220,7 +221,7 @@ class AniListStore {
     final i = list.indexWhere(
       (e) =>
           _pendingKey(
-            e['malId'] as int?,
+            MalId.fromNullable(e['malId'] as int?),
             e['title'] as String?,
             _rowKind(e),
             _rowNovel(e),
@@ -244,7 +245,7 @@ class AniListStore {
   }
 
   Future<void> removePending({
-    int? malId,
+    MalId? malId,
     String? title,
     MediaKind kind = MediaKind.anime,
     bool novel = false,
@@ -254,7 +255,7 @@ class AniListStore {
       ..removeWhere(
         (e) =>
             _pendingKey(
-              e['malId'] as int?,
+              MalId.fromNullable(e['malId'] as int?),
               e['title'] as String?,
               _rowKind(e),
               _rowNovel(e),

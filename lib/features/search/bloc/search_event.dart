@@ -1,6 +1,7 @@
 import 'package:equatable/equatable.dart';
 
 import 'search_state.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 abstract class SearchEvent extends Equatable {
   const SearchEvent();
@@ -64,7 +65,7 @@ class SearchScopeChanged extends SearchEvent {
 /// Switches the active source-filter chip ([kAllSources] or a sourceId).
 class SearchSourceFilterChanged extends SearchEvent {
   const SearchSourceFilterChanged(this.sourceId);
-  final String sourceId;
+  final SourceId sourceId;
 
   @override
   List<Object?> get props => [sourceId];
@@ -125,7 +126,7 @@ class SearchStarted extends SearchEvent {
 /// filter selection for [sourceId], then re-runs just that source's search.
 class SearchSourceFiltersApplied extends SearchEvent {
   const SearchSourceFiltersApplied(this.sourceId, this.selectionJson);
-  final String sourceId;
+  final SourceId sourceId;
   final String selectionJson;
 
   @override
@@ -157,7 +158,7 @@ class SearchModeChanged extends SearchEvent {
 class SearchRetryRequested extends SearchEvent {
   const SearchRetryRequested([this.sourceId]);
 
-  final String? sourceId;
+  final SourceId? sourceId;
 
   @override
   List<Object?> get props => [sourceId];
@@ -169,7 +170,7 @@ class SearchPinnedSourceChanged extends SearchEvent {
   const SearchPinnedSourceChanged(this.sourceId);
 
   /// Installed source to search from now on.
-  final String sourceId;
+  final SourceId sourceId;
 
   @override
   List<Object?> get props => [sourceId];

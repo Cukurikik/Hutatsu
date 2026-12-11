@@ -9,18 +9,19 @@ import 'package:hutatsu/core/playback/source_health_store.dart';
 import 'package:hutatsu/core/repository/source_repository.dart';
 import 'package:hutatsu/core/tv/tv_focusable.dart';
 import 'package:hutatsu/features/sources/source_health_screen.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 class _Repository implements SourceRepository {
   @override
-  List<({String id, String name})> get loadedSources => [
-    for (var i = 0; i < 30; i++) (id: 'source-$i', name: 'Source $i'),
+  List<({EntityId id, String name})> get loadedSources => [
+    for (var i = 0; i < 30; i++) (id: EntityId('source-$i'), name: 'Source $i'),
   ];
 
   @override
   Future<({List<MediaItem> items, SourceOutcome outcome})> searchStatus(
     String query, {
     String category = 'sub',
-    String? sourceId,
+    SourceId? sourceId,
     String? filtersJson,
     bool cache = false,
     int page = 1,
@@ -32,7 +33,7 @@ class _Repository implements SourceRepository {
 
 class _SearchPrefs implements SearchSourcePrefs {
   @override
-  bool isIncluded(String id) => true;
+  bool isIncluded(EntityId id) => true;
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);

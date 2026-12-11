@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/theme/app_colors.dart';
 import 'next_up_helpers.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// The Up Next pill for the mpv player: thumbnail, "UP NEXT · 6s", the next
 /// episode's name, a play-now button, a dismiss button and a shrinking line.
@@ -28,7 +29,7 @@ class NextUpPill extends StatelessWidget {
   /// Builds "UP NEXT · {seconds}s" for the seconds left.
   final String Function(int seconds) header;
   final String title;
-  final String thumbUrl;
+  final ImageUrl thumbUrl;
   final Map<String, String>? thumbHeaders;
   final VoidCallback onPlay;
   final VoidCallback onDismiss;

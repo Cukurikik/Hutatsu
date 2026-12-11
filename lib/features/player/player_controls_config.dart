@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// The set of player bottom-bar controls the user can arrange.
 ///
@@ -11,7 +12,7 @@ class PlayerControl {
 
   /// Stable key written to prefs — never rename one of these, it's what a
   /// user's saved layout refers to.
-  final String id;
+  final EntityId id;
   final String label;
   final IconData icon;
 
@@ -28,22 +29,22 @@ class PlayerControl {
 /// bar. Losing the way out of the player, or the route to the screen that
 /// arranges all this, isn't something to leave one tap away behind a toggle.
 const List<PlayerControl> kPlayerControls = [
-  PlayerControl('speed', 'Speed', Icons.speed_rounded),
-  PlayerControl('tracks', 'Audio & subs', Icons.subtitles_rounded),
-  PlayerControl('quality', 'Quality', Icons.high_quality_rounded),
-  PlayerControl('sources', 'Sources', Icons.layers_rounded),
-  PlayerControl('more', 'More', Icons.more_vert_rounded, pinned: true),
-  PlayerControl('episodes', 'Episodes', Icons.video_library_outlined),
-  PlayerControl('fit', 'Aspect ratio', Icons.fit_screen_rounded),
-  PlayerControl('rotate', 'Portrait', Icons.screen_rotation_rounded),
-  PlayerControl('cast', 'Cast', Icons.cast),
-  PlayerControl('info', 'Playback stats', Icons.info_outline_rounded),
-  PlayerControl('decoder', 'Decoder', Icons.memory_rounded),
-  PlayerControl('enhance', 'Anime4K', Icons.auto_awesome_rounded),
-  PlayerControl('colour', 'Colour', Icons.palette_outlined),
-  PlayerControl('snapshot', 'Snapshot', Icons.photo_camera_rounded),
-  PlayerControl('sleep', 'Sleep timer', Icons.bedtime_outlined),
-  PlayerControl('pip', 'Picture-in-picture', Icons.picture_in_picture_alt_rounded),
+  PlayerControl(EntityId('speed'), 'Speed', Icons.speed_rounded),
+  PlayerControl(EntityId('tracks'), 'Audio & subs', Icons.subtitles_rounded),
+  PlayerControl(EntityId('quality'), 'Quality', Icons.high_quality_rounded),
+  PlayerControl(EntityId('sources'), 'Sources', Icons.layers_rounded),
+  PlayerControl(EntityId('more'), 'More', Icons.more_vert_rounded, pinned: true),
+  PlayerControl(EntityId('episodes'), 'Episodes', Icons.video_library_outlined),
+  PlayerControl(EntityId('fit'), 'Aspect ratio', Icons.fit_screen_rounded),
+  PlayerControl(EntityId('rotate'), 'Portrait', Icons.screen_rotation_rounded),
+  PlayerControl(EntityId('cast'), 'Cast', Icons.cast),
+  PlayerControl(EntityId('info'), 'Playback stats', Icons.info_outline_rounded),
+  PlayerControl(EntityId('decoder'), 'Decoder', Icons.memory_rounded),
+  PlayerControl(EntityId('enhance'), 'Anime4K', Icons.auto_awesome_rounded),
+  PlayerControl(EntityId('colour'), 'Colour', Icons.palette_outlined),
+  PlayerControl(EntityId('snapshot'), 'Snapshot', Icons.photo_camera_rounded),
+  PlayerControl(EntityId('sleep'), 'Sleep timer', Icons.bedtime_outlined),
+  PlayerControl(EntityId('pip'), 'Picture-in-picture', Icons.picture_in_picture_alt_rounded),
 ];
 
 /// Where a control can be put.
@@ -58,7 +59,7 @@ extension ControlSlotLabel on ControlSlot {
   };
 }
 
-PlayerControl? controlById(String id) {
+PlayerControl? controlById(EntityId id) {
   for (final c in kPlayerControls) {
     if (c.id == id) return c;
   }
@@ -123,7 +124,7 @@ class PlayerControlsConfig {
     ControlSlot.hidden => hidden,
   };
 
-  ControlSlot slotOf(String id) {
+  ControlSlot slotOf(EntityId id) {
     if (top.contains(id)) return ControlSlot.top;
     if (left.contains(id)) return ControlSlot.left;
     if (right.contains(id)) return ControlSlot.right;
@@ -136,13 +137,13 @@ class PlayerControlsConfig {
   /// bad save can't leave someone with no route to what they put away.
   PlayerControlsConfig sanitised() {
     final seen = <String>{};
-    List<String> clean(List<String> ids) => [
+    List<String> clean(List<EntityId> ids) => [
       for (final id in ids)
         if (controlById(id) != null && seen.add(id)) id,
     ];
-    final t = clean(top);
-    final l = clean(left);
-    final r = clean(right);
+    final t = clean((top).map(EntityId.new).toList());
+    final l = clean((left).map(EntityId.new).toList());
+    final r = clean((right).map(EntityId.new).toList());
     // An over-full top bar (an older save, or one written by a build with a
     // higher cap) drops its extras rather than squeezing the title to nothing.
     // They fall to Hidden, which is recoverable — ⋮ More reaches everything.

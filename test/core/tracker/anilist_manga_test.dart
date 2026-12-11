@@ -4,6 +4,7 @@ import 'package:hutatsu/core/anilist/anilist_service.dart';
 import 'package:hutatsu/core/models/provider_info.dart';
 import 'package:hutatsu/core/models/watch_status.dart';
 import 'package:hutatsu/core/tracker/tracker.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 // Golden strings: the EXACT query text anilist_api.dart sends for anime, so a
 // change to any of them fails loudly — MediaKind.manga must not perturb the
@@ -63,7 +64,7 @@ Map<String, dynamic> _collection(List<Map<String, dynamic>> lists) => {
 
 Map<String, dynamic> _entry({
   required String status,
-  required int idMal,
+  required MalId idMal,
   required String romaji,
   String? english,
   String? format,
@@ -219,7 +220,7 @@ void main() {
         'entries': [
           _entry(
             status: 'CURRENT',
-            idMal: 21,
+            idMal: MalId(21),
             romaji: 'One Piece',
             english: 'One Piece',
             progress: 1084,
@@ -232,7 +233,7 @@ void main() {
         'entries': [
           _entry(
             status: 'PLANNING',
-            idMal: 5114,
+            idMal: MalId(5114),
             romaji: 'Hagane no Renkinjutsushi: Fullmetal Alchemist',
             english: 'Fullmetal Alchemist: Brotherhood',
             progress: 0,
@@ -272,12 +273,12 @@ void main() {
             'entries': [
               _entry(
                 status: 'CURRENT',
-                idMal: 21,
+                idMal: MalId(21),
                 romaji: 'One Piece',
                 total: 1122,
                 nextEpisode: 1123,
               ),
-              _entry(status: 'CURRENT', idMal: 20, romaji: 'Naruto'),
+              _entry(status: 'CURRENT', idMal: MalId(20), romaji: 'Naruto'),
             ],
           },
         ]),
@@ -300,7 +301,7 @@ void main() {
             'entries': [
               _entry(
                 status: 'CURRENT',
-                idMal: 1,
+                idMal: MalId(1),
                 romaji: 'Cowboy Bebop',
                 format: 'NOVEL',
               ),
@@ -318,8 +319,8 @@ void main() {
           {
             'status': 'CURRENT',
             'entries': [
-              _entry(status: 'NOT_A_STATUS', idMal: 21, romaji: 'One Piece'),
-              _entry(status: 'REPEATING', idMal: 20, romaji: 'Naruto'),
+              _entry(status: 'NOT_A_STATUS', idMal: MalId(21), romaji: 'One Piece'),
+              _entry(status: 'REPEATING', idMal: MalId(20), romaji: 'Naruto'),
             ],
           },
         ]),
@@ -338,11 +339,11 @@ void main() {
             'entries': [
               _entry(
                 status: 'PLANNING',
-                idMal: 184072,
+                idMal: MalId(184072),
                 romaji: 'Yuru Camp Season 4',
                 mediaStatus: 'NOT_YET_RELEASED',
               ),
-              _entry(status: 'CURRENT', idMal: 21, romaji: 'One Piece'),
+              _entry(status: 'CURRENT', idMal: MalId(21), romaji: 'One Piece'),
             ],
           },
         ]),
@@ -366,7 +367,7 @@ void main() {
         'entries': [
           _entry(
             status: 'CURRENT',
-            idMal: 13,
+            idMal: MalId(13),
             romaji: 'One Piece',
             english: 'One Piece',
             format: 'MANGA',
@@ -375,7 +376,7 @@ void main() {
           ),
           _entry(
             status: 'CURRENT',
-            idMal: 9115,
+            idMal: MalId(9115),
             romaji: 'Mushoku Tensei',
             english: 'Mushoku Tensei: Jobless Reincarnation',
             format: 'NOVEL',
@@ -389,7 +390,7 @@ void main() {
         'entries': [
           _entry(
             status: 'COMPLETED',
-            idMal: 21,
+            idMal: MalId(21),
             romaji: 'Death Note',
             format: 'ONE_SHOT',
             progress: 108,
@@ -473,7 +474,7 @@ void main() {
           {
             'status': 'CURRENT',
             'entries': [
-              _entry(status: 'CURRENT', idMal: 21, romaji: 'One Piece'),
+              _entry(status: 'CURRENT', idMal: MalId(21), romaji: 'One Piece'),
             ],
           },
         ]),

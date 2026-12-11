@@ -26,6 +26,7 @@ import 'cubit/detail_cubit.dart';
 import 'cubit/source_select_cubit.dart';
 import 'cubit/wrong_title_cubit.dart';
 import 'package:hutatsu/core/routing/app_routes.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// "Source: AllAnime ▾  Wrong title?" under a metadata title. Tapping the
 /// source name opens a picker of installed sources for this title's kind
@@ -44,7 +45,7 @@ class MatchLine extends StatefulWidget {
   final ZCanonical canonical;
   final String title;
   final String? altTitle;
-  final int? malId;
+  final MalId? malId;
   final List<String> metadataAliases;
 
   @override
@@ -89,13 +90,13 @@ class _MatchLineState extends State<MatchLine> {
   /// title: the app's ACTIVE source is deliberately not changed.
   void _pickSource(SourceSelectState state) {
     SourceSwitcher(
-      currentId: state.selectedId ?? '',
+      currentId: EntityId(state.selectedId ?? ''),
       onChanged: (_) {},
       onInstallSources: () => Navigator.of(context).pushNamed<void>(AppRoutes.hutatsuSources, arguments: HutatsuSourcesRouteArgs(openToRepos: true)),
     ).showPicker(
       context,
       trailingBuilder: (id) => SourcePickerRowActions(
-        sourceId: id,
+        sourceId: SourceId(id),
         onCloudflareSolved: (_) async {
           if (!mounted) return;
           await _cubit.load();
@@ -119,8 +120,8 @@ class _MatchLineState extends State<MatchLine> {
     );
   }
 
-  Widget _rowActions(BuildContext _, String id) => SourcePickerRowActions(
-    sourceId: id,
+  Widget _rowActions(BuildContext _, EntityId id) => SourcePickerRowActions(
+    sourceId: SourceId(id),
     onCloudflareSolved: (_) async {
       if (!mounted) return;
       await _cubit.load();
@@ -128,7 +129,7 @@ class _MatchLineState extends State<MatchLine> {
     },
   );
 
-  Future<void> _fix(String sourceId) async {
+  Future<void> _fix(SourceId sourceId) async {
     final before = sl<SourceMatcher>().sourceForTitle(widget.canonical);
     final picked = await showWrongTitleSheet(
       context,
@@ -435,13 +436,13 @@ class _MatchLineState extends State<MatchLine> {
           // (source_switcher.dart) rather than an l10n key, so the two
           // always read the same.
           final autoHint = state.auto && selectedId != null
-              ? sl<SourceRepository>().taggedName(selectedId)
+              ? sl<SourceRepository>().taggedName(SourceId(selectedId))
               : null;
           final semanticLabel = state.auto
               ? (autoHint == null ? 'Auto Resolve' : 'Auto Resolve ($autoHint)')
               : selectedId == null
               ? l10n.checkedTopSources
-              : sl<SourceRepository>().taggedName(selectedId);
+              : sl<SourceRepository>().taggedName(SourceId(selectedId));
           // Sized and filled like _DownloadButton directly above, so Play,
           // Download and Source read as one stack. The row body opens the
           // picker; the trailing icons act on the SELECTED source and are
@@ -452,7 +453,7 @@ class _MatchLineState extends State<MatchLine> {
               ? 'Auto Resolve'
               : selectedId == null
               ? l10n.checkedTopSources
-              : sl<SourceRepository>().taggedName(selectedId);
+              : sl<SourceRepository>().taggedName(SourceId(selectedId));
           final labelRow = Row(
             children: [
               // Glyph so the pill reads as "this picks your source" on
@@ -614,7 +615,7 @@ class _MatchLineState extends State<MatchLine> {
                           const SizedBox(width: 10),
                           _tvGlassPill(
                             key: const ValueKey('tv-match-wrong-title'),
-                            onTap: () => _fix(selectedId),
+                            onTap: () => _fix(SourceId(selectedId)),
                             semanticLabel: l10n.wrongTitle,
                             content: (_, _, t) => [
                               Text(
@@ -634,7 +635,7 @@ class _MatchLineState extends State<MatchLine> {
                         ] else
                           _tappable(
                             key: const ValueKey('tv-match-wrong-title'),
-                            onTap: () => _fix(selectedId),
+                            onTap: () => _fix(SourceId(selectedId)),
                             semanticLabel: l10n.wrongTitle,
                             borderRadius: 14,
                             child: Padding(
@@ -668,9 +669,9 @@ Future<SourceMatch?> showWrongTitleSheet(
   BuildContext context, {
   required ZCanonical canonical,
   required String title,
-  required String sourceId,
+  required SourceId sourceId,
   List<String> metadataAliases = const [],
-  int? malId,
+  MalId? malId,
 }) {
   return showModalBottomSheet<SourceMatch>(
     context: context,
@@ -699,9 +700,9 @@ class _WrongTitleBody extends StatelessWidget {
   });
   final ZCanonical canonical;
   final String initialQuery;
-  final String sourceId;
+  final SourceId sourceId;
   final List<String> metadataAliases;
-  final int? malId;
+  final MalId? malId;
 
   @override
   Widget build(BuildContext context) {
@@ -743,12 +744,12 @@ class _WrongTitleViewState extends State<_WrongTitleView> {
   /// poster the user already chose is marked instead of offered again as if
   /// it were new. Read per build rather than held: picking a result rebuilds
   /// this sheet, and the store is the only thing that knows.
-  String? _currentUrl(String sourceId) => sl<MatchStore>()
+  WebUrl? _currentUrl(SourceId sourceId) => WebUrl.fromNullable(sl<MatchStore>()
       .get(context.read<WrongTitleCubit>().canonical, sourceId)
-      ?.showUrl;
+      ?.showUrl);
 
   void _openSourcePicker(WrongTitleCubit cubit) => SourceSwitcher(
-    currentId: cubit.sourceId,
+    currentId: EntityId(cubit.sourceId),
     onChanged: (_) {},
     onInstallSources: () => Navigator.of(context).pushNamed<void>(AppRoutes.hutatsuSources, arguments: HutatsuSourcesRouteArgs(openToRepos: true)),
   ).showPicker(context, onPick: (id) => cubit.setSource(id));
@@ -894,7 +895,7 @@ class _WrongTitleViewState extends State<_WrongTitleView> {
                     child: _Results(
                       state: state,
                       cellWidth: cellWidth,
-                      currentUrl: currentUrl,
+                      currentUrl: WebUrl.fromNullable(currentUrl),
                       onPick: (r) async {
                         final m = await cubit.choose(r);
                         if (context.mounted) Navigator.of(context).pop(m);
@@ -917,7 +918,7 @@ class _WrongTitleViewState extends State<_WrongTitleView> {
 /// it, and changing it re-runs the query.
 class _SourcePill extends StatelessWidget {
   const _SourcePill({required this.sourceId, required this.onTap});
-  final String sourceId;
+  final SourceId sourceId;
   final VoidCallback onTap;
 
   @override
@@ -1004,7 +1005,7 @@ class _Results extends StatelessWidget {
 
   final WrongTitleState state;
   final double cellWidth;
-  final String? currentUrl;
+  final WebUrl? currentUrl;
   final ValueChanged<MediaItem> onPick;
   final VoidCallback onChangeSource;
 

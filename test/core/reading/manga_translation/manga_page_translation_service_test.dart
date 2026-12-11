@@ -8,6 +8,7 @@ import 'package:hutatsu/core/reading/manga_translation/manga_page_translation_mo
 import 'package:hutatsu/core/reading/manga_translation/manga_page_translation_service.dart';
 import 'package:hutatsu/core/reading/manga_translation/manga_translation_credential_store.dart';
 import 'package:hutatsu/core/reading/manga_translation/manga_translation_platform.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 void main() {
   group('MangaPageTranslationService', () {
@@ -28,7 +29,7 @@ void main() {
 
       expect(platform.recognizeCalls, isEmpty);
       final result = await service.translatePage(
-        pageUrl: 'https://example.test/page-1.jpg',
+        pageUrl: PageUrl('https://example.test/page-1.jpg'),
         filePath: '/local/page-1.jpg',
         sourceLanguage: 'ja',
         targetLanguage: 'en',
@@ -63,7 +64,7 @@ void main() {
         );
 
         final result = await service.translatePage(
-          pageUrl: 'https://example.test/page-1.jpg',
+          pageUrl: PageUrl('https://example.test/page-1.jpg'),
           filePath: '/local/page-1.jpg',
           sourceLanguage: 'ja',
           targetLanguage: 'en',
@@ -99,7 +100,7 @@ void main() {
         );
 
         Future<MangaPageTranslationResult?> request() => service.translatePage(
-          pageUrl: 'https://example.test/page.jpg',
+          pageUrl: PageUrl('https://example.test/page.jpg'),
           filePath: '/local/page.jpg',
           sourceLanguage: 'ja',
           targetLanguage: 'en',
@@ -140,7 +141,7 @@ void main() {
           );
 
           final result = await service.translatePage(
-            pageUrl: 'https://example.test/empty.jpg',
+            pageUrl: PageUrl('https://example.test/empty.jpg'),
             filePath: '/local/empty.jpg',
             sourceLanguage: 'ja',
             targetLanguage: 'en',
@@ -169,7 +170,7 @@ void main() {
 
       await expectLater(
         service.translatePage(
-          pageUrl: 'https://example.test/page-1.jpg',
+          pageUrl: PageUrl('https://example.test/page-1.jpg'),
           filePath: '/local/page-1.jpg',
           sourceLanguage: 'ja',
           targetLanguage: 'en',
@@ -190,13 +191,13 @@ void main() {
       );
 
       Future<void> translate({
-        String pageUrl = 'https://example.test/page.jpg',
+        PageUrl pageUrl = const PageUrl('https://example.test/page.jpg'),
         String sourceLanguage = 'ja',
         String targetLanguage = 'en',
         MangaTranslationEngine engine = MangaTranslationEngine.online,
       }) async {
         await service.translatePage(
-          pageUrl: pageUrl,
+          pageUrl: PageUrl(pageUrl),
           filePath: '/local/page.jpg',
           sourceLanguage: sourceLanguage,
           targetLanguage: targetLanguage,
@@ -208,7 +209,7 @@ void main() {
       await translate();
       expect(platform.recognizeCalls, hasLength(1));
 
-      await translate(pageUrl: 'https://example.test/other.jpg');
+      await translate(pageUrl: PageUrl('https://example.test/other.jpg'));
       await translate(sourceLanguage: 'ko');
       await translate(targetLanguage: 'fr');
       await translate(engine: MangaTranslationEngine.offline);
@@ -265,7 +266,7 @@ void main() {
       Future<MangaPageTranslationResult?> request(
         MangaOnlineTranslationProvider provider,
       ) => service.translatePage(
-        pageUrl: 'https://example.test/same-page.jpg',
+        pageUrl: PageUrl('https://example.test/same-page.jpg'),
         filePath: '/local/same-page.jpg',
         sourceLanguage: 'ja',
         targetLanguage: 'en',
@@ -304,7 +305,7 @@ void main() {
 
       Future<void> translate(int page) async {
         await service.translatePage(
-          pageUrl: 'https://example.test/page-$page.jpg',
+          pageUrl: PageUrl('https://example.test/page-$page.jpg'),
           filePath: '/local/page-$page.jpg',
           sourceLanguage: 'ja',
           targetLanguage: 'en',
@@ -349,7 +350,7 @@ void main() {
         );
 
         Future<MangaPageTranslationResult?> request() => service.translatePage(
-          pageUrl: 'https://example.test/page.jpg',
+          pageUrl: PageUrl('https://example.test/page.jpg'),
           filePath: '/local/page.jpg',
           sourceLanguage: 'ja',
           targetLanguage: 'en',

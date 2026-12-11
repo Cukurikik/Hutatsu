@@ -13,6 +13,7 @@ import 'package:hutatsu/core/provider/provider_manager.dart';
 import 'package:hutatsu/core/repository/source_repository.dart';
 import 'package:hutatsu/core/state/active_source_cubit.dart';
 import 'package:hutatsu/core/ui/source_switcher.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Task 6's isolation net: proves a `lnr:` novel source is wired end-to-end
 /// (type resolution, mode filtering, `SourceRepository` registration) WITHOUT
@@ -21,13 +22,13 @@ import 'package:hutatsu/core/ui/source_switcher.dart';
 /// an in-memory Hive box, same shape as `test/core/lnreader/lnreader_manager_test.dart`.
 
 const _metaA = LnReaderPluginMeta(
-  id: 'plugin-a',
+  id: EntityId('plugin-a'),
   name: 'Plugin A',
   site: 'https://a.test/',
   lang: 'en',
   version: '1.0.0',
-  url: 'https://cdn.test/a.js',
-  iconUrl: 'https://cdn.test/a.png',
+  url: WebUrl('https://cdn.test/a.js'),
+  iconUrl: ImageUrl('https://cdn.test/a.png'),
 );
 
 String _pluginJs() => '''
@@ -73,7 +74,7 @@ void main() {
   });
 
   test('sourceTypeOf types an lnr: id as ProviderType.novel', () {
-    expect(sourceTypeOf('lnr:plugin-a'), ProviderType.novel);
+    expect(sourceTypeOf(EntityId('lnr:plugin-a')), ProviderType.novel);
   });
 
   test(
@@ -81,9 +82,9 @@ void main() {
     'anime and manga mode — the isolation proof',
     () {
       final srcs = {
-        'lnr:plugin-a': sourceTypeOf('lnr:plugin-a'),
-        'ani:1': sourceTypeOf('ani:1'),
-        'mihon:7': sourceTypeOf('mihon:7'),
+        'lnr:plugin-a': sourceTypeOf(EntityId('lnr:plugin-a')),
+        'ani:1': sourceTypeOf(EntityId('ani:1')),
+        'mihon:7': sourceTypeOf(EntityId('mihon:7')),
       };
 
       final novel = filterSourcesForMode(srcs, ContentMode.novel, (t) => t);
@@ -120,10 +121,10 @@ void main() {
         repo.loadedSources.firstWhere((s) => s.id == 'lnr:plugin-a').name,
         'Plugin A',
       );
-      expect(repo.displayName('lnr:plugin-a'), 'Plugin A');
-      expect(repo.hasSource('lnr:plugin-a'), isTrue);
-      expect(repo.hasSource('lnr:nope'), isFalse);
-      expect(repo.baseUrlFor('lnr:plugin-a'), 'https://a.test/');
+      expect(repo.displayName(SourceId('lnr:plugin-a')), 'Plugin A');
+      expect(repo.hasSource(SourceId('lnr:plugin-a')), isTrue);
+      expect(repo.hasSource(SourceId('lnr:nope')), isFalse);
+      expect(repo.baseUrlFor(SourceId('lnr:plugin-a')), 'https://a.test/');
     },
   );
 
@@ -135,7 +136,7 @@ void main() {
       activeSource: ActiveSourceCubit(),
       prefs: PlaybackPrefs(),
     );
-    expect(repo.hasSource('lnr:plugin-a'), isFalse);
+    expect(repo.hasSource(SourceId('lnr:plugin-a')), isFalse);
     expect(repo.loadedSources.map((s) => s.id), isNot(contains('lnr:plugin-a')));
   });
 
@@ -158,9 +159,9 @@ void main() {
         prefs: PlaybackPrefs(),
       );
       expect(lnrManager.installedSources.single.id, 'lnr:plugin-a');
-      expect(lnrManager.get('lnr:plugin-a'), isNotNull);
+      expect(lnrManager.get(SourceId('lnr:plugin-a')), isNotNull);
       expect(repo.loadedSources.map((s) => s.id), contains('lnr:plugin-a'));
-      expect(repo.hasSource('lnr:plugin-a'), isTrue);
+      expect(repo.hasSource(SourceId('lnr:plugin-a')), isTrue);
 
       expect(lnrManager.runtimeBuilt, isFalse);
     },

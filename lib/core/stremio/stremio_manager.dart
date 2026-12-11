@@ -13,6 +13,7 @@ import 'package:zangetsu_source_bridge/stremio.dart';
 import '../hive/safe_box.dart';
 import 'stremio_link_session.dart';
 import 'stremio_ref.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 part 'stremio_configuration.dart';
 
@@ -75,10 +76,10 @@ class StremioInstallation {
     this.configurable = false,
   });
 
-  final String id;
+  final EntityId id;
   final String name;
   final String version;
-  final String manifestId;
+  final ManifestId manifestId;
   final List<String> types;
   final List<String> idPrefixes;
   final List<StremioResourceDescriptor> resources;
@@ -88,10 +89,10 @@ class StremioInstallation {
   final int createdAt;
   final String urlDigest;
   final String? description;
-  final String? logo;
+  final ImageUrl? logo;
   final int? position;
   final List<String> hiddenCatalogs;
-  final String? configurationUrl;
+  final ApiUrl? configurationUrl;
   final bool configurable;
 
   StremioInstallation copyWith({
@@ -120,7 +121,7 @@ class StremioInstallation {
     configurable: configurable,
   );
 
-  bool isCatalogVisible(String type, String catalogId) =>
+  bool isCatalogVisible(String type, CatalogId catalogId) =>
       !hiddenCatalogs.contains(jsonEncode([type, catalogId]));
 
   bool supports(String resource) => resources.any((r) => r.name == resource);
@@ -132,7 +133,7 @@ class StremioInstallation {
     return null;
   }
 
-  bool accepts(String type, String itemId, {String resourceName = 'stream'}) {
+  bool accepts(String type, ItemId itemId, {String resourceName = 'stream'}) {
     if (types.isNotEmpty && !types.contains(type)) return false;
     final specific = resource(resourceName);
     if (specific == null) return true;
@@ -185,10 +186,10 @@ class StremioInstallation {
 
   static StremioInstallation fromJson(Map<String, dynamic> json) {
     return StremioInstallation(
-      id: json['id'] as String,
+      id: EntityId(json['id'] as String),
       name: json['name'] as String,
       version: json['version'] as String,
-      manifestId: json['manifestId'] as String,
+      manifestId: ManifestId(json['manifestId'] as String),
       types: (json['types'] as List?)?.cast<String>() ?? const [],
       idPrefixes: (json['idPrefixes'] as List?)?.cast<String>() ?? const [],
       resources: ((json['resources'] as List?) ?? const [])
@@ -228,12 +229,12 @@ class StremioInstallation {
       createdAt: (json['createdAt'] as num?)?.toInt() ?? 0,
       urlDigest: json['urlDigest'] as String? ?? '',
       description: json['description'] as String?,
-      logo: json['logo'] as String?,
+      logo: ImageUrl.fromNullable(json['logo'] as String?),
       position: (json['position'] as num?)?.toInt(),
       hiddenCatalogs:
           (json['hiddenCatalogs'] as List?)?.whereType<String>().toList() ??
           const [],
-      configurationUrl: json['configurationUrl'] as String?,
+      configurationUrl: ApiUrl.fromNullable(json['configurationUrl'] as String?),
       configurable: json['configurable'] == true,
     );
   }
@@ -339,7 +340,7 @@ class StremioManager extends ChangeNotifier {
 
   /// The addons [profileId] (default: the active one) has, with that profile's
   /// own on/off switch applied.
-  List<StremioInstallation> _installationsFor(String? profileId) {
+  List<StremioInstallation> _installationsFor(ProfileId? profileId) {
     final p = profiles;
     if (p != null && !_listeningToProfiles) {
       _listeningToProfiles = true;
@@ -366,11 +367,11 @@ class StremioManager extends ChangeNotifier {
   List<StremioInstallation> get enabled =>
       installations.where((i) => i.enabled).toList(growable: false);
 
-  StremioInstallation? byId(String id) => _installations[_aliases[id] ?? id];
+  StremioInstallation? byId(EntityId id) => _installations[_aliases[id] ?? id];
 
   bool canOpen(StremioRef ref, {int? revision}) {
-    if (isVerifiedStremioId(ref.itemId)) return true;
-    final origin = byId(ref.installationId);
+    if (isVerifiedStremioId(EntityId(ref.itemId))) return true;
+    final origin = byId(EntityId(ref.installationId));
     return origin != null &&
         origin.enabled &&
         (revision == null || origin.revision == revision);
@@ -430,7 +431,7 @@ class StremioManager extends ChangeNotifier {
     ];
     final item =
         _fromManifest(
-          id: defaultMetadataId,
+          id: EntityId(defaultMetadataId),
           manifest: StremioManifest(
             id: 'com.linvo.cinemeta',
             name: 'Cinemeta',
@@ -480,10 +481,10 @@ class StremioManager extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<StremioInstallation> install(String rawUrl) =>
+  Future<StremioInstallation> install(WebUrl rawUrl) =>
       _write(() => _install(rawUrl));
 
-  Future<StremioInstallation> _install(String rawUrl) async {
+  Future<StremioInstallation> _install(WebUrl rawUrl) async {
     _requireOwnList();
     await init();
     final base = _normalize(rawUrl);
@@ -507,7 +508,7 @@ class StremioManager extends ChangeNotifier {
     final manifest = await _client.manifest(base);
     final id = 'stremio_${_clock().microsecondsSinceEpoch}_${_sequence++}';
     final installation = _fromManifest(
-      id: id,
+      id: EntityId(id),
       manifest: manifest,
       digest: digest,
       createdAt: _clock().millisecondsSinceEpoch,
@@ -515,12 +516,12 @@ class StremioManager extends ChangeNotifier {
       enabled: true,
     );
 
-    await _writeSecret(id, base);
+    await _writeSecret(EntityId(id), base);
     try {
       final box = await _box;
       await box.put(id, installation.toJson());
     } catch (_) {
-      await _deleteSecret(id);
+      await _deleteSecret(EntityId(id));
       rethrow;
     }
     _installations[id] = installation;
@@ -538,10 +539,10 @@ class StremioManager extends ChangeNotifier {
 
   /// Replaces the configured URL of an existing installation while keeping its
   /// stable local id.
-  Future<StremioInstallation> configure(String id, String rawUrl) =>
+  Future<StremioInstallation> configure(EntityId id, WebUrl rawUrl) =>
       _write(() => _configure(id, rawUrl));
 
-  Future<StremioInstallation> _configure(String id, String rawUrl) async {
+  Future<StremioInstallation> _configure(EntityId id, WebUrl rawUrl) async {
     await init();
     final current = _require(id);
     id = current.id;
@@ -592,12 +593,12 @@ class StremioManager extends ChangeNotifier {
     return orderedUpdate;
   }
 
-  Future<void> move(String id, int direction) =>
+  Future<void> move(EntityId id, int direction) =>
       _write(() => _move(id, direction));
 
-  Future<void> _move(String id, int direction) async {
+  Future<void> _move(EntityId id, int direction) async {
     await init();
-    id = _aliases[id] ?? id;
+    id = EntityId(_aliases[id] ?? id);
     final ordered = installations.toList();
     final index = ordered.indexWhere((item) => item.id == id);
     final target = index + direction;
@@ -620,16 +621,16 @@ class StremioManager extends ChangeNotifier {
   }
 
   Future<void> setCatalogVisible(
-    String id,
+    EntityId id,
     String type,
-    String catalogId,
+    CatalogId catalogId,
     bool visible,
   ) => _write(() => _setCatalogVisible(id, type, catalogId, visible));
 
   Future<void> _setCatalogVisible(
-    String id,
+    EntityId id,
     String type,
-    String catalogId,
+    CatalogId catalogId,
     bool visible,
   ) async {
     await init();
@@ -653,10 +654,10 @@ class StremioManager extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> setEnabled(String id, bool enabled) =>
+  Future<void> setEnabled(EntityId id, bool enabled) =>
       _write(() => _setEnabled(id, enabled));
 
-  Future<void> _setEnabled(String id, bool enabled) async {
+  Future<void> _setEnabled(EntityId id, bool enabled) async {
     _requireOwnList();
     await init();
     final current = _require(id);
@@ -705,9 +706,9 @@ class StremioManager extends ChangeNotifier {
     activeLimit: activeLimit,
   );
 
-  Future<void> remove(String id) => _write(() => _remove(id));
+  Future<void> remove(EntityId id) => _write(() => _remove(id));
 
-  Future<void> _remove(String id) async {
+  Future<void> _remove(EntityId id) async {
     _requireOwnList();
     await init();
     final installation = _require(id);
@@ -736,8 +737,8 @@ class StremioManager extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<Uri?> baseUri(String id) async {
-    id = _aliases[id] ?? id;
+  Future<Uri?> baseUri(EntityId id) async {
+    id = EntityId(_aliases[id] ?? id);
     final secret = await _readSecret(id);
     if (secret == null && id == defaultMetadataId) {
       return Uri.parse(defaultMetadataUrl);
@@ -746,7 +747,7 @@ class StremioManager extends ChangeNotifier {
     return Uri.tryParse(secret);
   }
 
-  Future<StremioManifest> manifest(String id) async {
+  Future<StremioManifest> manifest(EntityId id) async {
     final installation = await _installed(id);
     final key = 'm|$id|${installation.revision}';
     final cached = _cacheEntry(key);
@@ -759,9 +760,9 @@ class StremioManager extends ChangeNotifier {
   }
 
   Future<StremioCatalogPage> catalog(
-    String id, {
+    EntityId id, {
     required String type,
-    required String catalogId,
+    required CatalogId catalogId,
     String? search,
     int? skip,
     String? genre,
@@ -790,9 +791,9 @@ class StremioManager extends ChangeNotifier {
   }
 
   Future<StremioMeta?> meta(
-    String id, {
+    EntityId id, {
     required String type,
-    required String itemId,
+    required ItemId itemId,
   }) async {
     final installation = await _installed(id);
     final key = 't|$id|${installation.revision}|$type|$itemId';
@@ -806,9 +807,9 @@ class StremioManager extends ChangeNotifier {
   }
 
   Future<List<StremioStream>> streams(
-    String id, {
+    EntityId id, {
     required String type,
-    required String itemId,
+    required ItemId itemId,
   }) async {
     final installation = await _installed(id);
     final key = 's|$id|${installation.revision}|$type|$itemId';
@@ -827,7 +828,7 @@ class StremioManager extends ChangeNotifier {
 
   void rememberSubtitleStream(
     StremioRef ref,
-    String url,
+    WebUrl url,
     StremioStream stream,
   ) {
     final key = 'subtitle-stream|${ref.encode()}';
@@ -836,7 +837,7 @@ class StremioManager extends ChangeNotifier {
     _store(key, tracks, const Duration(hours: 2));
   }
 
-  StremioStream subtitleStream(StremioRef ref, String url) {
+  StremioStream subtitleStream(StremioRef ref, WebUrl url) {
     final tracks =
         _cacheEntry('subtitle-stream|${ref.encode()}')?.value
             as Map<String, StremioStream>?;
@@ -845,9 +846,9 @@ class StremioManager extends ChangeNotifier {
   }
 
   Future<List<StremioSubtitle>> subtitles(
-    String id, {
+    EntityId id, {
     required String type,
-    required String itemId,
+    required ItemId itemId,
     String? filename,
     String? videoHash,
     int? videoSize,
@@ -881,7 +882,7 @@ class StremioManager extends ChangeNotifier {
     return Hive.box<Map>(boxName);
   }
 
-  StremioInstallation _require(String id) {
+  StremioInstallation _require(EntityId id) {
     final installation = byId(id);
     if (installation == null) {
       throw const StremioInstallException('addon is not installed');
@@ -889,12 +890,12 @@ class StremioManager extends ChangeNotifier {
     return installation;
   }
 
-  Future<StremioInstallation> _installed(String id) async {
+  Future<StremioInstallation> _installed(EntityId id) async {
     await init();
     return _require(id);
   }
 
-  Future<Uri> _base(String id) async {
+  Future<Uri> _base(EntityId id) async {
     final uri = await baseUri(id);
     if (uri == null) {
       throw const StremioInstallException('addon URL is unavailable');
@@ -903,7 +904,7 @@ class StremioManager extends ChangeNotifier {
   }
 
   StremioInstallation _fromManifest({
-    required String id,
+    required EntityId id,
     required StremioManifest manifest,
     required String digest,
     required int createdAt,
@@ -914,7 +915,7 @@ class StremioManager extends ChangeNotifier {
       id: id,
       name: manifest.name,
       version: manifest.version,
-      manifestId: manifest.id,
+      manifestId: ManifestId(manifest.id),
       types: manifest.types,
       idPrefixes: manifest.idPrefixes,
       resources: manifest.resources,
@@ -924,8 +925,8 @@ class StremioManager extends ChangeNotifier {
       createdAt: createdAt,
       urlDigest: digest,
       description: manifest.description,
-      logo: manifest.logo,
-      configurationUrl: manifest.configurationUrl?.toString(),
+      logo: ImageUrl.fromNullable(manifest.logo),
+      configurationUrl: ApiUrl.fromNullable(manifest.configurationUrl?.toString()),
       configurable: manifest.configurable,
     );
   }
@@ -958,9 +959,9 @@ class StremioManager extends ChangeNotifier {
   String _digest(Uri uri) =>
       sha256.convert(uri.toString().codeUnits).toString();
 
-  String _secretKey(String id) => '$_secretPrefix$id';
+  String _secretKey(EntityId id) => '$_secretPrefix$id';
 
-  Future<String?> _readSecret(String id) async {
+  Future<String?> _readSecret(EntityId id) async {
     try {
       return await _secrets.read(_secretKey(id));
     } catch (_) {
@@ -968,10 +969,10 @@ class StremioManager extends ChangeNotifier {
     }
   }
 
-  Future<void> _writeSecret(String id, Uri uri) =>
+  Future<void> _writeSecret(EntityId id, Uri uri) =>
       _writeSecretValue(id, uri.toString());
 
-  Future<void> _writeSecretValue(String id, String value) async {
+  Future<void> _writeSecretValue(EntityId id, String value) async {
     try {
       await _secrets.write(_secretKey(id), value);
     } catch (_) {
@@ -979,7 +980,7 @@ class StremioManager extends ChangeNotifier {
     }
   }
 
-  Future<void> _deleteSecret(String id) async {
+  Future<void> _deleteSecret(EntityId id) async {
     try {
       await _secrets.delete(_secretKey(id));
     } catch (_) {
@@ -1013,7 +1014,7 @@ class StremioManager extends ChangeNotifier {
     });
   }
 
-  void _invalidate(String id) {
+  void _invalidate(EntityId id) {
     _cache.removeWhere((key, _) {
       final parts = key.split('|');
       return parts.length > 1 && parts[1] == id;

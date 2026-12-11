@@ -11,13 +11,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/models/media_detail.dart';
 import 'package:hutatsu/core/models/provider_info.dart';
 import 'package:hutatsu/core/zmode/zmode_ids.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
-MediaDetail _detail(String sourceId) => MediaDetail(
-  id: 'x',
+MediaDetail _detail(SourceId sourceId) => MediaDetail(
+  id: EntityId('x'),
   title: 'T',
-  url: 'u',
+  url: WebUrl('u'),
   type: ProviderType.anime,
-  sourceId: sourceId,
+  sourceId: SourceId(sourceId),
   genres: const ['Action'],
 );
 
@@ -29,7 +30,7 @@ void main() {
   test('a source title is not', () {
     for (final id in const ['mihon:abc', 'cs:Provider@31', 'ani:1', 'js:x']) {
       expect(
-        _detail(id).sourceId == ZmodeIds.sourceId,
+        _detail(SourceId(id)).sourceId == ZmodeIds.sourceId,
         isFalse,
         reason: '$id is a source, and cannot answer a catalogue genre search',
       );
@@ -38,6 +39,6 @@ void main() {
 
   test('the record is always present, so a null check would never fire', () {
     // Why the first version of this gate did nothing at all.
-    expect(_detail('mihon:abc'), isNotNull);
+    expect(_detail(SourceId('mihon:abc')), isNotNull);
   });
 }

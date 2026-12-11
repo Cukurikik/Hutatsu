@@ -5,6 +5,7 @@ import '../playback/subtitle_language.dart';
 import '../torrent/torrent_util.dart';
 import 'stremio_link_session.dart';
 import 'stremio_ref.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Converts a playable Stremio link for the existing player.
 VideoSource? stremioVideoSource(
@@ -19,7 +20,7 @@ VideoSource? stremioVideoSource(
     for (final subtitle in [
       for (final track in stream.subtitles)
         Subtitle(
-          url: track.url,
+          url: WebUrl(track.url),
           lang: track.lang,
           label: languageOfSource(track.lang)?.name ?? track.lang,
           format: track.format,
@@ -38,10 +39,10 @@ VideoSource? stremioVideoSource(
     final url = stream.url;
     if (url == null) return null;
     return VideoSource(
-      url: url,
+      url: WebUrl(url),
       quality: quality,
       label: choice.label,
-      container: stremioStreamContainer(url),
+      container: stremioStreamContainer(WebUrl(url)),
       headers: stream.headers.isEmpty ? null : stream.headers,
       bingeGroup: stream.bingeGroup,
       subtitles: subtitles,
@@ -58,7 +59,7 @@ VideoSource? stremioVideoSource(
     );
     if (magnet == null) return null;
     return VideoSource(
-      url: magnet,
+      url: WebUrl(magnet),
       quality: quality,
       label: choice.label,
       container: SourceContainer.torrent,
@@ -87,7 +88,7 @@ String stremioStreamLabel(StremioStream stream) {
   return parts.isEmpty ? 'Stream' : parts.join(' · ');
 }
 
-SourceContainer stremioStreamContainer(String url) {
+SourceContainer stremioStreamContainer(WebUrl url) {
   final path = Uri.tryParse(url)?.path.toLowerCase() ?? '';
   if (path.endsWith('.m3u8')) return SourceContainer.hls;
   if (path.endsWith('.mp4') || path.endsWith('.mkv')) {
@@ -97,12 +98,12 @@ SourceContainer stremioStreamContainer(String url) {
 }
 
 String stremioPlayerPackage(
-  String sourceId,
+  SourceId sourceId,
   VideoSource? seed,
   String preferred,
 ) => sourceId == stremioSourceId && seed != null && isTorrentUrl(seed.url)
     ? ''
     : preferred;
 
-List<VideoSource>? stremioSeedSources(String sourceId, VideoSource? seed) =>
+List<VideoSource>? stremioSeedSources(SourceId sourceId, VideoSource? seed) =>
     sourceId == stremioSourceId && seed != null ? [seed] : null;

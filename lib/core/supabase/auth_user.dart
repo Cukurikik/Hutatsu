@@ -1,4 +1,5 @@
 import 'package:supabase_flutter/supabase_flutter.dart' show User;
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// App-owned auth user model — decoupled from the Supabase SDK types so the
 /// rest of the app (cubits, cache) never imports `supabase_flutter` directly.
@@ -10,7 +11,7 @@ class AuthUser {
     this.avatarPath,
   });
 
-  final String id;
+  final EntityId id;
   final String name;
   final String email;
   final String? avatarPath;
@@ -25,7 +26,7 @@ class AuthUser {
       };
 
   factory AuthUser.fromJson(Map<String, dynamic> json) => AuthUser(
-        id: json['id'] as String,
+        id: EntityId(json['id'] as String),
         name: json['name'] as String,
         email: json['email'] as String,
         avatarPath: json['avatarPath'] as String?,
@@ -38,7 +39,7 @@ class AuthUser {
         (u.userMetadata?['name'] as String?) ??
         '';
     return AuthUser(
-      id: u.id,
+      id: EntityId(u.id),
       name: name,
       email: u.email ?? '',
       avatarPath: profile?['avatar_path'] as String?,

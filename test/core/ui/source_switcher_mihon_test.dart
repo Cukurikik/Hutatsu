@@ -16,6 +16,7 @@ import 'package:hutatsu/core/provider/provider_downloader.dart';
 import 'package:hutatsu/core/provider/provider_manager.dart';
 import 'package:hutatsu/core/provider/provider_registry.dart';
 import 'package:hutatsu/core/ui/source_switcher.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// M7 wiring net for `source_switcher.dart`: a `mihon:` id must type as MANGA
 /// in both [sourceTypeOf] and its precomputed-map twin, and `ani:` must still
@@ -24,52 +25,52 @@ import 'package:hutatsu/core/ui/source_switcher.dart';
 
 class _FakeManager implements ProviderRuntimeLoader {
   @override
-  JsProvider? get(String id) => null;
+  JsProvider? get(EntityId id) => null;
   @override
   Future<void> load({
-    required String sourceId,
+    required SourceId sourceId,
     required String jsSource,
-    String originRepoUrl = '',
+    RepoUrl originRepoUrl = const RepoUrl(''),
     String displayName = '',
   }) async {}
   @override
-  void setSettings(String sourceId, Map<String, dynamic> settings) {}
+  void setSettings(SourceId sourceId, Map<String, dynamic> settings) {}
   @override
-  void remove(String id) {}
+  void remove(EntityId id) {}
 }
 
 class _FakeFetcher implements ProviderJsFetcher {
   @override
   Future<CachedProvider> fetch({
     required String name,
-    required String url,
+    required WebUrl url,
     bool force = false,
   }) async =>
-      CachedProvider(name: name, jsCode: '', url: url, fetchedAt: DateTime.now());
+      CachedProvider(name: name, jsCode: '', url: WebUrl(url), fetchedAt: DateTime.now());
   @override
   Future<void> remove(String name) async {}
 }
 
 MihonSourceInfo _mihonInfo({
-  int id = 42,
+  EntityNumericId id = const EntityNumericId(42),
   String name = 'MangaDex',
   bool nsfw = false,
   String lang = 'en',
 }) => MihonSourceInfo(
-  id: id,
+  id: EntityNumericId(id),
   name: name,
   lang: lang,
-  baseUrl: 'https://md.test',
+  baseUrl: BaseUrl('https://md.test'),
   pkg: 'com.test.manga',
   nsfw: nsfw,
 );
 
-AniyomiSourceInfo _aniInfo({int id = 1, String name = 'HiAnime'}) =>
+AniyomiSourceInfo _aniInfo({EntityNumericId id = const EntityNumericId(1), String name = 'HiAnime'}) =>
     AniyomiSourceInfo(
-      id: id,
+      id: EntityNumericId(id),
       name: name,
       lang: 'en',
-      baseUrl: 'https://a.test',
+      baseUrl: BaseUrl('https://a.test'),
       pkg: 'com.test.anime',
       nsfw: false,
     );
@@ -79,14 +80,14 @@ void main() {
 
   group('sourceTypeOf — prefix routing (no GetIt needed for mihon:)', () {
     test('a mihon: id is MANGA', () {
-      expect(sourceTypeOf('mihon:42'), ProviderType.manga);
-      expect(sourceTypeOf('mihon:0'), ProviderType.manga);
+      expect(sourceTypeOf(EntityId('mihon:42')), ProviderType.manga);
+      expect(sourceTypeOf(EntityId('mihon:0')), ProviderType.manga);
     });
 
     test('an ani: id is still ANIME — the anime branch is untouched', () {
-      expect(sourceTypeOf('ani:42'), ProviderType.anime);
+      expect(sourceTypeOf(EntityId('ani:42')), ProviderType.anime);
       // The two prefixes must not be confused by a shared numeric suffix.
-      expect(sourceTypeOf('ani:42'), isNot(sourceTypeOf('mihon:42')));
+      expect(sourceTypeOf(EntityId('ani:42')), isNot(sourceTypeOf(EntityId('mihon:42'))));
     });
 
   });
@@ -109,10 +110,10 @@ void main() {
       sl.registerSingleton<PlaybackPrefs>(PlaybackPrefs());
       sl.registerSingleton<CloudStreamManager>(CloudStreamManager());
       sl.registerSingleton<AniyomiManager>(
-        AniyomiManager()..register(AniyomiProvider(info: _aniInfo(id: 1))),
+        AniyomiManager()..register(AniyomiProvider(info: _aniInfo(id: EntityNumericId(1)))),
       );
       mihonMgr = MihonManager()
-        ..register(MihonProvider(info: _mihonInfo(id: 42)));
+        ..register(MihonProvider(info: _mihonInfo(id: EntityNumericId(42))));
       sl.registerSingleton<MihonManager>(mihonMgr);
     });
 
@@ -128,7 +129,7 @@ void main() {
       // Guards the prefix itself: a JS provider literally named "mihonesque"
       // must keep falling through to the registry (→ anime by default), not
       // get silently retyped as manga. Needs the registry, hence this group.
-      expect(sourceTypeOf('mihonesque'), ProviderType.anime);
+      expect(sourceTypeOf(EntityId('mihonesque')), ProviderType.anime);
     });
 
     test('a Mihon source lands in the manga bucket with its label + repo tag', () {
@@ -151,9 +152,9 @@ void main() {
       // a user can see, or they read as duplicates.
       mihonMgr
         ..register(MihonProvider(
-            info: _mihonInfo(id: 501, name: 'MANGA Plus', lang: 'en')))
+            info: _mihonInfo(id: EntityNumericId(501), name: 'MANGA Plus', lang: 'en')))
         ..register(MihonProvider(
-            info: _mihonInfo(id: 502, name: 'MANGA Plus', lang: 'es')));
+            info: _mihonInfo(id: EntityNumericId(502), name: 'MANGA Plus', lang: 'es')));
 
       final rows = categorizedSources()
           .manga
@@ -170,7 +171,7 @@ void main() {
 
     test('a Mihon source with no language falls back to the plain tag', () {
       mihonMgr.register(
-          MihonProvider(info: _mihonInfo(id: 503, name: 'NoLang', lang: '')));
+          MihonProvider(info: _mihonInfo(id: EntityNumericId(503), name: 'NoLang', lang: '')));
       final row = categorizedSources()
           .manga
           .firstWhere((r) => r.id == 'mihon:503');
@@ -226,7 +227,7 @@ void main() {
 
     test('an NSFW Mihon source is hidden until the nsfwSources pref is on', () async {
       final prefs = sl<PlaybackPrefs>();
-      mihonMgr.register(MihonProvider(info: _mihonInfo(id: 99, nsfw: true)));
+      mihonMgr.register(MihonProvider(info: _mihonInfo(id: EntityNumericId(99), nsfw: true)));
 
       await prefs.setNsfwSources(false);
       expect(
@@ -259,7 +260,7 @@ void main() {
       sl.registerSingleton<PlaybackPrefs>(PlaybackPrefs());
       sl.registerSingleton<CloudStreamManager>(CloudStreamManager());
       sl.registerSingleton<AniyomiManager>(
-        AniyomiManager()..register(AniyomiProvider(info: _aniInfo(id: 1))),
+        AniyomiManager()..register(AniyomiProvider(info: _aniInfo(id: EntityNumericId(1)))),
       );
     });
 

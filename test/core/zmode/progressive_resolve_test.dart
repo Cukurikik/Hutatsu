@@ -15,12 +15,13 @@ import 'package:hutatsu/core/zmode/source_matcher.dart';
 import 'package:hutatsu/core/zmode/source_score_store.dart';
 import 'package:hutatsu/core/zmode/zmode_ids.dart';
 import 'package:hutatsu/core/zmode/zmode_source_prefs.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Progressive resolve yields the first genuine hit without awaiting the
 /// whole sweep. Uses the same fakes as playback_resolver_test.dart:
 /// two sources, one fast with streams, one slow.
 void main() {
-  const show = ZCanonical(ZKind.anime, 'mal:100');
+  const show = ZCanonical(ZKind.anime, EntityId('mal:100'));
   const ep2 = 'zm://anime/mal:100/ep/2';
 
   late Directory dir;
@@ -49,9 +50,9 @@ void main() {
     required SourceMatcher matcher,
     String? preferred,
     Duration? budget,
-    List<({String id, String name})>? candidates,
+    List<({EntityId id, String name})>? candidates,
   }) {
-    if (preferred != null) prefs.set(show.kind, preferred);
+    if (preferred != null) prefs.set(show.kind, SourceId(preferred));
     final r = PlaybackResolver(
       matcher: matcher,
       sources: sources,
@@ -59,11 +60,11 @@ void main() {
       prefs: prefs,
       health: health,
       candidates: (_) =>
-          candidates ?? [(id: 'src-a', name: 'A'), (id: 'src-b', name: 'B')],
+          (candidates ?? [(id: EntityId('src-a'), name: 'A'), (id: EntityId('src-b'), name: 'B')]).map((e) => (id: EntityId(e.id), name: e.name)).toList(),
       perSourceBudget: budget,
       scores: scores,
     );
-    r.bindTitleLookup((_) async => (title: 'FMA', alt: null, malId: 100));
+    r.bindTitleLookup((_) async => (title: 'FMA', alt: null, malId: MalId(100)));
     return r;
   }
 
@@ -71,7 +72,7 @@ void main() {
     sources: src,
     store: store,
     prefs: prefs,
-    candidates: (_) => (src as _ProgSrc).loadedSources,
+    candidates: (_) => ((src as _ProgSrc).loadedSources).map((e) => (id: EntityId(e.id), name: e.name)).toList(),
   );
 
   group('remembered show source', () {
@@ -81,14 +82,14 @@ void main() {
       await store.save(
         show,
         const SourceMatch(
-          sourceId: 'src-a',
-          showUrl: 'https://a/show',
-          showId: 'a',
+          sourceId: SourceId('src-a'),
+          showUrl: ShowUrl('https://a/show'),
+          showId: ShowId('a'),
           showTitle: 'FMA',
           pinned: false,
         ),
       );
-      await store.rememberLastPlayed(show, 'src-a');
+      await store.rememberLastPlayed(show, SourceId('src-a'));
     }
 
     for (final progressive in [true, false]) {
@@ -101,18 +102,18 @@ void main() {
           );
           final r = resolver(sources: src, matcher: matcherFor(src));
           if (progressive) {
-            await r.resolveProgressive(ep1).toList();
+            await r.resolveProgressive(EpisodeUrl(ep1)).toList();
           } else {
-            await r.sources(ep1, fast: true);
+            await r.sources(EpisodeUrl(ep1), fast: true);
           }
           expect(store.lastPlayed(show), 'src-a');
           src.log.clear();
           if (progressive) {
-            final events = await r.resolveProgressive(ep2).toList();
+            final events = await r.resolveProgressive(EpisodeUrl(ep2)).toList();
             expect(events.last.match.sourceId, 'src-a');
             expect(events.last.done, isTrue);
           } else {
-            expect(await r.sources(ep2, fast: true), isNotEmpty);
+            expect(await r.sources(EpisodeUrl(ep2), fast: true), isNotEmpty);
           }
           expect(src.log, [
             'episodes:https://a/show:src-a',
@@ -132,7 +133,7 @@ void main() {
           bSourcesDelay: Duration.zero,
         );
         final r = resolver(sources: src, matcher: matcherFor(src));
-        final events = await r.resolveProgressive(ep2).toList();
+        final events = await r.resolveProgressive(EpisodeUrl(ep2)).toList();
         expect(events.last.match.sourceId, 'src-b');
         expect(
           src.log.where((e) => e == 'episodes:https://a/show:src-a'),
@@ -146,21 +147,21 @@ void main() {
     for (final kind in [ZKind.movie, ZKind.tv]) {
       test('remembered source is reused for $kind titles', () async {
         const match = SourceMatch(
-          sourceId: 'src-a',
-          showUrl: 'https://a/show',
-          showId: 'a',
+          sourceId: SourceId('src-a'),
+          showUrl: ShowUrl('https://a/show'),
+          showId: ShowId('a'),
           showTitle: 'FMA',
           pinned: false,
         );
-        final title = ZCanonical(kind, 'tmdb:100');
+        final title = ZCanonical(kind, EntityId('tmdb:100'));
         await store.save(title, match);
-        await store.rememberLastPlayed(title, 'src-a');
+        await store.rememberLastPlayed(title, SourceId('src-a'));
         final src = _ProgSrc.fastSlow(
           aSourcesDelay: Duration.zero,
           bSourcesDelay: Duration.zero,
         );
         final r = resolver(sources: src, matcher: matcherFor(src));
-        await r.resolveProgressive(ZmodeIds.episodeUrl(title, 1)).toList();
+        await r.resolveProgressive(EpisodeUrl(ZmodeIds.episodeUrl(title, 1))).toList();
         expect(src.log, [
           'episodes:https://a/show:src-a',
           'sources:https://a/1:src-a',
@@ -170,17 +171,17 @@ void main() {
 
     test('remembered source stays scoped to its own title', () async {
       await rememberA();
-      const otherAnime = ZCanonical(ZKind.anime, 'mal:101');
-      const movie = ZCanonical(ZKind.movie, 'mal:100');
+      const otherAnime = ZCanonical(ZKind.anime, EntityId('mal:101'));
+      const movie = ZCanonical(ZKind.movie, EntityId('mal:100'));
       expect(store.lastPlayed(otherAnime), isNull);
       expect(store.lastPlayed(movie), isNull);
-      expect(store.get(movie, 'src-a'), isNull);
+      expect(store.get(movie, SourceId('src-a')), isNull);
       final src = _ProgSrc.fastSlow(
         aSourcesDelay: Duration.zero,
         bSourcesDelay: Duration.zero,
       );
       final r = resolver(sources: src, matcher: matcherFor(src));
-      await r.resolveProgressive(ZmodeIds.episodeUrl(otherAnime, 1)).toList();
+      await r.resolveProgressive(EpisodeUrl(ZmodeIds.episodeUrl(otherAnime, 1))).toList();
       expect(src.log, contains('search:src-b'));
       expect(src.log, contains('sources:https://b/1:src-b'));
       expect(store.lastPlayed(show), 'src-a');
@@ -192,9 +193,9 @@ void main() {
         aSourcesDelay: Duration.zero,
         bSourcesDelay: Duration.zero,
       );
-      await prefs.set(show.kind, 'src-b');
+      await prefs.set(show.kind, SourceId('src-b'));
       final r = resolver(sources: src, matcher: matcherFor(src));
-      final events = await r.resolveProgressive(ep2).toList();
+      final events = await r.resolveProgressive(EpisodeUrl(ep2)).toList();
       expect(events.last.match.sourceId, 'src-b');
       expect(src.log.any((e) => e.endsWith('src-a')), isFalse);
     });
@@ -211,7 +212,7 @@ void main() {
         final r = resolver(sources: src, matcher: matcher);
         matcher.bindSourceChanged(r.invalidateShow);
         await matcher.clearAuto(show);
-        await r.resolveProgressive(ep2).toList();
+        await r.resolveProgressive(EpisodeUrl(ep2)).toList();
         expect(src.log, contains('sources:https://b/2:src-b'));
       },
     );
@@ -222,9 +223,9 @@ void main() {
       final r = resolver(
         sources: src,
         matcher: matcherFor(src),
-        candidates: [(id: 'src-b', name: 'B')],
+        candidates: [(id: EntityId('src-b'), name: 'B')],
       );
-      final events = await r.resolveProgressive(ep2).toList();
+      final events = await r.resolveProgressive(EpisodeUrl(ep2)).toList();
       expect(events.last.match.sourceId, 'src-b');
       expect(src.log.any((e) => e.endsWith('src-a')), isFalse);
     });
@@ -233,8 +234,8 @@ void main() {
       await rememberA();
       final src = _ProgSrc.fastSlow(bSourcesDelay: Duration.zero);
       final r = resolver(sources: src, matcher: matcherFor(src));
-      r.markSourceUnplayable(ep2, 'src-a');
-      final events = await r.resolveProgressive(ep2).toList();
+      r.markSourceUnplayable(EpisodeUrl(ep2), SourceId('src-a'));
+      final events = await r.resolveProgressive(EpisodeUrl(ep2)).toList();
       expect(events.last.match.sourceId, 'src-b');
       expect(src.log.any((e) => e.endsWith('src-a')), isFalse);
     });
@@ -248,10 +249,10 @@ void main() {
           bSourcesDelay: Duration.zero,
         );
         final r = resolver(sources: src, matcher: matcherFor(src));
-        await r.resolveProgressive(ep2, category: 'dub').toList();
+        await r.resolveProgressive(EpisodeUrl(ep2), category: 'dub').toList();
         expect(src.categories, ['dub']);
-        expect(r.resolvedSourceId(ep2), isNull);
-        expect(r.resolvedSourceId(ep2, category: 'dub'), 'src-a');
+        expect(r.resolvedSourceId(EpisodeUrl(ep2)), isNull);
+        expect(r.resolvedSourceId(EpisodeUrl(ep2), category: 'dub'), 'src-a');
       },
     );
 
@@ -265,13 +266,13 @@ void main() {
         );
         final r = resolver(sources: src, matcher: matcherFor(src));
         final result = await r.resolveForPlayback(
-          ep2,
+          EpisodeUrl(ep2),
           accept: (streams) =>
               streams.any((s) => s.url.startsWith('https://b/')),
         );
         expect(result.match.sourceId, 'src-b');
         expect(store.lastPlayed(show), 'src-a');
-        expect(r.resolvedSourceId(ep2), isNull);
+        expect(r.resolvedSourceId(EpisodeUrl(ep2)), isNull);
       },
     );
   });
@@ -287,15 +288,15 @@ void main() {
           sources: src,
           matcher: matcherFor(src),
           candidates: [
-            (id: 'src-a', name: 'A'),
-            (id: 'src-b', name: 'B'),
-            (id: 'src-c', name: 'C'),
-            (id: 'src-d', name: 'D'),
+            (id: EntityId('src-a'), name: 'A'),
+            (id: EntityId('src-b'), name: 'B'),
+            (id: EntityId('src-c'), name: 'C'),
+            (id: EntityId('src-d'), name: 'D'),
           ],
         );
 
         final events = await r
-            .resolveProgressive(ep2, stopAfterFirstWave: true)
+            .resolveProgressive(EpisodeUrl(ep2), stopAfterFirstWave: true)
             .toList();
         expect(events.last.done, isTrue);
         expect(events.last.streams.length, 5);
@@ -311,14 +312,14 @@ void main() {
         sources: src,
         matcher: matcherFor(src),
         candidates: [
-          (id: 'src-a', name: 'A'),
-          (id: 'src-b', name: 'B'),
-          (id: 'src-c', name: 'C'),
-          (id: 'src-d', name: 'D'),
+          (id: EntityId('src-a'), name: 'A'),
+          (id: EntityId('src-b'), name: 'B'),
+          (id: EntityId('src-c'), name: 'C'),
+          (id: EntityId('src-d'), name: 'D'),
         ],
       );
 
-      await r.resolveProgressive(ep2).toList();
+      await r.resolveProgressive(EpisodeUrl(ep2)).toList();
       expect(src.log, contains('search:src-d'));
     });
 
@@ -329,7 +330,7 @@ void main() {
       // before the slow source answers, the stream ends with done.
       final src = _ProgSrc.fastSlow();
       final r = resolver(sources: src, matcher: matcherFor(src));
-      final Stream<ProgressiveResolve> stream = r.resolveProgressive(ep2);
+      final Stream<ProgressiveResolve> stream = r.resolveProgressive(EpisodeUrl(ep2));
       final events = <ProgressiveResolve>[];
       final sw = Stopwatch()..start();
       var firstAtMs = -1;
@@ -363,8 +364,8 @@ void main() {
       // Winner bookkeeping runs on the FIRST hit only: the late arrival must
       // not overwrite last-played or collect a score bump.
       expect(store.lastPlayed(show), 'src-a');
-      expect(scores.plays('src-a'), 1);
-      expect(scores.plays('src-b'), 0);
+      expect(scores.plays(EntityId('src-a')), 1);
+      expect(scores.plays(EntityId('src-b')), 0);
     });
 
     test('replays the cached winner immediately without re-sweeping', () async {
@@ -374,10 +375,10 @@ void main() {
         bSourcesDelay: const Duration(milliseconds: 300),
       );
       final r = resolver(sources: src, matcher: matcherFor(src));
-      await r.resolveProgressive(ep2).toList();
+      await r.resolveProgressive(EpisodeUrl(ep2)).toList();
       src.log.clear();
       final sw = Stopwatch()..start();
-      final events = await r.resolveProgressive(ep2).toList();
+      final events = await r.resolveProgressive(EpisodeUrl(ep2)).toList();
       expect(sw.elapsedMilliseconds, lessThan(2000));
       expect(events.length, 1);
       expect(events.single.done, isTrue);
@@ -392,12 +393,12 @@ void main() {
     test('aborts an in-flight cached winner lookup immediately', () async {
       final src = _ProgSrc.fastSlow(bSourcesDelay: Duration.zero);
       final r = resolver(sources: src, matcher: matcherFor(src));
-      await r.resolveProgressive(ep2).toList();
+      await r.resolveProgressive(EpisodeUrl(ep2)).toList();
       src.log.clear();
       src.aSourcesDelay = const Duration(seconds: 5);
 
       final sw = Stopwatch()..start();
-      final pending = r.resolveProgressive(ep2).toList();
+      final pending = r.resolveProgressive(EpisodeUrl(ep2)).toList();
       Future<void>.delayed(const Duration(milliseconds: 50), r.abortSweeps);
 
       await expectLater(pending, throwsA(isA<PlaybackAborted>()));
@@ -417,7 +418,7 @@ void main() {
         bSourcesDelay: const Duration(milliseconds: 50),
       );
       final r = resolver(sources: src, matcher: matcherFor(src));
-      final events = await r.resolveProgressive(ep2).toList();
+      final events = await r.resolveProgressive(EpisodeUrl(ep2)).toList();
       expect(events.length, 3, reason: 'slow-early hit, fast-late hit, done');
       expect(events.first.match.sourceId, 'src-a');
       expect(events.first.streams.length, 2);
@@ -439,15 +440,15 @@ void main() {
       await store.pin(
         show,
         const SourceMatch(
-          sourceId: 'src-a',
-          showUrl: 'https://a/show',
-          showId: 'a',
+          sourceId: SourceId('src-a'),
+          showUrl: ShowUrl('https://a/show'),
+          showId: ShowId('a'),
           showTitle: 'FMA',
           pinned: true,
         ),
       );
       final r = resolver(sources: src, matcher: matcherFor(src));
-      final events = await r.resolveProgressive(ep2).toList();
+      final events = await r.resolveProgressive(EpisodeUrl(ep2)).toList();
       expect(events, hasLength(1));
       expect(events.single.match.sourceId, 'src-a');
       expect(events.single.done, isTrue);
@@ -462,10 +463,10 @@ void main() {
       'explicit kind source is the only source resolved for playback',
       () async {
         final src = _ProgSrc.fastSlow();
-        await prefs.set(show.kind, 'src-a');
+        await prefs.set(show.kind, SourceId('src-a'));
         final r = resolver(sources: src, matcher: matcherFor(src));
 
-        final events = await r.resolveProgressive(ep2).toList();
+        final events = await r.resolveProgressive(EpisodeUrl(ep2)).toList();
 
         expect(events, hasLength(1));
         expect(events.single.match.sourceId, 'src-a');
@@ -487,16 +488,16 @@ void main() {
       await store.pin(
         show,
         const SourceMatch(
-          sourceId: 'src-a',
-          showUrl: 'https://a/show',
-          showId: 'a',
+          sourceId: SourceId('src-a'),
+          showUrl: ShowUrl('https://a/show'),
+          showId: ShowId('a'),
           showTitle: 'FMA',
           pinned: true,
         ),
       );
       final r = resolver(sources: src, matcher: matcherFor(src));
       await expectLater(
-        r.resolveProgressive(ep2),
+        r.resolveProgressive(EpisodeUrl(ep2)),
         emitsError(isA<EpisodeNotAvailable>()),
       );
       expect(
@@ -519,9 +520,9 @@ void main() {
       await store.pin(
         show,
         const SourceMatch(
-          sourceId: 'src-a',
-          showUrl: 'https://a/show',
-          showId: 'a',
+          sourceId: SourceId('src-a'),
+          showUrl: ShowUrl('https://a/show'),
+          showId: ShowId('a'),
           showTitle: 'FMA',
           pinned: true,
         ),
@@ -530,7 +531,7 @@ void main() {
       final events = <ProgressiveResolve>[];
       Object? error;
       try {
-        await for (final e in r.resolveProgressive(ep2)) {
+        await for (final e in r.resolveProgressive(EpisodeUrl(ep2))) {
           events.add(e);
         }
       } catch (e) {
@@ -551,7 +552,7 @@ void main() {
       // the same signal the full sweep throws.
       final src = _ProgSrc.fastSlow();
       final r = resolver(sources: src, matcher: matcherFor(src));
-      final Stream<ProgressiveResolve> stream = r.resolveProgressive(ep2);
+      final Stream<ProgressiveResolve> stream = r.resolveProgressive(EpisodeUrl(ep2));
       final events = <ProgressiveResolve>[];
       Object? error;
       try {
@@ -583,12 +584,12 @@ class _ProgSrc implements SourceRepository {
     this.bSourcesDelay = const Duration(seconds: 5),
     this.aEpisodesDelay = Duration.zero,
   }) : aEps = const [
-         Episode(id: '1', title: 'Ep 1', number: 1, url: 'https://a/1'),
-         Episode(id: '2', title: 'Ep 2', number: 2, url: 'https://a/2'),
+         Episode(id: EntityId('1'), title: 'Ep 1', number: 1, url: WebUrl('https://a/1')),
+         Episode(id: EntityId('2'), title: 'Ep 2', number: 2, url: WebUrl('https://a/2')),
        ],
        bEps = const [
-         Episode(id: '1', title: 'Ep 1', number: 1, url: 'https://b/1'),
-         Episode(id: '2', title: 'Ep 2', number: 2, url: 'https://b/2'),
+         Episode(id: EntityId('1'), title: 'Ep 1', number: 1, url: WebUrl('https://b/1')),
+         Episode(id: EntityId('2'), title: 'Ep 2', number: 2, url: WebUrl('https://b/2')),
        ];
 
   final List<Episode> aEps;
@@ -615,49 +616,49 @@ class _ProgSrc implements SourceRepository {
   noSuchMethod(Invocation i) => super.noSuchMethod(i);
 
   @override
-  List<({String id, String name})> get loadedSources => [
-    (id: 'src-a', name: 'A'),
-    (id: 'src-b', name: 'B'),
+  List<({EntityId id, String name})> get loadedSources => [
+    (id: EntityId('src-a'), name: 'A'),
+    (id: EntityId('src-b'), name: 'B'),
   ];
 
   @override
-  List<({String id, String name})> get pickableSources => loadedSources;
+  List<({EntityId id, String name})> get pickableSources => loadedSources;
 
   @override
-  bool hasSource(String sourceId) => true;
+  bool hasSource(SourceId sourceId) => true;
 
   @override
-  Future<bool> ensureSourceLoaded(String sourceId) async => true;
+  Future<bool> ensureSourceLoaded(SourceId sourceId) async => true;
 
   @override
-  String displayName(String sourceId) => sourceId;
+  String displayName(SourceId sourceId) => sourceId;
 
   @override
   Future<List<MediaItem>> search(
     String q, {
     String category = 'sub',
-    String? sourceId,
+    SourceId? sourceId,
   }) async {
     log.add('search:$sourceId');
     if (sourceId == 'src-a') {
       return [
         MediaItem(
-          id: 'a',
+          id: EntityId('a'),
           title: 'FMA',
-          url: 'https://a/show',
+          url: WebUrl('https://a/show'),
           type: ProviderType.anime,
-          sourceId: 'src-a',
+          sourceId: SourceId('src-a'),
         ),
       ];
     }
     if (sourceId == 'src-b') {
       return [
         MediaItem(
-          id: 'b',
+          id: EntityId('b'),
           title: 'FMA',
-          url: 'https://b/show',
+          url: WebUrl('https://b/show'),
           type: ProviderType.anime,
-          sourceId: 'src-b',
+          sourceId: SourceId('src-b'),
         ),
       ];
     }
@@ -666,9 +667,9 @@ class _ProgSrc implements SourceRepository {
 
   @override
   Future<List<Episode>> episodes(
-    String url, {
+    WebUrl url, {
     String category = 'sub',
-    String? sourceId,
+    SourceId? sourceId,
   }) async {
     log.add('episodes:$url:$sourceId');
     categories.add(category);
@@ -679,7 +680,7 @@ class _ProgSrc implements SourceRepository {
       return aHasEp2
           ? aEps
           : const [
-              Episode(id: '1', title: 'Ep 1', number: 1, url: 'https://a/1'),
+              Episode(id: EntityId('1'), title: 'Ep 1', number: 1, url: WebUrl('https://a/1')),
             ];
     }
     if (sourceId == 'src-b') return bEps;
@@ -688,8 +689,8 @@ class _ProgSrc implements SourceRepository {
 
   @override
   Future<List<VideoSource>> sources(
-    String episodeUrl, {
-    String? sourceId,
+    EpisodeUrl episodeUrl, {
+    SourceId? sourceId,
     bool fast = false,
   }) async {
     log.add('sources:$episodeUrl:$sourceId');
@@ -697,16 +698,16 @@ class _ProgSrc implements SourceRepository {
     if (sourceId == 'src-a') {
       await Future<void>.delayed(aSourcesDelay);
       return const [
-        VideoSource(url: 'https://a/s1'),
-        VideoSource(url: 'https://a/s2'),
+        VideoSource(url: WebUrl('https://a/s1')),
+        VideoSource(url: WebUrl('https://a/s2')),
       ];
     }
     if (sourceId == 'src-b') {
       await Future<void>.delayed(bSourcesDelay);
       return const [
-        VideoSource(url: 'https://b/s1'),
-        VideoSource(url: 'https://b/s2'),
-        VideoSource(url: 'https://b/s3'),
+        VideoSource(url: WebUrl('https://b/s1')),
+        VideoSource(url: WebUrl('https://b/s2')),
+        VideoSource(url: WebUrl('https://b/s3')),
       ];
     }
     return const [];

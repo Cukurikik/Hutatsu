@@ -11,16 +11,17 @@ import 'package:hutatsu/core/backup/settings_backup.dart';
 import 'package:hutatsu/core/backup/sources_backup.dart';
 import 'package:hutatsu/core/mode/content_mode.dart';
 import 'package:hutatsu/core/notify/subscription_store.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// The Notifications & subscribed shows bundle.
-Announcement _a(String id) => Announcement(id: id, title: 'T $id', body: 'B');
+Announcement _a(EntityId id) => Announcement(id: EntityId(id), title: 'T $id', body: 'B');
 
-Subscription _s(String url, {int count = 1, String source = 'ani:1'}) =>
+Subscription _s(WebUrl url, {int count = 1, String source = 'ani:1'}) =>
     Subscription(
-      sourceId: source,
-      url: url,
+      sourceId: SourceId(source),
+      url: WebUrl(url),
       title: 'Show $url',
-      cover: 'https://c.test/$url.jpg',
+      cover: ImageUrl('https://c.test/$url.jpg'),
       coverHeaders: const {'Referer': 'https://c.test'},
       lastCount: count,
       mode: ContentMode.manga,
@@ -56,11 +57,11 @@ void main() {
   test(
     'build holds the subscriptions, the notifications and the deleted ids',
     () async {
-      await subs.add(_s('a'));
-      await feed.saveNew(_a('keep'), 5);
-      await feed.markSeen('keep');
-      await feed.saveNew(_a('drop'), 6);
-      await feed.remove('drop');
+      await subs.add(_s(WebUrl('a')));
+      await feed.saveNew(_a(EntityId('keep')), 5);
+      await feed.markSeen(EntityId('keep'));
+      await feed.saveNew(_a(EntityId('drop')), 6);
+      await feed.remove(EntityId('drop'));
 
       final data = backup.build();
       expect((data['subscriptions'] as List).single['url'], 'a');
@@ -73,11 +74,11 @@ void main() {
   );
 
   test('a backup restores onto an empty phone exactly', () async {
-    await subs.add(_s('a', count: 7));
-    await feed.saveNew(_a('keep'), 5);
-    await feed.markSeen('keep');
-    await feed.saveNew(_a('drop'), 6);
-    await feed.remove('drop');
+    await subs.add(_s(WebUrl('a'), count: 7));
+    await feed.saveNew(_a(EntityId('keep')), 5);
+    await feed.markSeen(EntityId('keep'));
+    await feed.saveNew(_a(EntityId('drop')), 6);
+    await feed.remove(EntityId('drop'));
     final data = backup.build();
 
     // A fresh install.
@@ -95,37 +96,37 @@ void main() {
     expect(s.mode, ContentMode.manga);
     expect(s.coverHeaders, {'Referer': 'https://c.test'});
     expect(feed.all().map((n) => n.id), ['keep']);
-    expect(feed.isUnseen('keep'), isFalse, reason: 'seen state kept');
-    expect(feed.isDeleted('drop'), isTrue);
+    expect(feed.isUnseen(EntityId('keep')), isFalse, reason: 'seen state kept');
+    expect(feed.isDeleted(EntityId('drop')), isTrue);
     expect(synced?.single.url, 'a', reason: 'the native job is told');
   });
 
   test('restore never adds a notification that was deleted', () async {
-    await feed.saveNew(_a('x'), 1);
+    await feed.saveNew(_a(EntityId('x')), 1);
     final data = backup.build(); // x listed...
     (data['deleted'] as List).add('x'); // ...and deleted in the same backup
     final failures = await backup.merge(data);
     expect(failures, isEmpty);
     expect(feed.all(), isEmpty);
-    expect(feed.isDeleted('x'), isTrue);
+    expect(feed.isDeleted(EntityId('x')), isTrue);
   });
 
   test(
     'a deletion in the backup removes what the feed already put back',
     () async {
       // A reinstall: the feed was fetched on first launch, before the restore.
-      await feed.saveNew(_a('news'), 9);
+      await feed.saveNew(_a(EntityId('news')), 9);
       await backup.merge({
         'deleted': ['news'],
       });
       expect(feed.all(), isEmpty);
-      expect(feed.isDeleted('news'), isTrue);
+      expect(feed.isDeleted(EntityId('news')), isTrue);
     },
   );
 
   test('restoring twice changes nothing', () async {
-    await subs.add(_s('a'));
-    await feed.saveNew(_a('n'), 1);
+    await subs.add(_s(WebUrl('a')));
+    await feed.saveNew(_a(EntityId('n')), 1);
     final data = backup.build();
     await backup.merge(data);
     await backup.merge(data);
@@ -134,26 +135,26 @@ void main() {
   });
 
   test('a show on both sides keeps the larger episode count', () async {
-    await subs.add(_s('a', count: 3));
+    await subs.add(_s(WebUrl('a'), count: 3));
     await backup.merge({
-      'subscriptions': [_s('a', count: 9).toMap()],
+      'subscriptions': [_s(WebUrl('a'), count: 9).toMap()],
     });
     expect(subs.all().single.lastCount, 9);
     await backup.merge({
-      'subscriptions': [_s('a', count: 2).toMap()],
+      'subscriptions': [_s(WebUrl('a'), count: 2).toMap()],
     });
     expect(subs.all().single.lastCount, 9, reason: 'never goes back');
   });
 
   test('notifications already here keep their own seen state', () async {
-    await feed.saveNew(_a('n'), 1);
-    await feed.markSeen('n');
+    await feed.saveNew(_a(EntityId('n')), 1);
+    await feed.markSeen(EntityId('n'));
     await backup.merge({
       'notifications': [
         {'id': 'n', 'title': 'T n', 'seen': false, 'receivedAt': 1},
       ],
     });
-    expect(feed.isUnseen('n'), isFalse);
+    expect(feed.isUnseen(EntityId('n')), isFalse);
   });
 
   test('junk is skipped and the good entries still restore', () async {
@@ -163,7 +164,7 @@ void main() {
         'x',
         {'sourceId': '', 'url': 'u'},
         {'sourceId': 'ani:1', 'url': ''},
-        _s('good').toMap(),
+        _s(WebUrl('good')).toMap(),
       ],
       'notifications': [
         7,
@@ -189,11 +190,11 @@ void main() {
     expect(ok.mode, isNull);
     expect(ok.imageHeaders, isNull);
     expect(
-      feed.isUnseen('ok'),
+      feed.isUnseen(EntityId('ok')),
       isTrue,
       reason: 'a non-bool seen is not "seen"',
     );
-    expect(feed.isDeleted('gone'), isTrue);
+    expect(feed.isDeleted(EntityId('gone')), isTrue);
   });
 
   test('the wrong shapes at the top level are ignored', () async {
@@ -212,9 +213,9 @@ void main() {
     () async {
       final url = 'https://s.test/?data=${'x' * 700}';
       final id = 'ep:ani:1|$url|4';
-      await subs.add(_s(url));
-      await feed.saveNew(_a(id), 1);
-      await feed.remove(id);
+      await subs.add(_s(WebUrl(url)));
+      await feed.saveNew(_a(EntityId(id)), 1);
+      await feed.remove(EntityId(id));
       final data = backup.build();
 
       await Hive.deleteFromDisk();
@@ -223,15 +224,15 @@ void main() {
       await SubscriptionStore.init();
       await backup.merge(data);
       expect(subs.all().single.url, url);
-      expect(feed.isDeleted(id), isTrue, reason: 'the id is kept, not a hash');
-      expect(subs.contains('ani:1', url), isTrue);
+      expect(feed.isDeleted(EntityId(id)), isTrue, reason: 'the id is kept, not a hash');
+      expect(subs.contains(SourceId('ani:1'), WebUrl(url)), isTrue);
     },
   );
 
   group('through the backup service', () {
     test('the bundle is written, selectable and restored on its own', () async {
-      await subs.add(_s('a'));
-      await feed.saveNew(_a('n'), 1);
+      await subs.add(_s(WebUrl('a')));
+      await feed.saveNew(_a(EntityId('n')), 1);
       final service = BackupService(
         _NoSources(),
         _NoLibrary(),

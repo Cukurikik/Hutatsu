@@ -1,15 +1,16 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/playback/hls.dart';
 import 'package:hutatsu/core/playback/tv_track_helpers.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 void main() {
   group('tvEpisodeUrl', () {
     test('rewrites sub<->dub', () {
-      expect(tvEpisodeUrl('https://x/anime/sub/1', 'dub'), 'https://x/anime/dub/1');
-      expect(tvEpisodeUrl('https://x/anime/dub/1', 'sub'), 'https://x/anime/sub/1');
+      expect(tvEpisodeUrl(WebUrl('https://x/anime/sub/1'), 'dub'), 'https://x/anime/dub/1');
+      expect(tvEpisodeUrl(WebUrl('https://x/anime/dub/1'), 'sub'), 'https://x/anime/sub/1');
     });
     test('no marker is a no-op', () {
-      expect(tvEpisodeUrl('https://x/anime/ep1', 'dub'), 'https://x/anime/ep1');
+      expect(tvEpisodeUrl(WebUrl('https://x/anime/ep1'), 'dub'), 'https://x/anime/ep1');
     });
   });
 
@@ -18,10 +19,10 @@ void main() {
     // don't rewrite — without the other cut's list, picking Sub while on Dub
     // keeps resolving the Dub episode (wrong audio + stale checkmark race).
     test('opaque url without other list stays on the wrong cut', () {
-      expect(categorySwitchNeedsEpisodeRefetch('https://anikoto/data/DUB', 'sub'), isTrue);
+      expect(categorySwitchNeedsEpisodeRefetch(WebUrl('https://anikoto/data/DUB'), 'sub'), isTrue);
       expect(
         episodeUrlAfterCategorySwitch(
-          currentUrl: 'https://anikoto/data/DUB',
+          currentUrl: WebUrl('https://anikoto/data/DUB'),
           category: 'sub',
           index: 0,
         ),
@@ -31,22 +32,22 @@ void main() {
     test('opaque url with other list swaps to that cut', () {
       expect(
         episodeUrlAfterCategorySwitch(
-          currentUrl: 'https://anikoto/data/DUB',
+          currentUrl: WebUrl('https://anikoto/data/DUB'),
           category: 'sub',
           index: 0,
-          otherCategoryUrls: const ['https://anikoto/data/SUB'],
+          otherCategoryUrls: const [WebUrl('https://anikoto/data/SUB')],
         ),
         'https://anikoto/data/SUB',
       );
     });
     test('rewriteable url does not need the other list', () {
-      expect(categorySwitchNeedsEpisodeRefetch('https://x/anime/dub/1', 'sub'), isFalse);
+      expect(categorySwitchNeedsEpisodeRefetch(WebUrl('https://x/anime/dub/1'), 'sub'), isFalse);
       expect(
         episodeUrlAfterCategorySwitch(
-          currentUrl: 'https://x/anime/dub/1',
+          currentUrl: WebUrl('https://x/anime/dub/1'),
           category: 'sub',
           index: 0,
-          otherCategoryUrls: const ['https://ignored'],
+          otherCategoryUrls: const [WebUrl('https://ignored')],
         ),
         'https://x/anime/sub/1',
       );
@@ -60,8 +61,8 @@ void main() {
       expect(subtitleMime('srt'), 'application/x-subrip');
     });
     test('sniffs url when format missing', () {
-      expect(subtitleMime(null, url: 'https://x/a.vtt'), 'text/vtt');
-      expect(subtitleMime('', url: 'https://x/a.srt?y=1'), 'application/x-subrip');
+      expect(subtitleMime(null, url: WebUrl('https://x/a.vtt')), 'text/vtt');
+      expect(subtitleMime('', url: WebUrl('https://x/a.srt?y=1')), 'application/x-subrip');
     });
   });
 
@@ -77,9 +78,9 @@ void main() {
 
   group('decideDefaultQuality', () {
     final v = [
-      HlsVariant(quality: '2160p', url: 'a', bandwidth: 3),
-      HlsVariant(quality: '1080p', url: 'b', bandwidth: 2),
-      HlsVariant(quality: '480p', url: 'c', bandwidth: 1),
+      HlsVariant(quality: '2160p', url: WebUrl('a'), bandwidth: 3),
+      HlsVariant(quality: '1080p', url: WebUrl('b'), bandwidth: 2),
+      HlsVariant(quality: '480p', url: WebUrl('c'), bandwidth: 1),
     ];
     test('auto/empty -> null', () {
       expect(decideDefaultQuality(variants: v, pref: 'auto'), isNull);
@@ -96,7 +97,7 @@ void main() {
       expect(decideDefaultQuality(variants: v, pref: '720p')!.quality, '1080p');
     });
     test('highest-below when nothing at/above', () {
-      final low = [HlsVariant(quality: '480p', url: 'c', bandwidth: 1)];
+      final low = [HlsVariant(quality: '480p', url: WebUrl('c'), bandwidth: 1)];
       expect(decideDefaultQuality(variants: low, pref: '1080p')!.quality, '480p');
     });
     test('empty -> null', () {
@@ -105,8 +106,8 @@ void main() {
   });
 
   group('decideSubtitle', () {
-    const en = TvTrack(id: '1:0', language: 'en', label: 'English');
-    const ja = TvTrack(id: '2:0', language: 'jpn', label: 'Japanese');
+    const en = TvTrack(id: EntityId('1:0'), language: 'en', label: 'English');
+    const ja = TvTrack(id: EntityId('2:0'), language: 'jpn', label: 'Japanese');
     test('off / auto', () {
       expect(decideSubtitle(textTracks: const [en], pref: 'off').action, TvSubAction.off);
       expect(decideSubtitle(textTracks: const [en], pref: '').action, TvSubAction.auto);

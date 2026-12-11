@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../core/zmode/match_store.dart';
 import '../../../core/zmode/source_matcher.dart';
 import '../../../core/zmode/zmode_ids.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Which installed source is preferred for Z Mode playback, and that source's
 /// remembered match (or lack of one) for this title.
@@ -18,12 +19,12 @@ class SourceSelectState {
   });
 
   /// The installed sources valid for this title's kind.
-  final List<({String id, String name})> sources;
+  final List<({EntityId id, String name})> sources;
 
   /// Which of [sources] is preferred for this kind. Set synchronously from
   /// [ZSourcePrefs] — not from a live search. While [auto] is true this is
   /// whichever candidate the last sweep actually matched, not a fixed pick.
-  final String? selectedId;
+  final EntityId? selectedId;
 
   /// The selected source's remembered match, when [resolved] is true.
   final SourceMatch? match;
@@ -45,8 +46,8 @@ class SourceSelectState {
   final ({String sourceName, int current, int total})? progress;
 
   SourceSelectState copyWith({
-    List<({String id, String name})>? sources,
-    String? selectedId,
+    List<({EntityId id, String name})>? sources,
+    EntityId? selectedId,
     SourceMatch? match,
     bool? loading,
     bool? resolved,
@@ -73,7 +74,7 @@ class SourceSelectCubit extends Cubit<SourceSelectState> {
     required MatchStore store,
     required SourceMatcher matcher,
     required ZCanonical canonical,
-    required List<({String id, String name})> sources,
+    required List<({EntityId id, String name})> sources,
     required String title,
     this.altTitle,
     this.malId,
@@ -93,7 +94,7 @@ class SourceSelectCubit extends Cubit<SourceSelectState> {
     MatchStore store,
     SourceMatcher matcher,
     ZCanonical canonical,
-    List<({String id, String name})> sources,
+    List<({EntityId id, String name})> sources,
   ) {
     final selected = matcher.sourceForTitle(canonical);
     if (selected == null) {
@@ -111,7 +112,7 @@ class SourceSelectCubit extends Cubit<SourceSelectState> {
         ...sources.where((s) => s.id != played),
       ];
       for (final s in order) {
-        final m = store.get(canonical, s.id);
+        final m = store.get(canonical, SourceId(s.id));
         if (m != null) {
           return SourceSelectState(
             sources: sources,
@@ -125,10 +126,10 @@ class SourceSelectCubit extends Cubit<SourceSelectState> {
       }
       return SourceSelectState(sources: sources, loading: false, auto: true);
     }
-    final match = store.get(canonical, selected);
+    final match = store.get(canonical, SourceId(selected));
     return SourceSelectState(
       sources: sources,
-      selectedId: selected,
+      selectedId: EntityId(selected),
       match: match,
       loading: false,
       resolved: match != null,
@@ -140,14 +141,14 @@ class SourceSelectCubit extends Cubit<SourceSelectState> {
   final ZCanonical _canonical;
   final String _title;
   final String? altTitle;
-  final int? malId;
+  final MalId? malId;
   final List<String> metadataAliases;
   int _loadGeneration = 0;
 
   /// Keeps [state.sources] in sync with a live [SourceRepository] read.
   /// TV skips boot-time provider load, so the list at widget creation is
   /// often empty even after the user has installed sources.
-  void syncSources(List<({String id, String name})> sources) {
+  void syncSources(List<({EntityId id, String name})> sources) {
     if (sources.length == state.sources.length &&
         sources.every((s) => state.sources.any((o) => o.id == s.id))) {
       return;
@@ -157,12 +158,12 @@ class SourceSelectCubit extends Cubit<SourceSelectState> {
     // Auto keeps whatever the last sweep found — this sync only refreshes
     // the installed-sources list, it does not re-sweep.
     final selected = auto ? state.selectedId : selectedFromMatcher;
-    final match = selected == null ? null : _store.get(_canonical, selected);
+    final match = selected == null ? null : _store.get(_canonical, SourceId(selected));
     final resolved = state.resolved || (selected != null && match != null);
     emit(
       SourceSelectState(
         sources: sources,
-        selectedId: selected,
+        selectedId: EntityId.fromNullable(selected),
         match: match ?? state.match,
         loading: state.loading,
         resolved: resolved,
@@ -199,7 +200,7 @@ class SourceSelectCubit extends Cubit<SourceSelectState> {
     emit(
       SourceSelectState(
         sources: state.sources,
-        selectedId: auto ? m?.sourceId : _matcher.sourceForTitle(_canonical),
+        selectedId: EntityId.fromNullable(auto ? m?.sourceId : _matcher.sourceForTitle(_canonical)),
         match: m,
         loading: false,
         resolved: true,
@@ -220,7 +221,7 @@ class SourceSelectCubit extends Cubit<SourceSelectState> {
 
   /// The user picked [id] for THIS title only — searches it fresh and pins
   /// whatever it finds, without changing any other title of this kind.
-  Future<void> selectSource(String id) async {
+  Future<void> selectSource(EntityId id) async {
     emit(
       SourceSelectState(
         sources: state.sources,
@@ -231,7 +232,7 @@ class SourceSelectCubit extends Cubit<SourceSelectState> {
     );
     final m = await _matcher.pinTitleToSource(
       _canonical,
-      id,
+      SourceId(id),
       title: _title,
       altTitle: altTitle,
       metadataAliases: metadataAliases,
@@ -274,7 +275,7 @@ class SourceSelectCubit extends Cubit<SourceSelectState> {
     emit(
       SourceSelectState(
         sources: state.sources,
-        selectedId: m?.sourceId,
+        selectedId: EntityId.fromNullable(m?.sourceId),
         match: m,
         loading: false,
         resolved: true,
@@ -286,7 +287,7 @@ class SourceSelectCubit extends Cubit<SourceSelectState> {
   void applyPinned(SourceMatch m) => emit(
     SourceSelectState(
       sources: state.sources,
-      selectedId: m.sourceId,
+      selectedId: EntityId(m.sourceId),
       match: m,
       loading: false,
       resolved: true,

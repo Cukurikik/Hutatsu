@@ -27,24 +27,25 @@ import '../../core/tv/tv_list_focusable.dart';
 import '../../l10n/l10n.dart';
 import '../home/cubit/home_cubit.dart';
 import 'viewer_profile_editor_screen.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 const Object kViewerProfileHeroTag = 'viewer-profile-selector';
 
-String _pickerBackdropUrl(String url) {
+ImageUrl _pickerBackdropUrl(WebUrl url) {
   final uri = Uri.tryParse(url);
-  if (uri == null || uri.host != 'image.tmdb.org') return url;
+  if (uri == null || uri.host != 'image.tmdb.org') return ImageUrl(url);
   final segments = uri.pathSegments;
   if (segments.length < 4 ||
       segments[0] != 't' ||
       segments[1] != 'p' ||
       !const {'w500', 'w780'}.contains(segments[2])) {
-    return url;
+    return ImageUrl(url);
   }
-  return uri
+  return ImageUrl(uri
       .replace(
         pathSegments: [...segments.take(2), 'w1280', ...segments.skip(3)],
       )
-      .toString();
+      .toString());
 }
 
 enum _RecoveryAction { dismiss, restore }
@@ -115,10 +116,10 @@ class _ViewerProfilesScreenState extends State<ViewerProfilesScreen>
   ({ViewerProfile profile, Rect origin, double diameter})? _flyingAvatar;
   final _pickerBounds = GlobalKey();
   bool _selecting = false;
-  Set<String> _lockedProfileIds = {};
+  Set<ProfileId> _lockedProfileIds = {};
   int _lockBadgeLoad = 0;
   bool _managingProfiles = false;
-  String? _pickerArtworkUrl;
+  ImageUrl? _pickerArtworkUrl;
   ProfilePickerArtwork? _pickerArtwork;
   Timer? _artworkRotation;
 
@@ -172,7 +173,7 @@ class _ViewerProfilesScreenState extends State<ViewerProfilesScreen>
             options: Options(receiveTimeout: const Duration(seconds: 4)),
           )).data,
         );
-        _pickerArtworkUrl = artwork.cachedUrl;
+        _pickerArtworkUrl = ImageUrl.fromNullable(artwork.cachedUrl);
         if (sl.isRegistered<Dio>()) unawaited(_loadNextArtwork());
       }
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -195,7 +196,7 @@ class _ViewerProfilesScreenState extends State<ViewerProfilesScreen>
         _profiles.profiles.map((profile) => profile.id),
       );
       if (mounted && request == _lockBadgeLoad && owner == _profiles.ownerKey) {
-        setState(() => _lockedProfileIds = locked);
+        setState(() => _lockedProfileIds = (locked).map(ProfileId.new).toSet());
       }
     } catch (_) {
       // The picker can show profiles while status is unavailable.
@@ -207,7 +208,7 @@ class _ViewerProfilesScreenState extends State<ViewerProfilesScreen>
     if (artwork == null) return;
     final url = await artwork.next();
     if (!mounted || url == null) return;
-    if (url != _pickerArtworkUrl) setState(() => _pickerArtworkUrl = url);
+    if (url != _pickerArtworkUrl) setState(() => _pickerArtworkUrl = ImageUrl(url));
     if (artwork.canRotate) {
       _artworkRotation ??= Timer.periodic(const Duration(seconds: 3), (_) {
         unawaited(_loadNextArtwork());
@@ -271,7 +272,7 @@ class _ViewerProfilesScreenState extends State<ViewerProfilesScreen>
     final locks = sl.isRegistered<ProfileLockStore>()
         ? sl<ProfileLockStore>()
         : null;
-    if (_profiles.activeId != profile.id) locks?.approveSwitch(profile.id);
+    if (_profiles.activeId != profile.id) locks?.approveSwitch(ProfileId(profile.id));
     try {
       if (glide) {
         _avatarGlide.duration = const Duration(
@@ -308,7 +309,7 @@ class _ViewerProfilesScreenState extends State<ViewerProfilesScreen>
       _resetAvatarGlide();
       rethrow;
     } finally {
-      locks?.consumeSwitchApproval(profile.id);
+      locks?.consumeSwitchApproval(ProfileId(profile.id));
     }
   }
 
@@ -336,7 +337,7 @@ class _ViewerProfilesScreenState extends State<ViewerProfilesScreen>
   }
 
   Future<void> _prepareProfile(String owner, ViewerProfile profile) async {
-    await _profiles.switchTo(profile.id);
+    await _profiles.switchTo(ProfileId(profile.id));
     if (mounted &&
         _profiles.ownerKey == owner &&
         _profiles.activeId == profile.id) {
@@ -351,7 +352,7 @@ class _ViewerProfilesScreenState extends State<ViewerProfilesScreen>
   }
 
   Widget _withLockBadge(ViewerProfile profile, Widget avatar) {
-    if (!_lockedProfileIds.contains(profile.id)) return avatar;
+    if (!_lockedProfileIds.contains(ProfileId(profile.id))) return avatar;
     return Stack(
       children: [
         avatar,
@@ -386,7 +387,7 @@ class _ViewerProfilesScreenState extends State<ViewerProfilesScreen>
     final diameter = flight.diameter;
     final photo = profilePhotoForFace(
       profile: profile,
-      accountPhotoUrl: _accountPhoto(),
+      accountPhotoUrl: ImageUrl.fromNullable(_accountPhoto()),
     );
     final center = Rect.fromCenter(
       center: size.center(Offset.zero),
@@ -415,7 +416,7 @@ class _ViewerProfilesScreenState extends State<ViewerProfilesScreen>
         );
       },
       child: Hero(
-        tag: viewerProfileHeroTag(profile.id),
+        tag: viewerProfileHeroTag(ProfileId(profile.id)),
         flightShuttleBuilder: (_, animation, _, from, to) {
           final landingOpacity = ReverseAnimation(
             animation,
@@ -443,7 +444,7 @@ class _ViewerProfilesScreenState extends State<ViewerProfilesScreen>
           child: Center(
             child: ProfileAvatarFace(
               profile: profile,
-              photoUrl: photo,
+              photoUrl: ImageUrl.fromNullable(photo),
               iconSize: diameter * 0.42,
               photoDiameter: diameter,
             ),
@@ -561,7 +562,7 @@ class _ViewerProfilesScreenState extends State<ViewerProfilesScreen>
       ),
     );
     if (confirmed != true) return false;
-    final deleted = await _profiles.delete(profile.id);
+    final deleted = await _profiles.delete(ProfileId(profile.id));
     if (!deleted && target.mounted) {
       ScaffoldMessenger.of(
         target,
@@ -629,10 +630,10 @@ class _ViewerProfilesScreenState extends State<ViewerProfilesScreen>
     );
     if (!mounted || _profiles.ownerKey != owner || action == null) return;
     if (action == _RecoveryAction.dismiss) {
-      await _profiles.dismissRecovery(profile.id, owner: owner);
+      await _profiles.dismissRecovery(ProfileId(profile.id), owner: owner);
       return;
     }
-    if (!await _profiles.restoreRecoverable(profile.id) && mounted) {
+    if (!await _profiles.restoreRecoverable(ProfileId(profile.id)) && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Could not restore profile. Try again later.'),
@@ -987,10 +988,10 @@ class _ViewerProfilesScreenState extends State<ViewerProfilesScreen>
     backgroundColor: viewerProfileAvatarColor(profile.avatar),
     child: ProfileAvatarFace(
       profile: profile,
-      photoUrl: profilePhotoForFace(
+      photoUrl: ImageUrl.fromNullable(profilePhotoForFace(
         profile: profile,
-        accountPhotoUrl: _accountPhoto(),
-      ),
+        accountPhotoUrl: ImageUrl.fromNullable(_accountPhoto()),
+      )),
       iconSize: size * 0.55,
       photoDiameter: size,
     ),
@@ -1008,11 +1009,11 @@ class _ViewerProfilesScreenState extends State<ViewerProfilesScreen>
         _pickerArtworkUrl ??
         (sourceBackdropUrl == null
             ? null
-            : _pickerBackdropUrl(sourceBackdropUrl));
+            : _pickerBackdropUrl(WebUrl(sourceBackdropUrl)));
     final backdropProvider = backdropUrl == null || backdropUrl.isEmpty
         ? null
         : nativeCoverProvider(
-            backdropUrl,
+            WebUrl(backdropUrl),
             _pickerArtworkUrl == null ? backdrop?.coverHeaders : null,
           );
     final backdropWidth = math
@@ -1026,7 +1027,7 @@ class _ViewerProfilesScreenState extends State<ViewerProfilesScreen>
     if (isTv && screenSize.width > screenSize.height) {
       return _buildTvProfilePicker(
         backdropProvider: backdropProvider,
-        backdropUrl: backdropUrl,
+        backdropUrl: ImageUrl.fromNullable(backdropUrl),
         backdropWidth: backdropWidth,
       );
     }
@@ -1253,7 +1254,7 @@ class _ViewerProfilesScreenState extends State<ViewerProfilesScreen>
 
   Widget _buildTvProfilePicker({
     required ImageProvider<Object>? backdropProvider,
-    required String? backdropUrl,
+    required ImageUrl? backdropUrl,
     required int backdropWidth,
   }) => Scaffold(
     backgroundColor: AppColors.bg,
@@ -1423,7 +1424,7 @@ class _ViewerProfilesScreenState extends State<ViewerProfilesScreen>
     final selected = _profiles.activeId == profile.id;
     final photo = profilePhotoForFace(
       profile: profile,
-      accountPhotoUrl: _accountPhoto(),
+      accountPhotoUrl: ImageUrl.fromNullable(_accountPhoto()),
     );
     final avatarKey = GlobalKey<_ProfileAvatarTapTargetState>();
     return Padding(
@@ -1462,14 +1463,14 @@ class _ViewerProfilesScreenState extends State<ViewerProfilesScreen>
                   profile,
                   _ProfileAvatarTapTarget(
                     key: avatarKey,
-                    profileId: profile.id,
+                    profileId: ProfileId(profile.id),
                     diameter: 64,
                     fill: viewerProfileAvatarColor(profile.avatar),
                     shape: _profileAvatarOutline,
                     onTap: () => _switchTo(profile),
                     child: ProfileAvatarFace(
                       profile: profile,
-                      photoUrl: photo,
+                      photoUrl: ImageUrl.fromNullable(photo),
                       iconSize: 28,
                       photoDiameter: 64,
                     ),
@@ -1668,7 +1669,7 @@ class _ViewerProfilesScreenState extends State<ViewerProfilesScreen>
     final avatarKey = GlobalKey<_ProfileAvatarTapTargetState>();
     final photo = profilePhotoForFace(
       profile: profile,
-      accountPhotoUrl: _accountPhoto(),
+      accountPhotoUrl: ImageUrl.fromNullable(_accountPhoto()),
     );
 
     Widget content(bool focused) => SizedBox(
@@ -1682,7 +1683,7 @@ class _ViewerProfilesScreenState extends State<ViewerProfilesScreen>
               profile,
               _ProfileAvatarTapTarget(
                 key: avatarKey,
-                profileId: profile.id,
+                profileId: ProfileId(profile.id),
                 diameter: diameter,
                 fill: fill,
                 shape: _profileAvatarOutline,
@@ -1694,7 +1695,7 @@ class _ViewerProfilesScreenState extends State<ViewerProfilesScreen>
                 ),
                 child: ProfileAvatarFace(
                   profile: profile,
-                  photoUrl: photo,
+                  photoUrl: ImageUrl.fromNullable(photo),
                   iconSize: diameter * 0.42,
                   photoDiameter: diameter,
                 ),
@@ -1852,10 +1853,10 @@ class _ViewerProfilesScreenState extends State<ViewerProfilesScreen>
         ),
         child: ProfileAvatarFace(
           profile: profile,
-          photoUrl: profilePhotoForFace(
+          photoUrl: ImageUrl.fromNullable(profilePhotoForFace(
             profile: profile,
-            accountPhotoUrl: _accountPhoto(),
-          ),
+            accountPhotoUrl: ImageUrl.fromNullable(_accountPhoto()),
+          )),
           iconSize: 19,
           photoDiameter: 34,
         ),
@@ -2035,7 +2036,7 @@ class _ProfileAvatarTapTarget extends StatefulWidget {
     required this.child,
   });
 
-  final String profileId;
+  final ProfileId profileId;
   final double diameter;
   final Color fill;
   final ShapeBorder shape;

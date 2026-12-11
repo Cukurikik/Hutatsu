@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/models/episode.dart';
 import 'package:hutatsu/features/detail/cubit/detail_cubit.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// The episode list a TMDB series actually ends up with.
 ///
@@ -23,10 +24,10 @@ List<Episode> mergedList({
       n++;
       catalogue.add(
         Episode(
-          id: '$n',
+          id: EntityId('$n'),
           title: 'S$s · E$i',
           number: n.toDouble(),
-          url: 'zm://tv/tmdb:1/ep/$n',
+          url: WebUrl('zm://tv/tmdb:1/ep/$n'),
           season: s,
         ),
       );
@@ -38,10 +39,10 @@ List<Episode> mergedList({
     for (var i = 0; i < count; i++)
       if (i < sourceEps)
         Episode(
-          id: '${i + 1}',
+          id: EntityId('${i + 1}'),
           title: '$sourceTitle ${i + 1}',
           number: (i + 1).toDouble(),
-          url: 'zm://tv/tmdb:1/ep/${i + 1}',
+          url: WebUrl('zm://tv/tmdb:1/ep/${i + 1}'),
           season: sourceSeason,
         )
       else
@@ -136,7 +137,7 @@ void main() {
   test('an all-season-less list is still one season', () {
     final eps = [
       for (var i = 1; i <= 5; i++)
-        Episode(id: '$i', title: 'Episode $i', number: i.toDouble(), url: '$i'),
+        Episode(id: EntityId('$i'), title: 'Episode $i', number: i.toDouble(), url: WebUrl('$i')),
     ];
     expect(seasonsOf(eps).length, 1);
     expect(screen(eps).shown.length, 5);

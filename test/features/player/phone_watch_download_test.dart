@@ -15,53 +15,54 @@ import 'package:hutatsu/core/playback/playback_prefs.dart';
 import 'package:hutatsu/core/playback/resume_store.dart';
 import 'package:hutatsu/core/repository/catalogue_repository.dart';
 import 'package:hutatsu/features/player/phone_playback_launch.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 class _Repo implements CatalogueRepository {
   final urls = <String>[];
   @override
   Future<MediaDetail> detail(
-    String url, {
+    WebUrl url, {
     String category = 'sub',
-    String? sourceId,
+    SourceId? sourceId,
     void Function(MediaDetail partial)? onPartial,
     bool Function()? abandoned,
   }) async => MediaDetail(
-    id: 'canonical-title',
+    id: EntityId('canonical-title'),
     title: 'Title',
-    url: url,
+    url: WebUrl(url),
     type: ProviderType.anime,
-    sourceId: sourceId ?? 'source',
+    sourceId: SourceId(sourceId ?? 'source'),
   );
   final source = VideoSource(
-    url: 'https://cdn.test/dub.mp4',
+    url: WebUrl('https://cdn.test/dub.mp4'),
     headers: {'Cookie': 'clearance=test'},
-    subtitles: [Subtitle(url: 'https://cdn.test/sub.vtt', lang: 'en')],
+    subtitles: [Subtitle(url: WebUrl('https://cdn.test/sub.vtt'), lang: 'en')],
   );
   @override
   Future<List<Episode>> episodes(
-    String url, {
+    WebUrl url, {
     String category = 'sub',
-    String? sourceId,
+    SourceId? sourceId,
   }) async => const [
     Episode(
-      id: 'wrong-season',
+      id: EntityId('wrong-season'),
       title: 'Other',
-      url: 'other',
+      url: WebUrl('other'),
       number: 2,
       season: 2,
     ),
     Episode(
-      id: 'dub-2',
+      id: EntityId('dub-2'),
       title: 'Episode 2 dub',
-      url: 'dub-2',
+      url: WebUrl('dub-2'),
       number: 2,
       season: 1,
     ),
   ];
   @override
   Future<List<VideoSource>> sources(
-    String episodeUrl, {
-    String? sourceId,
+    EpisodeUrl episodeUrl, {
+    SourceId? sourceId,
     bool fast = false,
   }) async {
     urls.add(episodeUrl);
@@ -92,28 +93,28 @@ class _Downloads extends DownloadManager {
     managed.add("cancel");
   }
 
-  String? savedShowId;
+  ShowId? savedShowId;
   String? savedCategory;
   Episode? savedEpisode;
   VideoSource? savedSource;
   List<VideoSource>? savedFallbacks;
   @override
-  DownloadRecord? recordFor(String sourceId, String showId, String episodeId) =>
+  DownloadRecord? recordFor(SourceId sourceId, ShowId showId, EpisodeId episodeId) =>
       record;
   @override
   Future<void> enqueueSource({
-    required String sourceId,
-    required String showId,
+    required SourceId sourceId,
+    required ShowId showId,
     required String showTitle,
-    String? cover,
+    ImageUrl? cover,
     Map<String, String>? coverHeaders,
-    required String showUrl,
+    required ShowUrl showUrl,
     required String category,
     required Episode episode,
     required VideoSource source,
     required String qualityLabel,
     required int nowMs,
-    int? malId,
+    MalId? malId,
     List<VideoSource> fallbacks = const [],
   }) async {
     calls++;
@@ -180,19 +181,19 @@ void main() {
       return true;
     });
     playback = PhoneNativePlayer.play(
-      sourceId: 'source',
+      sourceId: SourceId('source'),
       episodes: const [
         Episode(
-          id: 'sub-1',
+          id: EntityId('sub-1'),
           title: 'First',
-          url: 'sub-1',
+          url: WebUrl('sub-1'),
           number: 1,
           season: 1,
         ),
         Episode(
-          id: 'sub-2',
+          id: EntityId('sub-2'),
           title: 'Second',
-          url: 'sub-2',
+          url: WebUrl('sub-2'),
           number: 2,
           season: 1,
         ),
@@ -200,8 +201,8 @@ void main() {
       startIndex: 0,
       resume: ResumeStore(),
       resolveSources: (_) async => [],
-      showUrl: 'https://show.test/title',
-      downloadShowId: 'canonical-title',
+      showUrl: ShowUrl('https://show.test/title'),
+      downloadShowId: ShowId('canonical-title'),
       showTitle: 'Title',
       showDescription: 'Synopsis',
       availableCategories: ['sub', 'dub'],
@@ -259,13 +260,13 @@ void main() {
     'active downloads offer management without resolving or opening playback',
     () async {
       downloads.record = const DownloadRecord(
-        id: 'download',
-        sourceId: 'source',
-        showId: 'canonical-title',
+        id: EntityId('download'),
+        sourceId: SourceId('source'),
+        showId: ShowId('canonical-title'),
         showTitle: 'Title',
-        showUrl: 'https://show.test/title',
-        episodeId: 'sub-2',
-        episodeUrl: 'sub-2',
+        showUrl: ShowUrl('https://show.test/title'),
+        episodeId: EpisodeId('sub-2'),
+        episodeUrl: EpisodeUrl('sub-2'),
         episodeTitle: 'Second',
         category: 'sub',
         quality: '1080p',
@@ -296,14 +297,14 @@ void main() {
       await playback;
       launched = Completer<void>();
       playback = PhoneNativePlayer.play(
-        sourceId: 'source',
+        sourceId: SourceId('source'),
         episodes: const [
-          Episode(id: 'sub-2', title: 'Second', url: 'sub-2', number: 2),
+          Episode(id: EntityId('sub-2'), title: 'Second', url: WebUrl('sub-2'), number: 2),
         ],
         startIndex: 0,
         resume: ResumeStore(),
         resolveSources: (_) async => [],
-        showUrl: 'https://show.test/title',
+        showUrl: ShowUrl('https://show.test/title'),
         showTitle: 'Title',
         showDescription: 'Synopsis',
       );

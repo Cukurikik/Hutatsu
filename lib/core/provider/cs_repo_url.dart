@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Cleans up a repository link the user pasted before it is fetched.
 ///
@@ -26,9 +27,9 @@ import 'dart:io';
 /// NEVER rejects. Anything it can't improve is returned trimmed and unchanged,
 /// so every link that worked before still works and the caller's own error
 /// handling is untouched.
-String normalizeCsRepoUrl(String raw) {
+RepoUrl normalizeCsRepoUrl(String raw) {
   var s = raw.trim();
-  if (s.isEmpty) return s;
+  if (s.isEmpty) return RepoUrl(s);
 
   // Zero-width characters ride along on copies from chat clients and web pages
   // and are invisible in the field, so a "correct-looking" URL fails.
@@ -69,7 +70,7 @@ String normalizeCsRepoUrl(String raw) {
     s = s.substring(0, s.length - 1).trim();
   }
 
-  if (s.isEmpty) return s;
+  if (s.isEmpty) return RepoUrl(s);
 
   // CloudStream's own link formats: `cloudstreamrepo://host/...` (the scheme
   // its "add repo" buttons use) and `https://cs.repo/?host/...`.
@@ -79,17 +80,17 @@ String normalizeCsRepoUrl(String raw) {
   );
   if (csPrefix.hasMatch(s)) {
     s = s.replaceFirst(csPrefix, '').trim();
-    if (s.isEmpty) return s;
-    return _hasScheme(s) ? s : 'https://$s';
+    if (s.isEmpty) return RepoUrl(s);
+    return RepoUrl(_hasScheme(s) ? s : 'https://$s');
   }
 
-  if (_hasScheme(s)) return s;
+  if (_hasScheme(s)) return RepoUrl(s);
 
   // Scheme-less: only add one when it actually looks like a host, so a typo or
   // a stray word isn't turned into a plausible-looking URL that then 404s.
-  if (_looksLikeHost(s)) return 'https://$s';
+  if (_looksLikeHost(s)) return RepoUrl('https://$s');
 
-  return s;
+  return RepoUrl(s);
 }
 
 /// Turns the cleaned-up input into a URL that can actually be fetched.
@@ -161,7 +162,7 @@ Future<String> resolveCsRepoUrl(String raw, {CsShortcodeProbe? probe}) async {
 /// Kept next to the resolver so a short code is compared in its RESOLVED form:
 /// adding `examplecode` when `https://example.com/repo.json` is installed must be
 /// caught as a duplicate, not recorded as a second repo.
-bool csRepoUrlIsInstalled(Iterable<Map<dynamic, dynamic>> repos, String url) =>
+bool csRepoUrlIsInstalled(Iterable<Map<dynamic, dynamic>> repos, WebUrl url) =>
     repos.any((repo) => (repo['url'] ?? '').toString() == url);
 
 /// Performs the no-redirect lookup for [shortcode] and returns its `Location`.
@@ -244,7 +245,7 @@ Future<String?> _probeShortcode(String shortcode) async {
     // py.md has no fallback in CloudStream; only cutt.ly gets the DoH retry.
     if (isPy) rethrow;
 
-    final address = await _cloudflareLookup(host);
+    final address = await _cloudflareLookup(HostName(host));
     if (address == null) rethrow;
     try {
       return await _requestLocation(uri, address: address);
@@ -309,7 +310,7 @@ Future<String?> _requestLocation(Uri uri, {String? address}) async {
 }
 
 /// Resolve [host] through Cloudflare's DNS-over-HTTPS JSON API.
-Future<String?> _cloudflareLookup(String host) async {
+Future<String?> _cloudflareLookup(HostName host) async {
   final client = HttpClient()..connectionTimeout = _lookupTimeout;
   try {
     final request = await client.getUrl(

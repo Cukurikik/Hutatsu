@@ -111,6 +111,7 @@ import 'package:hutatsu/features/trailer/trailer_screen.dart';
 import 'package:hutatsu/features/watch_together/model/room_state.dart';
 import 'package:hutatsu/features/watch_together/ui/host_choosing_screen.dart';
 import 'package:hutatsu/features/watch_together/ui/party_player_route.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 // Route names. One constant per destination; call sites use the constant,
 // never a string literal.
@@ -229,7 +230,7 @@ abstract final class AppRoutes {
             initialFilters: a.initialFilters,
             forceSources: a.forceSources,
             forceMode: a.forceMode,
-            fixedSourceId: a.fixedSourceId,
+            fixedSourceId: SourceId.fromNullable(a.fixedSourceId),
           ),
         );
       case seeAll:
@@ -321,7 +322,7 @@ abstract final class AppRoutes {
         if (args is! PersonRouteArgs) return null;
         return PersonPage.route(
           args.person,
-          sourceId: args.sourceId,
+          sourceId: SourceId.fromNullable(args.sourceId),
           tvBackdrop: args.tvBackdrop,
           settings: _stamped(routeSettings),
         );
@@ -355,7 +356,7 @@ abstract final class AppRoutes {
         return MaterialPageRoute<void>(
           settings: _stamped(routeSettings),
           builder: (_) =>
-              BrowseSourceScreen(sourceId: args.sourceId, title: args.title),
+              BrowseSourceScreen(sourceId: SourceId(args.sourceId), title: args.title),
         );
       case browseSourceTv:
         final args = routeSettings.arguments;
@@ -363,7 +364,7 @@ abstract final class AppRoutes {
         return MaterialPageRoute<void>(
           settings: _stamped(routeSettings),
           builder: (_) =>
-              BrowseSourceScreenTv(sourceId: args.sourceId, title: args.title),
+              BrowseSourceScreenTv(sourceId: SourceId(args.sourceId), title: args.title),
         );
       case genresTv:
         final args = routeSettings.arguments;
@@ -408,7 +409,7 @@ abstract final class AppRoutes {
           settings: _stamped(routeSettings),
           builder: (_) => ArrangeTabsScreen(
             categories: args.categories,
-            profileId: args.profileId,
+            profileId: ProfileId(args.profileId),
             reading: args.reading,
           ),
         );
@@ -460,23 +461,23 @@ abstract final class AppRoutes {
         return MaterialPageRoute<void>(
           settings: _stamped(routeSettings),
           builder: (_) => TvExoPlayerScreen(
-            sourceId: args.sourceId,
+            sourceId: SourceId(args.sourceId),
             episodes: args.episodes,
             startIndex: args.startIndex,
             resume: args.resume,
             resolveSources: args.resolveSources,
             pollSources: args.pollSources,
-            showUrl: args.showUrl,
+            showUrl: ShowUrl.fromNullable(args.showUrl),
             showTitle: args.showTitle,
-            cover: args.cover,
+            cover: ImageUrl.fromNullable(args.cover),
             coverHeaders: args.coverHeaders,
             category: args.category,
             availableCategories: args.availableCategories,
-            malId: args.malId,
+            malId: MalId.fromNullable(args.malId),
             scrobbleTitle: args.scrobbleTitle,
-            tmdbId: args.tmdbId,
+            tmdbId: TmdbId.fromNullable(args.tmdbId),
             tmdbIsTv: args.tmdbIsTv,
-            imdbId: args.imdbId,
+            imdbId: ImdbId.fromNullable(args.imdbId),
           ),
         );
       case trailer:
@@ -484,7 +485,7 @@ abstract final class AppRoutes {
         if (args is! TrailerRouteArgs) return null;
         return MaterialPageRoute<void>(
           settings: _stamped(routeSettings),
-          builder: (_) => TrailerScreen(videoId: args.videoId),
+          builder: (_) => TrailerScreen(videoId: VideoId(args.videoId)),
         );
       case onboarding:
         final args = routeSettings.arguments;
@@ -569,7 +570,7 @@ abstract final class AppRoutes {
       case manageSource:
         final args = routeSettings.arguments;
         if (args is! ManageSourceRouteArgs) return null;
-        final screen = manageSourceScreenFor(args.sourceId);
+        final screen = manageSourceScreenFor(SourceId(args.sourceId));
         if (screen == null) return null;
         return MaterialPageRoute<void>(settings: _stamped(routeSettings), builder: (_) => screen);
       case hutatsuSources:
@@ -621,8 +622,8 @@ abstract final class AppRoutes {
         return MaterialPageRoute<void>(
           settings: _stamped(routeSettings),
           builder: (_) => SourceSettingsScreen(
-            sourceId: args.sourceId,
-            repoUrl: args.repoUrl,
+            sourceId: SourceId(args.sourceId),
+            repoUrl: RepoUrl(args.repoUrl),
             displayName: args.displayName,
           ),
         );

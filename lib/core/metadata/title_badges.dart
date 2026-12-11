@@ -1,3 +1,4 @@
+import 'package:hutatsu/core/types/id_url_types.dart';
 /// The small facts shown in a row at the top of a title's Overview: the age
 /// tag ("TV-MA") and the IMDb score. Both are optional; a title that has
 /// neither simply shows no extras.
@@ -99,17 +100,17 @@ String? imdbIdFrom(Map<String, dynamic> tmdb) {
 
 /// The TMDB id (and whether it is a series) out of TMDB's "find by IMDb id"
 /// answer. Takes the movie match first, then the series one.
-({int id, bool isTv})? tmdbFromFind(Map<String, dynamic>? found) {
-  int? firstId(Object? list) {
+({EntityNumericId id, bool isTv})? tmdbFromFind(Map<String, dynamic>? found) {
+  EntityNumericId? firstId(Object? list) {
     if (list is! List || list.isEmpty) return null;
     final first = list.first;
-    return first is Map ? (first['id'] as num?)?.toInt() : null;
+    return EntityNumericId.fromNullable(first is Map ? (first['id'] as num?)?.toInt() : null);
   }
 
   final movie = firstId(found?['movie_results']);
-  if (movie != null) return (id: movie, isTv: false);
+  if (movie != null) return (id: EntityNumericId(movie), isTv: false);
   final tv = firstId(found?['tv_results']);
-  if (tv != null) return (id: tv, isTv: true);
+  if (tv != null) return (id: EntityNumericId(tv), isTv: true);
   return null;
 }
 

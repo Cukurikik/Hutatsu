@@ -6,6 +6,7 @@ import 'package:hutatsu/core/tracker/mal_service.dart';
 import 'package:hutatsu/core/tracker/mangabaka_service.dart';
 import 'package:hutatsu/core/tracker/simkl_service.dart';
 import 'package:hutatsu/features/settings/connected_services_screen.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 // Configurable fake trackers — mirrors the pattern in
 // test/features/shell/root_shell_tv_test.dart, minus the Hive/network guts.
@@ -27,7 +28,7 @@ class _FakeAniListService extends ChangeNotifier implements AniListService {
   String? get viewerName => name;
 
   @override
-  String? get viewerAvatar => null;
+  ImageUrl? get viewerAvatar => null;
 
   @override
   Future<void> disconnect() async {}
@@ -51,7 +52,7 @@ class _FakeMalService extends ChangeNotifier implements MalService {
   String? get viewerName => name;
 
   @override
-  String? get viewerAvatar => null;
+  ImageUrl? get viewerAvatar => null;
 
   @override
   Future<void> disconnect() async {}
@@ -75,7 +76,7 @@ class _FakeSimklService extends ChangeNotifier implements SimklService {
   String? get viewerName => name;
 
   @override
-  String? get viewerAvatar => null;
+  ImageUrl? get viewerAvatar => null;
 
   @override
   Future<void> disconnect() async {}
@@ -99,7 +100,7 @@ class _FakeMangaBakaService extends ChangeNotifier implements MangaBakaService {
   String? get viewerName => name;
 
   @override
-  String? get viewerAvatar => null;
+  ImageUrl? get viewerAvatar => null;
 
   @override
   Future<void> disconnect() async {}

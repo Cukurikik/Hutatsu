@@ -1,15 +1,16 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/models/episode.dart';
 import 'package:hutatsu/features/detail/chapter_download_selection.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 void main() {
   final chapters = List.generate(
     20,
     (i) => Episode(
-      id: 'chapter-${i + 1}',
+      id: EntityId('chapter-${i + 1}'),
       title: 'Chapter ${i + 1}',
       number: (i + 1).toDouble(),
-      url: '/chapter-${i + 1}',
+      url: WebUrl('/chapter-${i + 1}'),
     ),
   );
 
@@ -42,7 +43,7 @@ void main() {
         chapters: chapters,
         startIndex: 3,
         count: 4,
-        unavailableUrls: const {'/chapter-4', '/chapter-6'},
+        unavailableUrls: const {WebUrl('/chapter-4'), WebUrl('/chapter-6')},
       );
 
       expect(selected, [chapters[4], chapters[6], chapters[7], chapters[8]]);
@@ -65,7 +66,7 @@ void main() {
         chapters: chapters,
         fromIndex: 3,
         toIndex: 7,
-        unavailableUrls: const {'/chapter-5'},
+        unavailableUrls: const {WebUrl('/chapter-5')},
       );
 
       expect(selected, [chapters[3], chapters[5], chapters[6], chapters[7]]);
@@ -94,7 +95,7 @@ void main() {
   group('replaceSeasonSelectionWithRange', () {
     test('replaces only this season with the inclusive selected range', () {
       final selected = replaceSeasonSelectionWithRange(
-        selectedIds: {'chapter-1', 'chapter-3', 'other-season-1'},
+        selectedIds: {EntityId('chapter-1'), EntityId('chapter-3'), EntityId('other-season-1')},
         seasonEpisodes: chapters.take(5).toList(),
         fromIndex: 1,
         toIndex: 3,
@@ -113,7 +114,7 @@ void main() {
 
       expect(
         replaceSeasonSelectionWithRange(
-          selectedIds: existing,
+          selectedIds: (existing).map(EntityId.new).toSet(),
           seasonEpisodes: chapters.take(5).toList(),
           fromIndex: 4,
           toIndex: 2,
@@ -131,8 +132,8 @@ void main() {
       expect(
         resolveChapterDownloadStartIndex(
           chapters: filtered,
-          resumeChapterId: 'chapter-4',
-          resumeChapterUrl: '/chapter-4',
+          resumeChapterId: ChapterId('chapter-4'),
+          resumeChapterUrl: ChapterUrl('/chapter-4'),
           resumeChapterNumber: 4,
         ),
         2,

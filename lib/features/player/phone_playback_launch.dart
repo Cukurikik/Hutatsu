@@ -63,6 +63,7 @@ import '../../l10n/l10n.dart';
 import '../detail/cubit/detail_cubit.dart' show seasonOf;
 import 'package:hutatsu/core/routing/app_routes.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// True once the native player has put its first frame on screen. The loading
 /// cover Flutter keeps underneath it is only needed until then; afterwards it
@@ -76,7 +77,7 @@ final phoneNativeInFront = ValueNotifier<bool>(false);
 /// Rejects stale sessions and malformed writes before touching saved controls.
 PlayerControlsConfig? phoneControlLayoutForSave(
   Map<String, dynamic>? args, {
-  required int sessionId,
+  required SessionId sessionId,
   required bool playerOpen,
 }) {
   if (!playerOpen || args?['sessionId'] != sessionId) return null;
@@ -98,7 +99,7 @@ Map<String, dynamic> phoneWatchPageData({
   required List<Episode> episodes,
   String? showTitle,
   String? showDescription,
-  String? cover,
+  ImageUrl? cover,
   bool Function(Episode)? isWatched,
   bool isMovie = false,
 }) {
@@ -140,7 +141,7 @@ Map<String, dynamic> phoneWatchPageData({
 
 int? phoneWatchActionIndex(
   Map<String, dynamic>? args, {
-  required int sessionId,
+  required SessionId sessionId,
   required int episodeCount,
   required bool playerOpen,
 }) {
@@ -167,7 +168,7 @@ String? phoneMimeFor(VideoSource source) {
   return null;
 }
 
-String phoneSubtitleMime(String? format, String url) {
+String phoneSubtitleMime(String? format, WebUrl url) {
   final f = (format ?? '').toLowerCase();
   final u = url.toLowerCase();
   if (f == 'vtt' || f == 'webvtt') return 'text/vtt';
@@ -214,10 +215,10 @@ Future<Subtitle?> autoDownloadedPhoneSubtitle({
   required bool hasIdentifiers,
   required String iso2,
   String? label,
-  required Future<List<({String lang, String url})>> Function() fetch,
+  required Future<List<({String lang, WebUrl url})>> Function() fetch,
 }) async {
   if (existing.isNotEmpty || !autoDownload || !hasIdentifiers) return null;
-  late final List<({String lang, String url})> found;
+  late final List<({String lang, WebUrl url})> found;
   try {
     found = await fetch();
   } catch (_) {
@@ -234,7 +235,7 @@ Future<Subtitle?> autoDownloadedPhoneSubtitle({
       ? 'ass'
       : 'srt';
   return Subtitle(
-    url: url,
+    url: WebUrl(url),
     lang: lang.isNotEmpty ? lang : iso2,
     label: label ?? (lang.isNotEmpty ? lang : iso2),
     format: format,
@@ -318,10 +319,10 @@ Map<String, dynamic> phonePlayerArgs({
   bool megaSkip = true,
   int megaSkipSeconds = 85,
   String? subtitleFontPath,
-  String? cover,
+  ImageUrl? cover,
   Map<String, String>? coverHeaders,
-  String? loadingArtwork,
-  String? loadingLogo,
+  ImageUrl? loadingArtwork,
+  ImageUrl? loadingLogo,
   String playerOrientation = 'landscape',
   bool portraitVideoEdgeToEdge = false,
   Map<String, List<String>>? controlLayout,
@@ -334,7 +335,7 @@ Map<String, dynamic> phonePlayerArgs({
   List<String>? episodeCleanTitles,
   Map<String, int>? nextUpColors,
   Map<String, String>? nextUpStrings,
-  int sessionId = 0,
+  SessionId sessionId = const SessionId(0),
 }) {
   final mime = source == null ? null : phoneMimeFor(source);
   return <String, dynamic>{
@@ -420,11 +421,11 @@ Map<String, dynamic> phonePlayerArgs({
 Future<void> phoneScrobbleOnLaunch({
   required Episode episode,
   required List<Episode> episodes,
-  int? malId,
+  MalId? malId,
   String? scrobbleTitle,
-  int? tmdbId,
+  TmdbId? tmdbId,
   bool tmdbIsTv = false,
-  String? imdbId,
+  ImdbId? imdbId,
   bool peek = false,
   bool auto = true,
   bool simklLive = false,
@@ -477,7 +478,7 @@ bool phoneShouldScrobbleOnProgress({
 
 typedef PhoneSourcesPoll =
     Future<({List<VideoSource> sources, bool done})> Function(
-      String episodeUrl,
+      EpisodeUrl episodeUrl,
     );
 
 typedef PhonePlaybackFailure = ({
@@ -495,34 +496,34 @@ typedef PhonePlaybackFailure = ({
 /// rotates, and it says so on screen when it has to change source.
 Future<bool> launchPhonePlayback({
   required BuildContext context,
-  required String sourceId,
+  required SourceId sourceId,
   required List<Episode> episodes,
   required int startIndex,
   required ResumeStore resume,
-  required Future<List<VideoSource>> Function(String episodeUrl) resolveSources,
-  Future<List<VideoSource>?> Function(String episodeUrl)?
+  required Future<List<VideoSource>> Function(EpisodeUrl episodeUrl) resolveSources,
+  Future<List<VideoSource>?> Function(EpisodeUrl episodeUrl)?
   resolveDownloadedSources,
   PhoneSourcesPoll? pollSources,
   int resumePosition = 0,
   bool peek = false,
-  String? showUrl,
-  String? downloadShowId,
+  ShowUrl? showUrl,
+  ShowId? downloadShowId,
   bool allowDownloads = true,
   String? showTitle,
-  String? cover,
+  ImageUrl? cover,
   Map<String, String>? coverHeaders,
-  String? loadingArtwork,
-  String? loadingLogo,
+  ImageUrl? loadingArtwork,
+  ImageUrl? loadingLogo,
   String category = 'sub',
   List<String> availableCategories = const [],
   String? showDescription,
   WatchHistory? history,
   VideoSource? initialSource,
-  int? malId,
+  MalId? malId,
   String? scrobbleTitle,
-  int? tmdbId,
+  TmdbId? tmdbId,
   bool tmdbIsTv = false,
-  String? imdbId,
+  ImdbId? imdbId,
   bool isMovie = false,
   PlayerEngineFallback? engineFallback,
   void Function(PhonePlaybackFailure)? onEngineFallback,
@@ -620,14 +621,14 @@ class PhoneNativePlayer {
   /// position, duration and episode index.
   static Completer<Map<String, dynamic>?>? _closed;
 
-  static Future<List<VideoSource>> Function(String episodeUrl)? _resolve;
-  static Future<List<VideoSource>?> Function(String episodeUrl)?
+  static Future<List<VideoSource>> Function(EpisodeUrl episodeUrl)? _resolve;
+  static Future<List<VideoSource>?> Function(EpisodeUrl episodeUrl)?
   _resolveDownloaded;
   static PhoneSourcesPoll? _pollSources;
   static List<Episode> _episodes = const [];
-  static String _sourceId = '';
-  static String _showId = '';
-  static String? _downloadShowId;
+  static SourceId _sourceId = SourceId('');
+  static ShowId _showId = ShowId('');
+  static ShowId? _downloadShowId;
   static bool _allowDownloads = true;
   static int _downloadToken = 0;
   static ({
@@ -638,18 +639,18 @@ class PhoneNativePlayer {
     List<VideoSource> sources,
   })?
   _downloadChoice;
-  static String? _showUrl;
+  static ShowUrl? _showUrl;
   static String _showTitle = '';
-  static String? _cover;
+  static ImageUrl? _cover;
   static Map<String, String>? _coverHeaders;
-  static int? _malId;
+  static MalId? _malId;
   static String? _scrobbleTitle;
-  static int? _tmdbId;
+  static TmdbId? _tmdbId;
   static bool _tmdbIsTv = false;
-  static String? _imdbId;
+  static ImdbId? _imdbId;
   static String _category = 'sub';
   static List<String> _availableCategories = const [];
-  static int _sessionId = 0;
+  static SessionId _sessionId = SessionId(0);
   static String? _showDescription;
   static ResumeStore? _resume;
   static WatchHistory? _history;
@@ -691,7 +692,7 @@ class PhoneNativePlayer {
     List<VideoSource> sources,
   ) {
     final blocked = sl<PlaybackPrefs>().autoPlayerFallback
-        ? _engineFallback?.blockedUrls(_episodes[index].url, _category) ??
+        ? _engineFallback?.blockedUrls(EpisodeUrl(_episodes[index].url), _category) ??
               const <String>{}
         : const <String>{};
     return blocked.isEmpty
@@ -710,35 +711,35 @@ class PhoneNativePlayer {
   /// Returns false when the Activity cannot be started; stream errors are
   /// shown inside the native player so the user can retry or leave.
   static Future<bool> play({
-    required String sourceId,
+    required SourceId sourceId,
     required List<Episode> episodes,
     required int startIndex,
     required ResumeStore resume,
-    required Future<List<VideoSource>> Function(String episodeUrl)
+    required Future<List<VideoSource>> Function(EpisodeUrl episodeUrl)
     resolveSources,
-    Future<List<VideoSource>?> Function(String episodeUrl)?
+    Future<List<VideoSource>?> Function(EpisodeUrl episodeUrl)?
     resolveDownloadedSources,
     PhoneSourcesPoll? pollSources,
     int resumePosition = 0,
     bool peek = false,
-    String? showUrl,
-    String? downloadShowId,
+    ShowUrl? showUrl,
+    ShowId? downloadShowId,
     bool allowDownloads = true,
     String? showTitle,
-    String? cover,
+    ImageUrl? cover,
     Map<String, String>? coverHeaders,
-    String? loadingArtwork,
-    String? loadingLogo,
+    ImageUrl? loadingArtwork,
+    ImageUrl? loadingLogo,
     String category = 'sub',
     List<String> availableCategories = const [],
     String? showDescription,
     WatchHistory? history,
     VideoSource? initialSource,
-    int? malId,
+    MalId? malId,
     String? scrobbleTitle,
-    int? tmdbId,
+    TmdbId? tmdbId,
     bool tmdbIsTv = false,
-    String? imdbId,
+    ImdbId? imdbId,
     bool isMovie = false,
     PlayerEngineFallback? engineFallback,
     void Function(PhonePlaybackFailure)? onEngineFallback,
@@ -771,7 +772,7 @@ class PhoneNativePlayer {
     _episodes = episodes;
     _sourceId = sourceId;
     _showUrl = showUrl;
-    _showId = showUrl ?? sourceId;
+    _showId = ShowId(showUrl ?? sourceId);
     _downloadShowId = downloadShowId;
     _allowDownloads = allowDownloads;
     _downloadChoice = null;
@@ -787,7 +788,7 @@ class PhoneNativePlayer {
     _category = category;
     _availableCategories = availableCategories;
     _showDescription = showDescription;
-    _sessionId++;
+    SessionId((SessionId((SessionId((_sessionId++ as num).toInt()) as num).toInt()) as num).toInt());
     _prefetchedEpisodes.clear();
     _isMovie = isMovie;
     _resume = resume;
@@ -863,11 +864,11 @@ class PhoneNativePlayer {
       subtitleFontPath: subFontPath,
       cover: _cover,
       coverHeaders: _coverHeaders,
-      loadingArtwork: [
+      loadingArtwork: ImageUrl.fromNullable([
         ep.thumbnail,
         loadingArtwork,
         cover,
-      ].whereType<String>().where((url) => url.trim().isNotEmpty).firstOrNull,
+      ].whereType<String>().where((url) => url.trim().isNotEmpty).firstOrNull),
       loadingLogo: loadingLogo,
       playerOrientation: prefs.playerOrientation,
       portraitVideoEdgeToEdge: prefs.portraitVideoEdgeToEdge,
@@ -883,7 +884,7 @@ class PhoneNativePlayer {
           showDescription: _showDescription,
           cover: _cover,
           isWatched: (ep) =>
-              _resume?.get(_sourceId, _showId, ep.id)?.finished ?? false,
+              _resume?.get(_sourceId, _showId, EpisodeId(ep.id))?.finished ?? false,
           isMovie: _isMovie,
         ),
         'coverHeaders': _coverHeaders ?? const <String, String>{},
@@ -962,7 +963,7 @@ class PhoneNativePlayer {
     try {
       final desc =
           (await sl<CatalogueRepository>().detail(
-            url,
+            WebUrl(url),
             sourceId: _sourceId,
           )).description?.trim() ??
           '';
@@ -981,7 +982,7 @@ class PhoneNativePlayer {
   static ModalRoute<dynamic>? _subtitleStyleRoute;
   static bool _subtitleStyleOpen = false;
 
-  static Future<void> _showSubtitleStyle(int sessionId) async {
+  static Future<void> _showSubtitleStyle(SessionId sessionId) async {
     final navigator = rootNavigatorKey.currentState;
     if (navigator == null || _subtitleStyleOpen) return;
     _subtitleStyleOpen = true;
@@ -1037,7 +1038,7 @@ class PhoneNativePlayer {
   }
 
   /// Same Flutter picker the MPV sheet uses, shown over the native player.
-  static Future<void> _pickSubtitleLanguage(int sessionId) async {
+  static Future<void> _pickSubtitleLanguage(SessionId sessionId) async {
     final navigator = rootNavigatorKey.currentState;
     if (navigator == null || _subtitleStyleOpen) return;
     _subtitleStyleOpen = true;
@@ -1066,7 +1067,7 @@ class PhoneNativePlayer {
 
   /// Online subtitle search over the native player; the chosen file is handed
   /// back to the player as a new track.
-  static Future<void> _searchSubtitlesOnline(int sessionId) async {
+  static Future<void> _searchSubtitlesOnline(SessionId sessionId) async {
     final navigator = rootNavigatorKey.currentState;
     if (navigator == null || _subtitleStyleOpen) return;
     _subtitleStyleOpen = true;
@@ -1100,7 +1101,7 @@ class PhoneNativePlayer {
     }
   }
 
-  static Future<void> _toastNative(int sessionId, String text) async {
+  static Future<void> _toastNative(SessionId sessionId, String text) async {
     if (sessionId != _sessionId) return;
     try {
       await _ch.invokeMethod('showToast', {
@@ -1112,7 +1113,7 @@ class PhoneNativePlayer {
 
   /// Asks for a language over the native player, then translates [url] in the
   /// background and hands the result back as a new track.
-  static Future<void> _translateSubtitle(int sessionId, String url) async {
+  static Future<void> _translateSubtitle(SessionId sessionId, WebUrl url) async {
     final navigator = rootNavigatorKey.currentState;
     if (navigator == null || _subtitleStyleOpen) return;
     _subtitleStyleOpen = true;
@@ -1137,7 +1138,7 @@ class PhoneNativePlayer {
 
   /// The text of a subtitle the native player is showing: a cached file, or a
   /// web address.
-  static Future<String> _readSubtitleText(String url) async {
+  static Future<String> _readSubtitleText(WebUrl url) async {
     final uri = Uri.parse(url);
     if (uri.scheme == 'file') return File(uri.toFilePath()).readAsString();
     final response = await sl<Dio>().get<String>(
@@ -1152,7 +1153,7 @@ class PhoneNativePlayer {
 
   /// A copy of the subtitle at [url] moved by [deltaMs], as a local file path
   /// (null when it can't be read).
-  static Future<String?> _shiftedSubtitle(String url, int deltaMs) async {
+  static Future<String?> _shiftedSubtitle(WebUrl url, int deltaMs) async {
     try {
       final shifted = shiftSubtitle(await _readSubtitleText(url), deltaMs);
       if (shifted.trim().isEmpty) return null;
@@ -1174,8 +1175,8 @@ class PhoneNativePlayer {
   }
 
   static Future<void> _runTranslation(
-    int sessionId,
-    String url,
+    SessionId sessionId,
+    WebUrl url,
     String iso,
   ) async {
     final String content;
@@ -1332,7 +1333,7 @@ class PhoneNativePlayer {
               !IncognitoMode.on &&
               sl.isRegistered<TitlePrefsStore>()) {
             final store = sl<TitlePrefsStore>();
-            await store.rememberStremioLink(_episodes[index].url, selected);
+            await store.rememberStremioLink(EpisodeUrl(_episodes[index].url), selected);
             final show = _showUrl;
             if (show != null && show.isNotEmpty) {
               await store.rememberStremioBingeGroup(show, selected.bingeGroup);
@@ -1369,7 +1370,7 @@ class PhoneNativePlayer {
             deltaMs == null) {
           return null;
         }
-        return _shiftedSubtitle(shiftUrl, deltaMs);
+        return _shiftedSubtitle(WebUrl(shiftUrl), deltaMs);
       case 'openTranslateSubtitles':
         final translateArgs = _callArgs(call);
         final subtitleUrl = translateArgs?['url'] as String?;
@@ -1379,7 +1380,7 @@ class PhoneNativePlayer {
             subtitleUrl.isEmpty) {
           return null;
         }
-        await _translateSubtitle(_sessionId, subtitleUrl);
+        await _translateSubtitle(_sessionId, WebUrl(subtitleUrl));
         return null;
       case 'openOnlineSubtitles':
         final onlineArgs = _callArgs(call);
@@ -1597,10 +1598,10 @@ class PhoneNativePlayer {
         final downloadShowId = await resolveEpisodeDownloadShowId(
           sourceId: _sourceId,
           showUrl: _showUrl!,
-          knownId: _downloadShowId,
+          knownId: EntityId.fromNullable(_downloadShowId),
           downloads: manager.all,
           loadShowId: () async => (await sl<CatalogueRepository>().detail(
-            _showUrl!,
+            WebUrl(_showUrl!),
             sourceId: _sourceId,
           )).id,
         );
@@ -1609,11 +1610,11 @@ class PhoneNativePlayer {
             (requestToken != null && requestToken != _downloadToken)) {
           return null;
         }
-        _downloadShowId = downloadShowId;
+        _downloadShowId = ShowId(downloadShowId);
         final record = manager.recordFor(
           _sourceId,
-          downloadShowId,
-          original.id,
+          ShowId(downloadShowId),
+          EpisodeId(original.id),
         );
         final active =
             record != null &&
@@ -1655,11 +1656,11 @@ class PhoneNativePlayer {
           final selected = choice.sources[source];
           await manager.enqueueSource(
             sourceId: _sourceId,
-            showId: downloadShowId,
+            showId: ShowId(downloadShowId),
             showTitle: _showTitle,
             cover: _cover,
             coverHeaders: _coverHeaders,
-            showUrl: _showUrl ?? _showId,
+            showUrl: ShowUrl(_showUrl ?? _showId),
             category: choice.category,
             episode: choice.episode,
             source: selected,
@@ -1688,7 +1689,7 @@ class PhoneNativePlayer {
           episode = matchDownloadEpisode(
             original,
             await repo.episodes(
-              _showUrl ?? _showId,
+              WebUrl(_showUrl ?? _showId),
               sourceId: _sourceId,
               category: category,
             ),
@@ -1698,7 +1699,7 @@ class PhoneNativePlayer {
             ? <VideoSource>[]
             : DownloadManager.sourcesForDownloadCategory(
                 await repo.sources(
-                  episode.url,
+                  EpisodeUrl(episode.url),
                   sourceId: _sourceId,
                   fast: false,
                 ),
@@ -1744,7 +1745,7 @@ class PhoneNativePlayer {
         if (call.method == 'watchEpisodeState') {
           return {
             'watched':
-                _resume?.get(_sourceId, _showId, ep.id)?.finished ?? false,
+                _resume?.get(_sourceId, _showId, EpisodeId(ep.id))?.finished ?? false,
           };
         }
         if (call.method == 'setWatchEpisodeWatched') {
@@ -1753,7 +1754,7 @@ class PhoneNativePlayer {
           await _resume!.setWatched(
             _sourceId,
             _showId,
-            ep.id,
+            EpisodeId(ep.id),
             watched: watched,
           );
           if (session != _sessionId || _closed?.isCompleted != false) {
@@ -1777,7 +1778,7 @@ class PhoneNativePlayer {
         }
         final sources = sl.isRegistered<CatalogueRepository>()
             ? await sl<CatalogueRepository>().sources(
-                tvEpisodeUrl(ep.url, _category),
+                EpisodeUrl(tvEpisodeUrl(ep.url, _category)),
                 sourceId: _sourceId,
                 fast: false,
               )
@@ -1837,7 +1838,7 @@ class PhoneNativePlayer {
             _engineFallback!.next(
                   enabled: true,
                   failedEngine: PlaybackEngine.nativePlayer,
-                  episodeUrl: _episodes[index].url,
+                  episodeUrl: EpisodeUrl(_episodes[index].url),
                   category: _category,
                   source: source,
                 ) !=
@@ -1874,7 +1875,7 @@ class PhoneNativePlayer {
             if (sl.isRegistered<CatalogueRepository>()) {
               arrivals = await sl<CatalogueRepository>()
                   .sources(
-                    tvEpisodeUrl(ep.url, requestCategory),
+                    EpisodeUrl(tvEpisodeUrl(ep.url, requestCategory)),
                     sourceId: _sourceId,
                     fast: false,
                   )
@@ -1897,7 +1898,7 @@ class PhoneNativePlayer {
           // Read the running resolve's snapshot without queuing another scrape.
           try {
             arrivals = (await poll(
-              tvEpisodeUrl(ep.url, requestCategory),
+              EpisodeUrl(tvEpisodeUrl(ep.url, requestCategory)),
             ).timeout(const Duration(seconds: 2))).sources;
           } catch (_) {
             // Keep the mirrors already available.
@@ -2115,15 +2116,15 @@ class PhoneNativePlayer {
         ),
         duration: Duration(milliseconds: duration),
         playing: args['playing'] == true,
-        openUrl: ShareLink.watchUrl(
+        openUrl: WebUrl.fromNullable(ShareLink.watchUrl(
           sourceId: _sourceId,
-          url: _showUrl,
+          url: WebUrl.fromNullable(_showUrl),
           title: title,
           type: (_scrobbleTitle != null || _malId != null)
               ? ProviderType.anime
               : ProviderType.movie,
           cover: _cover,
-        ),
+        )),
       ),
     );
   }
@@ -2211,7 +2212,7 @@ class PhoneNativePlayer {
   static VideoSource? _pickSource(List<VideoSource> sources, Episode episode) {
     if (_sourceId == stremioSourceId && sl.isRegistered<TitlePrefsStore>()) {
       final saved = sl<TitlePrefsStore>().preferredStremioLink(
-        episode.url,
+        EpisodeUrl(episode.url),
         sources,
         showUrl: _showUrl,
       );
@@ -2333,7 +2334,7 @@ class PhoneNativePlayer {
       for (final delay in delays) {
         await Future<void>.delayed(Duration(milliseconds: delay));
         if (!current()) return;
-        final snapshot = await poll(url);
+        final snapshot = await poll(EpisodeUrl(url));
         if (!current()) return;
         final seen = (_engineSources[index] ?? const <VideoSource>[])
             .map((source) => source.url)
@@ -2374,7 +2375,7 @@ class PhoneNativePlayer {
     if (resolveDownloaded != null) {
       final session = _sessionId;
       final category = _category;
-      final downloaded = await resolveDownloaded(ep.url);
+      final downloaded = await resolveDownloaded(EpisodeUrl(ep.url));
       if (session != _sessionId || category != _category) return const [];
       if (downloaded != null && downloaded.isNotEmpty) return downloaded;
     }
@@ -2383,7 +2384,7 @@ class PhoneNativePlayer {
         final deadline = DateTime.now().add(const Duration(seconds: 3));
         var latest = const <VideoSource>[];
         while (true) {
-          final polled = await _pollSources!(url);
+          final polled = await _pollSources!(EpisodeUrl(url));
           latest = polled.sources;
           if (polled.done || DateTime.now().isAfter(deadline)) {
             if (latest.isNotEmpty) return latest;
@@ -2396,7 +2397,7 @@ class PhoneNativePlayer {
       }
     }
     try {
-      return await _resolve!(url);
+      return await _resolve!(EpisodeUrl(url));
     } catch (e) {
       ErrorReporting.debug('[PhoneNativePlayer] resolve failed · $e');
       return const [];
@@ -2425,7 +2426,7 @@ class PhoneNativePlayer {
 
   static int _resumePosition(Episode ep) {
     if (!_autoResume) return 0;
-    return _resume?.get(_sourceId, _showId, ep.id)?.position.inMilliseconds ??
+    return _resume?.get(_sourceId, _showId, EpisodeId(ep.id))?.position.inMilliseconds ??
         0;
   }
 
@@ -2447,7 +2448,7 @@ class PhoneNativePlayer {
     await _resume?.save(
       _sourceId,
       _showId,
-      ep.id,
+      EpisodeId(ep.id),
       Duration(milliseconds: positionMs),
       Duration(milliseconds: durationMs),
     );
@@ -2481,16 +2482,16 @@ class PhoneNativePlayer {
         history.save(
           HistoryEntry(
             sourceId: _sourceId,
-            showId: _showId,
-            showTitle: _showTitle,
+            showId: SourceId(_showId),
+            showTitle: SourceId(_showTitle),
             cover: _cover,
             coverHeaders: _coverHeaders,
             thumbnail: ep.thumbnail,
-            showUrl: _showUrl ?? '',
-            category: _category,
-            episodeId: ep.id,
+            showUrl: SourceId(_showUrl ?? ''),
+            category: SourceId(_category),
+            episodeId: SourceId(ep.id),
             episodeNumber: ep.number,
-            episodeUrl: ep.url,
+            episodeUrl: SourceId(ep.url),
             position: Duration(milliseconds: positionMs),
             duration: Duration(milliseconds: durationMs),
             updatedAt: DateTime.now().millisecondsSinceEpoch,

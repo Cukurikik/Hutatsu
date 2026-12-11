@@ -3,6 +3,7 @@ import 'package:hutatsu/core/models/media_item.dart';
 import 'package:hutatsu/core/models/provider_info.dart';
 import 'package:hutatsu/core/models/watch_status.dart';
 import 'package:hutatsu/core/tracker/tracker.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Simkl has no single-item status read, so fetchEntry filters the library.
 /// It used to match only on MAL id, so a film or series — which carries none —
@@ -14,8 +15,8 @@ import 'package:hutatsu/core/tracker/tracker.dart';
 /// means one thing for a film and another for a series.
 bool matches({
   required TrackerListItem it,
-  int? malId,
-  int? tmdbId,
+  MalId? malId,
+  TmdbId? tmdbId,
   bool tmdbIsTv = false,
   int? pinned,
 }) {
@@ -27,19 +28,19 @@ bool matches({
 }
 
 TrackerListItem entry({
-  int? malId,
-  int? tmdbId,
+  MalId? malId,
+  TmdbId? tmdbId,
   bool isTv = false,
-  String id = 'tracker:simkl:1',
+  EntityId id = const EntityId('tracker:simkl:1'),
 }) => TrackerListItem(
   item: MediaItem(
-    id: id,
+    id: EntityId(id),
     title: 'x',
-    url: 'u',
-    sourceId: 's',
+    url: WebUrl('u'),
+    sourceId: SourceId('s'),
     type: ProviderType.movie,
-    malId: malId,
-    tmdbId: tmdbId,
+    malId: MalId.fromNullable(malId),
+    tmdbId: TmdbId.fromNullable(tmdbId),
   ),
   status: WatchStatus.watching,
   tmdbIsTv: isTv,
@@ -48,7 +49,7 @@ TrackerListItem entry({
 void main() {
   test('a film is found by its TMDB id — the Colony case', () {
     expect(
-      matches(it: entry(tmdbId: 1375646), tmdbId: 1375646),
+      matches(it: entry(tmdbId: TmdbId(1375646)), tmdbId: TmdbId(1375646)),
       isTrue,
     );
   });
@@ -56,21 +57,21 @@ void main() {
   test('a film does NOT match a series with the same TMDB number', () {
     // The whole reason the kind is part of the comparison.
     expect(
-      matches(it: entry(tmdbId: 1375646, isTv: true), tmdbId: 1375646),
+      matches(it: entry(tmdbId: TmdbId(1375646), isTv: true), tmdbId: TmdbId(1375646)),
       isFalse,
     );
     expect(
-      matches(it: entry(tmdbId: 1375646), tmdbId: 1375646, tmdbIsTv: true),
+      matches(it: entry(tmdbId: TmdbId(1375646)), tmdbId: TmdbId(1375646), tmdbIsTv: true),
       isFalse,
     );
   });
 
   test('anime still matches by MAL id — unchanged', () {
-    expect(matches(it: entry(malId: 21), malId: 21), isTrue);
-    expect(matches(it: entry(malId: 21), malId: 99), isFalse);
+    expect(matches(it: entry(malId: MalId(21)), malId: MalId(21)), isTrue);
+    expect(matches(it: entry(malId: MalId(21)), malId: MalId(99)), isFalse);
   });
 
   test('a pinned Simkl id still wins on its own', () {
-    expect(matches(it: entry(id: 'tracker:simkl:777'), pinned: 777), isTrue);
+    expect(matches(it: entry(id: EntityId('tracker:simkl:777')), pinned: 777), isTrue);
   });
 }

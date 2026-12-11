@@ -1,4 +1,5 @@
 import 'dart:ui';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// The network or on-device engine used to translate a manga page.
 enum MangaTranslationEngine { online, offline }
@@ -19,7 +20,7 @@ class MangaPageTranslationKey {
     this.onlineProvider = MangaOnlineTranslationProvider.google,
   });
 
-  final String pageUrl;
+  final PageUrl pageUrl;
   final String sourceLanguage;
   final String targetLanguage;
   final MangaTranslationEngine engine;

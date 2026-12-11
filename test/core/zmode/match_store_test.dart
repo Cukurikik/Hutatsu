@@ -5,15 +5,16 @@ import 'package:hive/hive.dart';
 import 'package:hutatsu/core/zmode/match_store.dart';
 import 'package:hutatsu/core/zmode/zmode_source_prefs.dart';
 import 'package:hutatsu/core/zmode/zmode_ids.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 void main() {
   late Directory dir;
-  const fma = ZCanonical(ZKind.anime, 'mal:5114');
+  const fma = ZCanonical(ZKind.anime, EntityId('mal:5114'));
   const allanime = SourceMatch(
-      sourceId: 'allanime', showUrl: 'https://a/fma', showId: 'fma',
+      sourceId: SourceId('allanime'), showUrl: ShowUrl('https://a/fma'), showId: ShowId('fma'),
       showTitle: 'Fullmetal Alchemist: Brotherhood', pinned: false);
   const hianime = SourceMatch(
-      sourceId: 'hianime', showUrl: 'https://h/fma', showId: 'fma-h',
+      sourceId: SourceId('hianime'), showUrl: ShowUrl('https://h/fma'), showId: ShowId('fma-h'),
       showTitle: 'FMA', pinned: false);
 
   setUp(() async {
@@ -27,15 +28,15 @@ void main() {
 
   test('misses are null, saves round-trip and survive reopen', () async {
     var store = await MatchStore.open();
-    expect(store.get(fma, 'allanime'), isNull);
+    expect(store.get(fma, SourceId('allanime')), isNull);
     await store.save(fma, allanime);
-    expect(store.get(fma, 'allanime')?.showUrl, 'https://a/fma');
+    expect(store.get(fma, SourceId('allanime'))?.showUrl, 'https://a/fma');
     await Hive.close();
     Hive.init(dir.path);
     store = await MatchStore.open();
     await ZSourcePrefs.open();
-    expect(store.get(fma, 'allanime')?.sourceId, 'allanime');
-    expect(store.get(fma, 'allanime')?.pinned, isFalse);
+    expect(store.get(fma, SourceId('allanime'))?.sourceId, 'allanime');
+    expect(store.get(fma, SourceId('allanime'))?.pinned, isFalse);
   });
 
   test('per-source matches do not collide', () async {
@@ -43,8 +44,8 @@ void main() {
     await ZSourcePrefs.open();
     await store.save(fma, allanime);
     await store.save(fma, hianime);
-    expect(store.get(fma, 'allanime')?.showId, 'fma');
-    expect(store.get(fma, 'hianime')?.showId, 'fma-h');
+    expect(store.get(fma, SourceId('allanime'))?.showId, 'fma');
+    expect(store.get(fma, SourceId('hianime'))?.showId, 'fma-h');
   });
 
   test('pinning source A does not affect source B', () async {
@@ -52,16 +53,16 @@ void main() {
     await ZSourcePrefs.open();
     await store.pin(fma, allanime);
     await store.save(fma, hianime);
-    expect(store.get(fma, 'allanime')?.pinned, isTrue);
-    expect(store.get(fma, 'hianime')?.pinned, isFalse);
+    expect(store.get(fma, SourceId('allanime'))?.pinned, isTrue);
+    expect(store.get(fma, SourceId('hianime'))?.pinned, isFalse);
     // A later guess for A must not overwrite its pin...
     const wrongGuess = SourceMatch(
-        sourceId: 'allanime', showUrl: 'https://a/wrong', showId: 'wrong',
+        sourceId: SourceId('allanime'), showUrl: ShowUrl('https://a/wrong'), showId: ShowId('wrong'),
         showTitle: 'wrong', pinned: false);
     await store.save(fma, wrongGuess);
-    expect(store.get(fma, 'allanime')?.showId, 'fma');
+    expect(store.get(fma, SourceId('allanime'))?.showId, 'fma');
     // ...while B, never pinned, still takes guesses normally.
-    expect(store.get(fma, 'hianime')?.showId, 'fma-h');
+    expect(store.get(fma, SourceId('hianime'))?.showId, 'fma-h');
   });
 
   test('a pin replaces an earlier pin for the same source, and forget clears just that source',
@@ -71,14 +72,14 @@ void main() {
     await store.pin(fma, allanime);
     await store.save(fma, hianime);
     const fixed = SourceMatch(
-        sourceId: 'allanime', showUrl: 'https://a/fixed', showId: 'fixed',
+        sourceId: SourceId('allanime'), showUrl: ShowUrl('https://a/fixed'), showId: ShowId('fixed'),
         showTitle: 'FMA:B', pinned: true);
     await store.pin(fma, fixed);
-    expect(store.get(fma, 'allanime')?.showId, 'fixed');
-    await store.forget(fma, 'allanime');
-    expect(store.get(fma, 'allanime'), isNull);
+    expect(store.get(fma, SourceId('allanime'))?.showId, 'fixed');
+    await store.forget(fma, SourceId('allanime'));
+    expect(store.get(fma, SourceId('allanime')), isNull);
     // Forgetting one source leaves the other's match alone.
-    expect(store.get(fma, 'hianime')?.showId, 'fma-h');
+    expect(store.get(fma, SourceId('hianime'))?.showId, 'fma-h');
   });
 
 
@@ -88,7 +89,7 @@ void main() {
     final box = Hive.box<Map>(MatchStore.boxName);
     // Simulates data written before this store keyed matches by source too.
     await box.put(fma.key, allanime.toMap());
-    expect(store.get(fma, 'allanime'), isNull);
+    expect(store.get(fma, SourceId('allanime')), isNull);
     expect(prefs.get(fma.kind), isNull);
   });
 
@@ -104,7 +105,7 @@ void main() {
       'showTitle': 456, // int instead of String
       'pinned': false,
     });
-    final match = store.get(fma, 'test');
+    final match = store.get(fma, SourceId('test'));
     expect(match, isNotNull);
     expect(match?.sourceId, 'test');
     expect(match?.showId, '');
@@ -121,7 +122,7 @@ void main() {
       'showTitle': 'title',
       'pinned': false,
     });
-    expect(store.get(fma, 'test'), isNull);
+    expect(store.get(fma, SourceId('test')), isNull);
   });
 
   test('a malformed selection value is ignored, not thrown on', () async {
@@ -160,21 +161,21 @@ void main() {
       final store = await MatchStore.open();
       await store.save(fma, allanime);
       await store.save(fma, hianime);
-      await store.rememberLastPlayed(fma, 'hianime');
+      await store.rememberLastPlayed(fma, SourceId('hianime'));
       expect(store.bestFor(fma)?.sourceId, 'hianime');
     });
 
     test('another title\'s matches are never returned', () async {
       final store = await MatchStore.open();
-      await store.save(const ZCanonical(ZKind.anime, 'mal:999'), allanime);
+      await store.save(const ZCanonical(ZKind.anime, EntityId('mal:999')), allanime);
       expect(store.bestFor(fma), isNull);
     });
 
     test('works for manga and novel, not just anime', () async {
       final store = await MatchStore.open();
-      const manga = ZCanonical(ZKind.manga, 'mal:1');
+      const manga = ZCanonical(ZKind.manga, EntityId('mal:1'));
       const m = SourceMatch(
-          sourceId: 'mihon:1', showUrl: '/series/x', showId: 'x',
+          sourceId: SourceId('mihon:1'), showUrl: ShowUrl('/series/x'), showId: ShowId('x'),
           showTitle: 'X', pinned: false);
       await store.save(manga, m);
       expect(store.bestFor(manga)?.showUrl, '/series/x');

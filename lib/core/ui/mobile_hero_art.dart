@@ -1,7 +1,8 @@
 import 'package:flutter/painting.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Portrait TMDB artwork suits a tall phone hero; keep other catalogues' art.
-String? mobileHeroArt(String? cover, String? banner, {String? sourceId}) {
+String? mobileHeroArt(ImageUrl? cover, ImageUrl? banner, {SourceId? sourceId}) {
   if (sourceId == 'stremio') {
     if (banner?.trim().isNotEmpty == true) return banner;
     return cover?.trim().isNotEmpty == true ? cover : null;
@@ -13,13 +14,13 @@ String? mobileHeroArt(String? cover, String? banner, {String? sourceId}) {
 }
 
 /// Detail backgrounds sample the poster first, falling back to the backdrop.
-String? adaptiveArtUrl(String? poster, String? backdrop) {
+ImageUrl? adaptiveArtUrl(ImageUrl? poster, ImageUrl? backdrop) {
   if (poster != null && poster.trim().isNotEmpty) return poster;
   return backdrop != null && backdrop.trim().isNotEmpty ? backdrop : null;
 }
 
 /// Wide Stremio backdrops need their detail preserved before a tall hero crops them.
-int mobileHeroDecodeWidth(String sourceId, int screenWidth) =>
+int mobileHeroDecodeWidth(SourceId sourceId, int screenWidth) =>
     sourceId == 'stremio' && screenWidth < 1920 ? 1920 : screenWidth;
 
 /// The hero's artwork, on Home and in Detail: the plain wide backdrop when there
@@ -28,7 +29,7 @@ int mobileHeroDecodeWidth(String sourceId, int screenWidth) =>
 ///
 /// A TMDB backdrop comes as w780 in the catalogues, far too small for a tall
 /// card, so it is asked for at full size, as the poster fallback already is.
-String? homeHeroArt(String? cover, String? banner) {
+String? homeHeroArt(ImageUrl? cover, ImageUrl? banner) {
   if (banner == null || banner.trim().isEmpty) {
     return mobileHeroArt(cover, null);
   }

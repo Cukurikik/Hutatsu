@@ -26,6 +26,7 @@ import 'package:hutatsu/features/search/bloc/search_bloc.dart';
 import 'package:dio/dio.dart';
 
 import '../../support/picker_deps.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Switching the pinned source (A → B) must rebuild the search bloc: the
 /// labels read the new widget, but the old bloc keeps answering with the
@@ -34,19 +35,19 @@ class _FakeSourceRepo implements SourceRepository {
   @override
   dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);
   @override
-  List<({String id, String name})> get pickableSources => loadedSources;
+  List<({EntityId id, String name})> get pickableSources => loadedSources;
   @override
-  List<({String id, String name})> get loadedSources => const [];
+  List<({EntityId id, String name})> get loadedSources => const [];
   @override
-  String get sourceId => 'fake-source';
+  SourceId get sourceId => SourceId('fake-source');
   @override
-  String displayName(String id) => 'Source $id';
+  String displayName(SourceId id) => 'Source $id';
   @override
-  bool hasSource(String id) => true;
+  bool hasSource(SourceId id) => true;
   @override
   Future<List<HomeSection>> home({
     String category = 'sub',
-    String? sourceId,
+    SourceId? sourceId,
   }) async => const [];
 }
 
@@ -54,17 +55,17 @@ class _FakeRouterRepo implements CatalogueRepository {
   @override
   dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);
   @override
-  List<({String id, String name})> get loadedSources => const [];
+  List<({EntityId id, String name})> get loadedSources => const [];
   @override
-  String get sourceId => 'zm';
+  SourceId get sourceId => SourceId('zm');
   @override
-  String displayName(String id) => 'AniList';
+  String displayName(SourceId id) => 'AniList';
   @override
-  bool hasSource(String id) => false;
+  bool hasSource(SourceId id) => false;
   @override
   Future<List<HomeSection>> home({
     String category = 'sub',
-    String? sourceId,
+    SourceId? sourceId,
   }) async => const [];
 }
 
@@ -82,7 +83,7 @@ class _FakeStremioManager extends StremioManager {
   }
 
   @override
-  StremioInstallation? byId(String id) =>
+  StremioInstallation? byId(EntityId id) =>
       enabled.where((item) => item.id == id).firstOrNull;
 
   @override
@@ -90,10 +91,10 @@ class _FakeStremioManager extends StremioManager {
     for (final name in ['First addon', 'Second addon'])
       if (name != 'First addon' || firstEnabled)
         StremioInstallation(
-          id: name,
+          id: EntityId(name),
           name: name,
           version: '1',
-          manifestId: name,
+          manifestId: ManifestId(name),
           types: const ['movie', 'series'],
           idPrefixes: const [],
           resources: const [],
@@ -128,13 +129,13 @@ class _FakeStremioManager extends StremioManager {
 class _FakeStremioProvider extends StremioProvider {
   _FakeStremioProvider() : super(_FakeStremioManager());
   final calls =
-      <({String installationId, String type, String? genre, int page})>[];
+      <({InstallationId installationId, String type, String? genre, int page})>[];
 
   @override
   Future<List<MediaItem>> browseCatalog({
-    required String installationId,
+    required InstallationId installationId,
     required String type,
-    required String catalogId,
+    required CatalogId catalogId,
     required int page,
     String? genre,
   }) async {
@@ -146,40 +147,40 @@ class _FakeStremioProvider extends StremioProvider {
     ));
     return [
       MediaItem(
-        id: 'browsed',
+        id: EntityId('browsed'),
         title: 'Browse result',
-        url: StremioRef(
-          installationId: installationId,
+        url: WebUrl(StremioRef(
+          installationId: InstallationId(installationId),
           type: type,
-          itemId: 'tt42',
-        ).encode(),
+          itemId: ItemId('tt42'),
+        ).encode()),
         type: ProviderType.movie,
-        sourceId: 'stremio',
+        sourceId: SourceId('stremio'),
       ),
     ];
   }
 
   @override
-  Stream<({String id, String name, String category, List<MediaItem> items})>
+  Stream<({EntityId id, String name, String category, List<MediaItem> items})>
   searchAddons(String query) async* {
     for (final name in ['First addon', 'Second addon']) {
       for (final category
           in name == 'First addon' ? ['Movies', 'Series'] : ['Movies']) {
         yield (
-          id: name,
+          id: EntityId(name),
           name: name,
           category: category,
           items: [
             MediaItem(
-              id: '$name-$category',
+              id: EntityId('$name-$category'),
               title: 'Example',
-              url: StremioRef(
-                installationId: name,
+              url: WebUrl(StremioRef(
+                installationId: InstallationId(name),
                 type: category == 'Series' ? 'series' : 'movie',
-                itemId: 'tt123',
-              ).encode(),
+                itemId: ItemId('tt123'),
+              ).encode()),
               type: ProviderType.movie,
-              sourceId: 'stremio',
+              sourceId: SourceId('stremio'),
             ),
           ],
         );
@@ -202,10 +203,10 @@ class _FakeMyListStore implements MyListStore {
 void main() {
   late Directory dir;
 
-  Widget harness(String sourceId) => MaterialApp(
+  Widget harness(SourceId sourceId) => MaterialApp(
     home: BlocProvider<ActiveSourceCubit>.value(
       value: sl<ActiveSourceCubit>(),
-      child: SearchScreen(fixedSourceId: sourceId),
+      child: SearchScreen(fixedSourceId: SourceId(sourceId)),
     ),
   );
 
@@ -244,7 +245,7 @@ void main() {
       await ZModePrefs.setEnabled(true);
     });
     sl.registerSingleton<StremioProvider>(_FakeStremioProvider());
-    await t.pumpWidget(harness('stremio'));
+    await t.pumpWidget(harness(SourceId('stremio')));
     await t.pump(const Duration(milliseconds: 300));
 
     final fieldDecorations = t.widgetList<DecoratedBox>(
@@ -316,7 +317,7 @@ void main() {
     });
     final provider = _FakeStremioProvider();
     sl.registerSingleton<StremioProvider>(provider);
-    await t.pumpWidget(harness('stremio'));
+    await t.pumpWidget(harness(SourceId('stremio')));
     await t.pump(const Duration(milliseconds: 300));
     await t.tap(find.byIcon(Icons.tune_rounded));
     await t.pumpAndSettle();
@@ -363,13 +364,13 @@ void main() {
       await ZModePrefs.setEnabled(true);
     });
 
-    await t.pumpWidget(harness('source:a'));
+    await t.pumpWidget(harness(SourceId('source:a')));
     await t.pumpAndSettle();
     final before = blocOf(t);
 
     // Same page, new source — what the dock tab does when Home's catalogue
     // pick changes underneath it.
-    await t.pumpWidget(harness('source:b'));
+    await t.pumpWidget(harness(SourceId('source:b')));
     await t.pumpAndSettle();
 
     expect(find.text('Source source:b'), findsOneWidget);

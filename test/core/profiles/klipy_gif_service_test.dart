@@ -4,13 +4,14 @@ import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/profiles/klipy_gif_service.dart';
 import 'package:hutatsu/core/profiles/profile_avatar_reference.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 void main() {
   test('search uses safe GIF results and preserves provider order', () async {
     final adapter = _Adapter();
     final service = KlipyGifService(
       Dio()..httpClientAdapter = adapter,
-      baseUrl: 'https://sync.zangetsu.online/klipy/v1',
+      baseUrl: BaseUrl('https://sync.zangetsu.online/klipy/v1'),
       accessToken: () => 'test-access-token',
     );
 
@@ -34,12 +35,12 @@ void main() {
       final adapter = _Adapter();
       final service = KlipyGifService(
         Dio()..httpClientAdapter = adapter,
-        baseUrl: 'https://sync.zangetsu.online/klipy/v1',
+        baseUrl: BaseUrl('https://sync.zangetsu.online/klipy/v1'),
         accessToken: () => 'test-access-token',
       );
 
-      final first = await service.avatarUrlForSlug('first-gif');
-      final second = await service.avatarUrlForSlug('first-gif');
+      final first = await service.avatarUrlForSlug(SlugId('first-gif'));
+      final second = await service.avatarUrlForSlug(SlugId('first-gif'));
 
       expect(first, 'https://static.klipy.com/first-sm.gif');
       expect(second, first);
@@ -57,26 +58,26 @@ void main() {
     final adapter = _Adapter()..failNextItems = true;
     final service = KlipyGifService(
       Dio()..httpClientAdapter = adapter,
-      baseUrl: 'https://sync.zangetsu.online/klipy/v1',
+      baseUrl: BaseUrl('https://sync.zangetsu.online/klipy/v1'),
       accessToken: () => 'test-access-token',
     );
 
-    expect(await service.avatarUrlForSlug('first-gif'), isNull);
+    expect(await service.avatarUrlForSlug(SlugId('first-gif')), isNull);
     expect(
-      await service.avatarUrlForSlug('first-gif'),
+      await service.avatarUrlForSlug(SlugId('first-gif')),
       'https://static.klipy.com/first-sm.gif',
     );
     expect(adapter.requests, 2);
   });
 
   test('profile avatar references contain a validated slug', () {
-    expect(klipyAvatarReference('one-piece-zoro'), 'klipy:one-piece-zoro');
+    expect(klipyAvatarReference(SlugId('one-piece-zoro')), 'klipy:one-piece-zoro');
     expect(klipyAvatarSlug('klipy:one-piece-zoro'), 'one-piece-zoro');
     expect(klipyAvatarSlug('klipy:../private'), isNull);
   });
 
   test('parses KLIPY slugs with uppercase IDs and repeated hyphens', () {
-    final gif = KlipyGif.fromJson(_item('hi-6365--kK1W3DOGN', 'zoro'));
+    final gif = KlipyGif.fromJson(_item(SlugId('hi-6365--kK1W3DOGN'), 'zoro'));
 
     expect(gif?.slug, 'hi-6365--kK1W3DOGN');
   });
@@ -85,20 +86,20 @@ void main() {
     final adapter = _Adapter();
     final service = KlipyGifService(
       Dio()..httpClientAdapter = adapter,
-      baseUrl: 'https://sync.zangetsu.online/klipy/v1',
+      baseUrl: BaseUrl('https://sync.zangetsu.online/klipy/v1'),
       accessToken: () => null,
     );
 
     expect(service.isConfigured, isTrue);
     expect(service.isSignedIn, isFalse);
     expect(await service.search('cat'), isEmpty);
-    expect(await service.avatarUrlForSlug('first-gif'), isNull);
+    expect(await service.avatarUrlForSlug(SlugId('first-gif')), isNull);
     await service.registerSelection(
       const KlipyGif(
-        slug: 'first-gif',
+        slug: SlugId('first-gif'),
         title: '',
-        thumbnailUrl: 'https://static.klipy.com/first-xs.gif',
-        avatarUrl: 'https://static.klipy.com/first-sm.gif',
+        thumbnailUrl: ImageUrl('https://static.klipy.com/first-xs.gif'),
+        avatarUrl: ImageUrl('https://static.klipy.com/first-sm.gif'),
       ),
       'cat',
     );
@@ -109,16 +110,16 @@ void main() {
     final adapter = _Adapter();
     final service = KlipyGifService(
       Dio()..httpClientAdapter = adapter,
-      baseUrl: 'https://sync.zangetsu.online/klipy/v1',
+      baseUrl: BaseUrl('https://sync.zangetsu.online/klipy/v1'),
       accessToken: () => 'test-access-token',
     );
 
     await service.registerSelection(
       const KlipyGif(
-        slug: 'first-gif',
+        slug: SlugId('first-gif'),
         title: '',
-        thumbnailUrl: 'https://static.klipy.com/first-xs.gif',
-        avatarUrl: 'https://static.klipy.com/first-sm.gif',
+        thumbnailUrl: ImageUrl('https://static.klipy.com/first-xs.gif'),
+        avatarUrl: ImageUrl('https://static.klipy.com/first-sm.gif'),
       ),
       'cat',
     );
@@ -146,8 +147,8 @@ class _Adapter implements HttpClientAdapter {
       throw DioException(requestOptions: options);
     }
     final results = [
-      _item('first-gif', 'first'),
-      _item('second-gif', 'second'),
+      _item(SlugId('first-gif'), 'first'),
+      _item(SlugId('second-gif'), 'second'),
     ];
     final body = options.path.endsWith('/items')
         ? {
@@ -173,7 +174,7 @@ class _Adapter implements HttpClientAdapter {
   void close({bool force = false}) {}
 }
 
-Map<String, dynamic> _item(String slug, String name) => {
+Map<String, dynamic> _item(SlugId slug, String name) => {
   'slug': slug,
   'title': name,
   'file': {

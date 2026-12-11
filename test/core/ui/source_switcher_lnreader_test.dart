@@ -12,6 +12,7 @@ import 'package:hutatsu/core/provider/provider_downloader.dart';
 import 'package:hutatsu/core/provider/provider_manager.dart';
 import 'package:hutatsu/core/provider/provider_registry.dart';
 import 'package:hutatsu/core/ui/source_switcher.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Task 6's fix: `categorizedSources()` enumerated ProviderRegistry,
 /// CloudStreamManager, AniyomiManager, and MihonManager, but never
@@ -22,40 +23,40 @@ import 'package:hutatsu/core/ui/source_switcher.dart';
 
 class _FakeManager implements ProviderRuntimeLoader {
   @override
-  JsProvider? get(String id) => null;
+  JsProvider? get(EntityId id) => null;
   @override
   Future<void> load({
-    required String sourceId,
+    required SourceId sourceId,
     required String jsSource,
-    String originRepoUrl = '',
+    RepoUrl originRepoUrl = const RepoUrl(''),
     String displayName = '',
   }) async {}
   @override
-  void setSettings(String sourceId, Map<String, dynamic> settings) {}
+  void setSettings(SourceId sourceId, Map<String, dynamic> settings) {}
   @override
-  void remove(String id) {}
+  void remove(EntityId id) {}
 }
 
 class _FakeFetcher implements ProviderJsFetcher {
   @override
   Future<CachedProvider> fetch({
     required String name,
-    required String url,
+    required WebUrl url,
     bool force = false,
   }) async =>
-      CachedProvider(name: name, jsCode: '', url: url, fetchedAt: DateTime.now());
+      CachedProvider(name: name, jsCode: '', url: WebUrl(url), fetchedAt: DateTime.now());
   @override
   Future<void> remove(String name) async {}
 }
 
 const _metaA = LnReaderPluginMeta(
-  id: 'plugin-a',
+  id: EntityId('plugin-a'),
   name: 'Plugin A',
   site: 'https://a.test/',
   lang: 'en',
   version: '1.0.0',
-  url: 'https://cdn.test/a.js',
-  iconUrl: 'https://cdn.test/a.png',
+  url: WebUrl('https://cdn.test/a.js'),
+  iconUrl: ImageUrl('https://cdn.test/a.png'),
 );
 
 void main() {

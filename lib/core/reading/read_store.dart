@@ -4,6 +4,7 @@ import 'package:hutatsu/core/hive/hive_key.dart';
 
 import '../privacy/incognito_mode.dart';
 import '../profiles/profile_scope.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Hive-backed per-(sourceId, showId, chapterId) reading positions.
 ///
@@ -18,7 +19,7 @@ class ReadStore {
     : _currentProfileId = currentProfileId;
 
   final String? Function()? _currentProfileId;
-  String get _profileId => _currentProfileId?.call() ?? kDefaultProfileId;
+  ProfileId get _profileId => ProfileId(_currentProfileId?.call() ?? kDefaultProfileId);
 
   static const String boxName = 'read_positions';
 
@@ -32,25 +33,25 @@ class ReadStore {
 
   // Key includes the SHOW because chapter ids can repeat across titles —
   // without it, one show's read position collides with another's.
-  String _key(String sourceId, String showId, String chapterId) =>
+  String _key(SourceId sourceId, ShowId showId, ChapterId chapterId) =>
       profileScopedKey(_profileId, hiveKey('$sourceId::$showId::$chapterId'));
 
   // Separate records keep bookmarks out of resume lookups and let library
   // backups merge them independently of reading positions.
-  String _bookmarkKey(String sourceId, String showId, String chapterId) =>
+  String _bookmarkKey(SourceId sourceId, ShowId showId, ChapterId chapterId) =>
       profileScopedKey(
         _profileId,
         'bookmark:${hiveKey('$sourceId::$showId::$chapterId', maxBytes: 0)}',
       );
 
-  bool isBookmarked(String sourceId, String showId, String chapterId) =>
+  bool isBookmarked(SourceId sourceId, ShowId showId, ChapterId chapterId) =>
       Hive.isBoxOpen(boxName) &&
       _box.containsKey(_bookmarkKey(sourceId, showId, chapterId));
 
   Future<void> setBookmarked(
-    String sourceId,
-    String showId,
-    String chapterId, {
+    SourceId sourceId,
+    ShowId showId,
+    ChapterId chapterId, {
     required bool bookmarked,
   }) {
     final key = _bookmarkKey(sourceId, showId, chapterId);
@@ -60,9 +61,9 @@ class ReadStore {
   }
 
   Future<void> save(
-    String sourceId,
-    String showId,
-    String chapterId, {
+    SourceId sourceId,
+    ShowId showId,
+    ChapterId chapterId, {
     required int pos,
     required int total,
     int? sentenceIndex,
@@ -84,9 +85,9 @@ class ReadStore {
   }
 
   ({int pos, int total})? get(
-    String sourceId,
-    String showId,
-    String chapterId,
+    SourceId sourceId,
+    ShowId showId,
+    ChapterId chapterId,
   ) {
     final raw = _box.get(_key(sourceId, showId, chapterId));
     if (raw == null) return null;
@@ -97,7 +98,7 @@ class ReadStore {
     );
   }
 
-  int? sentenceIndex(String sourceId, String showId, String chapterId) =>
+  int? sentenceIndex(SourceId sourceId, ShowId showId, ChapterId chapterId) =>
       (_box.get(_key(sourceId, showId, chapterId))?['sentenceIndex'] as num?)
           ?.toInt();
 
@@ -115,9 +116,9 @@ class ReadStore {
   /// Runs in incognito on purpose: this is an explicit request to record
   /// something, not the passive history incognito exists to suppress.
   Future<void> setRead(
-    String sourceId,
-    String showId,
-    String chapterId, {
+    SourceId sourceId,
+    ShowId showId,
+    ChapterId chapterId, {
     required bool read,
   }) async {
     final key = _key(sourceId, showId, chapterId);
@@ -135,7 +136,7 @@ class ReadStore {
     await _box.put(key, m);
   }
 
-  bool finished(String sourceId, String showId, String chapterId) {
+  bool finished(SourceId sourceId, ShowId showId, ChapterId chapterId) {
     // The hand-set flag wins: it is the only signal for a chapter that was
     // never opened.
     final raw = _box.get(_key(sourceId, showId, chapterId));

@@ -7,6 +7,7 @@ import 'package:hive/hive.dart';
 import 'package:hutatsu/core/aniyomi/aniyomi_repo.dart';
 import 'package:hutatsu/core/mihon/mihon_extension_service.dart';
 import 'package:hutatsu/core/mihon/mihon_manager.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -81,7 +82,7 @@ void main() {
       code: 1,
       nsfw: false,
       sources: [],
-      repoBaseUrl: 'https://repo.example.com',
+      repoBaseUrl: RepoUrl('https://repo.example.com'),
     );
 
     final service = MihonExtensionService();
@@ -114,9 +115,9 @@ void main() {
     // The manager must have been populated, keyed under mihon:<id> — NOT
     // ani: (spec Decision 1: ani: is hardcoded to anime by sourceTypeOf).
     expect(manager.all, hasLength(1));
-    expect(manager.get('mihon:42'), isNotNull);
-    expect(manager.get('mihon:42')!.pkg, 'com.test.manga');
-    expect(manager.get('ani:42'), isNull);
+    expect(manager.get(SourceId('mihon:42')), isNotNull);
+    expect(manager.get(SourceId('mihon:42'))!.pkg, 'com.test.manga');
+    expect(manager.get(SourceId('ani:42')), isNull);
 
     // pkg -> apk path persisted to the MIHON box, separate from the anime one.
     final box = Hive.box<dynamic>(MihonExtensionService.installedBoxName);
@@ -137,7 +138,7 @@ void main() {
       code: 1,
       nsfw: false,
       sources: [],
-      repoBaseUrl: 'https://repo.example.com',
+      repoBaseUrl: RepoUrl('https://repo.example.com'),
     );
 
     final service = MihonExtensionService();

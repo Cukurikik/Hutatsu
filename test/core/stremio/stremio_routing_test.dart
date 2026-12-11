@@ -16,6 +16,7 @@ import 'package:hutatsu/core/state/active_source_cubit.dart';
 import 'package:hutatsu/core/stremio/stremio_manager.dart';
 import 'package:hutatsu/core/stremio/stremio_provider.dart';
 import 'package:zangetsu_source_bridge/stremio.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 const _manifest = {
   'id': 'org.test.addon',
@@ -103,7 +104,7 @@ void main() {
       secrets: _FakeSecrets(),
       clock: () => DateTime(2026, 1, 1),
     );
-    await manager.install('https://addon.example/addon');
+    await manager.install(WebUrl('https://addon.example/addon'));
     sl.registerSingleton<StremioManager>(manager);
     sl.registerSingleton<StremioProvider>(StremioProvider(manager));
 
@@ -122,17 +123,17 @@ void main() {
     final sources = repo.loadedSources;
     expect(sources.map((s) => s.id), contains('stremio'));
     expect(sources.firstWhere((s) => s.id == 'stremio').name, 'Stremio');
-    expect(repo.hasSource('stremio'), isTrue);
-    expect(repo.displayName('stremio'), 'Stremio');
-    expect(await repo.ensureSourceLoaded('stremio'), isTrue);
+    expect(repo.hasSource(SourceId('stremio')), isTrue);
+    expect(repo.displayName(SourceId('stremio')), 'Stremio');
+    expect(await repo.ensureSourceLoaded(SourceId('stremio')), isTrue);
 
     await manager.setEnabled(manager.installations.single.id, false);
     expect(repo.loadedSources.map((s) => s.id), isNot(contains('stremio')));
-    expect(repo.hasSource('stremio'), isFalse);
+    expect(repo.hasSource(SourceId('stremio')), isFalse);
   });
 
   test('search routes to the Stremio provider', () async {
-    final items = await repo.search('batman', sourceId: 'stremio');
+    final items = await repo.search('batman', sourceId: SourceId('stremio'));
     expect(items.single.id, 'movie:tt0372784');
     expect(items.single.sourceId, 'stremio');
     expect(items.single.url, startsWith('stremio://ref?'));
@@ -141,9 +142,9 @@ void main() {
   test('browse-more Stremio handles fetch the next raw page', () async {
     final installation = manager.installations.single;
     final more = BrowseMore(
-      sourceId: 'stremio',
+      sourceId: SourceId('stremio'),
       kind: 'stremio_catalog',
-      categoryId: jsonEncode({'i': installation.id, 't': 'movie', 'c': 'top'}),
+      categoryId: CategoryId(jsonEncode({'i': installation.id, 't': 'movie', 'c': 'top'})),
     );
 
     final items = await repo.browseMore(more, 2);
@@ -156,7 +157,7 @@ void main() {
 
   test('browse-more keeps unknown kinds returning empty', () async {
     final items = await repo.browseMore(
-      const BrowseMore(sourceId: 'stremio', kind: 'totally_unknown'),
+      const BrowseMore(sourceId: SourceId('stremio'), kind: 'totally_unknown'),
       1,
     );
     expect(items, isEmpty);

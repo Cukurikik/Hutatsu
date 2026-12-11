@@ -12,9 +12,9 @@ class _AniScreenTvView extends StatefulWidget {
     required this.onRemoveRepo,
   });
 
-  final List<String> repoUrls;
+  final List<RepoUrl> repoUrls;
   final VoidCallback onAddRepo;
-  final void Function(String url) onRemoveRepo;
+  final void Function(WebUrl url) onRemoveRepo;
 
   @override
   State<_AniScreenTvView> createState() => _AniScreenTvViewState();
@@ -307,7 +307,7 @@ class _AniScreenTvInstalledList extends StatelessWidget {
               return _AniScreenTvSourceRow(
                 key: ValueKey<String>(source.sourceId),
                 source: source,
-                activeId: activeId,
+                activeId: EntityId(activeId),
               );
             },
           ),
@@ -326,7 +326,7 @@ class _AniScreenTvSourceRow extends StatefulWidget {
   });
 
   final BaseProvider source;
-  final String activeId;
+  final EntityId activeId;
 
   /// Test-only: whether the source reports settings, which normally comes from
   /// a platform channel no widget test can answer. Kept from main — this
@@ -363,14 +363,14 @@ class _AniScreenTvSourceRowState extends State<_AniScreenTvSourceRow> {
     }
     final src = widget.source;
     if (src is! AniyomiProvider) return;
-    final has = await AniyomiExtensionService().hasSourceSettings(src.info.id);
+    final has = await AniyomiExtensionService().hasSourceSettings(SourceNumericId(src.info.id));
     if (mounted) setState(() => _hasSettings = has);
   }
 
   Future<void> _openSettings() async {
     final src = widget.source;
     if (src is! AniyomiProvider) return;
-    await AniyomiExtensionService().openSourceSettings(src.info.id);
+    await AniyomiExtensionService().openSourceSettings(SourceNumericId(src.info.id));
   }
 
   @override
@@ -379,7 +379,7 @@ class _AniScreenTvSourceRowState extends State<_AniScreenTvSourceRow> {
     // remote can reach the gear on its own. The rewrite had nested the gear
     // inside the row's focusable, which made it unreachable by D-pad.
     final source = widget.source;
-    final active = source.sourceId == widget.activeId;
+    final active = source.sourceId == SourceId(widget.activeId);
     final lang = source is AniyomiProvider ? source.info.lang : '';
     // Two focusables side by side, NOT one wrapping the other. Directional
     // D-pad traversal picks its next target by geometry, so a gear nested
@@ -398,7 +398,7 @@ class _AniScreenTvSourceRowState extends State<_AniScreenTvSourceRow> {
             Expanded(
               child: TvListFocusable(
                 onTap: () {
-                  context.read<ActiveSourceCubit>().setSource(source.sourceId);
+                  context.read<ActiveSourceCubit>().setSource(EntityId(source.sourceId));
                   ScaffoldMessenger.of(context)
                     ..clearSnackBars()
                     ..showSnackBar(
@@ -513,7 +513,7 @@ class _AniRepoHeaderLine extends _AniRepoLine {
   });
 
   /// Repo url the header stands for.
-  final String url;
+  final WebUrl url;
 
   /// True while the repo's index is still loading.
   final bool fetching;
@@ -541,7 +541,7 @@ class _AniRepoEntryLine extends _AniRepoLine {
   });
 
   /// Repo url the extension comes from.
-  final String url;
+  final WebUrl url;
 
   /// The extension.
   final AniyomiRepoEntry entry;
@@ -565,10 +565,10 @@ class _AniScreenTvReposList extends StatefulWidget {
   });
 
   /// Repo urls in the order they are shown.
-  final List<String> repoUrls;
+  final List<RepoUrl> repoUrls;
 
   /// Removes a repo (after the user confirms).
-  final void Function(String url) onRemoveRepo;
+  final void Function(WebUrl url) onRemoveRepo;
 
   /// Live search query — filters the fetched entries; a non-empty query also
   /// forces every repo open and hides a repo entirely when nothing matches.
@@ -627,7 +627,7 @@ class _AniScreenTvReposListState extends State<_AniScreenTvReposList> {
       if (_fetches.containsKey(url)) continue;
       final fetch = _AniRepoFetch();
       _fetches[url] = fetch;
-      _fetch(url, fetch);
+      _fetch(WebUrl(url), fetch);
     }
   }
 
@@ -663,9 +663,9 @@ class _AniScreenTvReposListState extends State<_AniScreenTvReposList> {
 
   /// Loads [url]'s index into [fetch]; dropped if the repo was removed (or
   /// removed and re-added) meanwhile.
-  Future<void> _fetch(String url, _AniRepoFetch fetch) async {
+  Future<void> _fetch(WebUrl url, _AniRepoFetch fetch) async {
     try {
-      final entries = await AniyomiRepo.fetchIndex(url);
+      final entries = await AniyomiRepo.fetchIndex(RepoUrl(url));
       if (mounted && identical(_fetches[url], fetch)) {
         setState(() {
           fetch.entries = entries;
@@ -683,7 +683,7 @@ class _AniScreenTvReposListState extends State<_AniScreenTvReposList> {
   }
 
   /// Short name of a repo: `owner/repo` from its url, else its host.
-  String _repoDisplayName(String url) {
+  String _repoDisplayName(WebUrl url) {
     final uri = Uri.tryParse(url);
     if (uri == null) return url;
     final segs = uri.pathSegments;
@@ -692,7 +692,7 @@ class _AniScreenTvReposListState extends State<_AniScreenTvReposList> {
   }
 
   /// Asks, then removes the repo at [url].
-  Future<void> _removeRepo(BuildContext context, String url) async {
+  Future<void> _removeRepo(BuildContext context, WebUrl url) async {
     final ok = await _aniScreenTvConfirm(
       context,
       title: context.l10n.removeRepo,
@@ -731,7 +731,7 @@ class _AniScreenTvReposListState extends State<_AniScreenTvReposList> {
           (expanded || searching) && !fetch.fetching && entries.isNotEmpty;
       lines.add(
         _AniRepoHeaderLine(
-          url: url,
+          url: WebUrl(url),
           fetching: fetch.fetching,
           failed: failed,
           count: entries.length,
@@ -743,7 +743,7 @@ class _AniScreenTvReposListState extends State<_AniScreenTvReposList> {
       for (var i = 0; i < entries.length; i++) {
         lines.add(
           _AniRepoEntryLine(
-            url,
+            WebUrl(url),
             entries[i],
             first: i == 0,
             last: i == entries.length - 1,
@@ -1232,7 +1232,7 @@ class _AniScreenTvAddRepoDialogState extends State<_AniScreenTvAddRepoDialog> {
 @visibleForTesting
 Widget debugAniSourceRow({
   required BaseProvider source,
-  required String activeId,
+  required EntityId activeId,
   AniyomiUpdate? Function(String pkg)? updateLookupFn,
   Future<void> Function(AniyomiUpdate update)? applyUpdateFn,
 }) => _AniSourceRow(
@@ -1246,7 +1246,7 @@ Widget debugAniSourceRow({
 @visibleForTesting
 Widget debugAniTvSourceRow({
   required BaseProvider source,
-  required String activeId,
+  required EntityId activeId,
   bool hasSettings = true,
 }) => _AniScreenTvSourceRow(
   source: source,

@@ -5,6 +5,7 @@ import '../ui/image_fade.dart';
 import 'klipy_gif_service.dart';
 import 'profile_avatar_reference.dart';
 import 'viewer_profile.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 const viewerProfileAvatarIcons = <IconData>[
   Icons.person_rounded,
@@ -33,13 +34,13 @@ IconData viewerProfileAvatarIcon(int avatar) =>
 
 Color viewerProfileAvatarColor(int avatar) => viewerProfileAvatarFill;
 
-String viewerProfileHeroTag(String profileId) => 'viewer-profile-$profileId';
+String viewerProfileHeroTag(ProfileId profileId) => 'viewer-profile-$profileId';
 
 /// Use a profile's own photo first; the account photo is only the default
 /// profile's fallback. A missing URL lets [ProfileAvatarFace] show its icon.
 String? profilePhotoForFace({
   required ViewerProfile profile,
-  required String? accountPhotoUrl,
+  required ImageUrl? accountPhotoUrl,
 }) {
   final profilePhoto = profile.photoUrl;
   if (profilePhoto != null && profilePhoto.isNotEmpty) return profilePhoto;
@@ -60,7 +61,7 @@ class ProfileAvatarFace extends StatelessWidget {
   });
 
   final ViewerProfile profile;
-  final String? photoUrl;
+  final ImageUrl? photoUrl;
   final double iconSize;
   final double photoDiameter;
   final BorderRadius? photoBorderRadius;
@@ -80,17 +81,17 @@ class ProfileAvatarFace extends StatelessWidget {
       if (slug == null) return icon;
       return FutureBuilder<String?>(
         future: (klipyGifService ?? KlipyGifService.shared).avatarUrlForSlug(
-          slug,
+          SlugId(slug),
         ),
         builder: (context, snapshot) => snapshot.data == null
             ? icon
-            : _photo(context, icon, snapshot.data!),
+            : _photo(context, icon, WebUrl(snapshot.data!)),
       );
     }
-    return _photo(context, icon, url);
+    return _photo(context, icon, WebUrl(url));
   }
 
-  Widget _photo(BuildContext context, Widget icon, String url) {
+  Widget _photo(BuildContext context, Widget icon, WebUrl url) {
     final decodeSize =
         (photoDiameter * (MediaQuery.maybeOf(context)?.devicePixelRatio ?? 1))
             .round();

@@ -3,6 +3,7 @@ import 'package:hutatsu/core/models/home_section.dart';
 import 'package:hutatsu/core/models/media_item.dart';
 import 'package:hutatsu/core/models/provider_info.dart';
 import 'package:hutatsu/features/home/cubit/home_cubit.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 
 /// The hero banner is a Trending spotlight — it must keep showing Trending
@@ -10,15 +11,15 @@ import 'package:hutatsu/features/home/cubit/home_cubit.dart';
 /// rows now). Sources with no Trending row (CloudStream feeds, Aniyomi/
 /// Mihon Popular) keep the old behaviour: whatever loaded first.
 void main() {
-  HomeSection section(String title, int id) => HomeSection(
+  HomeSection section(String title, EntityNumericId id) => HomeSection(
     title: title,
     items: [
       MediaItem(
-        id: 'a$id',
+        id: EntityId('a$id'),
         title: 'Item $id',
-        url: 'zm://anime/mal:$id',
+        url: WebUrl('zm://anime/mal:$id'),
         type: ProviderType.anime,
-        sourceId: 'zm',
+        sourceId: SourceId('zm'),
       ),
     ],
   );
@@ -26,9 +27,9 @@ void main() {
   test('the banner takes the Trending section, not the opening row', () {
     final state = HomeLoaded(
       sections: [
-        section('Recently released', 1),
-        section('Trending', 2),
-        section('Popular', 3),
+        section('Recently released', EntityNumericId(1)),
+        section('Trending', EntityNumericId(2)),
+        section('Popular', EntityNumericId(3)),
       ],
     );
     expect(state.heroItems.single.title, 'Item 2');
@@ -36,14 +37,14 @@ void main() {
 
   test("Simkl's prefixed Trending titles count as Trending", () {
     final state = HomeLoaded(
-      sections: [section('Anticipated', 1), section('Trending series', 2)],
+      sections: [section('Anticipated', EntityNumericId(1)), section('Trending series', EntityNumericId(2))],
     );
     expect(state.heroItems.single.title, 'Item 2');
   });
 
   test('a source with no Trending row falls back to the first section', () {
     final state = HomeLoaded(
-      sections: [section('Latest', 1), section('Popular', 2)],
+      sections: [section('Latest', EntityNumericId(1)), section('Popular', EntityNumericId(2))],
     );
     expect(state.heroItems.single.title, 'Item 1');
   });

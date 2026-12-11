@@ -10,14 +10,15 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/models/episode.dart';
 import 'package:hutatsu/core/models/media_detail.dart';
 import 'package:hutatsu/core/models/provider_info.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 void main() {
   final full = MediaDetail(
-    id: 'mal:5114',
+    id: EntityId('mal:5114'),
     title: 'A',
-    url: 'zm://a',
+    url: WebUrl('zm://a'),
     type: ProviderType.anime,
-    sourceId: 'zm',
+    sourceId: SourceId('zm'),
     score: 87,
     format: 'TV',
     durationMins: 24,
@@ -42,9 +43,9 @@ void main() {
     // What MetadataRepository does: the catalogue's record, the source's
     // chapters. It used to rebuild by hand here and lose the rest.
     final copied = full.copyWith(
-      id: 'src-1',
-      sourceId: 'mihon:x',
-      episodes: const [Episode(id: '1', title: 'Ch 1', url: 'u')],
+      id: EntityId('src-1'),
+      sourceId: SourceId('mihon:x'),
+      episodes: const [Episode(id: EntityId('1'), title: 'Ch 1', url: WebUrl('u'))],
     );
 
     expect(copied.episodes, hasLength(1));

@@ -11,6 +11,7 @@ import '../../l10n/l10n.dart';
 import 'viewer_profiles_screen.dart';
 import '../auth/auth_cubit.dart';
 import 'package:hutatsu/core/routing/app_routes.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 class ProfileLaunchGate extends StatefulWidget {
   const ProfileLaunchGate({super.key, required this.child});
@@ -30,7 +31,7 @@ class _ProfileLaunchGateState extends State<ProfileLaunchGate> {
   late final ViewerProfileStore _profiles = sl<ViewerProfileStore>();
   late (String, String) _profileContext;
   StreamSubscription<AuthState>? _authSubscription;
-  String? _authUserId;
+  UserId? _authUserId;
   int _checkGeneration = 0;
 
   @override
@@ -40,15 +41,15 @@ class _ProfileLaunchGateState extends State<ProfileLaunchGate> {
     _profiles.active.addListener(_onProfileChanged);
     if (sl.isRegistered<AuthCubit>()) {
       final auth = sl<AuthCubit>();
-      _authUserId = auth.state.user?.id;
+      _authUserId = UserId.fromNullable(auth.state.user?.id);
       _authSubscription = auth.stream.listen((state) {
-        if (!mounted || state.user?.id == _authUserId) return;
-        _authUserId = state.user?.id;
+        if (!mounted || state.user?.id == EntityId.fromNullable(_authUserId)) return;
+        _authUserId = UserId.fromNullable(state.user?.id);
         _checkGeneration++;
         if (sl.isRegistered<ProfileLockStore>()) {
           final locks = sl<ProfileLockStore>();
           locks.clearSwitchApprovals();
-          locks.lockEntry(_profiles.activeId);
+          locks.lockEntry(ProfileId(_profiles.activeId));
         }
         setState(() {
           _deferContent = true;
@@ -75,8 +76,8 @@ class _ProfileLaunchGateState extends State<ProfileLaunchGate> {
         ? sl<ProfileLockStore>()
         : null;
     if (ownerChanged) locks?.clearSwitchApprovals();
-    final approved = locks?.consumeSwitchApproval(next.$2) ?? false;
-    if (!approved) locks?.lockEntry(next.$2);
+    final approved = locks?.consumeSwitchApproval(ProfileId(next.$2)) ?? false;
+    if (!approved) locks?.lockEntry(ProfileId(next.$2));
     if (_pickerShown) return;
     setState(() {
       _deferContent = !approved;
@@ -120,7 +121,7 @@ class _ProfileLaunchGateState extends State<ProfileLaunchGate> {
         final active = store.activeProfile;
         bool locked = false;
         try {
-          locked = await locks.isLocked(active.id);
+          locked = await locks.isLocked(ProfileId(active.id));
         } on ProfileLockException {
           // Asking is off: launch never enforces the lock, so an unreadable
           // status (offline with no cache yet, dead backend) must not trap
@@ -130,7 +131,7 @@ class _ProfileLaunchGateState extends State<ProfileLaunchGate> {
           if (store.askOnLaunch) rethrow;
         }
         if (!mounted || generation != _checkGeneration) return;
-        if (locked && !locks.isUnlocked(active.id) && store.askOnLaunch) {
+        if (locked && !locks.isUnlocked(ProfileId(active.id)) && store.askOnLaunch) {
           _pickerShown = true;
           _showPicker();
           return;

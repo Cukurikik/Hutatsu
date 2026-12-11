@@ -10,6 +10,7 @@ import '../models/provider_info.dart';
 import 'video_catalogue.dart';
 import 'metadata_filters.dart';
 import 'zmode_ids.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Movie/TV metadata from Simkl, as a stand-in for TMDB.
 ///
@@ -112,7 +113,7 @@ class SimklCatalogue implements VideoCatalogue {
                   more: BrowseMore(
                     sourceId: ZmodeIds.sourceId,
                     kind: 'zm_video',
-                    categoryId: path,
+                    categoryId: CategoryId(path),
                   ),
                 );
         } catch (_) {
@@ -131,7 +132,7 @@ class SimklCatalogue implements VideoCatalogue {
   /// documented). Running off the end returns empty, which is what the browse
   /// grid already treats as "that's all".
   @override
-  Future<List<MediaItem>> browseRow(String rowId, int page) async {
+  Future<List<MediaItem>> browseRow(RowId rowId, int page) async {
     const perPage = 30;
     try {
       // See All swaps to the 500-item file. It's ~1.5 MB against the 300 KB
@@ -190,7 +191,7 @@ class SimklCatalogue implements VideoCatalogue {
     // already handed us the Simkl id — which is the usual case.
     final simklId = await simklIdFor(
       _dio,
-      int.tryParse(tmdbId) ?? -1,
+      TmdbId(int.tryParse(tmdbId) ?? -1),
       isTv: isTv,
     );
     if (simklId == null) {
@@ -207,9 +208,9 @@ class SimklCatalogue implements VideoCatalogue {
     return MediaDetail(
       id: c.id,
       title: map['title'] as String? ?? '',
-      cover: _poster(map['poster'] as String?),
-      banner: _fanart(map['fanart'] as String?),
-      url: ZmodeIds.showUrl(c),
+      cover: ImageUrl.fromNullable(_poster(map['poster'] as String?)),
+      banner: ImageUrl.fromNullable(_fanart(map['fanart'] as String?)),
+      url: WebUrl(ZmodeIds.showUrl(c)),
       description: map['overview'] as String?,
       genres: [for (final g in (map['genres'] as List? ?? const [])) '$g'],
       // Simkl exposes a director, not studios; close enough to the same line
@@ -228,7 +229,7 @@ class SimklCatalogue implements VideoCatalogue {
       year: map['year']?.toString(),
       type: ProviderType.movie,
       sourceId: ZmodeIds.sourceId,
-      tmdbId: int.tryParse(tmdbId),
+      tmdbId: TmdbId.fromNullable(int.tryParse(tmdbId)),
       // Selects TMDB's movie vs tv namespace for tracking. Without it every
       // series scrobbles as a film — TmdbCatalogue has always set this, and a
       // provider that stands in for it has to as well.
@@ -289,7 +290,7 @@ class SimklCatalogue implements VideoCatalogue {
   /// as the detail fetch, and both used to resolve the same title separately.
   static Future<int?> simklIdFor(
     Dio dio,
-    int tmdbId, {
+    TmdbId tmdbId, {
     required bool isTv,
   }) async {
     final known = _simklByTmdb[tmdbId];
@@ -333,7 +334,7 @@ class SimklCatalogue implements VideoCatalogue {
   /// synced lists carry them, and a title they track is exactly the one they
   /// are most likely to open. Accepts the raw value because Simkl hands these
   /// back as an int on some endpoints and a string on others.
-  static void rememberSimklId(int tmdbId, Object? raw) {
+  static void rememberSimklId(TmdbId tmdbId, Object? raw) {
     final id = raw is int ? raw : int.tryParse('${raw ?? ''}');
     if (id != null && id > 0) _simklByTmdb[tmdbId] = id;
   }
@@ -372,21 +373,21 @@ class SimklCatalogue implements VideoCatalogue {
       // title later costs one call instead of two. `simkl_id` in the data
       // files and /search/*, `simkl` on the sync payloads; both spellings
       // appear, so read either.
-      rememberSimklId(tmdbId, ids is Map ? (ids['simkl_id'] ?? ids['simkl']) : null);
+      rememberSimklId(TmdbId(tmdbId), ids is Map ? (ids['simkl_id'] ?? ids['simkl']) : null);
       final title = (row['title'] as String? ?? '').trim();
       if (title.isEmpty) continue;
-      final c = ZCanonical(isTv ? ZKind.tv : ZKind.movie, 'tmdb:$tmdbId');
+      final c = ZCanonical(isTv ? ZKind.tv : ZKind.movie, EntityId('tmdb:$tmdbId'));
       if (!seen.add(c.id)) continue;
       out.add(
         MediaItem(
           id: c.id,
           title: title,
-          cover: _poster(row['poster'] as String?),
-          banner: _fanart(row['fanart'] as String?),
-          url: ZmodeIds.showUrl(c),
+          cover: ImageUrl.fromNullable(_poster(row['poster'] as String?)),
+          banner: ImageUrl.fromNullable(_fanart(row['fanart'] as String?)),
+          url: WebUrl(ZmodeIds.showUrl(c)),
           type: ProviderType.movie,
           sourceId: ZmodeIds.sourceId,
-          tmdbId: tmdbId,
+          tmdbId: TmdbId(tmdbId),
           tmdbIsTv: isTv,
           score: _score(row['ratings']),
         ),
@@ -406,10 +407,10 @@ class SimklCatalogue implements VideoCatalogue {
     if (!isTv) {
       return [
         Episode(
-          id: '1',
+          id: EntityId('1'),
           title: m['title'] as String? ?? 'Movie',
           number: 1,
-          url: ZmodeIds.episodeUrl(c, 1),
+          url: WebUrl(ZmodeIds.episodeUrl(c, 1)),
         ),
       ];
     }
@@ -418,10 +419,10 @@ class SimklCatalogue implements VideoCatalogue {
     return [
       for (var i = 1; i <= n; i++)
         Episode(
-          id: '$i',
+          id: EntityId('$i'),
           title: 'Episode $i',
           number: i.toDouble(),
-          url: ZmodeIds.episodeUrl(c, i),
+          url: WebUrl(ZmodeIds.episodeUrl(c, i)),
         ),
     ];
   }

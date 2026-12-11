@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:hutatsu/core/hive/safe_box.dart';
 import 'package:hive/hive.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Source IDs the user pinned to the top of the source picker. Device-local,
 /// order preserved (newest pin last). [notifier] lets the picker rebuild live.
@@ -20,9 +21,9 @@ abstract final class PinnedSources {
         : const [];
   }
 
-  static bool isPinned(String id) => notifier.value.contains(id);
+  static bool isPinned(EntityId id) => notifier.value.contains(id);
 
-  static Future<void> toggle(String id) async {
+  static Future<void> toggle(EntityId id) async {
     final list = List<String>.of(notifier.value);
     if (!list.remove(id)) list.add(id);
     notifier.value = list;

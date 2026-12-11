@@ -3,6 +3,7 @@ import 'episode_alert_log.dart';
 import 'notification_service.dart';
 import 'subscription_store.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Re-checks each subscribed show's source for new episodes or chapters
 /// (CloudStream-style) and fires a notification when the count has grown. Uses
@@ -47,7 +48,7 @@ class SubscriptionChecker {
             // (lastCount seeded to 0) — only announce a genuine increase.
             if (sub.lastCount > 0) {
               await NotificationService.instance.showNewEpisode(
-                id: sub.key.hashCode & 0x7fffffff,
+                id: EntityNumericId(sub.key.hashCode & 0x7fffffff),
                 title: sub.title,
                 episode: count,
                 payload: '${sub.sourceId}|${sub.url}',

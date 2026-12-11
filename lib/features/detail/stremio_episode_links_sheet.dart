@@ -15,10 +15,11 @@ import '../../core/stremio/stremio_ref.dart';
 import '../../core/stremio/stremio_stream_mapping.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Stremio-owned titles bypass the normal extension resolver: Play, Resume
 /// and episode taps open this grouped links sheet instead.
-bool usesStremioLinks(String sourceId, {VideoSource? initialSource}) =>
+bool usesStremioLinks(SourceId sourceId, {VideoSource? initialSource}) =>
     sourceId == stremioSourceId && initialSource == null;
 
 /// Links grouped by addon, ordered by installation. Returns the exact chosen
@@ -29,7 +30,7 @@ Future<VideoSource?> showStremioEpisodeLinksSheet(
   required StremioRef ref,
   required String title,
   List<StremioStream> inlineStreams = const [],
-  String? bannerUrl,
+  ImageUrl? bannerUrl,
   Map<String, String>? bannerHeaders,
 }) {
   return showModalBottomSheet<VideoSource>(
@@ -66,7 +67,7 @@ class _StremioLinksSheet extends StatefulWidget {
   final List<StremioStream> inlineStreams;
 
   /// Wide header art. Display-only; null keeps the plain text header.
-  final String? bannerUrl;
+  final ImageUrl? bannerUrl;
   final Map<String, String>? bannerHeaders;
 
   @override
@@ -136,7 +137,7 @@ class _StremioLinksSheetState extends State<_StremioLinksSheet> {
     }
     final source = stremioVideoSource(
       choice,
-      streamAddonName: widget.manager.byId(choice.installationId)?.name,
+      streamAddonName: widget.manager.byId(EntityId(choice.installationId))?.name,
       allowTorrent: _allowTorrent,
     );
     if (source == null) {
@@ -184,7 +185,7 @@ class _StremioLinksSheetState extends State<_StremioLinksSheet> {
         _BestRow(
           choice: first,
           installationName: _groups
-              .firstWhere((g) => g.installation.id == first.installationId)
+              .firstWhere((g) => g.installation.id == EntityId(first.installationId))
               .installation
               .name,
         ),
@@ -309,7 +310,7 @@ class _StremioLinksSheetState extends State<_StremioLinksSheet> {
                   for (var i = 0; i < _groups.length; i++)
                     _FilterChip(
                       icon: StremioAddonIcon(
-                        url: _groups[i].installation.logo,
+                        url: WebUrl.fromNullable(_groups[i].installation.logo),
                         size: 16,
                       ),
                       label: _groups[i].installation.name,
@@ -651,7 +652,7 @@ class _SectionHeader extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(4, 12, 4, 2),
       child: Row(
         children: [
-          StremioAddonIcon(url: group.installation.logo, size: 18),
+          StremioAddonIcon(url: WebUrl.fromNullable(group.installation.logo), size: 18),
           const SizedBox(width: 7),
           Expanded(
             child: Text(
@@ -893,7 +894,7 @@ class _BannerHeader extends StatelessWidget {
     this.bannerHeaders,
   });
 
-  final String bannerUrl;
+  final ImageUrl bannerUrl;
   final Map<String, String>? bannerHeaders;
   final String title;
   final String subtitle;

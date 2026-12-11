@@ -7,14 +7,15 @@ import 'package:hutatsu/core/playback/my_list.dart';
 import 'package:hutatsu/core/playback/series_groups.dart';
 import 'package:hutatsu/core/models/watch_status.dart';
 import 'package:hutatsu/features/home/cubit/my_list_cubit.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
-MediaItem _item(String sourceId, String id, String title) => MediaItem(
-  sourceId: sourceId,
-  id: id,
+MediaItem _item(SourceId sourceId, EntityId id, String title) => MediaItem(
+  sourceId: SourceId(sourceId),
+  id: EntityId(id),
   title: title,
   type: ProviderType.anime,
-  url: '$sourceId::$id',
-  cover: '',
+  url: WebUrl('$sourceId::$id'),
+  cover: ImageUrl(''),
   savedAtMs: 0,
 );
 
@@ -69,10 +70,10 @@ class _FakeSeriesGroupStore implements SeriesGroupStore {
 
 void main() {
   test('grouped entries collapse into one SeriesCardEntry', () async {
-    final a = _item('s', '1', 'Show A');
-    final b = _item('s', '2', 'Show A S2');
+    final a = _item(SourceId('s'), EntityId('1'), 'Show A');
+    final b = _item(SourceId('s'), EntityId('2'), 'Show A S2');
     final group = SeriesGroup(
-      id: 'g1',
+      id: EntityId('g1'),
       title: 'Show A (merged)',
       position: 0,
       memberKeys: const ['s::1', 's::2'],
@@ -93,7 +94,7 @@ void main() {
   });
 
   test('an ungrouped entry passes through unchanged', () async {
-    final a = _item('s', '1', 'Solo Show');
+    final a = _item(SourceId('s'), EntityId('1'), 'Solo Show');
     final cubit = MyListCubit(
       _FakeMyListStore([a]),
       _FakeListStatusStore(),
@@ -106,9 +107,9 @@ void main() {
   });
 
   test('a single-member group still renders as a SeriesCardEntry', () async {
-    final a = _item('s', '1', 'Show A');
+    final a = _item(SourceId('s'), EntityId('1'), 'Show A');
     final group = SeriesGroup(
-      id: 'g1',
+      id: EntityId('g1'),
       title: 'Show A (merged)',
       position: 0,
       memberKeys: const ['s::1'],
@@ -124,10 +125,10 @@ void main() {
   });
 
   test('renaming a group re-emits with the new title', () async {
-    final a = _item('s', '1', 'Show A');
+    final a = _item(SourceId('s'), EntityId('1'), 'Show A');
     final series = _FakeSeriesGroupStore([
       SeriesGroup(
-        id: 'g1',
+        id: EntityId('g1'),
         title: 'Old name',
         position: 0,
         memberKeys: const ['s::1'],
@@ -143,7 +144,7 @@ void main() {
 
     series.replace([
       SeriesGroup(
-        id: 'g1',
+        id: EntityId('g1'),
         title: 'New name',
         position: 0,
         memberKeys: const ['s::1'],
@@ -153,12 +154,12 @@ void main() {
   });
 
   test('changing a member re-emits even when the cover stays put', () async {
-    final a = _item('s', '1', 'Show A');
-    final b = _item('s', '2', 'Show A S2');
-    final c = _item('s', '3', 'Show A S3');
+    final a = _item(SourceId('s'), EntityId('1'), 'Show A');
+    final b = _item(SourceId('s'), EntityId('2'), 'Show A S2');
+    final c = _item(SourceId('s'), EntityId('3'), 'Show A S3');
     final series = _FakeSeriesGroupStore([
       SeriesGroup(
-        id: 'g1',
+        id: EntityId('g1'),
         title: 'Show A',
         position: 0,
         memberKeys: const ['s::1', 's::2'],
@@ -180,7 +181,7 @@ void main() {
 
     series.replace([
       SeriesGroup(
-        id: 'g1',
+        id: EntityId('g1'),
         title: 'Show A',
         position: 0,
         memberKeys: const ['s::1', 's::3'],

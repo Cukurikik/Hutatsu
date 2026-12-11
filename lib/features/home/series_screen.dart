@@ -16,6 +16,7 @@ import '../../core/ui/series_stacked_cover.dart';
 import '../../l10n/l10n.dart';
 import '../player/player_screen.dart';
 import 'package:hutatsu/core/routing/app_routes.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// A grouped series: its members in hand order, each still a normal title
 /// you can open on its own Detail screen. Rename, reorder, remove a member,
@@ -84,7 +85,7 @@ class _SeriesScreenState extends State<SeriesScreen>
           showTitle: item.title,
           cover: item.cover,
           coverHeaders: item.coverHeaders,
-          showUrl: item.url,
+          showUrl: ShowUrl(item.url),
         )));
   }
 
@@ -154,9 +155,9 @@ class _SeriesScreenState extends State<SeriesScreen>
     );
     if (chosen == null) return;
     if (chosen == _CoverPickerSheet.autoSentinel) {
-      await _store.setCoverAuto(group.id);
+      await _store.setCoverAuto(GroupId(group.id));
     } else {
-      await _store.setCoverEntry(group.id, chosen);
+      await _store.setCoverEntry(GroupId(group.id), chosen);
     }
     if (mounted) setState(() {});
   }
@@ -330,7 +331,7 @@ class _SeriesScreenState extends State<SeriesScreen>
         itemCount: group.memberKeys.length,
         onReorderItem: (oldIndex, newIndex) async {
           final key = group.memberKeys[oldIndex];
-          await _store.moveMember(group.id, key, newIndex);
+          await _store.moveMember(GroupId(group.id), key, newIndex);
           if (mounted) setState(() {});
         },
         itemBuilder: (context, i) {
@@ -345,7 +346,7 @@ class _SeriesScreenState extends State<SeriesScreen>
                 ? null
                 : () => Navigator.of(context).pushNamed<void>(AppRoutes.detailPlain, arguments: DetailRouteArgs(item: item)),
             onRemove: () async {
-              await _store.removeMember(group.id, key);
+              await _store.removeMember(GroupId(group.id), key);
               if (mounted) setState(() {});
             },
           );
@@ -833,7 +834,7 @@ class _EpisodeRow extends StatelessWidget {
   });
 
   final Episode episode;
-  final String? fallbackImage;
+  final ImageUrl? fallbackImage;
   final Map<String, String>? fallbackHeaders;
   final VoidCallback onTap;
 

@@ -7,21 +7,22 @@ import 'package:hutatsu/core/models/watch_status.dart';
 import 'package:hutatsu/core/tracker/tracker.dart';
 import 'package:hutatsu/core/zmode/zmode_ids.dart';
 import 'package:hutatsu/features/home/cubit/home_rows_composer.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 MediaItem _item(String t) => MediaItem(
-  id: t,
+  id: EntityId(t),
   title: t,
   cover: null,
-  url: 'zm://anime/mal:1',
+  url: WebUrl('zm://anime/mal:1'),
   type: ProviderType.anime,
-  sourceId: 'zm',
+  sourceId: SourceId('zm'),
 );
 
 /// A Z Mode section: `more.sourceId == 'zm'`, like every metadata row.
 HomeSection _zm(String t) => HomeSection(
   title: t,
   items: [_item(t)],
-  more: const BrowseMore(sourceId: 'zm', kind: 'zm_home'),
+  more: const BrowseMore(sourceId: SourceId('zm'), kind: 'zm_home'),
 );
 
 /// A CloudStream section: `more.sourceId == 'cs:x'` — first section does NOT
@@ -29,7 +30,7 @@ HomeSection _zm(String t) => HomeSection(
 HomeSection _cs(String t) => HomeSection(
   title: t,
   items: [_item(t)],
-  more: const BrowseMore(sourceId: 'cs:Example', kind: 'cs_mainpage'),
+  more: const BrowseMore(sourceId: SourceId('cs:Example'), kind: 'cs_mainpage'),
 );
 
 TrackerListItem _entry(
@@ -37,13 +38,13 @@ TrackerListItem _entry(
   WatchStatus status = WatchStatus.watching,
 }) => TrackerListItem(
   item: MediaItem(
-    id: title,
+    id: EntityId(title),
     title: title,
     cover: null,
-    url: '',
+    url: WebUrl(''),
     type: ProviderType.anime,
-    sourceId: '',
-    malId: 1,
+    sourceId: SourceId(''),
+    malId: MalId(1),
   ),
   status: status,
 );
@@ -80,12 +81,12 @@ void main() {
   group('layoutKeyFor', () {
     test('Z Mode layouts key by provider + browse kind', () {
       expect(
-        layoutKeyFor(sourceId: 'zm', zModeOn: true, browseKind: ZKind.anime),
+        layoutKeyFor(sourceId: SourceId('zm'), zModeOn: true, browseKind: ZKind.anime),
         'anilist::anime',
       );
       expect(
         layoutKeyFor(
-          sourceId: 'zm',
+          sourceId: SourceId('zm'),
           zModeOn: true,
           browseKind: ZKind.anime,
           malPreferred: true,
@@ -94,7 +95,7 @@ void main() {
       );
       expect(
         layoutKeyFor(
-          sourceId: 'zm',
+          sourceId: SourceId('zm'),
           zModeOn: true,
           browseKind: ZKind.manga,
           malPreferred: true,
@@ -102,12 +103,12 @@ void main() {
         'mal::manga',
       );
       expect(
-        layoutKeyFor(sourceId: 'zm', zModeOn: true, browseKind: ZKind.movie),
+        layoutKeyFor(sourceId: SourceId('zm'), zModeOn: true, browseKind: ZKind.movie),
         'tmdb::movie',
       );
       expect(
         layoutKeyFor(
-          sourceId: 'zm',
+          sourceId: SourceId('zm'),
           zModeOn: true,
           browseKind: ZKind.tv,
           simklPreferred: true,
@@ -118,13 +119,13 @@ void main() {
 
     test('a source-backed home keys by source id', () {
       expect(
-        layoutKeyFor(sourceId: 'cs:Example', zModeOn: false, browseKind: null),
+        layoutKeyFor(sourceId: SourceId('cs:Example'), zModeOn: false, browseKind: null),
         'source:cs:Example',
       );
       // Z Mode off wins even if a kind was passed by mistake.
       expect(
         layoutKeyFor(
-          sourceId: 'cs:Example',
+          sourceId: SourceId('cs:Example'),
           zModeOn: false,
           browseKind: ZKind.anime,
         ),
@@ -139,7 +140,7 @@ void main() {
           (title) => HomeSection(
             title: title,
             items: [],
-            more: BrowseMore(sourceId: 'stremio', kind: 'stremio_catalog'),
+            more: BrowseMore(sourceId: SourceId('stremio'), kind: 'stremio_catalog'),
           ),
         )
         .toList();
@@ -188,8 +189,8 @@ void main() {
       expect(
         out.map(encodeRowEntry),
         defaultLayout([
-          'section:Trending',
-          'section:Popular',
+          SectionId('section:Trending'),
+          SectionId('section:Popular'),
         ], withTrackerRows: true),
       );
     });
@@ -243,7 +244,7 @@ void main() {
 
     test('a section added since the save re-enters visible, at the end', () {
       final out = sanitizeLayout(['local:continue'], available);
-      expect(out.last, const HomeRowEntry('section:Popular', false));
+      expect(out.last, const HomeRowEntry(EntityId('section:Popular'), false));
       expect(out.map((e) => e.id).contains('section:Trending'), isTrue);
     });
 
@@ -272,7 +273,7 @@ void main() {
         final rows = mergeHomeRows(
           layout: sanitizeLayout(
             defaultLayout(
-              sections.map((s) => 'section:${s.title}').toList(),
+              (sections.map((s) => 'section:${s.title}').toList()).map(SectionId.new).toList(),
               withTrackerRows: true,
             ),
             availableRowIds(sections, withTrackerRows: true),
@@ -357,14 +358,14 @@ void main() {
     test('parse/encode round-trip the hidden mark', () {
       expect(
         parseRowEntry('tracker:watching'),
-        const HomeRowEntry('tracker:watching', false),
+        const HomeRowEntry(EntityId('tracker:watching'), false),
       );
       expect(
         parseRowEntry('!section:Trending'),
-        const HomeRowEntry('section:Trending', true),
+        const HomeRowEntry(EntityId('section:Trending'), true),
       );
       expect(
-        encodeRowEntry(const HomeRowEntry('section:Trending', true)),
+        encodeRowEntry(const HomeRowEntry(EntityId('section:Trending'), true)),
         '!section:Trending',
       );
     });

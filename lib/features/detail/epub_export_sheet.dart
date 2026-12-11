@@ -16,6 +16,7 @@ import '../../core/ui/app_toast.dart';
 import '../../core/ui/settings_widgets.dart';
 import '../../l10n/l10n.dart';
 import 'package:hutatsu/core/routing/app_routes.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// "Export as EPUB" — packs every DOWNLOADED chapter of a novel (or a picked
 /// range of them) into a real EPUB file. A chapter's text only exists on
@@ -23,7 +24,7 @@ import 'package:hutatsu/core/routing/app_routes.dart';
 /// the total are actually available and won't let you export none of them.
 Future<void> showEpubExportSheet(
   BuildContext context, {
-  required String sourceId,
+  required SourceId sourceId,
   required String showTitle,
   required List<Episode> chapters,
 }) {
@@ -49,7 +50,7 @@ class _EpubExportBody extends StatefulWidget {
     required this.chapters,
   });
 
-  final String sourceId;
+  final SourceId sourceId;
   final String showTitle;
   final List<Episode> chapters;
 
@@ -60,7 +61,7 @@ class _EpubExportBody extends StatefulWidget {
 class _EpubExportBodyState extends State<_EpubExportBody> {
   late final List<Episode> _downloaded = widget.chapters
       .where(
-        (e) => sl<ChapterDownloadStore>().isDownloaded(widget.sourceId, e.url),
+        (e) => sl<ChapterDownloadStore>().isDownloaded(widget.sourceId, ChapterUrl(e.url)),
       )
       .toList();
 
@@ -211,7 +212,7 @@ class _EpubExportBodyState extends State<_EpubExportBody> {
     final store = sl<ChapterDownloadStore>();
     final built = <EpubChapter>[];
     for (final ep in chapters) {
-      final rec = store.get(ChapterDownload.idFor(widget.sourceId, ep.url));
+      final rec = store.get(EntityId(ChapterDownload.idFor(widget.sourceId, ChapterUrl(ep.url))));
       if (rec == null) continue;
       final html = await store.localText(rec);
       if (html == null) continue;

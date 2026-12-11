@@ -28,6 +28,7 @@ import 'download_service.dart';
 import 'external_subtitle_export.dart';
 import 'video_destination.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Owns offline downloads. Direct-file (MP4/MKV) sources go through
 /// background_downloader (true background); HLS (m3u8) sources go through the
@@ -228,7 +229,7 @@ class DownloadManager extends ChangeNotifier {
           notifyListeners();
           final finalized = await _finalizeHls(
             path,
-            customUri: d?['customUri'] as String?,
+            customUri: ResourceUri.fromNullable(d?['customUri'] as String?),
             subDir: d?['sharedSubDir'] as String?,
           );
           if (finalized != null) path = finalized;
@@ -319,7 +320,7 @@ class DownloadManager extends ChangeNotifier {
                 notifyListeners();
                 final finalized = await _finalizeHls(
                   path,
-                  customUri: m['customUri'] as String?,
+                  customUri: ResourceUri.fromNullable(m['customUri'] as String?),
                   subDir: m['sharedSubDir'] as String?,
                 );
                 if (finalized != null) path = finalized;
@@ -360,7 +361,7 @@ class DownloadManager extends ChangeNotifier {
             rec.status == DownloadStatus.failed ||
             rec.status == DownloadStatus.canceled ||
             rec.status == DownloadStatus.unsupported) {
-          if (id != null) await journal.remove(id);
+          if (id != null) await journal.remove(EntityId(id));
           continue;
         }
         hasPendingJobs = true;
@@ -400,7 +401,7 @@ class DownloadManager extends ChangeNotifier {
     return out;
   }
 
-  DownloadRecord? recordFor(String sourceId, String showId, String episodeId) =>
+  DownloadRecord? recordFor(SourceId sourceId, ShowId showId, EpisodeId episodeId) =>
       _records[_idFor(sourceId, showId, episodeId)];
 
   /// Finished download for this episode, even when today's title page differs
@@ -410,11 +411,11 @@ class DownloadManager extends ChangeNotifier {
   /// number. Title-only matching is deliberately absent: remakes share
   /// titles, and playing the wrong file is worse than streaming.
   Future<DownloadRecord?> finishedForEpisode({
-    required String sourceId,
-    required String showId,
-    required String episodeId,
-    String? episodeUrl,
-    int? malId,
+    required SourceId sourceId,
+    required ShowId showId,
+    required EpisodeId episodeId,
+    EpisodeUrl? episodeUrl,
+    MalId? malId,
     double? episodeNumber,
   }) async {
     final exact = recordFor(sourceId, showId, episodeId);
@@ -450,7 +451,7 @@ class DownloadManager extends ChangeNotifier {
     final fp = rec.filePath;
     if (fp == null || fp.isEmpty) return false;
     try {
-      if (isUriPath(fp)) return await _documentExists(fp);
+      if (isUriPath(fp)) return await _documentExists(ResourceUri(fp));
       return await File(fp).exists();
     } catch (_) {
       return false;
@@ -462,17 +463,17 @@ class DownloadManager extends ChangeNotifier {
   /// Persist a [DownloadStatus.queued] record for each episode, then resolve +
   /// enqueue them in the background. Safe to not await.
   Future<void> enqueueEpisodes({
-    required String sourceId,
-    required String showId,
+    required SourceId sourceId,
+    required ShowId showId,
     required String showTitle,
-    String? cover,
+    ImageUrl? cover,
     Map<String, String>? coverHeaders,
-    required String showUrl,
+    required ShowUrl showUrl,
     required String category,
     required String quality,
     required List<Episode> episodes,
     required int nowMs,
-    int? malId,
+    MalId? malId,
   }) async {
     // Best-effort notification permission so the progress notification shows.
     try {
@@ -490,7 +491,7 @@ class DownloadManager extends ChangeNotifier {
       });
     final pending = <DownloadRecord>[];
     for (final ep in ordered) {
-      final id = _idFor(sourceId, showId, ep.id);
+      final id = _idFor(sourceId, showId, EpisodeId(ep.id));
       final existing = _records[id];
       // Skip ones already done or in flight.
       if (existing != null &&
@@ -498,15 +499,15 @@ class DownloadManager extends ChangeNotifier {
         continue;
       }
       final rec = DownloadRecord(
-        id: id,
+        id: EntityId(id),
         sourceId: sourceId,
         showId: showId,
         showTitle: showTitle,
         cover: cover,
         coverHeaders: coverHeaders,
         showUrl: showUrl,
-        episodeId: ep.id,
-        episodeUrl: ep.url,
+        episodeId: EpisodeId(ep.id),
+        episodeUrl: EpisodeUrl(ep.url),
         episodeNumber: ep.number,
         episodeSeason: ep.season,
         episodeTitle: ep.title,
@@ -530,18 +531,18 @@ class DownloadManager extends ChangeNotifier {
   /// "pick a server" flow) — no re-resolution, so the exact url + headers the
   /// player would stream are what we download.
   Future<void> enqueueSource({
-    required String sourceId,
-    required String showId,
+    required SourceId sourceId,
+    required ShowId showId,
     required String showTitle,
-    String? cover,
+    ImageUrl? cover,
     Map<String, String>? coverHeaders,
-    required String showUrl,
+    required ShowUrl showUrl,
     required String category,
     required Episode episode,
     required VideoSource source,
     required String qualityLabel,
     required int nowMs,
-    int? malId,
+    MalId? malId,
     List<VideoSource> fallbacks = const [],
   }) async {
     try {
@@ -551,20 +552,20 @@ class DownloadManager extends ChangeNotifier {
     // in memory it was lost if the app died mid re-download, stranding the old
     // file for good. A previous supersededPath wins if this record never got a
     // file of its own (a re-download that failed, then was retried).
-    final replacing = _records[_idFor(sourceId, showId, episode.id)];
+    final replacing = _records[_idFor(sourceId, showId, EpisodeId(episode.id))];
     final outgoing = (replacing?.filePath?.isNotEmpty ?? false)
         ? replacing!.filePath
         : replacing?.supersededPath;
     final rec = DownloadRecord(
-      id: _idFor(sourceId, showId, episode.id),
+      id: EntityId(_idFor(sourceId, showId, EpisodeId(episode.id))),
       sourceId: sourceId,
       showId: showId,
       showTitle: showTitle,
       cover: cover,
       coverHeaders: coverHeaders,
       showUrl: showUrl,
-      episodeId: episode.id,
-      episodeUrl: episode.url,
+      episodeId: EpisodeId(episode.id),
+      episodeUrl: EpisodeUrl(episode.url),
       episodeNumber: episode.number,
       episodeSeason: episode.season,
       episodeTitle: episode.title,
@@ -663,7 +664,7 @@ class DownloadManager extends ChangeNotifier {
   /// whose streams are all manifests instead of settling on it. One sweep, not
   /// one sweep per rejected source — that was quadratic and froze the app.
   Future<bool> _tryAnotherSource(DownloadRecord rec) async {
-    if (!ZmodeIds.isZ(rec.episodeUrl)) {
+    if (!ZmodeIds.isZ(WebUrl(rec.episodeUrl))) {
       return false; // only the catalogue sweeps
     }
     if (!sl.isRegistered<MetadataRepository>()) return false;
@@ -908,7 +909,7 @@ class DownloadManager extends ChangeNotifier {
   /// Downloads. Returns the final stored path (or the local one on move failure).
   Future<String?> _finalizeHls(
     String tsPath, {
-    String? customUri,
+    ResourceUri? customUri,
     String? subDir,
   }) async {
     final dir = subDir ?? _sharedDir;
@@ -1078,7 +1079,7 @@ class DownloadManager extends ChangeNotifier {
       if (fromHls) {
         final seen = saved.map((s) => '${s.lang}|${s.label}').toSet();
         final tracks = await HlsDownloader(_dio).fetchSubtitleTracks(
-          source.url,
+          MediaUrl(source.url),
           source.headers ?? const {},
           canceled: () => _records[rec.id]?.status == DownloadStatus.canceled,
         );
@@ -1224,7 +1225,7 @@ class DownloadManager extends ChangeNotifier {
         } else if (destination == ExternalSubtitleDestination.safTree) {
           publicPath = await _moveIntoTree(
             staged.path,
-            safTreeUri!,
+            ResourceUri(safTreeUri!),
             filename,
             mimeType: _subtitleMimeType(ext),
           );
@@ -1298,7 +1299,7 @@ class DownloadManager extends ChangeNotifier {
 
   Future<bool> _publicSubtitleExists(String path) async {
     try {
-      if (isUriPath(path)) return await _documentExists(path);
+      if (isUriPath(path)) return await _documentExists(ResourceUri(path));
       return await File(path).exists();
     } catch (_) {
       return false;
@@ -1392,7 +1393,7 @@ class DownloadManager extends ChangeNotifier {
     _tasks.remove(rec.id);
   }
 
-  bool _isCanceled(String id) =>
+  bool _isCanceled(EntityId id) =>
       _records[id]?.status == DownloadStatus.canceled ||
       !_records.containsKey(id); // deleted
 
@@ -1472,7 +1473,7 @@ class DownloadManager extends ChangeNotifier {
   /// Does a SAF `content://` download still exist? Checked natively via
   /// DocumentFile (Dart can't stat a content:// URI). Returns true on any
   /// uncertainty so a valid download is never wrongly pruned.
-  Future<bool> _documentExists(String uri) async {
+  Future<bool> _documentExists(ResourceUri uri) async {
     try {
       final r = await _deviceChannel.invokeMethod<bool>('documentExists', {
         'uri': uri,
@@ -1485,7 +1486,7 @@ class DownloadManager extends ChangeNotifier {
 
   /// Byte size of a SAF content:// document (-1 if unknown), via native
   /// DocumentFile — Dart can't stat a content:// URI.
-  Future<int> _documentSize(String uri) async {
+  Future<int> _documentSize(ResourceUri uri) async {
     try {
       final r = await _deviceChannel.invokeMethod<int>('documentSize', {
         'uri': uri,
@@ -1501,7 +1502,7 @@ class DownloadManager extends ChangeNotifier {
   /// content:// URI, or null on failure so the caller keeps the local path.
   Future<String?> _moveIntoTree(
     String localPath,
-    String treeUri,
+    ResourceUri treeUri,
     String filename, {
     String mimeType = 'video/mp4',
   }) async {
@@ -1543,7 +1544,7 @@ class DownloadManager extends ChangeNotifier {
       if (fp == null || fp.isEmpty) continue;
       try {
         if (isUriPath(fp)) {
-          if (!await _documentExists(fp)) gone.add(rec.id);
+          if (!await _documentExists(ResourceUri(fp))) gone.add(rec.id);
           continue;
         }
         final f = File(fp);
@@ -1671,7 +1672,7 @@ class DownloadManager extends ChangeNotifier {
       // MovieBox streams DASH and hands back a ~95 KB `.mpd` manifest. Bin it and
       // try the next mirror; only reject on a CONFIDENT small size (>0), so an
       // unknown size (-1) never discards a real download.
-      final size = await _documentSize(path);
+      final size = await _documentSize(ResourceUri(path));
       if (size > 0 && size < 524288) {
         try {
           await _fileDownloader.uri.deleteFile(Uri.parse(path));
@@ -1844,14 +1845,14 @@ class DownloadManager extends ChangeNotifier {
   /// AllAnime reuse episode ids ('sub:1', 'sub:2', …) across every show — so
   /// without the show id, episode 1 of one anime collides with episode 1 of
   /// another and the second download gets skipped.
-  String _idFor(String sourceId, String showId, String episodeId) =>
+  String _idFor(SourceId sourceId, ShowId showId, EpisodeId episodeId) =>
       _safe('${sourceId}_${showId}_$episodeId');
 
   static String _safe(String s) =>
       s.replaceAll(RegExp(r'[^A-Za-z0-9_.-]'), '_');
 
   /// File extension (incl. dot) from a url path, defaulting to .mp4.
-  static String _ext(String url) {
+  static String _ext(WebUrl url) {
     final path = (Uri.tryParse(url)?.path ?? url).toLowerCase();
     for (final e in const ['.mp4', '.mkv', '.webm', '.mov', '.m4v']) {
       if (path.endsWith(e)) return e;
@@ -1861,7 +1862,7 @@ class DownloadManager extends ChangeNotifier {
 
   /// Subtitle file extension (incl. dot) from the url, then the declared
   /// [format], defaulting to .vtt.
-  static String _subExt(String url, String? format) {
+  static String _subExt(WebUrl url, String? format) {
     final path = (Uri.tryParse(url)?.path ?? url).toLowerCase();
     for (final e in const ['.vtt', '.srt', '.ass', '.ssa', '.sub']) {
       if (path.endsWith(e)) return e;
@@ -1909,8 +1910,8 @@ class DownloadManager extends ChangeNotifier {
       final loc = _downloadPrefs.locationUri;
       await _torrentSvc.enqueue(
         rec.id,
-        source.url,
-        saveTreeUri: loc != null && isUriPath(loc) ? loc : null,
+        ResourceUri(source.url),
+        saveTreeUri: TreeUri.fromNullable(loc != null && isUriPath(loc) ? loc : null),
         allowMobileData: TorrentPrefs().allowMobileData,
       );
     } catch (e) {

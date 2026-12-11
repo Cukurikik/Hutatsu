@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
 import 'package:hutatsu/core/zmode/zmode_ids.dart';
 import 'package:hutatsu/core/zmode/zmode_source_prefs.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 void main() {
   late Directory dir;
@@ -26,7 +27,7 @@ void main() {
   });
 
   test('a pick round-trips and survives a reopen', () async {
-    await prefs.set(ZKind.anime, 'ani:1');
+    await prefs.set(ZKind.anime, SourceId('ani:1'));
     expect(prefs.get(ZKind.anime), 'ani:1');
 
     await Hive.close();
@@ -36,9 +37,9 @@ void main() {
   });
 
   test('kinds do not bleed into each other', () async {
-    await prefs.set(ZKind.anime, 'ani:1');
-    await prefs.set(ZKind.manga, 'mihon:2');
-    await prefs.set(ZKind.novel, 'lnr:3');
+    await prefs.set(ZKind.anime, SourceId('ani:1'));
+    await prefs.set(ZKind.manga, SourceId('mihon:2'));
+    await prefs.set(ZKind.novel, SourceId('lnr:3'));
 
     // The whole point: choosing an anime source must not turn up in manga.
     expect(prefs.get(ZKind.anime), 'ani:1');
@@ -47,7 +48,7 @@ void main() {
   });
 
   test('anime, movie and tv share one pick, because they share one pool', () async {
-    await prefs.set(ZKind.movie, 'cs:4K HDHUB');
+    await prefs.set(ZKind.movie, SourceId('cs:4K HDHUB'));
     // candidatesForKind offers the same streaming sources for all three, so a
     // separate pick per kind would just be three ways to say the same thing.
     expect(prefs.get(ZKind.anime), 'cs:4K HDHUB');
@@ -57,8 +58,8 @@ void main() {
   });
 
   test('clearing one kind leaves the others alone', () async {
-    await prefs.set(ZKind.anime, 'ani:1');
-    await prefs.set(ZKind.manga, 'mihon:2');
+    await prefs.set(ZKind.anime, SourceId('ani:1'));
+    await prefs.set(ZKind.manga, SourceId('mihon:2'));
     await prefs.clear(ZKind.anime);
     expect(prefs.get(ZKind.anime), isNull);
     expect(prefs.get(ZKind.manga), 'mihon:2');

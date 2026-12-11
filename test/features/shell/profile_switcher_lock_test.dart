@@ -4,6 +4,7 @@ import 'package:hutatsu/core/di/injector.dart';
 import 'package:hutatsu/core/profiles/profile_lock_store.dart';
 import 'package:hutatsu/core/profiles/viewer_profile.dart';
 import 'package:hutatsu/features/shell/root_shell.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 class _Profiles extends ViewerProfileStore {
   String owner = 'account-a';
@@ -15,13 +16,13 @@ class _Profiles extends ViewerProfileStore {
 
   @override
   List<ViewerProfile> get profiles => const [
-    ViewerProfile(id: kDefaultProfileId, name: 'Home'),
-    ViewerProfile(id: 'locked', name: 'Locked'),
+    ViewerProfile(id: EntityId(kDefaultProfileId), name: 'Home'),
+    ViewerProfile(id: EntityId('locked'), name: 'Locked'),
   ];
 
   @override
-  Future<void> switchTo(String profileId) async {
-    active.value = profiles.firstWhere((profile) => profile.id == profileId);
+  Future<void> switchTo(ProfileId profileId) async {
+    active.value = profiles.firstWhere((profile) => profile.id == EntityId(profileId));
   }
 }
 
@@ -29,19 +30,19 @@ class _Locks extends ProfileLockStore {
   bool locked = true;
   bool legacy = false;
   @override
-  Future<bool> needsLegacyPin(String id) async => legacy;
+  Future<bool> needsLegacyPin(ProfileId id) async => legacy;
 
   @override
-  Future<bool> isLocked(String profileId) async =>
+  Future<bool> isLocked(ProfileId profileId) async =>
       locked && profileId == 'locked';
 
   @override
   Future<bool> get canUseBiometrics async => false;
 
   @override
-  Future<bool> verify(String profileId, String pin, {String? localPin}) async {
+  Future<bool> verify(ProfileId profileId, String pin, {String? localPin}) async {
     if (pin != '1234') return false;
-    markUnlocked(profileId);
+    markUnlocked(ProfileId(profileId));
     return true;
   }
 }
@@ -159,7 +160,7 @@ void main() {
   testWidgets(
     'navbar asks again when returning to a previously unlocked profile',
     (tester) async {
-      locks.markUnlocked('locked');
+      locks.markUnlocked(ProfileId('locked'));
       await _chooseLocked(tester);
       expect(profiles.activeId, kDefaultProfileId);
       expect(_keypad, findsOneWidget);
@@ -169,8 +170,8 @@ void main() {
   testWidgets('the active authenticated profile does not ask again', (
     tester,
   ) async {
-    await profiles.switchTo('locked');
-    locks.markUnlocked('locked');
+    await profiles.switchTo(ProfileId('locked'));
+    locks.markUnlocked(ProfileId('locked'));
     await _chooseLocked(tester, choiceKey: 'profile-switcher-active');
     expect(profiles.activeId, 'locked');
     expect(_keypad, findsNothing);

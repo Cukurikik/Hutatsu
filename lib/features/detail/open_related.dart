@@ -8,6 +8,7 @@ import '../../core/ui/app_toast.dart';
 import '../../core/zmode/zmode_ids.dart';
 import '../../l10n/l10n.dart';
 import 'package:hutatsu/core/routing/app_routes.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Open a title that a metadata API pointed at — a relation, a recommendation,
 /// or one of a person's works.
@@ -29,13 +30,13 @@ Future<void> openRelatedTitle(
   BuildContext context, {
   required String title,
   String? romaji,
-  String? cover,
+  ImageUrl? cover,
   required bool isReading,
-  int? malId,
-  int? anilistId,
-  int? tmdbId,
+  MalId? malId,
+  AnilistId? anilistId,
+  TmdbId? tmdbId,
   bool tmdbIsTv = false,
-  required String? sourceId,
+  required SourceId? sourceId,
   required bool fromReadingPage,
 }) async {
   final canonical = _canonicalFor(
@@ -123,9 +124,9 @@ Future<void> openRelatedTitle(
 @visibleForTesting
 ZCanonical? canonicalForRelated({
   required bool isReading,
-  int? malId,
-  int? anilistId,
-  int? tmdbId,
+  MalId? malId,
+  AnilistId? anilistId,
+  TmdbId? tmdbId,
   bool tmdbIsTv = false,
 }) => _canonicalFor(
   isReading: isReading,
@@ -137,9 +138,9 @@ ZCanonical? canonicalForRelated({
 
 ZCanonical? _canonicalFor({
   required bool isReading,
-  int? malId,
-  int? anilistId,
-  int? tmdbId,
+  MalId? malId,
+  AnilistId? anilistId,
+  TmdbId? tmdbId,
   bool tmdbIsTv = false,
 }) {
   if (malId != null) {
@@ -147,17 +148,17 @@ ZCanonical? _canonicalFor({
     // makes the number mean anything. Novels live under manga on AniList and
     // are indistinguishable here, so they open as manga — the reader handles
     // both.
-    return ZCanonical(isReading ? ZKind.manga : ZKind.anime, 'mal:$malId');
+    return ZCanonical(isReading ? ZKind.manga : ZKind.anime, EntityId('mal:$malId'));
   }
   if (tmdbId != null) {
-    return ZCanonical(tmdbIsTv ? ZKind.tv : ZKind.movie, 'tmdb:$tmdbId');
+    return ZCanonical(tmdbIsTv ? ZKind.tv : ZKind.movie, EntityId('tmdb:$tmdbId'));
   }
   // AniList's own id, for the entries with no MAL id. The catalogue resolves
   // `al:` already — it keys its own rows that way when idMal is null — so this
   // is the same identity, not a new one. Without it a relation on a Korean or
   // Chinese title had nothing to open and could only search the source.
   if (anilistId != null) {
-    return ZCanonical(isReading ? ZKind.manga : ZKind.anime, 'al:$anilistId');
+    return ZCanonical(isReading ? ZKind.manga : ZKind.anime, EntityId('al:$anilistId'));
   }
   return null;
 }
@@ -166,15 +167,15 @@ ZCanonical? _canonicalFor({
 MediaItem _metaItem(
   ZCanonical c, {
   required String title,
-  String? cover,
-  int? malId,
-  int? tmdbId,
+  ImageUrl? cover,
+  MalId? malId,
+  TmdbId? tmdbId,
   bool tmdbIsTv = false,
 }) => MediaItem(
   id: c.id,
   title: title,
   cover: cover,
-  url: ZmodeIds.showUrl(c),
+  url: WebUrl(ZmodeIds.showUrl(c)),
   type: switch (c.kind) {
     ZKind.manga => ProviderType.manga,
     ZKind.novel => ProviderType.novel,

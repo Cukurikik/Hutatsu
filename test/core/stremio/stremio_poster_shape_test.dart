@@ -10,12 +10,13 @@ import 'package:hutatsu/core/stremio/stremio_poster_shape.dart';
 import 'package:hutatsu/core/ui/poster_card.dart';
 import 'package:hutatsu/features/home/home_screen_tv.dart';
 import 'package:hutatsu/features/home/see_all_screen.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 MediaItem item(String? shape, {String source = 'stremio'}) => MediaItem(
-  id: 'a',
+  id: EntityId('a'),
   title: 'Title',
-  url: 'stremio://a',
-  sourceId: source,
+  url: WebUrl('stremio://a'),
+  sourceId: SourceId(source),
   type: ProviderType.movie,
   posterShape: shape,
 );
@@ -26,14 +27,14 @@ void main() {
 
   test('landscape artwork uses addon art before backdrop and poster', () {
     const media = MediaItem(
-      id: 'a',
+      id: EntityId('a'),
       title: 'A',
-      url: 'stremio://a',
-      sourceId: 'stremio',
+      url: WebUrl('stremio://a'),
+      sourceId: SourceId('stremio'),
       type: ProviderType.movie,
-      cover: 'poster',
-      banner: 'backdrop',
-      landscapePoster: 'landscape',
+      cover: ImageUrl('poster'),
+      banner: ImageUrl('backdrop'),
+      landscapePoster: ImageUrl('landscape'),
     );
     expect(stremioPosterImage(media, landscape: true), 'landscape');
     expect(stremioPosterImage(media, landscape: false), 'poster');
@@ -42,23 +43,23 @@ void main() {
     expect(media.copyWith().landscapePoster, 'landscape');
     expect(media.toJson().containsKey('landscapePoster'), isFalse);
     const backdrop = MediaItem(
-      id: 'b',
+      id: EntityId('b'),
       title: 'B',
-      url: '',
-      sourceId: 'stremio',
+      url: WebUrl(''),
+      sourceId: SourceId('stremio'),
       type: ProviderType.movie,
-      cover: 'poster',
-      banner: 'backdrop',
+      cover: ImageUrl('poster'),
+      banner: ImageUrl('backdrop'),
     );
     expect(stremioPosterImage(backdrop, landscape: true), 'backdrop');
     const poster = MediaItem(
-      id: 'c',
+      id: EntityId('c'),
       title: 'C',
-      url: '',
-      sourceId: 'stremio',
+      url: WebUrl(''),
+      sourceId: SourceId('stremio'),
       type: ProviderType.movie,
-      cover: 'poster',
-      banner: '  ',
+      cover: ImageUrl('poster'),
+      banner: ImageUrl('  '),
     );
     expect(stremioPosterImage(poster, landscape: true), 'poster');
   });
@@ -99,14 +100,14 @@ void main() {
     'landscape shaped addon cards keep the supplied poster outside landscape mode',
     (tester) async {
       const media = MediaItem(
-        id: 'a',
+        id: EntityId('a'),
         title: 'A',
-        url: '',
-        sourceId: 'stremio',
+        url: WebUrl(''),
+        sourceId: SourceId('stremio'),
         type: ProviderType.movie,
-        cover: 'https://img.example/poster',
-        banner: 'https://img.example/backdrop',
-        landscapePoster: 'https://img.example/wide',
+        cover: ImageUrl('https://img.example/poster'),
+        banner: ImageUrl('https://img.example/backdrop'),
+        landscapePoster: ImageUrl('https://img.example/wide'),
       );
       await tester.pumpWidget(
         const MaterialApp(
@@ -136,8 +137,8 @@ void main() {
               height: 150,
               child: PosterCard(
                 title: 'Title',
-                imageUrl: 'https://img.example/poster.jpg',
-                wideImageUrl: 'https://img.example/background.jpg',
+                imageUrl: ImageUrl('https://img.example/poster.jpg'),
+                wideImageUrl: ImageUrl('https://img.example/background.jpg'),
                 wideOverride: true,
               ),
             ),

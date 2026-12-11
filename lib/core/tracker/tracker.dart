@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 
 import '../models/media_item.dart';
 import '../models/watch_status.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Which list a tracker write/read targets. Anime covers today's anime +
 /// movie/TV app unchanged. Novels map to [manga] at this boundary — AniList
@@ -119,7 +120,7 @@ class TrackerEntry {
   /// "Copy link". Null when the tracker didn't resolve a match (nothing to
   /// link to) — the menu greys those actions out rather than opening a
   /// half-built url.
-  final String? url;
+  final WebUrl? url;
 
   final WatchStatus? status;
 
@@ -157,9 +158,9 @@ class TrackerSearchResult {
 
   /// The tracker-native id, as a string (AniList media id / MAL anime id /
   /// Simkl id). Persisted as a pinned binding and passed back as `pinnedId`.
-  final String id;
+  final EntityId id;
   final String title;
-  final String? cover;
+  final ImageUrl? cover;
 
   /// A short line under the title (format · year), for disambiguation.
   final String? subtitle;
@@ -182,7 +183,7 @@ abstract interface class Tracker implements Listenable {
 
   bool get isConnected;
   String? get viewerName;
-  String? get viewerAvatar;
+  ImageUrl? get viewerAvatar;
 
   bool get autoSync;
   set autoSync(bool value);
@@ -206,11 +207,11 @@ abstract interface class Tracker implements Listenable {
   /// type-checks because the interface itself supplies the default — don't
   /// "clean this up" to match tmdbIsTv, it'll stop compiling.
   Future<void> markWatching({
-    int? malId,
+    MalId? malId,
     String? title,
-    int? tmdbId,
+    TmdbId? tmdbId,
     bool tmdbIsTv,
-    String? imdbId,
+    ImdbId? imdbId,
     MediaKind kind = MediaKind.anime,
   });
 
@@ -228,11 +229,11 @@ abstract interface class Tracker implements Listenable {
   /// every season is its own entry, so an episode number there is already
   /// unambiguous and they ignore this.
   Future<void> scrobble({
-    int? malId,
+    MalId? malId,
     String? title,
-    int? tmdbId,
+    TmdbId? tmdbId,
     bool tmdbIsTv,
-    String? imdbId,
+    ImdbId? imdbId,
     required int episode,
     int? season,
     int? seasonEpisode,
@@ -242,11 +243,11 @@ abstract interface class Tracker implements Listenable {
 
   /// Set an explicit library status (from the "Add to List" sheet).
   Future<void> setStatus({
-    int? malId,
+    MalId? malId,
     String? title,
-    int? tmdbId,
+    TmdbId? tmdbId,
     bool tmdbIsTv,
-    String? imdbId,
+    ImdbId? imdbId,
     required WatchStatus status,
     MediaKind kind = MediaKind.anime,
   });
@@ -259,12 +260,12 @@ abstract interface class Tracker implements Listenable {
   /// the app originally guessed, and the delete lands on the wrong title in
   /// the user's list.
   Future<void> removeFromList({
-    int? malId,
+    MalId? malId,
     String? title,
-    int? tmdbId,
+    TmdbId? tmdbId,
     bool tmdbIsTv,
-    String? imdbId,
-    String? pinnedId,
+    ImdbId? imdbId,
+    EntityId? pinnedId,
     MediaKind kind = MediaKind.anime,
   });
 
@@ -279,12 +280,12 @@ abstract interface class Tracker implements Listenable {
   /// [pinnedId] is supplied (a tracker-native id chosen via the match-fixer) it
   /// overrides the malId/title/tmdb resolution. [novel] — see [scrobble].
   Future<TrackerEntry?> fetchEntry({
-    int? malId,
+    MalId? malId,
     String? title,
-    int? tmdbId,
+    TmdbId? tmdbId,
     bool tmdbIsTv,
-    String? imdbId,
-    String? pinnedId,
+    ImdbId? imdbId,
+    EntityId? pinnedId,
     MediaKind kind = MediaKind.anime,
     bool novel = false,
   });
@@ -294,12 +295,12 @@ abstract interface class Tracker implements Listenable {
   /// [score] is 0–10. Best-effort and
   /// self-gating like every other write.
   Future<void> updateEntry({
-    int? malId,
+    MalId? malId,
     String? title,
-    int? tmdbId,
+    TmdbId? tmdbId,
     bool tmdbIsTv,
-    String? imdbId,
-    String? pinnedId,
+    ImdbId? imdbId,
+    EntityId? pinnedId,
     WatchStatus? status,
     double? score,
     int? progress,

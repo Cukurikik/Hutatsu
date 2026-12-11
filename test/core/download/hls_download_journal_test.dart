@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/download/hls_download_journal.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 void main() {
   late Directory directory;
@@ -29,7 +30,7 @@ void main() {
     final restored = await HlsDownloadJournal(directory).pending();
     expect(restored, [job]);
 
-    await HlsDownloadJournal(directory).remove(job['id'] as String);
+    await HlsDownloadJournal(directory).remove(EntityId(job['id'] as String));
     expect(await HlsDownloadJournal(directory).pending(), isEmpty);
   });
 }

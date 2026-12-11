@@ -5,6 +5,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'profile_lock_remote.dart';
 import 'profile_lock_store.dart';
 import 'offline_profile_pin.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// The VPS authorizes cloud access. A device-only verifier permits local
 /// access with the last PIN accepted here. Legacy PINs are migrated online.
@@ -37,7 +38,7 @@ class SyncedProfileLockStore extends ProfileLockStore {
 
   Future<Map<String, dynamic>> _request(
     String action, {
-    String? profileId,
+    ProfileId? profileId,
     String? pin,
     String? newPin,
     String? secret,
@@ -78,7 +79,7 @@ class SyncedProfileLockStore extends ProfileLockStore {
     return owner;
   }
 
-  String _key(String kind, String profileId) {
+  String _key(String kind, ProfileId profileId) {
     final owner = _checkOwner();
     if (owner == null) throw const ProfileLockException('sign_in_required');
     return 'synced_profile_${kind}_${Uri.encodeComponent(owner)}_${Uri.encodeComponent(profileId)}';
@@ -105,12 +106,12 @@ class SyncedProfileLockStore extends ProfileLockStore {
     return Map<String, dynamic>.from(value);
   }
 
-  Future<void> _cacheStatus(String id, Map<String, dynamic> status) async {
+  Future<void> _cacheStatus(EntityId id, Map<String, dynamic> status) async {
     final owner = _checkOwner();
     _lockRevision++;
-    final statusKey = _key('status', id);
-    final deviceKey = _key('device', id);
-    final offlineKey = _key('offline_pin', id);
+    final statusKey = _key('status', ProfileId(id));
+    final deviceKey = _key('device', ProfileId(id));
+    final offlineKey = _key('offline_pin', ProfileId(id));
     if (status['locked'] is! bool) {
       throw const ProfileLockException('invalid_response');
     }
@@ -153,12 +154,12 @@ class SyncedProfileLockStore extends ProfileLockStore {
     }
   }
 
-  Future<Map<String, dynamic>> _status(String id) async {
+  Future<Map<String, dynamic>> _status(EntityId id) async {
     final owner = _checkOwner();
     if (owner == null) {
       throw const ProfileLockException('sign_in_required');
     }
-    final result = await _request('status', profileId: id);
+    final result = await _request('status', profileId: ProfileId(id));
     await _cacheStatus(id, result);
     if (_checkOwner() != owner) {
       throw const ProfileLockException('session_changed');
@@ -166,10 +167,10 @@ class SyncedProfileLockStore extends ProfileLockStore {
     return result;
   }
 
-  Future<Map<String, dynamic>> _entryStatus(String id) async {
+  Future<Map<String, dynamic>> _entryStatus(EntityId id) async {
     final owner = _checkOwner();
     if (owner == null) throw const ProfileLockException('sign_in_required');
-    final statusKey = _key('status', id);
+    final statusKey = _key('status', ProfileId(id));
     // Boot already probed the network dead: the status RPC below would hang
     // ~15s before landing on this same cache fallback. Go straight there.
     if (isOffline?.call() == true) return _cachedStatus(id, owner, statusKey);
@@ -182,7 +183,7 @@ class SyncedProfileLockStore extends ProfileLockStore {
   }
 
   Future<Map<String, dynamic>> _cachedStatus(
-    String id,
+    EntityId id,
     String owner,
     String statusKey,
   ) async {
@@ -202,7 +203,7 @@ class SyncedProfileLockStore extends ProfileLockStore {
   }
 
   @override
-  Future<int?> pinLength(String profileId) async {
+  Future<int?> pinLength(ProfileId profileId) async {
     final owner = _checkOwner();
     final version = _versions[profileId];
     if (owner == null || version == null) return null;
@@ -215,14 +216,14 @@ class SyncedProfileLockStore extends ProfileLockStore {
         : null;
   }
 
-  Future<void> _rememberPin(String id, String pin) async {
+  Future<void> _rememberPin(EntityId id, String pin) async {
     final owner = _checkOwner();
-    final key = _key('offline_pin', id);
+    final key = _key('offline_pin', ProfileId(id));
     final version = _versions[id]!;
     try {
       await _offlinePins.save(key, pin, version);
     } catch (_) {
-      lockEntry(id);
+      lockEntry(ProfileId(id));
       rethrow;
     }
     if (_checkOwner() != owner || _versions[id] != version) {
@@ -231,11 +232,11 @@ class SyncedProfileLockStore extends ProfileLockStore {
     }
   }
 
-  Future<bool> _verifyOffline(String id, String pin) async {
+  Future<bool> _verifyOffline(EntityId id, String pin) async {
     final owner = _checkOwner();
     final revision = _lockRevision;
-    final statusKey = _key('status', id);
-    final pinKey = _key('offline_pin', id);
+    final statusKey = _key('status', ProfileId(id));
+    final pinKey = _key('offline_pin', ProfileId(id));
     final status = await _read(statusKey);
     if (_checkOwner() != owner || _lockRevision != revision) {
       throw const ProfileLockException('session_changed');
@@ -256,7 +257,7 @@ class SyncedProfileLockStore extends ProfileLockStore {
   }
 
   @override
-  Future<bool> isLocked(String profileId) async {
+  Future<bool> isLocked(ProfileId profileId) async {
     if (_checkOwner() == null) {
       final saved = await _secure.readAll();
       if (_checkOwner() != null) {
@@ -288,12 +289,12 @@ class SyncedProfileLockStore extends ProfileLockStore {
       }
       return false;
     }
-    final status = await _entryStatus(profileId);
+    final status = await _entryStatus(EntityId(profileId));
     return status['locked'] == true || await super.isLocked(profileId);
   }
 
   @override
-  Future<Set<String>> lockedProfileIds(Iterable<String> ids) async {
+  Future<Set<String>> lockedProfileIds(Iterable<EntityId> ids) async {
     final owner = _checkOwner();
     if (owner == null) return {};
     final requested = ids.toSet();
@@ -326,7 +327,7 @@ class SyncedProfileLockStore extends ProfileLockStore {
     return {
       ...legacy,
       for (final id in requested)
-        if (_hasCachedLockBadge(saved[_key('status', id)])) id,
+        if (_hasCachedLockBadge(saved[_key('status', ProfileId(id))])) id,
     };
   }
 
@@ -341,7 +342,7 @@ class SyncedProfileLockStore extends ProfileLockStore {
   }
 
   @override
-  bool isUnlocked(String profileId) {
+  bool isUnlocked(ProfileId profileId) {
     final online = grantHeaders.containsKey(profileId);
     return online ||
         (_offlineUnlocked.containsKey(profileId) &&
@@ -349,7 +350,7 @@ class SyncedProfileLockStore extends ProfileLockStore {
   }
 
   @override
-  void lockEntry(String profileId) {
+  void lockEntry(ProfileId profileId) {
     _checkOwner();
     _lockRevision++;
     _grants.remove(profileId);
@@ -359,11 +360,11 @@ class SyncedProfileLockStore extends ProfileLockStore {
   }
 
   @override
-  Future<bool> needsLegacyPin(String profileId) async =>
+  Future<bool> needsLegacyPin(ProfileId profileId) async =>
       await super.isLocked(profileId) &&
-      (await _entryStatus(profileId))['locked'] == true;
+      (await _entryStatus(EntityId(profileId)))['locked'] == true;
 
-  Future<void> _accept(String id, Map<String, dynamic> result) async {
+  Future<void> _accept(EntityId id, Map<String, dynamic> result) async {
     final owner = _checkOwner();
     await _cacheStatus(id, result);
     if (_checkOwner() != owner) {
@@ -386,7 +387,7 @@ class SyncedProfileLockStore extends ProfileLockStore {
   }
 
   @override
-  Future<bool> verify(String profileId, String pin, {String? localPin}) async {
+  Future<bool> verify(ProfileId profileId, String pin, {String? localPin}) async {
     try {
       final owner = _checkOwner();
       final hasLegacy = await super.isLocked(profileId);
@@ -399,21 +400,21 @@ class SyncedProfileLockStore extends ProfileLockStore {
       if (_checkOwner() != owner) {
         throw const ProfileLockException('session_changed');
       }
-      final result = hasLegacy && (await _status(profileId))['locked'] == false
+      final result = hasLegacy && (await _status(EntityId(profileId)))['locked'] == false
           ? await _request('set', profileId: profileId, newPin: pin)
           : await _request('unlock', profileId: profileId, pin: pin);
       if (result['locked'] == false) {
-        await _cacheStatus(profileId, result);
+        await _cacheStatus(EntityId(profileId), result);
         throw const ProfileLockException('not_locked');
       }
-      await _accept(profileId, result);
-      await _rememberPin(profileId, pin);
+      await _accept(EntityId(profileId), result);
+      await _rememberPin(EntityId(profileId), pin);
       if (hasLegacy) await super.clear(profileId);
       return true;
     } on ProfileLockException catch (error) {
       if (error.code == 'verification_failed') return false;
       if (error.code == 'online_required') {
-        return _verifyOffline(profileId, pin);
+        return _verifyOffline(EntityId(profileId), pin);
       }
       rethrow;
     } catch (_) {
@@ -423,7 +424,7 @@ class SyncedProfileLockStore extends ProfileLockStore {
 
   @override
   Future<bool> setPin(
-    String profileId,
+    ProfileId profileId,
     String pin, {
     String? currentPin,
   }) async {
@@ -441,15 +442,15 @@ class SyncedProfileLockStore extends ProfileLockStore {
       pin: currentPin,
       newPin: pin,
     );
-    await _accept(profileId, result);
-    await _rememberPin(profileId, pin);
+    await _accept(EntityId(profileId), result);
+    await _rememberPin(EntityId(profileId), pin);
     await super.clear(profileId);
     await _secure.delete(key: _key('device', profileId));
     return true;
   }
 
   @override
-  Future<void> clear(String profileId, {String? pin}) async {
+  Future<void> clear(ProfileId profileId, {String? pin}) async {
     if (_checkOwner() == null) {
       throw const ProfileLockException('sign_in_required');
     }
@@ -457,18 +458,18 @@ class SyncedProfileLockStore extends ProfileLockStore {
     _grants.remove(profileId);
     _versions.remove(profileId);
     _recoveryCodes.remove(profileId);
-    await _cacheStatus(profileId, {'locked': false});
+    await _cacheStatus(EntityId(profileId), {'locked': false});
     await _secure.delete(key: _key('device', profileId));
     await super.clear(profileId);
   }
 
   @override
-  String? takeRecoveryCode(String profileId) =>
+  String? takeRecoveryCode(ProfileId profileId) =>
       _recoveryCodes.remove(profileId);
 
   @override
   Future<bool> recover(
-    String profileId,
+    ProfileId profileId,
     String code,
     String newPin, {
     String? localPin,
@@ -489,15 +490,15 @@ class SyncedProfileLockStore extends ProfileLockStore {
       newPin: newPin,
       secret: code.trim().toLowerCase(),
     );
-    await _accept(profileId, result);
-    await _rememberPin(profileId, newPin);
+    await _accept(EntityId(profileId), result);
+    await _rememberPin(EntityId(profileId), newPin);
     await super.clear(profileId);
     await _secure.delete(key: _key('device', profileId));
     return true;
   }
 
   @override
-  Future<bool> biometricEnabled(String profileId) async {
+  Future<bool> biometricEnabled(ProfileId profileId) async {
     if (_checkOwner() == null) return false;
     final device = await _read(_key('device', profileId));
     return device?['token'] is String &&
@@ -506,14 +507,14 @@ class SyncedProfileLockStore extends ProfileLockStore {
   }
 
   @override
-  Future<bool> canUnlockWithBiometrics(String profileId) async =>
+  Future<bool> canUnlockWithBiometrics(ProfileId profileId) async =>
       !await super.isLocked(profileId) &&
       await biometricEnabled(profileId) &&
       await canUseBiometrics;
 
   @override
   Future<void> setBiometricEnabled(
-    String profileId,
+    ProfileId profileId,
     bool enabled, {
     String? pin,
   }) async {
@@ -565,7 +566,7 @@ class SyncedProfileLockStore extends ProfileLockStore {
     if (token == null || !RegExp(r'^[0-9a-f]{64}$').hasMatch(token)) {
       throw const ProfileLockException('invalid_response');
     }
-    await _accept(profileId, result);
+    await _accept(EntityId(profileId), result);
     if (_checkOwner() != owner) {
       throw const ProfileLockException('session_changed');
     }
@@ -582,7 +583,7 @@ class SyncedProfileLockStore extends ProfileLockStore {
   }
 
   @override
-  Future<bool> authenticateBiometric(String reason, {String? profileId}) async {
+  Future<bool> authenticateBiometric(String reason, {ProfileId? profileId}) async {
     final owner = _checkOwner();
     if (owner == null || profileId == null) return false;
     final deviceKey = _key('device', profileId);
@@ -590,7 +591,7 @@ class SyncedProfileLockStore extends ProfileLockStore {
     if (_checkOwner() != owner) {
       throw const ProfileLockException('session_changed');
     }
-    await _entryStatus(profileId);
+    await _entryStatus(EntityId(profileId));
     final revision = _lockRevision;
     if (_checkOwner() != owner) {
       throw const ProfileLockException('session_changed');
@@ -636,12 +637,12 @@ class SyncedProfileLockStore extends ProfileLockStore {
     if (_checkOwner() != owner) {
       throw const ProfileLockException('session_changed');
     }
-    await _accept(profileId, result);
+    await _accept(EntityId(profileId), result);
     return true;
   }
 
   @override
-  Future<void> forgetDeletedProfile(String owner, String profileId) async {
+  Future<void> forgetDeletedProfile(String owner, ProfileId profileId) async {
     final suffix =
         '${Uri.encodeComponent(owner)}_${Uri.encodeComponent(profileId)}';
     await _secure.delete(key: 'synced_profile_status_$suffix');
@@ -658,7 +659,7 @@ class SyncedProfileLockStore extends ProfileLockStore {
   Future<void> requireBackupAccess() async {
     final owner = _checkOwner();
     final saved = await _secure.readAll();
-    final prefix = owner == null ? null : _key('status', '');
+    final prefix = owner == null ? null : _key('status', ProfileId(''));
     for (final entry in saved.entries) {
       if (entry.key.startsWith('profile_lock_')) {
         throw const ProfileLockException('profile_locked');
@@ -683,7 +684,7 @@ class SyncedProfileLockStore extends ProfileLockStore {
         throw const ProfileLockException('invalid_response');
       }
       await _cacheStatus(
-        value['profile_id'] as String,
+        EntityId(value['profile_id'] as String),
         Map<String, dynamic>.from(value),
       );
     }

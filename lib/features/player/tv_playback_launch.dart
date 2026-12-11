@@ -23,6 +23,7 @@ import 'tv_av_native_player.dart';
 import 'tv_native_player.dart';
 import 'package:hutatsu/core/routing/app_routes.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Which TV player backend to use.
 enum TvPlayerKind {
@@ -52,7 +53,7 @@ TvPlayerKind tvPlayerKind({
 /// install-sources dialog and returns false.
 Future<bool> ensureTvPlaybackSourcesOrPrompt(
   BuildContext context, {
-  String? showUrl,
+  ShowUrl? showUrl,
 }) async {
   ErrorReporting.debug(
     '[tv-playback] ensureTvPlaybackSourcesOrPrompt · showUrl=$showUrl',
@@ -77,25 +78,25 @@ Future<bool> ensureTvPlaybackSourcesOrPrompt(
 /// resume) so there's no need to cover the screen while sources resolve.
 Future<void> launchTvPlayback({
   required BuildContext context,
-  required String sourceId,
+  required SourceId sourceId,
   required List<Episode> episodes,
   required int startIndex,
   required ResumeStore resume,
-  required Future<List<VideoSource>> Function(String episodeUrl) resolveSources,
-  Future<List<VideoSource>> Function(String episodeUrl)? pollSources,
-  String? showUrl,
+  required Future<List<VideoSource>> Function(EpisodeUrl episodeUrl) resolveSources,
+  Future<List<VideoSource>> Function(EpisodeUrl episodeUrl)? pollSources,
+  ShowUrl? showUrl,
   String? showTitle,
-  String? cover,
+  ImageUrl? cover,
   Map<String, String>? coverHeaders,
-  String? loadingArtwork,
-  String? loadingLogo,
+  ImageUrl? loadingArtwork,
+  ImageUrl? loadingLogo,
   String category = 'sub',
   List<String> availableCategories = const [],
-  int? malId,
+  MalId? malId,
   String? scrobbleTitle,
-  int? tmdbId,
+  TmdbId? tmdbId,
   bool tmdbIsTv = false,
-  String? imdbId,
+  ImdbId? imdbId,
   MediaItem? listItem,
   String? synopsis,
   String? year,
@@ -128,11 +129,11 @@ Future<void> launchTvPlayback({
   // the sweep would hand back the same one, forever.
   if (sourceHop == 0 &&
       showUrl != null &&
-      ZmodeIds.isZ(showUrl) &&
+      ZmodeIds.isZ(WebUrl(showUrl)) &&
       startIndex >= 0 &&
       startIndex < episodes.length &&
       sl.isRegistered<PlaybackResolver>()) {
-    sl<PlaybackResolver>().invalidateWinner(episodes[startIndex].url);
+    sl<PlaybackResolver>().invalidateWinner(EpisodeUrl(episodes[startIndex].url));
   }
   final mode = playbackContentMode(showUrl: showUrl);
   if (!await ensureTvPlaybackSourcesOrPrompt(context, showUrl: showUrl)) {
@@ -146,8 +147,8 @@ Future<void> launchTvPlayback({
     await _seedResumeMark(
       resume,
       sourceId: sourceId,
-      showId: showUrl ?? sourceId,
-      episodeId: episodes[startIndex].id,
+      showId: ShowId(showUrl ?? sourceId),
+      episodeId: EpisodeId(episodes[startIndex].id),
       position: startPosition,
       duration: startDuration ?? Duration.zero,
     );
@@ -183,10 +184,10 @@ Future<void> launchTvPlayback({
   );
 
   TvPlaybackLoadFailure? resolveFailure;
-  Future<List<VideoSource>> trackedResolve(String url) async {
+  Future<List<VideoSource>> trackedResolve(WebUrl url) async {
     ErrorReporting.debug('[tv-playback] resolveSources · $url');
     try {
-      final streams = await resolveSources(url);
+      final streams = await resolveSources(EpisodeUrl(url));
       ErrorReporting.debug(
         '[tv-playback] resolveSources → ${streams.length} streams '
         'for $url',
@@ -218,7 +219,7 @@ Future<void> launchTvPlayback({
       context,
       child: PlaybackLoadingTitle(
         title: showTitle?.trim() ?? '',
-        logo: startupLogo,
+        logo: ImageUrl.fromNullable(startupLogo),
         status: context.l10n.loading,
       ),
     );
@@ -232,13 +233,13 @@ Future<void> launchTvPlayback({
         episodes: episodes,
         startIndex: startIndex,
         resume: resume,
-        resolveSources: trackedResolve,
+        resolveSources: ((EpisodeUrl v) => (trackedResolve)(WebUrl(v))),
         showUrl: showUrl,
         showTitle: showTitle,
         cover: cover,
         coverHeaders: coverHeaders,
         loadingArtwork: loadingArtwork ?? listItem?.banner,
-        loadingLogo: startupLogo,
+        loadingLogo: ImageUrl.fromNullable(startupLogo),
         onOpeningPlayer: dismissLoading,
         category: category,
         availableCategories: availableCategories,
@@ -274,14 +275,14 @@ Future<void> launchTvPlayback({
         episodes: episodes,
         startIndex: startIndex,
         resume: resume,
-        resolveSources: trackedResolve,
+        resolveSources: ((EpisodeUrl v) => (trackedResolve)(WebUrl(v))),
         pollSources: pollSources,
         showUrl: showUrl,
         showTitle: showTitle,
         cover: cover,
         coverHeaders: coverHeaders,
         loadingArtwork: loadingArtwork ?? listItem?.banner,
-        loadingLogo: startupLogo,
+        loadingLogo: ImageUrl.fromNullable(startupLogo),
         category: category,
         availableCategories: availableCategories,
         malId: malId,
@@ -315,7 +316,7 @@ Future<void> launchTvPlayback({
       final errorCode = TvNativePlayer.lastPlaybackErrorCode;
       if (errorCode != null) {
         dismissLoading?.call();
-        final isZm = (showUrl != null && ZmodeIds.isZ(showUrl));
+        final isZm = (showUrl != null && ZmodeIds.isZ(WebUrl(showUrl)));
         // Replay the episode that failed — the viewer may have moved on from
         // the one this session opened on.
         final reported = TvNativePlayer.lastPlaybackErrorIndex;
@@ -416,7 +417,7 @@ Future<void> launchTvPlayback({
 
     if (!context.mounted) return;
 
-    await Navigator.of(context).pushNamed<void>(AppRoutes.tvPlayer, arguments: TvPlayerRouteArgs(sourceId: sourceId, episodes: episodes, startIndex: startIndex, resume: resume, resolveSources: trackedResolve, pollSources: pollSources, showUrl: showUrl, showTitle: showTitle, cover: cover, coverHeaders: coverHeaders, category: category, availableCategories: availableCategories, malId: malId, scrobbleTitle: scrobbleTitle, tmdbId: tmdbId, tmdbIsTv: tmdbIsTv, imdbId: imdbId));
+    await Navigator.of(context).pushNamed<void>(AppRoutes.tvPlayer, arguments: TvPlayerRouteArgs(sourceId: sourceId, episodes: episodes, startIndex: startIndex, resume: resume, resolveSources: ((String v) => (trackedResolve)(WebUrl(v))), pollSources: (pollSources == null ? null : ((String v) => (pollSources)(EpisodeUrl(v)))), showUrl: showUrl, showTitle: showTitle, cover: cover, coverHeaders: coverHeaders, category: category, availableCategories: availableCategories, malId: malId, scrobbleTitle: scrobbleTitle, tmdbId: tmdbId, tmdbIsTv: tmdbIsTv, imdbId: imdbId));
   } on NoSourceMatch catch (e) {
     ErrorReporting.debug('[tv-playback] launchTvPlayback · NoSourceMatch caught · $e');
     if (context.mounted) {
@@ -445,9 +446,9 @@ Future<void> launchTvPlayback({
 /// store, so this is how a position known from the watch history reaches them.
 Future<void> _seedResumeMark(
   ResumeStore resume, {
-  required String sourceId,
-  required String showId,
-  required String episodeId,
+  required SourceId sourceId,
+  required ShowId showId,
+  required EpisodeId episodeId,
   required Duration position,
   required Duration duration,
 }) async {
@@ -481,7 +482,7 @@ Future<void> _handleTvPlaybackFailure(
   BuildContext context, {
   required String errorCode,
   required String showTitle,
-  required String? showUrl,
+  required ShowUrl? showUrl,
   required Future<void> Function() launchAgain,
 }) async {
   final action = await showTvPlaybackErrorDialog(
@@ -509,7 +510,7 @@ Future<void> _handleTvPlaybackFailure(
 /// through the user's choice.
 Future<void> _pickSourceAndRelaunch(
   BuildContext context,
-  String? showUrl,
+  ShowUrl? showUrl,
   Future<void> Function() launchAgain,
 ) async {
   if (!context.mounted) return;
@@ -520,13 +521,13 @@ Future<void> _pickSourceAndRelaunch(
     context: context,
     barrierColor: Colors.black54,
     builder: (ctx) => TvSourcePicker(
-      currentId: currentId,
+      currentId: EntityId(currentId),
       onPick: (id) async {
         // Make the picked source preferred for this title's kind so the
         // resolver ranks it first (the failed one is already dead).
-        final c = showUrl != null ? ZmodeIds.parseShow(showUrl) : null;
+        final c = showUrl != null ? ZmodeIds.parseShow(WebUrl(showUrl)) : null;
         if (c != null && sl.isRegistered<SourceMatcher>()) {
-          await sl<SourceMatcher>().selectSource(c.kind, id);
+          await sl<SourceMatcher>().selectSource(c.kind, SourceId(id));
         }
         if (ctx.mounted) Navigator.of(ctx).pop();
         await launchAgain();

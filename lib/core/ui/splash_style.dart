@@ -1,11 +1,12 @@
 import 'package:hive/hive.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// One selectable splash animation.
 class SplashStyleOption {
   const SplashStyleOption({required this.id, required this.label});
 
   /// Persisted — never rename. Matches [SplashStyle.options].
-  final String id;
+  final EntityId id;
   final String label;
 }
 
@@ -24,10 +25,10 @@ class SplashStyle {
   static const String _key = 'splashStyleId';
 
   /// Used when no splash choice has been saved.
-  static const String defaultId = hutatsuId;
+  static const EntityId defaultId = hutatsuId;
 
   /// The Hutatsu mark animation (crescent + katana), the default.
-  static const String hutatsuId = 'hutatsu';
+  static const EntityId hutatsuId = EntityId('hutatsu');
 
   /// Id this same animation shipped under in earlier builds.
   ///
@@ -35,12 +36,12 @@ class SplashStyle {
   /// choice: a stored 'bankai' still reads back as [hutatsuId] (see
   /// [selectedId]) and a write of it lands as [hutatsuId] (see [select]).
   /// Never reuse 'bankai' for a different animation.
-  static const String _legacyBankaiId = 'bankai';
+  static const EntityId _legacyBankaiId = EntityId('bankai');
 
   /// [defaultId] first, so the picker leads with what a fresh install wears.
   static const List<SplashStyleOption> options = [
     SplashStyleOption(id: hutatsuId, label: 'Hutatsu'),
-    SplashStyleOption(id: 'wordmark', label: 'Wordmark'),
+    SplashStyleOption(id: EntityId('wordmark'), label: 'Wordmark'),
   ];
 
   /// Falls back to [defaultId] for anything unknown, so a build that drops an
@@ -51,7 +52,7 @@ class SplashStyle {
   /// store exists — `Hive.box()` throws there, and a throw inside the splash's
   /// build is a blank screen on every cold start. Same guard `isOnboarded()`
   /// uses, for the same reason.
-  static String get selectedId {
+  static EntityId get selectedId {
     if (!Hive.isBoxOpen(boxName)) return defaultId;
     final v = Hive.box(boxName).get(_key);
     if (v is String) {
@@ -59,12 +60,12 @@ class SplashStyle {
       // Same animation, new id — the saved choice survives the rename, and
       // stays the saved choice even if the default ever changes.
       if (v == _legacyBankaiId) return hutatsuId;
-      if (options.any((o) => o.id == v)) return v;
+      if (options.any((o) => o.id == v)) return EntityId(v);
     }
     return defaultId;
   }
 
-  static Future<void> select(String id) async {
+  static Future<void> select(EntityId id) async {
     // Accept the legacy id too: a stale caller still lands on the same
     // animation instead of silently doing nothing.
     final effectiveId = id == _legacyBankaiId ? hutatsuId : id;

@@ -5,6 +5,7 @@ import 'package:archive/archive_io.dart';
 import 'package:html/dom.dart' as dom;
 import 'package:html/dom_parsing.dart' show isVoidElement;
 import 'package:html/parser.dart' as html_parser;
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// One chapter to place in the EPUB, in reading order.
 class EpubChapter {
@@ -89,7 +90,7 @@ class EpubWriter {
         ArchiveFile.string(
           'OEBPS/content.opf',
           _buildOpf(
-            uuid: uuid,
+            uuid: UuidId(uuid),
             title: title,
             author: author,
             modified: modified,
@@ -102,7 +103,7 @@ class EpubWriter {
         ArchiveFile.string('OEBPS/nav.xhtml', _buildNav(title, built)),
       );
       encoder.addArchiveFile(
-        ArchiveFile.string('OEBPS/toc.ncx', _buildNcx(uuid, title, built)),
+        ArchiveFile.string('OEBPS/toc.ncx', _buildNcx(UuidId(uuid), title, built)),
       );
       for (final c in built) {
         encoder.addArchiveFile(ArchiveFile.string('OEBPS/${c.href}', c.xhtml));
@@ -158,8 +159,8 @@ class EpubWriter {
       hrefBySrc[entry.key] = href;
       images.add(
         _ImageFile(
-          id: '${id}_img$n',
-          href: href,
+          id: EntityId('${id}_img$n'),
+          href: WebUrl(href),
           bytes: await file.readAsBytes(),
           mediaType: _imageMediaType(ext),
         ),
@@ -194,8 +195,8 @@ $buffer
 ''';
 
     return _ChapterBuild(
-      id: id,
-      href: '$id.xhtml',
+      id: EntityId(id),
+      href: WebUrl('$id.xhtml'),
       title: chapter.title,
       xhtml: xhtml,
       images: images,
@@ -208,8 +209,8 @@ $buffer
     if (!await file.exists()) return null;
     final ext = _extOf(coverPath);
     return _ImageFile(
-      id: 'cover-img',
-      href: 'images/cover$ext',
+      id: EntityId('cover-img'),
+      href: WebUrl('images/cover$ext'),
       bytes: await file.readAsBytes(),
       mediaType: _imageMediaType(ext),
     );
@@ -289,7 +290,7 @@ $buffer
   // ── content.opf / nav.xhtml / toc.ncx ───────────────────────────────────
 
   static String _buildOpf({
-    required String uuid,
+    required UuidId uuid,
     required String title,
     String? author,
     required String modified,
@@ -370,7 +371,7 @@ $items    </ol>
   }
 
   static String _buildNcx(
-    String uuid,
+    UuidId uuid,
     String title,
     List<_ChapterBuild> chapters,
   ) {
@@ -441,8 +442,8 @@ class _ChapterBuild {
     required this.images,
   });
 
-  final String id;
-  final String href;
+  final EntityId id;
+  final WebUrl href;
   final String title;
   final String xhtml;
   final List<_ImageFile> images;
@@ -456,8 +457,8 @@ class _ImageFile {
     required this.mediaType,
   });
 
-  final String id;
-  final String href;
+  final EntityId id;
+  final WebUrl href;
   final List<int> bytes;
   final String mediaType;
 }

@@ -2,17 +2,18 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/models/episode.dart';
 import 'package:hutatsu/core/playback/resume_store.dart';
 import 'package:hutatsu/features/player/player_screen.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 void main() {
   PlayerScreen screen({bool? movie, bool tv = false}) => PlayerScreen(
-    sourceId: 'test',
+    sourceId: SourceId('test'),
     episodes: const [
-      Episode(id: '1', title: 'Episode 1', number: 1, url: '/1'),
+      Episode(id: EntityId('1'), title: 'Episode 1', number: 1, url: WebUrl('/1')),
     ],
     startIndex: 0,
     resume: ResumeStore(),
     resolveSources: (_) async => [],
-    tmdbId: 9,
+    tmdbId: TmdbId(9),
     tmdbIsTv: tv,
     isMovie: movie,
   );

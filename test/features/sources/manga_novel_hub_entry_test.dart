@@ -43,6 +43,7 @@ import 'package:hutatsu/features/auth/auth_cubit.dart';
 import 'package:hutatsu/features/settings/settings_screen.dart';
 import 'package:hutatsu/features/sources/providers_hub_screen.dart';
 import 'package:hutatsu/features/sources/hutatsu_sources_screen.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 // ---------------------------------------------------------------------------
 // Shared fakes
@@ -63,7 +64,7 @@ class _FakeProviderRegistry implements ProviderRegistry {
   List<ProviderRegistryEntry> getAll() => _entries;
 
   @override
-  ProviderRegistryEntry? entryFor(String sourceId) {
+  ProviderRegistryEntry? entryFor(SourceId sourceId) {
     for (final e in _entries) {
       if (e.name == sourceId) return e;
     }
@@ -74,7 +75,7 @@ class _FakeProviderRegistry implements ProviderRegistry {
   Set<String> nsfwSourceIds() => const {};
 
   @override
-  String? typeOf(String sourceId) => _types[sourceId];
+  String? typeOf(SourceId sourceId) => _types[sourceId];
 
   // SourcesBloc (built when HutatsuSourcesScreen is pushed) subscribes to
   // this on construction.
@@ -102,17 +103,17 @@ void main() {
       final entries = [
         ProviderRegistryEntry(
           name: 'anime1',
-          url: 'bundled://anime1',
+          url: WebUrl('bundled://anime1'),
           displayName: 'Anime One',
         ),
         ProviderRegistryEntry(
           name: 'manga1',
-          url: 'bundled://manga1',
+          url: WebUrl('bundled://manga1'),
           displayName: 'Manga One',
         ),
         ProviderRegistryEntry(
           name: 'novel1',
-          url: 'bundled://novel1',
+          url: WebUrl('bundled://novel1'),
           displayName: 'Novel One',
         ),
       ];
@@ -286,7 +287,7 @@ void main() {
         ..registerSingleton<SearchPrefs>(_StubSearchPrefs())
         ..registerSingleton<ProviderRegistry>(
           _FakeProviderRegistry(
-            [ProviderRegistryEntry(name: 'manga1', url: 'bundled://manga1')],
+            [ProviderRegistryEntry(name: 'manga1', url: WebUrl('bundled://manga1'))],
             {'manga1': 'manga'},
           ),
         )

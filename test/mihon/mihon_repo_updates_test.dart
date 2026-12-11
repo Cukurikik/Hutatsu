@@ -4,6 +4,7 @@ import 'package:hutatsu/core/aniyomi/aniyomi_repo.dart';
 import 'package:hutatsu/core/mihon/mihon_manager.dart';
 import 'package:hutatsu/core/mihon/mihon_update.dart';
 import 'package:hutatsu/features/sources/mihon_repo_tab.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Structural twin of `test/features/sources/aniyomi_repo_updates_test.dart`
 /// — deliberately duplicated per spec Decision 3.
@@ -11,7 +12,7 @@ import 'package:hutatsu/features/sources/mihon_repo_tab.dart';
 AniyomiRepoEntry _entry(String pkg, int code) => AniyomiRepoEntry(
       name: pkg, pkg: pkg, apk: '$pkg.apk', lang: 'en',
       version: '0.0.$code', code: code, nsfw: false, sources: const [],
-      repoBaseUrl: 'https://r/x',
+      repoBaseUrl: RepoUrl('https://r/x'),
     );
 
 void main() {
@@ -21,7 +22,7 @@ void main() {
     await t.pumpWidget(MaterialApp(
       home: Scaffold(
         body: debugMihonRepoSection(
-          url: 'https://r/x',
+          url: WebUrl('https://r/x'),
           manager: manager,
           fetchIndexFn: (_) async => [_entry('a', 21)],
           installedPkgsFn: (pkg) => pkg == 'a',
@@ -52,7 +53,7 @@ void main() {
             entry: _entry('a', 21),
           ),
         ];
-    await manager.checkRepoUpdates('https://r/x');
+    await manager.checkRepoUpdates(WebUrl('https://r/x'));
     await t.pump();
 
     // Header badge is always visible (no menu needed).
@@ -72,7 +73,7 @@ void main() {
     await t.pumpWidget(MaterialApp(
       home: Scaffold(
         body: debugMihonRepoSection(
-          url: 'https://r/x',
+          url: WebUrl('https://r/x'),
           manager: manager,
           fetchIndexFn: (_) async => [_entry('a', 21)],
           installedPkgsFn: (pkg) => pkg == 'a',
@@ -94,7 +95,7 @@ void main() {
             entry: _entry('a', 21),
           ),
         ];
-    await manager.checkRepoUpdates('https://r/x');
+    await manager.checkRepoUpdates(WebUrl('https://r/x'));
     await t.pump();
     expect(find.text('1 update'), findsOneWidget);
 
@@ -105,6 +106,6 @@ void main() {
     expect(applyCalls, 1);
     // The badge disappears once the pending update is cleared.
     expect(find.text('1 update'), findsNothing);
-    expect(manager.updatesFor('https://r/x'), isEmpty);
+    expect(manager.updatesFor(WebUrl('https://r/x')), isEmpty);
   });
 }

@@ -13,10 +13,11 @@ import '../../core/tracker/relay/tracker_relay_crypto.dart';
 import '../../core/tv/tv_back_button.dart';
 import 'tv_pairing_service.dart';
 import '../../l10n/l10n.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 class TvTrackerConnectScreen extends StatefulWidget {
   const TvTrackerConnectScreen({super.key, required this.trackerId});
-  final String trackerId; // 'anilist' | 'mal' | 'simkl'
+  final TrackerId trackerId; // 'anilist' | 'mal' | 'simkl'
 
   @override
   State<TvTrackerConnectScreen> createState() => _TvTrackerConnectScreenState();

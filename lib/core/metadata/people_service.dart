@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 
 import '../models/person.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Loads person pages — anime characters + voice actors/staff from AniList,
 /// movie/TV people from TMDB. Read-only, best-effort: any miss/failure returns
@@ -51,7 +52,7 @@ class PeopleService {
     return null;
   }
 
-  Future<PersonProfile?> _character(int id) async {
+  Future<PersonProfile?> _character(EntityNumericId id) async {
     const q =
         'query(\$id:Int){ Character(id:\$id){ '
         'name{ full native } image{ large } description(asHtml:false) '
@@ -77,10 +78,10 @@ class PeopleService {
             PersonWork(
               title: title,
               romaji: _aniRomaji(node),
-              cover: _aniImage(node, 'coverImage'),
+              cover: ImageUrl.fromNullable(_aniImage(node, 'coverImage')),
               subtitle: _titleCase(e['characterRole'] as String?),
-              malId: _aniMalId(node),
-              anilistId: _aniId(node),
+              malId: MalId.fromNullable(_aniMalId(node)),
+              anilistId: AnilistId.fromNullable(_aniId(node)),
               isReading: node['type'] == 'MANGA',
             ),
           );
@@ -105,7 +106,7 @@ class PeopleService {
     );
   }
 
-  Future<PersonProfile?> _staff(int id) async {
+  Future<PersonProfile?> _staff(EntityNumericId id) async {
     const q =
         'query(\$id:Int){ Staff(id:\$id){ '
         'name{ full native } image{ large } description(asHtml:false) '
@@ -144,10 +145,10 @@ class PeopleService {
           PersonWork(
             title: title,
             romaji: _aniRomaji(e['node']),
-            cover: _aniImage(e['node'], 'coverImage'),
+            cover: ImageUrl.fromNullable(_aniImage(e['node'], 'coverImage')),
             subtitle: character,
-            malId: _aniMalId(e['node']),
-            anilistId: _aniId(e['node']),
+            malId: MalId.fromNullable(_aniMalId(e['node'])),
+            anilistId: AnilistId.fromNullable(_aniId(e['node'])),
             isReading: e['node']['type'] == 'MANGA',
           ),
         );
@@ -168,10 +169,10 @@ class PeopleService {
           PersonWork(
             title: title,
             romaji: _aniRomaji(e['node']),
-            cover: _aniImage(e['node'], 'coverImage'),
+            cover: ImageUrl.fromNullable(_aniImage(e['node'], 'coverImage')),
             subtitle: e['staffRole'] as String?,
-            malId: _aniMalId(e['node']),
-            anilistId: _aniId(e['node']),
+            malId: MalId.fromNullable(_aniMalId(e['node'])),
+            anilistId: AnilistId.fromNullable(_aniId(e['node'])),
             isReading: e['node']['type'] == 'MANGA',
           ),
         );
@@ -196,7 +197,7 @@ class PeopleService {
     final name = (n is Map) ? n['full'] as String? : null;
     if (name == null || name.isEmpty) return null;
     return PersonRef(
-      id: (v['id'] as num).toInt(),
+      id: EntityNumericId((v['id'] as num).toInt()),
       source: PersonSource.anilistStaff,
       name: name,
       photo: _aniImage(v, 'image'),
@@ -229,23 +230,23 @@ class PeopleService {
     return (img is String && img.isNotEmpty) ? img : null;
   }
 
-  int? _aniMalId(dynamic node) =>
-      (node is Map) ? (node['idMal'] as num?)?.toInt() : null;
+  MalId? _aniMalId(dynamic node) =>
+      MalId.fromNullable((node is Map) ? (node['idMal'] as num?)?.toInt() : null);
 
   /// AniList's own media id from a media [node], or null when it is missing.
-  int? _aniId(dynamic node) =>
-      (node is Map) ? (node['id'] as num?)?.toInt() : null;
+  AnilistId? _aniId(dynamic node) =>
+      AnilistId.fromNullable((node is Map) ? (node['id'] as num?)?.toInt() : null);
 
   // ── TMDB ────────────────────────────────────────────────────────────────────
 
-  Future<PersonProfile?> _tmdbPerson(int id) async {
-    final person = await _get('$_tmdbBase/person/$id');
+  Future<PersonProfile?> _tmdbPerson(EntityNumericId id) async {
+    final person = await _get(WebUrl('$_tmdbBase/person/$id'));
     if (person == null) return null;
     final name = person['name'] as String?;
     if (name == null || name.isEmpty) return null;
 
     final works = <PersonWork>[];
-    final credits = await _get('$_tmdbBase/person/$id/combined_credits');
+    final credits = await _get(WebUrl('$_tmdbBase/person/$id/combined_credits'));
     final castList = credits?['cast'];
     if (castList is List) {
       final sorted = castList.whereType<Map>().toList()
@@ -261,11 +262,11 @@ class PeopleService {
         works.add(
           PersonWork(
             title: title,
-            cover: (poster != null && poster.isNotEmpty)
+            cover: ImageUrl.fromNullable((poster != null && poster.isNotEmpty)
                 ? '$_img/w342$poster'
-                : null,
+                : null),
             subtitle: _tmdbRole(c),
-            tmdbId: (c['id'] as num?)?.toInt(),
+            tmdbId: TmdbId.fromNullable((c['id'] as num?)?.toInt()),
             tmdbIsTv: c['media_type'] == 'tv',
           ),
         );
@@ -285,7 +286,7 @@ class PeopleService {
     );
   }
 
-  Future<Map<String, dynamic>?> _get(String url) async {
+  Future<Map<String, dynamic>?> _get(WebUrl url) async {
     try {
       final res = await _dio.get<dynamic>(
         url,

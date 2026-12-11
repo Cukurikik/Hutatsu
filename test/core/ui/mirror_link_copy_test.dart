@@ -3,13 +3,14 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/models/video_source.dart';
 import 'package:hutatsu/core/ui/episode_player_sheet.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 void main() {
   testWidgets('mirror long press copies the exact URL and tap still selects', (
     tester,
   ) async {
     const url = 'https://cdn.example/video.mp4?token=test';
-    final source = VideoSource(url: url, label: 'Test server');
+    final source = VideoSource(url: WebUrl(url), label: 'Test server');
     String? copied;
     VideoSource? picked;
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger

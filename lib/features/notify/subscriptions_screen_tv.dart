@@ -13,6 +13,7 @@ import '../../core/tv/tv_list_focusable.dart';
 import '../../core/ui/states.dart';
 import '../../l10n/l10n.dart';
 import 'package:hutatsu/core/routing/app_routes.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// TV Notifications / Subscriptions list — D-pad focusable vertical list of
 /// subscribed shows. Reuses the existing subscription row widget (ListTile +
@@ -34,7 +35,7 @@ class _SubscriptionsScreenTvState extends State<SubscriptionsScreenTv> {
 
   Future<void> _openDetail(Subscription s) async {
     await Navigator.of(context).pushNamed<void>(AppRoutes.detail, arguments: DetailRouteArgs(item: MediaItem(
-          id: s.url,
+          id: EntityId(s.url),
           title: s.title,
           url: s.url,
           type: ProviderType.anime,

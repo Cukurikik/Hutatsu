@@ -3,6 +3,7 @@ import 'package:hutatsu/core/hive/safe_box.dart';
 import 'package:hive/hive.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
 import 'package:hutatsu/core/logging/observability.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Holds the id of the currently-active content source (e.g. 'allanime',
 /// 'netmirror_pv') and **persists** it so the user's pick survives restarts.
@@ -19,7 +20,7 @@ class ActiveSourceCubit extends Cubit<String> {
   })  : _box = box,
         super(_restore(box, fallback, valid)) {
     // Ecosystem only, never the source id itself (ronde 24).
-    Observability.ecosystemForSource(state);
+    Observability.ecosystemForSource(SourceId(state));
   }
 
   static const String boxName = 'app_prefs';
@@ -52,10 +53,10 @@ class ActiveSourceCubit extends Cubit<String> {
     return fallback;
   }
 
-  void setSource(String id) {
+  void setSource(EntityId id) {
     if (id == state) return;
     emit(id);
-    Observability.ecosystemForSource(id);
+    Observability.ecosystemForSource(SourceId(id));
     // Fire-and-forget; Hive serializes writes so ordering is preserved.
     _box?.put(_key, id);
   }
@@ -66,7 +67,7 @@ class ActiveSourceCubit extends Cubit<String> {
   /// valid set when [_restore] runs at construction — we fall back to a JS source
   /// then. Once the extensions register, the boot step calls this so the user's
   /// actual pick is honored instead of the fallback. Returns true if it changed.
-  bool reapplySaved(bool Function(String id) isNowValid) {
+  bool reapplySaved(bool Function(EntityId id) isNowValid) {
     final saved = _box?.get(_key) as String?;
     if (saved == null || saved.isEmpty || saved == state) {
       ErrorReporting.debug(
@@ -75,13 +76,13 @@ class ActiveSourceCubit extends Cubit<String> {
       );
       return false;
     }
-    if (!isNowValid(saved)) {
+    if (!isNowValid(EntityId(saved))) {
       ErrorReporting.debug('reapplySaved · "$saved" not yet valid', context: 'active-source');
       return false;
     }
     ErrorReporting.debug('reapplySaved · "$saved" → applied', context: 'active-source');
     emit(saved);
-    Observability.ecosystemForSource(saved);
+    Observability.ecosystemForSource(SourceId(saved));
     return true;
   }
 }

@@ -19,6 +19,7 @@ import '../home/tv_search/tv_glass_pill.dart';
 import 'schedule_cubit.dart';
 import 'schedule_screen.dart' show openCanonical;
 import '../../l10n/l10n.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 String _fmtTime(DateTime d, String locale) => DateFormat.jm(locale).format(d);
 
@@ -324,7 +325,7 @@ class _ScheduleScreenTvState extends State<ScheduleScreenTv> {
   /// The backdrop's info block for [item]: logo or title, the episode /
   /// air time line, the countdown and My List marks, and two lines of
   /// synopsis so the copy never reaches the rows.
-  Widget _info(MediaItem item, String? logoUrl) {
+  Widget _info(MediaItem item, ImageUrl? logoUrl) {
     final show = _shows[item.url];
     final meta = TvBackdropMeta(description: show?.synopsis);
     return TvBackdropInfo(
@@ -392,7 +393,7 @@ class _ScheduleScreenTvState extends State<ScheduleScreenTv> {
       ];
       rows.add(
         _ScheduleRow(
-          id: '${day.millisecondsSinceEpoch}',
+          id: EntityId('${day.millisecondsSinceEpoch}'),
           title: _dayTitle(day, l10n, locale),
           items: items,
           emptyMessage: _tab == 2
@@ -419,7 +420,7 @@ class _ScheduleScreenTvState extends State<ScheduleScreenTv> {
     return [
       for (final key in [...keys, if (byDay.containsKey(null)) null])
         _ScheduleRow(
-          id: key == null ? 'later' : '${key.millisecondsSinceEpoch}',
+          id: EntityId(key == null ? 'later' : '${key.millisecondsSinceEpoch}'),
           title: key == null ? l10n.later : _dayTitle(key, l10n, locale),
           items: [
             for (final e in byDay[key]!) _remember(_movieShow(e, l10n, locale)),
@@ -489,16 +490,16 @@ class _ScheduleScreenTvState extends State<ScheduleScreenTv> {
     final diff = e.airsAtLocal.difference(now);
     final c = e.malId == null
         ? null
-        : ZCanonical(ZKind.anime, 'mal:${e.malId}');
+        : ZCanonical(ZKind.anime, EntityId('mal:${e.malId}'));
     return _ScheduleShow(
       item: MediaItem(
-        id: e.malId == null ? 'schedule:${e.title}' : 'mal:${e.malId}',
+        id: EntityId(e.malId == null ? 'schedule:${e.title}' : 'mal:${e.malId}'),
         title: e.title,
         // One url per show AND episode, so the backdrop follows a show that
         // airs on two days to the right episode.
-        url: c == null
+        url: WebUrl(c == null
             ? 'schedule://anime/${Uri.encodeComponent(e.title)}/ep/${e.episode}'
-            : ZmodeIds.episodeUrl(c, e.episode),
+            : ZmodeIds.episodeUrl(c, e.episode)),
         type: ProviderType.anime,
         sourceId: ZmodeIds.sourceId,
         cover: e.coverUrl,
@@ -529,15 +530,15 @@ class _ScheduleScreenTvState extends State<ScheduleScreenTv> {
     String locale,
   ) {
     final kind = e.isTv ? l10n.series : l10n.movie;
-    final c = ZCanonical(e.isTv ? ZKind.tv : ZKind.movie, 'tmdb:${e.tmdbId}');
+    final c = ZCanonical(e.isTv ? ZKind.tv : ZKind.movie, EntityId('tmdb:${e.tmdbId}'));
     final date = e.releaseDate;
     return _ScheduleShow(
       item: MediaItem(
-        id: 'tmdb:${e.tmdbId}',
+        id: EntityId('tmdb:${e.tmdbId}'),
         title: e.title,
         url:
-            '${ZmodeIds.showUrl(c)}/on/${date?.millisecondsSinceEpoch ?? 0}'
-            '/${e.episodeLabel ?? ''}',
+            WebUrl('${ZmodeIds.showUrl(c)}/on/${date?.millisecondsSinceEpoch ?? 0}'
+            '/${e.episodeLabel ?? ''}'),
         type: ProviderType.movie,
         sourceId: ZmodeIds.sourceId,
         cover: e.posterUrl,
@@ -585,7 +586,7 @@ class _ScheduleRow {
   });
 
   /// Stable id within a tab, so a row keeps its own scroll state.
-  final String id;
+  final EntityId id;
 
   /// Row title, drawn in the title band above the cards.
   final String title;

@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/update/update_service.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Fake network: answers by URL, records every URL asked.
 class _Fake implements HttpClientAdapter {
@@ -56,7 +57,7 @@ void main() {
     });
     final r = await _svc(
       f,
-    ).getFirst<Map<String, dynamic>>(['${_gh}latest', '${_cb}latest']);
+    ).getFirst<Map<String, dynamic>>([WebUrl('${_gh}latest'), WebUrl('${_cb}latest')]);
     expect(r!['tag_name'], 'v2.0.0');
     expect(f.asked, ['${_gh}latest']);
   });
@@ -65,7 +66,7 @@ void main() {
     final f = _Fake({_cb: latest}); // GitHub = connection error
     final r = await _svc(
       f,
-    ).getFirst<Map<String, dynamic>>(['${_gh}latest', '${_cb}latest']);
+    ).getFirst<Map<String, dynamic>>([WebUrl('${_gh}latest'), WebUrl('${_cb}latest')]);
     expect(r!['tag_name'], 'v2.0.0');
     expect(f.asked.length, 2);
   });
@@ -75,7 +76,7 @@ void main() {
       final f = _Fake({_gh: code, _cb: latest});
       final r = await _svc(
         f,
-      ).getFirst<Map<String, dynamic>>(['${_gh}latest', '${_cb}latest']);
+      ).getFirst<Map<String, dynamic>>([WebUrl('${_gh}latest'), WebUrl('${_cb}latest')]);
       expect(r!['tag_name'], 'v2.0.0', reason: 'status $code');
     }
   });
@@ -83,7 +84,7 @@ void main() {
   test('both down -> throws (checkForUpdate turns that into null)', () async {
     final f = _Fake({});
     expect(
-      _svc(f).getFirst<Map<String, dynamic>>(['${_gh}x', '${_cb}x']),
+      _svc(f).getFirst<Map<String, dynamic>>([WebUrl('${_gh}x'), WebUrl('${_cb}x')]),
       throwsA(isA<DioException>()),
     );
   });
@@ -94,7 +95,7 @@ void main() {
     });
     final r = await _svc(
       f,
-    ).getFirst<List<dynamic>>(['${_gh}l', '${_cb}l?limit=10']);
+    ).getFirst<List<dynamic>>([WebUrl('${_gh}l'), WebUrl('${_cb}l?limit=10')]);
     expect(r, hasLength(1));
   });
 

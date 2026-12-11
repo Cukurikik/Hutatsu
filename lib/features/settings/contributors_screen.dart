@@ -6,6 +6,7 @@ import '../../core/theme/app_text.dart';
 import '../../core/ui/settings_widgets.dart';
 import '../../l10n/l10n.dart';
 import '../../core/ui/team_section.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// The people behind Hutatsu: the curated core team (with roles) followed by
 /// "Community Contributors" — everyone else who's contributed on GitHub, pulled
@@ -104,7 +105,7 @@ class _ContributorTile extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 12),
         child: Row(
           children: [
-            TeamAvatar(url: member.avatar, name: member.name, size: 44),
+            TeamAvatar(url: WebUrl(member.avatar), name: member.name, size: 44),
             const SizedBox(width: 14),
             Expanded(
               child: Column(

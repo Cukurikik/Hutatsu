@@ -15,6 +15,7 @@ import 'cbz_image.dart';
 import 'chapter_download.dart';
 import 'download_prefs.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Hive-backed index of saved manga/novel chapters, plus the on-disk layout
 /// they live in.
@@ -90,12 +91,12 @@ class ChapterDownloadStore {
   @visibleForTesting
   void invalidateCache() => _cache = null;
 
-  ChapterDownload? get(String id) => ChapterDownload.fromJson(_box.get(id));
+  ChapterDownload? get(EntityId id) => ChapterDownload.fromJson(_box.get(id));
 
   /// True only for a chapter that finished — a queued or failed one still has
   /// a record, but nothing readable behind it.
-  bool isDownloaded(String sourceId, String chapterUrl) =>
-      get(ChapterDownload.idFor(sourceId, chapterUrl))?.status ==
+  bool isDownloaded(SourceId sourceId, ChapterUrl chapterUrl) =>
+      get(EntityId(ChapterDownload.idFor(sourceId, chapterUrl)))?.status ==
       ChapterDownloadStatus.done;
 
   Future<void> put(ChapterDownload d) {
@@ -113,7 +114,7 @@ class ChapterDownloadStore {
 
   /// Drops the record and the files. Both halves are best-effort: a record
   /// with no folder (or the reverse) is still worth clearing.
-  Future<void> remove(String id) async {
+  Future<void> remove(EntityId id) async {
     _cache = null;
     final d = get(id);
     if (d != null) {
@@ -161,7 +162,7 @@ class ChapterDownloadStore {
   Future<Directory> dirFor(ChapterDownload d) async {
     final root = await _root();
     return Directory(
-      '${root.path}/${safeName(d.sourceId)}/${_hash(d.chapterUrl)}',
+      '${root.path}/${safeName(d.sourceId)}/${_hash(WebUrl(d.chapterUrl))}',
     );
   }
 
@@ -332,7 +333,7 @@ class ChapterDownloadStore {
         '${(await getApplicationSupportDirectory()).path}/chapters',
       );
 
-  static String _hash(String url) =>
+  static String _hash(WebUrl url) =>
       crypto.sha1.convert(utf8.encode(url)).toString();
 
   /// Trim a title down to something a filesystem accepts, keeping it readable.

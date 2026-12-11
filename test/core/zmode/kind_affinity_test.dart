@@ -9,6 +9,7 @@ import 'package:hutatsu/core/zmode/zmode_ids.dart';
 import 'package:hutatsu/core/zmode/zmode_module.dart';
 
 import '../../support/picker_deps.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Pool order deliberately puts the ANIME source first, so a correct
 /// affinity pass for movies/TV has to visibly move the other one up.
@@ -16,13 +17,13 @@ class _Repo implements SourceRepository {
   @override
   noSuchMethod(Invocation i) => super.noSuchMethod(i);
   @override
-  Future<bool> ensureSourceLoaded(String sourceId) async => true;
+  Future<bool> ensureSourceLoaded(SourceId sourceId) async => true;
   @override
-  List<({String id, String name})> get pickableSources => loadedSources;
+  List<({EntityId id, String name})> get pickableSources => loadedSources;
   @override
-  List<({String id, String name})> get loadedSources => const [
-    (id: 'ani:42', name: 'HiAnime'),
-    (id: 'moviebox', name: 'MovieBox'),
+  List<({EntityId id, String name})> get loadedSources => const [
+    (id: EntityId('ani:42'), name: 'HiAnime'),
+    (id: EntityId('moviebox'), name: 'MovieBox'),
   ];
 }
 
@@ -33,7 +34,7 @@ void main() {
   setUpAll(() async {
     dir = await Directory.systemTemp.createTemp('kind_affinity');
     Hive.init(dir.path);
-    await registerPickerDeps(aniyomi: [aniSource(id: 42, name: 'HiAnime')]);
+    await registerPickerDeps(aniyomi: [aniSource(id: EntityNumericId(42), name: 'HiAnime')]);
     // An Aniyomi source buckets as anime; a bundled JS provider has no
     // declared type, so it lands in the movies catch-all — the two sides
     // this ordering is supposed to tell apart.

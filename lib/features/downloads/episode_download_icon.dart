@@ -5,6 +5,7 @@ import '../../core/download/download_record.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../l10n/l10n.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 class EpisodeDownloadIcon extends StatelessWidget {
   const EpisodeDownloadIcon({
@@ -15,9 +16,9 @@ class EpisodeDownloadIcon extends StatelessWidget {
     required this.onTap,
   });
 
-  final String sourceId;
-  final String showId;
-  final String episodeId;
+  final SourceId sourceId;
+  final ShowId showId;
+  final EpisodeId episodeId;
   final VoidCallback onTap;
 
   @override

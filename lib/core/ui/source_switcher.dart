@@ -29,6 +29,7 @@ import '../zmode/zmode_module.dart';
 import '../zmode/zmode_prefs.dart';
 import 'states.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Installed-and-enabled sources bucketed by category, each as an `(id, label)`
 /// row. Reused by the source switcher and the search source picker.
@@ -38,17 +39,17 @@ import 'package:hutatsu/core/logging/error_reporting.dart';
 /// [TvSourcePicker] — which reads only anime/movies/nsfw and has no mode
 /// filter — renders exactly as it did before these two fields existed.
 typedef SourceBuckets = ({
-  List<({String id, String label, String? repo, String? icon})> anime,
-  List<({String id, String label, String? repo, String? icon})> movies,
-  List<({String id, String label, String? repo, String? icon})> nsfw,
-  List<({String id, String label, String? repo, String? icon})> manga,
-  List<({String id, String label, String? repo, String? icon})> novel,
+  List<({EntityId id, String label, String? repo, String? icon})> anime,
+  List<({EntityId id, String label, String? repo, String? icon})> movies,
+  List<({EntityId id, String label, String? repo, String? icon})> nsfw,
+  List<({EntityId id, String label, String? repo, String? icon})> manga,
+  List<({EntityId id, String label, String? repo, String? icon})> novel,
 });
 
 /// Short repo identifier from a manifest URL (the GitHub repo name, else the
 /// owner, else the host) — shown after a source so you can tell which repo it
 /// came from. Null for bundled/blank URLs → nothing is shown.
-String? _repoLabelFromUrl(String? repoUrl) {
+String? _repoLabelFromUrl(RepoUrl? repoUrl) {
   if (repoUrl == null || repoUrl.isEmpty || repoUrl.startsWith('bundled://')) {
     return null;
   }
@@ -116,11 +117,11 @@ SourceBuckets categorizedSources() {
   final maps = reg.manifestMapsOf();
   final typeMap = maps.types;
   final logoMap = maps.logos;
-  ({String id, String label, String? repo, String? icon}) row(e) {
+  ({EntityId id, String label, String? repo, String? icon}) row(e) {
     final base = (e.displayName as String).isNotEmpty
         ? e.displayName as String
         : e.name as String;
-    final repo = _repoLabelFromUrl(e.originRepoUrl as String?);
+    final repo = _repoLabelFromUrl(RepoUrl.fromNullable(e.originRepoUrl as String?));
     // No ecosystem tag: these ARE the app's own sources, and the repo line
     // underneath already says where they came from.
     //
@@ -134,7 +135,7 @@ SourceBuckets categorizedSources() {
     final id = e.name as String;
     final logo = logoMap[id] ?? (e.logoUrl as String? ?? '');
     return (
-      id: id,
+      id: EntityId(id),
       label: base,
       repo: repo,
       icon: logo.isEmpty ? null : logo,
@@ -146,11 +147,11 @@ SourceBuckets categorizedSources() {
   ).toLowerCase().compareTo(sourceRowName(row(b).label).toLowerCase());
 
   final enabled = reg.getAll().where((e) => e.enabled).toList();
-  final anime = <({String id, String label, String? repo, String? icon})>[];
-  final movies = <({String id, String label, String? repo, String? icon})>[];
-  final nsfw = <({String id, String label, String? repo, String? icon})>[];
-  final manga = <({String id, String label, String? repo, String? icon})>[];
-  final novel = <({String id, String label, String? repo, String? icon})>[];
+  final anime = <({EntityId id, String label, String? repo, String? icon})>[];
+  final movies = <({EntityId id, String label, String? repo, String? icon})>[];
+  final nsfw = <({EntityId id, String label, String? repo, String? icon})>[];
+  final manga = <({EntityId id, String label, String? repo, String? icon})>[];
+  final novel = <({EntityId id, String label, String? repo, String? icon})>[];
   for (final e in (enabled..sort(byLabel))) {
     if (nsfwIds.contains(e.name)) {
       if (nsfwEnabled) nsfw.add(row(e));
@@ -167,7 +168,7 @@ SourceBuckets categorizedSources() {
     // reading-mode picker can actually find it. Same resolution sourceTypeOf
     // does (the app's one ProviderType resolver), just against the map
     // already built above instead of re-deriving the type per row.
-    switch (_typeOfFromMap(e.name, typeMap)) {
+    switch (_typeOfFromMap(EntityId(e.name), typeMap)) {
       case ProviderType.manga:
         manga.add(row(e));
       case ProviderType.novel:
@@ -185,8 +186,8 @@ SourceBuckets categorizedSources() {
   // CloudStream row under C, which is the opposite of the interleaving this
   // comment has always claimed.
   int byRowLabel(
-    ({String id, String label, String? repo, String? icon}) a,
-    ({String id, String label, String? repo, String? icon}) b,
+    ({EntityId id, String label, String? repo, String? icon}) a,
+    ({EntityId id, String label, String? repo, String? icon}) b,
   ) => sourceRowName(
     a.label,
   ).toLowerCase().compareTo(sourceRowName(b.label).toLowerCase());
@@ -217,9 +218,9 @@ SourceBuckets categorizedSources() {
       icon: iconById[p.sourceId],
     );
     if (p.providerType == ProviderType.anime) {
-      anime.add(csRow);
+      anime.add((icon: csRow.icon, id: EntityId(csRow.id), label: csRow.label, repo: csRow.repo));
     } else {
-      movies.add(csRow);
+      movies.add((icon: csRow.icon, id: EntityId(csRow.id), label: csRow.label, repo: csRow.repo));
     }
   }
   // Aniyomi providers — always anime; keyed by their `ani:` sourceId.
@@ -248,7 +249,7 @@ SourceBuckets categorizedSources() {
     // SourceIconStore keeps what it saw. Null until that repo has been read
     // once, which just means the letter tile.
     anime.add((
-      id: p.sourceId,
+      id: EntityId(p.sourceId),
       label: 'Ani · ${p.displayName}',
       repo: 'Aniyomi',
       icon: p is AniyomiProvider ? SourceIconStore.urlFor(p.pkg) : null,
@@ -297,7 +298,7 @@ SourceBuckets categorizedSources() {
       // Same store as the Aniyomi rows above; a multi-language extension is
       // one package, so every one of its rows shares the icon.
       manga.add((
-        id: p.sourceId,
+        id: EntityId(p.sourceId),
         label: 'Mihon · ${p.displayName}',
         repo: lang.isNotEmpty ? 'Mihon · $lang' : 'Mihon',
         icon: SourceIconStore.urlFor(p.pkg),
@@ -314,7 +315,7 @@ SourceBuckets categorizedSources() {
     for (final p in lnr.installedSources) {
       // p.id is already the `lnr:`-prefixed sourceId; metaFor wants the bare
       // plugin id back off it.
-      final icon = lnr.metaFor(p.id.substring(4))?.iconUrl;
+      final icon = lnr.metaFor(PluginId(p.id.substring(4)))?.iconUrl;
       novel.add((
         id: p.id,
         label: 'LNReader · ${p.name}',
@@ -348,13 +349,13 @@ SourceBuckets categorizedSources() {
       );
       switch (p.type) {
         case ProviderType.anime:
-          anime.add(mgRow);
+          anime.add((icon: mgRow.icon, id: EntityId(mgRow.id), label: mgRow.label, repo: mgRow.repo));
         case ProviderType.movie:
-          movies.add(mgRow);
+          movies.add((icon: mgRow.icon, id: EntityId(mgRow.id), label: mgRow.label, repo: mgRow.repo));
         case ProviderType.manga:
-          manga.add(mgRow);
+          manga.add((icon: mgRow.icon, id: EntityId(mgRow.id), label: mgRow.label, repo: mgRow.repo));
         case ProviderType.novel:
-          novel.add(mgRow);
+          novel.add((icon: mgRow.icon, id: EntityId(mgRow.id), label: mgRow.label, repo: mgRow.repo));
       }
     }
   }
@@ -371,12 +372,12 @@ SourceBuckets categorizedSources() {
 /// and search by content mode. Mirrors [categorizedSources]' own anime/movie
 /// bucketing default, so an id with no cached manifest type still counts as
 /// anime (matching today's behavior when a mode filter isn't applied).
-ProviderType sourceTypeOf(String id) {
+ProviderType sourceTypeOf(EntityId id) {
   // Hutatsu Mode's pseudo source has no manifest to type — its "type" is
   // whatever catalogue kind is currently browsed. `movie`/`anime`/`tv` all
   // fall under `anime` here since ContentMode.anime.matchesProvider accepts
   // either; the caller only needs to know which ContentMode bucket it's in.
-  if (id == ZmodeIds.sourceId) {
+  if (id == EntityId(ZmodeIds.sourceId)) {
     return switch (browseKindFor(
       sl<ContentModeCubit>().state,
       ZModePrefs.streamKind,
@@ -387,7 +388,7 @@ ProviderType sourceTypeOf(String id) {
     };
   }
   if (id.startsWith('cs:')) {
-    final p = sl<CloudStreamManager>().get(id);
+    final p = sl<CloudStreamManager>().get(SourceId(id));
     return p is CloudStreamProvider ? p.providerType : ProviderType.anime;
   }
   // LNReader novel extensions. Same reasoning as the Mihon line right below:
@@ -402,7 +403,7 @@ ProviderType sourceTypeOf(String id) {
   // since a Mihon source is manga-only by construction.
   if (id.startsWith('mihon:')) return ProviderType.manga;
   if (id.startsWith('mg:')) {
-    return switch (mangayomiContentTypeOf(id)) {
+    return switch (mangayomiContentTypeOf(SourceId(id))) {
       MangayomiContentType.manga => ProviderType.manga,
       MangayomiContentType.video => ProviderType.anime,
       MangayomiContentType.novel => ProviderType.novel,
@@ -414,7 +415,7 @@ ProviderType sourceTypeOf(String id) {
   // watch-app-manga-novel-support). Fix then: read the loaded extension's
   // own declared type instead of assuming video-only.
   if (id.startsWith('ani:')) return ProviderType.anime; // Aniyomi is video-only
-  final t = sl<ProviderRegistry>().typeOf(id);
+  final t = sl<ProviderRegistry>().typeOf(SourceId(id));
   if (t == null) return ProviderType.anime;
   return ProviderType.values.asNameMap()[t] ?? ProviderType.anime;
 }
@@ -423,9 +424,9 @@ ProviderType sourceTypeOf(String id) {
 /// (see [ProviderRegistry.typeMapOf]) instead of hitting the registry per
 /// call. Used by callers that resolve many ids in one pass — the repo
 /// manifests get walked once for the whole pass instead of once per id.
-ProviderType _typeOfFromMap(String id, Map<String, String> typeMap) {
+ProviderType _typeOfFromMap(EntityId id, Map<String, String> typeMap) {
   if (id.startsWith('cs:')) {
-    final p = sl<CloudStreamManager>().get(id);
+    final p = sl<CloudStreamManager>().get(SourceId(id));
     return p is CloudStreamProvider ? p.providerType : ProviderType.anime;
   }
   // Must stay in lockstep with [sourceTypeOf]'s branches — this twin is what
@@ -435,7 +436,7 @@ ProviderType _typeOfFromMap(String id, Map<String, String> typeMap) {
   if (id.startsWith('lnr:')) return ProviderType.novel;
   if (id.startsWith('mihon:')) return ProviderType.manga;
   if (id.startsWith('mg:')) {
-    return switch (mangayomiContentTypeOf(id)) {
+    return switch (mangayomiContentTypeOf(SourceId(id))) {
       MangayomiContentType.manga => ProviderType.manga,
       MangayomiContentType.video => ProviderType.anime,
       MangayomiContentType.novel => ProviderType.novel,
@@ -455,11 +456,11 @@ ProviderType _typeOfFromMap(String id, Map<String, String> typeMap) {
 /// The id prefix is the truth here (`cs:`, `ani:`, `mihon:`, `lnr:`), the same
 /// routing every other part of the app uses, rather than the "CS · " label
 /// text which is only for reading.
-List<({String title, List<({String id, String label, String? repo, String? icon})> rows})>
-ecosystemTabs(List<({String id, String label, String? repo, String? icon})> rows) {
-  bool isCs(String id) => id.startsWith('cs:');
-  bool isAni(String id) => id.startsWith('ani:');
-  bool isMangayomi(String id) => id.startsWith('mg:');
+List<({String title, List<({EntityId id, String label, String? repo, String? icon})> rows})>
+ecosystemTabs(List<({EntityId id, String label, String? repo, String? icon})> rows) {
+  bool isCs(EntityId id) => id.startsWith('cs:');
+  bool isAni(EntityId id) => id.startsWith('ani:');
+  bool isMangayomi(EntityId id) => id.startsWith('mg:');
   final hutatsu = [
     for (final r in rows)
       if (!isCs(r.id) && !isAni(r.id) && !isMangayomi(r.id)) r,
@@ -500,8 +501,8 @@ SourceBuckets filterBucketsForMode(SourceBuckets buckets, ContentMode mode) {
   // repos — see ProviderRegistry's composite repoUrl+sourceId key), and a
   // map would collapse those into one row, silently dropping one from the
   // picker/search.
-  List<({String id, String label, String? repo, String? icon})> filter(
-    List<({String id, String label, String? repo, String? icon})> rows,
+  List<({EntityId id, String label, String? repo, String? icon})> filter(
+    List<({EntityId id, String label, String? repo, String? icon})> rows,
   ) => rows
       .where((r) => mode.matchesProvider(_typeOfFromMap(r.id, typeMap)))
       .toList();
@@ -578,8 +579,8 @@ class SourceSwitcher extends StatelessWidget {
     this.trailingBuilder,
   });
 
-  final String currentId;
-  final void Function(String id) onChanged;
+  final EntityId currentId;
+  final void Function(EntityId id) onChanged;
 
   /// Opens the install flow (Hutatsu sources → Repositories) — shown as a
   /// button on the picker's empty state when a reading mode has no sources
@@ -589,7 +590,7 @@ class SourceSwitcher extends StatelessWidget {
   final VoidCallback? onInstallSources;
 
   /// Optional per-source actions (for example, Cloudflare solve or settings).
-  final Widget? Function(String id)? trailingBuilder;
+  final Widget? Function(EntityId id)? trailingBuilder;
 
   /// Installed + enabled providers bucketed by category (shared helper).
   SourceBuckets _buckets() => categorizedSources();
@@ -607,7 +608,7 @@ class SourceSwitcher extends StatelessWidget {
   /// cryptic), but tiny and tinted per ecosystem.
   (String, Color, String) get _tagAndName {
     if (currentId.startsWith('cs:')) {
-      final name = sl<CloudStreamManager>().get(currentId)?.displayName;
+      final name = sl<CloudStreamManager>().get(SourceId(currentId))?.displayName;
       return (
         'CS',
         _csColor,
@@ -615,7 +616,7 @@ class SourceSwitcher extends StatelessWidget {
       );
     }
     if (currentId.startsWith('ani:')) {
-      final name = sl<AniyomiManager>().get(currentId)?.displayName;
+      final name = sl<AniyomiManager>().get(SourceId(currentId))?.displayName;
       return (
         'ANI',
         _aniColor,
@@ -626,7 +627,7 @@ class SourceSwitcher extends StatelessWidget {
     // finds no ProviderRegistry entry, and the chip renders the raw id.
     if (currentId.startsWith('mihon:')) {
       final name = sl.isRegistered<MihonManager>()
-          ? sl<MihonManager>().get(currentId)?.displayName
+          ? sl<MihonManager>().get(SourceId(currentId))?.displayName
           : null;
       return (
         'MIHON',
@@ -639,7 +640,7 @@ class SourceSwitcher extends StatelessWidget {
     // id (e.g. "lnr:anf.net") instead of the plugin's name.
     if (currentId.startsWith('lnr:')) {
       final name = sl.isRegistered<LnReaderManager>()
-          ? sl<LnReaderManager>().metaFor(currentId.substring(4))?.name
+          ? sl<LnReaderManager>().metaFor(PluginId(currentId.substring(4)))?.name
           : null;
       return (
         'LN',
@@ -649,7 +650,7 @@ class SourceSwitcher extends StatelessWidget {
     }
     if (currentId.startsWith('mg:')) {
       final name = sl.isRegistered<MangayomiManager>()
-          ? sl<MangayomiManager>().get(currentId)?.displayName
+          ? sl<MangayomiManager>().get(SourceId(currentId))?.displayName
           : null;
       return (
         'MG',
@@ -657,7 +658,7 @@ class SourceSwitcher extends StatelessWidget {
         (name != null && name.isNotEmpty) ? name : currentId,
       );
     }
-    final entry = sl<ProviderRegistry>().entryFor(currentId);
+    final entry = sl<ProviderRegistry>().entryFor(SourceId(currentId));
     final name = (entry != null && entry.displayName.isNotEmpty)
         ? entry.displayName
         : (entry?.name ?? currentId);
@@ -737,8 +738,8 @@ class SourceSwitcher extends StatelessWidget {
   /// source) can present the exact same picker as the Home header.
   void showPicker(
     BuildContext context, {
-    Widget? Function(String id)? trailingBuilder,
-    void Function(String id)? onPick,
+    Widget? Function(EntityId id)? trailingBuilder,
+    void Function(EntityId id)? onPick,
     VoidCallback? onAutoResolve,
     bool autoSelected = false,
   }) {
@@ -835,13 +836,13 @@ class _SourcePickerSheet extends StatefulWidget {
   });
 
   final SourceBuckets buckets;
-  final String currentId;
+  final EntityId currentId;
   final double height;
   final bool showSearch;
   final ContentMode mode;
-  final void Function(String id) onChoose;
+  final void Function(EntityId id) onChoose;
   final VoidCallback? onInstallSources;
-  final Widget? Function(String id)? trailingBuilder;
+  final Widget? Function(EntityId id)? trailingBuilder;
 
   /// When set, an "Auto Resolve" row is shown above the tabs — Z Mode's
   /// per-title selector only.
@@ -866,15 +867,15 @@ class _SourcePickerSheetState extends State<_SourcePickerSheet> {
     super.dispose();
   }
 
-  List<({String id, String label, String? repo, String? icon})> _filter(
-    List<({String id, String label, String? repo, String? icon})> rows,
+  List<({EntityId id, String label, String? repo, String? icon})> _filter(
+    List<({EntityId id, String label, String? repo, String? icon})> rows,
   ) => [
     for (final s in rows)
       if (_sourcePickerMatches(_query, s.label, s.repo)) s,
   ];
 
   Widget _rowFor(
-    ({String id, String label, String? repo, String? icon}) src, {
+    ({EntityId id, String label, String? repo, String? icon}) src, {
     bool autofocus = false,
   }) {
     final trailing = widget.trailingBuilder?.call(src.id);
@@ -973,7 +974,7 @@ class _SourcePickerSheetState extends State<_SourcePickerSheet> {
   }
 
   // A scrollable flat list for a single tab.
-  Widget _flat(List<({String id, String label, String? repo, String? icon})> all) {
+  Widget _flat(List<({EntityId id, String label, String? repo, String? icon})> all) {
     final rows = _filter(all);
     if (rows.isEmpty) {
       return _empty(_query.trim().isEmpty ? 'No sources here' : 'No matches');
@@ -997,7 +998,7 @@ class _SourcePickerSheetState extends State<_SourcePickerSheet> {
           _rowFor(
             s,
             autofocus: () {
-              if (focusGiven || focusId == null || s.id != focusId) {
+              if (focusGiven || focusId == null || s.id != EntityId(focusId)) {
                 return false;
               }
               focusGiven = true;
@@ -1011,7 +1012,7 @@ class _SourcePickerSheetState extends State<_SourcePickerSheet> {
   // A reading mode's single-bucket tab (Manga or Novel) — same flat list as
   // [_flat], but a genuinely-empty bucket (nothing installed, not just a
   // search with no matches) gets the install CTA instead of plain text.
-  Widget _readingFlat(List<({String id, String label, String? repo, String? icon})> all) {
+  Widget _readingFlat(List<({EntityId id, String label, String? repo, String? icon})> all) {
     final rows = _filter(all);
     if (rows.isEmpty) {
       if (all.isEmpty && _query.trim().isEmpty) return _installCta();
@@ -1035,7 +1036,7 @@ class _SourcePickerSheetState extends State<_SourcePickerSheet> {
           _rowFor(
             s,
             autofocus: () {
-              if (focusGiven || focusId == null || s.id != focusId) {
+              if (focusGiven || focusId == null || s.id != EntityId(focusId)) {
                 return false;
               }
               focusGiven = true;
@@ -1051,20 +1052,20 @@ class _SourcePickerSheetState extends State<_SourcePickerSheet> {
   /// carry both, the pool is shared, and hunting for a source under a heading
   /// that guessed wrong is worse than one alphabetical list. NSFW stays
   /// separate: that split is deliberate and gated on the Privacy toggle.
-  List<({String id, String label, String? repo, String? icon})> get _video => [
+  List<({EntityId id, String label, String? repo, String? icon})> get _video => [
     ...widget.buckets.anime,
     ...widget.buckets.movies,
   ]..sort((x, y) => x.label.toLowerCase().compareTo(y.label.toLowerCase()));
 
   /// Source id that should receive autofocus on TV — current selection if
   /// present, else the first row. Null when Auto Resolve owns autofocus.
-  String? _autofocusSourceId(
-    List<({String id, String label, String? repo, String? icon})> rows,
+  SourceId? _autofocusSourceId(
+    List<({EntityId id, String label, String? repo, String? icon})> rows,
   ) {
     if (!_isTv || rows.isEmpty) return null;
     if (widget.autoSelected && widget.onAutoResolve != null) return null;
-    if (rows.any((s) => s.id == widget.currentId)) return widget.currentId;
-    return rows.first.id;
+    if (rows.any((s) => s.id == widget.currentId)) return SourceId(widget.currentId);
+    return SourceId(rows.first.id);
   }
 
   // The "All" tab: each (filtered) bucket under its own header. Anime mode
@@ -1097,16 +1098,16 @@ class _SourcePickerSheetState extends State<_SourcePickerSheet> {
     final pinned = _filter([
       for (final id in pinnedIds) ...allRows.where((s) => s.id == id),
     ]);
-    bool unpinned(({String id, String label, String? repo, String? icon}) s) =>
+    bool unpinned(({EntityId id, String label, String? repo, String? icon}) s) =>
         !pinnedIds.contains(s.id);
-    final focusCandidates = <({String id, String label, String? repo, String? icon})>[
+    final focusCandidates = <({EntityId id, String label, String? repo, String? icon})>[
       ...pinned,
       for (final c in categories) ..._filter(c.rows.where(unpinned).toList()),
     ];
     final focusId = _autofocusSourceId(focusCandidates);
     var focusGiven = false;
-    bool takeFocus(({String id, String label, String? repo, String? icon}) s) {
-      if (focusGiven || focusId == null || s.id != focusId) return false;
+    bool takeFocus(({EntityId id, String label, String? repo, String? icon}) s) {
+      if (focusGiven || focusId == null || s.id != EntityId(focusId)) return false;
       focusGiven = true;
       return true;
     }

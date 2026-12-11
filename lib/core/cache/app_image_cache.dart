@@ -5,6 +5,7 @@ import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 
 import '../platform/app_paths.dart';
 import '../platform/apple_tv.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Image disk cache for [CachedNetworkImage].
 ///
@@ -50,7 +51,7 @@ class AppImageCache {
 
   /// [ImageProvider] for network covers when not using [CachedNetworkImage].
   static CachedNetworkImageProvider imageProvider(
-    String url, {
+    WebUrl url, {
     Map<String, String>? headers,
     int? maxWidth,
     int? maxHeight,

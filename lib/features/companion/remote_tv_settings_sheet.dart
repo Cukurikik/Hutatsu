@@ -4,6 +4,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import 'remote_picker_sheet.dart';
 import 'remote_session.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Which section the TV settings sheet opens with.
 enum RemoteTvSettingsFocus { subtitles, audio }
@@ -118,7 +119,7 @@ class _RemoteTvSettingsSheetState extends State<RemoteTvSettingsSheet> {
   String? _loadError;
 
   /// Message from the last failed change, shown above the settings.
-  String? _banner;
+  ImageUrl? _banner;
 
   /// Number of the latest change; older replies do not overwrite newer
   /// optimistic values.
@@ -176,7 +177,7 @@ class _RemoteTvSettingsSheetState extends State<RemoteTvSettingsSheet> {
       if (r.containsKey('values')) setState(() => _snap = _copy(r));
     } catch (e) {
       if (!mounted) return;
-      setState(() => _banner = RemoteSession.userMessage(e));
+      setState(() => _banner = ImageUrl(RemoteSession.userMessage(e)));
       try {
         final r = await widget.session.command('playerSettings');
         if (mounted && seq == _seq) setState(() => _snap = _copy(r));

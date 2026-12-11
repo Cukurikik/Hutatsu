@@ -25,6 +25,7 @@ import 'reconnect.dart';
 import '../../l10n/l10n.dart';
 import '../../l10n/ui_strings.dart';
 import 'package:hutatsu/core/routing/app_routes.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Returns true if logged in. Otherwise shows a "Sign in to {action}" snackbar
 /// with a Sign-in action and returns false — the gate for My List / history.
@@ -436,7 +437,7 @@ class _ProfileAccountSectionState extends State<ProfileAccountSection> {
     if (!context.mounted) return;
     final profiles = sl<ViewerProfileStore>();
     final profile = profiles.profiles.firstWhere(
-      (profile) => profile.id == kDefaultProfileId,
+      (profile) => profile.id == EntityId(kDefaultProfileId),
     );
     final token = sl<SupabaseService>().client.auth.currentSession?.accessToken;
     if (token == null) {
@@ -448,34 +449,34 @@ class _ProfileAccountSectionState extends State<ProfileAccountSection> {
 
     setState(() => _avatarUploading = true);
     final uploader = ProfileAvatarUploader(sl<Dio>());
-    String? uploadedUrl;
+    DownloadUrl? uploadedUrl;
     var savedLocally = false;
     try {
-      uploadedUrl = await uploader.upload(bytes: bytes, token: token);
+      uploadedUrl = DownloadUrl.fromNullable(await uploader.upload(bytes: bytes, token: token));
       if (uploadedUrl == null) throw StateError('Avatar upload failed');
 
       final synced = await profiles.update(
-        profile.id,
-        photoUrl: uploadedUrl,
+        ProfileId(profile.id),
+        photoUrl: ImageUrl(uploadedUrl),
         clearPhotoUrl: false,
       );
       savedLocally = profiles.profiles.any(
-        (item) => item.id == profile.id && item.photoUrl == uploadedUrl,
+        (item) => item.id == profile.id && item.photoUrl == ImageUrl.fromNullable(uploadedUrl),
       );
       if (!savedLocally) throw StateError('Profile photo was not saved');
 
       if (synced &&
           profile.photoUrl != null &&
-          profile.photoUrl != uploadedUrl &&
+          profile.photoUrl != ImageUrl(uploadedUrl) &&
           !profiles.profiles.any(
             (other) =>
                 other.id != profile.id && other.photoUrl == profile.photoUrl,
           )) {
-        await uploader.delete(url: profile.photoUrl!, token: token);
+        await uploader.delete(url: WebUrl(profile.photoUrl!), token: token);
       }
     } catch (_) {
       if (uploadedUrl != null && !savedLocally) {
-        await uploader.delete(url: uploadedUrl, token: token);
+        await uploader.delete(url: WebUrl(uploadedUrl), token: token);
       }
       if (context.mounted) {
         ScaffoldMessenger.maybeOf(context)?.showSnackBar(
@@ -521,7 +522,7 @@ class _ProfileAccountSectionState extends State<ProfileAccountSection> {
     final auth = context.read<AuthCubit>();
     final profiles = sl<ViewerProfileStore>();
     final defaultProfile = profiles.profiles.firstWhere(
-      (profile) => profile.id == kDefaultProfileId,
+      (profile) => profile.id == EntityId(kDefaultProfileId),
     );
     final updateAccount = auth.state.displayName != name;
     final updateProfile = defaultProfile.name != name;
@@ -536,12 +537,12 @@ class _ProfileAccountSectionState extends State<ProfileAccountSection> {
       );
       return;
     }
-    if (!updateProfile || await profiles.rename(defaultProfile.id, name)) {
+    if (!updateProfile || await profiles.rename(ProfileId(defaultProfile.id), name)) {
       return;
     }
 
     final profileRestored = await profiles.rename(
-      defaultProfile.id,
+      ProfileId(defaultProfile.id),
       defaultProfile.name,
     );
     final accountRestored =
@@ -677,7 +678,7 @@ class _ProfileAccountSectionState extends State<ProfileAccountSection> {
         final profiles = sl.isRegistered<ViewerProfileStore>()
             ? sl<ViewerProfileStore>()
             : null;
-        Widget buildAvatar(String? accountPhotoUrl) => CircleAvatar(
+        Widget buildAvatar(ImageUrl? accountPhotoUrl) => CircleAvatar(
           radius: radius,
           backgroundColor: AppColors.surface2,
           backgroundImage: accountPhotoUrl != null
@@ -697,13 +698,13 @@ class _ProfileAccountSectionState extends State<ProfileAccountSection> {
           valueListenable: profiles.revision,
           builder: (context, _, _) {
             final defaultProfile = profiles.profiles.firstWhere(
-              (profile) => profile.id == kDefaultProfileId,
+              (profile) => profile.id == EntityId(kDefaultProfileId),
             );
             return buildAvatar(
-              profilePhotoForFace(
+              ImageUrl.fromNullable(profilePhotoForFace(
                 profile: defaultProfile,
                 accountPhotoUrl: state.avatarUrl,
-              ),
+              )),
             );
           },
         );

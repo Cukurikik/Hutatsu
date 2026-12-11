@@ -5,6 +5,7 @@ import 'package:archive/archive.dart';
 import 'package:archive/archive_io.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Marks a page that lives inside a `.cbz` rather than as a loose file:
 /// `cbz:/path/to/Chapter 1.cbz#3`.
@@ -13,8 +14,8 @@ import 'package:flutter/painting.dart';
 /// index have to travel as one.
 const String cbzScheme = 'cbz:';
 
-String cbzUrl(String archivePath, int index) =>
-    '$cbzScheme$archivePath#$index';
+DownloadUrl cbzUrl(String archivePath, int index) =>
+    DownloadUrl('$cbzScheme$archivePath#$index');
 
 /// One page out of a `.cbz`.
 ///
@@ -26,7 +27,7 @@ class CbzImage extends ImageProvider<CbzImage> {
   const CbzImage(this.archivePath, this.index, {this.scale = 1.0});
 
   /// Parses a `cbz:` url back into a provider, or null if it isn't one.
-  static CbzImage? tryParse(String url) {
+  static CbzImage? tryParse(WebUrl url) {
     if (!url.startsWith(cbzScheme)) return null;
     final rest = url.substring(cbzScheme.length);
     final hash = rest.lastIndexOf('#');

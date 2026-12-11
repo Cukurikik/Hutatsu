@@ -23,7 +23,7 @@ class _Hero extends StatelessWidget {
   /// trailer) zoom with it; the buttons on top do not.
   final ValueListenable<double>? pull;
 
-  final String coverUrl;
+  final ImageUrl coverUrl;
   final Map<String, String>? coverHeaders;
   final bool hasCover;
   final int imageDecodeWidth;
@@ -55,8 +55,8 @@ class _Hero extends StatelessWidget {
         // so a full-res cover doesn't sit in the image cache.
         image: ResizeImage(
           aniSrcId != null
-              ? AniyomiImage(int.parse(aniSrcId), coverUrl)
-              : MihonImage(int.parse(mihonSrcId!), coverUrl),
+              ? AniyomiImage(SourceNumericId(int.parse(aniSrcId)), WebUrl(coverUrl))
+              : MihonImage(SourceNumericId(int.parse(mihonSrcId!)), WebUrl(coverUrl)),
           width: imageDecodeWidth,
         ),
         fit: BoxFit.cover,
@@ -66,7 +66,7 @@ class _Hero extends StatelessWidget {
             ColoredBox(color: AppColors.surface2),
       );
     }
-    return _FocusedCover(url: coverUrl, headers: coverHeaders);
+    return _FocusedCover(url: WebUrl(coverUrl), headers: coverHeaders);
   }
 
   @override
@@ -86,7 +86,7 @@ class _Hero extends StatelessWidget {
             }
             if (defaultTargetPlatform == TargetPlatform.android) {
               return _NativeHeroTrailer(
-                videoId: id,
+                videoId: VideoId(id),
                 collapsed: collapsed,
                 onTapFullscreen: onTapFullscreen == null
                     ? null
@@ -96,7 +96,7 @@ class _Hero extends StatelessWidget {
               );
             }
             return _HeroTrailer(
-              videoId: id,
+              videoId: VideoId(id),
               collapsed: collapsed,
               onTapFullscreen: onTapFullscreen == null
                   ? null
@@ -159,7 +159,7 @@ class _HeroTrailer extends StatefulWidget {
 
   final ValueListenable<double>? pull;
 
-  final String videoId;
+  final VideoId videoId;
   final bool collapsed;
   final Widget placeholder;
   final VoidCallback? onTapFullscreen;
@@ -189,7 +189,7 @@ class _HeroTrailerState extends State<_HeroTrailer> with RouteAware {
   final TrailerRouteLifecycle _routeLifecycle = TrailerRouteLifecycle();
   PlayerLifecycleGate _playerLifecycle = PlayerLifecycleGate();
   Future<void> _playerTeardown = Future<void>.value();
-  String? _resolvedUrl;
+  WebUrl? _resolvedUrl;
   bool _resolvedUrlIsHd = false;
 
   @override
@@ -238,22 +238,22 @@ class _HeroTrailerState extends State<_HeroTrailer> with RouteAware {
   Future<void> _resolveAndOpen() async {
     final svc = sl<TrailerService>();
     final hdUrl = sl<PlaybackPrefs>().trailerHd
-        ? (await svc.streamUrlHd(widget.videoId))?.video
+        ? (await svc.streamUrlHd(YoutubeId(widget.videoId)))?.video
         : null;
-    final url = hdUrl ?? await svc.streamUrl(widget.videoId, low: true);
+    final url = hdUrl ?? await svc.streamUrl(YoutubeId(widget.videoId), low: true);
     if (!mounted) return;
     if (url == null || url.isEmpty) {
       setState(() => _errored = true);
       return;
     }
-    _resolvedUrl = url;
+    _resolvedUrl = WebUrl(url);
     _resolvedUrlIsHd = hdUrl != null;
     if (_routeLifecycle.canCreatePlayer) {
-      await _openResolvedUrl(url, usedHd: _resolvedUrlIsHd);
+      await _openResolvedUrl(WebUrl(url), usedHd: _resolvedUrlIsHd);
     }
   }
 
-  Future<void> _openResolvedUrl(String url, {required bool usedHd}) async {
+  Future<void> _openResolvedUrl(WebUrl url, {required bool usedHd}) async {
     await _playerTeardown;
     await playerRouteTeardownBarrier.waitUntilIdle();
     if (!mounted || !_routeLifecycle.canCreatePlayer || _errored) return;
@@ -341,7 +341,7 @@ class _HeroTrailerState extends State<_HeroTrailer> with RouteAware {
     } catch (_) {
       if (!mounted || player != _player) return;
       final low = await sl<TrailerService>().streamUrl(
-        widget.videoId,
+        YoutubeId(widget.videoId),
         low: true,
       );
       if (!mounted || player != _player || low == null || low.isEmpty) return;
@@ -846,7 +846,7 @@ class _HeroFade extends StatelessWidget {
 class _FocusedCover extends StatefulWidget {
   const _FocusedCover({required this.url, required this.headers});
 
-  final String url;
+  final WebUrl url;
   final Map<String, String>? headers;
 
   @override
@@ -875,7 +875,7 @@ class _FocusedCoverState extends State<_FocusedCover> {
     if (old.url != widget.url) _load(widget.url);
   }
 
-  void _load(String url) {
+  void _load(WebUrl url) {
     _focus = backdropFocusCached(url);
     if (_focus != null) return;
     backdropFocusFor(

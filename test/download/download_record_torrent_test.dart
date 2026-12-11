@@ -1,15 +1,16 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/download/download_record.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 void main() {
   DownloadRecord base() => const DownloadRecord(
-    id: 'a',
-    sourceId: 's',
-    showId: 'sh',
+    id: EntityId('a'),
+    sourceId: SourceId('s'),
+    showId: ShowId('sh'),
     showTitle: 'T',
-    showUrl: 'u',
-    episodeId: 'e',
-    episodeUrl: 'eu',
+    showUrl: ShowUrl('u'),
+    episodeId: EpisodeId('e'),
+    episodeUrl: EpisodeUrl('eu'),
     episodeTitle: 'E1',
     category: 'sub',
     quality: '1080p',

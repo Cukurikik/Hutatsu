@@ -8,6 +8,7 @@ import 'package:hutatsu/core/profiles/profile_scope.dart';
 import 'package:hutatsu/core/playback/resume_store.dart';
 import 'package:hutatsu/core/theme/app_colors.dart';
 import 'package:hutatsu/core/theme/theme_controller.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 void main() {
   late Directory directory;
@@ -76,7 +77,7 @@ void main() {
     'older account caches are hidden from guest mode without moving rows',
     () async {
       await Hive.box(ViewerProfileStore.boxName).put('profiles:old-account', [
-        const ViewerProfile(id: 'default', name: 'Private account').toJson(),
+        const ViewerProfile(id: EntityId('default'), name: 'Private account').toJson(),
       ]);
       expect(store.dataProfileId, isNot(kDefaultProfileId));
       expect(profileOwnsKey('private-title', store.dataProfileId), isFalse);
@@ -94,28 +95,28 @@ void main() {
         currentProfileId: () => profiles.dataProfileId,
       );
       await resume.save(
-        'source',
-        'show',
-        'ep',
+        SourceId('source'),
+        ShowId('show'),
+        EpisodeId('ep'),
         const Duration(seconds: 90),
         const Duration(minutes: 24),
       );
       owner = null;
       await profiles.loadForUser();
-      expect(resume.get('source', 'show', 'ep'), isNull);
+      expect(resume.get(SourceId('source'), ShowId('show'), EpisodeId('ep')), isNull);
       await resume.save(
-        'source',
-        'show',
-        'ep',
+        SourceId('source'),
+        ShowId('show'),
+        EpisodeId('ep'),
         const Duration(seconds: 45),
         const Duration(minutes: 24),
       );
       owner = 'account-a';
       await profiles.loadForUser();
-      expect(resume.get('source', 'show', 'ep')!.position.inSeconds, 90);
+      expect(resume.get(SourceId('source'), ShowId('show'), EpisodeId('ep'))!.position.inSeconds, 90);
       owner = null;
       await profiles.loadForUser();
-      expect(resume.get('source', 'show', 'ep')!.position.inSeconds, 45);
+      expect(resume.get(SourceId('source'), ShowId('show'), EpisodeId('ep'))!.position.inSeconds, 45);
     },
   );
 
@@ -130,7 +131,7 @@ void main() {
       );
       await profiles.loadForUser();
       final profile = (await profiles.create('Private'))!;
-      expect(await profiles.delete(profile.id), isTrue);
+      expect(await profiles.delete(ProfileId(profile.id)), isTrue);
       expect(retired, ['local:${profile.id}']);
       expect(await profiles.delete(kDefaultProfileId), isFalse);
       expect(retired, hasLength(1));
@@ -154,15 +155,15 @@ void main() {
     () async {
       final remote = _MemoryProfileRemote()
         ..rows['custom-a'] = const ViewerProfile(
-          id: 'custom-a',
+          id: EntityId('custom-a'),
           name: 'Custom A',
         )
         ..rows['custom-b'] = const ViewerProfile(
-          id: 'custom-b',
+          id: EntityId('custom-b'),
           name: 'Custom B',
         )
         ..rows[kDefaultProfileId] = const ViewerProfile(
-          id: kDefaultProfileId,
+          id: EntityId(kDefaultProfileId),
           name: 'Tamananna',
         );
       final cloudStore = ViewerProfileStore(
@@ -187,7 +188,7 @@ void main() {
       final legacyProfiles = [
         for (var i = 0; i < 5; i++)
           ViewerProfile(
-            id: i == 0 ? kDefaultProfileId : 'legacy-$i',
+            id: EntityId(i == 0 ? kDefaultProfileId : 'legacy-$i'),
             name: i == 0 ? 'Home' : 'Legacy $i',
           ).toJson(),
       ];
@@ -217,15 +218,15 @@ void main() {
   test('switches profiles without changing the default profile', () async {
     final kid = await store.create('Kid', isKids: true);
     expect(kid, isNotNull);
-    await store.switchTo(kid!.id);
+    await store.switchTo(ProfileId(kid!.id));
     expect(store.contextRevision.value, 1);
     expect(store.activeProfile.isKids, isTrue);
     expect(store.adultMetadataAllowed, isFalse);
 
-    await store.rename(kid.id, 'Kids');
+    await store.rename(ProfileId(kid.id), 'Kids');
     expect(store.activeProfile.name, 'Kids');
     expect(store.contextRevision.value, 1);
-    await store.update(kid.id, isKids: false);
+    await store.update(ProfileId(kid.id), isKids: false);
     expect(store.contextRevision.value, 2);
 
     await store.switchTo(kDefaultProfileId);
@@ -253,13 +254,13 @@ void main() {
       amoled: true,
     );
     await cloudStore.updateTheme(
-      guest.id,
+      ProfileId(guest.id),
       accentColor: violet.toARGB32(),
       materialYou: true,
       amoled: false,
     );
 
-    await cloudStore.switchTo(guest.id);
+    await cloudStore.switchTo(ProfileId(guest.id));
     expect(ThemeController.accent, violet);
     // Keep the Android choice in cloud, but never lock the picker on other OSes.
     expect(cloudStore.activeProfile.materialYou, isTrue);
@@ -328,7 +329,7 @@ void main() {
   test(
     'ignores a profile response after the signed-in account changes',
     () async {
-      String? userId = 'account-a';
+      UserId? userId = UserId('account-a');
       final remote = _AccountSwitchProfileRemote();
       final switchingStore = ViewerProfileStore(
         remote: remote,
@@ -337,7 +338,7 @@ void main() {
 
       final oldLoad = switchingStore.loadForUser(displayName: 'Account A');
       await remote.accountAStarted.future;
-      userId = 'account-b';
+      userId = UserId('account-b');
       await switchingStore.loadForUser(displayName: 'Account B');
       remote.accountAResult.complete([
         {'profile_id': kDefaultProfileId, 'name': 'Account A'},
@@ -359,7 +360,7 @@ void main() {
       await box.put('p:${kid.id}::saved-title', {'title': 'Kid title'});
       await box.put('saved-title', {'title': 'Default title'});
 
-      expect(await store.delete(kid.id), isTrue);
+      expect(await store.delete(ProfileId(kid.id)), isTrue);
       expect(box.containsKey('p:${kid.id}::saved-title'), isFalse);
       expect(box.containsKey('saved-title'), isTrue);
     },
@@ -375,7 +376,7 @@ void main() {
     final profile = (await cloudStore.create('Guest'))!;
     final previousRevision = cloudStore.revision.value;
 
-    final deletion = cloudStore.delete(profile.id);
+    final deletion = cloudStore.delete(ProfileId(profile.id));
     await remote.deleteStarted.future;
 
     expect(cloudStore.revision.value, previousRevision);
@@ -399,7 +400,7 @@ void main() {
     remote.delay = true;
     final loading = cloudStore.loadForUser();
     await remote.snapshotTaken.future;
-    expect(await cloudStore.delete(profile.id), isTrue);
+    expect(await cloudStore.delete(ProfileId(profile.id)), isTrue);
     remote.releaseSnapshot.complete();
     await loading;
 
@@ -417,7 +418,7 @@ void main() {
       );
       await first.loadForUser();
       final guest = (await first.create('Guest'))!;
-      await remote.delete('test-user', guest.id); // Deleted on another device.
+      await remote.delete(UserId('test-user'), ProfileId(guest.id)); // Deleted on another device.
 
       final reloaded = ViewerProfileStore(
         remote: remote,
@@ -428,7 +429,7 @@ void main() {
       expect(reloaded.profiles.any((p) => p.id == guest.id), isFalse);
       expect(remote.rows.containsKey(guest.id), isFalse);
       expect(reloaded.recoverableProfiles, isEmpty);
-      expect(await reloaded.restoreRecoverable(guest.id), isFalse);
+      expect(await reloaded.restoreRecoverable(ProfileId(guest.id)), isFalse);
     },
   );
 
@@ -436,11 +437,11 @@ void main() {
     final remote = _MemoryProfileRemote();
     final box = Hive.box(ViewerProfileStore.boxName);
     await box.put('profiles:test-user', [
-      const ViewerProfile(id: kDefaultProfileId, name: 'Home').toJson(),
-      const ViewerProfile(id: 'offline-guest', name: 'Offline Guest').toJson(),
+      const ViewerProfile(id: EntityId(kDefaultProfileId), name: 'Home').toJson(),
+      const ViewerProfile(id: EntityId('offline-guest'), name: 'Offline Guest').toJson(),
     ]);
     remote.rows[kDefaultProfileId] = const ViewerProfile(
-      id: kDefaultProfileId,
+      id: EntityId(kDefaultProfileId),
       name: 'Home',
     );
 
@@ -460,15 +461,15 @@ void main() {
     );
 
     remote.offline = true;
-    expect(await cloudStore.restoreRecoverable('offline-guest'), isFalse);
+    expect(await cloudStore.restoreRecoverable(ProfileId('offline-guest')), isFalse);
     expect(cloudStore.recoverableProfiles.single.id, 'offline-guest');
-    await cloudStore.dismissRecovery('offline-guest', owner: 'test-user');
+    await cloudStore.dismissRecovery(ProfileId('offline-guest'), owner: 'test-user');
     remote.offline = false;
     await cloudStore.loadForUser();
     expect(cloudStore.recoverableProfiles, isEmpty);
     expect(remote.rows.containsKey('offline-guest'), isFalse);
 
-    expect(await cloudStore.restoreRecoverable('offline-guest'), isTrue);
+    expect(await cloudStore.restoreRecoverable(ProfileId('offline-guest')), isTrue);
     expect(remote.rows['offline-guest']?.name, 'Offline Guest');
     expect(cloudStore.profiles.any((p) => p.id == 'offline-guest'), isTrue);
     expect(cloudStore.recoverableProfiles, isEmpty);
@@ -493,7 +494,7 @@ void main() {
       final guest = (await first.create('Guest'))!;
 
       remote.offline = true;
-      expect(await first.rename(guest.id, 'Edited offline'), isFalse);
+      expect(await first.rename(ProfileId(guest.id), 'Edited offline'), isFalse);
       remote.offline = false;
       remote.rows.remove(guest.id); // Deleted from another device.
       final listBox = await Hive.openBox('my_list');
@@ -526,7 +527,7 @@ void main() {
       final guest = (await first.create('Guest'))!;
 
       remote.offline = true;
-      expect(await first.rename(guest.id, 'Edited offline'), isFalse);
+      expect(await first.rename(ProfileId(guest.id), 'Edited offline'), isFalse);
       remote.offline = false;
 
       final reloaded = ViewerProfileStore(
@@ -554,7 +555,7 @@ void main() {
       await first.loadForUser();
       remote.offline = true;
       final guest = (await first.create('Offline Guest'))!;
-      expect(await first.rename(guest.id, 'Edited before first sync'), isFalse);
+      expect(await first.rename(ProfileId(guest.id), 'Edited before first sync'), isFalse);
       expect(remote.rows.containsKey(guest.id), isFalse);
       remote.offline = false;
 
@@ -578,19 +579,19 @@ void main() {
     () async {
       const photoUrl = 'https://cdn.example/avatars/user/photo.jpg';
       final remote = _BlockingDeleteProfileRemote();
-      String? deletedAvatarUrl;
+      ImageUrl? deletedAvatarUrl;
       final cloudStore = ViewerProfileStore(
         remote: remote,
         currentUserId: () => 'test-user',
         deleteAvatar: (url) async {
-          deletedAvatarUrl = url;
+          deletedAvatarUrl = ImageUrl(url);
           return true;
         },
       );
       await cloudStore.loadForUser();
-      final profile = (await cloudStore.create('Guest', photoUrl: photoUrl))!;
+      final profile = (await cloudStore.create('Guest', photoUrl: ImageUrl(photoUrl)))!;
 
-      final deletion = cloudStore.delete(profile.id);
+      final deletion = cloudStore.delete(ProfileId(profile.id));
       await remote.deleteStarted.future;
 
       expect(deletedAvatarUrl, isNull);
@@ -604,18 +605,18 @@ void main() {
 
   test('does not delete an avatar still used by another profile', () async {
     const photoUrl = 'https://cdn.example/avatars/user/shared.jpg';
-    String? deletedAvatarUrl;
+    ImageUrl? deletedAvatarUrl;
     final profileStore = ViewerProfileStore(
       deleteAvatar: (url) async {
-        deletedAvatarUrl = url;
+        deletedAvatarUrl = ImageUrl(url);
         return true;
       },
     );
     await profileStore.loadForUser();
-    final first = (await profileStore.create('First', photoUrl: photoUrl))!;
-    await profileStore.create('Second', photoUrl: photoUrl);
+    final first = (await profileStore.create('First', photoUrl: ImageUrl(photoUrl)))!;
+    await profileStore.create('Second', photoUrl: ImageUrl(photoUrl));
 
-    expect(await profileStore.delete(first.id), isTrue);
+    expect(await profileStore.delete(ProfileId(first.id)), isTrue);
 
     expect(deletedAvatarUrl, isNull);
     expect(
@@ -634,9 +635,9 @@ void main() {
       },
     );
     await profileStore.loadForUser();
-    final guest = (await profileStore.create('Guest', coverUrl: coverUrl))!;
+    final guest = (await profileStore.create('Guest', coverUrl: ImageUrl(coverUrl)))!;
 
-    expect(await profileStore.delete(guest.id), isTrue);
+    expect(await profileStore.delete(ProfileId(guest.id)), isTrue);
     expect(deleted, [coverUrl]);
   });
 
@@ -653,13 +654,13 @@ void main() {
     await cloudStore.loadForUser();
     final guest = (await cloudStore.create(
       'Guest',
-      photoUrl: 'https://cdn.example/avatars/user/retained.jpg',
+      photoUrl: ImageUrl('https://cdn.example/avatars/user/retained.jpg'),
     ))!;
     final box = await Hive.openBox('my_list');
     final key = 'p:${guest.id}::saved-title';
     await box.put(key, {'title': 'Guest title'});
 
-    final deleted = await cloudStore.delete(guest.id);
+    final deleted = await cloudStore.delete(ProfileId(guest.id));
 
     expect(deleted, isFalse);
     expect(
@@ -673,12 +674,12 @@ void main() {
   test('photoUrl round-trips through create, update, and reload', () async {
     final created = await store.create(
       'Pic',
-      photoUrl: 'https://static.klipy.com/zoro-small.gif',
+      photoUrl: ImageUrl('https://static.klipy.com/zoro-small.gif'),
     );
     expect(created?.photoUrl, 'https://static.klipy.com/zoro-small.gif');
     await store.update(
-      created!.id,
-      photoUrl: 'https://static.klipy.com/zoro-avatar.gif',
+      ProfileId(created!.id),
+      photoUrl: ImageUrl('https://static.klipy.com/zoro-avatar.gif'),
     );
     expect(
       store.profiles.firstWhere((p) => p.id == created.id).photoUrl,
@@ -702,7 +703,7 @@ void main() {
     final guest = (await first.create('Guest', bio: 'Watching anime'))!;
     expect(remote.rows[guest.id]?.bio, 'Watching anime');
 
-    await first.update(guest.id, bio: 'Reading manga');
+    await first.update(ProfileId(guest.id), bio: 'Reading manga');
     final second = ViewerProfileStore(
       remote: remote,
       currentUserId: () => 'test-user',
@@ -714,9 +715,9 @@ void main() {
     );
     expect(second.activeProfile.bio, isEmpty);
 
-    await second.update(guest.id, bio: '');
+    await second.update(ProfileId(guest.id), bio: '');
     expect(remote.rows[guest.id]?.bio, isEmpty);
-    expect(await second.update(guest.id, bio: 'x' * 161), isFalse);
+    expect(await second.update(ProfileId(guest.id), bio: 'x' * 161), isFalse);
   });
 
   test('old cached profiles without a bio keep loading', () {
@@ -731,7 +732,7 @@ void main() {
     );
     await first.loadForUser();
     final guest = (await first.create('Guest'))!;
-    await first.update(guest.id, coverUrl: 'https://cdn.example/cover.jpg');
+    await first.update(ProfileId(guest.id), coverUrl: ImageUrl('https://cdn.example/cover.jpg'));
     expect(remote.rows[guest.id]?.coverUrl, 'https://cdn.example/cover.jpg');
 
     final second = ViewerProfileStore(
@@ -744,7 +745,7 @@ void main() {
       'https://cdn.example/cover.jpg',
     );
 
-    await second.update(guest.id, clearCoverUrl: true);
+    await second.update(ProfileId(guest.id), clearCoverUrl: true);
     expect(remote.rows[guest.id]?.coverUrl, isNull);
     expect(
       ViewerProfile.fromJson({'id': 'old', 'name': 'Old'}).coverUrl,
@@ -765,7 +766,7 @@ void main() {
       remote.offline = true;
 
       expect(
-        await first.update(guest.id, coverUrl: 'https://cdn.example/cover.jpg'),
+        await first.update(ProfileId(guest.id), coverUrl: ImageUrl('https://cdn.example/cover.jpg')),
         isFalse,
       );
 
@@ -792,23 +793,23 @@ void main() {
       final emojiBio = '😀' * 81;
       final created = await store.create('Emoji', bio: emojiBio);
       expect(created?.bio, emojiBio);
-      expect(await store.update(created!.id, bio: '😀' * 161), isFalse);
+      expect(await store.update(ProfileId(created!.id), bio: '😀' * 161), isFalse);
     },
   );
 
   test('clears a profile photo only when explicitly requested', () async {
     final created = await store.create(
       'Pic',
-      photoUrl: 'https://cdn.example/a.jpg',
+      photoUrl: ImageUrl('https://cdn.example/a.jpg'),
     );
 
-    await store.update(created!.id, isKids: true);
+    await store.update(ProfileId(created!.id), isKids: true);
     expect(
       store.profiles.firstWhere((profile) => profile.id == created.id).photoUrl,
       'https://cdn.example/a.jpg',
     );
 
-    await store.update(created.id, avatar: 4, clearPhotoUrl: true);
+    await store.update(ProfileId(created.id), avatar: 4, clearPhotoUrl: true);
 
     expect(
       store.profiles.firstWhere((profile) => profile.id == created.id).photoUrl,
@@ -831,7 +832,7 @@ void main() {
 
     final synced = await cloudStore.update(
       kDefaultProfileId,
-      photoUrl: 'https://cdn.example/new.jpg',
+      photoUrl: ImageUrl('https://cdn.example/new.jpg'),
     );
 
     expect(synced, isFalse);
@@ -861,8 +862,8 @@ void main() {
     () async {
       final box = Hive.box(ViewerProfileStore.boxName);
       await box.put('profiles:startup-user', [
-        const ViewerProfile(id: kDefaultProfileId, name: 'Main').toJson(),
-        const ViewerProfile(id: 'saved-profile', name: 'Saved').toJson(),
+        const ViewerProfile(id: EntityId(kDefaultProfileId), name: 'Main').toJson(),
+        const ViewerProfile(id: EntityId('saved-profile'), name: 'Saved').toJson(),
       ]);
       await box.put('active:startup-user', 'saved-profile');
       final cached = ViewerProfileStore(
@@ -902,7 +903,7 @@ class _DelayedListProfileRemote extends _MemoryProfileRemote {
   final releaseSnapshot = Completer<void>();
 
   @override
-  Future<List<Map<String, dynamic>>> listFor(String userId) async {
+  Future<List<Map<String, dynamic>>> listFor(UserId userId) async {
     final snapshot = await super.listFor(userId);
     if (delay) {
       snapshotTaken.complete();
@@ -917,16 +918,16 @@ class _BlockingDeleteProfileRemote implements ViewerProfileRemote {
   final allowDelete = Completer<void>();
 
   @override
-  Future<void> delete(String userId, String profileId) {
+  Future<void> delete(UserId userId, ProfileId profileId) {
     deleteStarted.complete();
     return allowDelete.future;
   }
 
   @override
-  Future<List<Map<String, dynamic>>> listFor(String userId) async => [];
+  Future<List<Map<String, dynamic>>> listFor(UserId userId) async => [];
 
   @override
-  Future<void> upsert(String userId, ViewerProfile profile) async {}
+  Future<void> upsert(UserId userId, ViewerProfile profile) async {}
 }
 
 class _MemoryProfileRemote implements ViewerProfileRemote {
@@ -935,7 +936,7 @@ class _MemoryProfileRemote implements ViewerProfileRemote {
   bool offline = false;
 
   @override
-  Future<List<Map<String, dynamic>>> listFor(String userId) async => [
+  Future<List<Map<String, dynamic>>> listFor(UserId userId) async => [
     for (final id in deletedIds) {'profile_id': id, 'deleted': true},
     for (final p in rows.values)
       {
@@ -953,13 +954,13 @@ class _MemoryProfileRemote implements ViewerProfileRemote {
   ];
 
   @override
-  Future<void> upsert(String userId, ViewerProfile profile) async {
+  Future<void> upsert(UserId userId, ViewerProfile profile) async {
     if (offline) throw const SocketException('offline');
     rows[profile.id] = profile;
   }
 
   @override
-  Future<void> delete(String userId, String profileId) async {
+  Future<void> delete(UserId userId, ProfileId profileId) async {
     if (offline) throw const SocketException('offline');
     if (rows.remove(profileId) != null) deletedIds.add(profileId);
   }
@@ -967,41 +968,41 @@ class _MemoryProfileRemote implements ViewerProfileRemote {
 
 class _FailingUpsertProfileRemote implements ViewerProfileRemote {
   @override
-  Future<List<Map<String, dynamic>>> listFor(String userId) async => [];
+  Future<List<Map<String, dynamic>>> listFor(UserId userId) async => [];
 
   @override
-  Future<void> delete(String userId, String profileId) async {}
+  Future<void> delete(UserId userId, ProfileId profileId) async {}
 
   @override
-  Future<void> upsert(String userId, ViewerProfile profile) async {
+  Future<void> upsert(UserId userId, ViewerProfile profile) async {
     throw const SocketException('offline');
   }
 }
 
 class _FailingDeleteProfileRemote implements ViewerProfileRemote {
   @override
-  Future<List<Map<String, dynamic>>> listFor(String userId) async => [];
+  Future<List<Map<String, dynamic>>> listFor(UserId userId) async => [];
 
   @override
-  Future<void> delete(String userId, String profileId) async {
+  Future<void> delete(UserId userId, ProfileId profileId) async {
     throw const SocketException('offline');
   }
 
   @override
-  Future<void> upsert(String userId, ViewerProfile profile) async {}
+  Future<void> upsert(UserId userId, ViewerProfile profile) async {}
 }
 
 class _HangingProfileRemote implements ViewerProfileRemote {
   @override
-  Future<List<Map<String, dynamic>>> listFor(String userId) =>
+  Future<List<Map<String, dynamic>>> listFor(UserId userId) =>
       Completer<List<Map<String, dynamic>>>().future;
 
   @override
-  Future<void> delete(String userId, String profileId) =>
+  Future<void> delete(UserId userId, ProfileId profileId) =>
       Completer<void>().future;
 
   @override
-  Future<void> upsert(String userId, ViewerProfile profile) =>
+  Future<void> upsert(UserId userId, ViewerProfile profile) =>
       Completer<void>().future;
 }
 
@@ -1010,7 +1011,7 @@ class _AccountSwitchProfileRemote implements ViewerProfileRemote {
   final accountAResult = Completer<List<Map<String, dynamic>>>();
 
   @override
-  Future<List<Map<String, dynamic>>> listFor(String userId) {
+  Future<List<Map<String, dynamic>>> listFor(UserId userId) {
     if (userId == 'account-a') {
       accountAStarted.complete();
       return accountAResult.future;
@@ -1021,8 +1022,8 @@ class _AccountSwitchProfileRemote implements ViewerProfileRemote {
   }
 
   @override
-  Future<void> delete(String userId, String profileId) async {}
+  Future<void> delete(UserId userId, ProfileId profileId) async {}
 
   @override
-  Future<void> upsert(String userId, ViewerProfile profile) async {}
+  Future<void> upsert(UserId userId, ViewerProfile profile) async {}
 }

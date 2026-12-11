@@ -2,12 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/playback/series_groups.dart';
 import 'package:hutatsu/features/home/series_sheet.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 class _MemorySeriesGroupStore implements SeriesGroupStore {
   @override
   final revision = ValueNotifier<int>(0);
   List<SeriesGroup> _groups = [];
-  int _nextId = 1;
+  EntityNumericId _nextId = EntityNumericId(1);
 
   @override
   List<SeriesGroup> all() => _groups;
@@ -24,7 +25,7 @@ class _MemorySeriesGroupStore implements SeriesGroupStore {
   Future<SeriesGroup?> create(String title) async {
     if (title.trim().isEmpty) return null;
     final g = SeriesGroup(
-      id: 'g${_nextId++}',
+      id: EntityId('g${_nextId++}'),
       title: title.trim(),
       position: _groups.length,
     );
@@ -34,10 +35,10 @@ class _MemorySeriesGroupStore implements SeriesGroupStore {
   }
 
   @override
-  Future<void> addMember(String groupId, String key) async {
+  Future<void> addMember(GroupId groupId, String key) async {
     _groups = [
       for (final g in _groups)
-        if (g.id == groupId && !g.memberKeys.contains(key))
+        if (g.id == EntityId(groupId) && !g.memberKeys.contains(key))
           SeriesGroup(
             id: g.id,
             title: g.title,
@@ -46,7 +47,7 @@ class _MemorySeriesGroupStore implements SeriesGroupStore {
             coverMode: g.coverMode,
             coverMemberKey: g.coverMemberKey,
           )
-        else if (g.id != groupId && g.memberKeys.contains(key))
+        else if (g.id != EntityId(groupId) && g.memberKeys.contains(key))
           SeriesGroup(
             id: g.id,
             title: g.title,
@@ -62,10 +63,10 @@ class _MemorySeriesGroupStore implements SeriesGroupStore {
   }
 
   @override
-  Future<void> removeMember(String groupId, String key) async {
+  Future<void> removeMember(GroupId groupId, String key) async {
     _groups = [
       for (final g in _groups)
-        if (g.id == groupId)
+        if (g.id == EntityId(groupId))
           SeriesGroup(
             id: g.id,
             title: g.title,
@@ -97,7 +98,7 @@ void main() {
     final store = _MemorySeriesGroupStore();
     final a = (await store.create('Group A'))!;
     final b = (await store.create('Group B'))!;
-    await store.addMember(b.id, 's::1');
+    await store.addMember(GroupId(b.id), 's::1');
 
     await _pumpSheet(t, store);
     await t.tap(find.text('Group A'));
@@ -110,7 +111,7 @@ void main() {
   testWidgets('No series removes the title from its group', (t) async {
     final store = _MemorySeriesGroupStore();
     final g = (await store.create('Group A'))!;
-    await store.addMember(g.id, 's::1');
+    await store.addMember(GroupId(g.id), 's::1');
 
     await _pumpSheet(t, store);
     await t.tap(find.text('No series'));

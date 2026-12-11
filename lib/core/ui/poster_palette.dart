@@ -10,6 +10,7 @@ import 'package:palette_generator/palette_generator.dart';
 import '../theme/app_colors.dart';
 import 'native_cover_provider.dart';
 import 'adaptive_palette.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Dominant colours already extracted, keyed by cover URL, so swiping back
 /// through a carousel never re-decodes the same artwork.
@@ -90,7 +91,7 @@ Future<ui.Image> _loadPaletteImage(ImageProvider provider) async {
 }
 
 /// Background colours use the most common balanced swatch, not a vivid accent.
-Future<Color?> extractAdaptiveColor(String url, Map<String, String>? headers) {
+Future<Color?> extractAdaptiveColor(ImageUrl url, Map<String, String>? headers) {
   if (!_licenseRegistered) {
     _licenseRegistered = true;
     LicenseRegistry.addLicense(() async* {
@@ -101,7 +102,7 @@ Future<Color?> extractAdaptiveColor(String url, Map<String, String>? headers) {
   }
   return extractDominantColorFrom(
     ResizeImage(
-      nativeCoverProvider(url, headers),
+      nativeCoverProvider(WebUrl(url), headers),
       width: 96,
       height: 96,
       policy: ResizeImagePolicy.fit,
@@ -114,19 +115,19 @@ Future<Color?> extractAdaptiveColor(String url, Map<String, String>? headers) {
 /// Palette sampling uses the same TMDB size the reference displays: w500
 /// posters and w1280 backdrops. The screen still shows the original artwork;
 /// only the palette copy is resized, so compression cannot flip the swatch.
-String adaptiveSampleUrl(String url, {required bool backdrop}) {
+MediaUrl adaptiveSampleUrl(WebUrl url, {required bool backdrop}) {
   final trimmed = url.trim();
-  if (!trimmed.contains('image.tmdb.org/t/p/')) return trimmed;
+  if (!trimmed.contains('image.tmdb.org/t/p/')) return MediaUrl(trimmed);
   final size = backdrop ? 'w1280' : 'w500';
-  return trimmed.replaceFirst(
+  return MediaUrl(trimmed.replaceFirst(
     RegExp(r'image\.tmdb\.org/t/p/[^/]+/'),
     'image.tmdb.org/t/p/$size/',
-  );
+  ));
 }
 
 /// The dominant colour of [url]'s artwork (covers routed through the native
 /// provider so Cloudflare-walled sources work too), or null when unread.
-Future<Color?> extractDominantColor(String url, Map<String, String>? headers) =>
+Future<Color?> extractDominantColor(WebUrl url, Map<String, String>? headers) =>
     extractDominantColorFrom(
       ResizeImage(nativeCoverProvider(url, headers), width: 180),
       cacheKey: url,

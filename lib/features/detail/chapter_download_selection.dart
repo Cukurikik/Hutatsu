@@ -1,4 +1,5 @@
 import '../../core/models/episode.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Selects up to [count] queueable chapters from [startIndex] forward.
 ///
@@ -10,7 +11,7 @@ List<Episode> selectNextChapterDownloads({
   required List<Episode> chapters,
   required int startIndex,
   required int count,
-  Set<String> unavailableUrls = const {},
+  Set<WebUrl> unavailableUrls = const {},
 }) {
   if (chapters.isEmpty ||
       startIndex < 0 ||
@@ -43,7 +44,7 @@ List<Episode> selectChapterDownloadRange({
   required List<Episode> chapters,
   required int fromIndex,
   required int toIndex,
-  Set<String> unavailableUrls = const {},
+  Set<WebUrl> unavailableUrls = const {},
 }) {
   if (fromIndex < 0 || toIndex < fromIndex || toIndex >= chapters.length) {
     return const [];
@@ -67,7 +68,7 @@ List<Episode> selectChapterDownloadRange({
 /// copy, so callers can safely apply a picker result without clearing an
 /// existing selection accidentally.
 Set<String> replaceSeasonSelectionWithRange({
-  required Set<String> selectedIds,
+  required Set<EntityId> selectedIds,
   required List<Episode> seasonEpisodes,
   required int fromIndex,
   required int toIndex,
@@ -93,16 +94,16 @@ Set<String> replaceSeasonSelectionWithRange({
 /// number. The provider's original ordering remains authoritative.
 int resolveChapterDownloadStartIndex({
   required List<Episode> chapters,
-  required String? resumeChapterId,
-  required String? resumeChapterUrl,
+  required ChapterId? resumeChapterId,
+  required ChapterUrl? resumeChapterUrl,
   required double? resumeChapterNumber,
 }) {
   if (chapters.isEmpty) return 0;
 
   var index = chapters.indexWhere(
     (chapter) =>
-        (resumeChapterId != null && chapter.id == resumeChapterId) ||
-        (resumeChapterUrl != null && chapter.url == resumeChapterUrl),
+        (resumeChapterId != null && chapter.id == EntityId(resumeChapterId)) ||
+        (resumeChapterUrl != null && chapter.url == WebUrl(resumeChapterUrl)),
   );
   if (index >= 0) return index;
 

@@ -7,23 +7,24 @@ import 'package:hutatsu/core/zmode/zmode_ids.dart';
 import 'package:hutatsu/core/routing/app_routes.dart';
 import 'package:hutatsu/features/home/see_all_screen_tv.dart';
 import 'package:hutatsu/l10n/app_localizations.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 // ── Tests ─────────────────────────────────────────────────────────────────────
 
 void main() {
   const item1 = MediaItem(
-    id: '1',
+    id: EntityId('1'),
     title: 'Attack on Titan',
-    url: '/aot',
+    url: WebUrl('/aot'),
     type: ProviderType.anime,
-    sourceId: 'test',
+    sourceId: SourceId('test'),
   );
   const item2 = MediaItem(
-    id: '2',
+    id: EntityId('2'),
     title: 'Demon Slayer',
-    url: '/ds',
+    url: WebUrl('/ds'),
     type: ProviderType.anime,
-    sourceId: 'test',
+    sourceId: SourceId('test'),
   );
 
   testWidgets(

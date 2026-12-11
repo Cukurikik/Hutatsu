@@ -6,6 +6,7 @@ import 'dart:typed_data';
 
 import '../download/hls_downloader.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Rewrites an HLS playlist so every URI it references — variant playlists,
 /// media segments, encryption keys, alternate audio/subtitle renditions and
@@ -113,7 +114,7 @@ int hlsVariantCount(String body) =>
     RegExp(r'^#EXT-X-STREAM-INF', multiLine: true).allMatches(body).length;
 
 /// Caption files the proxy must serve as text (never unwrap-as-media).
-bool looksSubtitleUri(String uri) {
+bool looksSubtitleUri(ResourceUri uri) {
   final path = uri.toLowerCase().split('?').first;
   return path.endsWith('.vtt') ||
       path.endsWith('.srt') ||
@@ -145,7 +146,7 @@ String srtToWebVtt(String srt) {
 /// later segments `.ico`, some hosts `.js`/`.css`). Anything that isn't a
 /// real media suffix is treated as a decoy — an allowlist kept missing `.ico`
 /// and CAF got an icon file as "segment 26".
-bool looksDisguisedHlsSegment(String uri) {
+bool looksDisguisedHlsSegment(ResourceUri uri) {
   final path = uri.toLowerCase().split('?').first;
   const real = [
     '.ts',
@@ -199,14 +200,14 @@ class CastProxyServer {
 
   /// Upstream URL actually advertised to the receiver (media playlist when we
   /// flattened a single-variant master).
-  String? lastUpstreamUrl;
+  RepoUrl? lastUpstreamUrl;
 
   /// Start (if needed) and configure the proxy for [headers], then return the
   /// proxy URL the Chromecast should load for [upstreamUrl]. Returns null when
   /// no usable LAN address is available (caller should fall back to the direct
   /// URL — casting will then only work for un-protected streams).
   Future<String?> serve(
-    String upstreamUrl,
+    RepoUrl upstreamUrl,
     Map<String, String>? headers,
   ) async {
     _headers = headers ?? const {};
@@ -225,7 +226,7 @@ class CastProxyServer {
 
   /// Wrap any upstream URL (e.g. a subtitle track) in the running proxy so it
   /// too is fetched with the session headers. Null if the proxy isn't running.
-  String? proxify(String upstreamUrl) {
+  String? proxify(RepoUrl upstreamUrl) {
     final prefix = _basePrefix;
     if (prefix == null) return null;
     final encoded = base64Url.encode(utf8.encode(upstreamUrl));
@@ -235,7 +236,7 @@ class CastProxyServer {
     final lower = upstreamUrl.toLowerCase();
     final name = lower.contains('.m3u8')
         ? 'master.m3u8'
-        : (looksSubtitleUri(upstreamUrl) ? 'subs.vtt' : 'seg');
+        : (looksSubtitleUri(ResourceUri(upstreamUrl)) ? 'subs.vtt' : 'seg');
     return '$prefix/$encoded/$name';
   }
 
@@ -303,7 +304,7 @@ class CastProxyServer {
       final isHls = looksHls || ctype.contains('mpegurl');
 
       final destName = segs.isNotEmpty ? segs.last.toLowerCase() : '';
-      final isSub = looksSubtitleUri(target.path) || destName == 'subs.vtt';
+      final isSub = looksSubtitleUri(ResourceUri(target.path)) || destName == 'subs.vtt';
 
       if (isHls) {
         final body = await _readPlaylistText(upRes);
@@ -312,7 +313,7 @@ class CastProxyServer {
           target,
           // Absolute URLs — CAF is unreliable at resolving path-absolute
           // `/p/…?u=` variants against a playlist that itself has a query.
-          (abs) => proxify(abs.toString()) ?? abs.toString(),
+          (abs) => proxify(RepoUrl(abs.toString())) ?? abs.toString(),
         );
         res.statusCode = HttpStatus.ok;
         res.headers.contentType = ContentType(
@@ -450,7 +451,7 @@ class CastProxyServer {
     return (start, end.clamp(start, length - 1));
   }
 
-  Future<Uint8List?> _fetchBytes(String url) async {
+  Future<Uint8List?> _fetchBytes(WebUrl url) async {
     final req = await _client.getUrl(Uri.parse(url));
     _headers.forEach(req.headers.set);
     req.headers.set(HttpHeaders.acceptEncodingHeader, 'identity');
@@ -462,7 +463,7 @@ class CastProxyServer {
     return _readBytes(res);
   }
 
-  Future<String?> _fetchText(String url) async {
+  Future<String?> _fetchText(WebUrl url) async {
     final req = await _client.getUrl(Uri.parse(url));
     _headers.forEach(req.headers.set);
     req.headers.set(HttpHeaders.acceptEncodingHeader, 'identity');
@@ -474,7 +475,7 @@ class CastProxyServer {
     return _readPlaylistText(res);
   }
 
-  Future<void> _sniffFormats(String upstreamUrl) async {
+  Future<void> _sniffFormats(RepoUrl upstreamUrl) async {
     // CAF defaults to MPEG-TS. fMP4 without an explicit hint is the usual
     // "title + spinner for 2s → Invalid Request / 2001" failure on Shield.
     void apply(CastHlsContainer c) {
@@ -490,7 +491,7 @@ class CastProxyServer {
 
     try {
       if (!upstreamUrl.toLowerCase().contains('.m3u8')) return;
-      var body = await _fetchText(upstreamUrl);
+      var body = await _fetchText(WebUrl(upstreamUrl));
       if (body == null) return;
       var container = sniffHlsContainer(body);
       if (container == null) {
@@ -498,8 +499,8 @@ class CastProxyServer {
         if (variant != null) {
           // Single-variant masters: hand CAF the media playlist directly so
           // it never has to follow a proxied child URI.
-          if (hlsVariantCount(body) == 1) lastUpstreamUrl = variant;
-          body = await _fetchText(variant);
+          if (hlsVariantCount(body) == 1) lastUpstreamUrl = RepoUrl(variant);
+          body = await _fetchText(WebUrl(variant));
           if (body != null) container = sniffHlsContainer(body);
         }
       }
@@ -509,8 +510,8 @@ class CastProxyServer {
         final first = hlsFirstUriLine(body);
         if (first != null) {
           final abs = Uri.parse(lastUpstreamUrl ?? upstreamUrl).resolve(first);
-          if (looksDisguisedHlsSegment(abs.path)) {
-            final bytes = await _fetchBytes(abs.toString());
+          if (looksDisguisedHlsSegment(ResourceUri(abs.path))) {
+            final bytes = await _fetchBytes(WebUrl(abs.toString()));
             if (bytes != null) {
               final media = hlsUnwrapSegment(bytes) ?? bytes;
               if (media.isNotEmpty && media[0] == 0x47) {

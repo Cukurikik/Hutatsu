@@ -9,6 +9,7 @@ import 'package:hutatsu/core/provider/provider_manager.dart';
 import 'package:hutatsu/core/provider/provider_registry.dart';
 import 'package:hutatsu/features/search/browse_sources_screen.dart';
 import 'package:hutatsu/features/search/browse_sources_screen_tv.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 class _FakeProviderRegistry implements ProviderRegistry {
   @override
@@ -18,7 +19,7 @@ class _FakeProviderRegistry implements ProviderRegistry {
   List<ProviderRegistryEntry> getAll() => const [];
 
   @override
-  ProviderRegistryEntry? entryFor(String sourceId) => null;
+  ProviderRegistryEntry? entryFor(SourceId sourceId) => null;
 
   @override
   Set<String> nsfwSourceIds() => const {};

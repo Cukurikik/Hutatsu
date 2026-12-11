@@ -19,6 +19,7 @@ import 'package:hutatsu/core/ui/poster_card.dart';
 import 'package:hutatsu/core/routing/app_routes.dart';
 import 'package:hutatsu/features/auth/auth_cubit.dart';
 import 'package:hutatsu/features/home/my_list_screen.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// End-to-end remove flow on the own list: long-press → Remove → ash →
 /// commit → slot glides shut. No poster flash, no empty slot, no blink — the
@@ -75,19 +76,19 @@ class _Auth extends Cubit<AuthState> implements AuthCubit {
 }
 
 const _alpha = MediaItem(
-  id: 'a',
+  id: EntityId('a'),
   title: 'Alpha Show',
-  url: '/a',
+  url: WebUrl('/a'),
   type: ProviderType.anime,
-  sourceId: 's',
+  sourceId: SourceId('s'),
 );
 
 const _beta = MediaItem(
-  id: 'b',
+  id: EntityId('b'),
   title: 'Beta Show',
-  url: '/b',
+  url: WebUrl('/b'),
   type: ProviderType.anime,
-  sourceId: 's',
+  sourceId: SourceId('s'),
 );
 
 class _FakeSeriesGroupStore implements SeriesGroupStore {
@@ -108,20 +109,20 @@ class _Categories implements CategoryStore {
   final revision = ValueNotifier<int>(0);
 
   @override
-  String get profileId => 'default';
+  ProfileId get profileId => ProfileId('default');
 
   @override
   List<ListCategory> all() => const [
-    ListCategory(id: 'video', name: 'Video list', position: 0, kind: 'anime'),
-    ListCategory(id: 'manga', name: 'Manga list', position: 1, kind: 'manga'),
-    ListCategory(id: 'novel', name: 'Novel list', position: 2, kind: 'novel'),
+    ListCategory(id: EntityId('video'), name: 'Video list', position: 0, kind: 'anime'),
+    ListCategory(id: EntityId('manga'), name: 'Manga list', position: 1, kind: 'manga'),
+    ListCategory(id: EntityId('novel'), name: 'Novel list', position: 2, kind: 'novel'),
   ];
 
   @override
   Set<String> categoriesOf(MediaItem item) => {};
 
   @override
-  bool isIn(MediaItem item, String categoryId) => false;
+  bool isIn(MediaItem item, CategoryId categoryId) => false;
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -153,7 +154,7 @@ void main() {
           create: (_) => _Auth(
             const AuthState(
               status: AuthStatus.authenticated,
-              user: AuthUser(id: 'u1', name: 'T', email: 't@example.com'),
+              user: AuthUser(id: EntityId('u1'), name: 'T', email: 't@example.com'),
             ),
           ),
           child: const MyListScreen(),
@@ -186,7 +187,7 @@ void main() {
           value: _Auth(
             const AuthState(
               status: AuthStatus.authenticated,
-              user: AuthUser(id: 'u1', name: 'T', email: 't@example.com'),
+              user: AuthUser(id: EntityId('u1'), name: 'T', email: 't@example.com'),
             ),
           ),
           child: const MyListScreen(),

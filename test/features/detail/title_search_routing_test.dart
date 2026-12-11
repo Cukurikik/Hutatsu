@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/features/detail/detail_screen.dart';
 import 'package:hutatsu/features/detail/title_search_popup.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 void main() {
   test(
@@ -9,7 +10,7 @@ void main() {
       for (final choice in TitleSearchChoice.values) {
         final screen = detailTitleSearchScreen(
           title: 'Nimona',
-          sourceId: 'stremio',
+          sourceId: SourceId('stremio'),
           choice: choice,
         );
         expect(screen.initialQuery, 'Nimona');
@@ -34,7 +35,7 @@ void main() {
       for (final choice in TitleSearchChoice.values) {
         final screen = detailTitleSearchScreen(
           title: 'Title',
-          sourceId: sourceId,
+          sourceId: SourceId(sourceId),
           choice: choice,
         );
         expect(screen.initialQuery, 'Title');

@@ -15,6 +15,7 @@ import 'pair_link.dart';
 import 'share_link.dart';
 import 'package:hutatsu/core/routing/app_routes.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Listens for incoming share links (`hutatsu://open?…`) and pairing links
 /// (`hutatsu://pair?…` or `https://zangetsu.online/pair/?…`) and opens the
@@ -178,7 +179,7 @@ class OpenLinkService {
     nav.pushNamed<void>(AppRoutes.detail, arguments: DetailRouteArgs(item: item));
   }
 
-  bool _sourceInstalled(String sourceId) {
+  bool _sourceInstalled(SourceId sourceId) {
     // The metadata catalogue is not an installed source and never can be, so
     // asking the source registry about it always said no — and a shared
     // AniList/TMDB title was refused with "add it in Settings", naming

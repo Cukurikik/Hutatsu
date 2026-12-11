@@ -7,6 +7,7 @@ import 'package:hive/hive.dart';
 import 'package:hutatsu/core/aniyomi/aniyomi_extension_service.dart';
 import 'package:hutatsu/core/aniyomi/aniyomi_repo.dart';
 import 'package:hutatsu/core/provider/provider_manager.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -72,7 +73,7 @@ void main() {
       code: 1,
       nsfw: false,
       sources: [],
-      repoBaseUrl: 'https://repo.example.com',
+      repoBaseUrl: RepoUrl('https://repo.example.com'),
     );
 
     final service = AniyomiExtensionService();
@@ -115,7 +116,7 @@ void main() {
       code: 1,
       nsfw: false,
       sources: [],
-      repoBaseUrl: 'https://repo.example.com',
+      repoBaseUrl: RepoUrl('https://repo.example.com'),
     );
 
     final service = AniyomiExtensionService();

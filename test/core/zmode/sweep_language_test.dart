@@ -18,6 +18,7 @@ import 'package:hutatsu/core/zmode/source_matcher.dart';
 import 'package:hutatsu/core/zmode/zmode_ids.dart';
 import 'package:hutatsu/core/zmode/zmode_module.dart';
 import 'package:hutatsu/core/zmode/zmode_source_prefs.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 class _Src implements SourceRepository {
   _Src(this.bySource);
@@ -27,16 +28,16 @@ class _Src implements SourceRepository {
   @override
   noSuchMethod(Invocation i) => super.noSuchMethod(i);
   @override
-  List<({String id, String name})> get pickableSources => loadedSources;
+  List<({EntityId id, String name})> get pickableSources => loadedSources;
   @override
-  bool hasSource(String sourceId) => bySource.containsKey(sourceId);
+  bool hasSource(SourceId sourceId) => bySource.containsKey(sourceId);
   @override
-  Future<bool> ensureSourceLoaded(String sourceId) async => true;
+  Future<bool> ensureSourceLoaded(SourceId sourceId) async => true;
   @override
   Future<List<MediaItem>> search(
     String q, {
     String category = 'sub',
-    String? sourceId,
+    SourceId? sourceId,
   }) async {
     searched.add(sourceId ?? '');
     return bySource[sourceId] ?? const [];
@@ -44,11 +45,11 @@ class _Src implements SourceRepository {
 }
 
 MediaItem _hit(String src) => MediaItem(
-  id: '$src-id',
+  id: EntityId('$src-id'),
   title: 'Solo Leveling',
-  url: 'https://$src/x',
+  url: WebUrl('https://$src/x'),
   type: ProviderType.manga,
-  sourceId: src,
+  sourceId: SourceId(src),
 );
 
 void main() {
@@ -57,7 +58,7 @@ void main() {
   late ZSourcePrefs prefs;
   late _Src src;
 
-  const manga = ZCanonical(ZKind.manga, 'mal:99');
+  const manga = ZCanonical(ZKind.manga, EntityId('mal:99'));
   const title = 'Solo Leveling';
 
   // The enabled one sits LAST on purpose: a sweep of the full list would
@@ -89,8 +90,8 @@ void main() {
     sources: src,
     store: store,
     prefs: prefs,
-    candidates: (_) => every,
-    sweepCandidates: (_) => enabled,
+    candidates: (_) => (every).map((e) => (id: EntityId(e.id), name: e.name)).toList(),
+    sweepCandidates: (_) => (enabled).map((e) => (id: EntityId(e.id), name: e.name)).toList(),
   );
 
   test('a sweep only searches the languages that are on', () async {
@@ -103,14 +104,14 @@ void main() {
     // The user chose this one by hand. Hiding it would silently move them to
     // a different source without saying so.
     final m = build();
-    await m.pinTitleToSource(manga, 'mihon:ko', title: title);
+    await m.pinTitleToSource(manga, SourceId('mihon:ko'), title: title);
 
     expect((await m.resolve(manga, title: title))?.sourceId, 'mihon:ko');
   });
 
   test('a kind default outside the enabled languages is still honoured',
       () async {
-    await prefs.set(ZKind.manga, 'mihon:ja');
+    await prefs.set(ZKind.manga, SourceId('mihon:ja'));
 
     expect(
       (await build().resolve(manga, title: title))?.sourceId,
@@ -125,7 +126,7 @@ void main() {
       sources: src,
       store: store,
       prefs: prefs,
-      candidates: (_) => every,
+      candidates: (_) => (every).map((e) => (id: EntityId(e.id), name: e.name)).toList(),
     );
     await m.resolve(manga, title: title);
 
@@ -133,14 +134,14 @@ void main() {
   });
 
   group('narrowing the list', () {
-    List<({String id, String name})> narrow(
-      List<({String id, String name})> ordered,
-      List<String> allowedIds,
-    ) => languageNarrowedCandidates(ordered, allowedIds.toSet());
+    List<({EntityId id, String name})> narrow(
+      List<({EntityId id, String name})> ordered,
+      List<EntityId> allowedIds,
+    ) => languageNarrowedCandidates((ordered).map((e) => (id: EntityId(e.id), name: e.name)).toList(), (allowedIds.toSet()).map(EntityId.new).toSet());
 
     test('keeps the enabled ones, in the order given', () {
       expect(
-        narrow(every, ['mihon:ja', 'mihon:en']).map((s) => s.id),
+        narrow((every).map((e) => (id: EntityId(e.id), name: e.name)).toList(), [EntityId('mihon:ja'), EntityId('mihon:en')]).map((s) => s.id),
         ['mihon:ja', 'mihon:en'],
       );
     });
@@ -148,7 +149,7 @@ void main() {
     test('falls back to everything when the filter empties it', () {
       // A language preference that happens to exclude every installed source
       // would otherwise turn "slow" into "nothing ever resolves".
-      expect(narrow(every, []).map((s) => s.id), every.map((s) => s.id));
+      expect(narrow((every).map((e) => (id: EntityId(e.id), name: e.name)).toList(), []).map((s) => s.id), every.map((s) => s.id));
     });
   });
 }

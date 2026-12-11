@@ -50,6 +50,7 @@ import 'package:hutatsu/core/zmode/source_matcher.dart';
 import 'package:hutatsu/core/zmode/zmode_ids.dart';
 import 'package:hutatsu/features/detail/detail_screen.dart';
 import 'package:hutatsu/features/detail/wrong_title_sheet.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 class _PreviewPlatform extends VideoPlayerPlatform {
   final streams = <int, StreamController<VideoEvent>>{};
@@ -138,7 +139,7 @@ class _StubSourceRepository implements SourceRepository {
     this.searchGates,
   });
   final MediaDetail _detail;
-  final List<({String id, String name})> sourceList;
+  final List<({EntityId id, String name})> sourceList;
   final Completer<void>? detailGate;
   final Map<String, Completer<void>>? searchStartedBySource;
   final Map<String, Completer<List<MediaItem>>>? searchGates;
@@ -150,16 +151,16 @@ class _StubSourceRepository implements SourceRepository {
   // Added with the on-demand resolver: SourceMatcher now asks whether a JS
   // provider is loaded before searching it. These fakes are already "loaded".
   @override
-  Future<bool> ensureSourceLoaded(String sourceId) async => true;
+  Future<bool> ensureSourceLoaded(SourceId sourceId) async => true;
 
   @override
-  List<({String id, String name})> get pickableSources => loadedSources;
+  List<({EntityId id, String name})> get pickableSources => loadedSources;
 
   @override
   Future<MediaDetail> detail(
-    String url, {
+    WebUrl url, {
     String category = 'sub',
-    String? sourceId,
+    SourceId? sourceId,
     void Function(MediaDetail partial)? onPartial,
     bool Function()? abandoned,
   }) async {
@@ -172,7 +173,7 @@ class _StubSourceRepository implements SourceRepository {
   Future<List<MediaItem>> search(
     String query, {
     String category = 'sub',
-    String? sourceId,
+    SourceId? sourceId,
   }) async {
     searchQueries.add(query);
     searchedSources.add(sourceId);
@@ -184,22 +185,22 @@ class _StubSourceRepository implements SourceRepository {
   }
 
   @override
-  void prefetch(String url, {String? sourceId}) {}
+  void prefetch(EpisodeUrl url, {SourceId? sourceId}) {}
 
   @override
-  String get sourceId => 'test';
+  SourceId get sourceId => SourceId('test');
 
   @override
-  bool hasSource(String id) => sourceList.any((source) => source.id == id);
+  bool hasSource(SourceId id) => sourceList.any((source) => source.id == EntityId(id));
 
   @override
-  String displayName(String id) => id;
+  String displayName(SourceId id) => id;
 
   @override
-  List<({String id, String name})> get loadedSources => sourceList;
+  List<({EntityId id, String name})> get loadedSources => sourceList;
 
   @override
-  String baseUrlFor(String sourceId) => 'https://example.test';
+  String baseUrlFor(SourceId sourceId) => 'https://example.test';
 }
 
 class _FakeTitlePrefs extends TitlePrefsStore {
@@ -216,7 +217,7 @@ class _FakeMyListStore implements MyListStore {
   // Added with the on-demand resolver: SourceMatcher now asks whether a JS
   // provider is loaded before searching it. These fakes are already "loaded".
   // No @override: MyListStore does not declare ensureSourceLoaded.
-  Future<bool> ensureSourceLoaded(String sourceId) async => true;
+  Future<bool> ensureSourceLoaded(SourceId sourceId) async => true;
 
   @override
   bool contains(MediaItem m) => false;
@@ -231,7 +232,7 @@ class _FakeListStatusStore implements ListStatusStore {
   // Added with the on-demand resolver: SourceMatcher now asks whether a JS
   // provider is loaded before searching it. These fakes are already "loaded".
   // No @override: ListStatusStore does not declare ensureSourceLoaded.
-  Future<bool> ensureSourceLoaded(String sourceId) async => true;
+  Future<bool> ensureSourceLoaded(SourceId sourceId) async => true;
 
   @override
   WatchStatus? statusOf(MediaItem m) => null;
@@ -246,10 +247,10 @@ class _FakeResumeStore implements ResumeStore {
   // Added with the on-demand resolver: SourceMatcher now asks whether a JS
   // provider is loaded before searching it. These fakes are already "loaded".
   // No @override: ResumeStore does not declare ensureSourceLoaded.
-  Future<bool> ensureSourceLoaded(String sourceId) async => true;
+  Future<bool> ensureSourceLoaded(SourceId sourceId) async => true;
 
   @override
-  ResumeMark? get(String sourceId, String showId, String episodeId) => null;
+  ResumeMark? get(SourceId sourceId, ShowId showId, EpisodeId episodeId) => null;
 }
 
 class _FakeProviderRegistry implements ProviderRegistry {
@@ -258,10 +259,10 @@ class _FakeProviderRegistry implements ProviderRegistry {
   // Added with the on-demand resolver: SourceMatcher now asks whether a JS
   // provider is loaded before searching it. These fakes are already "loaded".
   // No @override: ProviderRegistry does not declare ensureSourceLoaded.
-  Future<bool> ensureSourceLoaded(String sourceId) async => true;
+  Future<bool> ensureSourceLoaded(SourceId sourceId) async => true;
 
   @override
-  ProviderRegistryEntry? entryFor(String sourceId) => null;
+  ProviderRegistryEntry? entryFor(SourceId sourceId) => null;
 
   @override
   List<ProviderRegistryEntry> getAll() => const [];
@@ -274,13 +275,13 @@ class _FakeCloudStreamManager extends ChangeNotifier
   // Added with the on-demand resolver: SourceMatcher now asks whether a JS
   // provider is loaded before searching it. These fakes are already "loaded".
   // No @override: CloudStreamManager does not declare ensureSourceLoaded.
-  Future<bool> ensureSourceLoaded(String sourceId) async => true;
+  Future<bool> ensureSourceLoaded(SourceId sourceId) async => true;
 
   @override
-  BaseProvider? get(String sourceId) => null;
+  BaseProvider? get(SourceId sourceId) => null;
 
   @override
-  String? repoNameForSourceId(String sourceId) => null;
+  String? repoNameForSourceId(SourceId sourceId) => null;
 
   @override
   List<CloudStreamProvider> get enabled => const [];
@@ -292,19 +293,19 @@ class _FakeDownloadManager extends ChangeNotifier implements DownloadManager {
   // Added with the on-demand resolver: SourceMatcher now asks whether a JS
   // provider is loaded before searching it. These fakes are already "loaded".
   // No @override: DownloadManager does not declare ensureSourceLoaded.
-  Future<bool> ensureSourceLoaded(String sourceId) async => true;
+  Future<bool> ensureSourceLoaded(SourceId sourceId) async => true;
 
   @override
-  DownloadRecord? recordFor(String sourceId, String showId, String episodeId) =>
+  DownloadRecord? recordFor(SourceId sourceId, ShowId showId, EpisodeId episodeId) =>
       null;
 
   @override
   Future<DownloadRecord?> finishedForEpisode({
-    required String sourceId,
-    required String showId,
-    required String episodeId,
-    String? episodeUrl,
-    int? malId,
+    required SourceId sourceId,
+    required ShowId showId,
+    required EpisodeId episodeId,
+    EpisodeUrl? episodeUrl,
+    MalId? malId,
     double? episodeNumber,
   }) async => null;
 }
@@ -313,7 +314,7 @@ class _FakeTrailerService extends TrailerService {
   _FakeTrailerService({this.result}) : super(Dio());
 
   @override
-  Future<({String video, String audio})?> streamUrlHd(String youtubeId) async =>
+  Future<({String video, String audio})?> streamUrlHd(YoutubeId youtubeId) async =>
       (
         video: 'https://example.test/hd.mp4',
         audio: 'https://example.test/audio.m4a',
@@ -323,7 +324,7 @@ class _FakeTrailerService extends TrailerService {
   int streamCalls = 0;
 
   @override
-  Future<String?> streamUrl(String youtubeId, {bool low = false}) async {
+  Future<String?> streamUrl(YoutubeId youtubeId, {bool low = false}) async {
     streamCalls++;
     return 'https://example.test/trailer.mp4';
   }
@@ -361,42 +362,42 @@ class _FakePlaybackPrefs extends PlaybackPrefs {
 // route the Details-tab source label through MetadataRepository, which this
 // lightweight harness has no need to register.
 const _zmItem = MediaItem(
-  id: 'zm-anime',
+  id: EntityId('zm-anime'),
   title: 'Z Mode Anime',
-  url: 'zm://anime/mal:5114',
+  url: WebUrl('zm://anime/mal:5114'),
   type: ProviderType.anime,
-  sourceId: 'test',
+  sourceId: SourceId('test'),
 );
 
 const _zmDetail = MediaDetail(
-  id: 'zm-anime',
+  id: EntityId('zm-anime'),
   title: 'Z Mode Anime',
-  url: 'zm://anime/mal:5114',
+  url: WebUrl('zm://anime/mal:5114'),
   type: ProviderType.anime,
-  sourceId: 'test',
+  sourceId: SourceId('test'),
   // No malId — a non-null one drives _ensureFiller into a real Tenrai
   // network call (FillerService.instance is a hardcoded singleton, not
   // injectable here), which never resolves inside a widget test's pump.
   description: 'A synopsis long enough to render its own section.',
-  episodes: [Episode(id: 'e1', title: 'Episode 1', url: '/e1', number: 1)],
+  episodes: [Episode(id: EntityId('e1'), title: 'Episode 1', url: WebUrl('/e1'), number: 1)],
 );
 
 const _plainItem = MediaItem(
-  id: 'test-anime',
+  id: EntityId('test-anime'),
   title: 'Test Anime',
-  url: 'http://test/anime',
+  url: WebUrl('http://test/anime'),
   type: ProviderType.anime,
-  sourceId: 'test',
+  sourceId: SourceId('test'),
 );
 
 const _plainDetail = MediaDetail(
-  id: 'test-anime',
+  id: EntityId('test-anime'),
   title: 'Test Anime',
-  url: 'http://test/anime',
+  url: WebUrl('http://test/anime'),
   type: ProviderType.anime,
-  sourceId: 'test',
+  sourceId: SourceId('test'),
   description: 'A synopsis long enough to render its own section.',
-  episodes: [Episode(id: 'e1', title: 'Episode 1', url: '/e1', number: 1)],
+  episodes: [Episode(id: EntityId('e1'), title: 'Episode 1', url: WebUrl('/e1'), number: 1)],
 );
 
 void main() {
@@ -502,7 +503,7 @@ void main() {
         sources: stub,
         store: sl<MatchStore>(),
         prefs: sl<ZSourcePrefs>(),
-        candidates: (_) => stub.loadedSources,
+        candidates: (_) => (stub.loadedSources).map((e) => (id: EntityId(e.id), name: e.name)).toList(),
       ),
     );
 
@@ -548,7 +549,7 @@ void main() {
         dubCount: 1,
         episodes: [
           for (var i = 1; i <= 51; i++)
-            Episode(id: 'e$i', title: '', url: '/e$i', number: i.toDouble()),
+            Episode(id: EntityId('e$i'), title: '', url: WebUrl('/e$i'), number: i.toDouble()),
         ],
       ),
     );
@@ -884,7 +885,7 @@ void main() {
     final secondGate = Completer<List<MediaItem>>();
     final source = _StubSourceRepository(
       _zmDetail,
-      sourceList: sources,
+      sourceList: (sources).map((e) => (id: EntityId(e.id), name: e.name)).toList(),
       searchStartedBySource: {'first': firstStarted, 'second': secondStarted},
       searchGates: {'first': firstGate, 'second': secondGate},
     );
@@ -909,11 +910,11 @@ void main() {
 
     secondGate.complete([
       MediaItem(
-        id: 'late',
+        id: EntityId('late'),
         title: _zmDetail.title,
-        url: 'https://second/show',
+        url: WebUrl('https://second/show'),
         type: ProviderType.anime,
-        sourceId: 'second',
+        sourceId: SourceId('second'),
       ),
     ]);
     await tester.pump();
@@ -921,11 +922,11 @@ void main() {
 
     expect(source.searchedSources, ['first', 'second']);
     expect(
-      sl<MatchStore>().get(const ZCanonical(ZKind.anime, 'mal:5114'), 'first'),
+      sl<MatchStore>().get(const ZCanonical(ZKind.anime, EntityId('mal:5114')), SourceId('first')),
       isNull,
     );
     expect(
-      sl<MatchStore>().get(const ZCanonical(ZKind.anime, 'mal:5114'), 'second'),
+      sl<MatchStore>().get(const ZCanonical(ZKind.anime, EntityId('mal:5114')), SourceId('second')),
       isNull,
     );
   });
@@ -942,22 +943,22 @@ void main() {
     final detailGate = Completer<void>();
     const alias = 'The Former Supreme';
     const mangaItem = MediaItem(
-      id: 'former-supreme',
+      id: EntityId('former-supreme'),
       title: 'Jeonjikjijon',
-      url: 'zm://manga/mal:5114',
+      url: WebUrl('zm://manga/mal:5114'),
       type: ProviderType.manga,
-      sourceId: 'test',
+      sourceId: SourceId('test'),
     );
     final source = _StubSourceRepository(
       const MediaDetail(
-        id: 'former-supreme',
+        id: EntityId('former-supreme'),
         title: 'Jeonjikjijon',
-        url: 'zm://manga/mal:5114',
+        url: WebUrl('zm://manga/mal:5114'),
         type: ProviderType.manga,
-        sourceId: 'zm',
+        sourceId: SourceId('zm'),
         synonyms: [alias],
       ),
-      sourceList: const [(id: 'mihon:test', name: 'Test Source')],
+      sourceList: const [(id: EntityId('mihon:test'), name: 'Test Source')],
       detailGate: detailGate,
     );
 
@@ -984,11 +985,11 @@ void main() {
 class _FakeReadStore extends ReadStore {
   @override
   ({int pos, int total})? get(
-    String sourceId,
-    String showId,
-    String chapterId,
+    SourceId sourceId,
+    ShowId showId,
+    ChapterId chapterId,
   ) => null;
 
   @override
-  bool finished(String sourceId, String showId, String chapterId) => false;
+  bool finished(SourceId sourceId, ShowId showId, ChapterId chapterId) => false;
 }

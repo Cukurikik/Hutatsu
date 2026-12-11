@@ -1,4 +1,5 @@
 import 'download_prefs.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Where a finished VIDEO download should end up.
 enum VideoDestination {
@@ -26,7 +27,7 @@ enum VideoDestination {
 /// One function means one answer, and it is testable with no plugins.
 VideoDestination videoDestination({
   required bool keepPrivate,
-  required String? locationUri,
+  required ResourceUri? locationUri,
 }) {
   // The toggle is the newest and most explicit statement of intent. A folder
   // picked weeks ago must not quietly override "keep my downloads private".

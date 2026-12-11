@@ -6,12 +6,13 @@ import 'package:hive_flutter/hive_flutter.dart';
 
 import '../models/episode.dart';
 import '../models/provider_info.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// One episode's fetched extras. Any field may be null (source lacked it).
 typedef EpisodeMeta = ({
   String? title,
   String? overview,
-  String? image,
+  ImageUrl? image,
   double? rating,
   int? runtime,
   String? airDate,
@@ -44,7 +45,7 @@ class EpisodeMetadataService {
   /// Fetch (or prefetch) anime episode metadata by MAL id. Cached in memory +
   /// on disk; concurrent callers share the in-flight request. Fire-and-forget
   /// safe — never throws.
-  Future<Map<int, EpisodeMeta>> animeEpisodeMeta(int malId) {
+  Future<Map<int, EpisodeMeta>> animeEpisodeMeta(MalId malId) {
     final memo = _animeCache[malId];
     if (memo != null) return Future.value(memo);
     return _animeInflight.putIfAbsent(malId, () {
@@ -54,11 +55,11 @@ class EpisodeMetadataService {
     });
   }
 
-  Future<Map<int, EpisodeMeta>> _fetchAnime(int malId) async {
+  Future<Map<int, EpisodeMeta>> _fetchAnime(MalId malId) async {
     final disk = await _readDisk('a:$malId');
     if (disk != null) {
       final parsed = parseAniZip(disk);
-      final filled = await _backfillStillsFromTmdb(parsed, parseAniZipTmdbId(disk));
+      final filled = await _backfillStillsFromTmdb(parsed, TmdbId.fromNullable(parseAniZipTmdbId(disk)));
       return _animeCache[malId] = filled;
     }
     try {
@@ -70,7 +71,7 @@ class EpisodeMetadataService {
           .timeout(const Duration(seconds: 6));
       final out = parseAniZip(res.data);
       if (out.isNotEmpty) await _writeDisk('a:$malId', res.data);
-      final filled = await _backfillStillsFromTmdb(out, parseAniZipTmdbId(res.data));
+      final filled = await _backfillStillsFromTmdb(out, TmdbId.fromNullable(parseAniZipTmdbId(res.data)));
       return _animeCache[malId] = filled;
     } catch (_) {
       return const {};
@@ -81,7 +82,7 @@ class EpisodeMetadataService {
   ///
   /// Shares the episode payload's disk cache, so on a title whose episode list
   /// has already been enriched this costs nothing at all.
-  Future<int?> animeSeasonNumber(int malId) async {
+  Future<int?> animeSeasonNumber(MalId malId) async {
     final memo = _seasonCache[malId];
     if (memo != null) return memo == 0 ? null : memo;
     final disk = await _readDisk('a:$malId');
@@ -119,7 +120,7 @@ class EpisodeMetadataService {
   /// per-episode stills across every season — fill the gaps from there.
   Future<Map<int, EpisodeMeta>> _backfillStillsFromTmdb(
     Map<int, EpisodeMeta> base,
-    int? tmdbId,
+    TmdbId? tmdbId,
   ) async {
     if (tmdbId == null || base.isEmpty) return base;
     if (base.values.every((m) => m.image != null && m.image!.isNotEmpty)) {
@@ -197,7 +198,7 @@ class EpisodeMetadataService {
     }
   }
 
-  Future<Map<int, EpisodeMeta>> tvEpisodeMeta(int tmdbId, int season) {
+  Future<Map<int, EpisodeMeta>> tvEpisodeMeta(TmdbId tmdbId, int season) {
     final key = '$tmdbId:$season';
     final memo = _tvCache[key];
     if (memo != null) return Future.value(memo);
@@ -209,7 +210,7 @@ class EpisodeMetadataService {
   }
 
   Future<Map<int, EpisodeMeta>> _fetchTv(
-    int tmdbId,
+    TmdbId tmdbId,
     int season,
     String key,
   ) async {
@@ -237,8 +238,8 @@ class EpisodeMetadataService {
   Future<List<Episode>> enrich({
     required List<Episode> episodes,
     required ProviderType type,
-    int? malId,
-    int? tmdbId,
+    MalId? malId,
+    TmdbId? tmdbId,
     bool tmdbIsTv = false,
   }) async {
     if (episodes.isEmpty) return episodes;
@@ -317,13 +318,13 @@ class EpisodeMetadataService {
   }
 
   /// `mappings.themoviedb_id` from an AniZip mappings payload, or null.
-  static int? parseAniZipTmdbId(Object? data) {
+  static TmdbId? parseAniZipTmdbId(Object? data) {
     if (data is! Map) return null;
     final mappings = data['mappings'];
     if (mappings is! Map) return null;
     final id = mappings['themoviedb_id'];
-    if (id is num) return id.toInt();
-    return int.tryParse('$id');
+    if (id is num) return TmdbId(id.toInt());
+    return TmdbId.fromNullable(int.tryParse('$id'));
   }
 
   /// The TVDB/TMDB season this title belongs to, from an AniZip payload.
@@ -436,7 +437,7 @@ class EpisodeMetadataService {
     return (
       title: t,
       overview: o,
-      image: img,
+      image: ImageUrl.fromNullable(img),
       rating: rating0,
       runtime: runtime0,
       airDate: d,

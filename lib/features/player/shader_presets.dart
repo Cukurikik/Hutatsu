@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:dio/dio.dart';
 import '../../core/platform/app_paths.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Anime4K — real-time GLSL upscaling (MIT-licensed, bloc97). Two dimensions:
 ///   • STYLE (the filter): off / a Sharpen / b De-blur / c Denoise
@@ -10,7 +11,7 @@ import '../../core/platform/app_paths.dart';
 /// `glsl-shaders`. When on, playback runs on the gpu-next/Vulkan renderer so the
 /// shaders stay smooth.
 class ShaderStyle {
-  final String id; // 'off' | 'a' | 'b' | 'c'
+  final EntityId id; // 'off' | 'a' | 'b' | 'c'
   final String label;
   final String description;
   const ShaderStyle(this.id, this.label, this.description);
@@ -21,10 +22,10 @@ class ShaderPresets {
 
   // ── Styles (the visible picker) ─────────────────────────────────────────────
   static const List<ShaderStyle> styles = [
-    ShaderStyle('off', 'Off', 'No enhancement'),
-    ShaderStyle('a', 'Sharpen', 'Restore detail — best for clean sources'),
-    ShaderStyle('b', 'De-blur', 'Softer restore — for blurry / soft sources'),
-    ShaderStyle('c', 'Denoise', 'Clean up grain — for compressed sources'),
+    ShaderStyle(EntityId('off'), 'Off', 'No enhancement'),
+    ShaderStyle(EntityId('a'), 'Sharpen', 'Restore detail — best for clean sources'),
+    ShaderStyle(EntityId('b'), 'De-blur', 'Softer restore — for blurry / soft sources'),
+    ShaderStyle(EntityId('c'), 'Denoise', 'Clean up grain — for compressed sources'),
   ];
 
   // ── GPU tiers ────────────────────────────────────────────────────────────────
@@ -153,7 +154,7 @@ class ShaderPresets {
     }
   }
 
-  static ShaderStyle styleById(String id) =>
+  static ShaderStyle styleById(EntityId id) =>
       styles.firstWhere((s) => s.id == id, orElse: () => styles.first);
 
   /// The mpv `glsl-shaders` value (colon-joined absolute paths) for [tier] /

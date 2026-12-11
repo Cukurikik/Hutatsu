@@ -13,6 +13,7 @@ import 'package:hutatsu/core/provider/provider_downloader.dart';
 import 'package:hutatsu/core/provider/provider_manager.dart';
 import 'package:hutatsu/core/provider/provider_registry.dart';
 import 'package:hutatsu/core/ui/source_switcher.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 // ---------------------------------------------------------------------------
 // Stubs (same shape as test/aniyomi/source_switcher_aniyomi_test.dart)
@@ -20,31 +21,31 @@ import 'package:hutatsu/core/ui/source_switcher.dart';
 
 class _FakeManager implements ProviderRuntimeLoader {
   @override
-  JsProvider? get(String id) => null;
+  JsProvider? get(EntityId id) => null;
 
   @override
   Future<void> load({
-    required String sourceId,
+    required SourceId sourceId,
     required String jsSource,
-    String originRepoUrl = '',
+    RepoUrl originRepoUrl = const RepoUrl(''),
     String displayName = '',
   }) async {}
 
   @override
-  void setSettings(String sourceId, Map<String, dynamic> settings) {}
+  void setSettings(SourceId sourceId, Map<String, dynamic> settings) {}
 
   @override
-  void remove(String id) {}
+  void remove(EntityId id) {}
 }
 
 class _FakeFetcher implements ProviderJsFetcher {
   @override
   Future<CachedProvider> fetch({
     required String name,
-    required String url,
+    required WebUrl url,
     bool force = false,
   }) async =>
-      CachedProvider(name: name, jsCode: '', url: url, fetchedAt: DateTime.now());
+      CachedProvider(name: name, jsCode: '', url: WebUrl(url), fetchedAt: DateTime.now());
 
   @override
   Future<void> remove(String name) async {}
@@ -105,10 +106,10 @@ void main() {
       aniMgr.register(
         AniyomiProvider(
           info: AniyomiSourceInfo(
-            id: 42,
+            id: EntityNumericId(42),
             name: 'HiAnime',
             lang: 'en',
-            baseUrl: 'https://example.com',
+            baseUrl: BaseUrl('https://example.com'),
             pkg: 'eu.kanade.hianime',
             nsfw: false,
           ),
@@ -126,11 +127,11 @@ void main() {
     });
 
     test('Aniyomi sources are always ProviderType.anime', () {
-      expect(sourceTypeOf('ani:42'), ProviderType.anime);
+      expect(sourceTypeOf(EntityId('ani:42')), ProviderType.anime);
     });
 
     test('an id with no cached manifest defaults to anime (matches categorizedSources)', () {
-      expect(sourceTypeOf('js:nowhere'), ProviderType.anime);
+      expect(sourceTypeOf(EntityId('js:nowhere')), ProviderType.anime);
     });
 
     test('anime mode: filtered buckets are byte-identical to categorizedSources()', () {
@@ -156,17 +157,17 @@ void main() {
         // regression, since ProviderRegistry keys entries by repoUrl+sourceId
         // and explicitly supports the same sourceId installed twice.
         final buckets = (
-          anime: <({String id, String label, String? repo, String? icon})>[
-            (id: 'js:dup', label: 'Dup', repo: 'repoA', icon: null),
-            (id: 'js:dup', label: 'Dup', repo: 'repoB', icon: null),
-            (id: 'js:solo', label: 'Solo', repo: null, icon: null),
+          anime: <({EntityId id, String label, String? repo, String? icon})>[
+            (id: EntityId('js:dup'), label: 'Dup', repo: 'repoA', icon: null),
+            (id: EntityId('js:dup'), label: 'Dup', repo: 'repoB', icon: null),
+            (id: EntityId('js:solo'), label: 'Solo', repo: null, icon: null),
           ],
-          movies: const <({String id, String label, String? repo, String? icon})>[],
-          nsfw: const <({String id, String label, String? repo, String? icon})>[],
-          manga: const <({String id, String label, String? repo, String? icon})>[],
-          novel: const <({String id, String label, String? repo, String? icon})>[],
+          movies: const <({EntityId id, String label, String? repo, String? icon})>[],
+          nsfw: const <({EntityId id, String label, String? repo, String? icon})>[],
+          manga: const <({EntityId id, String label, String? repo, String? icon})>[],
+          novel: const <({EntityId id, String label, String? repo, String? icon})>[],
         );
-        final filtered = filterBucketsForMode(buckets, ContentMode.anime);
+        final filtered = filterBucketsForMode((anime: (buckets.anime).map((e) => (id: EntityId(e.id), label: e.label, repo: e.repo, icon: e.icon)).toList(), movies: (buckets.movies).map((e) => (id: EntityId(e.id), label: e.label, repo: e.repo, icon: e.icon)).toList(), nsfw: (buckets.nsfw).map((e) => (id: EntityId(e.id), label: e.label, repo: e.repo, icon: e.icon)).toList(), manga: (buckets.manga).map((e) => (id: EntityId(e.id), label: e.label, repo: e.repo, icon: e.icon)).toList(), novel: (buckets.novel).map((e) => (id: EntityId(e.id), label: e.label, repo: e.repo, icon: e.icon)).toList()), ContentMode.anime);
         expect(filtered.anime, buckets.anime); // byte-identical: all 3 survive, in order
         expect(
           filtered.anime.map((r) => r.repo).toList(),

@@ -5,6 +5,7 @@ import '../../../core/models/media_item.dart';
 import '../../../core/models/provider_info.dart';
 import '../../../core/mangayomi/mangayomi_source_id.dart';
 import '../../../core/playback/source_health_store.dart' show SourceOutcome;
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 enum SearchStatus { idle, loading, success, error }
 
@@ -144,7 +145,7 @@ class SourceResultGroup extends Equatable {
   });
 
   final String? addonName;
-  final String sourceId;
+  final SourceId sourceId;
   final String sourceName;
   final List<MediaItem> items;
 
@@ -193,7 +194,7 @@ enum SearchEcosystem {
 /// Maps a [sourceId] to its ecosystem from the id prefix: `ani:` → Aniyomi,
 /// `cs:` → CloudStream, anything else → Hutatsu (the app's own JS providers).
 /// Never returns [SearchEcosystem.all] — that's the "no filter" tab.
-SearchEcosystem ecosystemOf(String sourceId) {
+SearchEcosystem ecosystemOf(SourceId sourceId) {
   if (sourceId.startsWith('ani:')) return SearchEcosystem.aniyomi;
   if (sourceId.startsWith('cs:')) return SearchEcosystem.cloudstream;
   // Manga and novel extensions carry their own prefixes and belong to their own
@@ -213,7 +214,7 @@ SearchEcosystem ecosystemOf(String sourceId) {
 /// CloudStream, then Aniyomi) is included only when at least one installed
 /// source belongs to it — so e.g. the Aniyomi tab never appears until an
 /// Aniyomi source is installed.
-List<SearchEcosystem> ecosystemTabsFor(Iterable<String> sourceIds) {
+List<SearchEcosystem> ecosystemTabsFor(Iterable<SourceId> sourceIds) {
   final present = {for (final id in sourceIds) ecosystemOf(id)};
   return [
     SearchEcosystem.all,
@@ -338,7 +339,7 @@ class SearchState extends Equatable {
 
   /// Source the [filteredBrowse] results came from; '' when inactive. Kept so
   /// the idle view can name the source and offer to clear it.
-  final String filteredBrowseSourceId;
+  final SourceId filteredBrowseSourceId;
 
   /// Last page fetched for [filteredBrowse]; paging appends from here.
   final int filteredBrowsePage;
@@ -360,7 +361,7 @@ class SearchState extends Equatable {
   /// Source picked on the search page for a pinned (Home Source Catalogue)
   /// search, replacing the pinned one for this search page only; null keeps
   /// the pinned source. See [SearchBloc.pinnedSourceId].
-  final String? switchedSourceId;
+  final SourceId? switchedSourceId;
 
   /// Whether a filters-only browse is currently showing.
   bool get hasFilteredBrowse => filteredBrowse.isNotEmpty;
@@ -390,7 +391,7 @@ class SearchState extends Equatable {
     this.failedSources = const {},
     this.queriedSources = const {},
     this.filteredBrowse = const [],
-    this.filteredBrowseSourceId = '',
+    this.filteredBrowseSourceId = const SourceId(''),
     this.filteredBrowsePage = 1,
     this.filteredBrowseLoadingMore = false,
     this.filteredBrowseLoading = false,
@@ -432,7 +433,7 @@ class SearchState extends Equatable {
   /// True when [sourceId]'s ecosystem matches the active tab. The default "All"
   /// tab matches every ecosystem, so nothing is filtered — keeping the All view
   /// byte-for-byte identical to the pre-tabs behaviour.
-  bool _inEcosystem(String sourceId) =>
+  bool _inEcosystem(SourceId sourceId) =>
       ecosystem == SearchEcosystem.all || ecosystemOf(sourceId) == ecosystem;
 
   /// Total results across every source in the active ecosystem, honouring all
@@ -726,7 +727,7 @@ class SearchState extends Equatable {
   /// practice). Used by the bloc's cross-source search fan-out and filtered
   /// browse, which forward whatever selection is stored without caring which
   /// ecosystem it came from.
-  String? filterSelectionFor(String sourceId) => sourceId.startsWith('mihon:')
+  String? filterSelectionFor(SourceId sourceId) => sourceId.startsWith('mihon:')
       ? mihonFiltersBySource[sourceId]
       : aniFiltersBySource[sourceId];
 
@@ -753,12 +754,12 @@ class SearchState extends Equatable {
     Map<String, SourceOutcome>? failedSources,
     Set<String>? queriedSources,
     List<MediaItem>? filteredBrowse,
-    String? filteredBrowseSourceId,
+    SourceId? filteredBrowseSourceId,
     int? filteredBrowsePage,
     bool? filteredBrowseLoadingMore,
     bool? filteredBrowseLoading,
     bool? filteredBrowseAtEnd,
-    String? switchedSourceId,
+    SourceId? switchedSourceId,
   }) => SearchState(
     status: status ?? this.status,
     query: query ?? this.query,

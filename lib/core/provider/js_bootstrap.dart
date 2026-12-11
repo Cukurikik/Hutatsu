@@ -1,3 +1,4 @@
+import 'package:hutatsu/core/types/id_url_types.dart';
 /// Shared JS bootstrap loaded once into a single QuickJS runtime that hosts
 /// every provider as `__providers[sourceId]` and every extractor as
 /// `__extractors[host]`. flutter_js binds each message channel to one
@@ -283,7 +284,7 @@ globalThis.unpackJs = function(source) {
 
 /// Wraps a provider's JS so it lives in its own namespace with a local
 /// `fetch`/`console`/`extractVideo` carrying its sourceId.
-String wrapProviderSource(String sourceId, String providerJs) {
+String wrapProviderSource(SourceId sourceId, String providerJs) {
   final src = sourceId.replaceAll("'", r"\'");
   return '''
 (function(){
@@ -322,7 +323,7 @@ String wrapProviderSource(String sourceId, String providerJs) {
 
 /// Wraps an extractor's JS and registers it under every host in its
 /// getInfo().hosts list as `__extractors[host]`.
-String wrapExtractorSource(String extractorId, String extractorJs) {
+String wrapExtractorSource(ExtractorId extractorId, String extractorJs) {
   final src = extractorId.replaceAll("'", r"\'");
   return '''
 (function(){

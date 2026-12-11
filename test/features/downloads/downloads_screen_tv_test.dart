@@ -8,6 +8,7 @@ import 'package:hutatsu/core/models/video_source.dart';
 import 'package:hutatsu/core/tv/tv_focusable.dart';
 import 'package:hutatsu/features/downloads/downloads_screen.dart' show DownloadTile;
 import 'package:hutatsu/features/downloads/downloads_screen_tv.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 // ── Minimal fakes ─────────────────────────────────────────────────────────────
 
@@ -30,16 +31,16 @@ class _FakeDownloadManager extends ChangeNotifier implements DownloadManager {
       _byShow.values.expand((l) => l).toList();
 
   @override
-  DownloadRecord? recordFor(String sourceId, String showId, String episodeId) =>
+  DownloadRecord? recordFor(SourceId sourceId, ShowId showId, EpisodeId episodeId) =>
       null;
 
   @override
   Future<DownloadRecord?> finishedForEpisode({
-    required String sourceId,
-    required String showId,
-    required String episodeId,
-    String? episodeUrl,
-    int? malId,
+    required SourceId sourceId,
+    required ShowId showId,
+    required EpisodeId episodeId,
+    EpisodeUrl? episodeUrl,
+    MalId? malId,
     double? episodeNumber,
   }) async =>
       null;
@@ -49,33 +50,33 @@ class _FakeDownloadManager extends ChangeNotifier implements DownloadManager {
 
   @override
   Future<void> enqueueEpisodes({
-    required String sourceId,
-    required String showId,
+    required SourceId sourceId,
+    required ShowId showId,
     required String showTitle,
-    String? cover,
+    ImageUrl? cover,
     Map<String, String>? coverHeaders,
-    required String showUrl,
+    required ShowUrl showUrl,
     required String category,
     required String quality,
     required List<Episode> episodes,
     required int nowMs,
-    int? malId,
+    MalId? malId,
   }) async {}
 
   @override
   Future<void> enqueueSource({
-    required String sourceId,
-    required String showId,
+    required SourceId sourceId,
+    required ShowId showId,
     required String showTitle,
-    String? cover,
+    ImageUrl? cover,
     Map<String, String>? coverHeaders,
-    required String showUrl,
+    required ShowUrl showUrl,
     required String category,
     required Episode episode,
     required VideoSource source,
     required String qualityLabel,
     required int nowMs,
-    int? malId,
+    MalId? malId,
     List<VideoSource> fallbacks = const [],
   }) async {}
 
@@ -111,13 +112,13 @@ class _RecordingManager extends ChangeNotifier implements DownloadManager {
 }
 
 DownloadRecord _rec(DownloadStatus status) => DownloadRecord(
-      id: 'id1',
-      sourceId: 'src',
-      showId: 'aot',
+      id: EntityId('id1'),
+      sourceId: SourceId('src'),
+      showId: ShowId('aot'),
       showTitle: 'Attack on Titan',
-      showUrl: 'u',
-      episodeId: 'ep1',
-      episodeUrl: 'eu',
+      showUrl: ShowUrl('u'),
+      episodeId: EpisodeId('ep1'),
+      episodeUrl: EpisodeUrl('eu'),
       episodeTitle: 'Ep 1',
       category: 'sub',
       quality: '1080p',
@@ -128,19 +129,19 @@ DownloadRecord _rec(DownloadStatus status) => DownloadRecord(
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
 DownloadRecord _doneRecord({
-  required String showId,
+  required ShowId showId,
   required String showTitle,
-  required String episodeId,
+  required EpisodeId episodeId,
   double? episodeNumber,
   String episodeTitle = '',
 }) => DownloadRecord(
-  id: '${showId}_$episodeId',
-  sourceId: 'test',
-  showId: showId,
+  id: EntityId('${showId}_$episodeId'),
+  sourceId: SourceId('test'),
+  showId: ShowId(showId),
   showTitle: showTitle,
-  showUrl: '/show/$showId',
-  episodeId: episodeId,
-  episodeUrl: '/ep/$episodeId',
+  showUrl: ShowUrl('/show/$showId'),
+  episodeId: EpisodeId(episodeId),
+  episodeUrl: EpisodeUrl('/ep/$episodeId'),
   episodeNumber: episodeNumber,
   episodeTitle: episodeTitle,
   category: 'sub',
@@ -151,17 +152,17 @@ DownloadRecord _doneRecord({
 );
 
 DownloadRecord _downloadingRecord({
-  required String showId,
+  required ShowId showId,
   required String showTitle,
-  required String episodeId,
+  required EpisodeId episodeId,
 }) => DownloadRecord(
-  id: '${showId}_$episodeId',
-  sourceId: 'test',
-  showId: showId,
+  id: EntityId('${showId}_$episodeId'),
+  sourceId: SourceId('test'),
+  showId: ShowId(showId),
   showTitle: showTitle,
-  showUrl: '/show/$showId',
-  episodeId: episodeId,
-  episodeUrl: '/ep/$episodeId',
+  showUrl: ShowUrl('/show/$showId'),
+  episodeId: EpisodeId(episodeId),
+  episodeUrl: EpisodeUrl('/ep/$episodeId'),
   episodeNumber: 1,
   episodeTitle: '',
   category: 'sub',
@@ -178,16 +179,16 @@ void main() {
     'DownloadsScreenTv renders episode tiles and first tile has autofocus',
     (tester) async {
       final rec1 = _doneRecord(
-        showId: 'aot',
+        showId: ShowId('aot'),
         showTitle: 'Attack on Titan',
-        episodeId: 'ep1',
+        episodeId: EpisodeId('ep1'),
         episodeNumber: 1,
         episodeTitle: 'To You, 2000 Years Later',
       );
       final rec2 = _doneRecord(
-        showId: 'aot',
+        showId: ShowId('aot'),
         showTitle: 'Attack on Titan',
-        episodeId: 'ep2',
+        episodeId: EpisodeId('ep2'),
         episodeNumber: 2,
         episodeTitle: 'That Day',
       );
@@ -254,15 +255,15 @@ void main() {
     'DownloadsScreenTv in-progress tile has onTap no-op (not autofocus beyond first)',
     (tester) async {
       final done = _doneRecord(
-        showId: 'ds',
+        showId: ShowId('ds'),
         showTitle: 'Demon Slayer',
-        episodeId: 'ep1',
+        episodeId: EpisodeId('ep1'),
         episodeNumber: 1,
       );
       final inProgress = _downloadingRecord(
-        showId: 'ds',
+        showId: ShowId('ds'),
         showTitle: 'Demon Slayer',
-        episodeId: 'ep2',
+        episodeId: EpisodeId('ep2'),
       );
       final manager = _FakeDownloadManager({
         'ds': [done, inProgress],

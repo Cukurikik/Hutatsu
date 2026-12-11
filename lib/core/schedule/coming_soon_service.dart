@@ -4,6 +4,7 @@ import '../metadata/tmdb.dart';
 import '../error/network_failure.dart';
 import 'schedule_models.dart';
 import '../zmode/simkl_catalogue.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Maps a TMDB results array to entries; drops title-less or poster-and-date-less rows.
 List<ComingSoonEntry> parseTmdbResults(List<dynamic> results,
@@ -30,12 +31,12 @@ List<ComingSoonEntry> parseTmdbResults(List<dynamic> results,
         : null;
     final overview = raw['overview'] as String?;
     out.add(ComingSoonEntry(
-      tmdbId: id,
+      tmdbId: TmdbId(id),
       isTv: isTv,
       title: title,
-      posterUrl: poster,
+      posterUrl: ImageUrl.fromNullable(poster),
       releaseDate: date,
-      backdropUrl: backdrop,
+      backdropUrl: ImageUrl.fromNullable(backdrop),
       synopsis: (overview != null && overview.trim().isNotEmpty)
           ? overview.trim()
           : null,
@@ -70,7 +71,7 @@ List<ComingSoonEntry> parseSimklCalendar(List<dynamic> rows,
     // things about to air — exactly what people open. Costs nothing to keep,
     // saves a lookup when one of them is tapped.
     SimklCatalogue.rememberSimklId(
-      tmdbId,
+      TmdbId(tmdbId),
       ids is Map ? (ids['simkl_id'] ?? ids['simkl']) : null,
     );
 
@@ -94,12 +95,12 @@ List<ComingSoonEntry> parseSimklCalendar(List<dynamic> rows,
 
     final poster = (raw['poster'] as String?)?.trim();
     out.add(ComingSoonEntry(
-      tmdbId: tmdbId,
+      tmdbId: TmdbId(tmdbId),
       isTv: isTv,
       title: title,
-      posterUrl: (poster == null || poster.isEmpty)
+      posterUrl: ImageUrl.fromNullable((poster == null || poster.isEmpty)
           ? null
-          : 'https://simkl.in/posters/${poster}_m.jpg',
+          : 'https://simkl.in/posters/${poster}_m.jpg'),
       releaseDate: date,
       episodeLabel: epLabel,
       rank: raw['rank'] is int && raw['rank'] != 0 ? raw['rank'] as int : null,

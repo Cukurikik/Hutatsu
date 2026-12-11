@@ -5,17 +5,18 @@ import 'package:hutatsu/core/models/media_item.dart';
 import 'package:hutatsu/core/models/provider_info.dart';
 import 'package:hutatsu/core/tv/tv_focusable.dart';
 import 'package:hutatsu/features/home/home_screen_tv.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 void main() {
   const section = HomeSection(
     title: 'Trending Now',
     items: [
       MediaItem(
-        id: '1',
+        id: EntityId('1'),
         title: 'Frieren',
-        url: 'u1',
+        url: WebUrl('u1'),
         type: ProviderType.anime,
-        sourceId: 's',
+        sourceId: SourceId('s'),
       ),
     ],
   );

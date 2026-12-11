@@ -9,6 +9,7 @@ import '../models/provider_info.dart';
 import '../stremio/stremio_ref.dart';
 import '../zmode/zmode_ids.dart';
 import 'tmdb.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Best-effort TMDB "title logo" (the stylized title-art PNG) and backdrop
 /// ("banner") for a hero item — the logo lets the banner show stylized title
@@ -98,11 +99,11 @@ class TitleLogoService {
       if (StremioRef.isRef(item.url)) {
         try {
           final ref = StremioRef.parse(item.url);
-          id = stremioMediaId(
+          id = EntityId(stremioMediaId(
             type: ref.type,
             itemId: ref.itemId,
             installationId: ref.installationId,
-          );
+          ));
         } on FormatException {
           // Retain the item's existing identity if its reference is malformed.
         }
@@ -166,7 +167,7 @@ class TitleLogoService {
   }
 
   /// Only a failed addon image may trigger the TMDB fallback.
-  Future<String?> fallbackFor(MediaItem item, String failedUrl) async {
+  Future<String?> fallbackFor(MediaItem item, WebUrl failedUrl) async {
     if (item.sourceId != stremioSourceId) return null;
     final key = 'stremio-title:${item.id}';
     final addonLogo =
@@ -179,14 +180,14 @@ class TitleLogoService {
     return fallback == failedUrl ? null : fallback;
   }
 
-  static String? _imageUrl(String? value) {
+  static ImageUrl? _imageUrl(String? value) {
     final text = value?.trim();
     final uri = text == null ? null : Uri.tryParse(text);
-    return uri != null &&
+    return ImageUrl.fromNullable(uri != null &&
             uri.host.isNotEmpty &&
             (uri.scheme == 'https' || uri.scheme == 'http')
         ? text
-        : null;
+        : null);
   }
 
   /// Whether [item]'s TMDB id is a series id.
@@ -280,7 +281,7 @@ class TitleLogoService {
   }
 
   Future<_TmdbImages> _fetchImages(MediaItem item) async {
-    int? id = item.tmdbId;
+    EntityNumericId? id = EntityNumericId.fromNullable(item.tmdbId);
     var isTv = _isTv(item);
     if (id == null) {
       final q = (item.englishTitle ?? item.title).trim();
@@ -303,7 +304,7 @@ class TitleLogoService {
         if (r is! Map) continue;
         final mt = r['media_type'];
         if (mt == 'tv') {
-          id = (r['id'] as num?)?.toInt();
+          id = EntityNumericId.fromNullable((r['id'] as num?)?.toInt());
           isTv = true;
           break;
         }
@@ -313,7 +314,7 @@ class TitleLogoService {
         }
       }
       if (id == null && movie != null) {
-        id = (movie['id'] as num?)?.toInt();
+        id = EntityNumericId.fromNullable((movie['id'] as num?)?.toInt());
         isTv = false;
       }
       if (id == null) return const _TmdbImages();
@@ -327,7 +328,7 @@ class TitleLogoService {
     final data = imgs.data is Map ? imgs.data as Map : const {};
 
     final logos = data['logos'];
-    String? logo;
+    ImageUrl? logo;
     if (logos is List) {
       // Prefer an English logo; else the first available.
       Map<dynamic, dynamic>? best;
@@ -340,7 +341,7 @@ class TitleLogoService {
         best ??= l;
       }
       final path = best?['file_path'] as String?;
-      if (path != null && path.isNotEmpty) logo = '${Tmdb.img}/w500$path';
+      if (path != null && path.isNotEmpty) logo = ImageUrl('${Tmdb.img}/w500$path');
     }
 
     // The hero and Detail banner want a plain backdrop: the title is drawn on
@@ -368,12 +369,12 @@ class TitleLogoService {
     final banner =
         lead(data['backdrops'], textless: true) ?? lead(data['posters']);
 
-    return _TmdbImages(logo: logo, banner: banner);
+    return _TmdbImages(logo: logo, banner: ImageUrl.fromNullable(banner));
   }
 }
 
 class _TmdbImages {
   const _TmdbImages({this.logo, this.banner});
-  final String? logo;
-  final String? banner;
+  final ImageUrl? logo;
+  final ImageUrl? banner;
 }

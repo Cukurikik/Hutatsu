@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/aniyomi/aniyomi_extension_service.dart';
 import 'package:hutatsu/core/aniyomi/aniyomi_repo.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -18,7 +19,7 @@ void main() {
         "apk":"hianime-v1.4.5.apk","lang":"en","code":14,"version":"1.4.5","nsfw":0,
         "sources":[{"id":123,"lang":"en","name":"HiAnime","baseUrl":"https://hianime.to"}]}]''';
       final entries =
-          AniyomiRepo.parseIndex(json, repoBaseUrl: 'https://x.dev/repo');
+          AniyomiRepo.parseIndex(json, repoBaseUrl: RepoUrl('https://x.dev/repo'));
       expect(entries, hasLength(1));
       expect(entries.first.sources.first.id, 123);
       expect(
@@ -30,7 +31,7 @@ void main() {
       const json =
           '[{"name":"A","pkg":"p","apk":"a.apk","lang":"en","code":1,"version":"1.0","nsfw":1,"sources":[]}]';
       final entries =
-          AniyomiRepo.parseIndex(json, repoBaseUrl: 'https://x.dev/repo');
+          AniyomiRepo.parseIndex(json, repoBaseUrl: RepoUrl('https://x.dev/repo'));
       expect(entries, hasLength(1));
       expect(entries.first.nsfw, true);
     });
@@ -39,7 +40,7 @@ void main() {
       const json =
           '[{"name":"B","pkg":"q","apk":"b.apk","lang":"en","code":2,"version":"1.0","nsfw":0,"sources":[]}]';
       final entries =
-          AniyomiRepo.parseIndex(json, repoBaseUrl: 'https://x.dev/repo');
+          AniyomiRepo.parseIndex(json, repoBaseUrl: RepoUrl('https://x.dev/repo'));
       expect(entries.first.nsfw, false);
     });
 
@@ -51,19 +52,19 @@ void main() {
         {"name":"Good","pkg":"com.good","apk":"good.apk","lang":"en","code":5,"version":"1.0","nsfw":0,"sources":[]}
       ]''';
       expect(
-        () => AniyomiRepo.parseIndex(json, repoBaseUrl: 'https://x.dev/repo'),
+        () => AniyomiRepo.parseIndex(json, repoBaseUrl: RepoUrl('https://x.dev/repo')),
         returnsNormally,
       );
     });
 
     test('totally malformed JSON returns empty list without throwing', () {
       final entries =
-          AniyomiRepo.parseIndex('not json at all', repoBaseUrl: 'https://x.dev/repo');
+          AniyomiRepo.parseIndex('not json at all', repoBaseUrl: RepoUrl('https://x.dev/repo'));
       expect(entries, isEmpty);
     });
 
     test('empty JSON array returns empty list', () {
-      final entries = AniyomiRepo.parseIndex('[]', repoBaseUrl: 'https://x.dev/repo');
+      final entries = AniyomiRepo.parseIndex('[]', repoBaseUrl: RepoUrl('https://x.dev/repo'));
       expect(entries, isEmpty);
     });
   });

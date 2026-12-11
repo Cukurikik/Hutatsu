@@ -6,14 +6,15 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/models/media_item.dart';
 import 'package:hutatsu/core/models/provider_info.dart';
 import 'package:hutatsu/core/zmode/zmode_ids.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
-MediaItem _item({String? savedFrom, String sourceId = ZmodeIds.sourceId}) =>
+MediaItem _item({String? savedFrom, SourceId sourceId = ZmodeIds.sourceId}) =>
     MediaItem(
-      id: 'mal:1735',
+      id: EntityId('mal:1735'),
       title: 'Naruto',
-      url: 'zm://anime/mal:1735',
+      url: WebUrl('zm://anime/mal:1735'),
       type: ProviderType.anime,
-      sourceId: sourceId,
+      sourceId: SourceId(sourceId),
       savedFrom: savedFrom,
     );
 
@@ -44,7 +45,7 @@ void main() {
 
   test('a source title carries its source, not a catalogue', () {
     // Nothing to stamp: sourceId already names where it came from.
-    final src = _item(sourceId: 'ani:1');
+    final src = _item(sourceId: SourceId('ani:1'));
     expect(src.savedFrom, isNull);
     expect(src.sourceId, 'ani:1');
   });

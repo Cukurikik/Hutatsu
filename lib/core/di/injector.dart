@@ -160,14 +160,15 @@ import '../cast/cast_controller.dart';
 import '../cast/cast_proxy.dart';
 import '../supabase/supabase_service.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 final GetIt sl = GetIt.instance;
 
 /// Local sync ownership follows the visible account even while its session
 /// needs reconnecting. An unfinished auth restore may still use the session.
-String? localSyncUserId(AuthState state, String? sessionUserId) {
+UserId? localSyncUserId(AuthState state, UserId? sessionUserId) {
   if (state.status == AuthStatus.unknown) return sessionUserId;
-  return state.isLoggedIn ? state.user!.id : null;
+  return UserId.fromNullable(state.isLoggedIn ? state.user!.id : null);
 }
 
 /// TV-only deferred boot work. Must not run during [initDependencies] on
@@ -384,10 +385,10 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
     () => TvPairingService(sl<SupabaseService>()),
   );
   // Resolved lazily so cached signed-in accounts can keep local offline writes.
-  String? currentUserId() => sl.isRegistered<AuthCubit>()
+  UserId? currentUserId() => sl.isRegistered<AuthCubit>()
       ? localSyncUserId(
           sl<AuthCubit>().state,
-          sl<SupabaseService>().currentUserId(),
+          UserId.fromNullable(sl<SupabaseService>().currentUserId()),
         )
       : sl<SupabaseService>().currentUserId();
 
@@ -447,7 +448,7 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
       isolateGuestData: () => sl<ViewerProfileStore>().isolateGuestData(),
     ),
   );
-  String currentProfileId() => sl<ViewerProfileStore>().dataProfileId;
+  ProfileId currentProfileId() => sl<ViewerProfileStore>().dataProfileId;
 
   // Which profile has which source on. The files stay shared; this is only
   // the per-profile list (see ProfileSources).
@@ -892,12 +893,12 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
             // an exception never leaves the runtime. HomeCubit reads the latch
             // when a load comes back empty and offers the solver.
             if (res['cloudflare'] == true) {
-              NovelCloudflare.needsSolve(res['url'] as String? ?? url);
+              NovelCloudflare.needsSolve(WebUrl(res['url'] as String? ?? url));
             }
             return LnReaderHttpResponse(
               status: (res['status'] as num?)?.toInt() ?? 0,
               body: res['body'] as String? ?? '',
-              url: res['url'] as String? ?? url,
+              url: WebUrl(res['url'] as String? ?? url),
               headers: res['headers'] is Map
                   ? (res['headers'] as Map).map(
                       (k, v) => MapEntry(k.toString(), v.toString()),
@@ -926,7 +927,7 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
       return LnReaderHttpResponse(
         status: res.statusCode ?? 0,
         body: res.data ?? '',
-        url: res.realUri.toString(),
+        url: WebUrl(res.realUri.toString()),
         // Dio hands back a list per header (a name may repeat); join them the
         // way HTTP does rather than keeping only the first.
         headers: res.headers.map.map((k, v) => MapEntry(k, v.join(', '))),
@@ -1001,7 +1002,7 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
     'extractors/example_embed.js',
   );
   await manager.loadExtractor(
-    extractorId: 'example_embed',
+    extractorId: ExtractorId('example_embed'),
     jsSource: extractorJs,
   );
 
@@ -1009,7 +1010,7 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
   // own hosts in __extractors and is reached via extractVideo().
   for (final ex in ['okru', 'mp4upload', 'streamlare', 'doodstream']) {
     final js = await rootBundle.loadString('extractors/$ex.js');
-    await manager.loadExtractor(extractorId: ex, jsSource: js);
+    await manager.loadExtractor(extractorId: ExtractorId(ex), jsSource: js);
   }
 
   // The app ships with NO built-in providers — every source comes from a repo
@@ -1022,7 +1023,7 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
   // off the composite key → sourceId.
   for (final entry in settings.getAll().entries) {
     final sourceId = ProviderRegistry.sourceIdOf(entry.key);
-    manager.setSettings(sourceId, entry.value);
+    manager.setSettings(SourceId(sourceId), entry.value);
   }
 
   // Guarded Aniyomi boot step — reload any previously installed extensions.
@@ -1062,7 +1063,7 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
             ? sl<PlaybackPrefs>().showNsfwAniyomi
             : false;
         final changed = sl<ActiveSourceCubit>().reapplySaved((id) {
-          final p = aniyomiManager.get(id);
+          final p = aniyomiManager.get(SourceId(id));
           if (p == null) return false;
           if (p is AniyomiProvider && p.info.nsfw && !showNsfw) return false;
           return true;
@@ -1131,7 +1132,7 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
             // fetchIndex records the icons on its way past; the entries
             // themselves are of no use here.
             try {
-              await MihonRepo.fetchIndex(url);
+              await MihonRepo.fetchIndex(RepoUrl(url));
             } catch (_) {
               /* an icon is never worth a boot failure */
             }
@@ -1147,7 +1148,7 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
             ? sl<PlaybackPrefs>().nsfwSources
             : false;
         final changed = sl<ActiveSourceCubit>().reapplySaved((id) {
-          final p = mihonManager.get(id);
+          final p = mihonManager.get(SourceId(id));
           if (p == null) return false;
           if (p.info.nsfw && !showNsfw) return false;
           return true;
@@ -1386,7 +1387,7 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
       // source — so this composes cleanly with the Aniyomi step above.
       if (sl.isRegistered<ActiveSourceCubit>()) {
         final changed = sl<ActiveSourceCubit>().reapplySaved(
-          (id) => csManager.get(id) != null,
+          (id) => csManager.get(SourceId(id)) != null,
         );
         if (changed && sl.isRegistered<HomeCubit>()) {
           sl<HomeCubit>().load(); // reload Home for the restored source

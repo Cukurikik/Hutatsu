@@ -3,6 +3,7 @@ import 'package:hutatsu/core/models/provider_info.dart';
 import 'package:hutatsu/core/models/watch_status.dart';
 import 'package:hutatsu/core/tracker/mal_service.dart';
 import 'package:hutatsu/core/tracker/tracker.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 // Golden strings: the EXACT path text mal_service.dart sent for anime before
 // this file existed — copied verbatim (not retyped) from the pre-refactor
@@ -38,7 +39,7 @@ Map<String, dynamic> _page(List<Map<String, dynamic>> data) => {
 };
 
 Map<String, dynamic> _row({
-  required int id,
+  required EntityNumericId id,
   required String title,
   required String status,
   String? mediaType,
@@ -78,11 +79,11 @@ void main() {
     });
 
     test('malTotalPath', () {
-      expect(malTotalPath(MediaKind.anime, 21), _totalAnimeGolden);
+      expect(malTotalPath(MediaKind.anime, EntityNumericId(21)), _totalAnimeGolden);
     });
 
     test('malEntryPath', () {
-      expect(malEntryPath(MediaKind.anime, 21), _entryAnimeGolden);
+      expect(malEntryPath(MediaKind.anime, EntityNumericId(21)), _entryAnimeGolden);
     });
 
     test('malSearchEntriesPath', () {
@@ -93,7 +94,7 @@ void main() {
     });
 
     test('malListStatusPath', () {
-      expect(malListStatusPath(MediaKind.anime, 21), _listStatusAnimeGolden);
+      expect(malListStatusPath(MediaKind.anime, EntityNumericId(21)), _listStatusAnimeGolden);
     });
 
     test('malUserListPath', () {
@@ -146,12 +147,12 @@ void main() {
     });
 
     test('malTotalPath', () {
-      expect(malTotalPath(MediaKind.manga, 21), 'manga/21?fields=num_chapters');
+      expect(malTotalPath(MediaKind.manga, EntityNumericId(21)), 'manga/21?fields=num_chapters');
     });
 
     test('malEntryPath', () {
       expect(
-        malEntryPath(MediaKind.manga, 21),
+        malEntryPath(MediaKind.manga, EntityNumericId(21)),
         'manga/21?fields=num_chapters,my_list_status',
       );
     });
@@ -164,7 +165,7 @@ void main() {
     });
 
     test('malListStatusPath', () {
-      expect(malListStatusPath(MediaKind.manga, 21), 'manga/21/my_list_status');
+      expect(malListStatusPath(MediaKind.manga, EntityNumericId(21)), 'manga/21/my_list_status');
     });
 
     test('malUserListPath hits /mangalist and asks for media_type', () {
@@ -289,13 +290,13 @@ void main() {
   group('parseMalListPage — anime path (unchanged behaviour)', () {
     final page = _page([
       _row(
-        id: 21,
+        id: EntityNumericId(21),
         title: 'One Piece',
         status: 'watching',
         watched: 1084,
         score: 9,
       ),
-      _row(id: 5114, title: 'Fullmetal Alchemist: Brotherhood',
+      _row(id: EntityNumericId(5114), title: 'Fullmetal Alchemist: Brotherhood',
           status: 'plan_to_watch', watched: 0, score: 0),
     ]);
 
@@ -322,8 +323,8 @@ void main() {
     test('parses the node total; airing is never claimed', () {
       final out = parseMalListPage(
         _page([
-          _row(id: 21, title: 'One Piece', status: 'watching', total: 1122),
-          _row(id: 20, title: 'Naruto', status: 'watching'),
+          _row(id: EntityNumericId(21), title: 'One Piece', status: 'watching', total: 1122),
+          _row(id: EntityNumericId(20), title: 'Naruto', status: 'watching'),
         ]),
         MediaKind.anime,
       );
@@ -353,8 +354,8 @@ void main() {
     test('an unmappable status is skipped, not defaulted', () {
       final out = parseMalListPage(
         _page([
-          _row(id: 1, title: 'Bad', status: 'rewatching', watched: 3),
-          _row(id: 2, title: 'Good', status: 'dropped', watched: 3),
+          _row(id: EntityNumericId(1), title: 'Bad', status: 'rewatching', watched: 3),
+          _row(id: EntityNumericId(2), title: 'Good', status: 'dropped', watched: 3),
         ]),
         MediaKind.anime,
       );
@@ -373,7 +374,7 @@ void main() {
   group('parseMalListPage — manga list splits manga from novel', () {
     final page = _page([
       _row(
-        id: 13,
+        id: EntityNumericId(13),
         title: 'One Piece',
         status: 'reading',
         mediaType: 'manga',
@@ -381,14 +382,14 @@ void main() {
         score: 10,
       ),
       _row(
-        id: 21,
+        id: EntityNumericId(21),
         title: 'Death Note',
         status: 'completed',
         mediaType: 'manga',
         read: 108,
       ),
       _row(
-        id: 9115,
+        id: EntityNumericId(9115),
         title: 'Mushoku Tensei',
         status: 'plan_to_read',
         mediaType: 'light_novel',
@@ -428,7 +429,7 @@ void main() {
       // Proves the read field is kind-aware rather than hardcoded to anime's.
       final wrong = parseMalListPage(
         _page([
-          _row(id: 13, title: 'One Piece', status: 'reading', watched: 1120),
+          _row(id: EntityNumericId(13), title: 'One Piece', status: 'reading', watched: 1120),
         ]),
         MediaKind.manga,
       );

@@ -8,6 +8,7 @@ import 'package:hutatsu/core/models/provider_info.dart';
 import 'package:hutatsu/core/playback/category_store.dart';
 import 'package:hutatsu/features/home/cubit/my_list_cubit.dart';
 import 'package:hutatsu/features/home/library_filter.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 class _CountingCategories extends CategoryStore {
   _CountingCategories(String Function() profile)
@@ -21,17 +22,17 @@ class _CountingCategories extends CategoryStore {
 }
 
 const anime = MediaItem(
-  id: 'a',
+  id: EntityId('a'),
   title: 'Anime',
-  url: '/a',
-  sourceId: 's',
+  url: WebUrl('/a'),
+  sourceId: SourceId('s'),
   type: ProviderType.anime,
 );
 const manga = MediaItem(
-  id: 'm',
+  id: EntityId('m'),
   title: 'Manga',
-  url: '/m',
-  sourceId: 's',
+  url: WebUrl('/m'),
+  sourceId: SourceId('s'),
   type: ProviderType.manga,
 );
 
@@ -64,8 +65,8 @@ void main() {
     () async {
       final a = (await store.create('A'))!;
       final b = (await store.create('B'))!;
-      await store.setMembership(anime, a.id, true);
-      await store.setMembership(anime, b.id, true);
+      await store.setMembership(anime, CategoryId(a.id), true);
+      await store.setMembership(anime, CategoryId(b.id), true);
       final counts = cache.forEntries(entries, ContentMode.anime);
       expect(counts, {a.id: 1, b.id: 1});
       expect(store.reads, 1);
@@ -77,15 +78,15 @@ void main() {
   test('adding and removing membership invalidates counts', () async {
     final cat = (await store.create('A'))!;
     expect(cache.forEntries(entries, ContentMode.anime), isEmpty);
-    await store.setMembership(anime, cat.id, true);
+    await store.setMembership(anime, CategoryId(cat.id), true);
     expect(cache.forEntries(entries, ContentMode.anime), {cat.id: 1});
-    await store.setMembership(anime, cat.id, false);
+    await store.setMembership(anime, CategoryId(cat.id), false);
     expect(cache.forEntries(entries, ContentMode.anime), isEmpty);
   });
 
   test('added and removed list entries invalidate counts', () async {
     final cat = (await store.create('A'))!;
-    await store.setMembership(anime, cat.id, true);
+    await store.setMembership(anime, CategoryId(cat.id), true);
     expect(cache.forEntries(const [], ContentMode.anime), isEmpty);
     expect(cache.forEntries(entries, ContentMode.anime), {cat.id: 1});
     expect(cache.forEntries(const [], ContentMode.anime), isEmpty);
@@ -93,8 +94,8 @@ void main() {
 
   test('content modes have separate cached counts', () async {
     final cat = (await store.create('A'))!;
-    await store.setMembership(anime, cat.id, true);
-    await store.setMembership(manga, cat.id, true);
+    await store.setMembership(anime, CategoryId(cat.id), true);
+    await store.setMembership(manga, CategoryId(cat.id), true);
     expect(cache.forEntries(entries, ContentMode.anime), {cat.id: 1});
     expect(cache.forEntries(entries, ContentMode.manga), {cat.id: 1});
     expect(cache.forEntries(entries, ContentMode.novel), isEmpty);
@@ -105,7 +106,7 @@ void main() {
 
   test('changing profiles never reuses the other profile counts', () async {
     final cat = (await store.create('A'))!;
-    await store.setMembership(anime, cat.id, true);
+    await store.setMembership(anime, CategoryId(cat.id), true);
     expect(cache.forEntries(entries, ContentMode.anime), {cat.id: 1});
     profile = 'second';
     expect(cache.forEntries(entries, ContentMode.anime), isEmpty);
@@ -117,21 +118,21 @@ void main() {
     'global category counts preserve assignments outside the visible list',
     () async {
       final cat = (await store.create('Legacy'))!;
-      expect(cache.total(cat.id), 0);
-      await store.setMembership(manga, cat.id, true);
+      expect(cache.total(CategoryId(cat.id)), 0);
+      await store.setMembership(manga, CategoryId(cat.id), true);
       expect(cache.forEntries(const [], ContentMode.anime), isEmpty);
-      expect(cache.total(cat.id), 1);
+      expect(cache.total(CategoryId(cat.id)), 1);
       profile = 'second';
-      expect(cache.total(cat.id), 0);
+      expect(cache.total(CategoryId(cat.id)), 0);
     },
   );
 
   test('deleting a category removes its cached membership counts', () async {
     final cat = (await store.create('A'))!;
-    await store.setMembership(anime, cat.id, true);
+    await store.setMembership(anime, CategoryId(cat.id), true);
     expect(cache.forEntries(entries, ContentMode.anime), {cat.id: 1});
     await store.delete(cat.id);
     expect(cache.forEntries(entries, ContentMode.anime), isEmpty);
-    expect(cache.total(cat.id), 0);
+    expect(cache.total(CategoryId(cat.id)), 0);
   });
 }

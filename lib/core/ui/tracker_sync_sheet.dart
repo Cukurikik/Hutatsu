@@ -16,6 +16,7 @@ import '../tracker/tracker_binding_store.dart';
 import '../tracker/tracker_hub.dart';
 import '../tv/tv_focusable.dart';
 import 'global_messenger.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Tracker sync sheet. Reads the user's current entry for one title from the
 /// connected trackers, lets them edit status / score / episode progress in one
@@ -34,10 +35,10 @@ Future<int?> showTrackerSyncSheet(
   required String title,
   required bool isAnime,
   bool reading = false,
-  int? malId,
-  int? tmdbId,
+  MalId? malId,
+  TmdbId? tmdbId,
   bool tmdbIsTv = false,
-  String? imdbId,
+  ImdbId? imdbId,
   String? bindingKey,
   Tracker? tracker,
 }) {
@@ -83,10 +84,10 @@ class TrackerSyncSheet extends StatefulWidget {
   /// call site that doesn't pass it (including the TV detail screen) behaves
   /// exactly as before.
   final bool reading;
-  final int? malId;
-  final int? tmdbId;
+  final MalId? malId;
+  final TmdbId? tmdbId;
   final bool tmdbIsTv;
-  final String? imdbId;
+  final ImdbId? imdbId;
 
   /// `sourceId|showUrl` key for persisted match corrections, or null (no
   /// persistence — a picked match still applies for this session).
@@ -207,7 +208,7 @@ class _TrackerSyncSheetState extends State<TrackerSyncSheet> {
             tmdbId: widget.tmdbId,
             tmdbIsTv: widget.tmdbIsTv,
             imdbId: widget.imdbId,
-            pinnedId: _pinnedIds[one.displayName],
+            pinnedId: EntityId.fromNullable(_pinnedIds[one.displayName]),
             kind: _kind,
           )
         : await _loadCombined();
@@ -261,7 +262,7 @@ class _TrackerSyncSheetState extends State<TrackerSyncSheet> {
           tmdbId: widget.tmdbId,
           tmdbIsTv: widget.tmdbIsTv,
           imdbId: widget.imdbId,
-          pinnedId: _pinnedIds[one.displayName],
+          pinnedId: EntityId.fromNullable(_pinnedIds[one.displayName]),
           status: statusChanged ? _status : null,
           score: scoreChanged ? _score.toDouble() : null,
           progress: progressChanged ? _progress : null,
@@ -535,11 +536,11 @@ class _TrackerSyncSheetState extends State<TrackerSyncSheet> {
             // which is exactly malId/title, the same pair every other write
             // here resolves with.
             MediaItem(
-              id: widget.title,
+              id: EntityId(widget.title),
               title: widget.title,
-              url: '',
+              url: WebUrl(''),
               type: widget.reading ? ProviderType.manga : ProviderType.anime,
-              sourceId: '',
+              sourceId: SourceId(''),
               malId: widget.malId,
             ),
             const [],

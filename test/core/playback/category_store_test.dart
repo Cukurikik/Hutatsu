@@ -5,13 +5,14 @@ import 'package:hive/hive.dart';
 import 'package:hutatsu/core/models/media_item.dart';
 import 'package:hutatsu/core/models/provider_info.dart';
 import 'package:hutatsu/core/playback/category_store.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
-MediaItem item(String id) => MediaItem(
-  id: id,
+MediaItem item(EntityId id) => MediaItem(
+  id: EntityId(id),
   title: id,
-  url: '/$id',
+  url: WebUrl('/$id'),
   type: ProviderType.anime,
-  sourceId: 'src',
+  sourceId: SourceId('src'),
 );
 
 void main() {
@@ -73,10 +74,10 @@ void main() {
     test('assignments survive a rename', () async {
       // Assignments are keyed by id, not name — this is why.
       final c = (await store.create('Persoan'))!;
-      await store.setMembership(item('a'), c.id, true);
+      await store.setMembership(item(EntityId('a')), CategoryId(c.id), true);
       expect(await store.rename(c.id, 'Persona'), isTrue);
       expect(store.all().single.name, 'Persona');
-      expect(store.isIn(item('a'), c.id), isTrue);
+      expect(store.isIn(item(EntityId('a')), CategoryId(c.id)), isTrue);
     });
 
     test('refuses a name another category already has', () async {
@@ -91,26 +92,26 @@ void main() {
     test('a title can be in several categories at once', () async {
       final a = (await store.create('Persona'))!;
       final b = (await store.create('Gym'))!;
-      await store.setMembership(item('x'), a.id, true);
-      await store.setMembership(item('x'), b.id, true);
-      expect(store.categoriesOf(item('x')), {a.id, b.id});
+      await store.setMembership(item(EntityId('x')), CategoryId(a.id), true);
+      await store.setMembership(item(EntityId('x')), CategoryId(b.id), true);
+      expect(store.categoriesOf(item(EntityId('x'))), {a.id, b.id});
     });
 
     test('removing from one leaves the other', () async {
       final a = (await store.create('Persona'))!;
       final b = (await store.create('Gym'))!;
-      await store.setMembership(item('x'), a.id, true);
-      await store.setMembership(item('x'), b.id, true);
-      await store.setMembership(item('x'), a.id, false);
-      expect(store.categoriesOf(item('x')), {b.id});
+      await store.setMembership(item(EntityId('x')), CategoryId(a.id), true);
+      await store.setMembership(item(EntityId('x')), CategoryId(b.id), true);
+      await store.setMembership(item(EntityId('x')), CategoryId(a.id), false);
+      expect(store.categoriesOf(item(EntityId('x'))), {b.id});
     });
 
     test('counts only what is actually in the category', () async {
       final a = (await store.create('Persona'))!;
-      expect(store.countIn(a.id), 0); // an empty category honestly reads 0
-      await store.setMembership(item('x'), a.id, true);
-      await store.setMembership(item('y'), a.id, true);
-      expect(store.countIn(a.id), 2);
+      expect(store.countIn(CategoryId(a.id)), 0); // an empty category honestly reads 0
+      await store.setMembership(item(EntityId('x')), CategoryId(a.id), true);
+      await store.setMembership(item(EntityId('y')), CategoryId(a.id), true);
+      expect(store.countIn(CategoryId(a.id)), 2);
     });
   });
 
@@ -118,15 +119,15 @@ void main() {
     test('drops the category and its assignments, nothing else', () async {
       final a = (await store.create('Persona'))!;
       final b = (await store.create('Gym'))!;
-      await store.setMembership(item('x'), a.id, true);
-      await store.setMembership(item('x'), b.id, true);
+      await store.setMembership(item(EntityId('x')), CategoryId(a.id), true);
+      await store.setMembership(item(EntityId('x')), CategoryId(b.id), true);
 
       await store.delete(a.id);
 
       expect(store.all().map((c) => c.id), [b.id]);
       // The title keeps its other category — deleting a category must never
       // take a title out of the list or out of anything else.
-      expect(store.categoriesOf(item('x')), {b.id});
+      expect(store.categoriesOf(item(EntityId('x'))), {b.id});
     });
   });
 
@@ -168,7 +169,7 @@ void main() {
     // while an unrelated store's marker is left alone.
     await Hive.openBox(CategoryStore.syncMetaBox);
     final c = (await store.create('Gym'))!;
-    await store.setMembership(item('a'), c.id, true);
+    await store.setMembership(item(EntityId('a')), CategoryId(c.id), true);
     final before = store.revision.value;
     final meta = Hive.box(CategoryStore.syncMetaBox);
     await meta.put('categories_lastPullMs', 123);
@@ -176,7 +177,7 @@ void main() {
     await meta.put('my_list_last_pull', 789);
     await store.clearLocal();
     expect(store.all(), isEmpty);
-    expect(store.isIn(item('a'), c.id), isFalse);
+    expect(store.isIn(item(EntityId('a')), CategoryId(c.id)), isFalse);
     expect(store.revision.value, before + 1);
     expect(meta.get('categories_lastPullMs'), isNull);
     expect(meta.get('categories_lastPullMs_vps'), isNull);
@@ -195,20 +196,20 @@ class _RecordingCategoryRemote implements CategoryRemote {
   @override
   Future<List<Map<String, dynamic>>> categoriesFor(
     String uid, {
-    String? profileId,
+    ProfileId? profileId,
   }) async => upsertedCategories;
 
   @override
   Future<List<Map<String, dynamic>>> assignmentsFor(
     String uid, {
-    String? profileId,
+    ProfileId? profileId,
   }) async => [];
 
   @override
   Future<void> deleteCategory(
     String uid,
-    String id, {
-    String? profileId,
+    EntityId id, {
+    ProfileId? profileId,
   }) async {}
 
   @override
@@ -217,9 +218,9 @@ class _RecordingCategoryRemote implements CategoryRemote {
   @override
   Future<void> removeAssignment(
     String uid,
-    String sourceId,
-    String itemId,
-    String categoryId, {
-    String? profileId,
+    SourceId sourceId,
+    ItemId itemId,
+    CategoryId categoryId, {
+    ProfileId? profileId,
   }) async {}
 }

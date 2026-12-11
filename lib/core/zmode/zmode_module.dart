@@ -8,6 +8,7 @@ import 'source_order_prefs.dart';
 import 'source_score_store.dart';
 import 'zmode_ids.dart';
 import 'zmode_prefs.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Which installed sources may play a title of [kind]. Prefix rules match
 /// `ContentModeCubit._sourceInMode`: `mihon:` is manga, `lnr:` is novel,
@@ -19,9 +20,9 @@ import 'zmode_prefs.dart';
 /// Falls back to [ordered] when the filter empties it: a language preference
 /// that happens to exclude every installed source would otherwise turn "slow"
 /// into "nothing ever resolves".
-List<({String id, String name})> languageNarrowedCandidates(
-  List<({String id, String name})> ordered,
-  Set<String> allowedIds,
+List<({EntityId id, String name})> languageNarrowedCandidates(
+  List<({EntityId id, String name})> ordered,
+  Set<EntityId> allowedIds,
 ) {
   final narrowed = [
     for (final s in ordered)
@@ -30,7 +31,7 @@ List<({String id, String name})> languageNarrowedCandidates(
   return narrowed.isEmpty ? ordered : narrowed;
 }
 
-List<({String id, String name})> candidatesForKind(
+List<({EntityId id, String name})> candidatesForKind(
   SourceRepository repo,
   ZKind kind,
 ) {
@@ -46,7 +47,7 @@ List<({String id, String name})> candidatesForKind(
   };
   return [
     for (final s in all)
-      if (sourceIdMatchesContentMode(s.id, mode)) s,
+      if (sourceIdMatchesContentMode(SourceId(s.id), mode)) s,
   ];
 }
 
@@ -61,8 +62,8 @@ List<({String id, String name})> candidatesForKind(
 ///
 /// Order within a group is still entirely the user's; only the two groups
 /// swap. One saved list, read differently depending on what is being opened.
-List<({String id, String name})> sweepOrder(
-  List<({String id, String name})> pool,
+List<({EntityId id, String name})> sweepOrder(
+  List<({EntityId id, String name})> pool,
   ZKind kind,
   List<String> savedOrder,
 ) => byKindAffinity(applySourceOrder(pool, savedOrder), kind);
@@ -82,8 +83,8 @@ List<({String id, String name})> sweepOrder(
 ///
 /// Best-effort: [categorizedSources] reads several registries that early boot
 /// and most tests do not have, so any failure just leaves the order untouched.
-List<({String id, String name})> byKindAffinity(
-  List<({String id, String name})> pool,
+List<({EntityId id, String name})> byKindAffinity(
+  List<({EntityId id, String name})> pool,
   ZKind kind,
 ) {
   final Set<String> declared;
@@ -115,7 +116,7 @@ List<({String id, String name})> byKindAffinity(
 /// [registerHutatsuMode]: a test can register fakes into `sl` and call this
 /// (and [sweepList]) exactly as production does, instead of reconstructing
 /// their composition by hand and testing that instead.
-List<({String id, String name})> orderedCandidates(ZKind kind) {
+List<({EntityId id, String name})> orderedCandidates(ZKind kind) {
   final prefs = sl<SourceOrderPrefs>();
   // Switched-off sources are dropped HERE and nowhere else: this is the
   // sweep's list. `candidatesForKind` stays whole, so the per-title picker
@@ -154,7 +155,7 @@ List<({String id, String name})> orderedCandidates(ZKind kind) {
 /// CAPPED at [kAutoResolveCap]. A sweep stops at the first hit, so this costs
 /// nothing when a source has the title; it bounds the MISS, which is the case
 /// that used to walk every installed source one at a time.
-List<({String id, String name})> sweepList(ZKind kind) =>
+List<({EntityId id, String name})> sweepList(ZKind kind) =>
     sweepCandidates(kind).take(sl<SourceOrderPrefs>().cap(kind)).toList();
 
 /// [sweepList] without the cap: every source the sweep is willing to walk, in
@@ -166,7 +167,7 @@ List<({String id, String name})> sweepList(ZKind kind) =>
 /// whose runtime was never loaded — so the screen could put a source in its
 /// sources above the configured cap that the sweep would never attempt, under
 /// a heading claiming they were used automatically. One function, one answer.
-List<({String id, String name})> sweepCandidates(ZKind kind) {
+List<({EntityId id, String name})> sweepCandidates(ZKind kind) {
   final narrowed = languageNarrowedCandidates(orderedCandidates(kind), {
     for (final s in sl<SourceRepository>().loadedSources) s.id,
   });
@@ -190,7 +191,7 @@ List<({String id, String name})> sweepCandidates(ZKind kind) {
 ///
 /// One definition, read by both the sweep and the Source Priority screen, so
 /// the screen cannot show an order the sweep does not walk.
-SourceRecord sourceRecordOf(String id) {
+SourceRecord sourceRecordOf(EntityId id) {
   final health = sl<SourceHealthStore>();
   return (
     plays: sl<SourceScoreStore>().plays(id),

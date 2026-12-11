@@ -19,6 +19,7 @@ import 'package:hutatsu/core/repository/source_repository.dart';
 import 'package:hutatsu/core/state/active_source_cubit.dart';
 import 'package:hutatsu/core/ui/row_skeleton.dart';
 import 'package:hutatsu/features/home/source_catalogue_home_content.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// A source whose catalogue never answers until the test says so.
 class _GatedSourceRepository extends _StubSourceRepository {
@@ -27,7 +28,7 @@ class _GatedSourceRepository extends _StubSourceRepository {
   final Completer<List<HomeSection>> gate;
 
   @override
-  Future<List<HomeSection>> home({String category = 'sub', String? sourceId}) =>
+  Future<List<HomeSection>> home({String category = 'sub', SourceId? sourceId}) =>
       gate.future;
 }
 
@@ -35,12 +36,12 @@ class _StubSourceRepository implements SourceRepository {
   _StubSourceRepository(this.loadedSources);
 
   @override
-  final List<({String id, String name})> loadedSources;
+  final List<({EntityId id, String name})> loadedSources;
 
   bool empty = false;
   Completer<List<HomeSection>>? nextHome;
 
-  final homeCalls = <({String? sourceId, String category})>[];
+  final homeCalls = <({SourceId? sourceId, String category})>[];
 
   @override
   noSuchMethod(Invocation i) => super.noSuchMethod(i);
@@ -48,7 +49,7 @@ class _StubSourceRepository implements SourceRepository {
   @override
   Future<List<HomeSection>> home({
     String category = 'sub',
-    String? sourceId,
+    SourceId? sourceId,
   }) async {
     homeCalls.add((sourceId: sourceId, category: category));
     if (nextHome != null) return nextHome!.future;
@@ -58,11 +59,11 @@ class _StubSourceRepository implements SourceRepository {
         title: '$sourceId catalogue',
         items: [
           MediaItem(
-            id: '$sourceId-title',
+            id: EntityId('$sourceId-title'),
             title: '$sourceId title',
-            url: 'https://example.com/$sourceId-title',
+            url: WebUrl('https://example.com/$sourceId-title'),
             type: ProviderType.anime,
-            sourceId: sourceId ?? '',
+            sourceId: SourceId(sourceId ?? ''),
           ),
         ],
       ),
@@ -70,18 +71,18 @@ class _StubSourceRepository implements SourceRepository {
   }
 
   @override
-  String get sourceId => 'metadata';
+  SourceId get sourceId => SourceId('metadata');
 
   @override
-  String displayName(String id) {
+  String displayName(SourceId id) {
     for (final source in loadedSources) {
-      if (source.id == id) return source.name;
+      if (source.id == EntityId(id)) return source.name;
     }
     return id;
   }
 
   @override
-  bool hasSource(String id) => loadedSources.any((s) => s.id == id);
+  bool hasSource(SourceId id) => loadedSources.any((s) => s.id == EntityId(id));
 }
 
 class _CatalogueRegistry extends Fake implements ProviderRegistry {
@@ -90,8 +91,8 @@ class _CatalogueRegistry extends Fake implements ProviderRegistry {
 
   @override
   List<ProviderRegistryEntry> getAll() => [
-    ProviderRegistryEntry(name: 'source-b', url: '', displayName: 'Source B'),
-    ProviderRegistryEntry(name: 'disabled', url: '', enabled: false),
+    ProviderRegistryEntry(name: 'source-b', url: WebUrl(''), displayName: 'Source B'),
+    ProviderRegistryEntry(name: 'disabled', url: WebUrl(''), enabled: false),
   ];
 }
 
@@ -116,7 +117,7 @@ class _ProgressiveProvider extends StremioProvider {
           Completer<List<HomeSection>> result,
           void Function(List<HomeSection>)? report,
           bool forceRefresh,
-          void Function(String)? failure,
+          void Function(CategoryId)? failure,
         })
       >[];
 
@@ -125,7 +126,7 @@ class _ProgressiveProvider extends StremioProvider {
     String category = 'sub',
     void Function(List<HomeSection>)? onSections,
     bool forceRefresh = false,
-    void Function(String)? onFailure,
+    void Function(CategoryId)? onFailure,
   }) {
     final result = Completer<List<HomeSection>>();
     requests.add((
@@ -162,30 +163,30 @@ class _ProfileContext implements ViewerProfileStore {
   @override
   String ownerKey = 'owner';
   @override
-  String activeId = 'first';
+  EntityId activeId = EntityId('first');
   @override
   final contextRevision = ValueNotifier<int>(0);
   @override
   ViewerProfile get activeProfile =>
-      ViewerProfile(id: activeId, name: activeId);
+      ViewerProfile(id: EntityId(activeId), name: activeId);
   @override
   noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-HomeSection _catalogueRow(String id, {String? title}) => HomeSection(
+HomeSection _catalogueRow(EntityId id, {String? title}) => HomeSection(
   title: title ?? id,
   more: BrowseMore(
-    sourceId: 'stremio',
+    sourceId: SourceId('stremio'),
     kind: 'stremio_catalog',
-    categoryId: id,
+    categoryId: CategoryId(id),
   ),
   items: [
     MediaItem(
-      id: id,
+      id: EntityId(id),
       title: id,
-      url: '/$id',
+      url: WebUrl('/$id'),
       type: ProviderType.movie,
-      sourceId: 'stremio',
+      sourceId: SourceId('stremio'),
     ),
   ],
 );
@@ -208,7 +209,7 @@ void main() {
       sl.registerSingleton<StremioManager>(_NotifyingStremioManager());
       sl.registerSingleton<ViewerProfileStore>(profiles);
       final repository = _StubSourceRepository(const [
-        (id: 'stremio', name: 'Stremio'),
+        (id: EntityId('stremio'), name: 'Stremio'),
       ]);
       await tester.pumpWidget(
         MaterialApp(
@@ -216,7 +217,7 @@ void main() {
             body: SingleChildScrollView(
               child: SourceCatalogueHomeContent(
                 repository: repository,
-                initialSourceId: 'stremio',
+                initialSourceId: SourceId('stremio'),
                 showSourcePicker: false,
                 sectionBuilder: (row) => Text(row.title),
               ),
@@ -226,19 +227,19 @@ void main() {
       );
       final firstRead = cache.reads.values.single;
       final firstRequest = provider.requests.single;
-      profiles.activeId = 'second';
+      profiles.activeId = EntityId('second');
       profiles.contextRevision.value++;
       await tester.pump();
       expect(cache.reads, hasLength(2));
-      firstRead.complete([_catalogueRow('old profile')]);
-      firstRequest.result.complete([_catalogueRow('old network')]);
-      cache.reads.values.last.complete([_catalogueRow('second profile')]);
+      firstRead.complete([_catalogueRow(EntityId('old profile'))]);
+      firstRequest.result.complete([_catalogueRow(EntityId('old network'))]);
+      cache.reads.values.last.complete([_catalogueRow(EntityId('second profile'))]);
       await tester.pump();
       expect(find.text('old profile'), findsNothing);
       expect(find.text('old network'), findsNothing);
       expect(find.text('second profile'), findsOneWidget);
       provider.requests.last.result.complete([
-        _catalogueRow('fresh second profile'),
+        _catalogueRow(EntityId('fresh second profile')),
       ]);
       await tester.pumpAndSettle();
       expect(find.text('fresh second profile'), findsOneWidget);
@@ -257,7 +258,7 @@ void main() {
           sl.registerSingleton<StremioProvider>(provider);
           sl.registerSingleton<StremioManager>(_NotifyingStremioManager());
           final repository = _StubSourceRepository(const [
-            (id: 'stremio', name: 'Stremio'),
+            (id: EntityId('stremio'), name: 'Stremio'),
           ]);
           await tester.pumpWidget(
             MaterialApp(
@@ -265,7 +266,7 @@ void main() {
                 body: SingleChildScrollView(
                   child: SourceCatalogueHomeContent(
                     repository: repository,
-                    initialSourceId: 'stremio',
+                    initialSourceId: SourceId('stremio'),
                     showSourcePicker: false,
                     sectionBuilder: (row) => Text(row.title),
                   ),
@@ -274,9 +275,9 @@ void main() {
             ),
           );
           final cached = [
-            _catalogueRow('failed'),
-            _catalogueRow('good', title: 'old good'),
-            _catalogueRow('now empty'),
+            _catalogueRow(EntityId('failed')),
+            _catalogueRow(EntityId('good'), title: 'old good'),
+            _catalogueRow(EntityId('now empty')),
           ];
           if (cacheFirst) {
             cache.result.complete(cached);
@@ -292,7 +293,7 @@ void main() {
             request.result.complete(
               outcome == 'offline'
                   ? []
-                  : [_catalogueRow('good', title: 'fresh good')],
+                  : [_catalogueRow(EntityId('good'), title: 'fresh good')],
             );
           }
           await tester.pumpAndSettle();
@@ -330,7 +331,7 @@ void main() {
         sl.registerSingleton<StremioProvider>(provider);
         sl.registerSingleton<StremioManager>(_NotifyingStremioManager());
         final repository = _StubSourceRepository(const [
-          (id: 'stremio', name: 'Stremio'),
+          (id: EntityId('stremio'), name: 'Stremio'),
         ]);
         await tester.pumpWidget(
           MaterialApp(
@@ -338,7 +339,7 @@ void main() {
               body: SingleChildScrollView(
                 child: SourceCatalogueHomeContent(
                   repository: repository,
-                  initialSourceId: 'stremio',
+                  initialSourceId: SourceId('stremio'),
                   showSourcePicker: false,
                   sectionBuilder: (row) => Text(row.title),
                 ),
@@ -346,8 +347,8 @@ void main() {
             ),
           ),
         );
-        final cached = _catalogueRow('cached');
-        final fresh = _catalogueRow('fresh');
+        final cached = _catalogueRow(EntityId('cached'));
+        final fresh = _catalogueRow(EntityId('fresh'));
         if (cacheFirst) {
           cache.result.complete([cached]);
           await tester.pump();
@@ -373,7 +374,7 @@ void main() {
       final provider = _ProgressiveProvider();
       sl.registerSingleton<StremioProvider>(provider);
       final repository = _StubSourceRepository(const [
-        (id: 'stremio', name: 'Stremio'),
+        (id: EntityId('stremio'), name: 'Stremio'),
       ]);
       final controller = SourceCatalogueHomeController();
       final reported = <List<HomeSection>>[];
@@ -385,7 +386,7 @@ void main() {
                 SourceCatalogueHomeContent(
                   sliver: true,
                   repository: repository,
-                  initialSourceId: 'stremio',
+                  initialSourceId: SourceId('stremio'),
                   showSourcePicker: false,
                   controller: controller,
                   onSectionsChanged: reported.add,
@@ -397,8 +398,8 @@ void main() {
           ),
         ),
       );
-      final first = _catalogueRow('first');
-      final second = _catalogueRow('second');
+      final first = _catalogueRow(EntityId('first'));
+      final second = _catalogueRow(EntityId('second'));
       final request = provider.requests.single;
       request.report!([second]);
       await tester.pump();
@@ -413,7 +414,7 @@ void main() {
       await tester.pumpAndSettle();
       final refresh = controller.refresh();
       await tester.pump();
-      final updated = _catalogueRow('first', title: 'updated first');
+      final updated = _catalogueRow(EntityId('first'), title: 'updated first');
       final refreshing = provider.requests.last;
       expect(refreshing.forceRefresh, isTrue);
       refreshing.report!([updated]);
@@ -436,15 +437,15 @@ void main() {
     final provider = _ProgressiveProvider();
     sl.registerSingleton<StremioProvider>(provider);
     final repository = _StubSourceRepository(const [
-      (id: 'stremio', name: 'Stremio'),
-      (id: 'source-a', name: 'Source A'),
+      (id: EntityId('stremio'), name: 'Stremio'),
+      (id: EntityId('source-a'), name: 'Source A'),
     ]);
     Widget page(String source) => MaterialApp(
       home: Scaffold(
         body: SingleChildScrollView(
           child: SourceCatalogueHomeContent(
             repository: repository,
-            initialSourceId: source,
+            initialSourceId: SourceId(source),
             showSourcePicker: false,
             sectionBuilder: (row) => Text(row.title),
           ),
@@ -453,11 +454,11 @@ void main() {
     );
     await tester.pumpWidget(page('stremio'));
     final request = provider.requests.single;
-    request.report!([_catalogueRow('first')]);
+    request.report!([_catalogueRow(EntityId('first'))]);
     await tester.pump();
-    request.report!([_catalogueRow('stale')]);
+    request.report!([_catalogueRow(EntityId('stale'))]);
     await tester.pumpWidget(page('source-a'));
-    request.result.complete([_catalogueRow('stale')]);
+    request.result.complete([_catalogueRow(EntityId('stale'))]);
     await tester.pumpAndSettle();
     expect(find.text('source-a catalogue'), findsOneWidget);
     expect(find.text('stale'), findsNothing);
@@ -469,7 +470,7 @@ void main() {
     (tester) async {
       final gate = Completer<List<HomeSection>>();
       final repository = _GatedSourceRepository(const [
-        (id: 'stremio', name: 'Stremio'),
+        (id: EntityId('stremio'), name: 'Stremio'),
       ], gate);
       final built = <String>{};
       await tester.pumpWidget(
@@ -480,7 +481,7 @@ void main() {
                 SourceCatalogueHomeContent(
                   sliver: true,
                   repository: repository,
-                  initialSourceId: 'stremio',
+                  initialSourceId: SourceId('stremio'),
                   showSourcePicker: false,
                   sectionBuilder: (section) {
                     built.add(section.title);
@@ -497,17 +498,17 @@ void main() {
           HomeSection(
             title: 'Catalogue $i',
             more: BrowseMore(
-              sourceId: 'stremio',
+              sourceId: SourceId('stremio'),
               kind: 'stremio_catalog',
-              categoryId: '$i',
+              categoryId: CategoryId('$i'),
             ),
             items: [
               MediaItem(
-                id: '$i',
+                id: EntityId('$i'),
                 title: 'Title $i',
-                url: '/$i',
+                url: WebUrl('/$i'),
                 type: ProviderType.movie,
-                sourceId: 'stremio',
+                sourceId: SourceId('stremio'),
               ),
             ],
           ),
@@ -540,7 +541,7 @@ void main() {
   ) async {
     final gate = Completer<List<HomeSection>>();
     final repository = _GatedSourceRepository(const [
-      (id: 'ani:source-a', name: 'Source A'),
+      (id: EntityId('ani:source-a'), name: 'Source A'),
     ], gate);
     final built = <String>{};
     await tester.pumpWidget(
@@ -551,7 +552,7 @@ void main() {
               SourceCatalogueHomeContent(
                 sliver: true,
                 repository: repository,
-                initialSourceId: 'ani:source-a',
+                initialSourceId: SourceId('ani:source-a'),
                 showSourcePicker: false,
                 sectionBuilder: (section) {
                   built.add(section.title);
@@ -568,17 +569,17 @@ void main() {
         HomeSection(
           title: 'Row $i',
           more: BrowseMore(
-            sourceId: 'ani:source-a',
+            sourceId: SourceId('ani:source-a'),
             kind: 'ani_popular',
-            categoryId: '$i',
+            categoryId: CategoryId('$i'),
           ),
           items: [
             MediaItem(
-              id: '$i',
+              id: EntityId('$i'),
               title: '$i',
-              url: '/$i',
+              url: WebUrl('/$i'),
               type: ProviderType.anime,
-              sourceId: 'ani:source-a',
+              sourceId: SourceId('ani:source-a'),
             ),
           ],
         ),
@@ -595,7 +596,7 @@ void main() {
     // which only breaks when the list rebuilds.
     final gate = Completer<List<HomeSection>>();
     final repository = _GatedSourceRepository(const [
-      (id: 'cs:source-a', name: 'Source A'),
+      (id: EntityId('cs:source-a'), name: 'Source A'),
     ], gate);
     late StateSetter rebuild;
     await tester.pumpWidget(
@@ -609,7 +610,7 @@ void main() {
                   SourceCatalogueHomeContent(
                     sliver: true,
                     repository: repository,
-                    initialSourceId: 'cs:source-a',
+                    initialSourceId: SourceId('cs:source-a'),
                     showSourcePicker: false,
                     sectionBuilder: (section) =>
                         SizedBox(height: 40, child: Text(section.title)),
@@ -626,17 +627,17 @@ void main() {
         HomeSection(
           title: 'Row $i',
           more: const BrowseMore(
-            sourceId: 'cs:source-a',
+            sourceId: SourceId('cs:source-a'),
             kind: 'cs_mainpage',
-            categoryId: '["Home","https://example.com/catalog"]',
+            categoryId: CategoryId('["Home","https://example.com/catalog"]'),
           ),
           items: [
             MediaItem(
-              id: '$i',
+              id: EntityId('$i'),
               title: '$i',
-              url: '/$i',
+              url: WebUrl('/$i'),
               type: ProviderType.movie,
-              sourceId: 'cs:source-a',
+              sourceId: SourceId('cs:source-a'),
             ),
           ],
         ),
@@ -655,10 +656,10 @@ void main() {
       'source catalogue excludes Stremio fallback (source: $hasSource)',
       (tester) async {
         final repository = _StubSourceRepository([
-          (id: 'stremio', name: 'Stremio'),
-          if (hasSource) (id: 'source-a', name: 'Source A'),
+          (id: EntityId('stremio'), name: 'Stremio'),
+          if (hasSource) (id: EntityId('source-a'), name: 'Source A'),
         ]);
-        final active = ActiveSourceCubit()..setSource('stremio');
+        final active = ActiveSourceCubit()..setSource(EntityId('stremio'));
         sl.registerSingleton<ActiveSourceCubit>(active);
         addTearDown(active.close);
         final selected = <String>[];
@@ -690,7 +691,7 @@ void main() {
     tester,
   ) async {
     final repository = _StubSourceRepository(const [
-      (id: 'source-a', name: 'Source A'),
+      (id: EntityId('source-a'), name: 'Source A'),
     ]);
     final selected = <String>[];
     await tester.pumpWidget(
@@ -698,7 +699,7 @@ void main() {
         home: Scaffold(
           body: SourceCatalogueHomeContent(
             repository: repository,
-            initialSourceId: 'stremio',
+            initialSourceId: SourceId('stremio'),
             showSourcePicker: false,
             onSourceSelected: selected.add,
           ),
@@ -716,8 +717,8 @@ void main() {
     tester,
   ) async {
     final repository = _StubSourceRepository(const [
-      (id: 'mihon:one', name: 'Manga Source'),
-      (id: 'stremio', name: 'Stremio'),
+      (id: EntityId('mihon:one'), name: 'Manga Source'),
+      (id: EntityId('stremio'), name: 'Stremio'),
     ]);
     final selected = <String>[];
     await tester.pumpWidget(
@@ -726,7 +727,7 @@ void main() {
           body: SingleChildScrollView(
             child: SourceCatalogueHomeContent(
               repository: repository,
-              initialSourceId: 'stremio',
+              initialSourceId: SourceId('stremio'),
               mode: ContentMode.manga,
               showSourcePicker: false,
               onSourceSelected: selected.add,
@@ -746,8 +747,8 @@ void main() {
   ) async {
     final manager = _NotifyingStremioManager();
     sl.registerSingleton<StremioManager>(manager);
-    final sources = <({String id, String name})>[
-      (id: 'source-a', name: 'Source A'),
+    final sources = <({EntityId id, String name})>[
+      (id: EntityId('source-a'), name: 'Source A'),
     ];
     final repository = _StubSourceRepository(sources);
     final selected = <String>[];
@@ -757,7 +758,7 @@ void main() {
           body: SingleChildScrollView(
             child: SourceCatalogueHomeContent(
               repository: repository,
-              initialSourceId: 'stremio',
+              initialSourceId: SourceId('stremio'),
               showSourcePicker: false,
               onSourceSelected: selected.add,
               sectionBuilder: (section) => Text(section.title),
@@ -768,7 +769,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('No addons added'), findsOneWidget);
-    sources.add((id: 'stremio', name: 'Stremio'));
+    sources.add((id: EntityId('stremio'), name: 'Stremio'));
     manager.changed();
     await tester.pumpAndSettle();
     expect(find.text('stremio catalogue'), findsOneWidget);
@@ -785,7 +786,7 @@ void main() {
     tester,
   ) async {
     final repository = _StubSourceRepository(const [
-      (id: 'stremio', name: 'Stremio'),
+      (id: EntityId('stremio'), name: 'Stremio'),
     ]);
     final controller = SourceCatalogueHomeController();
     final reported = <List<HomeSection>>[];
@@ -796,7 +797,7 @@ void main() {
             child: SourceCatalogueHomeContent(
               repository: repository,
               controller: controller,
-              initialSourceId: 'stremio',
+              initialSourceId: SourceId('stremio'),
               showSourcePicker: false,
               onSectionsChanged: reported.add,
               sectionBuilder: (section) => Text(section.title),
@@ -824,7 +825,7 @@ void main() {
   ) async {
     final gate = Completer<List<HomeSection>>();
     final repository = _GatedSourceRepository(const [
-      (id: 'stremio', name: 'Stremio'),
+      (id: EntityId('stremio'), name: 'Stremio'),
     ], gate);
     await tester.pumpWidget(
       MaterialApp(
@@ -832,7 +833,7 @@ void main() {
           body: SingleChildScrollView(
             child: SourceCatalogueHomeContent(
               repository: repository,
-              initialSourceId: 'stremio',
+              initialSourceId: SourceId('stremio'),
               showSourcePicker: false,
               sectionBuilder: (section) =>
                   Text('${section.title}: ${section.items.single.id}'),
@@ -845,14 +846,14 @@ void main() {
       for (final addon in ['first', 'second'])
         HomeSection(
           title: 'Popular',
-          more: const BrowseMore(sourceId: 'stremio', kind: 'stremio_catalog'),
+          more: const BrowseMore(sourceId: SourceId('stremio'), kind: 'stremio_catalog'),
           items: [
             MediaItem(
-              id: addon,
+              id: EntityId(addon),
               title: addon,
-              url: '/$addon',
+              url: WebUrl('/$addon'),
               type: ProviderType.movie,
-              sourceId: 'stremio',
+              sourceId: SourceId('stremio'),
             ),
           ],
         ),
@@ -872,11 +873,11 @@ void main() {
     'Stremio catalogue retains addon ownership without metadata matching',
     () async {
       const item = MediaItem(
-        id: 'series:imdb:tt123',
+        id: EntityId('series:imdb:tt123'),
         title: 'Series',
-        url: 'stremio://ref?v=1&i=cinemeta&t=series&m=tt123',
+        url: WebUrl('stremio://ref?v=1&i=cinemeta&t=series&m=tt123'),
         type: ProviderType.movie,
-        sourceId: 'stremio',
+        sourceId: SourceId('stremio'),
       );
       expect(await sourceCatalogueTargetFor(item), same(item));
     },
@@ -886,18 +887,18 @@ void main() {
     'source catalogue opens matched metadata identity when available',
     () async {
       const source = MediaItem(
-        id: 'source-title',
+        id: EntityId('source-title'),
         title: 'Known title',
-        url: 'https://source/title',
+        url: WebUrl('https://source/title'),
         type: ProviderType.anime,
-        sourceId: 'source-a',
+        sourceId: SourceId('source-a'),
       );
       const metadata = MediaItem(
-        id: 'metadata-title',
+        id: EntityId('metadata-title'),
         title: 'Known title',
-        url: 'zm://anime/mal:1',
+        url: WebUrl('zm://anime/mal:1'),
         type: ProviderType.anime,
-        sourceId: 'zm',
+        sourceId: SourceId('zm'),
       );
 
       expect(
@@ -918,7 +919,7 @@ void main() {
     sl.registerSingleton<StremioManager>(manager);
     addTearDown(manager.dispose);
     final repository = _StubSourceRepository(const [
-      (id: 'source-a', name: 'Source A'),
+      (id: EntityId('source-a'), name: 'Source A'),
     ]);
     await tester.pumpWidget(
       MaterialApp(
@@ -926,7 +927,7 @@ void main() {
           body: SingleChildScrollView(
             child: SourceCatalogueHomeContent(
               repository: repository,
-              initialSourceId: 'source-a',
+              initialSourceId: SourceId('source-a'),
             ),
           ),
         ),
@@ -946,7 +947,7 @@ void main() {
       sl.registerSingleton<StremioManager>(manager);
       addTearDown(manager.dispose);
       final repository = _StubSourceRepository(const [
-        (id: 'stremio', name: 'Stremio'),
+        (id: EntityId('stremio'), name: 'Stremio'),
       ]);
       final reported = <List<HomeSection>>[];
       await tester.pumpWidget(
@@ -955,7 +956,7 @@ void main() {
             body: SingleChildScrollView(
               child: SourceCatalogueHomeContent(
                 repository: repository,
-                initialSourceId: 'stremio',
+                initialSourceId: SourceId('stremio'),
                 onSectionsChanged: reported.add,
               ),
             ),
@@ -977,8 +978,8 @@ void main() {
     tester,
   ) async {
     final repository = _StubSourceRepository(const [
-      (id: 'source-a', name: 'Source A'),
-      (id: 'source-b', name: 'Source B'),
+      (id: EntityId('source-a'), name: 'Source A'),
+      (id: EntityId('source-b'), name: 'Source B'),
     ]);
     final activeSource = ActiveSourceCubit(fallback: 'source-a');
     final activeBefore = activeSource.state;
@@ -993,7 +994,7 @@ void main() {
               SliverToBoxAdapter(
                 child: SourceCatalogueHomeContent(
                   repository: repository,
-                  initialSourceId: 'source-a',
+                  initialSourceId: SourceId('source-a'),
                 ),
               ),
             ],
@@ -1026,7 +1027,7 @@ void main() {
   ) async {
     sl.registerSingleton<ProviderRegistry>(_CatalogueRegistry());
     final repository = _StubSourceRepository(const [
-      (id: 'source-a', name: 'Source A'),
+      (id: EntityId('source-a'), name: 'Source A'),
     ]);
     final selected = <String>[];
     await tester.pumpWidget(
@@ -1035,7 +1036,7 @@ void main() {
           body: SingleChildScrollView(
             child: SourceCatalogueHomeContent(
               repository: repository,
-              initialSourceId: 'source-b',
+              initialSourceId: SourceId('source-b'),
               onSourceSelected: selected.add,
               sectionBuilder: (section) => Text(section.title),
             ),
@@ -1059,7 +1060,7 @@ void main() {
     final manager = _CatalogueCloudStreamManager();
     sl.registerSingleton<CloudStreamManager>(manager);
     addTearDown(manager.dispose);
-    final sources = [(id: 'source-a', name: 'Source A')];
+    final sources = [(id: EntityId('source-a'), name: 'Source A')];
     final repository = _StubSourceRepository(sources);
     await tester.pumpWidget(
       MaterialApp(
@@ -1067,7 +1068,7 @@ void main() {
           body: SingleChildScrollView(
             child: SourceCatalogueHomeContent(
               repository: repository,
-              initialSourceId: 'cs:MovieBox',
+              initialSourceId: SourceId('cs:MovieBox'),
               showSourcePicker: false,
               sectionBuilder: (section) => Text(section.title),
             ),
@@ -1078,7 +1079,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(repository.homeCalls.single.sourceId, 'source-a');
 
-    sources.add((id: 'cs:MovieBox', name: 'MovieBox'));
+    sources.add((id: EntityId('cs:MovieBox'), name: 'MovieBox'));
     manager.sourcesLoaded();
     await tester.pumpAndSettle();
 
@@ -1090,8 +1091,8 @@ void main() {
     tester,
   ) async {
     final repository = _StubSourceRepository(const [
-      (id: 'source-a', name: 'Source A'),
-      (id: 'source-b', name: 'Source B'),
+      (id: EntityId('source-a'), name: 'Source A'),
+      (id: EntityId('source-b'), name: 'Source B'),
     ]);
     final reported = <List<HomeSection>>[];
     String selected = 'source-a';
@@ -1110,7 +1111,7 @@ void main() {
                   child: SingleChildScrollView(
                     child: SourceCatalogueHomeContent(
                       repository: repository,
-                      initialSourceId: selected,
+                      initialSourceId: SourceId(selected),
                       showSourcePicker: false,
                       onSectionsChanged: reported.add,
                       sectionBuilder: (section) =>
@@ -1146,9 +1147,9 @@ void main() {
     tester,
   ) async {
     final repository = _StubSourceRepository(const [
-      (id: 'source-a', name: 'Streaming Source'),
-      (id: 'mihon:reader', name: 'Manga Source'),
-      (id: 'lnr:novel', name: 'Novel Source'),
+      (id: EntityId('source-a'), name: 'Streaming Source'),
+      (id: EntityId('mihon:reader'), name: 'Manga Source'),
+      (id: EntityId('lnr:novel'), name: 'Novel Source'),
     ]);
 
     await tester.pumpWidget(
@@ -1159,7 +1160,7 @@ void main() {
               SliverToBoxAdapter(
                 child: SourceCatalogueHomeContent(
                   repository: repository,
-                  initialSourceId: 'source-a',
+                  initialSourceId: SourceId('source-a'),
                   mode: ContentMode.manga,
                 ),
               ),
@@ -1185,7 +1186,7 @@ void main() {
     tester,
   ) async {
     final repository = _StubSourceRepository(const [
-      (id: 'source-a', name: 'Source A'),
+      (id: EntityId('source-a'), name: 'Source A'),
     ]);
     final controller = SourceCatalogueHomeController();
     final modeCubit = _TestCubit();
@@ -1214,7 +1215,7 @@ void main() {
                                       SourceCatalogueHomeContent(
                                         repository: repository,
                                         controller: controller,
-                                        initialSourceId: 'source-a',
+                                        initialSourceId: SourceId('source-a'),
                                       ),
                                 ),
                               ),
@@ -1228,7 +1229,7 @@ void main() {
                                       SourceCatalogueHomeContent(
                                         repository: repository,
                                         controller: controller,
-                                        initialSourceId: 'source-a',
+                                        initialSourceId: SourceId('source-a'),
                                       ),
                                 ),
                               ),
@@ -1259,7 +1260,7 @@ void main() {
   ) async {
     final gate = Completer<List<HomeSection>>();
     final repository = _GatedSourceRepository(const [
-      (id: 'source-a', name: 'Source A'),
+      (id: EntityId('source-a'), name: 'Source A'),
     ], gate);
 
     await tester.pumpWidget(
@@ -1285,11 +1286,11 @@ void main() {
         title: 'Loaded',
         items: [
           MediaItem(
-            id: 'x',
+            id: EntityId('x'),
             title: 'Loaded title',
-            url: 'https://example.com/x',
+            url: WebUrl('https://example.com/x'),
             type: ProviderType.anime,
-            sourceId: 'source-a',
+            sourceId: SourceId('source-a'),
           ),
         ],
       ),

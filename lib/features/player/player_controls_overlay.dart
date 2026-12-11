@@ -332,12 +332,12 @@ class _ControlsOverlay extends StatelessWidget {
 
   /// Whether [id] sits on any bar. Used so a control that's already placed
   /// doesn't also get drawn by one of the player's own conditional buttons.
-  bool _placedAnywhere(String id) => barConfig.slotOf(id) != ControlSlot.hidden;
+  bool _placedAnywhere(EntityId id) => barConfig.slotOf(id) != ControlSlot.hidden;
 
   /// Top-bar versions of the arrangeable controls. Plain [IconButton]s rather
   /// than the bottom bar's chips, so anything moved up here matches the row
   /// it lands in instead of importing the bottom bar's look.
-  List<Widget> _topButtons(BuildContext context, List<String> ids) {
+  List<Widget> _topButtons(BuildContext context, List<EntityId> ids) {
     final out = <Widget>[];
     for (final id in ids) {
       switch (id) {
@@ -397,7 +397,7 @@ class _ControlsOverlay extends StatelessWidget {
   /// Icon, tooltip and action for the controls that render the same wherever
   /// they're placed. Returns null when the control isn't available right now
   /// (no second quality to pick, a single-episode item, no PiP support).
-  (IconData, String, VoidCallback)? _specFor(BuildContext context, String id) {
+  (IconData, String, VoidCallback)? _specFor(BuildContext context, EntityId id) {
     final c = controller;
     switch (id) {
       case 'speed':
@@ -465,7 +465,7 @@ class _ControlsOverlay extends StatelessWidget {
   /// doesn't support it drop out even if they've been placed on the bar.
   /// Anything unrecognised is skipped rather than crashing, which is what
   /// makes a layout saved by a newer build safe to load.
-  List<Widget> _barButtons(BuildContext context, List<String> ids) {
+  List<Widget> _barButtons(BuildContext context, List<EntityId> ids) {
     return [
       for (final id in ids)
         if (_specFor(context, id) case (final icon, final tip, final tap))
@@ -657,12 +657,12 @@ class _ControlsOverlay extends StatelessWidget {
                   // Whatever the user put up here, in their order. Cast and
                   // the ⓘ stats toggle live here by default; anything else in
                   // the registry can be moved up in Settings.
-                  ..._topButtons(context, barConfig.top),
+                  ..._topButtons(context, (barConfig.top).map(EntityId.new).toList()),
                   // Sleep timer armed — a visible accent moon; tap to adjust or
                   // cancel. Only shown while a timer / end-of-episode is set,
                   // and only when Sleep isn't already placed somewhere, or an
                   // armed timer would show two of the same button.
-                  if (sleepActive && !_placedAnywhere('sleep'))
+                  if (sleepActive && !_placedAnywhere(EntityId('sleep')))
                     IconButton(
                       icon: Icon(
                         Icons.bedtime_rounded,
@@ -852,8 +852,8 @@ class _ControlsOverlay extends StatelessWidget {
                         // are the exact layout that shipped before the Settings
                         // screen existed — so nobody's bar moves unless they
                         // move it.
-                        final left = _barButtons(context, barConfig.left);
-                        final right = _barButtons(context, barConfig.right);
+                        final left = _barButtons(context, (barConfig.left).map(EntityId.new).toList());
+                        final right = _barButtons(context, (barConfig.right).map(EntityId.new).toList());
                         // Buttons are a uniform 48 (12 padding + 24 icon + 12)
                         // and each group adds 8 of its own, so the width the bar
                         // wants is arithmetic rather than something to measure.

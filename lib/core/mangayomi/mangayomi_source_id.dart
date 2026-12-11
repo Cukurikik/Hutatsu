@@ -1,6 +1,7 @@
 import 'package:zangetsu_source_bridge/zangetsu_source_bridge.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
-MangayomiContentType? mangayomiContentTypeOf(String sourceId) {
+MangayomiContentType? mangayomiContentTypeOf(SourceId sourceId) {
   final parts = sourceId.split(':');
   if (parts.length != 5 || parts[0] != 'mg' || parts[1].isEmpty) return null;
   final type = int.tryParse(parts[2]);

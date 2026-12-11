@@ -17,6 +17,7 @@ import '../zmode/metadata_provider_prefs.dart';
 import 'anilist_title.dart';
 import 'anilist_store.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Outcome of a single scrobble attempt.
 enum _Scrobble { synced, skipped, unmatched, failed }
@@ -108,19 +109,19 @@ List<TrackerListItem> parseAniListCollection(Object? data, MediaKind kind) {
             ? null
             : DateTime.fromMillisecondsSinceEpoch(updatedSec * 1000),
         item: MediaItem(
-          id: kind == MediaKind.manga
+          id: EntityId(kind == MediaKind.manga
               ? 'tracker:anilist:manga:$key'
-              : 'tracker:anilist:$key',
+              : 'tracker:anilist:$key'),
           title: title,
           // The variant the display isn't, so a tracker entry can still be
           // matched to a source that indexes by the other one.
           englishTitle: altTitle,
-          cover: cover,
-          url: '',
+          cover: ImageUrl.fromNullable(cover),
+          url: WebUrl(''),
           type: aniListProviderType(kind, media['format'] as String?),
-          sourceId: '',
-          malId: malId,
-          anilistId: anilistId,
+          sourceId: SourceId(''),
+          malId: MalId.fromNullable(malId),
+          anilistId: AnilistId.fromNullable(anilistId),
         ),
         status: status,
         // Chapters read for a reading kind, episodes watched for anime —
@@ -179,7 +180,7 @@ class AniListService extends ChangeNotifier implements Tracker {
   @override
   String? get viewerName => _store.viewerName;
   @override
-  String? get viewerAvatar => _store.viewerAvatar;
+  ImageUrl? get viewerAvatar => _store.viewerAvatar;
 
   @override
   bool get autoSync => _store.autoSync;
@@ -278,18 +279,18 @@ class AniListService extends ChangeNotifier implements Tracker {
   /// (cached). The id cache is namespaced by [kind] — MAL's anime and manga
   /// id spaces overlap, so a malId that collided between the two would
   /// otherwise return a stale cross-kind hit.
-  Future<({int id, int? total})?> _resolveByMal(
-    int malId, [
+  Future<({EntityNumericId id, int? total})?> _resolveByMal(
+    MalId malId, [
     MediaKind kind = MediaKind.anime,
   ]) async {
     final cached = _store.cachedMediaId(malId, kind);
     if (cached != null) {
-      return (id: cached, total: _store.cachedEpisodes(cached, kind));
+      return (id: EntityNumericId(cached), total: _store.cachedEpisodes(MediaId(cached), kind));
     }
     final m = await _api.mediaByMalId(malId, kind: kind);
     if (m == null) return null;
-    await _store.cacheMediaId(malId, m.id, kind);
-    if (m.episodes != null) await _store.cacheEpisodes(m.id, m.episodes!, kind);
+    await _store.cacheMediaId(malId, MediaId(m.id), kind);
+    if (m.episodes != null) await _store.cacheEpisodes(MediaId(m.id), m.episodes!, kind);
     return (id: m.id, total: m.episodes);
   }
 
@@ -302,7 +303,7 @@ class AniListService extends ChangeNotifier implements Tracker {
   /// almost always the wrong (franchise manga) entry. The cache key is
   /// 'novel:'-prefixed so a novel and a same-titled manga never collide in
   /// the shared title→id map.
-  Future<({int id, int? total})?> _resolveByTitle(
+  Future<({EntityNumericId id, int? total})?> _resolveByTitle(
     String title, [
     MediaKind kind = MediaKind.anime,
     bool novel = false,
@@ -312,9 +313,9 @@ class AniListService extends ChangeNotifier implements Tracker {
     final key = novel ? 'novel:$trimmed' : trimmed;
     final cached = _store.cachedMediaIdByTitle(key, kind);
     if (cached != null) {
-      return (id: cached, total: _store.cachedEpisodes(cached, kind));
+      return (id: EntityNumericId(cached), total: _store.cachedEpisodes(MediaId(cached), kind));
     }
-    ({int id, int? episodes})? m;
+    ({EntityNumericId id, int? episodes})? m;
     if (novel) {
       final results = await _api.searchMedia(
         title,
@@ -326,22 +327,22 @@ class AniListService extends ChangeNotifier implements Tracker {
       m = top == null
           ? null
           : (
-              id: (top['id'] as num).toInt(),
+              id: EntityNumericId((top['id'] as num).toInt()),
               episodes: (top['chapters'] as num?)?.toInt(),
             );
     } else {
       m = await _api.mediaBySearch(title, kind: kind);
     }
     if (m == null) return null;
-    await _store.cacheMediaIdByTitle(key, m.id, kind);
-    if (m.episodes != null) await _store.cacheEpisodes(m.id, m.episodes!, kind);
+    await _store.cacheMediaIdByTitle(key, MediaId(m.id), kind);
+    if (m.episodes != null) await _store.cacheEpisodes(MediaId(m.id), m.episodes!, kind);
     return (id: m.id, total: m.episodes);
   }
 
   /// MAL id first (exact), then title search (fallback). [novel] only affects
   /// the title-search fallback — a [malId] hit is already unambiguous.
-  Future<({int id, int? total})?> _resolveMedia(
-    int? malId,
+  Future<({EntityNumericId id, int? total})?> _resolveMedia(
+    MalId? malId,
     String? title, [
     MediaKind kind = MediaKind.anime,
     bool novel = false,
@@ -364,11 +365,11 @@ class AniListService extends ChangeNotifier implements Tracker {
   /// failures for retry. No-op when disconnected or auto-sync is off.
   @override
   Future<void> scrobble({
-    int? malId,
+    MalId? malId,
     String? title,
-    int? tmdbId,
+    TmdbId? tmdbId,
     bool tmdbIsTv = false,
-    String? imdbId,
+    ImdbId? imdbId,
     required int episode,
     int? season, // seasons are separate entries here — unused
     int? seasonEpisode,
@@ -393,7 +394,7 @@ class AniListService extends ChangeNotifier implements Tracker {
   }
 
   Future<_Scrobble> _scrobbleResolved({
-    int? malId,
+    MalId? malId,
     String? title,
     required int episode,
     MediaKind kind = MediaKind.anime,
@@ -407,7 +408,7 @@ class AniListService extends ChangeNotifier implements Tracker {
     final mediaId = media.id;
     final total = media.total;
 
-    if (episode <= _store.scrobbledProgress(mediaId)) return _Scrobble.skipped;
+    if (episode <= _store.scrobbledProgress(MediaId(mediaId))) return _Scrobble.skipped;
 
     var progress = episode;
     if (total != null && total > 0 && progress > total) progress = total;
@@ -416,12 +417,12 @@ class AniListService extends ChangeNotifier implements Tracker {
         : 'CURRENT';
 
     final ok = await _api.saveProgress(
-      mediaId: mediaId,
+      mediaId: MediaId(mediaId),
       progress: progress,
       status: status,
     );
     if (ok) {
-      await _store.setScrobbledProgress(mediaId, progress);
+      await _store.setScrobbledProgress(MediaId(mediaId), progress);
       await _store.removePending(
         malId: malId,
         title: title,
@@ -452,7 +453,7 @@ class AniListService extends ChangeNotifier implements Tracker {
       final episode = p['episode'] as int?;
       if (episode == null) continue;
       final r = await _scrobbleResolved(
-        malId: p['malId'] as int?,
+        malId: MalId.fromNullable(p['malId'] as int?),
         title: p['title'] as String?,
         episode: episode,
         kind: mediaKindFromName(p['kind'] as String?),
@@ -468,11 +469,11 @@ class AniListService extends ChangeNotifier implements Tracker {
   /// also pushes progress to the total. Best-effort.
   @override
   Future<void> setStatus({
-    int? malId,
+    MalId? malId,
     String? title,
-    int? tmdbId,
+    TmdbId? tmdbId,
     bool tmdbIsTv = false,
-    String? imdbId,
+    ImdbId? imdbId,
     required WatchStatus status,
     MediaKind kind = MediaKind.anime,
   }) async {
@@ -483,13 +484,13 @@ class AniListService extends ChangeNotifier implements Tracker {
         media.total != null &&
         media.total! > 0) {
       final ok = await _api.saveProgress(
-        mediaId: media.id,
+        mediaId: MediaId(media.id),
         progress: media.total!,
         status: 'COMPLETED',
       );
-      if (ok) await _store.setScrobbledProgress(media.id, media.total!);
+      if (ok) await _store.setScrobbledProgress(MediaId(media.id), media.total!);
     } else {
-      await _api.saveStatus(mediaId: media.id, status: status.anilist);
+      await _api.saveStatus(mediaId: MediaId(media.id), status: status.anilist);
     }
   }
 
@@ -499,11 +500,11 @@ class AniListService extends ChangeNotifier implements Tracker {
   /// and won't flip an already-completed title back to Watching on a re-open.
   @override
   Future<void> markWatching({
-    int? malId,
+    MalId? malId,
     String? title,
-    int? tmdbId,
+    TmdbId? tmdbId,
     bool tmdbIsTv = false,
-    String? imdbId,
+    ImdbId? imdbId,
     MediaKind kind = MediaKind.anime,
   }) async {
     if (!isConnected || !autoSync) return;
@@ -512,10 +513,10 @@ class AniListService extends ChangeNotifier implements Tracker {
     if (media == null) return;
     final total = media.total;
     if (total != null && total > 0 &&
-        _store.scrobbledProgress(media.id) >= total) {
+        _store.scrobbledProgress(MediaId(media.id)) >= total) {
       return; // already completed — don't downgrade to Watching
     }
-    final ok = await _api.saveStatus(mediaId: media.id, status: 'CURRENT');
+    final ok = await _api.saveStatus(mediaId: MediaId(media.id), status: 'CURRENT');
     ErrorReporting.debug('markWatching (mal=$malId title="$title") -> $ok', context: 'AniList');
   }
 
@@ -589,12 +590,12 @@ class AniListService extends ChangeNotifier implements Tracker {
   /// Remove an anime from the user's AniList list (when removed from My List).
   @override
   Future<void> removeFromList({
-    int? malId,
+    MalId? malId,
     String? title,
-    int? tmdbId,
+    TmdbId? tmdbId,
     bool tmdbIsTv = false,
-    String? imdbId,
-    String? pinnedId,
+    ImdbId? imdbId,
+    EntityId? pinnedId,
     MediaKind kind = MediaKind.anime,
   }) async {
     if (!isConnected) return;
@@ -603,8 +604,8 @@ class AniListService extends ChangeNotifier implements Tracker {
     final mediaId = int.tryParse(pinnedId ?? '') ??
         (await _resolveMedia(malId, title, kind))?.id;
     if (mediaId == null) return;
-    await _api.deleteEntry(mediaId);
-    await _store.setScrobbledProgress(mediaId, 0);
+    await _api.deleteEntry(MediaId(mediaId));
+    await _store.setScrobbledProgress(MediaId(mediaId), 0);
   }
 
   // ── Custom lists (AniList only) ─────────────────────────────────────────
@@ -652,9 +653,9 @@ class AniListService extends ChangeNotifier implements Tracker {
   /// The media is resolved the same way every other write here resolves it, so
   /// a caller only needs what it already has.
   Future<bool> setCustomLists({
-    int? malId,
+    MalId? malId,
     String? title,
-    String? pinnedId,
+    EntityId? pinnedId,
     required List<String> names,
     MediaKind kind = MediaKind.anime,
   }) async {
@@ -667,7 +668,7 @@ class AniListService extends ChangeNotifier implements Tracker {
       return false;
     }
     try {
-      return await _api.saveCustomLists(mediaId, names);
+      return await _api.saveCustomLists(MediaId(mediaId), names);
     } catch (e) {
       ErrorReporting.debug('setCustomLists failed: $e', context: 'AniList');
       return false;
@@ -678,12 +679,12 @@ class AniListService extends ChangeNotifier implements Tracker {
 
   @override
   Future<TrackerEntry?> fetchEntry({
-    int? malId,
+    MalId? malId,
     String? title,
-    int? tmdbId,
+    TmdbId? tmdbId,
     bool tmdbIsTv = false,
-    String? imdbId,
-    String? pinnedId,
+    ImdbId? imdbId,
+    EntityId? pinnedId,
     MediaKind kind = MediaKind.anime,
     bool novel = false,
   }) async {
@@ -692,7 +693,7 @@ class AniListService extends ChangeNotifier implements Tracker {
         int.tryParse(pinnedId ?? '') ??
         (await _resolveMedia(malId, title, kind, novel))?.id;
     if (mediaId == null) return null;
-    final m = await _api.mediaEntry(mediaId, kind: kind);
+    final m = await _api.mediaEntry(MediaId(mediaId), kind: kind);
     if (m == null) return null;
     final entry = m['mediaListEntry'];
     final na = m['nextAiringEpisode'];
@@ -704,8 +705,8 @@ class AniListService extends ChangeNotifier implements Tracker {
       trackerName: displayName,
       onList: entry is Map,
       isPrivate: entry is Map && entry['private'] == true,
-      url: 'https://anilist.co/'
-          '${kind == MediaKind.manga ? 'manga' : 'anime'}/$mediaId',
+      url: WebUrl('https://anilist.co/'
+          '${kind == MediaKind.manga ? 'manga' : 'anime'}/$mediaId'),
       title: aniListTitle(t, titleLanguagePref),
       status: (entry is Map)
           ? watchStatusFromAniList(entry['status'] as String?)
@@ -725,12 +726,12 @@ class AniListService extends ChangeNotifier implements Tracker {
 
   @override
   Future<void> updateEntry({
-    int? malId,
+    MalId? malId,
     String? title,
-    int? tmdbId,
+    TmdbId? tmdbId,
     bool tmdbIsTv = false,
-    String? imdbId,
-    String? pinnedId,
+    ImdbId? imdbId,
+    EntityId? pinnedId,
     WatchStatus? status,
     double? score,
     int? progress,
@@ -749,7 +750,7 @@ class AniListService extends ChangeNotifier implements Tracker {
       return;
     }
     final ok = await _api.saveEntry(
-      mediaId: mediaId,
+      mediaId: MediaId(mediaId),
       status: status?.anilist,
       isPrivate: isPrivate,
       progress: progress,
@@ -761,7 +762,7 @@ class AniListService extends ChangeNotifier implements Tracker {
     // Keep the scrobbler's high-water mark in step with a manual progress edit,
     // so auto-scrobble won't later "undo" it or re-push an older episode.
     if (ok && progress != null) {
-      await _store.setScrobbledProgress(mediaId, progress);
+      await _store.setScrobbledProgress(MediaId(mediaId), progress);
     }
   }
 
@@ -788,11 +789,11 @@ class AniListService extends ChangeNotifier implements Tracker {
       for (final m in results)
         TrackerSearchResult(
           trackerName: displayName,
-          id: '${m['id']}',
+          id: EntityId('${m['id']}'),
           title: _bestTitle(m['title']),
-          cover: (m['coverImage'] is Map)
+          cover: ImageUrl.fromNullable((m['coverImage'] is Map)
               ? (m['coverImage'] as Map)['medium'] as String?
-              : null,
+              : null),
           subtitle: _searchSubtitle(m),
           maxEpisodes: (m['episodes'] as num?)?.toInt(),
         ),

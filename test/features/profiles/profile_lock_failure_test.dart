@@ -9,13 +9,14 @@ import 'package:hutatsu/core/profiles/profile_shell_scope.dart';
 import 'package:hutatsu/core/profiles/viewer_profile.dart';
 import 'package:hutatsu/features/profiles/profile_launch_gate.dart';
 import 'package:hutatsu/features/profiles/profile_lock_gate.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 class _Profiles extends ViewerProfileStore {
   String owner = 'account-a';
   @override
   String get ownerKey => owner;
   _Profiles() {
-    active.value = const ViewerProfile(id: 'locked', name: 'Locked');
+    active.value = const ViewerProfile(id: EntityId('locked'), name: 'Locked');
   }
 
   @override
@@ -35,10 +36,10 @@ class _Locks extends ProfileLockStore {
   bool removedRemotely = false;
 
   @override
-  Future<int?> pinLength(String profileId) async => knownPinLength;
+  Future<int?> pinLength(ProfileId profileId) async => knownPinLength;
 
   @override
-  Future<bool> isLocked(String id) {
+  Future<bool> isLocked(ProfileId id) {
     checks++;
     return lookup;
   }
@@ -47,11 +48,11 @@ class _Locks extends ProfileLockStore {
   Future<bool> get canUseBiometrics async => bioAvailable;
 
   @override
-  Future<bool> biometricEnabled(String id) async => bioEnabled;
+  Future<bool> biometricEnabled(ProfileId id) async => bioEnabled;
 
   @override
   Future<void> setBiometricEnabled(
-    String id,
+    ProfileId id,
     bool enabled, {
     String? pin,
   }) async {
@@ -63,24 +64,24 @@ class _Locks extends ProfileLockStore {
   }
 
   @override
-  Future<bool> verify(String id, String pin, {String? localPin}) async {
+  Future<bool> verify(ProfileId id, String pin, {String? localPin}) async {
     if (removedRemotely) throw const ProfileLockException('not_locked');
     return pin == currentPinValue;
   }
 
   @override
-  Future<void> clear(String profileId, {String? pin}) async {
+  Future<void> clear(ProfileId profileId, {String? pin}) async {
     if (pin != '1234') throw const ProfileLockException('verification_failed');
     removals++;
   }
 
   @override
-  Future<bool> setPin(String id, String pin, {String? currentPin}) async {
+  Future<bool> setPin(ProfileId id, String pin, {String? currentPin}) async {
     if (await lookup && currentPin != currentPinValue) {
       throw const ProfileLockException('verification_failed');
     }
     writes++;
-    markUnlocked(id);
+    markUnlocked(ProfileId(id));
     return true;
   }
 }
@@ -109,7 +110,7 @@ Future<void> _openSetup(
           builder: (context) => TextButton(
             onPressed: () => manageProfilePin(
               context,
-              profileId: 'locked',
+              profileId: ProfileId('locked'),
               profileName: 'Locked',
               locks: locks,
             ),
@@ -191,7 +192,7 @@ void main() {
       final pending = Completer<bool>();
       locks.lookup = pending.future;
       sl<ViewerProfileStore>().active.value = const ViewerProfile(
-        id: 'default',
+        id: EntityId('default'),
         name: 'Home',
       );
       await tester.pump();
@@ -213,7 +214,7 @@ void main() {
     locks.lookup = pending.future;
     profiles.owner = 'account-b';
     profiles.active.value = const ViewerProfile(
-      id: 'locked',
+      id: EntityId('locked'),
       name: 'Other account',
     );
     await tester.pump();
@@ -232,17 +233,17 @@ void main() {
       final checks = locks.checks;
       final profiles = sl<ViewerProfileStore>();
       profiles.active.value = const ViewerProfile(
-        id: 'locked',
+        id: EntityId('locked'),
         name: 'Renamed',
       );
       await tester.pumpAndSettle();
       expect(locks.checks, checks);
-      locks.approveSwitch('next');
-      profiles.active.value = const ViewerProfile(id: 'next', name: 'Next');
+      locks.approveSwitch(ProfileId('next'));
+      profiles.active.value = const ViewerProfile(id: EntityId('next'), name: 'Next');
       await tester.pumpAndSettle();
       expect(find.text('Private content'), findsOneWidget);
       expect(locks.checks, checks);
-      expect(locks.consumeSwitchApproval('next'), isFalse);
+      expect(locks.consumeSwitchApproval(ProfileId('next')), isFalse);
     },
   );
 
@@ -416,7 +417,7 @@ void main() {
                 onPressed: () async {
                   unlocked = await ensureProfileUnlocked(
                     context,
-                    const ViewerProfile(id: 'locked', name: 'Locked'),
+                    const ViewerProfile(id: EntityId('locked'), name: 'Locked'),
                     locks: locks,
                   );
                 },
@@ -456,7 +457,7 @@ void main() {
               onPressed: () async {
                 unlocked = await ensureProfileUnlocked(
                   context,
-                  const ViewerProfile(id: 'locked', name: 'Locked'),
+                  const ViewerProfile(id: EntityId('locked'), name: 'Locked'),
                   locks: locks,
                 );
               },

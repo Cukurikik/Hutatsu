@@ -7,27 +7,28 @@ import 'package:hutatsu/core/tracker/tracker_hub.dart';
 import 'package:hutatsu/features/player/phone_playback_launch.dart';
 import 'package:hutatsu/features/player/player_controller.dart'
     show mergeArrivedSourceLists;
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 class _RecordingTrackerHub extends TrackerHub {
   _RecordingTrackerHub() : super(const []);
 
   int calls = 0;
-  int? malId;
+  MalId? malId;
   String? title;
-  int? tmdbId;
+  TmdbId? tmdbId;
   bool? tmdbIsTv;
-  String? imdbId;
+  ImdbId? imdbId;
   int? episode;
   int? season;
   int? seasonEpisode;
 
   @override
   Future<void> scrobble({
-    int? malId,
+    MalId? malId,
     String? title,
-    int? tmdbId,
+    TmdbId? tmdbId,
     bool tmdbIsTv = false,
-    String? imdbId,
+    ImdbId? imdbId,
     required int episode,
     int? season,
     int? seasonEpisode,
@@ -49,12 +50,12 @@ class _RecordingTrackerHub extends TrackerHub {
 }
 
 VideoSource _src({
-  String url = 'https://cdn.test/ep1.mp4',
+  WebUrl url = const WebUrl('https://cdn.test/ep1.mp4'),
   SourceContainer container = SourceContainer.mp4,
   Map<String, String>? headers,
   List<Subtitle> subtitles = const [],
 }) => VideoSource(
-  url: url,
+  url: WebUrl(url),
   container: container,
   headers: headers,
   subtitles: subtitles,
@@ -64,7 +65,7 @@ void main() {
   test('native movie display data retains the real playable row', () {
     final data = phoneWatchPageData(
       episodes: const [
-        Episode(id: 'film', title: 'Episode 1', number: 1, url: '/film'),
+        Episode(id: EntityId('film'), title: 'Episode 1', number: 1, url: WebUrl('/film')),
       ],
       showTitle: 'Film title',
       isMovie: true,
@@ -81,7 +82,7 @@ void main() {
     int? index(Map<String, dynamic>? args, {bool open = true}) =>
         phoneWatchActionIndex(
           args,
-          sessionId: 7,
+          sessionId: SessionId(7),
           episodeCount: 3,
           playerOpen: open,
         );
@@ -100,7 +101,7 @@ void main() {
       // progressive MediaSource and the stream never starts.
       expect(
         phoneMimeFor(
-          _src(url: 'https://cdn.test/s?t=abc', container: SourceContainer.hls),
+          _src(url: WebUrl('https://cdn.test/s?t=abc'), container: SourceContainer.hls),
         ),
         'application/x-mpegURL',
       );
@@ -108,18 +109,18 @@ void main() {
 
     test('extensions are recognised on their own', () {
       expect(
-        phoneMimeFor(_src(url: 'https://a/b.m3u8')),
+        phoneMimeFor(_src(url: WebUrl('https://a/b.m3u8'))),
         'application/x-mpegURL',
       );
       expect(
-        phoneMimeFor(_src(url: 'https://a/b.mpd')),
+        phoneMimeFor(_src(url: WebUrl('https://a/b.mpd'))),
         'application/dash+xml',
       );
-      expect(phoneMimeFor(_src(url: 'https://a/b.mp4')), 'video/mp4');
+      expect(phoneMimeFor(_src(url: WebUrl('https://a/b.mp4'))), 'video/mp4');
     });
 
     test('an unknown url gets no hint, so ExoPlayer sniffs it', () {
-      expect(phoneMimeFor(_src(url: 'https://a/stream')), isNull);
+      expect(phoneMimeFor(_src(url: WebUrl('https://a/stream'))), isNull);
     });
   });
 
@@ -138,8 +139,8 @@ void main() {
       bool autoPip = false,
       bool holdSpeed = true,
       bool portraitVideoEdgeToEdge = false,
-      String? loadingArtwork,
-      String? loadingLogo,
+      ImageUrl? loadingArtwork,
+      ImageUrl? loadingLogo,
     }) => phonePlayerArgs(
       source: source ?? _src(),
       positionMs: positionMs,
@@ -158,8 +159,8 @@ void main() {
       defaultSpeed: 1.0,
       holdSpeed: holdSpeed,
       portraitVideoEdgeToEdge: portraitVideoEdgeToEdge,
-      loadingArtwork: loadingArtwork,
-      loadingLogo: loadingLogo,
+      loadingArtwork: ImageUrl.fromNullable(loadingArtwork),
+      loadingLogo: ImageUrl.fromNullable(loadingLogo),
       bufferParams: const {
         'minBufferMs': 15000,
         'maxBufferMs': 50000,
@@ -183,8 +184,8 @@ void main() {
       expect(args(), isNot(contains('loadingArtwork')));
       expect(args(), isNot(contains('loadingLogo')));
       final payload = args(
-        loadingArtwork: 'https://example.com/still.jpg',
-        loadingLogo: 'https://example.com/logo.png',
+        loadingArtwork: ImageUrl('https://example.com/still.jpg'),
+        loadingLogo: ImageUrl('https://example.com/logo.png'),
       );
       expect(payload['loadingArtwork'], 'https://example.com/still.jpg');
       expect(payload['loadingLogo'], 'https://example.com/logo.png');
@@ -263,8 +264,8 @@ void main() {
       final a = args(
         source: _src(
           subtitles: const [
-            Subtitle(url: 'https://a/en.vtt', lang: 'en', label: 'English'),
-            Subtitle(url: 'https://a/es.vtt', lang: 'es'),
+            Subtitle(url: WebUrl('https://a/en.vtt'), lang: 'en', label: 'English'),
+            Subtitle(url: WebUrl('https://a/es.vtt'), lang: 'es'),
           ],
         ),
       );
@@ -359,12 +360,12 @@ void main() {
         source: _src(
           subtitles: const [
             Subtitle(
-              url: 'https://a/en',
+              url: WebUrl('https://a/en'),
               lang: 'en',
               format: 'srt',
               isDefault: true,
             ),
-            Subtitle(url: 'https://a/es', lang: 'es'),
+            Subtitle(url: WebUrl('https://a/es'), lang: 'es'),
           ],
         ),
       );
@@ -388,7 +389,7 @@ void main() {
           _src(
             subtitles: const [
               Subtitle(
-                url: 'https://subs/en.srt',
+                url: WebUrl('https://subs/en.srt'),
                 lang: 'eng',
                 label: 'English',
                 providerName: 'Subtitle Addon',
@@ -408,7 +409,7 @@ void main() {
         _src(
           subtitles: const [
             Subtitle(
-              url: 'https://a/en',
+              url: WebUrl('https://a/en'),
               lang: 'en',
               format: 'srt',
               isDefault: true,
@@ -427,24 +428,24 @@ void main() {
   group('phoneSubtitleMime', () {
     test('prefers provider format over the URL', () {
       expect(
-        phoneSubtitleMime('srt', 'https://a/subtitle.vtt'),
+        phoneSubtitleMime('srt', WebUrl('https://a/subtitle.vtt')),
         'application/x-subrip',
       );
-      expect(phoneSubtitleMime('ass', 'https://a/subtitle.vtt'), 'text/x-ssa');
+      expect(phoneSubtitleMime('ass', WebUrl('https://a/subtitle.vtt')), 'text/x-ssa');
       expect(
-        phoneSubtitleMime('dfxp', 'https://a/subtitle.vtt'),
+        phoneSubtitleMime('dfxp', WebUrl('https://a/subtitle.vtt')),
         'application/ttml+xml',
       );
     });
 
     test('falls back to the URL extension', () {
-      expect(phoneSubtitleMime(null, 'https://a/subtitle.vtt'), 'text/vtt');
-      expect(phoneSubtitleMime(null, 'https://a/subtitle.ssa'), 'text/x-ssa');
+      expect(phoneSubtitleMime(null, WebUrl('https://a/subtitle.vtt')), 'text/vtt');
+      expect(phoneSubtitleMime(null, WebUrl('https://a/subtitle.ssa')), 'text/x-ssa');
       expect(
-        phoneSubtitleMime(null, 'https://a/subtitle.dfxp'),
+        phoneSubtitleMime(null, WebUrl('https://a/subtitle.dfxp')),
         'application/ttml+xml',
       );
-      expect(phoneSubtitleMime(null, 'https://a/subtitle'), 'text/vtt');
+      expect(phoneSubtitleMime(null, WebUrl('https://a/subtitle')), 'text/vtt');
     });
   });
 
@@ -465,21 +466,21 @@ void main() {
       'forwards tracker metadata for a positive whole episode number',
       () async {
         const episode = Episode(
-          id: 'e1',
+          id: EntityId('e1'),
           title: 'Episode 1',
           number: 1,
-          url: '/e1',
+          url: WebUrl('/e1'),
           season: 2,
         );
 
         await phoneScrobbleOnLaunch(
           episode: episode,
           episodes: const [episode],
-          malId: 123,
+          malId: MalId(123),
           scrobbleTitle: 'Tracked Show',
-          tmdbId: 456,
+          tmdbId: TmdbId(456),
           tmdbIsTv: true,
-          imdbId: 'tt1234567',
+          imdbId: ImdbId('tt1234567'),
         );
 
         expect(hub.calls, 1);
@@ -499,20 +500,20 @@ void main() {
       () async {
         for (final number in <double>[0, 1.5]) {
           final episode = Episode(
-            id: 'e$number',
+            id: EntityId('e$number'),
             title: 'Episode $number',
             number: number,
-            url: '/e$number',
+            url: WebUrl('/e$number'),
             season: 2,
           );
           await phoneScrobbleOnLaunch(
             episode: episode,
             episodes: [episode],
-            malId: 123,
+            malId: MalId(123),
             scrobbleTitle: 'Tracked Show',
-            tmdbId: 456,
+            tmdbId: TmdbId(456),
             tmdbIsTv: true,
-            imdbId: 'tt1234567',
+            imdbId: ImdbId('tt1234567'),
           );
         }
 
@@ -522,10 +523,10 @@ void main() {
 
     test('does not scrobble an infinite episode number', () async {
       const episode = Episode(
-        id: 'e∞',
+        id: EntityId('e∞'),
         title: 'Episode infinity',
         number: double.infinity,
-        url: '/e∞',
+        url: WebUrl('/e∞'),
       );
 
       await phoneScrobbleOnLaunch(episode: episode, episodes: const [episode]);
@@ -535,10 +536,10 @@ void main() {
 
     test('does not scrobble a peek episode', () async {
       const episode = Episode(
-        id: 'e1',
+        id: EntityId('e1'),
         title: 'Episode 1',
         number: 1,
-        url: '/e1',
+        url: WebUrl('/e1'),
       );
 
       await phoneScrobbleOnLaunch(
@@ -592,10 +593,10 @@ void main() {
 
   test('returns normally without a registered TrackerHub', () async {
     const episode = Episode(
-      id: 'e1',
+      id: EntityId('e1'),
       title: 'Episode 1',
       number: 1,
-      url: '/e1',
+      url: WebUrl('/e1'),
     );
 
     expect(sl.isRegistered<TrackerHub>(), isFalse);
@@ -608,7 +609,7 @@ void main() {
   group('phoneMirrorLabel', () {
     test('prefers the provider name', () {
       final s = VideoSource(
-        url: 'https://a/1',
+        url: WebUrl('https://a/1'),
         container: SourceContainer.mp4,
         label: 'Vidhide',
         quality: '1080p',
@@ -618,7 +619,7 @@ void main() {
 
     test('falls back to the quality when there is no name', () {
       final s = VideoSource(
-        url: 'https://a/2',
+        url: WebUrl('https://a/2'),
         container: SourceContainer.mp4,
         quality: '720p',
       );
@@ -628,7 +629,7 @@ void main() {
     test('never returns blank — an unnamed mirror gets its number', () {
       // A blank row in the picker is unpickable; the index is 0-based and the
       // label is 1-based, so index 2 reads "Server 3".
-      final s = VideoSource(url: 'https://a/3', container: SourceContainer.mp4);
+      final s = VideoSource(url: WebUrl('https://a/3'), container: SourceContainer.mp4);
       expect(phoneMirrorLabel(s, 2), 'Server 3');
     });
   });
@@ -646,17 +647,17 @@ void main() {
         // Open on streams [A]; deliver cumulative arrival [B, A, C] for the same
         // episode; expect quality list [B, A, C] and playing stream still A.
         final a = VideoSource(
-          url: 'https://cdn.test/a.mp4',
+          url: WebUrl('https://cdn.test/a.mp4'),
           container: SourceContainer.mp4,
           quality: '720p',
         );
         final b = VideoSource(
-          url: 'https://cdn.test/b.mp4',
+          url: WebUrl('https://cdn.test/b.mp4'),
           container: SourceContainer.mp4,
           quality: '1080p',
         );
         final c = VideoSource(
-          url: 'https://cdn.test/c.mp4',
+          url: WebUrl('https://cdn.test/c.mp4'),
           container: SourceContainer.mp4,
           quality: '480p',
         );
@@ -671,12 +672,12 @@ void main() {
 
     test('duplicate arrival URLs collapse to their first occurrence', () {
       final a = VideoSource(
-        url: 'https://cdn.test/a.mp4',
+        url: WebUrl('https://cdn.test/a.mp4'),
         container: SourceContainer.mp4,
         quality: '720p',
       );
       final b = VideoSource(
-        url: 'https://cdn.test/b.mp4',
+        url: WebUrl('https://cdn.test/b.mp4'),
         container: SourceContainer.mp4,
         quality: '1080p',
       );
@@ -686,12 +687,12 @@ void main() {
 
     test('open entries the arrivals omit are kept, arrival order first', () {
       final a = VideoSource(
-        url: 'https://cdn.test/a.mp4',
+        url: WebUrl('https://cdn.test/a.mp4'),
         container: SourceContainer.mp4,
         quality: '720p',
       );
       final b = VideoSource(
-        url: 'https://cdn.test/b.mp4',
+        url: WebUrl('https://cdn.test/b.mp4'),
         container: SourceContainer.mp4,
         quality: '1080p',
       );
@@ -703,7 +704,7 @@ void main() {
       'nothing new arrives yields the same URL order (method skips emit)',
       () {
         final a = VideoSource(
-          url: 'https://cdn.test/a.mp4',
+          url: WebUrl('https://cdn.test/a.mp4'),
           container: SourceContainer.mp4,
           quality: '720p',
         );
@@ -718,11 +719,11 @@ void main() {
     'mergeArrivedSourceLists keeps every option the full resolve showed',
     () {
       VideoSource mk(
-        String url, {
+        WebUrl url, {
         String? quality,
         List<Subtitle> subs = const [],
       }) => VideoSource(
-        url: url,
+        url: WebUrl(url),
         quality: quality,
         container: SourceContainer.mp4,
         headers: null,
@@ -735,8 +736,8 @@ void main() {
         // The gap: url-keyed dedup dropped the 720p entry, so a quality the full
         // resolve would have shown simply disappeared.
         final out = mergeArrivedSourceLists(const [], [
-          mk('https://x/a', quality: '1080p'),
-          mk('https://x/a', quality: '720p'),
+          mk(WebUrl('https://x/a'), quality: '1080p'),
+          mk(WebUrl('https://x/a'), quality: '720p'),
         ]);
         expect(out.map((e) => e.quality).toList(), ['1080p', '720p']);
       });
@@ -744,12 +745,12 @@ void main() {
       test('same URL, different subtitles - both survive', () {
         final out = mergeArrivedSourceLists(const [], [
           mk(
-            'https://x/a',
-            subs: [const Subtitle(lang: 'en', label: '', url: 'u1')],
+            WebUrl('https://x/a'),
+            subs: [const Subtitle(lang: 'en', label: '', url: WebUrl('u1'))],
           ),
           mk(
-            'https://x/a',
-            subs: [const Subtitle(lang: 'hi', label: '', url: 'u2')],
+            WebUrl('https://x/a'),
+            subs: [const Subtitle(lang: 'hi', label: '', url: WebUrl('u2'))],
           ),
         ]);
         expect(
@@ -761,8 +762,8 @@ void main() {
 
       test('a TRUE duplicate still collapses', () {
         final out = mergeArrivedSourceLists(const [], [
-          mk('https://x/a', quality: '1080p'),
-          mk('https://x/a', quality: '1080p'),
+          mk(WebUrl('https://x/a'), quality: '1080p'),
+          mk(WebUrl('https://x/a'), quality: '1080p'),
         ]);
         expect(out.length, 1, reason: 'the same option twice is one option');
       });
@@ -770,10 +771,10 @@ void main() {
       test(
         'the already-playing entry is the SAME object, so the tick survives',
         () {
-          final open = mk('https://x/a', quality: '1080p');
+          final open = mk(WebUrl('https://x/a'), quality: '1080p');
           final out = mergeArrivedSourceLists(
             [open],
-            [mk('https://x/a', quality: '1080p')],
+            [mk(WebUrl('https://x/a'), quality: '1080p')],
           );
           expect(identical(out.first, open), isTrue);
         },
@@ -785,7 +786,7 @@ void main() {
     test('skipped when the source already has subtitles', () async {
       var called = false;
       final got = await autoDownloadedPhoneSubtitle(
-        existing: const [Subtitle(url: 'https://x/a.srt', lang: 'en')],
+        existing: const [Subtitle(url: WebUrl('https://x/a.srt'), lang: 'en')],
         autoDownload: true,
         hasIdentifiers: true,
         iso2: 'eng',
@@ -802,7 +803,7 @@ void main() {
       'skipped when the preference is off or nothing identifies the title',
       () async {
         var called = false;
-        Future<List<({String lang, String url})>> noFetch() async {
+        Future<List<({String lang, WebUrl url})>> noFetch() async {
           called = true;
           return [];
         }
@@ -837,7 +838,7 @@ void main() {
         autoDownload: true,
         hasIdentifiers: true,
         iso2: 'eng',
-        fetch: () async => [(lang: 'en', url: 'https://x/b.srt')],
+        fetch: () async => [(lang: 'en', url: WebUrl('https://x/b.srt'))],
       );
       expect(got?.url, 'https://x/b.srt');
       expect(got?.lang, 'en');
@@ -862,7 +863,7 @@ void main() {
           autoDownload: true,
           hasIdentifiers: true,
           iso2: 'eng',
-          fetch: () async => [(lang: '', url: '  ')],
+          fetch: () async => [(lang: '', url: WebUrl('  '))],
         ),
         isNull,
       );

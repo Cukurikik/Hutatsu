@@ -14,6 +14,7 @@ import '../tv/tv_list_focusable.dart';
 import 'anilist_custom_lists_sheet.dart';
 import '../tracker/tracker.dart';
 import '../tracker/tracker_item_url.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Per-card editor for ONE tracker's library entry (AniList / MAL). Unlike the
 /// own-list sheet ([showListStatusSheet]) — which mirrors a change to every
@@ -143,9 +144,9 @@ class _TrackerEntrySheetState extends State<_TrackerEntrySheet> {
         tmdbId: widget.item.tmdbId,
         imdbId: widget.item.imdbId,
         title: widget.item.title,
-        pinnedId: widget.tracker is AniListService
+        pinnedId: EntityId.fromNullable(widget.tracker is AniListService
             ? widget.item.anilistId?.toString()
-            : null,
+            : null),
         tmdbIsTv: widget.tmdbIsTv,
         status: statusChanged ? _status : null,
         score: scoreChanged ? _score.toDouble() : null,
@@ -177,9 +178,9 @@ class _TrackerEntrySheetState extends State<_TrackerEntrySheet> {
         tmdbId: ids.tmdbId,
         imdbId: widget.item.imdbId,
         title: widget.item.title,
-        pinnedId: widget.tracker is AniListService
+        pinnedId: EntityId.fromNullable(widget.tracker is AniListService
             ? widget.item.anilistId?.toString()
-            : null,
+            : null),
         tmdbIsTv: ids.tmdbIsTv || widget.tmdbIsTv,
         kind: _kind,
       );

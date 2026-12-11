@@ -5,6 +5,7 @@ import 'package:hutatsu/features/sources/lnreader_sources_screen.dart';
 import 'package:hutatsu/features/sources/manage_source_route.dart';
 import 'package:hutatsu/features/sources/mihon_sources_screen.dart';
 import 'package:hutatsu/features/sources/hutatsu_sources_screen.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// The health screen offers "uninstall" by sending the user to the screen that
 /// owns the source. Sending them to the WRONG one is the failure that matters:
@@ -13,26 +14,26 @@ import 'package:hutatsu/features/sources/hutatsu_sources_screen.dart';
 void main() {
   group('each id family goes to its own screen', () {
     test('cs: → CloudStream', () {
-      expect(manageSourceScreenFor('cs:foo'), isA<CloudStreamSourcesScreen>());
+      expect(manageSourceScreenFor(SourceId('cs:foo')), isA<CloudStreamSourcesScreen>());
     });
 
     test('ani: → Aniyomi', () {
-      expect(manageSourceScreenFor('ani:12'), isA<AniyomiSourcesScreen>());
+      expect(manageSourceScreenFor(SourceId('ani:12')), isA<AniyomiSourcesScreen>());
     });
 
     test('mihon: → Mihon', () {
-      expect(manageSourceScreenFor('mihon:12'), isA<MihonSourcesScreen>());
+      expect(manageSourceScreenFor(SourceId('mihon:12')), isA<MihonSourcesScreen>());
     });
 
     test('lnr: → LNReader', () {
-      expect(manageSourceScreenFor('lnr:x'), isA<LnReaderSourcesScreen>());
+      expect(manageSourceScreenFor(SourceId('lnr:x')), isA<LnReaderSourcesScreen>());
     });
 
     test('an unprefixed id is a JS provider → Zangetsu', () {
       // JS provider ids carry no prefix, so this is the fallback. If a new
       // ecosystem ever ships an unprefixed id it would land here wrongly —
       // which is exactly why the prefixes above are pinned.
-      expect(manageSourceScreenFor('hianime'), isA<HutatsuSourcesScreen>());
+      expect(manageSourceScreenFor(SourceId('hianime')), isA<HutatsuSourcesScreen>());
     });
   });
 
@@ -40,16 +41,16 @@ void main() {
     test('Z-Mode has nothing installed behind it', () {
       // A meta-source that resolves across the others. Offering "uninstall"
       // would promise something no screen can do.
-      expect(canManageSource('zm'), isFalse);
+      expect(canManageSource(SourceId('zm')), isFalse);
     });
 
     test('an empty id is refused rather than routed', () {
-      expect(canManageSource(''), isFalse);
+      expect(canManageSource(SourceId('')), isFalse);
     });
 
     test('everything real is manageable', () {
       for (final id in ['cs:a', 'ani:1', 'mihon:1', 'lnr:a', 'hianime']) {
-        expect(canManageSource(id), isTrue, reason: id);
+        expect(canManageSource(SourceId(id)), isTrue, reason: id);
       }
     });
   });
@@ -58,7 +59,7 @@ void main() {
     // 'mihon:' must be checked before the unprefixed fallback, or every Mihon
     // source would route to the Hutatsu screen.
     expect(
-      manageSourceScreenFor('mihon:9'),
+      manageSourceScreenFor(SourceId('mihon:9')),
       isNot(isA<HutatsuSourcesScreen>()),
     );
   });

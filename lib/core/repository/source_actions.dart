@@ -13,6 +13,7 @@ import '../zmode/zmode_ids.dart';
 import 'source_repository.dart';
 import '../../features/sources/source_settings_screen.dart';
 import 'package:hutatsu/core/routing/app_routes.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Whether [id] has its own settings screen to open. Aniyomi (`ani:`) and
 /// Mihon (`mihon:`) report this at runtime through their extension
@@ -22,23 +23,23 @@ import 'package:hutatsu/core/routing/app_routes.dart';
 /// Shared so a "source settings" control — the wrong-title sheet's per-row
 /// action, BrowseSourceScreen's overflow menu — gates on the same check
 /// rather than each re-deriving the id-prefix routing.
-Future<bool> hasSourceSettings(String id) {
+Future<bool> hasSourceSettings(EntityId id) {
   if (id.startsWith('ani:')) {
     final raw = int.tryParse(id.substring(4));
     return raw == null
         ? Future.value(false)
-        : AniyomiExtensionService().hasSourceSettings(raw);
+        : AniyomiExtensionService().hasSourceSettings(SourceNumericId(raw));
   }
   if (id.startsWith('mihon:')) {
     final raw = int.tryParse(id.substring(6));
     return raw == null
         ? Future.value(false)
-        : MihonExtensionService().hasSourceSettings(raw);
+        : MihonExtensionService().hasSourceSettings(SourceNumericId(raw));
   }
   if (id.startsWith('cs:')) return csPluginHasSettings(id.substring(3));
   if (id.startsWith('mg:') && sl.isRegistered<MangayomiManager>()) {
     return sl<MangayomiManager>()
-        .sourcePreferences(id)
+        .sourcePreferences(SourceId(id))
         .then((prefs) => prefs.isNotEmpty)
         .timeout(const Duration(seconds: 3))
         .catchError((_) => false);
@@ -59,7 +60,7 @@ Future<bool> hasSourceSettings(String id) {
 /// AppBar title (matching [SourceSettingsScreen.displayName]).
 Future<void> openSourceSettings(
   BuildContext context,
-  String id,
+  EntityId id,
   String name,
 ) async {
   if (id.startsWith('ani:')) {
@@ -69,9 +70,9 @@ Future<void> openSourceSettings(
     await _openExtensionSettings(
       context,
       name,
-      read: () => svc.readSourceSettings(raw),
-      write: (k, v) => svc.writeSourceSetting(raw, k, v),
-      native: () => svc.openSourceSettings(raw),
+      read: () => svc.readSourceSettings(SourceNumericId(raw)),
+      write: (k, v) => svc.writeSourceSetting(SourceNumericId(raw), k, v),
+      native: () => svc.openSourceSettings(SourceNumericId(raw)),
     );
     return;
   }
@@ -82,9 +83,9 @@ Future<void> openSourceSettings(
     await _openExtensionSettings(
       context,
       name,
-      read: () => svc.readSourceSettings(raw),
-      write: (k, v) => svc.writeSourceSetting(raw, k, v),
-      native: () => svc.openSourceSettings(raw),
+      read: () => svc.readSourceSettings(SourceNumericId(raw)),
+      write: (k, v) => svc.writeSourceSetting(SourceNumericId(raw), k, v),
+      native: () => svc.openSourceSettings(SourceNumericId(raw)),
     );
     return;
   }
@@ -95,15 +96,15 @@ Future<void> openSourceSettings(
       sl.isRegistered<MangayomiManager>() &&
       context.mounted) {
     final manager = sl<MangayomiManager>();
-    final prefs = await manager.sourcePreferences(id);
+    final prefs = await manager.sourcePreferences(SourceId(id));
     if (prefs.isEmpty || !context.mounted) return;
-    await Navigator.of(context).pushNamed<void>(AppRoutes.sourcePrefs, arguments: SourcePrefsRouteArgs(title: name, prefs: prefs, write: (key, value) => manager.setSourcePreference(id, key, value)));
+    await Navigator.of(context).pushNamed<void>(AppRoutes.sourcePrefs, arguments: SourcePrefsRouteArgs(title: name, prefs: prefs, write: (key, value) => manager.setSourcePreference(SourceId(id), key, value)));
     return;
   }
   // Zangetsu (JS) source: the same screen the Sources page opens, keyed by the
   // repo it was installed from.
   if (sl<ProviderManager>().get(id) != null && context.mounted) {
-    await Navigator.of(context).pushNamed<void>(AppRoutes.sourceSettings, arguments: SourceSettingsRouteArgs(sourceId: id, repoUrl: sl<ProviderRegistry>().entryFor(id)?.originRepoUrl ?? '', displayName: name));
+    await Navigator.of(context).pushNamed<void>(AppRoutes.sourceSettings, arguments: SourceSettingsRouteArgs(sourceId: id, repoUrl: sl<ProviderRegistry>().entryFor(SourceId(id))?.originRepoUrl ?? '', displayName: name));
   }
 }
 
@@ -144,13 +145,13 @@ Future<void> _openExtensionSettings(
 /// CookieManager (see PluginHost.resetPluginData, native side). Mihon and
 /// Aniyomi extensions have no equivalent per-source store we can reach
 /// without a much broader native change, so they don't offer this action.
-bool canResetSourceData(String id) => id.startsWith('cs:');
+bool canResetSourceData(EntityId id) => id.startsWith('cs:');
 
 /// Clears [id]'s own stored state — its DataStore settings and its site's
 /// cookies — without touching anything else. Returns true only if the native
 /// side reports something was actually cleared. A no-op (false) for any
 /// source [canResetSourceData] says no to.
-Future<bool> resetSourceData(String id) {
+Future<bool> resetSourceData(EntityId id) {
   if (id.startsWith('cs:')) return csPluginResetData(id.substring(3));
   return Future.value(false);
 }
@@ -161,7 +162,7 @@ Future<bool> resetSourceData(String id) {
 /// empty string when it cannot; this is the null-typed twin the callers gate
 /// on. The metadata catalogue is excluded outright — it is a catalogue, not a
 /// provider with an account behind it.
-String? webViewUrlFor(String sourceId) {
+String? webViewUrlFor(SourceId sourceId) {
   if (sourceId == ZmodeIds.sourceId) return null;
   // Unregistered only in a unit test that never bootstrapped the injector —
   // in the running app SourceRepository is always up by the time a screen
@@ -177,11 +178,11 @@ String? webViewUrlFor(String sourceId) {
 /// Silent no-op when the source has no site — the callers hide the action in
 /// that case, and a second guard here means a new caller cannot open a blank
 /// screen by forgetting to check.
-Future<void> openSourceWebView(String sourceId) async {
+Future<void> openSourceWebView(SourceId sourceId) async {
   final url = webViewUrlFor(sourceId);
   if (url == null) return;
   await MihonExtensionService.openSourceWebView(
-    url,
+    WebUrl(url),
     title: sl<SourceRepository>().displayName(sourceId),
   );
 }
@@ -197,10 +198,10 @@ Future<void> openSourceWebView(String sourceId) async {
 /// Silently does nothing when [url] isn't an http(s) link — some sources key
 /// their chapters by an internal id rather than a URL, and a button that opens
 /// a blank page is worse than one that doesn't fire.
-Future<void> openUrlInSourceWebView(String url, {String? title}) async {
+Future<void> openUrlInSourceWebView(WebUrl url, {String? title}) async {
   final u = url.trim();
   if (!u.startsWith('http://') && !u.startsWith('https://')) return;
-  await MihonExtensionService.openSourceWebView(u, title: title);
+  await MihonExtensionService.openSourceWebView(WebUrl(u), title: title);
 }
 
 /// The web page for one chapter/episode, or null when there isn't one.
@@ -211,8 +212,8 @@ Future<void> openUrlInSourceWebView(String url, {String? title}) async {
 /// which is the whole set of sources it was built for. A relative key is
 /// resolved against the source's own base URL, the same join the extension
 /// itself does.
-String? chapterWebUrl(String sourceId, String chapterUrl) =>
-    joinChapterUrl(webViewUrlFor(sourceId), chapterUrl);
+PageUrl? chapterWebUrl(SourceId sourceId, ChapterUrl chapterUrl) =>
+    PageUrl.fromNullable(joinChapterUrl(webViewUrlFor(sourceId), chapterUrl));
 
 /// The page to actually OPEN for a chapter — the source's answer where it has
 /// one, else [chapterWebUrl]'s join.
@@ -225,13 +226,13 @@ String? chapterWebUrl(String sourceId, String chapterUrl) =>
 ///
 /// Falls back on any failure, and the fallback is exactly the old behaviour, so
 /// a source that can't answer (or isn't Mihon) opens what it always did.
-Future<String?> resolveChapterWebUrl(String sourceId, String chapterUrl) async {
+Future<String?> resolveChapterWebUrl(SourceId sourceId, ChapterUrl chapterUrl) async {
   final fallback = chapterWebUrl(sourceId, chapterUrl);
   if (!sourceId.startsWith('mihon:')) return fallback;
   final raw = int.tryParse(sourceId.substring(6));
   if (raw == null) return fallback;
   final asked = await MihonExtensionService().webUrl(
-    raw,
+    SourceNumericId(raw),
     chapterUrl: chapterUrl,
   );
   return asked ?? fallback;
@@ -240,10 +241,10 @@ Future<String?> resolveChapterWebUrl(String sourceId, String chapterUrl) async {
 /// The join itself, with [base] passed in — pure, so the rules that matter
 /// (which schemes are refused, how a relative key is joined) can be tested
 /// without standing up a SourceRepository.
-String? joinChapterUrl(String? base, String chapterUrl) {
+ChapterUrl? joinChapterUrl(String? base, ChapterUrl chapterUrl) {
   final u = chapterUrl.trim();
   if (u.isEmpty) return null;
-  if (u.startsWith('http://') || u.startsWith('https://')) return u;
+  if (u.startsWith('http://') || u.startsWith('https://')) return ChapterUrl(u);
   // Anything else carrying a scheme is not a web page. A chapter key comes
   // from a third-party extension, so javascript:/file:/intent: must never
   // reach a WebView.
@@ -253,10 +254,10 @@ String? joinChapterUrl(String? base, String chapterUrl) {
   while (b.endsWith('/')) {
     b = b.substring(0, b.length - 1);
   }
-  return u.startsWith('/') ? '$b$u' : '$b/$u';
+  return ChapterUrl(u.startsWith('/') ? '$b$u' : '$b/$u');
 }
 
 /// Whether a chapter has a page worth offering — so a caller can hide the row
 /// rather than show one that opens nothing.
-bool canOpenInBrowser(String sourceId, String chapterUrl) =>
+bool canOpenInBrowser(SourceId sourceId, ChapterUrl chapterUrl) =>
     chapterWebUrl(sourceId, chapterUrl) != null;

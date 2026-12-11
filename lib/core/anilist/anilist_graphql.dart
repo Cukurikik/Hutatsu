@@ -1,3 +1,4 @@
+import 'package:hutatsu/core/types/id_url_types.dart';
 /// Shared AniList GraphQL transport details.
 ///
 /// AniList 403s the app-wide Dio User-Agent (`WATCH_APP`) and anonymous calls
@@ -8,8 +9,8 @@
 class AniListGraphql {
   AniListGraphql._();
 
-  static const String host = 'graphql.anilist.co';
-  static const String endpoint = 'https://$host';
+  static const HostName host = HostName('graphql.anilist.co');
+  static const ApiUrl endpoint = ApiUrl('https://$host');
 
   static const String userAgent =
       'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 '

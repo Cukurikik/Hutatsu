@@ -7,6 +7,7 @@ import '../../../core/playback/watch_history.dart';
 import '../../../core/repository/source_repository.dart';
 import '../../player/player_screen.dart';
 import '../model/room_state.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Returns a [MaterialPageRoute] that opens [PlayerScreen] configured for a
 /// Watch Party room.  Used both by [routeAfterJoin] (lobby screen) and by the
@@ -26,21 +27,21 @@ MaterialPageRoute<dynamic> buildPartyPlayerRoute(
       canPop: false,                          // viewer can't Back out of the synced player…
       onPopInvokedWithResult: (didPop, _) {}, // …they leave via the party bar's Leave
       child: PlayerScreen(
-        sourceId: room.sourceId,
+        sourceId: SourceId(room.sourceId),
         episodesResolver: () => repo.episodes(
-          room.showUrl,
+          WebUrl(room.showUrl),
           category: room.category,
-          sourceId: room.sourceId,
+          sourceId: SourceId(room.sourceId),
         ),
-        resumeEpisodeId: room.episodeId,
+        resumeEpisodeId: EpisodeId(room.episodeId),
         resumeEpisodeNumber: room.episodeNumber,
         resumePosition: Duration(milliseconds: room.positionMs),
         resume: sl<ResumeStore>(),
         resolveSources: (u) =>
-            repo.sources(u, sourceId: room.sourceId, fast: true),
+            repo.sources(u, sourceId: SourceId(room.sourceId), fast: true),
         history: sl<WatchHistory>(),
         showTitle: room.showTitle,
-        cover: room.cover,
+        cover: ImageUrl(room.cover),
         showUrl: room.showUrl,
         category: room.category,
         malId: room.malId,

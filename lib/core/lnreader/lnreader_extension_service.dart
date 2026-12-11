@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:hive/hive.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// One entry from the LNReader plugin index (`plugins.min.json`) — a novel
 /// source plugin's install metadata. The novel-side twin of
@@ -19,7 +20,7 @@ class LnReaderPluginMeta {
     required this.iconUrl,
   });
 
-  final String id;
+  final EntityId id;
   final String name;
   final String site;
   final String lang;
@@ -27,18 +28,18 @@ class LnReaderPluginMeta {
 
   /// The plugin's JS source file — what [LnReaderExtensionService.install]
   /// downloads.
-  final String url;
-  final String iconUrl;
+  final WebUrl url;
+  final ImageUrl iconUrl;
 
   factory LnReaderPluginMeta.fromMap(Map<dynamic, dynamic> j) =>
       LnReaderPluginMeta(
-        id: (j['id'] as String?) ?? '',
+        id: EntityId((j['id'] as String?) ?? ''),
         name: (j['name'] as String?) ?? '',
         site: (j['site'] as String?) ?? '',
         lang: (j['lang'] as String?) ?? '',
         version: (j['version'] as String?) ?? '',
-        url: (j['url'] as String?) ?? '',
-        iconUrl: (j['iconUrl'] as String?) ?? '',
+        url: WebUrl((j['url'] as String?) ?? ''),
+        iconUrl: ImageUrl((j['iconUrl'] as String?) ?? ''),
       );
 
   Map<String, dynamic> toMap() => {
@@ -78,7 +79,7 @@ class LnReaderPluginMeta {
 class LnReaderExtensionService {
   LnReaderExtensionService({required this.httpGet});
 
-  final Future<String> Function(String url) httpGet;
+  final Future<String> Function(WebUrl url) httpGet;
 
   /// Hive box name for installed plugins. Each entry is a Map:
   /// `{id, name, site, lang, version, url, iconUrl, js}`, keyed by
@@ -90,8 +91,8 @@ class LnReaderExtensionService {
   /// Fetches and parses the plugin index at [indexUrl] — a JSON array of
   /// `{id, name, site, lang, version, url, iconUrl}`, same shape the LNReader
   /// app's own repos publish (e.g. `.../plugins/v3.0.0/.dist/plugins.min.json`).
-  Future<List<LnReaderPluginMeta>> fetchIndex(String indexUrl) async {
-    final body = await httpGet(indexUrl);
+  Future<List<LnReaderPluginMeta>> fetchIndex(ApiUrl indexUrl) async {
+    final body = await httpGet(WebUrl(indexUrl));
     final decoded = jsonDecode(body) as List<dynamic>;
     return decoded.whereType<Map>().map(LnReaderPluginMeta.fromMap).toList();
   }
@@ -108,9 +109,9 @@ class LnReaderExtensionService {
       _box.values.map(LnReaderPluginMeta.fromMap).toList();
 
   /// Removes the installed plugin with [id], if any.
-  Future<void> uninstall(String id) => _box.delete(id);
+  Future<void> uninstall(EntityId id) => _box.delete(id);
 
   /// The stored JS source for the installed plugin [id], or null when not
   /// installed.
-  String? jsFor(String id) => _box.get(id)?['js'] as String?;
+  String? jsFor(EntityId id) => _box.get(id)?['js'] as String?;
 }

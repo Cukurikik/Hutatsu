@@ -1,6 +1,7 @@
 import 'package:hive/hive.dart';
 
 import '../app_config.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 class ProfilePickerArtwork {
   ProfilePickerArtwork({
@@ -22,7 +23,7 @@ class ProfilePickerArtwork {
   List<String>? _manifestImages;
   int _nextIndex = 0;
 
-  String? get cachedUrl {
+  WebUrl? get cachedUrl {
     final raw = _box.get(lastUrlKey);
     if (raw is! String) return null;
     final uri = Uri.tryParse(raw);
@@ -36,7 +37,7 @@ class ProfilePickerArtwork {
         !_fileName.hasMatch(uri.pathSegments.last)) {
       return null;
     }
-    return uri.toString();
+    return WebUrl(uri.toString());
   }
 
   bool get canRotate => (_manifestImages?.length ?? 0) > 1;

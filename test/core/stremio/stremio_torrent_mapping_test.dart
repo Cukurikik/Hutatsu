@@ -4,17 +4,18 @@ import 'package:hutatsu/core/stremio/stremio_link_session.dart';
 import 'package:hutatsu/core/stremio/stremio_ref.dart';
 import 'package:hutatsu/core/stremio/stremio_stream_mapping.dart';
 import 'package:zangetsu_source_bridge/stremio.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 const _hash = '0123456789abcdef0123456789abcdef01234567';
 const _ref = StremioRef(
-  installationId: 'addon-a',
+  installationId: InstallationId('addon-a'),
   type: 'series',
-  itemId: 'tt1',
-  videoId: 'tt1:1:1',
+  itemId: ItemId('tt1'),
+  videoId: VideoId('tt1:1:1'),
 );
 
 StremioLinkChoice _choice(StremioStream stream) => StremioLinkChoice(
-  installationId: 'addon-a',
+  installationId: InstallationId('addon-a'),
   ref: _ref,
   stream: stream,
   label: 'Torrent',

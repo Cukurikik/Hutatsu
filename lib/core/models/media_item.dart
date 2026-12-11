@@ -3,6 +3,7 @@ import 'package:json_annotation/json_annotation.dart';
 
 import 'media_detail.dart';
 import 'provider_info.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 part 'media_item.g.dart';
 
@@ -10,33 +11,33 @@ part 'media_item.g.dart';
 /// Sozo Read's `BookItem`.
 @JsonSerializable()
 class MediaItem extends Equatable {
-  final String id;
+  final EntityId id;
   final String title;
 
   /// Optional romanized / English alternative title. Null when the source
   /// doesn't provide one; UI falls back to [title].
   final String? englishTitle;
-  final String? cover;
+  final ImageUrl? cover;
   final Map<String, String>? coverHeaders;
 
   /// Wide 16:9 art (AniList `bannerImage` / TMDB `backdrop_path`), for the
   /// home hero. Null outside Z Mode — every existing source keeps rendering
   /// its hero from [cover], exactly as before this field existed.
-  final String? banner;
+  final ImageUrl? banner;
 
   /// Addon title artwork; kept out of saved list and cloud payloads.
   @JsonKey(includeFromJson: false, includeToJson: false)
-  final String? titleLogo;
+  final ImageUrl? titleLogo;
 
   /// Catalogue artwork shape; a browse hint, not saved library data.
   @JsonKey(includeFromJson: false, includeToJson: false)
   final String? posterShape;
 
   @JsonKey(includeFromJson: false, includeToJson: false)
-  final String? landscapePoster;
-  final String url;
+  final ImageUrl? landscapePoster;
+  final WebUrl url;
   final ProviderType type;
-  final String sourceId;
+  final SourceId sourceId;
 
   /// Release quality the source claims for this title — "4K", "HD", "CAM"…
   /// Shown as a poster badge. CloudStream is the only ecosystem that reports
@@ -58,19 +59,19 @@ class MediaItem extends Equatable {
 
   /// MyAnimeList id, when the source exposes it (anime). Carried so tracker
   /// sync (AniList) can match this title without re-fetching the detail.
-  final int? malId;
+  final MalId? malId;
 
   /// AniList's own media id. Plenty of AniList entries carry no MAL id at all
   /// — Korean and Chinese titles especially — and without this they had no
   /// metadata identity, so a tap fell back to searching for their name.
-  final int? anilistId;
+  final AnilistId? anilistId;
 
   /// TMDB id (movies/series) for Simkl tracking; [tmdbIsTv] selects namespace.
-  final int? tmdbId;
+  final TmdbId? tmdbId;
   final bool tmdbIsTv;
 
   /// IMDb id (e.g. `tt1234567`) for Simkl tracking when no TMDB id is exposed.
-  final String? imdbId;
+  final ImdbId? imdbId;
 
   /// Which metadata catalogue this title came from, stamped when it is saved.
   ///
@@ -159,16 +160,16 @@ class MediaItem extends Equatable {
 
   MediaItem copyWith({
     String? title,
-    String? titleLogo,
+    ImageUrl? titleLogo,
     String? posterShape,
-    String? landscapePoster,
-    String? sourceId,
+    ImageUrl? landscapePoster,
+    SourceId? sourceId,
     int? subCount,
     int? dubCount,
-    int? malId,
-    int? anilistId,
-    int? tmdbId,
-    String? imdbId,
+    MalId? malId,
+    AnilistId? anilistId,
+    TmdbId? tmdbId,
+    ImdbId? imdbId,
     String? savedFrom,
     int? savedAtMs,
   }) => MediaItem(
@@ -290,7 +291,7 @@ final RegExp _titleNoise = RegExp(
 /// markers ARE part of the name and only the noise words come off.
 ///
 /// A MAL id still wins outright: it is an exact identity, decorations or not.
-bool titleIdentityMatches(MediaItem m, String wanted, {int? wantedMalId}) {
+bool titleIdentityMatches(MediaItem m, String wanted, {MalId? wantedMalId}) {
   if (wantedMalId != null && m.malId != null && m.malId == wantedMalId) {
     return true;
   }
@@ -314,7 +315,7 @@ bool titleMatches(
   String wanted, {
   String? altTitle,
   Iterable<String> metadataAliases = const [],
-  int? wantedMalId,
+  MalId? wantedMalId,
 }) {
   if (wantedMalId != null && m.malId != null && m.malId == wantedMalId) {
     return true;
@@ -351,7 +352,7 @@ MediaItem? bestTitleMatch(
   String wanted, {
   String? altTitle,
   Iterable<String> metadataAliases = const [],
-  int? wantedMalId,
+  MalId? wantedMalId,
 }) {
   if (results.isEmpty) return null;
   if (wantedMalId != null) {

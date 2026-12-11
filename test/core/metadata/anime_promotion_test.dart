@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/metadata/metadata_enrichment.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 // Proves the guard that promotes a movie-typed title to anime: it fires ONLY on
 // an exact normalized title match AND a year within ±1. Anything looser is
@@ -8,7 +9,7 @@ void main() {
   List<Map<String, dynamic>> c(
     String romaji,
     int year, {
-    int idMal = 111,
+    MalId idMal = const MalId(111),
     String? english,
   }) =>
       [
@@ -23,7 +24,7 @@ void main() {
 
   group('promotes on a confident match', () {
     test('exact title + same year → returns the MAL id', () {
-      expect(match('Frieren', 2023, c('Frieren', 2023, idMal: 52991)), 52991);
+      expect(match('Frieren', 2023, c('Frieren', 2023, idMal: MalId(52991))), 52991);
     });
     test('year off by 1 still matches', () {
       expect(match('Frieren', 2024, c('Frieren', 2023)), 111);

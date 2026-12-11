@@ -9,6 +9,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/zmode/mal_catalogue.dart';
 import 'package:hutatsu/core/zmode/zmode_ids.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 String _ago(int days) => DateTime.now()
     .subtract(Duration(days: days))
@@ -21,7 +22,7 @@ String _ahead(int days) => DateTime.now()
     .split('T')
     .first;
 
-Map<String, dynamic> _node(int id, String title, String? start) => {
+Map<String, dynamic> _node(EntityNumericId id, String title, String? start) => {
   'node': {
     'id': id,
     'title': title,
@@ -42,20 +43,20 @@ void main() {
           return {
             'data': [
               // A long-runner that merely airs THROUGH this season.
-              _node(21, 'One Piece', '1999-10-20'),
-              _node(235, 'Conan', '1996-01-08'),
+              _node(EntityNumericId(21), 'One Piece', '1999-10-20'),
+              _node(EntityNumericId(235), 'Conan', '1996-01-08'),
               // Actually began this season.
-              _node(1, 'Older This Season', _ago(60)),
-              _node(2, 'Newest This Season', _ago(3)),
+              _node(EntityNumericId(1), 'Older This Season', _ago(60)),
+              _node(EntityNumericId(2), 'Newest This Season', _ago(3)),
               // Announced, not out.
-              _node(3, 'Not Out Yet', _ahead(20)),
+              _node(EntityNumericId(3), 'Not Out Yet', _ahead(20)),
               // No date at all.
-              _node(4, 'Undated', null),
+              _node(EntityNumericId(4), 'Undated', null),
             ],
           };
         }
         return {
-          'data': [_node(99, 'From Ranking', _ago(400))],
+          'data': [_node(EntityNumericId(99), 'From Ranking', _ago(400))],
         };
       });
     return MalCatalogue(dio);

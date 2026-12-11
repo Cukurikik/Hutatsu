@@ -10,18 +10,19 @@ import 'package:hutatsu/core/provider/cloudstream_provider.dart';
 import 'package:hutatsu/core/provider/provider_manager.dart';
 import 'package:hutatsu/core/repository/source_repository.dart';
 import 'package:hutatsu/core/state/active_source_cubit.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// A fake Aniyomi provider that records which paging method was called (and the
 /// page it was asked for), so we can assert [SourceRepository.browseMore]'s
 /// routing without any native channel.
 class _RecordingAniProvider extends AniyomiProvider {
-  _RecordingAniProvider(int id)
+  _RecordingAniProvider(EntityNumericId id)
     : super(
         info: AniyomiSourceInfo(
-          id: id,
+          id: EntityNumericId(id),
           name: 'Fake $id',
           lang: 'en',
-          baseUrl: '',
+          baseUrl: BaseUrl(''),
           pkg: 'fake',
           nsfw: false,
         ),
@@ -31,9 +32,9 @@ class _RecordingAniProvider extends AniyomiProvider {
   int? calledPage;
 
   MediaItem _sentinel(String tag) => MediaItem(
-    id: tag,
+    id: EntityId(tag),
     title: tag,
-    url: 'https://fake.test/$tag',
+    url: WebUrl('https://fake.test/$tag'),
     type: ProviderType.anime,
     sourceId: sourceId,
   );
@@ -73,7 +74,7 @@ void main() {
   group('SourceRepository.browseMore routing', () {
     test('ani_popular routes to popular(page:)', () async {
       final ani = AniyomiManager();
-      final p = _RecordingAniProvider(1);
+      final p = _RecordingAniProvider(EntityNumericId(1));
       ani.register(p);
       final repo = _repoWith(ani);
 
@@ -88,7 +89,7 @@ void main() {
 
     test('ani_latest routes to latest(page:)', () async {
       final ani = AniyomiManager();
-      final p = _RecordingAniProvider(2);
+      final p = _RecordingAniProvider(EntityNumericId(2));
       ani.register(p);
       final repo = _repoWith(ani);
 
@@ -103,7 +104,7 @@ void main() {
 
     test('lnr_popular routes to popular(page:)', () async {
       final ani = AniyomiManager();
-      final p = _RecordingAniProvider(5); // stand-in: kind isn't type-guarded
+      final p = _RecordingAniProvider(EntityNumericId(5)); // stand-in: kind isn't type-guarded
       ani.register(p);
       final repo = _repoWith(ani);
 
@@ -118,7 +119,7 @@ void main() {
 
     test('cs_mainpage on a non-CloudStream provider degrades to []', () async {
       final ani = AniyomiManager();
-      final p = _RecordingAniProvider(3);
+      final p = _RecordingAniProvider(EntityNumericId(3));
       ani.register(p);
       final repo = _repoWith(ani);
 
@@ -127,7 +128,7 @@ void main() {
         BrowseMore(
           sourceId: p.sourceId,
           kind: 'cs_mainpage',
-          categoryId: 'Popular data',
+          categoryId: CategoryId('Popular data'),
         ),
         2,
       );
@@ -137,7 +138,7 @@ void main() {
 
     test('unknown kind returns []', () async {
       final ani = AniyomiManager();
-      final p = _RecordingAniProvider(4);
+      final p = _RecordingAniProvider(EntityNumericId(4));
       ani.register(p);
       final repo = _repoWith(ani);
 
@@ -154,7 +155,7 @@ void main() {
       // No provider registered for this id → _providerFor would throw; browseMore
       // must swallow it and return [].
       final res = await repo.browseMore(
-        const BrowseMore(sourceId: 'ani:999', kind: 'ani_popular'),
+        const BrowseMore(sourceId: SourceId('ani:999'), kind: 'ani_popular'),
         2,
       );
       expect(res, isEmpty);

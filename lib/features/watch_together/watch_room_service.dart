@@ -6,6 +6,7 @@ import '../../core/supabase/supabase_service.dart';
 import 'model/room_state.dart';
 import 'sync_math.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Supabase data layer for Watch Together rooms.
 ///
@@ -123,7 +124,7 @@ class WatchRoomService {
       positionMs: (row['host_pos_ms'] as num?)?.toInt() ?? base.positionMs,
       rate: (row['host_rate'] as num?)?.toDouble() ?? base.rate,
       playing: row['host_playing'] as bool? ?? base.playing,
-      hostId: '${row['host_key'] ?? base.hostId}',
+      hostId: HostId('${row['host_key'] ?? base.hostId}'),
     );
   }
 
@@ -265,7 +266,7 @@ class WatchRoomService {
 
   /// Untracks [userId] from room [code]'s Presence state (self-removal only —
   /// Presence has no notion of removing a peer).
-  Future<void> removeParticipant(String code, String userId) async {
+  Future<void> removeParticipant(String code, UserId userId) async {
     _pendingPresence.remove(code);
     final ch = _channels[code];
     if (ch == null) return;

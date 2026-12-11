@@ -9,6 +9,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/zmode/simkl_catalogue.dart';
 import 'package:hutatsu/core/zmode/zmode_ids.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Answers `/redirect` the way Simkl does — a 301 whose Location carries the
 /// id — and serves the record for everything else.
@@ -49,8 +50,8 @@ class _Adapter implements HttpClientAdapter {
 void main() {
   setUp(SimklCatalogue.resetIdCache);
 
-  const movie = ZCanonical(ZKind.movie, 'tmdb:550');
-  const series = ZCanonical(ZKind.tv, 'tmdb:1399');
+  const movie = ZCanonical(ZKind.movie, EntityId('tmdb:550'));
+  const series = ZCanonical(ZKind.tv, EntityId('tmdb:1399'));
 
   test('reads the id out of the Location header', () async {
     final adapter = _Adapter(
@@ -115,7 +116,7 @@ void main() {
     );
 
     expect(
-      () => cat.detail(const ZCanonical(ZKind.movie, 'tmdb:99999999')),
+      () => cat.detail(const ZCanonical(ZKind.movie, EntityId('tmdb:99999999'))),
       throwsA(isA<StateError>()),
     );
   });

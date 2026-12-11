@@ -437,10 +437,10 @@ class _TvWideningPoster extends StatefulWidget {
 class _TvWideningPosterState extends State<_TvWideningPoster> {
   Timer? _restTimer;
   bool _wide = false;
-  String? _landscapeUrl;
+  ImageUrl? _landscapeUrl;
 
   /// The title's logo art, drawn bottom-left on the widened card.
-  String? _logoUrl;
+  ImageUrl? _logoUrl;
 
   @override
   void initState() {
@@ -524,24 +524,24 @@ class _TvWideningPosterState extends State<_TvWideningPoster> {
     if (url == null || !mounted || !widget.focused) return;
     var loaded = true;
     await precacheImage(
-      _artProvider(url),
+      _artProvider(WebUrl(url)),
       context,
       onError: (_, _) => loaded = false,
     );
     if (!loaded || !mounted || !widget.focused) return;
     setState(() {
-      _landscapeUrl = url;
+      _landscapeUrl = ImageUrl(url);
       _wide = true;
-      _logoUrl ??= sl.isRegistered<TitleLogoService>()
+      _logoUrl ??= ImageUrl.fromNullable(sl.isRegistered<TitleLogoService>()
           ? sl<TitleLogoService>().cachedLogoFor(widget.item)
-          : null;
+          : null);
     });
     _holdLeftEdge();
     if (_logoUrl == null && sl.isRegistered<TitleLogoService>()) {
       try {
         final logo = await sl<TitleLogoService>().logoFor(widget.item);
         if (mounted && logo != null && logo.isNotEmpty) {
-          setState(() => _logoUrl = logo);
+          setState(() => _logoUrl = ImageUrl(logo));
         }
       } catch (_) {}
     }
@@ -567,15 +567,15 @@ class _TvWideningPosterState extends State<_TvWideningPoster> {
   /// the card's width left a wide banner a few dozen pixels tall before it
   /// was stretched to fill the card. The same provider is used to preload
   /// and to paint, so the painted image comes straight from the cache.
-  ImageProvider _artProvider(String url) => ResizeImage(
+  ImageProvider _artProvider(WebUrl url) => ResizeImage(
     nativeCoverProvider(
       // A card-sized copy from TMDB rather than the 4K original.
-      tvArtUrl(
+      WebUrl(tvArtUrl(
         url,
         widget.height *
             _TvWideningPoster._wideAspect *
             MediaQuery.devicePixelRatioOf(context),
-      ),
+      )),
       widget.item.coverHeaders,
     ),
     height: (widget.height * MediaQuery.devicePixelRatioOf(context)).round(),
@@ -611,7 +611,7 @@ class _TvWideningPosterState extends State<_TvWideningPoster> {
               child: url == null
                   ? const SizedBox.shrink()
                   : Image(
-                      image: _artProvider(url),
+                      image: _artProvider(WebUrl(url)),
                       gaplessPlayback: true,
                       filterQuality: FilterQuality.medium,
                       fit: BoxFit.cover,

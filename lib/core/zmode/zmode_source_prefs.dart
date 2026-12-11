@@ -2,6 +2,7 @@ import 'package:hive/hive.dart';
 
 import '../hive/safe_box.dart';
 import 'zmode_ids.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// An explicit, GLOBAL per-kind override of which source plays Z Mode titles.
 ///
@@ -39,7 +40,7 @@ class ZSourcePrefs {
     return (v == null || v.isEmpty) ? null : v;
   }
 
-  Future<void> set(ZKind kind, String sourceId) =>
+  Future<void> set(ZKind kind, SourceId sourceId) =>
       _box.put(bucketOf(kind), sourceId);
 
   Future<void> clear(ZKind kind) => _box.delete(bucketOf(kind));
@@ -63,7 +64,7 @@ class ZSourcePrefs {
     return (v == null || v.isEmpty) ? null : v;
   }
 
-  Future<void> rememberLastGood(ZKind kind, String sourceId) =>
+  Future<void> rememberLastGood(ZKind kind, SourceId sourceId) =>
       _box.put(_lastGoodKey(kind), sourceId);
 
   Future<void> clearLastGood(ZKind kind) => _box.delete(_lastGoodKey(kind));

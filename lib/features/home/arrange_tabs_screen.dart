@@ -5,6 +5,7 @@ import '../../core/playback/category_store.dart';
 import '../../core/profiles/profile_scope.dart';
 import '../../l10n/l10n.dart';
 import 'library_filter.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Lets the user put My List's tabs (All, Watching, Completed...) in their own
 /// order. Drag by the handle, or use the arrows (focusable, so a TV remote
@@ -18,7 +19,7 @@ class ArrangeTabsScreen extends StatefulWidget {
   });
   final bool reading;
   final List<ListCategory> categories;
-  final String profileId;
+  final ProfileId profileId;
 
   @override
   State<ArrangeTabsScreen> createState() => _ArrangeTabsScreenState();
@@ -29,13 +30,13 @@ class _ArrangeTabsScreenState extends State<ArrangeTabsScreen> {
     for (final category in widget.categories)
       'cat:${category.id}': category.name,
   };
-  late final List<String> _ids = orderLibraryTabs(
-    [...defaultLibraryTabIds, ..._categories.keys],
+  late final List<EntityId> _ids = orderLibraryTabs(
+    [...(defaultLibraryTabIds).map(EntityId.new), ...(_categories.keys).map(EntityId.new)],
     (id) => id,
     profileId: widget.profileId,
   );
 
-  String _label(String id) => id == 'all'
+  String _label(EntityId id) => id == 'all'
       ? context.l10n.all
       : _categories[id] ??
             shortLabelFor(

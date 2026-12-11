@@ -7,6 +7,7 @@ import 'package:hutatsu/core/models/watch_status.dart';
 import 'package:hutatsu/core/prefs/list_sort.dart';
 import 'package:hutatsu/features/home/cubit/my_list_cubit.dart';
 import 'package:hutatsu/features/home/library_filter.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 MyListEntry _e(
   String title, {
@@ -15,11 +16,11 @@ MyListEntry _e(
   List<String> customLists = const [],
 }) => MyListEntry(
   MediaItem(
-    id: title,
+    id: EntityId(title),
     title: title,
-    url: '/$title',
+    url: WebUrl('/$title'),
     type: ProviderType.anime,
-    sourceId: 's',
+    sourceId: SourceId('s'),
   ),
   status,
   score: score,

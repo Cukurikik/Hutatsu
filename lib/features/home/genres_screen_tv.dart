@@ -25,6 +25,7 @@ import 'genres_screen.dart';
 import '../../core/models/media_item.dart';
 import 'see_all_screen.dart';
 import 'package:hutatsu/core/routing/app_routes.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// The genre grid, D-pad shaped.
 ///
@@ -96,7 +97,7 @@ class _GenresScreenTvState extends State<GenresScreenTv> {
       final withCover = res.where((m) => m.cover?.isNotEmpty ?? false);
       if (withCover.isEmpty || !mounted) return;
       final hit = withCover.first;
-      setState(() => _adultArt = (url: hit.cover!, headers: hit.coverHeaders));
+      setState(() => _adultArt = (url: WebUrl(hit.cover!), headers: hit.coverHeaders));
     } catch (_) {
       // Decoration only — never fail the screen over it.
     }

@@ -11,7 +11,7 @@ class _NativeHeroTrailer extends StatefulWidget {
   });
 
   final ValueListenable<double>? pull;
-  final String videoId;
+  final VideoId videoId;
   final bool collapsed;
   final Widget placeholder;
   final VoidCallback? onTapFullscreen;
@@ -52,7 +52,7 @@ class _NativeHeroTrailerState extends State<_NativeHeroTrailer>
   Animation<double>? _routeAnimation;
   PlayerLifecycleGate _playerLifecycle = PlayerLifecycleGate();
   Future<void> _playerTeardown = Future<void>.value();
-  String? _resolvedUrl;
+  WebUrl? _resolvedUrl;
   bool _resolvedUrlIsHd = false;
 
   @override
@@ -120,22 +120,22 @@ class _NativeHeroTrailerState extends State<_NativeHeroTrailer>
   Future<void> _resolveAndOpen() async {
     final svc = sl<TrailerService>();
     final hdUrl = sl<PlaybackPrefs>().trailerHd
-        ? (await svc.streamUrlHd(widget.videoId))?.video
+        ? (await svc.streamUrlHd(YoutubeId(widget.videoId)))?.video
         : null;
-    final url = hdUrl ?? await svc.streamUrl(widget.videoId, low: true);
+    final url = hdUrl ?? await svc.streamUrl(YoutubeId(widget.videoId), low: true);
     if (!mounted) return;
     if (url == null || url.isEmpty) {
       setState(() => _errored = true);
       return;
     }
-    _resolvedUrl = url;
+    _resolvedUrl = WebUrl(url);
     _resolvedUrlIsHd = hdUrl != null;
     if (_routeLifecycle.canCreatePlayer) {
-      await _openResolvedUrl(url, usedHd: _resolvedUrlIsHd);
+      await _openResolvedUrl(WebUrl(url), usedHd: _resolvedUrlIsHd);
     }
   }
 
-  Future<void> _openResolvedUrl(String url, {required bool usedHd}) async {
+  Future<void> _openResolvedUrl(WebUrl url, {required bool usedHd}) async {
     await _playerTeardown;
     await playerRouteTeardownBarrier.waitUntilIdle();
     if (!mounted ||
@@ -216,14 +216,14 @@ class _NativeHeroTrailerState extends State<_NativeHeroTrailer>
   }
 
   Future<void> _fallBackToLow(preview.VideoPlayerController player) async {
-    final low = await sl<TrailerService>().streamUrl(widget.videoId, low: true);
+    final low = await sl<TrailerService>().streamUrl(YoutubeId(widget.videoId), low: true);
     if (!mounted || player != _player || low == null || low.isEmpty) return;
-    _resolvedUrl = low;
+    _resolvedUrl = WebUrl(low);
     _resolvedUrlIsHd = false;
     await _disposePlayer();
     if (!mounted) return;
     _errored = false;
-    await _openResolvedUrl(low, usedHd: false);
+    await _openResolvedUrl(WebUrl(low), usedHd: false);
   }
 
   @override

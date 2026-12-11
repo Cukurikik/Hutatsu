@@ -9,6 +9,7 @@ import 'package:hutatsu/core/anilist/anilist_store.dart';
 import 'package:hutatsu/core/anilist/anilist_api.dart';
 import 'package:hutatsu/core/anilist/anilist_service.dart';
 import 'package:hutatsu/core/tracker/tracker.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 class _Adapter implements HttpClientAdapter {
   final requests = <RequestOptions>[];
@@ -55,7 +56,7 @@ void main() {
       await AniListStore.init();
       final store = AniListStore();
       await store.saveSession(token: 'test-token', expiresAt: 0);
-      await store.saveViewer(id: 1, name: 'owner');
+      await store.saveViewer(id: EntityNumericId(1), name: 'owner');
       adapter = _Adapter();
       service = AniListService(Dio()..httpClientAdapter = adapter);
     });
@@ -67,9 +68,9 @@ void main() {
     test(
       'fetch reads privacy and a privacy-only write preserves other fields',
       () async {
-        final entry = await service.fetchEntry(pinnedId: '7');
+        final entry = await service.fetchEntry(pinnedId: EntityId('7'));
         expect(entry?.isPrivate, isTrue);
-        await service.updateEntry(pinnedId: '7', isPrivate: false);
+        await service.updateEntry(pinnedId: EntityId('7'), isPrivate: false);
         expect(adapter.requests.last.data['variables'], {
           'mediaId': 7,
           'private': false,
@@ -79,13 +80,13 @@ void main() {
     test('failed or disconnected privacy writes report failure', () async {
       adapter.failSave = true;
       await expectLater(
-        service.updateEntry(pinnedId: '7', isPrivate: true),
+        service.updateEntry(pinnedId: EntityId('7'), isPrivate: true),
         throwsStateError,
       );
       await service.store.clearSession();
       final count = adapter.requests.length;
       await expectLater(
-        service.updateEntry(pinnedId: '7', isPrivate: true),
+        service.updateEntry(pinnedId: EntityId('7'), isPrivate: true),
         throwsStateError,
       );
       expect(adapter.requests, hasLength(count));
@@ -138,7 +139,7 @@ void main() {
     final dio = Dio()..httpClientAdapter = adapter;
     final api = AniListApi(dio, () => 'test-token');
     for (final value in [true, false]) {
-      expect(await api.saveEntry(mediaId: 7, isPrivate: value), isTrue);
+      expect(await api.saveEntry(mediaId: MediaId(7), isPrivate: value), isTrue);
       final request = adapter.requests.last;
       expect(request.headers['Authorization'], 'Bearer test-token');
       expect(request.data['query'], contains('private:\$private'));
@@ -148,7 +149,7 @@ void main() {
         unorderedEquals(['mediaId', 'private']),
       );
     }
-    await api.saveEntry(mediaId: 7, progress: 3);
+    await api.saveEntry(mediaId: MediaId(7), progress: 3);
     expect(adapter.requests.last.data['variables'], {
       'mediaId': 7,
       'progress': 3,

@@ -3,6 +3,7 @@ import 'package:hive/hive.dart';
 import '../hive/safe_box.dart';
 import '../playback/source_health_store.dart';
 import 'zmode_ids.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// The user's preferred sweep order of installed sources, per content type —
 /// separate lists for Anime and Movies/TV (they share one installed pool, but
@@ -56,7 +57,7 @@ class SourceOrderPrefs {
     return raw.whereType<String>().toList();
   }
 
-  Future<void> set(ZKind kind, List<String> orderedIds) =>
+  Future<void> set(ZKind kind, List<EntityId> orderedIds) =>
       _box.put(bucketOf(kind), orderedIds);
 
   Future<void> clear(ZKind kind) => _box.delete(bucketOf(kind));
@@ -105,22 +106,22 @@ class SourceOrderPrefs {
     return raw.whereType<String>().toSet();
   }
 
-  Future<void> setExcluded(ZKind kind, Set<String> ids) =>
+  Future<void> setExcluded(ZKind kind, Set<EntityId> ids) =>
       _box.put(_offKey(kind), ids.toList());
 
-  Future<void> exclude(ZKind kind, String id) =>
-      setExcluded(kind, {...excluded(kind), id});
+  Future<void> exclude(ZKind kind, EntityId id) =>
+      setExcluded(kind, {...(excluded(kind)).map(EntityId.new), id});
 
-  Future<void> include(ZKind kind, String id) =>
-      setExcluded(kind, {...excluded(kind)}..remove(id));
+  Future<void> include(ZKind kind, EntityId id) =>
+      setExcluded(kind, {...(excluded(kind)).map(EntityId.new)}..remove(id));
 }
 
 /// Reorders [candidates] to match the user's saved [order] (a list of source
 /// ids), keeping anything not in [order] in its original relative position
 /// after the ordered ones. Pure, so the priority screen and the resolver can
 /// share it without either depending on the other.
-List<({String id, String name})> applySourceOrder(
-  List<({String id, String name})> candidates,
+List<({EntityId id, String name})> applySourceOrder(
+  List<({EntityId id, String name})> candidates,
   List<String> order,
 ) {
   // Always unique by id: duplicate candidates (same sourceId from two repos
@@ -131,7 +132,7 @@ List<({String id, String name})> applySourceOrder(
     return [for (final c in candidates) if (seen.add(c.id)) c];
   }
   final byId = {for (final c in candidates) c.id: c};
-  final ordered = <({String id, String name})>[];
+  final ordered = <({EntityId id, String name})>[];
   for (final id in order) {
     final c = byId.remove(id);
     if (c != null) ordered.add(c);
@@ -154,8 +155,8 @@ List<({String id, String name})> applySourceOrder(
 /// Pure so the resolver and the Source Priority screen can't disagree about
 /// what is on — a screen showing one thing while the sweep did another is the
 /// kind of bug nobody reports because they assume they misread it.
-List<({String id, String name})> activeSources(
-  List<({String id, String name})> ordered, {
+List<({EntityId id, String name})> activeSources(
+  List<({EntityId id, String name})> ordered, {
   required Set<String> excluded,
 }) => [
   for (final s in ordered)
@@ -199,9 +200,9 @@ typedef SourceRecord = ({int plays, SourceHealth health, int? responseMs});
 /// Ranking purely on history is self-fulfilling: a source installed today has
 /// no plays, so it never gets tried, so it never earns any. One slot is enough
 /// to keep the list from freezing on whatever happened to be installed first.
-List<({String id, String name})> rankByRecord(
-  List<({String id, String name})> pool,
-  SourceRecord Function(String id) recordOf, {
+List<({EntityId id, String name})> rankByRecord(
+  List<({EntityId id, String name})> pool,
+  SourceRecord Function(EntityId id) recordOf, {
   int trialSlots = 1,
   int cap = kAutoResolveDefaultCap,
 }) {
@@ -246,7 +247,7 @@ List<({String id, String name})> rankByRecord(
   final inCap = ranked.take(cap);
   if (inCap.any((s) => recordOf(s.id).plays == 0)) return ranked;
 
-  ({String id, String name})? promote;
+  ({EntityId id, String name})? promote;
   for (final s in ranked.skip(cap)) {
     final r = recordOf(s.id);
     if (r.plays == 0 && r.health != SourceHealth.dead) {

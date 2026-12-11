@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/aniyomi/aniyomi_extension_service.dart';
 import 'package:hutatsu/core/aniyomi/aniyomi_repo.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 AniyomiRepoEntry _entry(String pkg, int code, String version) => AniyomiRepoEntry(
       name: pkg,
@@ -11,7 +12,7 @@ AniyomiRepoEntry _entry(String pkg, int code, String version) => AniyomiRepoEntr
       code: code,
       nsfw: false,
       sources: const [],
-      repoBaseUrl: 'https://repo.example/x',
+      repoBaseUrl: RepoUrl('https://repo.example/x'),
     );
 
 void main() {
@@ -25,7 +26,7 @@ void main() {
 
   test('reports only installed pkgs with a newer code', () async {
     final updates = await service.checkRepoForUpdates(
-      'https://repo.example/x',
+      RepoUrl('https://repo.example/x'),
       {'a': 20, 'b': 5, 'z': 1}, // a outdated, b equal, c not installed, z not in index
       fetchIndex: fakeFetch,
     );
@@ -39,7 +40,7 @@ void main() {
 
   test('returns empty list when fetch throws', () async {
     final updates = await service.checkRepoForUpdates(
-      'https://repo.example/x',
+      RepoUrl('https://repo.example/x'),
       {'a': 1},
       fetchIndex: (_) async => throw Exception('network'),
     );

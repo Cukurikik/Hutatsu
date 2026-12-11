@@ -10,6 +10,7 @@ import 'host_choosing_screen.dart';
 import '../../../l10n/l10n.dart';
 import 'package:hutatsu/core/routing/app_routes.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Create/Join entry screen for Watch Party.
 ///
@@ -68,20 +69,20 @@ class _WatchPartyLobbyScreenState extends State<WatchPartyLobbyScreen> {
         hostAvatar: '',
         sourceId: '',
         sourceLabel: '',
-        showUrl: '',
-        showTitle: '',
-        cover: '',
-        episodeId: '',
+        showUrl: ShowUrl(''),
+        showTitle: ShowUrl(''),
+        cover: ShowUrl(''),
+        episodeId: ShowUrl(''),
         episodeNumber: null,
-        episodeUrl: '',
-        category: 'sub',
+        episodeUrl: ShowUrl(''),
+        category: ShowUrl('sub'),
         malId: null,
         tmdbId: null,
         positionMs: 0,
         playing: false,
         rate: 1.0,
         updatedAt: 0,
-        status: 'active',
+        status: ShowUrl('active'),
         mode: 'lobby',
       ));
     } catch (e) {

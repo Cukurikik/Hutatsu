@@ -5,6 +5,7 @@ import 'package:hive/hive.dart';
 import 'package:hutatsu/core/provider/provider_downloader.dart';
 import 'package:hutatsu/core/provider/provider_manager.dart';
 import 'package:hutatsu/core/provider/provider_registry.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// No-op runtime loader: records loaded/removed ids without touching the
 /// native QuickJS runtime (which can't spin up in a plain Dart test).
@@ -13,24 +14,24 @@ class _FakeManager implements ProviderRuntimeLoader {
   final List<MapEntry<String, Map<String, dynamic>>> settings = [];
 
   @override
-  JsProvider? get(String id) => null;
+  JsProvider? get(EntityId id) => null;
 
   @override
   Future<void> load({
-    required String sourceId,
+    required SourceId sourceId,
     required String jsSource,
-    String originRepoUrl = '',
+    RepoUrl originRepoUrl = const RepoUrl(''),
     String displayName = '',
   }) async {
     loaded.add(sourceId);
   }
 
   @override
-  void setSettings(String sourceId, Map<String, dynamic> s) =>
+  void setSettings(SourceId sourceId, Map<String, dynamic> s) =>
       settings.add(MapEntry(sourceId, s));
 
   @override
-  void remove(String id) => loaded.remove(id);
+  void remove(EntityId id) => loaded.remove(id);
 }
 
 /// Stub fetcher — repo providers aren't exercised in these tests.
@@ -38,13 +39,13 @@ class _FakeFetcher implements ProviderJsFetcher {
   @override
   Future<CachedProvider> fetch({
     required String name,
-    required String url,
+    required WebUrl url,
     bool force = false,
   }) async =>
       CachedProvider(
         name: name,
         jsCode: '// $name',
-        url: url,
+        url: WebUrl(url),
         fetchedAt: DateTime.now(),
       );
 
@@ -74,7 +75,7 @@ void main() {
   });
 
   test('key helpers round-trip a composite key', () {
-    final key = ProviderRegistry.providerKey(kBundledRepoUrl, 'allanime');
+    final key = ProviderRegistry.providerKey(kBundledRepoUrl, SourceId('allanime'));
     expect(key, 'bundled://::allanime');
     expect(ProviderRegistry.sourceIdOf(key), 'allanime');
     expect(ProviderRegistry.repoUrlOf(key), kBundledRepoUrl);
@@ -101,10 +102,10 @@ void main() {
     expect(manager.loaded, contains('allanime'));
 
     // Composite key parses back to the right pieces.
-    final key = ProviderRegistry.providerKey(kBundledRepoUrl, 'allanime');
+    final key = ProviderRegistry.providerKey(kBundledRepoUrl, SourceId('allanime'));
     expect(ProviderRegistry.sourceIdOf(key), 'allanime');
     expect(ProviderRegistry.repoUrlOf(key), kBundledRepoUrl);
-    expect(registry.entryFor('allanime')?.name, 'allanime');
+    expect(registry.entryFor(SourceId('allanime'))?.name, 'allanime');
   });
 
   test('setEnabled(false) flips the flag and drops it from the runtime',
@@ -113,7 +114,7 @@ void main() {
       name: 'allanime',
       jsSource: '// allanime js',
     );
-    final key = ProviderRegistry.providerKey(kBundledRepoUrl, 'allanime');
+    final key = ProviderRegistry.providerKey(kBundledRepoUrl, SourceId('allanime'));
 
     await registry.setEnabled(key, false);
     expect(registry.getAll().single.enabled, isFalse);

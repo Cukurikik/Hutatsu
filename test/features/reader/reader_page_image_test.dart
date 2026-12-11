@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/reading/reader_page_image.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 class _PendingImage extends ImageProvider<_PendingImage> {
   final frame = Completer<ImageInfo>();
@@ -37,9 +38,9 @@ void main() {
     });
     final loaded = _PendingImage();
     final pending = _PendingImage();
-    Widget page(String url, ImageProvider provider) => MaterialApp(
+    Widget page(WebUrl url, ImageProvider provider) => MaterialApp(
       home: ReaderPageImage(
-        pageUrl: url,
+        pageUrl: PageUrl(url),
         image: provider,
         fit: BoxFit.contain,
         placeholderBuilder: (_, _) => const Text('Loading'),
@@ -48,16 +49,16 @@ void main() {
       ),
     );
     try {
-      await tester.pumpWidget(page('first', loaded));
+      await tester.pumpWidget(page(WebUrl('first'), loaded));
       loaded.frame.complete(ImageInfo(image: image!.clone()));
       await tester.pump();
       expect(tester.widget<RawImage>(find.byType(RawImage)).image, isNotNull);
 
-      await tester.pumpWidget(page('first', pending));
+      await tester.pumpWidget(page(WebUrl('first'), pending));
       expect(find.text('Loading'), findsNothing);
       expect(tester.widget<RawImage>(find.byType(RawImage)).image, isNotNull);
 
-      await tester.pumpWidget(page('second', pending));
+      await tester.pumpWidget(page(WebUrl('second'), pending));
       expect(find.text('Loading'), findsOneWidget);
       pending.frame.completeError(StateError('Invalid image bytes'));
       await tester.pumpAndSettle();

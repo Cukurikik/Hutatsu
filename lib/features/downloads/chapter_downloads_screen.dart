@@ -21,6 +21,7 @@ import '../reader/novel_reader_screen.dart';
 import '../../core/ui/poster_card.dart' show posterGridColumns;
 import 'download_library_widgets.dart';
 import 'package:hutatsu/core/routing/app_routes.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Saved chapters for one reading mode.
 ///
@@ -382,7 +383,7 @@ class _ChapterProgressTile extends StatelessWidget {
   });
   final bool compact;
 
-  final String id;
+  final EntityId id;
 
   /// Shown once the chapter is no longer running — a failed one, which is the
   /// only other thing that can sit in this section.
@@ -627,8 +628,8 @@ class _DownloadedChaptersScreen extends StatelessWidget {
     required this.mode,
     required this.query,
   });
-  final String sourceId;
-  final String showId;
+  final SourceId sourceId;
+  final ShowId showId;
   final ContentMode mode;
   final String query;
 
@@ -729,9 +730,9 @@ void _openReader(
   final eps = [
     for (final c in ordered)
       Episode(
-        id: c.chapterId,
+        id: EntityId(c.chapterId),
         title: c.chapterTitle,
-        url: c.chapterUrl,
+        url: WebUrl(c.chapterUrl),
         number: c.number,
       ),
   ];

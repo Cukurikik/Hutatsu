@@ -2,22 +2,23 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/cast/cast_controller.dart';
 import 'package:hutatsu/core/models/video_source.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 void main() {
   test('castSubtitleMaps sends format=vtt and drops ASS', () {
     const vtt = Subtitle(
-      url: 'https://cdn.example/en.vtt',
+      url: WebUrl('https://cdn.example/en.vtt'),
       lang: 'en',
       label: 'English',
       format: 'vtt',
     );
     const srt = Subtitle(
-      url: 'https://cdn.example/es.srt',
+      url: WebUrl('https://cdn.example/es.srt'),
       lang: 'es',
       format: 'srt',
     );
     const ass = Subtitle(
-      url: 'https://cdn.example/ja.ass',
+      url: WebUrl('https://cdn.example/ja.ass'),
       lang: 'ja',
       format: 'ass',
     );
@@ -40,12 +41,12 @@ void main() {
   });
 
   test('castMimeFor maps containers + sniffs unknown by extension', () {
-    expect(castMimeFor(SourceContainer.hls, 'x'), 'application/x-mpegURL');
-    expect(castMimeFor(SourceContainer.mp4, 'x'), 'video/mp4');
+    expect(castMimeFor(SourceContainer.hls, WebUrl('x')), 'application/x-mpegURL');
+    expect(castMimeFor(SourceContainer.mp4, WebUrl('x')), 'video/mp4');
     expect(
-      castMimeFor(SourceContainer.unknown, 'http://a/b.m3u8?t=1'),
+      castMimeFor(SourceContainer.unknown, WebUrl('http://a/b.m3u8?t=1')),
       'application/x-mpegURL',
     );
-    expect(castMimeFor(SourceContainer.unknown, 'http://a/b.mp4'), 'video/mp4');
+    expect(castMimeFor(SourceContainer.unknown, WebUrl('http://a/b.mp4')), 'video/mp4');
   });
 }

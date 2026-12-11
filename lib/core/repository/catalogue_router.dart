@@ -8,6 +8,7 @@ import '../models/video_source.dart';
 import '../zmode/zmode_ids.dart';
 import 'catalogue_repository.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Sits in front of both catalogues and forwards each call:
 ///
@@ -34,39 +35,39 @@ class CatalogueRouter implements CatalogueRepository {
   final bool Function() _enabled;
 
   CatalogueRepository get _browse => _enabled() ? _meta : _source;
-  CatalogueRepository _forUrl(String url) =>
+  CatalogueRepository _forUrl(WebUrl url) =>
       ZmodeIds.isZ(url) ? _meta : _source;
 
   @override
-  String get sourceId => _browse.sourceId;
+  SourceId get sourceId => _browse.sourceId;
   @override
-  List<({String id, String name})> get loadedSources => _browse.loadedSources;
+  List<({EntityId id, String name})> get loadedSources => _browse.loadedSources;
   @override
-  bool hasSource(String sourceId) =>
+  bool hasSource(SourceId sourceId) =>
       sourceId == ZmodeIds.sourceId ? _enabled() : _source.hasSource(sourceId);
   @override
-  String displayName(String sourceId) => sourceId == ZmodeIds.sourceId
+  String displayName(SourceId sourceId) => sourceId == ZmodeIds.sourceId
       ? _meta.displayName(sourceId)
       : _source.displayName(sourceId);
   @override
   void syncSearchCache() => _source.syncSearchCache();
 
   @override
-  Future<List<HomeSection>> home({String category = 'sub', String? sourceId}) =>
+  Future<List<HomeSection>> home({String category = 'sub', SourceId? sourceId}) =>
       _browse.home(category: category, sourceId: sourceId);
 
   @override
   Future<List<MediaItem>> search(
     String query, {
     String category = 'sub',
-    String? sourceId,
+    SourceId? sourceId,
   }) => _browse.search(query, category: category, sourceId: sourceId);
 
   @override
   Future<({List<MediaItem> items, SourceOutcome outcome})> searchStatus(
     String query, {
     String category = 'sub',
-    String? sourceId,
+    SourceId? sourceId,
     String? filtersJson,
     bool cache = false,
     int page = 1,
@@ -81,9 +82,9 @@ class CatalogueRouter implements CatalogueRepository {
 
   @override
   Future<MediaDetail> detail(
-    String url, {
+    WebUrl url, {
     String category = 'sub',
-    String? sourceId,
+    SourceId? sourceId,
     void Function(MediaDetail partial)? onPartial,
     bool Function()? abandoned,
   }) {
@@ -103,23 +104,23 @@ class CatalogueRouter implements CatalogueRepository {
 
   @override
   Future<List<Episode>> episodes(
-    String url, {
+    WebUrl url, {
     String category = 'sub',
-    String? sourceId,
+    SourceId? sourceId,
   }) => _forUrl(url).episodes(url, category: category, sourceId: sourceId);
 
   @override
   Future<List<VideoSource>> sources(
-    String episodeUrl, {
-    String? sourceId,
+    EpisodeUrl episodeUrl, {
+    SourceId? sourceId,
     bool fast = false,
   }) {
-    final via = ZmodeIds.isZ(episodeUrl) ? 'metadata' : 'source';
+    final via = ZmodeIds.isZ(WebUrl(episodeUrl)) ? 'metadata' : 'source';
     ErrorReporting.debug(
       '[catalogue-router] sources · via=$via url=$episodeUrl '
       'sourceId=$sourceId fast=$fast',
     );
-    return _forUrl(episodeUrl).sources(
+    return _forUrl(WebUrl(episodeUrl)).sources(
       episodeUrl,
       sourceId: sourceId,
       fast: fast,
@@ -128,7 +129,7 @@ class CatalogueRouter implements CatalogueRepository {
 
   @override
   Future<({List<VideoSource> sources, bool done})> polledSources(
-    String episodeUrl, {
-    String? sourceId,
-  }) => _forUrl(episodeUrl).polledSources(episodeUrl, sourceId: sourceId);
+    EpisodeUrl episodeUrl, {
+    SourceId? sourceId,
+  }) => _forUrl(WebUrl(episodeUrl)).polledSources(episodeUrl, sourceId: sourceId);
 }

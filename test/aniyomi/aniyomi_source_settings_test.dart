@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/aniyomi/aniyomi_extension_service.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -30,7 +31,7 @@ void main() {
 
     test('passes sourceId and returns true when native returns true', () async {
       final svc = AniyomiExtensionService();
-      final result = await svc.hasSourceSettings(12345);
+      final result = await svc.hasSourceSettings(SourceNumericId(12345));
 
       expect(result, isTrue);
       expect(log.length, 1);
@@ -64,7 +65,7 @@ void main() {
 
     test('returns false when native throws PlatformException', () async {
       final svc = AniyomiExtensionService();
-      final result = await svc.hasSourceSettings(12345);
+      final result = await svc.hasSourceSettings(SourceNumericId(12345));
 
       expect(result, isFalse);
     });
@@ -91,7 +92,7 @@ void main() {
 
     test('passes sourceId over the channel', () async {
       final svc = AniyomiExtensionService();
-      await svc.openSourceSettings(99);
+      await svc.openSourceSettings(SourceNumericId(99));
 
       expect(log.length, 1);
       expect(log.first.method, 'openSourceSettings');

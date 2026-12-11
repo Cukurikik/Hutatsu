@@ -17,6 +17,7 @@ import '../models/watch_status.dart';
 import '../platform/apple_tv.dart';
 import 'tracker.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// MangaBaka tracker — **manga, manhwa, manhua AND novels**. No anime: the
 /// site has /manga, /manhwa, /manhua and /novel sections and nothing else, and
@@ -82,7 +83,7 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
   @override
   String? get viewerName => _box.get('viewerName') as String?;
   @override
-  String? get viewerAvatar => _box.get('viewerAvatar') as String?;
+  ImageUrl? get viewerAvatar => ImageUrl.fromNullable(_box.get('viewerAvatar') as String?);
 
   @override
   bool get autoSync => (_box.get('autoSync') as bool?) ?? true;
@@ -433,21 +434,21 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
         // no sourceId, and the cross-ids filled in. Carrying MangaBaka's own
         // url/sourceId instead left the app with no id to resolve, so opening
         // an entry fell back to searching by title.
-        id: 'tracker:mangabaka:manga:$id',
+        id: EntityId('tracker:mangabaka:manga:$id'),
         title: title,
-        url: '',
-        sourceId: '',
+        url: WebUrl(''),
+        sourceId: SourceId(''),
         // MangaBaka's own `type`: manga | manhwa | manhua | novel | other.
         // Only novel is a different ProviderType here; the three comic kinds
         // are all manga as far as this app is concerned.
         type: '${series['type']}'.toLowerCase() == 'novel'
             ? ProviderType.novel
             : ProviderType.manga,
-        cover: _coverUrl(series['cover']),
+        cover: ImageUrl(_coverUrl(series['cover'])),
         // Free, and the whole reason tapping can now land on the right title:
         // MangaBaka aggregates the other sites' ids for every series.
-        malId: _sourceId(series, 'my_anime_list'),
-        anilistId: _sourceId(series, 'anilist'),
+        malId: MalId.fromNullable(_sourceId(series, 'my_anime_list')),
+        anilistId: AnilistId.fromNullable(_sourceId(series, 'anilist')),
       ),
       status: statusFrom(raw['state']),
       progress: raw['progress_chapter'] is num
@@ -467,32 +468,32 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
   ///
   /// Prefer a CDN-resized variant — `raw` is the full scan (1800x2700, ~850KB
   /// for One Punch Man), which is wasteful for a list row.
-  static String _coverUrl(Object? cover) {
-    if (cover is String) return cover;
-    if (cover is! Map) return '';
+  static ImageUrl _coverUrl(Object? cover) {
+    if (cover is String) return ImageUrl(cover);
+    if (cover is! Map) return ImageUrl('');
     for (final k in const ['x350', 'x250', 'x150']) {
       final v = cover[k];
       if (v is Map) {
         final u = v['x1'] ?? v['x2'];
-        if (u is String && u.isNotEmpty) return u;
+        if (u is String && u.isNotEmpty) return ImageUrl(u);
       }
     }
     final raw = cover['raw'];
-    if (raw is Map && raw['url'] is String) return raw['url'] as String;
-    return '';
+    if (raw is Map && raw['url'] is String) return ImageUrl(raw['url'] as String);
+    return ImageUrl('');
   }
 
   /// Another site's id for this series, from MangaBaka's `source` block —
   /// `my_anime_list`, `anilist`, `kitsu`, `manga_updates`, `anime_planet`,
   /// `shikimori`. This is what makes a MangaBaka row resolvable to the same
   /// title everywhere else in the app.
-  static int? _sourceId(Map series, String key) {
+  static SourceNumericId? _sourceId(Map series, String key) {
     final src = series['source'];
     if (src is! Map) return null;
     final entry = src[key];
     if (entry is! Map) return null;
     final id = entry['id'];
-    return id is int ? id : int.tryParse('$id');
+    return SourceNumericId.fromNullable(id is int ? id : int.tryParse('$id'));
   }
 
   /// A 401 means the token died (revoked, or a refresh we have not implemented
@@ -505,12 +506,12 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
 
   @override
   Future<TrackerEntry?> fetchEntry({
-    int? malId,
+    MalId? malId,
     String? title,
-    int? tmdbId,
+    TmdbId? tmdbId,
     bool tmdbIsTv = false,
-    String? imdbId,
-    String? pinnedId,
+    ImdbId? imdbId,
+    EntityId? pinnedId,
     MediaKind kind = MediaKind.anime,
     bool novel = false,
   }) async {
@@ -546,7 +547,7 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
       // which is why it went unnoticed.
       final series = row['Series'] is Map
           ? row['Series'] as Map
-          : await _series(id);
+          : await _series(EntityNumericId(id));
       final seriesTitle = '${series?['title'] ?? ''}';
       if (seriesTitle.isEmpty) {
         ErrorReporting.debug('entry $id still has no title; keys=${row.keys.toList()}', context: 'mb');
@@ -563,7 +564,7 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
         chapters: series?['total_chapters'] is int
             ? series!['total_chapters'] as int
             : null,
-        url: '${series?['canonical_url'] ?? ''}',
+        url: WebUrl('${series?['canonical_url'] ?? ''}'),
       );
     } catch (_) {
       return null;
@@ -578,7 +579,7 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
   /// is a plain catalogue read that cannot go stale in a way that matters.
   final Map<int, Map<dynamic, dynamic>> _seriesCache = {};
 
-  Future<Map<dynamic, dynamic>?> _series(int id) async {
+  Future<Map<dynamic, dynamic>?> _series(EntityNumericId id) async {
     final hit = _seriesCache[id];
     if (hit != null) return hit;
     try {
@@ -626,9 +627,9 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
   /// `?my_anime_list=` and friends all 404 or reject the key), so the MAL path
   /// searches by title and then verifies the id. Verified, not assumed.
   Future<int?> _seriesIdFor({
-    int? malId,
+    MalId? malId,
     String? title,
-    String? pinnedId,
+    EntityId? pinnedId,
     bool novel = false,
   }) async {
     final pinned = int.tryParse(pinnedId ?? '');
@@ -647,7 +648,7 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
       if (rows.isEmpty) return null;
       if (malId != null) {
         for (final r in rows) {
-          if (r is Map && _sourceId(r, 'my_anime_list') == malId) {
+          if (r is Map && _sourceId(r, 'my_anime_list') == SourceNumericId(malId)) {
             return r['id'] is int ? r['id'] as int : int.tryParse('${r['id']}');
           }
         }
@@ -690,7 +691,7 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
   /// `{"entries": [...]}` answers `400 expected array, received object`,
   /// the array answers 200. It creates and patches in the one request, so
   /// there is no second PATCH after it.
-  Future<void> _patch(int seriesId, Map<String, dynamic> body) async {
+  Future<void> _patch(SeriesId seriesId, Map<String, dynamic> body) async {
     if (body.isEmpty || !isConnected) return;
     try {
       final r = await _dio.patch<dynamic>(
@@ -728,26 +729,26 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
 
   @override
   Future<void> markWatching({
-    int? malId,
+    MalId? malId,
     String? title,
-    int? tmdbId,
+    TmdbId? tmdbId,
     bool tmdbIsTv = false,
-    String? imdbId,
+    ImdbId? imdbId,
     MediaKind kind = MediaKind.anime,
   }) async {
     if (!_canWrite(kind)) return;
     final id = await _seriesIdFor(malId: malId, title: title);
     if (id == null) return;
-    await _patch(id, {'state': statusOut[WatchStatus.watching]!});
+    await _patch(SeriesId(id), {'state': statusOut[WatchStatus.watching]!});
   }
 
   @override
   Future<void> scrobble({
-    int? malId,
+    MalId? malId,
     String? title,
-    int? tmdbId,
+    TmdbId? tmdbId,
     bool tmdbIsTv = false,
-    String? imdbId,
+    ImdbId? imdbId,
     required int episode,
     int? season,
     int? seasonEpisode,
@@ -758,7 +759,7 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
     final id = await _seriesIdFor(malId: malId, title: title, novel: novel);
     if (id == null) return;
     // `episode` is the chapter number for a reading kind — see the interface.
-    await _patch(id, {
+    await _patch(SeriesId(id), {
       'progress_chapter': episode,
       'state': statusOut[WatchStatus.watching]!,
     });
@@ -766,28 +767,28 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
 
   @override
   Future<void> setStatus({
-    int? malId,
+    MalId? malId,
     String? title,
-    int? tmdbId,
+    TmdbId? tmdbId,
     bool tmdbIsTv = false,
-    String? imdbId,
+    ImdbId? imdbId,
     required WatchStatus status,
     MediaKind kind = MediaKind.anime,
   }) async {
     if (!_canWrite(kind)) return;
     final id = await _seriesIdFor(malId: malId, title: title);
     if (id == null) return;
-    await _patch(id, {'state': statusOut[status]!});
+    await _patch(SeriesId(id), {'state': statusOut[status]!});
   }
 
   @override
   Future<void> updateEntry({
-    int? malId,
+    MalId? malId,
     String? title,
-    int? tmdbId,
+    TmdbId? tmdbId,
     bool tmdbIsTv = false,
-    String? imdbId,
-    String? pinnedId,
+    ImdbId? imdbId,
+    EntityId? pinnedId,
     WatchStatus? status,
     double? score,
     int? progress,
@@ -799,7 +800,7 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
     if (id == null) return;
     // A null field is left unchanged (the interface says so), so only send
     // what actually changed.
-    await _patch(id, {
+    await _patch(SeriesId(id), {
       if (status != null) 'state': statusOut[status]!,
       'progress_chapter': ?progress,
       if (score != null) 'rating': ratingOut(score),
@@ -808,12 +809,12 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
 
   @override
   Future<void> removeFromList({
-    int? malId,
+    MalId? malId,
     String? title,
-    int? tmdbId,
+    TmdbId? tmdbId,
     bool tmdbIsTv = false,
-    String? imdbId,
-    String? pinnedId,
+    ImdbId? imdbId,
+    EntityId? pinnedId,
     MediaKind kind = MediaKind.anime,
   }) async {
     if (!_canWrite(kind)) return;
@@ -851,9 +852,9 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
           if (r is Map && r['id'] != null && '${r['title'] ?? ''}'.isNotEmpty)
             TrackerSearchResult(
               trackerName: 'MangaBaka',
-              id: '${r['id']}',
+              id: EntityId('${r['id']}'),
               title: '${r['title']}',
-              cover: r['cover'] is String ? r['cover'] as String : null,
+              cover: ImageUrl.fromNullable(r['cover'] is String ? r['cover'] as String : null),
             ),
       ];
     } catch (_) {

@@ -8,13 +8,14 @@ import 'package:hutatsu/core/theme/app_colors.dart';
 import 'package:hutatsu/core/ui/featured_banner_edge.dart';
 import 'package:hutatsu/core/ui/featured_carousel.dart';
 import 'package:hutatsu/core/ui/route_observer.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
-MediaItem _item(String id, String title) => MediaItem(
-  id: id,
+MediaItem _item(EntityId id, String title) => MediaItem(
+  id: EntityId(id),
   title: title,
-  url: 'https://example.test/$id',
+  url: WebUrl('https://example.test/$id'),
   type: ProviderType.anime,
-  sourceId: 'test',
+  sourceId: SourceId('test'),
 );
 
 void main() {
@@ -24,15 +25,15 @@ void main() {
       (tester) async {
         final sampled = <String>[];
         final item = MediaItem(
-          id: 'poster-colour',
+          id: EntityId('poster-colour'),
           title: 'Poster colour',
-          url: 'https://example.test/title',
+          url: WebUrl('https://example.test/title'),
           type: ProviderType.anime,
-          sourceId: 'test',
-          cover: 'https://image.tmdb.org/t/p/w500/poster.jpg',
-          banner: 'https://image.tmdb.org/t/p/w780/different-backdrop.jpg',
+          sourceId: SourceId('test'),
+          cover: ImageUrl('https://image.tmdb.org/t/p/w500/poster.jpg'),
+          banner: ImageUrl('https://image.tmdb.org/t/p/w780/different-backdrop.jpg'),
         );
-        Future<Color?> palette(String url, Map<String, String>? headers) async {
+        Future<Color?> palette(ImageUrl url, Map<String, String>? headers) async {
           sampled.add(url);
           return null;
         }
@@ -68,7 +69,7 @@ void main() {
   }
 
   testWidgets('places featured title content at the bottom', (tester) async {
-    final item = _item('1', 'First Show');
+    final item = _item(EntityId('1'), 'First Show');
     MediaItem? opened;
     await tester.pumpWidget(
       MaterialApp(
@@ -117,7 +118,7 @@ void main() {
       MaterialApp(
         home: Scaffold(
           body: FeaturedBannerEdge(
-            items: [_item('1', 'First Show'), _item('2', 'Second Show')],
+            items: [_item(EntityId('1'), 'First Show'), _item(EntityId('2'), 'Second Show')],
             onInfo: (m) => opened = m,
           ),
         ),
@@ -140,7 +141,7 @@ void main() {
   testWidgets(
     'adaptive tint replaces black shading without changing banner layout',
     (tester) async {
-      final item = _item('adaptive-shading', 'Adaptive shading');
+      final item = _item(EntityId('adaptive-shading'), 'Adaptive shading');
       final tint = ValueNotifier<Color?>(const Color(0xFF4C2424));
       addTearDown(tint.dispose);
       MediaItem? opened;
@@ -201,7 +202,7 @@ void main() {
       MaterialApp(
         home: Scaffold(
           body: FeaturedBannerEdge(
-            items: [_item('1', 'First Show')],
+            items: [_item(EntityId('1'), 'First Show')],
             onInfo: (_) {},
             backgroundTint: tint,
           ),
@@ -237,12 +238,12 @@ void main() {
     final pending = Completer<Color?>();
     final colors = <Color?>[];
     final item = MediaItem(
-      id: 'late',
+      id: EntityId('late'),
       title: 'Late Show',
-      cover: 'https://example.test/late.jpg',
-      url: 'https://example.test/late',
+      cover: ImageUrl('https://example.test/late.jpg'),
+      url: WebUrl('https://example.test/late'),
       type: ProviderType.anime,
-      sourceId: 'test',
+      sourceId: SourceId('test'),
     );
 
     Widget banner(List<MediaItem> items) => MaterialApp(
@@ -271,12 +272,12 @@ void main() {
   ) async {
     var loads = 0;
     final item = MediaItem(
-      id: 'off',
+      id: EntityId('off'),
       title: 'No Tint',
-      cover: 'https://example.test/off.jpg',
-      url: 'https://example.test/off',
+      cover: ImageUrl('https://example.test/off.jpg'),
+      url: WebUrl('https://example.test/off'),
       type: ProviderType.anime,
-      sourceId: 'test',
+      sourceId: SourceId('test'),
     );
 
     await tester.pumpWidget(
@@ -323,12 +324,12 @@ void main() {
     final items = [
       for (final id in ['first', 'second'])
         MediaItem(
-          id: id,
+          id: EntityId(id),
           title: '$id show',
-          cover: 'https://example.test/$id.jpg',
-          url: 'https://example.test/$id',
+          cover: ImageUrl('https://example.test/$id.jpg'),
+          url: WebUrl('https://example.test/$id'),
           type: ProviderType.anime,
-          sourceId: 'test',
+          sourceId: SourceId('test'),
         ),
     ];
     Widget banner(bool active) => MaterialApp(
@@ -375,7 +376,7 @@ void main() {
         navigatorObservers: [appRouteObserver],
         home: Scaffold(
           body: FeaturedBannerEdge(
-            items: [_item('1', 'First Show'), _item('2', 'Second Show')],
+            items: [_item(EntityId('1'), 'First Show'), _item(EntityId('2'), 'Second Show')],
             onInfo: (_) {},
           ),
         ),

@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/provider/cs_repo_url.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Pasted repo links rarely arrive clean. These pin the tidy-up applied before
 /// a repo is fetched — modelled on CloudStream's `RepositoryManager.parseRepoUrl`
@@ -409,7 +410,7 @@ void main() {
         'examplecode',
         probe: (_) async => 'https://example.com/repo.json',
       );
-      expect(csRepoUrlIsInstalled(repos, resolved), isTrue);
+      expect(csRepoUrlIsInstalled(repos, WebUrl(resolved)), isTrue);
     });
 
     test('a code resolving elsewhere is not a duplicate', () async {
@@ -420,7 +421,7 @@ void main() {
         'othercode',
         probe: (_) async => 'https://other.example/repo.json',
       );
-      expect(csRepoUrlIsInstalled(repos, resolved), isFalse);
+      expect(csRepoUrlIsInstalled(repos, WebUrl(resolved)), isFalse);
     });
   });
 
@@ -510,7 +511,7 @@ class _ScriptedHttpClient implements HttpClient {
 
   @override
   set connectionFactory(
-    Future<ConnectionTask<Socket>> Function(Uri url, String? proxyHost, int? proxyPort)?
+    Future<ConnectionTask<Socket>> Function(Uri url, HostName? proxyHost, int? proxyPort)?
     factory,
   ) {}
 

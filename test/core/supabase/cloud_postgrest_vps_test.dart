@@ -10,6 +10,7 @@ import 'package:hutatsu/core/profiles/viewer_profile.dart';
 import 'package:hutatsu/core/reading/read_history.dart';
 import 'package:hutatsu/core/supabase/cloud_postgrest.dart';
 import 'package:hutatsu/core/supabase/supabase_service.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Every remote that can be routed to the VPS must send the Supabase access
 /// token and hit the VPS path, not the Supabase one.
@@ -130,12 +131,12 @@ void main() {
     );
 
     await remote.upsert(
-      'user-1',
+      UserId('user-1'),
       const ViewerProfile(
-        id: 'profile-1',
+        id: EntityId('profile-1'),
         name: 'Viewer',
         bio: 'Reading manga',
-        coverUrl: 'https://cdn.example/cover.jpg',
+        coverUrl: ImageUrl('https://cdn.example/cover.jpg'),
         accentColor: 0xFF4D8DFF,
         materialYou: true,
         amoled: false,

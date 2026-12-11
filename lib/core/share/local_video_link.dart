@@ -5,6 +5,7 @@ import '../di/injector.dart';
 import '../models/episode.dart';
 import '../models/video_source.dart';
 import '../playback/resume_store.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// A video file handed to the app from outside — a file manager, Downloads, a
 /// share sheet — via `ACTION_VIEW` on a `file://` or `content://` URI.
@@ -66,13 +67,13 @@ class LocalVideoLink {
   /// `content://`, which is how SAF downloads play today.
   static Route<void> route(Uri uri, {RouteSettings? settings}) {
     final raw = uri.toString();
-    final ep = Episode(id: raw, title: titleFor(uri), url: raw);
+    final ep = Episode(id: EntityId(raw), title: titleFor(uri), url: WebUrl(raw));
     return MaterialPageRoute(
       settings: settings,
       builder: (_) => PlayerScreen(
         // Not a real source id. Prefixed so nothing mistakes it for one: the
         // repository is never asked to resolve against it.
-        sourceId: 'local:file',
+        sourceId: SourceId('local:file'),
         episodes: [ep],
         startIndex: 0,
         resume: sl<ResumeStore>(),
@@ -82,7 +83,7 @@ class LocalVideoLink {
         // from it and handed libmpv a scheme it doesn't parse.
         resolveSources: (_) async => [
           VideoSource(
-            url: raw,
+            url: WebUrl(raw),
             container: SourceContainer.mp4,
             quality: 'Local',
             label: titleFor(uri),

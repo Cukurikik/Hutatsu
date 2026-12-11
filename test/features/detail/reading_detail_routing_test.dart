@@ -52,6 +52,7 @@ import 'package:hutatsu/features/player/player_screen.dart';
 import 'package:hutatsu/features/player/mpv_player_pool.dart';
 import 'package:hutatsu/features/reader/novel_reader_screen.dart';
 import 'package:hutatsu/features/auth/auth_cubit.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 // ── Minimal stubs — no Hive, no platform channels, no network ───────────────
 
@@ -75,35 +76,35 @@ class _StubSourceRepository implements SourceRepository {
   // Added with the on-demand resolver: SourceMatcher now asks whether a JS
   // provider is loaded before searching it. These fakes are already "loaded".
   @override
-  Future<bool> ensureSourceLoaded(String sourceId) async => true;
+  Future<bool> ensureSourceLoaded(SourceId sourceId) async => true;
 
   /// "Open in browser" joins a relative chapter key onto this. Empty means the
   /// source has no site, which is the honest default for a stub — the row is
   /// then hidden rather than opening nothing.
   @override
-  String baseUrlFor(String sourceId) => '';
+  String baseUrlFor(SourceId sourceId) => '';
 
   @override
-  List<({String id, String name})> get pickableSources => loadedSources;
+  List<({EntityId id, String name})> get pickableSources => loadedSources;
 
   @override
   Future<MediaDetail> detail(
-    String url, {
+    WebUrl url, {
     String category = 'sub',
-    String? sourceId,
+    SourceId? sourceId,
     void Function(MediaDetail partial)? onPartial,
     bool Function()? abandoned,
   }) async => _detail;
 
   @override
   Future<List<VideoSource>> sources(
-    String episodeUrl, {
-    String? sourceId,
+    EpisodeUrl episodeUrl, {
+    SourceId? sourceId,
     bool fast = false,
   }) async {
     sourceCalls.add(episodeUrl);
     return const [
-      VideoSource(url: 'https://test/video.m3u8', quality: '1080p'),
+      VideoSource(url: WebUrl('https://test/video.m3u8'), quality: '1080p'),
     ];
   }
 
@@ -115,26 +116,26 @@ class _StubSourceRepository implements SourceRepository {
   /// `noSuchMethod` above and threw inside the unawaited mirror load.
   @override
   Future<({List<VideoSource> sources, bool done})> polledSources(
-    String episodeUrl, {
-    String? sourceId,
+    EpisodeUrl episodeUrl, {
+    SourceId? sourceId,
   }) async => (sources: const <VideoSource>[], done: true);
 
   @override
-  void prefetch(String url, {String? sourceId}) {
+  void prefetch(EpisodeUrl url, {SourceId? sourceId}) {
     prefetchCalls.add(url);
   }
 
   @override
-  String get sourceId => 'test';
+  SourceId get sourceId => SourceId('test');
 
   @override
-  bool hasSource(String id) => false;
+  bool hasSource(SourceId id) => false;
 
   @override
-  String displayName(String id) => id;
+  String displayName(SourceId id) => id;
 
   @override
-  List<({String id, String name})> get loadedSources => const [];
+  List<({EntityId id, String name})> get loadedSources => const [];
 }
 
 class _FakeTitlePrefs extends TitlePrefsStore {
@@ -152,7 +153,7 @@ class _FakeTitlePrefs extends TitlePrefsStore {
   // run #5 (title_prefs.dart:22 → hasStremioPreference → _openPlayer).
   // An empty store is the right default here: no remembered preference.
   @override
-  bool hasStremioPreference(String episodeUrl, String showUrl) => false;
+  bool hasStremioPreference(EpisodeUrl episodeUrl, ShowUrl showUrl) => false;
 
   @override
   String? sourceLabel(String s, String u) => null;
@@ -167,7 +168,7 @@ class _FakeMyListStore implements MyListStore {
   // Added with the on-demand resolver: SourceMatcher now asks whether a JS
   // provider is loaded before searching it. These fakes are already "loaded".
   // No @override: MyListStore does not declare ensureSourceLoaded.
-  Future<bool> ensureSourceLoaded(String sourceId) async => true;
+  Future<bool> ensureSourceLoaded(SourceId sourceId) async => true;
 
   @override
   bool contains(MediaItem m) => false;
@@ -182,7 +183,7 @@ class _FakeListStatusStore implements ListStatusStore {
   // Added with the on-demand resolver: SourceMatcher now asks whether a JS
   // provider is loaded before searching it. These fakes are already "loaded".
   // No @override: ListStatusStore does not declare ensureSourceLoaded.
-  Future<bool> ensureSourceLoaded(String sourceId) async => true;
+  Future<bool> ensureSourceLoaded(SourceId sourceId) async => true;
 
   @override
   WatchStatus? statusOf(MediaItem m) => null;
@@ -197,10 +198,10 @@ class _FakeResumeStore implements ResumeStore {
   // Added with the on-demand resolver: SourceMatcher now asks whether a JS
   // provider is loaded before searching it. These fakes are already "loaded".
   // No @override: ResumeStore does not declare ensureSourceLoaded.
-  Future<bool> ensureSourceLoaded(String sourceId) async => true;
+  Future<bool> ensureSourceLoaded(SourceId sourceId) async => true;
 
   @override
-  ResumeMark? get(String sourceId, String showId, String episodeId) => null;
+  ResumeMark? get(SourceId sourceId, ShowId showId, EpisodeId episodeId) => null;
 }
 
 /// [ReadStore] stub for the Part E (Task 12) resume test — [marks] is keyed
@@ -212,14 +213,14 @@ class _FakeReadStore extends ReadStore {
   final _bookmarks = <(String, String, String)>{};
 
   @override
-  bool isBookmarked(String sourceId, String showId, String chapterId) =>
+  bool isBookmarked(SourceId sourceId, ShowId showId, ChapterId chapterId) =>
       _bookmarks.contains((sourceId, showId, chapterId));
 
   @override
   Future<void> setBookmarked(
-    String sourceId,
-    String showId,
-    String chapterId, {
+    SourceId sourceId,
+    ShowId showId,
+    ChapterId chapterId, {
     required bool bookmarked,
   }) async {
     final key = (sourceId, showId, chapterId);
@@ -232,13 +233,13 @@ class _FakeReadStore extends ReadStore {
 
   @override
   ({int pos, int total})? get(
-    String sourceId,
-    String showId,
-    String chapterId,
+    SourceId sourceId,
+    ShowId showId,
+    ChapterId chapterId,
   ) => marks[chapterId];
 
   @override
-  bool finished(String sourceId, String showId, String chapterId) {
+  bool finished(SourceId sourceId, ShowId showId, ChapterId chapterId) {
     final m = marks[chapterId];
     if (m == null || m.total <= 0) return false;
     if (m.total == 1000) return m.pos >= 950;
@@ -253,16 +254,16 @@ class _FakeReadStore extends ReadStore {
 /// wrote under the video key (item.url) while the row read under the reading
 /// key (item.id), so nothing ever dimmed.
 class _KeyedReadStore extends ReadStore {
-  final List<String> readShowIds = [];
-  final List<String> writtenShowIds = [];
+  final List<ShowId> readShowIds = [];
+  final List<ShowId> writtenShowIds = [];
   final Set<String> _done = {};
 
   @override
-  ({int pos, int total})? get(String s, String showId, String chapterId) =>
+  ({int pos, int total})? get(String s, ShowId showId, ChapterId chapterId) =>
       null;
 
   @override
-  bool finished(String s, String showId, String chapterId) {
+  bool finished(String s, ShowId showId, ChapterId chapterId) {
     readShowIds.add(showId);
     return _done.contains('$showId::$chapterId');
   }
@@ -270,8 +271,8 @@ class _KeyedReadStore extends ReadStore {
   @override
   Future<void> setRead(
     String s,
-    String showId,
-    String chapterId, {
+    ShowId showId,
+    ChapterId chapterId, {
     required bool read,
   }) async {
     writtenShowIds.add(showId);
@@ -289,22 +290,22 @@ class _SourceKeyedReadStore extends ReadStore {
     required this.marks,
   });
 
-  final String sourceId;
-  final String showId;
+  final SourceId sourceId;
+  final ShowId showId;
   final Map<String, ({int pos, int total})> marks;
 
   @override
   ({int pos, int total})? get(
-    String sourceId,
-    String showId,
-    String chapterId,
+    SourceId sourceId,
+    ShowId showId,
+    ChapterId chapterId,
   ) {
     if (sourceId != this.sourceId || showId != this.showId) return null;
     return marks[chapterId];
   }
 
   @override
-  bool finished(String sourceId, String showId, String chapterId) {
+  bool finished(SourceId sourceId, ShowId showId, ChapterId chapterId) {
     final mark = get(sourceId, showId, chapterId);
     if (mark == null || mark.total <= 0) return false;
     return mark.total == 1000 ? mark.pos >= 950 : mark.pos >= mark.total - 1;
@@ -320,7 +321,7 @@ class _FakeReadHistory extends ReadHistory {
   final ReadEntry? entry;
 
   @override
-  ReadEntry? get(String sourceId, String showId) => entry;
+  ReadEntry? get(SourceId sourceId, ShowId showId) => entry;
 }
 
 class _FakeProviderRegistry implements ProviderRegistry {
@@ -329,10 +330,10 @@ class _FakeProviderRegistry implements ProviderRegistry {
   // Added with the on-demand resolver: SourceMatcher now asks whether a JS
   // provider is loaded before searching it. These fakes are already "loaded".
   // No @override: ProviderRegistry does not declare ensureSourceLoaded.
-  Future<bool> ensureSourceLoaded(String sourceId) async => true;
+  Future<bool> ensureSourceLoaded(SourceId sourceId) async => true;
 
   @override
-  ProviderRegistryEntry? entryFor(String sourceId) => null;
+  ProviderRegistryEntry? entryFor(SourceId sourceId) => null;
 
   @override
   List<ProviderRegistryEntry> getAll() => const [];
@@ -345,13 +346,13 @@ class _FakeCloudStreamManager extends ChangeNotifier
   // Added with the on-demand resolver: SourceMatcher now asks whether a JS
   // provider is loaded before searching it. These fakes are already "loaded".
   // No @override: CloudStreamManager does not declare ensureSourceLoaded.
-  Future<bool> ensureSourceLoaded(String sourceId) async => true;
+  Future<bool> ensureSourceLoaded(SourceId sourceId) async => true;
 
   @override
-  BaseProvider? get(String sourceId) => null;
+  BaseProvider? get(SourceId sourceId) => null;
 
   @override
-  String? repoNameForSourceId(String sourceId) => null;
+  String? repoNameForSourceId(SourceId sourceId) => null;
 
   @override
   List<CloudStreamProvider> get enabled => const [];
@@ -363,19 +364,19 @@ class _FakeDownloadManager extends ChangeNotifier implements DownloadManager {
   // Added with the on-demand resolver: SourceMatcher now asks whether a JS
   // provider is loaded before searching it. These fakes are already "loaded".
   // No @override: DownloadManager does not declare ensureSourceLoaded.
-  Future<bool> ensureSourceLoaded(String sourceId) async => true;
+  Future<bool> ensureSourceLoaded(SourceId sourceId) async => true;
 
   @override
-  DownloadRecord? recordFor(String sourceId, String showId, String episodeId) =>
+  DownloadRecord? recordFor(SourceId sourceId, ShowId showId, EpisodeId episodeId) =>
       null;
 
   @override
   Future<DownloadRecord?> finishedForEpisode({
-    required String sourceId,
-    required String showId,
-    required String episodeId,
-    String? episodeUrl,
-    int? malId,
+    required SourceId sourceId,
+    required ShowId showId,
+    required EpisodeId episodeId,
+    EpisodeUrl? episodeUrl,
+    MalId? malId,
     double? episodeNumber,
   }) async => null;
 }
@@ -441,9 +442,9 @@ class _DownloadRepository extends _StubSourceRepository {
   final MediaDetail dub;
   @override
   Future<MediaDetail> detail(
-    String url, {
+    WebUrl url, {
     String category = 'sub',
-    String? sourceId,
+    SourceId? sourceId,
     void Function(MediaDetail partial)? onPartial,
     bool Function()? abandoned,
   }) async {
@@ -453,13 +454,13 @@ class _DownloadRepository extends _StubSourceRepository {
 
   @override
   Future<List<VideoSource>> sources(
-    String url, {
-    String? sourceId,
+    EpisodeUrl url, {
+    SourceId? sourceId,
     bool fast = false,
   }) async => const [
-    VideoSource(url: 'https://test/a.mp4', label: 'Mirror A', quality: '720p'),
+    VideoSource(url: WebUrl('https://test/a.mp4'), label: 'Mirror A', quality: '720p'),
     VideoSource(
-      url: 'https://test/b.mp4',
+      url: WebUrl('https://test/b.mp4'),
       label: 'Mirror B',
       quality: '720p',
       headers: {'Referer': 'https://test/'},
@@ -485,22 +486,22 @@ class _RecordingDownloads extends _FakeDownloadManager {
 // ── Test data ────────────────────────────────────────────────────────────────
 
 const _novelItem = MediaItem(
-  id: 'test-novel',
+  id: EntityId('test-novel'),
   title: 'Test Novel',
-  url: 'http://test/novel',
+  url: WebUrl('http://test/novel'),
   type: ProviderType.novel,
-  sourceId: 'test',
+  sourceId: SourceId('test'),
 );
 
 const _novelDetail = MediaDetail(
-  id: 'test-novel',
+  id: EntityId('test-novel'),
   title: 'Test Novel',
-  url: 'http://test/novel',
+  url: WebUrl('http://test/novel'),
   type: ProviderType.novel,
-  sourceId: 'test',
+  sourceId: SourceId('test'),
   episodes: [
-    Episode(id: 'c1', title: 'Chapter 1', url: '/c1', number: 1),
-    Episode(id: 'c2', title: 'Chapter 2', url: '/c2', number: 2),
+    Episode(id: EntityId('c1'), title: 'Chapter 1', url: WebUrl('/c1'), number: 1),
+    Episode(id: EntityId('c2'), title: 'Chapter 2', url: WebUrl('/c2'), number: 2),
   ],
 );
 
@@ -508,37 +509,37 @@ const _novelDetail = MediaDetail(
 /// which is how they really arrive. The row after Alpha's chapter 1 is Beta's
 /// chapter 1 — the same chapter again.
 const _multiGroupDetail = MediaDetail(
-  id: 'test-novel',
+  id: EntityId('test-novel'),
   title: 'Test Novel',
-  url: 'http://test/novel',
+  url: WebUrl('http://test/novel'),
   type: ProviderType.novel,
-  sourceId: 'test',
+  sourceId: SourceId('test'),
   episodes: [
     Episode(
-      id: 'c1a',
+      id: EntityId('c1a'),
       title: 'Chapter 1',
-      url: '/c1a',
+      url: WebUrl('/c1a'),
       number: 1,
       scanlator: 'Alpha',
     ),
     Episode(
-      id: 'c1b',
+      id: EntityId('c1b'),
       title: 'Chapter 1',
-      url: '/c1b',
+      url: WebUrl('/c1b'),
       number: 1,
       scanlator: 'Beta',
     ),
     Episode(
-      id: 'c2a',
+      id: EntityId('c2a'),
       title: 'Chapter 2',
-      url: '/c2a',
+      url: WebUrl('/c2a'),
       number: 2,
       scanlator: 'Alpha',
     ),
     Episode(
-      id: 'c2b',
+      id: EntityId('c2b'),
       title: 'Chapter 2',
-      url: '/c2b',
+      url: WebUrl('/c2b'),
       number: 2,
       scanlator: 'Beta',
     ),
@@ -546,22 +547,22 @@ const _multiGroupDetail = MediaDetail(
 );
 
 const _animeItem = MediaItem(
-  id: 'test-anime',
+  id: EntityId('test-anime'),
   title: 'Test Anime',
-  url: 'http://test/anime',
+  url: WebUrl('http://test/anime'),
   type: ProviderType.anime,
-  sourceId: 'test',
+  sourceId: SourceId('test'),
 );
 
 const _animeDetail = MediaDetail(
-  id: 'test-anime',
+  id: EntityId('test-anime'),
   title: 'Test Anime',
-  url: 'http://test/anime',
+  url: WebUrl('http://test/anime'),
   type: ProviderType.anime,
-  sourceId: 'test',
+  sourceId: SourceId('test'),
   episodes: [
-    Episode(id: 'e1', title: 'Episode 1', url: '/e1', number: 1),
-    Episode(id: 'e2', title: 'Episode 2', url: '/e2', number: 2),
+    Episode(id: EntityId('e1'), title: 'Episode 1', url: WebUrl('/e1'), number: 1),
+    Episode(id: EntityId('e2'), title: 'Episode 2', url: WebUrl('/e2'), number: 2),
   ],
 );
 
@@ -825,10 +826,10 @@ void main() {
       final episodes = List.generate(
         15,
         (i) => Episode(
-          id: 'bulk-${i + 1}',
+          id: EntityId('bulk-${i + 1}'),
           title: 'Chapter ${i + 1}',
           number: (i + 1).toDouble(),
-          url: '/bulk-${i + 1}',
+          url: WebUrl('/bulk-${i + 1}'),
         ),
       );
       final item = MediaItem(
@@ -836,18 +837,18 @@ void main() {
         title: _novelItem.title,
         url: _novelItem.url,
         type: ProviderType.novel,
-        sourceId: 'catalogue-pseudo-source',
+        sourceId: SourceId('catalogue-pseudo-source'),
       );
       final detail = _novelDetail.copyWith(
-        sourceId: 'resolved-reader-source',
+        sourceId: SourceId('resolved-reader-source'),
         episodes: episodes,
       );
 
       sl.unregister<ReadStore>();
       sl.registerSingleton<ReadStore>(
         _SourceKeyedReadStore(
-          sourceId: 'resolved-reader-source',
-          showId: item.id,
+          sourceId: SourceId('resolved-reader-source'),
+          showId: ShowId(item.id),
           marks: {'bulk-3': (pos: 19, total: 20)},
         ),
       );
@@ -883,9 +884,9 @@ void main() {
       final chapters = List.generate(
         60,
         (i) => Episode(
-          id: 'chapter-${i + 1}',
+          id: EntityId('chapter-${i + 1}'),
           title: 'Chapter ${i + 1}',
-          url: '/chapter-${i + 1}',
+          url: WebUrl('/chapter-${i + 1}'),
           number: (i + 1).toDouble(),
         ),
       );
@@ -933,9 +934,9 @@ void main() {
       final episodes = List.generate(
         12,
         (i) => Episode(
-          id: 'stream-${i + 1}',
+          id: EntityId('stream-${i + 1}'),
           title: 'Episode ${i + 1}',
-          url: '/stream-${i + 1}',
+          url: WebUrl('/stream-${i + 1}'),
           number: (i + 1).toDouble(),
         ),
       );
@@ -993,9 +994,9 @@ void main() {
     final episodes = List.generate(
       12,
       (i) => Episode(
-        id: 'minimal-${i + 1}',
+        id: EntityId('minimal-${i + 1}'),
         title: 'Episode ${i + 1}',
-        url: '/minimal-${i + 1}',
+        url: WebUrl('/minimal-${i + 1}'),
         number: (i + 1).toDouble(),
       ),
     );
@@ -1032,8 +1033,8 @@ void main() {
     final sub = _animeDetail.copyWith(subCount: 2, dubCount: 2);
     final dub = sub.copyWith(
       episodes: const [
-        Episode(id: 'd1', title: 'Dub 1', url: '/dub1', number: 1),
-        Episode(id: 'd2', title: 'Dub 2', url: '/dub2', number: 2),
+        Episode(id: EntityId('d1'), title: 'Dub 1', url: WebUrl('/dub1'), number: 1),
+        Episode(id: EntityId('d2'), title: 'Dub 2', url: WebUrl('/dub2'), number: 2),
       ],
     );
     sl.registerSingleton<SourceRepository>(_DownloadRepository(sub, dub));
@@ -1076,8 +1077,8 @@ void main() {
       final sub = _animeDetail.copyWith(subCount: 2, dubCount: 2);
       final dub = sub.copyWith(
         episodes: const [
-          Episode(id: 'd1', title: 'Dub 1', url: '/dub1', number: 1),
-          Episode(id: 'd2', title: 'Dub 2', url: '/dub2', number: 2),
+          Episode(id: EntityId('d1'), title: 'Dub 1', url: WebUrl('/dub1'), number: 1),
+          Episode(id: EntityId('d2'), title: 'Dub 2', url: WebUrl('/dub2'), number: 2),
         ],
       );
       sl.registerSingleton<SourceRepository>(_DownloadRepository(sub, dub));
@@ -1122,8 +1123,8 @@ void main() {
     final sub = _animeDetail.copyWith(subCount: 2, dubCount: 2);
     final dub = sub.copyWith(
       episodes: const [
-        Episode(id: 'd1', title: 'Dub 1', url: '/dub1', number: 1),
-        Episode(id: 'd2', title: 'Dub 2', url: '/dub2', number: 2),
+        Episode(id: EntityId('d1'), title: 'Dub 1', url: WebUrl('/dub1'), number: 1),
+        Episode(id: EntityId('d2'), title: 'Dub 2', url: WebUrl('/dub2'), number: 2),
       ],
     );
     sl.registerSingleton<SourceRepository>(
@@ -1167,8 +1168,8 @@ void main() {
       final sub = _animeDetail.copyWith(subCount: 2, dubCount: 2);
       final dub = sub.copyWith(
         episodes: const [
-          Episode(id: 'd1', title: 'Dub 1', url: '/dub1', number: 1),
-          Episode(id: 'd2', title: 'Dub 2', url: '/dub2', number: 2),
+          Episode(id: EntityId('d1'), title: 'Dub 1', url: WebUrl('/dub1'), number: 1),
+          Episode(id: EntityId('d2'), title: 'Dub 2', url: WebUrl('/dub2'), number: 2),
         ],
       );
       sl.registerSingleton<SourceRepository>(
@@ -1287,11 +1288,11 @@ void main() {
       sl.registerSingleton<ReadHistory>(
         _FakeReadHistory(
           ReadEntry(
-            sourceId: 'test',
-            showId: 'test-novel',
-            title: 'Test Novel',
-            chapterId: 'c1',
-            chapterUrl: '/c1',
+            sourceId: SourceId('test'),
+            showId: SourceId('test-novel'),
+            title: SourceId('Test Novel'),
+            chapterId: SourceId('c1'),
+            chapterUrl: SourceId('/c1'),
             pos: 19,
             total: 20, // finished
             updatedMs: 1,
@@ -1428,14 +1429,14 @@ void main() {
   const chapterCover = Key('chapterCover');
 
   MediaDetail novelWithDates(String? date) => MediaDetail(
-    id: 'test-novel',
+    id: EntityId('test-novel'),
     title: 'Test Novel',
-    url: 'http://test/novel',
+    url: WebUrl('http://test/novel'),
     type: ProviderType.novel,
-    sourceId: 'test',
+    sourceId: SourceId('test'),
     episodes: [
-      Episode(id: 'c1', title: 'Chapter 1', url: '/c1', number: 1, date: date),
-      Episode(id: 'c2', title: 'Chapter 2', url: '/c2', number: 2, date: date),
+      Episode(id: EntityId('c1'), title: 'Chapter 1', url: WebUrl('/c1'), number: 1, date: date),
+      Episode(id: EntityId('c2'), title: 'Chapter 2', url: WebUrl('/c2'), number: 2, date: date),
     ],
   );
 
@@ -1453,11 +1454,11 @@ void main() {
     );
     sl.registerSingleton<CatalogueRepository>(sl<SourceRepository>());
     const manga = MediaItem(
-      id: 'test-novel',
+      id: EntityId('test-novel'),
       title: 'Test Manga',
-      url: 'http://test/novel',
+      url: WebUrl('http://test/novel'),
       type: ProviderType.manga,
-      sourceId: 'test',
+      sourceId: SourceId('test'),
     );
     await tester.pumpWidget(
       MaterialApp(
@@ -1499,8 +1500,8 @@ void main() {
     }
 
     await tapBookmark(find.byTooltip('Bookmark chapter').last);
-    expect(store.isBookmarked('test', manga.id, 'c2'), isTrue);
-    expect(store.get('test', manga.id, 'c2'), isNull);
+    expect(store.isBookmarked(SourceId('test'), ShowId(manga.id), ChapterId('c2')), isTrue);
+    expect(store.get(SourceId('test'), ShowId(manga.id), ChapterId('c2')), isNull);
     await toggleBookmarkFilter(wasActive: false);
     expect(find.text('Chapter 1'), findsNothing);
     expect(find.text('Chapter 2'), findsOneWidget);
@@ -1523,7 +1524,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     await tapBookmark(find.text('Bookmark chapter'));
-    expect(store.isBookmarked('test', manga.id, 'c2'), isTrue);
+    expect(store.isBookmarked(SourceId('test'), ShowId(manga.id), ChapterId('c2')), isTrue);
     expect(find.byIcon(Icons.bookmark_rounded), findsOneWidget);
   });
 
@@ -1534,21 +1535,21 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     const manga = MediaItem(
-      id: 'test-manga',
+      id: EntityId('test-manga'),
       title: 'Test Manga',
-      url: 'http://test/manga',
+      url: WebUrl('http://test/manga'),
       type: ProviderType.manga,
-      sourceId: 'test',
+      sourceId: SourceId('test'),
     );
     final chapters = [
       for (var n = 1; n <= 60; n++)
-        Episode(id: 'c$n', title: 'Chapter $n', url: '/c$n'),
+        Episode(id: EntityId('c$n'), title: 'Chapter $n', url: WebUrl('/c$n')),
     ];
     for (final chapter in chapters.skip(5)) {
       await sl<ReadStore>().setBookmarked(
         manga.sourceId,
-        manga.id,
-        chapter.id,
+        ShowId(manga.id),
+        ChapterId(chapter.id),
         bookmarked: true,
       );
     }

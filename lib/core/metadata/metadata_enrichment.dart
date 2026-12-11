@@ -13,6 +13,7 @@ import '../di/injector.dart';
 import 'episode_metadata_service.dart';
 import 'title_badges.dart';
 import '../zmode/season_chain.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Fetches Cast + Relations for a title from a metadata API — AniList for anime
 /// (keyed by MAL id), TMDB for movies/series (keyed by TMDB id, via the same
@@ -61,7 +62,7 @@ class MetadataEnrichment {
       final media = await _anilist.mediaByMalId(malId);
       if (media == null) return const [];
       return await _seasons.of(
-        anilistId: media.id,
+        anilistId: AnilistId(media.id),
         currentTitle: d.title,
         currentMalId: malId,
         currentCover: d.cover,
@@ -107,7 +108,7 @@ class MetadataEnrichment {
   /// title (romaji OR english) EXACTLY equals [title] and whose seasonYear is
   /// within ±1 of [year]. Null if none. Kept pure + public so the promotion
   /// rule can be unit-tested without the network.
-  static int? confidentAnimeMalId(
+  static MalId? confidentAnimeMalId(
     String title,
     int year,
     List<Map<String, dynamic>> candidates,
@@ -122,7 +123,7 @@ class MetadataEnrichment {
       final english = t is Map ? _normTitle('${t['english'] ?? ''}') : '';
       if (_titleMatches(q, romaji) || _titleMatches(q, english)) {
         final idMal = (m['idMal'] as num?)?.toInt();
-        if (idMal != null) return idMal;
+        if (idMal != null) return MalId(idMal);
       }
     }
     return null;
@@ -223,7 +224,7 @@ class MetadataEnrichment {
         return (cast: <CastMember>[], relations: <MediaRelation>[]);
       }
       if (d.malId != null) return await _anilist.mediaExtras(d.malId!);
-      if (d.tmdbId != null) return await _tmdb(d.tmdbId!, d.tmdbIsTv);
+      if (d.tmdbId != null) return await _tmdb(EntityNumericId(d.tmdbId!), d.tmdbIsTv);
       // Id-less anime (Aniyomi, most CloudStream): AniList exposes no id, so
       // resolve cast + relations by title search. Best-effort; a wrong title
       // match just yields slightly-off extras (never a crash).
@@ -253,7 +254,7 @@ class MetadataEnrichment {
           d.type == ProviderType.manga || d.type == ProviderType.novel;
       if (reading || d.type == ProviderType.anime) {
         if (prefs.anime != AnimeProvider.mal || d.malId == null) return null;
-        return await _malRelations(d.malId!, reading: reading);
+        return await _malRelations(EntityNumericId(d.malId!), reading: reading);
       }
       if (prefs.video != VideoProvider.simkl || d.tmdbId == null) return null;
       return await _simklRelations(d.tmdbId!, isTv: d.tmdbIsTv);
@@ -268,13 +269,13 @@ class MetadataEnrichment {
   /// [MediaDetail.malId] already follows the title's own kind — so the kind
   /// picks the endpoint and no id can cross over.
   Future<List<MediaRelation>> _malRelations(
-    int id, {
+    EntityNumericId id, {
     required bool reading,
   }) async {
     final kind = reading ? 'manga' : 'anime';
     final relKey = reading ? 'related_manga' : 'related_anime';
     final data = await _get(
-      'https://api.myanimelist.net/v2/$kind/$id',
+      WebUrl('https://api.myanimelist.net/v2/$kind/$id'),
       {'fields': '$relKey,recommendations'},
       const {'X-MAL-CLIENT-ID': Environment.malClientId},
     );
@@ -294,14 +295,14 @@ class MetadataEnrichment {
         out.add(
           MediaRelation(
             title: title,
-            cover: pic is Map
+            cover: ImageUrl.fromNullable(pic is Map
                 ? (pic['large'] ?? pic['medium']) as String?
-                : null,
+                : null),
             relation:
                 (e['relation_type_formatted'] as String?) ?? fallbackLabel,
             // Only for anime: a manga id here would be compared against the
             // anime ids sources report and match the wrong show.
-            malId: reading ? null : (node['id'] as num?)?.toInt(),
+            malId: MalId.fromNullable(reading ? null : (node['id'] as num?)?.toInt()),
           ),
         );
       }
@@ -317,7 +318,7 @@ class MetadataEnrichment {
   /// slug — so relations opened from here match on title alone, which is the
   /// same path an id-less source already takes.
   Future<List<MediaRelation>> _simklRelations(
-    int tmdbId, {
+    TmdbId tmdbId, {
     required bool isTv,
   }) async {
     const key = {'simkl-api-key': Environment.simklClientId};
@@ -330,7 +331,7 @@ class MetadataEnrichment {
     if (simklId == null) return const [];
 
     final full = await _get(
-      'https://api.simkl.com/${isTv ? 'tv' : 'movies'}/$simklId',
+      WebUrl('https://api.simkl.com/${isTv ? 'tv' : 'movies'}/$simklId'),
       {'extended': 'full'},
       key,
     );
@@ -350,9 +351,9 @@ class MetadataEnrichment {
         out.add(
           MediaRelation(
             title: title,
-            cover: (poster != null && poster.isNotEmpty)
+            cover: ImageUrl.fromNullable((poster != null && poster.isNotEmpty)
                 ? 'https://simkl.in/posters/${poster}_m.jpg'
-                : null,
+                : null),
             relation: (e['relation_type'] as String?) ?? 'Recommended',
           ),
         );
@@ -362,7 +363,7 @@ class MetadataEnrichment {
   }
 
   Future<({List<CastMember> cast, List<MediaRelation> relations})> _tmdb(
-    int id,
+    EntityNumericId id,
     bool isTv,
   ) async {
     final kind = isTv ? 'tv' : 'movie';
@@ -378,8 +379,8 @@ class MetadataEnrichment {
     // that contract — the day _get throws, a single failure here takes both
     // tabs down instead of one.
     final answers = await Future.wait([
-      _get('$_tmdbBase/$kind/$id/credits'),
-      _get('$_tmdbBase/$kind/$id/recommendations'),
+      _get(WebUrl('$_tmdbBase/$kind/$id/credits')),
+      _get(WebUrl('$_tmdbBase/$kind/$id/recommendations')),
     ]);
     final credits = answers[0];
     final recs = answers[1];
@@ -400,7 +401,7 @@ class MetadataEnrichment {
             person: personId == null
                 ? null
                 : PersonRef(
-                    id: personId,
+                    id: EntityNumericId(personId),
                     source: PersonSource.tmdb,
                     name: name,
                     photo: photo,
@@ -420,11 +421,11 @@ class MetadataEnrichment {
         relations.add(
           MediaRelation(
             title: title,
-            cover: (poster != null && poster.isNotEmpty)
+            cover: ImageUrl.fromNullable((poster != null && poster.isNotEmpty)
                 ? '$_img/w342$poster'
-                : null,
+                : null),
             relation: 'Recommended',
-            tmdbId: (r['id'] as num?)?.toInt(),
+            tmdbId: TmdbId.fromNullable((r['id'] as num?)?.toInt()),
             tmdbIsTv: isTv,
           ),
         );
@@ -450,7 +451,7 @@ class MetadataEnrichment {
       if (useYear && yr != null) {
         params[isTv ? 'first_air_date_year' : 'year'] = yr;
       }
-      final res = await _get('$_tmdbBase/search/$kind', params);
+      final res = await _get(WebUrl('$_tmdbBase/search/$kind'), params);
       final results = res?['results'];
       if (results is! List || results.isEmpty) continue;
 
@@ -506,12 +507,12 @@ class MetadataEnrichment {
 
   Future<TitleBadges> _badgesUncached(MediaDetail d) async {
     var isTv = d.tmdbIsTv;
-    int? tmdbId = d.tmdbId;
+    TmdbId? tmdbId = d.tmdbId;
     String? age;
     var directors = <String>[];
     var writers = <String>[];
     var creators = <String>[];
-    String? imdbId = (d.imdbId ?? '').startsWith('tt') ? d.imdbId : null;
+    ImdbId? imdbId = (d.imdbId ?? '').startsWith('tt') ? d.imdbId : null;
 
     // An anime's staff, asked beside everything else — it needs none of it.
     final staffRun = (d.type == ProviderType.anime && d.malId != null)
@@ -521,10 +522,10 @@ class MetadataEnrichment {
     // Only an IMDb id (what many sources give): TMDB can find the title from it.
     if (tmdbId == null && imdbId != null) {
       final found = tmdbFromFind(
-        await _get('$_tmdbBase/find/$imdbId', {'external_source': 'imdb_id'}),
+        await _get(WebUrl('$_tmdbBase/find/$imdbId'), {'external_source': 'imdb_id'}),
       );
       if (found != null) {
-        tmdbId = found.id;
+        tmdbId = TmdbId(found.id);
         isTv = found.isTv;
       }
     }
@@ -532,14 +533,14 @@ class MetadataEnrichment {
     var tmdbWriters = <String>[];
     if (tmdbId != null) {
       final kind = isTv ? 'tv' : 'movie';
-      final tmdb = await _get('$_tmdbBase/$kind/$tmdbId', {
+      final tmdb = await _get(WebUrl('$_tmdbBase/$kind/$tmdbId'), {
         'append_to_response': isTv
             ? 'content_ratings,external_ids'
             : 'release_dates,external_ids,credits',
       });
       if (tmdb != null) {
         age = certificationFrom(tmdb, isTv: isTv);
-        imdbId ??= imdbIdFrom(tmdb);
+        imdbId ??= ImdbId.fromNullable(imdbIdFrom(tmdb));
         if (isTv) {
           creators = tmdbCreators(tmdb);
         } else {
@@ -552,7 +553,7 @@ class MetadataEnrichment {
     String? imdb;
     if (imdbId != null) {
       final meta = await _get(
-        'https://v3-cinemeta.strem.io/meta/${isTv ? 'series' : 'movie'}/$imdbId.json',
+        WebUrl('https://v3-cinemeta.strem.io/meta/${isTv ? 'series' : 'movie'}/$imdbId.json'),
       );
       imdb = imdbRatingFrom(meta);
       final c = cinemetaCredits(meta);
@@ -579,7 +580,7 @@ class MetadataEnrichment {
   }
 
   Future<Map<String, dynamic>?> _get(
-    String url, [
+    WebUrl url, [
     Map<String, dynamic>? query,
     Map<String, String>? headers,
   ]) async {

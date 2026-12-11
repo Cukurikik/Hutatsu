@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:hive/hive.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// One selectable home-screen icon.
 class AppIconOption {
@@ -13,7 +14,7 @@ class AppIconOption {
   });
 
   /// Matches the key in MainActivity.ICON_ALIASES. Persisted — never rename.
-  final String id;
+  final EntityId id;
   final String label;
 
   /// Preview shown in Settings (a bundled asset, not the launcher resource —
@@ -46,13 +47,13 @@ class AppIconService {
   /// three identical choices under different labels. Anyone who had picked
   /// one keeps the same artwork — [selectedId] falls back to [defaultId]
   /// for an id this build no longer ships.
-  static const String defaultId = 'crescent';
+  static const EntityId defaultId = EntityId('crescent');
 
   /// The one mark Hutatsu ships. [defaultId] first — the picker leads with
   /// what a fresh install is actually wearing.
   static const List<AppIconOption> options = [
     AppIconOption(
-      id: 'crescent',
+      id: EntityId('crescent'),
       label: 'Hutatsu',
       asset: 'assets/icon/preview_crescent.png',
     ),
@@ -75,9 +76,9 @@ class AppIconService {
 
   /// The selected icon id. Falls back to [defaultId] for anything unknown, so a
   /// build that drops an option can't leave the UI with no selection.
-  String get selectedId {
+  EntityId get selectedId {
     final v = _box.get(_key);
-    if (v is String && options.any((o) => o.id == v)) return v;
+    if (v is String && options.any((o) => o.id == v)) return EntityId(v);
     return defaultId;
   }
 
@@ -87,7 +88,7 @@ class AppIconService {
   /// task was launched from tears that task down. Callers must warn first.
   /// The preference is written BEFORE the native call so the choice survives
   /// even when the process dies mid-switch.
-  Future<void> select(String id) async {
+  Future<void> select(EntityId id) async {
     if (!supported) return;
     if (!options.any((o) => o.id == id)) return;
     await _box.put(_key, id);

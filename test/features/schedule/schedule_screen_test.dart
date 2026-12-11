@@ -13,6 +13,7 @@ import 'package:hutatsu/core/tracker/tracker_hub.dart';
 import 'package:hutatsu/features/schedule/schedule_cubit.dart';
 import 'package:hutatsu/features/schedule/schedule_screen.dart';
 import 'package:hutatsu/l10n/app_localizations.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 // A cubit we can seed with a fixed state, so no services/sl needed.
 class _StubCubit extends ScheduleCubit {
@@ -80,7 +81,7 @@ void main() {
       airingByDay: {
         today: [
           AiringEntry(
-            malId: 1,
+            malId: MalId(1),
             title: 'My Anime',
             coverUrl: null,
             episode: 7,
@@ -88,7 +89,7 @@ void main() {
             format: 'TV',
           ),
           AiringEntry(
-            malId: 2,
+            malId: MalId(2),
             title: 'Other Anime',
             coverUrl: null,
             episode: 3,
@@ -100,7 +101,7 @@ void main() {
       soonByDay: {
         today: [
           ComingSoonEntry(
-            tmdbId: 5,
+            tmdbId: TmdbId(5),
             isTv: false,
             title: 'Big Movie',
             posterUrl: null,
@@ -115,12 +116,12 @@ void main() {
     final aniList = _FakeTracker('AniList', [
       TrackerListItem(
         item: const MediaItem(
-          id: 'mal:1',
+          id: EntityId('mal:1'),
           title: 'My Anime',
-          url: '',
+          url: WebUrl(''),
           type: ProviderType.anime,
-          sourceId: '',
-          malId: 1,
+          sourceId: SourceId(''),
+          malId: MalId(1),
         ),
         status: WatchStatus.planning,
       ),

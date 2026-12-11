@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'crash_reports.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Crashlytics breadcrumbs + custom keys (ronde 24), behind the owner's
 /// approved allowlist and nothing else.
@@ -203,7 +204,7 @@ class Observability {
   /// Caveat (unchanged semantics): an empty, unknown or future-ecosystem
   /// id also falls back to `own`, so that tag means "own or unrecognized",
   /// not proof the source is one of the app's own providers.
-  static String ecosystemTagFor(String sourceId) {
+  static String ecosystemTagFor(SourceId sourceId) {
     if (sourceId.startsWith('cs:')) return 'CS';
     if (sourceId.startsWith('ani:')) return 'Ani';
     if (sourceId.startsWith('mihon:')) return 'Mihon';
@@ -214,7 +215,7 @@ class Observability {
   }
 
   /// The active source changed: record only its ecosystem, never its id.
-  static void ecosystemForSource(String sourceId) =>
+  static void ecosystemForSource(SourceId sourceId) =>
       ecosystem(ecosystemTagFor(sourceId));
 
   /// A boot stage transitioned. [stageName] must be a `BootStage` enum

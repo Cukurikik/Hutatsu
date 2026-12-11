@@ -1,19 +1,20 @@
 import 'dart:async';
 
 import '../../core/models/video_source.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Keeps an Android TV source sweep alive after its first playable result.
 /// The player starts from [first]; its Sources menu reads [latest] later.
 class TvProgressiveSources {
   TvProgressiveSources(this._resolve, {this.poll});
 
-  final Stream<List<VideoSource>> Function(String url, String category)
+  final Stream<List<VideoSource>> Function(WebUrl url, String category)
   _resolve;
-  final Future<List<VideoSource>> Function(String url, String category)? poll;
+  final Future<List<VideoSource>> Function(WebUrl url, String category)? poll;
   final _prefetched = <(String, String)>{};
   final _lookups = <(String, String), _SourceLookup>{};
 
-  _SourceLookup _for(String url, String category) => _lookups.putIfAbsent((
+  _SourceLookup _for(WebUrl url, String category) => _lookups.putIfAbsent((
     url,
     category,
   ), () => _SourceLookup(_resolve(url, category)));
@@ -23,7 +24,7 @@ class TvProgressiveSources {
   /// [dubWait] for the Dub links of the same sweep. Without that wait the
   /// player started on Sub (Japanese) although the source had a dub.
   Future<List<VideoSource>> first(
-    String url,
+    WebUrl url,
     String category, {
     Duration dubWait = const Duration(seconds: 5),
   }) async {
@@ -54,7 +55,7 @@ class TvProgressiveSources {
   static bool _hasDub(List<VideoSource> sources) =>
       sources.any((s) => s.kind == AudioKind.dub);
 
-  Future<List<VideoSource>> latest(String url, String category) async {
+  Future<List<VideoSource>> latest(WebUrl url, String category) async {
     final lookup = _for(url, category);
     await lookup.first;
     if (poll != null) {
@@ -69,10 +70,10 @@ class TvProgressiveSources {
 
   /// Merges [sources] (e.g. a fresh resolve after expired links) into the
   /// mirrors [latest] returns. A link with a known url replaces the old entry.
-  void addMirrors(String url, String category, List<VideoSource> sources) =>
+  void addMirrors(WebUrl url, String category, List<VideoSource> sources) =>
       _for(url, category).addMirrors(sources);
 
-  Future<void> prefetch(String url, String category) async {
+  Future<void> prefetch(WebUrl url, String category) async {
     final key = (url, category);
     if (!_prefetched.add(key)) return;
     final lookup = _for(url, category);

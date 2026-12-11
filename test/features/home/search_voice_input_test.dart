@@ -24,6 +24,7 @@ import 'package:hutatsu/core/state/active_source_cubit.dart';
 import 'package:hutatsu/features/home/search_screen.dart';
 
 import '../../support/picker_deps.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 const _voiceChannel = MethodChannel('zangetsu/phone_voice_search');
 const _permissions = MethodChannel('flutter.baseflow.com/permissions/methods');
@@ -36,22 +37,22 @@ class _FakeSourceRepo implements SourceRepository {
   dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);
 
   @override
-  List<({String id, String name})> get pickableSources => loadedSources;
+  List<({EntityId id, String name})> get pickableSources => loadedSources;
 
   @override
-  List<({String id, String name})> get loadedSources => const [];
+  List<({EntityId id, String name})> get loadedSources => const [];
 
   @override
-  String get sourceId => 'fake-source';
+  SourceId get sourceId => SourceId('fake-source');
 
   @override
-  String displayName(String id) => id;
+  String displayName(SourceId id) => id;
 
   @override
-  bool hasSource(String id) => false;
+  bool hasSource(SourceId id) => false;
 
   @override
-  Future<bool> ensureSourceLoaded(String sourceId) async => true;
+  Future<bool> ensureSourceLoaded(SourceId sourceId) async => true;
 
   @override
   void syncSearchCache() {}
@@ -59,14 +60,14 @@ class _FakeSourceRepo implements SourceRepository {
   @override
   Future<List<HomeSection>> home({
     String category = 'sub',
-    String? sourceId,
+    SourceId? sourceId,
   }) async => const [];
 
   @override
   Future<({List<MediaItem> items, SourceOutcome outcome})> searchStatus(
     String query, {
     String category = 'sub',
-    String? sourceId,
+    SourceId? sourceId,
     String? filtersJson,
     bool cache = false,
     int page = 1,
@@ -92,20 +93,20 @@ class _FakeMyListStore implements MyListStore {
 
 class _FakeHealth implements SourceHealthStore {
   @override
-  bool isSkippable(String id) => false;
+  bool isSkippable(EntityId id) => false;
 
   @override
-  SourceHealth statusOf(String id) => SourceHealth.ok;
+  SourceHealth statusOf(EntityId id) => SourceHealth.ok;
 
   @override
   Future<void> record(
-    String id,
+    EntityId id,
     SourceOutcome outcome, {
     int? responseMs,
   }) async {}
 
   @override
-  Future<void> clear(String id) async {}
+  Future<void> clear(EntityId id) async {}
 
   @override
   dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);
@@ -136,7 +137,7 @@ class _FakeProfiles implements ViewerProfileStore {
   String get ownerKey => owner;
 
   @override
-  String get activeId => 'viewer';
+  EntityId get activeId => EntityId('viewer');
 
   @override
   bool get adultMetadataAllowed => true;

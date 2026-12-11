@@ -10,6 +10,7 @@ import 'package:hutatsu/core/supabase/auth_user.dart';
 import 'package:hutatsu/features/auth/reconnect.dart';
 import 'package:hutatsu/core/supabase/supabase_service.dart';
 import 'package:hutatsu/features/auth/auth_cubit.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// The startup session check cannot tell "your session expired" from "there was
 /// no network for a second", so a blink offline raises the Reconnect banner —
@@ -48,7 +49,7 @@ class _SignedInCubit extends _Cubit {
       const AuthState(
         status: AuthStatus.authenticated,
         user: AuthUser(
-          id: 'test',
+          id: EntityId('test'),
           name: 'Viewer',
           email: 'viewer@example.test',
         ),
@@ -69,14 +70,14 @@ class _HistoryWithFailedUpload implements WatchHistory {
   @override
   List<HistoryEntry> all() => [
     HistoryEntry(
-      sourceId: 'test',
-      showId: 'show',
-      showTitle: 'Test show',
-      showUrl: '',
-      category: 'anime',
-      episodeId: 'episode',
+      sourceId: SourceId('test'),
+      showId: SourceId('show'),
+      showTitle: SourceId('Test show'),
+      showUrl: SourceId(''),
+      category: SourceId('anime'),
+      episodeId: SourceId('episode'),
       episodeNumber: 1,
-      episodeUrl: '',
+      episodeUrl: SourceId(''),
       position: Duration.zero,
       duration: Duration.zero,
       updatedAt: 1,

@@ -17,6 +17,7 @@ import 'aniyomi_filters.dart';
 import 'aniyomi_source_info.dart';
 import 'aniyomi_mapping.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Shared channel — matches the name registered in [AniyomiBridge.attach].
 const MethodChannel _aniChannel = MethodChannel('zangetsu/aniyomi');
@@ -53,7 +54,7 @@ class AniyomiProvider implements BaseProvider {
   final AniyomiSourceInfo info;
 
   @override
-  String get sourceId => 'ani:${info.id}';
+  SourceId get sourceId => SourceId('ani:${info.id}');
 
   @override
   String get displayName => info.name;
@@ -182,9 +183,9 @@ class AniyomiProvider implements BaseProvider {
   /// Fetches the detail page and episode list for [url] in parallel and
   /// returns a [MediaDetail] with the episodes embedded.
   @override
-  Future<MediaDetail> getDetail(String url, {String category = 'sub'}) async {
+  Future<MediaDetail> getDetail(WebUrl url, {String category = 'sub'}) async {
     final fallback = MediaDetail(
-      id: url,
+      id: EntityId(url),
       title: '',
       url: url,
       type: ProviderType.anime,
@@ -221,7 +222,7 @@ class AniyomiProvider implements BaseProvider {
   /// Returns the episode list for [url].  [category] (sub/dub) is unused.
   @override
   Future<List<Episode>> getEpisodes(
-    String url, {
+    WebUrl url, {
     String category = 'sub',
   }) async {
     if (!Platform.isAndroid) return const [];
@@ -237,7 +238,7 @@ class AniyomiProvider implements BaseProvider {
   /// does not provide a partial-result mode.
   @override
   Future<List<VideoSource>> getVideoSources(
-    String episodeUrl, {
+    EpisodeUrl episodeUrl, {
     bool fast = false,
   }) async {
     if (!Platform.isAndroid) return const [];
@@ -276,7 +277,7 @@ class AniyomiProvider implements BaseProvider {
   /// An empty list is a normal result, not a failure — a source without v17
   /// update support answers with one, so there is nothing to special-case here.
   Future<List<Episode>> getEpisodeUpdate(
-    String url, {
+    WebUrl url, {
     bool fetchDetails = true,
     bool fetchEpisodes = true,
   }) async {
@@ -296,7 +297,7 @@ class AniyomiProvider implements BaseProvider {
   /// [popular] and [search] return. Empty means the same thing here as it does
   /// in [getEpisodeUpdate]: a normal "nothing to report".
   Future<List<MediaItem>> getSeasonUpdate(
-    String url, {
+    WebUrl url, {
     bool fetchDetails = true,
     bool fetchSeasons = true,
   }) async {
@@ -330,7 +331,7 @@ class AniyomiProvider implements BaseProvider {
     } on PlatformException catch (e) {
       if (surfaceCloudflare && e.code == 'CLOUDFLARE') {
         throw CloudflareRequiredException(
-          (e.message?.isNotEmpty ?? false) ? e.message! : info.baseUrl,
+          WebUrl((e.message?.isNotEmpty ?? false) ? e.message! : info.baseUrl),
         );
       }
       ErrorReporting.debug('$method(sourceId=${info.id}) failed: $e', context: 'aniyomi');

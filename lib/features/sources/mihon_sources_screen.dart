@@ -28,6 +28,7 @@ import 'sources_search_field.dart';
 import 'sources_ui.dart';
 import '../../core/ui/app_dialog.dart';
 import '../../l10n/l10n.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Dedicated Mihon (manga) ecosystem screen — Installed + Repositories in one
 /// scroll. Structural twin of `AniyomiSourcesScreen`
@@ -50,7 +51,7 @@ class MihonSourcesScreen extends StatefulWidget {
 
 class _MihonSourcesScreenState extends State<MihonSourcesScreen> {
   // ── Mihon repo state (moved-pattern twin of _AniyomiSourcesScreenState) ──
-  List<String> _mihonRepoUrls = [];
+  List<RepoUrl> _mihonRepoUrls = [];
 
   @override
   void initState() {
@@ -63,7 +64,7 @@ class _MihonSourcesScreenState extends State<MihonSourcesScreen> {
       await openBoxSafely<String>(kMihonReposBoxName);
     }
     final box = Hive.box<String>(kMihonReposBoxName);
-    if (mounted) setState(() => _mihonRepoUrls = _visibleRepos(box));
+    if (mounted) setState(() => _mihonRepoUrls = (_visibleRepos(box)).map(RepoUrl.new).toList());
   }
 
   /// The repos the ACTIVE profile has added (the list in the box is shared).
@@ -72,7 +73,7 @@ class _MihonSourcesScreenState extends State<MihonSourcesScreen> {
       ? sl<ProfileSources>().ownedOf(ProfileSources.nsMihonRepo, box.values)
       : box.values.toList();
 
-  Future<void> _addMihonRepo(String url) async {
+  Future<void> _addMihonRepo(WebUrl url) async {
     if (!Hive.isBoxOpen(kMihonReposBoxName)) {
       await openBoxSafely<String>(kMihonReposBoxName);
     }
@@ -95,10 +96,10 @@ class _MihonSourcesScreenState extends State<MihonSourcesScreen> {
       url,
       alreadyOnDevice: existed,
     );
-    if (mounted) setState(() => _mihonRepoUrls = _visibleRepos(box));
+    if (mounted) setState(() => _mihonRepoUrls = (_visibleRepos(box)).map(RepoUrl.new).toList());
   }
 
-  Future<void> _removeMihonRepo(String url) async {
+  Future<void> _removeMihonRepo(WebUrl url) async {
     if (!Hive.isBoxOpen(kMihonReposBoxName)) return;
     final box = Hive.box<String>(kMihonReposBoxName);
     final key = box
@@ -119,7 +120,7 @@ class _MihonSourcesScreenState extends State<MihonSourcesScreen> {
         owners == null ||
         await owners.removeOwner(ProfileSources.nsMihonRepo, url);
     if (key != null && last) await box.delete(key);
-    if (mounted) setState(() => _mihonRepoUrls = _visibleRepos(box));
+    if (mounted) setState(() => _mihonRepoUrls = (_visibleRepos(box)).map(RepoUrl.new).toList());
   }
 
   /// Shows the add-repo dialog and, on a chosen URL, persists it directly.
@@ -130,10 +131,10 @@ class _MihonSourcesScreenState extends State<MihonSourcesScreen> {
     }
     final url = await showDialog<String>(
       context: context,
-      builder: (_) => MihonAddRepoDialog(alreadyAddedUrls: alreadyAdded),
+      builder: (_) => MihonAddRepoDialog(alreadyAddedUrls: (alreadyAdded).map(WebUrl.new).toSet()),
     );
     if (url == null || url.isEmpty) return;
-    await _addMihonRepo(url);
+    await _addMihonRepo(WebUrl(url));
   }
 
   @override
@@ -157,9 +158,9 @@ class _MihonScreenPhoneView extends StatefulWidget {
     required this.onRemoveRepo,
   });
 
-  final List<String> repoUrls;
+  final List<RepoUrl> repoUrls;
   final VoidCallback onAddRepo;
-  final void Function(String url) onRemoveRepo;
+  final void Function(WebUrl url) onRemoveRepo;
 
   @override
   State<_MihonScreenPhoneView> createState() => _MihonScreenPhoneViewState();
@@ -250,7 +251,7 @@ class _MihonScreenPhoneViewState extends State<_MihonScreenPhoneView> {
 /// Updates tab: installed extensions with a newer version in their repo.
 class _MihonUpdatesTab extends StatelessWidget {
   const _MihonUpdatesTab({required this.repoUrls});
-  final List<String> repoUrls;
+  final List<RepoUrl> repoUrls;
 
   @override
   Widget build(BuildContext context) {
@@ -260,9 +261,9 @@ class _MihonUpdatesTab extends StatelessWidget {
       builder: (context, _) => SourceUpdatesTab(
         items: [
           for (final url in repoUrls)
-            for (final u in mgr.updatesFor(url))
+            for (final u in mgr.updatesFor(WebUrl(url)))
               SourceUpdateItem(
-                id: '$url|${u.pkg}',
+                id: EntityId('$url|${u.pkg}'),
                 name: u.name,
                 detail: 'Update to v${u.availableVersion}',
                 apply: () async {
@@ -411,12 +412,12 @@ class _MihonInstalledGroupState extends State<_MihonInstalledGroup> {
                               if (groups[i].length == 1)
                                 _MihonSourceRow(
                                   source: groups[i].first,
-                                  activeId: activeId,
+                                  activeId: EntityId(activeId),
                                 )
                               else
                                 _MihonExtensionGroup(
                                   sources: groups[i],
-                                  activeId: activeId,
+                                  activeId: EntityId(activeId),
                                 ),
                             ],
                           ],
@@ -442,7 +443,7 @@ class _MihonExtensionGroup extends StatefulWidget {
   const _MihonExtensionGroup({required this.sources, required this.activeId});
 
   final List<MihonProvider> sources;
-  final String activeId;
+  final EntityId activeId;
 
   @override
   State<_MihonExtensionGroup> createState() => _MihonExtensionGroupState();
@@ -459,7 +460,7 @@ class _MihonExtensionGroupState extends State<_MihonExtensionGroup> {
       ..sort((a, b) => a.info.lang.compareTo(b.info.lang));
     final name = rows.first.displayName;
     // Highlight the extension while any of its languages is the active source.
-    final active = rows.any((s) => s.sourceId == widget.activeId);
+    final active = rows.any((s) => s.sourceId == SourceId(widget.activeId));
     return Column(
       children: [
         InkWell(
@@ -558,7 +559,7 @@ class _MihonSourceRow extends StatefulWidget {
   });
 
   final MihonProvider source;
-  final String activeId;
+  final EntityId activeId;
 
   /// Test seam: overrides the live `MihonManager.updateFor` lookup. When
   /// non-null the button also skips the `AnimatedBuilder` so widget tests
@@ -596,7 +597,7 @@ class _MihonSourceRowState extends State<_MihonSourceRow> {
 
   Future<void> _checkSettings() async {
     final has = await MihonExtensionService().hasSourceSettings(
-      widget.source.info.id,
+      SourceNumericId(widget.source.info.id),
     );
     if (mounted) setState(() => _hasSettings = has);
   }
@@ -604,7 +605,7 @@ class _MihonSourceRowState extends State<_MihonSourceRow> {
   Future<void> _openSettings() async {
     await source_actions.openSourceSettings(
       context,
-      'mihon:${widget.source.info.id}',
+      EntityId('mihon:${widget.source.info.id}'),
       widget.source.info.name,
     );
   }
@@ -705,7 +706,7 @@ class _MihonSourceRowState extends State<_MihonSourceRow> {
   @override
   Widget build(BuildContext context) {
     final source = widget.source;
-    final active = source.sourceId == widget.activeId;
+    final active = source.sourceId == SourceId(widget.activeId);
     final lang = source.info.lang;
     final nameColor = active ? AppColors.accent : AppColors.textPrimary;
     final lookup =
@@ -747,7 +748,7 @@ class _MihonSourceRowState extends State<_MihonSourceRow> {
 
     return InkWell(
       onTap: () {
-        context.read<ActiveSourceCubit>().setSource(source.sourceId);
+        context.read<ActiveSourceCubit>().setSource(EntityId(source.sourceId));
         ScaffoldMessenger.of(context)
           ..clearSnackBars()
           ..showSnackBar(
@@ -853,7 +854,7 @@ class _MihonSourceRowState extends State<_MihonSourceRow> {
 @visibleForTesting
 Widget debugMihonSourceRow({
   required MihonProvider source,
-  required String activeId,
+  required EntityId activeId,
   MihonUpdate? Function(String pkg)? updateLookupFn,
   Future<void> Function(MihonUpdate update)? applyUpdateFn,
 }) => _MihonSourceRow(

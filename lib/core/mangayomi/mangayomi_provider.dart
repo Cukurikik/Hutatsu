@@ -14,6 +14,7 @@ import '../provider/base_provider.dart';
 import '../provider/reading_provider.dart';
 import '../torrent/torrent_util.dart';
 import 'mangayomi_manager.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 const MethodChannel _mangayomiCloudflareChannel = MethodChannel(
   'zangetsu/mihon',
@@ -29,7 +30,7 @@ class MangayomiProvider implements BaseProvider, ReadingProvider {
   MangayomiSource get source => installed.source;
 
   @override
-  String get sourceId => source.key;
+  SourceId get sourceId => SourceId(source.key);
 
   @override
   String get displayName => source.name;
@@ -44,8 +45,8 @@ class MangayomiProvider implements BaseProvider, ReadingProvider {
   Future<ProviderInfo> getInfo() async => ProviderInfo(
     name: source.name,
     lang: source.language,
-    baseUrl: source.baseUrl.toString(),
-    logo: source.iconUrl?.toString(),
+    baseUrl: BaseUrl(source.baseUrl.toString()),
+    logo: ImageUrl.fromNullable(source.iconUrl?.toString()),
     type: type,
     version: source.version,
   );
@@ -134,7 +135,7 @@ class MangayomiProvider implements BaseProvider, ReadingProvider {
   );
 
   @override
-  Future<MediaDetail> getDetail(String url, {String category = 'sub'}) =>
+  Future<MediaDetail> getDetail(WebUrl url, {String category = 'sub'}) =>
       manager.run(sourceId, (worker) async {
         final manga = await worker.getDetail(url);
         final chapters = manga.chapters ?? const <MChapter>[];
@@ -144,7 +145,7 @@ class MangayomiProvider implements BaseProvider, ReadingProvider {
       });
 
   @override
-  Future<List<Episode>> getEpisodes(String url, {String category = 'sub'}) =>
+  Future<List<Episode>> getEpisodes(WebUrl url, {String category = 'sub'}) =>
       manager.run(sourceId, (worker) async {
         final manga = await worker.getDetail(url);
         final chapters = manga.chapters ?? const <MChapter>[];
@@ -155,12 +156,12 @@ class MangayomiProvider implements BaseProvider, ReadingProvider {
 
   @override
   Future<List<VideoSource>> getVideoSources(
-    String episodeUrl, {
+    EpisodeUrl episodeUrl, {
     bool fast = false,
   }) => manager.run(sourceId, (worker) async {
     final videos = await worker.getVideoList(episodeUrl);
     final headersByHost = await _cloudflareHeadersByHost(
-      videos.map((video) => video.url),
+      videos.map((video) => WebUrl(video.url)),
     );
     final sources = <VideoSource>[];
     for (final video in videos) {
@@ -181,7 +182,7 @@ class MangayomiProvider implements BaseProvider, ReadingProvider {
   });
 
   @override
-  Future<List<PageImage>> getPages(String chapterUrl) =>
+  Future<List<PageImage>> getPages(ChapterUrl chapterUrl) =>
       manager.run(sourceId, (worker) async {
         final pages = await worker.getPageList(chapterUrl);
         final mapped = [
@@ -204,7 +205,7 @@ class MangayomiProvider implements BaseProvider, ReadingProvider {
       });
 
   Future<Map<String, Map<String, String>>> _cloudflareHeadersByHost(
-    Iterable<String> urls,
+    Iterable<WebUrl> urls,
   ) async {
     if (!source.hasCloudflare) return const {};
     final urlsByHost = <String, String>{};
@@ -220,13 +221,13 @@ class MangayomiProvider implements BaseProvider, ReadingProvider {
     final entries = await Future.wait(
       urlsByHost.entries.map(
         (entry) async =>
-            MapEntry(entry.key, await _cloudflareHeaders(entry.value)),
+            MapEntry(entry.key, await _cloudflareHeaders(WebUrl(entry.value))),
       ),
     );
     return Map.fromEntries(entries);
   }
 
-  Future<Map<String, String>> _cloudflareHeaders(String url) async {
+  Future<Map<String, String>> _cloudflareHeaders(WebUrl url) async {
     if (!source.hasCloudflare) return const {};
     final uri = Uri.tryParse(url);
     if (uri == null ||
@@ -274,7 +275,7 @@ class MangayomiProvider implements BaseProvider, ReadingProvider {
   }
 
   @override
-  Future<ChapterText> getText(String chapterUrl) =>
+  Future<ChapterText> getText(ChapterUrl chapterUrl) =>
       manager.run(sourceId, (worker) async {
         final html = await worker.getHtmlContent(
           _chapterNames[chapterUrl] ?? '',
@@ -301,12 +302,12 @@ abstract final class MangayomiMapping {
   ) {
     final url = manga.link ?? '';
     return MediaItem(
-      id: url,
+      id: EntityId(url),
       title: manga.name ?? '',
-      cover: _resolveNullable(source, manga.imageUrl),
-      url: url,
+      cover: ImageUrl.fromNullable(_resolveNullable(source, manga.imageUrl)),
+      url: WebUrl(url),
       type: type,
-      sourceId: source.key,
+      sourceId: SourceId(source.key),
       genres: manga.genre ?? const [],
       status: _status(manga.status),
     );
@@ -316,13 +317,13 @@ abstract final class MangayomiMapping {
     MangayomiSource source,
     MManga manga,
     ProviderType type,
-    String requestedUrl,
+    WebUrl requestedUrl,
     List<Episode> episodes,
   ) => MediaDetail(
-    id: manga.link ?? requestedUrl,
+    id: EntityId(manga.link ?? requestedUrl),
     title: manga.name ?? '',
-    cover: _resolveNullable(source, manga.imageUrl),
-    url: manga.link ?? requestedUrl,
+    cover: ImageUrl.fromNullable(_resolveNullable(source, manga.imageUrl)),
+    url: WebUrl(manga.link ?? requestedUrl),
     description: manga.description,
     status: _status(manga.status) ?? MediaStatus.unknown,
     genres: manga.genre ?? const [],
@@ -333,7 +334,7 @@ abstract final class MangayomiMapping {
     ],
     episodes: episodes,
     type: type,
-    sourceId: source.key,
+    sourceId: SourceId(source.key),
   );
 
   static List<Episode> episodes(
@@ -344,12 +345,12 @@ abstract final class MangayomiMapping {
       for (var index = 0; index < chapters.length; index++)
         if ((chapters[index].url ?? '').isNotEmpty)
           Episode(
-            id: chapters[index].url!,
+            id: EntityId(chapters[index].url!),
             title: chapters[index].name ?? 'Chapter ${index + 1}',
             number: _number(chapters[index].name),
-            url: chapters[index].url!,
+            url: WebUrl(chapters[index].url!),
             date: _uploadDate(chapters[index].dateUpload),
-            thumbnail: _resolveNullable(source, chapters[index].thumbnailUrl),
+            thumbnail: ImageUrl.fromNullable(_resolveNullable(source, chapters[index].thumbnailUrl)),
             filler: chapters[index].isFiller ?? false,
             scanlator: chapters[index].scanlator,
           ),
@@ -378,7 +379,7 @@ abstract final class MangayomiMapping {
   }
 
   static PageImage page(MangayomiSource source, MPage page) =>
-      PageImage(url: _resolve(source, page.url), headers: page.headers);
+      PageImage(url: WebUrl(_resolve(source, page.url)), headers: page.headers);
 
   static VideoSource video(
     MangayomiSource source,
@@ -387,19 +388,19 @@ abstract final class MangayomiMapping {
   }) {
     final url = video.url;
     return VideoSource(
-      url: url,
+      url: WebUrl(url),
       quality: video.quality.isEmpty ? null : video.quality,
       label: video.quality.isEmpty ? null : video.quality,
-      container: _container(url),
+      container: _container(WebUrl(url)),
       headers: headers ?? video.headers,
       subtitles: [
         for (final track in video.subtitles ?? const <Track>[])
           if ((track.file ?? '').isNotEmpty)
             Subtitle(
-              url: _resolve(source, track.file!),
+              url: WebUrl(_resolve(source, track.file!)),
               lang: track.label ?? '',
               label: track.label,
-              format: _extension(track.file!),
+              format: _extension(WebUrl(track.file!)),
             ),
       ],
     );
@@ -427,7 +428,7 @@ abstract final class MangayomiMapping {
     return match == null ? null : double.tryParse(match.group(0)!);
   }
 
-  static SourceContainer _container(String url) {
+  static SourceContainer _container(WebUrl url) {
     if (isTorrentUrl(url)) return SourceContainer.torrent;
     final path = Uri.tryParse(url)?.path.toLowerCase() ?? url.toLowerCase();
     if (path.endsWith('.m3u8')) return SourceContainer.hls;
@@ -436,7 +437,7 @@ abstract final class MangayomiMapping {
     return SourceContainer.unknown;
   }
 
-  static String? _extension(String url) {
+  static String? _extension(WebUrl url) {
     final path = Uri.tryParse(url)?.path ?? url;
     final dot = path.lastIndexOf('.');
     return dot < 0 ? null : path.substring(dot + 1).toLowerCase();

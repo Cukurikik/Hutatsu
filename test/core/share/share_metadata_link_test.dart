@@ -8,16 +8,17 @@ import 'package:hutatsu/core/models/media_item.dart';
 import 'package:hutatsu/core/models/provider_info.dart';
 import 'package:hutatsu/core/share/share_link.dart';
 import 'package:hutatsu/core/zmode/zmode_ids.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 MediaItem _zItem(String canonical, {ZKind kind = ZKind.anime}) {
-  final c = ZCanonical(kind, canonical);
+  final c = ZCanonical(kind, EntityId(canonical));
   return MediaItem(
-    id: canonical,
+    id: EntityId(canonical),
     title: 'Some Title',
-    url: ZmodeIds.showUrl(c),
+    url: WebUrl(ZmodeIds.showUrl(c)),
     type: ProviderType.anime,
     sourceId: ZmodeIds.sourceId,
-    cover: 'https://x/c.jpg',
+    cover: ImageUrl('https://x/c.jpg'),
   );
 }
 
@@ -43,9 +44,9 @@ void main() {
 
   test('the catalogue you were on carries to the other person', () {
     final item = MediaItem(
-      id: 'tmdb:9',
+      id: EntityId('tmdb:9'),
       title: 'A Film',
-      url: 'zm://movie/tmdb:9',
+      url: WebUrl('zm://movie/tmdb:9'),
       type: ProviderType.movie,
       sourceId: ZmodeIds.sourceId,
       savedFrom: 'Simkl',
@@ -63,11 +64,11 @@ void main() {
     // Source titles carry their source in `s` and have nothing to stamp, so
     // their links must look exactly as they always did.
     final src = MediaItem(
-      id: '1',
+      id: EntityId('1'),
       title: 'A Show',
-      url: 'https://example.test/show/1',
+      url: WebUrl('https://example.test/show/1'),
       type: ProviderType.anime,
-      sourceId: 'ani:1',
+      sourceId: SourceId('ani:1'),
     );
 
     final link = ShareLink.forItem(src);

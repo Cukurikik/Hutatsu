@@ -7,6 +7,7 @@ import 'package:hutatsu/core/tracker/relay/tracker_relay.dart';
 import 'package:hutatsu/core/tracker/simkl_service.dart';
 import 'package:hutatsu/features/auth/send_trackers_to_tv_screen.dart';
 import 'package:hutatsu/features/auth/tv_pairing_service.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 // ── Fakes (same pattern as test/features/shell/root_shell_tv_test.dart) ────
 
@@ -26,7 +27,7 @@ class _FakeAniListService extends ChangeNotifier implements AniListService {
   final String? viewerName;
 
   @override
-  String? get viewerAvatar => null;
+  ImageUrl? get viewerAvatar => null;
 
   @override
   Map<String, dynamic>? exportSession() =>
@@ -49,7 +50,7 @@ class _FakeMalService extends ChangeNotifier implements MalService {
   final String? viewerName;
 
   @override
-  String? get viewerAvatar => null;
+  ImageUrl? get viewerAvatar => null;
 
   @override
   Map<String, dynamic>? exportSession() =>
@@ -72,7 +73,7 @@ class _FakeSimklService extends ChangeNotifier implements SimklService {
   final String? viewerName;
 
   @override
-  String? get viewerAvatar => null;
+  ImageUrl? get viewerAvatar => null;
 
   @override
   Map<String, dynamic>? exportSession() =>

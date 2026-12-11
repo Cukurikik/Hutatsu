@@ -10,6 +10,7 @@ import 'package:hutatsu/core/notify/subscription_store.dart';
 import 'package:hutatsu/core/repository/catalogue_repository.dart';
 import 'package:hutatsu/features/notify/subscriptions_screen.dart';
 import 'package:hutatsu/l10n/app_localizations.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// A subscribed show whose source isn't on this phone (restored from the account
 /// onto a fresh install) says which source to install, so it doesn't just look
@@ -18,7 +19,7 @@ class _Catalogue implements CatalogueRepository {
   _Catalogue(this.installed);
   final Set<String> installed;
   @override
-  bool hasSource(String sourceId) => installed.contains(sourceId);
+  bool hasSource(SourceId sourceId) => installed.contains(sourceId);
   @override
   noSuchMethod(Invocation i) => super.noSuchMethod(i);
 }
@@ -65,8 +66,8 @@ void main() {
 
   Future<void> subscribe(String source, {String? name}) => subs.put(
     Subscription(
-      sourceId: source,
-      url: 'https://s.test/$source',
+      sourceId: SourceId(source),
+      url: WebUrl('https://s.test/$source'),
       title: 'Show of $source',
       sourceName: name,
     ),

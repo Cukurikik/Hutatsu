@@ -1,5 +1,6 @@
 import 'package:equatable/equatable.dart';
 import 'package:json_annotation/json_annotation.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 part 'episode.g.dart';
 
@@ -27,12 +28,12 @@ String? scanlatorLabel(String? raw) {
 /// extras.
 @JsonSerializable()
 class Episode extends Equatable {
-  final String id;
+  final EntityId id;
   final String title;
   final double? number;
-  final String url;
+  final WebUrl url;
   final String? date;
-  final String? thumbnail;
+  final ImageUrl? thumbnail;
 
   @JsonKey(defaultValue: false)
   final bool filler;
@@ -118,7 +119,7 @@ class Episode extends Equatable {
     String? title,
     String? description,
     String? metaTitle,
-    String? thumbnail,
+    ImageUrl? thumbnail,
     String? date,
     double? rating,
     int? runtimeMinutes,

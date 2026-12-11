@@ -5,6 +5,7 @@ import 'package:hive/hive.dart';
 import 'package:hutatsu/core/download/chapter_download.dart';
 import 'package:hutatsu/core/download/chapter_download_store.dart';
 import 'package:hutatsu/core/mode/content_mode.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 void main() {
   late Directory dir;
@@ -18,12 +19,12 @@ void main() {
     await store.putAll([
       for (var i = 0; i < 4000; i++)
         ChapterDownload(
-          id: ChapterDownload.idFor('src', 'https://x/c$i'),
-          sourceId: 'src',
-          showId: 'show',
+          id: EntityId(ChapterDownload.idFor(SourceId('src'), ChapterUrl('https://x/c$i'))),
+          sourceId: SourceId('src'),
+          showId: ShowId('show'),
           showTitle: 'Show',
-          chapterId: 'c$i',
-          chapterUrl: 'https://x/c$i',
+          chapterId: ChapterId('c$i'),
+          chapterUrl: ChapterUrl('https://x/c$i'),
           chapterTitle: 'Chapter $i',
           mode: i.isEven ? ContentMode.manga : ContentMode.novel,
           status: ChapterDownloadStatus.done,
@@ -68,12 +69,12 @@ void main() {
     final before = store.all().length;
     await store.put(
       ChapterDownload(
-        id: 'src|https://x/new',
-        sourceId: 'src',
-        showId: 'show',
+        id: EntityId('src|https://x/new'),
+        sourceId: SourceId('src'),
+        showId: ShowId('show'),
         showTitle: 'Show',
-        chapterId: 'new',
-        chapterUrl: 'https://x/new',
+        chapterId: ChapterId('new'),
+        chapterUrl: ChapterUrl('https://x/new'),
         chapterTitle: 'New',
         mode: ContentMode.manga,
         status: ChapterDownloadStatus.done,

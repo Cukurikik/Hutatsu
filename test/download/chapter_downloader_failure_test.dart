@@ -14,6 +14,7 @@ import 'package:hutatsu/core/mode/content_mode.dart';
 import 'package:hutatsu/core/models/episode.dart';
 import 'package:hutatsu/core/models/page_content.dart';
 import 'package:hutatsu/core/repository/source_repository.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Every chapter has the same two pages.
 class _PagesRepo implements SourceRepository {
@@ -21,20 +22,20 @@ class _PagesRepo implements SourceRepository {
   noSuchMethod(Invocation i) => super.noSuchMethod(i);
 
   @override
-  Future<bool> ensureSourceLoaded(String sourceId) async => true;
+  Future<bool> ensureSourceLoaded(SourceId sourceId) async => true;
 
   @override
-  List<({String id, String name})> get pickableSources => loadedSources;
+  List<({EntityId id, String name})> get pickableSources => loadedSources;
 
   @override
-  Future<List<PageImage>> pages(String chapterUrl, {String? sourceId}) async =>
+  Future<List<PageImage>> pages(ChapterUrl chapterUrl, {SourceId? sourceId}) async =>
       [
-        const PageImage(url: 'https://x/p0.jpg'),
-        const PageImage(url: 'https://x/p1.jpg'),
+        const PageImage(url: WebUrl('https://x/p0.jpg')),
+        const PageImage(url: WebUrl('https://x/p1.jpg')),
       ];
 
   @override
-  Future<ChapterText> chapterText(String chapterUrl, {String? sourceId}) =>
+  Future<ChapterText> chapterText(ChapterUrl chapterUrl, {SourceId? sourceId}) =>
       Completer<ChapterText>().future;
 }
 
@@ -87,9 +88,9 @@ class _ProgressThrowingStore extends ChapterDownloadStore {
 List<Episode> _chapters(int n) => [
   for (var i = 0; i < n; i++)
     Episode(
-      id: 'c$i',
+      id: EntityId('c$i'),
       title: 'Chapter ${i + 1}',
-      url: 'https://x/c$i',
+      url: WebUrl('https://x/c$i'),
       number: (i + 1).toDouble(),
     ),
 ];
@@ -125,7 +126,7 @@ void main() {
     // A plain path (not content://) routes publish() through a bare
     // File.copy instead of the shared-storage platform channel, which
     // isn't mocked here.
-    await DownloadPrefs().setLocation('${dir.path}/drive', 'Test drive');
+    await DownloadPrefs().setLocation(ResourceUri('${dir.path}/drive'), 'Test drive');
     sl.registerSingleton<DownloadPrefs>(DownloadPrefs());
   });
 
@@ -160,13 +161,13 @@ void main() {
     () async {
       final store = _ThrowOnceDirStore();
       downloader = await buildDownloader(store);
-      final id0 = ChapterDownload.idFor('src', 'https://x/c0');
-      final id1 = ChapterDownload.idFor('src', 'https://x/c1');
+      final id0 = ChapterDownload.idFor(SourceId('src'), ChapterUrl('https://x/c0'));
+      final id1 = ChapterDownload.idFor(SourceId('src'), ChapterUrl('https://x/c1'));
 
       await downloader.enqueueMany(
         chapters: _chapters(2),
-        sourceId: 'src',
-        showId: 'show',
+        sourceId: SourceId('src'),
+        showId: ShowId('show'),
         showTitle: 'Show',
         mode: ContentMode.manga,
       );
@@ -175,11 +176,11 @@ void main() {
       // threw out of _download, _pump died, and the rest of the queue sat
       // queued forever with no record of the failure.
       final secondDone = await waitUntil(
-        () => store.get(id1)?.status == ChapterDownloadStatus.done,
+        () => store.get(EntityId(id1))?.status == ChapterDownloadStatus.done,
       );
       expect(secondDone, isTrue, reason: 'the queued chapter never ran');
-      expect(store.get(id0)?.status, ChapterDownloadStatus.failed);
-      expect(store.get(id1)?.status, ChapterDownloadStatus.done);
+      expect(store.get(EntityId(id0))?.status, ChapterDownloadStatus.failed);
+      expect(store.get(EntityId(id1))?.status, ChapterDownloadStatus.done);
     },
   );
 
@@ -192,18 +193,18 @@ void main() {
         store,
         fetchDelay: const Duration(milliseconds: 600),
       );
-      final id = ChapterDownload.idFor('src', 'https://x/c0');
+      final id = ChapterDownload.idFor(SourceId('src'), ChapterUrl('https://x/c0'));
 
       await downloader.enqueue(
         chapter: _chapters(1).first,
-        sourceId: 'src',
-        showId: 'show',
+        sourceId: SourceId('src'),
+        showId: ShowId('show'),
         showTitle: 'Show',
         mode: ContentMode.manga,
       );
 
-      await waitUntil(() => !downloader.isBusy(id));
-      final rec = store.get(id)!;
+      await waitUntil(() => !downloader.isBusy(EntityId(id)));
+      final rec = store.get(EntityId(id))!;
       if (rec.status == ChapterDownloadStatus.failed) {
         // Prove the failure was spurious: the pages actually landed in
         // the staging folder before the chapter was marked failed.

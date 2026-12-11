@@ -1,4 +1,5 @@
 import 'package:flutter/services.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 enum TorrentState { finding, buffering, ready, error }
 
@@ -11,7 +12,7 @@ class TorrentProgress {
     required this.downSpeedBps,
     this.error,
   });
-  final String id;
+  final EntityId id;
   final TorrentState state;
   final double bufferPct;
   final int peers;
@@ -19,7 +20,7 @@ class TorrentProgress {
   final String? error;
 
   static TorrentProgress fromMap(Map<dynamic, dynamic> m) => TorrentProgress(
-    id: (m['id'] ?? '') as String,
+    id: EntityId((m['id'] ?? '') as String),
     state: _stateFrom(m['state'] as String?),
     bufferPct: ((m['bufferPct'] ?? 0) as num).toDouble(),
     peers: ((m['peers'] ?? 0) as num).toInt(),
@@ -45,7 +46,7 @@ class TorrentService {
   );
 
   int _generation = 0;
-  String? _activeId;
+  EntityId? _activeId;
   Future<Map<String, dynamic>?>? _opening;
   Future<void>? _stopping;
   late final Stream<TorrentProgress> _progress = _events
@@ -55,8 +56,8 @@ class TorrentService {
   /// Starts streaming a magnet/.torrent; returns the torrent id + a local URL
   /// the player can open. Throws on Wi-Fi block (a `wifi_only` PlatformException
   /// when metered + [allowMobileData] is false), no-metadata, or engine error.
-  Future<({String id, String localUrl})> startStream(
-    String uri, {
+  Future<({EntityId id, WebUrl localUrl})> startStream(
+    ResourceUri uri, {
     bool allowMobileData = false,
     int? fileIndex,
   }) async {
@@ -87,18 +88,18 @@ class TorrentService {
       throw StateError('torrent request cancelled');
     }
     final id = (res?['id'] ?? '') as String;
-    _activeId = id;
-    return (id: id, localUrl: (res?['localUrl'] ?? '') as String);
+    _activeId = EntityId(id);
+    return (id: EntityId(id), localUrl: WebUrl((res?['localUrl'] ?? '') as String));
   }
 
   Stream<TorrentProgress> events() => _progress;
 
-  Future<void> stop(String id) {
+  Future<void> stop(EntityId id) {
     ++_generation;
     return _stopCurrent(id: id);
   }
 
-  Future<void> _stopCurrent({String? id}) {
+  Future<void> _stopCurrent({EntityId? id}) {
     final previous = _stopping;
     final opening = _opening;
     final active = _activeId;

@@ -22,6 +22,7 @@ import 'package:hutatsu/core/zmode/source_matcher.dart';
 import 'package:hutatsu/core/zmode/zmode_ids.dart';
 import 'package:hutatsu/features/detail/cubit/detail_cubit.dart';
 import 'package:hutatsu/features/detail/wrong_title_sheet.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 class _Src implements SourceRepository {
   _Src(this.bySource);
@@ -31,30 +32,30 @@ class _Src implements SourceRepository {
   // Added with the on-demand resolver: SourceMatcher now asks whether a JS
   // provider is loaded before searching it. These fakes are already "loaded".
   @override
-  Future<bool> ensureSourceLoaded(String sourceId) async => true;
+  Future<bool> ensureSourceLoaded(SourceId sourceId) async => true;
 
   @override
-  List<({String id, String name})> get pickableSources => loadedSources;
+  List<({EntityId id, String name})> get pickableSources => loadedSources;
   @override
-  String baseUrlFor(String id) =>
+  String baseUrlFor(SourceId id) =>
       id.startsWith('ani:') || id.startsWith('mihon:') || id.startsWith('lnr:')
           ? 'https://example.test'
           : '';
   @override
-  List<({String id, String name})> get loadedSources =>
-      [for (final id in bySource.keys) (id: id, name: _name(id))];
+  List<({EntityId id, String name})> get loadedSources =>
+      [for (final id in bySource.keys) (id: EntityId(id), name: _name(EntityId(id)))];
   // .contains rather than == so a kind-prefixed id (e.g. 'mihon:1',
   // for the manga-candidates test) still resolves to a readable name.
   // Source ids are the real `ani:<n>` / `mihon:<n>` shape now, because the
   // picker builds its rows from the app's registries rather than this fake.
-  static String _name(String id) =>
+  static String _name(EntityId id) =>
       (id == 'ani:1' || id == 'mihon:1') ? 'AllAnime' : 'HiAnime';
   @override
-  bool hasSource(String sourceId) => bySource.containsKey(sourceId);
+  bool hasSource(SourceId sourceId) => bySource.containsKey(sourceId);
   @override
-  String displayName(String id) => _name(id);
+  String displayName(SourceId id) => _name(EntityId(id));
   @override
-  Future<List<MediaItem>> search(String q, {String category = 'sub', String? sourceId}) async =>
+  Future<List<MediaItem>> search(String q, {String category = 'sub', SourceId? sourceId}) async =>
       bySource[sourceId] ?? const [];
 }
 
@@ -64,12 +65,12 @@ class _None implements SourceRepository {
   // Added with the on-demand resolver: SourceMatcher now asks whether a JS
   // provider is loaded before searching it. These fakes are already "loaded".
   @override
-  Future<bool> ensureSourceLoaded(String sourceId) async => true;
+  Future<bool> ensureSourceLoaded(SourceId sourceId) async => true;
 
   @override
-  List<({String id, String name})> get pickableSources => loadedSources;
+  List<({EntityId id, String name})> get pickableSources => loadedSources;
   @override
-  List<({String id, String name})> get loadedSources => const [];
+  List<({EntityId id, String name})> get loadedSources => const [];
 }
 
 /// A minimal [CatalogueRepository] so [MatchLine]'s reading-kind reload path
@@ -82,21 +83,21 @@ class _Repo implements CatalogueRepository {
   // Added with the on-demand resolver: SourceMatcher now asks whether a JS
   // provider is loaded before searching it. These fakes are already "loaded".
   // No @override: CatalogueRepository does not declare ensureSourceLoaded.
-  Future<bool> ensureSourceLoaded(String sourceId) async => true;
+  Future<bool> ensureSourceLoaded(SourceId sourceId) async => true;
 
   @override
   Future<void> clearHttpCache() async {}
   @override
   Future<MediaDetail> detail(
-    String url, {
+    WebUrl url, {
     String category = 'sub',
-    String? sourceId,
+    SourceId? sourceId,
     void Function(MediaDetail partial)? onPartial,
     bool Function()? abandoned,
   }) async {
     detailCalls++;
     return const MediaDetail(
-        id: 'x', title: 'x', url: 'zm://manga/mal:777', type: ProviderType.manga, sourceId: 'zm');
+        id: EntityId('x'), title: 'x', url: WebUrl('zm://manga/mal:777'), type: ProviderType.manga, sourceId: SourceId('zm'));
   }
 }
 
@@ -113,14 +114,14 @@ class _FakeTitlePrefs extends TitlePrefsStore {
 void main() {
   late ZSourcePrefs prefs;
   late Directory dir;
-  const fma = ZCanonical(ZKind.anime, 'mal:5114');
+  const fma = ZCanonical(ZKind.anime, EntityId('mal:5114'));
 
-  Widget harness(Widget child, {CatalogueRepository? repo, String? url}) => MaterialApp(
+  Widget harness(Widget child, {CatalogueRepository? repo, WebUrl? url}) => MaterialApp(
     home: Scaffold(
       body: BlocProvider(
         create: (_) => DetailCubit(
           repo: repo ?? _Repo(),
-          url: url ?? 'zm://anime/mal:5114',
+          url: WebUrl(url ?? 'zm://anime/mal:5114'),
           prefs: _FakeTitlePrefs(),
         ),
         child: child,
@@ -132,8 +133,8 @@ void main() {
     dir = await Directory.systemTemp.createTemp('wrongshow');
     Hive.init(dir.path);
     await registerPickerDeps(aniyomi: [
-      aniSource(id: 1, name: 'AllAnime'),
-      aniSource(id: 2, name: 'HiAnime'),
+      aniSource(id: EntityNumericId(1), name: 'AllAnime'),
+      aniSource(id: EntityNumericId(2), name: 'HiAnime'),
     ]);
     // Picker rows probe the native side for per-source settings. These tests
     // are about matching, not settings, so answer "none" rather than let an
@@ -146,13 +147,13 @@ void main() {
       );
     }
     final src = _Src({
-      'ani:1': [MediaItem(id: 'fma03', title: 'Fullmetal Alchemist (2003)',
-          url: 'https://a/2003', type: ProviderType.anime, sourceId: 'ani:1')],
+      'ani:1': [MediaItem(id: EntityId('fma03'), title: 'Fullmetal Alchemist (2003)',
+          url: WebUrl('https://a/2003'), type: ProviderType.anime, sourceId: SourceId('ani:1'))],
       'ani:2': [
-        MediaItem(id: 'fma03', title: 'Fullmetal Alchemist (2003)',
-            url: 'https://h/2003', type: ProviderType.anime, sourceId: 'ani:2'),
-        MediaItem(id: 'fmab', title: 'Fullmetal Alchemist: Brotherhood',
-            url: 'https://h/fmab', type: ProviderType.anime, sourceId: 'ani:2'),
+        MediaItem(id: EntityId('fma03'), title: 'Fullmetal Alchemist (2003)',
+            url: WebUrl('https://h/2003'), type: ProviderType.anime, sourceId: SourceId('ani:2')),
+        MediaItem(id: EntityId('fmab'), title: 'Fullmetal Alchemist: Brotherhood',
+            url: WebUrl('https://h/fmab'), type: ProviderType.anime, sourceId: SourceId('ani:2')),
       ],
     });
     final store = await MatchStore.open();
@@ -161,7 +162,7 @@ void main() {
     sl.registerSingleton<MatchStore>(store);
     sl.registerSingleton<ZSourcePrefs>(prefs);
     sl.registerSingleton<SourceMatcher>(SourceMatcher(
-        sources: src, store: store, prefs: prefs, candidates: (_) => src.loadedSources));
+        sources: src, store: store, prefs: prefs, candidates: (_) => (src.loadedSources).map((e) => (id: EntityId(e.id), name: e.name)).toList()));
   });
   tearDown(() async {
     await disposePickerDeps();
@@ -240,10 +241,10 @@ void main() {
     // Picking pins THIS title to ani:2. The kind default is deliberately left
     // alone now — one title's correction no longer reassigns every other
     // title of that kind.
-    expect(sl<MatchStore>().get(fma, 'ani:2')?.pinned, isTrue);
+    expect(sl<MatchStore>().get(fma, SourceId('ani:2'))?.pinned, isTrue);
     expect(prefs.get(fma.kind), isNull);
     // AllAnime's own match is untouched by switching to HiAnime.
-    expect(sl<MatchStore>().get(fma, 'ani:1')?.sourceId, 'ani:1');
+    expect(sl<MatchStore>().get(fma, SourceId('ani:1'))?.sourceId, 'ani:1');
   });
 
   testWidgets('Wrong title? corrects the match for the selected source only', (t) async {
@@ -267,9 +268,9 @@ void main() {
     });
     await t.pumpAndSettle();
 
-    expect(sl<MatchStore>().get(fma, 'ani:1')?.pinned, isTrue);
+    expect(sl<MatchStore>().get(fma, SourceId('ani:1'))?.pinned, isTrue);
     // HiAnime was never touched by this correction.
-    expect(sl<MatchStore>().get(fma, 'ani:2'), isNull);
+    expect(sl<MatchStore>().get(fma, SourceId('ani:2')), isNull);
 
     // Confirming a match toasts, and a toast is a two-second timer. Left
     // running, it outlives the widget tree and the binding fails the test on
@@ -305,7 +306,7 @@ void main() {
     });
     await t.pumpAndSettle();
 
-    expect(sl<MatchStore>().get(fma, 'ani:1')?.pinned, isTrue);
+    expect(sl<MatchStore>().get(fma, SourceId('ani:1'))?.pinned, isTrue);
     expect(repo.detailCalls, greaterThan(0));
 
     // Drain the confirmation toast's timer — see the note in the test above.
@@ -322,15 +323,15 @@ void main() {
     final store = await MatchStore.open();
     prefs = await ZSourcePrefs.open();
     final src = _Src({
-      'ani:1': [MediaItem(id: 'brother', title: 'Fullmetal Alchemist Brotherhood',
-          url: 'https://a/bro', type: ProviderType.anime, sourceId: 'ani:1')],
+      'ani:1': [MediaItem(id: EntityId('brother'), title: 'Fullmetal Alchemist Brotherhood',
+          url: WebUrl('https://a/bro'), type: ProviderType.anime, sourceId: SourceId('ani:1'))],
     });
-    await registerPickerDeps(aniyomi: [aniSource(id: 1, name: 'AllAnime')]);
+    await registerPickerDeps(aniyomi: [aniSource(id: EntityNumericId(1), name: 'AllAnime')]);
     sl.registerSingleton<SourceRepository>(src);
     sl.registerSingleton<MatchStore>(store);
     sl.registerSingleton<ZSourcePrefs>(prefs);
     sl.registerSingleton<SourceMatcher>(SourceMatcher(
-        sources: src, store: store, prefs: prefs, candidates: (_) => src.loadedSources));
+        sources: src, store: store, prefs: prefs, candidates: (_) => (src.loadedSources).map((e) => (id: EntityId(e.id), name: e.name)).toList()));
 
     await t.runAsync(
       () => sl<SourceMatcher>().resolve(fma, title: 'Fullmetal Alchemist Brotherhood'),
@@ -354,22 +355,22 @@ void main() {
     final store = await MatchStore.open();
     prefs = await ZSourcePrefs.open();
     final src = _Src({
-      'ani:1': [MediaItem(id: 'fma03', title: 'Fullmetal Alchemist (2003)',
-          url: 'https://a/2003', type: ProviderType.anime, sourceId: 'ani:1')],
-      'ani:2': [MediaItem(id: 'op', title: 'One Piece',
-          url: 'https://h/op', type: ProviderType.anime, sourceId: 'ani:2')],
+      'ani:1': [MediaItem(id: EntityId('fma03'), title: 'Fullmetal Alchemist (2003)',
+          url: WebUrl('https://a/2003'), type: ProviderType.anime, sourceId: SourceId('ani:1'))],
+      'ani:2': [MediaItem(id: EntityId('op'), title: 'One Piece',
+          url: WebUrl('https://h/op'), type: ProviderType.anime, sourceId: SourceId('ani:2'))],
     });
     // sl.reset() above dropped the picker's own singletons; the sheet needs
     // them back before it can be opened.
     await registerPickerDeps(aniyomi: [
-      aniSource(id: 1, name: 'AllAnime'),
-      aniSource(id: 2, name: 'HiAnime'),
+      aniSource(id: EntityNumericId(1), name: 'AllAnime'),
+      aniSource(id: EntityNumericId(2), name: 'HiAnime'),
     ]);
     sl.registerSingleton<SourceRepository>(src);
     sl.registerSingleton<MatchStore>(store);
     sl.registerSingleton<ZSourcePrefs>(prefs);
     sl.registerSingleton<SourceMatcher>(SourceMatcher(
-        sources: src, store: store, prefs: prefs, candidates: (_) => src.loadedSources));
+        sources: src, store: store, prefs: prefs, candidates: (_) => (src.loadedSources).map((e) => (id: EntityId(e.id), name: e.name)).toList()));
 
     await t.runAsync(
       () => sl<SourceMatcher>().resolve(fma, title: 'Fullmetal Alchemist (2003)'),
@@ -405,14 +406,14 @@ void main() {
     // to write nothing at all, which left the PREVIOUS source pinned — so the
     // picker named HiAnime while AllAnime went on serving the episode list,
     // the reader and the downloads.
-    final picked = sl<MatchStore>().get(fma, 'ani:2');
+    final picked = sl<MatchStore>().get(fma, SourceId('ani:2'));
     expect(picked?.pinned, isTrue);
     expect(picked?.showUrl, isEmpty, reason: 'a choice, not a match');
-    expect(sl<MatchStore>().get(fma, 'ani:1')?.pinned, isNot(true));
+    expect(sl<MatchStore>().get(fma, SourceId('ani:1'))?.pinned, isNot(true));
   });
 
   testWidgets('switching source on a manga title refreshes the Detail screen chapters', (t) async {
-    const manga = ZCanonical(ZKind.manga, 'mal:777');
+    const manga = ZCanonical(ZKind.manga, EntityId('mal:777'));
     await sl.reset();
     Hive.init(dir.path);
     // runAsync: seeding the mode writes to Hive, and a real write never drains
@@ -420,23 +421,23 @@ void main() {
     await t.runAsync(() => registerPickerDeps(
           mode: ContentMode.manga,
           mihon: [
-            mihonSource(id: 1, name: 'AllAnime'),
-            mihonSource(id: 2, name: 'HiAnime'),
+            mihonSource(id: EntityNumericId(1), name: 'AllAnime'),
+            mihonSource(id: EntityNumericId(2), name: 'HiAnime'),
           ],
         ));
     final store = await MatchStore.open();
     prefs = await ZSourcePrefs.open();
     final src = _Src({
-      'mihon:1': [MediaItem(id: 'fma03', title: 'Fullmetal Alchemist (2003)',
-          url: 'https://a/2003', type: ProviderType.manga, sourceId: 'mihon:1')],
-      'mihon:2': [MediaItem(id: 'fmab', title: 'Fullmetal Alchemist: Brotherhood',
-          url: 'https://h/fmab', type: ProviderType.manga, sourceId: 'mihon:2')],
+      'mihon:1': [MediaItem(id: EntityId('fma03'), title: 'Fullmetal Alchemist (2003)',
+          url: WebUrl('https://a/2003'), type: ProviderType.manga, sourceId: SourceId('mihon:1'))],
+      'mihon:2': [MediaItem(id: EntityId('fmab'), title: 'Fullmetal Alchemist: Brotherhood',
+          url: WebUrl('https://h/fmab'), type: ProviderType.manga, sourceId: SourceId('mihon:2'))],
     });
     sl.registerSingleton<SourceRepository>(src);
     sl.registerSingleton<MatchStore>(store);
     sl.registerSingleton<ZSourcePrefs>(prefs);
     sl.registerSingleton<SourceMatcher>(SourceMatcher(
-        sources: src, store: store, prefs: prefs, candidates: (_) => src.loadedSources));
+        sources: src, store: store, prefs: prefs, candidates: (_) => (src.loadedSources).map((e) => (id: EntityId(e.id), name: e.name)).toList()));
 
     await t.runAsync(
       () => sl<SourceMatcher>().resolve(manga, title: 'Fullmetal Alchemist (2003)'),
@@ -445,7 +446,7 @@ void main() {
     await t.pumpWidget(harness(
       const MatchLine(canonical: manga, title: 'Fullmetal Alchemist (2003)'),
       repo: repo,
-      url: 'zm://manga/mal:777',
+      url: WebUrl('zm://manga/mal:777'),
     ));
     await t.pumpAndSettle();
     expect(repo.detailCalls, 0); // nothing switched yet — no reload
@@ -472,14 +473,14 @@ void main() {
     // sl.reset() above dropped the picker's own singletons; the sheet needs
     // them back before it can be opened.
     await registerPickerDeps(aniyomi: [
-      aniSource(id: 1, name: 'AllAnime'),
-      aniSource(id: 2, name: 'HiAnime'),
+      aniSource(id: EntityNumericId(1), name: 'AllAnime'),
+      aniSource(id: EntityNumericId(2), name: 'HiAnime'),
     ]);
     sl.registerSingleton<SourceRepository>(src);
     sl.registerSingleton<MatchStore>(store);
     sl.registerSingleton<ZSourcePrefs>(prefs);
     sl.registerSingleton<SourceMatcher>(SourceMatcher(
-        sources: src, store: store, prefs: prefs, candidates: (_) => src.loadedSources));
+        sources: src, store: store, prefs: prefs, candidates: (_) => (src.loadedSources).map((e) => (id: EntityId(e.id), name: e.name)).toList()));
 
     // runAsync: nothing matches, so the matcher sweeps every candidate —
     // real async work that never drains under the pump-driven binding.

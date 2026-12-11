@@ -5,13 +5,14 @@ import 'package:hutatsu/core/models/provider_info.dart';
 import 'package:hutatsu/core/ui/featured_banner_edge.dart';
 import 'package:hutatsu/core/ui/featured_banner_panels.dart';
 import 'package:hutatsu/core/ui/featured_hero.dart' show HeroMeta;
+import 'package:hutatsu/core/types/id_url_types.dart';
 
-MediaItem _item(String id) => MediaItem(
-  id: id,
+MediaItem _item(EntityId id) => MediaItem(
+  id: EntityId(id),
   title: 'Show $id',
-  url: 'https://example.test/$id',
+  url: WebUrl('https://example.test/$id'),
   type: ProviderType.anime,
-  sourceId: 'test',
+  sourceId: SourceId('test'),
 );
 
 void main() {
@@ -31,11 +32,11 @@ void main() {
     );
 
     await tester.pumpWidget(
-      build([_item('same-first'), _item('old-source-second')]),
+      build([_item(EntityId('same-first')), _item(EntityId('old-source-second'))]),
     );
     await tester.pump();
     await tester.pumpWidget(
-      build([_item('same-first'), _item('new-source-second')]),
+      build([_item(EntityId('same-first')), _item(EntityId('new-source-second'))]),
     );
     await tester.pump();
     await tester.pump(const Duration(seconds: 5));
@@ -67,11 +68,11 @@ void main() {
     );
 
     await tester.pumpWidget(
-      build([_item('same-first'), _item('old-source-second')]),
+      build([_item(EntityId('same-first')), _item(EntityId('old-source-second'))]),
     );
     await tester.pump();
     await tester.pumpWidget(
-      build([_item('same-first'), _item('new-source-second')]),
+      build([_item(EntityId('same-first')), _item(EntityId('new-source-second'))]),
     );
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('bannerSidePanel1')));

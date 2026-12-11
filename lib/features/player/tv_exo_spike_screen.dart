@@ -5,6 +5,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 
 import '../../l10n/l10n.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Dev-only SP0 spike: plays a test stream through the native ExoPlayer
 /// SurfaceView (Hybrid Composition) so smoothness can be compared to the
@@ -24,7 +25,7 @@ class _TvExoSpikeScreenState extends State<TvExoSpikeScreen> {
   MethodChannel? _ch;
   bool _playing = false;
 
-  void _onCreated(int id) {
+  void _onCreated(EntityNumericId id) {
     _ch = MethodChannel('zangetsu/exoplayer_$id');
     _ch!.invokeMethod<void>('setUrl', {'url': _urlCtrl.text.trim()});
     if (mounted) setState(() => _playing = true);
@@ -64,7 +65,7 @@ class _TvExoSpikeScreenState extends State<TvExoSpikeScreen> {
                   onFocus: () => params.onFocusChanged(true),
                 )
                   ..addOnPlatformViewCreatedListener(params.onPlatformViewCreated)
-                  ..addOnPlatformViewCreatedListener(_onCreated)
+                  ..addOnPlatformViewCreatedListener(((int v) => (_onCreated)(EntityNumericId(v))))
                   ..create();
                 return controller;
               },

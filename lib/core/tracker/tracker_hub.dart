@@ -8,6 +8,7 @@ import 'mangabaka_service.dart';
 import 'tracker.dart';
 import 'simkl_service.dart';
 import 'simkl_playback_session.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Fans every list/progress write out to all connected trackers at once
 /// (AniList + MyAnimeList + Simkl). Each tracker self-gates (skips when
@@ -44,10 +45,10 @@ class TrackerHub {
       !sl.isRegistered<PlaybackPrefs>() || sl<PlaybackPrefs>().autoTrack;
 
   SimklPlaybackSession? simklPlayback({
-    int? malId,
-    int? tmdbId,
+    MalId? malId,
+    TmdbId? tmdbId,
     bool tmdbIsTv = false,
-    String? imdbId,
+    ImdbId? imdbId,
     int? episode,
     int? season,
     int? seasonEpisode,
@@ -68,11 +69,11 @@ class TrackerHub {
   }
 
   Future<void> markWatching({
-    int? malId,
+    MalId? malId,
     String? title,
-    int? tmdbId,
+    TmdbId? tmdbId,
     bool tmdbIsTv = false,
-    String? imdbId,
+    ImdbId? imdbId,
     MediaKind kind = MediaKind.anime,
     bool simklLive = false,
   }) async {
@@ -96,11 +97,11 @@ class TrackerHub {
   }
 
   Future<void> scrobble({
-    int? malId,
+    MalId? malId,
     String? title,
-    int? tmdbId,
+    TmdbId? tmdbId,
     bool tmdbIsTv = false,
-    String? imdbId,
+    ImdbId? imdbId,
     required int episode,
     int? season,
     int? seasonEpisode,
@@ -132,11 +133,11 @@ class TrackerHub {
   }
 
   Future<void> setStatus({
-    int? malId,
+    MalId? malId,
     String? title,
-    int? tmdbId,
+    TmdbId? tmdbId,
     bool tmdbIsTv = false,
-    String? imdbId,
+    ImdbId? imdbId,
     required WatchStatus status,
     MediaKind kind = MediaKind.anime,
   }) => _fan(
@@ -152,11 +153,11 @@ class TrackerHub {
   );
 
   Future<void> removeFromList({
-    int? malId,
+    MalId? malId,
     String? title,
-    int? tmdbId,
+    TmdbId? tmdbId,
     bool tmdbIsTv = false,
-    String? imdbId,
+    ImdbId? imdbId,
     MediaKind kind = MediaKind.anime,
   }) => _fan(
     (t) => t.removeFromList(
@@ -176,11 +177,11 @@ class TrackerHub {
   /// show even when the title isn't on a list yet). Null when nothing matched.
   /// [pinnedIds] maps a tracker's [Tracker.displayName] to a chosen native id.
   Future<TrackerEntry?> fetchEntry({
-    int? malId,
+    MalId? malId,
     String? title,
-    int? tmdbId,
+    TmdbId? tmdbId,
     bool tmdbIsTv = false,
-    String? imdbId,
+    ImdbId? imdbId,
     Map<String, String>? pinnedIds,
     MediaKind kind = MediaKind.anime,
     bool novel = false,
@@ -208,11 +209,11 @@ class TrackerHub {
   /// them all so it can say when two trackers disagree instead of silently
   /// overwriting one with the other.
   Future<List<TrackerEntry>> fetchEntries({
-    int? malId,
+    MalId? malId,
     String? title,
-    int? tmdbId,
+    TmdbId? tmdbId,
     bool tmdbIsTv = false,
-    String? imdbId,
+    ImdbId? imdbId,
     Map<String, String>? pinnedIds,
     MediaKind kind = MediaKind.anime,
     bool novel = false,
@@ -226,7 +227,7 @@ class TrackerHub {
             tmdbId: tmdbId,
             tmdbIsTv: tmdbIsTv,
             imdbId: imdbId,
-            pinnedId: pinnedIds?[t.displayName],
+            pinnedId: EntityId.fromNullable(pinnedIds?[t.displayName]),
             kind: kind,
             novel: novel,
           );
@@ -245,11 +246,11 @@ class TrackerHub {
   /// once (the sheet's Apply). Not gated by incognito — this is an explicit,
   /// deliberate edit, not passive auto-tracking.
   Future<void> updateEntry({
-    int? malId,
+    MalId? malId,
     String? title,
-    int? tmdbId,
+    TmdbId? tmdbId,
     bool tmdbIsTv = false,
-    String? imdbId,
+    ImdbId? imdbId,
     Map<String, String>? pinnedIds,
     WatchStatus? status,
     double? score,
@@ -262,7 +263,7 @@ class TrackerHub {
         await tracker.updateEntry(
           malId: malId,
           title: title,
-          pinnedId: pinnedIds?[tracker.displayName],
+          pinnedId: EntityId.fromNullable(pinnedIds?[tracker.displayName]),
           isPrivate: isPrivate,
           kind: kind,
         );
@@ -276,7 +277,7 @@ class TrackerHub {
         tmdbId: tmdbId,
         tmdbIsTv: tmdbIsTv,
         imdbId: imdbId,
-        pinnedId: pinnedIds?[t.displayName],
+        pinnedId: EntityId.fromNullable(pinnedIds?[t.displayName]),
         status: status,
         score: score,
         progress: progress,

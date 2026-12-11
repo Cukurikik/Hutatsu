@@ -4,6 +4,7 @@ import '../models/video_source.dart';
 import '../playback/subtitle_language.dart';
 import 'stremio_manager.dart';
 import 'stremio_ref.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Collects subtitle tracks from every enabled subtitle addon that accepts the
 /// title. Bounded by [budget]; a slow or failing subtitle addon never blocks
@@ -31,7 +32,7 @@ Future<List<Subtitle>> stremioSubtitlesFor(
         final subtitles = await manager.subtitles(
           installation.id,
           type: ref.type,
-          itemId: ref.requestId,
+          itemId: ItemId(ref.requestId),
           filename: stream.fileName,
           videoHash: stream.videoHash,
           videoSize: stream.videoSize,
@@ -41,7 +42,7 @@ Future<List<Subtitle>> stremioSubtitlesFor(
           if (seen.add(subtitle.url)) {
             results.add(
               Subtitle(
-                url: subtitle.url,
+                url: WebUrl(subtitle.url),
                 lang: subtitle.lang,
                 label: languageOfSource(subtitle.lang)?.name ?? subtitle.lang,
                 format:

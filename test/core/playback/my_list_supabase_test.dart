@@ -11,6 +11,7 @@ import 'package:hutatsu/core/playback/list_status_store.dart';
 import 'package:hutatsu/core/prefs/list_sort.dart';
 import 'package:hutatsu/core/supabase/supabase_service.dart';
 import 'package:hutatsu/features/home/cubit/my_list_cubit.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 class _FakeSeriesGroupStore implements SeriesGroupStore {
   @override
@@ -31,17 +32,17 @@ class FakeMyListRemote implements MyListRemote {
   final Map<String, int> versions = {};
   int listForCalls = 0;
   int changesForCalls = 0;
-  int _nextSyncId = 1;
+  EntityNumericId _nextSyncId = EntityNumericId(1);
   bool failNext = false;
   bool failNextDelete = false;
   bool failNextChanges = false;
   bool failNextList = false;
   Future<void> Function()? afterListSnapshot;
 
-  String _scope(String userKey, String? profileId) =>
+  String _scope(String userKey, ProfileId? profileId) =>
       '$userKey|${profileId ?? ''}';
 
-  int _nextVersion(String userKey, String? profileId) {
+  int _nextVersion(String userKey, ProfileId? profileId) {
     final key = _scope(userKey, profileId);
     return versions[key] = (versions[key] ?? 0) + 1;
   }
@@ -65,7 +66,7 @@ class FakeMyListRemote implements MyListRemote {
     final profileId = row['profile_id'] as String?;
     final sourceId = '${row['source_id']}';
     final itemId = '${row['item_id']}';
-    final version = _nextVersion(userKey, profileId);
+    final version = _nextVersion(userKey, ProfileId.fromNullable(profileId));
     rows.add({
       ...row,
       'sync_id': existing?['sync_id'] ?? _nextSyncId++,
@@ -92,9 +93,9 @@ class FakeMyListRemote implements MyListRemote {
   @override
   Future<void> deleteRow(
     String userKey,
-    String sourceId,
-    String itemId, {
-    String? profileId,
+    SourceId sourceId,
+    ItemId itemId, {
+    ProfileId? profileId,
   }) async {
     if (failNextDelete) {
       failNextDelete = false;
@@ -136,7 +137,7 @@ class FakeMyListRemote implements MyListRemote {
   @override
   Future<List<Map<String, dynamic>>> listFor(
     String userKey, {
-    String? profileId,
+    ProfileId? profileId,
   }) async {
     listForCalls++;
     if (failNextList) {
@@ -153,13 +154,13 @@ class FakeMyListRemote implements MyListRemote {
   }
 
   @override
-  Future<int> currentVersion(String userKey, {String? profileId}) async =>
+  Future<int> currentVersion(String userKey, {ProfileId? profileId}) async =>
       versions[_scope(userKey, profileId)] ?? 0;
 
   @override
   Future<List<Map<String, dynamic>>> changesFor(
     String userKey, {
-    String? profileId,
+    ProfileId? profileId,
     required int afterVersion,
     required int throughVersion,
   }) async {
@@ -189,7 +190,7 @@ class FakeMyListRemote implements MyListRemote {
   @override
   Future<Set<String>> deletedKeysFor(
     String userKey, {
-    String? profileId,
+    ProfileId? profileId,
   }) async => {
     for (final row in tombstones)
       if (row['user_key'] == userKey &&
@@ -198,12 +199,12 @@ class FakeMyListRemote implements MyListRemote {
   };
 }
 
-MediaItem _item({String sourceId = 'src', String id = 'id'}) => MediaItem(
-  id: id,
-  sourceId: sourceId,
+MediaItem _item({SourceId sourceId = const SourceId('src'), EntityId id = const EntityId('id')}) => MediaItem(
+  id: EntityId(id),
+  sourceId: SourceId(sourceId),
   title: 'Title',
-  cover: 'cover.png',
-  url: 'https://x/$id',
+  cover: ImageUrl('cover.png'),
+  url: WebUrl('https://x/$id'),
   type: ProviderType.anime,
 );
 
@@ -228,7 +229,7 @@ void main() {
   test('does not save to My List while signed out', () async {
     final loggedOut = MyListStore(SupabaseService(), () => null, remote: fake);
 
-    await loggedOut.add(_item(id: 'guest'));
+    await loggedOut.add(_item(id: EntityId('guest')));
 
     expect(loggedOut.all(), isEmpty);
     expect(Hive.box<Map>(MyListStore.boxName).isEmpty, isTrue);
@@ -238,7 +239,7 @@ void main() {
   test(
     'guest removal cannot delete a signed-in account row on retry',
     () async {
-      final item = _item(id: 'shared');
+      final item = _item(id: EntityId('shared'));
       await store.add(item);
       final loggedOut = MyListStore(
         SupabaseService(),
@@ -275,11 +276,11 @@ void main() {
       _FakeSeriesGroupStore(),
     );
     addTearDown(cubit.close);
-    final old = _item(id: 'old').copyWith(savedAtMs: 100);
-    final newest = _item(id: 'newest').copyWith(savedAtMs: 200);
+    final old = _item(id: EntityId('old')).copyWith(savedAtMs: 100);
+    final newest = _item(id: EntityId('newest')).copyWith(savedAtMs: 200);
     await store.add(old);
     await store.add(newest);
-    await store.add(_item(id: 'middle').copyWith(savedAtMs: 150));
+    await store.add(_item(id: EntityId('middle')).copyWith(savedAtMs: 150));
 
     await store.pullFromCloud();
     await store.remove(old);
@@ -368,16 +369,16 @@ void main() {
         currentProfileId: () => activeProfileId,
       );
 
-      await scoped.add(_item(id: 'shared'));
+      await scoped.add(_item(id: EntityId('shared')));
       activeProfileId = 'kid';
-      await scoped.add(_item(id: 'shared'));
+      await scoped.add(_item(id: EntityId('shared')));
 
       expect(scoped.all(), hasLength(1));
       expect(fake.rows.map((r) => r['profile_id']), [null, 'kid']);
 
       activeProfileId = 'default';
       expect(scoped.all(), hasLength(1));
-      expect(scoped.contains(_item(id: 'shared')), isTrue);
+      expect(scoped.contains(_item(id: EntityId('shared'))), isTrue);
       expect(
         Hive.box<Map>(MyListStore.boxName).containsKey('src::shared'),
         isTrue,
@@ -405,11 +406,11 @@ void main() {
     'pullFromCloud() replaces local with remote rows, preserving pending adds',
     () async {
       // A synced item already known to the cloud.
-      await store.add(_item(id: 'synced'));
+      await store.add(_item(id: EntityId('synced')));
 
       // A local add whose upload failed — must survive the pull.
       fake.failNext = true;
-      await store.add(_item(id: 'unsynced'));
+      await store.add(_item(id: EntityId('unsynced')));
       expect(store.pendingKeys(), contains('src::unsynced'));
 
       // A brand-new item that showed up on the cloud from another device.
@@ -436,7 +437,7 @@ void main() {
   test(
     'a differently-namespaced backend pulls with its own throttle',
     () async {
-      await store.add(_item(id: 'cached'));
+      await store.add(_item(id: EntityId('cached')));
       await store.pullFromCloud();
       final supabasePulls = fake.listForCalls;
 
@@ -455,7 +456,7 @@ void main() {
   test(
     'a second pull does not download the unchanged full list again',
     () async {
-      await store.add(_item(id: 'cached'));
+      await store.add(_item(id: EntityId('cached')));
       await store.pullFromCloud();
       final fullListReads = fake.listForCalls;
       final deltaReads = fake.changesForCalls;
@@ -471,7 +472,7 @@ void main() {
   test(
     'incremental pull applies a remote add without reading the full list',
     () async {
-      await store.add(_item(id: 'cached'));
+      await store.add(_item(id: EntityId('cached')));
       await store.pullFromCloud();
       final fullListReads = fake.listForCalls;
 
@@ -499,7 +500,7 @@ void main() {
   test(
     'first sync replays an add that arrives during the full snapshot',
     () async {
-      await store.add(_item(id: 'beforeSnapshot'));
+      await store.add(_item(id: EntityId('beforeSnapshot')));
       fake.afterListSnapshot = () => fake.upsert({
         'user_key': 'user1',
         'source_id': 'src',
@@ -523,12 +524,12 @@ void main() {
   test(
     'incremental pull applies a remote deletion without losing other rows',
     () async {
-      await store.add(_item(id: 'keep'));
-      await store.add(_item(id: 'remove'));
+      await store.add(_item(id: EntityId('keep')));
+      await store.add(_item(id: EntityId('remove')));
       await store.pullFromCloud();
       final fullListReads = fake.listForCalls;
 
-      await fake.deleteRow('user1', 'src', 'remove');
+      await fake.deleteRow('user1', SourceId('src'), ItemId('remove'));
       await store.pullFromCloud();
 
       expect(fake.listForCalls, fullListReads);
@@ -537,7 +538,7 @@ void main() {
   );
 
   test('failed incremental pull retries from the previous cursor', () async {
-    await store.add(_item(id: 'cached'));
+    await store.add(_item(id: EntityId('cached')));
     await store.pullFromCloud();
     final fullListReads = fake.listForCalls;
     await fake.upsert({
@@ -566,7 +567,7 @@ void main() {
   test(
     'failed first snapshot leaves the local list visible and retries fully',
     () async {
-      await store.add(_item(id: 'cached'));
+      await store.add(_item(id: EntityId('cached')));
       fake.failNextList = true;
 
       await store.pullFromCloud();
@@ -620,11 +621,11 @@ void main() {
       statusOf: (m) => localStatus['${m.sourceId}::${m.id}'],
     );
 
-    await store2.add(_item(id: 'a')); // no status yet
+    await store2.add(_item(id: EntityId('a'))); // no status yet
     expect(fake.rows.single['status'], isNull);
 
     localStatus['src::a'] = 'completed'; // user marks it Completed
-    await store2.pushStatus(_item(id: 'a'));
+    await store2.pushStatus(_item(id: EntityId('a')));
     expect(fake.rows.single['status'], 'completed');
   });
 
@@ -708,8 +709,8 @@ void main() {
     });
     // These persisted local rows can come from a signed-in offline session.
     await Hive.box<Map>(MyListStore.boxName).putAll({
-      'src::shared': _item(id: 'shared').toJson(),
-      'src::localOnly': _item(id: 'localOnly').toJson(),
+      'src::shared': _item(id: EntityId('shared')).toJson(),
+      'src::localOnly': _item(id: EntityId('localOnly')).toJson(),
     });
 
     final r = await store.pushAllLocalToCloud();
@@ -727,8 +728,8 @@ void main() {
   test(
     'stale local rows do not resurrect a cloud-deleted item during seeding',
     () async {
-      await store.add(_item(id: 'deletedElsewhere'));
-      await fake.deleteRow('user1', 'src', 'deletedElsewhere');
+      await store.add(_item(id: EntityId('deletedElsewhere')));
+      await fake.deleteRow('user1', SourceId('src'), ItemId('deletedElsewhere'));
 
       final result = await store.pushAllLocalToCloud();
 
@@ -739,10 +740,10 @@ void main() {
   );
 
   test('failed delete is retried and is not resurrected by a pull', () async {
-    await store.add(_item(id: 'x'));
+    await store.add(_item(id: EntityId('x')));
     await store.seedCloudIfNeeded();
     fake.failNextDelete = true;
-    await store.remove(_item(id: 'x'));
+    await store.remove(_item(id: EntityId('x')));
 
     expect(store.all().map((m) => m.id), isNot(contains('x')));
     expect(store.pendingDeleteKeys(), contains('src::x'));
@@ -757,11 +758,11 @@ void main() {
   });
 
   test('after seed, a remote delete is applied locally', () async {
-    await store.add(_item(id: 'keep'));
-    await store.add(_item(id: 'gone'));
+    await store.add(_item(id: EntityId('keep')));
+    await store.add(_item(id: EntityId('gone')));
     await store.seedCloudIfNeeded();
     await store.pullFromCloud(); // establish the initial-sync cursor
-    await fake.deleteRow('user1', 'src', 'gone');
+    await fake.deleteRow('user1', SourceId('src'), ItemId('gone'));
 
     await store.pullFromCloud();
 
@@ -769,10 +770,10 @@ void main() {
   });
 
   test('after seed, a pending local add survives a pull', () async {
-    await store.add(_item(id: 'synced'));
+    await store.add(_item(id: EntityId('synced')));
     await store.seedCloudIfNeeded();
     fake.failNext = true;
-    await store.add(_item(id: 'unsynced'));
+    await store.add(_item(id: EntityId('unsynced')));
 
     await store.pullFromCloud();
 
@@ -786,7 +787,7 @@ void main() {
       // A signed-in save remains local if the network write fails; an empty
       // pull before the first successful seed must not erase that queued item.
       fake.failNext = true;
-      await store.add(_item(id: 'localOnly'));
+      await store.add(_item(id: EntityId('localOnly')));
       expect(fake.rows.where((r) => r['user_key'] == 'user1'), isEmpty);
 
       await store.pullFromCloud();
@@ -801,8 +802,8 @@ void main() {
       // Persisted signed-in local rows are backfilled on the next successful
       // sync; unauthenticated users cannot create new My List entries.
       await Hive.box<Map>(MyListStore.boxName).putAll({
-        'src::a': _item(id: 'a').toJson(),
-        'src::b': _item(id: 'b').toJson(),
+        'src::a': _item(id: EntityId('a')).toJson(),
+        'src::b': _item(id: EntityId('b')).toJson(),
       });
 
       await store.seedCloudIfNeeded();
@@ -830,8 +831,8 @@ void main() {
     test(
       'all() skips an unreadable row and still returns the good ones',
       () async {
-        await store.add(_item(id: 'good1'));
-        await store.add(_item(id: 'good2'));
+        await store.add(_item(id: EntityId('good1')));
+        await store.add(_item(id: EntityId('good2')));
         await putRaw('src::mangaone', {
           'id': 'mangaone',
           'sourceId': 'src',
@@ -911,8 +912,8 @@ void main() {
     });
 
     test('a list with no bad rows is unaffected', () async {
-      await store.add(_item(id: 'a'));
-      await store.add(_item(id: 'b'));
+      await store.add(_item(id: EntityId('a')));
+      await store.add(_item(id: EntityId('b')));
 
       expect(store.all().map((i) => i.id), containsAll(['a', 'b']));
       expect(store.all(), hasLength(2));

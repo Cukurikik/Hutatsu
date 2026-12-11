@@ -13,6 +13,7 @@ import 'package:hutatsu/core/playback/title_prefs.dart';
 import 'package:hutatsu/features/player/mpv_player_pool.dart';
 import 'package:hutatsu/features/player/player_controller.dart';
 import 'package:hutatsu/features/player/player_engine_fallback.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 class _Player extends Fake implements mk.Player {
   final errors = StreamController<String>.broadcast();
@@ -76,8 +77,8 @@ void main() {
   late Directory dir;
   late _Player player;
   PlayerCubit? cubit;
-  const first = VideoSource(url: 'https://cdn.test/first.mp4');
-  const second = VideoSource(url: 'https://cdn.test/second.mp4');
+  const first = VideoSource(url: WebUrl('https://cdn.test/first.mp4'));
+  const second = VideoSource(url: WebUrl('https://cdn.test/second.mp4'));
 
   setUp(() async {
     dir = await Directory.systemTemp.createTemp('mpv_engine_fallback');
@@ -114,8 +115,8 @@ void main() {
   }) async {
     final opened = player.opens.stream.first;
     cubit = PlayerCubit(
-      sourceId: 'source',
-      episodes: const [Episode(id: '1', title: 'First', url: 'episode-1')],
+      sourceId: SourceId('source'),
+      episodes: const [Episode(id: EntityId('1'), title: 'First', url: WebUrl('episode-1'))],
       resume: ResumeStore(),
       resolveSources: (_) async => [first, second],
       dio: Dio(),
@@ -176,7 +177,7 @@ void main() {
         fallback.next(
           enabled: true,
           failedEngine: engine,
-          episodeUrl: 'episode-1',
+          episodeUrl: EpisodeUrl('episode-1'),
           category: 'sub',
           source: first,
         );

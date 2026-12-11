@@ -5,6 +5,7 @@ import 'package:archive/archive_io.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/download/cbz_image.dart';
 import 'package:hutatsu/core/download/chapter_download_store.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// A tiny but real PNG, so the archive holds actual image bytes rather than
 /// text pretending to be one.
@@ -80,7 +81,7 @@ void main() {
       expect(await cbzPageCount(path), 5);
 
       for (var i = 0; i < 5; i++) {
-        final provider = CbzImage.tryParse(cbzUrl(path, i));
+        final provider = CbzImage.tryParse(WebUrl(cbzUrl(path, i)));
         expect(provider, isNotNull);
         expect(provider!.index, i);
         expect(provider.archivePath, path);
@@ -91,16 +92,16 @@ void main() {
       // The naming fix means archive paths now contain spaces, and the index
       // is split off the end — a path containing '#' would still break, but a
       // space must not.
-      final p = CbzImage.tryParse(cbzUrl('/sdcard/Download/My Show/Ch 1.cbz', 7));
+      final p = CbzImage.tryParse(WebUrl(cbzUrl('/sdcard/Download/My Show/Ch 1.cbz', 7)));
       expect(p, isNotNull);
       expect(p!.archivePath, '/sdcard/Download/My Show/Ch 1.cbz');
       expect(p.index, 7);
     });
 
     test('a non-cbz url is not claimed', () {
-      expect(CbzImage.tryParse('https://x/1.jpg'), isNull);
-      expect(CbzImage.tryParse('/sdcard/x/001.jpg'), isNull);
-      expect(CbzImage.tryParse('cbz:/no/index/here'), isNull);
+      expect(CbzImage.tryParse(WebUrl('https://x/1.jpg')), isNull);
+      expect(CbzImage.tryParse(WebUrl('/sdcard/x/001.jpg')), isNull);
+      expect(CbzImage.tryParse(WebUrl('cbz:/no/index/here')), isNull);
     });
 
     test('a missing archive reports no pages instead of throwing', () async {

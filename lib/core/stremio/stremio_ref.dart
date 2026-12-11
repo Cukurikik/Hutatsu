@@ -1,6 +1,7 @@
 import 'package:equatable/equatable.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
-const String stremioSourceId = 'stremio';
+const SourceId stremioSourceId = SourceId('stremio');
 const int _refVersion = 1;
 
 /// A Stremio title reference that can live in a URL, My List row or history
@@ -14,20 +15,20 @@ class StremioRef extends Equatable {
     this.videoId,
   });
 
-  final String installationId;
+  final InstallationId installationId;
   final String type;
-  final String itemId;
-  final String? videoId;
+  final ItemId itemId;
+  final VideoId? videoId;
 
   /// The id sent to the addon's stream endpoint: the selected video when one
   /// is chosen, otherwise the metadata id.
-  String get requestId => videoId ?? itemId;
+  EntityId get requestId => EntityId(videoId ?? itemId);
 
   StremioRef withVideo(String? video) => StremioRef(
     installationId: installationId,
     type: type,
     itemId: itemId,
-    videoId: video,
+    videoId: VideoId.fromNullable(video),
   );
 
   String encode() {
@@ -41,7 +42,7 @@ class StremioRef extends Equatable {
     return 'stremio://ref?${Uri(queryParameters: query).query}';
   }
 
-  static StremioRef parse(String url) {
+  static StremioRef parse(WebUrl url) {
     final uri = Uri.tryParse(url);
     if (uri == null || uri.scheme != 'stremio' || uri.host != 'ref') {
       throw const FormatException('not a Stremio reference');
@@ -63,14 +64,14 @@ class StremioRef extends Equatable {
     }
     final video = params['e'];
     return StremioRef(
-      installationId: installationId,
+      installationId: InstallationId(installationId),
       type: type,
-      itemId: itemId,
-      videoId: (video == null || video.isEmpty) ? null : video,
+      itemId: ItemId(itemId),
+      videoId: VideoId.fromNullable((video == null || video.isEmpty) ? null : video),
     );
   }
 
-  static bool isRef(String url) {
+  static bool isRef(WebUrl url) {
     final uri = Uri.tryParse(url);
     return uri != null && uri.scheme == 'stremio' && uri.host == 'ref';
   }
@@ -81,29 +82,29 @@ class StremioRef extends Equatable {
 
 /// An id family the addon protocol can carry across addons (`tt123`, `tmdb:1`,
 /// `kitsu:2`, `mal:3`). Everything else is addon-local.
-bool isVerifiedStremioId(String id) =>
+bool isVerifiedStremioId(EntityId id) =>
     RegExp(r'^tt\d+$').hasMatch(id) ||
     RegExp(r'^(tmdb|kitsu|mal):\d+$').hasMatch(id);
 
 /// Saved identity: type + verified id so the same title from two addons is one
 /// list row, while a movie and a series can never collide.
-String stremioMediaId({
+StremioMediaId stremioMediaId({
   required String type,
-  required String itemId,
-  required String installationId,
+  required ItemId itemId,
+  required InstallationId installationId,
 }) {
-  final base = isVerifiedStremioId(itemId) ? itemId : '$installationId:$itemId';
-  return '$type:$base';
+  final base = isVerifiedStremioId(EntityId(itemId)) ? itemId : '$installationId:$itemId';
+  return StremioMediaId('$type:$base');
 }
 
 /// Saved episode identity. Verified titles merge across addons; custom ids stay
 /// scoped to their installation.
-String stremioEpisodeId({
-  required String itemId,
-  required String videoId,
-  required String installationId,
+StremioEpisodeId stremioEpisodeId({
+  required ItemId itemId,
+  required VideoId videoId,
+  required InstallationId installationId,
 }) {
-  return isVerifiedStremioId(itemId) ? videoId : '$installationId:$videoId';
+  return StremioEpisodeId(isVerifiedStremioId(EntityId(itemId)) ? videoId : '$installationId:$videoId');
 }
 
 bool isStremioMovieType(String type) {

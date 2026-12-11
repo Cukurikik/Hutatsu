@@ -1,4 +1,5 @@
 import 'media_item.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// One named row on the Home screen, CloudStream-style: the provider decides
 /// what sections exist and what they are called (e.g. "Trending Now",
@@ -43,7 +44,7 @@ class BrowseMore {
   });
 
   /// The provider that owns this row (e.g. `ani:<id>` or `cs:<name>`).
-  final String sourceId;
+  final SourceId sourceId;
 
   /// Which paging endpoint to call:
   ///   * `ani_popular`  — Aniyomi popular feed
@@ -55,5 +56,5 @@ class BrowseMore {
 
   /// For `cs_mainpage`: the packed mainPage category (`"<name> <data>"`).
   /// Null for the Aniyomi kinds, which need no extra identifier.
-  final String? categoryId;
+  final CategoryId? categoryId;
 }

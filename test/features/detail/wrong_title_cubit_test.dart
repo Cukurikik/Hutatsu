@@ -11,6 +11,7 @@ import 'package:hutatsu/core/zmode/zmode_source_prefs.dart';
 import 'package:hutatsu/core/zmode/source_matcher.dart';
 import 'package:hutatsu/core/zmode/zmode_ids.dart';
 import 'package:hutatsu/features/detail/cubit/wrong_title_cubit.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 class _Src implements SourceRepository {
   _Src({this.fail = false, this.byQuery = const {}, this.pending = const {}});
@@ -24,22 +25,22 @@ class _Src implements SourceRepository {
   // Added with the on-demand resolver: SourceMatcher now asks whether a JS
   // provider is loaded before searching it. These fakes are already "loaded".
   @override
-  Future<bool> ensureSourceLoaded(String sourceId) async => true;
+  Future<bool> ensureSourceLoaded(SourceId sourceId) async => true;
 
   @override
-  List<({String id, String name})> get pickableSources => loadedSources;
+  List<({EntityId id, String name})> get pickableSources => loadedSources;
   @override
-  String baseUrlFor(String id) =>
+  String baseUrlFor(SourceId id) =>
       id.startsWith('ani:') || id.startsWith('mihon:') || id.startsWith('lnr:')
       ? 'https://example.test'
       : '';
   @override
-  bool hasSource(String sourceId) => true;
+  bool hasSource(SourceId sourceId) => true;
   @override
   Future<List<MediaItem>> search(
     String q, {
     String category = 'sub',
-    String? sourceId,
+    SourceId? sourceId,
   }) async {
     searched.add(sourceId!);
     queries.add(q);
@@ -48,11 +49,11 @@ class _Src implements SourceRepository {
     if (byQuery.containsKey(q)) return byQuery[q]!;
     return [
       MediaItem(
-        id: 'fmab',
+        id: EntityId('fmab'),
         title: 'FMA: Brotherhood',
-        url: 'https://$sourceId/fmab',
+        url: WebUrl('https://$sourceId/fmab'),
         type: ProviderType.anime,
-        sourceId: sourceId,
+        sourceId: SourceId(sourceId),
       ),
     ];
   }
@@ -69,9 +70,9 @@ void main() {
   late Directory dir;
   late MatchStore store;
   late ZSourcePrefs prefs;
-  const fma = ZCanonical(ZKind.anime, 'mal:5114');
+  const fma = ZCanonical(ZKind.anime, EntityId('mal:5114'));
 
-  WrongTitleCubit build(_Src src, {String sourceId = 'allanime'}) =>
+  WrongTitleCubit build(_Src src, {SourceId sourceId = const SourceId('allanime')}) =>
       WrongTitleCubit(
         sources: src,
         matcher: SourceMatcher(
@@ -79,12 +80,12 @@ void main() {
           store: store,
           prefs: prefs,
           candidates: (_) => [
-            (id: 'allanime', name: 'AllAnime'),
-            (id: 'hianime', name: 'HiAnime'),
+            (id: EntityId('allanime'), name: 'AllAnime'),
+            (id: EntityId('hianime'), name: 'HiAnime'),
           ],
         ),
         canonical: fma,
-        sourceId: sourceId,
+        sourceId: SourceId(sourceId),
       );
 
   setUp(() async {
@@ -107,7 +108,7 @@ void main() {
 
   test('search only ever searches the fixed source', () async {
     final src = _Src();
-    final c = build(src, sourceId: 'hianime');
+    final c = build(src, sourceId: SourceId('hianime'));
     await c.search('fma');
     expect(src.searched, ['hianime']);
     expect(_results(c).single.sourceId, 'hianime');
@@ -126,26 +127,26 @@ void main() {
     () async {
       final aliasSearch = Completer<List<MediaItem>>();
       final first = MediaItem(
-        id: 'unrelated',
+        id: EntityId('unrelated'),
         title: 'Unrelated result',
-        url: 'https://hianime/unrelated',
+        url: WebUrl('https://hianime/unrelated'),
         type: ProviderType.anime,
-        sourceId: 'hianime',
+        sourceId: SourceId('hianime'),
       );
       final duplicate = MediaItem(
-        id: 'unrelated-copy',
+        id: EntityId('unrelated-copy'),
         title: 'Unrelated result',
-        url: 'https://hianime/unrelated',
+        url: WebUrl('https://hianime/unrelated'),
         type: ProviderType.anime,
-        sourceId: 'hianime',
+        sourceId: SourceId('hianime'),
       );
       const japaneseTitle = '鋼の錬金術師';
       final correct = MediaItem(
-        id: 'fma',
+        id: EntityId('fma'),
         title: japaneseTitle,
-        url: 'https://hianime/fma',
+        url: WebUrl('https://hianime/fma'),
         type: ProviderType.anime,
-        sourceId: 'hianime',
+        sourceId: SourceId('hianime'),
       );
       final src = _Src(
         byQuery: {
@@ -154,7 +155,7 @@ void main() {
         },
         pending: {japaneseTitle: aliasSearch},
       );
-      final c = build(src, sourceId: 'hianime');
+      final c = build(src, sourceId: SourceId('hianime'));
 
       final search = c.search(
         'English title',
@@ -187,18 +188,18 @@ void main() {
     'does not retry aliases when a clear metadata-title match exists',
     () async {
       final result = MediaItem(
-        id: 'fma',
+        id: EntityId('fma'),
         title: '鋼の錬金術師',
-        url: 'https://hianime/fma',
+        url: WebUrl('https://hianime/fma'),
         type: ProviderType.anime,
-        sourceId: 'hianime',
+        sourceId: SourceId('hianime'),
       );
       final src = _Src(
         byQuery: {
           'English title': [result],
         },
       );
-      final c = build(src, sourceId: 'hianime');
+      final c = build(src, sourceId: SourceId('hianime'));
 
       await c.search(
         'English title',
@@ -216,7 +217,7 @@ void main() {
     'manual searches remain literal and do not retry metadata aliases',
     () async {
       final src = _Src();
-      final c = build(src, sourceId: 'hianime');
+      final c = build(src, sourceId: SourceId('hianime'));
 
       await c.search('my typed query');
 
@@ -226,7 +227,7 @@ void main() {
 
   test('alias fallback makes at most three additional requests', () async {
     final src = _Src(byQuery: {'Main title': const []});
-    final c = build(src, sourceId: 'hianime');
+    final c = build(src, sourceId: SourceId('hianime'));
 
     await c.search(
       'Main title',
@@ -259,7 +260,7 @@ void main() {
         retryWithMetadataAliases: true,
         metadataAliases: const ['Alias title'],
       );
-      await c.setSource('hianime');
+      await c.setSource(EntityId('hianime'));
 
       expect(src.queries, [
         'Main title',
@@ -272,11 +273,11 @@ void main() {
   );
 
   test('choose pins the pick for its source', () async {
-    final c = build(_Src(), sourceId: 'hianime');
+    final c = build(_Src(), sourceId: SourceId('hianime'));
     await c.search('fma');
     final m = await c.choose(_results(c).single);
     expect(m.pinned, isTrue);
-    expect(store.get(fma, 'hianime')?.showId, 'fmab');
+    expect(store.get(fma, SourceId('hianime'))?.showId, 'fmab');
     // For this title only — the kind default is not a place to record one
     // show's correction.
     expect(prefs.get(fma.kind), isNull);

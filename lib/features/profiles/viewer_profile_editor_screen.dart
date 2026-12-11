@@ -23,12 +23,13 @@ import '../auth/auth_cubit.dart';
 import '../auth/auth_screens.dart' show requireLogin;
 import 'klipy_gif_picker.dart';
 import 'package:hutatsu/core/routing/app_routes.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Move [profileId] on or off the main profile's source list. Leaving it gives
 /// the profile a list of its own, which starts empty; going back keeps that list
 /// asleep until the switch is turned off again.
 Future<void> _applySourceMode(
-  String profileId, {
+  ProfileId profileId, {
   required bool usesPrimary,
 }) async {
   if (!sl.isRegistered<ProfileSources>()) return;
@@ -54,7 +55,7 @@ Future<void> openViewerProfileEditor(
       coverUrl: result.coverUrl,
     );
     if (created != null && !result.usesPrimarySources) {
-      await _applySourceMode(created.id, usesPrimary: false);
+      await _applySourceMode(ProfileId(created.id), usesPrimary: false);
     }
     if (created == null &&
         (result.photoUrl != null || result.coverUrl != null)) {
@@ -66,7 +67,7 @@ Future<void> openViewerProfileEditor(
           result.photoUrl,
           result.coverUrl,
         }.whereType<String>()) {
-          await uploader.delete(url: url, token: token);
+          await uploader.delete(url: WebUrl(url), token: token);
         }
       }
     }
@@ -86,9 +87,9 @@ Future<void> openViewerProfileEditor(
       }
       return;
     }
-    final renamed = await profiles.rename(profile.id, result.name);
+    final renamed = await profiles.rename(ProfileId(profile.id), result.name);
     if (!renamed && syncAccountName) {
-      await profiles.rename(profile.id, profile.name);
+      await profiles.rename(ProfileId(profile.id), profile.name);
       final accountRestored =
           oldAccountName != null && await auth.updateName(oldAccountName);
       if (context.mounted) {
@@ -106,12 +107,12 @@ Future<void> openViewerProfileEditor(
     }
     if (!profile.isDefault) {
       await _applySourceMode(
-        profile.id,
+        ProfileId(profile.id),
         usesPrimary: result.usesPrimarySources,
       );
     }
     final synced = await profiles.update(
-      profile.id,
+      ProfileId(profile.id),
       bio: result.bio,
       avatar: result.avatar,
       isKids: result.isKids,
@@ -139,7 +140,7 @@ Future<void> openViewerProfileEditor(
       if (token != null) {
         await ProfileAvatarUploader(
           sl<Dio>(),
-        ).delete(url: profile.photoUrl!, token: token);
+        ).delete(url: WebUrl(profile.photoUrl!), token: token);
       }
     }
     if (synced &&
@@ -156,7 +157,7 @@ Future<void> openViewerProfileEditor(
       if (token != null) {
         await ProfileAvatarUploader(
           sl<Dio>(),
-        ).delete(url: profile.coverUrl!, token: token);
+        ).delete(url: WebUrl(profile.coverUrl!), token: token);
       }
     }
   }
@@ -179,8 +180,8 @@ class ProfileEditorResult {
   final String bio;
   final int avatar;
   final bool isKids;
-  final String? photoUrl;
-  final String? coverUrl;
+  final ImageUrl? photoUrl;
+  final ImageUrl? coverUrl;
 }
 
 enum _PhotoSource { gallery, fileGif, klipy }
@@ -216,9 +217,9 @@ class _ViewerProfileEditorScreenState extends State<ViewerProfileEditorScreen> {
   late bool _usesPrimary = widget.profile == null
       ? true
       : (!sl.isRegistered<ProfileSources>() ||
-            sl<ProfileSources>().usesPrimary(widget.profile!.id));
-  late String? _photoUrl = widget.profile?.photoUrl;
-  late String? _coverUrl = widget.profile?.coverUrl;
+            sl<ProfileSources>().usesPrimary(ProfileId(widget.profile!.id)));
+  late ImageUrl? _photoUrl = widget.profile?.photoUrl;
+  late ImageUrl? _coverUrl = widget.profile?.coverUrl;
   bool _uploading = false;
   bool _deleting = false;
   bool _locked = false;
@@ -238,7 +239,7 @@ class _ViewerProfileEditorScreenState extends State<ViewerProfileEditorScreen> {
     final locks = _locks;
     if (id != null && locks != null) {
       locks
-          .isLocked(id)
+          .isLocked(ProfileId(id))
           .then(
             (v) {
               if (mounted) setState(() => _locked = v);
@@ -256,7 +257,7 @@ class _ViewerProfileEditorScreenState extends State<ViewerProfileEditorScreen> {
     if (profile == null || locks == null) return;
     final result = await manageProfilePin(
       context,
-      profileId: profile.id,
+      profileId: ProfileId(profile.id),
       profileName: profile.name,
       locks: locks,
     );
@@ -275,7 +276,7 @@ class _ViewerProfileEditorScreenState extends State<ViewerProfileEditorScreen> {
       for (final url in _uploadedUrls) {
         if (_saved && (url == _photoUrl || url == _coverUrl)) continue;
         unawaited(
-          ProfileAvatarUploader(sl<Dio>()).delete(url: url, token: token),
+          ProfileAvatarUploader(sl<Dio>()).delete(url: WebUrl(url), token: token),
         );
       }
     }
@@ -424,11 +425,11 @@ class _ViewerProfileEditorScreenState extends State<ViewerProfileEditorScreen> {
       _uploading = true;
       _photoError = null;
     });
-    String? url;
+    WebUrl? url;
     try {
-      url = await ProfileAvatarUploader(
+      url = WebUrl.fromNullable(await ProfileAvatarUploader(
         sl<Dio>(),
-      ).upload(bytes: bytes, token: token);
+      ).upload(bytes: bytes, token: token));
     } catch (_) {
       url = null;
     }
@@ -445,7 +446,7 @@ class _ViewerProfileEditorScreenState extends State<ViewerProfileEditorScreen> {
       if (url != null) {
         _uploadToken = token;
         _uploadedUrls.add(url);
-        _photoUrl = url;
+        _photoUrl = ImageUrl(url);
       } else {
         _photoError = failureMessage;
       }
@@ -479,7 +480,7 @@ class _ViewerProfileEditorScreenState extends State<ViewerProfileEditorScreen> {
     if (!mounted) {
       if (url != null) {
         unawaited(
-          ProfileAvatarUploader(sl<Dio>()).delete(url: url, token: token),
+          ProfileAvatarUploader(sl<Dio>()).delete(url: WebUrl(url), token: token),
         );
       }
       return;
@@ -489,7 +490,7 @@ class _ViewerProfileEditorScreenState extends State<ViewerProfileEditorScreen> {
       if (url != null) {
         _uploadToken = token;
         _uploadedUrls.add(url);
-        _coverUrl = url;
+        _coverUrl = ImageUrl(url);
       } else {
         _coverError = "Couldn't upload cover. Try another image.";
       }
@@ -565,7 +566,7 @@ class _ViewerProfileEditorScreenState extends State<ViewerProfileEditorScreen> {
   Widget build(BuildContext context) {
     final profile = widget.profile;
     final previewProfile = ViewerProfile(
-      id: profile?.id ?? 'new-profile-preview',
+      id: EntityId(profile?.id ?? 'new-profile-preview'),
       name: _name.text,
       avatar: _avatar,
       isKids: _isKids,

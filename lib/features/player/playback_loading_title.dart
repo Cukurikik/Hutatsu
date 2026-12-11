@@ -3,10 +3,11 @@ import 'dart:math' as math;
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 Map<String, String>? playbackArtworkHeaders(
-  String? artwork,
-  String? cover,
+  ImageUrl? artwork,
+  ImageUrl? cover,
   Map<String, String>? headers,
 ) {
   final image = Uri.tryParse(artwork ?? '');
@@ -34,7 +35,7 @@ class PlaybackLoadingTitle extends StatelessWidget {
 
   final String title;
   final String status;
-  final String? logo;
+  final ImageUrl? logo;
 
   /// Reads the current download speed in bytes/s (null if unknown). Polled
   /// once a second; the line stays hidden while there's nothing to show.

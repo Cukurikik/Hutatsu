@@ -84,7 +84,7 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen> {
     if (!blocked.contains(active.state)) return;
     for (final e in registry.getAll()) {
       if (e.enabled && !blocked.contains(e.name)) {
-        active.setSource(e.name);
+        active.setSource(EntityId(e.name));
         return;
       }
     }
@@ -96,14 +96,14 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen> {
     final active = sl<ActiveSourceCubit>();
     if (!active.state.startsWith('ani:')) return;
     final aniManager = sl<AniyomiManager>();
-    final currentProvider = aniManager.get(active.state);
+    final currentProvider = aniManager.get(SourceId(active.state));
     if (currentProvider is! AniyomiProvider || !currentProvider.info.nsfw) {
       return;
     }
     // Try another non-NSFW Aniyomi source first.
     for (final p in aniManager.all) {
       if (p is AniyomiProvider && !p.info.nsfw) {
-        active.setSource(p.sourceId);
+        active.setSource(EntityId(p.sourceId));
         return;
       }
     }
@@ -111,7 +111,7 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen> {
     final registry = sl<ProviderRegistry>();
     for (final e in registry.getAll()) {
       if (e.enabled) {
-        active.setSource(e.name);
+        active.setSource(EntityId(e.name));
         return;
       }
     }

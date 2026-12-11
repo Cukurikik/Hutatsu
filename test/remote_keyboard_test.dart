@@ -6,6 +6,7 @@ import 'package:hutatsu/core/theme/app_theme.dart';
 import 'package:hutatsu/features/companion/remote_keyboard.dart';
 import 'package:hutatsu/features/companion/remote_panel.dart';
 import 'package:hutatsu/features/companion/remote_session.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -15,7 +16,7 @@ void main() {
   var inFlight = 0, maxInFlight = 0;
 
   Map<String, dynamic> field({
-    int id = 7,
+    EntityNumericId id = const EntityNumericId(7),
     String text = '',
     bool auto = true,
     bool secure = false,
@@ -200,7 +201,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(sheet, findsNothing);
     // A new box on the TV (focus passing over it) still does not open it.
-    tv['keyboard'] = field(id: 8);
+    tv['keyboard'] = field(id: EntityNumericId(8));
     await poll(tester);
     await tester.pumpAndSettle();
     expect(sheet, findsNothing);
@@ -306,7 +307,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(sheet, findsNothing);
     // A new edit session (new field id) stays closed until the button.
-    tv['keyboard'] = field(id: 8);
+    tv['keyboard'] = field(id: EntityNumericId(8));
     await poll(tester);
     await tester.pumpAndSettle();
     expect(sheet, findsNothing);

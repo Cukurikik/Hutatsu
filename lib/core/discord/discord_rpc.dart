@@ -17,6 +17,7 @@ import 'discord_sdk_gateway.dart';
 import 'discord_presence.dart';
 import 'discord_token_store.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Orchestrates Discord Rich Presence: holds the Gateway connection, the opt-in
 /// toggle, and builds the "watching" / "browsing" presence. Stays connected
@@ -70,7 +71,7 @@ class DiscordRpc {
   /// Account profile from /users/@me (username, display name, avatar).
   String get username => _box.get('username', defaultValue: '') as String;
   String get displayName => _box.get('displayName', defaultValue: '') as String;
-  String get avatarUrl => _box.get('avatarUrl', defaultValue: '') as String;
+  ImageUrl get avatarUrl => ImageUrl(_box.get('avatarUrl', defaultValue: '') as String);
 
   /// Opt-in + credentials. Sending is not gated on Android `paused` — the
   /// player leaves Flutter paused for the whole episode.
@@ -370,7 +371,7 @@ class DiscordRpc {
       await _box.put('displayName', display);
       await _box.put(
         'avatarUrl',
-        DiscordAuth.avatarUrl(id, d['avatar'] as String?) ?? '',
+        DiscordAuth.avatarUrl(UserId(id), d['avatar'] as String?) ?? '',
       );
     } catch (e) {
       ErrorReporting.debug('profile fetch failed: $e', context: 'discord');
@@ -453,13 +454,13 @@ class DiscordRpc {
   Future<void> setWatching({
     required String title,
     String? episodeLabel,
-    String? posterUrl,
+    ImageUrl? posterUrl,
     Duration position = Duration.zero,
     Duration duration = Duration.zero,
     bool playing = true,
     // https open link for the "Open in Hutatsu" button (ShareLink.watchUrl).
     // Null omits the button — same payload as before.
-    String? openUrl,
+    WebUrl? openUrl,
   }) async {
     if (!_allowed) {
       return;
@@ -503,9 +504,9 @@ class DiscordRpc {
         episode: episodeLabel,
         appText: 'on ${DiscordConfig.appName}',
       ),
-      largeImage: large,
+      largeImage: ImageUrl.fromNullable(large),
       largeText: title,
-      smallImage: smallImageSrc == 'logo' && large != null ? logo : null,
+      smallImage: ImageUrl.fromNullable(smallImageSrc == 'logo' && large != null ? logo : null),
       smallText: 'Watching on ${DiscordConfig.appName}',
       startMs: ts.startMs,
       endMs: ts.endMs,
@@ -528,7 +529,7 @@ class DiscordRpc {
     }
   }
 
-  Future<void> setBrowsing({String? title, String? posterUrl}) async {
+  Future<void> setBrowsing({String? title, ImageUrl? posterUrl}) async {
     if (!_allowed) {
       ErrorReporting.debug('setBrowsing skipped ($_skipReason)', context: 'discord');
       return;
@@ -544,9 +545,9 @@ class DiscordRpc {
       details: (browsingShowsTitle && title != null)
           ? 'Looking at $title'
           : 'Browsing',
-      largeImage: large,
+      largeImage: ImageUrl.fromNullable(large),
       largeText: title ?? DiscordConfig.appName,
-      smallImage: smallImageSrc == 'logo' && large != null ? logo : null,
+      smallImage: ImageUrl.fromNullable(smallImageSrc == 'logo' && large != null ? logo : null),
     );
     ErrorReporting.debug(
       '[discord] setBrowsing ${title ?? "(app)"} image=${_current!.largeImage} '
@@ -652,23 +653,23 @@ class DiscordRpc {
   /// Large image per the user's choice: the poster via external-assets, the
   /// app logo, or nothing. Unconfigured values fall back to the old behavior
   /// (poster, else logo) so an update never blanks existing presence.
-  Future<String?> _resolveLarge(String? posterUrl) async {
+  Future<String?> _resolveLarge(ImageUrl? posterUrl) async {
     final src = largeImageSrc;
     if (src == 'off') return null;
     if (src == 'logo' || posterUrl == null) return _appLogoKey();
-    return await _externalAsset(posterUrl) ?? await _appLogoKey();
+    return await _externalAsset(WebUrl(posterUrl)) ?? await _appLogoKey();
   }
 
   /// App logo as a Discord-displayable image key (proxied URL, not the
   /// named `logo` portal asset — that one isn't uploaded, so Discord shows ?).
   Future<String> _appLogoKey() async {
-    final key = await _externalAsset(DiscordConfig.appLogoUrl);
+    final key = await _externalAsset(WebUrl(DiscordConfig.appLogoUrl));
     return key ?? DiscordConfig.appLogoUrl;
   }
 
   /// Convert a poster URL into a Discord-displayable `mp:external/...` key via
   /// the external-assets API (so the real cover shows). Cached per URL.
-  Future<String?> _externalAsset(String url) async {
+  Future<String?> _externalAsset(WebUrl url) async {
     // The native SDK resolves artwork URLs itself.
     if (supportsNativeDiscordPresence) return url;
     final cached = _assetCache[url];

@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:crypto/crypto.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Pure Discord OAuth helpers (PKCE S256, no client secret). The flow itself
 /// lives in [DiscordRpc]: [discordAuthorizeUri] is opened in the browser,
@@ -13,21 +14,21 @@ import 'package:crypto/crypto.dart';
 class DiscordAuth {
   DiscordAuth._();
 
-  static const String authorizeEndpoint =
-      'https://discord.com/oauth2/authorize';
-  static const String tokenEndpoint = 'https://discord.com/api/oauth2/token';
-  static const String meEndpoint = 'https://discord.com/api/v10/users/@me';
+  static const ApiUrl authorizeEndpoint =
+      ApiUrl('https://discord.com/oauth2/authorize');
+  static const ApiUrl tokenEndpoint = ApiUrl('https://discord.com/api/oauth2/token');
+  static const ApiUrl meEndpoint = ApiUrl('https://discord.com/api/v10/users/@me');
   static const String scopes = 'identify sdk.social_layer_presence';
 
   /// Custom-scheme redirect registered in the Discord portal (OAuth2 panel)
   /// and in the Android manifest / iOS plist.
-  static String redirectUri(String applicationId) =>
+  static String redirectUri(AppId applicationId) =>
       'discord-$applicationId:/authorize/callback';
 
   static Uri nativeAuthorizeUri(Uri browserUri) =>
       browserUri.replace(scheme: 'discord', host: 'action');
 
-  static bool isCallback(Uri uri, String applicationId) =>
+  static bool isCallback(Uri uri, AppId applicationId) =>
       uri.scheme == 'discord-$applicationId' &&
       !uri.hasAuthority &&
       uri.path == '/authorize/callback';
@@ -39,7 +40,7 @@ class DiscordAuth {
 
   /// The browser URL that starts the login.
   static Uri authorizeUri({
-    required String applicationId,
+    required AppId applicationId,
     required String state,
     required String challenge,
   }) {
@@ -55,9 +56,9 @@ class DiscordAuth {
   }
 
   /// Avatar URL for a `/users/@me` payload (`a_`-prefixed hashes animate).
-  static String? avatarUrl(String userId, String? hash) {
+  static ImageUrl? avatarUrl(UserId userId, String? hash) {
     if (userId.isEmpty || hash == null || hash.isEmpty) return null;
     final ext = hash.startsWith('a_') ? 'gif' : 'png';
-    return 'https://cdn.discordapp.com/avatars/$userId/$hash.$ext?size=256';
+    return ImageUrl('https://cdn.discordapp.com/avatars/$userId/$hash.$ext?size=256');
   }
 }

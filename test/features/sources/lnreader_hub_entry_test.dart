@@ -27,6 +27,7 @@ import 'package:hutatsu/core/state/active_source_cubit.dart';
 import 'package:hutatsu/core/routing/app_routes.dart';
 import 'package:hutatsu/features/sources/lnreader_sources_screen.dart';
 import 'package:hutatsu/features/sources/providers_hub_screen.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 // ---------------------------------------------------------------------------
 // Fakes — same shape as mihon_hub_entry_test.dart's (private to that file,
@@ -44,7 +45,7 @@ class _FakeProviderRegistry implements ProviderRegistry {
   List<ProviderRegistryEntry> getAll() => _entries;
 
   @override
-  ProviderRegistryEntry? entryFor(String sourceId) {
+  ProviderRegistryEntry? entryFor(SourceId sourceId) {
     for (final e in _entries) {
       if (e.name == sourceId) return e;
     }
@@ -55,7 +56,7 @@ class _FakeProviderRegistry implements ProviderRegistry {
   Set<String> nsfwSourceIds() => const {};
 
   @override
-  String? typeOf(String sourceId) => null;
+  String? typeOf(SourceId sourceId) => null;
 
   @override
   Stream<BoxEvent> watch() => const Stream<BoxEvent>.empty();
@@ -81,25 +82,25 @@ class _FakeLnrService extends LnReaderExtensionService {
   void seed(LnReaderPluginMeta meta) => _installed[meta.id] = meta;
 
   @override
-  Future<List<LnReaderPluginMeta>> fetchIndex(String indexUrl) async => const [];
+  Future<List<LnReaderPluginMeta>> fetchIndex(ApiUrl indexUrl) async => const [];
   @override
   Future<void> install(LnReaderPluginMeta meta) async => _installed[meta.id] = meta;
   @override
   List<LnReaderPluginMeta> installed() => _installed.values.toList();
   @override
-  Future<void> uninstall(String id) async => _installed.remove(id);
+  Future<void> uninstall(EntityId id) async => _installed.remove(id);
   @override
-  String? jsFor(String id) => _installed.containsKey(id) ? '/*js*/' : null;
+  String? jsFor(EntityId id) => _installed.containsKey(id) ? '/*js*/' : null;
 }
 
 const _pluginA = LnReaderPluginMeta(
-  id: 'plugin-a',
+  id: EntityId('plugin-a'),
   name: 'Plugin A',
   site: 'https://a.test/',
   lang: 'en',
   version: '1.0.0',
-  url: 'https://cdn.test/a.js',
-  iconUrl: 'https://cdn.test/a.png',
+  url: WebUrl('https://cdn.test/a.js'),
+  iconUrl: ImageUrl('https://cdn.test/a.png'),
 );
 
 void main() {
@@ -126,12 +127,12 @@ void main() {
     final entries = [
       ProviderRegistryEntry(
         name: 'anime1',
-        url: 'bundled://anime1',
+        url: WebUrl('bundled://anime1'),
         displayName: 'Anime One',
       ),
       ProviderRegistryEntry(
         name: 'anime2',
-        url: 'bundled://anime2',
+        url: WebUrl('bundled://anime2'),
         displayName: 'Anime Two',
       ),
     ];

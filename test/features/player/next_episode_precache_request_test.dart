@@ -1,12 +1,13 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/models/video_source.dart';
 import 'package:hutatsu/features/player/phone_playback_launch.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 void main() {
   test('a plain web link is handed over with its headers', () {
     final request = nextEpisodePrecacheRequest(
       const VideoSource(
-        url: 'https://cdn.example/ep2.m3u8',
+        url: WebUrl('https://cdn.example/ep2.m3u8'),
         headers: {'Referer': 'https://site.example'},
       ),
     );
@@ -19,7 +20,7 @@ void main() {
 
   test('a link without headers sends an empty map', () {
     final request = nextEpisodePrecacheRequest(
-      const VideoSource(url: 'http://cdn.example/ep2.mp4'),
+      const VideoSource(url: WebUrl('http://cdn.example/ep2.mp4')),
     );
     expect(request!['headers'], isEmpty);
   });
@@ -32,7 +33,7 @@ void main() {
     expect(
       nextEpisodePrecacheRequest(
         const VideoSource(
-          url: 'http://127.0.0.1:9000/t',
+          url: WebUrl('http://127.0.0.1:9000/t'),
           container: SourceContainer.torrent,
         ),
       ),
@@ -45,7 +46,7 @@ void main() {
       'not a url',
     ]) {
       expect(
-        nextEpisodePrecacheRequest(VideoSource(url: url)),
+        nextEpisodePrecacheRequest(VideoSource(url: WebUrl(url))),
         isNull,
         reason: url,
       );
@@ -56,7 +57,7 @@ void main() {
     expect(
       nextEpisodePrecacheRequest(
         const VideoSource(
-          url: 'https://cdn.example/live.mpd',
+          url: WebUrl('https://cdn.example/live.mpd'),
           drmKid: 'kid',
           drmKey: 'key',
         ),
@@ -68,7 +69,7 @@ void main() {
   test('a playlist served from a plain URL still says it is HLS', () {
     final request = nextEpisodePrecacheRequest(
       const VideoSource(
-        url: 'https://cdn.example/stream/abc',
+        url: WebUrl('https://cdn.example/stream/abc'),
         container: SourceContainer.hls,
       ),
     );
@@ -77,7 +78,7 @@ void main() {
 
   test('no type hint is sent when the link gives none', () {
     final request = nextEpisodePrecacheRequest(
-      const VideoSource(url: 'https://cdn.example/stream/abc'),
+      const VideoSource(url: WebUrl('https://cdn.example/stream/abc')),
     );
     expect(request!.containsKey('mimeType'), isFalse);
   });

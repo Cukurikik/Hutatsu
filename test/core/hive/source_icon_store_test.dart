@@ -5,6 +5,7 @@ import 'package:hive/hive.dart';
 import 'package:hutatsu/core/aniyomi/aniyomi_repo.dart';
 import 'package:hutatsu/core/hive/source_icon_store.dart';
 import 'package:hutatsu/core/mihon/mihon_repo.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Icons for Aniyomi/Mihon rows in the source picker. The source objects
 /// those ecosystems hand back carry no icon — only the repo index names one —
@@ -13,7 +14,7 @@ import 'package:hutatsu/core/mihon/mihon_repo.dart';
 AniyomiRepoEntry _entry({
   required String pkg,
   required String base,
-  String absoluteIconUrl = '',
+  ImageUrl absoluteIconUrl = const ImageUrl(''),
 }) => AniyomiRepoEntry(
   name: 'Some Source',
   pkg: pkg,
@@ -23,8 +24,8 @@ AniyomiRepoEntry _entry({
   code: 1,
   nsfw: false,
   sources: const [],
-  repoBaseUrl: base,
-  absoluteIconUrl: absoluteIconUrl,
+  repoBaseUrl: RepoUrl(base),
+  absoluteIconUrl: ImageUrl(absoluteIconUrl),
 );
 
 void main() {
@@ -53,7 +54,7 @@ void main() {
       final e = _entry(
         pkg: 'com.test.ext.one',
         base: 'https://raw.test/owner/repo/main',
-        absoluteIconUrl: 'https://cdn.test/icons/one.png',
+        absoluteIconUrl: ImageUrl('https://cdn.test/icons/one.png'),
       );
       expect(e.iconUrl, 'https://cdn.test/icons/one.png');
     });
@@ -73,7 +74,7 @@ void main() {
       "sources":[{"id":"9","language":"en","name":"Test","homeUrl":"https://t.test"}]
     }]}}
     ''';
-    final entries = MihonRepo.parseIndex(json, repoBaseUrl: 'https://raw.test/o/r/repo');
+    final entries = MihonRepo.parseIndex(json, repoBaseUrl: RepoUrl('https://raw.test/o/r/repo'));
     expect(entries, hasLength(1));
     expect(entries.single.iconUrl, 'https://cdn.test/icons/manga.png');
   });
@@ -89,7 +90,7 @@ void main() {
       "sources":[]
     }]}}
     ''';
-    final entries = MihonRepo.parseIndex(json, repoBaseUrl: 'https://raw.test/o/r/repo');
+    final entries = MihonRepo.parseIndex(json, repoBaseUrl: RepoUrl('https://raw.test/o/r/repo'));
     expect(entries.single.iconUrl, 'https://raw.test/o/r/repo/icon/com.test.manga.png');
   });
 

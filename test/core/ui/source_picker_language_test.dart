@@ -7,6 +7,7 @@ import 'package:hutatsu/core/prefs/source_lang_prefs.dart';
 import 'package:hutatsu/core/ui/source_switcher.dart';
 
 import '../../support/picker_deps.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// The picker sheet and the Sources screen both read [categorizedSources], so
 /// the language filter has to live there — and it has to cover BOTH
@@ -40,8 +41,8 @@ void main() {
   test('an Aniyomi language you turned off is not offered', () async {
     // One extension, two languages — the case the filter exists for.
     await registerPickerDeps(aniyomi: [
-      aniSource(id: 1, name: 'Multi EN', lang: 'en'),
-      aniSource(id: 2, name: 'Multi ES', lang: 'es'),
+      aniSource(id: EntityNumericId(1), name: 'Multi EN', lang: 'en'),
+      aniSource(id: EntityNumericId(2), name: 'Multi ES', lang: 'es'),
     ]);
     await enableOnly({'en'});
 
@@ -54,7 +55,7 @@ void main() {
     // aniSource() gives every source the same pkg, so use a single source:
     // you installed it deliberately, and the picker is the only way to use it.
     await registerPickerDeps(
-      aniyomi: [aniSource(id: 3, name: 'Indonesian only', lang: 'id')],
+      aniyomi: [aniSource(id: EntityNumericId(3), name: 'Indonesian only', lang: 'id')],
     );
     await enableOnly({'en'});
 
@@ -64,7 +65,7 @@ void main() {
 
   test("'all' is never filtered out", () async {
     await registerPickerDeps(
-      aniyomi: [aniSource(id: 4, name: 'Every language', lang: 'all')],
+      aniyomi: [aniSource(id: EntityNumericId(4), name: 'Every language', lang: 'all')],
     );
     await enableOnly({'en'});
 

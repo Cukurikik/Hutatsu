@@ -17,6 +17,7 @@ import '../../core/ui/app_dialog.dart';
 import '../../core/ui/states.dart';
 import 'sources_search_field.dart';
 import '../../l10n/l10n.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Hive box name for persisted Aniyomi repo URLs.
 const String kAniyomiReposBoxName = 'aniyomi_repos';
@@ -36,7 +37,7 @@ const String kAniyomiReposBoxName = 'aniyomi_repos';
 class AniyomiAddRepoDialog extends StatefulWidget {
   const AniyomiAddRepoDialog({super.key, this.alreadyAddedUrls = const {}});
 
-  final Set<String> alreadyAddedUrls;
+  final Set<WebUrl> alreadyAddedUrls;
 
   @override
   State<AniyomiAddRepoDialog> createState() => _AniyomiAddRepoDialogState();
@@ -132,13 +133,13 @@ class AniyomiRepoTab extends StatelessWidget {
     this.installedPkgsFn,
   });
 
-  final List<String> repoUrls;
-  final void Function(String url) onRemoveRepo;
+  final List<RepoUrl> repoUrls;
+  final void Function(WebUrl url) onRemoveRepo;
 
   /// Live search query — each repo section filters its entries by it.
   final String query;
 
-  final Future<List<AniyomiRepoEntry>> Function(String url)? fetchIndexFn;
+  final Future<List<AniyomiRepoEntry>> Function(RepoUrl url)? fetchIndexFn;
   final Future<void> Function(AniyomiRepoEntry entry)? installFn;
   final Future<void> Function(String pkg)? uninstallFn;
   final bool Function(String pkg)? installedPkgsFn;
@@ -159,8 +160,8 @@ class AniyomiRepoTab extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
         itemCount: repoUrls.length,
         itemBuilder: (_, i) => _AniyomiRepoSection(
-          url: repoUrls[i],
-          onRemove: () => onRemoveRepo(repoUrls[i]),
+          url: WebUrl(repoUrls[i]),
+          onRemove: () => onRemoveRepo(WebUrl(repoUrls[i])),
           query: query,
           fetchIndexFn: fetchIndexFn,
           installFn: installFn,
@@ -188,13 +189,13 @@ class _AniyomiRepoSection extends StatefulWidget {
     this.managerOverride,
   });
 
-  final String url;
+  final WebUrl url;
   final VoidCallback onRemove;
 
   /// Live search query — filters the fetched entries; a non-empty query also
   /// forces the section open so matches are visible.
   final String query;
-  final Future<List<AniyomiRepoEntry>> Function(String url)? fetchIndexFn;
+  final Future<List<AniyomiRepoEntry>> Function(RepoUrl url)? fetchIndexFn;
   final Future<void> Function(AniyomiRepoEntry entry)? installFn;
   final Future<void> Function(String pkg)? uninstallFn;
   final bool Function(String pkg)? installedPkgsFn;
@@ -280,7 +281,7 @@ class _AniyomiRepoSectionState extends State<_AniyomiRepoSection> {
   Future<void> _fetchCatalog() async {
     try {
       final fn = widget.fetchIndexFn ?? AniyomiRepo.fetchIndex;
-      final entries = await fn(widget.url);
+      final entries = await fn(RepoUrl(widget.url));
       if (mounted) {
         setState(() {
           _entries = entries;
@@ -991,9 +992,9 @@ class _NsfwBadge extends StatelessWidget {
 
 @visibleForTesting
 Widget debugAniyomiRepoSection({
-  required String url,
+  required WebUrl url,
   required AniyomiManager manager,
-  required Future<List<AniyomiRepoEntry>> Function(String url) fetchIndexFn,
+  required Future<List<AniyomiRepoEntry>> Function(RepoUrl url) fetchIndexFn,
   Future<void> Function(AniyomiRepoEntry entry)? installFn,
   bool Function(String pkg)? installedPkgsFn,
 }) => _AniyomiRepoSection(

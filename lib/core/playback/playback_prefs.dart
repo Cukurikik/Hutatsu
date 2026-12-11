@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:hive/hive.dart';
 import 'package:hutatsu/core/hive/safe_box.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Subtitle font families bundled in the app (registered in pubspec's
 /// `flutter: fonts:`). Used by the player's Subtitle-style font picker; the
@@ -47,7 +48,7 @@ const List<(String, String)> kPlayerInfoFields = [
 /// Provider row text for the in-player info overlay: human name + raw id
 /// ("HiAnime (ani:7667)"), so opaque numeric Aniyomi ids are knowable while
 /// CS slugs stay exact. Falls back to the bare id when no name resolves.
-String providerInfoLabel(String id, String? Function(String) lookup) {
+String providerInfoLabel(EntityId id, String? Function(String) lookup) {
   try {
     final name = lookup(id);
     if (name != null && name.isNotEmpty && name != id) return '$name ($id)';
@@ -246,7 +247,7 @@ class PlaybackPrefs {
   /// the live native player).
   static final remoteSkipChanges = ValueNotifier<int>(0);
   static const String boxName = 'playback_prefs';
-  static const String androidPlayerId = 'zangetsu.android.player';
+  static const PlayerId androidPlayerId = PlayerId('zangetsu.android.player');
 
   /// Opens the prefs box. Call once during app bootstrap before constructing.
   static Future<void> init() async {

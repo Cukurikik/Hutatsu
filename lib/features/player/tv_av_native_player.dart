@@ -33,6 +33,7 @@ import '../../core/zmode/source_matcher.dart';
 import 'playback_loading_title.dart' show playbackArtworkHeaders;
 import 'subtitle_font_service.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Launches the Apple TV native player over `zangetsu/tv_player`.
 ///
@@ -51,18 +52,18 @@ class TvAvNativePlayer {
 
   static TvPlaybackLoadFailure? lastFailure;
 
-  static Future<List<VideoSource>> Function(String episodeUrl)? _resolve;
+  static Future<List<VideoSource>> Function(EpisodeUrl episodeUrl)? _resolve;
   static List<Episode> _episodes = const [];
-  static String _sourceId = '';
-  static String _showId = '';
-  static String? _showUrl;
+  static SourceId _sourceId = SourceId('');
+  static ShowId _showId = ShowId('');
+  static ShowUrl? _showUrl;
   static String _showTitle = '';
-  static String? _cover;
+  static ImageUrl? _cover;
   static Map<String, String>? _coverHeaders;
-  static int? _malId;
+  static MalId? _malId;
   static String? _skipTitle;
-  static String? _skipImdbId;
-  static int? _skipTmdbId;
+  static ImdbId? _skipImdbId;
+  static TmdbId? _skipTmdbId;
   static bool _skipIsTv = false;
   static TvPlaybackTracker? _tracker;
   static List<SubtitleSearchResult> _subResults = const [];
@@ -84,26 +85,26 @@ class TvAvNativePlayer {
   }
 
   static Future<bool> play({
-    required String sourceId,
+    required SourceId sourceId,
     required List<Episode> episodes,
     required int startIndex,
     required ResumeStore resume,
-    required Future<List<VideoSource>> Function(String episodeUrl)
+    required Future<List<VideoSource>> Function(EpisodeUrl episodeUrl)
     resolveSources,
-    String? showUrl,
+    ShowUrl? showUrl,
     String? showTitle,
-    String? cover,
+    ImageUrl? cover,
     Map<String, String>? coverHeaders,
-    String? loadingArtwork,
-    String? loadingLogo,
+    ImageUrl? loadingArtwork,
+    ImageUrl? loadingLogo,
     void Function()? onOpeningPlayer,
     String category = 'sub',
     List<String> availableCategories = const [],
-    int? malId,
+    MalId? malId,
     String? scrobbleTitle,
-    int? tmdbId,
+    TmdbId? tmdbId,
     bool tmdbIsTv = false,
-    String? imdbId,
+    ImdbId? imdbId,
   }) async {
     if (!Platform.isIOS) return false;
     if (startIndex < 0 || startIndex >= episodes.length) return false;
@@ -119,7 +120,7 @@ class TvAvNativePlayer {
     );
     _sourceId = sourceId;
     _showUrl = showUrl;
-    _showId = showUrl ?? sourceId;
+    _showId = ShowId(showUrl ?? sourceId);
     _showTitle = showTitle ?? '';
     _cover = cover;
     _coverHeaders = coverHeaders;
@@ -184,7 +185,7 @@ class TvAvNativePlayer {
       return stageSubtitleFont(prefs.subtitleFont);
     }();
 
-    final mark = resume.get(sourceId, _showId, ep.id);
+    final mark = resume.get(sourceId, _showId, EpisodeId(ep.id));
     _announceWatching(
       ep,
       positionMs: mark?.position.inMilliseconds ?? 0,
@@ -223,7 +224,7 @@ class TvAvNativePlayer {
         'loadingArtwork': startupArtwork,
         'loadingLogo': ?loadingLogo,
         'loadingArtworkHeaders': ?playbackArtworkHeaders(
-          startupArtwork,
+          ImageUrl.fromNullable(startupArtwork),
           cover,
           coverHeaders,
         ),
@@ -295,7 +296,7 @@ class TvAvNativePlayer {
           return null;
         }
         _category = category;
-        final mark = _resume?.get(_sourceId, _showId, ep.id);
+        final mark = _resume?.get(_sourceId, _showId, EpisodeId(ep.id));
         _tracker?.maybeMarkWatching();
         _announceWatching(
           ep,
@@ -356,7 +357,7 @@ class TvAvNativePlayer {
             await sl<TitlePrefsStore>().setCategory(_sourceId, _showUrl!, cat);
             try {
               final other = await sl<CatalogueRepository>().episodes(
-                _showUrl!,
+                WebUrl(_showUrl!),
                 category: cat,
                 sourceId: _sourceId,
               );
@@ -541,7 +542,7 @@ class TvAvNativePlayer {
         if (rawH is Map) {
           rawH.forEach((k, v) => hdrs['$k'] = '$v');
         }
-        return _probeHlsEpoch(url, hdrs);
+        return _probeHlsEpoch(WebUrl(url), hdrs);
       case 'probeVttEncodeSkew':
         final args = (call.arguments as Map).cast<String, dynamic>();
         final streamUrl = args['streamUrl'] as String? ?? '';
@@ -554,8 +555,8 @@ class TvAvNativePlayer {
           rawH.forEach((k, v) => hdrs['$k'] = '$v');
         }
         return _probeVttEncodeSkew(
-          streamUrl,
-          subtitleUrl,
+          MediaUrl(streamUrl),
+          SubtitleUrl(subtitleUrl),
           streamDuration,
           hdrs,
         );
@@ -570,7 +571,7 @@ class TvAvNativePlayer {
         if (index < 0 || index >= _episodes.length) return const <Map>[];
         try {
           final sources = await _resolve!(
-            tvEpisodeUrl(_episodes[index].url, category),
+            EpisodeUrl(tvEpisodeUrl(_episodes[index].url, category)),
           );
           return [
             for (var i = 0; i < sources.length; i++)
@@ -661,7 +662,7 @@ class TvAvNativePlayer {
     if (_showUrl == null) return index;
     try {
       final other = await sl<CatalogueRepository>().episodes(
-        _showUrl!,
+        WebUrl(_showUrl!),
         category: category,
         sourceId: _sourceId,
       );
@@ -679,7 +680,7 @@ class TvAvNativePlayer {
   }) async {
     final cat = category ?? _category;
     try {
-      final sources = await _resolve!(tvEpisodeUrl(ep.url, cat));
+      final sources = await _resolve!(EpisodeUrl(tvEpisodeUrl(ep.url, cat)));
       final picked = pickDefault(
         sources,
         prefer: cat == 'dub' ? AudioKind.dub : AudioKind.sub,
@@ -727,22 +728,22 @@ class TvAvNativePlayer {
     _resume?.save(
       _sourceId,
       _showId,
-      ep.id,
+      EpisodeId(ep.id),
       Duration(milliseconds: posMs),
       Duration(milliseconds: durMs),
     );
     sl<WatchHistory>().save(
       HistoryEntry(
         sourceId: _sourceId,
-        showId: _showId,
-        showTitle: _showTitle,
+        showId: SourceId(_showId),
+        showTitle: SourceId(_showTitle),
         cover: _cover,
         coverHeaders: _coverHeaders,
-        showUrl: _showUrl ?? '',
-        category: _category,
-        episodeId: ep.id,
+        showUrl: SourceId(_showUrl ?? ''),
+        category: SourceId(_category),
+        episodeId: SourceId(ep.id),
         episodeNumber: ep.number,
-        episodeUrl: ep.url,
+        episodeUrl: SourceId(ep.url),
         position: Duration(milliseconds: posMs),
         duration: Duration(milliseconds: durMs),
         updatedAt: DateTime.now().millisecondsSinceEpoch,
@@ -794,8 +795,8 @@ class TvAvNativePlayer {
 
   static Future<List<Episode>> _enrichEpisodes(
     List<Episode> episodes, {
-    int? malId,
-    int? tmdbId,
+    MalId? malId,
+    TmdbId? tmdbId,
     bool tmdbIsTv = false,
     bool anime = false,
   }) async {
@@ -833,7 +834,7 @@ class TvAvNativePlayer {
   /// Media-timeline origin for HLS sideloaded VTT mapping.
   /// Returns `{seconds, reason}` from fMP4 tfdt, MPEG-TS PTS, or EXT-X-START.
   static Future<Map<String, dynamic>> _probeHlsEpoch(
-    String url,
+    WebUrl url,
     Map<String, String> headers,
   ) async {
     ErrorReporting.debug('[hutatsu-sub-timing] HLS epoch probe GET $url');
@@ -856,7 +857,7 @@ class TvAvNativePlayer {
         if (next == null) {
           return {'seconds': 0.0, 'reason': 'no variant URI'};
         }
-        playlistUrl = Uri.parse(playlistUrl).resolve(next).toString();
+        playlistUrl = WebUrl(Uri.parse(playlistUrl).resolve(next).toString());
         ErrorReporting.debug('[hutatsu-sub-timing] HLS epoch variant $playlistUrl');
         text = (await textDio.get<String>(playlistUrl)).data;
         if (text == null || text.trim().isEmpty) {
@@ -1083,13 +1084,13 @@ class TvAvNativePlayer {
   /// playing HLS, align EXTINF sequences to find *leading* content only.
   /// Raw duration delta is usually extra credits at the tail — do not apply it.
   static Future<Map<String, dynamic>> _probeVttEncodeSkew(
-    String streamUrl,
-    String subtitleUrl,
+    MediaUrl streamUrl,
+    SubtitleUrl subtitleUrl,
     double streamDuration,
     Map<String, String> headers,
   ) async {
-    final videoId = hlsCdnEncodeId(streamUrl);
-    final subId = hlsCdnEncodeId(subtitleUrl);
+    final videoId = hlsCdnEncodeId(WebUrl(streamUrl));
+    final subId = hlsCdnEncodeId(WebUrl(subtitleUrl));
     ErrorReporting.debug(
       '[hutatsu-sub-timing] encode ids video=${videoId ?? "-"} '
       'sub=${subId ?? "-"} streamDur=${streamDuration.toStringAsFixed(3)}',
@@ -1112,7 +1113,7 @@ class TvAvNativePlayer {
       ),
     );
 
-    Future<String?> getText(String url, String label) async {
+    Future<String?> getText(WebUrl url, String label) async {
       ErrorReporting.debug('[hutatsu-sub-timing] $label GET $url');
       try {
         final res = await textDio.get<String>(url);
@@ -1132,15 +1133,15 @@ class TvAvNativePlayer {
     Future<Map<String, String>> collectMedia(String seed, String label) async {
       final out = <String, String>{};
 
-      Future<void> ingest(String url, String body) async {
+      Future<void> ingest(WebUrl url, String body) async {
         if (hlsPlaylistIsMaster(body)) {
           ErrorReporting.debug(
             '[hutatsu-sub-timing] $label master '
             '${hlsPlaylistPreview(body, maxLines: 16)}',
           );
-          for (final v in hlsVariantUrisOrdered(body, url)) {
+          for (final v in hlsVariantUrisOrdered(body, MediaUrl(url))) {
             if (out.containsKey(v)) continue;
-            final nested = await getText(v, '$label variant');
+            final nested = await getText(WebUrl(v), '$label variant');
             if (nested == null || hlsPlaylistIsMaster(nested)) continue;
             out[v] = nested;
           }
@@ -1149,12 +1150,12 @@ class TvAvNativePlayer {
         out[url] = body;
       }
 
-      final seedBody = await getText(seed, label);
-      if (seedBody != null) await ingest(seed, seedBody);
+      final seedBody = await getText(WebUrl(seed), label);
+      if (seedBody != null) await ingest(WebUrl(seed), seedBody);
       final master = seed.replaceFirst(RegExp(r'[^/]+$'), 'master.m3u8');
       if (master != seed) {
-        final masterBody = await getText(master, '$label master');
-        if (masterBody != null) await ingest(master, masterBody);
+        final masterBody = await getText(WebUrl(master), '$label master');
+        if (masterBody != null) await ingest(WebUrl(master), masterBody);
       }
       return out;
     }
@@ -1179,7 +1180,7 @@ class TvAvNativePlayer {
       return {'seconds': 0.0, 'reason': 'playing playlist unreachable'};
     }
 
-    final swapped = hlsCdnSwapEncode(streamUrl, subId);
+    final swapped = hlsCdnSwapEncode(WebUrl(streamUrl), EntityId(subId));
     final vttMaster = swapped?.replaceFirst(RegExp(r'[^/]+$'), 'master.m3u8');
     ErrorReporting.debug(
       '[hutatsu-sub-timing] VTT encode differs from video — probing '

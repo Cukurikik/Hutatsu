@@ -1,18 +1,19 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/download/chapter_download.dart';
 import 'package:hutatsu/core/mode/content_mode.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 ChapterDownload rec({
   ChapterDownloadStatus status = ChapterDownloadStatus.done,
   int pageCount = 0,
   int pagesDone = 0,
 }) => ChapterDownload(
-  id: ChapterDownload.idFor('src', 'https://x/c1'),
-  sourceId: 'src',
-  showId: 'show',
+  id: EntityId(ChapterDownload.idFor(SourceId('src'), ChapterUrl('https://x/c1'))),
+  sourceId: SourceId('src'),
+  showId: ShowId('show'),
   showTitle: 'Show',
-  chapterId: 'c1',
-  chapterUrl: 'https://x/c1',
+  chapterId: ChapterId('c1'),
+  chapterUrl: ChapterUrl('https://x/c1'),
   chapterTitle: 'Chapter 1',
   mode: ContentMode.manga,
   status: status,
@@ -26,12 +27,12 @@ void main() {
       // Some sources hand back fresh chapter ids on a refetch. Keying on those
       // would orphan every download the next time the list reloads.
       expect(
-        ChapterDownload.idFor('src', 'https://x/c1'),
-        ChapterDownload.idFor('src', 'https://x/c1'),
+        ChapterDownload.idFor(SourceId('src'), ChapterUrl('https://x/c1')),
+        ChapterDownload.idFor(SourceId('src'), ChapterUrl('https://x/c1')),
       );
       expect(
-        ChapterDownload.idFor('src', 'https://x/c1'),
-        isNot(ChapterDownload.idFor('other', 'https://x/c1')),
+        ChapterDownload.idFor(SourceId('src'), ChapterUrl('https://x/c1')),
+        isNot(ChapterDownload.idFor(SourceId('other'), ChapterUrl('https://x/c1'))),
       );
     });
 

@@ -4,13 +4,14 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 import '../../core/playback/tv_track_helpers.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Dart-side controller for the native ExoPlayer PlatformView (see
 /// ExoPlayerView.kt). Wraps the per-view method channel + event stream and
 /// exposes playback state as [ValueListenable]s. Engine-only — no source
 /// resolution / resume logic (that lives in TvExoPlayerScreen).
 class TvExoController {
-  TvExoController(int viewId)
+  TvExoController(ViewId viewId)
       : _method = MethodChannel('zangetsu/exoplayer_$viewId'),
         _events = EventChannel('zangetsu/exoplayer_events_$viewId') {
     _sub = _events.receiveBroadcastStream().listen((e) {
@@ -84,7 +85,7 @@ class TvExoController {
         final label = '${item['label'] ?? ''}';
         final h = item['height'];
         out.add(TvTrack(
-          id: '${item['id'] ?? ''}',
+          id: EntityId('${item['id'] ?? ''}'),
           language: '${item['language'] ?? ''}',
           label: label.isEmpty ? null : label,
           selected: item['selected'] == true,
@@ -116,7 +117,7 @@ class TvExoController {
       resumeMs < durationMs;
 
   Future<void> setSource(
-    String url,
+    WebUrl url,
     Map<String, String> headers, {
     List<TvSubtitleConfig> subtitles = const [],
     String? mimeType,
@@ -136,16 +137,16 @@ class TvExoController {
   Future<void> pause() => _method.invokeMethod('pause');
   Future<void> seek(int ms) => _method.invokeMethod('seekTo', {'positionMs': ms});
 
-  Future<void> selectAudioTrack(String id) =>
+  Future<void> selectAudioTrack(EntityId id) =>
       _method.invokeMethod('selectAudioTrack', {'id': id});
-  Future<void> selectTextTrack(String? id) =>
+  Future<void> selectTextTrack(EntityId? id) =>
       _method.invokeMethod('selectTextTrack', {'id': id});
   Future<void> setMaxVideoBitrate(int bandwidth) =>
       _method.invokeMethod('setMaxVideoBitrate', {'bandwidth': bandwidth});
 
   /// Pick a rendition inside the current stream; null hands the ladder back to
   /// ExoPlayer. Never reopens anything, so position and server are untouched.
-  Future<void> selectVideoTrack(String? id) =>
+  Future<void> selectVideoTrack(EntityId? id) =>
       _method.invokeMethod('selectVideoTrack', {'id': id});
   Future<void> applyCaptionStyle(
     TvCaptionStyle s, {

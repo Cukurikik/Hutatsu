@@ -5,6 +5,7 @@ import 'package:hive/hive.dart';
 import 'package:hutatsu/core/mode/content_mode.dart';
 import 'package:hutatsu/features/home/home_catalogue_prefs.dart';
 import 'package:hutatsu/features/shell/root_shell.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// The dock Search tab must search what Home is showing: a selected source
 /// catalogue (e.g. AniKoto) means source search, otherwise metadata search —
@@ -27,7 +28,7 @@ void main() {
     await HomeCataloguePrefs.setSourceSelected(true);
     await HomeCataloguePrefs.setSourceIdFor(
       ContentMode.anime,
-      'cs:anikoto',
+      EntityId('cs:anikoto'),
     );
 
     expect(
@@ -40,7 +41,7 @@ void main() {
     await HomeCataloguePrefs.setSourceSelected(false);
     await HomeCataloguePrefs.setSourceIdFor(
       ContentMode.anime,
-      'cs:anikoto',
+      EntityId('cs:anikoto'),
     );
 
     expect(dockSearchFixedSourceId(ContentMode.anime), isNull);
@@ -54,10 +55,10 @@ void main() {
 
   test('dock search follows the current mode, not the other one', () async {
     await HomeCataloguePrefs.setSourceSelected(true);
-    await HomeCataloguePrefs.setSourceIdFor(ContentMode.anime, 'cs:anikoto');
+    await HomeCataloguePrefs.setSourceIdFor(ContentMode.anime, EntityId('cs:anikoto'));
     await HomeCataloguePrefs.setSourceIdFor(
       ContentMode.manga,
-      'mihon:reader',
+      EntityId('mihon:reader'),
     );
 
     expect(

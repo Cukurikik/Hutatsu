@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/features/player/phone_playback_launch.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 void main() {
   Map<String, dynamic> payload() => {
@@ -11,7 +12,7 @@ void main() {
   test('native saves preserve valid controls for the other engine', () {
     final layout = phoneControlLayoutForSave(
       payload(),
-      sessionId: 7,
+      sessionId: SessionId(7),
       playerOpen: true,
     )!;
     expect(layout.left, ['speed', 'enhance', 'colour', 'more']);
@@ -19,11 +20,11 @@ void main() {
   });
   test('stale and closed sessions cannot overwrite saved controls', () {
     expect(
-      phoneControlLayoutForSave(payload(), sessionId: 8, playerOpen: true),
+      phoneControlLayoutForSave(payload(), sessionId: SessionId(8), playerOpen: true),
       isNull,
     );
     expect(
-      phoneControlLayoutForSave(payload(), sessionId: 7, playerOpen: false),
+      phoneControlLayoutForSave(payload(), sessionId: SessionId(7), playerOpen: false),
       isNull,
     );
   });
@@ -31,7 +32,7 @@ void main() {
     expect(
       phoneControlLayoutForSave(
         payload()..remove('left'),
-        sessionId: 7,
+        sessionId: SessionId(7),
         playerOpen: true,
       ),
       isNull,
@@ -39,7 +40,7 @@ void main() {
     expect(
       phoneControlLayoutForSave(
         payload()..['left'] = [1],
-        sessionId: 7,
+        sessionId: SessionId(7),
         playerOpen: true,
       ),
       isNull,
@@ -48,7 +49,7 @@ void main() {
   test('duplicates and unknown ids are cleaned and More stays available', () {
     final layout = phoneControlLayoutForSave(
       payload()..['left'] = ['info', 'unknown'],
-      sessionId: 7,
+      sessionId: SessionId(7),
       playerOpen: true,
     )!;
     expect(layout.left, ['more']);

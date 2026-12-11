@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/repository/source_actions.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// "Open in browser" shows ONE page — the chapter you're on — on the source's
 /// own site.
@@ -20,18 +21,18 @@ void main() {
 
   test('an absolute chapter link is used as-is', () {
     expect(
-      chapterWebUrl('mihon:1', 'https://asurascans.com/comics/x/chapter-110'),
+      chapterWebUrl(SourceId('mihon:1'), ChapterUrl('https://asurascans.com/comics/x/chapter-110')),
       'https://asurascans.com/comics/x/chapter-110',
     );
     expect(
-      chapterWebUrl('mihon:1', 'http://example.org/c/1'),
+      chapterWebUrl(SourceId('mihon:1'), ChapterUrl('http://example.org/c/1')),
       'http://example.org/c/1',
     );
   });
 
   test('surrounding whitespace does not decide it', () {
     expect(
-      chapterWebUrl('mihon:1', '  https://a.test/c/1  '),
+      chapterWebUrl(SourceId('mihon:1'), ChapterUrl('  https://a.test/c/1  ')),
       'https://a.test/c/1',
     );
   });
@@ -39,27 +40,27 @@ void main() {
   test('a non-web scheme is refused, base URL or not', () {
     // A chapter key comes from a third-party extension; none of these should
     // ever reach a WebView.
-    expect(chapterWebUrl('mihon:1', 'javascript:alert(1)'), isNull);
-    expect(chapterWebUrl('mihon:1', 'file:///etc/passwd'), isNull);
-    expect(chapterWebUrl('mihon:1', 'intent://x#Intent;end'), isNull);
-    expect(canOpenInBrowser('mihon:1', 'javascript:alert(1)'), isFalse);
+    expect(chapterWebUrl(SourceId('mihon:1'), ChapterUrl('javascript:alert(1)')), isNull);
+    expect(chapterWebUrl(SourceId('mihon:1'), ChapterUrl('file:///etc/passwd')), isNull);
+    expect(chapterWebUrl(SourceId('mihon:1'), ChapterUrl('intent://x#Intent;end')), isNull);
+    expect(canOpenInBrowser(SourceId('mihon:1'), ChapterUrl('javascript:alert(1)')), isFalse);
   });
 
   test('empty is not a link', () {
-    expect(chapterWebUrl('mihon:1', ''), isNull);
-    expect(chapterWebUrl('mihon:1', '   '), isNull);
-    expect(canOpenInBrowser('mihon:1', ''), isFalse);
+    expect(chapterWebUrl(SourceId('mihon:1'), ChapterUrl('')), isNull);
+    expect(chapterWebUrl(SourceId('mihon:1'), ChapterUrl('   ')), isNull);
+    expect(canOpenInBrowser(SourceId('mihon:1'), ChapterUrl('')), isFalse);
   });
 
   test('a relative key with no base URL yields nothing to open', () {
     // Better a hidden row than a button that opens a blank page.
-    expect(chapterWebUrl('mihon:1', '/manga/123/chapter/4'), isNull);
-    expect(canOpenInBrowser('mihon:1', '/manga/123/chapter/4'), isFalse);
+    expect(chapterWebUrl(SourceId('mihon:1'), ChapterUrl('/manga/123/chapter/4')), isNull);
+    expect(canOpenInBrowser(SourceId('mihon:1'), ChapterUrl('/manga/123/chapter/4')), isFalse);
   });
 
   test('opening a non-link is a no-op rather than a crash', () async {
-    await openUrlInSourceWebView('');
-    await openUrlInSourceWebView('not-a-url');
+    await openUrlInSourceWebView(WebUrl(''));
+    await openUrlInSourceWebView(WebUrl('not-a-url'));
   });
 
   group('joinChapterUrl — the relative-key join, with a base in hand', () {
@@ -67,40 +68,40 @@ void main() {
 
     test('a leading-slash key is appended to the base', () {
       expect(
-        joinChapterUrl(base, '/series/surviving/chapter-110'),
+        joinChapterUrl(base, ChapterUrl('/series/surviving/chapter-110')),
         'https://asurascans.com/series/surviving/chapter-110',
       );
     });
 
     test('a key with no leading slash still gets one', () {
       expect(
-        joinChapterUrl(base, 'series/x/ch-1'),
+        joinChapterUrl(base, ChapterUrl('series/x/ch-1')),
         'https://asurascans.com/series/x/ch-1',
       );
     });
 
     test('a trailing slash on the base never doubles up', () {
-      expect(joinChapterUrl('https://a.test/', '/c/1'), 'https://a.test/c/1');
-      expect(joinChapterUrl('https://a.test///', '/c/1'), 'https://a.test/c/1');
-      expect(joinChapterUrl('https://a.test/', 'c/1'), 'https://a.test/c/1');
+      expect(joinChapterUrl('https://a.test/', ChapterUrl('/c/1')), 'https://a.test/c/1');
+      expect(joinChapterUrl('https://a.test///', ChapterUrl('/c/1')), 'https://a.test/c/1');
+      expect(joinChapterUrl('https://a.test/', ChapterUrl('c/1')), 'https://a.test/c/1');
     });
 
     test('an absolute key ignores the base entirely', () {
       expect(
-        joinChapterUrl(base, 'https://elsewhere.test/c/9'),
+        joinChapterUrl(base, ChapterUrl('https://elsewhere.test/c/9')),
         'https://elsewhere.test/c/9',
       );
     });
 
     test('a dangerous scheme is still refused even with a base', () {
-      expect(joinChapterUrl(base, 'javascript:alert(1)'), isNull);
-      expect(joinChapterUrl(base, 'file:///etc/passwd'), isNull);
+      expect(joinChapterUrl(base, ChapterUrl('javascript:alert(1)')), isNull);
+      expect(joinChapterUrl(base, ChapterUrl('file:///etc/passwd')), isNull);
     });
 
     test('a blank base leaves nothing to join to', () {
-      expect(joinChapterUrl(null, '/c/1'), isNull);
-      expect(joinChapterUrl('', '/c/1'), isNull);
-      expect(joinChapterUrl('   ', '/c/1'), isNull);
+      expect(joinChapterUrl(null, ChapterUrl('/c/1')), isNull);
+      expect(joinChapterUrl('', ChapterUrl('/c/1')), isNull);
+      expect(joinChapterUrl('   ', ChapterUrl('/c/1')), isNull);
     });
   });
 }
@@ -135,7 +136,7 @@ void resolveFallbackTests() {
   test('a non-Mihon source never asks, and keeps the old join', () async {
     nativeReturns('https://should-not-be-used.test/x');
     expect(
-      await resolveChapterWebUrl('ani:1', 'https://real.test/c/1'),
+      await resolveChapterWebUrl(SourceId('ani:1'), ChapterUrl('https://real.test/c/1')),
       'https://real.test/c/1',
     );
   });
@@ -143,7 +144,7 @@ void resolveFallbackTests() {
   test('the source answer wins for a Mihon source', () async {
     nativeReturns('https://asurascans.com/comics/slug-6f7fe6eb/chapter/12');
     expect(
-      await resolveChapterWebUrl('mihon:1', '/series/slug'),
+      await resolveChapterWebUrl(SourceId('mihon:1'), ChapterUrl('/series/slug')),
       'https://asurascans.com/comics/slug-6f7fe6eb/chapter/12',
     );
   });
@@ -151,7 +152,7 @@ void resolveFallbackTests() {
   test('a source that cannot answer falls back, it does not fail', () async {
     nativeReturns(null);
     expect(
-      await resolveChapterWebUrl('mihon:1', 'https://real.test/c/1'),
+      await resolveChapterWebUrl(SourceId('mihon:1'), ChapterUrl('https://real.test/c/1')),
       'https://real.test/c/1',
     );
   });
@@ -159,7 +160,7 @@ void resolveFallbackTests() {
   test('a native error falls back rather than throwing', () async {
     nativeReturns(null, throwIt: true);
     expect(
-      await resolveChapterWebUrl('mihon:1', 'https://real.test/c/1'),
+      await resolveChapterWebUrl(SourceId('mihon:1'), ChapterUrl('https://real.test/c/1')),
       'https://real.test/c/1',
     );
   });
@@ -171,7 +172,7 @@ void resolveFallbackTests() {
       // never reach a browser just because the source said so.
       nativeReturns('javascript:alert(1)');
       expect(
-        await resolveChapterWebUrl('mihon:1', 'https://real.test/c/1'),
+        await resolveChapterWebUrl(SourceId('mihon:1'), ChapterUrl('https://real.test/c/1')),
         'https://real.test/c/1',
       );
     },
@@ -180,7 +181,7 @@ void resolveFallbackTests() {
   test('an unparseable mihon id falls back', () async {
     nativeReturns('https://should-not-be-used.test/x');
     expect(
-      await resolveChapterWebUrl('mihon:abc', 'https://real.test/c/1'),
+      await resolveChapterWebUrl(SourceId('mihon:abc'), ChapterUrl('https://real.test/c/1')),
       'https://real.test/c/1',
     );
   });

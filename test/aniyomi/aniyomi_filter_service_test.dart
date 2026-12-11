@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/aniyomi/aniyomi_extension_service.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -34,7 +35,7 @@ void main() {
     test('passes sourceId and returns the JSON string from the channel',
         () async {
       final svc = AniyomiExtensionService();
-      final result = await svc.getFilterList(42);
+      final result = await svc.getFilterList(SourceNumericId(42));
 
       expect(result, fakeJson);
       expect(log.length, 1);
@@ -68,7 +69,7 @@ void main() {
 
     test('returns null when native throws PlatformException', () async {
       final svc = AniyomiExtensionService();
-      final result = await svc.getFilterList(42);
+      final result = await svc.getFilterList(SourceNumericId(42));
 
       expect(result, isNull);
     });
@@ -94,7 +95,7 @@ void main() {
     test('returns null when channel is unregistered (MissingPluginException)',
         () async {
       final svc = AniyomiExtensionService();
-      final result = await svc.getFilterList(99);
+      final result = await svc.getFilterList(SourceNumericId(99));
 
       expect(result, isNull);
     });

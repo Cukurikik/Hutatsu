@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
 import 'package:hutatsu/core/models/video_source.dart';
 import 'package:hutatsu/core/playback/title_prefs.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 void main() {
   late Directory dir;
@@ -23,29 +24,29 @@ void main() {
     'the saved episode link wins over a series-wide torrent group',
     () async {
       const direct = VideoSource(
-        url: 'https://pengu.test/episode',
+        url: WebUrl('https://pengu.test/episode'),
         label: 'Pengu',
         bingeGroup: 'direct-group',
       );
       const torrent = VideoSource(
-        url: 'magnet:?xt=urn:btih:hash',
+        url: WebUrl('magnet:?xt=urn:btih:hash'),
         label: 'Torrent',
         bingeGroup: 'torrent-group',
       );
-      await prefs.rememberStremioLink('episode-one', direct);
-      await prefs.rememberStremioBingeGroup('show', 'torrent-group');
+      await prefs.rememberStremioLink(EpisodeUrl('episode-one'), direct);
+      await prefs.rememberStremioBingeGroup(ShowUrl('show'), 'torrent-group');
       expect(
-        prefs.preferredStremioLink('episode-one', [
+        prefs.preferredStremioLink(EpisodeUrl('episode-one'), [
           torrent,
           direct,
-        ], showUrl: 'show'),
+        ], showUrl: ShowUrl('show')),
         same(direct),
       );
       expect(
-        prefs.preferredStremioLink('episode-two', [
+        prefs.preferredStremioLink(EpisodeUrl('episode-two'), [
           torrent,
           direct,
-        ], showUrl: 'show'),
+        ], showUrl: ShowUrl('show')),
         same(torrent),
       );
     },
@@ -53,19 +54,19 @@ void main() {
 
   test('resume remembers the exact link without storing its URL', () async {
     const first = VideoSource(
-      url: 'https://cdn.test/one?token=secret',
+      url: WebUrl('https://cdn.test/one?token=secret'),
       label: '1080p',
     );
     const picked = VideoSource(
-      url: 'https://cdn.test/two?token=secret',
+      url: WebUrl('https://cdn.test/two?token=secret'),
       label: '1080p',
     );
-    await prefs.rememberStremioLink('episode-one', picked);
+    await prefs.rememberStremioLink(EpisodeUrl('episode-one'), picked);
     expect(
-      prefs.preferredStremioLink('episode-one', [first, picked]),
+      prefs.preferredStremioLink(EpisodeUrl('episode-one'), [first, picked]),
       same(picked),
     );
-    expect(prefs.preferredStremioLink('episode-two', [first, picked]), isNull);
+    expect(prefs.preferredStremioLink(EpisodeUrl('episode-two'), [first, picked]), isNull);
     expect(
       Hive.box<Map>(TitlePrefsStore.boxName).values.toString(),
       isNot(contains('token=secret')),
@@ -73,7 +74,7 @@ void main() {
     await Hive.box<Map>(TitlePrefsStore.boxName).close();
     await TitlePrefsStore.init();
     expect(
-      prefs.preferredStremioLink('episode-one', [first, picked]),
+      prefs.preferredStremioLink(EpisodeUrl('episode-one'), [first, picked]),
       same(picked),
     );
   });
@@ -82,17 +83,17 @@ void main() {
     'a refreshed URL matches its label; removed choices fall back normally',
     () async {
       await prefs.rememberStremioLink(
-        'episode-one',
-        const VideoSource(url: 'https://old.test/file', label: 'Chosen'),
+        EpisodeUrl('episode-one'),
+        const VideoSource(url: WebUrl('https://old.test/file'), label: 'Chosen'),
       );
-      const other = VideoSource(url: 'https://other.test/file', label: 'Other');
-      const fresh = VideoSource(url: 'https://new.test/file', label: 'Chosen');
+      const other = VideoSource(url: WebUrl('https://other.test/file'), label: 'Other');
+      const fresh = VideoSource(url: WebUrl('https://new.test/file'), label: 'Chosen');
       expect(
-        prefs.preferredStremioLink('episode-one', [other, fresh]),
+        prefs.preferredStremioLink(EpisodeUrl('episode-one'), [other, fresh]),
         same(fresh),
       );
-      expect(prefs.preferredStremioLink('episode-one', [other]), isNull);
-      expect(prefs.preferredStremioLink('another-title', [fresh]), isNull);
+      expect(prefs.preferredStremioLink(EpisodeUrl('episode-one'), [other]), isNull);
+      expect(prefs.preferredStremioLink(EpisodeUrl('another-title'), [fresh]), isNull);
     },
   );
 }

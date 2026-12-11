@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/schedule/airing_service.dart';
 import 'package:hutatsu/core/schedule/schedule_models.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 void main() {
   test('weekWindowUtc spans local-midnight-today .. +7 days', () {
@@ -83,7 +84,7 @@ void main() {
 
   test('groupByLocalDay buckets by local calendar day, time-sorted', () {
     AiringEntry e(int atSec) => AiringEntry(
-          malId: 1, title: 't', coverUrl: null, episode: 1,
+          malId: MalId(1), title: 't', coverUrl: null, episode: 1,
           airsAtLocal: DateTime.fromMillisecondsSinceEpoch(atSec * 1000).toLocal(),
           format: 'TV');
     final day1a = e(1783000000);
@@ -98,9 +99,9 @@ void main() {
 
   test('filterByMalIds keeps only matching malIds', () {
     AiringEntry e(int? mal) => AiringEntry(
-        malId: mal, title: 't', coverUrl: null, episode: 1,
+        malId: MalId.fromNullable(mal), title: 't', coverUrl: null, episode: 1,
         airsAtLocal: DateTime(2026), format: 'TV');
-    final out = filterByMalIds([e(1), e(2), e(null), e(3)], {1, 3});
+    final out = filterByMalIds([e(1), e(2), e(null), e(3)], {MalId(1), MalId(3)});
     expect(out.map((x) => x.malId).toList(), [1, 3]);
   });
 
@@ -112,7 +113,7 @@ void main() {
   group('FollowedShows', () {
     AiringEntry entry({int? mal, String title = 'BLACK TORCH', String? alt}) =>
         AiringEntry(
-          malId: mal,
+          malId: MalId.fromNullable(mal),
           title: title,
           altTitle: alt,
           coverUrl: null,
@@ -129,7 +130,7 @@ void main() {
     });
 
     test('still matches on malId', () {
-      const followed = FollowedShows(malIds: {61169});
+      const followed = FollowedShows(malIds: {MalId(61169)});
       expect(followed.matches(entry(mal: 61169, title: 'renamed')), isTrue);
     });
 
@@ -147,7 +148,7 @@ void main() {
     });
 
     test('does not match an unrelated show', () {
-      const followed = FollowedShows(malIds: {1}, titles: {'blacktorch'});
+      const followed = FollowedShows(malIds: {MalId(1)}, titles: {'blacktorch'});
       expect(followed.matches(entry(mal: 999, title: 'Frieren')), isFalse);
     });
 

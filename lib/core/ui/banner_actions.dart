@@ -9,6 +9,7 @@ import '../stremio/stremio_ref.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_text.dart';
 import 'featured_hero.dart' show HeroMeta;
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// The pieces the alternative banner draws over its artwork: the title logo,
 /// the metadata line and the round controls.
@@ -49,7 +50,7 @@ class BannerTitleLogo extends StatefulWidget {
 }
 
 class _BannerTitleLogoState extends State<BannerTitleLogo> {
-  String? _url;
+  WebUrl? _url;
 
   @override
   void initState() {
@@ -68,7 +69,7 @@ class _BannerTitleLogoState extends State<BannerTitleLogo> {
     }
   }
 
-  Future<void> _load({String? failedUrl}) async {
+  Future<void> _load({WebUrl? failedUrl}) async {
     if (!sl.isRegistered<TitleLogoService>()) return;
     if (failedUrl != null && failedUrl != _url) return;
     final item = widget.item;
@@ -83,7 +84,7 @@ class _BannerTitleLogoState extends State<BannerTitleLogo> {
           widget.item.titleLogo != item.titleLogo) {
         return;
       }
-      if (url != null || failedUrl != null) setState(() => _url = url);
+      if (url != null || failedUrl != null) setState(() => _url = WebUrl.fromNullable(url));
     } catch (_) {
       /* stays text */
     }

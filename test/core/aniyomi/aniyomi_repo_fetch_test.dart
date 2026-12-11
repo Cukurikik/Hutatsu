@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 import 'package:hutatsu/core/aniyomi/aniyomi_repo.dart';
 import 'package:hutatsu/core/mihon/mihon_repo.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// A NON-github base, so each index file costs exactly one request and the
 /// recorded order is the fetcher's own walk rather than a mirror sweep. The
@@ -37,7 +38,7 @@ void main() {
       });
       registerDio(adapter);
 
-      final entries = await AniyomiRepo.fetchIndex(_base);
+      final entries = await AniyomiRepo.fetchIndex(RepoUrl(_base));
 
       expect(entries.map((e) => e.name), ['FromPb']);
       expect(entries.single.pkg, 'p.pb');
@@ -51,7 +52,7 @@ void main() {
       });
       registerDio(adapter);
 
-      final entries = await AniyomiRepo.fetchIndex(_base);
+      final entries = await AniyomiRepo.fetchIndex(RepoUrl(_base));
 
       expect(entries.single.name, 'FromJson');
       expect(adapter.requested.first, '$_base/index.pb');
@@ -74,7 +75,7 @@ void main() {
       });
       registerDio(adapter);
 
-      final entries = await AniyomiRepo.fetchIndex(_base);
+      final entries = await AniyomiRepo.fetchIndex(RepoUrl(_base));
 
       expect(entries.single.name, 'FromJson');
       // The broken pb is not retried against a mirror either — it carries the
@@ -94,7 +95,7 @@ void main() {
       });
       registerDio(adapter);
 
-      expect((await AniyomiRepo.fetchIndex(_base)).single.name, 'FromJson');
+      expect((await AniyomiRepo.fetchIndex(RepoUrl(_base))).single.name, 'FromJson');
     });
 
     test('falls back to index.min.json when pb and json are both absent',
@@ -104,7 +105,7 @@ void main() {
       });
       registerDio(adapter);
 
-      final entries = await AniyomiRepo.fetchIndex(_base);
+      final entries = await AniyomiRepo.fetchIndex(RepoUrl(_base));
 
       expect(entries.single.name, 'Legacy');
       expect(adapter.requested, [
@@ -123,7 +124,7 @@ void main() {
       });
       registerDio(adapter);
 
-      final entries = await AniyomiRepo.fetchIndex(_base);
+      final entries = await AniyomiRepo.fetchIndex(RepoUrl(_base));
 
       expect(entries, hasLength(1));
       expect(entries.single.pkg, 'p.min');
@@ -140,7 +141,7 @@ void main() {
       registerDio(adapter);
 
       await expectLater(
-        AniyomiRepo.fetchIndex(_base),
+        AniyomiRepo.fetchIndex(RepoUrl(_base)),
         throwsA(
           isA<MihonRepoException>().having(
             (e) => e.toString(),
@@ -160,7 +161,7 @@ void main() {
       registerDio(adapter);
 
       await expectLater(
-        AniyomiRepo.fetchIndex(_base),
+        AniyomiRepo.fetchIndex(RepoUrl(_base)),
         throwsA(isA<MihonRepoException>()),
       );
       expect(adapter.requested, hasLength(3));
@@ -174,7 +175,7 @@ void main() {
       });
       registerDio(adapter);
 
-      final entries = await AniyomiRepo.fetchIndex(_base);
+      final entries = await AniyomiRepo.fetchIndex(RepoUrl(_base));
 
       expect(entries.single.name, 'Legacy');
     });
@@ -190,7 +191,7 @@ void main() {
       });
       registerDio(adapter);
 
-      final entries = await AniyomiRepo.fetchIndex(gh);
+      final entries = await AniyomiRepo.fetchIndex(RepoUrl(gh));
 
       expect(entries.single.name, 'ViaMirror');
       expect(adapter.requested, [
@@ -205,7 +206,7 @@ void main() {
       });
       registerDio(adapter);
 
-      final entries = await AniyomiRepo.fetchIndex('$_base/index.min.json');
+      final entries = await AniyomiRepo.fetchIndex(RepoUrl('$_base/index.min.json'));
 
       expect(entries.single.name, 'FromJson');
       expect(

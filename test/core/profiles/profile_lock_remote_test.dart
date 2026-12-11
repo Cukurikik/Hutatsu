@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestClient;
 import 'package:hutatsu/core/profiles/profile_lock_remote.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 void main() {
   late HttpServer server;
@@ -46,9 +47,9 @@ void main() {
   test(
     'PIN stays in the POST body and each request uses the current JWT',
     () async {
-      await remote.request('unlock', profileId: 'private', pin: '1234');
+      await remote.request('unlock', profileId: ProfileId('private'), pin: '1234');
       token = 'refreshed';
-      await remote.request('status', profileId: 'private');
+      await remote.request('status', profileId: ProfileId('private'));
       expect(tokens, ['Bearer first', 'Bearer refreshed']);
       expect(bodies.first['p_pin'], '1234');
       expect(bodies.first.containsKey('user_key'), isFalse);

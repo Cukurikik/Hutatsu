@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Small app-private journal that lets the HLS service restore jobs after its
 /// isolate or the app process is restarted.
@@ -15,7 +16,7 @@ class HlsDownloadJournal {
     }
 
     await directory.create(recursive: true);
-    final file = File('${directory.path}/${_fileName(id)}.json');
+    final file = File('${directory.path}/${_fileName(EntityId(id))}.json');
     final temporary = File('${file.path}.tmp');
     await temporary.writeAsString(
       jsonEncode({
@@ -57,7 +58,7 @@ class HlsDownloadJournal {
     return [for (final entry in entries) entry.job];
   }
 
-  Future<void> remove(String id) async {
+  Future<void> remove(EntityId id) async {
     final file = File('${directory.path}/${_fileName(id)}.json');
     final temporary = File('${file.path}.tmp');
     for (final candidate in [file, temporary]) {
@@ -67,5 +68,5 @@ class HlsDownloadJournal {
     }
   }
 
-  static String _fileName(String id) => base64Url.encode(utf8.encode(id));
+  static String _fileName(EntityId id) => base64Url.encode(utf8.encode(id));
 }

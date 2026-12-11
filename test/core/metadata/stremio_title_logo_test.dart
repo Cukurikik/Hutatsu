@@ -7,6 +7,7 @@ import 'package:hive/hive.dart';
 import 'package:hutatsu/core/metadata/title_logo_service.dart';
 import 'package:hutatsu/core/models/media_item.dart';
 import 'package:hutatsu/core/models/provider_info.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 const _addonLogo = 'https://art.example/title.png';
 const _tmdbLogo = 'https://image.tmdb.org/t/p/w500/title.png';
@@ -36,14 +37,14 @@ class _Adapter implements HttpClientAdapter {
   void close({bool force = false}) {}
 }
 
-MediaItem _item({String sourceId = 'stremio', String? logo}) => MediaItem(
-  id: 'movie:tt123',
+MediaItem _item({SourceId sourceId = const SourceId('stremio'), ImageUrl? logo}) => MediaItem(
+  id: EntityId('movie:tt123'),
   title: 'Example',
-  url: 'stremio://ref?v=1&i=addon&t=movie&m=tt123',
+  url: WebUrl('stremio://ref?v=1&i=addon&t=movie&m=tt123'),
   type: ProviderType.movie,
-  sourceId: sourceId,
-  tmdbId: 123,
-  titleLogo: logo,
+  sourceId: SourceId(sourceId),
+  tmdbId: TmdbId(123),
+  titleLogo: ImageUrl.fromNullable(logo),
 );
 
 void main() {
@@ -65,7 +66,7 @@ void main() {
   });
 
   test('concurrent banner logo lookups share one TMDB request', () async {
-    final item = _item(sourceId: 'tmdb');
+    final item = _item(sourceId: SourceId('tmdb'));
     final urls = await Future.wait(
       List.generate(3, (_) => service.logoFor(item)),
     );
@@ -74,7 +75,7 @@ void main() {
   });
 
   test('addon logo avoids TMDB and survives a new service instance', () async {
-    expect(await service.logoFor(_item(logo: _addonLogo)), _addonLogo);
+    expect(await service.logoFor(_item(logo: ImageUrl(_addonLogo))), _addonLogo);
     final restarted = TitleLogoService(Dio()..httpClientAdapter = adapter);
     expect(await restarted.logoFor(_item()), _addonLogo);
     expect(adapter.requests, isEmpty);
@@ -83,10 +84,10 @@ void main() {
   test('playback can reuse artwork without requesting metadata', () async {
     final item = _item();
     expect(service.cachedLogoFor(item), isNull);
-    expect(service.cachedLogoFor(_item(logo: _addonLogo)), _addonLogo);
-    await service.logoFor(_item(logo: _addonLogo));
+    expect(service.cachedLogoFor(_item(logo: ImageUrl(_addonLogo))), _addonLogo);
+    await service.logoFor(_item(logo: ImageUrl(_addonLogo)));
     final resumeItem = MediaItem(
-      id: item.url,
+      id: EntityId(item.url),
       title: item.title,
       url: item.url,
       type: item.type,
@@ -99,13 +100,13 @@ void main() {
   test(
     'resume URL can recover the cached movie logo without a TMDB id',
     () async {
-      await service.logoFor(_item(sourceId: 'zm'));
+      await service.logoFor(_item(sourceId: SourceId('zm')));
       const resume = MediaItem(
-        id: 'tmdb:123',
+        id: EntityId('tmdb:123'),
         title: 'Example',
-        url: 'zm://movie/tmdb:123',
+        url: WebUrl('zm://movie/tmdb:123'),
         type: ProviderType.movie,
-        sourceId: 'zm',
+        sourceId: SourceId('zm'),
       );
       expect(service.cachedLogoFor(resume), _tmdbLogo);
       expect(adapter.requests, hasLength(1));
@@ -168,25 +169,25 @@ void main() {
 
   test('an available addon logo does not require the disk cache', () async {
     await Hive.close();
-    expect(await service.logoFor(_item(logo: _addonLogo)), _addonLogo);
+    expect(await service.logoFor(_item(logo: ImageUrl(_addonLogo))), _addonLogo);
     expect(adapter.requests, isEmpty);
   });
 
   test('a cached missing TMDB logo never hides new addon artwork', () async {
     adapter.hasLogo = false;
     expect(await service.logoFor(_item()), isNull);
-    expect(await service.logoFor(_item(logo: _addonLogo)), _addonLogo);
+    expect(await service.logoFor(_item(logo: ImageUrl(_addonLogo))), _addonLogo);
     expect(adapter.requests, hasLength(1));
   });
 
   test(
     'broken addon logo falls back once and is not retried this session',
     () async {
-      final item = _item(logo: _addonLogo);
+      final item = _item(logo: ImageUrl(_addonLogo));
       expect(await service.logoFor(item), _addonLogo);
-      expect(await service.fallbackFor(item, _addonLogo), _tmdbLogo);
+      expect(await service.fallbackFor(item, WebUrl(_addonLogo)), _tmdbLogo);
       expect(await service.logoFor(item), _tmdbLogo);
-      expect(await service.fallbackFor(item, _tmdbLogo), isNull);
+      expect(await service.fallbackFor(item, WebUrl(_tmdbLogo)), isNull);
       expect(adapter.requests, hasLength(1));
     },
   );
@@ -211,26 +212,26 @@ void main() {
 
   test('invalid addon image schemes use the normal fallback', () async {
     expect(
-      await service.logoFor(_item(logo: 'file:///private/logo.png')),
+      await service.logoFor(_item(logo: ImageUrl('file:///private/logo.png'))),
       _tmdbLogo,
     );
-    expect(await service.logoFor(_item(logo: '  ')), _tmdbLogo);
+    expect(await service.logoFor(_item(logo: ImageUrl('  '))), _tmdbLogo);
     expect(adapter.requests, hasLength(1));
   });
 
   test(
     'other providers ignore addon logos and retain their TMDB path',
     () async {
-      await service.logoFor(_item(logo: _addonLogo));
-      final other = _item(sourceId: 'cs:example', logo: _addonLogo);
+      await service.logoFor(_item(logo: ImageUrl(_addonLogo)));
+      final other = _item(sourceId: SourceId('cs:example'), logo: ImageUrl(_addonLogo));
       expect(await service.logoFor(other), _tmdbLogo);
-      expect(await service.fallbackFor(other, _tmdbLogo), isNull);
+      expect(await service.fallbackFor(other, WebUrl(_tmdbLogo)), isNull);
       expect(adapter.requests, hasLength(1));
     },
   );
 
   test('runtime logos survive copies without changing saved JSON', () {
-    final item = _item(logo: _addonLogo);
+    final item = _item(logo: ImageUrl(_addonLogo));
     expect(item.copyWith().titleLogo, _addonLogo);
     expect(item.toJson().containsKey('titleLogo'), isFalse);
   });

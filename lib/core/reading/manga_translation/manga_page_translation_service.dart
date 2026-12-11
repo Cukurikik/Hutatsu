@@ -3,6 +3,7 @@ import 'dart:collection';
 import 'manga_page_translation_models.dart';
 import 'manga_online_translation_service.dart';
 import 'manga_translation_platform.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Translates OCR text for one page when explicitly requested by the reader.
 class MangaPageTranslationService {
@@ -97,7 +98,7 @@ class MangaPageTranslationService {
   /// Returns null if [invalidatePendingRequests] is called before this request
   /// completes.
   Future<MangaPageTranslationResult?> translatePage({
-    required String pageUrl,
+    required PageUrl pageUrl,
     required String filePath,
     required String sourceLanguage,
     required String targetLanguage,

@@ -14,6 +14,7 @@ import 'package:hutatsu/core/notify/subscription_checker.dart';
 import 'package:hutatsu/core/notify/subscription_store.dart';
 import 'package:hutatsu/core/repository/catalogue_repository.dart';
 import 'package:hutatsu/core/zmode/zmode_ids.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Stands in for the router: records what it was asked, and refuses ids the
 /// source registry would also refuse.
@@ -24,9 +25,9 @@ class _Router implements CatalogueRepository {
 
   @override
   Future<List<Episode>> episodes(
-    String url, {
+    WebUrl url, {
     String category = 'sub',
-    String? sourceId,
+    SourceId? sourceId,
   }) async {
     asked.add('$sourceId|$url');
     final n = counts['$sourceId|$url'];
@@ -34,20 +35,20 @@ class _Router implements CatalogueRepository {
     if (n == null) throw StateError('Provider not loaded: $sourceId');
     return [
       for (var i = 0; i < n; i++)
-        Episode(id: '$i', number: i + 1, title: 'Ep $i', url: '$url/ep/$i'),
+        Episode(id: EntityId('$i'), number: i + 1, title: 'Ep $i', url: WebUrl('$url/ep/$i')),
     ];
   }
 
   @override
-  Future<List<HomeSection>> home({String category = 'sub', String? sourceId}) async => const [];
+  Future<List<HomeSection>> home({String category = 'sub', SourceId? sourceId}) async => const [];
 
   @override
   noSuchMethod(Invocation i) => super.noSuchMethod(i);
 }
 
-Subscription _sub(String sourceId, String url, {int lastCount = 1}) => Subscription(
-  sourceId: sourceId,
-  url: url,
+Subscription _sub(SourceId sourceId, WebUrl url, {int lastCount = 1}) => Subscription(
+  sourceId: SourceId(sourceId),
+  url: WebUrl(url),
   title: 'A Show',
   lastCount: lastCount,
   mode: ContentMode.anime,
@@ -71,7 +72,7 @@ void main() {
 
   test('a Z Mode subscription is actually checked', () async {
     const url = 'zm://anime/mal:1735';
-    await store.add(_sub(ZmodeIds.sourceId, url));
+    await store.add(_sub(ZmodeIds.sourceId, WebUrl(url)));
     final repo = _Router({'${ZmodeIds.sourceId}|$url': 3});
 
     await SubscriptionChecker(repo, store).checkAll();
@@ -84,7 +85,7 @@ void main() {
 
   test('a source subscription still works exactly as before', () async {
     const url = 'https://example.test/show/1';
-    await store.add(_sub('ani:1', url));
+    await store.add(_sub(SourceId('ani:1'), WebUrl(url)));
     final repo = _Router({'ani:1|$url': 5});
 
     await SubscriptionChecker(repo, store).checkAll();
@@ -94,7 +95,7 @@ void main() {
 
   test('CloudStream is still left to the native worker', () async {
     const url = 'https://example.test/cs/1';
-    await store.add(_sub('cs:Some', url));
+    await store.add(_sub(SourceId('cs:Some'), WebUrl(url)));
     final repo = _Router({'cs:Some|$url': 9});
 
     await SubscriptionChecker(repo, store).checkAll();
@@ -104,8 +105,8 @@ void main() {
   });
 
   test('one dead source does not stop the rest of the sweep', () async {
-    await store.add(_sub('ani:dead', 'https://dead.test/1'));
-    await store.add(_sub('ani:ok', 'https://ok.test/1'));
+    await store.add(_sub(SourceId('ani:dead'), WebUrl('https://dead.test/1')));
+    await store.add(_sub(SourceId('ani:ok'), WebUrl('https://ok.test/1')));
     final repo = _Router({'ani:ok|https://ok.test/1': 4});
 
     await SubscriptionChecker(repo, store).checkAll();
@@ -116,7 +117,7 @@ void main() {
 
   test('a count that has not grown records nothing', () async {
     const url = 'zm://manga/mal:11';
-    await store.add(_sub(ZmodeIds.sourceId, url, lastCount: 7));
+    await store.add(_sub(ZmodeIds.sourceId, WebUrl(url), lastCount: 7));
     final repo = _Router({'${ZmodeIds.sourceId}|$url': 7});
 
     await SubscriptionChecker(repo, store).checkAll();

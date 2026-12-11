@@ -3,13 +3,14 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/models/video_source.dart';
 import 'package:hutatsu/core/playback/link_warmup.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 void main() {
   group('targetFor', () {
     test('a plain web link keeps its headers', () {
       final t = LinkWarmup.targetFor(
         const VideoSource(
-          url: 'https://cdn.example/ep2.m3u8',
+          url: WebUrl('https://cdn.example/ep2.m3u8'),
           headers: {'Referer': 'https://site.example'},
         ),
       );
@@ -22,7 +23,7 @@ void main() {
       expect(
         LinkWarmup.targetFor(
           const VideoSource(
-            url: 'http://127.0.0.1:9000/t',
+            url: WebUrl('http://127.0.0.1:9000/t'),
             container: SourceContainer.torrent,
           ),
         ),
@@ -31,7 +32,7 @@ void main() {
       expect(
         LinkWarmup.targetFor(
           const VideoSource(
-            url: 'https://cdn.example/a.mpd',
+            url: WebUrl('https://cdn.example/a.mpd'),
             drmKid: 'k',
             drmKey: 'v',
           ),
@@ -44,7 +45,7 @@ void main() {
         'magnet:?xt=1',
         'nope',
       ]) {
-        expect(LinkWarmup.targetFor(VideoSource(url: u)), isNull, reason: u);
+        expect(LinkWarmup.targetFor(VideoSource(url: WebUrl(u))), isNull, reason: u);
       }
     });
   });
@@ -79,7 +80,7 @@ void main() {
     String url(String path) => 'http://127.0.0.1:${server.port}$path';
 
     test('a file gets one small range request with the link headers', () async {
-      final ok = await LinkWarmup.warm(url('/video.mp4'), {
+      final ok = await LinkWarmup.warm(WebUrl(url('/video.mp4')), {
         'Referer': 'https://site.example',
       });
       expect(ok, isTrue);
@@ -88,27 +89,27 @@ void main() {
     });
 
     test('a playlist is fetched whole-ish, without a range', () async {
-      await LinkWarmup.warm(url('/master.m3u8'), const {});
+      await LinkWarmup.warm(WebUrl(url('/master.m3u8')), const {});
       expect(requests.single.path, '/master.m3u8');
       expect(requests.single.headers.containsKey('range'), isFalse);
     });
 
     test('follows a redirect to the real file', () async {
-      expect(await LinkWarmup.warm(url('/redirect'), const {}), isTrue);
+      expect(await LinkWarmup.warm(WebUrl(url('/redirect')), const {}), isTrue);
       expect(requests.map((r) => r.path), ['/redirect', '/video.mp4']);
     });
 
     test(
       'an error answer, a dead server and a slow server never throw',
       () async {
-        expect(await LinkWarmup.warm(url('/missing'), const {}), isFalse);
+        expect(await LinkWarmup.warm(WebUrl(url('/missing')), const {}), isFalse);
         expect(
-          await LinkWarmup.warm('http://127.0.0.1:1/none', const {}),
+          await LinkWarmup.warm(WebUrl('http://127.0.0.1:1/none'), const {}),
           isFalse,
         );
         expect(
           await LinkWarmup.warm(
-            url('/slow'),
+            WebUrl(url('/slow')),
             const {},
             timeout: const Duration(milliseconds: 200),
           ),

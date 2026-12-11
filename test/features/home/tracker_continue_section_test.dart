@@ -9,6 +9,7 @@ import 'package:hutatsu/core/tracker/tracker.dart';
 import 'package:hutatsu/core/ui/continue_card.dart';
 import 'package:hutatsu/core/ui/poster_card.dart';
 import 'package:hutatsu/features/home/tracker_continue_section.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 // The tracker-driven home rows render what the cubit sliced — titles, progress
 // badges, reading relabels, taps — without fetching anything of their own.
@@ -16,7 +17,7 @@ import 'package:hutatsu/features/home/tracker_continue_section.dart';
 // AppMode ContentRow's RevealItem reads.
 
 MediaItem _stub(String title, {ProviderType type = ProviderType.anime}) =>
-    MediaItem(id: title, title: title, url: '', type: type, sourceId: '');
+    MediaItem(id: EntityId(title), title: title, url: WebUrl(''), type: type, sourceId: SourceId(''));
 
 TrackerListItem _entry(
   String title, {

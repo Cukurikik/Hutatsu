@@ -12,11 +12,12 @@ import 'package:hutatsu/features/auth/auth_connection_screen.dart';
 import 'package:hutatsu/core/platform/apple_tv.dart';
 import 'package:hutatsu/core/profiles/viewer_profile.dart';
 import 'package:hutatsu/features/auth/auth_cubit.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 final authConnectionPhase = ValueNotifier(AuthConnectionPhase.idle);
 bool authConnectionVerified = false;
 bool hadStoredAuthSession = false;
-String? expectedAuthUserId;
+UserId? expectedAuthUserId;
 
 Future<AuthRouteDecision> selectLaunchAuthRoute() async {
   // Explicit build overrides are for staging and remain authoritative.

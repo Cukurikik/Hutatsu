@@ -28,6 +28,7 @@ import 'sources_ui.dart';
 import '../../core/models/source_pref.dart';
 import '../../l10n/l10n.dart';
 import 'package:hutatsu/core/routing/app_routes.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 part 'mangayomi_sources_screen_tv.dart';
 
@@ -382,7 +383,7 @@ class _MangayomiSourcesScreenState extends State<MangayomiSourcesScreen>
   Future<void> _openSettings(MangayomiSource source) async {
     List<SourcePref> prefs;
     try {
-      prefs = await _manager.sourcePreferences(source.key);
+      prefs = await _manager.sourcePreferences(SourceId(source.key));
     } catch (_) {
       if (mounted) _error('Could not load source settings');
       return;
@@ -426,7 +427,7 @@ class _MangayomiSourcesScreenState extends State<MangayomiSourcesScreen>
                 title: source.name,
                 prefs: prefs,
                 write: (key, value) =>
-                    _manager.setSourcePreference(source.key, key, value),
+                    _manager.setSourcePreference(SourceId(source.key), key, value),
               )));
   }
 
@@ -460,7 +461,7 @@ class _MangayomiSourcesScreenState extends State<MangayomiSourcesScreen>
             ),
           );
     if (remove != true) return;
-    await _install(key, () => _manager.uninstall(key));
+    await _install(key, () => _manager.uninstall(SourceId(key)));
   }
 
   void _error(String message) => ScaffoldMessenger.of(
@@ -574,7 +575,7 @@ class _MangayomiSourcesScreenState extends State<MangayomiSourcesScreen>
           for (final source in _manager.updates)
             if (!_isTv || source.contentType == MangayomiContentType.video)
               SourceUpdateItem(
-                id: source.key,
+                id: EntityId(source.key),
                 name: source.name,
                 detail: 'v${installedVersion[source.key]} → v${source.version}',
                 apply: () => _manager.install(source),
@@ -1034,7 +1035,7 @@ class _MangayomiSourcesScreenState extends State<MangayomiSourcesScreen>
   }
 
   Widget _catalogueAction(MangayomiSource source) {
-    final installed = _manager.get(source.key)?.source;
+    final installed = _manager.get(SourceId(source.key))?.source;
     if (installed != null &&
         !mangayomiVersionIsNewer(source.version, installed.version)) {
       return OutlinedButton(

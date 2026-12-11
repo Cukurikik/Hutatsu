@@ -12,6 +12,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/aniyomi/aniyomi_image_provider.dart';
 import 'package:hutatsu/core/mihon/mihon_image_provider.dart';
 import 'package:hutatsu/core/ui/native_page_provider.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 void main() {
   const url = 'https://example.test/chapter/1.jpg';
@@ -20,36 +21,36 @@ void main() {
     test('an ordinary page is not diverted', () {
       // The common case by far. Returning null is what keeps every working
       // source on the cached path.
-      expect(nativePageProvider(url, null), isNull);
-      expect(nativePageProvider(url, const {}), isNull);
+      expect(nativePageProvider(WebUrl(url), null), isNull);
+      expect(nativePageProvider(WebUrl(url), const {}), isNull);
       expect(
-        nativePageProvider(url, const {'Referer': 'https://example.test/'}),
+        nativePageProvider(WebUrl(url), const {'Referer': 'https://example.test/'}),
         isNull,
       );
     });
 
     test('a marked Mihon page goes to that source native fetch', () {
-      final p = nativePageProvider(url, const {'x-mihon-src': '42'});
+      final p = nativePageProvider(WebUrl(url), const {'x-mihon-src': '42'});
       expect(p, isA<MihonImage>());
     });
 
     test('a marked Aniyomi page does too', () {
-      final p = nativePageProvider(url, const {'x-ani-src': '7'});
+      final p = nativePageProvider(WebUrl(url), const {'x-ani-src': '7'});
       expect(p, isA<AniyomiImage>());
     });
 
     test('the marker carries the source id through, not just a flag', () {
       // The native side needs the id to pick the right source's client; a
       // truthy-but-wrong id would fetch through someone else's interceptors.
-      final p = nativePageProvider(url, const {'x-mihon-src': '42'});
+      final p = nativePageProvider(WebUrl(url), const {'x-mihon-src': '42'});
       expect((p! as MihonImage).sourceId, 42);
     });
 
     test('a marker that is not a number is ignored rather than crashing', () {
       // Headers arrive over a platform channel; a malformed one must degrade to
       // the normal path, not take the reader down mid-chapter.
-      expect(nativePageProvider(url, const {'x-mihon-src': 'abc'}), isNull);
-      expect(nativePageProvider(url, const {'x-ani-src': ''}), isNull);
+      expect(nativePageProvider(WebUrl(url), const {'x-mihon-src': 'abc'}), isNull);
+      expect(nativePageProvider(WebUrl(url), const {'x-ani-src': ''}), isNull);
     });
   });
 }

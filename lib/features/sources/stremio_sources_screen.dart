@@ -11,6 +11,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/tv/tv_alert_dialog.dart';
 import '../../core/tv/tv_text_field.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 part 'stremio_sources_screen_tv.dart';
 
@@ -78,7 +79,7 @@ class _StremioSourcesScreenState extends State<StremioSourcesScreen> {
   Future<void> _add() async {
     if (_url.text.trim().isEmpty) return;
     await _run(() async {
-      await _manager.install(_url.text);
+      await _manager.install(WebUrl(_url.text));
       if (mounted) _url.clear();
     }, 'Addon installed');
     if (_isTv && mounted) {
@@ -118,7 +119,7 @@ class _StremioSourcesScreenState extends State<StremioSourcesScreen> {
     );
     controller.dispose();
     if (!mounted || url == null || url.trim().isEmpty) return;
-    await _run(() => _manager.configure(installation.id, url), 'Addon updated');
+    await _run(() => _manager.configure(installation.id, WebUrl(url)), 'Addon updated');
   }
 
   Future<void> _remove(StremioInstallation installation) async {
@@ -381,7 +382,7 @@ class _StremioSourcesScreenState extends State<StremioSourcesScreen> {
                                 borderRadius: BorderRadius.circular(18),
                               ),
                               child: StremioAddonIcon(
-                                url: installation.logo,
+                                url: WebUrl.fromNullable(installation.logo),
                                 size: 44,
                               ),
                             ),
@@ -516,7 +517,7 @@ class _StremioSourcesScreenState extends State<StremioSourcesScreen> {
                                     ),
                                     value: installation.isCatalogVisible(
                                       catalog.type,
-                                      catalog.id,
+                                      CatalogId(catalog.id),
                                     ),
                                     onChanged: _busy
                                         ? null
@@ -524,7 +525,7 @@ class _StremioSourcesScreenState extends State<StremioSourcesScreen> {
                                             () => _manager.setCatalogVisible(
                                               installation.id,
                                               catalog.type,
-                                              catalog.id,
+                                              CatalogId(catalog.id),
                                               visible,
                                             ),
                                             visible

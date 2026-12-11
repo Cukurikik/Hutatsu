@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/torrent/torrent_service.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -25,7 +26,7 @@ void main() {
   });
 
   test('startStream returns id + localUrl', () async {
-    final r = await TorrentService().startStream('magnet:x');
+    final r = await TorrentService().startStream(ResourceUri('magnet:x'));
     expect(r.id, 'abc');
     expect(r.localUrl, 'http://127.0.0.1:9/stream');
     expect(calls.single.method, 'startStream');
@@ -36,7 +37,7 @@ void main() {
   });
 
   test('stop invokes stopStream with the id', () async {
-    await TorrentService().stop('abc');
+    await TorrentService().stop(EntityId('abc'));
     expect(calls.single.method, 'stopStream');
     expect(calls.single.arguments, {'id': 'abc'});
   });
@@ -58,12 +59,12 @@ void main() {
             return null;
           });
       final service = TorrentService();
-      final old = service.startStream('magnet:old');
+      final old = service.startStream(ResourceUri('magnet:old'));
       final cancelled = expectLater(old, throwsA(isA<StateError>()));
       await Future<void>.delayed(Duration.zero);
       var stopped = false;
-      final stopping = service.stop('').then((_) => stopped = true);
-      final next = service.startStream('magnet:new');
+      final stopping = service.stop(EntityId('')).then((_) => stopped = true);
+      final next = service.startStream(ResourceUri('magnet:new'));
       await Future<void>.delayed(Duration.zero);
       expect(events, ['startStream', 'stopStream']);
       expect(stopped, isFalse);
@@ -88,8 +89,8 @@ void main() {
           return {'id': 'ready', 'localUrl': 'http://127.0.0.1:9/stream'};
         });
     final service = TorrentService();
-    await service.startStream('magnet:first');
-    final replacement = service.startStream('magnet:second');
+    await service.startStream(ResourceUri('magnet:first'));
+    final replacement = service.startStream(ResourceUri('magnet:second'));
     await Future<void>.delayed(Duration.zero);
     expect(events, ['startStream', 'stopStream']);
     stopDone.complete();
@@ -110,10 +111,10 @@ void main() {
           return {'id': 'ready', 'localUrl': 'http://127.0.0.1:9/stream'};
         });
     final service = TorrentService();
-    await service.startStream('magnet:first');
-    final replaced = service.startStream('magnet:obsolete');
+    await service.startStream(ResourceUri('magnet:first'));
+    final replaced = service.startStream(ResourceUri('magnet:obsolete'));
     final cancelled = expectLater(replaced, throwsA(isA<StateError>()));
-    final latest = service.startStream('magnet:latest');
+    final latest = service.startStream(ResourceUri('magnet:latest'));
     stopDone.complete();
     await cancelled;
     await latest;

@@ -5,6 +5,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 import 'package:hutatsu/core/profiles/profile_avatar_uploader.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 void main() {
   test('urlOf takes the Worker public URL', () {
@@ -335,7 +336,7 @@ void main() {
 
     final deleted = await ProfileAvatarUploader(
       dio,
-    ).delete(url: 'https://cdn.example/avatars/user/photo.jpg', token: 'token');
+    ).delete(url: WebUrl('https://cdn.example/avatars/user/photo.jpg'), token: 'token');
 
     expect(deleted, isTrue);
     expect(adapter.method, 'DELETE');
@@ -349,7 +350,7 @@ void main() {
 
     final deleted = await ProfileAvatarUploader(
       dio,
-    ).delete(url: 'klipy:one-piece-zoro', token: 'token');
+    ).delete(url: WebUrl('klipy:one-piece-zoro'), token: 'token');
 
     expect(deleted, isTrue);
     expect(adapter.requests, 0);
@@ -361,7 +362,7 @@ void main() {
 
     final deleted = await ProfileAvatarUploader(
       dio,
-    ).delete(url: 'https://static.klipy.com/zoro-wave.gif', token: 'token');
+    ).delete(url: WebUrl('https://static.klipy.com/zoro-wave.gif'), token: 'token');
 
     expect(deleted, isTrue);
     expect(adapter.requests, 0);

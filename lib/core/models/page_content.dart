@@ -1,9 +1,10 @@
+import 'package:hutatsu/core/types/id_url_types.dart';
 /// Leaf content for reading sources — the analogue of [VideoSource] for
 /// manga (page images) and novels (chapter text).
 class PageImage {
   const PageImage({required this.url, this.headers});
 
-  final String url;
+  final WebUrl url;
   final Map<String, String>? headers;
 
   static PageImage? fromJson(dynamic j) {
@@ -12,7 +13,7 @@ class PageImage {
     if (url is! String || url.isEmpty) return null;
     final h = j['headers'];
     return PageImage(
-      url: url,
+      url: WebUrl(url),
       headers: h is Map
           ? h.map((k, v) => MapEntry(k.toString(), v.toString()))
           : null,

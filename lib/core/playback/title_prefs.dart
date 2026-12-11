@@ -8,6 +8,7 @@ import 'subtitle_language.dart';
 import 'package:hive/hive.dart';
 import 'package:hutatsu/core/hive/safe_box.dart';
 import 'package:hutatsu/core/hive/hive_key.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Remembers per-title user choices (currently the sub/dub category), keyed by
 /// `"<sourceId>::<showUrl>"`. Netflix-style "remember my choice for this title".
@@ -20,18 +21,18 @@ class TitlePrefsStore {
   }
 
   Box<Map> get _box => Hive.box<Map>(boxName);
-  String _key(String sourceId, String showUrl) =>
+  String _key(SourceId sourceId, ShowUrl showUrl) =>
       hiveKey('$sourceId::$showUrl');
 
-  String? category(String sourceId, String showUrl) {
+  String? category(SourceId sourceId, ShowUrl showUrl) {
     final m = _box.get(_key(sourceId, showUrl));
     final c = m == null ? null : Map<String, dynamic>.from(m)['category'];
     return (c == 'sub' || c == 'dub') ? c as String : null;
   }
 
   Future<void> setCategory(
-    String sourceId,
-    String showUrl,
+    SourceId sourceId,
+    ShowUrl showUrl,
     String category,
   ) async {
     final k = _key(sourceId, showUrl);
@@ -45,15 +46,15 @@ class TitlePrefsStore {
   /// The label of the source the user last picked for this title (e.g. a
   /// language/server name). Used to re-select the same source on reopen for
   /// providers that expose languages as separate sources (e.g. 4khdhub).
-  String? sourceLabel(String sourceId, String showUrl) {
+  String? sourceLabel(SourceId sourceId, ShowUrl showUrl) {
     final m = _box.get(_key(sourceId, showUrl));
     final v = m == null ? null : Map<String, dynamic>.from(m)['sourceLabel'];
     return (v is String && v.isNotEmpty) ? v : null;
   }
 
   Future<void> setSourceLabel(
-    String sourceId,
-    String showUrl,
+    SourceId sourceId,
+    ShowUrl showUrl,
     String label,
   ) async {
     final k = _key(sourceId, showUrl);
@@ -65,11 +66,11 @@ class TitlePrefsStore {
   }
 
   VideoSource? preferredStremioLink(
-    String episodeUrl,
+    EpisodeUrl episodeUrl,
     List<VideoSource> sources, {
-    String? showUrl,
+    ShowUrl? showUrl,
   }) {
-    final saved = _box.get(_key('stremio', episodeUrl));
+    final saved = _box.get(_key(SourceId('stremio'), ShowUrl(episodeUrl)));
     if (saved != null) {
       for (final source in sources) {
         if (sha256.convert(utf8.encode(source.url)).toString() ==
@@ -95,15 +96,15 @@ class TitlePrefsStore {
 
   /// True when a link was played before for this episode, or a release group
   /// for the show — enough for the player to re-pick it without asking.
-  bool hasStremioPreference(String episodeUrl, String showUrl) =>
-      _box.get(_key('stremio', episodeUrl))?['linkHash'] != null ||
+  bool hasStremioPreference(EpisodeUrl episodeUrl, ShowUrl showUrl) =>
+      _box.get(_key(SourceId('stremio'), ShowUrl(episodeUrl)))?['linkHash'] != null ||
       stremioBingeGroup(showUrl) != null;
 
   Future<void> rememberStremioLink(
-    String episodeUrl,
+    EpisodeUrl episodeUrl,
     VideoSource source,
   ) async {
-    final key = _key('stremio', episodeUrl);
+    final key = _key(SourceId('stremio'), ShowUrl(episodeUrl));
     await _box.put(key, {
       ...?_box.get(key),
       'linkHash': sha256.convert(utf8.encode(source.url)).toString(),
@@ -115,25 +116,25 @@ class TitlePrefsStore {
   /// title. Same group = same release family, used to pick the matching
   /// stream on the next episode. Null when the played
   /// link carried no group or nothing was remembered yet.
-  String? stremioBingeGroup(String showUrl) {
-    final m = _box.get(_key('stremio', showUrl));
+  String? stremioBingeGroup(ShowUrl showUrl) {
+    final m = _box.get(_key(SourceId('stremio'), showUrl));
     final v = m == null ? null : Map<String, dynamic>.from(m)['bingeGroup'];
     return (v is String && v.isNotEmpty) ? v : null;
   }
 
   Future<void> rememberStremioBingeGroup(
-    String showUrl,
+    ShowUrl showUrl,
     String? bingeGroup,
   ) async {
     if (bingeGroup == null || bingeGroup.isEmpty) return;
-    final key = _key('stremio', showUrl);
+    final key = _key(SourceId('stremio'), showUrl);
     await _box.put(key, {...?_box.get(key), 'bingeGroup': bingeGroup});
   }
 
   /// The subtitle pick remembered for this title: a language code or 'off'.
   /// Beats the global preference when set — the show's own choice wins.
   /// Both Stremio and non-Stremio remember here, keyed by source+show.
-  String? subtitleChoice(String sourceId, String showUrl) {
+  String? subtitleChoice(SourceId sourceId, ShowUrl showUrl) {
     final m = _box.get(_key(sourceId, showUrl));
     final v = m == null ? null : Map<String, dynamic>.from(m)['subtitleChoice'];
     if (v is! String || v.isEmpty) return null;
@@ -141,8 +142,8 @@ class TitlePrefsStore {
   }
 
   Future<void> setSubtitleChoice(
-    String sourceId,
-    String showUrl,
+    SourceId sourceId,
+    ShowUrl showUrl,
     String choice,
   ) async {
     if (IncognitoMode.on) return;
@@ -160,15 +161,15 @@ class TitlePrefsStore {
 
   /// Remembered embedded audio-track choice for this title (language/label),
   /// e.g. 'hin'. Re-applied on reopen for multi-audio files (e.g. 4khdhub).
-  String? audioTrack(String sourceId, String showUrl) {
+  String? audioTrack(SourceId sourceId, ShowUrl showUrl) {
     final m = _box.get(_key(sourceId, showUrl));
     final v = m == null ? null : Map<String, dynamic>.from(m)['audioTrack'];
     return (v is String && v.isNotEmpty) ? v : null;
   }
 
   Future<void> setAudioTrack(
-    String sourceId,
-    String showUrl,
+    SourceId sourceId,
+    ShowUrl showUrl,
     String pref,
   ) async {
     final k = _key(sourceId, showUrl);
@@ -181,13 +182,13 @@ class TitlePrefsStore {
 
   /// Remembered quality choice for this title (e.g. '1080p', '4K', 'highest',
   /// 'auto'). Applied on reopen, taking precedence over the global default.
-  String? quality(String sourceId, String showUrl) {
+  String? quality(SourceId sourceId, ShowUrl showUrl) {
     final m = _box.get(_key(sourceId, showUrl));
     final v = m == null ? null : Map<String, dynamic>.from(m)['quality'];
     return (v is String && v.isNotEmpty) ? v : null;
   }
 
-  Future<void> setQuality(String sourceId, String showUrl, String pref) async {
+  Future<void> setQuality(SourceId sourceId, ShowUrl showUrl, String pref) async {
     final k = _key(sourceId, showUrl);
     final m = _box.get(k) == null
         ? <String, dynamic>{}
@@ -198,13 +199,13 @@ class TitlePrefsStore {
 
   /// Remembered playback-speed multiplier for this title (e.g. 1.25, 1.5).
   /// Applied on reopen, taking precedence over the global default.
-  double? speed(String sourceId, String showUrl) {
+  double? speed(SourceId sourceId, ShowUrl showUrl) {
     final m = _box.get(_key(sourceId, showUrl));
     final v = m == null ? null : Map<String, dynamic>.from(m)['speed'];
     return v is num ? v.toDouble() : null;
   }
 
-  Future<void> setSpeed(String sourceId, String showUrl, double rate) async {
+  Future<void> setSpeed(SourceId sourceId, ShowUrl showUrl, double rate) async {
     final k = _key(sourceId, showUrl);
     final m = _box.get(k) == null
         ? <String, dynamic>{}
@@ -215,14 +216,14 @@ class TitlePrefsStore {
 
   /// Whether this title is marked as a favorite. Keyed identically to the
   /// sub/dub choice so a title's UI prefs all travel together.
-  bool isFavorite(String sourceId, String showUrl) {
+  bool isFavorite(SourceId sourceId, ShowUrl showUrl) {
     final m = _box.get(_key(sourceId, showUrl));
     if (m == null) return false;
     return Map<String, dynamic>.from(m)['favorite'] == true;
   }
 
   /// Flip the favorite flag and return the new value.
-  Future<bool> toggleFavorite(String sourceId, String showUrl) async {
+  Future<bool> toggleFavorite(SourceId sourceId, ShowUrl showUrl) async {
     final k = _key(sourceId, showUrl);
     final m = _box.get(k) == null
         ? <String, dynamic>{}

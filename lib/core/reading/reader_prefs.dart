@@ -5,6 +5,7 @@ import 'package:hutatsu/core/hive/safe_box.dart';
 
 import 'manga_translation/manga_page_translation_models.dart';
 import 'tap_zones.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Persistent reader settings — the manga/novel analogue of PlaybackPrefs.
 /// Backed by a tiny untyped Hive box read anywhere via `sl<ReaderPrefs>()`.
@@ -30,7 +31,7 @@ class ReaderPrefs {
   // ── Novel ───────────────────────────────────────────────────────────────
   /// Read-aloud voice: '' = the phone's own, else a Piper voice id.
   String get novelVoice => _box.get('novelVoice', defaultValue: '') as String;
-  Future<void> setNovelVoice(String id) => _box.put('novelVoice', id);
+  Future<void> setNovelVoice(EntityId id) => _box.put('novelVoice', id);
 
   Map<String, String> get novelPronunciations =>
       (_box.get('novelPronunciations') as Map?)?.cast<String, String>() ??
@@ -216,14 +217,14 @@ class ReaderPrefs {
   /// What tapping each part of the page does, per reading mode. Stored as JSON
   /// so the shape can change without a migration; anything unreadable falls
   /// back to the default rather than leaving a dead screen.
-  TapZoneLayout tapZones(String layoutId) => TapZoneLayout.fromJsonString(
+  TapZoneLayout tapZones(TapLayoutId layoutId) => TapZoneLayout.fromJsonString(
     _box.get('tapZones_$layoutId') as String?,
-    layoutId,
+    EntityId(layoutId),
   );
 
   /// The layout for the mode currently being read.
   TapZoneLayout tapZonesForMode(String readingMode) =>
-      tapZones(TapZoneLayout.idForReadingMode(readingMode));
+      tapZones(TapLayoutId(TapZoneLayout.idForReadingMode(readingMode)));
 
   Future<void> setTapZones(TapZoneLayout layout) =>
       _box.put('tapZones_${layout.id}', layout.toJsonString());

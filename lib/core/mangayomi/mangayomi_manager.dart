@@ -11,6 +11,7 @@ import '../profiles/profile_sources.dart';
 import '../provider/cf_solve_needed.dart';
 import '../update/update_service.dart';
 import 'mangayomi_provider.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 class MangayomiManager extends ChangeNotifier {
   MangayomiManager(this.service, {this.profiles}) {
@@ -25,7 +26,7 @@ class MangayomiManager extends ChangeNotifier {
   /// sees, and may add or remove.
   final ProfileSources? profiles;
 
-  bool owns(String sourceId) =>
+  bool owns(SourceId sourceId) =>
       profiles == null || profiles!.isVisible(ProfileSources.nsMg, sourceId);
 
   /// A profile on the main profile's list can look but not change it.
@@ -45,7 +46,7 @@ class MangayomiManager extends ChangeNotifier {
 
   /// The sources the ACTIVE profile has.
   List<InstalledMangayomiSource> get installed =>
-      List.unmodifiable(_installed.values.where((i) => owns(i.source.key)));
+      List.unmodifiable(_installed.values.where((i) => owns(SourceId(i.source.key))));
 
   /// Every source installed on the device, whoever has it.
   List<InstalledMangayomiSource> get allInstalled =>
@@ -77,7 +78,7 @@ class MangayomiManager extends ChangeNotifier {
     _initialized = true;
   }
 
-  MangayomiProvider? get(String sourceId) {
+  MangayomiProvider? get(SourceId sourceId) {
     final item = _installed[sourceId];
     if (item == null) return null;
     return _providers.putIfAbsent(
@@ -87,12 +88,12 @@ class MangayomiManager extends ChangeNotifier {
   }
 
   List<MangayomiProvider> get all => _installed.keys
-      .where(owns)
-      .map(get)
+      .where(((String v) => (owns)(SourceId(v))))
+      .map(((String v) => (get)(SourceId(v))))
       .whereType<MangayomiProvider>()
       .toList();
 
-  MangayomiSource? sourceFor(String sourceId) => _installed[sourceId]?.source;
+  MangayomiSource? sourceFor(SourceId sourceId) => _installed[sourceId]?.source;
 
   List<MangayomiSource> catalogueFor(Uri repository) =>
       List.unmodifiable(_catalogues[repository] ?? const []);
@@ -137,7 +138,7 @@ class MangayomiManager extends ChangeNotifier {
     _requireOwnList();
     final onDevice = _installed.containsKey(source.key);
     final p = profiles;
-    if (p != null && onDevice && !owns(source.key)) {
+    if (p != null && onDevice && !owns(SourceId(source.key))) {
       // Already on the device for another profile: turning it on here needs no
       // download.
       await p.addOwner(ProfileSources.nsMg, source.key, alreadyOnDevice: true);
@@ -145,7 +146,7 @@ class MangayomiManager extends ChangeNotifier {
       return;
     }
     final item = await service.install(source);
-    await _dropWorker(source.key);
+    await _dropWorker(SourceId(source.key));
     _installed[source.key] = item;
     _providers.remove(source.key);
     await p?.addOwner(
@@ -156,7 +157,7 @@ class MangayomiManager extends ChangeNotifier {
     _changed();
   }
 
-  Future<void> uninstall(String sourceId) async {
+  Future<void> uninstall(SourceId sourceId) async {
     _requireOwnList();
     // Another profile may still have it: then only this profile's copy goes.
     final p = profiles;
@@ -174,7 +175,7 @@ class MangayomiManager extends ChangeNotifier {
     _changed();
   }
 
-  Future<Map<String, dynamic>> _savedSettings(String sourceId) async {
+  Future<Map<String, dynamic>> _savedSettings(SourceId sourceId) async {
     try {
       final raw = await _settings.read(key: 'mangayomi:$sourceId');
       return raw == null
@@ -185,7 +186,7 @@ class MangayomiManager extends ChangeNotifier {
     }
   }
 
-  Future<List<SourcePref>> sourcePreferences(String sourceId) async {
+  Future<List<SourcePref>> sourcePreferences(SourceId sourceId) async {
     List<dynamic> raw;
     try {
       raw = await run(sourceId, (worker) => worker.getSourcePreferences());
@@ -211,7 +212,7 @@ class MangayomiManager extends ChangeNotifier {
   }
 
   Future<bool> setSourcePreference(
-    String sourceId,
+    SourceId sourceId,
     String key,
     Object? value,
   ) async {
@@ -230,7 +231,7 @@ class MangayomiManager extends ChangeNotifier {
   }
 
   Future<T> run<T>(
-    String sourceId,
+    SourceId sourceId,
     Future<T> Function(MangayomiRuntimeWorker worker) operation,
   ) async {
     final entry = await _workerEntry(sourceId);
@@ -240,15 +241,15 @@ class MangayomiManager extends ChangeNotifier {
     } on StateError catch (error, stackTrace) {
       final url = mangayomiCloudflareChallengeUrl(error);
       if (url == null) Error.throwWithStackTrace(error, stackTrace);
-      CfSolveNeeded.needsSolve(Uri.parse(url).host, url, sourceId: sourceId);
-      Error.throwWithStackTrace(CloudflareRequiredException(url), stackTrace);
+      CfSolveNeeded.needsSolve(HostName(Uri.parse(url).host), WebUrl(url), sourceId: sourceId);
+      Error.throwWithStackTrace(CloudflareRequiredException(WebUrl(url)), stackTrace);
     } finally {
       entry.active--;
       await _trimWorkers();
     }
   }
 
-  Future<MangayomiRuntimeWorker> _loadWorker(String sourceId) async {
+  Future<MangayomiRuntimeWorker> _loadWorker(SourceId sourceId) async {
     final item = _installed[sourceId];
     if (item == null) throw StateError('Mangayomi source is not installed');
     final code = await item.codeFile.readAsString();
@@ -260,7 +261,7 @@ class MangayomiManager extends ChangeNotifier {
     );
   }
 
-  Future<_WorkerEntry> _workerEntry(String sourceId) async {
+  Future<_WorkerEntry> _workerEntry(SourceId sourceId) async {
     final existing = _workers.remove(sourceId);
     if (existing != null) {
       _workers[sourceId] = existing;
@@ -283,7 +284,7 @@ class MangayomiManager extends ChangeNotifier {
     }
   }
 
-  Future<void> _dropWorker(String sourceId) async {
+  Future<void> _dropWorker(SourceId sourceId) async {
     final entry = _workers.remove(sourceId);
     _workerLoads.remove(sourceId);
     if (entry != null) await entry.worker.dispose();
@@ -306,7 +307,7 @@ class MangayomiManager extends ChangeNotifier {
 }
 
 @visibleForTesting
-String? mangayomiCloudflareChallengeUrl(Object error) {
+CloudflareUrl? mangayomiCloudflareChallengeUrl(Object error) {
   if (error is! StateError) return null;
   const marker = 'Cloudflare challenge at ';
   final message = error.toString();
@@ -319,7 +320,7 @@ String? mangayomiCloudflareChallengeUrl(Object error) {
       uri.host.isEmpty) {
     return null;
   }
-  return url;
+  return CloudflareUrl(url);
 }
 
 class _WorkerEntry {

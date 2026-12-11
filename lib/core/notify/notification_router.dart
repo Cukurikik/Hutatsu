@@ -5,6 +5,7 @@ import '../models/provider_info.dart';
 import '../ui/global_messenger.dart';
 import 'subscription_store.dart';
 import 'package:hutatsu/core/routing/app_routes.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Open the Detail screen for the show a new-episode/chapter alert points to.
 /// [payload] is "sourceId|url" (split on the FIRST '|' — a url may contain one).
@@ -31,9 +32,9 @@ Future<void> openShowFromNotification(String? payload) async {
   final nav = rootNavigatorKey.currentState;
   if (nav == null) return;
   await nav.pushNamed<void>(AppRoutes.detail, arguments: DetailRouteArgs(item: MediaItem(
-        id: url,
+        id: EntityId(url),
         title: sub?.title ?? '',
-        url: url,
+        url: WebUrl(url),
         // Was hardcoded to anime, which opened a subscribed manga as a video
         // show. The subscription knows what it is.
         type: switch (sub?.mode) {
@@ -41,7 +42,7 @@ Future<void> openShowFromNotification(String? payload) async {
           ContentMode.novel => ProviderType.novel,
           _ => ProviderType.anime,
         },
-        sourceId: sourceId,
+        sourceId: SourceId(sourceId),
         cover: sub?.cover,
         coverHeaders: sub?.coverHeaders,
       )));

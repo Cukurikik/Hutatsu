@@ -23,6 +23,7 @@ import 'package:hutatsu/core/models/provider_info.dart';
 import 'package:hutatsu/core/playback/title_prefs.dart';
 import 'package:hutatsu/core/repository/source_repository.dart';
 import 'package:hutatsu/features/detail/cubit/detail_cubit.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Hands back a pre-built [MediaDetail] synchronously; nothing else is
 /// touched by these tests. Mirrors reading_detail_routing_test.dart's
@@ -36,16 +37,16 @@ class _StubSourceRepository implements SourceRepository {
   // Added with the on-demand resolver: SourceMatcher now asks whether a JS
   // provider is loaded before searching it. These fakes are already "loaded".
   @override
-  Future<bool> ensureSourceLoaded(String sourceId) async => true;
+  Future<bool> ensureSourceLoaded(SourceId sourceId) async => true;
 
   @override
-  List<({String id, String name})> get pickableSources => loadedSources;
+  List<({EntityId id, String name})> get pickableSources => loadedSources;
 
   @override
   Future<MediaDetail> detail(
-    String url, {
+    WebUrl url, {
     String category = 'sub',
-    String? sourceId,
+    SourceId? sourceId,
     void Function(MediaDetail partial)? onPartial,
     bool Function()? abandoned,
   }) async => _detail;
@@ -65,19 +66,19 @@ class _SwappingRepository implements SourceRepository {
   // Added with the on-demand resolver: SourceMatcher now asks whether a JS
   // provider is loaded before searching it. These fakes are already "loaded".
   @override
-  Future<bool> ensureSourceLoaded(String sourceId) async => true;
+  Future<bool> ensureSourceLoaded(SourceId sourceId) async => true;
 
   @override
-  List<({String id, String name})> get pickableSources => loadedSources;
+  List<({EntityId id, String name})> get pickableSources => loadedSources;
 
   @override
   Future<void> clearHttpCache() async {}
 
   @override
   Future<MediaDetail> detail(
-    String url, {
+    WebUrl url, {
     String category = 'sub',
-    String? sourceId,
+    SourceId? sourceId,
     void Function(MediaDetail partial)? onPartial,
     bool Function()? abandoned,
   }) async {
@@ -135,11 +136,11 @@ class _FakeMetadataEnrichment extends MetadataEnrichment {
 }
 
 MediaDetail _idLessDetail(ProviderType type) => MediaDetail(
-  id: 't1',
+  id: EntityId('t1'),
   title: 'Some Title',
-  url: 'http://test/t1',
+  url: WebUrl('http://test/t1'),
   type: type,
-  sourceId: 'test',
+  sourceId: SourceId('test'),
 );
 
 /// Emits a catalogue partial immediately, then waits on [gate] before handing
@@ -154,15 +155,15 @@ class _PartialThenSourceRepository implements SourceRepository {
   @override
   noSuchMethod(Invocation i) => super.noSuchMethod(i);
   @override
-  Future<bool> ensureSourceLoaded(String sourceId) async => true;
+  Future<bool> ensureSourceLoaded(SourceId sourceId) async => true;
   @override
-  List<({String id, String name})> get pickableSources => loadedSources;
+  List<({EntityId id, String name})> get pickableSources => loadedSources;
 
   @override
   Future<MediaDetail> detail(
-    String url, {
+    WebUrl url, {
     String category = 'sub',
-    String? sourceId,
+    SourceId? sourceId,
     void Function(MediaDetail partial)? onPartial,
     bool Function()? abandoned,
   }) async {
@@ -202,7 +203,7 @@ class _GatedEnrichment extends MetadataEnrichment {
   }
 }
 
-Episode _ep(String id) => Episode(id: id, title: id, url: 'http://x/$id');
+Episode _ep(EntityId id) => Episode(id: EntityId(id), title: id, url: WebUrl('http://x/$id'));
 
 /// Returns the same episodes with a description added — a new list, so the
 /// cubit sees it as changed, which is what makes it try to write it back.
@@ -216,8 +217,8 @@ class _FakeEpisodeMeta extends EpisodeMetadataService {
   Future<List<Episode>> enrich({
     required List<Episode> episodes,
     required ProviderType type,
-    int? malId,
-    int? tmdbId,
+    MalId? malId,
+    TmdbId? tmdbId,
     bool tmdbIsTv = false,
   }) async {
     if (!started.isCompleted) started.complete();
@@ -270,16 +271,16 @@ void main() {
       epMeta = _FakeEpisodeMeta();
       sl.registerSingleton<EpisodeMetadataService>(epMeta);
       const base = MediaDetail(
-        id: 't1',
+        id: EntityId('t1'),
         title: 'Some Title',
-        url: 'http://test/t1',
+        url: WebUrl('http://test/t1'),
         type: ProviderType.anime,
-        sourceId: 'test',
-        malId: 5114,
+        sourceId: SourceId('test'),
+        malId: MalId(5114),
       );
       repo = _PartialThenSourceRepository(
-        partial: base.copyWith(episodes: [_ep('cat1'), _ep('cat2')]),
-        finalDetail: base.copyWith(episodes: [_ep('src1')]),
+        partial: base.copyWith(episodes: [_ep(EntityId('cat1')), _ep(EntityId('cat2'))]),
+        finalDetail: base.copyWith(episodes: [_ep(EntityId('src1'))]),
       );
       cubit = DetailCubit(
         repo: repo,
@@ -326,7 +327,7 @@ void main() {
       sl.registerSingleton<MetadataEnrichment>(resolving);
       final c = DetailCubit(
         repo: _StubSourceRepository(_idLessDetail(ProviderType.anime)),
-        url: 'http://test/t1',
+        url: WebUrl('http://test/t1'),
         prefs: _FakeTitlePrefs(),
       );
       await c.load();
@@ -457,26 +458,26 @@ void main() {
   group('refresh() after a match change', () {
     // Enriched once: carries an id and has relations, so the guard is armed.
     final enriched = MediaDetail(
-      id: 't1',
+      id: EntityId('t1'),
       title: 'Some Title',
-      url: 'http://test/t1',
+      url: WebUrl('http://test/t1'),
       type: ProviderType.anime,
-      sourceId: 'test',
-      malId: 42,
+      sourceId: SourceId('test'),
+      malId: MalId(42),
       relations: const [MediaRelation(title: 'Sequel')],
-      episodes: const [Episode(id: '1', title: 'Ep 1', url: 'u1', number: 1)],
+      episodes: const [Episode(id: EntityId('1'), title: 'Ep 1', url: WebUrl('u1'), number: 1)],
     );
     // What the new source returns: no id of its own, a different list.
     final swapped = MediaDetail(
-      id: 't1',
+      id: EntityId('t1'),
       title: 'Some Title',
-      url: 'http://test/t1',
+      url: WebUrl('http://test/t1'),
       type: ProviderType.anime,
-      sourceId: 'test',
+      sourceId: SourceId('test'),
       relations: const [MediaRelation(title: 'Sequel')],
       episodes: const [
-        Episode(id: '1', title: 'Ep 1', url: 'v1', number: 1),
-        Episode(id: '2', title: 'Ep 2', url: 'v2', number: 2),
+        Episode(id: EntityId('1'), title: 'Ep 1', url: WebUrl('v1'), number: 1),
+        Episode(id: EntityId('2'), title: 'Ep 2', url: WebUrl('v2'), number: 2),
       ],
     );
 

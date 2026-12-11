@@ -3,6 +3,7 @@ import 'package:hutatsu/core/models/provider_info.dart';
 import 'package:hutatsu/core/playback/skip_service.dart';
 import 'package:hutatsu/core/playback/tv_playback_helpers.dart';
 import 'package:hutatsu/core/zmode/zmode_ids.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 void main() {
   group('kTvSpeeds', () {
@@ -152,9 +153,9 @@ void main() {
       () {
         final item = mediaItemForPlayback(
           sourceId: ZmodeIds.sourceId,
-          showUrl: 'zm://anime/mal:123',
+          showUrl: ShowUrl('zm://anime/mal:123'),
           showTitle: 'Show',
-          malId: 123,
+          malId: MalId(123),
         );
         expect(item, isNotNull);
         expect(item!.id, 'mal:123');
@@ -169,7 +170,7 @@ void main() {
       expect(
         mediaItemForPlayback(
           sourceId: ZmodeIds.sourceId,
-          showUrl: 'zm://movie/tmdb:9',
+          showUrl: ShowUrl('zm://movie/tmdb:9'),
           showTitle: 'Film',
         )!.type,
         ProviderType.movie,
@@ -177,7 +178,7 @@ void main() {
       expect(
         mediaItemForPlayback(
           sourceId: ZmodeIds.sourceId,
-          showUrl: 'zm://manga/mal:1',
+          showUrl: ShowUrl('zm://manga/mal:1'),
           showTitle: 'Book',
         )!.type,
         ProviderType.manga,
@@ -186,8 +187,8 @@ void main() {
 
     test('falls back to the show url as id for a source title', () {
       final item = mediaItemForPlayback(
-        sourceId: 'hianime',
-        showUrl: '/watch/foo',
+        sourceId: SourceId('hianime'),
+        showUrl: ShowUrl('/watch/foo'),
         showTitle: 'Foo',
       );
       expect(item!.id, '/watch/foo');
@@ -195,7 +196,7 @@ void main() {
     });
 
     test('returns null without a title or url', () {
-      expect(mediaItemForPlayback(sourceId: 'x'), isNull);
+      expect(mediaItemForPlayback(sourceId: SourceId('x')), isNull);
     });
   });
 }

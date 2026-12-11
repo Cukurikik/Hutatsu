@@ -8,6 +8,7 @@ import 'package:hutatsu/core/models/media_item.dart';
 import 'package:hutatsu/core/models/provider_info.dart';
 import 'package:hutatsu/core/stremio/stremio_home_cache.dart';
 import 'package:hutatsu/core/stremio/stremio_manager.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 class _Secrets implements StremioSecretStore {
   final values = <String, String>{};
@@ -32,22 +33,22 @@ const _row = HomeSection(
   title: 'Private catalogue',
   items: [
     MediaItem(
-      id: 'movie:tt1',
+      id: EntityId('movie:tt1'),
       title: 'Title',
-      sourceId: 'stremio',
+      sourceId: SourceId('stremio'),
       type: ProviderType.movie,
-      url: 'stremio://ref?v=1&i=test&t=movie&m=tt1',
-      cover: 'https://images.example/private-token/poster.jpg',
-      banner: 'https://images.example/backdrop.jpg',
-      titleLogo: 'https://images.example/logo.png',
+      url: WebUrl('stremio://ref?v=1&i=test&t=movie&m=tt1'),
+      cover: ImageUrl('https://images.example/private-token/poster.jpg'),
+      banner: ImageUrl('https://images.example/backdrop.jpg'),
+      titleLogo: ImageUrl('https://images.example/logo.png'),
       posterShape: 'landscape',
-      landscapePoster: 'https://images.example/wide.jpg',
+      landscapePoster: ImageUrl('https://images.example/wide.jpg'),
     ),
   ],
   more: BrowseMore(
-    sourceId: 'stremio',
+    sourceId: SourceId('stremio'),
     kind: 'stremio_catalog',
-    categoryId: '{"i":"test","t":"movie","c":"top"}',
+    categoryId: CategoryId('{"i":"test","t":"movie","c":"top"}'),
   ),
 );
 
@@ -97,11 +98,11 @@ void main() {
         items: [
           for (var i = 0; i < 80; i++)
             MediaItem(
-              id: 'movie:tt$i',
+              id: EntityId('movie:tt$i'),
               title: 'Title $i',
-              url: 'stremio://ref?v=1&i=test&t=movie&m=tt$i',
+              url: WebUrl('stremio://ref?v=1&i=test&t=movie&m=tt$i'),
               type: ProviderType.movie,
-              sourceId: 'stremio',
+              sourceId: SourceId('stremio'),
             ),
         ],
       );
@@ -146,10 +147,10 @@ void main() {
     'account profile and changed configuration cannot reuse another preview',
     () async {
       final addon = StremioInstallation(
-        id: 'test',
+        id: EntityId('test'),
         name: 'Test',
         version: '1',
-        manifestId: 'org.test',
+        manifestId: ManifestId('org.test'),
         types: const ['movie'],
         idPrefixes: const ['tt'],
         resources: const [],

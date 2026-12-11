@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_js/flutter_js.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// A single HTTP response as seen by an LNReader plugin's fetchApi/@libs/fetch.
 class LnReaderHttpResponse {
@@ -15,7 +16,7 @@ class LnReaderHttpResponse {
 
   final int status;
   final String body;
-  final String url;
+  final WebUrl url;
 
   /// Response headers, as sent by the site. Optional: anything that can't
   /// supply them (an older native path, a test double) leaves this empty and
@@ -38,11 +39,11 @@ class LnReaderHttpResponse {
 /// with `__resolveFetch`, repeat until the call's result lands.
 class LnReaderRuntime {
   LnReaderRuntime({
-    required Future<LnReaderHttpResponse> Function(String url, Map init)
+    required Future<LnReaderHttpResponse> Function(WebUrl url, Map init)
     fetch,
   }) : _fetch = fetch;
 
-  final Future<LnReaderHttpResponse> Function(String url, Map init) _fetch;
+  final Future<LnReaderHttpResponse> Function(WebUrl url, Map init) _fetch;
 
   JavascriptRuntime? _rt;
   int _callSeq = 0;
@@ -91,7 +92,7 @@ class LnReaderRuntime {
 
   /// Loads a CommonJS plugin source under [pluginId]. Returns the plugin's
   /// `name`, or throws if it fails to evaluate / has no default export.
-  Future<String> loadPlugin(String pluginId, String jsSource) async {
+  Future<String> loadPlugin(PluginId pluginId, String jsSource) async {
     await ensureReady();
     final r = _rt!.evaluate(
       '__loadPlugin(${jsonEncode(pluginId)}, ${jsonEncode(jsSource)})',
@@ -106,7 +107,7 @@ class LnReaderRuntime {
 
   /// Reads a loaded plugin's `{name, site, version, filters}`. Must be
   /// called after [loadPlugin] has resolved for [pluginId].
-  Map<String, dynamic> pluginInfo(String pluginId) {
+  Map<String, dynamic> pluginInfo(PluginId pluginId) {
     final rt = _rt;
     if (rt == null) {
       throw StateError('lnreader runtime not ready — call loadPlugin() first');
@@ -122,7 +123,7 @@ class LnReaderRuntime {
 
   /// Calls `plugin[method](...args)` and returns the JSON-decoded result.
   Future<dynamic> call(
-    String pluginId,
+    PluginId pluginId,
     String method,
     List<Object?> args,
   ) async {
@@ -149,7 +150,7 @@ class LnReaderRuntime {
         // runtime. A rejection must reach the JS side too — otherwise a real
         // network failure leaves the pending promise hanging until the 30s
         // call timeout instead of surfacing the actual error.
-        _fetch(url, init)
+        _fetch(WebUrl(url), init)
             .then((resp) {
               rt.evaluate(
                 '__resolveFetch(${jsonEncode(reqId)}, ${jsonEncode(jsonEncode({'status': resp.status, 'body': resp.body, 'url': resp.url, 'headers': resp.headers}))});',
@@ -183,7 +184,7 @@ class LnReaderRuntime {
   /// globalThis.__lnplugins[pluginId]`) so a later [loadPlugin] with
   /// different JS for the same id isn't shadowed by the old instance.
   /// No-op if the runtime was never built.
-  Future<void> unloadPlugin(String pluginId) async {
+  Future<void> unloadPlugin(PluginId pluginId) async {
     final rt = _rt;
     if (rt == null) return;
     rt.evaluate('__unloadPlugin(${jsonEncode(pluginId)})');

@@ -6,6 +6,7 @@ import '../../core/stremio/stremio_manager.dart';
 import '../../core/stremio/stremio_ref.dart';
 import '../../core/zmode/metadata_provider_prefs.dart';
 import '../../core/zmode/metadata_repository.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// What one TV search runs on: a metadata provider, every source, or one
 /// source (Stremio included, as source id `stremio`).
@@ -22,24 +23,24 @@ class SearchTarget {
   const SearchTarget.allSources() : provider = null, sourceId = null;
 
   /// Search on the single source [sourceId] (`stremio` for Stremio).
-  const SearchTarget.source(String this.sourceId) : provider = null;
+  const SearchTarget.source(SourceId this.sourceId) : provider = null;
 
   /// Set for a metadata target.
   final PreferredProvider? provider;
 
   /// Set for a single-source target.
-  final String? sourceId;
+  final SourceId? sourceId;
 
   /// True for a metadata provider target.
   bool get isMetadata => provider != null;
 
   /// Stable id used on the wire to the phone remote: `meta:<provider>`,
   /// `all`, or the source id.
-  String get id =>
-      provider != null ? 'meta:${provider!.name}' : sourceId ?? 'all';
+  EntityId get id =>
+      EntityId(provider != null ? 'meta:${provider!.name}' : sourceId ?? 'all');
 
   /// The target for [id] as produced by [id], or null when it is unknown.
-  static SearchTarget? fromId(String id) {
+  static SearchTarget? fromId(EntityId id) {
     if (id == 'all') return const SearchTarget.allSources();
     if (id.startsWith('meta:')) {
       final name = id.substring(5);
@@ -48,7 +49,7 @@ class SearchTarget {
       }
       return null;
     }
-    return id.isEmpty ? null : SearchTarget.source(id);
+    return id.isEmpty ? null : SearchTarget.source(SourceId(id));
   }
 
   @override
@@ -116,25 +117,25 @@ List<SearchTarget> tvSearchTargets({
           : null);
   final sources = sl.isRegistered<SourceRepository>()
       ? sl<SourceRepository>().loadedSources
-      : const <({String id, String name})>[];
+      : const <({EntityId id, String name})>[];
   return [
     for (final p in providers) SearchTarget.metadata(p),
     if (stremio) const SearchTarget.source(stremioSourceId),
     if (includeAllSources) const SearchTarget.allSources(),
     for (final s in sources)
-      if (s.id != stremioSourceId &&
+      if (s.id != EntityId(stremioSourceId) &&
           (contentMode == null ||
-              sourceIdMatchesContentMode(s.id, contentMode)))
-        SearchTarget.source(s.id),
+              sourceIdMatchesContentMode(SourceId(s.id), contentMode)))
+        SearchTarget.source(SourceId(s.id)),
   ];
 }
 
 /// Id of a catalogue provider's result group in a TV all-sources search;
 /// the same as its [SearchTarget.metadata] id, so the Sources page and the
 /// result rows agree.
-String catalogueGroupId(PreferredProvider p) => 'meta:${p.name}';
+GroupId catalogueGroupId(PreferredProvider p) => GroupId('meta:${p.name}');
 
 /// The catalogue provider a result group id from [catalogueGroupId] names,
 /// or null for a source's group.
-PreferredProvider? catalogueOfGroupId(String id) =>
+PreferredProvider? catalogueOfGroupId(EntityId id) =>
     SearchTarget.fromId(id)?.provider;

@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/download/video_destination.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 void main() {
   group('videoDestination', () {
@@ -7,12 +8,12 @@ void main() {
       expect(
         videoDestination(
           keepPrivate: true,
-          locationUri: 'content://tree/primary%3ADownloads',
+          locationUri: ResourceUri('content://tree/primary%3ADownloads'),
         ),
         VideoDestination.privateStorage,
       );
       expect(
-        videoDestination(keepPrivate: true, locationUri: '/storage/1234-ABCD'),
+        videoDestination(keepPrivate: true, locationUri: ResourceUri('/storage/1234-ABCD')),
         VideoDestination.privateStorage,
       );
       expect(
@@ -27,7 +28,7 @@ void main() {
         VideoDestination.publicDownloads,
       );
       expect(
-        videoDestination(keepPrivate: false, locationUri: ''),
+        videoDestination(keepPrivate: false, locationUri: ResourceUri('')),
         VideoDestination.publicDownloads,
       );
     });
@@ -36,7 +37,7 @@ void main() {
       expect(
         videoDestination(
           keepPrivate: false,
-          locationUri: 'content://tree/primary%3AMovies',
+          locationUri: ResourceUri('content://tree/primary%3AMovies'),
         ),
         VideoDestination.safTree,
       );
@@ -44,7 +45,7 @@ void main() {
 
     test('a plain path location is a detected drive', () {
       expect(
-        videoDestination(keepPrivate: false, locationUri: '/storage/1234-ABCD'),
+        videoDestination(keepPrivate: false, locationUri: ResourceUri('/storage/1234-ABCD')),
         VideoDestination.detectedVolume,
       );
     });

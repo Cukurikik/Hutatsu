@@ -35,6 +35,7 @@ import 'package:hutatsu/core/tv/tv_focusable.dart';
 import 'package:hutatsu/features/detail/cubit/detail_cubit.dart';
 import 'package:hutatsu/features/detail/detail_screen.dart';
 import 'package:hutatsu/features/detail/wrong_title_sheet.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 // ── Minimal stubs — no Hive, no platform channels ────────────────────────────
 
@@ -49,34 +50,34 @@ class _StubSourceRepository implements SourceRepository {
   // Added with the on-demand resolver: SourceMatcher now asks whether a JS
   // provider is loaded before searching it. These fakes are already "loaded".
   @override
-  Future<bool> ensureSourceLoaded(String sourceId) async => true;
+  Future<bool> ensureSourceLoaded(SourceId sourceId) async => true;
 
   @override
-  List<({String id, String name})> get pickableSources => loadedSources;
+  List<({EntityId id, String name})> get pickableSources => loadedSources;
 
   @override
   Future<MediaDetail> detail(
-    String url, {
+    WebUrl url, {
     String category = 'sub',
-    String? sourceId,
+    SourceId? sourceId,
     void Function(MediaDetail partial)? onPartial,
     bool Function()? abandoned,
   }) async => category == 'dub' && loadDub != null ? loadDub!() : _detail;
 
   @override
-  void prefetch(String url, {String? sourceId}) {}
+  void prefetch(EpisodeUrl url, {SourceId? sourceId}) {}
 
   @override
-  String get sourceId => 'test';
+  SourceId get sourceId => SourceId('test');
 
   @override
-  bool hasSource(String id) => false;
+  bool hasSource(SourceId id) => false;
 
   @override
-  String displayName(String id) => id;
+  String displayName(SourceId id) => id;
 
   @override
-  List<({String id, String name})> get loadedSources => const [];
+  List<({EntityId id, String name})> get loadedSources => const [];
 }
 
 /// Stub [TitlePrefsStore] — no Hive, always returns null.
@@ -95,7 +96,7 @@ class _FakeMyListStore implements MyListStore {
   // Added with the on-demand resolver: SourceMatcher now asks whether a JS
   // provider is loaded before searching it. These fakes are already "loaded".
   // No @override: MyListStore does not declare ensureSourceLoaded.
-  Future<bool> ensureSourceLoaded(String sourceId) async => true;
+  Future<bool> ensureSourceLoaded(SourceId sourceId) async => true;
 
   @override
   bool contains(MediaItem m) => false;
@@ -111,7 +112,7 @@ class _FakeListStatusStore implements ListStatusStore {
   // Added with the on-demand resolver: SourceMatcher now asks whether a JS
   // provider is loaded before searching it. These fakes are already "loaded".
   // No @override: ListStatusStore does not declare ensureSourceLoaded.
-  Future<bool> ensureSourceLoaded(String sourceId) async => true;
+  Future<bool> ensureSourceLoaded(SourceId sourceId) async => true;
 
   @override
   WatchStatus? statusOf(MediaItem m) => null;
@@ -127,10 +128,10 @@ class _FakeResumeStore implements ResumeStore {
   // Added with the on-demand resolver: SourceMatcher now asks whether a JS
   // provider is loaded before searching it. These fakes are already "loaded".
   // No @override: ResumeStore does not declare ensureSourceLoaded.
-  Future<bool> ensureSourceLoaded(String sourceId) async => true;
+  Future<bool> ensureSourceLoaded(SourceId sourceId) async => true;
 
   @override
-  ResumeMark? get(String sourceId, String showId, String episodeId) => null;
+  ResumeMark? get(SourceId sourceId, ShowId showId, EpisodeId episodeId) => null;
 }
 
 /// Resume mark on episode 55 only — for range-chip resume tests.
@@ -140,10 +141,10 @@ class _ResumeAtEpisode55Store implements ResumeStore {
   // Added with the on-demand resolver: SourceMatcher now asks whether a JS
   // provider is loaded before searching it. These fakes are already "loaded".
   // No @override: ResumeStore does not declare ensureSourceLoaded.
-  Future<bool> ensureSourceLoaded(String sourceId) async => true;
+  Future<bool> ensureSourceLoaded(SourceId sourceId) async => true;
 
   @override
-  ResumeMark? get(String sourceId, String showId, String episodeId) {
+  ResumeMark? get(SourceId sourceId, ShowId showId, EpisodeId episodeId) {
     if (episodeId == 'e55') {
       return ResumeMark(
         position: const Duration(minutes: 10),
@@ -161,10 +162,10 @@ class _FakeProviderRegistry implements ProviderRegistry {
   // Added with the on-demand resolver: SourceMatcher now asks whether a JS
   // provider is loaded before searching it. These fakes are already "loaded".
   // No @override: ProviderRegistry does not declare ensureSourceLoaded.
-  Future<bool> ensureSourceLoaded(String sourceId) async => true;
+  Future<bool> ensureSourceLoaded(SourceId sourceId) async => true;
 
   @override
-  ProviderRegistryEntry? entryFor(String sourceId) => null;
+  ProviderRegistryEntry? entryFor(SourceId sourceId) => null;
 
   @override
   List<ProviderRegistryEntry> getAll() => const [];
@@ -178,13 +179,13 @@ class _FakeCloudStreamManager extends ChangeNotifier
   // Added with the on-demand resolver: SourceMatcher now asks whether a JS
   // provider is loaded before searching it. These fakes are already "loaded".
   // No @override: CloudStreamManager does not declare ensureSourceLoaded.
-  Future<bool> ensureSourceLoaded(String sourceId) async => true;
+  Future<bool> ensureSourceLoaded(SourceId sourceId) async => true;
 
   @override
-  BaseProvider? get(String sourceId) => null;
+  BaseProvider? get(SourceId sourceId) => null;
 
   @override
-  String? repoNameForSourceId(String sourceId) => null;
+  String? repoNameForSourceId(SourceId sourceId) => null;
 
   @override
   List<CloudStreamProvider> get enabled => const [];
@@ -197,19 +198,19 @@ class _FakeDownloadManager extends ChangeNotifier implements DownloadManager {
   // Added with the on-demand resolver: SourceMatcher now asks whether a JS
   // provider is loaded before searching it. These fakes are already "loaded".
   // No @override: DownloadManager does not declare ensureSourceLoaded.
-  Future<bool> ensureSourceLoaded(String sourceId) async => true;
+  Future<bool> ensureSourceLoaded(SourceId sourceId) async => true;
 
   @override
-  DownloadRecord? recordFor(String sourceId, String showId, String episodeId) =>
+  DownloadRecord? recordFor(SourceId sourceId, ShowId showId, EpisodeId episodeId) =>
       null;
 
   @override
   Future<DownloadRecord?> finishedForEpisode({
-    required String sourceId,
-    required String showId,
-    required String episodeId,
-    String? episodeUrl,
-    int? malId,
+    required SourceId sourceId,
+    required ShowId showId,
+    required EpisodeId episodeId,
+    EpisodeUrl? episodeUrl,
+    MalId? malId,
     double? episodeNumber,
   }) async => null;
 }
@@ -217,50 +218,50 @@ class _FakeDownloadManager extends ChangeNotifier implements DownloadManager {
 // ── Test data ─────────────────────────────────────────────────────────────────
 
 const _testItem = MediaItem(
-  id: 'test-show',
+  id: EntityId('test-show'),
   title: 'Test Anime',
-  url: 'http://test/show',
+  url: WebUrl('http://test/show'),
   type: ProviderType.anime,
-  sourceId: 'test',
+  sourceId: SourceId('test'),
 );
 
 const _testDetail = MediaDetail(
-  id: 'test-show',
+  id: EntityId('test-show'),
   title: 'Test Anime',
-  url: 'http://test/show',
+  url: WebUrl('http://test/show'),
   type: ProviderType.anime,
-  sourceId: 'test',
+  sourceId: SourceId('test'),
   episodes: [
-    Episode(id: 'e1', title: 'Episode 1', url: '/e1', number: 1),
-    Episode(id: 'e2', title: 'Episode 2', url: '/e2', number: 2),
-    Episode(id: 'e3', title: 'Episode 3', url: '/e3', number: 3),
+    Episode(id: EntityId('e1'), title: 'Episode 1', url: WebUrl('/e1'), number: 1),
+    Episode(id: EntityId('e2'), title: 'Episode 2', url: WebUrl('/e2'), number: 2),
+    Episode(id: EntityId('e3'), title: 'Episode 3', url: WebUrl('/e3'), number: 3),
   ],
 );
 
 // Multi-season: episode titles carry "S<n> E<n>" prefix so [seasonsOf] returns
 // {1, 2} and the TV season chip row is rendered.
 const _testDetailMultiSeason = MediaDetail(
-  id: 'ms-show',
+  id: EntityId('ms-show'),
   title: 'Multi Season Anime',
-  url: 'http://test/ms',
+  url: WebUrl('http://test/ms'),
   type: ProviderType.anime,
-  sourceId: 'test',
+  sourceId: SourceId('test'),
   episodes: [
-    Episode(id: 's1e1', title: 'S1 E1 - Pilot', url: '/s1e1', number: 1),
-    Episode(id: 's1e2', title: 'S1 E2 - Second', url: '/s1e2', number: 2),
-    Episode(id: 's2e1', title: 'S2 E1 - Season Two', url: '/s2e1', number: 1),
+    Episode(id: EntityId('s1e1'), title: 'S1 E1 - Pilot', url: WebUrl('/s1e1'), number: 1),
+    Episode(id: EntityId('s1e2'), title: 'S1 E2 - Second', url: WebUrl('/s1e2'), number: 2),
+    Episode(id: EntityId('s2e1'), title: 'S2 E1 - Season Two', url: WebUrl('/s2e1'), number: 1),
   ],
 );
 
 // Detail that includes source-supplied relations so [_enrich]'s fallback path
 // emits them into state without needing AniList / TMDB.
 const _testDetailWithRelations = MediaDetail(
-  id: 'rel-show',
+  id: EntityId('rel-show'),
   title: 'Relations Anime',
-  url: 'http://test/rel',
+  url: WebUrl('http://test/rel'),
   type: ProviderType.anime,
-  sourceId: 'test',
-  episodes: [Episode(id: 'e1', title: 'Episode 1', url: '/e1', number: 1)],
+  sourceId: SourceId('test'),
+  episodes: [Episode(id: EntityId('e1'), title: 'Episode 1', url: WebUrl('/e1'), number: 1)],
   relations: [
     MediaRelation(title: 'Sequel Anime', relation: 'Sequel'),
     MediaRelation(title: 'Prequel Anime', relation: 'Prequel'),
@@ -268,17 +269,17 @@ const _testDetailWithRelations = MediaDetail(
 );
 
 MediaDetail _longSeasonDetail(int count) => MediaDetail(
-  id: 'long-show',
+  id: EntityId('long-show'),
   title: 'Long Season Anime',
-  url: 'http://test/long',
+  url: WebUrl('http://test/long'),
   type: ProviderType.anime,
-  sourceId: 'test',
+  sourceId: SourceId('test'),
   episodes: [
     for (var i = 1; i <= count; i++)
       Episode(
-        id: 'e$i',
+        id: EntityId('e$i'),
         title: 'Episode $i',
-        url: '/e$i',
+        url: WebUrl('/e$i'),
         number: i.toDouble(),
       ),
   ],
@@ -378,7 +379,7 @@ void main() {
     dubRequest.complete(
       sub.copyWith(
         episodes: const [
-          Episode(id: 'd1', title: 'Dub Pilot', url: '/dub1', number: 1),
+          Episode(id: EntityId('d1'), title: 'Dub Pilot', url: WebUrl('/dub1'), number: 1),
         ],
       ),
     );
@@ -455,11 +456,11 @@ void main() {
       addTearDown(seasonCubit.close);
 
       final multiItem = const MediaItem(
-        id: 'ms-show',
+        id: EntityId('ms-show'),
         title: 'Multi Season Anime',
-        url: 'http://test/ms',
+        url: WebUrl('http://test/ms'),
         type: ProviderType.anime,
-        sourceId: 'test',
+        sourceId: SourceId('test'),
       );
 
       await tester.pumpWidget(
@@ -516,11 +517,11 @@ void main() {
     );
 
     final relItem = const MediaItem(
-      id: 'rel-show',
+      id: EntityId('rel-show'),
       title: 'Relations Anime',
-      url: 'http://test/rel',
+      url: WebUrl('http://test/rel'),
       type: ProviderType.anime,
-      sourceId: 'test',
+      sourceId: SourceId('test'),
     );
 
     await tester.pumpWidget(
@@ -663,11 +664,11 @@ void main() {
           child: const MaterialApp(
             home: DetailScreenTv(
               item: MediaItem(
-                id: 'ms-show',
+                id: EntityId('ms-show'),
                 title: 'Multi Season Anime',
-                url: 'http://test/ms',
+                url: WebUrl('http://test/ms'),
                 type: ProviderType.anime,
-                sourceId: 'test',
+                sourceId: SourceId('test'),
               ),
             ),
           ),
@@ -752,35 +753,35 @@ void main() {
   testWidgets('DetailScreenTv shows FILLER badges from Tenrai and the source', (
     tester,
   ) async {
-    FillerService.instance.debugSeedCache(21, {2});
+    FillerService.instance.debugSeedCache(MalId(21), {2});
     addTearDown(FillerService.instance.debugClearCache);
 
     const detail = MediaDetail(
-      id: 'filler-show',
+      id: EntityId('filler-show'),
       title: 'Filler Anime',
-      url: 'http://test/filler',
+      url: WebUrl('http://test/filler'),
       type: ProviderType.anime,
-      sourceId: 'test',
-      malId: 21,
+      sourceId: SourceId('test'),
+      malId: MalId(21),
       episodes: [
         Episode(
-          id: 'e1',
+          id: EntityId('e1'),
           title: 'Source filler',
-          url: '/e1',
+          url: WebUrl('/e1'),
           number: 1,
           filler: true,
         ),
-        Episode(id: 'e2', title: 'Filler Ep', url: '/e2', number: 2),
-        Episode(id: 'e3', title: 'Canon Again', url: '/e3', number: 3),
+        Episode(id: EntityId('e2'), title: 'Filler Ep', url: WebUrl('/e2'), number: 2),
+        Episode(id: EntityId('e3'), title: 'Canon Again', url: WebUrl('/e3'), number: 3),
       ],
     );
     const item = MediaItem(
-      id: 'filler-show',
+      id: EntityId('filler-show'),
       title: 'Filler Anime',
-      url: 'http://test/filler',
+      url: WebUrl('http://test/filler'),
       type: ProviderType.anime,
-      sourceId: 'test',
-      malId: 21,
+      sourceId: SourceId('test'),
+      malId: MalId(21),
     );
 
     await cubit.close();
@@ -813,19 +814,19 @@ void main() {
     (tester) async {
       final longCubit = DetailCubit(
         repo: _StubSourceRepository(_longSeasonDetail(60)),
-        url: 'http://test/long',
-        sourceId: 'test',
+        url: WebUrl('http://test/long'),
+        sourceId: SourceId('test'),
         prefs: _FakeTitlePrefs(),
       );
       await longCubit.load();
       addTearDown(longCubit.close);
 
       const longItem = MediaItem(
-        id: 'long-show',
+        id: EntityId('long-show'),
         title: 'Long Season Anime',
-        url: 'http://test/long',
+        url: WebUrl('http://test/long'),
         type: ProviderType.anime,
-        sourceId: 'test',
+        sourceId: SourceId('test'),
       );
 
       await tester.pumpWidget(
@@ -892,8 +893,8 @@ void main() {
 
     final resumeCubit = DetailCubit(
       repo: _StubSourceRepository(_longSeasonDetail(60)),
-      url: 'http://test/long',
-      sourceId: 'test',
+      url: WebUrl('http://test/long'),
+      sourceId: SourceId('test'),
       prefs: _FakeTitlePrefs(),
     );
     await resumeCubit.load();
@@ -901,11 +902,11 @@ void main() {
     addTearDown(() async => sl.reset());
 
     const longItem = MediaItem(
-      id: 'long-show',
+      id: EntityId('long-show'),
       title: 'Long Season Anime',
-      url: 'http://test/long',
+      url: WebUrl('http://test/long'),
       type: ProviderType.anime,
-      sourceId: 'test',
+      sourceId: SourceId('test'),
     );
 
     await tester.pumpWidget(

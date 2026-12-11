@@ -10,6 +10,7 @@ import 'package:hutatsu/core/hive/safe_box.dart';
 import 'package:hutatsu/core/models/episode.dart';
 import 'package:hutatsu/core/models/video_source.dart';
 import 'package:hutatsu/core/repository/catalogue_repository.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 class _EmptyCatalogue implements CatalogueRepository {
   @override
@@ -67,17 +68,17 @@ void main() {
     'delete marks the record canceled before asynchronous cleanup',
     () async {
       await manager.enqueueEpisodes(
-        sourceId: 'source',
-        showId: 'show',
+        sourceId: SourceId('source'),
+        showId: ShowId('show'),
         showTitle: 'Show',
-        showUrl: 'https://example.com/show',
+        showUrl: ShowUrl('https://example.com/show'),
         category: 'sub',
         quality: 'best',
         episodes: const [
           Episode(
-            id: 'episode',
+            id: EntityId('episode'),
             title: 'Episode 1',
-            url: 'https://example.com/1',
+            url: WebUrl('https://example.com/1'),
           ),
         ],
         nowMs: 1,

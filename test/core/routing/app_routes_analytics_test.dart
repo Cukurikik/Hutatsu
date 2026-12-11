@@ -23,6 +23,7 @@ import 'package:hutatsu/core/playback/resume_store.dart';
 import 'package:hutatsu/core/playback/series_groups.dart';
 import 'package:hutatsu/core/routing/app_routes.dart';
 import 'package:hutatsu/features/player/episode_player_route.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 // Records logScreenView calls; every other FirebaseAnalytics member falls
 // through to noSuchMethod (the observer only ever calls logScreenView).
@@ -43,12 +44,12 @@ class _FakeFirebaseAnalytics implements FirebaseAnalytics {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-MediaItem _item(String id, String title) => MediaItem(
-  id: id,
+MediaItem _item(EntityId id, String title) => MediaItem(
+  id: EntityId(id),
   title: title,
-  url: 'https://example.test/$id',
+  url: WebUrl('https://example.test/$id'),
   type: ProviderType.anime,
-  sourceId: 'test',
+  sourceId: SourceId('test'),
 );
 
 void main() {
@@ -184,7 +185,7 @@ void main() {
       final cases = <(String, Object?)>[
         (
           AppRoutes.detail,
-          DetailRouteArgs(item: _item('SECRET-ID-1', 'SECRET-TITLE-987')),
+          DetailRouteArgs(item: _item(EntityId('SECRET-ID-1'), 'SECRET-TITLE-987')),
         ),
         (
           AppRoutes.search,
@@ -220,7 +221,7 @@ void main() {
           AppRoutes.person,
           PersonRouteArgs(
             person: const PersonRef(
-              id: 7,
+              id: EntityNumericId(7),
               source: PersonSource.tmdb,
               name: 'SECRET-PERSON',
             ),
@@ -241,8 +242,8 @@ void main() {
         (
           AppRoutes.drmPlayer,
           const DrmPlayerRouteArgs(
-            sources: [VideoSource(url: 'https://example.test/SECRET-VID')],
-            initial: VideoSource(url: 'https://example.test/SECRET-VID'),
+            sources: [VideoSource(url: WebUrl('https://example.test/SECRET-VID'))],
+            initial: VideoSource(url: WebUrl('https://example.test/SECRET-VID')),
             title: 'SECRET-TITLE',
             subtitle: 'SECRET-SUB',
           ),
@@ -251,7 +252,7 @@ void main() {
           AppRoutes.series,
           SeriesRouteArgs(
             group: const SeriesGroup(
-              id: 'SECRET-GROUP',
+              id: EntityId('SECRET-GROUP'),
               title: 'SECRET-GROUP-TITLE',
               position: 0,
             ),

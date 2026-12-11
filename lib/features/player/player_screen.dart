@@ -89,6 +89,7 @@ import 'shader_presets.dart';
 import '../../l10n/l10n.dart';
 import 'package:hutatsu/core/routing/app_routes.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 part 'player_cast_panel.dart';
 part 'player_overlays.dart';
@@ -173,7 +174,7 @@ PlayerPresentation initialPresentation({
 /// so VLC's UA reached Cloudflare and drew a 403. They now go through our proxy
 /// like any other header-gated source.
 @visibleForTesting
-bool isLocalStreamUrl(String url) {
+bool isLocalStreamUrl(WebUrl url) {
   final u = url.toLowerCase();
   return u.startsWith('http://localhost') ||
       u.startsWith('http://127.0.0.1') ||
@@ -185,7 +186,7 @@ bool isLocalStreamUrl(String url) {
 /// External players can't reliably play header-gated DASH and our proxy only
 /// rewrites HLS, so these route to the built-in player.
 @visibleForTesting
-bool isDashUrl(String url) =>
+bool isDashUrl(WebUrl url) =>
     url.toLowerCase().split('?').first.endsWith('.mpd');
 
 /// The speed a hold-to-speed gesture goes back to when the finger lifts:
@@ -259,7 +260,7 @@ class PlayerScreen extends StatefulWidget {
         showTitle: showTitle,
         tmdbId: tmdbId,
         tmdbIsTv: tmdbIsTv,
-        zmUrl: showUrl,
+        zmUrl: WebUrl.fromNullable(showUrl),
       );
 
   /// Set by the episode list's long-press sheet: play this one episode here,
@@ -268,14 +269,14 @@ class PlayerScreen extends StatefulWidget {
   /// reading [PlaybackPrefs.externalPlayerPackage].
   final String? playerOverride;
 
-  final String? downloadShowId;
-  final String sourceId;
+  final ShowId? downloadShowId;
+  final SourceId sourceId;
   final ResumeStore resume;
-  final Future<List<VideoSource>> Function(String episodeUrl) resolveSources;
+  final Future<List<VideoSource>> Function(EpisodeUrl episodeUrl) resolveSources;
 
   /// Resolves a finished local download for an episode, if one exists.
   /// Checked before Z-mode's progressive online resolver.
-  final Future<List<VideoSource>?> Function(String episodeUrl)?
+  final Future<List<VideoSource>?> Function(EpisodeUrl episodeUrl)?
   resolveDownloadedSources;
 
   /// A Downloads-screen session must never substitute an online stream if its
@@ -288,7 +289,7 @@ class PlayerScreen extends StatefulWidget {
   /// this is how the Sources sheet ends up complete without anything having
   /// waited. Null keeps the previous behaviour exactly.
   final Future<({List<VideoSource> sources, bool done})> Function(
-    String episodeUrl,
+    EpisodeUrl episodeUrl,
   )?
   pollSources;
 
@@ -299,7 +300,7 @@ class PlayerScreen extends StatefulWidget {
   final List<Episode> episodes;
   final int startIndex;
   final Future<List<Episode>> Function()? episodesResolver;
-  final String? resumeEpisodeId;
+  final EpisodeId? resumeEpisodeId;
 
   /// Episode number of the entry being resumed, used to re-find the episode
   /// when [resumeEpisodeId] no longer matches (a provider regenerated the
@@ -315,22 +316,22 @@ class PlayerScreen extends StatefulWidget {
   final WatchHistory? history;
   final String? showTitle;
   final String? showDescription;
-  final String? cover;
+  final ImageUrl? cover;
   final Map<String, String>? coverHeaders;
-  final String? loadingLogo;
-  final String? loadingBackdrop;
-  final String? showUrl;
+  final ImageUrl? loadingLogo;
+  final ImageUrl? loadingBackdrop;
+  final ShowUrl? showUrl;
   final String? category;
 
   /// MyAnimeList id (anime) for AniList auto-scrobble. Null = no scrobbling.
-  final int? malId;
+  final MalId? malId;
 
   /// Anime title used to resolve the AniList entry when [malId] is absent.
   /// Non-null only for anime.
   final String? scrobbleTitle;
 
   /// TMDB id (movies/series) for Simkl tracking; [tmdbIsTv] selects namespace.
-  final int? tmdbId;
+  final TmdbId? tmdbId;
   final bool tmdbIsTv;
 
   /// Opened just to look, not as the current place — nothing is persisted.
@@ -338,7 +339,7 @@ class PlayerScreen extends StatefulWidget {
   final bool peek;
 
   /// IMDb id (movies/series) for Simkl tracking when no TMDB id is exposed.
-  final String? imdbId;
+  final ImdbId? imdbId;
 
   /// Sub/Dub categories this title offers. When length <= 1 the player hides
   /// the Version (Sub/Dub) section. Switching re-resolves the current episode
@@ -359,7 +360,7 @@ class PlayerScreen extends StatefulWidget {
   /// TV is connected. Shared with the detail screen so its link sheets step
   /// aside exactly when this screen sends the play to the TV.
   static bool sendsToTv({
-    required String sourceId,
+    required SourceId sourceId,
     String? joinRoomCode,
     bool localOnly = false,
     bool downloaded = false,
@@ -472,7 +473,7 @@ class _PlayerEngineHostState extends State<PlayerScreen> {
           ? widget.initialSource
           : _fallback
                 .blockedUrls(
-                  failure.episodes[failure.index].url,
+                  EpisodeUrl(failure.episodes[failure.index].url),
                   failure.category,
                 )
                 .contains(failure.source.url)
@@ -1070,7 +1071,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
       if (widget.resumeEpisodeId != null) {
         final match = episodes.indexWhere(
           (e) =>
-              e.id == widget.resumeEpisodeId ||
+              e.id == EntityId.fromNullable(widget.resumeEpisodeId) ||
               e.number == widget.resumeEpisodeNumber,
         );
         if (match >= 0) index = match;
@@ -1355,8 +1356,8 @@ class _PlayerScreenState extends State<PlayerScreen> {
 
     var url = active.url;
     try {
-      final proxied = await proxy.serve(active.url, active.headers);
-      if (proxied != null) url = proxied;
+      final proxied = await proxy.serve(RepoUrl(active.url), active.headers);
+      if (proxied != null) url = WebUrl(proxied);
     } catch (_) {
       // Proxy failed to start — fall through with the direct URL.
     }
@@ -1368,10 +1369,10 @@ class _PlayerScreenState extends State<PlayerScreen> {
     _castSubtitle = chosen;
     final tracks = <Subtitle>[];
     if (chosen != null && canCastSubtitle(chosen)) {
-      final proxiedSub = proxy.proxify(chosen.url);
+      final proxiedSub = proxy.proxify(RepoUrl(chosen.url));
       tracks.add(
         Subtitle(
-          url: proxiedSub ?? chosen.url,
+          url: WebUrl(proxiedSub ?? chosen.url),
           lang: chosen.lang,
           label: chosen.label,
           format: 'vtt',
@@ -1665,7 +1666,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
       if (eps.isEmpty) throw StateError('no episodes');
       var idx = widget.startIndex;
       if (widget.resumeEpisodeId != null) {
-        var i = eps.indexWhere((e) => e.id == widget.resumeEpisodeId);
+        var i = eps.indexWhere((e) => e.id == EntityId.fromNullable(widget.resumeEpisodeId));
         if (i < 0 && widget.resumeEpisodeNumber != null) {
           i = eps.indexWhere((e) => e.number == widget.resumeEpisodeNumber);
         }
@@ -1765,7 +1766,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
     _engineFallback.next(
       enabled: true,
       failedEngine: PlaybackEngine.nativePlayer,
-      episodeUrl: widget.episodes[index].url,
+      episodeUrl: EpisodeUrl(widget.episodes[index].url),
       category: widget.category ?? 'sub',
       source: source,
     );
@@ -1788,7 +1789,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
     final target = _engineFallback.next(
       enabled: true,
       failedEngine: PlaybackEngine.mpv,
-      episodeUrl: _c.currentEpisode.url,
+      episodeUrl: EpisodeUrl(_c.currentEpisode.url),
       category: _c.activeCategory,
       source: source,
     );
@@ -1860,7 +1861,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
       if (eps.isEmpty) throw StateError('no episodes');
       var idx = widget.startIndex;
       if (widget.resumeEpisodeId != null) {
-        var i = eps.indexWhere((e) => e.id == widget.resumeEpisodeId);
+        var i = eps.indexWhere((e) => e.id == EntityId.fromNullable(widget.resumeEpisodeId));
         if (i < 0 && widget.resumeEpisodeNumber != null) {
           i = eps.indexWhere((e) => e.number == widget.resumeEpisodeNumber);
         }
@@ -1869,7 +1870,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
       final ep = eps[idx.clamp(0, eps.length - 1)];
       final sources =
           stremioSeedSources(widget.sourceId, widget.initialSource) ??
-          await widget.resolveSources(ep.url);
+          await widget.resolveSources(EpisodeUrl(ep.url));
       final prefer = widget.category == 'dub' ? AudioKind.dub : AudioKind.sub;
       final src = pickDefault(sources, prefer: prefer);
       if (src == null) throw StateError('no source');
@@ -1928,7 +1929,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
         }
         // Play the proxied URL; headers are injected upstream, so none are
         // needed on the intent (VLC/SPlayer ignore them anyway).
-        playUrl = local;
+        playUrl = WebUrl(local);
         launchHeaders = const <String, String>{};
       }
       // External players give no progress callback and the in-app scrobbler
@@ -2106,7 +2107,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
         // Position is then re-synced by the controller's applyRemote tick, so
         // we only need to switch episodes here. Cross-show following is out of
         // scope for v1 — if no episode matches the room state, do nothing.
-        var i = _c.episodes.indexWhere((e) => e.id == r.episodeId);
+        var i = _c.episodes.indexWhere((e) => e.id == EntityId(r.episodeId));
         if (i < 0 && r.episodeNumber != null) {
           i = _c.episodes.indexWhere((e) => e.number == r.episodeNumber);
         }
@@ -2167,9 +2168,9 @@ class _PlayerScreenState extends State<PlayerScreen> {
         case 'episode':
           final ep = _c.currentEpisode;
           room.broadcastEpisode(
-            episodeId: ep.id,
+            episodeId: EpisodeId(ep.id),
             number: ep.number,
-            episodeUrl: ep.url,
+            episodeUrl: EpisodeUrl(ep.url),
           );
           break;
       }
@@ -2186,7 +2187,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
       }
       var idx = 0;
       if (widget.resumeEpisodeId != null) {
-        var i = eps.indexWhere((e) => e.id == widget.resumeEpisodeId);
+        var i = eps.indexWhere((e) => e.id == EntityId.fromNullable(widget.resumeEpisodeId));
         if (i < 0 && widget.resumeEpisodeNumber != null) {
           i = eps.indexWhere((e) => e.number == widget.resumeEpisodeNumber);
         }
@@ -2978,7 +2979,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
       totalMs: _pillTotalMs,
       header: l10n.nextUpHeader,
       title: name.isEmpty ? prefix : '$prefix · $name',
-      thumbUrl: thumb,
+      thumbUrl: ImageUrl(thumb),
       thumbHeaders: widget.coverHeaders,
       onPlay: _playFromPill,
       onDismiss: _dismissNextUpPill,
@@ -3506,7 +3507,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
     final requestedKey = key;
     unawaited(
       sl<CatalogueRepository>()
-          .detail(url, sourceId: widget.sourceId)
+          .detail(WebUrl(url), sourceId: widget.sourceId)
           .then((d) {
             if (!mounted || _descKey != requestedKey) return;
             final desc = d.description?.trim() ?? '';
@@ -3610,8 +3611,8 @@ class _PlayerScreenState extends State<PlayerScreen> {
       (widget.resume
               .get(
                 widget.sourceId,
-                widget.showUrl ?? widget.sourceId,
-                _c.episodes[index].id,
+                ShowId(widget.showUrl ?? widget.sourceId),
+                EpisodeId(_c.episodes[index].id),
               )
               ?.finished ??
           false);
@@ -3622,8 +3623,8 @@ class _PlayerScreenState extends State<PlayerScreen> {
     try {
       await widget.resume.setWatched(
         widget.sourceId,
-        widget.showUrl ?? widget.sourceId,
-        ep.id,
+        ShowId(widget.showUrl ?? widget.sourceId),
+        EpisodeId(ep.id),
         watched: watched,
       );
       if (!mounted) return;
@@ -3697,11 +3698,11 @@ class _PlayerScreenState extends State<PlayerScreen> {
     try {
       sources = sl.isRegistered<CatalogueRepository>()
           ? await sl<CatalogueRepository>().sources(
-              url,
+              EpisodeUrl(url),
               sourceId: widget.sourceId,
               fast: false,
             )
-          : await widget.resolveSources(url);
+          : await widget.resolveSources(EpisodeUrl(url));
     } catch (_) {
       sources = const [];
     } finally {
@@ -3746,7 +3747,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
     }
   }
 
-  String? _resolvedWatchDownloadId;
+  EntityId? _resolvedWatchDownloadId;
   bool _watchDownloadPending = false;
 
   Future<void> _downloadWatchEpisode(int index) async {
@@ -3766,19 +3767,19 @@ class _PlayerScreenState extends State<PlayerScreen> {
       final downloadShowId = await resolveEpisodeDownloadShowId(
         sourceId: widget.sourceId,
         showUrl: widget.showUrl!,
-        knownId: widget.downloadShowId ?? _resolvedWatchDownloadId,
+        knownId: EntityId.fromNullable(widget.downloadShowId ?? _resolvedWatchDownloadId),
         downloads: manager.all,
         loadShowId: () async => (await sl<CatalogueRepository>().detail(
-          widget.showUrl!,
+          WebUrl(widget.showUrl!),
           sourceId: widget.sourceId,
         )).id,
       );
       if (!mounted) return;
-      setState(() => _resolvedWatchDownloadId = downloadShowId);
+      setState(() => _resolvedWatchDownloadId = EntityId(downloadShowId));
       final record = manager.recordFor(
         widget.sourceId,
-        downloadShowId,
-        episodeId,
+        ShowId(downloadShowId),
+        EpisodeId(episodeId),
       );
       if (record != null &&
           {
@@ -3804,7 +3805,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
           availableCategories: _c.categories,
           resolveEpisodes: (cut) async {
             final episodes = await sl<CatalogueRepository>().episodes(
-              widget.showUrl ?? widget.sourceId,
+              WebUrl(widget.showUrl ?? widget.sourceId),
               sourceId: widget.sourceId,
               category: cut,
             );
@@ -3818,21 +3819,21 @@ class _PlayerScreenState extends State<PlayerScreen> {
           },
           resolve: (ep) => sl.isRegistered<CatalogueRepository>()
               ? sl<CatalogueRepository>().sources(
-                  ep.url,
+                  EpisodeUrl(ep.url),
                   sourceId: widget.sourceId,
                   fast: false,
                 )
-              : widget.resolveSources(ep.url),
+              : widget.resolveSources(EpisodeUrl(ep.url)),
         ),
       );
       if (choice == null || !mounted) return;
       await manager.enqueueSource(
         sourceId: widget.sourceId,
-        showId: downloadShowId,
+        showId: ShowId(downloadShowId),
         showTitle: widget.showTitle ?? '',
         cover: widget.cover,
         coverHeaders: widget.coverHeaders,
-        showUrl: widget.showUrl ?? widget.sourceId,
+        showUrl: ShowUrl(widget.showUrl ?? widget.sourceId),
         category: choice.category,
         episode: choice.episode,
         source: choice.chosen,
@@ -3892,9 +3893,9 @@ class _PlayerScreenState extends State<PlayerScreen> {
       header: header,
       isMovie: widget.isMovie,
       coverHeaders: widget.coverHeaders,
-      coverUrl: (_c.currentEpisode.thumbnail?.trim().isNotEmpty ?? false)
+      coverUrl: ImageUrl.fromNullable((_c.currentEpisode.thumbnail?.trim().isNotEmpty ?? false)
           ? _c.currentEpisode.thumbnail!.trim()
-          : widget.cover,
+          : widget.cover),
       loading: state.loadingSources || state.torrentPhase != null,
       loadingStatus: state.torrentPhase,
       bufferingStream: _c.player.stream.buffering,
@@ -3929,9 +3930,9 @@ class _PlayerScreenState extends State<PlayerScreen> {
       initialPosition: _c.player.state.position,
       initialDuration: _c.player.state.duration,
       hasPrevious: state.currentIndex > 0,
-      nextThumb: (next?.thumbnail?.trim().isNotEmpty ?? false)
+      nextThumb: ImageUrl.fromNullable((next?.thumbnail?.trim().isNotEmpty ?? false)
           ? next!.thumbnail!.trim()
-          : null,
+          : null),
       nextLabel: next == null || nextNum == null
           ? null
           : (next.season != null ? 'S${next.season} E$nextNum' : 'E$nextNum'),
@@ -3949,7 +3950,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
         season: _watchSeason ?? seasonOf(_c.currentEpisode),
         isWatched: (ep) =>
             widget.resume
-                .get(widget.sourceId, widget.showUrl ?? widget.sourceId, ep.id)
+                .get(widget.sourceId, ShowId(widget.showUrl ?? widget.sourceId), EpisodeId(ep.id))
                 ?.finished ??
             false,
       ),
@@ -3998,11 +3999,11 @@ class _PlayerScreenState extends State<PlayerScreen> {
           : (ep) => EpisodeDownloadIcon(
               sourceId: widget.sourceId,
               showId:
-                  widget.downloadShowId ??
+                  ShowId(widget.downloadShowId ??
                   _resolvedWatchDownloadId ??
                   widget.showUrl ??
-                  widget.sourceId,
-              episodeId: _c.episodes[ep.index].id,
+                  widget.sourceId),
+              episodeId: EpisodeId(_c.episodes[ep.index].id),
               onTap: () => _downloadWatchEpisode(ep.index),
             ),
       isEpisodeWatched: _watchEpisodeWatched,
@@ -4332,7 +4333,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
 
   // ── Build ───────────────────────────────────────────────────────────────
 
-  String? get _loadingLogo {
+  ImageUrl? get _loadingLogo {
     if (!ThemeController.titleLogo) return null;
     final supplied = widget.loadingLogo;
     if (supplied != null && supplied.trim().isNotEmpty) return supplied;
@@ -4344,7 +4345,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
       tmdbId: widget.tmdbId,
       tmdbIsTv: widget.tmdbIsTv,
     );
-    return item == null ? null : sl<TitleLogoService>().cachedLogoFor(item);
+    return ImageUrl.fromNullable(item == null ? null : sl<TitleLogoService>().cachedLogoFor(item));
   }
 
   double? _lastCacheBytes;
@@ -4369,16 +4370,16 @@ class _PlayerScreenState extends State<PlayerScreen> {
     return secs <= 0 ? null : '${(fw - prev) / secs}';
   }
 
-  Widget _loadingBackdropBody(String label, {String? thumb}) {
+  Widget _loadingBackdropBody(String label, {ImageUrl? thumb}) {
     final backdrop = (widget.loadingBackdrop ?? '').trim();
     final cover = (widget.cover ?? '').trim();
     final thumbnail = (thumb ?? '').trim();
 
-    Widget artwork(String url, {required Widget fallback}) {
+    Widget artwork(WebUrl url, {required Widget fallback}) {
       if (url.isEmpty) return fallback;
       return CachedNetworkImage(
         imageUrl: url,
-        httpHeaders: playbackArtworkHeaders(url, cover, widget.coverHeaders),
+        httpHeaders: playbackArtworkHeaders(ImageUrl(url), ImageUrl(cover), widget.coverHeaders),
         fit: BoxFit.cover,
         alignment: Alignment.topCenter,
         memCacheWidth: 1080,
@@ -4389,11 +4390,11 @@ class _PlayerScreenState extends State<PlayerScreen> {
     const background = ColoredBox(color: Colors.black);
     // Show backdrop first, then the episode frame, then the cover.
     final art = artwork(
-      backdrop,
+      WebUrl(backdrop),
       fallback: artwork(
-        thumbnail == backdrop ? '' : thumbnail,
+        WebUrl(thumbnail == backdrop ? '' : thumbnail),
         fallback: artwork(
-          cover == backdrop || cover == thumbnail ? '' : cover,
+          WebUrl(cover == backdrop || cover == thumbnail ? '' : cover),
           fallback: background,
         ),
       ),

@@ -8,6 +8,7 @@ import '../../../core/models/media_item.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/tv/tv_art.dart';
 import '../../../core/ui/native_cover_provider.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Remembers which title's backdrop the TV search pages show, so the Search,
 /// Filters & Genres and Sources pages all share one picture: the show last
@@ -80,7 +81,7 @@ class TvSearchTint {
     }
     if (_shownKey != key) return;
     final next = wide != null && wide.isNotEmpty
-        ? TvSearchTintArt(wide, null)
+        ? TvSearchTintArt(WebUrl(wide), null)
         : own;
     if (next != art.value) art.value = next;
   }
@@ -99,15 +100,15 @@ class TvSearchTintArt {
   static TvSearchTintArt? of(MediaItem item) {
     final wide = item.banner ?? item.landscapePoster;
     if (wide != null && wide.isNotEmpty) {
-      return TvSearchTintArt(wide, item.coverHeaders);
+      return TvSearchTintArt(WebUrl(wide), item.coverHeaders);
     }
     final cover = item.cover;
     if (cover == null || cover.isEmpty) return null;
-    return TvSearchTintArt(cover, item.coverHeaders, coverOnly: true);
+    return TvSearchTintArt(WebUrl(cover), item.coverHeaders, coverOnly: true);
   }
 
   /// Image address.
-  final String url;
+  final WebUrl url;
 
   /// Request headers for [url], if the source needs them.
   final Map<String, String>? headers;
@@ -406,7 +407,7 @@ class _BackdropArt extends StatelessWidget {
     return ResizeImage(
       // Asked from TMDB at the size the screen needs, not the 4K original.
       nativeCoverProvider(
-        tvArtUrl(art.url, soft ? 100 : (blur ? 780 : width * dpr)),
+        WebUrl(tvArtUrl(art.url, soft ? 100 : (blur ? 780 : width * dpr))),
         art.headers,
       ),
       height: soft

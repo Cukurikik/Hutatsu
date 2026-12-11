@@ -25,6 +25,7 @@ import 'package:hutatsu/core/zmode/source_matcher.dart';
 import 'package:hutatsu/core/zmode/zmode_ids.dart';
 import 'package:hutatsu/features/detail/cubit/detail_cubit.dart';
 import 'package:hutatsu/features/detail/wrong_title_sheet.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 class _Src implements SourceRepository {
   _Src(this.bySource);
@@ -34,25 +35,25 @@ class _Src implements SourceRepository {
   // Added with the on-demand resolver: SourceMatcher now asks whether a JS
   // provider is loaded before searching it. These fakes are already "loaded".
   @override
-  Future<bool> ensureSourceLoaded(String sourceId) async => true;
+  Future<bool> ensureSourceLoaded(SourceId sourceId) async => true;
 
   @override
-  List<({String id, String name})> get pickableSources => loadedSources;
+  List<({EntityId id, String name})> get pickableSources => loadedSources;
   @override
-  String baseUrlFor(String id) =>
+  String baseUrlFor(SourceId id) =>
       id.startsWith('ani:') || id.startsWith('mihon:') || id.startsWith('lnr:')
           ? 'https://example.test'
           : '';
   @override
-  List<({String id, String name})> get loadedSources =>
-      [for (final id in bySource.keys) (id: id, name: _name(id))];
-  static String _name(String id) => id == 'ani:1' ? 'HiAnime' : 'AllAnime';
+  List<({EntityId id, String name})> get loadedSources =>
+      [for (final id in bySource.keys) (id: EntityId(id), name: _name(EntityId(id)))];
+  static String _name(EntityId id) => id == 'ani:1' ? 'HiAnime' : 'AllAnime';
   @override
-  bool hasSource(String sourceId) => bySource.containsKey(sourceId);
+  bool hasSource(SourceId sourceId) => bySource.containsKey(sourceId);
   @override
-  String displayName(String id) => _name(id);
+  String displayName(SourceId id) => _name(EntityId(id));
   @override
-  Future<List<MediaItem>> search(String q, {String category = 'sub', String? sourceId}) async =>
+  Future<List<MediaItem>> search(String q, {String category = 'sub', SourceId? sourceId}) async =>
       bySource[sourceId] ?? const [];
 }
 
@@ -72,7 +73,7 @@ Finder inSheet(Finder f) =>
 void main() {
   late ZSourcePrefs prefs;
   late Directory dir;
-  const fma = ZCanonical(ZKind.anime, 'mal:5114');
+  const fma = ZCanonical(ZKind.anime, EntityId('mal:5114'));
   const aniChannel = MethodChannel('zangetsu/aniyomi');
   final aniCalls = <MethodCall>[];
 
@@ -81,7 +82,7 @@ void main() {
       body: BlocProvider(
         create: (_) => DetailCubit(
           repo: _NoopRepo(),
-          url: 'zm://anime/mal:5114',
+          url: WebUrl('zm://anime/mal:5114'),
           prefs: _FakeTitlePrefs(),
         ),
         child: child,
@@ -104,12 +105,12 @@ void main() {
 
     dir = await Directory.systemTemp.createTemp('wrongshow_picker');
     Hive.init(dir.path);
-    await registerPickerDeps(aniyomi: [aniSource(id: 1, name: 'HiAnime')]);
+    await registerPickerDeps(aniyomi: [aniSource(id: EntityNumericId(1), name: 'HiAnime')]);
     final src = _Src({
-      'ani:1': [MediaItem(id: 'a', title: 'Fullmetal Alchemist (2003)',
-          url: 'https://a/1', type: ProviderType.anime, sourceId: 'ani:1')],
-      'allanime': [MediaItem(id: 'b', title: 'Fullmetal Alchemist (2003)',
-          url: 'https://a/2', type: ProviderType.anime, sourceId: 'allanime')],
+      'ani:1': [MediaItem(id: EntityId('a'), title: 'Fullmetal Alchemist (2003)',
+          url: WebUrl('https://a/1'), type: ProviderType.anime, sourceId: SourceId('ani:1'))],
+      'allanime': [MediaItem(id: EntityId('b'), title: 'Fullmetal Alchemist (2003)',
+          url: WebUrl('https://a/2'), type: ProviderType.anime, sourceId: SourceId('allanime'))],
     });
     final store = await MatchStore.open();
     prefs = await ZSourcePrefs.open();
@@ -117,7 +118,7 @@ void main() {
     sl.registerSingleton<MatchStore>(store);
     sl.registerSingleton<ZSourcePrefs>(prefs);
     sl.registerSingleton<SourceMatcher>(SourceMatcher(
-        sources: src, store: store, prefs: prefs, candidates: (_) => src.loadedSources));
+        sources: src, store: store, prefs: prefs, candidates: (_) => (src.loadedSources).map((e) => (id: EntityId(e.id), name: e.name)).toList()));
   });
 
   tearDown(() async {
@@ -235,11 +236,11 @@ void main() {
       'a source flagged by CfSolveNeeded gets a distinct badged overflow',
       (t) async {
     CfSolveNeeded.needsSolve(
-      'example.test',
-      'https://example.test/s?q=x',
-      sourceId: 'ani:1',
+      HostName('example.test'),
+      WebUrl('https://example.test/s?q=x'),
+      sourceId: SourceId('ani:1'),
     );
-    addTearDown(() => CfSolveNeeded.clear('example.test'));
+    addTearDown(() => CfSolveNeeded.clear(HostName('example.test')));
 
     await t.runAsync(
       () => sl<SourceMatcher>().resolve(fma, title: 'Fullmetal Alchemist (2003)'),
@@ -270,18 +271,18 @@ class _NoopRepo implements CatalogueRepository {
   // Added with the on-demand resolver: SourceMatcher now asks whether a JS
   // provider is loaded before searching it. These fakes are already "loaded".
   // No @override: CatalogueRepository does not declare ensureSourceLoaded.
-  Future<bool> ensureSourceLoaded(String sourceId) async => true;
+  Future<bool> ensureSourceLoaded(SourceId sourceId) async => true;
 
   @override
   Future<void> clearHttpCache() async {}
   @override
   Future<MediaDetail> detail(
-    String url, {
+    WebUrl url, {
     String category = 'sub',
-    String? sourceId,
+    SourceId? sourceId,
     void Function(MediaDetail partial)? onPartial,
     bool Function()? abandoned,
   }) async =>
       const MediaDetail(
-          id: 'x', title: 'x', url: 'zm://anime/mal:5114', type: ProviderType.anime, sourceId: 'zm');
+          id: EntityId('x'), title: 'x', url: WebUrl('zm://anime/mal:5114'), type: ProviderType.anime, sourceId: SourceId('zm'));
 }

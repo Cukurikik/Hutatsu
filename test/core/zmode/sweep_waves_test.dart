@@ -13,6 +13,7 @@ import 'package:hutatsu/core/zmode/match_store.dart';
 import 'package:hutatsu/core/zmode/playback_resolver.dart';
 import 'package:hutatsu/core/zmode/source_matcher.dart';
 import 'package:hutatsu/core/zmode/zmode_source_prefs.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 const _ep2 = 'zm://anime/mal:100/ep/2';
 
@@ -28,7 +29,7 @@ class _TimedSrc implements SourceRepository {
     required this.hasEpisode2,
   });
 
-  final List<String> ids;
+  final List<EntityId> ids;
   final Map<String, Duration> delay;
   final Set<String> hasEpisode2;
 
@@ -39,57 +40,57 @@ class _TimedSrc implements SourceRepository {
   noSuchMethod(Invocation i) => super.noSuchMethod(i);
 
   @override
-  List<({String id, String name})> get loadedSources =>
+  List<({EntityId id, String name})> get loadedSources =>
       [for (final id in ids) (id: id, name: id)];
 
   @override
-  List<({String id, String name})> get pickableSources => loadedSources;
+  List<({EntityId id, String name})> get pickableSources => loadedSources;
 
   @override
-  bool hasSource(String sourceId) => true;
+  bool hasSource(SourceId sourceId) => true;
 
   @override
-  Future<bool> ensureSourceLoaded(String sourceId) async => true;
+  Future<bool> ensureSourceLoaded(SourceId sourceId) async => true;
 
   @override
-  String displayName(String sourceId) => sourceId;
+  String displayName(SourceId sourceId) => sourceId;
 
   @override
   Future<List<MediaItem>> search(
     String q, {
     String category = 'sub',
-    String? sourceId,
+    SourceId? sourceId,
   }) async => [
     MediaItem(
-      id: sourceId!,
+      id: EntityId(sourceId!),
       title: 'FMA',
-      url: 'https://$sourceId/show',
+      url: WebUrl('https://$sourceId/show'),
       type: ProviderType.anime,
-      sourceId: sourceId,
+      sourceId: SourceId(sourceId),
     ),
   ];
 
   @override
   Future<List<Episode>> episodes(
-    String url, {
+    WebUrl url, {
     String category = 'sub',
-    String? sourceId,
+    SourceId? sourceId,
   }) async {
     asked.add(sourceId!);
     await Future<void>.delayed(delay[sourceId] ?? Duration.zero);
     return [
-      Episode(id: '1', title: 'Ep 1', number: 1, url: 'https://$sourceId/1'),
+      Episode(id: EntityId('1'), title: 'Ep 1', number: 1, url: WebUrl('https://$sourceId/1')),
       if (hasEpisode2.contains(sourceId))
-        Episode(id: '2', title: 'Ep 2', number: 2, url: 'https://$sourceId/2'),
+        Episode(id: EntityId('2'), title: 'Ep 2', number: 2, url: WebUrl('https://$sourceId/2')),
     ];
   }
 
   @override
   Future<List<VideoSource>> sources(
-    String episodeUrl, {
-    String? sourceId,
+    EpisodeUrl episodeUrl, {
+    SourceId? sourceId,
     bool fast = false,
-  }) async => [VideoSource(url: 'https://$sourceId/stream')];
+  }) async => [VideoSource(url: WebUrl('https://$sourceId/stream'))];
 }
 
 void main() {
@@ -120,16 +121,16 @@ void main() {
         sources: src,
         store: store,
         prefs: prefs,
-        candidates: (_) => src.loadedSources,
+        candidates: (_) => (src.loadedSources).map((e) => (id: EntityId(e.id), name: e.name)).toList(),
       ),
       sources: src,
       store: store,
       prefs: prefs,
       health: health,
-      candidates: (_) => src.loadedSources,
+      candidates: (_) => (src.loadedSources).map((e) => (id: EntityId(e.id), name: e.name)).toList(),
       perSourceBudget: const Duration(seconds: 5),
     );
-    r.bindTitleLookup((_) async => (title: 'FMA', alt: null, malId: 100));
+    r.bindTitleLookup((_) async => (title: 'FMA', alt: null, malId: MalId(100)));
     return r;
   }
 
@@ -139,7 +140,7 @@ void main() {
   test('a wave asks its sources at the same time, not one after another',
       () async {
     final src = _TimedSrc(
-      ids: const ['a', 'b', 'c'],
+      ids: const [EntityId('a'), EntityId('b'), EntityId('c')],
       delay: const {
         'a': Duration(milliseconds: 200),
         'b': Duration(milliseconds: 200),
@@ -149,7 +150,7 @@ void main() {
       hasEpisode2: const {'c'},
     );
     final sw = Stopwatch()..start();
-    final out = await build(src).sources(_ep2);
+    final out = await build(src).sources(EpisodeUrl(_ep2));
     sw.stop();
 
     expect(out, isNotEmpty);
@@ -165,7 +166,7 @@ void main() {
   // first must NOT win, or the ranking they set is quietly replaced by a race.
   test('when two in a wave can serve it, the earlier candidate wins', () async {
     final src = _TimedSrc(
-      ids: const ['a', 'b', 'c'],
+      ids: const [EntityId('a'), EntityId('b'), EntityId('c')],
       delay: const {
         // 'a' is first in the list but slowest to answer.
         'a': Duration(milliseconds: 150),
@@ -174,7 +175,7 @@ void main() {
       },
       hasEpisode2: const {'a', 'b', 'c'},
     );
-    final out = await build(src).sources(_ep2);
+    final out = await build(src).sources(EpisodeUrl(_ep2));
     expect(
       out.first.url,
       contains('a/'),
@@ -186,11 +187,11 @@ void main() {
   // try/catch is per candidate, and staying that way is what this pins.
   test('one source failing does not lose the others in its wave', () async {
     final src = _ThrowingFirst(
-      ids: const ['boom', 'b', 'c'],
+      ids: const [EntityId('boom'), EntityId('b'), EntityId('c')],
       delay: const {},
       hasEpisode2: const {'c'},
     );
-    final out = await build(src).sources(_ep2);
+    final out = await build(src).sources(EpisodeUrl(_ep2));
     expect(out, isNotEmpty, reason: 'c still answered');
   });
 
@@ -198,12 +199,12 @@ void main() {
   // up at the end of the first three.
   test('the sweep continues into later waves', () async {
     final src = _TimedSrc(
-      ids: const ['a', 'b', 'c', 'd', 'e'],
+      ids: const [EntityId('a'), EntityId('b'), EntityId('c'), EntityId('d'), EntityId('e')],
       delay: const {},
       // Only the 5th — reachable only if a second wave runs.
       hasEpisode2: const {'e'},
     );
-    final out = await build(src).sources(_ep2);
+    final out = await build(src).sources(EpisodeUrl(_ep2));
     expect(out, isNotEmpty);
     expect(src.asked, containsAll(<String>['a', 'e']));
   });
@@ -219,9 +220,9 @@ class _ThrowingFirst extends _TimedSrc {
 
   @override
   Future<List<Episode>> episodes(
-    String url, {
+    WebUrl url, {
     String category = 'sub',
-    String? sourceId,
+    SourceId? sourceId,
   }) async {
     asked.add(sourceId!);
     if (sourceId == 'boom') throw StateError('provider exploded');

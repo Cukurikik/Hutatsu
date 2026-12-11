@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/models/media_item.dart';
 import 'package:hutatsu/core/models/provider_info.dart';
 import 'package:hutatsu/core/ui/featured_banner_panels.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// The opt-in Panels banner. It replaces the default one wholesale, so what
 /// matters is that it shows the title it says it is showing and that its
@@ -11,18 +12,18 @@ import 'package:hutatsu/core/ui/featured_banner_panels.dart';
 ///
 /// Covers are deliberately null: these assert layout and wiring, and a null
 /// cover keeps the test off the network without changing either.
-MediaItem _item(String id, String title) => MediaItem(
-  id: id,
+MediaItem _item(EntityId id, String title) => MediaItem(
+  id: EntityId(id),
   title: title,
-  url: 'https://example.test/$id',
+  url: WebUrl('https://example.test/$id'),
   type: ProviderType.anime,
-  sourceId: 'test',
+  sourceId: SourceId('test'),
 );
 
 final _three = [
-  _item('1', 'First Show'),
-  _item('2', 'Second Show'),
-  _item('3', 'Third Show'),
+  _item(EntityId('1'), 'First Show'),
+  _item(EntityId('2'), 'Second Show'),
+  _item(EntityId('3'), 'Third Show'),
 ];
 
 Widget _wrap(Widget child) => MaterialApp(home: Scaffold(body: child));

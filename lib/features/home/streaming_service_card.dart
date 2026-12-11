@@ -7,6 +7,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/tv/tv_focusable.dart';
 import 'streaming_logo_tint.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// One service card.
 ///
@@ -80,12 +81,12 @@ class _StreamingServiceCardState extends State<StreamingServiceCard> {
       _ready = true;
       return;
     }
-    _tint = StreamingLogoTint.cached(url);
-    if (StreamingLogoTint.isKnown(url)) {
+    _tint = StreamingLogoTint.cached(WebUrl(url));
+    if (StreamingLogoTint.isKnown(WebUrl(url))) {
       _ready = true;
       return;
     }
-    StreamingLogoTint.of(url).then((t) {
+    StreamingLogoTint.of(WebUrl(url)).then((t) {
       if (!mounted) return;
       // Ready even when the tint came back null — an unreadable logo still
       // gets its card, on the neutral plate.

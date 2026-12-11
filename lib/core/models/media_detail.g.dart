@@ -7,15 +7,15 @@ part of 'media_detail.dart';
 // **************************************************************************
 
 MediaDetail _$MediaDetailFromJson(Map<String, dynamic> json) => MediaDetail(
-  id: json['id'] as String,
+  id: json['id'] as EntityId,
   title: json['title'] as String,
   englishTitle: json['englishTitle'] as String?,
-  cover: json['cover'] as String?,
+  cover: json['cover'] as ImageUrl?,
   coverHeaders: (json['coverHeaders'] as Map<String, dynamic>?)?.map(
     (k, e) => MapEntry(k, e as String),
   ),
-  banner: json['banner'] as String?,
-  url: json['url'] as String,
+  banner: json['banner'] as ImageUrl?,
+  url: json['url'] as WebUrl,
   description: json['description'] as String?,
   status:
       $enumDecodeNullable(
@@ -39,13 +39,13 @@ MediaDetail _$MediaDetailFromJson(Map<String, dynamic> json) => MediaDetail(
       (json['cast'] as List<dynamic>?)?.map((e) => e as String).toList() ?? [],
   year: json['year'] as String?,
   type: $enumDecode(_$ProviderTypeEnumMap, json['type']),
-  sourceId: json['sourceId'] as String,
+  sourceId: json['sourceId'] as SourceId,
   subCount: (json['subCount'] as num?)?.toInt(),
   dubCount: (json['dubCount'] as num?)?.toInt(),
-  malId: (json['malId'] as num?)?.toInt(),
-  tmdbId: (json['tmdbId'] as num?)?.toInt(),
+  malId: json['malId'] as MalId?,
+  tmdbId: json['tmdbId'] as TmdbId?,
   tmdbIsTv: json['tmdbIsTv'] as bool? ?? false,
-  imdbId: json['imdbId'] as String?,
+  imdbId: json['imdbId'] as ImdbId?,
   score: (json['score'] as num?)?.toInt(),
   format: json['format'] as String?,
   durationMins: (json['durationMins'] as num?)?.toInt(),

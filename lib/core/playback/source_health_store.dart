@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:hutatsu/core/hive/safe_box.dart';
 import 'package:hive/hive.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// The reliability state of a single source, derived from search/probe outcomes.
 ///
@@ -105,13 +106,13 @@ class SourceHealthStore extends ChangeNotifier {
   Box? get _box => Hive.isBoxOpen(boxName) ? Hive.box(boxName) : null;
 
   /// The current record for [id], or null if the source was never checked.
-  SourceHealthRecord? recordOf(String id) =>
+  SourceHealthRecord? recordOf(EntityId id) =>
       SourceHealthRecord.fromMap(_box?.get(id));
 
   /// The last-known status for [id]. Unknown → [SourceHealth.ok] (treat as
   /// healthy when unsure). A stale "dead" mark (past [recheckWindow]) also reads
   /// as ok, so the source surfaces as retryable rather than dead.
-  SourceHealth statusOf(String id) {
+  SourceHealth statusOf(EntityId id) {
     final r = recordOf(id);
     if (r == null) return SourceHealth.ok;
     if (r.status == SourceHealth.dead && !_isFresh(r)) return SourceHealth.ok;
@@ -121,7 +122,7 @@ class SourceHealthStore extends ChangeNotifier {
   /// True only while a FRESH "dead" mark is within [recheckWindow]. Search uses
   /// this to skip a source without querying it — but only until the window
   /// lapses, after which the source is retried (never permanently blacklisted).
-  bool isSkippable(String id) {
+  bool isSkippable(EntityId id) {
     final r = recordOf(id);
     return r != null && r.status == SourceHealth.dead && _isFresh(r);
   }
@@ -135,7 +136,7 @@ class SourceHealthStore extends ChangeNotifier {
   ///
   /// Mapping: ok/empty → ok (empty is NOT a strike); slow → slow; timeout →
   /// dead("timeout"); blocked → dead("blocked"); error → dead("error").
-  Future<void> record(String id, SourceOutcome outcome, {int? responseMs}) async {
+  Future<void> record(EntityId id, SourceOutcome outcome, {int? responseMs}) async {
     final box = _box;
     if (box == null) return;
     // Only a hard error is "dead" (and thus skippable in search). slow / timeout
@@ -170,7 +171,7 @@ class SourceHealthStore extends ChangeNotifier {
   // [isSkippable] stay on the search record alone, so a playback strike can
   // never make a source disappear from search.
 
-  static String _playKey(String id) => 'play::$id';
+  static String _playKey(EntityId id) => 'play::$id';
 
   /// How many DISTINCT titles must fail to resolve before playback is called
   /// dead. Per-title, not per-attempt: retrying the same broken title five
@@ -188,7 +189,7 @@ class SourceHealthStore extends ChangeNotifier {
   /// because one success proves the path works. A failure is remembered per
   /// title so repeated attempts at one broken title cannot convict a source.
   Future<void> recordPlayback(
-    String id,
+    EntityId id,
     String titleKey, {
     required bool ok,
   }) async {
@@ -216,7 +217,7 @@ class SourceHealthStore extends ChangeNotifier {
   }
 
   /// Distinct titles that failed to produce a playable link recently.
-  int playbackFailures(String id) {
+  int playbackFailures(EntityId id) {
     final raw = _box?.get(_playKey(id));
     if (raw is! Map) return 0;
     final cutoff =
@@ -229,12 +230,12 @@ class SourceHealthStore extends ChangeNotifier {
   /// True when enough DIFFERENT titles have failed that the source is very
   /// likely broken for playback. Advisory only — it drives what the health
   /// screen offers, never anything automatic.
-  bool playbackLooksDead(String id) =>
+  bool playbackLooksDead(EntityId id) =>
       playbackFailures(id) >= deadAfterTitles;
 
   /// Forgets playback evidence for [id] — after a reinstall, or when the user
   /// decides to keep the source anyway.
-  Future<void> clearPlayback(String id) async {
+  Future<void> clearPlayback(EntityId id) async {
     await _box?.delete(_playKey(id));
     notifyListeners();
   }
@@ -246,7 +247,7 @@ class SourceHealthStore extends ChangeNotifier {
   /// whether that source can still produce a video — wiping it there would
   /// quietly reset the evidence for anyone who ever hits retry, and the
   /// playback signal would never accumulate. [clearPlayback] is the other half.
-  Future<void> clear(String id) async {
+  Future<void> clear(EntityId id) async {
     await _box?.delete(id);
     notifyListeners();
   }

@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
 import 'package:hutatsu/core/ui/splash_style.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 void main() {
   late Directory tmp;
@@ -31,7 +32,7 @@ void main() {
   });
 
   test('a choice is remembered', () async {
-    await SplashStyle.select('hutatsu');
+    await SplashStyle.select(EntityId('hutatsu'));
     expect(SplashStyle.selectedId, 'hutatsu');
   });
 
@@ -47,8 +48,8 @@ void main() {
   });
 
   test('an unknown id is refused, not stored', () async {
-    await SplashStyle.select('hutatsu');
-    await SplashStyle.select('nonsense');
+    await SplashStyle.select(EntityId('hutatsu'));
+    await SplashStyle.select(EntityId('nonsense'));
     expect(SplashStyle.selectedId, 'hutatsu');
   });
 
@@ -95,7 +96,7 @@ void main() {
     });
 
     test('selecting the legacy id stores the Hutatsu id', () async {
-      await SplashStyle.select('bankai');
+      await SplashStyle.select(EntityId('bankai'));
       expect(SplashStyle.selectedId, 'hutatsu');
       expect(
         Hive.box(SplashStyle.boxName).get('splashStyleId'),
@@ -135,7 +136,7 @@ void main() {
 
     test('a write against a closed box is a no-op, not a crash', () async {
       await Hive.close();
-      await expectLater(SplashStyle.select('hutatsu'), completes);
+      await expectLater(SplashStyle.select(EntityId('hutatsu')), completes);
     });
   });
 }

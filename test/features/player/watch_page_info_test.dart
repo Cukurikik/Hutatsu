@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/models/episode.dart';
 import 'package:hutatsu/features/player/watch_page_info.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 Episode _ep({
   String title = '',
@@ -11,17 +12,17 @@ Episode _ep({
   int? season,
   String? description,
   String? metaTitle,
-  String? thumbnail,
+  ImageUrl? thumbnail,
   String? unavailable,
   int? runtimeMinutes,
   String? date,
 }) => Episode(
-  id: 'e$number',
+  id: EntityId('e$number'),
   title: title,
   number: number,
-  url: 'https://x/$number',
+  url: WebUrl('https://x/$number'),
   season: season,
-  thumbnail: thumbnail,
+  thumbnail: ImageUrl.fromNullable(thumbnail),
   description: description,
   metaTitle: metaTitle,
   unavailable: unavailable,
@@ -97,7 +98,7 @@ void main() {
     test('episode art wins, show cover fills the gaps', () {
       final rows = watchPageEpisodes(
         episodes: [
-          _ep(title: 'A', number: 1, thumbnail: 'https://x/ep1.jpg'),
+          _ep(title: 'A', number: 1, thumbnail: ImageUrl('https://x/ep1.jpg')),
           _ep(title: 'B', number: 2),
         ],
         currentIndex: -1,
@@ -194,10 +195,10 @@ void main() {
       final rows = watchPageEpisodes(
         episodes: const [
           Episode(
-            id: 'movie',
+            id: EntityId('movie'),
             title: 'Episode 1',
             number: 1,
-            url: '/movie',
+            url: WebUrl('/movie'),
             runtimeMinutes: 110,
           ),
         ],
@@ -213,10 +214,10 @@ void main() {
       expect(rows.single.meta, '110 min');
       final header = resolveWatchPageHeader(
         episode: const Episode(
-          id: 'm',
+          id: EntityId('m'),
           title: 'Episode 1',
           number: 1,
-          url: '/m',
+          url: WebUrl('/m'),
         ),
         showTitle: 'Film title',
         isMovie: true,
@@ -227,7 +228,7 @@ void main() {
 
     test('a film shows the movie title with no episode subtitle', () {
       final h = resolveWatchPageHeader(
-        episode: const Episode(id: '1', title: 'Suzume', number: 1, url: '/e'),
+        episode: const Episode(id: EntityId('1'), title: 'Suzume', number: 1, url: WebUrl('/e')),
         showTitle: 'Suzume',
         showDescription: 'A door opens.',
         isMovie: true,
@@ -239,7 +240,7 @@ void main() {
 
     test('a film with no episode title falls back to the show title', () {
       final h = resolveWatchPageHeader(
-        episode: const Episode(id: '1', title: '', number: 1, url: '/e'),
+        episode: const Episode(id: EntityId('1'), title: '', number: 1, url: WebUrl('/e')),
         showTitle: 'Suzume',
         isMovie: true,
       );

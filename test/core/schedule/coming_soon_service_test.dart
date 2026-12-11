@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/schedule/coming_soon_service.dart';
 import 'package:hutatsu/core/schedule/schedule_models.dart';
 import 'package:hutatsu/core/zmode/simkl_catalogue.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 void main() {
   setUp(SimklCatalogue.resetIdCache);
@@ -19,7 +20,7 @@ void main() {
     ], isTv: true);
 
     expect(
-      SimklCatalogue.simklIdFor(Dio(), 12345, isTv: true),
+      SimklCatalogue.simklIdFor(Dio(), TmdbId(12345), isTv: true),
       completion(2732099),
     );
   });
@@ -51,24 +52,24 @@ void main() {
   });
 
   test('mergeSortByDate sorts ascending, nulls last', () {
-    ComingSoonEntry e(int id, DateTime? d) =>
-        ComingSoonEntry(tmdbId: id, isTv: false, title: 't', posterUrl: null, releaseDate: d);
+    ComingSoonEntry e(EntityNumericId id, DateTime? d) =>
+        ComingSoonEntry(tmdbId: TmdbId(id), isTv: false, title: 't', posterUrl: null, releaseDate: d);
     final out = mergeSortByDate(
-      [e(1, DateTime(2026, 8, 5)), e(2, null)],
-      [e(3, DateTime(2026, 8, 1))],
+      [e(EntityNumericId(1), DateTime(2026, 8, 5)), e(EntityNumericId(2), null)],
+      [e(EntityNumericId(3), DateTime(2026, 8, 1))],
     );
     expect(out.map((x) => x.tmdbId).toList(), [3, 1, 2]);
   });
 
   test('onlyUpcoming drops past dates, keeps today/future + null', () {
-    ComingSoonEntry e(int id, DateTime? d) =>
-        ComingSoonEntry(tmdbId: id, isTv: false, title: 't', posterUrl: null, releaseDate: d);
+    ComingSoonEntry e(EntityNumericId id, DateTime? d) =>
+        ComingSoonEntry(tmdbId: TmdbId(id), isTv: false, title: 't', posterUrl: null, releaseDate: d);
     final now = DateTime(2026, 7, 11, 14);
     final out = onlyUpcoming([
-      e(1, DateTime(1996, 7, 22)), // old on_the_air premiere -> dropped
-      e(2, DateTime(2026, 7, 11)), // today -> kept
-      e(3, DateTime(2026, 12, 18)), // future -> kept
-      e(4, null), // TBA -> kept
+      e(EntityNumericId(1), DateTime(1996, 7, 22)), // old on_the_air premiere -> dropped
+      e(EntityNumericId(2), DateTime(2026, 7, 11)), // today -> kept
+      e(EntityNumericId(3), DateTime(2026, 12, 18)), // future -> kept
+      e(EntityNumericId(4), null), // TBA -> kept
     ], now);
     expect(out.map((x) => x.tmdbId).toList(), [2, 3, 4]);
   });
@@ -80,7 +81,7 @@ void main() {
       String title = 'Reacher',
       String date = '2026-09-04T00:00:00-04:00',
       Map<String, dynamic>? episode = const {'season': 2, 'episode': 7},
-      String? poster = '20/203711197fe23acd56',
+      ImageUrl? poster = const ImageUrl('20/203711197fe23acd56'),
     }) => {
           'title': title,
           'poster': poster,
@@ -150,7 +151,7 @@ void main() {
 
   group('groupSoonByLocalDay ordering', () {
     ComingSoonEntry e(String title, {int? rank}) => ComingSoonEntry(
-          tmdbId: title.hashCode,
+          tmdbId: TmdbId(title.hashCode),
           isTv: true,
           title: title,
           posterUrl: null,

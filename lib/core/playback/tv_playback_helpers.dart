@@ -10,6 +10,7 @@ import 'list_status_store.dart';
 import 'my_list.dart';
 import 'playback_prefs.dart';
 import 'skip_service.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// TV playback helpers: speed/scrobble/skip decisions plus play-session
 /// identity and auto-add. [shouldScrobble] mirrors PlayerCubit._maybeScrobble;
@@ -78,25 +79,25 @@ void maybeAutoAddToMyList(MediaItem item) {
 /// [MediaItem]. Z-mode urls use the catalogue id (`mal:123`) so the row
 /// matches a title saved from Detail.
 MediaItem? mediaItemForPlayback({
-  required String sourceId,
-  String? showUrl,
+  required SourceId sourceId,
+  ShowUrl? showUrl,
   String? showTitle,
-  String? cover,
+  ImageUrl? cover,
   Map<String, String>? coverHeaders,
-  int? malId,
-  int? tmdbId,
+  MalId? malId,
+  TmdbId? tmdbId,
   bool tmdbIsTv = false,
-  String? imdbId,
+  ImdbId? imdbId,
   ProviderType? type,
 }) {
   final url = showUrl ?? '';
   final title = showTitle?.trim() ?? '';
   if (url.isEmpty && title.isEmpty) return null;
-  final z = url.isEmpty ? null : ZmodeIds.parseShow(url);
+  final z = url.isEmpty ? null : ZmodeIds.parseShow(WebUrl(url));
   return MediaItem(
-    id: z?.id ?? (url.isNotEmpty ? url : sourceId),
+    id: EntityId(z?.id ?? (url.isNotEmpty ? url : sourceId)),
     title: title.isNotEmpty ? title : url,
-    url: url.isNotEmpty ? url : sourceId,
+    url: WebUrl(url.isNotEmpty ? url : sourceId),
     sourceId: sourceId,
     type: type ?? _typeForZ(z?.kind) ?? ProviderType.anime,
     cover: cover,

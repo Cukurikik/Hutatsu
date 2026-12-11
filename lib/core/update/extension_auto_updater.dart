@@ -9,6 +9,7 @@ import '../provider/cloudstream_provider.dart';
 import '../provider/provider_manager.dart';
 import '../provider/provider_registry.dart';
 import '../provider/provider_repo_registry.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Background auto-updater for installed extensions across all three ecosystems
 /// (Zangetsu JS, CloudStream `.cs3`, Aniyomi). Reuses each ecosystem's existing
@@ -55,19 +56,19 @@ class ExtensionAutoUpdater {
         }
         final installed = <String, ProviderRegistryEntry>{
           for (final e in registry.getAllInstalled())
-            ProviderRegistry.providerKey(e.originRepoUrl, e.name): e,
+            ProviderRegistry.providerKey(e.originRepoUrl, SourceId(e.name)): e,
         };
         for (final source in repo.sources) {
           final entry =
-              installed[ProviderRegistry.providerKey(repo.url, source.id)];
+              installed[ProviderRegistry.providerKey(RepoUrl(repo.url), SourceId(source.id))];
           if (entry == null) continue;
           if (!isProviderVersionNewer(source.version, entry.version)) continue;
           try {
             await registry.install(
-              sourceId: source.id,
-              fileUrl: repos.resolveFileUrl(repo, source),
-              logoUrl: ProviderReposRegistry.resolveLogoUrl(repo, source) ?? '',
-              repoUrl: repo.url,
+              sourceId: SourceId(source.id),
+              fileUrl: DownloadUrl(repos.resolveFileUrl(repo, source)),
+              logoUrl: ImageUrl(ProviderReposRegistry.resolveLogoUrl(repo, source) ?? ''),
+              repoUrl: RepoUrl(repo.url),
               displayName: source.name,
               version: source.version,
               force: true,
@@ -98,7 +99,7 @@ class ExtensionAutoUpdater {
       var count = 0;
       for (final url in urls) {
         try {
-          count += await mgr.updateRepo(url);
+          count += await mgr.updateRepo(WebUrl(url));
         } catch (_) {
           /* skip this repo */
         }
@@ -119,11 +120,11 @@ class ExtensionAutoUpdater {
           : const <String>[];
       if (repoUrls.isEmpty) return 0;
       final mgr = sl<AniyomiManager>();
-      await mgr.checkAllUpdates(repoUrls, force: true);
+      await mgr.checkAllUpdates((repoUrls).map(RepoUrl.new).toList(), force: true);
       final svc = AniyomiExtensionService();
       var count = 0;
       for (final url in repoUrls) {
-        for (final update in List<AniyomiUpdate>.from(mgr.updatesFor(url))) {
+        for (final update in List<AniyomiUpdate>.from(mgr.updatesFor(WebUrl(url)))) {
           try {
             final res = await svc.installFromRepo(
               update.entry,
