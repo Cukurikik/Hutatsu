@@ -293,7 +293,6 @@ void main() {
           .toList();
       expect(allNames, hasLength(64));
       expect(allNames.toSet(), hasLength(64));
-      expect(allNames, hasLength(64));
       for (final name in allNames) {
         expect(name, matches(RegExp(r'^/[a-z0-9-]+$')), reason: name);
       }

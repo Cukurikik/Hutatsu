@@ -115,12 +115,20 @@ class HutatsuAppSyncController {
       } catch (error, stack) {
         ErrorReporting.logError(error, stack);
       }
+      // Bounded like the retry phase of syncBootCloud (6s, ronde 16): a
+      // retry replays queued writes with one RPC per entry, and on a
+      // blackholed network those RPCs never answer -- without a timeout the
+      // retry traps this fire-and-forget resume sync, delaying reconcile
+      // forever. 6s matches the syncBootCloud twin: the same post-seed
+      // cloud round-trips over the same stores. A timed-out retry is
+      // logged by the catch below, and the entries stay queued for the
+      // next resume retry.
       try {
         await Future.wait([
           sl<MyListStore>().retryPending(),
           sl<WatchHistory>().retryPending(),
           sl<ReadHistory>().retryPending(),
-        ]);
+        ]).timeout(const Duration(seconds: 6));
       } catch (error, stack) {
         ErrorReporting.logError(error, stack);
       }

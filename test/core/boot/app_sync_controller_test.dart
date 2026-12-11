@@ -197,6 +197,7 @@ class _FakeNotifySync implements NotifySync {
   bool throwOnForget = false;
   bool throwOnReconcile = false;
   bool throwOnReconcileIfStale = false;
+  void Function()? onReconcileIfStale;
 
   @override
   noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -213,6 +214,7 @@ class _FakeNotifySync implements NotifySync {
   }) async {
     if (throwOnReconcileIfStale) throw StateError('reconcileIfStale failed');
     calls.add('reconcileIfStale');
+    onReconcileIfStale?.call();
   }
 
   @override
@@ -596,6 +598,41 @@ void main() {
     await Future<void>.delayed(const Duration(milliseconds: 50));
     expect(myList.calls, contains('pullStale:0:10:00.000000'));
   });
+
+  test('a hanging resume retry does not trap reconcile (ronde 17)', () async {
+    // Follow-up ronde 16 review LOW-1: the retry phase of syncLibrary had
+    // no timeout, like syncBootCloud's retry before ronde 16. A store's
+    // retryPending can hang forever on a blackholed network (its RPC never
+    // answers); syncLibrary is fire-and-forget, so the hang only delays
+    // reconcileIfStale -- but without a bound it delays it forever. The
+    // retry phase must be bounded like its syncBootCloud twin (6s): a hung
+    // retry is logged and reconcile still runs, and the entries stay
+    // queued for the next resume retry.
+    final myList = _FakeMyListStore()..hangOnRetry = true;
+    final notify = _FakeNotifySync();
+    final reconciled = Completer<void>();
+    notify.onReconcileIfStale = () {
+      if (!reconciled.isCompleted) reconciled.complete();
+    };
+    registerStores(
+      authState: _authed(),
+      myList: myList,
+      history: _FakeWatchHistory(),
+      reading: _FakeReadHistory(),
+      categories: _FakeCategoryStore(),
+      groups: _FakeSeriesGroupStore(),
+      notify: notify,
+      stremio: _FakeStremioSync(),
+    );
+    final stopwatch = Stopwatch()..start();
+    controller.syncLibrary(maxAge: const Duration(minutes: 10));
+    await reconciled.future;
+    stopwatch.stop();
+    expect(myList.retryStarted, isTrue);
+    expect(myList.calls, ['pullStale:0:10:00.000000']);
+    expect(notify.calls, contains('reconcileIfStale'));
+    expect(stopwatch.elapsed, lessThan(const Duration(seconds: 15)));
+  }, timeout: const Timeout(Duration(seconds: 15)));
   });
 
   group('onAuthChange', () {

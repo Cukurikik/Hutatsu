@@ -256,10 +256,9 @@ void bootHutatsu() {
             return false;
           }
         },
-        BootStage.offlineProbe: () async {
-          await probeBootOffline(host: probeHost);
-          return true;
-        },
+        // No offlineProbe entry: its stage always returns true (see the
+        // runStage call below), so it can never fail and never be retried
+        // -- the gate only retries failed stages (ronde 17).
         BootStage.mediaKit: () => _initMediaKit(Future.value(appleTv)),
         BootStage.hiveSplashBox: _openSplashBox,
       };
