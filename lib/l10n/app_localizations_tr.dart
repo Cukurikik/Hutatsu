@@ -6248,4 +6248,25 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get viewDetails => 'View Details';
+
+  @override
+  String get suggestedRepositories => 'Önerilen depolar';
+
+  @override
+  String get suggestedRepoAlreadyAdded => 'Eklendi';
+
+  @override
+  String get suggestedRepoContainsNsfw => '18+ içerir';
+
+  @override
+  String get suggestedRepoNsfwUnmarked => '18+ işaretli değil';
+
+  @override
+  String get suggestedKindStreaming => 'Yayın';
+
+  @override
+  String get suggestedKindManga => 'Manga';
+
+  @override
+  String get suggestedKindNovel => 'Roman';
 }

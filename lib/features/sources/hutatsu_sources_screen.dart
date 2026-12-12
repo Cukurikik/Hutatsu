@@ -24,6 +24,8 @@ import 'locked_sources_banner.dart';
 import 'bloc/sources_event.dart';
 import 'bloc/sources_state.dart';
 import 'sources_search_field.dart';
+import 'suggested_repo_section.dart';
+import 'suggested_repos.dart';
 import 'sources_ui.dart';
 import '../../core/ui/app_dialog.dart';
 import '../../l10n/l10n.dart';

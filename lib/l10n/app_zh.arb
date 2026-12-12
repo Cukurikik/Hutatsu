@@ -2871,5 +2871,12 @@
 	"remainingMinutesLeft": "剩余 {minutes} 分钟",
 	"remainingHoursMinutesLeft": "剩余 {hours} 小时 {minutes} 分钟",
 	"remainingHoursLeft": "剩余 {hours} 小时",
-	"continueSeasonEpisode": "第{season}季 第{episode}集"
+	"continueSeasonEpisode": "第{season}季 第{episode}集",
+	"suggestedRepositories": "推荐仓库",
+	"suggestedRepoAlreadyAdded": "已添加",
+	"suggestedRepoContainsNsfw": "包含18+",
+	"suggestedRepoNsfwUnmarked": "18+未标记",
+	"suggestedKindStreaming": "流媒体",
+	"suggestedKindManga": "漫画",
+	"suggestedKindNovel": "小说"
 }

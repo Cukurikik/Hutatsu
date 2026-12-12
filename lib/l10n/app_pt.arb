@@ -3023,5 +3023,12 @@
 	"remainingMinutesLeft": "faltam {minutes}m",
 	"remainingHoursMinutesLeft": "faltam {hours}h {minutes}m",
 	"remainingHoursLeft": "faltam {hours}h",
-	"continueSeasonEpisode": "T{season} E{episode}"
+	"continueSeasonEpisode": "T{season} E{episode}",
+	"suggestedRepositories": "Repositórios sugeridos",
+	"suggestedRepoAlreadyAdded": "Adicionado",
+	"suggestedRepoContainsNsfw": "Contém 18+",
+	"suggestedRepoNsfwUnmarked": "18+ não marcado",
+	"suggestedKindStreaming": "Streaming",
+	"suggestedKindManga": "Mangá",
+	"suggestedKindNovel": "Romance"
 }

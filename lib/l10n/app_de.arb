@@ -2871,5 +2871,12 @@
 	"remainingMinutesLeft": "noch {minutes}m",
 	"remainingHoursMinutesLeft": "noch {hours}h {minutes}m",
 	"remainingHoursLeft": "noch {hours}h",
-	"continueSeasonEpisode": "S{season} E{episode}"
+	"continueSeasonEpisode": "S{season} E{episode}",
+	"suggestedRepositories": "Empfohlene Repositories",
+	"suggestedRepoAlreadyAdded": "Hinzugefügt",
+	"suggestedRepoContainsNsfw": "Enthält 18+",
+	"suggestedRepoNsfwUnmarked": "18+ nicht markiert",
+	"suggestedKindStreaming": "Streaming",
+	"suggestedKindManga": "Manga",
+	"suggestedKindNovel": "Roman"
 }

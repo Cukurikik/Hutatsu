@@ -91,14 +91,21 @@ void main() {
       expect(result, 'https://example.com/my-repo');
     });
 
-    testWidgets('does not render a RECOMMENDED section', (tester) async {
+    // Ronde 45 reversed the old no-recommendations stance on owner order:
+    // the dialog now offers curated one-tap suggestions, and tapping one
+    // pops the canonical base URL through the same path as manual submit.
+    testWidgets('renders suggested repos; tap pops the base URL',
+        (tester) async {
+      String? result;
       await tester.pumpWidget(_wrap(
         Builder(
           builder: (ctx) => ElevatedButton(
-            onPressed: () => showDialog<String>(
-              context: ctx,
-              builder: (_) => const MihonAddRepoDialog(),
-            ),
+            onPressed: () async {
+              result = await showDialog<String>(
+                context: ctx,
+                builder: (_) => const MihonAddRepoDialog(),
+              );
+            },
             child: const Text('Open'),
           ),
         ),
@@ -108,7 +115,16 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Add Mihon repo'), findsOneWidget);
-      expect(find.text('RECOMMENDED'), findsNothing);
+      expect(find.text('SUGGESTED REPOSITORIES'), findsOneWidget);
+      expect(find.text('keiyoushi'), findsOneWidget);
+      expect(result, isNull);
+
+      await tester.tap(find.text('keiyoushi'));
+      await tester.pumpAndSettle();
+      expect(
+        result,
+        'https://raw.githubusercontent.com/keiyoushi/extensions/repo',
+      );
     });
   });
 

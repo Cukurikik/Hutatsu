@@ -3495,5 +3495,12 @@
 		}
 	},
 	"watchNow": "Watch Now",
-	"viewDetails": "View Details"
+	"viewDetails": "View Details",
+	"suggestedRepositories": "Suggested repositories",
+	"suggestedRepoAlreadyAdded": "Added",
+	"suggestedRepoContainsNsfw": "Contains 18+",
+	"suggestedRepoNsfwUnmarked": "18+ not marked",
+	"suggestedKindStreaming": "Streaming",
+	"suggestedKindManga": "Manga",
+	"suggestedKindNovel": "Novel"
 }

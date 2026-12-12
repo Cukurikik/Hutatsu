@@ -1008,8 +1008,9 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
     await manager.loadExtractor(extractorId: ExtractorId(ex), jsSource: js);
   }
 
-  // The app ships with NO built-in providers — every source comes from a repo
-  // (the Zangetsu repo is installed on first launch via onboarding). Drop any
+  // The app ships with NO built-in providers and seeds NO repositories —
+  // every source comes from a repo the user added (one-tap suggestions in
+  // the add-repo dialogs only add on an explicit tap). Drop any
   // legacy `bundled://` entries left by older installs, then load the
   // repo-installed providers persisted from previous launches.
   await registry.purgeBundled();

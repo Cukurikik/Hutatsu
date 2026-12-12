@@ -15,6 +15,8 @@ import '../../core/ui/app_dialog.dart';
 import '../../core/ui/states.dart';
 import 'locked_sources_banner.dart';
 import 'sources_search_field.dart';
+import 'suggested_repo_section.dart';
+import 'suggested_repos.dart';
 import 'sources_ui.dart';
 import '../../core/update/update_service.dart';
 import '../../l10n/l10n.dart';
@@ -203,16 +205,12 @@ class _LnReaderSourcesScreenState extends State<LnReaderSourcesScreen> {
       ErrorReporting.showError(SourcesLockedException.message);
       return;
     }
-    final existed = box.values.contains(url);
-    if (existed &&
-        (owners == null || owners.isVisible(ProfileSources.nsLnrRepo, url))) {
-      return;
-    }
-    if (!existed) await box.add(url);
-    await owners?.addOwner(
-      ProfileSources.nsLnrRepo,
-      url,
-      alreadyOnDevice: existed,
+    await claimOrAddEquivalentRepoUrl(
+      format: SuggestedRepoFormat.lnreader,
+      url: url,
+      box: box,
+      owners: owners,
+      namespace: ProfileSources.nsLnrRepo,
     );
     await _load(refresh: true);
   }
@@ -260,9 +258,17 @@ class _LnReaderSourcesScreenState extends State<LnReaderSourcesScreen> {
   }
 
   Future<void> _showAddRepoDialog() async {
+    final Set<String> alreadyAdded = {};
+    if (Hive.isBoxOpen(kLnReaderReposBoxName)) {
+      alreadyAdded.addAll(
+        _visibleRepos(Hive.box<String>(kLnReaderReposBoxName)),
+      );
+    }
     final url = await showDialog<String>(
       context: context,
-      builder: (_) => const LnReaderAddRepoDialog(),
+      builder: (_) => LnReaderAddRepoDialog(
+        alreadyAddedUrls: alreadyAdded.map(WebUrl.new).toSet(),
+      ),
     );
     if (url == null || url.isEmpty) return;
     await _addRepo(WebUrl(url));
@@ -516,15 +522,21 @@ class _LnReaderSourcesScreenState extends State<LnReaderSourcesScreen> {
 }
 
 // ---------------------------------------------------------------------------
-// Add-repo dialog — URL-field-only, structural twin of the (now
-// recommendation-free) `MihonAddRepoDialog` in `mihon_repo_tab.dart`.
+// Add-repo dialog — suggested repos plus the manual URL field, structural
+// twin of `MihonAddRepoDialog` in `mihon_repo_tab.dart`.
 // ---------------------------------------------------------------------------
 
 /// Dialog for adding an LNReader novel-source repository. Returns the chosen
-/// index URL via [Navigator.pop(context, url)] when submitted, or null on
-/// cancel.
+/// index URL via [Navigator.pop(context, url)] when the user picks a
+/// suggestion or submits the URL field, or null on cancel.
+///
+/// [alreadyAddedUrls] marks suggested repos the active profile has
+/// already added (any equivalent spelling) so they show an "Added" label
+/// instead of an Add button.
 class LnReaderAddRepoDialog extends StatefulWidget {
-  const LnReaderAddRepoDialog({super.key});
+  const LnReaderAddRepoDialog({super.key, this.alreadyAddedUrls = const {}});
+
+  final Set<WebUrl> alreadyAddedUrls;
 
   @override
   State<LnReaderAddRepoDialog> createState() => _LnReaderAddRepoDialogState();
@@ -554,6 +566,11 @@ class _LnReaderAddRepoDialogState extends State<LnReaderAddRepoDialog> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            SuggestedRepoSection(
+              repos: suggestedReposFor(SuggestedRepoFormat.lnreader),
+              addedUrls: widget.alreadyAddedUrls,
+              onAdd: (repo) => Navigator.pop(context, repo.url),
+            ),
             TextField(
               controller: _urlCtrl,
               autofocus: false,

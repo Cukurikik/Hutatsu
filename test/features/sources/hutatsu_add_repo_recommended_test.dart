@@ -15,13 +15,11 @@ import 'package:hutatsu/core/provider/provider_repo_registry.dart';
 import 'package:hutatsu/features/sources/hutatsu_sources_screen.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
-// The Zangetsu (JS-provider) "Add repo" dialog used to offer a recommended
-// repo pack with a one-tap add. The whole recommended-repo surface — data,
-// tile, and section — was removed app-wide so the app never ships or
-// suggests specific extension repositories; only the manual URL field
-// remains. This checks the dialog still renders cleanly with no stray
-// RECOMMENDED section left behind. PHONE view only (isTv: false); the TV
-// variant (_ZTvAddRepoDialog / _ZTvView) is untouched and not exercised here.
+// Ronde 45 reversed the old no-recommendations stance on owner order: the
+// Hutatsu (JS-provider) "Add repo" dialog offers a curated one-tap
+// suggestion above the manual URL field. Nothing is fetched or added by
+// opening the dialog; tapping the tile goes through the same
+// SourcesBloc.addRepo path as a pasted URL. PHONE view only (isTv: false).
 
 /// No-op runtime loader — no source is actually installed in these tests.
 class _FakeManager implements ProviderRuntimeLoader {
@@ -65,12 +63,15 @@ class _FakeFetcher implements ProviderJsFetcher {
 /// canned manifest for ANY request so adding the recommended repo never
 /// touches the network.
 class _FakeManifestAdapter implements HttpClientAdapter {
+  final List<Uri> requests = [];
+
   @override
   Future<ResponseBody> fetch(
     RequestOptions options,
     Stream<Uint8List>? requestStream,
     Future<void>? cancelFuture,
   ) async {
+    requests.add(options.uri);
     final body = jsonEncode({
       'name': "Spyou's Sozo Providers",
       'description': 'Default manga + novel sources for Sozo Read.',
@@ -100,6 +101,7 @@ class _FakeManifestAdapter implements HttpClientAdapter {
 
 void main() {
   late Directory tempDir;
+  late _FakeManifestAdapter adapter;
 
   setUp(() async {
     tempDir = await Directory.systemTemp.createTemp('hutatsu_add_repo_test');
@@ -112,10 +114,9 @@ void main() {
     sl.registerSingleton<ProviderRegistry>(
       ProviderRegistry(downloader: _FakeFetcher(), manager: _FakeManager()),
     );
+    adapter = _FakeManifestAdapter();
     sl.registerSingleton<ProviderReposRegistry>(
-      ProviderReposRegistry(
-        dio: Dio()..httpClientAdapter = _FakeManifestAdapter(),
-      ),
+      ProviderReposRegistry(dio: Dio()..httpClientAdapter = adapter),
     );
   });
 
@@ -140,16 +141,16 @@ void main() {
   }
 
   testWidgets(
-    'add-repo dialog renders with no stray RECOMMENDED section',
+    'add-repo dialog renders the suggestion; tap adds via addRepo path',
     (tester) async {
       await openAddRepoDialog(tester);
 
       expect(find.text('Add repo'), findsOneWidget);
-      expect(find.text('RECOMMENDED'), findsNothing);
-      // The dialog's own two fields (name + manifest URL) still render
-      // normally — an empty suggestion list doesn't take the rest of the
-      // dialog down with it. Scoped to the AlertDialog itself since the
-      // screen underneath has its own search TextField in the tree too.
+      expect(find.text('SUGGESTED REPOSITORIES'), findsOneWidget);
+      expect(find.text('Spyou providers'), findsOneWidget);
+      // The dialog's own two fields (name + manifest URL) still render.
+      // Scoped to the AlertDialog itself since the screen underneath has
+      // its own search TextField in the tree too.
       expect(
         find.descendant(
           of: find.byType(AlertDialog),
@@ -157,6 +158,35 @@ void main() {
         ),
         findsNWidgets(2),
       );
+      // Opening the dialog fetched and added nothing.
+      expect(adapter.requests, isEmpty);
+      expect(GetIt.instance<ProviderReposRegistry>().getAll(), isEmpty);
+
+      // addRepo writes Hive, which needs the real async zone.
+      await tester.runAsync(() async {
+        await tester.tap(find.text('Spyou providers'));
+        await Future<void>.delayed(const Duration(milliseconds: 200));
+      });
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+
+      // Exactly one manifest fetch, to the suggested URL (cache-buster
+      // query aside), and the repo is tracked like a manual add.
+      expect(adapter.requests, hasLength(1));
+      expect(
+        adapter.requests.single.toString(),
+        startsWith(
+          'https://raw.githubusercontent.com/Spyou/zangetsu-providers/main/index.json?',
+        ),
+      );
+      final repos = GetIt.instance<ProviderReposRegistry>().getAll();
+      expect(repos, hasLength(1));
+      expect(
+        repos.single.url,
+        'https://raw.githubusercontent.com/Spyou/zangetsu-providers/main/index.json',
+      );
+      // No extension was installed by adding the repo.
+      expect(GetIt.instance<ProviderRegistry>().getAll(), isEmpty);
     },
   );
 }

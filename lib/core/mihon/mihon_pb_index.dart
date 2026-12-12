@@ -140,8 +140,13 @@ Map<String, dynamic> _decodeExtension(Uint8List bytes) {
     'packageName': packageName,
     'versionName': versionName,
     'versionCode': versionCode,
-    // enum: 3 == CONTENT_WARNING_NSFW; downstream only checks that one flag.
-    'contentWarning': contentWarning == 3 ? 'CONTENT_WARNING_NSFW' : '',
+    // enum: 1 == CONTENT_WARNING_SAFE, 2 == CONTENT_WARNING_MIXED,
+    // 3 == CONTENT_WARNING_NSFW. MIXED maps to NSFW (ronde 45) so a
+    // partly-adult extension cannot slip past the 18+ filter as clean;
+    // downstream only checks the NSFW flag.
+    'contentWarning': contentWarning == 2 || contentWarning == 3
+        ? 'CONTENT_WARNING_NSFW'
+        : '',
     'resources': {'apkUrl': apkUrl, 'iconUrl': iconUrl},
     'sources': sources,
   };

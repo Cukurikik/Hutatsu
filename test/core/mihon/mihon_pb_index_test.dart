@@ -62,7 +62,16 @@ void main() {
       ..._lenField(3, [..._strField(1, 'https://cdn.example/apk/other.apk')]),
       ..._varintField(7, 1), // CONTENT_WARNING_SAFE
     ];
-    final extensionList = <int>[..._lenField(1, ext1), ..._lenField(1, ext2)];
+    final ext3 = <int>[
+      ..._strField(2, 'eu.kanade.tachiyomi.extension.all.mixed'),
+      ..._lenField(3, [..._strField(1, 'https://cdn.example/apk/mixed.apk')]),
+      ..._varintField(7, 2), // CONTENT_WARNING_MIXED
+    ];
+    final extensionList = <int>[
+      ..._lenField(1, ext1),
+      ..._lenField(1, ext2),
+      ..._lenField(1, ext3),
+    ];
     // NetworkExtensionStore { name=1, …, extensionList=101 }
     final store = <int>[
       ..._strField(1, 'TestRepo'),
@@ -72,7 +81,7 @@ void main() {
 
     final out = decodeMihonPbIndex(store);
 
-    expect(out.length, 2);
+    expect(out.length, 3);
 
     final a = out[0];
     expect(a['packageName'], 'eu.kanade.tachiyomi.extension.en.test');
@@ -93,8 +102,11 @@ void main() {
 
     final b = out[1];
     expect(b['packageName'], 'eu.kanade.tachiyomi.extension.all.other');
-    expect(b['contentWarning'], ''); // not NSFW → empty
+    expect(b['contentWarning'], ''); // SAFE → empty
     expect(b['sources'], isEmpty);
+
+    // MIXED maps to NSFW (ronde 45) so it cannot slip past the filter.
+    expect(out[2]['contentWarning'], 'CONTENT_WARNING_NSFW');
   });
 
   test('empty / no-extensionList store decodes to an empty list', () {

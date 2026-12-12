@@ -704,20 +704,25 @@ class _AniScreenTvReposListState extends State<_AniScreenTvReposList> {
   }
 
   /// The lines in order: each repo's header, then (when open) its extensions
-  /// filtered by the search and the enabled languages. The language set is
+  /// filtered by the search, the enabled languages and the 18+ toggle
+  /// (NSFW-flagged entries hidden, search included, until
+  /// [PlaybackPrefs.showNsfwAniyomi] is explicitly on). The language set is
   /// worked out once here, not once per repo.
   List<_AniRepoLine> _lines() {
     final searching = widget.query.trim().isNotEmpty;
     final enabled = _langPrefs == null
         ? null
         : (_langPrefs.enabled ?? defaultSourceLangs());
+    final showNsfw =
+        sl.isRegistered<PlaybackPrefs>() && sl<PlaybackPrefs>().showNsfwAniyomi;
     final lines = <_AniRepoLine>[];
     for (final url in widget.repoUrls) {
       final fetch = _fetches[url];
       if (fetch == null) continue;
       final entries = [
         for (final e in fetch.entries ?? const <AniyomiRepoEntry>[])
-          if (sourceSearchMatches(widget.query, e.name, e.lang) &&
+          if ((!e.nsfw || showNsfw) &&
+              sourceSearchMatches(widget.query, e.name, e.lang) &&
               (enabled == null || sourceLangVisible(e.lang, enabled)))
             e,
       ];
@@ -1147,7 +1152,11 @@ Future<bool> _aniScreenTvConfirm(
 // ---------------------------------------------------------------------------
 
 class _AniScreenTvAddRepoDialog extends StatefulWidget {
-  const _AniScreenTvAddRepoDialog();
+  const _AniScreenTvAddRepoDialog({this.alreadyAddedUrls = const {}});
+
+  /// Suggested repos the active profile already added (any equivalent
+  /// spelling) show an "Added" label instead of an Add button.
+  final Set<WebUrl> alreadyAddedUrls;
 
   @override
   State<_AniScreenTvAddRepoDialog> createState() =>
@@ -1175,6 +1184,12 @@ class _AniScreenTvAddRepoDialogState extends State<_AniScreenTvAddRepoDialog> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            SuggestedRepoSection(
+              repos: suggestedReposFor(SuggestedRepoFormat.aniyomi),
+              addedUrls: widget.alreadyAddedUrls,
+              isTv: true,
+              onAdd: (repo) => Navigator.pop(context, repo.url),
+            ),
             TvTextField(
               controller: _urlCtrl,
               autofocus: true,

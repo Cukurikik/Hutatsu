@@ -1095,11 +1095,12 @@ class PlaybackPrefs {
   }
 
   /// Whether sources flagged NSFW in their repo manifest are shown and usable.
-  /// On by default (most people who install these extensions want them, and a
-  /// hidden source looks like a broken install). Turning it back on after it
-  /// was turned off is gated behind a confirmation in Privacy settings. When
-  /// off, NSFW sources are hidden from the source list + switcher.
-  bool get nsfwSources => _box.get('nsfwSources', defaultValue: true) as bool;
+  /// Off by default (owner decision, ronde 45: NSFW filter default, 18+
+  /// behind an explicit toggle); a value the user stored explicitly is
+  /// honoured as-is. Turning it on is gated behind a confirmation in
+  /// Privacy settings. When off, NSFW sources are hidden from the source
+  /// list + switcher and from extension catalogues.
+  bool get nsfwSources => _box.get('nsfwSources', defaultValue: false) as bool;
   Future<void> setNsfwSources(bool value) => _box.put('nsfwSources', value);
 
   /// Whether the metadata catalogues may return adult (18+) titles.
@@ -1114,12 +1115,14 @@ class PlaybackPrefs {
   Future<void> setAdultMetadata(bool value) => _box.put('adultMetadata', value);
 
   /// Whether Aniyomi sources flagged as NSFW (18+) are shown in the source
-  /// list and switcher. On by default, like [nsfwSources]; turning it back on
-  /// after it was turned off requires confirmation.
-  /// When off, NSFW-flagged Aniyomi providers are hidden at display time;
-  /// they remain registered in AniyomiManager and are never unloaded.
+  /// list and switcher. Off by default, like [nsfwSources] (ronde 45); a
+  /// stored explicit value is honoured, and turning it on requires
+  /// confirmation.
+  /// When off, NSFW-flagged Aniyomi providers are hidden at display time
+  /// and in the repo catalogue; they remain registered in AniyomiManager
+  /// and are never unloaded.
   bool get showNsfwAniyomi =>
-      _box.get('showNsfwAniyomi', defaultValue: true) as bool;
+      _box.get('showNsfwAniyomi', defaultValue: false) as bool;
   Future<void> setShowNsfwAniyomi(bool value) =>
       _box.put('showNsfwAniyomi', value);
 

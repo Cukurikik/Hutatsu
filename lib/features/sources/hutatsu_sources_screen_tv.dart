@@ -1101,8 +1101,8 @@ class _ZTvAddRepoDialogState extends State<_ZTvAddRepoDialog> {
     super.dispose();
   }
 
-  Future<void> _submit() async {
-    final url = _urlCtrl.text.trim();
+  Future<void> _submit([String? suggestedUrl]) async {
+    final url = suggestedUrl ?? _urlCtrl.text.trim();
     if (url.isEmpty) {
       setState(() => _error = 'Enter a manifest URL.');
       return;
@@ -1112,9 +1112,11 @@ class _ZTvAddRepoDialogState extends State<_ZTvAddRepoDialog> {
       _error = null;
     });
     final name = _nameCtrl.text.trim();
+    // A suggestion tap lands here too, with no custom name — the same
+    // addRepo path as a pasted URL.
     final error = await widget.bloc.addRepo(
       WebUrl(url),
-      customName: name.isEmpty ? null : name,
+      customName: suggestedUrl != null || name.isEmpty ? null : name,
     );
     if (!mounted) return;
     if (error == null) {
@@ -1132,10 +1134,20 @@ class _ZTvAddRepoDialogState extends State<_ZTvAddRepoDialog> {
     return AlertDialog(
       backgroundColor: AppColors.surface,
       title: Text(context.l10n.addRepo, style: AppText.headline),
-      content: Column(
+      content: SingleChildScrollView(
+        child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          SuggestedRepoSection(
+            repos: suggestedReposFor(SuggestedRepoFormat.hutatsu),
+            addedUrls: [
+              for (final repo in widget.bloc.state.repos) repo.url,
+            ],
+            isTv: true,
+            enabled: !_loading,
+            onAdd: (repo) => _submit(repo.url),
+          ),
           // TvTextField: focus without opening IME; OK/Select shows the keyboard
           // (bare TextField autofocus eats the remote and often never shows IME on TV).
           TvTextField(
@@ -1170,6 +1182,7 @@ class _ZTvAddRepoDialogState extends State<_ZTvAddRepoDialog> {
             ),
           ],
         ],
+        ),
       ),
       actions: [
         TvListFocusable(

@@ -24,6 +24,7 @@ import 'source_language_sheet.dart';
 import '../../core/ui/states.dart';
 import 'mihon_repo_tab.dart'
     show kMihonReposBoxName, MihonAddRepoDialog, MihonRepoTab;
+import 'suggested_repos.dart';
 import 'sources_search_field.dart';
 import 'sources_ui.dart';
 import '../../core/ui/app_dialog.dart';
@@ -85,16 +86,12 @@ class _MihonSourcesScreenState extends State<MihonSourcesScreen> {
       showGlobalSnack("This profile uses the main profile's sources.");
       return;
     }
-    final existed = box.values.contains(url);
-    if (existed &&
-        (owners == null || owners.isVisible(ProfileSources.nsMihonRepo, url))) {
-      return;
-    }
-    if (!existed) await box.add(url);
-    await owners?.addOwner(
-      ProfileSources.nsMihonRepo,
-      url,
-      alreadyOnDevice: existed,
+    await claimOrAddEquivalentRepoUrl(
+      format: SuggestedRepoFormat.mihon,
+      url: url,
+      box: box,
+      owners: owners,
+      namespace: ProfileSources.nsMihonRepo,
     );
     if (mounted) setState(() => _mihonRepoUrls = (_visibleRepos(box)).map(RepoUrl.new).toList());
   }

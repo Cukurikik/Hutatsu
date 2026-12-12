@@ -6253,4 +6253,25 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get viewDetails => 'View Details';
+
+  @override
+  String get suggestedRepositories => 'Repositori disarankan';
+
+  @override
+  String get suggestedRepoAlreadyAdded => 'Sudah ditambah';
+
+  @override
+  String get suggestedRepoContainsNsfw => 'Mengandung 18+';
+
+  @override
+  String get suggestedRepoNsfwUnmarked => '18+ tidak ditandai';
+
+  @override
+  String get suggestedKindStreaming => 'Streaming';
+
+  @override
+  String get suggestedKindManga => 'Manga';
+
+  @override
+  String get suggestedKindNovel => 'Novel';
 }

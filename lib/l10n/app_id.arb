@@ -3105,5 +3105,12 @@
 	"remainingHoursLeft": "sisa {hours}j",
 	"continueSeasonEpisode": "S{season} E{episode}",
 	"watchNow": "Watch Now",
-	"viewDetails": "View Details"
+	"viewDetails": "View Details",
+	"suggestedRepositories": "Repositori disarankan",
+	"suggestedRepoAlreadyAdded": "Sudah ditambah",
+	"suggestedRepoContainsNsfw": "Mengandung 18+",
+	"suggestedRepoNsfwUnmarked": "18+ tidak ditandai",
+	"suggestedKindStreaming": "Streaming",
+	"suggestedKindManga": "Manga",
+	"suggestedKindNovel": "Novel"
 }

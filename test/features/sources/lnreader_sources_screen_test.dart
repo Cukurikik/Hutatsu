@@ -402,6 +402,42 @@ void main() {
       expect(result, _repoUrl);
     });
 
+    // Ronde 45: the suggested tile pops the exact index URL through the
+    // same dialog result as manual submit; the tile also states that
+    // LNReader plugins carry no 18+ marking to filter by.
+    testWidgets('tapping the suggested repo pops its index URL',
+        (tester) async {
+      String? result;
+      await tester.pumpWidget(MaterialApp(
+        home: Scaffold(
+          body: Builder(
+            builder: (ctx) => ElevatedButton(
+              onPressed: () async {
+                result = await showDialog<String>(
+                  context: ctx,
+                  builder: (_) => const LnReaderAddRepoDialog(),
+                );
+              },
+              child: const Text('Open'),
+            ),
+          ),
+        ),
+      ));
+
+      await tester.tap(find.text('Open'));
+      await tester.pumpAndSettle();
+      expect(find.text('SUGGESTED REPOSITORIES'), findsOneWidget);
+      expect(find.textContaining('18+ not marked'), findsOneWidget);
+      expect(result, isNull);
+
+      await tester.tap(find.text('LNReader plugins'));
+      await tester.pumpAndSettle();
+      expect(
+        result,
+        'https://raw.githubusercontent.com/LNReader/lnreader-plugins/plugins/v3.0.0/.dist/plugins.min.json',
+      );
+    });
+
     testWidgets(
         'removing a repo drops it from the box; an already-installed plugin '
         'from it stays installed and shows up under the Installed tab',

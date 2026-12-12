@@ -6133,4 +6133,25 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get viewDetails => 'View Details';
+
+  @override
+  String get suggestedRepositories => 'おすすめリポジトリ';
+
+  @override
+  String get suggestedRepoAlreadyAdded => '追加済み';
+
+  @override
+  String get suggestedRepoContainsNsfw => '18+を含みます';
+
+  @override
+  String get suggestedRepoNsfwUnmarked => '18+未表示';
+
+  @override
+  String get suggestedKindStreaming => 'ストリーミング';
+
+  @override
+  String get suggestedKindManga => '漫画';
+
+  @override
+  String get suggestedKindNovel => '小説';
 }

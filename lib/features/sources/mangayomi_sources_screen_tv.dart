@@ -995,7 +995,11 @@ class _MangayomiTvRowFocusHaloState extends State<_MangayomiTvRowFocusHalo> {
 /// Cancel / Add buttons. Pops the trimmed URL, or null on cancel.
 class _MangayomiTvAddRepoDialog extends StatefulWidget {
   /// Creates the dialog.
-  const _MangayomiTvAddRepoDialog();
+  const _MangayomiTvAddRepoDialog({this.alreadyAddedUrls = const {}});
+
+  /// Suggested repos the active profile already added (any equivalent
+  /// spelling) show an "Added" label instead of an Add button.
+  final Set<WebUrl> alreadyAddedUrls;
 
   @override
   State<_MangayomiTvAddRepoDialog> createState() =>
@@ -1026,6 +1030,15 @@ class _MangayomiTvAddRepoDialogState extends State<_MangayomiTvAddRepoDialog> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            SuggestedRepoSection(
+              repos: suggestedReposFor(
+                SuggestedRepoFormat.mangayomi,
+                kind: SuggestedRepoKind.anime,
+              ),
+              addedUrls: widget.alreadyAddedUrls,
+              isTv: true,
+              onAdd: (repo) => Navigator.pop(context, repo.url),
+            ),
             TvTextField(
               controller: _urlCtrl,
               autofocus: true,

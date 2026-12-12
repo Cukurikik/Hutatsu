@@ -59,9 +59,10 @@ class LnReaderPluginMeta {
 /// duplicated rather than shared, same rationale as every other *Reader/
 /// *Mihon twin in this codebase (see `mihon_extension_service.dart`).
 ///
-/// Ships with no built-in catalog — same DMCA stance as every other source
-/// ecosystem in this app. [fetchIndex] only ever reads a URL the user added
-/// themselves (tracked in the `lnreader_repos` Hive box by
+/// Ships with no built-in catalog and seeds no repository — the add-repo
+/// dialog's one-tap suggestion only adds on an explicit tap, like every
+/// other source ecosystem in this app. [fetchIndex] only ever reads a URL
+/// the user added themselves (tracked in the `lnreader_repos` Hive box by
 /// `LnReaderSourcesScreen`, `lib/features/sources/lnreader_sources_screen.dart`).
 ///
 /// Unlike Mihon (native APKs, installed through a MethodChannel), an

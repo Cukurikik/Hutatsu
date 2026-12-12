@@ -6266,4 +6266,25 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get viewDetails => 'View Details';
+
+  @override
+  String get suggestedRepositories => 'Repository suggeriti';
+
+  @override
+  String get suggestedRepoAlreadyAdded => 'Aggiunto';
+
+  @override
+  String get suggestedRepoContainsNsfw => 'Contiene 18+';
+
+  @override
+  String get suggestedRepoNsfwUnmarked => '18+ non contrassegnato';
+
+  @override
+  String get suggestedKindStreaming => 'Streaming';
+
+  @override
+  String get suggestedKindManga => 'Manga';
+
+  @override
+  String get suggestedKindNovel => 'Romanzo';
 }

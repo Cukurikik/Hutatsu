@@ -158,8 +158,12 @@ class MihonRepo {
       version: _str(raw['versionName']),
       // A String in this schema ("4"), a number in the legacy one.
       code: _int(raw['versionCode']),
-      // CONTENT_WARNING_MIXED exists too; only the explicit NSFW flag counts.
-      nsfw: _str(raw['contentWarning']) == 'CONTENT_WARNING_NSFW',
+      // CONTENT_WARNING_MIXED counts as NSFW too (ronde 45): an extension
+      // whose sources are partly adult must not slip past the 18+ filter
+      // as clean. Only CONTENT_WARNING_SAFE / absent stays unflagged.
+      nsfw:
+          _str(raw['contentWarning']) == 'CONTENT_WARNING_NSFW' ||
+          _str(raw['contentWarning']) == 'CONTENT_WARNING_MIXED',
       sources: sources,
       repoBaseUrl: RepoUrl(base),
       absoluteApkUrl: DownloadUrl(apkUrl),

@@ -6091,6 +6091,27 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get viewDetails => 'View Details';
+
+  @override
+  String get suggestedRepositories => '推荐仓库';
+
+  @override
+  String get suggestedRepoAlreadyAdded => '已添加';
+
+  @override
+  String get suggestedRepoContainsNsfw => '包含18+';
+
+  @override
+  String get suggestedRepoNsfwUnmarked => '18+未标记';
+
+  @override
+  String get suggestedKindStreaming => '流媒体';
+
+  @override
+  String get suggestedKindManga => '漫画';
+
+  @override
+  String get suggestedKindNovel => '小说';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -10875,4 +10896,25 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String continueSeasonEpisode(int season, String episode) {
     return '第$season季 第$episode集';
   }
+
+  @override
+  String get suggestedRepositories => '推薦倉庫';
+
+  @override
+  String get suggestedRepoAlreadyAdded => '已新增';
+
+  @override
+  String get suggestedRepoContainsNsfw => '包含18+';
+
+  @override
+  String get suggestedRepoNsfwUnmarked => '18+未標記';
+
+  @override
+  String get suggestedKindStreaming => '串流';
+
+  @override
+  String get suggestedKindManga => '漫畫';
+
+  @override
+  String get suggestedKindNovel => '小說';
 }

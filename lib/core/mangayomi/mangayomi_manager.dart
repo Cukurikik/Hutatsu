@@ -10,6 +10,7 @@ import '../models/source_pref.dart';
 import '../profiles/profile_sources.dart';
 import '../provider/cf_solve_needed.dart';
 import '../update/update_service.dart';
+import '../../features/sources/suggested_repos.dart';
 import 'mangayomi_provider.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
@@ -100,15 +101,26 @@ class MangayomiManager extends ChangeNotifier {
 
   Future<List<MangayomiSource>> addRepository(Uri url) async {
     _requireOwnList();
-    final existed = _repositories.contains(url);
-    final sources = await service.addRepository(url);
+    // Equivalence-aware: the same repo stored in another spelling (mirror
+    // CDN, github-raw) — typically by another profile, so the suggestion
+    // tile still offered Add — is claimed as the stored Uri, and its
+    // catalogue refreshed from that entry, instead of registering a
+    // second repository for the same index. Exact spelling unchanged.
+    final stored = equivalentStoredRepoUrl(
+      SuggestedRepoFormat.mangayomi,
+      '$url',
+      _repositories.map((u) => '$u'),
+    );
+    final effective = stored == null ? url : Uri.parse(stored);
+    final existed = stored != null;
+    final sources = await service.addRepository(effective);
     _repositories = await service.repositories();
     await profiles?.addOwner(
       ProfileSources.nsMgRepo,
-      '$url',
+      '$effective',
       alreadyOnDevice: existed,
     );
-    _catalogues[url] = sources;
+    _catalogues[effective] = sources;
     notifyListeners();
     return sources;
   }

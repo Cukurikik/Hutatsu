@@ -86,17 +86,18 @@ void main() {
       expect(e.sources.first.id, 2769857481066602061);
     });
 
-    test('only CONTENT_WARNING_NSFW counts as NSFW', () {
+    test('CONTENT_WARNING_NSFW and MIXED count as NSFW (ronde 45)', () {
       final safe = entries.firstWhere(
         (e) => e.pkg == 'eu.kanade.tachiyomi.extension.all.comikey',
       );
       expect(safe.nsfw, isFalse);
-      // CONTENT_WARNING_MIXED (406 of the 1,369) is not flagged either.
+      // CONTENT_WARNING_MIXED (406 of the 1,369) is flagged too: a
+      // partly-adult extension must not pass the 18+ filter as clean.
       final mixed = entries.firstWhere(
         (e) => e.pkg == 'eu.kanade.tachiyomi.extension.all.comicklive',
       );
-      expect(mixed.nsfw, isFalse);
-      expect(entries.where((e) => e.nsfw), hasLength(387));
+      expect(mixed.nsfw, isTrue);
+      expect(entries.where((e) => e.nsfw), hasLength(387 + 406));
     });
 
     test('every entry is installable — real pkg, apk filename and code', () {

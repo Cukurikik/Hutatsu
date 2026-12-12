@@ -7,6 +7,7 @@ import '../../core/di/injector.dart';
 import '../../core/i18n/source_languages.dart';
 import '../../core/mangayomi/mangayomi_manager.dart';
 import '../../core/prefs/source_lang_prefs.dart';
+import '../../core/playback/playback_prefs.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/tv/tv_action_chip.dart';
@@ -24,6 +25,8 @@ import 'source_language_sheet.dart';
 import 'source_prefs_screen.dart';
 import 'sources_search_field.dart';
 import 'sources_ui.dart';
+import 'suggested_repo_section.dart';
+import 'suggested_repos.dart';
 
 import '../../core/models/source_pref.dart';
 import '../../l10n/l10n.dart';
@@ -107,6 +110,15 @@ class _MangayomiSourcesScreenState extends State<MangayomiSourcesScreen>
   ], (source) => source.language);
 
   bool _sourceVisible(MangayomiSource source, Set<String> offered) {
+    // 18+ filter (ronde 45): NSFW-flagged catalogue entries stay hidden —
+    // search included, since _sourceMatches builds on this — until
+    // PlaybackPrefs.nsfwSources is explicitly on (off by default;
+    // unregistered prefs read as off too).
+    if (source.isNsfw &&
+        !(sl.isRegistered<PlaybackPrefs>() &&
+            sl<PlaybackPrefs>().nsfwSources)) {
+      return false;
+    }
     final type = _typeFilter;
     if (type != null && source.contentType != type) return false;
     final enabled = _langPrefs == null
@@ -247,7 +259,11 @@ class _MangayomiSourcesScreenState extends State<MangayomiSourcesScreen>
     final value = _isTv
         ? await showDialog<String>(
             context: context,
-            builder: (_) => const _MangayomiTvAddRepoDialog(),
+            builder: (_) => _MangayomiTvAddRepoDialog(
+              alreadyAddedUrls: _manager.repositories
+                  .map((u) => WebUrl('$u'))
+                  .toSet(),
+            ),
           )
         : await showDialog<String>(
             context: context,
@@ -259,10 +275,25 @@ class _MangayomiSourcesScreenState extends State<MangayomiSourcesScreen>
                   _ => 'Novel',
                 }} repository',
               ),
-              content: Column(
+              content: SingleChildScrollView(
+                child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  SuggestedRepoSection(
+                    repos: suggestedReposFor(
+                      SuggestedRepoFormat.mangayomi,
+                      kind: switch (typeIndex) {
+                        1 => SuggestedRepoKind.anime,
+                        2 => SuggestedRepoKind.manga,
+                        _ => SuggestedRepoKind.novel,
+                      },
+                    ),
+                    addedUrls: [
+                      for (final u in _manager.repositories) '$u',
+                    ],
+                    onAdd: (repo) => Navigator.pop(context, repo.url),
+                  ),
                   Text(
                     'Paste the matching index link. Each category is saved separately.',
                     style: Theme.of(context).textTheme.bodySmall,
@@ -282,6 +313,7 @@ class _MangayomiSourcesScreenState extends State<MangayomiSourcesScreen>
                     ),
                   ),
                 ],
+                ),
               ),
               actions: [
                 TextButton(

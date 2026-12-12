@@ -2871,5 +2871,12 @@
 	"remainingMinutesLeft": "残り{minutes}分",
 	"remainingHoursMinutesLeft": "残り{hours}時間{minutes}分",
 	"remainingHoursLeft": "残り{hours}時間",
-	"continueSeasonEpisode": "S{season} 第{episode}話"
+	"continueSeasonEpisode": "S{season} 第{episode}話",
+	"suggestedRepositories": "おすすめリポジトリ",
+	"suggestedRepoAlreadyAdded": "追加済み",
+	"suggestedRepoContainsNsfw": "18+を含みます",
+	"suggestedRepoNsfwUnmarked": "18+未表示",
+	"suggestedKindStreaming": "ストリーミング",
+	"suggestedKindManga": "漫画",
+	"suggestedKindNovel": "小説"
 }

@@ -10,12 +10,15 @@ import '../../core/aniyomi/aniyomi_update.dart';
 import '../../core/di/injector.dart';
 import '../../core/i18n/source_languages.dart';
 import '../../core/prefs/source_lang_prefs.dart';
+import '../../core/playback/playback_prefs.dart';
 import '../../core/provider/provider_manager.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/ui/app_dialog.dart';
 import '../../core/ui/states.dart';
 import 'sources_search_field.dart';
+import 'suggested_repo_section.dart';
+import 'suggested_repos.dart';
 import '../../l10n/l10n.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
@@ -32,8 +35,9 @@ const String kAniyomiReposBoxName = 'aniyomi_repos';
 /// [Navigator.pop(context, url)] when the user picks a recommendation or
 /// submits the URL field.  Returns null on cancel.
 ///
-/// [alreadyAddedUrls] marks repos that have already been added so they show
-/// an "Added" label instead of an context.l10n.navTabsAdd button.
+/// [alreadyAddedUrls] marks suggested repos the active profile has
+/// already added (any equivalent spelling) so they show an "Added" label
+/// instead of an Add button.
 class AniyomiAddRepoDialog extends StatefulWidget {
   const AniyomiAddRepoDialog({super.key, this.alreadyAddedUrls = const {}});
 
@@ -67,6 +71,11 @@ class _AniyomiAddRepoDialogState extends State<AniyomiAddRepoDialog> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            SuggestedRepoSection(
+              repos: suggestedReposFor(SuggestedRepoFormat.aniyomi),
+              addedUrls: widget.alreadyAddedUrls,
+              onAdd: (repo) => Navigator.pop(context, repo.url),
+            ),
             TextField(
               controller: _urlCtrl,
               autofocus: false,
@@ -607,15 +616,21 @@ class _AniyomiRepoSectionState extends State<_AniyomiRepoSection> {
     );
   }
 
-  /// The fetched entries filtered by the live search query and the language
-  /// picker (when registered — off in tests, so every entry shows there).
+  /// The fetched entries filtered by the live search query, the language
+  /// picker (when registered — off in tests, so every entry shows there)
+  /// and the 18+ toggle: NSFW-flagged entries stay hidden — search
+  /// included — until [PlaybackPrefs.showNsfwAniyomi] is explicitly on
+  /// (off by default; unregistered prefs read as off too).
   List<AniyomiRepoEntry> get _filteredEntries {
     final enabled = _langPrefs == null
         ? null
         : (_langPrefs.enabled ?? defaultSourceLangs());
+    final showNsfw =
+        sl.isRegistered<PlaybackPrefs>() && sl<PlaybackPrefs>().showNsfwAniyomi;
     return [
       for (final e in _entries ?? const <AniyomiRepoEntry>[])
-        if (sourceSearchMatches(widget.query, e.name, e.lang) &&
+        if ((!e.nsfw || showNsfw) &&
+            sourceSearchMatches(widget.query, e.name, e.lang) &&
             (enabled == null || sourceLangVisible(e.lang, enabled)))
           e,
     ];

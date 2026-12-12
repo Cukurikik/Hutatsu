@@ -32,7 +32,10 @@ import '../../core/tv/tv_text_field.dart';
 import '../../core/ui/states.dart';
 import 'aniyomi_repo_tab.dart'
     show kAniyomiReposBoxName, AniyomiAddRepoDialog, AniyomiRepoTab;
+import '../../core/playback/playback_prefs.dart';
 import 'source_language_sheet.dart';
+import 'suggested_repo_section.dart';
+import 'suggested_repos.dart';
 import 'sources_search_field.dart';
 import 'sources_ui.dart';
 import '../../core/ui/app_dialog.dart';
@@ -98,16 +101,12 @@ class _AniyomiSourcesScreenState extends State<AniyomiSourcesScreen> {
       showGlobalSnack("This profile uses the main profile's sources.");
       return;
     }
-    final existed = box.values.contains(url);
-    if (existed &&
-        (owners == null || owners.isVisible(ProfileSources.nsAniRepo, url))) {
-      return;
-    }
-    if (!existed) await box.add(url);
-    await owners?.addOwner(
-      ProfileSources.nsAniRepo,
-      url,
-      alreadyOnDevice: existed,
+    await claimOrAddEquivalentRepoUrl(
+      format: SuggestedRepoFormat.aniyomi,
+      url: url,
+      box: box,
+      owners: owners,
+      namespace: ProfileSources.nsAniRepo,
     );
     if (mounted) setState(() => _aniyomiRepoUrls = (_visibleRepos(box)).map(RepoUrl.new).toList());
   }
@@ -155,9 +154,17 @@ class _AniyomiSourcesScreenState extends State<AniyomiSourcesScreen> {
   }
 
   Future<void> _showAddAniyomiRepoDialogTv() async {
+    final Set<String> alreadyAdded = {};
+    if (Hive.isBoxOpen(kAniyomiReposBoxName)) {
+      alreadyAdded.addAll(
+        _visibleRepos(Hive.box<String>(kAniyomiReposBoxName)),
+      );
+    }
     final url = await showDialog<String>(
       context: context,
-      builder: (_) => const _AniScreenTvAddRepoDialog(),
+      builder: (_) => _AniScreenTvAddRepoDialog(
+        alreadyAddedUrls: alreadyAdded.map(WebUrl.new).toSet(),
+      ),
     );
     if (url == null || url.isEmpty) return;
     if (!mounted) return;

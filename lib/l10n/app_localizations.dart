@@ -10839,6 +10839,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'View Details'**
   String get viewDetails;
+
+  /// No description provided for @suggestedRepositories.
+  ///
+  /// In en, this message translates to:
+  /// **'Suggested repositories'**
+  String get suggestedRepositories;
+
+  /// No description provided for @suggestedRepoAlreadyAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'Added'**
+  String get suggestedRepoAlreadyAdded;
+
+  /// No description provided for @suggestedRepoContainsNsfw.
+  ///
+  /// In en, this message translates to:
+  /// **'Contains 18+'**
+  String get suggestedRepoContainsNsfw;
+
+  /// No description provided for @suggestedRepoNsfwUnmarked.
+  ///
+  /// In en, this message translates to:
+  /// **'18+ not marked'**
+  String get suggestedRepoNsfwUnmarked;
+
+  /// No description provided for @suggestedKindStreaming.
+  ///
+  /// In en, this message translates to:
+  /// **'Streaming'**
+  String get suggestedKindStreaming;
+
+  /// No description provided for @suggestedKindManga.
+  ///
+  /// In en, this message translates to:
+  /// **'Manga'**
+  String get suggestedKindManga;
+
+  /// No description provided for @suggestedKindNovel.
+  ///
+  /// In en, this message translates to:
+  /// **'Novel'**
+  String get suggestedKindNovel;
 }
 
 class _AppLocalizationsDelegate

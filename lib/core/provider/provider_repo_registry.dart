@@ -7,6 +7,7 @@ import 'package:hive/hive.dart';
 import 'package:json_annotation/json_annotation.dart';
 
 import '../profiles/profile_sources.dart';
+import '../../features/sources/suggested_repos.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
@@ -214,10 +215,22 @@ class ProviderReposRegistry {
     String? customName,
     bool claim = true,
   }) async {
-    final trimmed = url.trim();
-    if (trimmed.isEmpty) {
+    final trimmedInput = url.trim();
+    if (trimmedInput.isEmpty) {
       throw ProviderRepoException('Repo URL is empty');
     }
+    // Equivalence-aware: the same repo stored in another spelling (mirror
+    // CDN, github-raw) — typically by another profile, so the suggestion
+    // tile still offered Add — is refreshed and claimed under its stored
+    // key instead of caching a second entry for the same manifest.
+    // Exact spelling (every refresh of a stored repo) is unchanged.
+    final trimmed =
+        equivalentStoredRepoUrl(
+          SuggestedRepoFormat.hutatsu,
+          trimmedInput,
+          _box.keys.whereType<String>(),
+        ) ??
+        trimmedInput;
     // Preserve any existing customName across refreshes; only the explicit
     // [customName] argument (passed at first-add or via setCustomName)
     // can change it.

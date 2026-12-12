@@ -942,8 +942,8 @@ class _ZAddRepoDialogState extends State<_ZAddRepoDialog> {
     super.dispose();
   }
 
-  Future<void> _submit() async {
-    final url = _urlCtrl.text.trim();
+  Future<void> _submit([String? suggestedUrl]) async {
+    final url = suggestedUrl ?? _urlCtrl.text.trim();
     if (url.isEmpty) {
       setState(() => _error = context.l10n.enterManifestUrl);
       return;
@@ -954,10 +954,12 @@ class _ZAddRepoDialogState extends State<_ZAddRepoDialog> {
     });
     final name = _nameCtrl.text.trim();
     // The bloc emits the "Added …" notice on success; on failure it returns
-    // the message so we can render it inline and keep the dialog open.
+    // the message so we can render it inline and keep the dialog open. A
+    // suggestion tap lands here too, with no custom name (the manifest's
+    // own name wins) — the same addRepo path as a pasted URL.
     final error = await widget.bloc.addRepo(
       WebUrl(url),
-      customName: name.isEmpty ? null : name,
+      customName: suggestedUrl != null || name.isEmpty ? null : name,
     );
     if (!mounted) return;
     if (error == null) {
@@ -980,6 +982,14 @@ class _ZAddRepoDialogState extends State<_ZAddRepoDialog> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            SuggestedRepoSection(
+              repos: suggestedReposFor(SuggestedRepoFormat.hutatsu),
+              addedUrls: [
+                for (final repo in widget.bloc.state.repos) repo.url,
+              ],
+              enabled: !_loading,
+              onAdd: (repo) => _submit(repo.url),
+            ),
             TextField(
               controller: _nameCtrl,
               enabled: !_loading,

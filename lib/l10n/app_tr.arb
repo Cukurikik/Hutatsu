@@ -3022,5 +3022,12 @@
 	"remainingMinutesLeft": "{minutes} dk kaldı",
 	"remainingHoursMinutesLeft": "{hours} sa {minutes} dk kaldı",
 	"remainingHoursLeft": "{hours} sa kaldı",
-	"continueSeasonEpisode": "S{season} B{episode}"
+	"continueSeasonEpisode": "S{season} B{episode}",
+	"suggestedRepositories": "Önerilen depolar",
+	"suggestedRepoAlreadyAdded": "Eklendi",
+	"suggestedRepoContainsNsfw": "18+ içerir",
+	"suggestedRepoNsfwUnmarked": "18+ işaretli değil",
+	"suggestedKindStreaming": "Yayın",
+	"suggestedKindManga": "Manga",
+	"suggestedKindNovel": "Roman"
 }
