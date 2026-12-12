@@ -3,7 +3,6 @@ import '../profiles/profile_sources.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'package:hutatsu/core/hive/safe_box.dart';
-import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:json_annotation/json_annotation.dart';
@@ -11,6 +10,7 @@ import 'package:flutter/services.dart';
 import 'package:hive/hive.dart';
 
 import '../di/injector.dart';
+import '../platform/platform_info.dart';
 import '../models/episode.dart';
 import '../models/home_section.dart';
 import '../models/media_detail.dart';
@@ -32,7 +32,7 @@ part 'cloudstream_provider.g.dart';
 
 /// Native MethodChannel bridging to the CloudStream plugin host. All methods
 /// are async, Android-only, and return JSON-shaped collections. Every call is
-/// guarded by [Platform.isAndroid] at the call site; the channel itself never
+/// guarded by [PlatformInfo.isAndroid] at the call site; the channel itself never
 /// throws past the guards below (failures degrade to empty/safe values).
 const MethodChannel _csChannel = MethodChannel('zangetsu/cloudstream');
 
@@ -62,8 +62,11 @@ CategoryId csMainPageCategoryId(String name, String data) =>
 /// Whether the CloudStream source [apiName] exposes its OWN settings UI
 /// (the plugin's `openSettings`, e.g. AnimePahe's server picker). Android-only;
 /// any failure degrades to `false`.
-Future<bool> csPluginHasSettings(String apiName) async {
-  if (!Platform.isAndroid) return false;
+Future<bool> csPluginHasSettings(
+  String apiName, {
+  PlatformInfo? platform,
+}) async {
+  if (!((platform ?? PlatformInfo.system()).isAndroid)) return false;
   try {
     return await _csChannel.invokeMethod<bool>('hasPluginSettings', {
           'name': apiName,
@@ -77,8 +80,11 @@ Future<bool> csPluginHasSettings(String apiName) async {
 /// Opens the CloudStream source [apiName]'s OWN settings UI in the native host
 /// activity (the plugin renders its bottom sheet / dialog). Android-only; safe
 /// no-op on failure or other platforms.
-Future<void> csPluginOpenSettings(String apiName) async {
-  if (!Platform.isAndroid) return;
+Future<void> csPluginOpenSettings(
+  String apiName, {
+  PlatformInfo? platform,
+}) async {
+  if (!((platform ?? PlatformInfo.system()).isAndroid)) return;
   try {
     await _csChannel.invokeMethod('openPluginSettings', {'name': apiName});
   } catch (_) {}
@@ -89,8 +95,11 @@ Future<void> csPluginOpenSettings(String apiName) async {
 /// any other plugin. Android-only; returns false on any failure or other
 /// platform, so a caller can tell "nothing to clear" and "couldn't clear"
 /// apart from a genuine success.
-Future<bool> csPluginResetData(String apiName) async {
-  if (!Platform.isAndroid) return false;
+Future<bool> csPluginResetData(
+  String apiName, {
+  PlatformInfo? platform,
+}) async {
+  if (!((platform ?? PlatformInfo.system()).isAndroid)) return false;
   try {
     return await _csChannel.invokeMethod<bool>('resetPluginData', {
           'name': apiName,
@@ -172,7 +181,10 @@ class CloudStreamProvider implements BaseProvider {
     this.disambiguate = false,
     this.repoLabel,
     this.mainUrl = const WebUrl(''),
-  });
+    PlatformInfo? platform,
+  }) : _platform = platform ?? PlatformInfo.system();
+
+  final PlatformInfo _platform;
 
   /// The bare CloudStream source name (no `cs:` prefix).
   final String name;
@@ -281,7 +293,7 @@ class CloudStreamProvider implements BaseProvider {
     int page, {
     String category = '',
   }) async {
-    if (!Platform.isAndroid) return const [];
+    if (!_platform.isAndroid) return const [];
     try {
       final raw = await _csChannel.invokeMethod<List<dynamic>>('search', {
         'name': hostKey,
@@ -304,7 +316,7 @@ class CloudStreamProvider implements BaseProvider {
   Future<({List<MediaItem> items, String? error})> searchWithStatus(
     String query,
   ) async {
-    if (!Platform.isAndroid) return (items: const <MediaItem>[], error: null);
+    if (!_platform.isAndroid) return (items: const <MediaItem>[], error: null);
     final raw = await _csChannel.invokeMethod<Map<dynamic, dynamic>>(
       'searchStatus',
       {'name': hostKey, 'query': query},
@@ -321,7 +333,7 @@ class CloudStreamProvider implements BaseProvider {
 
   @override
   Future<MediaDetail> getDetail(WebUrl url, {String category = 'sub'}) async {
-    if (!Platform.isAndroid) {
+    if (!_platform.isAndroid) {
       return MediaDetail(
         id: EntityId(url),
         title: '',
@@ -459,7 +471,7 @@ class CloudStreamProvider implements BaseProvider {
     EpisodeUrl episodeUrl, {
     bool fast = false,
   }) async {
-    if (!Platform.isAndroid) return const [];
+    if (!_platform.isAndroid) return const [];
     final key = '$hostKey|$episodeUrl';
     _inFlightLinks.add(key);
     try {
@@ -496,8 +508,10 @@ class CloudStreamProvider implements BaseProvider {
   /// Tells native to drop every in-flight links hunt. Best-effort and
   /// idempotent: unknown/finished keys are a no-op there, and a hunt that
   /// answers between the send and the cancel simply resolves normally.
-  static Future<void> cancelInFlightLinks() async {
-    if (!Platform.isAndroid || _inFlightLinks.isEmpty) return;
+  static Future<void> cancelInFlightLinks({PlatformInfo? platform}) async {
+    if (!((platform ?? PlatformInfo.system()).isAndroid) || _inFlightLinks.isEmpty) {
+      return;
+    }
     final keys = _inFlightLinks.toList();
     _inFlightLinks.clear();
     for (final key in keys) {
@@ -525,7 +539,7 @@ class CloudStreamProvider implements BaseProvider {
   Future<({List<VideoSource> sources, bool done})> pollVideoSources(
     EpisodeUrl episodeUrl,
   ) async {
-    if (!Platform.isAndroid) {
+    if (!_platform.isAndroid) {
       return (sources: const <VideoSource>[], done: true);
     }
     final raw = await _csChannel.invokeMethod<Map<dynamic, dynamic>>(
@@ -672,7 +686,7 @@ class CloudStreamProvider implements BaseProvider {
       jsonDecode(s) as List<dynamic>;
 
   Future<List<HomeSection>?> _fetchHome() async {
-    if (!Platform.isAndroid) return null;
+    if (!_platform.isAndroid) return null;
     // Native returns the feed as a JSON STRING (serialized on its background
     // thread). Handing Flutter a nested List<Map> would make the platform
     // channel encode it on the UI thread — which skips frames on big feeds like
@@ -721,7 +735,7 @@ class CloudStreamProvider implements BaseProvider {
   /// produced in [_fetchHome]; [page] is 1-based. Android-only; returns `[]` on
   /// any error (never throws) so a failed page just stops the scroll.
   Future<List<MediaItem>> browseMainPage(CategoryId categoryId, int page) async {
-    if (!Platform.isAndroid) return const [];
+    if (!_platform.isAndroid) return const [];
     final (:name, :data) = csMainPageCategory(EntityId(categoryId));
     try {
       final raw = await _csChannel.invokeMethod<List<dynamic>>(
@@ -899,7 +913,8 @@ class CsRepoGroup {
 /// the owner/repo grouping survives a restart even though the loaded sources
 /// themselves are rebuilt from the native host each launch.
 class CloudStreamManager extends ChangeNotifier {
-  CloudStreamManager({this.profiles}) {
+  CloudStreamManager({this.profiles, PlatformInfo? platform})
+    : _platform = platform ?? PlatformInfo.system() {
     // Switching profile or editing a list changes what every CS screen shows.
     profiles?.revision.addListener(notifyListeners);
   }
@@ -908,6 +923,8 @@ class CloudStreamManager extends ChangeNotifier {
   /// The plugin files are installed once on the device; this only decides what
   /// each profile sees, has switched on, and may add or remove.
   final ProfileSources? profiles;
+
+  final PlatformInfo _platform;
 
   /// Version-agnostic key of a plugin file: `internalName@repoTag`, or just the
   /// name for a legacy un-tagged file. The version is left out so an update
@@ -1122,7 +1139,7 @@ class CloudStreamManager extends ChangeNotifier {
       files = deletable;
       dropRecord = await p.removeOwner(ProfileSources.nsCsRepo, url);
     }
-    if (Platform.isAndroid && files.isNotEmpty) {
+    if (_platform.isAndroid && files.isNotEmpty) {
       try {
         final raw = await _csChannel.invokeMethod<List<dynamic>>('deleteRepo', {
           'files': files,
@@ -1144,7 +1161,7 @@ class CloudStreamManager extends ChangeNotifier {
   /// natively). Updates the persisted record + rebuilds. Returns the number of
   /// plugins ACTUALLY updated (0 = already up to date). No-op on non-Android.
   Future<int> updateRepo(WebUrl url) async {
-    if (!Platform.isAndroid) return 0;
+    if (!_platform.isAndroid) return 0;
     try {
       final repo = await _csChannel.invokeMethod<Map<dynamic, dynamic>>(
         'updateRepo',
@@ -1170,7 +1187,7 @@ class CloudStreamManager extends ChangeNotifier {
   /// or plugin-state mutation). Updates [_updates] for this repo + notifies.
   /// Returns the outdated list (empty off Android or on any error — never throws).
   Future<List<CsUpdate>> checkRepoUpdates(WebUrl url) async {
-    if (!Platform.isAndroid || url.isEmpty) return const [];
+    if (!_platform.isAndroid || url.isEmpty) return const [];
     try {
       final res = await _csChannel.invokeMethod<Map<dynamic, dynamic>>(
         'checkRepoUpdates',
@@ -1199,7 +1216,7 @@ class CloudStreamManager extends ChangeNotifier {
   /// per [_updatesTtl] unless [force]. Returns the total number of updates found.
   /// Best-effort — a repo that fails to check is skipped. No-op off Android.
   Future<int> checkAllUpdates({bool force = false}) async {
-    if (!Platform.isAndroid) return 0;
+    if (!_platform.isAndroid) return 0;
     final last = _lastUpdateCheck;
     if (!force &&
         last != null &&
@@ -1221,7 +1238,7 @@ class CloudStreamManager extends ChangeNotifier {
   /// the new `.cs3`, repo-scoped via [repoUrl]). On success the plugin is dropped
   /// from [_updates]. Rebuilds + notifies. No-op off Android; rethrows on failure.
   Future<void> updatePlugin(CsUpdate update, {required RepoUrl repoUrl}) async {
-    if (!Platform.isAndroid) return;
+    if (!_platform.isAndroid) return;
     try {
       final raw = await _csChannel.invokeMethod<List<dynamic>>('updatePlugin', {
         'url': update.url,
@@ -1368,7 +1385,7 @@ class CloudStreamManager extends ChangeNotifier {
   /// SAME plugin installed from two repos lands in two files. Rebuilds. No-op
   /// off Android.
   Future<void> installPlugin(CsPluginMeta plugin, {RepoUrl repoUrl = const RepoUrl('')}) async {
-    if (!Platform.isAndroid) return;
+    if (!_platform.isAndroid) return;
     _requireOwnList();
     final p = profiles;
     if (p != null) {
@@ -1418,7 +1435,7 @@ class CloudStreamManager extends ChangeNotifier {
     CsPluginMeta plugin, {
     RepoUrl repoUrl = const RepoUrl(''),
   }) async {
-    if (!Platform.isAndroid) return;
+    if (!_platform.isAndroid) return;
     _requireOwnList();
     final p = profiles;
     if (p != null) {
@@ -1456,7 +1473,7 @@ class CloudStreamManager extends ChangeNotifier {
   /// Lazily fetches a repo's catalog if it isn't loaded yet (e.g. a repo added
   /// before per-plugin install existed). Best-effort; safe to call repeatedly.
   Future<void> ensureCatalog(WebUrl url) async {
-    if (!Platform.isAndroid || url.isEmpty) return;
+    if (!_platform.isAndroid || url.isEmpty) return;
     final repo = _repos.firstWhere(
       (r) => (r['url'] ?? '').toString() == url,
       orElse: () => const {},
@@ -1498,7 +1515,7 @@ class CloudStreamManager extends ChangeNotifier {
   /// [installPlugin]. Returns the number of installable plugins the repo
   /// advertises. No-op on non-Android.
   Future<int> addRepo(WebUrl rawUrl, {bool claim = true}) async {
-    if (!Platform.isAndroid) return 0;
+    if (!_platform.isAndroid) return 0;
     // [claim] false is the mega-repo bridge: a plugin registering more repos
     // while it loads must not hand them to whoever is signed in.
     if (claim) _requireOwnList();
@@ -1716,7 +1733,7 @@ class CloudStreamManager extends ChangeNotifier {
   /// are swallowed so a missing native channel can't break startup.
   Future<void> loadInstalled() async {
     _loadRepos();
-    if (!Platform.isAndroid) {
+    if (!_platform.isAndroid) {
       notifyListeners();
       return;
     }

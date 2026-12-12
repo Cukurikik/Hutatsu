@@ -1,10 +1,12 @@
 import 'dart:io';
 
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:hutatsu/core/network/network_client.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
+import '../platform/platform_info.dart';
 import 'notification_router.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
@@ -19,8 +21,16 @@ import 'package:hutatsu/core/types/id_url_types.dart';
 ///   • Push broadcasts ([showMessage]) work on iOS too: APNs does the waking,
 ///     so none of the above applies.
 class NotificationService {
-  NotificationService._();
+  NotificationService._({PlatformInfo? platform})
+    : _platform = platform ?? PlatformInfo.system();
+
+  @visibleForTesting
+  NotificationService.withPlatform(PlatformInfo platform)
+    : _platform = platform;
+
   static final NotificationService instance = NotificationService._();
+
+  final PlatformInfo _platform;
 
   final FlutterLocalNotificationsPlugin _plugin =
       FlutterLocalNotificationsPlugin();
@@ -32,7 +42,7 @@ class NotificationService {
   bool _inited = false;
 
   Future<bool> get canShowAlerts async {
-    if (!Platform.isAndroid) return false;
+    if (!_platform.isAndroid) return false;
     return await _plugin
             .resolvePlatformSpecificImplementation<
               AndroidFlutterLocalNotificationsPlugin
@@ -42,7 +52,7 @@ class NotificationService {
   }
 
   Future<void> init() async {
-    if (_inited || !(Platform.isAndroid || Platform.isIOS)) return;
+    if (_inited || !_platform.isMobile) return;
     const android = AndroidInitializationSettings('@mipmap/ic_launcher');
     // PushService owns the runtime permission request, so local notifications
     // do not request the same Android permission a second time.
@@ -68,7 +78,7 @@ class NotificationService {
   Future<void> handleLaunch() async {
     // The native half below is the Android CloudStream worker's channel; there
     // is no iOS equivalent, so iOS has nothing to handle here yet.
-    if (!Platform.isAndroid) return;
+    if (!_platform.isAndroid) return;
     if (!_inited) await init();
     _notifChannel.setMethodCallHandler((call) async {
       if (call.method == 'openShow') {
@@ -100,7 +110,7 @@ class NotificationService {
     String? payload,
     bool reading = false,
   }) async {
-    if (!Platform.isAndroid) return;
+    if (!_platform.isAndroid) return;
     if (!_inited) await init();
     final details = NotificationDetails(
       android: AndroidNotificationDetails(
@@ -130,7 +140,7 @@ class NotificationService {
   /// [count] is 0. No payload — tapping just opens the app (the badges/Update
   /// buttons live on the Sources screen).
   Future<void> showSourceUpdates({required int count}) async {
-    if (!Platform.isAndroid || count <= 0) return;
+    if (!_platform.isAndroid || count <= 0) return;
     if (!_inited) await init();
     const details = NotificationDetails(
       android: AndroidNotificationDetails(
@@ -164,7 +174,7 @@ class NotificationService {
     // iOS draws foreground pushes itself once
     // setForegroundNotificationPresentationOptions is set (see PushService),
     // so redrawing here would show every broadcast twice.
-    if (!Platform.isAndroid) return;
+    if (!_platform.isAndroid) return;
     if (!_inited) await init();
     StyleInformation? style;
     if (imageUrl != null && imageUrl.isNotEmpty) {

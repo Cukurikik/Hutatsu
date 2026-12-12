@@ -1,6 +1,6 @@
-import 'dart:io';
-
 import 'package:flutter/services.dart';
+
+import '../platform/platform_info.dart';
 
 /// Opt-in in-app DNS-over-HTTPS for CloudStream (`.cs3`) sources. Routes the
 /// CS OkHttp client's lookups through the chosen provider (bypasses ISP DNS
@@ -28,8 +28,8 @@ class CsDns {
   static String labelFor(int choice) => labels[choice] ?? 'Off';
 
   /// The provider currently applied natively (persisted across launches).
-  static Future<int> get() async {
-    if (!Platform.isAndroid) return off;
+  static Future<int> get({PlatformInfo? platform}) async {
+    if (!((platform ?? PlatformInfo.system()).isAndroid)) return off;
     try {
       return await _ch.invokeMethod<int>('getDns') ?? off;
     } catch (_) {
@@ -38,8 +38,11 @@ class CsDns {
   }
 
   /// Select a provider; applied immediately + persisted. Best-effort.
-  static Future<void> set(int choice) async {
-    if (!Platform.isAndroid) return;
+  static Future<void> set(
+    int choice, {
+    PlatformInfo? platform,
+  }) async {
+    if (!((platform ?? PlatformInfo.system()).isAndroid)) return;
     try {
       await _ch.invokeMethod('setDns', {'choice': choice});
     } catch (_) {}

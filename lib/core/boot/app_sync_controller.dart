@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io' show Platform;
 
 import 'package:hutatsu/core/app_mode.dart';
 import 'package:hutatsu/core/di/injector.dart';
@@ -9,6 +8,7 @@ import 'package:hutatsu/core/notify/notify_sync.dart';
 import 'package:hutatsu/core/notify/subscription_checker.dart';
 import 'package:hutatsu/core/notify/subscription_store.dart';
 import 'package:hutatsu/core/platform/apple_tv.dart';
+import 'package:hutatsu/core/platform/platform_info.dart';
 import 'package:hutatsu/core/playback/category_store.dart';
 import 'package:hutatsu/core/playback/history_merge.dart';
 import 'package:hutatsu/core/playback/my_list.dart';
@@ -32,13 +32,13 @@ import 'package:hutatsu/core/logging/error_reporting.dart';
 /// container exactly as before, so unit tests register fakes in [sl] the
 /// same way other repo tests do.
 class HutatsuAppSyncController {
-  /// Test seam (ronde 20): the Android gate is a `dart:io` static that host
-  /// tests cannot override, so the check is injectable. Production keeps
-  /// the real platform answer; tests pass `() => true`.
-  HutatsuAppSyncController({bool Function()? isAndroid})
-    : _isAndroid = isAndroid ?? (() => Platform.isAndroid);
+  /// The Android gate reads the injected [PlatformInfo] (ronde 40,
+  /// unifying the ronde-20 closure seam): production keeps the real
+  /// platform answer; tests pass a const fake.
+  HutatsuAppSyncController({PlatformInfo? platform})
+    : _platform = platform ?? PlatformInfo.system();
 
-  final bool Function() _isAndroid;
+  final PlatformInfo _platform;
 
   /// Maximum age of the local cloud snapshot before a launch/resume pull.
   /// This balances cross-device freshness against repeated database reads.
@@ -63,7 +63,7 @@ class HutatsuAppSyncController {
   }
 
   Future<void> checkSubscriptions({bool syncCloudStream = false}) async {
-    if (!_isAndroid() ||
+    if (!_platform.isAndroid ||
         !sl.isRegistered<SubscriptionChecker>() ||
         !sl.isRegistered<SubscriptionStore>()) {
       return;

@@ -9,6 +9,7 @@ import '../app_config.dart';
 import '../app_mode.dart';
 import '../di/injector.dart';
 import '../mode/content_mode_cubit.dart';
+import '../platform/platform_info.dart';
 import '../repository/source_repository.dart';
 import '../zmode/zmode_prefs.dart';
 import 'app_logger.dart';
@@ -172,15 +173,15 @@ class LogReportService {
   /// `Platform.operatingSystemVersion` alone said "android 15", which is no
   /// help at all when half the open bugs are specific to one TV.
   @visibleForTesting
-  static Future<String> deviceLabel() async {
+  static Future<String> deviceLabel({PlatformInfo? platform}) async {
     try {
       final info = DeviceInfoPlugin();
-      if (Platform.isAndroid) {
+      if (((platform ?? PlatformInfo.system()).isAndroid)) {
         final a = await info.androidInfo;
         return '${a.manufacturer} ${a.model} - Android '
             '${a.version.release} (SDK ${a.version.sdkInt})';
       }
-      if (Platform.isIOS) {
+      if (((platform ?? PlatformInfo.system()).isIos)) {
         final i = await info.iosInfo;
         return '${i.model} - iOS ${i.systemVersion}';
       }

@@ -1,10 +1,9 @@
-import 'dart:io';
-
 import 'package:hive/hive.dart';
 
 import '../aniyomi/aniyomi_extension_service.dart';
 import '../aniyomi/aniyomi_update.dart';
 import '../di/injector.dart';
+import '../platform/platform_info.dart';
 import '../provider/cloudstream_provider.dart';
 import '../provider/provider_manager.dart';
 import '../provider/provider_registry.dart';
@@ -25,13 +24,13 @@ class ExtensionAutoUpdater {
   // as kAniyomiReposBoxName). Hardcoded here to avoid a core→features import.
   static const String _aniyomiReposBox = 'aniyomi_repos';
 
-  static Future<int> run() async {
+  static Future<int> run({PlatformInfo? platform}) async {
     var updated = 0;
     updated += await _updateHutatsu();
     // CloudStream + Aniyomi are Android-only; their managers aren't registered
     // elsewhere, so guard on registration rather than platform.
-    updated += await _updateCloudStream();
-    updated += await _updateAniyomi();
+    updated += await _updateCloudStream(platform: platform);
+    updated += await _updateAniyomi(platform: platform);
     return updated;
   }
 
@@ -88,8 +87,11 @@ class ExtensionAutoUpdater {
 
   /// CloudStream: updateRepo() re-fetches + reinstalls only changed plugins and
   /// returns how many it updated.
-  static Future<int> _updateCloudStream() async {
-    if (!Platform.isAndroid || !sl.isRegistered<CloudStreamManager>()) return 0;
+  static Future<int> _updateCloudStream({PlatformInfo? platform}) async {
+    if (!((platform ?? PlatformInfo.system()).isAndroid) ||
+        !sl.isRegistered<CloudStreamManager>()) {
+      return 0;
+    }
     try {
       final mgr = sl<CloudStreamManager>();
       final urls = <String>{
@@ -112,8 +114,10 @@ class ExtensionAutoUpdater {
 
   /// Aniyomi: detect updates across its repos, then install each via the same
   /// installFromRepo() the Sources screen uses.
-  static Future<int> _updateAniyomi() async {
-    if (!Platform.isAndroid || !sl.isRegistered<AniyomiManager>()) return 0;
+  static Future<int> _updateAniyomi({PlatformInfo? platform}) async {
+    if (!((platform ?? PlatformInfo.system()).isAndroid) || !sl.isRegistered<AniyomiManager>()) {
+      return 0;
+    }
     try {
       final repoUrls = Hive.isBoxOpen(_aniyomiReposBox)
           ? Hive.box<String>(_aniyomiReposBox).values.toList()

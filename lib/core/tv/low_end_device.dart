@@ -1,5 +1,7 @@
 import 'dart:io';
 
+import '../platform/platform_info.dart';
+
 /// Whether this device is a low-end box (under 2 GB of RAM), where the
 /// heavier screen effects (full-page blurs) cost more frames than they are
 /// worth. Those TVs also tend to have the weakest graphics chips, so RAM is
@@ -14,7 +16,7 @@ class LowEndDevice {
   static bool get isLowEnd => _cached ??= _read();
 
   static bool _read() {
-    if (!Platform.isAndroid) return false;
+    if (!PlatformInfo.system().isAndroid) return false;
     try {
       final line = File(
         '/proc/meminfo',

@@ -1,8 +1,7 @@
-import 'dart:io';
-
 import 'package:flutter/services.dart';
 
 import '../mihon/mihon_extension_service.dart';
+import '../platform/platform_info.dart';
 import '../provider/cf_solve_needed.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
@@ -10,8 +9,11 @@ import 'package:hutatsu/core/types/id_url_types.dart';
 class MangayomiCloudflare {
   static const MethodChannel _channel = MethodChannel('zangetsu/mihon');
 
-  static Future<void> solve(WebUrl url) async {
-    if (!Platform.isIOS) {
+  static Future<void> solve(
+    WebUrl url, {
+    PlatformInfo? platform,
+  }) async {
+    if (!((platform ?? PlatformInfo.system()).isIos)) {
       await MihonExtensionService.solveCloudflare(url);
       return;
     }

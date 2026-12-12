@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/boot/app_sync_controller.dart';
 import 'package:hutatsu/core/di/injector.dart';
 import 'package:hutatsu/core/notify/episode_alert_log.dart';
+import 'package:hutatsu/core/platform/platform_info.dart';
 import 'package:hutatsu/core/notify/notify_sync.dart';
 import 'package:hutatsu/core/notify/subscription_checker.dart';
 import 'package:hutatsu/core/notify/subscription_store.dart';
@@ -960,7 +961,7 @@ void main() {
       sl.registerSingleton<SubscriptionChecker>(checker);
       sl.registerSingleton<SubscriptionStore>(subs);
       sl.registerSingleton<EpisodeAlertLog>(log);
-      final android = HutatsuAppSyncController(isAndroid: () => true);
+      final android = HutatsuAppSyncController(platform: const PlatformInfo.android());
       await android.checkSubscriptions();
       await android.checkSubscriptions();
       expect(checker.calls, ['checkAll', 'checkAll']);

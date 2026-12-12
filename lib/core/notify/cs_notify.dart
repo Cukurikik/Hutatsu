@@ -1,7 +1,6 @@
-import 'dart:io';
-
 import 'package:flutter/services.dart';
 
+import '../platform/platform_info.dart';
 import 'subscription_store.dart';
 
 /// Mirrors CloudStream (`cs:`) subscriptions to the native side, which runs the
@@ -16,8 +15,11 @@ class CsNotify {
 
   /// Push the current CS subscriptions to native (merged there so the worker's
   /// advanced counts survive) and (re)schedule / cancel the periodic worker.
-  static Future<void> sync(List<Subscription> all) async {
-    if (!Platform.isAndroid) return;
+  static Future<void> sync(
+    List<Subscription> all, {
+    PlatformInfo? platform,
+  }) async {
+    if (!((platform ?? PlatformInfo.system()).isAndroid)) return;
     final cs = all
         .where((s) => s.sourceId.startsWith('cs:'))
         .map(
@@ -37,8 +39,10 @@ class CsNotify {
   /// The alerts the native worker raised since the app last looked, as JSON
   /// (`[{apiName, url, title, episode, at}]`), and clears that queue. Null off
   /// Android or when there is nothing.
-  static Future<String?> takePendingAlerts() async {
-    if (!Platform.isAndroid) return null;
+  static Future<String?> takePendingAlerts({
+    PlatformInfo? platform,
+  }) async {
+    if (!((platform ?? PlatformInfo.system()).isAndroid)) return null;
     try {
       return await _ch.invokeMethod<String>('takePendingEpisodeAlerts');
     } catch (_) {
@@ -47,8 +51,8 @@ class CsNotify {
   }
 
   /// Run the CS background check once, now (warm host if the app is alive).
-  static Future<void> checkNow() async {
-    if (!Platform.isAndroid) return;
+  static Future<void> checkNow({PlatformInfo? platform}) async {
+    if (!((platform ?? PlatformInfo.system()).isAndroid)) return;
     try {
       await _ch.invokeMethod('checkSubscriptionsNow');
     } catch (_) {}

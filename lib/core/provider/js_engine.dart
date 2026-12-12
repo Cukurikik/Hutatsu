@@ -1,12 +1,12 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io' show Platform;
 import 'dart:isolate';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_js/flutter_js.dart';
 
 import '../error/exceptions.dart';
+import '../platform/platform_info.dart';
 import 'js_bootstrap.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
 
@@ -45,7 +45,7 @@ abstract interface class JsEngine {
   /// explicitly picked may take. Where this is false the old, tight budget has
   /// to stand — the wait would be a frozen screen.
   static bool get runsOffUiIsolate =>
-      debugRunsOffUiIsolateOverride ?? Platform.isAndroid;
+      debugRunsOffUiIsolateOverride ?? PlatformInfo.system().isAndroid;
 
   /// Lets a test pretend either way — the host `flutter test` runs on is not
   /// Android, so without this the isolate-only behaviour is unreachable.

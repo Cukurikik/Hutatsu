@@ -1,6 +1,6 @@
-import 'dart:io';
-
 import 'package:flutter/services.dart';
+
+import '../platform/platform_info.dart';
 
 /// Hardware volume keys as page-turn buttons.
 ///
@@ -29,8 +29,11 @@ class VolumeKeys {
   /// Starts routing the volume keys to [onKey]. Safe to call when already
   /// enabled — the last caller wins, which is what a reader re-entering
   /// (chapter change, orientation flip) wants.
-  static Future<void> enable(void Function(bool up) onKey) async {
-    if (!Platform.isAndroid) return;
+  static Future<void> enable(
+    void Function(bool up) onKey, {
+    PlatformInfo? platform,
+  }) async {
+    if (!((platform ?? PlatformInfo.system()).isAndroid)) return;
     _onKey = onKey;
     if (!_bound) {
       _ch.setMethodCallHandler((call) async {
@@ -50,8 +53,8 @@ class VolumeKeys {
   }
 
   /// Gives the volume keys back. Always call this when the reader closes.
-  static Future<void> disable() async {
-    if (!Platform.isAndroid) return;
+  static Future<void> disable({PlatformInfo? platform}) async {
+    if (!((platform ?? PlatformInfo.system()).isAndroid)) return;
     _onKey = null;
     try {
       await _ch.invokeMethod<void>('setEnabled', {'enabled': false});

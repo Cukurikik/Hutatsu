@@ -1,9 +1,9 @@
-import 'dart:io';
-
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:hive/hive.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
+
+import '../platform/platform_info.dart';
 
 /// One selectable home-screen icon.
 class AppIconOption {
@@ -65,7 +65,7 @@ class AppIconService {
   /// it — everything here is gated on this, so on a test host the whole service
   /// would otherwise be unreachable. Mirrors `StreamingPrefs.deviceRegion`.
   static bool Function() isSupported = _isSupported;
-  static bool _isSupported() => Platform.isAndroid;
+  static bool _isSupported() => PlatformInfo.system().isAndroid;
 
   @visibleForTesting
   static void resetSupportedForTest() => isSupported = _isSupported;

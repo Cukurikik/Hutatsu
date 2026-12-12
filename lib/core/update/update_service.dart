@@ -12,6 +12,8 @@ import 'package:path_provider/path_provider.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
+import '../platform/platform_info.dart';
+
 /// A newer release found on GitHub (or the Codeberg backup).
 class UpdateInfo {
   const UpdateInfo({
@@ -65,10 +67,12 @@ class UpdateService {
   static const String _skipKey = 'skippedVersion';
   static const String _betaKey = 'betaOptIn';
 
-  UpdateService({Dio? dio})
-    : _dio = dio ?? NetworkClientProfile.unbounded.create();
+  UpdateService({Dio? dio, PlatformInfo? platform})
+    : _dio = dio ?? NetworkClientProfile.unbounded.create(),
+      _platform = platform ?? PlatformInfo.system();
 
   final Dio _dio;
+  final PlatformInfo _platform;
 
   /// Query GitHub for the latest release. Returns an [UpdateInfo] when it is
   /// newer than the installed version (and, when [respectSkip] is true, not the
@@ -206,7 +210,7 @@ class UpdateService {
   /// permission first. Returns false if the permission was denied or the
   /// installer couldn't be launched.
   Future<bool> installApk(File apk) async {
-    if (Platform.isAndroid) {
+    if (_platform.isAndroid) {
       final status = await Permission.requestInstallPackages.request();
       if (!status.isGranted) return false;
     }
@@ -241,7 +245,7 @@ class UpdateService {
   /// Empty on non-Android or any error — callers fall back to the universal APK.
   Future<List<String>> _deviceAbis() async {
     try {
-      if (!Platform.isAndroid) return const [];
+      if (!_platform.isAndroid) return const [];
       final info = await DeviceInfoPlugin().androidInfo;
       return info.supportedAbis;
     } catch (_) {

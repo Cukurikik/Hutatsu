@@ -1,9 +1,10 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:flutter/foundation.dart' show visibleForTesting;
 
 import '../announce/announcement.dart';
+import '../platform/platform_info.dart';
 import '../di/injector.dart';
 import 'notification_service.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
@@ -30,18 +31,25 @@ import 'package:hutatsu/core/types/id_url_types.dart';
 /// the app waking itself — APNs and FCM do the delivering — so the reason
 /// [NotificationService]'s scheduled alerts stay Android-only does not apply.
 class PushService {
-  PushService._();
+  PushService._({PlatformInfo? platform})
+    : _platform = platform ?? PlatformInfo.system();
+
+  @visibleForTesting
+  PushService.withPlatform(PlatformInfo platform) : _platform = platform;
+
   static final PushService instance = PushService._();
+
+  final PlatformInfo _platform;
 
   bool _inited = false;
 
   Future<void> init() async {
-    if (_inited || !(Platform.isAndroid || Platform.isIOS)) return;
+    if (_inited || !_platform.isMobile) return;
     _inited = true;
     final fm = FirebaseMessaging.instance;
     // Android 13+ POST_NOTIFICATIONS; on iOS this is the system prompt.
     await fm.requestPermission();
-    if (Platform.isIOS) {
+    if (_platform.isIos) {
       // iOS keeps foreground pushes silent unless told otherwise. Letting the
       // system draw them is why NotificationService.showMessage stays
       // Android-only — otherwise every broadcast would appear twice.

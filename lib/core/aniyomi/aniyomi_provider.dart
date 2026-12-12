@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
@@ -12,6 +11,7 @@ import '../models/media_item.dart';
 import '../models/provider_info.dart';
 import '../models/video_source.dart';
 import '../error/exceptions.dart';
+import '../platform/platform_info.dart';
 import '../provider/base_provider.dart';
 import 'aniyomi_filters.dart';
 import 'aniyomi_source_info.dart';
@@ -49,7 +49,10 @@ bool aniyomiNsfwVisible(
 /// return `MissingPluginException`; the provider swallows them and degrades
 /// gracefully to empty results.
 class AniyomiProvider implements BaseProvider {
-  AniyomiProvider({required this.info});
+  AniyomiProvider({required this.info, PlatformInfo? platform})
+    : _platform = platform ?? PlatformInfo.system();
+
+  final PlatformInfo _platform;
 
   /// The native source descriptor this provider wraps.
   final AniyomiSourceInfo info;
@@ -95,7 +98,7 @@ class AniyomiProvider implements BaseProvider {
   /// the corresponding native calls.  Category is unused for Aniyomi.
   @override
   Future<List<HomeSection>?> getHome({String category = 'sub'}) async {
-    if (!Platform.isAndroid) return null;
+    if (!_platform.isAndroid) return null;
     final results = await Future.wait<List<MediaItem>>([
       popular(),
       _fetchLatest(),
@@ -127,7 +130,7 @@ class AniyomiProvider implements BaseProvider {
     int dateRange = 7,
     int page = 1,
   }) async {
-    if (!Platform.isAndroid) return const [];
+    if (!_platform.isAndroid) return const [];
     // surfaceCloudflare: this feeds the Home rows, the one screen that can
     // offer the visible solve. See [_safeInvoke].
     return _invokeAnimeList('getPopular', {
@@ -160,7 +163,7 @@ class AniyomiProvider implements BaseProvider {
     String category = '',
     String? filtersJson,
   }) async {
-    if (!Platform.isAndroid) return const [];
+    if (!_platform.isAndroid) return const [];
     final args = <String, dynamic>{
       'sourceId': info.id,
       'query': query,
@@ -175,7 +178,7 @@ class AniyomiProvider implements BaseProvider {
   /// Returns the typed filter schema for this source, or an empty list when
   /// the source has no filters or the platform is not Android.
   Future<List<AniyomiFilter>> getFilters() async {
-    if (!Platform.isAndroid) return const [];
+    if (!_platform.isAndroid) return const [];
     final raw = await _safeInvoke('getFilterList', {'sourceId': info.id});
     if (raw == null || raw.isEmpty) return const [];
     return AniyomiFilters.parse(raw);
@@ -192,7 +195,7 @@ class AniyomiProvider implements BaseProvider {
       type: ProviderType.anime,
       sourceId: sourceId,
     );
-    if (!Platform.isAndroid) return fallback;
+    if (!_platform.isAndroid) return fallback;
 
     // Aniyomi separates getDetails (anime metadata) from getEpisodes (list).
     // Fetch both in parallel to keep latency tight.
@@ -226,7 +229,7 @@ class AniyomiProvider implements BaseProvider {
     WebUrl url, {
     String category = 'sub',
   }) async {
-    if (!Platform.isAndroid) return const [];
+    if (!_platform.isAndroid) return const [];
     final raw = await _safeInvoke('getEpisodes', {
       'sourceId': info.id,
       'url': url,
@@ -242,7 +245,7 @@ class AniyomiProvider implements BaseProvider {
     EpisodeUrl episodeUrl, {
     bool fast = false,
   }) async {
-    if (!Platform.isAndroid) return const [];
+    if (!_platform.isAndroid) return const [];
     final raw = await _safeInvoke('getVideoList', {
       'sourceId': info.id,
       'url': episodeUrl,
@@ -282,7 +285,7 @@ class AniyomiProvider implements BaseProvider {
     bool fetchDetails = true,
     bool fetchEpisodes = true,
   }) async {
-    if (!Platform.isAndroid) return const [];
+    if (!_platform.isAndroid) return const [];
     final raw = await _safeInvoke('getAnimeEpisodeUpdate', {
       'sourceId': info.id,
       'url': url,
@@ -302,7 +305,7 @@ class AniyomiProvider implements BaseProvider {
     bool fetchDetails = true,
     bool fetchSeasons = true,
   }) async {
-    if (!Platform.isAndroid) return const [];
+    if (!_platform.isAndroid) return const [];
     return _invokeAnimeList('getAnimeSeasonUpdate', {
       'sourceId': info.id,
       'url': url,

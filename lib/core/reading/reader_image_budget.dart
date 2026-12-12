@@ -1,7 +1,7 @@
-import 'dart:io';
-
 import 'package:device_info_plus/device_info_plus.dart';
 import 'package:flutter/painting.dart';
+
+import '../platform/platform_info.dart';
 
 /// Raises Flutter's image cache for as long as a chapter is open, and puts it
 /// back on the way out.
@@ -42,10 +42,10 @@ class ReaderImageBudget {
 
   /// Call when a reader opens. Safe to nest — two readers (a chapter and the
   /// next one pulled in) only raise it once.
-  static Future<void> acquire() async {
+  static Future<void> acquire({PlatformInfo? platform}) async {
     _depth++;
     if (_depth > 1 || _saved != null) return;
-    final ram = await _ram();
+    final ram = await _ram(platform: platform);
     // The reader may have closed while the lookup was in flight: _depth
     // is back to 0, and raising the budget now would leave it raised
     // until the next reader opens and closes. A depth of 0 means nobody
@@ -78,10 +78,10 @@ class ReaderImageBudget {
     _savedCount = null;
   }
 
-  static Future<int> _ram() async {
+  static Future<int> _ram({PlatformInfo? platform}) async {
     final memo = _ramMb;
     if (memo != null) return memo;
-    if (!Platform.isAndroid) return _ramMb = 0;
+    if (!((platform ?? PlatformInfo.system()).isAndroid)) return _ramMb = 0;
     try {
       final info = await DeviceInfoPlugin().androidInfo;
       return _ramMb = info.physicalRamSize;

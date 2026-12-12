@@ -13,6 +13,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:permission_handler/permission_handler.dart';
 
 import '../di/injector.dart';
+import '../platform/platform_info.dart';
 import '../models/episode.dart';
 import '../models/video_source.dart';
 import '../platform/apple_tv.dart';
@@ -42,8 +43,10 @@ class DownloadManager extends ChangeNotifier {
     this._repo, [
     DownloadPrefs? downloadPrefs,
     TorrentDownloadService? torrentSvc,
+    PlatformInfo? platform,
   ]) : _downloadPrefs = downloadPrefs ?? DownloadPrefs(),
-       _torrentSvc = torrentSvc ?? TorrentDownloadService();
+       _torrentSvc = torrentSvc ?? TorrentDownloadService(),
+       _platform = platform ?? PlatformInfo.system();
 
   /// The ROUTER, not the source repository.
   ///
@@ -55,6 +58,7 @@ class DownloadManager extends ChangeNotifier {
   final CatalogueRepository _repo;
   final DownloadPrefs _downloadPrefs;
   final TorrentDownloadService _torrentSvc;
+  final PlatformInfo _platform;
 
   /// Latest torrent-download progress per id (peers/speed for the UI), kept
   /// out of [DownloadRecord] so it isn't persisted every tick.
@@ -163,7 +167,7 @@ class DownloadManager extends ChangeNotifier {
   /// checks each video's actual path, so private videos remain private even if
   /// the setting changes later.
   Future<void> _publishPreviouslyDownloadedSubtitles() async {
-    if (!Platform.isAndroid) return;
+    if (!_platform.isAndroid) return;
     for (final rec in _records.values.toList()) {
       if (rec.status == DownloadStatus.done &&
           rec.filePath != null &&
@@ -849,7 +853,7 @@ class DownloadManager extends ChangeNotifier {
   /// the native MediaMuxer (stream-copy). Returns true on success; false on
   /// non-Android and on any native failure, so callers fall back to a `.ts`.
   Future<bool> _remuxToMp4(String input, String output) async {
-    if (!Platform.isAndroid) return false;
+    if (!_platform.isAndroid) return false;
     try {
       final ok = await _downloadChannel
           .invokeMethod<bool>('remuxTsToMp4', {
@@ -878,7 +882,7 @@ class DownloadManager extends ChangeNotifier {
   /// empty elsewhere.
   Future<List<({String path, String label, bool removable})>>
   listDownloadVolumes() async {
-    if (!Platform.isAndroid) return const [];
+    if (!_platform.isAndroid) return const [];
     try {
       final raw = await _downloadChannel.invokeMethod<List<dynamic>>(
         'listDownloadVolumes',
@@ -920,7 +924,7 @@ class DownloadManager extends ChangeNotifier {
       locationUri: customUri,
     );
     final isVolume = dest == VideoDestination.detectedVolume;
-    if (isVolume && Platform.isAndroid) {
+    if (isVolume && _platform.isAndroid) {
       try {
         final destDir = Directory('$customUri/$dir');
         await destDir.create(recursive: true);
@@ -945,7 +949,7 @@ class DownloadManager extends ChangeNotifier {
 
     // ── Picked SAF folder / default public Downloads (unchanged) ──
     var publish = tsPath; // already an honest .ts
-    if (Platform.isAndroid) {
+    if (_platform.isAndroid) {
       final mp4 = _withExt(tsPath, 'mp4');
       final remuxed = mp4 != tsPath && await _remuxToMp4(tsPath, mp4);
       ErrorReporting.debug(
@@ -1126,7 +1130,7 @@ class DownloadManager extends ChangeNotifier {
   /// copy because MX Player's local subtitle scanner expects common sidecar
   /// formats such as SRT.
   Future<void> _publishExternalSubtitles(DownloadRecord rec) async {
-    if (!Platform.isAndroid || isAppleTv) return;
+    if (!_platform.isAndroid || isAppleTv) return;
     final current = _records[rec.id] ?? rec;
     if (current.status != DownloadStatus.done ||
         current.filePath == null ||

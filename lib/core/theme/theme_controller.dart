@@ -1,10 +1,9 @@
-import 'dart:io';
-
 import 'package:dynamic_color/dynamic_color.dart';
 import 'package:flutter/material.dart';
 import 'package:hutatsu/core/hive/safe_box.dart';
 import 'package:hive/hive.dart';
 
+import '../platform/platform_info.dart';
 import 'app_colors.dart';
 
 /// Applies device appearance defaults and the active profile's optional
@@ -63,10 +62,10 @@ class ThemeController {
 
   /// Whether this device can theme from the wallpaper. Safe to call anywhere;
   /// the first call probes, later ones are free.
-  static Future<bool> supported() async {
+  static Future<bool> supported({PlatformInfo? platform}) async {
     final cached = _supported;
     if (cached != null) return cached;
-    if (!Platform.isAndroid) return _supported = false;
+    if (!((platform ?? PlatformInfo.system()).isAndroid)) return _supported = false;
     try {
       return _supported = await DynamicColorPlugin.getCorePalette() != null;
     } catch (_) {
@@ -77,7 +76,7 @@ class ThemeController {
   /// Whether the user asked for wallpaper colours. Off by default, so an
   /// untouched install looks exactly as it does today.
   static bool get materialYou =>
-      Platform.isAndroid &&
+      PlatformInfo.system().isAndroid &&
       _supported != false &&
       (_profileMaterialYou ??
           _box.get(_materialYouKey, defaultValue: false) as bool);
@@ -102,7 +101,7 @@ class ThemeController {
   }
 
   static Future<void> _loadPalette() async {
-    if (!materialYou || !Platform.isAndroid) {
+    if (!materialYou || !PlatformInfo.system().isAndroid) {
       _dynamic = null;
       return;
     }

@@ -1,7 +1,7 @@
-import 'dart:io';
-
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+
+import '../platform/platform_info.dart';
 
 /// Detects the legacy Zangetsu app (package `com.spyou.watch_app`) and
 /// offers a one-tap uninstall through the Android system dialog.
@@ -22,7 +22,7 @@ class LegacyAppService {
   /// getter so tests can reach the logic behind it — mirrors
   /// `AppIconService.isSupported`.
   static bool Function() isSupported = _isSupported;
-  static bool _isSupported() => Platform.isAndroid;
+  static bool _isSupported() => PlatformInfo.system().isAndroid;
 
   @visibleForTesting
   static void resetSupportedForTest() => isSupported = _isSupported;

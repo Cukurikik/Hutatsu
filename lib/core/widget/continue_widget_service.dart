@@ -3,12 +3,14 @@ import 'dart:io';
 
 import 'package:dio/dio.dart';
 import 'package:hutatsu/core/network/network_client.dart';
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter/services.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../app_mode.dart';
 import '../di/injector.dart';
+import '../platform/platform_info.dart';
 import '../playback/watch_history.dart';
 import '../privacy/incognito_mode.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
@@ -35,8 +37,16 @@ String continueLine({
 /// couple of seconds after watch history changes, and when incognito flips;
 /// the widget clears when there's nothing to continue or incognito is on.
 class ContinueWidgetService {
-  ContinueWidgetService._();
+  ContinueWidgetService._({PlatformInfo? platform})
+    : _platform = platform ?? PlatformInfo.system();
+
+  @visibleForTesting
+  ContinueWidgetService.withPlatform(PlatformInfo platform)
+    : _platform = platform;
+
   static final instance = ContinueWidgetService._();
+
+  final PlatformInfo _platform;
 
   static const _channel = MethodChannel('zangetsu/widget');
 
@@ -45,7 +55,7 @@ class ContinueWidgetService {
   ImageUrl? _coverUrl;
 
   Future<void> init() async {
-    if (!Platform.isAndroid ||
+    if (!_platform.isAndroid ||
         (sl.isRegistered<AppMode>() && sl<AppMode>().isTv)) {
       return;
     }

@@ -1,8 +1,8 @@
-import 'dart:io';
-
 import 'package:flutter/services.dart';
 
 import 'package:hutatsu/core/logging/error_reporting.dart';
+
+import '../platform/platform_info.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Redacts query strings + long tokens so a logged stream URL stays readable
@@ -18,6 +18,11 @@ WebUrl _safeUrl(WebUrl url) {
 ///
 /// Android-only — every method is a no-op (returns empty/false) elsewhere.
 class ExternalPlayer {
+  ExternalPlayer({PlatformInfo? platform})
+    : _platform = platform ?? PlatformInfo.system();
+
+  final PlatformInfo _platform;
+
   static const MethodChannel _ch = MethodChannel('zangetsu/external_player');
 
   /// Installed video players as `(package, label, known)` rows, empty on
@@ -32,7 +37,7 @@ class ExternalPlayer {
   /// they just may ignore the subtitle and position extras. Callers should
   /// present them under their own heading rather than mixed in.
   Future<List<({String package, String label, bool known})>> installed() async {
-    if (!Platform.isAndroid) return const [];
+    if (!_platform.isAndroid) return const [];
     try {
       final raw = await _ch.invokeMethod<List<dynamic>>('getPlayers');
       return (raw ?? const []).map((e) {
@@ -65,7 +70,7 @@ class ExternalPlayer {
     WebUrl url,
     Map<String, String> headers,
   ) async {
-    if (!Platform.isAndroid) return null;
+    if (!_platform.isAndroid) return null;
     try {
       final local = await _ch.invokeMethod<String?>(
         'proxyUrl',
@@ -102,7 +107,7 @@ class ExternalPlayer {
     List<Map<String, String>> subtitles = const [],
     int positionMs = 0,
   }) async {
-    if (!Platform.isAndroid) {
+    if (!_platform.isAndroid) {
       return (launched: false, played: false, positionMs: 0);
     }
     final isHls = url.toLowerCase().contains('.m3u8');

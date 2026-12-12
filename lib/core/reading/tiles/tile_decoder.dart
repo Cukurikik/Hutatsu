@@ -1,9 +1,9 @@
 import 'dart:async';
-import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:flutter/services.dart';
 
+import '../../platform/platform_info.dart';
 import 'tile_pyramid.dart';
 
 /// A decoded tile, ready to paint.
@@ -93,6 +93,11 @@ abstract interface class TileSource {
 /// out also removes the isolate startup/teardown race this file used to
 /// guard against.
 class TileDecoder implements TileSource {
+  TileDecoder({PlatformInfo? platform})
+    : _platform = platform ?? PlatformInfo.system();
+
+  final PlatformInfo _platform;
+
   static const _channel = MethodChannel('zangetsu/tiles');
 
   /// The channel only exists on Android — iOS never registers it, so a call
@@ -100,7 +105,7 @@ class TileDecoder implements TileSource {
   /// platform fact (no I/O) so [TiledPageImage] can decide before it ever
   /// asks for a tile, rather than after a decode has already failed.
   @override
-  bool get available => Platform.isAndroid;
+  bool get available => _platform.isAndroid;
 
   /// Paths this decoder has told the native side to open, so a repeat
   /// `decode()` for the same page doesn't reopen it, and so `dispose()` knows
