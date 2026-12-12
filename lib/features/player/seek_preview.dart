@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:hutatsu/core/cache/memory_cache.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
@@ -55,7 +56,12 @@ class SeekPreview {
   Duration? _latestOnlineTarget;
   static const _intervalMs = 2000;
   static const _cacheLimit = 48;
-  final _onlineFrames = <Duration, Uint8List>{};
+  // A frame asked for again becomes most recently used; a frame
+  // stored over an existing target keeps that target's position.
+  final _onlineFrames = MemoryCache<Duration, Uint8List>(
+    capacity: _cacheLimit,
+    touchOnGet: true,
+  );
   final _warmTargets = <Duration>[];
   Timer? _prefetch;
 
@@ -113,9 +119,8 @@ class SeekPreview {
     timedOut.value = false;
     final target = local ? pos : _samplePosition(pos);
     if (!local) _latestOnlineTarget = target;
-    final cached = _onlineFrames.remove(target);
+    final cached = _onlineFrames.get(target);
     if (cached != null) {
-      _onlineFrames[target] = cached;
       _pending = null;
       frame.value = cached;
       return;
@@ -156,12 +161,10 @@ class SeekPreview {
         if (local) {
           await _localFrame(target);
         } else {
-          final bytes = _onlineFrames[target] ?? await _nativeFrame(target);
+          final bytes =
+              _onlineFrames.peek(target) ?? await _nativeFrame(target);
           if (_disposed || bytes == null || bytes.isEmpty) continue;
-          _onlineFrames[target] = bytes;
-          if (_onlineFrames.length > _cacheLimit) {
-            _onlineFrames.remove(_onlineFrames.keys.first);
-          }
+          _onlineFrames.put(target, bytes);
           final latest = _latestOnlineTarget;
           if (latest != null && (interactive || _pending == target)) {
             if (_pending == target) _pending = null;

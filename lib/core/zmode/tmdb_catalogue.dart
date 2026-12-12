@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 
+import '../cache/memory_cache.dart';
 import '../metadata/tmdb.dart';
 import '../models/episode.dart';
 import '../models/home_section.dart';
@@ -27,7 +28,11 @@ class TmdbCatalogue implements VideoCatalogue {
   /// Search checks are requested only after the user submits a query. Keeping
   /// provider availability for a title avoids repeating one TMDB request per
   /// result when they refine or repeat that search.
-  final Map<String, Map<String, Set<int>>> _watchProviderCache = {};
+  // FIFO, not LRU: a hit never moved its entry.
+  final _watchProviderCache = MemoryCache<String, Map<String, Set<int>>>(
+    capacity: 256,
+    evictionTiming: CacheEvictionTiming.beforeInsert,
+  );
 
   /// Production transport. Same shape as `ComingSoonService` — the API key
   /// is attached by the Dio interceptor wired in initDependencies, so this
@@ -277,7 +282,7 @@ class TmdbCatalogue implements VideoCatalogue {
       return false;
     }
     final key = '$mediaType:$id';
-    var byRegion = _watchProviderCache[key];
+    var byRegion = _watchProviderCache.get(key);
     if (byRegion == null) {
       final response = await _get('/$mediaType/$id/watch/providers', const {});
       final regions = response?['results'];
@@ -295,10 +300,7 @@ class TmdbCatalogue implements VideoCatalogue {
       };
       // ponytail: retain only the last 256 title lookups; enough for repeated
       // searches in one session without an unbounded process-lifetime cache.
-      if (_watchProviderCache.length >= 256) {
-        _watchProviderCache.remove(_watchProviderCache.keys.first);
-      }
-      _watchProviderCache[key] = byRegion;
+      _watchProviderCache.put(key, byRegion);
     }
     return byRegion[region]?.contains(providerId) ?? false;
   }

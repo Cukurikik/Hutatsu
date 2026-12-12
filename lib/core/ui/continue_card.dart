@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../../l10n/l10n.dart';
 import '../aniyomi/aniyomi_image_provider.dart';
+import '../cache/memory_cache.dart';
 import '../mihon/mihon_image_provider.dart';
 import '../poster_source/custom_poster_prefs.dart';
 import '../theme/app_colors.dart';
@@ -215,7 +216,12 @@ class ContinueCard extends StatefulWidget {
 
 class _ContinueCardState extends State<ContinueCard> {
   static const int _maxPaletteCacheEntries = 200;
-  static final Map<String, Color> _paletteCache = <String, Color>{};
+  // FIFO, not LRU: reads never moved an entry, and the oldest entry
+  // was dropped before inserting at capacity.
+  static final _paletteCache = MemoryCache<String, Color>(
+    capacity: _maxPaletteCacheEntries,
+    evictionTiming: CacheEvictionTiming.beforeInsert,
+  );
 
   bool _pressed = false;
   bool _customArtFailed = false;
@@ -274,7 +280,7 @@ class _ContinueCardState extends State<ContinueCard> {
     final url = _resolvedArtUrl;
     if (url == null || url.isEmpty) return;
     if (widget.paletteLoader == null) {
-      final cached = _paletteCache[url];
+      final cached = _paletteCache.get(url);
       if (cached != null) {
         _paletteUrl = url;
         _extractedColor = cached;
@@ -288,7 +294,7 @@ class _ContinueCardState extends State<ContinueCard> {
   void _schedulePaletteExtraction(WebUrl url, {required bool usingCustom}) {
     if (widget.paletteLoader != null || _paletteUrl == ImageUrl(url)) return;
     _paletteUrl = ImageUrl(url);
-    final cached = _paletteCache[url];
+    final cached = _paletteCache.get(url);
     if (cached != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted || _resolvedArtUrl != ImageUrl(url)) return;
@@ -314,10 +320,7 @@ class _ContinueCardState extends State<ContinueCard> {
     final color = await loader(ImageUrl(url), headers);
     if (!mounted || _resolvedArtUrl != ImageUrl(url)) return;
     if (widget.paletteLoader == null && color != null) {
-      if (_paletteCache.length >= _maxPaletteCacheEntries) {
-        _paletteCache.remove(_paletteCache.keys.first);
-      }
-      _paletteCache[url] = color;
+      _paletteCache.put(url, color);
     }
     if (color != _extractedColor) {
       setState(() => _extractedColor = color);

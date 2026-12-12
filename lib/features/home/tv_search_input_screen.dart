@@ -3,6 +3,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../core/cache/memory_cache.dart';
 import '../../core/tv/tv_shell_tab_scope.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/models/media_item.dart';
@@ -124,7 +125,12 @@ class _TvSearchInputScreenState extends State<TvSearchInputScreen>
   List<MediaItem> _recommendations = const [];
   bool _loadingRecommendations = false;
   bool _recommendationError = false;
-  final _recommendCache = <String, List<MediaItem>>{};
+  // FIFO, not LRU: a hit never moved its entry, and the oldest entry
+  // was dropped before inserting at capacity.
+  final _recommendCache = MemoryCache<String, List<MediaItem>>(
+    capacity: 20,
+    evictionTiming: CacheEvictionTiming.beforeInsert,
+  );
   bool _submitted = false;
   bool _seededKeyboardFocus = false;
   final _firstKeyFocus = FocusNode(debugLabel: 'tv-new-search-first-key');
@@ -423,7 +429,7 @@ class _TvSearchInputScreenState extends State<TvSearchInputScreen>
       return;
     }
     final key = query.toLowerCase();
-    final cached = _recommendCache[key];
+    final cached = _recommendCache.get(key);
     _recommendations = cached ?? const [];
     _loadingRecommendations = cached == null;
     _recommendationError = false;
@@ -469,14 +475,12 @@ class _TvSearchInputScreenState extends State<TvSearchInputScreen>
           return match && seen.add('${item.sourceId}:${item.id}');
         }).toList();
         matching.sort((a, b) => _itemScore(a).compareTo(_itemScore(b)));
-        if (_recommendCache.length >= 20) {
-          _recommendCache.remove(_recommendCache.keys.first);
-        }
-        _recommendCache[key] = matching
-            .take(widget.inlineSearch ? 30 : 8)
-            .toList();
+        _recommendCache.put(
+          key,
+          matching.take(widget.inlineSearch ? 30 : 8).toList(),
+        );
         setState(() {
-          _recommendations = _recommendCache[key]!;
+          _recommendations = _recommendCache.get(key)!;
           _loadingRecommendations = false;
         });
       } catch (_) {

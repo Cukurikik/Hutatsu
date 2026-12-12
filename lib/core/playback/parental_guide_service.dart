@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 
+import '../cache/memory_cache.dart';
 import '../metadata/tmdb.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
@@ -38,8 +39,13 @@ class ParentalGuideService {
   static final _imdbPattern = RegExp(r'tt\d+');
   static const _maxCached = 200;
 
-  final _byImdb = <String, List<ParentalWarning>>{};
-  final _imdbByTmdb = <(bool, int), String>{};
+  // FIFO, not LRU: a hit never moved its entry, and the oldest entry
+  // was dropped before inserting a new one at capacity.
+  final _byImdb = MemoryCache<String, List<ParentalWarning>>(
+    capacity: _maxCached,
+    evictionTiming: CacheEvictionTiming.beforeInsert,
+  );
+  final _imdbByTmdb = MemoryCache<(bool, int), String>();
 
   /// Warnings for a title, worst first, at most five. Empty when unknown.
   Future<List<ParentalWarning>> warnings({
@@ -50,7 +56,7 @@ class ParentalGuideService {
     try {
       final id = await _resolveImdb(imdbId, tmdbId, isTv);
       if (id == null) return const [];
-      final cached = _byImdb[id];
+      final cached = _byImdb.get(id);
       if (cached != null) return cached;
       final response = await _dio.get<Map<String, dynamic>>(
         '$_base/titles/$id/parentsGuide',
@@ -61,9 +67,9 @@ class ParentalGuideService {
         ),
       );
       final result = parse(response.data);
-      if (_byImdb.length >= _maxCached) _byImdb.remove(_byImdb.keys.first);
       // A miss is remembered too, so a title with no data isn't re-asked.
-      return _byImdb[id] = result;
+      _byImdb.put(id, result);
+      return result;
     } catch (_) {
       return const [];
     }
@@ -74,14 +80,15 @@ class ParentalGuideService {
     if (direct != null) return direct;
     if (tmdbId == null || tmdbId <= 0) return null;
     final key = (isTv, tmdbId);
-    final known = _imdbByTmdb[key];
+    final known = _imdbByTmdb.get(key);
     if (known != null) return known;
     final response = await _dio.get<Map<String, dynamic>>(
       '${Tmdb.base}/${isTv ? 'tv' : 'movie'}/$tmdbId/external_ids',
     );
     final value = response.data?['imdb_id'];
     if (value is! String || !_imdbPattern.hasMatch(value)) return null;
-    return _imdbByTmdb[key] = value;
+    _imdbByTmdb.put(key, value);
+    return value;
   }
 
   // Display order for equal severities, and the IMDb category each one reads.

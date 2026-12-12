@@ -1,7 +1,6 @@
 import '../profiles/profile_scope.dart';
 import '../profiles/profile_sources.dart';
 import 'dart:async';
-import 'dart:collection';
 import 'dart:convert' show jsonEncode, utf8;
 
 import 'package:crypto/crypto.dart';
@@ -10,6 +9,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:zangetsu_source_bridge/stremio.dart';
 
+import '../cache/memory_cache.dart';
 import '../hive/safe_box.dart';
 import 'stremio_link_session.dart';
 import 'stremio_ref.dart';
@@ -242,13 +242,6 @@ class StremioInstallation {
   }
 }
 
-class _Cached {
-  _Cached(this.value, this.expires);
-
-  final Object? value;
-  final DateTime expires;
-}
-
 /// Owns installed Stremio addons, their secrets, bounded caches and request
 /// coalescing. The protocol client stays HTTP-only.
 class StremioManager extends ChangeNotifier {
@@ -301,7 +294,16 @@ class StremioManager extends ChangeNotifier {
       profiles!.isVisible(ProfileSources.nsStremio, i.id);
 
   final Map<String, StremioInstallation> _installations = {};
-  final LinkedHashMap<String, _Cached> _cache = LinkedHashMap();
+  // LRU with a per-entry TTL (manifest/meta/streams/subtitle tracks);
+  // an expired entry is removed by the lookup that finds it, exactly
+  // as the old remove-check-reinsert lookup behaved.
+  late final _cache = MemoryCache<String, Object?>(
+    capacity: maxCacheEntries,
+    evictExpiredOnAccess: true,
+    touchOnGet: true,
+    touchOnPut: true,
+    clock: _clock,
+  );
   final Map<String, Future<Object?>> _inflight = {};
   final Map<String, String> _aliases = {};
   final SerialQueue _writes = SerialQueue();
@@ -984,21 +986,16 @@ class StremioManager extends ChangeNotifier {
     }
   }
 
-  _Cached? _cacheEntry(String key) {
-    final entry = _cache.remove(key);
-    if (entry == null) return null;
-    if (!entry.expires.isAfter(_clock.now())) return null;
-    _cache[key] = entry;
-    return entry;
+  /// The fresh cached value for [key] wrapped so a cached null (a
+  /// meta lookup that found nothing) stays distinguishable from a
+  /// miss, or null when absent/expired.
+  ({Object? value})? _cacheEntry(String key) {
+    final result = _cache.lookup(key);
+    return result.hit ? (value: result.value) : null;
   }
 
-  void _store(String key, Object? value, Duration ttl) {
-    _cache.remove(key);
-    _cache[key] = _Cached(value, _clock.now().add(ttl));
-    while (_cache.length > maxCacheEntries) {
-      _cache.remove(_cache.keys.first);
-    }
-  }
+  void _store(String key, Object? value, Duration ttl) =>
+      _cache.put(key, value, ttl: ttl);
 
   Future<T> _coalesce<T>(String key, Future<T> Function() body) {
     final existing = _inflight[key];

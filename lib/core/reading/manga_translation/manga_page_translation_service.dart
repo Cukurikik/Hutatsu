@@ -1,5 +1,4 @@
-import 'dart:collection';
-
+import '../../cache/memory_cache.dart';
 import 'manga_page_translation_models.dart';
 import 'manga_online_translation_service.dart';
 import 'manga_translation_platform.dart';
@@ -21,8 +20,12 @@ class MangaPageTranslationService {
 
   final MangaTranslationPlatform _platform;
   final MangaOnlineTranslationService _onlineTranslationService;
-  final LinkedHashMap<MangaPageTranslationKey, MangaPageTranslationResult>
-  _cache = LinkedHashMap();
+  final _cache =
+      MemoryCache<MangaPageTranslationKey, MangaPageTranslationResult>(
+        capacity: maxCachedPages,
+        touchOnGet: true,
+        touchOnPut: true,
+      );
   final Map<MangaPageTranslationKey, Future<MangaPageTranslationResult?>>
   _inFlight = {};
 
@@ -116,11 +119,8 @@ class MangaPageTranslationService {
           ? onlineProvider
           : MangaOnlineTranslationProvider.google,
     );
-    final cached = _cache.remove(key);
-    if (cached != null) {
-      _cache[key] = cached;
-      return Future.value(cached);
-    }
+    final cached = _cache.get(key);
+    if (cached != null) return Future.value(cached);
 
     final pending = _inFlight[key];
     if (pending != null) return pending;
@@ -224,11 +224,7 @@ class MangaPageTranslationService {
     MangaPageTranslationKey key,
     MangaPageTranslationResult result,
   ) {
-    _cache.remove(key);
-    _cache[key] = result;
-    if (_cache.length > maxCachedPages) {
-      _cache.remove(_cache.keys.first);
-    }
+    _cache.put(key, result);
   }
 
   Future<List<String>?> _translateOnline(

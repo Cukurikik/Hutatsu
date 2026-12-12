@@ -6,6 +6,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart' show compute;
 import 'package:flutter/widgets.dart';
 
+import '../cache/memory_cache.dart';
 import 'image_fade.dart';
 
 /// Where the subject sits across a wide backdrop, so a tall hero that crops it
@@ -398,13 +399,20 @@ List<double> _analyzeOnce((Uint8List, int, int) sample) =>
     analyzeColumns(sample.$1, sample.$2, sample.$3);
 
 const _sampleWidth = 96;
-final _cache = <String, BackdropFocus?>{};
-final _inflight = <String, Future<BackdropFocus?>>{};
-final _failedAt = <String, DateTime>{};
 const _retryAfter = Duration(minutes: 2);
+// LRU: a hit is the most recently used profile. Only non-null results
+// are stored; failures live in [_failedAt] for [_retryAfter] instead,
+// expiring at exactly that age and staying counted until overwritten
+// or evicted, as the old timestamp map behaved.
+final _cache = MemoryCache<String, BackdropFocus?>(
+  capacity: 256,
+  touchOnGet: true,
+);
+final _inflight = <String, Future<BackdropFocus?>>{};
+final _failedAt = MemoryCache<String, bool>(capacity: 256, ttl: _retryAfter);
 
 /// The focus profile under [key] if it is already known, without waiting.
-BackdropFocus? backdropFocusCached(String key) => _cache[key];
+BackdropFocus? backdropFocusCached(String key) => _cache.peek(key);
 
 /// The focus profile of [provider]'s artwork, cached under [key]. Null when it
 /// cannot be read — callers then keep the old centred crop.
@@ -412,16 +420,10 @@ Future<BackdropFocus?> backdropFocusFor(
   ImageProvider provider, {
   required String key,
 }) {
-  if (_cache.containsKey(key)) {
-    final hit = _cache.remove(key);
-    _cache[key] = hit; // most recently used
-    return Future.value(hit);
-  }
+  final hit = _cache.lookup(key);
+  if (hit.hit) return Future.value(hit.value);
   // A picture that just failed is not asked for again on every rebuild.
-  final failed = _failedAt[key];
-  if (failed != null && DateTime.now().difference(failed) < _retryAfter) {
-    return Future.value(null);
-  }
+  if (_failedAt.get(key) != null) return Future.value(null);
   return _inflight[key] ??= _compute(provider, key).whenComplete(() {
     _inflight.remove(key);
   });
@@ -455,14 +457,12 @@ Future<BackdropFocus?> _compute(ImageProvider provider, String key) async {
     // No focus data: the hero keeps the centred crop.
   }
   if (result != null) {
-    _cache[key] = result;
+    _cache.put(key, result);
     _failedAt.remove(key);
-    if (_cache.length > 256) _cache.remove(_cache.keys.first);
   } else {
     // Remember the miss for a while, so a broken picture is not refetched on
     // every rebuild; it is tried again later in case it was a bad network.
-    _failedAt[key] = DateTime.now();
-    if (_failedAt.length > 256) _failedAt.remove(_failedAt.keys.first);
+    _failedAt.put(key, true);
   }
   return result;
 }

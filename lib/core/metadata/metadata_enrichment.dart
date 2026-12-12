@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:dio/dio.dart';
 
 import '../anilist/anilist_api.dart';
+import '../cache/memory_cache.dart';
 import '../environment.dart';
 import '../zmode/simkl_catalogue.dart';
 import '../models/media_detail.dart';
@@ -165,16 +166,10 @@ class MetadataEnrichment {
     // Only a non-empty answer is kept, so a failed or empty fetch is retried.
     final key =
         '${d.type.name}|${d.malId}|${d.tmdbId}|${d.tmdbIsTv}|${d.title.toLowerCase()}';
-    final hit = _extrasCache.remove(key);
-    if (hit != null) {
-      _extrasCache[key] = hit; // most recently used goes last
-      return hit;
-    }
+    final hit = _extrasCache.get(key);
+    if (hit != null) return hit;
     final run = _fetchUncached(d);
-    _extrasCache[key] = run;
-    if (_extrasCache.length > _extrasCacheMax) {
-      _extrasCache.remove(_extrasCache.keys.first);
-    }
+    _extrasCache.put(key, run);
     unawaited(
       run.then((r) {
         if (r.cast.isEmpty && r.relations.isEmpty) _extrasCache.remove(key);
@@ -183,10 +178,12 @@ class MetadataEnrichment {
     return run;
   }
 
-  /// Insertion-ordered, so the first key is the least recently used.
-  final Map<String,
-          Future<({List<CastMember> cast, List<MediaRelation> relations})>>
-      _extrasCache = {};
+  /// Least-recently-used first, so a hit protects its entry from
+  /// eviction (see [MemoryCache.touchOnGet]).
+  final _extrasCache = MemoryCache<
+    String,
+    Future<({List<CastMember> cast, List<MediaRelation> relations})>
+  >(capacity: _extrasCacheMax, touchOnGet: true);
   static const _extrasCacheMax = 40;
 
   Future<({List<CastMember> cast, List<MediaRelation> relations})>
@@ -487,14 +484,10 @@ class MetadataEnrichment {
   /// any failure just leaves that part out. Answers are kept for the session.
   Future<TitleBadges> badges(MediaDetail d) {
     final key = '${d.tmdbId}|${d.imdbId}|${d.tmdbIsTv}|${d.malId}|${d.type.name}';
-    final hit = _badgesCache.remove(key);
-    if (hit != null) {
-      _badgesCache[key] = hit;
-      return hit;
-    }
+    final hit = _badgesCache.get(key);
+    if (hit != null) return hit;
     final run = _badgesUncached(d);
-    _badgesCache[key] = run;
-    if (_badgesCache.length > 60) _badgesCache.remove(_badgesCache.keys.first);
+    _badgesCache.put(key, run);
     unawaited(
       run.then((b) {
         if (b.isEmpty) _badgesCache.remove(key);
@@ -503,7 +496,10 @@ class MetadataEnrichment {
     return run;
   }
 
-  final Map<String, Future<TitleBadges>> _badgesCache = {};
+  final _badgesCache = MemoryCache<String, Future<TitleBadges>>(
+    capacity: 60,
+    touchOnGet: true,
+  );
 
   Future<TitleBadges> _badgesUncached(MediaDetail d) async {
     var isTv = d.tmdbIsTv;

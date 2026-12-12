@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart' show visibleForTesting;
 
 import '../aniyomi/aniyomi_filters.dart';
+import '../cache/memory_cache.dart';
 import '../aniyomi/aniyomi_provider.dart';
 import '../lnreader/lnreader_manager.dart';
 import '../mangayomi/mangayomi_manager.dart';
@@ -35,6 +36,7 @@ import '../state/active_source_cubit.dart';
 import '../stremio/stremio_manager.dart';
 import '../stremio/stremio_provider.dart';
 import '../stremio/stremio_ref.dart';
+import '../time/clock.dart';
 import 'catalogue_repository.dart';
 import 'source_domain_overrides.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
@@ -59,7 +61,9 @@ class SourceRepository implements CatalogueRepository {
     // never picked a language set.
     MangaLangPrefs? mangaLangs,
     AnimeLangPrefs? animeLangs,
-  }) : _mangaLangs = mangaLangs,
+    Clock? clock,
+  }) : _clock = clock ?? const SystemClock(),
+       _mangaLangs = mangaLangs,
        _animeLangs = animeLangs,
        _manager = manager,
        _csManager = csManager,
@@ -95,8 +99,10 @@ class SourceRepository implements CatalogueRepository {
   /// resolution started on the detail screen, so "tap Play" reuses work already
   /// done. Consumed once per key by the next fast [sources] call; never used by
   /// downloads (fast=false).
-  final Map<String, ({DateTime at, Future<List<VideoSource>> future})>
-  _prefetch = {};
+  late final _prefetch = MemoryCache<String, Future<List<VideoSource>>>(
+    ttl: _prefetchTtl,
+    clock: _clock,
+  );
   static const Duration _prefetchTtl = Duration(minutes: 2);
 
   /// Resolved-source cache: `sourceId|episodeUrl` → the fast-resolved sources +
@@ -107,7 +113,10 @@ class SourceRepository implements CatalogueRepository {
   /// 20-minute link cache. ONLY the fast (playback) path uses it; downloads
   /// (fast=false) always resolve fresh. Cleared by [invalidateSources] when
   /// every mirror stalls (the cached links are likely dead).
-  final Map<String, ({DateTime at, List<VideoSource> sources})> _resolved = {};
+  late final _resolved = MemoryCache<String, List<VideoSource>>(
+    ttl: _resolvedTtl,
+    clock: _clock,
+  );
   static const Duration _resolvedTtl = Duration(minutes: 20);
 
   /// Fast lookups running right now, so a second caller for the same episode
@@ -133,11 +142,11 @@ class SourceRepository implements CatalogueRepository {
   /// the whole cache the moment the loaded-source set changes (add/remove/
   /// enable/disable). Only successful outcomes (ok/empty) are cached — a
   /// transient error/timeout is never remembered, so a failed source retries.
-  final Map<
-    String,
-    ({DateTime at, List<MediaItem> items, SourceOutcome outcome})
-  >
-  _searchCache = {};
+  late final _searchCache =
+      MemoryCache<
+        String,
+        ({List<MediaItem> items, SourceOutcome outcome})
+      >(ttl: _searchTtl, clock: _clock);
   final Map<String, Future<({List<MediaItem> items, SourceOutcome outcome})>>
   _searchInflight = {};
   static const Duration _searchTtl = Duration(minutes: 3);
@@ -334,6 +343,10 @@ class SourceRepository implements CatalogueRepository {
   /// user picked one, so an untouched install keeps every source it had.
   final MangaLangPrefs? _mangaLangs;
   final AnimeLangPrefs? _animeLangs;
+
+  /// Source of time for this class's TTL caches (round 36 seam; the
+  /// production default reads the wall clock exactly as before).
+  final Clock _clock;
 
   /// The language set to filter by, mirroring what the sources screens do
   /// (`mihon_repo_tab.dart`): an unset preference falls back to the DEFAULTS,
@@ -819,10 +832,8 @@ class SourceRepository implements CatalogueRepository {
       );
     }
     final key = _searchKey(SourceId(resolved), query, category, filtersJson, page);
-    final hit = _searchCache[key];
-    if (hit != null && DateTime.now().difference(hit.at) < _searchTtl) {
-      return Future.value((items: hit.items, outcome: hit.outcome));
-    }
+    final hit = _searchCache.get(key);
+    if (hit != null) return Future.value(hit);
     final inflight = _searchInflight[key];
     if (inflight != null) return inflight; // share an already-running fetch
     final future =
@@ -836,11 +847,7 @@ class SourceRepository implements CatalogueRepository {
           // Cache only successful outcomes so a transient failure isn't remembered.
           if (res.outcome == SourceOutcome.ok ||
               res.outcome == SourceOutcome.empty) {
-            _searchCache[key] = (
-              at: DateTime.now(),
-              items: res.items,
-              outcome: res.outcome,
-            );
+            _searchCache.put(key, (items: res.items, outcome: res.outcome));
           }
           return res;
         });
@@ -1045,23 +1052,20 @@ class SourceRepository implements CatalogueRepository {
     if (fast) {
       final key = _prefetchKey(WebUrl(episodeUrl), sourceId);
       // 1. One-shot prefetch started on the detail screen.
-      final entry = _prefetch.remove(key);
-      if (entry != null && DateTime.now().difference(entry.at) < _prefetchTtl) {
-        final cached = await entry.future;
+      final entry = _prefetch.lookup(key);
+      _prefetch.remove(key);
+      if (entry.hit) {
+        final cached = await entry.value!;
         // Fall through to a fresh resolve only if the prefetch came back empty
         // (or had failed → []), so this is never worse than no prefetch.
         if (cached.isNotEmpty) {
-          _resolved[key] = (at: DateTime.now(), sources: cached);
+          _resolved.put(key, cached);
           return cached;
         }
       }
       // 2. Persistent TTL cache → instant re-open of a recent episode.
-      final hit = _resolved[key];
-      if (hit != null &&
-          hit.sources.isNotEmpty &&
-          DateTime.now().difference(hit.at) < _resolvedTtl) {
-        return hit.sources;
-      }
+      final hit = _resolved.get(key);
+      if (hit != null && hit.isNotEmpty) return hit;
       // 3. Fresh resolve → cache it for the next re-open.
       // The provider is resolved BEFORE the running-lookup check on purpose
       // (see pages()): an await between the check and the registration below
@@ -1086,7 +1090,7 @@ class SourceRepository implements CatalogueRepository {
         // so late links from before the reload never refill the cache the
         // reload just cleared.
         if (fresh.isNotEmpty && identical(_fastLookups[key], future)) {
-          _resolved[key] = (at: DateTime.now(), sources: fresh);
+          _resolved.put(key, fresh);
         }
         return fresh;
       } finally {
@@ -1111,8 +1115,8 @@ class SourceRepository implements CatalogueRepository {
     if (local != null) return local;
 
     final key = '${sourceId ?? _active.state}|$chapterUrl';
-    final hit = _pageListCache[key];
-    if (hit != null && !hit.stale) return hit.pages;
+    final hit = _pageListCache.get(key);
+    if (hit != null) return hit;
 
     // Someone is already fetching this exact chapter — wait for THAT request
     // instead of starting a second one.
@@ -1176,15 +1180,20 @@ class SourceRepository implements CatalogueRepository {
   /// dies with the process.
   static const _pageCacheTtl = Duration(minutes: 10);
   static const _pageCacheMax = 12;
-  final Map<String, _CachedPages> _pageListCache = {};
 
-  void _rememberPages(String key, List<PageImage> pages) {
-    _pageListCache.remove(key); // re-insert so the oldest key is first out
-    _pageListCache[key] = _CachedPages(pages, DateTime.now());
-    while (_pageListCache.length > _pageCacheMax) {
-      _pageListCache.remove(_pageListCache.keys.first);
-    }
-  }
+  // Fresh at exactly the TTL (the old stale check was age > ttl), a
+  // hit does not move its entry, and remembering a chapter again
+  // re-inserts it so the oldest key is first out.
+  late final _pageListCache = MemoryCache<String, List<PageImage>>(
+    capacity: _pageCacheMax,
+    ttl: _pageCacheTtl,
+    ttlInclusive: true,
+    touchOnPut: true,
+    clock: _clock,
+  );
+
+  void _rememberPages(String key, List<PageImage> pages) =>
+      _pageListCache.put(key, pages);
 
   /// Fetches a chapter's pages into the cache without returning them — the
   /// reader calls this for the NEXT chapter once you're most of the way
@@ -1193,8 +1202,7 @@ class SourceRepository implements CatalogueRepository {
   /// and a wrong guess must never surface as an error.
   Future<void> warmPages(ChapterUrl chapterUrl, {SourceId? sourceId}) async {
     final key = '${sourceId ?? _active.state}|$chapterUrl';
-    final hit = _pageListCache[key];
-    if (hit != null && !hit.stale) return;
+    if (_pageListCache.get(key) != null) return;
     try {
       await pages(chapterUrl, sourceId: sourceId);
     } catch (_) {}
@@ -1301,15 +1309,11 @@ class SourceRepository implements CatalogueRepository {
   /// to call repeatedly — deduped within [_prefetchTtl], errors swallowed.
   void prefetch(EpisodeUrl episodeUrl, {SourceId? sourceId}) {
     final key = _prefetchKey(WebUrl(episodeUrl), sourceId);
-    final existing = _prefetch[key];
-    if (existing != null &&
-        DateTime.now().difference(existing.at) < _prefetchTtl) {
-      return;
-    }
+    if (_prefetch.get(key) != null) return;
     final future = _providerFor(EntityId.fromNullable(sourceId))
         .getVideoSources(episodeUrl, fast: true)
         .catchError((_) => <VideoSource>[]);
-    _prefetch[key] = (at: DateTime.now(), future: future);
+    _prefetch.put(key, future);
   }
 }
 
@@ -1362,16 +1366,4 @@ List<Episode> normalizeEpisodeOrder(List<Episode> eps) {
     final s = (a.season ?? 0).compareTo(b.season ?? 0);
     return s != 0 ? s : a.number!.compareTo(b.number!);
   });
-}
-
-/// One chapter's page list plus when it was fetched — see
-/// `SourceRepository._pageListCache` for why it expires.
-class _CachedPages {
-  const _CachedPages(this.pages, this.at);
-
-  final List<PageImage> pages;
-  final DateTime at;
-
-  bool get stale =>
-      DateTime.now().difference(at) > SourceRepository._pageCacheTtl;
 }
