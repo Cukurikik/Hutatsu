@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 
+import '../async/serial_queue.dart';
 import 'stremio_configuration_merge.dart';
 import 'stremio_manager.dart';
 import 'stremio_remote.dart';
@@ -29,7 +30,7 @@ class StremioSync extends ChangeNotifier {
   bool _applying = false;
   bool _disposed = false;
   int _generation = 0;
-  Future<void> _writes = Future.value();
+  final SerialQueue _writes = SerialQueue();
   final _requests = <int, Future<void>>{};
   StreamSubscription<String?>? _accounts;
   Timer? _timer;
@@ -37,14 +38,7 @@ class StremioSync extends ChangeNotifier {
   static const _ownerKey = 'stremio:sync:owner';
   String _stateKey(String? owner) => 'stremio:sync:state:${owner ?? 'guest'}';
 
-  Future<T> _serial<T>(Future<T> Function() action) {
-    final next = _writes.then((_) => action());
-    _writes = next.then<void>(
-      (_) {},
-      onError: (Object error, StackTrace stack) {},
-    );
-    return next;
-  }
+  Future<T> _serial<T>(Future<T> Function() action) => _writes.run(action);
 
   void start(String? initialOwner, Stream<String?> accounts) {
     unawaited(setAccount(initialOwner));

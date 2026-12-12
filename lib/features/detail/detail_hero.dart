@@ -188,7 +188,7 @@ class _HeroTrailerState extends State<_HeroTrailer> with RouteAware {
   bool _paused = false;
   final TrailerRouteLifecycle _routeLifecycle = TrailerRouteLifecycle();
   PlayerLifecycleGate _playerLifecycle = PlayerLifecycleGate();
-  Future<void> _playerTeardown = Future<void>.value();
+  final SerialQueue _playerTeardown = SerialQueue();
   WebUrl? _resolvedUrl;
   bool _resolvedUrlIsHd = false;
 
@@ -254,7 +254,7 @@ class _HeroTrailerState extends State<_HeroTrailer> with RouteAware {
   }
 
   Future<void> _openResolvedUrl(WebUrl url, {required bool usedHd}) async {
-    await _playerTeardown;
+    await _playerTeardown.idle;
     await playerRouteTeardownBarrier.waitUntilIdle();
     if (!mounted || !_routeLifecycle.canCreatePlayer || _errored) return;
     final player = Player();
@@ -410,7 +410,7 @@ class _HeroTrailerState extends State<_HeroTrailer> with RouteAware {
 
   Future<void> _disposePlayer({bool waitForSurfaceFrame = false}) {
     final player = _player;
-    if (player == null) return _playerTeardown;
+    if (player == null) return _playerTeardown.idle;
 
     final lifecycle = _playerLifecycle;
     _playingSub?.cancel();
@@ -423,30 +423,29 @@ class _HeroTrailerState extends State<_HeroTrailer> with RouteAware {
     if (mounted && _routeLifecycle.canUpdateUi) setState(() {});
     ErrorReporting.info('retiring native trailer player', context: 'detail-hero');
 
-    final previousTeardown = _playerTeardown;
-    _playerTeardown = previousTeardown
-        .then((_) async {
-          // Give Flutter one frame to unmount the Video texture before stopping
-          // and disposing its native player.
-          if (waitForSurfaceFrame && mounted) {
-            await WidgetsBinding.instance.endOfFrame;
-          }
-          await lifecycle.close(
-            stop: player.stop,
-            dispose: () async {
-              await player.dispose();
-              ErrorReporting.info(
-                'native trailer player retired', context: 'detail-hero',
-              );
-            },
-          );
-        })
-        .catchError((Object error) {
-          ErrorReporting.info(
-            'player teardown failed: $error', context: 'detail-hero',
-          );
-        });
-    return _playerTeardown;
+    unawaited(_playerTeardown.run(() async {
+      try {
+        // Give Flutter one frame to unmount the Video texture before stopping
+        // and disposing its native player.
+        if (waitForSurfaceFrame && mounted) {
+          await WidgetsBinding.instance.endOfFrame;
+        }
+        await lifecycle.close(
+          stop: player.stop,
+          dispose: () async {
+            await player.dispose();
+            ErrorReporting.info(
+              'native trailer player retired', context: 'detail-hero',
+            );
+          },
+        );
+      } catch (error) {
+        ErrorReporting.info(
+          'player teardown failed: $error', context: 'detail-hero',
+        );
+      }
+    }));
+    return _playerTeardown.idle;
   }
 
   void _restoreTrailer() {

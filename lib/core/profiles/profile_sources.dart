@@ -3,6 +3,7 @@ import 'package:hive/hive.dart';
 
 import '../hive/safe_box.dart';
 import 'profile_scope.dart';
+import 'package:hutatsu/core/async/serial_queue.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Which profile has which source switched on.
@@ -136,12 +137,8 @@ class ProfileSources {
   /// Changes are read-modify-write on a whole record, so two at once (two
   /// Install taps in a row) would each start from the same old copy and the
   /// second would erase the first. One at a time, in order.
-  Future<void> _tail = Future<void>.value();
-  Future<T> _serial<T>(Future<T> Function() op) {
-    final result = _tail.then((_) => op());
-    _tail = result.then<void>((_) {}, onError: (Object _) {});
-    return result;
-  }
+  final SerialQueue _tail = SerialQueue();
+  Future<T> _serial<T>(Future<T> Function() op) => _tail.run(op);
 
   /// Profiles that own [key]. No record means the default profile.
   List<String> owners(String ns, String key) {

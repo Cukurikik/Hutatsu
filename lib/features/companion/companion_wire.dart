@@ -6,6 +6,7 @@ import 'dart:typed_data';
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:pointycastle/export.dart' as pc;
+import 'package:hutatsu/core/async/serial_queue.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Creates a 256-bit random pairing credential encoded as hexadecimal.
@@ -267,7 +268,7 @@ class CompanionWire {
   int _sequence = 0;
 
   /// End of the exchange queue, so commands never overlap on the socket.
-  Future<void> _tail = Future.value();
+  final SerialQueue _tail = SerialQueue();
 
   /// Reads one frame within the deadline; a timeout closes the uncertain connection.
   Future<Map<String, dynamic>> read({
@@ -296,7 +297,7 @@ class CompanionWire {
   /// The `state` poll waits 4 s for its reply, other actions 90 s.
   Future<Map<String, dynamic>> exchange(Map<String, dynamic> command) {
     final result = Completer<Map<String, dynamic>>();
-    _tail = _tail.then((_) async {
+    unawaited(_tail.run(() async {
       try {
         final id = ++_sequence;
         send({...command, 'id': id});
@@ -309,7 +310,7 @@ class CompanionWire {
         close();
         result.completeError(e, stack);
       }
-    });
+    }));
     return result.future;
   }
 

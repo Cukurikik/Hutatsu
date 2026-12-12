@@ -8,6 +8,7 @@ import 'package:flutter/foundation.dart'
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../core/async/serial_queue.dart';
 import '../../core/playback/playback_prefs.dart';
 import '../../core/di/injector.dart';
 
@@ -77,7 +78,7 @@ class RemoteSession extends ChangeNotifier with WidgetsBindingObserver {
   Timer? _timer;
 
   /// End of the serial command queue; each [command] chains onto it.
-  Future<void> _tail = Future.value();
+  final SerialQueue _tail = SerialQueue();
 
   /// True while a queued command is talking to the TV; the poller skips then.
   bool _working = false;
@@ -359,7 +360,7 @@ class RemoteSession extends ChangeNotifier with WidgetsBindingObserver {
     Map<String, dynamic> values = const {},
   ]) {
     final result = Completer<Map<String, dynamic>>();
-    _tail = _tail.then((_) async {
+    unawaited(_tail.run(() async {
       if (!connected) {
         result.completeError(StateError('Reconnect to your TV first.'));
         return;
@@ -411,7 +412,7 @@ class RemoteSession extends ChangeNotifier with WidgetsBindingObserver {
       } finally {
         _working = false;
       }
-    });
+    }));
     return result.future;
   }
 
@@ -432,7 +433,7 @@ class RemoteSession extends ChangeNotifier with WidgetsBindingObserver {
   /// Restarts the command queue in the caller's zone (widget tests use fake
   /// async; a queue created elsewhere would never drain there).
   @visibleForTesting
-  void resetCommandQueue() => _tail = Future.value();
+  void resetCommandQueue() => _tail.reset();
 
   /// Copies the TV's `keyboard` reply field into a typed map, or null.
   static Map<String, dynamic>? _keyboardSnapshot(Object? raw) =>

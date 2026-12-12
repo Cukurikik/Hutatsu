@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 
+import '../async/serial_queue.dart';
 import '../platform/app_paths.dart';
 
 /// Lightweight in-app logger: a capped ring buffer that users can export + share
@@ -104,7 +105,7 @@ class AppLogger {
     _file = null;
     _appended = 0;
     compactions = 0;
-    _writes = Future<void>.value();
+    _writes.reset();
   }
 
   /// Appends [fresh] to the file, rewriting it in full only every
@@ -137,15 +138,15 @@ class AppLogger {
   /// Writes run strictly one after another. Two overlapping `writeAsString`
   /// calls on the same file can interleave, and an append landing inside a
   /// compaction would corrupt the log we are trying to read later.
-  Future<void> _writes = Future<void>.value();
+  final SerialQueue _writes = SerialQueue();
 
   void _queue(Future<void> Function() op) {
-    _writes = _writes.then((_) => op()).catchError((_) {});
+    unawaited_(_writes.run(op));
   }
 
   /// Lets a test (or a shutdown path) wait for queued writes to land.
   @visibleForTesting
-  Future<void> flush() => _writes;
+  Future<void> flush() => _writes.idle;
 
   static void unawaited_(Future<void> f) {
     f.catchError((_) {});

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:isolate';
 import 'dart:math';
@@ -6,6 +7,7 @@ import 'dart:typed_data';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:pointycastle/export.dart';
 
+import '../async/serial_queue.dart';
 import 'profile_lock_remote.dart';
 
 /// Device-only verification of a PIN previously accepted by the sync server.
@@ -13,7 +15,7 @@ class OfflineProfilePin {
   OfflineProfilePin(this._storage);
 
   final FlutterSecureStorage _storage;
-  final _pending = <String, Future<void>>{};
+  final _pending = <String, SerialQueue>{};
   static const _iterations = 100000;
 
   Future<void> save(String key, String pin, int version) async {
@@ -67,14 +69,15 @@ class OfflineProfilePin {
   }
 
   Future<bool> verify(String key, String pin, int version) {
-    final result = (_pending[key] ?? Future<void>.value()).then(
-      (_) => _verify(key, pin, version),
-    );
-    final completed = result.then<void>((_) {}, onError: (Object _) {});
-    _pending[key] = completed;
-    completed.then((_) {
-      if (identical(_pending[key], completed)) _pending.remove(key);
-    });
+    final queue = _pending.putIfAbsent(key, SerialQueue.new);
+    final result = queue.run(() => _verify(key, pin, version));
+    final idle = queue.idle;
+    unawaited(idle.then((_) {
+      // Drop the queue only if nothing newer was enqueued on it since.
+      if (identical(_pending[key], queue) && identical(queue.idle, idle)) {
+        _pending.remove(key);
+      }
+    }));
     return result;
   }
 

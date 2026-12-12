@@ -9,6 +9,7 @@ import '../models/provider_info.dart';
 import '../stremio/stremio_ref.dart';
 import '../zmode/zmode_ids.dart';
 import 'tmdb.dart';
+import 'package:hutatsu/core/async/serial_queue.dart';
 import 'package:hutatsu/core/null_if_empty.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
@@ -45,7 +46,7 @@ class TitleLogoService {
   final Set<String> _failedAddonLogos = {};
   final Map<String, Future<String?>> _stremioLookups = {};
   final Map<String, Future<_TmdbImages>> _tmdbLookups = {};
-  Future<void> _posterLogoQueue = Future<void>.value();
+  final SerialQueue _posterLogoQueue = SerialQueue();
   Box<String>? _boxRef;
   Box<String> get _box => _boxRef ??= Hive.box<String>(_boxName);
   Box<String>? _bannerBoxRef;
@@ -247,17 +248,8 @@ class TitleLogoService {
 
   /// Poster grids can build many cards at once. Keep their opt-in logo
   /// lookups sequential so a large grid doesn't burst TMDB requests.
-  Future<String?> logoForPoster(MediaItem item) async {
-    final previous = _posterLogoQueue;
-    final done = Completer<void>();
-    _posterLogoQueue = done.future;
-    await previous;
-    try {
-      return await logoFor(item);
-    } finally {
-      done.complete();
-    }
-  }
+  Future<String?> logoForPoster(MediaItem item) =>
+      _posterLogoQueue.run(() => logoFor(item));
 
   /// Fetches TMDB's `/images` for [item] (search-by-title when it has no
   /// tmdbId) and pulls both the logo and the lead backdrop out of the one

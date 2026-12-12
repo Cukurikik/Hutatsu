@@ -13,6 +13,7 @@ import 'package:zangetsu_source_bridge/stremio.dart';
 import '../hive/safe_box.dart';
 import 'stremio_link_session.dart';
 import 'stremio_ref.dart';
+import 'package:hutatsu/core/async/serial_queue.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
 part 'stremio_configuration.dart';
@@ -302,16 +303,10 @@ class StremioManager extends ChangeNotifier {
   final LinkedHashMap<String, _Cached> _cache = LinkedHashMap();
   final Map<String, Future<Object?>> _inflight = {};
   final Map<String, String> _aliases = {};
-  Future<void> _writes = Future.value();
+  final SerialQueue _writes = SerialQueue();
 
-  Future<T> _write<T>(Future<T> Function() operation) {
-    final next = _writes.then((_) => operation());
-    _writes = next.then<void>(
-      (_) {},
-      onError: (Object error, StackTrace stack) {},
-    );
-    return next;
-  }
+  Future<T> _write<T>(Future<T> Function() operation) =>
+      _writes.run(operation);
 
   void _configurationChanged() {
     _cache.clear();

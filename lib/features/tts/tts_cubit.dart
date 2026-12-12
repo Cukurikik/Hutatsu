@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:hutatsu/core/async/serial_queue.dart';
 
 // The app's normal narration pace as a fraction of each engine's default.
 const novelNarrationBaseRate = 0.75;
@@ -50,7 +51,7 @@ class TtsCubit extends Cubit<TtsState> {
   final TtsOutput _output;
   List<List<String>> paragraphs = const [];
   List<({int paragraph, int sentence, String text})> _sentences = const [];
-  Future<void> _commands = Future.value();
+  final SerialQueue _commands = SerialQueue();
   int _generation = 0;
   Timer? _timer;
   Timer? _paragraphPause;
@@ -61,7 +62,7 @@ class TtsCubit extends Cubit<TtsState> {
   int get sentenceCount => _sentences.length;
 
   Future<void> _run(Future<void> Function() command) {
-    return _commands = _commands.then((_) async {
+    return _commands.run(() async {
       if (isClosed) return;
       try {
         await command();

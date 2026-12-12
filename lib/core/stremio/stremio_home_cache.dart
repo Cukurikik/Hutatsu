@@ -11,6 +11,7 @@ import '../models/home_section.dart';
 import '../models/media_item.dart';
 import '../tracker/relay/tracker_relay_crypto.dart';
 import 'stremio_manager.dart';
+import 'package:hutatsu/core/async/serial_queue.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// An encrypted last-good preview; fresh catalogue requests always run alongside it.
@@ -39,7 +40,7 @@ class StremioHomeCache {
   final Directory? _directory;
   Future<void>? _legacy;
   Future<String>? _keyFuture;
-  Future<void> _writes = Future.value();
+  final SerialQueue _writes = SerialQueue();
 
   static String scope({
     required String owner,
@@ -146,7 +147,7 @@ class StremioHomeCache {
   }
 
   Future<void> write(String scope, List<HomeSection> sections) =>
-      _writes = _writes.then((_) => _write(scope, sections));
+      _writes.run(() => _write(scope, sections));
 
   Future<void> _write(String scope, List<HomeSection> sections) async {
     try {

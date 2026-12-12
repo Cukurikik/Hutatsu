@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart';
 import 'package:hive/hive.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../async/serial_queue.dart';
 import '../environment.dart';
 import '../models/media_item.dart';
 import '../models/provider_info.dart';
@@ -33,7 +34,7 @@ class SimklService extends ChangeNotifier implements Tracker {
   }
 
   final Dio _dio;
-  Future<void> _playbackQueue = Future<void>.value();
+  final SerialQueue _playbackQueue = SerialQueue();
   final AppLinks _appLinks = AppLinks();
   StreamSubscription<Uri>? _linkSub;
   Completer<bool>? _pending;
@@ -306,18 +307,16 @@ class SimklService extends ChangeNotifier implements Tracker {
     final token = _box.get('accessToken');
     return SimklPlaybackSession((action, progress) {
       // Simkl requires ordered requests; never delay the player for the network.
-      _playbackQueue = _playbackQueue
-          .then((_) async {
-            if (!isConnected ||
-                !autoSync ||
-                !allowed() ||
-                token != _box.get('accessToken')) {
-              return;
-            }
-            await _post('/scrobble/$action', {...body, 'progress': progress});
-            if (action != 'start') invalidateListCache();
-          })
-          .catchError((Object _) {});
+      unawaited(_playbackQueue.run(() async {
+        if (!isConnected ||
+            !autoSync ||
+            !allowed() ||
+            token != _box.get('accessToken')) {
+          return;
+        }
+        await _post('/scrobble/$action', {...body, 'progress': progress});
+        if (action != 'start') invalidateListCache();
+      }));
     });
   }
 
