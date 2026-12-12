@@ -1,4 +1,5 @@
 import '../../async/latest_only.dart';
+import '../../async/single_flight.dart';
 import '../../cache/memory_cache.dart';
 import 'manga_page_translation_models.dart';
 import 'manga_online_translation_service.dart';
@@ -27,8 +28,8 @@ class MangaPageTranslationService {
         touchOnGet: true,
         touchOnPut: true,
       );
-  final Map<MangaPageTranslationKey, Future<MangaPageTranslationResult?>>
-  _inFlight = {};
+  final _inFlight =
+      SingleFlight<MangaPageTranslationKey, MangaPageTranslationResult?>();
 
   final _latestRequest = LatestOnly();
 
@@ -123,26 +124,18 @@ class MangaPageTranslationService {
     final cached = _cache.get(key);
     if (cached != null) return Future.value(cached);
 
-    final pending = _inFlight[key];
-    if (pending != null) return pending;
-
-    late final Future<MangaPageTranslationResult?> request;
-    request =
-        _translatePage(
-          key: key,
-          filePath: filePath,
-          sourceLanguage: sourceLanguage,
-          targetLanguage: targetLanguage,
-          engine: engine,
-          onlineProvider: key.onlineProvider,
-          generation: generation,
-        ).whenComplete(() {
-          if (identical(_inFlight[key], request)) {
-            _inFlight.remove(key);
-          }
-        });
-    _inFlight[key] = request;
-    return request;
+    return _inFlight.run(
+      key,
+      () => _translatePage(
+        key: key,
+        filePath: filePath,
+        sourceLanguage: sourceLanguage,
+        targetLanguage: targetLanguage,
+        engine: engine,
+        onlineProvider: key.onlineProvider,
+        generation: generation,
+      ),
+    );
   }
 
   Future<MangaPageTranslationResult?> _translatePage({

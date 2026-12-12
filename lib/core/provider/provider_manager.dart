@@ -11,6 +11,7 @@ import 'package:flutter/services.dart';
 import '../aniyomi/aniyomi_extension_service.dart';
 import '../aniyomi/aniyomi_provider.dart';
 import '../aniyomi/aniyomi_update.dart';
+import '../async/single_flight.dart';
 import '../error/exceptions.dart';
 import '../models/episode.dart';
 import '../models/home_section.dart';
@@ -175,7 +176,7 @@ class _JsHost {
   // In-flight solves keyed by host: concurrent requests (e.g. getHome fetching
   // several pages at once) share ONE 30s WebView solve instead of each spawning
   // its own — otherwise a single page load fires N parallel solvers.
-  final Map<String, Future<void>> _cfInflight = {};
+  final _cfInflight = SingleFlight<String, void>();
 
   // While a `search` runs, never pop the blocking CF WebView solver: search is
   // a passive multi-source sweep, so a background source's challenge must not
@@ -610,7 +611,7 @@ class _JsHost {
   /// sees when a source changes under a pinned link, and would need an
   /// invalidation story nobody asked for. The same pattern is already used for
   /// source sweeps in `SourceMatcher._inFlight`.
-  final Map<String, Future<Response<dynamic>>> _inFlightFetches = {};
+  final _inFlightFetches = SingleFlight<String, Response<dynamic>>();
 
   Future<Response<dynamic>> _request(
     WebUrl url,
@@ -621,21 +622,10 @@ class _JsHost {
     int tMs,
   ) {
     final key = '$method\u0000$url\u0000${body ?? ''}';
-    final running = _inFlightFetches[key];
-    if (running != null) return running;
-    final started = _requestUnshared(url, method, headers, body, follow, tMs);
-    _inFlightFetches[key] = started;
-    // Braces, NOT an arrow: Map.remove hands back the removed value, and
-    // whenComplete awaits a returned Future — an arrow would await the very
-    // future being completed and never finish.
-    unawaited(
-      started
-          .whenComplete(() {
-            _inFlightFetches.remove(key);
-          })
-          .then<void>((_) {}, onError: (Object _) {}),
+    return _inFlightFetches.run(
+      key,
+      () => _requestUnshared(url, method, headers, body, follow, tMs),
     );
-    return started;
   }
 
   Future<Response<dynamic>> _requestUnshared(
@@ -699,13 +689,8 @@ class _JsHost {
   static const Duration solveTimeout = Duration(seconds: 35);
 
   Future<void> _solveCf(WebUrl url, HostName host) {
-    final existing = _cfInflight[host];
-    if (existing != null) return existing; // a solve for this host is running
-    final fut = _solveCfImpl(url, host).whenComplete(() {
-      _cfInflight.remove(host);
-    });
-    _cfInflight[host] = fut;
-    return fut;
+    // A solve for this host may already be running; join it.
+    return _cfInflight.run(host, () => _solveCfImpl(url, host));
   }
 
   /// UI-triggered solve for a host [CfSolveNeeded] flagged (the

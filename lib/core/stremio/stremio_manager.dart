@@ -15,6 +15,7 @@ import 'stremio_link_session.dart';
 import 'stremio_ref.dart';
 import 'package:json_annotation/json_annotation.dart';
 import 'package:hutatsu/core/async/serial_queue.dart';
+import 'package:hutatsu/core/async/single_flight.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 import '../time/clock.dart';
 
@@ -299,7 +300,7 @@ class StremioManager extends ChangeNotifier {
     touchOnPut: true,
     clock: _clock,
   );
-  final Map<String, Future<Object?>> _inflight = {};
+  final _inflight = SingleFlight<String, Object?>();
   final Map<String, String> _aliases = {};
   final SerialQueue _writes = SerialQueue();
 
@@ -993,13 +994,13 @@ class StremioManager extends ChangeNotifier {
       _cache.put(key, value, ttl: ttl);
 
   Future<T> _coalesce<T>(String key, Future<T> Function() body) {
-    final existing = _inflight[key];
+    // Heterogeneous values share one map, so a joiner casts the shared
+    // result back to its own T (and throws if the key was reused with a
+    // different type), exactly as the hand-copied map did. The owner
+    // gets its own future back from run().
+    final existing = _inflight.peek(key);
     if (existing != null) return existing.then((value) => value as T);
-    final future = body();
-    _inflight[key] = future;
-    return future.whenComplete(() {
-      if (identical(_inflight[key], future)) _inflight.remove(key);
-    });
+    return _inflight.run(key, body) as Future<T>;
   }
 
   void _invalidate(EntityId id) {

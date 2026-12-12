@@ -4,6 +4,7 @@ import 'package:hutatsu/core/hive/safe_box.dart';
 import 'package:dio/dio.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 
+import '../async/single_flight.dart';
 import '../models/episode.dart';
 import '../models/provider_info.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
@@ -39,8 +40,8 @@ class EpisodeMetadataService {
   final Map<String, Map<int, EpisodeMeta>> _tvCache = {};
   // In-flight requests, so a prefetch (fired at tap time) and the later
   // enrichment call share ONE request instead of hitting the network twice.
-  final Map<int, Future<Map<int, EpisodeMeta>>> _animeInflight = {};
-  final Map<String, Future<Map<int, EpisodeMeta>>> _tvInflight = {};
+  final _animeInflight = SingleFlight<int, Map<int, EpisodeMeta>>();
+  final _tvInflight = SingleFlight<String, Map<int, EpisodeMeta>>();
 
   /// Fetch (or prefetch) anime episode metadata by MAL id. Cached in memory +
   /// on disk; concurrent callers share the in-flight request. Fire-and-forget
@@ -48,11 +49,7 @@ class EpisodeMetadataService {
   Future<Map<int, EpisodeMeta>> animeEpisodeMeta(MalId malId) {
     final memo = _animeCache[malId];
     if (memo != null) return Future.value(memo);
-    return _animeInflight.putIfAbsent(malId, () {
-      final f = _fetchAnime(malId);
-      f.whenComplete(() => _animeInflight.remove(malId));
-      return f;
-    });
+    return _animeInflight.run(malId, () => _fetchAnime(malId));
   }
 
   Future<Map<int, EpisodeMeta>> _fetchAnime(MalId malId) async {
@@ -202,11 +199,7 @@ class EpisodeMetadataService {
     final key = '$tmdbId:$season';
     final memo = _tvCache[key];
     if (memo != null) return Future.value(memo);
-    return _tvInflight.putIfAbsent(key, () {
-      final f = _fetchTv(tmdbId, season, key);
-      f.whenComplete(() => _tvInflight.remove(key));
-      return f;
-    });
+    return _tvInflight.run(key, () => _fetchTv(tmdbId, season, key));
   }
 
   Future<Map<int, EpisodeMeta>> _fetchTv(

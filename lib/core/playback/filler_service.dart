@@ -4,6 +4,7 @@ import 'package:dio/dio.dart';
 import 'package:hutatsu/core/network/network_client.dart';
 import 'package:flutter/foundation.dart';
 
+import '../async/single_flight.dart';
 import '../models/episode.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
@@ -61,15 +62,13 @@ class FillerService {
   final Dio _dio;
 
   final Map<int, Set<int>> _cache = {};
-  final Map<int, Future<Set<int>>> _inflight = {};
+  final _inflight = SingleFlight<int, Set<int>>();
 
   /// Returns known filler episode numbers. Only complete responses are cached.
   Future<Set<int>> fillerEpisodes(MalId malId) {
     final cached = _cache[malId];
     if (cached != null) return Future.value(cached);
-    return _inflight[malId] ??= _fetch(malId).whenComplete(() {
-      _inflight.remove(malId);
-    });
+    return _inflight.run(malId, () => _fetch(malId));
   }
 
   /// Warm the in-memory cache without a network call (tests).

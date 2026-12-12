@@ -1,4 +1,5 @@
 import '../async/latest_only.dart';
+import '../async/single_flight.dart';
 import '../error/exceptions.dart';
 import 'dart:async' show unawaited;
 import '../provider/cf_solve_needed.dart';
@@ -133,7 +134,7 @@ class MetadataRepository implements CatalogueRepository {
   /// flight, and every slowest load had one. Twenty-one call sites reach this
   /// (boot steps, refresh, retry buttons); only two of them check whether a
   /// load is already running, so the guard belongs here, where they all meet.
-  final Map<ZKind, Future<List<HomeSection>>> _homeInFlight = {};
+  final _homeInFlight = SingleFlight<ZKind, List<HomeSection>>();
 
   /// Optional hook when anime/movie home rows land in [_homeCache] — wired in
   /// [initDependencies] so [HomeCubit] can mirror them for instant toggles.
@@ -441,15 +442,13 @@ class MetadataRepository implements CatalogueRepository {
       ErrorReporting.debug('home · kind=$k · cache (${cached.length} rows)', context: 'metadata');
       return cached;
     }
-    final running = _homeInFlight[k];
+    final running = _homeInFlight.peek(k);
     if (running != null) {
       ErrorReporting.debug('home · kind=$k · joined the load already running', context: 'metadata');
       return running;
     }
     final generation = _latestHomeCache.current;
-    final started = _loadHome(k, generation);
-    _homeInFlight[k] = started;
-    return started;
+    return _homeInFlight.run(k, () => _loadHome(k, generation));
   }
 
   Future<List<HomeSection>> _loadHome(
@@ -458,28 +457,27 @@ class MetadataRepository implements CatalogueRepository {
   ) async {
     final sw = Stopwatch()..start();
     ErrorReporting.debug('home · kind=$k · fetch', context: 'metadata');
-    try {
-      final rows = await _homeForKind(k);
-      // No rows is a FAILURE, not an answer — [_homeFailed] already says so,
-      // it just wasn't consulted here. Caching it stuck the user on an empty
-      // Home for the rest of the session: going back to Home re-read the
-      // cached emptiness instead of retrying, and a quarter of the cache hits
-      // in the field were serving zero rows. HomeCubit already refuses to
-      // remember empty rows for the same reason.
-      if (_latestHomeCache.isCurrent(generation)) {
-        if (!_homeFailed(rows)) _homeCache[k] = rows;
-        _syncHomeCubitStreamCache(k, rows);
-        _prefetchStreamingCounterpart(k, generation);
-      }
-      ErrorReporting.debug(
-        'home · kind=$k · ${rows.length} rows · ${sw.elapsedMilliseconds}ms', context: 'metadata',
-      );
-      return rows;
-    } finally {
-      // Always, including on a throw: the slot must not outlive the load, or
-      // every later caller joins a future that already failed.
-      if (_latestHomeCache.isCurrent(generation)) _homeInFlight.remove(k);
+    final rows = await _homeForKind(k);
+    // No rows is a FAILURE, not an answer — [_homeFailed] already says so,
+    // it just wasn't consulted here. Caching it stuck the user on an empty
+    // Home for the rest of the session: going back to Home re-read the
+    // cached emptiness instead of retrying, and a quarter of the cache hits
+    // in the field were serving zero rows. HomeCubit already refuses to
+    // remember empty rows for the same reason.
+    if (_latestHomeCache.isCurrent(generation)) {
+      if (!_homeFailed(rows)) _homeCache[k] = rows;
+      _syncHomeCubitStreamCache(k, rows);
+      _prefetchStreamingCounterpart(k, generation);
     }
+    ErrorReporting.debug(
+      'home · kind=$k · ${rows.length} rows · ${sw.elapsedMilliseconds}ms', context: 'metadata',
+    );
+    // The in-flight slot is dropped by SingleFlight when this load
+    // completes — including on a throw — and its identity-checked
+    // cleanup cannot delete a newer load registered after a
+    // clearHomeCache(), which is what the old generation-gated
+    // finally-remove here guarded.
+    return rows;
   }
 
   static bool _homeFailed(List<HomeSection> rows) => rows.isEmpty;

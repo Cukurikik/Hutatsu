@@ -10,6 +10,7 @@ import '../stremio/stremio_ref.dart';
 import '../zmode/zmode_ids.dart';
 import 'tmdb.dart';
 import 'package:hutatsu/core/async/serial_queue.dart';
+import 'package:hutatsu/core/async/single_flight.dart';
 import 'package:hutatsu/core/null_if_empty.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
@@ -44,8 +45,8 @@ class TitleLogoService {
   final Map<String, String> _mem = {}; // '' = known "no logo"
   final Map<String, String> _bannerMem = {}; // '' = known "no backdrop"
   final Set<String> _failedAddonLogos = {};
-  final Map<String, Future<String?>> _stremioLookups = {};
-  final Map<String, Future<_TmdbImages>> _tmdbLookups = {};
+  final _stremioLookups = SingleFlight<String, String?>();
+  final _tmdbLookups = SingleFlight<String, _TmdbImages>();
   final SerialQueue _posterLogoQueue = SerialQueue();
   Box<String>? _boxRef;
   Box<String> get _box => _boxRef ??= Hive.box<String>(_boxName);
@@ -131,12 +132,7 @@ class TitleLogoService {
   Future<String?> logoFor(MediaItem item) async {
     if (item.sourceId != stremioSourceId) return _tmdbLogoFor(item);
     final key = '${item.id}|${item.titleLogo ?? ''}';
-    return _stremioLookups.putIfAbsent(
-      key,
-      () => _stremioLogoFor(item).whenComplete(() {
-        _stremioLookups.remove(key);
-      }),
-    );
+    return _stremioLookups.run(key, () => _stremioLogoFor(item));
   }
 
   Future<String?> _stremioLogoFor(MediaItem item) async {
@@ -263,13 +259,9 @@ class TitleLogoService {
   /// caching, so a transient failure isn't mistaken for a genuine "no image"
   /// and locked in forever.
   Future<_TmdbImages> _images(MediaItem item, String key) {
-    return _tmdbLookups.putIfAbsent(
+    return _tmdbLookups.run(
       key,
-      () => _fetchImages(item).timeout(const Duration(seconds: 5)).whenComplete(
-        () {
-          _tmdbLookups.remove(key);
-        },
-      ),
+      () => _fetchImages(item).timeout(const Duration(seconds: 5)),
     );
   }
 

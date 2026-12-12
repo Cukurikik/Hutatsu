@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:hutatsu/core/hive/safe_box.dart';
 import 'package:hive/hive.dart';
 
+import '../async/single_flight.dart';
 import '../error/exceptions.dart';
 import 'provider_downloader.dart';
 import 'provider_manager.dart';
@@ -559,7 +560,7 @@ class ProviderRegistry {
   }
 
   /// Loads in flight, so one source is never loaded twice at the same time.
-  final Map<String, Future<bool>> _loading = {};
+  final _loading = SingleFlight<String, bool>();
 
   /// Loads [sourceId] into the JS runtime when it is installed+enabled but not
   /// yet evaluated (e.g. a prior boot timed it out). Returns false on failure.
@@ -572,14 +573,7 @@ class ProviderRegistry {
     // opening a title fires several calls that all want the same provider
     // (detail, episodes, the playback prefetch). Without this each one would
     // re-download it and evaluate it into the SHARED QuickJS runtime again.
-    //
-    // The callback body is a BLOCK on purpose: `Map.remove` hands back the
-    // future being removed, and an arrow body would return it to
-    // `whenComplete`, which then waits for the very future it is completing.
-    return _loading[sourceId] ??= _loadIntoRuntime(sourceId, timeout)
-        .whenComplete(() {
-          _loading.remove(sourceId);
-        });
+    return _loading.run(sourceId, () => _loadIntoRuntime(sourceId, timeout));
   }
 
   Future<bool> _loadIntoRuntime(SourceId sourceId, Duration timeout) async {
@@ -596,23 +590,23 @@ class ProviderRegistry {
     }
   }
 
-  final Map<String, Future<void>> _entryLoads = {};
+  final _entryLoads = SingleFlight<String, void>();
 
   Future<void> _loadRegisteredEntry(ProviderRegistryEntry entry) {
     final key = providerKey(entry.originRepoUrl, SourceId(entry.name));
-    return _entryLoads[key] ??=
-        _loadEntryIntoRuntime(
-          entry,
-          stillEnabled: () {
-            final current = _box.get(key);
-            return current != null &&
-                current['enabled'] != false &&
-                current['url'] == entry.url &&
-                (current['version'] ?? '1.0.0') == entry.version;
-          },
-        ).whenComplete(() {
-          _entryLoads.remove(key);
-        });
+    return _entryLoads.run(
+      key,
+      () => _loadEntryIntoRuntime(
+        entry,
+        stillEnabled: () {
+          final current = _box.get(key);
+          return current != null &&
+              current['enabled'] != false &&
+              current['url'] == entry.url &&
+              (current['version'] ?? '1.0.0') == entry.version;
+        },
+      ),
+    );
   }
 
   Future<void> _loadEntryIntoRuntime(

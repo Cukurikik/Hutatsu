@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart' show visibleForTesting;
 
 import '../aniyomi/aniyomi_filters.dart';
+import '../async/single_flight.dart';
 import '../cache/memory_cache.dart';
 import '../aniyomi/aniyomi_provider.dart';
 import '../lnreader/lnreader_manager.dart';
@@ -147,8 +148,10 @@ class SourceRepository implements CatalogueRepository {
         String,
         ({List<MediaItem> items, SourceOutcome outcome})
       >(ttl: _searchTtl, clock: _clock);
-  final Map<String, Future<({List<MediaItem> items, SourceOutcome outcome})>>
-  _searchInflight = {};
+  final _searchInflight = SingleFlight<
+    String,
+    ({List<MediaItem> items, SourceOutcome outcome})
+  >();
   static const Duration _searchTtl = Duration(minutes: 3);
   String _searchSourcesSig = '';
 
@@ -834,26 +837,24 @@ class SourceRepository implements CatalogueRepository {
     final key = _searchKey(SourceId(resolved), query, category, filtersJson, page);
     final hit = _searchCache.get(key);
     if (hit != null) return Future.value(hit);
-    final inflight = _searchInflight[key];
-    if (inflight != null) return inflight; // share an already-running fetch
-    final future =
-        _searchStatusUncached(
-          query,
-          category: category,
-          sourceId: SourceId(resolved),
-          filtersJson: filtersJson,
-          page: page,
-        ).then((res) {
-          // Cache only successful outcomes so a transient failure isn't remembered.
-          if (res.outcome == SourceOutcome.ok ||
-              res.outcome == SourceOutcome.empty) {
-            _searchCache.put(key, (items: res.items, outcome: res.outcome));
-          }
-          return res;
-        });
-    _searchInflight[key] = future;
-    future.whenComplete(() => _searchInflight.remove(key));
-    return future;
+    // Share an already-running fetch for this key.
+    return _searchInflight.run(
+      key,
+      () => _searchStatusUncached(
+        query,
+        category: category,
+        sourceId: SourceId(resolved),
+        filtersJson: filtersJson,
+        page: page,
+      ).then((res) {
+        // Cache only successful outcomes so a transient failure isn't remembered.
+        if (res.outcome == SourceOutcome.ok ||
+            res.outcome == SourceOutcome.empty) {
+          _searchCache.put(key, (items: res.items, outcome: res.outcome));
+        }
+        return res;
+      }),
+    );
   }
 
   Future<({List<MediaItem> items, SourceOutcome outcome})>
@@ -1132,7 +1133,7 @@ class SourceRepository implements CatalogueRepository {
     // same chapter twice — the exact waste the check exists to stop.
     final p = await _providerReady(EntityId.fromNullable(sourceId));
 
-    final inFlight = _pageFetches[key];
+    final inFlight = _pageFetches.peek(key);
     if (inFlight != null) return inFlight;
 
     if (p is! ReadingProvider) {
@@ -1140,13 +1141,10 @@ class SourceRepository implements CatalogueRepository {
     }
     // ReadingProvider is deliberately unrelated to BaseProvider (Task 3), so
     // the `is!` check above doesn't statically promote — cast explicitly.
-    final future = _fetchPages(p as ReadingProvider, key, chapterUrl);
-    _pageFetches[key] = future;
-    try {
-      return await future;
-    } finally {
-      _pageFetches.remove(key);
-    }
+    return _pageFetches.run(
+      key,
+      () => _fetchPages(p as ReadingProvider, key, chapterUrl),
+    );
   }
 
   Future<List<PageImage>> _fetchPages(
@@ -1167,7 +1165,7 @@ class SourceRepository implements CatalogueRepository {
 
   /// Page fetches currently in the air, keyed like [_pageListCache]. Entries
   /// live only for the length of the request.
-  final Map<String, Future<List<PageImage>>> _pageFetches = {};
+  final _pageFetches = SingleFlight<String, List<PageImage>>();
 
   /// Page lists the reader has already fetched, so reopening the chapter you
   /// were just reading — or stepping back one — doesn't sit on a spinner
