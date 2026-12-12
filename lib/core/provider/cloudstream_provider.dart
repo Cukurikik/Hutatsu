@@ -24,6 +24,7 @@ import 'link_patience.dart';
 import 'cs_repo_url.dart';
 import '../app_mode.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
+import 'package:hutatsu/core/null_if_empty.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Native MethodChannel bridging to the CloudStream plugin host. All methods
@@ -709,7 +710,7 @@ class CloudStreamProvider implements BaseProvider {
         ),
       );
     }
-    return sections.isEmpty ? null : sections;
+    return sections.nullIfEmpty;
   }
 
   /// One further page of a CloudStream `mainPage` category, for the "See all"

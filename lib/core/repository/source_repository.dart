@@ -38,6 +38,7 @@ import '../stremio/stremio_ref.dart';
 import 'catalogue_repository.dart';
 import 'source_domain_overrides.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
+import 'package:hutatsu/core/null_if_empty.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Facade over the active provider runtime for the UI layer.
@@ -489,7 +490,7 @@ class SourceRepository implements CatalogueRepository {
       if (live != null && live.isNotEmpty) return live;
     }
     final cached = baseUrlFor(sourceId);
-    return cached.isEmpty ? null : cached;
+    return cached.nullIfEmpty;
   }
 
   /// The user's own domain for [sourceId], or null. Read through the locator
@@ -509,12 +510,12 @@ class SourceRepository implements CatalogueRepository {
   /// already does elsewhere.
   String? languageFor(SourceId sourceId) {
     final a = _aniManager.get(sourceId);
-    if (a is AniyomiProvider) return a.info.lang.isEmpty ? null : a.info.lang;
+    if (a is AniyomiProvider) return a.info.lang.nullIfEmpty;
     final m = _mihonManager.get(sourceId);
-    if (m != null) return m.info.lang.isEmpty ? null : m.info.lang;
+    if (m != null) return m.info.lang.nullIfEmpty;
     final mg = _mangayomiManager?.get(sourceId);
     if (mg != null) {
-      return mg.source.language.isEmpty ? null : mg.source.language;
+      return mg.source.language.nullIfEmpty;
     }
     return null;
   }

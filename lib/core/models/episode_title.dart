@@ -1,4 +1,5 @@
 import 'episode.dart';
+import 'package:hutatsu/core/null_if_empty.dart';
 
 /// Strip a leading `S1 E3 -` prefix so multi-season source titles show a
 /// clean name. No-op when the title has no such prefix.
@@ -38,7 +39,7 @@ String? episodeDisplayTitle(Episode ep, {String? sourceTitle, int? number}) {
   if (meta.isEmpty) return null;
   meta = cleanTitle(meta);
   if (n != null) meta = stripGenericEpisodePrefix(meta, n);
-  return meta.isEmpty ? null : meta;
+  return meta.nullIfEmpty;
 }
 
 /// Player / Discord details line: `Episode 47 · The Title`, or `Episode 47`

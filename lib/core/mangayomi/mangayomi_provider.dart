@@ -14,6 +14,7 @@ import '../provider/base_provider.dart';
 import '../provider/reading_provider.dart';
 import '../torrent/torrent_util.dart';
 import 'mangayomi_manager.dart';
+import 'package:hutatsu/core/null_if_empty.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
 const MethodChannel _mangayomiCloudflareChannel = MethodChannel(
@@ -389,8 +390,8 @@ abstract final class MangayomiMapping {
     final url = video.url;
     return VideoSource(
       url: WebUrl(url),
-      quality: video.quality.isEmpty ? null : video.quality,
-      label: video.quality.isEmpty ? null : video.quality,
+      quality: video.quality.nullIfEmpty,
+      label: video.quality.nullIfEmpty,
       container: _container(WebUrl(url)),
       headers: headers ?? video.headers,
       subtitles: [

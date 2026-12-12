@@ -14,6 +14,7 @@ import '../mihon/mihon_repo.dart';
 import '../provider/cloudstream_provider.dart';
 import '../provider/provider_registry.dart';
 import '../provider/provider_repo_registry.dart';
+import 'package:hutatsu/core/null_if_empty.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Codec that backs up and restores provider repos, installed providers, and
@@ -213,7 +214,7 @@ class SourcesBackup {
       if (internalName.isEmpty) continue;
       if (_cs.isPluginInstalled(
         internalName,
-        repoUrl: RepoUrl.fromNullable(repoUrl.isEmpty ? null : repoUrl),
+        repoUrl: RepoUrl.fromNullable(repoUrl.nullIfEmpty),
       )) {
         continue; // already installed — skip
       }

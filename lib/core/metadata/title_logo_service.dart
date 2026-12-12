@@ -9,6 +9,7 @@ import '../models/provider_info.dart';
 import '../stremio/stremio_ref.dart';
 import '../zmode/zmode_ids.dart';
 import 'tmdb.dart';
+import 'package:hutatsu/core/null_if_empty.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Best-effort TMDB "title logo" (the stylized title-art PNG) and backdrop
@@ -208,7 +209,7 @@ class TitleLogoService {
     final cached = _mem[key] ?? _box.get(key);
     if (cached != null) {
       _mem[key] = cached;
-      return cached.isEmpty ? null : cached;
+      return cached.nullIfEmpty;
     }
     try {
       final url = (await _images(item, key)).logo;
@@ -232,7 +233,7 @@ class TitleLogoService {
     final cached = _bannerMem[key] ?? _bannerBox.get(key);
     if (cached != null) {
       _bannerMem[key] = cached;
-      return cached.isEmpty ? null : cached;
+      return cached.nullIfEmpty;
     }
     try {
       final url = (await _images(item, key)).banner;

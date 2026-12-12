@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 
 import '../models/person.dart';
+import 'package:hutatsu/core/null_if_empty.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Loads person pages — anime characters + voice actors/staff from AniList,
@@ -325,6 +326,6 @@ class PeopleService {
         .replaceAll('__', '')
         .replaceAll(RegExp(r'\n{3,}'), '\n\n')
         .trim();
-    return out.isEmpty ? null : out;
+    return out.nullIfEmpty;
   }
 }

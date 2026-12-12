@@ -1,3 +1,5 @@
+import 'package:hutatsu/core/null_if_empty.dart';
+
 /// Turns a provider's synopsis into something a person can read.
 ///
 /// AniList is the reason this exists. Its `description(asHtml:false)` still
@@ -54,5 +56,5 @@ String? cleanSynopsis(String? raw) {
       .replaceAll(RegExp(r'\n{3,}'), '\n\n')
       .trim();
 
-  return text.isEmpty ? null : text;
+  return text.nullIfEmpty;
 }

@@ -5,6 +5,7 @@ import '../playback/subtitle_language.dart';
 import '../torrent/torrent_util.dart';
 import 'stremio_link_session.dart';
 import 'stremio_ref.dart';
+import 'package:hutatsu/core/null_if_empty.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Converts a playable Stremio link for the existing player.
@@ -43,7 +44,7 @@ VideoSource? stremioVideoSource(
       quality: quality,
       label: choice.label,
       container: stremioStreamContainer(WebUrl(url)),
-      headers: stream.headers.isEmpty ? null : stream.headers,
+      headers: stream.headers.nullIfEmpty,
       bingeGroup: stream.bingeGroup,
       subtitles: subtitles,
     );

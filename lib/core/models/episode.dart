@@ -1,5 +1,6 @@
 import 'package:equatable/equatable.dart';
 import 'package:json_annotation/json_annotation.dart';
+import 'package:hutatsu/core/null_if_empty.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
 part 'episode.g.dart';
@@ -20,7 +21,7 @@ String? scanlatorLabel(String? raw) {
   // Zero-width space/non-joiner/joiner, BOM, and the LTR/RTL marks — all
   // invisible, all things sources leave lying around in a "blank" field.
   final cleaned = raw.replaceAll(RegExp(r'[\u200B-\u200F\uFEFF]'), '').trim();
-  return cleaned.isEmpty ? null : cleaned;
+  return cleaned.nullIfEmpty;
 }
 
 /// One episode within a series. The video-native analogue of Sozo Read's

@@ -11,6 +11,7 @@ import '../provider/reading_provider.dart';
 import 'lnreader_extension_service.dart';
 import 'lnreader_manager.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
+import 'package:hutatsu/core/null_if_empty.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// A single LNReader plugin wrapped as a [BaseProvider] + [ReadingProvider].
@@ -59,7 +60,7 @@ class LnReaderProvider implements BaseProvider, ReadingProvider {
     lang: meta.lang.isEmpty ? 'en' : meta.lang,
     baseUrl: BaseUrl(meta.site),
     type: ProviderType.novel,
-    version: meta.version.isEmpty ? null : meta.version,
+    version: meta.version.nullIfEmpty,
   );
 
   /// A single "Popular" row, or null when the plugin returned nothing —

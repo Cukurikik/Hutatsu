@@ -17,6 +17,7 @@ import 'aniyomi_filters.dart';
 import 'aniyomi_source_info.dart';
 import 'aniyomi_mapping.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
+import 'package:hutatsu/core/null_if_empty.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Shared channel — matches the name registered in [AniyomiBridge.attach].
@@ -77,7 +78,7 @@ class AniyomiProvider implements BaseProvider {
     if (!hasReferer && info.baseUrl.isNotEmpty) {
       h['Referer'] = info.baseUrl;
     }
-    return h.isEmpty ? null : h;
+    return h.nullIfEmpty;
   }
 
   // ── BaseProvider ────────────────────────────────────────────────────────────
@@ -115,7 +116,7 @@ class AniyomiProvider implements BaseProvider {
           more: BrowseMore(sourceId: sourceId, kind: 'ani_latest'),
         ),
     ];
-    return sections.isEmpty ? null : sections;
+    return sections.nullIfEmpty;
   }
 
   /// Returns the source's popular / trending anime page.

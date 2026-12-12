@@ -29,6 +29,7 @@ import '../zmode/zmode_module.dart';
 import '../zmode/zmode_prefs.dart';
 import 'states.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
+import 'package:hutatsu/core/null_if_empty.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Installed-and-enabled sources bucketed by category, each as an `(id, label)`
@@ -60,7 +61,7 @@ String? _repoLabelFromUrl(RepoUrl? repoUrl) {
       if (segs.length >= 2) return segs[1]; // owner / REPO
       if (segs.isNotEmpty) return segs.first;
     }
-    return u.host.isEmpty ? null : u.host;
+    return u.host.nullIfEmpty;
   } catch (_) {
     return null;
   }
@@ -138,7 +139,7 @@ SourceBuckets categorizedSources() {
       id: EntityId(id),
       label: base,
       repo: repo,
-      icon: logo.isEmpty ? null : logo,
+      icon: logo.nullIfEmpty,
     );
   }
 

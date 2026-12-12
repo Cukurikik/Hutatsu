@@ -12,6 +12,7 @@ import '../provider/provider_registry.dart';
 import '../zmode/zmode_ids.dart';
 import 'source_repository.dart';
 import '../../features/sources/source_settings_screen.dart';
+import 'package:hutatsu/core/null_if_empty.dart';
 import 'package:hutatsu/core/routing/app_routes.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
@@ -170,7 +171,7 @@ String? webViewUrlFor(SourceId sourceId) {
   // dependency that may not exist yet.
   if (!sl.isRegistered<SourceRepository>()) return null;
   final url = sl<SourceRepository>().baseUrlFor(sourceId).trim();
-  return url.isEmpty ? null : url;
+  return url.nullIfEmpty;
 }
 
 /// Opens the source's site in the in-app browser so the user can sign in.

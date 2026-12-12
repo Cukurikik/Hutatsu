@@ -3,6 +3,7 @@ import '../models/media_detail.dart';
 import '../models/media_item.dart';
 import '../models/provider_info.dart';
 import '../models/video_source.dart';
+import 'package:hutatsu/core/null_if_empty.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
 // ── SAnime status constants (from SAnime.kt companion object) ─────────────────
@@ -223,7 +224,7 @@ final RegExp _kDoubledSeparators = RegExp(r'[\s]*([\-–—·•|])[\s]*\1*[\s]*
   rest = rest.replaceAllMapped(_kDoubledSeparators, (m) => ' ${m[1]} ');
   rest = rest.replaceAll(_kOrphanSeparators, '').trim();
   rest = rest.replaceAll(RegExp(r'\s{2,}'), ' ');
-  return (kind: kind, quality: rest.isEmpty ? null : rest);
+  return (kind: kind, quality: rest.nullIfEmpty);
 }
 
 /// What an entry that names no cut should be taken as.

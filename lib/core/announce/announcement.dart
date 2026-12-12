@@ -2,6 +2,7 @@ import 'package:hive/hive.dart';
 import 'package:hutatsu/core/hive/hive_key.dart';
 import 'package:hutatsu/core/mode/content_mode.dart';
 import 'package:hutatsu/core/hive/safe_box.dart';
+import 'package:hutatsu/core/null_if_empty.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// A developer announcement fetched from the app's public announcements.json.
@@ -88,7 +89,7 @@ class Announcement {
       actionLabel: label,
       actionUrl: url,
       date: (m['date'] as String?)?.trim(),
-      imageUrl: ImageUrl.fromNullable(img.isEmpty ? null : img),
+      imageUrl: ImageUrl.fromNullable(img.nullIfEmpty),
     );
   }
 

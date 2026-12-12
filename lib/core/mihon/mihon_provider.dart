@@ -18,6 +18,7 @@ import 'mihon_filters.dart';
 import 'mihon_mapping.dart';
 import 'mihon_source_info.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
+import 'package:hutatsu/core/null_if_empty.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Shared channel — matches the name registered in [MihonBridge.attach].
@@ -99,7 +100,7 @@ class MihonProvider implements BaseProvider, ReadingProvider {
     if (!hasReferer && info.baseUrl.isNotEmpty) {
       h['Referer'] = info.baseUrl;
     }
-    return h.isEmpty ? null : h;
+    return h.nullIfEmpty;
   }
 
   // ── BaseProvider ────────────────────────────────────────────────────────────

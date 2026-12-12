@@ -4,6 +4,7 @@ import 'package:hutatsu/core/network/network_client.dart';
 import '../environment.dart';
 import '../supabase/supabase_service.dart';
 import 'profile_avatar_reference.dart';
+import 'package:hutatsu/core/null_if_empty.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
 class KlipyGif {
@@ -82,7 +83,7 @@ class KlipyGifService {
   String? get _token {
     try {
       final token = _accessToken()?.trim();
-      return token == null || token.isEmpty ? null : token;
+      return token?.nullIfEmpty;
     } catch (_) {
       return null;
     }

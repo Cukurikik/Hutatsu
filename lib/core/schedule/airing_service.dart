@@ -4,6 +4,7 @@ import '../anilist/anilist_graphql.dart';
 import '../models/media_item.dart' show normalizeTitle;
 import '../error/network_failure.dart';
 import 'schedule_models.dart';
+import 'package:hutatsu/core/null_if_empty.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
 const ApiUrl _kAniListEndpoint = AniListGraphql.endpoint;
@@ -70,7 +71,7 @@ String? _cleanDescription(String? raw) {
       .replaceAll(RegExp(r'<[^>]+>'), '')
       .replaceAll(RegExp(r'\s+'), ' ')
       .trim();
-  return text.isEmpty ? null : text;
+  return text.nullIfEmpty;
 }
 
 /// Groups entries by their local calendar day, each day's list time-sorted.

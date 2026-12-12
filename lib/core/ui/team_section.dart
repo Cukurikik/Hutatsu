@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
 import '../theme/app_text.dart';
+import 'package:hutatsu/core/null_if_empty.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// A person on the Contributors page — a curated core member with a role, or a
@@ -94,7 +95,7 @@ List<TeamMember> parseCommunity(List<dynamic> json) {
         role: 'Contributor',
         github: login,
         link: WebUrl((e['html_url'] ?? 'https://github.com/$login').toString()),
-        avatarUrl: ImageUrl.fromNullable(avatar.isEmpty ? null : avatar),
+        avatarUrl: ImageUrl.fromNullable(avatar.nullIfEmpty),
       ),
     );
   }
