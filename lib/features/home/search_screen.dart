@@ -17,6 +17,7 @@ import '../../core/zmode/metadata_filters.dart';
 import '../../core/app_mode.dart';
 import '../../core/async/latest_only.dart';
 import '../../core/di/injector.dart';
+import '../../core/lifecycle/disposable_scope.dart';
 import '../../core/mode/content_mode.dart';
 import '../../core/mode/content_mode_cubit.dart';
 import '../../core/models/media_detail.dart';
@@ -406,6 +407,12 @@ class _SearchViewState extends State<_SearchView>
 
   /// Owns the ecosystem [TabBar]'s controller — see [_ecoTabControllerFor].
   TabController? _ecoTabController;
+
+  /// Borrowed/owned listeners and owned controllers, released in the
+  /// exact sequence the hand-written dispose used (FIFO), so cleanups
+  /// are registered in dispose order. [_ecoTabController] is recreated
+  /// when the tab set changes, so its cleanup reads the field.
+  final _scope = DisposableScope(order: DisposableOrder.fifo);
   List<SearchEcosystem> _ecoTabs = const [];
 
   /// [_repo.loadedSources] narrowed to the active content mode, or
@@ -435,8 +442,14 @@ class _SearchViewState extends State<_SearchView>
   void initState() {
     super.initState();
     _controller = TextEditingController(text: widget.initialQuery ?? '');
-    _focusNode.addListener(_onFocusChanged);
-    widget.focusSignal?.addListener(_onFocusSignal);
+    final focusSignal = widget.focusSignal;
+    if (focusSignal != null) {
+      _scope.addListener(focusSignal, _onFocusSignal);
+    }
+    _scope.addListener(_focusNode, _onFocusChanged);
+    _scope.addDisposable(_controller.dispose);
+    _scope.addDisposable(_focusNode.dispose);
+    _scope.addDisposable(() => _ecoTabController?.dispose());
     // Arrived from a genre or tag chip: run that filtered browse straight
     // away, not a frame later. context.read is safe here, it subscribes to
     // nothing.
@@ -464,11 +477,7 @@ class _SearchViewState extends State<_SearchView>
   @override
   void dispose() {
     _voiceRequest++;
-    widget.focusSignal?.removeListener(_onFocusSignal);
-    _focusNode.removeListener(_onFocusChanged);
-    _controller.dispose();
-    _focusNode.dispose();
-    _ecoTabController?.dispose();
+    _scope.dispose();
     super.dispose();
   }
 

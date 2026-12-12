@@ -13,6 +13,7 @@ import '../search/browse_sources_screen.dart';
 import '../home/home_catalogue_prefs.dart';
 import '../../core/app_mode.dart';
 import '../../core/di/injector.dart';
+import '../../core/lifecycle/disposable_scope.dart';
 import '../../core/playback/my_list.dart';
 import '../../core/playback/category_store.dart';
 import '../../core/playback/series_groups.dart';
@@ -193,6 +194,10 @@ class _RootShellState extends State<RootShell>
   late final AnimationController _switchCtrl;
   late final Animation<double> _switch;
 
+  /// Borrowed listeners plus the owned controllers, released in the
+  /// exact sequence the hand-written dispose used (FIFO).
+  final _scope = DisposableScope(order: DisposableOrder.fifo);
+
   @override
   void initState() {
     super.initState();
@@ -202,14 +207,15 @@ class _RootShellState extends State<RootShell>
       value: 1,
     );
     _switch = CurvedAnimation(parent: _switchCtrl, curve: Curves.easeOutCubic);
-    _navPrefs.addListener(_onTabsChanged);
-    ZModePrefs.revision.addListener(_onZMode);
+    _scope.addListener(_navPrefs, _onTabsChanged);
+    _scope.addListener(ZModePrefs.revision, _onZMode);
     if (sl.isRegistered<ViewerProfileStore>()) {
-      sl<ViewerProfileStore>().active.addListener(_onProfileChanged);
-      sl<ViewerProfileStore>().contextRevision.addListener(
-        _onProfileContextChanged,
-      );
+      final store = sl<ViewerProfileStore>();
+      _scope.addListener(store.active, _onProfileChanged);
+      _scope.addListener(store.contextRevision, _onProfileContextChanged);
     }
+    _scope.addDisposable(() => _switchCtrl.dispose());
+    _scope.addDisposable(() => _selectedTab.dispose());
   }
 
   void _onProfileChanged() {
@@ -294,16 +300,7 @@ class _RootShellState extends State<RootShell>
 
   @override
   void dispose() {
-    _navPrefs.removeListener(_onTabsChanged);
-    ZModePrefs.revision.removeListener(_onZMode);
-    if (sl.isRegistered<ViewerProfileStore>()) {
-      sl<ViewerProfileStore>().active.removeListener(_onProfileChanged);
-      sl<ViewerProfileStore>().contextRevision.removeListener(
-        _onProfileContextChanged,
-      );
-    }
-    _switchCtrl.dispose();
-    _selectedTab.dispose();
+    _scope.dispose();
     super.dispose();
   }
 

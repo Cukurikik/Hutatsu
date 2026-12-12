@@ -19,6 +19,7 @@ import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/async/latest_only.dart';
+import '../../core/lifecycle/disposable_scope.dart';
 import '../../core/async/serial_queue.dart';
 import '../../core/zmode/season_chain.dart';
 import '../../core/zmode/metadata_provider_prefs.dart';
@@ -692,6 +693,14 @@ class _DetailViewState extends State<_DetailView>
   /// Poster-tinted background colour for the adaptive wash (null → normal
   /// theme background). Extraction runs once per hero-art URL.
   final ValueNotifier<Color?> _tint = ValueNotifier(null);
+
+  /// Every teardown step of this state, released in the exact
+  /// sequence the hand-written dispose used (FIFO). Cleanups are
+  /// registered in dispose order at the top of [initState]; steps
+  /// over fields assigned later (timers, warmup pool, route
+  /// animation) read the field when they run, and the two borrowed
+  /// listeners register at their original point in [initState].
+  final _scope = DisposableScope(order: DisposableOrder.fifo);
   ImageUrl? _tintUrl;
 
   /// Official TMDB title logo (null → plain text title). Resolved once per
@@ -717,8 +726,28 @@ class _DetailViewState extends State<_DetailView>
   @override
   void initState() {
     super.initState();
-    _tint.addListener(_onTintChanged);
-    ThemeController.revision.addListener(_onThemeRevision);
+    _scope.addDisposable(
+      () => _routeAnimation?.removeStatusListener(_onRouteStatusChanged),
+    );
+    _scope.addDisposable(() => _playerWarmupTimer?.cancel());
+    _scope.addDisposable(() {
+      final prepared = _playerWarmupPool;
+      if (prepared != null) unawaited(prepared.clear());
+    });
+    // Leaving before the stay-delay elapsed: no viewer is here to warm a menu
+    // for, so the pending resolve never starts.
+    _scope.addDisposable(() => _prefetchTimer?.cancel());
+    // Back to generic "Browsing" when leaving the detail.
+    _scope.addDisposable(() {
+      if (sl.isRegistered<DiscordRpc>()) sl<DiscordRpc>().setBrowsing();
+    });
+    _scope.addDisposable(() => _pullBack.dispose());
+    _scope.addDisposable(_pull.dispose);
+    _scope.addDisposable(() => _scrollController.dispose());
+    _scope.addListener(_tint, _onTintChanged);
+    _scope.addListener(ThemeController.revision, _onThemeRevision);
+    _scope.addDisposable(_tint.dispose);
+    _scope.addDisposable(() => _tabController.dispose());
     // The TV page looks up its own logo and a screen-sized backdrop. Running
     // these too made a TV decode the 4K TMDB original it never shows: about
     // two seconds of stalled frames and 33 MB of memory per title.
@@ -865,22 +894,7 @@ class _DetailViewState extends State<_DetailView>
 
   @override
   void dispose() {
-    _routeAnimation?.removeStatusListener(_onRouteStatusChanged);
-    _playerWarmupTimer?.cancel();
-    final prepared = _playerWarmupPool;
-    if (prepared != null) unawaited(prepared.clear());
-    // Leaving before the stay-delay elapsed: no viewer is here to warm a menu
-    // for, so the pending resolve never starts.
-    _prefetchTimer?.cancel();
-    // Back to generic "Browsing" when leaving the detail.
-    if (sl.isRegistered<DiscordRpc>()) sl<DiscordRpc>().setBrowsing();
-    _pullBack.dispose();
-    _pull.dispose();
-    _scrollController.dispose();
-    _tint.removeListener(_onTintChanged);
-    ThemeController.revision.removeListener(_onThemeRevision);
-    _tint.dispose();
-    _tabController.dispose();
+    _scope.dispose();
     super.dispose();
   }
 

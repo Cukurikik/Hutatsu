@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart'
     show ValueListenable, listEquals, visibleForTesting;
 import 'package:flutter/material.dart';
 
+import '../lifecycle/disposable_scope.dart';
 import '../models/media_item.dart';
 import 'backdrop_focus.dart';
 import 'banner_image_preloader.dart';
@@ -125,6 +126,13 @@ class _FeaturedCarouselState extends State<FeaturedCarousel> with RouteAware {
   PageRoute<dynamic>? _route;
   bool _routeIsCurrent = true;
 
+  /// Preloader, route-observer registration, timer and page
+  /// controller, released in the exact sequence the hand-written
+  /// dispose used (FIFO). The timer is cancelled and recreated as
+  /// visibility changes, so its cleanup reads the field instead of
+  /// accumulating dead timers in the scope.
+  final _scope = DisposableScope(order: DisposableOrder.fifo);
+
   /// TMDB backdrop per AniList anime item (by id), once resolved — see
   /// [FeaturedBannerEdge]/[tmdbBannerFor]. [FeaturedHero] (the card itself)
   /// resolves its own; this copy is only for [_syncActiveTint] and the
@@ -148,6 +156,10 @@ class _FeaturedCarouselState extends State<FeaturedCarousel> with RouteAware {
     _pages = widget.items.take(6).toList();
     _index = _count > 1 ? _startIndex : 0;
     _pc = PageController(initialPage: _index);
+    _scope.addDisposable(_imagePreloader.dispose);
+    _scope.addDisposable(() => appRouteObserver.unsubscribe(this));
+    _scope.addDisposable(() => _timer?.cancel());
+    _scope.addDisposable(() => _pc.dispose());
     _startTimer();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _syncActiveTint();
@@ -273,10 +285,7 @@ class _FeaturedCarouselState extends State<FeaturedCarousel> with RouteAware {
 
   @override
   void dispose() {
-    _imagePreloader.dispose();
-    appRouteObserver.unsubscribe(this);
-    _timer?.cancel();
-    _pc.dispose();
+    _scope.dispose();
     super.dispose();
   }
 

@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
 
+import '../../core/lifecycle/disposable_scope.dart';
 import '../../core/models/home_section.dart';
 import '../../core/models/media_item.dart';
 import '../../core/models/provider_info.dart';
@@ -92,6 +93,10 @@ class _ScheduleScreenTvState extends State<ScheduleScreenTv> {
 
   final ScrollController _rowsController = ScrollController();
 
+  /// Owned notifiers, focus nodes and scroll controller, released in
+  /// the exact sequence the hand-written dispose used (FIFO).
+  final _scope = DisposableScope(order: DisposableOrder.fifo);
+
   /// Everything shown about each card, by its item url. Kept across
   /// rebuilds so the backdrop can still describe a show from the day
   /// before a switch while it fades over.
@@ -107,16 +112,17 @@ class _ScheduleScreenTvState extends State<ScheduleScreenTv> {
     final now = DateTime.now();
     _today = DateTime(now.year, now.month, now.day);
     _selectedDay = _today;
+    _scope.addDisposable(_focused.dispose);
+    _scope.addDisposable(_focusedRow.dispose);
+    for (final node in [..._tabNodes, ..._dayNodes]) {
+      _scope.addDisposable(node.dispose);
+    }
+    _scope.addDisposable(_rowsController.dispose);
   }
 
   @override
   void dispose() {
-    _focused.dispose();
-    _focusedRow.dispose();
-    for (final n in [..._tabNodes, ..._dayNodes]) {
-      n.dispose();
-    }
-    _rowsController.dispose();
+    _scope.dispose();
     super.dispose();
   }
 

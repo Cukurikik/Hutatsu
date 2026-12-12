@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:hutatsu/core/app_mode.dart';
 import 'package:hutatsu/core/di/injector.dart';
+import 'package:hutatsu/core/lifecycle/disposable_scope.dart';
 import 'package:hutatsu/core/locale/locale_controller.dart';
 import 'package:hutatsu/core/network/network_status.dart';
 import 'package:hutatsu/core/theme/app_font_prefs.dart';
@@ -30,26 +31,36 @@ class HutatsuAppListenersController {
 
   bool? _wasOnline;
 
+  /// Owns the seven borrowed-listenable registrations between [attach]
+  /// and [detach]. FIFO: detach removes them in registration order,
+  /// exactly as the hand-written list did. Recreated per [attach] so a
+  /// detach/attach cycle registers afresh.
+  DisposableScope? _scope;
+
   void attach() {
-    ThemeController.revision.addListener(_onThemeChanged);
+    // A second attach without detach used to double-register every
+    // listener; releasing the previous set first keeps attach
+    // idempotent instead of leaking the first registration set.
+    detach();
+    final scope = DisposableScope(order: DisposableOrder.fifo);
+    _scope = scope;
+    scope.addListener(ThemeController.revision, _onThemeChanged);
     // The UI font is baked into every AppText getter and into ThemeData, so a
     // change has to rebuild MaterialApp — same as an accent change.
-    AppFontPrefs.revision.addListener(_onThemeChanged);
-    LocaleController.revision.addListener(_onLocaleChanged);
-    ZModePrefs.revision.addListener(_onStreamKindChanged);
-    MetadataProviderPrefs.revision.addListener(_onMetadataProviderChanged);
-    HomeRowsPrefs.revision.addListener(_onHomeRowsChanged);
-    NetworkStatus.online.addListener(_onNetworkChanged);
+    scope.addListener(AppFontPrefs.revision, _onThemeChanged);
+    scope.addListener(LocaleController.revision, _onLocaleChanged);
+    scope.addListener(ZModePrefs.revision, _onStreamKindChanged);
+    scope.addListener(
+      MetadataProviderPrefs.revision,
+      _onMetadataProviderChanged,
+    );
+    scope.addListener(HomeRowsPrefs.revision, _onHomeRowsChanged);
+    scope.addListener(NetworkStatus.online, _onNetworkChanged);
   }
 
   void detach() {
-    ThemeController.revision.removeListener(_onThemeChanged);
-    AppFontPrefs.revision.removeListener(_onThemeChanged);
-    LocaleController.revision.removeListener(_onLocaleChanged);
-    ZModePrefs.revision.removeListener(_onStreamKindChanged);
-    MetadataProviderPrefs.revision.removeListener(_onMetadataProviderChanged);
-    HomeRowsPrefs.revision.removeListener(_onHomeRowsChanged);
-    NetworkStatus.online.removeListener(_onNetworkChanged);
+    _scope?.dispose();
+    _scope = null;
   }
 
   void _onThemeChanged() {

@@ -16,6 +16,7 @@ import 'package:hive_flutter/hive_flutter.dart';
 import '../../core/app_mode.dart';
 import '../../core/cache/app_image_cache.dart';
 import '../../core/di/injector.dart';
+import '../../core/lifecycle/disposable_scope.dart';
 import '../../core/platform/apple_tv.dart';
 import '../../core/ui/native_cover_provider.dart';
 import '../../core/metadata/title_logo_service.dart';
@@ -161,6 +162,11 @@ class _HomeScreenTvState extends State<HomeScreenTv> {
   /// tvOS: defer the Hive listenable until after the shell's first frame lands.
   bool _historyLive = !isAppleTv;
 
+  /// Borrowed listeners, the screensaver and the lazily created
+  /// per-pane notifiers, released in the exact sequence the
+  /// hand-written dispose used (FIFO).
+  final _scope = DisposableScope(order: DisposableOrder.fifo);
+
   @override
   void initState() {
     super.initState();
@@ -171,9 +177,18 @@ class _HomeScreenTvState extends State<HomeScreenTv> {
     _sourceCatalogueSourceId = SourceId.fromNullable(HomeCataloguePrefs.sourceIdFor(
       sl<ContentModeCubit>().state,
     ));
-    _sourceCatalogueSelection = HomeCataloguePrefs.sourceSelection
-      ..addListener(_onSourceCatalogueSelectionChanged);
-    HomeCataloguePrefs.revision.addListener(_onCatalogueRevision);
+    _sourceCatalogueSelection = HomeCataloguePrefs.sourceSelection;
+    _scope.addListener(
+      _sourceCatalogueSelection,
+      _onSourceCatalogueSelectionChanged,
+    );
+    _scope.addListener(HomeCataloguePrefs.revision, _onCatalogueRevision);
+    _scope.addDisposable(() => _screensaver.detach());
+    _scope.addDisposable(() {
+      for (final notifier in _focused.values) {
+        notifier.dispose();
+      }
+    });
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       if (isAppleTv) setState(() => _historyLive = true);
@@ -190,14 +205,7 @@ class _HomeScreenTvState extends State<HomeScreenTv> {
 
   @override
   void dispose() {
-    _sourceCatalogueSelection.removeListener(
-      _onSourceCatalogueSelectionChanged,
-    );
-    HomeCataloguePrefs.revision.removeListener(_onCatalogueRevision);
-    _screensaver.detach();
-    for (final n in _focused.values) {
-      n.dispose();
-    }
+    _scope.dispose();
     super.dispose();
   }
 

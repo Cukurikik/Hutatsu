@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 
 import '../../core/app_mode.dart';
 import '../../core/di/injector.dart';
+import '../../core/lifecycle/disposable_scope.dart';
 import '../../core/playback/my_list.dart';
 import '../../core/schedule/airing_service.dart';
 import '../../core/schedule/coming_soon_service.dart';
@@ -162,7 +163,10 @@ class ScheduleBody extends StatefulWidget {
 class _ScheduleBodyState extends State<ScheduleBody>
     with SingleTickerProviderStateMixin {
   late final TabController _tabs;
-  Timer? _tick; // refreshes the live countdowns
+
+  /// Tab controller and countdown timer, released in the exact
+  /// sequence the hand-written dispose used (FIFO).
+  final _scope = DisposableScope(order: DisposableOrder.fifo);
 
   int get _tab => _tabs.index;
 
@@ -182,17 +186,20 @@ class _ScheduleBodyState extends State<ScheduleBody>
             setState(() {}); // header (filter / busy state) follows the tab
           }
         });
+    _scope.addDisposable(() => _tabs.dispose());
     // Re-render every 30s so countdowns/“LIVE” stay current. Cancelled in
     // dispose, so no timer leaks in tests.
-    _tick = Timer.periodic(const Duration(seconds: 30), (_) {
-      if (mounted) setState(() {});
-    });
+    // Owned by the scope from here; no field needs to hold it.
+    _scope.addTimer(
+      Timer.periodic(const Duration(seconds: 30), (_) {
+        if (mounted) setState(() {});
+      }),
+    );
   }
 
   @override
   void dispose() {
-    _tabs.dispose();
-    _tick?.cancel();
+    _scope.dispose();
     super.dispose();
   }
 

@@ -7,6 +7,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../core/app_mode.dart';
 import '../../core/di/injector.dart';
+import '../../core/lifecycle/disposable_scope.dart';
 import '../../core/playback/my_list.dart';
 import '../../core/tv/low_end_device.dart';
 import '../../core/playback/category_store.dart';
@@ -142,20 +143,34 @@ class _RootShellTvState extends State<RootShellTv> with WidgetsBindingObserver {
     (_) => FocusNode(),
   );
 
+  /// Observer, borrowed profile listeners and owned controllers/nodes,
+  /// released in the exact sequence the hand-written dispose used (FIFO).
+  final _scope = DisposableScope(order: DisposableOrder.fifo);
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _scope.addDisposable(
+      () => WidgetsBinding.instance.removeObserver(this),
+    );
     // Low-end TV boxes have under 2 GB of RAM: the shared 80 MB image cache
     // was close to a tenth of it and Android killed the app while in use.
     if (LowEndDevice.isLowEnd) {
       PaintingBinding.instance.imageCache.maximumSizeBytes = 40 << 20;
     }
     if (sl.isRegistered<ViewerProfileStore>()) {
-      sl<ViewerProfileStore>().active.addListener(_onProfileChanged);
-      sl<ViewerProfileStore>().contextRevision.addListener(
-        _onProfileContextChanged,
-      );
+      final store = sl<ViewerProfileStore>();
+      _scope.addListener(store.active, _onProfileChanged);
+      _scope.addListener(store.contextRevision, _onProfileContextChanged);
+    }
+    _scope.addDisposable(_searchFocusSignal.dispose);
+    _scope.addDisposable(_pageSnapshot.dispose);
+    _scope.addDisposable(_menuOpen.dispose);
+    _scope.addDisposable(_railScope.dispose);
+    _scope.addDisposable(_contentScope.dispose);
+    for (final node in _navNodes) {
+      _scope.addDisposable(node.dispose);
     }
     _recoverFocusIfNeeded();
   }
@@ -394,21 +409,7 @@ class _RootShellTvState extends State<RootShellTv> with WidgetsBindingObserver {
 
   @override
   void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
-    if (sl.isRegistered<ViewerProfileStore>()) {
-      sl<ViewerProfileStore>().active.removeListener(_onProfileChanged);
-      sl<ViewerProfileStore>().contextRevision.removeListener(
-        _onProfileContextChanged,
-      );
-    }
-    _searchFocusSignal.dispose();
-    _pageSnapshot.dispose();
-    _menuOpen.dispose();
-    _railScope.dispose();
-    _contentScope.dispose();
-    for (final n in _navNodes) {
-      n.dispose();
-    }
+    _scope.dispose();
     super.dispose();
   }
 

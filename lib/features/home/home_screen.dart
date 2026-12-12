@@ -10,6 +10,7 @@ import 'package:hive_flutter/hive_flutter.dart';
 
 import '../../core/app_mode.dart';
 import '../../core/di/injector.dart';
+import '../../core/lifecycle/disposable_scope.dart';
 import '../../core/stremio/stremio_poster_shape.dart';
 import '../../core/metadata/streaming_service.dart';
 import '../../core/zmode/tmdb_catalogue.dart';
@@ -177,6 +178,13 @@ class _HomeViewState extends State<_HomeView> {
   /// (null → normal theme background). Fed by [FeaturedHero.onArtColor].
   final ValueNotifier<Color?> _heroTint = ValueNotifier(null);
 
+  /// Subscriptions, borrowed listeners and [_heroTint], released in the
+  /// exact sequence the hand-written dispose used (FIFO). Cleanups are
+  /// registered in dispose order; the mode subscription is created
+  /// after the catalogue listeners, so its cleanup is a field-reading
+  /// closure registered ahead of them.
+  final _scope = DisposableScope(order: DisposableOrder.fifo);
+
   // Auto update-check runs at most once per app process (not on every rebuild
   // or tab revisit). Static so it survives this widget being recreated.
   static bool _updateChecked = false;
@@ -199,9 +207,13 @@ class _HomeViewState extends State<_HomeView> {
   void initState() {
     super.initState();
     _listenForWidgetResume();
+    _scope.addDisposable(() => _sourceCatalogueModeSubscription?.cancel());
     _sourceCatalogueSelection = HomeCataloguePrefs.sourceSelection;
-    _sourceCatalogueSelection.addListener(_onSourceCatalogueSelectionChanged);
-    HomeCataloguePrefs.revision.addListener(_onCatalogueRevision);
+    _scope.addListener(
+      _sourceCatalogueSelection,
+      _onSourceCatalogueSelectionChanged,
+    );
+    _scope.addListener(HomeCataloguePrefs.revision, _onCatalogueRevision);
     _sourceCatalogueSourceId = SourceId.fromNullable(HomeCataloguePrefs.sourceIdFor(
       sl<ContentModeCubit>().state,
     ));
@@ -219,7 +231,8 @@ class _HomeViewState extends State<_HomeView> {
         });
       }
     });
-    ThemeController.revision.addListener(_onThemeRevision);
+    _scope.addListener(ThemeController.revision, _onThemeRevision);
+    _scope.addDisposable(_heroTint.dispose);
     // The splash usually pre-warms the rows; only fetch here if it didn't
     // (e.g. first run right after onboarding, or a source with no warm yet).
     // tvOS: provider JS loads AFTER the splash (runDeferredAppleTvBootTasks).
@@ -300,14 +313,7 @@ class _HomeViewState extends State<_HomeView> {
 
   @override
   void dispose() {
-    _widgetLinkSub?.cancel();
-    _sourceCatalogueModeSubscription?.cancel();
-    _sourceCatalogueSelection.removeListener(
-      _onSourceCatalogueSelectionChanged,
-    );
-    HomeCataloguePrefs.revision.removeListener(_onCatalogueRevision);
-    ThemeController.revision.removeListener(_onThemeRevision);
-    _heroTint.dispose();
+    _scope.dispose();
     super.dispose();
   }
 
@@ -785,12 +791,14 @@ class _HomeViewState extends State<_HomeView> {
   static bool _widgetInitialHandled = false;
   static WebUrl? _lastWidgetLink;
   static DateTime _lastWidgetAt = DateTime.fromMillisecondsSinceEpoch(0);
-  StreamSubscription<Uri>? _widgetLinkSub;
 
   void _listenForWidgetResume() {
     if (!Platform.isAndroid) return;
     final links = AppLinks();
-    _widgetLinkSub = links.uriLinkStream.listen(_onWidgetLink, onError: (_) {});
+    // Owned by the scope from here; no field needs to hold it.
+    _scope.addSubscription(
+      links.uriLinkStream.listen(_onWidgetLink, onError: (_) {}),
+    );
     // The launch link is remembered by the plugin and would be handed to every
     // Home that gets rebuilt later (profile or mode switch), resuming again.
     if (_widgetInitialHandled) return;

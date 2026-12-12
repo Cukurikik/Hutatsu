@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../lifecycle/disposable_scope.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_text.dart';
 import 'tv_keyboard_bridge.dart';
@@ -85,6 +86,14 @@ class _TvTextFieldState extends State<TvTextField> implements TvKeyboardTarget {
 
   /// Owned fallback so the phone keyboard can type without a caller controller.
   TextEditingController? _ownController;
+
+  /// Owned controller, focus listeners and focus nodes, released in
+  /// the exact sequence the hand-written dispose used (FIFO) after the
+  /// bridge unregister and the text-listener removal in [dispose]. The
+  /// text listener itself stays manual: [didUpdateWidget] moves it
+  /// between caller controllers, so no single registration owns it.
+  /// [_ownController] is created lazily, so its cleanup reads the field.
+  final _scope = DisposableScope(order: DisposableOrder.fifo);
   TextEditingController get _controller =>
       widget.controller ?? (_ownController ??= TextEditingController());
 
@@ -191,8 +200,18 @@ class _TvTextFieldState extends State<TvTextField> implements TvKeyboardTarget {
       skipTraversal: true,
       onKeyEvent: _onEditKey,
     );
-    _navFocus.addListener(_onAnyFocus);
-    _editFocus.addListener(_onAnyFocus);
+    _scope.addDisposable(() => _ownController?.dispose());
+    _scope.addListener(_navFocus, _onAnyFocus);
+    _scope.addListener(_editFocus, _onAnyFocus);
+    _scope.addDisposable(() {
+      if (_ownsNav) {
+        _navFocus.dispose();
+      } else {
+        // Borrowed node: only the key handler we installed is ours.
+        _navFocus.onKeyEvent = null;
+      }
+    });
+    _scope.addDisposable(_editFocus.dispose);
     _controller.addListener(_onText);
     TvKeyboardBridge.instance.register(this);
   }
@@ -211,15 +230,7 @@ class _TvTextFieldState extends State<TvTextField> implements TvKeyboardTarget {
   void dispose() {
     TvKeyboardBridge.instance.unregister(this);
     _controller.removeListener(_onText);
-    _ownController?.dispose();
-    _navFocus.removeListener(_onAnyFocus);
-    _editFocus.removeListener(_onAnyFocus);
-    if (_ownsNav) {
-      _navFocus.dispose();
-    } else {
-      _navFocus.onKeyEvent = null;
-    }
-    _editFocus.dispose();
+    _scope.dispose();
     super.dispose();
   }
 
