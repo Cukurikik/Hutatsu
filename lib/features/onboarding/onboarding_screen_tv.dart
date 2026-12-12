@@ -7,7 +7,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/tv/tv_focusable.dart';
 import '../../l10n/l10n.dart';
-import 'package:hutatsu/core/routing/app_routes.dart';
+import 'package:hutatsu/core/routing/app_navigator.dart';
 
 Future<void> _markOnboarded() =>
     Hive.box(ActiveSourceCubit.boxName).put('onboarded', true);
@@ -35,7 +35,7 @@ class _OnboardingScreenTvState extends State<OnboardingScreenTv> {
     widget.onDone();
     Navigator.of(
       context,
-    ).pushNamed<void>(AppRoutes.providersHub);
+    ).pushProvidersHub<void>();
   }
 
   Future<void> _later() async {

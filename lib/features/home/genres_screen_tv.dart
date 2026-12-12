@@ -24,6 +24,7 @@ import 'cubit/home_cubit.dart';
 import 'genres_screen.dart';
 import '../../core/models/media_item.dart';
 import 'see_all_screen.dart';
+import 'package:hutatsu/core/routing/app_navigator.dart';
 import 'package:hutatsu/core/routing/app_routes.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
@@ -135,7 +136,7 @@ class _GenresScreenTvState extends State<GenresScreenTv> {
     }
     if (!mounted) return;
     setState(() => _opening = null);
-    await Navigator.of(context).pushNamed<void>(AppRoutes.seeAll, arguments: SeeAllRouteArgs(title: genre, items: first, onTap: (m) => Navigator.pushNamed<void>(context, AppRoutes.detail, arguments: DetailRouteArgs(item: m, prefer: widget.prefer)), onLoadMore: (page) => repo.searchFiltered(
+    await Navigator.of(context).pushSeeAll<void>(SeeAllRouteArgs(title: genre, items: first, onTap: (m) => Navigator.of(context).pushDetail<void>(DetailRouteArgs(item: m, prefer: widget.prefer)), onLoadMore: (page) => repo.searchFiltered(
             '',
             filters: filters,
             page: page,

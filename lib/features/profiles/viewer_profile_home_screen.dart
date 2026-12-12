@@ -16,6 +16,7 @@ import '../auth/auth_screens.dart' show ProfileAccountSection;
 import '../settings/settings_route.dart';
 import 'viewer_profile_editor_screen.dart';
 import 'viewer_profiles_screen.dart';
+import 'package:hutatsu/core/routing/app_navigator.dart';
 import 'package:hutatsu/core/routing/app_routes.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
@@ -397,7 +398,7 @@ class ViewerProfileHomeScreen extends StatelessWidget {
 
   /// Opens the phone remote (moved here from the dock) as a pushed page with
   /// a back button, so it polls the TV only while it is on screen.
-  void _openRemote(BuildContext context) => Navigator.of(context).pushNamed<void>(AppRoutes.companion, arguments: CompanionRouteArgs(showBack: true));
+  void _openRemote(BuildContext context) => Navigator.of(context).pushCompanion<void>(CompanionRouteArgs(showBack: true));
 
   /// The profile's feature tiles, in grid order. Add a feature by adding an
   /// entry here; the grid lays it out.

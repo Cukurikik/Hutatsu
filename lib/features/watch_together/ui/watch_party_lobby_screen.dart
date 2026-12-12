@@ -8,7 +8,7 @@ import '../model/room_state.dart';
 import '../watch_together_controller.dart';
 import 'host_choosing_screen.dart';
 import '../../../l10n/l10n.dart';
-import 'package:hutatsu/core/routing/app_routes.dart';
+import 'package:hutatsu/core/routing/app_navigator.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
@@ -258,7 +258,7 @@ Future<void> routeAfterJoin(
   if (controller.room == null) return;
 
   final nav = Navigator.of(context, rootNavigator: true);
-  nav.pushNamed<void>(AppRoutes.hostChoosing);
+  nav.pushHostChoosing<void>();
   controller.refollow();
 }
 

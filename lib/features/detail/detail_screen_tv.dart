@@ -1245,7 +1245,7 @@ class _DetailScreenTvState extends State<DetailScreenTv> {
             cast: cast,
             // The person page keeps this show's art behind it, so it
             // carries on from the show page instead of a plain screen.
-            onOpen: (ref) => Navigator.of(context).pushNamed<void>(AppRoutes.person, arguments: PersonRouteArgs(person: ref, sourceId: item.sourceId, tvBackdrop: _TvDetailBackdrop(
+            onOpen: (ref) => Navigator.of(context).pushPerson<void>(PersonRouteArgs(person: ref, sourceId: item.sourceId, tvBackdrop: _TvDetailBackdrop(
                   item: item,
                   banner: detail.banner ?? item.banner,
                   cover: ImageUrl(coverUrl),

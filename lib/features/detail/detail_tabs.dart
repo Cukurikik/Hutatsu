@@ -777,7 +777,7 @@ void _browseBy(BuildContext context, MetaFilters filters) {
     showAppToast(context, context.l10n.filtersNeedProvider(needed));
     return;
   }
-  Navigator.of(context).pushNamed<void>(AppRoutes.search, arguments: SearchRouteArgs(initialFilters: filters));
+  Navigator.of(context).pushSearch<void>(SearchRouteArgs(initialFilters: filters));
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

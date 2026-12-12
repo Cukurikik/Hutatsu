@@ -15,6 +15,7 @@ import '../../core/theme/app_text.dart';
 import '../../core/ui/series_stacked_cover.dart';
 import '../../l10n/l10n.dart';
 import '../player/player_screen.dart';
+import 'package:hutatsu/core/routing/app_navigator.dart';
 import 'package:hutatsu/core/routing/app_routes.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
@@ -72,7 +73,7 @@ class _SeriesScreenState extends State<SeriesScreen>
   }
 
   void _openEpisode(MediaItem item, List<Episode> episodes, int index) {
-    Navigator.pushNamed<void>(context, AppRoutes.player, arguments: PlayerRouteArgs(builder: (_) => PlayerScreen(
+    Navigator.of(context).pushPlayer<void>(PlayerRouteArgs(builder: (_) => PlayerScreen(
           sourceId: item.sourceId,
           resume: sl<ResumeStore>(),
           resolveSources: (u) => sl<CatalogueRepository>().sources(
@@ -344,7 +345,7 @@ class _SeriesScreenState extends State<SeriesScreen>
             fallbackTitle: key,
             onTap: item == null
                 ? null
-                : () => Navigator.of(context).pushNamed<void>(AppRoutes.detailPlain, arguments: DetailRouteArgs(item: item)),
+                : () => Navigator.of(context).pushDetailPlain<void>(DetailRouteArgs(item: item)),
             onRemove: () async {
               await _store.removeMember(GroupId(group.id), key);
               if (mounted) setState(() {});

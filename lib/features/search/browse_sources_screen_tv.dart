@@ -11,6 +11,7 @@ import '../../core/ui/source_switcher.dart';
 import '../../l10n/l10n.dart';
 import '../sources/sources_search_field.dart';
 import 'browse_sources_list.dart';
+import 'package:hutatsu/core/routing/app_navigator.dart';
 import 'package:hutatsu/core/routing/app_routes.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
@@ -44,7 +45,7 @@ class _BrowseSourcesScreenTvState extends State<BrowseSourcesScreenTv> {
   }
 
   void _openSearch() {
-    Navigator.of(context).pushNamed<void>(AppRoutes.search, arguments: SearchRouteArgs(forceSources: true, forceMode: _modeOf(_kinds[_tabIndex])));
+    Navigator.of(context).pushSearch<void>(SearchRouteArgs(forceSources: true, forceMode: _modeOf(_kinds[_tabIndex])));
   }
 
   @override
@@ -117,7 +118,7 @@ class _BrowseSourcesScreenTvState extends State<BrowseSourcesScreenTv> {
               child: _BrowseSourcesListTv(
                 kind: _kinds[_tabIndex],
                 query: _query,
-                onBrowse: (id, name) => Navigator.of(context).pushNamed<void>(AppRoutes.browseSourceTv, arguments: BrowseSourceRouteArgs(sourceId: id, title: name)),
+                onBrowse: (id, name) => Navigator.of(context).pushBrowseSourceTv<void>(BrowseSourceRouteArgs(sourceId: id, title: name)),
               ),
             ),
           ],

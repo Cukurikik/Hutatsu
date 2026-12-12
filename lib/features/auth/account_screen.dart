@@ -11,7 +11,7 @@ import '../../core/ui/settings_widgets.dart';
 import '../../l10n/l10n.dart';
 import 'auth_cubit.dart';
 import 'reconnect.dart';
-import 'package:hutatsu/core/routing/app_routes.dart';
+import 'package:hutatsu/core/routing/app_navigator.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Sign-in, cloud backup and TV pairing for the Hutatsu account.
@@ -54,7 +54,9 @@ class AccountScreen extends StatelessWidget {
               title: context.l10n.signIn,
               subtitle: context.l10n.signInSubtitle,
               autofocus: _isTv,
-              onTap: () => Navigator.of(context).pushNamed<void>(_isTv ? AppRoutes.loginTv : AppRoutes.login),
+              onTap: () => _isTv
+                  ? Navigator.of(context).pushLoginTv<void>()
+                  : Navigator.of(context).pushLogin<void>(),
             ),
           if (signedIn)
             SettingsTile(
@@ -71,14 +73,14 @@ class AccountScreen extends StatelessWidget {
             title: context.l10n.backupAndRestore,
             subtitle: context.l10n.backupAndRestoreSubtitle,
             subtitleMaxLines: 2,
-            onTap: () => Navigator.of(context).pushNamed<void>(AppRoutes.backup),
+            onTap: () => Navigator.of(context).pushBackup<void>(),
           ),
           if (signedIn && !_isTv)
             SettingsTile(
               icon: Icons.tv_rounded,
               title: context.l10n.pairATV,
               subtitle: 'Sign a TV into this account with a code',
-              onTap: () => Navigator.of(context).pushNamed<void>(AppRoutes.pairTv),
+              onTap: () => Navigator.of(context).pushPairTv<void>(),
             ),
           if (signedIn)
             SettingsTile(

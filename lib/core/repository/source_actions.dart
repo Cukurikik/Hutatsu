@@ -13,6 +13,7 @@ import '../zmode/zmode_ids.dart';
 import 'source_repository.dart';
 import '../../features/sources/source_settings_screen.dart';
 import 'package:hutatsu/core/null_if_empty.dart';
+import 'package:hutatsu/core/routing/app_navigator.dart';
 import 'package:hutatsu/core/routing/app_routes.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
@@ -91,7 +92,7 @@ Future<void> openSourceSettings(
     return;
   }
   if (id.startsWith('cs:') && context.mounted) {
-    await Navigator.of(context).pushNamed<void>(AppRoutes.sourceSettings, arguments: SourceSettingsRouteArgs(sourceId: id, repoUrl: '', displayName: name));
+    await Navigator.of(context).pushSourceSettings<void>(SourceSettingsRouteArgs(sourceId: id, repoUrl: '', displayName: name));
   }
   if (id.startsWith('mg:') &&
       sl.isRegistered<MangayomiManager>() &&
@@ -99,13 +100,13 @@ Future<void> openSourceSettings(
     final manager = sl<MangayomiManager>();
     final prefs = await manager.sourcePreferences(SourceId(id));
     if (prefs.isEmpty || !context.mounted) return;
-    await Navigator.of(context).pushNamed<void>(AppRoutes.sourcePrefs, arguments: SourcePrefsRouteArgs(title: name, prefs: prefs, write: (key, value) => manager.setSourcePreference(SourceId(id), key, value)));
+    await Navigator.of(context).pushSourcePrefs<void>(SourcePrefsRouteArgs(title: name, prefs: prefs, write: (key, value) => manager.setSourcePreference(SourceId(id), key, value)));
     return;
   }
   // Zangetsu (JS) source: the same screen the Sources page opens, keyed by the
   // repo it was installed from.
   if (sl<ProviderManager>().get(id) != null && context.mounted) {
-    await Navigator.of(context).pushNamed<void>(AppRoutes.sourceSettings, arguments: SourceSettingsRouteArgs(sourceId: id, repoUrl: sl<ProviderRegistry>().entryFor(SourceId(id))?.originRepoUrl ?? '', displayName: name));
+    await Navigator.of(context).pushSourceSettings<void>(SourceSettingsRouteArgs(sourceId: id, repoUrl: sl<ProviderRegistry>().entryFor(SourceId(id))?.originRepoUrl ?? '', displayName: name));
   }
 }
 
@@ -136,7 +137,7 @@ Future<void> _openExtensionSettings(
     await native();
     return;
   }
-  await Navigator.of(context).pushNamed<void>(AppRoutes.sourcePrefs, arguments: SourcePrefsRouteArgs(title: name, prefs: prefs!, write: write, onOpenNative: SourcePref.hasUndrawable(prefs) ? native : null));
+  await Navigator.of(context).pushSourcePrefs<void>(SourcePrefsRouteArgs(title: name, prefs: prefs!, write: write, onOpenNative: SourcePref.hasUndrawable(prefs) ? native : null));
 }
 
 /// Whether [id]'s source can have its OWN saved state (settings + cookies)

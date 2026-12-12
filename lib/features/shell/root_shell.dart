@@ -47,6 +47,7 @@ import 'dock_icons.dart';
 import 'mode_bar.dart';
 import '../../core/ui/dock_visibility.dart';
 import 'root_shell_tv.dart';
+import 'package:hutatsu/core/routing/app_navigator.dart';
 import 'package:hutatsu/core/routing/app_routes.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
@@ -885,7 +886,7 @@ class _LiquidNavDock extends StatelessWidget {
                           fontWeight: FontWeight.w500,
                         ),
                         height: 48,
-                        onTap: () => Navigator.of(context).pushNamed<void>(AppRoutes.browseSources),
+                        onTap: () => Navigator.of(context).pushBrowseSources<void>(),
                       ),
                     ],
                   ),
@@ -1344,7 +1345,7 @@ Future<void> openProfileSwitcher(BuildContext context) async {
     ),
   );
   if (addProfile == true && context.mounted) {
-    await Navigator.of(context).pushNamed<void>(AppRoutes.viewerProfiles, arguments: ViewerProfilesRouteArgs());
+    await Navigator.of(context).pushViewerProfiles<void>(ViewerProfilesRouteArgs());
   }
 }
 

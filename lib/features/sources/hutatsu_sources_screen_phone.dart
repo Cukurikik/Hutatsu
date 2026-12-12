@@ -521,7 +521,7 @@ class _ZInstalledRow extends StatelessWidget {
             tooltip: context.l10n.sourceSettings,
             icon: const Icon(Icons.tune_rounded, size: 20),
             color: AppColors.textSecondary,
-            onPressed: () => Navigator.of(context).pushNamed<void>(AppRoutes.sourceSettings, arguments: SourceSettingsRouteArgs(sourceId: entry.name, repoUrl: entry.originRepoUrl, displayName: name)),
+            onPressed: () => Navigator.of(context).pushSourceSettings<void>(SourceSettingsRouteArgs(sourceId: entry.name, repoUrl: entry.originRepoUrl, displayName: name)),
           ),
           if (!bundled)
             IconButton(

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:hutatsu/core/routing/app_navigator.dart';
 import 'package:hutatsu/core/routing/app_routes.dart';
 
 import 'aniyomi_sources_screen.dart';
@@ -46,8 +47,5 @@ bool canManageSource(SourceId sourceId) =>
 Future<void> openManageSource(BuildContext context, SourceId sourceId) async {
   if (!canManageSource(sourceId)) return;
   if (manageSourceScreenFor(sourceId) == null) return;
-  await Navigator.of(context).pushNamed<void>(
-    AppRoutes.manageSource,
-    arguments: ManageSourceRouteArgs(sourceId: sourceId),
-  );
+  await Navigator.of(context).pushManageSource<void>(ManageSourceRouteArgs(sourceId: sourceId));
 }

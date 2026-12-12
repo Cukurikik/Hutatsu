@@ -23,6 +23,7 @@ import '../../core/zmode/zmode_module.dart';
 import '../../core/zmode/zmode_prefs.dart';
 import '../../l10n/l10n.dart';
 import 'cubit/home_cubit.dart';
+import 'package:hutatsu/core/routing/app_navigator.dart';
 import 'package:hutatsu/core/routing/app_routes.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
@@ -240,7 +241,7 @@ class _GenreTile extends StatelessWidget {
       showAppToast(context, context.l10n.filtersNeedProvider(needed));
       return;
     }
-    Navigator.of(context).pushNamed<void>(AppRoutes.search, arguments: SearchRouteArgs(initialFilters: genreFilters(genre)));
+    Navigator.of(context).pushSearch<void>(SearchRouteArgs(initialFilters: genreFilters(genre)));
   }
 
   @override

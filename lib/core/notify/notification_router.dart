@@ -4,6 +4,7 @@ import '../mode/content_mode.dart';
 import '../models/provider_info.dart';
 import '../ui/global_messenger.dart';
 import 'subscription_store.dart';
+import 'package:hutatsu/core/routing/app_navigator.dart';
 import 'package:hutatsu/core/routing/app_routes.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
@@ -31,7 +32,7 @@ Future<void> openShowFromNotification(String? payload) async {
 
   final nav = rootNavigatorKey.currentState;
   if (nav == null) return;
-  await nav.pushNamed<void>(AppRoutes.detail, arguments: DetailRouteArgs(item: MediaItem(
+  await nav.pushDetail<void>(DetailRouteArgs(item: MediaItem(
         id: EntityId(url),
         title: sub?.title ?? '',
         url: WebUrl(url),

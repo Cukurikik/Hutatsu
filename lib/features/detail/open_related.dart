@@ -7,6 +7,7 @@ import '../../core/repository/catalogue_repository.dart';
 import '../../core/ui/app_toast.dart';
 import '../../core/zmode/zmode_ids.dart';
 import '../../l10n/l10n.dart';
+import 'package:hutatsu/core/routing/app_navigator.dart';
 import 'package:hutatsu/core/routing/app_routes.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
@@ -47,7 +48,7 @@ Future<void> openRelatedTitle(
     tmdbIsTv: tmdbIsTv,
   );
   if (canonical != null && isReading != fromReadingPage) {
-    Navigator.of(context).pushNamed<void>(AppRoutes.detail, arguments: DetailRouteArgs(item: _metaItem(
+    Navigator.of(context).pushDetail<void>(DetailRouteArgs(item: _metaItem(
           canonical,
           title: title,
           cover: cover,
@@ -65,7 +66,7 @@ Future<void> openRelatedTitle(
       showAppToast(context, context.l10n.couldntOpenTitle(title));
       return;
     }
-    Navigator.of(context).pushNamed<void>(AppRoutes.detail, arguments: DetailRouteArgs(item: _metaItem(
+    Navigator.of(context).pushDetail<void>(DetailRouteArgs(item: _metaItem(
           canonical,
           title: title,
           cover: cover,
@@ -89,7 +90,7 @@ Future<void> openRelatedTitle(
       wantedMalId: isReading ? null : malId,
     );
     if (match != null) {
-      Navigator.of(context).pushNamed<void>(AppRoutes.detail, arguments: DetailRouteArgs(item: match));
+      Navigator.of(context).pushDetail<void>(DetailRouteArgs(item: match));
       return;
     }
     // Nothing on this source. Open the metadata page rather than refusing.
@@ -101,7 +102,7 @@ Future<void> openRelatedTitle(
     // you pick a source that does have it. The toast survives only for
     // relations with no id, where there is no metadata page to open.
     if (canonical != null) {
-      Navigator.of(context).pushNamed<void>(AppRoutes.detail, arguments: DetailRouteArgs(item: _metaItem(
+      Navigator.of(context).pushDetail<void>(DetailRouteArgs(item: _metaItem(
             canonical,
             title: title,
             cover: cover,

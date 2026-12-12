@@ -33,6 +33,7 @@ import 'downloads_screen_tv.dart';
 import 'download_library_widgets.dart';
 import '../home/search_screen.dart';
 import '../sources/sources_ui.dart';
+import 'package:hutatsu/core/routing/app_navigator.dart';
 import 'package:hutatsu/core/routing/app_routes.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
@@ -221,7 +222,7 @@ class _DownloadsScreenState extends State<DownloadsScreen>
           ),
           TextButton(
             onPressed: () async {
-              await Navigator.of(context).pushNamed<void>(AppRoutes.downloadLocation);
+              await Navigator.of(context).pushDownloadLocation<void>();
               if (mounted) setState(() {}); // refresh the shown folder
             },
             child: Text(
@@ -448,7 +449,7 @@ class _DownloadsScreenState extends State<DownloadsScreen>
     }
     Navigator.of(
       context,
-    ).pushNamed<void>(AppRoutes.search, arguments: SearchRouteArgs());
+    ).pushSearch<void>(SearchRouteArgs());
   }
 
   void _onTabChanged() => _selectKind(ContentMode.values[_tabs.index]);
@@ -543,7 +544,7 @@ class _DownloadsScreenState extends State<DownloadsScreen>
                     final group = shown[index];
                     return _DownloadPoster(
                       records: group.records,
-                      onOpen: () => Navigator.of(context).pushNamed<void>(AppRoutes.downloadedShow, arguments: PageBuilderRouteArgs(builder: (_) => _DownloadedShowScreen(
+                      onOpen: () => Navigator.of(context).pushDownloadedShow<void>(PageBuilderRouteArgs(builder: (_) => _DownloadedShowScreen(
                             showId: ShowId(group.id),
                             query: _query,
                           ))),
@@ -979,7 +980,7 @@ Future<void> launchDownloadedEpisode(
     return;
   }
 
-  await Navigator.of(context).pushNamed<void>(AppRoutes.player, arguments: PlayerRouteArgs(builder: (_) => PlayerScreen(
+  await Navigator.of(context).pushPlayer<void>(PlayerRouteArgs(builder: (_) => PlayerScreen(
         sourceId: record.sourceId,
         episodes: queue.episodes,
         startIndex: queue.startIndex,

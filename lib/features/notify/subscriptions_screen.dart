@@ -19,6 +19,7 @@ import '../../core/ui/states.dart';
 import '../announce/announcement_sheet.dart';
 import 'subscriptions_screen_tv.dart';
 import '../../l10n/l10n.dart';
+import 'package:hutatsu/core/routing/app_navigator.dart';
 import 'package:hutatsu/core/routing/app_routes.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
@@ -49,7 +50,7 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
   }
 
   Future<void> _openDetail(Subscription s) async {
-    await Navigator.of(context).pushNamed<void>(AppRoutes.detail, arguments: DetailRouteArgs(item: MediaItem(
+    await Navigator.of(context).pushDetail<void>(DetailRouteArgs(item: MediaItem(
           id: EntityId(s.url),
           title: s.title,
           url: s.url,
@@ -168,7 +169,7 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
   Future<void> _openSources() async {
     await Navigator.of(
       context,
-    ).pushNamed<void>(AppRoutes.providersHub);
+    ).pushProvidersHub<void>();
     if (mounted) setState(() {});
   }
 

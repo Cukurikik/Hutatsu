@@ -22,6 +22,7 @@ import '../../core/ui/settings_widgets.dart';
 import '../auth/auth_cubit.dart';
 import '../auth/auth_screens.dart' show requireLogin;
 import 'klipy_gif_picker.dart';
+import 'package:hutatsu/core/routing/app_navigator.dart';
 import 'package:hutatsu/core/routing/app_routes.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
@@ -43,7 +44,7 @@ Future<void> openViewerProfileEditor(
   int initialAvatar = 0,
   Future<bool> Function(BuildContext)? onDelete,
 }) async {
-  final result = await Navigator.of(context).pushNamed<ProfileEditorResult>(AppRoutes.profileEditor, arguments: ProfileEditorRouteArgs(profile: profile, initialAvatar: initialAvatar, onDelete: onDelete, klipyGifService: KlipyGifService.shared));
+  final result = await Navigator.of(context).pushProfileEditor<ProfileEditorResult>(ProfileEditorRouteArgs(profile: profile, initialAvatar: initialAvatar, onDelete: onDelete, klipyGifService: KlipyGifService.shared));
   if (result == null) return;
   if (profile == null) {
     final created = await profiles.create(

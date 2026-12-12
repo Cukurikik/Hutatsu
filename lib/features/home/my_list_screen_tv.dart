@@ -36,6 +36,7 @@ import 'library_filter.dart';
 import 'home_screen_tv.dart' show TvBackdropStage;
 import 'my_list_tv_panel.dart';
 import 'tv_search/tv_glass_pill.dart';
+import 'package:hutatsu/core/routing/app_navigator.dart';
 import 'package:hutatsu/core/routing/app_routes.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
@@ -305,7 +306,7 @@ class _MyListScreenTvState extends State<MyListScreenTv> {
 
   Future<void> _openOwnItem(BuildContext context, MediaItem item) async {
     final cubit = context.read<MyListCubit>();
-    await Navigator.pushNamed<void>(context, AppRoutes.detail, arguments: DetailRouteArgs(item: item));
+    await Navigator.of(context).pushDetail<void>(DetailRouteArgs(item: item));
     cubit.reload();
   }
 
@@ -318,7 +319,7 @@ class _MyListScreenTvState extends State<MyListScreenTv> {
       _openOwnItem(context, item);
       return;
     }
-    Navigator.of(context).pushNamed<void>(AppRoutes.search, arguments: SearchRouteArgs(initialQuery: stub.title));
+    Navigator.of(context).pushSearch<void>(SearchRouteArgs(initialQuery: stub.title));
   }
 
   ListSort _sortFor({required bool isMyList}) {
@@ -340,7 +341,7 @@ class _MyListScreenTvState extends State<MyListScreenTv> {
 
   Future<void> _arrangeTabs(List<ListCategory> categories) async {
     final profileId = _cats?.profileId ?? kDefaultProfileId;
-    await Navigator.of(context).pushNamed<void>(AppRoutes.arrangeTabs, arguments: ArrangeTabsRouteArgs(categories: categories, profileId: profileId, reading: sl.isRegistered<ContentModeCubit>() &&
+    await Navigator.of(context).pushArrangeTabs<void>(ArrangeTabsRouteArgs(categories: categories, profileId: profileId, reading: sl.isRegistered<ContentModeCubit>() &&
               sl<ContentModeCubit>().state.isReading));
     if (mounted) setState(() {});
   }

@@ -21,6 +21,7 @@ import '../shell/tv_source_picker.dart';
 import 'playback_loading_title.dart';
 import 'tv_av_native_player.dart';
 import 'tv_native_player.dart';
+import 'package:hutatsu/core/routing/app_navigator.dart';
 import 'package:hutatsu/core/routing/app_routes.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
@@ -417,7 +418,7 @@ Future<void> launchTvPlayback({
 
     if (!context.mounted) return;
 
-    await Navigator.of(context).pushNamed<void>(AppRoutes.tvPlayer, arguments: TvPlayerRouteArgs(sourceId: sourceId, episodes: episodes, startIndex: startIndex, resume: resume, resolveSources: ((String v) => (trackedResolve)(WebUrl(v))), pollSources: (pollSources == null ? null : ((String v) => (pollSources)(EpisodeUrl(v)))), showUrl: showUrl, showTitle: showTitle, cover: cover, coverHeaders: coverHeaders, category: category, availableCategories: availableCategories, malId: malId, scrobbleTitle: scrobbleTitle, tmdbId: tmdbId, tmdbIsTv: tmdbIsTv, imdbId: imdbId));
+    await Navigator.of(context).pushTvPlayer<void>(TvPlayerRouteArgs(sourceId: sourceId, episodes: episodes, startIndex: startIndex, resume: resume, resolveSources: ((String v) => (trackedResolve)(WebUrl(v))), pollSources: (pollSources == null ? null : ((String v) => (pollSources)(EpisodeUrl(v)))), showUrl: showUrl, showTitle: showTitle, cover: cover, coverHeaders: coverHeaders, category: category, availableCategories: availableCategories, malId: malId, scrobbleTitle: scrobbleTitle, tmdbId: tmdbId, tmdbIsTv: tmdbIsTv, imdbId: imdbId));
   } on NoSourceMatch catch (e) {
     ErrorReporting.debug('[tv-playback] launchTvPlayback · NoSourceMatch caught · $e');
     if (context.mounted) {

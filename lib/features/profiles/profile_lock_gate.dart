@@ -10,7 +10,7 @@ import '../../core/profiles/viewer_profile.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../l10n/l10n.dart';
-import 'package:hutatsu/core/routing/app_routes.dart';
+import 'package:hutatsu/core/routing/app_navigator.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Reuses authentication only for the active profile. Switching back to a
@@ -32,7 +32,7 @@ Future<bool> ensureProfileUnlocked(
       if (error is ProfileLockException && error.code == 'sign_in_required') {
         await Navigator.of(
           context,
-        ).pushNamed<void>(AppRoutes.login);
+        ).pushLogin<void>();
         return false;
       }
       ScaffoldMessenger.maybeOf(

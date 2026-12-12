@@ -20,6 +20,7 @@ import '../reader/manga_reader_screen.dart';
 import '../reader/novel_reader_screen.dart';
 import '../../core/ui/poster_card.dart' show posterGridColumns;
 import 'download_library_widgets.dart';
+import 'package:hutatsu/core/routing/app_navigator.dart';
 import 'package:hutatsu/core/routing/app_routes.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
@@ -252,7 +253,7 @@ class _ChapterDownloadsScreenState extends State<ChapterDownloadsScreen> {
                       sizeLabel: fmtDownloadSize(bytes),
                       deleteTooltip: l10n.deleteAllChaptersTooltip,
                       onDelete: () => _confirmDeleteChapters(context, chapters),
-                      onOpen: () => Navigator.of(context).pushNamed<void>(AppRoutes.downloadedChapters, arguments: PageBuilderRouteArgs(builder: (_) => _DownloadedChaptersScreen(
+                      onOpen: () => Navigator.of(context).pushDownloadedChapters<void>(PageBuilderRouteArgs(builder: (_) => _DownloadedChaptersScreen(
                             sourceId: head.sourceId,
                             showId: head.showId,
                             mode: widget.mode,
@@ -738,7 +739,7 @@ void _openReader(
   ];
   final index = ordered.indexWhere((c) => c.id == tapped.id);
   final head = ordered.first;
-  Navigator.of(context).pushNamed<void>(AppRoutes.reader, arguments: PageBuilderRouteArgs(builder: (_) => tapped.mode == ContentMode.novel
+  Navigator.of(context).pushReader<void>(PageBuilderRouteArgs(builder: (_) => tapped.mode == ContentMode.novel
           ? NovelReaderScreen(
               sourceId: head.sourceId,
               showId: head.showId,

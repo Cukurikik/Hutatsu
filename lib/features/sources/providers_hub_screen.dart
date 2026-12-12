@@ -1,7 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
-import 'package:hutatsu/core/routing/app_routes.dart';
+import 'package:hutatsu/core/routing/app_navigator.dart';
 import '../../core/ui/settings_widgets.dart';
 
 import '../../core/app_mode.dart';
@@ -47,8 +47,10 @@ class ProvidersHubScreen extends StatefulWidget {
 }
 
 class _ProvidersHubScreenState extends State<ProvidersHubScreen> {
-  Future<void> _openRoute(String name) async {
-    await Navigator.pushNamed<void>(context, name);
+  Future<void> _openRoute(
+    Future<void> Function(NavigatorState nav) push,
+  ) async {
+    await push(Navigator.of(context));
     if (mounted) setState(() {});
   }
 
@@ -64,7 +66,7 @@ class _ProvidersHubScreenState extends State<ProvidersHubScreen> {
 
 class _HubPhoneView extends StatelessWidget {
   const _HubPhoneView({required this.open});
-  final void Function(String routeName) open;
+  final void Function(Future<void> Function(NavigatorState nav) push) open;
 
   @override
   Widget build(BuildContext context) {
@@ -190,7 +192,7 @@ class _HubPhoneView extends StatelessWidget {
                   '$mangayomiCount sources · ${mangayomi.repositories.length} repos',
               active: activeIsMangayomi,
               updateCount: mangayomi.updateCount,
-              onTap: () => open(AppRoutes.mangayomiSources),
+              onTap: () => open((nav) => nav.pushMangayomiSources<void>()),
             ),
             const SizedBox(height: 28),
           ],
@@ -208,7 +210,7 @@ class _HubPhoneView extends StatelessWidget {
             // this is byte-identical to plain activeIsHutatsu, as before.
             active: activeIsHutatsu && !activeIsReading,
             updateCount: zUpdates,
-            onTap: () => open(AppRoutes.hutatsuSources),
+            onTap: () => open((nav) => nav.pushHutatsuSources<void>()),
           ),
           if (sl.isRegistered<StremioManager>()) ...[
             const SizedBox(height: 12),
@@ -221,7 +223,7 @@ class _HubPhoneView extends StatelessWidget {
                   '${sl<StremioManager>().installations.length == 1 ? '' : 's'}',
               active: activeId == stremioSourceId,
               updateCount: 0,
-              onTap: () => open(AppRoutes.stremioSources),
+              onTap: () => open((nav) => nav.pushStremioSources<void>()),
             ),
           ],
           if (showCs) ...[
@@ -234,7 +236,7 @@ class _HubPhoneView extends StatelessWidget {
                   '$csInstalled sources · $csRepos repo${csRepos == 1 ? '' : 's'}',
               active: activeIsCs,
               updateCount: csUpdates,
-              onTap: () => open(AppRoutes.cloudstreamSources),
+              onTap: () => open((nav) => nav.pushCloudstreamSources<void>()),
             ),
           ],
           if (showAniyomi) ...[
@@ -246,7 +248,7 @@ class _HubPhoneView extends StatelessWidget {
               info: '$aniCount sources',
               active: activeIsAni,
               updateCount: aniUpdates,
-              onTap: () => open(AppRoutes.aniyomiSources),
+              onTap: () => open((nav) => nav.pushAniyomiSources<void>()),
             ),
           ],
           // Reading ecosystems live under their own header so a manga/novel
@@ -271,7 +273,7 @@ class _HubPhoneView extends StatelessWidget {
                 info: '$mihonCount sources',
                 active: activeIsMihon,
                 updateCount: mihonUpdates,
-                onTap: () => open(AppRoutes.mihonSources),
+                onTap: () => open((nav) => nav.pushMihonSources<void>()),
               ),
             if (showMihon && showLnReader) const SizedBox(height: 12),
             if (showLnReader)
@@ -282,7 +284,7 @@ class _HubPhoneView extends StatelessWidget {
                 info: '$lnrCount sources',
                 active: activeIsLnReader,
                 updateCount: 0,
-                onTap: () => open(AppRoutes.lnreaderSources),
+                onTap: () => open((nav) => nav.pushLnreaderSources<void>()),
               ),
           ],
         ],
@@ -554,8 +556,10 @@ class _HubTvView extends StatefulWidget {
 }
 
 class _HubTvViewState extends State<_HubTvView> {
-  Future<void> _openRoute(String name) async {
-    await Navigator.pushNamed<void>(context, name);
+  Future<void> _openRoute(
+    Future<void> Function(NavigatorState nav) push,
+  ) async {
+    await push(Navigator.of(context));
     if (mounted) setState(() {});
   }
 
@@ -690,13 +694,13 @@ class _HubTvViewState extends State<_HubTvView> {
                         icon: Icons.extension_rounded,
                         title: 'Mangayomi',
                         subtitle: '$mangayomiCount installed',
-                        onTap: () => _openRoute(AppRoutes.mangayomiSources),
+                        onTap: () => _openRoute((nav) => nav.pushMangayomiSources<void>()),
                       ),
                     row(
                       icon: Icons.dns_rounded,
                       title: context.l10n.zangetsuProviders,
                       subtitle: '$hutatsuCount installed',
-                      onTap: () => _openRoute(AppRoutes.hutatsuSources),
+                      onTap: () => _openRoute((nav) => nav.pushHutatsuSources<void>()),
                     ),
                     if (sl.isRegistered<StremioManager>())
                       row(
@@ -704,21 +708,21 @@ class _HubTvViewState extends State<_HubTvView> {
                         title: 'Stremio',
                         subtitle:
                             '${sl<StremioManager>().installations.length} addons',
-                        onTap: () => _openRoute(AppRoutes.stremioSources),
+                        onTap: () => _openRoute((nav) => nav.pushStremioSources<void>()),
                       ),
                     if (showCs)
                       row(
                         icon: Icons.extension_outlined,
                         title: context.l10n.cloudStream,
                         subtitle: _csSubtitle(),
-                        onTap: () => _openRoute(AppRoutes.cloudstreamSources),
+                        onTap: () => _openRoute((nav) => nav.pushCloudstreamSources<void>()),
                       ),
                     if (showAniyomi)
                       row(
                         icon: Icons.movie_filter_outlined,
                         title: context.l10n.aniyomi,
                         subtitle: _aniyomiSubtitle(),
-                        onTap: () => _openRoute(AppRoutes.aniyomiSources),
+                        onTap: () => _openRoute((nav) => nav.pushAniyomiSources<void>()),
                       ),
                   ],
                 ),

@@ -25,6 +25,7 @@ import '../../core/ui/list_status_sheet.dart';
 import '../../core/ui/media_info_sheet.dart';
 import '../home/home_screen.dart' show readerFor;
 import '../player/player_screen.dart';
+import 'package:hutatsu/core/routing/app_navigator.dart';
 import 'package:hutatsu/core/routing/app_routes.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
@@ -153,7 +154,7 @@ class _HistoryScreenState extends State<HistoryScreen>
   }
 
   void _openDetail(MediaItem item) {
-    Navigator.pushNamed<void>(context, AppRoutes.detail, arguments: DetailRouteArgs(item: item)).then((_) => _reloadAnime());
+    Navigator.of(context).pushDetail<void>(DetailRouteArgs(item: item)).then((_) => _reloadAnime());
   }
 
   /// Long-press info sheet — mirrors the Home Continue Watching card
@@ -193,7 +194,7 @@ class _HistoryScreenState extends State<HistoryScreen>
   }
 
   Future<void> _resume(HistoryEntry e) async {
-    await Navigator.pushNamed<void>(context, AppRoutes.player, arguments: PlayerRouteArgs(builder: (_) => PlayerScreen(
+    await Navigator.of(context).pushPlayer<void>(PlayerRouteArgs(builder: (_) => PlayerScreen(
           sourceId: e.sourceId,
           episodesResolver: () => _repo.episodes(
             WebUrl(e.showUrl),
@@ -237,7 +238,7 @@ class _HistoryScreenState extends State<HistoryScreen>
       number: e.chapterNumber,
       url: WebUrl(e.chapterUrl),
     );
-    await Navigator.pushNamed<void>(context, AppRoutes.reader, arguments: PageBuilderRouteArgs(builder: (_) => readerFor(e, chapter)));
+    await Navigator.of(context).pushReader<void>(PageBuilderRouteArgs(builder: (_) => readerFor(e, chapter)));
     _reloadReading();
   }
 
@@ -258,7 +259,7 @@ class _HistoryScreenState extends State<HistoryScreen>
   );
 
   void _openReadDetail(MediaItem item) {
-    Navigator.pushNamed<void>(context, AppRoutes.detail, arguments: DetailRouteArgs(item: item)).then((_) => _reloadReading());
+    Navigator.of(context).pushDetail<void>(DetailRouteArgs(item: item)).then((_) => _reloadReading());
   }
 
   /// Long-press info sheet for a manga/novel row — the reading twin of

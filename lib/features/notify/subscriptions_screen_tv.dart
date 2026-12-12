@@ -12,6 +12,7 @@ import '../../core/tv/tv_back_button.dart';
 import '../../core/tv/tv_list_focusable.dart';
 import '../../core/ui/states.dart';
 import '../../l10n/l10n.dart';
+import 'package:hutatsu/core/routing/app_navigator.dart';
 import 'package:hutatsu/core/routing/app_routes.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
@@ -34,7 +35,7 @@ class _SubscriptionsScreenTvState extends State<SubscriptionsScreenTv> {
   SubscriptionStore get _store => sl<SubscriptionStore>();
 
   Future<void> _openDetail(Subscription s) async {
-    await Navigator.of(context).pushNamed<void>(AppRoutes.detail, arguments: DetailRouteArgs(item: MediaItem(
+    await Navigator.of(context).pushDetail<void>(DetailRouteArgs(item: MediaItem(
           id: EntityId(s.url),
           title: s.title,
           url: s.url,

@@ -50,6 +50,7 @@ import 'cubit/tracker_list_cubit.dart';
 import 'library_filter.dart';
 import 'library_tabs.dart';
 import 'my_list_screen_tv.dart';
+import 'package:hutatsu/core/routing/app_navigator.dart';
 import 'package:hutatsu/core/routing/app_routes.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
@@ -261,7 +262,7 @@ class _MyListViewState extends State<_MyListView> with WidgetsBindingObserver {
     PreferredProvider? prefer,
   }) async {
     final cubit = context.read<MyListCubit>();
-    await Navigator.pushNamed<void>(context, AppRoutes.detail, arguments: DetailRouteArgs(item: item, prefer: prefer));
+    await Navigator.of(context).pushDetail<void>(DetailRouteArgs(item: item, prefer: prefer));
     cubit.reload();
   }
 
@@ -660,7 +661,7 @@ class _MyListViewState extends State<_MyListView> with WidgetsBindingObserver {
                   .where(_categoryFitsKind(counts))
                   .toList();
               final profileId = _cats?.profileId ?? kDefaultProfileId;
-              await Navigator.of(context).pushNamed<void>(AppRoutes.arrangeTabs, arguments: ArrangeTabsRouteArgs(reading: mode.isReading, categories: categories, profileId: profileId));
+              await Navigator.of(context).pushArrangeTabs<void>(ArrangeTabsRouteArgs(reading: mode.isReading, categories: categories, profileId: profileId));
               if (mounted) setState(() {});
             },
             style: _libraryMenuItemStyle(),
@@ -1490,7 +1491,7 @@ class _MyListViewState extends State<_MyListView> with WidgetsBindingObserver {
       headers: entry.item.coverHeaders,
       cellWidth: effectiveCellW,
       onTap: () => entry is SeriesCardEntry
-          ? Navigator.of(context).pushNamed<void>(AppRoutes.series, arguments: SeriesRouteArgs(group: entry.group, members: entry.memberItems))
+          ? Navigator.of(context).pushSeries<void>(SeriesRouteArgs(group: entry.group, members: entry.memberItems))
           : onTap(entry.item),
       // Long-press opens the per-card edit sheet (own list →
       // status/remove; tracker → the tracker editor).
@@ -1579,7 +1580,7 @@ class _MyListViewState extends State<_MyListView> with WidgetsBindingObserver {
       _openItem(context, prefer: _providerOf(tracker), item);
       return;
     }
-    Navigator.of(context).pushNamed<void>(AppRoutes.search, arguments: SearchRouteArgs(initialQuery: stub.title));
+    Navigator.of(context).pushSearch<void>(SearchRouteArgs(initialQuery: stub.title));
   }
 
   /// Drop the selected category when it does not belong to [k].
@@ -1659,7 +1660,7 @@ class _MyListViewState extends State<_MyListView> with WidgetsBindingObserver {
                 child: PrimaryButton(
                   pill: true,
                   label: context.l10n.signIn,
-                  onPressed: () => Navigator.of(context).pushNamed<void>(AppRoutes.login),
+                  onPressed: () => Navigator.of(context).pushLogin<void>(),
                 ),
               ),
             ],

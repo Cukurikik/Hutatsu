@@ -45,6 +45,7 @@ import '../search/bloc/search_state.dart';
 import '../search/meta_filter_dialog_tv.dart';
 import '../search/meta_filter_options.dart';
 import '../search/search_meta_filter_helpers.dart';
+import 'package:hutatsu/core/routing/app_navigator.dart';
 import 'package:hutatsu/core/routing/app_routes.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
@@ -302,7 +303,7 @@ class _SearchScreenTvState extends State<SearchScreenTv> {
     final prefer = _isLibrary
         ? widget.metadataPrefer
         : _catalogueOfResult(item);
-    Navigator.pushNamed<void>(context, AppRoutes.detail, arguments: DetailRouteArgs(item: item, prefer: prefer));
+    Navigator.of(context).pushDetail<void>(DetailRouteArgs(item: item, prefer: prefer));
   }
 
   /// The catalogue provider whose row [item] sits in, when this is a mixed
@@ -1483,7 +1484,7 @@ class _SearchScreenTvState extends State<SearchScreenTv> {
           variant: TvFocusVariant.pill,
           waitForKeyUp: true,
           semanticLabel: context.l10n.genres,
-          onTap: () => Navigator.of(context).pushNamed<void>(AppRoutes.genresTv, arguments: GenresTvRouteArgs(prefer: prefer)),
+          onTap: () => Navigator.of(context).pushGenresTv<void>(GenresTvRouteArgs(prefer: prefer)),
           builder: (focused) {
             final fg = focused ? Colors.black : AppColors.accent;
             return Padding(

@@ -20,6 +20,7 @@ import '../../core/theme/app_text.dart';
 import 'schedule_cubit.dart';
 import 'schedule_screen_tv.dart';
 import '../../l10n/l10n.dart';
+import 'package:hutatsu/core/routing/app_navigator.dart';
 import 'package:hutatsu/core/routing/app_routes.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
@@ -48,7 +49,7 @@ class ScheduleScreen extends StatelessWidget {
 /// Search the user's sources for [title]. The fallback for a row we can't
 /// identify — see [openCanonical], which is the normal path now.
 void openTitle(BuildContext context, String title) {
-  Navigator.of(context).pushNamed<void>(AppRoutes.search, arguments: SearchRouteArgs(initialQuery: title));
+  Navigator.of(context).pushSearch<void>(SearchRouteArgs(initialQuery: title));
 }
 
 /// Open a schedule row's Detail directly.
@@ -74,7 +75,7 @@ void openCanonical(
     return;
   }
   final c = ZCanonical(kind, id);
-  Navigator.of(context).pushNamed<void>(AppRoutes.detail, arguments: DetailRouteArgs(item: MediaItem(
+  Navigator.of(context).pushDetail<void>(DetailRouteArgs(item: MediaItem(
         id: c.id,
         title: title,
         url: WebUrl(ZmodeIds.showUrl(c)),

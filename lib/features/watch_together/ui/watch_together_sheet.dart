@@ -10,6 +10,7 @@ import '../model/room_state.dart';
 import '../watch_room_service.dart';
 import '../watch_together_controller.dart';
 import '../../../l10n/l10n.dart';
+import 'package:hutatsu/core/routing/app_navigator.dart';
 import 'package:hutatsu/core/routing/app_routes.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
@@ -85,7 +86,7 @@ Future<void> joinWatchPartyByCode(BuildContext context, String code) async {
     return;
   }
   final repo = sl<SourceRepository>();
-  Navigator.of(context, rootNavigator: true).pushNamed<void>(AppRoutes.player, arguments: PlayerRouteArgs(builder: (_) => PlayerScreen(
+  Navigator.of(context, rootNavigator: true).pushPlayer<void>(PlayerRouteArgs(builder: (_) => PlayerScreen(
       sourceId: SourceId(room.sourceId),
       episodesResolver: () => repo.episodes(
         WebUrl(room.showUrl),

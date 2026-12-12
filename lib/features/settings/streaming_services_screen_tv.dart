@@ -14,6 +14,7 @@ import '../../core/zmode/tmdb_catalogue.dart';
 import '../../core/zmode/zmode_ids.dart';
 import '../../l10n/l10n.dart';
 import '../home/streaming_service_card.dart';
+import 'package:hutatsu/core/routing/app_navigator.dart';
 import 'package:hutatsu/core/routing/app_routes.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
@@ -57,7 +58,7 @@ class _StreamingServicesScreenTvState extends State<StreamingServicesScreenTv> {
       first = const [];
     }
     if (!mounted) return;
-    await Navigator.of(context).pushNamed<void>(AppRoutes.seeAllTv, arguments: SeeAllTvRouteArgs(title: s.name, items: first, onTap: (m) => Navigator.pushNamed<void>(context, AppRoutes.detail, arguments: DetailRouteArgs(item: m)), onLoadMore: (page) => repo.browseMore(more, page)));
+    await Navigator.of(context).pushSeeAllTv<void>(SeeAllTvRouteArgs(title: s.name, items: first, onTap: (m) => Navigator.of(context).pushDetail<void>(DetailRouteArgs(item: m)), onLoadMore: (page) => repo.browseMore(more, page)));
   }
 
   @override

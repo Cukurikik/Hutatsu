@@ -16,6 +16,7 @@ import '../../core/ui/states.dart';
 import '../../l10n/l10n.dart';
 import '../home/home_screen_tv.dart';
 import 'cubit/browse_source_cubit.dart';
+import 'package:hutatsu/core/routing/app_navigator.dart';
 import 'package:hutatsu/core/routing/app_routes.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
@@ -66,11 +67,11 @@ class _BrowseSourceScreenTvViewState extends State<_BrowseSourceScreenTvView> {
   }
 
   void _openDetail(MediaItem item) {
-    Navigator.of(context).pushNamed<void>(AppRoutes.detail, arguments: DetailRouteArgs(item: item));
+    Navigator.of(context).pushDetail<void>(DetailRouteArgs(item: item));
   }
 
   void _openSeeAll(HomeSection section) {
-    Navigator.of(context).pushNamed<void>(AppRoutes.seeAll, arguments: SeeAllRouteArgs(title: section.title, items: section.items, onTap: _openDetail, onLoadMore: section.more == null
+    Navigator.of(context).pushSeeAll<void>(SeeAllRouteArgs(title: section.title, items: section.items, onTap: _openDetail, onLoadMore: section.more == null
               ? null
               : (page) =>
                     sl<SourceRepository>().browseMore(section.more!, page)));

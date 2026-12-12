@@ -30,6 +30,7 @@ import '../../l10n/l10n.dart';
 import '../home/cubit/home_cubit.dart';
 import '../schedule/schedule_screen.dart';
 import 'root_shell.dart';
+import 'package:hutatsu/core/routing/app_navigator.dart';
 import 'package:hutatsu/core/routing/app_routes.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
@@ -634,7 +635,7 @@ class _RootShellTvState extends State<RootShellTv> with WidgetsBindingObserver {
       await safeLogout(context);
       return;
     }
-    await Navigator.of(context).pushNamed<void>(AppRoutes.viewerProfiles, arguments: ViewerProfilesRouteArgs(selectionOnly: true));
+    await Navigator.of(context).pushViewerProfiles<void>(ViewerProfilesRouteArgs(selectionOnly: true));
     if (mounted) _openRail();
   }
 
@@ -658,7 +659,7 @@ class _RootShellTvState extends State<RootShellTv> with WidgetsBindingObserver {
           if (auth.isLoggedIn) {
             _confirmProfileSwitch();
           } else {
-            Navigator.of(context).pushNamed<void>(AppRoutes.loginTv);
+            Navigator.of(context).pushLoginTv<void>();
           }
         },
         builder: (focused) => SizedBox(

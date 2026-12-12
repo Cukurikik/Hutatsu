@@ -60,6 +60,7 @@ import 'cubit/home_cubit.dart';
 import 'streaming_services_row.dart';
 import 'home_catalogue_prefs.dart';
 import 'source_catalogue_home_content.dart';
+import 'package:hutatsu/core/routing/app_navigator.dart';
 import 'package:hutatsu/core/routing/app_routes.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
@@ -425,7 +426,7 @@ class _HomeScreenTvState extends State<HomeScreenTv> {
 
   /// Open the Detail screen — mirrors phone's _HomeViewState._openDetail.
   void _openDetail(MediaItem item) {
-    Navigator.pushNamed<void>(context, AppRoutes.detail, arguments: DetailRouteArgs(item: item));
+    Navigator.of(context).pushDetail<void>(DetailRouteArgs(item: item));
   }
 
   void _openSourceCatalogueDetail(MediaItem item) {
@@ -679,7 +680,7 @@ class _HomeScreenTvState extends State<HomeScreenTv> {
   /// popular/latest, CloudStream mainPage) carries a `more` descriptor that
   /// drives infinite scroll, everything else stays a fixed list.
   void _openSeeAll(HomeSection section, {bool sourceCatalogue = false}) {
-    Navigator.pushNamed<void>(context, AppRoutes.seeAll, arguments: SeeAllRouteArgs(title: section.title, items: section.items, onTap: sourceCatalogue ? _openSourceCatalogueDetail : _openDetail, onLongPress: _showInfo, onLoadMore: // Pagination isn't part of CatalogueRepository — go to whichever
+    Navigator.of(context).pushSeeAll<void>(SeeAllRouteArgs(title: section.title, items: section.items, onTap: sourceCatalogue ? _openSourceCatalogueDetail : _openDetail, onLongPress: _showInfo, onLoadMore: // Pagination isn't part of CatalogueRepository — go to whichever
 // repository owns the row: metadata providers stamp the Z Mode
 // source id, everything else is a real source.
 section.more == null
@@ -871,7 +872,7 @@ section.more == null
           mode: mode ?? ContentMode.anime,
           sourceName: repo.displayName(repo.sourceId),
           onRetry: () => context.read<HomeCubit>().load(reset: true),
-          onInstallSources: () => Navigator.of(context).pushNamed<void>(AppRoutes.providersHub),
+          onInstallSources: () => Navigator.of(context).pushProvidersHub<void>(),
           cloudflareUrl: cloudflareUrl,
           onSolveCloudflare: cloudflareUrl == null
               ? null
@@ -995,7 +996,7 @@ section.more == null
       first = const [];
     }
     if (!mounted) return;
-    await Navigator.of(context).pushNamed<void>(AppRoutes.seeAllTv, arguments: SeeAllTvRouteArgs(title: s.name, items: first, onTap: (m) => Navigator.pushNamed<void>(context, AppRoutes.detail, arguments: DetailRouteArgs(item: m)), onLoadMore: (page) => repo.browseMore(more, page), filterKind: ZKind.movie, onSearch: (query, filters, page) => repo.streamingServicePage(
+    await Navigator.of(context).pushSeeAllTv<void>(SeeAllTvRouteArgs(title: s.name, items: first, onTap: (m) => Navigator.of(context).pushDetail<void>(DetailRouteArgs(item: m)), onLoadMore: (page) => repo.browseMore(more, page), filterKind: ZKind.movie, onSearch: (query, filters, page) => repo.streamingServicePage(
             ProviderId(s.id),
             query: query,
             filters: filters,
@@ -1003,7 +1004,7 @@ section.more == null
           )));
   }
 
-  void _openStreamingServices() => Navigator.of(context).pushNamed<void>(AppRoutes.streamingServicesTv);
+  void _openStreamingServices() => Navigator.of(context).pushStreamingServicesTv<void>();
 
   Widget _catalogScroll(
     List<HomeSection> sections,
@@ -1364,14 +1365,14 @@ class _TvNoSourcesGuide extends StatelessWidget {
           const SizedBox(height: 30),
           TvFocusable(
             autofocus: true,
-            onTap: () => Navigator.of(context).pushNamed<void>(AppRoutes.browseSources),
+            onTap: () => Navigator.of(context).pushBrowseSources<void>(),
             // ExcludeFocus so the D-pad stops on the TvFocusable itself, not on
             // the button inside it — same reason the TV onboarding buttons do.
             child: ExcludeFocus(
               child: SizedBox(
                 height: 56,
                 child: FilledButton.icon(
-                  onPressed: () => Navigator.of(context).pushNamed<void>(AppRoutes.browseSources),
+                  onPressed: () => Navigator.of(context).pushBrowseSources<void>(),
                   icon: const Icon(Icons.add_rounded, size: 22),
                   label: Text(l10n.browseSources),
                   style: FilledButton.styleFrom(

@@ -37,6 +37,7 @@ import 'mangayomi_filter_sheet.dart';
 import 'dart:convert';
 import 'bloc/search_state.dart' show SearchEcosystem, ecosystemOf;
 import 'cubit/browse_source_cubit.dart';
+import 'package:hutatsu/core/routing/app_navigator.dart';
 import 'package:hutatsu/core/routing/app_routes.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
@@ -240,7 +241,7 @@ class _BrowseSourceViewState extends State<_BrowseSourceView> {
     try {
       final canonical = await canonicalTargetFor(item);
       if (!mounted) return;
-      nav.pushNamed<void>(AppRoutes.detail, arguments: DetailRouteArgs(item: canonical ?? item));
+      nav.pushDetail<void>(DetailRouteArgs(item: canonical ?? item));
     } finally {
       show.cancel();
       _opening = false;
@@ -249,7 +250,7 @@ class _BrowseSourceViewState extends State<_BrowseSourceView> {
   }
 
   void _openSeeAll(BuildContext context, HomeSection section) =>
-      Navigator.of(context).pushNamed<void>(AppRoutes.seeAll, arguments: SeeAllRouteArgs(title: section.title, items: section.items, onTap: (i) => _openDetail(context, i), onLoadMore: section.more == null
+      Navigator.of(context).pushSeeAll<void>(SeeAllRouteArgs(title: section.title, items: section.items, onTap: (i) => _openDetail(context, i), onLoadMore: section.more == null
                 ? null
                 : (page) =>
                       sl<SourceRepository>().browseMore(section.more!, page)));

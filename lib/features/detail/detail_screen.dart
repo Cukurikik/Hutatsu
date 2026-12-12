@@ -144,6 +144,7 @@ import '../reader/novel_reader_screen.dart';
 import 'cubit/detail_cubit.dart';
 import 'wrong_title_sheet.dart';
 import '../../l10n/l10n.dart';
+import 'package:hutatsu/core/routing/app_navigator.dart';
 import 'package:hutatsu/core/routing/app_routes.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
@@ -795,7 +796,7 @@ class _DetailViewState extends State<_DetailView>
   Future<void> _onTitleTap(String title) async {
     final req = await showTitleSearchPopup(context, title);
     if (!mounted || req == null) return;
-    await Navigator.of(context).pushNamed<void>(AppRoutes.titleSearch, arguments: PageBuilderRouteArgs(builder: (_) => detailTitleSearchScreen(
+    await Navigator.of(context).pushTitleSearch<void>(PageBuilderRouteArgs(builder: (_) => detailTitleSearchScreen(
           title: title,
           sourceId: widget.item.sourceId,
           choice: req,
@@ -1311,7 +1312,7 @@ class _DetailViewState extends State<_DetailView>
     SourceSwitcher(
       currentId: EntityId(matcher.sourceForTitle(c) ?? ''),
       onChanged: (_) {},
-      onInstallSources: () => Navigator.of(context).pushNamed<void>(AppRoutes.hutatsuSources, arguments: HutatsuSourcesRouteArgs(openToRepos: true)),
+      onInstallSources: () => Navigator.of(context).pushHutatsuSources<void>(HutatsuSourcesRouteArgs(openToRepos: true)),
     ).showPicker(
       context,
       onPick: (id) async {
@@ -1970,7 +1971,7 @@ class _DetailViewState extends State<_DetailView>
     if (!mounted) return;
 
     Navigator.of(context)
-        .pushNamed<void>(AppRoutes.player, arguments: PlayerRouteArgs(builder: (_) => PlayerScreen(
+        .pushPlayer<void>(PlayerRouteArgs(builder: (_) => PlayerScreen(
               playerOverride: playerOverride?.package,
               initialSource: initialSource,
               sourceId: widget.item.sourceId,
@@ -2077,7 +2078,7 @@ class _DetailViewState extends State<_DetailView>
     switch (readingType) {
       case ProviderType.novel:
         Navigator.of(context)
-            .pushNamed<void>(AppRoutes.reader, arguments: PageBuilderRouteArgs(builder: (_) => NovelReaderScreen(
+            .pushReader<void>(PageBuilderRouteArgs(builder: (_) => NovelReaderScreen(
                   sourceId: SourceId(_readingSourceId(detail)),
                   // item.id, NOT detail.id: the chapter list and the action
                   // sheet both read this title's marks under item.id, so writing
@@ -2098,7 +2099,7 @@ class _DetailViewState extends State<_DetailView>
         return;
       case ProviderType.manga:
         Navigator.of(context)
-            .pushNamed<void>(AppRoutes.reader, arguments: PageBuilderRouteArgs(builder: (_) => MangaReaderScreen(
+            .pushReader<void>(PageBuilderRouteArgs(builder: (_) => MangaReaderScreen(
                   sourceId: SourceId(_readingSourceId(detail)),
                   // item.id, NOT detail.id: the chapter list and the action
                   // sheet both read this title's marks under item.id, so writing
@@ -2127,7 +2128,7 @@ class _DetailViewState extends State<_DetailView>
   void _openTrailer(VideoId videoId) {
     Navigator.of(
       context,
-    ).pushNamed<void>(AppRoutes.trailer, arguments: TrailerRouteArgs(videoId: videoId));
+    ).pushTrailer<void>(TrailerRouteArgs(videoId: videoId));
   }
 
   /// Netflix-style download label for the FIRST episode of the current season,
@@ -2901,7 +2902,7 @@ class _DetailViewState extends State<_DetailView>
               : [for (final n in detail.cast) CastMember(name: n)],
           onOpenPerson: (ref) => Navigator.of(
             context,
-          ).pushNamed<void>(AppRoutes.person, arguments: PersonRouteArgs(person: ref, sourceId: widget.item.sourceId)),
+          ).pushPerson<void>(PersonRouteArgs(person: ref, sourceId: widget.item.sourceId)),
           relations: state.relations,
           seasons: state.seasons,
           onOpenRelation: _openRelation,

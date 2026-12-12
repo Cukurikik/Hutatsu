@@ -13,6 +13,7 @@ import '../ui/global_messenger.dart';
 import 'local_video_link.dart';
 import 'pair_link.dart';
 import 'share_link.dart';
+import 'package:hutatsu/core/routing/app_navigator.dart';
 import 'package:hutatsu/core/routing/app_routes.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
@@ -102,7 +103,7 @@ class OpenLinkService {
       }
       return;
     }
-    nav.pushNamed<void>(AppRoutes.companion, arguments: CompanionRouteArgs());
+    nav.pushCompanion<void>(CompanionRouteArgs());
     unawaited(
       RemoteSession.instance.connectQr(uri.toString()).catchError((_) {}),
     );
@@ -122,7 +123,7 @@ class OpenLinkService {
       }
       return;
     }
-    nav.pushNamed<void>(AppRoutes.localVideo, arguments: LocalVideoRouteArgs(uri: uri));
+    nav.pushLocalVideo<void>(LocalVideoRouteArgs(uri: uri));
   }
 
   /// Open the phone's "Pair a TV" screen prefilled with the scanned code.
@@ -138,7 +139,7 @@ class OpenLinkService {
       }
       return;
     }
-    nav.pushNamed<void>(AppRoutes.pairTv, arguments: PairTvRouteArgs(code: code, nonce: nonce));
+    nav.pushPairTv<void>(PairTvRouteArgs(code: code, nonce: nonce));
   }
 
   /// Open the phone's "Send to TV" tracker picker (Flow B — trackers-only,
@@ -154,7 +155,7 @@ class OpenLinkService {
       }
       return;
     }
-    nav.pushNamed<void>(AppRoutes.sendTrackers, arguments: SendTrackersRouteArgs(code: code, nonce: nonce));
+    nav.pushSendTrackers<void>(SendTrackersRouteArgs(code: code, nonce: nonce));
   }
 
   /// Waits (briefly, cold-start safe) for the root Navigator to exist, then
@@ -176,7 +177,7 @@ class OpenLinkService {
       );
       return;
     }
-    nav.pushNamed<void>(AppRoutes.detail, arguments: DetailRouteArgs(item: item));
+    nav.pushDetail<void>(DetailRouteArgs(item: item));
   }
 
   bool _sourceInstalled(SourceId sourceId) {

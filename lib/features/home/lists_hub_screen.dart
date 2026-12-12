@@ -7,6 +7,7 @@ import '../../core/theme/app_text.dart';
 import '../../core/tracker/tracker.dart';
 import '../../core/tracker/tracker_hub.dart';
 import '../../l10n/l10n.dart';
+import 'package:hutatsu/core/routing/app_navigator.dart';
 import 'package:hutatsu/core/routing/app_routes.dart';
 
 /// Schedule and your tracker libraries, behind one door.
@@ -41,7 +42,7 @@ class ListsHubScreen extends StatelessWidget {
             tint: AppColors.accent,
             title: context.l10n.schedule,
             desc: context.l10n.scheduleHubDesc,
-            onTap: () => Navigator.of(context).pushNamed<void>(AppRoutes.schedule),
+            onTap: () => Navigator.of(context).pushSchedule<void>(),
           ),
           for (final t in trackers) ...[
             const SizedBox(height: 28),
@@ -53,7 +54,7 @@ class ListsHubScreen extends StatelessWidget {
                 tint: _tintFor(t),
                 title: _titleFor(context, t, k),
                 desc: _descFor(context, k),
-                onTap: () => Navigator.of(context).pushNamed<void>(AppRoutes.myList, arguments: MyListRouteArgs(initialTracker: t, initialKind: k)),
+                onTap: () => Navigator.of(context).pushMyList<void>(MyListRouteArgs(initialTracker: t, initialKind: k)),
               ),
               const SizedBox(height: 12),
             ],

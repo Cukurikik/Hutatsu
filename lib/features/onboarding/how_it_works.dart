@@ -4,6 +4,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/ui/settings_widgets.dart';
 import '../../l10n/l10n.dart';
+import 'package:hutatsu/core/routing/app_navigator.dart';
 import 'package:hutatsu/core/routing/app_routes.dart';
 
 /// Beginner-friendly "how the app works" content — a few one-line tips plus a
@@ -162,7 +163,7 @@ class HowItWorksScreen extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
             child: OutlinedButton.icon(
-              onPressed: () => Navigator.of(context).pushNamed<void>(AppRoutes.onboarding, arguments: OnboardingRouteArgs(replay: true, onDone: (ctx) => Navigator.of(ctx).pop())),
+              onPressed: () => Navigator.of(context).pushOnboarding<void>(OnboardingRouteArgs(replay: true, onDone: (ctx) => Navigator.of(ctx).pop())),
               icon: const Icon(Icons.replay_rounded),
               label: const Text('Replay onboarding'),
             ),

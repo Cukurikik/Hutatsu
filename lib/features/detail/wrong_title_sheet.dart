@@ -25,6 +25,7 @@ import '../sources/source_picker_row_actions.dart';
 import 'cubit/detail_cubit.dart';
 import 'cubit/source_select_cubit.dart';
 import 'cubit/wrong_title_cubit.dart';
+import 'package:hutatsu/core/routing/app_navigator.dart';
 import 'package:hutatsu/core/routing/app_routes.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
@@ -92,7 +93,7 @@ class _MatchLineState extends State<MatchLine> {
     SourceSwitcher(
       currentId: EntityId(state.selectedId ?? ''),
       onChanged: (_) {},
-      onInstallSources: () => Navigator.of(context).pushNamed<void>(AppRoutes.hutatsuSources, arguments: HutatsuSourcesRouteArgs(openToRepos: true)),
+      onInstallSources: () => Navigator.of(context).pushHutatsuSources<void>(HutatsuSourcesRouteArgs(openToRepos: true)),
     ).showPicker(
       context,
       trailingBuilder: (id) => SourcePickerRowActions(
@@ -751,7 +752,7 @@ class _WrongTitleViewState extends State<_WrongTitleView> {
   void _openSourcePicker(WrongTitleCubit cubit) => SourceSwitcher(
     currentId: EntityId(cubit.sourceId),
     onChanged: (_) {},
-    onInstallSources: () => Navigator.of(context).pushNamed<void>(AppRoutes.hutatsuSources, arguments: HutatsuSourcesRouteArgs(openToRepos: true)),
+    onInstallSources: () => Navigator.of(context).pushHutatsuSources<void>(HutatsuSourcesRouteArgs(openToRepos: true)),
   ).showPicker(context, onPick: (id) => cubit.setSource(id));
 
   @override

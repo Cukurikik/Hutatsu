@@ -21,6 +21,7 @@ import '../../core/theme/app_text.dart';
 import '../../core/ui/settings_widgets.dart';
 import 'companion_catalogue.dart';
 import '../home/phone_voice_search_sheet.dart';
+import 'package:hutatsu/core/routing/app_navigator.dart';
 import 'package:hutatsu/core/routing/app_routes.dart';
 
 /// TV receiver setup or mobile remote page, selected by the current app mode.
@@ -1112,7 +1113,7 @@ class _CompanionSettingsScreenState extends State<CompanionSettingsScreen>
       if (mounted) {
         await Navigator.of(
           context,
-        ).pushNamed<void>(AppRoutes.search, arguments: SearchRouteArgs());
+        ).pushSearch<void>(SearchRouteArgs());
       }
     }
   }

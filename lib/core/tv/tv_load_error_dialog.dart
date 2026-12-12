@@ -5,7 +5,7 @@ import '../../l10n/ui_strings.dart';
 import '../mode/content_mode.dart';
 import 'tv_alert_dialog.dart';
 import 'tv_playback_failure.dart';
-import 'package:hutatsu/core/routing/app_routes.dart';
+import 'package:hutatsu/core/routing/app_navigator.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
 
 /// Inserts a blocking loading overlay while play-time source resolution runs.
@@ -65,7 +65,7 @@ class _TvPlaybackLoadErrorDialog extends StatelessWidget {
         l10n.browseSources,
         () {
           Navigator.pop(context);
-          Navigator.of(context).pushNamed<void>(AppRoutes.providersHub);
+          Navigator.of(context).pushProvidersHub<void>();
         },
       ),
       // When a source never actually answered, "none of them have this" is a

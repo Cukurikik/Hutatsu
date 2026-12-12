@@ -26,6 +26,7 @@ import '../../core/ui/poster_card.dart';
 import '../../core/poster_source/custom_poster_prefs.dart';
 import '../../core/ui/row_skeleton.dart';
 import '../search/browse_source_screen.dart' show canonicalTargetFor;
+import 'package:hutatsu/core/routing/app_navigator.dart';
 import 'package:hutatsu/core/routing/app_routes.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
@@ -446,14 +447,14 @@ class SourceCatalogueHomeContentState
     _openingItem = true;
     try {
       final target = await sourceCatalogueTargetFor(item);
-      if (mounted) Navigator.of(context).pushNamed<void>(AppRoutes.detail, arguments: DetailRouteArgs(item: target));
+      if (mounted) Navigator.of(context).pushDetail<void>(DetailRouteArgs(item: target));
     } finally {
       _openingItem = false;
     }
   }
 
   void _openSection(HomeSection section) {
-    Navigator.of(context).pushNamed<void>(AppRoutes.seeAll, arguments: SeeAllRouteArgs(title: section.title, items: section.items, lazyFixedList: section.more == null && section.lazyFallback, onTap: _openItem, onLoadMore: section.more == null
+    Navigator.of(context).pushSeeAll<void>(SeeAllRouteArgs(title: section.title, items: section.items, lazyFixedList: section.more == null && section.lazyFallback, onTap: _openItem, onLoadMore: section.more == null
               ? null
               : (page) => _repository.browseMore(section.more!, page)));
   }
@@ -601,7 +602,7 @@ class SourceCatalogueHomeContentState
           : !enabled
           ? 'Enable a catalogue addon to browse Stremio here.'
           : 'Check your enabled catalogue addons and connection.',
-      action: () => Navigator.of(context).pushNamed<void>(AppRoutes.stremioSources),
+      action: () => Navigator.of(context).pushStremioSources<void>(),
       actionLabel: installed ? 'Manage addons' : 'Add addons',
     );
   }
@@ -725,5 +726,5 @@ class SourceCatalogueHomeContentState
 
   void _openSources() => Navigator.of(
     context,
-  ).pushNamed<void>(AppRoutes.providersHub);
+  ).pushProvidersHub<void>();
 }

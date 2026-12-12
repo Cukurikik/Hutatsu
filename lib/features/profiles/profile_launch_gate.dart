@@ -10,6 +10,7 @@ import '../../core/theme/app_colors.dart';
 import '../../l10n/l10n.dart';
 import 'viewer_profiles_screen.dart';
 import '../auth/auth_cubit.dart';
+import 'package:hutatsu/core/routing/app_navigator.dart';
 import 'package:hutatsu/core/routing/app_routes.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
@@ -210,7 +211,7 @@ class _ProfileLaunchGateState extends State<ProfileLaunchGate> {
                             'sign_in_required')
                       FilledButton(
                         onPressed: () async {
-                          await Navigator.of(context).pushNamed<void>(AppRoutes.login);
+                          await Navigator.of(context).pushLogin<void>();
                           if (mounted) _ensureGate();
                         },
                         child: const Text('Sign in'),

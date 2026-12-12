@@ -24,7 +24,7 @@ import 'auth_screens_tv.dart';
 import 'reconnect.dart';
 import '../../l10n/l10n.dart';
 import '../../l10n/ui_strings.dart';
-import 'package:hutatsu/core/routing/app_routes.dart';
+import 'package:hutatsu/core/routing/app_navigator.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Returns true if logged in. Otherwise shows a "Sign in to {action}" snackbar
@@ -47,7 +47,7 @@ bool requireLogin(BuildContext context, {String? action}) {
           textColor: AppColors.accent,
           onPressed: () => Navigator.of(
             context,
-          ).pushNamed<void>(AppRoutes.login),
+          ).pushLogin<void>(),
         ),
       ),
     );
@@ -226,7 +226,7 @@ class _LoginScreenState extends State<LoginScreen> {
         _SwitchLink(
           prompt: context.l10n.dontHaveAnAccount,
           action: context.l10n.signUp,
-          onTap: () => Navigator.of(context).pushReplacementNamed<void, void>(AppRoutes.signup),
+          onTap: () => Navigator.of(context).pushReplacementSignup<void, void>(),
         ),
       ],
     );
@@ -339,7 +339,7 @@ class _SignupScreenState extends State<SignupScreen> {
         _SwitchLink(
           prompt: 'Already have an account?',
           action: context.l10n.logIn,
-          onTap: () => Navigator.of(context).pushReplacementNamed<void, void>(AppRoutes.login),
+          onTap: () => Navigator.of(context).pushReplacementLogin<void, void>(),
         ),
       ],
     );
@@ -567,13 +567,13 @@ class _ProfileAccountSectionState extends State<ProfileAccountSection> {
         void signIn() {
           Navigator.of(
             context,
-          ).pushNamed<void>(AppRoutes.login);
+          ).pushLogin<void>();
         }
 
         void signUp() {
           Navigator.of(
             context,
-          ).pushNamed<void>(AppRoutes.signup);
+          ).pushSignup<void>();
         }
 
         return Padding(
@@ -842,7 +842,7 @@ class _ProfileAccountSectionState extends State<ProfileAccountSection> {
                   label: context.l10n.pairATV,
                   icon: Icons.tv_rounded,
                   onPressed: () =>
-                      Navigator.of(context).pushNamed<void>(AppRoutes.pairTv),
+                      Navigator.of(context).pushPairTv<void>(),
                 ),
               ),
               const SizedBox(height: 12),

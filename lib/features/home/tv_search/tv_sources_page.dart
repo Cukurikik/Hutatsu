@@ -13,6 +13,7 @@ import '../../../core/ui/source_switcher.dart';
 import '../../search/search_target.dart';
 import 'tv_glass_pill.dart';
 import 'tv_search_tint.dart';
+import 'package:hutatsu/core/routing/app_navigator.dart';
 import 'package:hutatsu/core/routing/app_routes.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
@@ -143,7 +144,7 @@ Future<Set<String>?> showTvSourcesPage(
   required List<TvSourceEntry> entries,
   required Set<String> initialOn,
 }) {
-  return Navigator.of(context, rootNavigator: true).pushNamed<Set<String>>(AppRoutes.tvSources, arguments: FadePageRouteArgs(pageBuilder: (_, _, _) =>
+  return Navigator.of(context, rootNavigator: true).pushTvSources<Set<String>>(FadePageRouteArgs(pageBuilder: (_, _, _) =>
           _TvSourcesPage(entries: entries, initialOn: initialOn), transitionDuration: const Duration(milliseconds: 160), reverseTransitionDuration: const Duration(milliseconds: 120)));
 }
 

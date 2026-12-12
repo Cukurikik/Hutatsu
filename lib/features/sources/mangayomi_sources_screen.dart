@@ -27,6 +27,7 @@ import 'sources_ui.dart';
 
 import '../../core/models/source_pref.dart';
 import '../../l10n/l10n.dart';
+import 'package:hutatsu/core/routing/app_navigator.dart';
 import 'package:hutatsu/core/routing/app_routes.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
@@ -389,7 +390,7 @@ class _MangayomiSourcesScreenState extends State<MangayomiSourcesScreen>
       return;
     }
     if (!mounted) return;
-    await Navigator.pushNamed<void>(context, AppRoutes.mangayomiSourcePrefs, arguments: PageBuilderRouteArgs(builder: (sheetContext) => prefs.isEmpty && _isTv
+    await Navigator.of(context).pushMangayomiSourcePrefs<void>(PageBuilderRouteArgs(builder: (sheetContext) => prefs.isEmpty && _isTv
             // TV: a D-pad Back button in place of the app bar's.
             ? Scaffold(
                 backgroundColor: AppColors.bg,

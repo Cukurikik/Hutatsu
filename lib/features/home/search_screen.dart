@@ -64,6 +64,7 @@ import '../search/bloc/search_bloc.dart';
 import '../search/bloc/search_event.dart';
 import '../search/bloc/search_state.dart';
 import '../search/search_target.dart';
+import 'package:hutatsu/core/routing/app_navigator.dart';
 import 'package:hutatsu/core/routing/app_routes.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
@@ -573,7 +574,7 @@ class _SearchViewState extends State<_SearchView>
   }
 
   void _openDetail(MediaItem item) {
-    Navigator.pushNamed<void>(context, AppRoutes.detail, arguments: DetailRouteArgs(item: item)).then((_) {
+    Navigator.of(context).pushDetail<void>(DetailRouteArgs(item: item)).then((_) {
       if (mounted) setState(() {});
     });
   }
@@ -582,7 +583,7 @@ class _SearchViewState extends State<_SearchView>
   /// query. Reuses the home "See All" screen (with search-style poster tags) so
   /// tapping a result opens its Detail exactly like the search grid.
   void _openSourceSeeAll(SourceResultGroup g) {
-    Navigator.pushNamed<void>(context, AppRoutes.seeAll, arguments: SeeAllRouteArgs(title: g.sourceName, items: g.items, tagsFor: _tagsFor, onTap: _openDetail, onLongPress: _showInfo, onLoadMore: // Search results are a fixed, already-fetched set — no pagination.
+    Navigator.of(context).pushSeeAll<void>(SeeAllRouteArgs(title: g.sourceName, items: g.items, tagsFor: _tagsFor, onTap: _openDetail, onLongPress: _showInfo, onLoadMore: // Search results are a fixed, already-fetched set — no pagination.
 null)).then((_) {
       if (mounted) setState(() {});
     });
@@ -780,7 +781,7 @@ null)).then((_) {
     final category =
         sl<TitlePrefsStore>().category(item.sourceId, ShowUrl(item.url)) ??
         sl<PlaybackPrefs>().defaultCategory;
-    await Navigator.pushNamed<void>(context, AppRoutes.player, arguments: PlayerRouteArgs(builder: (_) => PlayerScreen(
+    await Navigator.of(context).pushPlayer<void>(PlayerRouteArgs(builder: (_) => PlayerScreen(
           sourceId: item.sourceId,
           episodesResolver: () =>
               _repo.episodes(item.url, sourceId: item.sourceId),
@@ -987,7 +988,7 @@ null)).then((_) {
         child: InkWell(
           onTap: () {
             _focusNode.unfocus();
-            Navigator.of(context).pushNamed<void>(AppRoutes.schedule);
+            Navigator.of(context).pushSchedule<void>();
           },
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
@@ -3808,7 +3809,7 @@ class _SearchFilterSheet extends StatelessWidget {
                           onInstallSources: () {
                             Navigator.of(subCtx).pop();
                             Navigator.of(filterSheetContext).pop();
-                            Navigator.of(filterSheetContext).pushNamed<void>(AppRoutes.hutatsuSources, arguments: HutatsuSourcesRouteArgs(openToRepos: true));
+                            Navigator.of(filterSheetContext).pushHutatsuSources<void>(HutatsuSourcesRouteArgs(openToRepos: true));
                           },
                         )
                       : ListView(
