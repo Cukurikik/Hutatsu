@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart' show Listenable, listEquals;
 import 'package:flutter/material.dart';
 
+import '../../core/async/latest_only.dart';
 import '../../core/di/injector.dart';
 import '../../core/mihon/mihon_manager.dart';
 import '../../core/stremio/stremio_manager.dart';
@@ -106,7 +107,7 @@ class SourceCatalogueHomeContentState
   bool _loading = false;
   bool _failed = false;
   bool _openingItem = false;
-  int _generation = 0;
+  final _latestCatalogue = LatestOnly();
   StremioManager? _stremioManager;
   late final Listenable _nativeSources = Listenable.merge([
     if (sl.isRegistered<CloudStreamManager>()) sl<CloudStreamManager>(),
@@ -159,7 +160,7 @@ class SourceCatalogueHomeContentState
     }
     _mode = nextMode;
     _sources = _sourcesForMode();
-    _generation++;
+    _latestCatalogue.invalidate();
     _sourceId = SourceId.fromNullable(_chooseSourceId(widget.initialSourceId));
     _rememberSource();
     _sections = null;
@@ -193,7 +194,7 @@ class SourceCatalogueHomeContentState
     if (_sourceId != null) {
       unawaited(_load(reset: true));
     } else {
-      _generation++;
+      _latestCatalogue.invalidate();
       setState(() {
         _sections = null;
         _loading = false;
@@ -204,9 +205,9 @@ class SourceCatalogueHomeContentState
   }
 
   void _notifySections(List<HomeSection> sections) {
-    final generation = _generation;
+    final generation = _latestCatalogue.current;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted && generation == _generation) {
+      if (mounted && _latestCatalogue.isCurrent(generation)) {
         widget.onSectionsChanged?.call(sections);
       }
     });
@@ -293,7 +294,7 @@ class SourceCatalogueHomeContentState
     final sourceId = _sourceId;
     if (sourceId == null) return;
     if (sourceId == 'stremio' && !_sources.any((s) => s.id == EntityId(sourceId))) {
-      _generation++;
+      _latestCatalogue.invalidate();
       setState(() {
         _loading = false;
         _failed = false;
@@ -301,7 +302,7 @@ class SourceCatalogueHomeContentState
       });
       return;
     }
-    final generation = ++_generation;
+    final generation = _latestCatalogue.next();
     setState(() {
       _loading = true;
       _failed = false;
@@ -336,7 +337,7 @@ class SourceCatalogueHomeContentState
       unawaited(
         cache.read(snapshotScope).then((remembered) {
           if (!mounted ||
-              generation != _generation ||
+              !_latestCatalogue.isCurrent(generation) ||
               remembered == null ||
               remembered.isEmpty) {
             return;
@@ -360,11 +361,11 @@ class SourceCatalogueHomeContentState
     }
     try {
       void publish(List<HomeSection> updates) {
-        if (!mounted || generation != _generation) return;
+        if (!mounted || !_latestCatalogue.isCurrent(generation)) return;
         _pendingSections = updates;
         void apply() {
           _sectionUpdateTimer = null;
-          if (!mounted || generation != _generation) return;
+          if (!mounted || !_latestCatalogue.isCurrent(generation)) return;
           final next = _pendingSections;
           _pendingSections = null;
           if (next == null) return;
@@ -400,7 +401,7 @@ class SourceCatalogueHomeContentState
                 ) ??
                 const <HomeSection>[]
           : await _repository.home(sourceId: sourceId);
-      if (!mounted || generation != _generation) return;
+      if (!mounted || !_latestCatalogue.isCurrent(generation)) return;
       _sectionUpdateTimer?.cancel();
       _sectionUpdateTimer = null;
       _pendingSections = null;
@@ -416,7 +417,7 @@ class SourceCatalogueHomeContentState
         unawaited(cache.write(snapshotScope, sections));
       }
     } catch (_) {
-      if (!mounted || generation != _generation) return;
+      if (!mounted || !_latestCatalogue.isCurrent(generation)) return;
       _sectionUpdateTimer?.cancel();
       _sectionUpdateTimer = null;
       _pendingSections = null;

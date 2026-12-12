@@ -1,3 +1,4 @@
+import '../async/latest_only.dart';
 import '../error/exceptions.dart';
 import 'dart:async' show unawaited;
 import '../provider/cf_solve_needed.dart';
@@ -122,7 +123,7 @@ class MetadataRepository implements CatalogueRepository {
   /// swap without waiting on AniList/TMDB again; the counterpart kind is
   /// prefetched after each successful home fetch.
   final Map<ZKind, List<HomeSection>> _homeCache = {};
-  int _homeCacheGeneration = 0;
+  final _latestHomeCache = LatestOnly();
 
   /// Home loads that are running RIGHT NOW, one per kind.
   ///
@@ -139,7 +140,7 @@ class MetadataRepository implements CatalogueRepository {
   void Function(ZKind kind, List<HomeSection> rows)? onStreamHomeCached;
 
   void clearHomeCache() {
-    _homeCacheGeneration++;
+    _latestHomeCache.invalidate();
     _homeCache.clear();
     _homeInFlight.clear();
   }
@@ -153,11 +154,11 @@ class MetadataRepository implements CatalogueRepository {
   Future<List<HomeSection>> ensureHomeCached(ZKind kind) async {
     final hit = _homeCache[kind];
     if (hit != null) return hit;
-    final generation = _homeCacheGeneration;
+    final generation = _latestHomeCache.current;
     final sw = Stopwatch()..start();
     ErrorReporting.debug('warm · kind=$kind · fetch', context: 'metadata');
     final rows = await _homeForKind(kind);
-    if (generation == _homeCacheGeneration) {
+    if (_latestHomeCache.isCurrent(generation)) {
       if (!_homeFailed(rows)) _homeCache[kind] = rows; // same rule as home()
       _syncHomeCubitStreamCache(kind, rows);
     }
@@ -445,13 +446,16 @@ class MetadataRepository implements CatalogueRepository {
       ErrorReporting.debug('home · kind=$k · joined the load already running', context: 'metadata');
       return running;
     }
-    final generation = _homeCacheGeneration;
+    final generation = _latestHomeCache.current;
     final started = _loadHome(k, generation);
     _homeInFlight[k] = started;
     return started;
   }
 
-  Future<List<HomeSection>> _loadHome(ZKind k, int generation) async {
+  Future<List<HomeSection>> _loadHome(
+    ZKind k,
+    LatestOnlyToken generation,
+  ) async {
     final sw = Stopwatch()..start();
     ErrorReporting.debug('home · kind=$k · fetch', context: 'metadata');
     try {
@@ -462,7 +466,7 @@ class MetadataRepository implements CatalogueRepository {
       // cached emptiness instead of retrying, and a quarter of the cache hits
       // in the field were serving zero rows. HomeCubit already refuses to
       // remember empty rows for the same reason.
-      if (generation == _homeCacheGeneration) {
+      if (_latestHomeCache.isCurrent(generation)) {
         if (!_homeFailed(rows)) _homeCache[k] = rows;
         _syncHomeCubitStreamCache(k, rows);
         _prefetchStreamingCounterpart(k, generation);
@@ -474,7 +478,7 @@ class MetadataRepository implements CatalogueRepository {
     } finally {
       // Always, including on a throw: the slot must not outlive the load, or
       // every later caller joins a future that already failed.
-      if (generation == _homeCacheGeneration) _homeInFlight.remove(k);
+      if (_latestHomeCache.isCurrent(generation)) _homeInFlight.remove(k);
     }
   }
 
@@ -490,8 +494,8 @@ class MetadataRepository implements CatalogueRepository {
     return rows;
   }
 
-  void _prefetchStreamingCounterpart(ZKind loaded, int generation) {
-    if (generation != _homeCacheGeneration) return;
+  void _prefetchStreamingCounterpart(ZKind loaded, LatestOnlyToken generation) {
+    if (!_latestHomeCache.isCurrent(generation)) return;
     final other = switch (loaded) {
       ZKind.anime => ZKind.movie,
       ZKind.movie => ZKind.anime,
@@ -502,7 +506,7 @@ class MetadataRepository implements CatalogueRepository {
       final sw = Stopwatch()..start();
       try {
         final rows = await _homeForKind(other);
-        if (generation != _homeCacheGeneration) return;
+        if (!_latestHomeCache.isCurrent(generation)) return;
         if (!_homeFailed(rows)) _homeCache[other] = rows; // same rule as home()
         _syncHomeCubitStreamCache(other, rows);
         ErrorReporting.debug(

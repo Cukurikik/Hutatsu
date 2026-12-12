@@ -10,6 +10,7 @@ import 'package:sherpa_onnx/sherpa_onnx.dart' as sherpa;
 
 import 'piper_store.dart';
 import 'tts_cubit.dart';
+import 'package:hutatsu/core/async/latest_only.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
 // What the worker isolate needs to boot a voice.
@@ -108,7 +109,7 @@ class PiperEngine {
   String? _current;
   Completer<bool>? _playing;
   EntityNumericId _nextId = EntityNumericId(0);
-  int _generation = 0;
+  final _latestSpeech = LatestOnly();
 
   /// Null when the engine or voice can't start (caller falls back to the
   /// system voice).
@@ -190,10 +191,10 @@ class PiperEngine {
     double speed,
     ValueChanged<TtsWord> onWord,
   ) async {
-    final gen = ++_generation;
+    final gen = _latestSpeech.next();
     _current = '$speed|$text';
     final path = await _clip(text, speed);
-    if (gen != _generation) return false;
+    if (!_latestSpeech.isCurrent(gen)) return false;
     if (path == null) return null;
     final player = _player ??= Player(
       configuration: const PlayerConfiguration(vo: 'null'), // audio only
@@ -209,7 +210,10 @@ class PiperEngine {
     // actual playback position and each word's offset in the input.
     final progress = player.stream.position.listen((position) {
       final duration = player.state.duration.inMicroseconds;
-      if (!opened || gen != _generation || duration <= 0 || words.isEmpty) {
+      if (!opened ||
+          !_latestSpeech.isCurrent(gen) ||
+          duration <= 0 ||
+          words.isEmpty) {
         return;
       }
       final offset = position.inMicroseconds * text.length / duration;
@@ -225,7 +229,7 @@ class PiperEngine {
     try {
       await player.open(Media(path));
       opened = true;
-      return await done.future && gen == _generation;
+      return await done.future && _latestSpeech.isCurrent(gen);
     } finally {
       await sub.cancel();
       await progress.cancel();
@@ -233,7 +237,7 @@ class PiperEngine {
   }
 
   Future<void> halt() async {
-    _generation++;
+    _latestSpeech.invalidate();
     final playing = _playing;
     if (playing != null && !playing.isCompleted) playing.complete(false);
     await _player?.stop();

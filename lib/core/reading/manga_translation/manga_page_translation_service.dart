@@ -1,3 +1,4 @@
+import '../../async/latest_only.dart';
 import '../../cache/memory_cache.dart';
 import 'manga_page_translation_models.dart';
 import 'manga_online_translation_service.dart';
@@ -29,7 +30,7 @@ class MangaPageTranslationService {
   final Map<MangaPageTranslationKey, Future<MangaPageTranslationResult?>>
   _inFlight = {};
 
-  int _requestGeneration = 0;
+  final _latestRequest = LatestOnly();
 
   /// Languages the active platform can recognize with its local OCR engine.
   Future<Set<String>> supportedOcrLanguages() =>
@@ -87,7 +88,7 @@ class MangaPageTranslationService {
   /// changes. Native work already in progress may finish, but its result is
   /// discarded and is not added to the cache.
   void invalidatePendingRequests() {
-    _requestGeneration++;
+    _latestRequest.invalidate();
     _inFlight.clear();
   }
 
@@ -109,7 +110,7 @@ class MangaPageTranslationService {
     MangaOnlineTranslationProvider onlineProvider =
         MangaOnlineTranslationProvider.google,
   }) {
-    final generation = _requestGeneration;
+    final generation = _latestRequest.current;
     final key = MangaPageTranslationKey(
       pageUrl: pageUrl,
       sourceLanguage: sourceLanguage,
@@ -151,14 +152,14 @@ class MangaPageTranslationService {
     required String targetLanguage,
     required MangaTranslationEngine engine,
     required MangaOnlineTranslationProvider onlineProvider,
-    required int generation,
+    required LatestOnlyToken generation,
   }) async {
     try {
       final ocrResult = await _platform.recognize(
         filePath: filePath,
         sourceLanguage: sourceLanguage,
       );
-      if (generation != _requestGeneration) return null;
+      if (!_latestRequest.isCurrent(generation)) return null;
 
       if (ocrResult.regions.isEmpty) {
         final result = MangaPageTranslationResult(
@@ -188,7 +189,7 @@ class MangaPageTranslationService {
           generation: generation,
         ),
       };
-      if (translatedTexts == null || generation != _requestGeneration) {
+      if (translatedTexts == null || !_latestRequest.isCurrent(generation)) {
         return null;
       }
       if (translatedTexts.length != ocrResult.regions.length) {
@@ -210,12 +211,12 @@ class MangaPageTranslationService {
             ),
         ],
       );
-      if (generation != _requestGeneration) return null;
+      if (!_latestRequest.isCurrent(generation)) return null;
 
       _cacheResult(key, result);
       return result;
     } on Object {
-      if (generation != _requestGeneration) return null;
+      if (!_latestRequest.isCurrent(generation)) return null;
       rethrow;
     }
   }
@@ -232,27 +233,27 @@ class MangaPageTranslationService {
     required String sourceLanguage,
     required String targetLanguage,
     required MangaOnlineTranslationProvider provider,
-    required int generation,
+    required LatestOnlyToken generation,
   }) => _onlineTranslationService.translateTexts(
     provider: provider,
     texts: texts,
     sourceLanguage: sourceLanguage,
     targetLanguage: targetLanguage,
-    isCurrent: () => generation == _requestGeneration,
+    isCurrent: () => _latestRequest.isCurrent(generation),
   );
 
   Future<List<String>?> _translateOffline(
     List<String> texts, {
     required String sourceLanguage,
     required String targetLanguage,
-    required int generation,
+    required LatestOnlyToken generation,
   }) async {
     final translated = await _platform.translateTexts(
       texts: texts,
       sourceLanguage: sourceLanguage,
       targetLanguage: targetLanguage,
     );
-    if (generation != _requestGeneration) return null;
+    if (!_latestRequest.isCurrent(generation)) return null;
     if (translated.length != texts.length) {
       throw FormatException(
         'Native translation returned ${translated.length} strings for '

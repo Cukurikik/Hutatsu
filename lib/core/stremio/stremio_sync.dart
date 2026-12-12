@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 
+import '../async/latest_only.dart';
 import '../async/serial_queue.dart';
 import 'stremio_configuration_merge.dart';
 import 'stremio_manager.dart';
@@ -33,9 +34,9 @@ class StremioSync extends ChangeNotifier {
   bool _initialized = false;
   bool _applying = false;
   bool _disposed = false;
-  int _generation = 0;
+  final _latestAccount = LatestOnly();
   final SerialQueue _writes = SerialQueue();
-  final _requests = <int, Future<void>>{};
+  final _requests = <LatestOnlyToken, Future<void>>{};
   StreamSubscription<String?>? _accounts;
   Timer? _timer;
   DateTime? _lastSync;
@@ -51,10 +52,10 @@ class StremioSync extends ChangeNotifier {
     );
   }
 
-  bool _current(int generation) =>
+  bool _current(LatestOnlyToken generation) =>
       !_disposed &&
       _initialized &&
-      _generation == generation &&
+      _latestAccount.isCurrent(generation) &&
       _owner == _desired;
 
   Future<void> setAccount(String? account) async {
@@ -62,11 +63,11 @@ class StremioSync extends ChangeNotifier {
       return refresh();
     }
     _desired = account;
-    final generation = ++_generation;
+    final generation = _latestAccount.next();
     _timer?.cancel();
     try {
       await _serial(() async {
-        if (_disposed || generation != _generation) return;
+        if (_disposed || !_latestAccount.isCurrent(generation)) return;
         if (!_initialized) {
           final rawOwner = await _secrets.read(_ownerKey);
           final marker = rawOwner == null ? null : jsonDecode(rawOwner) as Map;
@@ -165,7 +166,7 @@ class StremioSync extends ChangeNotifier {
     if (_lastSync != null && _clock.now().difference(_lastSync!) < maxAge) {
       return Future.value();
     }
-    final generation = _generation;
+    final generation = _latestAccount.current;
     return _requests.putIfAbsent(generation, () {
       final request = _sync(generation);
       unawaited(request.whenComplete(() => _requests.remove(generation)));
@@ -173,7 +174,7 @@ class StremioSync extends ChangeNotifier {
     });
   }
 
-  Future<void> _sync(int generation) async {
+  Future<void> _sync(LatestOnlyToken generation) async {
     try {
       final account = _owner;
       await _serial(() async {
@@ -249,7 +250,7 @@ class StremioSync extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
-    _generation++;
+    _latestAccount.invalidate();
     _timer?.cancel();
     unawaited(_accounts?.cancel());
     _manager.removeListener(_onChanged);

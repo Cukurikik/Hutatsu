@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:hutatsu/core/async/latest_only.dart';
 import 'package:hutatsu/core/async/serial_queue.dart';
 
 // The app's normal narration pace as a fraction of each engine's default.
@@ -52,7 +53,7 @@ class TtsCubit extends Cubit<TtsState> {
   List<List<String>> paragraphs = const [];
   List<({int paragraph, int sentence, String text})> _sentences = const [];
   final SerialQueue _commands = SerialQueue();
-  int _generation = 0;
+  final _latestSpeech = LatestOnly();
   Timer? _timer;
   Timer? _paragraphPause;
   final _word = ValueNotifier<TtsWord?>(null);
@@ -67,7 +68,7 @@ class TtsCubit extends Cubit<TtsState> {
       try {
         await command();
       } catch (_) {
-        _generation++;
+        _latestSpeech.invalidate();
         _update(playing: false, failed: true);
         try {
           await _output.halt();
@@ -145,12 +146,16 @@ class TtsCubit extends Cubit<TtsState> {
   void _speak() {
     _paragraphPause?.cancel();
     _word.value = null;
-    final generation = ++_generation;
+    final generation = _latestSpeech.next();
     final text = _sentences[state.index].text;
     final speed = state.speed;
     final future = Future.sync(
       () => _output.speak(text, speed, (word) {
-        if (generation != _generation || _closing || !state.playing) return;
+        if (!_latestSpeech.isCurrent(generation) ||
+            _closing ||
+            !state.playing) {
+          return;
+        }
         if (word.start >= 0 &&
             word.end > word.start &&
             word.end <= text.length) {
@@ -171,8 +176,15 @@ class TtsCubit extends Cubit<TtsState> {
     );
   }
 
-  Future<void> _speechEnded(int generation, bool spoken) => _run(() async {
-    if (generation != _generation || !state.playing || _closing) return;
+  Future<void> _speechEnded(
+    LatestOnlyToken generation,
+    bool spoken,
+  ) => _run(() async {
+    if (!_latestSpeech.isCurrent(generation) ||
+        !state.playing ||
+        _closing) {
+      return;
+    }
     if (!spoken) {
       await _pause();
       _update(failed: true);
@@ -187,7 +199,9 @@ class TtsCubit extends Cubit<TtsState> {
         _paragraphPause = Timer(const Duration(milliseconds: 450), () {
           unawaited(
             _run(() async {
-              if (generation != _generation || !state.playing || _closing) {
+              if (!_latestSpeech.isCurrent(generation) ||
+                  !state.playing ||
+                  _closing) {
                 return;
               }
               _update(index: next);
@@ -213,7 +227,7 @@ class TtsCubit extends Cubit<TtsState> {
   Future<void> _pause({bool stopping = false}) async {
     final betweenParagraphs = _paragraphPause?.isActive ?? false;
     _paragraphPause?.cancel();
-    _generation++;
+    _latestSpeech.invalidate();
     _update(
       index: betweenParagraphs ? state.index + 1 : null,
       playing: false,
@@ -247,7 +261,7 @@ class TtsCubit extends Cubit<TtsState> {
   Future<void> _seek(int index) async {
     if (index < 0 || index >= _sentences.length || index == state.index) return;
     if (state.playing) {
-      _generation++;
+      _latestSpeech.invalidate();
       await _output.halt();
     }
     _update(index: index, completed: false, continueChapter: false);
@@ -258,7 +272,7 @@ class TtsCubit extends Cubit<TtsState> {
     if (!speed.isFinite || speed == state.speed) return;
     _update(speed: speed.clamp(0.5, 2.0));
     if (state.playing && !(_paragraphPause?.isActive ?? false)) {
-      _generation++;
+      _latestSpeech.invalidate();
       await _output.halt();
       _speak();
     }

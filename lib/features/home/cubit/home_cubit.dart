@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart' show ValueNotifier;
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/app_mode.dart';
+import '../../../core/async/latest_only.dart';
 import '../../../core/di/injector.dart';
 import '../../../core/error/failure.dart';
 import '../../../core/error/result.dart';
@@ -184,7 +185,7 @@ class HomeCubit extends Cubit<HomeState> {
   /// Monotonic load id. Each [load] bumps it; a fetch only emits its result if
   /// it's still the latest. This makes source switches "latest wins" — a slow
   /// previous-source fetch can't land after a newer switch and clobber the UI.
-  int _gen = 0;
+  final _latestLoad = LatestOnly();
 
   /// Session cache of the tracker library, per tracker display name, so
   /// revisiting Home (or re-merging after an arrangement change) doesn't
@@ -247,7 +248,7 @@ class HomeCubit extends Cubit<HomeState> {
   /// shows loading skeletons for the NEW source instead of lingering on the old
   /// source's content while the (possibly slow) fetch runs.
   Future<void> load({bool reset = false}) async {
-    final gen = ++_gen;
+    final gen = _latestLoad.next();
     // A reset means the whole composition changed — source, provider, or the
     // title language. The cached library holds PARSED items, titles included,
     // so keeping it would show the old spelling until something else happened
@@ -310,7 +311,7 @@ class HomeCubit extends Cubit<HomeState> {
     }
 
     if (isAppleTv && !_repo.hasSource(sourceId)) {
-      if (isClosed || gen != _gen) return;
+      if (isClosed || !_latestLoad.isCurrent(gen)) return;
       emit(const HomeLoaded(sections: [], rows: []));
       return;
     }
@@ -376,7 +377,7 @@ class HomeCubit extends Cubit<HomeState> {
     if (sections.isNotEmpty) NovelCloudflare.clear();
 
     // A newer load started while we were fetching — discard this stale result.
-    if (isClosed || gen != _gen) return;
+    if (isClosed || !_latestLoad.isCurrent(gen)) return;
     // Remember the good load so the next cold start paints instantly.
     if (sections.isNotEmpty) {
       unawaited(HomeCache.write(sourceId, cacheKey, sections));
@@ -516,7 +517,7 @@ class HomeCubit extends Cubit<HomeState> {
   Future<void> reloadAfterAdultMetadataChange() async {
     final zModeEnabled = ZModePrefs.enabled;
     if (zModeEnabled) {
-      ++_gen; // Ignore any older Home request that could still contain adult rows.
+      _latestLoad.invalidate(); // Ignore any older Home request that could still contain adult rows.
       emit(const HomeLoading());
     }
     clearStreamKindCache();

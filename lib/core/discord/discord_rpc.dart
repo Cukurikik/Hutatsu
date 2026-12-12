@@ -8,6 +8,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:hutatsu/core/hive/safe_box.dart';
 import 'package:hive/hive.dart';
 
+import '../async/latest_only.dart';
 import '../platform/apple_tv.dart';
 import '../privacy/incognito_mode.dart';
 import 'discord_auth.dart';
@@ -55,7 +56,7 @@ class DiscordRpc {
   bool _enabled = false;
   bool _foreground = true;
   DiscordActivity? _current;
-  int _presenceRevision = 0;
+  final _latestPresence = LatestOnly();
   final Map<String, String> _assetCache = {}; // posterUrl -> "mp:..." key
   Timer? _clearTimer;
   Timer? _presenceSendTimer;
@@ -470,7 +471,7 @@ class DiscordRpc {
       return;
     }
     _cancelScheduledClear();
-    final revision = ++_presenceRevision;
+    final revision = _latestPresence.next();
     final ts = discordPlaybackTimestamps(
       position: position,
       duration: duration,
@@ -478,7 +479,7 @@ class DiscordRpc {
     );
     final large = await _resolveLarge(posterUrl);
     final logo = await _appLogoKey();
-    if (revision != _presenceRevision || !_allowed) return;
+    if (!_latestPresence.isCurrent(revision) || !_allowed) return;
     final details = (episodeLabel == null && detailsSrc == 'episode')
         ? null
         : discordSourceLine(
@@ -535,10 +536,10 @@ class DiscordRpc {
       return;
     }
     _cancelScheduledClear();
-    final revision = ++_presenceRevision;
+    final revision = _latestPresence.next();
     final large = await _resolveLarge(posterUrl);
     final logo = await _appLogoKey();
-    if (revision != _presenceRevision || !_allowed) return;
+    if (!_latestPresence.isCurrent(revision) || !_allowed) return;
     _current = DiscordActivity(
       name: DiscordConfig.appName,
       type: 0, // Playing → "Playing Hutatsu"
@@ -575,7 +576,7 @@ class DiscordRpc {
   /// [setWatching] cancels the timer so Watching survives. A real exit
   /// (no follow-up presence) still clears after the delay.
   void clear({Duration delay = Duration.zero}) {
-    _presenceRevision++;
+    _latestPresence.invalidate();
     _clearTimer?.cancel();
     if (delay <= Duration.zero) {
       _applyClear();
@@ -639,7 +640,7 @@ class DiscordRpc {
   }
 
   Future<void> _disconnect() async {
-    _presenceRevision++;
+    _latestPresence.invalidate();
     final g = _gateway;
     _gateway = null;
     if (g == null) return;

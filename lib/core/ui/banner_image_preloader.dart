@@ -4,6 +4,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
 
+import '../async/latest_only.dart';
 import '../di/injector.dart';
 import '../metadata/title_logo_service.dart';
 import '../models/media_item.dart';
@@ -18,7 +19,7 @@ class BannerImagePreloader {
   List<MediaItem> _items = const [];
   int? _index;
   MediaQueryData? _media;
-  int _generation = 0;
+  final _latestWarm = LatestOnly();
   bool _disposed = false;
 
   static Future<void> _precache(ImageProvider image, BuildContext context) =>
@@ -42,7 +43,7 @@ class BannerImagePreloader {
     _items = List.of(items);
     _index = realIndex;
     _media = media;
-    final generation = ++_generation;
+    final generation = _latestWarm.next();
     final neighbours = {
       (realIndex + 1) % items.length,
       (realIndex - 1) % items.length,
@@ -55,13 +56,14 @@ class BannerImagePreloader {
     });
   }
 
-  bool _current(int generation) => !_disposed && generation == _generation;
+  bool _current(LatestOnlyToken generation) =>
+      !_disposed && _latestWarm.isCurrent(generation);
 
   Future<void> _warmItem(
     BuildContext context,
     MediaItem item,
     ImageProvider? Function(MediaItem) artwork,
-    int generation,
+    LatestOnlyToken generation,
   ) async {
     try {
       final image = artwork(item);
@@ -90,6 +92,6 @@ class BannerImagePreloader {
 
   void dispose() {
     _disposed = true;
-    _generation++;
+    _latestWarm.invalidate();
   }
 }

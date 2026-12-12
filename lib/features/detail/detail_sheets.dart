@@ -81,8 +81,8 @@ class _DownloadSheetState extends State<_DownloadSheet> {
   bool _sizeSolid = false;
   Object? _sizeKey;
   Episode? _sourceEpisode;
-  int _sourceRequest = 0;
-  int _categoryRequest = 0;
+  final _latestSource = LatestOnly();
+  final _latestCategory = LatestOnly();
   bool _submitting = false;
   bool get _downloadBusy => _submitting;
 
@@ -178,8 +178,8 @@ class _DownloadSheetState extends State<_DownloadSheet> {
   /// source/quality options.
   Future<void> _setCategory(String cat) async {
     if (cat == _category || _submitting) return;
-    final request = ++_categoryRequest;
-    _sourceRequest++;
+    final request = _latestCategory.next();
+    _latestSource.invalidate();
     setState(() {
       _category = cat;
       _loadingSources = true;
@@ -187,7 +187,7 @@ class _DownloadSheetState extends State<_DownloadSheet> {
     });
     try {
       final byS = await widget.resolveEpisodes(cat);
-      if (!mounted || request != _categoryRequest) return;
+      if (!mounted || !_latestCategory.isCurrent(request)) return;
       final seasons = byS.keys.toList()..sort();
       final season = byS.containsKey(_season)
           ? _season
@@ -208,7 +208,7 @@ class _DownloadSheetState extends State<_DownloadSheet> {
       await _resolveSources();
       _syncWheel();
     } catch (_) {
-      if (mounted && request == _categoryRequest) {
+      if (mounted && _latestCategory.isCurrent(request)) {
         setState(() {
           _loadingSources = false;
           _sources = [];
@@ -230,7 +230,7 @@ class _DownloadSheetState extends State<_DownloadSheet> {
   /// server/quality options (the batch download applies the chosen quality to
   /// every selected episode).
   Future<void> _resolveSources() async {
-    final request = ++_sourceRequest;
+    final request = _latestSource.next();
     setState(() {
       _loadingSources = true;
       _sources = null;
@@ -245,7 +245,7 @@ class _DownloadSheetState extends State<_DownloadSheet> {
     }
     try {
       final all = await widget.resolve(eps.first);
-      if (!mounted || request != _sourceRequest) return;
+      if (!mounted || !_latestSource.isCurrent(request)) return;
       // HLS + direct are both downloadable now; show them all, best first.
       final ranked = DownloadManager.sourcesForDownloadCategory(
         all,
@@ -261,7 +261,7 @@ class _DownloadSheetState extends State<_DownloadSheet> {
         _loadingSources = false;
       });
     } catch (_) {
-      if (mounted && request == _sourceRequest) {
+      if (mounted && _latestSource.isCurrent(request)) {
         setState(() {
           _loadingSources = false;
           _sources = [];

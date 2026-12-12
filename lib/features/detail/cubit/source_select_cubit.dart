@@ -1,5 +1,6 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../core/async/latest_only.dart';
 import '../../../core/zmode/match_store.dart';
 import '../../../core/zmode/source_matcher.dart';
 import '../../../core/zmode/zmode_ids.dart';
@@ -143,7 +144,7 @@ class SourceSelectCubit extends Cubit<SourceSelectState> {
   final String? altTitle;
   final MalId? malId;
   final List<String> metadataAliases;
-  int _loadGeneration = 0;
+  final _latestLoad = LatestOnly();
 
   /// Keeps [state.sources] in sync with a live [SourceRepository] read.
   /// TV skips boot-time provider load, so the list at widget creation is
@@ -178,7 +179,7 @@ class SourceSelectCubit extends Cubit<SourceSelectState> {
   /// sweeps all sources; this row only reflects prefs + cached matches.
   Future<void> load() async {
     if (state.sources.isEmpty) return;
-    final generation = ++_loadGeneration;
+    final generation = _latestLoad.next();
     emit(state.copyWith(loading: true, clearProgress: true));
     final m = await _matcher.resolve(
       _canonical,
@@ -187,7 +188,7 @@ class SourceSelectCubit extends Cubit<SourceSelectState> {
       metadataAliases: metadataAliases,
       malId: malId,
       onProgress: (sourceName, current, total) {
-        if (isClosed || generation != _loadGeneration) return;
+        if (isClosed || !_latestLoad.isCurrent(generation)) return;
         emit(
           state.copyWith(
             progress: (sourceName: sourceName, current: current, total: total),
@@ -195,7 +196,7 @@ class SourceSelectCubit extends Cubit<SourceSelectState> {
         );
       },
     );
-    if (isClosed || generation != _loadGeneration) return;
+    if (isClosed || !_latestLoad.isCurrent(generation)) return;
     final auto = _matcher.sourceForTitle(_canonical) == null;
     emit(
       SourceSelectState(
@@ -214,7 +215,7 @@ class SourceSelectCubit extends Cubit<SourceSelectState> {
   /// is started and its late result is ignored.
   void stopAutoResolve() {
     if (!state.loading || !state.auto) return;
-    _loadGeneration++;
+    _latestLoad.invalidate();
     _matcher.cancelResolve(_canonical);
     emit(state.copyWith(loading: false, clearProgress: true));
   }

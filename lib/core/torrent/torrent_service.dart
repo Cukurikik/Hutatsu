@@ -1,4 +1,5 @@
 import 'package:flutter/services.dart';
+import 'package:hutatsu/core/async/latest_only.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
 enum TorrentState { finding, buffering, ready, error }
@@ -45,7 +46,7 @@ class TorrentService {
     'com.spyou.watch_app/torrent/events',
   );
 
-  int _generation = 0;
+  final _latestStream = LatestOnly();
   EntityId? _activeId;
   Future<Map<String, dynamic>?>? _opening;
   Future<void>? _stopping;
@@ -61,9 +62,9 @@ class TorrentService {
     bool allowMobileData = false,
     int? fileIndex,
   }) async {
-    final generation = ++_generation;
+    final generation = _latestStream.next();
     await _stopCurrent();
-    if (generation != _generation) {
+    if (!_latestStream.isCurrent(generation)) {
       throw StateError('torrent request cancelled');
     }
     final args = <String, dynamic>{
@@ -84,7 +85,7 @@ class TorrentService {
     } finally {
       if (identical(_opening, opening)) _opening = null;
     }
-    if (generation != _generation) {
+    if (!_latestStream.isCurrent(generation)) {
       throw StateError('torrent request cancelled');
     }
     final id = (res?['id'] ?? '') as String;
@@ -95,7 +96,7 @@ class TorrentService {
   Stream<TorrentProgress> events() => _progress;
 
   Future<void> stop(EntityId id) {
-    ++_generation;
+    _latestStream.invalidate();
     return _stopCurrent(id: id);
   }
 

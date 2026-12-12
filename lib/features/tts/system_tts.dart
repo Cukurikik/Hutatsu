@@ -5,6 +5,7 @@ import 'package:audio_session/audio_session.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_tts/flutter_tts.dart';
 
+import '../../core/async/latest_only.dart';
 import '../../core/platform/apple_tv.dart';
 import 'piper_engine.dart';
 import 'piper_store.dart';
@@ -55,7 +56,7 @@ class SystemTts extends BaseAudioHandler implements TtsOutput {
   Completer<bool>? _utterance;
   bool _initialized = false;
   bool _active = false;
-  int _speechGeneration = 0;
+  final _latestSpeech = LatestOnly();
   double? _speechSpeed;
   PiperEngine? _piper;
   VoiceId _voiceId = VoiceId('');
@@ -170,7 +171,7 @@ class SystemTts extends BaseAudioHandler implements TtsOutput {
       _voiceId = VoiceId('');
       unawaited(piper.dispose());
     }
-    final generation = ++_speechGeneration;
+    final generation = _latestSpeech.next();
     if (_speechSpeed != speed) {
       await _voice.setSpeechRate(0.5 * novelNarrationBaseRate * speed);
       _speechSpeed = speed;
@@ -182,13 +183,13 @@ class SystemTts extends BaseAudioHandler implements TtsOutput {
       dotAll: true,
     );
     for (final chunk in chunks.allMatches(text)) {
-      if (generation != _speechGeneration) return false;
+      if (!_latestSpeech.isCurrent(generation)) return false;
       final raw = chunk[0]!;
       final utterance = raw.trim();
       if (utterance.isEmpty) continue;
       final offset = chunk.start + raw.indexOf(utterance);
       _voice.setProgressHandler((spoken, start, end, word) {
-        if (generation == _speechGeneration &&
+        if (_latestSpeech.isCurrent(generation) &&
             spoken == utterance &&
             start >= 0 &&
             end > start &&
@@ -205,7 +206,7 @@ class SystemTts extends BaseAudioHandler implements TtsOutput {
         return false;
       }
     }
-    return generation == _speechGeneration;
+    return _latestSpeech.isCurrent(generation);
   }
 
   @override
@@ -215,7 +216,7 @@ class SystemTts extends BaseAudioHandler implements TtsOutput {
   @override
   Future<void> halt() async {
     await _piper?.halt();
-    _speechGeneration++;
+    _latestSpeech.invalidate();
     _finish(false);
     if (_initialized) await _voice.stop();
   }

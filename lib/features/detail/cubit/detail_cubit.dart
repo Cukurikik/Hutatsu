@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../core/async/latest_only.dart';
 import '../../../core/di/injector.dart';
 import '../../../core/provider/provider_manager.dart';
 import '../../../core/error/exceptions.dart';
@@ -379,8 +380,8 @@ class DetailCubit extends Cubit<DetailState> {
   /// so its per-episode metadata has to be fetched again.
   Future<void> refresh({bool dropCache = true}) async {
     if (isClosed) return;
-    final revision = ++_categoryRevision;
-    bool stale() => isClosed || revision != _categoryRevision;
+    final revision = _latestCategory.next();
+    bool stale() => isClosed || !_latestCategory.isCurrent(revision);
     final sw = Stopwatch()..start();
     _log('refresh start dropCache=$dropCache url=$_url');
     // Pull-to-refresh wants genuinely fresh data, so it drops the cache. A
@@ -792,7 +793,7 @@ class DetailCubit extends Cubit<DetailState> {
   }
 
   bool _switchingCategory = false;
-  int _categoryRevision = 0;
+  final _latestCategory = LatestOnly();
 
   /// Keep the current list usable until the other version is ready.
   Future<bool> setCategory(String cat) async {
@@ -804,8 +805,8 @@ class DetailCubit extends Cubit<DetailState> {
       return true;
     }
     _switchingCategory = true;
-    final revision = ++_categoryRevision;
-    bool stale() => isClosed || revision != _categoryRevision;
+    final revision = _latestCategory.next();
+    bool stale() => isClosed || !_latestCategory.isCurrent(revision);
     try {
       final detail = await _fetchDetail(category: cat);
       if (stale()) return true;

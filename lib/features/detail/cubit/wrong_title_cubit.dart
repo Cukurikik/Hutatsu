@@ -1,5 +1,6 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../core/async/latest_only.dart';
 import '../../../core/models/media_item.dart';
 import '../../../core/repository/source_repository.dart';
 import '../../../core/zmode/match_store.dart';
@@ -97,7 +98,7 @@ class WrongTitleCubit extends Cubit<WrongTitleState> {
     );
   }
 
-  int _searchGeneration = 0;
+  final _latestSearch = LatestOnly();
 
   Future<void> search(
     String query, {
@@ -115,7 +116,7 @@ class WrongTitleCubit extends Cubit<WrongTitleState> {
       _metadataRetryAliases = const [];
       _metadataRetryMalId = null;
     }
-    final generation = ++_searchGeneration;
+    final generation = _latestSearch.next();
     emit(
       WrongTitleSearching(
         query: q,
@@ -170,8 +171,8 @@ class WrongTitleCubit extends Cubit<WrongTitleState> {
     }
   }
 
-  bool _isCurrentSearch(int generation) =>
-      !isClosed && generation == _searchGeneration;
+  bool _isCurrentSearch(LatestOnlyToken generation) =>
+      !isClosed && _latestSearch.isCurrent(generation);
 
   static List<String> _distinctAliases(String query, List<String> aliases) {
     String key(String value) =>

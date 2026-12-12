@@ -15,6 +15,7 @@ import '../../core/zmode/zmode_module.dart';
 import '../../core/zmode/zmode_ids.dart';
 import '../../core/zmode/metadata_filters.dart';
 import '../../core/app_mode.dart';
+import '../../core/async/latest_only.dart';
 import '../../core/di/injector.dart';
 import '../../core/mode/content_mode.dart';
 import '../../core/mode/content_mode_cubit.dart';
@@ -3984,7 +3985,7 @@ class _StremioDiscoverGridState extends State<_StremioDiscoverGrid> {
   var _loading = false;
   var _hasMore = true;
   var _failed = false;
-  var _generation = 0;
+  final _latestDiscover = LatestOnly();
 
   @override
   void initState() {
@@ -4006,7 +4007,7 @@ class _StremioDiscoverGridState extends State<_StremioDiscoverGrid> {
         current.revision == widget.selection.addon.revision) {
       return;
     }
-    _generation++;
+    _latestDiscover.invalidate();
     setState(() {
       _items.clear();
       _page = 0;
@@ -4023,7 +4024,7 @@ class _StremioDiscoverGridState extends State<_StremioDiscoverGrid> {
       _failed = false;
     });
     final selection = widget.selection;
-    final generation = ++_generation;
+    final generation = _latestDiscover.next();
     try {
       final page = await widget.provider
           .browseCatalog(
@@ -4034,7 +4035,7 @@ class _StremioDiscoverGridState extends State<_StremioDiscoverGrid> {
             page: _page + 1,
           )
           .timeout(const Duration(seconds: 15));
-      if (!mounted || generation != _generation) return;
+      if (!mounted || !_latestDiscover.isCurrent(generation)) return;
       final known = _items.map((item) => item.id).toSet();
       final fresh = page.where((item) => known.add(item.id)).toList();
       setState(() {
@@ -4043,9 +4044,9 @@ class _StremioDiscoverGridState extends State<_StremioDiscoverGrid> {
         _hasMore = selection.catalog.isPaged && fresh.isNotEmpty;
       });
     } catch (_) {
-      if (mounted && generation == _generation) setState(() => _failed = true);
+      if (mounted && _latestDiscover.isCurrent(generation)) setState(() => _failed = true);
     } finally {
-      if (mounted && generation == _generation) {
+      if (mounted && _latestDiscover.isCurrent(generation)) {
         setState(() => _loading = false);
       }
     }

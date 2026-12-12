@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 
+import '../../core/async/latest_only.dart';
 import '../../core/di/injector.dart';
 import '../../core/profiles/profile_shell_scope.dart';
 import '../../core/profiles/viewer_profile.dart';
@@ -33,7 +34,7 @@ class _ProfileLaunchGateState extends State<ProfileLaunchGate> {
   late (String, String) _profileContext;
   StreamSubscription<AuthState>? _authSubscription;
   UserId? _authUserId;
-  int _checkGeneration = 0;
+  final _latestCheck = LatestOnly();
 
   @override
   void initState() {
@@ -46,7 +47,7 @@ class _ProfileLaunchGateState extends State<ProfileLaunchGate> {
       _authSubscription = auth.stream.listen((state) {
         if (!mounted || state.user?.id == EntityId.fromNullable(_authUserId)) return;
         _authUserId = UserId.fromNullable(state.user?.id);
-        _checkGeneration++;
+        _latestCheck.invalidate();
         if (sl.isRegistered<ProfileLockStore>()) {
           final locks = sl<ProfileLockStore>();
           locks.clearSwitchApprovals();
@@ -72,7 +73,7 @@ class _ProfileLaunchGateState extends State<ProfileLaunchGate> {
     if (next == _profileContext) return;
     final ownerChanged = next.$1 != _profileContext.$1;
     _profileContext = next;
-    _checkGeneration++;
+    _latestCheck.invalidate();
     final locks = sl.isRegistered<ProfileLockStore>()
         ? sl<ProfileLockStore>()
         : null;
@@ -100,7 +101,7 @@ class _ProfileLaunchGateState extends State<ProfileLaunchGate> {
   /// lifted, so there is deliberately no PIN prompt on this path.
   Future<void> _ensureGate({bool checkLaunchPreference = true}) async {
     if (_pickerShown) return;
-    final generation = ++_checkGeneration;
+    final generation = _latestCheck.next();
     setState(() {
       _lockError = null;
       _deferContent = true;
@@ -131,18 +132,18 @@ class _ProfileLaunchGateState extends State<ProfileLaunchGate> {
           // skipping the picker.
           if (store.askOnLaunch) rethrow;
         }
-        if (!mounted || generation != _checkGeneration) return;
+        if (!mounted || !_latestCheck.isCurrent(generation)) return;
         if (locked && !locks.isUnlocked(ProfileId(active.id)) && store.askOnLaunch) {
           _pickerShown = true;
           _showPicker();
           return;
         }
       }
-      if (mounted && generation == _checkGeneration) {
+      if (mounted && _latestCheck.isCurrent(generation)) {
         setState(() => _deferContent = false);
       }
     } catch (error) {
-      if (mounted && generation == _checkGeneration) {
+      if (mounted && _latestCheck.isCurrent(generation)) {
         setState(() => _lockError = error);
       }
     }

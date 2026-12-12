@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 
+import '../../core/async/latest_only.dart';
 import '../../core/models/media_item.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
@@ -79,7 +80,7 @@ class _SeeAllScreenTvState extends State<SeeAllScreenTv> {
   bool _end = false;
   bool _showNextPage = false;
   bool _searching = false;
-  int _queryGeneration = 0;
+  final _latestQuery = LatestOnly();
   late MetaFilters _filters;
   final TextEditingController _queryController = TextEditingController();
 
@@ -130,7 +131,7 @@ class _SeeAllScreenTvState extends State<SeeAllScreenTv> {
     if ((loader == null && widget.onSearch == null) || _loading || _end) {
       return;
     }
-    final generation = _queryGeneration;
+    final generation = _latestQuery.current;
     setState(() {
       _loading = true;
       _showNextPage = false;
@@ -151,7 +152,7 @@ class _SeeAllScreenTvState extends State<SeeAllScreenTv> {
     } catch (_) {
       next = const [];
     }
-    if (!mounted || generation != _queryGeneration) return;
+    if (!mounted || !_latestQuery.isCurrent(generation)) return;
     final fresh = <MediaItem>[];
     for (final it in next) {
       final k = _keyOf(it);
@@ -176,7 +177,7 @@ class _SeeAllScreenTvState extends State<SeeAllScreenTv> {
   Future<void> _runQuery(String query) async {
     final search = widget.onSearch;
     if (search == null) return;
-    final generation = ++_queryGeneration;
+    final generation = _latestQuery.next();
     setState(() {
       _items.clear();
       _seen.clear();
@@ -191,7 +192,7 @@ class _SeeAllScreenTvState extends State<SeeAllScreenTv> {
     } catch (_) {
       first = const MediaItemPage(items: <MediaItem>[], hasMore: false);
     }
-    if (!mounted || generation != _queryGeneration) return;
+    if (!mounted || !_latestQuery.isCurrent(generation)) return;
     final fresh = <MediaItem>[];
     for (final item in first.items) {
       if (_seen.add(_keyOf(item))) fresh.add(item);
