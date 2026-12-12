@@ -1,7 +1,6 @@
 import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show ScrollCacheExtent;
-import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
 
@@ -13,6 +12,7 @@ import '../../core/schedule/schedule_models.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/tv/tv_focusable.dart';
+import '../../core/tv/tv_keys.dart';
 import '../../core/zmode/zmode_ids.dart';
 import '../home/home_screen_tv.dart'
     show TvBackdropInfo, TvBackdropMeta, TvBackdropStage, TvRail;
@@ -230,8 +230,8 @@ class _ScheduleScreenTvState extends State<ScheduleScreenTv> {
       canRequestFocus: false,
       skipTraversal: true,
       onKeyEvent: (node, event) {
-        if (event is KeyUpEvent ||
-            event.logicalKey != LogicalKeyboardKey.arrowUp ||
+        if (event.isUp ||
+            event.direction != TraversalDirection.up ||
             firstCardRow < 0 ||
             _focusedRow.value != firstCardRow) {
           return KeyEventResult.ignored;
@@ -788,8 +788,8 @@ class _ScheduleTabs extends StatelessWidget {
           onKeyEvent: (node, event) {
             final down = onDown;
             if (down == null ||
-                event is KeyUpEvent ||
-                event.logicalKey != LogicalKeyboardKey.arrowDown) {
+                event.isUp ||
+                event.direction != TraversalDirection.down) {
               return KeyEventResult.ignored;
             }
             down();
@@ -912,8 +912,8 @@ class _DayPills extends StatelessWidget {
         if (has) onFocused();
       },
       onKeyEvent: (node, event) {
-        if (event is KeyUpEvent ||
-            event.logicalKey != LogicalKeyboardKey.arrowUp) {
+        if (event.isUp ||
+            event.direction != TraversalDirection.up) {
           return KeyEventResult.ignored;
         }
         onUp();

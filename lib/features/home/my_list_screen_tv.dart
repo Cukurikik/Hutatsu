@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:collection';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../core/di/injector.dart';
@@ -22,6 +21,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/tracker/tracker_item_url.dart';
 import '../../l10n/l10n.dart';
 import '../../core/tracker/tracker_hub.dart';
+import '../../core/tv/tv_keys.dart';
 import '../../core/tv/tv_poster_tile.dart';
 import '../../core/tv/tv_shell_tab_scope.dart';
 import '../../core/ui/poster_card.dart';
@@ -293,8 +293,8 @@ class _MyListScreenTvState extends State<MyListScreenTv> {
   /// RIGHT from the last poster of a row stays put: without this the move
   /// jumped up to the source pills in the top-right corner.
   KeyEventResult _onGridKey(FocusNode _, KeyEvent event) {
-    if (event is KeyUpEvent ||
-        event.logicalKey != LogicalKeyboardKey.arrowRight ||
+    if (event.isUp ||
+        event.direction != TraversalDirection.right ||
         _focusedIndex < 0) {
       return KeyEventResult.ignored;
     }

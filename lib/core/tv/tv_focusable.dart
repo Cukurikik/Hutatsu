@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
-import 'package:flutter/services.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_text.dart';
 import 'tv_keys.dart';
@@ -183,13 +182,13 @@ class _TvFocusableState extends State<TvFocusable> {
     // running, and the old gate dead-keyed OK on everything (nothing was left
     // to fire the Semantics.onTap fallback). _activate dedupes if a real screen
     // reader delivers the click on both channels.
-    if (!okKeys.contains(event.logicalKey)) return KeyEventResult.ignored;
+    if (!event.isOk) return KeyEventResult.ignored;
 
     final longPress = widget.onLongPress;
     final waitForUp =
         longPress != null || widget.waitForKeyUp || widget.requireKeyDown;
 
-    if (event is KeyDownEvent) {
+    if (event.isDown) {
       if (!waitForUp) {
         _activate();
         return KeyEventResult.handled;
@@ -211,12 +210,12 @@ class _TvFocusableState extends State<TvFocusable> {
 
     if (!waitForUp) return KeyEventResult.ignored;
 
-    if (event is KeyRepeatEvent) {
+    if (event.isRepeat) {
       // Swallow repeats so they cannot be treated as extra taps.
       return KeyEventResult.handled;
     }
 
-    if (event is KeyUpEvent) {
+    if (event.isUp) {
       final receivedPress = _okHeld;
       _okHeld = false;
       _cancelLongPressTimer();

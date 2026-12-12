@@ -1,5 +1,6 @@
-import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
+
+import 'tv_keys.dart';
 
 /// Makes D-pad Up/Down inside [child] step to the next row of controls,
 /// wherever on that row they sit.
@@ -27,11 +28,11 @@ class TvRowListNav extends StatelessWidget {
   /// the key to the default handling when this list has no such row (so Up
   /// from the first row still reaches the search field and tabs).
   static KeyEventResult _onKey(FocusNode scope, KeyEvent event) {
-    if (event is! KeyDownEvent && event is! KeyRepeatEvent) {
+    if (!event.isDownOrRepeat) {
       return KeyEventResult.ignored;
     }
-    final down = event.logicalKey == LogicalKeyboardKey.arrowDown;
-    final up = event.logicalKey == LogicalKeyboardKey.arrowUp;
+    final down = event.direction == TraversalDirection.down;
+    final up = event.direction == TraversalDirection.up;
     if (!down && !up) return KeyEventResult.ignored;
     final current = FocusManager.instance.primaryFocus;
     if (current == null) return KeyEventResult.ignored;

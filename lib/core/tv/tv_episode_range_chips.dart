@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import '../theme/app_colors.dart';
 import '../theme/app_text.dart';
 import 'tv_focusable.dart';
+import 'tv_keys.dart';
 
 /// D-pad focusable horizontal chip row — episode ranges (`1–50`, `51–100`, …),
 /// TV detail season picker (`Season 1`, `Season 2`, …), and the player overlay
@@ -106,8 +106,8 @@ class TvEpisodeRangeChips extends StatelessWidget {
     if (returnFocus == null) return chip;
     return Focus(
       onKeyEvent: (_, event) {
-        if (event is KeyDownEvent &&
-            event.logicalKey == LogicalKeyboardKey.arrowRight) {
+        if (event.isDown &&
+            event.direction == TraversalDirection.right) {
           returnFocus.requestFocus();
           return KeyEventResult.handled;
         }

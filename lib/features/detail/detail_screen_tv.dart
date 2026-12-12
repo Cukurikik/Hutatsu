@@ -161,22 +161,18 @@ class _DetailScreenTvState extends State<DetailScreenTv> {
   /// jump to a row below when nothing was beside them) and Down past the
   /// last button enters the rows where focus last was.
   KeyEventResult _onHeroKey(FocusNode _, KeyEvent event) {
-    if (event is! KeyDownEvent && event is! KeyRepeatEvent) {
+    if (!event.isDownOrRepeat) {
       return KeyEventResult.ignored;
     }
-    final key = event.logicalKey;
+    final direction = event.direction;
     final from = FocusManager.instance.primaryFocus;
     if (from == null) return KeyEventResult.ignored;
-    if (key == LogicalKeyboardKey.arrowLeft ||
-        key == LogicalKeyboardKey.arrowRight) {
-      from.focusInDirection(
-        key == LogicalKeyboardKey.arrowLeft
-            ? TraversalDirection.left
-            : TraversalDirection.right,
-      );
+    if (direction == TraversalDirection.left ||
+        direction == TraversalDirection.right) {
+      from.focusInDirection(direction!);
       return KeyEventResult.handled;
     }
-    if (key == LogicalKeyboardKey.arrowDown) {
+    if (direction == TraversalDirection.down) {
       if (!from.focusInDirection(TraversalDirection.down)) {
         (_rowsScope.focusedChild ??
                 _rowsScope.traversalDescendants
@@ -192,10 +188,10 @@ class _DetailScreenTvState extends State<DetailScreenTv> {
   /// In the rows: Up from the top row goes back to the button in the first
   /// screen that had focus (Play when the page opened).
   KeyEventResult _onRowsKey(FocusNode _, KeyEvent event) {
-    if (event is! KeyDownEvent && event is! KeyRepeatEvent) {
+    if (!event.isDownOrRepeat) {
       return KeyEventResult.ignored;
     }
-    if (event.logicalKey != LogicalKeyboardKey.arrowUp) {
+    if (event.direction != TraversalDirection.up) {
       return KeyEventResult.ignored;
     }
     final from = FocusManager.instance.primaryFocus;
@@ -214,15 +210,14 @@ class _DetailScreenTvState extends State<DetailScreenTv> {
   bool _backKeyConsumed = false;
 
   KeyEventResult _onRootBackKey(FocusNode _, KeyEvent event) {
-    final k = event.logicalKey;
-    if (k != LogicalKeyboardKey.goBack && k != LogicalKeyboardKey.escape) {
+    if (!event.isBack) {
       return KeyEventResult.ignored;
     }
-    if (event is KeyDownEvent) {
+    if (event.isDown) {
       _backKeyConsumed = false;
       return KeyEventResult.handled;
     }
-    if (event is KeyUpEvent) {
+    if (event.isUp) {
       if (!_backKeyConsumed) {
         _backKeyConsumed = true;
         Navigator.of(context).maybePop();
@@ -1914,9 +1909,9 @@ class _TvSynopsisScrollState extends State<_TvSynopsisScroll> {
   }
 
   KeyEventResult _onKey(FocusNode node, KeyEvent event) {
-    if (event is! KeyDownEvent) return KeyEventResult.ignored;
+    if (!event.isDown) return KeyEventResult.ignored;
 
-    if (event.logicalKey == LogicalKeyboardKey.arrowDown) {
+    if (event.direction == TraversalDirection.down) {
       if (_atBottom) {
         widget.onReachEnd();
         return KeyEventResult.handled;
@@ -1924,7 +1919,7 @@ class _TvSynopsisScrollState extends State<_TvSynopsisScroll> {
       _scrollBy(_step);
       return KeyEventResult.handled;
     }
-    if (event.logicalKey == LogicalKeyboardKey.arrowUp) {
+    if (event.direction == TraversalDirection.up) {
       if (_atTop) return KeyEventResult.ignored;
       _scrollBy(-_step);
       return KeyEventResult.handled;

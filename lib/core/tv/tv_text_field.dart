@@ -248,31 +248,29 @@ class _TvTextFieldState extends State<TvTextField> implements TvKeyboardTarget {
   }
 
   KeyEventResult _onNavKey(FocusNode node, KeyEvent event) {
-    if (event is! KeyDownEvent) return KeyEventResult.ignored;
-    final key = event.logicalKey;
+    if (!event.isDown) return KeyEventResult.ignored;
 
-    if (okKeys.contains(key)) {
+    if (event.isOk) {
       if (widget.enabled) _openIme();
       return KeyEventResult.handled;
     }
 
-    final direction = _directionFor(key);
+    final direction = event.direction;
     if (direction == null) return KeyEventResult.ignored;
     if (node.focusInDirection(direction)) return KeyEventResult.handled;
     return KeyEventResult.ignored;
   }
 
   KeyEventResult _onEditKey(FocusNode node, KeyEvent event) {
-    if (event is! KeyDownEvent) return KeyEventResult.ignored;
-    final key = event.logicalKey;
+    if (!event.isDown) return KeyEventResult.ignored;
 
-    if (okKeys.contains(key)) {
+    if (event.isOk) {
       // IME dismissed but field kept focus — ask again.
       if (widget.enabled) _requestIme();
       return KeyEventResult.handled;
     }
 
-    final direction = _directionFor(key);
+    final direction = event.direction;
     if (direction == null) return KeyEventResult.ignored;
 
     // Single-line: Up/Down leave the field (and close the IME). Left/Right
@@ -290,14 +288,6 @@ class _TvTextFieldState extends State<TvTextField> implements TvKeyboardTarget {
       _navFocus.focusInDirection(direction);
     });
     return KeyEventResult.handled;
-  }
-
-  TraversalDirection? _directionFor(LogicalKeyboardKey key) {
-    if (key == LogicalKeyboardKey.arrowDown) return TraversalDirection.down;
-    if (key == LogicalKeyboardKey.arrowUp) return TraversalDirection.up;
-    if (key == LogicalKeyboardKey.arrowLeft) return TraversalDirection.left;
-    if (key == LogicalKeyboardKey.arrowRight) return TraversalDirection.right;
-    return null;
   }
 
   void _openIme() {

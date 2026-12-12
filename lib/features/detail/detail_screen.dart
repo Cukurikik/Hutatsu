@@ -126,6 +126,7 @@ import '../../core/theme/app_text.dart';
 import '../../core/trailer/trailer_service.dart';
 import '../../core/tv/tv_art.dart';
 import '../../core/tv/tv_focusable.dart';
+import '../../core/tv/tv_keys.dart';
 import '../../core/tv/tv_smooth_scroll.dart';
 import '../../core/tv/tv_list_focusable.dart';
 import '../../core/zmode/metadata_repository.dart';

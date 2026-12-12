@@ -8,6 +8,7 @@ import '../../core/tv/tv_shell_tab_scope.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/models/media_item.dart';
 import '../../core/tv/tv_focusable.dart';
+import '../../core/tv/tv_keys.dart';
 import '../../core/tv/tv_keyboard_bridge.dart';
 import '../../l10n/l10n.dart';
 import 'tv_search/tv_glass_pill.dart';
@@ -718,11 +719,11 @@ class _TvSearchInputScreenState extends State<TvSearchInputScreen>
   /// Handles remote Back and physical typing without opening a system IME.
   KeyEventResult _onKey(FocusNode node, KeyEvent event) {
     final key = event.logicalKey;
-    if (key == LogicalKeyboardKey.goBack || key == LogicalKeyboardKey.escape) {
-      if (event is KeyUpEvent) _back();
+    if (event.isBack) {
+      if (event.isUp) _back();
       return KeyEventResult.handled;
     }
-    if (event is KeyDownEvent || event is KeyRepeatEvent) {
+    if (event.isDownOrRepeat) {
       if (key == LogicalKeyboardKey.backspace) {
         _delete();
         return KeyEventResult.handled;

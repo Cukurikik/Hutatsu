@@ -1163,11 +1163,11 @@ class _TvDetailInfoState extends State<_TvDetailInfo> {
   /// the section to show that way. Up at the section's top lets focus move
   /// back to the rows above.
   KeyEventResult _onKey(FocusNode _, KeyEvent event) {
-    if (event is! KeyDownEvent && event is! KeyRepeatEvent) {
+    if (!event.isDownOrRepeat) {
       return KeyEventResult.ignored;
     }
-    final down = event.logicalKey == LogicalKeyboardKey.arrowDown;
-    final up = event.logicalKey == LogicalKeyboardKey.arrowUp;
+    final down = event.direction == TraversalDirection.down;
+    final up = event.direction == TraversalDirection.up;
     if (!down && !up) return KeyEventResult.ignored;
     final ctrl = widget.scroll;
     final box = context.findRenderObject() as RenderBox?;

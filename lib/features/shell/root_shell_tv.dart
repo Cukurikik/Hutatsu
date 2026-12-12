@@ -22,6 +22,7 @@ import '../../core/provider/provider_registry.dart';
 import '../../core/state/active_source_cubit.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/tv/tv_focusable.dart';
+import '../../core/tv/tv_keys.dart';
 import '../../core/tv/tv_shell_tab_scope.dart';
 import '../../core/ui/dock_visibility.dart';
 import '../auth/auth_cubit.dart';
@@ -283,8 +284,8 @@ class _RootShellTvState extends State<RootShellTv> with WidgetsBindingObserver {
   }
 
   KeyEventResult _onRailKey(FocusNode _, KeyEvent event) {
-    if (event is KeyDownEvent &&
-        event.logicalKey == LogicalKeyboardKey.arrowRight) {
+    if (event.isDown &&
+        event.direction == TraversalDirection.right) {
       _focusContentFromRail();
       return KeyEventResult.handled;
     }
@@ -336,8 +337,8 @@ class _RootShellTvState extends State<RootShellTv> with WidgetsBindingObserver {
   // open until an app restart. Opening the rail on a left-edge press is fine to
   // do whether or not a screen reader is on.
   KeyEventResult _onContentKey(FocusNode _, KeyEvent event) {
-    if (event is KeyDownEvent &&
-        event.logicalKey == LogicalKeyboardKey.arrowLeft) {
+    if (event.isDown &&
+        event.direction == TraversalDirection.left) {
       _openRailOnLeft();
       return KeyEventResult.handled;
     }
