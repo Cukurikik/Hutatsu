@@ -3,12 +3,17 @@ import 'package:hutatsu/core/hive/safe_box.dart';
 
 import '../tracker/tracker.dart' show MediaKind, mediaKindFromName;
 import 'package:hutatsu/core/types/id_url_types.dart';
+import '../time/clock.dart';
 
 /// Local persistence for the AniList integration: the implicit-grant access
 /// token + the signed-in viewer, the auto-sync preference, the MAL→AniList id
 /// cache (so the scrobbler resolves a media id once), and the offline scrobble
 /// queue (flushed on reconnect). A single untyped Hive box.
 class AniListStore {
+  AniListStore({Clock? clock}) : _clock = clock ?? const SystemClock();
+
+  final Clock _clock;
+
   static const String boxName = 'anilist';
 
   static Future<void> init() async {
@@ -25,7 +30,7 @@ class AniListStore {
     final t = token;
     if (t == null || t.isEmpty) return false;
     final exp = expiresAt;
-    return exp == 0 || DateTime.now().millisecondsSinceEpoch < exp;
+    return exp == 0 || _clock.now().millisecondsSinceEpoch < exp;
   }
 
   EntityNumericId? get viewerId => EntityNumericId.fromNullable(_box.get('viewerId') as int?);

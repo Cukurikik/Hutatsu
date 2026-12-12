@@ -14,6 +14,7 @@ import 'package:hutatsu/core/stremio/stremio_provider.dart';
 import 'package:hutatsu/core/stremio/stremio_ref.dart';
 import 'package:zangetsu_source_bridge/stremio.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
+import 'package:hutatsu/core/time/clock.dart';
 
 const _manifest = {
   'id': 'org.test.addon',
@@ -303,7 +304,7 @@ void main() {
   StremioManager makeManager(_Server server) => StremioManager(
     client: StremioClient(httpClient: MockClient(server.handle)),
     secrets: secrets,
-    clock: () => DateTime(2026, 1, 1),
+    clock: FakeClock(DateTime(2026, 1, 1)),
   );
 
   Future<(StremioManager, StremioProvider, StremioInstallation)> setup({
@@ -772,7 +773,7 @@ void main() {
         }),
       ),
       secrets: secrets,
-      clock: () => DateTime(2026, 1, 1),
+      clock: FakeClock(DateTime(2026, 1, 1)),
     );
     await manager.install(WebUrl('https://slow.example'));
     final fast = await manager.install(WebUrl('https://unique.example'));

@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
+import '../time/clock.dart';
 
 /// Raised when AniList has rate-limited us and the window has not passed.
 ///
@@ -30,7 +31,7 @@ class AniListRateLimited implements Exception {
 /// attached until it expires. One interceptor rather than nine call sites —
 /// every AniList caller shares the injected Dio.
 class AniListNetworkPolicy extends Interceptor {
-  AniListNetworkPolicy({DateTime Function()? now}) : _now = now ?? DateTime.now;
+  AniListNetworkPolicy({Clock? clock}) : _clock = clock ?? const SystemClock();
 
   static const HostName host = HostName('graphql.anilist.co');
 
@@ -55,14 +56,14 @@ class AniListNetworkPolicy extends Interceptor {
   static const String referer = 'Referer';
   static const String refererValue = 'https://anilist.co/';
 
-  final DateTime Function() _now;
+  final Clock _clock;
   DateTime? _limitedUntil;
 
   /// How long until requests are accepted again, or null when not limited.
   Duration? get retryAfter {
     final until = _limitedUntil;
     if (until == null) return null;
-    final left = until.difference(_now());
+    final left = until.difference(_clock.now());
     if (!left.isNegative && left != Duration.zero) return left;
     _limitedUntil = null; // window passed
     return null;
@@ -97,7 +98,7 @@ class AniListNetworkPolicy extends Interceptor {
     final res = err.response;
     if (err.requestOptions.uri.host == host && res?.statusCode == 429) {
       final wait = _retryAfterOf(res!) ?? fallbackRetryAfter;
-      _limitedUntil = _now().add(wait);
+      _limitedUntil = _clock.now().add(wait);
       return handler.reject(
         DioException(
           requestOptions: err.requestOptions,

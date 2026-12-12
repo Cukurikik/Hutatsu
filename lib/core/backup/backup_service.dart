@@ -7,6 +7,7 @@ import 'library_backup.dart';
 import 'notifications_backup.dart';
 import 'settings_backup.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
+import '../time/clock.dart';
 
 class RestoreReport {
   const RestoreReport({required this.restored, required this.failures});
@@ -20,11 +21,11 @@ class BackupService {
     this._sources,
     this._library,
     this._settings, {
-    DateTime Function()? now,
+    Clock? clock,
     Future<void> Function()? authorize,
     StremioBackup Function()? stremio,
     NotificationsBackup? notifications,
-  }) : _now = now ?? DateTime.now,
+  }) : _clock = clock ?? const SystemClock(),
        _authorize = authorize,
        _stremio = stremio,
        _notifications = notifications;
@@ -33,7 +34,7 @@ class BackupService {
   final LibraryBackup _library;
   final SettingsBackup _settings;
   final NotificationsBackup? _notifications;
-  final DateTime Function() _now;
+  final Clock _clock;
   final Future<void> Function()? _authorize;
   bool _authorized = false;
 
@@ -64,7 +65,7 @@ class BackupService {
         _notifications != null) {
       out[BackupBundle.notifications] = _notifications.build();
     }
-    return wrapPayload(out, createdAtIso: _now().toUtc().toIso8601String());
+    return wrapPayload(out, createdAtIso: _clock.now().toUtc().toIso8601String());
   }
 
   Future<Map<String, dynamic>> buildProtected(

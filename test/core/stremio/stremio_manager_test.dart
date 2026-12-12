@@ -10,6 +10,7 @@ import 'package:hutatsu/core/stremio/stremio_manager.dart';
 import 'package:hutatsu/core/stremio/stremio_ref.dart';
 import 'package:zangetsu_source_bridge/stremio.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
+import 'package:hutatsu/core/time/clock.dart';
 
 const _manifest = {
   'id': 'org.test.addon',
@@ -98,7 +99,7 @@ class _Server {
 void main() {
   late Directory tempDir;
   late _FakeSecrets secrets;
-  late DateTime now;
+  late FakeClock clock;
 
   setUpAll(() async {
     tempDir = await Directory.systemTemp.createTemp('stremio_manager_test');
@@ -116,13 +117,13 @@ void main() {
     }
     await Hive.deleteBoxFromDisk(StremioManager.boxName);
     secrets = _FakeSecrets();
-    now = DateTime(2026, 1, 1, 12);
+    clock = FakeClock(DateTime(2026, 1, 1, 12));
   });
 
   StremioManager makeManager(_Server server) => StremioManager(
     client: StremioClient(httpClient: MockClient(server.handle)),
     secrets: secrets,
-    clock: () => now,
+    clock: clock,
   );
 
   test('catalogue results are reused until their short TTL expires', () async {
@@ -137,7 +138,7 @@ void main() {
       server.requests.where((u) => u.path.contains('/catalog/')),
       hasLength(1),
     );
-    now = now.add(const Duration(minutes: 6));
+    clock.advance(const Duration(minutes: 6));
     await load();
     expect(
       server.requests.where((u) => u.path.contains('/catalog/')),
@@ -390,7 +391,7 @@ void main() {
       await restored.ensureDefaultMetadata();
       expect(restored.installations.single.id, other.id);
       server.manifestId = ManifestId('com.linvo.cinemeta');
-      now = now.add(const Duration(seconds: 1));
+      clock.advance(const Duration(seconds: 1));
       final reinstalled = await restored.install(
         WebUrl(StremioManager.defaultMetadataUrl),
       );
@@ -609,7 +610,7 @@ void main() {
     await manager.meta(installation.id, type: 'movie', itemId: ItemId('tt1'));
     expect(server.metas, 1);
 
-    now = now.add(const Duration(minutes: 6));
+    clock.advance(const Duration(minutes: 6));
     await manager.meta(installation.id, type: 'movie', itemId: ItemId('tt1'));
     expect(server.metas, 2);
   });
@@ -623,7 +624,7 @@ void main() {
     await manager.streams(installation.id, type: 'movie', itemId: ItemId('tt1'));
     expect(server.streams, 1);
 
-    now = now.add(const Duration(seconds: 31));
+    clock.advance(const Duration(seconds: 31));
     await manager.streams(installation.id, type: 'movie', itemId: ItemId('tt1'));
     expect(server.streams, 2);
   });

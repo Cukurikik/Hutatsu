@@ -12,6 +12,7 @@ import 'stremio_ref.dart';
 import 'stremio_stream_mapping.dart';
 import 'package:zangetsu_source_bridge/stremio.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
+import '../time/clock.dart';
 
 /// Retains only catalogues that failed, while accepting genuinely empty results.
 List<HomeSection> retainFailedStremioRows(
@@ -39,9 +40,11 @@ List<HomeSection> retainFailedStremioRows(
 /// The one provider the app registers for Stremio. It owns every enabled addon
 /// internally so saved titles use one source id and one external id.
 class StremioProvider implements BaseProvider {
-  StremioProvider(this.manager);
+  StremioProvider(this.manager, {Clock? clock})
+      : _clock = clock ?? const SystemClock();
 
   final StremioManager manager;
+  final Clock _clock;
 
   ({
     WebUrl url,
@@ -61,7 +64,7 @@ class StremioProvider implements BaseProvider {
         previous.url == url &&
         previous.allowTorrent == allowTorrent &&
         previous.revision == manager.revision &&
-        DateTime.now().difference(previous.at) < const Duration(minutes: 2)) {
+        _clock.now().difference(previous.at) < const Duration(minutes: 2)) {
       await previous.sources;
       return;
     }
@@ -73,7 +76,7 @@ class StremioProvider implements BaseProvider {
       url: url,
       allowTorrent: allowTorrent,
       revision: manager.revision,
-      at: DateTime.now(),
+      at: _clock.now(),
       sources: future,
     );
     await future;
@@ -417,7 +420,7 @@ class StremioProvider implements BaseProvider {
         warmed.allowTorrent == allowTorrent) {
       _prefetched = null;
       if (warmed.revision == manager.revision &&
-          DateTime.now().difference(warmed.at) < const Duration(minutes: 2)) {
+          _clock.now().difference(warmed.at) < const Duration(minutes: 2)) {
         final cached = await warmed.sources;
         if (warmed.revision == manager.revision && cached.isNotEmpty) {
           return cached;

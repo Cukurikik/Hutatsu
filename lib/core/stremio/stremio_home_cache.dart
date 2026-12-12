@@ -13,6 +13,7 @@ import '../tracker/relay/tracker_relay_crypto.dart';
 import 'stremio_manager.dart';
 import 'package:hutatsu/core/async/serial_queue.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
+import '../time/clock.dart';
 
 /// An encrypted last-good preview; fresh catalogue requests always run alongside it.
 ///
@@ -24,10 +25,10 @@ import 'package:hutatsu/core/types/id_url_types.dart';
 class StremioHomeCache {
   StremioHomeCache({
     StremioSecretStore? secrets,
-    DateTime Function()? clock,
+    Clock? clock,
     Directory? directory,
   }) : _secrets = secrets ?? const StremioSecureStore(),
-       _clock = clock ?? DateTime.now,
+       _clock = clock ?? const SystemClock(),
        _directory = directory;
 
   /// Name of the old Hive box; only used to delete it.
@@ -36,7 +37,7 @@ class StremioHomeCache {
   static const _keyName = 'stremio:home-cache:key';
   static const _maxBytes = 2 * 1024 * 1024;
   final StremioSecretStore _secrets;
-  final DateTime Function() _clock;
+  final Clock _clock;
   final Directory? _directory;
   Future<void>? _legacy;
   Future<String>? _keyFuture;
@@ -100,7 +101,7 @@ class StremioHomeCache {
       final data = await file.readAsString();
       if (data.length > _maxBytes * 2) return null;
       final key = await _key();
-      final now = _clock().millisecondsSinceEpoch;
+      final now = _clock.now().millisecondsSinceEpoch;
       return await Isolate.run(() => _decode(data, key, EntityId(id), now));
     } catch (_) {
       return null;
@@ -158,7 +159,7 @@ class StremioHomeCache {
         if (await file.exists()) await file.delete();
         return;
       }
-      final at = _clock().millisecondsSinceEpoch;
+      final at = _clock.now().millisecondsSinceEpoch;
       final key = await _key();
       final data = await Isolate.run(() => _encode(sections, EntityId(id), at, key));
       if (data == null) return;

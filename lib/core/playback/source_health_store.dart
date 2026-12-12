@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:hutatsu/core/hive/safe_box.dart';
 import 'package:hive/hive.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
+import '../time/clock.dart';
 
 /// The reliability state of a single source, derived from search/probe outcomes.
 ///
@@ -86,6 +87,10 @@ class SourceHealthRecord {
 ///
 /// A [ChangeNotifier] so the health screen rebuilds as records update.
 class SourceHealthStore extends ChangeNotifier {
+  SourceHealthStore({Clock? clock}) : _clock = clock ?? const SystemClock();
+
+  final Clock _clock;
+
   static const String boxName = 'source_health';
 
   /// How long a "dead" source is skipped before it's retried. Mirrors the CF
@@ -128,7 +133,7 @@ class SourceHealthStore extends ChangeNotifier {
   }
 
   bool _isFresh(SourceHealthRecord r) =>
-      DateTime.now().difference(r.checkedAt) < recheckWindow;
+      _clock.now().difference(r.checkedAt) < recheckWindow;
 
   /// Records the outcome of one search/probe attempt against [id]. [responseMs]
   /// is the measured round-trip when known (drives the "slow" classification and
@@ -151,7 +156,7 @@ class SourceHealthStore extends ChangeNotifier {
       SourceHealthRecord(
         status: status,
         reason: reason,
-        checkedAtMs: DateTime.now().millisecondsSinceEpoch,
+        checkedAtMs: _clock.now().millisecondsSinceEpoch,
         responseMs: responseMs,
       ).toMap(),
     );
@@ -202,7 +207,7 @@ class SourceHealthStore extends ChangeNotifier {
       notifyListeners();
       return;
     }
-    final now = DateTime.now().millisecondsSinceEpoch;
+    final now = _clock.now().millisecondsSinceEpoch;
     final cutoff = now - playbackWindow.inMilliseconds;
     final raw = box.get(key);
     final titles = <String, int>{
@@ -221,7 +226,7 @@ class SourceHealthStore extends ChangeNotifier {
     final raw = _box?.get(_playKey(id));
     if (raw is! Map) return 0;
     final cutoff =
-        DateTime.now().millisecondsSinceEpoch - playbackWindow.inMilliseconds;
+        _clock.now().millisecondsSinceEpoch - playbackWindow.inMilliseconds;
     return Map<String, dynamic>.from(raw).values
         .where((v) => v is num && v.toInt() >= cutoff)
         .length;

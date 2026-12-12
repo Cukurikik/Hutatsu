@@ -4,6 +4,7 @@ import 'package:hutatsu/core/hive/safe_box.dart';
 
 import '../mode/content_mode.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
+import '../time/clock.dart';
 
 /// A subscribed show — we re-check its source for new episodes or chapters
 /// (CloudStream-style). [lastCount] is the count seen at the last check; a
@@ -103,6 +104,10 @@ class Subscription {
 /// Local, device-only store of subscribed shows (Hive). Opened once at startup
 /// — also usable from a background isolate after [init].
 class SubscriptionStore {
+  SubscriptionStore({Clock? clock}) : _clock = clock ?? const SystemClock();
+
+  final Clock _clock;
+
   static const String boxName = 'subscriptions';
 
   static Future<void> init() async {
@@ -133,7 +138,7 @@ class SubscriptionStore {
 
   /// Subscribes (or re-subscribes): stamps the time and forgets any removal.
   Future<void> add(Subscription sub) async {
-    await put(sub.copyWith(updatedAt: DateTime.now().millisecondsSinceEpoch));
+    await put(sub.copyWith(updatedAt: _clock.now().millisecondsSinceEpoch));
     await _box.delete(_t(sub.sourceId, sub.url));
   }
 
@@ -147,7 +152,7 @@ class SubscriptionStore {
     await _box.put(_t(sourceId, url), [
       sourceId,
       url,
-      DateTime.now().millisecondsSinceEpoch,
+      _clock.now().millisecondsSinceEpoch,
     ]);
   }
 

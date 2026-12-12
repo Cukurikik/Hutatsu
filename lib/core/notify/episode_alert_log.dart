@@ -5,6 +5,7 @@ import '../mode/content_mode.dart';
 import 'cs_notify.dart';
 import 'subscription_store.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
+import '../time/clock.dart';
 
 /// Puts every "new episode / chapter" alert into the Notifications list as well
 /// as the system tray, so it can be found again after the tray notification is
@@ -14,9 +15,11 @@ import 'package:hutatsu/core/types/id_url_types.dart';
 /// can't add it twice, and an alert the user deleted is not added back
 /// ([AnnouncementStore.has] also answers "deleted").
 class EpisodeAlertLog {
-  EpisodeAlertLog(this._store);
+  EpisodeAlertLog(this._store, {Clock? clock})
+      : _clock = clock ?? const SystemClock();
 
   final AnnouncementStore _store;
+  final Clock _clock;
 
   static String idFor(SourceId sourceId, WebUrl url, int number) =>
       'ep:$sourceId|$url|$number';
@@ -35,7 +38,7 @@ class EpisodeAlertLog {
   }) async {
     try {
       final reading = mode != ContentMode.anime;
-      final when = at ?? DateTime.now();
+      final when = at ?? _clock.now();
       await _store.saveNew(
         Announcement(
           id: EntityId(idFor(sourceId, url, number)),
@@ -102,7 +105,7 @@ class EpisodeAlertLog {
         coverHeaders: sub?.coverHeaders,
         at: DateTime.fromMillisecondsSinceEpoch(
           (item['at'] as num?)?.toInt() ??
-              DateTime.now().millisecondsSinceEpoch,
+              _clock.now().millisecondsSinceEpoch,
         ),
       );
     }

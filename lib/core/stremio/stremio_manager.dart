@@ -15,6 +15,7 @@ import 'stremio_link_session.dart';
 import 'stremio_ref.dart';
 import 'package:hutatsu/core/async/serial_queue.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
+import '../time/clock.dart';
 
 part 'stremio_configuration.dart';
 
@@ -254,7 +255,7 @@ class StremioManager extends ChangeNotifier {
   StremioManager({
     StremioClient? client,
     StremioSecretStore? secrets,
-    DateTime Function()? clock,
+    Clock? clock,
     this.manifestTtl = const Duration(minutes: 15),
     this.metaTtl = const Duration(minutes: 5),
     this.streamsTtl = const Duration(seconds: 30),
@@ -263,7 +264,7 @@ class StremioManager extends ChangeNotifier {
     this.profiles,
   }) : _client = client ?? StremioClient(allowHttp: allowHttp),
        _secrets = secrets ?? const StremioSecureStore(),
-       _clock = clock ?? DateTime.now;
+       _clock = clock ?? const SystemClock();
 
   static const String boxName = 'stremio_installations';
   static const String _secretPrefix = 'stremio:base:';
@@ -272,7 +273,7 @@ class StremioManager extends ChangeNotifier {
 
   final StremioClient _client;
   final StremioSecretStore _secrets;
-  final DateTime Function() _clock;
+  final Clock _clock;
   final Duration manifestTtl;
   final Duration metaTtl;
   final Duration streamsTtl;
@@ -420,7 +421,7 @@ class StremioManager extends ChangeNotifier {
       StremioExtra(
         name: 'genre',
         isRequired: true,
-        options: ['${_clock().year}'],
+        options: ['${_clock.now().year}'],
       ),
       const StremioExtra(name: 'skip'),
     ];
@@ -501,12 +502,12 @@ class StremioManager extends ChangeNotifier {
       throw const StremioInstallException('addon is already installed');
     }
     final manifest = await _client.manifest(base);
-    final id = 'stremio_${_clock().microsecondsSinceEpoch}_${_sequence++}';
+    final id = 'stremio_${_clock.now().microsecondsSinceEpoch}_${_sequence++}';
     final installation = _fromManifest(
       id: EntityId(id),
       manifest: manifest,
       digest: digest,
-      createdAt: _clock().millisecondsSinceEpoch,
+      createdAt: _clock.now().millisecondsSinceEpoch,
       revision: 0,
       enabled: true,
     );
@@ -986,14 +987,14 @@ class StremioManager extends ChangeNotifier {
   _Cached? _cacheEntry(String key) {
     final entry = _cache.remove(key);
     if (entry == null) return null;
-    if (!entry.expires.isAfter(_clock())) return null;
+    if (!entry.expires.isAfter(_clock.now())) return null;
     _cache[key] = entry;
     return entry;
   }
 
   void _store(String key, Object? value, Duration ttl) {
     _cache.remove(key);
-    _cache[key] = _Cached(value, _clock().add(ttl));
+    _cache[key] = _Cached(value, _clock.now().add(ttl));
     while (_cache.length > maxCacheEntries) {
       _cache.remove(_cache.keys.first);
     }

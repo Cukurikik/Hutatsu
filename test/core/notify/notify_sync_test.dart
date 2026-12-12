@@ -7,6 +7,7 @@ import 'package:hutatsu/core/mode/content_mode.dart';
 import 'package:hutatsu/core/notify/notify_sync.dart';
 import 'package:hutatsu/core/notify/subscription_store.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
+import 'package:hutatsu/core/time/clock.dart';
 
 /// Subscribed shows and notifications, synced with the account.
 class _Cloud implements NotifyRemote {
@@ -77,7 +78,7 @@ void main() {
   late _Cloud cloud;
   String? user;
   List<Subscription>? told;
-  var now = DateTime.utc(2026, 11, 29, 12);
+  var clock = FakeClock(DateTime.utc(2026, 11, 29, 12));
 
   NotifySync make({Duration pushDelay = const Duration(hours: 1)}) =>
       NotifySync(
@@ -86,7 +87,7 @@ void main() {
         announcements: feed,
         currentUserId: () => user,
         onSubscriptionsChanged: (all) async => told = all,
-        clock: () => now,
+        clock: clock,
         pushDelay: pushDelay,
       );
 
@@ -117,7 +118,7 @@ void main() {
     cloud = _Cloud();
     user = _a;
     told = null;
-    now = DateTime.utc(2026, 11, 29, 12);
+    clock = FakeClock(DateTime.utc(2026, 11, 29, 12));
   });
 
   tearDown(() async {
@@ -275,7 +276,7 @@ void main() {
           announcements: feed,
           currentUserId: () => user,
           sourceName: (id) => id == 'ani:99' ? 'Resolved Name' : null,
-          clock: () => now,
+          clock: clock,
           pushDelay: const Duration(hours: 1),
         );
         await sync.reconcile();
@@ -526,7 +527,7 @@ void main() {
       await subs.add(sub(WebUrl('b')));
       await sync.reconcileIfStale(maxAge: const Duration(hours: 6));
       expect(cloud.subs, hasLength(1), reason: 'too soon');
-      now = now.add(const Duration(hours: 7));
+      clock.advance(const Duration(hours: 7));
       await sync.reconcileIfStale(maxAge: const Duration(hours: 6));
       expect(cloud.subs, hasLength(2));
     });

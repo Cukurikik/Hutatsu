@@ -11,6 +11,7 @@ import '../supabase/supabase_service.dart';
 import 'subscription_store.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
+import '../time/clock.dart';
 
 /// The wire to the two cloud tables (`subscriptions`, `notifications`). Thin on
 /// purpose; [NotifySync] owns the rules.
@@ -85,19 +86,19 @@ class NotifySync {
     required String? Function() currentUserId,
     this.onSubscriptionsChanged,
     this.sourceName,
-    DateTime Function()? clock,
+    Clock? clock,
     this.pushDelay = const Duration(seconds: 2),
   }) : _remote = remote,
        _subs = subscriptions,
        _feed = announcements,
        _uid = currentUserId,
-       _clock = clock ?? DateTime.now;
+       _clock = clock ?? const SystemClock();
 
   final NotifyRemote _remote;
   final SubscriptionStore _subs;
   final AnnouncementStore _feed;
   final String? Function() _uid;
-  final DateTime Function() _clock;
+  final Clock _clock;
   final Duration pushDelay;
 
   /// Told after a reconcile changed subscriptions, so the CloudStream
@@ -156,7 +157,7 @@ class NotifySync {
     final meta = Hive.isBoxOpen(_metaBox) ? Hive.box(_metaBox) : null;
     final last = meta?.get(_lastSyncKey) as int?;
     if (last != null) {
-      final age = _clock().millisecondsSinceEpoch - last;
+      final age = _clock.now().millisecondsSinceEpoch - last;
       if (age >= 0 && age < maxAge.inMilliseconds) return;
     }
     await reconcile();
@@ -176,7 +177,7 @@ class NotifySync {
       if (Hive.isBoxOpen(_metaBox)) {
         await Hive.box(
           _metaBox,
-        ).put(_lastSyncKey, _clock().millisecondsSinceEpoch);
+        ).put(_lastSyncKey, _clock.now().millisecondsSinceEpoch);
       }
     } catch (e) {
       ErrorReporting.debug('reconcile failed: $e', context: 'notify_sync');
@@ -373,7 +374,7 @@ class NotifySync {
     for (final d in _feed.deletions()) {
       if (d.id == id) return d.at;
     }
-    return _clock().millisecondsSinceEpoch;
+    return _clock.now().millisecondsSinceEpoch;
   }
 
   Map<String, dynamic> _noteRow(String uid, Map raw) => {
@@ -548,7 +549,7 @@ class NotifySync {
   }
 
   String _iso(int? ms) => DateTime.fromMillisecondsSinceEpoch(
-    ms ?? _clock().millisecondsSinceEpoch,
+    ms ?? _clock.now().millisecondsSinceEpoch,
     isUtc: true,
   ).toIso8601String();
 }

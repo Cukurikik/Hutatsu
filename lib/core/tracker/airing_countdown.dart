@@ -1,3 +1,5 @@
+import '../time/clock.dart';
+
 /// How long until [at]: `2d 3h` compact, or `2 days 3 hours` when [long].
 ///
 /// Shared so the detail screen and the tracker sheet can't drift into two
@@ -7,8 +9,9 @@
 ///
 /// Coarse on purpose: the airing time is only accurate to the minute, so a
 /// seconds countdown would tick smoothly and still be a minute out.
-String airsIn(DateTime at, {bool long = false}) {
-  final d = at.difference(DateTime.now());
+String airsIn(DateTime at,
+    {bool long = false, Clock clock = const SystemClock()}) {
+  final d = at.difference(clock.now());
   // Already aired but the tracker hasn't rolled over to the next episode yet,
   // which it does a little after broadcast.
   if (d.isNegative) return 'now';

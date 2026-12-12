@@ -6,6 +6,7 @@ import 'package:hutatsu/core/backup/backup_service.dart';
 import 'package:hutatsu/core/backup/library_backup.dart';
 import 'package:hutatsu/core/backup/settings_backup.dart';
 import 'package:hutatsu/core/backup/sources_backup.dart';
+import 'package:hutatsu/core/time/clock.dart';
 
 // ── Fakes ──────────────────────────────────────────────────────────────────────
 
@@ -143,7 +144,7 @@ void main() {
       fakeSources,
       fakeLibrary,
       fakeSettings,
-      now: () => DateTime.utc(2026, 7, 2),
+      clock: FakeClock(DateTime.utc(2026, 7, 2)),
     );
   });
 

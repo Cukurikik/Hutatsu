@@ -9,12 +9,15 @@ import 'package:pointycastle/export.dart';
 
 import '../async/serial_queue.dart';
 import 'profile_lock_remote.dart';
+import '../time/clock.dart';
 
 /// Device-only verification of a PIN previously accepted by the sync server.
 class OfflineProfilePin {
-  OfflineProfilePin(this._storage);
+  OfflineProfilePin(this._storage, {Clock? clock})
+      : _clock = clock ?? const SystemClock();
 
   final FlutterSecureStorage _storage;
+  final Clock _clock;
   final _pending = <String, SerialQueue>{};
   static const _iterations = 100000;
 
@@ -87,7 +90,7 @@ class OfflineProfilePin {
       throw const ProfileLockException('offline_pin_unavailable');
     }
     final retryAt = value['retry_at'] as int? ?? 0;
-    final now = DateTime.now().millisecondsSinceEpoch;
+    final now = _clock.now().millisecondsSinceEpoch;
     if (retryAt > now) {
       throw ProfileLockException(
         'rate_limited',

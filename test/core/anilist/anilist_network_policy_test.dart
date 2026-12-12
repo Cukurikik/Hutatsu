@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/anilist/anilist_network_policy.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
+import 'package:hutatsu/core/time/clock.dart';
 
 // AniList shares the app-wide Dio, whose 8s bound exists to stop a hanging
 // embed host stalling source resolution. The home read is the opposite shape
@@ -68,8 +69,8 @@ void main() {
   });
 
   test('a 429 records the window from Retry-After', () {
-    var now = DateTime(2026, 1, 1, 12);
-    final policy = AniListNetworkPolicy(now: () => now);
+    final clock = FakeClock(DateTime(2026, 1, 1, 12));
+    final policy = AniListNetworkPolicy(clock: clock);
 
     policy.onError(
       DioException(requestOptions: _req(), response: _res429(retryAfter: '30')),
@@ -80,13 +81,13 @@ void main() {
     expect(policy.retryAfter!.inSeconds, 30);
 
     // It expires on its own rather than needing a successful call to clear.
-    now = now.add(const Duration(seconds: 31));
+    clock.advance(const Duration(seconds: 31));
     expect(policy.isLimited, isFalse);
     expect(policy.retryAfter, isNull);
   });
 
   test('a 429 with no Retry-After still backs off', () {
-    final policy = AniListNetworkPolicy(now: () => DateTime(2026));
+    final policy = AniListNetworkPolicy(clock: FakeClock(DateTime(2026)));
     policy.onError(
       DioException(requestOptions: _req(), response: _res429()),
       _errHandler(),
@@ -98,7 +99,7 @@ void main() {
   });
 
   test('a 429 from another host is not AniList being limited', () {
-    final policy = AniListNetworkPolicy(now: () => DateTime(2026));
+    final policy = AniListNetworkPolicy(clock: FakeClock(DateTime(2026)));
     policy.onError(
       DioException(
         requestOptions: _req(host: HostName('other.example')),

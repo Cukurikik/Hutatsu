@@ -4,6 +4,7 @@ import 'package:hutatsu/core/mode/content_mode.dart';
 import 'package:hutatsu/core/hive/safe_box.dart';
 import 'package:hutatsu/core/null_if_empty.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
+import '../time/clock.dart';
 
 /// A developer announcement fetched from the app's public announcements.json.
 ///
@@ -130,6 +131,10 @@ class Announcement {
 /// shown in the Notifications screen and a per-id "seen" flag so the launch
 /// sheet pops only once per announcement.
 class AnnouncementStore {
+  AnnouncementStore({Clock? clock}) : _clock = clock ?? const SystemClock();
+
+  final Clock _clock;
+
   static const String boxName = 'announcements';
 
   static Future<void> init() async {
@@ -172,7 +177,7 @@ class AnnouncementStore {
   }
 
   Future<void> _bury(EntityId id) =>
-      _box.put(_tombstone(id), [id, DateTime.now().millisecondsSinceEpoch]);
+      _box.put(_tombstone(id), [id, _clock.now().millisecondsSinceEpoch]);
 
   /// Deletes one notification for good (it stays deleted — see [isDeleted]).
   /// Returns what was stored so the caller can offer Undo via [putBack].

@@ -7,20 +7,24 @@ import '../async/serial_queue.dart';
 import 'stremio_configuration_merge.dart';
 import 'stremio_manager.dart';
 import 'stremio_remote.dart';
+import '../time/clock.dart';
 
 class StremioSync extends ChangeNotifier {
   StremioSync({
     required StremioManager manager,
     required StremioRemote remote,
     StremioSecretStore secrets = const StremioSecureStore(),
+    Clock? clock,
   }) : _manager = manager,
        _remote = remote,
-       _secrets = secrets {
+       _secrets = secrets,
+       _clock = clock ?? const SystemClock() {
     _manager.addListener(_onChanged);
   }
   final StremioManager _manager;
   final StremioRemote _remote;
   final StremioSecretStore _secrets;
+  final Clock _clock;
   String? _owner;
   String? _desired;
   String? get owner => _owner;
@@ -158,7 +162,7 @@ class StremioSync extends ChangeNotifier {
   Future<void> refresh({Duration maxAge = Duration.zero}) {
     if (_disposed) return Future.value();
     if (!_initialized || _desired != _owner) return setAccount(_desired);
-    if (_lastSync != null && DateTime.now().difference(_lastSync!) < maxAge) {
+    if (_lastSync != null && _clock.now().difference(_lastSync!) < maxAge) {
       return Future.value();
     }
     final generation = _generation;
@@ -224,7 +228,7 @@ class StremioSync extends ChangeNotifier {
           _base = accepted;
           await _persist(await _manager.exportConfiguration());
           lastError = null;
-          _lastSync = DateTime.now();
+          _lastSync = _clock.now();
           if (!_disposed) notifyListeners();
         });
         return;

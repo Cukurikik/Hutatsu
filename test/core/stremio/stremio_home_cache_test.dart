@@ -9,6 +9,7 @@ import 'package:hutatsu/core/models/provider_info.dart';
 import 'package:hutatsu/core/stremio/stremio_home_cache.dart';
 import 'package:hutatsu/core/stremio/stremio_manager.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
+import 'package:hutatsu/core/time/clock.dart';
 
 class _Secrets implements StremioSecretStore {
   final values = <String, String>{};
@@ -55,18 +56,18 @@ const _row = HomeSection(
 void main() {
   late Directory directory;
   late _Secrets secrets;
-  late DateTime now;
+  late FakeClock clock;
   setUp(() async {
     directory = await Directory.systemTemp.createTemp('stremio-home-cache');
     secrets = _Secrets();
-    now = DateTime(2026, 11, 17);
+    clock = FakeClock(DateTime(2026, 11, 17));
   });
   tearDown(() async {
     await directory.delete(recursive: true);
   });
   StremioHomeCache cache() => StremioHomeCache(
     secrets: secrets,
-    clock: () => now,
+    clock: clock,
     directory: directory,
   );
   List<File> saved() => [
@@ -193,9 +194,9 @@ void main() {
     'expired corrupt and unavailable-key snapshots fail as cache misses',
     () async {
       await cache().write('scope', [_row]);
-      now = now.add(const Duration(days: 8));
+      clock.advance(const Duration(days: 8));
       expect(await cache().read('scope'), isNull);
-      now = now.subtract(const Duration(days: 8));
+      clock.advance(const Duration(days: -8));
       await saved().single.writeAsString('corrupt');
       expect(await cache().read('scope'), isNull);
       secrets.unavailable = true;
@@ -215,7 +216,7 @@ void main() {
       await File('${directory.path}/$a.bin').copy('${directory.path}/$b.bin');
       expect(await store.read('scope-b'), isNull);
       for (var i = 0; i < 12; i++) {
-        now = now.add(const Duration(seconds: 1));
+        clock.advance(const Duration(seconds: 1));
         await store.write('scope-$i', [_row]);
       }
       expect(saved().length, lessThanOrEqualTo(8));

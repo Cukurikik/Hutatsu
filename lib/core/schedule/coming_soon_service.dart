@@ -5,6 +5,7 @@ import '../error/network_failure.dart';
 import 'schedule_models.dart';
 import '../zmode/simkl_catalogue.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
+import '../time/clock.dart';
 
 /// Maps a TMDB results array to entries; drops title-less or poster-and-date-less rows.
 List<ComingSoonEntry> parseTmdbResults(List<dynamic> results,
@@ -168,8 +169,10 @@ Map<DateTime, List<ComingSoonEntry>> groupSoonByLocalDay(
 /// Fetches genuinely-upcoming movies + TV from TMDB Discover (key added by the
 /// Dio interceptor for Tmdb.host). Returns `[]` on any error.
 class ComingSoonService {
-  ComingSoonService(this._dio);
+  ComingSoonService(this._dio, {Clock? clock})
+      : _clock = clock ?? const SystemClock();
   final Dio _dio;
+  final Clock _clock;
 
   /// Simkl's calendar, or TMDB Discover if that comes back with nothing.
   ///
@@ -189,13 +192,13 @@ class ComingSoonService {
   Future<List<ComingSoonEntry>> upcoming() async {
     lastFailureOffline = false;
     final cached = _cache;
-    if (cached != null && DateTime.now().difference(_cachedAt!) < _cacheTtl) {
+    if (cached != null && _clock.now().difference(_cachedAt!) < _cacheTtl) {
       return cached;
     }
     final simkl = await _fromSimkl();
     if (simkl.isNotEmpty) {
       _cache = simkl;
-      _cachedAt = DateTime.now();
+      _cachedAt = _clock.now();
       return simkl;
     }
     // Simkl unreachable — TMDB still gives premieres and movie releases, which
@@ -222,7 +225,7 @@ class ComingSoonService {
         parseSimklCalendar(tv is List ? tv : const [], isTv: true),
         parseSimklCalendar(movies is List ? movies : const [], isTv: false),
       );
-      return onlyUpcoming(merged, DateTime.now());
+      return onlyUpcoming(merged, _clock.now());
     } catch (e) {
       lastFailureOffline = await isOfflineErrorConfirmed(e);
       return const [];
@@ -230,7 +233,7 @@ class ComingSoonService {
   }
 
   Future<List<ComingSoonEntry>> _fromTmdb() async {
-    final today = DateTime.now();
+    final today = _clock.now();
     final from = _tmdbDate(today);
     // ~6 weeks out: covers the week strip and the month grid while staying a
     // bounded, fast window. We use Discover with an explicit forward date range

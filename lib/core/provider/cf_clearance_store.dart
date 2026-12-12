@@ -1,6 +1,7 @@
 import 'package:hive/hive.dart';
 import 'package:hutatsu/core/hive/safe_box.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
+import '../time/clock.dart';
 
 /// Persists solved Cloudflare clearances (the cf_clearance cookie + the exact
 /// User-Agent that solved it) per host, so a JS source that was cleared once
@@ -16,6 +17,10 @@ import 'package:hutatsu/core/types/id_url_types.dart';
 ///
 /// Tiny Hive box, same pattern as [SourceHealthStore] / [SearchSourcePrefs].
 class CfClearanceStore {
+  CfClearanceStore({Clock? clock}) : _clock = clock ?? const SystemClock();
+
+  final Clock _clock;
+
   static const String boxName = 'cf_clearance';
 
   /// Don't reuse a persisted clearance older than this — re-solve instead. CF's
@@ -39,7 +44,7 @@ class CfClearanceStore {
     final box = _box;
     if (box == null) return const {};
     final out = <String, ({String cookie, String? ua})>{};
-    final now = DateTime.now().millisecondsSinceEpoch;
+    final now = _clock.now().millisecondsSinceEpoch;
     for (final key in box.keys.toList()) {
       final raw = box.get(key);
       if (raw is! Map) {
@@ -67,7 +72,7 @@ class CfClearanceStore {
     _box?.put(host, {
       'cookie': cookie,
       if (ua != null && ua.isNotEmpty) 'ua': ua,
-      'ts': DateTime.now().millisecondsSinceEpoch,
+      'ts': _clock.now().millisecondsSinceEpoch,
     });
   }
 
