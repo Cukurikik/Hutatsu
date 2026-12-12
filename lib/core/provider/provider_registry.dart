@@ -7,8 +7,20 @@ import '../error/exceptions.dart';
 import 'provider_downloader.dart';
 import 'provider_manager.dart';
 import 'provider_repo_registry.dart';
+import 'package:json_annotation/json_annotation.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
+
+part 'provider_registry.g.dart';
+
+/// The manual writer omitted the three snapshot fields while they were
+/// empty instead of writing '' or null, so an entry saved before they
+/// existed round-trips byte-identical. A converter returning null plus
+/// includeIfNull: false reproduces that omission in generated code.
+RepoUrl? _originRepoUrlToJson(RepoUrl value) =>
+    value.isEmpty ? null : value;
+String? _displayNameToJson(String value) => value.isEmpty ? null : value;
+ImageUrl? _logoUrlToJson(ImageUrl value) => value.isEmpty ? null : value;
 
 /// Separator inside a composite provider key (`'$repoUrl::$sourceId'`).
 const String kProviderKeySep = '::';
@@ -39,6 +51,7 @@ bool isProviderVersionNewer(String candidate, String current) {
 
 /// One installed provider record. The composite key under which this is
 /// stored is `providerKey(originRepoUrl, name)`.
+@JsonSerializable()
 class ProviderRegistryEntry {
   ProviderRegistryEntry({
     required this.name,
@@ -61,10 +74,12 @@ class ProviderRegistryEntry {
 
   /// The repo manifest URL the provider originally came from, or
   /// [kBundledRepoUrl] for app-shipped providers.
+  @JsonKey(includeIfNull: false, toJson: _originRepoUrlToJson)
   final RepoUrl originRepoUrl;
 
   /// Display name snapshotted at install time so the source picker can
   /// label rows without re-resolving the repo manifest.
+  @JsonKey(includeIfNull: false, toJson: _displayNameToJson)
   final String displayName;
 
   /// Absolute logo URL, snapshotted at install time for the same reason as
@@ -74,28 +89,13 @@ class ProviderRegistryEntry {
   /// today: the field has existed on [RepoSource] all along and simply had no
   /// caller, so the app had no way to show an icon for its own sources while
   /// Aniyomi, Mihon and CloudStream all did. Empty keeps the letter tile.
+  @JsonKey(includeIfNull: false, toJson: _logoUrlToJson)
   final ImageUrl logoUrl;
 
-  Map<String, dynamic> toJson() => {
-    'name': name,
-    'url': url,
-    'version': version,
-    'enabled': enabled,
-    if (originRepoUrl.isNotEmpty) 'originRepoUrl': originRepoUrl,
-    if (displayName.isNotEmpty) 'displayName': displayName,
-    if (logoUrl.isNotEmpty) 'logoUrl': logoUrl,
-  };
+  Map<String, dynamic> toJson() => _$ProviderRegistryEntryToJson(this);
 
   factory ProviderRegistryEntry.fromJson(Map<String, dynamic> j) =>
-      ProviderRegistryEntry(
-        name: j['name'] as String,
-        url: WebUrl(j['url'] as String),
-        version: j['version'] as String? ?? '1.0.0',
-        enabled: j['enabled'] as bool? ?? true,
-        originRepoUrl: RepoUrl((j['originRepoUrl'] as String?) ?? ''),
-        displayName: (j['displayName'] as String?) ?? '',
-        logoUrl: ImageUrl((j['logoUrl'] as String?) ?? ''),
-      );
+      _$ProviderRegistryEntryFromJson(j);
 
   ProviderRegistryEntry copyWith({
     bool? enabled,

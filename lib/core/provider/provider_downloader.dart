@@ -2,9 +2,14 @@ import 'package:dio/dio.dart';
 import 'package:hutatsu/core/hive/safe_box.dart';
 import 'package:hive/hive.dart';
 
+import 'package:json_annotation/json_annotation.dart';
+
 import '../error/exceptions.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
+part 'provider_downloader.g.dart';
+
+@JsonSerializable()
 class CachedProvider {
   final String name;
   final String jsCode;
@@ -18,19 +23,10 @@ class CachedProvider {
     required this.fetchedAt,
   });
 
-  Map<String, dynamic> toJson() => {
-    'name': name,
-    'jsCode': jsCode,
-    'url': url,
-    'fetchedAt': fetchedAt.toIso8601String(),
-  };
+  Map<String, dynamic> toJson() => _$CachedProviderToJson(this);
 
-  factory CachedProvider.fromJson(Map<String, dynamic> j) => CachedProvider(
-    name: j['name'] as String,
-    jsCode: j['jsCode'] as String,
-    url: WebUrl(j['url'] as String),
-    fetchedAt: DateTime.parse(j['fetchedAt'] as String),
-  );
+  factory CachedProvider.fromJson(Map<String, dynamic> j) =>
+      _$CachedProviderFromJson(j);
 }
 
 /// Minimal contract the [ProviderRegistry] needs to fetch + evict repo

@@ -10,7 +10,17 @@ import '../profiles/profile_scope.dart';
 import '../supabase/cloud_postgrest.dart';
 import '../supabase/supabase_service.dart';
 import '../zmode/zmode_ids.dart';
+import 'package:json_annotation/json_annotation.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
+
+part 'read_history.g.dart';
+
+/// A missing/null chapter id or URL read as '' in the manual reader.
+/// (A JsonKey defaultValue of ChapterId('') is emitted by the generator
+/// as a plain '' string, which does not compile against the extension
+/// type, hence explicit converters.)
+ChapterId _chapterIdFromJson(String? value) => ChapterId(value ?? '');
+ChapterUrl _chapterUrlFromJson(String? value) => ChapterUrl(value ?? '');
 
 /// Parse a persisted [ReadEntry.type] name. Only 'manga'/'novel' are
 /// meaningful here; anything else — including a row saved before this field
@@ -52,6 +62,10 @@ WebUrl preferredHistoryUrl(
   return WebUrl(showUrl ?? showId ?? '');
 }
 
+/// Only the reader is generated: [toJson] writes the computed
+/// [detailUrl] as `showUrl`, which no per-field converter can reproduce,
+/// so the writer stays manual below.
+@JsonSerializable(createToJson: false)
 class ReadEntry {
   ReadEntry({
     required this.sourceId,
@@ -70,16 +84,25 @@ class ReadEntry {
 
   final SourceId sourceId;
   final ShowId showId;
+  @JsonKey(defaultValue: '')
   final String title;
+  @JsonKey(fromJson: _chapterIdFromJson)
   final ChapterId chapterId;
+  @JsonKey(fromJson: _chapterUrlFromJson)
   final ChapterUrl chapterUrl;
   final ShowUrl? showUrl;
   final ImageUrl? cover;
   final double? chapterNumber;
-  final int pos, total, updatedMs;
+  @JsonKey(defaultValue: 0)
+  final int pos;
+  @JsonKey(defaultValue: 0)
+  final int total;
+  @JsonKey(defaultValue: 0)
+  final int updatedMs;
 
   /// manga or novel — which reader [showId]'s chapters open in. See
   /// [readEntryTypeFromName] for the missing/legacy-row default.
+  @JsonKey(fromJson: readEntryTypeFromName)
   final ProviderType type;
 
   /// URL used to reopen the title's detail page. Metadata-backed titles have
@@ -136,20 +159,8 @@ class ReadEntry {
     'type': type.name,
   };
 
-  factory ReadEntry.fromJson(Map<String, dynamic> m) => ReadEntry(
-    sourceId: SourceId(m['sourceId'] as String),
-    showId: ShowId(m['showId'] as String),
-    showUrl: ShowUrl.fromNullable(m['showUrl'] as String?),
-    title: m['title'] as String? ?? '',
-    cover: ImageUrl.fromNullable(m['cover'] as String?),
-    chapterId: ChapterId(m['chapterId'] as String? ?? ''),
-    chapterNumber: (m['chapterNumber'] as num?)?.toDouble(),
-    chapterUrl: ChapterUrl(m['chapterUrl'] as String? ?? ''),
-    pos: (m['pos'] as num?)?.toInt() ?? 0,
-    total: (m['total'] as num?)?.toInt() ?? 0,
-    updatedMs: (m['updatedMs'] as num?)?.toInt() ?? 0,
-    type: readEntryTypeFromName(m['type'] as String?),
-  );
+  factory ReadEntry.fromJson(Map<String, dynamic> m) =>
+      _$ReadEntryFromJson(m);
 }
 
 /// Thin transport seam over the `reading_history` Supabase table, injectable

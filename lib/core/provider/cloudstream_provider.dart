@@ -6,6 +6,7 @@ import 'package:hutatsu/core/hive/safe_box.dart';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
+import 'package:json_annotation/json_annotation.dart';
 import 'package:flutter/services.dart';
 import 'package:hive/hive.dart';
 
@@ -26,6 +27,8 @@ import '../app_mode.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
 import 'package:hutatsu/core/null_if_empty.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
+
+part 'cloudstream_provider.g.dart';
 
 /// Native MethodChannel bridging to the CloudStream plugin host. All methods
 /// are async, Android-only, and return JSON-shaped collections. Every call is
@@ -788,6 +791,10 @@ class CloudStreamProvider implements BaseProvider {
 /// One installable plugin from a repo's catalog (metadata only — installing it
 /// downloads the `.cs3`). `id` is the file id ("internalName@version") used by
 /// the host for download/grouping.
+/// Only the writer is generated: [CsPluginMeta.fromMap] reads a native
+/// channel map tolerantly (stringified fields, empty-string nulls),
+/// which generated code cannot reproduce, so it stays manual.
+@JsonSerializable(createFactory: false)
 class CsPluginMeta {
   const CsPluginMeta({
     required this.internalName,
@@ -807,6 +814,7 @@ class CsPluginMeta {
   final List<String> tvTypes;
   final ImageUrl? iconUrl;
 
+  @JsonKey(includeFromJson: false, includeToJson: false)
   EntityId get id => EntityId('$internalName@$version');
 
   factory CsPluginMeta.fromMap(Map<dynamic, dynamic> m) => CsPluginMeta(
@@ -825,15 +833,7 @@ class CsPluginMeta {
         : null),
   );
 
-  Map<String, dynamic> toJson() => {
-    'internalName': internalName,
-    'name': name,
-    'url': url,
-    'version': version,
-    'language': language,
-    'tvTypes': tvTypes,
-    'iconUrl': iconUrl,
-  };
+  Map<String, dynamic> toJson() => _$CsPluginMetaToJson(this);
 }
 
 /// An available update for an installed CloudStream plugin: the repo-scoped

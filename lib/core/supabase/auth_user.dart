@@ -1,8 +1,12 @@
+import 'package:json_annotation/json_annotation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show User;
 import 'package:hutatsu/core/types/id_url_types.dart';
 
+part 'auth_user.g.dart';
+
 /// App-owned auth user model — decoupled from the Supabase SDK types so the
 /// rest of the app (cubits, cache) never imports `supabase_flutter` directly.
+@JsonSerializable()
 class AuthUser {
   const AuthUser({
     required this.id,
@@ -18,19 +22,10 @@ class AuthUser {
 
   String get displayName => name.isNotEmpty ? name : email;
 
-  Map<String, dynamic> toJson() => {
-        'id': id,
-        'name': name,
-        'email': email,
-        'avatarPath': avatarPath,
-      };
+  Map<String, dynamic> toJson() => _$AuthUserToJson(this);
 
-  factory AuthUser.fromJson(Map<String, dynamic> json) => AuthUser(
-        id: EntityId(json['id'] as String),
-        name: json['name'] as String,
-        email: json['email'] as String,
-        avatarPath: json['avatarPath'] as String?,
-      );
+  factory AuthUser.fromJson(Map<String, dynamic> json) =>
+      _$AuthUserFromJson(json);
 
   /// Build from a Supabase [User] + its `profiles` row (may be null if the
   /// row hasn't been created/synced yet).

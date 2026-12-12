@@ -4,12 +4,39 @@ import 'package:hutatsu/core/hive/safe_box.dart';
 import 'package:dio/dio.dart';
 import 'package:hive/hive.dart';
 
+import 'package:json_annotation/json_annotation.dart';
+
 import '../profiles/profile_sources.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
+part 'provider_repo_registry.g.dart';
+
+/// Manifest strings were trimmed on read (id/name/file), a false `nsfw`
+/// and a null `logo` were omitted on write, and the repo reader skipped
+/// non-map source entries, fell back to the epoch for an unparseable
+/// sync time, and trimmed a blank custom name back to null. These
+/// converters keep each of those tolerances exactly as the manual
+/// readers/writers had them.
+EntityId _trimmedIdFromJson(String value) => EntityId(value.trim());
+String _trimmedFromJson(String value) => value.trim();
+bool? _nsfwToJson(bool value) => value ? true : null;
+List<RepoSource> _repoSourcesFromJson(Object? value) =>
+    ((value as List<dynamic>?) ?? const [])
+        .whereType<Map>()
+        .map((m) => RepoSource.fromJson(Map<String, dynamic>.from(m)))
+        .toList();
+List<Map<String, dynamic>> _repoSourcesToJson(List<RepoSource> value) =>
+    value.map((s) => s.toJson()).toList();
+DateTime _lastSyncedAtFromJson(Object? value) =>
+    DateTime.tryParse(value as String? ?? '') ??
+    DateTime.fromMillisecondsSinceEpoch(0);
+String? _customNameFromJson(String? value) =>
+    value?.trim().isNotEmpty == true ? value!.trim() : null;
+
 /// A single source entry inside a provider repo manifest. Matches the
 /// minimal v1 manifest schema.
+@JsonSerializable()
 class RepoSource {
   RepoSource({
     required this.id,
@@ -23,46 +50,38 @@ class RepoSource {
   });
 
   /// Stable id used in URLs / source-switcher rows. Lowercase, no spaces.
+  @JsonKey(fromJson: _trimmedIdFromJson)
   final EntityId id;
+  @JsonKey(fromJson: _trimmedFromJson)
   final String name;
+  @JsonKey(defaultValue: '1.0.0')
   final String version;
 
   /// `'anime'` or `'movie'`.
+  @JsonKey(defaultValue: 'anime')
   final String type;
+  @JsonKey(defaultValue: 'en')
   final String lang;
 
   /// Relative path to the .js file (joined against the manifest's
   /// directory at install time) or an absolute http(s) URL.
+  @JsonKey(fromJson: _trimmedFromJson)
   final String file;
+  @JsonKey(includeIfNull: false)
   final ImageUrl? logo;
+  @JsonKey(includeIfNull: false, toJson: _nsfwToJson)
   final bool nsfw;
 
-  Map<String, dynamic> toJson() => {
-    'id': id,
-    'name': name,
-    'version': version,
-    'type': type,
-    'lang': lang,
-    'file': file,
-    if (logo != null) 'logo': logo,
-    if (nsfw) 'nsfw': true,
-  };
+  Map<String, dynamic> toJson() => _$RepoSourceToJson(this);
 
-  factory RepoSource.fromJson(Map<String, dynamic> j) => RepoSource(
-    id: EntityId((j['id'] as String).trim()),
-    name: (j['name'] as String).trim(),
-    version: (j['version'] as String?) ?? '1.0.0',
-    type: (j['type'] as String?) ?? 'anime',
-    lang: (j['lang'] as String?) ?? 'en',
-    file: (j['file'] as String).trim(),
-    logo: ImageUrl.fromNullable(j['logo'] as String?),
-    nsfw: (j['nsfw'] as bool?) ?? false,
-  );
+  factory RepoSource.fromJson(Map<String, dynamic> j) =>
+      _$RepoSourceFromJson(j);
 }
 
 /// One tracked provider repo. Manifest is refreshed via [fetchAndCache]
 /// on first-use and pull-to-refresh; otherwise the cached copy renders
 /// instantly.
+@JsonSerializable()
 class ProviderRepo {
   ProviderRepo({
     required this.url,
@@ -78,15 +97,20 @@ class ProviderRepo {
 
   /// Display name straight from the manifest. Use [displayName] in UI
   /// — it falls back to this when no [customName] override is set.
+  @JsonKey(defaultValue: 'Unnamed repo')
   final String name;
+  @JsonKey(defaultValue: '')
   final String description;
+  @JsonKey(fromJson: _repoSourcesFromJson, toJson: _repoSourcesToJson)
   final List<RepoSource> sources;
+  @JsonKey(fromJson: _lastSyncedAtFromJson)
   final DateTime lastSyncedAt;
 
   /// User-set local override for [name]. When non-null and non-empty,
   /// it wins everywhere the repo's name appears in the UI. Persisted
   /// alongside the cached manifest; survives `fetchAndCache` refreshes
   /// so manifest pulls don't clobber a user's rename.
+  @JsonKey(includeIfNull: false, fromJson: _customNameFromJson)
   final String? customName;
 
   /// What to render in the UI. Override beats manifest name.
@@ -96,30 +120,10 @@ class ProviderRepo {
     return name;
   }
 
-  Map<String, dynamic> toJson() => {
-    'url': url,
-    'name': name,
-    'description': description,
-    'sources': sources.map((s) => s.toJson()).toList(),
-    'lastSyncedAt': lastSyncedAt.toIso8601String(),
-    if (customName != null) 'customName': customName,
-  };
+  Map<String, dynamic> toJson() => _$ProviderRepoToJson(this);
 
-  factory ProviderRepo.fromJson(Map<String, dynamic> j) => ProviderRepo(
-    url: WebUrl(j['url'] as String),
-    name: (j['name'] as String?) ?? 'Unnamed repo',
-    description: (j['description'] as String?) ?? '',
-    sources: ((j['sources'] as List<dynamic>?) ?? const [])
-        .whereType<Map>()
-        .map((m) => RepoSource.fromJson(Map<String, dynamic>.from(m)))
-        .toList(),
-    lastSyncedAt:
-        DateTime.tryParse(j['lastSyncedAt'] as String? ?? '') ??
-        DateTime.fromMillisecondsSinceEpoch(0),
-    customName: (j['customName'] as String?)?.trim().isNotEmpty == true
-        ? (j['customName'] as String).trim()
-        : null,
-  );
+  factory ProviderRepo.fromJson(Map<String, dynamic> j) =>
+      _$ProviderRepoFromJson(j);
 }
 
 class ProviderRepoException implements Exception {

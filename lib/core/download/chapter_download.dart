@@ -1,5 +1,9 @@
+import 'package:json_annotation/json_annotation.dart';
+
 import '../mode/content_mode.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
+
+part 'chapter_download.g.dart';
 
 enum ChapterDownloadStatus { queued, downloading, done, failed }
 
@@ -10,6 +14,10 @@ enum ChapterDownloadStatus { queued, downloading, done, failed }
 /// segments and a foreground service — none of which a chapter has or needs.
 /// Bolting nullable fields onto it would put reading downloads in the way of
 /// video downloads for no gain.
+/// Only the writer is generated: [fromJson] is a tolerant static reader
+/// (null on junk, stringified fields, mid-flight status remapped to
+/// failed) that generated code cannot reproduce, so it stays manual.
+@JsonSerializable(createFactory: false)
 class ChapterDownload {
   const ChapterDownload({
     required this.id,
@@ -76,6 +84,11 @@ class ChapterDownload {
   /// records, same as above.
   final String? textPath;
 
+  /// The source's chapter number, when it gives one. Only used to put a show's
+  /// saved chapters back in reading order when they're opened from the
+  /// downloads screen — download order isn't reading order.
+  final double? number;
+
   /// The `.cbz` holding this chapter's pages (manga). One zip beats forty
   /// loose images: it keeps the pages out of the gallery scanner, and any
   /// comic reader can open it.
@@ -84,15 +97,12 @@ class ChapterDownload {
   /// from [pagePaths].
   final String? archivePath;
 
-  /// The source's chapter number, when it gives one. Only used to put a show's
-  /// saved chapters back in reading order when they're opened from the
-  /// downloads screen — download order isn't reading order.
-  final double? number;
-
+  @JsonKey(includeFromJson: false, includeToJson: false)
   bool get isActive =>
       status == ChapterDownloadStatus.queued ||
       status == ChapterDownloadStatus.downloading;
 
+  @JsonKey(includeFromJson: false, includeToJson: false)
   double get progress {
     if (status == ChapterDownloadStatus.done) return 1;
     if (pageCount <= 0) return 0;
@@ -134,28 +144,7 @@ class ChapterDownload {
     textPath: textPath ?? this.textPath,
   );
 
-  Map<String, dynamic> toJson() => {
-    'id': id,
-    'sourceId': sourceId,
-    'showId': showId,
-    'showTitle': showTitle,
-    'cover': cover,
-    'thumbnail': thumbnail,
-    'chapterId': chapterId,
-    'chapterUrl': chapterUrl,
-    'chapterTitle': chapterTitle,
-    'mode': mode.name,
-    'status': status.name,
-    'pageCount': pageCount,
-    'pagesDone': pagesDone,
-    'bytes': bytes,
-    'error': error,
-    'createdAt': createdAt,
-    'pagePaths': pagePaths,
-    'textPath': textPath,
-    'number': number,
-    'archivePath': archivePath,
-  };
+  Map<String, dynamic> toJson() => _$ChapterDownloadToJson(this);
 
   static ChapterDownload? fromJson(dynamic raw) {
     if (raw is! Map) return null;

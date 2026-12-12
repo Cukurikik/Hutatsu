@@ -13,11 +13,84 @@ import '../cache/memory_cache.dart';
 import '../hive/safe_box.dart';
 import 'stremio_link_session.dart';
 import 'stremio_ref.dart';
+import 'package:json_annotation/json_annotation.dart';
 import 'package:hutatsu/core/async/serial_queue.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 import '../time/clock.dart';
 
 part 'stremio_configuration.dart';
+part 'stremio_manager.g.dart';
+
+/// The manual [StremioInstallation] reader was deliberately tolerant:
+/// string lists stayed lazily cast, non-map resource/catalog/extra
+/// entries were skipped, `enabled` was anything-but-false, and
+/// `configurable`/extra `isRequired` were literally-true. The nested
+/// descriptor/catalog/extra types live in the bridge package and cannot
+/// be annotated, so these converters reproduce the manual shapes and
+/// tolerances exactly for the generated code.
+List<String> _castStringListFromJson(Object? value) =>
+    (value as List?)?.cast<String>() ?? const [];
+List<StremioResourceDescriptor> _stremioResourcesFromJson(Object? value) =>
+    ((value as List?) ?? const [])
+        .whereType<Map>()
+        .map(
+          (r) => StremioResourceDescriptor(
+            name: r['name'] as String,
+            types: (r['types'] as List?)?.cast<String>() ?? const [],
+            idPrefixes: (r['idPrefixes'] as List?)?.cast<String>() ?? const [],
+          ),
+        )
+        .toList(growable: false);
+List<Map<String, dynamic>> _stremioResourcesToJson(
+  List<StremioResourceDescriptor> value,
+) => value
+    .map((r) => {'name': r.name, 'types': r.types, 'idPrefixes': r.idPrefixes})
+    .toList(growable: false);
+List<StremioCatalog> _stremioCatalogsFromJson(Object? value) =>
+    ((value as List?) ?? const [])
+        .whereType<Map>()
+        .map(
+          (c) => StremioCatalog(
+            type: c['type'] as String,
+            id: c['id'] as String,
+            name: c['name'] as String,
+            extras: ((c['extras'] as List?) ?? const [])
+                .whereType<Map>()
+                .map(
+                  (e) => StremioExtra(
+                    name: e['name'] as String,
+                    isRequired: e['isRequired'] == true,
+                    options: (e['options'] as List?)?.cast<String>() ?? const [],
+                  ),
+                )
+                .toList(growable: false),
+          ),
+        )
+        .toList(growable: false);
+List<Map<String, dynamic>> _stremioCatalogsToJson(
+  List<StremioCatalog> value,
+) => value
+    .map(
+      (c) => {
+        'type': c.type,
+        'id': c.id,
+        'name': c.name,
+        'extras': c.extras
+            .map(
+              (e) => {
+                'name': e.name,
+                'isRequired': e.isRequired,
+                'options': e.options,
+              },
+            )
+            .toList(growable: false),
+      },
+    )
+    .toList(growable: false);
+bool _enabledFromJson(Object? value) => value != false;
+bool _trueOnlyFromJson(Object? value) => value == true;
+List<String> _hiddenCatalogsFromJson(Object? value) =>
+    (value as List?)?.whereType<String>().toList() ?? const [];
 
 /// Secret storage for configured addon base URLs.
 ///
@@ -56,6 +129,7 @@ class StremioInstallException implements Exception {
 
 /// One installed addon. The configured URL lives in secure storage; this is
 /// the public snapshot plus local state.
+@JsonSerializable()
 class StremioInstallation {
   const StremioInstallation({
     required this.id,
@@ -82,19 +156,32 @@ class StremioInstallation {
   final String name;
   final String version;
   final ManifestId manifestId;
+  @JsonKey(fromJson: _castStringListFromJson)
   final List<String> types;
+  @JsonKey(fromJson: _castStringListFromJson)
   final List<String> idPrefixes;
+  @JsonKey(
+    fromJson: _stremioResourcesFromJson,
+    toJson: _stremioResourcesToJson,
+  )
   final List<StremioResourceDescriptor> resources;
+  @JsonKey(fromJson: _stremioCatalogsFromJson, toJson: _stremioCatalogsToJson)
   final List<StremioCatalog> catalogs;
+  @JsonKey(fromJson: _enabledFromJson)
   final bool enabled;
+  @JsonKey(defaultValue: 0)
   final int revision;
+  @JsonKey(defaultValue: 0)
   final int createdAt;
+  @JsonKey(defaultValue: '')
   final String urlDigest;
   final String? description;
   final ImageUrl? logo;
   final int? position;
+  @JsonKey(fromJson: _hiddenCatalogsFromJson)
   final List<String> hiddenCatalogs;
   final ApiUrl? configurationUrl;
+  @JsonKey(fromJson: _trueOnlyFromJson)
   final bool configurable;
 
   StremioInstallation copyWith({
@@ -144,102 +231,10 @@ class StremioInstallation {
         (idPrefixes.isEmpty || idPrefixes.any((p) => itemId.startsWith(p)));
   }
 
-  Map<String, dynamic> toJson() => {
-    'id': id,
-    'name': name,
-    'version': version,
-    'manifestId': manifestId,
-    'types': types,
-    'idPrefixes': idPrefixes,
-    'resources': resources
-        .map(
-          (r) => {'name': r.name, 'types': r.types, 'idPrefixes': r.idPrefixes},
-        )
-        .toList(growable: false),
-    'catalogs': catalogs
-        .map(
-          (c) => {
-            'type': c.type,
-            'id': c.id,
-            'name': c.name,
-            'extras': c.extras
-                .map(
-                  (e) => {
-                    'name': e.name,
-                    'isRequired': e.isRequired,
-                    'options': e.options,
-                  },
-                )
-                .toList(growable: false),
-          },
-        )
-        .toList(growable: false),
-    'enabled': enabled,
-    'revision': revision,
-    'createdAt': createdAt,
-    'urlDigest': urlDigest,
-    'description': description,
-    'logo': logo,
-    'position': position,
-    'hiddenCatalogs': hiddenCatalogs,
-    'configurationUrl': configurationUrl,
-    'configurable': configurable,
-  };
+  Map<String, dynamic> toJson() => _$StremioInstallationToJson(this);
 
-  static StremioInstallation fromJson(Map<String, dynamic> json) {
-    return StremioInstallation(
-      id: EntityId(json['id'] as String),
-      name: json['name'] as String,
-      version: json['version'] as String,
-      manifestId: ManifestId(json['manifestId'] as String),
-      types: (json['types'] as List?)?.cast<String>() ?? const [],
-      idPrefixes: (json['idPrefixes'] as List?)?.cast<String>() ?? const [],
-      resources: ((json['resources'] as List?) ?? const [])
-          .whereType<Map>()
-          .map(
-            (r) => StremioResourceDescriptor(
-              name: r['name'] as String,
-              types: (r['types'] as List?)?.cast<String>() ?? const [],
-              idPrefixes:
-                  (r['idPrefixes'] as List?)?.cast<String>() ?? const [],
-            ),
-          )
-          .toList(growable: false),
-      catalogs: ((json['catalogs'] as List?) ?? const [])
-          .whereType<Map>()
-          .map(
-            (c) => StremioCatalog(
-              type: c['type'] as String,
-              id: c['id'] as String,
-              name: c['name'] as String,
-              extras: ((c['extras'] as List?) ?? const [])
-                  .whereType<Map>()
-                  .map(
-                    (e) => StremioExtra(
-                      name: e['name'] as String,
-                      isRequired: e['isRequired'] == true,
-                      options:
-                          (e['options'] as List?)?.cast<String>() ?? const [],
-                    ),
-                  )
-                  .toList(growable: false),
-            ),
-          )
-          .toList(growable: false),
-      enabled: json['enabled'] != false,
-      revision: (json['revision'] as num?)?.toInt() ?? 0,
-      createdAt: (json['createdAt'] as num?)?.toInt() ?? 0,
-      urlDigest: json['urlDigest'] as String? ?? '',
-      description: json['description'] as String?,
-      logo: ImageUrl.fromNullable(json['logo'] as String?),
-      position: (json['position'] as num?)?.toInt(),
-      hiddenCatalogs:
-          (json['hiddenCatalogs'] as List?)?.whereType<String>().toList() ??
-          const [],
-      configurationUrl: ApiUrl.fromNullable(json['configurationUrl'] as String?),
-      configurable: json['configurable'] == true,
-    );
-  }
+  static StremioInstallation fromJson(Map<String, dynamic> json) =>
+      _$StremioInstallationFromJson(json);
 }
 
 /// Owns installed Stremio addons, their secrets, bounded caches and request

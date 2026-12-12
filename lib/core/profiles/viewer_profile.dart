@@ -13,13 +13,22 @@ import '../theme/theme_controller.dart';
 import 'profile_scope.dart';
 
 export 'profile_scope.dart' show kDefaultProfileId;
+import 'package:json_annotation/json_annotation.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
+
+part 'viewer_profile.g.dart';
+
+/// The manual reader used `json['isKids'] == true`: anything that is not
+/// literally `true` (missing, null, 1, 'true') reads as false instead of
+/// throwing on a bool cast. Keep that tolerance in the generated code.
+bool _isKidsFromJson(Object? value) => value == true;
 
 /// Sentinel for [ViewerProfile.copyWith] and [ViewerProfileStore.update]:
 /// distinguishes "argument omitted" (keep the current value) from an
 /// explicit `null` (clear the field).
 const Object _unset = Object();
 
+@JsonSerializable()
 class ViewerProfile {
   const ViewerProfile({
     required this.id,
@@ -38,6 +47,7 @@ class ViewerProfile {
   final String name;
   final String bio;
   final int avatar;
+  @JsonKey(fromJson: _isKidsFromJson)
   final bool isKids;
   final ImageUrl? photoUrl;
   final ImageUrl? coverUrl;
@@ -47,31 +57,10 @@ class ViewerProfile {
 
   bool get isDefault => id == EntityId(kDefaultProfileId);
 
-  Map<String, dynamic> toJson() => {
-    'id': id,
-    'name': name,
-    'bio': bio,
-    'avatar': avatar,
-    'isKids': isKids,
-    'photoUrl': photoUrl,
-    'coverUrl': coverUrl,
-    'accentColor': accentColor,
-    'materialYou': materialYou,
-    'amoled': amoled,
-  };
+  Map<String, dynamic> toJson() => _$ViewerProfileToJson(this);
 
-  factory ViewerProfile.fromJson(Map<String, dynamic> json) => ViewerProfile(
-    id: EntityId(json['id'] as String),
-    name: json['name'] as String,
-    bio: json['bio'] as String? ?? '',
-    avatar: (json['avatar'] as num?)?.toInt() ?? 0,
-    isKids: json['isKids'] == true,
-    photoUrl: ImageUrl.fromNullable(json['photoUrl'] as String?),
-    coverUrl: ImageUrl.fromNullable(json['coverUrl'] as String?),
-    accentColor: (json['accentColor'] as num?)?.toInt(),
-    materialYou: json['materialYou'] as bool?,
-    amoled: json['amoled'] as bool?,
-  );
+  factory ViewerProfile.fromJson(Map<String, dynamic> json) =>
+      _$ViewerProfileFromJson(json);
 
   /// Nullable fields ([photoUrl], [coverUrl], [accentColor],
   /// [materialYou], [amoled]) take `Object?` so three states stay

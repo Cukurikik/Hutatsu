@@ -1,10 +1,13 @@
 import 'package:flutter/widgets.dart';
+import 'package:json_annotation/json_annotation.dart';
 
 import '../../core/zmode/metadata_filters.dart';
 import '../../core/zmode/zmode_ids.dart';
 import '../../l10n/l10n.dart';
 import 'meta_filter_dialog_tv.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
+
+part 'meta_filter_options.g.dart';
 
 /// Years offered in the Year filter, newest first.
 List<int> metaFilterYears() {
@@ -34,6 +37,7 @@ const metaFilterScores = [50, 60, 70, 80, 90];
 
 /// One choice inside a [MetaFilterGroup].
 @immutable
+@JsonSerializable(createFactory: false)
 class MetaFilterChoice {
   /// Choice [id] (enum name, year or genre) shown as [label].
   const MetaFilterChoice(this.id, this.label, {required this.on});
@@ -48,11 +52,12 @@ class MetaFilterChoice {
   final bool on;
 
   /// Wire form for the phone remote.
-  Map<String, dynamic> toJson() => {'id': id, 'label': label, 'on': on};
+  Map<String, dynamic> toJson() => _$MetaFilterChoiceToJson(this);
 }
 
 /// One titled filter row (Genres, Sort, Format...).
 @immutable
+@JsonSerializable(createFactory: false, explicitToJson: true)
 class MetaFilterGroup {
   /// Group [key] titled [title]; [multi] allows several picks (genres).
   const MetaFilterGroup(
@@ -68,19 +73,14 @@ class MetaFilterGroup {
   /// Row title.
   final String title;
 
-  /// The choices in display order.
-  final List<MetaFilterChoice> choices;
-
   /// True when several choices can be on together.
   final bool multi;
 
+  /// The choices in display order.
+  final List<MetaFilterChoice> choices;
+
   /// Wire form for the phone remote.
-  Map<String, dynamic> toJson() => {
-    'key': key,
-    'title': title,
-    'multi': multi,
-    'choices': [for (final c in choices) c.toJson()],
-  };
+  Map<String, dynamic> toJson() => _$MetaFilterGroupToJson(this);
 }
 
 /// Every filter row for [kind] with what [f] has picked, in the same order
