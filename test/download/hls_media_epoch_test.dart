@@ -223,4 +223,27 @@ void main() {
     expect(hlsExtXMapUri(pl), 'init.mp4');
     expect(hlsExtXStartOffset(pl), 9.5);
   });
+
+  test('EXT-X-START and EXT-X-DATERANGE tags parse case-insensitively', () {
+    expect(
+      hlsExtXStartOffset('#EXTM3U\n#ext-x-start:time-offset=-9.5\n'),
+      -9.5,
+    );
+    expect(
+      hlsExtXStartOffset('#Ext-X-Start:PRECISE=YES,Time-Offset=9.5\n'),
+      9.5,
+    );
+    expect(
+      hlsDateRangeDuration('#EXT-X-DATERANGE:ID="ad",DURATION=12.5\n'),
+      12.5,
+    );
+    expect(
+      hlsDateRangeDuration('#ext-x-daterange:id="ad",duration=12.5\n'),
+      12.5,
+    );
+    expect(
+      hlsDateRangeDuration('#ext-x-daterange:id="ad",duration=7.5\n'),
+      isNull,
+    );
+  });
 }

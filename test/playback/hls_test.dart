@@ -51,6 +51,24 @@ void main() {
     expect(out.single.url, 'https://cdn.test/hls/a/index.m3u8');
   });
 
+  test('parseHlsMaster reads a CRLF master exactly like the LF one', () {
+    const lf = '#EXTM3U\n'
+        '#EXT-X-STREAM-INF:BANDWIDTH=800000,RESOLUTION=854x480\n'
+        '480/index.m3u8\n'
+        '#EXT-X-STREAM-INF:BANDWIDTH=1920000,RESOLUTION=1280x720\n'
+        '720/index.m3u8\n';
+    final crlf = lf.replaceAll('\n', '\r\n');
+    List<String> describe(String playlist) => parseHlsMaster(
+          playlist,
+          MediaUrl('https://cdn.test/hls/master.m3u8'),
+        ).map((v) => '${v.quality} ${v.url} ${v.bandwidth}').toList();
+    expect(describe(crlf), describe(lf));
+    expect(describe(crlf), [
+      '720p https://cdn.test/hls/720/index.m3u8 1920000',
+      '480p https://cdn.test/hls/480/index.m3u8 800000',
+    ]);
+  });
+
   group('is this really HLS?', () {
     test('looksLikeHlsUrl reads the path, not the query', () {
       expect(looksLikeHlsUrl(WebUrl('https://cdn.test/a/master.m3u8')), isTrue);

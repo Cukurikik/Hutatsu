@@ -2,6 +2,10 @@ import 'package:dio/dio.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
+final _hlsLineBreak = RegExp(r'\r?\n');
+final _resolutionAttr = RegExp(r'RESOLUTION=(\d+)x(\d+)');
+final _bandwidthAttr = RegExp(r'BANDWIDTH=(\d+)');
+
 /// One selectable quality from an HLS master playlist.
 class HlsVariant {
   HlsVariant({required this.quality, required this.url, this.bandwidth = 0});
@@ -25,7 +29,7 @@ String _resolve(String ref, String base) {
 /// resolution first. Returns `[]` if [playlist] has no `#EXT-X-STREAM-INF`
 /// (i.e. it's a media playlist, not a master).
 List<HlsVariant> parseHlsMaster(String playlist, MediaUrl masterUrl) {
-  final lines = playlist.split(RegExp(r'\r?\n'));
+  final lines = playlist.split(_hlsLineBreak);
   final out = <_RankedVariant>[];
   for (var i = 0; i < lines.length; i++) {
     final line = lines[i].trim();
@@ -38,8 +42,8 @@ List<HlsVariant> parseHlsMaster(String playlist, MediaUrl masterUrl) {
       break;
     }
     if (uri == null) continue;
-    final res = RegExp(r'RESOLUTION=(\d+)x(\d+)').firstMatch(line);
-    final bwMatch = RegExp(r'BANDWIDTH=(\d+)').firstMatch(line);
+    final res = _resolutionAttr.firstMatch(line);
+    final bwMatch = _bandwidthAttr.firstMatch(line);
     final bandwidth = bwMatch != null ? int.parse(bwMatch.group(1)!) : 0;
     final String quality;
     final int rank;
@@ -117,7 +121,7 @@ List<HlsAudioRendition> parseHlsAudioRenditions(
   MediaUrl masterUrl,
 ) {
   final out = <HlsAudioRendition>[];
-  for (final raw in playlist.split(RegExp(r'\r?\n'))) {
+  for (final raw in playlist.split(_hlsLineBreak)) {
     final line = raw.trim();
     if (!line.startsWith('#EXT-X-MEDIA:')) continue;
     if (hlsAttr(line, 'TYPE') != 'AUDIO') continue;
@@ -140,7 +144,7 @@ List<HlsAudioRendition> parseHlsAudioRenditions(
 /// rendition whose resolved URI is [keepUri]. All URIs are made absolute so the
 /// result plays from a local file. Returns null if [keepUri] isn't in there.
 String? buildTrimmedMaster(String playlist, MediaUrl masterUrl, ResourceUri keepUri) {
-  final lines = playlist.split(RegExp(r'\r?\n'));
+  final lines = playlist.split(_hlsLineBreak);
   final out = <String>[];
   var kept = false;
   for (final raw in lines) {
@@ -265,7 +269,7 @@ String? _attr(String line, String name) {
 /// missing a URI — a rendition we cannot fetch is not worth reporting.
 List<HlsSubtitleTrack> parseHlsSubtitles(String playlist, MediaUrl masterUrl) {
   final out = <HlsSubtitleTrack>[];
-  for (final raw in playlist.split(RegExp(r'\r?\n'))) {
+  for (final raw in playlist.split(_hlsLineBreak)) {
     final line = raw.trim();
     if (!line.startsWith('#EXT-X-MEDIA:')) continue;
     if (_attr(line, 'TYPE') != 'SUBTITLES') continue;

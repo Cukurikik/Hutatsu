@@ -54,6 +54,16 @@ v/720.m3u8
       final subs = parseHlsSubtitles(noName, MediaUrl('https://x/m.m3u8'));
       expect(subs.single.label, 'es');
     });
+    test('a CRLF master yields the same subtitle renditions', () {
+      final subs = parseHlsSubtitles(
+        master.replaceAll('\n', '\r\n'),
+        MediaUrl('https://cdn.test/x/master.m3u8'),
+      );
+      expect(subs.map((s) => '${s.url} ${s.lang}').toList(), [
+        'https://cdn.test/x/s/en.m3u8 en',
+        'https://cdn.test/s/ar.m3u8 ar',
+      ]);
+    });
   });
 
   group('mergeWebVtt', () {
@@ -149,6 +159,19 @@ v/720.m3u8
       expect(out, contains('kept'));
       expect(out, isNot(contains('nope')));
     });
+  });
+
+  test('mergeWebVtt reads a CRLF segment exactly like the LF one', () {
+    expect(
+      mergeWebVtt(const [
+        VttSegment(
+          text: 'WEBVTT\r\n\r\n'
+              '00:00:01.000 --> 00:00:02.000\r\nHello\r\n',
+          startSeconds: 0,
+        ),
+      ]),
+      'WEBVTT\n\n00:00:01.000 --> 00:00:02.000\nHello\n\n',
+    );
   });
 
   test('parseVttTimestamp reads both forms', () {

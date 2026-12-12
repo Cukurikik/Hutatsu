@@ -1,4 +1,14 @@
 import 'package:hutatsu/core/types/id_url_types.dart';
+
+final _pathSeparator = RegExp(r'[/\\]');
+final _unsafeLanguageChars = RegExp(r'[^A-Za-z0-9_-]');
+final _leadingBom = RegExp(r'^\uFEFF');
+final _cueBlockBreak = RegExp(r'\n\s*\n+');
+final _vttTimingLine = RegExp(
+  r'^((?:\d+:)?\d{1,2}:\d{2})[.,](\d{1,3})\s*-->\s*'
+  r'((?:\d+:)?\d{1,2}:\d{2})[.,](\d{1,3})(?:\s+.*)?$',
+);
+
 /// Where the public subtitle sidecar should be written for a finished video.
 enum ExternalSubtitleDestination {
   privateStorage,
@@ -73,13 +83,11 @@ String externalSubtitleFileName({
   } on FormatException {
     // Keep the original path when a content URI contains a malformed escape.
   }
-  final videoName = videoPathPart.split(RegExp(r'[/\\]')).last;
+  final videoName = videoPathPart.split(_pathSeparator).last;
   final dot = videoName.lastIndexOf('.');
   final stem = dot > 0 ? videoName.substring(0, dot) : videoName;
-  final safeLanguage = language.trim().replaceAll(
-    RegExp(r'[^A-Za-z0-9_-]'),
-    '_',
-  );
+  final safeLanguage =
+      language.trim().replaceAll(_unsafeLanguageChars, '_');
   final safeExtension = extension.startsWith('.') ? extension : '.$extension';
   return '$stem.${safeLanguage.isEmpty ? 'sub' : safeLanguage}$safeExtension';
 }
@@ -99,15 +107,12 @@ String publicSubtitleExtension(String sourcePath) {
 /// dropped because SRT has no equivalent.
 String webVttToSrt(String webVtt) {
   final normalized = webVtt
-      .replaceFirst(RegExp(r'^\uFEFF'), '')
+      .replaceFirst(_leadingBom, '')
       .replaceAll('\r\n', '\n')
       .replaceAll('\r', '\n');
-  final blocks = normalized.split(RegExp(r'\n\s*\n+'));
+  final blocks = normalized.split(_cueBlockBreak);
   final cues = <String>[];
-  final timing = RegExp(
-    r'^((?:\d+:)?\d{1,2}:\d{2})[.,](\d{1,3})\s*-->\s*'
-    r'((?:\d+:)?\d{1,2}:\d{2})[.,](\d{1,3})(?:\s+.*)?$',
-  );
+  final timing = _vttTimingLine;
 
   for (final rawBlock in blocks) {
     final lines = rawBlock.split('\n');

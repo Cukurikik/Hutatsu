@@ -71,6 +71,28 @@ void main() {
     expect(gap.afterStart, closeTo(125.800, 0.001));
   });
 
+  test('comma timestamps drive both the gap scan and the skew shift', () {
+    const vtt = '00:02,570 --> 00:04,000\nA\n\n'
+        '00:31,300 --> 00:33,670\nB\n\n'
+        '02:05,800 --> 02:11,030\nClash!\n\n'
+        '02:19,400 --> 02:21,330\nC\n\n';
+    final gap = vttOpeningGapSeconds(vtt);
+    expect(gap, isNotNull);
+    expect(gap!.beforeEnd, closeTo(33.670, 0.001));
+    expect(gap.afterStart, closeTo(125.800, 0.001));
+    final out = applySubtitleSkewToText(
+      vtt,
+      skewSeconds: 9.2,
+      afterSeconds: 125.8,
+    );
+    expect(out, contains('00:02,570 --> 00:04,000'));
+    expect(out, contains('00:02:15,000 --> 00:02:20,230'));
+    expect(
+      applySubtitleSkewToText('1:02:03,5 --> 1:02:04,25\n', skewSeconds: 1),
+      contains('01:02:04,500 --> 01:02:05,250'),
+    );
+  });
+
   test('applySubtitleSkewToText shifts only post-OP cues', () {
     const vtt = 'WEBVTT\n\n'
         '00:00:02.570 --> 00:00:04.000\nPre\n\n'

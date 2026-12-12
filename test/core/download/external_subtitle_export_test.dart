@@ -119,6 +119,74 @@ Second line
     );
   });
 
+  test('webVttToSrt strips a BOM and reads comma timestamps', () {
+    expect(
+      webVttToSrt(
+        '\uFEFFWEBVTT\r\n\r\n00:00:01.250 --> 00:00:03.500\r\nHi\r\n',
+      ),
+      '1\n00:00:01,250 --> 00:00:03,500\nHi\n',
+    );
+    expect(
+      webVttToSrt('00:00:01,250 --> 00:00:03,500\nHi\n'),
+      '1\n00:00:01,250 --> 00:00:03,500\nHi\n',
+    );
+  });
+
+  test('webVttToSrt splits cue blocks on whitespace-only blank lines', () {
+    expect(
+      webVttToSrt(
+        'WEBVTT\n\n'
+        '00:00:01.000 --> 00:00:02.000\nFirst\n'
+        '   \n'
+        '00:00:03.000 --> 00:00:04.000\nSecond\n',
+      ),
+      '1\n00:00:01,000 --> 00:00:02,000\nFirst\n\n'
+      '2\n00:00:03,000 --> 00:00:04,000\nSecond\n',
+    );
+  });
+
+  test('sidecar naming table: only the language label is sanitized', () {
+    final cases = <(String, String, String, String)>[
+      (
+        r'C:\Show\episode 01.mkv',
+        r' pt-BR/commentary\forced:*.? ',
+        'srt',
+        'episode 01.pt-BR_commentary_forced____.srt',
+      ),
+      (
+        '/x/episode.final.cut.mkv',
+        'id_ID-2',
+        '.srt',
+        'episode.final.cut.id_ID-2.srt',
+      ),
+      (
+        '/x/episode.final.cut.mkv',
+        '   ',
+        '.srt',
+        'episode.final.cut.sub.srt',
+      ),
+      (
+        '/x/episode.final.cut.mkv',
+        '///',
+        '.srt',
+        'episode.final.cut.___.srt',
+      ),
+      ('/x/episode.mkv', 'Bahasa \u00e9', '.srt', 'episode.Bahasa__.srt'),
+      ('/x/episode.mkv', 'en\u{1f3ac}', '.srt', 'episode.en__.srt'),
+    ];
+    for (final (path, language, extension, want) in cases) {
+      expect(
+        externalSubtitleFileName(
+          videoPath: path,
+          language: language,
+          extension: extension,
+        ),
+        want,
+        reason: '$path / $language',
+      );
+    }
+  });
+
   test('publishes WebVTT as SRT while preserving other subtitle formats', () {
     expect(publicSubtitleExtension('/private/subs/en.vtt'), '.srt');
     expect(publicSubtitleExtension('/private/subs/en.ass'), '.ass');

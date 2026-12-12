@@ -77,6 +77,32 @@ void main() {
       );
     });
 
+    test('a CRLF master trims to the same LF playlist, no CR left', () {
+      const master = '#EXTM3U\r\n#EXT-X-VERSION:3\r\n'
+          '#EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID="aud",LANGUAGE="eng",'
+          'NAME="English",URI="a/eng.m3u8"\r\n'
+          '#EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID="aud",LANGUAGE="hin",'
+          'NAME="Hindi",URI="a/hin.m3u8"\r\n'
+          '#EXT-X-STREAM-INF:BANDWIDTH=1000000,RESOLUTION=1920x1080,'
+          'AUDIO="aud"\r\n'
+          '1080p/index.m3u8\r\n';
+      final out = buildTrimmedMaster(
+        master,
+        MediaUrl(_base),
+        ResourceUri('https://cdn.example/files/99/a/hin.m3u8'),
+      )!;
+      expect(
+        out,
+        '#EXTM3U\n#EXT-X-VERSION:3\n'
+        '#EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID="aud",LANGUAGE="hin",'
+        'NAME="Hindi",URI="https://cdn.example/files/99/a/hin.m3u8"\n'
+        '#EXT-X-STREAM-INF:BANDWIDTH=1000000,RESOLUTION=1920x1080,'
+        'AUDIO="aud"\n'
+        'https://cdn.example/files/99/1080p/index.m3u8\n',
+      );
+      expect(out.contains('\r'), isFalse);
+    });
+
     test('returns null when the wanted track is not in the playlist', () {
       expect(buildTrimmedMaster(_master, MediaUrl(_base), ResourceUri('https://nope/x.m3u8')), isNull);
     });

@@ -59,6 +59,57 @@ Dio _fakeDio() {
   return dio;
 }
 
+/// Serves [playlist] for .m3u8 and [files] by URL suffix, recording every
+/// requested URL in order; everything else 404s.
+Dio _recordingDio({
+  required String playlist,
+  required Map<String, List<int>> files,
+  required List<String> requests,
+}) {
+  final dio = Dio();
+  dio.interceptors.add(
+    InterceptorsWrapper(
+      onRequest: (options, handler) {
+        final url = options.uri.toString();
+        requests.add(url);
+        if (url.endsWith('.m3u8')) {
+          if (options.responseType == ResponseType.bytes) {
+            return handler.resolve(
+              Response<List<int>>(
+                requestOptions: options,
+                statusCode: 200,
+                data: playlist.codeUnits,
+              ),
+            );
+          }
+          return handler.resolve(
+            Response<String>(
+              requestOptions: options,
+              statusCode: 200,
+              data: playlist,
+            ),
+          );
+        }
+        for (final entry in files.entries) {
+          if (url.endsWith(entry.key)) {
+            return handler.resolve(
+              Response<List<int>>(
+                requestOptions: options,
+                statusCode: 200,
+                data: entry.value,
+              ),
+            );
+          }
+        }
+        return handler.resolve(
+          Response<String>(requestOptions: options, statusCode: 404, data: ''),
+        );
+      },
+    ),
+  );
+  return dio;
+}
+
 void main() {
   test('a throwing progress callback returns a reason and removes the '
       'partial file instead of throwing', () async {
@@ -102,6 +153,81 @@ void main() {
         canceled: () => false,
       );
       expect(reason, isNotNull);
+    } finally {
+      await dir.delete(recursive: true);
+    }
+  });
+
+  test('empty KEY/MAP URI attributes fetch neither key nor init segment',
+      () async {
+    final dir = await Directory.systemTemp.createTemp('hls_downloader');
+    final out = '${dir.path}/out.ts';
+    final requests = <String>[];
+    try {
+      final dl = HlsDownloader(
+        _recordingDio(
+          playlist: '#EXTM3U\r\n'
+              '#EXT-X-KEY:METHOD=AES-128,URI=""\r\n'
+              '#EXT-X-MAP:URI=""\r\n'
+              '#EXTINF:10,\r\n'
+              'seg0.ts\r\n',
+          files: {'seg0.ts': _tsSegment()},
+          requests: requests,
+        ),
+      );
+      final reason = await dl.download(
+        url: WebUrl('https://cdn.test/master.m3u8'),
+        headers: const {},
+        outputPath: out,
+        preferredQuality: 'best',
+        onProgress: (_) {},
+        canceled: () => false,
+      );
+      expect(reason, isNull);
+      expect(requests, [
+        'https://cdn.test/master.m3u8',
+        'https://cdn.test/seg0.ts',
+      ]);
+      expect(await File(out).readAsBytes(), _tsSegment());
+    } finally {
+      await dir.delete(recursive: true);
+    }
+  });
+
+  test('a filled MAP URI is fetched before the segments it initialises',
+      () async {
+    final dir = await Directory.systemTemp.createTemp('hls_downloader');
+    final out = '${dir.path}/out.mp4';
+    final requests = <String>[];
+    try {
+      final dl = HlsDownloader(
+        _recordingDio(
+          playlist: '#EXTM3U\n'
+              '#EXT-X-MAP:URI="init.mp4"\n'
+              '#EXTINF:10,\n'
+              'seg0.m4s\n',
+          files: {
+            'init.mp4': [0, 1, 2, 3],
+            'seg0.m4s': [4, 5],
+          },
+          requests: requests,
+        ),
+      );
+      final reason = await dl.download(
+        url: WebUrl('https://cdn.test/master.m3u8'),
+        headers: const {},
+        outputPath: out,
+        preferredQuality: 'best',
+        onProgress: (_) {},
+        canceled: () => false,
+      );
+      expect(reason, isNull);
+      expect(requests, [
+        'https://cdn.test/master.m3u8',
+        'https://cdn.test/init.mp4',
+        'https://cdn.test/seg0.m4s',
+      ]);
+      expect(await File(out).readAsBytes(), [0, 1, 2, 3, 4, 5]);
     } finally {
       await dir.delete(recursive: true);
     }

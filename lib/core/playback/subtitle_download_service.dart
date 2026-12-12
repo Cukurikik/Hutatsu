@@ -9,6 +9,8 @@ import '../di/injector.dart';
 import '../metadata/tmdb.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
+final _unsafeTokenChars = RegExp(r'[^A-Za-z0-9_-]');
+
 /// Online subtitle lookup for the auto-download feature, in two tiers:
 ///
 ///  1. **Stremio OpenSubtitles v3 addon** (https://opensubtitles-v3.strem.io) —
@@ -212,7 +214,7 @@ class SubtitleDownloadService {
             ext == '.sub') {
           final segs = Uri.tryParse(zipUrl)?.pathSegments ?? const <String>[];
           final token = (segs.isNotEmpty ? segs.last : 'sub')
-              .replaceAll(RegExp(r'[^A-Za-z0-9_-]'), '');
+              .replaceAll(_unsafeTokenChars, '');
           final dir = await getTemporaryDirectory();
           final out = File('${dir.path}/hutatsu-subdl-$token$ext');
           await out.writeAsBytes(file.content as List<int>);

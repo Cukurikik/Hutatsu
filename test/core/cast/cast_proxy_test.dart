@@ -188,6 +188,41 @@ World
     });
   });
 
+  test('an empty URI attribute is still rewritten through the proxy', () {
+    const body = '#EXTM3U\n'
+        '#EXT-X-KEY:METHOD=AES-128,URI=""\n'
+        '#EXTINF:6.0,\n'
+        'seg0.ts\n';
+    expect(
+      rewriteHlsPlaylist(body, base, proxify),
+      '#EXTM3U\n'
+      '#EXT-X-KEY:METHOD=AES-128,'
+      'URI="/p?u=https://cdn.example.com/anime/ep1/index.m3u8"\n'
+      '#EXTINF:6.0,\n'
+      '/p?u=https://cdn.example.com/anime/ep1/seg0.ts\n',
+    );
+  });
+
+  test('detects fMP4 from a .cmfv segment', () {
+    expect(
+      sniffHlsContainer('#EXTM3U\n#EXTINF:6.0,\nseg0.cmfv?token=1\n'),
+      CastHlsContainer.fmp4,
+    );
+  });
+
+  test('srtToWebVtt strips a leading BOM and converts comma stamps', () {
+    expect(
+      srtToWebVtt(
+        '\uFEFF1\n00:00:01,250 --> 00:00:03,500\nHello\n',
+      ),
+      'WEBVTT\n\n1\n00:00:01.250 --> 00:00:03.500\nHello\n',
+    );
+    expect(
+      srtToWebVtt('\uFEFFWEBVTT\n\n00:00:01.000 --> 00:00:02.000\nHi\n'),
+      'WEBVTT\n\n00:00:01.000 --> 00:00:02.000\nHi\n',
+    );
+  });
+
   group('looksDisguisedHlsSegment', () {
     test('treats image/script extensions as decoys', () {
       expect(looksDisguisedHlsSegment(ResourceUri('seg-1-f1-v1-a1.jpg')), isTrue);

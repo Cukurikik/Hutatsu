@@ -43,6 +43,16 @@ String rewriteHlsPlaylist(
 }
 
 final _uriAttr = RegExp(r'URI="([^"]*)"');
+final _m4sSegment = RegExp(r'\.m4s(\?|"|\s|$)');
+final _cmfvSegment = RegExp(r'\.cmfv(\?|"|\s|$)');
+final _tsSegment = RegExp(r'\.ts(\?|"|\s|$)');
+final _streamInfTag = RegExp(r'^#EXT-X-STREAM-INF', multiLine: true);
+final _srtTimingLine = RegExp(
+  r'\d{2}:\d{2}:\d{2},\d{3}\s*-->\s*\d{2}:\d{2}:\d{2},\d{3}',
+);
+final _leadingBom = RegExp(r'^\uFEFF');
+final _srtCommaTimestamp = RegExp(r'(\d{2}:\d{2}:\d{2}),(\d{3})');
+final _rangeBytesHeader = RegExp(r'bytes=(\d+)-(\d*)');
 String _rewriteUriAttr(String line, Uri base, String Function(Uri) proxify) {
   return line.replaceAllMapped(
     _uriAttr,
@@ -60,11 +70,11 @@ enum CastHlsContainer { ts, fmp4 }
 CastHlsContainer? sniffHlsContainer(String body) {
   final lower = body.toLowerCase();
   if (lower.contains('#ext-x-map') ||
-      RegExp(r'\.m4s(\?|"|\s|$)').hasMatch(lower) ||
-      RegExp(r'\.cmfv(\?|"|\s|$)').hasMatch(lower)) {
+      _m4sSegment.hasMatch(lower) ||
+      _cmfvSegment.hasMatch(lower)) {
     return CastHlsContainer.fmp4;
   }
-  if (RegExp(r'\.ts(\?|"|\s|$)').hasMatch(lower)) {
+  if (_tsSegment.hasMatch(lower)) {
     return CastHlsContainer.ts;
   }
   return null;
@@ -111,7 +121,7 @@ MediaUrl? firstHlsVariantUri(String body, Uri base) {
 /// single-variant master (nexabloom's 257-byte playlists) so CAF never has
 /// to follow a proxied child playlist.
 int hlsVariantCount(String body) =>
-    RegExp(r'^#EXT-X-STREAM-INF', multiLine: true).allMatches(body).length;
+    _streamInfTag.allMatches(body).length;
 
 /// Caption files the proxy must serve as text (never unwrap-as-media).
 bool looksSubtitleUri(ResourceUri uri) {
@@ -126,17 +136,15 @@ bool looksSubtitleUri(ResourceUri uri) {
 bool looksLikeSrt(String text) {
   final t = text.trimLeft();
   if (t.toUpperCase().startsWith('WEBVTT')) return false;
-  return RegExp(
-    r'\d{2}:\d{2}:\d{2},\d{3}\s*-->\s*\d{2}:\d{2}:\d{2},\d{3}',
-  ).hasMatch(t);
+  return _srtTimingLine.hasMatch(t);
 }
 
 /// Convert SubRip to WebVTT. The Default Media Receiver rejects SRT.
 String srtToWebVtt(String srt) {
-  final text = srt.replaceFirst(RegExp(r'^\uFEFF'), '');
+  final text = srt.replaceFirst(_leadingBom, '');
   if (text.trimLeft().toUpperCase().startsWith('WEBVTT')) return text;
   final converted = text.replaceAllMapped(
-    RegExp(r'(\d{2}:\d{2}:\d{2}),(\d{3})'),
+    _srtCommaTimestamp,
     (m) => '${m[1]}.${m[2]}',
   );
   return 'WEBVTT\n\n$converted';
@@ -440,7 +448,7 @@ class CastProxyServer {
   /// Parses `Range: bytes=start-end` against [length]. Null if absent/invalid.
   (int, int)? _byteRange(String? header, int length) {
     if (header == null || length <= 0) return null;
-    final m = RegExp(r'bytes=(\d+)-(\d*)').firstMatch(header);
+    final m = _rangeBytesHeader.firstMatch(header);
     if (m == null) return null;
     final start = int.tryParse(m.group(1)!) ?? 0;
     final rawEnd = m.group(2);

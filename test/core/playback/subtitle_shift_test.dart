@@ -38,6 +38,16 @@ void main() {
     );
   });
 
+  test('a leading BOM is preserved, not cleaned up', () {
+    expect(
+      shiftSubtitle(
+        '\uFEFF1\n00:00:01,000 --> 00:00:03,500\nHello\n',
+        500,
+      ),
+      '\uFEFF1\n00:00:01,500 --> 00:00:04,000\nHello\n',
+    );
+  });
+
   test('a zero shift returns the file untouched', () {
     expect(shiftSubtitle(srt, 0), srt);
   });

@@ -13,6 +13,8 @@ final RegExp _cueLine = RegExp(
   r'^((?:\d+:)?\d{1,2}:\d{2}[.,]\d{1,3})\s*-->\s*((?:\d+:)?\d{1,2}:\d{2}[.,]\d{1,3})(.*)$',
 );
 
+final _vttLineBreak = RegExp(r'\r?\n');
+
 /// Seconds for a `HH:MM:SS.mmm` / `MM:SS.mmm` timestamp, or null if unparseable.
 double? parseVttTimestamp(String s) {
   final parts = s.trim().replaceAll(',', '.').split(':');
@@ -55,7 +57,7 @@ String _fmt(double t) {
 String mergeWebVtt(List<VttSegment> segments) {
   final out = StringBuffer('WEBVTT\n');
   for (final seg in segments) {
-    final lines = seg.text.split(RegExp(r'\r?\n'));
+    final lines = seg.text.split(_vttLineBreak);
 
     // Does this segment speak in its own time, or the media's?
     var earliest = double.infinity;

@@ -8,6 +8,20 @@ import '../playback/hls.dart';
 import 'webvtt_merge.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
+final _hlsLineBreak = RegExp(r'\r?\n');
+final _qualityHeightDigits = RegExp(r'(\d{3,4})');
+final _keyMethodAttr = RegExp(r'METHOD=([^,]+)');
+final _hlsUriAttr = RegExp(r'URI="([^"]+)"');
+final _keyIvAttr = RegExp(r'IV=([0-9A-Fa-fxX]+)');
+final _extXStartOffset = RegExp(
+  r'#EXT-X-START:[^\n]*TIME-OFFSET=(-?[\d.]+)',
+  caseSensitive: false,
+);
+final _extXDateRangeDuration = RegExp(
+  r'#EXT-X-DATERANGE:[^\n]*DURATION=([\d.]+)',
+  caseSensitive: false,
+);
+
 /// Downloads an HLS (m3u8) stream to a single local file by fetching every
 /// segment, decrypting AES-128 if needed, and concatenating into one .mp4.
 /// Handles both flavors: plain TS segments (concatenated directly) and fMP4
@@ -281,7 +295,7 @@ class HlsDownloader {
   ) {
     final out = <({WebUrl url, double seconds})>[];
     var pending = 0.0;
-    for (final raw in text.split(RegExp(r'\r?\n'))) {
+    for (final raw in text.split(_hlsLineBreak)) {
       final line = raw.trim();
       if (line.isEmpty) continue;
       if (line.startsWith('#EXTINF:')) {
@@ -318,13 +332,13 @@ class HlsDownloader {
   HlsVariant _pickVariant(List<HlsVariant> variants, String quality) {
     // variants are already sorted highest-first.
     final want = int.tryParse(
-      RegExp(r'(\d{3,4})').firstMatch(quality)?.group(1) ?? '',
+      _qualityHeightDigits.firstMatch(quality)?.group(1) ?? '',
     );
     if (quality == 'best' || want == null) return variants.first;
     HlsVariant best = variants.first;
     var bestDelta = 1 << 30;
     for (final v in variants) {
-      final h = int.tryParse(RegExp(r'(\d{3,4})').firstMatch(v.quality)?.group(1) ?? '') ?? 0;
+      final h = int.tryParse(_qualityHeightDigits.firstMatch(v.quality)?.group(1) ?? '') ?? 0;
       final d = (h - want).abs();
       if (d < bestDelta) {
         bestDelta = d;
@@ -336,23 +350,23 @@ class HlsDownloader {
 
   _MediaPlaylist _parseMedia(String text, MediaUrl mediaUrl) {
     final pl = _MediaPlaylist();
-    final lines = text.split(RegExp(r'\r?\n'));
+    final lines = text.split(_hlsLineBreak);
     for (var i = 0; i < lines.length; i++) {
       final line = lines[i].trim();
       if (line.startsWith('#EXT-X-MEDIA-SEQUENCE:')) {
         pl.mediaSequence = int.tryParse(line.split(':').last.trim()) ?? 0;
       } else if (line.startsWith('#EXT-X-KEY:')) {
-        final method = RegExp(r'METHOD=([^,]+)').firstMatch(line)?.group(1) ?? 'NONE';
+        final method = _keyMethodAttr.firstMatch(line)?.group(1) ?? 'NONE';
         if (method.toUpperCase().contains('AES')) {
-          final uri = RegExp(r'URI="([^"]+)"').firstMatch(line)?.group(1);
+          final uri = _hlsUriAttr.firstMatch(line)?.group(1);
           if (uri != null) pl.keyUrl = ApiUrl(_resolveRef(uri, mediaUrl));
-          final iv = RegExp(r'IV=([0-9A-Fa-fxX]+)').firstMatch(line)?.group(1);
+          final iv = _keyIvAttr.firstMatch(line)?.group(1);
           if (iv != null) pl.explicitIv = hlsParseHexIv(iv);
         }
       } else if (line.startsWith('#EXT-X-MAP:')) {
         // fMP4 init segment — must be written before any fragment. (We don't
         // handle BYTERANGE inits, rare; the common case is a full init file.)
-        final uri = RegExp(r'URI="([^"]+)"').firstMatch(line)?.group(1);
+        final uri = _hlsUriAttr.firstMatch(line)?.group(1);
         if (uri != null) pl.initUrl = WebUrl(_resolveRef(uri, mediaUrl));
       } else if (line.startsWith('#EXTINF:')) {
         for (var j = i + 1; j < lines.length; j++) {
@@ -855,10 +869,7 @@ ResourceUri? hlsExtXMapUri(String playlist) {
 }
 
 double? hlsExtXStartOffset(String playlist) {
-  final m = RegExp(
-    r'#EXT-X-START:[^\n]*TIME-OFFSET=(-?[\d.]+)',
-    caseSensitive: false,
-  ).firstMatch(playlist);
+  final m = _extXStartOffset.firstMatch(playlist);
   if (m == null) return null;
   return double.tryParse(m.group(1)!);
 }
@@ -926,10 +937,7 @@ double? hlsLeadingDiscontinuitySeconds(List<HlsMediaSegment> segments) {
 }
 
 double? hlsDateRangeDuration(String playlist) {
-  final m = RegExp(
-    r'#EXT-X-DATERANGE:[^\n]*DURATION=([\d.]+)',
-    caseSensitive: false,
-  ).firstMatch(playlist);
+  final m = _extXDateRangeDuration.firstMatch(playlist);
   if (m == null) return null;
   return _inPaddingRange(double.tryParse(m.group(1)!));
 }

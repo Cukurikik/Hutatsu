@@ -6,6 +6,11 @@ import 'package:path_provider/path_provider.dart';
 import '../models/video_source.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
+final _cueTimingPair = RegExp(
+  r'((?:\d{1,2}:)?\d{1,2}:\d{2}[.,]\d{1,3})\s*-->\s*'
+  r'((?:\d{1,2}:)?\d{1,2}:\d{2}[.,]\d{1,3})',
+);
+
 /// Cross-encode subtitle timing when MegaPlay (etc.) serves captions timed to
 /// a different pack than the playing video — typically dub video + sub VTT.
 ///
@@ -68,10 +73,7 @@ import 'package:hutatsu/core/types/id_url_types.dart';
 }) {
   final starts = <double>[];
   final ends = <double>[];
-  final re = RegExp(
-    r'((?:\d{1,2}:)?\d{1,2}:\d{2}[.,]\d{1,3})\s*-->\s*'
-    r'((?:\d{1,2}:)?\d{1,2}:\d{2}[.,]\d{1,3})',
-  );
+  final re = _cueTimingPair;
   for (final m in re.allMatches(vtt)) {
     final a = _vttTs(m.group(1)!);
     final b = _vttTs(m.group(2)!);
@@ -123,10 +125,7 @@ String applySubtitleSkewToText(
   double afterSeconds = 0,
 }) {
   if (skewSeconds.abs() < 0.05) return raw;
-  final re = RegExp(
-    r'((?:\d{1,2}:)?\d{1,2}:\d{2}[.,]\d{1,3})\s*-->\s*'
-    r'((?:\d{1,2}:)?\d{1,2}:\d{2}[.,]\d{1,3})',
-  );
+  final re = _cueTimingPair;
   return raw.replaceAllMapped(re, (m) {
     final a = _vttTs(m.group(1)!);
     final b = _vttTs(m.group(2)!);
