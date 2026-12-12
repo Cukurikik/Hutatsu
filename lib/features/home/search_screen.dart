@@ -1548,11 +1548,11 @@ null)).then((_) {
       for (final g in f.genres)
         (g, f.copyWith(genres: [...f.genres]..remove(g))),
       for (final t in f.tags) (t, f.copyWith(tags: [...f.tags]..remove(t))),
-      if (f.year != null) ('${f.year}', f.copyWith(clearYear: true)),
-      if (f.season != null) (f.season!.name, f.copyWith(clearSeason: true)),
-      if (f.format != null) (f.format!.name, f.copyWith(clearFormat: true)),
-      if (f.status != null) (f.status!.name, f.copyWith(clearStatus: true)),
-      if (f.minScore != null) ('${f.minScore}+', f.copyWith(clearScore: true)),
+      if (f.year != null) ('${f.year}', f.copyWith(year: null)),
+      if (f.season != null) (f.season!.name, f.copyWith(season: null)),
+      if (f.format != null) (f.format!.name, f.copyWith(format: null)),
+      if (f.status != null) (f.status!.name, f.copyWith(status: null)),
+      if (f.minScore != null) ('${f.minScore}+', f.copyWith(minScore: null)),
     ];
     if (chips.isEmpty) return const SizedBox.shrink();
     return SizedBox(

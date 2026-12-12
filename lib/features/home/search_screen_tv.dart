@@ -572,14 +572,14 @@ class _SearchScreenTvState extends State<SearchScreenTv> {
       for (final g in f.genres)
         (g, f.copyWith(genres: [...f.genres]..remove(g))),
       for (final t in f.tags) (t, f.copyWith(tags: [...f.tags]..remove(t))),
-      if (f.year != null) ('${f.year}', f.copyWith(clearYear: true)),
+      if (f.year != null) ('${f.year}', f.copyWith(year: null)),
       if (f.season != null)
-        (metaSeasonLabel(f.season!), f.copyWith(clearSeason: true)),
+        (metaSeasonLabel(f.season!), f.copyWith(season: null)),
       if (f.format != null)
-        (metaFormatLabel(f.format!), f.copyWith(clearFormat: true)),
+        (metaFormatLabel(f.format!), f.copyWith(format: null)),
       if (f.status != null)
-        (metaStatusLabel(f.status!), f.copyWith(clearStatus: true)),
-      if (f.minScore != null) ('${f.minScore}+', f.copyWith(clearScore: true)),
+        (metaStatusLabel(f.status!), f.copyWith(status: null)),
+      if (f.minScore != null) ('${f.minScore}+', f.copyWith(minScore: null)),
       if (f.sort != MetaSort.popularity)
         (metaSortLabel(context, f.sort), f.copyWith(sort: MetaSort.popularity)),
     ];

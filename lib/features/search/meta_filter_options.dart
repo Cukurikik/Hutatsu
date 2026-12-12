@@ -160,29 +160,29 @@ MetaFilters? metaFilterToggled(
       final v = byName(MetaFormat.values);
       if (v == null) return null;
       return f.format == v
-          ? f.copyWith(clearFormat: true)
+          ? f.copyWith(format: null)
           : f.copyWith(format: v);
     case 'status':
       final v = byName(MetaStatus.values);
       if (v == null) return null;
       return f.status == v
-          ? f.copyWith(clearStatus: true)
+          ? f.copyWith(status: null)
           : f.copyWith(status: v);
     case 'season':
       final v = byName(MetaSeason.values);
       if (v == null) return null;
       return f.season == v
-          ? f.copyWith(clearSeason: true)
+          ? f.copyWith(season: null)
           : f.copyWith(season: v);
     case 'year':
       final v = int.tryParse(id);
       if (v == null) return null;
-      return f.year == v ? f.copyWith(clearYear: true) : f.copyWith(year: v);
+      return f.year == v ? f.copyWith(year: null) : f.copyWith(year: v);
     case 'score':
       final v = int.tryParse(id);
       if (v == null) return null;
       return f.minScore == v
-          ? f.copyWith(clearScore: true)
+          ? f.copyWith(minScore: null)
           : f.copyWith(minScore: v);
   }
   return null;

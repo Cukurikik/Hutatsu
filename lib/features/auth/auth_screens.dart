@@ -458,7 +458,6 @@ class _ProfileAccountSectionState extends State<ProfileAccountSection> {
       final synced = await profiles.update(
         ProfileId(profile.id),
         photoUrl: ImageUrl(uploadedUrl),
-        clearPhotoUrl: false,
       );
       savedLocally = profiles.profiles.any(
         (item) => item.id == profile.id && item.photoUrl == ImageUrl.fromNullable(uploadedUrl),

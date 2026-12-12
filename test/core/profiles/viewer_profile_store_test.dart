@@ -693,6 +693,34 @@ void main() {
     );
   });
 
+  test('update keeps omitted images and updateTheme keeps null settings',
+      () async {
+    final created = await store.create(
+      'Keep',
+      photoUrl: ImageUrl('https://example.com/keep.jpg'),
+    );
+    // Omitting photoUrl/coverUrl must not clear them.
+    await store.update(ProfileId(created!.id), bio: 'Still here');
+    var profile = store.profiles.firstWhere((p) => p.id == created.id);
+    expect(profile.photoUrl, 'https://example.com/keep.jpg');
+    // Explicit null clears.
+    await store.update(ProfileId(created.id), photoUrl: null);
+    profile = store.profiles.firstWhere((p) => p.id == created.id);
+    expect(profile.photoUrl, isNull);
+    // updateTheme: null means keep (one setting changes at a time).
+    await store.updateTheme(
+      ProfileId(created.id),
+      accentColor: 0xFF112233,
+      materialYou: true,
+      amoled: true,
+    );
+    await store.updateTheme(ProfileId(created.id), amoled: false);
+    profile = store.profiles.firstWhere((p) => p.id == created.id);
+    expect(profile.accentColor, 0xFF112233);
+    expect(profile.materialYou, isTrue);
+    expect(profile.amoled, isFalse);
+  });
+
   test('bio is saved locally and syncs with its own viewer profile', () async {
     final remote = _MemoryProfileRemote();
     final first = ViewerProfileStore(
@@ -745,7 +773,7 @@ void main() {
       'https://cdn.example/cover.jpg',
     );
 
-    await second.update(ProfileId(guest.id), clearCoverUrl: true);
+    await second.update(ProfileId(guest.id), coverUrl: null);
     expect(remote.rows[guest.id]?.coverUrl, isNull);
     expect(
       ViewerProfile.fromJson({'id': 'old', 'name': 'Old'}).coverUrl,
@@ -809,7 +837,7 @@ void main() {
       'https://cdn.example/a.jpg',
     );
 
-    await store.update(ProfileId(created.id), avatar: 4, clearPhotoUrl: true);
+    await store.update(ProfileId(created.id), avatar: 4, photoUrl: null);
 
     expect(
       store.profiles.firstWhere((profile) => profile.id == created.id).photoUrl,

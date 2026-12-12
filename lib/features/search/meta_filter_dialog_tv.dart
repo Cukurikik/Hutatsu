@@ -256,7 +256,7 @@ class _MetaFilterPageTvState extends State<_MetaFilterPageTv> {
           current: _f.format,
           label: metaFormatLabel,
           onPick: (v) => v == null
-              ? _f.copyWith(clearFormat: true)
+              ? _f.copyWith(format: null)
               : _f.copyWith(format: v),
         ),
       if (widget.showStatus)
@@ -267,7 +267,7 @@ class _MetaFilterPageTvState extends State<_MetaFilterPageTv> {
           current: _f.status,
           label: metaStatusLabel,
           onPick: (v) => v == null
-              ? _f.copyWith(clearStatus: true)
+              ? _f.copyWith(status: null)
               : _f.copyWith(status: v),
         ),
       if (!_isVideo)
@@ -278,7 +278,7 @@ class _MetaFilterPageTvState extends State<_MetaFilterPageTv> {
           current: _f.season,
           label: metaSeasonLabel,
           onPick: (v) => v == null
-              ? _f.copyWith(clearSeason: true)
+              ? _f.copyWith(season: null)
               : _f.copyWith(season: v),
         ),
       _chipRow<int>(
@@ -288,7 +288,7 @@ class _MetaFilterPageTvState extends State<_MetaFilterPageTv> {
         current: _f.year,
         label: (y) => '$y',
         onPick: (v) =>
-            v == null ? _f.copyWith(clearYear: true) : _f.copyWith(year: v),
+            v == null ? _f.copyWith(year: null) : _f.copyWith(year: v),
         scrolls: true,
       ),
       _chipRow<int>(
@@ -298,7 +298,7 @@ class _MetaFilterPageTvState extends State<_MetaFilterPageTv> {
         current: _f.minScore,
         label: (v) => '$v+',
         onPick: (v) => v == null
-            ? _f.copyWith(clearScore: true)
+            ? _f.copyWith(minScore: null)
             : _f.copyWith(minScore: v),
       ),
     ];

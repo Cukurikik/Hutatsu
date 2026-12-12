@@ -116,10 +116,9 @@ Future<void> openViewerProfileEditor(
       bio: result.bio,
       avatar: result.avatar,
       isKids: result.isKids,
+      // Null here clears the image, matching the editor result.
       photoUrl: result.photoUrl,
-      clearPhotoUrl: result.photoUrl == null,
       coverUrl: result.coverUrl,
-      clearCoverUrl: result.coverUrl == null,
     );
     if (!synced && context.mounted) {
       ScaffoldMessenger.maybeOf(context)?.showSnackBar(

@@ -150,7 +150,7 @@ class _MetaFilterSheetState extends State<_MetaFilterSheet> {
                         (y) => '$y',
                         (v) => setState(
                           () => _f = _f.year == v
-                              ? _f.copyWith(clearYear: true)
+                              ? _f.copyWith(year: null)
                               : _f.copyWith(year: v),
                         ),
                       ),
@@ -171,7 +171,7 @@ class _MetaFilterSheetState extends State<_MetaFilterSheet> {
                               _statusLabel,
                               (v) => setState(
                                 () => _f = _f.status == v
-                                    ? _f.copyWith(clearStatus: true)
+                                    ? _f.copyWith(status: null)
                                     : _f.copyWith(status: v),
                               ),
                             ),
@@ -188,7 +188,7 @@ class _MetaFilterSheetState extends State<_MetaFilterSheet> {
                         (v) => '$v+',
                         (v) => setState(
                           () => _f = _f.minScore == v
-                              ? _f.copyWith(clearScore: true)
+                              ? _f.copyWith(minScore: null)
                               : _f.copyWith(minScore: v),
                         ),
                       ),
@@ -211,7 +211,7 @@ class _MetaFilterSheetState extends State<_MetaFilterSheet> {
                               _seasonLabel,
                               (v) => setState(
                                 () => _f = _f.season == v
-                                    ? _f.copyWith(clearSeason: true)
+                                    ? _f.copyWith(season: null)
                                     : _f.copyWith(season: v),
                               ),
                             ),
@@ -232,7 +232,7 @@ class _MetaFilterSheetState extends State<_MetaFilterSheet> {
                               _formatLabel,
                               (v) => setState(
                                 () => _f = _f.format == v
-                                    ? _f.copyWith(clearFormat: true)
+                                    ? _f.copyWith(format: null)
                                     : _f.copyWith(format: v),
                               ),
                             ),

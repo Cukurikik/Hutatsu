@@ -15,6 +15,11 @@ import 'profile_scope.dart';
 export 'profile_scope.dart' show kDefaultProfileId;
 import 'package:hutatsu/core/types/id_url_types.dart';
 
+/// Sentinel for [ViewerProfile.copyWith] and [ViewerProfileStore.update]:
+/// distinguishes "argument omitted" (keep the current value) from an
+/// explicit `null` (clear the field).
+const Object _unset = Object();
+
 class ViewerProfile {
   const ViewerProfile({
     required this.id,
@@ -68,29 +73,35 @@ class ViewerProfile {
     amoled: json['amoled'] as bool?,
   );
 
+  /// Nullable fields ([photoUrl], [coverUrl], [accentColor],
+  /// [materialYou], [amoled]) take `Object?` so three states stay
+  /// distinct: omitted keeps the current value, explicit `null` clears
+  /// it, a value replaces it. Passing a nullable variable therefore
+  /// clears on null — callers that mean "keep on null" must omit the
+  /// argument instead (see [ViewerProfileStore.updateTheme]).
   ViewerProfile copyWith({
     String? name,
     String? bio,
     int? avatar,
     bool? isKids,
-    ImageUrl? photoUrl,
-    ImageUrl? coverUrl,
-    int? accentColor,
-    bool? materialYou,
-    bool? amoled,
-    bool clearPhotoUrl = false,
-    bool clearCoverUrl = false,
+    Object? photoUrl = _unset,
+    Object? coverUrl = _unset,
+    Object? accentColor = _unset,
+    Object? materialYou = _unset,
+    Object? amoled = _unset,
   }) => ViewerProfile(
     id: id,
     name: name ?? this.name,
     bio: bio ?? this.bio,
     avatar: avatar ?? this.avatar,
     isKids: isKids ?? this.isKids,
-    photoUrl: clearPhotoUrl ? null : photoUrl ?? this.photoUrl,
-    coverUrl: clearCoverUrl ? null : coverUrl ?? this.coverUrl,
-    accentColor: accentColor ?? this.accentColor,
-    materialYou: materialYou ?? this.materialYou,
-    amoled: amoled ?? this.amoled,
+    photoUrl: identical(photoUrl, _unset) ? this.photoUrl : photoUrl as ImageUrl?,
+    coverUrl: identical(coverUrl, _unset) ? this.coverUrl : coverUrl as ImageUrl?,
+    accentColor:
+        identical(accentColor, _unset) ? this.accentColor : accentColor as int?,
+    materialYou:
+        identical(materialYou, _unset) ? this.materialYou : materialYou as bool?,
+    amoled: identical(amoled, _unset) ? this.amoled : amoled as bool?,
   );
 }
 
@@ -592,15 +603,15 @@ class ViewerProfileStore {
     return synced;
   }
 
+  /// [photoUrl]/[coverUrl] follow [ViewerProfile.copyWith]: omitted keeps
+  /// the current image, explicit `null` clears it, a value replaces it.
   Future<bool> update(
     ProfileId profileId, {
     String? bio,
     int? avatar,
     bool? isKids,
-    ImageUrl? photoUrl,
-    bool clearPhotoUrl = false,
-    ImageUrl? coverUrl,
-    bool clearCoverUrl = false,
+    Object? photoUrl = _unset,
+    Object? coverUrl = _unset,
   }) async {
     final index = _profiles.indexWhere((p) => p.id == EntityId(profileId));
     if (index < 0 || (bio != null && bio.trim().runes.length > maxBioLength)) {
@@ -611,9 +622,7 @@ class ViewerProfileStore {
       avatar: avatar?.clamp(0, 11).toInt(),
       isKids: isKids,
       photoUrl: photoUrl,
-      clearPhotoUrl: clearPhotoUrl,
       coverUrl: coverUrl,
-      clearCoverUrl: clearCoverUrl,
     );
     final activePolicyChanged =
         activeId == EntityId(profileId) && _profiles[index].isKids != profile.isKids;
@@ -636,10 +645,13 @@ class ViewerProfileStore {
   }) async {
     final index = _profiles.indexWhere((profile) => profile.id == EntityId(profileId));
     if (index < 0) return false;
+    // Here null means "keep" (the appearance screen changes one setting
+    // at a time), so translate it to the copyWith sentinel instead of
+    // forwarding it as an explicit clear.
     final profile = _profiles[index].copyWith(
-      accentColor: accentColor,
-      materialYou: materialYou,
-      amoled: amoled,
+      accentColor: accentColor ?? _unset,
+      materialYou: materialYou ?? _unset,
+      amoled: amoled ?? _unset,
     );
     _profiles = [
       for (var i = 0; i < _profiles.length; i++)

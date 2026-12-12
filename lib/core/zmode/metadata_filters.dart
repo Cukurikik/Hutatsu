@@ -3,6 +3,10 @@ import 'dart:convert';
 import 'zmode_ids.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
+/// Sentinel for [MetaFilters.copyWith]: distinguishes "argument omitted"
+/// (keep the current value) from an explicit `null` (clear the field).
+const Object _unset = Object();
+
 /// Filters for a metadata-provider search or browse.
 ///
 /// Only AniList (anime/manga) and TMDB (movies/TV) apply these. MAL and Simkl
@@ -78,30 +82,30 @@ class MetaFilters {
       minScore != null ||
       sort != MetaSort.popularity;
 
+  /// Nullable fields ([year], [season], [format], [status], [minScore])
+  /// take `Object?` so three states stay distinct: omitted keeps the
+  /// current value, explicit `null` clears it, a value replaces it.
+  /// Passing a nullable variable therefore clears on null — callers that
+  /// mean "keep on null" must omit the argument instead.
   MetaFilters copyWith({
     List<String>? genres,
     List<String>? tags,
-    int? year,
-    MetaSeason? season,
-    MetaFormat? format,
-    MetaStatus? status,
+    Object? year = _unset,
+    Object? season = _unset,
+    Object? format = _unset,
+    Object? status = _unset,
     MetaSort? sort,
-    int? minScore,
+    Object? minScore = _unset,
     bool? adult,
-    bool clearYear = false,
-    bool clearSeason = false,
-    bool clearFormat = false,
-    bool clearStatus = false,
-    bool clearScore = false,
   }) => MetaFilters(
     genres: genres ?? this.genres,
     tags: tags ?? this.tags,
-    year: clearYear ? null : (year ?? this.year),
-    season: clearSeason ? null : (season ?? this.season),
-    format: clearFormat ? null : (format ?? this.format),
-    status: clearStatus ? null : (status ?? this.status),
+    year: identical(year, _unset) ? this.year : year as int?,
+    season: identical(season, _unset) ? this.season : season as MetaSeason?,
+    format: identical(format, _unset) ? this.format : format as MetaFormat?,
+    status: identical(status, _unset) ? this.status : status as MetaStatus?,
     sort: sort ?? this.sort,
-    minScore: clearScore ? null : (minScore ?? this.minScore),
+    minScore: identical(minScore, _unset) ? this.minScore : minScore as int?,
     adult: adult ?? this.adult,
   );
 

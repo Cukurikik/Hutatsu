@@ -583,18 +583,18 @@ class _RecordingProfileStore extends ViewerProfileStore {
     String? bio,
     int? avatar,
     bool? isKids,
-    ImageUrl? photoUrl,
-    bool clearPhotoUrl = false,
-    ImageUrl? coverUrl,
-    bool clearCoverUrl = false,
+    Object? photoUrl,
+    Object? coverUrl,
   }) async {
     updatedAvatar = avatar;
     updatedBio = bio;
     updatedIsKids = isKids;
-    updatedPhotoUrl = photoUrl;
-    clearedPhotoUrl = clearPhotoUrl;
-    updatedCoverUrl = coverUrl;
-    clearedCoverUrl = clearCoverUrl;
+    // Explicit null clears; the omitted-argument sentinel is neither a
+    // String nor null, so it records as "not cleared, no new value".
+    updatedPhotoUrl = photoUrl is String ? ImageUrl(photoUrl) : null;
+    clearedPhotoUrl = photoUrl == null;
+    updatedCoverUrl = coverUrl is String ? ImageUrl(coverUrl) : null;
+    clearedCoverUrl = coverUrl == null;
     return synced;
   }
 }

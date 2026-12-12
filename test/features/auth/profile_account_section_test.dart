@@ -75,7 +75,7 @@ void main() {
     expect(_accountAvatarUrl(tester), 'https://example.com/main-profile.jpg');
 
     await tester.runAsync(
-      () => profiles.update(kDefaultProfileId, clearPhotoUrl: true),
+      () => profiles.update(kDefaultProfileId, photoUrl: null),
     );
     await tester.pump();
     expect(_accountAvatarUrl(tester), 'https://example.com/legacy-account.jpg');
