@@ -23,7 +23,9 @@ class TmdbFallbackInterceptor extends Interceptor {
   @override
   Future<void> onError(DioException err, ErrorInterceptorHandler handler) async {
     final o = err.requestOptions;
-    if (err.response == null && o.uri.host == Tmdb.host) {
+    if (err.response == null &&
+        o.uri.host == Tmdb.host &&
+        o.extra['hutatsu.nuvioScraper'] != true) {
       try {
         handler.resolve(
           await _dio.fetch<dynamic>(

@@ -30,6 +30,7 @@ class NuvioScraperInfo {
     required this.version,
     required this.author,
     required this.supportedTypes,
+    this.typesDeclared = false,
     required this.filename,
     required this.codeUrl,
     required this.manifestEnabled,
@@ -51,6 +52,13 @@ class NuvioScraperInfo {
   /// both movie and tv (the tolerant reading — one real manifest
   /// omits the field), and a failure is isolated per scraper.
   final Set<String> supportedTypes;
+
+  /// Whether the manifest declared `supportedTypes` at all. A
+  /// declaration of only unknown values normalises to an empty
+  /// [supportedTypes] too, but that scraper declared types Hutatsu
+  /// does not serve — it is offered for neither movie nor tv,
+  /// unlike the undeclared case above.
+  final bool typesDeclared;
 
   /// The manifest's own `filename` value, verbatim.
   final String filename;
@@ -82,7 +90,8 @@ class NuvioScraperInfo {
   final bool hasSettings;
 
   bool supportsType(String mediaType) =>
-      supportedTypes.isEmpty || supportedTypes.contains(mediaType);
+      (supportedTypes.isEmpty && !typesDeclared) ||
+      supportedTypes.contains(mediaType);
 
   bool get supportsMovie => supportsType('movie');
   bool get supportsTv => supportsType('tv');
@@ -99,6 +108,7 @@ class NuvioScraperInfo {
     'version': version,
     'author': author,
     'supportedTypes': supportedTypes.toList(),
+    'typesDeclared': typesDeclared,
     'filename': filename,
     'codeUrl': codeUrl,
     'manifestEnabled': manifestEnabled,
@@ -117,6 +127,7 @@ class NuvioScraperInfo {
         version: '${json['version'] ?? ''}',
         author: '${json['author'] ?? ''}',
         supportedTypes: _stringSet(json['supportedTypes']),
+        typesDeclared: json['typesDeclared'] == true,
         filename: '${json['filename'] ?? ''}',
         codeUrl: '${json['codeUrl'] ?? ''}',
         manifestEnabled: json['manifestEnabled'] != false,
@@ -194,7 +205,14 @@ String? resolveNuvioCodeUrl(String manifestUrl, String filename) {
   final baseDepth = dir.length;
   for (final rawSegment in name.split('/')) {
     if (rawSegment.isEmpty || rawSegment == '.') continue;
-    final segment = Uri.decodeComponent(rawSegment);
+    final String segment;
+    try {
+      segment = Uri.decodeComponent(rawSegment);
+    } on ArgumentError {
+      // A malformed escape (e.g. `%zz.js`) makes this filename
+      // unusable — the entry is skipped, the repo is not.
+      return null;
+    }
     if (segment == '..') {
       if (dir.length <= baseDepth) return null;
       dir.removeLast();
@@ -235,18 +253,21 @@ NuvioManifest parseNuvioManifest(Object? json, String manifestUrl) {
     }
     final id = _str(entry['id']);
     final filename = _str(entry['filename']);
-    if (id.isEmpty || filename.isEmpty || !seenIds.add(id)) {
+    if (id.isEmpty || filename.isEmpty || seenIds.contains(id)) {
       skipped++;
       continue;
     }
     final codeUrl = resolveNuvioCodeUrl(manifestUrl, filename);
     if (codeUrl == null) {
+      // A broken entry does not consume its id: a later valid
+      // entry with the same id still registers.
       skipped++;
       continue;
     }
+    seenIds.add(id);
+    final declaredTypes = _stringList(entry['supportedTypes']);
     final types = <String>{
-      for (final t in _stringList(entry['supportedTypes']))
-        ?normalizeNuvioType(t),
+      for (final t in declaredTypes) ?normalizeNuvioType(t),
     };
     scrapers.add(
       NuvioScraperInfo(
@@ -256,6 +277,7 @@ NuvioManifest parseNuvioManifest(Object? json, String manifestUrl) {
         version: _str(entry['version']),
         author: _str(entry['author']),
         supportedTypes: types,
+        typesDeclared: declaredTypes.isNotEmpty,
         filename: filename,
         codeUrl: codeUrl,
         manifestEnabled: entry['enabled'] != false,

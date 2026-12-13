@@ -54,19 +54,27 @@ VideoSource? _one(Object? entry) {
     for (final pair in tail.split('&')) {
       final eq = pair.indexOf('=');
       if (eq <= 0) continue;
-      piped[pair.substring(0, eq).trim()] = Uri.decodeComponent(
-        pair.substring(eq + 1),
-      );
+      try {
+        piped[pair.substring(0, eq).trim()] = Uri.decodeComponent(
+          pair.substring(eq + 1),
+        );
+      } on ArgumentError {
+        // One malformed escape (`%zz`) drops that header only,
+        // never the stream or the mapping beside it.
+        continue;
+      }
     }
   }
   final uri = Uri.tryParse(url);
   if (uri == null || !isPublicHttpsUrl(uri)) return null;
 
   final headers = <String, String>{};
-  void addHeaders(Map<dynamic, dynamic> raw) {
+  final seenHeaderKeys = <String>{};
+  void addHeaders(Map<dynamic, dynamic> raw, {required bool overwrite}) {
     for (final e in raw.entries) {
-      if (headers.length >= nuvioMaxHeaders) return;
       final key = '${e.key}'.trim();
+      // A null header value is no header, not the string "null".
+      if (e.value == null) continue;
       final value = '${e.value}';
       // A header name/value carrying CR/LF or a colon in the name
       // is a smuggling attempt, not a header.
@@ -78,13 +86,25 @@ VideoSource? _one(Object? entry) {
           value.contains('\n')) {
         continue;
       }
+      // Header names are case-insensitive: `Referer` and `referer`
+      // are one header, and the explicit map wins over the pipe.
+      final lower = key.toLowerCase();
+      if (seenHeaderKeys.contains(lower)) {
+        if (!overwrite) continue;
+        headers.removeWhere((k, _) => k.toLowerCase() == lower);
+      } else if (headers.length >= nuvioMaxHeaders) {
+        continue;
+      }
+      seenHeaderKeys.add(lower);
       headers[key] = value;
     }
   }
 
-  addHeaders(piped);
+  // Explicit headers first, so the cap can never starve them
+  // behind piped ones; piped headers then fill what is left.
   final rawHeaders = entry['headers'];
-  if (rawHeaders is Map) addHeaders(rawHeaders);
+  if (rawHeaders is Map) addHeaders(rawHeaders, overwrite: true);
+  addHeaders(piped, overwrite: false);
 
   final name = _text(entry['name']);
   final title = _text(entry['title']);

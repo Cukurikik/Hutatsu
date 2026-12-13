@@ -10,6 +10,7 @@ import '../../core/network/network_client.dart';
 import '../../core/time/clock.dart';
 import 'suggested_repos.dart';
 import '../../core/network/public_https_url.dart';
+import '../../core/nuvio/nuvio_manifest.dart';
 
 /// Honest three-state availability of a suggested repository/addon,
 /// proven by fetching its index/manifest only (ronde 48).
@@ -511,26 +512,38 @@ class SuggestedRepoHealthChecker {
         _ => SuggestedRepoHealth.broken,
       },
       // Nuvio manifest: {scrapers: [...]} with at least one
-      // scraper naming its JS file. An empty list proves
+      // usable scraper — id present and filename resolving inside
+      // the public-https boundary, the same bar addRepo applies,
+      // so health never calls a repo healthy that adding would
+      // reject as having no usable scrapers. An empty list proves
       // nothing (unknown); a Stremio addon manifest here
       // (resources, no scrapers) is the wrong format (broken).
       // Scraper JS itself is never fetched for health.
       SuggestedRepoFormat.nuvio => switch (json) {
         Map() when json['scrapers'] is List =>
-          _nuvioScrapersVerdict(json['scrapers'] as List),
+          _nuvioScrapersVerdict(repo.url, json['scrapers'] as List),
         _ => SuggestedRepoHealth.broken,
       },
       _ => SuggestedRepoHealth.broken,
     };
   }
 
-  SuggestedRepoHealth _nuvioScrapersVerdict(List<dynamic> scrapers) {
+  SuggestedRepoHealth _nuvioScrapersVerdict(
+    String manifestUrl,
+    List<dynamic> scrapers,
+  ) {
     if (scrapers.isEmpty) return SuggestedRepoHealth.unknown;
     final usable = scrapers.any(
       (scraper) =>
           scraper is Map &&
+          scraper['id'] is String &&
+          (scraper['id'] as String).trim().isNotEmpty &&
           scraper['filename'] is String &&
-          (scraper['filename'] as String).trim().isNotEmpty,
+          resolveNuvioCodeUrl(
+                manifestUrl,
+                (scraper['filename'] as String).trim(),
+              ) !=
+              null,
     );
     return usable
         ? SuggestedRepoHealth.healthy

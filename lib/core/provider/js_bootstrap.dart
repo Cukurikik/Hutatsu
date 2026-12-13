@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:hutatsu/core/types/id_url_types.dart';
 /// Shared JS bootstrap loaded once into a single QuickJS runtime that hosts
 /// every provider as `__providers[sourceId]` and every extractor as
@@ -387,9 +389,12 @@ String wrapExtractorSource(ExtractorId extractorId, String extractorJs) {
 }
 
 /// Wraps one Nuvio scraper's JS with the CommonJS-shaped host it
-/// expects, registering it in its own `__nuvioScrapers` namespace
-/// (never `__providers`, so a scraper id can never collide with or
-/// overwrite a Hutatsu provider).
+/// expects, registering it in its own `__nuvioScrapers` namespace.
+/// This only ever evaluates in the separate Nuvio runtime (see
+/// ProviderManager): `window`/`self`/`global` below are that
+/// runtime's global, which holds no provider code, no user
+/// settings, and no channel a scraper could impersonate a
+/// provider on.
 ///
 /// The subset provided is explicit, because which globals a given
 /// scraper needs is not officially documented: `module`/`exports`,
@@ -412,12 +417,14 @@ String wrapNuvioScraperSource(
   required String scraperId,
   required String platform,
 }) {
-  final src = sourceId.replaceAll("'", r"\'");
-  final id = scraperId.replaceAll("'", r"\'");
-  final plat = platform.replaceAll("'", r"\'");
+  // jsonEncode, not quote-escaping: a scraper id carrying a
+  // backslash or newline must not break (or bend) the wrapper.
+  final src = jsonEncode(sourceId);
+  final id = jsonEncode(scraperId);
+  final plat = jsonEncode(platform);
   return '''
 (function(){
-  var __SOURCE_ID = '$src';
+  var __SOURCE_ID = $src;
   var __rawFetch = function(url, opts) {
     return globalThis.__fetch(__SOURCE_ID, String(url), opts || {});
   };
@@ -449,10 +456,10 @@ String wrapNuvioScraperSource(
   var window = globalThis;
   var self = globalThis;
   var global = globalThis;
-  var SCRAPER_ID = '$id';
+  var SCRAPER_ID = $id;
   var SCRAPER_SETTINGS = {};
   var TMDB_API_KEY = '';
-  var process = { env: {}, platform: '$plat' };
+  var process = { env: {}, platform: $plat };
   var __intervals = {};
   var __intervalSeq = 0;
   var setInterval = function(fn, ms) {
@@ -650,8 +657,19 @@ $scraperJs
     __fn = __exp.default.getStreams;
   }
   if (!__fn && typeof getStreams === 'function') __fn = getStreams;
-  globalThis.__nuvioScrapers = globalThis.__nuvioScrapers || {};
-  globalThis.__nuvioScrapers['$src'] = { getStreams: __fn };
+  if (!globalThis.__nuvioScrapers ||
+      typeof globalThis.__nuvioScrapers !== 'object') {
+    globalThis.__nuvioScrapers = {};
+  }
+  // Non-writable entry, frozen value: another scraper cannot
+  // overwrite this registration or swap its getStreams. It stays
+  // configurable so Dart's unload (delete) still works on
+  // disable/remove/refresh.
+  Object.defineProperty(globalThis.__nuvioScrapers, $src, {
+    value: Object.freeze({ getStreams: __fn }),
+    writable: false,
+    configurable: true
+  });
 })();
 ''';
 }

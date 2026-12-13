@@ -52,15 +52,30 @@ abstract interface class JsEngine {
   @visibleForTesting
   static bool? debugRunsOffUiIsolateOverride;
 
-  factory JsEngine({required JsChannelSink onChannel, bool polling = false}) {
+  factory JsEngine({
+    required JsChannelSink onChannel,
+    bool polling = false,
+    bool registerChannels = true,
+    bool xhr = true,
+  }) {
     // Android only for now. Apple runs JavaScriptCore, whose FFI callback
     // already cannot re-enter Dart while evaluate() holds the engine on
     // physical tvOS (hence __usePollingBridge in js_bootstrap.dart). Until
     // that can be tested on real hardware it keeps the runtime it has always
     // had — same isolate, same behaviour.
     return runsOffUiIsolate
-        ? _IsolateEngine(onChannel, polling: polling)
-        : _InProcessEngine(onChannel, polling: polling);
+        ? _IsolateEngine(
+            onChannel,
+            polling: polling,
+            registerChannels: registerChannels,
+            xhr: xhr,
+          )
+        : _InProcessEngine(
+            onChannel,
+            polling: polling,
+            registerChannels: registerChannels,
+            xhr: xhr,
+          );
   }
 
   /// Completes once the bootstrap has evaluated; fails if it could not.
@@ -77,6 +92,12 @@ abstract interface class JsEngine {
   /// `evaluateAsync` + `handlePromise`: the provider-call path.
   Future<JsResult> callAsync(String js, Duration timeout);
 
+  /// Runs pending promise jobs. The polling bridge needs this: a
+  /// `__resolveFetch` eval settles a promise, but its continuations
+  /// only run when the job queue is pumped (the LNReader runtime
+  /// does the same with its own runtime).
+  void pump();
+
   void dispose();
 }
 
@@ -85,11 +106,16 @@ abstract interface class JsEngine {
 JavascriptRuntime _buildRuntime({
   required bool xhr,
   required bool polling,
+  required bool registerChannels,
   required void Function(String channel, dynamic payload) onChannel,
 }) {
   final rt = xhr ? getJavascriptRuntime() : getJavascriptRuntime(xhr: false);
   rt.enableHandlePromises();
-  for (final channel in kJsChannels) {
+  // flutter_js binds each message channel to ONE runtime (last
+  // writer wins), so a second runtime that must not steal the
+  // provider host's channels registers none and talks by polling
+  // its outbox instead (the Nuvio scraper runtime).
+  for (final channel in registerChannels ? kJsChannels : const <String>[]) {
     rt.onMessage(channel, (raw) {
       // Never do work re-entrantly inside sendMessage: the callback fires
       // while evaluate() still owns the JS engine lock, and awaiting anything
@@ -108,9 +134,19 @@ JavascriptRuntime _buildRuntime({
 /// The runtime on the calling isolate — what the app did everywhere before,
 /// and still does on Apple and in tests.
 class _InProcessEngine implements JsEngine {
-  _InProcessEngine(this._onChannel, {required bool polling}) {
+  _InProcessEngine(
+    this._onChannel, {
+    required bool polling,
+    required bool registerChannels,
+    required bool xhr,
+  }) {
     try {
-      _rt = _buildRuntime(xhr: true, polling: polling, onChannel: _onChannel);
+      _rt = _buildRuntime(
+        xhr: xhr,
+        polling: polling,
+        registerChannels: registerChannels,
+        onChannel: _onChannel,
+      );
       _ready.complete();
     } catch (e) {
       // Normalise: a bootstrap failure is a broken JS engine, and every
@@ -168,6 +204,9 @@ class _InProcessEngine implements JsEngine {
   }
 
   @override
+  void pump() => _rt?.executePendingJob();
+
+  @override
   void dispose() {
     _rt?.dispose();
     _rt = null;
@@ -180,6 +219,7 @@ class _InProcessEngine implements JsEngine {
 void _jsIsolateMain(List<Object?> args) {
   final toHost = args[0] as SendPort;
   final polling = args[1] as bool;
+  final registerChannels = args[2] as bool;
   final inbox = ReceivePort();
   toHost.send(inbox.sendPort);
 
@@ -191,6 +231,7 @@ void _jsIsolateMain(List<Object?> args) {
     rt = _buildRuntime(
       xhr: false,
       polling: polling,
+      registerChannels: registerChannels,
       onChannel: (channel, raw) {
         // QuickJS hands the payload back already jsonDecode'd; re-encode so
         // only primitives cross the port. The host's _coerceMap takes either.
@@ -259,6 +300,8 @@ void _jsIsolateMain(List<Object?> args) {
             toHost.send({'t': 'res', 'id': m['id'], 'v': '$e', 'e': true});
           }
         }());
+      case 'pump':
+        rt.executePendingJob();
       case 'stop':
         rt.dispose();
         inbox.close();
@@ -268,8 +311,15 @@ void _jsIsolateMain(List<Object?> args) {
 
 /// The runtime on its own isolate, driven over a port.
 class _IsolateEngine implements JsEngine {
-  _IsolateEngine(this._onChannel, {required bool polling}) {
-    _spawn(polling);
+  _IsolateEngine(
+    this._onChannel, {
+    required bool polling,
+    required bool registerChannels,
+    required bool xhr,
+  }) {
+    // xhr is always false here: enableFetch needs rootBundle, which
+    // this isolate does not have (see _jsIsolateMain).
+    _spawn(polling, registerChannels);
   }
 
   final JsChannelSink _onChannel;
@@ -293,12 +343,12 @@ class _IsolateEngine implements JsEngine {
   /// screenful of 15-second waits.
   Object? _dead;
 
-  Future<void> _spawn(bool polling) async {
+  Future<void> _spawn(bool polling, bool registerChannels) async {
     _fromIso.listen(_onMessage);
     try {
       _isolate = await Isolate.spawn(
         _jsIsolateMain,
-        [_fromIso.sendPort, polling],
+        [_fromIso.sendPort, polling, registerChannels],
         onError: _fromIso.sendPort,
         onExit: _fromIso.sendPort,
         errorsAreFatal: false,
@@ -402,6 +452,9 @@ class _IsolateEngine implements JsEngine {
         'js': js,
         'ms': timeout.inMilliseconds,
       });
+
+  @override
+  void pump() => _send({'op': 'pump'});
 
   @override
   void dispose() {

@@ -20,6 +20,7 @@ import '../models/media_item.dart';
 import '../models/page_content.dart';
 import '../models/provider_info.dart';
 import '../models/video_source.dart';
+import '../network/bounded_stream.dart';
 import '../network/public_https_url.dart';
 import '../platform/apple_tv.dart';
 import 'base_provider.dart';
@@ -144,6 +145,120 @@ class _JsHost {
 
   final Dio dio;
   late final JsEngine _engine;
+
+  /// The Nuvio scraper runtime: a SEPARATE QuickJS engine from the
+  /// provider host, built lazily on first scraper use. This is the
+  /// security boundary for third-party scraper code (ronde 49
+  /// review H1): scrapers previously shared the provider runtime,
+  /// where `window = globalThis` handed them `__fetch` (whose
+  /// routing trusted the caller's claimed `__src`, so a scraper
+  /// could impersonate a provider and fetch loopback with the URL
+  /// logged), `__console` (spoofable the same way), `__settings`
+  /// (every provider's user settings, tokens included), and
+  /// `__providers` itself (overwritable).
+  ///
+  /// Here there are no provider channels to steal: the engine
+  /// registers no sendMessage channels (flutter_js binds each
+  /// channel name to one runtime, last writer wins — registering
+  /// would steal the provider host's), XHR/fetch injection is off,
+  /// and Dart services the JS outbox by polling, exactly like the
+  /// LNReader runtime. Every fetch that comes out of this runtime
+  /// goes through the strict Nuvio path whatever `__src` it
+  /// claims; console is dropped; `__settings`/`__providers` in
+  /// this runtime are empty and locked (see [_hardenNuvioRuntime]).
+  JsEngine? _nuvioEngine;
+  Future<JsEngine>? _nuvioReady;
+
+  Future<JsEngine> _ensureNuvioEngine() {
+    final ready = _nuvioReady;
+    if (ready != null) return ready;
+    final engine = JsEngine(
+      onChannel: (_, _) {},
+      polling: true,
+      registerChannels: false,
+      xhr: false,
+    );
+    _nuvioEngine = engine;
+    final future = () async {
+      await engine.ready;
+      final r = await engine.eval(_nuvioHardeningJs);
+      if (r.isError) {
+        throw JsRuntimeException('Nuvio runtime hardening failed: ${r.value}');
+      }
+      return engine;
+    }();
+    _nuvioReady = future;
+    // A failed build must not be cached forever; the next scraper
+    // load retries instead of replaying the same rejection.
+    future.catchError((Object _) {
+      if (identical(_nuvioReady, future)) {
+        _nuvioReady = null;
+        _nuvioEngine = null;
+        engine.dispose();
+      }
+      return engine;
+    });
+    return future;
+  }
+
+  /// Locks the provider-shaped globals and the plumbing inside the
+  /// Nuvio runtime. `__providers`/`__settings`/`__extractors` do
+  /// not exist here in any meaningful sense — they are frozen
+  /// empty objects, so a scraper reading them gets nothing and
+  /// overwriting them fails. The bridge functions are locked so
+  /// one scraper cannot replace the fetch/console/resolve plumbing
+  /// another scraper (or Dart) relies on. `sendMessage` and
+  /// `XMLHttpRequest` are removed: no channel out of this runtime
+  /// exists except the polled outbox Dart services strictly.
+  static const String _nuvioHardeningJs = r'''
+(function() {
+  function lock(name, value) {
+    try {
+      Object.defineProperty(globalThis, name, {
+        value: value, writable: false, configurable: false
+      });
+    } catch (e) {}
+  }
+  lock('__providers', Object.freeze({}));
+  lock('__settings', Object.freeze({}));
+  lock('__extractors', Object.freeze({}));
+  lock('__nuvioScrapers', globalThis.__nuvioScrapers || {});
+  ['__fetch', '__console', '__resolveFetch', '__rejectFetch',
+   '__resolveCrypto', '__rejectCrypto',
+   '__callNuvioScraper'].forEach(function(name) {
+    lock(name, globalThis[name]);
+  });
+  // flutter_js's own setTimeout rides sendMessage, which this
+  // runtime must not expose; timers go through the polled outbox
+  // instead, with their own registry Dart fires via __fireTimer.
+  var timers = {};
+  var timerSeq = 0;
+  lock('__fireTimer', function(id) {
+    var fn = timers[id];
+    if (!fn) return;
+    delete timers[id];
+    try { fn(); } catch (e) {}
+  });
+  lock('setTimeout', function(fn, ms) {
+    var id = 't' + (++timerSeq);
+    timers[id] = fn;
+    globalThis.__nativeRequests.push({
+      channel: 'timer', payload: { id: id, ms: ms || 0 }
+    });
+    return id;
+  });
+  lock('clearTimeout', function(id) { delete timers[id]; });
+  // The runtime's own console would log scraper text (stream
+  // URLs, tokens) straight to the app log; the wrapper's local
+  // console is dropped by Dart, and the global one is a no-op.
+  var noop = function() {};
+  lock('console', Object.freeze({
+    log: noop, warn: noop, error: noop, info: noop, debug: noop
+  }));
+  lock('sendMessage', undefined);
+  lock('XMLHttpRequest', undefined);
+})();
+''';
   final Map<String, JsProvider> providers = {};
   int _providerCallSeq = 0;
 
@@ -246,17 +361,18 @@ class _JsHost {
     _engine.post('delete globalThis.__providers[${jsonEncode(sourceId)}];');
   }
 
-  /// Loads one Nuvio scraper into its own namespace on the shared
-  /// runtime. Deliberately not [loadProvider]: scrapers are not
-  /// Hutatsu providers and must not appear in the provider map.
+  /// Loads one Nuvio scraper into the separate Nuvio runtime.
+  /// Deliberately not [loadProvider]: scrapers are not Hutatsu
+  /// providers, must not appear in the provider map, and must
+  /// never share a runtime with provider code or settings.
   Future<void> loadNuvioScraper(
     SourceId sourceId,
     String jsSource, {
     required String scraperId,
     required String platform,
   }) async {
-    await _engine.ready;
-    final r = await _engine.eval(
+    final engine = await _ensureNuvioEngine();
+    final r = await engine.eval(
       wrapNuvioScraperSource(
         sourceId,
         jsSource,
@@ -272,21 +388,31 @@ class _JsHost {
   }
 
   void removeNuvioScraper(SourceId sourceId) {
-    _engine.post(
+    // Never build the runtime just to delete from it.
+    _nuvioEngine?.post(
       'delete globalThis.__nuvioScrapers[${jsonEncode(sourceId)}];',
     );
     resetHealth(sourceId);
   }
 
   /// Evaluates a bundled support library (the cheerio bundle) into
-  /// the shared runtime. Internal callers only; the JS is an app
-  /// asset, never third-party code.
+  /// the Nuvio runtime — never the provider runtime, so the
+  /// globals the bundle installs (`process`, `Buffer`, `URL`, ...)
+  /// exist only where scrapers run. Internal callers only; the JS
+  /// is an app asset, never third-party code. `__cheerio` is
+  /// locked afterwards so a scraper cannot swap it for the next.
   Future<void> evalAuxiliary(String js) async {
-    await _engine.ready;
-    final r = await _engine.eval(js);
+    final engine = await _ensureNuvioEngine();
+    final r = await engine.eval(js);
     if (r.isError) {
       throw JsRuntimeException('Auxiliary eval failed: ${r.value}');
     }
+    await engine.eval(
+      'if (globalThis.__cheerio) { try {'
+      ' Object.defineProperty(globalThis, "__cheerio",'
+      ' { value: globalThis.__cheerio, writable: false,'
+      ' configurable: false }); } catch (e) {} }',
+    );
   }
 
   /// Pushes [settings] into the JS runtime as `__settings[sourceId]`.
@@ -372,16 +498,21 @@ class _JsHost {
     _suppressCfSolve = _passiveDepth > 0 || method == 'search';
     try {
       final argsJson = jsonEncode(args);
+      if (nuvio) {
+        // Scrapers always run by polling their own runtime's
+        // outbox — there is no channel for them to impersonate a
+        // provider on, on any platform.
+        return await _runNuvioCall(sourceId, argsJson, timeout);
+      }
       if (isAppleTv) {
-        return await _runAppleTvCall(sourceId, method, argsJson, timeout, nuvio: nuvio);
+        return await _runAppleTvCall(sourceId, method, argsJson, timeout);
       }
       // __callProviderT (not __callProvider): a JS-side deadline settles the
       // promise even if the source hangs, so flutter_js's promise poller stops
       // instead of spinning QuickJS forever. The .timeout() below stays as a
       // backstop for the rare case the JS timer never fires.
-      final expr = nuvio
-          ? '__callNuvioScraper(${jsonEncode(sourceId)}, ${jsonEncode(argsJson)}, ${timeout.inMilliseconds})'
-          : '__callProviderT(${jsonEncode(sourceId)}, ${jsonEncode(method)}, ${jsonEncode(argsJson)}, ${timeout.inMilliseconds})';
+      final expr =
+          '__callProviderT(${jsonEncode(sourceId)}, ${jsonEncode(method)}, ${jsonEncode(argsJson)}, ${timeout.inMilliseconds})';
       // The engine gets a little longer than we are willing to wait, so that
       // when a source really does hang it is THIS timeout the user sees rather
       // than a raw TimeoutException from the other side of the port. The inner
@@ -429,13 +560,11 @@ class _JsHost {
     SourceId sourceId,
     String method,
     String argsJson,
-    Duration timeout, {
-    bool nuvio = false,
-  }) async {
+    Duration timeout,
+  ) async {
     final callId = 'p${++_providerCallSeq}';
-    final callExpr = nuvio
-        ? '__callNuvioScraper(${jsonEncode(sourceId)}, ${jsonEncode(argsJson)}, ${timeout.inMilliseconds})'
-        : '__callProvider(${jsonEncode(sourceId)}, ${jsonEncode(method)}, ${jsonEncode(argsJson)})';
+    final callExpr =
+        '__callProvider(${jsonEncode(sourceId)}, ${jsonEncode(method)}, ${jsonEncode(argsJson)})';
     final expr =
         '''
 (function() {
@@ -458,17 +587,116 @@ class _JsHost {
         'Could not schedule $sourceId.$method: ${scheduled.value}',
       );
     }
-    return _pumpAppleTvCall(CallId(callId), method, timeout);
+    return _pumpPollingCall(
+      _engine,
+      CallId(callId),
+      method,
+      timeout,
+      service: _serviceProviderRequest,
+      pumpJobs: false,
+      awaitService: true,
+    );
   }
 
-  Future<String> _pumpAppleTvCall(
-    CallId callId,
-    String method,
+  /// One Nuvio `getStreams` call on the separate scraper runtime,
+  /// serviced by polling its outbox. The JS-side deadline in
+  /// `__callNuvioScraper` settles a hung scraper; the pump
+  /// deadline is the backstop.
+  Future<String> _runNuvioCall(
+    SourceId sourceId,
+    String argsJson,
     Duration timeout,
   ) async {
+    final engine = await _ensureNuvioEngine();
+    final callId = 'n${++_providerCallSeq}';
+    final expr =
+        '''
+(function() {
+  __callNuvioScraper(${jsonEncode(sourceId)}, ${jsonEncode(argsJson)}, ${timeout.inMilliseconds}).then(
+    function(value) {
+      globalThis.__providerResults[${jsonEncode(callId)}] =
+        { ok: true, value: value };
+    },
+    function(error) {
+      globalThis.__providerResults[${jsonEncode(callId)}] =
+        { ok: false, error: String(error) };
+    }
+  );
+  return 'scheduled';
+})()
+''';
+    final scheduled = await engine.eval(expr);
+    if (scheduled.isError || scheduled.value != 'scheduled') {
+      throw JsRuntimeException(
+        'Could not schedule $sourceId.getStreams: ${scheduled.value}',
+      );
+    }
+    return _pumpPollingCall(
+      engine,
+      CallId(callId),
+      'getStreams',
+      timeout,
+      service: (channel, payload) =>
+          _serviceNuvioRequest(engine, channel, payload),
+      pumpJobs: true,
+      // Fetches run concurrently with the pump: awaiting one
+      // would starve timer requests queued behind it, so a
+      // scraper's own Promise.race timeout could never fire.
+      awaitService: false,
+    );
+  }
+
+  /// Services one outbox request from the provider runtime
+  /// (physical tvOS polling). Unchanged routing: this runtime is
+  /// the provider host.
+  Future<void> _serviceProviderRequest(String channel, dynamic payload) async {
+    if (channel == 'fetch') {
+      await _onFetch(payload);
+    } else if (channel == 'crypto') {
+      _onCrypto(payload);
+    } else if (channel == 'console') {
+      _onConsole(payload);
+    } else if (channel == 'timer') {
+      _onTimer(payload);
+    }
+  }
+
+  /// Services one outbox request from the Nuvio runtime. The
+  /// claimed `__src` is never consulted: every fetch gets the
+  /// strict public-https treatment and console is dropped, so a
+  /// scraper impersonating a provider gains nothing.
+  Future<void> _serviceNuvioRequest(
+    JsEngine engine,
+    String channel,
+    dynamic payload,
+  ) async {
+    switch (channel) {
+      case 'fetch':
+        await _onNuvioFetchRequest(engine, payload);
+      case 'crypto':
+        _onCrypto(payload, engine: engine);
+      case 'timer':
+        _onTimer(payload, engine: engine);
+      case 'console':
+        // Dropped, never logged: scraper console can carry stream
+        // URLs and session headers.
+        break;
+    }
+  }
+
+  Future<String> _pumpPollingCall(
+    JsEngine engine,
+    CallId callId,
+    String method,
+    Duration timeout, {
+    required Future<void> Function(String channel, dynamic payload) service,
+    required bool pumpJobs,
+    required bool awaitService,
+  }) async {
     final deadline = DateTime.now().add(timeout);
     while (DateTime.now().isBefore(deadline)) {
-      final requestsResult = await _engine.eval(
+      if (pumpJobs) engine.pump();
+      final requestsResult = await engine.eval(
         'JSON.stringify(globalThis.__nativeRequests.splice(0))',
       );
       final decoded = jsonDecode(requestsResult.value);
@@ -476,21 +704,19 @@ class _JsHost {
         for (final raw in decoded) {
           if (raw is! Map) continue;
           final request = Map<String, dynamic>.from(raw);
-          final channel = request['channel'];
-          final payload = request['payload'];
-          if (channel == 'fetch') {
-            await _onFetch(payload);
-          } else if (channel == 'crypto') {
-            _onCrypto(payload);
-          } else if (channel == 'console') {
-            _onConsole(payload);
-          } else if (channel == 'timer') {
-            _onTimer(payload);
+          final servicing = service(
+            '${request['channel']}',
+            request['payload'],
+          );
+          if (awaitService) {
+            await servicing;
+          } else {
+            unawaited(servicing.catchError((Object _) {}));
           }
         }
       }
 
-      final result = await _engine.eval('''
+      final result = await engine.eval('''
 (function() {
   var value = globalThis.__providerResults[${jsonEncode(callId)}];
   if (!value) return '';
@@ -519,6 +745,41 @@ class _JsHost {
     );
   }
 
+  /// A fetch out of the Nuvio runtime. Unlike [_onFetch] there is
+  /// no routing decision to make and no `__src` to trust: the
+  /// strict path is the only path.
+  Future<void> _onNuvioFetchRequest(JsEngine engine, dynamic raw) async {
+    EntityId? id;
+    try {
+      final payload = _coerceMap(raw);
+      id = EntityId(payload['id'] as String);
+      final url = payload['url'] as String;
+      final method = (payload['method'] as String?) ?? 'GET';
+      final headers =
+          (payload['headers'] as Map?)?.cast<String, dynamic>() ?? {};
+      final hdr = headers.map((k, v) => MapEntry(k, v.toString()));
+      await _nuvioFetch(
+        engine,
+        id,
+        url,
+        method,
+        hdr,
+        payload['body'],
+        payload['followRedirects'] != false,
+        (payload['timeoutMs'] as num?)?.toInt() ?? 0,
+      );
+    } catch (e) {
+      // No log line here: fetch failures are already logged
+      // (URL-free) inside _nuvioFetch; this is a malformed
+      // payload, rejected silently.
+      if (id != null) {
+        engine.post(
+          '__rejectFetch(${jsonEncode(id)}, ${jsonEncode(e.toString())});',
+        );
+      }
+    }
+  }
+
   Future<void> _onFetch(dynamic raw) async {
     EntityId? id;
     try {
@@ -545,7 +806,7 @@ class _JsHost {
         // loopback, or cloud-metadata targets), redirects
         // re-validated hop by hop, bounded body and time, and
         // the URL is never logged — it can carry session tokens.
-        await _nuvioFetch(id, url, method, hdr, body, follow, tMs);
+        await _nuvioFetch(_engine, id, url, method, hdr, body, follow, tMs);
         return;
       }
       // OWNER-DISABLED 2026-10-03: Zangetsu-provider Cloudflare handling is
@@ -654,7 +915,27 @@ class _JsHost {
   static const int _nuvioFetchMaxBytes = 8 * 1024 * 1024;
   static const int _nuvioFetchMaxMs = 15000;
 
+  /// Headers that must not cross to a different host on redirect:
+  /// a scraper's own credentials for site A are not site B's to
+  /// receive just because A redirected there.
+  static const Set<String> _nuvioSensitiveHeaders = {
+    'authorization',
+    'cookie',
+    'proxy-authorization',
+    'x-api-key',
+  };
+
+  /// One scraper fetch, bounded on every axis: public-https only
+  /// (re-validated per redirect hop), at most 3 redirects,
+  /// sensitive headers stripped when a redirect crosses hosts,
+  /// the body streamed and cut off past 8 MiB instead of buffered
+  /// whole and measured afterwards, and ONE total deadline across
+  /// hops and body — not a fresh timeout per hop. The URL is
+  /// never logged. Requests are marked in `extra` so the shared
+  /// Dio interceptors do not attach Hutatsu's TMDB `api_key` (or
+  /// AniList/Simkl conventions) to scraper traffic.
   Future<void> _nuvioFetch(
+    JsEngine engine,
     EntityId id,
     String url,
     String method,
@@ -664,31 +945,57 @@ class _JsHost {
     int tMs,
   ) async {
     try {
+      final budgetMs = tMs > 0 && tMs < _nuvioFetchMaxMs
+          ? tMs
+          : _nuvioFetchMaxMs;
+      final deadline = DateTime.now().add(Duration(milliseconds: budgetMs));
       var current = url;
       var currentMethod = method;
       dynamic currentBody = body;
+      var currentHeaders = headers;
       for (var hop = 0; hop <= 3; hop++) {
-        if (!isPublicHttpsUrl(Uri.parse(current))) {
+        final uri = Uri.tryParse(current);
+        if (uri == null || !isPublicHttpsUrl(uri)) {
           throw JsRuntimeException(
             'Nuvio scraper fetch blocked: only public https URLs',
           );
         }
-        final ms = tMs > 0 && tMs < _nuvioFetchMaxMs
-            ? tMs
-            : _nuvioFetchMaxMs;
-        final resp = await dio.requestUri<dynamic>(
-          Uri.parse(current),
-          data: currentBody,
-          options: Options(
-            method: currentMethod,
-            headers: headers,
-            responseType: ResponseType.plain,
-            followRedirects: false,
-            validateStatus: (_) => true,
-            receiveTimeout: Duration(milliseconds: ms),
-            sendTimeout: Duration(milliseconds: ms),
-          ),
-        );
+        final remaining = deadline.difference(DateTime.now());
+        if (remaining <= Duration.zero) {
+          throw JsRuntimeException('Nuvio scraper fetch timed out');
+        }
+        final cancel = CancelToken();
+        final Response<ResponseBody> resp;
+        try {
+          resp = await dio
+              .requestUri<ResponseBody>(
+                uri,
+                data: currentBody,
+                cancelToken: cancel,
+                options: Options(
+                  method: currentMethod,
+                  headers: currentHeaders,
+                  responseType: ResponseType.stream,
+                  followRedirects: false,
+                  validateStatus: (_) => true,
+                  receiveTimeout: remaining,
+                  sendTimeout: remaining,
+                  extra: const {'hutatsu.nuvioScraper': true},
+                ),
+              )
+              .timeout(
+                remaining,
+                onTimeout: () {
+                  cancel.cancel();
+                  throw JsRuntimeException('Nuvio scraper fetch timed out');
+                },
+              );
+        } on DioException catch (e) {
+          if (CancelToken.isCancel(e)) {
+            throw JsRuntimeException('Nuvio scraper fetch timed out');
+          }
+          rethrow;
+        }
         final status = resp.statusCode ?? 0;
         final location = resp.headers.value('location');
         if (follow &&
@@ -696,12 +1003,22 @@ class _JsHost {
             status < 400 &&
             location != null &&
             location.isNotEmpty) {
+          cancel.cancel();
+          await cancelStream(resp.data?.stream);
           if (hop == 3) {
             throw JsRuntimeException(
               'Nuvio scraper fetch: too many redirects',
             );
           }
-          current = Uri.parse(current).resolveUri(Uri.parse(location)).toString();
+          final next = uri.resolve(location);
+          if (next.host != uri.host || next.port != uri.port) {
+            currentHeaders = {
+              for (final e in currentHeaders.entries)
+                if (!_nuvioSensitiveHeaders.contains(e.key.toLowerCase()))
+                  e.key: e.value,
+            };
+          }
+          current = next.toString();
           if (status == 303 ||
               ((status == 301 || status == 302) &&
                   currentMethod != 'GET' &&
@@ -711,15 +1028,25 @@ class _JsHost {
           }
           continue;
         }
-        final text = resp.data?.toString() ?? '';
-        if (text.length > _nuvioFetchMaxBytes) {
+        final List<int> bytes;
+        try {
+          bytes = await readStreamBounded(
+            resp.data!.stream,
+            maxBytes: _nuvioFetchMaxBytes,
+            deadline: deadline,
+            onAbandon: cancel.cancel,
+          );
+        } on BoundedStreamException catch (e) {
           throw JsRuntimeException(
-            'Nuvio scraper fetch: response too large',
+            e.failure == BoundedStreamFailure.tooLarge
+                ? 'Nuvio scraper fetch: response too large'
+                : 'Nuvio scraper fetch timed out',
           );
         }
+        final text = utf8.decode(bytes, allowMalformed: true);
         final responseHeaders = <String, String>{};
         resp.headers.forEach((k, v) => responseHeaders[k] = v.join(', '));
-        _engine.post(
+        engine.post(
           '__resolveFetch(${jsonEncode(id)}, ${jsonEncode(jsonEncode({
             'status': status,
             'statusText': resp.statusMessage ?? '',
@@ -733,7 +1060,7 @@ class _JsHost {
     } catch (e) {
       // No URL in the log line: it may carry a session token.
       ErrorReporting.debug('fetch failed ${e.runtimeType}', context: 'nuvio');
-      _engine.post(
+      engine.post(
         '__rejectFetch(${jsonEncode(id)}, ${jsonEncode(e.toString())});',
       );
     }
@@ -882,7 +1209,8 @@ class _JsHost {
   // `dart analyze` flagged them unused. Restore them from git history to
   // re-enable that handling (see the OWNER-DISABLED note in _onFetch).
 
-  void _onCrypto(dynamic raw) {
+  void _onCrypto(dynamic raw, {JsEngine? engine}) {
+    final target = engine ?? _engine;
     EntityId? id;
     try {
       final payload = _coerceMap(raw);
@@ -901,25 +1229,26 @@ class _JsHost {
       } else {
         throw FormatException('Unknown crypto op: $op');
       }
-      _engine.post(
+      target.post(
         '__resolveCrypto(${jsonEncode(id)}, ${jsonEncode(result)});',
       );
     } catch (e) {
       if (id != null) {
-        _engine.post(
+        target.post(
           '__rejectCrypto(${jsonEncode(id)}, ${jsonEncode(e.toString())});',
         );
       }
     }
   }
 
-  void _onTimer(dynamic raw) {
+  void _onTimer(dynamic raw, {JsEngine? engine}) {
+    final target = engine ?? _engine;
     try {
       final payload = _coerceMap(raw);
       final id = payload['id'] as String;
       final ms = (payload['ms'] as num?)?.toInt() ?? 0;
       Future<void>.delayed(Duration(milliseconds: ms < 0 ? 0 : ms), () {
-        _engine.post('__fireTimer(${jsonEncode(id)});');
+        target.post('__fireTimer(${jsonEncode(id)});');
       });
     } catch (_) {}
   }
@@ -928,8 +1257,9 @@ class _JsHost {
     try {
       final map = _coerceMap(raw);
       final src = (map['__src'] ?? '?').toString();
-      // A Nuvio scraper's console can carry stream URLs and
-      // session headers; it is dropped, never logged.
+      // Scrapers run in their own runtime where console is dropped
+      // before it can reach here; a provider-runtime payload
+      // claiming a nuvio src is dropped too, never logged.
       if (src.startsWith('nuvio:')) return;
       final level = (map['level'] ?? 'log').toString();
       final message = (map['message'] ?? '').toString();
@@ -937,7 +1267,12 @@ class _JsHost {
     } catch (_) {}
   }
 
-  void dispose() => _engine.dispose();
+  void dispose() {
+    _engine.dispose();
+    _nuvioEngine?.dispose();
+    _nuvioEngine = null;
+    _nuvioReady = null;
+  }
 }
 
 /// Thin per-source wrapper. Calls route through the shared _JsHost and
@@ -1326,9 +1661,10 @@ class ProviderManager implements ProviderRuntimeLoader {
     return provider;
   }
 
-  /// Loads one Nuvio scraper into its own namespace on the shared
-  /// runtime. It does not enter the provider map, so it never
-  /// shows up as an installed JS source.
+  /// Loads one Nuvio scraper into the separate Nuvio runtime. It
+  /// does not enter the provider map, so it never shows up as an
+  /// installed JS source, and it never shares a runtime with
+  /// provider code or user settings.
   Future<void> loadNuvioScraper({
     required SourceId sourceId,
     required String jsSource,
@@ -1344,15 +1680,16 @@ class ProviderManager implements ProviderRuntimeLoader {
   void removeNuvioScraper(SourceId sourceId) =>
       _host.removeNuvioScraper(sourceId);
 
-  /// Calls a loaded Nuvio scraper's `getStreams`. Same scheduler,
-  /// health tracking, and timeout ceiling as a provider call.
+  /// Calls a loaded Nuvio scraper's `getStreams` on the separate
+  /// scraper runtime. Same scheduler and health tracking as a
+  /// provider call, so JS work stays serialised.
   Future<String> callNuvioScraper(
     SourceId sourceId,
     List<Object?> args, {
     Duration timeout = const Duration(seconds: 20),
   }) => _host.call(sourceId, 'getStreams', args, timeout: timeout, nuvio: true);
 
-  /// Evaluates a bundled support library into the shared runtime
+  /// Evaluates a bundled support library into the Nuvio runtime
   /// (the cheerio bundle). App assets only.
   Future<void> evalAuxiliary(String js) => _host.evalAuxiliary(js);
 

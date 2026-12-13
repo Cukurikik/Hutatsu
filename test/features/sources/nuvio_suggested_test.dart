@@ -129,6 +129,31 @@ void main() {
       );
     });
 
+    test('id-less and traversal filenames are broken, not healthy',
+        () async {
+      expect(
+        await verdict(
+          jsonEncode({
+            'scrapers': [
+              {'filename': 'a.js'},
+            ],
+          }),
+        ),
+        SuggestedRepoHealth.broken,
+      );
+      expect(
+        await verdict(
+          jsonEncode({
+            'scrapers': [
+              {'id': 'a', 'filename': '../escape.js'},
+              {'id': 'b', 'filename': 'http://cdn.example.test/b.js'},
+            ],
+          }),
+        ),
+        SuggestedRepoHealth.broken,
+      );
+    });
+
     test('addon manifest and filename-less scrapers are broken', () async {
       expect(
         await verdict(

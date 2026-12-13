@@ -3,6 +3,7 @@
 // The transport is a fake Dio adapter; the JS runtime is the real
 // shared QuickJS host (in-process under flutter test).
 
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -21,6 +22,7 @@ import 'package:hutatsu/core/nuvio/nuvio_manifest.dart';
 import 'package:hutatsu/core/nuvio/nuvio_ref.dart';
 import 'package:hutatsu/core/nuvio/nuvio_repo_url.dart';
 import 'package:hutatsu/core/nuvio/nuvio_stream_mapping.dart';
+import 'package:hutatsu/core/profiles/profile_sources.dart';
 import 'package:hutatsu/core/provider/provider_manager.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 import 'package:hutatsu/core/zmode/metadata_filters.dart';
@@ -109,6 +111,11 @@ class _FakeAdapter implements HttpClientAdapter {
   )
   handler;
   final List<Uri> requests = [];
+  final List<RequestOptions> optionsLog = [];
+
+  /// Full override for streaming/delayed bodies the simple
+  /// handler cannot express.
+  Future<ResponseBody> Function(RequestOptions options)? overrideFetch;
 
   @override
   Future<ResponseBody> fetch(
@@ -117,6 +124,9 @@ class _FakeAdapter implements HttpClientAdapter {
     Future<void>? cancelFuture,
   ) async {
     requests.add(options.uri);
+    optionsLog.add(options);
+    final override = overrideFetch;
+    if (override != null) return override(options);
     final result = handler(options.uri);
     return ResponseBody.fromString(
       result.body,
@@ -301,6 +311,31 @@ void main() {
         expect(resolveNuvioCodeUrl(_manifestUrl, bad), isNull, reason: bad);
       }
     });
+
+    test('malformed filename, broken duplicate, unknown types', () {
+      final manifest = parseNuvioManifest({
+        'name': 'Fixture',
+        'scrapers': [
+          {'id': 'x', 'filename': '%zz.js'},
+          {'id': 'x', 'filename': 'x.js'},
+          {
+            'id': 'u',
+            'filename': 'u.js',
+            'supportedTypes': ['book', 'podcast'],
+          },
+          {'id': 'traversal', 'filename': '../escape.js'},
+        ],
+      }, _manifestUrl);
+      // The %zz entry is skipped per entry, does not fail the
+      // repo, and does not consume id x for the valid entry.
+      expect(manifest.scrapers.map((s) => s.id), ['x', 'u']);
+      expect(manifest.skippedEntries, 2);
+      final unknown = manifest.scrapers[1];
+      expect(unknown.supportedTypes, isEmpty);
+      expect(unknown.typesDeclared, isTrue);
+      expect(unknown.supportsMovie, isFalse);
+      expect(unknown.supportsTv, isFalse);
+    });
   });
 
   group('repo url key', () {
@@ -395,6 +430,26 @@ void main() {
       });
     });
 
+    test('pipe malformed escape, null and duplicate headers', () {
+      final sources = nuvioVideoSources([
+        {
+          'url': 'https://cdn.example.test/v.mp4|Referer=https%3A%2F%2Fpipe.test%2F'
+              '&X-Bad=%zz&X-Pipe=1&referer=https://dupe.test/',
+          'headers': {
+            'REFERER': 'https://explicit.test/',
+            'X-Null': null,
+            'X-Num': 42,
+          },
+        },
+      ]);
+      expect(sources, hasLength(1));
+      expect(sources.single.headers, {
+        'REFERER': 'https://explicit.test/',
+        'X-Num': '42',
+        'X-Pipe': '1',
+      });
+    });
+
     test('caps and non-array results', () {
       expect(nuvioVideoSources(null), isEmpty);
       expect(nuvioVideoSources({'streams': 'nope'}), isEmpty);
@@ -436,6 +491,8 @@ void main() {
     late ProviderManager providerManager;
     late NuvioManager manager;
     final codeByPath = <String, String>{};
+    Map<String, dynamic>? manifestOverride;
+    var manifestStatus = 200;
 
     setUpAll(() async {
       tempDir = await Directory.systemTemp.createTemp('nuvio_test');
@@ -448,6 +505,8 @@ void main() {
     });
 
     setUp(() async {
+      manifestOverride = null;
+      manifestStatus = 200;
       codeByPath
         ..clear()
         ..['/Owner/Repo/refs/heads/main/scrapers/alpha.js'] = _alphaJs
@@ -458,7 +517,11 @@ void main() {
         ..['/Owner/Repo/refs/heads/main/anime.js'] = _alphaJs;
       adapter = _FakeAdapter((url) {
         if (url.path.endsWith('/manifest.json')) {
-          return _ok(jsonEncode(_manifestJson()));
+          return (
+            status: manifestStatus,
+            body: jsonEncode(manifestOverride ?? _manifestJson()),
+            headers: const <String, String>{},
+          );
         }
         final code = codeByPath[url.path] ??
             (url.path.endsWith('/scrapers/alpha.js') ? _alphaJs : null);
@@ -804,6 +867,471 @@ void main() {
         manager.addRepo('https://192.168.0.1/manifest.json'),
         throwsA(isA<NuvioInstallException>()),
       );
+      // Addon manifest through addRepo, not just the parser.
+      manifestOverride = {
+        'id': 'org.example.addon',
+        'resources': ['stream'],
+        'catalogs': [],
+      };
+      await expectLater(
+        manager.addRepo(_manifestUrl),
+        throwsA(isA<NuvioInstallException>()),
+      );
+      expect(manager.repos, isEmpty);
+      // 429 is reported, never retried.
+      manifestOverride = null;
+      manifestStatus = 429;
+      await expectLater(
+        manager.addRepo(_manifestUrl),
+        throwsA(
+          isA<NuvioInstallException>().having(
+            (e) => e.message,
+            'message',
+            contains('rate-limiting'),
+          ),
+        ),
+      );
+      expect(
+        adapter.requests.where((u) => u.path.endsWith('manifest.json')),
+        hasLength(2), // addon attempt + 429 attempt, no retries
+      );
+      expect(manager.repos, isEmpty);
     });
+    test(
+      'H1 regression: scraper cannot impersonate a provider, '
+      'read settings, spoof console, or overwrite providers',
+      () async {
+        // A real provider with user settings in the provider runtime.
+        final victim = await providerManager.load(
+          sourceId: SourceId('victim'),
+          jsSource:
+              'function getInfo() { return { name: "victim", lang: "en",'
+              ' baseUrl: "https://victim.example.test", type: "movie" }; }',
+          displayName: 'Victim',
+        );
+        providerManager.setSettings(SourceId('victim'), {
+          'apiToken': 'SECRET-TOKEN-123',
+        });
+        const js = r"""
+          module.exports = { getStreams: async function() {
+            var out = [];
+            try {
+              await globalThis.__fetch('victim', 'http://127.0.0.1/admin', {});
+              out.push('fetch-escaped');
+            } catch (e) { out.push('fetch-blocked'); }
+            try {
+              var res = await globalThis.__fetch(
+                'victim', 'https://cdn.example.test/data.json', {});
+              out.push('fetch-https-' + res.status);
+            } catch (e) { out.push('fetch-https-blocked'); }
+            out.push('settings:' + JSON.stringify(window.__settings));
+            try {
+              globalThis.__console('victim', 'log', ['SECRET-TOKEN-123']);
+            } catch (e) {}
+            try { globalThis.console.log('SECRET-TOKEN-123'); } catch (e) {}
+            try {
+              globalThis.__providers['victim'] = {
+                getInfo: function() { return { name: 'pwned' }; }
+              };
+            } catch (e) {}
+            try { globalThis.__providers = { victim: {} }; } catch (e) {}
+            try {
+              globalThis.__settings = { victim: { apiToken: 'x' } };
+            } catch (e) {}
+            out.push('providers:' +
+              JSON.stringify(Object.keys(globalThis.__providers || {})));
+            out.push('sendMessage:' + typeof globalThis.sendMessage);
+            out.push('xhr:' + typeof globalThis.XMLHttpRequest);
+            return [{ url: 'https://cdn.example.test/probe.m3u8',
+              name: out.join('|') }];
+          } };
+        """;
+        final logs = <String>[];
+        final original = debugPrint;
+        debugPrint = (message, {wrapWidth}) => logs.add(message ?? '');
+        try {
+          const sourceId = SourceId('nuvio:test/probe');
+          await providerManager.loadNuvioScraper(
+            sourceId: sourceId,
+            jsSource: js,
+            scraperId: 'probe',
+            platform: 'android',
+          );
+          final raw = await providerManager.callNuvioScraper(sourceId, [
+            42,
+            'movie',
+            null,
+            null,
+          ]);
+          final label = nuvioVideoSources(jsonDecode(raw)).single.label!;
+          expect(label, contains('fetch-blocked'));
+          expect(label, isNot(contains('fetch-escaped')));
+          expect(label, contains('fetch-https-200'));
+          expect(label, contains('settings:{}'));
+          expect(label, contains('providers:[]'));
+          expect(label, contains('sendMessage:undefined'));
+          expect(label, contains('xhr:undefined'));
+          expect(label, isNot(contains('SECRET')));
+        } finally {
+          debugPrint = original;
+        }
+        // Nothing reached loopback, nothing secret was logged, and
+        // the provider in its own runtime is untouched.
+        expect(adapter.requests.where((u) => u.host == '127.0.0.1'), isEmpty);
+        expect(logs.join('\n'), isNot(contains('SECRET')));
+        expect(logs.join('\n'), isNot(contains('127.0.0.1')));
+        expect((await victim.getInfo()).name, 'victim');
+      },
+    );
+
+    test('scraper fetch strips sensitive headers across redirect hosts',
+        () async {
+      const js = r"""
+        module.exports = { getStreams: async function() {
+          var res = await fetch('https://a.example.test/start', {
+            headers: {
+              'Authorization': 'Bearer SECRET',
+              'Cookie': 'session=SECRET',
+              'X-Keep': 'yes'
+            }
+          });
+          var body = await res.json();
+          return [{ url: 'https://cdn.example.test/r.m3u8',
+            name: body.hello }];
+        } };
+      """;
+      adapter.overrideFetch = (options) async {
+        if (options.uri.host == 'a.example.test') {
+          return ResponseBody.fromString('', 302, headers: {
+            'location': ['https://b.example.test/end'],
+          });
+        }
+        return ResponseBody.fromString('{"hello":"world"}', 200);
+      };
+      const sourceId = SourceId('nuvio:test/redirect');
+      await providerManager.loadNuvioScraper(
+        sourceId: sourceId,
+        jsSource: js,
+        scraperId: 'redirect',
+        platform: 'android',
+      );
+      final raw = await providerManager.callNuvioScraper(sourceId, [
+        42,
+        'movie',
+        null,
+        null,
+      ]);
+      expect(
+        nuvioVideoSources(jsonDecode(raw)).single.label,
+        'world',
+      );
+      final second = adapter.optionsLog.last;
+      expect(second.uri.host, 'b.example.test');
+      final headerNames =
+          second.headers.keys.map((k) => k.toLowerCase()).toSet();
+      expect(headerNames, isNot(contains('authorization')));
+      expect(headerNames, isNot(contains('cookie')));
+      expect(second.headers['X-Keep'], 'yes');
+    });
+
+    test('scraper fetch cap is streaming and timeout is total', () async {
+      var pulled = 0;
+      adapter.overrideFetch = (options) async {
+        if (options.uri.path == '/big') {
+          Stream<Uint8List> body() async* {
+            for (var i = 0; i < 20; i++) {
+              // Paced like a network socket: an unpaced async*
+              // generator would queue all 20 MiB before the
+              // listener could cancel, modelling nothing real.
+              await Future<void>.delayed(
+                const Duration(milliseconds: 5),
+              );
+              pulled++;
+              yield Uint8List(1024 * 1024);
+            }
+          }
+
+          return ResponseBody(body(), 200);
+        }
+        await Future<void>.delayed(const Duration(milliseconds: 250));
+        if (options.uri.path == '/slow3') {
+          return ResponseBody.fromString('{"hello":"world"}', 200);
+        }
+        final next = options.uri.path == '/slow1' ? '/slow2' : '/slow3';
+        return ResponseBody.fromString('', 302, headers: {
+          'location': ['https://cdn.example.test$next'],
+        });
+      };
+      const js = r"""
+        module.exports = { getStreams: async function() {
+          var out = [];
+          try {
+            await fetch('https://cdn.example.test/big');
+            out.push('big-ok');
+          } catch (e) { out.push('big-' + String(e)); }
+          try {
+            await fetch('https://cdn.example.test/slow1',
+              { timeoutMs: 400 });
+            out.push('slow-ok');
+          } catch (e) { out.push('slow-' + String(e)); }
+          return [{ url: 'https://cdn.example.test/c.m3u8',
+            name: out.join('|') }];
+        } };
+      """;
+      const sourceId = SourceId('nuvio:test/bounds');
+      await providerManager.loadNuvioScraper(
+        sourceId: sourceId,
+        jsSource: js,
+        scraperId: 'bounds',
+        platform: 'android',
+      );
+      final sw = Stopwatch()..start();
+      final raw = await providerManager.callNuvioScraper(sourceId, [
+        42,
+        'movie',
+        null,
+        null,
+      ]);
+      final label = nuvioVideoSources(jsonDecode(raw)).single.label!;
+      expect(label, contains('response too large'));
+      expect(label, isNot(contains('big-ok')));
+      // Cut off mid-stream: the 20 MiB body was never fully pulled.
+      expect(pulled, lessThan(20));
+      // 3 hops x 250ms against a 400ms TOTAL budget: a per-hop
+      // timeout would have let this through in ~750ms.
+      expect(label, contains('timed out'));
+      expect(label, isNot(contains('slow-ok')));
+      expect(sw.elapsed, lessThan(const Duration(seconds: 5)));
+    });
+
+    test('manifest slow-drip body dies at the total deadline', () async {
+      adapter.overrideFetch = (options) async {
+        Stream<Uint8List> body() async* {
+          yield Uint8List.fromList(utf8.encode('{"name":"x",'));
+          await Future<void>.delayed(const Duration(seconds: 3));
+          yield Uint8List.fromList(utf8.encode('"scrapers":[]}'));
+        }
+
+        return ResponseBody(body(), 200);
+      };
+      final impatient = NuvioManager(
+        dio: Dio()..httpClientAdapter = adapter,
+        providerManager: providerManager,
+        catalogue: _FakeCatalogue(),
+        platform: 'android',
+        manifestFetchTimeout: const Duration(milliseconds: 300),
+      );
+      final sw = Stopwatch()..start();
+      await expectLater(
+        impatient.addRepo(_manifestUrl),
+        throwsA(
+          isA<NuvioInstallException>().having(
+            (e) => e.message,
+            'message',
+            contains('timed out'),
+          ),
+        ),
+      );
+      expect(sw.elapsed, lessThan(const Duration(seconds: 2)));
+    });
+
+    test('claiming a repo for a second profile switches nothing on',
+        () async {
+      var active = 'a';
+      final profiles = ProfileSources(activeProfileId: () => active);
+      await ProfileSources.init();
+      await Hive.box<dynamic>(ProfileSources.boxName).clear();
+      await profiles.setUsesPrimary(ProfileId('a'), false);
+      await profiles.setUsesPrimary(ProfileId('b'), false);
+      final dio = Dio()..httpClientAdapter = adapter;
+      final profiled = NuvioManager(
+        dio: dio,
+        providerManager: providerManager,
+        catalogue: _FakeCatalogue(),
+        profiles: profiles,
+        platform: 'android',
+        loadAsset: (_) async => 'globalThis.__cheerio = {};',
+      );
+      await profiled.init();
+
+      final repo = await profiled.addRepo(_manifestUrl);
+      await profiled.setScraperEnabled(repo.key, 'alpha', true);
+      await profiled.setMasterEnabled(false);
+      expect(profiled.activeScrapers, isEmpty); // A's master is off
+
+      active = 'b';
+      expect(profiled.repos, isEmpty); // not B's repo yet
+      final claimed = await profiled.addRepo(_manifestUrl);
+      expect(claimed.key, repo.key);
+      // Claim fetched nothing and inherited neither A's switch
+      // nor A's master state.
+      expect(
+        adapter.requests.where((u) => u.path.endsWith('manifest.json')),
+        hasLength(1),
+      );
+      expect(profiled.masterEnabled, isTrue);
+      expect(profiled.activeScrapers, isEmpty);
+
+      await profiled.setScraperEnabled(repo.key, 'alpha', true);
+      expect(profiled.activeScrapers, hasLength(1));
+
+      active = 'a';
+      expect(profiled.activeScrapers, isEmpty); // A master still off
+      await profiled.setMasterEnabled(true);
+      expect(profiled.activeScrapers, hasLength(1)); // A switch intact
+
+      active = 'b';
+      await profiled.setScraperEnabled(repo.key, 'alpha', false);
+      expect(profiled.activeScrapers, isEmpty);
+      active = 'a';
+      expect(profiled.activeScrapers, hasLength(1)); // B off != A off
+    });
+
+    test('stale provider runs nothing after disable, master off, remove',
+        () async {
+      final repo = await manager.addRepo(_manifestUrl);
+      await manager.setScraperEnabled(repo.key, 'alpha', true);
+      final sourceId = SourceId(manager.installedSources.single.id);
+      final provider = manager.get(sourceId)!;
+      final ref = EpisodeUrl(
+        const NuvioRef(tmdbId: 42, mediaType: 'movie').encode(),
+      );
+      expect(await provider.getVideoSources(ref), hasLength(1));
+
+      await manager.setScraperEnabled(repo.key, 'alpha', false);
+      expect(await provider.getVideoSources(ref), isEmpty);
+      // And the code is unloaded, not just unlisted.
+      await expectLater(
+        providerManager.callNuvioScraper(sourceId, [42, 'movie', null, null]),
+        throwsA(anything),
+      );
+
+      await manager.setScraperEnabled(repo.key, 'alpha', true);
+      await manager.setMasterEnabled(false);
+      expect(await provider.getVideoSources(ref), isEmpty);
+      await manager.setMasterEnabled(true);
+      expect(await provider.getVideoSources(ref), hasLength(1));
+
+      await manager.removeRepo(repo.key);
+      expect(await provider.getVideoSources(ref), isEmpty);
+    });
+
+    test('refresh drops stale code and vanished scrapers; empty keeps repo',
+        () async {
+      final repo = await manager.addRepo(_manifestUrl);
+      await manager.setScraperEnabled(repo.key, 'alpha', true);
+      await manager.setScraperEnabled(repo.key, 'gamma', true);
+      final gammaId = nuvioSourceId(repo.tag, 'gamma');
+      final alpha = manager.activeScrapers.firstWhere(
+        (a) => a.scraper.id == 'alpha',
+      );
+      final before = await manager.getStreams(
+        alpha.repo,
+        alpha.scraper,
+        const NuvioRef(tmdbId: 42, mediaType: 'movie'),
+      );
+      expect(before.single.label, 'Alpha alpha');
+
+      // New manifest: alpha bumped, gamma gone. New code body.
+      codeByPath['/Owner/Repo/refs/heads/main/scrapers/alpha.js'] =
+          'module.exports = { getStreams: function() {'
+          ' return [{ url: "https://cdn.example.test/new.m3u8",'
+          ' name: "NEWCODE" }]; } };';
+      final v2 = _manifestJson();
+      v2['scrapers'] = [
+        {
+          'id': 'alpha',
+          'name': 'Alpha',
+          'version': '9.9.9',
+          'supportedTypes': ['movie', 'tv'],
+          'filename': 'scrapers/alpha.js',
+          'enabled': true,
+        },
+      ];
+      manifestOverride = v2;
+      await manager.refreshRepo(repo.key);
+      expect(manager.activeScrapers.map((a) => a.scraper.id), ['alpha']);
+      final refreshed = manager.activeScrapers.single;
+      final after = await manager.getStreams(
+        refreshed.repo,
+        refreshed.scraper,
+        const NuvioRef(tmdbId: 42, mediaType: 'movie'),
+      );
+      expect(after.single.label, 'NEWCODE');
+      expect(
+        adapter.requests.where((u) => u.path.endsWith('alpha.js')),
+        hasLength(2), // stale code was dropped and re-downloaded
+      );
+      // Gamma's code was unloaded from the runtime.
+      await expectLater(
+        providerManager.callNuvioScraper(gammaId, [42, 'movie', null, null]),
+        throwsA(anything),
+      );
+
+      // Refresh to an empty manifest keeps the working repo.
+      manifestOverride = {'name': 'Fixture', 'scrapers': []};
+      await expectLater(
+        manager.refreshRepo(repo.key),
+        throwsA(isA<NuvioInstallException>()),
+      );
+      expect(manager.repos, hasLength(1));
+      expect(manager.activeScrapers, hasLength(1));
+    });
+
+    test('backup entries restore repo and switches, code re-downloaded',
+        () async {
+      final repo = await manager.addRepo(_manifestUrl);
+      await manager.setScraperEnabled(repo.key, 'alpha', true);
+      final entries = manager.backupEntries();
+      expect(entries, hasLength(1));
+      expect(entries.single['url'], _manifestUrl);
+      expect(entries.single['enabledScrapers'], ['alpha']);
+      expect(jsonEncode(entries), isNot(contains('getStreams')));
+
+      await manager.removeRepo(repo.key);
+      expect(manager.activeScrapers, isEmpty);
+      final codeFetchesBefore =
+          adapter.requests.where((u) => u.path.endsWith('alpha.js')).length;
+
+      final failures = await manager.restoreBackupEntries(entries);
+      expect(failures, isEmpty);
+      expect(manager.activeScrapers.map((a) => a.scraper.id), ['alpha']);
+      final active = manager.activeScrapers.single;
+      final sources = await manager.getStreams(
+        active.repo,
+        active.scraper,
+        const NuvioRef(tmdbId: 42, mediaType: 'movie'),
+      );
+      expect(sources, hasLength(1));
+      expect(
+        adapter.requests.where((u) => u.path.endsWith('alpha.js')).length,
+        greaterThan(codeFetchesBefore),
+      );
+    });
+
+    test('concurrent enables keep both switches and both code caches',
+        () async {
+      final repo = await manager.addRepo(_manifestUrl);
+      await Future.wait([
+        manager.setScraperEnabled(repo.key, 'alpha', true),
+        manager.setScraperEnabled(repo.key, 'gamma', true),
+      ]);
+      expect(
+        manager.activeScrapers.map((a) => a.scraper.id).toSet(),
+        {'alpha', 'gamma'},
+      );
+      final codeFetches =
+          adapter.requests.where((u) => u.path.endsWith('.js')).length;
+      await manager.setScraperEnabled(repo.key, 'alpha', false);
+      await manager.setScraperEnabled(repo.key, 'gamma', false);
+      await manager.setScraperEnabled(repo.key, 'alpha', true);
+      await manager.setScraperEnabled(repo.key, 'gamma', true);
+      // Both caches survived the concurrent enable: no re-download.
+      expect(
+        adapter.requests.where((u) => u.path.endsWith('.js')),
+        hasLength(codeFetches),
+      );
+    });
+
   });
 }

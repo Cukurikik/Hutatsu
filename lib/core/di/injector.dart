@@ -664,6 +664,13 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
   dio.interceptors.add(
     InterceptorsWrapper(
       onRequest: (options, handler) {
+        // Nuvio scraper/manifest traffic is third-party: Hutatsu's
+        // TMDB api_key and AniList/Simkl conventions never attach
+        // to it, even when a scraper fetches a TMDB host itself.
+        if (options.extra['hutatsu.nuvioScraper'] == true) {
+          handler.next(options);
+          return;
+        }
         if (options.uri.host == AniListGraphql.host) {
           options.headers.addAll(AniListGraphql.headers);
         }

@@ -9,8 +9,10 @@ import 'package:hutatsu/core/hive/safe_box.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
 import 'nuvio_repo_url.dart';
+import '../async/serial_queue.dart';
 import '../async/single_flight.dart';
 import '../models/video_source.dart';
+import '../network/bounded_stream.dart';
 import '../network/public_https_url.dart';
 import '../platform/platform_info.dart';
 import '../profiles/profile_sources.dart';
@@ -30,6 +32,7 @@ class NuvioRepo {
     required this.version,
     required this.scrapers,
     required this.userEnabled,
+    this.enabledByProfile = const {},
   });
 
   /// Normalised manifest URL — the de-duplication key shared with
@@ -42,11 +45,18 @@ class NuvioRepo {
   final String version;
   final List<NuvioScraperInfo> scrapers;
 
-  /// The user's per-scraper switches. Adding a repository switches
-  /// nothing on (the Nuvio guide's own semantics, and the safe
-  /// reading for third-party code): a scraper runs only after the
-  /// user enables it here.
+  /// The ACTIVE profile's per-scraper switches. Adding a
+  /// repository switches nothing on (the Nuvio guide's own
+  /// semantics, and the safe reading for third-party code): a
+  /// scraper runs only after the user enables it here. Switches
+  /// are per profile — claiming a repository another profile
+  /// already has must not inherit that profile's switches
+  /// (ronde 49 review M3).
   final Map<String, bool> userEnabled;
+
+  /// Every profile's switches, as stored. [userEnabled] is the
+  /// active profile's slice of this.
+  final Map<String, Map<String, bool>> enabledByProfile;
 
   String get tag => nuvioRepoTag(key);
 
@@ -62,19 +72,13 @@ class NuvioInstallException implements Exception {
 }
 
 /// Owns installed Nuvio plugin repositories and runs their
-/// scrapers on the shared provider QuickJS runtime.
-///
-/// Engine decision, explicit: scrapers share the existing
-/// `JsEngine`/`ProviderManager` host (flutter_js binds each
-/// message channel to one runtime, so a second channelled runtime
-/// would steal the provider host's channels), in their own
-/// `__nuvioScrapers` namespace, serialised by the same scheduler.
-/// The cost is that a hung scraper queues behind — and ahead of —
-/// other JS sources until its timeout; the gain is the existing
-/// fetch/timer/crypto channels with stricter bounds applied to
-/// the `nuvio:` caller (public-https only, size and time caps, no
-/// URL logging). LNReader's separate runtime avoids channels
-/// entirely; that pattern cannot be reused here without polling.
+/// scrapers on a SEPARATE QuickJS runtime from the provider host
+/// (see ProviderManager's Nuvio engine): no shared globals, no
+/// user settings, no channel a scraper could impersonate a
+/// provider on, and every fetch serviced by polling under the
+/// strict public-https bounds. Calls still serialise on the
+/// provider scheduler, so a hung scraper queues ahead of other
+/// JS sources until its timeout — availability, not security.
 ///
 /// Nothing is fetched at boot or when a screen opens: manifests
 /// are fetched on add/refresh, scraper code on first enable/use,
@@ -87,11 +91,13 @@ class NuvioManager extends ChangeNotifier {
     this.profiles,
     String? platform,
     Future<String> Function(String asset)? loadAsset,
+    Duration? manifestFetchTimeout,
   }) : _dio = dio,
        _providerManager = providerManager,
        _catalogue = catalogue,
        _platform = platform ?? PlatformInfo.system().os.name,
-       _loadAsset = loadAsset ?? rootBundle.loadString;
+       _loadAsset = loadAsset ?? rootBundle.loadString,
+       _fetchTimeout = manifestFetchTimeout ?? fetchTimeout;
 
   static const String boxName = 'nuvio_repos';
   static const String _masterKey = '__master_enabled';
@@ -109,6 +115,7 @@ class NuvioManager extends ChangeNotifier {
   final ProfileSources? profiles;
   final String _platform;
   final Future<String> Function(String asset) _loadAsset;
+  final Duration _fetchTimeout;
 
   int _revision = 0;
   int get revision => _revision;
@@ -116,7 +123,10 @@ class NuvioManager extends ChangeNotifier {
   final Set<String> _loadedScrapers = {};
   final Map<String, NuvioProvider> _providerCache = {};
   final SingleFlight<String, void> _loadFlights = SingleFlight();
-  bool _cheerioTried = false;
+  final SingleFlight<String, void> _cheerioFlight = SingleFlight();
+  final SerialQueue _codeQueue = SerialQueue();
+  final SerialQueue _switchQueue = SerialQueue();
+  bool _cheerioLoaded = false;
 
   Future<void> init() async {
     if (!Hive.isBoxOpen(boxName)) {
@@ -126,7 +136,20 @@ class NuvioManager extends ChangeNotifier {
 
   Box<dynamic> get _box => Hive.box<dynamic>(boxName);
 
-  bool get masterEnabled => _box.get(_masterKey) != false;
+  /// The profile whose switches/master this manager reads and
+  /// writes right now. Without profiles that is the default
+  /// profile, which is also who pre-M3 stored switches belong to.
+  String get _profileId => profiles?.effective() ?? 'default';
+
+  /// Master switch, per profile: one profile turning Nuvio off
+  /// must not turn it off (or on) for another. The legacy global
+  /// key is the default profile's, read until it writes its own.
+  bool get masterEnabled {
+    final own = _box.get('$_masterKey:$_profileId');
+    if (own is bool) return own;
+    if (_profileId == 'default') return _box.get(_masterKey) != false;
+    return true;
+  }
 
   void _requireOwnList() {
     if (profiles?.isLocked ?? false) throw const SourcesLockedException();
@@ -173,12 +196,22 @@ class NuvioManager extends ChangeNotifier {
         if (entry is Map) scrapers.add(NuvioScraperInfo.fromJson(entry));
       }
     }
-    final enabled = <String, bool>{};
-    final rawEnabled = raw['userEnabled'];
-    if (rawEnabled is Map) {
-      for (final e in rawEnabled.entries) {
-        enabled['${e.key}'] = e.value == true;
+    Map<String, bool> switchesOf(Object? rawMap) => {
+      if (rawMap is Map)
+        for (final e in rawMap.entries) '${e.key}': e.value == true,
+    };
+    final byProfile = <String, Map<String, bool>>{};
+    final rawByProfile = raw['userEnabledByProfile'];
+    if (rawByProfile is Map) {
+      for (final e in rawByProfile.entries) {
+        byProfile['${e.key}'] = switchesOf(e.value);
       }
+    } else {
+      // Pre-M3 storage: one global switch map. It belongs to the
+      // default profile; every other profile starts with nothing
+      // switched on.
+      final legacy = switchesOf(raw['userEnabled']);
+      if (legacy.isNotEmpty) byProfile['default'] = legacy;
     }
     return NuvioRepo(
       key: key,
@@ -186,7 +219,8 @@ class NuvioManager extends ChangeNotifier {
       name: '${raw['name'] ?? ''}',
       version: '${raw['version'] ?? ''}',
       scrapers: scrapers,
-      userEnabled: enabled,
+      userEnabled: byProfile[_profileId] ?? const {},
+      enabledByProfile: byProfile,
     );
   }
 
@@ -197,7 +231,10 @@ class NuvioManager extends ChangeNotifier {
       'name': repo.name,
       'version': repo.version,
       'scrapers': [for (final s in repo.scrapers) s.toJson()],
-      'userEnabled': repo.userEnabled,
+      // Legacy mirror of the default profile's switches, so a
+      // downgrade keeps them; byProfile is authoritative.
+      'userEnabled': repo.enabledByProfile['default'] ?? const {},
+      'userEnabledByProfile': repo.enabledByProfile,
       'code': code ?? (previous is Map ? previous['code'] : null) ?? {},
     };
   }
@@ -205,6 +242,24 @@ class NuvioManager extends ChangeNotifier {
   /// Whether [url] (any spelling) is already added for the active
   /// profile — the suggestion tile's Added state, by the same key
   /// [addRepo] de-duplicates on.
+  /// [repo] with [byProfile] as its switches, [NuvioRepo.userEnabled]
+  /// re-sliced for the active profile.
+  NuvioRepo _withSwitches(
+    NuvioRepo repo,
+    Map<String, Map<String, bool>> byProfile, {
+    List<NuvioScraperInfo>? scrapers,
+    String? name,
+    String? version,
+  }) => NuvioRepo(
+    key: repo.key,
+    url: repo.url,
+    name: name ?? repo.name,
+    version: version ?? repo.version,
+    scrapers: scrapers ?? repo.scrapers,
+    userEnabled: byProfile[_profileId] ?? const {},
+    enabledByProfile: byProfile,
+  );
+
   bool isAdded(String url) {
     final key = nuvioRepoUrlKey(url);
     return repos.any((repo) => repo.key == key);
@@ -271,7 +326,20 @@ class NuvioManager extends ChangeNotifier {
     final repo = repos.where((r) => r.key == repoKey).firstOrNull;
     if (repo == null) return;
     final manifest = await _fetchManifest(repo.url);
+    if (manifest.scrapers.isEmpty) {
+      // Same rule as add: an empty manifest proves nothing and
+      // must not wipe a working repository.
+      throw const NuvioInstallException(
+        'That manifest lists no usable scrapers.',
+      );
+    }
     final oldById = {for (final s in repo.scrapers) s.id: s};
+    final newIds = {for (final s in manifest.scrapers) s.id};
+    for (final old in repo.scrapers) {
+      // Gone from the manifest: unload its code too, not just
+      // stop offering it.
+      if (!newIds.contains(old.id)) _unload(repo, old.id);
+    }
     final raw = _box.get(repoKey);
     final oldCode = raw is Map && raw['code'] is Map
         ? Map<String, String>.from(
@@ -291,16 +359,19 @@ class NuvioManager extends ChangeNotifier {
         _unload(repo, scraper.id);
       }
     }
-    final updated = NuvioRepo(
-      key: repo.key,
-      url: repo.url,
+    final updated = _withSwitches(
+      repo,
+      {
+        for (final e in repo.enabledByProfile.entries)
+          e.key: {
+            for (final scraper in manifest.scrapers)
+              if (e.value.containsKey(scraper.id))
+                scraper.id: e.value[scraper.id]!,
+          },
+      },
+      scrapers: manifest.scrapers,
       name: manifest.name.isEmpty ? repo.name : manifest.name,
       version: manifest.version,
-      scrapers: manifest.scrapers,
-      userEnabled: {
-        for (final s in manifest.scrapers)
-          if (repo.userEnabled.containsKey(s.id)) s.id: repo.userEnabled[s.id]!,
-      },
     );
     await _box.put(repoKey, _storedMap(updated, code: code));
     _changed();
@@ -313,6 +384,11 @@ class NuvioManager extends ChangeNotifier {
     final p = profiles;
     if (p != null &&
         !await p.removeOwner(ProfileSources.nsNuvioRepo, repoKey)) {
+      // Other profiles still have this repo. This profile's
+      // switches go with its claim, so re-adding later starts
+      // from nothing switched on, like any fresh claim.
+      final byProfile = {...repo.enabledByProfile}..remove(_profileId);
+      await _box.put(repoKey, _storedMap(_withSwitches(repo, byProfile)));
       _changed();
       return;
     }
@@ -325,7 +401,7 @@ class NuvioManager extends ChangeNotifier {
 
   Future<void> setMasterEnabled(bool enabled) async {
     _requireOwnList();
-    await _box.put(_masterKey, enabled);
+    await _box.put('$_masterKey:$_profileId', enabled);
     _changed();
   }
 
@@ -347,17 +423,51 @@ class NuvioManager extends ChangeNotifier {
         'This scraper is disabled by its repository.',
       );
     }
-    if (enabled) await _ensureCode(repo, scraper);
-    final updated = NuvioRepo(
-      key: repo.key,
-      url: repo.url,
-      name: repo.name,
-      version: repo.version,
-      scrapers: repo.scrapers,
-      userEnabled: {...repo.userEnabled, scraperId: enabled},
-    );
-    await _box.put(repoKey, _storedMap(updated));
+    await _setEnabledForProfile(repo, scraper, _profileId, enabled);
     _changed();
+  }
+
+  /// Writes one profile's switch for [scraper], preserving every
+  /// other profile's. Switching on downloads the code now;
+  /// switching off unloads it once no profile has it on.
+  Future<void> _setEnabledForProfile(
+    NuvioRepo repo,
+    NuvioScraperInfo scraper,
+    String profileId,
+    bool enabled,
+  ) => _switchQueue.run(
+    () => _setEnabledForProfileLocked(repo, scraper, profileId, enabled),
+  );
+
+  Future<void> _setEnabledForProfileLocked(
+    NuvioRepo repo,
+    NuvioScraperInfo scraper,
+    String profileId,
+    bool enabled,
+  ) async {
+    if (enabled && !scraper.allowedOn(_platform)) {
+      throw const NuvioInstallException(
+        'This scraper is disabled by its repository.',
+      );
+    }
+    if (enabled) await _ensureCode(repo, scraper);
+    // Re-read: the code download may have rewritten the stored
+    // map, and another profile's switch may have landed meanwhile.
+    final current =
+        _storedRepos().where((r) => r.key == repo.key).firstOrNull ?? repo;
+    final byProfile = {
+      for (final e in current.enabledByProfile.entries)
+        e.key: {...e.value},
+    };
+    byProfile.putIfAbsent(profileId, () => {})[scraper.id] = enabled;
+    await _box.put(
+      repo.key,
+      _storedMap(_withSwitches(current, byProfile)),
+    );
+    if (!enabled &&
+        !byProfile.values.any((switches) => switches[scraper.id] == true)) {
+      _unload(repo, scraper.id);
+    }
   }
 
   /// Scrapers that may run right now: master on, repository
@@ -423,17 +533,46 @@ class NuvioManager extends ChangeNotifier {
     NuvioScraperInfo scraper,
     NuvioRef ref,
   ) async {
-    if (!scraper.supportsType(ref.mediaType)) return const [];
     if (ref.isTv && (ref.season == null || ref.episode == null)) {
       return const [];
     }
-    await _ensureLoaded(repo, scraper);
+    // Re-check against CURRENT state, not the objects the caller
+    // captured: a provider held by the resolver must not run code
+    // after the scraper was switched off, the master went off,
+    // the repo was removed, or a refresh dropped the scraper.
+    var current = _currentlyActive(repo.key, scraper.id);
+    if (current == null || !current.scraper.supportsType(ref.mediaType)) {
+      return const [];
+    }
+    await _ensureLoaded(current.repo, current.scraper);
+    current = _currentlyActive(repo.key, scraper.id);
+    if (current == null) return const [];
     final raw = await _providerManager.callNuvioScraper(
-      nuvioSourceId(repo.tag, scraper.id),
+      nuvioSourceId(current.repo.tag, current.scraper.id),
       [ref.tmdbId, ref.mediaType, ref.season, ref.episode],
       timeout: getStreamsTimeout,
     );
     return nuvioVideoSources(jsonDecode(raw));
+  }
+
+  /// The currently-stored repo/scraper pair, only while it may
+  /// run for the active profile right now.
+  ({NuvioRepo repo, NuvioScraperInfo scraper})? _currentlyActive(
+    String repoKey,
+    String scraperId,
+  ) {
+    if (!masterEnabled) return null;
+    for (final repo in repos) {
+      if (repo.key != repoKey) continue;
+      for (final scraper in repo.scrapers) {
+        if (scraper.id == scraperId &&
+            repo.isUserEnabled(scraper) &&
+            scraper.allowedOn(_platform)) {
+          return (repo: repo, scraper: scraper);
+        }
+      }
+    }
+    return null;
   }
 
   void _unload(NuvioRepo repo, String scraperId) {
@@ -461,25 +600,38 @@ class NuvioManager extends ChangeNotifier {
   }
 
   /// The cheerio bundle already ships for LNReader; loading it
-  /// once into the shared runtime lets `require('cheerio')` work
+  /// once into the Nuvio runtime lets `require('cheerio')` work
   /// for scrapers that need it. Best-effort: a failure leaves
   /// those scrapers to fail in isolation, never the whole source
   /// list. This is the compatibility risk that cannot be proven
   /// from documentation — which globals a given scraper needs is
   /// only known when it runs on a device.
-  Future<void> _ensureCheerio() async {
-    if (_cheerioTried) return;
-    _cheerioTried = true;
-    try {
-      final bundle = await _loadAsset('assets/js/lnreader_cheerio.js');
-      await _providerManager.evalAuxiliary(bundle);
-    } catch (_) {
-      // Deliberately silent: no URL or code is involved, and the
-      // scraper that needed cheerio reports its own error.
-    }
+  Future<void> _ensureCheerio() {
+    if (_cheerioLoaded) return Future.value();
+    return _cheerioFlight.run('cheerio', () async {
+      if (_cheerioLoaded) return;
+      try {
+        final bundle = await _loadAsset('assets/js/lnreader_cheerio.js');
+        await _providerManager.evalAuxiliary(bundle);
+        _cheerioLoaded = true;
+      } catch (_) {
+        // Deliberately silent: no URL or code is involved, and the
+        // scraper that needed cheerio reports its own error. Not
+        // latched: the next scraper retries the load.
+      }
+    });
   }
 
-  Future<String> _ensureCode(NuvioRepo repo, NuvioScraperInfo scraper) async {
+  /// Serialised: two scrapers enabling at once read-modify-write
+  /// the same stored code map, and the second write must not
+  /// erase the first one's cached code.
+  Future<String> _ensureCode(NuvioRepo repo, NuvioScraperInfo scraper) =>
+      _codeQueue.run(() => _ensureCodeLocked(repo, scraper));
+
+  Future<String> _ensureCodeLocked(
+    NuvioRepo repo,
+    NuvioScraperInfo scraper,
+  ) async {
     final raw = _box.get(repo.key);
     final codeMap = raw is Map && raw['code'] is Map
         ? Map<String, String>.from(
@@ -490,7 +642,8 @@ class NuvioManager extends ChangeNotifier {
     if (cached != null && cached.isNotEmpty) return cached;
     final code = await _fetchBoundedText(scraper.codeUrl, maxCodeBytes);
     codeMap[scraper.id] = code;
-    final current = repos.where((r) => r.key == repo.key).firstOrNull ?? repo;
+    final current =
+        _storedRepos().where((r) => r.key == repo.key).firstOrNull ?? repo;
     await _box.put(repo.key, _storedMap(current, code: codeMap));
     return code;
   }
@@ -513,10 +666,15 @@ class NuvioManager extends ChangeNotifier {
   }
 
   /// One bounded GET: public-https boundary on the URL and every
-  /// redirect hop, streamed body capped at [maxBytes], no retry
-  /// (a 429 is reported, never hammered), and the URL is never
-  /// logged — a manifest URL can carry a token.
+  /// redirect hop, streamed body capped at [maxBytes], ONE total
+  /// deadline across hops, body, and redirect abandonment (a
+  /// slow-drip body or an undrained redirect cannot hang add /
+  /// refresh / enable), no retry (a 429 is reported, never
+  /// hammered), and the URL is never logged — a manifest URL can
+  /// carry a token. Marked in `extra` so shared Dio interceptors
+  /// attach no Hutatsu credentials/conventions to it.
   Future<String> _fetchBoundedText(String url, int maxBytes) async {
+    final deadline = DateTime.now().add(_fetchTimeout);
     var uri = Uri.tryParse(url);
     for (var hop = 0; ; hop++) {
       if (uri == null || !isPublicHttpsUrl(uri)) {
@@ -524,27 +682,49 @@ class NuvioManager extends ChangeNotifier {
           'Only public https URLs can be added.',
         );
       }
+      final remaining = deadline.difference(DateTime.now());
+      if (remaining <= Duration.zero) {
+        throw const NuvioInstallException('The request timed out.');
+      }
+      final cancel = CancelToken();
       final Response<ResponseBody> response;
       try {
         response = await _dio
             .get<ResponseBody>(
               uri.toString(),
+              cancelToken: cancel,
               options: Options(
                 responseType: ResponseType.stream,
                 followRedirects: false,
                 validateStatus: (_) => true,
+                receiveTimeout: remaining,
+                sendTimeout: remaining,
+                extra: const {'hutatsu.nuvioScraper': true},
               ),
             )
-            .timeout(fetchTimeout);
+            .timeout(
+              remaining,
+              onTimeout: () {
+                cancel.cancel();
+                throw TimeoutException('nuvio fetch');
+              },
+            );
       } on TimeoutException {
         throw const NuvioInstallException('The request timed out.');
-      } catch (_) {
+      } catch (e) {
+        if (e is DioException && CancelToken.isCancel(e)) {
+          throw const NuvioInstallException('The request timed out.');
+        }
         throw const NuvioInstallException('The request failed.');
       }
       final status = response.statusCode ?? 0;
       if (status >= 300 && status < 400) {
         final location = response.headers.value('location');
-        await response.data?.stream.drain<void>().catchError((_) {});
+        // Abandon, never drain: draining a redirect body has no
+        // time bound and proves nothing. The cancel token is
+        // what actually stops Dio's eager source subscription.
+        cancel.cancel();
+        await cancelStream(response.data?.stream);
         if (location == null || hop >= 3) {
           throw const NuvioInstallException('Too many redirects.');
         }
@@ -552,21 +732,121 @@ class NuvioManager extends ChangeNotifier {
         continue;
       }
       if (status == 429) {
+        cancel.cancel();
+        await cancelStream(response.data?.stream);
         throw const NuvioInstallException(
           'The host is rate-limiting requests. Try again later.',
         );
       }
       if (status != 200) {
+        cancel.cancel();
+        await cancelStream(response.data?.stream);
         throw NuvioInstallException('The host answered HTTP $status.');
       }
-      final bytes = <int>[];
-      await for (final chunk in response.data!.stream) {
-        bytes.addAll(chunk);
-        if (bytes.length > maxBytes) {
-          throw const NuvioInstallException('That file is too large.');
-        }
+      final List<int> bytes;
+      try {
+        bytes = await readStreamBounded(
+          response.data!.stream,
+          maxBytes: maxBytes,
+          deadline: deadline,
+          onAbandon: cancel.cancel,
+        );
+      } on BoundedStreamException catch (e) {
+        throw NuvioInstallException(
+          e.failure == BoundedStreamFailure.tooLarge
+              ? 'That file is too large.'
+              : 'The request timed out.',
+        );
+      } catch (_) {
+        throw const NuvioInstallException('The request failed.');
       }
       return utf8.decode(bytes, allowMalformed: true);
+    }
+  }
+
+  /// Backup entries for every repository on the device:
+  /// `{url, enabledScrapers, enabledByProfile}`. Scraper code is
+  /// never embedded; it re-downloads on restore.
+  List<Map<String, dynamic>> backupEntries() => [
+    for (final repo in allRepos)
+      {
+        'url': repo.url,
+        'enabledScrapers': [
+          for (final scraper in repo.scrapers)
+            if (repo.enabledByProfile.values.any(
+              (switches) => switches[scraper.id] == true,
+            ))
+              scraper.id,
+        ],
+        'enabledByProfile': {
+          for (final e in repo.enabledByProfile.entries)
+            e.key: [
+              for (final scraper in repo.scrapers)
+                if (e.value[scraper.id] == true) scraper.id,
+            ],
+        },
+      },
+  ];
+
+  /// Restores [backupEntries] (or a legacy backup's
+  /// `{url, enabledScrapers}` list): re-add by manifest URL
+  /// through the same path as a manual paste, then re-enable.
+  /// Per-profile switches restore to their own profile; a legacy
+  /// flat list enables for the active profile. Returns failure
+  /// labels, empty on full success.
+  Future<List<String>> restoreBackupEntries(List<dynamic> entries) async {
+    final failures = <String>[];
+    for (final raw in entries) {
+      if (raw is! Map) continue;
+      final url = (raw['url'] ?? '').toString();
+      if (url.isEmpty) continue;
+      try {
+        final repo = await addRepo(url);
+        final byProfile = raw['enabledByProfile'];
+        if (byProfile is Map) {
+          for (final e in byProfile.entries) {
+            final ids = (e.value as List?)?.whereType<String>() ??
+                const <String>[];
+            for (final scraperId in ids) {
+              await _restoreEnable(repo, scraperId, '${e.key}', failures);
+            }
+          }
+        } else {
+          final enabled =
+              (raw['enabledScrapers'] as List?)?.whereType<String>() ??
+              const <String>[];
+          for (final scraperId in enabled) {
+            await _restoreEnable(repo, scraperId, _profileId, failures);
+          }
+        }
+      } catch (_) {
+        failures.add('Nuvio repository: $url');
+      }
+    }
+    return failures;
+  }
+
+  Future<void> _restoreEnable(
+    NuvioRepo repo,
+    String scraperId,
+    String profileId,
+    List<String> failures,
+  ) async {
+    try {
+      // Stored repo, not the visible list: during a backup
+      // restore ownership claims are off and the repo may not be
+      // visible to the active profile yet.
+      final stored =
+          _storedRepos().where((r) => r.key == repo.key).firstOrNull ?? repo;
+      final scraper =
+          stored.scrapers.where((s) => s.id == scraperId).firstOrNull;
+      if (scraper == null) {
+        failures.add('Nuvio scraper: $scraperId');
+        return;
+      }
+      await _setEnabledForProfile(stored, scraper, profileId, true);
+    } catch (_) {
+      failures.add('Nuvio scraper: $scraperId');
     }
   }
 }

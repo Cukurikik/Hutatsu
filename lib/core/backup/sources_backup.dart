@@ -142,14 +142,7 @@ class SourcesBackup {
         const <String>[],
     'nuvioRepos': [
       if (sl.isRegistered<NuvioManager>())
-        for (final repo in sl<NuvioManager>().allRepos)
-          {
-            'url': repo.url,
-            'enabledScrapers': [
-              for (final scraper in repo.scrapers)
-                if (repo.isUserEnabled(scraper)) scraper.id,
-            ],
-          },
+        ...sl<NuvioManager>().backupEntries(),
     ],
     'settings': _readProviderSettings(),
     // Which profiles keep their own list, and who owns what. Ids only.
@@ -491,27 +484,9 @@ class SourcesBackup {
     // embedded in the backup.
     final nuvioRepos = (data['nuvioRepos'] as List?) ?? const [];
     if (nuvioRepos.isNotEmpty && sl.isRegistered<NuvioManager>()) {
-      final nuvio = sl<NuvioManager>();
-      for (final raw in nuvioRepos) {
-        if (raw is! Map) continue;
-        final url = (raw['url'] ?? '').toString();
-        if (url.isEmpty) continue;
-        try {
-          final repo = await nuvio.addRepo(url);
-          final enabled =
-              (raw['enabledScrapers'] as List?)?.whereType<String>() ??
-              const <String>[];
-          for (final scraperId in enabled) {
-            try {
-              await nuvio.setScraperEnabled(repo.key, scraperId, true);
-            } catch (_) {
-              failures.add('Nuvio scraper: $scraperId');
-            }
-          }
-        } catch (_) {
-          failures.add('Nuvio repository: $url');
-        }
-      }
+      failures.addAll(
+        await sl<NuvioManager>().restoreBackupEntries(nuvioRepos),
+      );
     }
 
     // Installed providers (union: only add those not already present) ---------
