@@ -2900,5 +2900,11 @@
 	"suggestedStremioFunctionMeta": "中繼資料",
 	"suggestedStremioConfigurable": "可設定",
 	"suggestedStremioFreemium": "免費增值",
-	"suggestedStremioPrivacyNote": "外掛會看到您的請求和 IP 位址。僅安裝您信任的外掛。"
+	"suggestedStremioPrivacyNote": "外掛會看到您的請求和 IP 位址。僅安裝您信任的外掛。",
+	"suggestedGroupVietnamese": "越南語",
+	"suggestedRepoCheckAvailability": "檢查可用性",
+	"suggestedRepoChecking": "檢查中…",
+	"suggestedRepoAvailable": "可用",
+	"suggestedRepoUnavailable": "不可用",
+	"suggestedRepoAvailabilityUnknown": "可用性未知"
 }

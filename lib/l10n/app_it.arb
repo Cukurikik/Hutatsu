@@ -2900,5 +2900,11 @@
 	"suggestedStremioFunctionMeta": "Metadati",
 	"suggestedStremioConfigurable": "Configurabile",
 	"suggestedStremioFreemium": "Freemium",
-	"suggestedStremioPrivacyNote": "I componenti aggiuntivi vedono le tue richieste e il tuo indirizzo IP. Installa solo componenti di cui ti fidi."
+	"suggestedStremioPrivacyNote": "I componenti aggiuntivi vedono le tue richieste e il tuo indirizzo IP. Installa solo componenti di cui ti fidi.",
+	"suggestedGroupVietnamese": "Vietnamita",
+	"suggestedRepoCheckAvailability": "Verifica disponibilità",
+	"suggestedRepoChecking": "Verifica in corso…",
+	"suggestedRepoAvailable": "Disponibile",
+	"suggestedRepoUnavailable": "Non disponibile",
+	"suggestedRepoAvailabilityUnknown": "Disponibilità sconosciuta"
 }

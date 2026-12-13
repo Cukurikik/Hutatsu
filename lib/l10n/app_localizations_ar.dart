@@ -6401,4 +6401,22 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get suggestedStremioPrivacyNote =>
       'ترى الإضافات طلباتك وعنوان IP الخاص بك. ثبّت فقط الإضافات التي تثق بها.';
+
+  @override
+  String get suggestedGroupVietnamese => 'الفيتنامية';
+
+  @override
+  String get suggestedRepoCheckAvailability => 'التحقق من التوفر';
+
+  @override
+  String get suggestedRepoChecking => 'جارٍ التحقق…';
+
+  @override
+  String get suggestedRepoAvailable => 'متاح';
+
+  @override
+  String get suggestedRepoUnavailable => 'غير متاح';
+
+  @override
+  String get suggestedRepoAvailabilityUnknown => 'التوفر غير معروف';
 }

@@ -3134,5 +3134,11 @@
 	"suggestedStremioFunctionMeta": "Metadata",
 	"suggestedStremioConfigurable": "Bisa dikonfigurasi",
 	"suggestedStremioFreemium": "Freemium",
-	"suggestedStremioPrivacyNote": "Add-on melihat permintaan dan alamat IP Anda. Pasang hanya add-on yang Anda percaya."
+	"suggestedStremioPrivacyNote": "Add-on melihat permintaan dan alamat IP Anda. Pasang hanya add-on yang Anda percaya.",
+	"suggestedGroupVietnamese": "Vietnam",
+	"suggestedRepoCheckAvailability": "Periksa ketersediaan",
+	"suggestedRepoChecking": "Memeriksa…",
+	"suggestedRepoAvailable": "Tersedia",
+	"suggestedRepoUnavailable": "Tidak tersedia",
+	"suggestedRepoAvailabilityUnknown": "Ketersediaan tidak diketahui"
 }

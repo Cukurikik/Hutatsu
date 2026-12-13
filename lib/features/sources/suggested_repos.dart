@@ -10,6 +10,10 @@ import '../../core/stremio/stremio_addon_url.dart';
 /// default — nothing here is fetched, added, or downloaded until the user
 /// taps Add in a format's add-repo dialog, and that tap goes through the
 /// exact same add-repo path as a manually pasted URL for the format).
+/// Ronde-48 exception, explicit and narrow: the section's "Check
+/// availability" button fetches index/manifest files only, only when
+/// the user taps it — opening a dialog still fetches nothing, and a
+/// health check never adds, downloads, or executes anything.
 ///
 /// Every URL comes from the owner's repository documentation. Index shapes
 /// were verified live before inclusion by fetching the index file only —
@@ -82,6 +86,7 @@ enum SuggestedRepoGroup {
   hindi,
   bengali,
   nordic,
+  vietnamese,
   general,
   special,
 }
@@ -144,16 +149,19 @@ class SuggestedRepo {
 
 /// The curated list: the 11 ronde-45 entries (9 unique repositories —
 /// Swakshan and Mallyd11 each publish separate anime/manga indexes),
-/// then 45 CloudStream repositories grouped by language/region
-/// (ronde 46), then 8 curated Stremio addons (ronde 47).
+/// then 47 CloudStream repositories grouped by language/region
+/// (ronde 46, completed ronde 48), then 8 curated Stremio addons
+/// (ronde 47).
 ///
 /// CloudStream verification (13 Dec 2026, index files only, no `.cs3`
 /// downloaded): of the owner's 47 unique documented URLs, 45 served a
 /// repo.json `{pluginLists}` whose plugin list parsed with at least
-/// one plugin. Two are deliberately absent: the eclipsia repo
-/// (HTTP 403 at verification) and the Vietnamese repo (its
-/// plugins.json is malformed JSON, so the loader would show an empty
-/// catalogue). No CloudStream entry claims [SuggestedRepoNsfw.clean]:
+/// one plugin. The two held back then — eclipsia (HTTP 403) and the
+/// Vietnamese repo (plugin list unreadable at first fetch) — were
+/// re-verified in ronde 48: both answered 200 with a parseable
+/// plugin list (Eclipsia 5 plugins, Vietnamese 7), so both are
+/// suggested now, unverified like every CloudStream entry. No
+/// CloudStream entry claims [SuggestedRepoNsfw.clean]:
 /// a snapshot with no NSFW-flagged plugin is not a promise. Entries
 /// are [SuggestedRepoNsfw.mixed] only where the fetched plugin list
 /// carried `tvTypes: [NSFW]` plugins; the catalogue filter hides
@@ -498,6 +506,18 @@ const List<SuggestedRepo> kSuggestedRepos = [
     nsfw: SuggestedRepoNsfw.unverified,
     group: SuggestedRepoGroup.nordic,
   ),
+  // Vietnamese (ronde 48 re-verification): repo.json 200 and its
+  // plugins.json parses with 7 plugins, none NSFW-flagged; the
+  // plugins declare no language, so the group rests on the repo's
+  // own name and the class stays unverified.
+  SuggestedRepo(
+    name: 'Vietnamese Extension',
+    format: SuggestedRepoFormat.cloudstream,
+    kind: SuggestedRepoKind.streaming,
+    url: 'https://gitlab.com/tearrs/cloudstream-vietnamese/-/raw/main/repo.json',
+    nsfw: SuggestedRepoNsfw.unverified,
+    group: SuggestedRepoGroup.vietnamese,
+  ),
   SuggestedRepo(
     name: 'AllForU',
     format: SuggestedRepoFormat.cloudstream,
@@ -535,6 +555,17 @@ const List<SuggestedRepo> kSuggestedRepos = [
     format: SuggestedRepoFormat.cloudstream,
     kind: SuggestedRepoKind.streaming,
     url: 'https://raw.githubusercontent.com/Kraptor123/cs-Karma/refs/heads/master/repo.json',
+    nsfw: SuggestedRepoNsfw.unverified,
+    group: SuggestedRepoGroup.general,
+  ),
+  // Eclipsia (ronde 48 re-verification): repo.json 200 after the
+  // ronde-46 403, plugin list parses with 5 English plugins, none
+  // NSFW-flagged; general group, unverified.
+  SuggestedRepo(
+    name: 'Eclipsia',
+    format: SuggestedRepoFormat.cloudstream,
+    kind: SuggestedRepoKind.streaming,
+    url: 'https://cs.eclipsia.dpdns.org/repo.json',
     nsfw: SuggestedRepoNsfw.unverified,
     group: SuggestedRepoGroup.general,
   ),

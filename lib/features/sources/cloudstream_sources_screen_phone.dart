@@ -1246,9 +1246,11 @@ class _CsScreenAddRepoDialogState extends State<_CsScreenAddRepoDialog> {
             ),
             const SizedBox(height: 16),
             // One-tap suggestions (ronde 46), below the manual field so
-            // paste-a-URL is never buried under 45 tiles. Opening this
+            // paste-a-URL is never buried under 47 tiles. Opening this
             // dialog fetches nothing; a tap pops the repo URL through
-            // the exact same submit path as the manual field.
+            // the exact same submit path as the manual field. The
+            // ronde-48 availability check fetches index files only,
+            // and only when its button is tapped.
             SuggestedRepoSection(
               repos: suggestedReposFor(SuggestedRepoFormat.cloudstream),
               addedUrls: widget.addedUrls,

@@ -6178,6 +6178,24 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get suggestedStremioPrivacyNote => '插件会看到您的请求和 IP 地址。仅安装您信任的插件。';
+
+  @override
+  String get suggestedGroupVietnamese => '越南语';
+
+  @override
+  String get suggestedRepoCheckAvailability => '检查可用性';
+
+  @override
+  String get suggestedRepoChecking => '检查中…';
+
+  @override
+  String get suggestedRepoAvailable => '可用';
+
+  @override
+  String get suggestedRepoUnavailable => '不可用';
+
+  @override
+  String get suggestedRepoAvailabilityUnknown => '可用性未知';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -11049,4 +11067,22 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get suggestedStremioPrivacyNote => '外掛會看到您的請求和 IP 位址。僅安裝您信任的外掛。';
+
+  @override
+  String get suggestedGroupVietnamese => '越南語';
+
+  @override
+  String get suggestedRepoCheckAvailability => '檢查可用性';
+
+  @override
+  String get suggestedRepoChecking => '檢查中…';
+
+  @override
+  String get suggestedRepoAvailable => '可用';
+
+  @override
+  String get suggestedRepoUnavailable => '不可用';
+
+  @override
+  String get suggestedRepoAvailabilityUnknown => '可用性未知';
 }

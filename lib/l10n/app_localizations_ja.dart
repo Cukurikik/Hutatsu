@@ -6221,4 +6221,22 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String get suggestedStremioPrivacyNote =>
       'アドオンはリクエストとIPアドレスを確認できます。信頼できるアドオンのみをインストールしてください。';
+
+  @override
+  String get suggestedGroupVietnamese => 'ベトナム語';
+
+  @override
+  String get suggestedRepoCheckAvailability => '利用可否を確認';
+
+  @override
+  String get suggestedRepoChecking => '確認中…';
+
+  @override
+  String get suggestedRepoAvailable => '利用可能';
+
+  @override
+  String get suggestedRepoUnavailable => '利用不可';
+
+  @override
+  String get suggestedRepoAvailabilityUnknown => '利用可否不明';
 }

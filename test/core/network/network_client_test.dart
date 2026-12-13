@@ -135,6 +135,13 @@ const Map<NetworkClientProfile, _Expected> _expected = {
     responseType: ResponseType.bytes,
     userAgent: _desktopUa,
   ),
+  NetworkClientProfile.suggestedRepoHealth: (
+    connect: 8,
+    receive: 10,
+    send: null,
+    responseType: ResponseType.bytes,
+    userAgent: _desktopUa,
+  ),
 };
 
 void main() {

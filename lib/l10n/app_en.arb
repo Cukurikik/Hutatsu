@@ -3524,5 +3524,11 @@
 	"suggestedStremioFunctionMeta": "Metadata",
 	"suggestedStremioConfigurable": "Configurable",
 	"suggestedStremioFreemium": "Freemium",
-	"suggestedStremioPrivacyNote": "Addons see your requests and IP address. Only install addons you trust."
+	"suggestedStremioPrivacyNote": "Addons see your requests and IP address. Only install addons you trust.",
+	"suggestedGroupVietnamese": "Vietnamese",
+	"suggestedRepoCheckAvailability": "Check availability",
+	"suggestedRepoChecking": "Checking…",
+	"suggestedRepoAvailable": "Available",
+	"suggestedRepoUnavailable": "Unavailable",
+	"suggestedRepoAvailabilityUnknown": "Availability unknown"
 }

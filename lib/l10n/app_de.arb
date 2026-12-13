@@ -2900,5 +2900,11 @@
 	"suggestedStremioFunctionMeta": "Metadaten",
 	"suggestedStremioConfigurable": "Konfigurierbar",
 	"suggestedStremioFreemium": "Freemium",
-	"suggestedStremioPrivacyNote": "Add-ons sehen Ihre Anfragen und Ihre IP-Adresse. Installieren Sie nur Add-ons, denen Sie vertrauen."
+	"suggestedStremioPrivacyNote": "Add-ons sehen Ihre Anfragen und Ihre IP-Adresse. Installieren Sie nur Add-ons, denen Sie vertrauen.",
+	"suggestedGroupVietnamese": "Vietnamesisch",
+	"suggestedRepoCheckAvailability": "Verfügbarkeit prüfen",
+	"suggestedRepoChecking": "Prüfe…",
+	"suggestedRepoAvailable": "Verfügbar",
+	"suggestedRepoUnavailable": "Nicht verfügbar",
+	"suggestedRepoAvailabilityUnknown": "Verfügbarkeit unbekannt"
 }

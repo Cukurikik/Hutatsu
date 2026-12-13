@@ -2900,5 +2900,11 @@
 	"suggestedStremioFunctionMeta": "元数据",
 	"suggestedStremioConfigurable": "可配置",
 	"suggestedStremioFreemium": "免费增值",
-	"suggestedStremioPrivacyNote": "插件会看到您的请求和 IP 地址。仅安装您信任的插件。"
+	"suggestedStremioPrivacyNote": "插件会看到您的请求和 IP 地址。仅安装您信任的插件。",
+	"suggestedGroupVietnamese": "越南语",
+	"suggestedRepoCheckAvailability": "检查可用性",
+	"suggestedRepoChecking": "检查中…",
+	"suggestedRepoAvailable": "可用",
+	"suggestedRepoUnavailable": "不可用",
+	"suggestedRepoAvailabilityUnknown": "可用性未知"
 }

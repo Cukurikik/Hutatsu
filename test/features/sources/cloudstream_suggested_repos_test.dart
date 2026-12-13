@@ -22,15 +22,16 @@ import 'package:hutatsu/features/sources/suggested_repos.dart';
 // Ronde 46: CloudStream one-tap suggestions grouped by language/region.
 // 45 of the owner's 47 unique documented repo URLs verified live
 // (repo.json {pluginLists} + a parseable plugin list, index files
-// only); eclipsia (403) and the Vietnamese repo (malformed
-// plugins.json) are absent on purpose. A tap goes through the exact
+// only); eclipsia (403) and the Vietnamese repo (unreadable
+// plugins.json) were held back then and joined in ronde 48 after
+// re-verification proved both healthy. A tap goes through the exact
 // manual add-repo path; nothing is fetched before it.
 void main() {
   final cs = suggestedReposFor(SuggestedRepoFormat.cloudstream);
 
   group('cloudstream suggestion data', () {
-    test('45 entries, group counts locked, names unique', () {
-      expect(cs, hasLength(45));
+    test('47 entries, group counts locked, names unique', () {
+      expect(cs, hasLength(47));
       int count(SuggestedRepoGroup g) => cs.where((r) => r.group == g).length;
       expect(count(SuggestedRepoGroup.indonesia), 6);
       expect(count(SuggestedRepoGroup.arabic), 3);
@@ -44,13 +45,14 @@ void main() {
       expect(count(SuggestedRepoGroup.hindi), 4);
       expect(count(SuggestedRepoGroup.bengali), 2);
       expect(count(SuggestedRepoGroup.nordic), 1);
-      expect(count(SuggestedRepoGroup.general), 11);
+      expect(count(SuggestedRepoGroup.vietnamese), 1);
+      expect(count(SuggestedRepoGroup.general), 12);
       expect(count(SuggestedRepoGroup.special), 4);
       // Indonesia first, special last; every entry grouped exactly once.
       expect(cs.first.group, SuggestedRepoGroup.indonesia);
       expect(cs.last.group, SuggestedRepoGroup.special);
       expect(cs.every((r) => r.group != null), isTrue);
-      expect(cs.map((r) => r.name).toSet(), hasLength(45),
+      expect(cs.map((r) => r.name).toSet(), hasLength(47),
           reason: 'the two AnimeX repos are distinguished by owner');
     });
 
@@ -69,14 +71,29 @@ void main() {
       );
     });
 
-    test('documented duplicate and excluded repos appear at most once', () {
+    test('documented duplicate and re-verified repos appear once', () {
       final urls = cs.map((r) => r.url).toList();
       expect(
         urls.where((u) => u.contains('redblacker8/storm-ext')),
         hasLength(1),
       );
-      expect(urls.join('\n'), isNot(contains('eclipsia')));
-      expect(urls.join('\n'), isNot(contains('vietnamese')));
+      // Ronde 48 re-verification: both held-back repos proved
+      // healthy (200 + parseable plugin list) and joined exactly
+      // once, unverified like every CloudStream entry.
+      expect(urls.where((u) => u.contains('eclipsia')), hasLength(1));
+      expect(urls.where((u) => u.contains('vietnamese')), hasLength(1));
+      for (final name in ['Eclipsia', 'Vietnamese Extension']) {
+        final repo = cs.firstWhere((r) => r.name == name);
+        expect(repo.nsfw, SuggestedRepoNsfw.unverified, reason: name);
+      }
+      expect(
+        cs.firstWhere((r) => r.name == 'Vietnamese Extension').group,
+        SuggestedRepoGroup.vietnamese,
+      );
+      expect(
+        cs.firstWhere((r) => r.name == 'Eclipsia').group,
+        SuggestedRepoGroup.general,
+      );
       // Non-GitHub hosts from the documentation are kept as documented.
       expect(urls.where((u) => u.contains('git.disroot.org')), hasLength(1));
       expect(urls.where((u) => u.contains('codeberg.org')), hasLength(1));
@@ -186,8 +203,9 @@ void main() {
         ),
       ));
       expect(find.text('Added'), findsOneWidget);
-      // Only the two not-yet-added tiles are focusable rows.
-      expect(find.byType(TvListFocusable), findsNWidgets(2));
+      // The two not-yet-added tiles plus the ronde-48 availability
+      // check button are the focusable rows; Added is not a stop.
+      expect(find.byType(TvListFocusable), findsNWidgets(3));
       await tester.tap(find.text('CloudX'));
       expect(taps, 0);
     });

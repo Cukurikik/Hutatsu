@@ -6336,4 +6336,22 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get suggestedStremioPrivacyNote =>
       'Eklentiler isteklerinizi ve IP adresinizi görür. Yalnızca güvendiğiniz eklentileri yükleyin.';
+
+  @override
+  String get suggestedGroupVietnamese => 'Vietnamca';
+
+  @override
+  String get suggestedRepoCheckAvailability => 'Kullanılabilirliği kontrol et';
+
+  @override
+  String get suggestedRepoChecking => 'Kontrol ediliyor…';
+
+  @override
+  String get suggestedRepoAvailable => 'Kullanılabilir';
+
+  @override
+  String get suggestedRepoUnavailable => 'Kullanılamaz';
+
+  @override
+  String get suggestedRepoAvailabilityUnknown => 'Kullanılabilirlik bilinmiyor';
 }

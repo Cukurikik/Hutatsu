@@ -2900,5 +2900,11 @@
 	"suggestedStremioFunctionMeta": "Métadonnées",
 	"suggestedStremioConfigurable": "Configurable",
 	"suggestedStremioFreemium": "Freemium",
-	"suggestedStremioPrivacyNote": "Les extensions voient vos requêtes et votre adresse IP. N'installez que des extensions de confiance."
+	"suggestedStremioPrivacyNote": "Les extensions voient vos requêtes et votre adresse IP. N'installez que des extensions de confiance.",
+	"suggestedGroupVietnamese": "Vietnamien",
+	"suggestedRepoCheckAvailability": "Vérifier la disponibilité",
+	"suggestedRepoChecking": "Vérification…",
+	"suggestedRepoAvailable": "Disponible",
+	"suggestedRepoUnavailable": "Indisponible",
+	"suggestedRepoAvailabilityUnknown": "Disponibilité inconnue"
 }

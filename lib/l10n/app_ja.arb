@@ -2900,5 +2900,11 @@
 	"suggestedStremioFunctionMeta": "メタデータ",
 	"suggestedStremioConfigurable": "設定可能",
 	"suggestedStremioFreemium": "フリーミアム",
-	"suggestedStremioPrivacyNote": "アドオンはリクエストとIPアドレスを確認できます。信頼できるアドオンのみをインストールしてください。"
+	"suggestedStremioPrivacyNote": "アドオンはリクエストとIPアドレスを確認できます。信頼できるアドオンのみをインストールしてください。",
+	"suggestedGroupVietnamese": "ベトナム語",
+	"suggestedRepoCheckAvailability": "利用可否を確認",
+	"suggestedRepoChecking": "確認中…",
+	"suggestedRepoAvailable": "利用可能",
+	"suggestedRepoUnavailable": "利用不可",
+	"suggestedRepoAvailabilityUnknown": "利用可否不明"
 }

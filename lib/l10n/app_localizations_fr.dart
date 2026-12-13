@@ -6366,4 +6366,22 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get suggestedStremioPrivacyNote =>
       'Les extensions voient vos requêtes et votre adresse IP. N\'installez que des extensions de confiance.';
+
+  @override
+  String get suggestedGroupVietnamese => 'Vietnamien';
+
+  @override
+  String get suggestedRepoCheckAvailability => 'Vérifier la disponibilité';
+
+  @override
+  String get suggestedRepoChecking => 'Vérification…';
+
+  @override
+  String get suggestedRepoAvailable => 'Disponible';
+
+  @override
+  String get suggestedRepoUnavailable => 'Indisponible';
+
+  @override
+  String get suggestedRepoAvailabilityUnknown => 'Disponibilité inconnue';
 }

@@ -75,12 +75,13 @@ class _FakeManifestAdapter implements HttpClientAdapter {
 // through each format's manual add-repo path (locked by the dialog tests).
 void main() {
   group('suggested repo data', () {
-    test('exactly 64 entries with per-format counts locked', () {
-      // 11 ronde-45 entries + 45 CloudStream (ronde 46: 47 documented
-      // unique URLs minus eclipsia 403 and the malformed Vietnamese
-      // plugin list, both recorded in the ronde report) + 8 curated
-      // Stremio addons (ronde 47, manifest-verified only).
-      expect(kSuggestedRepos, hasLength(64));
+    test('exactly 66 entries with per-format counts locked', () {
+      // 11 ronde-45 entries + 47 CloudStream (ronde 46: 45 of the 47
+      // documented unique URLs; eclipsia and the Vietnamese repo
+      // joined in ronde 48 after re-verification proved both index
+      // files healthy) + 8 curated Stremio addons (ronde 47,
+      // manifest-verified only).
+      expect(kSuggestedRepos, hasLength(66));
       int count(SuggestedRepoFormat f) =>
           kSuggestedRepos.where((r) => r.format == f).length;
       expect(count(SuggestedRepoFormat.hutatsu), 1);
@@ -88,7 +89,7 @@ void main() {
       expect(count(SuggestedRepoFormat.aniyomi), 2);
       expect(count(SuggestedRepoFormat.mihon), 3);
       expect(count(SuggestedRepoFormat.lnreader), 1);
-      expect(count(SuggestedRepoFormat.cloudstream), 45);
+      expect(count(SuggestedRepoFormat.cloudstream), 47);
       expect(count(SuggestedRepoFormat.stremio), 8);
     });
 
@@ -135,11 +136,13 @@ void main() {
         'https://raw.githubusercontent.com/Mamun015/mamun015-cloudstream-bdix/master/repo.json',
         'https://raw.githubusercontent.com/redowan99/Redowan-CloudStream/master/repo.json',
         'https://raw.githubusercontent.com/sealinwater/north/builds/repo.json',
+        'https://gitlab.com/tearrs/cloudstream-vietnamese/-/raw/main/repo.json',
         'https://raw.githubusercontent.com/RVRBEAST76/allforu-repo/builds/repo.json',
         'https://raw.githubusercontent.com/rockhero1234/cinephile/refs/heads/builds/repo.json',
         'https://raw.githubusercontent.com/recloudstream/extensions/master/repo.json',
         'https://raw.githubusercontent.com/NivinCNC/CNCVerse-Cloud-Stream-Extension/refs/heads/builds/CNC.json',
         'https://raw.githubusercontent.com/Kraptor123/cs-Karma/refs/heads/master/repo.json',
+        'https://cs.eclipsia.dpdns.org/repo.json',
         'https://raw.githubusercontent.com/FlummoxGamer/FLUMMOX-Repo/builds/repo.json',
         'https://raw.githubusercontent.com/Luna712/Luna712-CloudStream-Extensions/master/repo.json',
         'https://raw.githubusercontent.com/phisher98/cloudstream-extensions-phisher/refs/heads/builds/repo.json',
@@ -244,10 +247,6 @@ void main() {
         'cdn.jsdelivr.net',
         'gcore.jsdelivr.net',
         'exten.pages.dev',
-        // Ronde 46 exclusions: unverified index (403) and malformed
-        // plugin list — recorded, not suggested.
-        'cs.eclipsia.dpdns.org',
-        'cloudstream-vietnamese',
         // Ronde 47 exclusions: Cinemeta duplicates the built-in
         // metadata addon; the rest answered 502, declared
         // configurationRequired, or aggregate torrent/debrid.
@@ -468,6 +467,13 @@ void main() {
         'suggestedStremioConfigurable',
         'suggestedStremioFreemium',
         'suggestedStremioPrivacyNote',
+        // Ronde 48: Vietnamese group + availability check/badges.
+        'suggestedGroupVietnamese',
+        'suggestedRepoCheckAvailability',
+        'suggestedRepoChecking',
+        'suggestedRepoAvailable',
+        'suggestedRepoUnavailable',
+        'suggestedRepoAvailabilityUnknown',
       ];
       for (final lang in [
         'ar', 'de', 'en', 'es', 'fr', 'id',

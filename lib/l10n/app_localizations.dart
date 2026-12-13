@@ -11013,6 +11013,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Addons see your requests and IP address. Only install addons you trust.'**
   String get suggestedStremioPrivacyNote;
+
+  /// No description provided for @suggestedGroupVietnamese.
+  ///
+  /// In en, this message translates to:
+  /// **'Vietnamese'**
+  String get suggestedGroupVietnamese;
+
+  /// No description provided for @suggestedRepoCheckAvailability.
+  ///
+  /// In en, this message translates to:
+  /// **'Check availability'**
+  String get suggestedRepoCheckAvailability;
+
+  /// No description provided for @suggestedRepoChecking.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking…'**
+  String get suggestedRepoChecking;
+
+  /// No description provided for @suggestedRepoAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Available'**
+  String get suggestedRepoAvailable;
+
+  /// No description provided for @suggestedRepoUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Unavailable'**
+  String get suggestedRepoUnavailable;
+
+  /// No description provided for @suggestedRepoAvailabilityUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Availability unknown'**
+  String get suggestedRepoAvailabilityUnknown;
 }
 
 class _AppLocalizationsDelegate

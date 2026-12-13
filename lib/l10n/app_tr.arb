@@ -3051,5 +3051,11 @@
 	"suggestedStremioFunctionMeta": "Meta veriler",
 	"suggestedStremioConfigurable": "Yapılandırılabilir",
 	"suggestedStremioFreemium": "Freemium",
-	"suggestedStremioPrivacyNote": "Eklentiler isteklerinizi ve IP adresinizi görür. Yalnızca güvendiğiniz eklentileri yükleyin."
+	"suggestedStremioPrivacyNote": "Eklentiler isteklerinizi ve IP adresinizi görür. Yalnızca güvendiğiniz eklentileri yükleyin.",
+	"suggestedGroupVietnamese": "Vietnamca",
+	"suggestedRepoCheckAvailability": "Kullanılabilirliği kontrol et",
+	"suggestedRepoChecking": "Kontrol ediliyor…",
+	"suggestedRepoAvailable": "Kullanılabilir",
+	"suggestedRepoUnavailable": "Kullanılamaz",
+	"suggestedRepoAvailabilityUnknown": "Kullanılabilirlik bilinmiyor"
 }

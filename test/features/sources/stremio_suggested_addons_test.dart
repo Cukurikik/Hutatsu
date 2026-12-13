@@ -736,8 +736,9 @@ void main() {
       await pumpTv(tester);
       expect(manager.installCalls, isEmpty);
       expect(find.text('Added'), findsOneWidget);
-      // 8 suggestions, one Added: only 7 focusable tile rows.
-      expect(find.byType(TvListFocusable), findsNWidgets(7));
+      // 8 suggestions, one Added: 7 focusable tile rows plus the
+      // ronde-48 availability check button.
+      expect(find.byType(TvListFocusable), findsNWidgets(8));
     });
 
     testWidgets('Select on a tile installs its exact URL once',

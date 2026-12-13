@@ -6341,4 +6341,22 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String get suggestedStremioPrivacyNote =>
       'Add-on melihat permintaan dan alamat IP Anda. Pasang hanya add-on yang Anda percaya.';
+
+  @override
+  String get suggestedGroupVietnamese => 'Vietnam';
+
+  @override
+  String get suggestedRepoCheckAvailability => 'Periksa ketersediaan';
+
+  @override
+  String get suggestedRepoChecking => 'Memeriksa…';
+
+  @override
+  String get suggestedRepoAvailable => 'Tersedia';
+
+  @override
+  String get suggestedRepoUnavailable => 'Tidak tersedia';
+
+  @override
+  String get suggestedRepoAvailabilityUnknown => 'Ketersediaan tidak diketahui';
 }

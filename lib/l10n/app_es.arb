@@ -2900,5 +2900,11 @@
 	"suggestedStremioFunctionMeta": "Metadatos",
 	"suggestedStremioConfigurable": "Configurable",
 	"suggestedStremioFreemium": "Freemium",
-	"suggestedStremioPrivacyNote": "Los complementos ven tus solicitudes y tu dirección IP. Instala solo complementos de confianza."
+	"suggestedStremioPrivacyNote": "Los complementos ven tus solicitudes y tu dirección IP. Instala solo complementos de confianza.",
+	"suggestedGroupVietnamese": "Vietnamita",
+	"suggestedRepoCheckAvailability": "Comprobar disponibilidad",
+	"suggestedRepoChecking": "Comprobando…",
+	"suggestedRepoAvailable": "Disponible",
+	"suggestedRepoUnavailable": "No disponible",
+	"suggestedRepoAvailabilityUnknown": "Disponibilidad desconocida"
 }

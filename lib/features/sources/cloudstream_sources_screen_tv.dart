@@ -1457,7 +1457,9 @@ class _CsScreenTvAddRepoDialogState extends State<_CsScreenTvAddRepoDialog> {
             // D-pad down from the field walks the grouped tiles
             // (Added tiles are not focus stops), then Cancel/Add.
             // Opening the dialog fetches nothing; Enter on a tile pops
-            // its URL through the same submit path as the field.
+            // its URL through the same submit path as the field. The
+            // ronde-48 availability check fetches index files only,
+            // and only when its button is selected.
             SuggestedRepoSection(
               repos: suggestedReposFor(SuggestedRepoFormat.cloudstream),
               addedUrls: widget.addedUrls,

@@ -6365,4 +6365,22 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get suggestedStremioPrivacyNote =>
       'Add-ons sehen Ihre Anfragen und Ihre IP-Adresse. Installieren Sie nur Add-ons, denen Sie vertrauen.';
+
+  @override
+  String get suggestedGroupVietnamese => 'Vietnamesisch';
+
+  @override
+  String get suggestedRepoCheckAvailability => 'Verfügbarkeit prüfen';
+
+  @override
+  String get suggestedRepoChecking => 'Prüfe…';
+
+  @override
+  String get suggestedRepoAvailable => 'Verfügbar';
+
+  @override
+  String get suggestedRepoUnavailable => 'Nicht verfügbar';
+
+  @override
+  String get suggestedRepoAvailabilityUnknown => 'Verfügbarkeit unbekannt';
 }

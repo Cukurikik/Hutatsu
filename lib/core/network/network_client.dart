@@ -127,6 +127,18 @@ enum NetworkClientProfile {
     responseType: ResponseType.bytes,
     userAgent: _desktopUserAgent,
     validateStatus: _successOrRedirect,
+  ),
+
+  /// Suggested-repository health check (ronde 48): one index/manifest
+  /// fetch whose status is inspected, never thrown, so 403/404/429
+  /// classify instead of erroring. Bytes, because an Aniyomi/Mihon
+  /// index.pb is binary and JSON shape checks decode explicitly.
+  suggestedRepoHealth(
+    connectTimeout: Duration(seconds: 8),
+    receiveTimeout: Duration(seconds: 10),
+    responseType: ResponseType.bytes,
+    userAgent: _desktopUserAgent,
+    validateStatus: _anyStatus,
   );
 
   const NetworkClientProfile({
@@ -144,6 +156,8 @@ enum NetworkClientProfile {
       'Chrome/122.0.0.0 Safari/537.36';
 
   static bool _below500(int? status) => status != null && status < 500;
+
+  static bool _anyStatus(int? status) => status != null;
 
   static bool _successOrRedirect(int? status) =>
       status != null && status >= 200 && status < 400;

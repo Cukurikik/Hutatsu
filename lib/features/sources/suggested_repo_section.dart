@@ -4,14 +4,23 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/tv/tv_list_focusable.dart';
 import '../../l10n/l10n.dart';
+import 'suggested_repo_health.dart';
 import 'suggested_repos.dart';
 
 /// The "Suggested" section inside a format's add-repo dialog: one tile per
 /// curated repository, Add on tap, or a disabled Added label when the
-/// active profile already has it. Tapping only hands the repo URL to the
-/// dialog's existing submit path ([onAdd]) — this widget stores nothing,
-/// fetches nothing, and knows no format's persistence.
-class SuggestedRepoSection extends StatelessWidget {
+/// active profile already has it. Tapping a tile only hands the repo URL
+/// to the dialog's existing submit path ([onAdd]) — this widget stores
+/// nothing and knows no format's persistence.
+///
+/// Availability (ronde 48) is lazy and explicit: opening the section
+/// fetches nothing, exactly as before. Fresh cached results badge
+/// immediately; the "Check availability" button runs the polite
+/// index/manifest-only check for the shown entries and badges each
+/// tile healthy / unavailable / unknown as results land. A broken or
+/// unknown entry stays listed and tappable — the badge warns, it
+/// never removes or blocks the manual-equivalent add path.
+class SuggestedRepoSection extends StatefulWidget {
   const SuggestedRepoSection({
     super.key,
     required this.repos,
@@ -21,6 +30,7 @@ class SuggestedRepoSection extends StatelessWidget {
     this.enabled = true,
     this.isAdded,
     this.header,
+    this.healthChecker,
   });
 
   final List<SuggestedRepo> repos;
@@ -48,17 +58,125 @@ class SuggestedRepoSection extends StatelessWidget {
   /// False while an add is in flight (the native dialog's loading state).
   final bool enabled;
 
+  /// Health checker override for tests; null uses the shared
+  /// process-wide checker so results stay fresh across dialogs.
+  final SuggestedRepoHealthChecker? healthChecker;
+
+  @override
+  State<SuggestedRepoSection> createState() => _SuggestedRepoSectionState();
+}
+
+class _SuggestedRepoSectionState extends State<SuggestedRepoSection> {
+  final Map<String, SuggestedRepoHealth> _health = {};
+  bool _checking = false;
+
+  SuggestedRepoHealthChecker get _checker =>
+      widget.healthChecker ?? SuggestedRepoHealthChecker.shared;
+
+  String _key(SuggestedRepo repo) =>
+      suggestedRepoUrlKey(repo.format, repo.url);
+
+  @override
+  void initState() {
+    super.initState();
+    _loadCached();
+  }
+
+  @override
+  void didUpdateWidget(SuggestedRepoSection oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _loadCached();
+  }
+
+  /// Fresh cached results only — a pure read, zero fetches on open.
+  void _loadCached() {
+    for (final repo in widget.repos) {
+      final cached = _checker.peek(repo);
+      if (cached != null) _health[_key(repo)] = cached;
+    }
+  }
+
+  Future<void> _checkAvailability() async {
+    if (_checking) return;
+    setState(() => _checking = true);
+    try {
+      await _checker.checkAll(
+        widget.repos,
+        onResult: (repo, health) {
+          if (!mounted) return;
+          setState(() => _health[_key(repo)] = health);
+        },
+      );
+    } finally {
+      if (mounted) setState(() => _checking = false);
+    }
+  }
+
+  Widget _checkButton(BuildContext context) {
+    final label = _checking
+        ? context.l10n.suggestedRepoChecking
+        : context.l10n.suggestedRepoCheckAvailability;
+    if (widget.isTv) {
+      // A real D-pad stop: availability must be reachable on TV too.
+      return TvListFocusable(
+        onTap: _checkAvailability,
+        semanticLabel: label,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+          child: Text(
+            label,
+            style: AppText.body.copyWith(
+              color: _checking
+                  ? AppColors.textTertiary
+                  : AppColors.accent,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ),
+      );
+    }
+    return TextButton(
+      onPressed: _checking ? null : _checkAvailability,
+      child: Text(label),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final repos = widget.repos;
     if (repos.isEmpty) return const SizedBox.shrink();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(
-          (header ?? context.l10n.suggestedRepositories).toUpperCase(),
-          style: AppText.overline,
-        ),
+        // Header + check button share a row only when both fit: on a
+        // narrow phone at large text sizes the long button label
+        // overflowed the row, so it drops under the header instead.
+        // Screen width, not LayoutBuilder: sections live inside
+        // AlertDialogs, whose intrinsic sizing LayoutBuilder breaks.
+        if (MediaQuery.sizeOf(context).width < 420) ...[
+          Text(
+            (widget.header ?? context.l10n.suggestedRepositories)
+                .toUpperCase(),
+            style: AppText.overline,
+          ),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: _checkButton(context),
+          ),
+        ] else
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  (widget.header ?? context.l10n.suggestedRepositories)
+                      .toUpperCase(),
+                  style: AppText.overline,
+                ),
+              ),
+              _checkButton(context),
+            ],
+          ),
         const SizedBox(height: 8),
         for (var i = 0; i < repos.length; i++) ...[
           if (repos[i].group != null &&
@@ -76,11 +194,12 @@ class SuggestedRepoSection extends StatelessWidget {
           ],
           _SuggestedRepoTile(
             repo: repos[i],
-            added: isAdded?.call(repos[i]) ??
-                isSuggestedRepoAdded(repos[i], addedUrls),
-            isTv: isTv,
-            enabled: enabled,
-            onAdd: () => onAdd(repos[i]),
+            added: widget.isAdded?.call(repos[i]) ??
+                isSuggestedRepoAdded(repos[i], widget.addedUrls),
+            isTv: widget.isTv,
+            enabled: widget.enabled,
+            health: _health[_key(repos[i])],
+            onAdd: () => widget.onAdd(repos[i]),
           ),
           const SizedBox(height: 8),
         ],
@@ -109,6 +228,7 @@ String suggestedRepoGroupLabel(
     SuggestedRepoGroup.hindi => l10n.suggestedGroupHindi,
     SuggestedRepoGroup.bengali => l10n.suggestedGroupBengali,
     SuggestedRepoGroup.nordic => l10n.suggestedGroupNordic,
+    SuggestedRepoGroup.vietnamese => l10n.suggestedGroupVietnamese,
     SuggestedRepoGroup.general => l10n.suggestedGroupGeneral,
     SuggestedRepoGroup.special => l10n.suggestedGroupSpecial,
   };
@@ -120,6 +240,7 @@ class _SuggestedRepoTile extends StatelessWidget {
     required this.added,
     required this.isTv,
     required this.enabled,
+    required this.health,
     required this.onAdd,
   });
 
@@ -127,6 +248,10 @@ class _SuggestedRepoTile extends StatelessWidget {
   final bool added;
   final bool isTv;
   final bool enabled;
+
+  /// Proven availability, or null before any check reached this
+  /// entry (no badge — unchecked is not displayed as broken).
+  final SuggestedRepoHealth? health;
   final VoidCallback onAdd;
 
   String _subtitle(BuildContext context) {
@@ -171,21 +296,45 @@ class _SuggestedRepoTile extends StatelessWidget {
     return '$format · $kind';
   }
 
-  Widget _badge(String label) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-    decoration: BoxDecoration(
-      color: AppColors.accent.withValues(alpha: 0.16),
-      borderRadius: BorderRadius.circular(6),
-    ),
-    child: Text(
-      label,
-      style: AppText.overline.copyWith(
-        color: AppColors.accent,
-        fontSize: 9,
-        letterSpacing: 0.4,
+  Widget _badge(String label, {Color? color}) {
+    final effective = color ?? AppColors.accent;
+    return Container(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+        decoration: BoxDecoration(
+          color: effective.withValues(alpha: 0.16),
+          borderRadius: BorderRadius.circular(6),
+        ),
+        child: Text(
+          label,
+          style: AppText.overline.copyWith(
+            color: effective,
+            fontSize: 9,
+            letterSpacing: 0.4,
+          ),
+        ),
+      );
+  }
+
+  /// The three-state availability badge. Unknown gets its own
+  /// neutral wording — it is never rendered as unavailable.
+  Widget? _healthBadge(BuildContext context) {
+    final l10n = context.l10n;
+    return switch (health) {
+      SuggestedRepoHealth.healthy => _badge(
+        l10n.suggestedRepoAvailable,
+        color: AppColors.success,
       ),
-    ),
-  );
+      SuggestedRepoHealth.broken => _badge(
+        l10n.suggestedRepoUnavailable,
+        color: AppColors.warning,
+      ),
+      SuggestedRepoHealth.unknown => _badge(
+        l10n.suggestedRepoAvailabilityUnknown,
+        color: AppColors.textTertiary,
+      ),
+      null => null,
+    };
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -221,11 +370,13 @@ class _SuggestedRepoTile extends StatelessWidget {
                 // only; there is deliberately no p2p or adult badge —
                 // no suggested addon declares either true, and
                 // undeclared is not claimed as false.
-                if (repo.nsfw == SuggestedRepoNsfw.mixed ||
-                    repo.configurable == true ||
-                    repo.freemium) ...[
-                  const SizedBox(height: 6),
-                  Wrap(
+                // The badge row's height is always reserved, so a
+                // health badge landing after a check never grows
+                // the tile or shifts D-pad focus/layout on TV.
+                const SizedBox(height: 6),
+                ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 18),
+                  child: Wrap(
                     spacing: 6,
                     runSpacing: 4,
                     children: [
@@ -235,9 +386,10 @@ class _SuggestedRepoTile extends StatelessWidget {
                         _badge(context.l10n.suggestedStremioConfigurable),
                       if (repo.freemium)
                         _badge(context.l10n.suggestedStremioFreemium),
+                      ?_healthBadge(context),
                     ],
                   ),
-                ],
+                ),
               ],
             ),
           ),
@@ -260,9 +412,22 @@ class _SuggestedRepoTile extends StatelessWidget {
     );
     if (isTv) {
       if (!tappable) return row;
+      final healthLabel = switch (health) {
+        SuggestedRepoHealth.healthy =>
+          context.l10n.suggestedRepoAvailable,
+        SuggestedRepoHealth.broken =>
+          context.l10n.suggestedRepoUnavailable,
+        SuggestedRepoHealth.unknown =>
+          context.l10n.suggestedRepoAvailabilityUnknown,
+        null => null,
+      };
       return TvListFocusable(
         onTap: onAdd,
-        semanticLabel: repo.name,
+        // Status is read aloud with the name: a TV/screen-reader
+        // user must learn a repo is unavailable before tapping Add.
+        semanticLabel: healthLabel == null
+            ? repo.name
+            : '${repo.name}, $healthLabel',
         child: row,
       );
     }

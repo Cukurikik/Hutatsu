@@ -3052,5 +3052,11 @@
 	"suggestedStremioFunctionMeta": "بيانات وصفية",
 	"suggestedStremioConfigurable": "قابل للتهيئة",
 	"suggestedStremioFreemium": "مجاني جزئيًا",
-	"suggestedStremioPrivacyNote": "ترى الإضافات طلباتك وعنوان IP الخاص بك. ثبّت فقط الإضافات التي تثق بها."
+	"suggestedStremioPrivacyNote": "ترى الإضافات طلباتك وعنوان IP الخاص بك. ثبّت فقط الإضافات التي تثق بها.",
+	"suggestedGroupVietnamese": "الفيتنامية",
+	"suggestedRepoCheckAvailability": "التحقق من التوفر",
+	"suggestedRepoChecking": "جارٍ التحقق…",
+	"suggestedRepoAvailable": "متاح",
+	"suggestedRepoUnavailable": "غير متاح",
+	"suggestedRepoAvailabilityUnknown": "التوفر غير معروف"
 }

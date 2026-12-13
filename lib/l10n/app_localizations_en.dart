@@ -6315,4 +6315,22 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get suggestedStremioPrivacyNote =>
       'Addons see your requests and IP address. Only install addons you trust.';
+
+  @override
+  String get suggestedGroupVietnamese => 'Vietnamese';
+
+  @override
+  String get suggestedRepoCheckAvailability => 'Check availability';
+
+  @override
+  String get suggestedRepoChecking => 'Checking…';
+
+  @override
+  String get suggestedRepoAvailable => 'Available';
+
+  @override
+  String get suggestedRepoUnavailable => 'Unavailable';
+
+  @override
+  String get suggestedRepoAvailabilityUnknown => 'Availability unknown';
 }

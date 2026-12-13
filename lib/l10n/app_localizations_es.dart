@@ -6357,4 +6357,22 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get suggestedStremioPrivacyNote =>
       'Los complementos ven tus solicitudes y tu dirección IP. Instala solo complementos de confianza.';
+
+  @override
+  String get suggestedGroupVietnamese => 'Vietnamita';
+
+  @override
+  String get suggestedRepoCheckAvailability => 'Comprobar disponibilidad';
+
+  @override
+  String get suggestedRepoChecking => 'Comprobando…';
+
+  @override
+  String get suggestedRepoAvailable => 'Disponible';
+
+  @override
+  String get suggestedRepoUnavailable => 'No disponible';
+
+  @override
+  String get suggestedRepoAvailabilityUnknown => 'Disponibilidad desconocida';
 }
