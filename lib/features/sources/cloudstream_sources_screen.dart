@@ -32,6 +32,8 @@ import '../../l10n/l10n.dart';
 import 'package:hutatsu/core/routing/app_navigator.dart';
 import 'package:hutatsu/core/routing/app_routes.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
+import '../../core/dexgate/dex_trust.dart';
+import 'dex_trust_dialog.dart';
 
 part 'cloudstream_sources_screen_phone.dart';
 part 'cloudstream_sources_screen_tv.dart';

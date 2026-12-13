@@ -11373,6 +11373,158 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Unsupported language'**
   String get seanimeUnsupportedLanguage;
+
+  /// No description provided for @dexTrustTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Verify extension'**
+  String get dexTrustTitle;
+
+  /// No description provided for @dexTrustFirstInstall.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} has never been verified on this device. Its repository does not declare a signer or hash to check against, so installing records its fingerprint now and future changes will be questioned.'**
+  String dexTrustFirstInstall(String name);
+
+  /// No description provided for @dexTrustSignerChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is now signed by a different signer than the one you accepted before (version {oldVersion} to {newVersion}). Only continue if you expected the publisher to change.'**
+  String dexTrustSignerChanged(
+    String name,
+    String oldVersion,
+    String newVersion,
+  );
+
+  /// No description provided for @dexTrustSignerMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'The signer of {name} could not be read, so continuity with the version you accepted cannot be proven.'**
+  String dexTrustSignerMissing(String name);
+
+  /// No description provided for @dexTrustUnsignedUpdate.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} has no signer to check, and its file changed in this update (version {oldVersion} to {newVersion}). Accepting records the new fingerprint.'**
+  String dexTrustUnsignedUpdate(
+    String name,
+    String oldVersion,
+    String newVersion,
+  );
+
+  /// No description provided for @dexTrustLegacy.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} was installed before verification existed and has never been verified on this device. It is not loaded until you accept it here.'**
+  String dexTrustLegacy(String name);
+
+  /// No description provided for @dexTrustHashMismatch.
+  ///
+  /// In en, this message translates to:
+  /// **'The file for {name} on this device no longer matches the fingerprint you accepted. It is not loaded until you accept the changed file here.'**
+  String dexTrustHashMismatch(String name);
+
+  /// No description provided for @dexTrustFullAccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Extensions run with full access inside the app. Verification only proves continuity, not that an extension is good.'**
+  String get dexTrustFullAccess;
+
+  /// No description provided for @dexTrustPermissions.
+  ///
+  /// In en, this message translates to:
+  /// **'Declared permissions:'**
+  String get dexTrustPermissions;
+
+  /// No description provided for @dexTrustNoPermissions.
+  ///
+  /// In en, this message translates to:
+  /// **'No declared permissions could be read for this extension.'**
+  String get dexTrustNoPermissions;
+
+  /// No description provided for @dexTrustFileHash.
+  ///
+  /// In en, this message translates to:
+  /// **'File fingerprint: {hash}'**
+  String dexTrustFileHash(String hash);
+
+  /// No description provided for @dexTrustSigner.
+  ///
+  /// In en, this message translates to:
+  /// **'Signer fingerprint: {hash}'**
+  String dexTrustSigner(String hash);
+
+  /// No description provided for @dexTrustRepo.
+  ///
+  /// In en, this message translates to:
+  /// **'Repository: {repo}'**
+  String dexTrustRepo(String repo);
+
+  /// No description provided for @dexTrustAccept.
+  ///
+  /// In en, this message translates to:
+  /// **'Trust and install'**
+  String get dexTrustAccept;
+
+  /// No description provided for @dexTrustRefusedHash.
+  ///
+  /// In en, this message translates to:
+  /// **'Blocked: the downloaded file does not match the fingerprint declared by its repository.'**
+  String get dexTrustRefusedHash;
+
+  /// No description provided for @dexTrustRefusedSigner.
+  ///
+  /// In en, this message translates to:
+  /// **'Blocked: this extension is not signed by the signer its repository declares.'**
+  String get dexTrustRefusedSigner;
+
+  /// No description provided for @dexTrustRefusedDowngrade.
+  ///
+  /// In en, this message translates to:
+  /// **'Blocked: downgrading an extension to an older version is not allowed.'**
+  String get dexTrustRefusedDowngrade;
+
+  /// No description provided for @dexTrustRefusedUnreadable.
+  ///
+  /// In en, this message translates to:
+  /// **'Blocked: the extension file could not be read or verified.'**
+  String get dexTrustRefusedUnreadable;
+
+  /// No description provided for @dexTrustRefusedGeneric.
+  ///
+  /// In en, this message translates to:
+  /// **'Blocked by the extension trust gate. The previous version was kept.'**
+  String get dexTrustRefusedGeneric;
+
+  /// No description provided for @dexQuarantineTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Extensions needing verification'**
+  String get dexQuarantineTitle;
+
+  /// No description provided for @dexQuarantineBody.
+  ///
+  /// In en, this message translates to:
+  /// **'These extensions are on this device but are not loaded until you verify each one.'**
+  String get dexQuarantineBody;
+
+  /// No description provided for @dexQuarantineVerify.
+  ///
+  /// In en, this message translates to:
+  /// **'Verify'**
+  String get dexQuarantineVerify;
+
+  /// No description provided for @dexVerifying.
+  ///
+  /// In en, this message translates to:
+  /// **'Verifying extensions…'**
+  String get dexVerifying;
+
+  /// No description provided for @dexTrustUpdateDeferred.
+  ///
+  /// In en, this message translates to:
+  /// **'Some extension updates need your verification in Sources before they can install.'**
+  String get dexTrustUpdateDeferred;
 }
 
 class _AppLocalizationsDelegate

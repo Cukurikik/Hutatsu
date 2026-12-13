@@ -183,6 +183,11 @@ class _CsTvViewState extends State<_CsTvView> {
                   ),
                 ),
               ),
+            DexQuarantineSection(
+              ecosystem: DexEcosystem.cloudstream,
+              onAccept: (entry) =>
+                  sl<CloudStreamManager>().acceptQuarantined(entry),
+            ),
             Expanded(
               child: _tab == 0
                   ? _CsScreenTvInstalledList(query: _query)
@@ -818,7 +823,7 @@ class _CsScreenTvReposListState extends State<_CsScreenTvReposList> {
       ..clearSnackBars()
       ..showSnackBar(SnackBar(content: Text(context.l10n.updating)));
     try {
-      final count = await sl<CloudStreamManager>().updateRepo(group.url);
+      final count = await sl<CloudStreamManager>().updateRepo(group.url, confirm: (c) => showDexTrustConfirm(context, c),);
       if (!mounted) return;
       messenger
         ..hideCurrentSnackBar()
@@ -1188,6 +1193,7 @@ class _CsScreenTvPluginRowState extends State<_CsScreenTvPluginRow> {
       await sl<CloudStreamManager>().installPlugin(
         widget.plugin,
         repoUrl: widget.repoUrl,
+        confirm: (c) => showDexTrustConfirm(context, c),
       );
       // Re-read after the await: the locale may have changed meanwhile.
       if (mounted) {
@@ -1223,7 +1229,7 @@ class _CsScreenTvPluginRowState extends State<_CsScreenTvPluginRow> {
     final messenger = ScaffoldMessenger.of(context);
     setState(() => _busy = true);
     try {
-      await sl<CloudStreamManager>().updatePlugin(upd, repoUrl: widget.repoUrl);
+      await sl<CloudStreamManager>().updatePlugin(upd, repoUrl: widget.repoUrl, confirm: (c) => showDexTrustConfirm(context, c),);
       // Re-read after the await: the locale may have changed meanwhile.
       if (mounted) {
         l10n = context.l10n;

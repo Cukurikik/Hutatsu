@@ -2,6 +2,7 @@ import 'package:hive/hive.dart';
 
 import '../aniyomi/aniyomi_extension_service.dart';
 import '../aniyomi/aniyomi_update.dart';
+import '../dexgate/dex_trust.dart';
 import '../di/injector.dart';
 import '../platform/platform_info.dart';
 import '../provider/cloudstream_provider.dart';
@@ -9,6 +10,8 @@ import '../provider/provider_manager.dart';
 import '../provider/provider_registry.dart';
 import '../provider/provider_repo_registry.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
+import '../../l10n/l10n.dart';
+import '../ui/global_messenger.dart';
 
 /// Background auto-updater for installed extensions across all three ecosystems
 /// (Zangetsu JS, CloudStream `.cs3`, Aniyomi). Reuses each ecosystem's existing
@@ -24,13 +27,23 @@ class ExtensionAutoUpdater {
   // as kAniyomiReposBoxName). Hardcoded here to avoid a core→features import.
   static const String _aniyomiReposBox = 'aniyomi_repos';
 
+  /// Updates deferred by the DEX trust gate in the last run: they need
+  /// explicit user verification in Sources and were NOT installed.
+  static int deferredTrustCount = 0;
+
   static Future<int> run({PlatformInfo? platform}) async {
+    deferredTrustCount = 0;
     var updated = 0;
     updated += await _updateHutatsu();
     // CloudStream + Aniyomi are Android-only; their managers aren't registered
     // elsewhere, so guard on registration rather than platform.
     updated += await _updateCloudStream(platform: platform);
     updated += await _updateAniyomi(platform: platform);
+    if (deferredTrustCount > 0) {
+      // One honest deferred notice, never a dialog from the background.
+      final ctx = rootNavigatorKey.currentContext;
+      if (ctx != null && ctx.mounted) showGlobalSnack(ctx.l10n.dexTrustUpdateDeferred);
+    }
     return updated;
   }
 
@@ -106,6 +119,8 @@ class ExtensionAutoUpdater {
           /* skip this repo */
         }
       }
+      // Hash-changed .cs3 updates are deferred by the gate, not installed.
+      deferredTrustCount += mgr.pendingTrustConfirmations.length;
       return count;
     } catch (_) {
       return 0;
@@ -139,6 +154,10 @@ class ExtensionAutoUpdater {
               mgr.clearUpdatesForPkg(update.pkg);
               count++;
             }
+          } on DexTrustRefused {
+            // Signer changed / unverifiable: keep the working version and
+            // defer to explicit user verification in Sources.
+            deferredTrustCount++;
           } catch (_) {
             /* keep the working version */
           }

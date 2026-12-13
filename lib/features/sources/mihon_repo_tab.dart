@@ -22,6 +22,7 @@ import 'suggested_repos.dart';
 import '../../l10n/l10n.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
+import 'dex_trust_dialog.dart';
 
 /// Hive box name for persisted Mihon repo URLs.
 ///
@@ -393,6 +394,7 @@ class _MihonRepoSectionState extends State<_MihonRepoSection> {
     final providers = await MihonExtensionService().installFromRepo(
       entry,
       manager: mgr,
+      confirm: (c) => showDexTrustConfirm(context, c),
     );
     return providers.isNotEmpty;
   }
@@ -801,6 +803,7 @@ class _MihonExtensionRowState extends State<_MihonExtensionRow> {
         final providers = await MihonExtensionService().installFromRepo(
           _entry,
           manager: mgr,
+          confirm: (c) => showDexTrustConfirm(context, c),
         );
         // Re-read after the await: the locale may have changed meanwhile.
         if (mounted) {

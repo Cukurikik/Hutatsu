@@ -299,9 +299,15 @@ class SourcesBackup {
             failures.add('Aniyomi extension: $pkg');
             continue;
           }
-          // installFromRepo never throws — [] means the install failed.
-          final providers = await _ani.installFromRepo(entry);
-          if (providers.isEmpty) {
+          // Ronde 52: installFromRepo can throw DexTrustRefused; a
+          // restored extension without index proof is NOT silently
+          // trusted — it is recorded as a failure to verify manually.
+          try {
+            final providers = await _ani.installFromRepo(entry);
+            if (providers.isEmpty) {
+              failures.add('Aniyomi extension: ${entry.name}');
+            }
+          } catch (_) {
             failures.add('Aniyomi extension: ${entry.name}');
           }
         }
@@ -360,9 +366,14 @@ class SourcesBackup {
             failures.add('Mihon extension: $pkg');
             continue;
           }
-          // installFromRepo never throws — [] means the install failed.
-          final providers = await _mihon.installFromRepo(entry);
-          if (providers.isEmpty) failures.add('Mihon extension: ${entry.name}');
+          try {
+            final providers = await _mihon.installFromRepo(entry);
+            if (providers.isEmpty) {
+              failures.add('Mihon extension: ${entry.name}');
+            }
+          } catch (_) {
+            failures.add('Mihon extension: ${entry.name}');
+          }
         }
       }
     }

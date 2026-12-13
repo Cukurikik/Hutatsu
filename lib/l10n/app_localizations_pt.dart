@@ -6569,4 +6569,111 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get seanimeUnsupportedLanguage => 'Linguagem não suportada';
+
+  @override
+  String get dexTrustTitle => 'Verificar extensão';
+
+  @override
+  String dexTrustFirstInstall(String name) {
+    return '$name nunca foi verificada neste dispositivo. O repositório não declara um assinante ou hash para conferir, então a instalação registrará sua impressão digital e mudanças futuras serão questionadas.';
+  }
+
+  @override
+  String dexTrustSignerChanged(
+    String name,
+    String oldVersion,
+    String newVersion,
+  ) {
+    return '$name agora é assinada por um assinante diferente do que você aceitou antes (versão $oldVersion para $newVersion). Continue apenas se esperava a troca de editor.';
+  }
+
+  @override
+  String dexTrustSignerMissing(String name) {
+    return 'O assinante de $name não pôde ser lido, então a continuidade com a versão aceita não pode ser provada.';
+  }
+
+  @override
+  String dexTrustUnsignedUpdate(
+    String name,
+    String oldVersion,
+    String newVersion,
+  ) {
+    return '$name não tem assinante para conferir e seu arquivo mudou nesta atualização (versão $oldVersion para $newVersion). Aceitar registrará a nova impressão digital.';
+  }
+
+  @override
+  String dexTrustLegacy(String name) {
+    return '$name foi instalada antes de a verificação existir e nunca foi verificada neste dispositivo. Não será carregada até você aceitá-la aqui.';
+  }
+
+  @override
+  String dexTrustHashMismatch(String name) {
+    return 'O arquivo de $name neste dispositivo não corresponde mais à impressão digital aceita. Não será carregado até você aceitar o arquivo alterado aqui.';
+  }
+
+  @override
+  String get dexTrustFullAccess =>
+      'As extensões executam com acesso total dentro do app. A verificação prova apenas continuidade, não que uma extensão seja boa.';
+
+  @override
+  String get dexTrustPermissions => 'Permissões declaradas:';
+
+  @override
+  String get dexTrustNoPermissions =>
+      'Nenhuma permissão declarada pôde ser lida para esta extensão.';
+
+  @override
+  String dexTrustFileHash(String hash) {
+    return 'Impressão digital do arquivo: $hash';
+  }
+
+  @override
+  String dexTrustSigner(String hash) {
+    return 'Impressão digital do assinante: $hash';
+  }
+
+  @override
+  String dexTrustRepo(String repo) {
+    return 'Repositório: $repo';
+  }
+
+  @override
+  String get dexTrustAccept => 'Confiar e instalar';
+
+  @override
+  String get dexTrustRefusedHash =>
+      'Bloqueado: o arquivo baixado não corresponde à impressão digital declarada pelo repositório.';
+
+  @override
+  String get dexTrustRefusedSigner =>
+      'Bloqueado: esta extensão não é assinada pelo assinante declarado pelo repositório.';
+
+  @override
+  String get dexTrustRefusedDowngrade =>
+      'Bloqueado: não é permitido rebaixar uma extensão para uma versão anterior.';
+
+  @override
+  String get dexTrustRefusedUnreadable =>
+      'Bloqueado: o arquivo da extensão não pôde ser lido ou verificado.';
+
+  @override
+  String get dexTrustRefusedGeneric =>
+      'Bloqueado pelo portão de confiança de extensões. A versão anterior foi mantida.';
+
+  @override
+  String get dexQuarantineTitle => 'Extensões que precisam de verificação';
+
+  @override
+  String get dexQuarantineBody =>
+      'Estas extensões estão neste dispositivo, mas não são carregadas até você verificar cada uma.';
+
+  @override
+  String get dexQuarantineVerify => 'Verificar';
+
+  @override
+  String get dexVerifying => 'Verificando extensões…';
+
+  @override
+  String get dexTrustUpdateDeferred =>
+      'Algumas atualizações de extensões precisam da sua verificação em Fontes antes de instalar.';
 }

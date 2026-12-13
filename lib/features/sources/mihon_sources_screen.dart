@@ -30,6 +30,8 @@ import 'sources_ui.dart';
 import '../../core/ui/app_dialog.dart';
 import '../../l10n/l10n.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
+import '../../core/dexgate/dex_trust.dart';
+import 'dex_trust_dialog.dart';
 
 /// Dedicated Mihon (manga) ecosystem screen — Installed + Repositories in one
 /// scroll. Structural twin of `AniyomiSourcesScreen`
@@ -218,6 +220,12 @@ class _MihonScreenPhoneViewState extends State<_MihonScreenPhoneView> {
               ),
             ),
             const LockedSourcesBanner(),
+            DexQuarantineSection(
+              ecosystem: DexEcosystem.mihon,
+              onAccept: (entry) async {
+                await MihonExtensionService().acceptQuarantined(entry);
+              },
+            ),
             Expanded(
               child: TabBarView(
                 children: [
@@ -267,6 +275,7 @@ class _MihonUpdatesTab extends StatelessWidget {
                   final done = await MihonExtensionService().installFromRepo(
                     u.entry,
                     manager: mgr,
+                    confirm: (c) => showDexTrustConfirm(context, c),
                   );
                   if (done.isEmpty) throw Exception('install failed');
                   mgr.clearUpdatesForPkg(u.pkg);
@@ -695,6 +704,7 @@ class _MihonSourceRowState extends State<_MihonSourceRow> {
       update.entry,
       manager: sl<MihonManager>(),
       claim: false,
+      confirm: (c) => showDexTrustConfirm(context, c),
     );
     if (providers.isEmpty) throw Exception('Update failed to install');
     sl<MihonManager>().clearUpdatesForPkg(update.pkg);

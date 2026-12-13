@@ -6372,6 +6372,104 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get seanimeUnsupportedLanguage => '不支持的语言';
+
+  @override
+  String get dexTrustTitle => '验证扩展';
+
+  @override
+  String dexTrustFirstInstall(String name) {
+    return '$name 从未在此设备上验证过。其仓库未声明可核对的签名者或哈希，因此安装时会记录其指纹，今后的变更将被询问。';
+  }
+
+  @override
+  String dexTrustSignerChanged(
+    String name,
+    String oldVersion,
+    String newVersion,
+  ) {
+    return '$name 现在的签名者与您之前接受的不同（版本 $oldVersion 到 $newVersion）。仅当您预期发布者变更时才继续。';
+  }
+
+  @override
+  String dexTrustSignerMissing(String name) {
+    return '无法读取 $name 的签名者，因此无法证明与您接受的版本连续。';
+  }
+
+  @override
+  String dexTrustUnsignedUpdate(
+    String name,
+    String oldVersion,
+    String newVersion,
+  ) {
+    return '$name 没有可核对的签名者，且其文件在此次更新中已变更（版本 $oldVersion 到 $newVersion）。接受将记录新指纹。';
+  }
+
+  @override
+  String dexTrustLegacy(String name) {
+    return '$name 在验证功能存在之前已安装，且从未在此设备上验证。在您在此接受之前不会加载。';
+  }
+
+  @override
+  String dexTrustHashMismatch(String name) {
+    return '此设备上 $name 的文件与您接受的指纹不再匹配。在您在此接受变更后的文件之前不会加载。';
+  }
+
+  @override
+  String get dexTrustFullAccess => '扩展在应用内以完全访问权限运行。验证仅证明连续性，并不证明扩展是好的。';
+
+  @override
+  String get dexTrustPermissions => '声明的权限：';
+
+  @override
+  String get dexTrustNoPermissions => '无法读取此扩展声明的权限。';
+
+  @override
+  String dexTrustFileHash(String hash) {
+    return '文件指纹：$hash';
+  }
+
+  @override
+  String dexTrustSigner(String hash) {
+    return '签名者指纹：$hash';
+  }
+
+  @override
+  String dexTrustRepo(String repo) {
+    return '仓库：$repo';
+  }
+
+  @override
+  String get dexTrustAccept => '信任并安装';
+
+  @override
+  String get dexTrustRefusedHash => '已阻止：下载的文件与仓库声明的指纹不匹配。';
+
+  @override
+  String get dexTrustRefusedSigner => '已阻止：此扩展并非由仓库声明的签名者签署。';
+
+  @override
+  String get dexTrustRefusedDowngrade => '已阻止：不允许将扩展降级到旧版本。';
+
+  @override
+  String get dexTrustRefusedUnreadable => '已阻止：无法读取或验证扩展文件。';
+
+  @override
+  String get dexTrustRefusedGeneric => '已被扩展信任门阻止。已保留之前的版本。';
+
+  @override
+  String get dexQuarantineTitle => '需要验证的扩展';
+
+  @override
+  String get dexQuarantineBody => '这些扩展在此设备上，但在您逐一验证之前不会加载。';
+
+  @override
+  String get dexQuarantineVerify => '验证';
+
+  @override
+  String get dexVerifying => '正在验证扩展…';
+
+  @override
+  String get dexTrustUpdateDeferred => '某些扩展更新在安装前需要您在“来源”中验证。';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -11437,4 +11535,102 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get seanimeUnsupportedLanguage => '不支援的語言';
+
+  @override
+  String get dexTrustTitle => '驗證擴充功能';
+
+  @override
+  String dexTrustFirstInstall(String name) {
+    return '$name 從未在此裝置上驗證過。其儲存庫未宣告可核對的簽署者或雜湊，因此安裝時會記錄其指紋，今後的變更將被詢問。';
+  }
+
+  @override
+  String dexTrustSignerChanged(
+    String name,
+    String oldVersion,
+    String newVersion,
+  ) {
+    return '$name 現在的簽署者與您之前接受的不同（版本 $oldVersion 到 $newVersion）。僅當您預期發行者變更時才繼續。';
+  }
+
+  @override
+  String dexTrustSignerMissing(String name) {
+    return '無法讀取 $name 的簽署者，因此無法證明與您接受的版本連續。';
+  }
+
+  @override
+  String dexTrustUnsignedUpdate(
+    String name,
+    String oldVersion,
+    String newVersion,
+  ) {
+    return '$name 沒有可核對的簽署者，且其檔案在此次更新中已變更（版本 $oldVersion 到 $newVersion）。接受將記錄新指紋。';
+  }
+
+  @override
+  String dexTrustLegacy(String name) {
+    return '$name 在驗證功能存在之前已安裝，且從未在此裝置上驗證。在您在此接受之前不會載入。';
+  }
+
+  @override
+  String dexTrustHashMismatch(String name) {
+    return '此裝置上 $name 的檔案與您接受的指紋不再匹配。在您在此接受變更後的檔案之前不會載入。';
+  }
+
+  @override
+  String get dexTrustFullAccess => '擴充功能在應用程式內以完全存取權限執行。驗證僅證明連續性，並不證明擴充功能是好的。';
+
+  @override
+  String get dexTrustPermissions => '宣告的權限：';
+
+  @override
+  String get dexTrustNoPermissions => '無法讀取此擴充功能宣告的權限。';
+
+  @override
+  String dexTrustFileHash(String hash) {
+    return '檔案指紋：$hash';
+  }
+
+  @override
+  String dexTrustSigner(String hash) {
+    return '簽署者指紋：$hash';
+  }
+
+  @override
+  String dexTrustRepo(String repo) {
+    return '儲存庫：$repo';
+  }
+
+  @override
+  String get dexTrustAccept => '信任並安裝';
+
+  @override
+  String get dexTrustRefusedHash => '已阻止：下載的檔案與儲存庫宣告的指紋不匹配。';
+
+  @override
+  String get dexTrustRefusedSigner => '已阻止：此擴充功能並非由儲存庫宣告的簽署者簽署。';
+
+  @override
+  String get dexTrustRefusedDowngrade => '已阻止：不允許將擴充功能降級到舊版本。';
+
+  @override
+  String get dexTrustRefusedUnreadable => '已阻止：無法讀取或驗證擴充功能檔案。';
+
+  @override
+  String get dexTrustRefusedGeneric => '已被擴充功能信任門阻止。已保留之前的版本。';
+
+  @override
+  String get dexQuarantineTitle => '需要驗證的擴充功能';
+
+  @override
+  String get dexQuarantineBody => '這些擴充功能在此裝置上，但在您逐一驗證之前不會載入。';
+
+  @override
+  String get dexQuarantineVerify => '驗證';
+
+  @override
+  String get dexVerifying => '正在驗證擴充功能…';
+
+  @override
+  String get dexTrustUpdateDeferred => '某些擴充功能更新在安裝前需要您在「來源」中驗證。';
 }

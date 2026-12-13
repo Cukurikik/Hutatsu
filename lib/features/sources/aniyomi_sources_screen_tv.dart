@@ -165,6 +165,12 @@ class _AniScreenTvViewState extends State<_AniScreenTvView> {
                   ),
                 ),
               ),
+            DexQuarantineSection(
+              ecosystem: DexEcosystem.aniyomi,
+              onAccept: (entry) async {
+                await AniyomiExtensionService().acceptQuarantined(entry);
+              },
+            ),
             Expanded(
               child: _tab == 0
                   ? _AniScreenTvInstalledList(query: _query)
@@ -933,6 +939,7 @@ class _AniScreenTvExtensionRowState extends State<_AniScreenTvExtensionRow> {
       await AniyomiExtensionService().installFromRepo(
         widget.entry,
         manager: mgr,
+        confirm: (c) => showDexTrustConfirm(context, c),
       );
       // Re-read after the await: the locale may have changed meanwhile.
       if (mounted) {

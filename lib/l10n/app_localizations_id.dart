@@ -6540,4 +6540,111 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get seanimeUnsupportedLanguage => 'Bahasa tidak didukung';
+
+  @override
+  String get dexTrustTitle => 'Verifikasi ekstensi';
+
+  @override
+  String dexTrustFirstInstall(String name) {
+    return '$name belum pernah diverifikasi di perangkat ini. Repositorinya tidak menyatakan penandatangan atau hash untuk diperiksa, jadi instalasi mencatat sidik jarinya sekarang dan perubahan berikutnya akan dipertanyakan.';
+  }
+
+  @override
+  String dexTrustSignerChanged(
+    String name,
+    String oldVersion,
+    String newVersion,
+  ) {
+    return '$name kini ditandatangani penandatangan berbeda dari yang pernah Anda terima (versi $oldVersion ke $newVersion). Lanjutkan hanya bila Anda memang mengharapkan penerbit berganti.';
+  }
+
+  @override
+  String dexTrustSignerMissing(String name) {
+    return 'Penandatangan $name tidak bisa dibaca, jadi kontinuitas dengan versi yang pernah Anda terima tidak bisa dibuktikan.';
+  }
+
+  @override
+  String dexTrustUnsignedUpdate(
+    String name,
+    String oldVersion,
+    String newVersion,
+  ) {
+    return '$name tidak punya penandatangan untuk diperiksa, dan filenya berubah pada update ini (versi $oldVersion ke $newVersion). Menerima akan mencatat sidik jari baru.';
+  }
+
+  @override
+  String dexTrustLegacy(String name) {
+    return '$name terpasang sebelum verifikasi ada dan belum pernah diverifikasi di perangkat ini. Ekstensi ini tidak dimuat sampai Anda menerimanya di sini.';
+  }
+
+  @override
+  String dexTrustHashMismatch(String name) {
+    return 'File $name di perangkat ini tidak lagi cocok dengan sidik jari yang pernah Anda terima. File tidak dimuat sampai Anda menerima file yang berubah di sini.';
+  }
+
+  @override
+  String get dexTrustFullAccess =>
+      'Ekstensi berjalan dengan akses penuh di dalam aplikasi. Verifikasi hanya membuktikan kontinuitas, bukan bahwa ekstensi itu baik.';
+
+  @override
+  String get dexTrustPermissions => 'Izin yang dinyatakan:';
+
+  @override
+  String get dexTrustNoPermissions =>
+      'Tidak ada izin yang dinyatakan yang bisa dibaca untuk ekstensi ini.';
+
+  @override
+  String dexTrustFileHash(String hash) {
+    return 'Sidik jari file: $hash';
+  }
+
+  @override
+  String dexTrustSigner(String hash) {
+    return 'Sidik jari penandatangan: $hash';
+  }
+
+  @override
+  String dexTrustRepo(String repo) {
+    return 'Repositori: $repo';
+  }
+
+  @override
+  String get dexTrustAccept => 'Percaya dan pasang';
+
+  @override
+  String get dexTrustRefusedHash =>
+      'Diblokir: file yang diunduh tidak cocok dengan sidik jari yang dinyatakan repositorinya.';
+
+  @override
+  String get dexTrustRefusedSigner =>
+      'Diblokir: ekstensi ini tidak ditandatangani penandatangan yang dinyatakan repositorinya.';
+
+  @override
+  String get dexTrustRefusedDowngrade =>
+      'Diblokir: menurunkan ekstensi ke versi lebih lama tidak diizinkan.';
+
+  @override
+  String get dexTrustRefusedUnreadable =>
+      'Diblokir: file ekstensi tidak bisa dibaca atau diverifikasi.';
+
+  @override
+  String get dexTrustRefusedGeneric =>
+      'Diblokir gerbang kepercayaan ekstensi. Versi sebelumnya dipertahankan.';
+
+  @override
+  String get dexQuarantineTitle => 'Ekstensi perlu verifikasi';
+
+  @override
+  String get dexQuarantineBody =>
+      'Ekstensi ini ada di perangkat ini tetapi tidak dimuat sampai Anda memverifikasi masing-masing.';
+
+  @override
+  String get dexQuarantineVerify => 'Verifikasi';
+
+  @override
+  String get dexVerifying => 'Memverifikasi ekstensi…';
+
+  @override
+  String get dexTrustUpdateDeferred =>
+      'Beberapa update ekstensi perlu verifikasi Anda di Sumber sebelum bisa terpasang.';
 }

@@ -10,6 +10,8 @@ import 'package:hutatsu/core/aniyomi/aniyomi_extension_service.dart';
 import 'package:hutatsu/core/aniyomi/aniyomi_provider.dart';
 import 'package:hutatsu/core/aniyomi/aniyomi_repo.dart';
 import 'package:hutatsu/core/backup/sources_backup.dart';
+import 'package:hutatsu/core/dexgate/dex_install.dart';
+import 'package:hutatsu/core/dexgate/dex_trust.dart';
 import 'package:hutatsu/core/di/injector.dart' show sl;
 import 'package:hutatsu/core/profiles/profile_sources.dart';
 import 'package:hutatsu/core/lnreader/lnreader_extension_service.dart';
@@ -905,6 +907,9 @@ class _StubAniyomiService implements AniyomiExtensionService {
     Future<void> Function(WebUrl url, String savePath)? downloader,
     AniyomiManager? manager,
     bool claim = true,
+    DexTrustConfirm? confirm,
+    DexTrustPinStore? pinStore,
+    ApkTrustInfoFetcher? trustInfoFetcher,
   }) async {
     installedPkgs.add(entry.pkg);
     // Non-empty result = success; the codec only checks isEmpty.
@@ -938,6 +943,9 @@ class _StubMihonService implements MihonExtensionService {
     Future<void> Function(WebUrl url, String savePath)? downloader,
     MihonManager? manager,
     bool claim = true,
+    DexTrustConfirm? confirm,
+    DexTrustPinStore? pinStore,
+    ApkTrustInfoFetcher? trustInfoFetcher,
   }) async {
     installedPkgs.add(entry.pkg);
     // Non-empty result = success; the codec only checks isEmpty.

@@ -578,9 +578,11 @@ void main() {
       );
       expect(
           enc(m.toJson()),
+          // Ronde 52: integrityHash joins the golden bytes (null when the
+          // plugin list declares no hash).
           '{"internalName":"plug","name":"Plugin",'
           '"url":"https://x/p.cs3","version":3,"language":null,'
-          '"tvTypes":["movie"],"iconUrl":null}');
+          '"tvTypes":["movie"],"iconUrl":null,"integrityHash":null}');
     });
 
     test('manual fromMap stays tolerant (not migrated)', () {

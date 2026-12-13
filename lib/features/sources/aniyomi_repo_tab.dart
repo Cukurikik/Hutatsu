@@ -21,6 +21,8 @@ import 'suggested_repo_section.dart';
 import 'suggested_repos.dart';
 import '../../l10n/l10n.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
+import '../../core/dexgate/dex_trust.dart';
+import 'dex_trust_dialog.dart';
 
 /// Hive box name for persisted Aniyomi repo URLs.
 const String kAniyomiReposBoxName = 'aniyomi_repos';
@@ -377,6 +379,7 @@ class _AniyomiRepoSectionState extends State<_AniyomiRepoSection> {
     final providers = await AniyomiExtensionService().installFromRepo(
       entry,
       manager: mgr,
+      confirm: (c) => showDexTrustConfirm(context, c),
     );
     return providers.isNotEmpty;
   }
@@ -782,6 +785,7 @@ class _AniyomiExtensionRowState extends State<_AniyomiExtensionRow> {
         final providers = await AniyomiExtensionService().installFromRepo(
           _entry,
           manager: mgr,
+          confirm: (c) => showDexTrustConfirm(context, c),
         );
         // Re-read after the await: the locale may have changed meanwhile.
         if (mounted) {
@@ -810,7 +814,15 @@ class _AniyomiExtensionRowState extends State<_AniyomiExtensionRow> {
     }
       messenger
         ..clearSnackBars()
-        ..showSnackBar(SnackBar(content: Text(l10n.installFailed('$e'))));
+        ..showSnackBar(
+          SnackBar(
+            content: Text(
+              e is DexTrustRefused
+                  ? dexTrustRefusalMessage(l10n, e)
+                  : l10n.installFailed('$e'),
+            ),
+          ),
+        );
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -869,14 +881,9 @@ class _AniyomiExtensionRowState extends State<_AniyomiExtensionRow> {
         )) {
       return;
     }
-    // Remove from installed box.
-    try {
-      if (Hive.isBoxOpen(AniyomiExtensionService.installedBoxName)) {
-        await Hive.box<dynamic>(
-          AniyomiExtensionService.installedBoxName,
-        ).delete(_entry.pkg);
-      }
-    } catch (_) {}
+    // Remove box entry, APK file, and trust pin (ronde 52: leaving the
+    // APK behind resurrected the extension at boot).
+    await AniyomiExtensionService.uninstallExtension(_entry.pkg);
     // Remove from the manager so the source disappears from the picker.
     if (sl.isRegistered<AniyomiManager>()) {
       sl.get<AniyomiManager>().removeWhere(

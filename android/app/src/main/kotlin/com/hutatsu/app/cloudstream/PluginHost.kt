@@ -18,6 +18,7 @@ import com.lagradost.cloudstream3.TvSeriesLoadResponse
 import com.lagradost.cloudstream3.plugins.BasePlugin
 import com.lagradost.cloudstream3.plugins.Plugin
 import com.lagradost.cloudstream3.utils.ExtractorLink
+import com.hutatsu.app.dexgate.DexTrustMirror
 import dalvik.system.PathClassLoader
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -248,6 +249,17 @@ class PluginHost(private val context: Context) {
 
     fun loadPlugin(file: File, loadCtx: Context = loadContext()): Boolean {
         if (loaded.contains(file.absolutePath)) return true
+        // DEX trust gate (ronde 52): no pin / hash mismatch = no
+        // classloader. Covers install, boot, dormant wake, the
+        // subscription worker, and activity retries.
+        if (!DexTrustMirror.verify(
+                context,
+                DexTrustMirror.cloudStreamIdentity(file.name),
+                file,
+            )
+        ) {
+            return false
+        }
         return try {
             // Android 8+ refuses to load a dex/.cs3 the app can WRITE to (W^X
             // security). Mark it read-only first — exactly what CloudStream does.
@@ -680,6 +692,15 @@ class PluginHost(private val context: Context) {
         fileId: String,
         activity: Context,
     ): ((Context) -> Unit)? {
+        // Second classloader path (settings): same trust gate as loadPlugin.
+        if (!DexTrustMirror.verify(
+                context,
+                DexTrustMirror.cloudStreamIdentity(file.name),
+                file,
+            )
+        ) {
+            return null
+        }
         val loader = PathClassLoader(file.absolutePath, context.classLoader)
         val manifest = JSONObject(
             loader.getResourceAsStream("manifest.json")?.bufferedReader()

@@ -405,8 +405,11 @@ void main() {
       // context: 'nuvio'); the [tag] queue is unchanged.
       // Ronde 51: +1 migrated (the Seanime fetch failure line uses
       // context: 'seanime'); the [tag] queue is unchanged.
-      expect(migrated, 164);
-      expect(remainingSingleLine, 247);
+      // Ronde 52: +3 migrated (DEX gate verdict context: 'dexgate' and
+      // the two acceptQuarantined failure lines); one [tag] site left
+      // the queue in the service rewrite, so 246 remain.
+      expect(migrated, 167);
+      expect(remainingSingleLine, 246);
     });
   });
 }

@@ -41,6 +41,8 @@ import 'sources_ui.dart';
 import '../../core/ui/app_dialog.dart';
 import '../../l10n/l10n.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
+import '../../core/dexgate/dex_trust.dart';
+import 'dex_trust_dialog.dart';
 
 part 'aniyomi_sources_screen_phone.dart';
 part 'aniyomi_sources_screen_tv.dart';

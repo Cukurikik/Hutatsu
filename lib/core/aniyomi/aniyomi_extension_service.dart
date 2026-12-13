@@ -10,6 +10,9 @@ import 'package:flutter/services.dart';
 import 'package:hive/hive.dart';
 import 'package:path_provider/path_provider.dart';
 
+import '../dexgate/dex_install.dart';
+import '../platform/platform_info.dart';
+import '../dexgate/dex_trust.dart';
 import '../models/source_pref.dart';
 import '../provider/provider_manager.dart' show AniyomiManager;
 import 'aniyomi_provider.dart';
@@ -41,9 +44,125 @@ class AniyomiExtensionService {
     await _channel.invokeMethod<void>('installExtension', {'apkPath': apkPath});
   }
 
-  /// Loads every `*.apk` found in [dir] and registers them.
-  Future<void> loadInstalled(String dir) async {
-    await _channel.invokeMethod<void>('loadInstalled', {'dir': dir});
+  /// Loads every `*.apk` found in [dir] and registers them. When [files]
+  /// is given (boot trust verification), only those file names load;
+  /// quarantined/foreign files stay unloaded.
+  Future<void> loadInstalled(String dir, {List<String>? files}) async {
+    await _channel.invokeMethod<void>('loadInstalled', {
+      'dir': dir,
+      'files': ?files,
+    });
+  }
+
+  /// Signer fingerprints + permissions of an APK, read natively without
+  /// executing it. Null when the archive cannot be parsed.
+  Future<ApkTrustInfo?> apkTrustInfo(String apkPath) async {
+    try {
+      final raw = await _channel.invokeMethod<Object?>('apkTrustInfo', {
+        'apkPath': apkPath,
+      });
+      return ApkTrustInfo.fromChannel(raw);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Boot trust verification for the installed directory: returns the
+  /// file names that may load, quarantines the rest for the sources UI.
+  Future<List<String>> verifyInstalled(
+    Directory dir, {
+    DexTrustPinStore? pinStore,
+    ApkTrustInfoFetcher? trustInfoFetcher,
+  }) async {
+    final verified = await verifyInstalledApkDir(
+      ecosystem: DexEcosystem.aniyomi,
+      dir: dir,
+      store: pinStore ?? DexTrustPinStore.shared(),
+      trustInfoFetcher: trustInfoFetcher ?? apkTrustInfo,
+      requireTrustInfo: PlatformInfo.system().isAndroid,
+    );
+    return [for (final f in verified) f.path.split('/').last];
+  }
+
+  /// Explicit per-extension acceptance of a quarantined legacy/mismatched
+  /// file: pins it as legacy-origin and loads it. Returns its providers,
+  /// or [] when the load fails (pin rolled back, still quarantined).
+  Future<List<AniyomiProvider>> acceptQuarantined(
+    DexQuarantineEntry entry, {
+    DexTrustPinStore? pinStore,
+    AniyomiManager? manager,
+  }) async {
+    final store = pinStore ?? DexTrustPinStore.shared();
+    final oldPin = await store.pinFor(entry.identity);
+    final pin = DexTrustPin(
+      identity: entry.identity,
+      hash: entry.hash,
+      signers: entry.signers,
+      code: entry.code,
+      origin: entry.reason == DexTrustReason.legacyUnpinned ||
+              entry.reason == DexTrustReason.pinStoreCorrupt
+          ? DexTrustOrigin.legacy
+          : DexTrustOrigin.userConfirmed,
+      pinnedAtMs: store.clock.now().millisecondsSinceEpoch,
+    );
+    await store.putPin(pin);
+    try {
+      await installExtension(entry.filePath);
+      final pkg = entry.identity.split(':').last;
+      final providers = (await listSources())
+          .where((s) => s.pkg == pkg)
+          .map((s) => AniyomiProvider(info: s))
+          .toList();
+      if (providers.isEmpty) throw StateError('no sources');
+      DexQuarantine.remove(entry.identity);
+      final effectiveManager = manager ??
+          (sl.isRegistered<AniyomiManager>()
+              ? sl.get<AniyomiManager>()
+              : null);
+      effectiveManager?.registerAll(providers);
+      return providers;
+    } catch (e) {
+      if (oldPin != null) {
+        await store.putPin(oldPin);
+      } else {
+        await store.removePin(entry.identity);
+      }
+      ErrorReporting.debug(
+        'acceptQuarantined failed: $e',
+        context: 'aniyomi',
+      );
+      return [];
+    }
+  }
+
+  /// Uninstalls [pkg] completely: installed-box entry, APK file, and its
+  /// trust pin. (The repo tab used to leave the APK behind, so the
+  /// extension resurrected at boot.) Callers handle profile ownership:
+  /// only call this when no profile keeps the extension.
+  static Future<void> uninstallExtension(
+    String pkg, {
+    Directory? apkDirectory,
+    DexTrustPinStore? pinStore,
+  }) async {
+    String? apkPath;
+    if (Hive.isBoxOpen(installedBoxName)) {
+      final box = Hive.box<dynamic>(installedBoxName);
+      apkPath = box.get(pkg) as String?;
+      await box.delete(pkg);
+    }
+    apkPath ??= apkDirectory == null
+        ? null
+        : '${apkDirectory.path}/$pkg.apk';
+    if (apkPath != null) {
+      try {
+        final f = File(apkPath);
+        if (await f.exists()) await f.delete();
+      } catch (_) {}
+    }
+    await (pinStore ?? DexTrustPinStore.shared()).removePin(
+      dexIdentity(DexEcosystem.aniyomi, pkg),
+    );
+    DexQuarantine.remove(dexIdentity(DexEcosystem.aniyomi, pkg));
   }
 
   /// Returns all currently registered sources as a list of [AniyomiSourceInfo].
@@ -161,7 +280,9 @@ class AniyomiExtensionService {
   /// 5. Register each new provider in the optional [manager] (falls back to
   ///    `GetIt.instance<AniyomiManager>()` when the type is registered there).
   ///
-  /// Never throws — returns `[]` on any failure and logs the error.
+  /// Returns `[]` on download/load failure and logs the error. Throws
+  /// [DexTrustRefused] when the DEX trust gate refuses the file or the
+  /// user declines its confirmation — the old version stays installed.
   ///
   /// [downloader] lets callers (and tests) substitute the download step without
   /// a real network connection. When omitted the method calls `sl<Dio>().download`.
@@ -175,101 +296,187 @@ class AniyomiExtensionService {
     /// Add it to the active profile's list. Updates of an extension someone
     /// already has pass false, so they can't hand it to the wrong profile.
     bool claim = true,
-  }) async {
-    try {
-      // Profiles: the APK is installed once for the whole device.
-      final owners = sl.isRegistered<ProfileSources>()
-          ? sl.get<ProfileSources>()
-          : null;
-      final deviceHas =
-          Hive.isBoxOpen(installedBoxName) &&
-          Hive.box<dynamic>(installedBoxName).containsKey(entry.pkg);
-      if (claim && owners != null) {
-        if (owners.isLocked) {
-          showGlobalSnack("This profile uses the main profile's sources.");
-          return [];
+
+    /// DEX trust gate (ronde 52): explicit user confirmation for TOFU /
+    /// signer-change / unsigned-update challenges. Null (auto-update,
+    /// backup restore) means such installs are refused, never silent.
+    DexTrustConfirm? confirm,
+    DexTrustPinStore? pinStore,
+    ApkTrustInfoFetcher? trustInfoFetcher,
+  }) {
+    final identity = dexIdentity(DexEcosystem.aniyomi, entry.pkg);
+    return DexTrustLocks.run(identity, () async {
+      final store = pinStore ?? DexTrustPinStore.shared();
+      try {
+        // Profiles: the APK is installed once for the whole device.
+        final owners = sl.isRegistered<ProfileSources>()
+            ? sl.get<ProfileSources>()
+            : null;
+        final deviceHas =
+            Hive.isBoxOpen(installedBoxName) &&
+            Hive.box<dynamic>(installedBoxName).containsKey(entry.pkg);
+        if (claim && owners != null) {
+          if (owners.isLocked) {
+            showGlobalSnack("This profile uses the main profile's sources.");
+            return <AniyomiProvider>[];
+          }
+          final mgr =
+              manager ??
+              (sl.isRegistered<AniyomiManager>()
+                  ? sl.get<AniyomiManager>()
+                  : null);
+          if (deviceHas &&
+              mgr != null &&
+              !owners.isVisible(ProfileSources.nsAni, entry.pkg)) {
+            // Already on the device for another profile: turning it on
+            // here needs no download — but a quarantined (unverified)
+            // file must not slip in through the claim path.
+            final quarantined = DexQuarantine.entriesFor(
+              DexEcosystem.aniyomi,
+            ).where((e) => e.identity == identity).firstOrNull;
+            if (quarantined != null) {
+              final challenge = DexTrustChallenge(
+                identity: identity,
+                ecosystem: DexEcosystem.aniyomi,
+                displayName: entry.name,
+                reason: quarantined.reason,
+                oldCode: 0,
+                newCode: quarantined.code,
+                hash: quarantined.hash,
+                signers: quarantined.signers,
+                permissions: quarantined.permissions,
+              );
+              if (confirm == null || !await confirm(challenge)) {
+                throw DexTrustRefused(
+                  quarantined.reason,
+                  displayName: entry.name,
+                );
+              }
+              final providers = await acceptQuarantined(
+                quarantined,
+                pinStore: store,
+                manager: mgr,
+              );
+              if (providers.isEmpty) return providers;
+            }
+            await owners.addOwner(
+              ProfileSources.nsAni,
+              entry.pkg,
+              alreadyOnDevice: true,
+            );
+            return mgr.allInstalled
+                .whereType<AniyomiProvider>()
+                .where((p) => p.info.pkg == entry.pkg)
+                .toList();
+          }
         }
-        final mgr =
-            manager ??
-            (sl.isRegistered<AniyomiManager>()
-                ? sl.get<AniyomiManager>()
-                : null);
-        if (deviceHas &&
-            mgr != null &&
-            !owners.isVisible(ProfileSources.nsAni, entry.pkg)) {
-          // Already on the device for another profile: turning it on here needs
-          // no download.
-          await owners.addOwner(
-            ProfileSources.nsAni,
-            entry.pkg,
-            alreadyOnDevice: true,
+        if (!entry.apkUrl.startsWith('https://')) {
+          // DEX code is never fetched over plaintext.
+          throw DexTrustRefused(
+            DexTrustReason.unreadable,
+            displayName: entry.name,
           );
-          return mgr.allInstalled
-              .whereType<AniyomiProvider>()
-              .where((p) => p.info.pkg == entry.pkg)
-              .toList();
         }
-      }
-      // 1. Resolve the APK save directory.
-      final Directory apkDir;
-      if (apkDirectory != null) {
-        apkDir = apkDirectory;
-      } else {
-        final support = await getApplicationSupportDirectory();
-        apkDir = Directory('${support.path}/aniyomi');
-      }
-      await apkDir.create(recursive: true);
-      final apkPath = '${apkDir.path}/${entry.pkg}.apk';
+        // 1. Resolve the APK save directory.
+        final Directory apkDir;
+        if (apkDirectory != null) {
+          apkDir = apkDirectory;
+        } else {
+          final support = await getApplicationSupportDirectory();
+          apkDir = Directory('${support.path}/aniyomi');
+        }
+        await apkDir.create(recursive: true);
+        final apkPath = '${apkDir.path}/${entry.pkg}.apk';
+        final staging = File('$apkPath.part');
+        if (await staging.exists()) {
+          try {
+            await staging.delete();
+          } catch (_) {}
+        }
 
-      // A prior load marks the apk read-only (Android W^X), which would block
-      // re-downloading over it — remove any stale copy first.
-      final existingApk = File(apkPath);
-      if (await existingApk.exists()) {
         try {
-          await existingApk.delete();
-        } catch (_) {}
+          // 2. Download to staging — the installed file stays untouched
+          // until the new one is verified (and confirmed, when needed).
+          if (downloader != null) {
+            await downloader(WebUrl(entry.apkUrl), staging.path);
+          } else {
+            final effectiveDio = dio ?? sl.get<Dio>();
+            await _downloadApk(effectiveDio, WebUrl(entry.apkUrl), staging.path);
+          }
+
+          // 3. Trust gate: hash + signer vs index/pin, TOFU confirmation.
+          final oldPin = await store.pinFor(identity);
+          final pin = await verifyStagedApk(
+            ecosystem: DexEcosystem.aniyomi,
+            pkg: entry.pkg,
+            displayName: entry.name,
+            entryCode: entry.code,
+            signingKey: entry.signingKey,
+            apkHash: entry.apkHash,
+            staging: staging,
+            store: store,
+            confirm: confirm,
+            trustInfoFetcher: trustInfoFetcher ?? apkTrustInfo,
+            requireTrustInfo: PlatformInfo.system().isAndroid,
+            repoLabel: Uri.tryParse(entry.apkUrl)?.host ?? '',
+          );
+
+          // 4. Swap into place, record the pin (the native loader gate
+          // reads it), then load. A failed load restores file and pin.
+          final backup = await swapStagedIntoPlace(staging, File(apkPath));
+          await store.putPin(pin);
+          List<AniyomiProvider> providers;
+          try {
+            await installExtension(apkPath);
+            providers = (await listSources())
+                .where((s) => s.pkg == entry.pkg)
+                .map((s) => AniyomiProvider(info: s))
+                .toList();
+            if (providers.isEmpty) {
+              throw StateError('extension produced no sources');
+            }
+          } catch (e) {
+            await restoreAfterFailedLoad(File(apkPath), backup);
+            if (oldPin != null) {
+              await store.putPin(oldPin);
+            } else {
+              await store.removePin(identity);
+            }
+            rethrow;
+          }
+          await discardBackup(backup);
+          DexQuarantine.remove(identity);
+
+          // 5. Persist pkg → apk path so loadInstalled can restore on
+          // next boot, register providers, and claim for the profile.
+          if (Hive.isBoxOpen(installedBoxName)) {
+            await Hive.box<dynamic>(installedBoxName).put(entry.pkg, apkPath);
+          }
+          final effectiveManager = manager ??
+              (sl.isRegistered<AniyomiManager>()
+                  ? sl.get<AniyomiManager>()
+                  : null);
+          effectiveManager?.registerAll(providers);
+          if (claim && owners != null) {
+            await owners.addOwner(
+              ProfileSources.nsAni,
+              entry.pkg,
+              alreadyOnDevice: deviceHas,
+            );
+          }
+          return providers;
+        } finally {
+          try {
+            if (await staging.exists()) await staging.delete();
+          } catch (_) {}
+        }
+      } on DexTrustRefused {
+        rethrow;
+      } catch (e, st) {
+        ErrorReporting.debug('installFromRepo(${entry.pkg}) failed: $e\n$st', context: 'aniyomi');
+        return <AniyomiProvider>[];
       }
-
-      // 2. Download the APK.
-      if (downloader != null) {
-        await downloader(WebUrl(entry.apkUrl), apkPath);
-      } else {
-        final effectiveDio = dio ?? sl.get<Dio>();
-        await _downloadApk(effectiveDio, WebUrl(entry.apkUrl), apkPath);
-      }
-
-      // 3. Install and list sources.
-      await installExtension(apkPath);
-      final allSources = await listSources();
-      final providers = allSources
-          .where((s) => s.pkg == entry.pkg)
-          .map((s) => AniyomiProvider(info: s))
-          .toList();
-
-      // 4. Persist pkg → apk path so loadInstalled can restore on next boot.
-      if (Hive.isBoxOpen(installedBoxName)) {
-        await Hive.box<dynamic>(installedBoxName).put(entry.pkg, apkPath);
-      }
-
-      // 5. Register in the AniyomiManager.
-      final effectiveManager = manager ??
-          (sl.isRegistered<AniyomiManager>()
-              ? sl.get<AniyomiManager>()
-              : null);
-      effectiveManager?.registerAll(providers);
-      if (claim && owners != null) {
-        await owners.addOwner(
-          ProfileSources.nsAni,
-          entry.pkg,
-          alreadyOnDevice: deviceHas,
-        );
-      }
-
-      return providers;
-    } catch (e, st) {
-      ErrorReporting.debug('installFromRepo(${entry.pkg}) failed: $e\n$st', context: 'aniyomi');
-      return [];
-    }
+    });
   }
 
   /// Extension APKs are multi-MB, but the shared Dio is tuned for small API
@@ -300,7 +507,13 @@ class AniyomiExtensionService {
     Object? lastError;
     for (final u in urls) {
       try {
-        await dio.download(u, savePath, options: opts);
+        final resp = await dio.download(u, savePath, options: opts);
+        if (resp.redirects.any((r) => r.location.scheme != 'https')) {
+          throw DioException(
+            requestOptions: resp.requestOptions,
+            message: 'download redirected to a non-https URL',
+          );
+        }
         return; // first success wins
       } on DioException catch (e) {
         lastError = e;

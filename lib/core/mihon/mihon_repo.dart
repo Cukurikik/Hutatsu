@@ -9,6 +9,8 @@ import 'mihon_extension_service.dart' show githubMirrors;
 import 'mihon_pb_index.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
+import '../dexgate/dex_trust.dart' show IntegrityField;
+
 /// Raised when a repo index was reachable but unusable (wrong format, invalid
 /// JSON) or unreachable on every URL we tried.
 ///
@@ -82,9 +84,13 @@ class MihonRepo {
       final extensionList = decoded['extensionList'];
       final raw = extensionList is Map ? extensionList['extensions'] : null;
       if (raw is List) {
+        // Repo-level signer fingerprint (ronde 52): captured, never
+        // dropped. A malformed value stays malformed so the trust gate
+        // rejects instead of treating it as absent.
+        final signingKey = IntegrityField.parse(decoded['signingKey']);
         final entries = <AniyomiRepoEntry>[];
         for (final e in raw) {
-          final entry = _entryFrom(e, base);
+          final entry = _entryFrom(e, base, signingKey: signingKey);
           if (entry != null) entries.add(entry);
         }
         return entries;
@@ -99,7 +105,11 @@ class MihonRepo {
 
   /// Maps one `extensionList.extensions[]` object onto an [AniyomiRepoEntry],
   /// or null when it is too broken to install (no package name / no APK).
-  static AniyomiRepoEntry? _entryFrom(Object? raw, String base) {
+  static AniyomiRepoEntry? _entryFrom(
+    Object? raw,
+    String base, {
+    IntegrityField signingKey = const IntegrityField.absent(),
+  }) {
     if (raw is! Map) return null;
 
     final pkg = _str(raw['packageName']);
@@ -168,6 +178,12 @@ class MihonRepo {
       repoBaseUrl: RepoUrl(base),
       absoluteApkUrl: DownloadUrl(apkUrl),
       absoluteIconUrl: ImageUrl(iconUrl),
+      signingKey: signingKey,
+      // No current index declares a per-extension hash; if one appears
+      // under a known key it is verified, never silently dropped.
+      apkHash: IntegrityField.parse(
+        raw['sha256'] ?? raw['hash'] ?? raw['checksum'],
+      ),
     );
   }
 
@@ -180,9 +196,11 @@ class MihonRepo {
     required RepoUrl repoBaseUrl,
   }) {
     final base = AniyomiRepo.normalizeBase(repoBaseUrl);
+    final decoded = decodeMihonPbIndex(bytes);
+    final signingKey = IntegrityField.parse(decoded.signingKey);
     final entries = <AniyomiRepoEntry>[];
-    for (final e in decodeMihonPbIndex(bytes)) {
-      final entry = _entryFrom(e, base);
+    for (final e in decoded.extensions) {
+      final entry = _entryFrom(e, base, signingKey: signingKey);
       if (entry != null) entries.add(entry);
     }
     return entries;

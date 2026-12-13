@@ -18,6 +18,7 @@ import 'providers_hub_screen.dart';
 import '../../core/ui/app_dialog.dart';
 import '../../l10n/l10n.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
+import 'dex_trust_dialog.dart';
 
 /// Thin entry point for the Providers screen — delegates to
 /// [ProvidersHubScreen], which routes to a dedicated screen per ecosystem
@@ -288,6 +289,7 @@ class _AniSourceRowState extends State<_AniSourceRow> {
           update.entry,
           manager: sl<AniyomiManager>(),
           claim: false,
+          confirm: (c) => showDexTrustConfirm(context, c),
         );
     if (providers.isEmpty) throw Exception('Update failed to install');
     sl<AniyomiManager>().clearUpdatesForPkg(update.pkg);

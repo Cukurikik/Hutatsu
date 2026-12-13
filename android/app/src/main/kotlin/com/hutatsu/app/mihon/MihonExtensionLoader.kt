@@ -22,6 +22,7 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
 import com.hutatsu.app.aniyomi.AniyomiInjektModules
+import com.hutatsu.app.dexgate.DexTrustMirror
 import dalvik.system.DexClassLoader
 import eu.kanade.tachiyomi.source.Source
 import eu.kanade.tachiyomi.source.SourceFactory
@@ -206,6 +207,13 @@ object MihonExtensionLoader {
         val nsfw = meta?.getInt(METADATA_NSFW, 0) == 1
 
         val pkg = appInfo.packageName
+
+        // DEX trust gate (ronde 52): refuse before any classloader exists
+        // unless this exact file hash is pinned for this package. Covers
+        // install and boot alike.
+        require(DexTrustMirror.verify(context, "mihon:$pkg", apkFile)) {
+            "Extension blocked by the trust gate: it is not verified on this device."
+        }
 
         // Optimised DEX output directory, scoped to the Mihon namespace. Kept separate from
         // "aniyomi-dex" — sharing risks cross-contaminating optimised DEX for identically-named

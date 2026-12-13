@@ -153,6 +153,9 @@ void _driftGuard() {
       'search_history': 'transient',
       'content_mode': 'restored per device',
       'home_cache': 'cache',
+      // Ronde 52: device-local DEX trust pins; restoring pins would
+      // import trust decisions made on another device.
+      'dex_trust_pins': 'device-local trust pins, never restored',
     };
 
     test('every settings box is either backed up or explicitly excluded', () {

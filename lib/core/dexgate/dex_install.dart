@@ -1,0 +1,464 @@
+import 'dart:io';
+import 'dart:isolate';
+
+import 'dex_trust.dart';
+
+/// Shared install/boot verification for the DEX trust gate (ronde 52).
+/// The Aniyomi/Mihon services and the CloudStream manager all funnel
+/// through these helpers so there is exactly one decision implementation.
+
+/// Download size cap for extension code. Extensions are multi-MB; anything
+/// beyond this is refused before hashing/loading.
+const int dexMaxFileBytes = 128 * 1024 * 1024;
+
+typedef ApkTrustInfoFetcher = Future<ApkTrustInfo?> Function(String path);
+
+Future<String> _hashFile(File file) async {
+  final size = await file.length();
+  if (size > 1024 * 1024) {
+    final path = file.path;
+    return Isolate.run(() => sha256File(File(path)));
+  }
+  return sha256File(file);
+}
+
+/// Verifies a staged APK download and returns the pin to record.
+/// Throws [DexTrustRefused] on any reject, on a missing confirmation
+/// callback, or when the user declines. The staged file is never loaded
+/// by this function and the previously installed file is untouched.
+Future<DexTrustPin> verifyStagedApk({
+  required DexEcosystem ecosystem,
+  required String pkg,
+  required String displayName,
+  required int entryCode,
+  required IntegrityField signingKey,
+  required IntegrityField apkHash,
+  required File staging,
+  required DexTrustPinStore store,
+  DexTrustConfirm? confirm,
+  ApkTrustInfoFetcher? trustInfoFetcher,
+  bool requireTrustInfo = false,
+  String repoLabel = '',
+}) async {
+  final identity = dexIdentity(ecosystem, pkg);
+  if (!isSafeDexIdentityPart(pkg)) {
+    throw const DexTrustRefused(DexTrustReason.unreadable);
+  }
+  await store.ensureLoaded();
+  final pin = await store.pinFor(identity);
+
+  String? hash;
+  var unreadable = false;
+  try {
+    final size = await staging.length();
+    if (size == 0 || size > dexMaxFileBytes) {
+      throw DexTrustRefused(
+        size > dexMaxFileBytes
+            ? DexTrustReason.fileTooLarge
+            : DexTrustReason.unreadable,
+        displayName: displayName,
+      );
+    }
+    if (!await hasZipMagic(staging)) unreadable = true;
+    hash = await _hashFile(staging);
+  } on DexTrustRefused {
+    rethrow;
+  } catch (_) {
+    unreadable = true;
+  }
+
+  ApkTrustInfo? info;
+  if (trustInfoFetcher != null && !unreadable) {
+    try {
+      info = await trustInfoFetcher(staging.path);
+    } catch (_) {
+      info = null;
+    }
+  }
+  if (requireTrustInfo && info == null) unreadable = true;
+  if (info != null && info.packageName.isNotEmpty && info.packageName != pkg) {
+    logDexTrustVerdict(ecosystem, DexTrustReason.packageMismatch);
+    throw DexTrustRefused(
+      DexTrustReason.packageMismatch,
+      displayName: displayName,
+    );
+  }
+  final code = (info != null && info.code > 0) ? info.code : entryCode;
+  if (info != null &&
+      info.code > 0 &&
+      entryCode > 0 &&
+      info.code != entryCode) {
+    logDexTrustVerdict(ecosystem, DexTrustReason.versionMismatch);
+    throw DexTrustRefused(
+      DexTrustReason.versionMismatch,
+      displayName: displayName,
+    );
+  }
+
+  final decision = evaluateDexInstall(
+    pin: pin,
+    hash: hash,
+    signers: info?.signers ?? const [],
+    code: code,
+    indexHash: apkHash,
+    indexSigner: signingKey,
+    pinStoreCorrupt: store.corrupt,
+    unreadable: unreadable,
+  );
+  if (decision.rejected) {
+    logDexTrustVerdict(ecosystem, decision.reason!);
+    throw DexTrustRefused(decision.reason!, displayName: displayName);
+  }
+  if (decision.needsConfirm) {
+    logDexTrustVerdict(ecosystem, decision.reason!);
+    final challenge = DexTrustChallenge(
+      identity: identity,
+      ecosystem: ecosystem,
+      displayName: displayName,
+      reason: decision.reason!,
+      oldCode: pin?.code ?? 0,
+      newCode: code,
+      hash: hash!,
+      signers: info?.signers ?? const [],
+      permissions: info?.permissions ?? const [],
+      repoLabel: repoLabel,
+    );
+    final accepted = confirm != null && await confirm(challenge);
+    if (!accepted) {
+      throw DexTrustRefused(decision.reason!, displayName: displayName);
+    }
+  }
+  return DexTrustPin(
+    identity: identity,
+    hash: hash!,
+    signers: info?.signers ?? const [],
+    code: code,
+    origin: decision.origin ?? DexTrustOrigin.tofu,
+    pinnedAtMs: store.clock.now().millisecondsSinceEpoch,
+  );
+}
+
+/// Verifies a staged .cs3 download (no signer exists to read; continuity
+/// is the pinned hash plus explicit confirmation on every change).
+Future<DexTrustPin> verifyStagedCs3({
+  required String identity,
+  required String displayName,
+  required int version,
+  required IntegrityField indexHash,
+  required File staging,
+  required DexTrustPinStore store,
+  DexTrustConfirm? confirm,
+  String repoLabel = '',
+}) async {
+  await store.ensureLoaded();
+  final pin = await store.pinFor(identity);
+  String? hash;
+  var unreadable = false;
+  try {
+    final size = await staging.length();
+    if (size == 0 || size > dexMaxFileBytes) {
+      throw DexTrustRefused(
+        size > dexMaxFileBytes
+            ? DexTrustReason.fileTooLarge
+            : DexTrustReason.unreadable,
+        displayName: displayName,
+      );
+    }
+    if (!await hasZipMagic(staging)) unreadable = true;
+    hash = await _hashFile(staging);
+  } on DexTrustRefused {
+    rethrow;
+  } catch (_) {
+    unreadable = true;
+  }
+  final decision = evaluateDexInstall(
+    pin: pin,
+    hash: hash,
+    signers: const [],
+    code: version,
+    indexHash: indexHash,
+    pinStoreCorrupt: store.corrupt,
+    unreadable: unreadable,
+  );
+  if (decision.rejected) {
+    logDexTrustVerdict(DexEcosystem.cloudstream, decision.reason!);
+    throw DexTrustRefused(decision.reason!, displayName: displayName);
+  }
+  if (decision.needsConfirm) {
+    logDexTrustVerdict(DexEcosystem.cloudstream, decision.reason!);
+    final challenge = DexTrustChallenge(
+      identity: identity,
+      ecosystem: DexEcosystem.cloudstream,
+      displayName: displayName,
+      reason: decision.reason!,
+      oldCode: pin?.code ?? 0,
+      newCode: version,
+      hash: hash!,
+      signers: const [],
+      permissions: const [],
+      repoLabel: repoLabel,
+    );
+    final accepted = confirm != null && await confirm(challenge);
+    if (!accepted) {
+      throw DexTrustRefused(decision.reason!, displayName: displayName);
+    }
+  }
+  return DexTrustPin(
+    identity: identity,
+    hash: hash!,
+    signers: const [],
+    code: version,
+    origin: decision.origin ?? DexTrustOrigin.tofu,
+    pinnedAtMs: store.clock.now().millisecondsSinceEpoch,
+  );
+}
+
+/// Atomically swaps a verified staging file into place, keeping the old
+/// file as `<final>.bak` until the caller confirms the load worked.
+/// Returns the backup file (null when there was no previous file).
+Future<File?> swapStagedIntoPlace(File staging, File finalFile) async {
+  final backup = File('${finalFile.path}.bak');
+  var hadOld = false;
+  if (await finalFile.exists()) {
+    if (await backup.exists()) await backup.delete();
+    await finalFile.rename(backup.path);
+    hadOld = true;
+  }
+  try {
+    await staging.rename(finalFile.path);
+  } catch (_) {
+    if (hadOld && await backup.exists() && !await finalFile.exists()) {
+      await backup.rename(finalFile.path);
+    }
+    rethrow;
+  }
+  return hadOld ? backup : null;
+}
+
+/// Undoes [swapStagedIntoPlace] after a failed load: new file removed,
+/// old file restored byte-for-byte.
+Future<void> restoreAfterFailedLoad(File finalFile, File? backup) async {
+  try {
+    if (await finalFile.exists()) await finalFile.delete();
+  } catch (_) {}
+  if (backup != null && await backup.exists()) {
+    try {
+      await backup.rename(finalFile.path);
+    } catch (_) {}
+  }
+}
+
+Future<void> discardBackup(File? backup) async {
+  if (backup == null) return;
+  try {
+    if (await backup.exists()) await backup.delete();
+  } catch (_) {}
+}
+
+/// Boot verification for an APK extension directory. Returns the files
+/// that may load; everything else is quarantined (legacy, hash mismatch,
+/// unreadable) and surfaced via [DexQuarantine]. Never blocks on a dialog.
+Future<List<File>> verifyInstalledApkDir({
+  required DexEcosystem ecosystem,
+  required Directory dir,
+  required DexTrustPinStore store,
+  ApkTrustInfoFetcher? trustInfoFetcher,
+  bool requireTrustInfo = false,
+}) async {
+  DexQuarantine.setVerifying(ecosystem, true);
+  try {
+    await store.ensureLoaded();
+    await store.writeMirror();
+    if (!await dir.exists()) return const [];
+    final files = await dir
+        .list()
+        .where((e) => e is File && e.path.endsWith('.apk'))
+        .cast<File>()
+        .toList();
+
+    // Crash recovery: a swap interrupted after the old file was moved to
+    // .bak but before the new one landed (or before its pin was written)
+    // restores the pinned old file instead of losing the extension.
+    for (final bak in await dir
+        .list()
+        .where((e) => e is File && e.path.endsWith('.apk.bak'))
+        .cast<File>()
+        .toList()) {
+      final finalPath = bak.path.substring(0, bak.path.length - 4);
+      final pkg = finalPath.split('/').last.replaceAll('.apk', '');
+      final pin = await store.pinFor(dexIdentity(ecosystem, pkg));
+      if (pin == null) continue;
+      final finalFile = File(finalPath);
+      final finalOk =
+          await finalFile.exists() && await _hashFile(finalFile) == pin.hash;
+      if (!finalOk && await _hashFile(bak) == pin.hash) {
+        if (await finalFile.exists()) await finalFile.delete();
+        await bak.rename(finalPath);
+        if (!files.any((f) => f.path == finalPath)) files.add(File(finalPath));
+      }
+    }
+
+    final verified = <File>[];
+    // Bounded parallelism: hashing must not stall boot, and one slow or
+    // broken file must not block the rest.
+    const chunk = 4;
+    for (var i = 0; i < files.length; i += chunk) {
+      final slice = files.skip(i).take(chunk);
+      final results = await Future.wait(
+        slice.map(
+          (file) => _verifyBootApk(
+            ecosystem: ecosystem,
+            file: file,
+            store: store,
+            trustInfoFetcher: trustInfoFetcher,
+            requireTrustInfo: requireTrustInfo,
+          ),
+        ),
+      );
+      verified.addAll(results.whereType<File>());
+    }
+    return verified;
+  } finally {
+    DexQuarantine.setVerifying(ecosystem, false);
+  }
+}
+
+Future<File?> _verifyBootApk({
+  required DexEcosystem ecosystem,
+  required File file,
+  required DexTrustPinStore store,
+  ApkTrustInfoFetcher? trustInfoFetcher,
+  bool requireTrustInfo = false,
+}) async {
+  final pkg = file.path.split('/').last.replaceAll('.apk', '');
+  final identity = dexIdentity(ecosystem, pkg);
+  String? hash;
+  var unreadable = false;
+  try {
+    if (!await hasZipMagic(file)) unreadable = true;
+    hash = await _hashFile(file);
+  } catch (_) {
+    unreadable = true;
+  }
+  ApkTrustInfo? info;
+  if (trustInfoFetcher != null && !unreadable) {
+    try {
+      info = await trustInfoFetcher(file.path);
+    } catch (_) {
+      info = null;
+    }
+  }
+  if (requireTrustInfo && info == null) unreadable = true;
+  if (info != null && info.packageName.isNotEmpty && info.packageName != pkg) {
+    unreadable = true;
+  }
+  final pin = await store.pinFor(identity);
+  final decision = evaluateDexBoot(
+    pin: pin,
+    hash: hash,
+    signers: info?.signers ?? const [],
+    pinStoreCorrupt: store.corrupt,
+    unreadable: unreadable,
+  );
+  if (decision.allowed) {
+    DexQuarantine.remove(identity);
+    return file;
+  }
+  logDexTrustVerdict(ecosystem, decision.reason!);
+  DexQuarantine.put(
+    DexQuarantineEntry(
+      identity: identity,
+      ecosystem: ecosystem,
+      displayName: pkg,
+      filePath: file.path,
+      reason: decision.reason!,
+      hash: hash ?? '',
+      signers: info?.signers ?? const [],
+      code: info?.code ?? pin?.code ?? 0,
+      permissions: info?.permissions ?? const [],
+    ),
+  );
+  return null;
+}
+
+/// Boot verification for the CloudStream .cs3 cache directory. Same
+/// quarantine contract as [verifyInstalledApkDir]; identity includes the
+/// repo tag from the file name.
+Future<List<File>> verifyInstalledCs3Dir({
+  required Directory dir,
+  required DexTrustPinStore store,
+}) async {
+  DexQuarantine.setVerifying(DexEcosystem.cloudstream, true);
+  try {
+    await store.ensureLoaded();
+    await store.writeMirror();
+    if (!await dir.exists()) return const [];
+    final files = await dir
+        .list()
+        .where((e) => e is File && e.path.endsWith('.cs3'))
+        .cast<File>()
+        .toList();
+    final verified = <File>[];
+    const chunk = 4;
+    for (var i = 0; i < files.length; i += chunk) {
+      final slice = files.skip(i).take(chunk);
+      final results = await Future.wait(
+        slice.map((file) async {
+          final name = file.path.split('/').last;
+          final identity = cloudStreamIdentity(name);
+          String? hash;
+          var unreadable = false;
+          try {
+            if (!await hasZipMagic(file)) unreadable = true;
+            hash = await _hashFile(file);
+          } catch (_) {
+            unreadable = true;
+          }
+          final pin = await store.pinFor(identity);
+          final decision = evaluateDexBoot(
+            pin: pin,
+            hash: hash,
+            signers: const [],
+            pinStoreCorrupt: store.corrupt,
+            unreadable: unreadable,
+          );
+          if (decision.allowed) {
+            DexQuarantine.remove(identity);
+            return file;
+          }
+          logDexTrustVerdict(DexEcosystem.cloudstream, decision.reason!);
+          final parts = name.replaceAll('.cs3', '').split('@');
+          DexQuarantine.put(
+            DexQuarantineEntry(
+              identity: identity,
+              ecosystem: DexEcosystem.cloudstream,
+              displayName: parts.isEmpty ? name : parts.first,
+              filePath: file.path,
+              reason: decision.reason!,
+              hash: hash ?? '',
+              signers: const [],
+              code: parts.length > 1 ? int.tryParse(parts[1]) ?? 0 : 0,
+              permissions: const [],
+            ),
+          );
+          return null;
+        }),
+      );
+      verified.addAll(results.whereType<File>());
+    }
+    return verified;
+  } finally {
+    DexQuarantine.setVerifying(DexEcosystem.cloudstream, false);
+  }
+}
+
+/// CloudStream pin identity from a cached file name `name@version@tag.cs3`
+/// (legacy untagged files use the `legacy` tag). Mirrors the Kotlin
+/// `DexTrustMirror.cloudStreamIdentity`.
+String cloudStreamIdentity(String fileName) {
+  final base = fileName.replaceAll('.cs3', '');
+  final parts = base.split('@');
+  final name = parts.isEmpty ? '' : parts.first;
+  final tag = parts.length > 2 ? parts.sublist(2).join('@') : 'legacy';
+  return dexIdentity(DexEcosystem.cloudstream, name, tag: tag);
+}

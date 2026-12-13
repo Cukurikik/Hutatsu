@@ -6598,4 +6598,111 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get seanimeUnsupportedLanguage => 'لغة غير مدعومة';
+
+  @override
+  String get dexTrustTitle => 'التحقق من الإضافة';
+
+  @override
+  String dexTrustFirstInstall(String name) {
+    return 'لم يتم التحقق من $name على هذا الجهاز من قبل. لا يعلن مستودعه عن موقّع أو بصمة للتحقق منها، لذا سيتم تسجيل بصمته الآن وسيتم الاستفسار عن أي تغييرات لاحقة.';
+  }
+
+  @override
+  String dexTrustSignerChanged(
+    String name,
+    String oldVersion,
+    String newVersion,
+  ) {
+    return 'يتم الآن توقيع $name من قبل موقّع مختلف عن الذي قبلته من قبل (الإصدار $oldVersion إلى $newVersion). تابع فقط إذا كنت تتوقع تغيير الناشر.';
+  }
+
+  @override
+  String dexTrustSignerMissing(String name) {
+    return 'تعذر قراءة موقّع $name، لذا لا يمكن إثبات الاستمرارية مع الإصدار الذي قبلته.';
+  }
+
+  @override
+  String dexTrustUnsignedUpdate(
+    String name,
+    String oldVersion,
+    String newVersion,
+  ) {
+    return 'لا يوجد موقّع للتحقق منه في $name، وقد تغير ملفه في هذا التحديث (الإصدار $oldVersion إلى $newVersion). القبول سيسجل البصمة الجديدة.';
+  }
+
+  @override
+  String dexTrustLegacy(String name) {
+    return 'تم تثبيت $name قبل وجود التحقق ولم يتم التحقق منه على هذا الجهاز من قبل. لن يتم تحميله حتى تقبله هنا.';
+  }
+
+  @override
+  String dexTrustHashMismatch(String name) {
+    return 'لم يعد ملف $name على هذا الجهاز يطابق البصمة التي قبلتها. لن يتم تحميله حتى تقبل الملف المتغير هنا.';
+  }
+
+  @override
+  String get dexTrustFullAccess =>
+      'تعمل الإضافات بصلاحيات كاملة داخل التطبيق. التحقق يثبت الاستمرارية فقط، وليس أن الإضافة جيدة.';
+
+  @override
+  String get dexTrustPermissions => 'الأذونات المعلنة:';
+
+  @override
+  String get dexTrustNoPermissions =>
+      'تعذر قراءة أي أذونات معلنة لهذه الإضافة.';
+
+  @override
+  String dexTrustFileHash(String hash) {
+    return 'بصمة الملف: $hash';
+  }
+
+  @override
+  String dexTrustSigner(String hash) {
+    return 'بصمة الموقّع: $hash';
+  }
+
+  @override
+  String dexTrustRepo(String repo) {
+    return 'المستودع: $repo';
+  }
+
+  @override
+  String get dexTrustAccept => 'الثقة والتثبيت';
+
+  @override
+  String get dexTrustRefusedHash =>
+      'محظور: الملف الذي تم تنزيله لا يطابق البصمة المعلنة من مستودعه.';
+
+  @override
+  String get dexTrustRefusedSigner =>
+      'محظور: هذه الإضافة غير موقعة من قبل الموقّع الذي يعلنه مستودعها.';
+
+  @override
+  String get dexTrustRefusedDowngrade =>
+      'محظور: لا يُسمح بخفض إصدار الإضافة إلى إصدار أقدم.';
+
+  @override
+  String get dexTrustRefusedUnreadable =>
+      'محظور: تعذر قراءة ملف الإضافة أو التحقق منه.';
+
+  @override
+  String get dexTrustRefusedGeneric =>
+      'محظور بواسطة بوابة ثقة الإضافات. تم الاحتفاظ بالإصدار السابق.';
+
+  @override
+  String get dexQuarantineTitle => 'إضافات تحتاج إلى التحقق';
+
+  @override
+  String get dexQuarantineBody =>
+      'هذه الإضافات موجودة على هذا الجهاز لكنها لا تُحمّل حتى تتحقق من كل واحدة.';
+
+  @override
+  String get dexQuarantineVerify => 'تحقق';
+
+  @override
+  String get dexVerifying => 'جارٍ التحقق من الإضافات…';
+
+  @override
+  String get dexTrustUpdateDeferred =>
+      'تحتاج بعض تحديثات الإضافات إلى التحقق منك في المصادر قبل أن تتمكن من التثبيت.';
 }

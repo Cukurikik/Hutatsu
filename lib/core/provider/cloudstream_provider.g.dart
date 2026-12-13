@@ -15,4 +15,7 @@ Map<String, dynamic> _$CsPluginMetaToJson(CsPluginMeta instance) =>
       'language': instance.language,
       'tvTypes': instance.tvTypes,
       'iconUrl': instance.iconUrl,
+      // Ronde 52: persisted by hand (excluded from codegen) so a declared
+      // integrity hash survives catalog persistence.
+      'integrityHash': instance.integrityHash.value,
     };

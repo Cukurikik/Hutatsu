@@ -6565,4 +6565,111 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get seanimeUnsupportedLanguage => 'Nicht unterstützte Sprache';
+
+  @override
+  String get dexTrustTitle => 'Erweiterung prüfen';
+
+  @override
+  String dexTrustFirstInstall(String name) {
+    return '$name wurde auf diesem Gerät noch nie geprüft. Sein Repository deklariert keinen Signierer oder Hash zum Abgleich; die Installation speichert jetzt seinen Fingerabdruck, spätere Änderungen werden hinterfragt.';
+  }
+
+  @override
+  String dexTrustSignerChanged(
+    String name,
+    String oldVersion,
+    String newVersion,
+  ) {
+    return '$name ist jetzt von einem anderen Signierer signiert als dem zuvor akzeptierten (Version $oldVersion zu $newVersion). Fahren Sie nur fort, wenn Sie einen Herausgeberwechsel erwartet haben.';
+  }
+
+  @override
+  String dexTrustSignerMissing(String name) {
+    return 'Der Signierer von $name konnte nicht gelesen werden, daher kann die Kontinuität zur akzeptierten Version nicht bewiesen werden.';
+  }
+
+  @override
+  String dexTrustUnsignedUpdate(
+    String name,
+    String oldVersion,
+    String newVersion,
+  ) {
+    return '$name hat keinen Signierer zum Prüfen, und seine Datei hat sich in diesem Update geändert (Version $oldVersion zu $newVersion). Akzeptieren speichert den neuen Fingerabdruck.';
+  }
+
+  @override
+  String dexTrustLegacy(String name) {
+    return '$name wurde installiert, bevor es die Prüfung gab, und wurde auf diesem Gerät nie geprüft. Es wird nicht geladen, bis Sie es hier akzeptieren.';
+  }
+
+  @override
+  String dexTrustHashMismatch(String name) {
+    return 'Die Datei für $name auf diesem Gerät stimmt nicht mehr mit dem akzeptierten Fingerabdruck überein. Sie wird nicht geladen, bis Sie die geänderte Datei hier akzeptieren.';
+  }
+
+  @override
+  String get dexTrustFullAccess =>
+      'Erweiterungen laufen mit vollem Zugriff in der App. Die Prüfung beweist nur Kontinuität, nicht dass eine Erweiterung gut ist.';
+
+  @override
+  String get dexTrustPermissions => 'Deklarierte Berechtigungen:';
+
+  @override
+  String get dexTrustNoPermissions =>
+      'Für diese Erweiterung konnten keine deklarierten Berechtigungen gelesen werden.';
+
+  @override
+  String dexTrustFileHash(String hash) {
+    return 'Datei-Fingerabdruck: $hash';
+  }
+
+  @override
+  String dexTrustSigner(String hash) {
+    return 'Signierer-Fingerabdruck: $hash';
+  }
+
+  @override
+  String dexTrustRepo(String repo) {
+    return 'Repository: $repo';
+  }
+
+  @override
+  String get dexTrustAccept => 'Vertrauen und installieren';
+
+  @override
+  String get dexTrustRefusedHash =>
+      'Blockiert: Die heruntergeladene Datei stimmt nicht mit dem vom Repository deklarierten Fingerabdruck überein.';
+
+  @override
+  String get dexTrustRefusedSigner =>
+      'Blockiert: Diese Erweiterung ist nicht vom Signierer signiert, den ihr Repository deklariert.';
+
+  @override
+  String get dexTrustRefusedDowngrade =>
+      'Blockiert: Das Herabstufen einer Erweiterung auf eine ältere Version ist nicht erlaubt.';
+
+  @override
+  String get dexTrustRefusedUnreadable =>
+      'Blockiert: Die Erweiterungsdatei konnte nicht gelesen oder geprüft werden.';
+
+  @override
+  String get dexTrustRefusedGeneric =>
+      'Durch die Vertrauensprüfung der Erweiterung blockiert. Die vorherige Version wurde behalten.';
+
+  @override
+  String get dexQuarantineTitle => 'Erweiterungen, die geprüft werden müssen';
+
+  @override
+  String get dexQuarantineBody =>
+      'Diese Erweiterungen sind auf diesem Gerät, werden aber nicht geladen, bis Sie jede einzelne prüfen.';
+
+  @override
+  String get dexQuarantineVerify => 'Prüfen';
+
+  @override
+  String get dexVerifying => 'Erweiterungen werden geprüft…';
+
+  @override
+  String get dexTrustUpdateDeferred =>
+      'Einige Erweiterungs-Updates benötigen Ihre Prüfung unter Quellen, bevor sie installiert werden können.';
 }

@@ -21,6 +21,7 @@ package com.hutatsu.app.aniyomi
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
+import com.hutatsu.app.dexgate.DexTrustMirror
 import dalvik.system.DexClassLoader
 import eu.kanade.tachiyomi.animesource.AnimeSource
 import eu.kanade.tachiyomi.animesource.AnimeSourceFactory
@@ -187,6 +188,13 @@ object AniyomiExtensionLoader {
         }
 
         val pkg = appInfo.packageName
+
+        // DEX trust gate (ronde 52): refuse before any classloader exists
+        // unless this exact file hash is pinned for this package. Covers
+        // install, boot, and dormant wake alike.
+        require(DexTrustMirror.verify(context, "aniyomi:$pkg", apkFile)) {
+            "Extension blocked by the trust gate: it is not verified on this device."
+        }
 
         // Optimised DEX output directory, scoped to the Aniyomi namespace.
         val optimizedDir = File(context.codeCacheDir, "aniyomi-dex").apply { mkdirs() }

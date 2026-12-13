@@ -6416,4 +6416,107 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get seanimeUnsupportedLanguage => '未対応の言語';
+
+  @override
+  String get dexTrustTitle => '拡張機能を確認';
+
+  @override
+  String dexTrustFirstInstall(String name) {
+    return '$name はこのデバイスでまだ検証されていません。リポジトリは照合できる署名者やハッシュを宣言していないため、インストール時にフィンガープリントを記録し、今後の変更は確認されます。';
+  }
+
+  @override
+  String dexTrustSignerChanged(
+    String name,
+    String oldVersion,
+    String newVersion,
+  ) {
+    return '$name は、以前受け入れた署名者とは異なる署名者によって署名されています（バージョン $oldVersion から $newVersion）。発行者の変更を予期していた場合のみ続行してください。';
+  }
+
+  @override
+  String dexTrustSignerMissing(String name) {
+    return '$name の署名者を読み取れないため、受け入れたバージョンとの継続性を証明できません。';
+  }
+
+  @override
+  String dexTrustUnsignedUpdate(
+    String name,
+    String oldVersion,
+    String newVersion,
+  ) {
+    return '$name には確認できる署名者がなく、このアップデートでファイルが変更されています（バージョン $oldVersion から $newVersion）。受け入れると新しいフィンガープリントが記録されます。';
+  }
+
+  @override
+  String dexTrustLegacy(String name) {
+    return '$name は検証が存在する前にインストールされ、このデバイスでまだ検証されていません。ここで受け入れるまで読み込まれません。';
+  }
+
+  @override
+  String dexTrustHashMismatch(String name) {
+    return 'このデバイス上の $name のファイルは、受け入れたフィンガープリントと一致しなくなりました。変更されたファイルをここで受け入れるまで読み込まれません。';
+  }
+
+  @override
+  String get dexTrustFullAccess =>
+      '拡張機能はアプリ内で完全なアクセス権で実行されます。検証は継続性のみを証明し、拡張機能が良いことを証明しません。';
+
+  @override
+  String get dexTrustPermissions => '宣言された権限：';
+
+  @override
+  String get dexTrustNoPermissions => 'この拡張機能の宣言された権限を読み取れませんでした。';
+
+  @override
+  String dexTrustFileHash(String hash) {
+    return 'ファイルのフィンガープリント：$hash';
+  }
+
+  @override
+  String dexTrustSigner(String hash) {
+    return '署名者のフィンガープリント：$hash';
+  }
+
+  @override
+  String dexTrustRepo(String repo) {
+    return 'リポジトリ：$repo';
+  }
+
+  @override
+  String get dexTrustAccept => '信頼してインストール';
+
+  @override
+  String get dexTrustRefusedHash =>
+      'ブロックされました：ダウンロードしたファイルがリポジトリの宣言したフィンガープリントと一致しません。';
+
+  @override
+  String get dexTrustRefusedSigner =>
+      'ブロックされました：この拡張機能はリポジトリが宣言する署名者によって署名されていません。';
+
+  @override
+  String get dexTrustRefusedDowngrade =>
+      'ブロックされました：拡張機能を古いバージョンにダウングレードすることは許可されていません。';
+
+  @override
+  String get dexTrustRefusedUnreadable => 'ブロックされました：拡張機能ファイルを読み取るか検証できませんでした。';
+
+  @override
+  String get dexTrustRefusedGeneric =>
+      '拡張機能の信頼ゲートによってブロックされました。以前のバージョンが保持されました。';
+
+  @override
+  String get dexQuarantineTitle => '検証が必要な拡張機能';
+
+  @override
+  String get dexQuarantineBody => 'これらの拡張機能はこのデバイスにありますが、それぞれを検証するまで読み込まれません。';
+
+  @override
+  String get dexQuarantineVerify => '検証';
+
+  @override
+  String get dexVerifying => '拡張機能を検証中…';
+
+  @override
+  String get dexTrustUpdateDeferred => '一部の拡張機能アップデートは、インストール前にソースでの確認が必要です。';
 }

@@ -6514,4 +6514,111 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get seanimeUnsupportedLanguage => 'Unsupported language';
+
+  @override
+  String get dexTrustTitle => 'Verify extension';
+
+  @override
+  String dexTrustFirstInstall(String name) {
+    return '$name has never been verified on this device. Its repository does not declare a signer or hash to check against, so installing records its fingerprint now and future changes will be questioned.';
+  }
+
+  @override
+  String dexTrustSignerChanged(
+    String name,
+    String oldVersion,
+    String newVersion,
+  ) {
+    return '$name is now signed by a different signer than the one you accepted before (version $oldVersion to $newVersion). Only continue if you expected the publisher to change.';
+  }
+
+  @override
+  String dexTrustSignerMissing(String name) {
+    return 'The signer of $name could not be read, so continuity with the version you accepted cannot be proven.';
+  }
+
+  @override
+  String dexTrustUnsignedUpdate(
+    String name,
+    String oldVersion,
+    String newVersion,
+  ) {
+    return '$name has no signer to check, and its file changed in this update (version $oldVersion to $newVersion). Accepting records the new fingerprint.';
+  }
+
+  @override
+  String dexTrustLegacy(String name) {
+    return '$name was installed before verification existed and has never been verified on this device. It is not loaded until you accept it here.';
+  }
+
+  @override
+  String dexTrustHashMismatch(String name) {
+    return 'The file for $name on this device no longer matches the fingerprint you accepted. It is not loaded until you accept the changed file here.';
+  }
+
+  @override
+  String get dexTrustFullAccess =>
+      'Extensions run with full access inside the app. Verification only proves continuity, not that an extension is good.';
+
+  @override
+  String get dexTrustPermissions => 'Declared permissions:';
+
+  @override
+  String get dexTrustNoPermissions =>
+      'No declared permissions could be read for this extension.';
+
+  @override
+  String dexTrustFileHash(String hash) {
+    return 'File fingerprint: $hash';
+  }
+
+  @override
+  String dexTrustSigner(String hash) {
+    return 'Signer fingerprint: $hash';
+  }
+
+  @override
+  String dexTrustRepo(String repo) {
+    return 'Repository: $repo';
+  }
+
+  @override
+  String get dexTrustAccept => 'Trust and install';
+
+  @override
+  String get dexTrustRefusedHash =>
+      'Blocked: the downloaded file does not match the fingerprint declared by its repository.';
+
+  @override
+  String get dexTrustRefusedSigner =>
+      'Blocked: this extension is not signed by the signer its repository declares.';
+
+  @override
+  String get dexTrustRefusedDowngrade =>
+      'Blocked: downgrading an extension to an older version is not allowed.';
+
+  @override
+  String get dexTrustRefusedUnreadable =>
+      'Blocked: the extension file could not be read or verified.';
+
+  @override
+  String get dexTrustRefusedGeneric =>
+      'Blocked by the extension trust gate. The previous version was kept.';
+
+  @override
+  String get dexQuarantineTitle => 'Extensions needing verification';
+
+  @override
+  String get dexQuarantineBody =>
+      'These extensions are on this device but are not loaded until you verify each one.';
+
+  @override
+  String get dexQuarantineVerify => 'Verify';
+
+  @override
+  String get dexVerifying => 'Verifying extensions…';
+
+  @override
+  String get dexTrustUpdateDeferred =>
+      'Some extension updates need your verification in Sources before they can install.';
 }

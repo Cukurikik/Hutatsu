@@ -6,6 +6,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
 import 'package:hutatsu/core/app_mode.dart';
+import 'package:hutatsu/core/dexgate/dex_trust.dart';
 import 'package:hutatsu/core/di/injector.dart';
 import 'package:hutatsu/core/platform/platform_info.dart';
 import 'package:hutatsu/core/playback/playback_prefs.dart';
@@ -513,6 +514,7 @@ class _FakeManager extends CloudStreamManager {
   Future<void> installPlugin(
     CsPluginMeta plugin, {
     RepoUrl repoUrl = const RepoUrl(''),
+    DexTrustConfirm? confirm,
   }) async {
     installCalls.add(plugin.internalName);
   }

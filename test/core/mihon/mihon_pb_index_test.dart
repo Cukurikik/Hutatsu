@@ -75,11 +75,14 @@ void main() {
     // NetworkExtensionStore { name=1, …, extensionList=101 }
     final store = <int>[
       ..._strField(1, 'TestRepo'),
-      ..._strField(3, 'signingkey'), // skipped
+      ..._strField(3, 'signingkey'), // repo signingKey, captured (ronde 52)
       ..._lenField(101, extensionList),
     ];
 
-    final out = decodeMihonPbIndex(store);
+    final decoded = decodeMihonPbIndex(store);
+    final out = decoded.extensions;
+    // Ronde 52: the store signingKey is captured, not skipped.
+    expect(decoded.signingKey, 'signingkey');
 
     expect(out.length, 3);
 
@@ -110,8 +113,8 @@ void main() {
   });
 
   test('empty / no-extensionList store decodes to an empty list', () {
-    expect(decodeMihonPbIndex(const []), isEmpty);
-    expect(decodeMihonPbIndex(_strField(1, 'JustAName')), isEmpty);
+    expect(decodeMihonPbIndex(const []).extensions, isEmpty);
+    expect(decodeMihonPbIndex(_strField(1, 'JustAName')).extensions, isEmpty);
   });
 
   test('truncated length-delimited field throws FormatException', () {

@@ -268,7 +268,9 @@ void main() {
       // (the URL-free Nuvio scraper fetch failure line), so 349.
       // Ronde 51 added one genuine new site (the URL-free Seanime
       // extension fetch failure line), so 350.
-      expect(debug, 350, reason: 'debugPrint sites migrated');
+      // Ronde 52 added the DEX trust gate verdict line (ecosystem+reason
+      // only) and acceptQuarantined failure lines, net +2, so 352.
+      expect(debug, 352, reason: 'debugPrint sites migrated');
       expect(info, 47, reason: 'info sites');
       expect(warning, 6, reason: 'warning sites');
       expect(error, 14, reason: 'error sites');
@@ -289,6 +291,8 @@ void main() {
         'lib/core/ui/tracker_sync_sheet.dart',
         'lib/features/sources/mihon_sources_screen.dart',
         'lib/features/sources/aniyomi_sources_screen.dart',
+        // Ronde 52: one deferred-trust notice from the background updater.
+        'lib/core/update/extension_auto_updater.dart',
       };
       final found = <String>{};
       var sites = 0;
@@ -303,7 +307,7 @@ void main() {
         }
       }
       expect(found, expected);
-      expect(sites, 13, reason: 'success/info toast sites');
+      expect(sites, 14, reason: 'success/info toast sites');
     });
 
     test('showError is used by exactly the error-toast files', () {

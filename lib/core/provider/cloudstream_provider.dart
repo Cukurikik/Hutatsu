@@ -2,6 +2,7 @@ import '../profiles/profile_scope.dart';
 import '../profiles/profile_sources.dart';
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 import 'package:hutatsu/core/hive/safe_box.dart';
 
 import 'package:flutter/foundation.dart';
@@ -9,6 +10,10 @@ import 'package:json_annotation/json_annotation.dart';
 import 'package:flutter/services.dart';
 import 'package:hive/hive.dart';
 
+import 'package:dio/dio.dart';
+
+import '../dexgate/dex_install.dart';
+import '../dexgate/dex_trust.dart';
 import '../di/injector.dart';
 import '../platform/platform_info.dart';
 import '../models/episode.dart';
@@ -820,6 +825,7 @@ class CsPluginMeta {
     this.language,
     this.tvTypes = const [],
     this.iconUrl,
+    this.integrityHash = const IntegrityField.absent(),
   }) : assert(version >= 0, 'plugin version is never negative');
 
   final String internalName;
@@ -829,6 +835,12 @@ class CsPluginMeta {
   final String? language;
   final List<String> tvTypes;
   final ImageUrl? iconUrl;
+
+  /// File hash declared by the plugin list, when present (none known
+  /// today). Preserved so the DEX trust gate verifies it instead of
+  /// dropping it; malformed stays malformed.
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  final IntegrityField integrityHash;
 
   @JsonKey(includeFromJson: false, includeToJson: false)
   EntityId get id => EntityId('$internalName@$version');
@@ -855,6 +867,7 @@ class CsPluginMeta {
     iconUrl: ImageUrl.fromNullable((m['iconUrl'] as String?)?.isNotEmpty == true
         ? m['iconUrl'] as String
         : null),
+    integrityHash: IntegrityField.parse(m['integrityHash']),
   );
 
   Map<String, dynamic> toJson() => _$CsPluginMetaToJson(this);
@@ -923,8 +936,16 @@ class CsRepoGroup {
 /// the owner/repo grouping survives a restart even though the loaded sources
 /// themselves are rebuilt from the native host each launch.
 class CloudStreamManager extends ChangeNotifier {
-  CloudStreamManager({this.profiles, PlatformInfo? platform})
-    : _platform = platform ?? PlatformInfo.system() {
+  CloudStreamManager({
+    this.profiles,
+    PlatformInfo? platform,
+    DexTrustPinStore? pinStore,
+    Future<void> Function(WebUrl url, String savePath)? downloader,
+    Directory? cs3Directory,
+  }) : _platform = platform ?? PlatformInfo.system(),
+       _pinStore = pinStore,
+       _downloader = downloader,
+       _cs3Directory = cs3Directory {
     // Switching profile or editing a list changes what every CS screen shows.
     profiles?.revision.addListener(notifyListeners);
   }
@@ -935,6 +956,16 @@ class CloudStreamManager extends ChangeNotifier {
   final ProfileSources? profiles;
 
   final PlatformInfo _platform;
+  final DexTrustPinStore? _pinStore;
+  final Future<void> Function(WebUrl url, String savePath)? _downloader;
+  final Directory? _cs3Directory;
+
+  DexTrustPinStore get _store => _pinStore ?? DexTrustPinStore.shared();
+
+  /// Updates deferred by the trust gate (need explicit confirmation).
+  final List<CsUpdate> _pendingTrust = [];
+  List<CsUpdate> get pendingTrustConfirmations =>
+      List.unmodifiable(_pendingTrust);
 
   /// Version-agnostic key of a plugin file: `internalName@repoTag`, or just the
   /// name for a legacy un-tagged file. The version is left out so an update
@@ -1165,6 +1196,11 @@ class CloudStreamManager extends ChangeNotifier {
           'files': files,
         });
         _rebuildFrom(raw);
+        for (final f in files) {
+          final identity = cloudStreamIdentity('$f.cs3');
+          await _store.removePin(identity);
+          DexQuarantine.remove(identity);
+        }
       } catch (e) {
         ErrorReporting.debug('[cloudstream] deleteRepo failed: $e');
       }
@@ -1180,26 +1216,66 @@ class CloudStreamManager extends ChangeNotifier {
   /// installed plugins whose version changed (already-current ones are skipped
   /// natively). Updates the persisted record + rebuilds. Returns the number of
   /// plugins ACTUALLY updated (0 = already up to date). No-op on non-Android.
-  Future<int> updateRepo(WebUrl url) async {
+  Future<int> updateRepo(WebUrl url, {DexTrustConfirm? confirm}) async {
     if (!_platform.isAndroid) return 0;
-    try {
-      final repo = await _csChannel.invokeMethod<Map<dynamic, dynamic>>(
-        'updateRepo',
-        {'url': url},
-      );
-      _upsertRepo(repo, fallbackUrl: url);
-      // Native returns the refreshed source list (only installed plugins are
-      // re-loaded); rebuild from it.
-      final sources = (repo?['sources'] as List?);
-      _rebuildFrom(sources);
-      // This repo's plugins are now current — drop its pending updates.
-      _updates.remove(url);
-      notifyListeners();
-      return (repo?['updated'] as num?)?.toInt() ?? 0;
-    } catch (e) {
-      ErrorReporting.debug('[cloudstream] updateRepo failed: $e');
-      rethrow;
+    final outdated = await checkRepoUpdates(url);
+    var updated = 0;
+    final remaining = <CsUpdate>[];
+    for (final update in outdated) {
+      final meta = _metaForUpdate(update, url);
+      try {
+        await installPlugin(meta, repoUrl: RepoUrl(url), confirm: confirm);
+        updated++;
+        _pendingTrust.removeWhere(
+          (u) => u.internalName == update.internalName,
+        );
+      } on DexTrustRefused {
+        // Deferred, never installed silently: the update stays pending
+        // until the user confirms it in the sources UI.
+        remaining.add(update);
+        if (!_pendingTrust.any(
+          (u) => u.internalName == update.internalName,
+        )) {
+          _pendingTrust.add(update);
+        }
+      } catch (e) {
+        ErrorReporting.debug('[cloudstream] updateRepo plugin failed: $e');
+        remaining.add(update);
+      }
     }
+    if (remaining.isEmpty) {
+      _updates.remove(url);
+    } else {
+      _updates[url] = remaining;
+    }
+    notifyListeners();
+    return updated;
+  }
+
+  CsPluginMeta _metaForUpdate(CsUpdate update, WebUrl repoUrl) {
+    for (final repo in _repos) {
+      if ((repo['url'] ?? '').toString() != repoUrl) continue;
+      for (final meta in _catalogOf(repo)) {
+        if (meta.internalName == update.internalName) {
+          return CsPluginMeta(
+            internalName: meta.internalName,
+            name: update.name,
+            url: update.url,
+            version: update.onlineVersion,
+            language: meta.language,
+            tvTypes: meta.tvTypes,
+            iconUrl: meta.iconUrl,
+            integrityHash: meta.integrityHash,
+          );
+        }
+      }
+    }
+    return CsPluginMeta(
+      internalName: update.internalName,
+      name: update.name,
+      url: update.url,
+      version: update.onlineVersion,
+    );
   }
 
   /// READ-ONLY: re-fetch [url]'s catalog natively and record which installed
@@ -1257,26 +1333,24 @@ class CloudStreamManager extends ChangeNotifier {
   /// Update ONE installed plugin to its available newer version (download + load
   /// the new `.cs3`, repo-scoped via [repoUrl]). On success the plugin is dropped
   /// from [_updates]. Rebuilds + notifies. No-op off Android; rethrows on failure.
-  Future<void> updatePlugin(CsUpdate update, {required RepoUrl repoUrl}) async {
+  Future<void> updatePlugin(
+    CsUpdate update, {
+    required RepoUrl repoUrl,
+    DexTrustConfirm? confirm,
+  }) async {
     if (!_platform.isAndroid) return;
-    try {
-      final raw = await _csChannel.invokeMethod<List<dynamic>>('updatePlugin', {
-        'url': update.url,
-        'internalName': update.internalName,
-        'version': update.onlineVersion,
-        'repoUrl': repoUrl,
-      });
-      _rebuildFrom(raw);
-      final list = _updates[repoUrl];
-      if (list != null) {
-        list.removeWhere((u) => u.internalName == update.internalName);
-        if (list.isEmpty) _updates.remove(repoUrl);
-      }
-      notifyListeners();
-    } catch (e) {
-      ErrorReporting.debug('[cloudstream] updatePlugin failed: $e');
-      rethrow;
+    await installPlugin(
+      _metaForUpdate(update, WebUrl(repoUrl)),
+      repoUrl: repoUrl,
+      confirm: confirm,
+    );
+    final list = _updates[repoUrl];
+    if (list != null) {
+      list.removeWhere((u) => u.internalName == update.internalName);
+      if (list.isEmpty) _updates.remove(repoUrl);
     }
+    _pendingTrust.removeWhere((u) => u.internalName == update.internalName);
+    notifyListeners();
   }
 
   /// The loaded sources grouped by their origin repo (for the grouped UI).
@@ -1404,47 +1478,225 @@ class CloudStreamManager extends ChangeNotifier {
   /// the repository the user added — the cache file is tagged with it so the
   /// SAME plugin installed from two repos lands in two files. Rebuilds. No-op
   /// off Android.
-  Future<void> installPlugin(CsPluginMeta plugin, {RepoUrl repoUrl = const RepoUrl('')}) async {
+  Future<void> installPlugin(
+    CsPluginMeta plugin, {
+    RepoUrl repoUrl = const RepoUrl(''),
+    DexTrustConfirm? confirm,
+  }) async {
     if (!_platform.isAndroid) return;
     _requireOwnList();
-    final p = profiles;
-    if (p != null) {
-      final onDevice = _matching(plugin.internalName, repoUrl).toList();
-      if (onDevice.isNotEmpty && !onDevice.any(_owned)) {
-        // Already on the device for another profile: turning it on here needs
-        // no download.
-        for (final provider in onDevice) {
-          await p.addOwner(
-            ProfileSources.nsCs,
-            _ownKey(provider),
-            alreadyOnDevice: true,
+    if (!isSafeDexIdentityPart(plugin.internalName)) {
+      throw DexTrustRefused(
+        DexTrustReason.unreadable,
+        displayName: plugin.name,
+      );
+    }
+    final tag = repoUrl.isEmpty ? 'legacy' : _csRepoTag(repoUrl);
+    final identity = dexIdentity(
+      DexEcosystem.cloudstream,
+      plugin.internalName,
+      tag: tag,
+    );
+    await DexTrustLocks.run(identity, () async {
+      final p = profiles;
+      if (p != null) {
+        final onDevice = _matching(plugin.internalName, repoUrl).toList();
+        if (onDevice.isNotEmpty && !onDevice.any(_owned)) {
+          // Already on the device for another profile: no download, but a
+          // quarantined file must not slip in through the claim path.
+          final quarantined = DexQuarantine.entriesFor(
+            DexEcosystem.cloudstream,
+          ).where((e) => e.identity == identity).firstOrNull;
+          if (quarantined != null) {
+            final challenge = DexTrustChallenge(
+              identity: identity,
+              ecosystem: DexEcosystem.cloudstream,
+              displayName: plugin.name,
+              reason: quarantined.reason,
+              oldCode: 0,
+              newCode: quarantined.code,
+              hash: quarantined.hash,
+              signers: const [],
+              permissions: const [],
+            );
+            if (confirm == null || !await confirm(challenge)) {
+              throw DexTrustRefused(
+                quarantined.reason,
+                displayName: plugin.name,
+              );
+            }
+            await acceptQuarantined(quarantined);
+          }
+          for (final provider in _matching(plugin.internalName, repoUrl)) {
+            await p.addOwner(
+              ProfileSources.nsCs,
+              _ownKey(provider),
+              alreadyOnDevice: true,
+            );
+          }
+          notifyListeners();
+          return;
+        }
+      }
+      if (!plugin.url.startsWith('https://')) {
+        throw DexTrustRefused(
+          DexTrustReason.unreadable,
+          displayName: plugin.name,
+        );
+      }
+      final dir = await _cs3Dir();
+      await dir.create(recursive: true);
+      final fileName = '${plugin.internalName}@${plugin.version}@$tag.cs3';
+      final finalFile = File('${dir.path}/$fileName');
+      final staging = File('${finalFile.path}.part');
+      if (await staging.exists()) {
+        try {
+          await staging.delete();
+        } catch (_) {}
+      }
+      try {
+        if (_downloader != null) {
+          await _downloader(WebUrl(plugin.url), staging.path);
+        } else {
+          await _downloadCs3(WebUrl(plugin.url), staging.path);
+        }
+        final oldPin = await _store.pinFor(identity);
+        final pin = await verifyStagedCs3(
+          identity: identity,
+          displayName: plugin.name,
+          version: plugin.version,
+          indexHash: plugin.integrityHash,
+          staging: staging,
+          store: _store,
+          confirm: confirm,
+          repoLabel: Uri.tryParse(repoUrl)?.host ?? '',
+        );
+        // Back up any previous version file of this identity, swap the
+        // verified staging file in, pin, then load (native gate re-checks).
+        final backups = <(File, File)>[]; // (backup, original)
+        await for (final entity in dir.list()) {
+          if (entity is! File || !entity.path.endsWith('.cs3')) continue;
+          final name = entity.path.split('/').last;
+          if (name == fileName) continue;
+          if (cloudStreamIdentity(name) != identity) continue;
+          final bak = File('${entity.path}.bak');
+          if (await bak.exists()) await bak.delete();
+          await entity.rename(bak.path);
+          backups.add((bak, entity));
+        }
+        File? sameNameBackup;
+        try {
+          sameNameBackup = await swapStagedIntoPlace(staging, finalFile);
+          await _store.putPin(pin);
+          final raw = await _csChannel.invokeMethod<List<dynamic>>(
+            'loadPluginFile',
+            {'path': finalFile.path},
           );
+          _rebuildFrom(raw);
+          if (!_matching(plugin.internalName, repoUrl).isNotEmpty &&
+              _providers.isEmpty) {
+            // Load reported success but registered nothing we can see;
+            // keep the file/pin (bundle plugins register lazily) — the
+            // native gate already verified the exact bytes.
+          }
+        } catch (e) {
+          await restoreAfterFailedLoad(finalFile, sameNameBackup);
+          for (final (bak, original) in backups) {
+            try {
+              if (await bak.exists()) await bak.rename(original.path);
+            } catch (_) {}
+          }
+          if (oldPin != null) {
+            await _store.putPin(oldPin);
+          } else {
+            await _store.removePin(identity);
+          }
+          if (e is DexTrustRefused) rethrow;
+          ErrorReporting.debug('[cloudstream] installPlugin failed: $e');
+          rethrow;
+        }
+        await discardBackup(sameNameBackup);
+        for (final (bak, _) in backups) {
+          await discardBackup(bak);
+        }
+        DexQuarantine.remove(identity);
+        if (p != null) {
+          final keys = {
+            for (final provider in _matching(plugin.internalName, repoUrl))
+              _ownKey(provider),
+          };
+          for (final key in keys) {
+            await p.addOwner(ProfileSources.nsCs, key, alreadyOnDevice: false);
+          }
         }
         notifyListeners();
-        return;
+      } finally {
+        try {
+          if (await staging.exists()) await staging.delete();
+        } catch (_) {}
       }
+    });
+  }
+
+  Future<Directory> _cs3Dir() async {
+    if (_cs3Directory != null) return _cs3Directory;
+    final path = await _csChannel.invokeMethod<String>('cs3Dir');
+    if (path == null || path.isEmpty) {
+      throw StateError('cs3 directory unavailable');
     }
+    return Directory(path);
+  }
+
+  Future<void> _downloadCs3(WebUrl url, String savePath) async {
+    final dio = sl.get<Dio>();
+    final resp = await dio.download(
+      url,
+      savePath,
+      options: Options(
+        receiveTimeout: const Duration(minutes: 3),
+        sendTimeout: const Duration(minutes: 3),
+        connectTimeout: const Duration(seconds: 30),
+      ),
+    );
+    if (resp.redirects.any((r) => r.location.scheme != 'https')) {
+      throw DioException(
+        requestOptions: resp.requestOptions,
+        message: 'download redirected to a non-https URL',
+      );
+    }
+  }
+
+  /// Explicit acceptance of a quarantined .cs3: pin as legacy-origin and
+  /// load it. Rolls the pin back when the load fails.
+  Future<void> acceptQuarantined(DexQuarantineEntry entry) async {
+    final oldPin = await _store.pinFor(entry.identity);
+    await _store.putPin(
+      DexTrustPin(
+        identity: entry.identity,
+        hash: entry.hash,
+        signers: const [],
+        code: entry.code,
+        origin: entry.reason == DexTrustReason.legacyUnpinned ||
+                entry.reason == DexTrustReason.pinStoreCorrupt
+            ? DexTrustOrigin.legacy
+            : DexTrustOrigin.userConfirmed,
+        pinnedAtMs: _store.clock.now().millisecondsSinceEpoch,
+      ),
+    );
     try {
-      final raw = await _csChannel
-          .invokeMethod<List<dynamic>>('installPlugin', {
-            'url': plugin.url,
-            'internalName': plugin.internalName,
-            'version': plugin.version,
-            'repoUrl': repoUrl,
-          });
+      final raw = await _csChannel.invokeMethod<List<dynamic>>(
+        'loadPluginFile',
+        {'path': entry.filePath},
+      );
       _rebuildFrom(raw);
-      if (p != null) {
-        final keys = {
-          for (final provider in _matching(plugin.internalName, repoUrl))
-            _ownKey(provider),
-        };
-        for (final key in keys) {
-          await p.addOwner(ProfileSources.nsCs, key, alreadyOnDevice: false);
-        }
-      }
+      DexQuarantine.remove(entry.identity);
       notifyListeners();
     } catch (e) {
-      ErrorReporting.debug('[cloudstream] installPlugin failed: $e');
+      if (oldPin != null) {
+        await _store.putPin(oldPin);
+      } else {
+        await _store.removePin(entry.identity);
+      }
       rethrow;
     }
   }
@@ -1483,6 +1735,14 @@ class CloudStreamManager extends ChangeNotifier {
         },
       );
       _rebuildFrom(raw);
+      final tag = repoUrl.isEmpty ? 'legacy' : _csRepoTag(repoUrl);
+      final identity = dexIdentity(
+        DexEcosystem.cloudstream,
+        plugin.internalName,
+        tag: tag,
+      );
+      await _store.removePin(identity);
+      DexQuarantine.remove(identity);
       notifyListeners();
     } catch (e) {
       ErrorReporting.debug('[cloudstream] uninstallPlugin failed: $e');
@@ -1814,7 +2074,13 @@ class CloudStreamManager extends ChangeNotifier {
     }
     _wireRepoAddedBridge();
     try {
-      final raw = await _csChannel.invokeMethod<List<dynamic>>('listSources');
+      // DEX trust gate (ronde 52): verify every cached .cs3 against its
+      // pin; legacy/mismatched files are quarantined, not loaded.
+      final dir = await _cs3Dir();
+      final verified = await verifyInstalledCs3Dir(dir: dir, store: _store);
+      final raw = await _csChannel.invokeMethod<List<dynamic>>('listSources', {
+        'files': [for (final f in verified) f.path.split('/').last],
+      });
       _rebuildFrom(raw);
       _migrateLegacyRepo();
     } catch (e) {

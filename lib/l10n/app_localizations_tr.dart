@@ -6536,4 +6536,111 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get seanimeUnsupportedLanguage => 'Desteklenmeyen dil';
+
+  @override
+  String get dexTrustTitle => 'Uzantıyı doğrula';
+
+  @override
+  String dexTrustFirstInstall(String name) {
+    return '$name bu cihazda daha önce hiç doğrulanmadı. Deposu, karşılaştırılacak bir imzalayan veya karma bildirmiyor; kurulum parmak izini şimdi kaydedecek ve sonraki değişiklikler sorgulanacaktır.';
+  }
+
+  @override
+  String dexTrustSignerChanged(
+    String name,
+    String oldVersion,
+    String newVersion,
+  ) {
+    return '$name artık daha önce kabul ettiğinizden farklı bir imzalayan tarafından imzalanıyor (sürüm $oldVersion → $newVersion). Yalnızca yayıncı değişikliği bekliyorsanız devam edin.';
+  }
+
+  @override
+  String dexTrustSignerMissing(String name) {
+    return '$name imzalayanı okunamadı, bu nedenle kabul ettiğiniz sürümle süreklilik kanıtlanamıyor.';
+  }
+
+  @override
+  String dexTrustUnsignedUpdate(
+    String name,
+    String oldVersion,
+    String newVersion,
+  ) {
+    return '$name için kontrol edilecek imzalayan yok ve dosyası bu güncellemede değişti (sürüm $oldVersion → $newVersion). Kabul etmek yeni parmak izini kaydedecektir.';
+  }
+
+  @override
+  String dexTrustLegacy(String name) {
+    return '$name, doğrulama var olmadan önce kuruldu ve bu cihazda hiç doğrulanmadı. Burada kabul edene kadar yüklenmeyecektir.';
+  }
+
+  @override
+  String dexTrustHashMismatch(String name) {
+    return 'Bu cihazdaki $name dosyası artık kabul ettiğiniz parmak iziyle eşleşmiyor. Değişen dosyayı burada kabul edene kadar yüklenmeyecektir.';
+  }
+
+  @override
+  String get dexTrustFullAccess =>
+      'Uzantılar uygulama içinde tam erişimle çalışır. Doğrulama yalnızca sürekliliği kanıtlar, uzantının iyi olduğunu değil.';
+
+  @override
+  String get dexTrustPermissions => 'Bildirilen izinler:';
+
+  @override
+  String get dexTrustNoPermissions =>
+      'Bu uzantı için bildirilen izinler okunamadı.';
+
+  @override
+  String dexTrustFileHash(String hash) {
+    return 'Dosya parmak izi: $hash';
+  }
+
+  @override
+  String dexTrustSigner(String hash) {
+    return 'İmzalayan parmak izi: $hash';
+  }
+
+  @override
+  String dexTrustRepo(String repo) {
+    return 'Depo: $repo';
+  }
+
+  @override
+  String get dexTrustAccept => 'Güven ve kur';
+
+  @override
+  String get dexTrustRefusedHash =>
+      'Engellendi: indirilen dosya, deposunun bildirdiği parmak iziyle eşleşmiyor.';
+
+  @override
+  String get dexTrustRefusedSigner =>
+      'Engellendi: bu uzantı, deposunun bildirdiği imzalayan tarafından imzalanmamış.';
+
+  @override
+  String get dexTrustRefusedDowngrade =>
+      'Engellendi: bir uzantıyı eski sürüme düşürmeye izin verilmiyor.';
+
+  @override
+  String get dexTrustRefusedUnreadable =>
+      'Engellendi: uzantı dosyası okunamadı veya doğrulanamadı.';
+
+  @override
+  String get dexTrustRefusedGeneric =>
+      'Uzantı güven kapısı tarafından engellendi. Önceki sürüm korundu.';
+
+  @override
+  String get dexQuarantineTitle => 'Doğrulama gereken uzantılar';
+
+  @override
+  String get dexQuarantineBody =>
+      'Bu uzantılar bu cihazda ancak her birini doğrulayana kadar yüklenmez.';
+
+  @override
+  String get dexQuarantineVerify => 'Doğrula';
+
+  @override
+  String get dexVerifying => 'Uzantılar doğrulanıyor…';
+
+  @override
+  String get dexTrustUpdateDeferred =>
+      'Bazı uzantı güncellemeleri kurulmadan önce Kaynaklar\'da doğrulamanızı gerektirir.';
 }

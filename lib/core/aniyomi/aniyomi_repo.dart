@@ -11,6 +11,8 @@ import '../hive/source_icon_store.dart';
 import '../mihon/mihon_repo.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
+import '../dexgate/dex_trust.dart' show IntegrityField;
+
 /// A single anime source entry within a repo index entry.
 class AniyomiRepoSource {
   const AniyomiRepoSource({
@@ -71,6 +73,8 @@ class AniyomiRepoEntry {
     required RepoUrl repoBaseUrl,
     DownloadUrl absoluteApkUrl = const DownloadUrl(''),
     ImageUrl absoluteIconUrl = const ImageUrl(''),
+    this.signingKey = const IntegrityField.absent(),
+    this.apkHash = const IntegrityField.absent(),
   })  : apkUrl = DownloadUrl(absoluteApkUrl.startsWith('http')
             ? absoluteApkUrl
             : '${AniyomiRepo.normalizeBase(repoBaseUrl)}/apk/$apk'),
@@ -109,6 +113,17 @@ class AniyomiRepoEntry {
   /// wins when present. Not every repo publishes icons — a 404 here is
   /// expected and just falls back to the letter.
   final ImageUrl iconUrl;
+
+  /// Repo-level signer fingerprint declared by a modern index
+  /// (`signingKey`), absent on legacy indexes, malformed when the index
+  /// declares a value that is not a SHA-256 fingerprint. The DEX trust
+  /// gate compares the downloaded APK's signer against this on install.
+  final IntegrityField signingKey;
+
+  /// Per-extension file hash declared by the index, when a format ever
+  /// provides one. No current Aniyomi/Mihon index does; the field exists
+  /// so a future declaration is verified instead of dropped.
+  final IntegrityField apkHash;
 }
 
 /// Utilities for reading Aniyomi extension repository index files.

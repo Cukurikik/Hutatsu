@@ -1049,14 +1049,17 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
       if (!Hive.isBoxOpen(SourceIconStore.boxName)) {
         await openBoxSafely<String>(SourceIconStore.boxName);
       }
-      final box = Hive.box<dynamic>(AniyomiExtensionService.installedBoxName);
-      if (box.isEmpty) {
-        return; // nothing installed yet
-      }
       final support = await getWritableAppDirectory();
       final aniyomiDir = Directory('${support.path}/aniyomi');
       final service = AniyomiExtensionService();
-      await service.loadInstalled(aniyomiDir.path);
+      // DEX trust gate (ronde 52): verify every on-disk extension against
+      // its pin before anything loads. Legacy/unpinned or mismatched
+      // files are quarantined for explicit confirmation in the sources
+      // UI — never loaded, never pinned silently. Runs even when the
+      // installed box is empty so orphan files are quarantined, not
+      // resurrected. Async in this microtask: boot is never blocked.
+      final verified = await service.verifyInstalled(aniyomiDir);
+      await service.loadInstalled(aniyomiDir.path, files: verified);
       final sources = await service.listSources();
       final providers = sources.map((s) => AniyomiProvider(info: s)).toList();
       aniyomiManager.registerAll(providers);
@@ -1113,14 +1116,17 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
       if (!Hive.isBoxOpen(SourceIconStore.boxName)) {
         await openBoxSafely<String>(SourceIconStore.boxName);
       }
-      final box = Hive.box<dynamic>(MihonExtensionService.installedBoxName);
-      if (box.isEmpty) {
-        return; // nothing installed yet
-      }
       final support = await getWritableAppDirectory();
       final mihonDir = Directory('${support.path}/mihon');
       final service = MihonExtensionService();
-      await service.loadInstalled(mihonDir.path);
+      // DEX trust gate (ronde 52): verify every on-disk extension against
+      // its pin before anything loads. Legacy/unpinned or mismatched
+      // files are quarantined for explicit confirmation in the sources
+      // UI — never loaded, never pinned silently. Runs even when the
+      // installed box is empty so orphan files are quarantined, not
+      // resurrected. Async in this microtask: boot is never blocked.
+      final verified = await service.verifyInstalled(mihonDir);
+      await service.loadInstalled(mihonDir.path, files: verified);
       final sources = await service.listSources();
       final providers = sources.map((s) => MihonProvider(info: s)).toList();
       mihonManager.registerAll(providers);

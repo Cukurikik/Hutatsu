@@ -7,6 +7,7 @@ import 'package:hive/hive.dart';
 import 'package:hutatsu/core/aniyomi/aniyomi_repo.dart';
 import 'package:hutatsu/core/mihon/mihon_extension_service.dart';
 import 'package:hutatsu/core/mihon/mihon_manager.dart';
+import 'package:hutatsu/core/dexgate/dex_trust.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
 void main() {
@@ -90,10 +91,18 @@ void main() {
       entry,
       // Write a dummy APK file instead of doing a real network request.
       downloader: (url, path) async {
-        await File(path).writeAsBytes([]);
+        // Ronde 52: staged file must look like a zip/APK to pass the gate.
+        await File(path).writeAsBytes([0x50, 0x4B, 0x03, 0x04, 1, 2, 3]);
       },
       apkDirectory: tempDir,
       manager: manager,
+      // Ronde 52 gate: first install without index proof is TOFU and
+      // needs explicit confirmation; pins go to a temp mirror.
+      confirm: (_) async => true,
+      pinStore: DexTrustPinStore(
+        mirrorFile: File('${tempDir.path}/dex_trust_pins.json'),
+      ),
+      trustInfoFetcher: (_) async => null,
     );
 
     // The install path calls exactly installExtension then listSources, in

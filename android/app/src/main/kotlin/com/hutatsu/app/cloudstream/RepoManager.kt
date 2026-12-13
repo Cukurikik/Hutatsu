@@ -16,6 +16,10 @@ data class CsPlugin(
     val tvTypes: List<String>,
     val iconUrl: String?,
     val repoUrl: String,
+    // Integrity hash declared by the plugin list, when present. No known
+    // list declares one today; preserved so the trust gate can verify it
+    // instead of dropping it (ronde 52).
+    val integrityHash: String? = null,
 ) {
     /** JSON-able view for the Flutter bridge (the repo catalog). */
     fun toMap(): Map<String, Any?> = mapOf(
@@ -26,6 +30,7 @@ data class CsPlugin(
         "language" to language,
         "tvTypes" to tvTypes,
         "iconUrl" to iconUrl,
+        "integrityHash" to integrityHash,
     )
 }
 
@@ -78,6 +83,10 @@ class RepoManager(private val context: Context) {
                             } ?: emptyList(),
                             iconUrl = p.optString("iconUrl").ifEmpty { null },
                             repoUrl = repoUrl,
+                            integrityHash = listOf("sha256", "hash", "checksum")
+                                .firstNotNullOfOrNull { key ->
+                                    if (p.has(key) && !p.isNull(key)) p.get(key).toString() else null
+                                },
                         ),
                     )
                 }
@@ -113,6 +122,9 @@ class RepoManager(private val context: Context) {
 
     fun cachedFiles(): List<File> =
         cs3Dir.listFiles()?.filter { it.isFile && it.extension == "cs3" } ?: emptyList()
+
+    /** Directory Dart downloads staged .cs3 files into (trust gate). */
+    fun cacheDir(): File = cs3Dir
 
     companion object {
         const val UA = "Mozilla/5.0 (Android) Hutatsu"

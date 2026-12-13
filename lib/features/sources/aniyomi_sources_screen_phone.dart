@@ -72,6 +72,12 @@ class _AniScreenPhoneViewState extends State<_AniScreenPhoneView> {
               ),
             ),
             const LockedSourcesBanner(),
+            DexQuarantineSection(
+              ecosystem: DexEcosystem.aniyomi,
+              onAccept: (entry) async {
+                await AniyomiExtensionService().acceptQuarantined(entry);
+              },
+            ),
             Expanded(
               child: TabBarView(
                 children: [
@@ -121,6 +127,7 @@ class _AniyomiUpdatesTab extends StatelessWidget {
                   final done = await AniyomiExtensionService().installFromRepo(
                     u.entry,
                     manager: mgr,
+                    confirm: (c) => showDexTrustConfirm(context, c),
                   );
                   if (done.isEmpty) throw Exception('install failed');
                   mgr.clearUpdatesForPkg(u.pkg);
@@ -423,6 +430,7 @@ class _AniSourceRowState extends State<_AniSourceRow> {
       update.entry,
       manager: sl<AniyomiManager>(),
       claim: false,
+      confirm: (c) => showDexTrustConfirm(context, c),
     );
     if (providers.isEmpty) throw Exception('Update failed to install');
     sl<AniyomiManager>().clearUpdatesForPkg(update.pkg);

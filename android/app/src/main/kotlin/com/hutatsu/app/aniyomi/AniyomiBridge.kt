@@ -120,6 +120,25 @@ class AniyomiBridge(
                     }
                 }
 
+                // APK trust facts (signer fingerprints + permissions) read
+                // without executing the file; the Dart gate verifies before
+                // any load. Null when the archive cannot be parsed.
+                "apkTrustInfo" -> {
+                    val apkPath = call.argument<String>("apkPath")
+                    if (apkPath.isNullOrBlank()) {
+                        result.error("BAD_ARGS", "apkPath is required", null)
+                        return
+                    }
+                    scope.launch(Dispatchers.IO) {
+                        val info = com.hutatsu.app.dexgate.ApkTrust.info(context, apkPath)
+                        withContext(Dispatchers.Main) { result.success(info) }
+                    }
+                }
+
+                "dexTrustMirrorPath" -> result.success(
+                    com.hutatsu.app.dexgate.DexTrustMirror.mirrorFile(context).absolutePath,
+                )
+
                 // Load every *.apk found in a directory and register them. Runs on
                 // IO — this is what the guarded boot re-load calls, and doing the
                 // DexClassLoads on the main thread froze the splash.
@@ -163,7 +182,14 @@ class AniyomiBridge(
                                 .getOrElse { JSONObject() }
                             val newCache = JSONObject()
                             var loadedNow = 0
-                            val apks = File(dir).listFiles { f -> f.extension == "apk" }.orEmpty()
+                            // Dart boot verification passes the verified file
+                            // names; anything not listed (legacy quarantine,
+                            // hash mismatch, foreign file) is not loaded.
+                            // The loader re-checks the pin regardless.
+                            val verified = call.argument<List<String>>("files")?.toSet()
+                            val apks = File(dir).listFiles { f -> f.extension == "apk" }
+                                .orEmpty()
+                                .filter { verified == null || it.name in verified }
                             for (apkFile in apks) {
                                 val entry = cache.optJSONObject(apkFile.name)
                                 val cached = entry?.optJSONArray("sources")

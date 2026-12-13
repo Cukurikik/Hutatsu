@@ -14,9 +14,12 @@ import 'package:hutatsu/core/types/id_url_types.dart';
 /// `mihonapp/tachiyomix`) and carries the identical data to `index.json`, but
 /// is ~13x smaller on the wire — so we prefer it and fall back to JSON.
 ///
-/// Only the fields we actually consume are read; everything else (icon/jar URLs,
-/// badge, signing key, mirror URLs, …) is skipped by wire type, which is also
-/// how forward-compatible unknown fields are handled.
+/// Only the fields we actually consume are read; everything else (icon/jar
+/// URLs, badge, mirror URLs, …) is skipped by wire type, which is also how
+/// forward-compatible unknown fields are handled. The store-level
+/// `signingKey` (field 3) IS read (ronde 52): it is the repo's declared
+/// signer fingerprint and the DEX trust gate verifies installs against it,
+/// exactly as for `index.json`.
 ///
 /// Throws [FormatException] on malformed/truncated input so the caller can fall
 /// back to `index.json`.
@@ -24,7 +27,8 @@ import 'package:hutatsu/core/types/id_url_types.dart';
 // ponytail: hand-rolled proto3 reader instead of pulling in the `protobuf`
 // package + protoc codegen — the schema is tiny and frozen. Every read is
 // bounds-checked; if the schema ever grows a field we care about, add a case.
-List<Map<String, dynamic>> decodeMihonPbIndex(List<int> input) {
+({List<Map<String, dynamic>> extensions, String? signingKey})
+decodeMihonPbIndex(List<int> input) {
   // The file is gzip-compressed (magic 0x1f 0x8b). A proxy could in theory hand
   // us already-inflated bytes, so only decompress when the magic is present.
   final Uint8List bytes =
@@ -32,20 +36,26 @@ List<Map<String, dynamic>> decodeMihonPbIndex(List<int> input) {
           ? Uint8List.fromList(gzip.decode(input))
           : Uint8List.fromList(input);
 
-  // NetworkExtensionStore { … ExtensionList extensionList = 101; … }
+  // NetworkExtensionStore { name=1 badgeLabel=2 signingKey=3 …
+  // ExtensionList extensionList = 101; … }
   final store = _PbReader(bytes);
   Uint8List? extensionListBytes;
+  String? signingKey;
   while (!store.isAtEnd) {
     final tag = store.readVarint();
     final field = tag >> 3;
     final wire = tag & 0x7;
     if (field == 101 && wire == 2) {
       extensionListBytes = store.readLengthDelimited();
+    } else if (field == 3 && wire == 2) {
+      signingKey = store.readString();
     } else {
       store.skip(wire);
     }
   }
-  if (extensionListBytes == null) return const [];
+  if (extensionListBytes == null) {
+    return (extensions: const [], signingKey: signingKey);
+  }
 
   // ExtensionList { repeated Extension extensions = 1; }
   final list = _PbReader(extensionListBytes);
@@ -60,7 +70,7 @@ List<Map<String, dynamic>> decodeMihonPbIndex(List<int> input) {
       list.skip(wire);
     }
   }
-  return out;
+  return (extensions: out, signingKey: signingKey);
 }
 
 /// Extension { name=1 pkg=2 resources=3 extensionLib=4 versionCode=5

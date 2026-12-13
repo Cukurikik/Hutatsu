@@ -1094,14 +1094,55 @@ class MainActivity : AppCompatActivity(), FlutterEngineConfigurator {
                             }
                         }
                     }
+                    // Directory the Dart trust gate stages .cs3 downloads in.
+                    "cs3Dir" -> result.success(repo.cacheDir().absolutePath)
+                    // Load one already-verified+pinned .cs3 file (Dart gate
+                    // downloaded to staging, confirmed, renamed, pinned).
+                    // PluginHost re-checks the pin before its classloader.
+                    "loadPluginFile" -> {
+                        val path = call.argument<String>("path")
+                        if (path.isNullOrBlank()) {
+                            result.error("bad_args", "path required", null)
+                            return@setMethodCallHandler
+                        }
+                        csExecutor.execute {
+                            try {
+                                val file = java.io.File(path)
+                                var ok = host.loadPlugin(file)
+                                if (!ok) {
+                                    loadPluginsViaActivity(host.pendingActivityLoads())
+                                    ok = host.isLoaded(file)
+                                }
+                                if (ok) {
+                                    runOnUiThread { result.success(host.installedApis()) }
+                                } else {
+                                    runOnUiThread {
+                                        result.error(
+                                            "cs_load_failed",
+                                            "Couldn't load this source — it may need a newer app version.",
+                                            null,
+                                        )
+                                    }
+                                }
+                            } catch (e: Exception) {
+                                runOnUiThread { result.error("cs_error", e.message, null) }
+                            }
+                        }
+                    }
                     "listSources" -> {
+                        val verifiedFiles = call.argument<List<String>>("files")?.toSet()
                         csExecutor.execute {
                             try {
                                 // Plugins with a cached source list stay dormant
                                 // and load on first use; only new, updated or
                                 // eager-only plugins load now (loading all of them
                                 // every launch got the TV app killed for memory).
-                                val files = repo.cachedFiles()
+                                // Dart boot verification passes the verified
+                                // file names; quarantined/foreign files are
+                                // excluded here and refused by the loader gate.
+                                val files = repo.cachedFiles().filter {
+                                    verifiedFiles == null || it.name in verifiedFiles
+                                }
                                 host.prepareSources(files)
                                 // Retry any that hard-failed on the AppCompatActivity
                                 // cast against a real activity, so they survive a

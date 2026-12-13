@@ -54,6 +54,11 @@ class _CsPhoneViewState extends State<_CsPhoneView> {
               ),
             ),
             const LockedSourcesBanner(),
+            DexQuarantineSection(
+              ecosystem: DexEcosystem.cloudstream,
+              onAccept: (entry) =>
+                  sl<CloudStreamManager>().acceptQuarantined(entry),
+            ),
             Expanded(
               child: TabBarView(
                 children: [
@@ -93,7 +98,7 @@ class _CsUpdatesTab extends StatelessWidget {
                   name: u.name,
                   detail: 'v${u.installedVersion} → v${u.onlineVersion}',
                   group: g.name.isNotEmpty ? g.name : null,
-                  apply: () => manager.updatePlugin(u, repoUrl: RepoUrl(g.url)),
+                  apply: () => manager.updatePlugin(u, repoUrl: RepoUrl(g.url), confirm: (c) => showDexTrustConfirm(context, c),),
                 ),
         ],
       ),
@@ -612,7 +617,7 @@ Future<void> _applyCsRepoUpdates(
     ..clearSnackBars()
     ..showSnackBar(SnackBar(content: Text(context.l10n.updating)));
   try {
-    final count = await sl<CloudStreamManager>().updateRepo(group.url);
+    final count = await sl<CloudStreamManager>().updateRepo(group.url, confirm: (c) => showDexTrustConfirm(context, c),);
     // Re-read after the await: the locale may have changed meanwhile.
     if (context.mounted) {
       l10n = context.l10n;
@@ -1005,6 +1010,7 @@ class _CsScreenPluginRowState extends State<_CsScreenPluginRow> {
       await sl<CloudStreamManager>().installPlugin(
         widget.plugin,
         repoUrl: widget.repoUrl,
+        confirm: (c) => showDexTrustConfirm(context, c),
       );
       // Re-read after the await: the locale may have changed meanwhile.
       if (mounted) {
@@ -1043,6 +1049,7 @@ class _CsScreenPluginRowState extends State<_CsScreenPluginRow> {
       await sl<CloudStreamManager>().updatePlugin(
         update,
         repoUrl: widget.repoUrl,
+        confirm: (c) => showDexTrustConfirm(context, c),
       );
       // Re-read after the await: the locale may have changed meanwhile.
       if (mounted) {
