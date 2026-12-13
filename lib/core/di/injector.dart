@@ -73,6 +73,7 @@ import '../provider/provider_repo_registry.dart';
 import '../repository/catalogue_repository.dart';
 import '../repository/provider_settings_repository.dart';
 import '../repository/source_domain_overrides.dart';
+import '../nuvio/nuvio_manager.dart';
 import '../stremio/stremio_manager.dart';
 import '../stremio/stremio_home_cache.dart';
 import '../stremio/stremio_backup.dart';
@@ -1228,6 +1229,20 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
   );
   sl.registerSingleton<StremioHomeCache>(StremioHomeCache());
   sl.registerSingleton<StremioProvider>(StremioProvider(stremioManager));
+
+  // Nuvio plugin repos (ronde 49): registration only opens the
+  // local box — no manifest or scraper code is fetched at boot,
+  // and adding a repo later enables no scraper by itself.
+  final nuvioManager = NuvioManager(
+    dio: dio,
+    providerManager: manager,
+    catalogue: TmdbCatalogue(TmdbCatalogue.dioGet(dio)),
+    profiles: sl.isRegistered<ProfileSources>()
+        ? sl<ProfileSources>()
+        : null,
+  );
+  await nuvioManager.init();
+  sl.registerSingleton<NuvioManager>(nuvioManager);
 
   sl.registerSingleton<SourceRepository>(
     SourceRepository(

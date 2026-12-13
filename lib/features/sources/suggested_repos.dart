@@ -1,6 +1,11 @@
 import 'package:hive/hive.dart';
 
 import '../../core/aniyomi/aniyomi_repo.dart';
+import '../../core/network/canonical_repo_url.dart';
+import '../../core/nuvio/nuvio_repo_url.dart';
+
+export '../../core/network/canonical_repo_url.dart'
+    show canonicalRepoUrl;
 import '../../core/provider/cs_repo_url.dart';
 import '../../core/profiles/profile_sources.dart';
 import '../../core/stremio/stremio_addon_url.dart';
@@ -35,6 +40,12 @@ import '../../core/stremio/stremio_addon_url.dart';
 /// [SuggestedRepoNsfw.mixed] — server-side content can change without
 /// the manifest changing, so every one is
 /// [SuggestedRepoNsfw.unverified].
+///
+/// Nuvio plugin repos (ronde 49) follow the same rule: manifests
+/// carry no NSFW flag at all, so no entry claims clean or mixed —
+/// every one is [SuggestedRepoNsfw.unverified] and the tile says
+/// 18+ is unmarked. Adding a repo enables no scraper; the user
+/// turns each one on in the Nuvio screen.
 enum SuggestedRepoFormat {
   hutatsu,
   mangayomi,
@@ -43,6 +54,7 @@ enum SuggestedRepoFormat {
   lnreader,
   cloudstream,
   stremio,
+  nuvio,
 }
 
 /// Primary function of a suggested Stremio addon, from the `resources`
@@ -759,6 +771,63 @@ const List<SuggestedRepo> kSuggestedRepos = [
     manifestId: 'com.notorrent.addon',
     stremioFunction: SuggestedStremioFunction.stream,
   ),
+  // Nuvio plugin repos (ronde 49): all six from the owner's
+  // documentation, manifests verified live 13 Dec 2026 by
+  // fetching manifest.json only — no scraper JS was downloaded
+  // or executed, so inclusion proves the manifest shape, not
+  // that streams play on device. Names are the manifest names
+  // verbatim. Every entry is unverified: Nuvio manifests carry
+  // no NSFW flag, and no repo/plugin name was explicitly adult.
+  // Gowaru's Repo 1.2.4: 38 scrapers (36 enabled), en/fr/ja.
+  SuggestedRepo(
+    name: "Gowaru's Repo",
+    format: SuggestedRepoFormat.nuvio,
+    kind: SuggestedRepoKind.streaming,
+    url: 'https://raw.githubusercontent.com/Gowaru/gowaru-nuvio-providers/refs/heads/main/manifest.json',
+    nsfw: SuggestedRepoNsfw.unverified,
+  ),
+  // Kamirama 0.1.27: 29 scrapers, all enabled.
+  SuggestedRepo(
+    name: 'Kamirama',
+    format: SuggestedRepoFormat.nuvio,
+    kind: SuggestedRepoKind.streaming,
+    url: 'https://raw.githubusercontent.com/kaminarizz/Kamirama-Plugin/main/manifest.json',
+    nsfw: SuggestedRepoNsfw.unverified,
+  ),
+  // Latino Providers 2.0.0: 10 scrapers, Spanish.
+  SuggestedRepo(
+    name: 'Latino Providers',
+    format: SuggestedRepoFormat.nuvio,
+    kind: SuggestedRepoKind.streaming,
+    url: 'https://raw.githubusercontent.com/KennethJYS/Nuvio-Providers-Latino/refs/heads/main/manifest.json',
+    nsfw: SuggestedRepoNsfw.unverified,
+  ),
+  // MoOnCrOwN-NUVİO 0.4: 18 scrapers (17 enabled); one entry
+  // mixes addon fields and omits supportedTypes — the parser
+  // tolerates it per-entry.
+  SuggestedRepo(
+    name: 'MoOnCrOwN-NUVİO',
+    format: SuggestedRepoFormat.nuvio,
+    kind: SuggestedRepoKind.streaming,
+    url: 'https://raw.githubusercontent.com/mooncrown04/nuviotr/refs/heads/main/manifest.json',
+    nsfw: SuggestedRepoNsfw.unverified,
+  ),
+  // Turkish Nuvio 1.21.0: 4 scrapers, Turkish.
+  SuggestedRepo(
+    name: 'Turkish Nuvio',
+    format: SuggestedRepoFormat.nuvio,
+    kind: SuggestedRepoKind.streaming,
+    url: 'https://raw.githubusercontent.com/fmustafayaman/turkish-nuvio/main/manifest.json',
+    nsfw: SuggestedRepoNsfw.unverified,
+  ),
+  // Wekmed Turkish Repo 1.0.0: 16 scrapers, Turkish.
+  SuggestedRepo(
+    name: 'Wekmed Turkish Repo',
+    format: SuggestedRepoFormat.nuvio,
+    kind: SuggestedRepoKind.streaming,
+    url: 'https://raw.githubusercontent.com/Wekmed/nuvio/refs/heads/main/manifest.json',
+    nsfw: SuggestedRepoNsfw.unverified,
+  ),
 ];
 
 /// Suggestions for one format, optionally narrowed to one catalogue kind
@@ -781,34 +850,6 @@ List<SuggestedRepo> suggestedReposFor(
         repo.configurationRequired != true)
       repo,
 ];
-
-/// Maps a known CDN-mirror spelling of a GitHub raw URL back to the
-/// canonical raw URL, so a mirror the user added by hand is recognised as
-/// the same repository instead of a second catalogue:
-/// `cdn.jsdelivr.net/gh/<owner>/<repo>@<branch>/<path>` and the
-/// `gcore.jsdelivr.net` twin, plus `github.com/<owner>/<repo>/raw/...`.
-String canonicalRepoUrl(String url) {
-  final trimmed = url.trim();
-  final uri = Uri.tryParse(trimmed);
-  if (uri == null) return trimmed;
-  final segs = uri.pathSegments;
-  if ((uri.host == 'cdn.jsdelivr.net' || uri.host == 'gcore.jsdelivr.net') &&
-      segs.length >= 3 &&
-      segs[0] == 'gh') {
-    final repoAtBranch = segs[2].split('@');
-    if (repoAtBranch.length == 2 && repoAtBranch.every((s) => s.isNotEmpty)) {
-      final rest = segs.skip(3).join('/');
-      return 'https://raw.githubusercontent.com/${segs[1]}/'
-          '${repoAtBranch[0]}/${repoAtBranch[1]}'
-          '${rest.isEmpty ? '' : '/$rest'}';
-    }
-  }
-  if (uri.host == 'github.com' && segs.length >= 4 && segs[2] == 'raw') {
-    final rest = segs.skip(3).join('/');
-    return 'https://raw.githubusercontent.com/${segs[0]}/${segs[1]}/$rest';
-  }
-  return trimmed;
-}
 
 /// Comparison key for "already added": mirror spellings canonicalise
 /// first; Aniyomi/Mihon repos then compare by normalised base directory,
@@ -835,6 +876,9 @@ String suggestedRepoUrlKey(SuggestedRepoFormat format, String url) {
   }
   if (format == SuggestedRepoFormat.cloudstream) {
     return cloudStreamRepoUrlKey(url);
+  }
+  if (format == SuggestedRepoFormat.nuvio) {
+    return nuvioRepoUrlKey(url);
   }
   final canonical = canonicalRepoUrl(url);
   if (format == SuggestedRepoFormat.aniyomi ||

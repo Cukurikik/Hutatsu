@@ -6196,6 +6196,51 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get suggestedRepoAvailabilityUnknown => '可用性未知';
+
+  @override
+  String get nuvioPlugins => 'Nuvio 插件';
+
+  @override
+  String get nuvioAddRepository => '添加仓库';
+
+  @override
+  String get nuvioRepositoryUrl => '仓库清单 URL';
+
+  @override
+  String get nuvioPrivacyNote =>
+      'Nuvio 抓取器是第三方代码。它们仅在你开启时运行，能看到你播放的标题，并可连接自己的服务器。只启用你信任的抓取器。';
+
+  @override
+  String get nuvioScrapersEnabled => '启用 Nuvio 抓取器';
+
+  @override
+  String get nuvioNoRepositories => '尚无仓库。添加一个即可开始。';
+
+  @override
+  String get nuvioRepositoryAdded => '仓库已添加';
+
+  @override
+  String get nuvioRepositoryRemoved => '仓库已移除';
+
+  @override
+  String get nuvioRepositoryRefreshed => '仓库已刷新';
+
+  @override
+  String get nuvioDisabledByRepository => '已被仓库禁用';
+
+  @override
+  String get nuvioLimited => '受限';
+
+  @override
+  String get nuvioOwnSettingsUnsupported => '尚不支持自有设置';
+
+  @override
+  String get nuvioRequestFailed => 'Nuvio 请求失败';
+
+  @override
+  String nuvioScrapersCount(int count) {
+    return '$count 个抓取器';
+  }
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -11085,4 +11130,49 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get suggestedRepoAvailabilityUnknown => '可用性未知';
+
+  @override
+  String get nuvioPlugins => 'Nuvio 外掛';
+
+  @override
+  String get nuvioAddRepository => '新增儲存庫';
+
+  @override
+  String get nuvioRepositoryUrl => '儲存庫清單 URL';
+
+  @override
+  String get nuvioPrivacyNote =>
+      'Nuvio 抓取器是第三方程式碼。它們僅在你開啟時執行，能看到你播放的標題，並可連線自己的伺服器。只啟用你信任的抓取器。';
+
+  @override
+  String get nuvioScrapersEnabled => '啟用 Nuvio 抓取器';
+
+  @override
+  String get nuvioNoRepositories => '尚無儲存庫。新增一個即可開始。';
+
+  @override
+  String get nuvioRepositoryAdded => '儲存庫已新增';
+
+  @override
+  String get nuvioRepositoryRemoved => '儲存庫已移除';
+
+  @override
+  String get nuvioRepositoryRefreshed => '儲存庫已重新整理';
+
+  @override
+  String get nuvioDisabledByRepository => '已被儲存庫停用';
+
+  @override
+  String get nuvioLimited => '受限';
+
+  @override
+  String get nuvioOwnSettingsUnsupported => '尚不支援自有設定';
+
+  @override
+  String get nuvioRequestFailed => 'Nuvio 請求失敗';
+
+  @override
+  String nuvioScrapersCount(int count) {
+    return '$count 個抓取器';
+  }
 }

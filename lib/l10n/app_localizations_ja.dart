@@ -6239,4 +6239,49 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get suggestedRepoAvailabilityUnknown => '利用可否不明';
+
+  @override
+  String get nuvioPlugins => 'Nuvio プラグイン';
+
+  @override
+  String get nuvioAddRepository => 'リポジトリを追加';
+
+  @override
+  String get nuvioRepositoryUrl => 'リポジトリマニフェストの URL';
+
+  @override
+  String get nuvioPrivacyNote =>
+      'Nuvio スクレイパーはサードパーティ製コードです。有効にしたときだけ実行され、再生するタイトルを見て、独自のサーバーに接続できます。信頼できるスクレイパーだけを有効にしてください。';
+
+  @override
+  String get nuvioScrapersEnabled => 'Nuvio スクレイパーを有効化';
+
+  @override
+  String get nuvioNoRepositories => 'リポジトリはまだありません。追加して始めましょう。';
+
+  @override
+  String get nuvioRepositoryAdded => 'リポジトリを追加しました';
+
+  @override
+  String get nuvioRepositoryRemoved => 'リポジトリを削除しました';
+
+  @override
+  String get nuvioRepositoryRefreshed => 'リポジトリを更新しました';
+
+  @override
+  String get nuvioDisabledByRepository => 'リポジトリにより無効';
+
+  @override
+  String get nuvioLimited => '制限あり';
+
+  @override
+  String get nuvioOwnSettingsUnsupported => '独自設定はまだ未対応';
+
+  @override
+  String get nuvioRequestFailed => 'Nuvio リクエストに失敗しました';
+
+  @override
+  String nuvioScrapersCount(int count) {
+    return 'スクレイパー $count 件';
+  }
 }

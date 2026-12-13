@@ -3140,5 +3140,20 @@
 	"suggestedRepoChecking": "Memeriksa…",
 	"suggestedRepoAvailable": "Tersedia",
 	"suggestedRepoUnavailable": "Tidak tersedia",
-	"suggestedRepoAvailabilityUnknown": "Ketersediaan tidak diketahui"
+	"suggestedRepoAvailabilityUnknown": "Ketersediaan tidak diketahui",
+	"nuvioPlugins": "Plugin Nuvio",
+	"nuvioAddRepository": "Tambah repositori",
+	"nuvioRepositoryUrl": "URL manifest repositori",
+	"nuvioPrivacyNote": "Scraper Nuvio adalah kode pihak ketiga. Mereka hanya berjalan saat kamu menyalakannya, melihat judul yang kamu putar, dan dapat menghubungi server mereka sendiri. Nyalakan hanya scraper yang kamu percaya.",
+	"nuvioScrapersEnabled": "Aktifkan scraper Nuvio",
+	"nuvioNoRepositories": "Belum ada repositori. Tambahkan satu untuk memulai.",
+	"nuvioRepositoryAdded": "Repositori ditambahkan",
+	"nuvioRepositoryRemoved": "Repositori dihapus",
+	"nuvioRepositoryRefreshed": "Repositori diperbarui",
+	"nuvioDisabledByRepository": "Dinonaktifkan oleh repositori",
+	"nuvioLimited": "Terbatas",
+	"nuvioOwnSettingsUnsupported": "Pengaturan sendiri belum didukung",
+	"nuvioRequestFailed": "Permintaan Nuvio gagal",
+	"nuvioScrapersCount": "{count} scraper",
+	"@nuvioScrapersCount": {"placeholders": {"count": {"type": "int"}}}
 }

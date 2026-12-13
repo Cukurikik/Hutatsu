@@ -3058,5 +3058,20 @@
 	"suggestedRepoChecking": "جارٍ التحقق…",
 	"suggestedRepoAvailable": "متاح",
 	"suggestedRepoUnavailable": "غير متاح",
-	"suggestedRepoAvailabilityUnknown": "التوفر غير معروف"
+	"suggestedRepoAvailabilityUnknown": "التوفر غير معروف",
+	"nuvioPlugins": "إضافات Nuvio",
+	"nuvioAddRepository": "إضافة مستودع",
+	"nuvioRepositoryUrl": "رابط بيان المستودع",
+	"nuvioPrivacyNote": "أدوات Nuvio هي كود من طرف ثالث. تعمل فقط عند تشغيلها، وترى العناوين التي تشغّلها، ويمكنها الاتصال بخوادمها الخاصة. فعّل فقط الأدوات التي تثق بها.",
+	"nuvioScrapersEnabled": "تفعيل أدوات Nuvio",
+	"nuvioNoRepositories": "لا توجد مستودعات بعد. أضف واحدًا للبدء.",
+	"nuvioRepositoryAdded": "تمت إضافة المستودع",
+	"nuvioRepositoryRemoved": "تمت إزالة المستودع",
+	"nuvioRepositoryRefreshed": "تم تحديث المستودع",
+	"nuvioDisabledByRepository": "معطّل من المستودع",
+	"nuvioLimited": "محدود",
+	"nuvioOwnSettingsUnsupported": "الإعدادات الخاصة غير مدعومة بعد",
+	"nuvioRequestFailed": "فشل طلب Nuvio",
+	"nuvioScrapersCount": "{count} أداة",
+	"@nuvioScrapersCount": {"placeholders": {"count": {"type": "int"}}}
 }

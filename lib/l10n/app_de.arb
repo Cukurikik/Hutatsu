@@ -2906,5 +2906,20 @@
 	"suggestedRepoChecking": "Prüfe…",
 	"suggestedRepoAvailable": "Verfügbar",
 	"suggestedRepoUnavailable": "Nicht verfügbar",
-	"suggestedRepoAvailabilityUnknown": "Verfügbarkeit unbekannt"
+	"suggestedRepoAvailabilityUnknown": "Verfügbarkeit unbekannt",
+	"nuvioPlugins": "Nuvio-Plugins",
+	"nuvioAddRepository": "Repository hinzufügen",
+	"nuvioRepositoryUrl": "Manifest-URL des Repositorys",
+	"nuvioPrivacyNote": "Nuvio-Scraper sind Code von Dritten. Sie laufen nur, wenn du sie einschaltest, sehen die Titel, die du abspielst, und können ihre eigenen Server kontaktieren. Aktiviere nur Scraper, denen du vertraust.",
+	"nuvioScrapersEnabled": "Nuvio-Scraper aktivieren",
+	"nuvioNoRepositories": "Noch keine Repositorys. Füge eines hinzu, um zu beginnen.",
+	"nuvioRepositoryAdded": "Repository hinzugefügt",
+	"nuvioRepositoryRemoved": "Repository entfernt",
+	"nuvioRepositoryRefreshed": "Repository aktualisiert",
+	"nuvioDisabledByRepository": "Vom Repository deaktiviert",
+	"nuvioLimited": "Begrenzt",
+	"nuvioOwnSettingsUnsupported": "Eigene Einstellungen noch nicht unterstützt",
+	"nuvioRequestFailed": "Nuvio-Anfrage fehlgeschlagen",
+	"nuvioScrapersCount": "{count} Scraper",
+	"@nuvioScrapersCount": {"placeholders": {"count": {"type": "int"}}}
 }

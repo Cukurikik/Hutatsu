@@ -3057,5 +3057,20 @@
 	"suggestedRepoChecking": "Kontrol ediliyor…",
 	"suggestedRepoAvailable": "Kullanılabilir",
 	"suggestedRepoUnavailable": "Kullanılamaz",
-	"suggestedRepoAvailabilityUnknown": "Kullanılabilirlik bilinmiyor"
+	"suggestedRepoAvailabilityUnknown": "Kullanılabilirlik bilinmiyor",
+	"nuvioPlugins": "Nuvio Eklentileri",
+	"nuvioAddRepository": "Depo ekle",
+	"nuvioRepositoryUrl": "Depo manifest URL'si",
+	"nuvioPrivacyNote": "Nuvio kazıyıcıları üçüncü taraf kodudur. Yalnızca açtığınızda çalışır, oynattığınız başlıkları görür ve kendi sunucularıyla iletişim kurabilir. Yalnızca güvendiğiniz kazıyıcıları etkinleştirin.",
+	"nuvioScrapersEnabled": "Nuvio kazıyıcılarını etkinleştir",
+	"nuvioNoRepositories": "Henüz depo yok. Başlamak için bir tane ekleyin.",
+	"nuvioRepositoryAdded": "Depo eklendi",
+	"nuvioRepositoryRemoved": "Depo kaldırıldı",
+	"nuvioRepositoryRefreshed": "Depo yenilendi",
+	"nuvioDisabledByRepository": "Depo tarafından devre dışı",
+	"nuvioLimited": "Sınırlı",
+	"nuvioOwnSettingsUnsupported": "Kendi ayarları henüz desteklenmiyor",
+	"nuvioRequestFailed": "Nuvio isteği başarısız",
+	"nuvioScrapersCount": "{count} kazıyıcı",
+	"@nuvioScrapersCount": {"placeholders": {"count": {"type": "int"}}}
 }

@@ -13,6 +13,7 @@ import '../../core/models/provider_info.dart';
 import '../../core/provider/cloudstream_provider.dart';
 import '../../core/provider/provider_manager.dart';
 import '../../core/provider/provider_registry.dart';
+import '../../core/nuvio/nuvio_manager.dart';
 import '../../core/stremio/stremio_manager.dart';
 import '../../core/stremio/stremio_ref.dart';
 import '../../core/provider/provider_repo_registry.dart';
@@ -23,6 +24,7 @@ import '../../core/tv/tv_back_button.dart';
 import '../../core/tv/tv_list_focusable.dart';
 import '../../core/ui/source_switcher.dart';
 import 'bloc/sources_state.dart';
+import 'nuvio_sources_screen.dart';
 import '../../l10n/l10n.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
@@ -84,6 +86,7 @@ class _HubPhoneView extends StatelessWidget {
         sl<MihonManager>(),
         ?mangayomi,
         if (sl.isRegistered<StremioManager>()) sl<StremioManager>(),
+        if (sl.isRegistered<NuvioManager>()) sl<NuvioManager>(),
       ]),
       builder: (context, _) => _body(context, mangayomi),
     );
@@ -144,12 +147,14 @@ class _HubPhoneView extends StatelessWidget {
     final activeIsMihon = activeId.startsWith('mihon:');
     final activeIsLnReader = activeId.startsWith('lnr:');
     final activeIsMangayomi = activeId.startsWith('mg:');
+    final activeIsNuvio = activeId.startsWith('nuvio:');
     final activeIsHutatsu =
         activeId.isNotEmpty &&
         !activeIsCs &&
         !activeIsAni &&
         !activeIsMihon &&
-        !activeIsMangayomi;
+        !activeIsMangayomi &&
+        !activeIsNuvio;
 
     // Manga/novel sources are also Hutatsu JS providers under the hood, but
     // get their own hub entry (Task E3) so reading sources read as visibly
@@ -224,6 +229,26 @@ class _HubPhoneView extends StatelessWidget {
               active: activeId == stremioSourceId,
               updateCount: 0,
               onTap: () => open((nav) => nav.pushStremioSources<void>()),
+            ),
+          ],
+          if (sl.isRegistered<NuvioManager>()) ...[
+            const SizedBox(height: 12),
+            _EcoRow(
+              icon: Icons.extension_outlined,
+              title: 'Nuvio',
+              desc: 'Plugin scrapers for movies and TV',
+              info:
+                  '${sl<NuvioManager>().activeScrapers.length} scrapers · '
+                  '${sl<NuvioManager>().repos.length} repos',
+              active: activeId.startsWith('nuvio:'),
+              updateCount: 0,
+              onTap: () => open(
+                (nav) => nav.push<void>(
+                  MaterialPageRoute(
+                    builder: (_) => const NuvioSourcesScreen(),
+                  ),
+                ),
+              ),
             ),
           ],
           if (showCs) ...[
@@ -578,6 +603,7 @@ class _HubTvViewState extends State<_HubTvView> {
         sl<MihonManager>(),
         ?mangayomi,
         if (sl.isRegistered<StremioManager>()) sl<StremioManager>(),
+        if (sl.isRegistered<NuvioManager>()) sl<NuvioManager>(),
       ]),
       builder: (context, _) => _body(context, mangayomi),
     );
@@ -709,6 +735,20 @@ class _HubTvViewState extends State<_HubTvView> {
                         subtitle:
                             '${sl<StremioManager>().installations.length} addons',
                         onTap: () => _openRoute((nav) => nav.pushStremioSources<void>()),
+                      ),
+                    if (sl.isRegistered<NuvioManager>())
+                      row(
+                        icon: Icons.extension_outlined,
+                        title: 'Nuvio',
+                        subtitle:
+                            '${sl<NuvioManager>().activeScrapers.length} scrapers',
+                        onTap: () => _openRoute(
+                          (nav) => nav.push<void>(
+                            MaterialPageRoute(
+                              builder: (_) => const NuvioSourcesScreen(),
+                            ),
+                          ),
+                        ),
                       ),
                     if (showCs)
                       row(

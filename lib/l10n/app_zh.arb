@@ -2906,5 +2906,20 @@
 	"suggestedRepoChecking": "检查中…",
 	"suggestedRepoAvailable": "可用",
 	"suggestedRepoUnavailable": "不可用",
-	"suggestedRepoAvailabilityUnknown": "可用性未知"
+	"suggestedRepoAvailabilityUnknown": "可用性未知",
+	"nuvioPlugins": "Nuvio 插件",
+	"nuvioAddRepository": "添加仓库",
+	"nuvioRepositoryUrl": "仓库清单 URL",
+	"nuvioPrivacyNote": "Nuvio 抓取器是第三方代码。它们仅在你开启时运行，能看到你播放的标题，并可连接自己的服务器。只启用你信任的抓取器。",
+	"nuvioScrapersEnabled": "启用 Nuvio 抓取器",
+	"nuvioNoRepositories": "尚无仓库。添加一个即可开始。",
+	"nuvioRepositoryAdded": "仓库已添加",
+	"nuvioRepositoryRemoved": "仓库已移除",
+	"nuvioRepositoryRefreshed": "仓库已刷新",
+	"nuvioDisabledByRepository": "已被仓库禁用",
+	"nuvioLimited": "受限",
+	"nuvioOwnSettingsUnsupported": "尚不支持自有设置",
+	"nuvioRequestFailed": "Nuvio 请求失败",
+	"nuvioScrapersCount": "{count} 个抓取器",
+	"@nuvioScrapersCount": {"placeholders": {"count": {"type": "int"}}}
 }

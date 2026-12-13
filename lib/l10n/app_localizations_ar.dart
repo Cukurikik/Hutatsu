@@ -6419,4 +6419,49 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get suggestedRepoAvailabilityUnknown => 'التوفر غير معروف';
+
+  @override
+  String get nuvioPlugins => 'إضافات Nuvio';
+
+  @override
+  String get nuvioAddRepository => 'إضافة مستودع';
+
+  @override
+  String get nuvioRepositoryUrl => 'رابط بيان المستودع';
+
+  @override
+  String get nuvioPrivacyNote =>
+      'أدوات Nuvio هي كود من طرف ثالث. تعمل فقط عند تشغيلها، وترى العناوين التي تشغّلها، ويمكنها الاتصال بخوادمها الخاصة. فعّل فقط الأدوات التي تثق بها.';
+
+  @override
+  String get nuvioScrapersEnabled => 'تفعيل أدوات Nuvio';
+
+  @override
+  String get nuvioNoRepositories => 'لا توجد مستودعات بعد. أضف واحدًا للبدء.';
+
+  @override
+  String get nuvioRepositoryAdded => 'تمت إضافة المستودع';
+
+  @override
+  String get nuvioRepositoryRemoved => 'تمت إزالة المستودع';
+
+  @override
+  String get nuvioRepositoryRefreshed => 'تم تحديث المستودع';
+
+  @override
+  String get nuvioDisabledByRepository => 'معطّل من المستودع';
+
+  @override
+  String get nuvioLimited => 'محدود';
+
+  @override
+  String get nuvioOwnSettingsUnsupported => 'الإعدادات الخاصة غير مدعومة بعد';
+
+  @override
+  String get nuvioRequestFailed => 'فشل طلب Nuvio';
+
+  @override
+  String nuvioScrapersCount(int count) {
+    return '$count أداة';
+  }
 }

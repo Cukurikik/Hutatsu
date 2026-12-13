@@ -149,8 +149,8 @@ void main() {
 
     test('registration totals are pinned', () {
       final counts = countRegistrations(readDiModule());
-      expect(counts.total, 102, reason: '93 in initDependencies + 9 Z Mode');
-      expect(counts.eager, 96);
+      expect(counts.total, 103, reason: '94 in initDependencies + 9 Z Mode (ronde 49: NuvioManager)');
+      expect(counts.eager, 97);
       expect(counts.lazy, 6);
       // No factory registration exists in the app today, so there is no
       // factory-lifetime behaviour to pin; if one is ever added, this

@@ -2906,5 +2906,20 @@
 	"suggestedRepoChecking": "確認中…",
 	"suggestedRepoAvailable": "利用可能",
 	"suggestedRepoUnavailable": "利用不可",
-	"suggestedRepoAvailabilityUnknown": "利用可否不明"
+	"suggestedRepoAvailabilityUnknown": "利用可否不明",
+	"nuvioPlugins": "Nuvio プラグイン",
+	"nuvioAddRepository": "リポジトリを追加",
+	"nuvioRepositoryUrl": "リポジトリマニフェストの URL",
+	"nuvioPrivacyNote": "Nuvio スクレイパーはサードパーティ製コードです。有効にしたときだけ実行され、再生するタイトルを見て、独自のサーバーに接続できます。信頼できるスクレイパーだけを有効にしてください。",
+	"nuvioScrapersEnabled": "Nuvio スクレイパーを有効化",
+	"nuvioNoRepositories": "リポジトリはまだありません。追加して始めましょう。",
+	"nuvioRepositoryAdded": "リポジトリを追加しました",
+	"nuvioRepositoryRemoved": "リポジトリを削除しました",
+	"nuvioRepositoryRefreshed": "リポジトリを更新しました",
+	"nuvioDisabledByRepository": "リポジトリにより無効",
+	"nuvioLimited": "制限あり",
+	"nuvioOwnSettingsUnsupported": "独自設定はまだ未対応",
+	"nuvioRequestFailed": "Nuvio リクエストに失敗しました",
+	"nuvioScrapersCount": "スクレイパー {count} 件",
+	"@nuvioScrapersCount": {"placeholders": {"count": {"type": "int"}}}
 }

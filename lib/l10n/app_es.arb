@@ -2906,5 +2906,20 @@
 	"suggestedRepoChecking": "Comprobando…",
 	"suggestedRepoAvailable": "Disponible",
 	"suggestedRepoUnavailable": "No disponible",
-	"suggestedRepoAvailabilityUnknown": "Disponibilidad desconocida"
+	"suggestedRepoAvailabilityUnknown": "Disponibilidad desconocida",
+	"nuvioPlugins": "Plugins de Nuvio",
+	"nuvioAddRepository": "Añadir repositorio",
+	"nuvioRepositoryUrl": "URL del manifiesto del repositorio",
+	"nuvioPrivacyNote": "Los scrapers de Nuvio son código de terceros. Solo se ejecutan cuando los activas, ven los títulos que reproduces y pueden contactar con sus propios servidores. Activa solo scrapers de confianza.",
+	"nuvioScrapersEnabled": "Activar scrapers de Nuvio",
+	"nuvioNoRepositories": "Aún no hay repositorios. Añade uno para empezar.",
+	"nuvioRepositoryAdded": "Repositorio añadido",
+	"nuvioRepositoryRemoved": "Repositorio eliminado",
+	"nuvioRepositoryRefreshed": "Repositorio actualizado",
+	"nuvioDisabledByRepository": "Desactivado por el repositorio",
+	"nuvioLimited": "Limitado",
+	"nuvioOwnSettingsUnsupported": "Ajustes propios aún no compatibles",
+	"nuvioRequestFailed": "La solicitud de Nuvio falló",
+	"nuvioScrapersCount": "{count} scrapers",
+	"@nuvioScrapersCount": {"placeholders": {"count": {"type": "int"}}}
 }

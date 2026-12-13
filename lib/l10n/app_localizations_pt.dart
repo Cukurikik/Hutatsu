@@ -6386,4 +6386,51 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get suggestedRepoAvailabilityUnknown => 'Disponibilidade desconhecida';
+
+  @override
+  String get nuvioPlugins => 'Plugins Nuvio';
+
+  @override
+  String get nuvioAddRepository => 'Adicionar repositório';
+
+  @override
+  String get nuvioRepositoryUrl => 'URL do manifesto do repositório';
+
+  @override
+  String get nuvioPrivacyNote =>
+      'Os scrapers do Nuvio são código de terceiros. Só funcionam quando os ativas, veem os títulos que reproduzes e podem contactar os seus próprios servidores. Ativa apenas scrapers em que confias.';
+
+  @override
+  String get nuvioScrapersEnabled => 'Ativar scrapers do Nuvio';
+
+  @override
+  String get nuvioNoRepositories =>
+      'Ainda sem repositórios. Adiciona um para começar.';
+
+  @override
+  String get nuvioRepositoryAdded => 'Repositório adicionado';
+
+  @override
+  String get nuvioRepositoryRemoved => 'Repositório removido';
+
+  @override
+  String get nuvioRepositoryRefreshed => 'Repositório atualizado';
+
+  @override
+  String get nuvioDisabledByRepository => 'Desativado pelo repositório';
+
+  @override
+  String get nuvioLimited => 'Limitado';
+
+  @override
+  String get nuvioOwnSettingsUnsupported =>
+      'Definições próprias ainda não suportadas';
+
+  @override
+  String get nuvioRequestFailed => 'Pedido Nuvio falhou';
+
+  @override
+  String nuvioScrapersCount(int count) {
+    return '$count scrapers';
+  }
 }

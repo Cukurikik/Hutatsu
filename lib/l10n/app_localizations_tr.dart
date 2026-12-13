@@ -6354,4 +6354,51 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get suggestedRepoAvailabilityUnknown => 'Kullanılabilirlik bilinmiyor';
+
+  @override
+  String get nuvioPlugins => 'Nuvio Eklentileri';
+
+  @override
+  String get nuvioAddRepository => 'Depo ekle';
+
+  @override
+  String get nuvioRepositoryUrl => 'Depo manifest URL\'si';
+
+  @override
+  String get nuvioPrivacyNote =>
+      'Nuvio kazıyıcıları üçüncü taraf kodudur. Yalnızca açtığınızda çalışır, oynattığınız başlıkları görür ve kendi sunucularıyla iletişim kurabilir. Yalnızca güvendiğiniz kazıyıcıları etkinleştirin.';
+
+  @override
+  String get nuvioScrapersEnabled => 'Nuvio kazıyıcılarını etkinleştir';
+
+  @override
+  String get nuvioNoRepositories =>
+      'Henüz depo yok. Başlamak için bir tane ekleyin.';
+
+  @override
+  String get nuvioRepositoryAdded => 'Depo eklendi';
+
+  @override
+  String get nuvioRepositoryRemoved => 'Depo kaldırıldı';
+
+  @override
+  String get nuvioRepositoryRefreshed => 'Depo yenilendi';
+
+  @override
+  String get nuvioDisabledByRepository => 'Depo tarafından devre dışı';
+
+  @override
+  String get nuvioLimited => 'Sınırlı';
+
+  @override
+  String get nuvioOwnSettingsUnsupported =>
+      'Kendi ayarları henüz desteklenmiyor';
+
+  @override
+  String get nuvioRequestFailed => 'Nuvio isteği başarısız';
+
+  @override
+  String nuvioScrapersCount(int count) {
+    return '$count kazıyıcı';
+  }
 }

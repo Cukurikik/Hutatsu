@@ -53,6 +53,9 @@ class ProfileSources {
   static const String nsLnr = 'lnr';
   static const String nsLnrRepo = 'lnrrepo';
 
+  /// Nuvio plugin repos, by repo key (normalized manifest url).
+  static const String nsNuvioRepo = 'nuviorepo';
+
   final String Function() _activeProfileId;
 
   /// Bumped on every change, so caches that depend on the lists (the source
@@ -268,6 +271,7 @@ class ProfileSources {
     nsMgRepo,
     nsLnr,
     nsLnrRepo,
+    nsNuvioRepo,
   ];
 
   /// Every profile's list, for a backup: which profiles keep their own list, and
@@ -347,6 +351,7 @@ class ProfileSources {
       nsMgRepo,
       nsLnr,
       nsLnrRepo,
+      nsNuvioRepo,
     ]) {
       for (final prefix in ['owners', 'off']) {
         final data = _read('$prefix:$ns');

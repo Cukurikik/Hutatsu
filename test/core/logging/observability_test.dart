@@ -401,7 +401,9 @@ void main() {
       // migrated directories are the concatenated/interpolated forms the
       // simple transform deliberately skipped. Migrating more is a later
       // round; update both numbers with the reason, never silently.
-      expect(migrated, 162);
+      // Ronde 49: +1 migrated (the Nuvio fetch failure line uses
+      // context: 'nuvio'); the [tag] queue is unchanged.
+      expect(migrated, 163);
       expect(remainingSingleLine, 247);
     });
   });

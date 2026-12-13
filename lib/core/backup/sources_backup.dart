@@ -9,6 +9,7 @@ import '../aniyomi/aniyomi_repo.dart';
 import '../lnreader/lnreader_extension_service.dart';
 import '../lnreader/lnreader_manager.dart';
 import '../mangayomi/mangayomi_manager.dart';
+import '../nuvio/nuvio_manager.dart';
 import '../mihon/mihon_extension_service.dart';
 import '../mihon/mihon_repo.dart';
 import '../provider/cloudstream_provider.dart';
@@ -116,6 +117,9 @@ class SourcesBackup {
   /// - `lnreaderPkgs` — installed LNReader (novel) plugin ids.
   /// - `mangayomiRepoUrls` — tracked Mangayomi repository URLs.
   /// - `mangayomiSourceKeys` — installed Mangayomi source identities.
+  /// - `nuvioRepos` — Nuvio plugin repositories as
+  ///   `{url, enabledScrapers}`; scraper code is re-downloaded on
+  ///   restore, never embedded in the backup.
   /// - `settings`   — contents of the `provider_settings` Hive box, or `{}`.
   Map<String, dynamic> build() => {
     // The whole device, not one profile's view: the lists below say who has
@@ -136,6 +140,17 @@ class SourcesBackup {
     'mangayomiSourceKeys':
         _mangayomi?.allInstalled.map((item) => item.source.key).toList() ??
         const <String>[],
+    'nuvioRepos': [
+      if (sl.isRegistered<NuvioManager>())
+        for (final repo in sl<NuvioManager>().allRepos)
+          {
+            'url': repo.url,
+            'enabledScrapers': [
+              for (final scraper in repo.scrapers)
+                if (repo.isUserEnabled(scraper)) scraper.id,
+            ],
+          },
+    ],
     'settings': _readProviderSettings(),
     // Which profiles keep their own list, and who owns what. Ids only.
     if (sl.isRegistered<ProfileSources>())
@@ -466,6 +481,35 @@ class SourcesBackup {
           await mg.install(source);
         } catch (_) {
           failures.add('Mangayomi source: ${source.name}');
+        }
+      }
+    }
+
+    // Nuvio plugin repositories: re-add by manifest URL (the same
+    // add path as a manual paste), then re-enable the scrapers the
+    // backup had on. Code re-downloads on enable; nothing is
+    // embedded in the backup.
+    final nuvioRepos = (data['nuvioRepos'] as List?) ?? const [];
+    if (nuvioRepos.isNotEmpty && sl.isRegistered<NuvioManager>()) {
+      final nuvio = sl<NuvioManager>();
+      for (final raw in nuvioRepos) {
+        if (raw is! Map) continue;
+        final url = (raw['url'] ?? '').toString();
+        if (url.isEmpty) continue;
+        try {
+          final repo = await nuvio.addRepo(url);
+          final enabled =
+              (raw['enabledScrapers'] as List?)?.whereType<String>() ??
+              const <String>[];
+          for (final scraperId in enabled) {
+            try {
+              await nuvio.setScraperEnabled(repo.key, scraperId, true);
+            } catch (_) {
+              failures.add('Nuvio scraper: $scraperId');
+            }
+          }
+        } catch (_) {
+          failures.add('Nuvio repository: $url');
         }
       }
     }

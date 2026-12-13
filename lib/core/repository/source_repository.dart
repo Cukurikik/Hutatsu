@@ -34,6 +34,8 @@ import '../provider/provider_manager.dart';
 import '../provider/provider_registry.dart';
 import '../provider/reading_provider.dart';
 import '../state/active_source_cubit.dart';
+import '../nuvio/nuvio_manager.dart';
+import '../nuvio/nuvio_ref.dart';
 import '../stremio/stremio_manager.dart';
 import '../stremio/stremio_provider.dart';
 import '../stremio/stremio_ref.dart';
@@ -204,6 +206,14 @@ class SourceRepository implements CatalogueRepository {
   /// The one aggregator provider that owns every enabled Stremio addon.
   static bool _isStremio(EntityId id) => id == EntityId(stremioSourceId);
 
+  /// True for Nuvio scraper ids (`nuvio:<repoTag>/<scraperId>`), one
+  /// source per enabled scraper. Resolved through the locator like
+  /// Stremio, so tests that never register the manager are unchanged.
+  static bool _isNuvio(EntityId id) => id.startsWith(nuvioSourcePrefix);
+
+  NuvioManager? get _nuvio =>
+      sl.isRegistered<NuvioManager>() ? sl<NuvioManager>() : null;
+
   /// The currently-active source identifier.
   @override
   SourceId get sourceId => SourceId(_active.state);
@@ -258,6 +268,7 @@ class SourceRepository implements CatalogueRepository {
     Object.hashAll(_lnrManager?.installedSources.map((s) => s.id) ?? const []),
     _mangayomiManager?.revision ?? 0,
     sl.isRegistered<StremioManager>() ? sl<StremioManager>().revision : 0,
+    _nuvio?.revision ?? 0,
     // Both NSFW prefs filter the list, so a toggle has to invalidate it.
     _prefs.showNsfwAniyomi,
     _prefs.nsfwSources,
@@ -438,6 +449,14 @@ class SourceRepository implements CatalogueRepository {
             (p) =>
                 (id: EntityId(p.sourceId), name: p.displayName, lang: p.source.language),
           ),
+    // Nuvio scrapers the user switched on. Manifests carry no NSFW
+    // flag, so no toggle filters these (the tile says 18+ is
+    // unmarked); only the user's own per-scraper switch and the
+    // master switch gate them, both inside the manager.
+    if (_nuvio != null)
+      ..._nuvio!.installedSources.map(
+        (s) => (id: s.id, name: s.name, lang: null),
+      ),
   ];
 
   /// Base site URL for a source. For Mihon/Aniyomi/LNReader this turns a
@@ -544,6 +563,7 @@ class SourceRepository implements CatalogueRepository {
     if (_isMihon(id)) return 'Mihon';
     if (_isLnReader(id)) return 'LNReader';
     if (_isMangayomi(id)) return 'Mangayomi';
+    if (_isNuvio(id)) return 'Nuvio';
     return null;
   }
 
@@ -566,6 +586,9 @@ class SourceRepository implements CatalogueRepository {
       return _mangayomiManager?.get(sourceId)?.displayName ?? sourceId;
     }
     if (_isStremio(EntityId(sourceId))) return 'Stremio';
+    if (_isNuvio(EntityId(sourceId))) {
+      return _nuvio?.displayNameFor(sourceId) ?? sourceId;
+    }
     return _manager.get(EntityId(sourceId))?.displayName ?? sourceId;
   }
 
@@ -601,6 +624,9 @@ class SourceRepository implements CatalogueRepository {
           sl.isRegistered<StremioManager>() &&
           sl<StremioManager>().enabled.isNotEmpty;
     }
+    if (_isNuvio(EntityId(sourceId))) {
+      return _nuvio?.hasSource(sourceId) ?? false;
+    }
     // JS provider: check runtime first, then registry (TV: runtime may be
     // empty because loadAll was skipped).
     if (_manager.get(EntityId(sourceId)) != null) return true;
@@ -623,7 +649,8 @@ class SourceRepository implements CatalogueRepository {
         _isMihon(EntityId(sourceId)) ||
         _isLnReader(EntityId(sourceId)) ||
         _isMangayomi(EntityId(sourceId)) ||
-        _isStremio(EntityId(sourceId))) {
+        _isStremio(EntityId(sourceId)) ||
+        _isNuvio(EntityId(sourceId))) {
       return true; // non-JS sources are always available
     }
     if (_manager.get(EntityId(sourceId)) != null) return true; // already loaded
@@ -661,6 +688,8 @@ class SourceRepository implements CatalogueRepository {
       p = _mangayomiManager?.get(SourceId(resolved));
     } else if (_isStremio(EntityId(resolved))) {
       p = sl.isRegistered<StremioProvider>() ? sl<StremioProvider>() : null;
+    } else if (_isNuvio(EntityId(resolved))) {
+      p = _nuvio?.get(SourceId(resolved));
     } else {
       p = _manager.get(EntityId(resolved));
     }

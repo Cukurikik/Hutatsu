@@ -13,6 +13,7 @@ globalThis.__usePollingBridge = false;
 globalThis.__nativeRequests = [];
 globalThis.__providerResults = {};
 globalThis.__providers = globalThis.__providers || {};
+globalThis.__nuvioScrapers = globalThis.__nuvioScrapers || {};
 globalThis.__extractors = globalThis.__extractors || {};
 globalThis.__settings = globalThis.__settings || {};
 
@@ -197,6 +198,45 @@ globalThis.__callProviderT = function(sourceId, method, argsJson, ms) {
   );
 };
 
+
+// Nuvio scraper twin of __callProviderT: own namespace, fixed
+// getStreams method, JS-side deadline so a hung scraper settles.
+globalThis.__callNuvioScraper = function(sourceId, argsJson, ms) {
+  var args;
+  try { args = JSON.parse(argsJson || "[]"); }
+  catch (e) { return Promise.reject("Bad argsJson: " + e); }
+  var ns = globalThis.__nuvioScrapers[sourceId];
+  if (!ns) return Promise.reject("Nuvio scraper not loaded: " + sourceId);
+  if (typeof ns.getStreams !== "function") {
+    return Promise.reject("Nuvio scraper " + sourceId + " does not export getStreams");
+  }
+  function stringifyErr(e) {
+    if (!e) return "unknown error";
+    if (typeof e === "string") return e;
+    if (e instanceof Error) return e.message || String(e);
+    if (typeof e === "object" && e.message) return String(e.message);
+    try { return JSON.stringify(e); } catch (_) { return String(e); }
+  }
+  var call;
+  try {
+    call = Promise.resolve(ns.getStreams.apply(null, args))
+      .then(function(v) { return JSON.stringify(v == null ? null : v); })
+      .catch(function(e) { return Promise.reject(stringifyErr(e)); });
+  } catch (e) {
+    return Promise.reject(stringifyErr(e));
+  }
+  if (!(ms > 0)) return call;
+  var timer = null;
+  var deadline = new Promise(function(_res, rej) {
+    timer = setTimeout(function() { rej("getStreams timed out"); }, ms);
+  });
+  function clear() { if (timer != null) { clearTimeout(timer); timer = null; } }
+  return Promise.race([call, deadline]).then(
+    function(v) { clear(); return v; },
+    function(e) { clear(); return Promise.reject(e); }
+  );
+};
+
 globalThis.htmlText = function(html) {
   if (!html) return '';
   return String(html)
@@ -342,6 +382,276 @@ String wrapExtractorSource(ExtractorId extractorId, String extractorJs) {
     var __h = String(__hosts[i]).toLowerCase().replace(/^www\\./, '');
     globalThis.__extractors[__h] = { info: __info, extract: (typeof extract === 'function' ? extract : null) };
   }
+})();
+''';
+}
+
+/// Wraps one Nuvio scraper's JS with the CommonJS-shaped host it
+/// expects, registering it in its own `__nuvioScrapers` namespace
+/// (never `__providers`, so a scraper id can never collide with or
+/// overwrite a Hutatsu provider).
+///
+/// The subset provided is explicit, because which globals a given
+/// scraper needs is not officially documented: `module`/`exports`,
+/// `require` for `cheerio`/`cheerio-without-node-native` (the
+/// bundle already shipped for LNReader, loaded lazily by the
+/// manager), `axios`, and a small `crypto`; browser-shaped
+/// `fetch` over the host channel; `console`; `window`/`self`/
+/// `global`; `SCRAPER_ID`; empty `SCRAPER_SETTINGS` (settings
+/// forms are not rendered yet); `TMDB_API_KEY` as an empty string
+/// — Hutatsu's own key is never handed to third-party code, so a
+/// scraper that needs one fails in isolation instead of leaking
+/// it; `process.env`; a minimal `Buffer`; `setInterval`;
+/// `AbortController`; `URL`/`URLSearchParams` when the runtime
+/// lacks them. Anything else (`fs`, sibling-file `require`,
+/// `crypto-js`, Node `http`) throws a clear error at load or call
+/// time, isolated to that scraper.
+String wrapNuvioScraperSource(
+  SourceId sourceId,
+  String scraperJs, {
+  required String scraperId,
+  required String platform,
+}) {
+  final src = sourceId.replaceAll("'", r"\'");
+  final id = scraperId.replaceAll("'", r"\'");
+  final plat = platform.replaceAll("'", r"\'");
+  return '''
+(function(){
+  var __SOURCE_ID = '$src';
+  var __rawFetch = function(url, opts) {
+    return globalThis.__fetch(__SOURCE_ID, String(url), opts || {});
+  };
+  var fetch = function(url, opts) {
+    return __rawFetch(url, opts).then(function(res) {
+      var headers = res.headers || {};
+      if (typeof headers.get !== 'function') {
+        headers.get = function(name) {
+          var wanted = String(name).toLowerCase();
+          for (var k in headers) {
+            if (k.toLowerCase() === wanted) return headers[k];
+          }
+          return null;
+        };
+      }
+      res.headers = headers;
+      return res;
+    });
+  };
+  var console = {
+    log:   function() { globalThis.__console(__SOURCE_ID, 'log', arguments); },
+    warn:  function() { globalThis.__console(__SOURCE_ID, 'warn', arguments); },
+    error: function() { globalThis.__console(__SOURCE_ID, 'error', arguments); },
+    info:  function() { globalThis.__console(__SOURCE_ID, 'info', arguments); },
+    debug: function() { globalThis.__console(__SOURCE_ID, 'debug', arguments); }
+  };
+  var module = { exports: {} };
+  var exports = module.exports;
+  var window = globalThis;
+  var self = globalThis;
+  var global = globalThis;
+  var SCRAPER_ID = '$id';
+  var SCRAPER_SETTINGS = {};
+  var TMDB_API_KEY = '';
+  var process = { env: {}, platform: '$plat' };
+  var __intervals = {};
+  var __intervalSeq = 0;
+  var setInterval = function(fn, ms) {
+    var iid = ++__intervalSeq;
+    var tick = function() {
+      if (!__intervals[iid]) return;
+      try { fn(); } catch (e) {}
+      if (__intervals[iid]) __intervals[iid] = setTimeout(tick, ms || 0);
+    };
+    __intervals[iid] = setTimeout(tick, ms || 0);
+    return iid;
+  };
+  var clearInterval = function(iid) {
+    if (__intervals[iid]) clearTimeout(__intervals[iid]);
+    delete __intervals[iid];
+  };
+  var AbortController = globalThis.AbortController || function() {
+    this.signal = { aborted: false, addEventListener: function() {} };
+    this.abort = function() { this.signal.aborted = true; };
+  };
+  var Buffer = {
+    from: function(input, encoding) {
+      var bytes;
+      if (typeof input === 'string') {
+        if (encoding === 'base64') bytes = globalThis.base64ToBytes(input);
+        else if (encoding === 'hex') {
+          bytes = [];
+          for (var i = 0; i + 1 < input.length; i += 2) {
+            bytes.push(parseInt(input.substr(i, 2), 16));
+          }
+        } else {
+          var utf8 = unescape(encodeURIComponent(input));
+          bytes = [];
+          for (var j = 0; j < utf8.length; j++) bytes.push(utf8.charCodeAt(j));
+        }
+      } else {
+        bytes = Array.prototype.slice.call(input || []);
+      }
+      bytes.toString = function(enc) {
+        if (enc === 'base64') return globalThis.bytesToB64(bytes);
+        if (enc === 'hex') return globalThis.bytesToHex(bytes);
+        var s = '';
+        for (var k = 0; k < bytes.length; k++) s += String.fromCharCode(bytes[k]);
+        try { return decodeURIComponent(escape(s)); } catch (e) { return s; }
+      };
+      return bytes;
+    },
+    isBuffer: function() { return false; },
+    byteLength: function(s) { return unescape(encodeURIComponent(String(s))).length; },
+    concat: function(list) {
+      var out = [];
+      for (var i = 0; i < list.length; i++) out = out.concat(Array.prototype.slice.call(list[i]));
+      return Buffer.from(out);
+    }
+  };
+  var URLSearchParams = globalThis.URLSearchParams || function(init) {
+    this._pairs = [];
+    if (typeof init === 'string') {
+      var q = init.replace(/^\\?/, '');
+      if (q) {
+        var parts = q.split('&');
+        for (var i = 0; i < parts.length; i++) {
+          var eq = parts[i].indexOf('=');
+          this._pairs.push(eq < 0
+            ? [decodeURIComponent(parts[i]), '']
+            : [decodeURIComponent(parts[i].slice(0, eq)),
+               decodeURIComponent(parts[i].slice(eq + 1).replace(/\\+/g, ' '))]);
+        }
+      }
+    } else if (init && typeof init === 'object') {
+      for (var k in init) this._pairs.push([k, String(init[k])]);
+    }
+    this.get = function(name) {
+      for (var i = 0; i < this._pairs.length; i++) {
+        if (this._pairs[i][0] === name) return this._pairs[i][1];
+      }
+      return null;
+    };
+    this.has = function(name) { return this.get(name) !== null; };
+    this.set = function(name, value) {
+      this.delete(name);
+      this._pairs.push([name, String(value)]);
+    };
+    this.append = function(name, value) { this._pairs.push([name, String(value)]); };
+    this.delete = function(name) {
+      this._pairs = this._pairs.filter(function(p) { return p[0] !== name; });
+    };
+    this.toString = function() {
+      return this._pairs.map(function(p) {
+        return encodeURIComponent(p[0]) + '=' + encodeURIComponent(p[1]);
+      }).join('&');
+    };
+  };
+  var URL = globalThis.URL || function(input, base) {
+    var href = String(input);
+    if (base && !/^[a-z][a-z0-9+.-]*:/i.test(href)) {
+      href = globalThis.absUrl(href, String(base));
+    }
+    var m = href.match(/^([a-z][a-z0-9+.-]*:)\\/\\/([^\\/?#]*)([^?#]*)(\\?[^#]*)?(#.*)?\$/i);
+    if (!m) throw new Error('Invalid URL: ' + href);
+    this.href = href;
+    this.protocol = m[1].toLowerCase();
+    this.host = m[2];
+    var colon = m[2].lastIndexOf(':');
+    this.hostname = colon > 0 ? m[2].slice(0, colon) : m[2];
+    this.port = colon > 0 ? m[2].slice(colon + 1) : '';
+    this.pathname = m[3] || '/';
+    this.search = m[4] || '';
+    this.hash = m[5] || '';
+    this.origin = this.protocol + '//' + this.host;
+    this.searchParams = new URLSearchParams(this.search);
+    this.toString = function() { return this.href; };
+  };
+  var axios = function(config) {
+    config = config || {};
+    var url = String(config.url || '');
+    if (config.params) {
+      var qs = new URLSearchParams(config.params).toString();
+      if (qs) url += (url.indexOf('?') < 0 ? '?' : '&') + qs;
+    }
+    var headers = config.headers || {};
+    var body = config.data;
+    if (body != null && typeof body !== 'string') {
+      body = JSON.stringify(body);
+      if (!headers['Content-Type'] && !headers['content-type']) {
+        headers['Content-Type'] = 'application/json';
+      }
+    }
+    return fetch(url, {
+      method: (config.method || 'get').toUpperCase(),
+      headers: headers,
+      body: body,
+      timeoutMs: config.timeout || 0
+    }).then(function(res) {
+      return res.text().then(function(text) {
+        var data = text;
+        try { data = JSON.parse(text); } catch (e) {}
+        var response = {
+          data: data, status: res.status, statusText: res.statusText,
+          headers: res.headers, config: config
+        };
+        if (res.status >= 400) {
+          var err = new Error('Request failed with status code ' + res.status);
+          err.response = response;
+          throw err;
+        }
+        return response;
+      });
+    });
+  };
+  ['get', 'delete', 'head', 'options'].forEach(function(method) {
+    axios[method] = function(url, config) {
+      config = config || {};
+      config.url = url;
+      config.method = method;
+      return axios(config);
+    };
+  });
+  ['post', 'put', 'patch'].forEach(function(method) {
+    axios[method] = function(url, data, config) {
+      config = config || {};
+      config.url = url;
+      config.method = method;
+      config.data = data;
+      return axios(config);
+    };
+  });
+  var require = function(name) {
+    if (name === 'cheerio' || name === 'cheerio-without-node-native') {
+      if (!globalThis.__cheerio) {
+        throw new Error('cheerio is not available in this runtime');
+      }
+      return globalThis.__cheerio;
+    }
+    if (name === 'axios') return axios;
+    if (name === 'crypto') {
+      return {
+        randomUUID: function() {
+          return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function(c) {
+            var r = Math.random() * 16 | 0;
+            return (c === 'x' ? r : (r & 0x3 | 0x8)).toString(16);
+          });
+        }
+      };
+    }
+    throw new Error("require('" + name + "') is not available for Nuvio scrapers");
+  };
+$scraperJs
+  var __fn = null;
+  var __exp = module.exports;
+  if (typeof __exp === 'function') __fn = __exp;
+  else if (__exp && typeof __exp.getStreams === 'function') __fn = __exp.getStreams;
+  else if (__exp && typeof __exp.default === 'function') __fn = __exp.default;
+  else if (__exp && __exp.default && typeof __exp.default.getStreams === 'function') {
+    __fn = __exp.default.getStreams;
+  }
+  if (!__fn && typeof getStreams === 'function') __fn = getStreams;
+  globalThis.__nuvioScrapers = globalThis.__nuvioScrapers || {};
+  globalThis.__nuvioScrapers['$src'] = { getStreams: __fn };
 })();
 ''';
 }

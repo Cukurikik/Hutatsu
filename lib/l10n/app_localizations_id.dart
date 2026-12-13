@@ -6359,4 +6359,50 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get suggestedRepoAvailabilityUnknown => 'Ketersediaan tidak diketahui';
+
+  @override
+  String get nuvioPlugins => 'Plugin Nuvio';
+
+  @override
+  String get nuvioAddRepository => 'Tambah repositori';
+
+  @override
+  String get nuvioRepositoryUrl => 'URL manifest repositori';
+
+  @override
+  String get nuvioPrivacyNote =>
+      'Scraper Nuvio adalah kode pihak ketiga. Mereka hanya berjalan saat kamu menyalakannya, melihat judul yang kamu putar, dan dapat menghubungi server mereka sendiri. Nyalakan hanya scraper yang kamu percaya.';
+
+  @override
+  String get nuvioScrapersEnabled => 'Aktifkan scraper Nuvio';
+
+  @override
+  String get nuvioNoRepositories =>
+      'Belum ada repositori. Tambahkan satu untuk memulai.';
+
+  @override
+  String get nuvioRepositoryAdded => 'Repositori ditambahkan';
+
+  @override
+  String get nuvioRepositoryRemoved => 'Repositori dihapus';
+
+  @override
+  String get nuvioRepositoryRefreshed => 'Repositori diperbarui';
+
+  @override
+  String get nuvioDisabledByRepository => 'Dinonaktifkan oleh repositori';
+
+  @override
+  String get nuvioLimited => 'Terbatas';
+
+  @override
+  String get nuvioOwnSettingsUnsupported => 'Pengaturan sendiri belum didukung';
+
+  @override
+  String get nuvioRequestFailed => 'Permintaan Nuvio gagal';
+
+  @override
+  String nuvioScrapersCount(int count) {
+    return '$count scraper';
+  }
 }

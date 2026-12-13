@@ -11,6 +11,7 @@ import '../lnreader/lnreader_manager.dart';
 import '../mangayomi/mangayomi_manager.dart';
 import '../mangayomi/mangayomi_source_id.dart';
 import '../mihon/mihon_manager.dart';
+import '../nuvio/nuvio_manager.dart';
 import '../prefs/source_lang_prefs.dart';
 import '../mode/content_mode.dart';
 import '../mode/content_mode_cubit.dart';
@@ -361,6 +362,23 @@ SourceBuckets categorizedSources() {
     }
   }
 
+  // Nuvio scrapers — movie/TV stream sources keyed by TMDB id, so
+  // the movies bucket. Only scrapers the user switched on (the
+  // manager's active list); manifests carry no NSFW flag, so no
+  // toggle filters these. isRegistered-guarded like Mihon above.
+  if (sl.isRegistered<NuvioManager>()) {
+    for (final active in sl<NuvioManager>().activeScrapers) {
+      movies.add((
+        id: EntityId(
+          'nuvio:${active.repo.tag}/${active.scraper.id}',
+        ),
+        label: 'Nuvio · ${active.scraper.name}',
+        repo: active.repo.name,
+        icon: null,
+      ));
+    }
+  }
+
   anime.sort(byRowLabel);
   movies.sort(byRowLabel);
   manga.sort(byRowLabel);
@@ -397,6 +415,8 @@ ProviderType sourceTypeOf(EntityId id) {
   // touching the `mihon:`/`ani:` lines — no GetIt lookup needed since an
   // LNReader source is novel-only by construction.
   if (id.startsWith('lnr:')) return ProviderType.novel;
+  // Nuvio scrapers serve TMDB movies/TV only, by construction.
+  if (id.startsWith('nuvio:')) return ProviderType.movie;
   // Mihon manga extensions. They carry their own `mihon:` prefix precisely so
   // this resolver can type them as manga WITHOUT disturbing the `ani:` line
   // below (spec Decision 1) — reusing `ani:` would have typed every manga
@@ -435,6 +455,8 @@ ProviderType _typeOfFromMap(EntityId id, Map<String, String> typeMap) {
   // resolve to anime here and get filtered straight out of the novel/manga
   // bucket it was just put in.
   if (id.startsWith('lnr:')) return ProviderType.novel;
+  // Nuvio scrapers serve TMDB movies/TV only, by construction.
+  if (id.startsWith('nuvio:')) return ProviderType.movie;
   if (id.startsWith('mihon:')) return ProviderType.manga;
   if (id.startsWith('mg:')) {
     return switch (mangayomiContentTypeOf(SourceId(id))) {
@@ -462,9 +484,11 @@ ecosystemTabs(List<({EntityId id, String label, String? repo, String? icon})> ro
   bool isCs(EntityId id) => id.startsWith('cs:');
   bool isAni(EntityId id) => id.startsWith('ani:');
   bool isMangayomi(EntityId id) => id.startsWith('mg:');
+  bool isNuvio(EntityId id) => id.startsWith('nuvio:');
   final hutatsu = [
     for (final r in rows)
-      if (!isCs(r.id) && !isAni(r.id) && !isMangayomi(r.id)) r,
+      if (!isCs(r.id) && !isAni(r.id) && !isMangayomi(r.id) && !isNuvio(r.id))
+        r,
   ];
   final cs = [
     for (final r in rows)
@@ -478,11 +502,16 @@ ecosystemTabs(List<({EntityId id, String label, String? repo, String? icon})> ro
     for (final r in rows)
       if (isMangayomi(r.id)) r,
   ];
+  final nuvio = [
+    for (final r in rows)
+      if (isNuvio(r.id)) r,
+  ];
   return [
     if (hutatsu.isNotEmpty) (title: 'Hutatsu', rows: hutatsu),
     if (cs.isNotEmpty) (title: 'CloudStream', rows: cs),
     if (ani.isNotEmpty) (title: 'Aniyomi', rows: ani),
     if (mangayomi.isNotEmpty) (title: 'Mangayomi', rows: mangayomi),
+    if (nuvio.isNotEmpty) (title: 'Nuvio', rows: nuvio),
   ];
 }
 

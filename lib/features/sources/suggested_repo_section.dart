@@ -281,6 +281,7 @@ class _SuggestedRepoTile extends StatelessWidget {
       SuggestedRepoFormat.lnreader => l10n.lnreader,
       SuggestedRepoFormat.cloudstream => l10n.cloudStream,
       SuggestedRepoFormat.stremio => 'Stremio',
+      SuggestedRepoFormat.nuvio => 'Nuvio',
     };
     final kind = switch (repo.kind) {
       SuggestedRepoKind.streaming => l10n.suggestedKindStreaming,
@@ -303,7 +304,9 @@ class _SuggestedRepoTile extends StatelessWidget {
     }
     // LNReader plugins carry no 18+ marking to filter by — say so on the
     // tile instead of implying the catalogue is filtered.
-    if (repo.format == SuggestedRepoFormat.lnreader) {
+    // Nuvio manifests carry no 18+ marking either — same honesty.
+    if (repo.format == SuggestedRepoFormat.lnreader ||
+        repo.format == SuggestedRepoFormat.nuvio) {
       return '$format · $kind · ${l10n.suggestedRepoNsfwUnmarked}';
     }
     final group = repo.group;

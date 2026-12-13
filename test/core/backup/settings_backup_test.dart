@@ -120,6 +120,7 @@ void _driftGuard() {
       'cs_repos': 'sources bundle',
       'aniyomi_installed': 'sources bundle',
       'lnreader_plugins': 'sources bundle',
+      'nuvio_repos': 'sources bundle',
       // User data — carried by the library backup, not settings.
       'my_list': 'library backup',
       'watch_history': 'library backup',

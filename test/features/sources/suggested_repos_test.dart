@@ -75,13 +75,14 @@ class _FakeManifestAdapter implements HttpClientAdapter {
 // through each format's manual add-repo path (locked by the dialog tests).
 void main() {
   group('suggested repo data', () {
-    test('exactly 66 entries with per-format counts locked', () {
+    test('exactly 72 entries with per-format counts locked', () {
       // 11 ronde-45 entries + 47 CloudStream (ronde 46: 45 of the 47
       // documented unique URLs; eclipsia and the Vietnamese repo
       // joined in ronde 48 after re-verification proved both index
       // files healthy) + 8 curated Stremio addons (ronde 47,
+      // manifest-verified only) + 6 Nuvio plugin repos (ronde 49,
       // manifest-verified only).
-      expect(kSuggestedRepos, hasLength(66));
+      expect(kSuggestedRepos, hasLength(72));
       int count(SuggestedRepoFormat f) =>
           kSuggestedRepos.where((r) => r.format == f).length;
       expect(count(SuggestedRepoFormat.hutatsu), 1);
@@ -91,6 +92,7 @@ void main() {
       expect(count(SuggestedRepoFormat.lnreader), 1);
       expect(count(SuggestedRepoFormat.cloudstream), 47);
       expect(count(SuggestedRepoFormat.stremio), 8);
+      expect(count(SuggestedRepoFormat.nuvio), 6);
     });
 
     test('URLs are the exact canonical allowlist', () {
@@ -161,6 +163,12 @@ void main() {
         'https://dev.nebulawp.org/stremio/archive.org-addon/manifest.json',
         'https://7a82163c306e-stremio-netflix-catalog-addon.baby-beamup.club/manifest.json',
         'https://addon.notorrent2.workers.dev/manifest.json',
+        'https://raw.githubusercontent.com/Gowaru/gowaru-nuvio-providers/refs/heads/main/manifest.json',
+        'https://raw.githubusercontent.com/kaminarizz/Kamirama-Plugin/main/manifest.json',
+        'https://raw.githubusercontent.com/KennethJYS/Nuvio-Providers-Latino/refs/heads/main/manifest.json',
+        'https://raw.githubusercontent.com/mooncrown04/nuviotr/refs/heads/main/manifest.json',
+        'https://raw.githubusercontent.com/fmustafayaman/turkish-nuvio/main/manifest.json',
+        'https://raw.githubusercontent.com/Wekmed/nuvio/refs/heads/main/manifest.json',
       ]);
     });
 
@@ -198,6 +206,7 @@ void main() {
             // equally valid index filenames in this format.
             expect(repo.url, endsWith('.json'), reason: repo.name);
           case SuggestedRepoFormat.stremio:
+          case SuggestedRepoFormat.nuvio:
             expect(repo.url, endsWith('/manifest.json'), reason: repo.name);
             expect(uri.userInfo, isEmpty, reason: repo.name);
         }

@@ -11049,6 +11049,90 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Availability unknown'**
   String get suggestedRepoAvailabilityUnknown;
+
+  /// No description provided for @nuvioPlugins.
+  ///
+  /// In en, this message translates to:
+  /// **'Nuvio Plugins'**
+  String get nuvioPlugins;
+
+  /// No description provided for @nuvioAddRepository.
+  ///
+  /// In en, this message translates to:
+  /// **'Add repository'**
+  String get nuvioAddRepository;
+
+  /// No description provided for @nuvioRepositoryUrl.
+  ///
+  /// In en, this message translates to:
+  /// **'Repository manifest URL'**
+  String get nuvioRepositoryUrl;
+
+  /// No description provided for @nuvioPrivacyNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Nuvio scrapers are third-party code. They run only when you switch them on, see the titles you play, and can contact their own servers. Only enable scrapers you trust.'**
+  String get nuvioPrivacyNote;
+
+  /// No description provided for @nuvioScrapersEnabled.
+  ///
+  /// In en, this message translates to:
+  /// **'Enable Nuvio scrapers'**
+  String get nuvioScrapersEnabled;
+
+  /// No description provided for @nuvioNoRepositories.
+  ///
+  /// In en, this message translates to:
+  /// **'No repositories yet. Add one to get started.'**
+  String get nuvioNoRepositories;
+
+  /// No description provided for @nuvioRepositoryAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'Repository added'**
+  String get nuvioRepositoryAdded;
+
+  /// No description provided for @nuvioRepositoryRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'Repository removed'**
+  String get nuvioRepositoryRemoved;
+
+  /// No description provided for @nuvioRepositoryRefreshed.
+  ///
+  /// In en, this message translates to:
+  /// **'Repository refreshed'**
+  String get nuvioRepositoryRefreshed;
+
+  /// No description provided for @nuvioDisabledByRepository.
+  ///
+  /// In en, this message translates to:
+  /// **'Disabled by repository'**
+  String get nuvioDisabledByRepository;
+
+  /// No description provided for @nuvioLimited.
+  ///
+  /// In en, this message translates to:
+  /// **'Limited'**
+  String get nuvioLimited;
+
+  /// No description provided for @nuvioOwnSettingsUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'Own settings not supported yet'**
+  String get nuvioOwnSettingsUnsupported;
+
+  /// No description provided for @nuvioRequestFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Nuvio request failed'**
+  String get nuvioRequestFailed;
+
+  /// No description provided for @nuvioScrapersCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} scrapers'**
+  String nuvioScrapersCount(int count);
 }
 
 class _AppLocalizationsDelegate

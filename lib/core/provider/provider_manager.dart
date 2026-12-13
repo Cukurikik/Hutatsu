@@ -20,6 +20,7 @@ import '../models/media_item.dart';
 import '../models/page_content.dart';
 import '../models/provider_info.dart';
 import '../models/video_source.dart';
+import '../network/public_https_url.dart';
 import '../platform/apple_tv.dart';
 import 'base_provider.dart';
 import 'cf_clearance_store.dart';
@@ -245,6 +246,49 @@ class _JsHost {
     _engine.post('delete globalThis.__providers[${jsonEncode(sourceId)}];');
   }
 
+  /// Loads one Nuvio scraper into its own namespace on the shared
+  /// runtime. Deliberately not [loadProvider]: scrapers are not
+  /// Hutatsu providers and must not appear in the provider map.
+  Future<void> loadNuvioScraper(
+    SourceId sourceId,
+    String jsSource, {
+    required String scraperId,
+    required String platform,
+  }) async {
+    await _engine.ready;
+    final r = await _engine.eval(
+      wrapNuvioScraperSource(
+        sourceId,
+        jsSource,
+        scraperId: scraperId,
+        platform: platform,
+      ),
+    );
+    if (r.isError) {
+      throw JsRuntimeException(
+        'Nuvio scraper eval failed for $sourceId: ${r.value}',
+      );
+    }
+  }
+
+  void removeNuvioScraper(SourceId sourceId) {
+    _engine.post(
+      'delete globalThis.__nuvioScrapers[${jsonEncode(sourceId)}];',
+    );
+    resetHealth(sourceId);
+  }
+
+  /// Evaluates a bundled support library (the cheerio bundle) into
+  /// the shared runtime. Internal callers only; the JS is an app
+  /// asset, never third-party code.
+  Future<void> evalAuxiliary(String js) async {
+    await _engine.ready;
+    final r = await _engine.eval(js);
+    if (r.isError) {
+      throw JsRuntimeException('Auxiliary eval failed: ${r.value}');
+    }
+  }
+
   /// Pushes [settings] into the JS runtime as `__settings[sourceId]`.
   /// Best-effort and never throws — the result is only read to log a failure.
   /// Replaces the slot entirely so cleared keys disappear from the JS side
@@ -279,13 +323,14 @@ class _JsHost {
     List<Object?> args, {
     Duration timeout = const Duration(seconds: 15),
     bool Function()? abandoned,
+    bool nuvio = false,
   }) async {
     try {
       final v = await _scheduler
           .enqueue<String>(
             sourceId,
             method,
-            () => _runCall(sourceId, method, args, timeout),
+            () => _runCall(sourceId, method, args, timeout, nuvio: nuvio),
             lane: _laneNow(),
             abandoned: abandoned,
           )
@@ -320,21 +365,23 @@ class _JsHost {
     SourceId sourceId,
     String method,
     List<Object?> args,
-    Duration timeout,
-  ) async {
+    Duration timeout, {
+    bool nuvio = false,
+  }) async {
     final wasSuppress = _suppressCfSolve;
     _suppressCfSolve = _passiveDepth > 0 || method == 'search';
     try {
       final argsJson = jsonEncode(args);
       if (isAppleTv) {
-        return await _runAppleTvCall(sourceId, method, argsJson, timeout);
+        return await _runAppleTvCall(sourceId, method, argsJson, timeout, nuvio: nuvio);
       }
       // __callProviderT (not __callProvider): a JS-side deadline settles the
       // promise even if the source hangs, so flutter_js's promise poller stops
       // instead of spinning QuickJS forever. The .timeout() below stays as a
       // backstop for the rare case the JS timer never fires.
-      final expr =
-          '__callProviderT(${jsonEncode(sourceId)}, ${jsonEncode(method)}, ${jsonEncode(argsJson)}, ${timeout.inMilliseconds})';
+      final expr = nuvio
+          ? '__callNuvioScraper(${jsonEncode(sourceId)}, ${jsonEncode(argsJson)}, ${timeout.inMilliseconds})'
+          : '__callProviderT(${jsonEncode(sourceId)}, ${jsonEncode(method)}, ${jsonEncode(argsJson)}, ${timeout.inMilliseconds})';
       // The engine gets a little longer than we are willing to wait, so that
       // when a source really does hang it is THIS timeout the user sees rather
       // than a raw TimeoutException from the other side of the port. The inner
@@ -382,17 +429,17 @@ class _JsHost {
     SourceId sourceId,
     String method,
     String argsJson,
-    Duration timeout,
-  ) async {
+    Duration timeout, {
+    bool nuvio = false,
+  }) async {
     final callId = 'p${++_providerCallSeq}';
+    final callExpr = nuvio
+        ? '__callNuvioScraper(${jsonEncode(sourceId)}, ${jsonEncode(argsJson)}, ${timeout.inMilliseconds})'
+        : '__callProvider(${jsonEncode(sourceId)}, ${jsonEncode(method)}, ${jsonEncode(argsJson)})';
     final expr =
         '''
 (function() {
-  __callProvider(
-    ${jsonEncode(sourceId)},
-    ${jsonEncode(method)},
-    ${jsonEncode(argsJson)}
-  ).then(
+  $callExpr.then(
     function(value) {
       globalThis.__providerResults[${jsonEncode(callId)}] =
         { ok: true, value: value };
@@ -492,6 +539,15 @@ class _JsHost {
       final follow = payload['followRedirects'] != false;
       final wantCf = payload['browser'] == true || payload['cf'] == true;
       final hdr = headers.map((k, v) => MapEntry(k, v.toString()));
+      final src = (payload['__src'] ?? '').toString();
+      if (src.startsWith('nuvio:')) {
+        // Third-party scraper fetch: public https only (no LAN,
+        // loopback, or cloud-metadata targets), redirects
+        // re-validated hop by hop, bounded body and time, and
+        // the URL is never logged — it can carry session tokens.
+        await _nuvioFetch(id, url, method, hdr, body, follow, tMs);
+        return;
+      }
       // OWNER-DISABLED 2026-10-03: Zangetsu-provider Cloudflare handling is
       // off (owner request). The lines below used to attach a cached
       // clearance, retry protocol blocks over the native lane, and solve +
@@ -592,6 +648,94 @@ class _JsHost {
           '__rejectFetch(${jsonEncode(id)}, ${jsonEncode(e.toString())});',
         );
       }
+    }
+  }
+
+  static const int _nuvioFetchMaxBytes = 8 * 1024 * 1024;
+  static const int _nuvioFetchMaxMs = 15000;
+
+  Future<void> _nuvioFetch(
+    EntityId id,
+    String url,
+    String method,
+    Map<String, String> headers,
+    dynamic body,
+    bool follow,
+    int tMs,
+  ) async {
+    try {
+      var current = url;
+      var currentMethod = method;
+      dynamic currentBody = body;
+      for (var hop = 0; hop <= 3; hop++) {
+        if (!isPublicHttpsUrl(Uri.parse(current))) {
+          throw JsRuntimeException(
+            'Nuvio scraper fetch blocked: only public https URLs',
+          );
+        }
+        final ms = tMs > 0 && tMs < _nuvioFetchMaxMs
+            ? tMs
+            : _nuvioFetchMaxMs;
+        final resp = await dio.requestUri<dynamic>(
+          Uri.parse(current),
+          data: currentBody,
+          options: Options(
+            method: currentMethod,
+            headers: headers,
+            responseType: ResponseType.plain,
+            followRedirects: false,
+            validateStatus: (_) => true,
+            receiveTimeout: Duration(milliseconds: ms),
+            sendTimeout: Duration(milliseconds: ms),
+          ),
+        );
+        final status = resp.statusCode ?? 0;
+        final location = resp.headers.value('location');
+        if (follow &&
+            status >= 300 &&
+            status < 400 &&
+            location != null &&
+            location.isNotEmpty) {
+          if (hop == 3) {
+            throw JsRuntimeException(
+              'Nuvio scraper fetch: too many redirects',
+            );
+          }
+          current = Uri.parse(current).resolveUri(Uri.parse(location)).toString();
+          if (status == 303 ||
+              ((status == 301 || status == 302) &&
+                  currentMethod != 'GET' &&
+                  currentMethod != 'HEAD')) {
+            currentMethod = 'GET';
+            currentBody = null;
+          }
+          continue;
+        }
+        final text = resp.data?.toString() ?? '';
+        if (text.length > _nuvioFetchMaxBytes) {
+          throw JsRuntimeException(
+            'Nuvio scraper fetch: response too large',
+          );
+        }
+        final responseHeaders = <String, String>{};
+        resp.headers.forEach((k, v) => responseHeaders[k] = v.join(', '));
+        _engine.post(
+          '__resolveFetch(${jsonEncode(id)}, ${jsonEncode(jsonEncode({
+            'status': status,
+            'statusText': resp.statusMessage ?? '',
+            'headers': responseHeaders,
+            'url': current,
+            'body': text,
+          }))});',
+        );
+        return;
+      }
+    } catch (e) {
+      // No URL in the log line: it may carry a session token.
+      ErrorReporting.debug('fetch failed ${e.runtimeType}', context: 'nuvio');
+      _engine.post(
+        '__rejectFetch(${jsonEncode(id)}, ${jsonEncode(e.toString())});',
+      );
     }
   }
 
@@ -784,6 +928,9 @@ class _JsHost {
     try {
       final map = _coerceMap(raw);
       final src = (map['__src'] ?? '?').toString();
+      // A Nuvio scraper's console can carry stream URLs and
+      // session headers; it is dropped, never logged.
+      if (src.startsWith('nuvio:')) return;
       final level = (map['level'] ?? 'log').toString();
       final message = (map['message'] ?? '').toString();
       ErrorReporting.debug('[$src/js $level] $message');
@@ -1178,6 +1325,36 @@ class ProviderManager implements ProviderRuntimeLoader {
     _host.providers[sourceId] = provider;
     return provider;
   }
+
+  /// Loads one Nuvio scraper into its own namespace on the shared
+  /// runtime. It does not enter the provider map, so it never
+  /// shows up as an installed JS source.
+  Future<void> loadNuvioScraper({
+    required SourceId sourceId,
+    required String jsSource,
+    required String scraperId,
+    required String platform,
+  }) => _host.loadNuvioScraper(
+    sourceId,
+    jsSource,
+    scraperId: scraperId,
+    platform: platform,
+  );
+
+  void removeNuvioScraper(SourceId sourceId) =>
+      _host.removeNuvioScraper(sourceId);
+
+  /// Calls a loaded Nuvio scraper's `getStreams`. Same scheduler,
+  /// health tracking, and timeout ceiling as a provider call.
+  Future<String> callNuvioScraper(
+    SourceId sourceId,
+    List<Object?> args, {
+    Duration timeout = const Duration(seconds: 20),
+  }) => _host.call(sourceId, 'getStreams', args, timeout: timeout, nuvio: true);
+
+  /// Evaluates a bundled support library into the shared runtime
+  /// (the cheerio bundle). App assets only.
+  Future<void> evalAuxiliary(String js) => _host.evalAuxiliary(js);
 
   /// Loads [jsSource] as an extractor; it registers itself under each host
   /// in its getInfo().hosts list and is reachable via extractVideo().

@@ -3530,5 +3530,20 @@
 	"suggestedRepoChecking": "Checking…",
 	"suggestedRepoAvailable": "Available",
 	"suggestedRepoUnavailable": "Unavailable",
-	"suggestedRepoAvailabilityUnknown": "Availability unknown"
+	"suggestedRepoAvailabilityUnknown": "Availability unknown",
+	"nuvioPlugins": "Nuvio Plugins",
+	"nuvioAddRepository": "Add repository",
+	"nuvioRepositoryUrl": "Repository manifest URL",
+	"nuvioPrivacyNote": "Nuvio scrapers are third-party code. They run only when you switch them on, see the titles you play, and can contact their own servers. Only enable scrapers you trust.",
+	"nuvioScrapersEnabled": "Enable Nuvio scrapers",
+	"nuvioNoRepositories": "No repositories yet. Add one to get started.",
+	"nuvioRepositoryAdded": "Repository added",
+	"nuvioRepositoryRemoved": "Repository removed",
+	"nuvioRepositoryRefreshed": "Repository refreshed",
+	"nuvioDisabledByRepository": "Disabled by repository",
+	"nuvioLimited": "Limited",
+	"nuvioOwnSettingsUnsupported": "Own settings not supported yet",
+	"nuvioRequestFailed": "Nuvio request failed",
+	"nuvioScrapersCount": "{count} scrapers",
+	"@nuvioScrapersCount": {"placeholders": {"count": {"type": "int"}}}
 }

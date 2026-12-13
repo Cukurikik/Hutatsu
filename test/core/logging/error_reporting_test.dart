@@ -262,10 +262,11 @@ void main() {
       // app_sync_controller.dart) and 2 more in ronde 20 (the loadForUser
       // fallback in viewer_profile.dart and the readStoredAuthSession guard
       // in app_boot.dart); 14 error toasts moved from showGlobalSnack.
-      // The debug count below is 348,
-      // not 349: one migrated site is a commented-out line
-      // (provider_manager.dart) and comments are stripped before counting.
-      expect(debug, 348, reason: 'debugPrint sites migrated');
+      // The debug count below was 348, not 349: one migrated site is a
+      // commented-out line (provider_manager.dart) and comments are
+      // stripped before counting. Ronde 49 added one genuine new site
+      // (the URL-free Nuvio scraper fetch failure line), so 349.
+      expect(debug, 349, reason: 'debugPrint sites migrated');
       expect(info, 47, reason: 'info sites');
       expect(warning, 6, reason: 'warning sites');
       expect(error, 14, reason: 'error sites');
