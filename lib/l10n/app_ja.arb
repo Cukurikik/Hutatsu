@@ -2878,5 +2878,19 @@
 	"suggestedRepoNsfwUnmarked": "18+未表示",
 	"suggestedKindStreaming": "ストリーミング",
 	"suggestedKindManga": "漫画",
-	"suggestedKindNovel": "小説"
+	"suggestedKindNovel": "小説",
+	"suggestedGroupIndonesia": "インドネシア語",
+	"suggestedGroupArabic": "アラビア語",
+	"suggestedGroupFrench": "フランス語",
+	"suggestedGroupItalian": "イタリア語",
+	"suggestedGroupGerman": "ドイツ語",
+	"suggestedGroupUkrainian": "ウクライナ語",
+	"suggestedGroupTurkish": "トルコ語",
+	"suggestedGroupPortuguese": "ポルトガル語",
+	"suggestedGroupSpanish": "スペイン語",
+	"suggestedGroupHindi": "ヒンディー語",
+	"suggestedGroupBengali": "ベンガル語",
+	"suggestedGroupNordic": "北欧",
+	"suggestedGroupGeneral": "一般",
+	"suggestedGroupSpecial": "特殊"
 }

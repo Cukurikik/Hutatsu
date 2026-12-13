@@ -3029,5 +3029,19 @@
 	"suggestedRepoNsfwUnmarked": "18+ işaretli değil",
 	"suggestedKindStreaming": "Yayın",
 	"suggestedKindManga": "Manga",
-	"suggestedKindNovel": "Roman"
+	"suggestedKindNovel": "Roman",
+	"suggestedGroupIndonesia": "Endonezce",
+	"suggestedGroupArabic": "Arapça",
+	"suggestedGroupFrench": "Fransızca",
+	"suggestedGroupItalian": "İtalyanca",
+	"suggestedGroupGerman": "Almanca",
+	"suggestedGroupUkrainian": "Ukraynaca",
+	"suggestedGroupTurkish": "Türkçe",
+	"suggestedGroupPortuguese": "Portekizce",
+	"suggestedGroupSpanish": "İspanyolca",
+	"suggestedGroupHindi": "Hintçe",
+	"suggestedGroupBengali": "Bengalce",
+	"suggestedGroupNordic": "İskandinav",
+	"suggestedGroupGeneral": "Genel",
+	"suggestedGroupSpecial": "Özel"
 }

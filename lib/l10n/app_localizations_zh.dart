@@ -6112,6 +6112,48 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get suggestedKindNovel => '小说';
+
+  @override
+  String get suggestedGroupIndonesia => '印度尼西亚语';
+
+  @override
+  String get suggestedGroupArabic => '阿拉伯语';
+
+  @override
+  String get suggestedGroupFrench => '法语';
+
+  @override
+  String get suggestedGroupItalian => '意大利语';
+
+  @override
+  String get suggestedGroupGerman => '德语';
+
+  @override
+  String get suggestedGroupUkrainian => '乌克兰语';
+
+  @override
+  String get suggestedGroupTurkish => '土耳其语';
+
+  @override
+  String get suggestedGroupPortuguese => '葡萄牙语';
+
+  @override
+  String get suggestedGroupSpanish => '西班牙语';
+
+  @override
+  String get suggestedGroupHindi => '印地语';
+
+  @override
+  String get suggestedGroupBengali => '孟加拉语';
+
+  @override
+  String get suggestedGroupNordic => '北欧';
+
+  @override
+  String get suggestedGroupGeneral => '通用';
+
+  @override
+  String get suggestedGroupSpecial => '特殊';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -10917,4 +10959,46 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get suggestedKindNovel => '小說';
+
+  @override
+  String get suggestedGroupIndonesia => '印尼語';
+
+  @override
+  String get suggestedGroupArabic => '阿拉伯語';
+
+  @override
+  String get suggestedGroupFrench => '法語';
+
+  @override
+  String get suggestedGroupItalian => '義大利語';
+
+  @override
+  String get suggestedGroupGerman => '德語';
+
+  @override
+  String get suggestedGroupUkrainian => '烏克蘭語';
+
+  @override
+  String get suggestedGroupTurkish => '土耳其語';
+
+  @override
+  String get suggestedGroupPortuguese => '葡萄牙語';
+
+  @override
+  String get suggestedGroupSpanish => '西班牙語';
+
+  @override
+  String get suggestedGroupHindi => '印地語';
+
+  @override
+  String get suggestedGroupBengali => '孟加拉語';
+
+  @override
+  String get suggestedGroupNordic => '北歐';
+
+  @override
+  String get suggestedGroupGeneral => '通用';
+
+  @override
+  String get suggestedGroupSpecial => '特殊';
 }

@@ -23,6 +23,8 @@ import 'base_provider.dart';
 import 'cf_solve_needed.dart';
 import 'link_patience.dart';
 import 'cs_repo_url.dart';
+import '../../features/sources/suggested_repos.dart'
+    show SuggestedRepoFormat, equivalentStoredRepoUrl;
 import '../app_mode.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
 import 'package:hutatsu/core/null_if_empty.dart';
@@ -831,6 +833,14 @@ class CsPluginMeta {
   @JsonKey(includeFromJson: false, includeToJson: false)
   EntityId get id => EntityId('$internalName@$version');
 
+  /// Whether the repo flags this plugin adult via its TvType list —
+  /// the only NSFW signal a CloudStream plugin list carries (there is
+  /// no dedicated field). The catalogue hides these while the general
+  /// 18+ toggle is off; a plugin that serves adult content without
+  /// the flag is not caught, so absence is not a clean claim.
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  bool get isNsfw => tvTypes.any((t) => t.toUpperCase() == 'NSFW');
+
   factory CsPluginMeta.fromMap(Map<dynamic, dynamic> m) => CsPluginMeta(
     internalName: (m['internalName'] ?? '').toString(),
     name: (m['name'] ?? m['internalName'] ?? '').toString(),
@@ -1031,11 +1041,21 @@ class CloudStreamManager extends ChangeNotifier {
   /// Provider for a `cs:<name>` source id, or null when not installed.
   BaseProvider? get(SourceId sourceId) => _providers[sourceId];
 
-  /// Whether a repo with this exact [url] has already been added (used to show
-  /// an "Added" state for recommended repos instead of a duplicate "Add").
-  bool hasRepo(WebUrl url) => _repos.any(
-    (r) => (r['url'] ?? '').toString() == url && _repoVisible(url),
-  );
+  /// Whether a repo equivalent to [url] has already been added and is
+  /// visible to the active profile (used to show an "Added" state for
+  /// recommended repos instead of a duplicate "Add", and to skip
+  /// backup restores of a repo already present in another spelling).
+  bool hasRepo(WebUrl url) => _repos.any((r) {
+    final stored = (r['url'] ?? '').toString();
+    return stored.isNotEmpty &&
+        _repoVisible(WebUrl(stored)) &&
+        equivalentStoredRepoUrl(
+              SuggestedRepoFormat.cloudstream,
+              url,
+              [stored],
+            ) !=
+            null;
+  });
 
   /// Resolve a provider for [sourceId], falling back to the provider's
   /// repo/version-agnostic IDENTITY (its internalName / name, ignoring the
@@ -1527,6 +1547,57 @@ class CloudStreamManager extends ChangeNotifier {
     // caught as a duplicate).
     final url = await resolveCsRepoUrl(rawUrl);
     try {
+      // Equivalence-aware (ronde 46, the ronde-45 MEDIUM-2 lesson): the
+      // same repository stored in another spelling — refs/heads vs
+      // short branch, a CDN mirror, a wrapper, another profile's or a
+      // mega-repo plugin's entry — is claimed under its STORED
+      // spelling instead of fetching and storing a second catalogue.
+      // An exact-spelling re-add keeps the old behaviour (refetch and
+      // refresh the catalogue).
+      final stored = equivalentStoredRepoUrl(
+        SuggestedRepoFormat.cloudstream,
+        url,
+        [for (final r in _repos) (r['url'] ?? '').toString()],
+      );
+      if (stored != null && stored != url) {
+        final existing = _repos.firstWhere(
+          (r) => (r['url'] ?? '').toString() == stored,
+          orElse: () => const {},
+        );
+        final known = _catalogOf(Map<String, dynamic>.from(existing));
+        if (known.isNotEmpty) {
+          if (claim) {
+            await profiles?.addOwner(
+              ProfileSources.nsCsRepo,
+              stored,
+              alreadyOnDevice: true,
+            );
+          }
+          notifyListeners();
+          return known.length;
+        }
+        // Stored but catalogue unknown (e.g. a mega-repo entry whose
+        // fetch came back empty): fetch now, but upsert under the
+        // stored spelling so the entry is not duplicated.
+        final repo = await _csChannel.invokeMethod<Map<dynamic, dynamic>>(
+          'addRepo',
+          {'url': url},
+        );
+        _upsertRepo(repo, fallbackUrl: WebUrl(stored), forceUrl: stored);
+        if (claim) {
+          await profiles?.addOwner(
+            ProfileSources.nsCsRepo,
+            stored,
+            alreadyOnDevice: true,
+          );
+        }
+        notifyListeners();
+        final added = _repos.firstWhere(
+          (r) => (r['url'] ?? '').toString() == stored,
+          orElse: () => const {},
+        );
+        return _catalogOf(Map<String, dynamic>.from(added)).length;
+      }
       final repo = await _csChannel.invokeMethod<Map<dynamic, dynamic>>(
         'addRepo',
         {'url': url},
@@ -1556,9 +1627,13 @@ class CloudStreamManager extends ChangeNotifier {
   /// the persisted list, replacing any existing entry with the same url. Keeps
   /// `files` as the UNION of any legacy file ids and the catalog's file ids so
   /// grouping/delete keep working across the migration. Tolerant of missing keys.
-  void _upsertRepo(Map<dynamic, dynamic>? repo, {required WebUrl fallbackUrl}) {
+  void _upsertRepo(
+    Map<dynamic, dynamic>? repo, {
+    required WebUrl fallbackUrl,
+    String? forceUrl,
+  }) {
     final m = repo == null ? const {} : Map<String, dynamic>.from(repo);
-    final repoUrl = (m['url'] ?? fallbackUrl).toString();
+    final repoUrl = forceUrl ?? (m['url'] ?? fallbackUrl).toString();
 
     final catalog = <Map<String, dynamic>>[];
     final rawPlugins = m['plugins'];

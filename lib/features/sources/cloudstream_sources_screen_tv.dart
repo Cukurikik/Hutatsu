@@ -28,7 +28,12 @@ class _CsTvViewState extends State<_CsTvView> {
     var l10n = context.l10n;
     final url = await showDialog<String>(
       context: context,
-      builder: (_) => const _CsScreenTvAddRepoDialog(),
+      builder: (_) => _CsScreenTvAddRepoDialog(
+        addedUrls: [
+          for (final g in sl<CloudStreamManager>().repoGroups)
+            if (g.url.isNotEmpty) g.url,
+        ],
+      ),
     );
     if (url == null || url.isEmpty) return;
     if (!mounted) return;
@@ -315,7 +320,7 @@ class _CsScreenTvInstalledListState extends State<_CsScreenTvInstalledList> {
   List<_CsTvInstalledLine> _lines(BuildContext context) {
     final query = widget.query;
     final lines = <_CsTvInstalledLine>[];
-    for (final g in sl<CloudStreamManager>().repoGroups) {
+    for (final g in _csVisibleGroups(sl<CloudStreamManager>().repoGroups)) {
       final sources = [
         for (final s in g.sources)
           if (sourceSearchMatches(query, s.displayName)) s,
@@ -857,7 +862,7 @@ class _CsScreenTvReposListState extends State<_CsScreenTvReposList> {
   Widget build(BuildContext context) {
     final query = widget.query;
     final searching = query.trim().isNotEmpty;
-    final all = sl<CloudStreamManager>().repoGroups;
+    final all = _csVisibleGroups(sl<CloudStreamManager>().repoGroups);
     // Search: keep only matching catalog plugins; drop repos left with none.
     final groups = !searching
         ? all
@@ -1400,7 +1405,10 @@ Future<bool> _csScreenTvConfirm(
 // ---------------------------------------------------------------------------
 
 class _CsScreenTvAddRepoDialog extends StatefulWidget {
-  const _CsScreenTvAddRepoDialog();
+  const _CsScreenTvAddRepoDialog({this.addedUrls = const []});
+
+  /// Repo URLs visible to the active profile (see the phone dialog).
+  final List<String> addedUrls;
 
   @override
   State<_CsScreenTvAddRepoDialog> createState() =>
@@ -1443,6 +1451,18 @@ class _CsScreenTvAddRepoDialogState extends State<_CsScreenTvAddRepoDialog> {
             Text(
               context.l10n.pasteACloudStreamRepositoryURL,
               style: AppText.caption,
+            ),
+            const SizedBox(height: 16),
+            // One-tap suggestions (ronde 46) below the manual field:
+            // D-pad down from the field walks the grouped tiles
+            // (Added tiles are not focus stops), then Cancel/Add.
+            // Opening the dialog fetches nothing; Enter on a tile pops
+            // its URL through the same submit path as the field.
+            SuggestedRepoSection(
+              repos: suggestedReposFor(SuggestedRepoFormat.cloudstream),
+              addedUrls: widget.addedUrls,
+              isTv: true,
+              onAdd: (repo) => Navigator.pop(context, repo.url),
             ),
           ],
         ),

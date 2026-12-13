@@ -2878,5 +2878,19 @@
 	"suggestedRepoNsfwUnmarked": "18+ non contrassegnato",
 	"suggestedKindStreaming": "Streaming",
 	"suggestedKindManga": "Manga",
-	"suggestedKindNovel": "Romanzo"
+	"suggestedKindNovel": "Romanzo",
+	"suggestedGroupIndonesia": "Indonesiano",
+	"suggestedGroupArabic": "Arabo",
+	"suggestedGroupFrench": "Francese",
+	"suggestedGroupItalian": "Italiano",
+	"suggestedGroupGerman": "Tedesco",
+	"suggestedGroupUkrainian": "Ucraino",
+	"suggestedGroupTurkish": "Turco",
+	"suggestedGroupPortuguese": "Portoghese",
+	"suggestedGroupSpanish": "Spagnolo",
+	"suggestedGroupHindi": "Hindi",
+	"suggestedGroupBengali": "Bengalese",
+	"suggestedGroupNordic": "Nordico",
+	"suggestedGroupGeneral": "Generale",
+	"suggestedGroupSpecial": "Speciale"
 }

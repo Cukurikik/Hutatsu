@@ -6154,4 +6154,46 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get suggestedKindNovel => '小説';
+
+  @override
+  String get suggestedGroupIndonesia => 'インドネシア語';
+
+  @override
+  String get suggestedGroupArabic => 'アラビア語';
+
+  @override
+  String get suggestedGroupFrench => 'フランス語';
+
+  @override
+  String get suggestedGroupItalian => 'イタリア語';
+
+  @override
+  String get suggestedGroupGerman => 'ドイツ語';
+
+  @override
+  String get suggestedGroupUkrainian => 'ウクライナ語';
+
+  @override
+  String get suggestedGroupTurkish => 'トルコ語';
+
+  @override
+  String get suggestedGroupPortuguese => 'ポルトガル語';
+
+  @override
+  String get suggestedGroupSpanish => 'スペイン語';
+
+  @override
+  String get suggestedGroupHindi => 'ヒンディー語';
+
+  @override
+  String get suggestedGroupBengali => 'ベンガル語';
+
+  @override
+  String get suggestedGroupNordic => '北欧';
+
+  @override
+  String get suggestedGroupGeneral => '一般';
+
+  @override
+  String get suggestedGroupSpecial => '特殊';
 }

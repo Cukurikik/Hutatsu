@@ -48,13 +48,26 @@ class SuggestedRepoSection extends StatelessWidget {
           style: AppText.overline,
         ),
         const SizedBox(height: 8),
-        for (final repo in repos) ...[
+        for (var i = 0; i < repos.length; i++) ...[
+          if (repos[i].group != null &&
+              (i == 0 || repos[i - 1].group != repos[i].group)) ...[
+            Padding(
+              padding: EdgeInsets.only(top: i == 0 ? 0 : 8, bottom: 8),
+              child: Text(
+                suggestedRepoGroupLabel(context, repos[i].group!),
+                style: AppText.caption.copyWith(
+                  color: AppColors.textSecondary,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ],
           _SuggestedRepoTile(
-            repo: repo,
-            added: isSuggestedRepoAdded(repo, addedUrls),
+            repo: repos[i],
+            added: isSuggestedRepoAdded(repos[i], addedUrls),
             isTv: isTv,
             enabled: enabled,
-            onAdd: () => onAdd(repo),
+            onAdd: () => onAdd(repos[i]),
           ),
           const SizedBox(height: 8),
         ],
@@ -62,6 +75,30 @@ class SuggestedRepoSection extends StatelessWidget {
       ],
     );
   }
+}
+
+/// Localised language/region group header for a suggestion group.
+String suggestedRepoGroupLabel(
+  BuildContext context,
+  SuggestedRepoGroup group,
+) {
+  final l10n = context.l10n;
+  return switch (group) {
+    SuggestedRepoGroup.indonesia => l10n.suggestedGroupIndonesia,
+    SuggestedRepoGroup.arabic => l10n.suggestedGroupArabic,
+    SuggestedRepoGroup.french => l10n.suggestedGroupFrench,
+    SuggestedRepoGroup.italian => l10n.suggestedGroupItalian,
+    SuggestedRepoGroup.german => l10n.suggestedGroupGerman,
+    SuggestedRepoGroup.ukrainian => l10n.suggestedGroupUkrainian,
+    SuggestedRepoGroup.turkish => l10n.suggestedGroupTurkish,
+    SuggestedRepoGroup.portuguese => l10n.suggestedGroupPortuguese,
+    SuggestedRepoGroup.spanish => l10n.suggestedGroupSpanish,
+    SuggestedRepoGroup.hindi => l10n.suggestedGroupHindi,
+    SuggestedRepoGroup.bengali => l10n.suggestedGroupBengali,
+    SuggestedRepoGroup.nordic => l10n.suggestedGroupNordic,
+    SuggestedRepoGroup.general => l10n.suggestedGroupGeneral,
+    SuggestedRepoGroup.special => l10n.suggestedGroupSpecial,
+  };
 }
 
 class _SuggestedRepoTile extends StatelessWidget {
@@ -87,6 +124,7 @@ class _SuggestedRepoTile extends StatelessWidget {
       SuggestedRepoFormat.aniyomi => l10n.aniyomi,
       SuggestedRepoFormat.mihon => l10n.mihon,
       SuggestedRepoFormat.lnreader => l10n.lnreader,
+      SuggestedRepoFormat.cloudstream => l10n.cloudStream,
     };
     final kind = switch (repo.kind) {
       SuggestedRepoKind.streaming => l10n.suggestedKindStreaming,
@@ -98,6 +136,10 @@ class _SuggestedRepoTile extends StatelessWidget {
     // tile instead of implying the catalogue is filtered.
     if (repo.format == SuggestedRepoFormat.lnreader) {
       return '$format · $kind · ${l10n.suggestedRepoNsfwUnmarked}';
+    }
+    final group = repo.group;
+    if (group != null) {
+      return '$format · $kind · ${suggestedRepoGroupLabel(context, group)}';
     }
     return '$format · $kind';
   }
@@ -177,8 +219,9 @@ class _SuggestedRepoTile extends StatelessWidget {
       ),
     );
     if (isTv) {
+      if (!tappable) return row;
       return TvListFocusable(
-        onTap: tappable ? onAdd : () {},
+        onTap: onAdd,
         semanticLabel: repo.name,
         child: row,
       );

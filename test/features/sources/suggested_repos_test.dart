@@ -75,8 +75,11 @@ class _FakeManifestAdapter implements HttpClientAdapter {
 // through each format's manual add-repo path (locked by the dialog tests).
 void main() {
   group('suggested repo data', () {
-    test('exactly 11 entries with per-format counts locked', () {
-      expect(kSuggestedRepos, hasLength(11));
+    test('exactly 56 entries with per-format counts locked', () {
+      // 11 ronde-45 entries + 45 CloudStream (ronde 46: 47 documented
+      // unique URLs minus eclipsia 403 and the malformed Vietnamese
+      // plugin list, both recorded in the ronde report).
+      expect(kSuggestedRepos, hasLength(56));
       int count(SuggestedRepoFormat f) =>
           kSuggestedRepos.where((r) => r.format == f).length;
       expect(count(SuggestedRepoFormat.hutatsu), 1);
@@ -84,6 +87,7 @@ void main() {
       expect(count(SuggestedRepoFormat.aniyomi), 2);
       expect(count(SuggestedRepoFormat.mihon), 3);
       expect(count(SuggestedRepoFormat.lnreader), 1);
+      expect(count(SuggestedRepoFormat.cloudstream), 45);
     });
 
     test('URLs are the exact canonical allowlist', () {
@@ -99,6 +103,51 @@ void main() {
         'https://raw.githubusercontent.com/Kareadita/tach-extension/repo',
         'https://raw.githubusercontent.com/Suwayomi/tachiyomi-extension/repo',
         'https://raw.githubusercontent.com/LNReader/lnreader-plugins/plugins/v3.0.0/.dist/plugins.min.json',
+        'https://raw.githubusercontent.com/Asm0d3usX/CloudX/builds/repo.json',
+        'https://raw.githubusercontent.com/TeKuma25/IndoStream/builds/repo.json',
+        'https://raw.githubusercontent.com/Asm0d3usX/AnimeX/builds/repo.json',
+        'https://raw.githubusercontent.com/HatsuneMikuUwU/AnimeX/refs/heads/master/repo.json',
+        'https://raw.githubusercontent.com/ExtremeBoyGG/nonton-indo/builds/repo.json',
+        'https://raw.githubusercontent.com/arranoust/MiraiExt-CloudStream/builds/repo.json',
+        'https://raw.githubusercontent.com/Abodabodd/re-3arabi/refs/heads/main/repo.json',
+        'https://raw.githubusercontent.com/med1245/cartoonyrepo/builds/repo.json',
+        'https://raw.githubusercontent.com/sagemoon1996/cloudstream-repo/builds/repo.json',
+        'https://raw.githubusercontent.com/mouradchaouche/cloudstream-frenchrepo/main/repo.json',
+        'https://github.com/aslafy-z/cloudstream-plugins/releases/download/catalog-stable/repo.json',
+        'https://raw.githubusercontent.com/yorik100/Cloudstream/refs/heads/builds/repo.json',
+        'https://git.disroot.org/ayza/FStream/raw/branch/main/repo.json',
+        'https://codeberg.org/zzikozz/frencharchive/raw/branch/Release/repo.json',
+        'https://raw.githubusercontent.com/DieGon7771/ItaliaInStreaming/builds/repo.json',
+        'https://raw.githubusercontent.com/doGior/doGiorsHadEnough/refs/heads/builds/repo.json',
+        'https://raw.githubusercontent.com/Gian-Fr/ItalianProvider/builds/repo.json',
+        'https://raw.githubusercontent.com/Bnyro/GermanProviders/refs/heads/master/repo.json',
+        'https://raw.githubusercontent.com/CakesTwix/cloudstream-extensions-uk/master/repo.json',
+        'https://raw.githubusercontent.com/F0Rextasy/bigbullapp-cs/master/repo.json',
+        'https://raw.githubusercontent.com/animesfhd/cloudstream-extensions/main/builds/repo.json',
+        'https://raw.githubusercontent.com/saimuelbr/saimuelrepo/refs/heads/main/builds/repo.json',
+        'https://raw.githubusercontent.com/redblacker8/storm-ext/refs/heads/builds/repo.json',
+        'https://raw.githubusercontent.com/Faisal0786/Desi/main/repo.json',
+        'https://raw.githubusercontent.com/dipender98/Indflix/main/repo.json',
+        'https://raw.githubusercontent.com/SaurabhKaperwan/CSX/builds/CS.json',
+        'https://raw.githubusercontent.com/Sushan64/NetMirror-Extension/refs/heads/builds/Netflix.json',
+        'https://raw.githubusercontent.com/Mamun015/mamun015-cloudstream-bdix/master/repo.json',
+        'https://raw.githubusercontent.com/redowan99/Redowan-CloudStream/master/repo.json',
+        'https://raw.githubusercontent.com/sealinwater/north/builds/repo.json',
+        'https://raw.githubusercontent.com/RVRBEAST76/allforu-repo/builds/repo.json',
+        'https://raw.githubusercontent.com/rockhero1234/cinephile/refs/heads/builds/repo.json',
+        'https://raw.githubusercontent.com/recloudstream/extensions/master/repo.json',
+        'https://raw.githubusercontent.com/NivinCNC/CNCVerse-Cloud-Stream-Extension/refs/heads/builds/CNC.json',
+        'https://raw.githubusercontent.com/Kraptor123/cs-Karma/refs/heads/master/repo.json',
+        'https://raw.githubusercontent.com/FlummoxGamer/FLUMMOX-Repo/builds/repo.json',
+        'https://raw.githubusercontent.com/Luna712/Luna712-CloudStream-Extensions/master/repo.json',
+        'https://raw.githubusercontent.com/phisher98/cloudstream-extensions-phisher/refs/heads/builds/repo.json',
+        'https://raw.githubusercontent.com/kotlinsyd/plaviohd/builds/repo.json',
+        'https://raw.githubusercontent.com/KSHITIJ8473/raghav/builds/repo.json',
+        'https://raw.githubusercontent.com/Reflex755/ReflexRepo/refs/heads/builds/repo.json',
+        'https://raw.githubusercontent.com/CranberrySoup/AniyomiCompatExtension/master/repo.json',
+        'https://raw.githubusercontent.com/errorcode26/Ayu-CloudStream-Games/builds/repo.json',
+        'https://raw.githubusercontent.com/self-similarity/MegaRepo/builds/repo.json',
+        'https://raw.githubusercontent.com/techtanic/SkillShare-Repo/builds/repo.json',
       ]);
     });
 
@@ -131,6 +180,10 @@ void main() {
           case SuggestedRepoFormat.lnreader:
             expect(repo.url, endsWith('/plugins.min.json'),
                 reason: repo.name);
+          case SuggestedRepoFormat.cloudstream:
+            // repo.json for most; CNC.json/CS.json/Netflix.json are
+            // equally valid index filenames in this format.
+            expect(repo.url, endsWith('.json'), reason: repo.name);
         }
       }
     });
@@ -152,7 +205,21 @@ void main() {
           .where((r) => r.nsfw == SuggestedRepoNsfw.mixed)
           .map((r) => r.name)
           .toList();
-      expect(mixed, ['Mallyd11 (anime)', 'yuzono', 'Secozzi', 'keiyoushi']);
+      expect(mixed, [
+        'Mallyd11 (anime)',
+        'yuzono',
+        'Secozzi',
+        'keiyoushi',
+        // CloudStream mixed = fetched plugin list carried
+        // tvTypes-NSFW plugins (ronde 46); no CloudStream entry is
+        // clean — a snapshot without flags is not a promise.
+        'Indostream Repo',
+        'AnimeX (HatsuneMikuUwU)',
+        'nonton-indo',
+        'CakesTwix Providers Repository',
+        "Redowan's BDIX repository",
+        'Cinephile',
+      ]);
     });
 
     test('forbidden repositories are absent', () {
@@ -164,6 +231,10 @@ void main() {
         'cdn.jsdelivr.net',
         'gcore.jsdelivr.net',
         'exten.pages.dev',
+        // Ronde 46 exclusions: unverified index (403) and malformed
+        // plugin list — recorded, not suggested.
+        'cs.eclipsia.dpdns.org',
+        'cloudstream-vietnamese',
       ]) {
         expect(joined, isNot(contains(forbidden)), reason: forbidden);
       }
@@ -345,6 +416,20 @@ void main() {
         'suggestedKindStreaming',
         'suggestedKindManga',
         'suggestedKindNovel',
+        'suggestedGroupIndonesia',
+        'suggestedGroupArabic',
+        'suggestedGroupFrench',
+        'suggestedGroupItalian',
+        'suggestedGroupGerman',
+        'suggestedGroupUkrainian',
+        'suggestedGroupTurkish',
+        'suggestedGroupPortuguese',
+        'suggestedGroupSpanish',
+        'suggestedGroupHindi',
+        'suggestedGroupBengali',
+        'suggestedGroupNordic',
+        'suggestedGroupGeneral',
+        'suggestedGroupSpecial',
       ];
       for (final lang in [
         'ar', 'de', 'en', 'es', 'fr', 'id',

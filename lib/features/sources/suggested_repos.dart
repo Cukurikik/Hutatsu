@@ -1,6 +1,7 @@
 import 'package:hive/hive.dart';
 
 import '../../core/aniyomi/aniyomi_repo.dart';
+import '../../core/provider/cs_repo_url.dart';
 import '../../core/profiles/profile_sources.dart';
 
 /// Curated one-tap repository suggestions for the extension formats Hutatsu
@@ -20,7 +21,14 @@ import '../../core/profiles/profile_sources.dart';
 /// one stays a manual paste. Mixed repositories stay listed with a badge:
 /// the per-extension NSFW filter (Privacy toggles, off by default) is what
 /// hides their flagged catalogue entries.
-enum SuggestedRepoFormat { hutatsu, mangayomi, aniyomi, mihon, lnreader }
+enum SuggestedRepoFormat {
+  hutatsu,
+  mangayomi,
+  aniyomi,
+  mihon,
+  lnreader,
+  cloudstream,
+}
 
 /// What the repo's catalogue mostly holds, for the tile subtitle. Mangayomi
 /// suggestions are also keyed by this: its add flow validates the index
@@ -37,6 +45,30 @@ enum SuggestedRepoKind { streaming, anime, manga, novel }
 /// class).
 enum SuggestedRepoNsfw { clean, mixed, unverified }
 
+/// Language/region group for the CloudStream suggestions (ronde 46),
+/// assigned only from evidence fetched at verification time: the
+/// repo.json name/description and the dominant `language` of its
+/// plugins. Repositories with mixed or unproven language sit in
+/// [general]; bridge/game/aggregator/education repositories whose
+/// plugins are not ordinary providers sit in [special]. Null for the
+/// ronde-45 formats, whose dialogs are already per-format.
+enum SuggestedRepoGroup {
+  indonesia,
+  arabic,
+  french,
+  italian,
+  german,
+  ukrainian,
+  turkish,
+  portuguese,
+  spanish,
+  hindi,
+  bengali,
+  nordic,
+  general,
+  special,
+}
+
 class SuggestedRepo {
   const SuggestedRepo({
     required this.name,
@@ -44,6 +76,7 @@ class SuggestedRepo {
     required this.kind,
     required this.url,
     required this.nsfw,
+    this.group,
   });
 
   /// Proper name of the repository (not translated).
@@ -54,11 +87,28 @@ class SuggestedRepo {
   /// The exact value handed to the format's manual add-repo path.
   final String url;
   final SuggestedRepoNsfw nsfw;
+
+  /// Language/region group (CloudStream suggestions only).
+  final SuggestedRepoGroup? group;
 }
 
-/// The curated list: 11 entries, 9 unique repositories (Swakshan and
-/// Mallyd11 each publish separate anime/manga indexes). CloudStream and
-/// Stremio suggestions are deliberately absent — later rounds.
+/// The curated list: the 11 ronde-45 entries (9 unique repositories —
+/// Swakshan and Mallyd11 each publish separate anime/manga indexes),
+/// then 45 CloudStream repositories grouped by language/region
+/// (ronde 46). Stremio suggestions are deliberately absent — a later
+/// round.
+///
+/// CloudStream verification (13 Dec 2026, index files only, no `.cs3`
+/// downloaded): of the owner's 47 unique documented URLs, 45 served a
+/// repo.json `{pluginLists}` whose plugin list parsed with at least
+/// one plugin. Two are deliberately absent: the eclipsia repo
+/// (HTTP 403 at verification) and the Vietnamese repo (its
+/// plugins.json is malformed JSON, so the loader would show an empty
+/// catalogue). No CloudStream entry claims [SuggestedRepoNsfw.clean]:
+/// a snapshot with no NSFW-flagged plugin is not a promise. Entries
+/// are [SuggestedRepoNsfw.mixed] only where the fetched plugin list
+/// carried `tvTypes: [NSFW]` plugins; the catalogue filter hides
+/// those while the general 18+ toggle is off.
 const List<SuggestedRepo> kSuggestedRepos = [
   // Hutatsu JS providers — sampled index: 10 sources, all `nsfw: false`.
   SuggestedRepo(
@@ -156,6 +206,369 @@ const List<SuggestedRepo> kSuggestedRepos = [
         'https://raw.githubusercontent.com/LNReader/lnreader-plugins/plugins/v3.0.0/.dist/plugins.min.json',
     nsfw: SuggestedRepoNsfw.unverified,
   ),
+  // CloudStream — grouped by language/region, Indonesia first. Group
+  // and NSFW class per entry come from the fetched repo.json +
+  // plugins.json evidence recorded in the ronde-46 report.
+  SuggestedRepo(
+    name: 'CloudX',
+    format: SuggestedRepoFormat.cloudstream,
+    kind: SuggestedRepoKind.streaming,
+    url: 'https://raw.githubusercontent.com/Asm0d3usX/CloudX/builds/repo.json',
+    nsfw: SuggestedRepoNsfw.unverified,
+    group: SuggestedRepoGroup.indonesia,
+  ),
+  SuggestedRepo(
+    name: 'Indostream Repo',
+    format: SuggestedRepoFormat.cloudstream,
+    kind: SuggestedRepoKind.streaming,
+    url: 'https://raw.githubusercontent.com/TeKuma25/IndoStream/builds/repo.json',
+    nsfw: SuggestedRepoNsfw.mixed,
+    group: SuggestedRepoGroup.indonesia,
+  ),
+  SuggestedRepo(
+    name: 'AnimeX (Asm0d3usX)',
+    format: SuggestedRepoFormat.cloudstream,
+    kind: SuggestedRepoKind.streaming,
+    url: 'https://raw.githubusercontent.com/Asm0d3usX/AnimeX/builds/repo.json',
+    nsfw: SuggestedRepoNsfw.unverified,
+    group: SuggestedRepoGroup.indonesia,
+  ),
+  SuggestedRepo(
+    name: 'AnimeX (HatsuneMikuUwU)',
+    format: SuggestedRepoFormat.cloudstream,
+    kind: SuggestedRepoKind.streaming,
+    url: 'https://raw.githubusercontent.com/HatsuneMikuUwU/AnimeX/refs/heads/master/repo.json',
+    nsfw: SuggestedRepoNsfw.mixed,
+    group: SuggestedRepoGroup.indonesia,
+  ),
+  SuggestedRepo(
+    name: 'nonton-indo',
+    format: SuggestedRepoFormat.cloudstream,
+    kind: SuggestedRepoKind.streaming,
+    url: 'https://raw.githubusercontent.com/ExtremeBoyGG/nonton-indo/builds/repo.json',
+    nsfw: SuggestedRepoNsfw.mixed,
+    group: SuggestedRepoGroup.indonesia,
+  ),
+  SuggestedRepo(
+    name: 'MiraiExt',
+    format: SuggestedRepoFormat.cloudstream,
+    kind: SuggestedRepoKind.streaming,
+    url: 'https://raw.githubusercontent.com/arranoust/MiraiExt-CloudStream/builds/repo.json',
+    nsfw: SuggestedRepoNsfw.unverified,
+    group: SuggestedRepoGroup.indonesia,
+  ),
+  SuggestedRepo(
+    name: '3rabi عربي',
+    format: SuggestedRepoFormat.cloudstream,
+    kind: SuggestedRepoKind.streaming,
+    url: 'https://raw.githubusercontent.com/Abodabodd/re-3arabi/refs/heads/main/repo.json',
+    nsfw: SuggestedRepoNsfw.unverified,
+    group: SuggestedRepoGroup.arabic,
+  ),
+  SuggestedRepo(
+    name: 'Cartoony Repo',
+    format: SuggestedRepoFormat.cloudstream,
+    kind: SuggestedRepoKind.streaming,
+    url: 'https://raw.githubusercontent.com/med1245/cartoonyrepo/builds/repo.json',
+    nsfw: SuggestedRepoNsfw.unverified,
+    group: SuggestedRepoGroup.arabic,
+  ),
+  SuggestedRepo(
+    name: 'SM-ARB',
+    format: SuggestedRepoFormat.cloudstream,
+    kind: SuggestedRepoKind.streaming,
+    url: 'https://raw.githubusercontent.com/sagemoon1996/cloudstream-repo/builds/repo.json',
+    nsfw: SuggestedRepoNsfw.unverified,
+    group: SuggestedRepoGroup.arabic,
+  ),
+  SuggestedRepo(
+    name: 'AMSC French',
+    format: SuggestedRepoFormat.cloudstream,
+    kind: SuggestedRepoKind.streaming,
+    url: 'https://raw.githubusercontent.com/mouradchaouche/cloudstream-frenchrepo/main/repo.json',
+    nsfw: SuggestedRepoNsfw.unverified,
+    group: SuggestedRepoGroup.french,
+  ),
+  SuggestedRepo(
+    name: 'aslafy-z CloudStream plugins',
+    format: SuggestedRepoFormat.cloudstream,
+    kind: SuggestedRepoKind.streaming,
+    url: 'https://github.com/aslafy-z/cloudstream-plugins/releases/download/catalog-stable/repo.json',
+    nsfw: SuggestedRepoNsfw.unverified,
+    group: SuggestedRepoGroup.french,
+  ),
+  SuggestedRepo(
+    name: 'French providers (yorik100)',
+    format: SuggestedRepoFormat.cloudstream,
+    kind: SuggestedRepoKind.streaming,
+    url: 'https://raw.githubusercontent.com/yorik100/Cloudstream/refs/heads/builds/repo.json',
+    nsfw: SuggestedRepoNsfw.unverified,
+    group: SuggestedRepoGroup.french,
+  ),
+  SuggestedRepo(
+    name: 'FStream',
+    format: SuggestedRepoFormat.cloudstream,
+    kind: SuggestedRepoKind.streaming,
+    url: 'https://git.disroot.org/ayza/FStream/raw/branch/main/repo.json',
+    nsfw: SuggestedRepoNsfw.unverified,
+    group: SuggestedRepoGroup.french,
+  ),
+  SuggestedRepo(
+    name: 'French Repo (frencharchive)',
+    format: SuggestedRepoFormat.cloudstream,
+    kind: SuggestedRepoKind.streaming,
+    url: 'https://codeberg.org/zzikozz/frencharchive/raw/branch/Release/repo.json',
+    nsfw: SuggestedRepoNsfw.unverified,
+    group: SuggestedRepoGroup.french,
+  ),
+  SuggestedRepo(
+    name: 'DieGon Repository',
+    format: SuggestedRepoFormat.cloudstream,
+    kind: SuggestedRepoKind.streaming,
+    url: 'https://raw.githubusercontent.com/DieGon7771/ItaliaInStreaming/builds/repo.json',
+    nsfw: SuggestedRepoNsfw.unverified,
+    group: SuggestedRepoGroup.italian,
+  ),
+  SuggestedRepo(
+    name: 'doGior\'s Had Enough',
+    format: SuggestedRepoFormat.cloudstream,
+    kind: SuggestedRepoKind.streaming,
+    url: 'https://raw.githubusercontent.com/doGior/doGiorsHadEnough/refs/heads/builds/repo.json',
+    nsfw: SuggestedRepoNsfw.unverified,
+    group: SuggestedRepoGroup.italian,
+  ),
+  SuggestedRepo(
+    name: 'Italian providers repository',
+    format: SuggestedRepoFormat.cloudstream,
+    kind: SuggestedRepoKind.streaming,
+    url: 'https://raw.githubusercontent.com/Gian-Fr/ItalianProvider/builds/repo.json',
+    nsfw: SuggestedRepoNsfw.unverified,
+    group: SuggestedRepoGroup.italian,
+  ),
+  SuggestedRepo(
+    name: 'German providers repository',
+    format: SuggestedRepoFormat.cloudstream,
+    kind: SuggestedRepoKind.streaming,
+    url: 'https://raw.githubusercontent.com/Bnyro/GermanProviders/refs/heads/master/repo.json',
+    nsfw: SuggestedRepoNsfw.unverified,
+    group: SuggestedRepoGroup.german,
+  ),
+  SuggestedRepo(
+    name: 'CakesTwix Providers Repository',
+    format: SuggestedRepoFormat.cloudstream,
+    kind: SuggestedRepoKind.streaming,
+    url: 'https://raw.githubusercontent.com/CakesTwix/cloudstream-extensions-uk/master/repo.json',
+    nsfw: SuggestedRepoNsfw.mixed,
+    group: SuggestedRepoGroup.ukrainian,
+  ),
+  SuggestedRepo(
+    name: 'BigBullApp',
+    format: SuggestedRepoFormat.cloudstream,
+    kind: SuggestedRepoKind.streaming,
+    url: 'https://raw.githubusercontent.com/F0Rextasy/bigbullapp-cs/master/repo.json',
+    nsfw: SuggestedRepoNsfw.unverified,
+    group: SuggestedRepoGroup.turkish,
+  ),
+  SuggestedRepo(
+    name: 'AnimesFHD',
+    format: SuggestedRepoFormat.cloudstream,
+    kind: SuggestedRepoKind.streaming,
+    url: 'https://raw.githubusercontent.com/animesfhd/cloudstream-extensions/main/builds/repo.json',
+    nsfw: SuggestedRepoNsfw.unverified,
+    group: SuggestedRepoGroup.portuguese,
+  ),
+  SuggestedRepo(
+    name: 'saimuel repo',
+    format: SuggestedRepoFormat.cloudstream,
+    kind: SuggestedRepoKind.streaming,
+    url: 'https://raw.githubusercontent.com/saimuelbr/saimuelrepo/refs/heads/main/builds/repo.json',
+    nsfw: SuggestedRepoNsfw.unverified,
+    group: SuggestedRepoGroup.portuguese,
+  ),
+  SuggestedRepo(
+    name: 'Storm-ext (redblacker8)',
+    format: SuggestedRepoFormat.cloudstream,
+    kind: SuggestedRepoKind.streaming,
+    url: 'https://raw.githubusercontent.com/redblacker8/storm-ext/refs/heads/builds/repo.json',
+    nsfw: SuggestedRepoNsfw.unverified,
+    group: SuggestedRepoGroup.spanish,
+  ),
+  SuggestedRepo(
+    name: 'Desi Extensions',
+    format: SuggestedRepoFormat.cloudstream,
+    kind: SuggestedRepoKind.streaming,
+    url: 'https://raw.githubusercontent.com/Faisal0786/Desi/main/repo.json',
+    nsfw: SuggestedRepoNsfw.unverified,
+    group: SuggestedRepoGroup.hindi,
+  ),
+  SuggestedRepo(
+    name: 'Indflix',
+    format: SuggestedRepoFormat.cloudstream,
+    kind: SuggestedRepoKind.streaming,
+    url: 'https://raw.githubusercontent.com/dipender98/Indflix/main/repo.json',
+    nsfw: SuggestedRepoNsfw.unverified,
+    group: SuggestedRepoGroup.hindi,
+  ),
+  SuggestedRepo(
+    name: 'Megix Repo',
+    format: SuggestedRepoFormat.cloudstream,
+    kind: SuggestedRepoKind.streaming,
+    url: 'https://raw.githubusercontent.com/SaurabhKaperwan/CSX/builds/CS.json',
+    nsfw: SuggestedRepoNsfw.unverified,
+    group: SuggestedRepoGroup.hindi,
+  ),
+  SuggestedRepo(
+    name: 'NetMirror',
+    format: SuggestedRepoFormat.cloudstream,
+    kind: SuggestedRepoKind.streaming,
+    url: 'https://raw.githubusercontent.com/Sushan64/NetMirror-Extension/refs/heads/builds/Netflix.json',
+    nsfw: SuggestedRepoNsfw.unverified,
+    group: SuggestedRepoGroup.hindi,
+  ),
+  SuggestedRepo(
+    name: 'Mamun015 BDIX Repository',
+    format: SuggestedRepoFormat.cloudstream,
+    kind: SuggestedRepoKind.streaming,
+    url: 'https://raw.githubusercontent.com/Mamun015/mamun015-cloudstream-bdix/master/repo.json',
+    nsfw: SuggestedRepoNsfw.unverified,
+    group: SuggestedRepoGroup.bengali,
+  ),
+  SuggestedRepo(
+    name: 'Redowan\'s BDIX repository',
+    format: SuggestedRepoFormat.cloudstream,
+    kind: SuggestedRepoKind.streaming,
+    url: 'https://raw.githubusercontent.com/redowan99/Redowan-CloudStream/master/repo.json',
+    nsfw: SuggestedRepoNsfw.mixed,
+    group: SuggestedRepoGroup.bengali,
+  ),
+  SuggestedRepo(
+    name: 'North',
+    format: SuggestedRepoFormat.cloudstream,
+    kind: SuggestedRepoKind.streaming,
+    url: 'https://raw.githubusercontent.com/sealinwater/north/builds/repo.json',
+    nsfw: SuggestedRepoNsfw.unverified,
+    group: SuggestedRepoGroup.nordic,
+  ),
+  SuggestedRepo(
+    name: 'AllForU',
+    format: SuggestedRepoFormat.cloudstream,
+    kind: SuggestedRepoKind.streaming,
+    url: 'https://raw.githubusercontent.com/RVRBEAST76/allforu-repo/builds/repo.json',
+    nsfw: SuggestedRepoNsfw.unverified,
+    group: SuggestedRepoGroup.general,
+  ),
+  SuggestedRepo(
+    name: 'Cinephile',
+    format: SuggestedRepoFormat.cloudstream,
+    kind: SuggestedRepoKind.streaming,
+    url: 'https://raw.githubusercontent.com/rockhero1234/cinephile/refs/heads/builds/repo.json',
+    nsfw: SuggestedRepoNsfw.mixed,
+    group: SuggestedRepoGroup.general,
+  ),
+  SuggestedRepo(
+    name: 'Cloudstream providers repository',
+    format: SuggestedRepoFormat.cloudstream,
+    kind: SuggestedRepoKind.streaming,
+    url: 'https://raw.githubusercontent.com/recloudstream/extensions/master/repo.json',
+    nsfw: SuggestedRepoNsfw.unverified,
+    group: SuggestedRepoGroup.general,
+  ),
+  SuggestedRepo(
+    name: 'CNC Repo',
+    format: SuggestedRepoFormat.cloudstream,
+    kind: SuggestedRepoKind.streaming,
+    url: 'https://raw.githubusercontent.com/NivinCNC/CNCVerse-Cloud-Stream-Extension/refs/heads/builds/CNC.json',
+    nsfw: SuggestedRepoNsfw.unverified,
+    group: SuggestedRepoGroup.general,
+  ),
+  SuggestedRepo(
+    name: 'cs-karma',
+    format: SuggestedRepoFormat.cloudstream,
+    kind: SuggestedRepoKind.streaming,
+    url: 'https://raw.githubusercontent.com/Kraptor123/cs-Karma/refs/heads/master/repo.json',
+    nsfw: SuggestedRepoNsfw.unverified,
+    group: SuggestedRepoGroup.general,
+  ),
+  SuggestedRepo(
+    name: 'FLUMMOX Repo',
+    format: SuggestedRepoFormat.cloudstream,
+    kind: SuggestedRepoKind.streaming,
+    url: 'https://raw.githubusercontent.com/FlummoxGamer/FLUMMOX-Repo/builds/repo.json',
+    nsfw: SuggestedRepoNsfw.unverified,
+    group: SuggestedRepoGroup.general,
+  ),
+  SuggestedRepo(
+    name: 'Luna712\'s CloudStream extensions',
+    format: SuggestedRepoFormat.cloudstream,
+    kind: SuggestedRepoKind.streaming,
+    url: 'https://raw.githubusercontent.com/Luna712/Luna712-CloudStream-Extensions/master/repo.json',
+    nsfw: SuggestedRepoNsfw.unverified,
+    group: SuggestedRepoGroup.general,
+  ),
+  SuggestedRepo(
+    name: 'Phisher Repo',
+    format: SuggestedRepoFormat.cloudstream,
+    kind: SuggestedRepoKind.streaming,
+    url: 'https://raw.githubusercontent.com/phisher98/cloudstream-extensions-phisher/refs/heads/builds/repo.json',
+    nsfw: SuggestedRepoNsfw.unverified,
+    group: SuggestedRepoGroup.general,
+  ),
+  SuggestedRepo(
+    name: 'PlavioHD',
+    format: SuggestedRepoFormat.cloudstream,
+    kind: SuggestedRepoKind.streaming,
+    url: 'https://raw.githubusercontent.com/kotlinsyd/plaviohd/builds/repo.json',
+    nsfw: SuggestedRepoNsfw.unverified,
+    group: SuggestedRepoGroup.general,
+  ),
+  SuggestedRepo(
+    name: 'raghav repo',
+    format: SuggestedRepoFormat.cloudstream,
+    kind: SuggestedRepoKind.streaming,
+    url: 'https://raw.githubusercontent.com/KSHITIJ8473/raghav/builds/repo.json',
+    nsfw: SuggestedRepoNsfw.unverified,
+    group: SuggestedRepoGroup.general,
+  ),
+  SuggestedRepo(
+    name: 'Reflex Repo',
+    format: SuggestedRepoFormat.cloudstream,
+    kind: SuggestedRepoKind.streaming,
+    url: 'https://raw.githubusercontent.com/Reflex755/ReflexRepo/refs/heads/builds/repo.json',
+    nsfw: SuggestedRepoNsfw.unverified,
+    group: SuggestedRepoGroup.general,
+  ),
+  SuggestedRepo(
+    name: 'Aniyomi Compat',
+    format: SuggestedRepoFormat.cloudstream,
+    kind: SuggestedRepoKind.streaming,
+    url: 'https://raw.githubusercontent.com/CranberrySoup/AniyomiCompatExtension/master/repo.json',
+    nsfw: SuggestedRepoNsfw.unverified,
+    group: SuggestedRepoGroup.special,
+  ),
+  SuggestedRepo(
+    name: 'Ayu CloudStream Games',
+    format: SuggestedRepoFormat.cloudstream,
+    kind: SuggestedRepoKind.streaming,
+    url: 'https://raw.githubusercontent.com/errorcode26/Ayu-CloudStream-Games/builds/repo.json',
+    nsfw: SuggestedRepoNsfw.unverified,
+    group: SuggestedRepoGroup.special,
+  ),
+  SuggestedRepo(
+    name: 'Mega repository',
+    format: SuggestedRepoFormat.cloudstream,
+    kind: SuggestedRepoKind.streaming,
+    url: 'https://raw.githubusercontent.com/self-similarity/MegaRepo/builds/repo.json',
+    nsfw: SuggestedRepoNsfw.unverified,
+    group: SuggestedRepoGroup.special,
+  ),
+  SuggestedRepo(
+    name: 'SkillShare-Repo',
+    format: SuggestedRepoFormat.cloudstream,
+    kind: SuggestedRepoKind.streaming,
+    url: 'https://raw.githubusercontent.com/techtanic/SkillShare-Repo/builds/repo.json',
+    nsfw: SuggestedRepoNsfw.unverified,
+    group: SuggestedRepoGroup.special,
+  ),
 ];
 
 /// Suggestions for one format, optionally narrowed to one catalogue kind
@@ -203,6 +616,9 @@ String canonicalRepoUrl(String url) {
 /// trailing slash) URL still matches the suggested base. Every other
 /// format compares the canonical URL without a trailing slash.
 String suggestedRepoUrlKey(SuggestedRepoFormat format, String url) {
+  if (format == SuggestedRepoFormat.cloudstream) {
+    return cloudStreamRepoUrlKey(url);
+  }
   final canonical = canonicalRepoUrl(url);
   if (format == SuggestedRepoFormat.aniyomi ||
       format == SuggestedRepoFormat.mihon) {
@@ -213,6 +629,67 @@ String suggestedRepoUrlKey(SuggestedRepoFormat format, String url) {
     key = key.substring(0, key.length - 1);
   }
   return key;
+}
+
+/// Comparison key for CloudStream repositories, so every spelling of
+/// the same repo.json compares equal — in the suggestion tile AND in
+/// the manager's add path, which must agree or a variant spelling
+/// stored by another profile (or by a mega-repo plugin) duplicates
+/// the catalogue on tap:
+///
+/// * the paste wrappers `cloudstreamrepo://` / `https://cs.repo/?`
+///   (via [normalizeCsRepoUrl], the same normalisation addRepo runs);
+/// * CDN mirrors and `github.com/<owner>/<repo>/raw/...`
+///   (via [canonicalRepoUrl]);
+/// * `/refs/heads/<branch>/` vs the short `/<branch>/` GitHub raw
+///   spelling (13 of the documented URLs use the long form);
+/// * `http://` vs `https://`, host/owner/repo capitalisation, a
+///   trailing slash, and query/fragment cache-busters;
+/// * GitLab `/-/raw/` vs `/raw/` and Codeberg `raw/branch/` vs
+///   `media/branch/` on the same host;
+/// * one proven cross-forge mirror: the CakesTwix Codeberg repo.json
+///   serves the identical pluginLists URL as the documented GitHub
+///   one (verified by fetch, ronde 46), so the two spellings are the
+///   same repository. No other cross-host equivalence is claimed.
+String cloudStreamRepoUrlKey(String url) {
+  final normalized = normalizeCsRepoUrl(url);
+  final canonical = canonicalRepoUrl(normalized);
+  final uri = Uri.tryParse(canonical);
+  if (uri == null || uri.host.isEmpty) return canonical;
+  final host = uri.host.toLowerCase();
+  var segs = List<String>.of(uri.pathSegments);
+  // Drop empty segments (leading/trailing/double slashes).
+  segs.removeWhere((seg) => seg.isEmpty);
+  if (host == 'codeberg.org' &&
+      segs.length >= 2 &&
+      segs[0].toLowerCase() == 'cakestwix' &&
+      segs[1].toLowerCase() == 'cloudstream-extensions-uk') {
+    return 'https://raw.githubusercontent.com/cakestwix/'
+        'cloudstream-extensions-uk/master/repo.json';
+  }
+  if (host == 'raw.githubusercontent.com' && segs.length >= 3) {
+    // Owner/repo are case-insensitive on GitHub; branch and path are not.
+    segs[0] = segs[0].toLowerCase();
+    segs[1] = segs[1].toLowerCase();
+    if (segs.length >= 5 && segs[2] == 'refs' && segs[3] == 'heads') {
+      segs.removeRange(2, 4);
+    }
+  } else if (host == 'github.com' && segs.length >= 2) {
+    segs[0] = segs[0].toLowerCase();
+    segs[1] = segs[1].toLowerCase();
+  } else if (host == 'gitlab.com') {
+    // <owner>/<repo>/-/raw/<branch>/<path> == <owner>/<repo>/raw/...
+    final dash = segs.indexOf('-');
+    if (dash >= 2 && dash + 1 < segs.length && segs[dash + 1] == 'raw') {
+      segs.removeAt(dash);
+    }
+  } else if (host == 'codeberg.org' && segs.length >= 4) {
+    // raw/branch/<branch>/<path> == media/branch/<branch>/<path>.
+    if ((segs[2] == 'raw' || segs[2] == 'media') && segs[3] == 'branch') {
+      segs[2] = 'raw';
+    }
+  }
+  return 'https://$host/${segs.join('/')}';
 }
 
 /// Whether [repo] is already in the user's added list for its format, so

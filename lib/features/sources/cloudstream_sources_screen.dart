@@ -10,6 +10,7 @@ import '../../core/ui/source_icon_tile.dart';
 import '../../core/ui/source_switcher.dart' show cloudStreamIconUrls;
 import '../../core/di/injector.dart';
 import '../../core/provider/cloudstream_provider.dart';
+import '../../core/playback/playback_prefs.dart';
 import '../../core/provider/cs_repo_url.dart';
 import '../../core/state/active_source_cubit.dart';
 import '../../core/theme/app_colors.dart';
@@ -24,6 +25,8 @@ import '../../core/ui/states.dart';
 import 'source_settings_screen.dart';
 import 'sources_search_field.dart';
 import 'sources_ui.dart';
+import 'suggested_repo_section.dart';
+import 'suggested_repos.dart';
 import '../../core/ui/app_dialog.dart';
 import '../../l10n/l10n.dart';
 import 'package:hutatsu/core/routing/app_navigator.dart';
@@ -32,6 +35,55 @@ import 'package:hutatsu/core/types/id_url_types.dart';
 
 part 'cloudstream_sources_screen_phone.dart';
 part 'cloudstream_sources_screen_tv.dart';
+
+/// Whether adult-flagged CloudStream plugins may show: the general
+/// 18+ toggle ([PlaybackPrefs.nsfwSources], off by default since
+/// ronde 45 — no third toggle for this format). An unregistered pref
+/// (minimal-DI tests) reads as filter-on, the ronde-45 pattern.
+bool _csShowNsfw() =>
+    sl.isRegistered<PlaybackPrefs>() && sl<PlaybackPrefs>().nsfwSources;
+
+/// A repo group's catalogue with adult-flagged plugins
+/// (`tvTypes: [NSFW]`, the only signal a plugin list carries) hidden
+/// while the 18+ toggle is off — including under search, because the
+/// tabs filter before they match the query.
+List<CsPluginMeta> _csVisibleCatalog(CsRepoGroup group) => _csShowNsfw()
+    ? group.catalog
+    : [for (final m in group.catalog) if (!m.isNsfw) m];
+
+/// Installed sources of a group with adult-flagged plugins hidden
+/// while the toggle is off, matched back to the catalogue entry that
+/// flags them. A source whose plugin is not in the known catalogue
+/// (orphan/legacy) carries no flag and stays — that limit is stated
+/// in the ronde-46 report, not hidden.
+List<CloudStreamProvider> _csVisibleSources(CsRepoGroup group) {
+  if (_csShowNsfw()) return group.sources;
+  final flagged = {
+    for (final m in group.catalog)
+      if (m.isNsfw) m.internalName,
+  };
+  if (flagged.isEmpty) return group.sources;
+  return [
+    for (final s in group.sources)
+      if (!flagged.contains((s.sourcePlugin ?? '').split('@').first)) s,
+  ];
+}
+
+/// Groups with catalogue + installed sources NSFW-filtered, for the
+/// repositories/installed tabs on phone and TV.
+List<CsRepoGroup> _csVisibleGroups(List<CsRepoGroup> groups) {
+  if (_csShowNsfw()) return groups;
+  return [
+    for (final g in groups)
+      CsRepoGroup(
+        url: g.url,
+        name: g.name,
+        owner: g.owner,
+        catalog: _csVisibleCatalog(g),
+        sources: _csVisibleSources(g),
+      ),
+  ];
+}
 
 /// Dedicated CloudStream ecosystem screen — Installed + Repositories in one
 /// scroll. Self-contained: [CloudStreamManager] is an `sl` singleton, so the

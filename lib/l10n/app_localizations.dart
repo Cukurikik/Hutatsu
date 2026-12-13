@@ -10881,6 +10881,90 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Novel'**
   String get suggestedKindNovel;
+
+  /// No description provided for @suggestedGroupIndonesia.
+  ///
+  /// In en, this message translates to:
+  /// **'Indonesian'**
+  String get suggestedGroupIndonesia;
+
+  /// No description provided for @suggestedGroupArabic.
+  ///
+  /// In en, this message translates to:
+  /// **'Arabic'**
+  String get suggestedGroupArabic;
+
+  /// No description provided for @suggestedGroupFrench.
+  ///
+  /// In en, this message translates to:
+  /// **'French'**
+  String get suggestedGroupFrench;
+
+  /// No description provided for @suggestedGroupItalian.
+  ///
+  /// In en, this message translates to:
+  /// **'Italian'**
+  String get suggestedGroupItalian;
+
+  /// No description provided for @suggestedGroupGerman.
+  ///
+  /// In en, this message translates to:
+  /// **'German'**
+  String get suggestedGroupGerman;
+
+  /// No description provided for @suggestedGroupUkrainian.
+  ///
+  /// In en, this message translates to:
+  /// **'Ukrainian'**
+  String get suggestedGroupUkrainian;
+
+  /// No description provided for @suggestedGroupTurkish.
+  ///
+  /// In en, this message translates to:
+  /// **'Turkish'**
+  String get suggestedGroupTurkish;
+
+  /// No description provided for @suggestedGroupPortuguese.
+  ///
+  /// In en, this message translates to:
+  /// **'Portuguese'**
+  String get suggestedGroupPortuguese;
+
+  /// No description provided for @suggestedGroupSpanish.
+  ///
+  /// In en, this message translates to:
+  /// **'Spanish'**
+  String get suggestedGroupSpanish;
+
+  /// No description provided for @suggestedGroupHindi.
+  ///
+  /// In en, this message translates to:
+  /// **'Hindi'**
+  String get suggestedGroupHindi;
+
+  /// No description provided for @suggestedGroupBengali.
+  ///
+  /// In en, this message translates to:
+  /// **'Bengali'**
+  String get suggestedGroupBengali;
+
+  /// No description provided for @suggestedGroupNordic.
+  ///
+  /// In en, this message translates to:
+  /// **'Nordic'**
+  String get suggestedGroupNordic;
+
+  /// No description provided for @suggestedGroupGeneral.
+  ///
+  /// In en, this message translates to:
+  /// **'General'**
+  String get suggestedGroupGeneral;
+
+  /// No description provided for @suggestedGroupSpecial.
+  ///
+  /// In en, this message translates to:
+  /// **'Special'**
+  String get suggestedGroupSpecial;
 }
 
 class _AppLocalizationsDelegate

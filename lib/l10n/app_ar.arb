@@ -3030,5 +3030,19 @@
 	"suggestedRepoNsfwUnmarked": "محتوى 18+ غير موسوم",
 	"suggestedKindStreaming": "بث",
 	"suggestedKindManga": "مانغا",
-	"suggestedKindNovel": "رواية"
+	"suggestedKindNovel": "رواية",
+	"suggestedGroupIndonesia": "الإندونيسية",
+	"suggestedGroupArabic": "العربية",
+	"suggestedGroupFrench": "الفرنسية",
+	"suggestedGroupItalian": "الإيطالية",
+	"suggestedGroupGerman": "الألمانية",
+	"suggestedGroupUkrainian": "الأوكرانية",
+	"suggestedGroupTurkish": "التركية",
+	"suggestedGroupPortuguese": "البرتغالية",
+	"suggestedGroupSpanish": "الإسبانية",
+	"suggestedGroupHindi": "الهندية",
+	"suggestedGroupBengali": "البنغالية",
+	"suggestedGroupNordic": "النوردية",
+	"suggestedGroupGeneral": "عام",
+	"suggestedGroupSpecial": "خاص"
 }

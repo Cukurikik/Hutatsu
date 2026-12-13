@@ -84,6 +84,10 @@ class _CsUpdatesTab extends StatelessWidget {
           for (final g in manager.repoGroups)
             if (g.url.isNotEmpty)
               for (final u in manager.updatesFor(RepoUrl(g.url)))
+                if (_csShowNsfw() ||
+                    !g.catalog.any(
+                      (m) => m.internalName == u.internalName && m.isNsfw,
+                    ))
                 SourceUpdateItem(
                   id: EntityId('${g.url}|${u.internalName}'),
                   name: u.name,
@@ -105,7 +109,7 @@ class _CsInstalledTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final groups = sl<CloudStreamManager>().repoGroups;
+    final groups = _csVisibleGroups(sl<CloudStreamManager>().repoGroups);
     // Search: keep only matching sources; drop groups left with none.
     final installedGroups = [
       for (final g in groups)
@@ -154,7 +158,7 @@ class _CsReposTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final searching = query.trim().isNotEmpty;
-    final all = sl<CloudStreamManager>().repoGroups;
+    final all = _csVisibleGroups(sl<CloudStreamManager>().repoGroups);
     // Search: keep only matching catalog plugins; drop repos left with none.
     final groups = !searching
         ? all
@@ -213,7 +217,12 @@ Future<void> _showAddCsRepoDialog(BuildContext context) async {
   var l10n = context.l10n;
   final url = await showDialog<String>(
     context: context,
-    builder: (_) => const _CsScreenAddRepoDialog(),
+    builder: (_) => _CsScreenAddRepoDialog(
+      addedUrls: [
+        for (final g in sl<CloudStreamManager>().repoGroups)
+          if (g.url.isNotEmpty) g.url,
+      ],
+    ),
   );
   if (url == null || url.isEmpty) return;
   if (!context.mounted) return;
@@ -1186,7 +1195,12 @@ class _CsScreenPluginRowState extends State<_CsScreenPluginRow> {
 /// showDialog`. Returns the trimmed URL via `Navigator.pop`, or null on
 /// cancel.
 class _CsScreenAddRepoDialog extends StatefulWidget {
-  const _CsScreenAddRepoDialog();
+  const _CsScreenAddRepoDialog({this.addedUrls = const []});
+
+  /// Repo URLs visible to the active profile, so a suggested tile
+  /// already added (in any equivalent spelling) reads Added. A repo
+  /// only another profile has still offers Add and is claimed on tap.
+  final List<String> addedUrls;
 
   @override
   State<_CsScreenAddRepoDialog> createState() => _CsScreenAddRepoDialogState();
@@ -1229,6 +1243,16 @@ class _CsScreenAddRepoDialogState extends State<_CsScreenAddRepoDialog> {
             Text(
               context.l10n.pasteCloudStreamRepoUrlFull,
               style: AppText.caption,
+            ),
+            const SizedBox(height: 16),
+            // One-tap suggestions (ronde 46), below the manual field so
+            // paste-a-URL is never buried under 45 tiles. Opening this
+            // dialog fetches nothing; a tap pops the repo URL through
+            // the exact same submit path as the manual field.
+            SuggestedRepoSection(
+              repos: suggestedReposFor(SuggestedRepoFormat.cloudstream),
+              addedUrls: widget.addedUrls,
+              onAdd: (repo) => Navigator.pop(context, repo.url),
             ),
           ],
         ),

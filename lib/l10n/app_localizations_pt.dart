@@ -6301,4 +6301,46 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get suggestedKindNovel => 'Romance';
+
+  @override
+  String get suggestedGroupIndonesia => 'Indonésio';
+
+  @override
+  String get suggestedGroupArabic => 'Árabe';
+
+  @override
+  String get suggestedGroupFrench => 'Francês';
+
+  @override
+  String get suggestedGroupItalian => 'Italiano';
+
+  @override
+  String get suggestedGroupGerman => 'Alemão';
+
+  @override
+  String get suggestedGroupUkrainian => 'Ucraniano';
+
+  @override
+  String get suggestedGroupTurkish => 'Turco';
+
+  @override
+  String get suggestedGroupPortuguese => 'Português';
+
+  @override
+  String get suggestedGroupSpanish => 'Espanhol';
+
+  @override
+  String get suggestedGroupHindi => 'Hindi';
+
+  @override
+  String get suggestedGroupBengali => 'Bengali';
+
+  @override
+  String get suggestedGroupNordic => 'Nórdico';
+
+  @override
+  String get suggestedGroupGeneral => 'Geral';
+
+  @override
+  String get suggestedGroupSpecial => 'Especial';
 }

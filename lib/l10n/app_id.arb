@@ -3112,5 +3112,19 @@
 	"suggestedRepoNsfwUnmarked": "18+ tidak ditandai",
 	"suggestedKindStreaming": "Streaming",
 	"suggestedKindManga": "Manga",
-	"suggestedKindNovel": "Novel"
+	"suggestedKindNovel": "Novel",
+	"suggestedGroupIndonesia": "Indonesia",
+	"suggestedGroupArabic": "Arab",
+	"suggestedGroupFrench": "Prancis",
+	"suggestedGroupItalian": "Italia",
+	"suggestedGroupGerman": "Jerman",
+	"suggestedGroupUkrainian": "Ukraina",
+	"suggestedGroupTurkish": "Turki",
+	"suggestedGroupPortuguese": "Portugis",
+	"suggestedGroupSpanish": "Spanyol",
+	"suggestedGroupHindi": "Hindi",
+	"suggestedGroupBengali": "Bengali",
+	"suggestedGroupNordic": "Nordik",
+	"suggestedGroupGeneral": "Umum",
+	"suggestedGroupSpecial": "Khusus"
 }

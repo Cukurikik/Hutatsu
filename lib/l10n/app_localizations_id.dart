@@ -6274,4 +6274,46 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get suggestedKindNovel => 'Novel';
+
+  @override
+  String get suggestedGroupIndonesia => 'Indonesia';
+
+  @override
+  String get suggestedGroupArabic => 'Arab';
+
+  @override
+  String get suggestedGroupFrench => 'Prancis';
+
+  @override
+  String get suggestedGroupItalian => 'Italia';
+
+  @override
+  String get suggestedGroupGerman => 'Jerman';
+
+  @override
+  String get suggestedGroupUkrainian => 'Ukraina';
+
+  @override
+  String get suggestedGroupTurkish => 'Turki';
+
+  @override
+  String get suggestedGroupPortuguese => 'Portugis';
+
+  @override
+  String get suggestedGroupSpanish => 'Spanyol';
+
+  @override
+  String get suggestedGroupHindi => 'Hindi';
+
+  @override
+  String get suggestedGroupBengali => 'Bengali';
+
+  @override
+  String get suggestedGroupNordic => 'Nordik';
+
+  @override
+  String get suggestedGroupGeneral => 'Umum';
+
+  @override
+  String get suggestedGroupSpecial => 'Khusus';
 }

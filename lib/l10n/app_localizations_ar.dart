@@ -6334,4 +6334,46 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get suggestedKindNovel => 'رواية';
+
+  @override
+  String get suggestedGroupIndonesia => 'الإندونيسية';
+
+  @override
+  String get suggestedGroupArabic => 'العربية';
+
+  @override
+  String get suggestedGroupFrench => 'الفرنسية';
+
+  @override
+  String get suggestedGroupItalian => 'الإيطالية';
+
+  @override
+  String get suggestedGroupGerman => 'الألمانية';
+
+  @override
+  String get suggestedGroupUkrainian => 'الأوكرانية';
+
+  @override
+  String get suggestedGroupTurkish => 'التركية';
+
+  @override
+  String get suggestedGroupPortuguese => 'البرتغالية';
+
+  @override
+  String get suggestedGroupSpanish => 'الإسبانية';
+
+  @override
+  String get suggestedGroupHindi => 'الهندية';
+
+  @override
+  String get suggestedGroupBengali => 'البنغالية';
+
+  @override
+  String get suggestedGroupNordic => 'النوردية';
+
+  @override
+  String get suggestedGroupGeneral => 'عام';
+
+  @override
+  String get suggestedGroupSpecial => 'خاص';
 }
