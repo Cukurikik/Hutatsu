@@ -6474,4 +6474,66 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get stremioDirectoryInstallAnyway => 'Yine de kur';
+
+  @override
+  String get suggestedKindAnimeManga => 'Anime ve manga';
+
+  @override
+  String get seanimeExtensions => 'Seanime Uzantıları';
+
+  @override
+  String get seanimeAddMarketplace => 'Pazar yeri ekle';
+
+  @override
+  String get seanimeMarketplaceUrl => 'Pazar yeri veya manifest URL\'si';
+
+  @override
+  String get seanimePrivacyNote =>
+      'Seanime uzantıları üçüncü taraf kodudur. Yalnızca çevrimiçi yayın ve manga sağlayıcıları desteklenir; torrent, eklenti ve özel kaynak girişleri filtrelenir. Bir uzantı yalnızca açtığınızda çalışır, aradığınız, oynattığınız veya okuduğunuz başlıkları görür ve kendi sunucularına bağlanabilir. 18+ içerik her zaman işaretlenmez. Yalnızca güvendiğiniz uzantıları etkinleştirin.';
+
+  @override
+  String get seanimeExtensionsEnabled => 'Seanime uzantılarını etkinleştir';
+
+  @override
+  String get seanimeNoRepositories =>
+      'Henüz pazar yeri yok. Başlamak için bir tane ekleyin.';
+
+  @override
+  String get seanimeRepositoryAdded => 'Pazar yeri eklendi';
+
+  @override
+  String get seanimeRepositoryRemoved => 'Pazar yeri kaldırıldı';
+
+  @override
+  String get seanimeRepositoryRefreshed => 'Pazar yeri yenilendi';
+
+  @override
+  String get seanimeRequestFailed => 'Seanime isteği başarısız oldu';
+
+  @override
+  String seanimeExtensionsCount(int count) {
+    return '$count uzantı';
+  }
+
+  @override
+  String seanimeFilteredCount(int count) {
+    return '$count desteklenmiyor (torrent/eklenti/özel kaynak)';
+  }
+
+  @override
+  String seanimeHiddenNsfwCount(int count) {
+    return '$count gizli (18+ düğmesi kapalı)';
+  }
+
+  @override
+  String get seanimeOnlineStream => 'Çevrimiçi yayın';
+
+  @override
+  String get seanimeConfigure => 'Uzantıyı yapılandır';
+
+  @override
+  String get seanimeNeedsConfig => 'Yapılandırma gerekli';
+
+  @override
+  String get seanimeUnsupportedLanguage => 'Desteklenmeyen dil';
 }

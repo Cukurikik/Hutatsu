@@ -3,6 +3,7 @@ import 'package:hive/hive.dart';
 import '../../core/aniyomi/aniyomi_repo.dart';
 import '../../core/network/canonical_repo_url.dart';
 import '../../core/nuvio/nuvio_repo_url.dart';
+import '../../core/seanime/seanime_repo_url.dart';
 
 export '../../core/network/canonical_repo_url.dart'
     show canonicalRepoUrl;
@@ -46,6 +47,14 @@ import '../../core/stremio/stremio_addon_url.dart';
 /// every one is [SuggestedRepoNsfw.unverified] and the tile says
 /// 18+ is unmarked. Adding a repo enables no scraper; the user
 /// turns each one on in the Nuvio screen.
+///
+/// Seanime marketplaces (ronde 51) list five extension types;
+/// Hutatsu supports only online-stream and manga providers, so
+/// torrent/plugin/custom-source entries are filtered out and
+/// counted. Adding a marketplace enables no extension and
+/// downloads no code. Entries are [SuggestedRepoNsfw.mixed] only
+/// where the fetched index proved explicitly adult extensions
+/// in the supported subset; otherwise unverified, never clean.
 enum SuggestedRepoFormat {
   hutatsu,
   mangayomi,
@@ -55,6 +64,7 @@ enum SuggestedRepoFormat {
   cloudstream,
   stremio,
   nuvio,
+  seanime,
 }
 
 /// Primary function of a suggested Stremio addon, from the `resources`
@@ -66,7 +76,7 @@ enum SuggestedStremioFunction { catalog, stream, subtitles, meta }
 /// What the repo's catalogue mostly holds, for the tile subtitle. Mangayomi
 /// suggestions are also keyed by this: its add flow validates the index
 /// filename per type, so an anime tile only appears in the anime dialog.
-enum SuggestedRepoKind { streaming, anime, manga, novel }
+enum SuggestedRepoKind { streaming, anime, manga, novel, animeManga }
 
 /// Repo-level NSFW class, from index metadata at verification time.
 ///
@@ -828,6 +838,52 @@ const List<SuggestedRepo> kSuggestedRepos = [
     url: 'https://raw.githubusercontent.com/Wekmed/nuvio/refs/heads/main/manifest.json',
     nsfw: SuggestedRepoNsfw.unverified,
   ),
+  // Seanime marketplaces (ronde 51): four of the owner's six
+  // documented URLs, indexes verified live 13 Dec 2026 by
+  // fetching the index only — no manifest or payload was
+  // downloaded or executed. 5rahim's marketplace lists zero
+  // supported extensions (57 plugin + 11 custom-source) and
+  // Carloss616's URL answers 404, so neither is suggested.
+  // Bas1874: 300 entries, 150 supported (76 online-stream +
+  // 74 manga, 91 TypeScript), explicitly adult extensions in
+  // the subset — mixed.
+  SuggestedRepo(
+    name: 'Bas1874 Seanime Marketplace',
+    format: SuggestedRepoFormat.seanime,
+    kind: SuggestedRepoKind.animeManga,
+    url: 'https://raw.githubusercontent.com/Bas1874/Seanime-Marketplace/main/Marketplace/Main.json',
+    nsfw: SuggestedRepoNsfw.mixed,
+  ),
+  // Seanime-contributions: 60 entries, 47 supported
+  // (20 online-stream + 27 manga), nsfw-tagged entries in the
+  // subset — mixed.
+  SuggestedRepo(
+    name: 'Seanime Providers (community)',
+    format: SuggestedRepoFormat.seanime,
+    kind: SuggestedRepoKind.animeManga,
+    url: 'https://raw.githubusercontent.com/Seanime-contributions/Seanime-Providers/main/marketplace/main.json',
+    nsfw: SuggestedRepoNsfw.mixed,
+  ),
+  // ASleepyDrink: 132 entries, 52 supported (21 online-stream
+  // + 31 manga), explicitly adult extensions in the subset —
+  // mixed.
+  SuggestedRepo(
+    name: 'ASleepyDrink Seanime Stuff',
+    format: SuggestedRepoFormat.seanime,
+    kind: SuggestedRepoKind.animeManga,
+    url: 'https://raw.githubusercontent.com/ASleepyDrink/Seanime-Stuff/refs/heads/main/marketplace.json',
+    nsfw: SuggestedRepoNsfw.mixed,
+  ),
+  // Jhoorodre: 29 entries, 24 supported (12 + 12, mostly
+  // pt-BR), no adult signal in the index — unverified, not
+  // clean: Seanime has no standard 18+ flag to prove it by.
+  SuggestedRepo(
+    name: 'Jhoorodre Seanime Providers',
+    format: SuggestedRepoFormat.seanime,
+    kind: SuggestedRepoKind.animeManga,
+    url: 'https://raw.githubusercontent.com/Jhoorodre/seanime-provider/master/marketplace.json',
+    nsfw: SuggestedRepoNsfw.unverified,
+  ),
 ];
 
 /// Suggestions for one format, optionally narrowed to one catalogue kind
@@ -879,6 +935,9 @@ String suggestedRepoUrlKey(SuggestedRepoFormat format, String url) {
   }
   if (format == SuggestedRepoFormat.nuvio) {
     return nuvioRepoUrlKey(url);
+  }
+  if (format == SuggestedRepoFormat.seanime) {
+    return seanimeRepoUrlKey(url);
   }
   final canonical = canonicalRepoUrl(url);
   if (format == SuggestedRepoFormat.aniyomi ||

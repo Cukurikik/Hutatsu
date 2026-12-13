@@ -36,6 +36,8 @@ import '../provider/reading_provider.dart';
 import '../state/active_source_cubit.dart';
 import '../nuvio/nuvio_manager.dart';
 import '../nuvio/nuvio_ref.dart';
+import '../seanime/seanime_manager.dart';
+import '../seanime/seanime_ref.dart';
 import '../stremio/stremio_manager.dart';
 import '../stremio/stremio_provider.dart';
 import '../stremio/stremio_ref.dart';
@@ -214,6 +216,14 @@ class SourceRepository implements CatalogueRepository {
   NuvioManager? get _nuvio =>
       sl.isRegistered<NuvioManager>() ? sl<NuvioManager>() : null;
 
+  /// True for Seanime extension ids (`seanime:<repoTag>/<id>`),
+  /// one source per enabled extension, resolved through the
+  /// locator like Nuvio.
+  static bool _isSeanime(EntityId id) => id.startsWith(seanimeSourcePrefix);
+
+  SeanimeManager? get _seanime =>
+      sl.isRegistered<SeanimeManager>() ? sl<SeanimeManager>() : null;
+
   /// The currently-active source identifier.
   @override
   SourceId get sourceId => SourceId(_active.state);
@@ -269,6 +279,7 @@ class SourceRepository implements CatalogueRepository {
     _mangayomiManager?.revision ?? 0,
     sl.isRegistered<StremioManager>() ? sl<StremioManager>().revision : 0,
     _nuvio?.revision ?? 0,
+    _seanime?.revision ?? 0,
     // Both NSFW prefs filter the list, so a toggle has to invalidate it.
     _prefs.showNsfwAniyomi,
     _prefs.nsfwSources,
@@ -457,6 +468,13 @@ class SourceRepository implements CatalogueRepository {
       ..._nuvio!.installedSources.map(
         (s) => (id: s.id, name: s.name, lang: null),
       ),
+    // Seanime extensions the user switched on. Adult-flagged
+    // ones are gated inside the manager by the same 18+ toggle
+    // (it reads the pref through its injected callback).
+    if (_seanime != null)
+      ..._seanime!.installedSources.map(
+        (s) => (id: s.id, name: s.name, lang: null),
+      ),
   ];
 
   /// Base site URL for a source. For Mihon/Aniyomi/LNReader this turns a
@@ -564,6 +582,7 @@ class SourceRepository implements CatalogueRepository {
     if (_isLnReader(id)) return 'LNReader';
     if (_isMangayomi(id)) return 'Mangayomi';
     if (_isNuvio(id)) return 'Nuvio';
+    if (_isSeanime(id)) return 'Seanime';
     return null;
   }
 
@@ -588,6 +607,9 @@ class SourceRepository implements CatalogueRepository {
     if (_isStremio(EntityId(sourceId))) return 'Stremio';
     if (_isNuvio(EntityId(sourceId))) {
       return _nuvio?.displayNameFor(sourceId) ?? sourceId;
+    }
+    if (_isSeanime(EntityId(sourceId))) {
+      return _seanime?.displayNameFor(sourceId) ?? sourceId;
     }
     return _manager.get(EntityId(sourceId))?.displayName ?? sourceId;
   }
@@ -627,6 +649,9 @@ class SourceRepository implements CatalogueRepository {
     if (_isNuvio(EntityId(sourceId))) {
       return _nuvio?.hasSource(sourceId) ?? false;
     }
+    if (_isSeanime(EntityId(sourceId))) {
+      return _seanime?.hasSource(sourceId) ?? false;
+    }
     // JS provider: check runtime first, then registry (TV: runtime may be
     // empty because loadAll was skipped).
     if (_manager.get(EntityId(sourceId)) != null) return true;
@@ -650,7 +675,8 @@ class SourceRepository implements CatalogueRepository {
         _isLnReader(EntityId(sourceId)) ||
         _isMangayomi(EntityId(sourceId)) ||
         _isStremio(EntityId(sourceId)) ||
-        _isNuvio(EntityId(sourceId))) {
+        _isNuvio(EntityId(sourceId)) ||
+        _isSeanime(EntityId(sourceId))) {
       return true; // non-JS sources are always available
     }
     if (_manager.get(EntityId(sourceId)) != null) return true; // already loaded
@@ -690,6 +716,8 @@ class SourceRepository implements CatalogueRepository {
       p = sl.isRegistered<StremioProvider>() ? sl<StremioProvider>() : null;
     } else if (_isNuvio(EntityId(resolved))) {
       p = _nuvio?.get(SourceId(resolved));
+    } else if (_isSeanime(EntityId(resolved))) {
+      p = _seanime?.get(SourceId(resolved));
     } else {
       p = _manager.get(EntityId(resolved));
     }

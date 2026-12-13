@@ -282,12 +282,14 @@ class _SuggestedRepoTile extends StatelessWidget {
       SuggestedRepoFormat.cloudstream => l10n.cloudStream,
       SuggestedRepoFormat.stremio => 'Stremio',
       SuggestedRepoFormat.nuvio => 'Nuvio',
+      SuggestedRepoFormat.seanime => 'Seanime',
     };
     final kind = switch (repo.kind) {
       SuggestedRepoKind.streaming => l10n.suggestedKindStreaming,
       SuggestedRepoKind.anime => l10n.anime,
       SuggestedRepoKind.manga => l10n.suggestedKindManga,
       SuggestedRepoKind.novel => l10n.suggestedKindNovel,
+      SuggestedRepoKind.animeManga => l10n.suggestedKindAnimeManga,
     };
     // Stremio tiles subtitle by primary function, not catalogue kind.
     if (repo.format == SuggestedRepoFormat.stremio) {
@@ -306,7 +308,8 @@ class _SuggestedRepoTile extends StatelessWidget {
     // tile instead of implying the catalogue is filtered.
     // Nuvio manifests carry no 18+ marking either — same honesty.
     if (repo.format == SuggestedRepoFormat.lnreader ||
-        repo.format == SuggestedRepoFormat.nuvio) {
+        repo.format == SuggestedRepoFormat.nuvio ||
+        repo.format == SuggestedRepoFormat.seanime) {
       return '$format · $kind · ${l10n.suggestedRepoNsfwUnmarked}';
     }
     final group = repo.group;

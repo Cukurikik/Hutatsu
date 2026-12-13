@@ -73,6 +73,14 @@ class AniListNetworkPolicy extends Interceptor {
 
   @override
   void onRequest(RequestOptions options, RequestInterceptorHandler handler) {
+    // Third-party extension traffic (Nuvio scrapers, Seanime
+    // extensions) never inherits Hutatsu's AniList conventions:
+    // no Referer, no timeout override, no rate-limit rejection
+    // borrowed from the app's own AniList budget.
+    if (options.extra['hutatsu.nuvioScraper'] == true ||
+        options.extra['hutatsu.seanimeExtension'] == true) {
+      return handler.next(options);
+    }
     if (options.uri.host != host) return handler.next(options);
     options.receiveTimeout = readTimeout;
     options.sendTimeout = readTimeout;

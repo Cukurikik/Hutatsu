@@ -6478,4 +6478,66 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get stremioDirectoryInstallAnyway => 'Tetap pasang';
+
+  @override
+  String get suggestedKindAnimeManga => 'Anime & manga';
+
+  @override
+  String get seanimeExtensions => 'Ekstensi Seanime';
+
+  @override
+  String get seanimeAddMarketplace => 'Tambah marketplace';
+
+  @override
+  String get seanimeMarketplaceUrl => 'URL marketplace atau manifest';
+
+  @override
+  String get seanimePrivacyNote =>
+      'Ekstensi Seanime adalah kode pihak ketiga. Hanya provider online-stream dan manga yang didukung; entri torrent, plugin, dan custom-source disaring keluar. Ekstensi hanya berjalan saat kamu menyalakannya, melihat judul yang kamu cari, putar, atau baca, dan dapat menghubungi servernya sendiri. Konten 18+ tidak selalu ditandai. Hanya nyalakan ekstensi yang kamu percaya.';
+
+  @override
+  String get seanimeExtensionsEnabled => 'Aktifkan ekstensi Seanime';
+
+  @override
+  String get seanimeNoRepositories =>
+      'Belum ada marketplace. Tambahkan satu untuk memulai.';
+
+  @override
+  String get seanimeRepositoryAdded => 'Marketplace ditambahkan';
+
+  @override
+  String get seanimeRepositoryRemoved => 'Marketplace dihapus';
+
+  @override
+  String get seanimeRepositoryRefreshed => 'Marketplace diperbarui';
+
+  @override
+  String get seanimeRequestFailed => 'Permintaan Seanime gagal';
+
+  @override
+  String seanimeExtensionsCount(int count) {
+    return '$count ekstensi';
+  }
+
+  @override
+  String seanimeFilteredCount(int count) {
+    return '$count tidak didukung (torrent/plugin/custom-source)';
+  }
+
+  @override
+  String seanimeHiddenNsfwCount(int count) {
+    return '$count disembunyikan (toggle 18+ mati)';
+  }
+
+  @override
+  String get seanimeOnlineStream => 'Stream online';
+
+  @override
+  String get seanimeConfigure => 'Konfigurasi ekstensi';
+
+  @override
+  String get seanimeNeedsConfig => 'Butuh konfigurasi';
+
+  @override
+  String get seanimeUnsupportedLanguage => 'Bahasa tidak didukung';
 }

@@ -75,14 +75,16 @@ class _FakeManifestAdapter implements HttpClientAdapter {
 // through each format's manual add-repo path (locked by the dialog tests).
 void main() {
   group('suggested repo data', () {
-    test('exactly 72 entries with per-format counts locked', () {
+    test('exactly 76 entries with per-format counts locked', () {
       // 11 ronde-45 entries + 47 CloudStream (ronde 46: 45 of the 47
       // documented unique URLs; eclipsia and the Vietnamese repo
       // joined in ronde 48 after re-verification proved both index
       // files healthy) + 8 curated Stremio addons (ronde 47,
       // manifest-verified only) + 6 Nuvio plugin repos (ronde 49,
-      // manifest-verified only).
-      expect(kSuggestedRepos, hasLength(72));
+      // manifest-verified only) + 4 Seanime marketplaces (ronde
+      // 51, index-verified only; 5rahim lists no supported
+      // extension and Carloss616 answers 404).
+      expect(kSuggestedRepos, hasLength(76));
       int count(SuggestedRepoFormat f) =>
           kSuggestedRepos.where((r) => r.format == f).length;
       expect(count(SuggestedRepoFormat.hutatsu), 1);
@@ -93,6 +95,7 @@ void main() {
       expect(count(SuggestedRepoFormat.cloudstream), 47);
       expect(count(SuggestedRepoFormat.stremio), 8);
       expect(count(SuggestedRepoFormat.nuvio), 6);
+      expect(count(SuggestedRepoFormat.seanime), 4);
     });
 
     test('URLs are the exact canonical allowlist', () {
@@ -169,6 +172,10 @@ void main() {
         'https://raw.githubusercontent.com/mooncrown04/nuviotr/refs/heads/main/manifest.json',
         'https://raw.githubusercontent.com/fmustafayaman/turkish-nuvio/main/manifest.json',
         'https://raw.githubusercontent.com/Wekmed/nuvio/refs/heads/main/manifest.json',
+        'https://raw.githubusercontent.com/Bas1874/Seanime-Marketplace/main/Marketplace/Main.json',
+        'https://raw.githubusercontent.com/Seanime-contributions/Seanime-Providers/main/marketplace/main.json',
+        'https://raw.githubusercontent.com/ASleepyDrink/Seanime-Stuff/refs/heads/main/marketplace.json',
+        'https://raw.githubusercontent.com/Jhoorodre/seanime-provider/master/marketplace.json',
       ]);
     });
 
@@ -209,6 +216,9 @@ void main() {
           case SuggestedRepoFormat.nuvio:
             expect(repo.url, endsWith('/manifest.json'), reason: repo.name);
             expect(uri.userInfo, isEmpty, reason: repo.name);
+          case SuggestedRepoFormat.seanime:
+            expect(repo.url, endsWith('.json'), reason: repo.name);
+            expect(uri.userInfo, isEmpty, reason: repo.name);
         }
       }
     });
@@ -244,6 +254,11 @@ void main() {
         'CakesTwix Providers Repository',
         "Redowan's BDIX repository",
         'Cinephile',
+        // Seanime mixed = fetched index proved explicitly adult
+        // extensions in the supported subset (ronde 51).
+        'Bas1874 Seanime Marketplace',
+        'Seanime Providers (community)',
+        'ASleepyDrink Seanime Stuff',
       ]);
     });
 

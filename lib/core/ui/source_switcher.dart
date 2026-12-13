@@ -12,6 +12,8 @@ import '../mangayomi/mangayomi_manager.dart';
 import '../mangayomi/mangayomi_source_id.dart';
 import '../mihon/mihon_manager.dart';
 import '../nuvio/nuvio_manager.dart';
+import '../seanime/seanime_manager.dart';
+import '../seanime/seanime_marketplace.dart';
 import '../prefs/source_lang_prefs.dart';
 import '../mode/content_mode.dart';
 import '../mode/content_mode_cubit.dart';
@@ -379,6 +381,29 @@ SourceBuckets categorizedSources() {
     }
   }
 
+  // Seanime extensions — online-stream to the anime bucket,
+  // manga to the manga bucket only (never movies, so the TV
+  // picker cannot offer a manga source as a video source).
+  // Adult-flagged extensions are gated inside the manager by
+  // the 18+ toggle. isRegistered-guarded like Nuvio above.
+  if (sl.isRegistered<SeanimeManager>()) {
+    for (final active in sl<SeanimeManager>().activeExtensions) {
+      final row = (
+        id: EntityId(
+          'seanime:${active.repo.tag}/${active.extension.id}',
+        ),
+        label: 'Seanime · ${active.extension.name}',
+        repo: active.repo.name,
+        icon: active.extension.icon,
+      );
+      if (active.extension.type == SeanimeExtensionType.manga) {
+        manga.add(row);
+      } else {
+        anime.add(row);
+      }
+    }
+  }
+
   anime.sort(byRowLabel);
   movies.sort(byRowLabel);
   manga.sort(byRowLabel);
@@ -417,6 +442,13 @@ ProviderType sourceTypeOf(EntityId id) {
   if (id.startsWith('lnr:')) return ProviderType.novel;
   // Nuvio scrapers serve TMDB movies/TV only, by construction.
   if (id.startsWith('nuvio:')) return ProviderType.movie;
+  // Seanime: online-stream is anime, manga is manga — the
+  // manager knows which; an unregistered manager defaults anime.
+  if (id.startsWith('seanime:')) {
+    return sl.isRegistered<SeanimeManager>()
+        ? sl<SeanimeManager>().typeFor(SourceId(id)) ?? ProviderType.anime
+        : ProviderType.anime;
+  }
   // Mihon manga extensions. They carry their own `mihon:` prefix precisely so
   // this resolver can type them as manga WITHOUT disturbing the `ani:` line
   // below (spec Decision 1) — reusing `ani:` would have typed every manga
@@ -457,6 +489,13 @@ ProviderType _typeOfFromMap(EntityId id, Map<String, String> typeMap) {
   if (id.startsWith('lnr:')) return ProviderType.novel;
   // Nuvio scrapers serve TMDB movies/TV only, by construction.
   if (id.startsWith('nuvio:')) return ProviderType.movie;
+  // Seanime: online-stream is anime, manga is manga — the
+  // manager knows which; an unregistered manager defaults anime.
+  if (id.startsWith('seanime:')) {
+    return sl.isRegistered<SeanimeManager>()
+        ? sl<SeanimeManager>().typeFor(SourceId(id)) ?? ProviderType.anime
+        : ProviderType.anime;
+  }
   if (id.startsWith('mihon:')) return ProviderType.manga;
   if (id.startsWith('mg:')) {
     return switch (mangayomiContentTypeOf(SourceId(id))) {
@@ -485,9 +524,14 @@ ecosystemTabs(List<({EntityId id, String label, String? repo, String? icon})> ro
   bool isAni(EntityId id) => id.startsWith('ani:');
   bool isMangayomi(EntityId id) => id.startsWith('mg:');
   bool isNuvio(EntityId id) => id.startsWith('nuvio:');
+  bool isSeanime(EntityId id) => id.startsWith('seanime:');
   final hutatsu = [
     for (final r in rows)
-      if (!isCs(r.id) && !isAni(r.id) && !isMangayomi(r.id) && !isNuvio(r.id))
+      if (!isCs(r.id) &&
+          !isAni(r.id) &&
+          !isMangayomi(r.id) &&
+          !isNuvio(r.id) &&
+          !isSeanime(r.id))
         r,
   ];
   final cs = [
@@ -506,12 +550,17 @@ ecosystemTabs(List<({EntityId id, String label, String? repo, String? icon})> ro
     for (final r in rows)
       if (isNuvio(r.id)) r,
   ];
+  final seanime = [
+    for (final r in rows)
+      if (isSeanime(r.id)) r,
+  ];
   return [
     if (hutatsu.isNotEmpty) (title: 'Hutatsu', rows: hutatsu),
     if (cs.isNotEmpty) (title: 'CloudStream', rows: cs),
     if (ani.isNotEmpty) (title: 'Aniyomi', rows: ani),
     if (mangayomi.isNotEmpty) (title: 'Mangayomi', rows: mangayomi),
     if (nuvio.isNotEmpty) (title: 'Nuvio', rows: nuvio),
+    if (seanime.isNotEmpty) (title: 'Seanime', rows: seanime),
   ];
 }
 

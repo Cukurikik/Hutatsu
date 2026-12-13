@@ -6496,4 +6496,66 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get stremioDirectoryInstallAnyway => 'Instalar de todos modos';
+
+  @override
+  String get suggestedKindAnimeManga => 'Anime y manga';
+
+  @override
+  String get seanimeExtensions => 'Extensiones de Seanime';
+
+  @override
+  String get seanimeAddMarketplace => 'Añadir mercado';
+
+  @override
+  String get seanimeMarketplaceUrl => 'URL del mercado o manifiesto';
+
+  @override
+  String get seanimePrivacyNote =>
+      'Las extensiones de Seanime son código de terceros. Solo se admiten proveedores de streaming en línea y manga; las entradas de torrent, plugin y fuente personalizada se filtran. Una extensión solo se ejecuta cuando la activas, ve los títulos que buscas, reproduces o lees, y puede contactar con sus propios servidores. El contenido 18+ no siempre está marcado. Activa solo extensiones de confianza.';
+
+  @override
+  String get seanimeExtensionsEnabled => 'Activar extensiones de Seanime';
+
+  @override
+  String get seanimeNoRepositories =>
+      'Aún no hay mercados. Añade uno para empezar.';
+
+  @override
+  String get seanimeRepositoryAdded => 'Mercado añadido';
+
+  @override
+  String get seanimeRepositoryRemoved => 'Mercado eliminado';
+
+  @override
+  String get seanimeRepositoryRefreshed => 'Mercado actualizado';
+
+  @override
+  String get seanimeRequestFailed => 'La solicitud de Seanime falló';
+
+  @override
+  String seanimeExtensionsCount(int count) {
+    return '$count extensiones';
+  }
+
+  @override
+  String seanimeFilteredCount(int count) {
+    return '$count no admitidas (torrent/plugin/fuente personalizada)';
+  }
+
+  @override
+  String seanimeHiddenNsfwCount(int count) {
+    return '$count ocultas (interruptor 18+ desactivado)';
+  }
+
+  @override
+  String get seanimeOnlineStream => 'Streaming en línea';
+
+  @override
+  String get seanimeConfigure => 'Configurar extensión';
+
+  @override
+  String get seanimeNeedsConfig => 'Necesita configuración';
+
+  @override
+  String get seanimeUnsupportedLanguage => 'Idioma no admitido';
 }

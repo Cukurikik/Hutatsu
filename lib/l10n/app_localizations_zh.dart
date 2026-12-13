@@ -6311,6 +6311,67 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get stremioDirectoryInstallAnyway => '仍要安装';
+
+  @override
+  String get suggestedKindAnimeManga => '动漫与漫画';
+
+  @override
+  String get seanimeExtensions => 'Seanime 扩展';
+
+  @override
+  String get seanimeAddMarketplace => '添加市场';
+
+  @override
+  String get seanimeMarketplaceUrl => '市场或清单 URL';
+
+  @override
+  String get seanimePrivacyNote =>
+      'Seanime 扩展是第三方代码。仅支持在线流媒体和漫画提供者；种子、插件和自定义源条目会被过滤。扩展仅在您开启时运行，会看到您搜索、播放或阅读的标题，并可联系其自己的服务器。18+ 内容并不总是标明。仅启用您信任的扩展。';
+
+  @override
+  String get seanimeExtensionsEnabled => '启用 Seanime 扩展';
+
+  @override
+  String get seanimeNoRepositories => '尚无市场。添加一个以开始。';
+
+  @override
+  String get seanimeRepositoryAdded => '市场已添加';
+
+  @override
+  String get seanimeRepositoryRemoved => '市场已移除';
+
+  @override
+  String get seanimeRepositoryRefreshed => '市场已刷新';
+
+  @override
+  String get seanimeRequestFailed => 'Seanime 请求失败';
+
+  @override
+  String seanimeExtensionsCount(int count) {
+    return '$count 个扩展';
+  }
+
+  @override
+  String seanimeFilteredCount(int count) {
+    return '$count 个不受支持（种子/插件/自定义源）';
+  }
+
+  @override
+  String seanimeHiddenNsfwCount(int count) {
+    return '$count 个已隐藏（18+ 开关关闭）';
+  }
+
+  @override
+  String get seanimeOnlineStream => '在线流媒体';
+
+  @override
+  String get seanimeConfigure => '配置扩展';
+
+  @override
+  String get seanimeNeedsConfig => '需要配置';
+
+  @override
+  String get seanimeUnsupportedLanguage => '不支持的语言';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -11315,4 +11376,65 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get stremioDirectoryInstallAnyway => '仍要安裝';
+
+  @override
+  String get suggestedKindAnimeManga => '動漫與漫畫';
+
+  @override
+  String get seanimeExtensions => 'Seanime 擴充功能';
+
+  @override
+  String get seanimeAddMarketplace => '新增市集';
+
+  @override
+  String get seanimeMarketplaceUrl => '市集或清單 URL';
+
+  @override
+  String get seanimePrivacyNote =>
+      'Seanime 擴充功能是第三方程式碼。僅支援線上串流與漫畫提供者；種子、插件與自訂來源條目會被過濾。擴充功能僅在您開啟時執行，會看到您搜尋、播放或閱讀的標題，並可聯絡其自己的伺服器。18+ 內容並不總是標明。僅啟用您信任的擴充功能。';
+
+  @override
+  String get seanimeExtensionsEnabled => '啟用 Seanime 擴充功能';
+
+  @override
+  String get seanimeNoRepositories => '尚無市集。新增一個以開始。';
+
+  @override
+  String get seanimeRepositoryAdded => '市集已新增';
+
+  @override
+  String get seanimeRepositoryRemoved => '市集已移除';
+
+  @override
+  String get seanimeRepositoryRefreshed => '市集已重新整理';
+
+  @override
+  String get seanimeRequestFailed => 'Seanime 請求失敗';
+
+  @override
+  String seanimeExtensionsCount(int count) {
+    return '$count 個擴充功能';
+  }
+
+  @override
+  String seanimeFilteredCount(int count) {
+    return '$count 個不受支援（種子/插件/自訂來源）';
+  }
+
+  @override
+  String seanimeHiddenNsfwCount(int count) {
+    return '$count 個已隱藏（18+ 開關關閉）';
+  }
+
+  @override
+  String get seanimeOnlineStream => '線上串流';
+
+  @override
+  String get seanimeConfigure => '設定擴充功能';
+
+  @override
+  String get seanimeNeedsConfig => '需要設定';
+
+  @override
+  String get seanimeUnsupportedLanguage => '不支援的語言';
 }

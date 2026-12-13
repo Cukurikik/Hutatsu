@@ -6504,4 +6504,66 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get stremioDirectoryInstallAnyway => 'Installer quand même';
+
+  @override
+  String get suggestedKindAnimeManga => 'Anime et manga';
+
+  @override
+  String get seanimeExtensions => 'Extensions Seanime';
+
+  @override
+  String get seanimeAddMarketplace => 'Ajouter un marché';
+
+  @override
+  String get seanimeMarketplaceUrl => 'URL du marché ou du manifeste';
+
+  @override
+  String get seanimePrivacyNote =>
+      'Les extensions Seanime sont du code tiers. Seuls les fournisseurs de streaming en ligne et de manga sont pris en charge ; les entrées torrent, plugin et source personnalisée sont filtrées. Une extension ne s\'exécute que lorsque vous l\'activez, voit les titres que vous recherchez, lisez ou regardez, et peut contacter ses propres serveurs. Le contenu 18+ n\'est pas toujours marqué. N\'activez que des extensions de confiance.';
+
+  @override
+  String get seanimeExtensionsEnabled => 'Activer les extensions Seanime';
+
+  @override
+  String get seanimeNoRepositories =>
+      'Aucun marché pour le moment. Ajoutez-en un pour commencer.';
+
+  @override
+  String get seanimeRepositoryAdded => 'Marché ajouté';
+
+  @override
+  String get seanimeRepositoryRemoved => 'Marché supprimé';
+
+  @override
+  String get seanimeRepositoryRefreshed => 'Marché actualisé';
+
+  @override
+  String get seanimeRequestFailed => 'Échec de la requête Seanime';
+
+  @override
+  String seanimeExtensionsCount(int count) {
+    return '$count extensions';
+  }
+
+  @override
+  String seanimeFilteredCount(int count) {
+    return '$count non prises en charge (torrent/plugin/source personnalisée)';
+  }
+
+  @override
+  String seanimeHiddenNsfwCount(int count) {
+    return '$count masquées (bascule 18+ désactivée)';
+  }
+
+  @override
+  String get seanimeOnlineStream => 'Streaming en ligne';
+
+  @override
+  String get seanimeConfigure => 'Configurer l\'extension';
+
+  @override
+  String get seanimeNeedsConfig => 'Configuration requise';
+
+  @override
+  String get seanimeUnsupportedLanguage => 'Langage non pris en charge';
 }

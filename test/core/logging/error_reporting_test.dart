@@ -266,7 +266,9 @@ void main() {
       // commented-out line (provider_manager.dart) and comments are
       // stripped before counting. Ronde 49 added one genuine new site
       // (the URL-free Nuvio scraper fetch failure line), so 349.
-      expect(debug, 349, reason: 'debugPrint sites migrated');
+      // Ronde 51 added one genuine new site (the URL-free Seanime
+      // extension fetch failure line), so 350.
+      expect(debug, 350, reason: 'debugPrint sites migrated');
       expect(info, 47, reason: 'info sites');
       expect(warning, 6, reason: 'warning sites');
       expect(error, 14, reason: 'error sites');

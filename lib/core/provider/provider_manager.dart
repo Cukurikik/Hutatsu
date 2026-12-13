@@ -801,7 +801,7 @@ class _JsHost {
       final wantCf = payload['browser'] == true || payload['cf'] == true;
       final hdr = headers.map((k, v) => MapEntry(k, v.toString()));
       final src = (payload['__src'] ?? '').toString();
-      if (src.startsWith('nuvio:')) {
+      if (src.startsWith('nuvio:') || src.startsWith('seanime:')) {
         // Third-party scraper fetch: public https only (no LAN,
         // loopback, or cloud-metadata targets), redirects
         // re-validated hop by hop, bounded body and time, and
@@ -1260,7 +1260,7 @@ class _JsHost {
       // Scrapers run in their own runtime where console is dropped
       // before it can reach here; a provider-runtime payload
       // claiming a nuvio src is dropped too, never logged.
-      if (src.startsWith('nuvio:')) return;
+      if (src.startsWith('nuvio:') || src.startsWith('seanime:')) return;
       final level = (map['level'] ?? 'log').toString();
       final message = (map['message'] ?? '').toString();
       ErrorReporting.debug('[$src/js $level] $message');

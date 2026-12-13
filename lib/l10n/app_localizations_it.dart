@@ -6494,4 +6494,66 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get stremioDirectoryInstallAnyway => 'Installa comunque';
+
+  @override
+  String get suggestedKindAnimeManga => 'Anime e manga';
+
+  @override
+  String get seanimeExtensions => 'Estensioni Seanime';
+
+  @override
+  String get seanimeAddMarketplace => 'Aggiungi marketplace';
+
+  @override
+  String get seanimeMarketplaceUrl => 'URL marketplace o manifest';
+
+  @override
+  String get seanimePrivacyNote =>
+      'Le estensioni Seanime sono codice di terze parti. Sono supportati solo provider di streaming online e manga; le voci torrent, plugin e custom-source vengono filtrate. Un\'estensione viene eseguita solo quando la attivi, vede i titoli che cerchi, riproduci o leggi e può contattare i propri server. I contenuti 18+ non sono sempre contrassegnati. Attiva solo estensioni di cui ti fidi.';
+
+  @override
+  String get seanimeExtensionsEnabled => 'Attiva estensioni Seanime';
+
+  @override
+  String get seanimeNoRepositories =>
+      'Nessun marketplace. Aggiungine uno per iniziare.';
+
+  @override
+  String get seanimeRepositoryAdded => 'Marketplace aggiunto';
+
+  @override
+  String get seanimeRepositoryRemoved => 'Marketplace rimosso';
+
+  @override
+  String get seanimeRepositoryRefreshed => 'Marketplace aggiornato';
+
+  @override
+  String get seanimeRequestFailed => 'Richiesta Seanime fallita';
+
+  @override
+  String seanimeExtensionsCount(int count) {
+    return '$count estensioni';
+  }
+
+  @override
+  String seanimeFilteredCount(int count) {
+    return '$count non supportate (torrent/plugin/custom-source)';
+  }
+
+  @override
+  String seanimeHiddenNsfwCount(int count) {
+    return '$count nascoste (interruttore 18+ disattivato)';
+  }
+
+  @override
+  String get seanimeOnlineStream => 'Streaming online';
+
+  @override
+  String get seanimeConfigure => 'Configura estensione';
+
+  @override
+  String get seanimeNeedsConfig => 'Richiede configurazione';
+
+  @override
+  String get seanimeUnsupportedLanguage => 'Linguaggio non supportato';
 }

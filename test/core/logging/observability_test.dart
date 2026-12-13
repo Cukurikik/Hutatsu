@@ -403,7 +403,9 @@ void main() {
       // round; update both numbers with the reason, never silently.
       // Ronde 49: +1 migrated (the Nuvio fetch failure line uses
       // context: 'nuvio'); the [tag] queue is unchanged.
-      expect(migrated, 163);
+      // Ronde 51: +1 migrated (the Seanime fetch failure line uses
+      // context: 'seanime'); the [tag] queue is unchanged.
+      expect(migrated, 164);
       expect(remainingSingleLine, 247);
     });
   });

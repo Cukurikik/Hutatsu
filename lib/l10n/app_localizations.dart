@@ -11265,6 +11265,114 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Install anyway'**
   String get stremioDirectoryInstallAnyway;
+
+  /// No description provided for @suggestedKindAnimeManga.
+  ///
+  /// In en, this message translates to:
+  /// **'Anime & manga'**
+  String get suggestedKindAnimeManga;
+
+  /// No description provided for @seanimeExtensions.
+  ///
+  /// In en, this message translates to:
+  /// **'Seanime Extensions'**
+  String get seanimeExtensions;
+
+  /// No description provided for @seanimeAddMarketplace.
+  ///
+  /// In en, this message translates to:
+  /// **'Add marketplace'**
+  String get seanimeAddMarketplace;
+
+  /// No description provided for @seanimeMarketplaceUrl.
+  ///
+  /// In en, this message translates to:
+  /// **'Marketplace or manifest URL'**
+  String get seanimeMarketplaceUrl;
+
+  /// No description provided for @seanimePrivacyNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Seanime extensions are third-party code. Only online-stream and manga providers are supported; torrent, plugin and custom-source entries are filtered out. An extension runs only when you switch it on, sees the titles you search, play or read, and can contact its own servers. 18+ content is not always marked. Only enable extensions you trust.'**
+  String get seanimePrivacyNote;
+
+  /// No description provided for @seanimeExtensionsEnabled.
+  ///
+  /// In en, this message translates to:
+  /// **'Enable Seanime extensions'**
+  String get seanimeExtensionsEnabled;
+
+  /// No description provided for @seanimeNoRepositories.
+  ///
+  /// In en, this message translates to:
+  /// **'No marketplaces yet. Add one to get started.'**
+  String get seanimeNoRepositories;
+
+  /// No description provided for @seanimeRepositoryAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'Marketplace added'**
+  String get seanimeRepositoryAdded;
+
+  /// No description provided for @seanimeRepositoryRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'Marketplace removed'**
+  String get seanimeRepositoryRemoved;
+
+  /// No description provided for @seanimeRepositoryRefreshed.
+  ///
+  /// In en, this message translates to:
+  /// **'Marketplace refreshed'**
+  String get seanimeRepositoryRefreshed;
+
+  /// No description provided for @seanimeRequestFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Seanime request failed'**
+  String get seanimeRequestFailed;
+
+  /// No description provided for @seanimeExtensionsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} extensions'**
+  String seanimeExtensionsCount(int count);
+
+  /// No description provided for @seanimeFilteredCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} not supported (torrent/plugin/custom-source)'**
+  String seanimeFilteredCount(int count);
+
+  /// No description provided for @seanimeHiddenNsfwCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} hidden (18+ toggle off)'**
+  String seanimeHiddenNsfwCount(int count);
+
+  /// No description provided for @seanimeOnlineStream.
+  ///
+  /// In en, this message translates to:
+  /// **'Online stream'**
+  String get seanimeOnlineStream;
+
+  /// No description provided for @seanimeConfigure.
+  ///
+  /// In en, this message translates to:
+  /// **'Configure extension'**
+  String get seanimeConfigure;
+
+  /// No description provided for @seanimeNeedsConfig.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs configuration'**
+  String get seanimeNeedsConfig;
+
+  /// No description provided for @seanimeUnsupportedLanguage.
+  ///
+  /// In en, this message translates to:
+  /// **'Unsupported language'**
+  String get seanimeUnsupportedLanguage;
 }
 
 class _AppLocalizationsDelegate

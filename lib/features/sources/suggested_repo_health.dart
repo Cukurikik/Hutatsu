@@ -11,6 +11,7 @@ import '../../core/time/clock.dart';
 import 'suggested_repos.dart';
 import '../../core/network/public_https_url.dart';
 import '../../core/nuvio/nuvio_manifest.dart';
+import '../../core/seanime/seanime_marketplace.dart';
 
 /// Honest three-state availability of a suggested repository/addon,
 /// proven by fetching its index/manifest only (ronde 48).
@@ -638,6 +639,21 @@ class SuggestedRepoHealthChecker {
       SuggestedRepoFormat.nuvio => switch (json) {
         Map() when json['scrapers'] is List =>
           _nuvioScrapersVerdict(repo.url, json['scrapers'] as List),
+        _ => SuggestedRepoHealth.broken,
+      },
+      // Seanime marketplace: a JSON array with at least one
+      // supported (online-stream/manga) entry whose manifest
+      // URI is public-https — the same bar addRepo applies. An
+      // array of only torrent/plugin/custom-source entries is
+      // broken for Hutatsu, however alive the index is; empty
+      // proves nothing (unknown). Manifests are never fetched
+      // for health: fetching one downloads code.
+      SuggestedRepoFormat.seanime => switch (json) {
+        List() when json.isEmpty => SuggestedRepoHealth.unknown,
+        List() =>
+          parseSeanimeMarketplace(json).extensions.isNotEmpty
+              ? SuggestedRepoHealth.healthy
+              : SuggestedRepoHealth.broken,
         _ => SuggestedRepoHealth.broken,
       },
       _ => SuggestedRepoHealth.broken,

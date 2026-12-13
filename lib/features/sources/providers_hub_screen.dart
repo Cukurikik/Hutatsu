@@ -14,6 +14,7 @@ import '../../core/provider/cloudstream_provider.dart';
 import '../../core/provider/provider_manager.dart';
 import '../../core/provider/provider_registry.dart';
 import '../../core/nuvio/nuvio_manager.dart';
+import '../../core/seanime/seanime_manager.dart';
 import '../../core/stremio/stremio_manager.dart';
 import '../../core/stremio/stremio_ref.dart';
 import '../../core/provider/provider_repo_registry.dart';
@@ -25,6 +26,7 @@ import '../../core/tv/tv_list_focusable.dart';
 import '../../core/ui/source_switcher.dart';
 import 'bloc/sources_state.dart';
 import 'nuvio_sources_screen.dart';
+import 'seanime_sources_screen.dart';
 import '../../l10n/l10n.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
@@ -87,6 +89,7 @@ class _HubPhoneView extends StatelessWidget {
         ?mangayomi,
         if (sl.isRegistered<StremioManager>()) sl<StremioManager>(),
         if (sl.isRegistered<NuvioManager>()) sl<NuvioManager>(),
+        if (sl.isRegistered<SeanimeManager>()) sl<SeanimeManager>(),
       ]),
       builder: (context, _) => _body(context, mangayomi),
     );
@@ -148,13 +151,15 @@ class _HubPhoneView extends StatelessWidget {
     final activeIsLnReader = activeId.startsWith('lnr:');
     final activeIsMangayomi = activeId.startsWith('mg:');
     final activeIsNuvio = activeId.startsWith('nuvio:');
+    final activeIsSeanime = activeId.startsWith('seanime:');
     final activeIsHutatsu =
         activeId.isNotEmpty &&
         !activeIsCs &&
         !activeIsAni &&
         !activeIsMihon &&
         !activeIsMangayomi &&
-        !activeIsNuvio;
+        !activeIsNuvio &&
+        !activeIsSeanime;
 
     // Manga/novel sources are also Hutatsu JS providers under the hood, but
     // get their own hub entry (Task E3) so reading sources read as visibly
@@ -246,6 +251,26 @@ class _HubPhoneView extends StatelessWidget {
                 (nav) => nav.push<void>(
                   MaterialPageRoute(
                     builder: (_) => const NuvioSourcesScreen(),
+                  ),
+                ),
+              ),
+            ),
+          ],
+          if (sl.isRegistered<SeanimeManager>()) ...[
+            const SizedBox(height: 12),
+            _EcoRow(
+              icon: Icons.extension_outlined,
+              title: 'Seanime',
+              desc: 'Online-stream and manga extensions',
+              info:
+                  '${sl<SeanimeManager>().activeExtensions.length} extensions · '
+                  '${sl<SeanimeManager>().repos.length} repos',
+              active: activeId.startsWith('seanime:'),
+              updateCount: 0,
+              onTap: () => open(
+                (nav) => nav.push<void>(
+                  MaterialPageRoute(
+                    builder: (_) => const SeanimeSourcesScreen(),
                   ),
                 ),
               ),
@@ -604,6 +629,7 @@ class _HubTvViewState extends State<_HubTvView> {
         ?mangayomi,
         if (sl.isRegistered<StremioManager>()) sl<StremioManager>(),
         if (sl.isRegistered<NuvioManager>()) sl<NuvioManager>(),
+        if (sl.isRegistered<SeanimeManager>()) sl<SeanimeManager>(),
       ]),
       builder: (context, _) => _body(context, mangayomi),
     );
@@ -746,6 +772,20 @@ class _HubTvViewState extends State<_HubTvView> {
                           (nav) => nav.push<void>(
                             MaterialPageRoute(
                               builder: (_) => const NuvioSourcesScreen(),
+                            ),
+                          ),
+                        ),
+                      ),
+                    if (sl.isRegistered<SeanimeManager>())
+                      row(
+                        icon: Icons.extension_outlined,
+                        title: 'Seanime',
+                        subtitle:
+                            '${sl<SeanimeManager>().activeExtensions.length} extensions',
+                        onTap: () => _openRoute(
+                          (nav) => nav.push<void>(
+                            MaterialPageRoute(
+                              builder: (_) => const SeanimeSourcesScreen(),
                             ),
                           ),
                         ),

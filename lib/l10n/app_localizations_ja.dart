@@ -6355,4 +6355,65 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get stremioDirectoryInstallAnyway => 'それでもインストール';
+
+  @override
+  String get suggestedKindAnimeManga => 'アニメ＆マンガ';
+
+  @override
+  String get seanimeExtensions => 'Seanime 拡張機能';
+
+  @override
+  String get seanimeAddMarketplace => 'マーケットプレイスを追加';
+
+  @override
+  String get seanimeMarketplaceUrl => 'マーケットプレイスまたはマニフェストのURL';
+
+  @override
+  String get seanimePrivacyNote =>
+      'Seanime 拡張機能はサードパーティのコードです。対応するのはオンラインストリームとマンガのプロバイダーのみで、トレント・プラグイン・カスタムソースは除外されます。拡張機能は有効にしたときだけ実行され、検索・再生・閲覧するタイトルを見て、自身のサーバーに接続できます。18+ コンテンツは常に表示されるとは限りません。信頼できる拡張機能だけを有効にしてください。';
+
+  @override
+  String get seanimeExtensionsEnabled => 'Seanime 拡張機能を有効化';
+
+  @override
+  String get seanimeNoRepositories => 'マーケットプレイスはまだありません。追加して始めましょう。';
+
+  @override
+  String get seanimeRepositoryAdded => 'マーケットプレイスを追加しました';
+
+  @override
+  String get seanimeRepositoryRemoved => 'マーケットプレイスを削除しました';
+
+  @override
+  String get seanimeRepositoryRefreshed => 'マーケットプレイスを更新しました';
+
+  @override
+  String get seanimeRequestFailed => 'Seanime リクエストに失敗しました';
+
+  @override
+  String seanimeExtensionsCount(int count) {
+    return '$count 件の拡張機能';
+  }
+
+  @override
+  String seanimeFilteredCount(int count) {
+    return '$count 件は未対応（トレント/プラグイン/カスタムソース）';
+  }
+
+  @override
+  String seanimeHiddenNsfwCount(int count) {
+    return '$count 件を非表示（18+ トグルがオフ）';
+  }
+
+  @override
+  String get seanimeOnlineStream => 'オンラインストリーム';
+
+  @override
+  String get seanimeConfigure => '拡張機能を設定';
+
+  @override
+  String get seanimeNeedsConfig => '設定が必要です';
+
+  @override
+  String get seanimeUnsupportedLanguage => '未対応の言語';
 }

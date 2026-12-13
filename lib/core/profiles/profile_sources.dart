@@ -56,6 +56,9 @@ class ProfileSources {
   /// Nuvio plugin repos, by repo key (normalized manifest url).
   static const String nsNuvioRepo = 'nuviorepo';
 
+  /// Seanime marketplaces, by repo key (normalized marketplace url).
+  static const String nsSeanimeRepo = 'seanimerepo';
+
   final String Function() _activeProfileId;
 
   /// Bumped on every change, so caches that depend on the lists (the source
@@ -153,7 +156,20 @@ class ProfileSources {
   bool isVisible(String ns, String key, [ProfileId? profileId]) =>
       owners(ns, key).contains(effective(profileId));
 
+  /// Owners actually recorded for [key], with no default-profile
+  /// fallback: empty when nobody has claimed it yet. Restore
+  /// paths use this to tell "already claimed" from "would fall
+  /// back to the default profile".
+  List<String> recordedOwners(String ns, String key) =>
+      _view('owners:$ns')[key] ?? const [];
+
   bool _restoring = false;
+
+  /// True inside [restoring]: a backup restore is installing
+  /// sources and the backup's ownership lists are applied right
+  /// after, so per-profile state in the backup belongs to the
+  /// profiles the lists are about to name.
+  bool get isRestoring => _restoring;
 
   /// Runs [body] with ownership claims switched off. A backup restore installs
   /// things as the active profile, which would hand every restored source to
@@ -177,9 +193,14 @@ class ProfileSources {
     String ns,
     String key, {
     required bool alreadyOnDevice,
+    ProfileId? forProfile,
   }) {
     if (_restoring) return Future<void>.value();
-    final me = effective(); // decided now, not whenever the queue gets to it
+    // Decided now (or captured by the caller when its operation
+    // started), not whenever the queue gets to it: a profile flip
+    // while an add/claim fetch is in flight must not hand the
+    // source to whichever profile is active when it lands.
+    final me = effective(forProfile);
     return _serial(() async {
       final data = _read('owners:$ns');
       final current =
@@ -192,8 +213,11 @@ class ProfileSources {
 
   /// Take [key] off the active profile's list. True when nobody owns it any
   /// more, i.e. the file itself can go.
-  Future<bool> removeOwner(String ns, String key) {
-    final me = effective();
+  Future<bool> removeOwner(String ns, String key, {ProfileId? forProfile}) {
+    // Same capture rule as [addOwner]: the profile that started
+    // the removal is the one whose claim goes, even if the active
+    // profile flips while the queue drains.
+    final me = effective(forProfile);
     return _serial(() async {
       final data = _read('owners:$ns');
       final left = (data[key] ?? const [kDefaultProfileId])
@@ -272,6 +296,7 @@ class ProfileSources {
     nsLnr,
     nsLnrRepo,
     nsNuvioRepo,
+    nsSeanimeRepo,
   ];
 
   /// Every profile's list, for a backup: which profiles keep their own list, and
@@ -352,6 +377,7 @@ class ProfileSources {
       nsLnr,
       nsLnrRepo,
       nsNuvioRepo,
+      nsSeanimeRepo,
     ]) {
       for (final prefix in ['owners', 'off']) {
         final data = _read('$prefix:$ns');

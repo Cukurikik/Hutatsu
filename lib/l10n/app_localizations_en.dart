@@ -6452,4 +6452,66 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get stremioDirectoryInstallAnyway => 'Install anyway';
+
+  @override
+  String get suggestedKindAnimeManga => 'Anime & manga';
+
+  @override
+  String get seanimeExtensions => 'Seanime Extensions';
+
+  @override
+  String get seanimeAddMarketplace => 'Add marketplace';
+
+  @override
+  String get seanimeMarketplaceUrl => 'Marketplace or manifest URL';
+
+  @override
+  String get seanimePrivacyNote =>
+      'Seanime extensions are third-party code. Only online-stream and manga providers are supported; torrent, plugin and custom-source entries are filtered out. An extension runs only when you switch it on, sees the titles you search, play or read, and can contact its own servers. 18+ content is not always marked. Only enable extensions you trust.';
+
+  @override
+  String get seanimeExtensionsEnabled => 'Enable Seanime extensions';
+
+  @override
+  String get seanimeNoRepositories =>
+      'No marketplaces yet. Add one to get started.';
+
+  @override
+  String get seanimeRepositoryAdded => 'Marketplace added';
+
+  @override
+  String get seanimeRepositoryRemoved => 'Marketplace removed';
+
+  @override
+  String get seanimeRepositoryRefreshed => 'Marketplace refreshed';
+
+  @override
+  String get seanimeRequestFailed => 'Seanime request failed';
+
+  @override
+  String seanimeExtensionsCount(int count) {
+    return '$count extensions';
+  }
+
+  @override
+  String seanimeFilteredCount(int count) {
+    return '$count not supported (torrent/plugin/custom-source)';
+  }
+
+  @override
+  String seanimeHiddenNsfwCount(int count) {
+    return '$count hidden (18+ toggle off)';
+  }
+
+  @override
+  String get seanimeOnlineStream => 'Online stream';
+
+  @override
+  String get seanimeConfigure => 'Configure extension';
+
+  @override
+  String get seanimeNeedsConfig => 'Needs configuration';
+
+  @override
+  String get seanimeUnsupportedLanguage => 'Unsupported language';
 }

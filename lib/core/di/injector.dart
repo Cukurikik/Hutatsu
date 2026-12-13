@@ -74,6 +74,7 @@ import '../repository/catalogue_repository.dart';
 import '../repository/provider_settings_repository.dart';
 import '../repository/source_domain_overrides.dart';
 import '../nuvio/nuvio_manager.dart';
+import '../seanime/seanime_manager.dart';
 import '../stremio/stremio_manager.dart';
 import '../stremio/stremio_home_cache.dart';
 import '../stremio/stremio_backup.dart';
@@ -667,7 +668,8 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
         // Nuvio scraper/manifest traffic is third-party: Hutatsu's
         // TMDB api_key and AniList/Simkl conventions never attach
         // to it, even when a scraper fetches a TMDB host itself.
-        if (options.extra['hutatsu.nuvioScraper'] == true) {
+        if (options.extra['hutatsu.nuvioScraper'] == true ||
+            options.extra['hutatsu.seanimeExtension'] == true) {
           handler.next(options);
           return;
         }
@@ -1250,6 +1252,21 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
   );
   await nuvioManager.init();
   sl.registerSingleton<NuvioManager>(nuvioManager);
+
+  // Seanime marketplaces (ronde 51): registration only opens
+  // the local box — no index, manifest, or extension code is
+  // fetched at boot, and adding a marketplace later enables no
+  // extension by itself. The 18+ gate reads the same pref the
+  // catalogue filter uses.
+  final seanimeManager = SeanimeManager(
+    dio: dio,
+    profiles: sl.isRegistered<ProfileSources>()
+        ? sl<ProfileSources>()
+        : null,
+    nsfwAllowed: () => sl<PlaybackPrefs>().nsfwSources,
+  );
+  await seanimeManager.init();
+  sl.registerSingleton<SeanimeManager>(seanimeManager);
 
   sl.registerSingleton<SourceRepository>(
     SourceRepository(

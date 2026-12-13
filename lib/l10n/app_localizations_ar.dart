@@ -6537,4 +6537,65 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get stremioDirectoryInstallAnyway => 'التثبيت على أي حال';
+
+  @override
+  String get suggestedKindAnimeManga => 'أنمي ومانغا';
+
+  @override
+  String get seanimeExtensions => 'إضافات Seanime';
+
+  @override
+  String get seanimeAddMarketplace => 'إضافة سوق';
+
+  @override
+  String get seanimeMarketplaceUrl => 'رابط السوق أو البيان';
+
+  @override
+  String get seanimePrivacyNote =>
+      'إضافات Seanime هي كود من طرف ثالث. تُدعم فقط موفّرات البث عبر الإنترنت والمانغا؛ وتُستبعد إدخالات التورنت والمكونات والمصادر المخصصة. تعمل الإضافة فقط عند تشغيلها، وترى العناوين التي تبحث عنها أو تشغّلها أو تقرأها، ويمكنها الاتصال بخوادمها. محتوى 18+ لا يُعلَّم دائمًا. فعّل فقط الإضافات التي تثق بها.';
+
+  @override
+  String get seanimeExtensionsEnabled => 'تفعيل إضافات Seanime';
+
+  @override
+  String get seanimeNoRepositories => 'لا توجد أسواق بعد. أضف واحدًا للبدء.';
+
+  @override
+  String get seanimeRepositoryAdded => 'تمت إضافة السوق';
+
+  @override
+  String get seanimeRepositoryRemoved => 'تمت إزالة السوق';
+
+  @override
+  String get seanimeRepositoryRefreshed => 'تم تحديث السوق';
+
+  @override
+  String get seanimeRequestFailed => 'فشل طلب Seanime';
+
+  @override
+  String seanimeExtensionsCount(int count) {
+    return '$count إضافة';
+  }
+
+  @override
+  String seanimeFilteredCount(int count) {
+    return '$count غير مدعوم (تورنت/مكون/مصدر مخصص)';
+  }
+
+  @override
+  String seanimeHiddenNsfwCount(int count) {
+    return '$count مخفي (مفتاح 18+ متوقف)';
+  }
+
+  @override
+  String get seanimeOnlineStream => 'بث عبر الإنترنت';
+
+  @override
+  String get seanimeConfigure => 'تكوين الإضافة';
+
+  @override
+  String get seanimeNeedsConfig => 'يحتاج إلى تكوين';
+
+  @override
+  String get seanimeUnsupportedLanguage => 'لغة غير مدعومة';
 }

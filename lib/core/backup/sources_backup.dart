@@ -10,6 +10,7 @@ import '../lnreader/lnreader_extension_service.dart';
 import '../lnreader/lnreader_manager.dart';
 import '../mangayomi/mangayomi_manager.dart';
 import '../nuvio/nuvio_manager.dart';
+import '../seanime/seanime_manager.dart';
 import '../mihon/mihon_extension_service.dart';
 import '../mihon/mihon_repo.dart';
 import '../provider/cloudstream_provider.dart';
@@ -120,6 +121,10 @@ class SourcesBackup {
   /// - `nuvioRepos` — Nuvio plugin repositories as
   ///   `{url, enabledScrapers}`; scraper code is re-downloaded on
   ///   restore, never embedded in the backup.
+  /// - `seanimeRepos` — Seanime marketplaces as
+  ///   `{url, enabledExtensions}`; extension code re-downloads
+  ///   on restore and userConfig values (possible cookies/
+  ///   tokens) are never embedded.
   /// - `settings`   — contents of the `provider_settings` Hive box, or `{}`.
   Map<String, dynamic> build() => {
     // The whole device, not one profile's view: the lists below say who has
@@ -143,6 +148,10 @@ class SourcesBackup {
     'nuvioRepos': [
       if (sl.isRegistered<NuvioManager>())
         ...sl<NuvioManager>().backupEntries(),
+    ],
+    'seanimeRepos': [
+      if (sl.isRegistered<SeanimeManager>())
+        ...sl<SeanimeManager>().backupEntries(),
     ],
     'settings': _readProviderSettings(),
     // Which profiles keep their own list, and who owns what. Ids only.
@@ -486,6 +495,16 @@ class SourcesBackup {
     if (nuvioRepos.isNotEmpty && sl.isRegistered<NuvioManager>()) {
       failures.addAll(
         await sl<NuvioManager>().restoreBackupEntries(nuvioRepos),
+      );
+    }
+
+    // Seanime marketplaces: same shape as Nuvio above. An
+    // extension that needs userConfig fails its restore-enable
+    // honestly (values are not in the backup) and is reported.
+    final seanimeRepos = (data['seanimeRepos'] as List?) ?? const [];
+    if (seanimeRepos.isNotEmpty && sl.isRegistered<SeanimeManager>()) {
+      failures.addAll(
+        await sl<SeanimeManager>().restoreBackupEntries(seanimeRepos),
       );
     }
 
