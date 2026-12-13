@@ -364,6 +364,18 @@ dependencies {
     // stable across all 3.x, so the plugin (built vs 3.5.0) runs fine against 3.2.x.
     // runtimeOnly: only the dex-loaded plugin uses Ktor, never our own Kotlin.
     runtimeOnly("io.ktor:ktor-http:3.2.3")
+    // ── IReader novel-extension runtime (ronde 54) ──────────────────────────────
+    // IReader extensions compile against ireader.core.source (vendored in
+    // this app) with Ktor client + Ksoup as compileOnly, so the host must
+    // provide them at runtime. Ktor stays on the 3.2.x line already pinned
+    // above for stdlib compatibility; the OkHttp engine reuses the okhttp
+    // already on the classpath. Ksoup is the fleeksoft HTML parser the
+    // upstream source-api uses (com.fleeksoft.ksoup.nodes.Document).
+    implementation("io.ktor:ktor-client-core:3.2.3")
+    implementation("io.ktor:ktor-client-okhttp:3.2.3")
+    implementation("io.ktor:ktor-client-content-negotiation:3.2.3")
+    implementation("io.ktor:ktor-serialization-kotlinx-json:3.2.3")
+    implementation("com.fleeksoft.ksoup:ksoup:0.2.6")
     // androidx.preference backs ConfigurableAnimeSource.setupPreferenceScreen (the
     // PreferenceScreen typealias). Present transitively at runtime; declared here so
     // it's also on the compile classpath. Same version already resolved.

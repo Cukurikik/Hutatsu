@@ -5494,11 +5494,23 @@ abstract class AppLocalizations {
   /// **'Add Tsundoku repo'**
   String get addTsundokuRepo;
 
+  /// No description provided for @addIReaderRepo.
+  ///
+  /// In en, this message translates to:
+  /// **'Add IReader repo'**
+  String get addIReaderRepo;
+
   /// No description provided for @noTsundokuReposAddedYetNTapAddTsundokuRepoToAddOne.
   ///
   /// In en, this message translates to:
   /// **'No Tsundoku repos added yet.\\nTap \"Add Tsundoku repo\" to add one.'**
   String get noTsundokuReposAddedYetNTapAddTsundokuRepoToAddOne;
+
+  /// No description provided for @noIReaderReposAddedYetNTapAddIReaderRepoToAddOne.
+  ///
+  /// In en, this message translates to:
+  /// **'No IReader repos added yet.\\nTap \"Add IReader repo\" to add one.'**
+  String get noIReaderReposAddedYetNTapAddIReaderRepoToAddOne;
 
   /// No description provided for @noMihonReposAddedYetNTapAddMihonRepoToAddOne.
   ///
@@ -5535,6 +5547,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No Tsundoku sources installed.'**
   String get noTsundokuSourcesInstalled;
+
+  /// No description provided for @noIReaderSourcesInstalled.
+  ///
+  /// In en, this message translates to:
+  /// **'No IReader sources installed.'**
+  String get noIReaderSourcesInstalled;
 
   /// No description provided for @noAniyomiReposAddedYetNTapAddAniyomiRepoToAddOne.
   ///
@@ -8014,6 +8032,12 @@ abstract class AppLocalizations {
   /// **'Tsundoku'**
   String get tsundoku;
 
+  /// No description provided for @ireader.
+  ///
+  /// In en, this message translates to:
+  /// **'IReader'**
+  String get ireader;
+
   /// No description provided for @lnreader.
   ///
   /// In en, this message translates to:
@@ -9069,6 +9093,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Paste the repo\'s base URL — the app finds its index file itself. A link straight to index.pb or index.json works too.'**
   String get pasteRepoBaseUrlTsundoku;
+
+  /// No description provided for @pasteRepoBaseUrlIReader.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste the repo\'s base URL — the app finds its index.min.json itself. A link straight to index.min.json works too.'**
+  String get pasteRepoBaseUrlIReader;
 
   /// No description provided for @pasteRepoBaseUrlAniyomi.
   ///

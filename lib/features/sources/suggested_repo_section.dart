@@ -279,6 +279,7 @@ class _SuggestedRepoTile extends StatelessWidget {
       SuggestedRepoFormat.aniyomi => l10n.aniyomi,
       SuggestedRepoFormat.mihon => l10n.mihon,
       SuggestedRepoFormat.tsundoku => l10n.tsundoku,
+      SuggestedRepoFormat.ireader => l10n.ireader,
       SuggestedRepoFormat.lnreader => l10n.lnreader,
       SuggestedRepoFormat.cloudstream => l10n.cloudStream,
       SuggestedRepoFormat.stremio => 'Stremio',

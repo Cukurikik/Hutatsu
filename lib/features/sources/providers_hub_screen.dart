@@ -10,6 +10,7 @@ import '../../core/lnreader/lnreader_manager.dart';
 import '../../core/mangayomi/mangayomi_manager.dart';
 import '../../core/mihon/mihon_manager.dart';
 import '../../core/tsundoku/tsundoku_manager.dart';
+import '../../core/ireader/ireader_manager.dart';
 import '../../core/models/provider_info.dart';
 import '../../core/provider/cloudstream_provider.dart';
 import '../../core/provider/provider_manager.dart';
@@ -29,6 +30,7 @@ import 'bloc/sources_state.dart';
 import 'nuvio_sources_screen.dart';
 import 'seanime_sources_screen.dart';
 import 'tsundoku_sources_screen.dart';
+import 'ireader_sources_screen.dart';
 import '../../l10n/l10n.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
@@ -89,6 +91,7 @@ class _HubPhoneView extends StatelessWidget {
         sl<AniyomiManager>(),
         sl<MihonManager>(),
         if (sl.isRegistered<TsundokuManager>()) sl<TsundokuManager>(),
+        if (sl.isRegistered<IReaderManager>()) sl<IReaderManager>(),
         ?mangayomi,
         if (sl.isRegistered<StremioManager>()) sl<StremioManager>(),
         if (sl.isRegistered<NuvioManager>()) sl<NuvioManager>(),
@@ -107,6 +110,8 @@ class _HubPhoneView extends StatelessWidget {
     final showMihon = Platform.isAndroid;
     final showTsundoku =
         Platform.isAndroid && sl.isRegistered<TsundokuManager>();
+    final showIReader =
+        Platform.isAndroid && sl.isRegistered<IReaderManager>();
     // LNReader (novel sources) is a JS provider, same as Hutatsu — no
     // platform gate needed. Gated on registration instead, so a minimal-GetIt
     // test that never registers LnReaderManager doesn't crash reading it,
@@ -119,6 +124,7 @@ class _HubPhoneView extends StatelessWidget {
     final aniCount = sl<AniyomiManager>().all.length;
     final mihonCount = sl<MihonManager>().all.length;
     final tsundokuCount = showTsundoku ? sl<TsundokuManager>().all.length : 0;
+    final ireaderCount = showIReader ? sl<IReaderManager>().all.length : 0;
     final lnrCount = showLnReader
         ? sl<LnReaderManager>().installedSources.length
         : 0;
@@ -137,8 +143,15 @@ class _HubPhoneView extends StatelessWidget {
     final mihonUpdates = showMihon ? sl<MihonManager>().updateCount : 0;
     final tsundokuUpdates =
         showTsundoku ? sl<TsundokuManager>().updateCount : 0;
+    final ireaderUpdates =
+        showIReader ? sl<IReaderManager>().updateCount : 0;
     final totalUpdates =
-        zUpdates + csUpdates + aniUpdates + mihonUpdates + tsundokuUpdates;
+        zUpdates +
+        csUpdates +
+        aniUpdates +
+        mihonUpdates +
+        tsundokuUpdates +
+        ireaderUpdates;
 
     final total =
         hutatsuCount +
@@ -146,6 +159,7 @@ class _HubPhoneView extends StatelessWidget {
         (showAniyomi ? aniCount : 0) +
         (showMihon ? mihonCount : 0) +
         tsundokuCount +
+        ireaderCount +
         (showLnReader ? lnrCount : 0) +
         mangayomiCount;
     final ecoCount =
@@ -160,6 +174,7 @@ class _HubPhoneView extends StatelessWidget {
     final activeIsMihon = activeId.startsWith('mihon:');
     final activeIsLnReader = activeId.startsWith('lnr:');
     final activeIsTsundoku = activeId.startsWith('tsun:');
+    final activeIsIReader = activeId.startsWith('iread:');
     final activeIsMangayomi = activeId.startsWith('mg:');
     final activeIsNuvio = activeId.startsWith('nuvio:');
     final activeIsSeanime = activeId.startsWith('seanime:');
@@ -169,6 +184,7 @@ class _HubPhoneView extends StatelessWidget {
         !activeIsAni &&
         !activeIsMihon &&
         !activeIsTsundoku &&
+        !activeIsIReader &&
         !activeIsLnReader &&
         !activeIsMangayomi &&
         !activeIsNuvio &&
@@ -324,7 +340,7 @@ class _HubPhoneView extends StatelessWidget {
           // LNReader is gated on registration (see showLnReader above), so
           // the header only renders when at least one row will follow it —
           // otherwise off-Android it would show as a header with no rows.
-          if (showMihon || showLnReader || showTsundoku) ...[
+          if (showMihon || showLnReader || showTsundoku || showIReader) ...[
             const SizedBox(height: 28),
             const _SectionLabel('MANGA & NOVEL'),
             const SizedBox(height: 12),
@@ -356,7 +372,25 @@ class _HubPhoneView extends StatelessWidget {
                 ),
               ),
             ],
-            if ((showMihon || showTsundoku) && showLnReader)
+            if (showIReader) ...[
+              if (showMihon || showTsundoku) const SizedBox(height: 12),
+              _EcoRow(
+                icon: Icons.menu_book_outlined,
+                title: context.l10n.ireader,
+                desc: 'IReader novel extensions',
+                info: '$ireaderCount sources',
+                active: activeIsIReader,
+                updateCount: ireaderUpdates,
+                onTap: () => open(
+                  (nav) => nav.push<void>(
+                    MaterialPageRoute(
+                      builder: (_) => const IReaderSourcesScreen(),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+            if ((showMihon || showTsundoku || showIReader) && showLnReader)
               const SizedBox(height: 12),
             if (showLnReader)
               _EcoRow(
@@ -405,6 +439,11 @@ String _activeSourceLabel(EntityId id) {
   if (id.startsWith('tsun:')) {
     return sl.isRegistered<TsundokuManager>()
         ? sl<TsundokuManager>().get(SourceId(id))?.displayName ?? id
+        : id;
+  }
+  if (id.startsWith('iread:')) {
+    return sl.isRegistered<IReaderManager>()
+        ? sl<IReaderManager>().get(SourceId(id))?.displayName ?? id
         : id;
   }
   if (id.startsWith('lnr:')) {
@@ -664,6 +703,7 @@ class _HubTvViewState extends State<_HubTvView> {
         sl<AniyomiManager>(),
         sl<MihonManager>(),
         if (sl.isRegistered<TsundokuManager>()) sl<TsundokuManager>(),
+        if (sl.isRegistered<IReaderManager>()) sl<IReaderManager>(),
         ?mangayomi,
         if (sl.isRegistered<StremioManager>()) sl<StremioManager>(),
         if (sl.isRegistered<NuvioManager>()) sl<NuvioManager>(),
@@ -846,6 +886,21 @@ class _HubTvViewState extends State<_HubTvView> {
                           (nav) => nav.push<void>(
                             MaterialPageRoute(
                               builder: (_) => const TsundokuSourcesScreen(),
+                            ),
+                          ),
+                        ),
+                      ),
+                    if (Platform.isAndroid &&
+                        sl.isRegistered<IReaderManager>())
+                      row(
+                        icon: Icons.menu_book_outlined,
+                        title: context.l10n.ireader,
+                        subtitle:
+                            '${sl<IReaderManager>().all.length} sources',
+                        onTap: () => _openRoute(
+                          (nav) => nav.push<void>(
+                            MaterialPageRoute(
+                              builder: (_) => const IReaderSourcesScreen(),
                             ),
                           ),
                         ),

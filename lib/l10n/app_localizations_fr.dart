@@ -2907,8 +2907,15 @@ class AppLocalizationsFr extends AppLocalizations {
   String get addTsundokuRepo => 'Ajouter un dépôt Tsundoku';
 
   @override
+  String get addIReaderRepo => 'Ajouter un dépôt IReader';
+
+  @override
   String get noTsundokuReposAddedYetNTapAddTsundokuRepoToAddOne =>
       'Aucun dépôt Tsundoku pour l\'instant.\\nTouchez \"Ajouter un dépôt Tsundoku\".';
+
+  @override
+  String get noIReaderReposAddedYetNTapAddIReaderRepoToAddOne =>
+      'Aucun dépôt IReader pour l\'instant.\\nTouchez \"Ajouter un dépôt IReader\".';
 
   @override
   String get noMihonReposAddedYetNTapAddMihonRepoToAddOne =>
@@ -2930,6 +2937,9 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get noTsundokuSourcesInstalled => 'Aucune source Tsundoku installée.';
+
+  @override
+  String get noIReaderSourcesInstalled => 'Aucune source IReader installée.';
 
   @override
   String get noAniyomiReposAddedYetNTapAddAniyomiRepoToAddOne =>
@@ -4495,6 +4505,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String get tsundoku => 'Tsundoku';
 
   @override
+  String get ireader => 'IReader';
+
+  @override
   String get lnreader => 'Lecteur LN';
 
   @override
@@ -5223,6 +5236,10 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get pasteRepoBaseUrlTsundoku =>
       'Collez l\'URL de base du dépôt — l\'app trouve son fichier d\'index. Un lien direct vers index.pb ou index.json fonctionne aussi.';
+
+  @override
+  String get pasteRepoBaseUrlIReader =>
+      'Collez l\'URL de base du dépôt — l\'application trouve son index.min.json elle-même. Un lien direct vers index.min.json fonctionne aussi.';
 
   @override
   String get pasteRepoBaseUrlAniyomi =>

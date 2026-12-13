@@ -157,6 +157,10 @@ import '../tsundoku/tsundoku_extension_service.dart';
 import '../tsundoku/tsundoku_manager.dart';
 import '../tsundoku/tsundoku_provider.dart';
 import '../tsundoku/tsundoku_repo.dart';
+import '../ireader/ireader_extension_service.dart';
+import '../ireader/ireader_manager.dart';
+import '../ireader/ireader_provider.dart';
+import '../ireader/ireader_repo.dart';
 import '../../features/auth/auth_cubit.dart';
 import '../../features/auth/tv_pairing_service.dart';
 import '../../features/home/cubit/home_cache.dart';
@@ -846,6 +850,10 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
   // in-memory singleton, Android gate on the boot step below.
   final tsundokuManager = TsundokuManager(profiles: profileSources);
   sl.registerSingleton<TsundokuManager>(tsundokuManager);
+  // IReader novel-DEX registry (ronde 54): same unconditional
+  // in-memory singleton, Android gate on the boot step below.
+  final ireaderManager = IReaderManager(profiles: profileSources);
+  sl.registerSingleton<IReaderManager>(ireaderManager);
 
   // LNReader novel-extension registry — the novel twin of MihonManager above.
   // Unlike Mihon, LNReader plugins are plain JS (no native APK/DEX), so there's
@@ -993,6 +1001,7 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
         aniyomi: AniyomiExtensionService(),
         mihon: MihonExtensionService(),
         tsundoku: TsundokuExtensionService(),
+        ireader: IReaderExtensionService(),
         lnreader: lnrService,
         mangayomi: mangayomiManager,
       ),
@@ -1243,6 +1252,65 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
       );
     }
   });
+  // Guarded IReader boot step (ronde 54): twin of the Mihon step.
+  // Opens boxes, verifies installed APKs against ireader: pins, and
+  // loads only the verified allowlist. Quarantined files stay
+  // unloaded for explicit confirmation in the IReader screen.
+  Future.microtask(() async {
+    if (!Platform.isAndroid) return;
+    try {
+      if (!Hive.isBoxOpen(IReaderExtensionService.installedBoxName)) {
+        await openBoxSafely<dynamic>(
+          IReaderExtensionService.installedBoxName,
+        );
+      }
+      if (!Hive.isBoxOpen('ireader_repos')) {
+        await openBoxSafely<String>('ireader_repos');
+      }
+      final support = await getWritableAppDirectory();
+      final dir = Directory('${support.path}/ireader');
+      final service = IReaderExtensionService();
+      final verified = await service.verifyInstalled(dir);
+      await service.loadInstalled(dir.path, files: verified);
+      final sources = await service.listSources();
+      final providers = sources
+          .map((s) => IReaderProvider(info: s))
+          .toList();
+      ireaderManager.registerAll(providers);
+      if (providers.isNotEmpty &&
+          providers.every((p) => SourceIconStore.urlFor(p.pkg) == null)) {
+        final repoUrls = Hive.isBoxOpen('ireader_repos')
+            ? Hive.box<String>('ireader_repos').values.toList()
+            : const <String>[];
+        unawaited(() async {
+          for (final url in repoUrls) {
+            try {
+              await IReaderRepo.fetchIndex(RepoUrl(url));
+            } catch (_) {}
+          }
+        }());
+      }
+      if (sl.isRegistered<ActiveSourceCubit>()) {
+        final showNsfw = sl.isRegistered<PlaybackPrefs>()
+            ? sl<PlaybackPrefs>().nsfwSources
+            : false;
+        final changed = sl<ActiveSourceCubit>().reapplySaved((id) {
+          final p = ireaderManager.get(SourceId(id));
+          if (p == null) return false;
+          if (p.info.nsfw && !showNsfw) return false;
+          return true;
+        });
+        if (changed && sl.isRegistered<HomeCubit>()) {
+          sl<HomeCubit>().load();
+        }
+      }
+    } catch (e, st) {
+      ErrorReporting.debug(
+        'boot step failed (non-fatal): $e\n$st',
+        context: 'ireader',
+      );
+    }
+  });
 
   // Global cubit so any widget can read/write the active source id and
   // descendants can react via BlocBuilder/BlocListener. Persists the pick to a
@@ -1351,6 +1419,7 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
       aniManager: aniyomiManager,
       mihonManager: mihonManager,
       tsundokuManager: tsundokuManager,
+      ireaderManager: ireaderManager,
       lnrManager: lnrManager,
       mangayomiManager: mangayomiManager,
       activeSource: sl<ActiveSourceCubit>(),

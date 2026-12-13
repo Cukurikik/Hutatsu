@@ -5,6 +5,7 @@ import '../aniyomi/aniyomi_extension_service.dart';
 import '../di/injector.dart';
 import '../mihon/mihon_extension_service.dart';
 import '../tsundoku/tsundoku_extension_service.dart';
+import '../ireader/ireader_extension_service.dart';
 import '../mangayomi/mangayomi_manager.dart';
 import '../models/provider_setting_schema.dart';
 import '../provider/cloudstream_provider.dart';
@@ -44,6 +45,14 @@ Future<bool> hasSourceSettings(EntityId id) {
     return raw == null
         ? Future.value(false)
         : TsundokuExtensionService().hasSourceSettings(SourceNumericId(raw));
+  }
+  if (id.startsWith('iread:')) {
+    // IReader has no settings-activity contract (ronde 54); the
+    // service answers false, so no settings row is offered.
+    final raw = int.tryParse(id.substring(6));
+    return raw == null
+        ? Future.value(false)
+        : IReaderExtensionService().hasSourceSettings(SourceNumericId(raw));
   }
   if (id.startsWith('cs:')) return csPluginHasSettings(id.substring(3));
   if (id.startsWith('mg:') && sl.isRegistered<MangayomiManager>()) {
@@ -102,6 +111,19 @@ Future<void> openSourceSettings(
     final raw = int.tryParse(id.substring(5));
     if (raw == null) return;
     final svc = TsundokuExtensionService();
+    await _openExtensionSettings(
+      context,
+      name,
+      read: () => svc.readSourceSettings(SourceNumericId(raw)),
+      write: (k, v) => svc.writeSourceSetting(SourceNumericId(raw), k, v),
+      native: () => svc.openSourceSettings(SourceNumericId(raw)),
+    );
+    return;
+  }
+  if (id.startsWith('iread:')) {
+    final raw = int.tryParse(id.substring(6));
+    if (raw == null) return;
+    final svc = IReaderExtensionService();
     await _openExtensionSettings(
       context,
       name,
@@ -254,6 +276,15 @@ Future<String?> resolveChapterWebUrl(SourceId sourceId, ChapterUrl chapterUrl) a
     final raw = int.tryParse(sourceId.substring(5));
     if (raw == null) return fallback;
     final asked = await TsundokuExtensionService().webUrl(
+      SourceNumericId(raw),
+      chapterUrl: chapterUrl,
+    );
+    return asked ?? fallback;
+  }
+  if (sourceId.startsWith('iread:')) {
+    final raw = int.tryParse(sourceId.substring(6));
+    if (raw == null) return fallback;
+    final asked = await IReaderExtensionService().webUrl(
       SourceNumericId(raw),
       chapterUrl: chapterUrl,
     );

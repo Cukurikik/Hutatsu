@@ -457,7 +457,9 @@ class TsundokuExtensionService {
         // extensions install here, and wasu meta-adapters that load
         // nested code outside the DEX gate never install at all.
         if (!TsundokuRepo.isNovelEntry(entry) ||
-            TsundokuRepo.isBlockedMeta(entry)) {
+            TsundokuRepo.isBlockedMeta(entry) ||
+            RegExp(r'^ireader\.[a-z0-9_]+\.[a-z]{2,}$')
+                .hasMatch(entry.pkg)) {
           throw DexTrustRefused(
             DexTrustReason.unreadable,
             displayName: entry.name,

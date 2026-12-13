@@ -12,6 +12,9 @@ import 'suggested_repos.dart';
 import '../../core/network/public_https_url.dart';
 import '../../core/nuvio/nuvio_manifest.dart';
 import '../../core/seanime/seanime_marketplace.dart';
+import '../../core/ireader/ireader_repo.dart';
+import '../../core/aniyomi/aniyomi_repo.dart' show AniyomiRepo;
+import 'package:hutatsu/core/types/id_url_types.dart' show RepoUrl;
 
 /// Honest three-state availability of a suggested repository/addon,
 /// proven by fetching its index/manifest only (ronde 48).
@@ -348,6 +351,7 @@ class SuggestedRepoHealthChecker {
         SuggestedRepoFormat.aniyomi ||
         SuggestedRepoFormat.mihon ||
         SuggestedRepoFormat.tsundoku => await _checkBaseIndex(repo, token),
+        SuggestedRepoFormat.ireader => await _checkIReaderIndex(repo, token),
         _ => await _checkSingleIndex(repo, token, directory: directory),
       };
     } on _CheckCancelled {
@@ -731,6 +735,36 @@ class SuggestedRepoHealthChecker {
   /// one proven form; broken needs every form definitively failed;
   /// any unknown form (429/timeout) with no proven form stays
   /// unknown, because that form might have answered.
+  /// IReader health (ronde 54): fetch `index.min.json` only — no
+  /// APK, no other index form — and prove at least one installable,
+  /// non-NSFW IReader-shaped entry. An index of only foreign-shaped
+  /// or all-NSFW entries is broken, not healthy; empty/429/5xx and
+  /// transport failures stay unknown via [_fetchJson] classification.
+  Future<SuggestedRepoHealth> _checkIReaderIndex(
+    SuggestedRepo repo,
+    SuggestedRepoHealthCheckToken? token,
+  ) async {
+    final base = AniyomiRepo.normalizeBase(RepoUrl(repo.url));
+    final result = await _fetchJson('$base/index.min.json', token);
+    if (result.health != null) return result.health!;
+    if (result.json is! List) return SuggestedRepoHealth.broken;
+    final entries = IReaderRepo.parseIndex(
+      jsonEncode(result.json),
+      repoBaseUrl: RepoUrl(base),
+    );
+    if (entries.isEmpty) {
+      return (result.json as List).isEmpty
+          ? SuggestedRepoHealth.unknown
+          : SuggestedRepoHealth.broken;
+    }
+    final usable = entries.where(
+      (e) => IReaderRepo.isInstallableEntry(e) && !e.nsfw,
+    );
+    return usable.isNotEmpty
+        ? SuggestedRepoHealth.healthy
+        : SuggestedRepoHealth.broken;
+  }
+
   Future<SuggestedRepoHealth> _checkBaseIndex(
     SuggestedRepo repo,
     SuggestedRepoHealthCheckToken? token,

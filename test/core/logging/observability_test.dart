@@ -409,9 +409,10 @@ void main() {
       // the two acceptQuarantined failure lines); one [tag] site left
       // the queue in the service rewrite, so 246 remain.
       // Ronde 53 tsundoku twins: +16, so 183.
-      expect(migrated, 183);
-      // Ronde 53: one new [tag] line in tsundoku twin, so 247 remain.
-      expect(remainingSingleLine, 247);
+      // Ronde 54 ireader twins: +16, so 199.
+      expect(migrated, 199);
+      // Ronde 54: one new [tag] line in ireader twin, so 248 remain.
+      expect(remainingSingleLine, 248);
     });
   });
 }

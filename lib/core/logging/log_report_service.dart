@@ -148,7 +148,7 @@ class LogReportService {
   /// trip that told us what the app already knew.
   @visibleForTesting
   static String sourcesSummary(List<EntityId> ids) {
-    var js = 0, cs = 0, ani = 0, mihon = 0, lnr = 0, tsun = 0;
+    var js = 0, cs = 0, ani = 0, mihon = 0, lnr = 0, tsun = 0, iread = 0;
     for (final id in ids) {
       if (id.startsWith('cs:')) {
         cs++;
@@ -160,11 +160,13 @@ class LogReportService {
         lnr++;
       } else if (id.startsWith('tsun:')) {
         tsun++;
+      } else if (id.startsWith('iread:')) {
+        iread++;
       } else {
         js++;
       }
     }
-    return 'js:$js cs:$cs ani:$ani mihon:$mihon lnr:$lnr tsun:$tsun';
+    return 'js:$js cs:$cs ani:$ani mihon:$mihon lnr:$lnr tsun:$tsun iread:$iread';
   }
 
   /// Model and OS, e.g. `Xiaomi 2209116AG - Android 15 (SDK 35)`.

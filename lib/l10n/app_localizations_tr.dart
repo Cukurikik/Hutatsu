@@ -2894,8 +2894,15 @@ class AppLocalizationsTr extends AppLocalizations {
   String get addTsundokuRepo => 'Tsundoku deposu ekle';
 
   @override
+  String get addIReaderRepo => 'IReader deposu ekle';
+
+  @override
   String get noTsundokuReposAddedYetNTapAddTsundokuRepoToAddOne =>
       'Henüz Tsundoku deposu yok.\\nEklemek için \"Tsundoku deposu ekle\"ye dokunun.';
+
+  @override
+  String get noIReaderReposAddedYetNTapAddIReaderRepoToAddOne =>
+      'Henüz IReader deposu yok.\\nEklemek için \"IReader deposu ekle\"ye dokunun.';
 
   @override
   String get noMihonReposAddedYetNTapAddMihonRepoToAddOne =>
@@ -2916,6 +2923,9 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get noTsundokuSourcesInstalled => 'Kurulu Tsundoku kaynağı yok.';
+
+  @override
+  String get noIReaderSourcesInstalled => 'Kurulu IReader kaynağı yok.';
 
   @override
   String get noAniyomiReposAddedYetNTapAddAniyomiRepoToAddOne =>
@@ -4471,6 +4481,9 @@ class AppLocalizationsTr extends AppLocalizations {
   String get tsundoku => 'Tsundoku';
 
   @override
+  String get ireader => 'IReader';
+
+  @override
   String get lnreader => 'LNReader';
 
   @override
@@ -5198,6 +5211,10 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get pasteRepoBaseUrlTsundoku =>
       'Deponun temel URL\'sini yapıştırın — uygulama dizin dosyasını kendisi bulur. index.pb veya index.json bağlantısı da çalışır.';
+
+  @override
+  String get pasteRepoBaseUrlIReader =>
+      'Deponun temel URL\'sini yapıştırın — uygulama index.min.json dosyasını kendisi bulur. index.min.json dosyasına doğrudan bağlantı da çalışır.';
 
   @override
   String get pasteRepoBaseUrlAniyomi =>

@@ -454,7 +454,11 @@ class MihonExtensionService {
       try {
         // Ronde 53: a declared novel extension (isNovel) must never
         // install as manga — its one text Page would render as an image.
-        if (entry.isNovel == true) {
+        // Ronde 54: an IReader package must never install as manga
+        // either — its contract is a different host surface.
+        if (entry.isNovel == true ||
+            RegExp(r'^ireader\.[a-z0-9_]+\.[a-z]{2,}$')
+                .hasMatch(entry.pkg)) {
           throw DexTrustRefused(
             DexTrustReason.unreadable,
             displayName: entry.name,

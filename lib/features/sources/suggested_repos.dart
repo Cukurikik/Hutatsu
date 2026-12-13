@@ -66,6 +66,7 @@ enum SuggestedRepoFormat {
   nuvio,
   seanime,
   tsundoku,
+  ireader,
 }
 
 /// Primary function of a suggested Stremio addon, from the `resources`
@@ -289,6 +290,20 @@ const List<SuggestedRepo> kSuggestedRepos = [
     format: SuggestedRepoFormat.tsundoku,
     kind: SuggestedRepoKind.novel,
     url: 'https://raw.githubusercontent.com/NovelSourcery/extensions/repo',
+    nsfw: SuggestedRepoNsfw.mixed,
+  ),
+  // IReader novel DEX (ronde 54) — official IReaderorg index on
+  // branch repov2, verified live by index fetch only: 153 entries /
+  // 148 packages, nsfw:true on 6 entries, no signingKey/hash, so
+  // mixed and first installs are TOFU behind the trust gate; the
+  // per-extension filter hides flagged entries while the 18+
+  // toggle is off. Suggestion is not activation.
+  SuggestedRepo(
+    name: 'IReader',
+    format: SuggestedRepoFormat.ireader,
+    kind: SuggestedRepoKind.novel,
+    url:
+        'https://raw.githubusercontent.com/IReaderorg/IReader-extensions/refs/heads/repov2',
     nsfw: SuggestedRepoNsfw.mixed,
   ),
   // LNReader — the index carries no per-plugin NSFW metadata, so entries
@@ -958,8 +973,13 @@ String suggestedRepoUrlKey(SuggestedRepoFormat format, String url) {
   final canonical = canonicalRepoUrl(url);
   if (format == SuggestedRepoFormat.aniyomi ||
       format == SuggestedRepoFormat.mihon ||
-      format == SuggestedRepoFormat.tsundoku) {
-    return AniyomiRepo.normalizeBase(canonical);
+      format == SuggestedRepoFormat.tsundoku ||
+      format == SuggestedRepoFormat.ireader) {
+    // Ronde 54: the official IReader base spells the branch as
+    // refs/heads/repov2; mirror spellings drop that segment.
+    return AniyomiRepo.normalizeBase(
+      canonical,
+    ).replaceFirst('/refs/heads/', '/');
   }
   var key = canonical;
   while (key.endsWith('/')) {

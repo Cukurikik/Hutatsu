@@ -186,6 +186,7 @@ enum SearchEcosystem {
   mihon('Mihon'),
   lnreader('LNReader'),
   tsundoku('Tsundoku'),
+  ireader('IReader'),
   mangayomi('Mangayomi');
 
   const SearchEcosystem(this.label);
@@ -205,6 +206,7 @@ SearchEcosystem ecosystemOf(SourceId sourceId) {
   if (sourceId.startsWith('mihon:')) return SearchEcosystem.mihon;
   if (sourceId.startsWith('lnr:')) return SearchEcosystem.lnreader;
   if (sourceId.startsWith('tsun:')) return SearchEcosystem.tsundoku;
+  if (sourceId.startsWith('iread:')) return SearchEcosystem.ireader;
   if (mangayomiContentTypeOf(sourceId) != null) {
     return SearchEcosystem.mangayomi;
   }
@@ -226,6 +228,10 @@ List<SearchEcosystem> ecosystemTabsFor(Iterable<SourceId> sourceIds) {
       SearchEcosystem.aniyomi,
       SearchEcosystem.mihon,
       SearchEcosystem.lnreader,
+      // Ronde 54: tsundoku was missing here (R53 LOW-1) so its search
+      // tab never appeared; both novel DEX ecosystems belong.
+      SearchEcosystem.tsundoku,
+      SearchEcosystem.ireader,
       SearchEcosystem.mangayomi,
     ])
       if (present.contains(e)) e,
@@ -730,7 +736,9 @@ class SearchState extends Equatable {
   /// browse, which forward whatever selection is stored without caring which
   /// ecosystem it came from.
   String? filterSelectionFor(SourceId sourceId) =>
-      (sourceId.startsWith('mihon:') || sourceId.startsWith('tsun:'))
+      (sourceId.startsWith('mihon:') ||
+          sourceId.startsWith('tsun:') ||
+          sourceId.startsWith('iread:'))
       ? mihonFiltersBySource[sourceId]
       : aniFiltersBySource[sourceId];
 

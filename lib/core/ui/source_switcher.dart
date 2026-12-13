@@ -12,6 +12,7 @@ import '../mangayomi/mangayomi_manager.dart';
 import '../mangayomi/mangayomi_source_id.dart';
 import '../mihon/mihon_manager.dart';
 import '../tsundoku/tsundoku_manager.dart';
+import '../ireader/ireader_manager.dart';
 import '../nuvio/nuvio_manager.dart';
 import '../seanime/seanime_manager.dart';
 import '../seanime/seanime_marketplace.dart';
@@ -324,6 +325,20 @@ SourceBuckets categorizedSources() {
       ));
     }
   }
+  // IReader novel DEX providers — always novel; keyed by `iread:`.
+  // Novel bucket only, NSFW gated by the general toggle (ronde 54).
+  if (sl.isRegistered<IReaderManager>()) {
+    for (final p in sl<IReaderManager>().all.where(
+      (p) => !(p.info.nsfw && !nsfwEnabled),
+    )) {
+      novel.add((
+        id: EntityId(p.sourceId),
+        label: 'IReader · ${p.displayName}',
+        repo: p.info.lang.isNotEmpty ? 'IReader · ${p.info.lang}' : 'IReader',
+        icon: SourceIconStore.urlFor(p.pkg),
+      ));
+    }
+  }
   // LNReader providers — always novel; keyed by their `lnr:` sourceId. Only
   // the novel bucket, same isRegistered guard and rationale as the Mihon
   // block above (LnReaderManager is registered even later than MihonManager,
@@ -454,7 +469,9 @@ ProviderType sourceTypeOf(EntityId id) {
   // a dedicated `lnr:` prefix, checked first, types these as novel without
   // touching the `mihon:`/`ani:` lines — no GetIt lookup needed since an
   // LNReader source is novel-only by construction.
-  if (id.startsWith('lnr:') || id.startsWith('tsun:')) {
+  if (id.startsWith('lnr:') ||
+      id.startsWith('tsun:') ||
+      id.startsWith('iread:')) {
     return ProviderType.novel;
   }
   // Nuvio scrapers serve TMDB movies/TV only, by construction.
@@ -503,7 +520,9 @@ ProviderType _typeOfFromMap(EntityId id, Map<String, String> typeMap) {
   // filterBucketsForMode uses, so without them a `lnr:`/`mihon:` row would
   // resolve to anime here and get filtered straight out of the novel/manga
   // bucket it was just put in.
-  if (id.startsWith('lnr:') || id.startsWith('tsun:')) {
+  if (id.startsWith('lnr:') ||
+      id.startsWith('tsun:') ||
+      id.startsWith('iread:')) {
     return ProviderType.novel;
   }
   // Nuvio scrapers serve TMDB movies/TV only, by construction.
@@ -545,6 +564,7 @@ ecosystemTabs(List<({EntityId id, String label, String? repo, String? icon})> ro
   bool isNuvio(EntityId id) => id.startsWith('nuvio:');
   bool isSeanime(EntityId id) => id.startsWith('seanime:');
   bool isTsundoku(EntityId id) => id.startsWith('tsun:');
+  bool isIReader(EntityId id) => id.startsWith('iread:');
   final hutatsu = [
     for (final r in rows)
       if (!isCs(r.id) &&
@@ -552,7 +572,8 @@ ecosystemTabs(List<({EntityId id, String label, String? repo, String? icon})> ro
           !isMangayomi(r.id) &&
           !isNuvio(r.id) &&
           !isSeanime(r.id) &&
-          !isTsundoku(r.id))
+          !isTsundoku(r.id) &&
+          !isIReader(r.id))
         r,
   ];
   final cs = [
@@ -579,6 +600,10 @@ ecosystemTabs(List<({EntityId id, String label, String? repo, String? icon})> ro
     for (final r in rows)
       if (isTsundoku(r.id)) r,
   ];
+  final ireader = [
+    for (final r in rows)
+      if (isIReader(r.id)) r,
+  ];
   return [
     if (hutatsu.isNotEmpty) (title: 'Hutatsu', rows: hutatsu),
     if (cs.isNotEmpty) (title: 'CloudStream', rows: cs),
@@ -587,6 +612,7 @@ ecosystemTabs(List<({EntityId id, String label, String? repo, String? icon})> ro
     if (nuvio.isNotEmpty) (title: 'Nuvio', rows: nuvio),
     if (seanime.isNotEmpty) (title: 'Seanime', rows: seanime),
     if (tsundoku.isNotEmpty) (title: 'Tsundoku', rows: tsundoku),
+    if (ireader.isNotEmpty) (title: 'IReader', rows: ireader),
   ];
 }
 
@@ -749,6 +775,16 @@ class SourceSwitcher extends StatelessWidget {
           : null;
       return (
         'TSUNDOKU',
+        _lnrColor,
+        (name != null && name.isNotEmpty) ? name : currentId,
+      );
+    }
+    if (currentId.startsWith('iread:')) {
+      final name = sl.isRegistered<IReaderManager>()
+          ? sl<IReaderManager>().get(SourceId(currentId))?.displayName
+          : null;
+      return (
+        'IREADER',
         _lnrColor,
         (name != null && name.isNotEmpty) ? name : currentId,
       );

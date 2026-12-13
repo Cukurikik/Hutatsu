@@ -3174,8 +3174,10 @@ enum SourceFilterEcosystem { aniyomi, mihon }
 
 SourceFilterEcosystem? sourceFilterEcosystemOf(SourceId sourceId) {
   if (sourceId.startsWith('ani:')) return SourceFilterEcosystem.aniyomi;
-  // Tsundoku shares the Mihon filter type/sheet (same FilterList).
-  if (sourceId.startsWith('mihon:') || sourceId.startsWith('tsun:')) {
+  // Tsundoku/IReader share the Mihon filter type/sheet (same shape).
+  if (sourceId.startsWith('mihon:') ||
+      sourceId.startsWith('tsun:') ||
+      sourceId.startsWith('iread:')) {
     return SourceFilterEcosystem.mihon;
   }
   return null;

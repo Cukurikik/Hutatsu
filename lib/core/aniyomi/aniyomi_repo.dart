@@ -77,6 +77,9 @@ class AniyomiRepoEntry {
     this.apkHash = const IntegrityField.absent(),
     this.isNovel,
     this.contentWarningUnspecified = false,
+    this.description = '',
+    this.sourceDir = '',
+    this.assetsDir = '',
   })  : apkUrl = DownloadUrl(absoluteApkUrl.startsWith('http')
             ? absoluteApkUrl
             : '${AniyomiRepo.normalizeBase(repoBaseUrl)}/apk/$apk'),
@@ -138,6 +141,12 @@ class AniyomiRepoEntry {
   /// unspecified as NSFW (fail closed, ronde 53).
   final bool contentWarningUnspecified;
 
+  /// IReader index fields (ronde 54), carried for display/provenance
+  /// only; empty for every other ecosystem's index.
+  final String description;
+  final String sourceDir;
+  final String assetsDir;
+
   /// Copy with a different NSFW flag, preserving every install field.
   AniyomiRepoEntry withNsfw(bool value) => AniyomiRepoEntry(
     name: name,
@@ -155,6 +164,9 @@ class AniyomiRepoEntry {
     apkHash: apkHash,
     isNovel: isNovel,
     contentWarningUnspecified: contentWarningUnspecified,
+    description: description,
+    sourceDir: sourceDir,
+    assetsDir: assetsDir,
   );
 }
 

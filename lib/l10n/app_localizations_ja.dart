@@ -2820,8 +2820,15 @@ class AppLocalizationsJa extends AppLocalizations {
   String get addTsundokuRepo => 'Tsundoku リポジトリを追加';
 
   @override
+  String get addIReaderRepo => 'IReader リポジトリを追加';
+
+  @override
   String get noTsundokuReposAddedYetNTapAddTsundokuRepoToAddOne =>
       'Tsundoku リポジトリはまだありません。\\n「Tsundoku リポジトリを追加」をタップしてください。';
+
+  @override
+  String get noIReaderReposAddedYetNTapAddIReaderRepoToAddOne =>
+      'IReader リポジトリはまだありません。\\n「IReader リポジトリを追加」をタップしてください。';
 
   @override
   String get noMihonReposAddedYetNTapAddMihonRepoToAddOne =>
@@ -2842,6 +2849,9 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get noTsundokuSourcesInstalled => 'Tsundoku ソースはインストールされていません。';
+
+  @override
+  String get noIReaderSourcesInstalled => 'IReader ソースはインストールされていません。';
 
   @override
   String get noAniyomiReposAddedYetNTapAddAniyomiRepoToAddOne =>
@@ -4370,6 +4380,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get tsundoku => 'Tsundoku';
 
   @override
+  String get ireader => 'IReader';
+
+  @override
   String get lnreader => 'LNリーダー';
 
   @override
@@ -5094,6 +5107,10 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String get pasteRepoBaseUrlTsundoku =>
       'リポジトリのベース URL を貼り付けてください — アプリがインデックスファイルを見つけます。index.pb や index.json への直接リンクでも構いません。';
+
+  @override
+  String get pasteRepoBaseUrlIReader =>
+      'リポジトリのベース URL を貼り付けてください。アプリが index.min.json を自動で見つけます。index.min.json への直接リンクでも構いません。';
 
   @override
   String get pasteRepoBaseUrlAniyomi =>

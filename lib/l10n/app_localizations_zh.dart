@@ -2802,8 +2802,15 @@ class AppLocalizationsZh extends AppLocalizations {
   String get addTsundokuRepo => '添加 Tsundoku 仓库';
 
   @override
+  String get addIReaderRepo => '添加 IReader 仓库';
+
+  @override
   String get noTsundokuReposAddedYetNTapAddTsundokuRepoToAddOne =>
       '尚未添加 Tsundoku 仓库。\\n点按“添加 Tsundoku 仓库”来添加。';
+
+  @override
+  String get noIReaderReposAddedYetNTapAddIReaderRepoToAddOne =>
+      '尚未添加 IReader 仓库。\\n点按“添加 IReader 仓库”来添加。';
 
   @override
   String get noMihonReposAddedYetNTapAddMihonRepoToAddOne =>
@@ -2824,6 +2831,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get noTsundokuSourcesInstalled => '尚未安装 Tsundoku 来源。';
+
+  @override
+  String get noIReaderSourcesInstalled => '尚未安装 IReader 来源。';
 
   @override
   String get noAniyomiReposAddedYetNTapAddAniyomiRepoToAddOne =>
@@ -4336,6 +4346,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get tsundoku => 'Tsundoku';
 
   @override
+  String get ireader => 'IReader';
+
+  @override
   String get lnreader => 'LNReader';
 
   @override
@@ -5055,6 +5068,10 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String get pasteRepoBaseUrlTsundoku =>
       '粘贴仓库的基础 URL — 应用会自行找到索引文件。直接链接 index.pb 或 index.json 也可以。';
+
+  @override
+  String get pasteRepoBaseUrlIReader =>
+      '粘贴仓库的基础 URL——应用会自行找到其 index.min.json。直接链接到 index.min.json 也可以。';
 
   @override
   String get pasteRepoBaseUrlAniyomi =>
@@ -8907,8 +8924,15 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get addTsundokuRepo => '新增 Tsundoku 儲庫';
 
   @override
+  String get addIReaderRepo => '新增 IReader 儲庫';
+
+  @override
   String get noTsundokuReposAddedYetNTapAddTsundokuRepoToAddOne =>
       '尚未新增 Tsundoku 儲庫。\\n點按「新增 Tsundoku 儲庫」來新增。';
+
+  @override
+  String get noIReaderReposAddedYetNTapAddIReaderRepoToAddOne =>
+      '尚未新增 IReader 儲庫。\\n點按「新增 IReader 儲庫」來新增。';
 
   @override
   String get noMihonReposAddedYetNTapAddMihonRepoToAddOne =>
@@ -8929,6 +8953,9 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get noTsundokuSourcesInstalled => '尚未安裝 Tsundoku 來源。';
+
+  @override
+  String get noIReaderSourcesInstalled => '尚未安裝 IReader 來源。';
 
   @override
   String get noAniyomiReposAddedYetNTapAddAniyomiRepoToAddOne =>
@@ -10258,6 +10285,9 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get tsundoku => 'Tsundoku';
 
   @override
+  String get ireader => 'IReader';
+
+  @override
   String get lnreader => 'LNReader';
 
   @override
@@ -10967,6 +10997,10 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   @override
   String get pasteRepoBaseUrlTsundoku =>
       '貼上儲庫的基礎 URL — 應用程式會自行找到索引檔案。直接連結 index.pb 或 index.json 也可以。';
+
+  @override
+  String get pasteRepoBaseUrlIReader =>
+      '貼上儲庫的基礎 URL——應用程式會自行找到其 index.min.json。直接連結到 index.min.json 也可以。';
 
   @override
   String get pasteRepoBaseUrlAniyomi =>

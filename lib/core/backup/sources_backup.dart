@@ -15,6 +15,8 @@ import '../mihon/mihon_extension_service.dart';
 import '../mihon/mihon_repo.dart';
 import '../tsundoku/tsundoku_extension_service.dart';
 import '../tsundoku/tsundoku_repo.dart';
+import '../ireader/ireader_extension_service.dart';
+import '../ireader/ireader_repo.dart';
 import '../provider/cloudstream_provider.dart';
 import '../provider/provider_registry.dart';
 import '../provider/provider_repo_registry.dart';
@@ -52,6 +54,9 @@ class SourcesBackup {
     TsundokuExtensionService? tsundoku,
     Future<List<AniyomiRepoEntry>> Function(RepoUrl repoBaseUrl)?
     fetchTsundokuIndex,
+    IReaderExtensionService? ireader,
+    Future<List<AniyomiRepoEntry>> Function(RepoUrl repoBaseUrl)?
+    fetchIReaderIndex,
     LnReaderExtensionService? lnreader,
     MangayomiManager? mangayomi,
   }) : _ani = aniyomi,
@@ -60,6 +65,8 @@ class SourcesBackup {
        _fetchMihonIndex = fetchMihonIndex ?? MihonRepo.fetchIndex,
        _tsundoku = tsundoku,
        _fetchTsundokuIndex = fetchTsundokuIndex ?? TsundokuRepo.fetchIndex,
+       _ireader = ireader,
+       _fetchIReaderIndex = fetchIReaderIndex ?? IReaderRepo.fetchIndex,
        _lnr = lnreader,
        _mangayomi = mangayomi;
 
@@ -86,6 +93,11 @@ class SourcesBackup {
   final Future<List<AniyomiRepoEntry>> Function(RepoUrl repoBaseUrl)
   _fetchTsundokuIndex;
 
+  final IReaderExtensionService? _ireader;
+
+  final Future<List<AniyomiRepoEntry>> Function(RepoUrl repoBaseUrl)
+  _fetchIReaderIndex;
+
   /// Null in tests that don't need LNReader restore.
   final LnReaderExtensionService? _lnr;
 
@@ -107,6 +119,7 @@ class SourcesBackup {
   // above (avoids a core → features import).
   static const String _mihonReposBoxName = 'mihon_repos';
   static const String _tsundokuReposBoxName = 'tsundoku_repos';
+  static const String _ireaderReposBoxName = 'ireader_repos';
 
   // The Hive box of tracked LNReader (novel) repo index URLs (Box<String>,
   // list-style). Matches `kLnReaderReposBoxName` in
@@ -154,6 +167,9 @@ class SourcesBackup {
     // device-local and never enter a backup (ronde 52/53).
     'tsundokuRepoUrls': _readTsundokuRepoUrls(all: true),
     'tsundokuPkgs': _readTsundokuPkgs(all: true),
+    // IReader: repo URLs + package names only, never pins (ronde 54).
+    'ireaderRepoUrls': _readIReaderRepoUrls(all: true),
+    'ireaderPkgs': _readIReaderPkgs(all: true),
     'lnreaderRepoUrls': _readLnReaderRepoUrls(all: true),
     'lnreaderPkgs': _readLnReaderPkgs(all: true),
     'mangayomiRepoUrls':
@@ -461,6 +477,72 @@ class SourcesBackup {
       }
     }
 
+    // IReader repos + extensions (ronde 54). Restore installs with
+    // NO confirm callback: indexVerified entries pass silently, TOFU
+    // entries are refused by the gate and recorded as failures for
+    // manual verification — trust is never imported from a backup.
+    final ireaderRepoUrls =
+        (data['ireaderRepoUrls'] as List?)?.cast<String>() ??
+        const <String>[];
+    if (ireaderRepoUrls.isNotEmpty) {
+      try {
+        final box = Hive.isBoxOpen(_ireaderReposBoxName)
+            ? Hive.box<String>(_ireaderReposBoxName)
+            : await openBoxSafely<String>(_ireaderReposBoxName);
+        for (final url in ireaderRepoUrls) {
+          if (box.values.contains(url)) continue;
+          await box.add(url);
+        }
+      } catch (_) {
+        failures.add('IReader repos');
+      }
+    }
+    final ireaderPkgs =
+        (data['ireaderPkgs'] as List?)?.cast<String>() ?? const <String>[];
+    if (ireaderPkgs.isNotEmpty && _ireader != null) {
+      if (!Hive.isBoxOpen(IReaderExtensionService.installedBoxName)) {
+        try {
+          await openBoxSafely<dynamic>(
+            IReaderExtensionService.installedBoxName,
+          );
+        } catch (_) {}
+      }
+      final installedPkgs = _readIReaderPkgs().toSet();
+      final missing = ireaderPkgs
+          .where((p) => !installedPkgs.contains(p))
+          .toList();
+      if (missing.isNotEmpty) {
+        final repoUrls = <String>{
+          ...ireaderRepoUrls,
+          if (Hive.isBoxOpen(_ireaderReposBoxName))
+            ...Hive.box<String>(_ireaderReposBoxName).values,
+        };
+        final entriesByPkg = <String, AniyomiRepoEntry>{};
+        for (final url in repoUrls) {
+          try {
+            for (final e in await _fetchIReaderIndex(RepoUrl(url))) {
+              entriesByPkg.putIfAbsent(e.pkg, () => e);
+            }
+          } catch (_) {}
+        }
+        for (final pkg in missing) {
+          final entry = entriesByPkg[pkg];
+          if (entry == null) {
+            failures.add('IReader extension: $pkg');
+            continue;
+          }
+          try {
+            final providers = await _ireader.installFromRepo(entry);
+            if (providers.isEmpty) {
+              failures.add('IReader extension: ${entry.name}');
+            }
+          } catch (_) {
+            failures.add('IReader extension: ${entry.name}');
+          }
+        }
+      }
+    }
+
     // LNReader repos (union into the Box<String> list) ------------------------
     final lnrRepoUrls =
         (data['lnreaderRepoUrls'] as List?)?.cast<String>() ?? const <String>[];
@@ -753,6 +835,27 @@ class SourcesBackup {
           ProfileSources.nsTsundoku,
           Hive.box<dynamic>(
             TsundokuExtensionService.installedBoxName,
+          ).keys.map((k) => k.toString()).toList(),
+        )
+      : const [];
+
+  /// Tracked LNReader repo index URLs (empty when the box isn't open).
+  List<RepoUrl> _readIReaderRepoUrls({bool all = false}) =>
+      Hive.isBoxOpen(_ireaderReposBoxName)
+      ? _mine(
+          all,
+          ProfileSources.nsIReaderRepo,
+          Hive.box<String>(_ireaderReposBoxName).values.toList(),
+        ).map(RepoUrl.new).toList()
+      : const [];
+
+  List<String> _readIReaderPkgs({bool all = false}) =>
+      Hive.isBoxOpen(IReaderExtensionService.installedBoxName)
+      ? _mine(
+          all,
+          ProfileSources.nsIReader,
+          Hive.box<dynamic>(
+            IReaderExtensionService.installedBoxName,
           ).keys.map((k) => k.toString()).toList(),
         )
       : const [];

@@ -313,7 +313,7 @@ void main() {
       }
     });
 
-    test('lexical platform-static count in lib is locked at 108', () {
+    test('lexical platform-static count in lib is locked at 113', () {
       // 173 before ronde 40, minus 74 migrated code sites, plus the 5
       // reads inside platform_info.dart itself, minus 1 doc comment in
       // cloudstream_provider.dart that now names the seam instead.
@@ -325,7 +325,8 @@ void main() {
         }
       }
       // Ronde 53: +5 platform statics in tsundoku Android-only paths.
-      expect(total, 108);
+      // Ronde 54: +5 platform statics in ireader Android-only paths.
+      expect(total, 113);
 
       final seam =
           File('lib/core/platform/platform_info.dart').readAsStringSync();

@@ -271,7 +271,8 @@ void main() {
       // Ronde 52 added the DEX trust gate verdict line (ecosystem+reason
       // only) and acceptQuarantined failure lines, net +2, so 352.
       // Ronde 53: tsundoku twin files add 17 migrated sites, so 369.
-      expect(debug, 369, reason: 'debugPrint sites migrated');
+      // Ronde 54: ireader twin files add 17 migrated sites, so 386.
+      expect(debug, 386, reason: 'debugPrint sites migrated');
       expect(info, 47, reason: 'info sites');
       expect(warning, 6, reason: 'warning sites');
       expect(error, 14, reason: 'error sites');
@@ -298,6 +299,10 @@ void main() {
         'lib/core/tsundoku/tsundoku_manager.dart',
         'lib/core/tsundoku/tsundoku_extension_service.dart',
         'lib/features/sources/tsundoku_sources_screen.dart',
+        // Ronde 54 ireader twins of the tsundoku files above.
+        'lib/core/ireader/ireader_manager.dart',
+        'lib/core/ireader/ireader_extension_service.dart',
+        'lib/features/sources/ireader_sources_screen.dart',
       };
       final found = <String>{};
       var sites = 0;
@@ -313,7 +318,8 @@ void main() {
       }
       expect(found, expected);
       // Ronde 53 tsundoku twins: +5 toast sites, so 19.
-      expect(sites, 19, reason: 'success/info toast sites');
+      // Ronde 54 ireader twins: +5 toast sites, so 24.
+      expect(sites, 24, reason: 'success/info toast sites');
     });
 
     test('showError is used by exactly the error-toast files', () {

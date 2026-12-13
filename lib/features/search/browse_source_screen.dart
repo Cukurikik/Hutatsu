@@ -151,6 +151,8 @@ class _BrowseSourceViewState extends State<_BrowseSourceView> {
   bool get _canFilter =>
       _eco == SearchEcosystem.aniyomi ||
       _eco == SearchEcosystem.mihon ||
+      _eco == SearchEcosystem.tsundoku ||
+      _eco == SearchEcosystem.ireader ||
       _eco == SearchEcosystem.mangayomi;
   late final String _kind = sourceTypeOf(EntityId(widget.sourceId)).name;
   late final String? _language = sl<SourceRepository>().languageFor(
@@ -404,7 +406,10 @@ class _BrowseSourceViewState extends State<_BrowseSourceView> {
   /// Split per ecosystem rather than unified behind a common type: the two
   /// filter models are separate by design, and the same split is what the
   /// search screen does.
-  Future<void> _openFilters(String stored) => _eco == SearchEcosystem.mihon
+  Future<void> _openFilters(String stored) =>
+      (_eco == SearchEcosystem.mihon ||
+          _eco == SearchEcosystem.tsundoku ||
+          _eco == SearchEcosystem.ireader)
       ? _openMihonFilters(stored)
       : _eco == SearchEcosystem.mangayomi
       ? _openMangayomiFilters(stored)
