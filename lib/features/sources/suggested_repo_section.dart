@@ -19,7 +19,9 @@ import 'suggested_repos.dart';
 /// index/manifest-only check for the shown entries and badges each
 /// tile healthy / unavailable / unknown as results land. A broken or
 /// unknown entry stays listed and tappable — the badge warns, it
-/// never removes or blocks the manual-equivalent add path.
+/// never removes or blocks the manual-equivalent add path. Closing
+/// the surface cancels its check run: no new fetch starts after
+/// dispose, though a result already proven may stay cached.
 class SuggestedRepoSection extends StatefulWidget {
   const SuggestedRepoSection({
     super.key,
@@ -70,6 +72,11 @@ class _SuggestedRepoSectionState extends State<SuggestedRepoSection> {
   final Map<String, SuggestedRepoHealth> _health = {};
   bool _checking = false;
 
+  /// Cancellation handle of the running check, cancelled on
+  /// dispose so closing the dialog/panel stops the run instead of
+  /// letting a long serial queue fetch for nobody.
+  SuggestedRepoHealthCheckToken? _checkToken;
+
   SuggestedRepoHealthChecker get _checker =>
       widget.healthChecker ?? SuggestedRepoHealthChecker.shared;
 
@@ -80,6 +87,12 @@ class _SuggestedRepoSectionState extends State<SuggestedRepoSection> {
   void initState() {
     super.initState();
     _loadCached();
+  }
+
+  @override
+  void dispose() {
+    _checkToken?.cancel();
+    super.dispose();
   }
 
   @override
@@ -98,16 +111,20 @@ class _SuggestedRepoSectionState extends State<SuggestedRepoSection> {
 
   Future<void> _checkAvailability() async {
     if (_checking) return;
+    final token = SuggestedRepoHealthCheckToken();
+    _checkToken = token;
     setState(() => _checking = true);
     try {
       await _checker.checkAll(
         widget.repos,
+        token: token,
         onResult: (repo, health) {
           if (!mounted) return;
           setState(() => _health[_key(repo)] = health);
         },
       );
     } finally {
+      if (identical(_checkToken, token)) _checkToken = null;
       if (mounted) setState(() => _checking = false);
     }
   }

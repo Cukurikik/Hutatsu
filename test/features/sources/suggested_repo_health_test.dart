@@ -74,9 +74,10 @@ SuggestedRepo _repo(
 );
 
 SuggestedRepoHealthChecker _checker(
-  _FakeIndexAdapter adapter, {
+  HttpClientAdapter adapter, {
   FakeClock? clock,
   Duration requestTimeout = const Duration(seconds: 10),
+  int maxBodyBytes = SuggestedRepoHealthChecker.defaultMaxBodyBytes,
 }) {
   final dio = Dio(BaseOptions(responseType: ResponseType.bytes))
     ..httpClientAdapter = adapter;
@@ -84,7 +85,51 @@ SuggestedRepoHealthChecker _checker(
     dio: dio,
     clock: clock ?? FakeClock(DateTime.utc(2026, 12, 13)),
     requestTimeout: requestTimeout,
+    maxBodyBytes: maxBodyBytes,
   );
+}
+
+/// Scripted transport for the ronde-48 fix tests: async handler
+/// (gates via [Completer]) plus response headers (redirects).
+class _ScriptedAdapter implements HttpClientAdapter {
+  _ScriptedAdapter(this.handler);
+
+  final Future<({int status, String body, Map<String, String> headers})>
+  Function(Uri url)
+  handler;
+  final List<Uri> requests = [];
+
+  @override
+  Future<ResponseBody> fetch(
+    RequestOptions options,
+    Stream<Uint8List>? requestStream,
+    Future<void>? cancelFuture,
+  ) async {
+    requests.add(options.uri);
+    final result = await handler(options.uri);
+    return ResponseBody.fromString(
+      result.body,
+      result.status,
+      headers: {
+        for (final e in result.headers.entries) e.key: [e.value],
+      },
+    );
+  }
+
+  @override
+  void close({bool force = false}) {}
+}
+
+({int status, String body, Map<String, String> headers}) _ok(String body) =>
+    (status: 200, body: body, headers: const {});
+
+/// Bounded wait until the scripted transport has seen [count]
+/// requests: Dio's pipeline takes several turns to reach the
+/// adapter, so one zero-delay flush is not enough.
+Future<void> _untilRequests(_ScriptedAdapter adapter, int count) async {
+  for (var i = 0; i < 200 && adapter.requests.length < count; i++) {
+    await Future<void>.delayed(const Duration(milliseconds: 1));
+  }
 }
 
 String _json(Object? value) => jsonEncode(value);
@@ -680,6 +725,605 @@ void main() {
         );
       },
     );
+  });
+
+
+  // Ronde-48 review fixes: the four MEDIUM findings. Each test
+  // here locks behaviour a reviewer probe proved was unguarded or
+  // missing.
+  group('url equivalence cache key', () {
+    test('mihon base, index spelling, and mirror share one status',
+        () async {
+      final adapter = _FakeIndexAdapter(
+        (url) => url.path.endsWith('index.min.json')
+            ? (
+                status: 200,
+                body: _json([
+                  {'name': 'Ext', 'nsfw': 0},
+                ]),
+              )
+            : (status: 404, body: 'nope'),
+      );
+      final checker = _checker(adapter);
+      final base = _repo(
+        SuggestedRepoFormat.mihon,
+        'https://raw.githubusercontent.com/o/r/main/repo',
+      );
+      expect(await checker.check(base), SuggestedRepoHealth.healthy);
+      expect(adapter.requests, hasLength(1));
+      // Same repository, other spellings: cached status, no fetch.
+      for (final spelling in [
+        'https://raw.githubusercontent.com/o/r/main/repo/',
+        'https://raw.githubusercontent.com/o/r/main/repo/index.min.json',
+        'https://raw.githubusercontent.com/o/r/main/repo/index.pb',
+        'https://cdn.jsdelivr.net/gh/o/r@main/repo',
+        'https://github.com/o/r/raw/main/repo',
+      ]) {
+        final equivalent = _repo(SuggestedRepoFormat.mihon, spelling);
+        expect(checker.peek(equivalent), SuggestedRepoHealth.healthy,
+            reason: spelling);
+        expect(await checker.check(equivalent),
+            SuggestedRepoHealth.healthy,
+            reason: spelling);
+      }
+      expect(adapter.requests, hasLength(1),
+          reason: 'equivalent spellings never refetch');
+    });
+
+    test('cloudstream refs/heads and http spellings share one status',
+        () async {
+      final adapter = _FakeIndexAdapter(
+        (url) => url.path.endsWith('plugins.json')
+            ? (
+                status: 200,
+                body: _json([
+                  {'name': 'P', 'tvTypes': ['Movie']},
+                ]),
+              )
+            : (
+                status: 200,
+                body: _json({
+                  'pluginLists': ['https://cs.example/plugins.json'],
+                }),
+              ),
+      );
+      final checker = _checker(adapter);
+      final repo = _repo(
+        SuggestedRepoFormat.cloudstream,
+        'https://raw.githubusercontent.com/o/r/refs/heads/builds/repo.json',
+      );
+      expect(await checker.check(repo), SuggestedRepoHealth.healthy);
+      expect(adapter.requests, hasLength(2));
+      for (final spelling in [
+        'https://raw.githubusercontent.com/o/r/builds/repo.json',
+        'http://raw.githubusercontent.com/o/r/builds/repo.json',
+        'https://raw.githubusercontent.com/O/R/builds/repo.json',
+      ]) {
+        final equivalent =
+            _repo(SuggestedRepoFormat.cloudstream, spelling);
+        expect(checker.peek(equivalent), SuggestedRepoHealth.healthy,
+            reason: spelling);
+        expect(await checker.check(equivalent),
+            SuggestedRepoHealth.healthy,
+            reason: spelling);
+      }
+      expect(adapter.requests, hasLength(2),
+          reason: 'equivalent spellings never refetch');
+    });
+
+    test('stremio manifest and bare spellings share one status', () async {
+      final adapter = _FakeIndexAdapter(
+        (_) => (
+          status: 200,
+          body: _json({
+            'id': 'org.example.addon',
+            'resources': ['stream'],
+          }),
+        ),
+      );
+      final checker = _checker(adapter);
+      final repo = _repo(
+        SuggestedRepoFormat.stremio,
+        'https://addon.example/manifest.json',
+      );
+      expect(await checker.check(repo), SuggestedRepoHealth.healthy);
+      expect(adapter.requests, hasLength(1));
+      for (final spelling in [
+        'https://addon.example',
+        'https://addon.example/',
+        'http://addon.example/manifest.json',
+      ]) {
+        final equivalent = _repo(SuggestedRepoFormat.stremio, spelling);
+        expect(checker.peek(equivalent), SuggestedRepoHealth.healthy,
+            reason: spelling);
+        expect(await checker.check(equivalent),
+            SuggestedRepoHealth.healthy,
+            reason: spelling);
+      }
+      expect(adapter.requests, hasLength(1),
+          reason: 'equivalent spellings never refetch');
+    });
+  });
+
+  group('index.pb path', () {
+    SuggestedRepo base() => _repo(
+      SuggestedRepoFormat.aniyomi,
+      'https://base.example/repo',
+    );
+
+    test('healthy pb proves health when both JSON forms 404', () async {
+      final adapter = _FakeIndexAdapter(
+        (url) => url.path.endsWith('index.pb')
+            ? (status: 200, body: 'protobuf-bytes')
+            : (status: 404, body: 'nope'),
+      );
+      expect(await _checker(adapter).check(base()),
+          SuggestedRepoHealth.healthy);
+      expect(adapter.requests.map((u) => u.path), [
+        '/repo/index.min.json',
+        '/repo/index.json',
+        '/repo/index.pb',
+      ]);
+    });
+
+    test('HTML or empty pb is broken, 502 pb is unknown', () async {
+      for (final (body, status, expected) in [
+        ('<html>not found</html>', 200, SuggestedRepoHealth.broken),
+        ('', 200, SuggestedRepoHealth.broken),
+        ('down', 502, SuggestedRepoHealth.unknown),
+      ]) {
+        final adapter = _FakeIndexAdapter(
+          (url) => url.path.endsWith('index.pb')
+              ? (status: status, body: body)
+              : (status: 404, body: 'nope'),
+        );
+        expect(await _checker(adapter).check(base()), expected,
+            reason: 'pb $status "$body"');
+        expect(adapter.requests, hasLength(3), reason: 'pb $status');
+      }
+    });
+  });
+
+  group('TTL exact boundary', () {
+    test('fresh one second before the TTL, expired exactly at it',
+        () async {
+      final clock = FakeClock(DateTime.utc(2026, 12, 13));
+      final adapter = _FakeIndexAdapter(
+        (_) => (
+          status: 200,
+          body: _json([
+            {'name': 'Ext'},
+          ]),
+        ),
+      );
+      final checker = _checker(adapter, clock: clock);
+      final repo = _repo(
+        SuggestedRepoFormat.mangayomi,
+        'https://ttl.example/index.json',
+      );
+      expect(await checker.check(repo), SuggestedRepoHealth.healthy);
+      clock.advance(const Duration(hours: 24) - const Duration(seconds: 1));
+      expect(checker.peek(repo), SuggestedRepoHealth.healthy,
+          reason: 'one second before 24h is still fresh');
+      expect(await checker.check(repo), SuggestedRepoHealth.healthy);
+      expect(adapter.requests, hasLength(1));
+      clock.advance(const Duration(seconds: 1));
+      expect(checker.peek(repo), isNull,
+          reason: 'exactly at the 24h TTL the result is expired');
+      expect(await checker.check(repo), SuggestedRepoHealth.healthy);
+      expect(adapter.requests, hasLength(2), reason: 'rechecked at TTL');
+    });
+
+    test('unknown TTL also expires exactly at one hour', () async {
+      final clock = FakeClock(DateTime.utc(2026, 12, 13));
+      final adapter = _FakeIndexAdapter((_) => (status: 502, body: 'down'));
+      final checker = _checker(adapter, clock: clock);
+      final repo = _repo(
+        SuggestedRepoFormat.stremio,
+        'https://flaky.example/manifest.json',
+      );
+      expect(await checker.check(repo), SuggestedRepoHealth.unknown);
+      clock.advance(const Duration(hours: 1) - const Duration(seconds: 1));
+      expect(checker.peek(repo), SuggestedRepoHealth.unknown,
+          reason: 'one second before 1h is still fresh');
+      expect(await checker.check(repo), SuggestedRepoHealth.unknown);
+      expect(adapter.requests, hasLength(1));
+      clock.advance(const Duration(seconds: 1));
+      expect(checker.peek(repo), isNull,
+          reason: 'exactly at the 1h TTL the unknown is expired');
+      expect(await checker.check(repo), SuggestedRepoHealth.unknown);
+      expect(adapter.requests, hasLength(2), reason: 'retried at TTL');
+    });
+  });
+
+  group('aniyomi/mihon NSFW proportion', () {
+    SuggestedRepo base() => _repo(
+      SuggestedRepoFormat.mihon,
+      'https://base.example/repo',
+    );
+
+    test('all-NSFW index is broken in both flag spellings', () async {
+      for (final entries in [
+        [
+          {'name': 'A', 'nsfw': 1},
+          {'name': 'B', 'nsfw': 1},
+        ],
+        [
+          {'name': 'A', 'contentWarning': 'CONTENT_WARNING_NSFW'},
+          {'name': 'B', 'contentWarning': 'CONTENT_WARNING_MIXED'},
+        ],
+      ]) {
+        final adapter = _FakeIndexAdapter(
+          (url) => url.path.endsWith('index.min.json')
+              ? (status: 200, body: _json(entries))
+              : (status: 404, body: 'nope'),
+        );
+        expect(await _checker(adapter).check(base()),
+            SuggestedRepoHealth.broken,
+            reason: '$entries');
+        // index.pb is not fetched: it carries the same entries and
+        // cannot prove a mixed index over the proven all-NSFW one.
+        expect(adapter.requests.map((u) => u.path),
+            ['/repo/index.min.json', '/repo/index.json'],
+            reason: '$entries');
+      }
+    });
+
+    test('mixed index stays healthy', () async {
+      final adapter = _FakeIndexAdapter(
+        (_) => (
+          status: 200,
+          body: _json([
+            {'name': 'A', 'nsfw': 1},
+            {'name': 'B', 'nsfw': 0},
+          ]),
+        ),
+      );
+      expect(await _checker(adapter).check(base()),
+          SuggestedRepoHealth.healthy);
+      expect(adapter.requests, hasLength(1));
+    });
+
+    test('all-NSFW stub does not override a healthy index.json', () async {
+      final adapter = _FakeIndexAdapter(
+        (url) => url.path.endsWith('index.min.json')
+            ? (
+                status: 200,
+                body: _json([
+                  {'name': 'Stub', 'nsfw': 1},
+                ]),
+              )
+            : (
+                status: 200,
+                body: _json([
+                  {'name': 'A', 'nsfw': 0},
+                ]),
+              ),
+      );
+      expect(await _checker(adapter).check(base()),
+          SuggestedRepoHealth.healthy);
+      expect(adapter.requests, hasLength(2));
+    });
+  });
+
+  group('plugin list fetch boundary', () {
+    SuggestedRepo cs() => _repo(
+      SuggestedRepoFormat.cloudstream,
+      'https://cs.example/repo.json',
+    );
+
+    _FakeIndexAdapter pointingAt(String pluginUrl) => _FakeIndexAdapter(
+      (url) => url.path.endsWith('repo.json')
+          ? (
+              status: 200,
+              body: _json({
+                'pluginLists': [pluginUrl],
+              }),
+            )
+          : (
+              status: 200,
+              body: _json([
+                {'name': 'P', 'tvTypes': ['Movie']},
+              ]),
+            ),
+    );
+
+    test('off-boundary plugin URLs are never fetched, verdict unknown',
+        () async {
+      // A repo pointing at http/LAN/loopback is not proven dead —
+      // but the checker must not GET it either. Unknown, and the
+      // only request is the curated repo.json itself.
+      for (final pluginUrl in [
+        'http://cs.example/plugins.json',
+        'https://127.0.0.1/plugins.json',
+        'https://10.0.0.5/plugins.json',
+        'https://192.168.1.1/plugins.json',
+        'https://172.16.0.1/plugins.json',
+        'https://169.254.1.1/plugins.json',
+        'https://100.64.0.1/plugins.json',
+        'https://[::1]/plugins.json',
+        'https://[fd00::1]/plugins.json',
+        'https://[fe80::1]/plugins.json',
+        'https://[::ffff:127.0.0.1]/plugins.json',
+        'https://localhost/plugins.json',
+        'https://printer.local/plugins.json',
+        'https://user:pass@cs.example/plugins.json',
+        'https://cs.example:8443/plugins.json',
+        'plugins.json',
+        'ftp://cs.example/plugins.json',
+      ]) {
+        final adapter = pointingAt(pluginUrl);
+        expect(await _checker(adapter).check(cs()),
+            SuggestedRepoHealth.unknown,
+            reason: pluginUrl);
+        expect(adapter.requests.map((u) => u.path), ['/repo.json'],
+            reason: '$pluginUrl must never be fetched');
+      }
+    });
+
+    test('public https plugin list at the range edge still fetches',
+        () async {
+      // 172.32.0.1 is just outside the private 172.16.0.0/12.
+      final adapter = pointingAt('https://172.32.0.1/plugins.json');
+      expect(await _checker(adapter).check(cs()),
+          SuggestedRepoHealth.healthy);
+      expect(adapter.requests, hasLength(2));
+    });
+
+    test('oversize body is abandoned as unknown, cap is 16 MiB', () async {
+      expect(SuggestedRepoHealthChecker.defaultMaxBodyBytes,
+          16 * 1024 * 1024);
+      final big = _json([
+        {'name': 'P' * 200, 'tvTypes': ['Movie']},
+      ]);
+      final adapter = _FakeIndexAdapter(
+        (url) => url.path.endsWith('plugins.json')
+            ? (status: 200, body: big)
+            : (
+                status: 200,
+                body: _json({
+                  'pluginLists': ['https://cs.example/plugins.json'],
+                }),
+              ),
+      );
+      expect(
+        await _checker(adapter, maxBodyBytes: 64).check(cs()),
+        SuggestedRepoHealth.unknown,
+        reason: 'oversize plugin list proves nothing either way',
+      );
+      expect(adapter.requests, hasLength(2));
+    });
+
+    test('redirect off the boundary is refused, on it is followed',
+        () async {
+      for (final (location, expected, requests) in [
+        ('http://127.0.0.1/plugins.json', SuggestedRepoHealth.unknown, 2),
+        ('https://192.168.1.1/plugins.json',
+            SuggestedRepoHealth.unknown, 2),
+        ('https://cdn.example/plugins.json',
+            SuggestedRepoHealth.healthy, 3),
+      ]) {
+        final adapter = _ScriptedAdapter((url) async {
+          if (url.path.endsWith('repo.json')) {
+            return _ok(_json({
+              'pluginLists': ['https://cs.example/plugins.json'],
+            }));
+          }
+          if (url.host == 'cs.example') {
+            return (
+              status: 302,
+              body: '',
+              headers: {'location': location},
+            );
+          }
+          return _ok(_json([
+            {'name': 'P', 'tvTypes': ['Movie']},
+          ]));
+        });
+        expect(await _checker(adapter).check(cs()), expected,
+            reason: location);
+        expect(adapter.requests, hasLength(requests), reason: location);
+        expect(
+          adapter.requests.any((u) => u.host == '127.0.0.1' ||
+              u.host == '192.168.1.1'),
+          isFalse,
+          reason: '$location must never be fetched',
+        );
+      }
+    });
+
+    test('redirect loop stops at the hop cap as unknown', () async {
+      final adapter = _ScriptedAdapter((url) async {
+        if (url.path.endsWith('repo.json')) {
+          return _ok(_json({
+            'pluginLists': ['https://cs.example/plugins.json'],
+          }));
+        }
+        return (
+          status: 302,
+          body: '',
+          headers: {'location': 'https://cs.example/plugins.json'},
+        );
+      });
+      expect(await _checker(adapter).check(cs()),
+          SuggestedRepoHealth.unknown);
+      // repo.json + first plugin fetch + 3 redirect hops.
+      expect(adapter.requests, hasLength(5));
+    });
+  });
+
+  group('cancellation on surface close', () {
+    test('cancel between entries starts no new fetch; proven result '
+        'stays cached', () async {
+      final gate = Completer<void>();
+      final adapter = _ScriptedAdapter((url) async {
+        if (url.path.endsWith('a.json')) await gate.future;
+        return _ok(_json([
+          {'name': 'Ext'},
+        ]));
+      });
+      final checker = _checker(adapter);
+      final repos = [
+        _repo(SuggestedRepoFormat.mangayomi,
+            'https://one.example/a.json', name: 'A'),
+        _repo(SuggestedRepoFormat.mangayomi,
+            'https://one.example/b.json', name: 'B'),
+        _repo(SuggestedRepoFormat.mangayomi,
+            'https://one.example/c.json', name: 'C'),
+      ];
+      final token = SuggestedRepoHealthCheckToken();
+      final results = <String>[];
+      final run = checker.checkAll(
+        repos,
+        token: token,
+        onResult: (repo, health) => results.add(repo.name),
+      );
+      // Let the first (serial, same-host) fetch get in flight.
+      await _untilRequests(adapter, 1);
+      expect(adapter.requests, hasLength(1));
+      token.cancel();
+      gate.complete();
+      await run;
+      expect(adapter.requests, hasLength(1),
+          reason: 'no fetch starts after cancellation');
+      expect(results, isEmpty,
+          reason: 'a closed surface receives no results');
+      expect(checker.peek(repos[0]), SuggestedRepoHealth.healthy,
+          reason: 'the in-flight fetch proved its result into cache');
+      expect(checker.peek(repos[1]), isNull);
+      expect(checker.peek(repos[2]), isNull);
+    });
+
+    test('cancel mid-entry stops the next hop and caches nothing',
+        () async {
+      final gate = Completer<void>();
+      var gated = true;
+      final adapter = _ScriptedAdapter((url) async {
+        if (url.path.endsWith('repo.json')) {
+          if (gated) await gate.future;
+          return _ok(_json({
+            'pluginLists': ['https://cs.example/plugins.json'],
+          }));
+        }
+        return _ok(_json([
+          {'name': 'P', 'tvTypes': ['Movie']},
+        ]));
+      });
+      final checker = _checker(adapter);
+      final repo = _repo(
+        SuggestedRepoFormat.cloudstream,
+        'https://cs.example/repo.json',
+      );
+      final token = SuggestedRepoHealthCheckToken();
+      final run = checker.checkAll([repo], token: token);
+      await _untilRequests(adapter, 1);
+      expect(adapter.requests, hasLength(1));
+      token.cancel();
+      gate.complete();
+      await run;
+      expect(adapter.requests.map((u) => u.path), ['/repo.json'],
+          reason: 'plugin list hop never starts after cancellation');
+      expect(checker.peek(repo), isNull,
+          reason: 'a cancelled entry caches no unknown');
+      // And a later check is free to prove it properly.
+      gated = false;
+      expect(await checker.check(repo), SuggestedRepoHealth.healthy);
+      expect(adapter.requests, hasLength(3));
+    });
+
+    test('a live surface joining a cancelled check retries its own',
+        () async {
+      final gate = Completer<void>();
+      var gated = true;
+      final adapter = _ScriptedAdapter((url) async {
+        if (url.path.endsWith('repo.json')) {
+          if (gated) await gate.future;
+          return _ok(_json({
+            'pluginLists': ['https://cs.example/plugins.json'],
+          }));
+        }
+        return _ok(_json([
+          {'name': 'P', 'tvTypes': ['Movie']},
+        ]));
+      });
+      final checker = _checker(adapter);
+      final repo = _repo(
+        SuggestedRepoFormat.cloudstream,
+        'https://cs.example/repo.json',
+      );
+      final closingToken = SuggestedRepoHealthCheckToken();
+      final closingResults = <SuggestedRepoHealth>[];
+      final closing = checker.checkAll(
+        [repo],
+        token: closingToken,
+        onResult: (_, health) => closingResults.add(health),
+      );
+      await Future<void>.delayed(Duration.zero);
+      final liveResults = <SuggestedRepoHealth>[];
+      final live = checker.checkAll(
+        [repo],
+        token: SuggestedRepoHealthCheckToken(),
+        onResult: (_, health) => liveResults.add(health),
+      );
+      await Future<void>.delayed(Duration.zero);
+      // The first surface closes mid-entry; the second must not
+      // inherit its cancellation.
+      closingToken.cancel();
+      gated = false;
+      gate.complete();
+      await Future.wait([closing, live]);
+      expect(closingResults, isEmpty);
+      expect(liveResults, [SuggestedRepoHealth.healthy]);
+      expect(adapter.requests.map((u) => u.path),
+          ['/repo.json', '/repo.json', '/plugins.json'],
+          reason: 'live surface re-ran the entry under its own token');
+    });
+
+    testWidgets('disposing the section stops its check run',
+        (tester) async {
+      final gate = Completer<void>();
+      final adapter = _ScriptedAdapter((url) async {
+        if (url.path.endsWith('a.json')) await gate.future;
+        return _ok(_json([
+          {'name': 'Ext'},
+        ]));
+      });
+      final checker = _checker(adapter);
+      final repos = [
+        _repo(SuggestedRepoFormat.mangayomi,
+            'https://one.example/a.json', name: 'A'),
+        _repo(SuggestedRepoFormat.mangayomi,
+            'https://one.example/b.json', name: 'B'),
+      ];
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SuggestedRepoSection(
+              repos: repos,
+              onAdd: (_) {},
+              healthChecker: checker,
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Check availability'));
+      for (var i = 0; i < 50 && adapter.requests.isEmpty; i++) {
+        await tester.pump(const Duration(milliseconds: 10));
+      }
+      expect(adapter.requests, hasLength(1),
+          reason: 'same-host entries are serial; B not started');
+      // Close the surface mid-check, then let A answer.
+      await tester.pumpWidget(const SizedBox.shrink());
+      gate.complete();
+      for (var i = 0; i < 20; i++) {
+        await tester.pump(const Duration(milliseconds: 10));
+      }
+      expect(adapter.requests, hasLength(1),
+          reason: 'no fetch starts after the section is disposed');
+      expect(checker.peek(repos[0]), SuggestedRepoHealth.healthy,
+          reason: 'proven in-flight result may stay cached');
+      expect(checker.peek(repos[1]), isNull);
+    });
   });
 
   group('sweep', () {
