@@ -284,11 +284,15 @@ class ProfileSources {
     return owners(ns, key).any((p) => !off.contains(p));
   }
 
-  /// Namespaces carried in a backup. Stremio addons are not: they restore
-  /// through their own encrypted backup, and their ids don't exist elsewhere.
-  static const List<String> _backedUp = [
+  /// Every ownership namespace, exactly once. This is the single
+  /// list backup, restore and [forgetProfile] all derive from: a new
+  /// ecosystem adds its namespace here and nowhere else, so a deleted
+  /// profile can never keep owning (or a backup silently drop) an
+  /// ecosystem whose namespace was only added to one of the copies.
+  static const List<String> allNamespaces = [
     nsJs,
     nsRepo,
+    nsStremio,
     nsCs,
     nsCsRepo,
     nsAni,
@@ -299,14 +303,19 @@ class ProfileSources {
     nsTsundokuRepo,
     nsIReader,
     nsIReaderRepo,
-    nsIReader,
-    nsIReaderRepo,
     nsMg,
     nsMgRepo,
     nsLnr,
     nsLnrRepo,
     nsNuvioRepo,
     nsSeanimeRepo,
+  ];
+
+  /// Namespaces carried in a backup. Stremio addons are not: they restore
+  /// through their own encrypted backup, and their ids don't exist elsewhere.
+  static List<String> get _backedUp => [
+    for (final ns in allNamespaces)
+      if (ns != nsStremio) ns,
   ];
 
   /// Every profile's list, for a backup: which profiles keep their own list, and
@@ -372,25 +381,7 @@ class ProfileSources {
   /// A deleted profile must stop counting as an owner, or its sources would
   /// never be removed from the device.
   Future<void> forgetProfile(ProfileId profileId) => _serial(() async {
-    for (final ns in [
-      nsJs,
-      nsRepo,
-      nsStremio,
-      nsCs,
-      nsCsRepo,
-      nsAni,
-      nsAniRepo,
-      nsMihon,
-      nsMihonRepo,
-      nsTsundoku,
-      nsTsundokuRepo,
-      nsMg,
-      nsMgRepo,
-      nsLnr,
-      nsLnrRepo,
-      nsNuvioRepo,
-      nsSeanimeRepo,
-    ]) {
+    for (final ns in allNamespaces) {
       for (final prefix in ['owners', 'off']) {
         final data = _read('$prefix:$ns');
         for (final key in data.keys.toList()) {

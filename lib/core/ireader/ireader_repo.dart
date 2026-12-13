@@ -75,14 +75,16 @@ class IReaderRepo {
   /// clean. True, absent, or any other shape is NSFW — the biner
   /// label is the only signal this index carries, and a missing or
   /// malformed one is not a safety claim. A future contentWarning
-  /// of MIXED/NSFW/UNSPECIFIED also flags the entry.
+  /// is only clean when it explicitly declares SAFE; MIXED/NSFW/
+  /// UNSPECIFIED, an unknown value, wrong case, or a malformed
+  /// shape all flag the entry.
   static bool nsfwOf(Map<String, dynamic> m) {
     final warning = m['contentWarning'];
-    if (warning is String &&
-        const {'MIXED', 'NSFW', 'UNSPECIFIED'}.contains(warning)) {
+    if (warning != null &&
+        warning != 'SAFE' &&
+        warning != 'CONTENT_WARNING_SAFE') {
       return true;
     }
-    if (warning != null && warning is! String) return true;
     return m['nsfw'] != false;
   }
 

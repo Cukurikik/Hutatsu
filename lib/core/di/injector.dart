@@ -1267,6 +1267,11 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
       if (!Hive.isBoxOpen('ireader_repos')) {
         await openBoxSafely<String>('ireader_repos');
       }
+      // Index NSFW labels recorded at install; listSources ORs
+      // them with the manifest flag (ronde 54 MEDIUM-2).
+      if (!Hive.isBoxOpen(IReaderExtensionService.nsfwBoxName)) {
+        await openBoxSafely<dynamic>(IReaderExtensionService.nsfwBoxName);
+      }
       final support = await getWritableAppDirectory();
       final dir = Directory('${support.path}/ireader');
       final service = IReaderExtensionService();

@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
 import 'package:hutatsu/core/aniyomi/aniyomi_repo.dart';
 import 'package:hutatsu/core/backup/sources_backup.dart';
+import 'package:hutatsu/core/di/injector.dart' show sl;
 import 'package:hutatsu/core/dexgate/dex_trust.dart';
 import 'package:hutatsu/core/ireader/ireader_extension_service.dart';
 import 'package:hutatsu/core/ireader/ireader_html.dart';
@@ -19,7 +20,14 @@ import 'package:hutatsu/core/mihon/mihon_extension_service.dart';
 import 'package:hutatsu/core/mihon/mihon_manager.dart';
 import 'package:hutatsu/core/mode/content_mode.dart';
 import 'package:hutatsu/core/models/provider_info.dart';
+import 'package:hutatsu/core/playback/playback_prefs.dart';
+import 'package:hutatsu/core/profiles/profile_scope.dart';
 import 'package:hutatsu/core/profiles/profile_sources.dart';
+import 'package:hutatsu/core/provider/cloudstream_provider.dart';
+import 'package:hutatsu/core/provider/provider_downloader.dart';
+import 'package:hutatsu/core/provider/provider_manager.dart';
+import 'package:hutatsu/core/repository/source_repository.dart';
+import 'package:hutatsu/core/state/active_source_cubit.dart';
 import 'package:hutatsu/core/provider/provider_registry.dart';
 import 'package:hutatsu/core/provider/provider_repo_registry.dart';
 import 'package:hutatsu/core/time/clock.dart';
@@ -160,6 +168,7 @@ void main() {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(channel, null);
     DexQuarantine.clearEcosystem(DexEcosystem.ireader);
+    await sl.reset();
     await Hive.close();
     await tempDir.delete(recursive: true);
   });
@@ -169,6 +178,52 @@ void main() {
 
   Future<void> writeApk(String path, [List<int> bytes = const [1, 2, 3]]) =>
       File(path).writeAsBytes([0x50, 0x4B, 0x03, 0x04, ...bytes]);
+
+  Future<List<IReaderProvider>> install({
+    bool nsfw = false,
+    IReaderManager? manager,
+  }) => IReaderExtensionService().installFromRepo(
+    _entry(nsfw: nsfw),
+    downloader: (url, path) => writeApk(path),
+    apkDirectory: tempDir,
+    manager: manager ?? IReaderManager(),
+    pinStore: store(),
+    confirm: (_) async => true,
+    trustInfoFetcher: (_) async => null,
+  );
+
+  /// Wires the real gating surfaces (search/catalogue list +
+  /// source switcher buckets) around [mgr] with the 18+ toggle
+  /// off by default.
+  Future<({SourceRepository repo, PlaybackPrefs prefs})> surfaces(
+    IReaderManager mgr,
+  ) async {
+    await ProviderRegistry.init();
+    await ProviderReposRegistry.init();
+    await PlaybackPrefs.init();
+    await CloudStreamManager.init();
+    final prefs = PlaybackPrefs();
+    sl.registerSingleton<ProviderRegistry>(
+      ProviderRegistry(
+        downloader: ProviderDownloader(dio: Dio()),
+        manager: ProviderManager(dio: Dio()),
+        repos: ProviderReposRegistry(dio: Dio()),
+      ),
+    );
+    sl.registerSingleton<PlaybackPrefs>(prefs);
+    sl.registerSingleton<CloudStreamManager>(CloudStreamManager());
+    sl.registerSingleton<AniyomiManager>(AniyomiManager());
+    sl.registerSingleton<IReaderManager>(mgr);
+    final repo = SourceRepository(
+      manager: ProviderManager(dio: Dio()),
+      csManager: CloudStreamManager(),
+      aniManager: AniyomiManager(),
+      activeSource: ActiveSourceCubit(),
+      prefs: prefs,
+      ireaderManager: mgr,
+    );
+    return (repo: repo, prefs: prefs);
+  }
 
   group('index parse', () {
     test('official shape maps fully; spaces in apk name encoded', () {
@@ -684,6 +739,209 @@ void main() {
         ),
         isTrue,
       );
+      // Unknown or wrong-case warnings are not a safety claim.
+      expect(
+        nsfwOf(_indexEntry(extra: {'contentWarning': 'EXPLICIT'})),
+        isTrue,
+      );
+      expect(
+        nsfwOf(_indexEntry(extra: {'contentWarning': 'mixed'})),
+        isTrue,
+      );
+      expect(nsfwOf(_indexEntry(extra: {'contentWarning': 1})), isTrue);
+      // Only an explicit SAFE declaration stays clean.
+      expect(
+        nsfwOf(_indexEntry(extra: {'contentWarning': 'SAFE'})),
+        isFalse,
+      );
+      expect(
+        nsfwOf(
+          _indexEntry(extra: {'contentWarning': 'CONTENT_WARNING_SAFE'}),
+        ),
+        isFalse,
+      );
+    });
+  });
+
+  group('review fix: NSFW union + profile forget', () {
+    test('index nsfw:true + manifest false stays NSFW everywhere', () async {
+      // Catalogue entry is flagged, manifest (channel mock) says
+      // clean: the union must win on provider, search/catalogue
+      // list and switcher while the 18+ toggle is off, and survive
+      // a fresh listSources (boot) via the recorded index label.
+      final mgr = IReaderManager();
+      final providers = await install(nsfw: true, manager: mgr);
+      expect(providers.single.info.nsfw, isTrue);
+      final relisted = await IReaderExtensionService().listSources();
+      expect(relisted.single.nsfw, isTrue, reason: 'boot persistence');
+      final (:repo, :prefs) = await surfaces(mgr);
+      expect(prefs.nsfwSources, isFalse);
+      expect(
+        repo.loadedSources.any((e) => e.id == 'iread:4242'),
+        isFalse,
+        reason: 'search/catalogue, toggle off',
+      );
+      expect(
+        categorizedSources().novel.any((r) => r.id == 'iread:4242'),
+        isFalse,
+        reason: 'switcher, toggle off',
+      );
+      await prefs.setNsfwSources(true);
+      expect(repo.loadedSources.any((e) => e.id == 'iread:4242'), isTrue);
+      expect(
+        categorizedSources().novel.any((r) => r.id == 'iread:4242'),
+        isTrue,
+      );
+    });
+
+    test('index clean + manifest nsfw:true stays NSFW everywhere', () async {
+      channelHandler = (call) {
+        if (call.method == 'listSources') {
+          return jsonEncode([
+            {
+              'id': 4242,
+              'name': 'TestNovel',
+              'lang': 'en',
+              'nsfw': true,
+              'pkg': _pkg,
+              'baseUrl': 'https://novel.example',
+              'version': '2.3',
+              'versionCode': 3,
+            },
+          ]);
+        }
+        return null;
+      };
+      final mgr = IReaderManager();
+      final providers = await install(nsfw: false, manager: mgr);
+      expect(providers.single.info.nsfw, isTrue);
+      final (:repo, prefs: _) = await surfaces(mgr);
+      expect(repo.loadedSources.any((e) => e.id == 'iread:4242'), isFalse);
+      expect(
+        categorizedSources().novel.any((r) => r.id == 'iread:4242'),
+        isFalse,
+      );
+    });
+
+    test('both labels clean is clean and visible, toggle off', () async {
+      final mgr = IReaderManager();
+      final providers = await install(nsfw: false, manager: mgr);
+      expect(providers.single.info.nsfw, isFalse);
+      final (:repo, prefs: _) = await surfaces(mgr);
+      expect(repo.loadedSources.any((e) => e.id == 'iread:4242'), isTrue);
+      expect(
+        categorizedSources().novel.any((r) => r.id == 'iread:4242'),
+        isTrue,
+      );
+    });
+
+    test('absent or malformed signals fail closed', () async {
+      // No recorded index label (legacy/quarantine install) with a
+      // clean manifest flag: NSFW until an index install records
+      // an explicit clean label.
+      var listed = await IReaderExtensionService().listSources();
+      expect(listed.single.nsfw, isTrue, reason: 'index label absent');
+      await install(nsfw: false);
+      listed = await IReaderExtensionService().listSources();
+      expect(listed.single.nsfw, isFalse, reason: 'both explicit clean');
+      // Manifest flag absent or malformed at the Dart boundary.
+      for (final manifest in <Map<String, Object?>>[
+        {'id': 4242, 'name': 'TestNovel', 'lang': 'en', 'pkg': _pkg},
+        {
+          'id': 4242,
+          'name': 'TestNovel',
+          'lang': 'en',
+          'pkg': _pkg,
+          'nsfw': 'false',
+        },
+        {
+          'id': 4242,
+          'name': 'TestNovel',
+          'lang': 'en',
+          'pkg': _pkg,
+          'nsfw': 0,
+        },
+      ]) {
+        channelHandler = (call) =>
+            call.method == 'listSources' ? jsonEncode([manifest]) : null;
+        listed = await IReaderExtensionService().listSources();
+        expect(listed.single.nsfw, isTrue, reason: '$manifest');
+      }
+      // Malformed stored index label is NSFW too.
+      channelHandler = null;
+      await Hive.box<dynamic>(
+        IReaderExtensionService.nsfwBoxName,
+      ).put(_pkg, 'clean');
+      listed = await IReaderExtensionService().listSources();
+      expect(listed.single.nsfw, isTrue, reason: 'stored label malformed');
+    });
+
+    test('forgetProfile clears every namespace incl. IReader', () async {
+      await Hive.openBox<dynamic>(ProfileSources.boxName);
+      var active = kDefaultProfileId;
+      final sources = ProfileSources(activeProfileId: () => active);
+      expect(
+        ProfileSources.allNamespaces.toSet(),
+        hasLength(ProfileSources.allNamespaces.length),
+        reason: 'no duplicate namespace',
+      );
+      expect(
+        ProfileSources.allNamespaces,
+        containsAll([
+          ProfileSources.nsIReader,
+          ProfileSources.nsIReaderRepo,
+          ProfileSources.nsTsundoku,
+          ProfileSources.nsMihon,
+          ProfileSources.nsAni,
+        ]),
+      );
+      await sources.setUsesPrimary(ProfileId('p2'), false);
+      active = ProfileId('p2');
+      for (final ns in ProfileSources.allNamespaces) {
+        await sources.addOwner(ns, 'key-$ns', alreadyOnDevice: false);
+      }
+      await sources.addOwner(
+        ProfileSources.nsIReader,
+        _pkg,
+        alreadyOnDevice: false,
+      );
+      await sources.addOwner(
+        ProfileSources.nsIReaderRepo,
+        'https://repo.example',
+        alreadyOnDevice: false,
+      );
+      await sources.setOff(ProfileSources.nsIReader, _pkg, true);
+      // Backup carries IReader exactly once, never Stremio.
+      final exported = sources.exportLists();
+      final exportedOwners = exported['owners'] as Map;
+      expect(exportedOwners.keys, contains(ProfileSources.nsIReader));
+      expect(exportedOwners.keys, contains(ProfileSources.nsIReaderRepo));
+      expect(exportedOwners.keys, isNot(contains(ProfileSources.nsStremio)));
+
+      await sources.forgetProfile(ProfileId('p2'));
+      for (final ns in ProfileSources.allNamespaces) {
+        expect(
+          sources.recordedOwners(ns, 'key-$ns'),
+          isEmpty,
+          reason: 'namespace $ns',
+        );
+      }
+      expect(sources.recordedOwners(ProfileSources.nsIReader, _pkg), isEmpty);
+      expect(
+        sources.recordedOwners(
+          ProfileSources.nsIReaderRepo,
+          'https://repo.example',
+        ),
+        isEmpty,
+      );
+      expect(sources.isOff(ProfileSources.nsIReader, _pkg), isFalse);
+      expect(jsonEncode(sources.exportLists()), isNot(contains('p2')));
+      // Sole owner forgotten: the default profile can now release
+      // the extension through the last-owner path (Tsundoku pola),
+      // instead of it staying orphaned under the deleted profile.
+      active = kDefaultProfileId;
+      final mgr = IReaderManager(profiles: sources);
+      expect(await mgr.releaseExtension(_pkg), isTrue);
     });
   });
 
@@ -843,21 +1101,44 @@ void main() {
 
     test('restore without confirm: TOFU entry recorded as failure',
         () async {
+      // The download succeeds (seam), so the ONLY thing that can
+      // record the failure is the DEX gate refusing TOFU without a
+      // confirm callback. Giving restore a confirm accept-all
+      // must turn this red: the install would succeed instead.
+      var downloads = 0;
+      final s = store();
       final backup = SourcesBackup(
         _StubRepos(),
         _StubRegistry(),
         null,
-        ireader: IReaderExtensionService(),
+        ireader: IReaderExtensionService(
+          downloader: (url, path) async {
+            downloads++;
+            await writeApk(path);
+          },
+          apkDirectory: tempDir,
+          pinStore: s,
+          trustInfoFetcher: (_) async => null,
+        ),
         fetchIReaderIndex: (url) async => [_entry()],
       );
       final failures = await backup.merge({
         'ireaderRepoUrls': ['https://repo.example'],
         'ireaderPkgs': [_pkg],
       });
+      expect(downloads, 1, reason: 'reached the gate, not a network fail');
       expect(
         failures.any((f) => f.contains('IReader extension')),
         isTrue,
       );
+      expect(await s.pinFor('ireader:$_pkg'), isNull);
+      expect(
+        Hive.box<dynamic>(
+          IReaderExtensionService.installedBoxName,
+        ).containsKey(_pkg),
+        isFalse,
+      );
+      expect(File('${tempDir.path}/$_pkg.apk').existsSync(), isFalse);
     });
   });
 }

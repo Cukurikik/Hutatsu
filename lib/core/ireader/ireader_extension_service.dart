@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import '../hive/safe_box.dart';
 import '../profiles/profile_sources.dart';
 import '../ui/global_messenger.dart';
 import '../di/injector.dart';
@@ -45,6 +46,28 @@ import 'package:hutatsu/core/types/id_url_types.dart';
 /// `AniyomiRepo`: IReader repos publish `index.json` in a different shape (see
 /// `ireader_repo.dart`).
 class IReaderExtensionService {
+  /// Optional install seams, used when [installFromRepo] is called
+  /// without its per-call overrides. Production constructions pass
+  /// none; backup restore goes through the service it was given, so
+  /// a test can hand restore a service whose download succeeds and
+  /// prove the TOFU refusal — not a network failure — is what
+  /// records the failure (ronde 54 LOW-1).
+  IReaderExtensionService({
+    Future<void> Function(WebUrl url, String savePath)? downloader,
+    Directory? apkDirectory,
+    DexTrustPinStore? pinStore,
+    ApkTrustInfoFetcher? trustInfoFetcher,
+  }) : _downloaderOverride = downloader,
+       _apkDirectoryOverride = apkDirectory,
+       _pinStoreOverride = pinStore,
+       _trustInfoFetcherOverride = trustInfoFetcher;
+
+  final Future<void> Function(WebUrl url, String savePath)?
+  _downloaderOverride;
+  final Directory? _apkDirectoryOverride;
+  final DexTrustPinStore? _pinStoreOverride;
+  final ApkTrustInfoFetcher? _trustInfoFetcherOverride;
+
   static const MethodChannel _channel = MethodChannel('zangetsu/ireader');
 
   /// Hive box name used to persist installed pkg → apk-path entries so they
@@ -52,6 +75,50 @@ class IReaderExtensionService {
   /// separate from `AniyomiExtensionService.installedBoxName`
   /// (`'aniyomi_installed'`) so the two extension families never collide.
   static const String installedBoxName = 'ireader_installed';
+
+  /// Hive box of index NSFW labels, pkg -> bool, recorded at install
+  /// time. The manifest flag alone is not the whole signal: an index
+  /// that declares `nsfw: true` for an APK whose manifest says false
+  /// must stay NSFW on every surface and across restarts, so the
+  /// index label is persisted beside the install and [listSources]
+  /// ORs the two (ronde 54 MEDIUM-2). A separate box, because the
+  /// installed box's keys are read as package names by backup and
+  /// the repo tab.
+  static const String nsfwBoxName = 'ireader_nsfw';
+
+  static Future<Box<dynamic>?> _nsfwBox() async {
+    try {
+      return Hive.isBoxOpen(nsfwBoxName)
+          ? Hive.box<dynamic>(nsfwBoxName)
+          : await openBoxSafely<dynamic>(nsfwBoxName);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Records the index NSFW label for [pkg], sticky-OR: once any
+  /// index has flagged the package, a later clean label does not
+  /// clear it — only uninstall does. Returns the previous raw value
+  /// so a failed load can roll the record back.
+  static Future<Object?> _recordIndexNsfw(String pkg, bool nsfw) async {
+    final box = await _nsfwBox();
+    if (box == null) return null;
+    final previous = box.get(pkg);
+    // A stored true/malformed label is sticky; absent records this
+    // index's label as-is (entry.nsfw is already fail-closed).
+    await box.put(pkg, nsfw || (previous != null && previous != false));
+    return previous;
+  }
+
+  static Future<void> _restoreIndexNsfw(String pkg, Object? previous) async {
+    final box = await _nsfwBox();
+    if (box == null) return;
+    if (previous == null) {
+      await box.delete(pkg);
+    } else {
+      await box.put(pkg, previous);
+    }
+  }
 
   /// Uninstalls [pkg]: drops its installed-box entry, then deletes the APK
   /// from disk.
@@ -103,6 +170,10 @@ class IReaderExtensionService {
       dexIdentity(DexEcosystem.ireader, pkg),
     );
     DexQuarantine.remove(dexIdentity(DexEcosystem.ireader, pkg));
+    // The index NSFW label goes with the extension: a later clean
+    // install of the same package starts from its own labels.
+    final nsfwBox = await _nsfwBox();
+    await nsfwBox?.delete(pkg);
     return failure;
   }
 
@@ -238,9 +309,21 @@ class IReaderExtensionService {
     if (raw == null || raw.isEmpty) return [];
     try {
       final list = jsonDecode(raw) as List<dynamic>;
-      return list
-          .map((e) => IReaderSourceInfo.fromJson(e as Map<String, dynamic>))
-          .toList();
+      final nsfwBox = await _nsfwBox();
+      return list.map((e) {
+        final map = Map<String, dynamic>.from(e as Map);
+        // Effective NSFW is the OR of every signal, fail-closed:
+        // the manifest flag (only an explicit false is clean —
+        // absent/malformed counts as NSFW) and the index label
+        // recorded at install (absent/malformed likewise: a legacy
+        // or quarantined install with no recorded index label is
+        // NSFW until an index install records one). Every gating
+        // surface reads info.nsfw, so the union lands here once.
+        final manifestNsfw = map['nsfw'] != false;
+        final indexNsfw = nsfwBox?.get(map['pkg']) != false;
+        map['nsfw'] = manifestNsfw || indexNsfw;
+        return IReaderSourceInfo.fromJson(map);
+      }).toList();
     } catch (_) {
       return [];
     }
@@ -455,7 +538,8 @@ class IReaderExtensionService {
   }) {
     final identity = dexIdentity(DexEcosystem.ireader, entry.pkg);
     return DexTrustLocks.run(identity, () async {
-      final store = pinStore ?? DexTrustPinStore.shared();
+      final store =
+          pinStore ?? _pinStoreOverride ?? DexTrustPinStore.shared();
       try {
         // Type + meta-extension gate (ronde 53): only declared novel
         // extensions install here, and wasu meta-adapters that load
@@ -523,6 +607,18 @@ class IReaderExtensionService {
               );
               if (providers.isEmpty) return providers;
             }
+            // This index's NSFW label joins the union too, and any
+            // already-registered provider is re-registered with the
+            // upgraded flag so surfaces gate on it immediately.
+            await _recordIndexNsfw(entry.pkg, entry.nsfw);
+            if (entry.nsfw) {
+              mgr.registerAll([
+                for (final p in mgr.allInstalled
+                    .whereType<IReaderProvider>()
+                    .where((p) => p.pkg == entry.pkg && !p.info.nsfw))
+                  IReaderProvider(info: p.info.withNsfw(true)),
+              ]);
+            }
             await owners.addOwner(
               ProfileSources.nsIReader,
               entry.pkg,
@@ -543,8 +639,9 @@ class IReaderExtensionService {
         }
         // 1. Resolve the APK save directory.
         final Directory apkDir;
-        if (apkDirectory != null) {
-          apkDir = apkDirectory;
+        final effectiveApkDirectory = apkDirectory ?? _apkDirectoryOverride;
+        if (effectiveApkDirectory != null) {
+          apkDir = effectiveApkDirectory;
         } else {
           final support = await getApplicationSupportDirectory();
           apkDir = Directory('${support.path}/ireader');
@@ -561,8 +658,9 @@ class IReaderExtensionService {
         try {
           // 2. Download to staging — the installed file stays untouched
           // until the new one is verified (and confirmed, when needed).
-          if (downloader != null) {
-            await downloader(WebUrl(entry.apkUrl), staging.path);
+          final effectiveDownloader = downloader ?? _downloaderOverride;
+          if (effectiveDownloader != null) {
+            await effectiveDownloader(WebUrl(entry.apkUrl), staging.path);
           } else {
             final effectiveDio = dio ?? sl.get<Dio>();
             await _downloadApk(effectiveDio, WebUrl(entry.apkUrl), staging.path);
@@ -580,7 +678,8 @@ class IReaderExtensionService {
             staging: staging,
             store: store,
             confirm: confirm,
-            trustInfoFetcher: trustInfoFetcher ?? apkTrustInfo,
+            trustInfoFetcher:
+                trustInfoFetcher ?? _trustInfoFetcherOverride ?? apkTrustInfo,
             requireTrustInfo: PlatformInfo.system().isAndroid,
             repoLabel: Uri.tryParse(entry.apkUrl)?.host ?? '',
           );
@@ -589,6 +688,10 @@ class IReaderExtensionService {
           // reads it), then load. A failed load restores file and pin.
           final backup = await swapStagedIntoPlace(staging, File(apkPath));
           await store.putPin(pin);
+          // Record the index NSFW label before listSources ORs it
+          // with the manifest flag; rolled back with file and pin
+          // when the load fails.
+          final previousNsfw = await _recordIndexNsfw(entry.pkg, entry.nsfw);
           List<IReaderProvider> providers;
           try {
             await installExtension(apkPath);
@@ -601,6 +704,7 @@ class IReaderExtensionService {
             }
           } catch (e) {
             await restoreAfterFailedLoad(File(apkPath), backup);
+            await _restoreIndexNsfw(entry.pkg, previousNsfw);
             if (oldPin != null) {
               await store.putPin(oldPin);
             } else {
