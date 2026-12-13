@@ -296,6 +296,8 @@ flutter:
     - extractors/doodstream.js
     # Cheerio + htmlparser2 bundle for LNReader-style novel source scripts.
     - assets/js/lnreader_cheerio.js
+    # Bundled Stremio addon directory (ronde 50), loaded lazily.
+    - assets/stremio_directory.json
     # require()/fetch shims + plugin loader that runs LNReader plugins on top.
     - assets/js/lnreader_harness.js
     # Brand wordmark ("Hutatsu" lettering, white) for header/splash.

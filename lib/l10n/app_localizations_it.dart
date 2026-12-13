@@ -6419,4 +6419,79 @@ class AppLocalizationsIt extends AppLocalizations {
   String nuvioScrapersCount(int count) {
     return '$count scraper';
   }
+
+  @override
+  String get stremioDirectoryTitle => 'Directory dei componenti aggiuntivi';
+
+  @override
+  String get stremioDirectoryBrowse =>
+      'Sfoglia la directory dei componenti aggiuntivi';
+
+  @override
+  String get stremioDirectoryNote =>
+      'Un elenco ricercabile di componenti aggiuntivi documentati. Nulla viene installato o scaricato finché non tocchi un componente o il suo pulsante Verifica. I badge contrassegnati come sospetti derivano solo dal nome e non sono verificati.';
+
+  @override
+  String get stremioDirectorySearchHint => 'Cerca nome o host';
+
+  @override
+  String stremioDirectoryCount(int count) {
+    return '$count componenti aggiuntivi';
+  }
+
+  @override
+  String get stremioDirectoryEmpty =>
+      'La directory dei componenti aggiuntivi è vuota.';
+
+  @override
+  String get stremioDirectoryNoResults =>
+      'Nessun componente aggiuntivo corrisponde alla ricerca o al filtro.';
+
+  @override
+  String get stremioDirectoryLoadFailed =>
+      'Impossibile caricare la directory dei componenti aggiuntivi. Aggiungere un componente tramite URL funziona ancora.';
+
+  @override
+  String get stremioDirectoryChipIndonesia => 'Indonesia (dal nome)';
+
+  @override
+  String get stremioDirectoryChipSubtitles => 'Sottotitoli (dal nome)';
+
+  @override
+  String get stremioDirectoryBadgeRecommended => 'Consigliato';
+
+  @override
+  String get stremioDirectoryBadgeAdult => '18+';
+
+  @override
+  String get stremioDirectoryBadgeAdultSuspected => '18+ (sospetto)';
+
+  @override
+  String get stremioDirectoryBadgeP2p => 'P2P';
+
+  @override
+  String get stremioDirectoryBadgeP2pSuspected => 'P2P (sospetto)';
+
+  @override
+  String get stremioDirectoryBadgeConfig => 'Richiede configurazione';
+
+  @override
+  String get stremioDirectoryBadgeConfigSuspected =>
+      'Richiede configurazione (sospetto)';
+
+  @override
+  String get stremioDirectoryBadgeOutdated => 'Obsoleto (dal nome)';
+
+  @override
+  String get stremioDirectoryCheck => 'Verifica';
+
+  @override
+  String get stremioDirectoryPlaceholderTitle => 'Configurazione segnaposto';
+
+  @override
+  String get stremioDirectoryPlaceholderBody =>
+      'L\'URL documentato di questo componente contiene una configurazione segnaposto vuota, quindi potrebbe non funzionare finché non lo configuri nella sua pagina delle impostazioni. Installarlo comunque?';
+
+  @override
+  String get stremioDirectoryInstallAnyway => 'Installa comunque';
 }

@@ -6401,4 +6401,77 @@ class AppLocalizationsTr extends AppLocalizations {
   String nuvioScrapersCount(int count) {
     return '$count kazıyıcı';
   }
+
+  @override
+  String get stremioDirectoryTitle => 'Eklenti dizini';
+
+  @override
+  String get stremioDirectoryBrowse => 'Eklenti dizinine göz at';
+
+  @override
+  String get stremioDirectoryNote =>
+      'Belgelenmiş eklentilerin aranabilir listesi. Bir eklentiye veya Denetle düğmesine dokunana kadar hiçbir şey kurulmaz veya getirilmez. Şüpheli olarak işaretlenen rozetler yalnızca addan gelir ve doğrulanmamıştır.';
+
+  @override
+  String get stremioDirectorySearchHint => 'Ad veya ana bilgisayar ara';
+
+  @override
+  String stremioDirectoryCount(int count) {
+    return '$count eklenti';
+  }
+
+  @override
+  String get stremioDirectoryEmpty => 'Eklenti dizini boş.';
+
+  @override
+  String get stremioDirectoryNoResults =>
+      'Aramanız veya filtrenizle eşleşen eklenti yok.';
+
+  @override
+  String get stremioDirectoryLoadFailed =>
+      'Eklenti dizini yüklenemedi. URL ile eklenti eklemek hâlâ çalışıyor.';
+
+  @override
+  String get stremioDirectoryChipIndonesia => 'Endonezya (addan)';
+
+  @override
+  String get stremioDirectoryChipSubtitles => 'Altyazı (addan)';
+
+  @override
+  String get stremioDirectoryBadgeRecommended => 'Önerilen';
+
+  @override
+  String get stremioDirectoryBadgeAdult => '18+';
+
+  @override
+  String get stremioDirectoryBadgeAdultSuspected => '18+ (şüpheli)';
+
+  @override
+  String get stremioDirectoryBadgeP2p => 'P2P';
+
+  @override
+  String get stremioDirectoryBadgeP2pSuspected => 'P2P (şüpheli)';
+
+  @override
+  String get stremioDirectoryBadgeConfig => 'Yapılandırma gerekli';
+
+  @override
+  String get stremioDirectoryBadgeConfigSuspected =>
+      'Yapılandırma gerekli (şüpheli)';
+
+  @override
+  String get stremioDirectoryBadgeOutdated => 'Eski (addan)';
+
+  @override
+  String get stremioDirectoryCheck => 'Denetle';
+
+  @override
+  String get stremioDirectoryPlaceholderTitle => 'Yer tutucu yapılandırma';
+
+  @override
+  String get stremioDirectoryPlaceholderBody =>
+      'Bu eklentinin belgelenmiş URL\'si boş bir yer tutucu yapılandırma içeriyor, bu yüzden kendi ayarlar sayfasında yapılandırana kadar çalışmayabilir. Yine de kurulsun mu?';
+
+  @override
+  String get stremioDirectoryInstallAnyway => 'Yine de kur';
 }

@@ -6379,4 +6379,77 @@ class AppLocalizationsEn extends AppLocalizations {
   String nuvioScrapersCount(int count) {
     return '$count scrapers';
   }
+
+  @override
+  String get stremioDirectoryTitle => 'Addon directory';
+
+  @override
+  String get stremioDirectoryBrowse => 'Browse addon directory';
+
+  @override
+  String get stremioDirectoryNote =>
+      'A searchable list of documented addons. Nothing is installed or fetched until you tap an addon or its Check button. Badges marked suspected come from the name only and are not verified.';
+
+  @override
+  String get stremioDirectorySearchHint => 'Search name or host';
+
+  @override
+  String stremioDirectoryCount(int count) {
+    return '$count addons';
+  }
+
+  @override
+  String get stremioDirectoryEmpty => 'The addon directory is empty.';
+
+  @override
+  String get stremioDirectoryNoResults =>
+      'No addons match your search or filter.';
+
+  @override
+  String get stremioDirectoryLoadFailed =>
+      'The addon directory could not be loaded. Adding an addon by URL still works.';
+
+  @override
+  String get stremioDirectoryChipIndonesia => 'Indonesia (from name)';
+
+  @override
+  String get stremioDirectoryChipSubtitles => 'Subtitles (from name)';
+
+  @override
+  String get stremioDirectoryBadgeRecommended => 'Recommended';
+
+  @override
+  String get stremioDirectoryBadgeAdult => '18+';
+
+  @override
+  String get stremioDirectoryBadgeAdultSuspected => '18+ (suspected)';
+
+  @override
+  String get stremioDirectoryBadgeP2p => 'P2P';
+
+  @override
+  String get stremioDirectoryBadgeP2pSuspected => 'P2P (suspected)';
+
+  @override
+  String get stremioDirectoryBadgeConfig => 'Needs configuration';
+
+  @override
+  String get stremioDirectoryBadgeConfigSuspected =>
+      'Needs configuration (suspected)';
+
+  @override
+  String get stremioDirectoryBadgeOutdated => 'Outdated (from name)';
+
+  @override
+  String get stremioDirectoryCheck => 'Check';
+
+  @override
+  String get stremioDirectoryPlaceholderTitle => 'Placeholder configuration';
+
+  @override
+  String get stremioDirectoryPlaceholderBody =>
+      'This addon\'s documented URL contains an empty placeholder configuration, so it may not work until you configure it on the addon\'s own settings page. Install it anyway?';
+
+  @override
+  String get stremioDirectoryInstallAnyway => 'Install anyway';
 }

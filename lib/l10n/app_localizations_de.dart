@@ -6430,4 +6430,77 @@ class AppLocalizationsDe extends AppLocalizations {
   String nuvioScrapersCount(int count) {
     return '$count Scraper';
   }
+
+  @override
+  String get stremioDirectoryTitle => 'Addon-Verzeichnis';
+
+  @override
+  String get stremioDirectoryBrowse => 'Addon-Verzeichnis durchsuchen';
+
+  @override
+  String get stremioDirectoryNote =>
+      'Eine durchsuchbare Liste dokumentierter Addons. Nichts wird installiert oder abgerufen, bis du ein Addon oder seine Schaltfläche Prüfen antippst. Als vermutet markierte Abzeichen stammen nur aus dem Namen und sind nicht verifiziert.';
+
+  @override
+  String get stremioDirectorySearchHint => 'Name oder Host suchen';
+
+  @override
+  String stremioDirectoryCount(int count) {
+    return '$count Addons';
+  }
+
+  @override
+  String get stremioDirectoryEmpty => 'Das Addon-Verzeichnis ist leer.';
+
+  @override
+  String get stremioDirectoryNoResults =>
+      'Keine Addons entsprechen deiner Suche oder deinem Filter.';
+
+  @override
+  String get stremioDirectoryLoadFailed =>
+      'Das Addon-Verzeichnis konnte nicht geladen werden. Ein Addon per URL hinzuzufügen funktioniert weiterhin.';
+
+  @override
+  String get stremioDirectoryChipIndonesia => 'Indonesien (aus dem Namen)';
+
+  @override
+  String get stremioDirectoryChipSubtitles => 'Untertitel (aus dem Namen)';
+
+  @override
+  String get stremioDirectoryBadgeRecommended => 'Empfohlen';
+
+  @override
+  String get stremioDirectoryBadgeAdult => '18+';
+
+  @override
+  String get stremioDirectoryBadgeAdultSuspected => '18+ (vermutet)';
+
+  @override
+  String get stremioDirectoryBadgeP2p => 'P2P';
+
+  @override
+  String get stremioDirectoryBadgeP2pSuspected => 'P2P (vermutet)';
+
+  @override
+  String get stremioDirectoryBadgeConfig => 'Konfiguration erforderlich';
+
+  @override
+  String get stremioDirectoryBadgeConfigSuspected =>
+      'Konfiguration erforderlich (vermutet)';
+
+  @override
+  String get stremioDirectoryBadgeOutdated => 'Veraltet (aus dem Namen)';
+
+  @override
+  String get stremioDirectoryCheck => 'Prüfen';
+
+  @override
+  String get stremioDirectoryPlaceholderTitle => 'Platzhalter-Konfiguration';
+
+  @override
+  String get stremioDirectoryPlaceholderBody =>
+      'Die dokumentierte URL dieses Addons enthält eine leere Platzhalter-Konfiguration, daher funktioniert es möglicherweise erst, wenn du es auf der Einstellungsseite des Addons konfigurierst. Trotzdem installieren?';
+
+  @override
+  String get stremioDirectoryInstallAnyway => 'Trotzdem installieren';
 }

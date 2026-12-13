@@ -6284,4 +6284,75 @@ class AppLocalizationsJa extends AppLocalizations {
   String nuvioScrapersCount(int count) {
     return 'スクレイパー $count 件';
   }
+
+  @override
+  String get stremioDirectoryTitle => 'アドオンディレクトリ';
+
+  @override
+  String get stremioDirectoryBrowse => 'アドオンディレクトリを見る';
+
+  @override
+  String get stremioDirectoryNote =>
+      'ドキュメント化されたアドオンの検索可能なリストです。アドオンまたはその確認ボタンをタップするまで、何もインストールも取得もされません。疑いと表示されたバッジは名前だけから推測したもので、未確認です。';
+
+  @override
+  String get stremioDirectorySearchHint => '名前またはホストを検索';
+
+  @override
+  String stremioDirectoryCount(int count) {
+    return '$count 件のアドオン';
+  }
+
+  @override
+  String get stremioDirectoryEmpty => 'アドオンディレクトリは空です。';
+
+  @override
+  String get stremioDirectoryNoResults => '検索またはフィルターに一致するアドオンがありません。';
+
+  @override
+  String get stremioDirectoryLoadFailed =>
+      'アドオンディレクトリを読み込めませんでした。URL によるアドオンの追加は引き続き使えます。';
+
+  @override
+  String get stremioDirectoryChipIndonesia => 'インドネシア（名前から）';
+
+  @override
+  String get stremioDirectoryChipSubtitles => '字幕（名前から）';
+
+  @override
+  String get stremioDirectoryBadgeRecommended => 'おすすめ';
+
+  @override
+  String get stremioDirectoryBadgeAdult => '18+';
+
+  @override
+  String get stremioDirectoryBadgeAdultSuspected => '18+（疑い）';
+
+  @override
+  String get stremioDirectoryBadgeP2p => 'P2P';
+
+  @override
+  String get stremioDirectoryBadgeP2pSuspected => 'P2P（疑い）';
+
+  @override
+  String get stremioDirectoryBadgeConfig => '設定が必要';
+
+  @override
+  String get stremioDirectoryBadgeConfigSuspected => '設定が必要（疑い）';
+
+  @override
+  String get stremioDirectoryBadgeOutdated => '古い（名前から）';
+
+  @override
+  String get stremioDirectoryCheck => '確認';
+
+  @override
+  String get stremioDirectoryPlaceholderTitle => 'プレースホルダー設定';
+
+  @override
+  String get stremioDirectoryPlaceholderBody =>
+      'このアドオンのドキュメント URL には空のプレースホルダー設定が含まれているため、アドオン自体の設定ページで設定するまで動作しない場合があります。それでもインストールしますか？';
+
+  @override
+  String get stremioDirectoryInstallAnyway => 'それでもインストール';
 }

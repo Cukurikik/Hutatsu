@@ -6405,4 +6405,77 @@ class AppLocalizationsId extends AppLocalizations {
   String nuvioScrapersCount(int count) {
     return '$count scraper';
   }
+
+  @override
+  String get stremioDirectoryTitle => 'Direktori add-on';
+
+  @override
+  String get stremioDirectoryBrowse => 'Jelajahi direktori add-on';
+
+  @override
+  String get stremioDirectoryNote =>
+      'Daftar add-on terdokumentasi yang bisa dicari. Tidak ada yang terpasang atau diambil sampai kamu mengetuk add-on atau tombol Periksa-nya. Badge bertanda diduga berasal dari nama saja dan belum terverifikasi.';
+
+  @override
+  String get stremioDirectorySearchHint => 'Cari nama atau host';
+
+  @override
+  String stremioDirectoryCount(int count) {
+    return '$count add-on';
+  }
+
+  @override
+  String get stremioDirectoryEmpty => 'Direktori add-on kosong.';
+
+  @override
+  String get stremioDirectoryNoResults =>
+      'Tidak ada add-on yang cocok dengan pencarian atau filtermu.';
+
+  @override
+  String get stremioDirectoryLoadFailed =>
+      'Direktori add-on tidak bisa dimuat. Menambah add-on lewat URL tetap bisa.';
+
+  @override
+  String get stremioDirectoryChipIndonesia => 'Indonesia (dari nama)';
+
+  @override
+  String get stremioDirectoryChipSubtitles => 'Subtitle (dari nama)';
+
+  @override
+  String get stremioDirectoryBadgeRecommended => 'Disarankan';
+
+  @override
+  String get stremioDirectoryBadgeAdult => '18+';
+
+  @override
+  String get stremioDirectoryBadgeAdultSuspected => '18+ (diduga)';
+
+  @override
+  String get stremioDirectoryBadgeP2p => 'P2P';
+
+  @override
+  String get stremioDirectoryBadgeP2pSuspected => 'P2P (diduga)';
+
+  @override
+  String get stremioDirectoryBadgeConfig => 'Perlu konfigurasi';
+
+  @override
+  String get stremioDirectoryBadgeConfigSuspected =>
+      'Perlu konfigurasi (diduga)';
+
+  @override
+  String get stremioDirectoryBadgeOutdated => 'Usang (dari nama)';
+
+  @override
+  String get stremioDirectoryCheck => 'Periksa';
+
+  @override
+  String get stremioDirectoryPlaceholderTitle => 'Konfigurasi placeholder';
+
+  @override
+  String get stremioDirectoryPlaceholderBody =>
+      'URL terdokumentasi add-on ini berisi konfigurasi placeholder kosong, jadi mungkin tidak jalan sampai kamu mengonfigurasinya di halaman pengaturan add-on itu sendiri. Tetap pasang?';
+
+  @override
+  String get stremioDirectoryInstallAnyway => 'Tetap pasang';
 }

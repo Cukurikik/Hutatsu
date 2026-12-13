@@ -6241,6 +6241,76 @@ class AppLocalizationsZh extends AppLocalizations {
   String nuvioScrapersCount(int count) {
     return '$count 个抓取器';
   }
+
+  @override
+  String get stremioDirectoryTitle => '插件目录';
+
+  @override
+  String get stremioDirectoryBrowse => '浏览插件目录';
+
+  @override
+  String get stremioDirectoryNote =>
+      '可搜索的已记录插件列表。在您点按某个插件或其检查按钮之前，不会安装或获取任何内容。标记为疑似的徽章仅来自名称，未经验证。';
+
+  @override
+  String get stremioDirectorySearchHint => '搜索名称或主机';
+
+  @override
+  String stremioDirectoryCount(int count) {
+    return '$count 个插件';
+  }
+
+  @override
+  String get stremioDirectoryEmpty => '插件目录为空。';
+
+  @override
+  String get stremioDirectoryNoResults => '没有插件与您的搜索或筛选匹配。';
+
+  @override
+  String get stremioDirectoryLoadFailed => '无法加载插件目录。通过 URL 添加插件仍然可用。';
+
+  @override
+  String get stremioDirectoryChipIndonesia => '印度尼西亚（根据名称）';
+
+  @override
+  String get stremioDirectoryChipSubtitles => '字幕（根据名称）';
+
+  @override
+  String get stremioDirectoryBadgeRecommended => '推荐';
+
+  @override
+  String get stremioDirectoryBadgeAdult => '18+';
+
+  @override
+  String get stremioDirectoryBadgeAdultSuspected => '18+（疑似）';
+
+  @override
+  String get stremioDirectoryBadgeP2p => 'P2P';
+
+  @override
+  String get stremioDirectoryBadgeP2pSuspected => 'P2P（疑似）';
+
+  @override
+  String get stremioDirectoryBadgeConfig => '需要配置';
+
+  @override
+  String get stremioDirectoryBadgeConfigSuspected => '需要配置（疑似）';
+
+  @override
+  String get stremioDirectoryBadgeOutdated => '已过时（根据名称）';
+
+  @override
+  String get stremioDirectoryCheck => '检查';
+
+  @override
+  String get stremioDirectoryPlaceholderTitle => '占位配置';
+
+  @override
+  String get stremioDirectoryPlaceholderBody =>
+      '此插件的记录 URL 包含空的占位配置，因此在您在其自己的设置页面中配置之前可能无法工作。仍要安装吗？';
+
+  @override
+  String get stremioDirectoryInstallAnyway => '仍要安装';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -11175,4 +11245,74 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String nuvioScrapersCount(int count) {
     return '$count 個抓取器';
   }
+
+  @override
+  String get stremioDirectoryTitle => '外掛目錄';
+
+  @override
+  String get stremioDirectoryBrowse => '瀏覽外掛目錄';
+
+  @override
+  String get stremioDirectoryNote =>
+      '可搜尋的已記錄外掛列表。在您點按某個外掛或其檢查按鈕之前，不會安裝或擷取任何內容。標記為疑似的徽章僅來自名稱，未經驗證。';
+
+  @override
+  String get stremioDirectorySearchHint => '搜尋名稱或主機';
+
+  @override
+  String stremioDirectoryCount(int count) {
+    return '$count 個外掛';
+  }
+
+  @override
+  String get stremioDirectoryEmpty => '外掛目錄為空。';
+
+  @override
+  String get stremioDirectoryNoResults => '沒有外掛與您的搜尋或篩選相符。';
+
+  @override
+  String get stremioDirectoryLoadFailed => '無法載入外掛目錄。透過 URL 新增外掛仍然可用。';
+
+  @override
+  String get stremioDirectoryChipIndonesia => '印尼（根據名稱）';
+
+  @override
+  String get stremioDirectoryChipSubtitles => '字幕（根據名稱）';
+
+  @override
+  String get stremioDirectoryBadgeRecommended => '推薦';
+
+  @override
+  String get stremioDirectoryBadgeAdult => '18+';
+
+  @override
+  String get stremioDirectoryBadgeAdultSuspected => '18+（疑似）';
+
+  @override
+  String get stremioDirectoryBadgeP2p => 'P2P';
+
+  @override
+  String get stremioDirectoryBadgeP2pSuspected => 'P2P（疑似）';
+
+  @override
+  String get stremioDirectoryBadgeConfig => '需要設定';
+
+  @override
+  String get stremioDirectoryBadgeConfigSuspected => '需要設定（疑似）';
+
+  @override
+  String get stremioDirectoryBadgeOutdated => '已過時（根據名稱）';
+
+  @override
+  String get stremioDirectoryCheck => '檢查';
+
+  @override
+  String get stremioDirectoryPlaceholderTitle => '預留位置設定';
+
+  @override
+  String get stremioDirectoryPlaceholderBody =>
+      '此外掛的記錄 URL 包含空的預留位置設定，因此在您在其自己的設定頁面中設定之前可能無法運作。仍要安裝嗎？';
+
+  @override
+  String get stremioDirectoryInstallAnyway => '仍要安裝';
 }

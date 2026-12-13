@@ -6422,4 +6422,78 @@ class AppLocalizationsEs extends AppLocalizations {
   String nuvioScrapersCount(int count) {
     return '$count scrapers';
   }
+
+  @override
+  String get stremioDirectoryTitle => 'Directorio de complementos';
+
+  @override
+  String get stremioDirectoryBrowse => 'Explorar el directorio de complementos';
+
+  @override
+  String get stremioDirectoryNote =>
+      'Una lista buscable de complementos documentados. Nada se instala ni se descarga hasta que tocas un complemento o su botón Comprobar. Las insignias marcadas como sospechadas vienen solo del nombre y no están verificadas.';
+
+  @override
+  String get stremioDirectorySearchHint => 'Buscar nombre o host';
+
+  @override
+  String stremioDirectoryCount(int count) {
+    return '$count complementos';
+  }
+
+  @override
+  String get stremioDirectoryEmpty =>
+      'El directorio de complementos está vacío.';
+
+  @override
+  String get stremioDirectoryNoResults =>
+      'Ningún complemento coincide con tu búsqueda o filtro.';
+
+  @override
+  String get stremioDirectoryLoadFailed =>
+      'No se pudo cargar el directorio de complementos. Añadir un complemento por URL sigue funcionando.';
+
+  @override
+  String get stremioDirectoryChipIndonesia => 'Indonesia (por el nombre)';
+
+  @override
+  String get stremioDirectoryChipSubtitles => 'Subtítulos (por el nombre)';
+
+  @override
+  String get stremioDirectoryBadgeRecommended => 'Recomendado';
+
+  @override
+  String get stremioDirectoryBadgeAdult => '18+';
+
+  @override
+  String get stremioDirectoryBadgeAdultSuspected => '18+ (sospechado)';
+
+  @override
+  String get stremioDirectoryBadgeP2p => 'P2P';
+
+  @override
+  String get stremioDirectoryBadgeP2pSuspected => 'P2P (sospechado)';
+
+  @override
+  String get stremioDirectoryBadgeConfig => 'Necesita configuración';
+
+  @override
+  String get stremioDirectoryBadgeConfigSuspected =>
+      'Necesita configuración (sospechado)';
+
+  @override
+  String get stremioDirectoryBadgeOutdated => 'Obsoleto (por el nombre)';
+
+  @override
+  String get stremioDirectoryCheck => 'Comprobar';
+
+  @override
+  String get stremioDirectoryPlaceholderTitle => 'Configuración de marcador';
+
+  @override
+  String get stremioDirectoryPlaceholderBody =>
+      'La URL documentada de este complemento contiene una configuración de marcador vacía, así que puede no funcionar hasta que lo configures en su propia página de ajustes. ¿Instalarlo de todos modos?';
+
+  @override
+  String get stremioDirectoryInstallAnyway => 'Instalar de todos modos';
 }

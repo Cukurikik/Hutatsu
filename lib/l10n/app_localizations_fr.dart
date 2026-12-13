@@ -6431,4 +6431,77 @@ class AppLocalizationsFr extends AppLocalizations {
   String nuvioScrapersCount(int count) {
     return '$count scrapers';
   }
+
+  @override
+  String get stremioDirectoryTitle => 'Annuaire des extensions';
+
+  @override
+  String get stremioDirectoryBrowse => 'Parcourir l\'annuaire des extensions';
+
+  @override
+  String get stremioDirectoryNote =>
+      'Une liste consultable d\'extensions documentées. Rien n\'est installé ni récupéré tant que vous ne touchez pas une extension ou son bouton Vérifier. Les badges marqués comme suspectés viennent du nom uniquement et ne sont pas vérifiés.';
+
+  @override
+  String get stremioDirectorySearchHint => 'Rechercher un nom ou un hôte';
+
+  @override
+  String stremioDirectoryCount(int count) {
+    return '$count extensions';
+  }
+
+  @override
+  String get stremioDirectoryEmpty => 'L\'annuaire des extensions est vide.';
+
+  @override
+  String get stremioDirectoryNoResults =>
+      'Aucune extension ne correspond à votre recherche ou filtre.';
+
+  @override
+  String get stremioDirectoryLoadFailed =>
+      'L\'annuaire des extensions n\'a pas pu être chargé. Ajouter une extension par URL fonctionne toujours.';
+
+  @override
+  String get stremioDirectoryChipIndonesia => 'Indonésie (d\'après le nom)';
+
+  @override
+  String get stremioDirectoryChipSubtitles => 'Sous-titres (d\'après le nom)';
+
+  @override
+  String get stremioDirectoryBadgeRecommended => 'Recommandé';
+
+  @override
+  String get stremioDirectoryBadgeAdult => '18+';
+
+  @override
+  String get stremioDirectoryBadgeAdultSuspected => '18+ (suspecté)';
+
+  @override
+  String get stremioDirectoryBadgeP2p => 'P2P';
+
+  @override
+  String get stremioDirectoryBadgeP2pSuspected => 'P2P (suspecté)';
+
+  @override
+  String get stremioDirectoryBadgeConfig => 'Configuration requise';
+
+  @override
+  String get stremioDirectoryBadgeConfigSuspected =>
+      'Configuration requise (suspecté)';
+
+  @override
+  String get stremioDirectoryBadgeOutdated => 'Obsolète (d\'après le nom)';
+
+  @override
+  String get stremioDirectoryCheck => 'Vérifier';
+
+  @override
+  String get stremioDirectoryPlaceholderTitle => 'Configuration fictive';
+
+  @override
+  String get stremioDirectoryPlaceholderBody =>
+      'L\'URL documentée de cette extension contient une configuration fictive vide, elle peut donc ne pas fonctionner tant que vous ne la configurez pas sur sa propre page de paramètres. L\'installer quand même ?';
+
+  @override
+  String get stremioDirectoryInstallAnyway => 'Installer quand même';
 }

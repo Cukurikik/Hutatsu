@@ -6464,4 +6464,77 @@ class AppLocalizationsAr extends AppLocalizations {
   String nuvioScrapersCount(int count) {
     return '$count أداة';
   }
+
+  @override
+  String get stremioDirectoryTitle => 'دليل الإضافات';
+
+  @override
+  String get stremioDirectoryBrowse => 'تصفح دليل الإضافات';
+
+  @override
+  String get stremioDirectoryNote =>
+      'قائمة قابلة للبحث بالإضافات الموثقة. لا يتم تثبيت أو جلب أي شيء حتى تنقر على إضافة أو زر التحقق الخاص بها. الشارات المميزة كمشتبه بها تأتي من الاسم فقط وليست موثقة.';
+
+  @override
+  String get stremioDirectorySearchHint => 'ابحث عن الاسم أو المضيف';
+
+  @override
+  String stremioDirectoryCount(int count) {
+    return '$count إضافة';
+  }
+
+  @override
+  String get stremioDirectoryEmpty => 'دليل الإضافات فارغ.';
+
+  @override
+  String get stremioDirectoryNoResults =>
+      'لا توجد إضافات تطابق بحثك أو عامل التصفية.';
+
+  @override
+  String get stremioDirectoryLoadFailed =>
+      'تعذر تحميل دليل الإضافات. ما زال بإمكانك إضافة إضافة عبر URL.';
+
+  @override
+  String get stremioDirectoryChipIndonesia => 'إندونيسيا (من الاسم)';
+
+  @override
+  String get stremioDirectoryChipSubtitles => 'الترجمة (من الاسم)';
+
+  @override
+  String get stremioDirectoryBadgeRecommended => 'موصى به';
+
+  @override
+  String get stremioDirectoryBadgeAdult => '18+';
+
+  @override
+  String get stremioDirectoryBadgeAdultSuspected => '18+ (مشتبه به)';
+
+  @override
+  String get stremioDirectoryBadgeP2p => 'P2P';
+
+  @override
+  String get stremioDirectoryBadgeP2pSuspected => 'P2P (مشتبه به)';
+
+  @override
+  String get stremioDirectoryBadgeConfig => 'يحتاج إلى إعداد';
+
+  @override
+  String get stremioDirectoryBadgeConfigSuspected =>
+      'يحتاج إلى إعداد (مشتبه به)';
+
+  @override
+  String get stremioDirectoryBadgeOutdated => 'قديم (من الاسم)';
+
+  @override
+  String get stremioDirectoryCheck => 'تحقق';
+
+  @override
+  String get stremioDirectoryPlaceholderTitle => 'إعداد مؤقت';
+
+  @override
+  String get stremioDirectoryPlaceholderBody =>
+      'يحتوي URL الموثق لهذه الإضافة على إعداد مؤقت فارغ، لذا قد لا تعمل حتى تقوم بإعدادها في صفحة إعداداتها الخاصة. هل تريد تثبيتها على أي حال؟';
+
+  @override
+  String get stremioDirectoryInstallAnyway => 'التثبيت على أي حال';
 }

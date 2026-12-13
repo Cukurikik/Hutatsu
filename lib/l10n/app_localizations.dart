@@ -11133,6 +11133,138 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count} scrapers'**
   String nuvioScrapersCount(int count);
+
+  /// No description provided for @stremioDirectoryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Addon directory'**
+  String get stremioDirectoryTitle;
+
+  /// No description provided for @stremioDirectoryBrowse.
+  ///
+  /// In en, this message translates to:
+  /// **'Browse addon directory'**
+  String get stremioDirectoryBrowse;
+
+  /// No description provided for @stremioDirectoryNote.
+  ///
+  /// In en, this message translates to:
+  /// **'A searchable list of documented addons. Nothing is installed or fetched until you tap an addon or its Check button. Badges marked suspected come from the name only and are not verified.'**
+  String get stremioDirectoryNote;
+
+  /// No description provided for @stremioDirectorySearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search name or host'**
+  String get stremioDirectorySearchHint;
+
+  /// No description provided for @stremioDirectoryCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} addons'**
+  String stremioDirectoryCount(int count);
+
+  /// No description provided for @stremioDirectoryEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'The addon directory is empty.'**
+  String get stremioDirectoryEmpty;
+
+  /// No description provided for @stremioDirectoryNoResults.
+  ///
+  /// In en, this message translates to:
+  /// **'No addons match your search or filter.'**
+  String get stremioDirectoryNoResults;
+
+  /// No description provided for @stremioDirectoryLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The addon directory could not be loaded. Adding an addon by URL still works.'**
+  String get stremioDirectoryLoadFailed;
+
+  /// No description provided for @stremioDirectoryChipIndonesia.
+  ///
+  /// In en, this message translates to:
+  /// **'Indonesia (from name)'**
+  String get stremioDirectoryChipIndonesia;
+
+  /// No description provided for @stremioDirectoryChipSubtitles.
+  ///
+  /// In en, this message translates to:
+  /// **'Subtitles (from name)'**
+  String get stremioDirectoryChipSubtitles;
+
+  /// No description provided for @stremioDirectoryBadgeRecommended.
+  ///
+  /// In en, this message translates to:
+  /// **'Recommended'**
+  String get stremioDirectoryBadgeRecommended;
+
+  /// No description provided for @stremioDirectoryBadgeAdult.
+  ///
+  /// In en, this message translates to:
+  /// **'18+'**
+  String get stremioDirectoryBadgeAdult;
+
+  /// No description provided for @stremioDirectoryBadgeAdultSuspected.
+  ///
+  /// In en, this message translates to:
+  /// **'18+ (suspected)'**
+  String get stremioDirectoryBadgeAdultSuspected;
+
+  /// No description provided for @stremioDirectoryBadgeP2p.
+  ///
+  /// In en, this message translates to:
+  /// **'P2P'**
+  String get stremioDirectoryBadgeP2p;
+
+  /// No description provided for @stremioDirectoryBadgeP2pSuspected.
+  ///
+  /// In en, this message translates to:
+  /// **'P2P (suspected)'**
+  String get stremioDirectoryBadgeP2pSuspected;
+
+  /// No description provided for @stremioDirectoryBadgeConfig.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs configuration'**
+  String get stremioDirectoryBadgeConfig;
+
+  /// No description provided for @stremioDirectoryBadgeConfigSuspected.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs configuration (suspected)'**
+  String get stremioDirectoryBadgeConfigSuspected;
+
+  /// No description provided for @stremioDirectoryBadgeOutdated.
+  ///
+  /// In en, this message translates to:
+  /// **'Outdated (from name)'**
+  String get stremioDirectoryBadgeOutdated;
+
+  /// No description provided for @stremioDirectoryCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Check'**
+  String get stremioDirectoryCheck;
+
+  /// No description provided for @stremioDirectoryPlaceholderTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Placeholder configuration'**
+  String get stremioDirectoryPlaceholderTitle;
+
+  /// No description provided for @stremioDirectoryPlaceholderBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This addon\'s documented URL contains an empty placeholder configuration, so it may not work until you configure it on the addon\'s own settings page. Install it anyway?'**
+  String get stremioDirectoryPlaceholderBody;
+
+  /// No description provided for @stremioDirectoryInstallAnyway.
+  ///
+  /// In en, this message translates to:
+  /// **'Install anyway'**
+  String get stremioDirectoryInstallAnyway;
 }
 
 class _AppLocalizationsDelegate

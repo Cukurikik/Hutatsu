@@ -15,6 +15,7 @@ import '../../core/tv/tv_text_field.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
 import '../../l10n/l10n.dart';
+import 'stremio_directory_screen.dart';
 import 'suggested_repo_section.dart';
 import 'suggested_repos.dart';
 
@@ -352,6 +353,35 @@ class _StremioSourcesScreenState extends State<StremioSourcesScreen> {
                     Text(
                       context.l10n.suggestedStremioPrivacyNote,
                       style: AppText.caption,
+                    ),
+                    const SizedBox(height: 12),
+                    // The full documented directory sits below the
+                    // curated suggestions: manual paste first,
+                    // curated eight second, mass directory last.
+                    // Opening it fetches and installs nothing.
+                    OutlinedButton(
+                      onPressed: _busy
+                          ? null
+                          : () => Navigator.of(context).push(
+                              MaterialPageRoute<void>(
+                                builder: (_) => StremioDirectoryScreen(
+                                  isTv: _isTv,
+                                  onInstall: (url) =>
+                                      _installUrl(url, clearField: false),
+                                  isAdded: (entry) => _isSuggestedAdded(
+                                    entry.toSuggestedRepo(),
+                                    _manager.installations,
+                                  ),
+                                ),
+                              ),
+                            ),
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size.fromHeight(52),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(18),
+                        ),
+                      ),
+                      child: Text(context.l10n.stremioDirectoryBrowse),
                     ),
                   ],
                 ),

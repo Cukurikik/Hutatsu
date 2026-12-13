@@ -1,0 +1,2486 @@
+[
+ {
+  "name": "!!! OUTDATED !!! One Pace Addon",
+  "url": "https://fedew04.github.io/OnePaceStremio/manifest.json",
+  "signals": [
+   "outdated-name"
+  ]
+ },
+ {
+  "name": "🇬🇧-GEMINI AI",
+  "url": "https://blagoie.com/gemini/1_lang=en/manifest.json",
+  "signals": [
+   "config-segment"
+  ]
+ },
+ {
+  "name": "🇮🇩 MuvIndo: Pemersatu Bangsa +62",
+  "url": "https://muvindo.inulpc.web.id/manifest.json",
+  "signals": [
+   "indonesia-name"
+  ]
+ },
+ {
+  "name": "🍿 Subtitles: Extended",
+  "url": "https://popcorn-notes.lsoares.workers.dev/manifest.json",
+  "signals": [
+   "subtitle-name"
+  ]
+ },
+ {
+  "name": "🎉 Holiday Movies & Shows",
+  "url": "https://dev.nebulawp.org/stremio/holiday-addon/default/manifest.json"
+ },
+ {
+  "name": "🎥 Archive.org",
+  "url": "https://dev.nebulawp.org/stremio/archive.org-addon/manifest.json"
+ },
+ {
+  "name": "🎯 Ratings Aggregator | ElfHosted",
+  "url": "https://rating-aggregator.elfhosted.com/manifest.json"
+ },
+ {
+  "name": "🎲 TV Show Shuffle",
+  "url": "https://typical-noel-sitcom-shuffle-752348e5.koyeb.app/manifest.json"
+ },
+ {
+  "name": "🏆 Nuvio Live Sports",
+  "url": "https://nuviosports.xyz/manifest.json"
+ },
+ {
+  "name": "📅 Binge Brakes",
+  "url": "https://site--stremio-binge-control--vt7r4jwgwklq.code.run/kwR3ALrn1rZap6az/manifest.json"
+ },
+ {
+  "name": "📫 ItsOut! | ElfHosted",
+  "url": "https://itsout.elfhosted.com/manifest.json"
+ },
+ {
+  "name": "🔥 Fireplace",
+  "url": "https://lsoares.github.io/fireplace/manifest.json"
+ },
+ {
+  "name": "🥪ToastFlix🥪",
+  "url": "https://toastflix.stremio-italia.eu/manifest.json"
+ },
+ {
+  "name": "3D Movies",
+  "url": "https://fun.3dmovies.workers.dev/manifest.json"
+ },
+ {
+  "name": "40th PROJECT",
+  "url": "https://edersonff.github.io/40thproject-stremio-addon/manifest.json"
+ },
+ {
+  "name": "Abyssus",
+  "url": "https://a.abyssus.dpdns.org/manifest.json"
+ },
+ {
+  "name": "Access Bollywood",
+  "url": "https://varad25.github.io/bollywood-ott/manifest.json"
+ },
+ {
+  "name": "Actor Search (Full Filmography)",
+  "url": "https://stremio-actor-search.onrender.com/manifest.json"
+ },
+ {
+  "name": "AcuAnime",
+  "url": "https://acuanime.pages.dev/manifest.json"
+ },
+ {
+  "name": "Addex",
+  "url": "https://addex.duckdns.org/manifest.json"
+ },
+ {
+  "name": "Addon Order",
+  "url": "https://megacosmos.github.io/stremio-addon-order/manifest.json"
+ },
+ {
+  "name": "AddTORR",
+  "url": "https://addtorr.vercel.app/manifest.json"
+ },
+ {
+  "name": "Adult Stremio Addon",
+  "url": "https://asa.00696900.xyz/manifest.json",
+  "signals": [
+   "adult-name"
+  ]
+ },
+ {
+  "name": "AI Search",
+  "url": "https://stremio.tomz.dev/aisearch/manifest.json"
+ },
+ {
+  "name": "AI Streams v2",
+  "url": "https://www.aistreams.org/manifest.json"
+ },
+ {
+  "name": "AIO Metadata",
+  "url": "https://aiometadata.elfhosted.com/manifest.json"
+ },
+ {
+  "name": "AIO Subtitle",
+  "url": "https://3b4bbf5252c4-aio-streaming.baby-beamup.club/manifest.json",
+  "signals": [
+   "subtitle-name"
+  ]
+ },
+ {
+  "name": "AIO Subtitle PRO",
+  "url": "https://api.aiosubtitle.org/stremio/manifest.json",
+  "signals": [
+   "subtitle-name"
+  ]
+ },
+ {
+  "name": "AIOCatalogs",
+  "url": "https://aio.pantelx.com/manifest.json"
+ },
+ {
+  "name": "AIOLiveTV",
+  "url": "https://94c8cb9f702d-aiolivetv.baby-beamup.club/stremio/manifest.json"
+ },
+ {
+  "name": "AIORatings | ElfHosted",
+  "url": "https://aioratings.elfhosted.com/manifest.json"
+ },
+ {
+  "name": "AIOStreams | ElfHosted",
+  "url": "https://aiostreams.elfhosted.com/stremio/manifest.json"
+ },
+ {
+  "name": "All IPTV",
+  "url": "https://fun.lnpx.workers.dev/manifest.json"
+ },
+ {
+  "name": "AltyaziDB Subtitles",
+  "url": "https://altyazidb.online/manifest.json",
+  "signals": [
+   "subtitle-name"
+  ]
+ },
+ {
+  "name": "AltyaziTR",
+  "url": "https://altyazi-stremio.online/manifest.json"
+ },
+ {
+  "name": "AniLibria",
+  "url": "https://anilibria-stremio.online/manifest.json"
+ },
+ {
+  "name": "Anilist Search",
+  "url": "https://anilist-search.onrender.com/manifest.json"
+ },
+ {
+  "name": "Animation VS Streams (EN/ES)",
+  "url": "https://stremio-animation-addon-ultimo3.setosnet.workers.dev/manifest.json"
+ },
+ {
+  "name": "Anime Kitsu",
+  "url": "https://anime-kitsu.strem.fun/manifest.json"
+ },
+ {
+  "name": "AnimeciX",
+  "url": "https://animecixnet-stremio-addon.mycodelab.com.tr/manifest.json"
+ },
+ {
+  "name": "Animee",
+  "url": "https://animee.stravo.site/local/manifest.json"
+ },
+ {
+  "name": "AnimeHay - Anime Vietsub HD",
+  "url": "https://animehay.q-1208.fun/manifest.json"
+ },
+ {
+  "name": "animeo",
+  "url": "https://7a625ac658ec-animeo.baby-beamup.club/manifest.json"
+ },
+ {
+  "name": "AnimES",
+  "url": "https://pigamer37.alwaysdata.net/manifest.json"
+ },
+ {
+  "name": "Animes' season",
+  "url": "https://victorgveloso.github.io/animes-season-addon/manifest.json"
+ },
+ {
+  "name": "AnimesFHD",
+  "url": "https://animesfhd.net/stremio/manifest.json"
+ },
+ {
+  "name": "AnimeStream",
+  "url": "https://animestream-addon.keypop3750.workers.dev/manifest.json"
+ },
+ {
+  "name": "AnimeSub.info Subtitles",
+  "url": "https://animesub-stremio-addon.duckdns.org/manifest.json",
+  "signals": [
+   "subtitle-name"
+  ]
+ },
+ {
+  "name": "AnimeSub+",
+  "url": "https://animesub.duckdns.org/manifest.json"
+ },
+ {
+  "name": "Animo",
+  "url": "https://animo-hym4.onrender.com/manifest.json"
+ },
+ {
+  "name": "AnimVault",
+  "url": "https://animvault.onrender.com/manifest.json"
+ },
+ {
+  "name": "AniScraper",
+  "url": "https://c5541ffce7d3-aniscraper.baby-beamup.club/manifest.json"
+ },
+ {
+  "name": "AniSync",
+  "url": "https://anisync.qzz.io/manifest.json"
+ },
+ {
+  "name": "Anixio",
+  "url": "https://anixio.barigadogram.ru/manifest.json"
+ },
+ {
+  "name": "Anthology — Canlı TV",
+  "url": "https://falsisdev.github.io/anthology/stremio/manifest.json"
+ },
+ {
+  "name": "AnySubs",
+  "url": "https://www.anysubs.store/manifest.json"
+ },
+ {
+  "name": "ArabCinemeta",
+  "url": "https://arabcinemeta.osamayousry.com/manifest.json"
+ },
+ {
+  "name": "Aradeb",
+  "url": "https://aradeb.518878.xyz/manifest.json"
+ },
+ {
+  "name": "Archive-DZ",
+  "url": "https://adlencin-vv.onrender.com/manifest.json"
+ },
+ {
+  "name": "Asian Club",
+  "url": "https://ac.aransystems.duckdns.org/manifest.json"
+ },
+ {
+  "name": "Asian-TV",
+  "url": "https://k-drama-kq1pjckm.on-forge.com/manifest.json"
+ },
+ {
+  "name": "AudioBookBay",
+  "url": "https://audiobookbay-stremio.obamarama.workers.dev/manifest.json"
+ },
+ {
+  "name": "AudioNerr",
+  "url": "https://audionerr.com.pl/manifest.json"
+ },
+ {
+  "name": "Auto Subtitle Translate by SonsuzAnime (DeepL)",
+  "url": "https://deeplsubtitle.sonsuzanime.com/manifest.json",
+  "signals": [
+   "subtitle-name"
+  ]
+ },
+ {
+  "name": "Auto-Scraper",
+  "url": "https://vm-oracle.duckdns.org/manifest.json"
+ },
+ {
+  "name": "AvaMovie",
+  "url": "https://ava.kmevps.ir/manifest.json"
+ },
+ {
+  "name": "badradio",
+  "url": "https://b89262c192b0-badradio-stremio-addon.baby-beamup.club/manifest.json"
+ },
+ {
+  "name": "Balkanio",
+  "url": "https://balkanio.cloud/manifest.json"
+ },
+ {
+  "name": "Bamabin",
+  "url": "https://bamabin.zarg.ir/tokenanddettings/manifest.json"
+ },
+ {
+  "name": "BanglaPlex",
+  "url": "https://banglaplex-94zf.onrender.com/manifest.json"
+ },
+ {
+  "name": "BasedOn",
+  "url": "https://basedon.media/manifest.json"
+ },
+ {
+  "name": "Berserk",
+  "url": "https://pigamer37.github.io/stremio/berserk/manifest.json"
+ },
+ {
+  "name": "Best Torrents",
+  "url": "https://fun.rfnx.workers.dev/manifest.json",
+  "signals": [
+   "torrent-name"
+  ]
+ },
+ {
+  "name": "BestCine",
+  "url": "https://bestcine.dpdns.org/manifest.json"
+ },
+ {
+  "name": "BeTor v3 Oficial",
+  "url": "https://stremio-betor.onrender.com/manifest.json"
+ },
+ {
+  "name": "Better Metadata",
+  "url": "https://addon.bettermetadata.com/manifest.json"
+ },
+ {
+  "name": "Better Stream",
+  "url": "https://bttr.stream/manifest.json"
+ },
+ {
+  "name": "BG Live TV",
+  "url": "https://tv.masoko.net/manifest.json"
+ },
+ {
+  "name": "BG Music Channels",
+  "url": "https://bg-tv-addon-qhpq.onrender.com/manifest.json"
+ },
+ {
+  "name": "BGsubs",
+  "url": "https://proximo.mooo.com/stremio/manifest.json"
+ },
+ {
+  "name": "Bharat Binge",
+  "url": "https://bharat-binge.semi-column.workers.dev/manifest.json"
+ },
+ {
+  "name": "Bidooo Arabic Catalog",
+  "url": "https://ozpwgjjkvrpxbeuhmmdr.supabase.co/functions/v1/bidooo-addon/manifest.json"
+ },
+ {
+  "name": "BingeBang Addon | Filmes e Séries",
+  "url": "https://5d16a438ecda-bingebang-addon.baby-beamup.club/manifest.json"
+ },
+ {
+  "name": "Bingecat AI Assistant",
+  "url": "https://bingecat.com/stremio/manifest.json"
+ },
+ {
+  "name": "Bollywood Streams",
+  "url": "https://bollywood-streams.onrender.com/manifest.json"
+ },
+ {
+  "name": "Brazuca Torrents",
+  "url": "https://94c8cb9f702d-brazuca-torrents.baby-beamup.club/manifest.json",
+  "signals": [
+   "torrent-name"
+  ]
+ },
+ {
+  "name": "Brit Catalogs",
+  "url": "https://addon.translucent.top/manifest.json"
+ },
+ {
+  "name": "Bulgarian Subtitles",
+  "url": "https://bulgarian-subs-addon.onrender.com/manifest.json",
+  "signals": [
+   "subtitle-name"
+  ]
+ },
+ {
+  "name": "Buta No Subs Stremio Addon",
+  "url": "https://buta-no-subs-stremio-addon.onrender.com/manifest.json",
+  "signals": [
+   "subtitle-name"
+  ]
+ },
+ {
+  "name": "Butaca",
+  "url": "https://butaca.plavio.site/manifest.json"
+ },
+ {
+  "name": "BXStreams",
+  "url": "https://bxteam.cloud/manifest.json"
+ },
+ {
+  "name": "Cagelog",
+  "url": "https://cagelog.affogo.fyi/manifest.json"
+ },
+ {
+  "name": "Canal Ricos Addon",
+  "url": "https://zoreu.github.io/ricosstremio/manifest.json"
+ },
+ {
+  "name": "Canales Deportivos",
+  "url": "https://139c618fc3f4-canales-deportivos.baby-beamup.club/manifest.json"
+ },
+ {
+  "name": "Cartoon Network",
+  "url": "https://e1fc7808b5de-stremio-cartoon-network.baby-beamup.club/manifest.json"
+ },
+ {
+  "name": "Cast List",
+  "url": "https://cast-list-cf.info-rercoin.workers.dev/manifest.json"
+ },
+ {
+  "name": "Cauldron",
+  "url": "https://cauldron.forthewizards.uk/manifest.json"
+ },
+ {
+  "name": "Chinese Subtitles (Zimuku & SubHD)",
+  "url": "https://stremio-zhsubtitle.onrender.com/manifest.json",
+  "signals": [
+   "subtitle-name"
+  ]
+ },
+ {
+  "name": "Christmas Movies & Specials",
+  "url": "https://christmas-stremio-addon.onrender.com/manifest.json"
+ },
+ {
+  "name": "Christmas Sitcom Marathon",
+  "url": "https://raw.githack.com/Andrev2/stremio-xmas-marathon/main/manifest.json"
+ },
+ {
+  "name": "CIN",
+  "url": "https://cin.arthurrhyswilde.workers.dev/manifest.json"
+ },
+ {
+  "name": "CineHack Torbox",
+  "url": "https://addontb.cinehack.net/manifest.json"
+ },
+ {
+  "name": "CineLedger",
+  "url": "https://cineledger-mq-r.vercel.app/stremio/manifest.json"
+ },
+ {
+  "name": "Cinelivre",
+  "url": "https://cinelivre.space/manifest.json"
+ },
+ {
+  "name": "Cinema Time Machine",
+  "url": "https://9662a158fccb-cinema-time-machine.baby-beamup.club/manifest.json"
+ },
+ {
+  "name": "CinemaCove",
+  "url": "https://cinema-cove-api.onrender.com/api/manifest.json"
+ },
+ {
+  "name": "Cinemata Remover",
+  "url": "https://lustrous-sorbet-36f29e.netlify.app/manifest.json"
+ },
+ {
+  "name": "Cinemeta (with ratings)",
+  "url": "https://cinemeta.ratingposterdb.com/manifest.json"
+ },
+ {
+  "name": "CineSenseAI",
+  "url": "https://api.cinesenseai.com/stremio/manifest.json"
+ },
+ {
+  "name": "CineTorrent",
+  "url": "https://150203dd784e-cinetorrent-addon.baby-beamup.club/manifest.json",
+  "signals": [
+   "torrent-name"
+  ]
+ },
+ {
+  "name": "CineTvPlay MultiSource",
+  "url": "https://venerable-starlight-558f2e.netlify.app/manifest.json"
+ },
+ {
+  "name": "Clockrr (Top Right)",
+  "url": "https://clockrr.pvtkrrx.cc/manifest.json"
+ },
+ {
+  "name": "cNative",
+  "url": "https://c-native.vercel.app/manifest.json"
+ },
+ {
+  "name": "CNCVerse Bridge · Main",
+  "url": "https://cncverse.dpdns.org/u/p_0w1h8kl2m1r1eu/manifest.json"
+ },
+ {
+  "name": "Comet | ElfHosted",
+  "url": "https://comet.elfhosted.com/manifest.json"
+ },
+ {
+  "name": "Consumet",
+  "url": "https://b89262c192b0-stremio-consumet-addon.baby-beamup.club/manifest.json"
+ },
+ {
+  "name": "Content Deep Dive Companion",
+  "url": "https://stremio-content-deepdive-addon-dc8f7b513289.herokuapp.com/manifest.json"
+ },
+ {
+  "name": "Cotonet",
+  "url": "https://cotonetnet-cotonet.hf.space/manifest.json"
+ },
+ {
+  "name": "CotonetKids",
+  "url": "https://tvs-de-portugal.fly.dev/kids/manifest.json"
+ },
+ {
+  "name": "Criterion Collection",
+  "url": "https://kendall-lang.github.io/criterion-stremio/manifest.json"
+ },
+ {
+  "name": "Curated Daily Trending",
+  "url": "https://trending.orangebyte.io/manifest.json"
+ },
+ {
+  "name": "Custom Watch Order",
+  "url": "https://stremio-custom-order.pages.dev/manifest.json"
+ },
+ {
+  "name": "CVNFLIX Translator",
+  "url": "https://subt.onrcvndev.com.tr/manifest.json"
+ },
+ {
+  "name": "CZ Dabing & Streaming",
+  "url": "https://katalog.streamstr.stream/manifest.json"
+ },
+ {
+  "name": "Daebak Korean Drama",
+  "url": "https://daebak.muvibox.my.id/manifest.json"
+ },
+ {
+  "name": "Daily Doze",
+  "url": "https://imdb-catalog-addon.vercel.app/manifest.json"
+ },
+ {
+  "name": "DC Timeline",
+  "url": "https://dc-timeline-stremio.onrender.com/manifest.json"
+ },
+ {
+  "name": "DC Universe",
+  "url": "https://h-gate.site/dc/manifest.json"
+ },
+ {
+  "name": "DC Universe",
+  "url": "https://yay-superherologs1.vercel.app/manifest.json"
+ },
+ {
+  "name": "Debrid Search",
+  "url": "https://68d69db7dc40-debrid-search.baby-beamup.club/manifest.json"
+ },
+ {
+  "name": "Debrid Status by EfNikolas",
+  "url": "https://debrid-status.ip-checker.workers.dev/manifest.json"
+ },
+ {
+  "name": "DeepFlix",
+  "url": "https://mg.homelabx.qzz.io/manifest.json"
+ },
+ {
+  "name": "DEL KDRAMA SERIES/MOVIES",
+  "url": "https://6172e63fd702-del-kdrama-series-movies.baby-beamup.club/manifest.json"
+ },
+ {
+  "name": "DesiFlix",
+  "url": "https://manifest.desitvhub.eu.org/manifest.json"
+ },
+ {
+  "name": "Dexter Spoiler-Free Thumbnails",
+  "url": "https://stremio-dexter-spoiler-free-addon.onrender.com/manifest.json"
+ },
+ {
+  "name": "Disney Arabic Dub",
+  "url": "https://disney-arabic-dub.onrender.com/manifest.json"
+ },
+ {
+  "name": "Docchi.pl Addon",
+  "url": "https://stremio.docci.pl/manifest.json"
+ },
+ {
+  "name": "Docs PT",
+  "url": "https://tvs-de-portugal.fly.dev/docs/manifest.json"
+ },
+ {
+  "name": "Douban",
+  "url": "https://stremio-addon-douban.baran.wang/manifest.json"
+ },
+ {
+  "name": "Dragon Ball ES - Cronología",
+  "url": "https://yancha10.github.io/stremio-dragonball-es-catalog/manifest.json"
+ },
+ {
+  "name": "Dragons Rising Hebrew + English",
+  "url": "https://dragons-rising-stremio-addon.onrender.com/manifest.json"
+ },
+ {
+  "name": "Dual Subs",
+  "url": "https://dualsubs.vagames.net/manifest.json",
+  "signals": [
+   "subtitle-name"
+  ]
+ },
+ {
+  "name": "DualSubs",
+  "url": "https://stremiodualsubs.vercel.app/manifest.json"
+ },
+ {
+  "name": "DubbedAnimeFeed",
+  "url": "https://2e89550f1b1c-dubbedanimefeed.baby-beamup.club/%7B%22tmdbKey%22%3A%22%22%7D/manifest.json",
+  "signals": [
+   "placeholder-config"
+  ]
+ },
+ {
+  "name": "Dubbing Indonesia",
+  "url": "https://f7094476a780-dubbindo.baby-beamup.club/manifest.json",
+  "signals": [
+   "indonesia-name"
+  ]
+ },
+ {
+  "name": "Easynews",
+  "url": "https://ea627ddf0ee7-easynews.baby-beamup.club/manifest.json"
+ },
+ {
+  "name": "Easynews + TorrentClaw Combo",
+  "url": "https://combo.day-one-gear.com/manifest.json",
+  "signals": [
+   "torrent-name"
+  ]
+ },
+ {
+  "name": "Easynews+",
+  "url": "https://b89262c192b0-stremio-easynews-addon.baby-beamup.club/manifest.json"
+ },
+ {
+  "name": "Easynews++",
+  "url": "https://easynews-cloudflare-worker.jqrw92fchz.workers.dev/manifest.json"
+ },
+ {
+  "name": "Ec Mdblist",
+  "url": "https://ec-mdblist.vercel.app/manifest.json"
+ },
+ {
+  "name": "EfNikolas IP Test",
+  "url": "https://efnikolas.ip-checker.workers.dev/manifest.json"
+ },
+ {
+  "name": "Eh! Iptv",
+  "url": "https://stremio-addon.ehtudo.app/manifest.json"
+ },
+ {
+  "name": "Eight+",
+  "url": "https://eightplus.fkye.workers.dev/manifest.json"
+ },
+ {
+  "name": "EinthusanTV",
+  "url": "https://einthusan.asaddon.com/manifest.json"
+ },
+ {
+  "name": "ember",
+  "url": "https://stremio.ember.film/manifest.json"
+ },
+ {
+  "name": "ERTFLIX (unofficial)",
+  "url": "https://stremio-ertflix.runasp.net/manifest.json"
+ },
+ {
+  "name": "eSafeTV",
+  "url": "https://addon.esafetv.com/manifest.json"
+ },
+ {
+  "name": "Estações de rádios - Brasil",
+  "url": "https://radiobr-nuvio.onrender.com/manifest.json"
+ },
+ {
+  "name": "F1 Live",
+  "url": "https://f290f50675d2-f1live.baby-beamup.club/manifest.json"
+ },
+ {
+  "name": "FastCine",
+  "url": "https://addon.fastcine.cc/c/nbbh4zq3/manifest.json"
+ },
+ {
+  "name": "Fastwater",
+  "url": "https://fastwater.app/stremio/public/manifest.json"
+ },
+ {
+  "name": "FayaTV",
+  "url": "https://fayatv.stravo.site/d/manifest.json"
+ },
+ {
+  "name": "FebBox Addon",
+  "url": "https://febbox-addon.onrender.com/manifest.json"
+ },
+ {
+  "name": "FenixFlix",
+  "url": "https://fenixflix.fenixhub.online/manifest.json"
+ },
+ {
+  "name": "Film Festivals 2 | ElfHosted",
+  "url": "https://stremio-film-festivals.elfhosted.com/manifest.json"
+ },
+ {
+  "name": "Filmora",
+  "url": "https://filmora.rafaelhuieghfalcon.workers.dev/manifest.json"
+ },
+ {
+  "name": "Filmweb Watchlist",
+  "url": "https://aad212dff663-watchlist-filmweb.baby-beamup.club/manifest.json"
+ },
+ {
+  "name": "Filtorrent",
+  "url": "https://ce8c71dcef3b-filtorrent.baby-beamup.club/manifest.json",
+  "signals": [
+   "torrent-name"
+  ]
+ },
+ {
+  "name": "FKStream | TORRENT",
+  "url": "https://streamio.fankai.fr/manifest.json",
+  "signals": [
+   "torrent-name"
+  ]
+ },
+ {
+  "name": "Flick Whisper",
+  "url": "https://stremio.flickwhisper.app/manifest.json"
+ },
+ {
+  "name": "Flix-Streams",
+  "url": "https://flixnest.app/flix-streams/manifest.json"
+ },
+ {
+  "name": "Flix-Streams Free",
+  "url": "https://free.flixnest.app/manifest.json"
+ },
+ {
+  "name": "FlixAI",
+  "url": "https://stremio.flixai.app/manifest.json"
+ },
+ {
+  "name": "Food Stories",
+  "url": "https://h-gate.site/food-stories/manifest.json"
+ },
+ {
+  "name": "Forced Sub (IT)",
+  "url": "https://stremio-forced-sub.info-rercoin.workers.dev/manifest.json",
+  "signals": [
+   "subtitle-name"
+  ]
+ },
+ {
+  "name": "Formulio",
+  "url": "https://formulio.hayd.uk/manifest.json"
+ },
+ {
+  "name": "Freedom Media | Live TV",
+  "url": "https://freedom-media.link/stremio/manifest.json"
+ },
+ {
+  "name": "Freedom Media | VOD",
+  "url": "https://freedom-media.link/stremio/vod/manifest.json"
+ },
+ {
+  "name": "French Stream (Public)",
+  "url": "https://addon-stremio-fs-public.stremio-fs-public.workers.dev/manifest.json"
+ },
+ {
+  "name": "FrostStream",
+  "url": "https://froststream.cc/manifest.json"
+ },
+ {
+  "name": "G-Tube",
+  "url": "https://g-tube-2nxs.onrender.com/manifest.json"
+ },
+ {
+  "name": "G-TV",
+  "url": "https://gtv-workers.ensamanur.workers.dev/manifest.json"
+ },
+ {
+  "name": "Game Cinema",
+  "url": "https://game-cinema.ip-checker.workers.dev/manifest.json"
+ },
+ {
+  "name": "Gay+",
+  "url": "https://gayplus.app/manifest.json",
+  "signals": [
+   "adult-name"
+  ]
+ },
+ {
+  "name": "Gemini AI Recommender",
+  "url": "https://stremio-gemini-recommender.vercel.app/manifest.json"
+ },
+ {
+  "name": "Georgia TV: Live Channels",
+  "url": "https://georgian-stremio-addon.onrender.com/manifest.json"
+ },
+ {
+  "name": "GhostVOD Engine",
+  "url": "https://ghostvod.online/manifest.json"
+ },
+ {
+  "name": "Global Catalogs",
+  "url": "https://addon.translucent.top/global/manifest.json"
+ },
+ {
+  "name": "GlobalSubs",
+  "url": "https://addon.globalsubs-ai.com/manifest.json"
+ },
+ {
+  "name": "Greek TV",
+  "url": "https://stremio-greek-tv-latest.onrender.com/manifest.json"
+ },
+ {
+  "name": "GreFlix",
+  "url": "https://7043eb19dc52-greflix.baby-beamup.club/addon/e30/manifest.json"
+ },
+ {
+  "name": "GTSubs",
+  "url": "https://gtsubs.strem.top/manifest.json"
+ },
+ {
+  "name": "GuiRepo TV & Esportes BR",
+  "url": "https://guirepo-tv-addon.guirepo.workers.dev/manifest.json"
+ },
+ {
+  "name": "Gundam",
+  "url": "https://h-gate.site/gundam/manifest.json"
+ },
+ {
+  "name": "Halloween After Dark",
+  "url": "https://halloween-after-dark.pages.dev/manifest.json"
+ },
+ {
+  "name": "Halloween Movies",
+  "url": "https://cinemeta-catalogs.strem.io/halloweenpopular/manifest.json"
+ },
+ {
+  "name": "Heartio",
+  "url": "https://heartio-ydud.onrender.com/manifest.json"
+ },
+ {
+  "name": "Heb Subs Premium",
+  "url": "https://stremiohebsubs.onrender.com/manifest.json",
+  "signals": [
+   "subtitle-name"
+  ]
+ },
+ {
+  "name": "Hebrew OpenSubtitles",
+  "url": "https://7085f994dce6-heb-opensubs.baby-beamup.club/manifest.json",
+  "signals": [
+   "subtitle-name"
+  ]
+ },
+ {
+  "name": "Hebrew Subtitle Bridge",
+  "url": "https://stremiosubs.fusiontv.co/manifest.json",
+  "signals": [
+   "subtitle-name"
+  ]
+ },
+ {
+  "name": "Heroes",
+  "url": "https://h-gate.site/Heroes/manifest.json"
+ },
+ {
+  "name": "HispaSubs",
+  "url": "https://hispasubs.ak-forge.workers.dev/manifest.json"
+ },
+ {
+  "name": "Hoofoot",
+  "url": "https://hoofoot.stravo.site/d/manifest.json"
+ },
+ {
+  "name": "Hyper",
+  "url": "https://hyper.stravo.site/local/manifest.json"
+ },
+ {
+  "name": "IlCorsaroViola",
+  "url": "https://icv.stremio-italia.eu/manifest.json"
+ },
+ {
+  "name": "IMDB Catalogs",
+  "url": "https://1fe84bc728af-imdb-catalogs.baby-beamup.club/manifest.json"
+ },
+ {
+  "name": "IMDb Popular",
+  "url": "https://imdb-popular-stremio.vercel.app/manifest.json"
+ },
+ {
+  "name": "IMDb Ratings",
+  "url": "https://imdbratings.kgenovz.com/manifest.json"
+ },
+ {
+  "name": "IMDb.su Addon",
+  "url": "https://playimdb-stremio-addon.vercel.app/manifest.json"
+ },
+ {
+  "name": "Indian Cinema",
+  "url": "https://indian-stremio-addon-production.up.railway.app/manifest.json"
+ },
+ {
+  "name": "Indian Regional Catalog",
+  "url": "https://83e20802dcf1-indian-streams.baby-beamup.club/manifest.json"
+ },
+ {
+  "name": "IndiaStreams",
+  "url": "https://indiastreams.rdata.in/manifest.json"
+ },
+ {
+  "name": "IndTorrents",
+  "url": "https://indtorrents.kodecrafts.workers.dev/manifest.json",
+  "signals": [
+   "torrent-name"
+  ]
+ },
+ {
+  "name": "InMax",
+  "url": "https://inmax-tmv.onrender.com/manifest.json"
+ },
+ {
+  "name": "Intelligent Debrid Search",
+  "url": "https://intell-debridsearch.nepiraw.com/manifest.json"
+ },
+ {
+  "name": "Internet Archive Movies & Shows",
+  "url": "https://archive-addon.onrender.com/manifest.json"
+ },
+ {
+  "name": "IPTV",
+  "url": "https://ip-tv.hatip.dev/manifest.json"
+ },
+ {
+  "name": "IPTV Catchup (M3U/EPG)",
+  "url": "https://iptv.arielinnovations.com/manifest.json"
+ },
+ {
+  "name": "Iracemaflix",
+  "url": "https://iracemaflix-addon.eu.cc/manifest.json"
+ },
+ {
+  "name": "Iran Provider",
+  "url": "https://sip.m17i.xyz/manifest.json"
+ },
+ {
+  "name": "Israel TV",
+  "url": "https://idantv.fusiontv.co/manifest.json"
+ },
+ {
+  "name": "Israel TV",
+  "url": "https://israel-tv.israeltv2.workers.dev/manifest.json"
+ },
+ {
+  "name": "israel tv for stremio",
+  "url": "https://stremioaddon.vercel.app/manifest.json"
+ },
+ {
+  "name": "Israeli TV",
+  "url": "https://mudales.github.io/stremio-tv-il/manifest.json"
+ },
+ {
+  "name": "Jackettio | ElfHosted",
+  "url": "https://jackettio.elfhosted.com/manifest.json"
+ },
+ {
+  "name": "James Bond 007 Collection (Official)",
+  "url": "https://addon-007.vercel.app/manifest.json"
+ },
+ {
+  "name": "Janala (retired)",
+  "url": "https://janala-directory.janala-bd.workers.dev/stremio/manifest.json",
+  "signals": [
+   "outdated-name"
+  ]
+ },
+ {
+  "name": "Jimaku Subtitles",
+  "url": "https://56bf09e9ba27-jimaku-subs-stremiov2.baby-beamup.club/manifest.json",
+  "signals": [
+   "subtitle-name"
+  ]
+ },
+ {
+  "name": "K-Drama Crush",
+  "url": "https://83e20802dcf1-kdramacrush.baby-beamup.club/manifest.json"
+ },
+ {
+  "name": "K20 - Anime",
+  "url": "https://anime.k-20.xyz/manifest.json"
+ },
+ {
+  "name": "Kast Alldebrid",
+  "url": "https://kast-addon-pi.tail47625d.ts.net/manifest.json"
+ },
+ {
+  "name": "KhmerDub",
+  "url": "https://khmerhub.onrender.com/khmerdub/manifest.json"
+ },
+ {
+  "name": "Kick Streams & Videos",
+  "url": "https://zarranomma2996.alwaysdata.net/manifest.json"
+ },
+ {
+  "name": "Killer Bean",
+  "url": "https://pigamer37.github.io/stremio/killer-bean/manifest.json"
+ },
+ {
+  "name": "Kinopoisk рейтинг",
+  "url": "https://rating-kinopoisk.onrender.com/manifest.json"
+ },
+ {
+  "name": "KinoPub",
+  "url": "https://0a5433015240-stremio-kinopub.baby-beamup.club/manifest.json"
+ },
+ {
+  "name": "KKPhim",
+  "url": "https://kkphim-stremio-addon-ymoc.onrender.com/manifest.json"
+ },
+ {
+  "name": "KOD",
+  "url": "https://kodzao.null-hexqx.workers.dev/manifest.json"
+ },
+ {
+  "name": "KONTYX Subtitles",
+  "url": "https://subs.kontyx.gr/stremio/v2/manifest.json",
+  "signals": [
+   "subtitle-name"
+  ]
+ },
+ {
+  "name": "LACartoons",
+  "url": "https://stremio-lacartoons-h7ha.onrender.com/manifest.json"
+ },
+ {
+  "name": "lalea.app - dual subtitles",
+  "url": "https://lalea.app/stremio/manifest.json",
+  "signals": [
+   "subtitle-name"
+  ]
+ },
+ {
+  "name": "LAT-ADD",
+  "url": "https://lat-add.lzid.me/manifest.json"
+ },
+ {
+  "name": "Latanime",
+  "url": "https://123456.vegettoson83.workers.dev/manifest.json"
+ },
+ {
+  "name": "Latinobrid",
+  "url": "https://latinobrid.stremx.net/manifest.json"
+ },
+ {
+  "name": "LegendasBR (PT-BR & Multi-Fonte)",
+  "url": "https://legendasbr.site/stremio/manifest.json"
+ },
+ {
+  "name": "LegendasDivx.pt",
+  "url": "https://e1d6cc1ff4a7-legendasdivx-stremio.baby-beamup.club/manifest.json"
+ },
+ {
+  "name": "LeLibrary",
+  "url": "https://lelibrary.uk/manifest.json"
+ },
+ {
+  "name": "Letterboxd",
+  "url": "https://letterboxd-stremio.netlify.app/manifest.json"
+ },
+ {
+  "name": "letterboxed",
+  "url": "https://letterbot-main-rgvilis-projects.vercel.app/manifest.json"
+ },
+ {
+  "name": "Librario",
+  "url": "https://librario.up.railway.app/manifest.json"
+ },
+ {
+  "name": "Linkañol",
+  "url": "https://8bcec99c5d97-spanish-links-addon.baby-beamup.club/manifest.json"
+ },
+ {
+  "name": "LiteAIO",
+  "url": "https://liteaio.com/manifest.json"
+ },
+ {
+  "name": "LTAN - ANIME",
+  "url": "https://ltan.onrender.com/addon-public/manifest.json"
+ },
+ {
+  "name": "LTstream",
+  "url": "https://ltstream.online/manifest.json"
+ },
+ {
+  "name": "Lumio Stream",
+  "url": "https://mylumio.tv/lol/manifest.json"
+ },
+ {
+  "name": "M_Rulz Scraper (Telugu)",
+  "url": "https://stremio-movierulz-taupe.vercel.app/manifest.json"
+ },
+ {
+  "name": "M3U IPTV",
+  "url": "https://addon-m3u-friendly-7l9c.onrender.com/manifest.json"
+ },
+ {
+  "name": "M3U Mux",
+  "url": "https://m3umux.joaotolovi.com/manifest.json"
+ },
+ {
+  "name": "Made By",
+  "url": "https://addons.zrk.app/made-by/manifest.json"
+ },
+ {
+  "name": "Magnetio",
+  "url": "https://magnetio.peterdsp.dev/manifest.json"
+ },
+ {
+  "name": "Magyar TV",
+  "url": "https://stremiptv.com/magyar/manifest.json"
+ },
+ {
+  "name": "MAL-Stremio Addon",
+  "url": "https://mal-stremio.vercel.app/manifest.json"
+ },
+ {
+  "name": "Marquee",
+  "url": "https://addons.zrk.app/marquee/manifest.json"
+ },
+ {
+  "name": "Marvel",
+  "url": "https://addon-marvel.gonp.deno.net/manifest.json"
+ },
+ {
+  "name": "Marvel",
+  "url": "https://yay-superherologs2.vercel.app/manifest.json"
+ },
+ {
+  "name": "Marvel Chronological",
+  "url": "https://marvel-chrono-addon.houssam20.workers.dev/manifest.json"
+ },
+ {
+  "name": "Marvel Timeline",
+  "url": "https://marvel-timeline-stremio.onrender.com/manifest.json"
+ },
+ {
+  "name": "MatchLetter · Watch Together",
+  "url": "https://www.matchletter.com/stremio/manifest.json"
+ },
+ {
+  "name": "MCU Order",
+  "url": "https://quiet-haze-23f7.moahmedsobhy99.workers.dev/manifest.json"
+ },
+ {
+  "name": "MDBList",
+  "url": "https://1fe84bc728af-stremio-mdblist.baby-beamup.club/manifest.json"
+ },
+ {
+  "name": "MediaFusion | ElfHosted",
+  "url": "https://mediafusion.elfhosted.com/manifest.json"
+ },
+ {
+  "name": "MediaLib",
+  "url": "https://stremio.medialib.net/USERID/manifest.json"
+ },
+ {
+  "name": "MediathekView DE (Erweitert)",
+  "url": "https://mediathekviewpro-myromiles.onrender.com/manifest.json"
+ },
+ {
+  "name": "MediathekView DE (Erweitert)",
+  "url": "https://mhub-addon.onrender.com/manifest.json"
+ },
+ {
+  "name": "Meteor",
+  "url": "https://meteorfortheweebs.midnightignite.me/stremio/manifest.json"
+ },
+ {
+  "name": "Meu Futebol",
+  "url": "https://meufutebol.oneplayhd.com/manifest.json"
+ },
+ {
+  "name": "Mico-Leão Dublado 🇧🇷",
+  "url": "https://27a5b2bfe3c0-stremio-brazilian-addon.baby-beamup.club/manifest.json"
+ },
+ {
+  "name": "Midnight",
+  "url": "https://midnight.stravo.site/local/manifest.json"
+ },
+ {
+  "name": "MindGeek",
+  "url": "https://www.mindgeek.app/manifest.json",
+  "signals": [
+   "adult-name"
+  ]
+ },
+ {
+  "name": "Mix de Catálogos",
+  "url": "https://addon-stremio-mix-de-catalogos.tmssts23.workers.dev/manifest.json"
+ },
+ {
+  "name": "Moctale",
+  "url": "https://temp-moctale-addon.onrender.com/manifest.json"
+ },
+ {
+  "name": "More Like This",
+  "url": "https://bbab4a35b833-more-like-this.baby-beamup.club/manifest.json"
+ },
+ {
+  "name": "mot9+",
+  "url": "https://broad-rain-6b47.ninf-2016.workers.dev/manifest.json"
+ },
+ {
+  "name": "Motorsport Hub",
+  "url": "https://stream.prototipo.nl/manifest.json"
+ },
+ {
+  "name": "Movie Leaks",
+  "url": "https://steamddon.dedyn.io/movieleaks/manifest.json"
+ },
+ {
+  "name": "Movie Roulette",
+  "url": "https://movie-roulette-stremio.onrender.com/manifest.json"
+ },
+ {
+  "name": "MovieLeaks — Noiro.TV",
+  "url": "https://noiro.tv/movieleaks/manifest.json"
+ },
+ {
+  "name": "MoviesInDetail: Open Link",
+  "url": "https://moviesindetail-addon.recurso.workers.dev/manifest.json"
+ },
+ {
+  "name": "Mubi Catalog",
+  "url": "https://mubi2stremio.adiba.ro/manifest.json"
+ },
+ {
+  "name": "Muft",
+  "url": "https://muft-stremio-addon.vercel.app/manifest.json"
+ },
+ {
+  "name": "Multiboxd",
+  "url": "https://multiboxd.affogo.fyi/manifest.json"
+ },
+ {
+  "name": "MultiSub",
+  "url": "https://www.multisub.org/manifest.json"
+ },
+ {
+  "name": "Muvibox - Hopefully best http streams ever - NoTorrent",
+  "url": "https://muvibox.znzcloud.my.id/manifest.json"
+ },
+ {
+  "name": "MyShows Lists",
+  "url": "https://d882a1b1dbbf-myshows-stremio-addon.baby-beamup.club/manifest.json"
+ },
+ {
+  "name": "MySimkl Sync",
+  "url": "https://simkl-watch-next.simkl-watch-next.workers.dev/manifest.json"
+ },
+ {
+  "name": "MyTrakt Sync | ElfHosted",
+  "url": "https://mytrakt.elfhosted.com/manifest.json"
+ },
+ {
+  "name": "NADA TV HLS",
+  "url": "https://7e2a912be9c9-nada-tv-hls.baby-beamup.club/manifest.json"
+ },
+ {
+  "name": "Nami Catalogs",
+  "url": "https://nami-catalogs.onrender.com/manifest.json"
+ },
+ {
+  "name": "Napflix | Siesta Video Platform. by dexter21767",
+  "url": "https://2ecbbd610840-napflix.baby-beamup.club/manifest.json"
+ },
+ {
+  "name": "NapiProjekt Addon",
+  "url": "https://napiprojekt-stremio-addon.duckdns.org/manifest.json"
+ },
+ {
+  "name": "Nauta Live TV",
+  "url": "https://nautatv.kozow.com/manifest.json"
+ },
+ {
+  "name": "Nebula Sports",
+  "url": "https://sports.nebulapro.xyz/sports/i/free/manifest.json"
+ },
+ {
+  "name": "NebulaStreams",
+  "url": "https://nebulastreams.onrender.com/manifest.json"
+ },
+ {
+  "name": "Newsio",
+  "url": "https://newsio.up.railway.app/manifest.json"
+ },
+ {
+  "name": "NexoTV",
+  "url": "https://263f84288ddb-nexotv.baby-beamup.club/manifest.json"
+ },
+ {
+  "name": "NhảmSubtitle AI",
+  "url": "https://nhamsub.mobifone.solutions/manifest.json",
+  "signals": [
+   "subtitle-name"
+  ]
+ },
+ {
+  "name": "Nickelodeon",
+  "url": "https://e1fc7808b5de-stremio-nickelodeon.baby-beamup.club/manifest.json"
+ },
+ {
+  "name": "NightKnight Cinema",
+  "url": "https://nightknight-cinema.nightknight24.workers.dev/manifest.json"
+ },
+ {
+  "name": "Nika",
+  "url": "https://b4b91c1c2864-nika.baby-beamup.club/manifest.json"
+ },
+ {
+  "name": "NoPremium",
+  "url": "https://stremio.nopremium.tv/manifest.json"
+ },
+ {
+  "name": "NORGE-HUB",
+  "url": "https://norsk-stream-hub.vercel.app/manifest.json"
+ },
+ {
+  "name": "NoTorrent",
+  "url": "https://addon.notorrent2.workers.dev/manifest.json"
+ },
+ {
+  "name": "Nova Channels",
+  "url": "https://nova.livebx.net/manifest.json"
+ },
+ {
+  "name": "Now Showing",
+  "url": "https://papaserf.github.io/now-showing/addon/manifest.json"
+ },
+ {
+  "name": "NTC TV",
+  "url": "https://ntcstudios.com.br/ntctv/manifest.json"
+ },
+ {
+  "name": "Nuvia",
+  "url": "https://nuvia.jns.lol/stremio/manifest.json"
+ },
+ {
+  "name": "Nuvibox",
+  "url": "https://m.nuvibox.workers.dev/manifest.json"
+ },
+ {
+  "name": "Nyaa Anime BR",
+  "url": "https://stremio-br-anime.onrender.com/manifest.json"
+ },
+ {
+  "name": "NZB",
+  "url": "https://b89262c192b0-stremio-nzb-addon.baby-beamup.club/nzb/manifest.json"
+ },
+ {
+  "name": "NZBHydra 2",
+  "url": "https://b89262c192b0-stremio-nzb-addon.baby-beamup.club/nzbhydra/manifest.json"
+ },
+ {
+  "name": "Object Shows",
+  "url": "https://mivexia-object-shows-stremio.onrender.com/manifest.json"
+ },
+ {
+  "name": "Oceny Filmweb",
+  "url": "https://aad212dff663-oceny-filmweb.baby-beamup.club/manifest.json"
+ },
+ {
+  "name": "Ole Miss",
+  "url": "https://7d19e241349c-olemiss.baby-beamup.club/manifest.json"
+ },
+ {
+  "name": "OmniCatalogs",
+  "url": "https://5cfe2edf73d5-omnicatalogs.baby-beamup.club/manifest.json"
+ },
+ {
+  "name": "OmniStream 🌍 (Multi-Audio + Anime)",
+  "url": "https://omnistreamdeploy.vercel.app/manifest.json"
+ },
+ {
+  "name": "Onair",
+  "url": "https://onair-addon-627038357228.europe-west1.run.app/manifest.json"
+ },
+ {
+  "name": "One Pace - Complete Series",
+  "url": "https://one-pace-latam-stremio.pages.dev/manifest.json"
+ },
+ {
+  "name": "One Pace 4K",
+  "url": "https://onepace4k.duckdns.org/manifest.json"
+ },
+ {
+  "name": "One Pace Addon",
+  "url": "https://onepace.e6ip.com/manifest.json"
+ },
+ {
+  "name": "One Pace PT-BR Subs",
+  "url": "https://3715ec511f6d-onepace-ptbr-addon.baby-beamup.club/manifest.json",
+  "signals": [
+   "subtitle-name"
+  ]
+ },
+ {
+  "name": "OnlyPorn",
+  "url": "https://07b88951aaab-jaxxx-v2.baby-beamup.club/manifest.json",
+  "signals": [
+   "adult-name"
+  ]
+ },
+ {
+  "name": "opensubtitles PRO",
+  "url": "https://opensubtitlesv3-pro.dexter21767.com/manifest.json",
+  "signals": [
+   "subtitle-name"
+  ]
+ },
+ {
+  "name": "OpenSubtitles v3",
+  "url": "https://opensubtitles-v3.strem.io/manifest.json",
+  "signals": [
+   "subtitle-name"
+  ]
+ },
+ {
+  "name": "opensubtitles.org subtitles by dexter21767",
+  "url": "https://2ecbbd610840-opensubtitles.baby-beamup.club/manifest.json",
+  "signals": [
+   "subtitle-name"
+  ]
+ },
+ {
+  "name": "Orion",
+  "url": "https://5a0d1888fa64-orion.baby-beamup.club/manifest.json"
+ },
+ {
+  "name": "ororo.tv",
+  "url": "https://ce4fd5bb6e0c-ororo-tv.baby-beamup.club/manifest.json"
+ },
+ {
+  "name": "Overseerr Requests",
+  "url": "https://stremio-overseerr-addon.vercel.app/manifest.json"
+ },
+ {
+  "name": "Peario",
+  "url": "https://addon.peario.xyz/manifest.json"
+ },
+ {
+  "name": "Peerflix",
+  "url": "https://peerflix.mov/manifest.json"
+ },
+ {
+  "name": "PeLis",
+  "url": "https://pelis-addon.com/manifest.json"
+ },
+ {
+  "name": "PencariMovie",
+  "url": "https://stream1.pencarimovie.com/manifest.json"
+ },
+ {
+  "name": "PenguPlay",
+  "url": "https://pengu.uk/manifest.json"
+ },
+ {
+  "name": "Persian Streams",
+  "url": "https://stremio.alirostami.com/streams/manifest.json"
+ },
+ {
+  "name": "Persian Stremio",
+  "url": "https://pstream.ir/manifest.json"
+ },
+ {
+  "name": "Persian Subtitles",
+  "url": "https://stremio.alirostami.com/subtitles/manifest.json",
+  "signals": [
+   "subtitle-name"
+  ]
+ },
+ {
+  "name": "Pictorium",
+  "url": "https://pictorium.elfhosted.com/manifest.json"
+ },
+ {
+  "name": "PimpBunny",
+  "url": "https://pimpbunny-addon.onrender.com/manifest.json",
+  "signals": [
+   "adult-name"
+  ]
+ },
+ {
+  "name": "Pina Preload",
+  "url": "https://pina-preload.xtevl.workers.dev/manifest.json"
+ },
+ {
+  "name": "Pina WatchFit",
+  "url": "https://pina-watchfit.xtevl.workers.dev/manifest.json"
+ },
+ {
+  "name": "Pinoy Movies",
+  "url": "https://dindz-addon.onrender.com/manifest.json"
+ },
+ {
+  "name": "Pinoy Movies",
+  "url": "https://peenoise.fkye.workers.dev/manifest.json"
+ },
+ {
+  "name": "Pipe",
+  "url": "https://pipe.boringways.workers.dev/manifest.json"
+ },
+ {
+  "name": "PlavioHD",
+  "url": "https://hd.plavio.site/manifest.json"
+ },
+ {
+  "name": "PlavioLive",
+  "url": "https://addon.plavio.site/manifest.json"
+ },
+ {
+  "name": "Playlistio | ElfHosted",
+  "url": "https://playlistio.elfhosted.com/%7B%7D/manifest.json",
+  "signals": [
+   "placeholder-config"
+  ]
+ },
+ {
+  "name": "PleiadesStream",
+  "url": "https://pleiadesstream.duckdns.org/addon/pleiades/manifest.json"
+ },
+ {
+  "name": "PleiadesStream Torrents",
+  "url": "https://pleiadesstream.duckdns.org/addon/torrents/manifest.json",
+  "signals": [
+   "torrent-name"
+  ]
+ },
+ {
+  "name": "Plexio | ElfHosted",
+  "url": "https://plexio.elfhosted.com/manifest.json"
+ },
+ {
+  "name": "PlotCard",
+  "url": "https://addons.zrk.app/plotcard/manifest.json"
+ },
+ {
+  "name": "Pluto TV",
+  "url": "https://dev.nebulawp.org/stremio/pluto-tv-addon/manifest.json"
+ },
+ {
+  "name": "PMeta",
+  "url": "https://meta.plavio.site/manifest.json"
+ },
+ {
+  "name": "Podium",
+  "url": "https://addons.zrk.app/podium/manifest.json"
+ },
+ {
+  "name": "podnapisi subtitles by dexter21767",
+  "url": "https://2ecbbd610840-podnapisi.baby-beamup.club/manifest.json",
+  "signals": [
+   "subtitle-name"
+  ]
+ },
+ {
+  "name": "Popcorn Noise",
+  "url": "https://addons.zrk.app/popcorn-noise/manifest.json"
+ },
+ {
+  "name": "Porn Tube",
+  "url": "https://dirty-pink.ers.pw/manifest.json",
+  "signals": [
+   "adult-name"
+  ]
+ },
+ {
+  "name": "Praias tuga",
+  "url": "https://tvs-de-portugal.fly.dev/beachcams/manifest.json"
+ },
+ {
+  "name": "PVTKRR",
+  "url": "https://www.pvtkrrx.cc/manifest.json"
+ },
+ {
+  "name": "r/movieleaks",
+  "url": "https://e1fc7808b5de-stremio-r-movieleaks.baby-beamup.club/manifest.json"
+ },
+ {
+  "name": "Raccoonmendations",
+  "url": "https://raccoonmendations-stremio-addon.vercel.app/manifest.json"
+ },
+ {
+  "name": "Radios",
+  "url": "https://1fe84bc728af-stremio-radios.baby-beamup.club/manifest.json"
+ },
+ {
+  "name": "Raghav Sources",
+  "url": "https://raghav-sources.freedomgamingyt-c35.workers.dev/manifest.json"
+ },
+ {
+  "name": "Rakuten TV",
+  "url": "https://rakuten-tv-stremio.fly.dev/manifest.json"
+ },
+ {
+  "name": "Rapideo",
+  "url": "https://stremio.rapideo.tv/manifest.json"
+ },
+ {
+  "name": "Ratings",
+  "url": "https://72059fbbd1e5-stremio-addon-ratings.baby-beamup.club/manifest.json"
+ },
+ {
+  "name": "Reddate YT",
+  "url": "https://tv.reddate.xyz/yt/manifest.json"
+ },
+ {
+  "name": "Rede Canais TV",
+  "url": "https://redecanaistv-addon-stremio.onrender.com/manifest.json"
+ },
+ {
+  "name": "Reviews & Comments",
+  "url": "https://stremio-comment-section.vercel.app/manifest.json"
+ },
+ {
+  "name": "Romania IPTV",
+  "url": "https://addons-stremio.com/addon/manifest.json"
+ },
+ {
+  "name": "Romanian TV",
+  "url": "https://romanian-tv-stremio.up.railway.app/manifest.json"
+ },
+ {
+  "name": "RosettaSubs",
+  "url": "https://rosettasubs.mwatney.com/manifest.json"
+ },
+ {
+  "name": "Rotten Tomatoes",
+  "url": "https://7a82163c306e-rottentomatoes.baby-beamup.club/manifest.json"
+ },
+ {
+  "name": "RPDB Catalogs",
+  "url": "https://1fe84bc728af-rpdb.baby-beamup.club/manifest.json"
+ },
+ {
+  "name": "RTP Ensina",
+  "url": "https://tvs-de-portugal.fly.dev/ensina/manifest.json"
+ },
+ {
+  "name": "RTP Play",
+  "url": "https://tvs-de-portugal.fly.dev/rtp/manifest.json"
+ },
+ {
+  "name": "RTVE",
+  "url": "https://rtve-stremio-addon.vercel.app/manifest.json"
+ },
+ {
+  "name": "Rwind",
+  "url": "https://api.rwind.app/manifest.json"
+ },
+ {
+  "name": "Sagas and Marathons",
+  "url": "https://www.figarocorso.info/stremio/manifest.json"
+ },
+ {
+  "name": "Scary Only — Horror by Subgenre",
+  "url": "https://addon.scary.network/manifest.json",
+  "signals": [
+   "subtitle-name"
+  ]
+ },
+ {
+  "name": "SCARY.NETWORK Horror Live TV",
+  "url": "https://iptv.scary.network/manifest.json"
+ },
+ {
+  "name": "Scrapist",
+  "url": "https://scrapist.tv/manifest.json"
+ },
+ {
+  "name": "Screen Heroes",
+  "url": "https://screen-heroes.vercel.app/manifest.json"
+ },
+ {
+  "name": "ScyllaPick",
+  "url": "https://scyllapick.onrender.com/manifest.json"
+ },
+ {
+  "name": "Seedoca",
+  "url": "https://seedoca.mauriciomeirellesjunior.workers.dev/manifest.json"
+ },
+ {
+  "name": "Seenr",
+  "url": "https://seenr.app/api/v1/stremio/manifest.json"
+ },
+ {
+  "name": "SelectaVision",
+  "url": "https://edersonff.github.io/selecta-vision-stremio/manifest.json"
+ },
+ {
+  "name": "Sensitivity Notes",
+  "url": "https://9662a158fccb-sensitivity-addon.baby-beamup.club/manifest.json"
+ },
+ {
+  "name": "Sessão Fechada",
+  "url": "https://sessaofechada.duckdns.org/vitrine/manifest.json"
+ },
+ {
+  "name": "Shadzop Anime",
+  "url": "https://shadzop-anime.onrender.com/manifest.json"
+ },
+ {
+  "name": "Shadzop H_Anime",
+  "url": "https://hentai-mama-stremio-addon.onrender.com/manifest.json"
+ },
+ {
+  "name": "Shared Debrid Notifier",
+  "url": "https://stremio-shared-debrid.vercel.app/:authToken/:gistId/:username/:sessionMinutes/manifest.json"
+ },
+ {
+  "name": "Showbox",
+  "url": "https://showbox.codiv.dpdns.org/manifest.json"
+ },
+ {
+  "name": "SIC",
+  "url": "https://tvs-de-portugal.fly.dev/sic/manifest.json"
+ },
+ {
+  "name": "Simkl Sync & Rate",
+  "url": "https://trakt-sync-rating-addon.vercel.app/manifest.json"
+ },
+ {
+  "name": "Simkl Watchlists",
+  "url": "https://stremio-simkl-backend.nktfh100.com/manifest.json"
+ },
+ {
+  "name": "Sinhala Subtitles (Zoom.lk + SubDL)",
+  "url": "https://sinhala-subs-addon.kiyamaninfo.workers.dev/manifest.json",
+  "signals": [
+   "subtitle-name"
+  ]
+ },
+ {
+  "name": "Sitcom Catalogs",
+  "url": "https://dev.nebulawp.org/stremio/sitcoms-addon/manifest.json"
+ },
+ {
+  "name": "Sitcom Surprise",
+  "url": "https://sitcom-surprise.vercel.app/manifest.json"
+ },
+ {
+  "name": "SK/CZ Torrents",
+  "url": "https://61ab9c85a149-skcz-torrents.baby-beamup.club/manifest.json",
+  "signals": [
+   "torrent-name"
+  ]
+ },
+ {
+  "name": "SkylineWebcams",
+  "url": "https://tvs-de-portugal.fly.dev/skyline/manifest.json"
+ },
+ {
+  "name": "Sootio",
+  "url": "https://sooti.info/manifest.json"
+ },
+ {
+  "name": "SosacTV2",
+  "url": "https://stremio.sosac.tv/cs/manifest.json"
+ },
+ {
+  "name": "Spanish Streams",
+  "url": "https://965d83ef8484-stremio-latino.baby-beamup.club/manifest.json"
+ },
+ {
+  "name": "SPECTER",
+  "url": "https://getspecter.duckdns.org/manifest.json"
+ },
+ {
+  "name": "Sports Streams",
+  "url": "https://sports.highfly.to/manifest.json"
+ },
+ {
+  "name": "Springfield 3000",
+  "url": "https://springfield-3000.ak-forge.workers.dev/manifest.json"
+ },
+ {
+  "name": "Star Wars Universe",
+  "url": "https://addon-star-wars-u9e3.onrender.com/manifest.json"
+ },
+ {
+  "name": "StashDB - Easynews",
+  "url": "https://7a82163c306e-stremio-stashdb.baby-beamup.club/manifest.json"
+ },
+ {
+  "name": "Statusio",
+  "url": "https://statusio.elfhosted.com/manifest.json"
+ },
+ {
+  "name": "Still: A Minecraft Series",
+  "url": "https://anas2015-mp4.github.io/still-series/manifest.json"
+ },
+ {
+  "name": "Story Order",
+  "url": "https://stremio-story-order.storyorder.workers.dev/manifest.json"
+ },
+ {
+  "name": "Stravo",
+  "url": "https://stravo.site/local/manifest.json"
+ },
+ {
+  "name": "Stravo II",
+  "url": "https://v2.stravo.site/local/manifest.json"
+ },
+ {
+  "name": "Streailer | ElfHosted",
+  "url": "https://streailer.elfhosted.com/manifest.json"
+ },
+ {
+  "name": "Streambetter",
+  "url": "https://streambetter.me/api/addon/manifest.json"
+ },
+ {
+  "name": "StreamBridge",
+  "url": "https://39427cdac546-streambridge.baby-beamup.club/manifest.json"
+ },
+ {
+  "name": "StreamFusionReborn",
+  "url": "https://streamfusion.stremio-epsilon.ca/manifest.json"
+ },
+ {
+  "name": "StreamGram",
+  "url": "https://streamgram.duckdns.org/manifest.json"
+ },
+ {
+  "name": "Streaming Catalogs",
+  "url": "https://7a82163c306e-stremio-netflix-catalog-addon.baby-beamup.club/manifest.json"
+ },
+ {
+  "name": "Streaming Catalogs Plus",
+  "url": "https://scplus.duckdns.org/manifest.json"
+ },
+ {
+  "name": "StreamKeel",
+  "url": "https://api.streamkeel.com/manifest.json"
+ },
+ {
+  "name": "StreamVault IPTV",
+  "url": "https://streamvault.fly.dev/manifest.json"
+ },
+ {
+  "name": "StreamX",
+  "url": "https://streamx.electron.al/manifest.json"
+ },
+ {
+  "name": "Strelingo - Dual Language Subtitles",
+  "url": "https://strelingo.pronouncetube.com/manifest.json",
+  "signals": [
+   "subtitle-name"
+  ]
+ },
+ {
+  "name": "Stremboxd",
+  "url": "https://api.stremboxd.com/manifest.json"
+ },
+ {
+  "name": "StremCodes",
+  "url": "https://stremcodes.managedservers.click/manifest.json"
+ },
+ {
+  "name": "Stremio Community Subtitles",
+  "url": "https://stremio-community-subtitles.top/manifest.json",
+  "signals": [
+   "subtitle-name"
+  ]
+ },
+ {
+  "name": "Stremio Liked",
+  "url": "https://likes.stremio.com/addons/liked/manifest.json"
+ },
+ {
+  "name": "Stremio Local Debrid",
+  "url": "https://origami-ltd.github.io/stremio-local-debrid/manifest.json"
+ },
+ {
+  "name": "Stremio Loved",
+  "url": "https://likes.stremio.com/addons/loved/manifest.json"
+ },
+ {
+  "name": "Stremio Stats",
+  "url": "https://stremiostats.stream/manifest.json"
+ },
+ {
+  "name": "Stremio Status",
+  "url": "https://addon.stremio-status.com/manifest.json"
+ },
+ {
+  "name": "Stremio Stinger Pro",
+  "url": "https://stremio-stinger-pro.up.railway.app/manifest.json"
+ },
+ {
+  "name": "stremio-addons.net",
+  "url": "https://stremio-addons.net/api/manifest.json"
+ },
+ {
+  "name": "stremio-serializd",
+  "url": "https://serializd.almosteffective.com/manifest.json"
+ },
+ {
+  "name": "StremioLabAR بقالة جيهيو",
+  "url": "https://baqala.stremiolabar.com/manifest.json"
+ },
+ {
+  "name": "Stremlist",
+  "url": "https://api.stremlist.com/manifest.json"
+ },
+ {
+  "name": "StremThru List",
+  "url": "https://stremthru.13377001.xyz/stremio/list/manifest.json"
+ },
+ {
+  "name": "StremThru Newz",
+  "url": "https://stremthru.13377001.xyz/stremio/newz/manifest.json"
+ },
+ {
+  "name": "StremThru Store",
+  "url": "https://stremthru.13377001.xyz/stremio/store/manifest.json"
+ },
+ {
+  "name": "StremThru Torz",
+  "url": "https://stremthru.13377001.xyz/stremio/torz/manifest.json"
+ },
+ {
+  "name": "StremThru Wrap",
+  "url": "https://stremthru.13377001.xyz/stremio/wrap/manifest.json"
+ },
+ {
+  "name": "StremTV US",
+  "url": "https://stremtv.vercel.app/manifest.json"
+ },
+ {
+  "name": "StremVerse",
+  "url": "https://stremverse1.alwaysdata.net/manifest.json"
+ },
+ {
+  "name": "Stremy",
+  "url": "https://stremy.eu/manifest.json"
+ },
+ {
+  "name": "SubAI Movies",
+  "url": "https://sub.nangcapvns.site/manifest.json",
+  "signals": [
+   "subtitle-name"
+  ]
+ },
+ {
+  "name": "SubDL Official Subtitles",
+  "url": "https://api3.subdl.com/manifest.json",
+  "signals": [
+   "subtitle-name"
+  ]
+ },
+ {
+  "name": "SubDL Subtitles",
+  "url": "https://subdl.strem.top/manifest.json",
+  "signals": [
+   "subtitle-name"
+  ]
+ },
+ {
+  "name": "Sublatino - dAV1ron",
+  "url": "https://addon.sublatino-dav1ron.us/manifest.json",
+  "signals": [
+   "subtitle-name"
+  ]
+ },
+ {
+  "name": "SubPool by Diavelin",
+  "url": "https://subpool-diavelin.vercel.app/manifest.json",
+  "signals": [
+   "subtitle-name"
+  ]
+ },
+ {
+  "name": "Subs.ro Subtitles",
+  "url": "https://cdcd7719a6b3-stremio-subs-ro.baby-beamup.club/manifest.json",
+  "signals": [
+   "subtitle-name"
+  ]
+ },
+ {
+  "name": "SubSense",
+  "url": "https://subsense.nepiraw.com/manifest.json",
+  "signals": [
+   "subtitle-name"
+  ]
+ },
+ {
+  "name": "SubSource Subtitles",
+  "url": "https://subsource.strem.top/manifest.json",
+  "signals": [
+   "subtitle-name"
+  ]
+ },
+ {
+  "name": "SubSync",
+  "url": "https://aa70b04b669d-subsync.baby-beamup.club/manifest.json",
+  "signals": [
+   "subtitle-name"
+  ]
+ },
+ {
+  "name": "SubSyncer",
+  "url": "https://subsyncer.wixct.cc/manifest.json",
+  "signals": [
+   "subtitle-name"
+  ]
+ },
+ {
+  "name": "SubsZone",
+  "url": "https://subszone.net/stremio-addon/manifest.json",
+  "signals": [
+   "subtitle-name"
+  ]
+ },
+ {
+  "name": "Subtitle Scout",
+  "url": "https://subtitle-scout-addon.neomaster.chatgpt.site/manifest.json",
+  "signals": [
+   "subtitle-name"
+  ]
+ },
+ {
+  "name": "Subtitle Search Engine",
+  "url": "https://subtitles.website/stremio/manifest.json",
+  "signals": [
+   "subtitle-name"
+  ]
+ },
+ {
+  "name": "Subtitle Sync",
+  "url": "https://subtitlesync.stream/manifest.json",
+  "signals": [
+   "subtitle-name"
+  ]
+ },
+ {
+  "name": "Subtitle Translator (Indonesian)",
+  "url": "https://streamio-srt.rnd.my.id/manifest.json",
+  "signals": [
+   "subtitle-name",
+   "indonesia-name"
+  ]
+ },
+ {
+  "name": "subtitle.ifim",
+  "url": "https://subtitle.ifim.shop/stremio/manifest.json",
+  "signals": [
+   "subtitle-name"
+  ]
+ },
+ {
+  "name": "Subtito",
+  "url": "https://subtito.com/manifest.json",
+  "signals": [
+   "subtitle-name"
+  ]
+ },
+ {
+  "name": "SubTranslate",
+  "url": "https://subtranslate.org/manifest.json",
+  "signals": [
+   "subtitle-name"
+  ]
+ },
+ {
+  "name": "SUPREME",
+  "url": "https://supreme.aqvenr.workers.dev/manifest.json"
+ },
+ {
+  "name": "SverigeHub",
+  "url": "https://swehub-three.vercel.app/manifest.json"
+ },
+ {
+  "name": "Synchronous: PublicMetaDB",
+  "url": "https://9895b776a6f1-synchronous-publicmetadb.baby-beamup.club/manifest.json"
+ },
+ {
+  "name": "syncribullet",
+  "url": "https://56bca7d190fc-syncribullet.baby-beamup.club/manifest.json"
+ },
+ {
+  "name": "The Movie Database Addon",
+  "url": "https://94c8cb9f702d-tmdb-addon.baby-beamup.club/manifest.json"
+ },
+ {
+  "name": "ThePirateBay Catalog",
+  "url": "https://5db836ec3ef8-thepiratebay-ctl.baby-beamup.club/manifest.json"
+ },
+ {
+  "name": "TheSubtitleDB",
+  "url": "https://api.thesubtitledb.org/integrations/stremio/manifest.json",
+  "signals": [
+   "subtitle-name"
+  ]
+ },
+ {
+  "name": "TMDB Collections",
+  "url": "https://61ab9c85a149-tmdb-collections.baby-beamup.club/manifest.json"
+ },
+ {
+  "name": "TMDB Discover+",
+  "url": "https://tmdb-discover-plus.elfhosted.com/manifest.json"
+ },
+ {
+  "name": "TMDB Streaming ES",
+  "url": "https://tmdb-streaming-services.orkestr.run/api/stremio/manifest.json"
+ },
+ {
+  "name": "To Be Continued...?",
+  "url": "https://addons.zrk.app/tbc/manifest.json"
+ },
+ {
+  "name": "Toast Translator | ElfHosted",
+  "url": "https://toast-translator.elfhosted.com/manifest.json"
+ },
+ {
+  "name": "TokyAddon",
+  "url": "https://tokyaddon.onrender.com/manifest.json"
+ },
+ {
+  "name": "TOP 10 Portugal (Filmes & Séries)",
+  "url": "https://top-streaming-pt.vercel.app/manifest.json"
+ },
+ {
+  "name": "TOP Posters Addon Wrapper",
+  "url": "https://api.top-posters.com/stremio/garmar_ar53/manifest.json"
+ },
+ {
+  "name": "TOP Streaming",
+  "url": "https://top-streaming.stream/manifest.json"
+ },
+ {
+  "name": "TOP X",
+  "url": "https://topx.stremio-italia.eu/manifest.json"
+ },
+ {
+  "name": "TorBox Librarian 📚",
+  "url": "https://stremio-addon-rk4p.vercel.app/manifest.json"
+ },
+ {
+  "name": "TorFuse",
+  "url": "https://torfuse.onrender.com/manifest.json"
+ },
+ {
+  "name": "Torrent Catalogs",
+  "url": "https://torrent-catalogs.strem.fun/manifest.json",
+  "signals": [
+   "torrent-name"
+  ]
+ },
+ {
+  "name": "Torrent Pro",
+  "url": "https://torrent-pro.onrender.com/manifest.json",
+  "signals": [
+   "torrent-name"
+  ]
+ },
+ {
+  "name": "TorrentClaw",
+  "url": "https://torrentclaw.com/api/stremio/manifest.json",
+  "signals": [
+   "torrent-name"
+  ]
+ },
+ {
+  "name": "TorrentFreaks Top-10 by KrazyKayaker",
+  "url": "https://stremio-torrentfreak.krazykayaker.com/manifest.json",
+  "signals": [
+   "torrent-name"
+  ]
+ },
+ {
+  "name": "Torrentio",
+  "url": "https://torrentio.strem.fun/manifest.json",
+  "signals": [
+   "torrent-name"
+  ]
+ },
+ {
+  "name": "TorrentsDB",
+  "url": "https://torrentsdb.com/manifest.json",
+  "signals": [
+   "torrent-name"
+  ]
+ },
+ {
+  "name": "Torrin",
+  "url": "https://addon.torrin.app/manifest.json"
+ },
+ {
+  "name": "TR Altyazı",
+  "url": "https://tr-altyazi.altyazi.workers.dev/manifest.json"
+ },
+ {
+  "name": "Trakt Beat",
+  "url": "https://addons.zrk.app/traktbeat/manifest.json"
+ },
+ {
+  "name": "Tubi Movies",
+  "url": "https://tubi-stremio.duckdns.org/manifest.json"
+ },
+ {
+  "name": "TugaSubs",
+  "url": "https://tugasubs.pt-pt.workers.dev/manifest.json"
+ },
+ {
+  "name": "Türkçe Altyazı+ (Film, Dizi, Anime & One Pace)",
+  "url": "https://streamio-turkce-addon.vercel.app/manifest.json"
+ },
+ {
+  "name": "TV Browser",
+  "url": "https://webshare-stremio-addon.savolaska.workers.dev/manifest.json"
+ },
+ {
+  "name": "TV Legal France",
+  "url": "https://tvlegal.beluchon.top/manifest.json"
+ },
+ {
+  "name": "TV Portuguesa",
+  "url": "https://tvs-de-portugal.fly.dev/portuguesa/manifest.json"
+ },
+ {
+  "name": "TVDB Search",
+  "url": "https://tvdb.nepiraw.com/manifest.json"
+ },
+ {
+  "name": "TVI Player",
+  "url": "https://tvs-de-portugal.fly.dev/tvi/manifest.json"
+ },
+ {
+  "name": "TVPlay",
+  "url": "https://tvplay.megaembed-frost.workers.dev/manifest.json"
+ },
+ {
+  "name": "TVs de Portugal",
+  "url": "https://tvs-de-portugal.fly.dev/tv/manifest.json"
+ },
+ {
+  "name": "Tvvio",
+  "url": "https://tvvio.megaembed-frost.workers.dev/manifest.json"
+ },
+ {
+  "name": "TvVoo | ElfHosted",
+  "url": "https://tvvoo.stremio-italia.eu/cfg-it-uk-fr/manifest.json"
+ },
+ {
+  "name": "TwojLimit",
+  "url": "https://stremio.twojlimit.tv/manifest.json"
+ },
+ {
+  "name": "ULT AddOn",
+  "url": "https://ult-addon-for-stremio.onrender.com/manifest.json"
+ },
+ {
+  "name": "Ultimate Smart Subs (USS)",
+  "url": "https://uss.ezerche.com/manifest.json",
+  "signals": [
+   "subtitle-name"
+  ]
+ },
+ {
+  "name": "Ultrapelis",
+  "url": "https://addon-ultrapelis.onrender.com/manifest.json"
+ },
+ {
+  "name": "Vela Flow",
+  "url": "https://vela-flow.vercel.app/manifest.json"
+ },
+ {
+  "name": "Vietnamese Sexy Girl Stream",
+  "url": "https://stremio.mmlive.qzz.io/manifest.json",
+  "signals": [
+   "adult-name"
+  ]
+ },
+ {
+  "name": "Viewio",
+  "url": "https://addon.viewio.me/manifest.json"
+ },
+ {
+  "name": "VipTorrent",
+  "url": "https://viptorrent.nadan.cloud/manifest.json",
+  "signals": [
+   "torrent-name"
+  ]
+ },
+ {
+  "name": "Viva Max",
+  "url": "https://e1fc7808b5de-stremio-vivamax.baby-beamup.club/manifest.json"
+ },
+ {
+  "name": "VoteIt",
+  "url": "https://voteit.co.uk/VOTEIT/manifest.json"
+ },
+ {
+  "name": "Wachd: Recommendations & Tracking",
+  "url": "https://wachd.tv/v1/stremio/manifest.json"
+ },
+ {
+  "name": "Watch Atlas",
+  "url": "https://watch-atlas.pages.dev/manifest.json"
+ },
+ {
+  "name": "Watch Next",
+  "url": "https://099757617587-watch-next.baby-beamup.club/manifest.json"
+ },
+ {
+  "name": "Watch Order",
+  "url": "https://099757617587-watch-order.baby-beamup.club/manifest.json"
+ },
+ {
+  "name": "Watchario",
+  "url": "https://watchario.app/AwwAAQ/manifest.json"
+ },
+ {
+  "name": "WatchHub",
+  "url": "https://watchhub.strem.io/manifest.json"
+ },
+ {
+  "name": "Watchlane: your YouTube channels",
+  "url": "https://stremio-youtube.lsoares.workers.dev/manifest.json"
+ },
+ {
+  "name": "Watchlist (Good Quality Tracker)",
+  "url": "https://stremiowatchlist.vercel.app/manifest.json"
+ },
+ {
+  "name": "Watchly | ElfHosted",
+  "url": "https://watchly.elfhosted.com/manifest.json"
+ },
+ {
+  "name": "WatchNest by DolphinDiver",
+  "url": "https://dolphindiver-collections.onrender.com/manifest.json"
+ },
+ {
+  "name": "WATCHO",
+  "url": "https://watcho3.rafaelzioneverest.workers.dev/manifest.json"
+ },
+ {
+  "name": "WatchVault VOD",
+  "url": "https://vod.20100320.xyz/manifest.json"
+ },
+ {
+  "name": "Watshasha",
+  "url": "https://watshasha.vercel.app/manifest.json"
+ },
+ {
+  "name": "Waypoint",
+  "url": "https://41cf857f6e87-waypoint.baby-beamup.club/manifest.json"
+ },
+ {
+  "name": "Webshare",
+  "url": "https://stremio.bubelar.com/manifest.json"
+ },
+ {
+  "name": "Webshare.cz",
+  "url": "https://20317bf4c6c6-webshare-stremio-addon.baby-beamup.club/manifest.json"
+ },
+ {
+  "name": "WebStreamrMBG",
+  "url": "https://87d6a6ef6b58-webstreamrmbg.baby-beamup.club/manifest.json"
+ },
+ {
+  "name": "Webtor.io",
+  "url": "https://webtor.io/stremio/manifest.json"
+ },
+ {
+  "name": "Whoniverse",
+  "url": "https://whoniverse.nubblyn.com/manifest.json"
+ },
+ {
+  "name": "Wizdom Subtitles",
+  "url": "https://4b139a4b7f94-wizdom-stremio-v2.baby-beamup.club/manifest.json",
+  "signals": [
+   "subtitle-name"
+  ]
+ },
+ {
+  "name": "Wyzie Subs",
+  "url": "https://stremio.wyzie.io/manifest.json",
+  "signals": [
+   "subtitle-name"
+  ]
+ },
+ {
+  "name": "Xpartacus",
+  "url": "https://xpartacus.stream/manifest.json"
+ },
+ {
+  "name": "Xperience",
+  "url": "https://xperience-app.com/manifest.json"
+ },
+ {
+  "name": "Xporn",
+  "url": "https://xprn.notorrent2.workers.dev/manifest.json",
+  "signals": [
+   "adult-name"
+  ]
+ },
+ {
+  "name": "yastream",
+  "url": "https://yastream.tamthai.de/manifest.json"
+ },
+ {
+  "name": "yifysubtitles subtitles by dexter21767",
+  "url": "https://2ecbbd610840-yifysubtitles.baby-beamup.club/manifest.json",
+  "signals": [
+   "subtitle-name"
+  ]
+ },
+ {
+  "name": "YouTubio | ElfHosted",
+  "url": "https://youtubio.elfhosted.com/%7B%7D/manifest.json",
+  "signals": [
+   "placeholder-config"
+  ]
+ },
+ {
+  "name": "Ytztvio",
+  "url": "https://ytztvio.galacticcapsule.workers.dev/manifest.json"
+ },
+ {
+  "name": "Yukistreams",
+  "url": "https://stremio.yukistreams.xyz/manifest.json"
+ },
+ {
+  "name": "Zamunda BG",
+  "url": "https://zamunda-stremio.tzkppv.com/manifest.json"
+ },
+ {
+  "name": "Zamunda Torrents",
+  "url": "https://4aae76180a36-stremiozamundaaddon.baby-beamup.club/manifest.json",
+  "signals": [
+   "torrent-name"
+  ]
+ },
+ {
+  "name": "ZinTV BR",
+  "url": "https://streambr.onrender.com/manifest.json"
+ },
+ {
+  "name": "ترجمة عربية مجمّعة (SubDL + SubSource)",
+  "url": "https://arabic-subtitle-stremio.lovable.app/api/public/manifest.json",
+  "signals": [
+   "subtitle-name"
+  ]
+ },
+ {
+  "name": "رحلة في الذاكرة",
+  "url": "https://d3dbabc01c47-rihla-stremio-addon-docker.baby-beamup.club/manifest.json"
+ },
+ {
+  "name": "سینماگرافی",
+  "url": "https://cmplugin.ir/manifest.json"
+ }
+]

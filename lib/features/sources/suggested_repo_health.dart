@@ -30,6 +30,28 @@ import '../../core/nuvio/nuvio_manifest.dart';
 ///   death). Unknown is never displayed as broken.
 enum SuggestedRepoHealth { healthy, broken, unknown }
 
+/// The `behaviorHints` a Stremio manifest actually declared, recorded
+/// when a health check fetched that manifest (ronde 50). Every field
+/// is nullable: a hint the manifest did not declare is null, which
+/// proves nothing — it is never read as false. [resources] holds the
+/// declared resource names for the same reason: proven function,
+/// not a name guess.
+class StremioManifestHints {
+  const StremioManifestHints({
+    this.adult,
+    this.p2p,
+    this.configurable,
+    this.configurationRequired,
+    this.resources = const [],
+  });
+
+  final bool? adult;
+  final bool? p2p;
+  final bool? configurable;
+  final bool? configurationRequired;
+  final List<String> resources;
+}
+
 /// Lazy, polite health checker for the curated suggestions.
 ///
 /// Nothing is fetched when a suggestion surface opens — opening a
@@ -114,7 +136,15 @@ class SuggestedRepoHealthChecker {
   }) : _dio = dio ?? NetworkClientProfile.suggestedRepoHealth.create(),
        _clock = clock ?? const SystemClock() {
     _cache = MemoryCache<String, SuggestedRepoHealth>(
-      capacity: 256,
+      // The ronde-50 directory checks entries one at a time from a
+      // 557-entry list; the cache must hold those beside the curated
+      // suggestions without evicting them.
+      capacity: 1024,
+      ttl: ttl,
+      clock: _clock,
+    );
+    _hints = MemoryCache<String, StremioManifestHints>(
+      capacity: 1024,
       ttl: ttl,
       clock: _clock,
     );
@@ -169,6 +199,7 @@ class SuggestedRepoHealthChecker {
   final Dio _dio;
   final Clock _clock;
   late final MemoryCache<String, SuggestedRepoHealth> _cache;
+  late final MemoryCache<String, StremioManifestHints> _hints;
   late final MemoryCache<String, bool> _cooledHosts;
   final SingleFlight<String, SuggestedRepoHealth?> _inFlight =
       SingleFlight();
@@ -186,6 +217,41 @@ class SuggestedRepoHealthChecker {
   Future<SuggestedRepoHealth> check(SuggestedRepo repo) async =>
       await _check(repo, null) ?? SuggestedRepoHealth.unknown;
 
+  /// The fresh cached directory health of [repo], or null when it
+  /// has not been checked within its TTL. Pure read: never fetches.
+  SuggestedRepoHealth? peekDirectory(SuggestedRepo repo) =>
+      _cache.peek(_directoryKey(repo));
+
+  /// The behaviorHints the last fetched manifest for [repo]
+  /// declared, or null when no manifest has been fetched within the
+  /// TTL. Pure read: never fetches.
+  StremioManifestHints? peekStremioHints(SuggestedRepo repo) =>
+      _hints.peek(_key(repo));
+
+  /// Checks one ronde-50 directory entry, lazily, on the user's tap
+  /// for that entry only — there is deliberately no check-all for
+  /// the directory. Same politeness as [check] (TTL cache, host
+  /// cooldown on 429, single-flight, public-https boundary), with
+  /// one semantic difference: a manifest declaring `adult: true` or
+  /// `configurationRequired: true` is available-but-flagged here,
+  /// not broken. The directory badges and gates on the proven hints
+  /// instead of hiding the entry as a failed suggestion. Results
+  /// cache under a directory key so they can never poison the
+  /// curated section's stricter verdict for the same URL; the
+  /// recorded hints themselves are facts and are shared.
+  Future<({SuggestedRepoHealth health, StremioManifestHints? hints})>
+  checkDirectoryEntry(
+    SuggestedRepo repo, {
+    SuggestedRepoHealthCheckToken? token,
+  }) async {
+    final health =
+        await _check(repo, token, directory: true) ??
+        SuggestedRepoHealth.unknown;
+    return (health: health, hints: peekStremioHints(repo));
+  }
+
+  String _directoryKey(SuggestedRepo repo) => 'directory:${_key(repo)}';
+
   /// Like [check], but [token] cancellation between fetch hops
   /// yields null: nothing was proven and nothing is cached. The
   /// caller that started the shared in-flight check owns its token;
@@ -193,16 +259,18 @@ class SuggestedRepoHealthChecker {
   /// instead of inheriting another surface's cancellation.
   Future<SuggestedRepoHealth?> _check(
     SuggestedRepo repo,
-    SuggestedRepoHealthCheckToken? token,
-  ) {
-    final cached = peek(repo);
+    SuggestedRepoHealthCheckToken? token, {
+    bool directory = false,
+  }) {
+    final key = directory ? _directoryKey(repo) : _key(repo);
+    final cached = _cache.peek(key);
     if (cached != null) return Future.value(cached);
     if (token?.isCancelled ?? false) return Future.value(null);
-    return _inFlight.run(_key(repo), () async {
-      final health = await _checkUncached(repo, token);
+    return _inFlight.run(key, () async {
+      final health = await _checkUncached(repo, token, directory: directory);
       if (health == null) return null;
       _cache.put(
-        _key(repo),
+        key,
         health,
         ttl: health == SuggestedRepoHealth.unknown ? unknownTtl : ttl,
       );
@@ -269,15 +337,16 @@ class SuggestedRepoHealthChecker {
 
   Future<SuggestedRepoHealth?> _checkUncached(
     SuggestedRepo repo,
-    SuggestedRepoHealthCheckToken? token,
-  ) async {
+    SuggestedRepoHealthCheckToken? token, {
+    bool directory = false,
+  }) async {
     try {
       return switch (repo.format) {
         SuggestedRepoFormat.cloudstream =>
           await _checkCloudStream(repo, token),
         SuggestedRepoFormat.aniyomi ||
         SuggestedRepoFormat.mihon => await _checkBaseIndex(repo, token),
-        _ => await _checkSingleIndex(repo, token),
+        _ => await _checkSingleIndex(repo, token, directory: directory),
       };
     } on _CheckCancelled {
       return null;
@@ -474,11 +543,58 @@ class SuggestedRepoHealthChecker {
             hints['configurationRequired'] == true);
   }
 
+  SuggestedRepoHealth _stremioVerdict(
+    SuggestedRepo repo,
+    Object? json, {
+    required bool directory,
+  }) {
+    if (json is! Map) return SuggestedRepoHealth.broken;
+    _recordStremioHints(repo, json);
+    if (!directory && _stremioGateFailed(json)) {
+      return SuggestedRepoHealth.broken;
+    }
+    final id = json['id'];
+    if (id is! String || id.isEmpty) return SuggestedRepoHealth.broken;
+    return _listVerdict(json['resources']);
+  }
+
+  /// Records the hints a fetched manifest declared. Only boolean
+  /// declarations count: a missing or non-boolean hint stays null
+  /// (undeclared, never false). Resource entries may be strings or
+  /// objects with a name; both spellings are recorded.
+  void _recordStremioHints(SuggestedRepo repo, Map<dynamic, dynamic> json) {
+    final hints = json['behaviorHints'];
+    bool? hint(String name) =>
+        hints is Map && hints[name] is bool ? hints[name] as bool : null;
+    final resources = <String>[];
+    final declared = json['resources'];
+    if (declared is List) {
+      for (final resource in declared) {
+        if (resource is String) {
+          resources.add(resource);
+        } else if (resource is Map && resource['name'] is String) {
+          resources.add(resource['name'] as String);
+        }
+      }
+    }
+    _hints.put(
+      _key(repo),
+      StremioManifestHints(
+        adult: hint('adult'),
+        p2p: hint('p2p'),
+        configurable: hint('configurable'),
+        configurationRequired: hint('configurationRequired'),
+        resources: List.unmodifiable(resources),
+      ),
+    );
+  }
+
   /// Formats whose suggestion URL is the index/manifest itself.
   Future<SuggestedRepoHealth> _checkSingleIndex(
     SuggestedRepo repo,
-    SuggestedRepoHealthCheckToken? token,
-  ) async {
+    SuggestedRepoHealthCheckToken? token, {
+    bool directory = false,
+  }) async {
     final result = await _fetchJson(repo.url, token);
     if (result.health != null) return result.health!;
     final json = result.json;
@@ -501,16 +617,16 @@ class SuggestedRepoHealthChecker {
       // Stremio manifest: an id plus at least one declared resource.
       // A manifest that now declares adult or configuration-required
       // no longer meets the curation gate (the static-data filter in
-      // suggestedReposFor cannot see a live manifest change).
-      SuggestedRepoFormat.stremio => switch (json) {
-        Map() when _stremioGateFailed(json) =>
-          SuggestedRepoHealth.broken,
-        Map()
-            when json['id'] is String &&
-                (json['id'] as String).isNotEmpty =>
-          _listVerdict(json['resources']),
-        _ => SuggestedRepoHealth.broken,
-      },
+      // suggestedReposFor cannot see a live manifest change), so a
+      // curated suggestion reads broken. A directory entry reads
+      // available instead and is badged/gated on the recorded hints
+      // (see checkDirectoryEntry). Either way the declared hints are
+      // recorded as proven facts for the directory badges.
+      SuggestedRepoFormat.stremio => _stremioVerdict(
+        repo,
+        json,
+        directory: directory,
+      ),
       // Nuvio manifest: {scrapers: [...]} with at least one
       // usable scraper — id present and filename resolving inside
       // the public-https boundary, the same bar addRepo applies,
