@@ -27,20 +27,13 @@ import 'package:hutatsu/core/types/id_url_types.dart';
 /// One APK is one source, so `sources` carries exactly the index
 /// id/name/lang.
 class IReaderRepo {
-  /// Meta-extensions from wasu-code/novel-compat-shosetsu. Each is an
-  /// adapter that downloads and runs other ecosystems' code from
-  /// inside its DEX, outside the ronde-52 gate for the nested code.
-  /// Blocked explicitly, by package, on this install path too (they
-  /// are already blocked on the Tsundoku path, ronde 53), even when
-  /// a user adds that repo manually here.
-  static const Set<String> blockedMetaPackages = {
-    'eu.kanade.tachiyomi.novelextension.all.ireader',
-    'eu.kanade.tachiyomi.novelextension.all.shosetsu',
-    'eu.kanade.tachiyomi.novelextension.en.tsundoku',
-  };
-
-  static bool isBlockedMeta(AniyomiRepoEntry e) =>
-      blockedMetaPackages.contains(e.pkg);
+  // The wasu-code novel-compat meta-extensions are
+  // novelextension-shaped packages, not `ireader.<slug>.<lang>`,
+  // so they never parse through this door — that is the package
+  // type proof below, not a nested-adapter block. Per owner
+  // decision 14 Dec 2026 they install through the normal
+  // Tsundoku path behind the full DEX gate; nested code they
+  // load is outside the gate and unverified.
 
   /// The package shape every entry in the official index carries:
   /// `ireader.<slug>.<lang>`. A manual repo must not smuggle another
@@ -62,14 +55,12 @@ class IReaderRepo {
     return lib != null && lib >= 1 && lib <= 2;
   }
 
-  /// An entry this path may install: IReader package shape, not a
-  /// blocked meta-adapter, supported libVersion. Checked before any
+  /// An entry this path may install: IReader package shape and
+  /// supported libVersion. Checked before any
   /// download in the install service; the loader re-proves type
   /// from the APK manifest natively.
   static bool isInstallableEntry(AniyomiRepoEntry e) =>
-      isIReaderPkg(e.pkg) &&
-      !isBlockedMeta(e) &&
-      isSupportedLibVersion(e.version);
+      isIReaderPkg(e.pkg) && isSupportedLibVersion(e.version);
 
   /// NSFW rule, fail closed: only an explicit boolean false is
   /// clean. True, absent, or any other shape is NSFW — the biner
@@ -140,7 +131,7 @@ class IReaderRepo {
         id is! num) {
       return null;
     }
-    if (!isIReaderPkg(pkg) || blockedMetaPackages.contains(pkg)) {
+    if (!isIReaderPkg(pkg)) {
       return null;
     }
     // Three official apk names contain spaces; the download URL

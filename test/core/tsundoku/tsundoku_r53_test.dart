@@ -285,9 +285,20 @@ void main() {
       expect(entries.single.signingKey.value, isNull);
     });
 
-    test('wasu meta-extensions are blocked even in a manual repo', () {
+    // Expectation reversed by owner decision 14 Dec 2026 05:28 WIB
+    // ("loading another ecosystem from inside an adapter is not a
+    // problem"): the ronde-53 wasu block is lifted, so all three
+    // meta-extensions list from a manual repo like any other novel
+    // entry. Their nsfw label follows the index metadata; nested
+    // content stays unverified (suggestion class unverified).
+    test('wasu meta-extensions list in a manual repo (block lifted)', () {
+      const metaPkgs = [
+        'eu.kanade.tachiyomi.novelextension.all.ireader',
+        'eu.kanade.tachiyomi.novelextension.all.shosetsu',
+        'eu.kanade.tachiyomi.novelextension.en.tsundoku',
+      ];
       final json = jsonEncode([
-        for (final pkg in TsundokuRepo.blockedMetaPackages)
+        for (final pkg in metaPkgs)
           {
             'name': 'Meta',
             'pkg': pkg,
@@ -299,13 +310,37 @@ void main() {
             'sources': [],
           },
       ]);
-      expect(
-        TsundokuRepo.parseIndex(
-          json,
-          repoBaseUrl: RepoUrl('https://repo.example'),
-        ),
-        isEmpty,
+      final entries = TsundokuRepo.parseIndex(
+        json,
+        repoBaseUrl: RepoUrl('https://repo.example'),
       );
+      expect(entries.map((e) => e.pkg), metaPkgs);
+      expect(entries.every((e) => !e.nsfw), isTrue);
+      expect(entries.every((e) => e.signingKey.value == null), isTrue);
+    });
+
+    test('wasu adapter NSFW label follows metadata into the gate', () {
+      // Adapter label only: nsfw:1 flags the entry so the catalogue
+      // NSFW filter hides it while the 18+ toggle is off, nsfw:0
+      // does not. Neither says anything about nested sources.
+      for (final (flag, expected) in [(1, true), (0, false)]) {
+        final entries = TsundokuRepo.parseIndex(
+          jsonEncode([
+            {
+              'name': 'Shosetsu',
+              'pkg': 'eu.kanade.tachiyomi.novelextension.all.shosetsu',
+              'apk': 'meta.apk',
+              'lang': 'all',
+              'code': 10,
+              'version': '1.6.10',
+              'nsfw': flag,
+              'sources': [],
+            },
+          ]),
+          repoBaseUrl: RepoUrl('https://repo.example'),
+        );
+        expect(entries.single.nsfw, expected, reason: 'nsfw $flag');
+      }
     });
   });
 
@@ -405,13 +440,16 @@ void main() {
       expect(pin!.origin, DexTrustOrigin.tofu);
     });
 
-    test('non-novel and meta entries refuse before download', () async {
+    // Wasu meta entries left this refusal list by owner decision
+    // 14 Dec 2026 05:28 WIB; they install through the gate in the
+    // tests below. Non-novel and IReader-shaped packages still
+    // refuse before download (type proof, not nested block).
+    test('non-novel and ireader-shaped entries refuse before download',
+        () async {
       var downloaded = false;
       for (final e in [
         _entry(isNovel: false),
-        _entry(
-          pkg: 'eu.kanade.tachiyomi.novelextension.all.ireader',
-        ),
+        _entry(pkg: 'ireader.testnovel.en'),
       ]) {
         await expectLater(
           TsundokuExtensionService().installFromRepo(
@@ -427,6 +465,88 @@ void main() {
         );
       }
       expect(downloaded, isFalse);
+    });
+
+    test('wasu meta installs via normal path, still TOFU-gated', () async {
+      const metaPkg = 'eu.kanade.tachiyomi.novelextension.all.ireader';
+      channelHandler = (call) => call.method == 'listSources'
+          ? jsonEncode([
+              {
+                'id': 99,
+                'name': 'IReader',
+                'lang': 'all',
+                'nsfw': false,
+                'pkg': metaPkg,
+                'baseUrl': '',
+                'version': '1.6.5',
+                'versionCode': 5,
+              },
+            ])
+          : null;
+      final s = store();
+      // No signingKey in the wasu index: first install is TOFU and
+      // a missing/declined confirmation refuses, pin stays absent.
+      await expectLater(
+        TsundokuExtensionService().installFromRepo(
+          _entry(pkg: metaPkg, isNovel: null, code: 5),
+          downloader: (url, path) => writeApk(path),
+          apkDirectory: tempDir,
+          manager: TsundokuManager(),
+          pinStore: s,
+          trustInfoFetcher: (_) async => null,
+        ),
+        throwsA(isA<DexTrustRefused>()),
+      );
+      expect(await s.pinFor('tsundoku:$metaPkg'), isNull);
+      var challenged = false;
+      final providers = await TsundokuExtensionService().installFromRepo(
+        _entry(pkg: metaPkg, isNovel: null, code: 5),
+        downloader: (url, path) => writeApk(path),
+        apkDirectory: tempDir,
+        manager: TsundokuManager(),
+        pinStore: s,
+        confirm: (c) async {
+          challenged = true;
+          expect(c.ecosystem, DexEcosystem.tsundoku);
+          expect(c.identity, 'tsundoku:$metaPkg');
+          return true;
+        },
+        trustInfoFetcher: (_) async => null,
+      );
+      expect(challenged, isTrue);
+      expect(providers.single.sourceId, 'tsun:99');
+      final pin = await s.pinFor('tsundoku:$metaPkg');
+      expect(pin, isNotNull);
+      expect(pin!.origin, DexTrustOrigin.tofu);
+    });
+
+    test('wasu meta signer mismatch is hard reject, no pin', () async {
+      const metaPkg = 'eu.kanade.tachiyomi.novelextension.all.shosetsu';
+      final s = store();
+      await expectLater(
+        TsundokuExtensionService().installFromRepo(
+          _entry(
+            pkg: metaPkg,
+            isNovel: null,
+            code: 10,
+            signingKey: IntegrityField.parse(_signer),
+          ),
+          downloader: (url, path) => writeApk(path),
+          apkDirectory: tempDir,
+          manager: TsundokuManager(),
+          pinStore: s,
+          confirm: (_) async => true,
+          trustInfoFetcher: (_) async => const ApkTrustInfo(
+            packageName: metaPkg,
+            code: 10,
+            signers: [_otherSigner],
+            permissions: [],
+          ),
+        ),
+        throwsA(isA<DexTrustRefused>()),
+      );
+      expect(await s.pinFor('tsundoku:$metaPkg'), isNull);
+      expect(File('${tempDir.path}/$metaPkg.apk').existsSync(), isFalse);
     });
 
     test('boot: unpinned file quarantined, pinned file verified', () async {
@@ -633,16 +753,76 @@ void main() {
   });
 
   group('suggestion, health, profile, backup (17-20)', () {
-    test('one NovelSourcery suggestion, mixed, novel, no wasu', () {
+    // Wasu joined by owner decision 14 Dec 2026 05:28 WIB (nested
+    // adapters allowed); class unverified, never clean, because
+    // nested content is not gated or verified.
+    test('NovelSourcery mixed + wasu unverified suggestions, novel', () {
       final repos = suggestedReposFor(SuggestedRepoFormat.tsundoku);
-      expect(repos, hasLength(1));
-      expect(repos.single.name, 'NovelSourcery');
-      expect(repos.single.kind, SuggestedRepoKind.novel);
-      expect(repos.single.nsfw, SuggestedRepoNsfw.mixed);
+      expect(repos, hasLength(2));
+      expect(repos.first.name, 'NovelSourcery');
+      expect(repos.first.kind, SuggestedRepoKind.novel);
+      expect(repos.first.nsfw, SuggestedRepoNsfw.mixed);
+      final wasu = repos.last;
+      expect(wasu.name, 'wasu-code novel-compat');
+      expect(wasu.kind, SuggestedRepoKind.novel);
+      expect(wasu.nsfw, SuggestedRepoNsfw.unverified);
       expect(
-        kSuggestedRepos.any((r) => r.url.contains('novel-compat')),
-        isFalse,
+        wasu.url,
+        'https://raw.githubusercontent.com/wasu-code/'
+        'novel-compat-shosetsu/repo',
       );
+    });
+
+    test('wasu anti-duplicate + health: index only, 429 unknown', () async {
+      final wasu = suggestedReposFor(SuggestedRepoFormat.tsundoku).last;
+      final base = suggestedRepoUrlKey(SuggestedRepoFormat.tsundoku, wasu.url);
+      for (final variant in [
+        '${wasu.url}/',
+        '${wasu.url}/index.min.json',
+        '${wasu.url}/index.json',
+        'https://cdn.jsdelivr.net/gh/wasu-code/novel-compat-shosetsu'
+            '@repo/index.min.json',
+      ]) {
+        expect(
+          suggestedRepoUrlKey(SuggestedRepoFormat.tsundoku, variant),
+          base,
+          reason: variant,
+        );
+        expect(isSuggestedRepoAdded(wasu, [variant]), isTrue,
+            reason: variant);
+      }
+      var adapter = _FakeAdapter(
+        (url) => url.path.endsWith('index.min.json')
+            ? (
+                status: 200,
+                body: jsonEncode([
+                  {'pkg': 'eu.kanade.tachiyomi.novelextension.all.ireader',
+                   'nsfw': 0},
+                  {'pkg': 'eu.kanade.tachiyomi.novelextension.all.shosetsu',
+                   'nsfw': 0},
+                  {'pkg': 'eu.kanade.tachiyomi.novelextension.en.tsundoku',
+                   'nsfw': 0},
+                ]),
+              )
+            : (status: 404, body: ''),
+      );
+      var checker = SuggestedRepoHealthChecker(
+        dio: Dio(BaseOptions(responseType: ResponseType.bytes))
+          ..httpClientAdapter = adapter,
+        clock: FakeClock(DateTime.utc(2026, 12, 14)),
+      );
+      expect(await checker.check(wasu), SuggestedRepoHealth.healthy);
+      expect(
+        adapter.requests.every((u) => !u.path.endsWith('.apk')),
+        isTrue,
+      );
+      adapter = _FakeAdapter((url) => (status: 429, body: ''));
+      checker = SuggestedRepoHealthChecker(
+        dio: Dio(BaseOptions(responseType: ResponseType.bytes))
+          ..httpClientAdapter = adapter,
+        clock: FakeClock(DateTime.utc(2026, 12, 14)),
+      );
+      expect(await checker.check(wasu), SuggestedRepoHealth.unknown);
     });
 
     test('anti-duplicate key: index.pb spelling equals base', () {
@@ -665,7 +845,7 @@ void main() {
     });
 
     test('health: pb healthy, 429 unknown, only index fetched', () async {
-      final repo = suggestedReposFor(SuggestedRepoFormat.tsundoku).single;
+      final repo = suggestedReposFor(SuggestedRepoFormat.tsundoku).first;
       var adapter = _FakeAdapter(
         (url) => url.path.endsWith('index.pb')
             ? (status: 200, body: 'protobuf-bytes')

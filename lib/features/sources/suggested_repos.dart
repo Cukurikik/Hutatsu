@@ -281,16 +281,31 @@ const List<SuggestedRepo> kSuggestedRepos = [
   // live by index fetch only: 191 entries, every one isNovel, repo
   // signingKey declared, contentWarning SAFE 155 / MIXED 27 / NSFW 9,
   // so mixed; the per-extension filter hides flagged entries while
-  // the 18+ toggle is off. The wasu-code novel-compat repo is NOT
-  // suggested: its three entries are meta-extensions that load nested
-  // IReader/Shosetsu code from inside their DEX, outside the trust
-  // gate, and their nsfw:0 label cannot cover nested sources.
+  // the 18+ toggle is off.
   SuggestedRepo(
     name: 'NovelSourcery',
     format: SuggestedRepoFormat.tsundoku,
     kind: SuggestedRepoKind.novel,
     url: 'https://raw.githubusercontent.com/NovelSourcery/extensions/repo',
     nsfw: SuggestedRepoNsfw.mixed,
+  ),
+  // wasu-code novel-compat (ronde 54 follow-up, owner decision
+  // 14 Dec 2026: loading another ecosystem from inside an adapter
+  // is allowed) — index.min.json/index.json verified live by index
+  // fetch only: 3 meta-extensions (IReader/Shosetsu/Tsundoku Docs),
+  // legacy novelextension packages so novel by segment, nsfw:0 on
+  // all three, no signingKey, no contentWarning, no index.pb, so
+  // first installs are TOFU behind the trust gate. Class is
+  // unverified, never clean: the nsfw:0 label covers only the
+  // adapter metadata, nested code/content is not gated or
+  // verified. Suggestion is not activation.
+  SuggestedRepo(
+    name: 'wasu-code novel-compat',
+    format: SuggestedRepoFormat.tsundoku,
+    kind: SuggestedRepoKind.novel,
+    url:
+        'https://raw.githubusercontent.com/wasu-code/novel-compat-shosetsu/repo',
+    nsfw: SuggestedRepoNsfw.unverified,
   ),
   // IReader novel DEX (ronde 54) — official IReaderorg index on
   // branch repov2, verified live by index fetch only: 153 entries /

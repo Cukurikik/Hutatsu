@@ -453,11 +453,12 @@ class TsundokuExtensionService {
     return DexTrustLocks.run(identity, () async {
       final store = pinStore ?? DexTrustPinStore.shared();
       try {
-        // Type + meta-extension gate (ronde 53): only declared novel
-        // extensions install here, and wasu meta-adapters that load
-        // nested code outside the DEX gate never install at all.
+        // Type gate (ronde 53): only declared novel extensions
+        // install here. Nested-ecosystem adapters (wasu meta)
+        // install through this same normal path and the full DEX
+        // gate below, per owner decision 14 Dec 2026; nested code
+        // they load afterwards is outside the gate and unverified.
         if (!TsundokuRepo.isNovelEntry(entry) ||
-            TsundokuRepo.isBlockedMeta(entry) ||
             RegExp(r'^ireader\.[a-z0-9_]+\.[a-z]{2,}$')
                 .hasMatch(entry.pkg)) {
           throw DexTrustRefused(

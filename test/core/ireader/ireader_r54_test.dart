@@ -309,7 +309,10 @@ void main() {
       expect(entries, hasLength(1));
     });
 
-    test('foreign pkg shapes and wasu meta never parse as IReader', () {
+    // Wasu meta pkgs stay unparsed here by package shape alone
+    // (novelextension, not ireader.<slug>.<lang>) — type proof,
+    // not the lifted nested block; they install via Tsundoku.
+    test('foreign pkg shapes incl. wasu meta never parse as IReader', () {
       final entries = IReaderRepo.parseIndex(
         jsonEncode([
           _indexEntry(pkg: 'eu.kanade.tachiyomi.extension.en.manga'),
@@ -344,7 +347,7 @@ void main() {
     });
   });
 
-  group('type proof + adapter block', () {
+  group('type proof (wasu installs via Tsundoku, not this door)', () {
     test('mihon/tsundoku/meta/libVersion entries refuse before download',
         () async {
       var downloaded = false;
@@ -946,14 +949,14 @@ void main() {
   });
 
   group('suggestion, anti-duplicate, health', () {
-    test('one IReader suggestion, mixed, novel, total 78', () {
+    test('one IReader suggestion, mixed, novel, total 79', () {
       final repos = suggestedReposFor(SuggestedRepoFormat.ireader);
       expect(repos, hasLength(1));
       expect(repos.single.name, 'IReader');
       expect(repos.single.kind, SuggestedRepoKind.novel);
       expect(repos.single.nsfw, SuggestedRepoNsfw.mixed);
       expect(repos.single.url, contains('IReaderorg/IReader-extensions'));
-      expect(kSuggestedRepos, hasLength(78));
+      expect(kSuggestedRepos, hasLength(79)); // +1 wasu, 14 Dec 2026
     });
 
     test('anti-duplicate: index.min.json spelling equals base', () {

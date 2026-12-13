@@ -541,9 +541,10 @@ class IReaderExtensionService {
       final store =
           pinStore ?? _pinStoreOverride ?? DexTrustPinStore.shared();
       try {
-        // Type + meta-extension gate (ronde 53): only declared novel
-        // extensions install here, and wasu meta-adapters that load
-        // nested code outside the DEX gate never install at all.
+        // Type gate (ronde 54): only IReader-shaped packages with
+        // a supported libVersion install here. Wasu meta-adapters
+        // are novelextension-shaped and install through the
+        // Tsundoku path instead (owner decision 14 Dec 2026).
         if (!IReaderRepo.isInstallableEntry(entry)) {
           throw DexTrustRefused(
             DexTrustReason.unreadable,

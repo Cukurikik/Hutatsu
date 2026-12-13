@@ -75,7 +75,7 @@ class _FakeManifestAdapter implements HttpClientAdapter {
 // through each format's manual add-repo path (locked by the dialog tests).
 void main() {
   group('suggested repo data', () {
-    test('exactly 78 entries with per-format counts locked', () {
+    test('exactly 79 entries with per-format counts locked', () {
       // 11 ronde-45 entries + 47 CloudStream (ronde 46: 45 of the 47
       // documented unique URLs; eclipsia and the Vietnamese repo
       // joined in ronde 48 after re-verification proved both index
@@ -84,7 +84,7 @@ void main() {
       // manifest-verified only) + 4 Seanime marketplaces (ronde
       // 51, index-verified only; 5rahim lists no supported
       // extension and Carloss616 answers 404).
-      expect(kSuggestedRepos, hasLength(78)); // +1 IReader official repo (ronde 54)
+      expect(kSuggestedRepos, hasLength(79)); // +1 IReader (ronde 54), +1 wasu (14 Dec)
       int count(SuggestedRepoFormat f) =>
           kSuggestedRepos.where((r) => r.format == f).length;
       expect(count(SuggestedRepoFormat.hutatsu), 1);
@@ -96,7 +96,7 @@ void main() {
       expect(count(SuggestedRepoFormat.stremio), 8);
       expect(count(SuggestedRepoFormat.nuvio), 6);
       expect(count(SuggestedRepoFormat.seanime), 4);
-      expect(count(SuggestedRepoFormat.tsundoku), 1);
+      expect(count(SuggestedRepoFormat.tsundoku), 2);
       expect(count(SuggestedRepoFormat.ireader), 1);
     });
 
@@ -113,6 +113,7 @@ void main() {
         'https://raw.githubusercontent.com/Kareadita/tach-extension/repo',
         'https://raw.githubusercontent.com/Suwayomi/tachiyomi-extension/repo',
         'https://raw.githubusercontent.com/NovelSourcery/extensions/repo',
+        'https://raw.githubusercontent.com/wasu-code/novel-compat-shosetsu/repo',
         'https://raw.githubusercontent.com/IReaderorg/IReader-extensions/refs/heads/repov2',
         'https://raw.githubusercontent.com/LNReader/lnreader-plugins/plugins/v3.0.0/.dist/plugins.min.json',
         'https://raw.githubusercontent.com/Asm0d3usX/CloudX/builds/repo.json',
@@ -279,9 +280,9 @@ void main() {
         'cdn.jsdelivr.net',
         'gcore.jsdelivr.net',
         'exten.pages.dev',
-        // Ronde 53: wasu meta-extensions load nested code outside
-        // the DEX gate; never suggested.
-        'novel-compat-shosetsu',
+        // Wasu left this forbidden list by owner decision
+        // 14 Dec 2026 05:28 WIB: nested adapters allowed, repo
+        // suggested as unverified (see tsundoku tests).
         // Ronde 47 exclusions: Cinemeta duplicates the built-in
         // metadata addon; the rest answered 502, declared
         // configurationRequired, or aggregate torrent/debrid.
