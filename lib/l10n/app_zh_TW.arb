@@ -2892,5 +2892,13 @@
 	"suggestedGroupBengali": "孟加拉語",
 	"suggestedGroupNordic": "北歐",
 	"suggestedGroupGeneral": "通用",
-	"suggestedGroupSpecial": "特殊"
+	"suggestedGroupSpecial": "特殊",
+	"suggestedAddons": "推薦外掛",
+	"suggestedStremioFunctionCatalog": "目錄",
+	"suggestedStremioFunctionStream": "串流",
+	"suggestedStremioFunctionSubtitles": "字幕",
+	"suggestedStremioFunctionMeta": "中繼資料",
+	"suggestedStremioConfigurable": "可設定",
+	"suggestedStremioFreemium": "免費增值",
+	"suggestedStremioPrivacyNote": "外掛會看到您的請求和 IP 位址。僅安裝您信任的外掛。"
 }

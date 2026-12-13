@@ -10965,6 +10965,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Special'**
   String get suggestedGroupSpecial;
+
+  /// No description provided for @suggestedAddons.
+  ///
+  /// In en, this message translates to:
+  /// **'Suggested addons'**
+  String get suggestedAddons;
+
+  /// No description provided for @suggestedStremioFunctionCatalog.
+  ///
+  /// In en, this message translates to:
+  /// **'Catalogues'**
+  String get suggestedStremioFunctionCatalog;
+
+  /// No description provided for @suggestedStremioFunctionStream.
+  ///
+  /// In en, this message translates to:
+  /// **'Streams'**
+  String get suggestedStremioFunctionStream;
+
+  /// No description provided for @suggestedStremioFunctionSubtitles.
+  ///
+  /// In en, this message translates to:
+  /// **'Subtitles'**
+  String get suggestedStremioFunctionSubtitles;
+
+  /// No description provided for @suggestedStremioFunctionMeta.
+  ///
+  /// In en, this message translates to:
+  /// **'Metadata'**
+  String get suggestedStremioFunctionMeta;
+
+  /// No description provided for @suggestedStremioConfigurable.
+  ///
+  /// In en, this message translates to:
+  /// **'Configurable'**
+  String get suggestedStremioConfigurable;
+
+  /// No description provided for @suggestedStremioFreemium.
+  ///
+  /// In en, this message translates to:
+  /// **'Freemium'**
+  String get suggestedStremioFreemium;
+
+  /// No description provided for @suggestedStremioPrivacyNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Addons see your requests and IP address. Only install addons you trust.'**
+  String get suggestedStremioPrivacyNote;
 }
 
 class _AppLocalizationsDelegate

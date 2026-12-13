@@ -6154,6 +6154,30 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get suggestedGroupSpecial => '特殊';
+
+  @override
+  String get suggestedAddons => '推荐插件';
+
+  @override
+  String get suggestedStremioFunctionCatalog => '目录';
+
+  @override
+  String get suggestedStremioFunctionStream => '流媒体';
+
+  @override
+  String get suggestedStremioFunctionSubtitles => '字幕';
+
+  @override
+  String get suggestedStremioFunctionMeta => '元数据';
+
+  @override
+  String get suggestedStremioConfigurable => '可配置';
+
+  @override
+  String get suggestedStremioFreemium => '免费增值';
+
+  @override
+  String get suggestedStremioPrivacyNote => '插件会看到您的请求和 IP 地址。仅安装您信任的插件。';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -11001,4 +11025,28 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get suggestedGroupSpecial => '特殊';
+
+  @override
+  String get suggestedAddons => '推薦外掛';
+
+  @override
+  String get suggestedStremioFunctionCatalog => '目錄';
+
+  @override
+  String get suggestedStremioFunctionStream => '串流';
+
+  @override
+  String get suggestedStremioFunctionSubtitles => '字幕';
+
+  @override
+  String get suggestedStremioFunctionMeta => '中繼資料';
+
+  @override
+  String get suggestedStremioConfigurable => '可設定';
+
+  @override
+  String get suggestedStremioFreemium => '免費增值';
+
+  @override
+  String get suggestedStremioPrivacyNote => '外掛會看到您的請求和 IP 位址。僅安裝您信任的外掛。';
 }

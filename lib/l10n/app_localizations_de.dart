@@ -6340,4 +6340,29 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get suggestedGroupSpecial => 'Speziell';
+
+  @override
+  String get suggestedAddons => 'Empfohlene Add-ons';
+
+  @override
+  String get suggestedStremioFunctionCatalog => 'Kataloge';
+
+  @override
+  String get suggestedStremioFunctionStream => 'Streams';
+
+  @override
+  String get suggestedStremioFunctionSubtitles => 'Untertitel';
+
+  @override
+  String get suggestedStremioFunctionMeta => 'Metadaten';
+
+  @override
+  String get suggestedStremioConfigurable => 'Konfigurierbar';
+
+  @override
+  String get suggestedStremioFreemium => 'Freemium';
+
+  @override
+  String get suggestedStremioPrivacyNote =>
+      'Add-ons sehen Ihre Anfragen und Ihre IP-Adresse. Installieren Sie nur Add-ons, denen Sie vertrauen.';
 }

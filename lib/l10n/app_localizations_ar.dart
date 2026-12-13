@@ -6376,4 +6376,29 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get suggestedGroupSpecial => 'خاص';
+
+  @override
+  String get suggestedAddons => 'إضافات مقترحة';
+
+  @override
+  String get suggestedStremioFunctionCatalog => 'كتالوجات';
+
+  @override
+  String get suggestedStremioFunctionStream => 'بث';
+
+  @override
+  String get suggestedStremioFunctionSubtitles => 'ترجمات';
+
+  @override
+  String get suggestedStremioFunctionMeta => 'بيانات وصفية';
+
+  @override
+  String get suggestedStremioConfigurable => 'قابل للتهيئة';
+
+  @override
+  String get suggestedStremioFreemium => 'مجاني جزئيًا';
+
+  @override
+  String get suggestedStremioPrivacyNote =>
+      'ترى الإضافات طلباتك وعنوان IP الخاص بك. ثبّت فقط الإضافات التي تثق بها.';
 }

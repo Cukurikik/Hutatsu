@@ -2892,5 +2892,13 @@
 	"suggestedGroupBengali": "Bengalese",
 	"suggestedGroupNordic": "Nordico",
 	"suggestedGroupGeneral": "Generale",
-	"suggestedGroupSpecial": "Speciale"
+	"suggestedGroupSpecial": "Speciale",
+	"suggestedAddons": "Componenti aggiuntivi suggeriti",
+	"suggestedStremioFunctionCatalog": "Cataloghi",
+	"suggestedStremioFunctionStream": "Stream",
+	"suggestedStremioFunctionSubtitles": "Sottotitoli",
+	"suggestedStremioFunctionMeta": "Metadati",
+	"suggestedStremioConfigurable": "Configurabile",
+	"suggestedStremioFreemium": "Freemium",
+	"suggestedStremioPrivacyNote": "I componenti aggiuntivi vedono le tue richieste e il tuo indirizzo IP. Installa solo componenti di cui ti fidi."
 }

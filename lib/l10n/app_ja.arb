@@ -2892,5 +2892,13 @@
 	"suggestedGroupBengali": "ベンガル語",
 	"suggestedGroupNordic": "北欧",
 	"suggestedGroupGeneral": "一般",
-	"suggestedGroupSpecial": "特殊"
+	"suggestedGroupSpecial": "特殊",
+	"suggestedAddons": "おすすめアドオン",
+	"suggestedStremioFunctionCatalog": "カタログ",
+	"suggestedStremioFunctionStream": "ストリーム",
+	"suggestedStremioFunctionSubtitles": "字幕",
+	"suggestedStremioFunctionMeta": "メタデータ",
+	"suggestedStremioConfigurable": "設定可能",
+	"suggestedStremioFreemium": "フリーミアム",
+	"suggestedStremioPrivacyNote": "アドオンはリクエストとIPアドレスを確認できます。信頼できるアドオンのみをインストールしてください。"
 }

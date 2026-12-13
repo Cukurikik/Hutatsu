@@ -75,11 +75,12 @@ class _FakeManifestAdapter implements HttpClientAdapter {
 // through each format's manual add-repo path (locked by the dialog tests).
 void main() {
   group('suggested repo data', () {
-    test('exactly 56 entries with per-format counts locked', () {
+    test('exactly 64 entries with per-format counts locked', () {
       // 11 ronde-45 entries + 45 CloudStream (ronde 46: 47 documented
       // unique URLs minus eclipsia 403 and the malformed Vietnamese
-      // plugin list, both recorded in the ronde report).
-      expect(kSuggestedRepos, hasLength(56));
+      // plugin list, both recorded in the ronde report) + 8 curated
+      // Stremio addons (ronde 47, manifest-verified only).
+      expect(kSuggestedRepos, hasLength(64));
       int count(SuggestedRepoFormat f) =>
           kSuggestedRepos.where((r) => r.format == f).length;
       expect(count(SuggestedRepoFormat.hutatsu), 1);
@@ -88,6 +89,7 @@ void main() {
       expect(count(SuggestedRepoFormat.mihon), 3);
       expect(count(SuggestedRepoFormat.lnreader), 1);
       expect(count(SuggestedRepoFormat.cloudstream), 45);
+      expect(count(SuggestedRepoFormat.stremio), 8);
     });
 
     test('URLs are the exact canonical allowlist', () {
@@ -148,6 +150,14 @@ void main() {
         'https://raw.githubusercontent.com/errorcode26/Ayu-CloudStream-Games/builds/repo.json',
         'https://raw.githubusercontent.com/self-similarity/MegaRepo/builds/repo.json',
         'https://raw.githubusercontent.com/techtanic/SkillShare-Repo/builds/repo.json',
+        'https://stream1.pencarimovie.com/manifest.json',
+        'https://muvibox.znzcloud.my.id/manifest.json',
+        'https://opensubtitles-v3.strem.io/manifest.json',
+        'https://94c8cb9f702d-tmdb-addon.baby-beamup.club/manifest.json',
+        'https://anime-kitsu.strem.fun/manifest.json',
+        'https://dev.nebulawp.org/stremio/archive.org-addon/manifest.json',
+        'https://7a82163c306e-stremio-netflix-catalog-addon.baby-beamup.club/manifest.json',
+        'https://addon.notorrent2.workers.dev/manifest.json',
       ]);
     });
 
@@ -184,6 +194,9 @@ void main() {
             // repo.json for most; CNC.json/CS.json/Netflix.json are
             // equally valid index filenames in this format.
             expect(repo.url, endsWith('.json'), reason: repo.name);
+          case SuggestedRepoFormat.stremio:
+            expect(repo.url, endsWith('/manifest.json'), reason: repo.name);
+            expect(uri.userInfo, isEmpty, reason: repo.name);
         }
       }
     });
@@ -235,6 +248,23 @@ void main() {
         // plugin list — recorded, not suggested.
         'cs.eclipsia.dpdns.org',
         'cloudstream-vietnamese',
+        // Ronde 47 exclusions: Cinemeta duplicates the built-in
+        // metadata addon; the rest answered 502, declared
+        // configurationRequired, or aggregate torrent/debrid.
+        'v3-cinemeta',
+        'muvindo',
+        'dubbindo',
+        'opensubtitlesv3-pro',
+        'tmdb-discover',
+        'letterboxd',
+        'subdl',
+        'wyzie',
+        'subsource',
+        'mdblist',
+        'nopremium',
+        'aiocatalogs',
+        'torrentio',
+        'USERID',
       ]) {
         expect(joined, isNot(contains(forbidden)), reason: forbidden);
       }
@@ -430,6 +460,14 @@ void main() {
         'suggestedGroupNordic',
         'suggestedGroupGeneral',
         'suggestedGroupSpecial',
+        'suggestedAddons',
+        'suggestedStremioFunctionCatalog',
+        'suggestedStremioFunctionStream',
+        'suggestedStremioFunctionSubtitles',
+        'suggestedStremioFunctionMeta',
+        'suggestedStremioConfigurable',
+        'suggestedStremioFreemium',
+        'suggestedStremioPrivacyNote',
       ];
       for (final lang in [
         'ar', 'de', 'en', 'es', 'fr', 'id',

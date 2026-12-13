@@ -6329,4 +6329,29 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get suggestedGroupSpecial => 'Speciale';
+
+  @override
+  String get suggestedAddons => 'Componenti aggiuntivi suggeriti';
+
+  @override
+  String get suggestedStremioFunctionCatalog => 'Cataloghi';
+
+  @override
+  String get suggestedStremioFunctionStream => 'Stream';
+
+  @override
+  String get suggestedStremioFunctionSubtitles => 'Sottotitoli';
+
+  @override
+  String get suggestedStremioFunctionMeta => 'Metadati';
+
+  @override
+  String get suggestedStremioConfigurable => 'Configurabile';
+
+  @override
+  String get suggestedStremioFreemium => 'Freemium';
+
+  @override
+  String get suggestedStremioPrivacyNote =>
+      'I componenti aggiuntivi vedono le tue richieste e il tuo indirizzo IP. Installa solo componenti di cui ti fidi.';
 }

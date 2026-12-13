@@ -2892,5 +2892,13 @@
 	"suggestedGroupBengali": "Bengalisch",
 	"suggestedGroupNordic": "Nordisch",
 	"suggestedGroupGeneral": "Allgemein",
-	"suggestedGroupSpecial": "Speziell"
+	"suggestedGroupSpecial": "Speziell",
+	"suggestedAddons": "Empfohlene Add-ons",
+	"suggestedStremioFunctionCatalog": "Kataloge",
+	"suggestedStremioFunctionStream": "Streams",
+	"suggestedStremioFunctionSubtitles": "Untertitel",
+	"suggestedStremioFunctionMeta": "Metadaten",
+	"suggestedStremioConfigurable": "Konfigurierbar",
+	"suggestedStremioFreemium": "Freemium",
+	"suggestedStremioPrivacyNote": "Add-ons sehen Ihre Anfragen und Ihre IP-Adresse. Installieren Sie nur Add-ons, denen Sie vertrauen."
 }

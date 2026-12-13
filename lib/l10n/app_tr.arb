@@ -3043,5 +3043,13 @@
 	"suggestedGroupBengali": "Bengalce",
 	"suggestedGroupNordic": "İskandinav",
 	"suggestedGroupGeneral": "Genel",
-	"suggestedGroupSpecial": "Özel"
+	"suggestedGroupSpecial": "Özel",
+	"suggestedAddons": "Önerilen eklentiler",
+	"suggestedStremioFunctionCatalog": "Kataloglar",
+	"suggestedStremioFunctionStream": "Yayınlar",
+	"suggestedStremioFunctionSubtitles": "Altyazılar",
+	"suggestedStremioFunctionMeta": "Meta veriler",
+	"suggestedStremioConfigurable": "Yapılandırılabilir",
+	"suggestedStremioFreemium": "Freemium",
+	"suggestedStremioPrivacyNote": "Eklentiler isteklerinizi ve IP adresinizi görür. Yalnızca güvendiğiniz eklentileri yükleyin."
 }

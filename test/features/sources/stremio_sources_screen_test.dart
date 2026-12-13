@@ -179,13 +179,21 @@ void main() {
   tearDown(() => sl.reset());
 
   Future<void> pump(WidgetTester tester) async {
+    // Tall surface (ronde 47): the suggested-addon tiles inside the
+    // Add panel push the Installed section below a default-height
+    // viewport, where the lazy ListView would not build it at all.
+    // Assertions below are unchanged; only the viewport grew.
+    tester.view.physicalSize = const Size(800, 2800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
     await tester.pumpWidget(const MaterialApp(home: StremioSourcesScreen()));
     await tester.pump();
   }
 
   Future<void> pumpTv(WidgetTester tester) async {
     sl.registerSingleton<AppMode>(const AppMode(isTv: true));
-    tester.view.physicalSize = const Size(960, 540);
+    tester.view.physicalSize = const Size(960, 2000);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
@@ -496,7 +504,7 @@ void main() {
   testWidgets('cards and actions fit a narrow phone with larger text', (
     tester,
   ) async {
-    tester.view.physicalSize = const Size(320, 900);
+    tester.view.physicalSize = const Size(320, 2800);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);

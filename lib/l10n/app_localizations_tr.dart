@@ -6311,4 +6311,29 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get suggestedGroupSpecial => 'Özel';
+
+  @override
+  String get suggestedAddons => 'Önerilen eklentiler';
+
+  @override
+  String get suggestedStremioFunctionCatalog => 'Kataloglar';
+
+  @override
+  String get suggestedStremioFunctionStream => 'Yayınlar';
+
+  @override
+  String get suggestedStremioFunctionSubtitles => 'Altyazılar';
+
+  @override
+  String get suggestedStremioFunctionMeta => 'Meta veriler';
+
+  @override
+  String get suggestedStremioConfigurable => 'Yapılandırılabilir';
+
+  @override
+  String get suggestedStremioFreemium => 'Freemium';
+
+  @override
+  String get suggestedStremioPrivacyNote =>
+      'Eklentiler isteklerinizi ve IP adresinizi görür. Yalnızca güvendiğiniz eklentileri yükleyin.';
 }

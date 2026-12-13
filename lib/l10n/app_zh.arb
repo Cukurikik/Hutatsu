@@ -2892,5 +2892,13 @@
 	"suggestedGroupBengali": "孟加拉语",
 	"suggestedGroupNordic": "北欧",
 	"suggestedGroupGeneral": "通用",
-	"suggestedGroupSpecial": "特殊"
+	"suggestedGroupSpecial": "特殊",
+	"suggestedAddons": "推荐插件",
+	"suggestedStremioFunctionCatalog": "目录",
+	"suggestedStremioFunctionStream": "流媒体",
+	"suggestedStremioFunctionSubtitles": "字幕",
+	"suggestedStremioFunctionMeta": "元数据",
+	"suggestedStremioConfigurable": "可配置",
+	"suggestedStremioFreemium": "免费增值",
+	"suggestedStremioPrivacyNote": "插件会看到您的请求和 IP 地址。仅安装您信任的插件。"
 }

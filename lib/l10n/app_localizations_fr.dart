@@ -6341,4 +6341,29 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get suggestedGroupSpecial => 'Spécial';
+
+  @override
+  String get suggestedAddons => 'Extensions suggérées';
+
+  @override
+  String get suggestedStremioFunctionCatalog => 'Catalogues';
+
+  @override
+  String get suggestedStremioFunctionStream => 'Flux';
+
+  @override
+  String get suggestedStremioFunctionSubtitles => 'Sous-titres';
+
+  @override
+  String get suggestedStremioFunctionMeta => 'Métadonnées';
+
+  @override
+  String get suggestedStremioConfigurable => 'Configurable';
+
+  @override
+  String get suggestedStremioFreemium => 'Freemium';
+
+  @override
+  String get suggestedStremioPrivacyNote =>
+      'Les extensions voient vos requêtes et votre adresse IP. N\'installez que des extensions de confiance.';
 }

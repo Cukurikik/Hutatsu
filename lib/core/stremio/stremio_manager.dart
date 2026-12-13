@@ -3,7 +3,6 @@ import '../profiles/profile_sources.dart';
 import 'dart:async';
 import 'dart:convert' show jsonEncode, utf8;
 
-import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:hive_flutter/hive_flutter.dart';
@@ -11,6 +10,7 @@ import 'package:zangetsu_source_bridge/stremio.dart';
 
 import '../cache/memory_cache.dart';
 import '../hive/safe_box.dart';
+import 'stremio_addon_url.dart';
 import 'stremio_link_session.dart';
 import 'stremio_ref.dart';
 import 'package:json_annotation/json_annotation.dart';
@@ -18,6 +18,8 @@ import 'package:hutatsu/core/async/serial_queue.dart';
 import 'package:hutatsu/core/async/single_flight.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 import '../time/clock.dart';
+
+export 'stremio_addon_url.dart' show StremioInstallException;
 
 part 'stremio_configuration.dart';
 part 'stremio_manager.g.dart';
@@ -117,15 +119,6 @@ class StremioSecureStore implements StremioSecretStore {
 
   @override
   Future<void> delete(String key) => _storage.delete(key: key);
-}
-
-class StremioInstallException implements Exception {
-  const StremioInstallException(this.message);
-
-  final String message;
-
-  @override
-  String toString() => 'Stremio: $message';
 }
 
 /// One installed addon. The configured URL lives in secure storage; this is
@@ -461,7 +454,7 @@ class StremioManager extends ChangeNotifier {
                 ),
             ],
           ),
-          digest: _digest(Uri.parse(defaultMetadataUrl)),
+          digest: stremioAddonUrlDigest(Uri.parse(defaultMetadataUrl)),
           createdAt: current?.createdAt ?? 0,
           revision: (current?.revision ?? -1) + 1,
           enabled: current?.enabled ?? true,
@@ -481,10 +474,14 @@ class StremioManager extends ChangeNotifier {
   Future<StremioInstallation> _install(WebUrl rawUrl) async {
     _requireOwnList();
     await init();
-    final base = _normalize(rawUrl);
-    final digest = _digest(base);
+    final base = normalizeStremioAddonUrl(rawUrl, allowHttp: allowHttp);
+    final digest = stremioAddonUrlDigest(base);
+    // Scheme-variant aware (ronde 47): the same addon already stored
+    // under its http:// spelling is claimed/rejected here instead of
+    // installing a second copy. The stored spelling is kept.
+    final digests = stremioAddonUrlDigests(base);
     final existing = _installations.values
-        .where((i) => i.urlDigest == digest)
+        .where((i) => digests.contains(i.urlDigest))
         .firstOrNull;
     if (existing != null) {
       // Already on the device. If the active profile doesn't have it yet this
@@ -540,9 +537,12 @@ class StremioManager extends ChangeNotifier {
     await init();
     final current = _require(id);
     id = current.id;
-    final base = _normalize(rawUrl);
-    final digest = _digest(base);
-    if (_installations.values.any((i) => i.id != id && i.urlDigest == digest)) {
+    final base = normalizeStremioAddonUrl(rawUrl, allowHttp: allowHttp);
+    final digest = stremioAddonUrlDigest(base);
+    final digests = stremioAddonUrlDigests(base);
+    if (_installations.values.any(
+      (i) => i.id != id && digests.contains(i.urlDigest),
+    )) {
       throw const StremioInstallException('addon is already installed');
     }
     final manifest = await _client.manifest(base);
@@ -924,34 +924,6 @@ class StremioManager extends ChangeNotifier {
       configurable: manifest.configurable,
     );
   }
-
-  Uri _normalize(String raw) {
-    final text = raw.trim();
-    final parsed = Uri.tryParse(
-      text.startsWith('stremio://')
-          ? 'https://${text.substring('stremio://'.length)}'
-          : text,
-    );
-    if (parsed == null || !parsed.hasAuthority || parsed.host.isEmpty) {
-      throw const StremioInstallException('invalid addon URL');
-    }
-    if (parsed.scheme != 'https' && !(allowHttp && parsed.scheme == 'http')) {
-      throw const StremioInstallException(
-        'addon URL must start with http:// or https://',
-      );
-    }
-    final segments = parsed.pathSegments.where((s) => s.isNotEmpty).toList();
-    if (segments.isNotEmpty && segments.last == 'manifest.json') {
-      segments.removeLast();
-    }
-    final clean = parsed.hasFragment
-        ? Uri.parse(parsed.toString().split('#').first)
-        : parsed;
-    return clean.replace(pathSegments: segments);
-  }
-
-  String _digest(Uri uri) =>
-      sha256.convert(uri.toString().codeUnits).toString();
 
   String _secretKey(EntityId id) => '$_secretPrefix$id';
 

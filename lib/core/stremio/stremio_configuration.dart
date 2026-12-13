@@ -112,8 +112,13 @@ extension StremioConfiguration on StremioManager {
             mappedIds.containsKey(id)) {
           throw const FormatException();
         }
-        final url = _normalize(raw['url'] as String);
-        final digest = _digest(url);
+        // Import stays digest-exact (ronde 47): the shared normalisation
+        // and frozen digest formula, no scheme-variant merging here.
+        final url = normalizeStremioAddonUrl(
+          raw['url'] as String,
+          allowHttp: allowHttp,
+        );
+        final digest = stremioAddonUrlDigest(url);
         if (metadata['urlDigest'] != digest) throw const FormatException();
         final duplicate = next.values
             .where((item) => item.urlDigest == digest)

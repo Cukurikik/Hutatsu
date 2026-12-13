@@ -15,16 +15,28 @@ class SuggestedRepoSection extends StatelessWidget {
   const SuggestedRepoSection({
     super.key,
     required this.repos,
-    required this.addedUrls,
+    this.addedUrls = const [],
     required this.onAdd,
     this.isTv = false,
     this.enabled = true,
+    this.isAdded,
+    this.header,
   });
 
   final List<SuggestedRepo> repos;
 
   /// Repo URLs the active profile has already added for this format.
   final Iterable<String> addedUrls;
+
+  /// Overrides the Added check (Stremio: the installed URL lives in
+  /// secure storage and must never reach the UI, so the screen
+  /// compares public urlDigests instead of passing plaintext URLs).
+  /// Null keeps the [addedUrls] comparison every other format uses.
+  final bool Function(SuggestedRepo repo)? isAdded;
+
+  /// Section header; null keeps the repositories wording. The Stremio
+  /// panel passes the addons wording.
+  final String? header;
 
   /// Called with the tapped suggestion; the dialog routes it through the
   /// same submit path as its manual URL field.
@@ -44,7 +56,7 @@ class SuggestedRepoSection extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         Text(
-          context.l10n.suggestedRepositories.toUpperCase(),
+          (header ?? context.l10n.suggestedRepositories).toUpperCase(),
           style: AppText.overline,
         ),
         const SizedBox(height: 8),
@@ -64,7 +76,8 @@ class SuggestedRepoSection extends StatelessWidget {
           ],
           _SuggestedRepoTile(
             repo: repos[i],
-            added: isSuggestedRepoAdded(repos[i], addedUrls),
+            added: isAdded?.call(repos[i]) ??
+                isSuggestedRepoAdded(repos[i], addedUrls),
             isTv: isTv,
             enabled: enabled,
             onAdd: () => onAdd(repos[i]),
@@ -125,6 +138,7 @@ class _SuggestedRepoTile extends StatelessWidget {
       SuggestedRepoFormat.mihon => l10n.mihon,
       SuggestedRepoFormat.lnreader => l10n.lnreader,
       SuggestedRepoFormat.cloudstream => l10n.cloudStream,
+      SuggestedRepoFormat.stremio => 'Stremio',
     };
     final kind = switch (repo.kind) {
       SuggestedRepoKind.streaming => l10n.suggestedKindStreaming,
@@ -132,6 +146,19 @@ class _SuggestedRepoTile extends StatelessWidget {
       SuggestedRepoKind.manga => l10n.suggestedKindManga,
       SuggestedRepoKind.novel => l10n.suggestedKindNovel,
     };
+    // Stremio tiles subtitle by primary function, not catalogue kind.
+    if (repo.format == SuggestedRepoFormat.stremio) {
+      final function = switch (repo.stremioFunction) {
+        SuggestedStremioFunction.catalog =>
+          l10n.suggestedStremioFunctionCatalog,
+        SuggestedStremioFunction.stream => l10n.suggestedStremioFunctionStream,
+        SuggestedStremioFunction.subtitles =>
+          l10n.suggestedStremioFunctionSubtitles,
+        SuggestedStremioFunction.meta => l10n.suggestedStremioFunctionMeta,
+        null => kind,
+      };
+      return '$format · $function';
+    }
     // LNReader plugins carry no 18+ marking to filter by — say so on the
     // tile instead of implying the catalogue is filtered.
     if (repo.format == SuggestedRepoFormat.lnreader) {
@@ -143,6 +170,22 @@ class _SuggestedRepoTile extends StatelessWidget {
     }
     return '$format · $kind';
   }
+
+  Widget _badge(String label) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+    decoration: BoxDecoration(
+      color: AppColors.accent.withValues(alpha: 0.16),
+      borderRadius: BorderRadius.circular(6),
+    ),
+    child: Text(
+      label,
+      style: AppText.overline.copyWith(
+        color: AppColors.accent,
+        fontSize: 9,
+        letterSpacing: 0.4,
+      ),
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -160,44 +203,41 @@ class _SuggestedRepoTile extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                Row(
-                  children: [
-                    Flexible(
-                      child: Text(
-                        repo.name,
-                        style: AppText.body.copyWith(
-                          color: AppColors.textPrimary,
-                          fontWeight: FontWeight.w600,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                    if (repo.nsfw == SuggestedRepoNsfw.mixed) ...[
-                      const SizedBox(width: 8),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 6,
-                          vertical: 2,
-                        ),
-                        decoration: BoxDecoration(
-                          color: AppColors.accent.withValues(alpha: 0.16),
-                          borderRadius: BorderRadius.circular(6),
-                        ),
-                        child: Text(
-                          context.l10n.suggestedRepoContainsNsfw,
-                          style: AppText.overline.copyWith(
-                            color: AppColors.accent,
-                            fontSize: 9,
-                            letterSpacing: 0.4,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ],
+                Text(
+                  repo.name,
+                  style: AppText.body.copyWith(
+                    color: AppColors.textPrimary,
+                    fontWeight: FontWeight.w600,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
                 const SizedBox(height: 2),
                 Text(_subtitle(context), style: AppText.caption),
+                // Honesty badges under the subtitle, wrapping instead
+                // of squeezing the name row: a long name plus a badge
+                // overflowed narrow phones at large text sizes. The
+                // Stremio badges come from the verified manifest
+                // only; there is deliberately no p2p or adult badge —
+                // no suggested addon declares either true, and
+                // undeclared is not claimed as false.
+                if (repo.nsfw == SuggestedRepoNsfw.mixed ||
+                    repo.configurable == true ||
+                    repo.freemium) ...[
+                  const SizedBox(height: 6),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 4,
+                    children: [
+                      if (repo.nsfw == SuggestedRepoNsfw.mixed)
+                        _badge(context.l10n.suggestedRepoContainsNsfw),
+                      if (repo.configurable == true)
+                        _badge(context.l10n.suggestedStremioConfigurable),
+                      if (repo.freemium)
+                        _badge(context.l10n.suggestedStremioFreemium),
+                    ],
+                  ),
+                ],
               ],
             ),
           ),

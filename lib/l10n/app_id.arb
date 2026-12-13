@@ -3126,5 +3126,13 @@
 	"suggestedGroupBengali": "Bengali",
 	"suggestedGroupNordic": "Nordik",
 	"suggestedGroupGeneral": "Umum",
-	"suggestedGroupSpecial": "Khusus"
+	"suggestedGroupSpecial": "Khusus",
+	"suggestedAddons": "Add-on disarankan",
+	"suggestedStremioFunctionCatalog": "Katalog",
+	"suggestedStremioFunctionStream": "Stream",
+	"suggestedStremioFunctionSubtitles": "Subtitle",
+	"suggestedStremioFunctionMeta": "Metadata",
+	"suggestedStremioConfigurable": "Bisa dikonfigurasi",
+	"suggestedStremioFreemium": "Freemium",
+	"suggestedStremioPrivacyNote": "Add-on melihat permintaan dan alamat IP Anda. Pasang hanya add-on yang Anda percaya."
 }

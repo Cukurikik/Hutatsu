@@ -2892,5 +2892,13 @@
 	"suggestedGroupBengali": "Bengali",
 	"suggestedGroupNordic": "Nordique",
 	"suggestedGroupGeneral": "Général",
-	"suggestedGroupSpecial": "Spécial"
+	"suggestedGroupSpecial": "Spécial",
+	"suggestedAddons": "Extensions suggérées",
+	"suggestedStremioFunctionCatalog": "Catalogues",
+	"suggestedStremioFunctionStream": "Flux",
+	"suggestedStremioFunctionSubtitles": "Sous-titres",
+	"suggestedStremioFunctionMeta": "Métadonnées",
+	"suggestedStremioConfigurable": "Configurable",
+	"suggestedStremioFreemium": "Freemium",
+	"suggestedStremioPrivacyNote": "Les extensions voient vos requêtes et votre adresse IP. N'installez que des extensions de confiance."
 }

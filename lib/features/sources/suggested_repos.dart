@@ -3,6 +3,7 @@ import 'package:hive/hive.dart';
 import '../../core/aniyomi/aniyomi_repo.dart';
 import '../../core/provider/cs_repo_url.dart';
 import '../../core/profiles/profile_sources.dart';
+import '../../core/stremio/stremio_addon_url.dart';
 
 /// Curated one-tap repository suggestions for the extension formats Hutatsu
 /// already loads (owner decision, ronde 45: suggestions, never active by
@@ -21,6 +22,15 @@ import '../../core/profiles/profile_sources.dart';
 /// one stays a manual paste. Mixed repositories stay listed with a badge:
 /// the per-extension NSFW filter (Privacy toggles, off by default) is what
 /// hides their flagged catalogue entries.
+///
+/// Stremio addons (ronde 47) are stricter still: no NSFW toggle applies
+/// to Stremio at all, so an addon whose manifest declares `adult: true`
+/// or `configurationRequired: true` never enters this list (and
+/// [suggestedReposFor] filters such an entry out defensively), and no
+/// Stremio entry claims [SuggestedRepoNsfw.clean] or
+/// [SuggestedRepoNsfw.mixed] — server-side content can change without
+/// the manifest changing, so every one is
+/// [SuggestedRepoNsfw.unverified].
 enum SuggestedRepoFormat {
   hutatsu,
   mangayomi,
@@ -28,7 +38,14 @@ enum SuggestedRepoFormat {
   mihon,
   lnreader,
   cloudstream,
+  stremio,
 }
+
+/// Primary function of a suggested Stremio addon, from the `resources`
+/// its manifest declared at verification time, for the tile subtitle.
+/// Multi-resource addons record their primary function here; the full
+/// resource list lives on the installation snapshot after install.
+enum SuggestedStremioFunction { catalog, stream, subtitles, meta }
 
 /// What the repo's catalogue mostly holds, for the tile subtitle. Mangayomi
 /// suggestions are also keyed by this: its add flow validates the index
@@ -77,6 +94,13 @@ class SuggestedRepo {
     required this.url,
     required this.nsfw,
     this.group,
+    this.manifestId,
+    this.stremioFunction,
+    this.configurable,
+    this.configurationRequired,
+    this.p2p,
+    this.adult,
+    this.freemium = false,
   });
 
   /// Proper name of the repository (not translated).
@@ -90,13 +114,38 @@ class SuggestedRepo {
 
   /// Language/region group (CloudStream suggestions only).
   final SuggestedRepoGroup? group;
+
+  /// Manifest `id` verified at curation time (Stremio suggestions
+  /// only, null for every other format). Curation/test data only —
+  /// never an install de-duplication key: the same manifest id from a
+  /// different URL or configuration is a legitimate separate
+  /// installation, exactly as with a manual paste.
+  final String? manifestId;
+
+  /// Primary Stremio function (Stremio suggestions only).
+  final SuggestedStremioFunction? stremioFunction;
+
+  /// `behaviorHints` as declared by the manifest at verification time
+  /// (Stremio suggestions only). Null means the manifest did not
+  /// declare the hint — that is recorded honestly, never read as
+  /// false. [adult] and [configurationRequired] are never true in
+  /// this list; [configurable] true badges the tile (configuration is
+  /// optional, the addon works without it).
+  final bool? configurable;
+  final bool? configurationRequired;
+  final bool? p2p;
+  final bool? adult;
+
+  /// The manifest/id advertises a paid tier beside the free one
+  /// (Stremio suggestions only); badges the tile so the upsell is not
+  /// a surprise after install.
+  final bool freemium;
 }
 
 /// The curated list: the 11 ronde-45 entries (9 unique repositories —
 /// Swakshan and Mallyd11 each publish separate anime/manga indexes),
 /// then 45 CloudStream repositories grouped by language/region
-/// (ronde 46). Stremio suggestions are deliberately absent — a later
-/// round.
+/// (ronde 46), then 8 curated Stremio addons (ronde 47).
 ///
 /// CloudStream verification (13 Dec 2026, index files only, no `.cs3`
 /// downloaded): of the owner's 47 unique documented URLs, 45 served a
@@ -569,17 +618,137 @@ const List<SuggestedRepo> kSuggestedRepos = [
     nsfw: SuggestedRepoNsfw.unverified,
     group: SuggestedRepoGroup.special,
   ),
+  // Stremio addons (ronde 47), Indonesia first, then by function.
+  // Manifests verified live 13 Dec 2026 by fetching manifest.json
+  // only — no catalogue/meta/stream/subtitle was fetched and no addon
+  // content was exercised, so inclusion proves the manifest shape,
+  // not that content plays on device. Cinemeta is absent on purpose:
+  // it already ships as the built-in metadata addon. Addons that
+  // answered 502, declared configurationRequired, were seasonal/
+  // niche/region-only, aggregated torrent/debrid sources, declared
+  // adult, or duplicated Cinemeta are absent (ronde report lists
+  // them). Every entry is unverified: no NSFW toggle covers Stremio.
+  // PencariMovie: catalog/meta/stream/subtitles, 64 catalogues
+  // including Indonesia (movie+series); adult/p2p declared false,
+  // configurable optional.
+  SuggestedRepo(
+    name: 'PencariMovie',
+    format: SuggestedRepoFormat.stremio,
+    kind: SuggestedRepoKind.streaming,
+    url: 'https://stream1.pencarimovie.com/manifest.json',
+    nsfw: SuggestedRepoNsfw.unverified,
+    manifestId: 'org.pencarimovie.addon.server',
+    stremioFunction: SuggestedStremioFunction.stream,
+    configurable: true,
+    configurationRequired: false,
+    p2p: false,
+    adult: false,
+  ),
+  // Muvibox: catalog/meta/stream/subtitles, 19 catalogues including
+  // Indonesian (movie+series). No behaviorHints declared (adult/p2p
+  // undeclared, not false); the freemium id and PRO upsell in its
+  // description badge the tile.
+  SuggestedRepo(
+    name: 'Muvibox',
+    format: SuggestedRepoFormat.stremio,
+    kind: SuggestedRepoKind.streaming,
+    url: 'https://muvibox.znzcloud.my.id/manifest.json',
+    nsfw: SuggestedRepoNsfw.unverified,
+    manifestId: 'net.muvibox.freemium',
+    stremioFunction: SuggestedStremioFunction.stream,
+    freemium: true,
+  ),
+  // OpenSubtitles v3: subtitles for tt ids, no configuration; the
+  // only subtitle candidate whose manifest required none.
+  SuggestedRepo(
+    name: 'OpenSubtitles v3',
+    format: SuggestedRepoFormat.stremio,
+    kind: SuggestedRepoKind.streaming,
+    url: 'https://opensubtitles-v3.strem.io/manifest.json',
+    nsfw: SuggestedRepoNsfw.unverified,
+    manifestId: 'org.stremio.opensubtitlesv3',
+    stremioFunction: SuggestedStremioFunction.subtitles,
+  ),
+  // The Movie Database Addon: catalog/meta over tmdb: ids, 12
+  // catalogues; configurable optional (e.g. language), not required.
+  SuggestedRepo(
+    name: 'The Movie Database Addon',
+    format: SuggestedRepoFormat.stremio,
+    kind: SuggestedRepoKind.streaming,
+    url: 'https://94c8cb9f702d-tmdb-addon.baby-beamup.club/manifest.json',
+    nsfw: SuggestedRepoNsfw.unverified,
+    manifestId: 'tmdb-addon',
+    stremioFunction: SuggestedStremioFunction.meta,
+    configurable: true,
+    configurationRequired: false,
+  ),
+  // Anime Kitsu: anime catalog/meta/subtitles over kitsu/mal/anilist/
+  // anidb ids, 6 catalogues, no configuration.
+  SuggestedRepo(
+    name: 'Anime Kitsu',
+    format: SuggestedRepoFormat.stremio,
+    kind: SuggestedRepoKind.streaming,
+    url: 'https://anime-kitsu.strem.fun/manifest.json',
+    nsfw: SuggestedRepoNsfw.unverified,
+    manifestId: 'community.anime.kitsu',
+    stremioFunction: SuggestedStremioFunction.catalog,
+  ),
+  // Archive.org: stream only, public-domain films for tt ids.
+  // Stream kind unproven (manifest only); p2p/adult undeclared.
+  SuggestedRepo(
+    name: 'Archive.org',
+    format: SuggestedRepoFormat.stremio,
+    kind: SuggestedRepoKind.streaming,
+    url: 'https://dev.nebulawp.org/stremio/archive.org-addon/manifest.json',
+    nsfw: SuggestedRepoNsfw.unverified,
+    manifestId: 'org.archive.clean',
+    stremioFunction: SuggestedStremioFunction.stream,
+  ),
+  // Streaming Catalogs: per-platform catalogues (Netflix/HBO Max/
+  // Disney+/Prime Video/Apple TV+, movie+series) over tt ids;
+  // configurable optional (choose services).
+  SuggestedRepo(
+    name: 'Streaming Catalogs',
+    format: SuggestedRepoFormat.stremio,
+    kind: SuggestedRepoKind.streaming,
+    url: 'https://7a82163c306e-stremio-netflix-catalog-addon.baby-beamup.club/manifest.json',
+    nsfw: SuggestedRepoNsfw.unverified,
+    manifestId: 'pw.ers.netflix-catalog',
+    stremioFunction: SuggestedStremioFunction.catalog,
+    configurable: true,
+  ),
+  // NoTorrent: catalog/stream. The no-torrent claim is the name
+  // only; p2p/adult are undeclared in its manifest.
+  SuggestedRepo(
+    name: 'NoTorrent',
+    format: SuggestedRepoFormat.stremio,
+    kind: SuggestedRepoKind.streaming,
+    url: 'https://addon.notorrent2.workers.dev/manifest.json',
+    nsfw: SuggestedRepoNsfw.unverified,
+    manifestId: 'com.notorrent.addon',
+    stremioFunction: SuggestedStremioFunction.stream,
+  ),
 ];
 
 /// Suggestions for one format, optionally narrowed to one catalogue kind
 /// (the Mangayomi add flow is per-type).
+///
+/// A Stremio entry declaring `adult: true` or
+/// `configurationRequired: true` is filtered out here as a second
+/// gate behind curation: no NSFW toggle covers Stremio, and a
+/// configuration-required addon's working URL is a personal secret,
+/// so neither may ever render as a one-tap suggestion.
 List<SuggestedRepo> suggestedReposFor(
   SuggestedRepoFormat format, {
   SuggestedRepoKind? kind,
   List<SuggestedRepo> repos = kSuggestedRepos,
 }) => [
   for (final repo in repos)
-    if (repo.format == format && (kind == null || repo.kind == kind)) repo,
+    if (repo.format == format &&
+        (kind == null || repo.kind == kind) &&
+        repo.adult != true &&
+        repo.configurationRequired != true)
+      repo,
 ];
 
 /// Maps a known CDN-mirror spelling of a GitHub raw URL back to the
@@ -616,6 +785,23 @@ String canonicalRepoUrl(String url) {
 /// trailing slash) URL still matches the suggested base. Every other
 /// format compares the canonical URL without a trailing slash.
 String suggestedRepoUrlKey(SuggestedRepoFormat format, String url) {
+  if (format == SuggestedRepoFormat.stremio) {
+    // The manual install normalisation with the scheme forced to
+    // https, so http/https/stremio:// spellings, a trailing
+    // /manifest.json, slashes, and fragments key alike — while a
+    // different host (mirror/www included), configuration segment,
+    // path capitalisation, query, or non-default port stays a
+    // different addon. No CDN-mirror mapping: that equivalence is
+    // not claimed for Stremio hosts. This key is for data uniqueness
+    // only; the tile compares urlDigests, never a stored URL.
+    try {
+      return normalizeStremioAddonUrl(url, allowHttp: true)
+          .replace(scheme: 'https')
+          .toString();
+    } on StremioInstallException {
+      return url.trim();
+    }
+  }
   if (format == SuggestedRepoFormat.cloudstream) {
     return cloudStreamRepoUrlKey(url);
   }

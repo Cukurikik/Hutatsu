@@ -6290,4 +6290,29 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get suggestedGroupSpecial => 'Special';
+
+  @override
+  String get suggestedAddons => 'Suggested addons';
+
+  @override
+  String get suggestedStremioFunctionCatalog => 'Catalogues';
+
+  @override
+  String get suggestedStremioFunctionStream => 'Streams';
+
+  @override
+  String get suggestedStremioFunctionSubtitles => 'Subtitles';
+
+  @override
+  String get suggestedStremioFunctionMeta => 'Metadata';
+
+  @override
+  String get suggestedStremioConfigurable => 'Configurable';
+
+  @override
+  String get suggestedStremioFreemium => 'Freemium';
+
+  @override
+  String get suggestedStremioPrivacyNote =>
+      'Addons see your requests and IP address. Only install addons you trust.';
 }

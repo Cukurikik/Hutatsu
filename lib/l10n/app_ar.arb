@@ -3044,5 +3044,13 @@
 	"suggestedGroupBengali": "البنغالية",
 	"suggestedGroupNordic": "النوردية",
 	"suggestedGroupGeneral": "عام",
-	"suggestedGroupSpecial": "خاص"
+	"suggestedGroupSpecial": "خاص",
+	"suggestedAddons": "إضافات مقترحة",
+	"suggestedStremioFunctionCatalog": "كتالوجات",
+	"suggestedStremioFunctionStream": "بث",
+	"suggestedStremioFunctionSubtitles": "ترجمات",
+	"suggestedStremioFunctionMeta": "بيانات وصفية",
+	"suggestedStremioConfigurable": "قابل للتهيئة",
+	"suggestedStremioFreemium": "مجاني جزئيًا",
+	"suggestedStremioPrivacyNote": "ترى الإضافات طلباتك وعنوان IP الخاص بك. ثبّت فقط الإضافات التي تثق بها."
 }

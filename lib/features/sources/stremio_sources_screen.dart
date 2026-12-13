@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/di/injector.dart';
 import '../../core/app_mode.dart';
+import '../../core/stremio/stremio_addon_url.dart';
 import '../../core/stremio/stremio_manager.dart';
 import '../../core/stremio/stremio_sync.dart';
 import '../../core/stremio/stremio_addon_icon.dart';
@@ -12,6 +13,10 @@ import '../../core/theme/app_text.dart';
 import '../../core/tv/tv_alert_dialog.dart';
 import '../../core/tv/tv_text_field.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
+
+import '../../l10n/l10n.dart';
+import 'suggested_repo_section.dart';
+import 'suggested_repos.dart';
 
 part 'stremio_sources_screen_tv.dart';
 
@@ -60,7 +65,11 @@ class _StremioSourcesScreenState extends State<StremioSourcesScreen> {
         setState(() => _busy = false);
         if (focus != null) {
           WidgetsBinding.instance.addPostFrameCallback((_) {
-            if (!mounted || focus.context == null) return;
+            // The focused widget may have been deactivated by the
+            // action itself (a suggested tile flipping to Added
+            // removes its focusable row); its context is then unsafe
+            // for ancestor lookups such as Scrollable.ensureVisible.
+            if (!mounted || !(focus.context?.mounted ?? false)) return;
             if (focus.canRequestFocus) {
               focus.requestFocus();
               Scrollable.ensureVisible(focus.context!, alignment: .5);
@@ -78,15 +87,44 @@ class _StremioSourcesScreenState extends State<StremioSourcesScreen> {
 
   Future<void> _add() async {
     if (_url.text.trim().isEmpty) return;
-    await _run(() async {
-      await _manager.install(WebUrl(_url.text));
-      if (mounted) _url.clear();
-    }, 'Addon installed');
+    await _installUrl(_url.text, clearField: true);
     if (_isTv && mounted) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _tvUrlFocus?.requestFocus();
       });
     }
+  }
+
+  /// One install path for the manual field and a suggested-addon tap
+  /// alike (ronde 47): the same [_run] busy guard, snackbar, TV focus
+  /// restore, locked-profile refusal, and other-profile claim inside
+  /// [StremioManager.install]. A suggestion tap never touches the
+  /// manual field, so text the user already typed survives it.
+  Future<void> _installUrl(String url, {required bool clearField}) {
+    return _run(() async {
+      await _manager.install(WebUrl(url));
+      if (clearField && mounted) _url.clear();
+    }, 'Addon installed');
+  }
+
+  void _addSuggested(SuggestedRepo repo) {
+    _installUrl(repo.url, clearField: false);
+  }
+
+  /// Whether a suggested addon is already installed for the active
+  /// profile, compared by public urlDigest only — the installed URL
+  /// itself lives in secure storage (it can carry a debrid key) and
+  /// is never read for the tile. Scheme variants count: an addon
+  /// installed over http marks its https suggestion Added, matching
+  /// what [StremioManager.install] would do with a tap.
+  bool _isSuggestedAdded(
+    SuggestedRepo repo,
+    List<StremioInstallation> visible,
+  ) {
+    final digests = stremioAddonUrlDigests(
+      normalizeStremioAddonUrl(repo.url, allowHttp: true),
+    );
+    return visible.any((i) => digests.contains(i.urlDigest));
   }
 
   Future<void> _configure(StremioInstallation installation) async {
@@ -296,6 +334,24 @@ class _StremioSourcesScreenState extends State<StremioSourcesScreen> {
                         ),
                         child: Text(_busy ? 'Please wait…' : 'Install Addon'),
                       ),
+                    ),
+                    // Curated suggestions below the manual field and
+                    // Install button, so pasting a URL is never buried
+                    // under tiles (ronde 46 lesson). Rendering this
+                    // fetches and installs nothing; a tap runs the
+                    // manual install path above.
+                    const SizedBox(height: 20),
+                    SuggestedRepoSection(
+                      repos: suggestedReposFor(SuggestedRepoFormat.stremio),
+                      isAdded: (repo) => _isSuggestedAdded(repo, all),
+                      onAdd: _addSuggested,
+                      isTv: _isTv,
+                      enabled: !_busy,
+                      header: context.l10n.suggestedAddons,
+                    ),
+                    Text(
+                      context.l10n.suggestedStremioPrivacyNote,
+                      style: AppText.caption,
                     ),
                   ],
                 ),

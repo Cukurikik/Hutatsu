@@ -6316,4 +6316,29 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get suggestedGroupSpecial => 'Khusus';
+
+  @override
+  String get suggestedAddons => 'Add-on disarankan';
+
+  @override
+  String get suggestedStremioFunctionCatalog => 'Katalog';
+
+  @override
+  String get suggestedStremioFunctionStream => 'Stream';
+
+  @override
+  String get suggestedStremioFunctionSubtitles => 'Subtitle';
+
+  @override
+  String get suggestedStremioFunctionMeta => 'Metadata';
+
+  @override
+  String get suggestedStremioConfigurable => 'Bisa dikonfigurasi';
+
+  @override
+  String get suggestedStremioFreemium => 'Freemium';
+
+  @override
+  String get suggestedStremioPrivacyNote =>
+      'Add-on melihat permintaan dan alamat IP Anda. Pasang hanya add-on yang Anda percaya.';
 }

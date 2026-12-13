@@ -6196,4 +6196,29 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get suggestedGroupSpecial => '特殊';
+
+  @override
+  String get suggestedAddons => 'おすすめアドオン';
+
+  @override
+  String get suggestedStremioFunctionCatalog => 'カタログ';
+
+  @override
+  String get suggestedStremioFunctionStream => 'ストリーム';
+
+  @override
+  String get suggestedStremioFunctionSubtitles => '字幕';
+
+  @override
+  String get suggestedStremioFunctionMeta => 'メタデータ';
+
+  @override
+  String get suggestedStremioConfigurable => '設定可能';
+
+  @override
+  String get suggestedStremioFreemium => 'フリーミアム';
+
+  @override
+  String get suggestedStremioPrivacyNote =>
+      'アドオンはリクエストとIPアドレスを確認できます。信頼できるアドオンのみをインストールしてください。';
 }
