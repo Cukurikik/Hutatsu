@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/features/sources/sources_ui.dart';
+import 'package:hutatsu/l10n/app_localizations.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
 void main() {
   Widget host(List<SourceUpdateItem> items) => MaterialApp(
+    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    supportedLocales: AppLocalizations.supportedLocales,
     home: Scaffold(body: SourceUpdatesTab(items: items)),
   );
 
@@ -51,6 +54,6 @@ void main() {
     await tester.tap(find.text('Update'));
     await tester.pump();
     await tester.pump();
-    expect(find.textContaining("Couldn't update Alpha"), findsOneWidget);
+    expect(find.textContaining('Update failed'), findsOneWidget);
   });
 }

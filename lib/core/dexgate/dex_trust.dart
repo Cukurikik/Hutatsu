@@ -6,6 +6,7 @@ import 'package:crypto/crypto.dart';
 import 'package:flutter/services.dart';
 import 'package:hive/hive.dart';
 
+import '../async/single_flight.dart';
 import '../hive/safe_box.dart';
 import '../logging/error_reporting.dart';
 import '../platform/app_paths.dart';
@@ -191,7 +192,9 @@ class IntegrityField {
   static IntegrityField parse(Object? raw) {
     if (raw == null) return const IntegrityField.absent();
     if (raw is! String) return const IntegrityField.malformed();
-    if (raw.trim().isEmpty) return const IntegrityField.absent();
+    // Present but empty is malformed, not absent (R52 review MEDIUM-2):
+    // an index that declares the field must declare a real fingerprint.
+    if (raw.trim().isEmpty) return const IntegrityField.malformed();
     final normalized = normalizeFingerprint(raw);
     return normalized == null
         ? const IntegrityField.malformed()
@@ -516,6 +519,9 @@ class DexTrustPinStore {
   bool _corrupt = false;
   final Map<String, DexTrustPin> _cache = {};
   bool _loaded = false;
+  final SingleFlight<String, void> _loadFlight = SingleFlight();
+  Future<void> _mirrorTail = Future<void>.value();
+  int _mirrorSeq = 0;
 
   static DexTrustPinStore? _shared;
   static DexTrustPinStore shared() => _shared ??= DexTrustPinStore();
@@ -526,9 +532,18 @@ class DexTrustPinStore {
   bool get corrupt => _corrupt;
   Clock get clock => _clock;
 
-  Future<void> ensureLoaded() async {
-    if (_loaded) return;
-    _loaded = true;
+  /// Loads the pin box exactly once. Concurrent boot callers (the
+  /// Aniyomi/Mihon/CloudStream microtasks share this store before the pin
+  /// box is opened) join the same in-flight load via [SingleFlight]
+  /// instead of observing an empty cache (R52 review HIGH-2: the old
+  /// `_loaded = true` before the await let racers see no pins and write
+  /// an empty native mirror over the real one).
+  Future<void> ensureLoaded() {
+    if (_loaded) return Future<void>.value();
+    return _loadFlight.run('load', _loadOnce);
+  }
+
+  Future<void> _loadOnce() async {
     try {
       _box ??= Hive.isBoxOpen(boxName)
           ? Hive.box<dynamic>(boxName)
@@ -542,6 +557,8 @@ class DexTrustPinStore {
           // never be reset silently.
           _corrupt = true;
           _cache.clear();
+          _loaded = true;
+          await _resolveMirror();
           return;
         }
         _cache[identity] = pin;
@@ -550,6 +567,7 @@ class DexTrustPinStore {
       _corrupt = true;
       _cache.clear();
     }
+    _loaded = true;
     await _resolveMirror();
   }
 
@@ -614,7 +632,17 @@ class DexTrustPinStore {
 
   /// Rewrites the native mirror from the Dart-side pins, atomically
   /// (temp file + rename in the same directory).
-  Future<void> writeMirror() async {
+  Future<void> writeMirror() {
+    // Serialize mirror writes and never write before the load finished:
+    // a boot racer must not replace the native pins with an empty cache,
+    // and concurrent putPin calls must not share one temp file.
+    final run = _mirrorTail.then((_) => _writeMirrorOnce());
+    _mirrorTail = run.catchError((_) {});
+    return run;
+  }
+
+  Future<void> _writeMirrorOnce() async {
+    await ensureLoaded();
     await _resolveMirror();
     final mirror = _mirrorFile;
     if (mirror == null) return;
@@ -632,7 +660,7 @@ class DexTrustPinStore {
             },
         },
       });
-      final tmp = File('${mirror.path}.tmp');
+      final tmp = File('${mirror.path}.tmp.${_mirrorSeq++}');
       await tmp.writeAsString(payload, flush: true);
       await tmp.rename(mirror.path);
     } catch (_) {

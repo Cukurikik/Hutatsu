@@ -2988,5 +2988,11 @@
 	"dexQuarantineBody": "Diese Erweiterungen sind auf diesem Gerät, werden aber nicht geladen, bis Sie jede einzelne prüfen.",
 	"dexQuarantineVerify": "Prüfen",
 	"dexVerifying": "Erweiterungen werden geprüft…",
-	"dexTrustUpdateDeferred": "Einige Erweiterungs-Updates benötigen Ihre Prüfung unter Quellen, bevor sie installiert werden können."
+	"dexTrustUpdateDeferred": "Einige Erweiterungs-Updates benötigen Ihre Prüfung unter Quellen, bevor sie installiert werden können.",
+	"dexQuarantineReasonLegacy": "Installiert, bevor es die Prüfung gab; wird erst nach Ihrer Bestätigung geladen.",
+	"dexQuarantineReasonHashMismatch": "Die Datei hat sich seit Ihrer Bestätigung geändert; wird erst nach erneuter Bestätigung geladen.",
+	"dexQuarantineReasonSignerChanged": "Von einem anderen Unterzeichner signiert als bestätigt; wird erst nach Ihrer Bestätigung geladen.",
+	"dexQuarantineReasonSignerMissing": "Der Unterzeichner konnte nicht gelesen werden; Kontinuität ist nicht beweisbar und sie wird erst nach Ihrer Bestätigung geladen.",
+	"dexQuarantineReasonUnreadable": "Diese Datei konnte nicht gelesen oder geprüft werden und kann nicht geladen werden. Deinstallieren und aus dem Repository neu installieren.",
+	"dexQuarantineReasonCorrupt": "Die Prüfaufzeichnungen konnten nicht gelesen werden; wird erst nach erneuter Bestätigung geladen."
 }

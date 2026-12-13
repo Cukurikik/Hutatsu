@@ -2988,5 +2988,11 @@
 	"dexQuarantineBody": "Ces extensions sont sur cet appareil mais ne sont pas chargées tant que vous ne vérifiez pas chacune d'elles.",
 	"dexQuarantineVerify": "Vérifier",
 	"dexVerifying": "Vérification des extensions…",
-	"dexTrustUpdateDeferred": "Certaines mises à jour d'extensions nécessitent votre vérification dans Sources avant de s'installer."
+	"dexTrustUpdateDeferred": "Certaines mises à jour d'extensions nécessitent votre vérification dans Sources avant de s'installer.",
+	"dexQuarantineReasonLegacy": "Installée avant l'existence de la vérification ; non chargée tant que vous ne l'acceptez pas.",
+	"dexQuarantineReasonHashMismatch": "Le fichier a changé depuis votre acceptation ; non chargé tant que vous n'acceptez pas le changement.",
+	"dexQuarantineReasonSignerChanged": "Signée par un signataire différent de celui accepté ; non chargée tant que vous ne l'acceptez pas.",
+	"dexQuarantineReasonSignerMissing": "Son signataire n'a pas pu être lu, la continuité ne peut donc pas être prouvée ; non chargée tant que vous ne l'acceptez pas.",
+	"dexQuarantineReasonUnreadable": "Ce fichier n'a pas pu être lu ou vérifié, il ne peut donc pas être chargé. Désinstallez-le puis réinstallez-le depuis son dépôt.",
+	"dexQuarantineReasonCorrupt": "Les enregistrements de vérification n'ont pas pu être lus ; non chargée tant que vous ne l'acceptez pas à nouveau."
 }

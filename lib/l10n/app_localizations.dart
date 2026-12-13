@@ -11525,6 +11525,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Some extension updates need your verification in Sources before they can install.'**
   String get dexTrustUpdateDeferred;
+
+  /// No description provided for @dexQuarantineReasonLegacy.
+  ///
+  /// In en, this message translates to:
+  /// **'Installed before verification existed; not loaded until you accept it.'**
+  String get dexQuarantineReasonLegacy;
+
+  /// No description provided for @dexQuarantineReasonHashMismatch.
+  ///
+  /// In en, this message translates to:
+  /// **'The file changed since you accepted it; not loaded until you accept the change.'**
+  String get dexQuarantineReasonHashMismatch;
+
+  /// No description provided for @dexQuarantineReasonSignerChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Signed by a different signer than the one you accepted; not loaded until you accept it.'**
+  String get dexQuarantineReasonSignerChanged;
+
+  /// No description provided for @dexQuarantineReasonSignerMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Its signer could not be read, so continuity cannot be proven; not loaded until you accept it.'**
+  String get dexQuarantineReasonSignerMissing;
+
+  /// No description provided for @dexQuarantineReasonUnreadable.
+  ///
+  /// In en, this message translates to:
+  /// **'This file could not be read or verified, so it cannot be loaded. Uninstall and reinstall it from its repository.'**
+  String get dexQuarantineReasonUnreadable;
+
+  /// No description provided for @dexQuarantineReasonCorrupt.
+  ///
+  /// In en, this message translates to:
+  /// **'The verification records could not be read; not loaded until you accept it again.'**
+  String get dexQuarantineReasonCorrupt;
 }
 
 class _AppLocalizationsDelegate

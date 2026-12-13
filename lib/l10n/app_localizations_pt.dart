@@ -6676,4 +6676,28 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get dexTrustUpdateDeferred =>
       'Algumas atualizações de extensões precisam da sua verificação em Fontes antes de instalar.';
+
+  @override
+  String get dexQuarantineReasonLegacy =>
+      'Instalada antes de existir a verificação; não é carregada até você aceitá-la.';
+
+  @override
+  String get dexQuarantineReasonHashMismatch =>
+      'O arquivo mudou desde que você o aceitou; não é carregado até você aceitar a mudança.';
+
+  @override
+  String get dexQuarantineReasonSignerChanged =>
+      'Assinada por um assinante diferente do que você aceitou; não é carregada até você aceitá-la.';
+
+  @override
+  String get dexQuarantineReasonSignerMissing =>
+      'Não foi possível ler o assinante, então a continuidade não pode ser provada; não é carregada até você aceitá-la.';
+
+  @override
+  String get dexQuarantineReasonUnreadable =>
+      'Este arquivo não pôde ser lido ou verificado, então não pode ser carregado. Desinstale e reinstale a partir do repositório.';
+
+  @override
+  String get dexQuarantineReasonCorrupt =>
+      'Os registros de verificação não puderam ser lidos; não é carregada até você aceitá-la novamente.';
 }

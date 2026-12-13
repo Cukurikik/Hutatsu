@@ -6672,4 +6672,28 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get dexTrustUpdateDeferred =>
       'Einige Erweiterungs-Updates benötigen Ihre Prüfung unter Quellen, bevor sie installiert werden können.';
+
+  @override
+  String get dexQuarantineReasonLegacy =>
+      'Installiert, bevor es die Prüfung gab; wird erst nach Ihrer Bestätigung geladen.';
+
+  @override
+  String get dexQuarantineReasonHashMismatch =>
+      'Die Datei hat sich seit Ihrer Bestätigung geändert; wird erst nach erneuter Bestätigung geladen.';
+
+  @override
+  String get dexQuarantineReasonSignerChanged =>
+      'Von einem anderen Unterzeichner signiert als bestätigt; wird erst nach Ihrer Bestätigung geladen.';
+
+  @override
+  String get dexQuarantineReasonSignerMissing =>
+      'Der Unterzeichner konnte nicht gelesen werden; Kontinuität ist nicht beweisbar und sie wird erst nach Ihrer Bestätigung geladen.';
+
+  @override
+  String get dexQuarantineReasonUnreadable =>
+      'Diese Datei konnte nicht gelesen oder geprüft werden und kann nicht geladen werden. Deinstallieren und aus dem Repository neu installieren.';
+
+  @override
+  String get dexQuarantineReasonCorrupt =>
+      'Die Prüfaufzeichnungen konnten nicht gelesen werden; wird erst nach erneuter Bestätigung geladen.';
 }

@@ -30,7 +30,11 @@ Future<bool> showDexTrustConfirm(
     DexTrustReason.legacyUnpinned ||
     DexTrustReason.pinStoreCorrupt => l10n.dexTrustLegacy(name),
     DexTrustReason.hashMismatchPin => l10n.dexTrustHashMismatch(name),
-    _ => l10n.dexTrustFirstInstall(name),
+    // Unreadable is a hard reject and never reaches this dialog through
+    // the quarantine UI; if it somehow does, say so honestly instead of
+    // dressing it up as a first install (R52 review MEDIUM-3).
+    DexTrustReason.unreadable => l10n.dexQuarantineReasonUnreadable,
+    _ => l10n.dexTrustRefusedGeneric,
   };
   String short(String hash) =>
       hash.length > 16 ? '${hash.substring(0, 16)}…' : hash;
@@ -59,6 +63,31 @@ Future<bool> showDexTrustConfirm(
     confirmLabel: l10n.dexTrustAccept,
     destructive: true,
   );
+}
+
+/// Snackbar text for an install/update failure: a trust-gate refusal is
+/// mapped per reason, anything else keeps the caller's fallback message.
+/// Every DEX install/update catch uses this so no screen leaks the raw
+/// English `DexTrustRefused.toString()` (R52 review MEDIUM-4).
+String dexTrustFailureMessage(
+  AppLocalizations l10n,
+  Object error,
+  String fallback,
+) => error is DexTrustRefused
+    ? dexTrustRefusalMessage(l10n, error)
+    : fallback;
+
+/// Localized one-line reason for a quarantined extension.
+String dexQuarantineReasonText(AppLocalizations l10n, DexTrustReason reason) {
+  return switch (reason) {
+    DexTrustReason.legacyUnpinned => l10n.dexQuarantineReasonLegacy,
+    DexTrustReason.hashMismatchPin => l10n.dexQuarantineReasonHashMismatch,
+    DexTrustReason.signerChanged => l10n.dexQuarantineReasonSignerChanged,
+    DexTrustReason.signerMissing => l10n.dexQuarantineReasonSignerMissing,
+    DexTrustReason.pinStoreCorrupt => l10n.dexQuarantineReasonCorrupt,
+    DexTrustReason.unreadable => l10n.dexQuarantineReasonUnreadable,
+    _ => l10n.dexQuarantineReasonLegacy,
+  };
 }
 
 /// Honest, reason-specific refusal message for snackbars.
@@ -117,6 +146,7 @@ class _DexQuarantineSectionState extends State<DexQuarantineSection> {
   }
 
   Future<void> _verify(DexQuarantineEntry entry) async {
+    if (entry.reason == DexTrustReason.unreadable) return;
     final challenge = DexTrustChallenge(
       identity: entry.identity,
       ecosystem: entry.ecosystem,
@@ -161,13 +191,17 @@ class _DexQuarantineSectionState extends State<DexQuarantineSection> {
               ListTile(
                 contentPadding: EdgeInsets.zero,
                 title: Text(entry.displayName),
-                subtitle: Text(entry.reason.name),
-                trailing: FilledButton(
-                  onPressed: _busy.contains(entry.identity)
-                      ? null
-                      : () => _verify(entry),
-                  child: Text(l10n.dexQuarantineVerify),
-                ),
+                subtitle: Text(dexQuarantineReasonText(l10n, entry.reason)),
+                // Unreadable is a hard reject: no Verify button promising
+                // a verification that cannot happen (MEDIUM-3).
+                trailing: entry.reason == DexTrustReason.unreadable
+                    ? null
+                    : FilledButton(
+                        onPressed: _busy.contains(entry.identity)
+                            ? null
+                            : () => _verify(entry),
+                        child: Text(l10n.dexQuarantineVerify),
+                      ),
               ),
           ],
         ),

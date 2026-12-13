@@ -640,7 +640,7 @@ Future<void> _applyCsRepoUpdates(
   }
     messenger
       ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(l10n.updateFailed('$e'))));
+      ..showSnackBar(SnackBar(content: Text(dexTrustFailureMessage(l10n, e, l10n.updateFailed('$e')))));
   }
 }
 
@@ -1031,7 +1031,7 @@ class _CsScreenPluginRowState extends State<_CsScreenPluginRow> {
       messenger
         ..clearSnackBars()
         ..showSnackBar(
-          SnackBar(content: Text(l10n.installFailed('$e'))),
+          SnackBar(content: Text(dexTrustFailureMessage(l10n, e, l10n.installFailed('$e')))),
         );
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -1068,7 +1068,7 @@ class _CsScreenPluginRowState extends State<_CsScreenPluginRow> {
       messenger
         ..clearSnackBars()
         ..showSnackBar(
-          SnackBar(content: Text(l10n.updateFailed('$e'))),
+          SnackBar(content: Text(dexTrustFailureMessage(l10n, e, l10n.updateFailed('$e')))),
         );
     } finally {
       if (mounted) setState(() => _busy = false);

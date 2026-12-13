@@ -6621,4 +6621,28 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get dexTrustUpdateDeferred =>
       'Some extension updates need your verification in Sources before they can install.';
+
+  @override
+  String get dexQuarantineReasonLegacy =>
+      'Installed before verification existed; not loaded until you accept it.';
+
+  @override
+  String get dexQuarantineReasonHashMismatch =>
+      'The file changed since you accepted it; not loaded until you accept the change.';
+
+  @override
+  String get dexQuarantineReasonSignerChanged =>
+      'Signed by a different signer than the one you accepted; not loaded until you accept it.';
+
+  @override
+  String get dexQuarantineReasonSignerMissing =>
+      'Its signer could not be read, so continuity cannot be proven; not loaded until you accept it.';
+
+  @override
+  String get dexQuarantineReasonUnreadable =>
+      'This file could not be read or verified, so it cannot be loaded. Uninstall and reinstall it from its repository.';
+
+  @override
+  String get dexQuarantineReasonCorrupt =>
+      'The verification records could not be read; not loaded until you accept it again.';
 }

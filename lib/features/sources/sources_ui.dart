@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../core/theme/app_colors.dart';
+import '../../l10n/l10n.dart';
+import 'dex_trust_dialog.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/ui/states.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
@@ -158,6 +160,7 @@ class _UpdateRowState extends State<_UpdateRow> {
 
   Future<void> _update() async {
     final messenger = ScaffoldMessenger.of(context);
+    final l10n = context.l10n;
     final name = widget.item.name;
     setState(() => _busy = true);
     try {
@@ -168,7 +171,13 @@ class _UpdateRowState extends State<_UpdateRow> {
     } catch (e) {
       messenger
         ..clearSnackBars()
-        ..showSnackBar(SnackBar(content: Text("Couldn't update $name: $e")));
+        ..showSnackBar(
+          SnackBar(
+            content: Text(
+              dexTrustFailureMessage(l10n, e, l10n.updateFailed('$e')),
+            ),
+          ),
+        );
     } finally {
       if (mounted) setState(() => _busy = false);
     }

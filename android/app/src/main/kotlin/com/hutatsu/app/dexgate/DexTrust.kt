@@ -108,16 +108,14 @@ object ApkTrust {
             null
         } ?: return null
 
+        // Current signers only (R52 review MEDIUM-7): the certificate
+        // lineage history is NOT mixed into the signer set, so an index
+        // signingKey matches only the signer that actually signed this
+        // file, and a rotated signer surfaces as signerChanged for
+        // explicit confirmation instead of passing silently via history.
         val certBytes: List<ByteArray> = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            val signingInfo = pkgInfo.signingInfo
-            when {
-                signingInfo == null -> emptyList()
-                signingInfo.hasMultipleSigners() ->
-                    signingInfo.apkContentsSigners?.map { it.toByteArray() } ?: emptyList()
-                else ->
-                    signingInfo.signingCertificateHistory?.map { it.toByteArray() }
-                        ?: emptyList()
-            }
+            pkgInfo.signingInfo?.apkContentsSigners?.map { it.toByteArray() }
+                ?: emptyList()
         } else {
             pkgInfo.signatures?.map { it.toByteArray() } ?: emptyList()
         }

@@ -6519,4 +6519,27 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get dexTrustUpdateDeferred => '一部の拡張機能アップデートは、インストール前にソースでの確認が必要です。';
+
+  @override
+  String get dexQuarantineReasonLegacy =>
+      '検証が存在する前にインストールされました。承認するまで読み込まれません。';
+
+  @override
+  String get dexQuarantineReasonHashMismatch =>
+      '承認後にファイルが変更されました。変更を承認するまで読み込まれません。';
+
+  @override
+  String get dexQuarantineReasonSignerChanged =>
+      '承認した署名者とは異なる署名者によって署名されています。承認するまで読み込まれません。';
+
+  @override
+  String get dexQuarantineReasonSignerMissing =>
+      '署名者を読み取れないため継続性を証明できません。承認するまで読み込まれません。';
+
+  @override
+  String get dexQuarantineReasonUnreadable =>
+      'このファイルは読み取りも検証もできないため読み込めません。アンインストールしてリポジトリから再インストールしてください。';
+
+  @override
+  String get dexQuarantineReasonCorrupt => '検証記録を読み取れませんでした。再度承認するまで読み込まれません。';
 }

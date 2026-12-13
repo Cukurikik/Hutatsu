@@ -961,7 +961,7 @@ class _AniScreenTvExtensionRowState extends State<_AniScreenTvExtensionRow> {
       messenger
         ..clearSnackBars()
         ..showSnackBar(
-          SnackBar(content: Text(l10n.installFailed('$e'))),
+          SnackBar(content: Text(dexTrustFailureMessage(l10n, e, l10n.installFailed('$e')))),
         );
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -987,10 +987,9 @@ class _AniScreenTvExtensionRowState extends State<_AniScreenTvExtensionRow> {
         widget.onUninstalled();
         return;
       }
-      if (Hive.isBoxOpen(AniyomiExtensionService.installedBoxName)) {
-        await Hive.box<dynamic>(AniyomiExtensionService.installedBoxName)
-            .delete(widget.entry.pkg);
-      }
+      // Box entry + APK file + trust pin, like every other uninstall
+      // path (R52 review HIGH-1: box-only delete resurrected it at boot).
+      await AniyomiExtensionService.uninstallExtension(widget.entry.pkg);
       sl<AniyomiManager>().removeWhere(
         (p) => p is AniyomiProvider && p.info.pkg == widget.entry.pkg,
       );

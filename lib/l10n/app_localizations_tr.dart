@@ -6643,4 +6643,28 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get dexTrustUpdateDeferred =>
       'Bazı uzantı güncellemeleri kurulmadan önce Kaynaklar\'da doğrulamanızı gerektirir.';
+
+  @override
+  String get dexQuarantineReasonLegacy =>
+      'Doğrulama yokken kuruldu; siz kabul edene kadar yüklenmez.';
+
+  @override
+  String get dexQuarantineReasonHashMismatch =>
+      'Dosya, kabul ettiğinizden beri değişti; değişikliği kabul edene kadar yüklenmez.';
+
+  @override
+  String get dexQuarantineReasonSignerChanged =>
+      'Kabul ettiğinizden farklı bir imzalayan tarafından imzalandı; kabul edene kadar yüklenmez.';
+
+  @override
+  String get dexQuarantineReasonSignerMissing =>
+      'İmzalayanı okunamadı, bu yüzden süreklilik kanıtlanamıyor; kabul edene kadar yüklenmez.';
+
+  @override
+  String get dexQuarantineReasonUnreadable =>
+      'Bu dosya okunamadı veya doğrulanamadı, bu yüzden yüklenemez. Kaldırıp deposundan yeniden kurun.';
+
+  @override
+  String get dexQuarantineReasonCorrupt =>
+      'Doğrulama kayıtları okunamadı; yeniden kabul edene kadar yüklenmez.';
 }

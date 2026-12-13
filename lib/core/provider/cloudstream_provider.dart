@@ -867,7 +867,15 @@ class CsPluginMeta {
     iconUrl: ImageUrl.fromNullable((m['iconUrl'] as String?)?.isNotEmpty == true
         ? m['iconUrl'] as String
         : null),
-    integrityHash: IntegrityField.parse(m['integrityHash']),
+    integrityHash: IntegrityField.parse(
+      m.containsKey('integrityHash')
+          ? m['integrityHash']
+          : m.containsKey('sha256')
+          ? m['sha256']
+          : m.containsKey('hash')
+          ? m['hash']
+          : m['checksum'],
+    ),
   );
 
   Map<String, dynamic> toJson() => _$CsPluginMetaToJson(this);
@@ -1508,6 +1516,12 @@ class CloudStreamManager extends ChangeNotifier {
             DexEcosystem.cloudstream,
           ).where((e) => e.identity == identity).firstOrNull;
           if (quarantined != null) {
+            if (quarantined.reason == DexTrustReason.unreadable) {
+              throw DexTrustRefused(
+                quarantined.reason,
+                displayName: plugin.name,
+              );
+            }
             final challenge = DexTrustChallenge(
               identity: identity,
               ecosystem: DexEcosystem.cloudstream,
@@ -1649,7 +1663,8 @@ class CloudStreamManager extends ChangeNotifier {
 
   Future<void> _downloadCs3(WebUrl url, String savePath) async {
     final dio = sl.get<Dio>();
-    final resp = await dio.download(
+    await downloadDexFileCapped(
+      dio,
       url,
       savePath,
       options: Options(
@@ -1658,17 +1673,17 @@ class CloudStreamManager extends ChangeNotifier {
         connectTimeout: const Duration(seconds: 30),
       ),
     );
-    if (resp.redirects.any((r) => r.location.scheme != 'https')) {
-      throw DioException(
-        requestOptions: resp.requestOptions,
-        message: 'download redirected to a non-https URL',
-      );
-    }
   }
 
   /// Explicit acceptance of a quarantined .cs3: pin as legacy-origin and
   /// load it. Rolls the pin back when the load fails.
   Future<void> acceptQuarantined(DexQuarantineEntry entry) async {
+    if (entry.reason == DexTrustReason.unreadable || entry.hash.isEmpty) {
+      throw DexTrustRefused(
+        DexTrustReason.unreadable,
+        displayName: entry.displayName,
+      );
+    }
     final oldPin = await _store.pinFor(entry.identity);
     await _store.putPin(
       DexTrustPin(

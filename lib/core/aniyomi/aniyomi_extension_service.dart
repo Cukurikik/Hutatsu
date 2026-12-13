@@ -92,6 +92,11 @@ class AniyomiExtensionService {
     DexTrustPinStore? pinStore,
     AniyomiManager? manager,
   }) async {
+    // Unreadable is a hard reject: never pin it, not even briefly before
+    // a load attempt rolls back (R52 review MEDIUM-3).
+    if (entry.reason == DexTrustReason.unreadable || entry.hash.isEmpty) {
+      return [];
+    }
     final store = pinStore ?? DexTrustPinStore.shared();
     final oldPin = await store.pinFor(entry.identity);
     final pin = DexTrustPin(
@@ -128,7 +133,7 @@ class AniyomiExtensionService {
         await store.removePin(entry.identity);
       }
       ErrorReporting.debug(
-        'acceptQuarantined failed: $e',
+        'acceptQuarantined failed',
         context: 'aniyomi',
       );
       return [];
@@ -150,14 +155,30 @@ class AniyomiExtensionService {
       apkPath = box.get(pkg) as String?;
       await box.delete(pkg);
     }
-    apkPath ??= apkDirectory == null
-        ? null
-        : '${apkDirectory.path}/$pkg.apk';
-    if (apkPath != null) {
-      try {
-        final f = File(apkPath);
-        if (await f.exists()) await f.delete();
-      } catch (_) {}
+    // The box is only a cache of the path and has been seen empty for
+    // extensions still on disk: fall back to the conventional install
+    // path (the real UI callers pass no directory) so the APK and its
+    // .bak cannot resurrect at boot (R52 review HIGH-1/MEDIUM-1).
+    final paths = <String>{?apkPath};
+    if (isSafeDexIdentityPart(pkg)) {
+      Directory? dir = apkDirectory;
+      if (dir == null) {
+        try {
+          final support = await getApplicationSupportDirectory();
+          dir = Directory('${support.path}/aniyomi');
+        } catch (_) {
+          dir = null;
+        }
+      }
+      if (dir != null) paths.add('${dir.path}/$pkg.apk');
+    }
+    for (final path in paths) {
+      for (final candidate in [path, '$path.bak', '$path.part']) {
+        try {
+          final f = File(candidate);
+          if (await f.exists()) await f.delete();
+        } catch (_) {}
+      }
     }
     await (pinStore ?? DexTrustPinStore.shared()).removePin(
       dexIdentity(DexEcosystem.aniyomi, pkg),
@@ -335,6 +356,12 @@ class AniyomiExtensionService {
               DexEcosystem.aniyomi,
             ).where((e) => e.identity == identity).firstOrNull;
             if (quarantined != null) {
+              if (quarantined.reason == DexTrustReason.unreadable) {
+                throw DexTrustRefused(
+                  quarantined.reason,
+                  displayName: entry.name,
+                );
+              }
               final challenge = DexTrustChallenge(
                 identity: identity,
                 ecosystem: DexEcosystem.aniyomi,
@@ -507,13 +534,7 @@ class AniyomiExtensionService {
     Object? lastError;
     for (final u in urls) {
       try {
-        final resp = await dio.download(u, savePath, options: opts);
-        if (resp.redirects.any((r) => r.location.scheme != 'https')) {
-          throw DioException(
-            requestOptions: resp.requestOptions,
-            message: 'download redirected to a non-https URL',
-          );
-        }
+        await downloadDexFileCapped(dio, u, savePath, options: opts);
         return; // first success wins
       } on DioException catch (e) {
         lastError = e;

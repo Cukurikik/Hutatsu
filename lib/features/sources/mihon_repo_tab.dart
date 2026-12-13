@@ -22,6 +22,7 @@ import 'suggested_repos.dart';
 import '../../l10n/l10n.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
+import '../../core/dexgate/dex_trust.dart';
 import 'dex_trust_dialog.dart';
 
 /// Hive box name for persisted Mihon repo URLs.
@@ -383,8 +384,8 @@ class _MihonRepoSectionState extends State<_MihonRepoSection> {
   ///
   /// [widget.installFn] is a test seam that returns `Future<void>` and throws
   /// on failure, so a non-throwing call always counts as success. The default
-  /// path calls [MihonExtensionService.installFromRepo], which never throws
-  /// and instead returns an empty list on failure — that emptiness is what we
+  /// path calls [MihonExtensionService.installFromRepo], which returns an empty list on download/load
+  /// failure and throws DexTrustRefused on a trust-gate refusal — that emptiness is what we
   /// key success off of.
   Future<bool> _applyOne(AniyomiRepoEntry entry, MihonManager mgr) async {
     if (widget.installFn != null) {
@@ -415,6 +416,7 @@ class _MihonRepoSectionState extends State<_MihonRepoSection> {
     if (updates.isEmpty) return;
     setState(() => _updating = true);
     var done = 0;
+    DexTrustRefused? refusal;
     try {
       for (final u in updates) {
         try {
@@ -422,6 +424,10 @@ class _MihonRepoSectionState extends State<_MihonRepoSection> {
             mgr.clearUpdatesForPkg(u.pkg);
             done++;
           }
+        } on DexTrustRefused catch (e) {
+          // A gate refusal is not a silent skip: surface its reason
+          // after the loop (R52 review MEDIUM-4).
+          refusal ??= e;
         } catch (_) {}
       }
     } finally {
@@ -436,7 +442,9 @@ class _MihonRepoSectionState extends State<_MihonRepoSection> {
       ..showSnackBar(
         SnackBar(
           content: Text(
-            l10n.updatedSourcesCount(done, done == 1 ? '' : 's'),
+            refusal != null
+                ? dexTrustRefusalMessage(l10n, refusal)
+                : l10n.updatedSourcesCount(done, done == 1 ? '' : 's'),
           ),
         ),
       );
@@ -809,7 +817,8 @@ class _MihonExtensionRowState extends State<_MihonExtensionRow> {
         if (mounted) {
           l10n = context.l10n;
         }
-        // installFromRepo never throws — it returns an empty list on failure.
+        // installFromRepo returns an empty list on download/load failure
+        // (and throws DexTrustRefused on a gate refusal, mapped below).
         // Treat "no source loaded" as a failure so we don't mislabel context.l10n.installed.
         if (providers.isEmpty) {
           throw Exception(l10n.noSourceLoaded);
@@ -832,7 +841,7 @@ class _MihonExtensionRowState extends State<_MihonExtensionRow> {
     }
       messenger
         ..clearSnackBars()
-        ..showSnackBar(SnackBar(content: Text(l10n.installFailed('$e'))));
+        ..showSnackBar(SnackBar(content: Text(dexTrustFailureMessage(l10n, e, l10n.installFailed('$e')))));
     } finally {
       if (mounted) setState(() => _busy = false);
     }

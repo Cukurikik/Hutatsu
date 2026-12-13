@@ -6470,6 +6470,25 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get dexTrustUpdateDeferred => '某些扩展更新在安装前需要您在“来源”中验证。';
+
+  @override
+  String get dexQuarantineReasonLegacy => '在验证功能出现之前安装；在您接受之前不会加载。';
+
+  @override
+  String get dexQuarantineReasonHashMismatch => '文件在您接受后已更改；在您接受更改之前不会加载。';
+
+  @override
+  String get dexQuarantineReasonSignerChanged => '由与您接受的不同的签名者签名；在您接受之前不会加载。';
+
+  @override
+  String get dexQuarantineReasonSignerMissing =>
+      '无法读取其签名者，因此无法证明连续性；在您接受之前不会加载。';
+
+  @override
+  String get dexQuarantineReasonUnreadable => '此文件无法读取或验证，因此无法加载。请卸载后从其仓库重新安装。';
+
+  @override
+  String get dexQuarantineReasonCorrupt => '无法读取验证记录；在您再次接受之前不会加载。';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -11633,4 +11652,24 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get dexTrustUpdateDeferred => '某些擴充功能更新在安裝前需要您在「來源」中驗證。';
+
+  @override
+  String get dexQuarantineReasonLegacy => '在驗證功能出現之前安裝；在您接受之前不會載入。';
+
+  @override
+  String get dexQuarantineReasonHashMismatch => '檔案在您接受後已變更；在您接受變更之前不會載入。';
+
+  @override
+  String get dexQuarantineReasonSignerChanged => '由與您接受的不同的簽署者簽署；在您接受之前不會載入。';
+
+  @override
+  String get dexQuarantineReasonSignerMissing =>
+      '無法讀取其簽署者，因此無法證明連續性；在您接受之前不會載入。';
+
+  @override
+  String get dexQuarantineReasonUnreadable =>
+      '此檔案無法讀取或驗證，因此無法載入。請解除安裝後從其儲存庫重新安裝。';
+
+  @override
+  String get dexQuarantineReasonCorrupt => '無法讀取驗證記錄；在您再次接受之前不會載入。';
 }

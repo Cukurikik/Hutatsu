@@ -6705,4 +6705,28 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get dexTrustUpdateDeferred =>
       'تحتاج بعض تحديثات الإضافات إلى التحقق منك في المصادر قبل أن تتمكن من التثبيت.';
+
+  @override
+  String get dexQuarantineReasonLegacy =>
+      'تم تثبيته قبل وجود التحقق؛ لا يُحمَّل حتى تقبله.';
+
+  @override
+  String get dexQuarantineReasonHashMismatch =>
+      'تغيّر الملف منذ قبولك له؛ لا يُحمَّل حتى تقبل التغيير.';
+
+  @override
+  String get dexQuarantineReasonSignerChanged =>
+      'موقّع من موقّع مختلف عن الذي قبلته؛ لا يُحمَّل حتى تقبله.';
+
+  @override
+  String get dexQuarantineReasonSignerMissing =>
+      'تعذّرت قراءة موقّعه، فلا يمكن إثبات الاستمرارية؛ لا يُحمَّل حتى تقبله.';
+
+  @override
+  String get dexQuarantineReasonUnreadable =>
+      'تعذّرت قراءة هذا الملف أو التحقق منه، فلا يمكن تحميله. ألغِ تثبيته وأعد تثبيته من مستودعه.';
+
+  @override
+  String get dexQuarantineReasonCorrupt =>
+      'تعذّرت قراءة سجلات التحقق؛ لا يُحمَّل حتى تقبله مجددًا.';
 }

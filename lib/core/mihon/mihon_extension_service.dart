@@ -79,22 +79,30 @@ class MihonExtensionService {
     // is derived from the pkg at install time, so fall back to it rather than
     // reporting failure and leaving the file to resurrect the source.
     apkPath ??= await _conventionalApkPath(pkg, mihonDir);
+    String? failure;
     if (apkPath == null) {
       ErrorReporting.debug('uninstall $pkg: no apk found for pkg', context: 'mihon');
-      return 'apk not found';
+      failure = 'apk not found';
+    } else {
+      try {
+        for (final candidate in [apkPath, '$apkPath.bak', '$apkPath.part']) {
+          final f = File(candidate);
+          if (await f.exists()) await f.delete();
+        }
+      } catch (e) {
+        ErrorReporting.debug('uninstall $pkg: deleting $apkPath failed: $e', context: 'mihon');
+        failure = '$e';
+      }
     }
-    try {
-      final f = File(apkPath);
-      if (await f.exists()) await f.delete();
-    } catch (e) {
-      ErrorReporting.debug('uninstall $pkg: deleting $apkPath failed: $e', context: 'mihon');
-      return '$e';
-    }
+    // The pin goes even when the APK is already gone or undeletable
+    // (R52 review MEDIUM-1): a stale pin makes the explicit uninstall
+    // reset path a dead end, and a surviving file without a pin is
+    // quarantined at boot instead of resurrecting silently.
     await DexTrustPinStore.shared().removePin(
       dexIdentity(DexEcosystem.mihon, pkg),
     );
     DexQuarantine.remove(dexIdentity(DexEcosystem.mihon, pkg));
-    return null;
+    return failure;
   }
 
   /// `<appSupport>/mihon/<pkg>.apk` — the same path [installFromRepo] writes,
@@ -169,6 +177,9 @@ class MihonExtensionService {
     DexTrustPinStore? pinStore,
     MihonManager? manager,
   }) async {
+    if (entry.reason == DexTrustReason.unreadable || entry.hash.isEmpty) {
+      return [];
+    }
     final store = pinStore ?? DexTrustPinStore.shared();
     final oldPin = await store.pinFor(entry.identity);
     final pin = DexTrustPin(
@@ -205,7 +216,7 @@ class MihonExtensionService {
         await store.removePin(entry.identity);
       }
       ErrorReporting.debug(
-        'acceptQuarantined failed: $e',
+        'acceptQuarantined failed',
         context: 'mihon',
       );
       return [];
@@ -468,6 +479,12 @@ class MihonExtensionService {
               DexEcosystem.mihon,
             ).where((e) => e.identity == identity).firstOrNull;
             if (quarantined != null) {
+              if (quarantined.reason == DexTrustReason.unreadable) {
+                throw DexTrustRefused(
+                  quarantined.reason,
+                  displayName: entry.name,
+                );
+              }
               final challenge = DexTrustChallenge(
                 identity: identity,
                 ecosystem: DexEcosystem.mihon,
@@ -516,7 +533,7 @@ class MihonExtensionService {
           apkDir = apkDirectory;
         } else {
           final support = await getApplicationSupportDirectory();
-          apkDir = Directory('${support.path}/aniyomi');
+          apkDir = Directory('${support.path}/mihon');
         }
         await apkDir.create(recursive: true);
         final apkPath = '${apkDir.path}/${entry.pkg}.apk';
@@ -642,13 +659,7 @@ class MihonExtensionService {
     Object? lastError;
     for (final u in urls) {
       try {
-        final resp = await dio.download(u, savePath, options: opts);
-        if (resp.redirects.any((r) => r.location.scheme != 'https')) {
-          throw DioException(
-            requestOptions: resp.requestOptions,
-            message: 'download redirected to a non-https URL',
-          );
-        }
+        await downloadDexFileCapped(dio, u, savePath, options: opts);
         return; // first success wins
       } on DioException catch (e) {
         lastError = e;

@@ -16,6 +16,10 @@ Map<String, dynamic> _$CsPluginMetaToJson(CsPluginMeta instance) =>
       'tvTypes': instance.tvTypes,
       'iconUrl': instance.iconUrl,
       // Ronde 52: persisted by hand (excluded from codegen) so a declared
-      // integrity hash survives catalog persistence.
-      'integrityHash': instance.integrityHash.value,
+      // integrity hash survives catalog persistence. Malformed persists
+      // as '' (which parses back as malformed) instead of being laundered
+      // into absent by a null value (R52 review MEDIUM-2).
+      'integrityHash': instance.integrityHash.malformed
+          ? ''
+          : instance.integrityHash.value,
     };

@@ -6647,4 +6647,28 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String get dexTrustUpdateDeferred =>
       'Beberapa update ekstensi perlu verifikasi Anda di Sumber sebelum bisa terpasang.';
+
+  @override
+  String get dexQuarantineReasonLegacy =>
+      'Terpasang sebelum verifikasi ada; tidak dimuat sampai Anda menerimanya.';
+
+  @override
+  String get dexQuarantineReasonHashMismatch =>
+      'File berubah sejak Anda menerimanya; tidak dimuat sampai Anda menerima perubahan itu.';
+
+  @override
+  String get dexQuarantineReasonSignerChanged =>
+      'Ditandatangani penandatangan berbeda dari yang Anda terima; tidak dimuat sampai Anda menerimanya.';
+
+  @override
+  String get dexQuarantineReasonSignerMissing =>
+      'Penandatangannya tidak terbaca, jadi kontinuitas tidak bisa dibuktikan; tidak dimuat sampai Anda menerimanya.';
+
+  @override
+  String get dexQuarantineReasonUnreadable =>
+      'File ini tidak bisa dibaca atau diverifikasi, jadi tidak bisa dimuat. Copot lalu pasang ulang dari repositorinya.';
+
+  @override
+  String get dexQuarantineReasonCorrupt =>
+      'Catatan verifikasi tidak bisa dibaca; tidak dimuat sampai Anda menerimanya lagi.';
 }

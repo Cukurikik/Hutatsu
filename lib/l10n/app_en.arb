@@ -3622,5 +3622,11 @@
 	"dexQuarantineBody": "These extensions are on this device but are not loaded until you verify each one.",
 	"dexQuarantineVerify": "Verify",
 	"dexVerifying": "Verifying extensions…",
-	"dexTrustUpdateDeferred": "Some extension updates need your verification in Sources before they can install."
+	"dexTrustUpdateDeferred": "Some extension updates need your verification in Sources before they can install.",
+	"dexQuarantineReasonLegacy": "Installed before verification existed; not loaded until you accept it.",
+	"dexQuarantineReasonHashMismatch": "The file changed since you accepted it; not loaded until you accept the change.",
+	"dexQuarantineReasonSignerChanged": "Signed by a different signer than the one you accepted; not loaded until you accept it.",
+	"dexQuarantineReasonSignerMissing": "Its signer could not be read, so continuity cannot be proven; not loaded until you accept it.",
+	"dexQuarantineReasonUnreadable": "This file could not be read or verified, so it cannot be loaded. Uninstall and reinstall it from its repository.",
+	"dexQuarantineReasonCorrupt": "The verification records could not be read; not loaded until you accept it again."
 }

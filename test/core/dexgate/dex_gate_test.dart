@@ -61,7 +61,8 @@ void main() {
       expect(IntegrityField.parse(null).malformed, isFalse);
       expect(IntegrityField.parse(null).value, isNull);
       expect(IntegrityField.parse('').value, isNull);
-      expect(IntegrityField.parse('').malformed, isFalse);
+      // R52 review MEDIUM-2: present-but-empty is malformed, not absent.
+      expect(IntegrityField.parse('').malformed, isTrue);
       expect(IntegrityField.parse('nope').malformed, isTrue);
       expect(IntegrityField.parse(42).malformed, isTrue);
       expect(IntegrityField.parse(signerA.toUpperCase()).value, signerA);

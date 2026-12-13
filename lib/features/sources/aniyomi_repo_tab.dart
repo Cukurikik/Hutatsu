@@ -368,8 +368,8 @@ class _AniyomiRepoSectionState extends State<_AniyomiRepoSection> {
   ///
   /// [widget.installFn] is a test seam that returns `Future<void>` and throws
   /// on failure, so a non-throwing call always counts as success. The default
-  /// path calls [AniyomiExtensionService.installFromRepo], which never throws
-  /// and instead returns an empty list on failure — that emptiness is what we
+  /// path calls [AniyomiExtensionService.installFromRepo], which returns an empty list on download/load
+  /// failure and throws DexTrustRefused on a trust-gate refusal — that emptiness is what we
   /// key success off of.
   Future<bool> _applyOne(AniyomiRepoEntry entry, AniyomiManager mgr) async {
     if (widget.installFn != null) {
@@ -400,6 +400,7 @@ class _AniyomiRepoSectionState extends State<_AniyomiRepoSection> {
     if (updates.isEmpty) return;
     setState(() => _updating = true);
     var done = 0;
+    DexTrustRefused? refusal;
     try {
       for (final u in updates) {
         try {
@@ -407,6 +408,10 @@ class _AniyomiRepoSectionState extends State<_AniyomiRepoSection> {
             mgr.clearUpdatesForPkg(u.pkg);
             done++;
           }
+        } on DexTrustRefused catch (e) {
+          // A gate refusal is not a silent skip: surface its reason
+          // after the loop (R52 review MEDIUM-4).
+          refusal ??= e;
         } catch (_) {}
       }
     } finally {
@@ -421,7 +426,9 @@ class _AniyomiRepoSectionState extends State<_AniyomiRepoSection> {
       ..showSnackBar(
         SnackBar(
           content: Text(
-            l10n.updatedSourcesCount(done, done == 1 ? '' : 's'),
+            refusal != null
+                ? dexTrustRefusalMessage(l10n, refusal)
+                : l10n.updatedSourcesCount(done, done == 1 ? '' : 's'),
           ),
         ),
       );
@@ -791,7 +798,8 @@ class _AniyomiExtensionRowState extends State<_AniyomiExtensionRow> {
         if (mounted) {
           l10n = context.l10n;
         }
-        // installFromRepo never throws — it returns an empty list on failure.
+        // installFromRepo returns an empty list on download/load failure
+        // (and throws DexTrustRefused on a gate refusal, mapped below).
         // Treat "no source loaded" as a failure so we don't mislabel context.l10n.installed.
         if (providers.isEmpty) {
           throw Exception(l10n.noSourceLoaded);
@@ -817,9 +825,7 @@ class _AniyomiExtensionRowState extends State<_AniyomiExtensionRow> {
         ..showSnackBar(
           SnackBar(
             content: Text(
-              e is DexTrustRefused
-                  ? dexTrustRefusalMessage(l10n, e)
-                  : l10n.installFailed('$e'),
+              dexTrustFailureMessage(l10n, e, l10n.installFailed('$e')),
             ),
           ),
         );

@@ -3222,5 +3222,11 @@
 	"dexQuarantineBody": "Ekstensi ini ada di perangkat ini tetapi tidak dimuat sampai Anda memverifikasi masing-masing.",
 	"dexQuarantineVerify": "Verifikasi",
 	"dexVerifying": "Memverifikasi ekstensi…",
-	"dexTrustUpdateDeferred": "Beberapa update ekstensi perlu verifikasi Anda di Sumber sebelum bisa terpasang."
+	"dexTrustUpdateDeferred": "Beberapa update ekstensi perlu verifikasi Anda di Sumber sebelum bisa terpasang.",
+	"dexQuarantineReasonLegacy": "Terpasang sebelum verifikasi ada; tidak dimuat sampai Anda menerimanya.",
+	"dexQuarantineReasonHashMismatch": "File berubah sejak Anda menerimanya; tidak dimuat sampai Anda menerima perubahan itu.",
+	"dexQuarantineReasonSignerChanged": "Ditandatangani penandatangan berbeda dari yang Anda terima; tidak dimuat sampai Anda menerimanya.",
+	"dexQuarantineReasonSignerMissing": "Penandatangannya tidak terbaca, jadi kontinuitas tidak bisa dibuktikan; tidak dimuat sampai Anda menerimanya.",
+	"dexQuarantineReasonUnreadable": "File ini tidak bisa dibaca atau diverifikasi, jadi tidak bisa dimuat. Copot lalu pasang ulang dari repositorinya.",
+	"dexQuarantineReasonCorrupt": "Catatan verifikasi tidak bisa dibaca; tidak dimuat sampai Anda menerimanya lagi."
 }

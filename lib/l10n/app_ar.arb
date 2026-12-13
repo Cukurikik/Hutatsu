@@ -3140,5 +3140,11 @@
 	"dexQuarantineBody": "هذه الإضافات موجودة على هذا الجهاز لكنها لا تُحمّل حتى تتحقق من كل واحدة.",
 	"dexQuarantineVerify": "تحقق",
 	"dexVerifying": "جارٍ التحقق من الإضافات…",
-	"dexTrustUpdateDeferred": "تحتاج بعض تحديثات الإضافات إلى التحقق منك في المصادر قبل أن تتمكن من التثبيت."
+	"dexTrustUpdateDeferred": "تحتاج بعض تحديثات الإضافات إلى التحقق منك في المصادر قبل أن تتمكن من التثبيت.",
+	"dexQuarantineReasonLegacy": "تم تثبيته قبل وجود التحقق؛ لا يُحمَّل حتى تقبله.",
+	"dexQuarantineReasonHashMismatch": "تغيّر الملف منذ قبولك له؛ لا يُحمَّل حتى تقبل التغيير.",
+	"dexQuarantineReasonSignerChanged": "موقّع من موقّع مختلف عن الذي قبلته؛ لا يُحمَّل حتى تقبله.",
+	"dexQuarantineReasonSignerMissing": "تعذّرت قراءة موقّعه، فلا يمكن إثبات الاستمرارية؛ لا يُحمَّل حتى تقبله.",
+	"dexQuarantineReasonUnreadable": "تعذّرت قراءة هذا الملف أو التحقق منه، فلا يمكن تحميله. ألغِ تثبيته وأعد تثبيته من مستودعه.",
+	"dexQuarantineReasonCorrupt": "تعذّرت قراءة سجلات التحقق؛ لا يُحمَّل حتى تقبله مجددًا."
 }

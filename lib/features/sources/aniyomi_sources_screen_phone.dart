@@ -358,17 +358,10 @@ class _AniSourceRowState extends State<_AniSourceRow> {
       return;
     }
 
-    const boxName = 'aniyomi_installed';
-    if (pkg != null && Hive.isBoxOpen(boxName)) {
-      final box = Hive.box<dynamic>(boxName);
-      final apkPath = box.get(pkg) as String?;
-      if (apkPath != null) {
-        try {
-          final f = File(apkPath);
-          if (await f.exists()) await f.delete();
-        } catch (_) {}
-      }
-      await box.delete(pkg);
+    if (pkg != null) {
+      // Box entry + APK file + trust pin (R52 review HIGH-1/MEDIUM-1:
+      // the hand-rolled copy left the pin behind, bricking reinstall).
+      await AniyomiExtensionService.uninstallExtension(pkg);
     }
 
     if (pkg != null) {
@@ -415,7 +408,7 @@ class _AniSourceRowState extends State<_AniSourceRow> {
       messenger
         ..clearSnackBars()
         ..showSnackBar(
-          SnackBar(content: Text(l10n.updateFailed('$e'))),
+          SnackBar(content: Text(dexTrustFailureMessage(l10n, e, l10n.updateFailed('$e')))),
         );
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -423,7 +416,8 @@ class _AniSourceRowState extends State<_AniSourceRow> {
   }
 
   Future<void> _defaultApplyUpdate(AniyomiUpdate update) async {
-    // installFromRepo never throws — it returns an empty list on failure —
+    // installFromRepo returns an empty list on download/load failure
+    // (DexTrustRefused on a gate refusal, mapped in the catch above) —
     // so a failed download must be surfaced here rather than silently
     // reported as a success that clears the update badge.
     final providers = await AniyomiExtensionService().installFromRepo(

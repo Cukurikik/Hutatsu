@@ -2988,5 +2988,11 @@
 	"dexQuarantineBody": "这些扩展在此设备上，但在您逐一验证之前不会加载。",
 	"dexQuarantineVerify": "验证",
 	"dexVerifying": "正在验证扩展…",
-	"dexTrustUpdateDeferred": "某些扩展更新在安装前需要您在“来源”中验证。"
+	"dexTrustUpdateDeferred": "某些扩展更新在安装前需要您在“来源”中验证。",
+	"dexQuarantineReasonLegacy": "在验证功能出现之前安装；在您接受之前不会加载。",
+	"dexQuarantineReasonHashMismatch": "文件在您接受后已更改；在您接受更改之前不会加载。",
+	"dexQuarantineReasonSignerChanged": "由与您接受的不同的签名者签名；在您接受之前不会加载。",
+	"dexQuarantineReasonSignerMissing": "无法读取其签名者，因此无法证明连续性；在您接受之前不会加载。",
+	"dexQuarantineReasonUnreadable": "此文件无法读取或验证，因此无法加载。请卸载后从其仓库重新安装。",
+	"dexQuarantineReasonCorrupt": "无法读取验证记录；在您再次接受之前不会加载。"
 }

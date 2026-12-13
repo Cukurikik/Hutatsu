@@ -689,7 +689,7 @@ class _MihonSourceRowState extends State<_MihonSourceRow> {
       messenger
         ..clearSnackBars()
         ..showSnackBar(
-          SnackBar(content: Text(l10n.updateFailed('$e'))),
+          SnackBar(content: Text(dexTrustFailureMessage(l10n, e, l10n.updateFailed('$e')))),
         );
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -697,7 +697,8 @@ class _MihonSourceRowState extends State<_MihonSourceRow> {
   }
 
   Future<void> _defaultApplyUpdate(MihonUpdate update) async {
-    // installFromRepo never throws — it returns an empty list on failure —
+    // installFromRepo returns an empty list on download/load failure
+    // (DexTrustRefused on a gate refusal, mapped in the catch above) —
     // so a failed download must be surfaced here rather than silently
     // reported as a success that clears the update badge.
     final providers = await MihonExtensionService().installFromRepo(

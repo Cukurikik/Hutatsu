@@ -3139,5 +3139,11 @@
 	"dexQuarantineBody": "Bu uzantılar bu cihazda ancak her birini doğrulayana kadar yüklenmez.",
 	"dexQuarantineVerify": "Doğrula",
 	"dexVerifying": "Uzantılar doğrulanıyor…",
-	"dexTrustUpdateDeferred": "Bazı uzantı güncellemeleri kurulmadan önce Kaynaklar'da doğrulamanızı gerektirir."
+	"dexTrustUpdateDeferred": "Bazı uzantı güncellemeleri kurulmadan önce Kaynaklar'da doğrulamanızı gerektirir.",
+	"dexQuarantineReasonLegacy": "Doğrulama yokken kuruldu; siz kabul edene kadar yüklenmez.",
+	"dexQuarantineReasonHashMismatch": "Dosya, kabul ettiğinizden beri değişti; değişikliği kabul edene kadar yüklenmez.",
+	"dexQuarantineReasonSignerChanged": "Kabul ettiğinizden farklı bir imzalayan tarafından imzalandı; kabul edene kadar yüklenmez.",
+	"dexQuarantineReasonSignerMissing": "İmzalayanı okunamadı, bu yüzden süreklilik kanıtlanamıyor; kabul edene kadar yüklenmez.",
+	"dexQuarantineReasonUnreadable": "Bu dosya okunamadı veya doğrulanamadı, bu yüzden yüklenemez. Kaldırıp deposundan yeniden kurun.",
+	"dexQuarantineReasonCorrupt": "Doğrulama kayıtları okunamadı; yeniden kabul edene kadar yüklenmez."
 }

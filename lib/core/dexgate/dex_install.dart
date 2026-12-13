@@ -1,6 +1,8 @@
 import 'dart:io';
 import 'dart:isolate';
 
+import 'package:dio/dio.dart';
+
 import 'dex_trust.dart';
 
 /// Shared install/boot verification for the DEX trust gate (ronde 52).
@@ -12,6 +14,63 @@ import 'dex_trust.dart';
 const int dexMaxFileBytes = 128 * 1024 * 1024;
 
 typedef ApkTrustInfoFetcher = Future<ApkTrustInfo?> Function(String path);
+
+/// Streams an extension download to [savePath] enforcing the trust gate's
+/// limits DURING the transfer (R52 review MEDIUM-5): only HTTPS, a redirect
+/// to a non-HTTPS URL is refused before the body is written, and the
+/// [dexMaxFileBytes] cap aborts the stream instead of filling the disk
+/// first. A refused/failed download leaves no partial file behind.
+Future<void> downloadDexFileCapped(
+  Dio dio,
+  String url,
+  String savePath, {
+  Options? options,
+  int maxBytes = dexMaxFileBytes,
+}) async {
+  if (Uri.tryParse(url)?.scheme != 'https') {
+    throw DioException(
+      requestOptions: RequestOptions(path: url),
+      message: 'extension download URL is not https',
+    );
+  }
+  final opts = (options ?? Options()).copyWith(
+    responseType: ResponseType.stream,
+  );
+  final resp = await dio.get<ResponseBody>(url, options: opts);
+  if (resp.redirects.any((r) => r.location.scheme != 'https')) {
+    throw DioException(
+      requestOptions: resp.requestOptions,
+      message: 'download redirected to a non-https URL',
+    );
+  }
+  final body = resp.data;
+  if (body == null) {
+    throw DioException(
+      requestOptions: resp.requestOptions,
+      message: 'extension download returned no body',
+    );
+  }
+  final file = File(savePath);
+  final sink = file.openWrite();
+  var total = 0;
+  try {
+    await for (final chunk in body.stream) {
+      total += chunk.length;
+      if (total > maxBytes) {
+        throw const DexTrustRefused(DexTrustReason.fileTooLarge);
+      }
+      sink.add(chunk);
+    }
+    await sink.flush();
+  } catch (_) {
+    await sink.close();
+    try {
+      if (await file.exists()) await file.delete();
+    } catch (_) {}
+    rethrow;
+  }
+  await sink.close();
+}
 
 Future<String> _hashFile(File file) async {
   final size = await file.length();
@@ -287,10 +346,17 @@ Future<List<File>> verifyInstalledApkDir({
       final finalPath = bak.path.substring(0, bak.path.length - 4);
       final pkg = finalPath.split('/').last.replaceAll('.apk', '');
       final pin = await store.pinFor(dexIdentity(ecosystem, pkg));
-      if (pin == null) continue;
       final finalFile = File(finalPath);
-      final finalOk =
-          await finalFile.exists() && await _hashFile(finalFile) == pin.hash;
+      if (!await finalFile.exists()) {
+        // Interrupted swap: restore the old file so boot verification can
+        // load it (pin match) or quarantine it visibly (legacy) instead
+        // of the extension silently vanishing (R52 review MEDIUM-6).
+        await bak.rename(finalPath);
+        if (!files.any((f) => f.path == finalPath)) files.add(File(finalPath));
+        continue;
+      }
+      if (pin == null) continue;
+      final finalOk = await _hashFile(finalFile) == pin.hash;
       if (!finalOk && await _hashFile(bak) == pin.hash) {
         if (await finalFile.exists()) await finalFile.delete();
         await bak.rename(finalPath);
@@ -398,6 +464,32 @@ Future<List<File>> verifyInstalledCs3Dir({
         .where((e) => e is File && e.path.endsWith('.cs3'))
         .cast<File>()
         .toList();
+
+    // Crash recovery, same contract as the APK dirs (R52 review
+    // MEDIUM-6): an interrupted .cs3 swap must not lose the old version.
+    for (final bak in await dir
+        .list()
+        .where((e) => e is File && e.path.endsWith('.cs3.bak'))
+        .cast<File>()
+        .toList()) {
+      final finalPath = bak.path.substring(0, bak.path.length - 4);
+      final name = finalPath.split('/').last;
+      final pin = await store.pinFor(cloudStreamIdentity(name));
+      final finalFile = File(finalPath);
+      if (!await finalFile.exists()) {
+        await bak.rename(finalPath);
+        if (!files.any((f) => f.path == finalPath)) files.add(File(finalPath));
+        continue;
+      }
+      if (pin == null) continue;
+      final finalOk = await _hashFile(finalFile) == pin.hash;
+      if (!finalOk && await _hashFile(bak) == pin.hash) {
+        await finalFile.delete();
+        await bak.rename(finalPath);
+        if (!files.any((f) => f.path == finalPath)) files.add(File(finalPath));
+      }
+    }
+
     final verified = <File>[];
     const chunk = 4;
     for (var i = 0; i < files.length; i += chunk) {

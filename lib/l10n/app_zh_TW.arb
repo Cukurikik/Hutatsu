@@ -2988,5 +2988,11 @@
 	"dexQuarantineBody": "這些擴充功能在此裝置上，但在您逐一驗證之前不會載入。",
 	"dexQuarantineVerify": "驗證",
 	"dexVerifying": "正在驗證擴充功能…",
-	"dexTrustUpdateDeferred": "某些擴充功能更新在安裝前需要您在「來源」中驗證。"
+	"dexTrustUpdateDeferred": "某些擴充功能更新在安裝前需要您在「來源」中驗證。",
+	"dexQuarantineReasonLegacy": "在驗證功能出現之前安裝；在您接受之前不會載入。",
+	"dexQuarantineReasonHashMismatch": "檔案在您接受後已變更；在您接受變更之前不會載入。",
+	"dexQuarantineReasonSignerChanged": "由與您接受的不同的簽署者簽署；在您接受之前不會載入。",
+	"dexQuarantineReasonSignerMissing": "無法讀取其簽署者，因此無法證明連續性；在您接受之前不會載入。",
+	"dexQuarantineReasonUnreadable": "此檔案無法讀取或驗證，因此無法載入。請解除安裝後從其儲存庫重新安裝。",
+	"dexQuarantineReasonCorrupt": "無法讀取驗證記錄；在您再次接受之前不會載入。"
 }

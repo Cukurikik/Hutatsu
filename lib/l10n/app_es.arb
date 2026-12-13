@@ -2988,5 +2988,11 @@
 	"dexQuarantineBody": "Estas extensiones están en este dispositivo pero no se cargan hasta que verifiques cada una.",
 	"dexQuarantineVerify": "Verificar",
 	"dexVerifying": "Verificando extensiones…",
-	"dexTrustUpdateDeferred": "Algunas actualizaciones de extensiones necesitan tu verificación en Fuentes antes de instalarse."
+	"dexTrustUpdateDeferred": "Algunas actualizaciones de extensiones necesitan tu verificación en Fuentes antes de instalarse.",
+	"dexQuarantineReasonLegacy": "Instalada antes de que existiera la verificación; no se carga hasta que la aceptes.",
+	"dexQuarantineReasonHashMismatch": "El archivo cambió desde que lo aceptaste; no se carga hasta que aceptes el cambio.",
+	"dexQuarantineReasonSignerChanged": "Firmada por un firmante distinto del que aceptaste; no se carga hasta que la aceptes.",
+	"dexQuarantineReasonSignerMissing": "No se pudo leer su firmante, así que no se puede probar la continuidad; no se carga hasta que la aceptes.",
+	"dexQuarantineReasonUnreadable": "Este archivo no se pudo leer ni verificar, así que no se puede cargar. Desinstálalo y vuelve a instalarlo desde su repositorio.",
+	"dexQuarantineReasonCorrupt": "No se pudieron leer los registros de verificación; no se carga hasta que la aceptes de nuevo."
 }

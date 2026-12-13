@@ -151,7 +151,7 @@ void main() {
     expect(find.text('com.example.ext'), findsOneWidget);
     await tester.tap(find.text('Verify'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('before verification existed'), findsOneWidget);
+    expect(find.textContaining('has never been verified'), findsOneWidget);
     await tester.tap(find.text('Trust and install'));
     await tester.pumpAndSettle();
     expect(accepted?.identity, 'aniyomi:com.example.ext');

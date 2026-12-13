@@ -2988,5 +2988,11 @@
 	"dexQuarantineBody": "Queste estensioni sono su questo dispositivo ma non vengono caricate finché non le verifichi una per una.",
 	"dexQuarantineVerify": "Verifica",
 	"dexVerifying": "Verifica delle estensioni…",
-	"dexTrustUpdateDeferred": "Alcuni aggiornamenti delle estensioni richiedono la tua verifica in Sorgenti prima di installarsi."
+	"dexTrustUpdateDeferred": "Alcuni aggiornamenti delle estensioni richiedono la tua verifica in Sorgenti prima di installarsi.",
+	"dexQuarantineReasonLegacy": "Installata prima che esistesse la verifica; non viene caricata finché non la accetti.",
+	"dexQuarantineReasonHashMismatch": "Il file è cambiato da quando lo hai accettato; non viene caricato finché non accetti la modifica.",
+	"dexQuarantineReasonSignerChanged": "Firmata da un firmatario diverso da quello accettato; non viene caricata finché non la accetti.",
+	"dexQuarantineReasonSignerMissing": "Il firmatario non è leggibile, quindi la continuità non è dimostrabile; non viene caricata finché non la accetti.",
+	"dexQuarantineReasonUnreadable": "Questo file non è leggibile o verificabile, quindi non può essere caricato. Disinstallalo e reinstallalo dal suo repository.",
+	"dexQuarantineReasonCorrupt": "I record di verifica non sono leggibili; non viene caricata finché non la accetti di nuovo."
 }

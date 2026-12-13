@@ -841,7 +841,7 @@ class _CsScreenTvReposListState extends State<_CsScreenTvReposList> {
       messenger
         ..hideCurrentSnackBar()
         ..showSnackBar(
-          SnackBar(content: Text(context.l10n.updateFailed('$e'))),
+          SnackBar(content: Text(dexTrustFailureMessage(context.l10n, e, context.l10n.updateFailed('$e')))),
         );
     }
   }
@@ -1214,7 +1214,7 @@ class _CsScreenTvPluginRowState extends State<_CsScreenTvPluginRow> {
       messenger
         ..clearSnackBars()
         ..showSnackBar(
-          SnackBar(content: Text(l10n.installFailed('$e'))),
+          SnackBar(content: Text(dexTrustFailureMessage(l10n, e, l10n.installFailed('$e')))),
         );
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -1247,7 +1247,7 @@ class _CsScreenTvPluginRowState extends State<_CsScreenTvPluginRow> {
       messenger
         ..clearSnackBars()
         ..showSnackBar(
-          SnackBar(content: Text(l10n.updateFailed('$e'))),
+          SnackBar(content: Text(dexTrustFailureMessage(l10n, e, l10n.updateFailed('$e')))),
         );
     } finally {
       if (mounted) setState(() => _busy = false);

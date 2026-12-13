@@ -257,6 +257,17 @@ class AniyomiRepo {
               },
               sources: sources,
               repoBaseUrl: repoBaseUrl,
+              // Legacy indexes normally declare no integrity, but when a
+              // field is present it is read and verified, never dropped
+              // (R52 review MEDIUM-2). Empty/malformed stays malformed.
+              signingKey: IntegrityField.parse(m['signingKey']),
+              apkHash: IntegrityField.parse(
+                m.containsKey('sha256')
+                    ? m['sha256']
+                    : m.containsKey('hash')
+                    ? m['hash']
+                    : m['checksum'],
+              ),
             ),
           );
         } catch (_) {
