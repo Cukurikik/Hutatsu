@@ -75,7 +75,7 @@ class _FakeManifestAdapter implements HttpClientAdapter {
 // through each format's manual add-repo path (locked by the dialog tests).
 void main() {
   group('suggested repo data', () {
-    test('exactly 76 entries with per-format counts locked', () {
+    test('exactly 77 entries with per-format counts locked', () {
       // 11 ronde-45 entries + 47 CloudStream (ronde 46: 45 of the 47
       // documented unique URLs; eclipsia and the Vietnamese repo
       // joined in ronde 48 after re-verification proved both index
@@ -84,7 +84,7 @@ void main() {
       // manifest-verified only) + 4 Seanime marketplaces (ronde
       // 51, index-verified only; 5rahim lists no supported
       // extension and Carloss616 answers 404).
-      expect(kSuggestedRepos, hasLength(76));
+      expect(kSuggestedRepos, hasLength(77)); // +1 Tsundoku NovelSourcery (ronde 53; wasu meta-repo excluded)
       int count(SuggestedRepoFormat f) =>
           kSuggestedRepos.where((r) => r.format == f).length;
       expect(count(SuggestedRepoFormat.hutatsu), 1);
@@ -96,6 +96,7 @@ void main() {
       expect(count(SuggestedRepoFormat.stremio), 8);
       expect(count(SuggestedRepoFormat.nuvio), 6);
       expect(count(SuggestedRepoFormat.seanime), 4);
+      expect(count(SuggestedRepoFormat.tsundoku), 1);
     });
 
     test('URLs are the exact canonical allowlist', () {
@@ -110,6 +111,7 @@ void main() {
         'https://raw.githubusercontent.com/keiyoushi/extensions/repo',
         'https://raw.githubusercontent.com/Kareadita/tach-extension/repo',
         'https://raw.githubusercontent.com/Suwayomi/tachiyomi-extension/repo',
+        'https://raw.githubusercontent.com/NovelSourcery/extensions/repo',
         'https://raw.githubusercontent.com/LNReader/lnreader-plugins/plugins/v3.0.0/.dist/plugins.min.json',
         'https://raw.githubusercontent.com/Asm0d3usX/CloudX/builds/repo.json',
         'https://raw.githubusercontent.com/TeKuma25/IndoStream/builds/repo.json',
@@ -201,6 +203,7 @@ void main() {
             );
           case SuggestedRepoFormat.aniyomi:
           case SuggestedRepoFormat.mihon:
+          case SuggestedRepoFormat.tsundoku:
             // Stored value is the canonical base directory, already
             // normalised — no index filename to strip.
             expect(AniyomiRepo.normalizeBase(repo.url), repo.url,
@@ -245,6 +248,7 @@ void main() {
         'yuzono',
         'Secozzi',
         'keiyoushi',
+        'NovelSourcery',
         // CloudStream mixed = fetched plugin list carried
         // tvTypes-NSFW plugins (ronde 46); no CloudStream entry is
         // clean — a snapshot without flags is not a promise.
@@ -271,6 +275,9 @@ void main() {
         'cdn.jsdelivr.net',
         'gcore.jsdelivr.net',
         'exten.pages.dev',
+        // Ronde 53: wasu meta-extensions load nested code outside
+        // the DEX gate; never suggested.
+        'novel-compat-shosetsu',
         // Ronde 47 exclusions: Cinemeta duplicates the built-in
         // metadata addon; the rest answered 502, declared
         // configurationRequired, or aggregate torrent/debrid.

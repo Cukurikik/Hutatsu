@@ -11,6 +11,7 @@ import '../lnreader/lnreader_manager.dart';
 import '../mangayomi/mangayomi_manager.dart';
 import '../mangayomi/mangayomi_source_id.dart';
 import '../mihon/mihon_manager.dart';
+import '../tsundoku/tsundoku_manager.dart';
 import '../nuvio/nuvio_manager.dart';
 import '../seanime/seanime_manager.dart';
 import '../seanime/seanime_marketplace.dart';
@@ -309,6 +310,20 @@ SourceBuckets categorizedSources() {
       ));
     }
   }
+  // Tsundoku novel DEX providers — always novel; keyed by `tsun:`.
+  // Novel bucket only, NSFW gated by the general toggle like Mihon.
+  if (sl.isRegistered<TsundokuManager>()) {
+    for (final p in sl<TsundokuManager>().all.where(
+      (p) => !(p.info.nsfw && !nsfwEnabled),
+    )) {
+      novel.add((
+        id: EntityId(p.sourceId),
+        label: 'Tsundoku · ${p.displayName}',
+        repo: p.info.lang.isNotEmpty ? 'Tsundoku · ${p.info.lang}' : 'Tsundoku',
+        icon: SourceIconStore.urlFor(p.pkg),
+      ));
+    }
+  }
   // LNReader providers — always novel; keyed by their `lnr:` sourceId. Only
   // the novel bucket, same isRegistered guard and rationale as the Mihon
   // block above (LnReaderManager is registered even later than MihonManager,
@@ -439,7 +454,9 @@ ProviderType sourceTypeOf(EntityId id) {
   // a dedicated `lnr:` prefix, checked first, types these as novel without
   // touching the `mihon:`/`ani:` lines — no GetIt lookup needed since an
   // LNReader source is novel-only by construction.
-  if (id.startsWith('lnr:')) return ProviderType.novel;
+  if (id.startsWith('lnr:') || id.startsWith('tsun:')) {
+    return ProviderType.novel;
+  }
   // Nuvio scrapers serve TMDB movies/TV only, by construction.
   if (id.startsWith('nuvio:')) return ProviderType.movie;
   // Seanime: online-stream is anime, manga is manga — the
@@ -486,7 +503,9 @@ ProviderType _typeOfFromMap(EntityId id, Map<String, String> typeMap) {
   // filterBucketsForMode uses, so without them a `lnr:`/`mihon:` row would
   // resolve to anime here and get filtered straight out of the novel/manga
   // bucket it was just put in.
-  if (id.startsWith('lnr:')) return ProviderType.novel;
+  if (id.startsWith('lnr:') || id.startsWith('tsun:')) {
+    return ProviderType.novel;
+  }
   // Nuvio scrapers serve TMDB movies/TV only, by construction.
   if (id.startsWith('nuvio:')) return ProviderType.movie;
   // Seanime: online-stream is anime, manga is manga — the
@@ -525,13 +544,15 @@ ecosystemTabs(List<({EntityId id, String label, String? repo, String? icon})> ro
   bool isMangayomi(EntityId id) => id.startsWith('mg:');
   bool isNuvio(EntityId id) => id.startsWith('nuvio:');
   bool isSeanime(EntityId id) => id.startsWith('seanime:');
+  bool isTsundoku(EntityId id) => id.startsWith('tsun:');
   final hutatsu = [
     for (final r in rows)
       if (!isCs(r.id) &&
           !isAni(r.id) &&
           !isMangayomi(r.id) &&
           !isNuvio(r.id) &&
-          !isSeanime(r.id))
+          !isSeanime(r.id) &&
+          !isTsundoku(r.id))
         r,
   ];
   final cs = [
@@ -554,6 +575,10 @@ ecosystemTabs(List<({EntityId id, String label, String? repo, String? icon})> ro
     for (final r in rows)
       if (isSeanime(r.id)) r,
   ];
+  final tsundoku = [
+    for (final r in rows)
+      if (isTsundoku(r.id)) r,
+  ];
   return [
     if (hutatsu.isNotEmpty) (title: 'Hutatsu', rows: hutatsu),
     if (cs.isNotEmpty) (title: 'CloudStream', rows: cs),
@@ -561,6 +586,7 @@ ecosystemTabs(List<({EntityId id, String label, String? repo, String? icon})> ro
     if (mangayomi.isNotEmpty) (title: 'Mangayomi', rows: mangayomi),
     if (nuvio.isNotEmpty) (title: 'Nuvio', rows: nuvio),
     if (seanime.isNotEmpty) (title: 'Seanime', rows: seanime),
+    if (tsundoku.isNotEmpty) (title: 'Tsundoku', rows: tsundoku),
   ];
 }
 
@@ -717,6 +743,16 @@ class SourceSwitcher extends StatelessWidget {
     // Without this an `lnr:` novel source falls through to the ZAN branch,
     // which has no ProviderRegistry entry for it, so the chip showed the raw
     // id (e.g. "lnr:anf.net") instead of the plugin's name.
+    if (currentId.startsWith('tsun:')) {
+      final name = sl.isRegistered<TsundokuManager>()
+          ? sl<TsundokuManager>().get(SourceId(currentId))?.displayName
+          : null;
+      return (
+        'TSUNDOKU',
+        _lnrColor,
+        (name != null && name.isNotEmpty) ? name : currentId,
+      );
+    }
     if (currentId.startsWith('lnr:')) {
       final name = sl.isRegistered<LnReaderManager>()
           ? sl<LnReaderManager>().metaFor(PluginId(currentId.substring(4)))?.name

@@ -52,17 +52,17 @@ void main() {
           EntityId('lnr:novelupdates'),
           EntityId('allanime'), EntityId('hianime'),
         ]),
-        'js:2 cs:2 ani:1 mihon:3 lnr:1',
+        'js:2 cs:2 ani:1 mihon:3 lnr:1 tsun:0',
       );
     });
 
     test('an unprefixed id counts as a JS provider', () {
       // JS sources have bare ids — everything else carries its prefix.
-      expect(LogReportService.sourcesSummary([EntityId('allanime')]), 'js:1 cs:0 ani:0 mihon:0 lnr:0');
+      expect(LogReportService.sourcesSummary([EntityId('allanime')]), 'js:1 cs:0 ani:0 mihon:0 lnr:0 tsun:0');
     });
 
     test('no sources installed still reports', () {
-      expect(LogReportService.sourcesSummary([]), 'js:0 cs:0 ani:0 mihon:0 lnr:0');
+      expect(LogReportService.sourcesSummary([]), 'js:0 cs:0 ani:0 mihon:0 lnr:0 tsun:0');
     });
   });
 }

@@ -32,6 +32,7 @@ import com.hutatsu.app.cloudstream.PluginHost
 import com.hutatsu.app.cloudstream.RepoManager
 import com.hutatsu.app.cloudstream.SubscriptionWorker
 import com.hutatsu.app.mihon.MihonBridge
+import com.hutatsu.app.tsundoku.TsundokuBridge
 import com.hutatsu.app.tiles.TileBridge
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
@@ -1535,6 +1536,11 @@ class MainActivity : AppCompatActivity(), FlutterEngineConfigurator {
         // bridge and separate source registry from Aniyomi's; nothing shared.
         val mihonChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "zangetsu/mihon")
         MihonBridge(applicationContext, extensionScope("mihon")).attach(mihonChannel)
+
+        // Tsundoku channel (ronde 53): novel DEX extensions, separate
+        // bridge/registry/gate identity from Mihon.
+        val tsundokuChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "zangetsu/tsundoku")
+        TsundokuBridge(applicationContext, extensionScope("tsundoku")).attach(tsundokuChannel)
 
         // Tile channel: decodes just the visible region of a tall manga/manhwa
         // page (BitmapRegionDecoder) instead of the whole page, for the reader's

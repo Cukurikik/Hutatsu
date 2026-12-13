@@ -2894,6 +2894,13 @@ class AppLocalizationsId extends AppLocalizations {
   String get addMihonRepo => 'Tambah repo Mihon';
 
   @override
+  String get addTsundokuRepo => 'Tambah repo Tsundoku';
+
+  @override
+  String get noTsundokuReposAddedYetNTapAddTsundokuRepoToAddOne =>
+      'Belum ada repo Tsundoku.\\nKetuk \"Tambah repo Tsundoku\" untuk menambah.';
+
+  @override
   String get noMihonReposAddedYetNTapAddMihonRepoToAddOne =>
       'Belum ada repo Mihon ditambahkan.\\nKetuk \"Tambah repo Mihon\" untuk menambahnya.';
 
@@ -2910,6 +2917,10 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get noMihonSourcesInstalled => 'Belum ada sumber Mihon terpasang.';
+
+  @override
+  String get noTsundokuSourcesInstalled =>
+      'Belum ada sumber Tsundoku terpasang.';
 
   @override
   String get noAniyomiReposAddedYetNTapAddAniyomiRepoToAddOne =>
@@ -4461,6 +4472,9 @@ class AppLocalizationsId extends AppLocalizations {
   String get mihon => 'Mihon';
 
   @override
+  String get tsundoku => 'Tsundoku';
+
+  @override
   String get lnreader => 'LNReader';
 
   @override
@@ -5184,6 +5198,10 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String get pasteRepoBaseUrlMihon =>
       'Tempel URL dasar repo — aplikasinya mencari file indeksnya sendiri. Tautan langsung ke index.pb atau index.json juga bisa.';
+
+  @override
+  String get pasteRepoBaseUrlTsundoku =>
+      'Tempel URL dasar repo — aplikasi menemukan file indeksnya sendiri. Tautan langsung ke index.pb atau index.json juga bisa.';
 
   @override
   String get pasteRepoBaseUrlAniyomi =>

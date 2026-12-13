@@ -185,6 +185,7 @@ enum SearchEcosystem {
   aniyomi('Aniyomi'),
   mihon('Mihon'),
   lnreader('LNReader'),
+  tsundoku('Tsundoku'),
   mangayomi('Mangayomi');
 
   const SearchEcosystem(this.label);
@@ -203,6 +204,7 @@ SearchEcosystem ecosystemOf(SourceId sourceId) {
   // A future ecosystem (Mangayomi, say) is one prefix and one enum value.
   if (sourceId.startsWith('mihon:')) return SearchEcosystem.mihon;
   if (sourceId.startsWith('lnr:')) return SearchEcosystem.lnreader;
+  if (sourceId.startsWith('tsun:')) return SearchEcosystem.tsundoku;
   if (mangayomiContentTypeOf(sourceId) != null) {
     return SearchEcosystem.mangayomi;
   }
@@ -727,7 +729,8 @@ class SearchState extends Equatable {
   /// practice). Used by the bloc's cross-source search fan-out and filtered
   /// browse, which forward whatever selection is stored without caring which
   /// ecosystem it came from.
-  String? filterSelectionFor(SourceId sourceId) => sourceId.startsWith('mihon:')
+  String? filterSelectionFor(SourceId sourceId) =>
+      (sourceId.startsWith('mihon:') || sourceId.startsWith('tsun:'))
       ? mihonFiltersBySource[sourceId]
       : aniFiltersBySource[sourceId];
 

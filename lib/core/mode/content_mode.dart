@@ -42,9 +42,12 @@ bool sourceIdMatchesContentMode(SourceId sourceId, ContentMode mode) {
   }
   return switch (mode) {
     ContentMode.anime =>
-      !sourceId.startsWith('mihon:') && !sourceId.startsWith('lnr:'),
+      !sourceId.startsWith('mihon:') &&
+      !sourceId.startsWith('lnr:') &&
+      !sourceId.startsWith('tsun:'),
     ContentMode.manga => sourceId.startsWith('mihon:'),
-    ContentMode.novel => sourceId.startsWith('lnr:'),
+    ContentMode.novel =>
+      sourceId.startsWith('lnr:') || sourceId.startsWith('tsun:'),
   };
 }
 

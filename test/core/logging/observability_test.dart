@@ -408,8 +408,10 @@ void main() {
       // Ronde 52: +3 migrated (DEX gate verdict context: 'dexgate' and
       // the two acceptQuarantined failure lines); one [tag] site left
       // the queue in the service rewrite, so 246 remain.
-      expect(migrated, 167);
-      expect(remainingSingleLine, 246);
+      // Ronde 53 tsundoku twins: +16, so 183.
+      expect(migrated, 183);
+      // Ronde 53: one new [tag] line in tsundoku twin, so 247 remain.
+      expect(remainingSingleLine, 247);
     });
   });
 }

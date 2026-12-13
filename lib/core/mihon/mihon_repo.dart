@@ -171,9 +171,11 @@ class MihonRepo {
       // CONTENT_WARNING_MIXED counts as NSFW too (ronde 45): an extension
       // whose sources are partly adult must not slip past the 18+ filter
       // as clean. Only CONTENT_WARNING_SAFE / absent stays unflagged.
-      nsfw:
-          _str(raw['contentWarning']) == 'CONTENT_WARNING_NSFW' ||
-          _str(raw['contentWarning']) == 'CONTENT_WARNING_MIXED',
+      nsfw: _contentWarning(raw['contentWarning']) == 'NSFW' ||
+          _contentWarning(raw['contentWarning']) == 'MIXED',
+      isNovel: _boolOrNull(raw['isNovel']),
+      contentWarningUnspecified:
+          _contentWarning(raw['contentWarning']) == 'UNSPECIFIED',
       sources: sources,
       repoBaseUrl: RepoUrl(base),
       absoluteApkUrl: DownloadUrl(apkUrl),
@@ -207,6 +209,34 @@ class MihonRepo {
   }
 
   static String _str(Object? v) => v == null ? '' : '$v';
+
+  /// Normalises contentWarning from JSON string enum, JSON int, or the
+  /// protobuf decoder's string form. Absent stays '' (not unspecified:
+  /// only a declared UNSPECIFIED is fail-closed on the novel path).
+  static String _contentWarning(Object? v) {
+    if (v == null) return '';
+    if (v is num) {
+      return switch (v.toInt()) {
+        1 => 'SAFE',
+        2 => 'MIXED',
+        3 => 'NSFW',
+        _ => 'UNSPECIFIED',
+      };
+    }
+    final s = '$v'.toUpperCase();
+    for (final name in const ['SAFE', 'MIXED', 'NSFW', 'UNSPECIFIED']) {
+      if (s.endsWith(name)) return name;
+    }
+    return 'UNSPECIFIED';
+  }
+
+  static bool? _boolOrNull(Object? v) => switch (v) {
+    bool b => b,
+    num n => n != 0,
+    String s when s == 'true' || s == '1' => true,
+    String s when s == 'false' || s == '0' => false,
+    _ => null,
+  };
 
   static int _int(Object? v) =>
       v is num ? v.toInt() : int.tryParse(_str(v).trim()) ?? 0;

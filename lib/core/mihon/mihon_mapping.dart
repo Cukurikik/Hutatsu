@@ -86,11 +86,13 @@ MediaItem mediaItemFromSManga(
   Map<String, dynamic> j, {
   required SourceId sourceId,
   Map<String, String>? headers,
+  ProviderType type = ProviderType.manga,
 }) {
   final url = (j['url'] as String?) ?? '';
   final coverHeaders = (headers != null && headers.isNotEmpty)
       ? {
           ...headers,
+          if (type == ProviderType.manga)
           // Internal marker → routes cover/page images through MihonImage (native
           // getImage, which carries the cf_clearance cookie) instead of
           // cached_network_image, which can't pass a Cloudflare-gated image host.
@@ -106,7 +108,7 @@ MediaItem mediaItemFromSManga(
     cover: ImageUrl.fromNullable(j['thumbnail_url'] as String?),
     coverHeaders: coverHeaders,
     url: WebUrl(url),
-    type: ProviderType.manga,
+    type: type,
     sourceId: sourceId,
     genres: _parseGenres(j['genre'] as String?),
     status: _itemStatus((j['status'] as num?)?.toInt()),
@@ -133,11 +135,13 @@ MediaDetail mediaDetailFromSManga(
   List<Episode> chapters, {
   required SourceId sourceId,
   Map<String, String>? headers,
+  ProviderType type = ProviderType.manga,
 }) {
   final url = (j['url'] as String?) ?? '';
   final coverHeaders = (headers != null && headers.isNotEmpty)
       ? {
           ...headers,
+          if (type == ProviderType.manga)
           // Internal marker → routes cover/page images through MihonImage (native
           // getImage, which carries the cf_clearance cookie) instead of
           // cached_network_image, which can't pass a Cloudflare-gated image host.
@@ -158,7 +162,7 @@ MediaDetail mediaDetailFromSManga(
     genres: _parseGenres(j['genre'] as String?),
     studios: _authorsToStudios(j['author'] as String?, j['artist'] as String?),
     episodes: chapters,
-    type: ProviderType.manga,
+    type: type,
     sourceId: sourceId,
   );
 }

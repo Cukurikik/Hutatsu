@@ -75,6 +75,8 @@ class AniyomiRepoEntry {
     ImageUrl absoluteIconUrl = const ImageUrl(''),
     this.signingKey = const IntegrityField.absent(),
     this.apkHash = const IntegrityField.absent(),
+    this.isNovel,
+    this.contentWarningUnspecified = false,
   })  : apkUrl = DownloadUrl(absoluteApkUrl.startsWith('http')
             ? absoluteApkUrl
             : '${AniyomiRepo.normalizeBase(repoBaseUrl)}/apk/$apk'),
@@ -124,6 +126,36 @@ class AniyomiRepoEntry {
   /// provides one. No current Aniyomi/Mihon index does; the field exists
   /// so a future declaration is verified instead of dropped.
   final IntegrityField apkHash;
+
+  /// NovelSourcery fork field `isNovel` (protobuf field 8000 / JSON key).
+  /// Null when the index does not declare it (legacy indexes); the
+  /// Tsundoku path then falls back to the `novelextension` package
+  /// segment, and the Mihon path must never treat true as manga.
+  final bool? isNovel;
+
+  /// True when a modern index declares contentWarning UNSPECIFIED.
+  /// Mihon keeps its historical unflagged treatment; Tsundoku treats
+  /// unspecified as NSFW (fail closed, ronde 53).
+  final bool contentWarningUnspecified;
+
+  /// Copy with a different NSFW flag, preserving every install field.
+  AniyomiRepoEntry withNsfw(bool value) => AniyomiRepoEntry(
+    name: name,
+    pkg: pkg,
+    apk: apk,
+    lang: lang,
+    version: version,
+    code: code,
+    nsfw: value,
+    sources: sources,
+    repoBaseUrl: RepoUrl(apkUrl),
+    absoluteApkUrl: apkUrl,
+    absoluteIconUrl: iconUrl,
+    signingKey: signingKey,
+    apkHash: apkHash,
+    isNovel: isNovel,
+    contentWarningUnspecified: contentWarningUnspecified,
+  );
 }
 
 /// Utilities for reading Aniyomi extension repository index files.
@@ -268,6 +300,13 @@ class AniyomiRepo {
                     ? m['hash']
                     : m['checksum'],
               ),
+              // Legacy novel indexes carry no isNovel field; the
+              // novelextension package segment is their type marker.
+              isNovel: (m['pkg'] as String? ?? '').contains(
+                '.novelextension.',
+              )
+                  ? true
+                  : null,
             ),
           );
         } catch (_) {

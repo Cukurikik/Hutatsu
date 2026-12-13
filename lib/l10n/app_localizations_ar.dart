@@ -2889,6 +2889,13 @@ class AppLocalizationsAr extends AppLocalizations {
   String get addMihonRepo => 'إضافة مستودع Mihon';
 
   @override
+  String get addTsundokuRepo => 'إضافة مستودع Tsundoku';
+
+  @override
+  String get noTsundokuReposAddedYetNTapAddTsundokuRepoToAddOne =>
+      'لا توجد مستودعات Tsundoku بعد.\\nاضغط \"إضافة مستودع Tsundoku\" للإضافة.';
+
+  @override
   String get noMihonReposAddedYetNTapAddMihonRepoToAddOne =>
       'لم تُضَف أي مستودعات Mihon بعد.\nاضغط «إضافة مستودع Mihon» لإضافة واحد.';
 
@@ -2905,6 +2912,9 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get noMihonSourcesInstalled => 'لا توجد مصادر Mihon مثبّتة.';
+
+  @override
+  String get noTsundokuSourcesInstalled => 'لا توجد مصادر Tsundoku مثبّتة.';
 
   @override
   String get noAniyomiReposAddedYetNTapAddAniyomiRepoToAddOne =>
@@ -4483,6 +4493,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get mihon => 'Mihon';
 
   @override
+  String get tsundoku => 'Tsundoku';
+
+  @override
   String get lnreader => 'LNReader';
 
   @override
@@ -5230,6 +5243,10 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get pasteRepoBaseUrlMihon =>
       'الصق الرابط الأساسي للمستودع — يبحث التطبيق عن ملف الفهرس بنفسه. والرابط المباشر إلى index.pb أو index.json يعمل أيضًا.';
+
+  @override
+  String get pasteRepoBaseUrlTsundoku =>
+      'الصق عنوان URL الأساسي للمستودع — سيجد التطبيق ملف الفهرس بنفسه. يعمل الرابط المباشر إلى index.pb أو index.json أيضًا.';
 
   @override
   String get pasteRepoBaseUrlAniyomi =>

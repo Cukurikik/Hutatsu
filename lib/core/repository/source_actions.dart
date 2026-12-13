@@ -4,6 +4,7 @@ import '../models/source_pref.dart';
 import '../aniyomi/aniyomi_extension_service.dart';
 import '../di/injector.dart';
 import '../mihon/mihon_extension_service.dart';
+import '../tsundoku/tsundoku_extension_service.dart';
 import '../mangayomi/mangayomi_manager.dart';
 import '../models/provider_setting_schema.dart';
 import '../provider/cloudstream_provider.dart';
@@ -37,6 +38,12 @@ Future<bool> hasSourceSettings(EntityId id) {
     return raw == null
         ? Future.value(false)
         : MihonExtensionService().hasSourceSettings(SourceNumericId(raw));
+  }
+  if (id.startsWith('tsun:')) {
+    final raw = int.tryParse(id.substring(5));
+    return raw == null
+        ? Future.value(false)
+        : TsundokuExtensionService().hasSourceSettings(SourceNumericId(raw));
   }
   if (id.startsWith('cs:')) return csPluginHasSettings(id.substring(3));
   if (id.startsWith('mg:') && sl.isRegistered<MangayomiManager>()) {
@@ -82,6 +89,19 @@ Future<void> openSourceSettings(
     final raw = int.tryParse(id.substring(6));
     if (raw == null) return;
     final svc = MihonExtensionService();
+    await _openExtensionSettings(
+      context,
+      name,
+      read: () => svc.readSourceSettings(SourceNumericId(raw)),
+      write: (k, v) => svc.writeSourceSetting(SourceNumericId(raw), k, v),
+      native: () => svc.openSourceSettings(SourceNumericId(raw)),
+    );
+    return;
+  }
+  if (id.startsWith('tsun:')) {
+    final raw = int.tryParse(id.substring(5));
+    if (raw == null) return;
+    final svc = TsundokuExtensionService();
     await _openExtensionSettings(
       context,
       name,
@@ -230,6 +250,15 @@ PageUrl? chapterWebUrl(SourceId sourceId, ChapterUrl chapterUrl) =>
 /// a source that can't answer (or isn't Mihon) opens what it always did.
 Future<String?> resolveChapterWebUrl(SourceId sourceId, ChapterUrl chapterUrl) async {
   final fallback = chapterWebUrl(sourceId, chapterUrl);
+  if (sourceId.startsWith('tsun:')) {
+    final raw = int.tryParse(sourceId.substring(5));
+    if (raw == null) return fallback;
+    final asked = await TsundokuExtensionService().webUrl(
+      SourceNumericId(raw),
+      chapterUrl: chapterUrl,
+    );
+    return asked ?? fallback;
+  }
   if (!sourceId.startsWith('mihon:')) return fallback;
   final raw = int.tryParse(sourceId.substring(6));
   if (raw == null) return fallback;

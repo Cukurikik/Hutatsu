@@ -65,6 +65,7 @@ enum SuggestedRepoFormat {
   stremio,
   nuvio,
   seanime,
+  tsundoku,
 }
 
 /// Primary function of a suggested Stremio addon, from the `resources`
@@ -274,6 +275,21 @@ const List<SuggestedRepo> kSuggestedRepos = [
     kind: SuggestedRepoKind.manga,
     url: 'https://raw.githubusercontent.com/Suwayomi/tachiyomi-extension/repo',
     nsfw: SuggestedRepoNsfw.unverified,
+  ),
+  // Tsundoku novel DEX (ronde 53) — NovelSourcery index.pb verified
+  // live by index fetch only: 191 entries, every one isNovel, repo
+  // signingKey declared, contentWarning SAFE 155 / MIXED 27 / NSFW 9,
+  // so mixed; the per-extension filter hides flagged entries while
+  // the 18+ toggle is off. The wasu-code novel-compat repo is NOT
+  // suggested: its three entries are meta-extensions that load nested
+  // IReader/Shosetsu code from inside their DEX, outside the trust
+  // gate, and their nsfw:0 label cannot cover nested sources.
+  SuggestedRepo(
+    name: 'NovelSourcery',
+    format: SuggestedRepoFormat.tsundoku,
+    kind: SuggestedRepoKind.novel,
+    url: 'https://raw.githubusercontent.com/NovelSourcery/extensions/repo',
+    nsfw: SuggestedRepoNsfw.mixed,
   ),
   // LNReader — the index carries no per-plugin NSFW metadata, so entries
   // cannot be flagged or filtered individually; the tile says so.
@@ -941,7 +957,8 @@ String suggestedRepoUrlKey(SuggestedRepoFormat format, String url) {
   }
   final canonical = canonicalRepoUrl(url);
   if (format == SuggestedRepoFormat.aniyomi ||
-      format == SuggestedRepoFormat.mihon) {
+      format == SuggestedRepoFormat.mihon ||
+      format == SuggestedRepoFormat.tsundoku) {
     return AniyomiRepo.normalizeBase(canonical);
   }
   var key = canonical;

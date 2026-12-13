@@ -105,11 +105,11 @@ void main() {
 
     final b = out[1];
     expect(b['packageName'], 'eu.kanade.tachiyomi.extension.all.other');
-    expect(b['contentWarning'], ''); // SAFE → empty
+    expect(b['contentWarning'], 'CONTENT_WARNING_SAFE'); // ronde 53: preserved
     expect(b['sources'], isEmpty);
 
-    // MIXED maps to NSFW (ronde 45) so it cannot slip past the filter.
-    expect(out[2]['contentWarning'], 'CONTENT_WARNING_NSFW');
+    // MIXED preserved (ronde 53); entry mapping still flags it NSFW.
+    expect(out[2]['contentWarning'], 'CONTENT_WARNING_MIXED');
   });
 
   test('empty / no-extensionList store decodes to an empty list', () {

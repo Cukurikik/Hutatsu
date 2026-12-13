@@ -5488,6 +5488,18 @@ abstract class AppLocalizations {
   /// **'Add Mihon repo'**
   String get addMihonRepo;
 
+  /// No description provided for @addTsundokuRepo.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Tsundoku repo'**
+  String get addTsundokuRepo;
+
+  /// No description provided for @noTsundokuReposAddedYetNTapAddTsundokuRepoToAddOne.
+  ///
+  /// In en, this message translates to:
+  /// **'No Tsundoku repos added yet.\\nTap \"Add Tsundoku repo\" to add one.'**
+  String get noTsundokuReposAddedYetNTapAddTsundokuRepoToAddOne;
+
   /// No description provided for @noMihonReposAddedYetNTapAddMihonRepoToAddOne.
   ///
   /// In en, this message translates to:
@@ -5517,6 +5529,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No Mihon sources installed.'**
   String get noMihonSourcesInstalled;
+
+  /// No description provided for @noTsundokuSourcesInstalled.
+  ///
+  /// In en, this message translates to:
+  /// **'No Tsundoku sources installed.'**
+  String get noTsundokuSourcesInstalled;
 
   /// No description provided for @noAniyomiReposAddedYetNTapAddAniyomiRepoToAddOne.
   ///
@@ -7990,6 +8008,12 @@ abstract class AppLocalizations {
   /// **'Mihon'**
   String get mihon;
 
+  /// No description provided for @tsundoku.
+  ///
+  /// In en, this message translates to:
+  /// **'Tsundoku'**
+  String get tsundoku;
+
   /// No description provided for @lnreader.
   ///
   /// In en, this message translates to:
@@ -9039,6 +9063,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Paste the repo\'s base URL — the app finds its index file itself. A link straight to index.pb or index.json works too.'**
   String get pasteRepoBaseUrlMihon;
+
+  /// No description provided for @pasteRepoBaseUrlTsundoku.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste the repo\'s base URL — the app finds its index file itself. A link straight to index.pb or index.json works too.'**
+  String get pasteRepoBaseUrlTsundoku;
 
   /// No description provided for @pasteRepoBaseUrlAniyomi.
   ///

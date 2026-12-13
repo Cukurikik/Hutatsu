@@ -346,7 +346,8 @@ class SuggestedRepoHealthChecker {
         SuggestedRepoFormat.cloudstream =>
           await _checkCloudStream(repo, token),
         SuggestedRepoFormat.aniyomi ||
-        SuggestedRepoFormat.mihon => await _checkBaseIndex(repo, token),
+        SuggestedRepoFormat.mihon ||
+        SuggestedRepoFormat.tsundoku => await _checkBaseIndex(repo, token),
         _ => await _checkSingleIndex(repo, token, directory: directory),
       };
     } on _CheckCancelled {

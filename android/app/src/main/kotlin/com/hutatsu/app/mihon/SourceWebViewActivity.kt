@@ -230,6 +230,7 @@ class SourceWebViewActivity : AppCompatActivity() {
             // Resolve the Dart solveCloudflare() call so the browse screen reloads —
             // whether the user solved it or just backed out (a reload is harmless).
             MihonBridge.finishCloudflareSolve()
+            com.hutatsu.app.tsundoku.TsundokuBridge.finishCloudflareSolve()
             return
         }
         // The solve branch above flushes on its way out; a login never reaches

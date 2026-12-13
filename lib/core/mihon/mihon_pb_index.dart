@@ -82,6 +82,7 @@ Map<String, dynamic> _decodeExtension(Uint8List bytes) {
   String versionName = '';
   int versionCode = 0;
   int contentWarning = 0;
+  bool? isNovel;
   DownloadUrl apkUrl = DownloadUrl('');
   ImageUrl iconUrl = ImageUrl('');
   final sources = <Map<String, dynamic>>[];
@@ -141,6 +142,15 @@ Map<String, dynamic> _decodeExtension(Uint8List bytes) {
           r.skip(wire);
         }
         break;
+      case 8000:
+        // NovelSourcery fork field: bool isNovel. Reading it is what
+        // stops a novel extension being catalogued as manga (R53).
+        if (wire == 0) {
+          isNovel = r.readVarint() != 0;
+        } else {
+          r.skip(wire);
+        }
+        break;
       default:
         r.skip(wire);
     }
@@ -154,9 +164,13 @@ Map<String, dynamic> _decodeExtension(Uint8List bytes) {
     // 3 == CONTENT_WARNING_NSFW. MIXED maps to NSFW (ronde 45) so a
     // partly-adult extension cannot slip past the 18+ filter as clean;
     // downstream only checks the NSFW flag.
-    'contentWarning': contentWarning == 2 || contentWarning == 3
-        ? 'CONTENT_WARNING_NSFW'
-        : '',
+    'contentWarning': switch (contentWarning) {
+      1 => 'CONTENT_WARNING_SAFE',
+      2 => 'CONTENT_WARNING_MIXED',
+      3 => 'CONTENT_WARNING_NSFW',
+      _ => 'CONTENT_WARNING_UNSPECIFIED',
+    },
+    'isNovel': isNovel,
     'resources': {'apkUrl': apkUrl, 'iconUrl': iconUrl},
     'sources': sources,
   };

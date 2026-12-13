@@ -153,6 +153,10 @@ import '../mihon/mihon_extension_service.dart';
 import '../mihon/mihon_manager.dart';
 import '../mihon/mihon_provider.dart';
 import '../mihon/mihon_repo.dart';
+import '../tsundoku/tsundoku_extension_service.dart';
+import '../tsundoku/tsundoku_manager.dart';
+import '../tsundoku/tsundoku_provider.dart';
+import '../tsundoku/tsundoku_repo.dart';
 import '../../features/auth/auth_cubit.dart';
 import '../../features/auth/tv_pairing_service.dart';
 import '../../features/home/cubit/home_cache.dart';
@@ -838,6 +842,11 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
   final mihonManager = MihonManager(profiles: profileSources);
   sl.registerSingleton<MihonManager>(mihonManager);
 
+  // Tsundoku novel-DEX registry (ronde 53): same unconditional
+  // in-memory singleton, Android gate on the boot step below.
+  final tsundokuManager = TsundokuManager(profiles: profileSources);
+  sl.registerSingleton<TsundokuManager>(tsundokuManager);
+
   // LNReader novel-extension registry — the novel twin of MihonManager above.
   // Unlike Mihon, LNReader plugins are plain JS (no native APK/DEX), so there's
   // no Platform.isAndroid gate here — same reasoning as the JS provider path.
@@ -983,6 +992,7 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
         sl.isRegistered<CloudStreamManager>() ? sl<CloudStreamManager>() : null,
         aniyomi: AniyomiExtensionService(),
         mihon: MihonExtensionService(),
+        tsundoku: TsundokuExtensionService(),
         lnreader: lnrService,
         mangayomi: mangayomiManager,
       ),
@@ -1174,6 +1184,66 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
     }
   });
 
+  // Guarded Tsundoku boot step (ronde 53): twin of the Mihon step.
+  // Opens boxes, verifies installed APKs against tsundoku: pins, and
+  // loads only the verified allowlist. Quarantined files stay
+  // unloaded for explicit confirmation in the Tsundoku screen.
+  Future.microtask(() async {
+    if (!Platform.isAndroid) return;
+    try {
+      if (!Hive.isBoxOpen(TsundokuExtensionService.installedBoxName)) {
+        await openBoxSafely<dynamic>(
+          TsundokuExtensionService.installedBoxName,
+        );
+      }
+      if (!Hive.isBoxOpen('tsundoku_repos')) {
+        await openBoxSafely<String>('tsundoku_repos');
+      }
+      final support = await getWritableAppDirectory();
+      final dir = Directory('${support.path}/tsundoku');
+      final service = TsundokuExtensionService();
+      final verified = await service.verifyInstalled(dir);
+      await service.loadInstalled(dir.path, files: verified);
+      final sources = await service.listSources();
+      final providers = sources
+          .map((s) => TsundokuProvider(info: s))
+          .toList();
+      tsundokuManager.registerAll(providers);
+      if (providers.isNotEmpty &&
+          providers.every((p) => SourceIconStore.urlFor(p.pkg) == null)) {
+        final repoUrls = Hive.isBoxOpen('tsundoku_repos')
+            ? Hive.box<String>('tsundoku_repos').values.toList()
+            : const <String>[];
+        unawaited(() async {
+          for (final url in repoUrls) {
+            try {
+              await TsundokuRepo.fetchIndex(RepoUrl(url));
+            } catch (_) {}
+          }
+        }());
+      }
+      if (sl.isRegistered<ActiveSourceCubit>()) {
+        final showNsfw = sl.isRegistered<PlaybackPrefs>()
+            ? sl<PlaybackPrefs>().nsfwSources
+            : false;
+        final changed = sl<ActiveSourceCubit>().reapplySaved((id) {
+          final p = tsundokuManager.get(SourceId(id));
+          if (p == null) return false;
+          if (p.info.nsfw && !showNsfw) return false;
+          return true;
+        });
+        if (changed && sl.isRegistered<HomeCubit>()) {
+          sl<HomeCubit>().load();
+        }
+      }
+    } catch (e, st) {
+      ErrorReporting.debug(
+        'boot step failed (non-fatal): $e\n$st',
+        context: 'tsundoku',
+      );
+    }
+  });
+
   // Global cubit so any widget can read/write the active source id and
   // descendants can react via BlocBuilder/BlocListener. Persists the pick to a
   // Hive box and restores it on launch. On phones, installed JS sources
@@ -1280,6 +1350,7 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
       csManager: csManager,
       aniManager: aniyomiManager,
       mihonManager: mihonManager,
+      tsundokuManager: tsundokuManager,
       lnrManager: lnrManager,
       mangayomiManager: mangayomiManager,
       activeSource: sl<ActiveSourceCubit>(),

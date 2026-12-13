@@ -2877,6 +2877,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get addMihonRepo => 'Add Mihon repo';
 
   @override
+  String get addTsundokuRepo => 'Add Tsundoku repo';
+
+  @override
+  String get noTsundokuReposAddedYetNTapAddTsundokuRepoToAddOne =>
+      'No Tsundoku repos added yet.\\nTap \"Add Tsundoku repo\" to add one.';
+
+  @override
   String get noMihonReposAddedYetNTapAddMihonRepoToAddOne =>
       'No Mihon repos added yet.\\nTap \"Add Mihon repo\" to add one.';
 
@@ -2892,6 +2899,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get noMihonSourcesInstalled => 'No Mihon sources installed.';
+
+  @override
+  String get noTsundokuSourcesInstalled => 'No Tsundoku sources installed.';
 
   @override
   String get noAniyomiReposAddedYetNTapAddAniyomiRepoToAddOne =>
@@ -4441,6 +4451,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mihon => 'Mihon';
 
   @override
+  String get tsundoku => 'Tsundoku';
+
+  @override
   String get lnreader => 'LNReader';
 
   @override
@@ -5163,6 +5176,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get pasteRepoBaseUrlMihon =>
+      'Paste the repo\'s base URL — the app finds its index file itself. A link straight to index.pb or index.json works too.';
+
+  @override
+  String get pasteRepoBaseUrlTsundoku =>
       'Paste the repo\'s base URL — the app finds its index file itself. A link straight to index.pb or index.json works too.';
 
   @override

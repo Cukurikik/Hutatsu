@@ -2799,6 +2799,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get addMihonRepo => '添加 Mihon 仓库';
 
   @override
+  String get addTsundokuRepo => '添加 Tsundoku 仓库';
+
+  @override
+  String get noTsundokuReposAddedYetNTapAddTsundokuRepoToAddOne =>
+      '尚未添加 Tsundoku 仓库。\\n点按“添加 Tsundoku 仓库”来添加。';
+
+  @override
   String get noMihonReposAddedYetNTapAddMihonRepoToAddOne =>
       '尚未添加 Mihon 仓库。\\n点按「添加 Mihon 仓库」来添加。';
 
@@ -2814,6 +2821,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get noMihonSourcesInstalled => '尚未安装 Mihon 来源。';
+
+  @override
+  String get noTsundokuSourcesInstalled => '尚未安装 Tsundoku 来源。';
 
   @override
   String get noAniyomiReposAddedYetNTapAddAniyomiRepoToAddOne =>
@@ -4323,6 +4333,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get mihon => '米洪';
 
   @override
+  String get tsundoku => 'Tsundoku';
+
+  @override
   String get lnreader => 'LNReader';
 
   @override
@@ -5038,6 +5051,10 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String get pasteRepoBaseUrlMihon =>
       '粘贴仓库的根 URL——应用会自动找到索引文件。直接提供 index.pb 或 index.json 的链接也可以。';
+
+  @override
+  String get pasteRepoBaseUrlTsundoku =>
+      '粘贴仓库的基础 URL — 应用会自行找到索引文件。直接链接 index.pb 或 index.json 也可以。';
 
   @override
   String get pasteRepoBaseUrlAniyomi =>
@@ -8887,6 +8904,13 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get addMihonRepo => '新增 Mihon 儲庫';
 
   @override
+  String get addTsundokuRepo => '新增 Tsundoku 儲庫';
+
+  @override
+  String get noTsundokuReposAddedYetNTapAddTsundokuRepoToAddOne =>
+      '尚未新增 Tsundoku 儲庫。\\n點按「新增 Tsundoku 儲庫」來新增。';
+
+  @override
   String get noMihonReposAddedYetNTapAddMihonRepoToAddOne =>
       '尚未新增 Mihon 儲庫。\\n點一下「新增 Mihon 儲庫」來新增。';
 
@@ -8902,6 +8926,9 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get noMihonSourcesInstalled => '尚未安裝 Mihon 來源。';
+
+  @override
+  String get noTsundokuSourcesInstalled => '尚未安裝 Tsundoku 來源。';
 
   @override
   String get noAniyomiReposAddedYetNTapAddAniyomiRepoToAddOne =>
@@ -10228,6 +10255,9 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get mihon => '米洪';
 
   @override
+  String get tsundoku => 'Tsundoku';
+
+  @override
   String get lnreader => 'LNReader';
 
   @override
@@ -10933,6 +10963,10 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   @override
   String get pasteRepoBaseUrlMihon =>
       '貼上倉庫的根 URL－應用程式會自動找到索引檔。直接提供 index.pb 或 index.json 的連結也可以。';
+
+  @override
+  String get pasteRepoBaseUrlTsundoku =>
+      '貼上儲庫的基礎 URL — 應用程式會自行找到索引檔案。直接連結 index.pb 或 index.json 也可以。';
 
   @override
   String get pasteRepoBaseUrlAniyomi =>

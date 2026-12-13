@@ -1,0 +1,196 @@
+import 'package:flutter/foundation.dart';
+
+import '../profiles/profile_sources.dart';
+import '../ui/global_messenger.dart';
+
+import 'tsundoku_extension_service.dart'; // also re-exports tsundoku_source_info.dart
+import 'tsundoku_provider.dart';
+import 'tsundoku_update.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
+
+/// Holds all registered Tsundoku novel sources — the manga twin of
+/// `AniyomiManager` (`lib/core/provider/provider_manager.dart:837`).
+///
+/// Deliberately duplicated rather than shared (spec Decision 3) so the
+/// (frozen) anime path never has to change for a manga change. Lives in its
+/// own file under `lib/core/tsundoku/` rather than inside
+/// `provider_manager.dart` — that file is a 960-line shared file the anime
+/// path depends on, and this manager needs none of its library-private
+/// members, so there is no technical reason to risk touching it.
+///
+/// Stores fully-wired [TsundokuProvider] instances, exactly like [AniyomiManager]
+/// stores `AniyomiProvider`s — [TsundokuSourceInfo] was only a placeholder value
+/// type until `TsundokuProvider` (M6) existed. The `tsun:<id>` id prefix (spec
+/// Decision 1 — not `ani:`, which `sourceTypeOf` hardcodes to anime) is
+/// [TsundokuProvider.sourceId] itself, so [register]/[registerAll] key by that
+/// directly, same as `AniyomiManager` keys by `AniyomiProvider.sourceId`.
+/// [idFor] remains as the standalone namespacing helper (still used by
+/// `installFromRepo`-adjacent tests and any caller that only has a raw id).
+class TsundokuManager extends ChangeNotifier {
+  TsundokuManager({this.profiles}) {
+    // Switching profile or editing a list changes what every screen shows.
+    profiles?.revision.addListener(notifyListeners);
+  }
+
+  /// Which profile has which extension. Null = one shared list (tests). The
+  /// extensions are installed once on the device; this only decides what each
+  /// profile sees, and may add or remove.
+  final ProfileSources? profiles;
+
+  /// Whether the active profile has the extension [pkg].
+  bool owns(String pkg) =>
+      profiles == null || profiles!.isVisible(ProfileSources.nsTsundoku, pkg);
+
+  /// Take [pkg] off the active profile's list. True when nobody has it any
+  /// more, so the caller can delete the APK and drop the providers; false when
+  /// another profile still has it and nothing on the device should change.
+  /// While the profile is on the main profile's list it only says so and
+  /// returns false.
+  Future<bool> releaseExtension(String pkg) async {
+    final p = profiles;
+    if (p == null) return true;
+    if (p.isLocked) {
+      showGlobalSnack("This profile uses the main profile's sources.");
+      return false;
+    }
+    final last = await p.removeOwner(ProfileSources.nsTsundoku, pkg);
+    if (!last) {
+      showGlobalSnack('Removed from this profile');
+      notifyListeners();
+    }
+    return last;
+  }
+
+  final Map<String, TsundokuProvider> _sources = {};
+
+  /// Available updates keyed by repo base URL. Mirrors AniyomiManager._updates.
+  final Map<String, List<TsundokuUpdate>> _updates = {};
+
+  /// Overridable checker (test seam). Defaults to the real service fetch.
+  Future<List<TsundokuUpdate>> Function(WebUrl url, Map<String, int> codes)?
+  checkerOverride;
+
+  DateTime? _lastUpdateCheck;
+  static const Duration _updatesTtl = Duration(minutes: 30);
+
+  /// Namespaces a native `Source.id` as `tsun:<id>` (spec Decision 1).
+  static String idFor(SourceNumericId sourceId) => 'tsun:$sourceId';
+
+  /// Installed extension packages → versionCode, derived from registered
+  /// Tsundoku sources (first source per pkg wins; all sources share a code).
+  Map<String, int> get installedCodes {
+    final m = <String, int>{};
+    for (final s in _sources.values) {
+      m.putIfAbsent(s.pkg, () => s.versionCode);
+    }
+    return m;
+  }
+
+  /// Read-only update check for a single repo; stores + notifies. Never throws.
+  Future<List<TsundokuUpdate>> checkRepoUpdates(WebUrl url) async {
+    final checker =
+        checkerOverride ??
+        (u, codes) => TsundokuExtensionService().checkRepoForUpdates(RepoUrl(u), codes);
+    try {
+      final list = await checker(url, installedCodes);
+      if (list.isEmpty) {
+        _updates.remove(url);
+      } else {
+        _updates[url] = list;
+      }
+      notifyListeners();
+      return list;
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  List<TsundokuUpdate> updatesFor(WebUrl url) => _updates[url] ?? const [];
+
+  /// The update for [pkg] across all repos, or null.
+  TsundokuUpdate? updateFor(String pkg) {
+    for (final list in _updates.values) {
+      for (final u in list) {
+        if (u.pkg == pkg) return u;
+      }
+    }
+    return null;
+  }
+
+  int get updateCount => _updates.values.fold(0, (a, l) => a + l.length);
+
+  /// Checks every repo URL. TTL-debounced (30 min) unless [force]. Returns the
+  /// total update count. Never throws.
+  Future<int> checkAllUpdates(
+    List<RepoUrl> repoUrls, {
+    bool force = false,
+  }) async {
+    final last = _lastUpdateCheck;
+    if (!force &&
+        last != null &&
+        DateTime.now().difference(last) < _updatesTtl) {
+      return updateCount;
+    }
+    _lastUpdateCheck = DateTime.now();
+    for (final url in repoUrls) {
+      if (url.isNotEmpty) await checkRepoUpdates(WebUrl(url));
+    }
+    return updateCount;
+  }
+
+  /// Drops [pkg] from all repos' update lists (after a successful update).
+  void clearUpdatesForPkg(String pkg) {
+    var changed = false;
+    for (final url in _updates.keys.toList()) {
+      final filtered = _updates[url]!.where((u) => u.pkg != pkg).toList();
+      if (filtered.length != _updates[url]!.length) changed = true;
+      if (filtered.isEmpty) {
+        _updates.remove(url);
+      } else {
+        _updates[url] = filtered;
+      }
+    }
+    if (changed) notifyListeners();
+  }
+
+  /// The registered Tsundoku providers (`tsun:*` source ids) the ACTIVE profile
+  /// has.
+  List<TsundokuProvider> get all =>
+      _sources.values.where((p) => owns(p.pkg)).toList();
+
+  /// Every registered provider on the device, whoever has it.
+  List<TsundokuProvider> get allInstalled => _sources.values.toList();
+
+  /// Resolves a provider by its `tsun:<sourceId>` identifier, or null when
+  /// not installed.
+  TsundokuProvider? get(SourceId sourceId) => _sources[sourceId];
+
+  /// Register [provider] under its [TsundokuProvider.sourceId]. Replaces any
+  /// existing entry with the same id.
+  void register(TsundokuProvider provider) {
+    _sources[provider.sourceId] = provider;
+    notifyListeners();
+  }
+
+  /// Batch-register [providers]; notifies listeners once when non-empty.
+  void registerAll(List<TsundokuProvider> providers) {
+    for (final p in providers) {
+      _sources[p.sourceId] = p;
+    }
+    if (providers.isNotEmpty) notifyListeners();
+  }
+
+  /// Removes all providers that match [predicate] and notifies listeners when
+  /// at least one was removed. Used by the uninstall flow to remove all
+  /// sources that belong to a given extension package.
+  void removeWhere(bool Function(TsundokuProvider provider) predicate) {
+    final toRemove = _sources.entries
+        .where((e) => predicate(e.value))
+        .map((e) => e.key)
+        .toList();
+    for (final k in toRemove) {
+      _sources.remove(k);
+    }
+    if (toRemove.isNotEmpty) notifyListeners();
+  }
+}

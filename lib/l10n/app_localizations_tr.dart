@@ -2891,6 +2891,13 @@ class AppLocalizationsTr extends AppLocalizations {
   String get addMihonRepo => 'Mihon deposu ekle';
 
   @override
+  String get addTsundokuRepo => 'Tsundoku deposu ekle';
+
+  @override
+  String get noTsundokuReposAddedYetNTapAddTsundokuRepoToAddOne =>
+      'Henüz Tsundoku deposu yok.\\nEklemek için \"Tsundoku deposu ekle\"ye dokunun.';
+
+  @override
   String get noMihonReposAddedYetNTapAddMihonRepoToAddOne =>
       'Henüz Mihon deposu eklenmedi.\nEklemek için \"Mihon deposu ekle\"ye dokun.';
 
@@ -2906,6 +2913,9 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get noMihonSourcesInstalled => 'Kurulu Mihon kaynağı yok.';
+
+  @override
+  String get noTsundokuSourcesInstalled => 'Kurulu Tsundoku kaynağı yok.';
 
   @override
   String get noAniyomiReposAddedYetNTapAddAniyomiRepoToAddOne =>
@@ -4458,6 +4468,9 @@ class AppLocalizationsTr extends AppLocalizations {
   String get mihon => 'Mihon';
 
   @override
+  String get tsundoku => 'Tsundoku';
+
+  @override
   String get lnreader => 'LNReader';
 
   @override
@@ -5181,6 +5194,10 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get pasteRepoBaseUrlMihon =>
       'Deponun temel URL\'sini yapıştır — uygulama dizin dosyasını kendisi bulur. Doğrudan index.pb ya da index.json bağlantısı da olur.';
+
+  @override
+  String get pasteRepoBaseUrlTsundoku =>
+      'Deponun temel URL\'sini yapıştırın — uygulama dizin dosyasını kendisi bulur. index.pb veya index.json bağlantısı da çalışır.';
 
   @override
   String get pasteRepoBaseUrlAniyomi =>

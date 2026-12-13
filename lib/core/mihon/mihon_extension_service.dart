@@ -452,6 +452,14 @@ class MihonExtensionService {
     return DexTrustLocks.run(identity, () async {
       final store = pinStore ?? DexTrustPinStore.shared();
       try {
+        // Ronde 53: a declared novel extension (isNovel) must never
+        // install as manga — its one text Page would render as an image.
+        if (entry.isNovel == true) {
+          throw DexTrustRefused(
+            DexTrustReason.unreadable,
+            displayName: entry.name,
+          );
+        }
         // Profiles: the APK is installed once for the whole device.
         final owners = sl.isRegistered<ProfileSources>()
             ? sl.get<ProfileSources>()

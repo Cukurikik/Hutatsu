@@ -2817,6 +2817,13 @@ class AppLocalizationsJa extends AppLocalizations {
   String get addMihonRepo => 'Mihon リポジトリを追加';
 
   @override
+  String get addTsundokuRepo => 'Tsundoku リポジトリを追加';
+
+  @override
+  String get noTsundokuReposAddedYetNTapAddTsundokuRepoToAddOne =>
+      'Tsundoku リポジトリはまだありません。\\n「Tsundoku リポジトリを追加」をタップしてください。';
+
+  @override
   String get noMihonReposAddedYetNTapAddMihonRepoToAddOne =>
       'Mihon リポジトリはまだありません。\\n「Mihon リポジトリを追加」をタップしてください。';
 
@@ -2832,6 +2839,9 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get noMihonSourcesInstalled => 'Mihon ソースはインストールされていません。';
+
+  @override
+  String get noTsundokuSourcesInstalled => 'Tsundoku ソースはインストールされていません。';
 
   @override
   String get noAniyomiReposAddedYetNTapAddAniyomiRepoToAddOne =>
@@ -4357,6 +4367,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get mihon => 'ミホン';
 
   @override
+  String get tsundoku => 'Tsundoku';
+
+  @override
   String get lnreader => 'LNリーダー';
 
   @override
@@ -5077,6 +5090,10 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String get pasteRepoBaseUrlMihon =>
       'リポジトリのベースURLを貼り付けてください。アプリが自動的にインデックスファイルを見つけます。index.pbまたはindex.jsonへの直接リンクでも問題ありません。';
+
+  @override
+  String get pasteRepoBaseUrlTsundoku =>
+      'リポジトリのベース URL を貼り付けてください — アプリがインデックスファイルを見つけます。index.pb や index.json への直接リンクでも構いません。';
 
   @override
   String get pasteRepoBaseUrlAniyomi =>

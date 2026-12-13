@@ -310,6 +310,12 @@
             android:taskAffinity=""
             android:theme="@style/Theme.MihonSettings"
             android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode" />
+        <activity
+            android:name=".tsundoku.TsundokuSettingsActivity"
+            android:exported="false"
+            android:taskAffinity=""
+            android:theme="@style/Theme.MihonSettings"
+            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode" />
         <!-- Visible WebView to solve a source's Cloudflare (interactive Turnstile)
              challenge; cf_clearance lands in the shared CookieManager the Mihon
              OkHttp client reads. -->

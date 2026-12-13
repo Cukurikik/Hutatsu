@@ -13,6 +13,8 @@ import '../nuvio/nuvio_manager.dart';
 import '../seanime/seanime_manager.dart';
 import '../mihon/mihon_extension_service.dart';
 import '../mihon/mihon_repo.dart';
+import '../tsundoku/tsundoku_extension_service.dart';
+import '../tsundoku/tsundoku_repo.dart';
 import '../provider/cloudstream_provider.dart';
 import '../provider/provider_registry.dart';
 import '../provider/provider_repo_registry.dart';
@@ -47,12 +49,17 @@ class SourcesBackup {
     MihonExtensionService? mihon,
     Future<List<AniyomiRepoEntry>> Function(RepoUrl repoBaseUrl)?
     fetchMihonIndex,
+    TsundokuExtensionService? tsundoku,
+    Future<List<AniyomiRepoEntry>> Function(RepoUrl repoBaseUrl)?
+    fetchTsundokuIndex,
     LnReaderExtensionService? lnreader,
     MangayomiManager? mangayomi,
   }) : _ani = aniyomi,
        _fetchAniyomiIndex = fetchAniyomiIndex ?? AniyomiRepo.fetchIndex,
        _mihon = mihon,
        _fetchMihonIndex = fetchMihonIndex ?? MihonRepo.fetchIndex,
+       _tsundoku = tsundoku,
+       _fetchTsundokuIndex = fetchTsundokuIndex ?? TsundokuRepo.fetchIndex,
        _lnr = lnreader,
        _mangayomi = mangayomi;
 
@@ -74,6 +81,11 @@ class SourcesBackup {
   final Future<List<AniyomiRepoEntry>> Function(RepoUrl repoBaseUrl)
   _fetchMihonIndex;
 
+  final TsundokuExtensionService? _tsundoku;
+
+  final Future<List<AniyomiRepoEntry>> Function(RepoUrl repoBaseUrl)
+  _fetchTsundokuIndex;
+
   /// Null in tests that don't need LNReader restore.
   final LnReaderExtensionService? _lnr;
 
@@ -94,6 +106,7 @@ class SourcesBackup {
   // Hardcoded here rather than imported, same reason as `_aniReposBoxName`
   // above (avoids a core → features import).
   static const String _mihonReposBoxName = 'mihon_repos';
+  static const String _tsundokuReposBoxName = 'tsundoku_repos';
 
   // The Hive box of tracked LNReader (novel) repo index URLs (Box<String>,
   // list-style). Matches `kLnReaderReposBoxName` in
@@ -137,6 +150,10 @@ class SourcesBackup {
     'aniyomiPkgs': _readAniyomiPkgs(all: true),
     'mihonRepoUrls': _readMihonRepoUrls(all: true),
     'mihonPkgs': _readMihonPkgs(all: true),
+    // Tsundoku: repo URLs + package names only. Trust pins/hashes are
+    // device-local and never enter a backup (ronde 52/53).
+    'tsundokuRepoUrls': _readTsundokuRepoUrls(all: true),
+    'tsundokuPkgs': _readTsundokuPkgs(all: true),
     'lnreaderRepoUrls': _readLnReaderRepoUrls(all: true),
     'lnreaderPkgs': _readLnReaderPkgs(all: true),
     'mangayomiRepoUrls':
@@ -373,6 +390,72 @@ class SourcesBackup {
             }
           } catch (_) {
             failures.add('Mihon extension: ${entry.name}');
+          }
+        }
+      }
+    }
+
+    // Tsundoku repos + extensions (ronde 53). Restore installs with
+    // NO confirm callback: indexVerified entries pass silently, TOFU
+    // entries are refused by the gate and recorded as failures for
+    // manual verification — trust is never imported from a backup.
+    final tsundokuRepoUrls =
+        (data['tsundokuRepoUrls'] as List?)?.cast<String>() ??
+        const <String>[];
+    if (tsundokuRepoUrls.isNotEmpty) {
+      try {
+        final box = Hive.isBoxOpen(_tsundokuReposBoxName)
+            ? Hive.box<String>(_tsundokuReposBoxName)
+            : await openBoxSafely<String>(_tsundokuReposBoxName);
+        for (final url in tsundokuRepoUrls) {
+          if (box.values.contains(url)) continue;
+          await box.add(url);
+        }
+      } catch (_) {
+        failures.add('Tsundoku repos');
+      }
+    }
+    final tsundokuPkgs =
+        (data['tsundokuPkgs'] as List?)?.cast<String>() ?? const <String>[];
+    if (tsundokuPkgs.isNotEmpty && _tsundoku != null) {
+      if (!Hive.isBoxOpen(TsundokuExtensionService.installedBoxName)) {
+        try {
+          await openBoxSafely<dynamic>(
+            TsundokuExtensionService.installedBoxName,
+          );
+        } catch (_) {}
+      }
+      final installedPkgs = _readTsundokuPkgs().toSet();
+      final missing = tsundokuPkgs
+          .where((p) => !installedPkgs.contains(p))
+          .toList();
+      if (missing.isNotEmpty) {
+        final repoUrls = <String>{
+          ...tsundokuRepoUrls,
+          if (Hive.isBoxOpen(_tsundokuReposBoxName))
+            ...Hive.box<String>(_tsundokuReposBoxName).values,
+        };
+        final entriesByPkg = <String, AniyomiRepoEntry>{};
+        for (final url in repoUrls) {
+          try {
+            for (final e in await _fetchTsundokuIndex(RepoUrl(url))) {
+              entriesByPkg.putIfAbsent(e.pkg, () => e);
+            }
+          } catch (_) {}
+        }
+        for (final pkg in missing) {
+          final entry = entriesByPkg[pkg];
+          if (entry == null) {
+            failures.add('Tsundoku extension: $pkg');
+            continue;
+          }
+          try {
+            final providers = await _tsundoku.installFromRepo(entry);
+            if (providers.isEmpty) {
+              failures.add('Tsundoku extension: ${entry.name}');
+            }
+          } catch (_) {
+            failures.add('Tsundoku extension: ${entry.name}');
           }
         }
       }
@@ -650,6 +733,26 @@ class SourcesBackup {
           ProfileSources.nsMihon,
           Hive.box<dynamic>(
             MihonExtensionService.installedBoxName,
+          ).keys.map((k) => k.toString()).toList(),
+        )
+      : const [];
+
+  List<RepoUrl> _readTsundokuRepoUrls({bool all = false}) =>
+      Hive.isBoxOpen(_tsundokuReposBoxName)
+      ? _mine(
+          all,
+          ProfileSources.nsTsundokuRepo,
+          Hive.box<String>(_tsundokuReposBoxName).values.toList(),
+        ).map(RepoUrl.new).toList()
+      : const [];
+
+  List<String> _readTsundokuPkgs({bool all = false}) =>
+      Hive.isBoxOpen(TsundokuExtensionService.installedBoxName)
+      ? _mine(
+          all,
+          ProfileSources.nsTsundoku,
+          Hive.box<dynamic>(
+            TsundokuExtensionService.installedBoxName,
           ).keys.map((k) => k.toString()).toList(),
         )
       : const [];

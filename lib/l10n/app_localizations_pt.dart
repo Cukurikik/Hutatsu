@@ -2910,6 +2910,13 @@ class AppLocalizationsPt extends AppLocalizations {
   String get addMihonRepo => 'Adicionar repo do Mihon';
 
   @override
+  String get addTsundokuRepo => 'Adicionar repo do Tsundoku';
+
+  @override
+  String get noTsundokuReposAddedYetNTapAddTsundokuRepoToAddOne =>
+      'Ainda não há repos do Tsundoku.\\nToque em \"Adicionar repo do Tsundoku\".';
+
+  @override
   String get noMihonReposAddedYetNTapAddMihonRepoToAddOne =>
       'Nenhum repo do Mihon adicionado ainda.\\nToque em \"Adicionar repo do Mihon\" para adicionar um.';
 
@@ -2926,6 +2933,10 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get noMihonSourcesInstalled => 'Nenhuma fonte do Mihon instalada.';
+
+  @override
+  String get noTsundokuSourcesInstalled =>
+      'Nenhuma fonte do Tsundoku instalada.';
 
   @override
   String get noAniyomiReposAddedYetNTapAddAniyomiRepoToAddOne =>
@@ -4483,6 +4494,9 @@ class AppLocalizationsPt extends AppLocalizations {
   String get mihon => 'Mihon';
 
   @override
+  String get tsundoku => 'Tsundoku';
+
+  @override
   String get lnreader => 'LNReader';
 
   @override
@@ -5207,6 +5221,10 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get pasteRepoBaseUrlMihon =>
       'Cole a URL base do repo — o app encontra o arquivo de índice sozinho. Um link direto para index.pb ou index.json também funciona.';
+
+  @override
+  String get pasteRepoBaseUrlTsundoku =>
+      'Cole a URL base do repo — o app encontra o arquivo de índice. Um link direto para index.pb ou index.json também funciona.';
 
   @override
   String get pasteRepoBaseUrlAniyomi =>

@@ -45,6 +45,8 @@ class ProfileSources {
   static const String nsAniRepo = 'anirepo';
   static const String nsMihon = 'mihon';
   static const String nsMihonRepo = 'mihonrepo';
+  static const String nsTsundoku = 'tsundoku';
+  static const String nsTsundokuRepo = 'tsundokurepo';
 
   /// Mangayomi sources (by source key) and repos (by url); LNReader plugins
   /// (by plugin id) and repos (by url).
@@ -291,6 +293,8 @@ class ProfileSources {
     nsAniRepo,
     nsMihon,
     nsMihonRepo,
+    nsTsundoku,
+    nsTsundokuRepo,
     nsMg,
     nsMgRepo,
     nsLnr,
@@ -372,6 +376,8 @@ class ProfileSources {
       nsAniRepo,
       nsMihon,
       nsMihonRepo,
+      nsTsundoku,
+      nsTsundokuRepo,
       nsMg,
       nsMgRepo,
       nsLnr,

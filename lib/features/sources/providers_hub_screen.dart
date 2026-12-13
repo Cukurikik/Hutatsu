@@ -9,6 +9,7 @@ import '../../core/di/injector.dart';
 import '../../core/lnreader/lnreader_manager.dart';
 import '../../core/mangayomi/mangayomi_manager.dart';
 import '../../core/mihon/mihon_manager.dart';
+import '../../core/tsundoku/tsundoku_manager.dart';
 import '../../core/models/provider_info.dart';
 import '../../core/provider/cloudstream_provider.dart';
 import '../../core/provider/provider_manager.dart';
@@ -27,6 +28,7 @@ import '../../core/ui/source_switcher.dart';
 import 'bloc/sources_state.dart';
 import 'nuvio_sources_screen.dart';
 import 'seanime_sources_screen.dart';
+import 'tsundoku_sources_screen.dart';
 import '../../l10n/l10n.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
@@ -86,6 +88,7 @@ class _HubPhoneView extends StatelessWidget {
         sl<CloudStreamManager>(),
         sl<AniyomiManager>(),
         sl<MihonManager>(),
+        if (sl.isRegistered<TsundokuManager>()) sl<TsundokuManager>(),
         ?mangayomi,
         if (sl.isRegistered<StremioManager>()) sl<StremioManager>(),
         if (sl.isRegistered<NuvioManager>()) sl<NuvioManager>(),
@@ -102,6 +105,8 @@ class _HubPhoneView extends StatelessWidget {
     // Mihon (manga extensions) boot-loads the same way Aniyomi does — the
     // load step is Android-only (M7) — so the row is gated identically.
     final showMihon = Platform.isAndroid;
+    final showTsundoku =
+        Platform.isAndroid && sl.isRegistered<TsundokuManager>();
     // LNReader (novel sources) is a JS provider, same as Hutatsu — no
     // platform gate needed. Gated on registration instead, so a minimal-GetIt
     // test that never registers LnReaderManager doesn't crash reading it,
@@ -113,6 +118,7 @@ class _HubPhoneView extends StatelessWidget {
     final csRepos = csGroups.length;
     final aniCount = sl<AniyomiManager>().all.length;
     final mihonCount = sl<MihonManager>().all.length;
+    final tsundokuCount = showTsundoku ? sl<TsundokuManager>().all.length : 0;
     final lnrCount = showLnReader
         ? sl<LnReaderManager>().installedSources.length
         : 0;
@@ -129,13 +135,17 @@ class _HubPhoneView extends StatelessWidget {
     final csUpdates = showCs ? sl<CloudStreamManager>().updateCount : 0;
     final aniUpdates = showAniyomi ? sl<AniyomiManager>().updateCount : 0;
     final mihonUpdates = showMihon ? sl<MihonManager>().updateCount : 0;
-    final totalUpdates = zUpdates + csUpdates + aniUpdates + mihonUpdates;
+    final tsundokuUpdates =
+        showTsundoku ? sl<TsundokuManager>().updateCount : 0;
+    final totalUpdates =
+        zUpdates + csUpdates + aniUpdates + mihonUpdates + tsundokuUpdates;
 
     final total =
         hutatsuCount +
         (showCs ? csInstalled : 0) +
         (showAniyomi ? aniCount : 0) +
         (showMihon ? mihonCount : 0) +
+        tsundokuCount +
         (showLnReader ? lnrCount : 0) +
         mangayomiCount;
     final ecoCount =
@@ -149,6 +159,7 @@ class _HubPhoneView extends StatelessWidget {
     final activeIsAni = activeId.startsWith('ani:');
     final activeIsMihon = activeId.startsWith('mihon:');
     final activeIsLnReader = activeId.startsWith('lnr:');
+    final activeIsTsundoku = activeId.startsWith('tsun:');
     final activeIsMangayomi = activeId.startsWith('mg:');
     final activeIsNuvio = activeId.startsWith('nuvio:');
     final activeIsSeanime = activeId.startsWith('seanime:');
@@ -157,6 +168,8 @@ class _HubPhoneView extends StatelessWidget {
         !activeIsCs &&
         !activeIsAni &&
         !activeIsMihon &&
+        !activeIsTsundoku &&
+        !activeIsLnReader &&
         !activeIsMangayomi &&
         !activeIsNuvio &&
         !activeIsSeanime;
@@ -311,7 +324,7 @@ class _HubPhoneView extends StatelessWidget {
           // LNReader is gated on registration (see showLnReader above), so
           // the header only renders when at least one row will follow it —
           // otherwise off-Android it would show as a header with no rows.
-          if (showMihon || showLnReader) ...[
+          if (showMihon || showLnReader || showTsundoku) ...[
             const SizedBox(height: 28),
             const _SectionLabel('MANGA & NOVEL'),
             const SizedBox(height: 12),
@@ -325,7 +338,26 @@ class _HubPhoneView extends StatelessWidget {
                 updateCount: mihonUpdates,
                 onTap: () => open((nav) => nav.pushMihonSources<void>()),
               ),
-            if (showMihon && showLnReader) const SizedBox(height: 12),
+            if (showTsundoku) ...[
+              if (showMihon) const SizedBox(height: 12),
+              _EcoRow(
+                icon: Icons.menu_book_outlined,
+                title: context.l10n.tsundoku,
+                desc: 'Tsundoku novel extensions',
+                info: '$tsundokuCount sources',
+                active: activeIsTsundoku,
+                updateCount: tsundokuUpdates,
+                onTap: () => open(
+                  (nav) => nav.push<void>(
+                    MaterialPageRoute(
+                      builder: (_) => const TsundokuSourcesScreen(),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+            if ((showMihon || showTsundoku) && showLnReader)
+              const SizedBox(height: 12),
             if (showLnReader)
               _EcoRow(
                 icon: Icons.auto_stories_outlined,
@@ -369,6 +401,11 @@ String _activeSourceLabel(EntityId id) {
   }
   if (id.startsWith('mihon:')) {
     return sl<MihonManager>().get(SourceId(id))?.displayName ?? id;
+  }
+  if (id.startsWith('tsun:')) {
+    return sl.isRegistered<TsundokuManager>()
+        ? sl<TsundokuManager>().get(SourceId(id))?.displayName ?? id
+        : id;
   }
   if (id.startsWith('lnr:')) {
     return sl.isRegistered<LnReaderManager>()
@@ -626,6 +663,7 @@ class _HubTvViewState extends State<_HubTvView> {
         sl<CloudStreamManager>(),
         sl<AniyomiManager>(),
         sl<MihonManager>(),
+        if (sl.isRegistered<TsundokuManager>()) sl<TsundokuManager>(),
         ?mangayomi,
         if (sl.isRegistered<StremioManager>()) sl<StremioManager>(),
         if (sl.isRegistered<NuvioManager>()) sl<NuvioManager>(),
@@ -796,6 +834,21 @@ class _HubTvViewState extends State<_HubTvView> {
                         title: context.l10n.cloudStream,
                         subtitle: _csSubtitle(),
                         onTap: () => _openRoute((nav) => nav.pushCloudstreamSources<void>()),
+                      ),
+                    if (Platform.isAndroid &&
+                        sl.isRegistered<TsundokuManager>())
+                      row(
+                        icon: Icons.menu_book_outlined,
+                        title: context.l10n.tsundoku,
+                        subtitle:
+                            '${sl<TsundokuManager>().all.length} sources',
+                        onTap: () => _openRoute(
+                          (nav) => nav.push<void>(
+                            MaterialPageRoute(
+                              builder: (_) => const TsundokuSourcesScreen(),
+                            ),
+                          ),
+                        ),
                       ),
                     if (showAniyomi)
                       row(
