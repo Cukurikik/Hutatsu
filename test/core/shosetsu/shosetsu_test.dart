@@ -263,6 +263,65 @@ return {
 }
 ''';
 
+
+/// Cap probes live in their own fixture: the shared probe's
+/// JSON title truncates at 512 chars.
+String _capProbeLua() =>
+    '${_header(2, libVer: '1.1.0', dep: ['ThemeLib'])}\n'
+    r"""
+return {
+  id = 2, name = "CapProbe", hasSearch = false,
+  listings = { Listing("X", false, function(data)
+    local f = {}
+    f.concatMeta = pcall(table.concat, setmetatable({}, {
+      __index = function() return string.rep("y", 200000) end,
+      __len = function() return 100 end }))
+    f.concatMetaOk = table.concat(setmetatable({}, {
+      __index = function(_, k) return "v" .. k end,
+      __len = function() return 3 end }), "-")
+    local ccalls = 0
+    f.concatGrowing = pcall(table.concat, setmetatable({}, {
+      __index = function()
+        ccalls = ccalls + 1
+        return string.rep("y", ccalls * 100000)
+      end,
+      __len = function() return 100 end }))
+    f.concatRange = table.concat({ 10, 20, 30 }, ",", 2, 3)
+    f.concatInvalid = pcall(table.concat, { "a", true })
+    local evil = setmetatable({}, { __tostring = function()
+      return string.rep("z", 4000000) end })
+    f.formatMeta = pcall(string.format, "%s%s%s%s%s%s%s%s%s%s",
+      evil, evil, evil, evil, evil, evil, evil, evil, evil, evil)
+    f.formatMetaOk = string.format("%s!", setmetatable({}, {
+      __tostring = function() return "hi" end }))
+    local fcalls = 0
+    local growing = setmetatable({}, { __tostring = function()
+      fcalls = fcalls + 1
+      return string.rep("z", fcalls * 4000000) end })
+    f.formatGrowing = pcall(string.format, "%s%s%s%s%s",
+      growing, growing, growing, growing, growing)
+    f.formatShift = pcall(string.format, "%5s%*s%s%s%s%s%s",
+      "x", evil, evil, evil, evil, evil)
+    f.formatBoolNil = string.format("%s/%s/%s", true, nil, 42)
+    f.formatPrecMeta = string.format("%.3s", evil)
+    f.gsubCap = pcall(string.gsub, string.rep("a", 100000),
+      "a", string.rep("y", 200))
+    local g, gn = string.gsub("hello world", "o", "0")
+    f.gsubOk = g .. "/" .. gn
+    local g2, gn2 = string.gsub("aaa", "a", "b", 2)
+    f.gsubLimit = g2 .. "/" .. gn2
+    f.gsubFn = pcall(string.gsub, "aaa", "a",
+      function() return "b" end)
+    f.gsubTable = pcall(string.gsub, "aaa", "a", { a = "b" })
+    return { Novel({ title = json.encode(f), link = "/cap" }) }
+  end) },
+  parseNovel = function(url, lc)
+    return Novel.Info({ title = "CapProbe", chapters = {} })
+  end,
+  getPassage = function(url) return "x" end,
+}
+""";
+
 String _polluterLua() => '''
 ${_header(4)}
 local ok = pcall(function() string.polluted = "yes" end)
@@ -819,6 +878,36 @@ void main() {
       expect(f['formatOk'], '00042');
       expect(f['concatCap'], isFalse);
       expect(f['concatOk'], 'a-b');
+    });
+
+    test(
+        'review MEDIUM-1 remainder: metamethod-aware format/concat '
+        'caps, gsub capped', () async {
+      scriptOverrides['Beta'] = _capProbeLua();
+      await addAndEnable('2');
+      final items = await providerFor('2').popular();
+      final f =
+          jsonDecode(items.single.title) as Map<String, dynamic>;
+      // The re-reviewer's bypasses: 20,000,000 and 40,000,000
+      // chars before the fix.
+      expect(f['concatMeta'], isFalse);
+      expect(f['concatMetaOk'], 'v1-v2-v3');
+      expect(f['concatGrowing'], isFalse);
+      expect(f['concatRange'], '20,30');
+      expect(f['concatInvalid'], isFalse);
+      expect(f['formatMeta'], isFalse);
+      expect(f['formatMetaOk'], 'hi!');
+      expect(f['formatGrowing'], isFalse);
+      expect(f['formatShift'], isFalse);
+      expect(f['formatBoolNil'], 'true/nil/42');
+      expect(f['formatPrecMeta'], 'zzz');
+      expect(f['gsubCap'], isFalse);
+      expect(f['gsubOk'], 'hell0 w0rld/2');
+      expect(f['gsubLimit'], 'bba/2');
+      // The interpreter does not support function/table gsub
+      // replacements at all: visible failure, never expansion.
+      expect(f['gsubFn'], isFalse);
+      expect(f['gsubTable'], isFalse);
     });
 
     test('review MEDIUM-2: freeze holds vs overwrite, rawset, table.*',

@@ -1320,12 +1320,19 @@ class _Worker {
     // unboundedly before the isolate timeout can kill it.
     // string.rep counts the separator too (the ronde-56
     // review bypassed the cap with a 10k separator repeated
-    // 20k times); string.format counts width/precision and
-    // %s copies; table.concat counts the joined total.
+    // 20k times); string.format converts each %s argument
+    // through __tostring once and counts the measured copy;
+    // table.concat reads elements through __index/__len and
+    // counts the joined total as it builds; string.gsub
+    // projects its result match by match. The re-review
+    // bypassed the first format/concat estimates through
+    // metamethods, so all three are metamethod-aware now.
     // What remains uncapped, honestly: repeated `..`
     // concatenation (the interpreter never calls __concat
-    // for string..string — probed), string.gsub expansion,
-    // and plain table growth. Those are bounded only by the
+    // for string..string — probed), a single metamethod
+    // that allocates through that same `..` path, plain
+    // table growth, and json.encode of a table repeating
+    // one large string. Those are bounded only by the
     // per-call timeout kill.
     final formatRef = _captureField('string', 'format');
     ls.getGlobal('string');
@@ -1352,24 +1359,14 @@ class _Worker {
       return 1;
     });
     ls.setField(-2, 'rep');
-    ls.pushDartFunction((s) {
-      final fmt = s.checkString(1) ?? '';
-      if (_formatEstimate(s, fmt) > _maxLuaString) {
-        return s.error2('string.format result too large');
-      }
-      return _delegate(s, formatRef);
-    });
+    ls.pushDartFunction((s) => _formatCapped(s, formatRef));
     ls.setField(-2, 'format');
+    ls.pushDartFunction(_gsubCapped);
+    ls.setField(-2, 'gsub');
     ls.pop(1);
 
-    final concatRef = _captureField('table', 'concat');
     ls.getGlobal('table');
-    ls.pushDartFunction((s) {
-      if (_concatEstimate(s) > _maxLuaString) {
-        return s.error2('table.concat result too large');
-      }
-      return _delegate(s, concatRef);
-    });
+    ls.pushDartFunction(_concatCapped);
     ls.setField(-2, 'concat');
     // The table.* mutators write raw, bypassing __newindex;
     // guard them so a frozen host table stays frozen.
@@ -1603,113 +1600,208 @@ class _Worker {
     return false;
   }
 
-  /// Upper bound on a string.format result: literal text,
-  /// each conversion's width/precision, and %s/%q copies.
-  int _formatEstimate(LuaState s, String fmt) {
+  /// string.format with the 16 MiB result cap enforced
+  /// against metamethods. The estimate parser mirrors the
+  /// interpreter's own tag pattern exactly (one flag char,
+  /// digits, optional precision, one conversion letter —
+  /// no `*` width, no length modifiers), because a parser
+  /// that consumes arguments differently from the delegate
+  /// lets a `%s` argument slip past unmeasured (proven:
+  /// `"%5s%*s%s"` shifts every later argument). Each
+  /// `%s`/`%q` argument is converted ONCE here through
+  /// `__tostring` and replaced on the stack by the plain
+  /// string, so the delegate never re-invokes a metamethod
+  /// that could answer bigger the second time; the measured
+  /// length is the length that gets formatted. A single
+  /// `__tostring` can still allocate on its own (bounded by
+  /// the rep/format/concat/gsub caps inside it, or by the
+  /// uncapped `..` class), but the copies this call makes
+  /// are counted before the delegate allocates. `%q` and
+  /// `%e`/`%g` are not supported by the interpreter at all
+  /// and fail visibly in the delegate, after conversion.
+  int _formatCapped(LuaState s, int formatRef) {
+    final fmt = s.checkString(1) ?? '';
+    final tagPattern =
+        RegExp(r'%[ #+-0]?[0-9]*(\.[0-9]+)?[cdeEfgGioqsuxX%]');
+    // First pass: parse only, so a huge width/precision is
+    // refused before any __tostring side effect runs.
+    final conversions = <(int, String, int, int?)>[];
     var total = fmt.length;
-    var arg = 2;
-    var i = 0;
-    int cappedDigits() {
-      var value = 0;
-      while (i < fmt.length &&
-          fmt[i].compareTo('0') >= 0 &&
-          fmt[i].compareTo('9') <= 0) {
-        value = value * 10 + (fmt.codeUnitAt(i) - 48);
-        if (value > _maxLuaString) return value;
-        i++;
-      }
-      return value;
-    }
-
-    while (i < fmt.length) {
-      if (fmt[i] != '%') {
-        i++;
-        continue;
-      }
-      i++;
-      if (i < fmt.length && fmt[i] == '%') {
-        i++;
-        continue;
-      }
-      while (i < fmt.length && '-+ #0\''.contains(fmt[i])) {
-        i++;
-      }
-      var width = 0;
-      if (i < fmt.length && fmt[i] == '*') {
-        width = (s.checkInteger(arg++) ?? 0).abs();
-        i++;
-      } else {
-        width = cappedDigits();
-      }
-      var precision = 0;
-      if (i < fmt.length && fmt[i] == '.') {
-        i++;
-        if (i < fmt.length && fmt[i] == '*') {
-          precision = (s.checkInteger(arg++) ?? 0).abs();
-          i++;
-        } else {
-          precision = cappedDigits();
-        }
-      }
-      while (i < fmt.length && 'hlLjzt'.contains(fmt[i])) {
-        i++;
-      }
-      if (i >= fmt.length) break;
-      final conversion = fmt[i];
-      i++;
-      var contribution = width > precision ? width : precision;
-      if ((conversion == 's' || conversion == 'q') &&
-          arg <= s.getTop() &&
-          s.type(arg) == LuaType.luaString) {
-        var argLength = (s.toStr(arg) ?? '').length;
-        if (conversion == 'q') argLength += argLength ~/ 2 + 2;
-        if (precision > 0 && argLength > precision) {
-          argLength = precision;
-        }
-        if (argLength > contribution) contribution = argLength;
-      }
+    var arg = 1;
+    for (final match in tagPattern.allMatches(fmt)) {
+      final tag = match.group(0)!;
+      if (tag == '%%') continue;
       arg++;
-      total += contribution;
-      if (total > _maxLuaString) return total;
+      final conversion = tag[tag.length - 1];
+      var i = 1;
+      if (i < tag.length && ' #+-0'.contains(tag[i])) i++;
+      var width = 0;
+      while (i < tag.length && _isDigit(tag[i])) {
+        width = width * 10 + (tag.codeUnitAt(i) - 48);
+        if (width > _maxLuaString) {
+          return s.error2('string.format result too large');
+        }
+        i++;
+      }
+      int? precision;
+      if (i < tag.length && tag[i] == '.') {
+        i++;
+        var value = 0;
+        while (i < tag.length && _isDigit(tag[i])) {
+          value = value * 10 + (tag.codeUnitAt(i) - 48);
+          if (value > _maxLuaString) {
+            return s.error2('string.format result too large');
+          }
+          i++;
+        }
+        precision = value;
+      }
+      conversions.add((arg, conversion, width, precision));
+      if (conversion != 's' && conversion != 'q') {
+        // Numeric/char conversions: width or precision,
+        // plus a baseline for the digits themselves (a
+        // 64-bit integer is at most 22 octal digits; %f
+        // adds at most ~21 integer digits to its precision
+        // in this interpreter's sprintf — probed). Without
+        // the baseline, a format string of nothing but %d
+        // tags expands ~10x past the estimate.
+        final digits = (precision ?? 0) + 32;
+        total += width > digits ? width : digits;
+        if (total > _maxLuaString) {
+          return s.error2('string.format result too large');
+        }
+      }
     }
-    return total;
+    // Second pass: convert %s/%q arguments once, measure,
+    // replace the stack slot with the plain string.
+    for (final (argIndex, conversion, width, precision)
+        in conversions) {
+      if (conversion != 's' && conversion != 'q') continue;
+      var length = 32; // missing argument: "nil"-ish
+      if (argIndex <= s.getTop()) {
+        if (s.type(argIndex) == LuaType.luaString) {
+          length = (s.toStr(argIndex) ?? '').length;
+        } else {
+          final converted = s.toString2(argIndex) ?? '';
+          s.pop(1); // toString2 leaves its result pushed
+          length = converted.length;
+          s.pushString(converted);
+          s.replace(argIndex);
+        }
+      }
+      if (precision != null && length > precision) {
+        length = precision;
+      }
+      total += width > length ? width : length;
+      if (total > _maxLuaString) {
+        return s.error2('string.format result too large');
+      }
+    }
+    return _delegate(s, formatRef);
   }
 
-  /// Exact joined length of a table.concat call, or a value
-  /// over the cap when the range is absurd. Non-string
-  /// elements estimate as 0 and the original raises.
-  int _concatEstimate(LuaState s) {
-    if (!s.isTable(1)) return 0;
+  bool _isDigit(String ch) =>
+      ch.compareTo('0') >= 0 && ch.compareTo('9') <= 0;
+
+  /// table.concat implemented here instead of delegated,
+  /// so the cap is exact against metamethods: elements are
+  /// read once through __index (getI, not rawGetI — the
+  /// ronde-56 re-review bypassed the old raw estimate with
+  /// __index returning 200k strings and __len returning
+  /// 100), the default last index comes from __len, each
+  /// element is measured as it arrives and the running
+  /// total (separators included) is refused the moment it
+  /// passes the cap, before the joined string exists.
+  /// Stored parts never exceed the cap; one transient
+  /// element can exceed it only if it was allocated by an
+  /// uncapped path (`..` doubling) before this call.
+  int _concatCapped(LuaState s) {
+    s.len(1);
+    final tabLen = s.toIntegerX(-1);
+    s.pop(1);
+    if (tabLen == null) {
+      return s.error2('object length is not an integer');
+    }
     final sep = s.optString(2, '') ?? '';
     final first = s.optInteger(3, 1) ?? 1;
-    int last;
-    if (s.getTop() >= 4 && !s.isNoneOrNil(4)) {
-      last = s.checkInteger(4) ?? 0;
-    } else {
-      try {
-        s.len(1);
-        last = s.toInteger(-1);
-        s.pop(1);
-      } catch (_) {
-        return 0;
-      }
+    final last = s.optInteger(4, tabLen) ?? tabLen;
+    if (last < first) {
+      s.pushString('');
+      return 1;
     }
-    if (last < first) return 0;
-    final count = last - first + 1;
-    if (count > 4 * 1024 * 1024) return _maxLuaString + 1;
+    final countBig =
+        BigInt.from(last) - BigInt.from(first) + BigInt.one;
+    if (countBig > BigInt.from(4 * 1024 * 1024)) {
+      return s.error2('table.concat result too large');
+    }
+    final count = countBig.toInt();
+    if (count > 1 && sep.length > _maxLuaString ~/ (count - 1)) {
+      return s.error2('table.concat result too large');
+    }
     var total = sep.length * (count - 1);
+    final parts = <String>[];
     for (var k = first; k <= last; k++) {
-      s.rawGetI(1, k);
-      final type = s.type(-1);
-      if (type == LuaType.luaString) {
-        total += (s.toStr(-1) ?? '').length;
-      } else if (type == LuaType.luaNumber) {
-        total += (s.toStr(-1) ?? '').length;
+      s.getI(1, k);
+      if (!s.isString(-1)) {
+        final typeName = s.typeName2(-1);
+        s.pop(1);
+        return s.error2(
+          "invalid value (%s) at index %d in table for 'concat'",
+          [typeName, k],
+        );
       }
+      final text = s.toStr(-1) ?? '';
       s.pop(1);
-      if (total > _maxLuaString) return total;
+      total += text.length;
+      if (total > _maxLuaString) {
+        return s.error2('table.concat result too large');
+      }
+      parts.add(text);
     }
-    return total;
+    s.pushString(parts.join(sep));
+    return 1;
+  }
+
+  /// string.gsub implemented here with the semantics the
+  /// interpreter already has (Dart RegExp pattern, literal
+  /// replacement string — function/table replacements are
+  /// not supported by lua_dardo_plus 0.3.1 at all and fail
+  /// in checkString, probed) plus the result cap: the
+  /// result length is projected match by match and refused
+  /// before the replacement that would pass the cap is
+  /// handed to the buffer. The projection adds the
+  /// not-yet-scanned tail at full length, so a call whose
+  /// later matches would delete most of the tail can be
+  /// refused slightly early near the cap; it never lets
+  /// the built string pass the cap.
+  int _gsubCapped(LuaState s) {
+    final subject = s.checkString(1) ?? '';
+    final pattern = s.checkString(2) ?? '';
+    final repl = s.checkString(3) ?? '';
+    final limit = s.optInteger(4, -1) ?? -1;
+    if (subject.isEmpty || limit == 0) {
+      s.pushString(subject);
+      s.pushInteger(0);
+      return 2;
+    }
+    var count = 0;
+    var built = 0;
+    var lastEnd = 0;
+    final result = subject.replaceAllMapped(RegExp(pattern), (match) {
+      if (limit > 0 && count >= limit) {
+        return match.group(0)!;
+      }
+      count++;
+      built += (match.start - lastEnd) + repl.length;
+      lastEnd = match.end;
+      if (built + (subject.length - lastEnd) > _maxLuaString) {
+        s.error2('string.gsub result too large');
+      }
+      return repl;
+    });
+    s.pushString(result);
+    s.pushInteger(count);
+    return 2;
   }
 
   /// Makes the table at [absIndex] a read-only proxy: its
