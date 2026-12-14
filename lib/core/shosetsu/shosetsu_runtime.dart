@@ -8,6 +8,7 @@ import 'package:html/dom.dart' as dom;
 import 'package:html/parser.dart' as html_parser;
 import 'package:lua_dardo_plus/lua.dart';
 
+import 'shosetsu_format.dart';
 import '../network/bounded_stream.dart';
 import '../network/public_https_url.dart';
 
@@ -1320,8 +1321,12 @@ class _Worker {
     // unboundedly before the isolate timeout can kill it.
     // string.rep counts the separator too (the ronde-56
     // review bypassed the cap with a 10k separator repeated
-    // 20k times); string.format converts each %s argument
-    // through __tostring once and counts the measured copy;
+    // 20k times); string.format is implemented in Dart
+    // (shosetsu_format.dart) with one parser that validates,
+    // measures, and executes — delegation to the interpreter
+    // plus sprintf let positional %1$s segments repeat one
+    // argument past the cap unseen by any estimator
+    // (re-review 3), so there is no delegate left to mismatch;
     // table.concat reads elements through __index/__len and
     // counts the joined total as it builds; string.gsub
     // projects its result match by match. The re-review
@@ -1334,7 +1339,6 @@ class _Worker {
     // table growth, and json.encode of a table repeating
     // one large string. Those are bounded only by the
     // per-call timeout kill.
-    final formatRef = _captureField('string', 'format');
     ls.getGlobal('string');
     ls.pushNil();
     ls.setField(-2, 'dump');
@@ -1359,7 +1363,7 @@ class _Worker {
       return 1;
     });
     ls.setField(-2, 'rep');
-    ls.pushDartFunction((s) => _formatCapped(s, formatRef));
+    ls.pushDartFunction(_formatCapped);
     ls.setField(-2, 'format');
     ls.pushDartFunction(_gsubCapped);
     ls.setField(-2, 'gsub');
@@ -1600,128 +1604,51 @@ class _Worker {
     return false;
   }
 
-  /// string.format with the 16 MiB result cap enforced
-  /// against metamethods and missing arguments. A conversion
-  /// whose argument is missing is refused outright — real
-  /// Lua errors (`bad argument #n to 'format' (no value)`) —
-  /// because the delegate reads it with `toString2(argIdx)`
-  /// and no bounds check, and `toString2` PUSHES its result:
-  /// the next missing `%s` then reads that pushed conversion
-  /// and repeats it, so `format("%s%s", evil)` with one
-  /// 4,000,000-char `__tostring` argument produced two
-  /// copies while an estimator counting a missing argument
-  /// as `"nil"`-sized saw one (ronde-56 re-review 2). The
-  /// estimate parser mirrors the
-  /// interpreter's own tag pattern exactly (one flag char,
-  /// digits, optional precision, one conversion letter —
-  /// no `*` width, no length modifiers), because a parser
-  /// that consumes arguments differently from the delegate
-  /// lets a `%s` argument slip past unmeasured (proven:
-  /// `"%5s%*s%s"` shifts every later argument). Each
-  /// `%s`/`%q` argument is converted ONCE here through
-  /// `__tostring` and replaced on the stack by the plain
-  /// string, so the delegate never re-invokes a metamethod
-  /// that could answer bigger the second time; the measured
-  /// length is the length that gets formatted. A single
-  /// `__tostring` can still allocate on its own (bounded by
-  /// the rep/format/concat/gsub caps inside it, or by the
-  /// uncapped `..` class), but the copies this call makes
-  /// are counted before the delegate allocates. `%q` and
-  /// `%e`/`%g` are not supported by the interpreter at all
-  /// and fail visibly in the delegate, after conversion.
-  int _formatCapped(LuaState s, int formatRef) {
+  /// string.format with the 16 MiB result cap, implemented
+  /// in Dart (shosetsu_format.dart) and never delegated: one
+  /// parser validates, measures, and executes, so the
+  /// estimator/delegate mismatch class that produced three
+  /// successive bypasses — metamethod answers bigger on the
+  /// second call (re-review), missing arguments repeating a
+  /// pushed conversion (re-review 2), and positional `%1$s`
+  /// sprintf segments no estimator counted (re-review 3) —
+  /// has no second interpretation left to hide in. This
+  /// adapter only exposes the stack: the numeric view (Lua
+  /// number, numeric string, or null for the lenient zero)
+  /// and the `%s` view (plain string, or one `__tostring`
+  /// conversion whose pushed result is popped here).
+  int _formatCapped(LuaState s) {
     final fmt = s.checkString(1) ?? '';
-    final tagPattern =
-        RegExp(r'%[ #+-0]?[0-9]*(\.[0-9]+)?[cdeEfgGioqsuxX%]');
-    // First pass: parse only, so a huge width/precision is
-    // refused before any __tostring side effect runs.
-    final conversions = <(int, String, int, int?)>[];
-    var total = fmt.length;
-    var arg = 1;
-    for (final match in tagPattern.allMatches(fmt)) {
-      final tag = match.group(0)!;
-      if (tag == '%%') continue;
-      arg++;
-      final conversion = tag[tag.length - 1];
-      var i = 1;
-      if (i < tag.length && ' #+-0'.contains(tag[i])) i++;
-      var width = 0;
-      while (i < tag.length && _isDigit(tag[i])) {
-        width = width * 10 + (tag.codeUnitAt(i) - 48);
-        if (width > _maxLuaString) {
-          return s.error2('string.format result too large');
-        }
-        i++;
-      }
-      int? precision;
-      if (i < tag.length && tag[i] == '.') {
-        i++;
-        var value = 0;
-        while (i < tag.length && _isDigit(tag[i])) {
-          value = value * 10 + (tag.codeUnitAt(i) - 48);
-          if (value > _maxLuaString) {
-            return s.error2('string.format result too large');
+    try {
+      final result = formatLuaString(
+        fmt,
+        maxLength: _maxLuaString,
+        argCount: s.getTop() - 1,
+        numberArg: (index) {
+          final slot = index + 2;
+          if (s.isInteger(slot)) return s.toInteger(slot);
+          if (s.isNumber(slot)) return s.toNumber(slot);
+          if (s.type(slot) == LuaType.luaString) {
+            return s.toStr(slot);
           }
-          i++;
-        }
-        precision = value;
-      }
-      conversions.add((arg, conversion, width, precision));
-      if (conversion != 's' && conversion != 'q') {
-        // Numeric/char conversions: width or precision,
-        // plus a baseline for the digits themselves (a
-        // 64-bit integer is at most 22 octal digits; %f
-        // adds at most ~21 integer digits to its precision
-        // in this interpreter's sprintf — probed). Without
-        // the baseline, a format string of nothing but %d
-        // tags expands ~10x past the estimate.
-        final digits = (precision ?? 0) + 32;
-        total += width > digits ? width : digits;
-        if (total > _maxLuaString) {
-          return s.error2('string.format result too large');
-        }
-      }
-    }
-    // Every conversion must have its argument present
-    // (explicit nil is present and formats as "nil" for %s).
-    // Refused here, before any __tostring side effect runs,
-    // so the delegate can never read a pushed conversion as
-    // a missing argument and repeat it past the cap.
-    if (arg > s.getTop()) {
-      return s.error2(
-        "bad argument #%d to 'format' (no value)",
-        [s.getTop() + 1],
+          return null;
+        },
+        stringArg: (index) {
+          final slot = index + 2;
+          if (s.type(slot) == LuaType.luaString) {
+            return s.toStr(slot) ?? '';
+          }
+          final converted = s.toString2(slot) ?? '';
+          s.pop(1); // toString2 leaves its result pushed
+          return converted;
+        },
       );
+      s.pushString(result);
+      return 1;
+    } on LuaFormatException catch (e) {
+      return s.error2(e.message, e.args);
     }
-    // Second pass: convert %s/%q arguments once, measure,
-    // replace the stack slot with the plain string. Every
-    // argIndex is within the stack by the check above.
-    for (final (argIndex, conversion, width, precision)
-        in conversions) {
-      if (conversion != 's' && conversion != 'q') continue;
-      var length = 0;
-      if (s.type(argIndex) == LuaType.luaString) {
-        length = (s.toStr(argIndex) ?? '').length;
-      } else {
-        final converted = s.toString2(argIndex) ?? '';
-        s.pop(1); // toString2 leaves its result pushed
-        length = converted.length;
-        s.pushString(converted);
-        s.replace(argIndex);
-      }
-      if (precision != null && length > precision) {
-        length = precision;
-      }
-      total += width > length ? width : length;
-      if (total > _maxLuaString) {
-        return s.error2('string.format result too large');
-      }
-    }
-    return _delegate(s, formatRef);
   }
-
-  bool _isDigit(String ch) =>
-      ch.compareTo('0') >= 0 && ch.compareTo('9') <= 0;
 
   /// table.concat implemented here instead of delegated,
   /// so the cap is exact against metamethods: elements are

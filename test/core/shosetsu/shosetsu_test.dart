@@ -444,6 +444,108 @@ return {
 }
 """;
 
+/// Positional-segment probes (ronde-56 re-review 3): the old
+/// estimator counted interpreter tags while the delegate
+/// handed whole literal segments starting with `%` to
+/// sprintf, whose positional `%1$s` repeats one argument past
+/// the cap. string.format is now a Dart formatter with one
+/// parser (shosetsu_format.dart); these checks pin the
+/// reviewer probes, their variants, no-side-effect refusal,
+/// and the ordinary subset extensions actually use. Each
+/// check appends one flag character; the test expects all
+/// ones.
+String _formatProbeLua() =>
+    '${_header(2, libVer: '1.1.0', dep: ['ThemeLib'])}\n'
+    r"""
+return {
+  id = 2, name = "FormatProbe", hasSearch = false,
+  listings = { Listing("X", false, function(data)
+    local flags = {}
+    local function chk(v) flags[#flags + 1] = v and "1" or "0" end
+    local function fails(fn, ...) chk(not pcall(fn, ...)) end
+    local evil = setmetatable({}, { __tostring = function()
+      return string.rep("z", 2000000) end })
+    -- Reviewer probes: was 20,000,000 / 20,000,000 /
+    -- 24,000,000 characters, all past the 16,777,216 cap.
+    fails(string.format, string.rep("%1$s", 10), evil)
+    fails(string.format, "%1$20000000s", "x")
+    local a8 = string.rep("a", 8000000)
+    local b8 = string.rep("b", 8000000)
+    fails(string.format, "%s%1$s%1$s", a8, b8)
+    -- Positional variants, after a tag, method syntax.
+    fails(string.format, "%1$d", 42)
+    fails(string.format, "%2$s", "a", "b")
+    fails(string.format, "%1$10d", 42)
+    fails(string.format, "%s%1$s", "a")
+    fails(function() return ("%1$s%1$s"):format(evil) end)
+    -- Other unsupported segments fail visibly.
+    fails(string.format, "%*s", 5, "hi")
+    fails(string.format, "%lls", "hi")
+    fails(string.format, "%e", 1.5)
+    fails(string.format, "%g", 1.5)
+    fails(string.format, "%q", "hi")
+    fails(string.format, "%y", 1)
+    fails(string.format, "%5%", 1)
+    fails(string.format, "%")
+    fails(string.format, "abc%")
+    -- Refusal runs no __tostring at all.
+    local calls = 0
+    local counted = setmetatable({}, { __tostring = function()
+      calls = calls + 1
+      return "hi"
+    end })
+    chk(not pcall(string.format, "%s%1$s", counted)
+      and calls == 0)
+    chk(not pcall(string.format, "%20000000d%s", 1, counted)
+      and calls == 0)
+    chk(not pcall(string.format, "%s%.20000000f", counted, 1.5)
+      and calls == 0)
+    -- Cap exactness with plain big strings.
+    local big = string.rep("z", 4000000)
+    chk(#string.format("%s%s%s%s", big, big, big, big)
+      == 16000000)
+    fails(string.format, "%s%s%s%s%s", big, big, big, big, big)
+    -- Ordinary subset, exact output.
+    chk(string.format("%d %s %.2f %02d %-10s|",
+      42, "hi", 1.005, 7, "ab")
+      == "42 hi 1.01 07 ab        |")
+    chk(string.format("%x %X %o %u %i %c %%",
+      255, 255, 8, 42, -3, 65) == "ff FF 10 42 -3 A %")
+    chk(string.format("%+d % d %#x %#o %05d %-5d|",
+      42, 42, 255, 8, -42, 42)
+      == "+42  42 0xff 010 -0042 42   |")
+    chk(string.format("%f %.0f %.1f %10.3f|%-10.3f|%010.3f",
+      1.5, 2.5, 9.99, 1.5, 1.5, -1.5)
+      == "1.500000 3 10.0      1.500|1.500     |-00001.500")
+    chk(string.format("%s %s %s %s", 42, 1.5, true, nil)
+      == "42 1.5 true nil")
+    chk(string.format("100%% done") == "100% done")
+    chk(string.format("Chapter %d: %s", 12, "Dawn")
+      == "Chapter 12: Dawn")
+    -- Lua semantics where the delegate was wrong.
+    chk(string.format("%d %d %f", 3.7, "42", "1.5")
+      == "3 42 1.500000")
+    chk(string.format("%x %u", -1, -1)
+      == "ffffffffffffffff 18446744073709551615")
+    chk(string.format("%5c|%-5c|", 65, 65) == "    A|A    |")
+    chk(string.format("%.5d|%08.5d", 42, 42)
+      == "00042|   00042")
+    chk(string.format("%.s|", "hi") == "|")
+    -- Lenient zero and missing argument, as before.
+    chk(string.format("%d %f", nil, nil) == "0 0.000000")
+    fails(string.format, "%s%s", "a")
+    return { Novel({
+      title = json.encode({ flags = table.concat(flags) }),
+      link = "/format",
+    }) }
+  end) },
+  parseNovel = function(url, lc)
+    return Novel.Info({ title = "FormatProbe", chapters = {} })
+  end,
+  getPassage = function(url) return "x" end,
+}
+""";
+
 String _polluterLua() => '''
 ${_header(4)}
 local ok = pcall(function() string.polluted = "yes" end)
@@ -1053,6 +1155,26 @@ void main() {
       // produced 24,000,000 / 40,000,000 characters instead
       // of erroring.
       expect(f['flags'], '1' * 73);
+    });
+
+    test(
+        'review MEDIUM remainder: positional sprintf segments '
+        'cannot pass the format cap', () async {
+      scriptOverrides['Beta'] = _formatProbeLua();
+      await addAndEnable('2');
+      final items = await providerFor('2').popular();
+      final f =
+          jsonDecode(items.single.title) as Map<String, dynamic>;
+      // 36 checks, each one flag character: the reviewer's
+      // three positional probes (was 20,000,000 / 20,000,000
+      // / 24,000,000 characters), positional variants and
+      // method syntax, other unsupported segments failing
+      // visibly, refusal with zero __tostring side effects,
+      // cap exactness at 16,000,000, and the ordinary format
+      // subset with exact output. string.format is a Dart
+      // formatter now (shosetsu_format.dart); there is no
+      // delegate segment left to reinterpret.
+      expect(f['flags'], '1' * 36);
     });
 
     test('review MEDIUM-2: freeze holds vs overwrite, rawset, table.*',
