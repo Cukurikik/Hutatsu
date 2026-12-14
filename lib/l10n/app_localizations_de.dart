@@ -6838,4 +6838,85 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get kotatsuNoInstalled => 'Keine Kotatsu-Quellen installiert.';
+
+  @override
+  String get hayaseExtensions => 'Hayase-Erweiterungen';
+
+  @override
+  String get hayaseAddIndex => 'Index hinzufügen';
+
+  @override
+  String get hayaseIndexUrl => 'Hayase-Index-URL';
+
+  @override
+  String get hayasePrivacyNote =>
+      'Hayase-Erweiterungen sind Code von Drittanbietern, der Torrent-Releases findet. Nur Torrent-Erweiterungen werden unterstützt; NZB-, Untertitel- und WebSeed-Einträge werden herausgefiltert. Eine Erweiterung läuft nur, wenn du sie einschaltest, sieht die Titel, die du suchst und abspielst, und kann ihre eigenen Server kontaktieren. Torrent-Wiedergabe ist Peer-to-Peer und erfordert zuerst die Annahme der Datenschutz-Warnung. 18+-Inhalte sind nicht immer markiert. Aktiviere nur Erweiterungen, denen du vertraust.';
+
+  @override
+  String get hayaseExtensionsEnabled => 'Hayase-Erweiterungen aktivieren';
+
+  @override
+  String get hayaseNoRepositories =>
+      'Noch keine Indizes. Füge einen hinzu, um zu beginnen.';
+
+  @override
+  String get hayaseRepositoryAdded => 'Index hinzugefügt';
+
+  @override
+  String get hayaseRepositoryRemoved => 'Index entfernt';
+
+  @override
+  String get hayaseRepositoryRefreshed => 'Index aktualisiert';
+
+  @override
+  String get hayaseRequestFailed => 'Hayase-Anfrage fehlgeschlagen';
+
+  @override
+  String hayaseExtensionsCount(int count) {
+    return '$count Erweiterungen';
+  }
+
+  @override
+  String hayaseFilteredCount(int count) {
+    return '$count nicht unterstützt (NZB/Untertitel/WebSeed)';
+  }
+
+  @override
+  String hayaseHiddenNsfwCount(int count) {
+    return '$count ausgeblendet (18+-Schalter aus)';
+  }
+
+  @override
+  String get hayaseAndroidOnly =>
+      'Torrent-Wiedergabe und -Downloads benötigen die Android-Torrent-Engine, die diese Plattform nicht hat. Indizes und Erweiterungen können hier verwaltet werden, aber Hayase-Quellen erscheinen auf diesem Gerät nicht und lassen sich nicht abspielen.';
+
+  @override
+  String hayaseCredentialOptions(int count) {
+    return '$count Anmeldeoptionen ignoriert';
+  }
+
+  @override
+  String get torrentPrivacyTitle => 'Peer-to-Peer-Datenschutz';
+
+  @override
+  String get torrentPrivacyBody =>
+      'Torrents verbinden sich direkt mit anderen Personen (Peers). Deine IP-Adresse wird für Peers, Tracker und die DHT sichtbar, und dein Gerät lädt Teile hoch, während ein Torrent abgespielt oder heruntergeladen wird. Das Stoppen der Wiedergabe oder des Downloads schließt die Verbindungen; danach wird nichts im Hintergrund geseedet. Ob Torrent-Nutzung in deinem Netzwerk und nach deinem lokalen Recht erlaubt ist, liegt in deiner Verantwortung. Peer-to-Peer für dieses Profil erlauben?';
+
+  @override
+  String get torrentPrivacyAllow => 'Peer-to-Peer erlauben';
+
+  @override
+  String get torrentPrivacyDecline => 'Nicht jetzt';
+
+  @override
+  String get torrentPrivacyAllowed => 'Peer-to-Peer für dieses Profil erlaubt';
+
+  @override
+  String get torrentPrivacyOff => 'Peer-to-Peer für dieses Profil aus';
+
+  @override
+  String get torrentClearCache => 'Torrent-Cache leeren';
+
+  @override
+  String get torrentCacheCleared => 'Torrent-Cache geleert';
 }

@@ -6837,4 +6837,85 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get kotatsuNoInstalled => 'Aucune source Kotatsu installée.';
+
+  @override
+  String get hayaseExtensions => 'Extensions Hayase';
+
+  @override
+  String get hayaseAddIndex => 'Ajouter l\'index';
+
+  @override
+  String get hayaseIndexUrl => 'URL de l\'index Hayase';
+
+  @override
+  String get hayasePrivacyNote =>
+      'Les extensions Hayase sont du code tiers qui trouve des releases torrent. Seules les extensions torrent sont prises en charge ; les entrées NZB, sous-titres et WebSeed sont filtrées. Une extension ne s\'exécute que lorsque vous l\'activez, voit les titres que vous recherchez et lisez, et peut contacter ses propres serveurs. La lecture torrent est en pair-à-pair et exige d\'abord l\'acceptation de l\'avertissement de confidentialité. Le contenu 18+ n\'est pas toujours marqué. N\'activez que des extensions de confiance.';
+
+  @override
+  String get hayaseExtensionsEnabled => 'Activer les extensions Hayase';
+
+  @override
+  String get hayaseNoRepositories =>
+      'Aucun index pour le moment. Ajoutez-en un pour commencer.';
+
+  @override
+  String get hayaseRepositoryAdded => 'Index ajouté';
+
+  @override
+  String get hayaseRepositoryRemoved => 'Index supprimé';
+
+  @override
+  String get hayaseRepositoryRefreshed => 'Index actualisé';
+
+  @override
+  String get hayaseRequestFailed => 'Échec de la requête Hayase';
+
+  @override
+  String hayaseExtensionsCount(int count) {
+    return '$count extensions';
+  }
+
+  @override
+  String hayaseFilteredCount(int count) {
+    return '$count non prises en charge (NZB/sous-titres/WebSeed)';
+  }
+
+  @override
+  String hayaseHiddenNsfwCount(int count) {
+    return '$count masquées (option 18+ désactivée)';
+  }
+
+  @override
+  String get hayaseAndroidOnly =>
+      'La lecture et les téléchargements torrent nécessitent le moteur torrent Android, que cette plateforme n\'a pas. Les index et extensions peuvent être gérés ici, mais les sources Hayase n\'apparaîtront pas et ne se liront pas sur cet appareil.';
+
+  @override
+  String hayaseCredentialOptions(int count) {
+    return '$count options d\'identifiants ignorées';
+  }
+
+  @override
+  String get torrentPrivacyTitle => 'Confidentialité pair-à-pair';
+
+  @override
+  String get torrentPrivacyBody =>
+      'Les torrents se connectent directement à d\'autres personnes (pairs). Votre adresse IP sera visible par les pairs, les trackers et la DHT, et votre appareil envoie des pièces pendant la lecture ou le téléchargement d\'un torrent. Arrêter la lecture ou le téléchargement ferme les connexions ; rien ne continue en arrière-plan ensuite. Le fait que l\'usage des torrents soit autorisé sur votre réseau et selon votre loi locale relève de votre responsabilité. Autoriser le pair-à-pair pour ce profil ?';
+
+  @override
+  String get torrentPrivacyAllow => 'Autoriser le pair-à-pair';
+
+  @override
+  String get torrentPrivacyDecline => 'Pas maintenant';
+
+  @override
+  String get torrentPrivacyAllowed => 'Pair-à-pair autorisé pour ce profil';
+
+  @override
+  String get torrentPrivacyOff => 'Pair-à-pair désactivé pour ce profil';
+
+  @override
+  String get torrentClearCache => 'Vider le cache torrent';
+
+  @override
+  String get torrentCacheCleared => 'Cache torrent vidé';
 }

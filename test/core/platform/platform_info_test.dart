@@ -313,7 +313,7 @@ void main() {
       }
     });
 
-    test('lexical platform-static count in lib is locked at 115', () {
+    test('lexical platform-static count in lib is locked at 117', () {
       // 173 before ronde 40, minus 74 migrated code sites, plus the 5
       // reads inside platform_info.dart itself, minus 1 doc comment in
       // cloudstream_provider.dart that now names the seam instead.
@@ -328,7 +328,9 @@ void main() {
       // Ronde 54: +5 platform statics in ireader Android-only paths.
       // Ronde 55: home boot no longer reads Platform.isAndroid
       // for the removed notify-only check, so 112.
-      expect(total, 115);
+      // Ronde 58: +2 platform statics — Hayase torrent support is
+      // Android-only (manager default + hub row), so 117.
+      expect(total, 117);
 
       final seam =
           File('lib/core/platform/platform_info.dart').readAsStringSync();

@@ -13,14 +13,15 @@ import org.libtorrent4j.SessionManager
 import org.libtorrent4j.TorrentHandle
 import org.libtorrent4j.TorrentInfo
 import java.io.File
-import java.net.URL
 import java.util.Collections
 import org.json.JSONObject
 
 /**
  * Native torrent DOWNLOAD engine (offline save — Phase 2). Completely separate
  * from [TorrentEngine] (streaming): its own persistent [SessionManager], its own
- * channels. Downloads the largest video file of a torrent to a real temp dir and
+ * channels. Downloads the selected video file of a torrent (explicit
+ * index, the requested episode's file in a batch, else the largest
+ * video) to a real temp dir and
  * reports progress; the SAF copy to the user's folder + foreground service +
  * fast-resume are layered on in later tasks.
  *
@@ -45,7 +46,14 @@ class TorrentDownloadEngine(
     private val saveTree = Collections.synchronizedMap(HashMap<String, String?>())
     private val done = Collections.synchronizedSet(HashSet<String>())
     // Torrents accepted while >= MAX_ACTIVE are running.
-    private data class Pending(val id: String, val uri: String, val saveTreeUri: String?)
+    private data class Pending(
+        val id: String, val uri: String, val saveTreeUri: String?,
+        val fileIndex: Int?, val episode: Int?,
+    )
+    // File chosen at download start, reused at completion so a
+    // batch download copies the episode it downloaded, not the
+    // largest file in the torrent.
+    private val selectedFile = Collections.synchronizedMap(HashMap<String, Int>())
     private val pending = Collections.synchronizedList(ArrayList<Pending>())
     @Volatile private var poller: Thread? = null
 
@@ -57,12 +65,14 @@ class TorrentDownloadEngine(
                     val uri = call.argument<String>("uri")
                     val tree = call.argument<String>("saveTreeUri")
                     val allowMobile = call.argument<Boolean>("allowMobileData") ?: false
+                    val fileIndex = (call.argument<Number>("fileIndex"))?.toInt()
+                    val episode = (call.argument<Number>("episode"))?.toInt()
                     if (id.isNullOrBlank() || uri.isNullOrBlank()) {
                         result.error("bad_args", "id + uri required", null)
                     } else if (isMetered() && !allowMobile) {
                         result.error("wifi_only", "Torrents are set to Wi-Fi only", null)
                     } else {
-                        enqueue(id, uri, tree, allowMobile)
+                        enqueue(id, uri, tree, allowMobile, fileIndex, episode)
                         result.success(null)
                     }
                 }
@@ -111,15 +121,18 @@ class TorrentDownloadEngine(
     }
 
     @Synchronized
-    private fun enqueue(id: String, uri: String, treeUri: String?, allowMobile: Boolean) {
+    private fun enqueue(
+        id: String, uri: String, treeUri: String?, allowMobile: Boolean,
+        fileIndex: Int? = null, episode: Int? = null,
+    ) {
         saveTree[id] = treeUri
-        persist(id, uri, treeUri, allowMobile)
+        persist(id, uri, treeUri, allowMobile, fileIndex, episode)
         if (handles.size >= MAX_ACTIVE) {
-            pending.add(Pending(id, uri, treeUri))
+            pending.add(Pending(id, uri, treeUri, fileIndex, episode))
             emit(id, "queued")
             return
         }
-        startDownload(id, uri)
+        startDownload(id, uri, fileIndex, episode)
     }
 
     private fun ensureService() {
@@ -138,7 +151,7 @@ class TorrentDownloadEngine(
         }
     }
 
-    private fun startDownload(id: String, uri: String) {
+    private fun startDownload(id: String, uri: String, fileIndex: Int?, episode: Int?) {
         emit(id, "downloading")
         ensureService()
         Thread {
@@ -150,7 +163,7 @@ class TorrentDownloadEngine(
                         ?: throw IllegalStateException("no_metadata")
                     TorrentInfo(data)
                 } else {
-                    TorrentInfo(URL(uri).readBytes())
+                    TorrentInfo(TorrentMetadataFetch.fetch(uri))
                 }
                 s.download(ti, saveDir)
                 var h: TorrentHandle? = null
@@ -161,16 +174,21 @@ class TorrentDownloadEngine(
                 }
                 val handle = h?.takeIf { it.isValid } ?: throw IllegalStateException("no_handle")
 
-                // Download ONLY the largest video file (full file, all pieces).
+                // Download ONLY the selected video file (full
+                // file, all pieces): explicit index, else the
+                // requested episode's file in a batch, else the
+                // largest video.
                 val files = ti.files()
-                var idx = -1; var best = -1L
-                for (i in 0 until files.numFiles()) {
-                    val name = files.fileName(i).lowercase()
-                    if (VIDEO_EXTS.any { name.endsWith(it) } && files.fileSize(i) > best) {
-                        best = files.fileSize(i); idx = i
-                    }
-                }
-                if (idx < 0) throw IllegalStateException("no_video_in_torrent")
+                val magnetFileIndex = Regex("[?&]so=(\d+)")
+                    .find(uri)?.groupValues?.get(1)?.toIntOrNull()
+                val idx = TorrentFileSelection.select(
+                    files.numFiles(),
+                    fileIndex ?: magnetFileIndex,
+                    episode,
+                    { files.fileSize(it) },
+                    { files.filePath(it) },
+                )
+                selectedFile[id] = idx
                 for (i in 0 until files.numFiles()) {
                     handle.filePriority(i, if (i == idx) Priority.DEFAULT else Priority.IGNORE)
                 }
@@ -219,15 +237,12 @@ class TorrentDownloadEngine(
             emit(id, "copying", progress = 1.0)
             val ti = h.torrentFile()
             val files = ti.files()
-            var idx = 0; var best = -1L
-            for (i in 0 until files.numFiles()) {
-                val name = files.fileName(i).lowercase()
-                if (VIDEO_EXTS.any { name.endsWith(it) } && files.fileSize(i) > best) {
-                    best = files.fileSize(i); idx = i
-                }
-            }
+            val idx = selectedFile[id] ?: TorrentFileSelection.select(
+                files.numFiles(), null, null,
+                { files.fileSize(it) }, { files.filePath(it) },
+            )
             val saveDir = File(context.filesDir, "torrent_downloads/$id")
-            val file = File(saveDir, files.filePath(idx))
+            val file = TorrentFileSelection.fileInside(saveDir, files.filePath(idx))
             h.pause() // stop seeding once the file is complete
 
             // Copy into the user's chosen SAF folder (libtorrent can't write to
@@ -247,6 +262,7 @@ class TorrentDownloadEngine(
             emit(id, "failed", error = t.message) // temp kept for a retry
         } finally {
             handles.remove(id)
+            selectedFile.remove(id)
             unpersist(id)
             startNext()
         }
@@ -302,6 +318,7 @@ class TorrentDownloadEngine(
 
     private fun cleanup(id: String) {
         done.remove(id)
+        selectedFile.remove(id)
         saveTree.remove(id)
         unpersist(id)
         try { File(context.filesDir, "torrent_downloads/$id").deleteRecursively() } catch (_: Throwable) {}
@@ -317,7 +334,7 @@ class TorrentDownloadEngine(
             maybeStopService() // nothing left to run → release the process
             return
         }
-        startDownload(next.id, next.uri)
+        startDownload(next.id, next.uri, next.fileIndex, next.episode)
     }
 
     // ── fast-resume across app restart ──────────────────────────────────────
@@ -328,12 +345,17 @@ class TorrentDownloadEngine(
     private fun prefs() =
         context.getSharedPreferences("torrent_dl", Context.MODE_PRIVATE)
 
-    private fun persist(id: String, uri: String, treeUri: String?, allowMobile: Boolean) {
+    private fun persist(
+        id: String, uri: String, treeUri: String?, allowMobile: Boolean,
+        fileIndex: Int? = null, episode: Int? = null,
+    ) {
         try {
             val obj = JSONObject()
                 .put("uri", uri)
                 .put("tree", treeUri ?: JSONObject.NULL)
                 .put("mobile", allowMobile)
+                .put("fileIndex", fileIndex ?: JSONObject.NULL)
+                .put("episode", episode ?: JSONObject.NULL)
             val p = prefs()
             val ids = HashSet(p.getStringSet("ids", emptySet()) ?: emptySet())
             ids.add(id)
@@ -362,9 +384,13 @@ class TorrentDownloadEngine(
                     val uri = obj.optString("uri")
                     val tree = if (obj.isNull("tree")) null else obj.optString("tree")
                     val mobile = obj.optBoolean("mobile", false)
+                    val fileIndex = if (obj.isNull("fileIndex")) null
+                        else obj.optInt("fileIndex")
+                    val episode = if (obj.isNull("episode")) null
+                        else obj.optInt("episode")
                     if (uri.isBlank()) { unpersist(id); continue }
                     if (isMetered() && !mobile) continue // wait for Wi-Fi; stay queued
-                    enqueue(id, uri, tree, mobile)
+                    enqueue(id, uri, tree, mobile, fileIndex, episode)
                 }
             } catch (_: Throwable) {}
         }.also { it.isDaemon = true }.start()
@@ -372,7 +398,5 @@ class TorrentDownloadEngine(
 
     companion object {
         private const val MAX_ACTIVE = 2
-        private val VIDEO_EXTS =
-            listOf(".mp4", ".mkv", ".avi", ".webm", ".mov", ".m4v", ".ts", ".flv")
     }
 }

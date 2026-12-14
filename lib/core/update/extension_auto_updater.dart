@@ -29,6 +29,7 @@ import '../provider/provider_registry.dart';
 import '../provider/provider_repo_registry.dart';
 import '../seanime/seanime_manager.dart';
 import '../shosetsu/shosetsu_manager.dart';
+import '../hayase/hayase_manager.dart';
 import '../stremio/stremio_manager.dart';
 import '../tsundoku/tsundoku_extension_service.dart';
 import '../tsundoku/tsundoku_manager.dart';
@@ -41,7 +42,8 @@ import 'update_service.dart';
 /// ecosystem (ronde 55: native JS, CloudStream, Aniyomi, Mihon,
 /// Tsundoku, IReader, Mangayomi, LNReader, Nuvio, SeAnime and
 /// Stremio manifest refresh; ronde 56 adds Shosetsu as the
-/// twelfth; ronde 57 adds Kotatsu as the thirteenth).
+/// twelfth; ronde 57 adds Kotatsu as the thirteenth; ronde 58
+/// adds Hayase as the fourteenth).
 /// Before ronde 55 only native JS,
 /// CloudStream and Aniyomi updated in the background.
 ///
@@ -105,6 +107,7 @@ class ExtensionAutoUpdater {
       if (_go) updated += await _updateNuvio();
       if (_go) updated += await _updateSeanime();
       if (_go) updated += await _updateShosetsu();
+      if (_go) updated += await _updateHayase();
       if (_go) updated += await _updateStremio();
       if (android && _go) updated += await _updateCloudStream();
       if (android && _go) updated += await _updateAniyomi();
@@ -333,6 +336,26 @@ class ExtensionAutoUpdater {
       for (final repo in mgr.repos) {
         if (!_go) break;
         if (!repo.scripts.any(repo.isUserEnabled)) continue;
+        count += await mgr.refreshRepo(
+          repo.key,
+          force: false,
+          background: true,
+        );
+      }
+      return count;
+    } catch (_) {
+      return 0;
+    }
+  }
+
+  static Future<int> _updateHayase() async {
+    if (!sl.isRegistered<HayaseManager>()) return 0;
+    try {
+      final mgr = sl<HayaseManager>();
+      var count = 0;
+      for (final repo in mgr.repos) {
+        if (!_go) break;
+        if (!repo.extensions.any(repo.isUserEnabled)) continue;
         count += await mgr.refreshRepo(
           repo.key,
           force: false,

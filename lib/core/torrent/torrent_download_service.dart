@@ -1,6 +1,8 @@
 import 'package:flutter/services.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
+import 'torrent_privacy.dart';
+
 /// One progress event for a torrent DOWNLOAD (offline save), distinct from the
 /// streaming engine. `status` in: queued | downloading | copying | done |
 /// failed | paused.
@@ -38,6 +40,10 @@ class TorrentDownloadProgress {
 /// Dart client for the native torrent DOWNLOAD engine (offline save). Separate
 /// from [TorrentService] (streaming) — different channels, different engine.
 class TorrentDownloadService {
+  TorrentDownloadService({TorrentPrivacy? privacy}) : _privacy = privacy;
+
+  final TorrentPrivacy? _privacy;
+
   static const MethodChannel _method =
       MethodChannel('com.spyou.watch_app/torrent_download');
   static const EventChannel _events =
@@ -51,13 +57,21 @@ class TorrentDownloadService {
     ResourceUri uri, {
     TreeUri? saveTreeUri,
     required bool allowMobileData,
-  }) =>
-      _method.invokeMethod('enqueue', {
-        'id': id,
-        'uri': uri,
-        'saveTreeUri': saveTreeUri,
-        'allowMobileData': allowMobileData,
-      });
+    int? fileIndex,
+    int? episode,
+  }) async {
+    if (_privacy != null && !_privacy.consented) {
+      throw const TorrentPrivacyConsentRequired();
+    }
+    return _method.invokeMethod('enqueue', {
+      'id': id,
+      'uri': uri,
+      'saveTreeUri': saveTreeUri,
+      'allowMobileData': allowMobileData,
+      'fileIndex': ?fileIndex,
+      if (episode != null && episode > 0) 'episode': episode,
+    });
+  }
 
   Future<void> pause(EntityId id) => _method.invokeMethod('pause', {'id': id});
   Future<void> resume(EntityId id) => _method.invokeMethod('resume', {'id': id});

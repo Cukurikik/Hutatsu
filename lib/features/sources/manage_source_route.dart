@@ -15,6 +15,7 @@ import 'hutatsu_sources_screen.dart';
 import 'nuvio_sources_screen.dart';
 import 'seanime_sources_screen.dart';
 import 'shosetsu_sources_screen.dart';
+import 'hayase_sources_screen.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Opens the Sources screen that owns [sourceId], so the user can uninstall it
@@ -45,6 +46,7 @@ Widget? manageSourceScreenFor(SourceId sourceId) {
   if (sourceId.startsWith('nuvio:')) return const NuvioSourcesScreen();
   if (sourceId.startsWith('seanime:')) return const SeanimeSourcesScreen();
   if (sourceId.startsWith('shos:')) return const ShosetsuSourcesScreen();
+  if (sourceId.startsWith('hayase:')) return const HayaseSourcesScreen();
   // Everything else is a JS provider from the Zangetsu repo — those ids carry
   // no prefix, so this is the fallback rather than a match.
   return const HutatsuSourcesScreen();

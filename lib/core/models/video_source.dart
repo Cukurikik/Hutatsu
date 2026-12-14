@@ -126,6 +126,13 @@ final class VideoSource extends Equatable {
   @JsonKey(includeFromJson: false, includeToJson: false)
   final int? torrentFileIndex;
 
+  /// Episode a batch torrent should select its file for (Hayase
+  /// batch results carry no file index). Runtime-only: the native
+  /// engine matches the episode number in file names when the
+  /// torrent holds several videos, instead of guessing largest.
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  final int? torrentEpisode;
+
   /// Stremio `behaviorHints.bingeGroup` carried from the played link.
   /// Runtime-only: used to match the same release family on the next episode.
   @JsonKey(includeFromJson: false, includeToJson: false)
@@ -157,6 +164,7 @@ final class VideoSource extends Equatable {
     this.subtitleSkewAfterSeconds,
     this.proxyUrl,
     this.torrentFileIndex,
+    this.torrentEpisode,
     this.bingeGroup,
     this.drmKid,
     this.drmKey,
@@ -175,6 +183,7 @@ final class VideoSource extends Equatable {
     subtitleSkewAfterSeconds: subtitleSkewAfterSeconds,
     proxyUrl: proxyUrl,
     torrentFileIndex: torrentFileIndex,
+    torrentEpisode: torrentEpisode,
     bingeGroup: bingeGroup,
     drmKid: drmKid,
     drmKey: drmKey,
@@ -195,6 +204,7 @@ final class VideoSource extends Equatable {
     audioLang,
     subtitles,
     torrentFileIndex,
+    torrentEpisode,
     bingeGroup,
     subtitleSkewSeconds,
     subtitleSkewAfterSeconds,

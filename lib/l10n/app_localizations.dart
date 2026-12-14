@@ -11795,6 +11795,144 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No Kotatsu sources installed.'**
   String get kotatsuNoInstalled;
+
+  /// No description provided for @hayaseExtensions.
+  ///
+  /// In en, this message translates to:
+  /// **'Hayase Extensions'**
+  String get hayaseExtensions;
+
+  /// No description provided for @hayaseAddIndex.
+  ///
+  /// In en, this message translates to:
+  /// **'Add index'**
+  String get hayaseAddIndex;
+
+  /// No description provided for @hayaseIndexUrl.
+  ///
+  /// In en, this message translates to:
+  /// **'Hayase index URL'**
+  String get hayaseIndexUrl;
+
+  /// No description provided for @hayasePrivacyNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Hayase extensions are third-party code that find torrent releases. Only torrent extensions are supported; NZB, subtitle and WebSeed entries are filtered out. An extension runs only when you switch it on, sees the titles you search and play, and can contact its own servers. Torrent playback is peer-to-peer and needs the privacy warning accepted first. 18+ content is not always marked. Only enable extensions you trust.'**
+  String get hayasePrivacyNote;
+
+  /// No description provided for @hayaseExtensionsEnabled.
+  ///
+  /// In en, this message translates to:
+  /// **'Enable Hayase extensions'**
+  String get hayaseExtensionsEnabled;
+
+  /// No description provided for @hayaseNoRepositories.
+  ///
+  /// In en, this message translates to:
+  /// **'No indexes yet. Add one to get started.'**
+  String get hayaseNoRepositories;
+
+  /// No description provided for @hayaseRepositoryAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'Index added'**
+  String get hayaseRepositoryAdded;
+
+  /// No description provided for @hayaseRepositoryRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'Index removed'**
+  String get hayaseRepositoryRemoved;
+
+  /// No description provided for @hayaseRepositoryRefreshed.
+  ///
+  /// In en, this message translates to:
+  /// **'Index refreshed'**
+  String get hayaseRepositoryRefreshed;
+
+  /// No description provided for @hayaseRequestFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Hayase request failed'**
+  String get hayaseRequestFailed;
+
+  /// No description provided for @hayaseExtensionsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} extensions'**
+  String hayaseExtensionsCount(int count);
+
+  /// No description provided for @hayaseFilteredCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} not supported (NZB/subtitle/WebSeed)'**
+  String hayaseFilteredCount(int count);
+
+  /// No description provided for @hayaseHiddenNsfwCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} hidden (18+ toggle off)'**
+  String hayaseHiddenNsfwCount(int count);
+
+  /// No description provided for @hayaseAndroidOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Torrent playback and downloads need the Android torrent engine, which this platform does not have. Indexes and extensions can be managed here, but Hayase sources will not appear or play on this device.'**
+  String get hayaseAndroidOnly;
+
+  /// No description provided for @hayaseCredentialOptions.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} credential options ignored'**
+  String hayaseCredentialOptions(int count);
+
+  /// No description provided for @torrentPrivacyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Peer-to-peer privacy'**
+  String get torrentPrivacyTitle;
+
+  /// No description provided for @torrentPrivacyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Torrents connect directly to other people (peers). Your IP address will be visible to peers, trackers and the DHT, and your device uploads pieces while a torrent plays or downloads. Stopping playback or the download closes the connections; nothing seeds in the background afterwards. Whether torrent use is allowed on your network and under your local law is your responsibility. Allow peer-to-peer for this profile?'**
+  String get torrentPrivacyBody;
+
+  /// No description provided for @torrentPrivacyAllow.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow peer-to-peer'**
+  String get torrentPrivacyAllow;
+
+  /// No description provided for @torrentPrivacyDecline.
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get torrentPrivacyDecline;
+
+  /// No description provided for @torrentPrivacyAllowed.
+  ///
+  /// In en, this message translates to:
+  /// **'Peer-to-peer allowed for this profile'**
+  String get torrentPrivacyAllowed;
+
+  /// No description provided for @torrentPrivacyOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Peer-to-peer off for this profile'**
+  String get torrentPrivacyOff;
+
+  /// No description provided for @torrentClearCache.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear torrent cache'**
+  String get torrentClearCache;
+
+  /// No description provided for @torrentCacheCleared.
+  ///
+  /// In en, this message translates to:
+  /// **'Torrent cache cleared'**
+  String get torrentCacheCleared;
 }
 
 class _AppLocalizationsDelegate

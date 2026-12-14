@@ -6623,6 +6623,86 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get kotatsuNoInstalled => '未安装 Kotatsu 来源。';
+
+  @override
+  String get hayaseExtensions => 'Hayase 扩展';
+
+  @override
+  String get hayaseAddIndex => '添加索引';
+
+  @override
+  String get hayaseIndexUrl => 'Hayase 索引 URL';
+
+  @override
+  String get hayasePrivacyNote =>
+      'Hayase 扩展是查找种子发布的第三方代码。仅支持种子扩展；NZB、字幕和 WebSeed 条目会被过滤。扩展仅在您开启时运行，会看到您搜索和播放的标题，并可联系其自己的服务器。种子播放是点对点的，需要先接受隐私警告。18+ 内容并不总是标明。仅启用您信任的扩展。';
+
+  @override
+  String get hayaseExtensionsEnabled => '启用 Hayase 扩展';
+
+  @override
+  String get hayaseNoRepositories => '尚无索引。添加一个即可开始。';
+
+  @override
+  String get hayaseRepositoryAdded => '索引已添加';
+
+  @override
+  String get hayaseRepositoryRemoved => '索引已移除';
+
+  @override
+  String get hayaseRepositoryRefreshed => '索引已刷新';
+
+  @override
+  String get hayaseRequestFailed => 'Hayase 请求失败';
+
+  @override
+  String hayaseExtensionsCount(int count) {
+    return '$count 个扩展';
+  }
+
+  @override
+  String hayaseFilteredCount(int count) {
+    return '$count 个不受支持（NZB/字幕/WebSeed）';
+  }
+
+  @override
+  String hayaseHiddenNsfwCount(int count) {
+    return '$count 个已隐藏（18+ 开关关闭）';
+  }
+
+  @override
+  String get hayaseAndroidOnly =>
+      '种子播放和下载需要 Android 种子引擎，而此平台没有。可以在此管理索引和扩展，但 Hayase 来源不会在此设备上出现或播放。';
+
+  @override
+  String hayaseCredentialOptions(int count) {
+    return '已忽略 $count 个凭据选项';
+  }
+
+  @override
+  String get torrentPrivacyTitle => '点对点隐私';
+
+  @override
+  String get torrentPrivacyBody =>
+      '种子会直接与其他人（对等节点）连接。您的 IP 地址将对对等节点、跟踪器和 DHT 可见，并且在种子播放或下载期间，您的设备会上传数据块。停止播放或下载会关闭连接；之后不会在后台继续做种。您的网络和当地法律是否允许使用种子，由您负责。允许此个人资料使用点对点连接吗？';
+
+  @override
+  String get torrentPrivacyAllow => '允许点对点';
+
+  @override
+  String get torrentPrivacyDecline => '暂不';
+
+  @override
+  String get torrentPrivacyAllowed => '此个人资料已允许点对点';
+
+  @override
+  String get torrentPrivacyOff => '此个人资料已关闭点对点';
+
+  @override
+  String get torrentClearCache => '清除种子缓存';
+
+  @override
+  String get torrentCacheCleared => '种子缓存已清除';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -11940,4 +12020,84 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get kotatsuNoInstalled => '未安裝 Kotatsu 來源。';
+
+  @override
+  String get hayaseExtensions => 'Hayase 擴充功能';
+
+  @override
+  String get hayaseAddIndex => '新增索引';
+
+  @override
+  String get hayaseIndexUrl => 'Hayase 索引 URL';
+
+  @override
+  String get hayasePrivacyNote =>
+      'Hayase 擴充功能是尋找種子發布的第三方程式碼。僅支援種子擴充功能；NZB、字幕和 WebSeed 項目會被過濾。擴充功能僅在您開啟時執行，會看到您搜尋和播放的標題，並可聯絡其自己的伺服器。種子播放是點對點的，需要先接受隱私警告。18+ 內容並不總是標明。僅啟用您信任的擴充功能。';
+
+  @override
+  String get hayaseExtensionsEnabled => '啟用 Hayase 擴充功能';
+
+  @override
+  String get hayaseNoRepositories => '尚無索引。新增一個即可開始。';
+
+  @override
+  String get hayaseRepositoryAdded => '索引已新增';
+
+  @override
+  String get hayaseRepositoryRemoved => '索引已移除';
+
+  @override
+  String get hayaseRepositoryRefreshed => '索引已重新整理';
+
+  @override
+  String get hayaseRequestFailed => 'Hayase 請求失敗';
+
+  @override
+  String hayaseExtensionsCount(int count) {
+    return '$count 個擴充功能';
+  }
+
+  @override
+  String hayaseFilteredCount(int count) {
+    return '$count 個不受支援（NZB/字幕/WebSeed）';
+  }
+
+  @override
+  String hayaseHiddenNsfwCount(int count) {
+    return '$count 個已隱藏（18+ 開關關閉）';
+  }
+
+  @override
+  String get hayaseAndroidOnly =>
+      '種子播放和下載需要 Android 種子引擎，而此平台沒有。可以在此管理索引和擴充功能，但 Hayase 來源不會在此裝置上出現或播放。';
+
+  @override
+  String hayaseCredentialOptions(int count) {
+    return '已忽略 $count 個憑據選項';
+  }
+
+  @override
+  String get torrentPrivacyTitle => '點對點隱私';
+
+  @override
+  String get torrentPrivacyBody =>
+      '種子會直接與其他人（對等節點）連線。您的 IP 位址將對對等節點、追蹤器和 DHT 可見，並且在種子播放或下載期間，您的裝置會上傳資料塊。停止播放或下載會關閉連線；之後不會在背景繼續做種。您的網路和當地法律是否允許使用種子，由您負責。允許此個人資料使用點對點連線嗎？';
+
+  @override
+  String get torrentPrivacyAllow => '允許點對點';
+
+  @override
+  String get torrentPrivacyDecline => '暫不';
+
+  @override
+  String get torrentPrivacyAllowed => '此個人資料已允許點對點';
+
+  @override
+  String get torrentPrivacyOff => '此個人資料已關閉點對點';
+
+  @override
+  String get torrentClearCache => '清除種子快取';
+
+  @override
+  String get torrentCacheCleared => '種子快取已清除';
 }

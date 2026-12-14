@@ -287,6 +287,7 @@ class _SuggestedRepoTile extends StatelessWidget {
       SuggestedRepoFormat.nuvio => 'Nuvio',
       SuggestedRepoFormat.seanime => 'Seanime',
       SuggestedRepoFormat.shosetsu => 'Shosetsu',
+      SuggestedRepoFormat.hayase => 'Hayase',
     };
     final kind = switch (repo.kind) {
       SuggestedRepoKind.streaming => l10n.suggestedKindStreaming,
@@ -314,7 +315,8 @@ class _SuggestedRepoTile extends StatelessWidget {
     if (repo.format == SuggestedRepoFormat.lnreader ||
         repo.format == SuggestedRepoFormat.nuvio ||
         repo.format == SuggestedRepoFormat.seanime ||
-        repo.format == SuggestedRepoFormat.shosetsu) {
+        repo.format == SuggestedRepoFormat.shosetsu ||
+        repo.format == SuggestedRepoFormat.hayase) {
       return '$format · $kind · ${l10n.suggestedRepoNsfwUnmarked}';
     }
     final group = repo.group;

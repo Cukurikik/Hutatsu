@@ -2,6 +2,8 @@ import 'package:flutter/services.dart';
 import 'package:hutatsu/core/async/latest_only.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
+import 'torrent_privacy.dart';
+
 enum TorrentState { finding, buffering, ready, error }
 
 class TorrentProgress {
@@ -39,6 +41,13 @@ class TorrentProgress {
 }
 
 class TorrentService {
+  TorrentService({TorrentPrivacy? privacy}) : _privacy = privacy;
+
+  /// Null in unit tests that exercise the channel directly;
+  /// production always injects the per-profile gate, and a
+  /// start without consent throws before any peer contact.
+  final TorrentPrivacy? _privacy;
+
   static const MethodChannel _method = MethodChannel(
     'com.spyou.watch_app/torrent',
   );
@@ -61,7 +70,11 @@ class TorrentService {
     ResourceUri uri, {
     bool allowMobileData = false,
     int? fileIndex,
+    int? episode,
   }) async {
+    if (_privacy != null && !_privacy.consented) {
+      throw const TorrentPrivacyConsentRequired();
+    }
     final generation = _latestStream.next();
     await _stopCurrent();
     if (!_latestStream.isCurrent(generation)) {
@@ -74,6 +87,9 @@ class TorrentService {
     // Omitted when not requested, so every existing caller keeps the
     // engine's largest-video default.
     if (fileIndex != null) args['fileIndex'] = fileIndex;
+    // Batch torrents: select this episode's file natively
+    // instead of the largest video.
+    if (episode != null && episode > 0) args['episode'] = episode;
     final opening = _method.invokeMapMethod<String, dynamic>(
       'startStream',
       args,
@@ -94,6 +110,16 @@ class TorrentService {
   }
 
   Stream<TorrentProgress> events() => _progress;
+
+  /// Stops any stream and deletes the buffered-piece cache.
+  /// The cache is bounded by the selected file, lives in the
+  /// app cache directory, and is also deleted on every stop;
+  /// this is the explicit user-facing clear.
+  Future<void> clearCache() async {
+    _latestStream.invalidate();
+    await _stopCurrent();
+    await _method.invokeMethod<void>('clearCache');
+  }
 
   Future<void> stop(EntityId id) {
     _latestStream.invalidate();

@@ -1224,10 +1224,12 @@ void main() {
       expect(KotatsuExtensionService.installedArtifactKeys(), isEmpty);
     });
 
-    test('namespaces registered (22)', () {
+    test('namespaces registered (23)', () {
       expect(ProfileSources.allNamespaces, contains('kotatsu'));
       expect(ProfileSources.allNamespaces, contains('kotatsurepo'));
-      expect(ProfileSources.allNamespaces, hasLength(22));
+      // Ronde 58: +1 hayaserepo (Hayase repo ownership).
+      expect(ProfileSources.allNamespaces, contains('hayaserepo'));
+      expect(ProfileSources.allNamespaces, hasLength(23));
     });
   });
 

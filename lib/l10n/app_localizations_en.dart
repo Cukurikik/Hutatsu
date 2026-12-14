@@ -6783,4 +6783,84 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get kotatsuNoInstalled => 'No Kotatsu sources installed.';
+
+  @override
+  String get hayaseExtensions => 'Hayase Extensions';
+
+  @override
+  String get hayaseAddIndex => 'Add index';
+
+  @override
+  String get hayaseIndexUrl => 'Hayase index URL';
+
+  @override
+  String get hayasePrivacyNote =>
+      'Hayase extensions are third-party code that find torrent releases. Only torrent extensions are supported; NZB, subtitle and WebSeed entries are filtered out. An extension runs only when you switch it on, sees the titles you search and play, and can contact its own servers. Torrent playback is peer-to-peer and needs the privacy warning accepted first. 18+ content is not always marked. Only enable extensions you trust.';
+
+  @override
+  String get hayaseExtensionsEnabled => 'Enable Hayase extensions';
+
+  @override
+  String get hayaseNoRepositories => 'No indexes yet. Add one to get started.';
+
+  @override
+  String get hayaseRepositoryAdded => 'Index added';
+
+  @override
+  String get hayaseRepositoryRemoved => 'Index removed';
+
+  @override
+  String get hayaseRepositoryRefreshed => 'Index refreshed';
+
+  @override
+  String get hayaseRequestFailed => 'Hayase request failed';
+
+  @override
+  String hayaseExtensionsCount(int count) {
+    return '$count extensions';
+  }
+
+  @override
+  String hayaseFilteredCount(int count) {
+    return '$count not supported (NZB/subtitle/WebSeed)';
+  }
+
+  @override
+  String hayaseHiddenNsfwCount(int count) {
+    return '$count hidden (18+ toggle off)';
+  }
+
+  @override
+  String get hayaseAndroidOnly =>
+      'Torrent playback and downloads need the Android torrent engine, which this platform does not have. Indexes and extensions can be managed here, but Hayase sources will not appear or play on this device.';
+
+  @override
+  String hayaseCredentialOptions(int count) {
+    return '$count credential options ignored';
+  }
+
+  @override
+  String get torrentPrivacyTitle => 'Peer-to-peer privacy';
+
+  @override
+  String get torrentPrivacyBody =>
+      'Torrents connect directly to other people (peers). Your IP address will be visible to peers, trackers and the DHT, and your device uploads pieces while a torrent plays or downloads. Stopping playback or the download closes the connections; nothing seeds in the background afterwards. Whether torrent use is allowed on your network and under your local law is your responsibility. Allow peer-to-peer for this profile?';
+
+  @override
+  String get torrentPrivacyAllow => 'Allow peer-to-peer';
+
+  @override
+  String get torrentPrivacyDecline => 'Not now';
+
+  @override
+  String get torrentPrivacyAllowed => 'Peer-to-peer allowed for this profile';
+
+  @override
+  String get torrentPrivacyOff => 'Peer-to-peer off for this profile';
+
+  @override
+  String get torrentClearCache => 'Clear torrent cache';
+
+  @override
+  String get torrentCacheCleared => 'Torrent cache cleared';
 }

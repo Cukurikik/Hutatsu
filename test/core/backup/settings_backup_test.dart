@@ -123,6 +123,11 @@ void _driftGuard() {
       'nuvio_repos': 'sources bundle',
       'seanime_repos': 'sources bundle',
       'shosetsu_repos': 'sources bundle',
+      // Ronde 58: Hayase repos ride the Sources bundle (hayaseRepos,
+      // no extension code); P2P consent is device-local and must
+      // never be restored onto another device/profile.
+      'hayase_repos': 'sources bundle',
+      'torrent_privacy': 'device-local P2P consent, never restored',
       // User data — carried by the library backup, not settings.
       'my_list': 'library backup',
       'watch_history': 'library backup',

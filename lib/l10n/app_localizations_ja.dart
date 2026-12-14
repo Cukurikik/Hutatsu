@@ -6677,4 +6677,84 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get kotatsuNoInstalled => 'Kotatsu ソースはインストールされていません。';
+
+  @override
+  String get hayaseExtensions => 'Hayase 拡張機能';
+
+  @override
+  String get hayaseAddIndex => 'インデックスを追加';
+
+  @override
+  String get hayaseIndexUrl => 'Hayase インデックス URL';
+
+  @override
+  String get hayasePrivacyNote =>
+      'Hayase 拡張機能は、トレントリリースを探すサードパーティ製コードです。サポートされるのはトレント拡張機能のみで、NZB・字幕・WebSeed の項目は除外されます。拡張機能は有効にしたときだけ実行され、検索・再生するタイトルを見て、独自のサーバーに接続できます。トレント再生はピアツーピアであり、まずプライバシー警告への同意が必要です。18+ コンテンツは常に表示されるとは限りません。信頼できる拡張機能だけを有効にしてください。';
+
+  @override
+  String get hayaseExtensionsEnabled => 'Hayase 拡張機能を有効化';
+
+  @override
+  String get hayaseNoRepositories => 'インデックスはまだありません。追加して開始してください。';
+
+  @override
+  String get hayaseRepositoryAdded => 'インデックスを追加しました';
+
+  @override
+  String get hayaseRepositoryRemoved => 'インデックスを削除しました';
+
+  @override
+  String get hayaseRepositoryRefreshed => 'インデックスを更新しました';
+
+  @override
+  String get hayaseRequestFailed => 'Hayase リクエストに失敗しました';
+
+  @override
+  String hayaseExtensionsCount(int count) {
+    return '$count 件の拡張機能';
+  }
+
+  @override
+  String hayaseFilteredCount(int count) {
+    return '$count 件は未対応（NZB/字幕/WebSeed）';
+  }
+
+  @override
+  String hayaseHiddenNsfwCount(int count) {
+    return '$count 件を非表示（18+ トグルがオフ）';
+  }
+
+  @override
+  String get hayaseAndroidOnly =>
+      'トレントの再生とダウンロードには、このプラットフォームにない Android トレントエンジンが必要です。インデックスと拡張機能はここで管理できますが、Hayase ソースはこのデバイスに表示されず、再生もできません。';
+
+  @override
+  String hayaseCredentialOptions(int count) {
+    return '$count 件の認証オプションを無視';
+  }
+
+  @override
+  String get torrentPrivacyTitle => 'ピアツーピアのプライバシー';
+
+  @override
+  String get torrentPrivacyBody =>
+      'トレントは他の人（ピア）と直接接続します。あなたの IP アドレスはピア、トラッカー、DHT に見えるようになり、トレントの再生・ダウンロード中はデバイスがピースをアップロードします。再生やダウンロードを停止すると接続は閉じ、その後バックグラウンドでシードは続行されません。お使いのネットワークと現地の法律でトレントの使用が許可されているかどうかは、あなたの責任です。このプロフィールでピアツーピアを許可しますか？';
+
+  @override
+  String get torrentPrivacyAllow => 'ピアツーピアを許可';
+
+  @override
+  String get torrentPrivacyDecline => '今はしない';
+
+  @override
+  String get torrentPrivacyAllowed => 'このプロフィールではピアツーピアが許可されています';
+
+  @override
+  String get torrentPrivacyOff => 'このプロフィールではピアツーピアがオフです';
+
+  @override
+  String get torrentClearCache => 'トレントキャッシュを消去';
+
+  @override
+  String get torrentCacheCleared => 'トレントキャッシュを消去しました';
 }

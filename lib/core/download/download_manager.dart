@@ -19,6 +19,7 @@ import '../models/video_source.dart';
 import '../platform/apple_tv.dart';
 import '../repository/catalogue_repository.dart';
 import '../torrent/torrent_download_service.dart';
+import '../torrent/torrent_privacy.dart';
 import '../torrent/torrent_prefs.dart';
 import '../zmode/metadata_repository.dart';
 import '../zmode/zmode_ids.dart';
@@ -1913,16 +1914,26 @@ class DownloadManager extends ChangeNotifier {
         ResourceUri(source.url),
         saveTreeUri: TreeUri.fromNullable(loc != null && isUriPath(loc) ? loc : null),
         allowMobileData: TorrentPrefs().allowMobileData,
+        fileIndex: source.torrentFileIndex,
+        episode:
+            source.torrentEpisode ??
+            (rec.episodeNumber != null && rec.episodeNumber! > 0
+                ? rec.episodeNumber!.round()
+                : null),
       );
     } catch (e) {
       if (_isCanceled(rec.id)) return;
       final wifi = e is PlatformException && e.code == 'wifi_only';
+      final consent = e is TorrentPrivacyConsentRequired;
       ErrorReporting.error(
         'torrent download start failed (${rec.showTitle}): $e');
       _put(
         rec.copyWith(
           status: DownloadStatus.failed,
-          error: () => wifi
+          error: () => consent
+              ? 'Peer-to-peer is off for this profile. Review the '
+                    'privacy warning in Settings › Torrents first.'
+              : wifi
               ? 'Torrents are set to Wi-Fi only (Settings › Torrents).'
               : 'Torrent download failed to start.',
         ),

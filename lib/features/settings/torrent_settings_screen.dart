@@ -1,7 +1,11 @@
 import 'package:flutter/material.dart';
 
 import '../../core/di/injector.dart';
+import '../../core/app_mode.dart';
 import '../../core/torrent/torrent_prefs.dart';
+import '../../core/torrent/torrent_privacy.dart';
+import '../../core/torrent/torrent_service.dart';
+import '../sources/hayase_privacy_dialog.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../l10n/l10n.dart';
@@ -59,6 +63,81 @@ class _TorrentSettingsScreenState extends State<TorrentSettingsScreen> {
             padding: const EdgeInsets.fromLTRB(24, 8, 24, 0),
             child: Text(
               context.l10n.torrentsOffWifiBlurb,
+              style: AppText.caption,
+            ),
+          ),
+          SettingsSectionLabel(context.l10n.torrentPrivacyTitle),
+          SettingsCard(
+            children: [
+              SwitchListTile.adaptive(
+                value: sl<TorrentPrivacy>().consented,
+                onChanged: (v) async {
+                  if (v) {
+                    // Turning peer-to-peer on always goes
+                    // through the warning; declining leaves it
+                    // off and records nothing.
+                    final isTv =
+                        sl.isRegistered<AppMode>() && sl<AppMode>().isTv;
+                    await showTorrentPrivacyDialog(context, isTv: isTv);
+                  } else {
+                    await sl<TorrentPrivacy>().setConsented(false);
+                    // Revoking consent stops the active stream
+                    // now, not at the next start.
+                    await sl<TorrentService>().clearCache();
+                  }
+                  if (mounted) setState(() {});
+                },
+                activeTrackColor: AppColors.accent,
+                activeThumbColor: AppColors.textPrimary,
+                inactiveTrackColor: AppColors.surface2,
+                inactiveThumbColor: AppColors.textSecondary,
+                contentPadding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
+                secondary: const Icon(
+                  Icons.swap_horiz_rounded,
+                  color: AppColors.textSecondary,
+                  size: 22,
+                ),
+                title: Text(
+                  sl<TorrentPrivacy>().consented
+                      ? context.l10n.torrentPrivacyAllowed
+                      : context.l10n.torrentPrivacyOff,
+                  style: AppText.headline.copyWith(
+                    color: AppColors.textPrimary,
+                    fontWeight: FontWeight.w500,
+                    fontSize: 15,
+                  ),
+                ),
+              ),
+              ListTile(
+                contentPadding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
+                leading: const Icon(
+                  Icons.cleaning_services_rounded,
+                  color: AppColors.textSecondary,
+                  size: 22,
+                ),
+                title: Text(
+                  context.l10n.torrentClearCache,
+                  style: AppText.headline.copyWith(
+                    color: AppColors.textPrimary,
+                    fontWeight: FontWeight.w500,
+                    fontSize: 15,
+                  ),
+                ),
+                onTap: () async {
+                  final messenger = ScaffoldMessenger.of(context);
+                  final cleared = context.l10n.torrentCacheCleared;
+                  await sl<TorrentService>().clearCache();
+                  messenger.showSnackBar(
+                    SnackBar(content: Text(cleared)),
+                  );
+                },
+              ),
+            ],
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(24, 8, 24, 0),
+            child: Text(
+              context.l10n.torrentPrivacyBody,
               style: AppText.caption,
             ),
           ),

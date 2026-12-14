@@ -6806,4 +6806,86 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get kotatsuNoInstalled => 'Yüklü Kotatsu kaynağı yok.';
+
+  @override
+  String get hayaseExtensions => 'Hayase Uzantıları';
+
+  @override
+  String get hayaseAddIndex => 'Dizin ekle';
+
+  @override
+  String get hayaseIndexUrl => 'Hayase dizin URL\'si';
+
+  @override
+  String get hayasePrivacyNote =>
+      'Hayase uzantıları, torrent sürümleri bulan üçüncü taraf kodlardır. Yalnızca torrent uzantıları desteklenir; NZB, altyazı ve WebSeed girdileri filtrelenir. Bir uzantı yalnızca açtığınızda çalışır, aradığınız ve oynattığınız başlıkları görür ve kendi sunucularıyla iletişim kurabilir. Torrent oynatma eşler arasıdır ve önce gizlilik uyarısının kabul edilmesini gerektirir. 18+ içerik her zaman işaretlenmez. Yalnızca güvendiğiniz uzantıları etkinleştirin.';
+
+  @override
+  String get hayaseExtensionsEnabled => 'Hayase uzantılarını etkinleştir';
+
+  @override
+  String get hayaseNoRepositories =>
+      'Henüz dizin yok. Başlamak için bir tane ekleyin.';
+
+  @override
+  String get hayaseRepositoryAdded => 'Dizin eklendi';
+
+  @override
+  String get hayaseRepositoryRemoved => 'Dizin kaldırıldı';
+
+  @override
+  String get hayaseRepositoryRefreshed => 'Dizin yenilendi';
+
+  @override
+  String get hayaseRequestFailed => 'Hayase isteği başarısız oldu';
+
+  @override
+  String hayaseExtensionsCount(int count) {
+    return '$count uzantı';
+  }
+
+  @override
+  String hayaseFilteredCount(int count) {
+    return '$count desteklenmiyor (NZB/altyazı/WebSeed)';
+  }
+
+  @override
+  String hayaseHiddenNsfwCount(int count) {
+    return '$count gizli (18+ düğmesi kapalı)';
+  }
+
+  @override
+  String get hayaseAndroidOnly =>
+      'Torrent oynatma ve indirmeler, bu platformda olmayan Android torrent motorunu gerektirir. Dizinler ve uzantılar burada yönetilebilir, ancak Hayase kaynakları bu cihazda görünmez ve oynatılamaz.';
+
+  @override
+  String hayaseCredentialOptions(int count) {
+    return '$count kimlik bilgisi seçeneği yok sayıldı';
+  }
+
+  @override
+  String get torrentPrivacyTitle => 'Eşler arası gizlilik';
+
+  @override
+  String get torrentPrivacyBody =>
+      'Torrentler doğrudan diğer kişilerle (eşlerle) bağlantı kurar. IP adresiniz eşlere, izleyicilere ve DHT\'ye görünür olur ve bir torrent oynatılırken veya indirilirken cihazınız parça yükler. Oynatmayı veya indirmeyi durdurmak bağlantıları kapatır; sonrasında arka planda hiçbir şey paylaşılmaz. Torrent kullanımının ağınızda ve yerel yasalarınıza göre izinli olup olmadığı sizin sorumluluğunuzdadır. Bu profil için eşler arası bağlantıya izin verilsin mi?';
+
+  @override
+  String get torrentPrivacyAllow => 'Eşler arası bağlantıya izin ver';
+
+  @override
+  String get torrentPrivacyDecline => 'Şimdi değil';
+
+  @override
+  String get torrentPrivacyAllowed =>
+      'Bu profil için eşler arası bağlantıya izin verildi';
+
+  @override
+  String get torrentPrivacyOff => 'Bu profil için eşler arası bağlantı kapalı';
+
+  @override
+  String get torrentClearCache => 'Torrent önbelleğini temizle';
+
+  @override
+  String get torrentCacheCleared => 'Torrent önbelleği temizlendi';
 }

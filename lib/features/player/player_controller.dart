@@ -32,6 +32,7 @@ import '../../core/playback/skip_service.dart';
 import '../../core/playback/subtitle_language.dart';
 import '../../core/torrent/torrent_prefs.dart';
 import '../../core/torrent/torrent_service.dart';
+import '../../core/torrent/torrent_privacy.dart';
 import '../../core/torrent/torrent_util.dart';
 import '../../core/playback/resume_store.dart';
 import '../../core/playback/source_selection.dart';
@@ -2849,10 +2850,17 @@ class PlayerCubit extends Cubit<PlayerState> {
         ResourceUri(s.url),
         allowMobileData: sl<TorrentPrefs>().allowMobileData,
         fileIndex: s.torrentFileIndex,
+        episode: s.torrentEpisode,
       );
       await subscription.cancel();
       if (identical(_torrentSub, subscription)) _torrentSub = null;
-      if (g != _gen || isClosed) return null;
+      if (g != _gen || isClosed) {
+        // Superseded while the torrent was opening: stop the
+        // stream we just started so it cannot keep seeding
+        // with nobody watching (ronde 58 lifecycle audit).
+        await sl<TorrentService>().stop(t.id);
+        return null;
+      }
       _activeTorrentId = TorrentId(t.id);
       emit(state.copyWith(torrentPhase: () => null));
       // A local progressive stream — treat as a plain file (mp4 tuning, no
@@ -2870,7 +2878,10 @@ class PlayerCubit extends Cubit<PlayerState> {
       await subscription.cancel();
       if (identical(_torrentSub, subscription)) _torrentSub = null;
       if (g != _gen || isClosed) return null;
-      final msg = (e is PlatformException && e.code == 'wifi_only')
+      final msg = e is TorrentPrivacyConsentRequired
+          ? 'Peer-to-peer is off for this profile. Review the privacy '
+                'warning in Settings › Torrents to allow torrent playback.'
+          : (e is PlatformException && e.code == 'wifi_only')
           ? 'Torrents are set to Wi-Fi only. Turn on mobile data for torrents '
                 'in Settings › Torrents.'
           : "Couldn't stream this torrent — no peers or it timed out. "

@@ -37,6 +37,7 @@ import '../../core/repository/catalogue_repository.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/torrent/torrent_prefs.dart';
 import '../../core/torrent/torrent_service.dart';
+import '../../core/torrent/torrent_privacy.dart';
 import '../../core/torrent/torrent_util.dart';
 import '../../core/playback/tv_playback_helpers.dart';
 import '../../core/tv/tv_episode_range_chips.dart';
@@ -487,7 +488,7 @@ class _TvExoPlayerScreenState extends State<TvExoPlayerScreen> {
     var playUrl = src.url;
     var playHeaders = src.headers ?? const <String, String>{};
     if (isTorrentUrl(src.url)) {
-      final local = await _resolveTorrent(ResourceUri(src.url), gen);
+      final local = await _resolveTorrent(src, gen);
       // Bail if a newer _open superseded us while resolving, or on error/wifi
       // (shown by _resolveTorrent).
       if (local == null || gen != _loadGen || !mounted) return;
@@ -566,7 +567,7 @@ class _TvExoPlayerScreenState extends State<TvExoPlayerScreen> {
     sl<DiscordRpc>().clear(delay: DiscordRpc.playerExitClearDelay);
   }
 
-  Future<String?> _resolveTorrent(ResourceUri uri, int gen) async {
+  Future<String?> _resolveTorrent(VideoSource src, int gen) async {
     setState(() => _torrentPhase = 'Finding peers…');
     // Local subscription (not a shared field) so an overlapping _open can't
     // cancel this resolve's stream, or vice-versa. Stale ticks are ignored.
@@ -582,8 +583,10 @@ class _TvExoPlayerScreenState extends State<TvExoPlayerScreen> {
     });
     try {
       final t = await sl<TorrentService>().startStream(
-        uri,
+        ResourceUri(src.url),
         allowMobileData: sl<TorrentPrefs>().allowMobileData,
+        fileIndex: src.torrentFileIndex,
+        episode: src.torrentEpisode,
       );
       await sub.cancel();
       if (gen != _loadGen) {
@@ -607,13 +610,16 @@ class _TvExoPlayerScreenState extends State<TvExoPlayerScreen> {
         });
       }
       return null;
-    } catch (_) {
+    } catch (e) {
       await sub.cancel();
       if (gen != _loadGen) return null;
       if (mounted) {
         setState(() {
           _torrentPhase = null;
-          _error = 'Could not start the torrent.';
+          _error = e is TorrentPrivacyConsentRequired
+              ? 'Peer-to-peer is off for this profile. Review the '
+                    'privacy warning in Settings to allow torrents.'
+              : 'Could not start the torrent.';
         });
       }
       return null;

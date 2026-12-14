@@ -15,7 +15,6 @@ import org.libtorrent4j.TorrentInfo
 import java.io.File
 import java.io.InputStream
 import java.io.RandomAccessFile
-import java.net.URL
 
 /**
  * Native torrent streaming engine (Phase 1).
@@ -50,6 +49,15 @@ class TorrentEngine(
     private var poller: Thread? = null
     @Volatile private var stopped = false
 
+    // Monotonic session generation (ronde 58 lifecycle audit).
+    // Every start and every stop bumps it; a start thread that
+    // was still resolving metadata when stop (or a newer start)
+    // landed sees its generation stale and aborts BEFORE
+    // downloading, instead of contacting peers after stop was
+    // already acknowledged.
+    @Volatile private var generation = 0
+    private val sessionLock = Any()
+
     init {
         method.setMethodCallHandler { call, result ->
             when (call.method) {
@@ -58,14 +66,18 @@ class TorrentEngine(
                     val uri = call.argument<String>("uri")
                     val allowMobileData = call.argument<Boolean>("allowMobileData") ?: false
                     val fileIndex = (call.argument<Number>("fileIndex"))?.toInt()
+                    val episode = (call.argument<Number>("episode"))?.toInt()
                     if (uri.isNullOrBlank()) {
                         result.error("bad_args", "uri required", null)
                     } else {
-                        startStream(uri, allowMobileData, fileIndex, result)
+                        startStream(uri, allowMobileData, fileIndex, episode, result)
                     }
                 }
                 "stopStream" -> {
                     stopStream(call.argument<String>("id"), result)
+                }
+                "clearCache" -> {
+                    stopStream(null, result)
                 }
                 else -> result.notImplemented()
             }
@@ -106,6 +118,7 @@ class TorrentEngine(
         uri: String,
         allowMobileData: Boolean,
         requestedFileIndex: Int?,
+        requestedEpisode: Int?,
         result: MethodChannel.Result,
     ) {
         // Wi-Fi gate: refuse on a metered network unless the user opted in.
@@ -121,13 +134,17 @@ class TorrentEngine(
         }
         // Everything network/IO happens off the platform thread.
         Thread {
-            try {
-                stopInternal() // one stream at a time
+            val gen: Int
+            val s: SessionManager
+            synchronized(sessionLock) {
+                gen = ++generation
+                stopInternalLocked() // one stream at a time
                 stopped = false
-
-                val s = SessionManager()
+                s = SessionManager()
                 s.start()
                 session = s
+            }
+            try {
 
                 val saveDir = File(context.cacheDir, "torrents").apply { mkdirs() }
 
@@ -139,7 +156,12 @@ class TorrentEngine(
                         ?: throw IllegalStateException("no_metadata")
                     TorrentInfo(data)
                 } else {
-                    TorrentInfo(URL(uri).readBytes())
+                    TorrentInfo(TorrentMetadataFetch.fetch(uri))
+                }
+                // Stop (or a newer start) landed while metadata
+                // resolved: abort before any download/peer work.
+                if (gen != generation || stopped) {
+                    throw IllegalStateException("stopped")
                 }
                 val id = ti.infoHash().toString()
                 activeId = id
@@ -162,13 +184,19 @@ class TorrentEngine(
                 // Sequential download for smooth streaming.
                 h.setFlags(TorrentFlags.SEQUENTIAL_DOWNLOAD)
 
-                // Keep explicit addon file choices, including index zero.
+                // Keep explicit addon file choices, including
+                // index zero; a magnet `so=` counts when no
+                // explicit index was passed. Batch torrents
+                // select the requested episode's file.
                 val files = ti.files()
+                val magnetFileIndex = Regex("[?&]so=(\d+)")
+                    .find(uri)?.groupValues?.get(1)?.toIntOrNull()
                 val fileIndex = TorrentFileSelection.select(
                     files.numFiles(),
-                    requestedFileIndex,
+                    requestedFileIndex ?: magnetFileIndex,
+                    requestedEpisode,
                     { files.fileSize(it) },
-                    { files.fileName(it) },
+                    { files.filePath(it) },
                 )
                 for (i in 0 until files.numFiles()) {
                     h.filePriority(i, if (i == fileIndex) Priority.DEFAULT else Priority.IGNORE)
@@ -177,7 +205,9 @@ class TorrentEngine(
                 val pieceLen = ti.pieceLength().toLong()
                 val fileOffset = files.fileOffset(fileIndex)
                 val fileSize = files.fileSize(fileIndex)
-                val fullPath = File(saveDir, files.filePath(fileIndex))
+                val fullPath = TorrentFileSelection.fileInside(
+                    saveDir, files.filePath(fileIndex),
+                )
                 val firstPiece = (fileOffset / pieceLen).toInt()
                 val lastPiece = ((fileOffset + fileSize - 1) / pieceLen).toInt()
 
@@ -225,7 +255,9 @@ class TorrentEngine(
                 while (!h.havePiece(firstPiece) && System.currentTimeMillis() < bufDeadline && !stopped) {
                     Thread.sleep(300)
                 }
-                if (stopped) throw IllegalStateException("stopped")
+                if (stopped || gen != generation) {
+                    throw IllegalStateException("stopped")
+                }
 
                 val srv = StreamServer(h, fullPath, fileOffset, fileSize, pieceLen)
                 srv.start(NanoHTTPD.SOCKET_READ_TIMEOUT, true)
@@ -237,7 +269,12 @@ class TorrentEngine(
             } catch (e: Throwable) {
                 val id = activeId ?: ""
                 emitState(id, "error", error = e.message)
-                stopInternal()
+                // Only tear down when this start is still the
+                // current generation; a stale start must not
+                // kill the newer session that replaced it.
+                synchronized(sessionLock) {
+                    if (gen == generation) stopInternalLocked()
+                }
                 main.post { result.error("torrent_error", e.message, null) }
             }
         }.also { it.isDaemon = true }.start()
@@ -245,12 +282,15 @@ class TorrentEngine(
 
     private fun stopStream(id: String?, result: MethodChannel.Result) {
         Thread {
-            stopInternal()
+            synchronized(sessionLock) {
+                generation++
+                stopInternalLocked()
+            }
             main.post { result.success(null) }
         }.also { it.isDaemon = true }.start()
     }
 
-    private fun stopInternal() {
+    private fun stopInternalLocked() {
         stopped = true
         try { server?.stop() } catch (_: Throwable) {}
         server = null

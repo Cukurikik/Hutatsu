@@ -6866,4 +6866,84 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get kotatsuNoInstalled => 'لا توجد مصادر Kotatsu مثبتة.';
+
+  @override
+  String get hayaseExtensions => 'إضافات Hayase';
+
+  @override
+  String get hayaseAddIndex => 'إضافة فهرس';
+
+  @override
+  String get hayaseIndexUrl => 'رابط فهرس Hayase';
+
+  @override
+  String get hayasePrivacyNote =>
+      'إضافات Hayase هي كود من جهات خارجية يعثر على إصدارات التورنت. تُدعم إضافات التورنت فقط؛ وتُصفّى إدخالات NZB والترجمة وWebSeed. لا تعمل الإضافة إلا عند تشغيلها، وترى العناوين التي تبحث عنها وتشغّلها، ويمكنها الاتصال بخوادمها الخاصة. تشغيل التورنت هو نظير لنظير ويتطلب قبول تحذير الخصوصية أولًا. محتوى 18+ ليس موسومًا دائمًا. فعّل فقط الإضافات التي تثق بها.';
+
+  @override
+  String get hayaseExtensionsEnabled => 'تفعيل إضافات Hayase';
+
+  @override
+  String get hayaseNoRepositories => 'لا توجد فهارس بعد. أضف واحدًا للبدء.';
+
+  @override
+  String get hayaseRepositoryAdded => 'تمت إضافة الفهرس';
+
+  @override
+  String get hayaseRepositoryRemoved => 'تمت إزالة الفهرس';
+
+  @override
+  String get hayaseRepositoryRefreshed => 'تم تحديث الفهرس';
+
+  @override
+  String get hayaseRequestFailed => 'فشل طلب Hayase';
+
+  @override
+  String hayaseExtensionsCount(int count) {
+    return '$count إضافة';
+  }
+
+  @override
+  String hayaseFilteredCount(int count) {
+    return '$count غير مدعومة (NZB/ترجمة/WebSeed)';
+  }
+
+  @override
+  String hayaseHiddenNsfwCount(int count) {
+    return '$count مخفية (مفتاح 18+ متوقف)';
+  }
+
+  @override
+  String get hayaseAndroidOnly =>
+      'يتطلب تشغيل التورنت وتنزيلاته محرك تورنت أندرويد، وهو غير موجود على هذه المنصة. يمكن إدارة الفهارس والإضافات هنا، لكن مصادر Hayase لن تظهر أو تعمل على هذا الجهاز.';
+
+  @override
+  String hayaseCredentialOptions(int count) {
+    return 'تم تجاهل $count من خيارات بيانات الاعتماد';
+  }
+
+  @override
+  String get torrentPrivacyTitle => 'خصوصية النظير لنظير';
+
+  @override
+  String get torrentPrivacyBody =>
+      'تتصل التورنتات مباشرة بأشخاص آخرين (أقران). سيكون عنوان IP الخاص بك مرئيًا للأقران والمتتبعات وDHT، ويرفع جهازك أجزاء أثناء تشغيل تورنت أو تنزيله. إيقاف التشغيل أو التنزيل يغلق الاتصالات؛ ولا يستمر أي بذر في الخلفية بعد ذلك. ما إذا كان استخدام التورنت مسموحًا على شبكتك وبموجب قانونك المحلي هو مسؤوليتك. السماح بالنظير لنظير لهذا الملف الشخصي؟';
+
+  @override
+  String get torrentPrivacyAllow => 'السماح بالنظير لنظير';
+
+  @override
+  String get torrentPrivacyDecline => 'ليس الآن';
+
+  @override
+  String get torrentPrivacyAllowed => 'النظير لنظير مسموح لهذا الملف الشخصي';
+
+  @override
+  String get torrentPrivacyOff => 'النظير لنظير متوقف لهذا الملف الشخصي';
+
+  @override
+  String get torrentClearCache => 'مسح ذاكرة التورنت المؤقتة';
+
+  @override
+  String get torrentCacheCleared => 'تم مسح ذاكرة التورنت المؤقتة';
 }

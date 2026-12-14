@@ -26,9 +26,13 @@ const _entryAnimeGolden =
     r'title{ romaji english native } '
     r'nextAiringEpisode{ episode airingAt } '
     r'mediaListEntry{ status score(format:POINT_10) progress private } } }';
+// Ronde 58: isAdult + synonyms + nextAiringEpisode{episode} ride the
+// search read for the Hayase catalogue delegation (adult gating,
+// extension title list, airing episode count) — no extra request.
 const _searchMediaAnimeGolden =
     r'query($q:String,$n:Int){ Page(perPage:$n){ media(search:$q,type:ANIME){ '
-    r'id idMal episodes format seasonYear '
+    r'id idMal episodes format seasonYear isAdult synonyms '
+    r'nextAiringEpisode{episode} '
     r'title{ romaji english native } coverImage{ large } } } }';
 // anilist_service.dart — the fetchList() library read. `format` is NOT
 // selected here: it only exists on the manga variant, so the anime request

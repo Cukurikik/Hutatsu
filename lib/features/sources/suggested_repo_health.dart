@@ -14,6 +14,7 @@ import '../../core/nuvio/nuvio_manifest.dart';
 import '../../core/seanime/seanime_marketplace.dart';
 import '../../core/shosetsu/shosetsu_index.dart';
 import '../../core/shosetsu/shosetsu_repo_url.dart';
+import '../../core/hayase/hayase_manifest.dart';
 import '../../core/ireader/ireader_repo.dart';
 import '../../core/kotatsu/kotatsu_repo.dart';
 import '../../core/kotatsu/kotatsu_repo_url.dart';
@@ -663,6 +664,19 @@ class SuggestedRepoHealthChecker {
         List() when json.isEmpty => SuggestedRepoHealth.unknown,
         List() =>
           parseSeanimeMarketplace(json).extensions.isNotEmpty
+              ? SuggestedRepoHealth.healthy
+              : SuggestedRepoHealth.broken,
+        _ => SuggestedRepoHealth.broken,
+      },
+      // Hayase index: a JSON array with at least one torrent
+      // extension whose code URL is public-https — the same
+      // bar addRepo applies. An NZB/subtitle/WebSeed-only
+      // index is broken for Hutatsu; empty proves nothing.
+      // Extension JS is never fetched for health.
+      SuggestedRepoFormat.hayase => switch (json) {
+        List() when json.isEmpty => SuggestedRepoHealth.unknown,
+        List() =>
+          parseHayaseIndex(json, repoUrl: repo.url).extensions.isNotEmpty
               ? SuggestedRepoHealth.healthy
               : SuggestedRepoHealth.broken,
         _ => SuggestedRepoHealth.broken,

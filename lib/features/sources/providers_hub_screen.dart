@@ -19,6 +19,7 @@ import '../../core/provider/provider_registry.dart';
 import '../../core/nuvio/nuvio_manager.dart';
 import '../../core/seanime/seanime_manager.dart';
 import '../../core/shosetsu/shosetsu_manager.dart';
+import '../../core/hayase/hayase_manager.dart';
 import '../../core/stremio/stremio_manager.dart';
 import '../../core/stremio/stremio_ref.dart';
 import '../../core/provider/provider_repo_registry.dart';
@@ -31,6 +32,7 @@ import '../../core/ui/source_switcher.dart';
 import 'bloc/sources_state.dart';
 import 'nuvio_sources_screen.dart';
 import 'seanime_sources_screen.dart';
+import 'hayase_sources_screen.dart';
 import 'shosetsu_sources_screen.dart';
 import 'tsundoku_sources_screen.dart';
 import 'ireader_sources_screen.dart';
@@ -102,6 +104,7 @@ class _HubPhoneView extends StatelessWidget {
         if (sl.isRegistered<NuvioManager>()) sl<NuvioManager>(),
         if (sl.isRegistered<SeanimeManager>()) sl<SeanimeManager>(),
         if (sl.isRegistered<ShosetsuManager>()) sl<ShosetsuManager>(),
+        if (sl.isRegistered<HayaseManager>()) sl<HayaseManager>(),
       ]),
       builder: (context, _) => _body(context, mangayomi),
     );
@@ -198,6 +201,7 @@ class _HubPhoneView extends StatelessWidget {
     final activeIsNuvio = activeId.startsWith('nuvio:');
     final activeIsSeanime = activeId.startsWith('seanime:');
     final activeIsShosetsu = activeId.startsWith('shos:');
+    final activeIsHayase = activeId.startsWith('hayase:');
     final activeIsHutatsu =
         activeId.isNotEmpty &&
         !activeIsCs &&
@@ -210,7 +214,8 @@ class _HubPhoneView extends StatelessWidget {
         !activeIsMangayomi &&
         !activeIsNuvio &&
         !activeIsSeanime &&
-        !activeIsShosetsu;
+        !activeIsShosetsu &&
+        !activeIsHayase;
 
     // Manga/novel sources are also Hutatsu JS providers under the hood, but
     // get their own hub entry (Task E3) so reading sources read as visibly
@@ -342,6 +347,28 @@ class _HubPhoneView extends StatelessWidget {
                 (nav) => nav.push<void>(
                   MaterialPageRoute(
                     builder: (_) => const ShosetsuSourcesScreen(),
+                  ),
+                ),
+              ),
+            ),
+          ],
+          if (sl.isRegistered<HayaseManager>()) ...[
+            const SizedBox(height: 12),
+            _EcoRow(
+              icon: Icons.swap_horiz_rounded,
+              title: 'Hayase',
+              desc: Platform.isAndroid
+                  ? 'Torrent extensions (peer-to-peer)'
+                  : 'Torrent extensions (Android only)',
+              info:
+                  '${sl<HayaseManager>().activeExtensions.length} extensions · '
+                  '${sl<HayaseManager>().repos.length} repos',
+              active: activeId.startsWith('hayase:'),
+              updateCount: 0,
+              onTap: () => open(
+                (nav) => nav.push<void>(
+                  MaterialPageRoute(
+                    builder: (_) => const HayaseSourcesScreen(),
                   ),
                 ),
               ),
@@ -781,6 +808,7 @@ class _HubTvViewState extends State<_HubTvView> {
         if (sl.isRegistered<NuvioManager>()) sl<NuvioManager>(),
         if (sl.isRegistered<SeanimeManager>()) sl<SeanimeManager>(),
         if (sl.isRegistered<ShosetsuManager>()) sl<ShosetsuManager>(),
+        if (sl.isRegistered<HayaseManager>()) sl<HayaseManager>(),
       ]),
       builder: (context, _) => _body(context, mangayomi),
     );
@@ -951,6 +979,20 @@ class _HubTvViewState extends State<_HubTvView> {
                           (nav) => nav.push<void>(
                             MaterialPageRoute(
                               builder: (_) => const ShosetsuSourcesScreen(),
+                            ),
+                          ),
+                        ),
+                      ),
+                    if (sl.isRegistered<HayaseManager>())
+                      row(
+                        icon: Icons.swap_horiz_rounded,
+                        title: 'Hayase',
+                        subtitle:
+                            '${sl<HayaseManager>().activeExtensions.length} extensions',
+                        onTap: () => _openRoute(
+                          (nav) => nav.push<void>(
+                            MaterialPageRoute(
+                              builder: (_) => const HayaseSourcesScreen(),
                             ),
                           ),
                         ),

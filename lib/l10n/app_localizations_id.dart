@@ -6812,4 +6812,85 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get kotatsuNoInstalled => 'Tidak ada sumber Kotatsu terpasang.';
+
+  @override
+  String get hayaseExtensions => 'Ekstensi Hayase';
+
+  @override
+  String get hayaseAddIndex => 'Tambah indeks';
+
+  @override
+  String get hayaseIndexUrl => 'URL indeks Hayase';
+
+  @override
+  String get hayasePrivacyNote =>
+      'Ekstensi Hayase adalah kode pihak ketiga yang mencari rilis torrent. Hanya ekstensi torrent yang didukung; entri NZB, subtitle, dan WebSeed disaring keluar. Ekstensi hanya jalan saat kamu menyalakannya, melihat judul yang kamu cari dan putar, dan dapat menghubungi servernya sendiri. Pemutaran torrent bersifat peer-to-peer dan butuh peringatan privasi diterima dulu. Konten 18+ tidak selalu ditandai. Hanya aktifkan ekstensi yang kamu percaya.';
+
+  @override
+  String get hayaseExtensionsEnabled => 'Aktifkan ekstensi Hayase';
+
+  @override
+  String get hayaseNoRepositories =>
+      'Belum ada indeks. Tambahkan satu untuk memulai.';
+
+  @override
+  String get hayaseRepositoryAdded => 'Indeks ditambahkan';
+
+  @override
+  String get hayaseRepositoryRemoved => 'Indeks dihapus';
+
+  @override
+  String get hayaseRepositoryRefreshed => 'Indeks disegarkan';
+
+  @override
+  String get hayaseRequestFailed => 'Permintaan Hayase gagal';
+
+  @override
+  String hayaseExtensionsCount(int count) {
+    return '$count ekstensi';
+  }
+
+  @override
+  String hayaseFilteredCount(int count) {
+    return '$count tidak didukung (NZB/subtitle/WebSeed)';
+  }
+
+  @override
+  String hayaseHiddenNsfwCount(int count) {
+    return '$count disembunyikan (toggle 18+ mati)';
+  }
+
+  @override
+  String get hayaseAndroidOnly =>
+      'Pemutaran dan unduhan torrent butuh mesin torrent Android, yang tidak ada di platform ini. Indeks dan ekstensi bisa dikelola di sini, tetapi sumber Hayase tidak akan tampil atau bisa diputar di perangkat ini.';
+
+  @override
+  String hayaseCredentialOptions(int count) {
+    return '$count opsi kredensial diabaikan';
+  }
+
+  @override
+  String get torrentPrivacyTitle => 'Privasi peer-to-peer';
+
+  @override
+  String get torrentPrivacyBody =>
+      'Torrent terhubung langsung ke orang lain (peer). Alamat IP kamu akan terlihat oleh peer, tracker, dan DHT, dan perangkatmu mengunggah potongan selama torrent diputar atau diunduh. Menghentikan pemutaran atau unduhan menutup koneksi; tidak ada seeding di latar sesudahnya. Apakah penggunaan torrent diizinkan di jaringanmu dan menurut hukum setempat adalah tanggung jawabmu. Izinkan peer-to-peer untuk profil ini?';
+
+  @override
+  String get torrentPrivacyAllow => 'Izinkan peer-to-peer';
+
+  @override
+  String get torrentPrivacyDecline => 'Tidak sekarang';
+
+  @override
+  String get torrentPrivacyAllowed => 'Peer-to-peer diizinkan untuk profil ini';
+
+  @override
+  String get torrentPrivacyOff => 'Peer-to-peer mati untuk profil ini';
+
+  @override
+  String get torrentClearCache => 'Bersihkan cache torrent';
+
+  @override
+  String get torrentCacheCleared => 'Cache torrent dibersihkan';
 }

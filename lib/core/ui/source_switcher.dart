@@ -18,6 +18,7 @@ import '../nuvio/nuvio_manager.dart';
 import '../seanime/seanime_manager.dart';
 import '../seanime/seanime_marketplace.dart';
 import '../shosetsu/shosetsu_manager.dart';
+import '../hayase/hayase_manager.dart';
 import '../prefs/source_lang_prefs.dart';
 import '../mode/content_mode.dart';
 import '../mode/content_mode_cubit.dart';
@@ -465,6 +466,21 @@ SourceBuckets categorizedSources() {
     }
   }
 
+  // Hayase torrent extensions — anime bucket only (ronde 58).
+  // Adult-flagged extensions are gated inside the manager by
+  // the 18+ toggle, and non-Android lists none (no torrent
+  // engine). isRegistered-guarded like Seanime above.
+  if (sl.isRegistered<HayaseManager>()) {
+    for (final active in sl<HayaseManager>().activeExtensions) {
+      anime.add((
+        id: EntityId('hayase:${active.repo.tag}/${active.extension.id}'),
+        label: 'Hayase · ${active.extension.name}',
+        repo: active.repo.name,
+        icon: active.extension.icon,
+      ));
+    }
+  }
+
   anime.sort(byRowLabel);
   movies.sort(byRowLabel);
   manga.sort(byRowLabel);
@@ -515,6 +531,8 @@ ProviderType sourceTypeOf(EntityId id) {
         ? sl<SeanimeManager>().typeFor(SourceId(id)) ?? ProviderType.anime
         : ProviderType.anime;
   }
+  // Hayase torrent extensions serve anime only, by construction.
+  if (id.startsWith('hayase:')) return ProviderType.anime;
   // Mihon manga extensions. They carry their own `mihon:` prefix precisely so
   // this resolver can type them as manga WITHOUT disturbing the `ani:` line
   // below (spec Decision 1) — reusing `ani:` would have typed every manga
@@ -568,6 +586,8 @@ ProviderType _typeOfFromMap(EntityId id, Map<String, String> typeMap) {
         ? sl<SeanimeManager>().typeFor(SourceId(id)) ?? ProviderType.anime
         : ProviderType.anime;
   }
+  // Hayase torrent extensions serve anime only, by construction.
+  if (id.startsWith('hayase:')) return ProviderType.anime;
   if (id.startsWith('mihon:')) return ProviderType.manga;
   if (id.startsWith('kota:')) return ProviderType.manga;
   if (id.startsWith('mg:')) {
@@ -602,6 +622,7 @@ ecosystemTabs(List<({EntityId id, String label, String? repo, String? icon})> ro
   bool isIReader(EntityId id) => id.startsWith('iread:');
   bool isKotatsu(EntityId id) => id.startsWith('kota:');
   bool isShosetsu(EntityId id) => id.startsWith('shos:');
+  bool isHayase(EntityId id) => id.startsWith('hayase:');
   final hutatsu = [
     for (final r in rows)
       if (!isCs(r.id) &&
@@ -612,7 +633,8 @@ ecosystemTabs(List<({EntityId id, String label, String? repo, String? icon})> ro
           !isTsundoku(r.id) &&
           !isIReader(r.id) &&
           !isKotatsu(r.id) &&
-          !isShosetsu(r.id))
+          !isShosetsu(r.id) &&
+          !isHayase(r.id))
         r,
   ];
   final cs = [
@@ -651,6 +673,10 @@ ecosystemTabs(List<({EntityId id, String label, String? repo, String? icon})> ro
     for (final r in rows)
       if (isShosetsu(r.id)) r,
   ];
+  final hayase = [
+    for (final r in rows)
+      if (isHayase(r.id)) r,
+  ];
   return [
     if (hutatsu.isNotEmpty) (title: 'Hutatsu', rows: hutatsu),
     if (cs.isNotEmpty) (title: 'CloudStream', rows: cs),
@@ -662,6 +688,7 @@ ecosystemTabs(List<({EntityId id, String label, String? repo, String? icon})> ro
     if (ireader.isNotEmpty) (title: 'IReader', rows: ireader),
     if (kotatsu.isNotEmpty) (title: 'Kotatsu', rows: kotatsu),
     if (shosetsu.isNotEmpty) (title: 'Shosetsu', rows: shosetsu),
+    if (hayase.isNotEmpty) (title: 'Hayase', rows: hayase),
   ];
 }
 

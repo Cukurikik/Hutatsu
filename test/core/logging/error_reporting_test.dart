@@ -274,7 +274,9 @@ void main() {
       // Ronde 54: ireader twin files add 17 migrated sites, so 386.
       // Ronde 55: five URL-bearing debug sites deleted (DEX check
       // failures + CloudStream check), so 381.
-      expect(debug, 389, reason: 'debugPrint sites migrated');
+      // Ronde 58: +1 genuine new site (the URL/magnet-free Hayase
+      // extension fetch failure line), so 390.
+      expect(debug, 390, reason: 'debugPrint sites migrated');
       expect(info, 47, reason: 'info sites');
       expect(warning, 6, reason: 'warning sites');
       expect(error, 14, reason: 'error sites');

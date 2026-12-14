@@ -5,6 +5,7 @@ import '../../core/network/canonical_repo_url.dart';
 import '../../core/nuvio/nuvio_repo_url.dart';
 import '../../core/seanime/seanime_repo_url.dart';
 import '../../core/shosetsu/shosetsu_repo_url.dart';
+import '../../core/hayase/hayase_repo_url.dart';
 
 export '../../core/network/canonical_repo_url.dart'
     show canonicalRepoUrl;
@@ -55,6 +56,15 @@ import '../../core/stremio/stremio_addon_url.dart';
 /// repo enables no extension and downloads no Lua; the user
 /// turns each extension on in the Shosetsu screen.
 ///
+/// Hayase indexes (ronde 58) carry no NSFW flag at all, so the
+/// sub/dub/multi entries are [SuggestedRepoNsfw.unverified],
+/// never clean, and the tile says 18+ is unmarked. The adult
+/// index is [SuggestedRepoNsfw.mixed] and its tile is hidden
+/// while the 18+ toggle is off (the Hayase screen filters it);
+/// the NZB index is deliberately absent — NZB needs a Usenet
+/// client Hutatsu does not have. Adding an index enables no
+/// extension, downloads no code, and contacts no peer.
+///
 /// Seanime marketplaces (ronde 51) list five extension types;
 /// Hutatsu supports only online-stream and manga providers, so
 /// torrent/plugin/custom-source entries are filtered out and
@@ -76,6 +86,7 @@ enum SuggestedRepoFormat {
   ireader,
   kotatsu,
   shosetsu,
+  hayase,
 }
 
 /// Primary function of a suggested Stremio addon, from the `resources`
@@ -987,6 +998,39 @@ const List<SuggestedRepo> kSuggestedRepos = [
     url: 'https://raw.githubusercontent.com/capthehacker99/ShosetLazyExtensions/master/',
     nsfw: SuggestedRepoNsfw.unverified,
   ),
+  // Hayase torrent indexes (ronde 58): four of the owner's five
+  // exten.pages.dev indexes. The NZB index is absent on purpose
+  // (no Usenet client); the adult index is mixed-class and its
+  // tile hides while the 18+ toggle is off.
+  SuggestedRepo(
+    name: 'Hayase Extensions (sub)',
+    format: SuggestedRepoFormat.hayase,
+    kind: SuggestedRepoKind.anime,
+    url: 'https://exten.pages.dev/index.json',
+    nsfw: SuggestedRepoNsfw.unverified,
+  ),
+  SuggestedRepo(
+    name: 'Hayase Extensions (dub)',
+    format: SuggestedRepoFormat.hayase,
+    kind: SuggestedRepoKind.anime,
+    url: 'https://exten.pages.dev/dub/index.json',
+    nsfw: SuggestedRepoNsfw.unverified,
+  ),
+  SuggestedRepo(
+    name: 'Hayase Extensions (multi-sub)',
+    format: SuggestedRepoFormat.hayase,
+    kind: SuggestedRepoKind.anime,
+    url: 'https://exten.pages.dev/multi/index.json',
+    nsfw: SuggestedRepoNsfw.unverified,
+  ),
+  SuggestedRepo(
+    name: 'Hayase Extensions (18+)',
+    format: SuggestedRepoFormat.hayase,
+    kind: SuggestedRepoKind.anime,
+    url: 'https://exten.pages.dev/hentai/index.json',
+    nsfw: SuggestedRepoNsfw.mixed,
+  ),
+
 ];
 
 /// Suggestions for one format, optionally narrowed to one catalogue kind
@@ -1044,6 +1088,9 @@ String suggestedRepoUrlKey(SuggestedRepoFormat format, String url) {
   }
   if (format == SuggestedRepoFormat.shosetsu) {
     return shosetsuRepoUrlKey(url);
+  }
+  if (format == SuggestedRepoFormat.hayase) {
+    return hayaseRepoUrlKey(url);
   }
   final canonical = canonicalRepoUrl(url);
   if (format == SuggestedRepoFormat.aniyomi ||

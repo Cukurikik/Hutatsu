@@ -46,6 +46,8 @@ import '../seanime/seanime_manager.dart';
 import '../seanime/seanime_ref.dart';
 import '../shosetsu/shosetsu_manager.dart';
 import '../shosetsu/shosetsu_repo_url.dart';
+import '../hayase/hayase_manager.dart';
+import '../hayase/hayase_ref.dart';
 import '../stremio/stremio_manager.dart';
 import '../stremio/stremio_provider.dart';
 import '../stremio/stremio_ref.dart';
@@ -258,6 +260,15 @@ class SourceRepository implements CatalogueRepository {
   ShosetsuManager? get _shosetsu =>
       sl.isRegistered<ShosetsuManager>() ? sl<ShosetsuManager>() : null;
 
+  /// True for Hayase extension ids (`hayase:<repoTag>/<id>`),
+  /// one source per enabled extension (ronde 58). The manager
+  /// keeps them out of the installed list on non-Android
+  /// platforms, where there is no torrent engine.
+  static bool _isHayase(EntityId id) => id.startsWith(hayaseSourcePrefix);
+
+  HayaseManager? get _hayase =>
+      sl.isRegistered<HayaseManager>() ? sl<HayaseManager>() : null;
+
   /// The currently-active source identifier.
   @override
   SourceId get sourceId => SourceId(_active.state);
@@ -318,6 +329,7 @@ class SourceRepository implements CatalogueRepository {
     _nuvio?.revision ?? 0,
     _seanime?.revision ?? 0,
     _shosetsu?.revision ?? 0,
+    _hayase?.revision ?? 0,
     // Both NSFW prefs filter the list, so a toggle has to invalidate it.
     _prefs.showNsfwAniyomi,
     _prefs.nsfwSources,
@@ -539,6 +551,13 @@ class SourceRepository implements CatalogueRepository {
       ..._shosetsu!.installedSources.map(
         (s) => (id: s.id, name: s.name, lang: null),
       ),
+    // Hayase torrent extensions the user switched on.
+    // Adult-flagged ones are gated inside the manager by the
+    // same 18+ toggle; non-Android installs list none.
+    if (_hayase != null)
+      ..._hayase!.installedSources.map(
+        (s) => (id: s.id, name: s.name, lang: null),
+      ),
   ];
 
   /// Base site URL for a source. For Mihon/Aniyomi/LNReader this turns a
@@ -673,6 +692,7 @@ class SourceRepository implements CatalogueRepository {
     if (_isNuvio(id)) return 'Nuvio';
     if (_isSeanime(id)) return 'Seanime';
     if (_isShosetsu(id)) return 'Shosetsu';
+    if (_isHayase(id)) return 'Hayase';
     return null;
   }
 
@@ -712,6 +732,9 @@ class SourceRepository implements CatalogueRepository {
     }
     if (_isShosetsu(EntityId(sourceId))) {
       return _shosetsu?.displayNameFor(sourceId) ?? sourceId;
+    }
+    if (_isHayase(EntityId(sourceId))) {
+      return _hayase?.displayNameFor(sourceId) ?? sourceId;
     }
     return _manager.get(EntityId(sourceId))?.displayName ?? sourceId;
   }
@@ -766,6 +789,9 @@ class SourceRepository implements CatalogueRepository {
     if (_isShosetsu(EntityId(sourceId))) {
       return _shosetsu?.hasSource(sourceId) ?? false;
     }
+    if (_isHayase(EntityId(sourceId))) {
+      return _hayase?.hasSource(sourceId) ?? false;
+    }
     // JS provider: check runtime first, then registry (TV: runtime may be
     // empty because loadAll was skipped).
     if (_manager.get(EntityId(sourceId)) != null) return true;
@@ -794,7 +820,8 @@ class SourceRepository implements CatalogueRepository {
         _isStremio(EntityId(sourceId)) ||
         _isNuvio(EntityId(sourceId)) ||
         _isSeanime(EntityId(sourceId)) ||
-        _isShosetsu(EntityId(sourceId))) {
+        _isShosetsu(EntityId(sourceId)) ||
+        _isHayase(EntityId(sourceId))) {
       return true; // non-JS sources are always available
     }
     if (_manager.get(EntityId(sourceId)) != null) return true; // already loaded
@@ -844,6 +871,8 @@ class SourceRepository implements CatalogueRepository {
       p = _seanime?.get(SourceId(resolved));
     } else if (_isShosetsu(EntityId(resolved))) {
       p = _shosetsu?.get(SourceId(resolved));
+    } else if (_isHayase(EntityId(resolved))) {
+      p = _hayase?.get(SourceId(resolved));
     } else {
       p = _manager.get(EntityId(resolved));
     }

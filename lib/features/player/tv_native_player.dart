@@ -348,7 +348,11 @@ class TvNativePlayer {
         if (_session != session || picked == null) return null;
         final src = await _withSkewedSubtitles(picked);
         if (_session != session) return null;
-        final playUrl = await _playableUrl(src.url);
+        final playUrl = await _playableUrl(
+          src.url,
+          fileIndex: src.torrentFileIndex,
+          episode: src.torrentEpisode,
+        );
         if (_session != session || playUrl == null) return null;
         _category = category;
         _tracker?.maybeMarkWatching();
@@ -937,7 +941,11 @@ class TvNativePlayer {
   /// [TorrentService] (libtorrent → a local http:// stream) exactly like the phone
   /// player does; anything else passes through unchanged. Returns null on
   /// torrent failure / Wi-Fi-only.
-  static Future<String?> _playableUrl(WebUrl url) async {
+  static Future<String?> _playableUrl(
+    WebUrl url, {
+    int? fileIndex,
+    int? episode,
+  }) async {
     if (!isTorrentUrl(url)) return url;
     final session = _session;
     _stopTorrent();
@@ -946,6 +954,8 @@ class TvNativePlayer {
       final t = await torrents.startStream(
         ResourceUri(url),
         allowMobileData: sl<TorrentPrefs>().allowMobileData,
+        fileIndex: fileIndex,
+        episode: episode,
       );
       if (_session != session) {
         await torrents.stop(t.id);

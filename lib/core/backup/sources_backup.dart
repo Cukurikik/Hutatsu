@@ -12,6 +12,7 @@ import '../mangayomi/mangayomi_manager.dart';
 import '../nuvio/nuvio_manager.dart';
 import '../seanime/seanime_manager.dart';
 import '../shosetsu/shosetsu_manager.dart';
+import '../hayase/hayase_manager.dart';
 import '../mihon/mihon_extension_service.dart';
 import '../mihon/mihon_repo.dart';
 import '../tsundoku/tsundoku_extension_service.dart';
@@ -169,6 +170,10 @@ class SourcesBackup {
   ///   `{url, enabledExtensions, enabledByProfile}`; extension
   ///   and library Lua re-download on restore and settings
   ///   values are never embedded.
+  /// - `hayaseRepos` — Hayase indexes as
+  ///   `{url, enabledExtensions, enabledByProfile}`; extension
+  ///   code re-downloads on restore and P2P consent is never
+  ///   embedded (it is per profile, per device).
   /// - `settings`   — contents of the `provider_settings` Hive box, or `{}`.
   Map<String, dynamic> build() => {
     // The whole device, not one profile's view: the lists below say who has
@@ -211,6 +216,10 @@ class SourcesBackup {
     'shosetsuRepos': [
       if (sl.isRegistered<ShosetsuManager>())
         ...sl<ShosetsuManager>().backupEntries(),
+    ],
+    'hayaseRepos': [
+      if (sl.isRegistered<HayaseManager>())
+        ...sl<HayaseManager>().backupEntries(),
     ],
     'settings': _readProviderSettings(),
     // Which profiles keep their own list, and who owns what. Ids only.
@@ -785,6 +794,17 @@ class SourcesBackup {
     if (shosetsuRepos.isNotEmpty && sl.isRegistered<ShosetsuManager>()) {
       failures.addAll(
         await sl<ShosetsuManager>().restoreBackupEntries(shosetsuRepos),
+      );
+    }
+
+    // Hayase indexes: same shape as Seanime above. Code
+    // re-downloads on restore-enable; P2P consent is not in
+    // the backup, so torrent playback still needs the warning
+    // accepted on this device first.
+    final hayaseRepos = (data['hayaseRepos'] as List?) ?? const [];
+    if (hayaseRepos.isNotEmpty && sl.isRegistered<HayaseManager>()) {
+      failures.addAll(
+        await sl<HayaseManager>().restoreBackupEntries(hayaseRepos),
       );
     }
 

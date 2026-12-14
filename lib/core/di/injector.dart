@@ -77,6 +77,9 @@ import '../repository/source_domain_overrides.dart';
 import '../nuvio/nuvio_manager.dart';
 import '../seanime/seanime_manager.dart';
 import '../shosetsu/shosetsu_manager.dart';
+import '../hayase/hayase_manager.dart';
+import '../torrent/torrent_privacy.dart';
+import '../anilist/anilist_api.dart';
 import '../stremio/stremio_manager.dart';
 import '../stremio/stremio_home_cache.dart';
 import '../stremio/stremio_backup.dart';
@@ -628,8 +631,22 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
   sl.registerSingleton<DownloadPrefs>(DownloadPrefs());
   await TorrentPrefs.init();
   sl.registerSingleton<TorrentPrefs>(TorrentPrefs());
-  sl.registerSingleton<TorrentService>(TorrentService());
-  sl.registerSingleton<TorrentDownloadService>(TorrentDownloadService());
+  // Per-profile P2P consent gate (ronde 58): no torrent stream
+  // or download contacts a peer before the active profile has
+  // accepted the privacy warning.
+  await TorrentPrivacy.init();
+  final torrentPrivacy = TorrentPrivacy(
+    profileId: () => sl.isRegistered<ProfileSources>()
+        ? sl<ProfileSources>().effective()
+        : 'default',
+  );
+  sl.registerSingleton<TorrentPrivacy>(torrentPrivacy);
+  sl.registerSingleton<TorrentService>(
+    TorrentService(privacy: torrentPrivacy),
+  );
+  sl.registerSingleton<TorrentDownloadService>(
+    TorrentDownloadService(privacy: torrentPrivacy),
+  );
   await SearchHistory.init();
   sl.registerSingleton<SearchHistory>(SearchHistory());
   await AnimationPrefs.init(); // list/grid reveal toggle (phone/iOS only)
@@ -684,6 +701,7 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
         if (options.extra['hutatsu.nuvioScraper'] == true ||
             options.extra['hutatsu.seanimeExtension'] == true ||
             options.extra['hutatsu.shosetsuExtension'] == true ||
+            options.extra['hutatsu.hayaseExtension'] == true ||
             options.extra['hutatsu.indexCache'] == true) {
           handler.next(options);
           return;
@@ -1582,6 +1600,40 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
   );
   await shosetsuManager.init();
   sl.registerSingleton<ShosetsuManager>(shosetsuManager);
+
+  // Hayase torrent indexes (ronde 58): registration only opens
+  // the local box — no index or extension code is fetched at
+  // boot, adding an index enables nothing, and no peer is
+  // contacted until the user picks a release and the profile
+  // has accepted the P2P privacy warning. The catalogue side
+  // is AniList search; the 18+ gate reads the same pref the
+  // catalogue filter uses.
+  final hayaseManager = HayaseManager(
+    indexCache: indexCache,
+    indexFetcher: dioIndexFetcher(
+      dio: dio,
+      publicHttpsOnly: true,
+      extra: const {
+        'hutatsu.hayaseExtension': true,
+        'hutatsu.indexCache': true,
+      },
+      timeout: HayaseManager.defaultFetchTimeout,
+      maxBytes: HayaseManager.maxIndexBytes,
+    ),
+    dio: dio,
+    profiles: sl.isRegistered<ProfileSources>()
+        ? sl<ProfileSources>()
+        : null,
+    nsfwAllowed: () => sl<PlaybackPrefs>().nsfwSources,
+    catalogueSearch: (query) => AniListApi(
+      dio,
+      () => sl.isRegistered<AniListService>()
+          ? sl<AniListService>().store.token
+          : null,
+    ).searchMedia(query, perPage: 25),
+  );
+  await hayaseManager.init();
+  sl.registerSingleton<HayaseManager>(hayaseManager);
 
   sl.registerSingleton<SourceRepository>(
     SourceRepository(

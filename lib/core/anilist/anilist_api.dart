@@ -47,7 +47,8 @@ String searchMediaQuery(MediaKind kind, {bool novelFormat = false}) {
       ? ',format_in:[NOVEL]'
       : '';
   return 'query(\$q:String,\$n:Int){ Page(perPage:\$n){ media(search:\$q,type:${_anilistType(kind)}$formatArg){ '
-      'id idMal ${_totalCountFields(kind)} format seasonYear '
+      'id idMal ${_totalCountFields(kind)} format seasonYear isAdult synonyms '
+      'nextAiringEpisode{episode} '
       'title{ romaji english native } coverImage{ large } } } }';
 }
 
