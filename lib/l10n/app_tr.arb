@@ -3155,5 +3155,8 @@
 	"dexQuarantineReasonSignerChanged": "Kabul ettiğinizden farklı bir imzalayan tarafından imzalandı; kabul edene kadar yüklenmez.",
 	"dexQuarantineReasonSignerMissing": "İmzalayanı okunamadı, bu yüzden süreklilik kanıtlanamıyor; kabul edene kadar yüklenmez.",
 	"dexQuarantineReasonUnreadable": "Bu dosya okunamadı veya doğrulanamadı, bu yüzden yüklenemez. Kaldırıp deposundan yeniden kurun.",
-	"dexQuarantineReasonCorrupt": "Doğrulama kayıtları okunamadı; yeniden kabul edene kadar yüklenmez."
+	"dexQuarantineReasonCorrupt": "Doğrulama kayıtları okunamadı; yeniden kabul edene kadar yüklenmez.",
+	"indexCacheStale": "Kaydedilmiş kopya gösteriliyor — yenilenemedi",
+	"updateCheckUnknown": "Güncellemeler denetlenemedi — kaydedilmiş bilgiler gösteriliyor",
+	"stremioBadgeConfigurationRequired": "Kurulum gerekli"
 }

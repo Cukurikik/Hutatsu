@@ -8,6 +8,7 @@ import 'package:hutatsu/core/hive/safe_box.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
 import '../async/serial_queue.dart';
+import '../cache/index_cache.dart';
 import '../async/single_flight.dart';
 import '../models/provider_info.dart';
 import '../network/bounded_stream.dart';
@@ -95,7 +96,11 @@ class SeanimeManager extends ChangeNotifier {
     Future<String> Function(String asset)? loadAsset,
     Duration? fetchTimeout,
     bool Function()? nsfwAllowed,
+    IndexCache? indexCache,
+    IndexFetcher? indexFetcher,
   }) : _dio = dio,
+       _indexCache = indexCache,
+       _indexFetcher = indexFetcher,
        _fetchTimeout = fetchTimeout ?? defaultFetchTimeout,
        _nsfwAllowed = nsfwAllowed {
     _runtime = SeanimeRuntime(
@@ -125,6 +130,21 @@ class SeanimeManager extends ChangeNotifier {
   static const int maxStoreTotalBytes = 262144;
 
   final Dio _dio;
+
+  /// Ronde 55 persistent index cache. Null keeps the bounded
+  /// direct fetch (unit tests); production injects the shared
+  /// cache + bounded Dio transport (public-https, extra marker).
+  final IndexCache? _indexCache;
+  final IndexFetcher? _indexFetcher;
+
+  IndexCacheFreshness? repoStatus(String repoKey) {
+    final repo = _storedRepo(repoKey);
+    if (repo == null) return null;
+    return _indexCache?.repoStatus('seanime', repo.url);
+  }
+
+  bool repoIsStale(String repoKey) =>
+      repoStatus(repoKey) == IndexCacheFreshness.stale;
   final ProfileSources? profiles;
   final Duration _fetchTimeout;
   final bool Function()? _nsfwAllowed;
@@ -540,7 +560,42 @@ class SeanimeManager extends ChangeNotifier {
       final claimed = await _claimStored(key, profileId);
       if (claimed != null) return claimed;
     }
-    final text = await _fetchBoundedText(trimmed, maxMarketplaceBytes);
+    final text = await _fetchIndexText(
+      trimmed,
+      maxMarketplaceBytes,
+      validate: (body) {
+        final Object? decoded;
+        try {
+          decoded = jsonDecode(body);
+        } on FormatException {
+          throw const SeanimeInstallException(
+            'That URL did not return a Seanime marketplace.',
+          );
+        }
+        if (decoded is List) {
+          final marketplace = parseSeanimeMarketplace(decoded);
+          if (marketplace.extensions.isEmpty) {
+            throw SeanimeInstallException(
+              'That marketplace lists no supported extensions '
+              '(${marketplace.filteredTotal} filtered out: only '
+              'online-stream and manga providers are supported).',
+            );
+          }
+          return true;
+        }
+        if (decoded is Map) {
+          try {
+            parseSeanimeManifest(decoded);
+          } on SeanimeFormatException catch (e) {
+            throw SeanimeInstallException(e.message);
+          }
+          return true;
+        }
+        throw const SeanimeInstallException(
+          'That URL did not return a Seanime marketplace.',
+        );
+      },
+    );
     final Object? decoded;
     try {
       decoded = jsonDecode(text);
@@ -621,14 +676,57 @@ class SeanimeManager extends ChangeNotifier {
   /// code whose marketplace version or manifest URI changed.
   /// An index that now lists nothing supported proves nothing
   /// and must not wipe a working repository.
-  Future<void> refreshRepo(String repoKey) async {
-    _requireOwnList();
+  /// Returns how many active-profile enabled extensions changed
+  /// (version/manifestUri/type) or vanished. Manual refresh
+  /// forces past the TTL; background auto-update respects it,
+  /// never throws, and stale/failed leaves the repo untouched.
+  Future<int> refreshRepo(
+    String repoKey, {
+    bool force = true,
+    bool background = false,
+  }) async {
+    if (!background) _requireOwnList();
     final repo = repos.where((r) => r.key == repoKey).firstOrNull;
-    if (repo == null) return;
+    if (repo == null) return 0;
+    try {
+      return await _refreshRepo(repoKey, repo, force: force);
+    } catch (_) {
+      if (background) return 0;
+      rethrow;
+    }
+  }
+
+  Future<int> _refreshRepo(
+    String repoKey,
+    SeanimeRepo repo, {
+    required bool force,
+  }) async {
     if (repo.singleManifest) {
-      // Re-validate the manifest shape; code re-downloads at the
-      // next enable because the cache is dropped.
-      final text = await _fetchBoundedText(repo.url, maxManifestBytes);
+      final text = await _fetchIndexText(
+        repo.url,
+        maxManifestBytes,
+        force: force,
+        validate: (body) {
+          final Object? decoded;
+          try {
+            decoded = jsonDecode(body);
+          } on FormatException {
+            throw const SeanimeInstallException(
+              'That URL did not return a Seanime extension manifest.',
+            );
+          }
+          try {
+            parseSeanimeManifest(
+              decoded,
+              expectedType: repo.extensions.firstOrNull?.type,
+              expectedId: repo.extensions.firstOrNull?.id,
+            );
+          } on SeanimeFormatException catch (e) {
+            throw SeanimeInstallException(e.message);
+          }
+          return true;
+        },
+      );
       final Object? decoded;
       try {
         decoded = jsonDecode(text);
@@ -637,8 +735,9 @@ class SeanimeManager extends ChangeNotifier {
           'That URL did not return a Seanime extension manifest.',
         );
       }
+      final SeanimeManifest manifest;
       try {
-        parseSeanimeManifest(
+        manifest = parseSeanimeManifest(
           decoded,
           expectedType: repo.extensions.firstOrNull?.type,
           expectedId: repo.extensions.firstOrNull?.id,
@@ -646,24 +745,70 @@ class SeanimeManager extends ChangeNotifier {
       } on SeanimeFormatException catch (e) {
         throw SeanimeInstallException(e.message);
       }
-      // Re-read inside the record queue after the fetch:
-      // switches toggled (by any profile) while it ran must
-      // survive, and a repo removed meanwhile must not be
-      // resurrected by this write. Dropping cached code is
-      // the refresh's own intent.
+      var changed = 0;
+      final old = repo.extensions.firstOrNull;
+      if (old != null &&
+          repo.isUserEnabled(old) &&
+          manifest.version != old.version) {
+        changed = 1;
+      }
       final refreshed = await _recordQueue.run(() async {
         final fresh = _storedRepo(repoKey);
         if (fresh == null) return false;
         for (final ext in fresh.extensions) {
           _unload(fresh, ext.id);
         }
-        await _box.put(repoKey, _storedMap(fresh, code: const {}));
+        // Keep the stored extension metadata current too, not
+        // just drop code: version/name/icon follow the manifest.
+        final updated = _withSwitches(
+          fresh,
+          fresh.enabledByProfile,
+          extensions: [
+            for (final ext in fresh.extensions)
+              SeanimeExtensionInfo(
+                id: ext.id,
+                name: manifest.name,
+                type: manifest.type,
+                manifestUri: ext.manifestUri,
+                description: manifest.description,
+                author: manifest.author,
+                icon: manifest.icon,
+                language: manifest.language,
+                lang: manifest.lang,
+                version: manifest.version,
+                isNsfw: _manifestIsNsfw(manifest),
+              ),
+          ],
+          name: manifest.name,
+        );
+        await _box.put(repoKey, _storedMap(updated, code: const {}));
         return true;
       });
       if (refreshed) _changed();
-      return;
+      return refreshed ? changed : 0;
     }
-    final text = await _fetchBoundedText(repo.url, maxMarketplaceBytes);
+    final text = await _fetchIndexText(
+      repo.url,
+      maxMarketplaceBytes,
+      force: force,
+      validate: (body) {
+        final Object? decoded;
+        try {
+          decoded = jsonDecode(body);
+        } on FormatException {
+          throw const SeanimeInstallException(
+            'That URL did not return a Seanime marketplace.',
+          );
+        }
+        final marketplace = parseSeanimeMarketplace(decoded);
+        if (marketplace.extensions.isEmpty) {
+          throw const SeanimeInstallException(
+            'That marketplace lists no supported extensions.',
+          );
+        }
+        return true;
+      },
+    );
     final Object? decoded;
     try {
       decoded = jsonDecode(text);
@@ -678,12 +823,18 @@ class SeanimeManager extends ChangeNotifier {
         'That marketplace lists no supported extensions.',
       );
     }
-    // Same fresh-state rule as the single-manifest branch,
-    // enforced inside the record queue: extensions, switches
-    // and cached code are read at write time, not from the
-    // pre-fetch snapshot, so toggles and code cached while
-    // the index fetched survive, and a repo removed during
-    // the fetch stays removed.
+    var changed = 0;
+    final newById = {for (final e in marketplace.extensions) e.id: e};
+    for (final old in repo.extensions) {
+      if (!repo.isUserEnabled(old)) continue;
+      final fresh = newById[old.id];
+      if (fresh == null ||
+          fresh.version != old.version ||
+          fresh.manifestUri != old.manifestUri ||
+          fresh.type != old.type) {
+        changed++;
+      }
+    }
     final refreshed = await _recordQueue.run(() async {
       final fresh = _storedRepo(repoKey);
       if (fresh == null) return false;
@@ -724,6 +875,7 @@ class SeanimeManager extends ChangeNotifier {
       return true;
     });
     if (refreshed) _changed();
+    return refreshed ? changed : 0;
   }
 
   Future<void> removeRepo(String repoKey) async {
@@ -1510,6 +1662,58 @@ class SeanimeManager extends ChangeNotifier {
   /// retry (a 429 is reported, never hammered), URL never
   /// logged, marked in `extra` so shared interceptors attach no
   /// Hutatsu credentials/conventions.
+  /// Index/manifest fetch through the ronde-55 cache when
+  /// injected; [validate] is the real parser and must throw
+  /// [SeanimeInstallException] for a body that must not replace
+  /// the stored one. Without a cache this is the old bounded
+  /// fetch plus the same validation.
+  Future<String> _fetchIndexText(
+    String url,
+    int maxBytes, {
+    bool force = false,
+    required bool Function(String body) validate,
+  }) async {
+    final cache = _indexCache;
+    if (cache == null) {
+      final text = await _fetchBoundedText(url, maxBytes);
+      validate(text);
+      return text;
+    }
+    final uri = Uri.tryParse(url);
+    if (uri == null || !isPublicHttpsUrl(uri)) {
+      throw const SeanimeInstallException(
+        'Only public https URLs can be added.',
+      );
+    }
+    try {
+      final result = await cache.getOrFetch(
+        ecosystem: 'seanime',
+        url: uri,
+        ttl: IndexCacheTtl.jsIndex,
+        force: force,
+        fetcher: _indexFetcher,
+        maxBodyBytes: maxBytes,
+        validate: (bytes) =>
+            validate(utf8.decode(bytes, allowMalformed: true)),
+      );
+      cache.recordRepoStatus('seanime', url, result.freshness);
+      return utf8.decode(result.bytes, allowMalformed: true);
+    } on SeanimeInstallException {
+      rethrow;
+    } on IndexCacheException catch (e) {
+      throw SeanimeInstallException(switch (e.status) {
+        429 => 'The host is rate-limiting requests. Try again later.',
+        null when e.message.contains('timed out') =>
+          'The request timed out.',
+        null when e.message.contains('too large') => 'That file is too large.',
+        final status? => 'The host answered HTTP $status.',
+        _ => 'The request failed.',
+      });
+    } catch (_) {
+      throw const SeanimeInstallException('The request failed.');
+    }
+  }
+
   Future<String> _fetchBoundedText(String url, int maxBytes) async {
     final deadline = DateTime.now().add(_fetchTimeout);
     var uri = Uri.tryParse(url);

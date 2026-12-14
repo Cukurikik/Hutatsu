@@ -3004,5 +3004,8 @@
 	"dexQuarantineReasonSignerChanged": "Firmada por un firmante distinto del que aceptaste; no se carga hasta que la aceptes.",
 	"dexQuarantineReasonSignerMissing": "No se pudo leer su firmante, así que no se puede probar la continuidad; no se carga hasta que la aceptes.",
 	"dexQuarantineReasonUnreadable": "Este archivo no se pudo leer ni verificar, así que no se puede cargar. Desinstálalo y vuelve a instalarlo desde su repositorio.",
-	"dexQuarantineReasonCorrupt": "No se pudieron leer los registros de verificación; no se carga hasta que la aceptes de nuevo."
+	"dexQuarantineReasonCorrupt": "No se pudieron leer los registros de verificación; no se carga hasta que la aceptes de nuevo.",
+	"indexCacheStale": "Mostrando copia guardada — no se pudo actualizar",
+	"updateCheckUnknown": "No se pudieron comprobar actualizaciones — mostrando información guardada",
+	"stremioBadgeConfigurationRequired": "Configuración requerida"
 }

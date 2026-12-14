@@ -1,8 +1,7 @@
 import 'dart:convert';
 
-import 'package:dio/dio.dart';
-
-import '../di/injector.dart';
+import '../cache/dex_index_fetch.dart';
+import '../cache/index_cache.dart';
 import '../hive/source_icon_store.dart';
 // The manga twin's fetcher already walks index.pb → index.json →
 // index.min.json and hands back this same entry type, so reuse its parsers
@@ -348,12 +347,13 @@ class AniyomiRepo {
   ///
   /// Like the Mihon fetcher, this no longer degrades to an empty list — an
   /// empty repo and a broken one have to look different to the user.
-  static Future<List<AniyomiRepoEntry>> fetchIndex(RepoUrl repoBaseUrl) async {
-    final dio = sl<Dio>();
+  static Future<List<AniyomiRepoEntry>> fetchIndex(
+    RepoUrl repoBaseUrl, {
+    bool force = false,
+    IndexCache? indexCache,
+    IndexFetcher? fetcher,
+  }) async {
     final base = normalizeBase(repoBaseUrl);
-    // jsDelivr answers with `application/json`, which Dio would helpfully
-    // decode into a Map and then fail to cast to String — force plain text.
-    final text = Options(responseType: ResponseType.plain);
 
     /// jsDelivr mirror of [url], or null when it isn't a github-raw file.
     RepoUrl? jsDelivrUrl(WebUrl url) {
@@ -370,70 +370,40 @@ class AniyomiRepo {
           '${segs.skip(3).join('/')}');
     }
 
-    Object? lastError;
-    for (final file in _indexFiles) {
-      final isPb = file.endsWith('.pb');
-      final direct = '$base/$file';
-      final mirror = jsDelivrUrl(WebUrl(direct));
-      for (final url in <String>[direct, ?mirror]) {
-        if (isPb) {
-          List<int>? bytes;
-          try {
-            final resp = await dio.get<List<int>>(
-              url,
-              options: Options(responseType: ResponseType.bytes),
-            );
-            if ((resp.statusCode ?? 0) < 300) bytes = resp.data;
-          } catch (e) {
-            lastError = e;
-            continue;
+    try {
+      final entries = await fetchDexIndex<AniyomiRepoEntry>(
+        ecosystem: 'aniyomi',
+        repoBaseUrl: repoBaseUrl,
+        candidateGroups: [
+          for (final file in _indexFiles)
+            [
+              (url: '$base/$file', isPb: file.endsWith('.pb')),
+              if (jsDelivrUrl(WebUrl('$base/$file')) case final mirror?)
+                (url: mirror, isPb: file.endsWith('.pb')),
+            ],
+        ],
+        parse: (bytes, isPb) {
+          if (isPb) {
+            return MihonRepo.parsePbIndex(bytes, repoBaseUrl: RepoUrl(base));
           }
-          if (bytes == null || bytes.isEmpty) continue;
-          // Unlike the JSON below, a pb that won't decode does NOT fail the
-          // repo: it's a smaller mirror of the identical index.json, so on any
-          // decode error fall through.
-          try {
-            final entries = MihonRepo.parsePbIndex(bytes, repoBaseUrl: RepoUrl(base));
-            // A pb that inflates to nothing decodes to zero entries rather than
-            // throwing (Dart's gzip is lenient about garbage), and the same
-            // data in index.json would have produced a repo. Falling through
-            // here is what keeps that from being read as an empty repo.
-            if (entries.isEmpty) {
-              lastError = 'index.pb held no extensions';
-              break;
-            }
-            // The index is the only place an extension's logo is named, so keep
-            // the icon URLs on the way past — the source picker has no other
-            // way to get one for an installed extension.
-            SourceIconStore.recordAll(entries);
-            return entries;
-          } catch (e) {
-            lastError = e;
-            break; // give up on pb mirrors; move on to index.json
-          }
-        }
-
-        String? body;
-        try {
-          final resp = await dio.get<String>(url, options: text);
-          if ((resp.statusCode ?? 0) < 300) body = resp.data;
-        } catch (e) {
-          lastError = e;
-          continue;
-        }
-        if (body == null || body.trim().isEmpty) continue;
-        // Reachable and non-empty: this IS the repo's index, so a parse failure
-        // is the answer and it propagates. Falling through to index.min.json
-        // here would hide the next schema change behind whatever legacy stub
-        // the repo still serves.
-        final entries = MihonRepo.parseIndex(body, repoBaseUrl: RepoUrl(base));
-        SourceIconStore.recordAll(entries);
-        return entries;
-      }
+          final text = dexIndexText(bytes);
+          // An empty body is an absent file, not a schema change.
+          if (text.trim().isEmpty) return const [];
+          return MihonRepo.parseIndex(text, repoBaseUrl: RepoUrl(base));
+        },
+        force: force,
+        indexCache: indexCache,
+        fetcher: fetcher,
+      );
+      // The index is the only place an extension's logo is named, so keep
+      // the icon URLs on the way past — the source picker has no other
+      // way to get one for an installed extension.
+      SourceIconStore.recordAll(entries);
+      return entries;
+    } on DexIndexFetchException {
+      // No URL or transport detail in the message: repo URLs are
+      // user data and this string reaches logs and the UI.
+      throw const MihonRepoException("couldn't read this repo's index");
     }
-
-    throw MihonRepoException(
-      "couldn't read this repo's index — ${lastError ?? 'no response'}",
-    );
   }
 }

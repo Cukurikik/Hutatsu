@@ -1,10 +1,9 @@
 import 'dart:convert';
 
-import 'package:dio/dio.dart';
-
 import '../aniyomi/aniyomi_repo.dart';
+import '../cache/dex_index_fetch.dart';
+import '../cache/index_cache.dart';
 import '../dexgate/dex_trust.dart' show IntegrityField;
-import '../di/injector.dart';
 import '../hive/source_icon_store.dart';
 import '../mihon/mihon_extension_service.dart' show githubMirrors;
 import 'package:hutatsu/core/types/id_url_types.dart';
@@ -172,27 +171,42 @@ class IReaderRepo {
   /// ecosystem's index answer here. GitHub-raw mirrors are tried
   /// like the other DEX paths.
   static Future<List<AniyomiRepoEntry>> fetchIndex(
-    RepoUrl repoBaseUrl,
-  ) async {
-    final dio = sl<Dio>();
+    RepoUrl repoBaseUrl, {
+    bool force = false,
+    IndexCache? indexCache,
+    IndexFetcher? fetcher,
+  }) async {
     final base = AniyomiRepo.normalizeBase(repoBaseUrl);
     final direct = '$base/index.min.json';
-    Object? lastError;
-    for (final url in <String>[direct, ...githubMirrors(WebUrl(direct))]) {
-      try {
-        final resp = await dio.get<String>(
-          url,
-          options: Options(responseType: ResponseType.plain),
-        );
-        final body = resp.data;
-        if ((resp.statusCode ?? 0) >= 300 || body == null) continue;
-        final entries = parseIndex(body, repoBaseUrl: RepoUrl(base));
-        SourceIconStore.recordAll(entries);
-        return entries;
-      } catch (e) {
-        lastError = e;
-      }
+    try {
+      final entries = await fetchDexIndex<AniyomiRepoEntry>(
+        ecosystem: 'ireader',
+        repoBaseUrl: repoBaseUrl,
+        candidateGroups: [
+          [
+            (url: direct, isPb: false),
+            for (final mirror in githubMirrors(WebUrl(direct)))
+              (url: mirror, isPb: false),
+          ],
+        ],
+        parse: (bytes, isPb) {
+          final text = dexIndexText(bytes);
+          if (text.trim().isEmpty) return const [];
+          // parseIndex swallows shape errors into an empty list;
+          // the cache validator treats empty as unusable, so a
+          // broken body tries the mirrors and then fails honestly
+          // instead of rendering as an empty repo, and never
+          // overwrites a good cached index.
+          return parseIndex(text, repoBaseUrl: RepoUrl(base));
+        },
+        force: force,
+        indexCache: indexCache,
+        fetcher: fetcher,
+      );
+      SourceIconStore.recordAll(entries);
+      return entries;
+    } on DexIndexFetchException catch (e) {
+      throw e.cause ?? StateError('IReader index fetch failed');
     }
-    throw lastError ?? StateError('IReader index fetch failed');
   }
 }

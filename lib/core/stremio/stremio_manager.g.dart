@@ -30,6 +30,12 @@ StremioInstallation _$StremioInstallationFromJson(Map<String, dynamic> json) =>
       configurable: json['configurable'] == null
           ? false
           : _trueOnlyFromJson(json['configurable']),
+      adult: json['adult'] == null
+          ? false
+          : _trueOnlyFromJson(json['adult']),
+      configurationRequired: json['configurationRequired'] == null
+          ? false
+          : _trueOnlyFromJson(json['configurationRequired']),
     );
 
 Map<String, dynamic> _$StremioInstallationToJson(
@@ -53,4 +59,6 @@ Map<String, dynamic> _$StremioInstallationToJson(
   'hiddenCatalogs': instance.hiddenCatalogs,
   'configurationUrl': instance.configurationUrl,
   'configurable': instance.configurable,
+  'adult': instance.adult,
+  'configurationRequired': instance.configurationRequired,
 };

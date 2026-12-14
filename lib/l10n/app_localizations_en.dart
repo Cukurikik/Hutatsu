@@ -6679,4 +6679,14 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get dexQuarantineReasonCorrupt =>
       'The verification records could not be read; not loaded until you accept it again.';
+
+  @override
+  String get indexCacheStale => 'Showing saved copy — couldn\'t refresh';
+
+  @override
+  String get updateCheckUnknown =>
+      'Couldn\'t check for updates — showing saved information';
+
+  @override
+  String get stremioBadgeConfigurationRequired => 'Setup required';
 }

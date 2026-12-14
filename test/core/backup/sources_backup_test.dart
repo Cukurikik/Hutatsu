@@ -74,6 +74,7 @@ class _StubRepos implements ProviderReposRegistry {
     WebUrl url, {
     String? customName,
     bool claim = true,
+    bool force = false,
   }) async {
     fetchedUrls.add(url);
     if (_throwUrls.contains(url)) {

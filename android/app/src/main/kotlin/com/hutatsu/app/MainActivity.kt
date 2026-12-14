@@ -1278,7 +1278,8 @@ class MainActivity : AppCompatActivity(), FlutterEngineConfigurator {
                         val url = call.argument<String>("url")
                         csReadPool.execute {
                             try {
-                                val (_, plugins) = repo.loadRepo(url ?: "")
+                                val load = repo.loadRepoStrict(url ?: "")
+                                val plugins = load.plugins
                                 val installed = host.installedFileIds() // "name@ver[@tag]"
                                 val tag = com.hutatsu.app.cloudstream.RepoManager
                                     .repoTag(url ?: "")
@@ -1305,14 +1306,29 @@ class MainActivity : AppCompatActivity(), FlutterEngineConfigurator {
                                                 "url" to plugin.url,
                                                 "installedVersion" to installedVersion,
                                                 "onlineVersion" to plugin.version,
+                                                "integrityHash" to plugin.integrityHash,
                                             ),
                                         )
                                     }
                                 }
-                                val info = mapOf("url" to (url ?: ""), "outdated" to outdated)
+                                val info = mapOf(
+                                    "url" to (url ?: ""),
+                                    "name" to load.name,
+                                    "plugins" to plugins.map { it.toMap() },
+                                    "failedLists" to load.failedLists,
+                                    "outdated" to outdated,
+                                )
                                 runOnUiThread { result.success(info) }
                             } catch (e: Exception) {
-                                runOnUiThread { result.error("cs_error", e.message, null) }
+                                val details =
+                                    (e as? com.hutatsu.app.cloudstream.RepoManager.RepoHttpException)
+                                        ?.let {
+                                            mapOf(
+                                                "status" to it.status,
+                                                "retryAfterSeconds" to it.retryAfterSeconds,
+                                            )
+                                        }
+                                runOnUiThread { result.error("cs_error", e.message, details) }
                             }
                         }
                     }

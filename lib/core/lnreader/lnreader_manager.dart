@@ -3,6 +3,7 @@ import 'package:hive/hive.dart';
 import 'package:hutatsu/core/hive/safe_box.dart';
 
 import '../profiles/profile_sources.dart';
+import '../update/update_service.dart';
 
 import 'lnreader_extension_service.dart';
 import 'lnreader_provider.dart';
@@ -53,7 +54,22 @@ class LnReaderManager {
 
   /// Installs [meta] for the active profile. A plugin already on the device for
   /// another profile is just switched on here, with no download.
-  Future<void> install(LnReaderPluginMeta meta) async {
+  Future<void> install(
+    LnReaderPluginMeta meta, {
+    bool background = false,
+  }) async {
+    if (background) {
+      // Ronde 55 auto-update: already-owned plugin, newer
+      // version only (caller checks), no claim/locked refusal.
+      if (!owns(PluginId(meta.id))) {
+        throw const SourcesLockedException();
+      }
+      await service.install(meta);
+      _providerCache.remove(meta.id);
+      _loadedPluginIds.remove(PluginId(meta.id));
+      if (runtimeBuilt) await _runtime!.unloadPlugin(PluginId(meta.id));
+      return;
+    }
     _requireOwnList();
     final p = profiles;
     final onDevice = metaFor(PluginId(meta.id)) != null;
@@ -116,10 +132,37 @@ class LnReaderManager {
     return null;
   }
 
-  /// Placeholder — LNReader has no update-check mechanism yet. Mirrors
-  /// `MihonManager.updateCount`'s shape so a future update feature slots in
-  /// without changing this getter's name/type.
-  int get updateCount => 0;
+  /// Last catalogue seen per repo URL (ronde 55), so update
+  /// detection survives the screen closing and a stale index
+  /// still counts honestly instead of resetting to zero.
+  final Map<String, List<LnReaderPluginMeta>> _catalogues = {};
+
+  void recordCatalogue(String repoUrl, List<LnReaderPluginMeta> entries) {
+    _catalogues[repoUrl] = List.unmodifiable(entries);
+  }
+
+  List<LnReaderPluginMeta> catalogueFor(String repoUrl) =>
+      _catalogues[repoUrl] ?? const [];
+
+  /// Installed plugins (active profile) whose catalogue version
+  /// is newer, from every recorded catalogue.
+  List<LnReaderPluginMeta> get updates {
+    final installed = {for (final m in installedMetas()) m.id: m};
+    final out = <String, LnReaderPluginMeta>{};
+    for (final entries in _catalogues.values) {
+      for (final meta in entries) {
+        final current = installed[meta.id];
+        if (current != null &&
+            UpdateService.compareVersions(meta.version, current.version) >
+                0) {
+          out[meta.id] = meta;
+        }
+      }
+    }
+    return out.values.toList();
+  }
+
+  int get updateCount => updates.length;
 
   /// Builds the shared runtime (first call only) and loads [pluginId]'s JS
   /// into it (first call per plugin only) — the ONLY place besides

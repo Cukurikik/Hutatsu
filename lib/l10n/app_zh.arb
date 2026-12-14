@@ -3004,5 +3004,8 @@
 	"dexQuarantineReasonSignerChanged": "由与您接受的不同的签名者签名；在您接受之前不会加载。",
 	"dexQuarantineReasonSignerMissing": "无法读取其签名者，因此无法证明连续性；在您接受之前不会加载。",
 	"dexQuarantineReasonUnreadable": "此文件无法读取或验证，因此无法加载。请卸载后从其仓库重新安装。",
-	"dexQuarantineReasonCorrupt": "无法读取验证记录；在您再次接受之前不会加载。"
+	"dexQuarantineReasonCorrupt": "无法读取验证记录；在您再次接受之前不会加载。",
+	"indexCacheStale": "正在显示已保存副本 — 无法刷新",
+	"updateCheckUnknown": "无法检查更新 — 正在显示已保存信息",
+	"stremioBadgeConfigurationRequired": "需要设置"
 }

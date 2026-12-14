@@ -25,6 +25,7 @@ import '../logging/log_report_service.dart';
 import '../mangayomi/mangayomi_manager.dart';
 import '../announce/announcement_service.dart';
 import '../cache/app_image_cache.dart';
+import '../cache/index_cache.dart';
 import '../platform/apple_tv.dart';
 import '../platform/app_paths.dart';
 import '../playback/category_store.dart';
@@ -677,7 +678,8 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
         // TMDB api_key and AniList/Simkl conventions never attach
         // to it, even when a scraper fetches a TMDB host itself.
         if (options.extra['hutatsu.nuvioScraper'] == true ||
-            options.extra['hutatsu.seanimeExtension'] == true) {
+            options.extra['hutatsu.seanimeExtension'] == true ||
+            options.extra['hutatsu.indexCache'] == true) {
           handler.next(options);
           return;
         }
@@ -704,6 +706,18 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
   dio.interceptors.add(aniListPolicy);
   sl.registerSingleton<AniListNetworkPolicy>(aniListPolicy);
   sl.registerSingleton<Dio>(dio);
+  // Ronde 55: one persistent index cache for every ecosystem.
+  // Opened before any manager that reads it; no DI registration
+  // (static shared, like the DEX pin store) so the injector pin
+  // does not move. Fetchers carry the indexCache extra marker so
+  // the interceptor above never attaches Hutatsu credentials to
+  // third-party repo hosts.
+  await IndexCache.init();
+  final indexCache = IndexCache.shared;
+  final indexFetcher = dioIndexFetcher(
+    dio: dio,
+    extra: const {'hutatsu.indexCache': true},
+  );
   // Sends the diagnostic log when someone taps Settings → Share logs. Falls
   // back to the share sheet when no intake URL is configured, so it is safe to
   // register in every build.
@@ -822,12 +836,12 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
   // startup. Sources register a moment after launch; a saved `cs:` active
   // source is restored via reapplySaved + a Home reload.
   await CloudStreamManager.init();
-  final csManager = CloudStreamManager(profiles: profileSources);
+  final csManager = CloudStreamManager(profiles: profileSources, indexCache: indexCache);
   sl.registerSingleton<CloudStreamManager>(csManager);
 
   // Aniyomi extension registry — empty on first launch; populated by the
   // guarded boot step below once the box and the channel are ready.
-  final aniyomiManager = AniyomiManager(profiles: profileSources);
+  final aniyomiManager = AniyomiManager(profiles: profileSources, indexCache: indexCache);
   sl.registerSingleton<AniyomiManager>(aniyomiManager);
 
   // Mihon manga-extension registry — the manga twin of AniyomiManager above,
@@ -843,16 +857,16 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
   // (MihonExtensionService.installFromRepo also constructs providers and is
   // deliberately NOT gated — like the anime path, its native call throws first
   // off-Android and its own try/catch degrades that to `[]`.)
-  final mihonManager = MihonManager(profiles: profileSources);
+  final mihonManager = MihonManager(profiles: profileSources, indexCache: indexCache);
   sl.registerSingleton<MihonManager>(mihonManager);
 
   // Tsundoku novel-DEX registry (ronde 53): same unconditional
   // in-memory singleton, Android gate on the boot step below.
-  final tsundokuManager = TsundokuManager(profiles: profileSources);
+  final tsundokuManager = TsundokuManager(profiles: profileSources, indexCache: indexCache);
   sl.registerSingleton<TsundokuManager>(tsundokuManager);
   // IReader novel-DEX registry (ronde 54): same unconditional
   // in-memory singleton, Android gate on the boot step below.
-  final ireaderManager = IReaderManager(profiles: profileSources);
+  final ireaderManager = IReaderManager(profiles: profileSources, indexCache: indexCache);
   sl.registerSingleton<IReaderManager>(ireaderManager);
 
   // LNReader novel-extension registry — the novel twin of MihonManager above.
@@ -864,6 +878,8 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
   // httpGet/fetch reuse the app's shared `dio` (8s timeout + browser UA already
   // set above) rather than standing up a second HTTP client.
   final lnrService = LnReaderExtensionService(
+    indexCache: indexCache,
+    indexFetcher: indexFetcher,
     httpGet: (url) async {
       final res = await dio.get<String>(
         url,
@@ -973,6 +989,8 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
   final mangayomiManager = MangayomiManager(
     MangayomiExtensionService(await writableAppSubdir('mangayomi')),
     profiles: profileSources,
+    indexCache: indexCache,
+    indexFetcher: indexFetcher,
   );
   await mangayomiManager.init();
   sl.registerSingleton<MangayomiManager>(mangayomiManager);
@@ -981,7 +999,7 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
   await ProviderReposRegistry.init();
   await ProviderRegistry.init();
   await ProviderSettingsRepository.init();
-  final repos = ProviderReposRegistry(dio: dio, profiles: profileSources);
+  final repos = ProviderReposRegistry(dio: dio, profiles: profileSources, indexCache: indexCache);
   final settings = ProviderSettingsRepository();
   final registry = ProviderRegistry(
     downloader: downloader,
@@ -1351,6 +1369,13 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
   final stremioManager = StremioManager(
     profiles: sl.isRegistered<ProfileSources>() ? sl<ProfileSources>() : null,
     allowHttp: true,
+    indexCache: indexCache,
+    indexFetcher: dioIndexFetcher(
+      dio: dio,
+      extra: const {'hutatsu.indexCache': true},
+      timeout: const Duration(seconds: 12),
+      maxBytes: 5 * 1024 * 1024,
+    ),
   );
   await stremioManager.init();
   await stremioManager.ensureDefaultMetadata();
@@ -1392,6 +1417,17 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
   // local box — no manifest or scraper code is fetched at boot,
   // and adding a repo later enables no scraper by itself.
   final nuvioManager = NuvioManager(
+    indexCache: indexCache,
+    indexFetcher: dioIndexFetcher(
+      dio: dio,
+      publicHttpsOnly: true,
+      extra: const {
+        'hutatsu.nuvioScraper': true,
+        'hutatsu.indexCache': true,
+      },
+      timeout: NuvioManager.fetchTimeout,
+      maxBytes: NuvioManager.maxManifestBytes,
+    ),
     dio: dio,
     providerManager: manager,
     catalogue: TmdbCatalogue(TmdbCatalogue.dioGet(dio)),
@@ -1408,6 +1444,17 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
   // extension by itself. The 18+ gate reads the same pref the
   // catalogue filter uses.
   final seanimeManager = SeanimeManager(
+    indexCache: indexCache,
+    indexFetcher: dioIndexFetcher(
+      dio: dio,
+      publicHttpsOnly: true,
+      extra: const {
+        'hutatsu.seanimeExtension': true,
+        'hutatsu.indexCache': true,
+      },
+      timeout: SeanimeManager.defaultFetchTimeout,
+      maxBytes: SeanimeManager.maxMarketplaceBytes,
+    ),
     dio: dio,
     profiles: sl.isRegistered<ProfileSources>()
         ? sl<ProfileSources>()

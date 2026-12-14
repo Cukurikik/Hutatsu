@@ -1,6 +1,8 @@
 import 'package:flutter/foundation.dart';
 
+import '../cache/index_cache.dart';
 import '../profiles/profile_sources.dart';
+import '../time/clock.dart';
 import '../ui/global_messenger.dart';
 
 import 'ireader_extension_service.dart'; // also re-exports ireader_source_info.dart
@@ -27,7 +29,9 @@ import 'package:hutatsu/core/types/id_url_types.dart';
 /// [idFor] remains as the standalone namespacing helper (still used by
 /// `installFromRepo`-adjacent tests and any caller that only has a raw id).
 class IReaderManager extends ChangeNotifier {
-  IReaderManager({this.profiles}) {
+  IReaderManager({this.profiles, Clock? clock, IndexCache? indexCache})
+    : _clock = clock ?? const SystemClock(),
+      _indexCache = indexCache ?? IndexCache.shared {
     // Switching profile or editing a list changes what every screen shows.
     profiles?.revision.addListener(notifyListeners);
   }
@@ -36,6 +40,13 @@ class IReaderManager extends ChangeNotifier {
   /// extensions are installed once on the device; this only decides what each
   /// profile sees, and may add or remove.
   final ProfileSources? profiles;
+  final Clock _clock;
+  final IndexCache _indexCache;
+  final Set<String> _checkFailed = {};
+
+  /// Ronde 55: true when the last check for [url] failed or was
+  /// served stale, so "no updates" must not be read as up to date.
+  bool checkFailedFor(WebUrl url) => _checkFailed.contains(url);
 
   /// Whether the active profile has the extension [pkg].
   bool owns(String pkg) =>
@@ -87,12 +98,22 @@ class IReaderManager extends ChangeNotifier {
   }
 
   /// Read-only update check for a single repo; stores + notifies. Never throws.
+  /// Ronde 55: a failed/stale check keeps the previous update
+  /// list and marks [checkFailedFor] instead of clearing it and
+  /// looking up to date.
   Future<List<IReaderUpdate>> checkRepoUpdates(WebUrl url) async {
     final checker =
         checkerOverride ??
         (u, codes) => IReaderExtensionService().checkRepoForUpdates(RepoUrl(u), codes);
+    _indexCache.clearRepoStatus('ireader', url);
     try {
       final list = await checker(url, installedCodes);
+      if (_indexCache.repoStatus('ireader', url) ==
+          IndexCacheFreshness.stale) {
+        _checkFailed.add(url);
+      } else {
+        _checkFailed.remove(url);
+      }
       if (list.isEmpty) {
         _updates.remove(url);
       } else {
@@ -101,6 +122,8 @@ class IReaderManager extends ChangeNotifier {
       notifyListeners();
       return list;
     } catch (_) {
+      _checkFailed.add(url);
+      notifyListeners();
       return const [];
     }
   }
@@ -128,13 +151,19 @@ class IReaderManager extends ChangeNotifier {
     final last = _lastUpdateCheck;
     if (!force &&
         last != null &&
-        DateTime.now().difference(last) < _updatesTtl) {
+        _clock.now().difference(last) < _updatesTtl) {
       return updateCount;
     }
-    _lastUpdateCheck = DateTime.now();
+    var proven = false;
     for (final url in repoUrls) {
-      if (url.isNotEmpty) await checkRepoUpdates(WebUrl(url));
+      if (url.isEmpty) continue;
+      await checkRepoUpdates(WebUrl(url));
+      if (!checkFailedFor(WebUrl(url))) proven = true;
     }
+    // Ronde 55: the debounce only advances after at least one
+    // repo actually proved current; an all-failed sweep retries
+    // on the next explicit check instead of hiding for 30 min.
+    if (proven) _lastUpdateCheck = _clock.now();
     return updateCount;
   }
 

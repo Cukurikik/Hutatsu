@@ -145,13 +145,18 @@ class _HubPhoneView extends StatelessWidget {
         showTsundoku ? sl<TsundokuManager>().updateCount : 0;
     final ireaderUpdates =
         showIReader ? sl<IReaderManager>().updateCount : 0;
+    // Ronde 55: LNReader count comes from catalogues already
+    // fetched/recorded; opening the hub fetches nothing.
+    final lnrUpdates =
+        showLnReader ? sl<LnReaderManager>().updateCount : 0;
     final totalUpdates =
         zUpdates +
         csUpdates +
         aniUpdates +
         mihonUpdates +
         tsundokuUpdates +
-        ireaderUpdates;
+        ireaderUpdates +
+        lnrUpdates;
 
     final total =
         hutatsuCount +
@@ -399,7 +404,7 @@ class _HubPhoneView extends StatelessWidget {
                 desc: 'Novel sources',
                 info: '$lnrCount sources',
                 active: activeIsLnReader,
-                updateCount: 0,
+                updateCount: lnrUpdates,
                 onTap: () => open((nav) => nav.pushLnreaderSources<void>()),
               ),
           ],

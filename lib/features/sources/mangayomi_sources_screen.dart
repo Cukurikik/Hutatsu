@@ -892,8 +892,10 @@ class _MangayomiSourcesScreenState extends State<MangayomiSourcesScreen>
                               ),
                               const SizedBox(height: 2),
                               Text(
-                                error != null
+                                error != null && allSources.isEmpty
                                     ? 'Failed to load'
+                                    : _manager.catalogueIsStale(repository)
+                                    ? context.l10n.indexCacheStale
                                     : '${allSources.length} extensions'
                                           '${sourceTypes.isEmpty ? '' : ' · ${sourceTypes.join(', ')}'}',
                                 style: AppText.caption.copyWith(

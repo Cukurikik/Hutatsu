@@ -3004,5 +3004,8 @@
 	"dexQuarantineReasonSignerChanged": "Von einem anderen Unterzeichner signiert als bestätigt; wird erst nach Ihrer Bestätigung geladen.",
 	"dexQuarantineReasonSignerMissing": "Der Unterzeichner konnte nicht gelesen werden; Kontinuität ist nicht beweisbar und sie wird erst nach Ihrer Bestätigung geladen.",
 	"dexQuarantineReasonUnreadable": "Diese Datei konnte nicht gelesen oder geprüft werden und kann nicht geladen werden. Deinstallieren und aus dem Repository neu installieren.",
-	"dexQuarantineReasonCorrupt": "Die Prüfaufzeichnungen konnten nicht gelesen werden; wird erst nach erneuter Bestätigung geladen."
+	"dexQuarantineReasonCorrupt": "Die Prüfaufzeichnungen konnten nicht gelesen werden; wird erst nach erneuter Bestätigung geladen.",
+	"indexCacheStale": "Gespeicherte Kopie wird angezeigt — Aktualisierung fehlgeschlagen",
+	"updateCheckUnknown": "Updates konnten nicht geprüft werden — gespeicherte Informationen werden angezeigt",
+	"stremioBadgeConfigurationRequired": "Einrichtung erforderlich"
 }

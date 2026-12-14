@@ -3004,5 +3004,8 @@
 	"dexQuarantineReasonSignerChanged": "Firmata da un firmatario diverso da quello accettato; non viene caricata finché non la accetti.",
 	"dexQuarantineReasonSignerMissing": "Il firmatario non è leggibile, quindi la continuità non è dimostrabile; non viene caricata finché non la accetti.",
 	"dexQuarantineReasonUnreadable": "Questo file non è leggibile o verificabile, quindi non può essere caricato. Disinstallalo e reinstallalo dal suo repository.",
-	"dexQuarantineReasonCorrupt": "I record di verifica non sono leggibili; non viene caricata finché non la accetti di nuovo."
+	"dexQuarantineReasonCorrupt": "I record di verifica non sono leggibili; non viene caricata finché non la accetti di nuovo.",
+	"indexCacheStale": "Copia salvata visualizzata — aggiornamento non riuscito",
+	"updateCheckUnknown": "Impossibile controllare gli aggiornamenti — informazioni salvate visualizzate",
+	"stremioBadgeConfigurationRequired": "Configurazione richiesta"
 }

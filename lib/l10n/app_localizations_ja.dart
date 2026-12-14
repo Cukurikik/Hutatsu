@@ -6576,4 +6576,13 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get dexQuarantineReasonCorrupt => '検証記録を読み取れませんでした。再度承認するまで読み込まれません。';
+
+  @override
+  String get indexCacheStale => '保存済みコピーを表示中 — 更新できませんでした';
+
+  @override
+  String get updateCheckUnknown => 'アップデートを確認できませんでした — 保存済み情報を表示中';
+
+  @override
+  String get stremioBadgeConfigurationRequired => '設定が必要です';
 }

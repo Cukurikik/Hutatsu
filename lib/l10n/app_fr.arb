@@ -3004,5 +3004,8 @@
 	"dexQuarantineReasonSignerChanged": "Signée par un signataire différent de celui accepté ; non chargée tant que vous ne l'acceptez pas.",
 	"dexQuarantineReasonSignerMissing": "Son signataire n'a pas pu être lu, la continuité ne peut donc pas être prouvée ; non chargée tant que vous ne l'acceptez pas.",
 	"dexQuarantineReasonUnreadable": "Ce fichier n'a pas pu être lu ou vérifié, il ne peut donc pas être chargé. Désinstallez-le puis réinstallez-le depuis son dépôt.",
-	"dexQuarantineReasonCorrupt": "Les enregistrements de vérification n'ont pas pu être lus ; non chargée tant que vous ne l'acceptez pas à nouveau."
+	"dexQuarantineReasonCorrupt": "Les enregistrements de vérification n'ont pas pu être lus ; non chargée tant que vous ne l'acceptez pas à nouveau.",
+	"indexCacheStale": "Affichage de la copie enregistrée — actualisation impossible",
+	"updateCheckUnknown": "Impossible de vérifier les mises à jour — affichage des informations enregistrées",
+	"stremioBadgeConfigurationRequired": "Configuration requise"
 }

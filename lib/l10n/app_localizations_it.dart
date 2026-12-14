@@ -6723,4 +6723,15 @@ class AppLocalizationsIt extends AppLocalizations {
   @override
   String get dexQuarantineReasonCorrupt =>
       'I record di verifica non sono leggibili; non viene caricata finché non la accetti di nuovo.';
+
+  @override
+  String get indexCacheStale =>
+      'Copia salvata visualizzata — aggiornamento non riuscito';
+
+  @override
+  String get updateCheckUnknown =>
+      'Impossibile controllare gli aggiornamenti — informazioni salvate visualizzate';
+
+  @override
+  String get stremioBadgeConfigurationRequired => 'Configurazione richiesta';
 }

@@ -1,13 +1,14 @@
 import '../profiles/profile_scope.dart';
 import '../profiles/profile_sources.dart';
 import 'dart:async';
-import 'dart:convert' show jsonEncode, utf8;
+import 'dart:convert' show jsonDecode, jsonEncode, utf8;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:zangetsu_source_bridge/stremio.dart';
 
+import '../cache/index_cache.dart';
 import '../cache/memory_cache.dart';
 import '../hive/safe_box.dart';
 import 'stremio_addon_url.dart';
@@ -144,6 +145,8 @@ class StremioInstallation {
     this.hiddenCatalogs = const [],
     this.configurationUrl,
     this.configurable = false,
+    this.adult = false,
+    this.configurationRequired = false,
   });
 
   final EntityId id;
@@ -178,11 +181,24 @@ class StremioInstallation {
   @JsonKey(fromJson: _trueOnlyFromJson)
   final bool configurable;
 
+  /// Ronde 55: `behaviorHints.adult` / `configurationRequired`
+  /// from the last proven manifest. The bridge manifest type
+  /// drops both, so the raw refresh reads them itself. An
+  /// installed addon is never hidden automatically when these
+  /// flip (ronde 50: Installed is not directory-gated); the UI
+  /// badges them honestly instead.
+  @JsonKey(fromJson: _trueOnlyFromJson)
+  final bool adult;
+  @JsonKey(fromJson: _trueOnlyFromJson)
+  final bool configurationRequired;
+
   StremioInstallation copyWith({
     bool? enabled,
     int? revision,
     int? position,
     List<String>? hiddenCatalogs,
+    bool? adult,
+    bool? configurationRequired,
   }) => StremioInstallation(
     id: id,
     name: name,
@@ -202,6 +218,9 @@ class StremioInstallation {
     hiddenCatalogs: hiddenCatalogs ?? this.hiddenCatalogs,
     configurationUrl: configurationUrl,
     configurable: configurable,
+    adult: adult ?? this.adult,
+    configurationRequired:
+        configurationRequired ?? this.configurationRequired,
   );
 
   bool isCatalogVisible(String type, CatalogId catalogId) =>
@@ -244,9 +263,13 @@ class StremioManager extends ChangeNotifier {
     this.allowHttp = false,
     this.maxCacheEntries = 200,
     this.profiles,
+    IndexCache? indexCache,
+    IndexFetcher? indexFetcher,
   }) : _client = client ?? StremioClient(allowHttp: allowHttp),
        _secrets = secrets ?? const StremioSecureStore(),
-       _clock = clock ?? const SystemClock();
+       _clock = clock ?? const SystemClock(),
+       _indexCache = indexCache,
+       _indexFetcher = indexFetcher;
 
   static const String boxName = 'stremio_installations';
   static const String _secretPrefix = 'stremio:base:';
@@ -256,6 +279,28 @@ class StremioManager extends ChangeNotifier {
   final StremioClient _client;
   final StremioSecretStore _secrets;
   final Clock _clock;
+
+  /// Ronde 55 persistent manifest cache. Null keeps the bridge
+  /// client + 15-minute memory cache (unit tests); production
+  /// injects the shared cache + Dio transport so an installed
+  /// manifest gets 24h TTL/ETag/stale-on-error. The cache key
+  /// is a hash, so a configured token URL never lands on disk.
+  final IndexCache? _indexCache;
+  final IndexFetcher? _indexFetcher;
+  final Map<String, IndexCacheFreshness> _manifestStatus = {};
+  final Set<String> _manifestIdChanged = {};
+
+  IndexCacheFreshness? manifestStatus(EntityId id) =>
+      _manifestStatus[_aliases[id] ?? id];
+  bool manifestIsStale(EntityId id) =>
+      manifestStatus(id) == IndexCacheFreshness.stale;
+
+  /// True when the last refresh proved a DIFFERENT manifest id
+  /// at the configured URL: the installation was NOT re-bound
+  /// silently; the user must reconfigure/remove explicitly.
+  bool manifestIdChanged(EntityId id) =>
+      _manifestIdChanged.contains(_aliases[id] ?? id);
+
   final Duration manifestTtl;
   final Duration metaTtl;
   final Duration streamsTtl;
@@ -726,6 +771,8 @@ class StremioManager extends ChangeNotifier {
     _installations.remove(id);
     _aliases.removeWhere((alias, target) => alias == id || target == id);
     await box.put(_aliasesKey, Map<String, String>.from(_aliases));
+    _manifestStatus.remove(id);
+    _manifestIdChanged.remove(id);
     _invalidate(id);
     _revision++;
     notifyListeners();
@@ -743,14 +790,243 @@ class StremioManager extends ChangeNotifier {
 
   Future<StremioManifest> manifest(EntityId id) async {
     final installation = await _installed(id);
+    id = installation.id;
     final key = 'm|$id|${installation.revision}';
     final cached = _cacheEntry(key);
     if (cached != null) return cached.value as StremioManifest;
     return _coalesce(key, () async {
+      if (_indexCache != null) {
+        final refreshed = await _refreshManifest(id, force: false);
+        if (refreshed != null) return refreshed;
+        // Refresh proved nothing usable (id changed / no cache
+        // body): fall through to the bridge client, whose error
+        // is the honest one for this surface.
+      }
       final manifest = await _client.manifest(await _base(id));
       _store(key, manifest, manifestTtl);
       return manifest;
     });
+  }
+
+  /// Ronde 55 background refresh of one installed addon's
+  /// manifest. Returns true when the snapshot changed. Never
+  /// installs anything, never re-binds a changed manifest id,
+  /// and a stale/failed refresh leaves the snapshot untouched.
+  Future<bool> refreshInstallation(
+    EntityId id, {
+    bool force = false,
+  }) async {
+    final installation = await _installed(id);
+    if (_indexCache == null) return false;
+    final before = _installations[installation.id];
+    final manifest = await _refreshManifest(installation.id, force: force);
+    if (manifest == null) return false;
+    final after = _installations[installation.id];
+    return before?.revision != after?.revision;
+  }
+
+  /// Fetches/parses the raw manifest through the index cache
+  /// and writes the snapshot back when the id still matches.
+  /// Null when nothing proven could be applied.
+  Future<StremioManifest?> _refreshManifest(
+    EntityId id, {
+    required bool force,
+  }) async {
+    final cache = _indexCache;
+    if (cache == null) return null;
+    final installation = _require(id);
+    final base = await _base(id);
+    final manifestUrl = _manifestUrl(base);
+    ({StremioManifest manifest, bool adult, bool configurationRequired})?
+    parsed;
+    final IndexCacheResult result;
+    try {
+      result = await cache.getOrFetch(
+        ecosystem: 'stremio',
+        url: manifestUrl,
+        ttl: IndexCacheTtl.stremioManifest,
+        force: force,
+        fetcher: _indexFetcher,
+        maxBodyBytes: 5 * 1024 * 1024,
+        validate: (bytes) {
+          parsed = _parseRawManifest(bytes, base);
+          return true;
+        },
+      );
+    } catch (_) {
+      _manifestStatus[id] = IndexCacheFreshness.stale;
+      return null;
+    }
+    _manifestStatus[id] = result.freshness;
+    cache.recordRepoStatus('stremio', id, result.freshness);
+    final proven = parsed ?? _parseRawManifest(result.bytes, base);
+    if (proven.manifest.id != installation.manifestId) {
+      _manifestIdChanged.add(id);
+      return null;
+    }
+    _manifestIdChanged.remove(id);
+    await _write(() async {
+      final current = _installations[id];
+      if (current == null) return;
+      final candidate = _fromManifest(
+        id: id,
+        manifest: proven.manifest,
+        digest: current.urlDigest,
+        createdAt: current.createdAt,
+        revision: current.revision,
+        enabled: current.enabled,
+        adult: proven.adult,
+        configurationRequired: proven.configurationRequired,
+      ).copyWith(
+        position: current.position,
+        hiddenCatalogs: current.hiddenCatalogs,
+      );
+      if (_sameSnapshot(current, candidate)) return;
+      final updated = candidate.copyWith(revision: current.revision + 1);
+      await (await _box).put(id, updated.toJson());
+      _installations[id] = updated;
+      _invalidate(id);
+      _revision++;
+      notifyListeners();
+    });
+    final current = _installations[id] ?? installation;
+    _store('m|$id|${current.revision}', proven.manifest, manifestTtl);
+    return proven.manifest;
+  }
+
+  static bool _sameSnapshot(
+    StremioInstallation a,
+    StremioInstallation b,
+  ) =>
+      a.name == b.name &&
+      a.version == b.version &&
+      a.manifestId == b.manifestId &&
+      a.description == b.description &&
+      a.logo == b.logo &&
+      a.configurationUrl == b.configurationUrl &&
+      a.configurable == b.configurable &&
+      a.adult == b.adult &&
+      a.configurationRequired == b.configurationRequired &&
+      jsonEncode(a.toJson()) == jsonEncode(b.toJson());
+
+  static Uri _manifestUrl(Uri base) {
+    final segments = [
+      ...base.pathSegments.where((s) => s.isNotEmpty),
+      'manifest.json',
+    ];
+    return base.replace(pathSegments: segments);
+  }
+
+  /// Raw manifest parse mirroring the bridge client's shape,
+  /// plus the two behavior hints it drops. Throws
+  /// [FormatException] for a body that must not replace the
+  /// stored manifest.
+  static ({
+    StremioManifest manifest,
+    bool adult,
+    bool configurationRequired,
+  })
+  _parseRawManifest(List<int> bytes, Uri base) {
+    final decoded = jsonDecode(utf8.decode(bytes));
+    if (decoded is! Map<String, dynamic>) {
+      throw const FormatException('manifest is not a JSON object');
+    }
+    String? str(Object? v) =>
+        v is String && v.trim().isNotEmpty ? v.trim() : null;
+    List<String> strings(Object? v) => [
+      if (v is List)
+        for (final e in v)
+          if (e is String && e.isNotEmpty) e,
+    ];
+    final id = str(decoded['id']);
+    if (id == null) {
+      throw const FormatException('manifest has no id');
+    }
+    final resources = <StremioResourceDescriptor>[];
+    final rawResources = decoded['resources'];
+    if (rawResources is List) {
+      for (final r in rawResources) {
+        if (r is String) {
+          resources.add(StremioResourceDescriptor(name: r));
+        } else if (r is Map) {
+          final name = str(r['name']);
+          if (name == null) continue;
+          resources.add(
+            StremioResourceDescriptor(
+              name: name,
+              types: strings(r['types']),
+              idPrefixes: strings(r['idPrefixes']),
+            ),
+          );
+        }
+      }
+    }
+    final catalogs = <StremioCatalog>[];
+    final rawCatalogs = decoded['catalogs'];
+    if (rawCatalogs is List) {
+      for (final c in rawCatalogs) {
+        if (c is! Map) continue;
+        final type = str(c['type']);
+        final catalogId = str(c['id']);
+        if (type == null || catalogId == null) continue;
+        final extras = <String, StremioExtra>{};
+        final rawExtras = c['extra'];
+        if (rawExtras is List) {
+          for (final e in rawExtras) {
+            if (e is! Map) continue;
+            final name = str(e['name']);
+            if (name == null) continue;
+            extras[name] = StremioExtra(
+              name: name,
+              isRequired: e['isRequired'] == true,
+              options: strings(e['options']),
+            );
+          }
+        }
+        for (final name in strings(c['extraSupported'])) {
+          extras.putIfAbsent(name, () => StremioExtra(name: name));
+        }
+        for (final name in strings(c['extraRequired'])) {
+          extras[name] = StremioExtra(
+            name: name,
+            isRequired: true,
+            options: extras[name]?.options ?? const [],
+          );
+        }
+        catalogs.add(
+          StremioCatalog(
+            type: type,
+            id: catalogId,
+            name: str(c['name']) ?? catalogId,
+            extras: extras.values.toList(growable: false),
+          ),
+        );
+      }
+    }
+    final hints = decoded['behaviorHints'];
+    final hintMap = hints is Map ? hints : const {};
+    final configuration = str(hintMap['configurationURL']);
+    return (
+      manifest: StremioManifest(
+        id: id,
+        name: str(decoded['name']) ?? id,
+        version: str(decoded['version']) ?? '0.0.0',
+        description: str(decoded['description']),
+        logo: str(decoded['logo']) == null
+            ? null
+            : base.resolve(str(decoded['logo'])!).toString(),
+        resources: resources,
+        types: strings(decoded['types']),
+        idPrefixes: strings(decoded['idPrefixes']),
+        catalogs: catalogs,
+        configurationUrl: configuration == null
+            ? null
+            : base.resolve(configuration),
+        configurable: hintMap['configurable'] == true,
+      ),
+      adult: hintMap['adult'] == true,
+      configurationRequired: hintMap['configurationRequired'] == true,
+    );
   }
 
   Future<StremioCatalogPage> catalog(
@@ -904,6 +1180,8 @@ class StremioManager extends ChangeNotifier {
     required int createdAt,
     required int revision,
     required bool enabled,
+    bool adult = false,
+    bool configurationRequired = false,
   }) {
     return StremioInstallation(
       id: id,
@@ -922,6 +1200,8 @@ class StremioManager extends ChangeNotifier {
       logo: ImageUrl.fromNullable(manifest.logo),
       configurationUrl: ApiUrl.fromNullable(manifest.configurationUrl?.toString()),
       configurable: manifest.configurable,
+      adult: adult,
+      configurationRequired: configurationRequired,
     );
   }
 

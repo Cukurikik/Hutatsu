@@ -6735,4 +6735,15 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get dexQuarantineReasonCorrupt =>
       'Os registros de verificação não puderam ser lidos; não é carregada até você aceitá-la novamente.';
+
+  @override
+  String get indexCacheStale =>
+      'A mostrar cópia guardada — não foi possível atualizar';
+
+  @override
+  String get updateCheckUnknown =>
+      'Não foi possível verificar atualizações — a mostrar informações guardadas';
+
+  @override
+  String get stremioBadgeConfigurationRequired => 'Configuração necessária';
 }

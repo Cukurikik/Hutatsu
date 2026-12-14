@@ -577,7 +577,8 @@ Future<void> _checkCsUpdates(BuildContext context, CsRepoGroup group) async {
     ..clearSnackBars()
     ..showSnackBar(SnackBar(content: Text(context.l10n.checkingForUpdates)));
   try {
-    final updates = await sl<CloudStreamManager>().checkRepoUpdates(group.url);
+    final mgr = sl<CloudStreamManager>();
+    final updates = await mgr.checkRepoUpdates(group.url, force: true);
     // Re-read after the await: the locale may have changed meanwhile.
     if (context.mounted) {
       l10n = context.l10n;
@@ -587,7 +588,9 @@ Future<void> _checkCsUpdates(BuildContext context, CsRepoGroup group) async {
       ..showSnackBar(
         SnackBar(
           content: Text(
-            updates.isEmpty
+            updates.isEmpty && mgr.checkFailedFor(group.url)
+                ? l10n.updateCheckUnknown
+                : updates.isEmpty
                 ? l10n.upToDate
                 : l10n.nUpdatesAvailable(updates.length),
           ),

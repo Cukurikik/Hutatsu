@@ -38,12 +38,15 @@ void main() {
     expect(u.entry.pkg, 'a');
   });
 
-  test('returns empty list when fetch throws', () async {
-    final updates = await service.checkRepoForUpdates(
-      RepoUrl('https://repo.example/x'),
-      {'a': 1},
-      fetchIndex: (_) async => throw Exception('network'),
+  test('fetch failure throws instead of looking up to date (ronde 55)',
+      () async {
+    await expectLater(
+      service.checkRepoForUpdates(
+        RepoUrl('https://repo.example/x'),
+        {'a': 1},
+        fetchIndex: (_) async => throw Exception('network'),
+      ),
+      throwsA(isA<Exception>()),
     );
-    expect(updates, isEmpty);
   });
 }

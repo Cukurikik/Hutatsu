@@ -3156,5 +3156,8 @@
 	"dexQuarantineReasonSignerChanged": "Assinada por um assinante diferente do que você aceitou; não é carregada até você aceitá-la.",
 	"dexQuarantineReasonSignerMissing": "Não foi possível ler o assinante, então a continuidade não pode ser provada; não é carregada até você aceitá-la.",
 	"dexQuarantineReasonUnreadable": "Este arquivo não pôde ser lido ou verificado, então não pode ser carregado. Desinstale e reinstale a partir do repositório.",
-	"dexQuarantineReasonCorrupt": "Os registros de verificação não puderam ser lidos; não é carregada até você aceitá-la novamente."
+	"dexQuarantineReasonCorrupt": "Os registros de verificação não puderam ser lidos; não é carregada até você aceitá-la novamente.",
+	"indexCacheStale": "A mostrar cópia guardada — não foi possível atualizar",
+	"updateCheckUnknown": "Não foi possível verificar atualizações — a mostrar informações guardadas",
+	"stremioBadgeConfigurationRequired": "Configuração necessária"
 }

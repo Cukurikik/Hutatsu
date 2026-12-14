@@ -313,7 +313,7 @@ void main() {
       }
     });
 
-    test('lexical platform-static count in lib is locked at 113', () {
+    test('lexical platform-static count in lib is locked at 112', () {
       // 173 before ronde 40, minus 74 migrated code sites, plus the 5
       // reads inside platform_info.dart itself, minus 1 doc comment in
       // cloudstream_provider.dart that now names the seam instead.
@@ -326,7 +326,9 @@ void main() {
       }
       // Ronde 53: +5 platform statics in tsundoku Android-only paths.
       // Ronde 54: +5 platform statics in ireader Android-only paths.
-      expect(total, 113);
+      // Ronde 55: home boot no longer reads Platform.isAndroid
+      // for the removed notify-only check, so 112.
+      expect(total, 112);
 
       final seam =
           File('lib/core/platform/platform_info.dart').readAsStringSync();

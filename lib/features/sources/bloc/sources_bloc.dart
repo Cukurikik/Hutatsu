@@ -240,7 +240,10 @@ class SourcesBloc extends Bloc<SourcesEvent, SourcesState> {
     Emitter<SourcesState> emit,
   ) async {
     try {
-      final repo = await _repos.fetchAndCache(WebUrl(event.repoUrl));
+      final repo = await _repos.fetchAndCache(
+        WebUrl(event.repoUrl),
+        force: true,
+      );
       // The box-watch re-emits the snapshot; surface a count of updates found.
       final installed = <String, ProviderRegistryEntry>{
         for (final e in _registry.getAll())
@@ -253,9 +256,13 @@ class SourcesBloc extends Bloc<SourcesEvent, SourcesState> {
           updates++;
         }
       }
+      final stale =
+          _repos.lastFetchStatus(repo.url)?.name == 'stale';
       _emitNotice(
         emit,
-        updates > 0
+        stale
+            ? "Showing saved copy of ${repo.displayName} — couldn't refresh"
+            : updates > 0
             ? '$updates update${updates == 1 ? '' : 's'} available in ${repo.displayName}'
             : '${repo.displayName} is up to date',
       );
@@ -273,7 +280,7 @@ class SourcesBloc extends Bloc<SourcesEvent, SourcesState> {
     final repos = _repos.getAll();
     for (final repo in repos) {
       try {
-        await _repos.fetchAndCache(repo.url);
+        await _repos.fetchAndCache(repo.url, force: true);
       } catch (_) {
         failed++;
       }

@@ -6701,4 +6701,14 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get dexQuarantineReasonCorrupt =>
       'Doğrulama kayıtları okunamadı; yeniden kabul edene kadar yüklenmez.';
+
+  @override
+  String get indexCacheStale => 'Kaydedilmiş kopya gösteriliyor — yenilenemedi';
+
+  @override
+  String get updateCheckUnknown =>
+      'Güncellemeler denetlenemedi — kaydedilmiş bilgiler gösteriliyor';
+
+  @override
+  String get stremioBadgeConfigurationRequired => 'Kurulum gerekli';
 }

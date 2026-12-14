@@ -101,7 +101,7 @@ class _FakeLnrService extends LnReaderExtensionService {
   final Set<WebUrl> errorUrls = {};
 
   @override
-  Future<List<LnReaderPluginMeta>> fetchIndex(ApiUrl indexUrl) async {
+  Future<List<LnReaderPluginMeta>> fetchIndex(ApiUrl indexUrl, {bool force = false}) async {
     if (errorUrls.contains(WebUrl(indexUrl))) throw StateError('repo unreachable');
     return catalogs[indexUrl] ?? const [];
   }

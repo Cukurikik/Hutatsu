@@ -1,6 +1,8 @@
 import 'dart:convert';
 
 import 'package:hive/hive.dart';
+
+import '../cache/index_cache.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// One entry from the LNReader plugin index (`plugins.min.json`) — a novel
@@ -78,9 +80,34 @@ class LnReaderPluginMeta {
 /// Assumes the [boxName] box is already open (opened by
 /// `LnReaderManager.init()`); this class never opens or closes it itself.
 class LnReaderExtensionService {
-  LnReaderExtensionService({required this.httpGet});
+  LnReaderExtensionService({
+    required this.httpGet,
+    IndexCache? indexCache,
+    IndexFetcher? indexFetcher,
+  }) : _indexCache = indexCache,
+       _indexFetcher = indexFetcher;
 
   final Future<String> Function(WebUrl url) httpGet;
+
+  /// Ronde 55 persistent index cache. Null keeps the plain
+  /// [httpGet] path (unit tests); production injects the shared
+  /// cache + Dio transport for TTL/ETag/stale-on-error.
+  final IndexCache? _indexCache;
+  final IndexFetcher? _indexFetcher;
+  final Map<String, IndexCacheFreshness> _indexStatus = {};
+
+  IndexCacheFreshness? indexStatus(ApiUrl indexUrl) =>
+      _indexStatus[indexUrl];
+  bool indexIsStale(ApiUrl indexUrl) =>
+      _indexStatus[indexUrl] == IndexCacheFreshness.stale;
+
+  static List<LnReaderPluginMeta> parseIndexBody(String body) {
+    final decoded = jsonDecode(body);
+    if (decoded is! List) {
+      throw const FormatException('LNReader index is not a JSON array');
+    }
+    return decoded.whereType<Map>().map(LnReaderPluginMeta.fromMap).toList();
+  }
 
   /// Hive box name for installed plugins. Each entry is a Map:
   /// `{id, name, site, lang, version, url, iconUrl, js}`, keyed by
@@ -92,10 +119,34 @@ class LnReaderExtensionService {
   /// Fetches and parses the plugin index at [indexUrl] — a JSON array of
   /// `{id, name, site, lang, version, url, iconUrl}`, same shape the LNReader
   /// app's own repos publish (e.g. `.../plugins/v3.0.0/.dist/plugins.min.json`).
-  Future<List<LnReaderPluginMeta>> fetchIndex(ApiUrl indexUrl) async {
-    final body = await httpGet(WebUrl(indexUrl));
-    final decoded = jsonDecode(body) as List<dynamic>;
-    return decoded.whereType<Map>().map(LnReaderPluginMeta.fromMap).toList();
+  Future<List<LnReaderPluginMeta>> fetchIndex(
+    ApiUrl indexUrl, {
+    bool force = false,
+  }) async {
+    final cache = _indexCache;
+    if (cache == null) {
+      return parseIndexBody(await httpGet(WebUrl(indexUrl)));
+    }
+    final uri = Uri.tryParse(indexUrl);
+    if (uri == null || uri.host.isEmpty) {
+      throw const FormatException('LNReader index URL is not valid');
+    }
+    List<LnReaderPluginMeta>? parsed;
+    final result = await cache.getOrFetch(
+      ecosystem: 'lnreader',
+      url: uri,
+      ttl: IndexCacheTtl.jsIndex,
+      force: force,
+      fetcher: _indexFetcher,
+      validate: (bytes) {
+        parsed = parseIndexBody(utf8.decode(bytes));
+        // An empty index never overwrites a good one.
+        return parsed!.isNotEmpty;
+      },
+    );
+    _indexStatus[indexUrl] = result.freshness;
+    cache.recordRepoStatus('lnreader', indexUrl, result.freshness);
+    return parsed ?? parseIndexBody(utf8.decode(result.bytes));
   }
 
   /// Downloads [meta.url]'s JS source and stores it alongside [meta] in the

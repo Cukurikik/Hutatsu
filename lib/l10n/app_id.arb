@@ -3238,5 +3238,8 @@
 	"dexQuarantineReasonSignerChanged": "Ditandatangani penandatangan berbeda dari yang Anda terima; tidak dimuat sampai Anda menerimanya.",
 	"dexQuarantineReasonSignerMissing": "Penandatangannya tidak terbaca, jadi kontinuitas tidak bisa dibuktikan; tidak dimuat sampai Anda menerimanya.",
 	"dexQuarantineReasonUnreadable": "File ini tidak bisa dibaca atau diverifikasi, jadi tidak bisa dimuat. Copot lalu pasang ulang dari repositorinya.",
-	"dexQuarantineReasonCorrupt": "Catatan verifikasi tidak bisa dibaca; tidak dimuat sampai Anda menerimanya lagi."
+	"dexQuarantineReasonCorrupt": "Catatan verifikasi tidak bisa dibaca; tidak dimuat sampai Anda menerimanya lagi.",
+	"indexCacheStale": "Menampilkan salinan tersimpan — gagal memperbarui",
+	"updateCheckUnknown": "Gagal memeriksa pembaruan — menampilkan informasi tersimpan",
+	"stremioBadgeConfigurationRequired": "Perlu penyiapan"
 }

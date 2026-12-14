@@ -6731,4 +6731,15 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get dexQuarantineReasonCorrupt =>
       'Die Prüfaufzeichnungen konnten nicht gelesen werden; wird erst nach erneuter Bestätigung geladen.';
+
+  @override
+  String get indexCacheStale =>
+      'Gespeicherte Kopie wird angezeigt — Aktualisierung fehlgeschlagen';
+
+  @override
+  String get updateCheckUnknown =>
+      'Updates konnten nicht geprüft werden — gespeicherte Informationen werden angezeigt';
+
+  @override
+  String get stremioBadgeConfigurationRequired => 'Einrichtung erforderlich';
 }

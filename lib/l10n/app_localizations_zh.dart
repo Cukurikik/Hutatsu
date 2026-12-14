@@ -6523,6 +6523,15 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get dexQuarantineReasonCorrupt => '无法读取验证记录；在您再次接受之前不会加载。';
+
+  @override
+  String get indexCacheStale => '正在显示已保存副本 — 无法刷新';
+
+  @override
+  String get updateCheckUnknown => '无法检查更新 — 正在显示已保存信息';
+
+  @override
+  String get stremioBadgeConfigurationRequired => '需要设置';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -11740,4 +11749,13 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get dexQuarantineReasonCorrupt => '無法讀取驗證記錄；在您再次接受之前不會載入。';
+
+  @override
+  String get indexCacheStale => '正在顯示已儲存副本 — 無法重新整理';
+
+  @override
+  String get updateCheckUnknown => '無法檢查更新 — 正在顯示已儲存資訊';
+
+  @override
+  String get stremioBadgeConfigurationRequired => '需要設定';
 }

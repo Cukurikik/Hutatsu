@@ -1,4 +1,5 @@
 import '../aniyomi/aniyomi_repo.dart';
+import '../cache/index_cache.dart';
 import '../mihon/mihon_repo.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
@@ -54,6 +55,21 @@ class TsundokuRepo {
     MihonRepo.parsePbIndex(bytes, repoBaseUrl: repoBaseUrl),
   );
 
-  static Future<List<AniyomiRepoEntry>> fetchIndex(RepoUrl repoBaseUrl) async =>
-      novelEntries(await MihonRepo.fetchIndex(repoBaseUrl));
+  static Future<List<AniyomiRepoEntry>> fetchIndex(
+    RepoUrl repoBaseUrl, {
+    bool force = false,
+    IndexCache? indexCache,
+    IndexFetcher? fetcher,
+  }) async =>
+      novelEntries(
+        await MihonRepo.fetchIndex(
+          repoBaseUrl,
+          force: force,
+          indexCache: indexCache,
+          fetcher: fetcher,
+          // Its own cache namespace: the same repo read as Mihon
+          // and as Tsundoku keeps separate freshness/status.
+          ecosystem: 'tsundoku',
+        ),
+      );
 }

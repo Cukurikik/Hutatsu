@@ -351,6 +351,8 @@ void main() {
           urlDigest: 'digest',
           hiddenCatalogs: const ['movie|top'],
           configurable: true,
+          adult: true,
+          configurationRequired: true,
         );
 
     test('full golden bytes with explicit nulls', () {
@@ -366,7 +368,8 @@ void main() {
           '"enabled":false,"revision":3,"createdAt":123,'
           '"urlDigest":"digest","description":null,"logo":null,'
           '"position":null,"hiddenCatalogs":["movie|top"],'
-          '"configurationUrl":null,"configurable":true}');
+          '"configurationUrl":null,"configurable":true,"adult":true,'
+          '"configurationRequired":true}');
     });
 
     test('old JSON round trips byte-identical', () {
@@ -407,6 +410,8 @@ void main() {
       expect(i.createdAt, 0);
       expect(i.urlDigest, '');
       expect(i.configurable, isFalse);
+      expect(i.adult, isFalse);
+      expect(i.configurationRequired, isFalse);
       expect(i.hiddenCatalogs, ['a']);
       expect(i.resources, hasLength(1));
       expect(i.catalogs.single.extras.single.isRequired, isFalse);

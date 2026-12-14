@@ -54,9 +54,10 @@ enum _LoadState { loading, loaded }
 /// repo before flipping [_LoadState.loaded], so by the time a section is
 /// built its entry always has one or the other).
 class _RepoCatalog {
-  const _RepoCatalog({this.entries, this.error});
+  const _RepoCatalog({this.entries, this.error, this.stale = false});
   final List<LnReaderPluginMeta>? entries;
   final Object? error;
+  final bool stale;
 }
 
 class _LnReaderSourcesScreenState extends State<LnReaderSourcesScreen> {
@@ -168,9 +169,19 @@ class _LnReaderSourcesScreenState extends State<LnReaderSourcesScreen> {
     final fetched = await Future.wait(
       urls.map((url) async {
         try {
+          final entries = await service.fetchIndex(
+            ApiUrl(url),
+            force: refresh,
+          );
+          if (sl.isRegistered<LnReaderManager>()) {
+            sl<LnReaderManager>().recordCatalogue(url, entries);
+          }
           return MapEntry(
             url,
-            _RepoCatalog(entries: await service.fetchIndex(ApiUrl(url))),
+            _RepoCatalog(
+              entries: entries,
+              stale: service.indexIsStale(ApiUrl(url)),
+            ),
           );
         } catch (e) {
           return MapEntry(url, _RepoCatalog(error: e));
@@ -724,6 +735,8 @@ class _LnReaderRepoSectionState extends State<_LnReaderRepoSection> {
                               Text(
                                 error != null
                                     ? context.l10n.failedToLoad
+                                    : widget.catalog?.stale == true
+                                    ? context.l10n.indexCacheStale
                                     : '${widget.catalog?.entries?.length ?? 0} source'
                                           '${(widget.catalog?.entries?.length ?? 0) == 1 ? '' : 's'}',
                                 style: AppText.caption.copyWith(

@@ -1,9 +1,8 @@
 import 'dart:convert';
 
-import 'package:dio/dio.dart';
-
 import '../aniyomi/aniyomi_repo.dart';
-import '../di/injector.dart';
+import '../cache/dex_index_fetch.dart';
+import '../cache/index_cache.dart';
 import '../hive/source_icon_store.dart';
 import 'mihon_extension_service.dart' show githubMirrors;
 import 'mihon_pb_index.dart';
@@ -256,68 +255,42 @@ class MihonRepo {
   /// Unlike [AniyomiRepo.fetchIndex] this THROWS a [MihonRepoException] when
   /// nothing could be fetched or parsed, so the UI shows a failure instead of
   /// an empty repo.
-  static Future<List<AniyomiRepoEntry>> fetchIndex(RepoUrl repoBaseUrl) async {
-    final dio = sl<Dio>();
+  static Future<List<AniyomiRepoEntry>> fetchIndex(
+    RepoUrl repoBaseUrl, {
+    bool force = false,
+    IndexCache? indexCache,
+    IndexFetcher? fetcher,
+    String ecosystem = 'mihon',
+  }) async {
     final base = AniyomiRepo.normalizeBase(repoBaseUrl);
-    // jsDelivr answers with `application/json`, which Dio would helpfully
-    // decode into a Map and then fail to cast to String — force plain text.
-    final options = Options(responseType: ResponseType.plain);
-
-    Object? lastError;
-    for (final file in _indexFiles) {
-      final isPb = file.endsWith('.pb');
-      final direct = '$base/$file';
-      for (final url in <String>[direct, ...githubMirrors(WebUrl(direct))]) {
-        if (isPb) {
-          List<int>? bytes;
-          try {
-            final resp = await dio.get<List<int>>(
-              url,
-              options: Options(responseType: ResponseType.bytes),
-            );
-            if ((resp.statusCode ?? 0) < 300) bytes = resp.data;
-          } catch (e) {
-            lastError = e;
-            continue;
-          }
-          if (bytes == null || bytes.isEmpty) continue;
-          // Unlike index.json below, a pb that decodes badly does NOT fail the
-          // repo: it's just a smaller mirror of the identical index.json, so on
-          // any decode error (schema drift, corrupt gzip) fall through to JSON.
-          try {
-            final entries = parsePbIndex(bytes, repoBaseUrl: RepoUrl(base));
-            // Same reason as the Aniyomi fetcher: the index is the only place
-            // that names an extension's logo.
-            SourceIconStore.recordAll(entries);
-            return entries;
-          } catch (e) {
-            lastError = e;
-            break; // give up on pb mirrors; move on to index.json
-          }
-        }
-
-        String? body;
-        try {
-          final resp = await dio.get<String>(url, options: options);
-          if ((resp.statusCode ?? 0) < 300) body = resp.data;
-        } catch (e) {
-          lastError = e;
-          continue;
-        }
-        if (body == null || body.trim().isEmpty) continue;
-        // Reachable and non-empty: this IS the repo's index, so a parse
-        // failure is the answer and it propagates. Falling through to
-        // index.min.json here would hide the next schema change behind
-        // whatever legacy stub the repo still serves — which is exactly how
-        // the two "Outdated App" rows got shipped in the first place.
-        final entries = parseIndex(body, repoBaseUrl: RepoUrl(base));
-        SourceIconStore.recordAll(entries);
-        return entries;
-      }
+    try {
+      final entries = await fetchDexIndex<AniyomiRepoEntry>(
+        ecosystem: ecosystem,
+        repoBaseUrl: repoBaseUrl,
+        candidateGroups: [
+          for (final file in _indexFiles)
+            [
+              (url: '$base/$file', isPb: file.endsWith('.pb')),
+              for (final mirror in githubMirrors(WebUrl('$base/$file')))
+                (url: mirror, isPb: file.endsWith('.pb')),
+            ],
+        ],
+        parse: (bytes, isPb) {
+          if (isPb) return parsePbIndex(bytes, repoBaseUrl: RepoUrl(base));
+          final text = dexIndexText(bytes);
+          if (text.trim().isEmpty) return const [];
+          return parseIndex(text, repoBaseUrl: RepoUrl(base));
+        },
+        force: force,
+        indexCache: indexCache,
+        fetcher: fetcher,
+      );
+      // Same reason as the Aniyomi fetcher: the index is the only place
+      // that names an extension's logo.
+      SourceIconStore.recordAll(entries);
+      return entries;
+    } on DexIndexFetchException {
+      throw const MihonRepoException("couldn't read this repo's index");
     }
-
-    throw MihonRepoException(
-      "couldn't read this repo's index — ${lastError ?? 'no response'}",
-    );
   }
 }

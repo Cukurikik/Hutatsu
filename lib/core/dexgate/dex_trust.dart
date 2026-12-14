@@ -166,6 +166,18 @@ class DexTrustRefused implements Exception {
   final DexTrustReason reason;
   final String displayName;
 
+  /// True when explicit user confirmation in Sources can resolve
+  /// this refusal (ronde 55 auto-update classification). Hard
+  /// rejects (downgrade, index mismatch, malformed integrity,
+  /// unreadable, ...) are never presented as confirmable.
+  bool get isDeferrable => switch (reason) {
+    DexTrustReason.firstInstall ||
+    DexTrustReason.signerChanged ||
+    DexTrustReason.signerMissing ||
+    DexTrustReason.hashChangedUnsignedUpdate => true,
+    _ => false,
+  };
+
   @override
   String toString() => 'Extension blocked by the trust gate (${reason.name}).';
 }

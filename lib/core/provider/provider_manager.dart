@@ -9,6 +9,8 @@ import 'package:dio/dio.dart';
 import 'package:flutter/services.dart';
 
 import '../aniyomi/aniyomi_extension_service.dart';
+import '../cache/index_cache.dart';
+import '../time/clock.dart';
 import '../aniyomi/aniyomi_provider.dart';
 import '../aniyomi/aniyomi_update.dart';
 import '../async/single_flight.dart';
@@ -1740,7 +1742,9 @@ class ProviderManager implements ProviderRuntimeLoader {
 /// in-memory; the persistence record (pkg → apk path) lives in the
 /// `'aniyomi_installed'` Hive box managed by [AniyomiExtensionService].
 class AniyomiManager extends ChangeNotifier {
-  AniyomiManager({this.profiles}) {
+  AniyomiManager({this.profiles, Clock? clock, IndexCache? indexCache})
+    : _clock = clock ?? const SystemClock(),
+      _indexCache = indexCache ?? IndexCache.shared {
     // Switching profile or editing a list changes what every screen shows.
     profiles?.revision.addListener(notifyListeners);
   }
@@ -1749,6 +1753,13 @@ class AniyomiManager extends ChangeNotifier {
   /// extensions are installed once on the device; this only decides what each
   /// profile sees, and may add or remove.
   final ProfileSources? profiles;
+  final Clock _clock;
+  final IndexCache _indexCache;
+  final Set<String> _checkFailed = {};
+
+  /// Ronde 55: true when the last check for [url] failed or was
+  /// served stale, so "no updates" must not be read as up to date.
+  bool checkFailedFor(WebUrl url) => _checkFailed.contains(url);
 
   /// Whether the active profile has the extension [pkg].
   bool owns(String pkg) =>
@@ -1801,12 +1812,20 @@ class AniyomiManager extends ChangeNotifier {
   }
 
   /// Read-only update check for a single repo; stores + notifies. Never throws.
+  /// Ronde 55: failed/stale keeps previous updates + unknown mark.
   Future<List<AniyomiUpdate>> checkRepoUpdates(WebUrl url) async {
     final checker =
         checkerOverride ??
         (u, codes) => AniyomiExtensionService().checkRepoForUpdates(RepoUrl(u), codes);
+    _indexCache.clearRepoStatus('aniyomi', url);
     try {
       final list = await checker(url, installedCodes);
+      if (_indexCache.repoStatus('aniyomi', url) ==
+          IndexCacheFreshness.stale) {
+        _checkFailed.add(url);
+      } else {
+        _checkFailed.remove(url);
+      }
       if (list.isEmpty) {
         _updates.remove(url);
       } else {
@@ -1815,6 +1834,8 @@ class AniyomiManager extends ChangeNotifier {
       notifyListeners();
       return list;
     } catch (_) {
+      _checkFailed.add(url);
+      notifyListeners();
       return const [];
     }
   }
@@ -1842,13 +1863,16 @@ class AniyomiManager extends ChangeNotifier {
     final last = _lastUpdateCheck;
     if (!force &&
         last != null &&
-        DateTime.now().difference(last) < _updatesTtl) {
+        _clock.now().difference(last) < _updatesTtl) {
       return updateCount;
     }
-    _lastUpdateCheck = DateTime.now();
+    var proven = false;
     for (final url in repoUrls) {
-      if (url.isNotEmpty) await checkRepoUpdates(WebUrl(url));
+      if (url.isEmpty) continue;
+      await checkRepoUpdates(WebUrl(url));
+      if (!checkFailedFor(WebUrl(url))) proven = true;
     }
+    if (proven) _lastUpdateCheck = _clock.now();
     return updateCount;
   }
 

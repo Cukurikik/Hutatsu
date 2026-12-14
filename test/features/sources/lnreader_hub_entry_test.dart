@@ -82,7 +82,7 @@ class _FakeLnrService extends LnReaderExtensionService {
   void seed(LnReaderPluginMeta meta) => _installed[meta.id] = meta;
 
   @override
-  Future<List<LnReaderPluginMeta>> fetchIndex(ApiUrl indexUrl) async => const [];
+  Future<List<LnReaderPluginMeta>> fetchIndex(ApiUrl indexUrl, {bool force = false}) async => const [];
   @override
   Future<void> install(LnReaderPluginMeta meta) async => _installed[meta.id] = meta;
   @override

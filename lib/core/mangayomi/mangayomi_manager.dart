@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:zangetsu_source_bridge/zangetsu_source_bridge.dart';
 
+import '../cache/index_cache.dart';
 import '../error/exceptions.dart';
 import '../models/source_pref.dart';
 import '../profiles/profile_sources.dart';
@@ -15,12 +16,32 @@ import 'mangayomi_provider.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
 class MangayomiManager extends ChangeNotifier {
-  MangayomiManager(this.service, {this.profiles}) {
+  MangayomiManager(
+    this.service, {
+    this.profiles,
+    IndexCache? indexCache,
+    IndexFetcher? indexFetcher,
+  }) : _indexCache = indexCache,
+       _indexFetcher = indexFetcher {
     // Switching profile or editing a list changes what every screen shows.
     profiles?.revision.addListener(_changed);
   }
 
   final MangayomiExtensionService service;
+
+  /// Ronde 55 persistent index cache. Null keeps the bridge
+  /// service's own fetch (unit tests with a fake service);
+  /// production injects the shared cache + a Dio transport so
+  /// each index file gets TTL/ETag/stale-on-error while parsing
+  /// stays with the bridge's own parser.
+  final IndexCache? _indexCache;
+  final IndexFetcher? _indexFetcher;
+  final Map<Uri, IndexCacheFreshness> _catalogueStatus = {};
+
+  IndexCacheFreshness? catalogueStatus(Uri repository) =>
+      _catalogueStatus[repository];
+  bool catalogueIsStale(Uri repository) =>
+      _catalogueStatus[repository] == IndexCacheFreshness.stale;
 
   /// Which profile has which source and repo. Null = one shared list (tests).
   /// The code files are installed once; this only decides what each profile
@@ -66,7 +87,10 @@ class MangayomiManager extends ChangeNotifier {
   );
   List<MangayomiSource> get updates => mangayomiOutdatedSources(
     installed,
-    _catalogues.values.expand((sources) => sources),
+    [
+      for (final entry in _catalogues.entries)
+        if (repositories.contains(entry.key)) ...entry.value,
+    ],
   );
   int get updateCount => updates.length;
 
@@ -113,7 +137,16 @@ class MangayomiManager extends ChangeNotifier {
     );
     final effective = stored == null ? url : Uri.parse(stored);
     final existed = stored != null;
-    final sources = await service.addRepository(effective);
+    // With the ronde-55 cache the catalogue comes from the
+    // cached index files; the bridge service still registers
+    // the repository (it exposes no register-only path, so its
+    // own fetch runs once on this explicit add — refreshes and
+    // auto-update never take that path).
+    final cached = _indexCache == null
+        ? null
+        : await _fetchCatalogueCached(effective);
+    final registered = await service.addRepository(effective);
+    final sources = cached ?? registered;
     _repositories = await service.repositories();
     await profiles?.addOwner(
       ProfileSources.nsMgRepo,
@@ -125,11 +158,102 @@ class MangayomiManager extends ChangeNotifier {
     return sources;
   }
 
-  Future<List<MangayomiSource>> refreshRepository(Uri url) async {
-    final sources = await service.refreshRepository(url);
+  Future<List<MangayomiSource>> refreshRepository(
+    Uri url, {
+    bool force = false,
+  }) async {
+    // A failed refresh keeps the previous catalogue: the screen
+    // labels it stale instead of rendering an empty repo.
+    final sources = _indexCache == null
+        ? await service.refreshRepository(url)
+        : await _fetchCatalogueCached(url, force: force);
     _catalogues[url] = sources;
     notifyListeners();
     return sources;
+  }
+
+  static List<Uri> _indexUrls(Uri url) => url.path.endsWith('.json')
+      ? [url]
+      : [
+          for (final name in [
+            'index.json',
+            'anime_index.json',
+            'manga_index.json',
+            'novel_index.json',
+          ])
+            url.replace(
+              path:
+                  '${url.path.endsWith('/') ? url.path : '${url.path}/'}$name',
+            ),
+        ];
+
+  Future<List<MangayomiSource>> _fetchCatalogueCached(
+    Uri url, {
+    bool force = false,
+  }) async {
+    if (url.scheme != 'https' ||
+        url.host.isEmpty ||
+        url.userInfo.isNotEmpty ||
+        url.hasFragment ||
+        url.hasQuery) {
+      throw const FormatException(
+        'Repository URL must use HTTPS without credentials, query, or fragment',
+      );
+    }
+    final cache = _indexCache!;
+    final indexes = _indexUrls(url);
+    final sources = <String, MangayomiSource>{};
+    var foundIndex = false;
+    var freshness = IndexCacheFreshness.fresh;
+    for (final index in indexes) {
+      List<MangayomiSource>? parsed;
+      IndexCacheResult result;
+      try {
+        result = await cache.getOrFetch(
+          ecosystem: 'mangayomi',
+          url: index,
+          ttl: IndexCacheTtl.jsIndex,
+          force: force,
+          fetcher: _indexFetcher,
+          maxBodyBytes: 5 * 1024 * 1024,
+          validate: (bytes) {
+            parsed = MangayomiRepository(index).parseIndex(
+              utf8.decode(bytes),
+            );
+            return parsed!.isNotEmpty;
+          },
+        );
+      } on IndexCacheException catch (e) {
+        if (e.status == 404 && indexes.length > 1) continue;
+        rethrow;
+      }
+      foundIndex = true;
+      if (result.isStale) {
+        freshness = IndexCacheFreshness.stale;
+      } else if (result.freshness == IndexCacheFreshness.fetched &&
+          freshness != IndexCacheFreshness.stale) {
+        freshness = IndexCacheFreshness.fetched;
+      } else if (result.freshness == IndexCacheFreshness.revalidated &&
+          freshness == IndexCacheFreshness.fresh) {
+        freshness = IndexCacheFreshness.revalidated;
+      }
+      final entries =
+          parsed ??
+          MangayomiRepository(index).parseIndex(utf8.decode(result.bytes));
+      for (final source in entries) {
+        final existing = sources[source.key];
+        if (existing == null) {
+          sources[source.key] = source;
+        } else if (jsonEncode(existing.toManifest()) !=
+            jsonEncode(source.toManifest())) {
+          throw FormatException('Conflicting source ${source.name}');
+        }
+      }
+    }
+    if (!foundIndex) throw const FormatException('No repository index found');
+    _catalogueStatus[url] = freshness;
+    cache.recordRepoStatus('mangayomi', '$url', freshness);
+    return List.unmodifiable(sources.values);
   }
 
   Future<void> removeRepository(Uri url) async {
@@ -143,10 +267,34 @@ class MangayomiManager extends ChangeNotifier {
     await service.removeRepository(url);
     _repositories = await service.repositories();
     _catalogues.remove(url);
+    _catalogueStatus.remove(url);
+    final cache = _indexCache;
+    if (cache != null) {
+      for (final index in _indexUrls(url)) {
+        await cache.evict('mangayomi', index);
+      }
+    }
     notifyListeners();
   }
 
-  Future<void> install(MangayomiSource source) async {
+  Future<void> install(
+    MangayomiSource source, {
+    bool background = false,
+  }) async {
+    if (background) {
+      // Ronde 55 auto-update: only an already-owned source's
+      // newer version, no claim and no locked-profile refusal —
+      // the profile already has this source on its list.
+      if (!owns(SourceId(source.key))) {
+        throw const SourcesLockedException();
+      }
+      final item = await service.install(source);
+      await _dropWorker(SourceId(source.key));
+      _installed[source.key] = item;
+      _providers.remove(source.key);
+      _changed();
+      return;
+    }
     _requireOwnList();
     final onDevice = _installed.containsKey(source.key);
     final p = profiles;

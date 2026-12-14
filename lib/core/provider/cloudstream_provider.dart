@@ -12,7 +12,9 @@ import 'package:hive/hive.dart';
 
 import 'package:dio/dio.dart';
 
+import '../cache/index_cache.dart';
 import '../dexgate/dex_install.dart';
+import '../time/clock.dart';
 import '../dexgate/dex_trust.dart';
 import '../di/injector.dart';
 import '../platform/platform_info.dart';
@@ -891,6 +893,7 @@ class CsUpdate {
     required this.url,
     required this.installedVersion,
     required this.onlineVersion,
+    this.integrityHash = const IntegrityField.absent(),
   }) : assert(installedVersion >= 0 && onlineVersion >= 0,
             'plugin versions are never negative');
 
@@ -899,6 +902,11 @@ class CsUpdate {
   final WebUrl url; // the NEW .cs3 download URL
   final int installedVersion;
   final int onlineVersion;
+
+  /// Hash declared by the FRESH catalogue for the new version
+  /// (ronde 55: carried on the update itself so the gate never
+  /// reads it from a stale persisted catalogue).
+  final IntegrityField integrityHash;
 
   factory CsUpdate.fromMap(Map<dynamic, dynamic> m) => CsUpdate(
     internalName: (m['internalName'] ?? '').toString(),
@@ -910,6 +918,15 @@ class CsUpdate {
     onlineVersion: (m['onlineVersion'] is num)
         ? (m['onlineVersion'] as num).toInt()
         : 0,
+    integrityHash: IntegrityField.parse(
+      m.containsKey('integrityHash')
+          ? m['integrityHash']
+          : m.containsKey('sha256')
+          ? m['sha256']
+          : m.containsKey('hash')
+          ? m['hash']
+          : m['checksum'],
+    ),
   );
 }
 
@@ -950,10 +967,16 @@ class CloudStreamManager extends ChangeNotifier {
     DexTrustPinStore? pinStore,
     Future<void> Function(WebUrl url, String savePath)? downloader,
     Directory? cs3Directory,
+    Clock? clock,
+    IndexCache? indexCache,
+    Future<Map<dynamic, dynamic>?> Function(WebUrl url)? checkChannel,
   }) : _platform = platform ?? PlatformInfo.system(),
        _pinStore = pinStore,
        _downloader = downloader,
-       _cs3Directory = cs3Directory {
+       _cs3Directory = cs3Directory,
+       _clock = clock ?? const SystemClock(),
+       _indexCache = indexCache,
+       _checkChannel = checkChannel {
     // Switching profile or editing a list changes what every CS screen shows.
     profiles?.revision.addListener(notifyListeners);
   }
@@ -967,6 +990,19 @@ class CloudStreamManager extends ChangeNotifier {
   final DexTrustPinStore? _pinStore;
   final Future<void> Function(WebUrl url, String savePath)? _downloader;
   final Directory? _cs3Directory;
+  final Clock _clock;
+
+  /// Ronde 55: host 429 cooldowns shared with the index cache.
+  /// The catalogue fetch itself stays native (java.net) and so
+  /// has no ETag — TTL/negative/cooldown gates in Dart are the
+  /// compensation, stated honestly in the ronde report.
+  final IndexCache? _indexCache;
+
+  /// Test seam for the native check channel.
+  final Future<Map<dynamic, dynamic>?> Function(WebUrl url)? _checkChannel;
+
+  final Set<String> _checkFailed = {};
+  bool checkFailedFor(WebUrl url) => _checkFailed.contains(url);
 
   DexTrustPinStore get _store => _pinStore ?? DexTrustPinStore.shared();
 
@@ -1224,12 +1260,29 @@ class CloudStreamManager extends ChangeNotifier {
   /// installed plugins whose version changed (already-current ones are skipped
   /// natively). Updates the persisted record + rebuilds. Returns the number of
   /// plugins ACTUALLY updated (0 = already up to date). No-op on non-Android.
-  Future<int> updateRepo(WebUrl url, {DexTrustConfirm? confirm}) async {
+  Future<int> updateRepo(
+    WebUrl url, {
+    DexTrustConfirm? confirm,
+    bool forceCheck = false,
+  }) async {
     if (!_platform.isAndroid) return 0;
-    final outdated = await checkRepoUpdates(url);
+    final outdated = await checkRepoUpdates(url, force: forceCheck);
     var updated = 0;
     final remaining = <CsUpdate>[];
     for (final update in outdated) {
+      // Ronde 55: an identical update already deferred by the
+      // gate is not downloaded again on every background run;
+      // it stays pending for explicit confirmation in Sources.
+      if (confirm == null &&
+          _pendingTrust.any(
+            (u) =>
+                u.internalName == update.internalName &&
+                u.onlineVersion == update.onlineVersion &&
+                u.url == update.url,
+          )) {
+        remaining.add(update);
+        continue;
+      }
       final meta = _metaForUpdate(update, url);
       try {
         await installPlugin(meta, repoUrl: RepoUrl(url), confirm: confirm);
@@ -1273,7 +1326,10 @@ class CloudStreamManager extends ChangeNotifier {
             language: meta.language,
             tvTypes: meta.tvTypes,
             iconUrl: meta.iconUrl,
-            integrityHash: meta.integrityHash,
+            integrityHash: update.integrityHash.malformed ||
+                    update.integrityHash.value != null
+                ? update.integrityHash
+                : meta.integrityHash,
           );
         }
       }
@@ -1283,6 +1339,7 @@ class CloudStreamManager extends ChangeNotifier {
       name: update.name,
       url: update.url,
       version: update.onlineVersion,
+      integrityHash: update.integrityHash,
     );
   }
 
@@ -1290,51 +1347,140 @@ class CloudStreamManager extends ChangeNotifier {
   /// plugins have a newer version online — WITHOUT downloading anything (no disk
   /// or plugin-state mutation). Updates [_updates] for this repo + notifies.
   /// Returns the outdated list (empty off Android or on any error — never throws).
-  Future<List<CsUpdate>> checkRepoUpdates(WebUrl url) async {
+  Future<List<CsUpdate>> checkRepoUpdates(
+    WebUrl url, {
+    bool force = false,
+  }) async {
     if (!_platform.isAndroid || url.isEmpty) return const [];
-    try {
-      final res = await _csChannel.invokeMethod<Map<dynamic, dynamic>>(
-        'checkRepoUpdates',
-        {'url': url},
+    final now = _clock.now();
+    final record = _repos.firstWhere(
+      (r) => (r['url'] ?? '').toString() == url,
+      orElse: () => const {},
+    );
+    final checkedAt = record['checkedAtMs'];
+    final failedAt = record['failedAtMs'];
+    if (!force && checkedAt is num) {
+      final age = now.difference(
+        DateTime.fromMillisecondsSinceEpoch(checkedAt.toInt()),
       );
+      if (!age.isNegative && age < IndexCacheTtl.dexIndex) {
+        return updatesFor(RepoUrl(url));
+      }
+    }
+    if (!force && failedAt is num) {
+      final age = now.difference(
+        DateTime.fromMillisecondsSinceEpoch(failedAt.toInt()),
+      );
+      if (!age.isNegative && age < const Duration(hours: 1)) {
+        return updatesFor(RepoUrl(url));
+      }
+    }
+    final host = Uri.tryParse(url)?.host ?? '';
+    final cooldown = _indexCache?.hostCooldownUntil(host);
+    if (cooldown != null && now.isBefore(cooldown)) {
+      _checkFailed.add(url);
+      return updatesFor(RepoUrl(url));
+    }
+    try {
+      final res = _checkChannel != null
+          ? await _checkChannel(url)
+          : await _csChannel.invokeMethod<Map<dynamic, dynamic>>(
+              'checkRepoUpdates',
+              {'url': url},
+            );
       final raw = res?['outdated'];
       final list = <CsUpdate>[
         if (raw is List)
           for (final m in raw)
             if (m is Map) CsUpdate.fromMap(m),
       ];
+      final failedLists = (res?['failedLists'] as num?)?.toInt() ?? 0;
+      final plugins = res?['plugins'];
+      final complete = failedLists == 0 && plugins is List && plugins.isNotEmpty;
+      if (complete) {
+        // Fresh proven catalogue replaces the persisted one
+        // (hash included); a partial/empty one never does.
+        _upsertRepo(
+          {
+            'name': res?['name'],
+            'url': url,
+            'plugins': plugins,
+          },
+          fallbackUrl: url,
+          forceUrl: url,
+          checkedAtMs: now.millisecondsSinceEpoch,
+        );
+        _checkFailed.remove(url);
+      } else {
+        // Partial catalogue: updates from the lists that DID
+        // load are still real, but the check is not proven
+        // complete — keep the old catalogue and say unknown.
+        _checkFailed.add(url);
+        _stampRepo(url, failedAtMs: now.millisecondsSinceEpoch);
+      }
       if (list.isEmpty) {
-        _updates.remove(url);
+        if (complete) _updates.remove(url);
       } else {
         _updates[url] = list;
       }
       notifyListeners();
       return list;
     } catch (e) {
-      ErrorReporting.debug('[cloudstream] checkRepoUpdates failed: $e');
-      return const [];
+      // Failure keeps the previous updates + catalogue and is
+      // reported as unknown, never as up-to-date. A native 429
+      // records the shared host cooldown.
+      if (e is PlatformException && e.details is Map) {
+        final details = e.details as Map;
+        if (details['status'] == 429) {
+          final retry = (details['retryAfterSeconds'] as num?)?.toInt();
+          await _indexCache?.recordHostRateLimited(
+            host,
+            retryAfter: retry == null ? null : Duration(seconds: retry),
+          );
+        }
+      }
+      _checkFailed.add(url);
+      _stampRepo(url, failedAtMs: now.millisecondsSinceEpoch);
+      notifyListeners();
+      return updatesFor(RepoUrl(url));
     }
   }
 
-  /// Checks EVERY added repo for plugin updates (read-only). Debounced to once
-  /// per [_updatesTtl] unless [force]. Returns the total number of updates found.
-  /// Best-effort — a repo that fails to check is skipped. No-op off Android.
+  void _stampRepo(String url, {int? checkedAtMs, int? failedAtMs}) {
+    for (final repo in _repos) {
+      if ((repo['url'] ?? '').toString() != url) continue;
+      if (checkedAtMs != null) {
+        repo['checkedAtMs'] = checkedAtMs;
+        repo.remove('failedAtMs');
+      }
+      if (failedAtMs != null) repo['failedAtMs'] = failedAtMs;
+    }
+    _persistRepos();
+  }
+
+  /// Checks every repo VISIBLE to the active profile (ronde 55:
+  /// boot/background never fetches another profile's repos).
+  /// Debounced by the injected clock; the debounce only advances
+  /// after at least one repo check was proven.
   Future<int> checkAllUpdates({bool force = false}) async {
     if (!_platform.isAndroid) return 0;
+    final now = _clock.now();
     final last = _lastUpdateCheck;
-    if (!force &&
-        last != null &&
-        DateTime.now().difference(last) < _updatesTtl) {
+    if (!force && last != null && now.difference(last) < _updatesTtl) {
       return updateCount;
     }
-    _lastUpdateCheck = DateTime.now();
     final urls = <String>[
       for (final r in _repos)
-        if ((r['url'] ?? '').toString().isNotEmpty) (r['url']).toString(),
+        if ((r['url'] ?? '').toString().isNotEmpty &&
+            _repoVisible(WebUrl((r['url']).toString())))
+          (r['url']).toString(),
     ];
+    var proven = urls.isEmpty;
     for (final url in urls) {
-      await checkRepoUpdates(WebUrl(url));
+      await checkRepoUpdates(WebUrl(url), force: force);
+      if (!_checkFailed.contains(url)) proven = true;
     }
+    if (proven) _lastUpdateCheck = _clock.now();
     return updateCount;
   }
 
@@ -1906,6 +2052,7 @@ class CloudStreamManager extends ChangeNotifier {
     Map<dynamic, dynamic>? repo, {
     required WebUrl fallbackUrl,
     String? forceUrl,
+    int? checkedAtMs,
   }) {
     final m = repo == null ? const {} : Map<String, dynamic>.from(repo);
     final repoUrl = forceUrl ?? (m['url'] ?? fallbackUrl).toString();
@@ -1955,6 +2102,10 @@ class CloudStreamManager extends ChangeNotifier {
       'catalog': catalog.isNotEmpty
           ? catalog
           : (existing['catalog'] ?? const []),
+      if (checkedAtMs != null || existing['checkedAtMs'] != null)
+        'checkedAtMs': checkedAtMs ?? existing['checkedAtMs'],
+      if (checkedAtMs == null && existing['failedAtMs'] != null)
+        'failedAtMs': existing['failedAtMs'],
     };
     _repos.removeWhere((r) => (r['url'] ?? '').toString() == repoUrl);
     _repos.add(entry);
@@ -2003,6 +2154,8 @@ class CloudStreamManager extends ChangeNotifier {
         'name': (m['name'] ?? '').toString(),
         'files': files,
         'catalog': catalog,
+        if (m['checkedAtMs'] is num) 'checkedAtMs': m['checkedAtMs'],
+        if (m['failedAtMs'] is num) 'failedAtMs': m['failedAtMs'],
       });
     }
   }

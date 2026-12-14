@@ -793,16 +793,17 @@ class _CsScreenTvReposListState extends State<_CsScreenTvReposList> {
       ..clearSnackBars()
       ..showSnackBar(SnackBar(content: Text(context.l10n.checkingForUpdates)));
     try {
-      final updates = await sl<CloudStreamManager>().checkRepoUpdates(
-        group.url,
-      );
+      final mgr = sl<CloudStreamManager>();
+      final updates = await mgr.checkRepoUpdates(group.url, force: true);
       if (!mounted) return;
       messenger
         ..hideCurrentSnackBar()
         ..showSnackBar(
           SnackBar(
             content: Text(
-              updates.isEmpty
+              updates.isEmpty && mgr.checkFailedFor(group.url)
+                  ? context.l10n.updateCheckUnknown
+                  : updates.isEmpty
                   ? context.l10n.upToDate
                   : context.l10n.nUpdatesAvailable(updates.length),
             ),

@@ -3156,5 +3156,8 @@
 	"dexQuarantineReasonSignerChanged": "موقّع من موقّع مختلف عن الذي قبلته؛ لا يُحمَّل حتى تقبله.",
 	"dexQuarantineReasonSignerMissing": "تعذّرت قراءة موقّعه، فلا يمكن إثبات الاستمرارية؛ لا يُحمَّل حتى تقبله.",
 	"dexQuarantineReasonUnreadable": "تعذّرت قراءة هذا الملف أو التحقق منه، فلا يمكن تحميله. ألغِ تثبيته وأعد تثبيته من مستودعه.",
-	"dexQuarantineReasonCorrupt": "تعذّرت قراءة سجلات التحقق؛ لا يُحمَّل حتى تقبله مجددًا."
+	"dexQuarantineReasonCorrupt": "تعذّرت قراءة سجلات التحقق؛ لا يُحمَّل حتى تقبله مجددًا.",
+	"indexCacheStale": "يتم عرض النسخة المحفوظة — تعذّر التحديث",
+	"updateCheckUnknown": "تعذّر التحقق من التحديثات — يتم عرض المعلومات المحفوظة",
+	"stremioBadgeConfigurationRequired": "الإعداد مطلوب"
 }

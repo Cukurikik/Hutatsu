@@ -10,6 +10,7 @@ import 'package:hutatsu/core/types/id_url_types.dart';
 
 import 'nuvio_repo_url.dart';
 import '../async/serial_queue.dart';
+import '../cache/index_cache.dart';
 import '../async/single_flight.dart';
 import '../models/video_source.dart';
 import '../network/bounded_stream.dart';
@@ -92,7 +93,11 @@ class NuvioManager extends ChangeNotifier {
     String? platform,
     Future<String> Function(String asset)? loadAsset,
     Duration? manifestFetchTimeout,
+    IndexCache? indexCache,
+    IndexFetcher? indexFetcher,
   }) : _dio = dio,
+       _indexCache = indexCache,
+       _indexFetcher = indexFetcher,
        _providerManager = providerManager,
        _catalogue = catalogue,
        _platform = platform ?? PlatformInfo.system().os.name,
@@ -110,6 +115,21 @@ class NuvioManager extends ChangeNotifier {
   static const int maxCodeBytes = 2 * 1024 * 1024;
 
   final Dio _dio;
+
+  /// Ronde 55 persistent manifest cache. Null keeps the bounded
+  /// direct fetch (unit tests); production injects the shared
+  /// cache + bounded Dio transport (public-https, extra marker).
+  final IndexCache? _indexCache;
+  final IndexFetcher? _indexFetcher;
+
+  IndexCacheFreshness? repoStatus(String repoKey) {
+    final repo = _storedRepos().where((r) => r.key == repoKey).firstOrNull;
+    if (repo == null) return null;
+    return _indexCache?.repoStatus('nuvio', repo.url);
+  }
+
+  bool repoIsStale(String repoKey) =>
+      repoStatus(repoKey) == IndexCacheFreshness.stale;
   final ProviderManager _providerManager;
   final VideoCatalogue _catalogue;
   final ProfileSources? profiles;
@@ -321,17 +341,43 @@ class NuvioManager extends ChangeNotifier {
   /// Re-fetches the manifest, keeping the user's switches for
   /// scrapers that survive and dropping cached code whose version
   /// or filename changed.
-  Future<void> refreshRepo(String repoKey) async {
-    _requireOwnList();
+  /// Returns how many active-profile enabled scrapers changed
+  /// (version/codeUrl) or vanished. Manual refresh forces past
+  /// the TTL; background auto-update respects it, never throws,
+  /// and a stale/failed refresh leaves the repo untouched.
+  Future<int> refreshRepo(
+    String repoKey, {
+    bool force = true,
+    bool background = false,
+  }) async {
+    if (!background) _requireOwnList();
     final repo = repos.where((r) => r.key == repoKey).firstOrNull;
-    if (repo == null) return;
-    final manifest = await _fetchManifest(repo.url);
+    if (repo == null) return 0;
+    final NuvioManifest manifest;
+    try {
+      manifest = await _fetchManifest(repo.url, force: force);
+    } catch (_) {
+      if (background) return 0;
+      rethrow;
+    }
     if (manifest.scrapers.isEmpty) {
       // Same rule as add: an empty manifest proves nothing and
       // must not wipe a working repository.
+      if (background) return 0;
       throw const NuvioInstallException(
         'That manifest lists no usable scrapers.',
       );
+    }
+    var changed = 0;
+    final newById = {for (final sc in manifest.scrapers) sc.id: sc};
+    for (final old in repo.scrapers) {
+      if (!repo.isUserEnabled(old)) continue;
+      final fresh = newById[old.id];
+      if (fresh == null ||
+          fresh.version != old.version ||
+          fresh.codeUrl != old.codeUrl) {
+        changed++;
+      }
     }
     final oldById = {for (final s in repo.scrapers) s.id: s};
     final newIds = {for (final s in manifest.scrapers) s.id};
@@ -375,6 +421,7 @@ class NuvioManager extends ChangeNotifier {
     );
     await _box.put(repoKey, _storedMap(updated, code: code));
     _changed();
+    return changed;
   }
 
   Future<void> removeRepo(String repoKey) async {
@@ -396,6 +443,8 @@ class NuvioManager extends ChangeNotifier {
       _unload(repo, scraper.id);
     }
     await _box.delete(repoKey);
+    final uri = Uri.tryParse(repo.url);
+    if (uri != null) await _indexCache?.evict('nuvio', uri);
     _changed();
   }
 
@@ -648,20 +697,68 @@ class NuvioManager extends ChangeNotifier {
     return code;
   }
 
-  Future<NuvioManifest> _fetchManifest(String url) async {
-    final text = await _fetchBoundedText(url, maxManifestBytes);
-    final Object? decoded;
-    try {
-      decoded = jsonDecode(text);
-    } on FormatException {
+  Future<NuvioManifest> _fetchManifest(
+    String url, {
+    bool force = false,
+  }) async {
+    NuvioManifest parse(String text) {
+      final Object? decoded;
+      try {
+        decoded = jsonDecode(text);
+      } on FormatException {
+        throw const NuvioInstallException(
+          'That URL did not return a Nuvio plugin manifest.',
+        );
+      }
+      try {
+        return parseNuvioManifest(decoded, url);
+      } on NuvioManifestException catch (e) {
+        throw NuvioInstallException(e.message);
+      }
+    }
+
+    final cache = _indexCache;
+    if (cache == null) {
+      return parse(await _fetchBoundedText(url, maxManifestBytes));
+    }
+    final uri = Uri.tryParse(url);
+    if (uri == null || !isPublicHttpsUrl(uri)) {
       throw const NuvioInstallException(
-        'That URL did not return a Nuvio plugin manifest.',
+        'Only public https URLs can be added.',
       );
     }
+    NuvioManifest? parsed;
     try {
-      return parseNuvioManifest(decoded, url);
-    } on NuvioManifestException catch (e) {
-      throw NuvioInstallException(e.message);
+      final result = await cache.getOrFetch(
+        ecosystem: 'nuvio',
+        url: uri,
+        ttl: IndexCacheTtl.jsIndex,
+        force: force,
+        fetcher: _indexFetcher,
+        maxBodyBytes: maxManifestBytes,
+        validate: (bytes) {
+          parsed = parse(utf8.decode(bytes, allowMalformed: true));
+          return parsed!.scrapers.isNotEmpty;
+        },
+      );
+      cache.recordRepoStatus('nuvio', url, result.freshness);
+      return parsed ??
+          parse(utf8.decode(result.bytes, allowMalformed: true));
+    } on NuvioInstallException {
+      rethrow;
+    } on IndexCacheException catch (e) {
+      throw NuvioInstallException(switch (e.status) {
+        429 => 'The host is rate-limiting requests. Try again later.',
+        null when e.message.contains('not usable') =>
+          'That manifest lists no usable scrapers.',
+        null when e.message.contains('timed out') =>
+          'The request timed out.',
+        null when e.message.contains('too large') => 'That file is too large.',
+        final status? => 'The host answered HTTP $status.',
+        _ => 'The request failed.',
+      });
+    } catch (_) {
+      throw const NuvioInstallException('The request failed.');
     }
   }
 

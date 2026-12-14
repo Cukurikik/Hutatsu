@@ -571,6 +571,14 @@ class _StremioSourcesScreenState extends State<StremioSourcesScreen> {
                             ),
                             if (installation.configurable)
                               _badge('Configurable'),
+                            if (installation.adult)
+                              _badge(context.l10n.stremioDirectoryBadgeAdult),
+                            if (installation.configurationRequired)
+                              _badge(
+                                context.l10n.stremioBadgeConfigurationRequired,
+                              ),
+                            if (_manager.manifestIsStale(installation.id))
+                              _badge(context.l10n.indexCacheStale),
                           ],
                         ),
                         const SizedBox(height: 8),

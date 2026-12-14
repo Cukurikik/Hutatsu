@@ -794,35 +794,35 @@ class IReaderExtensionService {
   /// Read-only check: fetches [repoUrl]'s index and returns updates for every
   /// installed package whose repo `code` is newer than [installedCodes]. Never
   /// throws — a failed fetch degrades to an empty list. Does NOT download APKs.
+  /// Ronde 55: fetch failures THROW. Returning [] here made a
+  /// dead repo indistinguishable from "up to date" in every
+  /// manager/UI above; managers catch, keep their previous
+  /// update list, and mark the check unknown. No repo URL is
+  /// logged (user data; ronde 50 lesson).
   Future<List<IReaderUpdate>> checkRepoForUpdates(
     RepoUrl repoUrl,
     Map<String, int> installedCodes, {
     Future<List<AniyomiRepoEntry>> Function(RepoUrl url)? fetchIndex,
   }) async {
-    try {
-      final fetch = fetchIndex ?? IReaderRepo.fetchIndex;
-      final entries = await fetch(repoUrl);
-      final out = <IReaderUpdate>[];
-      for (final e in entries) {
-        final installed = installedCodes[e.pkg];
-        if (installed != null && e.code > installed) {
-          out.add(
-            IReaderUpdate(
-              pkg: e.pkg,
-              name: e.name,
-              installedCode: installed,
-              availableCode: e.code,
-              availableVersion: e.version,
-              entry: e,
-            ),
-          );
-        }
+    final fetch = fetchIndex ?? IReaderRepo.fetchIndex;
+    final entries = await fetch(repoUrl);
+    final out = <IReaderUpdate>[];
+    for (final e in entries) {
+      final installed = installedCodes[e.pkg];
+      if (installed != null && e.code > installed) {
+        out.add(
+          IReaderUpdate(
+            pkg: e.pkg,
+            name: e.name,
+            installedCode: installed,
+            availableCode: e.code,
+            availableVersion: e.version,
+            entry: e,
+          ),
+        );
       }
-      return out;
-    } catch (e) {
-      ErrorReporting.debug('checkRepoForUpdates($repoUrl) failed: $e', context: 'ireader');
-      return const [];
     }
+    return out;
   }
 }
 

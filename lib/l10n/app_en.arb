@@ -3638,5 +3638,8 @@
 	"dexQuarantineReasonSignerChanged": "Signed by a different signer than the one you accepted; not loaded until you accept it.",
 	"dexQuarantineReasonSignerMissing": "Its signer could not be read, so continuity cannot be proven; not loaded until you accept it.",
 	"dexQuarantineReasonUnreadable": "This file could not be read or verified, so it cannot be loaded. Uninstall and reinstall it from its repository.",
-	"dexQuarantineReasonCorrupt": "The verification records could not be read; not loaded until you accept it again."
+	"dexQuarantineReasonCorrupt": "The verification records could not be read; not loaded until you accept it again.",
+	"indexCacheStale": "Showing saved copy — couldn't refresh",
+	"updateCheckUnknown": "Couldn't check for updates — showing saved information",
+	"stremioBadgeConfigurationRequired": "Setup required"
 }

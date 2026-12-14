@@ -170,14 +170,13 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
 
-      // Exactly one manifest fetch, to the suggested URL (cache-buster
-      // query aside), and the repo is tracked like a manual add.
+      // Exactly one manifest fetch, to the suggested URL exactly
+      // (ronde 55 removed the cache-buster query so ETag/304 can
+      // work), and the repo is tracked like a manual add.
       expect(adapter.requests, hasLength(1));
       expect(
         adapter.requests.single.toString(),
-        startsWith(
-          'https://raw.githubusercontent.com/Spyou/zangetsu-providers/main/index.json?',
-        ),
+        'https://raw.githubusercontent.com/Spyou/zangetsu-providers/main/index.json',
       );
       final repos = GetIt.instance<ProviderReposRegistry>().getAll();
       expect(repos, hasLength(1));

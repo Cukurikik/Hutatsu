@@ -3004,5 +3004,8 @@
 	"dexQuarantineReasonSignerChanged": "承認した署名者とは異なる署名者によって署名されています。承認するまで読み込まれません。",
 	"dexQuarantineReasonSignerMissing": "署名者を読み取れないため継続性を証明できません。承認するまで読み込まれません。",
 	"dexQuarantineReasonUnreadable": "このファイルは読み取りも検証もできないため読み込めません。アンインストールしてリポジトリから再インストールしてください。",
-	"dexQuarantineReasonCorrupt": "検証記録を読み取れませんでした。再度承認するまで読み込まれません。"
+	"dexQuarantineReasonCorrupt": "検証記録を読み取れませんでした。再度承認するまで読み込まれません。",
+	"indexCacheStale": "保存済みコピーを表示中 — 更新できませんでした",
+	"updateCheckUnknown": "アップデートを確認できませんでした — 保存済み情報を表示中",
+	"stremioBadgeConfigurationRequired": "設定が必要です"
 }

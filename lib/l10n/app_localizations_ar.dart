@@ -6763,4 +6763,14 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get dexQuarantineReasonCorrupt =>
       'تعذّرت قراءة سجلات التحقق؛ لا يُحمَّل حتى تقبله مجددًا.';
+
+  @override
+  String get indexCacheStale => 'يتم عرض النسخة المحفوظة — تعذّر التحديث';
+
+  @override
+  String get updateCheckUnknown =>
+      'تعذّر التحقق من التحديثات — يتم عرض المعلومات المحفوظة';
+
+  @override
+  String get stremioBadgeConfigurationRequired => 'الإعداد مطلوب';
 }

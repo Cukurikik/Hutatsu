@@ -11621,6 +11621,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The verification records could not be read; not loaded until you accept it again.'**
   String get dexQuarantineReasonCorrupt;
+
+  /// No description provided for @indexCacheStale.
+  ///
+  /// In en, this message translates to:
+  /// **'Showing saved copy — couldn\'t refresh'**
+  String get indexCacheStale;
+
+  /// No description provided for @updateCheckUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t check for updates — showing saved information'**
+  String get updateCheckUnknown;
+
+  /// No description provided for @stremioBadgeConfigurationRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Setup required'**
+  String get stremioBadgeConfigurationRequired;
 }
 
 class _AppLocalizationsDelegate

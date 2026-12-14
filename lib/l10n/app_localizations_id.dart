@@ -6706,4 +6706,15 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String get dexQuarantineReasonCorrupt =>
       'Catatan verifikasi tidak bisa dibaca; tidak dimuat sampai Anda menerimanya lagi.';
+
+  @override
+  String get indexCacheStale =>
+      'Menampilkan salinan tersimpan — gagal memperbarui';
+
+  @override
+  String get updateCheckUnknown =>
+      'Gagal memeriksa pembaruan — menampilkan informasi tersimpan';
+
+  @override
+  String get stremioBadgeConfigurationRequired => 'Perlu penyiapan';
 }

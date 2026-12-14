@@ -410,9 +410,12 @@ void main() {
       // the queue in the service rewrite, so 246 remain.
       // Ronde 53 tsundoku twins: +16, so 183.
       // Ronde 54 ireader twins: +16, so 199.
-      expect(migrated, 199);
+      // Ronde 55: four context sites deleted with the URL logs, so 195.
+      expect(migrated, 195);
       // Ronde 54: one new [tag] line in ireader twin, so 248 remain.
-      expect(remainingSingleLine, 248);
+      // Ronde 55: the [cloudstream] check-failure line was deleted
+      // (it could carry the repo URL), so 247 remain.
+      expect(remainingSingleLine, 247);
     });
   });
 }

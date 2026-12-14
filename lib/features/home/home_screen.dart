@@ -23,7 +23,6 @@ import '../../core/models/watch_status.dart';
 import '../../core/tracker/tracker_hub.dart';
 import '../../core/notify/notification_service.dart';
 import '../../core/update/extension_auto_updater.dart';
-import '../../core/provider/cloudstream_provider.dart';
 import '../../core/provider/provider_manager.dart';
 import '../../core/mangayomi/mangayomi_cloudflare.dart';
 import '../../core/models/episode.dart';
@@ -55,7 +54,6 @@ import '../community/community_sheet.dart';
 import '../downloads/downloads_screen.dart';
 import '../reader/manga_reader_screen.dart';
 import '../reader/novel_reader_screen.dart';
-import '../sources/aniyomi_repo_tab.dart' show kAniyomiReposBoxName;
 import '../sources/source_picker_row_actions.dart';
 import '../update/update_dialog.dart';
 import 'continue_section.dart';
@@ -403,56 +401,34 @@ class _HomeViewState extends State<_HomeView> {
   /// NEVER affect startup or playback.
   Future<void> _checkSourceUpdates() async {
     final prefs = sl<PlaybackPrefs>();
-    final autoUpdate = prefs.autoUpdateExtensions;
-    // The read-only notify path below is Android-only; keep that gate unless
-    // we're auto-updating (JS providers auto-update on any platform).
-    if (!autoUpdate && !Platform.isAndroid) return;
+    // Ronde 55: with the auto-update toggle OFF, boot fetches
+    // NOTHING. The old path checked CloudStream + Aniyomi repos
+    // on every launch (no throttle) just to post an "updates
+    // available" notification; that network traffic now happens
+    // only behind the owner's explicit auto-update opt-in, at
+    // most once a day, and only for repos carrying installed
+    // extensions of the active profile.
+    if (!prefs.autoUpdateExtensions) return;
     await Future<void>.delayed(const Duration(seconds: 4));
+    if (!mounted || !prefs.autoUpdateExtensions) return;
+    final now = DateTime.now().millisecondsSinceEpoch;
+    const dayMs = 24 * 60 * 60 * 1000;
+    if (now - prefs.lastExtensionUpdateMs < dayMs) return;
+    // Throttle is written BEFORE the run so a crash mid-run
+    // cannot turn into a fetch loop on every boot.
+    await prefs.setLastExtensionUpdateMs(now);
+    final updated = await ExtensionAutoUpdater.run(
+      shouldContinue: () => prefs.autoUpdateExtensions,
+    );
     if (!mounted) return;
-
-    // Auto-update path: apply updates across all ecosystems, throttled to
-    // ~once a day across launches. Best-effort — never touches startup.
-    if (autoUpdate) {
-      final now = DateTime.now().millisecondsSinceEpoch;
-      const dayMs = 24 * 60 * 60 * 1000;
-      if (now - prefs.lastExtensionUpdateMs < dayMs) return;
-      await prefs.setLastExtensionUpdateMs(now);
-      final updated = await ExtensionAutoUpdater.run();
-      if (!mounted) return;
-      if (updated > 0) {
-        final title = context.l10n.extensionsUpdated;
-        await NotificationService.instance.showMessage(
-          id: EntityNumericId(779100),
-          title: title,
-          body:
-              '$updated extension${updated == 1 ? '' : 's'} updated to the latest version.',
-        );
-      }
-      return;
-    }
-
-    try {
-      final csManager = sl<CloudStreamManager>();
-      final csCount = await csManager.checkAllUpdates();
-
-      var aniCount = 0;
-      try {
-        final repoUrls = Hive.isBoxOpen(kAniyomiReposBoxName)
-            ? Hive.box<String>(kAniyomiReposBoxName).values.toList()
-            : const <String>[];
-        if (repoUrls.isNotEmpty) {
-          aniCount = await sl<AniyomiManager>().checkAllUpdates((repoUrls).map(RepoUrl.new).toList());
-        }
-      } catch (_) {
-        /* aniyomi check must never break the CS check or startup */
-      }
-
-      final total = csCount + aniCount;
-      if (total > 0 && csManager.notifyUpdates) {
-        await NotificationService.instance.showSourceUpdates(count: total);
-      }
-    } catch (_) {
-      /* never affects startup */
+    if (updated > 0) {
+      final title = context.l10n.extensionsUpdated;
+      await NotificationService.instance.showMessage(
+        id: EntityNumericId(779100),
+        title: title,
+        body:
+            '$updated extension${updated == 1 ? '' : 's'} updated to the latest version.',
+      );
     }
   }
 

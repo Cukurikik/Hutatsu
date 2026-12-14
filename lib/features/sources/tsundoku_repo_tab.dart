@@ -367,7 +367,9 @@ class _TsundokuRepoSectionState extends State<_TsundokuRepoSection> {
         ..showSnackBar(
           SnackBar(
             content: Text(
-              list.isEmpty
+              list.isEmpty && mgr.checkFailedFor(widget.url)
+                  ? l10n.updateCheckUnknown
+                  : list.isEmpty
                   ? l10n.alreadyUpToDate
                   : list.length == 1
                   ? l10n.oneUpdate

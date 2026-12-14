@@ -6,6 +6,7 @@ import 'package:hive/hive.dart';
 
 import 'package:json_annotation/json_annotation.dart';
 
+import '../cache/index_cache.dart';
 import '../profiles/profile_sources.dart';
 import '../../features/sources/suggested_repos.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
@@ -143,9 +144,16 @@ class ProviderRepoException implements Exception {
 /// Manifests are JSON files listing every source the repo offers:
 /// `{name, description, sources:[{id,name,version,type,lang,file,logo,nsfw}]}`.
 class ProviderReposRegistry {
-  ProviderReposRegistry({required this.dio, this.profiles});
+  ProviderReposRegistry({required this.dio, this.profiles, IndexCache? indexCache})
+    : _indexCache = indexCache ?? IndexCache.shared;
 
   final Dio dio;
+
+  /// Persistent manifest cache (ronde 55): TTL + ETag + stale-on-
+  /// error, shared with every other ecosystem. The Hive manifest
+  /// record below remains the render snapshot; this cache decides
+  /// whether a refresh needs the network at all.
+  final IndexCache _indexCache;
 
   /// Which profile added which repo. Null keeps the old one-list-for-all
   /// behaviour (tests, anything built without profiles).
@@ -210,10 +218,20 @@ class ProviderReposRegistry {
   /// [claim] adds the repo to the active profile's list. Background refreshes
   /// of repos someone already has pass false so they can't hand it to whoever
   /// happens to be signed in.
+  ///
+  /// Ronde 55: the manifest body goes through the shared
+  /// [IndexCache] (6h TTL, ETag/304, stale-on-error). A fresh
+  /// cached manifest makes zero requests; [force] is the explicit
+  /// user refresh and still respects a 429 host cooldown. The old
+  /// cache-buster query is gone — it defeated every conditional
+  /// request. When refreshing fails but a cached manifest exists,
+  /// that manifest is returned (and [lastFetchStatus] reports
+  /// stale) instead of throwing the catalogue away.
   Future<ProviderRepo> fetchAndCache(
     WebUrl url, {
     String? customName,
     bool claim = true,
+    bool force = false,
   }) async {
     final trimmedInput = url.trim();
     if (trimmedInput.isEmpty) {
@@ -238,36 +256,52 @@ class ProviderReposRegistry {
     final resolvedCustomName = customName?.trim().isNotEmpty == true
         ? customName!.trim()
         : existing?.customName;
-    try {
-      // raw.githubusercontent.com caches index.json on its CDN for ~5 min, so a
-      // refresh right after a push would otherwise show a stale manifest (no
-      // update). A cache-buster query + no-cache header forces the latest.
-      final sep = trimmed.contains('?') ? '&' : '?';
-      final fetchUrl =
-          '$trimmed${sep}_=${DateTime.now().millisecondsSinceEpoch}';
-      final response = await dio.get<String>(
-        fetchUrl,
-        options: Options(
-          responseType: ResponseType.plain,
-          headers: const {'Cache-Control': 'no-cache'},
-        ),
-      );
-      final body = response.data;
-      if (body == null || body.isEmpty) {
-        throw ProviderRepoException('Empty manifest response');
+    ProviderRepo parseManifest(List<int> bytes, DateTime syncedAt) {
+      final decoded = jsonDecode(utf8.decode(bytes));
+      if (decoded is! Map<String, dynamic>) {
+        throw const FormatException('manifest is not a JSON object');
       }
-      final json = jsonDecode(body) as Map<String, dynamic>;
-      final repo = ProviderRepo(
+      final rawSources = decoded['sources'];
+      if (rawSources is! List) {
+        throw const FormatException('manifest has no sources list');
+      }
+      final sources = rawSources
+          .whereType<Map>()
+          .map((m) => RepoSource.fromJson(Map<String, dynamic>.from(m)))
+          .toList();
+      // An empty manifest never overwrites a working one: empty
+      // is not proof the repo was emptied (ronde 48/55).
+      if (sources.isEmpty && (existing?.sources.isNotEmpty ?? false)) {
+        throw const FormatException('manifest lists no sources');
+      }
+      return ProviderRepo(
         url: WebUrl(trimmed),
-        name: (json['name'] as String?) ?? 'Unnamed repo',
-        description: (json['description'] as String?) ?? '',
-        sources: ((json['sources'] as List<dynamic>?) ?? const [])
-            .whereType<Map>()
-            .map((m) => RepoSource.fromJson(Map<String, dynamic>.from(m)))
-            .toList(),
+        name: (decoded['name'] as String?) ?? 'Unnamed repo',
+        description: (decoded['description'] as String?) ?? '',
+        sources: sources,
         customName: resolvedCustomName,
-        lastSyncedAt: DateTime.now(),
+        lastSyncedAt: syncedAt,
       );
+    }
+
+    try {
+      final uri = Uri.tryParse(trimmed);
+      if (uri == null || uri.host.isEmpty) {
+        throw ProviderRepoException('Repo URL is not valid');
+      }
+      final result = await _indexCache.getOrFetch(
+        ecosystem: 'native',
+        url: uri,
+        ttl: IndexCacheTtl.jsIndex,
+        force: force,
+        fetcher: dioIndexFetcher(dio: dio, extra: const {'hutatsu.indexCache': true}),
+        validate: (bytes) {
+          parseManifest(bytes, _indexCache.clock.now());
+          return true;
+        },
+      );
+      _indexCache.recordRepoStatus('native', trimmed, result.freshness);
+      final repo = parseManifest(result.bytes, result.fetchedAt);
       final wasThere = _box.containsKey(trimmed);
       await _box.put(trimmed, repo.toJson());
       if (claim) {
@@ -278,6 +312,8 @@ class ProviderReposRegistry {
         );
       }
       return repo;
+    } on IndexCacheException catch (e) {
+      throw ProviderRepoException(e.message);
     } on DioException catch (e) {
       throw ProviderRepoException(
         'HTTP ${e.response?.statusCode ?? '?'}: ${e.message ?? e.toString()}',
@@ -286,6 +322,12 @@ class ProviderReposRegistry {
       throw ProviderRepoException('Manifest is not valid JSON: ${e.message}');
     }
   }
+
+  /// How current the last [fetchAndCache] for [url] proved to be
+  /// in this process, or null when it has not run. Surfaces use
+  /// it to label a stale saved manifest honestly.
+  IndexCacheFreshness? lastFetchStatus(WebUrl url) =>
+      _indexCache.repoStatus('native', url.trim());
 
   /// Removes a repo from the registry. Already-installed sources from
   /// that repo are NOT uninstalled — they stay in the user's library
@@ -297,6 +339,8 @@ class ProviderReposRegistry {
     final p = profiles;
     if (p != null && !await p.removeOwner(ProfileSources.nsRepo, url)) return;
     await _box.delete(url);
+    final uri = Uri.tryParse(url.trim());
+    if (uri != null) await _indexCache.evict('native', uri);
   }
 
   /// Sets (or clears) the user's display-name override for [url].

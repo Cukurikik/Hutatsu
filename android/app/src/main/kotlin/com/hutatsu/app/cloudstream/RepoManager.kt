@@ -4,6 +4,7 @@ import android.content.Context
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
+import java.net.HttpURLConnection
 import java.net.URL
 
 /** One installable CloudStream plugin as advertised by a repo's plugin list. */
@@ -42,11 +43,29 @@ class RepoManager(private val context: Context) {
 
     private val cs3Dir: File by lazy { File(context.filesDir, "cs3").apply { mkdirs() } }
 
+    /** HTTP failure carrying the status (+ Retry-After seconds when
+     *  the host sent one) so Dart can honour 429 cooldowns instead
+     *  of hammering a rate-limiting host (ronde 55). The message
+     *  never contains the URL. */
+    class RepoHttpException(
+        val status: Int,
+        val retryAfterSeconds: Long?,
+    ) : Exception("repo host answered HTTP $status")
+
     private fun fetch(url: String): String {
         val conn = URL(url).openConnection()
         conn.connectTimeout = 15000
         conn.readTimeout = 20000
         conn.setRequestProperty("User-Agent", UA)
+        if (conn is HttpURLConnection) {
+            val code = conn.responseCode
+            if (code == 429 || code >= 400) {
+                val retry = conn.getHeaderField("Retry-After")
+                    ?.trim()?.toLongOrNull()
+                conn.disconnect()
+                throw RepoHttpException(code, retry)
+            }
+        }
         return conn.getInputStream().bufferedReader().use { it.readText() }
     }
 
@@ -58,8 +77,23 @@ class RepoManager(private val context: Context) {
      * URL host) paired with the full advertised plugin list. Combined so callers
      * that need both don't re-fetch repo.json.
      */
+    /** Result of a strict repo load: [failedLists] counts plugin
+     *  lists that could not be fetched/parsed, so a partial
+     *  catalogue is never mistaken for the whole repo. */
+    data class RepoLoad(
+        val name: String,
+        val plugins: List<CsPlugin>,
+        val failedLists: Int,
+    )
+
     fun loadRepo(repoUrl: String): Pair<String, List<CsPlugin>> {
+        val load = loadRepoStrict(repoUrl)
+        return load.name to load.plugins
+    }
+
+    fun loadRepoStrict(repoUrl: String): RepoLoad {
         val out = mutableListOf<CsPlugin>()
+        var failedLists = 0
         val repo = JSONObject(fetch(repoUrl))
         val name = repo.optString("name").ifEmpty { hostOf(repoUrl) }
         val lists = repo.optJSONArray("pluginLists") ?: JSONArray()
@@ -90,9 +124,14 @@ class RepoManager(private val context: Context) {
                         ),
                     )
                 }
-            } catch (_: Exception) { /* skip a bad list */ }
+            } catch (e: RepoHttpException) {
+                if (e.status == 429) throw e
+                failedLists++
+            } catch (_: Exception) {
+                failedLists++
+            }
         }
-        return name to out
+        return RepoLoad(name, out, failedLists)
     }
 
     /** Best-effort host of a repo URL, used as a display name when repo.json has none. */

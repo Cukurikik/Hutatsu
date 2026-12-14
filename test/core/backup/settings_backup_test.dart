@@ -156,6 +156,10 @@ void _driftGuard() {
       // Ronde 52: device-local DEX trust pins; restoring pins would
       // import trust decisions made on another device.
       'dex_trust_pins': 'device-local trust pins, never restored',
+      // Ronde 55: persistent index cache is device-local cache;
+      // restoring it would import freshness claims (and evidence
+      // about configured manifest URLs that stay in secure storage).
+      'index_cache': 'device-local index cache, never restored',
     };
 
     test('every settings box is either backed up or explicitly excluded', () {

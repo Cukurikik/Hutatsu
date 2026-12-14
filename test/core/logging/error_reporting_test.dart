@@ -272,7 +272,9 @@ void main() {
       // only) and acceptQuarantined failure lines, net +2, so 352.
       // Ronde 53: tsundoku twin files add 17 migrated sites, so 369.
       // Ronde 54: ireader twin files add 17 migrated sites, so 386.
-      expect(debug, 386, reason: 'debugPrint sites migrated');
+      // Ronde 55: five URL-bearing debug sites deleted (DEX check
+      // failures + CloudStream check), so 381.
+      expect(debug, 381, reason: 'debugPrint sites migrated');
       expect(info, 47, reason: 'info sites');
       expect(warning, 6, reason: 'warning sites');
       expect(error, 14, reason: 'error sites');
