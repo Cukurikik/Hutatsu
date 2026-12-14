@@ -322,6 +322,128 @@ return {
 }
 """;
 
+/// Missing-argument probes (ronde-56 re-review 2): a format
+/// conversion whose argument is missing must error like real
+/// Lua, never repeat the delegate's pushed conversion; the
+/// same class is audited across every host/interpreter
+/// function that takes Lua arguments. Each check appends one
+/// flag character; the test expects all ones.
+String _missingArgProbeLua() =>
+    '${_header(2, libVer: '1.1.0', dep: ['ThemeLib'])}\n'
+    r"""
+return {
+  id = 2, name = "MissingArgProbe", hasSearch = false,
+  listings = { Listing("X", false, function(data)
+    local flags = {}
+    local function chk(v) flags[#flags + 1] = v and "1" or "0" end
+    local function fails(fn, ...) chk(not pcall(fn, ...)) end
+    local evil = setmetatable({}, { __tostring = function()
+      return string.rep("z", 4000000) end })
+    local big = string.rep("z", 100000)
+    -- Reviewer probes: 6 tags / 4 evil (was 24,000,000) and
+    -- 10 tags / 1 evil (was 40,000,000).
+    fails(string.format, "%s%s%s%s%s%s", evil, evil, evil, evil)
+    fails(string.format, "%s%s%s%s%s%s%s%s%s%s", evil)
+    fails(string.format, "%s|%s|%s", "AAA")
+    fails(string.format, "%s")
+    fails(string.format, "%d")
+    fails(string.format, "%d%s", 1)
+    fails(string.format, "%f")
+    fails(string.format, "%c")
+    fails(string.format, "%q")
+    fails(string.format, "%10s%10s", evil)
+    fails(string.format, "%.3s%s", evil)
+    fails(function() return ("%s%s"):format(evil) end)
+    fails(string.format)
+    -- Explicit nil is present; %% consumes nothing; extra
+    -- arguments are ignored, as in real Lua.
+    chk(string.format("%s/%s", nil, "x") == "nil/x")
+    chk(string.format("%%") == "%")
+    chk(string.format("%s", "a", "ignored") == "a")
+    -- Missing-argument refusal runs no __tostring at all.
+    local calls = 0
+    local counted = setmetatable({}, { __tostring = function()
+      calls = calls + 1
+      return "hi"
+    end })
+    chk(not pcall(string.format, "%s%s", counted) and calls == 0)
+    -- Capped wrappers: required arguments missing after a
+    -- large present argument fail visibly, never repeat it.
+    fails(string.rep, big)
+    fails(string.rep)
+    fails(function() return ("x"):rep() end)
+    fails(string.gsub, big, "a")
+    fails(string.gsub, "aaa")
+    fails(function() return ("aaa"):gsub("a") end)
+    fails(table.concat)
+    -- Interpreter string functions: required check*, the
+    -- optional tail keeps its Lua default.
+    fails(string.sub, big)
+    fails(string.find, big)
+    fails(string.match, "abc")
+    fails(string.gmatch, "abc")
+    fails(string.upper)
+    fails(string.len)
+    chk(string.byte("A") == 65)
+    chk(string.char() == "")
+    chk(string.sub("abc", 2) == "bc")
+    chk(string.find("abc", "b") == 2)
+    -- table.* (delegated mutators included).
+    fails(table.insert, {})
+    fails(table.insert)
+    fails(table.remove)
+    fails(table.move, { 1 }, 1, 1)
+    fails(table.sort)
+    fails(table.unpack)
+    chk(table.pack().n == 0)
+    chk(table.concat({ "a", "b" }) == "ab")
+    -- Basic library.
+    fails(tostring)
+    fails(type)
+    fails(tonumber)
+    fails(pairs)
+    fails(ipairs)
+    fails(next)
+    fails(rawget, {})
+    fails(rawequal, 1)
+    fails(setmetatable, {})
+    fails(getmetatable)
+    fails(select)
+    fails(assert)
+    -- math / os / coroutine.
+    fails(math.max)
+    fails(math.log)
+    fails(math.fmod, 1)
+    fails(os.difftime, 1)
+    fails(coroutine.create)
+    chk(type(math.atan(1)) == "number")
+    chk(type(os.date()) == "string")
+    chk(type(os.time()) == "number")
+    -- Our own host functions.
+    fails(json.decode)
+    fails(base64.encode)
+    fails(base64.decode)
+    fails(GET)
+    fails(Document)
+    fails(Require)
+    fails(rawset, {}, "a")
+    fails(xpcall, function() end)
+    chk(json.encode() == "null" and json.encode(nil) == "null")
+    local doc = Document("<p>x</p>")
+    fails(function() return doc:select() end)
+    fails(function() return doc:attr() end)
+    return { Novel({
+      title = json.encode({ flags = table.concat(flags) }),
+      link = "/missing",
+    }) }
+  end) },
+  parseNovel = function(url, lc)
+    return Novel.Info({ title = "MissingArgProbe", chapters = {} })
+  end,
+  getPassage = function(url) return "x" end,
+}
+""";
+
 String _polluterLua() => '''
 ${_header(4)}
 local ok = pcall(function() string.polluted = "yes" end)
@@ -908,6 +1030,29 @@ void main() {
       // replacements at all: visible failure, never expansion.
       expect(f['gsubFn'], isFalse);
       expect(f['gsubTable'], isFalse);
+    });
+
+    test(
+        'review MEDIUM remainder: missing format argument errors, '
+        'missing-argument class audited', () async {
+      scriptOverrides['Beta'] = _missingArgProbeLua();
+      await addAndEnable('2');
+      final items = await providerFor('2').popular();
+      final f =
+          jsonDecode(items.single.title) as Map<String, dynamic>;
+      // 73 checks, each one flag character: the reviewer's
+      // 6-tags/4-evil and 10-tags/1-evil format probes, plain
+      // and numeric missing arguments, width/precision and
+      // method-syntax variants, explicit-nil/%%/extra-arg
+      // behaviour, no __tostring side effect on refusal, and
+      // missing required arguments (with optional defaults
+      // intact) across rep/gsub/concat, string.*, table.*,
+      // the basic library, math/os/coroutine, and our own
+      // json/base64/GET/Document/Require/rawset/xpcall and
+      // Element methods. Before the fix the first checks
+      // produced 24,000,000 / 40,000,000 characters instead
+      // of erroring.
+      expect(f['flags'], '1' * 73);
     });
 
     test('review MEDIUM-2: freeze holds vs overwrite, rawset, table.*',

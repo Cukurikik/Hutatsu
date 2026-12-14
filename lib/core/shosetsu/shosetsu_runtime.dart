@@ -1601,7 +1601,17 @@ class _Worker {
   }
 
   /// string.format with the 16 MiB result cap enforced
-  /// against metamethods. The estimate parser mirrors the
+  /// against metamethods and missing arguments. A conversion
+  /// whose argument is missing is refused outright — real
+  /// Lua errors (`bad argument #n to 'format' (no value)`) —
+  /// because the delegate reads it with `toString2(argIdx)`
+  /// and no bounds check, and `toString2` PUSHES its result:
+  /// the next missing `%s` then reads that pushed conversion
+  /// and repeats it, so `format("%s%s", evil)` with one
+  /// 4,000,000-char `__tostring` argument produced two
+  /// copies while an estimator counting a missing argument
+  /// as `"nil"`-sized saw one (ronde-56 re-review 2). The
+  /// estimate parser mirrors the
   /// interpreter's own tag pattern exactly (one flag char,
   /// digits, optional precision, one conversion letter —
   /// no `*` width, no length modifiers), because a parser
@@ -1672,22 +1682,32 @@ class _Worker {
         }
       }
     }
+    // Every conversion must have its argument present
+    // (explicit nil is present and formats as "nil" for %s).
+    // Refused here, before any __tostring side effect runs,
+    // so the delegate can never read a pushed conversion as
+    // a missing argument and repeat it past the cap.
+    if (arg > s.getTop()) {
+      return s.error2(
+        "bad argument #%d to 'format' (no value)",
+        [s.getTop() + 1],
+      );
+    }
     // Second pass: convert %s/%q arguments once, measure,
-    // replace the stack slot with the plain string.
+    // replace the stack slot with the plain string. Every
+    // argIndex is within the stack by the check above.
     for (final (argIndex, conversion, width, precision)
         in conversions) {
       if (conversion != 's' && conversion != 'q') continue;
-      var length = 32; // missing argument: "nil"-ish
-      if (argIndex <= s.getTop()) {
-        if (s.type(argIndex) == LuaType.luaString) {
-          length = (s.toStr(argIndex) ?? '').length;
-        } else {
-          final converted = s.toString2(argIndex) ?? '';
-          s.pop(1); // toString2 leaves its result pushed
-          length = converted.length;
-          s.pushString(converted);
-          s.replace(argIndex);
-        }
+      var length = 0;
+      if (s.type(argIndex) == LuaType.luaString) {
+        length = (s.toStr(argIndex) ?? '').length;
+      } else {
+        final converted = s.toString2(argIndex) ?? '';
+        s.pop(1); // toString2 leaves its result pushed
+        length = converted.length;
+        s.pushString(converted);
+        s.replace(argIndex);
       }
       if (precision != null && length > precision) {
         length = precision;
