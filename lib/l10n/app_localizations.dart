@@ -11434,6 +11434,102 @@ abstract class AppLocalizations {
   /// **'Unsupported language'**
   String get seanimeUnsupportedLanguage;
 
+  /// No description provided for @shosetsuExtensions.
+  ///
+  /// In en, this message translates to:
+  /// **'Shosetsu Extensions'**
+  String get shosetsuExtensions;
+
+  /// No description provided for @shosetsuAddRepository.
+  ///
+  /// In en, this message translates to:
+  /// **'Add repository'**
+  String get shosetsuAddRepository;
+
+  /// No description provided for @shosetsuRepositoryUrl.
+  ///
+  /// In en, this message translates to:
+  /// **'Repository base URL'**
+  String get shosetsuRepositoryUrl;
+
+  /// No description provided for @shosetsuPrivacyNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Shosetsu extensions are third-party Lua code. An extension runs only when you switch it on, sees the novels you browse and read, and can contact its own servers. 18+ content is not marked in Shosetsu repositories, and some extensions carry no integrity hash to verify. Only enable extensions you trust.'**
+  String get shosetsuPrivacyNote;
+
+  /// No description provided for @shosetsuExtensionsEnabled.
+  ///
+  /// In en, this message translates to:
+  /// **'Enable Shosetsu extensions'**
+  String get shosetsuExtensionsEnabled;
+
+  /// No description provided for @shosetsuNoRepositories.
+  ///
+  /// In en, this message translates to:
+  /// **'No repositories yet. Add one to get started.'**
+  String get shosetsuNoRepositories;
+
+  /// No description provided for @shosetsuRepositoryAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'Repository added'**
+  String get shosetsuRepositoryAdded;
+
+  /// No description provided for @shosetsuRepositoryRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'Repository removed'**
+  String get shosetsuRepositoryRemoved;
+
+  /// No description provided for @shosetsuRepositoryRefreshed.
+  ///
+  /// In en, this message translates to:
+  /// **'Repository refreshed'**
+  String get shosetsuRepositoryRefreshed;
+
+  /// No description provided for @shosetsuRequestFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Shosetsu request failed'**
+  String get shosetsuRequestFailed;
+
+  /// No description provided for @shosetsuExtensionsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} extensions'**
+  String shosetsuExtensionsCount(int count);
+
+  /// No description provided for @shosetsuHiddenNsfwCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} hidden (18+ toggle off)'**
+  String shosetsuHiddenNsfwCount(int count);
+
+  /// No description provided for @shosetsuConfigure.
+  ///
+  /// In en, this message translates to:
+  /// **'Configure extension'**
+  String get shosetsuConfigure;
+
+  /// No description provided for @shosetsuNeedsConfig.
+  ///
+  /// In en, this message translates to:
+  /// **'Has settings'**
+  String get shosetsuNeedsConfig;
+
+  /// No description provided for @shosetsuUnsupportedLibVer.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs Shosetsu library {libVer}'**
+  String shosetsuUnsupportedLibVer(String libVer);
+
+  /// No description provided for @shosetsuStaleIndex.
+  ///
+  /// In en, this message translates to:
+  /// **'Showing saved index — couldn\'t refresh'**
+  String get shosetsuStaleIndex;
+
   /// No description provided for @dexTrustTitle.
   ///
   /// In en, this message translates to:

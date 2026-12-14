@@ -54,6 +54,11 @@ Future<bool> hasSourceSettings(EntityId id) {
         ? Future.value(false)
         : IReaderExtensionService().hasSourceSettings(SourceNumericId(raw));
   }
+  if (id.startsWith('shos:')) {
+    // Shosetsu settings live in the Shosetsu screen (ronde 56);
+    // there is no native settings activity to offer here.
+    return Future.value(false);
+  }
   if (id.startsWith('cs:')) return csPluginHasSettings(id.substring(3));
   if (id.startsWith('mg:') && sl.isRegistered<MangayomiManager>()) {
     return sl<MangayomiManager>()
@@ -145,6 +150,7 @@ Future<void> openSourceSettings(
     await Navigator.of(context).pushSourcePrefs<void>(SourcePrefsRouteArgs(title: name, prefs: prefs, write: (key, value) => manager.setSourcePreference(SourceId(id), key, value)));
     return;
   }
+  if (id.startsWith('shos:')) return;
   // Zangetsu (JS) source: the same screen the Sources page opens, keyed by the
   // repo it was installed from.
   if (sl<ProviderManager>().get(id) != null && context.mounted) {
@@ -289,6 +295,11 @@ Future<String?> resolveChapterWebUrl(SourceId sourceId, ChapterUrl chapterUrl) a
       chapterUrl: chapterUrl,
     );
     return asked ?? fallback;
+  }
+  if (sourceId.startsWith('shos:')) {
+    // Chapter urls are opaque shos://ref envelopes (ronde 56);
+    // there is no honest web page to open for one.
+    return null;
   }
   if (!sourceId.startsWith('mihon:')) return fallback;
   final raw = int.tryParse(sourceId.substring(6));

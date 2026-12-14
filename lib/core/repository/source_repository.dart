@@ -42,6 +42,8 @@ import '../nuvio/nuvio_manager.dart';
 import '../nuvio/nuvio_ref.dart';
 import '../seanime/seanime_manager.dart';
 import '../seanime/seanime_ref.dart';
+import '../shosetsu/shosetsu_manager.dart';
+import '../shosetsu/shosetsu_repo_url.dart';
 import '../stremio/stremio_manager.dart';
 import '../stremio/stremio_provider.dart';
 import '../stremio/stremio_ref.dart';
@@ -240,6 +242,14 @@ class SourceRepository implements CatalogueRepository {
   SeanimeManager? get _seanime =>
       sl.isRegistered<SeanimeManager>() ? sl<SeanimeManager>() : null;
 
+  /// True for Shosetsu extension ids (`shos:<repoTag>/<id>`),
+  /// one source per enabled extension, resolved through the
+  /// locator like Seanime (ronde 56).
+  static bool _isShosetsu(EntityId id) => id.startsWith(shosetsuSourcePrefix);
+
+  ShosetsuManager? get _shosetsu =>
+      sl.isRegistered<ShosetsuManager>() ? sl<ShosetsuManager>() : null;
+
   /// The currently-active source identifier.
   @override
   SourceId get sourceId => SourceId(_active.state);
@@ -298,6 +308,7 @@ class SourceRepository implements CatalogueRepository {
     sl.isRegistered<StremioManager>() ? sl<StremioManager>().revision : 0,
     _nuvio?.revision ?? 0,
     _seanime?.revision ?? 0,
+    _shosetsu?.revision ?? 0,
     // Both NSFW prefs filter the list, so a toggle has to invalidate it.
     _prefs.showNsfwAniyomi,
     _prefs.nsfwSources,
@@ -505,6 +516,13 @@ class SourceRepository implements CatalogueRepository {
       ..._seanime!.installedSources.map(
         (s) => (id: s.id, name: s.name, lang: null),
       ),
+    // Shosetsu extensions the user switched on. The index has
+    // no 18+ flag; adult-signalled names are gated inside the
+    // manager by the same 18+ toggle (ronde 56).
+    if (_shosetsu != null)
+      ..._shosetsu!.installedSources.map(
+        (s) => (id: s.id, name: s.name, lang: null),
+      ),
   ];
 
   /// Base site URL for a source. For Mihon/Aniyomi/LNReader this turns a
@@ -532,6 +550,14 @@ class SourceRepository implements CatalogueRepository {
     // `site`), same rationale as Mihon above.
     final l = _lnrManager?.get(sourceId);
     if (l != null) return l.site;
+    // Shosetsu: the extension's declared baseURL, once its
+    // metadata is cached; empty before first load (ronde 56).
+    final sh = _shosetsu?.get(sourceId);
+    if (sh != null) {
+      return _shosetsu?.metadataFor(sh.repo.key, sh.script.id)?['baseURL']
+              ?.toString() ??
+          '';
+    }
     final mg = _mangayomiManager?.get(sourceId);
     if (mg != null) return mg.source.baseUrl.toString();
     final a = _aniManager.get(sourceId);
@@ -608,6 +634,8 @@ class SourceRepository implements CatalogueRepository {
     if (mg != null) {
       return mg.source.language.nullIfEmpty;
     }
+    final sh = _shosetsu?.get(sourceId);
+    if (sh != null) return sh.script.lang.nullIfEmpty;
     return null;
   }
 
@@ -623,6 +651,7 @@ class SourceRepository implements CatalogueRepository {
     if (_isMangayomi(id)) return 'Mangayomi';
     if (_isNuvio(id)) return 'Nuvio';
     if (_isSeanime(id)) return 'Seanime';
+    if (_isShosetsu(id)) return 'Shosetsu';
     return null;
   }
 
@@ -656,6 +685,9 @@ class SourceRepository implements CatalogueRepository {
     }
     if (_isSeanime(EntityId(sourceId))) {
       return _seanime?.displayNameFor(sourceId) ?? sourceId;
+    }
+    if (_isShosetsu(EntityId(sourceId))) {
+      return _shosetsu?.displayNameFor(sourceId) ?? sourceId;
     }
     return _manager.get(EntityId(sourceId))?.displayName ?? sourceId;
   }
@@ -704,6 +736,9 @@ class SourceRepository implements CatalogueRepository {
     if (_isSeanime(EntityId(sourceId))) {
       return _seanime?.hasSource(sourceId) ?? false;
     }
+    if (_isShosetsu(EntityId(sourceId))) {
+      return _shosetsu?.hasSource(sourceId) ?? false;
+    }
     // JS provider: check runtime first, then registry (TV: runtime may be
     // empty because loadAll was skipped).
     if (_manager.get(EntityId(sourceId)) != null) return true;
@@ -730,7 +765,8 @@ class SourceRepository implements CatalogueRepository {
         _isMangayomi(EntityId(sourceId)) ||
         _isStremio(EntityId(sourceId)) ||
         _isNuvio(EntityId(sourceId)) ||
-        _isSeanime(EntityId(sourceId))) {
+        _isSeanime(EntityId(sourceId)) ||
+        _isShosetsu(EntityId(sourceId))) {
       return true; // non-JS sources are always available
     }
     if (_manager.get(EntityId(sourceId)) != null) return true; // already loaded
@@ -776,6 +812,8 @@ class SourceRepository implements CatalogueRepository {
       p = _nuvio?.get(SourceId(resolved));
     } else if (_isSeanime(EntityId(resolved))) {
       p = _seanime?.get(SourceId(resolved));
+    } else if (_isShosetsu(EntityId(resolved))) {
+      p = _shosetsu?.get(SourceId(resolved));
     } else {
       p = _manager.get(EntityId(resolved));
     }
@@ -887,6 +925,7 @@ class SourceRepository implements CatalogueRepository {
         'iread_latest' =>
           p is IReaderProvider ? p.latest(page: page) : const [],
         'lnr_popular' => p.popular(page: page),
+        'shos_popular' => p.popular(page: page),
         'mg_popular' => p.popular(page: page),
         'mg_latest' =>
           p is MangayomiProvider ? p.latest(page: page) : const [],

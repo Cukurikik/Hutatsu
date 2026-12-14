@@ -6634,6 +6634,61 @@ class AppLocalizationsAr extends AppLocalizations {
   String get seanimeUnsupportedLanguage => 'لغة غير مدعومة';
 
   @override
+  String get shosetsuExtensions => 'إضافات Shosetsu';
+
+  @override
+  String get shosetsuAddRepository => 'إضافة مستودع';
+
+  @override
+  String get shosetsuRepositoryUrl => 'رابط قاعدة المستودع';
+
+  @override
+  String get shosetsuPrivacyNote =>
+      'إضافات Shosetsu هي كود Lua من طرف ثالث. تعمل الإضافة فقط عند تشغيلها، وترى الروايات التي تتصفحها وتقرأها، ويمكنها الاتصال بخوادمها. محتوى 18+ غير مُعلَّم في مستودعات Shosetsu، وبعض الإضافات لا تحمل بصمة سلامة للتحقق. فعّل فقط الإضافات التي تثق بها.';
+
+  @override
+  String get shosetsuExtensionsEnabled => 'تفعيل إضافات Shosetsu';
+
+  @override
+  String get shosetsuNoRepositories => 'لا مستودعات بعد. أضف واحدًا للبدء.';
+
+  @override
+  String get shosetsuRepositoryAdded => 'تمت إضافة المستودع';
+
+  @override
+  String get shosetsuRepositoryRemoved => 'تم حذف المستودع';
+
+  @override
+  String get shosetsuRepositoryRefreshed => 'تم تحديث المستودع';
+
+  @override
+  String get shosetsuRequestFailed => 'فشل طلب Shosetsu';
+
+  @override
+  String shosetsuExtensionsCount(int count) {
+    return '$count إضافة';
+  }
+
+  @override
+  String shosetsuHiddenNsfwCount(int count) {
+    return '$count مخفية (مفتاح 18+ متوقف)';
+  }
+
+  @override
+  String get shosetsuConfigure => 'إعداد الإضافة';
+
+  @override
+  String get shosetsuNeedsConfig => 'لديها إعدادات';
+
+  @override
+  String shosetsuUnsupportedLibVer(String libVer) {
+    return 'تحتاج مكتبة Shosetsu $libVer';
+  }
+
+  @override
+  String get shosetsuStaleIndex => 'عرض الفهرس المحفوظ — تعذّر التحديث';
+
+  @override
   String get dexTrustTitle => 'التحقق من الإضافة';
 
   @override

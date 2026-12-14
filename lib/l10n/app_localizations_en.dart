@@ -6550,6 +6550,62 @@ class AppLocalizationsEn extends AppLocalizations {
   String get seanimeUnsupportedLanguage => 'Unsupported language';
 
   @override
+  String get shosetsuExtensions => 'Shosetsu Extensions';
+
+  @override
+  String get shosetsuAddRepository => 'Add repository';
+
+  @override
+  String get shosetsuRepositoryUrl => 'Repository base URL';
+
+  @override
+  String get shosetsuPrivacyNote =>
+      'Shosetsu extensions are third-party Lua code. An extension runs only when you switch it on, sees the novels you browse and read, and can contact its own servers. 18+ content is not marked in Shosetsu repositories, and some extensions carry no integrity hash to verify. Only enable extensions you trust.';
+
+  @override
+  String get shosetsuExtensionsEnabled => 'Enable Shosetsu extensions';
+
+  @override
+  String get shosetsuNoRepositories =>
+      'No repositories yet. Add one to get started.';
+
+  @override
+  String get shosetsuRepositoryAdded => 'Repository added';
+
+  @override
+  String get shosetsuRepositoryRemoved => 'Repository removed';
+
+  @override
+  String get shosetsuRepositoryRefreshed => 'Repository refreshed';
+
+  @override
+  String get shosetsuRequestFailed => 'Shosetsu request failed';
+
+  @override
+  String shosetsuExtensionsCount(int count) {
+    return '$count extensions';
+  }
+
+  @override
+  String shosetsuHiddenNsfwCount(int count) {
+    return '$count hidden (18+ toggle off)';
+  }
+
+  @override
+  String get shosetsuConfigure => 'Configure extension';
+
+  @override
+  String get shosetsuNeedsConfig => 'Has settings';
+
+  @override
+  String shosetsuUnsupportedLibVer(String libVer) {
+    return 'Needs Shosetsu library $libVer';
+  }
+
+  @override
+  String get shosetsuStaleIndex => 'Showing saved index — couldn\'t refresh';
+
+  @override
   String get dexTrustTitle => 'Verify extension';
 
   @override

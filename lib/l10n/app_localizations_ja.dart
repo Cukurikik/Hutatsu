@@ -6452,6 +6452,61 @@ class AppLocalizationsJa extends AppLocalizations {
   String get seanimeUnsupportedLanguage => '未対応の言語';
 
   @override
+  String get shosetsuExtensions => 'Shosetsu拡張機能';
+
+  @override
+  String get shosetsuAddRepository => 'リポジトリを追加';
+
+  @override
+  String get shosetsuRepositoryUrl => 'リポジトリのベースURL';
+
+  @override
+  String get shosetsuPrivacyNote =>
+      'Shosetsu拡張機能はサードパーティのLuaコードです。拡張機能はオンにしたときだけ実行され、閲覧・読書する小説を見て、自身のサーバーに接続できます。Shosetsuリポジトリでは18+コンテンツはマークされておらず、整合性ハッシュのない拡張機能もあります。信頼できる拡張機能だけを有効にしてください。';
+
+  @override
+  String get shosetsuExtensionsEnabled => 'Shosetsu拡張機能を有効化';
+
+  @override
+  String get shosetsuNoRepositories => 'リポジトリはまだありません。追加して始めましょう。';
+
+  @override
+  String get shosetsuRepositoryAdded => 'リポジトリを追加しました';
+
+  @override
+  String get shosetsuRepositoryRemoved => 'リポジトリを削除しました';
+
+  @override
+  String get shosetsuRepositoryRefreshed => 'リポジトリを更新しました';
+
+  @override
+  String get shosetsuRequestFailed => 'Shosetsuリクエストに失敗しました';
+
+  @override
+  String shosetsuExtensionsCount(int count) {
+    return '$count 件の拡張機能';
+  }
+
+  @override
+  String shosetsuHiddenNsfwCount(int count) {
+    return '$count 件非表示（18+トグル オフ）';
+  }
+
+  @override
+  String get shosetsuConfigure => '拡張機能を設定';
+
+  @override
+  String get shosetsuNeedsConfig => '設定があります';
+
+  @override
+  String shosetsuUnsupportedLibVer(String libVer) {
+    return 'Shosetsuライブラリ $libVer が必要です';
+  }
+
+  @override
+  String get shosetsuStaleIndex => '保存済みインデックスを表示中 — 更新できませんでした';
+
+  @override
   String get dexTrustTitle => '拡張機能を確認';
 
   @override

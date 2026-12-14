@@ -6606,6 +6606,63 @@ class AppLocalizationsPt extends AppLocalizations {
   String get seanimeUnsupportedLanguage => 'Linguagem não suportada';
 
   @override
+  String get shosetsuExtensions => 'Extensões Shosetsu';
+
+  @override
+  String get shosetsuAddRepository => 'Adicionar repositório';
+
+  @override
+  String get shosetsuRepositoryUrl => 'URL base do repositório';
+
+  @override
+  String get shosetsuPrivacyNote =>
+      'As extensões Shosetsu são código Lua de terceiros. Uma extensão só é executada quando você a ativa, vê os romances que você navega e lê e pode contactar os próprios servidores. O conteúdo 18+ não é marcado nos repositórios Shosetsu, e algumas extensões não têm hash de integridade para verificar. Ative apenas extensões confiáveis.';
+
+  @override
+  String get shosetsuExtensionsEnabled => 'Ativar extensões Shosetsu';
+
+  @override
+  String get shosetsuNoRepositories =>
+      'Ainda sem repositórios. Adicione um para começar.';
+
+  @override
+  String get shosetsuRepositoryAdded => 'Repositório adicionado';
+
+  @override
+  String get shosetsuRepositoryRemoved => 'Repositório removido';
+
+  @override
+  String get shosetsuRepositoryRefreshed => 'Repositório atualizado';
+
+  @override
+  String get shosetsuRequestFailed => 'Falha na solicitação Shosetsu';
+
+  @override
+  String shosetsuExtensionsCount(int count) {
+    return '$count extensões';
+  }
+
+  @override
+  String shosetsuHiddenNsfwCount(int count) {
+    return '$count ocultas (interruptor 18+ desligado)';
+  }
+
+  @override
+  String get shosetsuConfigure => 'Configurar extensão';
+
+  @override
+  String get shosetsuNeedsConfig => 'Tem configurações';
+
+  @override
+  String shosetsuUnsupportedLibVer(String libVer) {
+    return 'Precisa da biblioteca Shosetsu $libVer';
+  }
+
+  @override
+  String get shosetsuStaleIndex =>
+      'Mostrando índice salvo — não foi possível atualizar';
+
+  @override
   String get dexTrustTitle => 'Verificar extensão';
 
   @override

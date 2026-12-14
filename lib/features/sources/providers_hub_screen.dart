@@ -17,6 +17,7 @@ import '../../core/provider/provider_manager.dart';
 import '../../core/provider/provider_registry.dart';
 import '../../core/nuvio/nuvio_manager.dart';
 import '../../core/seanime/seanime_manager.dart';
+import '../../core/shosetsu/shosetsu_manager.dart';
 import '../../core/stremio/stremio_manager.dart';
 import '../../core/stremio/stremio_ref.dart';
 import '../../core/provider/provider_repo_registry.dart';
@@ -29,6 +30,7 @@ import '../../core/ui/source_switcher.dart';
 import 'bloc/sources_state.dart';
 import 'nuvio_sources_screen.dart';
 import 'seanime_sources_screen.dart';
+import 'shosetsu_sources_screen.dart';
 import 'tsundoku_sources_screen.dart';
 import 'ireader_sources_screen.dart';
 import '../../l10n/l10n.dart';
@@ -96,6 +98,7 @@ class _HubPhoneView extends StatelessWidget {
         if (sl.isRegistered<StremioManager>()) sl<StremioManager>(),
         if (sl.isRegistered<NuvioManager>()) sl<NuvioManager>(),
         if (sl.isRegistered<SeanimeManager>()) sl<SeanimeManager>(),
+        if (sl.isRegistered<ShosetsuManager>()) sl<ShosetsuManager>(),
       ]),
       builder: (context, _) => _body(context, mangayomi),
     );
@@ -183,6 +186,7 @@ class _HubPhoneView extends StatelessWidget {
     final activeIsMangayomi = activeId.startsWith('mg:');
     final activeIsNuvio = activeId.startsWith('nuvio:');
     final activeIsSeanime = activeId.startsWith('seanime:');
+    final activeIsShosetsu = activeId.startsWith('shos:');
     final activeIsHutatsu =
         activeId.isNotEmpty &&
         !activeIsCs &&
@@ -193,7 +197,8 @@ class _HubPhoneView extends StatelessWidget {
         !activeIsLnReader &&
         !activeIsMangayomi &&
         !activeIsNuvio &&
-        !activeIsSeanime;
+        !activeIsSeanime &&
+        !activeIsShosetsu;
 
     // Manga/novel sources are also Hutatsu JS providers under the hood, but
     // get their own hub entry (Task E3) so reading sources read as visibly
@@ -305,6 +310,26 @@ class _HubPhoneView extends StatelessWidget {
                 (nav) => nav.push<void>(
                   MaterialPageRoute(
                     builder: (_) => const SeanimeSourcesScreen(),
+                  ),
+                ),
+              ),
+            ),
+          ],
+          if (sl.isRegistered<ShosetsuManager>()) ...[
+            const SizedBox(height: 12),
+            _EcoRow(
+              icon: Icons.menu_book_outlined,
+              title: 'Shosetsu',
+              desc: 'Lua novel extensions',
+              info:
+                  '${sl<ShosetsuManager>().activeExtensions.length} extensions · '
+                  '${sl<ShosetsuManager>().repos.length} repos',
+              active: activeId.startsWith('shos:'),
+              updateCount: 0,
+              onTap: () => open(
+                (nav) => nav.push<void>(
+                  MaterialPageRoute(
+                    builder: (_) => const ShosetsuSourcesScreen(),
                   ),
                 ),
               ),
@@ -713,6 +738,7 @@ class _HubTvViewState extends State<_HubTvView> {
         if (sl.isRegistered<StremioManager>()) sl<StremioManager>(),
         if (sl.isRegistered<NuvioManager>()) sl<NuvioManager>(),
         if (sl.isRegistered<SeanimeManager>()) sl<SeanimeManager>(),
+        if (sl.isRegistered<ShosetsuManager>()) sl<ShosetsuManager>(),
       ]),
       builder: (context, _) => _body(context, mangayomi),
     );
@@ -869,6 +895,20 @@ class _HubTvViewState extends State<_HubTvView> {
                           (nav) => nav.push<void>(
                             MaterialPageRoute(
                               builder: (_) => const SeanimeSourcesScreen(),
+                            ),
+                          ),
+                        ),
+                      ),
+                    if (sl.isRegistered<ShosetsuManager>())
+                      row(
+                        icon: Icons.menu_book_outlined,
+                        title: 'Shosetsu',
+                        subtitle:
+                            '${sl<ShosetsuManager>().activeExtensions.length} extensions',
+                        onTap: () => _openRoute(
+                          (nav) => nav.push<void>(
+                            MaterialPageRoute(
+                              builder: (_) => const ShosetsuSourcesScreen(),
                             ),
                           ),
                         ),

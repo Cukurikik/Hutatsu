@@ -76,6 +76,7 @@ import '../repository/provider_settings_repository.dart';
 import '../repository/source_domain_overrides.dart';
 import '../nuvio/nuvio_manager.dart';
 import '../seanime/seanime_manager.dart';
+import '../shosetsu/shosetsu_manager.dart';
 import '../stremio/stremio_manager.dart';
 import '../stremio/stremio_home_cache.dart';
 import '../stremio/stremio_backup.dart';
@@ -679,6 +680,7 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
         // to it, even when a scraper fetches a TMDB host itself.
         if (options.extra['hutatsu.nuvioScraper'] == true ||
             options.extra['hutatsu.seanimeExtension'] == true ||
+            options.extra['hutatsu.shosetsuExtension'] == true ||
             options.extra['hutatsu.indexCache'] == true) {
           handler.next(options);
           return;
@@ -1493,6 +1495,31 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
   );
   await seanimeManager.init();
   sl.registerSingleton<SeanimeManager>(seanimeManager);
+
+  // Shosetsu repositories (ronde 56): registration only opens
+  // the local box — no index or Lua is fetched at boot, and
+  // adding a repository later enables no extension by itself.
+  // The 18+ gate reads the same pref the catalogue filter uses.
+  final shosetsuManager = ShosetsuManager(
+    indexCache: indexCache,
+    indexFetcher: dioIndexFetcher(
+      dio: dio,
+      publicHttpsOnly: true,
+      extra: const {
+        'hutatsu.shosetsuExtension': true,
+        'hutatsu.indexCache': true,
+      },
+      timeout: ShosetsuManager.defaultFetchTimeout,
+      maxBytes: ShosetsuManager.maxIndexBytes,
+    ),
+    dio: dio,
+    profiles: sl.isRegistered<ProfileSources>()
+        ? sl<ProfileSources>()
+        : null,
+    nsfwAllowed: () => sl<PlaybackPrefs>().nsfwSources,
+  );
+  await shosetsuManager.init();
+  sl.registerSingleton<ShosetsuManager>(shosetsuManager);
 
   sl.registerSingleton<SourceRepository>(
     SourceRepository(

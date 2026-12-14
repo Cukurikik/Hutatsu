@@ -6602,6 +6602,63 @@ class AppLocalizationsDe extends AppLocalizations {
   String get seanimeUnsupportedLanguage => 'Nicht unterstützte Sprache';
 
   @override
+  String get shosetsuExtensions => 'Shosetsu-Erweiterungen';
+
+  @override
+  String get shosetsuAddRepository => 'Repository hinzufügen';
+
+  @override
+  String get shosetsuRepositoryUrl => 'Basis-URL des Repositorys';
+
+  @override
+  String get shosetsuPrivacyNote =>
+      'Shosetsu-Erweiterungen sind Lua-Code von Drittanbietern. Eine Erweiterung läuft nur, wenn du sie einschaltest, sieht die Romane, die du durchsuchst und liest, und kann ihre eigenen Server kontaktieren. 18+-Inhalte sind in Shosetsu-Repositories nicht markiert, und manche Erweiterungen haben keinen Integritäts-Hash zur Prüfung. Aktiviere nur Erweiterungen, denen du vertraust.';
+
+  @override
+  String get shosetsuExtensionsEnabled => 'Shosetsu-Erweiterungen aktivieren';
+
+  @override
+  String get shosetsuNoRepositories =>
+      'Noch keine Repositories. Füge eines hinzu, um zu starten.';
+
+  @override
+  String get shosetsuRepositoryAdded => 'Repository hinzugefügt';
+
+  @override
+  String get shosetsuRepositoryRemoved => 'Repository entfernt';
+
+  @override
+  String get shosetsuRepositoryRefreshed => 'Repository aktualisiert';
+
+  @override
+  String get shosetsuRequestFailed => 'Shosetsu-Anfrage fehlgeschlagen';
+
+  @override
+  String shosetsuExtensionsCount(int count) {
+    return '$count Erweiterungen';
+  }
+
+  @override
+  String shosetsuHiddenNsfwCount(int count) {
+    return '$count ausgeblendet (18+-Schalter aus)';
+  }
+
+  @override
+  String get shosetsuConfigure => 'Erweiterung konfigurieren';
+
+  @override
+  String get shosetsuNeedsConfig => 'Hat Einstellungen';
+
+  @override
+  String shosetsuUnsupportedLibVer(String libVer) {
+    return 'Benötigt Shosetsu-Bibliothek $libVer';
+  }
+
+  @override
+  String get shosetsuStaleIndex =>
+      'Gespeicherten Index anzeigen — Aktualisierung fehlgeschlagen';
+
+  @override
   String get dexTrustTitle => 'Erweiterung prüfen';
 
   @override

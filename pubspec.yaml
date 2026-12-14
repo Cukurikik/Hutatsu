@@ -113,6 +113,10 @@ dependencies:
   # transitively (flutter_widget_from_html), now a direct dependency since we
   # use it ourselves.
   html: ^0.15.6
+  # Lua 5.3 interpreter in pure Dart (Apache-2.0) for Shosetsu
+  # novel extensions (ronde 56). No native code, so no ABI
+  # split; extensions run in killable worker isolates.
+  lua_dardo_plus: 0.3.1
   # Dominant-colour extraction for the colour-matched hero banner
   palette_generator: ^0.3.3+3
 

@@ -12,6 +12,8 @@ import 'suggested_repos.dart';
 import '../../core/network/public_https_url.dart';
 import '../../core/nuvio/nuvio_manifest.dart';
 import '../../core/seanime/seanime_marketplace.dart';
+import '../../core/shosetsu/shosetsu_index.dart';
+import '../../core/shosetsu/shosetsu_repo_url.dart';
 import '../../core/ireader/ireader_repo.dart';
 import '../../core/aniyomi/aniyomi_repo.dart' show AniyomiRepo;
 import 'package:hutatsu/core/types/id_url_types.dart' show RepoUrl;
@@ -352,6 +354,7 @@ class SuggestedRepoHealthChecker {
         SuggestedRepoFormat.mihon ||
         SuggestedRepoFormat.tsundoku => await _checkBaseIndex(repo, token),
         SuggestedRepoFormat.ireader => await _checkIReaderIndex(repo, token),
+        SuggestedRepoFormat.shosetsu => await _checkShosetsuIndex(repo, token),
         _ => await _checkSingleIndex(repo, token, directory: directory),
       };
     } on _CheckCancelled {
@@ -685,6 +688,35 @@ class SuggestedRepoHealthChecker {
     return usable
         ? SuggestedRepoHealth.healthy
         : SuggestedRepoHealth.broken;
+  }
+
+  /// Shosetsu: the suggestion URL is the repo base directory,
+  /// so health fetches `<base>/index.json` only — never a
+  /// script or library Lua. Healthy means the index parses
+  /// with at least one usable script (the same bar addRepo
+  /// applies); an empty scripts list proves nothing (unknown);
+  /// a wrong shape or no usable script is broken.
+  Future<SuggestedRepoHealth> _checkShosetsuIndex(
+    SuggestedRepo repo,
+    SuggestedRepoHealthCheckToken? token,
+  ) async {
+    final result = await _fetchJson(shosetsuIndexUrl(repo.url), token);
+    if (result.health != null) return result.health!;
+    final json = result.json;
+    if (json is Map && json['scripts'] is List && (json['scripts'] as List).isEmpty) {
+      return SuggestedRepoHealth.unknown;
+    }
+    try {
+      final index = parseShosetsuIndex(
+        jsonEncode(json),
+        repoBaseUrl: repo.url,
+      );
+      return index.scripts.isNotEmpty
+          ? SuggestedRepoHealth.healthy
+          : SuggestedRepoHealth.broken;
+    } on ShosetsuFormatException {
+      return SuggestedRepoHealth.broken;
+    }
   }
 
   /// CloudStream: repo.json must declare plugin lists AND its first

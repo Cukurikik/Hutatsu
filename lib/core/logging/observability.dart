@@ -63,6 +63,7 @@ class Observability {
     'Mihon',
     'LNReader',
     'Mangayomi',
+    'Shosetsu',
     'Stremio',
     'own',
   };
@@ -211,6 +212,7 @@ class Observability {
     if (sourceId.startsWith('lnr:')) return 'LNReader';
     if (sourceId.startsWith('tsun:')) return 'Tsundoku';
     if (sourceId.startsWith('iread:')) return 'IReader';
+    if (sourceId.startsWith('shos:')) return 'Shosetsu';
     if (sourceId.startsWith('mg:')) return 'Mangayomi';
     if (sourceId == 'stremio') return 'Stremio';
     return 'own';

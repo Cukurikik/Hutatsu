@@ -6577,6 +6577,63 @@ class AppLocalizationsId extends AppLocalizations {
   String get seanimeUnsupportedLanguage => 'Bahasa tidak didukung';
 
   @override
+  String get shosetsuExtensions => 'Ekstensi Shosetsu';
+
+  @override
+  String get shosetsuAddRepository => 'Tambah repositori';
+
+  @override
+  String get shosetsuRepositoryUrl => 'URL dasar repositori';
+
+  @override
+  String get shosetsuPrivacyNote =>
+      'Ekstensi Shosetsu adalah kode Lua pihak ketiga. Ekstensi hanya berjalan saat kamu menyalakannya, melihat novel yang kamu jelajahi dan baca, dan dapat menghubungi servernya sendiri. Konten 18+ tidak ditandai di repositori Shosetsu, dan sebagian ekstensi tidak membawa hash integritas untuk diverifikasi. Hanya nyalakan ekstensi yang kamu percaya.';
+
+  @override
+  String get shosetsuExtensionsEnabled => 'Aktifkan ekstensi Shosetsu';
+
+  @override
+  String get shosetsuNoRepositories =>
+      'Belum ada repositori. Tambahkan satu untuk mulai.';
+
+  @override
+  String get shosetsuRepositoryAdded => 'Repositori ditambahkan';
+
+  @override
+  String get shosetsuRepositoryRemoved => 'Repositori dihapus';
+
+  @override
+  String get shosetsuRepositoryRefreshed => 'Repositori disegarkan';
+
+  @override
+  String get shosetsuRequestFailed => 'Permintaan Shosetsu gagal';
+
+  @override
+  String shosetsuExtensionsCount(int count) {
+    return '$count ekstensi';
+  }
+
+  @override
+  String shosetsuHiddenNsfwCount(int count) {
+    return '$count tersembunyi (toggle 18+ mati)';
+  }
+
+  @override
+  String get shosetsuConfigure => 'Atur ekstensi';
+
+  @override
+  String get shosetsuNeedsConfig => 'Punya pengaturan';
+
+  @override
+  String shosetsuUnsupportedLibVer(String libVer) {
+    return 'Butuh library Shosetsu $libVer';
+  }
+
+  @override
+  String get shosetsuStaleIndex =>
+      'Menampilkan indeks tersimpan — gagal menyegarkan';
+
+  @override
   String get dexTrustTitle => 'Verifikasi ekstensi';
 
   @override

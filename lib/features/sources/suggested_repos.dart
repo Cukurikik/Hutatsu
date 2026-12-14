@@ -4,6 +4,7 @@ import '../../core/aniyomi/aniyomi_repo.dart';
 import '../../core/network/canonical_repo_url.dart';
 import '../../core/nuvio/nuvio_repo_url.dart';
 import '../../core/seanime/seanime_repo_url.dart';
+import '../../core/shosetsu/shosetsu_repo_url.dart';
 
 export '../../core/network/canonical_repo_url.dart'
     show canonicalRepoUrl;
@@ -48,6 +49,12 @@ import '../../core/stremio/stremio_addon_url.dart';
 /// 18+ is unmarked. Adding a repo enables no scraper; the user
 /// turns each one on in the Nuvio screen.
 ///
+/// Shosetsu repositories (ronde 56) carry no NSFW flag at
+/// all, so every entry is [SuggestedRepoNsfw.unverified],
+/// never clean, and the tile says 18+ is unmarked. Adding a
+/// repo enables no extension and downloads no Lua; the user
+/// turns each extension on in the Shosetsu screen.
+///
 /// Seanime marketplaces (ronde 51) list five extension types;
 /// Hutatsu supports only online-stream and manga providers, so
 /// torrent/plugin/custom-source entries are filtered out and
@@ -67,6 +74,7 @@ enum SuggestedRepoFormat {
   seanime,
   tsundoku,
   ireader,
+  shosetsu,
 }
 
 /// Primary function of a suggested Stremio addon, from the `resources`
@@ -930,6 +938,39 @@ const List<SuggestedRepo> kSuggestedRepos = [
     url: 'https://raw.githubusercontent.com/Jhoorodre/seanime-provider/master/marketplace.json',
     nsfw: SuggestedRepoNsfw.unverified,
   ),
+  // Shosetsu repositories (ronde 56): three of the owner's
+  // five documented URLs, indexes verified live 14 Dec 2026
+  // by fetching index.json only — no extension or library
+  // Lua was downloaded or executed. The suhan-paradkar repo
+  // lists 8 scripts whose md5 is empty for every entry, so
+  // integrity is unverifiable there and it stays manual-only;
+  // the GitLab dev repo's index fetch failed mid-body and its
+  // mirror below is NOT claimed equivalent to it.
+  // Universe mirror: 60 scripts, 11 libraries.
+  SuggestedRepo(
+    name: 'Shosetsu Universe',
+    format: SuggestedRepoFormat.shosetsu,
+    kind: SuggestedRepoKind.novel,
+    url: 'https://repo.shosetsu.app/universe/',
+    nsfw: SuggestedRepoNsfw.unverified,
+  ),
+  // jobobby04: 12 scripts, 2 libraries.
+  SuggestedRepo(
+    name: 'jobobby04 Shosetsu Extensions',
+    format: SuggestedRepoFormat.shosetsu,
+    kind: SuggestedRepoKind.novel,
+    url: 'https://jobobby04.github.io/ShosetsuExtensions/master/',
+    nsfw: SuggestedRepoNsfw.unverified,
+  ),
+  // capthehacker99: 54 scripts, 3 libraries, libVer up to
+  // 1.1.0.
+  SuggestedRepo(
+    name: 'capthehacker99 ShosetLazy Extensions',
+    format: SuggestedRepoFormat.shosetsu,
+    kind: SuggestedRepoKind.novel,
+    url: 'https://raw.githubusercontent.com/capthehacker99/ShosetLazyExtensions/master/',
+    nsfw: SuggestedRepoNsfw.unverified,
+  ),
 ];
 
 /// Suggestions for one format, optionally narrowed to one catalogue kind
@@ -984,6 +1025,9 @@ String suggestedRepoUrlKey(SuggestedRepoFormat format, String url) {
   }
   if (format == SuggestedRepoFormat.seanime) {
     return seanimeRepoUrlKey(url);
+  }
+  if (format == SuggestedRepoFormat.shosetsu) {
+    return shosetsuRepoUrlKey(url);
   }
   final canonical = canonicalRepoUrl(url);
   if (format == SuggestedRepoFormat.aniyomi ||

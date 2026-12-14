@@ -6572,6 +6572,63 @@ class AppLocalizationsTr extends AppLocalizations {
   String get seanimeUnsupportedLanguage => 'Desteklenmeyen dil';
 
   @override
+  String get shosetsuExtensions => 'Shosetsu Uzantıları';
+
+  @override
+  String get shosetsuAddRepository => 'Depo ekle';
+
+  @override
+  String get shosetsuRepositoryUrl => 'Depo temel URL\'si';
+
+  @override
+  String get shosetsuPrivacyNote =>
+      'Shosetsu uzantıları üçüncü taraf Lua kodudur. Bir uzantı yalnızca açtığınızda çalışır, göz attığınız ve okuduğunuz romanları görür ve kendi sunucularına bağlanabilir. 18+ içerik Shosetsu depolarında işaretlenmez ve bazı uzantılarda doğrulanacak bütünlük karması yoktur. Yalnızca güvendiğiniz uzantıları etkinleştirin.';
+
+  @override
+  String get shosetsuExtensionsEnabled => 'Shosetsu uzantılarını etkinleştir';
+
+  @override
+  String get shosetsuNoRepositories =>
+      'Henüz depo yok. Başlamak için bir tane ekleyin.';
+
+  @override
+  String get shosetsuRepositoryAdded => 'Depo eklendi';
+
+  @override
+  String get shosetsuRepositoryRemoved => 'Depo kaldırıldı';
+
+  @override
+  String get shosetsuRepositoryRefreshed => 'Depo yenilendi';
+
+  @override
+  String get shosetsuRequestFailed => 'Shosetsu isteği başarısız';
+
+  @override
+  String shosetsuExtensionsCount(int count) {
+    return '$count uzantı';
+  }
+
+  @override
+  String shosetsuHiddenNsfwCount(int count) {
+    return '$count gizli (18+ anahtarı kapalı)';
+  }
+
+  @override
+  String get shosetsuConfigure => 'Uzantıyı yapılandır';
+
+  @override
+  String get shosetsuNeedsConfig => 'Ayarları var';
+
+  @override
+  String shosetsuUnsupportedLibVer(String libVer) {
+    return 'Shosetsu kitaplığı $libVer gerekli';
+  }
+
+  @override
+  String get shosetsuStaleIndex =>
+      'Kaydedilmiş dizin gösteriliyor — yenilenemedi';
+
+  @override
   String get dexTrustTitle => 'Uzantıyı doğrula';
 
   @override

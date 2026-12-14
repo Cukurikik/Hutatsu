@@ -285,6 +285,7 @@ class _SuggestedRepoTile extends StatelessWidget {
       SuggestedRepoFormat.stremio => 'Stremio',
       SuggestedRepoFormat.nuvio => 'Nuvio',
       SuggestedRepoFormat.seanime => 'Seanime',
+      SuggestedRepoFormat.shosetsu => 'Shosetsu',
     };
     final kind = switch (repo.kind) {
       SuggestedRepoKind.streaming => l10n.suggestedKindStreaming,
@@ -311,7 +312,8 @@ class _SuggestedRepoTile extends StatelessWidget {
     // Nuvio manifests carry no 18+ marking either — same honesty.
     if (repo.format == SuggestedRepoFormat.lnreader ||
         repo.format == SuggestedRepoFormat.nuvio ||
-        repo.format == SuggestedRepoFormat.seanime) {
+        repo.format == SuggestedRepoFormat.seanime ||
+        repo.format == SuggestedRepoFormat.shosetsu) {
       return '$format · $kind · ${l10n.suggestedRepoNsfwUnmarked}';
     }
     final group = repo.group;

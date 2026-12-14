@@ -16,6 +16,7 @@ import '../ireader/ireader_manager.dart';
 import '../nuvio/nuvio_manager.dart';
 import '../seanime/seanime_manager.dart';
 import '../seanime/seanime_marketplace.dart';
+import '../shosetsu/shosetsu_manager.dart';
 import '../prefs/source_lang_prefs.dart';
 import '../mode/content_mode.dart';
 import '../mode/content_mode_cubit.dart';
@@ -434,6 +435,20 @@ SourceBuckets categorizedSources() {
     }
   }
 
+  // Shosetsu extensions — novel bucket only (ronde 56).
+  // Adult-signalled names are gated inside the manager by
+  // the 18+ toggle. isRegistered-guarded like Seanime above.
+  if (sl.isRegistered<ShosetsuManager>()) {
+    for (final active in sl<ShosetsuManager>().activeExtensions) {
+      novel.add((
+        id: EntityId('shos:${active.repo.tag}/${active.script.id}'),
+        label: 'Shosetsu · ${active.script.name}',
+        repo: active.repo.name,
+        icon: active.script.imageUrl,
+      ));
+    }
+  }
+
   anime.sort(byRowLabel);
   movies.sort(byRowLabel);
   manga.sort(byRowLabel);
@@ -471,7 +486,8 @@ ProviderType sourceTypeOf(EntityId id) {
   // LNReader source is novel-only by construction.
   if (id.startsWith('lnr:') ||
       id.startsWith('tsun:') ||
-      id.startsWith('iread:')) {
+      id.startsWith('iread:') ||
+      id.startsWith('shos:')) {
     return ProviderType.novel;
   }
   // Nuvio scrapers serve TMDB movies/TV only, by construction.
@@ -522,7 +538,8 @@ ProviderType _typeOfFromMap(EntityId id, Map<String, String> typeMap) {
   // bucket it was just put in.
   if (id.startsWith('lnr:') ||
       id.startsWith('tsun:') ||
-      id.startsWith('iread:')) {
+      id.startsWith('iread:') ||
+      id.startsWith('shos:')) {
     return ProviderType.novel;
   }
   // Nuvio scrapers serve TMDB movies/TV only, by construction.
@@ -565,6 +582,7 @@ ecosystemTabs(List<({EntityId id, String label, String? repo, String? icon})> ro
   bool isSeanime(EntityId id) => id.startsWith('seanime:');
   bool isTsundoku(EntityId id) => id.startsWith('tsun:');
   bool isIReader(EntityId id) => id.startsWith('iread:');
+  bool isShosetsu(EntityId id) => id.startsWith('shos:');
   final hutatsu = [
     for (final r in rows)
       if (!isCs(r.id) &&
@@ -573,7 +591,8 @@ ecosystemTabs(List<({EntityId id, String label, String? repo, String? icon})> ro
           !isNuvio(r.id) &&
           !isSeanime(r.id) &&
           !isTsundoku(r.id) &&
-          !isIReader(r.id))
+          !isIReader(r.id) &&
+          !isShosetsu(r.id))
         r,
   ];
   final cs = [
@@ -604,6 +623,10 @@ ecosystemTabs(List<({EntityId id, String label, String? repo, String? icon})> ro
     for (final r in rows)
       if (isIReader(r.id)) r,
   ];
+  final shosetsu = [
+    for (final r in rows)
+      if (isShosetsu(r.id)) r,
+  ];
   return [
     if (hutatsu.isNotEmpty) (title: 'Hutatsu', rows: hutatsu),
     if (cs.isNotEmpty) (title: 'CloudStream', rows: cs),
@@ -613,6 +636,7 @@ ecosystemTabs(List<({EntityId id, String label, String? repo, String? icon})> ro
     if (seanime.isNotEmpty) (title: 'Seanime', rows: seanime),
     if (tsundoku.isNotEmpty) (title: 'Tsundoku', rows: tsundoku),
     if (ireader.isNotEmpty) (title: 'IReader', rows: ireader),
+    if (shosetsu.isNotEmpty) (title: 'Shosetsu', rows: shosetsu),
   ];
 }
 

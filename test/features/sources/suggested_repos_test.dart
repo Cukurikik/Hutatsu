@@ -75,7 +75,7 @@ class _FakeManifestAdapter implements HttpClientAdapter {
 // through each format's manual add-repo path (locked by the dialog tests).
 void main() {
   group('suggested repo data', () {
-    test('exactly 79 entries with per-format counts locked', () {
+    test('exactly 82 entries with per-format counts locked', () {
       // 11 ronde-45 entries + 47 CloudStream (ronde 46: 45 of the 47
       // documented unique URLs; eclipsia and the Vietnamese repo
       // joined in ronde 48 after re-verification proved both index
@@ -84,7 +84,7 @@ void main() {
       // manifest-verified only) + 4 Seanime marketplaces (ronde
       // 51, index-verified only; 5rahim lists no supported
       // extension and Carloss616 answers 404).
-      expect(kSuggestedRepos, hasLength(79)); // +1 IReader (ronde 54), +1 wasu (14 Dec)
+      expect(kSuggestedRepos, hasLength(82)); // +1 IReader (ronde 54), +1 wasu (14 Dec), +3 Shosetsu (ronde 56)
       int count(SuggestedRepoFormat f) =>
           kSuggestedRepos.where((r) => r.format == f).length;
       expect(count(SuggestedRepoFormat.hutatsu), 1);
@@ -98,6 +98,7 @@ void main() {
       expect(count(SuggestedRepoFormat.seanime), 4);
       expect(count(SuggestedRepoFormat.tsundoku), 2);
       expect(count(SuggestedRepoFormat.ireader), 1);
+      expect(count(SuggestedRepoFormat.shosetsu), 3);
     });
 
     test('URLs are the exact canonical allowlist', () {
@@ -181,6 +182,9 @@ void main() {
         'https://raw.githubusercontent.com/Seanime-contributions/Seanime-Providers/main/marketplace/main.json',
         'https://raw.githubusercontent.com/ASleepyDrink/Seanime-Stuff/refs/heads/main/marketplace.json',
         'https://raw.githubusercontent.com/Jhoorodre/seanime-provider/master/marketplace.json',
+        'https://repo.shosetsu.app/universe/',
+        'https://jobobby04.github.io/ShosetsuExtensions/master/',
+        'https://raw.githubusercontent.com/capthehacker99/ShosetLazyExtensions/master/',
       ]);
     });
 
@@ -225,6 +229,11 @@ void main() {
             expect(uri.userInfo, isEmpty, reason: repo.name);
           case SuggestedRepoFormat.seanime:
             expect(repo.url, endsWith('.json'), reason: repo.name);
+            expect(uri.userInfo, isEmpty, reason: repo.name);
+          case SuggestedRepoFormat.shosetsu:
+            // Stored value is the repository base directory;
+            // index.json is derived from it (ronde 56).
+            expect(repo.url, endsWith('/'), reason: repo.name);
             expect(uri.userInfo, isEmpty, reason: repo.name);
         }
       }

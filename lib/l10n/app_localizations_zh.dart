@@ -6408,6 +6408,61 @@ class AppLocalizationsZh extends AppLocalizations {
   String get seanimeUnsupportedLanguage => '不支持的语言';
 
   @override
+  String get shosetsuExtensions => 'Shosetsu 扩展';
+
+  @override
+  String get shosetsuAddRepository => '添加仓库';
+
+  @override
+  String get shosetsuRepositoryUrl => '仓库基础 URL';
+
+  @override
+  String get shosetsuPrivacyNote =>
+      'Shosetsu 扩展是第三方 Lua 代码。扩展仅在你开启时运行，会看到你浏览和阅读的小说，并可联系其自己的服务器。Shosetsu 仓库不标记 18+ 内容，有些扩展没有可验证的完整性哈希。只启用你信任的扩展。';
+
+  @override
+  String get shosetsuExtensionsEnabled => '启用 Shosetsu 扩展';
+
+  @override
+  String get shosetsuNoRepositories => '尚无仓库。添加一个开始使用。';
+
+  @override
+  String get shosetsuRepositoryAdded => '仓库已添加';
+
+  @override
+  String get shosetsuRepositoryRemoved => '仓库已移除';
+
+  @override
+  String get shosetsuRepositoryRefreshed => '仓库已刷新';
+
+  @override
+  String get shosetsuRequestFailed => 'Shosetsu 请求失败';
+
+  @override
+  String shosetsuExtensionsCount(int count) {
+    return '$count 个扩展';
+  }
+
+  @override
+  String shosetsuHiddenNsfwCount(int count) {
+    return '$count 个已隐藏（18+ 开关关闭）';
+  }
+
+  @override
+  String get shosetsuConfigure => '配置扩展';
+
+  @override
+  String get shosetsuNeedsConfig => '有设置';
+
+  @override
+  String shosetsuUnsupportedLibVer(String libVer) {
+    return '需要 Shosetsu 库 $libVer';
+  }
+
+  @override
+  String get shosetsuStaleIndex => '显示已保存索引 — 无法刷新';
+
+  @override
   String get dexTrustTitle => '验证扩展';
 
   @override
@@ -11631,6 +11686,61 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get seanimeUnsupportedLanguage => '不支援的語言';
+
+  @override
+  String get shosetsuExtensions => 'Shosetsu 擴充功能';
+
+  @override
+  String get shosetsuAddRepository => '新增儲存庫';
+
+  @override
+  String get shosetsuRepositoryUrl => '儲存庫基礎 URL';
+
+  @override
+  String get shosetsuPrivacyNote =>
+      'Shosetsu 擴充功能是第三方 Lua 程式碼。擴充功能僅在你開啟時執行，會看到你瀏覽和閱讀的小說，並可聯絡其自己的伺服器。Shosetsu 儲存庫不標記 18+ 內容，有些擴充功能沒有可驗證的完整性雜湊。只啟用你信任的擴充功能。';
+
+  @override
+  String get shosetsuExtensionsEnabled => '啟用 Shosetsu 擴充功能';
+
+  @override
+  String get shosetsuNoRepositories => '尚無儲存庫。新增一個開始使用。';
+
+  @override
+  String get shosetsuRepositoryAdded => '儲存庫已新增';
+
+  @override
+  String get shosetsuRepositoryRemoved => '儲存庫已移除';
+
+  @override
+  String get shosetsuRepositoryRefreshed => '儲存庫已重新整理';
+
+  @override
+  String get shosetsuRequestFailed => 'Shosetsu 請求失敗';
+
+  @override
+  String shosetsuExtensionsCount(int count) {
+    return '$count 個擴充功能';
+  }
+
+  @override
+  String shosetsuHiddenNsfwCount(int count) {
+    return '$count 個已隱藏（18+ 開關關閉）';
+  }
+
+  @override
+  String get shosetsuConfigure => '設定擴充功能';
+
+  @override
+  String get shosetsuNeedsConfig => '有設定';
+
+  @override
+  String shosetsuUnsupportedLibVer(String libVer) {
+    return '需要 Shosetsu 函式庫 $libVer';
+  }
+
+  @override
+  String get shosetsuStaleIndex => '顯示已儲存索引 — 無法重新整理';
 
   @override
   String get dexTrustTitle => '驗證擴充功能';

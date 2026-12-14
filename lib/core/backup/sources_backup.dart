@@ -11,6 +11,7 @@ import '../lnreader/lnreader_manager.dart';
 import '../mangayomi/mangayomi_manager.dart';
 import '../nuvio/nuvio_manager.dart';
 import '../seanime/seanime_manager.dart';
+import '../shosetsu/shosetsu_manager.dart';
 import '../mihon/mihon_extension_service.dart';
 import '../mihon/mihon_repo.dart';
 import '../tsundoku/tsundoku_extension_service.dart';
@@ -151,6 +152,10 @@ class SourcesBackup {
   ///   `{url, enabledExtensions}`; extension code re-downloads
   ///   on restore and userConfig values (possible cookies/
   ///   tokens) are never embedded.
+  /// - `shosetsuRepos` — Shosetsu repositories as
+  ///   `{url, enabledExtensions, enabledByProfile}`; extension
+  ///   and library Lua re-download on restore and settings
+  ///   values are never embedded.
   /// - `settings`   — contents of the `provider_settings` Hive box, or `{}`.
   Map<String, dynamic> build() => {
     // The whole device, not one profile's view: the lists below say who has
@@ -185,6 +190,10 @@ class SourcesBackup {
     'seanimeRepos': [
       if (sl.isRegistered<SeanimeManager>())
         ...sl<SeanimeManager>().backupEntries(),
+    ],
+    'shosetsuRepos': [
+      if (sl.isRegistered<ShosetsuManager>())
+        ...sl<ShosetsuManager>().backupEntries(),
     ],
     'settings': _readProviderSettings(),
     // Which profiles keep their own list, and who owns what. Ids only.
@@ -681,6 +690,16 @@ class SourcesBackup {
     if (seanimeRepos.isNotEmpty && sl.isRegistered<SeanimeManager>()) {
       failures.addAll(
         await sl<SeanimeManager>().restoreBackupEntries(seanimeRepos),
+      );
+    }
+
+    // Shosetsu repositories: same shape as Seanime above.
+    // Lua re-downloads on restore-enable; settings values are
+    // not in the backup.
+    final shosetsuRepos = (data['shosetsuRepos'] as List?) ?? const [];
+    if (shosetsuRepos.isNotEmpty && sl.isRegistered<ShosetsuManager>()) {
+      failures.addAll(
+        await sl<ShosetsuManager>().restoreBackupEntries(shosetsuRepos),
       );
     }
 

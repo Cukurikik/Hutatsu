@@ -187,6 +187,7 @@ enum SearchEcosystem {
   lnreader('LNReader'),
   tsundoku('Tsundoku'),
   ireader('IReader'),
+  shosetsu('Shosetsu'),
   mangayomi('Mangayomi');
 
   const SearchEcosystem(this.label);
@@ -207,6 +208,7 @@ SearchEcosystem ecosystemOf(SourceId sourceId) {
   if (sourceId.startsWith('lnr:')) return SearchEcosystem.lnreader;
   if (sourceId.startsWith('tsun:')) return SearchEcosystem.tsundoku;
   if (sourceId.startsWith('iread:')) return SearchEcosystem.ireader;
+  if (sourceId.startsWith('shos:')) return SearchEcosystem.shosetsu;
   if (mangayomiContentTypeOf(sourceId) != null) {
     return SearchEcosystem.mangayomi;
   }
@@ -232,6 +234,9 @@ List<SearchEcosystem> ecosystemTabsFor(Iterable<SourceId> sourceIds) {
       // tab never appeared; both novel DEX ecosystems belong.
       SearchEcosystem.tsundoku,
       SearchEcosystem.ireader,
+      // Ronde 56: Shosetsu belongs in the tab strip from the
+      // start (the R53 tsundoku lesson).
+      SearchEcosystem.shosetsu,
       SearchEcosystem.mangayomi,
     ])
       if (present.contains(e)) e,

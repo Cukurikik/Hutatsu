@@ -63,6 +63,9 @@ class ProfileSources {
   /// Seanime marketplaces, by repo key (normalized marketplace url).
   static const String nsSeanimeRepo = 'seanimerepo';
 
+  /// Shosetsu repositories, by repo key (normalised base url).
+  static const String nsShosetsuRepo = 'shosetsurepo';
+
   final String Function() _activeProfileId;
 
   /// Bumped on every change, so caches that depend on the lists (the source
@@ -309,6 +312,7 @@ class ProfileSources {
     nsLnrRepo,
     nsNuvioRepo,
     nsSeanimeRepo,
+    nsShosetsuRepo,
   ];
 
   /// Namespaces carried in a backup. Stremio addons are not: they restore
