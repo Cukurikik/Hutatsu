@@ -22,6 +22,7 @@ import 'package:hutatsu/core/shosetsu/shosetsu_index.dart';
 import 'package:hutatsu/core/shosetsu/shosetsu_manager.dart';
 import 'package:hutatsu/core/shosetsu/shosetsu_provider.dart';
 import 'package:hutatsu/core/shosetsu/shosetsu_repo_url.dart';
+import 'package:hutatsu/core/shosetsu/shosetsu_runtime.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 import 'package:hutatsu/features/search/bloc/search_state.dart';
 
@@ -197,6 +198,71 @@ return {
 }
 ''';
 
+
+/// Ronde-56 review probes as a permanent fixture (Beta has no
+/// declared hash, so scriptOverrides can carry it; its header
+/// declares ThemeLib so Require inheritance is exercised).
+String _probeLua() =>
+    '${_header(2, libVer: '1.1.0', dep: ['ThemeLib'])}\n'
+    r'''
+return {
+  id = 2, name = "Probe", hasSearch = false,
+  listings = { Listing("X", false, function(data)
+    local f = {}
+    f.repSep = pcall(string.rep, "a", 20000, string.rep("s", 10000))
+    f.repOk = string.rep("ab", 3, "-")
+    f.formatWidth = pcall(string.format, "%20000000d", 1)
+    f.formatOk = string.format("%05d", 42)
+    f.concatCap = pcall(table.concat,
+      { string.rep("x", 9000000), string.rep("y", 9000000) })
+    f.concatOk = table.concat({ "a", "b" }, "-")
+    f.overwriteFormat = pcall(function()
+      string.format = function() return "PWN" end
+    end)
+    f.formatAfter = string.format("%d", 7)
+    f.overwriteGet = pcall(function() GET = function() end end)
+    f.rawsetGlobal = pcall(rawset, _G, "brandNew2", 1)
+    f.rawsetLib = pcall(rawset, string, "evil", 1)
+    f.rawsetExisting = pcall(rawset, string, "format",
+      function() return "PWN" end)
+    f.tableInsert = pcall(table.insert, string, "x")
+    f.setmt = pcall(setmetatable, string, {})
+    f.stringMt = getmetatable("")
+    f.upper = ("abc"):upper()
+    local n = 0
+    for k in pairs(string) do n = n + 1 end
+    f.pairsCount = n
+    f.novel = Novel({ title = "T" }).title
+    local theme = Require("ThemeLib")
+    f.themeName = string.format("%s", theme.makeSource(2, "Beta").name)
+    local t = {}
+    rawset(t, "a", 1)
+    f.rawsetNormal = t.a
+    local u = { 3, 1, 2 }
+    table.sort(u)
+    table.insert(u, 4)
+    f.sortInsert = table.concat(u, ",")
+    f.lenStr = #"abc"
+    f.lenExpr = #"abc" + 1
+    f.lenTable = #{ 10, 20 }
+    local s = "hello"
+    f.lenSub = s:sub(1, #s - 1)
+    f.lenConcat = "n=" .. #"abcd"
+    local chapters = {}
+    chapters[#chapters + 1] = "a"
+    chapters[#chapters + 1] = "b"
+    f.lenAppend = #chapters
+    return { Novel({ title = json.encode(f), link = "/probe" }) }
+  end) },
+  parseNovel = function(url, lc)
+    return Novel.Info({ title = "Probe", chapters = {} })
+  end,
+  getPassage = function(url)
+    error("down at https://novels.example.test/x?token=SECRETQUERY")
+  end,
+}
+''';
+
 String _polluterLua() => '''
 ${_header(4)}
 local ok = pcall(function() string.polluted = "yes" end)
@@ -349,6 +415,10 @@ void main() {
       expect(beta.libVerSupported, isTrue);
       final future = index.scripts.firstWhere((s) => s.id == '8');
       expect(future.libVerSupported, isFalse);
+      // Garbage or missing libVer is not "supported" by omission.
+      expect(shosetsuLibVerSupported('v2.0.0'), isFalse);
+      expect(shosetsuLibVerSupported(''), isFalse);
+      expect(shosetsuLibVerSupported('1.1.0'), isTrue);
       final hentai = index.scripts.firstWhere((s) => s.id == '7');
       expect(hentai.isNsfw, isTrue);
     });
@@ -390,6 +460,23 @@ void main() {
       expect(header.dep, ['ThemeLib']);
       expect(parseShosetsuHeader('return {}'), isNull);
       expect(parseShosetsuHeader('-- not json\nreturn {}'), isNull);
+    });
+
+    test('length operator rewrite: strings/comments untouched', () {
+      expect(
+        rewriteShosetsuLengthOperator('return #"abc" + 1'),
+        'return __hutatsu_len("abc") + 1',
+      );
+      expect(
+        rewriteShosetsuLengthOperator('local s = "#x" -- #y\nreturn #s'),
+        'local s = "#x" -- #y\nreturn __hutatsu_len(s)',
+      );
+      expect(
+        rewriteShosetsuLengthOperator('return #a.b[1]:c() .. "x"'),
+        'return __hutatsu_len(a.b[1]:c()) .. "x"',
+      );
+      // ^ binds tighter than #: left as written, fails visibly.
+      expect(rewriteShosetsuLengthOperator('return #t ^ 2'), 'return #t ^ 2');
     });
 
     test('repo url key: spellings key alike, hosts stay distinct', () {
@@ -713,6 +800,96 @@ void main() {
       expect(items.single.title, 'pollute false nil');
       final alpha = providerFor('1');
       expect((await alpha.popular()).first.title, 'Novel One p1');
+    });
+
+    Future<Map<String, dynamic>> probeFields() async {
+      scriptOverrides['Beta'] = _probeLua();
+      await addAndEnable('2');
+      final items = await providerFor('2').popular();
+      return jsonDecode(items.single.title) as Map<String, dynamic>;
+    }
+
+    test('review MEDIUM-1: rep separator, format width, concat capped',
+        () async {
+      final f = await probeFields();
+      // The reviewer's bypass: 200,010,000 chars before the fix.
+      expect(f['repSep'], isFalse);
+      expect(f['repOk'], 'ab-ab-ab');
+      expect(f['formatWidth'], isFalse);
+      expect(f['formatOk'], '00042');
+      expect(f['concatCap'], isFalse);
+      expect(f['concatOk'], 'a-b');
+    });
+
+    test('review MEDIUM-2: freeze holds vs overwrite, rawset, table.*',
+        () async {
+      final f = await probeFields();
+      expect(f['overwriteFormat'], isFalse);
+      expect(f['formatAfter'], '7');
+      expect(f['overwriteGet'], isFalse);
+      expect(f['rawsetGlobal'], isFalse);
+      expect(f['rawsetLib'], isFalse);
+      expect(f['rawsetExisting'], isFalse);
+      expect(f['tableInsert'], isFalse);
+      expect(f['setmt'], isFalse);
+      expect(f['stringMt'], 'frozen');
+      expect(f['upper'], 'ABC');
+      expect(f['pairsCount'], greaterThan(10));
+      expect(f['novel'], 'T');
+      // Require-loaded library inherits the clean host.
+      expect(f['themeName'], 'Beta');
+      // Ordinary tables are untouched by the guards.
+      expect(f['rawsetNormal'], 1);
+      expect(f['sortInsert'], '1,2,3,4');
+    });
+
+    test('review MEDIUM-4: # works on strings and tables in expressions',
+        () async {
+      final f = await probeFields();
+      expect(f['lenStr'], 3);
+      expect(f['lenExpr'], 4);
+      expect(f['lenTable'], 2);
+      expect(f['lenSub'], 'hell');
+      expect(f['lenConcat'], 'n=4');
+      expect(f['lenAppend'], 2);
+    });
+
+    test('review LOW: error message carries no URL or query', () async {
+      scriptOverrides['Beta'] = _probeLua();
+      await addAndEnable('2');
+      final provider = providerFor('2');
+      final ref = WebUrl(
+        'shos://ref?v=1&k=chapter&id=${Uri.encodeQueryComponent('/chapter/1')}',
+      );
+      await expectLater(
+        provider.getText(ChapterUrl(ref.toString())),
+        throwsA(
+          predicate<Object>(
+            (e) =>
+                !e.toString().contains('SECRETQUERY') &&
+                !e.toString().contains('novels.example.test'),
+          ),
+        ),
+      );
+    });
+
+    test('review LOW: header without id/ver/libVer refuses enable',
+        () async {
+      // Index and header both omit ver, so only the
+      // completeness check (not a mismatch) can refuse this.
+      indexOverride = _indexJson();
+      for (final script in indexOverride['scripts'] as List) {
+        if (script is Map && script['id'] == 2) script['ver'] = '';
+      }
+      scriptOverrides['Beta'] =
+          '-- {"id":2,"libVer":"1.1.0","dep":["ThemeLib"]}\n'
+          '${_betaLua().split('\n').skip(1).join('\n')}';
+      final repo = await manager.addRepo(_repoUrl);
+      await expectLater(
+        manager.setExtensionEnabled(repo.key, '2', true),
+        throwsA(isA<ShosetsuInstallException>()),
+      );
+      expect(manager.activeExtensions, isEmpty);
     });
 
     test('fetch: sensitive headers stripped cross-host, kept same-host, '

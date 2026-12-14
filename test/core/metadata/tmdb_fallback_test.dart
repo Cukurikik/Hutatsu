@@ -83,6 +83,25 @@ void main() {
     expect(hosts, [Tmdb.host, Tmdb.fallbackHost]);
   });
 
+  test('a Shosetsu extension call is never retried cross-host', () async {
+    // Ronde-56 review MEDIUM-3: the retry would carry the
+    // extension's own Authorization/Cookie to the fallback
+    // host, past the strict-fetch sensitive-header strip.
+    final dio = dioThatBlocks({Tmdb.host});
+
+    await expectLater(
+      dio.get<dynamic>(
+        '${Tmdb.base}/movie/523366',
+        options: Options(
+          headers: {'Authorization': 'Bearer ext', 'Cookie': 's=1'},
+          extra: const {'hutatsu.shosetsuExtension': true},
+        ),
+      ),
+      throwsA(isA<DioException>()),
+    );
+    expect(hosts, [Tmdb.host]);
+  });
+
   test('a failure on another service is left alone', () async {
     final dio = dioThatBlocks({'graphql.anilist.co'});
 

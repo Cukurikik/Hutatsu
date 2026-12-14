@@ -38,12 +38,253 @@ import '../network/public_https_url.dart';
 /// Sandbox: `io`/`debug`/`package`/`require`/`load`/`loadfile`/
 /// `dofile` are removed, `os` is trimmed to the clock/date
 /// subset the original host exposes, `string.dump` is removed,
-/// library tables and `_G` are frozen against new keys (the
-/// original host forbids new globals), `print` is dropped, and
+/// library tables and `_G` are frozen read-only proxies (the
+/// original host forbids new globals; overwriting an existing
+/// host key, `rawset` and the `table.*` mutators are all
+/// refused, so a library loaded later via `Require` never
+/// inherits a poisoned host), `print` is dropped, and
 /// no Hutatsu credential, cookie, setting or filesystem path
 /// exists in the worker to read. Every fetch the extension
 /// asks for goes through the strict public-https path whatever
 /// it claims; URLs are never logged.
+
+/// Rewrites the Lua length operator `#operand` into
+/// `__hutatsu_len(operand)` in extension/library source.
+///
+/// Why: lua_dardo_plus 0.3.1's `len()` pushes the string
+/// length, then falls through to the `__len` metamethod check
+/// and throws when there is none — so `#"abc"` errors. The
+/// obvious fix, installing `__len` on the string metatable,
+/// is worse: `len()` then pushes BOTH the length and the
+/// metamethod result, leaking one stack slot per use and
+/// silently corrupting the surrounding expression (proven:
+/// `local n = #"hello"; return n + 1` answers 5, and
+/// `t[1] = #"abc"` loses the rest of the chunk). The helper
+/// answers string lengths directly and delegates tables /
+/// userdata to the interpreter, whose `len()` is correct for
+/// those. The rewrite is lexer-based: strings and comments
+/// are never touched, and an operand shape it cannot prove
+/// (or one followed by `^`, which binds tighter than `#`)
+/// is left as written — a table length still works there,
+/// a string length fails visibly instead of corrupting.
+String rewriteShosetsuLengthOperator(String code) {
+  final tokens = _luaTokens(code);
+  final edits = <(int, int, String)>[]; // start, end, replacement
+  for (var i = 0; i < tokens.length; i++) {
+    if (tokens[i].text != '#') continue;
+    final operandEnd = _luaOperandEnd(tokens, i + 1);
+    if (operandEnd == null) continue;
+    if (operandEnd + 1 < tokens.length && tokens[operandEnd + 1].text == '^') {
+      continue;
+    }
+    edits.add((tokens[i].start, tokens[i].end, '__hutatsu_len('));
+    final at = tokens[operandEnd].end;
+    edits.add((at, at, ')'));
+  }
+  if (edits.isEmpty) return code;
+  edits.sort((a, b) => b.$1.compareTo(a.$1));
+  var out = code;
+  for (final (start, end, replacement) in edits) {
+    out = out.replaceRange(start, end, replacement);
+  }
+  return out;
+}
+
+class _LuaToken {
+  const _LuaToken(this.text, this.start, this.end, this.kind);
+  final String text;
+  final int start;
+  final int end;
+  final String kind; // name, string, number, punct
+}
+
+const _luaKeywords = {
+  'and', 'break', 'do', 'else', 'elseif', 'end', 'false', 'for',
+  'function', 'goto', 'if', 'in', 'local', 'nil', 'not', 'or',
+  'repeat', 'return', 'then', 'true', 'until', 'while',
+};
+
+List<_LuaToken> _luaTokens(String code) {
+  final tokens = <_LuaToken>[];
+  final n = code.length;
+  var i = 0;
+  if (code.startsWith('#!')) {
+    while (i < n && code[i] != '\n') {
+      i++;
+    }
+  }
+  bool isNameStart(String c) =>
+      (c.compareTo('a') >= 0 && c.compareTo('z') <= 0) ||
+      (c.compareTo('A') >= 0 && c.compareTo('Z') <= 0) ||
+      c == '_';
+  bool isNameChar(String c) =>
+      isNameStart(c) || (c.compareTo('0') >= 0 && c.compareTo('9') <= 0);
+  // Long bracket level at [at] (code[at] == '['), or -1.
+  int longBracket(int at) {
+    if (at >= n || code[at] != '[') return -1;
+    var j = at + 1;
+    while (j < n && code[j] == '=') {
+      j++;
+    }
+    return (j < n && code[j] == '[') ? j - at - 1 : -1;
+  }
+
+  int longBracketEnd(int at, int level) {
+    final close = ']${'=' * level}]';
+    final found = code.indexOf(close, at);
+    return found < 0 ? n : found + close.length;
+  }
+
+  while (i < n) {
+    final c = code[i];
+    if (c == ' ' || c == '\t' || c == '\n' || c == '\r' || c == '\f' || c == '\v') {
+      i++;
+      continue;
+    }
+    if (c == '-' && i + 1 < n && code[i + 1] == '-') {
+      final level = longBracket(i + 2);
+      if (level >= 0) {
+        i = longBracketEnd(i + 2, level);
+      } else {
+        while (i < n && code[i] != '\n') {
+          i++;
+        }
+      }
+      continue;
+    }
+    if (c == '"' || c == "'") {
+      final start = i;
+      i++;
+      while (i < n && code[i] != c && code[i] != '\n') {
+        if (code[i] == r'\') i++;
+        i++;
+      }
+      if (i < n && code[i] == c) i++;
+      tokens.add(_LuaToken(code.substring(start, i), start, i, 'string'));
+      continue;
+    }
+    if (c == '[') {
+      final level = longBracket(i);
+      if (level >= 0) {
+        final end = longBracketEnd(i, level);
+        tokens.add(_LuaToken(code.substring(i, end), i, end, 'string'));
+        i = end;
+        continue;
+      }
+    }
+    if (isNameStart(c)) {
+      final start = i;
+      while (i < n && isNameChar(code[i])) {
+        i++;
+      }
+      tokens.add(_LuaToken(code.substring(start, i), start, i, 'name'));
+      continue;
+    }
+    final isDigit = c.compareTo('0') >= 0 && c.compareTo('9') <= 0;
+    if (isDigit || (c == '.' && i + 1 < n && code[i + 1].compareTo('0') >= 0 && code[i + 1].compareTo('9') <= 0)) {
+      final start = i;
+      while (i < n) {
+        final ch = code[i];
+        if (ch == '.' && i + 1 < n && code[i + 1] == '.') break;
+        if (isNameChar(ch) || ch == '.') {
+          i++;
+          if ((ch == 'e' || ch == 'E' || ch == 'p' || ch == 'P') &&
+              i < n &&
+              (code[i] == '+' || code[i] == '-')) {
+            i++;
+          }
+          continue;
+        }
+        break;
+      }
+      tokens.add(_LuaToken(code.substring(start, i), start, i, 'number'));
+      continue;
+    }
+    var matched = c;
+    for (final op in const ['...', '..', '==', '~=', '<=', '>=', '//', '<<', '>>', '::']) {
+      if (code.startsWith(op, i)) {
+        matched = op;
+        break;
+      }
+    }
+    tokens.add(_LuaToken(matched, i, i + matched.length, 'punct'));
+    i += matched.length;
+  }
+  return tokens;
+}
+
+/// Index of the last token of the suffixed primary expression
+/// starting at [i] (the operand of `#`), or null when the
+/// shape is not one the rewrite can prove.
+int? _luaOperandEnd(List<_LuaToken> tokens, int i) {
+  if (i >= tokens.length) return null;
+  final t = tokens[i];
+  int? primary;
+  if (t.text == '#' || t.text == '-' || t.text == 'not') {
+    primary = _luaOperandEnd(tokens, i + 1);
+    if (primary == null) return null;
+    return primary;
+  } else if (t.text == '(') {
+    primary = _luaBalancedEnd(tokens, i, '(', ')');
+  } else if (t.text == '{') {
+    primary = _luaBalancedEnd(tokens, i, '{', '}');
+  } else if (t.kind == 'string') {
+    primary = i;
+  } else if (t.kind == 'name' && !_luaKeywords.contains(t.text)) {
+    primary = i;
+  } else {
+    return null;
+  }
+  if (primary == null) return null;
+  var end = primary;
+  while (end + 1 < tokens.length) {
+    final next = tokens[end + 1];
+    if (next.text == '.' &&
+        end + 2 < tokens.length &&
+        tokens[end + 2].kind == 'name') {
+      end += 2;
+    } else if (next.text == '[') {
+      final close = _luaBalancedEnd(tokens, end + 1, '[', ']');
+      if (close == null) return null;
+      end = close;
+    } else if (next.text == ':' &&
+        end + 2 < tokens.length &&
+        tokens[end + 2].kind == 'name') {
+      final args = _luaCallArgsEnd(tokens, end + 3);
+      if (args == null) return null;
+      end = args;
+    } else if (next.text == '(' || next.text == '{' || next.kind == 'string') {
+      final args = _luaCallArgsEnd(tokens, end + 1);
+      if (args == null) return null;
+      end = args;
+    } else {
+      break;
+    }
+  }
+  return end;
+}
+
+int? _luaCallArgsEnd(List<_LuaToken> tokens, int i) {
+  if (i >= tokens.length) return null;
+  final t = tokens[i];
+  if (t.text == '(') return _luaBalancedEnd(tokens, i, '(', ')');
+  if (t.text == '{') return _luaBalancedEnd(tokens, i, '{', '}');
+  if (t.kind == 'string') return i;
+  return null;
+}
+
+int? _luaBalancedEnd(List<_LuaToken> tokens, int i, String open, String close) {
+  var depth = 0;
+  for (var j = i; j < tokens.length; j++) {
+    if (tokens[j].text == open) depth++;
+    if (tokens[j].text == close) {
+      depth--;
+      if (depth == 0) return j;
+    }
+  }
+  return null;
+}
+
 class ShosetsuRuntimeException implements Exception {
   const ShosetsuRuntimeException(this.message);
   final String message;
@@ -569,6 +810,7 @@ class _Worker {
   int _extRef = -1;
   var _hostSeq = 0;
   final Map<String, int> _libraryRefs = {};
+  final List<int> _frozenRefs = [];
   final Set<String> _librariesLoading = {};
   Map<String, dynamic> _metadata = const {};
 
@@ -751,7 +993,7 @@ class _Worker {
     final ls = _ls;
     ls.openLibs();
     _installHost(settings);
-    final status = ls.loadString(code);
+    final status = ls.loadString(rewriteShosetsuLengthOperator(code));
     if (status != ThreadStatus.luaOk) {
       throw ShosetsuRuntimeException(
         'Shosetsu extension did not parse: ${_errorText()}',
@@ -781,7 +1023,10 @@ class _Worker {
     _ls.pop(1);
     // Lua errors carry the whole chunk source in this
     // interpreter; keep only the tail message, never code/URLs.
-    final tail = text.split('] ').last.trim();
+    var tail = text.split('] ').last.trim();
+    // An extension can put a full URL (query included) in its
+    // error message; that must not reach the UI or a log.
+    tail = tail.replaceAll(RegExp(r"""https?://[^\s"')\]]+"""), '[url]');
     return tail.length > 300 ? tail.substring(tail.length - 300) : tail;
   }
 
@@ -1070,21 +1315,115 @@ class _Worker {
       ls.setField(-2, key);
     }
     ls.pop(1);
+
+    // String-allocation caps: one Lua call must not allocate
+    // unboundedly before the isolate timeout can kill it.
+    // string.rep counts the separator too (the ronde-56
+    // review bypassed the cap with a 10k separator repeated
+    // 20k times); string.format counts width/precision and
+    // %s copies; table.concat counts the joined total.
+    // What remains uncapped, honestly: repeated `..`
+    // concatenation (the interpreter never calls __concat
+    // for string..string — probed), string.gsub expansion,
+    // and plain table growth. Those are bounded only by the
+    // per-call timeout kill.
+    final formatRef = _captureField('string', 'format');
     ls.getGlobal('string');
     ls.pushNil();
     ls.setField(-2, 'dump');
-    // Cap string.rep: an uncapped repeat is a one-line OOM.
     ls.pushDartFunction((s) {
       final text = s.checkString(1) ?? '';
       final count = s.checkInteger(2) ?? 0;
       final sep = s.optString(3, '') ?? '';
-      if (count < 0 || text.length * count > 16 * 1024 * 1024) {
+      if (count < 0) {
         return s.error2('string.rep result too large');
       }
-      s.pushString(List.filled(count, text).join(sep));
+      if (count == 0 || (text.isEmpty && sep.isEmpty)) {
+        s.pushString('');
+        return 1;
+      }
+      // Total is text*count + sep*(count-1); compare by
+      // division so a huge count cannot overflow the check.
+      final per = text.length + sep.length;
+      if (count > (_maxLuaString + sep.length) ~/ per) {
+        return s.error2('string.rep result too large');
+      }
+      s.pushString((text + sep) * (count - 1) + text);
       return 1;
     });
     ls.setField(-2, 'rep');
+    ls.pushDartFunction((s) {
+      final fmt = s.checkString(1) ?? '';
+      if (_formatEstimate(s, fmt) > _maxLuaString) {
+        return s.error2('string.format result too large');
+      }
+      return _delegate(s, formatRef);
+    });
+    ls.setField(-2, 'format');
+    ls.pop(1);
+
+    final concatRef = _captureField('table', 'concat');
+    ls.getGlobal('table');
+    ls.pushDartFunction((s) {
+      if (_concatEstimate(s) > _maxLuaString) {
+        return s.error2('table.concat result too large');
+      }
+      return _delegate(s, concatRef);
+    });
+    ls.setField(-2, 'concat');
+    // The table.* mutators write raw, bypassing __newindex;
+    // guard them so a frozen host table stays frozen.
+    for (final name in ['insert', 'remove', 'move', 'sort']) {
+      final ref = _captureField('table', name);
+      ls.pushDartFunction((s) {
+        if (_isFrozen(s, 1)) {
+          return s.error2('attempt to modify a frozen table');
+        }
+        return _delegate(s, ref);
+      });
+      ls.setField(-2, name);
+    }
+    ls.pop(1);
+
+    // rawset bypasses __newindex by design; the guarded
+    // replacement refuses frozen host tables and otherwise
+    // behaves exactly like the original.
+    ls.register('rawset', (s) {
+      if (s.getTop() < 3) return s.error2('rawset expects 3 arguments');
+      if (_isFrozen(s, 1)) {
+        return s.error2('attempt to modify a frozen table');
+      }
+      s.pushValue(2);
+      s.pushValue(3);
+      s.rawSet(1);
+      s.pushValue(1);
+      return 1;
+    });
+    // Length helper the source rewrite targets (see
+    // rewriteShosetsuLengthOperator). Strings answer
+    // directly; tables/userdata delegate to the interpreter.
+    ls.register('__hutatsu_len', (s) {
+      if (s.type(1) == LuaType.luaString) {
+        s.pushInteger((s.toStr(1) ?? '').length);
+        return 1;
+      }
+      try {
+        s.len(1);
+      } catch (_) {
+        return s.error2(
+          'attempt to get length of a ${s.typeName2(1)} value',
+        );
+      }
+      return 1;
+    });
+    // Protect the string metatable: replacing its __index
+    // would poison every string method lookup.
+    ls.pushString('');
+    if (ls.getMetatable(-1)) {
+      ls.pushString('frozen');
+      ls.setField(-2, '__metatable');
+      ls.pop(1);
+    }
     ls.pop(1);
     ls.register('print', (_) => 0);
     ls.register('xpcall', _xpcall);
@@ -1163,7 +1502,7 @@ class _Worker {
 
     // Host utility functions (our own implementations of the
     // documented kotlin-lib helpers).
-    final preludeStatus = ls.loadString(r'''
+    final preludeStatus = ls.loadString(rewriteShosetsuLengthOperator(r'''
       function map(t, f)
         local out = {}
         for i, v in ipairs(t) do out[i] = f(v, i) end
@@ -1192,16 +1531,18 @@ class _Worker {
           return v
         end
       end
-    ''');
+    '''));
     if (preludeStatus == ThreadStatus.luaOk) {
       ls.pCall(0, 0, 0);
     } else {
       ls.pop(1);
     }
 
-    // Freeze library tables and the global table against new
-    // keys: the original host forbids new globals, and a
-    // monkey-patched library must not answer for the host.
+    // Freeze library tables and the global table read-only:
+    // the original host forbids new globals, and a
+    // monkey-patched library must not answer for the host
+    // (a Require-loaded library inherits whatever the host
+    // tables answer at call time).
     for (final global in [
       'string',
       'table',
@@ -1224,18 +1565,253 @@ class _Worker {
     ls.pop(1);
   }
 
+  static const int _maxLuaString = 16 * 1024 * 1024;
+
+  /// Registry ref of `global.field`, for delegating wrappers.
+  int _captureField(String global, String field) {
+    final ls = _ls;
+    ls.getGlobal(global);
+    ls.getField(-1, field);
+    final ref = ls.ref(luaRegistryIndex);
+    ls.pop(1);
+    return ref;
+  }
+
+  /// Calls the captured original with the wrapper's own
+  /// arguments and returns however many values it returns.
+  int _delegate(LuaState s, int ref) {
+    final nargs = s.getTop();
+    s.rawGetI(luaRegistryIndex, ref);
+    for (var i = 1; i <= nargs; i++) {
+      s.pushValue(i);
+    }
+    final status = s.pCall(nargs, -1, 0);
+    if (status != ThreadStatus.luaOk) {
+      return s.error();
+    }
+    return s.getTop() - nargs;
+  }
+
+  bool _isFrozen(LuaState s, int idx) {
+    if (!s.isTable(idx)) return false;
+    for (final ref in _frozenRefs) {
+      s.rawGetI(luaRegistryIndex, ref);
+      final same = s.rawEqual(idx, -1);
+      s.pop(1);
+      if (same) return true;
+    }
+    return false;
+  }
+
+  /// Upper bound on a string.format result: literal text,
+  /// each conversion's width/precision, and %s/%q copies.
+  int _formatEstimate(LuaState s, String fmt) {
+    var total = fmt.length;
+    var arg = 2;
+    var i = 0;
+    int cappedDigits() {
+      var value = 0;
+      while (i < fmt.length &&
+          fmt[i].compareTo('0') >= 0 &&
+          fmt[i].compareTo('9') <= 0) {
+        value = value * 10 + (fmt.codeUnitAt(i) - 48);
+        if (value > _maxLuaString) return value;
+        i++;
+      }
+      return value;
+    }
+
+    while (i < fmt.length) {
+      if (fmt[i] != '%') {
+        i++;
+        continue;
+      }
+      i++;
+      if (i < fmt.length && fmt[i] == '%') {
+        i++;
+        continue;
+      }
+      while (i < fmt.length && '-+ #0\''.contains(fmt[i])) {
+        i++;
+      }
+      var width = 0;
+      if (i < fmt.length && fmt[i] == '*') {
+        width = (s.checkInteger(arg++) ?? 0).abs();
+        i++;
+      } else {
+        width = cappedDigits();
+      }
+      var precision = 0;
+      if (i < fmt.length && fmt[i] == '.') {
+        i++;
+        if (i < fmt.length && fmt[i] == '*') {
+          precision = (s.checkInteger(arg++) ?? 0).abs();
+          i++;
+        } else {
+          precision = cappedDigits();
+        }
+      }
+      while (i < fmt.length && 'hlLjzt'.contains(fmt[i])) {
+        i++;
+      }
+      if (i >= fmt.length) break;
+      final conversion = fmt[i];
+      i++;
+      var contribution = width > precision ? width : precision;
+      if ((conversion == 's' || conversion == 'q') &&
+          arg <= s.getTop() &&
+          s.type(arg) == LuaType.luaString) {
+        var argLength = (s.toStr(arg) ?? '').length;
+        if (conversion == 'q') argLength += argLength ~/ 2 + 2;
+        if (precision > 0 && argLength > precision) {
+          argLength = precision;
+        }
+        if (argLength > contribution) contribution = argLength;
+      }
+      arg++;
+      total += contribution;
+      if (total > _maxLuaString) return total;
+    }
+    return total;
+  }
+
+  /// Exact joined length of a table.concat call, or a value
+  /// over the cap when the range is absurd. Non-string
+  /// elements estimate as 0 and the original raises.
+  int _concatEstimate(LuaState s) {
+    if (!s.isTable(1)) return 0;
+    final sep = s.optString(2, '') ?? '';
+    final first = s.optInteger(3, 1) ?? 1;
+    int last;
+    if (s.getTop() >= 4 && !s.isNoneOrNil(4)) {
+      last = s.checkInteger(4) ?? 0;
+    } else {
+      try {
+        s.len(1);
+        last = s.toInteger(-1);
+        s.pop(1);
+      } catch (_) {
+        return 0;
+      }
+    }
+    if (last < first) return 0;
+    final count = last - first + 1;
+    if (count > 4 * 1024 * 1024) return _maxLuaString + 1;
+    var total = sep.length * (count - 1);
+    for (var k = first; k <= last; k++) {
+      s.rawGetI(1, k);
+      final type = s.type(-1);
+      if (type == LuaType.luaString) {
+        total += (s.toStr(-1) ?? '').length;
+      } else if (type == LuaType.luaNumber) {
+        total += (s.toStr(-1) ?? '').length;
+      }
+      s.pop(1);
+      if (total > _maxLuaString) return total;
+    }
+    return total;
+  }
+
+  /// Makes the table at [absIndex] a read-only proxy: its
+  /// entries move to a hidden backing table served through
+  /// __index/__pairs, the visible table is emptied so EVERY
+  /// assignment (existing key included) hits the __newindex
+  /// error, and the metatable is protected. rawset and the
+  /// table.* mutators are guarded separately by identity
+  /// (_frozenRefs), since they bypass __newindex. Honest
+  /// caveats: rawget/next on a frozen table see the empty
+  /// proxy, not the backing.
   void _freeze(int absIndex) {
     final ls = _ls;
+    final target = ls.absIndex(absIndex);
+    ls.pushValue(target);
+    _frozenRefs.add(ls.ref(luaRegistryIndex));
+    ls.newTable();
+    final backing = ls.getTop();
+    final keys = <Object>[];
+    ls.pushNil();
+    while (ls.next(target)) {
+      final keyType = ls.type(-2);
+      if (keyType == LuaType.luaString) {
+        keys.add(ls.toStr(-2) ?? '');
+      } else if (keyType == LuaType.luaNumber && ls.isInteger(-2)) {
+        keys.add(ls.toInteger(-2));
+      } else if (keyType == LuaType.luaBoolean) {
+        keys.add(ls.toBoolean(-2));
+      }
+      ls.pushValue(-2);
+      ls.pushValue(-2);
+      ls.rawSet(backing);
+      ls.pop(1);
+    }
+    for (final key in keys) {
+      if (key is String) {
+        ls.pushString(key);
+      } else if (key is int) {
+        ls.pushInteger(key);
+      } else {
+        ls.pushBoolean(key as bool);
+      }
+      ls.pushNil();
+      ls.rawSet(target);
+    }
+    ls.pushValue(backing);
+    final backingRef = ls.ref(luaRegistryIndex);
     // Preserve an existing metatable (Novel carries __call):
-    // freezing adds __newindex to it instead of replacing it.
-    if (!ls.getMetatable(absIndex)) {
+    // freezing adds the proxy fields instead of replacing it.
+    if (!ls.getMetatable(target)) {
       ls.newTable();
     }
-    ls.pushDartFunction((s) => s.error2('attempt to modify a frozen table'));
-    ls.setField(-2, '__newindex');
+    final metatable = ls.getTop();
+    ls.pushValue(backing);
+    ls.setField(metatable, '__index');
+    ls.pushDartFunction(
+      (s) => s.error2('attempt to modify a frozen table'),
+    );
+    ls.setField(metatable, '__newindex');
     ls.pushString('frozen');
-    ls.setField(-2, '__metatable');
-    ls.setMetatable(absIndex);
+    ls.setField(metatable, '__metatable');
+    // __pairs iterates the backing through a closure, so the
+    // backing table itself never reaches Lua code.
+    ls.pushDartFunction((s) {
+      Object? lastKey;
+      var started = false;
+      s.pushDartFunction((inner) {
+        inner.rawGetI(luaRegistryIndex, backingRef);
+        if (!started) {
+          started = true;
+          inner.pushNil();
+        } else if (lastKey is String) {
+          inner.pushString(lastKey as String);
+        } else if (lastKey is int) {
+          inner.pushInteger(lastKey as int);
+        } else if (lastKey is bool) {
+          inner.pushBoolean(lastKey as bool);
+        } else {
+          inner.pushNil();
+        }
+        if (!inner.next(-2)) {
+          inner.pop(1);
+          inner.pushNil();
+          return 1;
+        }
+        final keyType = inner.type(-2);
+        lastKey = switch (keyType) {
+          LuaType.luaString => inner.toStr(-2),
+          LuaType.luaNumber => inner.toInteger(-2),
+          LuaType.luaBoolean => inner.toBoolean(-2),
+          _ => null,
+        };
+        inner.remove(-3);
+        return 2;
+      });
+      s.pushNil();
+      s.pushNil();
+      return 3;
+    });
+    ls.setField(metatable, '__pairs');
+    ls.setMetatable(target);
+    ls.pop(1); // backing
   }
 
   int _xpcall(LuaState s) {
@@ -1323,7 +1899,7 @@ class _Worker {
       if (code.isEmpty) {
         return s.error2('MissingExtensionLibrary: $name');
       }
-      final status = s.loadString(code);
+      final status = s.loadString(rewriteShosetsuLengthOperator(code));
       if (status != ThreadStatus.luaOk) {
         _errorText();
         return s.error2('Library $name did not parse');

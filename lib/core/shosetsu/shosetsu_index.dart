@@ -52,7 +52,7 @@ int compareShosetsuVersions(String a, String b) {
 }
 
 bool shosetsuLibVerSupported(String libVer) =>
-    libVer.isEmpty ||
+    RegExp(r'^\d+(\.\d+){0,2}$').hasMatch(libVer) &&
     compareShosetsuVersions(libVer, shosetsuSupportedLibVer) <= 0;
 
 final RegExp _safeSegment = RegExp(r'^[A-Za-z0-9][A-Za-z0-9._-]*$');

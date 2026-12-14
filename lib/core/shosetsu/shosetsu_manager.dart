@@ -930,21 +930,29 @@ class ShosetsuManager extends ChangeNotifier {
           'This extension has no Shosetsu header.',
         );
       }
-      if (header.id != null && header.id != script.id) {
+      // Identity must be declared AND match the index: a
+      // header without id/ver/libVer is not a match by
+      // omission (ronde-56 review, LOW-2).
+      if (header.id == null ||
+          header.id!.isEmpty ||
+          header.version.isEmpty ||
+          header.libVer.isEmpty) {
+        throw const ShosetsuInstallException(
+          'The extension header does not declare its id, '
+          'version and library version.',
+        );
+      }
+      if (header.id != script.id) {
         throw const ShosetsuInstallException(
           'The extension header id does not match the index.',
         );
       }
-      if (header.version.isNotEmpty &&
-          script.version.isNotEmpty &&
-          header.version != script.version) {
+      if (header.version != script.version) {
         throw const ShosetsuInstallException(
           'The extension header version does not match the index.',
         );
       }
-      if (header.libVer.isNotEmpty &&
-          script.libVer.isNotEmpty &&
-          header.libVer != script.libVer) {
+      if (header.libVer != script.libVer) {
         throw const ShosetsuInstallException(
           'The extension header library version does not match '
           'the index.',

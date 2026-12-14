@@ -68,6 +68,23 @@ void main() {
     expect(other.headers[AniListNetworkPolicy.referer], isNull);
   });
 
+  test('Shosetsu extension traffic inherits no AniList conventions', () {
+    // Ronde-56 review MEDIUM-3.
+    final policy = AniListNetworkPolicy(clock: FakeClock(DateTime(2026)));
+    final req = _req()..extra['hutatsu.shosetsuExtension'] = true;
+    final before = req.receiveTimeout;
+    policy.onRequest(req, RequestInterceptorHandler());
+    expect(req.headers[AniListNetworkPolicy.referer], isNull);
+    expect(req.receiveTimeout, before);
+
+    // Its own 429 does not spend the app's rate-limit window.
+    policy.onError(
+      DioException(requestOptions: req, response: _res429(retryAfter: '30')),
+      _errHandler(),
+    );
+    expect(policy.isLimited, isFalse);
+  });
+
   test('a 429 records the window from Retry-After', () {
     final clock = FakeClock(DateTime(2026, 1, 1, 12));
     final policy = AniListNetworkPolicy(clock: clock);
