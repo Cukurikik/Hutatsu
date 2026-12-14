@@ -71,6 +71,23 @@ class AuthState extends Equatable {
   ];
 }
 
+/// Whether an auth emission replaces the signed-in identity and
+/// therefore needs the full auth-change handling (profile load,
+/// library sync, torrent park): a status change OR a user-id
+/// change. Authenticated -> authenticated with a different id is
+/// a real account switch with no status change — restore()
+/// emitting the cached user A and _validate then emitting the
+/// session user B, adoptCurrentSession() on TV pairing over an
+/// old session, and login() over a previous session all take
+/// that shape. Listening on status alone left the old account's
+/// profile loaded and its torrent downloads/stream seeding under
+/// the new account (ronde 58 re-review ke-3 HIGH 1). Same-id
+/// emissions (busy, needsReconnect, name/avatar refresh) are not
+/// identity changes and must not churn profile/torrent work.
+bool authIdentityChanged(AuthState previous, AuthState current) =>
+    previous.status != current.status ||
+    previous.user?.id != current.user?.id;
+
 /// Owns Supabase email/password auth and the account profile. Other features react
 /// to [isLoggedIn] via BlocBuilder/BlocListener.
 class AuthCubit extends Cubit<AuthState> {

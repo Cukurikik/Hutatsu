@@ -308,24 +308,18 @@ class _HutatsuAppState extends State<HutatsuApp> {
     // (ronde 58 re-review ke-2 HIGH 1).
     if (sl.isRegistered<DownloadManager>()) {
       final auth = sl<AuthCubit>();
-      if (auth.state.status != AuthStatus.unknown) {
-        unawaited(sl<DownloadManager>().resumePersistedTorrents());
-      } else {
-        // Restore timed out above: the owner is not known yet,
-        // so the loaded local identity may still be replaced
-        // by the account's stored profile. Defer the resume
-        // until auth resolves; the identity-changing load
-        // that follows parks/resumes under the actual profile
-        // via contextRevision, and the consent sentinel blocks
-        // any resume that races ahead of that load.
-        unawaited(
-          auth.stream
-              .firstWhere((state) => state.status != AuthStatus.unknown)
-              .then(
-                (_) => sl<DownloadManager>().resumePersistedTorrents(),
-              ),
-        );
-      }
+      // Restore may have timed out above: the owner is not
+      // known yet, so the loaded local identity may still be
+      // replaced by the account's stored profile. Defer the
+      // resume until auth resolves; the identity-changing load
+      // that follows parks/resumes under the actual profile
+      // via contextRevision, and the consent sentinel blocks
+      // any resume that races ahead of that load.
+      runWhenAuthKnown(
+        current: auth.state,
+        stream: auth.stream,
+        action: () => sl<DownloadManager>().resumePersistedTorrents(),
+      );
     }
     // Rows saved under a source before the browse screen started resolving
     // titles to the catalogue: move them onto the show they belong to.
@@ -589,7 +583,13 @@ class _HutatsuAppState extends State<HutatsuApp> {
         BlocProvider<AuthCubit>.value(value: sl<AuthCubit>()),
       ],
       child: BlocListener<AuthCubit, AuthState>(
-        listenWhen: (p, c) => p.status != c.status,
+        // Status change OR user-id change: an authenticated ->
+        // authenticated account switch (cached restore A then
+        // validated session B, TV adoptCurrentSession, login
+        // over an old session) must load the new account's
+        // profile and park the old account's torrents exactly
+        // like a login/logout does (re-review ke-3 HIGH 1).
+        listenWhen: authIdentityChanged,
         listener: (context, state) {
           unawaited(_sync.onAuthChange(state));
         },

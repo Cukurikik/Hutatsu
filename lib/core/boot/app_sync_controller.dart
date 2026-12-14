@@ -23,6 +23,31 @@ import 'package:hutatsu/features/auth/auth_cubit.dart';
 import 'package:hutatsu/features/home/cubit/home_cubit.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
 
+/// Run [action] once the auth identity is known: immediately
+/// when [current] has already resolved, otherwise deferred
+/// until the first non-unknown state on [stream]. Boot torrent
+/// resume uses this after a restore timeout: resuming while the
+/// owner is still unknown could revive downloads under an
+/// identity the resolved account is about to replace (ronde 58
+/// re-review ke-2 HIGH 1). Extracted from hutatsu_app so the
+/// deferral is behavior-tested, not only source-scanned
+/// (re-review ke-3 LOW 3). Runs at most once.
+void runWhenAuthKnown({
+  required AuthState current,
+  required Stream<AuthState> stream,
+  required Future<void> Function() action,
+}) {
+  if (current.status != AuthStatus.unknown) {
+    unawaited(action());
+    return;
+  }
+  unawaited(
+    stream
+        .firstWhere((state) => state.status != AuthStatus.unknown)
+        .then((_) => action()),
+  );
+}
+
 /// Cloud-sync + subscription work that used to live inside HutatsuApp.
 ///
 /// Extracted verbatim from the app state (ronde 4): no behaviour change,

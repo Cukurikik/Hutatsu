@@ -638,12 +638,17 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
   // Per-profile P2P consent gate (ronde 58): no torrent stream
   // or download contacts a peer before the active profile has
   // accepted the privacy warning. Consent is keyed by the
-  // ACTUAL profile id (dataProfileId), never the source bucket
+  // OWNER-SCOPED actual profile identity (torrentIdentity:
+  // <owner>:<dataProfileId>), never the source bucket
   // ProfileSources.effective() (ronde 58 re-review HIGH 1): a
   // new/kids/guest profile that reads the primary's source list
   // must not inherit the primary's consent, and its downloads
-  // are tagged with its own id so a profile switch cannot
-  // revive another profile's downloads.
+  // are tagged with its own identity so a profile switch
+  // cannot revive another profile's downloads. Owner-scoping
+  // also separates two accounts' same-id profiles (both
+  // `default`): an authenticated -> authenticated account
+  // switch must not resume account A's downloads under
+  // account B with A's consent (re-review ke-3 HIGH 1).
   await TorrentPrivacy.init();
   final torrentPrivacy = TorrentPrivacy(
     // Before the profile load lands (boot, or an auth
@@ -659,7 +664,7 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
       }
       final store = sl<ViewerProfileStore>();
       return store.isLoadedForCurrentUser
-          ? store.dataProfileId
+          ? store.torrentIdentity
           : TorrentPrivacy.notLoadedProfileId;
     },
   );

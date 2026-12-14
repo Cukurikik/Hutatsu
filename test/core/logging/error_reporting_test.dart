@@ -275,13 +275,16 @@ void main() {
       // Ronde 55: five URL-bearing debug sites deleted (DEX check
       // failures + CloudStream check), so 381.
       // Ronde 58: +1 genuine new site (the URL/magnet-free Hayase
-      // extension fetch failure line), so 390.
+      // extension fetch failure line), so 390. Ronde 58 fix ke-4:
+      // +1 log-only site (theme application failure during an
+      // identity-changing profile load, viewer_profile.dart), so
+      // logError 24 -> 25.
       expect(debug, 390, reason: 'debugPrint sites migrated');
       expect(info, 47, reason: 'info sites');
       expect(warning, 6, reason: 'warning sites');
       expect(error, 14, reason: 'error sites');
       expect(log, 4, reason: 'dynamic-level sites');
-      expect(logError, 24, reason: 'log-only error sites');
+      expect(logError, 25, reason: 'log-only error sites');
       expect(reportError, 3, reason: 'zone-handler pairs');
       expect(showError, 14, reason: 'error toast sites');
     });

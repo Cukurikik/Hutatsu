@@ -163,9 +163,11 @@ class ViewerProfileStore {
     String? Function()? currentUserId,
     Future<bool> Function(WebUrl url)? deleteAvatar,
     this.onProfileDataDeleted,
+    Future<void> Function(ViewerProfile profile)? themeApplier,
   }) : _remote = remote,
        _currentUserId = currentUserId,
-       _deleteAvatar = deleteAvatar;
+       _deleteAvatar = deleteAvatar,
+       _themeApplier = themeApplier;
 
   static const int maxProfiles = 4;
   static const int maxNameLength = 24;
@@ -179,6 +181,12 @@ class ViewerProfileStore {
   final Future<bool> Function(WebUrl url)? _deleteAvatar;
   final Future<void> Function(String owner, ProfileId profileId)?
   onProfileDataDeleted;
+
+  /// Test seam for the cosmetic theme application in
+  /// [_finishLoad]: a throwing theme must not skip the
+  /// profile-context bump that parks torrents (re-review ke-3
+  /// LOW 4). Production leaves this null.
+  final Future<void> Function(ViewerProfile profile)? _themeApplier;
   int _loadRequest = 0;
   String? _loadedOwner;
   List<ViewerProfile> _profiles = const [];
@@ -247,6 +255,19 @@ class ViewerProfileStore {
   }
 
   String get ownerKey => _loadedOwner ?? _owner;
+
+  /// Owner-scoped torrent consent/download identity:
+  /// `<owner>:<dataProfileId>`. Profile ids alone collide
+  /// across accounts — account A's consented `default` profile
+  /// and account B's never-consented `default` profile are
+  /// different people, so keying consent (and the native
+  /// download tag) by profile id alone let an
+  /// authenticated -> authenticated account switch resume A's
+  /// downloads under B with A's consent (re-review ke-3
+  /// HIGH 1). Only meaningful once [isLoadedForCurrentUser];
+  /// before that the injector reads the never-consented
+  /// sentinel instead.
+  String get torrentIdentity => '$ownerKey:$dataProfileId';
   bool get adultMetadataAllowed => !activeProfile.isKids;
   bool get isLoadedForCurrentUser => _loadedOwner == _owner;
   bool get askOnLaunch => _box.get(askOnLaunchKey, defaultValue: true) as bool;
@@ -322,6 +343,24 @@ class ViewerProfileStore {
     final request = ++_loadRequest;
     final userId = _currentUserId?.call();
     final owner = userId ?? 'local';
+    // An owner change parks the previous identity's torrent
+    // downloads/stream NOW, before the new profile loads or
+    // becomes active: waiting for _finishLoad left the old
+    // account seeding under the new session for the whole
+    // load (and forever when the auth emission that changed
+    // the owner never triggered a load at all — the
+    // authenticated -> authenticated switch, re-review ke-3
+    // HIGH 1). The context listener pause-alls + stops the
+    // stream; its resume half reads the sentinel identity
+    // until the load lands, so nothing revives in between.
+    // _finishLoad bumps again when the new identity lands,
+    // which is what may resume the new profile's own gated
+    // downloads. The first load (nothing loaded yet) and
+    // same-owner reloads do not bump here.
+    final previousLoadedOwner = _loadedOwner;
+    if (previousLoadedOwner != null && previousLoadedOwner != owner) {
+      contextRevision.value++;
+    }
     // Declared outside the try: the remote merge below reuses them, and the
     // catch returns early, so they are only read after a successful load.
     var local = const <ViewerProfile>[];
@@ -520,11 +559,10 @@ class ViewerProfileStore {
         result.where((p) => p.id == storedId).firstOrNull ??
         result.firstWhere((p) => p.id == EntityId(kDefaultProfileId));
     active.value = chosen;
-    await _applyTheme(chosen);
-    revision.value++;
     // A load that replaces the loaded identity — an in-session
-    // auth transition (login/logout/retry/cloud sync) landing on
-    // another owner or another stored active profile — is a
+    // auth transition (login/logout/retry/cloud sync, or an
+    // authenticated -> authenticated account switch) landing
+    // on another owner or another stored active profile — is a
     // profile-context change exactly like switchTo: listeners
     // park the previous profile's torrent downloads and stop
     // its stream, then may resume the new profile's own gated
@@ -535,9 +573,20 @@ class ViewerProfileStore {
     // A reload landing on the same owner + active id (cloud
     // merge, syncBootCloud) does not bump either, so it cannot
     // churn pause/resume or kill a running stream.
-    if (previousOwner != null &&
-        (previousOwner != owner || previousActiveId != chosen.id)) {
-      contextRevision.value++;
+    final identityChanged =
+        previousOwner != null &&
+        (previousOwner != owner || previousActiveId != chosen.id);
+    try {
+      await _applyTheme(chosen);
+    } catch (error, stack) {
+      // Theme is cosmetic; a broken theme box must neither
+      // trap the identity load in the broken-box fallback
+      // (which would replace the loaded profiles) nor skip
+      // the context bump below (re-review ke-3 LOW 4).
+      ErrorReporting.logError(error, stack);
+    } finally {
+      revision.value++;
+      if (identityChanged) contextRevision.value++;
     }
   }
 
@@ -800,6 +849,7 @@ class ViewerProfileStore {
   );
 
   Future<void> _applyTheme(ViewerProfile profile) =>
+      _themeApplier?.call(profile) ??
       ThemeController.applyProfileTheme(
         accentColor: profile.accentColor,
         materialYou: profile.materialYou,

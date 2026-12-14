@@ -12,7 +12,11 @@ import 'package:hutatsu/core/hive/safe_box.dart';
 /// native call. Consent is per ACTUAL profile id — never the
 /// source-list bucket (`ProfileSources.effective()`), so a
 /// profile reading the primary's sources does not inherit the
-/// primary's consent (ronde 58 re-review HIGH 1). It is stored
+/// primary's consent (ronde 58 re-review HIGH 1), and it is
+/// owner-scoped (`<owner>:<profileId>`, see
+/// ViewerProfileStore.torrentIdentity) so one account's
+/// consented `default` profile is not another account's
+/// consent (re-review ke-3 HIGH 1). It is stored
 /// only on this device and never enters a backup: a restored
 /// profile on another device must decide again.
 class TorrentPrivacy {
@@ -36,13 +40,30 @@ class TorrentPrivacy {
     if (!Hive.isBoxOpen(boxName)) {
       await openBoxSafely(boxName);
     }
+    // Clean keys that must never take effect: the not-loaded
+    // sentinel (a dialog accepted mid-auth-transition once
+    // recorded consent for that fake identity permanently,
+    // re-review ke-3 LOW 2) and legacy profile-id-only keys
+    // from before owner-scoped identities, which another
+    // account's same-id profile could otherwise inherit.
+    // Owner-scoped keys always carry the `<owner>:` prefix.
+    final box = Hive.box(boxName);
+    for (final key in box.keys.toList()) {
+      if (key is! String || !key.startsWith('p2pConsent:')) continue;
+      final identity = key.substring('p2pConsent:'.length);
+      if (identity == notLoadedProfileId || !identity.contains(':')) {
+        await box.delete(key);
+      }
+    }
   }
 
   Box get _box => Hive.box(boxName);
 
   String get _key => 'p2pConsent:${_profileId()}';
 
-  bool get consented => _box.get(_key, defaultValue: false) == true;
+  bool get consented =>
+      _profileId() != notLoadedProfileId &&
+      _box.get(_key, defaultValue: false) == true;
 
   /// The profile consent is currently read for. Native download
   /// persistence is tagged with it so a later launch (or another
@@ -57,7 +78,21 @@ class TorrentPrivacy {
     if (!consented) throw const TorrentPrivacyConsentRequired();
   }
 
-  Future<void> setConsented(bool value) => _box.put(_key, value);
+  /// Record (or revoke) consent for the current identity.
+  /// The not-loaded sentinel can never consent: accepting the
+  /// dialog mid-auth-transition must not write a permanent
+  /// key for a fake identity that a later transition window
+  /// would then read as consented (re-review ke-3 LOW 2).
+  /// The write is dropped (and any legacy sentinel key
+  /// cleaned); the actual profile still has to consent once
+  /// it loads — fail-safe, never a leak.
+  Future<void> setConsented(bool value) async {
+    if (_profileId() == notLoadedProfileId) {
+      await _box.delete(_key);
+      return;
+    }
+    await _box.put(_key, value);
+  }
 }
 
 /// Thrown before any peer contact when the active profile has
