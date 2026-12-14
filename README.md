@@ -325,23 +325,15 @@ Join the <a href="https://discord.gg/hey6vz9kg6">Discord server</a> or open an <
 
 ---
 
+## 🤝 Contributors
+
+Hutatsu does not have any contributors yet — this space is waiting for its first names.
+
+Contributions of every kind are welcome: bug reports, feature ideas, translations, documentation and code. If you would like to help, start by opening an [issue](https://github.com/Cukurikik/Hutatsu/issues) or a pull request, and your name will proudly appear here.
+
 ## 🙏 Acknowledgments
 
-A heartfelt thank you to everyone who has contributed to the development of Hutatsu, and to the extension communities whose ecosystems Hutatsu is proud to support. Your time, effort, feedback, and support help keep the project moving forward.
-
-<div align="center">
-
-<a href="https://github.com/Cukurikik/Hutatsu/graphs/contributors">
-  <img alt="GitHub contributors" src="https://img.shields.io/github/contributors/Cukurikik/Hutatsu?style=for-the-badge&label=Contributors&labelColor=1a1a2e&color=FF4D57" />
-</a>
-
-<br/><br/>
-
-<a href="https://github.com/Cukurikik/Hutatsu/graphs/contributors">
-  <img src="https://contrib.rocks/image?repo=Cukurikik/Hutatsu" alt="Contributors"/>
-</a>
-
-</div>
+A heartfelt thank you to the extension communities whose ecosystems Hutatsu is proud to support. Your work makes Hutatsu richer for everyone who uses it.
 
 ---
 
