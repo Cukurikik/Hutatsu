@@ -14,6 +14,7 @@ import '../playback/playback_prefs.dart';
 import 'adaptive_layout.dart';
 import 'image_fade.dart';
 import '../aniyomi/aniyomi_image_provider.dart';
+import '../kotatsu/kotatsu_image_provider.dart';
 import '../mihon/mihon_image_provider.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_text.dart';
@@ -357,6 +358,13 @@ class _PosterCardState extends State<PosterCard> {
     return EntityNumericId.fromNullable(int.tryParse(raw));
   }
 
+  /// The Kotatsu channel key for this cover, or null (ronde 57).
+  String? get _kotaSrcKey {
+    final raw = widget.headers?['x-kota-src'];
+    if (raw == null || raw.isEmpty || widget.imageUrl == null) return null;
+    return raw;
+  }
+
   @override
   Widget build(BuildContext context) {
     final landscapeMode = posterLayout(context) == PosterCardLayout.wide;
@@ -409,6 +417,8 @@ class _PosterCardState extends State<PosterCard> {
         !usingCustomArt && artUrl == widget.imageUrl ? _aniSrcId : null;
     final mihonSrcId =
         !usingCustomArt && artUrl == widget.imageUrl ? _mihonSrcId : null;
+    final kotaSrcKey =
+        !usingCustomArt && artUrl == widget.imageUrl ? _kotaSrcKey : null;
     // Only wire the press-scale handlers when this card is actually tappable.
     // On TV the card is wrapped in a TvFocusable and passed onTap: null — if we
     // still attached onTapDown/Up/Cancel they'd claim the tap in the gesture
@@ -536,7 +546,9 @@ class _PosterCardState extends State<PosterCard> {
                     children: [
                       if (artUrl == null)
                         ColoredBox(color: AppColors.surface2)
-                      else if (aniSrcId != null || mihonSrcId != null)
+                      else if (aniSrcId != null ||
+                          mihonSrcId != null ||
+                          kotaSrcKey != null)
                         // Aniyomi/Mihon path: fetch bytes through the source's own
                         // OkHttpClient (carries CF session cookies) instead of
                         // going through CachedNetworkImage which can't pass CF.
@@ -547,7 +559,9 @@ class _PosterCardState extends State<PosterCard> {
                           image: ResizeImage(
                             aniSrcId != null
                                 ? AniyomiImage(SourceNumericId(aniSrcId), WebUrl(artUrl))
-                                : MihonImage(SourceNumericId(mihonSrcId!), WebUrl(artUrl)),
+                                : mihonSrcId != null
+                                ? MihonImage(SourceNumericId(mihonSrcId), WebUrl(artUrl))
+                                : KotatsuImage(kotaSrcKey!, WebUrl(artUrl)),
                             width: memW,
                           ),
                           fit: artFit,

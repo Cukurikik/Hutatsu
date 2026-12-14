@@ -12,6 +12,9 @@ import '../dexgate/dex_trust.dart';
 import '../di/injector.dart';
 import '../ireader/ireader_extension_service.dart';
 import '../ireader/ireader_manager.dart';
+import '../kotatsu/kotatsu_extension_service.dart';
+import '../kotatsu/kotatsu_manager.dart';
+import '../kotatsu/kotatsu_update.dart';
 import '../lnreader/lnreader_manager.dart';
 import '../mangayomi/mangayomi_manager.dart';
 import '../mihon/mihon_extension_service.dart';
@@ -38,7 +41,8 @@ import 'update_service.dart';
 /// ecosystem (ronde 55: native JS, CloudStream, Aniyomi, Mihon,
 /// Tsundoku, IReader, Mangayomi, LNReader, Nuvio, SeAnime and
 /// Stremio manifest refresh; ronde 56 adds Shosetsu as the
-/// twelfth). Before ronde 55 only native JS,
+/// twelfth; ronde 57 adds Kotatsu as the thirteenth).
+/// Before ronde 55 only native JS,
 /// CloudStream and Aniyomi updated in the background.
 ///
 /// Rules, identical for every ecosystem:
@@ -74,6 +78,7 @@ class ExtensionAutoUpdater {
     'mihon': 'mihon_repos',
     'tsundoku': 'tsundoku_repos',
     'ireader': 'ireader_repos',
+    'kotatsu': 'kotatsu_repos',
   };
   static const String _lnrReposBox = 'lnreader_repos';
 
@@ -106,6 +111,7 @@ class ExtensionAutoUpdater {
       if (android && _go) updated += await _updateMihon();
       if (android && _go) updated += await _updateTsundoku();
       if (android && _go) updated += await _updateIReader();
+      if (android && _go) updated += await _updateKotatsu();
     } finally {
       _shouldContinue = null;
     }
@@ -404,14 +410,14 @@ class ExtensionAutoUpdater {
     String ecosystem,
     String pkg,
     int availableCode,
-    AniyomiRepoEntry entry,
+    ({IntegrityField signer, IntegrityField hash}) entry,
   ) {
     final digest = sha256
         .convert(
           utf8.encode(
             '$ecosystem\u0000$pkg\u0000$availableCode\u0000'
-            '${entry.signingKey.value ?? (entry.signingKey.malformed ? 'malformed' : '')}'
-            '\u0000${entry.apkHash.value ?? (entry.apkHash.malformed ? 'malformed' : '')}',
+            '${entry.signer.value ?? (entry.signer.malformed ? 'malformed' : '')}'
+            '\u0000${entry.hash.value ?? (entry.hash.malformed ? 'malformed' : '')}',
           ),
         )
         .toString();
@@ -473,7 +479,10 @@ class ExtensionAutoUpdater {
     String pkg,
     int availableCode,
     AniyomiRepoEntry entry,
-  ) => _deferredFingerprint(ecosystem, pkg, availableCode, entry);
+  ) => _deferredFingerprint(ecosystem, pkg, availableCode, (
+    signer: entry.signingKey,
+    hash: entry.apkHash,
+  ));
 
   @visibleForTesting
   static Future<void> recordDeferredForTest(String fingerprint) =>
@@ -498,7 +507,10 @@ class ExtensionAutoUpdater {
     required List<U> Function(String url) updatesFor,
     required String Function(U update) pkgOf,
     required int Function(U update) availableCodeOf,
-    required AniyomiRepoEntry Function(U update) entryOf,
+    required ({IntegrityField signer, IntegrityField hash}) Function(
+      U update,
+    )
+    entryOf,
     required Future<bool> Function(U update) install,
     required void Function(String pkg) clearUpdatesForPkg,
   }) async {
@@ -572,7 +584,7 @@ class ExtensionAutoUpdater {
       updatesFor: (url) => mgr.updatesFor(WebUrl(url)),
       pkgOf: (u) => u.pkg,
       availableCodeOf: (u) => u.availableCode,
-      entryOf: (u) => u.entry,
+      entryOf: (u) => (signer: u.entry.signingKey, hash: u.entry.apkHash),
       install: (u) async =>
           (await svc.installFromRepo(u.entry, manager: mgr, claim: false))
               .isNotEmpty,
@@ -594,7 +606,7 @@ class ExtensionAutoUpdater {
       updatesFor: (url) => mgr.updatesFor(WebUrl(url)),
       pkgOf: (u) => u.pkg,
       availableCodeOf: (u) => u.availableCode,
-      entryOf: (u) => u.entry,
+      entryOf: (u) => (signer: u.entry.signingKey, hash: u.entry.apkHash),
       install: (u) async =>
           (await svc.installFromRepo(u.entry, manager: mgr, claim: false))
               .isNotEmpty,
@@ -616,7 +628,7 @@ class ExtensionAutoUpdater {
       updatesFor: (url) => mgr.updatesFor(WebUrl(url)),
       pkgOf: (u) => u.pkg,
       availableCodeOf: (u) => u.availableCode,
-      entryOf: (u) => u.entry,
+      entryOf: (u) => (signer: u.entry.signingKey, hash: u.entry.apkHash),
       install: (u) async =>
           (await svc.installFromRepo(u.entry, manager: mgr, claim: false))
               .isNotEmpty,
@@ -638,11 +650,39 @@ class ExtensionAutoUpdater {
       updatesFor: (url) => mgr.updatesFor(WebUrl(url)),
       pkgOf: (u) => u.pkg,
       availableCodeOf: (u) => u.availableCode,
-      entryOf: (u) => u.entry,
+      entryOf: (u) => (signer: u.entry.signingKey, hash: u.entry.apkHash),
       install: (u) async =>
           (await svc.installFromRepo(u.entry, manager: mgr, claim: false))
               .isNotEmpty,
       clearUpdatesForPkg: mgr.clearUpdatesForPkg,
+    );
+  }
+
+  static Future<int> _updateKotatsu() async {
+    if (!sl.isRegistered<KotatsuManager>()) return 0;
+    final mgr = sl<KotatsuManager>();
+    final svc = KotatsuExtensionService();
+    return _updateDex<KotatsuUpdate>(
+      ecosystem: 'kotatsu',
+      repoNamespace: ProfileSources.nsKotatsuRepo,
+      owns: mgr.owns,
+      installedCodes: mgr.installedCodes,
+      checkAll: (urls) =>
+          mgr.checkAllUpdates(urls.map(RepoUrl.new).toList(), force: true),
+      updatesFor: (url) => mgr.updatesFor(WebUrl(url)),
+      pkgOf: (u) => u.artifactKey,
+      availableCodeOf: (u) => u.availableCode,
+      // No signingKey exists for a plugin JAR; the index hash
+      // is consistency only, so a changed hash defers to
+      // explicit confirmation in Sources (ronde 57).
+      entryOf: (u) => (
+        signer: const IntegrityField.absent(),
+        hash: u.entry.sha256,
+      ),
+      install: (u) async =>
+          (await svc.installFromRepo(u.entry, manager: mgr, claim: false))
+              .isNotEmpty,
+      clearUpdatesForPkg: mgr.clearUpdatesForArtifact,
     );
   }
 }

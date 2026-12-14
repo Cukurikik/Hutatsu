@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 
 import '../cache/app_image_cache.dart';
 import '../download/cbz_image.dart';
+import '../kotatsu/kotatsu_image_provider.dart';
 import '../platform/app_paths.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
@@ -66,6 +67,13 @@ class PageFileCache {
         return await f.exists() ? f : null;
       }
 
+      final kotaKey = headers?['x-kota-src'];
+      if (kotaKey != null && kotaKey.isNotEmpty) {
+        return _cacheBytes(
+          url,
+          () => KotatsuImage.fetchBytes(kotaKey, url),
+        );
+      }
       final mihonId = headers?['x-mihon-src'];
       final aniId = headers?['x-ani-src'];
       final marker = mihonId ?? aniId;

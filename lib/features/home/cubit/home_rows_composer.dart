@@ -101,6 +101,7 @@ List<HomeSection> providerRowSections(
       firstId.startsWith('mihon:') ||
       firstId.startsWith('tsun:') ||
       firstId.startsWith('iread:') ||
+      firstId.startsWith('kota:') ||
       firstId.startsWith('shos:') ||
       firstId == ZmodeIds.sourceId;
   return firstRepeatsAsRow ? sections : sections.sublist(1);

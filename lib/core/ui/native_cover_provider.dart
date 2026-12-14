@@ -3,6 +3,7 @@ import 'package:flutter/painting.dart';
 
 import '../aniyomi/aniyomi_image_provider.dart';
 import '../cache/app_image_cache.dart';
+import '../kotatsu/kotatsu_image_provider.dart';
 import '../mihon/mihon_image_provider.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
@@ -24,5 +25,7 @@ ImageProvider nativeCoverProvider(WebUrl url, Map<String, String>? headers) {
     final id = int.tryParse(mihon);
     if (id != null) return MihonImage(SourceNumericId(id), url);
   }
+  final kota = headers?['x-kota-src'];
+  if (kota != null && kota.isNotEmpty) return KotatsuImage(kota, url);
   return AppImageCache.imageProvider(url, headers: headers);
 }

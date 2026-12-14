@@ -6587,6 +6587,42 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get stremioBadgeConfigurationRequired => '需要设置';
+
+  @override
+  String get kotatsu => 'Kotatsu';
+
+  @override
+  String get addKotatsuRepo => '添加 Kotatsu 仓库';
+
+  @override
+  String get pasteRepoBaseUrlKotatsu =>
+      '粘贴仓库的基础 URL，应用会自行找到其 index.min.json。直接指向 index.min.json 的链接也可以。';
+
+  @override
+  String get kotatsuUnsupportedRepo =>
+      '不支持的 Kotatsu 仓库格式。仅支持经典插件 JAR 索引（包含插件条目的 index.min.json）。';
+
+  @override
+  String get kotatsuRepoLoadFailed => '无法加载此仓库。';
+
+  @override
+  String get kotatsuInstallFailed => '无法安装此插件。已保留之前的版本。';
+
+  @override
+  String kotatsuInstalledSources(int n) {
+    return '插件已安装：$n 个来源。在“已安装”中启用你需要的来源。';
+  }
+
+  @override
+  String kotatsuEntrySummary(String version, int manga, int novel) {
+    return 'v$version · $manga 个漫画来源 · $novel 个小说（跳过）';
+  }
+
+  @override
+  String get kotatsuNoRepos => '尚未添加 Kotatsu 仓库。\n点按“添加 Kotatsu 仓库”来添加。';
+
+  @override
+  String get kotatsuNoInstalled => '未安装 Kotatsu 来源。';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -11868,4 +11904,40 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get stremioBadgeConfigurationRequired => '需要設定';
+
+  @override
+  String get kotatsu => 'Kotatsu';
+
+  @override
+  String get addKotatsuRepo => '新增 Kotatsu 儲存庫';
+
+  @override
+  String get pasteRepoBaseUrlKotatsu =>
+      '貼上儲存庫的基礎 URL，應用程式會自行找到其 index.min.json。直接指向 index.min.json 的連結也可以。';
+
+  @override
+  String get kotatsuUnsupportedRepo =>
+      '不支援的 Kotatsu 儲存庫格式。僅支援經典外掛 JAR 索引（包含外掛條目的 index.min.json）。';
+
+  @override
+  String get kotatsuRepoLoadFailed => '無法載入此儲存庫。';
+
+  @override
+  String get kotatsuInstallFailed => '無法安裝此外掛。已保留先前的版本。';
+
+  @override
+  String kotatsuInstalledSources(int n) {
+    return '外掛已安裝：$n 個來源。在「已安裝」中啟用你需要的來源。';
+  }
+
+  @override
+  String kotatsuEntrySummary(String version, int manga, int novel) {
+    return 'v$version · $manga 個漫畫來源 · $novel 個小說（略過）';
+  }
+
+  @override
+  String get kotatsuNoRepos => '尚未新增 Kotatsu 儲存庫。\n點按「新增 Kotatsu 儲存庫」來新增。';
+
+  @override
+  String get kotatsuNoInstalled => '未安裝 Kotatsu 來源。';
 }

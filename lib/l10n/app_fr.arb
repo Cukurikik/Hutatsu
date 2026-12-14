@@ -3026,5 +3026,17 @@
 	"dexQuarantineReasonCorrupt": "Les enregistrements de vérification n'ont pas pu être lus ; non chargée tant que vous ne l'acceptez pas à nouveau.",
 	"indexCacheStale": "Affichage de la copie enregistrée — actualisation impossible",
 	"updateCheckUnknown": "Impossible de vérifier les mises à jour — affichage des informations enregistrées",
-	"stremioBadgeConfigurationRequired": "Configuration requise"
+	"stremioBadgeConfigurationRequired": "Configuration requise",
+	"kotatsu": "Kotatsu",
+	"addKotatsuRepo": "Ajouter un dépôt Kotatsu",
+	"pasteRepoBaseUrlKotatsu": "Collez l'URL de base du dépôt — l'application trouve son index.min.json toute seule. Un lien direct vers index.min.json fonctionne aussi.",
+	"kotatsuUnsupportedRepo": "Format de dépôt Kotatsu non pris en charge. Seul l’index classique de plugins JAR (index.min.json avec entrées de plugin) est pris en charge.",
+	"kotatsuRepoLoadFailed": "Impossible de charger ce dépôt.",
+	"kotatsuInstallFailed": "Impossible d’installer ce plugin. La version précédente a été conservée.",
+	"kotatsuInstalledSources": "Plugin installé : {n} sources. Activez celles que vous voulez dans Installées.",
+	"@kotatsuInstalledSources": {"placeholders": {"n": {"type": "int"}}},
+	"kotatsuEntrySummary": "v{version} · {manga} sources manga · {novel} romans (ignorés)",
+	"@kotatsuEntrySummary": {"placeholders": {"version": {"type": "String"}, "manga": {"type": "int"}, "novel": {"type": "int"}}},
+	"kotatsuNoRepos": "Aucun dépôt Kotatsu ajouté pour le moment.\nTouchez « Ajouter un dépôt Kotatsu » pour en ajouter un.",
+	"kotatsuNoInstalled": "Aucune source Kotatsu installée."
 }

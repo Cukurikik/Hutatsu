@@ -6799,4 +6799,43 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get stremioBadgeConfigurationRequired => 'Einrichtung erforderlich';
+
+  @override
+  String get kotatsu => 'Kotatsu';
+
+  @override
+  String get addKotatsuRepo => 'Kotatsu-Repo hinzufügen';
+
+  @override
+  String get pasteRepoBaseUrlKotatsu =>
+      'Basis-URL des Repos einfügen — die App findet die index.min.json selbst. Ein direkter Link zur index.min.json geht auch.';
+
+  @override
+  String get kotatsuUnsupportedRepo =>
+      'Nicht unterstützte Kotatsu-Repo-Form. Nur der klassische Plugin-JAR-Index (index.min.json mit Plugin-Einträgen) wird unterstützt.';
+
+  @override
+  String get kotatsuRepoLoadFailed =>
+      'Dieses Repo konnte nicht geladen werden.';
+
+  @override
+  String get kotatsuInstallFailed =>
+      'Dieses Plugin konnte nicht installiert werden. Die vorherige Version wurde behalten.';
+
+  @override
+  String kotatsuInstalledSources(int n) {
+    return 'Plugin installiert: $n Quellen. Aktiviere die gewünschten unter Installiert.';
+  }
+
+  @override
+  String kotatsuEntrySummary(String version, int manga, int novel) {
+    return 'v$version · $manga Manga-Quellen · $novel Novel (übersprungen)';
+  }
+
+  @override
+  String get kotatsuNoRepos =>
+      'Noch keine Kotatsu-Repos hinzugefügt.\nTippe auf „Kotatsu-Repo hinzufügen“.';
+
+  @override
+  String get kotatsuNoInstalled => 'Keine Kotatsu-Quellen installiert.';
 }

@@ -39,6 +39,7 @@ class SourcePickerRowActions extends StatelessWidget {
         !sourceId.startsWith('lnr:') &&
         !sourceId.startsWith('tsun:') &&
         !sourceId.startsWith('iread:') &&
+        !sourceId.startsWith('kota:') &&
         !sourceId.startsWith('shos:') &&
         !sourceId.startsWith('mg:');
 

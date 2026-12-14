@@ -6828,4 +6828,42 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get stremioBadgeConfigurationRequired => 'الإعداد مطلوب';
+
+  @override
+  String get kotatsu => 'Kotatsu';
+
+  @override
+  String get addKotatsuRepo => 'إضافة مستودع Kotatsu';
+
+  @override
+  String get pasteRepoBaseUrlKotatsu =>
+      'الصق عنوان URL الأساسي للمستودع — سيجد التطبيق ملف index.min.json بنفسه. يعمل الرابط المباشر إلى index.min.json أيضًا.';
+
+  @override
+  String get kotatsuUnsupportedRepo =>
+      'شكل مستودع Kotatsu غير مدعوم. يُدعم فقط فهرس إضافات JAR الكلاسيكي (index.min.json مع إدخالات الإضافات).';
+
+  @override
+  String get kotatsuRepoLoadFailed => 'تعذّر تحميل هذا المستودع.';
+
+  @override
+  String get kotatsuInstallFailed =>
+      'تعذّر تثبيت هذه الإضافة. تم الاحتفاظ بالإصدار السابق.';
+
+  @override
+  String kotatsuInstalledSources(int n) {
+    return 'تم تثبيت الإضافة: $n مصدرًا. فعّل ما تريده في «المثبتة».';
+  }
+
+  @override
+  String kotatsuEntrySummary(String version, int manga, int novel) {
+    return 'v$version · $manga مصدر مانغا · $novel رواية (يتم تخطيها)';
+  }
+
+  @override
+  String get kotatsuNoRepos =>
+      'لم تتم إضافة مستودعات Kotatsu بعد.\nاضغط «إضافة مستودع Kotatsu» لإضافة واحد.';
+
+  @override
+  String get kotatsuNoInstalled => 'لا توجد مصادر Kotatsu مثبتة.';
 }

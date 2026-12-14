@@ -11735,6 +11735,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Setup required'**
   String get stremioBadgeConfigurationRequired;
+
+  /// No description provided for @kotatsu.
+  ///
+  /// In en, this message translates to:
+  /// **'Kotatsu'**
+  String get kotatsu;
+
+  /// No description provided for @addKotatsuRepo.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Kotatsu repo'**
+  String get addKotatsuRepo;
+
+  /// No description provided for @pasteRepoBaseUrlKotatsu.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste the repo\'s base URL — the app finds its index.min.json itself. A link straight to index.min.json works too.'**
+  String get pasteRepoBaseUrlKotatsu;
+
+  /// No description provided for @kotatsuUnsupportedRepo.
+  ///
+  /// In en, this message translates to:
+  /// **'Unsupported Kotatsu repository shape. Only the classic plugin JAR index (index.min.json with plugin entries) is supported.'**
+  String get kotatsuUnsupportedRepo;
+
+  /// No description provided for @kotatsuRepoLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load this repository.'**
+  String get kotatsuRepoLoadFailed;
+
+  /// No description provided for @kotatsuInstallFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t install this plugin. The previous version was kept.'**
+  String get kotatsuInstallFailed;
+
+  /// No description provided for @kotatsuInstalledSources.
+  ///
+  /// In en, this message translates to:
+  /// **'Plugin installed: {n} sources. Enable the ones you want in Installed.'**
+  String kotatsuInstalledSources(int n);
+
+  /// No description provided for @kotatsuEntrySummary.
+  ///
+  /// In en, this message translates to:
+  /// **'v{version} · {manga} manga sources · {novel} novel (skipped)'**
+  String kotatsuEntrySummary(String version, int manga, int novel);
+
+  /// No description provided for @kotatsuNoRepos.
+  ///
+  /// In en, this message translates to:
+  /// **'No Kotatsu repos added yet.\nTap \"Add Kotatsu repo\" to add one.'**
+  String get kotatsuNoRepos;
+
+  /// No description provided for @kotatsuNoInstalled.
+  ///
+  /// In en, this message translates to:
+  /// **'No Kotatsu sources installed.'**
+  String get kotatsuNoInstalled;
 }
 
 class _AppLocalizationsDelegate

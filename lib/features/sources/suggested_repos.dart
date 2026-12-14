@@ -74,6 +74,7 @@ enum SuggestedRepoFormat {
   seanime,
   tsundoku,
   ireader,
+  kotatsu,
   shosetsu,
 }
 
@@ -327,6 +328,21 @@ const List<SuggestedRepo> kSuggestedRepos = [
     kind: SuggestedRepoKind.novel,
     url:
         'https://raw.githubusercontent.com/IReaderorg/IReader-extensions/refs/heads/repov2',
+    nsfw: SuggestedRepoNsfw.mixed,
+  ),
+  // Kotatsu classic plugin JAR (ronde 57) — the one proven
+  // installable shape: skepsun/k-parsers-r branch `repo`,
+  // index.min.json with 1 plugin entry, sha256 present, no
+  // signingKey, sources[] mixed MANGA/HENTAI_MANGA/NOVEL, so
+  // mixed and first installs are explicit TOFU behind the
+  // trust gate. The owner's five kotatsu-83g.pages.dev files
+  // are site catalogues, not plugin indexes, and stay out.
+  // Suggestion is not activation; adding enables no source.
+  SuggestedRepo(
+    name: 'Kotatsu-Redo Parsers',
+    format: SuggestedRepoFormat.kotatsu,
+    kind: SuggestedRepoKind.manga,
+    url: 'https://raw.githubusercontent.com/skepsun/k-parsers-r/repo',
     nsfw: SuggestedRepoNsfw.mixed,
   ),
   // LNReader — the index carries no per-plugin NSFW metadata, so entries
@@ -1033,6 +1049,7 @@ String suggestedRepoUrlKey(SuggestedRepoFormat format, String url) {
   if (format == SuggestedRepoFormat.aniyomi ||
       format == SuggestedRepoFormat.mihon ||
       format == SuggestedRepoFormat.tsundoku ||
+      format == SuggestedRepoFormat.kotatsu ||
       format == SuggestedRepoFormat.ireader) {
     // Ronde 54: the official IReader base spells the branch as
     // refs/heads/repov2; mirror spellings drop that segment.

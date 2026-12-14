@@ -3178,5 +3178,17 @@
 	"dexQuarantineReasonCorrupt": "تعذّرت قراءة سجلات التحقق؛ لا يُحمَّل حتى تقبله مجددًا.",
 	"indexCacheStale": "يتم عرض النسخة المحفوظة — تعذّر التحديث",
 	"updateCheckUnknown": "تعذّر التحقق من التحديثات — يتم عرض المعلومات المحفوظة",
-	"stremioBadgeConfigurationRequired": "الإعداد مطلوب"
+	"stremioBadgeConfigurationRequired": "الإعداد مطلوب",
+	"kotatsu": "Kotatsu",
+	"addKotatsuRepo": "إضافة مستودع Kotatsu",
+	"pasteRepoBaseUrlKotatsu": "الصق عنوان URL الأساسي للمستودع — سيجد التطبيق ملف index.min.json بنفسه. يعمل الرابط المباشر إلى index.min.json أيضًا.",
+	"kotatsuUnsupportedRepo": "شكل مستودع Kotatsu غير مدعوم. يُدعم فقط فهرس إضافات JAR الكلاسيكي (index.min.json مع إدخالات الإضافات).",
+	"kotatsuRepoLoadFailed": "تعذّر تحميل هذا المستودع.",
+	"kotatsuInstallFailed": "تعذّر تثبيت هذه الإضافة. تم الاحتفاظ بالإصدار السابق.",
+	"kotatsuInstalledSources": "تم تثبيت الإضافة: {n} مصدرًا. فعّل ما تريده في «المثبتة».",
+	"@kotatsuInstalledSources": {"placeholders": {"n": {"type": "int"}}},
+	"kotatsuEntrySummary": "v{version} · {manga} مصدر مانغا · {novel} رواية (يتم تخطيها)",
+	"@kotatsuEntrySummary": {"placeholders": {"version": {"type": "String"}, "manga": {"type": "int"}, "novel": {"type": "int"}}},
+	"kotatsuNoRepos": "لم تتم إضافة مستودعات Kotatsu بعد.\nاضغط «إضافة مستودع Kotatsu» لإضافة واحد.",
+	"kotatsuNoInstalled": "لا توجد مصادر Kotatsu مثبتة."
 }

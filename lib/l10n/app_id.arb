@@ -3260,5 +3260,17 @@
 	"dexQuarantineReasonCorrupt": "Catatan verifikasi tidak bisa dibaca; tidak dimuat sampai Anda menerimanya lagi.",
 	"indexCacheStale": "Menampilkan salinan tersimpan — gagal memperbarui",
 	"updateCheckUnknown": "Gagal memeriksa pembaruan — menampilkan informasi tersimpan",
-	"stremioBadgeConfigurationRequired": "Perlu penyiapan"
+	"stremioBadgeConfigurationRequired": "Perlu penyiapan",
+	"kotatsu": "Kotatsu",
+	"addKotatsuRepo": "Tambah repo Kotatsu",
+	"pasteRepoBaseUrlKotatsu": "Tempel URL dasar repo — aplikasi menemukan index.min.json-nya sendiri. Tautan langsung ke index.min.json juga bisa.",
+	"kotatsuUnsupportedRepo": "Bentuk repositori Kotatsu tidak didukung. Hanya indeks plugin JAR klasik (index.min.json berisi entri plugin) yang didukung.",
+	"kotatsuRepoLoadFailed": "Repositori ini tidak bisa dimuat.",
+	"kotatsuInstallFailed": "Plugin ini tidak bisa dipasang. Versi sebelumnya dipertahankan.",
+	"kotatsuInstalledSources": "Plugin terpasang: {n} sumber. Aktifkan yang diinginkan di Terpasang.",
+	"@kotatsuInstalledSources": {"placeholders": {"n": {"type": "int"}}},
+	"kotatsuEntrySummary": "v{version} · {manga} sumber manga · {novel} novel (dilewati)",
+	"@kotatsuEntrySummary": {"placeholders": {"version": {"type": "String"}, "manga": {"type": "int"}, "novel": {"type": "int"}}},
+	"kotatsuNoRepos": "Belum ada repo Kotatsu.\nKetuk \"Tambah repo Kotatsu\" untuk menambah.",
+	"kotatsuNoInstalled": "Tidak ada sumber Kotatsu terpasang."
 }

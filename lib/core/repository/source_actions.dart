@@ -6,6 +6,8 @@ import '../di/injector.dart';
 import '../mihon/mihon_extension_service.dart';
 import '../tsundoku/tsundoku_extension_service.dart';
 import '../ireader/ireader_extension_service.dart';
+import '../kotatsu/kotatsu_extension_service.dart';
+import '../kotatsu/kotatsu_manager.dart';
 import '../mangayomi/mangayomi_manager.dart';
 import '../models/provider_setting_schema.dart';
 import '../provider/cloudstream_provider.dart';
@@ -53,6 +55,16 @@ Future<bool> hasSourceSettings(EntityId id) {
     return raw == null
         ? Future.value(false)
         : IReaderExtensionService().hasSourceSettings(SourceNumericId(raw));
+  }
+  if (id.startsWith('kota:')) {
+    // Kotatsu settings are the parser config keys (ronde 57),
+    // resolved through the manager to the channel key.
+    final key = sl.isRegistered<KotatsuManager>()
+        ? sl<KotatsuManager>().get(SourceId(id))?.info.channelKey
+        : null;
+    return key == null
+        ? Future.value(false)
+        : KotatsuExtensionService().hasSourceSettings(key);
   }
   if (id.startsWith('shos:')) {
     // Shosetsu settings live in the Shosetsu screen (ronde 56);
@@ -135,6 +147,23 @@ Future<void> openSourceSettings(
       read: () => svc.readSourceSettings(SourceNumericId(raw)),
       write: (k, v) => svc.writeSourceSetting(SourceNumericId(raw), k, v),
       native: () => svc.openSourceSettings(SourceNumericId(raw)),
+    );
+    return;
+  }
+  if (id.startsWith('kota:')) {
+    final key = sl.isRegistered<KotatsuManager>()
+        ? sl<KotatsuManager>().get(SourceId(id))?.info.channelKey
+        : null;
+    if (key == null) return;
+    final svc = KotatsuExtensionService();
+    await _openExtensionSettings(
+      context,
+      name,
+      read: () => svc.readSourceSettings(key),
+      write: (k, v) => svc.writeSourceSetting(key, k, v),
+      // No native settings activity exists for a plugin JAR;
+      // undrawable rows simply have nowhere else to go.
+      native: () async {},
     );
     return;
   }
@@ -295,6 +324,15 @@ Future<String?> resolveChapterWebUrl(SourceId sourceId, ChapterUrl chapterUrl) a
       chapterUrl: chapterUrl,
     );
     return asked ?? fallback;
+  }
+  if (sourceId.startsWith('kota:')) {
+    // Chapter refs are opaque k1c: envelopes (ronde 57); ask
+    // the parser for the public page, else no honest link.
+    final key = sl.isRegistered<KotatsuManager>()
+        ? sl<KotatsuManager>().get(sourceId)?.info.channelKey
+        : null;
+    if (key == null) return null;
+    return KotatsuExtensionService().webUrl(key, mangaRef: chapterUrl);
   }
   if (sourceId.startsWith('shos:')) {
     // Chapter urls are opaque shos://ref envelopes (ronde 56);

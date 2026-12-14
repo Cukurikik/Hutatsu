@@ -1249,6 +1249,7 @@ class PlaybackResolver {
       id.startsWith('lnr:') ||
       id.startsWith('tsun:') ||
       id.startsWith('iread:') ||
+      id.startsWith('kota:') ||
       id.startsWith('shos:');
 
   /// Every source [probeEach] is going to ask, in the order it will ask them.

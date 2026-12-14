@@ -75,7 +75,7 @@ class _FakeManifestAdapter implements HttpClientAdapter {
 // through each format's manual add-repo path (locked by the dialog tests).
 void main() {
   group('suggested repo data', () {
-    test('exactly 82 entries with per-format counts locked', () {
+    test('exactly 83 entries with per-format counts locked', () {
       // 11 ronde-45 entries + 47 CloudStream (ronde 46: 45 of the 47
       // documented unique URLs; eclipsia and the Vietnamese repo
       // joined in ronde 48 after re-verification proved both index
@@ -84,7 +84,7 @@ void main() {
       // manifest-verified only) + 4 Seanime marketplaces (ronde
       // 51, index-verified only; 5rahim lists no supported
       // extension and Carloss616 answers 404).
-      expect(kSuggestedRepos, hasLength(82)); // +1 IReader (ronde 54), +1 wasu (14 Dec), +3 Shosetsu (ronde 56)
+      expect(kSuggestedRepos, hasLength(83)); // +1 IReader (ronde 54), +1 wasu (14 Dec), +3 Shosetsu (ronde 56), +1 Kotatsu (ronde 57)
       int count(SuggestedRepoFormat f) =>
           kSuggestedRepos.where((r) => r.format == f).length;
       expect(count(SuggestedRepoFormat.hutatsu), 1);
@@ -98,6 +98,7 @@ void main() {
       expect(count(SuggestedRepoFormat.seanime), 4);
       expect(count(SuggestedRepoFormat.tsundoku), 2);
       expect(count(SuggestedRepoFormat.ireader), 1);
+      expect(count(SuggestedRepoFormat.kotatsu), 1);
       expect(count(SuggestedRepoFormat.shosetsu), 3);
     });
 
@@ -116,6 +117,7 @@ void main() {
         'https://raw.githubusercontent.com/NovelSourcery/extensions/repo',
         'https://raw.githubusercontent.com/wasu-code/novel-compat-shosetsu/repo',
         'https://raw.githubusercontent.com/IReaderorg/IReader-extensions/refs/heads/repov2',
+        'https://raw.githubusercontent.com/skepsun/k-parsers-r/repo',
         'https://raw.githubusercontent.com/LNReader/lnreader-plugins/plugins/v3.0.0/.dist/plugins.min.json',
         'https://raw.githubusercontent.com/Asm0d3usX/CloudX/builds/repo.json',
         'https://raw.githubusercontent.com/TeKuma25/IndoStream/builds/repo.json',
@@ -211,6 +213,7 @@ void main() {
           case SuggestedRepoFormat.aniyomi:
           case SuggestedRepoFormat.mihon:
           case SuggestedRepoFormat.tsundoku:
+          case SuggestedRepoFormat.kotatsu:
           case SuggestedRepoFormat.ireader:
             // Stored value is the canonical base directory, already
             // normalised — no index filename to strip.
@@ -263,6 +266,7 @@ void main() {
         'keiyoushi',
         'NovelSourcery',
         'IReader', // ronde 54: official index carries nsfw entries
+        'Kotatsu-Redo Parsers', // ronde 57: index nsfw:1 + HENTAI_MANGA sources
         // CloudStream mixed = fetched plugin list carried
         // tvTypes-NSFW plugins (ronde 46); no CloudStream entry is
         // clean — a snapshot without flags is not a promise.

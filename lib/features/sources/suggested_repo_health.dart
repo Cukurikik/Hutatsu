@@ -15,6 +15,8 @@ import '../../core/seanime/seanime_marketplace.dart';
 import '../../core/shosetsu/shosetsu_index.dart';
 import '../../core/shosetsu/shosetsu_repo_url.dart';
 import '../../core/ireader/ireader_repo.dart';
+import '../../core/kotatsu/kotatsu_repo.dart';
+import '../../core/kotatsu/kotatsu_repo_url.dart';
 import '../../core/aniyomi/aniyomi_repo.dart' show AniyomiRepo;
 import 'package:hutatsu/core/types/id_url_types.dart' show RepoUrl;
 
@@ -354,6 +356,7 @@ class SuggestedRepoHealthChecker {
         SuggestedRepoFormat.mihon ||
         SuggestedRepoFormat.tsundoku => await _checkBaseIndex(repo, token),
         SuggestedRepoFormat.ireader => await _checkIReaderIndex(repo, token),
+        SuggestedRepoFormat.kotatsu => await _checkKotatsuIndex(repo, token),
         SuggestedRepoFormat.shosetsu => await _checkShosetsuIndex(repo, token),
         _ => await _checkSingleIndex(repo, token, directory: directory),
       };
@@ -795,6 +798,34 @@ class SuggestedRepoHealthChecker {
     return usable.isNotEmpty
         ? SuggestedRepoHealth.healthy
         : SuggestedRepoHealth.broken;
+  }
+
+  /// Kotatsu health (ronde 57): fetch `index.min.json` only.
+  /// Healthy needs the supported classic plugin shape with at
+  /// least one clean manga source; a site catalogue, a
+  /// parsers-v1 bundle, an all-NSFW index or a foreign shape
+  /// is broken, never healthy-by-nonempty-JSON.
+  Future<SuggestedRepoHealth> _checkKotatsuIndex(
+    SuggestedRepo repo,
+    SuggestedRepoHealthCheckToken? token,
+  ) async {
+    final base = kotatsuRepoBaseUrl(repo.url);
+    final result = await _fetchJson('$base/index.min.json', token);
+    if (result.health != null) return result.health!;
+    try {
+      final entries = KotatsuRepo.parseIndex(
+        jsonEncode(result.json),
+        repoBaseUrl: RepoUrl(base),
+      );
+      final usable = entries.any(
+        (e) => e.sources.any((s) => !s.novel && !s.nsfw),
+      );
+      return usable
+          ? SuggestedRepoHealth.healthy
+          : SuggestedRepoHealth.broken;
+    } on KotatsuUnsupportedIndex {
+      return SuggestedRepoHealth.broken;
+    }
   }
 
   Future<SuggestedRepoHealth> _checkBaseIndex(

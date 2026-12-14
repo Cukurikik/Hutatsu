@@ -20,6 +20,8 @@ import '../tsundoku/tsundoku_manager.dart';
 import '../tsundoku/tsundoku_provider.dart';
 import '../ireader/ireader_manager.dart';
 import '../ireader/ireader_provider.dart';
+import '../kotatsu/kotatsu_manager.dart';
+import '../kotatsu/kotatsu_provider.dart';
 import '../models/episode.dart';
 import '../models/home_section.dart';
 import '../models/media_detail.dart';
@@ -67,6 +69,7 @@ class SourceRepository implements CatalogueRepository {
     MihonManager? mihonManager,
     TsundokuManager? tsundokuManager,
     IReaderManager? ireaderManager,
+    KotatsuManager? kotatsuManager,
     LnReaderManager? lnrManager,
     MangayomiManager? mangayomiManager,
     // Optional so existing tests construct this unchanged; null simply means
@@ -91,6 +94,7 @@ class SourceRepository implements CatalogueRepository {
        _mihonManager = mihonManager ?? MihonManager(),
        _tsundokuManager = tsundokuManager ?? TsundokuManager(),
        _ireaderManager = ireaderManager ?? IReaderManager(),
+       _kotatsuManager = kotatsuManager ?? KotatsuManager(),
        // Novel twin of the above, kept nullable rather than defaulted:
        // LnReaderManager has no cheap no-arg default the way MihonManager
        // does (it's a thin read-through over a Hive box that [init] must
@@ -107,6 +111,7 @@ class SourceRepository implements CatalogueRepository {
   final MihonManager _mihonManager;
   final TsundokuManager _tsundokuManager;
   final IReaderManager _ireaderManager;
+  final KotatsuManager _kotatsuManager;
   final LnReaderManager? _lnrManager;
   final MangayomiManager? _mangayomiManager;
   final ActiveSourceCubit _active;
@@ -220,6 +225,9 @@ class SourceRepository implements CatalogueRepository {
   /// True for IReader novel DEX source ids (`iread:<sourceId>`, ronde 54).
   static bool _isIReader(EntityId id) => id.startsWith('iread:');
 
+  /// True for Kotatsu plugin manga source ids (`kota:<tag>/<key>`, ronde 57).
+  static bool _isKotatsu(EntityId id) => id.startsWith('kota:');
+
   /// True for installed Mangayomi bridge sources (`mg:<stable-key>`).
   static bool _isMangayomi(EntityId id) => id.startsWith('mg:');
 
@@ -303,6 +311,7 @@ class SourceRepository implements CatalogueRepository {
     Object.hashAll(_mihonManager.all.map((p) => p.sourceId)),
     Object.hashAll(_tsundokuManager.all.map((p) => p.sourceId)),
     Object.hashAll(_ireaderManager.all.map((p) => p.sourceId)),
+    Object.hashAll(_kotatsuManager.all.map((p) => p.sourceId)),
     Object.hashAll(_lnrManager?.installedSources.map((s) => s.id) ?? const []),
     _mangayomiManager?.revision ?? 0,
     sl.isRegistered<StremioManager>() ? sl<StremioManager>().revision : 0,
@@ -488,6 +497,13 @@ class SourceRepository implements CatalogueRepository {
         .where((p) => !p.info.nsfw || _prefs.nsfwSources)
         .map((p) => (id: EntityId(p.sourceId), name: p.displayName, lang: p.info.lang))
         .where((s) => !narrowByLang || _langOk(s.lang, _langsFor(_mangaLangs))),
+    // Kotatsu plugin manga sources (ronde 57): enabled per
+    // source in the manager, same 18+ toggle default off,
+    // including in search (this list feeds search).
+    ..._kotatsuManager.all
+        .where((p) => !p.info.nsfw || _prefs.nsfwSources)
+        .map((p) => (id: EntityId(p.sourceId), name: p.displayName, lang: p.info.lang))
+        .where((s) => !narrowByLang || _langOk(s.lang, _langsFor(_mangaLangs))),
     // LNReader novel sources — already `{id, name}` shaped, straight from
     // stored plugin meta (no NSFW concept for these yet).
     if (_lnrManager != null)
@@ -546,6 +562,8 @@ class SourceRepository implements CatalogueRepository {
     if (ts != null) return ts.info.baseUrl;
     final ir = _ireaderManager.get(sourceId);
     if (ir != null) return ir.info.baseUrl;
+    final ko = _kotatsuManager.get(sourceId);
+    if (ko != null) return ko.info.baseUrl;
     // LNReader chapter urls are paths too (resolved against the plugin's
     // `site`), same rationale as Mihon above.
     final l = _lnrManager?.get(sourceId);
@@ -630,6 +648,8 @@ class SourceRepository implements CatalogueRepository {
     if (ts != null) return ts.info.lang.nullIfEmpty;
     final ir = _ireaderManager.get(sourceId);
     if (ir != null) return ir.info.lang.nullIfEmpty;
+    final ko = _kotatsuManager.get(sourceId);
+    if (ko != null) return ko.info.lang.nullIfEmpty;
     final mg = _mangayomiManager?.get(sourceId);
     if (mg != null) {
       return mg.source.language.nullIfEmpty;
@@ -647,6 +667,7 @@ class SourceRepository implements CatalogueRepository {
     if (_isMihon(id)) return 'Mihon';
     if (_isTsundoku(id)) return 'Tsundoku';
     if (_isIReader(id)) return 'IReader';
+    if (_isKotatsu(id)) return 'Kotatsu';
     if (_isLnReader(id)) return 'LNReader';
     if (_isMangayomi(id)) return 'Mangayomi';
     if (_isNuvio(id)) return 'Nuvio';
@@ -672,6 +693,9 @@ class SourceRepository implements CatalogueRepository {
     }
     if (_isIReader(EntityId(sourceId))) {
       return _ireaderManager.get(sourceId)?.displayName ?? sourceId;
+    }
+    if (_isKotatsu(EntityId(sourceId))) {
+      return _kotatsuManager.get(sourceId)?.displayName ?? sourceId;
     }
     if (_isLnReader(EntityId(sourceId))) {
       return _lnrManager?.get(sourceId)?.displayName ?? sourceId;
@@ -719,6 +743,9 @@ class SourceRepository implements CatalogueRepository {
     if (_isIReader(EntityId(sourceId))) {
       return _ireaderManager.get(sourceId) != null;
     }
+    if (_isKotatsu(EntityId(sourceId))) {
+      return _kotatsuManager.get(sourceId) != null;
+    }
     if (_isLnReader(EntityId(sourceId))) {
       return _lnrManager?.get(sourceId) != null;
     }
@@ -761,6 +788,7 @@ class SourceRepository implements CatalogueRepository {
         _isMihon(EntityId(sourceId)) ||
         _isTsundoku(EntityId(sourceId)) ||
         _isIReader(EntityId(sourceId)) ||
+        _isKotatsu(EntityId(sourceId)) ||
         _isLnReader(EntityId(sourceId)) ||
         _isMangayomi(EntityId(sourceId)) ||
         _isStremio(EntityId(sourceId)) ||
@@ -802,6 +830,8 @@ class SourceRepository implements CatalogueRepository {
       p = _tsundokuManager.get(SourceId(resolved));
     } else if (_isIReader(EntityId(resolved))) {
       p = _ireaderManager.get(SourceId(resolved));
+    } else if (_isKotatsu(EntityId(resolved))) {
+      p = _kotatsuManager.get(SourceId(resolved));
     } else if (_isLnReader(EntityId(resolved))) {
       p = _lnrManager?.get(SourceId(resolved));
     } else if (_isMangayomi(EntityId(resolved))) {
@@ -924,6 +954,9 @@ class SourceRepository implements CatalogueRepository {
         'iread_popular' => p.popular(page: page),
         'iread_latest' =>
           p is IReaderProvider ? p.latest(page: page) : const [],
+        'kota_popular' => p.popular(page: page),
+        'kota_latest' =>
+          p is KotatsuProvider ? p.latest(page: page) : const [],
         'lnr_popular' => p.popular(page: page),
         'shos_popular' => p.popular(page: page),
         'mg_popular' => p.popular(page: page),
@@ -1071,6 +1104,13 @@ class SourceRepository implements CatalogueRepository {
               category: category,
               filtersJson: filtersJson,
             )
+          : (_isKotatsu(EntityId(resolved)) && provider is KotatsuProvider)
+          ? await provider.search(
+              query,
+              page,
+              category: category,
+              filtersJson: filtersJson,
+            )
           : (_isMangayomi(EntityId(resolved)) && provider is MangayomiProvider)
           ? await provider.search(
               query,
@@ -1113,6 +1153,7 @@ class SourceRepository implements CatalogueRepository {
   Future<List<MihonFilter>> mihonFilters(SourceId sourceId) async {
     if (!_isMihon(EntityId(sourceId)) &&
         !_isTsundoku(EntityId(sourceId)) &&
+        !_isKotatsu(EntityId(sourceId)) &&
         !_isIReader(EntityId(sourceId))) {
       return const [];
     }
@@ -1120,6 +1161,7 @@ class SourceRepository implements CatalogueRepository {
     if (p is MihonProvider) return p.getFilters();
     if (p is TsundokuProvider) return p.getFilters();
     if (p is IReaderProvider) return p.getFilters();
+    if (p is KotatsuProvider) return p.getFilters();
     return const [];
   }
 

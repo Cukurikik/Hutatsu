@@ -65,7 +65,15 @@ android {
         // The vendored Aniyomi network layer (OkHttpExtensions.parseAs) uses Kotlin
         // context parameters, a preview feature in Kotlin 2.2.x. Enabling the syntax
         // is additive — existing sources don't use it, so nothing else is affected.
-        freeCompilerArgs = freeCompilerArgs + listOf("-Xcontext-parameters")
+        freeCompilerArgs = freeCompilerArgs + listOf(
+            "-Xcontext-parameters",
+            // Vendored Kotatsu parser-api contract (ronde 57) is
+            // written against its own InternalParsersApi opt-in
+            // and experimental contracts, exactly as upstream
+            // compiles it.
+            "-opt-in=org.koitharu.kotatsu.parsers.InternalParsersApi",
+            "-opt-in=kotlin.contracts.ExperimentalContracts",
+        )
     }
 
     defaultConfig {

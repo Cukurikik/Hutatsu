@@ -3026,5 +3026,17 @@
 	"dexQuarantineReasonCorrupt": "無法讀取驗證記錄；在您再次接受之前不會載入。",
 	"indexCacheStale": "正在顯示已儲存副本 — 無法重新整理",
 	"updateCheckUnknown": "無法檢查更新 — 正在顯示已儲存資訊",
-	"stremioBadgeConfigurationRequired": "需要設定"
+	"stremioBadgeConfigurationRequired": "需要設定",
+	"kotatsu": "Kotatsu",
+	"addKotatsuRepo": "新增 Kotatsu 儲存庫",
+	"pasteRepoBaseUrlKotatsu": "貼上儲存庫的基礎 URL，應用程式會自行找到其 index.min.json。直接指向 index.min.json 的連結也可以。",
+	"kotatsuUnsupportedRepo": "不支援的 Kotatsu 儲存庫格式。僅支援經典外掛 JAR 索引（包含外掛條目的 index.min.json）。",
+	"kotatsuRepoLoadFailed": "無法載入此儲存庫。",
+	"kotatsuInstallFailed": "無法安裝此外掛。已保留先前的版本。",
+	"kotatsuInstalledSources": "外掛已安裝：{n} 個來源。在「已安裝」中啟用你需要的來源。",
+	"@kotatsuInstalledSources": {"placeholders": {"n": {"type": "int"}}},
+	"kotatsuEntrySummary": "v{version} · {manga} 個漫畫來源 · {novel} 個小說（略過）",
+	"@kotatsuEntrySummary": {"placeholders": {"version": {"type": "String"}, "manga": {"type": "int"}, "novel": {"type": "int"}}},
+	"kotatsuNoRepos": "尚未新增 Kotatsu 儲存庫。\n點按「新增 Kotatsu 儲存庫」來新增。",
+	"kotatsuNoInstalled": "未安裝 Kotatsu 來源。"
 }

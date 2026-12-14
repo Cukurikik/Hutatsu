@@ -149,8 +149,8 @@ void main() {
 
     test('registration totals are pinned', () {
       final counts = countRegistrations(readDiModule());
-      expect(counts.total, 107, reason: '98 in initDependencies + 9 Z Mode (ronde 56: ShosetsuManager)');
-      expect(counts.eager, 101);
+      expect(counts.total, 108, reason: '99 in initDependencies + 9 Z Mode (ronde 57: KotatsuManager)');
+      expect(counts.eager, 102);
       expect(counts.lazy, 6);
       // No factory registration exists in the app today, so there is no
       // factory-lifetime behaviour to pin; if one is ever added, this

@@ -6774,4 +6774,42 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get stremioBadgeConfigurationRequired => 'Perlu penyiapan';
+
+  @override
+  String get kotatsu => 'Kotatsu';
+
+  @override
+  String get addKotatsuRepo => 'Tambah repo Kotatsu';
+
+  @override
+  String get pasteRepoBaseUrlKotatsu =>
+      'Tempel URL dasar repo — aplikasi menemukan index.min.json-nya sendiri. Tautan langsung ke index.min.json juga bisa.';
+
+  @override
+  String get kotatsuUnsupportedRepo =>
+      'Bentuk repositori Kotatsu tidak didukung. Hanya indeks plugin JAR klasik (index.min.json berisi entri plugin) yang didukung.';
+
+  @override
+  String get kotatsuRepoLoadFailed => 'Repositori ini tidak bisa dimuat.';
+
+  @override
+  String get kotatsuInstallFailed =>
+      'Plugin ini tidak bisa dipasang. Versi sebelumnya dipertahankan.';
+
+  @override
+  String kotatsuInstalledSources(int n) {
+    return 'Plugin terpasang: $n sumber. Aktifkan yang diinginkan di Terpasang.';
+  }
+
+  @override
+  String kotatsuEntrySummary(String version, int manga, int novel) {
+    return 'v$version · $manga sumber manga · $novel novel (dilewati)';
+  }
+
+  @override
+  String get kotatsuNoRepos =>
+      'Belum ada repo Kotatsu.\nKetuk \"Tambah repo Kotatsu\" untuk menambah.';
+
+  @override
+  String get kotatsuNoInstalled => 'Tidak ada sumber Kotatsu terpasang.';
 }

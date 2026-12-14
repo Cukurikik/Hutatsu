@@ -274,7 +274,7 @@ void main() {
       // Ronde 54: ireader twin files add 17 migrated sites, so 386.
       // Ronde 55: five URL-bearing debug sites deleted (DEX check
       // failures + CloudStream check), so 381.
-      expect(debug, 381, reason: 'debugPrint sites migrated');
+      expect(debug, 389, reason: 'debugPrint sites migrated');
       expect(info, 47, reason: 'info sites');
       expect(warning, 6, reason: 'warning sites');
       expect(error, 14, reason: 'error sites');
@@ -305,6 +305,11 @@ void main() {
         'lib/core/ireader/ireader_manager.dart',
         'lib/core/ireader/ireader_extension_service.dart',
         'lib/features/sources/ireader_sources_screen.dart',
+        // Ronde 57 kotatsu twins of the ireader files above.
+        'lib/core/kotatsu/kotatsu_manager.dart',
+        'lib/core/kotatsu/kotatsu_extension_service.dart',
+        'lib/features/sources/kotatsu_sources_screen.dart',
+        'lib/features/sources/kotatsu_repo_tab.dart',
       };
       final found = <String>{};
       var sites = 0;
@@ -321,7 +326,7 @@ void main() {
       expect(found, expected);
       // Ronde 53 tsundoku twins: +5 toast sites, so 19.
       // Ronde 54 ireader twins: +5 toast sites, so 24.
-      expect(sites, 24, reason: 'success/info toast sites');
+      expect(sites, 32, reason: 'success/info toast sites');
     });
 
     test('showError is used by exactly the error-toast files', () {

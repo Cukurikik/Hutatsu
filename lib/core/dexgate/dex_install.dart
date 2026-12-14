@@ -554,3 +554,198 @@ String cloudStreamIdentity(String fileName) {
   final tag = parts.length > 2 ? parts.sublist(2).join('@') : 'legacy';
   return dexIdentity(DexEcosystem.cloudstream, name, tag: tag);
 }
+
+/// Kotatsu pin identity from an artifact key `<repoTag>@<pkg>`
+/// (ronde 57): repo-scoped like CloudStream, because the same
+/// plugin package from two repos is two artifacts and a JAR has
+/// no signer/package proof of its own.
+String kotatsuIdentity(String artifactKey) {
+  final at = artifactKey.indexOf('@');
+  if (at <= 0) return dexIdentity(DexEcosystem.kotatsu, artifactKey);
+  return dexIdentity(
+    DexEcosystem.kotatsu,
+    artifactKey.substring(at + 1),
+    tag: artifactKey.substring(0, at),
+  );
+}
+
+/// Verifies a staged Kotatsu plugin JAR (ronde 57). The JAR is
+/// unsigned; the index `sha256` is consistency only, so the
+/// first install is explicit TOFU even when the hash matches
+/// and every hash-changing update needs explicit confirmation
+/// (auto-update/restore defer). Mismatch/malformed hard-reject.
+Future<DexTrustPin> verifyStagedJar({
+  required String artifactKey,
+  required String displayName,
+  required int code,
+  required IntegrityField indexHash,
+  required File staging,
+  required DexTrustPinStore store,
+  DexTrustConfirm? confirm,
+  String repoLabel = '',
+}) async {
+  final identity = kotatsuIdentity(artifactKey);
+  final at = artifactKey.indexOf('@');
+  if (at <= 0 ||
+      !isSafeDexIdentityPart(artifactKey.substring(0, at)) ||
+      !isSafeDexIdentityPart(artifactKey.substring(at + 1))) {
+    throw const DexTrustRefused(DexTrustReason.unreadable);
+  }
+  await store.ensureLoaded();
+  final pin = await store.pinFor(identity);
+  String? hash;
+  var unreadable = false;
+  try {
+    final size = await staging.length();
+    if (size == 0 || size > dexMaxFileBytes) {
+      throw DexTrustRefused(
+        size > dexMaxFileBytes
+            ? DexTrustReason.fileTooLarge
+            : DexTrustReason.unreadable,
+        displayName: displayName,
+      );
+    }
+    if (!await hasZipMagic(staging)) unreadable = true;
+    hash = await _hashFile(staging);
+  } on DexTrustRefused {
+    rethrow;
+  } catch (_) {
+    unreadable = true;
+  }
+  final decision = evaluateDexInstall(
+    pin: pin,
+    hash: hash,
+    signers: const [],
+    code: code,
+    indexHash: indexHash,
+    pinStoreCorrupt: store.corrupt,
+    unreadable: unreadable,
+    indexHashConsistencyOnly: true,
+  );
+  if (decision.rejected) {
+    logDexTrustVerdict(DexEcosystem.kotatsu, decision.reason!);
+    throw DexTrustRefused(decision.reason!, displayName: displayName);
+  }
+  if (decision.needsConfirm) {
+    logDexTrustVerdict(DexEcosystem.kotatsu, decision.reason!);
+    final challenge = DexTrustChallenge(
+      identity: identity,
+      ecosystem: DexEcosystem.kotatsu,
+      displayName: displayName,
+      reason: decision.reason!,
+      oldCode: pin?.code ?? 0,
+      newCode: code,
+      hash: hash!,
+      signers: const [],
+      permissions: const [],
+      repoLabel: repoLabel,
+    );
+    final accepted = confirm != null && await confirm(challenge);
+    if (!accepted) {
+      throw DexTrustRefused(decision.reason!, displayName: displayName);
+    }
+  }
+  return DexTrustPin(
+    identity: identity,
+    hash: hash!,
+    signers: const [],
+    code: code,
+    origin: decision.origin ?? DexTrustOrigin.tofu,
+    pinnedAtMs: store.clock.now().millisecondsSinceEpoch,
+  );
+}
+
+/// Boot verification for the Kotatsu JAR directory. Same
+/// quarantine contract as [verifyInstalledCs3Dir]; file names
+/// are `<repoTag>@<pkg>.jar`, identity `kotatsu:<repoTag>:<pkg>`.
+Future<List<File>> verifyInstalledJarDir({
+  required Directory dir,
+  required DexTrustPinStore store,
+}) async {
+  DexQuarantine.setVerifying(DexEcosystem.kotatsu, true);
+  try {
+    await store.ensureLoaded();
+    await store.writeMirror();
+    if (!await dir.exists()) return const [];
+    final files = await dir
+        .list()
+        .where((e) => e is File && e.path.endsWith('.jar'))
+        .cast<File>()
+        .toList();
+
+    // Crash recovery, same contract as the APK/.cs3 dirs.
+    for (final bak in await dir
+        .list()
+        .where((e) => e is File && e.path.endsWith('.jar.bak'))
+        .cast<File>()
+        .toList()) {
+      final finalPath = bak.path.substring(0, bak.path.length - 4);
+      final name = finalPath.split('/').last.replaceAll('.jar', '');
+      final pin = await store.pinFor(kotatsuIdentity(name));
+      final finalFile = File(finalPath);
+      if (!await finalFile.exists()) {
+        await bak.rename(finalPath);
+        if (!files.any((f) => f.path == finalPath)) files.add(File(finalPath));
+        continue;
+      }
+      if (pin == null) continue;
+      final finalOk = await _hashFile(finalFile) == pin.hash;
+      if (!finalOk && await _hashFile(bak) == pin.hash) {
+        await finalFile.delete();
+        await bak.rename(finalPath);
+        if (!files.any((f) => f.path == finalPath)) files.add(File(finalPath));
+      }
+    }
+
+    final verified = <File>[];
+    const chunk = 4;
+    for (var i = 0; i < files.length; i += chunk) {
+      final slice = files.skip(i).take(chunk);
+      final results = await Future.wait(
+        slice.map((file) async {
+          final name = file.path.split('/').last.replaceAll('.jar', '');
+          final identity = kotatsuIdentity(name);
+          String? hash;
+          var unreadable = false;
+          try {
+            if (!await hasZipMagic(file)) unreadable = true;
+            hash = await _hashFile(file);
+          } catch (_) {
+            unreadable = true;
+          }
+          final pin = await store.pinFor(identity);
+          final decision = evaluateDexBoot(
+            pin: pin,
+            hash: hash,
+            signers: const [],
+            pinStoreCorrupt: store.corrupt,
+            unreadable: unreadable,
+          );
+          if (decision.allowed) {
+            DexQuarantine.remove(identity);
+            return file;
+          }
+          logDexTrustVerdict(DexEcosystem.kotatsu, decision.reason!);
+          DexQuarantine.put(
+            DexQuarantineEntry(
+              identity: identity,
+              ecosystem: DexEcosystem.kotatsu,
+              displayName: name,
+              filePath: file.path,
+              reason: decision.reason!,
+              hash: hash ?? '',
+              signers: const [],
+              code: pin?.code ?? 0,
+              permissions: const [],
+            ),
+          );
+          return null;
+        }),
+      );
+      verified.addAll(results.whereType<File>());
+    }
+    return verified;
+  } finally {
+    DexQuarantine.setVerifying(DexEcosystem.kotatsu, false);
+  }
+}

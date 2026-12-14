@@ -6768,4 +6768,42 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get stremioBadgeConfigurationRequired => 'Kurulum gerekli';
+
+  @override
+  String get kotatsu => 'Kotatsu';
+
+  @override
+  String get addKotatsuRepo => 'Kotatsu deposu ekle';
+
+  @override
+  String get pasteRepoBaseUrlKotatsu =>
+      'Deponun temel URL’sini yapıştırın — uygulama index.min.json dosyasını kendisi bulur. index.min.json’a doğrudan bağlantı da çalışır.';
+
+  @override
+  String get kotatsuUnsupportedRepo =>
+      'Desteklenmeyen Kotatsu depo biçimi. Yalnızca klasik eklenti JAR dizini (eklenti girdileri içeren index.min.json) desteklenir.';
+
+  @override
+  String get kotatsuRepoLoadFailed => 'Bu depo yüklenemedi.';
+
+  @override
+  String get kotatsuInstallFailed =>
+      'Bu eklenti kurulamadı. Önceki sürüm korundu.';
+
+  @override
+  String kotatsuInstalledSources(int n) {
+    return 'Eklenti kuruldu: $n kaynak. İstediğiniz kaynakları Yüklü bölümünden etkinleştirin.';
+  }
+
+  @override
+  String kotatsuEntrySummary(String version, int manga, int novel) {
+    return 'v$version · $manga manga kaynağı · $novel roman (atlanır)';
+  }
+
+  @override
+  String get kotatsuNoRepos =>
+      'Henüz Kotatsu deposu eklenmedi.\nEklemek için \"Kotatsu deposu ekle\"ye dokunun.';
+
+  @override
+  String get kotatsuNoInstalled => 'Yüklü Kotatsu kaynağı yok.';
 }

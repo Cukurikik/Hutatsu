@@ -163,6 +163,9 @@ import '../ireader/ireader_extension_service.dart';
 import '../ireader/ireader_manager.dart';
 import '../ireader/ireader_provider.dart';
 import '../ireader/ireader_repo.dart';
+import '../kotatsu/kotatsu_extension_service.dart';
+import '../kotatsu/kotatsu_manager.dart';
+import '../kotatsu/kotatsu_provider.dart';
 import '../../features/auth/auth_cubit.dart';
 import '../../features/auth/tv_pairing_service.dart';
 import '../../features/home/cubit/home_cache.dart';
@@ -870,6 +873,10 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
   // in-memory singleton, Android gate on the boot step below.
   final ireaderManager = IReaderManager(profiles: profileSources, indexCache: indexCache);
   sl.registerSingleton<IReaderManager>(ireaderManager);
+  // Kotatsu plugin-JAR registry (ronde 57): same unconditional
+  // in-memory singleton, Android gate on the boot step below.
+  final kotatsuManager = KotatsuManager(profiles: profileSources, indexCache: indexCache);
+  sl.registerSingleton<KotatsuManager>(kotatsuManager);
 
   // LNReader novel-extension registry — the novel twin of MihonManager above.
   // Unlike Mihon, LNReader plugins are plain JS (no native APK/DEX), so there's
@@ -1022,6 +1029,7 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
         mihon: MihonExtensionService(),
         tsundoku: TsundokuExtensionService(),
         ireader: IReaderExtensionService(),
+        kotatsu: KotatsuExtensionService(),
         lnreader: lnrService,
         mangayomi: mangayomiManager,
       ),
@@ -1366,6 +1374,60 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
       );
     }
   });
+  // Guarded Kotatsu boot step (ronde 57): twin of the IReader
+  // step. Opens boxes (installed/repos/nsfw/enabled before
+  // listSources), verifies installed JARs against kotatsu:
+  // pins, and loads only the verified allowlist. Quarantined
+  // files stay unloaded for explicit confirmation in the
+  // Kotatsu screen; no source is enabled by boot.
+  Future.microtask(() async {
+    if (!Platform.isAndroid) return;
+    try {
+      if (!Hive.isBoxOpen(KotatsuExtensionService.installedBoxName)) {
+        await openBoxSafely<dynamic>(
+          KotatsuExtensionService.installedBoxName,
+        );
+      }
+      if (!Hive.isBoxOpen('kotatsu_repos')) {
+        await openBoxSafely<String>('kotatsu_repos');
+      }
+      if (!Hive.isBoxOpen(KotatsuExtensionService.nsfwBoxName)) {
+        await openBoxSafely<dynamic>(KotatsuExtensionService.nsfwBoxName);
+      }
+      if (!Hive.isBoxOpen(KotatsuManager.enabledBoxName)) {
+        await openBoxSafely<dynamic>(KotatsuManager.enabledBoxName);
+      }
+      final support = await getWritableAppDirectory();
+      final dir = Directory('${support.path}/kotatsu');
+      final service = KotatsuExtensionService();
+      final verified = await service.verifyInstalled(dir);
+      await service.loadInstalled(dir.path, files: verified);
+      final sources = await service.listSources();
+      final providers = sources
+          .map((s) => KotatsuProvider(info: s))
+          .toList();
+      kotatsuManager.registerAll(providers);
+      if (sl.isRegistered<ActiveSourceCubit>()) {
+        final showNsfw = sl.isRegistered<PlaybackPrefs>()
+            ? sl<PlaybackPrefs>().nsfwSources
+            : false;
+        final changed = sl<ActiveSourceCubit>().reapplySaved((id) {
+          final p = kotatsuManager.get(SourceId(id));
+          if (p == null) return false;
+          if (p.info.nsfw && !showNsfw) return false;
+          return true;
+        });
+        if (changed && sl.isRegistered<HomeCubit>()) {
+          sl<HomeCubit>().load();
+        }
+      }
+    } catch (e, st) {
+      ErrorReporting.debug(
+        'boot step failed (non-fatal): $e\n$st',
+        context: 'kotatsu',
+      );
+    }
+  });
 
   // Global cubit so any widget can read/write the active source id and
   // descendants can react via BlocBuilder/BlocListener. Persists the pick to a
@@ -1529,6 +1591,7 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
       mihonManager: mihonManager,
       tsundokuManager: tsundokuManager,
       ireaderManager: ireaderManager,
+      kotatsuManager: kotatsuManager,
       lnrManager: lnrManager,
       mangayomiManager: mangayomiManager,
       activeSource: sl<ActiveSourceCubit>(),

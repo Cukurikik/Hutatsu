@@ -49,14 +49,17 @@ class _Hero extends StatelessWidget {
     // CF session) instead of CachedNetworkImage which cannot pass Cloudflare.
     final aniSrcId = coverHeaders?['x-ani-src'];
     final mihonSrcId = coverHeaders?['x-mihon-src'];
-    if (aniSrcId != null || mihonSrcId != null) {
+    final kotaSrcKey = coverHeaders?['x-kota-src'];
+    if (aniSrcId != null || mihonSrcId != null || kotaSrcKey != null) {
       return Image(
         // Resize to the backdrop's memCacheWidth (matches the non-native path)
         // so a full-res cover doesn't sit in the image cache.
         image: ResizeImage(
           aniSrcId != null
               ? AniyomiImage(SourceNumericId(int.parse(aniSrcId)), WebUrl(coverUrl))
-              : MihonImage(SourceNumericId(int.parse(mihonSrcId!)), WebUrl(coverUrl)),
+              : mihonSrcId != null
+              ? MihonImage(SourceNumericId(int.parse(mihonSrcId)), WebUrl(coverUrl))
+              : KotatsuImage(kotaSrcKey!, WebUrl(coverUrl)),
           width: imageDecodeWidth,
         ),
         fit: BoxFit.cover,

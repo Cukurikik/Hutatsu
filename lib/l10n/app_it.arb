@@ -3026,5 +3026,17 @@
 	"dexQuarantineReasonCorrupt": "I record di verifica non sono leggibili; non viene caricata finché non la accetti di nuovo.",
 	"indexCacheStale": "Copia salvata visualizzata — aggiornamento non riuscito",
 	"updateCheckUnknown": "Impossibile controllare gli aggiornamenti — informazioni salvate visualizzate",
-	"stremioBadgeConfigurationRequired": "Configurazione richiesta"
+	"stremioBadgeConfigurationRequired": "Configurazione richiesta",
+	"kotatsu": "Kotatsu",
+	"addKotatsuRepo": "Aggiungi repo Kotatsu",
+	"pasteRepoBaseUrlKotatsu": "Incolla l'URL base del repo: l'app trova da sola il suo index.min.json. Funziona anche un link diretto a index.min.json.",
+	"kotatsuUnsupportedRepo": "Formato di repository Kotatsu non supportato. È supportato solo l’indice classico dei plugin JAR (index.min.json con voci plugin).",
+	"kotatsuRepoLoadFailed": "Impossibile caricare questo repository.",
+	"kotatsuInstallFailed": "Impossibile installare questo plugin. La versione precedente è stata mantenuta.",
+	"kotatsuInstalledSources": "Plugin installato: {n} fonti. Attiva quelle che vuoi in Installate.",
+	"@kotatsuInstalledSources": {"placeholders": {"n": {"type": "int"}}},
+	"kotatsuEntrySummary": "v{version} · {manga} fonti manga · {novel} novel (saltate)",
+	"@kotatsuEntrySummary": {"placeholders": {"version": {"type": "String"}, "manga": {"type": "int"}, "novel": {"type": "int"}}},
+	"kotatsuNoRepos": "Nessun repo Kotatsu aggiunto.\nTocca «Aggiungi repo Kotatsu» per aggiungerne uno.",
+	"kotatsuNoInstalled": "Nessuna fonte Kotatsu installata."
 }

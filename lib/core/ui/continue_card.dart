@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../../l10n/l10n.dart';
 import '../aniyomi/aniyomi_image_provider.dart';
 import '../cache/memory_cache.dart';
+import '../kotatsu/kotatsu_image_provider.dart';
 import '../mihon/mihon_image_provider.dart';
 import '../poster_source/custom_poster_prefs.dart';
 import '../theme/app_colors.dart';
@@ -412,7 +413,8 @@ class _ContinueCardState extends State<ContinueCard> {
                   ColoredBox(color: AppColors.surface2)
                 else if (!usingCustom &&
                     (widget.headers?['x-ani-src'] != null ||
-                        widget.headers?['x-mihon-src'] != null))
+                        widget.headers?['x-mihon-src'] != null ||
+                        widget.headers?['x-kota-src'] != null))
                   // Cloudflare-walled Aniyomi/Mihon image — load via the source's
                   // native client instead of CachedNetworkImage.
                   Image(
@@ -422,8 +424,13 @@ class _ContinueCardState extends State<ContinueCard> {
                               SourceNumericId(int.parse(widget.headers!['x-ani-src']!)),
                               WebUrl(artUrl),
                             )
-                          : MihonImage(
+                          : widget.headers?['x-mihon-src'] != null
+                          ? MihonImage(
                               SourceNumericId(int.parse(widget.headers!['x-mihon-src']!)),
+                              WebUrl(artUrl),
+                            )
+                          : KotatsuImage(
+                              widget.headers!['x-kota-src']!,
                               WebUrl(artUrl),
                             ),
                       width: memW,
@@ -702,12 +709,15 @@ class _ContinueReadingCardState extends State<ContinueReadingCard> {
       return ColoredBox(color: AppColors.surface);
     }
     if (widget.headers?['x-ani-src'] != null ||
-        widget.headers?['x-mihon-src'] != null) {
+        widget.headers?['x-mihon-src'] != null ||
+        widget.headers?['x-kota-src'] != null) {
       return Image(
         image: ResizeImage(
           widget.headers?['x-ani-src'] != null
               ? AniyomiImage(SourceNumericId(int.parse(widget.headers!['x-ani-src']!)), WebUrl(url))
-              : MihonImage(SourceNumericId(int.parse(widget.headers!['x-mihon-src']!)), WebUrl(url)),
+              : widget.headers?['x-mihon-src'] != null
+              ? MihonImage(SourceNumericId(int.parse(widget.headers!['x-mihon-src']!)), WebUrl(url))
+              : KotatsuImage(widget.headers!['x-kota-src']!, WebUrl(url)),
           width: memW,
         ),
         fit: BoxFit.cover,

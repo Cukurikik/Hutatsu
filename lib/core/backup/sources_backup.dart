@@ -18,6 +18,8 @@ import '../tsundoku/tsundoku_extension_service.dart';
 import '../tsundoku/tsundoku_repo.dart';
 import '../ireader/ireader_extension_service.dart';
 import '../ireader/ireader_repo.dart';
+import '../kotatsu/kotatsu_extension_service.dart';
+import '../kotatsu/kotatsu_repo.dart';
 import '../provider/cloudstream_provider.dart';
 import '../provider/provider_registry.dart';
 import '../provider/provider_repo_registry.dart';
@@ -58,6 +60,9 @@ class SourcesBackup {
     IReaderExtensionService? ireader,
     Future<List<AniyomiRepoEntry>> Function(RepoUrl repoBaseUrl)?
     fetchIReaderIndex,
+    KotatsuExtensionService? kotatsu,
+    Future<List<KotatsuRepoEntry>> Function(RepoUrl repoBaseUrl)?
+    fetchKotatsuIndex,
     LnReaderExtensionService? lnreader,
     MangayomiManager? mangayomi,
   }) : _ani = aniyomi,
@@ -68,6 +73,8 @@ class SourcesBackup {
        _fetchTsundokuIndex = fetchTsundokuIndex ?? TsundokuRepo.fetchIndex,
        _ireader = ireader,
        _fetchIReaderIndex = fetchIReaderIndex ?? IReaderRepo.fetchIndex,
+       _kotatsu = kotatsu,
+       _fetchKotatsuIndex = fetchKotatsuIndex ?? KotatsuRepo.fetchIndex,
        _lnr = lnreader,
        _mangayomi = mangayomi;
 
@@ -99,6 +106,11 @@ class SourcesBackup {
   final Future<List<AniyomiRepoEntry>> Function(RepoUrl repoBaseUrl)
   _fetchIReaderIndex;
 
+  final KotatsuExtensionService? _kotatsu;
+
+  final Future<List<KotatsuRepoEntry>> Function(RepoUrl repoBaseUrl)
+  _fetchKotatsuIndex;
+
   /// Null in tests that don't need LNReader restore.
   final LnReaderExtensionService? _lnr;
 
@@ -121,6 +133,7 @@ class SourcesBackup {
   static const String _mihonReposBoxName = 'mihon_repos';
   static const String _tsundokuReposBoxName = 'tsundoku_repos';
   static const String _ireaderReposBoxName = 'ireader_repos';
+  static const String _kotatsuReposBoxName = 'kotatsu_repos';
 
   // The Hive box of tracked LNReader (novel) repo index URLs (Box<String>,
   // list-style). Matches `kLnReaderReposBoxName` in
@@ -175,6 +188,10 @@ class SourcesBackup {
     // IReader: repo URLs + package names only, never pins (ronde 54).
     'ireaderRepoUrls': _readIReaderRepoUrls(all: true),
     'ireaderPkgs': _readIReaderPkgs(all: true),
+    // Kotatsu: repo URLs + artifact keys only, never pins,
+    // enabled sets or NSFW labels (ronde 57).
+    'kotatsuRepoUrls': _readKotatsuRepoUrls(all: true),
+    'kotatsuArtifacts': _readKotatsuArtifacts(all: true),
     'lnreaderRepoUrls': _readLnReaderRepoUrls(all: true),
     'lnreaderPkgs': _readLnReaderPkgs(all: true),
     'mangayomiRepoUrls':
@@ -552,6 +569,74 @@ class SourcesBackup {
       }
     }
 
+    // Kotatsu repos + artifacts (ronde 57). Restore installs
+    // with NO confirm callback: a first install is explicit
+    // TOFU, so the gate refuses it here and it is recorded as
+    // a failure for manual verification — trust is never
+    // imported from a backup, and no source is enabled.
+    final kotatsuRepoUrls =
+        (data['kotatsuRepoUrls'] as List?)?.cast<String>() ??
+        const <String>[];
+    if (kotatsuRepoUrls.isNotEmpty) {
+      try {
+        final box = Hive.isBoxOpen(_kotatsuReposBoxName)
+            ? Hive.box<String>(_kotatsuReposBoxName)
+            : await openBoxSafely<String>(_kotatsuReposBoxName);
+        for (final url in kotatsuRepoUrls) {
+          if (box.values.contains(url)) continue;
+          await box.add(url);
+        }
+      } catch (_) {
+        failures.add('Kotatsu repos');
+      }
+    }
+    final kotatsuArtifacts =
+        (data['kotatsuArtifacts'] as List?)?.cast<String>() ??
+        const <String>[];
+    if (kotatsuArtifacts.isNotEmpty && _kotatsu != null) {
+      if (!Hive.isBoxOpen(KotatsuExtensionService.installedBoxName)) {
+        try {
+          await openBoxSafely<dynamic>(
+            KotatsuExtensionService.installedBoxName,
+          );
+        } catch (_) {}
+      }
+      final installed = _readKotatsuArtifacts().toSet();
+      final missing = kotatsuArtifacts
+          .where((a) => !installed.contains(a))
+          .toList();
+      if (missing.isNotEmpty) {
+        final repoUrls = <String>{
+          ...kotatsuRepoUrls,
+          if (Hive.isBoxOpen(_kotatsuReposBoxName))
+            ...Hive.box<String>(_kotatsuReposBoxName).values,
+        };
+        final entriesByArtifact = <String, KotatsuRepoEntry>{};
+        for (final url in repoUrls) {
+          try {
+            for (final e in await _fetchKotatsuIndex(RepoUrl(url))) {
+              entriesByArtifact.putIfAbsent(e.artifactKey, () => e);
+            }
+          } catch (_) {}
+        }
+        for (final artifact in missing) {
+          final entry = entriesByArtifact[artifact];
+          if (entry == null) {
+            failures.add('Kotatsu extension: $artifact');
+            continue;
+          }
+          try {
+            final providers = await _kotatsu.installFromRepo(entry);
+            if (providers.isEmpty) {
+              failures.add('Kotatsu extension: ${entry.name}');
+            }
+          } catch (_) {
+            failures.add('Kotatsu extension: ${entry.name}');
+          }
+        }
+      }
+    }
+
     // LNReader repos (union into the Box<String> list) ------------------------
     final lnrRepoUrls =
         (data['lnreaderRepoUrls'] as List?)?.cast<String>() ?? const <String>[];
@@ -875,6 +960,26 @@ class SourcesBackup {
           ProfileSources.nsIReader,
           Hive.box<dynamic>(
             IReaderExtensionService.installedBoxName,
+          ).keys.map((k) => k.toString()).toList(),
+        )
+      : const [];
+
+  List<RepoUrl> _readKotatsuRepoUrls({bool all = false}) =>
+      Hive.isBoxOpen(_kotatsuReposBoxName)
+      ? _mine(
+          all,
+          ProfileSources.nsKotatsuRepo,
+          Hive.box<String>(_kotatsuReposBoxName).values.toList(),
+        ).map(RepoUrl.new).toList()
+      : const [];
+
+  List<String> _readKotatsuArtifacts({bool all = false}) =>
+      Hive.isBoxOpen(KotatsuExtensionService.installedBoxName)
+      ? _mine(
+          all,
+          ProfileSources.nsKotatsu,
+          Hive.box<dynamic>(
+            KotatsuExtensionService.installedBoxName,
           ).keys.map((k) => k.toString()).toList(),
         )
       : const [];

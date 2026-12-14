@@ -3177,5 +3177,17 @@
 	"dexQuarantineReasonCorrupt": "Doğrulama kayıtları okunamadı; yeniden kabul edene kadar yüklenmez.",
 	"indexCacheStale": "Kaydedilmiş kopya gösteriliyor — yenilenemedi",
 	"updateCheckUnknown": "Güncellemeler denetlenemedi — kaydedilmiş bilgiler gösteriliyor",
-	"stremioBadgeConfigurationRequired": "Kurulum gerekli"
+	"stremioBadgeConfigurationRequired": "Kurulum gerekli",
+	"kotatsu": "Kotatsu",
+	"addKotatsuRepo": "Kotatsu deposu ekle",
+	"pasteRepoBaseUrlKotatsu": "Deponun temel URL’sini yapıştırın — uygulama index.min.json dosyasını kendisi bulur. index.min.json’a doğrudan bağlantı da çalışır.",
+	"kotatsuUnsupportedRepo": "Desteklenmeyen Kotatsu depo biçimi. Yalnızca klasik eklenti JAR dizini (eklenti girdileri içeren index.min.json) desteklenir.",
+	"kotatsuRepoLoadFailed": "Bu depo yüklenemedi.",
+	"kotatsuInstallFailed": "Bu eklenti kurulamadı. Önceki sürüm korundu.",
+	"kotatsuInstalledSources": "Eklenti kuruldu: {n} kaynak. İstediğiniz kaynakları Yüklü bölümünden etkinleştirin.",
+	"@kotatsuInstalledSources": {"placeholders": {"n": {"type": "int"}}},
+	"kotatsuEntrySummary": "v{version} · {manga} manga kaynağı · {novel} roman (atlanır)",
+	"@kotatsuEntrySummary": {"placeholders": {"version": {"type": "String"}, "manga": {"type": "int"}, "novel": {"type": "int"}}},
+	"kotatsuNoRepos": "Henüz Kotatsu deposu eklenmedi.\nEklemek için \"Kotatsu deposu ekle\"ye dokunun.",
+	"kotatsuNoInstalled": "Yüklü Kotatsu kaynağı yok."
 }

@@ -3026,5 +3026,17 @@
 	"dexQuarantineReasonCorrupt": "Die Prüfaufzeichnungen konnten nicht gelesen werden; wird erst nach erneuter Bestätigung geladen.",
 	"indexCacheStale": "Gespeicherte Kopie wird angezeigt — Aktualisierung fehlgeschlagen",
 	"updateCheckUnknown": "Updates konnten nicht geprüft werden — gespeicherte Informationen werden angezeigt",
-	"stremioBadgeConfigurationRequired": "Einrichtung erforderlich"
+	"stremioBadgeConfigurationRequired": "Einrichtung erforderlich",
+	"kotatsu": "Kotatsu",
+	"addKotatsuRepo": "Kotatsu-Repo hinzufügen",
+	"pasteRepoBaseUrlKotatsu": "Basis-URL des Repos einfügen — die App findet die index.min.json selbst. Ein direkter Link zur index.min.json geht auch.",
+	"kotatsuUnsupportedRepo": "Nicht unterstützte Kotatsu-Repo-Form. Nur der klassische Plugin-JAR-Index (index.min.json mit Plugin-Einträgen) wird unterstützt.",
+	"kotatsuRepoLoadFailed": "Dieses Repo konnte nicht geladen werden.",
+	"kotatsuInstallFailed": "Dieses Plugin konnte nicht installiert werden. Die vorherige Version wurde behalten.",
+	"kotatsuInstalledSources": "Plugin installiert: {n} Quellen. Aktiviere die gewünschten unter Installiert.",
+	"@kotatsuInstalledSources": {"placeholders": {"n": {"type": "int"}}},
+	"kotatsuEntrySummary": "v{version} · {manga} Manga-Quellen · {novel} Novel (übersprungen)",
+	"@kotatsuEntrySummary": {"placeholders": {"version": {"type": "String"}, "manga": {"type": "int"}, "novel": {"type": "int"}}},
+	"kotatsuNoRepos": "Noch keine Kotatsu-Repos hinzugefügt.\nTippe auf „Kotatsu-Repo hinzufügen“.",
+	"kotatsuNoInstalled": "Keine Kotatsu-Quellen installiert."
 }

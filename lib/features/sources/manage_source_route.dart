@@ -10,6 +10,7 @@ import 'mangayomi_sources_screen.dart';
 import 'mihon_sources_screen.dart';
 import 'tsundoku_sources_screen.dart';
 import 'ireader_sources_screen.dart';
+import 'kotatsu_sources_screen.dart';
 import 'hutatsu_sources_screen.dart';
 import 'nuvio_sources_screen.dart';
 import 'seanime_sources_screen.dart';
@@ -39,6 +40,7 @@ Widget? manageSourceScreenFor(SourceId sourceId) {
   if (sourceId.startsWith('lnr:')) return const LnReaderSourcesScreen();
   if (sourceId.startsWith('tsun:')) return const TsundokuSourcesScreen();
   if (sourceId.startsWith('iread:')) return const IReaderSourcesScreen();
+  if (sourceId.startsWith('kota:')) return const KotatsuSourcesScreen();
   if (sourceId.startsWith('mg:')) return const MangayomiSourcesScreen();
   if (sourceId.startsWith('nuvio:')) return const NuvioSourcesScreen();
   if (sourceId.startsWith('seanime:')) return const SeanimeSourcesScreen();

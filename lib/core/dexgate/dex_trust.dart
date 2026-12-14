@@ -26,7 +26,7 @@ import '../time/clock.dart';
 ///   terverifikasi mundur.
 /// * Sesudah lolos, DEX tetap kode akses penuh di proses aplikasi.
 ///   Gerbang ini kontinuitas, bukan sandbox dan bukan klaim "aman".
-enum DexEcosystem { aniyomi, mihon, cloudstream, tsundoku, ireader }
+enum DexEcosystem { aniyomi, mihon, cloudstream, tsundoku, ireader, kotatsu }
 
 enum DexTrustOrigin { indexVerified, tofu, userConfirmed, legacy }
 
@@ -236,6 +236,14 @@ DexTrustDecision evaluateDexInstall({
   IntegrityField indexSigner = const IntegrityField.absent(),
   bool pinStoreCorrupt = false,
   bool unreadable = false,
+
+  /// Ronde 57 (Kotatsu plugin JAR): the index `sha256` is only
+  /// download consistency — the JAR is unsigned and index+JAR
+  /// can be replaced together — so a matching hash never makes
+  /// a first install silent (explicit TOFU) and never makes an
+  /// update silent (explicit confirmation, CloudStream pattern).
+  /// A mismatching/malformed hash still hard-rejects above.
+  bool indexHashConsistencyOnly = false,
 }) {
   if (pinStoreCorrupt) {
     return const DexTrustDecision(
@@ -275,7 +283,9 @@ DexTrustDecision evaluateDexInstall({
     }
     indexSignerVerified = true;
   }
-  final indexVerified = indexHashVerified || indexSignerVerified;
+  final indexVerified =
+      (indexHashVerified && !indexHashConsistencyOnly) ||
+      indexSignerVerified;
 
   if (pin == null) {
     if (code <= 0) {
@@ -364,8 +374,9 @@ DexTrustDecision evaluateDexInstall({
     );
   }
   // Unsigned continuity (CloudStream, or APKs whose signer never read):
-  // only an index hash can make an update silent.
-  if (indexHashVerified) {
+  // only an index hash can make an update silent — and for
+  // consistency-only hashes (Kotatsu) not even that.
+  if (indexHashVerified && !indexHashConsistencyOnly) {
     return const DexTrustDecision(
       DexTrustVerdict.allow,
       origin: DexTrustOrigin.indexVerified,

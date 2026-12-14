@@ -4,6 +4,8 @@ import 'package:hutatsu/core/hive/hive_key.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestClient;
 
+import '../di/injector.dart' show sl;
+import '../kotatsu/kotatsu_manager.dart';
 import '../models/provider_info.dart';
 import '../privacy/incognito_mode.dart';
 import '../profiles/profile_scope.dart';
@@ -140,6 +142,15 @@ class ReadEntry {
     }
     if (sourceId.startsWith('ani:')) {
       return {'x-ani-src': sourceId.substring(4)};
+    }
+    if (sourceId.startsWith('kota:')) {
+      // The marker is the full channel key, which only the
+      // registered provider knows (ronde 57); unregistered
+      // (plugin uninstalled) falls back to the network path.
+      final key = sl.isRegistered<KotatsuManager>()
+          ? sl<KotatsuManager>().get(SourceId(sourceId))?.info.channelKey
+          : null;
+      return key == null ? null : {'x-kota-src': key};
     }
     return null;
   }

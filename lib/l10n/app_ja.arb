@@ -3026,5 +3026,17 @@
 	"dexQuarantineReasonCorrupt": "検証記録を読み取れませんでした。再度承認するまで読み込まれません。",
 	"indexCacheStale": "保存済みコピーを表示中 — 更新できませんでした",
 	"updateCheckUnknown": "アップデートを確認できませんでした — 保存済み情報を表示中",
-	"stremioBadgeConfigurationRequired": "設定が必要です"
+	"stremioBadgeConfigurationRequired": "設定が必要です",
+	"kotatsu": "Kotatsu",
+	"addKotatsuRepo": "Kotatsu リポジトリを追加",
+	"pasteRepoBaseUrlKotatsu": "リポジトリのベースURLを貼り付けてください。アプリが index.min.json を自動で見つけます。index.min.json への直接リンクも使えます。",
+	"kotatsuUnsupportedRepo": "未対応の Kotatsu リポジトリ形式です。クラシックなプラグイン JAR インデックス（プラグイン項目を含む index.min.json）のみ対応しています。",
+	"kotatsuRepoLoadFailed": "このリポジトリを読み込めませんでした。",
+	"kotatsuInstallFailed": "このプラグインをインストールできませんでした。前のバージョンが保持されました。",
+	"kotatsuInstalledSources": "プラグインをインストールしました：{n} 件のソース。「インストール済み」で使いたいものを有効にしてください。",
+	"@kotatsuInstalledSources": {"placeholders": {"n": {"type": "int"}}},
+	"kotatsuEntrySummary": "v{version} · マンガソース {manga} 件 · 小説 {novel} 件（スキップ）",
+	"@kotatsuEntrySummary": {"placeholders": {"version": {"type": "String"}, "manga": {"type": "int"}, "novel": {"type": "int"}}},
+	"kotatsuNoRepos": "Kotatsu リポジトリはまだ追加されていません。\n「Kotatsu リポジトリを追加」をタップしてください。",
+	"kotatsuNoInstalled": "Kotatsu ソースはインストールされていません。"
 }

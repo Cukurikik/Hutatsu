@@ -13,6 +13,7 @@ import '../mangayomi/mangayomi_source_id.dart';
 import '../mihon/mihon_manager.dart';
 import '../tsundoku/tsundoku_manager.dart';
 import '../ireader/ireader_manager.dart';
+import '../kotatsu/kotatsu_manager.dart';
 import '../nuvio/nuvio_manager.dart';
 import '../seanime/seanime_manager.dart';
 import '../seanime/seanime_marketplace.dart';
@@ -340,6 +341,21 @@ SourceBuckets categorizedSources() {
       ));
     }
   }
+  // Kotatsu plugin manga providers — always manga; keyed by
+  // `kota:` (ronde 57). Manga bucket only, enabled per source
+  // in the manager, NSFW gated by the general toggle.
+  if (sl.isRegistered<KotatsuManager>()) {
+    for (final p in sl<KotatsuManager>().all.where(
+      (p) => !(p.info.nsfw && !nsfwEnabled),
+    )) {
+      manga.add((
+        id: EntityId(p.sourceId),
+        label: 'Kotatsu · ${p.displayName}',
+        repo: p.info.lang.isNotEmpty ? 'Kotatsu · ${p.info.lang}' : 'Kotatsu',
+        icon: null,
+      ));
+    }
+  }
   // LNReader providers — always novel; keyed by their `lnr:` sourceId. Only
   // the novel bucket, same isRegistered guard and rationale as the Mihon
   // block above (LnReaderManager is registered even later than MihonManager,
@@ -505,6 +521,7 @@ ProviderType sourceTypeOf(EntityId id) {
   // source as anime. No GetIt lookup needed: the prefix alone is authoritative,
   // since a Mihon source is manga-only by construction.
   if (id.startsWith('mihon:')) return ProviderType.manga;
+  if (id.startsWith('kota:')) return ProviderType.manga;
   if (id.startsWith('mg:')) {
     return switch (mangayomiContentTypeOf(SourceId(id))) {
       MangayomiContentType.manga => ProviderType.manga,
@@ -552,6 +569,7 @@ ProviderType _typeOfFromMap(EntityId id, Map<String, String> typeMap) {
         : ProviderType.anime;
   }
   if (id.startsWith('mihon:')) return ProviderType.manga;
+  if (id.startsWith('kota:')) return ProviderType.manga;
   if (id.startsWith('mg:')) {
     return switch (mangayomiContentTypeOf(SourceId(id))) {
       MangayomiContentType.manga => ProviderType.manga,
@@ -582,6 +600,7 @@ ecosystemTabs(List<({EntityId id, String label, String? repo, String? icon})> ro
   bool isSeanime(EntityId id) => id.startsWith('seanime:');
   bool isTsundoku(EntityId id) => id.startsWith('tsun:');
   bool isIReader(EntityId id) => id.startsWith('iread:');
+  bool isKotatsu(EntityId id) => id.startsWith('kota:');
   bool isShosetsu(EntityId id) => id.startsWith('shos:');
   final hutatsu = [
     for (final r in rows)
@@ -592,6 +611,7 @@ ecosystemTabs(List<({EntityId id, String label, String? repo, String? icon})> ro
           !isSeanime(r.id) &&
           !isTsundoku(r.id) &&
           !isIReader(r.id) &&
+          !isKotatsu(r.id) &&
           !isShosetsu(r.id))
         r,
   ];
@@ -623,6 +643,10 @@ ecosystemTabs(List<({EntityId id, String label, String? repo, String? icon})> ro
     for (final r in rows)
       if (isIReader(r.id)) r,
   ];
+  final kotatsu = [
+    for (final r in rows)
+      if (isKotatsu(r.id)) r,
+  ];
   final shosetsu = [
     for (final r in rows)
       if (isShosetsu(r.id)) r,
@@ -636,6 +660,7 @@ ecosystemTabs(List<({EntityId id, String label, String? repo, String? icon})> ro
     if (seanime.isNotEmpty) (title: 'Seanime', rows: seanime),
     if (tsundoku.isNotEmpty) (title: 'Tsundoku', rows: tsundoku),
     if (ireader.isNotEmpty) (title: 'IReader', rows: ireader),
+    if (kotatsu.isNotEmpty) (title: 'Kotatsu', rows: kotatsu),
     if (shosetsu.isNotEmpty) (title: 'Shosetsu', rows: shosetsu),
   ];
 }
@@ -810,6 +835,16 @@ class SourceSwitcher extends StatelessWidget {
       return (
         'IREADER',
         _lnrColor,
+        (name != null && name.isNotEmpty) ? name : currentId,
+      );
+    }
+    if (currentId.startsWith('kota:')) {
+      final name = sl.isRegistered<KotatsuManager>()
+          ? sl<KotatsuManager>().get(SourceId(currentId))?.displayName
+          : null;
+      return (
+        'KOTATSU',
+        _mihonColor,
         (name != null && name.isNotEmpty) ? name : currentId,
       );
     }

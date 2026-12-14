@@ -949,14 +949,14 @@ void main() {
   });
 
   group('suggestion, anti-duplicate, health', () {
-    test('one IReader suggestion, mixed, novel, total 82', () {
+    test('one IReader suggestion, mixed, novel, total 83', () {
       final repos = suggestedReposFor(SuggestedRepoFormat.ireader);
       expect(repos, hasLength(1));
       expect(repos.single.name, 'IReader');
       expect(repos.single.kind, SuggestedRepoKind.novel);
       expect(repos.single.nsfw, SuggestedRepoNsfw.mixed);
       expect(repos.single.url, contains('IReaderorg/IReader-extensions'));
-      expect(kSuggestedRepos, hasLength(82)); // +1 wasu, +3 Shosetsu ronde 56
+      expect(kSuggestedRepos, hasLength(83)); // +1 wasu, +3 Shosetsu, +1 Kotatsu ronde 57
     });
 
     test('anti-duplicate: index.min.json spelling equals base', () {

@@ -135,6 +135,7 @@ import '../../core/ui/source_switcher.dart';
 import '../../core/zmode/match_store.dart';
 import '../../core/zmode/zmode_ids.dart';
 import '../../core/aniyomi/aniyomi_image_provider.dart';
+import '../../core/kotatsu/kotatsu_image_provider.dart';
 import '../../core/mihon/mihon_image_provider.dart';
 import '../../core/ui/badge.dart';
 import '../../core/ui/route_observer.dart';

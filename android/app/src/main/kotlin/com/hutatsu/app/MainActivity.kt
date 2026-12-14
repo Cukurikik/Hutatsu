@@ -34,6 +34,7 @@ import com.hutatsu.app.cloudstream.SubscriptionWorker
 import com.hutatsu.app.mihon.MihonBridge
 import com.hutatsu.app.tsundoku.TsundokuBridge
 import com.hutatsu.app.ireader.IReaderBridge
+import com.hutatsu.app.kotatsu.KotatsuBridge
 import com.hutatsu.app.tiles.TileBridge
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
@@ -1563,6 +1564,8 @@ class MainActivity : AppCompatActivity(), FlutterEngineConfigurator {
         // bridge/registry/gate identity from Tsundoku and Mihon.
         val ireaderChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "zangetsu/ireader")
         IReaderBridge(applicationContext, extensionScope("ireader")).attach(ireaderChannel)
+        val kotatsuChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "zangetsu/kotatsu")
+        KotatsuBridge(applicationContext, extensionScope("kotatsu")).attach(kotatsuChannel)
 
         // Tile channel: decodes just the visible region of a tall manga/manhwa
         // page (BitmapRegionDecoder) instead of the whole page, for the reader's
