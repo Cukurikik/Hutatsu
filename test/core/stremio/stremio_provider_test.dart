@@ -212,6 +212,12 @@ class _Server {
         });
       }
       if (request.url.host == 'tv.example') return _json(_tvManifest());
+      // The built-in metadata addon answers with its real
+      // manifest id; the identity hold (ronde 55 fix) rightly
+      // refuses a live manifest claiming a different id.
+      if (request.url.host == 'v3-cinemeta.strem.io') {
+        return _json({..._manifest, 'id': 'com.linvo.cinemeta'});
+      }
       return _json(
         request.url.host == 'unique.example'
             ? {..._manifest, 'id': 'org.unique.catalogue'}

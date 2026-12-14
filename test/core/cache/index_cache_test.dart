@@ -1,7 +1,9 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
+import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
 import 'package:hutatsu/core/cache/index_cache.dart';
@@ -40,6 +42,24 @@ IndexFetchResponse _ok(
   headers: {'etag': ?etag, 'last-modified': ?lastModified},
   finalUrl: finalUrl,
 );
+
+class _ThrowingAdapter implements HttpClientAdapter {
+  @override
+  Future<ResponseBody> fetch(
+    RequestOptions options,
+    Stream<Uint8List>? requestStream,
+    Future<void>? cancelFuture,
+  ) async {
+    throw DioException(
+      requestOptions: options,
+      type: DioExceptionType.connectionError,
+      message: 'failed: ${options.uri}',
+    );
+  }
+
+  @override
+  void close({bool force = false}) {}
+}
 
 void main() {
   late Directory dir;
@@ -747,6 +767,25 @@ void main() {
         ttl: ttl,
       );
       expect(fetcher.requests, hasLength(1));
+    });
+  });
+  group('transport error hygiene (LOW-5)', () {
+    test('Dio failure surfaces without the repo URL/token', () async {
+      final fetcher = dioIndexFetcher(
+        dio: Dio()..httpClientAdapter = _ThrowingAdapter(),
+      );
+      Object? error;
+      try {
+        await fetcher(
+          Uri.parse('https://example.com/SECRET-TOKEN-123/manifest.json'),
+          const {},
+        );
+      } catch (e) {
+        error = e;
+      }
+      expect(error, isA<IndexCacheException>());
+      expect(error.toString(), isNot(contains('SECRET-TOKEN-123')));
+      expect(error.toString(), isNot(contains('example.com')));
     });
   });
 }

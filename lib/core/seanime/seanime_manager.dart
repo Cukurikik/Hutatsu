@@ -560,7 +560,7 @@ class SeanimeManager extends ChangeNotifier {
       final claimed = await _claimStored(key, profileId);
       if (claimed != null) return claimed;
     }
-    final text = await _fetchIndexText(
+    final fetched = await _fetchIndexText(
       trimmed,
       maxMarketplaceBytes,
       validate: (body) {
@@ -596,6 +596,7 @@ class SeanimeManager extends ChangeNotifier {
         );
       },
     );
+    final text = fetched.text;
     final Object? decoded;
     try {
       decoded = jsonDecode(text);
@@ -689,7 +690,7 @@ class SeanimeManager extends ChangeNotifier {
     final repo = repos.where((r) => r.key == repoKey).firstOrNull;
     if (repo == null) return 0;
     try {
-      return await _refreshRepo(repoKey, repo, force: force);
+      return await _refreshRepo(repoKey, repo, force: force, background: background);
     } catch (_) {
       if (background) return 0;
       rethrow;
@@ -700,9 +701,10 @@ class SeanimeManager extends ChangeNotifier {
     String repoKey,
     SeanimeRepo repo, {
     required bool force,
+    required bool background,
   }) async {
     if (repo.singleManifest) {
-      final text = await _fetchIndexText(
+      final fetched = await _fetchIndexText(
         repo.url,
         maxManifestBytes,
         force: force,
@@ -727,6 +729,19 @@ class SeanimeManager extends ChangeNotifier {
           return true;
         },
       );
+      // Ronde 55 fix: a stale body proves nothing current.
+      // Applying it used to unload every engine and drop the
+      // cached code, so an offline background refresh broke an
+      // extension that worked offline. Stale leaves the repo
+      // untouched; a manual refresh says so honestly.
+      if (fetched.freshness == IndexCacheFreshness.stale) {
+        if (background) return 0;
+        throw const SeanimeInstallException(
+          'That manifest could not be refreshed; '
+          'the installed copy was kept.',
+        );
+      }
+      final text = fetched.text;
       final Object? decoded;
       try {
         decoded = jsonDecode(text);
@@ -755,11 +770,27 @@ class SeanimeManager extends ChangeNotifier {
       final refreshed = await _recordQueue.run(() async {
         final fresh = _storedRepo(repoKey);
         if (fresh == null) return false;
+        // Marketplace parity (ronde 55 fix): cached code and the
+        // running engine survive a refresh whose version/type
+        // did not change — a same-version manifest is not a
+        // silent payload swap, and background refresh must not
+        // force an offline re-download. Only a real version or
+        // type change drops code and unloads.
+        final oldCode = _sideMap(repoKey, 'code');
+        final code = <String, dynamic>{};
         for (final ext in fresh.extensions) {
-          _unload(fresh, ext.id);
+          final cached = oldCode[ext.id];
+          if (cached != null &&
+              ext.version == manifest.version &&
+              ext.type == manifest.type) {
+            code[ext.id] = cached;
+          } else if (ext.version != manifest.version ||
+              ext.type != manifest.type) {
+            _unload(fresh, ext.id);
+          }
         }
-        // Keep the stored extension metadata current too, not
-        // just drop code: version/name/icon follow the manifest.
+        // Keep the stored extension metadata current too:
+        // version/name/icon follow the manifest.
         final updated = _withSwitches(
           fresh,
           fresh.enabledByProfile,
@@ -781,13 +812,13 @@ class SeanimeManager extends ChangeNotifier {
           ],
           name: manifest.name,
         );
-        await _box.put(repoKey, _storedMap(updated, code: const {}));
+        await _box.put(repoKey, _storedMap(updated, code: code));
         return true;
       });
       if (refreshed) _changed();
       return refreshed ? changed : 0;
     }
-    final text = await _fetchIndexText(
+    final fetched = await _fetchIndexText(
       repo.url,
       maxMarketplaceBytes,
       force: force,
@@ -809,6 +840,16 @@ class SeanimeManager extends ChangeNotifier {
         return true;
       },
     );
+    // Same stale discipline as the single-manifest path: a
+    // stale index must not regress metadata or drop code.
+    if (fetched.freshness == IndexCacheFreshness.stale) {
+      if (background) return 0;
+      throw const SeanimeInstallException(
+        'That marketplace could not be refreshed; '
+        'the installed copy was kept.',
+      );
+    }
+    final text = fetched.text;
     final Object? decoded;
     try {
       decoded = jsonDecode(text);
@@ -1667,7 +1708,11 @@ class SeanimeManager extends ChangeNotifier {
   /// [SeanimeInstallException] for a body that must not replace
   /// the stored one. Without a cache this is the old bounded
   /// fetch plus the same validation.
-  Future<String> _fetchIndexText(
+  /// Freshness rides along (ronde 55 fix): callers that mutate
+  /// installed state must know a stale body from a proven one.
+  /// Null freshness = the no-cache bounded fetch, which only
+  /// returns a body it just proved.
+  Future<({String text, IndexCacheFreshness? freshness})> _fetchIndexText(
     String url,
     int maxBytes, {
     bool force = false,
@@ -1677,7 +1722,7 @@ class SeanimeManager extends ChangeNotifier {
     if (cache == null) {
       final text = await _fetchBoundedText(url, maxBytes);
       validate(text);
-      return text;
+      return (text: text, freshness: null);
     }
     final uri = Uri.tryParse(url);
     if (uri == null || !isPublicHttpsUrl(uri)) {
@@ -1697,7 +1742,10 @@ class SeanimeManager extends ChangeNotifier {
             validate(utf8.decode(bytes, allowMalformed: true)),
       );
       cache.recordRepoStatus('seanime', url, result.freshness);
-      return utf8.decode(result.bytes, allowMalformed: true);
+      return (
+        text: utf8.decode(result.bytes, allowMalformed: true),
+        freshness: result.freshness,
+      );
     } on SeanimeInstallException {
       rethrow;
     } on IndexCacheException catch (e) {

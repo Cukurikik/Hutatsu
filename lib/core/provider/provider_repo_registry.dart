@@ -315,8 +315,9 @@ class ProviderReposRegistry {
     } on IndexCacheException catch (e) {
       throw ProviderRepoException(e.message);
     } on DioException catch (e) {
+      // Status only: e.message/toString embed the repo URL.
       throw ProviderRepoException(
-        'HTTP ${e.response?.statusCode ?? '?'}: ${e.message ?? e.toString()}',
+        'HTTP ${e.response?.statusCode ?? '?'}: request failed',
       );
     } on FormatException catch (e) {
       throw ProviderRepoException('Manifest is not valid JSON: ${e.message}');

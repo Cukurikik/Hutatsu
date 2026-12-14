@@ -798,11 +798,33 @@ class StremioManager extends ChangeNotifier {
       if (_indexCache != null) {
         final refreshed = await _refreshManifest(id, force: false);
         if (refreshed != null) return refreshed;
-        // Refresh proved nothing usable (id changed / no cache
-        // body): fall through to the bridge client, whose error
-        // is the honest one for this surface.
+        // Ronde 55 fix: NO bridge fallthrough. The cache path
+        // already applied the whole discipline — TTL, negative
+        // cache, host 429 cooldown, stale-on-error — and held a
+        // changed manifest id. Fetching again through the
+        // bridge bypassed all of it and handed the caller a
+        // manifest of a DIFFERENT identity than the installed
+        // snapshot. The honest answer is an error; the stored
+        // snapshot stays the installed contract until the user
+        // reconfigures or removes the addon explicitly.
+        throw StremioInstallException(
+          _manifestIdChanged.contains(id)
+              ? 'This addon now reports a different identity. '
+                    'Reconfigure or remove it in Sources.'
+              : 'This addon manifest could not be refreshed.',
+        );
       }
       final manifest = await _client.manifest(await _base(id));
+      // Same identity discipline without the cache: a changed
+      // manifest id is held, never returned as this install.
+      if (manifest.id != installation.manifestId) {
+        _manifestIdChanged.add(id);
+        throw const StremioInstallException(
+          'This addon now reports a different identity. '
+          'Reconfigure or remove it in Sources.',
+        );
+      }
+      _manifestIdChanged.remove(id);
       _store(key, manifest, manifestTtl);
       return manifest;
     });

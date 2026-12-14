@@ -908,6 +908,30 @@ class CsUpdate {
   /// reads it from a stale persisted catalogue).
   final IntegrityField integrityHash;
 
+  /// Persisted form (ronde 55 fix): the update list survives a
+  /// restart inside the repo record, so the TTL gate can never
+  /// report a false "up to date" from an empty in-memory list.
+  /// A malformed hash round-trips as malformed (empty string
+  /// parses back malformed), never silently absent.
+  Map<String, dynamic> toMap() => {
+    'internalName': internalName,
+    'name': name,
+    'url': url.toString(),
+    'installedVersion': installedVersion,
+    'onlineVersion': onlineVersion,
+    if (integrityHash.malformed)
+      'integrityHash': ''
+    else if (integrityHash.value != null)
+      'integrityHash': integrityHash.value,
+  };
+
+  /// Same deferred/available update identity (plugin + online
+  /// version + download URL), as the pending-trust dedupe uses.
+  bool sameUpdateAs(CsUpdate other) =>
+      internalName == other.internalName &&
+      onlineVersion == other.onlineVersion &&
+      url == other.url;
+
   factory CsUpdate.fromMap(Map<dynamic, dynamic> m) => CsUpdate(
     internalName: (m['internalName'] ?? '').toString(),
     name: (m['name'] ?? m['internalName'] ?? '').toString(),
@@ -1062,8 +1086,12 @@ class CloudStreamManager extends ChangeNotifier {
 
   /// Repo url → its currently-known available plugin updates (from the last
   /// [checkRepoUpdates] / [checkAllUpdates]). Drives the "update available"
-  /// badges and counts; cleared per-repo after a successful update. In-memory
-  /// only — re-derived by the next check.
+  /// badges and counts; cleared per-repo after a successful update.
+  /// Persisted inside each repo record (`updates`/`pendingTrust`)
+  /// and restored by [_loadRepos]: `checkedAtMs` was already
+  /// persistent, so an in-memory-only list made the 12h TTL gate
+  /// answer a false "up to date" after every restart and let a
+  /// background run inside that window skip the day's update.
   final Map<String, List<CsUpdate>> _updates = {};
 
   /// When [checkAllUpdates] last ran, to debounce repeat checks (launch +
@@ -1091,6 +1119,83 @@ class CloudStreamManager extends ChangeNotifier {
       if (u.internalName == internalName) return u;
     }
     return null;
+  }
+
+  /// Parses a persisted update list tolerantly: entries that are
+  /// not a real available update (blank identity/URL, online not
+  /// strictly newer than installed — the native outdated rule)
+  /// or duplicates by plugin are dropped, never resurrected.
+  static List<CsUpdate> _parseStoredUpdates(Object? raw) {
+    final out = <CsUpdate>[];
+    if (raw is! List) return out;
+    for (final e in raw) {
+      if (e is! Map) continue;
+      final u = CsUpdate.fromMap(e);
+      if (u.internalName.isEmpty || u.url.isEmpty) continue;
+      if (u.onlineVersion <= u.installedVersion) continue;
+      if (out.any((o) => o.internalName == u.internalName)) continue;
+      out.add(u);
+    }
+    return out;
+  }
+
+  /// Writes this repo's in-memory update/pending state back into
+  /// its persisted record. Pending entries belong to the repo
+  /// when they are in its update list or were already recorded
+  /// for it (a partial check must not orphan a deferral).
+  void _syncUpdateState(String url) {
+    for (final repo in _repos) {
+      if ((repo['url'] ?? '').toString() != url) continue;
+      final updates = _updates[url] ?? const <CsUpdate>[];
+      final storedPending = _parseStoredUpdates(repo['pendingTrust']);
+      repo['updates'] = [for (final u in updates) u.toMap()];
+      repo['pendingTrust'] = [
+        for (final u in _pendingTrust)
+          if (updates.any(u.sameUpdateAs) ||
+              storedPending.any(u.sameUpdateAs))
+            u.toMap(),
+      ];
+    }
+    _persistRepos();
+  }
+
+  /// Drops available/pending updates for [internalName] that an
+  /// install of [installedVersion] satisfies (or every one when
+  /// [installedVersion] is null — uninstall), repo-scoped unless
+  /// [repoUrl] is empty. Keeps persisted state from resurrecting
+  /// an update that is already installed or gone.
+  void _dropUpdatesFor(
+    String internalName, {
+    required RepoUrl repoUrl,
+    int? installedVersion,
+  }) {
+    final urls = repoUrl.isEmpty
+        ? _updates.keys.toList()
+        : <String>[repoUrl.toString()];
+    final dropped = <CsUpdate>[];
+    for (final url in urls) {
+      final list = _updates[url];
+      if (list == null) continue;
+      final before = list.length;
+      list.removeWhere((u) {
+        final hit =
+            u.internalName == internalName &&
+            (installedVersion == null ||
+                installedVersion >= u.onlineVersion);
+        if (hit) dropped.add(u);
+        return hit;
+      });
+      if (list.length != before) {
+        if (list.isEmpty) _updates.remove(url);
+        _syncUpdateState(url);
+      }
+    }
+    if (dropped.isNotEmpty) {
+      _pendingTrust.removeWhere((u) => dropped.any(u.sameUpdateAs));
+      for (final url in urls) {
+        _syncUpdateState(url);
+      }
+    }
   }
 
   /// Whether to post a system notification when installed sources have updates
@@ -1250,6 +1355,13 @@ class CloudStreamManager extends ChangeNotifier {
       }
     }
     if (dropRecord) {
+      final gone = <CsUpdate>[
+        ...?_updates[url],
+        ..._parseStoredUpdates(repo['pendingTrust']),
+      ];
+      _updates.remove(url);
+      _pendingTrust.removeWhere((u) => gone.any(u.sameUpdateAs));
+      _checkFailed.remove(url);
       _repos.removeWhere((r) => (r['url'] ?? '').toString() == url);
       _persistRepos();
     }
@@ -1309,6 +1421,7 @@ class CloudStreamManager extends ChangeNotifier {
     } else {
       _updates[url] = remaining;
     }
+    _syncUpdateState(url);
     notifyListeners();
     return updated;
   }
@@ -1357,21 +1470,37 @@ class CloudStreamManager extends ChangeNotifier {
       (r) => (r['url'] ?? '').toString() == url,
       orElse: () => const {},
     );
-    final checkedAt = record['checkedAtMs'];
-    final failedAt = record['failedAtMs'];
-    if (!force && checkedAt is num) {
+    final checkedMs = record['checkedAtMs'] is num
+        ? (record['checkedAtMs'] as num).toInt()
+        : null;
+    final failedMs = record['failedAtMs'] is num
+        ? (record['failedAtMs'] as num).toInt()
+        : null;
+    // A failure NEWER than the last complete check owns the
+    // status: inside its negative hour the answer is the
+    // restored updates PLUS unknown, never a clean bill; once
+    // the hour passes the check runs again instead of hiding
+    // behind the older complete stamp's TTL.
+    if (!force &&
+        failedMs != null &&
+        (checkedMs == null || failedMs > checkedMs)) {
       final age = now.difference(
-        DateTime.fromMillisecondsSinceEpoch(checkedAt.toInt()),
-      );
-      if (!age.isNegative && age < IndexCacheTtl.dexIndex) {
-        return updatesFor(RepoUrl(url));
-      }
-    }
-    if (!force && failedAt is num) {
-      final age = now.difference(
-        DateTime.fromMillisecondsSinceEpoch(failedAt.toInt()),
+        DateTime.fromMillisecondsSinceEpoch(failedMs),
       );
       if (!age.isNegative && age < const Duration(hours: 1)) {
+        if (_checkFailed.add(url)) notifyListeners();
+        return updatesFor(RepoUrl(url));
+      }
+    } else if (!force && checkedMs != null) {
+      final age = now.difference(
+        DateTime.fromMillisecondsSinceEpoch(checkedMs),
+      );
+      if (!age.isNegative && age < IndexCacheTtl.dexIndex) {
+        // Proven complete inside the TTL; the update list was
+        // restored from the record, so this is the real answer
+        // (and a background update run consumes it) — not an
+        // empty in-memory guess after a restart.
+        if (_checkFailed.remove(url)) notifyListeners();
         return updatesFor(RepoUrl(url));
       }
     }
@@ -1418,11 +1547,21 @@ class CloudStreamManager extends ChangeNotifier {
         _checkFailed.add(url);
         _stampRepo(url, failedAtMs: now.millisecondsSinceEpoch);
       }
+      if (complete) {
+        // A deferral the fresh complete catalogue no longer
+        // lists (installed meanwhile, withdrawn) is not pending
+        // any more; a partial check keeps it (unknown, not gone).
+        final old = _updates[url] ?? const <CsUpdate>[];
+        _pendingTrust.removeWhere(
+          (p) => old.any(p.sameUpdateAs) && !list.any(p.sameUpdateAs),
+        );
+      }
       if (list.isEmpty) {
         if (complete) _updates.remove(url);
       } else {
         _updates[url] = list;
       }
+      _syncUpdateState(url);
       notifyListeners();
       return list;
     } catch (e) {
@@ -1441,6 +1580,7 @@ class CloudStreamManager extends ChangeNotifier {
       }
       _checkFailed.add(url);
       _stampRepo(url, failedAtMs: now.millisecondsSinceEpoch);
+      _syncUpdateState(url);
       notifyListeners();
       return updatesFor(RepoUrl(url));
     }
@@ -1504,6 +1644,7 @@ class CloudStreamManager extends ChangeNotifier {
       if (list.isEmpty) _updates.remove(repoUrl);
     }
     _pendingTrust.removeWhere((u) => u.internalName == update.internalName);
+    _syncUpdateState(repoUrl);
     notifyListeners();
   }
 
@@ -1780,6 +1921,11 @@ class CloudStreamManager extends ChangeNotifier {
           await discardBackup(bak);
         }
         DexQuarantine.remove(identity);
+        _dropUpdatesFor(
+          plugin.internalName,
+          repoUrl: repoUrl,
+          installedVersion: plugin.version,
+        );
         if (p != null) {
           final keys = {
             for (final provider in _matching(plugin.internalName, repoUrl))
@@ -1904,6 +2050,7 @@ class CloudStreamManager extends ChangeNotifier {
       );
       await _store.removePin(identity);
       DexQuarantine.remove(identity);
+      _dropUpdatesFor(plugin.internalName, repoUrl: repoUrl);
       notifyListeners();
     } catch (e) {
       ErrorReporting.debug('[cloudstream] uninstallPlugin failed: $e');
@@ -2106,6 +2253,9 @@ class CloudStreamManager extends ChangeNotifier {
         'checkedAtMs': checkedAtMs ?? existing['checkedAtMs'],
       if (checkedAtMs == null && existing['failedAtMs'] != null)
         'failedAtMs': existing['failedAtMs'],
+      if (existing['updates'] is List) 'updates': existing['updates'],
+      if (existing['pendingTrust'] is List)
+        'pendingTrust': existing['pendingTrust'],
     };
     _repos.removeWhere((r) => (r['url'] ?? '').toString() == repoUrl);
     _repos.add(entry);
@@ -2124,6 +2274,8 @@ class CloudStreamManager extends ChangeNotifier {
   void _loadRepos() {
     _repos.clear();
     _disabled.clear();
+    _updates.clear();
+    _pendingTrust.clear();
     final dis = _box?.get(_disabledKey);
     if (dis is List) {
       for (final d in dis) {
@@ -2149,14 +2301,25 @@ class CloudStreamManager extends ChangeNotifier {
           if (c is Map) catalog.add(Map<String, dynamic>.from(c));
         }
       }
+      final repoUrl = (m['url'] ?? '').toString();
+      final updates = _parseStoredUpdates(m['updates']);
+      final pending = _parseStoredUpdates(m['pendingTrust']);
       _repos.add({
-        'url': (m['url'] ?? '').toString(),
+        'url': repoUrl,
         'name': (m['name'] ?? '').toString(),
         'files': files,
         'catalog': catalog,
         if (m['checkedAtMs'] is num) 'checkedAtMs': m['checkedAtMs'],
         if (m['failedAtMs'] is num) 'failedAtMs': m['failedAtMs'],
+        'updates': [for (final u in updates) u.toMap()],
+        'pendingTrust': [for (final u in pending) u.toMap()],
       });
+      if (repoUrl.isNotEmpty && updates.isNotEmpty) {
+        _updates[repoUrl] = updates;
+      }
+      for (final u in pending) {
+        if (!_pendingTrust.any(u.sameUpdateAs)) _pendingTrust.add(u);
+      }
     }
   }
 

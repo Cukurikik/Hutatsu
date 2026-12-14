@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:crypto/crypto.dart';
+import 'package:flutter/foundation.dart';
 import 'package:hive/hive.dart';
 
 import '../aniyomi/aniyomi_extension_service.dart';
@@ -343,6 +344,7 @@ class ExtensionAutoUpdater {
     if (!sl.isRegistered<CloudStreamManager>()) return 0;
     try {
       final mgr = sl<CloudStreamManager>();
+      final pendingBefore = mgr.pendingTrustConfirmations;
       var count = 0;
       for (final group in mgr.repoGroups) {
         if (!_go) break;
@@ -353,9 +355,14 @@ class ExtensionAutoUpdater {
           /* skip this repo */
         }
       }
-      // Hash-changed .cs3 updates deferred by the gate, counted
-      // once per distinct plugin (manager dedupes by name).
-      deferredTrustCount += mgr.pendingTrustConfirmations.length;
+      // Only deferrals NEW in this run notify (ronde 55 fix):
+      // a pending confirmation the user already knows about —
+      // including one restored after a restart — must not
+      // re-snackbar every day while nothing re-downloads.
+      deferredTrustCount += newDeferredCount(
+        pendingBefore,
+        mgr.pendingTrustConfirmations,
+      );
       return count;
     } catch (_) {
       return 0;
@@ -364,20 +371,29 @@ class ExtensionAutoUpdater {
 
   // ---- DEX family ------------------------------------------------
 
+  /// `ecosystem\0pkg\0<sha256 of the full identity>`: the
+  /// prefix is what lets [_clearDeferred] actually clear one
+  /// package's fingerprints (ronde 55 fix — it was a no-op, so
+  /// a confirmed-then-downgraded update stayed silently
+  /// skipped until the cap aged it out). The stored value
+  /// still carries no URL; signer/hash stay hashed.
   static String _deferredFingerprint(
     String ecosystem,
     String pkg,
     int availableCode,
     AniyomiRepoEntry entry,
-  ) => sha256
-      .convert(
-        utf8.encode(
-          '$ecosystem\u0000$pkg\u0000$availableCode\u0000'
-          '${entry.signingKey.value ?? (entry.signingKey.malformed ? 'malformed' : '')}'
-          '\u0000${entry.apkHash.value ?? (entry.apkHash.malformed ? 'malformed' : '')}',
-        ),
-      )
-      .toString();
+  ) {
+    final digest = sha256
+        .convert(
+          utf8.encode(
+            '$ecosystem\u0000$pkg\u0000$availableCode\u0000'
+            '${entry.signingKey.value ?? (entry.signingKey.malformed ? 'malformed' : '')}'
+            '\u0000${entry.apkHash.value ?? (entry.apkHash.malformed ? 'malformed' : '')}',
+          ),
+        )
+        .toString();
+    return '$ecosystem\u0000$pkg\u0000$digest';
+  }
 
   static Set<String> _deferredSeen() {
     final meta = IndexCache.shared.getMeta('dex-deferred');
@@ -408,11 +424,47 @@ class ExtensionAutoUpdater {
     String ecosystem,
     String pkg,
   ) async {
-    // A successful install (or a newer index) makes old
-    // fingerprints for this package meaningless; the set is
-    // small and hashed, so only exact-prefix cleanup is
-    // impossible by design — fingerprints age out via the cap.
+    // A successful install makes this package's old deferral
+    // fingerprints meaningless: clear them by prefix so the
+    // same update is not silently skipped after a later
+    // manual downgrade. Legacy unprefixed fingerprints (pre-fix
+    // format) cannot be attributed and age out via the cap.
+    final prefix = '$ecosystem\u0000$pkg\u0000';
+    final seen = _deferredSeen();
+    final kept = seen.where((f) => !f.startsWith(prefix)).toList();
+    if (kept.length == seen.length) return;
+    await IndexCache.shared.putMeta('dex-deferred', {'seen': kept});
   }
+
+  /// How many pending-trust updates in [after] were not already
+  /// pending in [before] (same plugin + online version + URL).
+  @visibleForTesting
+  static int newDeferredCount(
+    List<CsUpdate> before,
+    List<CsUpdate> after,
+  ) => after.where((u) => !before.any(u.sameUpdateAs)).length;
+
+  @visibleForTesting
+  static String deferredFingerprintForTest(
+    String ecosystem,
+    String pkg,
+    int availableCode,
+    AniyomiRepoEntry entry,
+  ) => _deferredFingerprint(ecosystem, pkg, availableCode, entry);
+
+  @visibleForTesting
+  static Future<void> recordDeferredForTest(String fingerprint) =>
+      _recordDeferred(fingerprint);
+
+  @visibleForTesting
+  static Future<void> clearDeferredForTest(
+    String ecosystem,
+    String pkg,
+  ) => _clearDeferred(ecosystem, pkg);
+
+  @visibleForTesting
+  static bool alreadyDeferredForTest(String fingerprint) =>
+      _alreadyDeferred(fingerprint);
 
   static Future<int> _updateDex<U>({
     required String ecosystem,

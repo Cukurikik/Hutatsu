@@ -777,7 +777,13 @@ IndexFetcher dioIndexFetcher({
         if (CancelToken.isCancel(e)) {
           throw const IndexCacheException('The request timed out.');
         }
-        rethrow;
+        // Never rethrow the DioException: its toString carries
+        // the request URI, and a configured repo URL can carry
+        // a token (ronde 55 fix). Status only, no URL.
+        throw IndexCacheException(
+          'The request failed.',
+          status: e.response?.statusCode,
+        );
       }
       final status = response.statusCode ?? 0;
       final responseHeaders = <String, String>{

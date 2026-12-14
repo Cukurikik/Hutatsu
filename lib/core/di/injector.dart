@@ -1173,9 +1173,19 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
       // only while we have no icon at all for what's installed.
       if (providers.isNotEmpty &&
           providers.every((p) => SourceIconStore.urlFor(p.pkg) == null)) {
-        final repoUrls = Hive.isBoxOpen('mihon_repos')
-            ? Hive.box<String>('mihon_repos').values.toList()
-            : const <String>[];
+        // Ronde 55 fix: boot icon fetch is an index fetch — it
+        // runs only behind the auto-update toggle and only for
+        // the active profile's repos, so toggle-off boot really
+        // is zero index fetches.
+        final repoUrls =
+            (sl.isRegistered<PlaybackPrefs>() &&
+                    sl<PlaybackPrefs>().autoUpdateExtensions &&
+                    Hive.isBoxOpen('mihon_repos'))
+                ? profileSources.ownedOf(
+                    ProfileSources.nsMihonRepo,
+                    Hive.box<String>('mihon_repos').values,
+                  )
+                : const <String>[];
         unawaited(() async {
           for (final url in repoUrls) {
             // fetchIndex records the icons on its way past; the entries
@@ -1238,9 +1248,19 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
       tsundokuManager.registerAll(providers);
       if (providers.isNotEmpty &&
           providers.every((p) => SourceIconStore.urlFor(p.pkg) == null)) {
-        final repoUrls = Hive.isBoxOpen('tsundoku_repos')
-            ? Hive.box<String>('tsundoku_repos').values.toList()
-            : const <String>[];
+        // Ronde 55 fix: boot icon fetch is an index fetch — it
+        // runs only behind the auto-update toggle and only for
+        // the active profile's repos, so toggle-off boot really
+        // is zero index fetches.
+        final repoUrls =
+            (sl.isRegistered<PlaybackPrefs>() &&
+                    sl<PlaybackPrefs>().autoUpdateExtensions &&
+                    Hive.isBoxOpen('tsundoku_repos'))
+                ? profileSources.ownedOf(
+                    ProfileSources.nsTsundokuRepo,
+                    Hive.box<String>('tsundoku_repos').values,
+                  )
+                : const <String>[];
         unawaited(() async {
           for (final url in repoUrls) {
             try {
@@ -1302,9 +1322,19 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
       ireaderManager.registerAll(providers);
       if (providers.isNotEmpty &&
           providers.every((p) => SourceIconStore.urlFor(p.pkg) == null)) {
-        final repoUrls = Hive.isBoxOpen('ireader_repos')
-            ? Hive.box<String>('ireader_repos').values.toList()
-            : const <String>[];
+        // Ronde 55 fix: boot icon fetch is an index fetch — it
+        // runs only behind the auto-update toggle and only for
+        // the active profile's repos, so toggle-off boot really
+        // is zero index fetches.
+        final repoUrls =
+            (sl.isRegistered<PlaybackPrefs>() &&
+                    sl<PlaybackPrefs>().autoUpdateExtensions &&
+                    Hive.isBoxOpen('ireader_repos'))
+                ? profileSources.ownedOf(
+                    ProfileSources.nsIReaderRepo,
+                    Hive.box<String>('ireader_repos').values,
+                  )
+                : const <String>[];
         unawaited(() async {
           for (final url in repoUrls) {
             try {
