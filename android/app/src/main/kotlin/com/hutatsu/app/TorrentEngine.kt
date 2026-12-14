@@ -152,7 +152,12 @@ class TorrentEngine(
                 // url is downloaded directly. libtorrent4j's download() needs a
                 // TorrentInfo, so metadata comes first.
                 val ti: TorrentInfo = if (uri.startsWith("magnet:", ignoreCase = true)) {
-                    val data = s.fetchMagnet(uri, 45, saveDir)
+                    // Rebuilt from validated parts: public-host
+                    // trackers only, no direct peer addresses
+                    // (ronde 58 review MEDIUM 5).
+                    val sanitized = TorrentPolicy.sanitizeMagnet(uri)
+                        ?: throw IllegalStateException("bad_magnet")
+                    val data = s.fetchMagnet(sanitized, 45, saveDir)
                         ?: throw IllegalStateException("no_metadata")
                     TorrentInfo(data)
                 } else {
@@ -160,26 +165,39 @@ class TorrentEngine(
                 }
                 // Stop (or a newer start) landed while metadata
                 // resolved: abort before any download/peer work.
-                if (gen != generation || stopped) {
-                    throw IllegalStateException("stopped")
-                }
+                // The check and download() are atomic under
+                // sessionLock (ronde 58 review MEDIUM 4): stop
+                // either lands first (no download ever starts) or
+                // waits, then tears the just-added torrent down
+                // with the session — no orphan server, no success
+                // after stop-ack.
                 val id = ti.infoHash().toString()
-                activeId = id
+                synchronized(sessionLock) {
+                    if (gen != generation || stopped) {
+                        throw IllegalStateException("stopped")
+                    }
+                    activeId = id
+                    s.download(ti, saveDir)
+                }
                 emitState(id, "finding")
-
-                s.download(ti, saveDir)
 
                 // Grab the handle once it's valid.
                 var found: TorrentHandle? = null
                 val hDeadline = System.currentTimeMillis() + 15_000
                 while ((found == null || !found.isValid) &&
-                    System.currentTimeMillis() < hDeadline && !stopped
+                    System.currentTimeMillis() < hDeadline && !stopped &&
+                    gen == generation
                 ) {
                     found = s.find(ti.infoHash())
                     if (found == null || !found.isValid) Thread.sleep(200)
                 }
                 val h = found?.takeIf { it.isValid } ?: throw IllegalStateException("no_handle")
-                handle = h
+                synchronized(sessionLock) {
+                    if (gen != generation || stopped) {
+                        throw IllegalStateException("stopped")
+                    }
+                    handle = h
+                }
 
                 // Sequential download for smooth streaming.
                 h.setFlags(TorrentFlags.SEQUENTIAL_DOWNLOAD)
@@ -189,7 +207,7 @@ class TorrentEngine(
                 // explicit index was passed. Batch torrents
                 // select the requested episode's file.
                 val files = ti.files()
-                val magnetFileIndex = Regex("[?&]so=(\d+)")
+                val magnetFileIndex = Regex("""[?&]so=(\d+)""")
                     .find(uri)?.groupValues?.get(1)?.toIntOrNull()
                 val fileIndex = TorrentFileSelection.select(
                     files.numFiles(),
@@ -233,7 +251,7 @@ class TorrentEngine(
                 }
                 // Progress poller.
                 poller = Thread {
-                    while (!stopped) {
+                    while (!stopped && gen == generation) {
                         try {
                             val st = h.status()
                             emitState(
@@ -252,23 +270,36 @@ class TorrentEngine(
 
                 // Wait for the head buffer before returning a playable url.
                 val bufDeadline = System.currentTimeMillis() + 60_000
-                while (!h.havePiece(firstPiece) && System.currentTimeMillis() < bufDeadline && !stopped) {
+                while (!h.havePiece(firstPiece) && System.currentTimeMillis() < bufDeadline && !stopped && gen == generation) {
                     Thread.sleep(300)
                 }
                 if (stopped || gen != generation) {
                     throw IllegalStateException("stopped")
                 }
 
-                val srv = StreamServer(h, fullPath, fileOffset, fileSize, pieceLen)
+                val srv = StreamServer(h, fullPath, fileOffset, fileSize, pieceLen, gen)
                 srv.start(NanoHTTPD.SOCKET_READ_TIMEOUT, true)
-                server = srv
                 val localUrl = "http://127.0.0.1:${srv.listeningPort}/stream"
-
+                // Assignment and the success post are atomic
+                // under sessionLock: if stop landed first this
+                // start errors and the server is closed; if this
+                // lands first, success is enqueued before any
+                // stop-ack can be.
+                synchronized(sessionLock) {
+                    if (gen != generation || stopped) {
+                        try { srv.stop() } catch (_: Throwable) {}
+                        throw IllegalStateException("stopped")
+                    }
+                    server = srv
+                    main.post {
+                        result.success(mapOf("id" to id, "localUrl" to localUrl))
+                    }
+                }
                 emitState(id, "ready", peers = h.status().numPeers())
-                main.post { result.success(mapOf("id" to id, "localUrl" to localUrl)) }
             } catch (e: Throwable) {
-                val id = activeId ?: ""
-                emitState(id, "error", error = e.message)
+                if (gen == generation) {
+                    emitState(activeId ?: "", "error", error = e.message)
+                }
                 // Only tear down when this start is still the
                 // current generation; a stale start must not
                 // kill the newer session that replaced it.
@@ -319,6 +350,7 @@ class TorrentEngine(
         private val fileOffset: Long,
         private val fileSize: Long,
         private val pieceLen: Long,
+        private val gen: Int,
     ) : NanoHTTPD("127.0.0.1", 0) {
 
         override fun serve(session: IHTTPSession): Response {
@@ -371,7 +403,7 @@ class TorrentEngine(
                     h.piecePriority(p, Priority.TOP_PRIORITY)
                     h.setPieceDeadline(p, 500 + (p - piece) * 350)
                 }
-                while (!stopped && !closed && !h.havePiece(piece)) {
+                while (!stopped && gen == generation && !closed && !h.havePiece(piece)) {
                     Thread.sleep(120)
                 }
             }

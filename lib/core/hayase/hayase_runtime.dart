@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 
 import '../error/exceptions.dart';
 import '../logging/error_reporting.dart';
@@ -31,6 +32,66 @@ class HayaseRuntime {
   static const int fetchMaxBytes = 4 * 1024 * 1024;
   static const int fetchMaxMs = 15000;
   static const int maxFetchesPerCall = 50;
+
+  /// Request-side caps (ronde 58 review LOW 10): an extension
+  /// fetch may not hand the host an unbounded URL, header set,
+  /// or body to forward.
+  static const int fetchMaxUrlChars = 4096;
+  static const int fetchMaxHeaders = 50;
+  static const int fetchMaxHeaderChars = 8192;
+  static const int fetchMaxBodyBytes = 1024 * 1024;
+
+  /// Why a fetch request is refused before any network work, or
+  /// null when it is within bounds. Pure so the caps are unit
+  /// tested without a JS engine.
+  @visibleForTesting
+  static String? fetchRequestError({
+    required String url,
+    required String method,
+    required Map<String, String> headers,
+    required Object? body,
+  }) {
+    if (url.length > fetchMaxUrlChars) return 'url too long';
+    const methods = {'GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE'};
+    if (!methods.contains(method.toUpperCase())) return 'method not allowed';
+    if (headers.length > fetchMaxHeaders) return 'too many headers';
+    var headerChars = 0;
+    for (final e in headers.entries) {
+      if (e.key.isEmpty || e.key.length > 128) return 'bad header name';
+      if (e.value.length > fetchMaxHeaderChars) return 'header too large';
+      headerChars += e.key.length + e.value.length;
+      if (headerChars > 32768) return 'headers too large';
+    }
+    if (body != null) {
+      final encoded = body is String ? body : jsonEncode(body);
+      if (utf8.encode(encoded).length > fetchMaxBodyBytes) {
+        return 'body too large';
+      }
+    }
+    return null;
+  }
+
+  /// Response headers handed back to the extension, capped in
+  /// count and size so a hostile server cannot flood the JS
+  /// heap through header volume.
+  @visibleForTesting
+  static Map<String, String> cappedResponseHeaders(
+    Map<String, List<String>> raw,
+  ) {
+    final out = <String, String>{};
+    var total = 0;
+    for (final e in raw.entries) {
+      if (out.length >= 100) break;
+      final value = e.value.join(', ');
+      final capped = value.length > fetchMaxHeaderChars
+          ? value.substring(0, fetchMaxHeaderChars)
+          : value;
+      total += e.key.length + capped.length;
+      if (total > 65536) break;
+      out[e.key] = capped;
+    }
+    return out;
+  }
 
   final Dio _dio;
   final Map<String, _ExtensionEngine> _engines = {};
@@ -243,12 +304,26 @@ class HayaseRuntime {
       }
       final headers =
           (payload['headers'] as Map?)?.cast<String, dynamic>() ?? {};
+      final headerMap = headers.map((k, v) => MapEntry(k, v.toString()));
+      final url = payload['url'] as String;
+      final method = (payload['method'] as String?) ?? 'GET';
+      final requestError = fetchRequestError(
+        url: url,
+        method: method,
+        headers: headerMap,
+        body: payload['body'],
+      );
+      if (requestError != null) {
+        throw JsRuntimeException(
+          'Hayase extension fetch blocked: $requestError',
+        );
+      }
       await _strictFetch(
         holder.engine,
         id,
-        payload['url'] as String,
-        (payload['method'] as String?) ?? 'GET',
-        headers.map((k, v) => MapEntry(k, v.toString())),
+        url,
+        method,
+        headerMap,
         payload['body'],
         payload['followRedirects'] != false,
       );
@@ -387,10 +462,7 @@ class HayaseRuntime {
           );
         }
         final text = utf8.decode(bytes, allowMalformed: true);
-        final responseHeaders = <String, String>{};
-        resp.headers.forEach((k, v) {
-          responseHeaders[k] = v.join(', ');
-        });
+        final responseHeaders = cappedResponseHeaders(resp.headers.map);
         engine.post(
           '__resolveFetch(${jsonEncode(id)}, ${jsonEncode(jsonEncode({
             'status': status,

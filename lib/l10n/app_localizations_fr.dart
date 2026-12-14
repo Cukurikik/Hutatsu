@@ -6899,7 +6899,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get torrentPrivacyBody =>
-      'Les torrents se connectent directement à d\'autres personnes (pairs). Votre adresse IP sera visible par les pairs, les trackers et la DHT, et votre appareil envoie des pièces pendant la lecture ou le téléchargement d\'un torrent. Arrêter la lecture ou le téléchargement ferme les connexions ; rien ne continue en arrière-plan ensuite. Le fait que l\'usage des torrents soit autorisé sur votre réseau et selon votre loi locale relève de votre responsabilité. Autoriser le pair-à-pair pour ce profil ?';
+      'Les torrents se connectent directement à d\'autres personnes (pairs). Votre adresse IP sera visible par les pairs, les trackers et la DHT, et votre appareil envoie des pièces pendant la lecture ou le téléchargement d\'un torrent. Arrêter la lecture, mettre en pause ou annuler un téléchargement, désactiver le pair-à-pair ou changer de profil ferme les connexions ; rien ne continue en arrière-plan ensuite. Un téléchargement interrompu par la fermeture de l\'app ne reprend que pour le même profil ayant autorisé le pair-à-pair, et un téléchargement en pause ne reprend jamais tout seul. Le fait que l\'usage des torrents soit autorisé sur votre réseau et selon votre loi locale relève de votre responsabilité. Autoriser le pair-à-pair pour ce profil ?';
 
   @override
   String get torrentPrivacyAllow => 'Autoriser le pair-à-pair';

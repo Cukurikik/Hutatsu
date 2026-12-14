@@ -13,6 +13,12 @@ bool isPublicHttpsUrl(Uri uri) {
   return !_isPrivateHost(uri.host);
 }
 
+/// Whether [host] is a public internet host (not this device,
+/// the LAN, or a reserved range). Shared with tracker-URL
+/// validation, where non-https schemes (udp/ws) and non-default
+/// ports are legitimate but a LAN host never is.
+bool isPublicHost(String host) => host.isNotEmpty && !_isPrivateHost(host);
+
 /// Whether [host] names this device, the LAN, or a reserved range
 /// rather than the public internet. IP literals are range-checked
 /// (including IPv4-mapped IPv6); numeric spellings that are not a

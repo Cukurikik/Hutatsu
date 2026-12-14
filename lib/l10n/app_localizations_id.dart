@@ -6874,7 +6874,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get torrentPrivacyBody =>
-      'Torrent terhubung langsung ke orang lain (peer). Alamat IP kamu akan terlihat oleh peer, tracker, dan DHT, dan perangkatmu mengunggah potongan selama torrent diputar atau diunduh. Menghentikan pemutaran atau unduhan menutup koneksi; tidak ada seeding di latar sesudahnya. Apakah penggunaan torrent diizinkan di jaringanmu dan menurut hukum setempat adalah tanggung jawabmu. Izinkan peer-to-peer untuk profil ini?';
+      'Torrent terhubung langsung ke orang lain (peer). Alamat IP kamu akan terlihat oleh peer, tracker, dan DHT, dan perangkatmu mengunggah potongan selama torrent diputar atau diunduh. Menghentikan pemutaran, menjeda atau membatalkan unduhan, mematikan peer-to-peer, atau berganti profil menutup koneksi; tidak ada seeding di latar sesudahnya. Unduhan yang terputus karena aplikasi ditutup hanya dilanjutkan untuk profil yang sama yang mengizinkan peer-to-peer, dan unduhan yang dijeda tidak pernah lanjut sendiri. Apakah penggunaan torrent diizinkan di jaringanmu dan menurut hukum setempat adalah tanggung jawabmu. Izinkan peer-to-peer untuk profil ini?';
 
   @override
   String get torrentPrivacyAllow => 'Izinkan peer-to-peer';

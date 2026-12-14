@@ -32,6 +32,19 @@ class TorrentPrivacy {
 
   bool get consented => _box.get(_key, defaultValue: false) == true;
 
+  /// The profile consent is currently read for. Native download
+  /// persistence is tagged with it so a later launch (or another
+  /// profile) cannot resume this profile's downloads.
+  String get profileId => _profileId();
+
+  /// Throws [TorrentPrivacyConsentRequired] when the active
+  /// profile has not consented. Every peer-contact entry point
+  /// (stream start, download enqueue, download resume, boot
+  /// resume) calls this BEFORE any native call.
+  void requireConsent() {
+    if (!consented) throw const TorrentPrivacyConsentRequired();
+  }
+
   Future<void> setConsented(bool value) => _box.put(_key, value);
 }
 

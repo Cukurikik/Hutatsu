@@ -8,7 +8,14 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
+import 'package:hutatsu/core/download/download_manager.dart';
+import 'package:hutatsu/core/download/download_prefs.dart';
+import 'package:hutatsu/core/download/download_record.dart';
+import 'package:hutatsu/core/models/episode.dart';
+import 'package:hutatsu/core/models/video_source.dart';
+import 'package:hutatsu/core/repository/catalogue_repository.dart';
 import 'package:hutatsu/core/torrent/torrent_download_service.dart';
+import 'package:hutatsu/core/torrent/torrent_prefs.dart';
 import 'package:hutatsu/core/torrent/torrent_privacy.dart';
 import 'package:hutatsu/core/torrent/torrent_service.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
@@ -21,11 +28,15 @@ void main() {
   late Directory tempDir;
   var profile = 'a';
   final calls = <MethodCall>[];
+  var persistedIds = <String>[];
 
   setUpAll(() async {
     tempDir = await Directory.systemTemp.createTemp('torrent_privacy');
     Hive.init(tempDir.path);
     await TorrentPrivacy.init();
+    await DownloadManager.init();
+    await DownloadPrefs.init();
+    await TorrentPrefs.init();
   });
 
   tearDownAll(() async {
@@ -36,6 +47,8 @@ void main() {
   setUp(() async {
     profile = 'a';
     calls.clear();
+    persistedIds = [];
+    await Hive.box<Map>(DownloadManager.boxName).clear();
     await Hive.box<dynamic>(TorrentPrivacy.boxName).clear();
     final messenger =
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
@@ -48,6 +61,7 @@ void main() {
         if (call.method == 'startStream') {
           return {'id': 't1', 'localUrl': 'http://127.0.0.1:9/stream'};
         }
+        if (call.method == 'resumePersisted') return persistedIds;
         return null;
       });
     }
@@ -115,4 +129,196 @@ void main() {
     await service.clearCache();
     expect(calls.map((c) => c.method), contains('clearCache'));
   });
+
+  // ── Ronde 58 review HIGH 1/2 regressions ─────────────────────
+
+  test('resume throws without consent, zero native calls', () async {
+    final downloads = TorrentDownloadService(privacy: privacy());
+    await expectLater(
+      downloads.resume(const EntityId('d1')),
+      throwsA(isA<TorrentPrivacyConsentRequired>()),
+    );
+    expect(calls, isEmpty);
+  });
+
+  test('resume with consent forwards the profile id', () async {
+    await privacy().setConsented(true);
+    final downloads = TorrentDownloadService(privacy: privacy());
+    await downloads.resume(const EntityId('d1'));
+    final call = calls.singleWhere((c) => c.method == 'resume');
+    expect((call.arguments as Map)['profileId'], 'a');
+  });
+
+  test('boot resume without consent makes zero native calls', () async {
+    final downloads = TorrentDownloadService(privacy: privacy());
+    expect(await downloads.resumePersisted(), isEmpty);
+    expect(calls, isEmpty);
+  });
+
+  test('boot resume with consent returns native running ids', () async {
+    await privacy().setConsented(true);
+    persistedIds = ['d1', 'd2'];
+    final downloads = TorrentDownloadService(privacy: privacy());
+    expect(await downloads.resumePersisted(), [
+      const EntityId('d1'),
+      const EntityId('d2'),
+    ]);
+    final call = calls.singleWhere((c) => c.method == 'resumePersisted');
+    expect((call.arguments as Map)['profileId'], 'a');
+  });
+
+  test('pauseAll forwards the revoke/profile reason', () async {
+    final downloads = TorrentDownloadService(privacy: privacy());
+    await downloads.pauseAll(reason: 'revoke');
+    await downloads.pauseAll(reason: 'profile');
+    final reasons = [
+      for (final c in calls.where((c) => c.method == 'pauseAll'))
+        (c.arguments as Map)['reason'],
+    ];
+    expect(reasons, ['revoke', 'profile']);
+  });
+
+  DownloadManager manager() => DownloadManager(
+    _EmptyCatalogue(),
+    torrentSvc: TorrentDownloadService(privacy: privacy()),
+  );
+
+  Future<void> enqueueTorrent(DownloadManager mgr, String episodeId) =>
+      mgr.enqueueSource(
+        sourceId: const SourceId('hayase:test/ext'),
+        showId: const ShowId('show1'),
+        showTitle: 'Fixture Series',
+        showUrl: const ShowUrl('https://example.test/show'),
+        category: 'sub',
+        episode: Episode(
+          id: EntityId(episodeId),
+          title: 'Episode 1',
+          number: 1,
+          url: const WebUrl('https://example.test/ep1'),
+        ),
+        source: const VideoSource(
+          url: WebUrl(_magnet),
+          container: SourceContainer.torrent,
+        ),
+        qualityLabel: '1080p',
+        nowMs: 1,
+      );
+
+  test(
+    'production wiring: manager download without consent never '
+    'reaches native (HIGH 1)',
+    () async {
+      final mgr = manager();
+      // The manager holds the gated service instance it was given.
+      expect(mgr.torrentSvcForTest.privacyForTest.profileId, 'a');
+      await enqueueTorrent(mgr, 'ep1');
+      expect(
+        calls.where((c) => c.method == 'enqueue'),
+        isEmpty,
+        reason: 'no native enqueue without consent',
+      );
+      final rec = mgr.all.single;
+      expect(rec.status, DownloadStatus.failed);
+      expect(rec.error, contains('Peer-to-peer is off'));
+    },
+  );
+
+  test('injector passes the gated singleton to DownloadManager', () {
+    final injector = File('lib/core/di/injector.dart').readAsStringSync();
+    expect(
+      injector.contains('torrentSvc: sl<TorrentDownloadService>()'),
+      isTrue,
+      reason: 'DownloadManager must receive the gated singleton',
+    );
+    // Revoking consent in Settings stops downloads too, and
+    // profile switches park/resume through the manager.
+    final settings = File(
+      'lib/features/settings/torrent_settings_screen.dart',
+    ).readAsStringSync();
+    expect(settings.contains("pauseAllTorrents("), isTrue);
+    expect(settings.contains("reason: 'revoke'"), isTrue);
+    expect(
+      injector.contains('onProfileContextChanged'),
+      isTrue,
+      reason: 'profile switch must park the previous profile downloads',
+    );
+    expect(
+      injector.contains('resumePersistedTorrents'),
+      isTrue,
+      reason: 'boot resume must go through the Dart consent gate',
+    );
+    // No ungated construction anywhere in production code.
+    for (final entity in Directory(
+      'lib',
+    ).listSync(recursive: true, followLinks: false)) {
+      if (entity is! File || !entity.path.endsWith('.dart')) continue;
+      final source = entity.readAsStringSync();
+      expect(
+        source.contains('TorrentDownloadService()'),
+        isFalse,
+        reason: '${entity.path} constructs an ungated download service',
+      );
+      expect(
+        source.contains('TorrentService()'),
+        isFalse,
+        reason: '${entity.path} constructs an ungated stream service',
+      );
+    }
+  });
+
+  test('manager resume after revoke stays paused, zero native', () async {
+    await privacy().setConsented(true);
+    final mgr = manager();
+    await enqueueTorrent(mgr, 'ep1');
+    expect(mgr.all.single.status, DownloadStatus.downloading);
+    calls.clear();
+    await privacy().setConsented(false);
+    await mgr.resume(mgr.all.single);
+    expect(calls.where((c) => c.method == 'resume'), isEmpty);
+    expect(mgr.all.single.status, DownloadStatus.paused);
+    expect(mgr.all.single.error, contains('Peer-to-peer is off'));
+  });
+
+  test('pauseAllTorrents stops records and calls native pauseAll', () async {
+    await privacy().setConsented(true);
+    final mgr = manager();
+    await enqueueTorrent(mgr, 'ep1');
+    calls.clear();
+    await mgr.pauseAllTorrents(reason: 'revoke');
+    expect(calls.map((c) => c.method), contains('pauseAll'));
+    expect(mgr.all.single.status, DownloadStatus.paused);
+  });
+
+  test(
+    'boot reconcile: only native-resumed downloads stay downloading',
+    () async {
+      await privacy().setConsented(true);
+      final mgr = manager();
+      await enqueueTorrent(mgr, 'ep1');
+      await enqueueTorrent(mgr, 'ep2');
+      final ids = mgr.all.map((r) => r.id).toList();
+      persistedIds = [ids.first];
+      await mgr.resumePersistedTorrents();
+      final byId = {for (final r in mgr.all) r.id: r};
+      expect(byId[ids.first]!.status, DownloadStatus.downloading);
+      expect(byId[ids.last]!.status, DownloadStatus.paused);
+    },
+  );
+
+  test('boot reconcile without consent parks everything, no native',
+      () async {
+    await privacy().setConsented(true);
+    final mgr = manager();
+    await enqueueTorrent(mgr, 'ep1');
+    await privacy().setConsented(false);
+    calls.clear();
+    await mgr.resumePersistedTorrents();
+    expect(calls, isEmpty);
+    expect(mgr.all.single.status, DownloadStatus.paused);
+  });
+}
+
+class _EmptyCatalogue implements CatalogueRepository {
+  @override
+  noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }

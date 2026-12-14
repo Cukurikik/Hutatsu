@@ -16,6 +16,7 @@ import 'package:hive/hive.dart';
 import 'package:hutatsu/core/hayase/hayase_manager.dart';
 import 'package:hutatsu/core/hayase/hayase_manifest.dart';
 import 'package:hutatsu/core/hayase/hayase_ref.dart';
+import 'package:hutatsu/core/hayase/hayase_runtime.dart';
 import 'package:hutatsu/core/hayase/hayase_repo_url.dart';
 import 'package:hutatsu/core/hayase/hayase_shim.dart';
 import 'package:hutatsu/core/hayase/hayase_stream_mapping.dart';
@@ -279,6 +280,96 @@ void main() {
       expect(alpha.optionDefaults['language'], 'en');
       expect(alpha.optionDefaults.containsKey('ameapi'), isFalse);
       expect(alpha.credentialOptionCount, 1);
+    });
+
+    test('expanded credential option keys refused (LOW 6)', () {
+      final parsed = parseHayaseIndex([
+        _entry(
+          'creds',
+          'torrent',
+          options: {
+            'accessKey': {'type': 'string', 'default': 'x'},
+            'privateKey': {'type': 'string', 'default': 'x'},
+            'session': {'type': 'string', 'default': 'x'},
+            'key': {'type': 'string', 'default': 'x'},
+            'passcode': {'type': 'string', 'default': 'x'},
+            'username': {'type': 'string', 'default': 'x'},
+            'authToken': {'type': 'string', 'default': 'x'},
+            'monkey': {'type': 'string', 'default': 'banana'},
+            'author': {'type': 'string', 'default': 'fixture'},
+            'language': {'type': 'string', 'default': 'en'},
+          },
+        ),
+      ], repoUrl: _indexUrl);
+      final ext = parsed.extensions.single;
+      expect(ext.credentialOptionCount, 7);
+      expect(ext.optionDefaults.keys, containsAll(['monkey', 'author', 'language']));
+      expect(ext.optionDefaults.containsKey('accessKey'), isFalse);
+      expect(ext.optionDefaults.containsKey('key'), isFalse);
+    });
+
+    test('fromJson re-filters stored credential defaults (LOW 6)', () {
+      final restored = HayaseExtensionInfo.fromJson({
+        'id': 'creds',
+        'name': 'Creds',
+        'codeUrl': 'https://exten.example.test/code/creds.js',
+        'optionDefaults': {
+          'accessKey': 'stored-secret',
+          'session': 'stored-session',
+          'language': 'en',
+        },
+        'credentialOptionCount': 1,
+      });
+      expect(restored.optionDefaults, {'language': 'en'});
+      expect(restored.credentialOptionCount, 3);
+    });
+
+    test('adult name signal flags nsfw in a general index (LOW 10)', () {
+      final parsed = parseHayaseIndex([
+        _entry('adult1', 'torrent', name: 'Adult Fixture Source'),
+        _entry('plain1', 'torrent', name: 'Plain Fixture Source'),
+      ], repoUrl: _indexUrl);
+      expect(
+        parsed.extensions.firstWhere((e) => e.id == 'adult1').isNsfw,
+        isTrue,
+      );
+      expect(
+        parsed.extensions.firstWhere((e) => e.id == 'plain1').isNsfw,
+        isFalse,
+      );
+    });
+
+    test('fetch request body/header/url caps (LOW 10)', () {
+      String? err({
+        String url = 'https://api.example.test/x',
+        String method = 'GET',
+        Map<String, String> headers = const {},
+        Object? body,
+      }) => HayaseRuntime.fetchRequestError(
+        url: url,
+        method: method,
+        headers: headers,
+        body: body,
+      );
+      expect(err(), isNull);
+      expect(err(url: 'https://api.example.test/${'a' * 5000}'), isNotNull);
+      expect(err(method: 'TRACE'), isNotNull);
+      expect(
+        err(headers: {for (var i = 0; i < 51; i++) 'x-$i': 'v'}),
+        isNotNull,
+      );
+      expect(err(headers: {'x-big': 'v' * 9000}), isNotNull);
+      expect(err(body: 'b' * (1024 * 1024 + 1)), isNotNull);
+      expect(err(method: 'POST', body: 'small'), isNull);
+      final capped = HayaseRuntime.cappedResponseHeaders({
+        for (var i = 0; i < 150; i++) 'h$i': ['v' * 100],
+        'x-big': ['v' * 20000],
+      });
+      expect(capped.length, lessThanOrEqualTo(100));
+      expect(
+        capped.values.every((v) => v.length <= 8192),
+        isTrue,
+      );
     });
 
     test('adult repo identity and name signal flag nsfw', () {

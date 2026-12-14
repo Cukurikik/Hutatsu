@@ -41,12 +41,12 @@ class TorrentProgress {
 }
 
 class TorrentService {
-  TorrentService({TorrentPrivacy? privacy}) : _privacy = privacy;
+  TorrentService({required TorrentPrivacy privacy}) : _privacy = privacy;
 
-  /// Null in unit tests that exercise the channel directly;
-  /// production always injects the per-profile gate, and a
-  /// start without consent throws before any peer contact.
-  final TorrentPrivacy? _privacy;
+  /// The per-profile gate is required (ronde 58 review HIGH 1):
+  /// no construction path reaches the native engine without it,
+  /// and a start without consent throws before any peer contact.
+  final TorrentPrivacy _privacy;
 
   static const MethodChannel _method = MethodChannel(
     'com.spyou.watch_app/torrent',
@@ -72,9 +72,7 @@ class TorrentService {
     int? fileIndex,
     int? episode,
   }) async {
-    if (_privacy != null && !_privacy.consented) {
-      throw const TorrentPrivacyConsentRequired();
-    }
+    _privacy.requireConsent();
     final generation = _latestStream.next();
     await _stopCurrent();
     if (!_latestStream.isCurrent(generation)) {

@@ -22,6 +22,8 @@ import 'package:hutatsu/core/announce/announcement_service.dart';
 import 'package:hutatsu/core/app_mode.dart';
 import 'package:hutatsu/core/di/injector.dart';
 import 'package:hutatsu/core/download/download_manager.dart';
+import 'package:hutatsu/core/torrent/torrent_download_service.dart';
+import 'package:hutatsu/core/torrent/torrent_privacy.dart';
 import 'package:hutatsu/core/download/download_prefs.dart';
 import 'package:hutatsu/core/mode/content_mode.dart';
 import 'package:hutatsu/core/mode/content_mode_cubit.dart';
@@ -456,7 +458,9 @@ void main() {
     sl.registerSingleton<SearchSourcePrefs>(_FakeSearchSourcePrefs());
     sl.registerSingleton<ListStatusStore>(ListStatusStore());
     sl.registerSingleton<ViewerProfileStore>(ViewerProfileStore());
-    sl.registerSingleton<DownloadManager>(DownloadManager(fakeRepo));
+    sl.registerSingleton<DownloadManager>(DownloadManager(fakeRepo, torrentSvc: TorrentDownloadService(
+          privacy: TorrentPrivacy(profileId: () => 'test'),
+        )));
     sl.registerSingleton<ProviderRegistry>(_FakeProviderRegistry());
     sl.registerSingleton<CloudStreamManager>(CloudStreamManager());
     sl.registerSingleton<AniyomiManager>(AniyomiManager());

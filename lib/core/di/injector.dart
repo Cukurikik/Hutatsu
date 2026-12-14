@@ -1729,9 +1729,27 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
   // records and starts listening for task progress/status updates.
   await DownloadManager.init();
   await DownloadService.initialize(); // configure the foreground-service host
+  // The manager MUST receive the gated torrent-download
+  // singleton (ronde 58 review HIGH 1): constructing its own
+  // service here once bypassed the per-profile consent gate on
+  // every torrent download.
   sl.registerSingleton<DownloadManager>(
-    DownloadManager(sl<CatalogueRepository>(), sl<DownloadPrefs>())..setup(),
+    DownloadManager(
+      sl<CatalogueRepository>(),
+      downloadPrefs: sl<DownloadPrefs>(),
+      torrentSvc: sl<TorrentDownloadService>(),
+    )..setup(),
   );
+  // Boot resume is Dart-gated, never native-automatic: only
+  // downloads persisted as active under the current, consented
+  // profile run again; paused/revoked/other-profile downloads
+  // stay parked and their records reconcile to paused.
+  unawaited(sl<DownloadManager>().resumePersistedTorrents());
+  // Switching profile stops the previous profile's downloads
+  // and may resume the new profile's own interrupted ones.
+  sl<ViewerProfileStore>().contextRevision.addListener(() {
+    unawaited(sl<DownloadManager>().onProfileContextChanged());
+  });
 
   // Offline manga/novel chapters. Foreground-only, so no service to start —
   // just the index plus the fetch queue. Anything a kill interrupted last run

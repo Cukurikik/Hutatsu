@@ -40,13 +40,19 @@ import 'package:hutatsu/core/types/id_url_types.dart';
 /// `downloads` box so the library survives restarts. A [ChangeNotifier] so the
 /// UI can rebuild live. See docs/downloads-feature.md.
 class DownloadManager extends ChangeNotifier {
+  // The torrent service is REQUIRED and carries the per-profile
+  // P2P consent gate (ronde 58 review HIGH 1). There is no
+  // default construction: a manager built without the gated
+  // service cannot exist, so no download path can contact peers
+  // for a profile that never consented. Production passes the
+  // injector singleton.
   DownloadManager(
-    this._repo, [
+    this._repo, {
     DownloadPrefs? downloadPrefs,
-    TorrentDownloadService? torrentSvc,
+    required TorrentDownloadService torrentSvc,
     PlatformInfo? platform,
-  ]) : _downloadPrefs = downloadPrefs ?? DownloadPrefs(),
-       _torrentSvc = torrentSvc ?? TorrentDownloadService(),
+  }) : _downloadPrefs = downloadPrefs ?? DownloadPrefs(),
+       _torrentSvc = torrentSvc,
        _platform = platform ?? PlatformInfo.system();
 
   /// The ROUTER, not the source repository.
@@ -59,6 +65,9 @@ class DownloadManager extends ChangeNotifier {
   final CatalogueRepository _repo;
   final DownloadPrefs _downloadPrefs;
   final TorrentDownloadService _torrentSvc;
+
+  @visibleForTesting
+  TorrentDownloadService get torrentSvcForTest => _torrentSvc;
   final PlatformInfo _platform;
 
   /// Latest torrent-download progress per id (peers/speed for the UI), kept
@@ -1333,8 +1342,29 @@ class DownloadManager extends ChangeNotifier {
     if (rec.isTorrent) {
       try {
         await _torrentSvc.resume(rec.id);
-      } catch (_) {}
-      _put(rec.copyWith(status: DownloadStatus.downloading));
+      } catch (e) {
+        // Consent revoked / another profile / Wi-Fi gate: the
+        // download did NOT resume, so the record must not claim
+        // it is downloading (ronde 58 review HIGH 2).
+        final consent = e is TorrentPrivacyConsentRequired;
+        final wifi = e is PlatformException && e.code == 'wifi_only';
+        _put(
+          rec.copyWith(
+            status: DownloadStatus.paused,
+            error: () => consent
+                ? 'Peer-to-peer is off for this profile. Review the '
+                      'privacy warning in Settings › Torrents first.'
+                : wifi
+                ? 'Torrents are set to Wi-Fi only (Settings › Torrents).'
+                : 'Torrent download could not resume.',
+          ),
+        );
+        notifyListeners();
+        return;
+      }
+      _put(
+        rec.copyWith(status: DownloadStatus.downloading, error: () => null),
+      );
       notifyListeners();
       return;
     }
@@ -1345,6 +1375,68 @@ class DownloadManager extends ChangeNotifier {
       // Task object lost (e.g. after restart) — re-resolve and enqueue.
       await _resolveAndEnqueue(rec.copyWith(status: DownloadStatus.queued));
     }
+  }
+
+  /// Stop every torrent download now (consent revoked or profile
+  /// switched) and mark the records paused. Native closes the
+  /// peer connections and parks persistence so a later launch
+  /// cannot silently revive them (ronde 58 review HIGH 2).
+  Future<void> pauseAllTorrents({required String reason}) async {
+    try {
+      await _torrentSvc.pauseAll(reason: reason);
+    } catch (_) {}
+    var changed = false;
+    for (final rec in _records.values.toList()) {
+      if (rec.isTorrent &&
+          (rec.status == DownloadStatus.downloading ||
+              rec.status == DownloadStatus.queued ||
+              rec.status == DownloadStatus.resolving)) {
+        _put(rec.copyWith(status: DownloadStatus.paused));
+        changed = true;
+      }
+    }
+    if (changed) notifyListeners();
+  }
+
+  /// Gated boot/profile-return resume: only downloads persisted
+  /// as active under the current, consented profile run again.
+  /// Torrent records that claim to be downloading but were not
+  /// resumed (paused, revoked, another profile, no consent) are
+  /// reconciled to paused instead of lying about seeding.
+  Future<void> resumePersistedTorrents() async {
+    List<EntityId> running;
+    try {
+      running = await _torrentSvc.resumePersisted();
+    } catch (_) {
+      running = const [];
+    }
+    final runningIds = running.toSet();
+    var changed = false;
+    for (final rec in _records.values.toList()) {
+      if (!rec.isTorrent) continue;
+      final claimsRunning =
+          rec.status == DownloadStatus.downloading ||
+          rec.status == DownloadStatus.queued ||
+          rec.status == DownloadStatus.resolving;
+      if (claimsRunning && !runningIds.contains(rec.id)) {
+        _put(rec.copyWith(status: DownloadStatus.paused));
+        changed = true;
+      } else if (!claimsRunning &&
+          rec.status == DownloadStatus.paused &&
+          runningIds.contains(rec.id)) {
+        _put(rec.copyWith(status: DownloadStatus.downloading));
+        changed = true;
+      }
+    }
+    if (changed) notifyListeners();
+  }
+
+  /// Profile context changed: the previous profile's downloads
+  /// stop now; the new profile's own interrupted downloads may
+  /// resume only if that profile consented.
+  Future<void> onProfileContextChanged() async {
+    await pauseAllTorrents(reason: 'profile');
+    await resumePersistedTorrents();
   }
 
   /// Re-download a failed record from scratch: forget any stale mirror list,

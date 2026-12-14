@@ -1,6 +1,9 @@
 import 'dart:async';
+import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hive/hive.dart';
+import 'package:hutatsu/core/torrent/torrent_privacy.dart';
 import 'package:hutatsu/core/torrent/torrent_service.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
@@ -8,6 +11,18 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   const channel = MethodChannel('com.spyou.watch_app/torrent');
   final calls = <MethodCall>[];
+
+  // The consent gate is required construction now; this suite
+  // exercises the channel, so its profile has consented.
+  TorrentService makeService() =>
+      TorrentService(privacy: TorrentPrivacy(profileId: () => 'test'));
+
+  setUpAll(() async {
+    final dir = await Directory.systemTemp.createTemp('torrent_service');
+    Hive.init(dir.path);
+    await TorrentPrivacy.init();
+    await TorrentPrivacy(profileId: () => 'test').setConsented(true);
+  });
 
   setUp(() {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
@@ -26,7 +41,7 @@ void main() {
   });
 
   test('startStream returns id + localUrl', () async {
-    final r = await TorrentService().startStream(ResourceUri('magnet:x'));
+    final r = await makeService().startStream(ResourceUri('magnet:x'));
     expect(r.id, 'abc');
     expect(r.localUrl, 'http://127.0.0.1:9/stream');
     expect(calls.single.method, 'startStream');
@@ -37,7 +52,7 @@ void main() {
   });
 
   test('stop invokes stopStream with the id', () async {
-    await TorrentService().stop(EntityId('abc'));
+    await makeService().stop(EntityId('abc'));
     expect(calls.single.method, 'stopStream');
     expect(calls.single.arguments, {'id': 'abc'});
   });
@@ -58,7 +73,7 @@ void main() {
             }
             return null;
           });
-      final service = TorrentService();
+      final service = makeService();
       final old = service.startStream(ResourceUri('magnet:old'));
       final cancelled = expectLater(old, throwsA(isA<StateError>()));
       await Future<void>.delayed(Duration.zero);
@@ -88,7 +103,7 @@ void main() {
           }
           return {'id': 'ready', 'localUrl': 'http://127.0.0.1:9/stream'};
         });
-    final service = TorrentService();
+    final service = makeService();
     await service.startStream(ResourceUri('magnet:first'));
     final replacement = service.startStream(ResourceUri('magnet:second'));
     await Future<void>.delayed(Duration.zero);
@@ -110,7 +125,7 @@ void main() {
           started.add((call.arguments as Map)['uri'] as String);
           return {'id': 'ready', 'localUrl': 'http://127.0.0.1:9/stream'};
         });
-    final service = TorrentService();
+    final service = makeService();
     await service.startStream(ResourceUri('magnet:first'));
     final replaced = service.startStream(ResourceUri('magnet:obsolete'));
     final cancelled = expectLater(replaced, throwsA(isA<StateError>()));
@@ -133,7 +148,7 @@ void main() {
         return null;
       });
       addTearDown(() => messenger.setMockMethodCallHandler(eventChannel, null));
-      final service = TorrentService();
+      final service = makeService();
       final first = service.events().listen((_) {});
       final received = <TorrentProgress>[];
       final second = service.events().listen(received.add);

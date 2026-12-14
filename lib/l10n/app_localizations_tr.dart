@@ -6868,7 +6868,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get torrentPrivacyBody =>
-      'Torrentler doğrudan diğer kişilerle (eşlerle) bağlantı kurar. IP adresiniz eşlere, izleyicilere ve DHT\'ye görünür olur ve bir torrent oynatılırken veya indirilirken cihazınız parça yükler. Oynatmayı veya indirmeyi durdurmak bağlantıları kapatır; sonrasında arka planda hiçbir şey paylaşılmaz. Torrent kullanımının ağınızda ve yerel yasalarınıza göre izinli olup olmadığı sizin sorumluluğunuzdadır. Bu profil için eşler arası bağlantıya izin verilsin mi?';
+      'Torrentler doğrudan diğer kişilerle (eşlerle) bağlantı kurar. IP adresiniz eşlere, izleyicilere ve DHT\'ye görünür olur ve bir torrent oynatılırken veya indirilirken cihazınız parça yükler. Oynatmayı durdurmak, bir indirmeyi duraklatmak veya iptal etmek, eşler arası bağlantıyı kapatmak ya da profil değiştirmek bağlantıları kapatır; sonrasında arka planda hiçbir şey paylaşılmaz. Uygulama kapatıldığı için kesilen bir indirme yalnızca eşler arası bağlantıya izin veren aynı profil için devam eder ve duraklatılan bir indirme asla kendiliğinden devam etmez. Torrent kullanımının ağınızda ve yerel yasalarınıza göre izinli olup olmadığı sizin sorumluluğunuzdadır. Bu profil için eşler arası bağlantıya izin verilsin mi?';
 
   @override
   String get torrentPrivacyAllow => 'Eşler arası bağlantıya izin ver';

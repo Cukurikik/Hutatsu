@@ -72,9 +72,9 @@ internal object TorrentFileSelection {
         val patterns = listOf(
             Regex("""s\d{1,2}e(\d{1,4})(?!\d)(?!\.\d)"""),
             Regex("""(?:^|[\s._\-\[])(?:ep|episode|e)[\s._-]?(\d{1,4})(?!\d)(?!\.\d)"""),
-            Regex("""-\s*(\d{1,4})(?:v\d+)?(?=[\s._\-\[(]|$)"""),
+            Regex("""-\s*(\d{1,4})(?:v\d+)?(?!\.\d)(?=[\s._\-\[(]|$)"""),
             Regex("""\[(\d{1,4})(?:v\d+)?\]"""),
-            Regex("""^(\d{1,4})(?:v\d+)?[\s._-]"""),
+            Regex("""^(\d{1,4})(?:v\d+)?(?!\.\d)[\s._-]"""),
         )
         for (pattern in patterns) {
             val match = pattern.find(stem) ?: continue
@@ -105,29 +105,62 @@ internal object TorrentFileSelection {
 }
 
 /**
- * Bounded .torrent metadata fetch: https only, capped body,
- * timeouts. The URL is never logged.
+ * Bounded .torrent metadata fetch (ronde 58 review MEDIUM 5):
+ * public-https only on the initial URL AND every redirect hop
+ * (redirects are followed manually, at most 3, so a public URL
+ * cannot bounce the device onto a LAN service), capped body,
+ * one total deadline. The URL is never logged.
  */
 internal object TorrentMetadataFetch {
     private const val MAX_BYTES = 10 * 1024 * 1024
+    private const val MAX_REDIRECTS = 3
+    private const val DEADLINE_MS = 15_000L
 
     fun fetch(url: String): ByteArray {
-        val parsed = URL(url)
-        require(parsed.protocol == "https") { "torrent_url_not_https" }
-        val connection = parsed.openConnection()
-        connection.connectTimeout = 15_000
-        connection.readTimeout = 15_000
-        connection.setRequestProperty("Accept", "application/x-bittorrent")
-        connection.getInputStream().use { input ->
-            val out = java.io.ByteArrayOutputStream()
-            val buffer = ByteArray(64 * 1024)
-            while (true) {
-                val read = input.read(buffer)
-                if (read < 0) break
-                require(out.size() + read <= MAX_BYTES) { "torrent_file_too_large" }
-                out.write(buffer, 0, read)
+        val deadline = System.currentTimeMillis() + DEADLINE_MS
+        var current = url
+        for (hop in 0..MAX_REDIRECTS) {
+            require(TorrentPolicy.isPublicHttpsUrl(current)) {
+                "torrent_url_not_public_https"
             }
-            return out.toByteArray()
+            val remaining = deadline - System.currentTimeMillis()
+            require(remaining > 0) { "torrent_fetch_timeout" }
+            val connection = URL(current).openConnection()
+                as java.net.HttpURLConnection
+            connection.instanceFollowRedirects = false
+            connection.connectTimeout = remaining.toInt()
+            connection.readTimeout = remaining.toInt()
+            connection.setRequestProperty("Accept", "application/x-bittorrent")
+            val status = connection.responseCode
+            if (status in 300..399) {
+                val location = connection.getHeaderField("Location")
+                connection.disconnect()
+                require(!location.isNullOrBlank() && hop < MAX_REDIRECTS) {
+                    "torrent_fetch_redirect"
+                }
+                // Resolve relative redirects, then loop back to
+                // re-validate the hop as public-https.
+                current = URL(URL(current), location).toString()
+                continue
+            }
+            require(status in 200..299) { "torrent_fetch_http_$status" }
+            connection.inputStream.use { input ->
+                val out = java.io.ByteArrayOutputStream()
+                val buffer = ByteArray(64 * 1024)
+                while (true) {
+                    require(System.currentTimeMillis() < deadline) {
+                        "torrent_fetch_timeout"
+                    }
+                    val read = input.read(buffer)
+                    if (read < 0) break
+                    require(out.size() + read <= MAX_BYTES) {
+                        "torrent_file_too_large"
+                    }
+                    out.write(buffer, 0, read)
+                }
+                return out.toByteArray()
+            }
         }
+        throw IllegalStateException("torrent_fetch_redirect")
     }
 }

@@ -89,11 +89,26 @@ class HayaseExtensionInfo {
 
   factory HayaseExtensionInfo.fromJson(Map<dynamic, dynamic> json) {
     final defaults = <String, Object?>{};
+    var droppedCredentials = 0;
     final rawDefaults = json['optionDefaults'];
     if (rawDefaults is Map) {
-      for (final e in rawDefaults.entries) {
+      for (final e in rawDefaults.entries.take(hayaseMaxOptions)) {
+        final key = '${e.key}';
+        // Stored defaults are re-filtered on the way back in
+        // (ronde 58 review LOW 6): a credential-shaped key saved
+        // by an older build never reaches the extension again.
+        if (isHayaseCredentialOptionKey(key)) {
+          droppedCredentials++;
+          continue;
+        }
         final v = e.value;
-        if (v is String || v is num || v is bool) defaults['${e.key}'] = v;
+        if (v is String) {
+          defaults[key] = _cap(v, 256);
+        } else if (v is num && v.isFinite) {
+          defaults[key] = v;
+        } else if (v is bool) {
+          defaults[key] = v;
+        }
       }
     }
     return HayaseExtensionInfo(
@@ -112,7 +127,8 @@ class HayaseExtensionInfo {
       isNsfw: json['isNsfw'] == true,
       optionDefaults: defaults,
       credentialOptionCount:
-          (json['credentialOptionCount'] as num?)?.toInt() ?? 0,
+          ((json['credentialOptionCount'] as num?)?.toInt() ?? 0) +
+          droppedCredentials,
       rateLimit: (json['rateLimit'] as num?)?.toDouble(),
     );
   }
@@ -130,15 +146,53 @@ const int hayaseMaxOptions = 50;
 
 final RegExp _idPattern = RegExp(r'^[A-Za-z0-9._-]{1,128}$');
 final RegExp _credentialKey = RegExp(
-  r'(api[_-]?key|api$|token|secret|password|passwd|auth|cookie|credential)',
+  r'(api[_-]?key|access[_-]?key|private[_-]?key|api$|token|secret|'
+  r'password|passwd|passcode|cookie|credential|session|username|'
+  r'user[_-]?name|bearer|jwt)',
   caseSensitive: false,
 );
+
+/// Whether an option key is credential-shaped. Tokenises
+/// camelCase/snake_case so a bare `key`, `accessKey`,
+/// `privateKey`, `session`, `passcode`, or `username` is refused
+/// while innocent keys that merely contain those letters
+/// (`monkey`, `keyboard`) are not (ronde 58 review LOW 6).
+bool isHayaseCredentialOptionKey(String key) {
+  if (_credentialKey.hasMatch(key)) return true;
+  final spaced = key.replaceAllMapped(
+    RegExp(r'([a-z0-9])([A-Z])'),
+    (m) => '${m[1]}_${m[2]}',
+  );
+  final tokens = spaced
+      .toLowerCase()
+      .split(RegExp(r'[^a-z0-9]+'))
+      .where((t) => t.isNotEmpty);
+  const credentialTokens = {
+    'key',
+    'token',
+    'secret',
+    'password',
+    'passwd',
+    'passcode',
+    'session',
+    'cookie',
+    'credential',
+    'credentials',
+    'auth',
+    'username',
+    'bearer',
+    'jwt',
+    'pin',
+  };
+  return tokens.any(credentialTokens.contains);
+}
 
 bool _nsfwSignal(String text) {
   final t = text.toLowerCase();
   return t.contains('hentai') ||
       t.contains('sukebei') ||
       t.contains('nsfw') ||
+      t.contains('adult') ||
       t.contains('18+');
 }
 
@@ -216,7 +270,7 @@ parseHayaseIndex(Object? decoded, {required String repoUrl}) {
       for (final e in rawOptions.entries.take(hayaseMaxOptions)) {
         final key = '${e.key}';
         if (key.isEmpty || key.length > 64) continue;
-        if (_credentialKey.hasMatch(key)) {
+        if (isHayaseCredentialOptionKey(key)) {
           credentialCount++;
           continue;
         }

@@ -3055,7 +3055,7 @@
 	"hayaseAndroidOnly": "Riproduzione e download torrent richiedono il motore torrent Android, che questa piattaforma non ha. Indici ed estensioni possono essere gestiti qui, ma le fonti Hayase non appariranno né verranno riprodotte su questo dispositivo.",
 	"hayaseCredentialOptions": "{count} opzioni credenziali ignorate",
 	"torrentPrivacyTitle": "Privacy peer-to-peer",
-	"torrentPrivacyBody": "I torrent si collegano direttamente ad altre persone (peer). Il tuo indirizzo IP sarà visibile a peer, tracker e DHT, e il dispositivo carica pezzi mentre un torrent viene riprodotto o scaricato. Interrompere la riproduzione o il download chiude le connessioni; nulla continua in background dopo. Se l'uso dei torrent è consentito sulla tua rete e secondo la tua legge locale è tua responsabilità. Consentire il peer-to-peer per questo profilo?",
+	"torrentPrivacyBody": "I torrent si collegano direttamente ad altre persone (peer). Il tuo indirizzo IP sarà visibile a peer, tracker e DHT, e il dispositivo carica pezzi mentre un torrent viene riprodotto o scaricato. Interrompere la riproduzione, mettere in pausa o annullare un download, disattivare il peer-to-peer o cambiare profilo chiude le connessioni; nulla continua in background dopo. Un download interrotto dalla chiusura dell'app riprende solo per lo stesso profilo che ha consentito il peer-to-peer, e un download in pausa non riprende mai da solo. Se l'uso dei torrent è consentito sulla tua rete e secondo la tua legge locale è tua responsabilità. Consentire il peer-to-peer per questo profilo?",
 	"torrentPrivacyAllow": "Consenti peer-to-peer",
 	"torrentPrivacyDecline": "Non ora",
 	"torrentPrivacyAllowed": "Peer-to-peer consentito per questo profilo",

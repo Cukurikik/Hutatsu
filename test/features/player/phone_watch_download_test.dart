@@ -6,6 +6,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
 import 'package:hutatsu/core/di/injector.dart';
 import 'package:hutatsu/core/download/download_manager.dart';
+import 'package:hutatsu/core/torrent/torrent_download_service.dart';
+import 'package:hutatsu/core/torrent/torrent_privacy.dart';
 import 'package:hutatsu/core/download/download_record.dart';
 import 'package:hutatsu/core/models/episode.dart';
 import 'package:hutatsu/core/models/media_detail.dart';
@@ -74,7 +76,7 @@ class _Repo implements CatalogueRepository {
 }
 
 class _Downloads extends DownloadManager {
-  _Downloads(super.repo);
+  _Downloads(super.repo, {required super.torrentSvc});
   int calls = 0;
   DownloadRecord? record;
   final managed = <String>[];
@@ -166,7 +168,12 @@ void main() {
     await ResumeStore.init();
     await sl.reset();
     repo = _Repo();
-    downloads = _Downloads(repo);
+    downloads = _Downloads(
+      repo,
+      torrentSvc: TorrentDownloadService(
+        privacy: TorrentPrivacy(profileId: () => 'test'),
+      ),
+    );
     sl.registerSingleton<CatalogueRepository>(repo);
     sl.registerSingleton<DownloadManager>(downloads);
     sl.registerSingleton<PlaybackPrefs>(PlaybackPrefs());

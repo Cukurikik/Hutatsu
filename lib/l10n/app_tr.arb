@@ -3206,7 +3206,7 @@
 	"hayaseAndroidOnly": "Torrent oynatma ve indirmeler, bu platformda olmayan Android torrent motorunu gerektirir. Dizinler ve uzantılar burada yönetilebilir, ancak Hayase kaynakları bu cihazda görünmez ve oynatılamaz.",
 	"hayaseCredentialOptions": "{count} kimlik bilgisi seçeneği yok sayıldı",
 	"torrentPrivacyTitle": "Eşler arası gizlilik",
-	"torrentPrivacyBody": "Torrentler doğrudan diğer kişilerle (eşlerle) bağlantı kurar. IP adresiniz eşlere, izleyicilere ve DHT'ye görünür olur ve bir torrent oynatılırken veya indirilirken cihazınız parça yükler. Oynatmayı veya indirmeyi durdurmak bağlantıları kapatır; sonrasında arka planda hiçbir şey paylaşılmaz. Torrent kullanımının ağınızda ve yerel yasalarınıza göre izinli olup olmadığı sizin sorumluluğunuzdadır. Bu profil için eşler arası bağlantıya izin verilsin mi?",
+	"torrentPrivacyBody": "Torrentler doğrudan diğer kişilerle (eşlerle) bağlantı kurar. IP adresiniz eşlere, izleyicilere ve DHT'ye görünür olur ve bir torrent oynatılırken veya indirilirken cihazınız parça yükler. Oynatmayı durdurmak, bir indirmeyi duraklatmak veya iptal etmek, eşler arası bağlantıyı kapatmak ya da profil değiştirmek bağlantıları kapatır; sonrasında arka planda hiçbir şey paylaşılmaz. Uygulama kapatıldığı için kesilen bir indirme yalnızca eşler arası bağlantıya izin veren aynı profil için devam eder ve duraklatılan bir indirme asla kendiliğinden devam etmez. Torrent kullanımının ağınızda ve yerel yasalarınıza göre izinli olup olmadığı sizin sorumluluğunuzdadır. Bu profil için eşler arası bağlantıya izin verilsin mi?",
 	"torrentPrivacyAllow": "Eşler arası bağlantıya izin ver",
 	"torrentPrivacyDecline": "Şimdi değil",
 	"torrentPrivacyAllowed": "Bu profil için eşler arası bağlantıya izin verildi",

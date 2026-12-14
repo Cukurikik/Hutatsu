@@ -4,6 +4,8 @@ import '../../core/di/injector.dart';
 import '../../core/app_mode.dart';
 import '../../core/torrent/torrent_prefs.dart';
 import '../../core/torrent/torrent_privacy.dart';
+import '../../core/download/download_manager.dart';
+import '../../core/torrent/torrent_download_service.dart';
 import '../../core/torrent/torrent_service.dart';
 import '../sources/hayase_privacy_dialog.dart';
 import '../../core/theme/app_colors.dart';
@@ -82,8 +84,21 @@ class _TorrentSettingsScreenState extends State<TorrentSettingsScreen> {
                   } else {
                     await sl<TorrentPrivacy>().setConsented(false);
                     // Revoking consent stops the active stream
-                    // now, not at the next start.
+                    // AND every active download now, not at the
+                    // next start (ronde 58 review HIGH 2):
+                    // downloads park as paused and cannot revive
+                    // at the next launch or on resume until the
+                    // profile consents again and the user resumes.
                     await sl<TorrentService>().clearCache();
+                    if (sl.isRegistered<DownloadManager>()) {
+                      await sl<DownloadManager>().pauseAllTorrents(
+                        reason: 'revoke',
+                      );
+                    } else if (sl.isRegistered<TorrentDownloadService>()) {
+                      await sl<TorrentDownloadService>().pauseAll(
+                        reason: 'revoke',
+                      );
+                    }
                   }
                   if (mounted) setState(() {});
                 },

@@ -17,6 +17,8 @@ import 'package:hutatsu/core/di/injector.dart';
 import 'package:hutatsu/core/download/chapter_download_store.dart';
 import 'package:hutatsu/core/download/chapter_downloader.dart';
 import 'package:hutatsu/core/download/download_manager.dart';
+import 'package:hutatsu/core/torrent/torrent_download_service.dart';
+import 'package:hutatsu/core/torrent/torrent_privacy.dart';
 import 'package:hutatsu/core/download/download_prefs.dart';
 import 'package:hutatsu/core/mode/content_mode_cubit.dart';
 import 'package:hutatsu/core/models/home_section.dart';
@@ -383,7 +385,9 @@ void main() {
     sl.registerSingleton<SearchPrefs>(_FakeSearchPrefs());
     sl.registerSingleton<SearchSourcePrefs>(_FakeSearchSourcePrefs());
     sl.registerSingleton<ListStatusStore>(ListStatusStore());
-    sl.registerSingleton<DownloadManager>(DownloadManager(fakeRepo));
+    sl.registerSingleton<DownloadManager>(DownloadManager(fakeRepo, torrentSvc: TorrentDownloadService(
+          privacy: TorrentPrivacy(profileId: () => 'test'),
+        )));
     // The Downloads tab lists saved manga/novel chapters alongside episodes.
     await ChapterDownloadStore.init();
     sl.registerSingleton<ChapterDownloadStore>(ChapterDownloadStore());

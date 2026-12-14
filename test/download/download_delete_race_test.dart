@@ -6,6 +6,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
 import 'package:hutatsu/core/download/download_manager.dart';
 import 'package:hutatsu/core/download/download_record.dart';
+import 'package:hutatsu/core/torrent/torrent_download_service.dart';
+import 'package:hutatsu/core/torrent/torrent_privacy.dart';
 import 'package:hutatsu/core/hive/safe_box.dart';
 import 'package:hutatsu/core/models/episode.dart';
 import 'package:hutatsu/core/models/video_source.dart';
@@ -53,7 +55,12 @@ void main() {
     hiveBoxDir = hiveDir.path;
     Hive.init(hiveDir.path);
     await DownloadManager.init();
-    manager = DownloadManager(_EmptyCatalogue());
+    manager = DownloadManager(
+      _EmptyCatalogue(),
+      torrentSvc: TorrentDownloadService(
+        privacy: TorrentPrivacy(profileId: () => 'test'),
+      ),
+    );
   });
 
   tearDown(() async {

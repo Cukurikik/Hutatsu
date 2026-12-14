@@ -6904,7 +6904,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get torrentPrivacyBody =>
-      'Torrents conectam-se diretamente a outras pessoas (pares). Seu endereço IP ficará visível para pares, trackers e a DHT, e seu dispositivo envia partes enquanto um torrent é reproduzido ou baixado. Parar a reprodução ou o download fecha as conexões; nada continua em segundo plano depois. Se o uso de torrents é permitido na sua rede e segundo sua lei local é sua responsabilidade. Permitir peer-to-peer para este perfil?';
+      'Torrents conectam-se diretamente a outras pessoas (pares). Seu endereço IP ficará visível para pares, trackers e a DHT, e seu dispositivo envia partes enquanto um torrent é reproduzido ou baixado. Parar a reprodução, pausar ou cancelar um download, desativar o peer-to-peer ou trocar de perfil fecha as conexões; nada continua em segundo plano depois. Um download interrompido ao fechar o app só retoma para o mesmo perfil que permitiu o peer-to-peer, e um download pausado nunca retoma sozinho. Se o uso de torrents é permitido na sua rede e segundo sua lei local é sua responsabilidade. Permitir peer-to-peer para este perfil?';
 
   @override
   String get torrentPrivacyAllow => 'Permitir peer-to-peer';
