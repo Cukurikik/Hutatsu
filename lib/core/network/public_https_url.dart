@@ -24,8 +24,12 @@ bool isPublicHost(String host) => host.isNotEmpty && !_isPrivateHost(host);
 /// (including IPv4-mapped IPv6); numeric spellings that are not a
 /// clean dotted quad (single-integer, hex, octal-looking) are
 /// refused outright, since resolvers disagree on what they mean.
-/// Hostnames: `localhost`, `*.localhost`, mDNS `*.local`, and the
-/// private-use `*.internal` / `*.home.arpa` suffixes.
+/// Hostnames: `localhost`, `*.localhost`, mDNS `*.local`, the
+/// private-use `*.internal` / `*.home.arpa` suffixes, intranet
+/// suffixes (`*.lan`, `*.home`, `*.corp`, `*.intranet`), and
+/// single-label names (`router`, `nas`) — no public host is a
+/// bare label, so those can only resolve on the LAN (ronde 58
+/// re-review MEDIUM 5).
 bool _isPrivateHost(String host) {
   var name = host.toLowerCase();
   while (name.endsWith('.')) {
@@ -36,9 +40,15 @@ bool _isPrivateHost(String host) {
       name.endsWith('.localhost') ||
       name.endsWith('.local') ||
       name.endsWith('.internal') ||
-      name.endsWith('.home.arpa')) {
+      name.endsWith('.home.arpa') ||
+      name.endsWith('.lan') ||
+      name.endsWith('.home') ||
+      name.endsWith('.corp') ||
+      name.endsWith('.intranet')) {
     return true;
   }
+  // Single-label hostname: intranet only, never public.
+  if (!name.contains('.') && !name.contains(':')) return true;
   if (name.contains(':')) return _isPrivateIpv6(name);
   // inet_aton-style numeric spellings: every label decimal or
   // 0x-hex. A hostname label with plain letters is not numeric.
@@ -137,6 +147,31 @@ bool _isPrivateIpv6(String text) {
   // IPv4-mapped ::ffff:a.b.c.d and compatible ::a.b.c.d.
   if (groups.take(5).every((g) => g == 0) &&
       (groups[5] == 0xffff || groups[5] == 0)) {
+    final quad = embedded ??
+        [groups[6] >> 8, groups[6] & 0xff, groups[7] >> 8, groups[7] & 0xff];
+    return _isPrivateIpv4(quad);
+  }
+  // IPv4-translated ::ffff:0:a.b.c.d (RFC 2765 SIIT).
+  if (groups.take(4).every((g) => g == 0) &&
+      groups[4] == 0xffff &&
+      groups[5] == 0) {
+    final quad = embedded ??
+        [groups[6] >> 8, groups[6] & 0xff, groups[7] >> 8, groups[7] & 0xff];
+    return _isPrivateIpv4(quad);
+  }
+  // NAT64 local-use 64:ff9b:1::/48 is private-use by definition.
+  if (groups[0] == 0x0064 && groups[1] == 0xff9b && groups[2] == 1) {
+    return true;
+  }
+  // NAT64 well-known 64:ff9b::/96: the embedded IPv4 decides
+  // (ronde 58 re-review MEDIUM 5) — 64:ff9b::a9fe:a9fe is
+  // 169.254.169.254 in disguise.
+  if (groups[0] == 0x0064 &&
+      groups[1] == 0xff9b &&
+      groups[2] == 0 &&
+      groups[3] == 0 &&
+      groups[4] == 0 &&
+      groups[5] == 0) {
     final quad = embedded ??
         [groups[6] >> 8, groups[6] & 0xff, groups[7] >> 8, groups[7] & 0xff];
     return _isPrivateIpv4(quad);

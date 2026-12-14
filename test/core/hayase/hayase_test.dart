@@ -308,6 +308,34 @@ void main() {
       expect(ext.optionDefaults.containsKey('key'), isFalse);
     });
 
+    test('authentication/pass/pwd/login/otp options refused (LOW 9)', () {
+      final parsed = parseHayaseIndex([
+        _entry(
+          'creds2',
+          'torrent',
+          options: {
+            'authentication': {'type': 'string', 'default': 'x'},
+            'authorization': {'type': 'string', 'default': 'x'},
+            'pass': {'type': 'string', 'default': 'x'},
+            'pwd': {'type': 'string', 'default': 'x'},
+            'login': {'type': 'string', 'default': 'x'},
+            'otp': {'type': 'string', 'default': 'x'},
+            'userLogin': {'type': 'string', 'default': 'x'},
+            'otpCode': {'type': 'string', 'default': 'x'},
+            'passage': {'type': 'string', 'default': 'fixture'},
+            'compass': {'type': 'string', 'default': 'fixture'},
+            'language': {'type': 'string', 'default': 'en'},
+          },
+        ),
+      ], repoUrl: _indexUrl);
+      final ext = parsed.extensions.single;
+      expect(ext.credentialOptionCount, 8);
+      expect(
+        ext.optionDefaults.keys,
+        containsAll(['passage', 'compass', 'language']),
+      );
+    });
+
     test('fromJson re-filters stored credential defaults (LOW 6)', () {
       final restored = HayaseExtensionInfo.fromJson({
         'id': 'creds',

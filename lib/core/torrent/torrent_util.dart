@@ -41,8 +41,10 @@ String? buildTorrentMagnet({
   if (fileIndex != null && fileIndex < 0) return null;
   final parts = <String>[
     'xt=urn:btih:${infoHash.toLowerCase()}',
-    for (final tracker in trackers.take(20))
-      if (isPublicTrackerUrl(tracker)) 'tr=${Uri.encodeQueryComponent(tracker)}',
+    // Filter first, then cap: capping first would let 20 LAN
+    // trackers crowd out every public one behind them.
+    for (final tracker in trackers.where(isPublicTrackerUrl).take(20))
+      'tr=${Uri.encodeQueryComponent(tracker)}',
     if (fileIndex != null) 'so=$fileIndex',
   ];
   return 'magnet:?${parts.join('&')}';

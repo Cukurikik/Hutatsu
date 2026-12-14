@@ -21,8 +21,11 @@ import 'package:hutatsu/core/types/id_url_types.dart';
 ///   `off:<ns>`     key -> [profile ids that switched it off]
 ///   `uses:<id>`    bool — a non-default profile on the primary's list
 class ProfileSources {
-  ProfileSources({required String Function() activeProfileId})
-    : _activeProfileId = activeProfileId;
+  ProfileSources({
+    required String Function() activeProfileId,
+    void Function()? onContextChanged,
+  }) : _activeProfileId = activeProfileId,
+       _onContextChanged = onContextChanged;
 
   static const String boxName = 'profile_sources';
 
@@ -73,6 +76,14 @@ class ProfileSources {
 
   final String Function() _activeProfileId;
 
+  /// Bumps the viewer's profile-context revision (wired in the
+  /// injector). Flipping the ACTIVE profile's source bucket is a
+  /// context change like a profile switch: caches rebuild and
+  /// torrent downloads/streaming park instead of silently
+  /// continuing under a different bucket (ronde 58 re-review
+  /// HIGH 1).
+  final void Function()? _onContextChanged;
+
   /// Bumped on every change, so caches that depend on the lists (the source
   /// picker) know to rebuild — also when the profile itself is switched.
   final ValueNotifier<int> revision = ValueNotifier<int>(0);
@@ -104,6 +115,12 @@ class ProfileSources {
     // back, even if it was closed before.
     if (changed) await _box.delete('banner:$profileId');
     revision.value++;
+    // Only the active profile's bucket flip changes the live
+    // context; flipping another profile's switch must not park
+    // the active profile's downloads or stream.
+    if (changed && profileId == activeProfile) {
+      _onContextChanged?.call();
+    }
   }
 
   /// Whether the active profile closed the "uses the main profile's sources"

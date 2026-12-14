@@ -50,12 +50,20 @@ class TorrentEngine(
     @Volatile private var stopped = false
 
     // Monotonic session generation (ronde 58 lifecycle audit).
-    // Every start and every stop bumps it; a start thread that
-    // was still resolving metadata when stop (or a newer start)
-    // landed sees its generation stale and aborts BEFORE
-    // downloading, instead of contacting peers after stop was
-    // already acknowledged.
+    // Every start and every stop bumps it SYNCHRONOUSLY in the
+    // method-call handler, in call order, before any thread is
+    // spawned (ronde 58 re-review HIGH 2): a stop acknowledged
+    // before a start thread is even scheduled makes that
+    // thread's generation stale, so it aborts before creating
+    // a session or contacting peers instead of seeding as an
+    // orphan Dart no longer tracks. A start thread that was
+    // still resolving metadata when stop (or a newer start)
+    // landed likewise aborts before downloading.
     @Volatile private var generation = 0
+    // Generation that created the current session; a delayed
+    // stop thread only tears down a session at or before its
+    // own generation, never a newer start's session.
+    private var sessionGeneration = 0
     private val sessionLock = Any()
 
     init {
@@ -69,15 +77,38 @@ class TorrentEngine(
                     val episode = (call.argument<Number>("episode"))?.toInt()
                     if (uri.isNullOrBlank()) {
                         result.error("bad_args", "uri required", null)
+                    } else if (isMetered() && !allowMobileData) {
+                        // Wi-Fi gate before any generation is
+                        // assigned: a refused start must not
+                        // orphan the stream already running.
+                        result.error(
+                            "wifi_only",
+                            "Torrents are set to Wi-Fi only",
+                            null,
+                        )
                     } else {
-                        startStream(uri, allowMobileData, fileIndex, episode, result)
+                        // Generation assigned here, in handler
+                        // order, before the worker thread exists.
+                        val gen = synchronized(sessionLock) {
+                            stopped = false
+                            ++generation
+                        }
+                        startStream(gen, uri, fileIndex, episode, result)
                     }
                 }
                 "stopStream" -> {
-                    stopStream(call.argument<String>("id"), result)
+                    val gen = synchronized(sessionLock) {
+                        stopped = true
+                        ++generation
+                    }
+                    stopStream(gen, result)
                 }
                 "clearCache" -> {
-                    stopStream(null, result)
+                    val gen = synchronized(sessionLock) {
+                        stopped = true
+                        ++generation
+                    }
+                    stopStream(gen, result)
                 }
                 else -> result.notImplemented()
             }
@@ -114,43 +145,54 @@ class TorrentEngine(
         ),
     )
 
+    private fun isMetered(): Boolean {
+        val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE)
+            as? android.net.ConnectivityManager
+        return cm?.isActiveNetworkMetered == true
+    }
+
     private fun startStream(
+        gen: Int,
         uri: String,
-        allowMobileData: Boolean,
         requestedFileIndex: Int?,
         requestedEpisode: Int?,
         result: MethodChannel.Result,
     ) {
-        // Wi-Fi gate: refuse on a metered network unless the user opted in.
-        val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE)
-            as? android.net.ConnectivityManager
-        if (cm != null && cm.isActiveNetworkMetered && !allowMobileData) {
-            result.error(
-                "wifi_only",
-                "Torrents are set to Wi-Fi only",
-                null,
-            )
-            return
-        }
         // Everything network/IO happens off the platform thread.
+        // [gen] was assigned synchronously in the handler; if a
+        // stop (or newer start) was acknowledged before this
+        // thread ran, the generation is already stale and the
+        // thread aborts before creating a session or contacting
+        // peers (ronde 58 re-review HIGH 2).
         Thread {
-            val gen: Int
             val s: SessionManager
-            synchronized(sessionLock) {
-                gen = ++generation
-                stopInternalLocked() // one stream at a time
-                stopped = false
-                s = SessionManager()
-                s.start()
-                session = s
-            }
             try {
+                synchronized(sessionLock) {
+                    if (gen != generation || stopped) {
+                        throw IllegalStateException("stopped")
+                    }
+                    stopInternalLocked() // one stream at a time
+                    stopped = false
+                    s = SessionManager()
+                    s.start()
+                    session = s
+                    sessionGeneration = gen
+                }
 
                 val saveDir = File(context.cacheDir, "torrents").apply { mkdirs() }
 
                 // Resolve metadata: a magnet fetches it from peers; a .torrent
                 // url is downloaded directly. libtorrent4j's download() needs a
                 // TorrentInfo, so metadata comes first.
+                // Re-check immediately before peer/metadata
+                // contact: a stop acknowledged while this thread
+                // was being scheduled must not be followed by
+                // fetchMagnet or a metadata fetch.
+                synchronized(sessionLock) {
+                    if (gen != generation || stopped) {
+                        throw IllegalStateException("stopped")
+                    }
+                }
                 val ti: TorrentInfo = if (uri.startsWith("magnet:", ignoreCase = true)) {
                     // Rebuilt from validated parts: public-host
                     // trackers only, no direct peer addresses
@@ -295,27 +337,43 @@ class TorrentEngine(
                         result.success(mapOf("id" to id, "localUrl" to localUrl))
                     }
                 }
-                emitState(id, "ready", peers = h.status().numPeers())
-            } catch (e: Throwable) {
-                if (gen == generation) {
-                    emitState(activeId ?: "", "error", error = e.message)
+                if (gen == generation && !stopped) {
+                    emitState(id, "ready", peers = h.status().numPeers())
                 }
+            } catch (e: Throwable) {
                 // Only tear down when this start is still the
                 // current generation; a stale start must not
-                // kill the newer session that replaced it.
-                synchronized(sessionLock) {
-                    if (gen == generation) stopInternalLocked()
+                // kill the newer session that replaced it. The
+                // error emit is decided under the same lock so a
+                // stale start cannot paint an error over a newer
+                // session.
+                var errorId: String? = null
+                val reportError = synchronized(sessionLock) {
+                    if (gen == generation) {
+                        errorId = activeId
+                        stopInternalLocked()
+                        true
+                    } else {
+                        false
+                    }
+                }
+                if (reportError) {
+                    emitState(errorId ?: "", "error", error = e.message)
                 }
                 main.post { result.error("torrent_error", e.message, null) }
             }
         }.also { it.isDaemon = true }.start()
     }
 
-    private fun stopStream(id: String?, result: MethodChannel.Result) {
+    private fun stopStream(gen: Int, result: MethodChannel.Result) {
+        // [gen] was assigned synchronously in the handler, so
+        // any start still in flight is already stale. This
+        // thread only does the heavy teardown, and only of a
+        // session created at or before [gen]: a newer start's
+        // session is never torn down by a delayed stop.
         Thread {
             synchronized(sessionLock) {
-                generation++
-                stopInternalLocked()
+                if (sessionGeneration <= gen) stopInternalLocked()
             }
             main.post { result.success(null) }
         }.also { it.isDaemon = true }.start()

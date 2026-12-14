@@ -9,9 +9,12 @@ import 'package:hutatsu/core/hive/safe_box.dart';
 /// that profile has accepted the warning, and rejecting (or
 /// never seeing) it means torrents simply do not run — the
 /// streaming and download entry points check here before any
-/// native call. Consent is per profile, stored only on this
-/// device, and never enters a backup: a restored profile on
-/// another device must decide again.
+/// native call. Consent is per ACTUAL profile id — never the
+/// source-list bucket (`ProfileSources.effective()`), so a
+/// profile reading the primary's sources does not inherit the
+/// primary's consent (ronde 58 re-review HIGH 1). It is stored
+/// only on this device and never enters a backup: a restored
+/// profile on another device must decide again.
 class TorrentPrivacy {
   TorrentPrivacy({String Function()? profileId})
     : _profileId = profileId ?? (() => 'default');

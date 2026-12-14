@@ -85,8 +85,13 @@ class TorrentDownloadEngine(
     private val jobs = HashMap<String, Job>()
     /** Ids waiting for a free slot. Guarded by [lock]. */
     private val pending = ArrayDeque<String>()
-    /** Ids whose completion copy is running. Guarded by [lock]. */
-    private val completing = HashSet<String>()
+    /**
+     * Completion copies running, id -> the exact job. Identity
+     * matters: a stale completion must not clear a successor
+     * job's marker after cancel + re-enqueue of the same id
+     * (ronde 58 re-review MEDIUM 6). Guarded by [lock].
+     */
+    private val completing = HashMap<String, Job>()
     @Volatile private var poller: Thread? = null
 
     init {
@@ -162,19 +167,41 @@ class TorrentDownloadEngine(
         )
     }
 
-    private fun saveDir(id: String) =
-        File(context.filesDir, "torrent_downloads/${TorrentPolicy.safeDirName(id)}")
-
-    private fun ensureSession(): SessionManager = synchronized(lock) {
-        var s = session
-        if (s == null) {
-            s = SessionManager()
-            s.start()
-            session = s
-            startPollerLocked()
+    private fun saveDir(id: String): File {
+        val parent = File(context.filesDir, "torrent_downloads")
+        val dir = File(parent, TorrentPolicy.safeDirName(id))
+        // Belt over safeDirName: the directory must be a direct
+        // child of torrent_downloads, so a deleteRecursively on
+        // it can never climb out (ronde 58 re-review MEDIUM 7).
+        check(dir.canonicalFile.parentFile == parent.canonicalFile) {
+            "unsafe download dir"
         }
-        s
+        return dir
     }
+
+    /**
+     * The session for a start thread, or null when the job lost
+     * its generation before the thread was scheduled (pause /
+     * cancel / revoke / profile switch acknowledged first).
+     * The currency check and session creation are atomic under
+     * [lock], so an acknowledged stop is never followed by a
+     * fresh session + peer contact (ronde 58 re-review HIGH 2).
+     */
+    private fun ensureSession(job: Job, generation: Int): SessionManager? =
+        synchronized(lock) {
+            if (!isCurrentLocked(job, generation)) {
+                null
+            } else {
+                var s = session
+                if (s == null) {
+                    s = SessionManager()
+                    s.start()
+                    session = s
+                    startPollerLocked()
+                }
+                s
+            }
+        }
 
     private fun ensureService() {
         try {
@@ -256,19 +283,47 @@ class TorrentDownloadEngine(
         var sessionRef: SessionManager? = null
         var infoRef: TorrentInfo? = null
         try {
-            val s = ensureSession()
+            // Pre-start race (ronde 58 re-review HIGH 2): pause /
+            // cancel / revoke / profile switch may have been
+            // acknowledged before this thread was even scheduled.
+            // Check currency before creating a session, and again
+            // immediately before fetchMagnet / the .torrent
+            // metadata fetch, so an acknowledged stop is never
+            // followed by peer or metadata contact.
+            val s = ensureSession(job, generation)
+            if (s == null) {
+                onStaleStart(job)
+                return
+            }
             sessionRef = s
             val dir = saveDir(job.id).apply { mkdirs() }
             val ti: TorrentInfo = if (job.uri.startsWith("magnet:", true)) {
                 val sanitized = TorrentPolicy.sanitizeMagnet(job.uri)
                     ?: throw IllegalStateException("bad_magnet")
-                synchronized(lock) {
-                    job.infoHashHex = TorrentPolicy.magnetInfoHashHex(job.uri)
+                val current = synchronized(lock) {
+                    if (isCurrentLocked(job, generation)) {
+                        job.infoHashHex =
+                            TorrentPolicy.magnetInfoHashHex(job.uri)
+                        true
+                    } else {
+                        false
+                    }
+                }
+                if (!current) {
+                    onStaleStart(job)
+                    return
                 }
                 val data = s.fetchMagnet(sanitized, 60, dir)
                     ?: throw IllegalStateException("no_metadata")
                 TorrentInfo(data)
             } else {
+                val current = synchronized(lock) {
+                    isCurrentLocked(job, generation)
+                }
+                if (!current) {
+                    onStaleStart(job)
+                    return
+                }
                 TorrentInfo(TorrentMetadataFetch.fetch(job.uri))
             }
             // Cancel/pause/revoke/profile-switch during metadata
@@ -277,7 +332,7 @@ class TorrentDownloadEngine(
             infoRef = ti
             val proceed = synchronized(lock) {
                 if (!isCurrentLocked(job, generation)) {
-                    removeFetchedLocked(s, ti, generation)
+                    removeFetchedLocked(job, s, ti, generation)
                     false
                 } else {
                     job.infoHashHex = ti.infoHash().toString()
@@ -296,7 +351,7 @@ class TorrentDownloadEngine(
             ) {
                 val current = synchronized(lock) { isCurrentLocked(job, generation) }
                 if (!current) {
-                    synchronized(lock) { removeFetchedLocked(s, ti, generation) }
+                    synchronized(lock) { removeFetchedLocked(job, s, ti, generation) }
                     onStaleStart(job)
                     return
                 }
@@ -321,7 +376,7 @@ class TorrentDownloadEngine(
             )
             val started = synchronized(lock) {
                 if (!isCurrentLocked(job, generation)) {
-                    try { s.remove(handle) } catch (_: Throwable) {}
+                    removeFetchedLocked(job, s, ti, generation)
                     false
                 } else {
                     job.handle = handle
@@ -346,7 +401,7 @@ class TorrentDownloadEngine(
                 if (s != null) {
                     val ti = infoRef
                     if (ti != null) {
-                        removeFetchedLocked(s, ti, generation)
+                        removeFetchedLocked(job, s, ti, generation)
                     } else {
                         removeHandleLocked(job)
                     }
@@ -372,26 +427,50 @@ class TorrentDownloadEngine(
         }
     }
 
-    /** A start thread that lost its generation: cancelled entries lose their dir. */
+    /**
+     * A start thread that lost its generation: a cancelled
+     * entry loses its dir — but only when no successor job has
+     * re-registered the same deterministic id meanwhile, or
+     * the stale thread would delete the new job's directory
+     * mid-download (ronde 58 re-review MEDIUM 6).
+     */
     private fun onStaleStart(job: Job) {
-        val cancelled = synchronized(lock) { jobs[job.id] !== job }
-        if (cancelled) {
+        val orphaned = synchronized(lock) { jobs[job.id] == null }
+        if (orphaned) {
             try { saveDir(job.id).deleteRecursively() } catch (_: Throwable) {}
         }
     }
 
     /**
-     * Remove a metadata-fetched torrent from the session unless a
-     * current download (possibly this job under a newer
-     * generation, e.g. resume-during-fetch) still needs it.
-     * Caller holds [lock].
+     * Whether another ACTIVE job still needs [job]'s torrent
+     * (same info hash, e.g. two episodes of one batch). Caller
+     * holds [lock]. Identity, not generation numbers, decides:
+     * two jobs can both sit at generation 0 (ronde 58
+     * re-review MEDIUM 6).
      */
-    private fun removeFetchedLocked(s: SessionManager, ti: TorrentInfo, generation: Int) {
+    private fun neededByOtherLocked(job: Job): Boolean {
+        val hash = job.infoHashHex ?: return false
+        return jobs.values.any {
+            it !== job &&
+                it.state == TorrentPolicy.STATE_ACTIVE &&
+                it.infoHashHex == hash
+        }
+    }
+
+    /**
+     * Remove a metadata-fetched torrent from the session unless a
+     * current download still needs it: this job under a newer
+     * generation (resume-during-fetch), or a DIFFERENT active
+     * job with the same hash. Caller holds [lock].
+     */
+    private fun removeFetchedLocked(
+        job: Job, s: SessionManager, ti: TorrentInfo, generation: Int,
+    ) {
         val hash = ti.infoHash().toString()
         val needed = jobs.values.any {
             it.state == TorrentPolicy.STATE_ACTIVE &&
                 it.infoHashHex == hash &&
-                it.generation != generation
+                (it !== job || it.generation != generation)
         }
         if (needed) return
         try {
@@ -399,22 +478,24 @@ class TorrentDownloadEngine(
         } catch (_: Throwable) {}
     }
 
-    /** Remove [job]'s handle (or its fetched torrent) from the session. Caller holds [lock]. */
+    /**
+     * Remove [job]'s handle (or its fetched torrent) from the
+     * session — unless another active job shares the hash and
+     * still needs the torrent; cancelling one episode of a
+     * batch must not pull the torrent from under the other
+     * (ronde 58 re-review MEDIUM 6). Caller holds [lock].
+     */
     private fun removeHandleLocked(job: Job) {
         val s = session ?: return
         val handle = job.handle
         job.handle = null
+        if (neededByOtherLocked(job)) return
         try {
             if (handle != null) {
                 s.remove(handle)
             } else if (job.infoHashHex != null) {
-                val needed = jobs.values.any {
-                    it !== job &&
-                        it.state == TorrentPolicy.STATE_ACTIVE &&
-                        it.infoHashHex == job.infoHashHex
-                }
                 val hash = job.infoHashHex
-                if (!needed && hash != null) {
+                if (hash != null) {
                     s.find(org.libtorrent4j.Sha1Hash.parseHex(hash))
                         ?.let { s.remove(it) }
                 }
@@ -482,7 +563,8 @@ class TorrentDownloadEngine(
             if (found.state != TorrentPolicy.STATE_ACTIVE || found.handle !== h) {
                 return
             }
-            if (!completing.add(id)) return
+            if (completing.containsKey(id)) return
+            completing[id] = found
             job = found
             generation = found.generation
         }
@@ -500,7 +582,11 @@ class TorrentDownloadEngine(
             // do not emit done.
             val proceed = synchronized(lock) {
                 if (isCurrentLocked(job, generation)) {
-                    try { h.pause() } catch (_: Throwable) {} // stop seeding
+                    // Stop seeding — unless another active job
+                    // shares this torrent and still needs it.
+                    if (!neededByOtherLocked(job)) {
+                        try { h.pause() } catch (_: Throwable) {}
+                    }
                     true
                 } else {
                     false
@@ -510,7 +596,15 @@ class TorrentDownloadEngine(
             val treeUri = job.treeUri
             val finalPath = if (treeUri != null) {
                 val uri = copyToTree(file, treeUri, file.name)
-                try { dir.deleteRecursively() } catch (_: Throwable) {}
+                // Delete the staging dir only while it is still
+                // THIS job's: cancel + re-enqueue of the same id
+                // during the copy makes it the successor's dir
+                // (ronde 58 re-review MEDIUM 6).
+                synchronized(lock) {
+                    if (jobs[id] === job) {
+                        try { dir.deleteRecursively() } catch (_: Throwable) {}
+                    }
+                }
                 uri
             } else {
                 file.absolutePath
@@ -522,7 +616,7 @@ class TorrentDownloadEngine(
             if (current) emit(id, "failed", error = t.message)
         } finally {
             synchronized(lock) {
-                completing.remove(id)
+                if (completing[id] === job) completing.remove(id)
                 if (jobs[id] === job && job.generation == generation) {
                     jobs.remove(id)
                     unpersist(id)
@@ -569,7 +663,11 @@ class TorrentDownloadEngine(
                 job.generation++
                 pending.remove(id)
                 if (job.handle != null) {
-                    try { job.handle?.pause() } catch (_: Throwable) {}
+                    // Pausing a shared handle would pause the
+                    // other active job on the same hash too.
+                    if (!neededByOtherLocked(job)) {
+                        try { job.handle?.pause() } catch (_: Throwable) {}
+                    }
                 } else {
                     // Still fetching metadata: pull the torrent
                     // out of the session now instead of letting
@@ -634,7 +732,7 @@ class TorrentDownloadEngine(
         synchronized(lock) {
             val job = jobs.remove(id)
             pending.remove(id)
-            completing.remove(id)
+            if (job != null && completing[id] === job) completing.remove(id)
             if (job != null) {
                 job.generation++
                 job.state = TorrentPolicy.STATE_PAUSED
@@ -661,11 +759,20 @@ class TorrentDownloadEngine(
                 TorrentPolicy.STATE_PAUSED
             }
             for (job in jobs.values) {
-                if (job.state != TorrentPolicy.STATE_ACTIVE) continue
+                // Revoke also demotes profile-paused entries to
+                // user-paused: after re-consent they must need an
+                // explicit resume, not revive on profile return.
+                val demote = reason != "profile" &&
+                    job.state == TorrentPolicy.STATE_PROFILE_PAUSED
+                if (job.state != TorrentPolicy.STATE_ACTIVE && !demote) {
+                    continue
+                }
                 job.state = parked
                 job.generation++
                 if (job.handle != null) {
-                    try { job.handle?.pause() } catch (_: Throwable) {}
+                    if (!neededByOtherLocked(job)) {
+                        try { job.handle?.pause() } catch (_: Throwable) {}
+                    }
                 } else {
                     removeHandleLocked(job)
                 }
@@ -673,6 +780,25 @@ class TorrentDownloadEngine(
                 emit(job.id, "paused")
             }
             pending.clear()
+            // Persisted-only entries (never loaded this launch,
+            // e.g. boot on a metered network left them active in
+            // prefs) park too (ronde 58 re-review MEDIUM 3):
+            // otherwise revoke + re-consent + a Wi-Fi launch
+            // would auto-resume them with no explicit resume.
+            val ids = (prefs().getStringSet("ids", emptySet())
+                ?: emptySet()).toList()
+            for (id in ids) {
+                if (jobs.containsKey(id)) continue
+                val entry = loadPersisted(id) ?: continue
+                val demote = reason != "profile" &&
+                    entry.state == TorrentPolicy.STATE_PROFILE_PAUSED
+                if (entry.state != TorrentPolicy.STATE_ACTIVE && !demote) {
+                    continue
+                }
+                entry.state = parked
+                persist(entry)
+                emit(id, "paused")
+            }
         }
         stopSessionIfIdle()
     }

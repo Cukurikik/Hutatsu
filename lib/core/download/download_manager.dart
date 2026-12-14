@@ -270,7 +270,12 @@ class DownloadManager extends ChangeNotifier {
   void _listenTorrentDownloads() {
     // Android-only Method/EventChannel — tvOS has no torrent engine.
     if (isAppleTv) return;
-    _torrentSvc.events().listen((p) async {
+    _torrentSvc.events().listen(applyTorrentProgress);
+  }
+
+  /// Apply one native torrent progress event to its record.
+  @visibleForTesting
+  Future<void> applyTorrentProgress(TorrentDownloadProgress p) async {
       final rec = _records[p.id];
       if (rec == null || rec.status == DownloadStatus.canceled) return;
       torrentProgress[p.id] = p;
@@ -288,6 +293,18 @@ class DownloadManager extends ChangeNotifier {
         case 'paused':
           _put(rec.copyWith(status: DownloadStatus.paused));
         default: // queued | downloading | copying — keep it "downloading"
+          // A stale progress event (poller snapshot taken before
+          // pause/cancel/completion, delivered after it) must
+          // not revive a paused/done/failed record (ronde 58
+          // re-review LOW 8). Legitimate resume/boot-resume set
+          // the record downloading themselves, so ignoring
+          // progress for non-active records loses nothing.
+          if (rec.status != DownloadStatus.downloading &&
+              rec.status != DownloadStatus.queued &&
+              rec.status != DownloadStatus.resolving &&
+              rec.status != DownloadStatus.finalizing) {
+            return;
+          }
           _put(
             rec.copyWith(
               status: DownloadStatus.downloading,
@@ -296,7 +313,6 @@ class DownloadManager extends ChangeNotifier {
           );
       }
       notifyListeners();
-    });
   }
 
   /// Apply completion markers the background service wrote while the UI was

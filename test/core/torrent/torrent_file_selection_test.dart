@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hutatsu/core/network/public_https_url.dart';
 import 'package:hutatsu/core/torrent/torrent_util.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
@@ -82,5 +83,56 @@ void main() {
     );
     expect(isPublicTrackerUrl('udp://8.8.8.8:6969/announce'), isTrue);
     expect(isPublicTrackerUrl('udp://172.16.0.1/announce'), isFalse);
+  });
+
+  test('non-literal LAN hosts are never public (MEDIUM 5 re-review)', () {
+    for (final tracker in [
+      'udp://router/announce',
+      'udp://nas/announce',
+      'udp://nas.lan/announce',
+      'https://files.home/announce',
+      'udp://tracker.corp/announce',
+      'udp://tracker.intranet/announce',
+      'udp://[64:ff9b::a9fe:a9fe]/announce',
+      'udp://[64:ff9b::7f00:1]/announce',
+      'udp://[64:ff9b:1::1]/announce',
+      'udp://[::ffff:0:7f00:1]/announce',
+    ]) {
+      expect(isPublicTrackerUrl(tracker), isFalse, reason: tracker);
+    }
+    expect(
+      isPublicTrackerUrl('udp://tracker.example.test:1337/announce'),
+      isTrue,
+    );
+    // NAT64 embedding a public IPv4 stays public.
+    expect(isPublicTrackerUrl('udp://[64:ff9b::808:808]/announce'), isTrue);
+    // The metadata/.torrent boundary shares the same host rule.
+    expect(isPublicHttpsUrl(Uri.parse('https://nas/a.torrent')), isFalse);
+    expect(isPublicHttpsUrl(Uri.parse('https://a.lan/a.torrent')), isFalse);
+    expect(
+      isPublicHttpsUrl(Uri.parse('https://[64:ff9b::a9fe:a9fe]/a.torrent')),
+      isFalse,
+    );
+    expect(
+      isPublicHttpsUrl(Uri.parse('https://example.test/a.torrent')),
+      isTrue,
+    );
+  });
+
+  test('tracker cap applies after LAN filtering, not before', () {
+    final magnet = buildTorrentMagnet(
+      infoHash: _hash,
+      trackers: [
+        for (var i = 0; i < 25; i++) 'udp://192.168.1.$i/announce',
+        'udp://tracker.example.test/announce',
+      ],
+    )!;
+    expect(
+      magnet,
+      contains(
+        'tr=${Uri.encodeQueryComponent('udp://tracker.example.test/announce')}',
+      ),
+    );
+    expect(magnet, isNot(contains('192.168')));
   });
 }

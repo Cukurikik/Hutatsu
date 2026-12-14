@@ -120,8 +120,73 @@ class TorrentPolicyTest {
     }
 
     @Test
+    fun publicHost_rejectsNonLiteralLanAndNat64() {
+        for (host in listOf(
+            // Single-label intranet names.
+            "router", "nas",
+            // Intranet suffixes.
+            "nas.lan", "files.home", "tracker.corp", "tracker.intranet",
+            // NAT64 embedding private IPv4 + local-use NAT64.
+            "64:ff9b::a9fe:a9fe", "64:ff9b::7f00:1", "64:ff9b:1::1",
+            // IPv4-translated loopback.
+            "::ffff:0:7f00:1",
+        )) {
+            assertFalse("host should be refused: $host", TorrentPolicy.isPublicHost(host))
+        }
+        // NAT64 embedding a public IPv4 stays public.
+        assertTrue(TorrentPolicy.isPublicHost("64:ff9b::808:808"))
+        assertFalse(TorrentPolicy.isPublicHttpsUrl("https://nas/a.torrent"))
+        assertFalse(TorrentPolicy.isPublicHttpsUrl("https://a.lan/a.torrent"))
+        assertFalse(
+            TorrentPolicy.isPublicHttpsUrl(
+                "https://[64:ff9b::a9fe:a9fe]/a.torrent",
+            ),
+        )
+        assertFalse(TorrentPolicy.isPublicTrackerUrl("udp://router/announce"))
+        assertFalse(TorrentPolicy.isPublicTrackerUrl("udp://nas.lan/announce"))
+    }
+
+    @Test
     fun safeDirName_stripsTraversal() {
-        assertEquals(".._.._etc", TorrentPolicy.safeDirName("../../etc"))
-        assertEquals("a_b_c", TorrentPolicy.safeDirName("a/b\\c"))
+        // Sanitised ids carry a hash suffix (see below), so the
+        // traversal spelling can never name a parent directory.
+        val etc = TorrentPolicy.safeDirName("../../etc")
+        assertFalse(etc.contains("/"))
+        assertFalse(etc == ".." || etc == ".")
+        assertTrue(etc.endsWith("etc") || etc.contains("etc-"))
+        val abc = TorrentPolicy.safeDirName("a/b\\c")
+        assertFalse(abc.contains("/") || abc.contains("\\"))
+        // An already-safe id keeps its directory name.
+        assertEquals("a_b_c", TorrentPolicy.safeDirName("a_b_c"))
+        assertEquals("dl-123.abc", TorrentPolicy.safeDirName("dl-123.abc"))
+    }
+
+    @Test
+    fun safeDirName_dotIdsAndCollisionsNeverShareOrClimb() {
+        // "." / ".." / "..." must not resolve to the parent.
+        for (id in listOf(".", "..", "...", "")) {
+            val name = TorrentPolicy.safeDirName(id)
+            assertFalse("id '$id' -> '$name'", name == "." || name == "..")
+            assertFalse(name.contains("/"))
+        }
+        // Ids that sanitise alike get different directories, so
+        // one job cannot delete another job's saveDir.
+        assertFalse(
+            TorrentPolicy.safeDirName("a/b") ==
+                TorrentPolicy.safeDirName("a_b"),
+        )
+        assertFalse(
+            TorrentPolicy.safeDirName("a/b") ==
+                TorrentPolicy.safeDirName("a\\b"),
+        )
+        assertFalse(
+            TorrentPolicy.safeDirName("..") ==
+                TorrentPolicy.safeDirName("."),
+        )
+        // Deterministic: same id, same directory across launches.
+        assertEquals(
+            TorrentPolicy.safeDirName("a/b"),
+            TorrentPolicy.safeDirName("a/b"),
+        )
     }
 }

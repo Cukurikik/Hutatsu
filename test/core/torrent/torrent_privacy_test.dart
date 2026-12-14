@@ -13,6 +13,8 @@ import 'package:hutatsu/core/download/download_prefs.dart';
 import 'package:hutatsu/core/download/download_record.dart';
 import 'package:hutatsu/core/models/episode.dart';
 import 'package:hutatsu/core/models/video_source.dart';
+import 'package:hutatsu/core/profiles/profile_scope.dart';
+import 'package:hutatsu/core/profiles/profile_sources.dart';
 import 'package:hutatsu/core/repository/catalogue_repository.dart';
 import 'package:hutatsu/core/torrent/torrent_download_service.dart';
 import 'package:hutatsu/core/torrent/torrent_prefs.dart';
@@ -34,6 +36,7 @@ void main() {
     tempDir = await Directory.systemTemp.createTemp('torrent_privacy');
     Hive.init(tempDir.path);
     await TorrentPrivacy.init();
+    await ProfileSources.init();
     await DownloadManager.init();
     await DownloadPrefs.init();
     await TorrentPrefs.init();
@@ -50,6 +53,7 @@ void main() {
     persistedIds = [];
     await Hive.box<Map>(DownloadManager.boxName).clear();
     await Hive.box<dynamic>(TorrentPrivacy.boxName).clear();
+    await Hive.box<dynamic>(ProfileSources.boxName).clear();
     final messenger =
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
     for (final name in [
@@ -247,6 +251,31 @@ void main() {
       isTrue,
       reason: 'boot resume must go through the Dart consent gate',
     );
+    // Consent is keyed by the ACTUAL profile id, never the
+    // source bucket (re-review HIGH 1): a profile reading the
+    // primary's sources must not inherit its consent.
+    expect(
+      injector.contains('sl<ViewerProfileStore>().dataProfileId'),
+      isTrue,
+      reason: 'TorrentPrivacy must read the actual profile id',
+    );
+    expect(
+      injector.contains("sl<ProfileSources>().effective()"),
+      isFalse,
+      reason: 'consent must not use the effective() source bucket',
+    );
+    // Profile switch stops the torrent stream too (MEDIUM 4),
+    // and flipping usesPrimary bumps the profile context.
+    expect(
+      injector.contains('sl<TorrentService>().clearCache()'),
+      isTrue,
+      reason: 'profile context change must stop torrent streaming',
+    );
+    expect(
+      injector.contains('onContextChanged:'),
+      isTrue,
+      reason: 'setUsesPrimary flip must bump contextRevision',
+    );
     // No ungated construction anywhere in production code.
     for (final entity in Directory(
       'lib',
@@ -315,6 +344,105 @@ void main() {
     await mgr.resumePersistedTorrents();
     expect(calls, isEmpty);
     expect(mgr.all.single.status, DownloadStatus.paused);
+  });
+
+  // ── Ronde 58 re-review HIGH 1: actual profile, not bucket ──
+
+  test(
+    'new/kids/guest profile does not inherit primary consent '
+    'through the usesPrimary bucket',
+    () async {
+      var active = 'default';
+      final sources = ProfileSources(activeProfileId: () => active);
+      // Production wiring shape: privacy reads the actual id.
+      final gated = TorrentPrivacy(profileId: () => active);
+      await gated.setConsented(true);
+      expect(gated.consented, isTrue);
+
+      // A brand-new profile defaults to usesPrimary, so its
+      // source bucket IS the primary's — consent must not be.
+      active = 'kids1';
+      expect(sources.effective(), 'default');
+      expect(sources.usesPrimary(const ProfileId('kids1')), isTrue);
+      expect(gated.consented, isFalse);
+      expect(gated.profileId, 'kids1');
+      final downloads = TorrentDownloadService(privacy: gated);
+      await expectLater(
+        downloads.enqueue(
+          const EntityId('d1'),
+          const ResourceUri(_magnet),
+          allowMobileData: false,
+        ),
+        throwsA(isA<TorrentPrivacyConsentRequired>()),
+      );
+      // Boot/profile-return resume under kids revives nothing
+      // and makes zero native calls: the primary's downloads
+      // stay parked under their own profile tag.
+      expect(await downloads.resumePersisted(), isEmpty);
+      expect(calls, isEmpty);
+
+      // Guest likewise has its own consent, not the primary's.
+      active = kGuestProfileId;
+      expect(sources.effective(), 'default');
+      expect(gated.consented, isFalse);
+
+      // Back on the primary, consent and resume work again and
+      // are tagged with the primary's own id.
+      active = 'default';
+      expect(gated.consented, isTrue);
+      persistedIds = ['d1'];
+      expect(await downloads.resumePersisted(), [const EntityId('d1')]);
+      final call = calls.singleWhere((c) => c.method == 'resumePersisted');
+      expect((call.arguments as Map)['profileId'], 'default');
+    },
+  );
+
+  test('setUsesPrimary flip bumps context only for the active profile',
+      () async {
+    var active = 'p2';
+    var bumps = 0;
+    final sources = ProfileSources(
+      activeProfileId: () => active,
+      onContextChanged: () => bumps++,
+    );
+    await sources.setUsesPrimary(const ProfileId('p2'), false);
+    expect(bumps, 1, reason: 'active profile bucket flip is a context change');
+    await sources.setUsesPrimary(const ProfileId('p2'), false);
+    expect(bumps, 1, reason: 'no flip, no bump');
+    await sources.setUsesPrimary(const ProfileId('p3'), false);
+    expect(bumps, 1, reason: 'another profile flip must not park active');
+    await sources.setUsesPrimary(const ProfileId('p2'), true);
+    expect(bumps, 2);
+    active = 'default';
+    await sources.setUsesPrimary(const ProfileId('default'), false);
+    expect(bumps, 2, reason: 'default profile has no bucket to flip');
+  });
+
+  test('stale progress event does not revive a paused record (LOW 8)',
+      () async {
+    await privacy().setConsented(true);
+    final mgr = manager();
+    await enqueueTorrent(mgr, 'ep1');
+    expect(mgr.all.single.status, DownloadStatus.downloading);
+    await mgr.pauseAllTorrents(reason: 'revoke');
+    expect(mgr.all.single.status, DownloadStatus.paused);
+    final id = mgr.all.single.id;
+    for (final status in ['downloading', 'copying', 'queued']) {
+      await mgr.applyTorrentProgress(
+        TorrentDownloadProgress(
+          id: id,
+          status: status,
+          progress: 0.5,
+          peers: 3,
+          downSpeedBps: 10,
+        ),
+      );
+      expect(
+        mgr.all.single.status,
+        DownloadStatus.paused,
+        reason: 'stale $status must not revive a paused record',
+      );
+    }
   });
 }
 

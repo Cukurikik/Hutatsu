@@ -472,7 +472,11 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
   // Which profile has which source on. The files stay shared; this is only
   // the per-profile list (see ProfileSources).
   await ProfileSources.init();
-  final profileSources = ProfileSources(activeProfileId: currentProfileId);
+  final profileSources = ProfileSources(
+    activeProfileId: currentProfileId,
+    onContextChanged: () =>
+        sl<ViewerProfileStore>().contextRevision.value++,
+  );
   sl.registerSingleton<ProfileSources>(profileSources);
   // Switching profile changes which sources are on, so caches must rebuild.
   sl<ViewerProfileStore>().contextRevision.addListener(
@@ -633,11 +637,17 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
   sl.registerSingleton<TorrentPrefs>(TorrentPrefs());
   // Per-profile P2P consent gate (ronde 58): no torrent stream
   // or download contacts a peer before the active profile has
-  // accepted the privacy warning.
+  // accepted the privacy warning. Consent is keyed by the
+  // ACTUAL profile id (dataProfileId), never the source bucket
+  // ProfileSources.effective() (ronde 58 re-review HIGH 1): a
+  // new/kids/guest profile that reads the primary's source list
+  // must not inherit the primary's consent, and its downloads
+  // are tagged with its own id so a profile switch cannot
+  // revive another profile's downloads.
   await TorrentPrivacy.init();
   final torrentPrivacy = TorrentPrivacy(
-    profileId: () => sl.isRegistered<ProfileSources>()
-        ? sl<ProfileSources>().effective()
+    profileId: () => sl.isRegistered<ViewerProfileStore>()
+        ? sl<ViewerProfileStore>().dataProfileId
         : 'default',
   );
   sl.registerSingleton<TorrentPrivacy>(torrentPrivacy);
@@ -1746,8 +1756,15 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
   // stay parked and their records reconcile to paused.
   unawaited(sl<DownloadManager>().resumePersistedTorrents());
   // Switching profile stops the previous profile's downloads
-  // and may resume the new profile's own interrupted ones.
+  // and may resume the new profile's own interrupted ones. It
+  // also stops any torrent STREAM (ronde 58 re-review MEDIUM
+  // 4): the privacy dialog promises switching profile closes
+  // the connections, so a stream left seeding in the
+  // background under the new profile would break that promise.
+  // clearCache always reaches native, even when Dart has no
+  // active stream id recorded.
   sl<ViewerProfileStore>().contextRevision.addListener(() {
+    unawaited(sl<TorrentService>().clearCache());
     unawaited(sl<DownloadManager>().onProfileContextChanged());
   });
 

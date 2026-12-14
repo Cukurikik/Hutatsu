@@ -1,6 +1,7 @@
 package com.hutatsu.app
 
 import java.net.URI
+import java.security.MessageDigest
 import java.net.URLDecoder
 import java.net.URLEncoder
 
@@ -32,10 +33,15 @@ internal object TorrentPolicy {
         if (name.isEmpty()) return false
         if (name == "localhost" || name.endsWith(".localhost") ||
             name.endsWith(".local") || name.endsWith(".internal") ||
-            name.endsWith(".home.arpa")
+            name.endsWith(".home.arpa") || name.endsWith(".lan") ||
+            name.endsWith(".home") || name.endsWith(".corp") ||
+            name.endsWith(".intranet")
         ) {
             return false
         }
+        // Single-label hostname (router, nas): intranet only,
+        // never a public host (ronde 58 re-review MEDIUM 5).
+        if (!name.contains('.') && !name.contains(':')) return false
         if (name.contains(':')) return !isPrivateIpv6(name)
         val numericish = name.split('.').all {
             it.matches(Regex("^(0x[0-9a-f]+|[0-9]+)$"))
@@ -111,6 +117,33 @@ internal object TorrentPolicy {
         if (groups.take(7).all { it == 0 } && groups[7] == 1) return true
         if (groups.take(5).all { it == 0 } &&
             (groups[5] == 0xffff || groups[5] == 0)
+        ) {
+            val quad = embedded ?: intArrayOf(
+                groups[6] shr 8, groups[6] and 0xff,
+                groups[7] shr 8, groups[7] and 0xff,
+            )
+            return isPrivateIpv4(quad)
+        }
+        // IPv4-translated ::ffff:0:a.b.c.d (RFC 2765 SIIT).
+        if (groups.take(4).all { it == 0 } &&
+            groups[4] == 0xffff && groups[5] == 0
+        ) {
+            val quad = embedded ?: intArrayOf(
+                groups[6] shr 8, groups[6] and 0xff,
+                groups[7] shr 8, groups[7] and 0xff,
+            )
+            return isPrivateIpv4(quad)
+        }
+        // NAT64 local-use 64:ff9b:1::/48 is private-use by
+        // definition; well-known 64:ff9b::/96 is decided by the
+        // embedded IPv4 (64:ff9b::a9fe:a9fe is 169.254.169.254
+        // in disguise) (ronde 58 re-review MEDIUM 5).
+        if (groups[0] == 0x0064 && groups[1] == 0xff9b && groups[2] == 1) {
+            return true
+        }
+        if (groups[0] == 0x0064 && groups[1] == 0xff9b &&
+            groups[2] == 0 && groups[3] == 0 &&
+            groups[4] == 0 && groups[5] == 0
         ) {
             val quad = embedded ?: intArrayOf(
                 groups[6] shr 8, groups[6] and 0xff,
@@ -296,7 +329,35 @@ internal object TorrentPolicy {
     ): Boolean = registered && jobGeneration == generation &&
         state == STATE_ACTIVE
 
-    /** A download id as a single safe directory name. */
-    fun safeDirName(id: String): String =
-        id.replace(Regex("[^A-Za-z0-9._-]"), "_").ifEmpty { "_" }
+    /**
+     * A download id as a single safe directory name (ronde 58
+     * re-review MEDIUM 6/7). An already-safe id keeps its name
+     * (existing downloads keep their directory). Anything else
+     * — traversal spellings (".", "..", "...", "../../etc"),
+     * separators, empty, over-long — is sanitised AND suffixed
+     * with a hash of the full id, so two ids that sanitise to
+     * the same string ("a/b" vs "a_b") never share a directory
+     * one job could delete under the other, and the result is
+     * never "." or ".." (which would make deleteRecursively
+     * climb into the parent).
+     */
+    fun safeDirName(id: String): String {
+        val safe = id.length in 1..100 &&
+            id.matches(Regex("[A-Za-z0-9._-]+")) &&
+            id.any { it != '.' }
+        if (safe) return id
+        val base = id.replace(Regex("[^A-Za-z0-9._-]"), "_")
+            .trim('.')
+            .ifEmpty { "_" }
+        val clipped = if (base.length > 64) {
+            base.take(64).trimEnd('.').ifEmpty { "_" }
+        } else {
+            base
+        }
+        val hash = MessageDigest.getInstance("SHA-256")
+            .digest(id.toByteArray(Charsets.UTF_8))
+            .joinToString("") { "%02x".format(it) }
+            .take(16)
+        return "$clipped-$hash"
+    }
 }
