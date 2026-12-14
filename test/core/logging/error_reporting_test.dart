@@ -326,7 +326,9 @@ void main() {
       expect(found, expected);
       // Ronde 53 tsundoku twins: +5 toast sites, so 19.
       // Ronde 54 ireader twins: +5 toast sites, so 24.
-      expect(sites, 32, reason: 'success/info toast sites');
+      // Ronde 57 kotatsu twins: +8 toast sites, so 32; the R57
+      // review fix adds the locked-profile enable snack, so 33.
+      expect(sites, 33, reason: 'success/info toast sites');
     });
 
     test('showError is used by exactly the error-toast files', () {

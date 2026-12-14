@@ -108,11 +108,37 @@ class KotatsuBridge(
                 "uninstallExtension" -> {
                     val artifactKey = call.argument<String>("artifactKey")
                     if (artifactKey != null) {
+                        // Capture sources before unregistering: a
+                        // real uninstall (clearSettings) drops the
+                        // per-source settings prefs too, while a
+                        // rollback unregister keeps them for the
+                        // restored old version (review R57 LOW).
+                        val plugin = KotatsuSourceManager.plugin(artifactKey)
                         KotatsuSourceManager.unregister(artifactKey)
                         KotatsuExtensionLoader.clearOptimizedCache(
                             context,
                             artifactKey,
                         )
+                        if (call.argument<Boolean>("clearSettings") == true) {
+                            plugin?.sources?.forEach { source ->
+                                val prefsName =
+                                    "kotatsu_prefs_${artifactKey}_${source.name}"
+                                runCatching {
+                                    context.getSharedPreferences(
+                                        prefsName,
+                                        Context.MODE_PRIVATE,
+                                    ).edit().clear().commit()
+                                    val prefsDir = java.io.File(
+                                        context.applicationInfo.dataDir,
+                                        "shared_prefs",
+                                    )
+                                    java.io.File(prefsDir, "$prefsName.xml")
+                                        .delete()
+                                    java.io.File(prefsDir, "$prefsName.xml.bak")
+                                        .delete()
+                                }
+                            }
+                        }
                     }
                     result.success(null)
                 }
@@ -208,8 +234,15 @@ class KotatsuBridge(
                                 filters,
                             )
                             val list = parser.getList(offset, order, filter)
+                            // Oversize is an honest error, never a
+                            // silent truncation: the Dart cap is
+                            // the same 500, so both sides agree
+                            // (review R57 MEDIUM-4).
+                            require(list.size <= MAX_CATALOG) {
+                                "catalogue page too large"
+                            }
                             val arr = JSONArray()
-                            list.take(MAX_CATALOG).forEach {
+                            list.forEach {
                                 arr.put(mangaJson(it))
                             }
                             arr.toString()

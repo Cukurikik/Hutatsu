@@ -166,6 +166,10 @@ class KotatsuExtensionService {
     try {
       await _channel.invokeMethod<void>('uninstallExtension', {
         'artifactKey': artifactKey,
+        // A real uninstall also drops per-source settings prefs;
+        // rollback unregisters (below) must not, the old version
+        // is about to run again with its settings intact.
+        'clearSettings': true,
       });
     } catch (_) {}
     return failure;
@@ -196,22 +200,55 @@ class KotatsuExtensionService {
     return [for (final f in verified) f.path.split('/').last];
   }
 
+  /// Drops the native registry entry for [artifactKey] without
+  /// touching settings prefs. Rollback paths use this so code
+  /// that was just rolled back cannot keep running in-process
+  /// under the old provider's channel key (review R57 MEDIUM-3:
+  /// one Kotatsu registry entry is hundreds of sources).
+  static Future<void> _unregisterNative(String artifactKey) async {
+    try {
+      await _channel.invokeMethod<void>('uninstallExtension', {
+        'artifactKey': artifactKey,
+        'clearSettings': false,
+      });
+    } catch (_) {}
+  }
+
   /// Explicit acceptance of a quarantined JAR: pins it
-  /// legacy/userConfirmed and loads it. Sources stay NSFW
-  /// (no index label recorded) until an index install records
-  /// explicit labels.
+  /// legacy/userConfirmed, writes the installed record and the
+  /// profile ownership, and loads it. Without the record/owner
+  /// (review R57 MEDIUM-1) a legacy artifact was loaded but
+  /// invisible in Installed, impossible to enable/uninstall
+  /// from the UI, missing from backup, and stuck at
+  /// versionCode 0. Sources stay NSFW (no index label
+  /// recorded) until an index install records explicit labels.
+  /// A legacy code of 0 means "unknown", never a real version:
+  /// the first repo install of the same bytes learns the real
+  /// code through the gate instead of being refused forever.
   Future<List<KotatsuProvider>> acceptQuarantined(
     DexQuarantineEntry entry, {
     DexTrustPinStore? pinStore,
     KotatsuManager? manager,
+    ProfileSources? profiles,
   }) async {
     if (!entry.identity.startsWith('kotatsu:') ||
         entry.reason == DexTrustReason.unreadable ||
         entry.hash.isEmpty) {
       return [];
     }
+    // The identity is authoritative for the artifact key: the
+    // native loader derives its verify identity from the key we
+    // hand it, and a pkg ending in ".jar" must survive intact
+    // (stripping ".jar" from the file name would mangle it).
+    final rest = entry.identity.substring('kotatsu:'.length);
+    final colon = rest.indexOf(':');
+    final artifactKey = colon <= 0
+        ? rest
+        : '${rest.substring(0, colon)}@${rest.substring(colon + 1)}';
+    final parsed = parseKotatsuArtifactKey(artifactKey);
     final store = pinStore ?? _pinStoreOverride ?? DexTrustPinStore.shared();
     final oldPin = await store.pinFor(entry.identity);
+    final previousRecord = installedRecord(artifactKey);
     final pin = DexTrustPin(
       identity: entry.identity,
       hash: entry.hash,
@@ -226,10 +263,26 @@ class KotatsuExtensionService {
     );
     await store.putPin(pin);
     try {
-      final artifactKey = entry.filePath
-          .split('/')
-          .last
-          .replaceAll('.jar', '');
+      // Record before listSources so version/code enrich the
+      // providers, and so Installed/backup see the artifact.
+      // An existing record keeps its version/name (a claim from
+      // a repo upgrades those); only a missing/unknown code is
+      // filled from the quarantine entry.
+      if (Hive.isBoxOpen(installedBoxName)) {
+        final previousCode =
+            (previousRecord?['code'] as num?)?.toInt() ?? 0;
+        await Hive.box<dynamic>(installedBoxName).put(
+          artifactKey,
+          jsonEncode({
+            'path': entry.filePath,
+            'pkg': parsed?.pkg ?? previousRecord?['pkg'] ?? artifactKey,
+            'repoTag': parsed?.repoTag ?? previousRecord?['repoTag'] ?? '',
+            'version': previousRecord?['version'] ?? '',
+            'code': previousCode > 0 ? previousCode : entry.code,
+            'name': previousRecord?['name'] ?? entry.displayName,
+          }),
+        );
+      }
       await installExtension(entry.filePath, artifactKey);
       final providers = (await listSources())
           .where((s) => s.artifactKey == artifactKey)
@@ -237,6 +290,21 @@ class KotatsuExtensionService {
           .toList();
       if (providers.isEmpty) throw StateError('no sources');
       DexQuarantine.remove(entry.identity);
+      final owners =
+          profiles ??
+          (sl.isRegistered<ProfileSources>()
+              ? sl.get<ProfileSources>()
+              : null);
+      if (owners != null) {
+        // The file was already on the device (legacy), so the
+        // default profile keeps its fallback claim and the
+        // accepting profile gains its own.
+        await owners.addOwner(
+          ProfileSources.nsKotatsu,
+          artifactKey,
+          alreadyOnDevice: true,
+        );
+      }
       final effectiveManager =
           manager ??
           (sl.isRegistered<KotatsuManager>()
@@ -245,6 +313,19 @@ class KotatsuExtensionService {
       effectiveManager?.registerAll(providers);
       return providers;
     } catch (e) {
+      // Roll back registry, record and pin together: a failed
+      // accept must not leave the new code registered native
+      // while Dart believes nothing was accepted.
+      await _unregisterNative(artifactKey);
+      if (Hive.isBoxOpen(installedBoxName)) {
+        if (previousRecord != null) {
+          await Hive.box<dynamic>(
+            installedBoxName,
+          ).put(artifactKey, jsonEncode(previousRecord));
+        } else {
+          await Hive.box<dynamic>(installedBoxName).delete(artifactKey);
+        }
+      }
       if (oldPin != null) {
         await store.putPin(oldPin);
       } else {
@@ -485,6 +566,24 @@ class KotatsuExtensionService {
               if (providers.isEmpty) return providers;
             }
             await _recordIndexNsfw(entry);
+            // A legacy record learned through quarantine accept
+            // carries code 0 / no version; claiming it from a
+            // repo is where the real version lands, so update
+            // checks stop offering the installed version forever.
+            final claimedRecord = installedRecord(entry.artifactKey);
+            if (Hive.isBoxOpen(installedBoxName)) {
+              await Hive.box<dynamic>(installedBoxName).put(
+                entry.artifactKey,
+                jsonEncode({
+                  'path': claimedRecord?['path'] ?? '',
+                  'pkg': entry.pkg,
+                  'repoTag': entry.repoTag,
+                  'version': entry.version,
+                  'code': entry.code,
+                  'name': entry.name,
+                }),
+              );
+            }
             await owners.addOwner(
               ProfileSources.nsKotatsu,
               entry.artifactKey,
@@ -589,6 +688,20 @@ class KotatsuExtensionService {
               await store.putPin(oldPin);
             } else {
               await store.removePin(identity);
+            }
+            // The native registry still holds the plugin that
+            // was just rolled back (installExtension succeeded,
+            // listSources then failed/emptied): drop it, or the
+            // old Dart providers keep running the new code in
+            // this process. Reload the restored old JAR when
+            // there is one so its sources work again; a reload
+            // failure leaves the registry empty and the next
+            // boot loads the restored file+pin.
+            await _unregisterNative(entry.artifactKey);
+            if (backup != null) {
+              try {
+                await installExtension(jarPath, entry.artifactKey);
+              } catch (_) {}
             }
             rethrow;
           }

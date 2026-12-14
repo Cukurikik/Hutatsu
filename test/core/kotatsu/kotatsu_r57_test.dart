@@ -11,6 +11,7 @@ import 'package:hutatsu/core/cache/index_cache.dart';
 import 'package:hutatsu/core/dexgate/dex_install.dart';
 import 'package:hutatsu/core/dexgate/dex_trust.dart';
 import 'package:hutatsu/core/di/injector.dart' show sl;
+import 'package:hutatsu/core/error/exceptions.dart';
 import 'package:hutatsu/core/kotatsu/kotatsu_extension_service.dart';
 import 'package:hutatsu/core/kotatsu/kotatsu_manager.dart';
 import 'package:hutatsu/core/kotatsu/kotatsu_mapping.dart';
@@ -157,6 +158,11 @@ void main() {
   late Directory tempDir;
   late List<MethodCall> log;
   Object? Function(MethodCall call)? channelHandler;
+  // The real bridge lists sources of plugins registered native
+  // via installExtension/loadInstalled, whether or not Dart
+  // wrote an installed record. The fake must do the same: the
+  // old record-keyed fake hid review R57 MEDIUM-1.
+  final nativeRegistered = <String>{};
   var nativeNsfwClean = false;
   var nativeNsfwAdult = true;
 
@@ -215,6 +221,7 @@ void main() {
     await Hive.openBox<dynamic>(KotatsuManager.enabledBoxName);
     log = [];
     channelHandler = null;
+    nativeRegistered.clear();
     nativeNsfwClean = false;
     nativeNsfwAdult = true;
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
@@ -222,10 +229,31 @@ void main() {
           log.add(call);
           if (channelHandler != null) return channelHandler!(call);
           switch (call.method) {
+            case 'installExtension':
+              nativeRegistered.add(
+                (call.arguments as Map)['artifactKey'] as String,
+              );
+              return null;
+            case 'uninstallExtension':
+              nativeRegistered.remove(
+                (call.arguments as Map)['artifactKey'] as String,
+              );
+              return null;
+            case 'loadInstalled':
+              final files =
+                  ((call.arguments as Map)['files'] as List?) ?? const [];
+              for (final f in files) {
+                final name = '$f';
+                nativeRegistered.add(
+                  name.endsWith('.jar')
+                      ? name.substring(0, name.length - 4)
+                      : name,
+                );
+              }
+              return null;
             case 'listSources':
-              final keys = KotatsuExtensionService.installedArtifactKeys();
               return jsonEncode([
-                for (final k in keys) ...nativeSources(k),
+                for (final k in nativeRegistered) ...nativeSources(k),
               ]);
             default:
               return null;
@@ -638,19 +666,129 @@ void main() {
       );
     });
 
-    test('absent index label = nsfw (quarantine accept path)', () async {
+    // Reversed expectation (review R57 MEDIUM-1): this test used
+    // to lock in "accept fails cleanly" through a fake that only
+    // listed sources for artifacts with an installed record.
+    // The real bridge lists the loaded plugin regardless, so
+    // accept succeeded native but wrote no record/owner: the
+    // artifact was invisible, un-uninstallable and unbacked-up.
+    test('legacy accept writes record+owner, absent label = nsfw',
+        () async {
+      await Hive.openBox<dynamic>(ProfileSources.boxName);
+      final profiles = ProfileSources(activeProfileId: () => 'p2');
+      await profiles.setUsesPrimary(ProfileId('p2'), false);
+      final mgr = KotatsuManager(profiles: profiles);
       final svc = KotatsuExtensionService(pinStore: store());
+      final jar = File('${tempDir.path}/${_entry().artifactKey}.jar');
+      await jar.writeAsBytes(jarBytes());
+      await svc.verifyInstalled(tempDir);
+      final entry = DexQuarantine.entriesFor(DexEcosystem.kotatsu).single;
+      expect(mgr.owns(_entry().artifactKey), isFalse);
+      final providers = await svc.acceptQuarantined(
+        entry,
+        manager: mgr,
+        profiles: profiles,
+      );
+      expect(providers, hasLength(2));
+      expect(providers.every((p) => p.info.nsfw), isTrue);
+      final record = KotatsuExtensionService.installedRecord(
+        _entry().artifactKey,
+      );
+      expect(record, isNotNull);
+      expect(record!['path'], jar.path);
+      expect(record['pkg'], _pkg);
+      expect(record['repoTag'], _entry().repoTag);
+      expect(
+        profiles.recordedOwners(
+          ProfileSources.nsKotatsu,
+          _entry().artifactKey,
+        ),
+        containsAll(['default', 'p2']),
+      );
+      expect(mgr.owns(_entry().artifactKey), isTrue);
+      expect(mgr.allInstalled, hasLength(2));
+      final data = SourcesBackup(_StubRepos(), _StubRegistry(), null).build();
+      expect(data['kotatsuArtifacts'], [_entry().artifactKey]);
+      // Visible means enable + uninstall work from the UI paths.
+      await mgr.setEnabled(providers.first, true);
+      expect(mgr.all, hasLength(1));
+    });
+
+    test('legacy accept then repo install learns the real code',
+        () async {
+      final s = store();
+      final svc = KotatsuExtensionService(pinStore: s);
       await File('${tempDir.path}/${_entry().artifactKey}.jar')
           .writeAsBytes(jarBytes());
       await svc.verifyInstalled(tempDir);
       final entry = DexQuarantine.entriesFor(DexEcosystem.kotatsu).single;
+      expect(entry.code, 0, reason: 'legacy version is unknown');
+      final accepted = await svc.acceptQuarantined(
+        entry,
+        manager: KotatsuManager(),
+      );
+      expect(accepted.first.versionCode, 0);
+      // Same bytes from the repo, now with a real code: pin
+      // code 0 must not refuse this forever as versionMismatch.
+      final providers = await install(pinStore: s);
+      expect(providers, hasLength(2));
+      expect(providers.first.versionCode, 10);
+      expect(
+        KotatsuExtensionService.installedRecord(
+          _entry().artifactKey,
+        )?['code'],
+        10,
+      );
+    });
+
+    test('accept failure rolls back registry, record and pin',
+        () async {
+      final s = store();
+      final svc = KotatsuExtensionService(pinStore: s);
+      await File('${tempDir.path}/${_entry().artifactKey}.jar')
+          .writeAsBytes(jarBytes());
+      await svc.verifyInstalled(tempDir);
+      final entry = DexQuarantine.entriesFor(DexEcosystem.kotatsu).single;
+      // Native load succeeds, then no sources: the registry
+      // entry must be dropped again (MEDIUM-3).
+      channelHandler = (call) =>
+          call.method == 'listSources' ? '[]' : null;
       final providers = await svc.acceptQuarantined(
         entry,
         manager: KotatsuManager(),
       );
-      // No installed record yet, so listSources sees no artifact;
-      // accept must fail cleanly rather than register blindly.
       expect(providers, isEmpty);
+      final unregisters = log
+          .where((c) => c.method == 'uninstallExtension')
+          .toList();
+      expect(unregisters, hasLength(1));
+      expect(
+        (unregisters.single.arguments as Map)['clearSettings'],
+        isFalse,
+      );
+      expect(KotatsuExtensionService.installedArtifactKeys(), isEmpty);
+      expect(await s.pinFor(entry.identity), isNull);
+    });
+
+    test('pkg ending in .jar survives boot + accept', () async {
+      final svc = KotatsuExtensionService(pinStore: store());
+      const artifactKey = 'tag123@org.example.jar';
+      await File('${tempDir.path}/$artifactKey.jar')
+          .writeAsBytes(jarBytes());
+      await svc.verifyInstalled(tempDir);
+      final entry = DexQuarantine.entriesFor(DexEcosystem.kotatsu).single;
+      expect(entry.identity, 'kotatsu:tag123:org.example.jar');
+      final providers = await svc.acceptQuarantined(
+        entry,
+        manager: KotatsuManager(),
+      );
+      expect(providers, hasLength(2));
+      expect(providers.first.artifactKey, artifactKey);
+      expect(providers.first.pkg, 'org.example.jar');
+      expect(
+        KotatsuExtensionService.installedRecord(artifactKey)?['pkg'],
+        'org.example.jar',
+      );
     });
 
     test('load failure rolls back jar, pin, labels, record', () async {
@@ -672,6 +810,74 @@ void main() {
         await store().pinFor(kotatsuIdentity(_entry().artifactKey)),
         isNull,
       );
+      expect(
+        log.where((c) => c.method == 'uninstallExtension'),
+        hasLength(1),
+      );
+    });
+
+    test('empty listSources after native load rolls back registry',
+        () async {
+      // installExtension registers the plugin native, then
+      // listSources comes back empty: file+pin+record roll
+      // back AND the native registry entry is dropped, or the
+      // rolled-back code keeps running in-process (MEDIUM-3).
+      channelHandler = (call) =>
+          call.method == 'listSources' ? '[]' : null;
+      final providers = await install();
+      expect(providers, isEmpty);
+      final methods = log.map((c) => c.method).toList();
+      expect(methods, contains('installExtension'));
+      expect(
+        methods.indexOf('uninstallExtension'),
+        greaterThan(methods.indexOf('installExtension')),
+      );
+      final unregister = log.singleWhere(
+        (c) => c.method == 'uninstallExtension',
+      );
+      expect((unregister.arguments as Map)['clearSettings'], isFalse);
+      expect(KotatsuExtensionService.installedArtifactKeys(), isEmpty);
+    });
+
+    test('failed update reloads the restored old plugin', () async {
+      final s = store();
+      final mgr = KotatsuManager();
+      await install(manager: mgr, pinStore: s);
+      log.clear();
+      channelHandler = (call) =>
+          call.method == 'listSources' ? '[]' : null;
+      final providers = await install(
+        entry: _entry(
+          code: 11,
+          version: '1.0.11',
+          sha: IntegrityField.valid(hashOf(jarBytes(2))),
+        ),
+        manager: mgr,
+        pinStore: s,
+        seed: 2,
+      );
+      expect(providers, isEmpty);
+      // New plugin dropped, old JAR re-registered native.
+      expect(
+        log.map((c) => c.method).toList(),
+        ['installExtension', 'listSources', 'uninstallExtension',
+         'installExtension'],
+      );
+      expect(
+        KotatsuExtensionService.installedRecord(
+          _entry().artifactKey,
+        )?['code'],
+        10,
+      );
+      expect(
+        (await s.pinFor(kotatsuIdentity(_entry().artifactKey)))?.hash,
+        hashOf(jarBytes()),
+      );
+      expect(
+        await File('${tempDir.path}/${_entry().artifactKey}.jar')
+            .readAsBytes(),
+        jarBytes(),
+      );
     });
 
     test('uninstall removes jar/bak/part, pin, labels, enabled', () async {
@@ -692,9 +898,14 @@ void main() {
       expect(await File('${jar.path}.part').exists(), isFalse);
       expect(KotatsuExtensionService.installedArtifactKeys(), isEmpty);
       expect(await s.pinFor(kotatsuIdentity(_entry().artifactKey)), isNull);
+      final unregisters = log
+          .where((c) => c.method == 'uninstallExtension')
+          .toList();
+      expect(unregisters, hasLength(1));
       expect(
-        log.where((c) => c.method == 'uninstallExtension'),
-        hasLength(1),
+        (unregisters.single.arguments as Map)['clearSettings'],
+        isTrue,
+        reason: 'real uninstall drops per-source settings prefs',
       );
     });
 
@@ -707,6 +918,30 @@ void main() {
       expect(mgr.all.map((p) => p.info.runtimeKey), ['CLEAN_EN']);
       await mgr.setEnabled(providers.first, false);
       expect(mgr.all, isEmpty);
+    });
+
+    test('locked profile cannot change the enabled set', () async {
+      await Hive.openBox<dynamic>(ProfileSources.boxName);
+      // p2 uses the main profile's sources by default: locked.
+      final profiles = ProfileSources(activeProfileId: () => 'p2');
+      final mgr = KotatsuManager(profiles: profiles);
+      final providers = await install(manager: mgr);
+      expect(profiles.isLocked, isTrue);
+      await expectLater(
+        mgr.setEnabled(providers.first, true),
+        throwsA(isA<SourcesLockedException>()),
+      );
+      expect(mgr.isEnabled(providers.first), isFalse);
+      expect(mgr.all, isEmpty);
+      // With its own list the same profile may enable.
+      await profiles.setUsesPrimary(ProfileId('p2'), false);
+      await profiles.addOwner(
+        ProfileSources.nsKotatsu,
+        providers.first.artifactKey,
+        alreadyOnDevice: true,
+      );
+      await mgr.setEnabled(providers.first, true);
+      expect(mgr.all, hasLength(1));
     });
 
     test('update check: only newer code, fetch failure throws', () async {
@@ -823,6 +1058,23 @@ void main() {
         message: 'https://manga.example',
       );
       await expectLater(p.popular(), throwsA(anything));
+    });
+
+    test('catalogue failure throws, honest empty stays empty',
+        () async {
+      final p = _provider();
+      channelHandler = (call) =>
+          throw PlatformException(code: 'ERR', message: 'boom');
+      await expectLater(p.popular(), throwsA(isA<ProviderException>()));
+      await expectLater(
+        p.search('query', 1),
+        throwsA(isA<ProviderException>()),
+      );
+      channelHandler = (call) => 'not json';
+      await expectLater(p.latest(), throwsA(isA<ProviderException>()));
+      channelHandler = (call) => '[]';
+      expect(await p.popular(), isEmpty);
+      expect(await p.search('query', 1), isEmpty);
     });
 
     test('caps are the locked absolutes', () {
@@ -998,6 +1250,13 @@ void main() {
         'KotatsuBridge.kt',
       ).readAsStringSync();
       expect(bridge, isNot(contains('ClassLoader(')));
+      // Oversize catalogue is an error native too, never a
+      // silent take(500) truncation (MEDIUM-4), and a real
+      // uninstall clears per-source settings prefs (LOW).
+      expect(bridge, contains('require(list.size <= MAX_CATALOG)'));
+      expect(bridge, isNot(contains('list.take(MAX_CATALOG)')));
+      expect(bridge, contains('clearSettings'));
+      expect(bridge, contains('kotatsu_prefs_'));
     });
   });
 }

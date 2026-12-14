@@ -200,7 +200,13 @@ class KotatsuProvider implements BaseProvider, ReadingProvider {
     Map<String, dynamic> args,
   ) async {
     final raw = await _invoke(method, args, surfaceCloudflare: true);
-    if (raw == null || raw.isEmpty) return const [];
+    // A failed call is an error, never an empty catalogue
+    // (review R57 MEDIUM-4): the bridge answers a real empty
+    // result as "[]", so null/empty here means the call failed
+    // and search must report an error outcome, not "no results".
+    if (raw == null || raw.isEmpty) {
+      throw ProviderException('Kotatsu catalogue failed for this source');
+    }
     try {
       final list = jsonDecode(raw) as List<dynamic>;
       if (list.length > kotatsuMaxCatalogItems) {
@@ -220,7 +226,9 @@ class KotatsuProvider implements BaseProvider, ReadingProvider {
       rethrow;
     } catch (e) {
       ErrorReporting.debug('$method parse failed: $e', context: 'kotatsu');
-      return const [];
+      throw ProviderException(
+        'Kotatsu catalogue returned unreadable data',
+      );
     }
   }
 

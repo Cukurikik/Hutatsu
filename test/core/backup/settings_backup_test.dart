@@ -161,11 +161,34 @@ void _driftGuard() {
       // restoring it would import freshness claims (and evidence
       // about configured manifest URLs that stay in secure storage).
       'index_cache': 'device-local index cache, never restored',
+      // Ronde 57 review LOW: *BoxName constants (installed/repos/
+      // nsfw/enabled per DEX ecosystem) escaped this guard
+      // because the scan only matched plain `boxName =`. They
+      // are classified here and the scan below now catches
+      // every *BoxName constant.
+      'aniyomi_repos': 'sources bundle',
+      'mihon_installed': 'sources bundle',
+      'mihon_repos': 'sources bundle',
+      'tsundoku_installed': 'sources bundle',
+      'tsundoku_repos': 'sources bundle',
+      'ireader_installed': 'sources bundle',
+      'ireader_repos': 'sources bundle',
+      'lnreader_repos': 'sources bundle',
+      'kotatsu_installed': 'sources bundle',
+      'kotatsu_repos': 'sources bundle',
+      // Sticky NSFW labels are re-derived from the index on
+      // restore, never imported from a backup file.
+      'ireader_nsfw': 'sources bundle, label re-derived',
+      'kotatsu_nsfw': 'sources bundle, label re-derived',
+      // Per-source opt-in is a device decision; a restore must
+      // not silently enable hundreds of plugin sources.
+      'kotatsu_enabled': 'device-local opt-in, never restored',
+      'tmdb_banner_cache_v4': 'cache',
     };
 
     test('every settings box is either backed up or explicitly excluded', () {
       final declared = <String>{};
-      final re = RegExp(r"boxName\s*=\s*'([a-z0-9_]+)'");
+      final re = RegExp(r"[A-Za-z]*[Bb]oxName\s*=\s*'([a-z0-9_]+)'");
       for (final f in Directory('lib').listSync(recursive: true)) {
         if (f is! File || !f.path.endsWith('.dart')) continue;
         for (final m in re.allMatches(f.readAsStringSync())) {

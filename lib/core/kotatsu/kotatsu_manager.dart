@@ -92,6 +92,13 @@ class KotatsuManager extends ChangeNotifier {
   }
 
   Future<void> setEnabled(KotatsuProvider provider, bool enabled) async {
+    // A profile on the main profile's list must not change the
+    // main profile's enabled set (Shosetsu _requireOwnList
+    // pattern, review R57 MEDIUM-2). Guarded here, not only in
+    // the switch UI, so no caller can bypass it.
+    if (profiles?.isLocked ?? false) {
+      throw const SourcesLockedException();
+    }
     final box = await _enabledBox();
     if (box == null) return;
     final keys = _enabledKeys(box, provider.artifactKey);

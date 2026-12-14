@@ -321,7 +321,12 @@ DexTrustDecision evaluateDexInstall({
     );
   }
   if (hash == pin.hash) {
-    if (code == pin.code) {
+    if (code == pin.code || pin.code == 0) {
+      // pin.code 0 is "unknown" (a legacy quarantine accept
+      // learns no version), not a real version: the same
+      // already-trusted bytes may teach the gate their real
+      // code, or that artifact could never be reinstalled or
+      // updated from a repo again. New bytes still confirm.
       return DexTrustDecision(DexTrustVerdict.allow, origin: pin.origin);
     }
     // Identical bytes claiming a newer version: the index/manifest pair

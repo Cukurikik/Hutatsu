@@ -313,14 +313,24 @@ class _ArtifactGroup extends StatelessWidget {
                   style: AppText.caption,
                 ),
                 value: manager.isEnabled(p),
-                onChanged: (v) async {
-                  await manager.setEnabled(p, v);
-                  if (v && context.mounted) {
-                    context.read<ActiveSourceCubit>().setSource(
-                      EntityId(p.sourceId),
-                    );
-                  }
-                },
+                // A locked profile reads the main profile's list:
+                // it must not flip the main profile's enabled set
+                // or make a source active (manager also guards).
+                onChanged: (manager.profiles?.isLocked ?? false)
+                    ? null
+                    : (v) async {
+                        try {
+                          await manager.setEnabled(p, v);
+                        } on SourcesLockedException catch (e) {
+                          showGlobalSnack(e.toString());
+                          return;
+                        }
+                        if (v && context.mounted) {
+                          context.read<ActiveSourceCubit>().setSource(
+                            EntityId(p.sourceId),
+                          );
+                        }
+                      },
               ),
           ],
         ),

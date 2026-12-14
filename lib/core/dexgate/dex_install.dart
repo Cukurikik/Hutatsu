@@ -655,6 +655,16 @@ Future<DexTrustPin> verifyStagedJar({
   );
 }
 
+/// File-name stem of a Kotatsu JAR: strips only the trailing
+/// ".jar", so a package that itself ends in ".jar" survives
+/// boot verification intact (review R57 LOW).
+String _jarStem(String path) {
+  final name = path.split('/').last;
+  return name.endsWith('.jar')
+      ? name.substring(0, name.length - '.jar'.length)
+      : name;
+}
+
 /// Boot verification for the Kotatsu JAR directory. Same
 /// quarantine contract as [verifyInstalledCs3Dir]; file names
 /// are `<repoTag>@<pkg>.jar`, identity `kotatsu:<repoTag>:<pkg>`.
@@ -680,7 +690,7 @@ Future<List<File>> verifyInstalledJarDir({
         .cast<File>()
         .toList()) {
       final finalPath = bak.path.substring(0, bak.path.length - 4);
-      final name = finalPath.split('/').last.replaceAll('.jar', '');
+      final name = _jarStem(finalPath);
       final pin = await store.pinFor(kotatsuIdentity(name));
       final finalFile = File(finalPath);
       if (!await finalFile.exists()) {
@@ -703,7 +713,7 @@ Future<List<File>> verifyInstalledJarDir({
       final slice = files.skip(i).take(chunk);
       final results = await Future.wait(
         slice.map((file) async {
-          final name = file.path.split('/').last.replaceAll('.jar', '');
+          final name = _jarStem(file.path);
           final identity = kotatsuIdentity(name);
           String? hash;
           var unreadable = false;
