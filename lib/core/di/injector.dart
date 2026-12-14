@@ -646,9 +646,22 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
   // revive another profile's downloads.
   await TorrentPrivacy.init();
   final torrentPrivacy = TorrentPrivacy(
-    profileId: () => sl.isRegistered<ViewerProfileStore>()
-        ? sl<ViewerProfileStore>().dataProfileId
-        : 'default',
+    // Before the profile load lands (boot, or an auth
+    // transition whose load is still in flight) the identity
+    // is the never-consented sentinel, NOT dataProfileId:
+    // pre-load dataProfileId reads as the default profile
+    // whatever profile is actually stored, which once let
+    // boot resume revive the default profile's downloads
+    // under a stored kids profile (re-review ke-2 HIGH 1).
+    profileId: () {
+      if (!sl.isRegistered<ViewerProfileStore>()) {
+        return TorrentPrivacy.notLoadedProfileId;
+      }
+      final store = sl<ViewerProfileStore>();
+      return store.isLoadedForCurrentUser
+          ? store.dataProfileId
+          : TorrentPrivacy.notLoadedProfileId;
+    },
   );
   sl.registerSingleton<TorrentPrivacy>(torrentPrivacy);
   sl.registerSingleton<TorrentService>(
@@ -1750,11 +1763,18 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
       torrentSvc: sl<TorrentDownloadService>(),
     )..setup(),
   );
-  // Boot resume is Dart-gated, never native-automatic: only
-  // downloads persisted as active under the current, consented
-  // profile run again; paused/revoked/other-profile downloads
-  // stay parked and their records reconcile to paused.
-  unawaited(sl<DownloadManager>().resumePersistedTorrents());
+  // Boot resume is deliberately NOT triggered here: at this
+  // point AuthCubit.restore + ViewerProfileStore.loadForUser
+  // have not run, so the profile identity does not exist yet
+  // and a resume would read it as the default profile —
+  // reviving the default profile's parked downloads under a
+  // stored kids/guest profile that never consented (ronde 58
+  // re-review ke-2 HIGH 1). hutatsu_app triggers the gated
+  // boot resume right after loadForUser, under the actual
+  // loaded profile. Identity-changing loads after that bump
+  // contextRevision (see ViewerProfileStore._finishLoad), so
+  // the listener below also parks torrents on in-session
+  // auth transitions, not only on switchTo.
   // Switching profile stops the previous profile's downloads
   // and may resume the new profile's own interrupted ones. It
   // also stops any torrent STREAM (ronde 58 re-review MEDIUM

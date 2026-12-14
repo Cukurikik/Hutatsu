@@ -351,6 +351,8 @@ class ViewerProfileStore {
       // cannot persist anything while the box is unusable.
       ErrorReporting.logError(e, stack);
       final fallback = _defaultProfile(displayName);
+      final previousOwner = _loadedOwner;
+      final previousActiveId = active.value?.id;
       _loadedOwner = owner;
       _profiles = [fallback];
       active.value = fallback;
@@ -358,6 +360,13 @@ class ViewerProfileStore {
         await _applyTheme(fallback);
       } catch (_) {}
       revision.value++;
+      // Same identity rule as _finishLoad: a load that replaces
+      // the loaded owner/active profile is a context change, so
+      // per-profile work (torrent downloads/stream) parks.
+      if (previousOwner != null &&
+          (previousOwner != owner || previousActiveId != fallback.id)) {
+        contextRevision.value++;
+      }
       return;
     }
 
@@ -502,6 +511,8 @@ class ViewerProfileStore {
     if (!isCurrentLoad()) return;
     await _saveLocal(owner, result);
     if (!isCurrentLoad()) return;
+    final previousOwner = _loadedOwner;
+    final previousActiveId = active.value?.id;
     _loadedOwner = owner;
     _profiles = result;
     final storedId = _box.get(_activeKey(owner)) as String?;
@@ -511,6 +522,23 @@ class ViewerProfileStore {
     active.value = chosen;
     await _applyTheme(chosen);
     revision.value++;
+    // A load that replaces the loaded identity — an in-session
+    // auth transition (login/logout/retry/cloud sync) landing on
+    // another owner or another stored active profile — is a
+    // profile-context change exactly like switchTo: listeners
+    // park the previous profile's torrent downloads and stop
+    // its stream, then may resume the new profile's own gated
+    // downloads (ronde 58 re-review ke-2 HIGH 1). The FIRST load
+    // (previousOwner null) does not bump: nothing of a previous
+    // profile is running yet, and boot resume is triggered
+    // explicitly after it, under the actual loaded profile.
+    // A reload landing on the same owner + active id (cloud
+    // merge, syncBootCloud) does not bump either, so it cannot
+    // churn pause/resume or kill a running stream.
+    if (previousOwner != null &&
+        (previousOwner != owner || previousActiveId != chosen.id)) {
+      contextRevision.value++;
+    }
   }
 
   Future<ViewerProfile?> create(

@@ -126,6 +126,7 @@ class TorrentPolicyTest {
             "router", "nas",
             // Intranet suffixes.
             "nas.lan", "files.home", "tracker.corp", "tracker.intranet",
+            "nas.localdomain", "files.private",
             // NAT64 embedding private IPv4 + local-use NAT64.
             "64:ff9b::a9fe:a9fe", "64:ff9b::7f00:1", "64:ff9b:1::1",
             // IPv4-translated loopback.

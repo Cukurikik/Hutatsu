@@ -26,7 +26,8 @@ bool isPublicHost(String host) => host.isNotEmpty && !_isPrivateHost(host);
 /// refused outright, since resolvers disagree on what they mean.
 /// Hostnames: `localhost`, `*.localhost`, mDNS `*.local`, the
 /// private-use `*.internal` / `*.home.arpa` suffixes, intranet
-/// suffixes (`*.lan`, `*.home`, `*.corp`, `*.intranet`), and
+/// suffixes (`*.lan`, `*.home`, `*.corp`, `*.intranet`,
+/// `*.localdomain`, `*.private`), and
 /// single-label names (`router`, `nas`) — no public host is a
 /// bare label, so those can only resolve on the LAN (ronde 58
 /// re-review MEDIUM 5).
@@ -44,7 +45,9 @@ bool _isPrivateHost(String host) {
       name.endsWith('.lan') ||
       name.endsWith('.home') ||
       name.endsWith('.corp') ||
-      name.endsWith('.intranet')) {
+      name.endsWith('.intranet') ||
+      name.endsWith('.localdomain') ||
+      name.endsWith('.private')) {
     return true;
   }
   // Single-label hostname: intranet only, never public.

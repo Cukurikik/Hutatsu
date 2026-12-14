@@ -15,6 +15,7 @@ import 'package:hutatsu/core/boot/app_listeners_controller.dart';
 import 'package:hutatsu/core/boot/app_sync_controller.dart';
 import 'package:hutatsu/core/boot/auth_boot.dart';
 import 'package:hutatsu/core/di/injector.dart';
+import 'package:hutatsu/core/download/download_manager.dart';
 import 'package:hutatsu/features/auth/auth_connection_screen.dart';
 import 'package:hutatsu/core/platform/apple_tv.dart';
 import 'package:hutatsu/core/notify/notification_service.dart';
@@ -297,6 +298,35 @@ class _HutatsuAppState extends State<HutatsuApp> {
       displayName: sl<AuthCubit>().state.displayName,
       attemptRemote: false,
     );
+    // Gated boot resume of torrent downloads, only now that
+    // the actual profile is loaded: only downloads persisted
+    // as active/profilePaused under THIS profile run again,
+    // and only if this profile consented to P2P. Triggering
+    // it from initDependencies read the identity as the
+    // default profile before the load, reviving the default
+    // profile's downloads under a stored kids/guest profile
+    // (ronde 58 re-review ke-2 HIGH 1).
+    if (sl.isRegistered<DownloadManager>()) {
+      final auth = sl<AuthCubit>();
+      if (auth.state.status != AuthStatus.unknown) {
+        unawaited(sl<DownloadManager>().resumePersistedTorrents());
+      } else {
+        // Restore timed out above: the owner is not known yet,
+        // so the loaded local identity may still be replaced
+        // by the account's stored profile. Defer the resume
+        // until auth resolves; the identity-changing load
+        // that follows parks/resumes under the actual profile
+        // via contextRevision, and the consent sentinel blocks
+        // any resume that races ahead of that load.
+        unawaited(
+          auth.stream
+              .firstWhere((state) => state.status != AuthStatus.unknown)
+              .then(
+                (_) => sl<DownloadManager>().resumePersistedTorrents(),
+              ),
+        );
+      }
+    }
     // Rows saved under a source before the browse screen started resolving
     // titles to the catalogue: move them onto the show they belong to.
     // Online startup does this after cloud sync so imported rows are covered.

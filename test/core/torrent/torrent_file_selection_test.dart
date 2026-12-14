@@ -93,6 +93,8 @@ void main() {
       'https://files.home/announce',
       'udp://tracker.corp/announce',
       'udp://tracker.intranet/announce',
+      'udp://nas.localdomain/announce',
+      'https://files.private/announce',
       'udp://[64:ff9b::a9fe:a9fe]/announce',
       'udp://[64:ff9b::7f00:1]/announce',
       'udp://[64:ff9b:1::1]/announce',
@@ -109,6 +111,11 @@ void main() {
     // The metadata/.torrent boundary shares the same host rule.
     expect(isPublicHttpsUrl(Uri.parse('https://nas/a.torrent')), isFalse);
     expect(isPublicHttpsUrl(Uri.parse('https://a.lan/a.torrent')), isFalse);
+    expect(
+      isPublicHttpsUrl(Uri.parse('https://a.localdomain/a.torrent')),
+      isFalse,
+    );
+    expect(isPublicHttpsUrl(Uri.parse('https://a.private/a.torrent')), isFalse);
     expect(
       isPublicHttpsUrl(Uri.parse('https://[64:ff9b::a9fe:a9fe]/a.torrent')),
       isFalse,

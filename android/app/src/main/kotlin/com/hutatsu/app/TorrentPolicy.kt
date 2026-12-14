@@ -35,7 +35,8 @@ internal object TorrentPolicy {
             name.endsWith(".local") || name.endsWith(".internal") ||
             name.endsWith(".home.arpa") || name.endsWith(".lan") ||
             name.endsWith(".home") || name.endsWith(".corp") ||
-            name.endsWith(".intranet")
+            name.endsWith(".intranet") || name.endsWith(".localdomain") ||
+            name.endsWith(".private")
         ) {
             return false
         }

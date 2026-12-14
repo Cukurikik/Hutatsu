@@ -21,6 +21,15 @@ class TorrentPrivacy {
 
   static const String boxName = 'torrent_privacy';
 
+  /// Identity read before the actual profile has loaded (or
+  /// while an auth transition has changed the owner but the
+  /// profile load has not landed yet). It never consents: the
+  /// pre-load identity would otherwise read as the default
+  /// profile, so a boot-time resume could revive the default
+  /// profile's downloads under a stored kids/guest profile
+  /// that never consented (ronde 58 re-review ke-2 HIGH 1).
+  static const String notLoadedProfileId = '__profile_not_loaded__';
+
   final String Function() _profileId;
 
   static Future<void> init() async {

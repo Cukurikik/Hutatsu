@@ -3,6 +3,7 @@
 // any native call — zero peer/tracker/DHT contact. The method
 // channels are mocked; no torrent or magnet is real.
 
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/services.dart';
@@ -15,6 +16,8 @@ import 'package:hutatsu/core/models/episode.dart';
 import 'package:hutatsu/core/models/video_source.dart';
 import 'package:hutatsu/core/profiles/profile_scope.dart';
 import 'package:hutatsu/core/profiles/profile_sources.dart';
+import 'package:hutatsu/core/profiles/viewer_profile.dart';
+import 'package:hutatsu/core/theme/theme_controller.dart';
 import 'package:hutatsu/core/repository/catalogue_repository.dart';
 import 'package:hutatsu/core/torrent/torrent_download_service.dart';
 import 'package:hutatsu/core/torrent/torrent_prefs.dart';
@@ -40,6 +43,8 @@ void main() {
     await DownloadManager.init();
     await DownloadPrefs.init();
     await TorrentPrefs.init();
+    await ViewerProfileStore.init();
+    await ThemeController.init();
   });
 
   tearDownAll(() async {
@@ -54,6 +59,7 @@ void main() {
     await Hive.box<Map>(DownloadManager.boxName).clear();
     await Hive.box<dynamic>(TorrentPrivacy.boxName).clear();
     await Hive.box<dynamic>(ProfileSources.boxName).clear();
+    await Hive.box(ViewerProfileStore.boxName).clear();
     final messenger =
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
     for (final name in [
@@ -246,10 +252,45 @@ void main() {
       isTrue,
       reason: 'profile switch must park the previous profile downloads',
     );
+    // Boot resume must not run from the injector: the profile
+    // is not loaded yet there, so the identity would read as
+    // the default profile (re-review ke-2 HIGH 1). It runs in
+    // hutatsu_app, after loadForUser, under the actual
+    // profile — asserted by source order.
     expect(
       injector.contains('resumePersistedTorrents'),
+      isFalse,
+      reason: 'boot resume before profile load revives the '
+          'default profile downloads under kids/guest',
+    );
+    final app = File(
+      'lib/core/boot/hutatsu_app.dart',
+    ).readAsStringSync();
+    final loadAt = app.indexOf('loadForUser(');
+    final resumeAt = app.indexOf('resumePersistedTorrents()');
+    expect(loadAt, greaterThanOrEqualTo(0));
+    expect(
+      resumeAt,
+      greaterThan(loadAt),
+      reason: 'boot resume only after the actual profile loads',
+    );
+    expect(
+      app.contains('AuthStatus.unknown'),
       isTrue,
-      reason: 'boot resume must go through the Dart consent gate',
+      reason: 'restore timeout defers boot resume until auth '
+          'resolves, so the owner is known',
+    );
+    // Pre-load / mid-auth-transition identity is the
+    // never-consented sentinel, never the default profile.
+    expect(
+      injector.contains('TorrentPrivacy.notLoadedProfileId'),
+      isTrue,
+      reason: 'pre-load identity must not read as default',
+    );
+    expect(
+      injector.contains('isLoadedForCurrentUser'),
+      isTrue,
+      reason: 'consent identity waits for the profile load',
     );
     // Consent is keyed by the ACTUAL profile id, never the
     // source bucket (re-review HIGH 1): a profile reading the
@@ -444,6 +485,191 @@ void main() {
       );
     }
   });
+
+  // ── Ronde 58 re-review ke-2 HIGH 1: boot order + auth ──────
+
+  Future<void> seedProfiles(
+    String owner, {
+    required String activeId,
+    bool withKids = true,
+  }) async {
+    final box = Hive.box(ViewerProfileStore.boxName);
+    await box.put('profiles:$owner', [
+      const ViewerProfile(
+        id: EntityId(kDefaultProfileId),
+        name: 'Home',
+      ).toJson(),
+      if (withKids)
+        const ViewerProfile(
+          id: EntityId('kids1'),
+          name: 'Kids',
+          isKids: true,
+        ).toJson(),
+    ]);
+    await box.put('active:$owner', activeId);
+  }
+
+  // The production injector wiring shape: consent reads the
+  // actual profile id, but only once the profile load has
+  // landed for the current owner — before that the identity
+  // is the never-consented sentinel, not the default profile.
+  TorrentPrivacy productionPrivacy(ViewerProfileStore store) =>
+      TorrentPrivacy(
+        profileId: () => store.isLoadedForCurrentUser
+            ? store.dataProfileId
+            : TorrentPrivacy.notLoadedProfileId,
+      );
+
+  test(
+    'boot order: stored kids profile — default downloads do '
+    'not revive before or under kids (re-review ke-2 HIGH 1)',
+    () async {
+      // Previous session: default consented, its download was
+      // parked profilePaused by switching to kids, app killed.
+      // Stored active profile is kids; kids never consented.
+      await seedProfiles('local', activeId: 'kids1');
+      await TorrentPrivacy(profileId: () => 'default').setConsented(true);
+      persistedIds = ['d1'];
+
+      // Relaunch: fresh store, profile not loaded yet. The
+      // pre-load identity must not read as the consented
+      // default profile, and a resume attempt in this window
+      // (the old injector boot resume) touches no native code.
+      final store = ViewerProfileStore();
+      final gated = productionPrivacy(store);
+      final downloads = TorrentDownloadService(privacy: gated);
+      expect(store.isLoadedForCurrentUser, isFalse);
+      expect(gated.profileId, TorrentPrivacy.notLoadedProfileId);
+      expect(gated.consented, isFalse);
+      expect(await downloads.resumePersisted(), isEmpty);
+      expect(calls, isEmpty, reason: 'no native resume before load');
+
+      // Boot load lands on kids; the gated boot resume that
+      // hutatsu_app now triggers after loadForUser still
+      // revives nothing: kids has not consented.
+      await store.loadForUser(attemptRemote: false);
+      expect(store.activeId, 'kids1');
+      expect(store.dataProfileId, 'kids1');
+      expect(store.contextRevision.value, 0, reason: 'first load');
+      expect(gated.consented, isFalse);
+      expect(await downloads.resumePersisted(), isEmpty);
+      await expectLater(
+        downloads.enqueue(
+          const EntityId('d1'),
+          const ResourceUri(_magnet),
+          allowMobileData: false,
+        ),
+        throwsA(isA<TorrentPrivacyConsentRequired>()),
+      );
+      expect(calls, isEmpty, reason: 'nothing revives under kids');
+
+      // Switching back to the consented default profile is
+      // what revives its parked download, tagged default.
+      await store.switchTo(kDefaultProfileId);
+      expect(gated.consented, isTrue);
+      expect(await downloads.resumePersisted(), [const EntityId('d1')]);
+      final call = calls.singleWhere((c) => c.method == 'resumePersisted');
+      expect((call.arguments as Map)['profileId'], 'default');
+    },
+  );
+
+  test(
+    'auth transition load parks downloads/stream of the old '
+    'identity; same-identity reload does not (HIGH 1)',
+    () async {
+      String? owner;
+      await seedProfiles('local', activeId: kDefaultProfileId);
+      await seedProfiles('account-a', activeId: 'kids1');
+      final store = ViewerProfileStore(currentUserId: () => owner);
+      final gated = productionPrivacy(store);
+      final mgr = DownloadManager(
+        _EmptyCatalogue(),
+        torrentSvc: TorrentDownloadService(privacy: gated),
+      );
+      final stream = TorrentService(privacy: gated);
+      // Injector listener shape.
+      store.contextRevision.addListener(() {
+        unawaited(stream.clearCache());
+        unawaited(mgr.onProfileContextChanged());
+      });
+      Future<void> pump() async {
+        for (var i = 0; i < 20; i++) {
+          await Future<void>.delayed(Duration.zero);
+        }
+      }
+
+      // Guest session: the device carries an account cache,
+      // so the guest data identity is the isolated guest id,
+      // not the default profile. Guest consented, download
+      // running under the guest tag.
+      await store.loadForUser(attemptRemote: false);
+      expect(store.dataProfileId, kGuestProfileId);
+      expect(store.contextRevision.value, 0);
+      await gated.setConsented(true);
+      await enqueueTorrent(mgr, 'ep1');
+      expect(mgr.all.single.status, DownloadStatus.downloading);
+      calls.clear();
+
+      // Login: the owner changes before the profile load
+      // lands. In that window the identity is the sentinel —
+      // no new peer contact under either identity.
+      owner = 'account-a';
+      expect(store.isLoadedForCurrentUser, isFalse);
+      expect(gated.profileId, TorrentPrivacy.notLoadedProfileId);
+      expect(gated.consented, isFalse);
+
+      // The load lands on the account's stored kids profile:
+      // context bump parks the guest download and stops the
+      // stream; kids consent does not exist, so nothing
+      // resumes under kids.
+      await store.loadForUser(attemptRemote: false);
+      expect(store.activeId, 'kids1');
+      expect(store.contextRevision.value, 1);
+      await pump();
+      expect(
+        calls.where((c) => c.method == 'pauseAll'),
+        hasLength(1),
+        reason: 'auth transition parks the old identity downloads',
+      );
+      expect(
+        calls.where((c) => c.method == 'clearCache'),
+        hasLength(1),
+        reason: 'auth transition stops the torrent stream',
+      );
+      expect(
+        calls.where((c) => c.method == 'resumePersisted'),
+        isEmpty,
+        reason: 'nothing resumes under unconsented kids',
+      );
+      expect(mgr.all.single.status, DownloadStatus.paused);
+
+      // Cloud-sync / retry reload landing on the same owner +
+      // active profile is not a context change: no churn.
+      await store.loadForUser(attemptRemote: false);
+      expect(store.contextRevision.value, 1);
+      await pump();
+      expect(calls.where((c) => c.method == 'pauseAll'), hasLength(1));
+
+      // Logout lands back on the isolated guest identity:
+      // another context change (park + stream stop), then the
+      // guest's own consented download may resume, tagged
+      // with the guest id — never under the account's kids.
+      persistedIds = [mgr.all.single.id];
+      owner = null;
+      await store.loadForUser(attemptRemote: false);
+      expect(store.dataProfileId, kGuestProfileId);
+      expect(store.contextRevision.value, 2);
+      await pump();
+      expect(calls.where((c) => c.method == 'pauseAll'), hasLength(2));
+      expect(calls.where((c) => c.method == 'clearCache'), hasLength(2));
+      final resume = calls.singleWhere(
+        (c) => c.method == 'resumePersisted',
+      );
+      expect((resume.arguments as Map)['profileId'], kGuestProfileId);
+      expect(gated.consented, isTrue);
+      expect(mgr.all.single.status, DownloadStatus.downloading);
+    },
+  );
 }
 
 class _EmptyCatalogue implements CatalogueRepository {
