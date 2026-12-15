@@ -33,6 +33,25 @@ if (hasReleaseKeystore) {
 val noDiscord =
     System.getenv("HUTATSU_NO_DISCORD") == "1" || project.hasProperty("noDiscord")
 
+// Discord OAuth callback scheme is discord-<Application ID> in the
+// manifest. The ID is a build input, never hardcoded: set the
+// DISCORD_APPLICATION_ID env var (or -PdiscordApplicationId=...) to the
+// same numeric ID passed as --dart-define=DISCORD_APPLICATION_ID=... .
+// Unset = "0" (Discord disabled; only discord-0 is registered).
+// See lib/core/discord/discord_config.dart for the owner setup steps.
+val discordApplicationId =
+    System.getenv("DISCORD_APPLICATION_ID")?.takeIf { it.isNotBlank() }
+        ?: (project.findProperty("discordApplicationId") as String?)
+            ?.takeIf { it.isNotBlank() }
+        ?: "0"
+require(
+    discordApplicationId == "0" ||
+        discordApplicationId.matches(Regex("[0-9]{17,20}")),
+) {
+    "DISCORD_APPLICATION_ID must be 0 (disabled) or a numeric " +
+        "17-20 digit Discord Application ID, was: $discordApplicationId"
+}
+
 // CI nightly identity: separate package + launcher name so the nightly
 // installs ALONGSIDE the release build instead of showing up as an "update"
 // that overwrites it for release users.
@@ -84,6 +103,7 @@ android {
         versionCode = flutter.versionCode
         versionName = flutter.versionName
         resValue("string", "app_name", if (isNightly) "Hutatsu Nightly" else "Hutatsu")
+        manifestPlaceholders["discordApplicationId"] = discordApplicationId
         if (noDiscord) {
             externalNativeBuild {
                 cmake {

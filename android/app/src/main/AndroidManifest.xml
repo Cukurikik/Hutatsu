@@ -177,12 +177,15 @@
                 <data android:scheme="zangetsu" android:host="pair"/>
                 <data android:scheme="zangetsu-remote" android:host="remote"/>
             </intent-filter>
-            <!-- Keep the hostless Discord callback separate from tracker hosts. -->
+            <!-- Hostless Discord callback, separate from tracker hosts.
+                 The ID comes from the DISCORD_APPLICATION_ID build input
+                 (see discord_config.dart); 0 = Discord disabled, only the
+                 harmless discord-0 scheme is registered. -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW"/>
                 <category android:name="android.intent.category.DEFAULT"/>
                 <category android:name="android.intent.category.BROWSABLE"/>
-                <data android:scheme="discord-1518610045422665748"/>
+                <data android:scheme="discord-${discordApplicationId}"/>
             </intent-filter>
             <!-- "Open with" for local video files, so a file manager / Downloads
                  offers Hutatsu the way it offers any other player.

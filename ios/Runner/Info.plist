@@ -113,7 +113,7 @@
 				<string>hutatsu-remote</string>
 				<string>zangetsu</string>
 				<string>zangetsu-remote</string>
-				<string>discord-1518610045422665748</string>
+				<string>discord-$(DISCORD_APPLICATION_ID)</string>
 			</array>
 		</dict>
 	</array>

@@ -1,2 +1,8 @@
 #include? "Pods/Target Support Files/Pods-Runner/Pods-Runner.release.xcconfig"
 #include "Generated.xcconfig"
+
+// Discord callback scheme ID (discord-<ID> in Info.plist). Owner:
+// set Hutatsu's numeric Application ID here, same value as the
+// DISCORD_APPLICATION_ID dart-define. 0 = disabled.
+// See lib/core/discord/discord_config.dart.
+DISCORD_APPLICATION_ID = 0

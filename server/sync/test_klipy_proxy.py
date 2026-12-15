@@ -57,7 +57,7 @@ class KlipyProxyTest(unittest.TestCase):
             raise RuntimeError(url)
         return 200, self.upstream_response
 
-    def test_upstream_uses_zangetsu_user_agent(self):
+    def test_upstream_uses_hutatsu_user_agent(self):
         with patch("klipy_proxy.build_opener") as build_opener:
             response = build_opener.return_value.open.return_value.__enter__.return_value
             response.status = 200
@@ -68,7 +68,7 @@ class KlipyProxyTest(unittest.TestCase):
             )
 
         request = build_opener.return_value.open.call_args.args[0]
-        self.assertEqual(request.get_header("User-agent"), "Zangetsu (+https://zangetsu.online)")
+        self.assertEqual(request.get_header("User-agent"), "Hutatsu (+https://hutatsu.vercel.app)")
         self.assertEqual(status, 200)
         self.assertEqual(body, b'{"result":true}')
 
