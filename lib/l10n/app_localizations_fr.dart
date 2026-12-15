@@ -6690,6 +6690,15 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
+  String dexTrustHashChangedUpdate(
+    String name,
+    String oldVersion,
+    String newVersion,
+  ) {
+    return '$name a changé dans cette mise à jour (version $oldVersion vers $newVersion). Son dépôt ne prouve pas le nouveau fichier, accepter enregistrera la nouvelle empreinte.';
+  }
+
+  @override
   String dexTrustLegacy(String name) {
     return '$name a été installée avant l\'existence de la vérification et n\'a jamais été vérifiée sur cet appareil. Elle ne sera pas chargée tant que vous ne l\'accepterez pas ici.';
   }
@@ -6924,6 +6933,13 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get echoExtensions => 'Extensions Echo';
+
+  @override
+  String get echoMusicExtensions => 'Extensions musicales';
+
+  @override
+  String get echoMusicExtensionsAndroidOnly =>
+      'Extensions musicales (Android uniquement)';
 
   @override
   String get echoAddIndex => 'Ajouter un index';

@@ -11568,6 +11568,16 @@ abstract class AppLocalizations {
     String newVersion,
   );
 
+  /// No description provided for @dexTrustHashChangedUpdate.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} changed in this update (version {oldVersion} to {newVersion}). Its repository does not prove the new file, so accepting records the new fingerprint.'**
+  String dexTrustHashChangedUpdate(
+    String name,
+    String oldVersion,
+    String newVersion,
+  );
+
   /// No description provided for @dexTrustLegacy.
   ///
   /// In en, this message translates to:
@@ -11945,6 +11955,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Echo Extensions'**
   String get echoExtensions;
+
+  /// No description provided for @echoMusicExtensions.
+  ///
+  /// In en, this message translates to:
+  /// **'Music extensions'**
+  String get echoMusicExtensions;
+
+  /// No description provided for @echoMusicExtensionsAndroidOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Music extensions (Android only)'**
+  String get echoMusicExtensionsAndroidOnly;
 
   /// No description provided for @echoAddIndex.
   ///

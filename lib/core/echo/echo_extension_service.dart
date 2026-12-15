@@ -327,7 +327,7 @@ class EchoExtensionService {
           } else {
             await store.removePin(echoIdentity(artifactKey));
           }
-          await _unregister(artifactKey);
+          await _unregister(artifactKey, clearSettings: false);
           if (backup != null) {
             try {
               await _invoke('install', {
@@ -350,26 +350,80 @@ class EchoExtensionService {
     });
   }
 
-  Future<void> _unregister(String artifactKey) async {
+  /// Drops the native registry entry. [clearSettings] is true
+  /// only for a real uninstall: a rollback unregister must keep
+  /// per-extension settings for the restored old version
+  /// (R59 review MEDIUM-4, Kotatsu pattern).
+  Future<void> _unregister(
+    String artifactKey, {
+    required bool clearSettings,
+  }) async {
     try {
-      await _invoke('unregister', {'artifactKey': artifactKey});
+      await _invoke('unregister', {
+        'artifactKey': artifactKey,
+        'clearSettings': clearSettings,
+      });
     } catch (_) {}
+  }
+
+  /// Per-profile trust consent for an already-installed
+  /// extension (R59 review HIGH-2): another profile claiming
+  /// the repo does not inherit the installing profile's TOFU.
+  /// The dialog shows the pinned hash/signers; declining or a
+  /// missing confirm callback refuses, and a missing pin
+  /// fails closed.
+  Future<void> confirmInstalledTrust({
+    required String artifactKey,
+    required String displayName,
+    required DexTrustConfirm? confirm,
+  }) async {
+    final store = _pinStoreOverride ?? DexTrustPinStore.shared();
+    final pin = await store.pinFor(echoIdentity(artifactKey));
+    if (pin == null) {
+      throw DexTrustRefused(
+        DexTrustReason.legacyUnpinned,
+        displayName: displayName,
+      );
+    }
+    final challenge = DexTrustChallenge(
+      identity: echoIdentity(artifactKey),
+      ecosystem: DexEcosystem.echo,
+      displayName: displayName,
+      reason: DexTrustReason.firstInstall,
+      oldCode: 0,
+      newCode: pin.code,
+      hash: pin.hash,
+      signers: pin.signers,
+      permissions: const [],
+    );
+    final accepted = confirm != null && await confirm(challenge);
+    if (!accepted) {
+      throw DexTrustRefused(
+        DexTrustReason.firstInstall,
+        displayName: displayName,
+      );
+    }
   }
 
   /// Loads an already-installed, gate-verified extension into
   /// the native registry (boot / first use). The native side
   /// re-checks the pin mirror before any classloader exists.
-  Future<bool> loadInstalled(String artifactKey, String path, String id) async {
-    try {
-      final raw = await _invoke('install', {
-        'artifactKey': artifactKey,
-        'path': path,
-        'expectedId': id,
-      }).timeout(callTimeout);
-      return raw is Map;
-    } catch (_) {
-      return false;
-    }
+  Future<bool> loadInstalled(String artifactKey, String path, String id) {
+    // Serialised with install/accept/uninstall for the same
+    // artifact (R59 review MEDIUM-3): a load must not race a
+    // pin swap or an uninstall of the file it is loading.
+    return DexTrustLocks.run(echoIdentity(artifactKey), () async {
+      try {
+        final raw = await _invoke('install', {
+          'artifactKey': artifactKey,
+          'path': path,
+          'expectedId': id,
+        }).timeout(callTimeout);
+        return raw is Map;
+      } catch (_) {
+        return false;
+      }
+    });
   }
 
   /// Boot verification of the installed directory: unverified
@@ -390,6 +444,23 @@ class EchoExtensionService {
   /// installed record. Any failure rolls the pin back and
   /// unregisters, so a failed accept trusts nothing.
   Future<Map<String, dynamic>> acceptQuarantined(
+    DexQuarantineEntry entry, {
+    required String artifactKey,
+    required String expectedId,
+  }) {
+    // Same per-artifact lock as install (R59 review
+    // MEDIUM-3): accept vs install/uninstall must not race
+    // the pin.
+    return DexTrustLocks.run(entry.identity, () async {
+      return _acceptQuarantinedLocked(
+        entry,
+        artifactKey: artifactKey,
+        expectedId: expectedId,
+      );
+    });
+  }
+
+  Future<Map<String, dynamic>> _acceptQuarantinedLocked(
     DexQuarantineEntry entry, {
     required String artifactKey,
     required String expectedId,
@@ -444,7 +515,7 @@ class EchoExtensionService {
         'needsLogin': raw['needsLogin'] == true,
       };
     } catch (e) {
-      await _unregister(artifactKey);
+      await _unregister(artifactKey, clearSettings: false);
       if (oldPin != null) {
         await store.putPin(oldPin);
       } else {
@@ -454,17 +525,22 @@ class EchoExtensionService {
     }
   }
 
-  Future<void> uninstall(String artifactKey, String? path) async {
-    await _unregister(artifactKey);
-    final store = _pinStoreOverride ?? DexTrustPinStore.shared();
-    await store.removePin(echoIdentity(artifactKey));
-    DexQuarantine.remove(echoIdentity(artifactKey));
-    if (path != null && path.isNotEmpty) {
-      try {
-        final file = File(path);
-        if (await file.exists()) await file.delete();
-      } catch (_) {}
-    }
+  Future<void> uninstall(String artifactKey, String? path) {
+    // Same per-artifact lock as install/accept (R59 review
+    // MEDIUM-3). A real uninstall clears per-extension
+    // settings; rollback unregisters do not.
+    return DexTrustLocks.run(echoIdentity(artifactKey), () async {
+      await _unregister(artifactKey, clearSettings: true);
+      final store = _pinStoreOverride ?? DexTrustPinStore.shared();
+      await store.removePin(echoIdentity(artifactKey));
+      DexQuarantine.remove(echoIdentity(artifactKey));
+      if (path != null && path.isNotEmpty) {
+        try {
+          final file = File(path);
+          if (await file.exists()) await file.delete();
+        } catch (_) {}
+      }
+    });
   }
 
   /// Searches one loaded extension. Errors are isolated to

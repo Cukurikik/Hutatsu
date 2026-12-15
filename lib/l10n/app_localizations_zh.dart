@@ -6494,6 +6494,15 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String dexTrustHashChangedUpdate(
+    String name,
+    String oldVersion,
+    String newVersion,
+  ) {
+    return '$name 在此次更新中已变更（版本 $oldVersion 到 $newVersion）。其仓库无法证明新文件，接受将记录新指纹。';
+  }
+
+  @override
   String dexTrustLegacy(String name) {
     return '$name 在验证功能存在之前已安装，且从未在此设备上验证。在您在此接受之前不会加载。';
   }
@@ -6709,6 +6718,12 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get echoExtensions => 'Echo 扩展';
+
+  @override
+  String get echoMusicExtensions => '音乐扩展';
+
+  @override
+  String get echoMusicExtensionsAndroidOnly => '音乐扩展（仅 Android）';
 
   @override
   String get echoAddIndex => '添加索引';
@@ -11961,6 +11976,15 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   }
 
   @override
+  String dexTrustHashChangedUpdate(
+    String name,
+    String oldVersion,
+    String newVersion,
+  ) {
+    return '$name 在此次更新中已變更（版本 $oldVersion 到 $newVersion）。其儲存庫無法證明新檔案，接受將記錄新指紋。';
+  }
+
+  @override
   String dexTrustLegacy(String name) {
     return '$name 在驗證功能存在之前已安裝，且從未在此裝置上驗證。在您在此接受之前不會載入。';
   }
@@ -12177,6 +12201,12 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get echoExtensions => 'Echo 擴充功能';
+
+  @override
+  String get echoMusicExtensions => '音樂擴充功能';
+
+  @override
+  String get echoMusicExtensionsAndroidOnly => '音樂擴充功能（僅 Android）';
 
   @override
   String get echoAddIndex => '新增索引';

@@ -6538,6 +6538,15 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
+  String dexTrustHashChangedUpdate(
+    String name,
+    String oldVersion,
+    String newVersion,
+  ) {
+    return '$name はこのアップデートで変更されています（バージョン $oldVersion から $newVersion）。リポジトリは新しいファイルを証明しないため、受け入れると新しいフィンガープリントが記録されます。';
+  }
+
+  @override
   String dexTrustLegacy(String name) {
     return '$name は検証が存在する前にインストールされ、このデバイスでまだ検証されていません。ここで受け入れるまで読み込まれません。';
   }
@@ -6763,6 +6772,12 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get echoExtensions => 'Echo 拡張機能';
+
+  @override
+  String get echoMusicExtensions => '音楽拡張機能';
+
+  @override
+  String get echoMusicExtensionsAndroidOnly => '音楽拡張機能（Android のみ）';
 
   @override
   String get echoAddIndex => 'インデックスを追加';

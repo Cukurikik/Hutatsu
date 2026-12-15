@@ -6660,6 +6660,15 @@ class AppLocalizationsTr extends AppLocalizations {
   }
 
   @override
+  String dexTrustHashChangedUpdate(
+    String name,
+    String oldVersion,
+    String newVersion,
+  ) {
+    return '$name bu güncellemede değişti (sürüm $oldVersion → $newVersion). Deposu yeni dosyayı kanıtlamıyor, kabul etmek yeni parmak izini kaydedecektir.';
+  }
+
+  @override
   String dexTrustLegacy(String name) {
     return '$name, doğrulama var olmadan önce kuruldu ve bu cihazda hiç doğrulanmadı. Burada kabul edene kadar yüklenmeyecektir.';
   }
@@ -6894,6 +6903,13 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get echoExtensions => 'Echo Uzantıları';
+
+  @override
+  String get echoMusicExtensions => 'Müzik uzantıları';
+
+  @override
+  String get echoMusicExtensionsAndroidOnly =>
+      'Müzik uzantıları (yalnızca Android)';
 
   @override
   String get echoAddIndex => 'Dizin ekle';

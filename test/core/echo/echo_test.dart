@@ -12,6 +12,7 @@ import 'package:crypto/crypto.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
+import 'package:hutatsu/core/dexgate/dex_install.dart';
 import 'package:hutatsu/core/dexgate/dex_trust.dart';
 import 'package:hutatsu/core/echo/echo_extension_service.dart';
 import 'package:hutatsu/core/echo/echo_index.dart';
@@ -20,6 +21,7 @@ import 'package:hutatsu/core/echo/echo_player.dart';
 import 'package:hutatsu/core/echo/echo_repo_url.dart';
 import 'package:hutatsu/core/echo/echo_track.dart';
 import 'package:hutatsu/core/mode/content_mode.dart';
+import 'package:hutatsu/core/profiles/profile_sources.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
 const _indexUrl =
@@ -98,20 +100,42 @@ class _FakeBackend implements EchoAudioBackend {
   var plays = 0;
   var pauses = 0;
   var stops = 0;
+  var seeks = 0;
+  var playDelay = Duration.zero;
+  var pauseDelay = Duration.zero;
+  final Set<String> failOpenUrls = {};
   final completedCtrl = StreamController<bool>.broadcast();
   final positionCtrl = StreamController<Duration>.broadcast();
   final durationCtrl = StreamController<Duration>.broadcast();
 
   @override
-  Future<void> open(EchoStream stream) async => opened.add(stream.url);
+  Future<void> open(EchoStream stream) async {
+    if (failOpenUrls.contains(stream.url)) {
+      throw StateError('open failed');
+    }
+    opened.add(stream.url);
+  }
+
   @override
-  Future<void> play() async => plays++;
+  Future<void> play() async {
+    if (playDelay > Duration.zero) {
+      await Future<void>.delayed(playDelay);
+    }
+    plays++;
+  }
+
   @override
-  Future<void> pause() async => pauses++;
+  Future<void> pause() async {
+    if (pauseDelay > Duration.zero) {
+      await Future<void>.delayed(pauseDelay);
+    }
+    pauses++;
+  }
+
   @override
   Future<void> stop() async => stops++;
   @override
-  Future<void> seek(Duration position) async {}
+  Future<void> seek(Duration position) async => seeks++;
   @override
   Stream<bool> get completed => completedCtrl.stream;
   @override
@@ -162,6 +186,19 @@ void main() {
         parsed.extensions.firstWhere((e) => e.id == 'alpha').isNsfw,
         isFalse,
       );
+    });
+
+    test('case-variant duplicate and non-music variant are filtered', () {
+      final parsed = parseEchoIndex([
+        _entry('Alpha', 'music'),
+        _entry('alpha', 'music'),
+        _entry('torrentio2', 'music'),
+        _entry('echo-combine', 'music'),
+        _entry('anidb-2', 'music'),
+      ]);
+      expect(parsed.extensions.map((e) => e.id), ['Alpha']);
+      expect(parsed.filteredCounts['duplicate'], 1);
+      expect(parsed.filteredCounts['nonMusic'], 3);
     });
 
     test('bad updateUrl drops one entry; cap counts overflow', () {
@@ -298,7 +335,11 @@ void main() {
     var confirmAnswer = true;
     var explicitFirst = false;
     var resolveDelay = Duration.zero;
+    var channelVersionCode = 7;
+    var twoStreams = false;
     final channelCalls = <String>[];
+    final channelArgs = <Map<String, Object?>>[];
+    final published = <EchoPlaybackState>[];
     final confirmReasons = <DexTrustReason>[];
 
     Future<Object?> fakeChannel(
@@ -306,11 +347,12 @@ void main() {
       Map<String, Object?> args,
     ) async {
       channelCalls.add(method);
+      channelArgs.add(args);
       switch (method) {
         case 'apkTrustInfo':
           return {
             'packageName': 'fixture.echo',
-            'versionCode': 7,
+            'versionCode': channelVersionCode,
             'signers': [_signer],
             'permissions': <String>[],
           };
@@ -357,6 +399,12 @@ void main() {
               'kind': 'Progressive',
               'headers': <String, String>{},
             },
+            if (twoStreams)
+              {
+                'url': 'https://cdn.example.test/${track['id']}-alt.mp3',
+                'kind': 'Progressive',
+                'headers': <String, String>{},
+              },
           ];
         default:
           return null;
@@ -383,7 +431,11 @@ void main() {
       confirmAnswer = true;
       explicitFirst = false;
       resolveDelay = Duration.zero;
+      channelVersionCode = 7;
+      twoStreams = false;
       channelCalls.clear();
+      channelArgs.clear();
+      published.clear();
       confirmReasons.clear();
       adapter = _FakeAdapter((url) {
         if (url.toString() == _indexUrl) {
@@ -429,7 +481,11 @@ void main() {
       await manager.init();
       await Hive.box<dynamic>(EchoManager.boxName).clear();
       backend = _FakeBackend();
-      player = EchoPlayer(manager: manager, backend: backend);
+      player = EchoPlayer(
+        manager: manager,
+        backend: backend,
+        onPublish: (track, state) => published.add(state),
+      );
     });
 
     tearDown(() async {
@@ -757,5 +813,622 @@ void main() {
       );
       expect(other.activeExtensions, isEmpty);
     });
+
+    // ---- R59 review fixes (HIGH/MEDIUM/LOW regression) ----
+
+    test('HIGH-1 explicit track cannot resolve or play after 18+ off',
+        () async {
+      explicitFirst = true;
+      nsfwAllowed = true;
+      await addAndEnable('alpha');
+      final tracks = await manager.search('song');
+      expect(tracks.map((t) => t.id), ['t1', 't2']);
+      nsfwAllowed = false;
+      await expectLater(
+        manager.resolveStreams(tracks.first),
+        throwsA(isA<EchoInstallException>()),
+      );
+      await player.playQueue(tracks, 0);
+      expect(player.isPlaying, isFalse);
+      expect(backend.opened, isEmpty);
+      // Queue advance into an explicit track is gated too.
+      await player.playQueue([tracks[1], tracks[0]], 0);
+      expect(player.isPlaying, isTrue);
+      await player.next();
+      expect(player.isPlaying, isFalse);
+      expect(backend.opened, ['https://cdn.example.test/t2.mp3']);
+    });
+
+    test('HIGH-1 refresh turning extension adult-flagged stops playback',
+        () async {
+      final repo = await addAndEnable('alpha');
+      final tracks = await manager.search('song');
+      await player.playQueue(tracks, 0);
+      expect(player.isPlaying, isTrue);
+      indexOverride = [
+        _entry('alpha', 'music', name: 'Alpha ASMR'),
+        _entry('beta', 'music', name: 'Beta Music'),
+      ];
+      await manager.refreshRepo(repo.key);
+      await Future<void>.delayed(Duration.zero);
+      expect(manager.activeExtensions, isEmpty);
+      expect(player.state, EchoPlaybackState.idle);
+      expect(player.current, isNull);
+    });
+
+    test('HIGH-2 profile switch stops playback; stale queue cannot '
+        'resolve or resume', () async {
+      var active = 'default';
+      if (!Hive.isBoxOpen(ProfileSources.boxName)) {
+        await Hive.openBox<dynamic>(ProfileSources.boxName);
+      }
+      await Hive.box<dynamic>(ProfileSources.boxName).clear();
+      final profiles = ProfileSources(activeProfileId: () => active);
+      await profiles.setUsesPrimary(const ProfileId('p2'), false);
+      final dio = Dio()..httpClientAdapter = adapter;
+      final other = EchoManager(
+        dio: dio,
+        profiles: profiles,
+        nsfwAllowed: () => nsfwAllowed,
+        service: manager.service,
+        androidSupported: true,
+      );
+      addTearDown(other.dispose);
+      final repo = await other.addRepo(_indexUrl);
+      await other.setExtensionEnabled(
+        repo.key,
+        'alpha',
+        true,
+        confirm: (challenge) async => true,
+      );
+      final backend2 = _FakeBackend();
+      final player2 = EchoPlayer(manager: other, backend: backend2);
+      addTearDown(player2.dispose);
+      final tracks = await other.search('song');
+      await player2.playQueue(tracks, 0);
+      expect(player2.isPlaying, isTrue);
+      // Switch to the child profile: music stops, and the
+      // queue captured under the old profile cannot resolve
+      // or resume under the new one.
+      active = 'p2';
+      other.handleProfileContextChanged();
+      await Future<void>.delayed(Duration.zero);
+      expect(player2.state, EchoPlaybackState.idle);
+      expect(player2.current, isNull);
+      await expectLater(
+        other.resolveStreams(tracks.first, profileId: 'default'),
+        throwsA(isA<EchoInstallException>()),
+      );
+      await player2.resume();
+      await player2.next();
+      expect(player2.state, EchoPlaybackState.idle);
+      expect(backend2.opened, hasLength(1));
+    });
+
+    test('HIGH-1 turning 18+ off stops explicit playback, plain '
+        'playback continues', () async {
+      explicitFirst = true;
+      nsfwAllowed = true;
+      await addAndEnable('alpha');
+      final tracks = await manager.search('song');
+      await player.playQueue(tracks, 0);
+      expect(player.isPlaying, isTrue);
+      nsfwAllowed = false;
+      manager.handleNsfwGateClosed();
+      await Future<void>.delayed(Duration.zero);
+      expect(player.state, EchoPlaybackState.idle);
+      expect(player.current, isNull);
+      // A plain track from a plain extension is not adult
+      // gated: the toggle closing does not stop it.
+      await player.playQueue([tracks[1]], 0);
+      expect(player.isPlaying, isTrue);
+      manager.handleNsfwGateClosed();
+      await Future<void>.delayed(Duration.zero);
+      expect(player.isPlaying, isTrue);
+      // Resume after the gate closed under a paused explicit
+      // track stops instead of playing.
+      nsfwAllowed = true;
+      await player.playQueue(tracks, 0);
+      await player.pause();
+      nsfwAllowed = false;
+      await player.resume();
+      expect(player.state, EchoPlaybackState.idle);
+    });
+
+    test('wiring: profile/toggle listeners and injective prefs name',
+        () {
+      final injector = File(
+        'lib/core/di/injector.dart',
+      ).readAsStringSync();
+      expect(injector, contains('echoManager.handleProfileContextChanged'));
+      expect(injector, contains('echoManager.handleNsfwGateClosed'));
+      expect(injector, contains('PlaybackPrefs.nsfwSourcesChanges'));
+      final bridge = File(
+        'android/app/src/main/kotlin/com/hutatsu/app/echo/EchoBridge.kt',
+      ).readAsStringSync();
+      expect(bridge, contains('echo_ext2_'));
+      expect(bridge, contains('getUrlEncoder'));
+      expect(
+        bridge,
+        isNot(contains('replace(Regex("[^A-Za-z0-9_]"), "_")')),
+      );
+      expect(bridge, contains('"clearSettings"'));
+      final service = File(
+        'lib/core/echo/echo_extension_service.dart',
+      ).readAsStringSync();
+      // accept/uninstall/load serialised with install.
+      expect(
+        'DexTrustLocks.run'.allMatches(service).length,
+        greaterThanOrEqualTo(4),
+      );
+    });
+
+    test('HIGH-2 claim enable cross-profile needs per-profile TOFU',
+        () async {
+      await addAndEnable('alpha');
+      var active = 'default';
+      if (!Hive.isBoxOpen(ProfileSources.boxName)) {
+        await Hive.openBox<dynamic>(ProfileSources.boxName);
+      }
+      await Hive.box<dynamic>(ProfileSources.boxName).clear();
+      final profiles = ProfileSources(activeProfileId: () => active);
+      await profiles.setUsesPrimary(const ProfileId('p2'), false);
+      final dio = Dio()..httpClientAdapter = adapter;
+      final other = EchoManager(
+        dio: dio,
+        profiles: profiles,
+        nsfwAllowed: () => nsfwAllowed,
+        service: manager.service,
+        androidSupported: true,
+      );
+      addTearDown(other.dispose);
+      // Default profile owns the repo; p2 claims it with no fetch.
+      final requestsBefore = adapter.requests.length;
+      active = 'p2';
+      final claimed = await other.addRepo(_indexUrl);
+      expect(adapter.requests.length, requestsBefore);
+      expect(other.activeExtensions, isEmpty);
+      // Installed already, but p2 never consented: declining the
+      // per-profile trust dialog keeps it off for p2.
+      var asked = 0;
+      await expectLater(
+        other.setExtensionEnabled(
+          claimed.key,
+          'alpha',
+          true,
+          confirm: (challenge) async {
+            asked++;
+            return false;
+          },
+        ),
+        throwsA(anything),
+      );
+      expect(asked, 1);
+      expect(other.activeExtensions, isEmpty);
+      // No confirm callback at all also fails honestly.
+      await expectLater(
+        other.setExtensionEnabled(claimed.key, 'alpha', true),
+        throwsA(anything),
+      );
+      expect(other.activeExtensions, isEmpty);
+      // Explicit consent enables for p2; re-enable after disable
+      // does not ask again (consent is recorded per profile).
+      await other.setExtensionEnabled(
+        claimed.key,
+        'alpha',
+        true,
+        confirm: (challenge) async {
+          asked++;
+          return true;
+        },
+      );
+      expect(other.activeExtensions, hasLength(1));
+      await other.setExtensionEnabled(claimed.key, 'alpha', false);
+      await other.setExtensionEnabled(
+        claimed.key,
+        'alpha',
+        true,
+        confirm: (challenge) async {
+          asked++;
+          return false;
+        },
+      );
+      expect(other.activeExtensions, hasLength(1));
+      expect(asked, 2);
+    });
+
+    test('HIGH-2 forgetProfile strips switches and trust consent',
+        () async {
+      final repo = await addAndEnable('alpha');
+      expect(manager.activeExtensions, hasLength(1));
+      await manager.forgetProfile('default');
+      expect(manager.activeExtensions, isEmpty);
+      expect(
+        manager.repos.single.trustedByProfile['default'],
+        isNull,
+      );
+      expect(repo.key, manager.repos.single.key);
+      // Re-enable needs consent again (installed, untrusted).
+      var asked = 0;
+      await expectLater(
+        manager.setExtensionEnabled(
+          repo.key,
+          'alpha',
+          true,
+          confirm: (challenge) async {
+            asked++;
+            return false;
+          },
+        ),
+        throwsA(anything),
+      );
+      expect(asked, 1);
+    });
+
+    test('MEDIUM-1 update hash-changed signer-same needs confirmation',
+        () async {
+      final repo = await addAndEnable('alpha');
+      expect(repo.installed['alpha']!['code'], 7);
+      // New bytes, higher version, same signer: still explicit.
+      apkBytes = [0x50, 0x4b, 0x03, 0x04, 9, 9, 9, 9];
+      channelVersionCode = 8;
+      var asked = 0;
+      await expectLater(
+        manager.updateExtension(
+          repo.key,
+          'alpha',
+          confirm: (challenge) async {
+            asked++;
+            return false;
+          },
+        ),
+        throwsA(anything),
+      );
+      expect(asked, 1);
+      expect(manager.repos.single.installed['alpha']!['code'], 7);
+      await manager.updateExtension(
+        repo.key,
+        'alpha',
+        confirm: (challenge) async {
+          asked++;
+          return true;
+        },
+      );
+      expect(asked, 2);
+      expect(manager.repos.single.installed['alpha']!['code'], 8);
+      // Unit level: consistency-only hash change never allows
+      // silently, even with a matching signer; the same inputs
+      // without the flag allow (other ecosystems unchanged).
+      final pin = DexTrustPin(
+        identity: 'echo:tag:alpha',
+        hash: 'a' * 64,
+        signers: const [_signer],
+        code: 7,
+        origin: DexTrustOrigin.tofu,
+        pinnedAtMs: 0,
+      );
+      final consistency = evaluateDexInstall(
+        pin: pin,
+        hash: 'b' * 64,
+        signers: const [_signer],
+        code: 8,
+        indexHashConsistencyOnly: true,
+      );
+      expect(consistency.needsConfirm, isTrue);
+      final plain = evaluateDexInstall(
+        pin: pin,
+        hash: 'b' * 64,
+        signers: const [_signer],
+        code: 8,
+      );
+      expect(plain.allowed, isTrue);
+    });
+
+    test('MEDIUM-1 restore cannot install a changed hash silently',
+        () async {
+      await addAndEnable('alpha');
+      final entries = manager.backupEntries();
+      // New bytes, higher version, same signer. The pin from
+      // the first install survives, the repo record does not
+      // (restore onto a device that kept its pin store):
+      // restore has no confirm callback, so the changed hash
+      // must fail honestly instead of installing silently.
+      apkBytes = [0x50, 0x4b, 0x03, 0x04, 8, 8, 8, 8];
+      channelVersionCode = 8;
+      await Hive.box<dynamic>(EchoManager.boxName).clear();
+      final failures = await manager.restoreBackupEntries(entries);
+      expect(failures, isNotEmpty);
+      expect(manager.activeExtensions, isEmpty);
+      // Explicit enable afterwards asks and installs the update.
+      final repo = manager.repos.single;
+      var asked = 0;
+      await manager.setExtensionEnabled(
+        repo.key,
+        'alpha',
+        true,
+        confirm: (challenge) async {
+          asked++;
+          return true;
+        },
+      );
+      expect(asked, 1);
+      expect(manager.repos.single.installed['alpha']!['code'], 8);
+    });
+
+    test('LOW-7 fresh restore without TOFU fails honestly', () async {
+      await addAndEnable('alpha');
+      final entries = manager.backupEntries();
+      final dio = Dio()..httpClientAdapter = adapter;
+      final freshPinBox = await Hive.openBox<dynamic>(
+        'echo_fresh_pins_${DateTime.now().microsecondsSinceEpoch}',
+      );
+      final freshService = EchoExtensionService(
+        dio: dio,
+        apkDirectory: Directory('${tempDir.path}/echo-apks-fresh'),
+        pinStore: DexTrustPinStore(box: freshPinBox),
+        downloader: (url, savePath) async {
+          await File(savePath).writeAsBytes(apkBytes);
+        },
+        channelOverride: (method, args) async => switch (method) {
+          'apkTrustInfo' => {
+            'packageName': 'fixture.echo',
+            'versionCode': 7,
+            'signers': [_signer],
+            'permissions': <String>[],
+          },
+          'install' => {
+            'version': '1.0.0',
+            'name': 'Fixture',
+            'author': 'Fixture',
+            'className': 'fixture.Client',
+            'hasSearch': true,
+            'hasTrack': true,
+            'needsLogin': false,
+          },
+          _ => null,
+        },
+      );
+      final fresh = EchoManager(
+        dio: dio,
+        nsfwAllowed: () => nsfwAllowed,
+        service: freshService,
+        androidSupported: true,
+      );
+      addTearDown(fresh.dispose);
+      await fresh.init();
+      // Simulate a fresh device: no repo record, no pin.
+      await Hive.box<dynamic>(EchoManager.boxName).clear();
+      final failures = await fresh.restoreBackupEntries(entries);
+      expect(failures, isNotEmpty);
+      expect(fresh.activeExtensions, isEmpty);
+    });
+
+    test('MEDIUM-2 stop wins resume and pause races; seek idle is inert',
+        () async {
+      await addAndEnable('alpha');
+      final tracks = await manager.search('song');
+      await player.playQueue(tracks, 0);
+      await player.pause();
+      expect(player.state, EchoPlaybackState.paused);
+      backend.playDelay = const Duration(milliseconds: 120);
+      final resuming = player.resume();
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      await player.stop();
+      await resuming;
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      expect(player.state, EchoPlaybackState.idle);
+      expect(player.current, isNull);
+      expect(player.queue, isEmpty);
+      // Pause race: stop during a slow pause must not land paused.
+      backend.playDelay = Duration.zero;
+      await player.playQueue(tracks, 0);
+      expect(player.isPlaying, isTrue);
+      backend.pauseDelay = const Duration(milliseconds: 120);
+      final pausing = player.pause();
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      await player.stop();
+      await pausing;
+      expect(player.state, EchoPlaybackState.idle);
+      expect(player.current, isNull);
+      // Seek while idle never reaches the backend.
+      final seeksBefore = backend.seeks;
+      await player.seek(const Duration(seconds: 5));
+      expect(backend.seeks, seeksBefore);
+    });
+
+    test('MEDIUM-3 accept and update honour NSFW/master/Android gates',
+        () async {
+      final repo = await addAndEnable('alpha');
+      DexQuarantineEntry entryFor(String extId) => DexQuarantineEntry(
+        identity: 'echo:${repo.tag}:$extId',
+        ecosystem: DexEcosystem.echo,
+        displayName: extId,
+        filePath: repo.installed['alpha']!['path'] as String,
+        reason: DexTrustReason.hashMismatchPin,
+        hash: 'f' * 64,
+        signers: const [_signer],
+        code: 7,
+        permissions: const [],
+      );
+      // Adult-flagged extension, toggle off: accept refused,
+      // quarantine entry survives.
+      final adult = entryFor('asmrone');
+      DexQuarantine.put(adult);
+      await expectLater(
+        manager.acceptQuarantined(adult),
+        throwsA(isA<EchoInstallException>()),
+      );
+      expect(DexQuarantine.entriesFor(DexEcosystem.echo), hasLength(1));
+      DexQuarantine.remove(adult.identity);
+      // Master off: accept and update both refused.
+      await manager.setMasterEnabled(false);
+      final plain = entryFor('alpha');
+      DexQuarantine.put(plain);
+      await expectLater(
+        manager.acceptQuarantined(plain),
+        throwsA(isA<EchoInstallException>()),
+      );
+      DexQuarantine.remove(plain.identity);
+      await expectLater(
+        manager.updateExtension(
+          repo.key,
+          'alpha',
+          confirm: (challenge) async => true,
+        ),
+        throwsA(isA<EchoInstallException>()),
+      );
+      await manager.setMasterEnabled(true);
+      // Adult-flagged update with toggle off refused.
+      await expectLater(
+        manager.updateExtension(
+          repo.key,
+          'asmrone',
+          confirm: (challenge) async => true,
+        ),
+        throwsA(isA<EchoInstallException>()),
+      );
+      // Non-Android: update and accept refused.
+      final dio = Dio()..httpClientAdapter = adapter;
+      final other = EchoManager(
+        dio: dio,
+        service: manager.service,
+        androidSupported: false,
+      );
+      addTearDown(other.dispose);
+      await expectLater(
+        other.updateExtension(
+          repo.key,
+          'alpha',
+          confirm: (challenge) async => true,
+        ),
+        throwsA(isA<EchoInstallException>()),
+      );
+      final plain2 = entryFor('alpha');
+      DexQuarantine.put(plain2);
+      await expectLater(
+        other.acceptQuarantined(plain2),
+        throwsA(isA<EchoInstallException>()),
+      );
+      DexQuarantine.remove(plain2.identity);
+    });
+
+    test('MEDIUM-4 rollback keeps settings; uninstall clears them',
+        () async {
+      final repo = await addAndEnable('alpha');
+      channelCalls.clear();
+      channelArgs.clear();
+      // Failed update (capability lost): rollback unregister
+      // must not clear per-extension settings.
+      apkBytes = [0x50, 0x4b, 0x03, 0x04, 7, 7, 7, 7];
+      channelVersionCode = 8;
+      channelHasTrack = false;
+      await expectLater(
+        manager.updateExtension(
+          repo.key,
+          'alpha',
+          confirm: (challenge) async => true,
+        ),
+        throwsA(anything),
+      );
+      final rollbacks = [
+        for (var i = 0; i < channelCalls.length; i++)
+          if (channelCalls[i] == 'unregister') channelArgs[i],
+      ];
+      expect(rollbacks, isNotEmpty);
+      expect(
+        rollbacks.every((a) => a['clearSettings'] == false),
+        isTrue,
+        reason: 'rollback unregister must keep settings: $rollbacks',
+      );
+      expect(manager.repos.single.installed['alpha']!['code'], 7);
+      // Real uninstall (repo removal) clears settings.
+      channelHasTrack = true;
+      channelCalls.clear();
+      channelArgs.clear();
+      await manager.removeRepo(repo.key);
+      final uninstalls = [
+        for (var i = 0; i < channelCalls.length; i++)
+          if (channelCalls[i] == 'unregister') channelArgs[i],
+      ];
+      expect(uninstalls, isNotEmpty);
+      expect(
+        uninstalls.every((a) => a['clearSettings'] == true),
+        isTrue,
+        reason: 'uninstall must clear settings: $uninstalls',
+      );
+    });
+
+    test('LOW-3 stream fallback: second stream plays when first fails',
+        () async {
+      twoStreams = true;
+      await addAndEnable('alpha');
+      final tracks = await manager.search('song');
+      backend.failOpenUrls.add('https://cdn.example.test/t1.mp3');
+      await player.playQueue(tracks, 0);
+      expect(player.state, EchoPlaybackState.playing);
+      expect(backend.opened, ['https://cdn.example.test/t1-alt.mp3']);
+    });
+
+    test('LOW-4 download redirect to private host is refused per hop',
+        () async {
+      final requests = <Uri>[];
+      final dio = Dio()
+        ..httpClientAdapter = _RedirectAdapter(requests);
+      final save = '${tempDir.path}/redirect.part';
+      await expectLater(
+        downloadDexFileCapped(
+          dio,
+          'https://cdn.example.test/fixture.eapk',
+          save,
+        ),
+        throwsA(anything),
+      );
+      expect(requests, hasLength(1));
+      expect(File(save).existsSync(), isFalse);
+      // A public https redirect still downloads.
+      final okDio = Dio()
+        ..httpClientAdapter = _RedirectAdapter(requests, public: true);
+      await downloadDexFileCapped(
+        okDio,
+        'https://cdn.example.test/fixture.eapk',
+        save,
+      );
+      expect(await File(save).readAsBytes(), [1, 2, 3]);
+    });
   });
+}
+
+class _RedirectAdapter implements HttpClientAdapter {
+  _RedirectAdapter(this.requests, {this.public = false});
+  final List<Uri> requests;
+  final bool public;
+
+  @override
+  Future<ResponseBody> fetch(
+    RequestOptions options,
+    Stream<Uint8List>? requestStream,
+    Future<void>? cancelFuture,
+  ) async {
+    requests.add(options.uri);
+    if (options.uri.host == 'cdn.example.test') {
+      return ResponseBody.fromString(
+        '',
+        302,
+        headers: {
+          'location': [
+            public
+                ? 'https://files.example.test/fixture.eapk'
+                : 'https://127.0.0.1/fixture.eapk',
+          ],
+        },
+      );
+    }
+    return ResponseBody(
+      Stream.value(Uint8List.fromList([1, 2, 3])),
+      200,
+    );
+  }
+
+  @override
+  void close({bool force = false}) {}
 }

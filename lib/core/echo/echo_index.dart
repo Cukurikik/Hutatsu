@@ -96,6 +96,21 @@ const Set<String> echoNonMusicIds = {
   'combine',
 };
 
+/// Known non-music ids also match spelling variants
+/// (`torrentio2`, `echo-combine`, `anidb-2`): separators and
+/// trailing digits are stripped before the lookup, so a
+/// renamed copy of a known non-music entry is still filtered
+/// and counted instead of offered (R59 review LOW-1). The
+/// manifest type remains the final gate either way.
+bool _isKnownNonMusic(String id) {
+  String core(String value) => value
+      .toLowerCase()
+      .replaceAll(RegExp(r'[^a-z0-9]'), '')
+      .replaceAll(RegExp(r'[0-9]+$'), '');
+  final known = {for (final k in echoNonMusicIds) core(k)};
+  return known.contains(core(id));
+}
+
 bool _nsfwSignal(String text) {
   final t = text.toLowerCase();
   return t.contains('hentai') ||
@@ -144,7 +159,7 @@ parseEchoIndex(Object? decoded) {
       count(type);
       continue;
     }
-    if (echoNonMusicIds.contains(id.toLowerCase())) {
+    if (_isKnownNonMusic(id)) {
       count('nonMusic');
       continue;
     }
@@ -153,7 +168,9 @@ parseEchoIndex(Object? decoded) {
       count('invalid');
       continue;
     }
-    if (!seen.add(id)) {
+    // Case-variant ids are the same extension offered twice
+    // (R59 review LOW-1): first spelling wins.
+    if (!seen.add(id.toLowerCase())) {
       count('duplicate');
       continue;
     }

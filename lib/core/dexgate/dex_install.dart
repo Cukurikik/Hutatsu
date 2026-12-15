@@ -3,6 +3,8 @@ import 'dart:isolate';
 
 import 'package:dio/dio.dart';
 
+import '../network/bounded_stream.dart';
+import '../network/public_https_url.dart';
 import 'dex_trust.dart';
 
 /// Shared install/boot verification for the DEX trust gate (ronde 52).
@@ -16,8 +18,10 @@ const int dexMaxFileBytes = 128 * 1024 * 1024;
 typedef ApkTrustInfoFetcher = Future<ApkTrustInfo?> Function(String path);
 
 /// Streams an extension download to [savePath] enforcing the trust gate's
-/// limits DURING the transfer (R52 review MEDIUM-5): only HTTPS, a redirect
-/// to a non-HTTPS URL is refused before the body is written, and the
+/// limits DURING the transfer (R52 review MEDIUM-5): only public https,
+/// every redirect hop validated before it is followed (a redirect to a
+/// private/LAN host is refused before any request reaches it, R59 review
+/// LOW-4 — this helper is shared by every DEX ecosystem), and the
 /// [dexMaxFileBytes] cap aborts the stream instead of filling the disk
 /// first. A refused/failed download leaves no partial file behind.
 Future<void> downloadDexFileCapped(
@@ -27,21 +31,54 @@ Future<void> downloadDexFileCapped(
   Options? options,
   int maxBytes = dexMaxFileBytes,
 }) async {
-  if (Uri.tryParse(url)?.scheme != 'https') {
-    throw DioException(
-      requestOptions: RequestOptions(path: url),
-      message: 'extension download URL is not https',
+  var uri = Uri.tryParse(url);
+  Response<ResponseBody>? resp;
+  for (var hop = 0; ; hop++) {
+    if (uri == null || !isPublicHttpsUrl(uri)) {
+      throw DioException(
+        requestOptions: RequestOptions(path: url),
+        message: 'extension download URL is not public https',
+      );
+    }
+    final opts = (options ?? Options()).copyWith(
+      responseType: ResponseType.stream,
+      followRedirects: false,
+      validateStatus: (_) => true,
     );
-  }
-  final opts = (options ?? Options()).copyWith(
-    responseType: ResponseType.stream,
-  );
-  final resp = await dio.get<ResponseBody>(url, options: opts);
-  if (resp.redirects.any((r) => r.location.scheme != 'https')) {
-    throw DioException(
-      requestOptions: resp.requestOptions,
-      message: 'download redirected to a non-https URL',
-    );
+    resp = await dio.get<ResponseBody>(uri.toString(), options: opts);
+    // Adapter-level redirect records (a transport that followed
+    // redirects itself) are still checked: no hop may leave
+    // public https.
+    if (resp.redirects.any((r) => !isPublicHttpsUrl(r.location))) {
+      await cancelStream(resp.data?.stream);
+      throw DioException(
+        requestOptions: resp.requestOptions,
+        message: 'download redirected outside public https',
+      );
+    }
+    final status = resp.statusCode ?? 0;
+    if (status >= 300 && status < 400) {
+      final location = resp.headers.value('location');
+      await cancelStream(resp.data?.stream);
+      if (location == null || hop >= 5) {
+        throw DioException(
+          requestOptions: resp.requestOptions,
+          message: 'extension download redirect refused',
+        );
+      }
+      uri = uri.resolve(location);
+      continue;
+    }
+    if (status != 200) {
+      await cancelStream(resp.data?.stream);
+      throw DioException(
+        requestOptions: resp.requestOptions,
+        response: resp,
+        type: DioExceptionType.badResponse,
+        message: 'extension download answered HTTP $status',
+      );
+    }
+    break;
   }
   final body = resp.data;
   if (body == null) {

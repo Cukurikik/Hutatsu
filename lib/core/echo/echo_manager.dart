@@ -30,6 +30,7 @@ class EchoRepo {
     required this.userEnabled,
     this.enabledByProfile = const {},
     this.installed = const {},
+    this.trustedByProfile = const {},
   });
 
   /// Normalised index URL — the de-duplication key shared with
@@ -54,6 +55,18 @@ class EchoRepo {
   /// Installed records by extension id (path, version, code,
   /// capabilities). Device state, never in a backup.
   final Map<String, Map<String, dynamic>> installed;
+
+  /// Per-profile trust consent by extension id (R59 review
+  /// HIGH-2): a profile that claims a repo with an extension
+  /// already installed does not inherit the installing
+  /// profile's TOFU — enabling needs its own explicit consent,
+  /// recorded here. Device state, never in a backup (restore
+  /// re-consents through the gate).
+  final Map<String, List<String>> trustedByProfile;
+
+  bool isTrustedFor(String profileId, EchoExtensionInfo extension) =>
+      (trustedByProfile[profileId]?.contains(extension.id) ?? false) ||
+      enabledByProfile[profileId]?[extension.id] == true;
 
   String get tag => echoRepoTag(key);
   int get filteredTotal =>
@@ -131,6 +144,44 @@ class EchoManager extends ChangeNotifier {
   /// Called when playback from an extension must stop
   /// (disable, master off, repo removed). Wired by the player.
   void Function(String artifactKey)? onExtensionStopped;
+
+  /// Called when all Echo playback must stop regardless of
+  /// extension (profile context changed). Wired by the player.
+  void Function()? onPlaybackMustStop;
+
+  /// Called when the 18+ toggle has been turned off: the
+  /// player stops an explicit track or an adult-flagged
+  /// extension immediately (stop means stop). Wired by the
+  /// player; invoked from the injector's prefs listener.
+  void Function()? onAdultGateClosed;
+
+  /// Profile switch / context change: music started under the
+  /// old profile never continues under the new one (R59
+  /// review HIGH-2). Resolve also refuses a captured profile
+  /// that is no longer active, so a missed stop still cannot
+  /// resolve the stale queue.
+  void handleProfileContextChanged() {
+    onPlaybackMustStop?.call();
+    _changed();
+  }
+
+  /// 18+ toggle turned off (R59 review HIGH-1): explicit
+  /// tracks and adult-flagged extensions stop now, not at the
+  /// next resolve.
+  void handleNsfwGateClosed() {
+    if (nsfwAllowed) return;
+    onAdultGateClosed?.call();
+    _changed();
+  }
+
+  /// Whether [track] may play/resume right now for the
+  /// profile that started playback: same profile still
+  /// active, extension still active, explicit gate satisfied.
+  bool isTrackPlayable(EchoTrack track, String? profileId) {
+    if (profileId == null || profileId != _profileId) return false;
+    if (track.isExplicit && !nsfwAllowed) return false;
+    return _currentlyActive(track.extensionKey, profileId) != null;
+  }
 
   IndexCacheFreshness? repoStatus(String repoKey) {
     final repo = _storedRepo(repoKey);
@@ -237,6 +288,17 @@ class EchoManager extends ChangeNotifier {
         }
       }
     }
+    final trusted = <String, List<String>>{};
+    final rawTrusted = raw['trustedByProfile'];
+    if (rawTrusted is Map) {
+      for (final e in rawTrusted.entries) {
+        if (e.value is List) {
+          trusted['${e.key}'] = [
+            for (final id in e.value as List) '$id',
+          ];
+        }
+      }
+    }
     return EchoRepo(
       key: key,
       url: '${raw['url'] ?? ''}',
@@ -246,6 +308,7 @@ class EchoManager extends ChangeNotifier {
       userEnabled: byProfile[_profileId] ?? const {},
       enabledByProfile: byProfile,
       installed: installed,
+      trustedByProfile: trusted,
     );
   }
 
@@ -257,6 +320,7 @@ class EchoManager extends ChangeNotifier {
       'extensions': [for (final e in repo.extensions) e.toJson()],
       'filteredCounts': repo.filteredCounts,
       'enabledByProfile': repo.enabledByProfile,
+      'trustedByProfile': repo.trustedByProfile,
       'installed':
           previous is Map && previous['installed'] is Map
               ? Map<String, dynamic>.from(previous['installed'] as Map)
@@ -270,6 +334,7 @@ class EchoManager extends ChangeNotifier {
     List<EchoExtensionInfo>? extensions,
     Map<String, int>? filteredCounts,
     String? profileId,
+    Map<String, List<String>>? trustedByProfile,
   }) => EchoRepo(
     key: repo.key,
     url: repo.url,
@@ -279,7 +344,37 @@ class EchoManager extends ChangeNotifier {
     userEnabled: byProfile[profileId ?? _profileId] ?? const {},
     enabledByProfile: byProfile,
     installed: repo.installed,
+    trustedByProfile: trustedByProfile ?? repo.trustedByProfile,
   );
+
+  Map<String, List<String>> _withoutTrust(
+    EchoRepo repo,
+    String profileId,
+  ) => {
+    for (final e in repo.trustedByProfile.entries)
+      if (e.key != profileId) e.key: [...e.value],
+  };
+
+  /// Records [profileId]'s trust consent for [extensionId]
+  /// inside a stored-map write the caller already holds.
+  void _addTrust(
+    Map<String, dynamic> map,
+    String profileId,
+    String extensionId,
+  ) {
+    final raw = map['trustedByProfile'];
+    final trusted = <String, List<String>>{
+      if (raw is Map)
+        for (final e in raw.entries)
+          '${e.key}': [
+            if (e.value is List)
+              for (final id in e.value as List) '$id',
+          ],
+    };
+    final list = trusted.putIfAbsent(profileId, () => []);
+    if (!list.contains(extensionId)) list.add(extensionId);
+    map['trustedByProfile'] = trusted;
+  }
 
   EchoRepo? _storedRepo(String key) =>
       _storedRepos().where((r) => r.key == key).firstOrNull;
@@ -320,7 +415,12 @@ class EchoManager extends ChangeNotifier {
         for (final e in stored.enabledByProfile.entries)
           if (e.key != profileId) e.key: {...e.value},
       };
-      final stripped = _withSwitches(stored, byProfile, profileId: profileId);
+      final stripped = _withSwitches(
+        stored,
+        byProfile,
+        profileId: profileId,
+        trustedByProfile: _withoutTrust(stored, profileId),
+      );
       await _box.put(key, _storedMap(stripped));
       await profiles?.addOwner(
         ProfileSources.nsEchoRepo,
@@ -363,6 +463,9 @@ class EchoManager extends ChangeNotifier {
         userEnabled: byProfile[profileId] ?? const {},
         enabledByProfile: byProfile,
         installed: existing.installed,
+        trustedByProfile: keepMine
+            ? existing.trustedByProfile
+            : _withoutTrust(existing, profileId),
       );
       await _box.put(fetched.key, _storedMap(merged));
       await profiles?.addOwner(
@@ -487,12 +590,22 @@ class EchoManager extends ChangeNotifier {
           'That index lists no supported extensions.',
         );
       }
-      var changed = 0;
       final newById = {for (final e in parsed.extensions) e.id: e};
+      bool mustStop(EchoExtensionInfo old) {
+        final fresh = newById[old.id];
+        // Gone, moved, or newly adult-flagged while the 18+
+        // toggle is off (R59 review HIGH-1): playback from
+        // this extension stops, it does not keep sounding
+        // under a label the gate now refuses.
+        return fresh == null ||
+            fresh.updateUrl != old.updateUrl ||
+            (fresh.isNsfw && !nsfwAllowed);
+      }
+
+      var changed = 0;
       for (final old in repo.extensions) {
         if (!repo.isUserEnabled(old)) continue;
-        final fresh = newById[old.id];
-        if (fresh == null || fresh.updateUrl != old.updateUrl) changed++;
+        if (mustStop(old)) changed++;
       }
       final refreshed = await _recordQueue.run(() async {
         final fresh = _storedRepo(repoKey);
@@ -515,8 +628,7 @@ class EchoManager extends ChangeNotifier {
       if (refreshed) {
         for (final old in repo.extensions) {
           if (!repo.isUserEnabled(old)) continue;
-          final fresh = newById[old.id];
-          if (fresh == null || fresh.updateUrl != old.updateUrl) {
+          if (mustStop(old)) {
             onExtensionStopped?.call(repo.artifactKey(old));
           }
         }
@@ -565,7 +677,14 @@ class EchoManager extends ChangeNotifier {
       };
       await _box.put(
         repoKey,
-        _storedMap(_withSwitches(fresh, byProfile, profileId: profileId)),
+        _storedMap(
+          _withSwitches(
+            fresh,
+            byProfile,
+            profileId: profileId,
+            trustedByProfile: _withoutTrust(fresh, profileId),
+          ),
+        ),
       );
     });
     if (toUninstall.isEmpty) {
@@ -582,6 +701,33 @@ class EchoManager extends ChangeNotifier {
       onExtensionStopped?.call(artifactKey);
       await _service.uninstall(artifactKey, record['path'] as String?);
     }
+    _changed();
+  }
+
+  /// A deleted profile's switches, trust consent and master
+  /// flag are forgotten, so a later profile reusing the id
+  /// inherits nothing (HIGH-2 class). Playback stops first.
+  Future<void> forgetProfile(String profileId) async {
+    onPlaybackMustStop?.call();
+    await _recordQueue.run(() async {
+      for (final repo in _storedRepos()) {
+        final byProfile = {
+          for (final e in repo.enabledByProfile.entries)
+            if (e.key != profileId) e.key: {...e.value},
+        };
+        await _box.put(
+          repo.key,
+          _storedMap(
+            _withSwitches(
+              repo,
+              byProfile,
+              trustedByProfile: _withoutTrust(repo, profileId),
+            ),
+          ),
+        );
+      }
+      await _box.delete('$_masterKey:$profileId');
+    });
     _changed();
   }
 
@@ -654,16 +800,17 @@ class EchoManager extends ChangeNotifier {
       return;
     }
     if (enabled) {
-      if (!androidSupported) {
-        throw const EchoInstallException(
-          'Echo extensions need Android; they cannot run on '
-          'this platform.',
-        );
-      }
-      if (freshExt.isNsfw && !nsfwAllowed) {
-        throw const EchoInstallException(
-          'This extension is flagged 18+ and the 18+ sources '
-          'toggle is off.',
+      _requireLoadable(freshExt, profileId: profileId);
+      if (freshRepo.isInstalled(freshExt) &&
+          !freshRepo.isTrustedFor(profileId, freshExt)) {
+        // Already on the device under another profile's TOFU:
+        // this profile consents explicitly or stays off
+        // (R59 review HIGH-2). Restore passes no confirm
+        // callback, so it fails honestly here too.
+        await _service.confirmInstalledTrust(
+          artifactKey: freshRepo.artifactKey(freshExt),
+          displayName: freshExt.name,
+          confirm: confirm,
         );
       }
       if (!freshRepo.isInstalled(freshExt)) {
@@ -701,10 +848,11 @@ class EchoManager extends ChangeNotifier {
           e.key: {...e.value},
       };
       byProfile.putIfAbsent(profileId, () => {})[ext.id] = enabled;
-      await _box.put(
-        repo.key,
-        _storedMap(_withSwitches(current, byProfile, profileId: profileId)),
+      final map = _storedMap(
+        _withSwitches(current, byProfile, profileId: profileId),
       );
+      if (enabled) _addTrust(map, profileId, ext.id);
+      await _box.put(repo.key, map);
       return true;
     });
     if (!written) {
@@ -715,6 +863,31 @@ class EchoManager extends ChangeNotifier {
     }
     if (!enabled) {
       onExtensionStopped?.call(freshRepo.artifactKey(freshExt));
+    }
+  }
+
+  /// The gates every code-loading path honours (enable,
+  /// update, quarantine accept): Android DEX only, master
+  /// switch on for the active profile, adult-flagged
+  /// extensions refused while the 18+ toggle is off
+  /// (R59 review MEDIUM-3).
+  void _requireLoadable(EchoExtensionInfo ext, {String? profileId}) {
+    if (!androidSupported) {
+      throw const EchoInstallException(
+        'Echo extensions need Android; they cannot run on '
+        'this platform.',
+      );
+    }
+    if (!_masterEnabledFor(profileId ?? _profileId)) {
+      throw const EchoInstallException(
+        'Echo extensions are switched off.',
+      );
+    }
+    if (ext.isNsfw && !nsfwAllowed) {
+      throw const EchoInstallException(
+        'This extension is flagged 18+ and the 18+ sources '
+        'toggle is off.',
+      );
     }
   }
 
@@ -732,26 +905,52 @@ class EchoManager extends ChangeNotifier {
         .where((e) => e.id == extensionId)
         .firstOrNull;
     if (repo == null || ext == null) return;
-    // Replacing the DEX under a playing track would keep old
-    // code running; stop first (stop means stop).
-    onExtensionStopped?.call(repo.artifactKey(ext));
-    final record = await _service.install(
-      repoTag: repo.tag,
-      extension: ext,
-      confirm: confirm,
-    );
-    await _recordQueue.run(() async {
-      final current = _storedRepo(repoKey);
-      if (current == null) return;
-      final map = _storedMap(current);
-      final installed = Map<String, dynamic>.from(
-        map['installed'] as Map? ?? const {},
+    _requireLoadable(ext);
+    if (!repo.isInstalled(ext)) {
+      throw const EchoInstallException(
+        'This extension is not installed; enable it first.',
       );
-      installed[ext.id] = record;
-      map['installed'] = installed;
-      await _box.put(repoKey, map);
+    }
+    await _switchQueue.run(() async {
+      final freshRepo = _storedRepo(repoKey);
+      final freshExt = freshRepo?.extensions
+          .where((e) => e.id == extensionId)
+          .firstOrNull;
+      if (freshRepo == null || freshExt == null) {
+        throw const EchoInstallException(
+          'This extension is no longer in the repository.',
+        );
+      }
+      _requireLoadable(freshExt);
+      if (!freshRepo.isTrustedFor(_profileId, freshExt)) {
+        await _service.confirmInstalledTrust(
+          artifactKey: freshRepo.artifactKey(freshExt),
+          displayName: freshExt.name,
+          confirm: confirm,
+        );
+      }
+      // Replacing the DEX under a playing track would keep
+      // old code running; stop first (stop means stop).
+      onExtensionStopped?.call(freshRepo.artifactKey(freshExt));
+      final record = await _service.install(
+        repoTag: freshRepo.tag,
+        extension: freshExt,
+        confirm: confirm,
+      );
+      await _recordQueue.run(() async {
+        final current = _storedRepo(repoKey);
+        if (current == null) return;
+        final map = _storedMap(current);
+        final installed = Map<String, dynamic>.from(
+          map['installed'] as Map? ?? const {},
+        );
+        installed[freshExt.id] = record;
+        map['installed'] = installed;
+        _addTrust(map, _profileId, freshExt.id);
+        await _box.put(repoKey, map);
+      });
+      _loadedArtifacts.add(freshRepo.artifactKey(freshExt));
     });
-    _loadedArtifacts.add(repo.artifactKey(ext));
     _changed();
   }
 
@@ -789,24 +988,33 @@ class EchoManager extends ChangeNotifier {
         'cannot be accepted.',
       );
     }
+    // Accept loads and initialises code, so it honours the
+    // same NSFW/Android/master gates as enable (R59 review
+    // MEDIUM-3); the quarantine entry survives a refusal.
+    _requireLoadable(ext);
     final artifactKey = repo.artifactKey(ext);
-    final record = await _service.acceptQuarantined(
-      entry,
-      artifactKey: artifactKey,
-      expectedId: ext.id,
-    );
-    await _recordQueue.run(() async {
-      final current = _storedRepo(repo!.key);
-      if (current == null) return;
-      final map = _storedMap(current);
-      final installed = Map<String, dynamic>.from(
-        map['installed'] as Map? ?? const {},
+    final acceptedRepo = repo;
+    final acceptedExt = ext;
+    await _switchQueue.run(() async {
+      final record = await _service.acceptQuarantined(
+        entry,
+        artifactKey: artifactKey,
+        expectedId: acceptedExt.id,
       );
-      installed[ext!.id] = record;
-      map['installed'] = installed;
-      await _box.put(repo.key, map);
+      await _recordQueue.run(() async {
+        final current = _storedRepo(acceptedRepo.key);
+        if (current == null) return;
+        final map = _storedMap(current);
+        final installed = Map<String, dynamic>.from(
+          map['installed'] as Map? ?? const {},
+        );
+        installed[acceptedExt.id] = record;
+        map['installed'] = installed;
+        _addTrust(map, _profileId, acceptedExt.id);
+        await _box.put(acceptedRepo.key, map);
+      });
+      _loadedArtifacts.add(artifactKey);
     });
-    _loadedArtifacts.add(artifactKey);
     _changed();
   }
 
@@ -876,6 +1084,12 @@ class EchoManager extends ChangeNotifier {
         await _ensureLoaded(active.repo, active.extension);
         if (_currentlyActive(artifactKey, profileId) == null) continue;
         final found = await _service.search(artifactKey, query);
+        // The profile or the gate may have changed while the
+        // extension answered: results for a stale profile, or
+        // from an extension that is no longer active, are
+        // dropped instead of surfacing under the new context.
+        if (profileId != _profileId) return const [];
+        if (_currentlyActive(artifactKey, profileId) == null) continue;
         // Explicit tracks are adult-gated like flagged
         // extensions: hidden while the 18+ toggle is off.
         out.addAll(
@@ -891,14 +1105,32 @@ class EchoManager extends ChangeNotifier {
   }
 
   /// Resolves a track only while its extension is still
-  /// active for the profile that started playback, so a
-  /// stale queue cannot keep resolving after disable,
-  /// master-off or a profile switch.
+  /// active for the profile that started playback AND that
+  /// profile is still the active one, so a stale queue
+  /// cannot keep resolving after disable, master-off or a
+  /// profile switch (R59 review HIGH-2). Explicit tracks
+  /// are refused while the 18+ toggle is off, whenever they
+  /// were found (HIGH-1).
   Future<List<EchoStream>> resolveStreams(
     EchoTrack track, {
     String? profileId,
   }) async {
     final captured = profileId ?? _profileId;
+    void requirePlayable() {
+      if (captured != _profileId) {
+        throw const EchoInstallException(
+          'This extension is no longer active.',
+        );
+      }
+      if (track.isExplicit && !nsfwAllowed) {
+        throw const EchoInstallException(
+          'This track is flagged 18+ and the 18+ sources '
+          'toggle is off.',
+        );
+      }
+    }
+
+    requirePlayable();
     final active = _currentlyActive(track.extensionKey, captured);
     if (active == null) {
       throw const EchoInstallException(
@@ -906,6 +1138,7 @@ class EchoManager extends ChangeNotifier {
       );
     }
     await _ensureLoaded(active.repo, active.extension);
+    requirePlayable();
     if (_currentlyActive(track.extensionKey, captured) == null) {
       throw const EchoInstallException(
         'This extension is no longer active.',

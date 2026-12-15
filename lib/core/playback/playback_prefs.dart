@@ -246,6 +246,11 @@ class PlaybackPrefs {
   /// changes, so the remote can resend them (phone -> TV mirroring, and TV ->
   /// the live native player).
   static final remoteSkipChanges = ValueNotifier<int>(0);
+
+  /// Bumped whenever the 18+ sources toggle changes, so live
+  /// surfaces gated by it (Echo music playback, R59 review
+  /// HIGH-1) can stop immediately instead of at next use.
+  static final nsfwSourcesChanges = ValueNotifier<int>(0);
   static const String boxName = 'playback_prefs';
   static const PlayerId androidPlayerId = PlayerId('zangetsu.android.player');
 
@@ -1101,7 +1106,10 @@ class PlaybackPrefs {
   /// Privacy settings. When off, NSFW sources are hidden from the source
   /// list + switcher and from extension catalogues.
   bool get nsfwSources => _box.get('nsfwSources', defaultValue: false) as bool;
-  Future<void> setNsfwSources(bool value) => _box.put('nsfwSources', value);
+  Future<void> setNsfwSources(bool value) async {
+    await _box.put('nsfwSources', value);
+    nsfwSourcesChanges.value++;
+  }
 
   /// Whether the metadata catalogues may return adult (18+) titles.
   ///

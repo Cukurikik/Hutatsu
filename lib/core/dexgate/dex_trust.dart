@@ -47,6 +47,11 @@ enum DexTrustReason {
   hashMismatchIndex,
   hashChangedSameVersion,
   hashChangedUnsignedUpdate,
+
+  /// Hash changed on update in a consistency-only ecosystem
+  /// (Echo): the index proves nothing about the new bytes, so
+  /// even a matching signer does not make the update silent.
+  hashChangedUpdate,
   downgrade,
   legacyUnpinned,
   unreadable,
@@ -182,7 +187,8 @@ class DexTrustRefused implements Exception {
     DexTrustReason.firstInstall ||
     DexTrustReason.signerChanged ||
     DexTrustReason.signerMissing ||
-    DexTrustReason.hashChangedUnsignedUpdate => true,
+    DexTrustReason.hashChangedUnsignedUpdate ||
+    DexTrustReason.hashChangedUpdate => true,
     _ => false,
   };
 
@@ -245,12 +251,13 @@ DexTrustDecision evaluateDexInstall({
   bool pinStoreCorrupt = false,
   bool unreadable = false,
 
-  /// Ronde 57 (Kotatsu plugin JAR): the index `sha256` is only
-  /// download consistency — the JAR is unsigned and index+JAR
-  /// can be replaced together — so a matching hash never makes
-  /// a first install silent (explicit TOFU) and never makes an
-  /// update silent (explicit confirmation, CloudStream pattern).
-  /// A mismatching/malformed hash still hard-rejects above.
+  /// Ronde 57 (Kotatsu plugin JAR) / 59 (Echo APK): the index
+  /// hash is only download consistency — index and file can be
+  /// replaced together — so a matching hash never makes a
+  /// first install silent (explicit TOFU) and never makes a
+  /// hash-changing update silent (explicit confirmation, even
+  /// when the signer matches: R59 review MEDIUM-1). A
+  /// mismatching/malformed hash still hard-rejects above.
   bool indexHashConsistencyOnly = false,
 }) {
   if (pinStoreCorrupt) {
@@ -355,6 +362,18 @@ DexTrustDecision evaluateDexInstall({
   // Genuine update: version up, bytes changed (normal).
   if (pin.signers.isNotEmpty && signers.isNotEmpty) {
     if (_sameSigners(pin.signers, signers)) {
+      if (indexHashConsistencyOnly && !indexSignerVerified) {
+        // Consistency-only index (Echo): signer continuity is
+        // recorded, but the index itself proves nothing about
+        // these bytes, so a changed hash still needs explicit
+        // confirmation — restore/auto-update defer instead of
+        // installing silently (R59 review MEDIUM-1).
+        return const DexTrustDecision(
+          DexTrustVerdict.needConfirm,
+          reason: DexTrustReason.hashChangedUpdate,
+          origin: DexTrustOrigin.userConfirmed,
+        );
+      }
       return DexTrustDecision(
         DexTrustVerdict.allow,
         origin: indexSignerVerified ? DexTrustOrigin.indexVerified : pin.origin,
@@ -374,7 +393,7 @@ DexTrustDecision evaluateDexInstall({
     );
   }
   if (pin.signers.isEmpty && signers.isNotEmpty) {
-    if (indexSignerVerified) {
+    if (indexSignerVerified && !indexHashConsistencyOnly) {
       return const DexTrustDecision(
         DexTrustVerdict.allow,
         origin: DexTrustOrigin.indexVerified,

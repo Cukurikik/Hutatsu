@@ -104,6 +104,17 @@ class EchoPlayer extends ChangeNotifier {
       notifyListeners();
     });
     _manager.onExtensionStopped = stopForExtension;
+    _manager.onPlaybackMustStop = () {
+      if (current != null || _state != EchoPlaybackState.idle) {
+        unawaited(stop());
+      }
+    };
+    _manager.onAdultGateClosed = () {
+      final track = current;
+      if (track != null && !_manager.isTrackPlayable(track, _profileId)) {
+        unawaited(stop());
+      }
+    };
   }
 
   final EchoManager _manager;
@@ -166,12 +177,27 @@ class EchoPlayer extends ChangeNotifier {
       // Arbitration: TTS/video yield before music starts, so
       // two audio surfaces never play at once.
       await _onBeforePlay?.call();
+      if (generation != _generation || _disposed) return;
       final streams = await _manager.resolveStreams(
         track,
         profileId: _profileId,
       );
       if (generation != _generation || _disposed) return;
-      await _backend.open(streams.first);
+      // Try each resolved stream in order (R59 review
+      // LOW-3): one dead mirror must not fail the track.
+      Object? lastError;
+      var opened = false;
+      for (final stream in streams) {
+        try {
+          await _backend.open(stream);
+          opened = true;
+          break;
+        } catch (e) {
+          lastError = e;
+          if (generation != _generation || _disposed) return;
+        }
+      }
+      if (!opened) throw lastError ?? StateError('no stream opened');
       if (generation != _generation || _disposed) {
         await _backend.stop();
         return;
@@ -196,14 +222,41 @@ class EchoPlayer extends ChangeNotifier {
       return;
     }
     if (_state != EchoPlaybackState.playing) return;
+    final generation = _generation;
     await _backend.pause();
+    if (generation != _generation || _disposed) {
+      // Stop won the race (R59 review MEDIUM-2): a late pause
+      // must not resurrect a paused state over an empty
+      // queue, and the backend is stopped again in case the
+      // pause landed after the stop natively.
+      await _backend.stop();
+      return;
+    }
     _setState(EchoPlaybackState.paused);
   }
 
   Future<void> resume() async {
     if (_state != EchoPlaybackState.paused) return;
+    final track = current;
+    if (track == null || !_manager.isTrackPlayable(track, _profileId)) {
+      // Profile switched, extension disabled, or the 18+
+      // gate closed while paused: resume is a new play and
+      // honours the same gates (HIGH-1/HIGH-2).
+      await stop();
+      return;
+    }
+    final generation = _generation;
     await _onBeforePlay?.call();
+    if (generation != _generation ||
+        _disposed ||
+        _state != EchoPlaybackState.paused) {
+      return;
+    }
     await _backend.play();
+    if (generation != _generation || _disposed) {
+      await _backend.stop();
+      return;
+    }
     _setState(EchoPlaybackState.playing);
   }
 
@@ -212,9 +265,22 @@ class EchoPlayer extends ChangeNotifier {
           ? resume()
           : Future.value());
 
-  Future<void> seek(Duration position) => _backend.seek(position);
+  Future<void> seek(Duration position) async {
+    if (_state != EchoPlaybackState.playing &&
+        _state != EchoPlaybackState.paused) {
+      return;
+    }
+    final generation = _generation;
+    await _backend.seek(position);
+    if (generation != _generation || _disposed) return;
+    _position = position;
+    // Re-publish so the media session position follows a
+    // seek while paused (R59 review LOW-3).
+    _setState(_state);
+  }
 
   Future<void> next() async {
+    if (_queue.isEmpty) return;
     if (_index + 1 >= _queue.length) {
       await stop();
       return;
@@ -224,6 +290,7 @@ class EchoPlayer extends ChangeNotifier {
   }
 
   Future<void> previous() async {
+    if (_queue.isEmpty) return;
     if (_index <= 0) {
       await seek(Duration.zero);
       return;

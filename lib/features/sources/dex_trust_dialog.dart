@@ -27,6 +27,11 @@ Future<bool> showDexTrustConfirm(
       '${challenge.oldCode}',
       '${challenge.newCode}',
     ),
+    DexTrustReason.hashChangedUpdate => l10n.dexTrustHashChangedUpdate(
+      name,
+      '${challenge.oldCode}',
+      '${challenge.newCode}',
+    ),
     DexTrustReason.legacyUnpinned ||
     DexTrustReason.pinStoreCorrupt => l10n.dexTrustLegacy(name),
     DexTrustReason.hashMismatchPin => l10n.dexTrustHashMismatch(name),

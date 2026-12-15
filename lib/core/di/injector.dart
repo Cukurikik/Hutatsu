@@ -445,6 +445,9 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
         if (sl.isRegistered<ProfileSources>()) {
           await sl<ProfileSources>().forgetProfile(id);
         }
+        if (sl.isRegistered<EchoManager>()) {
+          await sl<EchoManager>().forgetProfile(id.value);
+        }
       },
       deleteAvatar: (url) async {
         final token =
@@ -1694,6 +1697,18 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
   sl.registerLazySingleton<EchoPlayer>(
     () => EchoPlayer(manager: echoManager),
   );
+  // Stop means stop (R59 review HIGH-1/HIGH-2): switching
+  // profile or turning the 18+ toggle off stops Echo music
+  // started under the old context, like torrent downloads
+  // park on a context change below.
+  sl<ViewerProfileStore>().contextRevision.addListener(
+    echoManager.handleProfileContextChanged,
+  );
+  PlaybackPrefs.nsfwSourcesChanges.addListener(() {
+    if (!sl<PlaybackPrefs>().nsfwSources) {
+      echoManager.handleNsfwGateClosed();
+    }
+  });
   // DEX trust gate (ronde 52/59): verify installed Echo APKs
   // against their echo: pins in a microtask; changed or
   // unpinned files are quarantined for explicit confirmation

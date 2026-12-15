@@ -123,9 +123,15 @@ class EchoBridge(
                     val artifactKey = call.argument<String>("artifactKey")
                     if (artifactKey != null) {
                         synchronized(loaded) { loaded.remove(artifactKey) }
-                        context.getSharedPreferences(
-                            prefsName(artifactKey), Context.MODE_PRIVATE
-                        ).edit().clear().apply()
+                        // Only a real uninstall clears settings;
+                        // a rollback unregister keeps them for
+                        // the restored old version (R59 review
+                        // MEDIUM-4, Kotatsu pattern).
+                        if (call.argument<Boolean>("clearSettings") == true) {
+                            context.getSharedPreferences(
+                                prefsName(artifactKey), Context.MODE_PRIVATE
+                            ).edit().clear().apply()
+                        }
                     }
                     result.success(null)
                 }
@@ -181,8 +187,21 @@ class EchoBridge(
         }
     }
 
+    /**
+     * Per-extension settings file name. The encoding must be
+     * injective (R59 review MEDIUM-4): replacing punctuation
+     * with "_" made ids `a-b` and `a_b` share one
+     * SharedPreferences, leaking settings (which can hold a
+     * token the extension stored itself) across extensions.
+     * Base64url of the UTF-8 artifact key is injective and
+     * filename-safe; the `echo_ext2_` prefix keeps it apart
+     * from the old lossy names, which are deliberately not
+     * migrated (a shared legacy file cannot be attributed to
+     * one extension safely).
+     */
     private fun prefsName(artifactKey: String): String =
-        "echo_ext_" + artifactKey.replace(Regex("[^A-Za-z0-9_]"), "_")
+        "echo_ext2_" + java.util.Base64.getUrlEncoder().withoutPadding()
+            .encodeToString(artifactKey.toByteArray(Charsets.UTF_8))
 
     private fun identityOf(artifactKey: String): String {
         val at = artifactKey.indexOf('@')
@@ -421,7 +440,8 @@ class EchoBridge(
         for (shelf in page.data) {
             if (out.size >= 100) return
             when (shelf) {
-                is Shelf.Lists.Tracks -> out.addAll(shelf.list)
+                is Shelf.Lists.Tracks ->
+                    out.addAll(shelf.list.take(100 - out.size))
                 is Shelf.Lists.Items -> {
                     for (item in shelf.list) {
                         if (out.size >= 100) return
@@ -441,6 +461,7 @@ class EchoBridge(
         out: MutableList<Track>,
         depth: Int
     ) {
+        if (out.size >= 100) return
         when (item) {
             is Track -> out.add(item)
             is Album -> {
@@ -449,7 +470,7 @@ class EchoBridge(
                 val page = feed.getPagedData(
                     feed.notSortTabs.firstOrNull()
                 ).pagedData.loadPage(null)
-                out.addAll(page.data)
+                out.addAll(page.data.take(100 - out.size))
             }
             is Playlist -> {
                 val playlistClient = client as? PlaylistClient ?: return
@@ -457,7 +478,7 @@ class EchoBridge(
                 val page = feed.getPagedData(
                     feed.notSortTabs.firstOrNull()
                 ).pagedData.loadPage(null)
-                out.addAll(page.data)
+                out.addAll(page.data.take(100 - out.size))
             }
             is Artist -> {
                 val artistClient = client as? ArtistClient ?: return
@@ -533,13 +554,16 @@ class EchoBridge(
         )
         val loadedTrack = client.loadTrack(track, false)
         val out = mutableListOf<Map<String, Any?>>()
-        for (server in loadedTrack.servers) {
+        // Cap servers/sources walked (R59 review LOW-2): a
+        // broken extension must not make resolve iterate
+        // without bound inside the call timeout.
+        for (server in loadedTrack.servers.take(16)) {
             if (out.size >= 8) break
             val media = runCatching {
                 client.loadStreamableMedia(server, false)
             }.getOrNull() ?: continue
             if (media !is Streamable.Media.Server) continue
-            for (source in media.sources) {
+            for (source in media.sources.take(16)) {
                 if (out.size >= 8) break
                 // DASH, Raw byte streams, Widevine and video
                 // sources are refused honestly in v1.

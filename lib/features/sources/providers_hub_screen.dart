@@ -383,8 +383,8 @@ class _HubPhoneView extends StatelessWidget {
               icon: Icons.music_note_outlined,
               title: 'Echo',
               desc: Platform.isAndroid
-                  ? 'Music extensions'
-                  : 'Music extensions (Android only)',
+                  ? context.l10n.echoMusicExtensions
+                  : context.l10n.echoMusicExtensionsAndroidOnly,
               info:
                   '${sl<EchoManager>().activeExtensions.length} extensions · '
                   '${sl<EchoManager>().repos.length} repos',

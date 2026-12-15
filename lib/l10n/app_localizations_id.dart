@@ -6665,6 +6665,15 @@ class AppLocalizationsId extends AppLocalizations {
   }
 
   @override
+  String dexTrustHashChangedUpdate(
+    String name,
+    String oldVersion,
+    String newVersion,
+  ) {
+    return '$name berubah pada update ini (versi $oldVersion ke $newVersion). Repositorinya tidak membuktikan file baru, jadi menerima akan mencatat sidik jari baru.';
+  }
+
+  @override
   String dexTrustLegacy(String name) {
     return '$name terpasang sebelum verifikasi ada dan belum pernah diverifikasi di perangkat ini. Ekstensi ini tidak dimuat sampai Anda menerimanya di sini.';
   }
@@ -6899,6 +6908,13 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get echoExtensions => 'Ekstensi Echo';
+
+  @override
+  String get echoMusicExtensions => 'Ekstensi musik';
+
+  @override
+  String get echoMusicExtensionsAndroidOnly =>
+      'Ekstensi musik (khusus Android)';
 
   @override
   String get echoAddIndex => 'Tambah indeks';
