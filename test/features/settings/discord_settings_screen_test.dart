@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/di/injector.dart';
 import 'package:hutatsu/core/discord/discord_rpc.dart';
+import 'package:hutatsu/core/ui/settings_widgets.dart';
 import 'package:hutatsu/features/settings/discord_settings_screen.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
@@ -10,6 +11,7 @@ class _Discord extends DiscordRpc {
   _Discord() : super(Dio());
   bool connected = true;
   bool active = true;
+  int connectCalls = 0;
   final preferences = <String, Object>{};
 
   @override
@@ -43,6 +45,12 @@ class _Discord extends DiscordRpc {
   bool get showWhenPaused => preferences['showPaused'] as bool? ?? true;
   @override
   bool get browsingShowsTitle => preferences['browsingTitle'] as bool? ?? true;
+  @override
+  Future<bool> connect() async {
+    connectCalls++;
+    return false;
+  }
+
   @override
   Future<void> setEnabled(bool value) async => active = value;
   @override
@@ -200,5 +208,31 @@ void main() {
     expect(find.byType(Switch), findsNothing);
     expect(find.text('Krishna'), findsNothing);
     expect(find.text('Discord status'), findsNothing);
+  });
+
+  testWidgets(
+      'unconfigured build: connect tile disabled, tap launches no login', (
+    tester,
+  ) async {
+    // No DISCORD_APPLICATION_ID dart-define in tests, so
+    // DiscordConfig.configured is false: the warning shows and the
+    // Connect tile must not be tappable (no client_id=0 login).
+    rpc.connected = false;
+    await tester.pumpWidget(screen());
+    await tester.pumpAndSettle();
+    expect(find.text('Not configured'), findsOneWidget);
+    final tile = tester.widget<SettingsTile>(
+      find.ancestor(
+        of: find.text('Connect Discord'),
+        matching: find.byType(SettingsTile),
+      ),
+    );
+    expect(tile.onTap, isNull);
+    expect(tile.autofocus, isFalse);
+    expect(tile.trailing, isNull);
+    await tester.tap(find.text('Connect Discord'));
+    await tester.pumpAndSettle();
+    expect(rpc.connectCalls, 0);
+    expect(find.byType(SnackBar), findsNothing);
   });
 }

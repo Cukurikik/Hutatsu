@@ -168,7 +168,14 @@ class DiscordRpc {
 
   /// Browser OAuth login. True when the session (tokens + profile) is stored.
   /// On false, [lastAuthError] says why (redirect mismatch, denied, timeout).
+  /// Unconfigured (no Application ID in the build): returns false
+  /// immediately, without launching anything or sending client_id=0.
   Future<bool> connect() async {
+    if (!_configured) {
+      lastAuthError =
+          'A Discord Application ID must be set in the build first.';
+      return false;
+    }
     final active = _pendingAuth;
     if (active != null) return active.future;
     final pending = Completer<bool>();
@@ -262,6 +269,11 @@ class DiscordRpc {
   }
 
   Future<bool> _exchangeCode(String code, String verifier) async {
+    if (!_configured) {
+      lastAuthError =
+          'A Discord Application ID must be set in the build first.';
+      return false;
+    }
     try {
       final res = await _dio.post<dynamic>(
         DiscordAuth.tokenEndpoint,
@@ -329,6 +341,7 @@ class DiscordRpc {
   /// Force a refresh (gateway invalid-session, or expiry). Null when the
   /// session is dead — the caller logs out and the settings show login again.
   Future<String?> _refreshNow() async {
+    if (!_configured) return null;
     final refresh = _box.get('refreshToken') as String?;
     if (refresh == null || refresh.isEmpty) return null;
     try {

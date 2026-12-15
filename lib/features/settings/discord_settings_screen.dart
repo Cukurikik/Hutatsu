@@ -25,7 +25,7 @@ class _DiscordSettingsScreenState extends State<DiscordSettingsScreen> {
   bool _busy = false;
 
   Future<void> _connect() async {
-    if (_busy) return;
+    if (_busy || !DiscordConfig.configured) return;
     setState(() => _busy = true);
     var ok = false;
     try {
@@ -121,7 +121,11 @@ class _DiscordSettingsScreenState extends State<DiscordSettingsScreen> {
                     )
                   else
                     SettingsTile(
-                      autofocus: true,
+                      // No Application ID in this build: the tile is
+                      // disabled (no tap, no focus, no arrow) instead
+                      // of launching a login with client_id=0. The
+                      // warning card above explains why.
+                      autofocus: DiscordConfig.configured,
                       icon: Icons.link_rounded,
                       iconAccent: true,
                       title: _busy
@@ -131,14 +135,18 @@ class _DiscordSettingsScreenState extends State<DiscordSettingsScreen> {
                           ? null
                           : context.l10n.signInSoYourStatusCanShow,
                       subtitleMaxLines: null,
-                      onTap: _busy ? null : _connect,
+                      onTap: (_busy || !DiscordConfig.configured)
+                          ? null
+                          : _connect,
                       trailing: _busy
                           ? const SizedBox(
                               width: 20,
                               height: 20,
                               child: CircularProgressIndicator(strokeWidth: 2),
                             )
-                          : const Icon(Icons.arrow_forward_rounded),
+                          : DiscordConfig.configured
+                              ? const Icon(Icons.arrow_forward_rounded)
+                              : null,
                     ),
                   if (connected)
                     SettingsTile(

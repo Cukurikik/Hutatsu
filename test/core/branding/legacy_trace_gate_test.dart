@@ -12,8 +12,12 @@
 // (trimmed), never count alone: substituting a different hit line in
 // an allowlisted file at the same count fails, and a stale entry also
 // fails, so the lists must shrink. lib/** lines are split code vs
-// comment per file, so a visible hit cannot be offset by deleting an
-// internal comment (same file or not). Path names are
+// comment per file, and every non-lib, non-test root (android,
+// server, ios, tvos, cloudflare, supabase, apple, assets, tool,
+// js_harness, ...) is exact per file too, so a visible hit cannot be
+// offset by deleting an internal comment in any public root (same
+// file or not); only test/** stays a per-root count ratchet. Path
+// names are
 // checked too, with an exact class-C allowlist for deployed unit files.
 import 'dart:convert';
 import 'dart:io';
@@ -280,15 +284,170 @@ const _rootAllowlist = <String, List<String>>{
   ],
 };
 
-/// Scanned surfaces outside lib/**, root and .github/**: exact B/C
-/// hit lines, bound by content like _rootAllowlist.
-const _extraSurface = <String, List<String>>{
-  // B: third-party path line only.
-  "assets/licenses/adaptive_palette.txt": [
-    "android/app/src/main/kotlin/com/spyou/watch_app/aniyomi/",
+/// Every root outside lib/**, test/**, root files and .github/**
+/// (android, server, ios, tvos, cloudflare, supabase, apple,
+/// assets, tool, js_harness, and any other present or future
+/// top-level directory): exact per-file name-pattern hit lines,
+/// bound by content like _libBaseline, never by root count.
+/// Class B/C calls and deployed names plus class D internal
+/// names/comments not mass-renamed. Roots with no entry
+/// (extractors, providers, scripts, tools, third_party,
+/// web_reset, .vscode, docs, a brand-new root) must have zero:
+/// trading a visible hit for a deleted comment anywhere in
+/// these roots, same file or not, fails on both lines. Files
+/// not listed must have zero; any new hit, new file, or stale
+/// entry fails. Edit an entry in the same change that sweeps
+/// or legitimately changes its line.
+const _nonLibBaseline = <String, List<String>>{
+  "android/app/build.gradle.kts": [
+    "// the Dart package (watch_app -> hutatsu). Namespace and applicationId are",
+    "// etc. resolve to the Kotlin package. The old com.spyou.watch_app survives",
   ],
-  // C: method channel (2) + keychain service (1) + mDNS type (2) +
-  // queue label (1) + legacy scheme accept (1).
+  "android/app/src/androidTest/kotlin/com/hutatsu/app/CompanionProtocolTest.kt": [
+    "\"zangetsu-pair-v2|phone|pin|\$nonce|\$tvKey|\$phoneKey|\$clientId\",",
+  ],
+  "android/app/src/main/AndroidManifest.xml": [
+    "to zangetsu://<host> and captured by app_links.",
+    "Hutatsu rebrand: the tracker hosts STAY on the zangetsu://",
+    "zangetsu:// open/room/pair entries below are legacy fallback",
+    "<data android:scheme=\"zangetsu\" android:host=\"anilist-auth\"/>",
+    "<data android:scheme=\"zangetsu\" android:host=\"mal-auth\"/>",
+    "<data android:scheme=\"zangetsu\" android:host=\"simkl-auth\"/>",
+    "<data android:scheme=\"zangetsu\" android:host=\"mangabaka-auth\"/>",
+    "<!-- Legacy zangetsu:// links (older builds / tracker QRs). -->",
+    "<data android:scheme=\"zangetsu\" android:host=\"open\"/>",
+    "<data android:scheme=\"zangetsu\" android:host=\"room\"/>",
+    "<data android:scheme=\"zangetsu\" android:host=\"pair\"/>",
+    "<data android:scheme=\"zangetsu-remote\" android:host=\"remote\"/>",
+    "Separate <intent-filter> from the zangetsu:// block above on",
+    "mime types, so merging them would also claim zangetsu://*",
+  ],
+  "android/app/src/main/kotlin/com/hutatsu/app/CompanionReceiver.kt": [
+    "const val serviceType = \"_zangetsu-remote._tcp.\"",
+    "/** UDP port that answers \"ZANGETSU_DISCOVER_V1\" probes when mDNS is blocked. */",
+    "if (String(packet.data, 0, packet.length, Charsets.UTF_8) != \"ZANGETSU_DISCOVER_V1\") continue",
+    "val reply = JSONObject().put(\"service\", \"zangetsu-remote\")",
+    "\"zangetsu-pair-v\$pairingVersion|\$label|\$mode|\$nonce|\$tvKey|\$clientKey|\$clientId\"",
+    "proof(shared, \"zangetsu-token|\$nonce|\$clientId\")",
+  ],
+  "android/app/src/main/kotlin/com/hutatsu/app/ContinueWidget.kt": [
+    "MethodChannel(messenger, \"zangetsu/widget\").setMethodCallHandler { call, result ->",
+    "val uri = Uri.Builder().scheme(\"zangetsu\").authority(\"resume\")",
+  ],
+  "android/app/src/main/kotlin/com/hutatsu/app/DiscordPresenceBridge.kt": [
+    "private val channel = MethodChannel(messenger, \"zangetsu/discord_presence\")",
+  ],
+  "android/app/src/main/kotlin/com/hutatsu/app/ExoPlayerView.kt": [
+    "* overlay). Controlled from Dart via `zangetsu/exoplayer_<id>` (setSource /",
+    "* `zangetsu/exoplayer_events_<id>`.",
+    "private val channel = MethodChannel(messenger, \"zangetsu/exoplayer_\$id\")",
+    "private val events = EventChannel(messenger, \"zangetsu/exoplayer_events_\$id\")",
+  ],
+  "android/app/src/main/kotlin/com/hutatsu/app/MainActivity.kt": [
+    "/// Hosts the \"zangetsu/seek_preview\" channel, which decodes a single video",
+    "private val channelName = \"zangetsu/seek_preview\"",
+    "/// Whether the legacy Zangetsu app (`com.spyou.watch_app`) is installed.",
+    "\"com.spyou.watch_app\",",
+    "packageManager.getPackageInfo(\"com.spyou.watch_app\", 0)",
+    "Intent(Intent.ACTION_DELETE, Uri.parse(\"package:com.spyou.watch_app\")).apply {",
+    "// \"zangetsu/companion\": Dart <-> native for the phone remote. On the TV,",
+    "CompanionReceiver.channel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, \"zangetsu/companion\").also { channel ->",
+    "EventChannel(flutterEngine.dartExecutor.binaryMessenger, \"zangetsu/player_orientation\")",
+    "\"zangetsu/exoplayer_view\",",
+    "MethodChannel(flutterEngine.dartExecutor.binaryMessenger, \"zangetsu/keyframe_thumbs\")",
+    "\"zangetsu/manga_translation\",",
+    "MethodChannel(flutterEngine.dartExecutor.binaryMessenger, \"zangetsu/external_player\")",
+    "MethodChannel(flutterEngine.dartExecutor.binaryMessenger, \"zangetsu/storage\")",
+    "\"zangetsu/volume_keys\",",
+    "MethodChannel(flutterEngine.dartExecutor.binaryMessenger, \"zangetsu/download\")",
+    "tvBridge = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, \"zangetsu/tv_player\")",
+    "\"zangetsu/notifications\",",
+    "MethodChannel(flutterEngine.dartExecutor.binaryMessenger, \"zangetsu/app_icon\")",
+    "// Legacy Zangetsu app: detect + one-tap uninstall (see the helpers",
+    "MethodChannel(flutterEngine.dartExecutor.binaryMessenger, \"zangetsu/pip\")",
+    "MethodChannel(flutterEngine.dartExecutor.binaryMessenger, \"zangetsu/voice_search\")",
+    "MethodChannel(flutterEngine.dartExecutor.binaryMessenger, \"zangetsu/ime\")",
+    "MethodChannel(flutterEngine.dartExecutor.binaryMessenger, \"zangetsu/cloudstream\")",
+    "\"zangetsu_cs\",",
+    "val aniyomiChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, \"zangetsu/aniyomi\")",
+    "val mihonChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, \"zangetsu/mihon\")",
+    "val tsundokuChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, \"zangetsu/tsundoku\")",
+    "val ireaderChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, \"zangetsu/ireader\")",
+    "val kotatsuChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, \"zangetsu/kotatsu\")",
+    "val echoChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, \"zangetsu/echo\")",
+    "val tileChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, \"zangetsu/tiles\")",
+    "MethodChannel(flutterEngine.dartExecutor.binaryMessenger, \"zangetsu/novel_http\")",
+    "MethodChannel(flutterEngine.dartExecutor.binaryMessenger, \"com.spyou.watch_app/device\")",
+    "MethodChannel(flutterEngine.dartExecutor.binaryMessenger, \"zangetsu/cast\")",
+    "EventChannel(flutterEngine.dartExecutor.binaryMessenger, \"zangetsu/cast/events\")",
+    "val prefs = getSharedPreferences(\"zangetsu_cs\", android.content.Context.MODE_PRIVATE)",
+    "wm.cancelUniqueWork(\"zangetsu_sub_check\")",
+    "\"zangetsu_sub_check\",",
+  ],
+  "android/app/src/main/kotlin/com/hutatsu/app/MangaTranslationBridge.kt": [
+    "/** Android implementation of `zangetsu/manga_translation`. */",
+  ],
+  "android/app/src/main/kotlin/com/hutatsu/app/PhonePlayerBridge.kt": [
+    "* Owns the `zangetsu/phone_player` channel and starts [PhonePlayerActivity].",
+    "private const val CHANNEL = \"zangetsu/phone_player\"",
+    "\"zangetsu/phone_player_dock\",",
+  ],
+  "android/app/src/main/kotlin/com/hutatsu/app/PhoneVoiceSearchBridge.kt": [
+    "private val channel = MethodChannel(messenger, \"zangetsu/phone_voice_search\")",
+  ],
+  "android/app/src/main/kotlin/com/hutatsu/app/RemoteCompanionBridge.kt": [
+    "val message = \"ZANGETSU_DISCOVER_V1\".toByteArray(Charsets.UTF_8)",
+    "if (data.optString(\"service\") != \"zangetsu-remote\") continue",
+  ],
+  "android/app/src/main/kotlin/com/hutatsu/app/TorrentDownloadEngine.kt": [
+    "* Channel `com.spyou.watch_app/torrent_download`:",
+    "private val method = MethodChannel(messenger, \"com.spyou.watch_app/torrent_download\")",
+    "private val events = EventChannel(messenger, \"com.spyou.watch_app/torrent_download/events\")",
+  ],
+  "android/app/src/main/kotlin/com/hutatsu/app/TorrentEngine.kt": [
+    "* Channel protocol (com.spyou.watch_app/torrent):",
+    "* Events (com.spyou.watch_app/torrent/events):",
+    "private val method = MethodChannel(messenger, \"com.spyou.watch_app/torrent\")",
+    "private val events = EventChannel(messenger, \"com.spyou.watch_app/torrent/events\")",
+  ],
+  "android/app/src/main/kotlin/com/hutatsu/app/aniyomi/AniyomiBridge.kt": [
+    "* [MethodChannel] named \"zangetsu/aniyomi\".",
+  ],
+  "android/app/src/main/kotlin/com/hutatsu/app/aniyomi/AniyomiInjektModules.kt": [
+    "*                              `\"zangetsu_aniyomi\"` so all Aniyomi state is in one",
+    "app.getSharedPreferences(\"zangetsu_aniyomi\", Context.MODE_PRIVATE),",
+  ],
+  "android/app/src/main/kotlin/com/hutatsu/app/aniyomi/SourcePreferences.kt": [
+    "* (`\"zangetsu_aniyomi\"`); individual source keys are namespaced by source id in",
+  ],
+  "android/app/src/main/kotlin/com/hutatsu/app/cast/CastManager.kt": [
+    "* Wraps the Google Cast SDK for Flutter via the `zangetsu/cast` MethodChannel",
+    "* and a `zangetsu/cast/events` EventChannel.",
+    "// CAF ints — Dart logs them on change so a shared zangetsu.log",
+  ],
+  "android/app/src/main/kotlin/com/hutatsu/app/cloudstream/CfClearance.kt": [
+    "private const val PREFS = \"zangetsu_cf\"",
+  ],
+  "android/app/src/main/kotlin/com/hutatsu/app/cloudstream/PluginHost.kt": [
+    "context.getSharedPreferences(\"zangetsu_cs\", Context.MODE_PRIVATE)",
+  ],
+  "android/app/src/main/kotlin/com/hutatsu/app/cloudstream/SubscriptionWorker.kt": [
+    "* \"zangetsu_cs\" prefs, mirrored from Dart on every change (see MainActivity",
+    ".getSharedPreferences(\"zangetsu_cs\", Context.MODE_PRIVATE)",
+    "const val CHANNEL = \"zangetsu_new_episodes\"",
+  ],
+  "android/app/src/main/kotlin/com/hutatsu/app/ireader/IReaderBridge.kt": [
+    "* IReader novel-DEX bridge (ronde 54), channel `zangetsu/ireader`.",
+  ],
+  "android/app/src/main/kotlin/com/hutatsu/app/mihon/MihonBridge.kt": [
+    "* [MethodChannel] named \"zangetsu/mihon\".",
+  ],
+  "android/app/src/main/kotlin/com/hutatsu/app/tiles/TileBridge.kt": [
+    "* \"zangetsu/tiles\", backed by [BitmapRegionDecoder] (API 10+) rather than the",
+  ],
+  "android/app/src/main/kotlin/com/hutatsu/app/tsundoku/TsundokuBridge.kt": [
+    "* Tsundoku novel-DEX bridge (ronde 53), channel `zangetsu/tsundoku`.",
+  ],
   "apple/AppleCompanionServices.swift": [
     "/// Dart talks to it over the `zangetsu/apple_companion` method channel; every",
     "/// The TV's advertised `_zangetsu-remote._tcp` service, if published.",
@@ -298,19 +457,269 @@ const _extraSurface = <String, List<String>>{
     "let service = NetService(domain: \"local.\", type: \"_zangetsu-remote._tcp.\", name: \"Hutatsu Apple TV\", port: Int32(port))",
     "let url = URL(string: raw), url.scheme == \"zangetsu-remote\", url.host == \"remote\" else { return }",
   ],
-  // C: JWKS path (1).
+  "assets/licenses/adaptive_palette.txt": [
+    "android/app/src/main/kotlin/com/spyou/watch_app/aniyomi/",
+  ],
+  "cloudflare/log-intake/README.md": [
+    "Deployed at `https://zangetsu-logs.log-intake.workers.dev` — that URL is",
+  ],
+  "cloudflare/log-intake/avatar_slot.test.mjs": [
+    "`\${env.AVATAR_PUBLIC_BASE}/profile-picker/zangetsu-sword.webp`,",
+  ],
+  "cloudflare/log-intake/wrangler.toml": [
+    "name = \"zangetsu-logs\"",
+    "#   wrangler r2 bucket create zangetsu-avatars",
+    "bucket_name = \"zangetsu-avatars\"",
+    "PROFILE_LOCK_API_BASE = \"https://sync.zangetsu.online\"",
+    "AVATAR_PUBLIC_BASE = \"https://avatars.zangetsu.online\"",
+  ],
+  "cloudflare/vps-backup/backup_worker.test.mjs": [
+    "const filename = `zangetsu-sync-stage-2026-10-19T031500Z-\${\"a\".repeat(64)}.dump`;",
+  ],
+  "cloudflare/vps-backup/src/index.js": [
+    "/^zangetsu-sync-stage-\\d{4}-\\d{2}-\\d{2}T\\d{6}Z-([a-f0-9]{64})\\.dump\$/;",
+  ],
+  "cloudflare/vps-backup/wrangler.toml": [
+    "name = \"zangetsu-vps-backup\"",
+    "bucket_name = \"zangetsu-db-backups\"",
+  ],
+  "ios/Runner/AppDelegate.swift": [
+    "name: \"zangetsu/mihon\",",
+    "name: \"zangetsu/manga_translation\",",
+    "name: \"zangetsu/novel_http\",",
+  ],
+  "ios/Runner/DiscordPresenceBridge.mm": [
+    "_channel = [FlutterMethodChannel methodChannelWithName:@\"zangetsu/discord_presence\"",
+  ],
+  "ios/Runner/Info.plist": [
+    "<array><string>_zangetsu-remote._tcp</string></array>",
+    "<!-- Custom-scheme hand-off from https://zangetsu.online/pair/ (and",
+    "Hutatsu rebrand: hutatsu:// is the new scheme; zangetsu:// stays",
+    "<string>zangetsu</string>",
+    "<string>zangetsu-remote</string>",
+  ],
+  "ios/Runner/MangaTranslationBridge.swift": [
+    "/// iOS OCR implementation for `zangetsu/manga_translation`.",
+    "private static let channelName = \"zangetsu/manga_translation\"",
+    "label: \"com.spyou.hutatsu.manga-translation.ocr\",",
+  ],
+  "ios/Runner/MpvPictureInPicture.swift": [
+    "channel = FlutterMethodChannel(name: \"zangetsu/ios_pip\", binaryMessenger: messenger)",
+  ],
+  "ios/Runner/PhoneVoiceSearchBridge.swift": [
+    "channel = FlutterMethodChannel(name: \"zangetsu/phone_voice_search\", binaryMessenger: messenger)",
+  ],
+  "js_harness/crypto.test.mjs": [
+    "assert.equal(out, 'hello-watch_app-aes-ctr');",
+  ],
+  "server/sync/Caddyfile": [
+    "sync.zangetsu.online {",
+    "root * /opt/zangetsu-sync/public",
+    "sb.zangetsu.online {",
+  ],
+  "server/sync/backup_to_r2.py": [
+    "directory=\"/var/backups/zangetsu-sync\",",
+    "\"R2_BACKUP_TOKEN_FILE\", \"/etc/zangetsu-backup/r2-upload-token\",",
+    "\"zangetsu_sync_stage\"], check=True)",
+    "name = f\"zangetsu-sync-stage-{stamp}-{digest}.dump\"",
+  ],
+  "server/sync/check_content_parity.py": [
+    "\"sudo -u zangetsu_bridge psql -d zangetsu_sync_stage -At -F ' ' -c \"",
+    "source, os.environ[\"ZANGETSU_SSH_KEY\"],",
+    "os.environ[\"ZANGETSU_VPS_HOST\"], table,",
+  ],
+  "server/sync/check_history_parity.py": [
+    "\"sudo -u zangetsu_bridge psql -d zangetsu_sync_stage -At -F ' ' -c \"",
+    "source, os.environ[\"ZANGETSU_SSH_KEY\"],",
+    "os.environ[\"ZANGETSU_VPS_HOST\"], table,",
+  ],
+  "server/sync/check_library_parity.py": [
+    "\"sudo -u zangetsu_bridge psql -d zangetsu_sync_stage -At -F ' ' -c \"",
+    "source, os.environ[\"ZANGETSU_SSH_KEY\"],",
+    "os.environ[\"ZANGETSU_VPS_HOST\"], table,",
+  ],
+  "server/sync/history_bridge.py": [
+    "cursor.execute(\"set local zangetsu.bridge_replay = 'on'\")",
+  ],
+  "server/sync/jwks-sources.json": [
+    "\"issuer\": \"https://sb.zangetsu.online/auth/v1\",",
+    "\"url\": \"https://sb.zangetsu.online/auth/v1/.well-known/jwks.json\"",
+  ],
   "server/sync/klipy_proxy.py": [
     "\"SUPABASE_JWKS_PATH\", \"/etc/zangetsu-sync/jwks.json\"",
   ],
-  // C: JWKS path (1).
+  "server/sync/library_bridge.py": [
+    "cursor.execute(\"set local zangetsu.bridge_replay = 'on'\")",
+  ],
+  "server/sync/postgrest.conf": [
+    "db-uri = \"user=sync_authenticator dbname=zangetsu_sync_stage host=/var/run/postgresql\"",
+    "jwt-secret = \"@/etc/zangetsu-sync/jwks.json\"",
+  ],
+  "server/sync/refresh_history_stage.py": [
+    "if database != \"zangetsu_sync_stage\":",
+    "cursor.execute(\"set local zangetsu.bridge_replay = 'on'\")",
+  ],
+  "server/sync/refresh_jwks.sh": [
+    "vps_issuer=https://sb.zangetsu.online/auth/v1",
+    "source_config=/etc/zangetsu-sync/jwks-sources.json",
+    "destination=/etc/zangetsu-sync/jwks.json",
+    "systemctl kill --signal=SIGUSR2 zangetsu-sync-stage.service",
+  ],
+  "server/sync/seed_content_stage.py": [
+    "\"zangetsu_sync_stage\", \"zangetsu_content_seed_vps_test\",",
+    "cursor.execute(\"set local zangetsu.bridge_replay = 'on'\")",
+  ],
+  "server/sync/seed_library_stage.py": [
+    "if cursor.fetchone()[0] != \"zangetsu_sync_stage\":",
+    "cursor.execute(\"set local zangetsu.bridge_replay = 'on'\")",
+  ],
+  "server/sync/sql/002_history_bridge.sql": [
+    "if session_user in ('postgres', 'zangetsu_bridge')",
+    "and current_setting('zangetsu.bridge_replay', true) = 'on' then",
+  ],
+  "server/sync/sql/003_history_bridge_role.sql": [
+    "if not exists (select 1 from pg_roles where rolname = 'zangetsu_bridge') then",
+    "create role zangetsu_bridge login noinherit;",
+    "grant usage on schema sync_api, sync_private to zangetsu_bridge;",
+    "sync_api.history, sync_api.profile_history to zangetsu_bridge;",
+    "grant select, delete on sync_private.history_bridge_events to zangetsu_bridge;",
+    "sync_private.history_bridge_latest to zangetsu_bridge;",
+    "for all to zangetsu_bridge using (true) with check (true);",
+    "for all to zangetsu_bridge using (true) with check (true);",
+    "if session_user = 'zangetsu_bridge'",
+    "and current_setting('zangetsu.bridge_replay', true) = 'on' then",
+  ],
+  "server/sync/sql/005_library_bridge.sql": [
+    "if session_user = 'zangetsu_bridge'",
+    "and current_setting('zangetsu.bridge_replay', true) = 'on' then",
+    "'to zangetsu_bridge', table_name);",
+    "'to zangetsu_bridge using (true) with check (true)', table_name);",
+    "grant select, delete on sync_private.library_bridge_events to zangetsu_bridge;",
+    "sync_private.library_bridge_latest to zangetsu_bridge;",
+    "sync_api.mylist_sync_tombstones to zangetsu_bridge;",
+    "to zangetsu_bridge using (true) with check (true);",
+    "to zangetsu_bridge using (true) with check (true);",
+  ],
+  "server/sync/sql/007_content_bridge.sql": [
+    "if session_user = 'zangetsu_bridge'",
+    "and current_setting('zangetsu.bridge_replay', true) = 'on' then",
+    "'to zangetsu_bridge', table_name);",
+    "'to zangetsu_bridge using (true) with check (true)', table_name);",
+    "grant select, delete on sync_private.content_bridge_events to zangetsu_bridge;",
+    "sync_private.content_bridge_latest to zangetsu_bridge;",
+  ],
+  "server/sync/sql/015_auth_issuer.sql": [
+    "'https://sb.zangetsu.online/auth/v1'",
+  ],
   "server/sync/stremio_proxy.py": [
     "os.environ.get('SUPABASE_JWKS_PATH', '/etc/zangetsu-sync/jwks.json'),",
   ],
-  // Swept clean; kept so a reintroduced hit is named here.
-  "cloudflare/log-intake/src/index.js": [],
-  // C: deployed worker URL documented as legacy backend (1).
-  "cloudflare/log-intake/README.md": [
-    "Deployed at `https://zangetsu-logs.log-intake.workers.dev` — that URL is",
+  "server/sync/test_klipy_proxy.py": [
+    "vps = \"https://sb.zangetsu.online/auth/v1\"",
+    "vps = \"https://sb.zangetsu.online/auth/v1\"",
+  ],
+  "server/sync/zangetsu-content-bridge.service": [
+    "Description=Temporary Zangetsu content bridge during VPS sync rollout",
+    "User=zangetsu_bridge",
+    "Group=zangetsu_bridge",
+    "WorkingDirectory=/opt/zangetsu-content",
+    "Environment=SUPABASE_DSN_FILE=/etc/zangetsu/supabase-db-url",
+    "Environment=\"VPS_DSN=dbname=zangetsu_sync_stage user=zangetsu_bridge\"",
+    "ExecStart=/usr/bin/python3 /opt/zangetsu-content/content_bridge.py",
+  ],
+  "server/sync/zangetsu-db-backup.service": [
+    "Description=Back up the Zangetsu VPS database to private R2",
+    "Environment=R2_BACKUP_URL=https://zangetsu-vps-backup.log-intake.workers.dev/v1/backup",
+    "Environment=R2_BACKUP_TOKEN_FILE=/etc/zangetsu-backup/r2-upload-token",
+    "ExecStart=/usr/bin/python3 /opt/zangetsu-content/backup_to_r2.py",
+    "ReadWritePaths=/var/backups/zangetsu-sync",
+  ],
+  "server/sync/zangetsu-db-backup.timer": [
+    "Description=Run Zangetsu VPS database backup daily",
+    "Unit=zangetsu-db-backup.service",
+  ],
+  "server/sync/zangetsu-history-bridge.service": [
+    "Description=Temporary Zangetsu history bridge during VPS sync rollout",
+    "User=zangetsu_bridge",
+    "Group=zangetsu_bridge",
+    "WorkingDirectory=/opt/zangetsu-sync",
+    "Environment=SUPABASE_DSN_FILE=/etc/zangetsu/supabase-db-url",
+    "Environment=\"VPS_DSN=dbname=zangetsu_sync_stage user=zangetsu_bridge\"",
+    "ExecStart=/usr/bin/python3 /opt/zangetsu-sync/history_bridge.py",
+  ],
+  "server/sync/zangetsu-jwks-refresh.service": [
+    "Description=Refresh Supabase public signing keys for Zangetsu staging sync",
+    "ExecStart=/usr/local/sbin/zangetsu-refresh-jwks",
+  ],
+  "server/sync/zangetsu-jwks-refresh.timer": [
+    "Description=Refresh Supabase public signing keys for Zangetsu staging sync",
+    "Unit=zangetsu-jwks-refresh.service",
+  ],
+  "server/sync/zangetsu-klipy-proxy.service": [
+    "Description=Zangetsu KLIPY API proxy",
+    "User=zangetsu-klipy",
+    "Group=zangetsu-klipy",
+    "WorkingDirectory=/opt/zangetsu-klipy",
+    "Environment=VPS_AUTH_ISSUER=https://sb.zangetsu.online/auth/v1",
+    "Environment=SUPABASE_JWKS_PATH=/etc/zangetsu-sync/jwks.json",
+    "LoadCredential=klipy_api_key:/etc/zangetsu-klipy/api_key",
+    "ExecStart=/opt/zangetsu-klipy/venv/bin/python /opt/zangetsu-klipy/klipy_proxy.py",
+  ],
+  "server/sync/zangetsu-library-bridge.service": [
+    "Description=Temporary Zangetsu library bridge during VPS sync rollout",
+    "User=zangetsu_bridge",
+    "Group=zangetsu_bridge",
+    "WorkingDirectory=/opt/zangetsu-sync",
+    "Environment=SUPABASE_DSN_FILE=/etc/zangetsu/supabase-db-url",
+    "Environment=\"VPS_DSN=dbname=zangetsu_sync_stage user=zangetsu_bridge\"",
+    "ExecStart=/usr/bin/python3 /opt/zangetsu-sync/library_bridge.py",
+  ],
+  "server/sync/zangetsu-stremio-proxy.service": [
+    "Description=Zangetsu protected addon sync",
+    "User=zangetsu-stremio",
+    "Group=zangetsu-stremio",
+    "WorkingDirectory=/opt/zangetsu-klipy",
+    "Environment=VPS_AUTH_ISSUER=https://sb.zangetsu.online/auth/v1",
+    "Environment=SUPABASE_JWKS_PATH=/etc/zangetsu-sync/jwks.json",
+    "LoadCredential=stremio_key:/etc/zangetsu-sync/stremio_key",
+    "ExecStart=/opt/zangetsu-klipy/venv/bin/python /opt/zangetsu-klipy/stremio_proxy.py",
+  ],
+  "server/sync/zangetsu-sync-stage.service": [
+    "Description=Zangetsu staging sync API",
+    "ExecStart=/usr/local/bin/postgrest /etc/zangetsu-sync/postgrest.conf",
+  ],
+  "supabase/functions/pair-tv/index.ts": [
+    "// The web tracker-login page (zangetsu.online/tv-connect) calls `drop` /",
+    "// exactly like a trackers-only `approve`, but without a Zangetsu account",
+  ],
+  "supabase/migrations/20261019_content_bridge_journal.sql": [
+    "and current_setting('zangetsu.bridge_replay', true) = 'on' then",
+  ],
+  "supabase/migrations/20261019_history_bridge_journal.sql": [
+    "and current_setting('zangetsu.bridge_replay', true) = 'on' then",
+  ],
+  "supabase/migrations/20261019_library_bridge_journal.sql": [
+    "and current_setting('zangetsu.bridge_replay', true) = 'on' then",
+  ],
+  "tool/gen_l10n.py": [
+    "\"UPI · India\", \"Krishna Vishwakarma\", \"zangetsu.online\",",
+  ],
+  "tvos/Runner/AppDelegate.swift": [
+    "name: \"zangetsu/tv_player\",",
+    "name: \"com.spyou.watch_app/device\",",
+    "name: \"zangetsu/novel_http\",",
+  ],
+  "tvos/Runner/Info.plist": [
+    "<array><string>_zangetsu-remote._tcp</string></array>",
+  ],
+  "tvos/Runner/TVAssetResourceLoader.swift": [
+    "private static let schemePrefix = \"zangetsu-\"",
+  ],
+  "tvos/Runner/TvSystemPlayerViewController.swift": [
+    "// Subtitle timing debug (`[zangetsu-sub-timing]` in Xcode console).",
+    "NSLog(\"[zangetsu-sub-timing] %@\", message)",
+    "// Also mirror to Flutter terminal (`flutter: [zangetsu-sub-timing] …`).",
+    "proposal.url = URL(string: \"zangetsu://next/\\(nextIdx)\")",
   ],
 };
 
@@ -1643,7 +2052,7 @@ void main() {
       }
       for (final p in [
         ..._rootAllowlist.keys,
-        ..._extraSurface.keys,
+        ..._nonLibBaseline.keys,
         ..._libBaseline.keys,
         ..._communityAllowlist.keys,
         ..._pathAllowlist,
@@ -1662,15 +2071,35 @@ void main() {
       expect(problems, isEmpty, reason: problems.join('\n'));
     });
 
-    test('root + .github + extra name hits match exact B/C allowlist', () {
+    test('root + .github name hits match exact B/C allowlist', () {
       final problems = <String>[
         ..._lineProblems(nameLines(scanRoot()), _rootAllowlist),
         // .github has no B/C allowance: every file must be zero.
         ..._lineProblems(nameLines(scanDir('.github')), const {}),
-        ..._lineProblems(
-            nameLines({for (final p in _extraSurface.keys) p: _read(p)}),
-            _extraSurface),
       ];
+      expect(problems, isEmpty, reason: problems.join('\n'));
+    });
+
+    test('non-lib non-test roots match exact per-file baseline', () {
+      // android/server/ios/tvos/cloudflare/supabase/apple/assets/
+      // tool/js_harness and every other top-level directory, present
+      // or future: exact hit-line content per file, so a visible
+      // string cannot be traded for a deleted comment at the same
+      // root count. test/** is the only count-ratchet root (below).
+      final actual = <String, List<String>>{};
+      _scanAll().forEach((p, content) {
+        if (!p.contains('/') ||
+            p.startsWith('lib/') ||
+            p.startsWith('test/') ||
+            p.startsWith('.github/')) {
+          return;
+        }
+        final lines = _hitLines(content, _pattern);
+        if (lines.isNotEmpty) actual[p] = lines;
+      });
+      expect(actual.length, greaterThan(50),
+          reason: 'non-lib baseline sentinel');
+      final problems = _lineProblems(actual, _nonLibBaseline);
       expect(problems, isEmpty, reason: problems.join('\n'));
     });
 
@@ -1792,6 +2221,31 @@ void main() {
             'lib/a.dart': [
               ['const x = \'zangetsu/mihon\';'],
               <String>[],
+            ]
+          }).length,
+          1);
+      // Non-lib root swap (reviewer probe): a visible android label
+      // traded for a deleted manifest comment at the same root count
+      // fails on both files; same-file trade fails too.
+      expect(
+          _lineProblems({
+            'android/app/src/main/AndroidManifest.xml': [
+              'android:label="Zangetsu Continue Watching">'
+            ]
+          }, {
+            'android/app/src/main/kotlin/com/hutatsu/app/MainActivity.kt': [
+              '/// Whether the legacy Zangetsu app is installed.'
+            ]
+          }).length,
+          2);
+      expect(
+          _lineProblems({
+            'android/app/src/main/AndroidManifest.xml': [
+              'android:label="Zangetsu Continue Watching">'
+            ]
+          }, {
+            'android/app/src/main/AndroidManifest.xml': [
+              '<!-- Legacy zangetsu:// links (older builds / tracker QRs). -->'
             ]
           }).length,
           1);
@@ -2139,9 +2593,13 @@ void main() {
     // names, fixtures, deployed unit names). Every root in the checkout
     // is locked, including zero roots and root files: an increase in
     // one root cannot be offset by a decrease in another, a hit in a
-    // brand-new root has no allowance, and lib/** is also exact per
-    // file code/comment above, so a visible lib hit cannot be offset
-    // by deleting an internal comment. A sweep that lowers a root must
+    // brand-new root has no allowance, lib/** is exact per file
+    // code/comment above, and every non-lib non-test root is exact
+    // per file above, so a visible hit in any public root cannot be
+    // offset by deleting an internal comment. Only test/** is
+    // count-only here: fixtures/test names are not public surface,
+    // and exact-binding 267 fixture lines would churn on every test
+    // edit. A sweep that lowers a root must
     // lower its number in the same change. Known generated roots are
     // skipped (see _generatedRoots); this gate file is excluded.
     test('legacy pattern lines per root do not move (ratchet 1035)', () {

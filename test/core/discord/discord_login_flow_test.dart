@@ -150,4 +150,37 @@ void main() {
       }
     },
   );
+
+  test('unconfigured connect fails fast, launches nothing, sends no '
+      'client_id=0', () async {
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    const launcher = MethodChannel('plugins.flutter.io/url_launcher');
+    var launches = 0;
+    messenger.setMockMethodCallHandler(launcher, (_) async {
+      launches++;
+      return true;
+    });
+    final adapter = _DiscordAdapter();
+    final dio = Dio()..httpClientAdapter = adapter;
+    try {
+      // '0' = ID unset in the build; short/non-numeric IDs are equally
+      // unconfigured. No Hive box is open here: the guard must return
+      // before touching storage, the browser, or the network.
+      for (final id in ['0', '123', 'abcdefghijklmnopq', '']) {
+        final rpc = DiscordRpc(dio, applicationId: AppId(id));
+        expect(await rpc.connect(), isFalse, reason: 'id=$id');
+        expect(rpc.lastAuthError, contains('Application ID'),
+            reason: 'id=$id');
+        // Not stuck pending: a second call fails the same way.
+        expect(await rpc.connect(), isFalse, reason: 'id=$id again');
+        expect(rpc.loggedIn, isFalse, reason: 'id=$id');
+      }
+      expect(launches, 0);
+      expect(adapter.exchanges, 0);
+    } finally {
+      messenger.setMockMethodCallHandler(launcher, null);
+      dio.close();
+    }
+  });
 }
