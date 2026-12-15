@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:hutatsu/core/collections/dedupe.dart';
+import 'package:hutatsu/core/collections/reconcile_order.dart';
 import 'package:hive/hive.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import 'package:hutatsu/core/hive/safe_box.dart';
@@ -92,11 +93,16 @@ class NavPrefs extends ChangeNotifier {
   List<DockTab> get tabs {
     final raw = _box?.get(_tabsKey);
     if (raw is! List || raw.isEmpty) return defaultTabs;
-    final out = <DockTab>[];
-    for (final name in raw) {
-      final tab = DockTab.values.where((t) => t.name == name).firstOrNull;
-      if (tab != null && !out.contains(tab)) out.add(tab);
-    }
+    // Subset surface: stored names in stored order, stale names
+    // dropped, duplicates first-wins, and a tab the user never
+    // named does NOT auto-join the dock (omit). Pinned/cap/minimum
+    // stay in _sanitize, exactly as before.
+    final out = reconcileOrder(
+      DockTab.values,
+      raw.whereType<String>().toList(),
+      (t) => t.name,
+      newItems: NewItemPlacement.omit,
+    );
     return _sanitize(out);
   }
 

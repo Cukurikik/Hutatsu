@@ -1,5 +1,6 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../core/collections/reconcile_order.dart';
 import '../../../core/models/media_item.dart';
 import '../../../core/models/provider_info.dart';
 import '../../../core/models/watch_status.dart';
@@ -148,10 +149,19 @@ class MyListCubit extends Cubit<List<MyListEntry>> {
         out.add(e);
         continue;
       }
-      final memberEntries = [
-        for (final k in group.memberKeys)
-          if (byKey[k] != null) byKey[k]!,
-      ];
+      // Member join in hand order; ungrouped entries never join
+      // (omit), stale member keys produce no card row, and a
+      // duplicated member key collapses instead of doubling the
+      // card's members (R65). The stored `sourceId::id` key format
+      // is unchanged — it has no catalogueKind/tag, so it is NOT
+      // the canonical identityKey; migrating the stored format is
+      // a data+sync change outside this round.
+      final memberEntries = reconcileOrder(
+        flat,
+        group.memberKeys,
+        (e) => '${e.item.sourceId}::${e.item.id}',
+        newItems: NewItemPlacement.omit,
+      );
       if (memberEntries.isEmpty) continue;
       consumed.addAll(group.memberKeys);
       final cover = switch (group.coverMode) {

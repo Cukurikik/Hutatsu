@@ -4,6 +4,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
 import '../../core/cache/app_image_cache.dart';
+import '../../core/collections/reconcile_order.dart';
 import '../../core/di/injector.dart';
 import '../../core/models/episode.dart';
 import '../../core/models/media_item.dart';
@@ -361,10 +362,16 @@ class _SeriesScreenState extends State<SeriesScreen>
     SeriesGroup group,
     Map<String, MediaItem> byKey,
   ) {
-    final members = [
-      for (final k in group.memberKeys)
-        if (byKey[k] != null) byKey[k]!,
-    ];
+    // Same member join as the card (omit + stale dropped +
+    // duplicate member keys collapsed). The titles tab above is
+    // deliberately NOT this: a missing member shows a placeholder
+    // there so the user can remove it.
+    final members = reconcileOrder(
+      widget.members,
+      group.memberKeys,
+      (m) => '${m.sourceId}::${m.id}',
+      newItems: NewItemPlacement.omit,
+    );
     return _tabScroll(
       'series-episodes',
       SliverList.builder(

@@ -7,6 +7,7 @@ import 'dart:math';
 
 import '../../../core/models/home_row.dart';
 import 'package:hutatsu/core/collections/dedupe.dart';
+import 'package:hutatsu/core/collections/reconcile_order.dart';
 import '../../../core/models/home_section.dart';
 import '../../../core/models/media_item.dart';
 import '../../../core/zmode/zmode_ids.dart';
@@ -160,33 +161,36 @@ List<String> defaultLayout(
 /// it after its predecessor puts it where [defaultLayout] says it belongs.
 List<HomeRowEntry> sanitizeLayout(List<String> stored, List<String> available) {
   bool defaultHidden(EntityId id) => isTrackerRowId(id);
-  final seen = <String>{};
-  final out = <HomeRowEntry>[];
+  // First stored occurrence wins, visibility included — a later
+  // '!id' after 'id' (or the reverse) does not flip the row.
+  final storedById = <String, HomeRowEntry>{};
   for (final raw in stored) {
     final e = parseRowEntry(raw);
-    if (!available.contains(e.id) || !seen.add(e.id)) continue;
-    out.add(e);
+    storedById.putIfAbsent(e.id, () => e);
   }
-  final missing = available.where((id) => !seen.contains(id)).toList();
-  // Structural rows first, in `available` order, each slotted after the last
-  // row already present that precedes it there. Nothing to anchor to (an empty
-  // or all-sections layout) means the top, which is the old behaviour.
-  for (final id in missing.where((id) => !id.startsWith('section:'))) {
-    final precede = available.take(available.indexOf(id)).toSet();
-    var at = 0;
-    for (var i = out.length - 1; i >= 0; i--) {
-      if (precede.contains(out[i].id)) {
-        at = i + 1;
-        break;
-      }
-    }
-    out.insert(at, HomeRowEntry(EntityId(id), defaultHidden(EntityId(id))));
+  // Rank is the default-layout slot. Structural rows re-enter by
+  // rank (after the last present row that precedes them in
+  // [available]; nothing to anchor to means the top, the old
+  // behaviour), new sections append visible at the end. Duplicate
+  // ids in [available] collapse first-wins instead of producing a
+  // doubled row (R65).
+  final rank = <String, int>{};
+  for (var i = 0; i < available.length; i++) {
+    rank.putIfAbsent(available[i], () => i);
   }
-  // New sections re-enter at the end, visible.
-  for (final id in missing.where((id) => id.startsWith('section:'))) {
-    out.add(HomeRowEntry(EntityId(id), defaultHidden(EntityId(id))));
-  }
-  return out;
+  final ids = reconcileOrder(
+    available,
+    <String>[for (final e in storedById.values) e.id],
+    (id) => id,
+    rankOf: (id) => rank[id]!,
+    placementOf: (id) => id.startsWith('section:')
+        ? NewItemPlacement.append
+        : NewItemPlacement.byRank,
+  );
+  return [
+    for (final id in ids)
+      storedById[id] ?? HomeRowEntry(EntityId(id), defaultHidden(EntityId(id))),
+  ];
 }
 
 /// Emit the rows a screen renders: the layout's visible entries, in order.

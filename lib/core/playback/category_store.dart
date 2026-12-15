@@ -13,6 +13,7 @@ import '../environment.dart';
 import '../supabase/supabase_service.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
+import 'package:hutatsu/core/collections/reconcile_order.dart';
 import 'package:hutatsu/core/collections/stable_sort.dart';
 
 /// One user-made category ("Persona", "Gym"). [id] is stable and never shown —
@@ -374,24 +375,26 @@ class CategoryStore {
   /// Persists a new order. [orderedIds] is the full list, first to last.
   Future<void> reorder(List<EntityId> orderedIds) async {
     final profileId = _profileId;
-    final byId = {for (final c in _allFor(profileId)) c.id: c};
-    final out = <ListCategory>[];
-    var i = 0;
-    for (final id in orderedIds) {
-      final c = byId.remove(id);
-      if (c != null) {
-        out.add(
-          ListCategory(id: c.id, name: c.name, position: i++, kind: c.kind),
-        );
-      }
-    }
-    // Anything not named keeps its relative order at the end, so a stale list
-    // can never silently drop a category.
-    for (final c in byId.values) {
-      out.add(
-        ListCategory(id: c.id, name: c.name, position: i++, kind: c.kind),
-      );
-    }
+    // Named categories in the given order; anything not named keeps
+    // its relative display order at the end, so a stale list can
+    // never silently drop a category. Stale/duplicate ids collapse;
+    // a duplicate category in storage now keeps its FIRST row (the
+    // old byId map kept the last, R65). Positions are rewritten
+    // 0..n-1 below either way.
+    final reconciled = reconcileOrder(
+      _allFor(profileId),
+      orderedIds,
+      (c) => c.id,
+    );
+    final out = <ListCategory>[
+      for (var i = 0; i < reconciled.length; i++)
+        ListCategory(
+          id: reconciled[i].id,
+          name: reconciled[i].name,
+          position: i,
+          kind: reconciled[i].kind,
+        ),
+    ];
     await _writeAll(out, profileId);
     for (final c in out) {
       _push(

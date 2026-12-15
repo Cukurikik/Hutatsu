@@ -1,5 +1,6 @@
 import 'package:hive/hive.dart';
 
+import '../collections/reconcile_order.dart';
 import '../hive/safe_box.dart';
 import '../playback/source_health_store.dart';
 import 'zmode_ids.dart';
@@ -123,23 +124,16 @@ class SourceOrderPrefs {
 List<({EntityId id, String name})> applySourceOrder(
   List<({EntityId id, String name})> candidates,
   List<String> order,
-) {
-  // Always unique by id: duplicate candidates (same sourceId from two repos
-  // when the runtime hasn't loaded either) used to reach ReorderableListView
-  // / TV rows keyed on id and assert. First occurrence wins.
-  if (order.isEmpty) {
-    final seen = <String>{};
-    return [for (final c in candidates) if (seen.add(c.id)) c];
-  }
-  final byId = {for (final c in candidates) c.id: c};
-  final ordered = <({EntityId id, String name})>[];
-  for (final id in order) {
-    final c = byId.remove(id);
-    if (c != null) ordered.add(c);
-  }
-  ordered.addAll(byId.values);
-  return ordered;
-}
+) =>
+    // Always unique by id: duplicate candidates (same sourceId from two
+    // repos when the runtime hasn't loaded either) used to reach
+    // ReorderableListView / TV rows keyed on id and assert. First
+    // occurrence wins — on BOTH paths now: the old non-empty-order
+    // path built a map comprehension, which silently kept the LAST
+    // duplicate's name at the first position (R65). Candidates not in
+    // [order] append in arrival order, which is pool order for the
+    // sweep and record-rank order for ranked candidates alike.
+    reconcileOrder(candidates, order, (c) => c.id);
 
 /// The sources Auto Resolve sweeps, in order: everything installed except the
 /// ones the user switched off.

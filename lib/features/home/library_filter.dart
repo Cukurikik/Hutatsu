@@ -1,6 +1,7 @@
 import 'dart:math';
 import 'package:hive/hive.dart';
 
+import '../../core/collections/reconcile_order.dart';
 import '../../core/models/watch_status.dart';
 import '../../core/mode/content_mode.dart';
 import '../../core/playback/category_store.dart';
@@ -162,8 +163,13 @@ List<T> orderLibraryTabs<T>(
   String Function(T) idOf, {
   ProfileId profileId = kDefaultProfileId,
 }) {
-  final order = LibraryTabPrefs.order(profileId: profileId);
-  final head = tabs.where((t) => order.contains(idOf(t))).toList()
-    ..sort((a, b) => order.indexOf(idOf(a)).compareTo(order.indexOf(idOf(b))));
-  return [...head, ...tabs.where((t) => !order.contains(idOf(t)))];
+  // Saved tabs in saved order, unarranged tabs appended in arrival
+  // order, stale saved ids (deleted categories) produce no tab.
+  // Duplicate tabs collapse first-wins; the old indexOf-in-comparator
+  // sort left their order to Dart's unstable sort (R65).
+  return reconcileOrder(
+    tabs,
+    LibraryTabPrefs.order(profileId: profileId),
+    idOf,
+  );
 }

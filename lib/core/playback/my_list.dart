@@ -154,13 +154,17 @@ class MyListRemote {
           (await query
                       .gt('sync_id', afterSyncId)
                       .lte('sync_id', throughSyncId)
-                      .order('sync_id')
+                      // ascending is EXPLICIT: postgrest-dart defaults
+                      // order() to DESC, and a DESC page + gt(cursor)
+                      // re-reads the largest rows while the smallest
+                      // in the window are never fetched (R64/R65).
+                      .order('sync_id', ascending: true)
                       .limit(_pageSize)
                   as List)
               .cast<Map<String, dynamic>>();
       if (page.isEmpty) break;
       rows.addAll(page);
-      afterSyncId = (page.last['sync_id'] as num).toInt();
+      afterSyncId = _advanceCursor(page, 'sync_id', afterSyncId);
       if (page.length < _pageSize) break;
     }
     return rows;
@@ -185,13 +189,13 @@ class MyListRemote {
           (await query
                       .gt('sync_version', after)
                       .lte('sync_version', throughVersion)
-                      .order('sync_version')
+                      .order('sync_version', ascending: true)
                       .limit(_pageSize)
                   as List)
               .cast<Map<String, dynamic>>();
       if (page.isEmpty) break;
       rows.addAll(page);
-      after = (page.last['sync_version'] as num).toInt();
+      after = _advanceCursor(page, 'sync_version', after);
       if (page.length < _pageSize) break;
     }
     return rows;
@@ -214,16 +218,35 @@ class MyListRemote {
                       .eq('profile_scope', profileId ?? '')
                       .gt('sync_version', after)
                       .lte('sync_version', throughVersion)
-                      .order('sync_version')
+                      .order('sync_version', ascending: true)
                       .limit(_pageSize)
                   as List)
               .cast<Map<String, dynamic>>();
       if (page.isEmpty) break;
       rows.addAll(page);
-      after = (page.last['sync_version'] as num).toInt();
+      after = _advanceCursor(page, 'sync_version', after);
       if (page.length < _pageSize) break;
     }
     return rows;
+  }
+
+  /// The next page cursor, or a loud refusal. A page whose last
+  /// cursor does not advance past [after] (wrong order direction, a
+  /// server ignoring the gt filter, a null cursor) would otherwise
+  /// loop or silently duplicate/lose rows; failing the pull keeps
+  /// the local copy and the saved cursor honest instead.
+  static int _advanceCursor(
+    List<Map<String, dynamic>> page,
+    String column,
+    int after,
+  ) {
+    final cursor = (page.last[column] as num?)?.toInt();
+    if (cursor == null || cursor <= after) {
+      throw StateError(
+        'MyList paging cursor did not advance: $column=$cursor after $after',
+      );
+    }
+    return cursor;
   }
 }
 
