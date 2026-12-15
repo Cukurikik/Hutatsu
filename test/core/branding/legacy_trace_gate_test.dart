@@ -1,11 +1,17 @@
 // R66 branding gate: no legacy-project trace on Hutatsu's public surface,
 // while GPL attribution (class B) and decided legacy calls (class C) stay.
-// The scan is directory-driven (lib/**, root files, .github/**), not a
-// frozen file list: a new file with a hit fails by default. Allowlist /
-// baseline entries are exact path + exact line count; a stale entry
-// (count no longer reached) also fails, so the lists must shrink.
-// lib/** counts are split code vs comment per file, so a visible hit
-// cannot be offset by deleting an internal comment (same file or not).
+// The scan is directory-driven over every root in the checkout (lib/**,
+// root files, .github/**, android/**, ios/**, tvos/**, server/**,
+// cloudflare/**, supabase/**, assets/**, docs/** when present, and any
+// other top-level directory), not a frozen file list: a new file or a
+// new root with a hit fails by default. Only generated output segments
+// (.git, build, .dart_tool, .gradle, Pods, ephemeral, .symlinks,
+// node_modules, DerivedData) are skipped. Allowlist / baseline entries
+// are exact path + exact line count; a stale entry (count no longer
+// reached) also fails, so the lists must shrink. lib/** counts are
+// split code vs comment per file, so a visible hit cannot be offset by
+// deleting an internal comment (same file or not). Path names are
+// checked too, with an exact class-C allowlist for deployed unit files.
 import 'dart:convert';
 import 'dart:io';
 
@@ -25,12 +31,16 @@ int _hits(String content) =>
 String _read(String path) => File(path).readAsStringSync();
 
 /// Old-community / donate hosts carry no legacy name, so the name pattern
-/// alone missed them (README Discord invite). The host must not be a
-/// subdomain: wss://gateway.discord.gg/ is Discord's API gateway, not an
-/// invite. buymeacoffee targets the donation host; the generic l10n
-/// label/key "buyMeACoffee" is not a link and does not match.
+/// alone missed them (README Discord invite). Invite forms covered:
+/// discord.gg/, discord.com/invite/, discordapp.com/invite/, t.me/ and
+/// telegram.me/, each with an optional www. prefix. The host must not be
+/// any other subdomain: wss://gateway.discord.gg/ is Discord's API
+/// gateway, not an invite, and cdn.discordapp.com is an asset host.
+/// buymeacoffee targets the donation host; the generic l10n label/key
+/// "buyMeACoffee" is not a link and does not match.
 final _communityPattern = RegExp(
-    r'(^|[^A-Za-z0-9_.])discord\.gg/|(^|[^A-Za-z0-9_.])t\.me/|buymeacoffee\.com',
+    r'(^|[^A-Za-z0-9_.])(www\.)?(discord\.gg/|discord\.com/invite/|'
+    r'discordapp\.com/invite/|t\.me/|telegram\.me/)|buymeacoffee\.com',
     caseSensitive: false);
 
 int _communityHits(String content) =>
@@ -86,9 +96,84 @@ List<String> _libProblems(
   return problems..sort();
 }
 
+const _binaryExtensions = {
+  '.png', '.jpg', '.jpeg', '.gif', '.webp', '.ico',
+  '.so', '.jar', '.zip', '.ttf', '.otf', '.mp3', '.mp4',
+  '.aab', '.apk', '.woff', '.woff2', '.pdf', '.bin',
+  '.dylib', '.dll', '.exe', '.class', '.dex', '.keystore', '.jks',
+};
+
+/// Generated output, never public surface: not scanned for content or
+/// path names, and not descended into.
+const _generatedSegments = {
+  '.git', 'build', '.dart_tool', '.gradle', 'Pods', 'ephemeral',
+  '.symlinks', 'node_modules', 'DerivedData',
+};
+
+/// This gate file holds the probe strings, so it is the one file the
+/// whole-checkout scans exclude (exact path; siblings are scanned).
+const _gateFile = 'test/core/branding/legacy_trace_gate_test.dart';
+
+bool _isGenerated(String path) =>
+    path.split('/').any(_generatedSegments.contains);
+
+String _norm(String path) =>
+    path.startsWith('./') ? path.substring(2) : path;
+
+/// Every text file in the checkout: root files plus every top-level
+/// directory, tracked or newly added, minus generated output and this
+/// gate file. A hit in any root (android, ios, tvos, server,
+/// cloudflare, supabase, assets, docs, ...) is seen.
+Map<String, String> _scanAll() {
+  final out = <String, String>{};
+  void walk(Directory dir) {
+    for (final entity in dir.listSync()) {
+      final path = _norm(entity.path);
+      if (_isGenerated(path)) continue;
+      if (entity is Directory) {
+        walk(entity);
+      } else if (entity is File) {
+        if (path == _gateFile) continue;
+        final dot = path.lastIndexOf('.');
+        if (dot >= 0 &&
+            _binaryExtensions.contains(path.substring(dot).toLowerCase())) {
+          continue;
+        }
+        try {
+          out[path] = entity.readAsStringSync();
+        } on FileSystemException {
+          continue;
+        } on FormatException {
+          continue;
+        }
+      }
+    }
+  }
+
+  walk(Directory('.'));
+  return out;
+}
+
+/// Every path (files and directories) in the checkout, minus generated
+/// output, for the legacy path-name check.
+List<String> _listAllPaths() {
+  final out = <String>[];
+  void walk(Directory dir) {
+    for (final entity in dir.listSync()) {
+      final path = _norm(entity.path);
+      if (_isGenerated(path)) continue;
+      out.add(path);
+      if (entity is Directory) walk(entity);
+    }
+  }
+
+  walk(Directory('.'));
+  return out;
+}
+
 /// Root files: exact allowed name-pattern hit-lines (B/C only). Every
-/// other root file is scanned and must have zero. Community hosts
-/// (discord.gg/ t.me/ buymeacoffee.com) must be zero everywhere below.
+/// other root file is scanned and must have zero. Community hosts are
+/// checked over every root against _communityAllowlist below.
 const _rootAllowlist = <String, int>{
   // B: based-on attribution (2) + Aniyomi path (1); C: legacy avatar
   // host for a runtime-loaded GIF (1), until the asset moves.
@@ -269,20 +354,42 @@ const _libBaseline = <String, List<int>>{
   'lib/l10n/app_zh_TW.arb': [9, 0],
 };
 
+/// Community-host hits allowed anywhere in the checkout: exact path +
+/// exact hit-lines. The keiyoushi fixture is a verbatim third-party
+/// extension index (its own Discord), not a Hutatsu community link;
+/// any second hit-line in it, or a hit anywhere else, fails.
+const _communityAllowlist = <String, int>{
+  'test/fixtures/keiyoushi_index.json': 1,
+};
+
+/// Path names matching the legacy pattern, exact paths only: deployed
+/// systemd unit names under server/sync (class C calls; renaming the
+/// units would break the running sync/bridge services). A copy of one
+/// of these names anywhere else, or any other legacy-named path, fails.
+const _pathAllowlist = <String>{
+  'server/sync/zangetsu-content-bridge.service',
+  'server/sync/zangetsu-db-backup.service',
+  'server/sync/zangetsu-db-backup.timer',
+  'server/sync/zangetsu-history-bridge.service',
+  'server/sync/zangetsu-jwks-refresh.service',
+  'server/sync/zangetsu-jwks-refresh.timer',
+  'server/sync/zangetsu-klipy-proxy.service',
+  'server/sync/zangetsu-library-bridge.service',
+  'server/sync/zangetsu-stremio-proxy.service',
+  'server/sync/zangetsu-sync-stage.service',
+};
+
 void main() {
   group('public surface grep gate', () {
-    const binary = {
-      '.png', '.jpg', '.jpeg', '.gif', '.webp', '.ico',
-      '.so', '.jar', '.zip', '.ttf', '.otf', '.mp3', '.mp4',
-    };
-
     Map<String, String> scanDir(String root) {
       final out = <String, String>{};
       for (final entity in Directory(root).listSync(recursive: true)) {
         if (entity is! File) continue;
+        if (_isGenerated(entity.path)) continue;
         final dot = entity.path.lastIndexOf('.');
         if (dot >= 0 &&
-            binary.contains(entity.path.substring(dot).toLowerCase())) {
+            _binaryExtensions
+                .contains(entity.path.substring(dot).toLowerCase())) {
           continue;
         }
         try {
@@ -319,17 +426,39 @@ void main() {
             if (_hits(e.value) > 0) e.key: _hits(e.value),
         };
 
-    test('sentinel: directory scan covers lib, root and .github', () {
+    test('sentinel: directory scan covers every root', () {
       expect(scanDir('lib').length, greaterThan(700),
           reason: 'lib scan sentinel');
       expect(scanRoot().length, greaterThanOrEqualTo(15),
           reason: 'root scan sentinel');
       expect(scanDir('.github').length, greaterThanOrEqualTo(10),
           reason: '.github scan sentinel');
+      final all = _scanAll();
+      expect(all.length, greaterThan(2000), reason: 'scanAll sentinel');
+      for (final root in [
+        'lib', 'test', 'android', 'ios', 'tvos', 'apple', 'server',
+        'cloudflare', 'supabase', 'assets', 'extractors', 'providers',
+        'tool', 'js_harness', 'scripts', 'tools', 'third_party',
+        'web_reset', '.github', '.vscode',
+      ]) {
+        expect(all.keys.any((p) => p.startsWith('$root/')), isTrue,
+            reason: '$root not covered by scanAll');
+      }
+      // docs/ is gitignored internal docs: covered when present.
+      if (Directory('docs').existsSync() &&
+          Directory('docs')
+              .listSync(recursive: true)
+              .whereType<File>()
+              .isNotEmpty) {
+        expect(_listAllPaths().any((p) => p.startsWith('docs/')), isTrue,
+            reason: 'docs not covered by path scan');
+      }
       for (final p in [
         ..._rootAllowlist.keys,
         ..._extraSurface.keys,
         ..._libBaseline.keys,
+        ..._communityAllowlist.keys,
+        ..._pathAllowlist,
       ]) {
         expect(File(p).existsSync(), isTrue, reason: '$p missing');
       }
@@ -357,21 +486,36 @@ void main() {
       expect(problems, isEmpty, reason: problems.join('\n'));
     });
 
-    test('old community/donate hosts are zero on every scanned surface',
+    test('old community/donate hosts match exact allowlist on every root',
         () {
-      final problems = <String>[];
-      void check(Map<String, String> files) {
-        files.forEach((p, content) {
-          final n = _communityHits(content);
-          if (n > 0) problems.add('$p: $n community-host hit-lines');
-        });
-      }
-
-      check(scanDir('lib'));
-      check(scanRoot());
-      check(scanDir('.github'));
-      check({for (final p in _extraSurface.keys) p: _read(p)});
+      final actual = <String, int>{};
+      _scanAll().forEach((p, content) {
+        final n = _communityHits(content);
+        if (n > 0) actual[p] = n;
+      });
+      final problems = _countProblems(actual, _communityAllowlist);
       expect(problems, isEmpty, reason: problems.join('\n'));
+    });
+
+    test('legacy pattern in path names matches exact class-C allowlist', () {
+      final problems = <String>[
+        for (final p in _listAllPaths())
+          if (_pattern.hasMatch(p) && !_pathAllowlist.contains(p)) p,
+      ]..sort();
+      expect(problems, isEmpty, reason: problems.join('\n'));
+      for (final p in _pathAllowlist) {
+        expect(File(p).existsSync(), isTrue, reason: '$p missing (stale)');
+      }
+      // JS templates are Hutatsu, not the legacy WATCH_APP name.
+      for (final p in ['extractors/_template.js', 'providers/_template.js']) {
+        expect(_read(p), contains('HUTATSU'), reason: p);
+        expect(_read(p), isNot(contains('WATCH_APP')), reason: p);
+      }
+      // tvos lockfile points at the in-repo pod by relative path; pod
+      // name, version and checksum resolution is unchanged.
+      final lock = _read('tvos/Podfile.lock');
+      expect(lock, contains('../third_party/sqflite_tvos/tvos'));
+      expect(_pattern.hasMatch(lock), isFalse, reason: 'tvos/Podfile.lock');
     });
 
     test('community pattern flags invites, not gateway or coffee label',
@@ -379,7 +523,17 @@ void main() {
       expect(_communityHits('join https://discord.gg/abc123'), 1);
       expect(_communityHits('https://t.me/SomeChannel'), 1);
       expect(_communityHits('https://buymeacoffee.com/someone'), 1);
+      expect(_communityHits('join https://www.discord.gg/abc123'), 1);
+      expect(_communityHits('https://www.t.me/SomeChannel'), 1);
+      expect(_communityHits('https://discord.com/invite/abc123'), 1);
+      expect(_communityHits('https://www.discord.com/invite/abc123'), 1);
+      expect(_communityHits('https://telegram.me/SomeChannel'), 1);
+      expect(_communityHits('https://www.telegram.me/SomeChannel'), 1);
+      expect(_communityHits('https://discordapp.com/invite/abc123'), 1);
       expect(_communityHits('wss://gateway.discord.gg/?v=10'), 0);
+      expect(_communityHits('https://gateway.discord.gg/?v=10'), 0);
+      expect(
+          _communityHits('https://cdn.discordapp.com/avatars/1/a.png'), 0);
       expect(_communityHits('"buyMeACoffee": "Buy me a coffee"'), 0);
       expect(_hits('clean Hutatsu text'), 0);
       expect(_hits('${_read('NOTICE.md')}\nZangetsu'),
@@ -659,46 +813,57 @@ void main() {
     // Exact remaining legacy-pattern lines per root after R66: class B
     // attribution + class C calls/persisted/wire + class D internal
     // names deliberately not mass-renamed (l10n keys/generated, channel
-    // names, fixtures). Per-root exact totals: an increase in one root
-    // cannot be offset by a decrease in another, and lib/** is also
-    // exact per file code/comment above, so a visible lib hit cannot
-    // be offset by deleting an internal comment. A sweep that lowers a
-    // root must lower its number in the same change.
-    test('legacy pattern lines per root do not move (ratchet 980)', () {
+    // names, fixtures, deployed unit names). Every root in the checkout
+    // is locked, including zero roots and root files: an increase in
+    // one root cannot be offset by a decrease in another, a hit in a
+    // brand-new root has no allowance, and lib/** is also exact per
+    // file code/comment above, so a visible lib hit cannot be offset
+    // by deleting an internal comment. A sweep that lowers a root must
+    // lower its number in the same change. Generated output segments
+    // are skipped (see _scanAll); this gate file is excluded (probes).
+    test('legacy pattern lines per root do not move (ratchet 1037)', () {
       const expected = <String, int>{
+        '(root)': 23,
         'lib': 483,
         'test': 267,
         'android/app/src/main': 96,
+        'android (outside main)': 3,
         'apple': 7,
         'server': 116,
         'cloudflare': 11,
+        'ios': 14,
+        'tvos': 9,
+        'supabase': 5,
+        'assets': 1,
+        'extractors': 0,
+        'providers': 0,
+        'tool': 1,
+        'js_harness': 1,
+        'docs': 0,
+        'scripts': 0,
+        'tools': 0,
+        'third_party': 0,
+        'web_reset': 0,
+        '.github': 0,
+        '.vscode': 0,
       };
-      const binary = {'.png', '.jpg', '.so', '.jar', '.zip', '.gif', '.webp', '.ttf', '.otf'};
+      final actual = <String, int>{};
       var files = 0;
-      final problems = <String>[];
-      expected.forEach((root, want) {
-        var total = 0;
-        for (final entity in Directory(root).listSync(recursive: true)) {
-          if (entity is! File) continue;
-          if (entity.path.contains('test/core/branding')) continue;
-          final dot = entity.path.lastIndexOf('.');
-          if (dot >= 0 && binary.contains(entity.path.substring(dot).toLowerCase())) {
-            continue;
-          }
-          String content;
-          try {
-            content = entity.readAsStringSync();
-          } on FileSystemException {
-            continue;
-          }
-          files++;
-          total += _hits(content);
-        }
-        if (total != want) {
-          problems.add('$root: $total hit-lines, ratchet says $want');
-        }
+      _scanAll().forEach((path, content) {
+        files++;
+        final n = _hits(content);
+        if (n == 0) return;
+        final root = !path.contains('/')
+            ? '(root)'
+            : path.startsWith('android/app/src/main/')
+                ? 'android/app/src/main'
+                : path.startsWith('android/')
+                    ? 'android (outside main)'
+                    : path.split('/').first;
+        actual[root] = (actual[root] ?? 0) + n;
       });
       expect(files, greaterThan(2000), reason: 'ratchet sentinel');
+      final problems = _countProblems(actual, expected);
       expect(problems, isEmpty, reason: problems.join('\n'));
     });
   });
