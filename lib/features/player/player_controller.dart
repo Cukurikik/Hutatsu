@@ -61,6 +61,7 @@ import 'playback_failover.dart';
 import 'player_engine_fallback.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
+import 'package:hutatsu/core/collections/stable_sort.dart';
 
 /// The mpv video output (renderer) to create the player with, from the user's
 /// Video renderer setting.
@@ -1566,8 +1567,7 @@ class PlayerCubit extends Cubit<PlayerState> {
       if (!seen.add(h)) continue; // one entry per rung
       out.add(t);
     }
-    out.sort((a, b) => (b.h ?? 0).compareTo(a.h ?? 0));
-    return out;
+    return stableSorted(out, (a, b) => (b.h ?? 0).compareTo(a.h ?? 0));
   }
 
   /// Switch to one of [mediaVideoTracks]. Unlike [selectQuality] this doesn't

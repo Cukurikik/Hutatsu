@@ -11,6 +11,7 @@ import '../profiles/profile_sources.dart';
 import '../../features/sources/suggested_repos.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
+import 'package:hutatsu/core/collections/stable_sort.dart';
 
 part 'provider_repo_registry.g.dart';
 
@@ -191,8 +192,12 @@ class ProviderReposRegistry {
       }
     }
     // Sort so the user's most-recently-synced repo floats to the top.
-    out.sort((a, b) => b.lastSyncedAt.compareTo(a.lastSyncedAt));
-    return out;
+    return stableSorted(
+      out,
+      ((ProviderRepo a, ProviderRepo b) => b.lastSyncedAt.compareTo(a.lastSyncedAt))
+          .thenBy((r) => r.name.toLowerCase())
+          .thenBy((r) => r.url),
+    );
   }
 
   ProviderRepo? get(WebUrl url) {

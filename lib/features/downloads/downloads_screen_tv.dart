@@ -19,6 +19,7 @@ import '../settings/download_location_screen.dart' show folderLabelFromUri;
 import 'downloads_screen.dart';
 import 'downloaded_episode_playback.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
+import 'package:hutatsu/core/collections/stable_sort.dart';
 
 /// TV Downloads: a full-screen focusable list of downloaded episodes backed by
 /// [DownloadManager]. Mirrors the phone's [DownloadsScreen] layout and data;
@@ -80,12 +81,23 @@ class DownloadsScreenTv extends StatelessWidget {
                     padding: const EdgeInsets.only(top: 8, bottom: 32),
                     itemCount: showIds.length,
                     itemBuilder: (context, i) {
-                      final recs = groups[showIds[i]]!
-                        ..sort(
-                          (a, b) => (a.episodeNumber ?? 0).compareTo(
-                            b.episodeNumber ?? 0,
-                          ),
-                        );
+                      // A copy: sorting the manager's group list in
+                      // place inside itemBuilder mutated shared state
+                      // during build.
+                      final recs =
+                          stableSorted(groups[showIds[i]]!, (a, b) {
+                        // Season first: E1 of season 2 must not tie
+                        // with E1 of season 1 — the old key had no
+                        // season at all (deliberate visible change).
+                        final s = (a.episodeSeason ?? 0)
+                            .compareTo(b.episodeSeason ?? 0);
+                        if (s != 0) return s;
+                        final n = (a.episodeNumber ?? 0)
+                            .compareTo(b.episodeNumber ?? 0);
+                        if (n != 0) return n;
+                        final c = a.createdAt.compareTo(b.createdAt);
+                        return c != 0 ? c : a.id.compareTo(b.id);
+                      });
                       return _TvShowGroup(
                         records: recs,
                         manager: mgr,

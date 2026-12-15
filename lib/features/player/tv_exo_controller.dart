@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 
 import '../../core/playback/tv_track_helpers.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
+import 'package:hutatsu/core/collections/stable_sort.dart';
 
 /// Dart-side controller for the native ExoPlayer PlatformView (see
 /// ExoPlayerView.kt). Wraps the per-view method channel + event stream and
@@ -67,8 +68,10 @@ class TvExoController {
     if (e.containsKey('videoTracks')) {
       // Copy before sorting: _parseTracks hands back a const [] for a
       // malformed payload, and sorting that throws.
-      final v = [..._parseTracks(e['videoTracks'])]
-        ..sort((a, b) => (b.height ?? 0).compareTo(a.height ?? 0));
+      final v = stableSorted(
+        _parseTracks(e['videoTracks']),
+        (a, b) => (b.height ?? 0).compareTo(a.height ?? 0),
+      );
       if (!_tracksEqual(videoTracks.value, v)) videoTracks.value = v;
     }
     final rawHeight = e['videoHeight'];

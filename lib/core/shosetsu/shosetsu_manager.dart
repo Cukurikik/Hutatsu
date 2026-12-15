@@ -18,6 +18,7 @@ import 'shosetsu_index.dart';
 import 'shosetsu_provider.dart';
 import 'shosetsu_repo_url.dart';
 import 'shosetsu_runtime.dart';
+import 'package:hutatsu/core/collections/stable_sort.dart';
 
 /// One installed Shosetsu repository, as stored.
 class ShosetsuRepo {
@@ -176,8 +177,12 @@ class ShosetsuManager extends ChangeNotifier {
       if (raw is! Map) continue;
       out.add(_repoFromStored(key, raw));
     }
-    out.sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
-    return out;
+    return stableSorted(
+      out,
+      ((ShosetsuRepo a, ShosetsuRepo b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()))
+          .thenBy((r) => r.key)
+          .thenBy((r) => r.url),
+    );
   }
 
   ShosetsuRepo _repoFromStored(String key, Map<dynamic, dynamic> raw) {

@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
+import 'package:hutatsu/core/collections/stable_sort.dart';
 
 final _hlsLineBreak = RegExp(r'\r?\n');
 final _resolutionAttr = RegExp(r'RESOLUTION=(\d+)x(\d+)');
@@ -65,8 +66,9 @@ List<HlsVariant> parseHlsMaster(String playlist, MediaUrl masterUrl) {
       ),
     );
   }
-  out.sort((a, b) => b.rank.compareTo(a.rank));
-  return out.cast<HlsVariant>();
+  // Stable only: equal rank keeps playlist (provider) order.
+  return stableSorted(out, (a, b) => b.rank.compareTo(a.rank))
+      .cast<HlsVariant>();
 }
 
 class _RankedVariant extends HlsVariant {

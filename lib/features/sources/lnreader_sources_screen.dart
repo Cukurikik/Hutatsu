@@ -22,6 +22,7 @@ import '../../core/update/update_service.dart';
 import '../../l10n/l10n.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
+import 'package:hutatsu/core/collections/stable_sort.dart';
 
 /// Hive box name for persisted LNReader repo index URLs — the novel twin of
 /// `kMihonReposBoxName` (`lib/features/sources/mihon_repo_tab.dart`).
@@ -405,16 +406,17 @@ class _LnReaderSourcesScreenState extends State<LnReaderSourcesScreen> {
     for (final m in _allCatalogEntries) {
       counts[m.lang] = (counts[m.lang] ?? 0) + 1;
     }
-    final langs = counts.keys.toList()
-      ..sort((a, b) {
-        if (a == b) return 0;
-        if (a.isEmpty) return 1; // "Other" last
-        if (b.isEmpty) return -1;
-        if (a == 'English') return -1; // English first
-        if (b == 'English') return 1;
-        final byCount = counts[b]!.compareTo(counts[a]!);
-        return byCount != 0 ? byCount : _langName(a).compareTo(_langName(b));
-      });
+    final langs = stableSorted(counts.keys.toList(), (a, b) {
+      if (a == b) return 0;
+      if (a.isEmpty) return 1; // "Other" last
+      if (b.isEmpty) return -1;
+      if (a == 'English') return -1; // English first
+      if (b == 'English') return 1;
+      final byCount = counts[b]!.compareTo(counts[a]!);
+      if (byCount != 0) return byCount;
+      final byName = _langName(a).compareTo(_langName(b));
+      return byName != 0 ? byName : a.compareTo(b);
+    });
 
     showModalBottomSheet<void>(
       context: context,

@@ -18,6 +18,7 @@ import 'echo_extension_service.dart';
 import 'echo_index.dart';
 import 'echo_repo_url.dart';
 import 'echo_track.dart';
+import 'package:hutatsu/core/collections/stable_sort.dart';
 
 /// One installed Echo index, as stored.
 class EchoRepo {
@@ -249,8 +250,12 @@ class EchoManager extends ChangeNotifier {
       if (raw is! Map) continue;
       out.add(_repoFromStored(key, raw));
     }
-    out.sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
-    return out;
+    return stableSorted(
+      out,
+      ((EchoRepo a, EchoRepo b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()))
+          .thenBy((r) => r.key)
+          .thenBy((r) => r.url),
+    );
   }
 
   EchoRepo _repoFromStored(String key, Map<dynamic, dynamic> raw) {

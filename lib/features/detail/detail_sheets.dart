@@ -134,9 +134,12 @@ class _DownloadSheetState extends State<_DownloadSheet> {
 
   /// The current season's episodes, sorted by number — the wheel indexes into
   /// this so "From E{n}" and the count line up with ascending episode numbers.
-  List<Episode> get _minimalPool =>
-      (_episodesBySeason[_season] ?? const <Episode>[]).toList()
-        ..sort((a, b) => (a.number ?? 0).compareTo(b.number ?? 0));
+  List<Episode> get _minimalPool => stableSorted(
+    _episodesBySeason[_season] ?? const <Episode>[],
+    ((Episode a, Episode b) => (a.number ?? 0).compareTo(b.number ?? 0))
+        .thenBy((e) => e.title.toLowerCase())
+        .thenBy((e) => e.id),
+  );
 
   int get _maxCount => (_minimalPool.length - _startIdx).clamp(0, 1 << 30);
 
@@ -247,10 +250,12 @@ class _DownloadSheetState extends State<_DownloadSheet> {
       final all = await widget.resolve(eps.first);
       if (!mounted || !_latestSource.isCurrent(request)) return;
       // HLS + direct are both downloadable now; show them all, best first.
-      final ranked = DownloadManager.sourcesForDownloadCategory(
-        all,
-        _category,
-      ).toList()..sort((a, b) => _h(b).compareTo(_h(a)));
+      // Equal heights keep provider order (its mirror preference);
+      // ranked.first is preselected, so ties must not reshuffle.
+      final ranked = stableSorted(
+        DownloadManager.sourcesForDownloadCategory(all, _category),
+        (a, b) => _h(b).compareTo(_h(a)),
+      );
       setState(() {
         _sourceEpisode = eps.first;
         _sources = ranked;
@@ -371,9 +376,12 @@ class _DownloadSheetState extends State<_DownloadSheet> {
   /// when the user isn't searching.
   List<Episode> get _filtered => filterEpisodes(_seasonEps, _query);
 
-  List<Episode> get _selectedEpisodes =>
-      (_selectedIds.map((id) => _byId[id]).whereType<Episode>().toList())
-        ..sort((a, b) => (a.number ?? 0).compareTo(b.number ?? 0));
+  List<Episode> get _selectedEpisodes => stableSorted(
+    _selectedIds.map((id) => _byId[id]).whereType<Episode>().toList(),
+    ((Episode a, Episode b) => (a.number ?? 0).compareTo(b.number ?? 0))
+        .thenBy((e) => e.title.toLowerCase())
+        .thenBy((e) => e.id),
+  );
 
   int _epNum(Episode e, int i) => e.number?.toInt() ?? (i + 1);
 

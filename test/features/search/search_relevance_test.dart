@@ -4,18 +4,24 @@ import 'package:hutatsu/core/models/provider_info.dart';
 import 'package:hutatsu/features/search/bloc/search_state.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
-MediaItem _item(String title, {String? english}) => MediaItem(
-  id: EntityId('id-$title'),
-  title: title,
-  englishTitle: english,
-  url: WebUrl('https://example.com/$title'),
-  type: ProviderType.anime,
-  sourceId: SourceId('src'),
-);
+MediaItem _item(String title, {String? english, String? id, String source = 'src'}) =>
+    MediaItem(
+      id: EntityId(id ?? 'id-$title'),
+      title: title,
+      englishTitle: english,
+      url: WebUrl('https://example.com/${id ?? title}'),
+      type: ProviderType.anime,
+      sourceId: SourceId(source),
+    );
 
-SearchState _stateFor(String query, List<MediaItem> items) => SearchState(
+SearchState _stateFor(
+  String query,
+  List<MediaItem> items, {
+  SearchSort sort = SearchSort.bestMatch,
+}) => SearchState(
   status: SearchStatus.success,
   query: query,
+  sort: sort,
   groups: [
     SourceResultGroup(sourceId: SourceId('src'), sourceName: 'src', items: items),
   ],
@@ -73,6 +79,50 @@ void main() {
         _item('Alpha'),
       ]);
       expect(_titles(state), ['Zeta', 'Alpha']);
+    });
+  });
+
+  group('explicit sorts: total order, no state mutation (round 62)', () {
+    List<String> ids(SearchState s) =>
+        s.visibleResults.map((i) => i.id).toList();
+
+    test('title ties break the same ascending and descending', () {
+      final items = [
+        _item('apple', id: 'lower'),
+        _item('APPLE', id: 'upper'),
+        _item('banana', id: 'banana'),
+        _item('Apple', id: 'mixed'),
+      ];
+      final asc = _stateFor('', items, sort: SearchSort.titleAsc);
+      final desc = _stateFor('', items, sort: SearchSort.titleDesc);
+      expect(ids(asc), ['upper', 'mixed', 'lower', 'banana']);
+      expect(ids(desc), ['banana', 'upper', 'mixed', 'lower']);
+      // Reading the getter must not reorder the group's own list.
+      expect(items.map((i) => i.id),
+          ['lower', 'upper', 'banana', 'mixed']);
+    });
+
+    test('newest: equal years tie by title/id, unknown years sink', () {
+      final items = [
+        _item('Beta (2020)', id: 'b'),
+        _item('Alpha (2020)', id: 'a'),
+        _item('Newer (2024)', id: 'n'),
+        _item('Undated B', id: 'ub'),
+        _item('Undated A', id: 'ua'),
+      ];
+      final state = _stateFor('', items, sort: SearchSort.newest);
+      expect(ids(state), ['n', 'a', 'b', 'ua', 'ub']);
+    });
+
+    test('best-match large tie keeps source order exactly', () {
+      // >=100 equal-score items: past the size where List.sort's
+      // instability would show if the decorate-index were dropped.
+      final items = [
+        for (var i = 0; i < 120; i++)
+          _item('One Piece $i', id: 'i$i'),
+      ];
+      final state = _stateFor('one piece', items);
+      expect(ids(state), [for (var i = 0; i < 120; i++) 'i$i']);
     });
   });
 

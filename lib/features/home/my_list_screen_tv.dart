@@ -39,6 +39,7 @@ import 'tv_search/tv_glass_pill.dart';
 import 'package:hutatsu/core/routing/app_navigator.dart';
 import 'package:hutatsu/core/routing/app_routes.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
+import 'package:hutatsu/core/collections/stable_sort.dart';
 
 /// Left inset of the tabs and grid, the same as Home's rows.
 const double _kEdge = 24;
@@ -573,14 +574,18 @@ class _MyListScreenTvState extends State<MyListScreenTv> {
     List<String> customListNames = const [],
   }) {
     final statuses = presentLibraryStatuses(entries);
-    final customLists = <String>[...customListNames];
+    var customLists = <String>[...customListNames];
     if (!isMyList) {
       for (final e in entries) {
         for (final name in e.customLists) {
           if (!customLists.contains(name)) customLists.add(name);
         }
       }
-      customLists.sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
+      customLists = stableSorted(
+        customLists,
+        ((String a, String b) => a.toLowerCase().compareTo(b.toLowerCase()))
+            .thenBy((name) => name),
+      );
     }
     final categories = isMyList
         ? (_cats?.all() ?? const <ListCategory>[])

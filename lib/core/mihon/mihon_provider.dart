@@ -20,6 +20,7 @@ import 'mihon_source_info.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
 import 'package:hutatsu/core/null_if_empty.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
+import 'package:hutatsu/core/collections/stable_sort.dart';
 
 /// Shared channel — matches the name registered in [MihonBridge.attach].
 const MethodChannel _mihonChannel = MethodChannel('zangetsu/mihon');
@@ -434,8 +435,9 @@ class MihonProvider implements BaseProvider, ReadingProvider {
 List<Episode> sortChaptersAscending(List<Episode> chapters) {
   if (chapters.length < 2) return chapters;
   if (chapters.every((e) => e.number != null)) {
-    final sorted = [...chapters]..sort((a, b) => a.number!.compareTo(b.number!));
-    return sorted;
+    return stableSorted(chapters, ((Episode a, Episode b) => a.number!.compareTo(b.number!))
+          .thenBy((e) => e.title.toLowerCase())
+          .thenBy((e) => e.id));
   }
   return chapters.reversed.toList();
 }

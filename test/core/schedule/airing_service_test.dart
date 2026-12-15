@@ -97,6 +97,27 @@ void main() {
     expect(grouped.keys.length, 2);
   });
 
+  test('groupByLocalDay: equal air times break by title/episode/id', () {
+    AiringEntry e(String title, int episode, int mal) => AiringEntry(
+          malId: MalId(mal),
+          title: title,
+          coverUrl: null,
+          episode: episode,
+          airsAtLocal: DateTime(2026, 9, 1, 12),
+          format: 'TV',
+        );
+    final grouped = groupByLocalDay([
+      e('Beta', 1, 2),
+      e('Alpha', 2, 3),
+      e('Alpha', 1, 9),
+      e('Alpha', 1, 4),
+    ]);
+    expect(
+      grouped.values.single.map((x) => '${x.title}/${x.episode}/${x.malId}'),
+      ['Alpha/1/4', 'Alpha/1/9', 'Alpha/2/3', 'Beta/1/2'],
+    );
+  });
+
   test('filterByMalIds keeps only matching malIds', () {
     AiringEntry e(int? mal) => AiringEntry(
         malId: MalId.fromNullable(mal), title: 't', coverUrl: null, episode: 1,

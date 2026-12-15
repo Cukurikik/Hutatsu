@@ -32,6 +32,7 @@ import 'external_subtitle_export.dart';
 import 'video_destination.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
+import 'package:hutatsu/core/collections/stable_sort.dart';
 
 /// Owns offline downloads. Direct-file (MP4/MKV) sources go through
 /// background_downloader (true background); HLS (m3u8) sources go through the
@@ -414,9 +415,12 @@ class DownloadManager extends ChangeNotifier {
 
   // ── Reads ────────────────────────────────────────────────────────────────
 
-  List<DownloadRecord> get all =>
-      _records.values.toList()
-        ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+  List<DownloadRecord> get all => stableSorted(
+    _records.values.toList(),
+    ((DownloadRecord a, DownloadRecord b) =>
+            b.createdAt.compareTo(a.createdAt))
+        .thenBy((r) => r.id),
+  );
 
   /// Records grouped by show, newest show first.
   Map<String, List<DownloadRecord>> get byShow {
@@ -510,11 +514,14 @@ class DownloadManager extends ChangeNotifier {
     // starts before later episodes, regardless of selection order upstream.
     // The HLS queue and MP4 queue are both FIFO, so dispatch order is start
     // order. ponytail: sort here, not in every caller.
-    final ordered = [...episodes]
-      ..sort((a, b) {
-        final s = (a.season ?? 0).compareTo(b.season ?? 0);
-        return s != 0 ? s : (a.number ?? 0).compareTo(b.number ?? 0);
-      });
+    final ordered = stableSorted(episodes, (a, b) {
+      final s = (a.season ?? 0).compareTo(b.season ?? 0);
+      if (s != 0) return s;
+      final n = (a.number ?? 0).compareTo(b.number ?? 0);
+      if (n != 0) return n;
+      final t = a.title.toLowerCase().compareTo(b.title.toLowerCase());
+      return t != 0 ? t : a.id.compareTo(b.id);
+    });
     final pending = <DownloadRecord>[];
     for (final ep in ordered) {
       final id = _idFor(sourceId, showId, EpisodeId(ep.id));
@@ -2059,6 +2066,15 @@ class DownloadManager extends ChangeNotifier {
   /// quality. 'best' = highest first; otherwise by CLOSENESS to the requested
   /// height (so 360p gets the smallest file) — ties go to the higher quality.
   /// The full ordered list doubles as the try-next fallback.
+  /// Test seam: the ranking rule itself (equal heights keep provider
+  /// order) is otherwise only reachable through a live download.
+  @visibleForTesting
+  static List<VideoSource> rankedSourcesForTest(
+    List<VideoSource> sources,
+    String quality, {
+    String category = '',
+  }) => _ranked(sources, quality, category: category);
+
   static List<VideoSource> _ranked(
     List<VideoSource> sources,
     String quality, {
@@ -2069,23 +2085,23 @@ class DownloadManager extends ChangeNotifier {
     final byCategory = sourcesForDownloadCategory(sources, category);
     final list = List<VideoSource>.from(byCategory.where((s) => !isDash(s)));
     if (list.isEmpty) return const [];
+    // Equal heights keep provider order: that order is the provider's
+    // own mirror preference (the rule sortByQuality already follows),
+    // and the head of this list is what gets downloaded first.
     if (quality == 'best') {
-      list.sort((a, b) => _height(b).compareTo(_height(a)));
-      return list;
+      return stableSorted(list, (a, b) => _height(b).compareTo(_height(a)));
     }
     final want = int.tryParse(
       RegExp(r'(\d{3,4})').firstMatch(quality)?.group(1) ?? '',
     );
     if (want == null) {
-      list.sort((a, b) => _height(b).compareTo(_height(a)));
-      return list;
+      return stableSorted(list, (a, b) => _height(b).compareTo(_height(a)));
     }
-    list.sort((a, b) {
+    return stableSorted(list, (a, b) {
       final da = (_height(a) - want).abs();
       final db = (_height(b) - want).abs();
       if (da != db) return da.compareTo(db); // closest to requested first
       return _height(b).compareTo(_height(a)); // tie → higher quality
     });
-    return list;
   }
 }

@@ -20,6 +20,7 @@ import 'seanime_ref.dart';
 import 'seanime_repo_url.dart';
 import 'seanime_runtime.dart';
 import 'seanime_shim.dart';
+import 'package:hutatsu/core/collections/stable_sort.dart';
 
 /// One installed Seanime marketplace (or single manifest), as stored.
 class SeanimeRepo {
@@ -239,8 +240,12 @@ class SeanimeManager extends ChangeNotifier {
       if (raw is! Map) continue;
       out.add(_repoFromStored(key, raw));
     }
-    out.sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
-    return out;
+    return stableSorted(
+      out,
+      ((SeanimeRepo a, SeanimeRepo b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()))
+          .thenBy((r) => r.key)
+          .thenBy((r) => r.url),
+    );
   }
 
   SeanimeRepo _repoFromStored(String key, Map<dynamic, dynamic> raw) {

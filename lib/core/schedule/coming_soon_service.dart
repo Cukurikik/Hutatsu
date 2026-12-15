@@ -6,6 +6,7 @@ import 'schedule_models.dart';
 import '../zmode/simkl_catalogue.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 import '../time/clock.dart';
+import 'package:hutatsu/core/collections/stable_sort.dart';
 
 /// Maps a TMDB results array to entries; drops title-less or poster-and-date-less rows.
 List<ComingSoonEntry> parseTmdbResults(List<dynamic> results,
@@ -113,14 +114,20 @@ List<ComingSoonEntry> parseSimklCalendar(List<dynamic> rows,
 /// Concatenate + sort ascending by releaseDate; null dates sort last.
 List<ComingSoonEntry> mergeSortByDate(
     List<ComingSoonEntry> a, List<ComingSoonEntry> b) {
-  final all = [...a, ...b];
-  all.sort((x, y) {
-    if (x.releaseDate == null && y.releaseDate == null) return 0;
-    if (x.releaseDate == null) return 1;
-    if (y.releaseDate == null) return -1;
-    return x.releaseDate!.compareTo(y.releaseDate!);
+  return stableSorted([...a, ...b], (x, y) {
+    if (x.releaseDate != null && y.releaseDate != null) {
+      final d = x.releaseDate!.compareTo(y.releaseDate!);
+      if (d != 0) return d;
+    } else if (x.releaseDate == null && y.releaseDate != null) {
+      return 1; // undated sinks, as before
+    } else if (y.releaseDate == null && x.releaseDate != null) {
+      return -1;
+    }
+    final t = x.title.toLowerCase().compareTo(y.title.toLowerCase());
+    if (t != 0) return t;
+    final id = x.tmdbId.compareTo(y.tmdbId);
+    return id != 0 ? id : (x.isTv ? 1 : 0).compareTo(y.isTv ? 1 : 0);
   });
-  return all;
 }
 
 /// Keep only genuinely-upcoming titles (release today or later) plus
@@ -147,20 +154,23 @@ Map<DateTime, List<ComingSoonEntry>> groupSoonByLocalDay(
     final day = DateTime(d.year, d.month, d.day);
     (map[day] ??= []).add(e);
   }
-  for (final list in map.values) {
+  for (final entry in map.entries) {
     // Most-popular first, unranked last, alphabetical within a tie. A day of
     // this calendar is ~330 rows and alphabetical buried anything worth
     // seeing under daily serials; rank is the feed's own popularity order.
     // Movies mostly have no rank (the feed only ranks ~7% of them), so that
     // side stays effectively alphabetical — no worse than before.
-    list.sort((a, b) {
+    map[entry.key] = stableSorted(entry.value, (a, b) {
       final ra = a.rank, rb = b.rank;
       if (ra != rb) {
         if (ra == null) return 1;
         if (rb == null) return -1;
         return ra.compareTo(rb);
       }
-      return a.title.toLowerCase().compareTo(b.title.toLowerCase());
+      final t = a.title.toLowerCase().compareTo(b.title.toLowerCase());
+      if (t != 0) return t;
+      final id = a.tmdbId.compareTo(b.tmdbId);
+      return id != 0 ? id : (a.isTv ? 1 : 0).compareTo(b.isTv ? 1 : 0);
     });
   }
   return map;

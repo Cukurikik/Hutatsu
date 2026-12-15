@@ -14,6 +14,7 @@ import 'stremio_manager.dart';
 import 'package:hutatsu/core/async/serial_queue.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 import '../time/clock.dart';
+import 'package:hutatsu/core/collections/stable_sort.dart';
 
 /// An encrypted last-good preview; fresh catalogue requests always run alongside it.
 ///
@@ -181,9 +182,13 @@ class StremioHomeCache {
         if (entry is File && entry.path.endsWith('.bin')) entry,
     ];
     if (files.length <= _keep) return;
-    final stamped = [
-      for (final f in files) (file: f, at: (await f.stat()).modified),
-    ]..sort((a, b) => a.at.compareTo(b.at));
+    final stamped = stableSorted(
+      [for (final f in files) (file: f, at: (await f.stat()).modified)],
+      (a, b) {
+        final c = a.at.compareTo(b.at);
+        return c != 0 ? c : a.file.path.compareTo(b.file.path);
+      },
+    );
     for (final old in stamped.take(stamped.length - _keep)) {
       await old.file.delete();
     }

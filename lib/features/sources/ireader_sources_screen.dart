@@ -32,6 +32,7 @@ import '../../l10n/l10n.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 import '../../core/dexgate/dex_trust.dart';
 import 'dex_trust_dialog.dart';
+import 'package:hutatsu/core/collections/stable_sort.dart';
 
 /// Dedicated IReader (novel) ecosystem screen — Installed + Repositories in one
 /// scroll. Structural twin of `AniyomiSourcesScreen`
@@ -462,8 +463,13 @@ class _IReaderExtensionGroupState extends State<_IReaderExtensionGroup> {
   Widget build(BuildContext context) {
     // Sources of one extension share a display name; sort the revealed rows by
     // language so the expanded list reads predictably.
-    final rows = [...widget.sources]
-      ..sort((a, b) => a.info.lang.compareTo(b.info.lang));
+    // Language alone ties most rows; display name, then source id.
+    final rows = stableSorted(
+      widget.sources,
+      ((IReaderProvider a, IReaderProvider b) => a.info.lang.compareTo(b.info.lang))
+          .thenBy((s) => s.displayName.toLowerCase())
+          .thenBy((s) => s.sourceId),
+    );
     final name = rows.first.displayName;
     // Highlight the extension while any of its languages is the active source.
     final active = rows.any((s) => s.sourceId == SourceId(widget.activeId));

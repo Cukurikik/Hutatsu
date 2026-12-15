@@ -10,6 +10,7 @@ import '../environment.dart';
 import '../supabase/supabase_service.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
+import 'package:hutatsu/core/collections/stable_sort.dart';
 
 /// How a series group picks its grid cover.
 enum SeriesCoverMode { auto, entry, custom }
@@ -175,13 +176,15 @@ class SeriesGroupStore {
   List<SeriesGroup> all() {
     final raw = _box.get(_groupsKey);
     if (raw is! List) return const [];
-    final out = raw.map(SeriesGroup.fromMap).whereType<SeriesGroup>().toList()
-      ..sort((a, b) {
+    final out = stableSorted(
+      raw.map(SeriesGroup.fromMap).whereType<SeriesGroup>().toList(),
+      (a, b) {
         final p = a.position.compareTo(b.position);
-        return p != 0
-            ? p
-            : a.title.toLowerCase().compareTo(b.title.toLowerCase());
-      });
+        if (p != 0) return p;
+        final t = a.title.toLowerCase().compareTo(b.title.toLowerCase());
+        return t != 0 ? t : a.id.compareTo(b.id);
+      },
+    );
     return out;
   }
 

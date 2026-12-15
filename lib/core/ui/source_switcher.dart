@@ -39,6 +39,7 @@ import 'states.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
 import 'package:hutatsu/core/null_if_empty.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
+import 'package:hutatsu/core/collections/stable_sort.dart';
 
 /// Installed-and-enabled sources bucketed by category, each as an `(id, label)`
 /// row. Reused by the source switcher and the search source picker.
@@ -151,17 +152,24 @@ SourceBuckets categorizedSources() {
     );
   }
 
-  int byLabel(a, b) => sourceRowName(
-    row(a).label,
-  ).toLowerCase().compareTo(sourceRowName(row(b).label).toLowerCase());
+  int byLabel(a, b) {
+    final c = sourceRowName(
+      row(a).label,
+    ).toLowerCase().compareTo(sourceRowName(row(b).label).toLowerCase());
+    if (c != 0) return c;
+    // Same label from different repos: repo, then id decide.
+    final ra = row(a), rb = row(b);
+    final r = (ra.repo ?? '').compareTo(rb.repo ?? '');
+    return r != 0 ? r : ra.id.compareTo(rb.id);
+  }
 
   final enabled = reg.getAll().where((e) => e.enabled).toList();
-  final anime = <({EntityId id, String label, String? repo, String? icon})>[];
-  final movies = <({EntityId id, String label, String? repo, String? icon})>[];
+  var anime = <({EntityId id, String label, String? repo, String? icon})>[];
+  var movies = <({EntityId id, String label, String? repo, String? icon})>[];
   final nsfw = <({EntityId id, String label, String? repo, String? icon})>[];
-  final manga = <({EntityId id, String label, String? repo, String? icon})>[];
-  final novel = <({EntityId id, String label, String? repo, String? icon})>[];
-  for (final e in (enabled..sort(byLabel))) {
+  var manga = <({EntityId id, String label, String? repo, String? icon})>[];
+  var novel = <({EntityId id, String label, String? repo, String? icon})>[];
+  for (final e in stableSorted(enabled, byLabel)) {
     if (nsfwIds.contains(e.name)) {
       if (nsfwEnabled) nsfw.add(row(e));
       continue; // NSFW sources live only in their own group
@@ -197,9 +205,14 @@ SourceBuckets categorizedSources() {
   int byRowLabel(
     ({EntityId id, String label, String? repo, String? icon}) a,
     ({EntityId id, String label, String? repo, String? icon}) b,
-  ) => sourceRowName(
-    a.label,
-  ).toLowerCase().compareTo(sourceRowName(b.label).toLowerCase());
+  ) {
+    final c = sourceRowName(
+      a.label,
+    ).toLowerCase().compareTo(sourceRowName(b.label).toLowerCase());
+    if (c != 0) return c;
+    final r = (a.repo ?? '').compareTo(b.repo ?? '');
+    return r != 0 ? r : a.id.compareTo(b.id);
+  }
   final mgr = sl<CloudStreamManager>();
   // Map each CS source to its origin repo's name, for the repo tag, and to
   // the repo catalog's advertised icon (loaded providers don't carry one
@@ -481,10 +494,10 @@ SourceBuckets categorizedSources() {
     }
   }
 
-  anime.sort(byRowLabel);
-  movies.sort(byRowLabel);
-  manga.sort(byRowLabel);
-  novel.sort(byRowLabel);
+  anime = stableSorted(anime, byRowLabel);
+  movies = stableSorted(movies, byRowLabel);
+  manga = stableSorted(manga, byRowLabel);
+  novel = stableSorted(novel, byRowLabel);
 
   return (anime: anime, movies: movies, nsfw: nsfw, manga: manga, novel: novel);
 }
@@ -1289,10 +1302,16 @@ class _SourcePickerSheetState extends State<_SourcePickerSheet> {
   /// carry both, the pool is shared, and hunting for a source under a heading
   /// that guessed wrong is worse than one alphabetical list. NSFW stays
   /// separate: that split is deliberate and gated on the Privacy toggle.
-  List<({EntityId id, String label, String? repo, String? icon})> get _video => [
-    ...widget.buckets.anime,
-    ...widget.buckets.movies,
-  ]..sort((x, y) => x.label.toLowerCase().compareTo(y.label.toLowerCase()));
+  List<({EntityId id, String label, String? repo, String? icon})> get _video =>
+      stableSorted(
+        [...widget.buckets.anime, ...widget.buckets.movies],
+        (x, y) {
+          final c = x.label.toLowerCase().compareTo(y.label.toLowerCase());
+          if (c != 0) return c;
+          final r = (x.repo ?? '').compareTo(y.repo ?? '');
+          return r != 0 ? r : x.id.compareTo(y.id);
+        },
+      );
 
   /// Source id that should receive autofocus on TV — current selection if
   /// present, else the first row. Null when Auto Resolve owns autofocus.

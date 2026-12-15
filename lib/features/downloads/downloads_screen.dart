@@ -36,6 +36,7 @@ import '../sources/sources_ui.dart';
 import 'package:hutatsu/core/routing/app_navigator.dart';
 import 'package:hutatsu/core/routing/app_routes.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
+import 'package:hutatsu/core/collections/stable_sort.dart';
 
 /// Poster library for saved shows, opening the existing episode controls.
 class DownloadsScreen extends StatefulWidget {
@@ -499,9 +500,17 @@ class _DownloadsScreenState extends State<DownloadsScreen>
         >[];
     for (final entry in groups.entries) {
       if (entry.value.isEmpty) continue;
-      final records = [
-        ...entry.value,
-      ]..sort((a, b) => (a.episodeNumber ?? 0).compareTo(b.episodeNumber ?? 0));
+      final records = stableSorted(entry.value, (a, b) {
+        // Season first: E1 of season 2 must not tie with (or precede)
+        // E1 of season 1 — the old key had no season at all. This is a
+        // deliberate visible change for multi-season downloads.
+        final s = (a.episodeSeason ?? 0).compareTo(b.episodeSeason ?? 0);
+        if (s != 0) return s;
+        final n = (a.episodeNumber ?? 0).compareTo(b.episodeNumber ?? 0);
+        if (n != 0) return n;
+        final c = a.createdAt.compareTo(b.createdAt);
+        return c != 0 ? c : a.id.compareTo(b.id);
+      });
       final showMatch = records.first.showTitle.toLowerCase().contains(q);
       final episodes = q.isEmpty || showMatch
           ? records
@@ -726,10 +735,19 @@ class _DownloadedShowScreenState extends State<_DownloadedShowScreen> {
     return ListenableBuilder(
       listenable: manager,
       builder: (context, _) {
-        final records = [...?manager.byShow[widget.showId]]
-          ..sort(
-            (a, b) => (a.episodeNumber ?? 0).compareTo(b.episodeNumber ?? 0),
-          );
+        final records = stableSorted(
+          manager.byShow[widget.showId] ?? const <DownloadRecord>[],
+          (a, b) {
+            // Season first (see the list above): the old key had no
+            // season, so multi-season order was arbitrary.
+            final s = (a.episodeSeason ?? 0).compareTo(b.episodeSeason ?? 0);
+            if (s != 0) return s;
+            final n = (a.episodeNumber ?? 0).compareTo(b.episodeNumber ?? 0);
+            if (n != 0) return n;
+            final c = a.createdAt.compareTo(b.createdAt);
+            return c != 0 ? c : a.id.compareTo(b.id);
+          },
+        );
         final q = widget.query.trim().toLowerCase();
         final episodes = records.isEmpty
             ? <DownloadRecord>[]

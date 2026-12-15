@@ -19,6 +19,7 @@ import 'aniyomi_mapping.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
 import 'package:hutatsu/core/null_if_empty.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
+import 'package:hutatsu/core/collections/stable_sort.dart';
 
 /// Shared channel — matches the name registered in [AniyomiBridge.attach].
 const MethodChannel _aniChannel = MethodChannel('zangetsu/aniyomi');
@@ -402,8 +403,10 @@ class AniyomiProvider implements BaseProvider {
 List<Episode> sortEpisodesAscending(List<Episode> eps) {
   if (eps.length < 2) return eps;
   if (eps.every((e) => e.number != null)) {
-    final sorted = [...eps]..sort((a, b) => a.number!.compareTo(b.number!));
-    return sorted;
+    // Duplicate numbers (specials/versions) break by title, then id.
+    return stableSorted(eps, ((Episode a, Episode b) => a.number!.compareTo(b.number!))
+          .thenBy((e) => e.title.toLowerCase())
+          .thenBy((e) => e.id));
   }
   return eps.reversed.toList();
 }

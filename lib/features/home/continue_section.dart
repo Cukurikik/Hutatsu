@@ -20,6 +20,7 @@ import '../../core/ui/placement_slide.dart';
 import '../../core/ui/poster_card.dart';
 import '../../l10n/l10n.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
+import 'package:hutatsu/core/collections/stable_sort.dart';
 
 /// Identity for an exiting continue card. Plain `sourceId::showId` — the set
 /// only lives for the animation inside this row, so it needs a stable string,
@@ -140,13 +141,20 @@ class ContinueSection extends StatelessWidget {
         final history = sl<WatchHistory>().recent();
         // Ghosts of cards mid-dissolve, re-sorted by recency so each holds
         // its slot instead of jumping to the end.
-        final all = [...history];
+        var all = [...history];
         for (final g in ghostWatch) {
           if (all.every((e) => watchGhostKey(e) != watchGhostKey(g))) {
             all.add(g);
           }
         }
-        all.sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
+        all = stableSorted(
+          all,
+          ((HistoryEntry a, HistoryEntry b) =>
+                  b.updatedAt.compareTo(a.updatedAt))
+              .thenBy((e) => e.showTitle.toLowerCase())
+              .thenBy((e) => e.sourceId)
+              .thenBy((e) => e.showId),
+        );
         return ContinueWatchingRow(
           history: _visible(all, watchGhostKey, 'w::'),
           onSeeAll: onSeeAll,
@@ -173,13 +181,19 @@ class ContinueSection extends StatelessWidget {
       valueListenable: Hive.box<Map>(ReadHistory.boxName).listenable(),
       builder: (context, _, _) {
         final history = sl<ReadHistory>().recent(type: type);
-        final all = [...history];
+        var all = [...history];
         for (final g in ghostReading) {
           if (all.every((e) => readGhostKey(e) != readGhostKey(g))) {
             all.add(g);
           }
         }
-        all.sort((a, b) => b.updatedMs.compareTo(a.updatedMs));
+        all = stableSorted(
+          all,
+          ((ReadEntry a, ReadEntry b) => b.updatedMs.compareTo(a.updatedMs))
+              .thenBy((e) => e.title.toLowerCase())
+              .thenBy((e) => e.sourceId)
+              .thenBy((e) => e.showId),
+        );
         return ContinueReadingRow(
           history: _visible(all, readGhostKey, 'r::'),
           onResumeReading: onResumeReading,

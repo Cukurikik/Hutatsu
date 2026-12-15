@@ -243,12 +243,14 @@ class _ZInstalledSection extends StatelessWidget {
           return snap;
         }
 
-        final keys = groups.keys.toList()
-          ..sort((a, b) {
-            if (a == kBundledRepoUrl) return -1;
-            if (b == kBundledRepoUrl) return 1;
-            return nameFor(RepoUrl(a)).toLowerCase().compareTo(nameFor(RepoUrl(b)).toLowerCase());
-          });
+        final keys = stableSorted(groups.keys.toList(), (a, b) {
+          if (a == kBundledRepoUrl) return -1;
+          if (b == kBundledRepoUrl) return 1;
+          final n = nameFor(RepoUrl(a))
+              .toLowerCase()
+              .compareTo(nameFor(RepoUrl(b)).toLowerCase());
+          return n != 0 ? n : a.compareTo(b);
+        });
 
         return Column(
           children: [
@@ -257,16 +259,18 @@ class _ZInstalledSection extends StatelessWidget {
                 title: nameFor(RepoUrl(key)),
                 repoUrl: RepoUrl(key),
                 searching: query.trim().isNotEmpty,
-                entries: groups[key]!
-                  ..sort((a, b) {
-                    final an = a.displayName.isNotEmpty
-                        ? a.displayName
-                        : a.name;
-                    final bn = b.displayName.isNotEmpty
-                        ? b.displayName
-                        : b.name;
-                    return an.toLowerCase().compareTo(bn.toLowerCase());
-                  }),
+                entries: stableSorted(groups[key]!, (a, b) {
+                  final an = a.displayName.isNotEmpty
+                      ? a.displayName
+                      : a.name;
+                  final bn = b.displayName.isNotEmpty
+                      ? b.displayName
+                      : b.name;
+                  final c = an.toLowerCase().compareTo(bn.toLowerCase());
+                  if (c != 0) return c;
+                  final exact = an.compareTo(bn);
+                  return exact != 0 ? exact : a.name.compareTo(b.name);
+                }),
               ),
           ],
         );

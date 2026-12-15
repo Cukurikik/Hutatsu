@@ -25,6 +25,7 @@ import '../search_target.dart';
 import 'search_event.dart';
 import 'search_state.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
+import 'package:hutatsu/core/collections/stable_sort.dart';
 
 class SearchBloc extends Bloc<SearchEvent, SearchState> {
   SearchBloc({
@@ -596,7 +597,11 @@ class SearchBloc extends Bloc<SearchEvent, SearchState> {
         SourceHealth.slow => 1,
         SourceHealth.dead => 2,
       };
-      sources.sort(
+      // Stable only: within one health class the user's source order
+      // is the fan-out priority — an alphabetical tie-break would
+      // silently override it.
+      sources = stableSorted(
+        sources,
         (a, b) =>
             rank(health.statusOf(a.id)).compareTo(rank(health.statusOf(b.id))),
       );

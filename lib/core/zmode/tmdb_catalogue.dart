@@ -12,6 +12,7 @@ import 'video_catalogue.dart';
 import 'metadata_filters.dart';
 import 'zmode_ids.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
+import 'package:hutatsu/core/collections/stable_sort.dart';
 
 typedef TmdbGet =
     Future<Map<String, dynamic>?> Function(
@@ -238,12 +239,20 @@ class TmdbCatalogue implements VideoCatalogue {
     if (rawResults is! List) {
       return const MediaItemPage(items: [], hasMore: false);
     }
-    final candidates = rawResults
+    var candidates = rawResults
         .whereType<Map>()
         .map(Map<String, dynamic>.from)
         .where((item) => _matchesProviderSearchFilters(item, filters))
         .toList();
-    candidates.sort((a, b) => _compareSearchResults(a, b, filters.sort));
+    // Ties in every mode break by title, then media type, then id:
+    // this order decides both display and availability-check order.
+    candidates = stableSorted(
+      candidates,
+      ((a, b) => _compareSearchResults(a, b, filters.sort))
+          .thenBy((m) => '${m['name'] ?? m['title'] ?? ''}'.toLowerCase())
+          .thenBy((m) => '${m['media_type'] ?? ''}')
+          .thenBy((m) => (m['id'] as num?)?.toInt() ?? 0),
+    );
 
     final found = <MediaItem>[];
     // Keep the burst modest: one query yields up to 20 results, but availability

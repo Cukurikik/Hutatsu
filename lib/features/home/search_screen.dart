@@ -69,6 +69,7 @@ import '../search/search_target.dart';
 import 'package:hutatsu/core/routing/app_navigator.dart';
 import 'package:hutatsu/core/routing/app_routes.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
+import 'package:hutatsu/core/collections/stable_sort.dart';
 
 /// Dedicated search screen pushed from the Home header search icon.
 /// What a freshly opened Search starts filtered by.
@@ -1380,12 +1381,13 @@ null)).then((_) {
     // Active source pinned directly under "All sources" instead of wherever it
     // happens to fall alphabetically — it's the one row you're most likely to
     // want, and with a long source list it was otherwise a scroll away.
-    final sources = [..._modeSources]
-      ..sort((a, b) {
-        if (a.id == activeId) return -1;
-        if (b.id == activeId) return 1;
-        return 0;
-      });
+    // Stable only: everything after the active source must keep
+    // _modeSources order.
+    final sources = stableSorted(_modeSources, (a, b) {
+      if (a.id == activeId) return -1;
+      if (b.id == activeId) return 1;
+      return 0;
+    });
     showModalBottomSheet<void>(
       context: context,
       backgroundColor: AppColors.surface,

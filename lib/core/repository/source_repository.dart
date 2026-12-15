@@ -57,6 +57,7 @@ import 'source_domain_overrides.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
 import 'package:hutatsu/core/null_if_empty.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
+import 'package:hutatsu/core/collections/stable_sort.dart';
 
 /// Facade over the active provider runtime for the UI layer.
 /// The active source is driven by [activeSource] so callers can switch at
@@ -1613,8 +1614,12 @@ List<Episode> normalizeEpisodeOrder(List<Episode> eps) {
     }
   }
   if (ordered) return eps;
-  return [...eps]..sort((a, b) {
+  return stableSorted(eps, (a, b) {
     final s = (a.season ?? 0).compareTo(b.season ?? 0);
-    return s != 0 ? s : a.number!.compareTo(b.number!);
+    if (s != 0) return s;
+    final n = a.number!.compareTo(b.number!);
+    if (n != 0) return n;
+    final t = a.title.toLowerCase().compareTo(b.title.toLowerCase());
+    return t != 0 ? t : a.id.compareTo(b.id);
   });
 }

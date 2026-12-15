@@ -12,6 +12,7 @@ import '../supabase/cloud_postgrest.dart';
 import '../environment.dart';
 import '../supabase/supabase_service.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
+import 'package:hutatsu/core/collections/stable_sort.dart';
 
 class HistoryEntry {
   HistoryEntry({
@@ -459,18 +460,28 @@ class WatchHistory {
     );
   }
 
+  /// Newest first; equal timestamps (bulk restore, two devices)
+  /// break by title, then source/show id — Hive key order is not a
+  /// record of anything.
+  static final Comparator<HistoryEntry> _byUpdatedDesc =
+      ((HistoryEntry a, HistoryEntry b) => b.updatedAt.compareTo(a.updatedAt))
+          .thenBy((e) => e.showTitle.toLowerCase())
+          .thenBy((e) => e.sourceId)
+          .thenBy((e) => e.showId);
+
   /// Newest-first, excluding finished episodes (the Continue Watching feed).
   List<HistoryEntry> recent({int limit = 20}) {
-    final all = _entriesFor(_profileId).where((e) => !e.finished).toList()
-      ..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
+    final all = stableSorted(
+      _entriesFor(_profileId).where((e) => !e.finished).toList(),
+      _byUpdatedDesc,
+    );
     return all.take(limit).toList();
   }
 
   /// Every watched show, newest-first, including finished ones — the full
   /// History screen (Continue Watching only surfaces the unfinished subset).
   List<HistoryEntry> all() {
-    return _entriesFor(_profileId)
-      ..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
+    return stableSorted(_entriesFor(_profileId), _byUpdatedDesc);
   }
 
   List<HistoryEntry> _entriesFor(ProfileId profileId) => [

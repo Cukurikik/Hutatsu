@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import '../models/video_source.dart';
+import 'package:hutatsu/core/collections/stable_sort.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Download size estimates. Shown with a "~" and used only for display + the
@@ -32,8 +33,7 @@ List<HlsVariant> parseHlsVariants(String manifest) {
       height: res == null ? null : int.tryParse(res.group(1)!),
     ));
   }
-  out.sort((a, b) => b.bandwidth.compareTo(a.bandwidth));
-  return out;
+  return stableSorted(out, (a, b) => b.bandwidth.compareTo(a.bandwidth));
 }
 
 /// Height parsed from a quality label like "1080p" or "720p60", else null

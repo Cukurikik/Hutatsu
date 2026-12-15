@@ -15,6 +15,7 @@ import '../supabase/supabase_service.dart';
 import '../zmode/zmode_ids.dart';
 import 'package:json_annotation/json_annotation.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
+import 'package:hutatsu/core/collections/stable_sort.dart';
 
 part 'read_history.g.dart';
 
@@ -556,6 +557,14 @@ class ReadHistory {
   ReadEntry _fromMap(Map raw) =>
       ReadEntry.fromJson(Map<String, dynamic>.from(raw));
 
+  /// Newest first; equal timestamps break by title, then source/show
+  /// id (same rule as watch history).
+  static final Comparator<ReadEntry> _byUpdatedDesc =
+      ((ReadEntry a, ReadEntry b) => b.updatedMs.compareTo(a.updatedMs))
+          .thenBy((e) => e.title.toLowerCase())
+          .thenBy((e) => e.sourceId)
+          .thenBy((e) => e.showId);
+
   /// Newest-first, excluding finished chapters (the Continue Reading feed).
   /// [type] filters to one kind (manga or novel) — the box mixes both, so the
   /// Continue Reading row passes the current mode's type to avoid showing manga
@@ -566,8 +575,8 @@ class ReadHistory {
         _entriesFor(_profileId)
             .where((e) => !e.finished && (type == null || e.type == type))
             .toList()
-          ..sort((a, b) => b.updatedMs.compareTo(a.updatedMs));
-    return all.take(limit).toList();
+          ;
+    return stableSorted(all, _byUpdatedDesc).take(limit).toList();
   }
 
   /// Every read title, newest-first, including finished ones — backs both the
@@ -575,8 +584,7 @@ class ReadHistory {
   /// not just the unfinished subset [recent] surfaces. The box mixes manga and
   /// novel; callers filter on [ReadEntry.type].
   List<ReadEntry> all() {
-    return _entriesFor(_profileId)
-      ..sort((a, b) => b.updatedMs.compareTo(a.updatedMs));
+    return stableSorted(_entriesFor(_profileId), _byUpdatedDesc);
   }
 
   List<ReadEntry> _entriesFor(ProfileId profileId) => [

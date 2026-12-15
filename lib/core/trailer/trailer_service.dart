@@ -3,6 +3,7 @@ import 'package:youtube_explode_dart/youtube_explode_dart.dart';
 
 import '../models/provider_info.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
+import 'package:hutatsu/core/collections/stable_sort.dart';
 
 /// Resolves a YouTube trailer id for a title from a metadata provider.
 ///
@@ -92,12 +93,13 @@ class TrailerService {
     final yt = YoutubeExplode();
     try {
       final manifest = await yt.videos.streamsClient.getManifest(youtubeId);
-      final videoOnly = manifest.videoOnly.toList();
+      var videoOnly = manifest.videoOnly.toList();
       final audioOnly = manifest.audioOnly;
       if (videoOnly.isEmpty || audioOnly.isEmpty) return null;
       // Highest quality at or below 1080p (a trailer doesn't need 1440/4K);
       // if nothing is ≤1080p, take the lowest available (closest to 1080).
-      videoOnly.sort(
+      videoOnly = stableSorted(
+        videoOnly,
         (a, b) => b.videoResolution.height.compareTo(a.videoResolution.height),
       );
       final atMost1080 =

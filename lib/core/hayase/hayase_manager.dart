@@ -21,6 +21,7 @@ import 'hayase_ref.dart';
 import 'hayase_repo_url.dart';
 import 'hayase_runtime.dart';
 import 'hayase_shim.dart';
+import 'package:hutatsu/core/collections/stable_sort.dart';
 
 /// One installed Hayase index, as stored.
 class HayaseRepo {
@@ -199,8 +200,12 @@ class HayaseManager extends ChangeNotifier {
       if (raw is! Map) continue;
       out.add(_repoFromStored(key, raw));
     }
-    out.sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
-    return out;
+    return stableSorted(
+      out,
+      ((HayaseRepo a, HayaseRepo b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()))
+          .thenBy((r) => r.key)
+          .thenBy((r) => r.url),
+    );
   }
 
   HayaseRepo _repoFromStored(String key, Map<dynamic, dynamic> raw) {

@@ -1,4 +1,5 @@
 import 'package:flutter/widgets.dart';
+import 'package:hutatsu/core/collections/stable_sort.dart';
 
 /// The languages manga/anime source extensions ship in, keyed by base ISO code.
 ///
@@ -204,14 +205,14 @@ List<T> visibleInstalledSources<T>(
 /// Filterable language codes for the picker, English first then alphabetical by
 /// name.
 List<String> sortedSourceLangCodes() {
-  final codes = kSourceLanguages.keys.toList()
-    ..sort((a, b) {
-      if (a == b) return 0;
-      if (a == 'en') return -1;
-      if (b == 'en') return 1;
-      return kSourceLanguages[a]!.compareTo(kSourceLanguages[b]!);
-    });
-  return codes;
+  return stableSorted(kSourceLanguages.keys.toList(), (a, b) {
+    if (a == b) return 0;
+    if (a == 'en') return -1;
+    if (b == 'en') return 1;
+    final byName = kSourceLanguages[a]!.compareTo(kSourceLanguages[b]!);
+    // Two codes can share a display name; the code itself breaks it.
+    return byName != 0 ? byName : a.compareTo(b);
+  });
 }
 
 /// Display name for a language code (falls back to the raw code for the rare

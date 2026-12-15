@@ -3,6 +3,7 @@ import 'package:dio/dio.dart';
 import '../models/person.dart';
 import 'package:hutatsu/core/null_if_empty.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
+import 'package:hutatsu/core/collections/stable_sort.dart';
 
 /// Loads person pages — anime characters + voice actors/staff from AniList,
 /// movie/TV people from TMDB. Read-only, best-effort: any miss/failure returns
@@ -245,12 +246,16 @@ class PeopleService {
     final credits = await _get(WebUrl('$_tmdbBase/person/$id/combined_credits'));
     final castList = credits?['cast'];
     if (castList is List) {
-      final sorted = castList.whereType<Map>().toList()
-        ..sort(
-          (a, b) => ((b['popularity'] as num?) ?? 0).compareTo(
-            (a['popularity'] as num?) ?? 0,
-          ),
-        );
+      // Equal popularity (incl. the 0 default) at the take(30) cut
+      // breaks by title/name, then id.
+      final sorted = stableSorted(
+        castList.whereType<Map>().toList(),
+        ((a, b) => ((b['popularity'] as num?) ?? 0).compareTo(
+          (a['popularity'] as num?) ?? 0,
+        ))
+            .thenBy((c) => '${c['title'] ?? c['name'] ?? ''}'.toLowerCase())
+            .thenBy((c) => (c['id'] as num?)?.toInt() ?? 0),
+      );
       for (final c in sorted.take(30)) {
         final title = (c['title'] ?? c['name']) as String?;
         if (title == null || title.isEmpty) continue;

@@ -2,6 +2,7 @@ import '../../core/download/download_record.dart';
 import '../../core/models/episode.dart';
 import '../../core/models/video_source.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
+import 'package:hutatsu/core/collections/stable_sort.dart';
 
 final _seasonPrefix = RegExp(
   r'^S(\d+)(?=E\d|\s|[\u00b7.]|$)',
@@ -53,7 +54,7 @@ Future<({List<Episode> episodes, int startIndex})> downloadedSiblingQueue({
   required DownloadRecord record,
   required Future<bool> Function(DownloadRecord record) filePresent,
 }) async {
-  final done = <DownloadRecord>[];
+  var done = <DownloadRecord>[];
   for (final r in showRecords) {
     if (r.sourceId != record.sourceId || r.category != record.category) {
       continue;
@@ -71,11 +72,13 @@ Future<({List<Episode> episodes, int startIndex})> downloadedSiblingQueue({
       positions.length != done.length) {
     return downloadedEpisodePlaybackQueue(record: record);
   }
-  done.sort((a, b) {
+  done = stableSorted(done, (a, b) {
     final bySeason = (seasons[a.id] ?? 0).compareTo(seasons[b.id] ?? 0);
-    return bySeason != 0
-        ? bySeason
-        : a.episodeNumber!.compareTo(b.episodeNumber!);
+    if (bySeason != 0) return bySeason;
+    final byNumber = a.episodeNumber!.compareTo(b.episodeNumber!);
+    if (byNumber != 0) return byNumber;
+    final byCreated = a.createdAt.compareTo(b.createdAt);
+    return byCreated != 0 ? byCreated : a.id.compareTo(b.id);
   });
   final episodes = [
     for (final r in done)

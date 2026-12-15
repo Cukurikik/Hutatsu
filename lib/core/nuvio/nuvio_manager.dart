@@ -23,6 +23,7 @@ import 'nuvio_manifest.dart';
 import 'nuvio_provider.dart';
 import 'nuvio_ref.dart';
 import 'nuvio_stream_mapping.dart';
+import 'package:hutatsu/core/collections/stable_sort.dart';
 
 /// One installed Nuvio plugin repository, as stored.
 class NuvioRepo {
@@ -204,8 +205,12 @@ class NuvioManager extends ChangeNotifier {
       if (raw is! Map) continue;
       out.add(_repoFromStored(key, raw));
     }
-    out.sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
-    return out;
+    return stableSorted(
+      out,
+      ((NuvioRepo a, NuvioRepo b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()))
+          .thenBy((r) => r.key)
+          .thenBy((r) => r.url),
+    );
   }
 
   NuvioRepo _repoFromStored(String key, Map<dynamic, dynamic> raw) {

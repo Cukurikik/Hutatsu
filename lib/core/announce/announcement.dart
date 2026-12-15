@@ -5,6 +5,7 @@ import 'package:hutatsu/core/hive/safe_box.dart';
 import 'package:hutatsu/core/null_if_empty.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 import '../time/clock.dart';
+import 'package:hutatsu/core/collections/stable_sort.dart';
 
 /// A developer announcement fetched from the app's public announcements.json.
 ///
@@ -229,12 +230,12 @@ class AnnouncementStore {
 
   /// Received announcements, newest first (by [receivedAt]).
   List<Announcement> all() {
-    final rows = _box.values.whereType<Map>().toList()
-      ..sort(
-        (a, b) => ((b['receivedAt'] as num?) ?? 0).compareTo(
-          (a['receivedAt'] as num?) ?? 0,
-        ),
-      );
+    final rows = stableSorted(
+      _box.values.whereType<Map>().toList(),
+      ((a, b) => ((b['receivedAt'] as num?) ?? 0).compareTo(
+        (a['receivedAt'] as num?) ?? 0,
+      )).thenBy((r) => '${r['id'] ?? ''}'),
+    );
     return rows.map(Announcement.fromMap).toList();
   }
 

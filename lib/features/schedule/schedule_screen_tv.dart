@@ -21,6 +21,7 @@ import 'schedule_cubit.dart';
 import 'schedule_screen.dart' show openCanonical;
 import '../../l10n/l10n.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
+import 'package:hutatsu/core/collections/stable_sort.dart';
 
 String _fmtTime(DateTime d, String locale) => DateFormat.jm(locale).format(d);
 
@@ -385,8 +386,14 @@ class _ScheduleScreenTvState extends State<ScheduleScreenTv> {
     final rows = <_ScheduleRow>[];
     for (var i = start; i < days.length; i++) {
       final day = days[i];
-      final entries = [...?byDay[day]]
-        ..sort((a, b) => a.airsAtLocal.compareTo(b.airsAtLocal));
+      final entries = stableSorted(
+        byDay[day] ?? const <AiringEntry>[],
+        ((AiringEntry a, AiringEntry b) =>
+                a.airsAtLocal.compareTo(b.airsAtLocal))
+            .thenBy((e) => e.title.toLowerCase())
+            .thenBy((e) => e.episode)
+            .thenBy((e) => e.malId ?? 0),
+      );
       // Still to air first, then what already aired (dimmed).
       final ordered = [
         ...entries.where((e) => !e.airsAtLocal.isBefore(now)),

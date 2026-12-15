@@ -14,6 +14,7 @@ import '../../l10n/l10n.dart';
 import 'tv_search/tv_glass_pill.dart';
 import 'tv_search/tv_search_tint.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
+import 'package:hutatsu/core/collections/stable_sort.dart';
 
 /// One row of a mixed TV search's results: a catalogue's or a source's
 /// [items] under its [name].
@@ -213,8 +214,11 @@ class _TvSearchInputScreenState extends State<TvSearchInputScreen>
       ..._recommendations.map(_recommendationTitle),
       ...widget.recentQueries.where((q) => _prefixScore(q) < 999),
     ].where((q) => seen.add(q.toLowerCase())).toList();
-    values.sort((a, b) => _prefixScore(a).compareTo(_prefixScore(b)));
-    return values.take(4).toList();
+    // Equal scores keep recommendation/recent order.
+    return stableSorted(
+      values,
+      (a, b) => _prefixScore(a).compareTo(_prefixScore(b)),
+    ).take(4).toList();
   }
 
   /// Non-focusable wrapper whose subtree focus marks the keyboard as selected.
@@ -475,10 +479,13 @@ class _TvSearchInputScreenState extends State<TvSearchInputScreen>
               _itemScore(item) < 999;
           return match && seen.add('${item.sourceId}:${item.id}');
         }).toList();
-        matching.sort((a, b) => _itemScore(a).compareTo(_itemScore(b)));
+        final ranked = stableSorted(
+          matching,
+          (a, b) => _itemScore(a).compareTo(_itemScore(b)),
+        );
         _recommendCache.put(
           key,
-          matching.take(widget.inlineSearch ? 30 : 8).toList(),
+          ranked.take(widget.inlineSearch ? 30 : 8).toList(),
         );
         setState(() {
           _recommendations = _recommendCache.get(key)!;

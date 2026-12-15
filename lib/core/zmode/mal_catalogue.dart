@@ -10,6 +10,7 @@ import 'anime_catalogue.dart';
 import 'metadata_filters.dart';
 import 'zmode_ids.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
+import 'package:hutatsu/core/collections/stable_sort.dart';
 
 /// Anime/manga metadata from MyAnimeList, as a stand-in for AniList.
 ///
@@ -150,6 +151,17 @@ class MalCatalogue implements AnimeCatalogue {
     return node is Map ? _date(node['start_date'] as String?) : null;
   }
 
+  static String _nodeTitle(dynamic row) {
+    final node = (row is Map ? row['node'] : null);
+    return node is Map ? '${node['title'] ?? ''}' : '';
+  }
+
+  static int _nodeId(dynamic row) {
+    final node = (row is Map ? row['node'] : null);
+    final id = node is Map ? node['id'] : null;
+    return id is num ? id.toInt() : 0;
+  }
+
   /// This season's rows, cut the way [rowId] wants them.
   ///
   /// `season_popular` keeps only shows that BEGAN this season — MAL's season
@@ -169,11 +181,17 @@ class MalCatalogue implements AnimeCatalogue {
             r,
       ];
     }
-    final started = [
-      for (final r in rows)
-        if (_startOf(r) != null && !_startOf(r)!.isAfter(now)) r,
-    ]..sort((a, b) => _startOf(b)!.compareTo(_startOf(a)!));
-    return started;
+    // Same start date breaks by title, then MAL id — a total order,
+    // so the row does not reshuffle between fetches.
+    return stableSorted(
+      [
+        for (final r in rows)
+          if (_startOf(r) != null && !_startOf(r)!.isAfter(now)) r,
+      ],
+      ((a, b) => _startOf(b)!.compareTo(_startOf(a)!))
+          .thenBy((r) => _nodeTitle(r))
+          .thenBy((r) => _nodeId(r)),
+    );
   }
 
   /// One request per row — MAL has no aliasing, so this is N calls where

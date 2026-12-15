@@ -11,6 +11,7 @@ import 'anime_catalogue.dart';
 import 'metadata_filters.dart';
 import 'zmode_ids.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
+import 'package:hutatsu/core/collections/stable_sort.dart';
 
 typedef Gql =
     Future<Map<String, dynamic>?> Function(
@@ -408,8 +409,12 @@ class AniListCatalogue implements AnimeCatalogue {
         ),
       );
     }
-    out.sort((a, b) => (b.rank ?? 0).compareTo(a.rank ?? 0));
-    return out.take(20).toList();
+    // Rank ties at the take(20) cut break by name, so which tags
+    // survive never depends on the payload order.
+    return stableSorted(
+      out,
+      ((MediaTag a, MediaTag b) => (b.rank ?? 0).compareTo(a.rank ?? 0)).thenBy((t) => t.name),
+    ).take(20).toList();
   }
 
   // ── helpers ──────────────────────────────────────────────────────────────

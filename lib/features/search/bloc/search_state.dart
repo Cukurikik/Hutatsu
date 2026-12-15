@@ -6,6 +6,7 @@ import '../../../core/models/provider_info.dart';
 import '../../../core/mangayomi/mangayomi_source_id.dart';
 import '../../../core/playback/source_health_store.dart' show SourceOutcome;
 import 'package:hutatsu/core/types/id_url_types.dart';
+import 'package:hutatsu/core/collections/stable_sort.dart';
 
 enum SearchStatus { idle, loading, success, error }
 
@@ -714,26 +715,42 @@ class SearchState extends Equatable {
         });
         return [for (final s in scored) s.item];
       case SearchSort.titleAsc:
-        return items..sort(
-          (a, b) => a.title.toLowerCase().compareTo(b.title.toLowerCase()),
-        );
       case SearchSort.titleDesc:
-        return items..sort(
-          (a, b) => b.title.toLowerCase().compareTo(a.title.toLowerCase()),
-        );
+        // A copy, never the group's own list (sorting that in place
+        // reordered state behind the bloc's back). Direction flips the
+        // title key only; case-only/exact ties break by exact title,
+        // then source/id, ascending in both directions.
+        final desc = sort == SearchSort.titleDesc;
+        return stableSorted(items, (a, b) {
+          final c = desc
+              ? b.title.toLowerCase().compareTo(a.title.toLowerCase())
+              : a.title.toLowerCase().compareTo(b.title.toLowerCase());
+          if (c != 0) return c;
+          final exact = a.title.compareTo(b.title);
+          if (exact != 0) return exact;
+          final s = a.sourceId.compareTo(b.sourceId);
+          return s != 0 ? s : a.id.compareTo(b.id);
+        });
       case SearchSort.newest:
         // Computed once for the whole sort instead of once per comparison —
         // SearchMeta.year() no longer hits DateTime.now() internally.
         final maxYear = DateTime.now().year + 1;
-        return items..sort((a, b) {
+        return stableSorted(items, (a, b) {
           final ya = SearchMeta.year(a, maxYear: maxYear);
           final yb = SearchMeta.year(b, maxYear: maxYear);
-          if (ya == null && yb == null) {
-            return a.title.toLowerCase().compareTo(b.title.toLowerCase());
+          if (ya != null && yb != null) {
+            final c = yb.compareTo(ya);
+            if (c != 0) return c;
+          } else if (ya == null && yb != null) {
+            return 1; // unknown years sink to the bottom
+          } else if (yb == null && ya != null) {
+            return -1;
           }
-          if (ya == null) return 1; // unknown years sink to the bottom
-          if (yb == null) return -1;
-          return yb.compareTo(ya);
+          // Same year (or both unknown): title, then source/id.
+          final t = a.title.toLowerCase().compareTo(b.title.toLowerCase());
+          if (t != 0) return t;
+          final s = a.sourceId.compareTo(b.sourceId);
+          return s != 0 ? s : a.id.compareTo(b.id);
         });
     }
   }

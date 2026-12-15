@@ -32,6 +32,7 @@ import '../../l10n/l10n.dart';
 import 'package:hutatsu/core/routing/app_navigator.dart';
 import 'package:hutatsu/core/routing/app_routes.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
+import 'package:hutatsu/core/collections/stable_sort.dart';
 
 part 'hutatsu_sources_screen_phone.dart';
 part 'hutatsu_sources_screen_tv.dart';

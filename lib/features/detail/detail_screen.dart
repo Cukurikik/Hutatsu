@@ -88,6 +88,7 @@ import '../../core/models/media_extras.dart';
 import '../../core/models/person.dart';
 import '../home/search_screen.dart';
 import 'title_search_popup.dart';
+import 'package:hutatsu/core/collections/stable_sort.dart';
 import '../../core/models/video_source.dart';
 import '../../core/models/provider_info.dart';
 import '../../core/models/watch_status.dart';

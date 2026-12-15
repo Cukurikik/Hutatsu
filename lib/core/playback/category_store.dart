@@ -13,6 +13,7 @@ import '../environment.dart';
 import '../supabase/supabase_service.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
+import 'package:hutatsu/core/collections/stable_sort.dart';
 
 /// One user-made category ("Persona", "Gym"). [id] is stable and never shown —
 /// renaming changes [name] only, so assignments survive a rename.
@@ -255,13 +256,15 @@ class CategoryStore {
   List<ListCategory> _allFor(ProfileId profileId) {
     final raw = _box.get(_categoriesKey(profileId));
     if (raw is! List) return const [];
-    final out = raw.map(ListCategory.fromMap).whereType<ListCategory>().toList()
-      ..sort((a, b) {
+    final out = stableSorted(
+      raw.map(ListCategory.fromMap).whereType<ListCategory>().toList(),
+      (a, b) {
         final p = a.position.compareTo(b.position);
-        return p != 0
-            ? p
-            : a.name.toLowerCase().compareTo(b.name.toLowerCase());
-      });
+        if (p != 0) return p;
+        final n = a.name.toLowerCase().compareTo(b.name.toLowerCase());
+        return n != 0 ? n : a.id.compareTo(b.id);
+      },
+    );
     return out;
   }
 

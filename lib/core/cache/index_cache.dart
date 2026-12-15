@@ -12,6 +12,7 @@ import '../network/bounded_stream.dart';
 import '../network/network_client.dart';
 import '../network/public_https_url.dart';
 import '../time/clock.dart';
+import 'package:hutatsu/core/collections/stable_sort.dart';
 
 /// Persistent cache for extension-repository index/manifest bodies
 /// (ronde 55): one shared store for every ecosystem whose index is
@@ -321,9 +322,10 @@ class IndexCache {
       entries.add((key, fetchedAt));
     }
     if (entries.length <= maxEntries) return;
-    entries.sort((a, b) => a.$2.compareTo(b.$2));
-    var excess = entries.length - maxEntries;
-    for (final (key, _) in entries) {
+    // Stable only: equal age evicts in box order, as before.
+    final ordered = stableSorted(entries, (a, b) => a.$2.compareTo(b.$2));
+    var excess = ordered.length - maxEntries;
+    for (final (key, _) in ordered) {
       if (excess <= 0) break;
       if (key == keep) continue;
       await _box.delete(key);

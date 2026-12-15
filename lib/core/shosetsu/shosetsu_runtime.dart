@@ -11,6 +11,7 @@ import 'package:lua_dardo_plus/lua.dart';
 import 'shosetsu_format.dart';
 import '../network/bounded_stream.dart';
 import '../network/public_https_url.dart';
+import 'package:hutatsu/core/collections/stable_sort.dart';
 
 /// Per-extension Shosetsu Lua runtimes (ronde 56).
 ///
@@ -83,9 +84,11 @@ String rewriteShosetsuLengthOperator(String code) {
     edits.add((at, at, ')'));
   }
   if (edits.isEmpty) return code;
-  edits.sort((a, b) => b.$1.compareTo(a.$1));
+  // Stable only, and load-bearing: edits at the same position must
+  // apply in generation order or the inserted text interleaves wrong.
+  final ordered = stableSorted(edits, (a, b) => b.$1.compareTo(a.$1));
   var out = code;
-  for (final (start, end, replacement) in edits) {
+  for (final (start, end, replacement) in ordered) {
     out = out.replaceRange(start, end, replacement);
   }
   return out;

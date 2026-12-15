@@ -5,13 +5,21 @@ import 'package:hutatsu/core/prefs/list_sort.dart';
 import 'package:hutatsu/features/home/cubit/my_list_cubit.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
-MyListEntry e(String title, {double? score, DateTime? updated}) => MyListEntry(
+MyListEntry e(
+  String title, {
+  double? score,
+  DateTime? updated,
+  String? id,
+  String source = 's',
+  int? savedAtMs,
+}) => MyListEntry(
       MediaItem(
-        id: EntityId(title),
+        id: EntityId(id ?? title),
         title: title,
-        url: WebUrl('/$title'),
+        url: WebUrl('/${id ?? title}'),
         type: ProviderType.anime,
-        sourceId: SourceId('s'),
+        sourceId: SourceId(source),
+        savedAtMs: savedAtMs,
       ),
       null,
       score: score,
@@ -102,6 +110,70 @@ void main() {
       // The own list stores no such timestamp, so the option would do nothing.
       expect(optionsFor(isMyList: false), contains(ListSort.updated));
       expect(optionsFor(isMyList: true), isNot(contains(ListSort.updated)));
+    });
+  });
+
+  group('ties are identical in both directions (round 62)', () {
+    // The old implementation sorted one way and reversed for the
+    // other, which reversed every tied group too. Direction now flips
+    // the key only; ties break by title/source/id either way.
+    List<String> ids(List<MyListEntry> xs) =>
+        xs.map((x) => x.item.id).toList();
+
+    test('equal scores keep one tie order high-low and low-high', () {
+      final src = [
+        e('Beta', id: 'b', score: 8),
+        e('Alpha', id: 'a', score: 8),
+        e('Zulu', id: 'z', score: 9),
+        e('NoScore B', id: 'nb'),
+        e('NoScore A', id: 'na'),
+      ];
+      expect(ids(sortLibrary(src, ListSort.score, true)),
+          ['z', 'a', 'b', 'na', 'nb']);
+      expect(ids(sortLibrary(src, ListSort.score, false)),
+          ['a', 'b', 'z', 'na', 'nb']);
+    });
+
+    test('case-only title ties break by exact title both ways', () {
+      final src = [
+        e('apple', id: 'lower'),
+        e('APPLE', id: 'upper'),
+        e('Apple', id: 'mixed'),
+        e('banana', id: 'banana'),
+      ];
+      expect(ids(sortLibrary(src, ListSort.title, false)),
+          ['upper', 'mixed', 'lower', 'banana']);
+      expect(ids(sortLibrary(src, ListSort.title, true)),
+          ['banana', 'upper', 'mixed', 'lower']);
+    });
+
+    test('equal updated dates tie-break the same; undated sink both ways',
+        () {
+      final at = DateTime(2026, 1, 1);
+      final src = [
+        e('Beta', id: 'b', updated: at),
+        e('Alpha', id: 'a', updated: at),
+        e('Undated B', id: 'ub'),
+        e('Undated A', id: 'ua'),
+      ];
+      expect(ids(sortLibrary(src, ListSort.updated, true)),
+          ['a', 'b', 'ua', 'ub']);
+      expect(ids(sortLibrary(src, ListSort.updated, false)),
+          ['a', 'b', 'ua', 'ub']);
+    });
+
+    test('equal save dates (bulk restore) tie-break the same both ways',
+        () {
+      final src = [
+        e('Beta', id: 'b', savedAtMs: 100),
+        e('Alpha', id: 'a', savedAtMs: 100),
+        e('Legacy', id: 'legacy'),
+      ];
+      // Undated stays at the old end: first oldest-first, last newest.
+      expect(ids(sortLibrary(src, ListSort.added, false)),
+          ['legacy', 'a', 'b']);
+      expect(ids(sortLibrary(src, ListSort.added, true)),
+          ['a', 'b', 'legacy']);
     });
   });
 

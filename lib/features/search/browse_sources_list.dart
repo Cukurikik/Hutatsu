@@ -14,6 +14,7 @@ import '../../core/ui/source_switcher.dart';
 import '../../core/ui/states.dart';
 import '../../l10n/l10n.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
+import 'package:hutatsu/core/collections/stable_sort.dart';
 
 /// Restricts [BrowseSourcesList] to one kind-tab's buckets. Streaming = anime
 /// + movies combined (they're one playback pool — see `ContentModeX.
@@ -152,12 +153,21 @@ class BrowseSourcesList extends StatelessWidget {
     // One list per tab, not one per manifest type. Streaming used to split
     // into ANIME and MOVIES & SERIES, which put the same source two headers
     // apart depending on what it declares and made the A-Z rail meaningless.
-    final all = <({EntityId id, String label, String? repo, String? icon})>[
-      if (showStreaming) ...b.anime.where(matches),
-      if (showStreaming) ...b.movies.where(matches),
-      if (showManga) ...b.manga.where(matches),
-      if (showNovel) ...b.novel.where(matches),
-    ]..sort((x, y) => _sortKey(x.label).compareTo(_sortKey(y.label)));
+    final all =
+        stableSorted<({EntityId id, String label, String? repo, String? icon})>(
+          [
+            if (showStreaming) ...b.anime.where(matches),
+            if (showStreaming) ...b.movies.where(matches),
+            if (showManga) ...b.manga.where(matches),
+            if (showNovel) ...b.novel.where(matches),
+          ],
+          (x, y) {
+            final c = _sortKey(x.label).compareTo(_sortKey(y.label));
+            if (c != 0) return c;
+            final r = (x.repo ?? '').compareTo(y.repo ?? '');
+            return r != 0 ? r : x.id.compareTo(y.id);
+          },
+        );
 
     // Pinned keeps its own group at the top, in pin order: that list is the
     // user's own arrangement, so it is the one thing alphabetical order must

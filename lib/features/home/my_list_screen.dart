@@ -54,6 +54,7 @@ import 'package:hutatsu/core/routing/app_navigator.dart';
 import 'package:hutatsu/core/routing/app_routes.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
+import 'package:hutatsu/core/collections/stable_sort.dart';
 
 /// How much smaller a grouped-series card renders than a normal poster, so
 /// the fanned side peeks have margin to show inside the cell instead of
@@ -1276,7 +1277,7 @@ class _MyListViewState extends State<_MyListView> with WidgetsBindingObserver {
     // The account's own list names first — a list created but not yet filled
     // still deserves a tab. Anything an entry claims to be in is unioned on
     // top, so a stale name-fetch can't hide a tab that clearly has titles.
-    final customLists = <String>[
+    var customLists = <String>[
       ...switch (trackerState) {
         TrackerListMyList() => const <String>[],
         TrackerListLoading(:final customListNames) => customListNames,
@@ -1289,7 +1290,11 @@ class _MyListViewState extends State<_MyListView> with WidgetsBindingObserver {
         if (!customLists.contains(name)) customLists.add(name);
       }
     }
-    customLists.sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
+    customLists = stableSorted(
+      customLists,
+      ((String a, String b) => a.toLowerCase().compareTo(b.toLowerCase()))
+          .thenBy((name) => name),
+    );
 
     // One entry per tab, in the order the row draws them. Each carries its own
     // test rather than a shared filter field, so the pages can live side by

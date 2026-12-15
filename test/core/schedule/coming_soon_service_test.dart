@@ -61,6 +61,26 @@ void main() {
     expect(out.map((x) => x.tmdbId).toList(), [3, 1, 2]);
   });
 
+  test('mergeSortByDate: equal dates and nulls break by title/id', () {
+    ComingSoonEntry e(int id, String title, DateTime? d, {bool tv = false}) =>
+        ComingSoonEntry(
+          tmdbId: TmdbId(id),
+          isTv: tv,
+          title: title,
+          posterUrl: null,
+          releaseDate: d,
+        );
+    final out = mergeSortByDate(
+      [e(2, 'Beta', DateTime(2026, 8, 1)), e(9, 'Undated B', null)],
+      [
+        e(1, 'Alpha', DateTime(2026, 8, 1)),
+        e(3, 'Alpha', DateTime(2026, 8, 1), tv: true),
+        e(8, 'Undated A', null),
+      ],
+    );
+    expect(out.map((x) => x.tmdbId).toList(), [1, 3, 2, 8, 9]);
+  });
+
   test('onlyUpcoming drops past dates, keeps today/future + null', () {
     ComingSoonEntry e(EntityNumericId id, DateTime? d) =>
         ComingSoonEntry(tmdbId: TmdbId(id), isTv: false, title: 't', posterUrl: null, releaseDate: d);
@@ -177,6 +197,24 @@ void main() {
         'A Daily Serial',
         'B Daily Serial',
       ]);
+    });
+
+    test('same rank and title break by tmdb id, then tv flag', () {
+      ComingSoonEntry entry(int id, {bool tv = false}) => ComingSoonEntry(
+            tmdbId: TmdbId(id),
+            isTv: tv,
+            title: 'Same',
+            posterUrl: null,
+            releaseDate: DateTime(2026, 9, 1, 12),
+            rank: 5,
+          );
+      final day = groupSoonByLocalDay(
+        [entry(9), entry(3, tv: true), entry(3)],
+      ).values.single;
+      expect(
+        day.map((x) => '${x.tmdbId}/${x.isTv}'),
+        ['3/false', '3/true', '9/false'],
+      );
     });
 
     test('with no ranks at all it stays alphabetical, as movies will be', () {

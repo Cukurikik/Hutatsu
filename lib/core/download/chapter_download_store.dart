@@ -16,6 +16,7 @@ import 'chapter_download.dart';
 import 'download_prefs.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
+import 'package:hutatsu/core/collections/stable_sort.dart';
 
 /// Hive-backed index of saved manga/novel chapters, plus the on-disk layout
 /// they live in.
@@ -71,8 +72,16 @@ class ChapterDownloadStore {
         .map(ChapterDownload.fromJson)
         .whereType<ChapterDownload>()
         .toList();
-    out.sort((a, b) => b.createdAt.compareTo(a.createdAt));
-    return _cache = List.unmodifiable(out);
+    return _cache = List.unmodifiable(
+      stableSorted<ChapterDownload>(
+        out,
+        ((ChapterDownload a, ChapterDownload b) =>
+                b.createdAt.compareTo(a.createdAt))
+            .thenBy((d) => d.showTitle.toLowerCase())
+            .thenBy((d) => d.chapterTitle.toLowerCase())
+            .thenBy((d) => d.id),
+      ),
+    );
   }
 
   List<ChapterDownload>? _cache;

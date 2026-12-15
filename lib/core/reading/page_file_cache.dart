@@ -10,6 +10,7 @@ import '../download/cbz_image.dart';
 import '../kotatsu/kotatsu_image_provider.dart';
 import '../platform/app_paths.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
+import 'package:hutatsu/core/collections/stable_sort.dart';
 
 /// Resolves a chapter page to a real file on disk, because a region decoder
 /// needs a file descriptor and most pages do not have one.
@@ -116,8 +117,12 @@ class PageFileCache {
     }
     if (total <= maxBytes) return;
 
-    final files = stats.keys.toList()
-      ..sort((a, b) => stats[a]!.modified.compareTo(stats[b]!.modified));
+    // Listing order is filesystem-arbitrary; equal mtime breaks by
+    // path so eviction picks the same file on every run.
+    final files = stableSorted(stats.keys.toList(), (a, b) {
+      final c = stats[a]!.modified.compareTo(stats[b]!.modified);
+      return c != 0 ? c : a.path.compareTo(b.path);
+    });
     for (final f in files) {
       if (total <= maxBytes) break;
       try {

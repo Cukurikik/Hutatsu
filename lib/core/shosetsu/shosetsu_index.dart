@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import '../network/public_https_url.dart';
 import 'shosetsu_repo_url.dart';
+import 'package:hutatsu/core/collections/stable_sort.dart';
 
 /// Shosetsu repository index parsing (ronde 56).
 ///
@@ -281,8 +282,12 @@ ShosetsuIndex parseShosetsuIndex(String body, {required String repoBaseUrl}) {
       libraries.add(info);
     }
   }
-  final scripts = byId.values.toList()
-    ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+  final scripts = stableSorted(
+    byId.values.toList(),
+    ((ShosetsuScriptInfo a, ShosetsuScriptInfo b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()))
+        .thenBy((s) => s.id)
+        .thenBy((s) => s.fileName),
+  );
   return ShosetsuIndex(scripts: scripts, libraries: libraries);
 }
 

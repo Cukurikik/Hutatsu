@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 import 'package:hutatsu/core/types/id_url_types.dart';
+import 'package:hutatsu/core/collections/stable_sort.dart';
 
 /// Small app-private journal that lets the HLS service restore jobs after its
 /// isolate or the app process is restarted.
@@ -54,8 +55,19 @@ class HlsDownloadJournal {
         } catch (_) {}
       }
     }
-    entries.sort((a, b) => a.savedAt.compareTo(b.savedAt));
-    return [for (final entry in entries) entry.job];
+    // Listing order is filesystem-arbitrary; equal savedAt breaks by
+    // job id so resume order is the same on every launch.
+    final ordered =
+        stableSorted<({int savedAt, Map<String, dynamic> job})>(
+      entries,
+      (a, b) {
+        final c = a.savedAt.compareTo(b.savedAt);
+        return c != 0
+            ? c
+            : '${a.job['id'] ?? ''}'.compareTo('${b.job['id'] ?? ''}');
+      },
+    );
+    return [for (final entry in ordered) entry.job];
   }
 
   Future<void> remove(EntityId id) async {

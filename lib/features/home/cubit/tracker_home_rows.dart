@@ -4,6 +4,7 @@ import '../../../core/models/watch_status.dart';
 import '../../../core/tracker/tracker.dart';
 import '../../../core/tracker/tracker_hub.dart';
 import '../../../core/zmode/zmode_ids.dart';
+import 'package:hutatsu/core/collections/stable_sort.dart';
 
 /// The tracker side of the home rows: which tracker answers a layout, and how
 /// its library slices into rows. Everything here is pure except
@@ -62,10 +63,17 @@ bool hasNewEpisode(TrackerListItem e, ZKind kind) {
   return true;
 }
 
-int _byUpdatedDesc(TrackerListItem a, TrackerListItem b) =>
-    (b.updatedAt?.millisecondsSinceEpoch ?? 0).compareTo(
-      a.updatedAt?.millisecondsSinceEpoch ?? 0,
-    );
+int _byUpdatedDesc(TrackerListItem a, TrackerListItem b) {
+  final c = (b.updatedAt?.millisecondsSinceEpoch ?? 0).compareTo(
+    a.updatedAt?.millisecondsSinceEpoch ?? 0,
+  );
+  if (c != 0) return c;
+  // Null-vs-null and equal timestamps break by title, then source/id.
+  final t = a.item.title.toLowerCase().compareTo(b.item.title.toLowerCase());
+  if (t != 0) return t;
+  final s = a.item.sourceId.compareTo(b.item.sourceId);
+  return s != 0 ? s : a.item.id.compareTo(b.item.id);
+}
 
 /// Slice a whole-library [fetchList] result into the non-empty tracker rows,
 /// in [trackerRowIds] order. Empty buckets are omitted here, so a layout that
@@ -80,9 +88,10 @@ List<HomeRow> buildTrackerHomeRows({
     if (!itemMatchesKind(e, kind)) continue;
     byStatus.putIfAbsent(e.status, () => []).add(e);
   }
-  final watching = [
-    ...byStatus[WatchStatus.watching] ?? const <TrackerListItem>[],
-  ]..sort(_byUpdatedDesc);
+  final watching = stableSorted(
+    byStatus[WatchStatus.watching] ?? const <TrackerListItem>[],
+    _byUpdatedDesc,
+  );
 
   final rows = <HomeRow>[];
   // Continue on the tracker: in progress, past episode/chapter 0.

@@ -285,18 +285,27 @@ class _ZTvInstalledListState extends State<_ZTvInstalledList> {
 
     String shown(ProviderRegistryEntry e) =>
         (e.displayName.isNotEmpty ? e.displayName : e.name).toLowerCase();
-    final keys = groups.keys.toList()
-      ..sort((a, b) {
-        if (a == kBundledRepoUrl) return -1;
-        if (b == kBundledRepoUrl) return 1;
-        return nameFor(RepoUrl(a)).toLowerCase().compareTo(nameFor(RepoUrl(b)).toLowerCase());
-      });
+    final keys = stableSorted(groups.keys.toList(), (a, b) {
+      if (a == kBundledRepoUrl) return -1;
+      if (b == kBundledRepoUrl) return 1;
+      final n = nameFor(RepoUrl(a))
+          .toLowerCase()
+          .compareTo(nameFor(RepoUrl(b)).toLowerCase());
+      return n != 0 ? n : a.compareTo(b);
+    });
     // A live search keeps every group open so its matches show.
     final searching = query.trim().isNotEmpty;
     final lines = <_ZTvInstalledLine>[];
     for (var g = 0; g < keys.length; g++) {
       final key = keys[g];
-      final rows = groups[key]!..sort((a, b) => shown(a).compareTo(shown(b)));
+      final rows = stableSorted(groups[key]!, (a, b) {
+        final c = shown(a).compareTo(shown(b));
+        if (c != 0) return c;
+        final an = a.displayName.isNotEmpty ? a.displayName : a.name;
+        final bn = b.displayName.isNotEmpty ? b.displayName : b.name;
+        final exact = an.compareTo(bn);
+        return exact != 0 ? exact : a.name.compareTo(b.name);
+      });
       lines.add(
         _ZTvGroupHeaderLine(key, nameFor(RepoUrl(key)), rows.length, first: g == 0),
       );

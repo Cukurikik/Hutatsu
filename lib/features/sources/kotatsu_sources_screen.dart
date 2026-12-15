@@ -24,6 +24,7 @@ import 'sources_search_field.dart';
 import 'sources_ui.dart';
 import 'suggested_repos.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
+import 'package:hutatsu/core/collections/stable_sort.dart';
 
 /// Kotatsu plugin ecosystem screen (ronde 57): Installed /
 /// Repositories / Updates. One plugin JAR carries hundreds
@@ -270,8 +271,15 @@ class _ArtifactGroup extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final sorted = [...providers]
-      ..sort((a, b) => a.displayName.compareTo(b.displayName));
+    // Primary stays case-sensitive as before (changing that is a
+    // separate visible change); ties break by package, then language.
+    final sorted = stableSorted(
+      providers,
+      ((KotatsuProvider a, KotatsuProvider b) =>
+              a.displayName.compareTo(b.displayName))
+          .thenBy((p) => p.info.pkg)
+          .thenBy((p) => p.info.lang),
+    );
     final pkg = sorted.first.info.pkg;
     return Card(
       color: AppColors.surface,

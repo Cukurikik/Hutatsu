@@ -3,6 +3,7 @@ import 'package:hutatsu/core/types/id_url_types.dart';
 import '../models/video_source.dart';
 import '../network/public_https_url.dart';
 import '../torrent/torrent_util.dart';
+import 'package:hutatsu/core/collections/stable_sort.dart';
 
 /// Maps Hayase `TorrentResult[]` onto the torrent path Hutatsu
 /// already has: [SourceContainer.torrent] sources the player
@@ -102,7 +103,7 @@ List<VideoSource> hayaseVideoSources(
   String media = 'both',
 }) {
   if (raw is! List) return const [];
-  final releases = <_Release>[];
+  var releases = <_Release>[];
   for (final entry in raw.take(_maxRawResults)) {
     if (entry is! Map) continue;
     final title = _text(entry['title'], 300);
@@ -198,12 +199,18 @@ List<VideoSource> hayaseVideoSources(
   }
   // Deterministic order: accuracy, then seeders, then label.
   // Dedupe after sorting so the best-ranked spelling survives.
-  releases.sort((a, b) {
+  releases = stableSorted(releases, (a, b) {
     final byAccuracy = a.accuracyRank.compareTo(b.accuracyRank);
     if (byAccuracy != 0) return byAccuracy;
     final bySeeders = b.seeders.compareTo(a.seeders);
     if (bySeeders != 0) return bySeeders;
-    return (a.source.label ?? '').compareTo(b.source.label ?? '');
+    final byLabel =
+        (a.source.label ?? '').compareTo(b.source.label ?? '');
+    if (byLabel != 0) return byLabel;
+    // Total order: the dedupe below keeps the first spelling, so a
+    // full tie must not be decided by payload order.
+    final byKey = a.dedupeKey.compareTo(b.dedupeKey);
+    return byKey != 0 ? byKey : a.source.url.compareTo(b.source.url);
   });
   final seen = <String>{};
   final out = <VideoSource>[];

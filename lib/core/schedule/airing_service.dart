@@ -6,6 +6,7 @@ import '../error/network_failure.dart';
 import 'schedule_models.dart';
 import 'package:hutatsu/core/null_if_empty.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
+import 'package:hutatsu/core/collections/stable_sort.dart';
 
 const ApiUrl _kAniListEndpoint = AniListGraphql.endpoint;
 
@@ -82,8 +83,16 @@ Map<DateTime, List<AiringEntry>> groupByLocalDay(List<AiringEntry> entries) {
         DateTime(e.airsAtLocal.year, e.airsAtLocal.month, e.airsAtLocal.day);
     (map[day] ??= []).add(e);
   }
-  for (final list in map.values) {
-    list.sort((a, b) => a.airsAtLocal.compareTo(b.airsAtLocal));
+  for (final entry in map.entries) {
+    // Same air time is common; title, episode, then MAL id decide.
+    map[entry.key] = stableSorted(
+      entry.value,
+      ((AiringEntry a, AiringEntry b) =>
+              a.airsAtLocal.compareTo(b.airsAtLocal))
+          .thenBy((e) => e.title.toLowerCase())
+          .thenBy((e) => e.episode)
+          .thenBy((e) => e.malId ?? 0),
+    );
   }
   return map;
 }

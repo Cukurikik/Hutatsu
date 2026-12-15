@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import 'manga_page_translation_models.dart';
+import 'package:hutatsu/core/collections/stable_sort.dart';
 
 /// Maps normalized image bounds into the visible portion of an output rect.
 ///
@@ -116,7 +117,9 @@ List<Rect> _bubblePositionCandidates({
       candidates.add(Rect.fromLTWH(left, top, size.width, size.height));
     }
   }
-  return candidates.toList()..sort((first, second) {
+  // Stable only: equal distance keeps candidate generation order,
+  // which is the position-preference order.
+  return stableSorted(candidates.toList(), (first, second) {
     final firstDistance = (first.center - anchor.center).distanceSquared;
     final secondDistance = (second.center - anchor.center).distanceSquared;
     return firstDistance.compareTo(secondDistance);

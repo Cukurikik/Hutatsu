@@ -1,6 +1,7 @@
 import '../zmode/tmdb_catalogue.dart' show TmdbGet;
 import 'streaming_service.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
+import 'package:hutatsu/core/collections/stable_sort.dart';
 
 /// The streaming services TMDB lists for a country.
 ///
@@ -49,13 +50,14 @@ class StreamingProvidersService {
         return i < 0 ? kPopularProviderIds.length : i;
       }
 
-      final out = byId.values.toList()
-        ..sort((a, b) {
-          final r = rank(a).compareTo(rank(b));
-          if (r != 0) return r;
-          final p = a.priority.compareTo(b.priority);
-          return p != 0 ? p : a.name.compareTo(b.name);
-        });
+      final out = stableSorted(byId.values.toList(), (a, b) {
+        final r = rank(a).compareTo(rank(b));
+        if (r != 0) return r;
+        final p = a.priority.compareTo(b.priority);
+        if (p != 0) return p;
+        final n = a.name.compareTo(b.name);
+        return n != 0 ? n : a.id.compareTo(b.id);
+      });
       // Only a real answer is cached — a transient failure must not pin an
       // empty grid for the rest of the session.
       if (out.isNotEmpty) _cache[region] = out;

@@ -23,6 +23,7 @@ import 'download_library_widgets.dart';
 import 'package:hutatsu/core/routing/app_navigator.dart';
 import 'package:hutatsu/core/routing/app_routes.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
+import 'package:hutatsu/core/collections/stable_sort.dart';
 
 /// Saved chapters for one reading mode.
 ///
@@ -590,14 +591,17 @@ class _ChapterGroup extends StatelessWidget {
 }
 
 List<ChapterDownload> _orderedChapters(List<ChapterDownload> chapters) {
-  final out = [...chapters];
-  final numbered = out.every((c) => c.number != null);
-  out.sort(
-    numbered
-        ? (a, b) => a.number!.compareTo(b.number!)
-        : (a, b) => a.createdAt.compareTo(b.createdAt),
+  final numbered = chapters.every((c) => c.number != null);
+  return stableSorted(
+    chapters,
+    (numbered
+            ? (ChapterDownload a, ChapterDownload b) =>
+                a.number!.compareTo(b.number!)
+            : (ChapterDownload a, ChapterDownload b) =>
+                a.createdAt.compareTo(b.createdAt))
+        .thenBy((c) => c.chapterTitle.toLowerCase())
+        .thenBy((c) => c.id),
   );
-  return out;
 }
 
 Future<void> _confirmDeleteChapters(

@@ -6,6 +6,7 @@ import 'package:archive/archive_io.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
+import 'package:hutatsu/core/collections/stable_sort.dart';
 
 /// Marks a page that lives inside a `.cbz` rather than as a loose file:
 /// `cbz:/path/to/Chapter 1.cbz#3`.
@@ -104,8 +105,10 @@ Future<Uint8List?> readCbzArchiveEntry(String path, int index) async {
   if (archive == null) return null;
   // Zip order is the order they were added, which is page order — but sort
   // defensively so a rewritten archive can't shuffle the chapter.
-  final files = archive.files.where((f) => f.isFile).toList()
-    ..sort((a, b) => a.name.compareTo(b.name));
+  final files = stableSorted(
+    archive.files.where((f) => f.isFile).toList(),
+    (a, b) => a.name.compareTo(b.name),
+  );
   if (index < 0 || index >= files.length) return null;
   return files[index].readBytes();
 }

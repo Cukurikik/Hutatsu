@@ -29,6 +29,35 @@ void main() {
       expect(sortChaptersAscending(src).map((c) => c.url).toList(), ['a', 'b', 'c']);
     });
 
+    test('duplicate numbers break by title, then id (round 62)', () {
+      Episode ch(String id, String title, double n) =>
+          Episode(id: EntityId(id), title: title, number: n, url: WebUrl(id));
+      final src = [
+        ch('b', 'Beta special', 12),
+        ch('a', 'Alpha special', 12),
+        ch('c', 'Chapter 11', 11),
+      ];
+      expect(sortChaptersAscending(src).map((c) => c.id).toList(),
+          ['c', 'a', 'b']);
+      // Same number AND same title: only the id tie-break decides.
+      final sameTitle = [ch('b', 'Special', 12), ch('a', 'Special', 12)];
+      expect(sortChaptersAscending(sameTitle).map((c) => c.id).toList(),
+          ['a', 'b']);
+      expect(
+        sortChaptersAscending(sameTitle.reversed.toList())
+            .map((c) => c.id)
+            .toList(),
+        ['a', 'b'],
+      );
+      // Permuted input, same output: the order is total, not arrival.
+      expect(
+        sortChaptersAscending(src.reversed.toList())
+            .map((c) => c.id)
+            .toList(),
+        ['c', 'a', 'b'],
+      );
+    });
+
     test('empty / single list is returned unchanged', () {
       expect(sortChaptersAscending(const <Episode>[]), isEmpty);
       final one = [_chNoNum('x')];

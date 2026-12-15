@@ -16,6 +16,7 @@ import '../torrent/torrent_util.dart';
 import 'mangayomi_manager.dart';
 import 'package:hutatsu/core/null_if_empty.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
+import 'package:hutatsu/core/collections/stable_sort.dart';
 
 const MethodChannel _mangayomiCloudflareChannel = MethodChannel(
   'zangetsu/mihon',
@@ -358,8 +359,9 @@ abstract final class MangayomiMapping {
     ];
     if (episodes.length < 2) return episodes;
     if (episodes.any((episode) => episode.number == null)) return episodes;
-    episodes.sort((a, b) => a.number!.compareTo(b.number!));
-    return episodes;
+    return stableSorted(episodes, ((Episode a, Episode b) => a.number!.compareTo(b.number!))
+          .thenBy((e) => e.title.toLowerCase())
+          .thenBy((e) => e.id));
   }
 
   static String? _uploadDate(String? value) {

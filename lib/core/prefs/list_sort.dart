@@ -1,6 +1,7 @@
 import 'package:hive/hive.dart';
 
 import '../../features/home/cubit/my_list_cubit.dart';
+import 'package:hutatsu/core/collections/stable_sort.dart';
 
 /// How a library list is ordered.
 ///
@@ -77,51 +78,90 @@ ListSort defaultSortFor({required bool isMyList}) =>
 /// Hive and is only ever reordered for display. Nothing here can lose or
 /// reorder what's stored.
 List<MyListEntry> sortLibrary(List<MyListEntry> src, ListSort by, bool desc) {
-  // Copy first — `src` belongs to the cubit, and sorting it in place would
-  // quietly reorder the caller's state.
-  final out = List<MyListEntry>.of(src);
+  // Direction flips the KEY, never the ties. This used to sort one way
+  // and `.reversed` for the other, which reversed every tied group too:
+  // equal scores/dates/titles jumped around whenever the user flipped
+  // direction. Now each direction is built directly, and ties break
+  // the same way in both: title, then source, then id (a total order,
+  // so the result does not depend on the order rows arrived in).
+  int tieBreak(MyListEntry a, MyListEntry b) {
+    final t = a.item.title.toLowerCase().compareTo(b.item.title.toLowerCase());
+    if (t != 0) return t;
+    final s = a.item.sourceId.compareTo(b.item.sourceId);
+    return s != 0 ? s : a.item.id.compareTo(b.item.id);
+  }
+
   switch (by) {
     case ListSort.added:
-      // By the recorded save date, oldest first — `desc` below flips it to
-      // newest. Box order was standing in for this, and it is not a record of
-      // anything: a cloud restore repopulates the box in whatever order the
-      // rows arrive. Entries saved before the date existed have none, so they
-      // keep store order and sit at the old end.
-      final undated = out.where((e) => e.item.savedAtMs == null).toList();
-      final dated = out.where((e) => e.item.savedAtMs != null).toList()
-        ..sort((a, b) => a.item.savedAtMs!.compareTo(b.item.savedAtMs!));
-      out
-        ..clear()
-        ..addAll([...undated, ...dated]);
-    case ListSort.title:
-      out.sort(
-        (a, b) =>
-            a.item.title.toLowerCase().compareTo(b.item.title.toLowerCase()),
+      // By the recorded save date. Box order was standing in for this,
+      // and it is not a record of anything: a cloud restore repopulates
+      // the box in whatever order the rows arrive. Entries saved
+      // before the date existed have none: for them store order IS the
+      // added order, so they keep it (reversed for newest-first, like
+      // any added order) and sit at the old end either way.
+      final undated = src.where((e) => e.item.savedAtMs == null).toList();
+      final dated = stableSorted(
+        src.where((e) => e.item.savedAtMs != null).toList(),
+        (a, b) {
+          final c = desc
+              ? b.item.savedAtMs!.compareTo(a.item.savedAtMs!)
+              : a.item.savedAtMs!.compareTo(b.item.savedAtMs!);
+          return c != 0 ? c : tieBreak(a, b);
+        },
       );
-    case ListSort.updated:
-      // Entries the tracker gave no date for sink to the bottom either way,
-      // for the same reason an unscored title does: "unknown" isn't "ancient".
-      final dated = out.where((e) => e.updatedAt != null).toList()
-        ..sort((a, b) => b.updatedAt!.compareTo(a.updatedAt!));
-      final undated = out.where((e) => e.updatedAt == null).toList();
-      return [...(desc ? dated : dated.reversed), ...undated];
-    case ListSort.score:
-      // Unscored titles sink to the bottom either way — a missing score is
-      // "not rated", not "rated zero", so it shouldn't lead an ascending sort.
-      out.sort((a, b) {
-        final x = a.score, y = b.score;
-        if (x == null && y == null) return 0;
-        if (x == null) return 1;
-        if (y == null) return -1;
-        return y.compareTo(x); // high → low before the reverse below
+      return desc
+          ? [...dated, ...undated.reversed]
+          : [...undated, ...dated];
+    case ListSort.title:
+      return stableSorted(src, (a, b) {
+        final c = desc
+            ? b.item.title.toLowerCase().compareTo(a.item.title.toLowerCase())
+            : a.item.title.toLowerCase().compareTo(b.item.title.toLowerCase());
+        if (c != 0) return c;
+        // Case-only differences ("Apple" vs "apple") break by the exact
+        // title, ascending in both directions, then source/id.
+        final exact = a.item.title.compareTo(b.item.title);
+        if (exact != 0) return exact;
+        final s = a.item.sourceId.compareTo(b.item.sourceId);
+        return s != 0 ? s : a.item.id.compareTo(b.item.id);
       });
-      if (!desc) {
-        return out.reversed.where((e) => e.score != null).toList()
-          ..addAll(out.where((e) => e.score == null));
-      }
-      return out;
+    case ListSort.updated:
+      // Entries the tracker gave no date for sink to the bottom either
+      // way, for the same reason an unscored title does: "unknown"
+      // isn't "ancient".
+      final dated = stableSorted(
+        src.where((e) => e.updatedAt != null).toList(),
+        (a, b) {
+          final c = desc
+              ? b.updatedAt!.compareTo(a.updatedAt!)
+              : a.updatedAt!.compareTo(b.updatedAt!);
+          return c != 0 ? c : tieBreak(a, b);
+        },
+      );
+      final undated = stableSorted(
+        src.where((e) => e.updatedAt == null).toList(),
+        tieBreak,
+      );
+      return [...dated, ...undated];
+    case ListSort.score:
+      // Unscored titles sink to the bottom either way — a missing score
+      // is "not rated", not "rated zero", so it shouldn't lead an
+      // ascending sort.
+      final scored = stableSorted(
+        src.where((e) => e.score != null).toList(),
+        (a, b) {
+          final c = desc
+              ? b.score!.compareTo(a.score!)
+              : a.score!.compareTo(b.score!);
+          return c != 0 ? c : tieBreak(a, b);
+        },
+      );
+      final unscored = stableSorted(
+        src.where((e) => e.score == null).toList(),
+        tieBreak,
+      );
+      return [...scored, ...unscored];
   }
-  return desc ? out.reversed.toList() : out;
 }
 
 /// Remembers the chosen sort. One setting shared by every list — four hidden

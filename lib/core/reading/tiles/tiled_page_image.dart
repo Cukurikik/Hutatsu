@@ -6,6 +6,7 @@ import 'package:flutter/rendering.dart';
 
 import 'tile_decoder.dart';
 import 'tile_pyramid.dart';
+import 'package:hutatsu/core/collections/stable_sort.dart';
 
 /// Draws a page from tiles: a coarse base layer, with sharper tiles over it
 /// for whatever is on screen.
@@ -262,8 +263,10 @@ class _TilePainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     if (tiles.isEmpty) return;
-    final sorted = [...tiles]
-      ..sort((a, b) => b.spec.sample.compareTo(a.spec.sample));
+    final sorted = stableSorted(
+      tiles,
+      (a, b) => b.spec.sample.compareTo(a.spec.sample),
+    );
     final scaleX = size.width / imageWidth;
     final scaleY = size.height / imageHeight;
     final paint = Paint()..filterQuality = FilterQuality.low;

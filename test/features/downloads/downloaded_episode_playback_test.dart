@@ -95,6 +95,27 @@ void main() {
       },
     );
 
+    test(
+      'season beats episode number: S2E1 queues after S1E2 (round 62)',
+      () async {
+        // The downloads lists used to sort by episode number alone, so
+        // S1E1 and S2E1 tied and multi-season order was arbitrary.
+        final tapped = rec(EntityId('s1e1'), 1, title: 'S1E1 Start');
+        final queue = await downloadedSiblingQueue(
+          showRecords: [
+            rec(EntityId('s2e1'), 1, title: 'S2E1 Return'),
+            rec(EntityId('s1e2'), 2, title: 'S1E2 Next'),
+            tapped,
+          ],
+          record: tapped,
+          filePresent: (_) async => true,
+        );
+
+        expect(queue.episodes.map((e) => e.id), ['s1e1', 's1e2', 's2e1']);
+        expect(queue.startIndex, 0);
+      },
+    );
+
     test('skips unfinished and missing files so Next never stalls', () async {
       final tapped = rec(EntityId('e1'), 1);
       final queue = await downloadedSiblingQueue(
