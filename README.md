@@ -1,57 +1,366 @@
-# Hutatsu
+<div align="center">
 
-**Lacak. Cari. Sinkronkan. Atur.**
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/brand/hutatsu-logo-for-dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="assets/brand/hutatsu-logo-for-light.png">
+  <img src="assets/brand/hutatsu-logo-for-light.png" width="470" alt="Hutatsu" />
+</picture>
 
-Hutatsu adalah aplikasi sumber terbuka untuk anime, film, serial, manga, dan light novel dalam satu tempat. Dibangun dengan Flutter untuk Android, Android TV, iOS, dan tvOS, dengan antarmuka TV yang dirancang khusus untuk remote, bukan layar sentuh.
+**Track. Search. Sync. Organize.**
 
-Hutatsu adalah alat pelacakan dan pengelolaan. Hutatsu tidak menghosting, menyediakan, mendistribusikan, atau memelihara konten streaming maupun ekstensi. Pengguna bertanggung jawab penuh atas layanan pihak ketiga dan ekstensi yang mereka pilih, serta wajib mematuhi hukum dan hak kekayaan intelektual yang berlaku.
+### A modern, open-source app for anime, movies, manga & light novels — on Android, TV and iOS
 
-## Tiga mode, satu perpustakaan
+<img src="https://readme-typing-svg.demolab.com?font=Fira+Code&size=22&pause=1200&color=FF4D57&center=true&vCenter=true&width=640&lines=Track+your+watch+history+%F0%9F%93%88;Read+manga+%26+light+novels+%F0%9F%93%9A;Sync+progress+across+devices+%F0%9F%94%84;Extend+with+your+favorite+sources+%F0%9F%A7%A9;100%25+open+source+%E2%9D%A4%EF%B8%8F" alt="Typing SVG" />
 
-- **Streaming** — jelajahi dan tonton anime, film, dan serial dengan pemutar bawaan yang mendukung subtitle, pilihan kualitas, dan pemutar eksternal.
-- **Manga** — baca manga dengan pembaca yang nyaman, pilihan arah baca, dan penanda halaman.
-- **Novel** — baca light novel dengan tampilan teks yang bisa disesuaikan.
+<br/>
 
-Setiap mode punya sumber dan pembaca atau pemutarnya sendiri, tetapi daftar, progres, dan riwayatmu tetap menyatu dalam satu perpustakaan pribadi.
+[![Latest Release](https://img.shields.io/github/v/release/Cukurikik/Hutatsu?style=for-the-badge&label=Release&color=FF4D57&logo=github)](https://github.com/Cukurikik/Hutatsu/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/Cukurikik/Hutatsu/total?style=for-the-badge&color=FF4D57&logo=android&logoColor=white)](https://github.com/Cukurikik/Hutatsu/releases)
+[![Stars](https://img.shields.io/github/stars/Cukurikik/Hutatsu?style=for-the-badge&color=FF4D57&logo=github)](https://github.com/Cukurikik/Hutatsu/stargazers)
+[![Forks](https://img.shields.io/github/forks/Cukurikik/Hutatsu?style=for-the-badge&color=FF4D57&logo=github)](https://github.com/Cukurikik/Hutatsu/network/members)
+[![License](https://img.shields.io/github/license/Cukurikik/Hutatsu?style=for-the-badge&color=FF4D57)](LICENSE)
+[![Issues](https://img.shields.io/github/issues/Cukurikik/Hutatsu?style=for-the-badge&color=FF4D57&logo=github)](https://github.com/Cukurikik/Hutatsu/issues)
 
-## Fitur utama
+<br/>
 
-- **Pelacakan dan sinkronisasi** — hubungkan akun tracker seperti AniList, MyAnimeList, Simkl, dan MangaBaka agar progres menonton dan membaca tersinkron antarperangkat.
-- **Penemuan konten** — beranda kurasi, pencarian, jadwal rilis, dan halaman detail lengkap dengan pemeran, rekomendasi, dan trailer.
-- **Pemutar video** — kontrol lengkap, lompat intro dan outro, subtitle yang bisa digeser waktunya, dan dukungan cast.
-- **Pembaca manga dan novel** — mode halaman dan gulir, zoom, terjemahan halaman, dan baca-keras untuk novel.
-- **Unduhan** — unduh episode dan bab untuk ditonton dan dibaca luring, lengkap dengan pengelolaan antrean.
-- **Watch Together** — tonton bersama teman dari jarak jauh dengan pemutaran yang tersinkron.
-- **Ekstensi dan provider** — dukungan ekosistem ekstensi dan sumber pihak ketiga yang luas, dikelola langsung dari dalam aplikasi.
-- **Android TV** — antarmuka layar besar dengan navigasi remote yang cepat dan konsisten di semua layar.
-- **Personalisasi** — tema, aksen warna, mode gelap pekat, dan tata letak yang menyesuaikan selera.
+![Android](https://img.shields.io/badge/Android-3DDC84?style=for-the-badge&logo=android&logoColor=white)
+![Android TV](https://img.shields.io/badge/Android_TV-FF4D57?style=for-the-badge&logo=youtube&logoColor=white)
+![iOS](https://img.shields.io/badge/iOS-000000?style=for-the-badge&logo=apple&logoColor=white)
+![tvOS](https://img.shields.io/badge/tvOS-000000?style=for-the-badge&logo=apple&logoColor=white)
+![Flutter](https://img.shields.io/badge/Built%20with-Flutter-02569B?style=for-the-badge&logo=flutter&logoColor=white)
+![Dart](https://img.shields.io/badge/Dart-0175C2?style=for-the-badge&logo=dart&logoColor=white)
 
-## Keunggulan Hutatsu
+<br/>
 
-Hutatsu membawa identitasnya sendiri secara utuh: satu aplikasi, satu nama, satu logo bulan sabit dan katana dengan latar transparan, dan satu ikon peluncur di layar utama. Antarmukanya memakai aksen merah muda, hero sinematik, kartu konten yang ringkas, dan dock navigasi kaca lima tab yang melayang di atas konten.
+<a href="https://github.com/Cukurikik/Hutatsu/releases/latest">
+  <img src="https://img.shields.io/badge/⬇️_DOWNLOAD_HUTATSU-FF4D57?style=for-the-badge&logo=android&logoColor=white&labelColor=1a1a2e" alt="Download Hutatsu" height="42"/>
+</a>
+&nbsp;
+<a href="https://discord.gg/hey6vz9kg6">
+  <img src="https://img.shields.io/badge/💬_JOIN_DISCORD-5865F2?style=for-the-badge&logo=discord&logoColor=white&labelColor=1a1a2e" alt="Discord" height="42"/>
+</a>
 
-Di balik layar, Hutatsu dibangun di atas fondasi yang rapi dan teruji:
+<br/><br/>
 
-- **Boot yang cepat dan jujur** — tahapan awal berjalan paralel dengan indikator progres yang jelas, dan tombol coba lagi yang terpadu bila ada tahap yang gagal.
-- **Navigasi bertipe** — setiap perpindahan layar terdefinisi jelas beserta argumennya, sehingga kesalahan rute tertangkap sebelum aplikasi dirilis.
-- **Fondasi asinkron yang aman** — antrean serial untuk pekerjaan berurutan, penjaga hasil terbaru agar respons basi tidak menimpa tampilan, dan dedup permintaan agar permintaan yang sama tidak dikirim berulang.
-- **Cache, waktu, dan platform yang konsisten** — cache memori dengan kebijakan eksplisit per kebutuhan, sumber waktu tunggal yang bisa diuji, dan seam platform tunggal untuk keputusan Android dan iOS.
-- **Siklus hidup resource yang tertib** — langganan, timer, dan listener dikelola dalam scope kepemilikan yang jelas, dilepas dalam urutan yang sama seperti semula, tanpa kebocoran diam-diam.
-- **Tombol remote TV yang terklasifikasi** — tombol OK, kembali, dan arah dikenali secara seragam di seluruh antarmuka TV, dengan perilaku tiap layar tetap persis seperti dirancang.
-- **Serialisasi yang terverifikasi** — model data dihasilkan dari definisi tunggal dan dibuktikan setara byte demi byte dengan format tersimpan, sehingga data lama tetap terbaca.
-- **Observabilitas yang menjaga privasi** — pencatatan layar dan breadcrumb hanya memakai nama dan kategori yang sudah disetujui; tidak ada data pengguna yang ikut terkirim.
-- **Penanganan error terpusat** — semua jalur error melewati satu fasad pelaporan yang konsisten, tanpa mengubah tujuan laporannya.
+<p align="center">
+  <a href="#-overview"><b>Overview</b></a> ·
+  <a href="#-features"><b>Features</b></a> ·
+  <a href="#-extension-ecosystems"><b>Extensions</b></a> ·
+  <a href="#-platforms"><b>Platforms</b></a> ·
+  <a href="#-download"><b>Download</b></a> ·
+  <a href="#-build-from-source"><b>Build</b></a> ·
+  <a href="#-tech-stack"><b>Tech Stack</b></a> ·
+  <a href="#-faq"><b>FAQ</b></a> ·
+  <a href="#-license"><b>License</b></a>
+</p>
 
-## Kualitas
+<img width="100%" src="https://capsule-render.vercel.app/api?type=rect&color=0:FF4D57,100:1a1a2e&height=4" />
 
-Hutatsu dijaga oleh rangkaian pengujian otomatis yang besar: **5.982 pengujian lolos, 0 gagal**, dan analisis statis bersih tanpa satu pun temuan. Setiap perubahan diverifikasi penuh di server sebelum diterima, dan tampilan akhir di perangkat diperiksa langsung oleh pemilik proyek.
+</div>
 
-## Platform
+## 🎬 Overview
 
-Hutatsu tersedia untuk Android dan Android TV, serta iOS dan tvOS. Di iOS, ekstensi yang membutuhkan plugin native tidak dapat dimuat karena batasan platform, tetapi sumber JavaScript bawaan Hutatsu, pemutar, unduhan, dan tracker tetap berjalan.
+**Hutatsu** is a modern, open-source app that keeps your anime, movies, series, manga and light novels together in one place — beautifully organized, always in sync, and ready on every screen you own.
 
-## Lisensi
+It has three dedicated modes — **Streaming**, **Manga** and **Novel** — each with its own sources and its own player or reader, plus a full **Android TV** interface designed for a remote instead of a touchscreen. Discovery, tracking, syncing and personal library management are wrapped in a clean interface that stays out of your way.
 
-Hutatsu adalah perangkat lunak bebas dan sumber terbuka di bawah lisensi GNU GPL-3.0. Ketentuan lengkapnya ada di berkas LICENSE yang disertakan, dan atribusi pihak ketiga tercantum di berkas NOTICE.md.
+> [!NOTE]
+> **Keep your lists, progress, and history in sync wherever you go.**
 
-Dibuat dengan sepenuh hati untuk penggemar anime, film, dan manga.
+<div align="center">
+
+|        🎬 Watch        |       📚 Read        |      📈 Track       |    🔄 Sync     |      🧩 Extend       |
+| :--------------------: | :------------------: | :-----------------: | :------------: | :------------------: |
+| Anime, movies & series | Manga & light novels | Progress & history  | Across devices | Your favorite sources |
+
+<br/>
+
+| 🧪 Automated tests passing | 🌍 Interface languages | 💡 One-tap source suggestions | 🗂️ Stremio add-ons directory |
+| :------------------------: | :--------------------: | :---------------------------: | :--------------------------: |
+|          **6,385**         |         **12**         |            **79**             |           **557**            |
+
+</div>
+
+---
+
+## ✨ Features
+
+### 🎬 Watch
+
+- **A player that just plays** — powered by mpv, with an episode panel, mini-player, automatic source failover, and external-player support.
+- **Subtitles your way** — pick fonts and styles, download subtitles, and fine-tune them while you watch.
+- **Comfort controls** — brightness and volume gestures, skip and filler awareness, parental guide information, and casting to the big screen.
+- **Trailers built in** — watch native trailers right from the detail page before you commit.
+
+### 📚 Read
+
+- **Manga reader** — smooth paging, tap zones, volume-key navigation, auto-scroll, and on-page translation.
+- **Novel reader** — a real paginator with comfortable typography, plus EPUB export for your own library.
+- **Listen instead** — text-to-speech with the system voice or downloadable natural Piper voices.
+- **Offline first** — download episodes and chapters, including HLS streams and CBZ archives, and take your library anywhere.
+
+### 📈 Track & discover
+
+- **Rich discovery** — home, genres, release schedule, people pages, and search across every source you enable.
+- **Your library, organized** — my-list, custom lists, series grouping, and full watch/read history.
+- **Tracker sync** — AniList, MyAnimeList, Simkl and MangaBaka keep your progress up to date everywhere.
+- **New-episode notifications** so you never miss a release.
+
+### 👥 Profiles & sync
+
+- **Multiple viewer profiles** — each with its own avatar, library and progress, protected by an optional PIN lock.
+- **Cloud sync** — sign in once and your lists, progress and history follow you across phone and TV.
+- **Easy TV pairing** — pair your TV by scanning a QR code with your phone, trackers included.
+- **Backup & restore** — local file backups and encrypted cloud backups, Stremio configuration included.
+
+### 🍿 Together & companion
+
+- **Watch Together** — create a room and watch in sync with friends.
+- **Phone as remote** — control your TV from your phone, with a remote keyboard and picker for painless searching.
+- **Discord Rich Presence** — show what you are watching or reading, if you want to.
+- **Continue-watching widget** and an **incognito mode** for private sessions.
+
+### 🎨 Make it yours
+
+- **12 interface languages**, including English, Indonesian, Japanese, Spanish, German, French and more.
+- **Dynamic color**, appearance options, font choices and alternative launcher icons.
+- **In-app updates** — Hutatsu checks for new releases and updates itself.
+
+---
+
+## 🧩 Extension Ecosystems
+
+Hutatsu does not lock you into a single source. It speaks the language of the extension ecosystems you already know — bring your favorite repositories, or start from **79 curated one-tap suggestions** that are never enabled without your say-so.
+
+<div align="center">
+
+| Ecosystem | Content | Highlights |
+| :-------- | :------ | :--------- |
+| 🟢 **Hutatsu sources** | Anime, movies, manga, novels | Built-in JavaScript sources that work on every platform |
+| 📺 **Aniyomi / Mihon** | Anime & manga | The huge community extension catalog, guarded by signer verification |
+| ☁️ **CloudStream** | Movies, series & anime | Suggestions grouped by language and region |
+| 🎞️ **Stremio add-ons** | Movies & series | A searchable directory of **557 add-ons** with health badges |
+| 🎬 **Nuvio** | Movies & series | Plugin-based providers |
+| 🌊 **SeAnime** | Anime streaming & manga | Online-stream and manga providers only — nothing else is ever executed |
+| 📖 **Tsundoku** | Light novels | Novel extensions with sanitized, size-capped content |
+| 📕 **IReader** | Light novels | Novel extensions with explicit trust confirmation |
+| 🟣 **Mangayomi / LNReader** | Manga & novels | Familiar source formats, right inside Hutatsu |
+
+</div>
+
+> [!IMPORTANT]
+> **Safe by default.** Adult sources are filtered out of suggestions unless you explicitly turn on the 18+ toggle. Suggested repositories are checked for health when you open them, and nothing is installed or activated behind your back.
+
+### 🛡️ Extension trust gate
+
+Android extensions are powerful, so Hutatsu verifies them before they run:
+
+- 🔏 **Signer verification** — extension indexes are checked against their publisher's signing identity.
+- 📌 **Trust on first use** — the first time you trust a source, its fingerprint is pinned; if it ever changes, Hutatsu stops and asks you.
+- ⛔ **Hard rejection** — a mismatched signer is refused outright, and suspicious extensions are quarantined at startup.
+- 🤝 **Honest limits** — this is continuity of trust, not a sandbox: an extension you approve runs with the app's privileges, so only install sources you trust.
+
+---
+
+## 📱 Platforms
+
+<div align="center">
+
+| Platform | Experience |
+| :------- | :--------- |
+| 🤖 **Android** | The full Hutatsu — every mode, every extension ecosystem |
+| 📺 **Android TV** | A complete remote-first interface for the living room |
+| 🍎 **iOS** | Player, reader, downloads, trackers and built-in sources |
+| 🍏 **tvOS** | Hutatsu on the big screen, Apple style |
+
+</div>
+
+> On iOS and tvOS, Android-style extensions (Aniyomi, Mihon, CloudStream and friends) cannot be loaded — Apple platforms do not allow that kind of plugin. Hutatsu's own JavaScript sources, the player, the reader, downloads and trackers all work.
+
+---
+
+## ⬇️ Download
+
+Get the latest version from the **[GitHub Releases](https://github.com/Cukurikik/Hutatsu/releases/latest)** page, pick the build that matches your device, and you are ready in under a minute:
+
+1. **Download** the latest Hutatsu release for your device.
+2. **Install** it — on Android TV, sideload it the way you would any TV app.
+3. **Sign in** to sync your library, or start right away and add sources as you go.
+4. **Pick your sources** from the one-tap suggestions, or bring your own repositories.
+
+> [!TIP]
+> Hutatsu checks for new versions and can update itself directly from Settings — no need to hunt for downloads again.
+
+---
+
+## 🔨 Build from Source
+
+Hutatsu is a Flutter app. You need the **Flutter SDK** (Dart `^3.11.5` or newer, see `pubspec.yaml`) and a connected device or emulator.
+
+```bash
+# Clone the repository
+git clone https://github.com/Cukurikik/Hutatsu.git
+cd Hutatsu
+
+# Get dependencies
+flutter pub get
+
+# Run on a connected device or emulator
+flutter run
+```
+
+Before opening a pull request, make sure analysis and tests are green:
+
+```bash
+flutter analyze
+flutter test
+```
+
+Build a release APK for Android:
+
+```bash
+flutter build apk --release
+```
+
+The project is organized like this:
+
+```text
+Hutatsu/
+├── lib/          # Dart source — features, core services, extension engines
+├── android/      # Android and Android TV
+├── ios/          # iOS
+├── tvos/         # tvOS
+├── assets/       # Brand, fonts, icons
+├── supabase/     # Database schema, migrations and edge functions
+├── cloudflare/   # Workers for logs and backups
+└── test/         # Automated test suite
+```
+
+---
+
+## 🛠 Tech Stack
+
+<div align="center">
+
+<img src="https://skillicons.dev/icons?i=flutter,dart,androidstudio,git,github,discord" alt="Tech Stack"/>
+
+</div>
+
+<div align="center">
+
+| Layer | Technology |
+| :---- | :--------- |
+| 🎨 Interface | Flutter & Dart, one codebase for phone, TV and Apple platforms |
+| 🧠 State | BLoC architecture with dependency injection |
+| 💾 Storage | Hive local database with secure credential storage |
+| 🎬 Playback | mpv-based player with subtitle, casting and offline support |
+| ☁️ Cloud | Supabase accounts and sync, Firebase analytics, crash reporting and messaging |
+| 🧩 Extensions | JavaScript engine plus verified Android extension loading |
+| 🧪 Quality | **6,385 automated tests** passing, static analysis clean |
+
+</div>
+
+---
+
+## ❓ FAQ
+
+<details>
+<summary><b>Does Hutatsu host or stream any content?</b></summary>
+<br/>
+No. Hutatsu is a tracking, reading and management tool only — it does not host, provide, distribute, or maintain streaming content or extensions. Sources are added by you.
+</details>
+
+<details>
+<summary><b>Which download should I pick?</b></summary>
+<br/>
+Pick the build that matches your device on the releases page. If you are unsure, the universal Android build works everywhere — it is simply a little larger.
+</details>
+
+<details>
+<summary><b>Why do some extensions not work on iOS?</b></summary>
+<br/>
+Android-style extensions are compiled Android plugins, and Apple platforms do not allow apps to load them. Hutatsu's built-in JavaScript sources, player, reader, downloads and trackers work on iOS and tvOS.
+</details>
+
+<details>
+<summary><b>Is adult content shown by default?</b></summary>
+<br/>
+No. Adult sources are filtered out of the suggestions by default and only appear if you explicitly enable the 18+ toggle.
+</details>
+
+<details>
+<summary><b>Is Hutatsu free?</b></summary>
+<br/>
+Yes — Hutatsu is fully open source under the GPL-3.0 license.
+</details>
+
+<details>
+<summary><b>How do I get support or report a bug?</b></summary>
+<br/>
+Join the <a href="https://discord.gg/hey6vz9kg6">Discord server</a> or open an <a href="https://github.com/Cukurikik/Hutatsu/issues">issue on GitHub</a>.
+</details>
+
+---
+
+## ⚠️ Disclaimer
+
+> [!IMPORTANT]
+> **Hutatsu is a tracking and management tool only.** It does not host, provide, distribute, or maintain streaming content or extensions.
+
+- **User Responsibility** — Users are solely responsible for how they use the app and any third-party services or extensions they choose to interact with, and must comply with all applicable laws, copyright, and intellectual property rights.
+- **No Liability** — The developer of Hutatsu disclaims all liability for misuse, legal issues, or violations arising from user actions. Legal concerns related to third-party services or extensions must be directed to their creators, not Hutatsu.
+- **Services** — Hutatsu integrates only with official APIs of supported services. Third-party extensions are the responsibility of their creators, not the Hutatsu developer.
+
+---
+
+## 🌐 Communities
+
+<div align="center">
+
+<a href="https://discord.gg/hey6vz9kg6">
+  <img src="https://img.shields.io/badge/Discord-Join%20the%20Server-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Discord"/>
+</a>
+
+</div>
+
+---
+
+## 🤝 Contributors
+
+Hutatsu does not have any contributors yet — this space is waiting for its first names.
+
+Contributions of every kind are welcome: bug reports, feature ideas, translations, documentation and code. If you would like to help, start by opening an [issue](https://github.com/Cukurikik/Hutatsu/issues) or a pull request, and your name will proudly appear here.
+
+## 🙏 Acknowledgments
+
+A heartfelt thank you to the extension communities whose ecosystems Hutatsu is proud to support. Your work makes Hutatsu richer for everyone who uses it.
+
+---
+
+## 📜 License
+
+Hutatsu is licensed under the **[GNU GPL-3.0](LICENSE)**. See the included license file for the complete terms.
+
+<div align="center">
+
+<br/>
+
+<img src="assets/brand/hutatsu-mark.png" width="70" alt="Hutatsu"/>
+
+### Hutatsu
+
+_Made with ❤️ for anime, movie & manga fans._
+
+<br/>
+
+[⭐ Star the repository](https://github.com/Cukurikik/Hutatsu)
+&nbsp;&nbsp;•&nbsp;&nbsp;
+[⬇️ Download](https://github.com/Cukurikik/Hutatsu/releases/latest)
+&nbsp;&nbsp;•&nbsp;&nbsp;
+[🐛 Report an issue](https://github.com/Cukurikik/Hutatsu/issues)
+
+<br/>
+
+<img width="100%" src="https://capsule-render.vercel.app/api?type=waving&color=0:1a1a2e,100:FF4D57&height=120&section=footer" />
+
+</div>
