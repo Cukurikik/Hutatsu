@@ -2,8 +2,8 @@ name: CI
 
 # Push-triggered CI. The repo previously had no workflow that ran on push
 # (see Hutatsu-exploration/CI-REBRAND.md): nightly.yml only runs on a cron
-# and workflow_dispatch, and the two Codeberg workflows are skipped in this
-# fork. This workflow is the first proof of build/test for every push to main.
+# and workflow_dispatch. This workflow is the first proof of build/test
+# for every push to main.
 on:
   push:
     branches:

@@ -1,7 +1,11 @@
 // R66 branding gate: no legacy-project trace on Hutatsu's public surface,
 // while GPL attribution (class B) and decided legacy calls (class C) stay.
-// Allowlist entries are exact path + exact maximum line count; a stale
-// entry (count no longer reached) also fails, so the list must shrink.
+// The scan is directory-driven (lib/**, root files, .github/**), not a
+// frozen file list: a new file with a hit fails by default. Allowlist /
+// baseline entries are exact path + exact line count; a stale entry
+// (count no longer reached) also fails, so the lists must shrink.
+// lib/** counts are split code vs comment per file, so a visible hit
+// cannot be offset by deleting an internal comment (same file or not).
 import 'dart:convert';
 import 'dart:io';
 
@@ -20,14 +24,72 @@ int _hits(String content) =>
 
 String _read(String path) => File(path).readAsStringSync();
 
-/// Public surface: path -> exact allowed hit-lines (B/C only, documented
-/// inline). Anything not listed here must have zero hits.
-const _publicSurface = <String, int>{
-  'README.md': 0,
-  'SECURITY.md': 0,
-  'CONTRIBUTING.md': 0,
-  'AI_POLICY.md': 0,
-  'CLA.md': 0,
+/// Old-community / donate hosts carry no legacy name, so the name pattern
+/// alone missed them (README Discord invite). The host must not be a
+/// subdomain: wss://gateway.discord.gg/ is Discord's API gateway, not an
+/// invite. buymeacoffee targets the donation host; the generic l10n
+/// label/key "buyMeACoffee" is not a link and does not match.
+final _communityPattern = RegExp(
+    r'(^|[^A-Za-z0-9_.])discord\.gg/|(^|[^A-Za-z0-9_.])t\.me/|buymeacoffee\.com',
+    caseSensitive: false);
+
+int _communityHits(String content) =>
+    content.split('\n').where(_communityPattern.hasMatch).length;
+
+bool _isCommentLine(String line) {
+  final t = line.trimLeft();
+  return t.startsWith('//') ||
+      t.startsWith('/*') ||
+      t.startsWith('*') ||
+      t.startsWith('<!--');
+}
+
+/// Name-pattern hit lines split [code, comment]. A visible string hit
+/// lands in code; deleting an internal comment only lowers comment, so
+/// the two can never cancel each other out.
+List<int> _nameHitsSplit(String content) {
+  var code = 0;
+  var comment = 0;
+  for (final line in content.split('\n')) {
+    if (!_pattern.hasMatch(line)) continue;
+    if (_isCommentLine(line)) {
+      comment++;
+    } else {
+      code++;
+    }
+  }
+  return [code, comment];
+}
+
+List<String> _countProblems(
+    Map<String, int> actual, Map<String, int> allowed) {
+  final problems = <String>[];
+  for (final p in {...actual.keys, ...allowed.keys}) {
+    final a = actual[p] ?? 0;
+    final b = allowed[p] ?? 0;
+    if (a != b) problems.add('$p: $a hit-lines, allowlist says $b');
+  }
+  return problems..sort();
+}
+
+List<String> _libProblems(
+    Map<String, List<int>> actual, Map<String, List<int>> baseline) {
+  final problems = <String>[];
+  for (final p in {...actual.keys, ...baseline.keys}) {
+    final a = actual[p] ?? const [0, 0];
+    final b = baseline[p] ?? const [0, 0];
+    if (a[0] != b[0] || a[1] != b[1]) {
+      problems.add(
+          '$p: code/comment ${a[0]}/${a[1]}, baseline ${b[0]}/${b[1]}');
+    }
+  }
+  return problems..sort();
+}
+
+/// Root files: exact allowed name-pattern hit-lines (B/C only). Every
+/// other root file is scanned and must have zero. Community hosts
+/// (discord.gg/ t.me/ buymeacoffee.com) must be zero everywhere below.
+const _rootAllowlist = <String, int>{
   // B: based-on attribution (2) + Aniyomi path (1); C: legacy avatar
   // host for a runtime-loaded GIF (1), until the asset moves.
   'NOTICE.md': 4,
@@ -35,68 +97,323 @@ const _publicSurface = <String, int>{
   'LICENSE': 13,
   // B: third-party path line only.
   'LICENSE-Apache-2.0.txt': 1,
-  'assets/licenses/adaptive_palette.txt': 1,
-  '.github/ISSUE_TEMPLATE/config.yml': 0,
-  '.github/pull_request_template.md': 0,
   // C: source-bridge dependency (2) + tracker redirect comment (1).
   'pubspec.yaml': 3,
-  // C: legacy-app card comment naming the package it removes (1).
-  'lib/features/settings/settings_about.dart': 1,
-  'lib/core/ui/team_section.dart': 0,
-  // C: provider index URL is still the legacy provider repo (1); the
-  // visible label is Hutatsu. Replaced when the official Hutatsu
-  // extension repo exists.
-  'lib/features/sources/suggested_repos.dart': 1,
-  'lib/features/watch_together/ui/party_bar.dart': 0,
-  'lib/features/watch_together/ui/room_panel.dart': 0,
-  'lib/core/discord/discord_config.dart': 0,
-  // C: kAppId (1) + log-intake worker (1) + avatars host (1) +
-  // legacy downloads folder constant (1).
-  'lib/core/app_config.dart': 4,
-  // C: sync host (1) + siteBaseUrl (1) + tracker scheme value (1).
-  // siteBaseUrl stays legacy until
-  // hutatsu.vercel.app serves /open/ /pair/ /tv-connect/ (404 on
-  // 2026-12-16); flipping it earlier breaks share/pair links.
-  'lib/core/environment.dart': 3,
+  // C: source-bridge lock entries (2).
+  'pubspec.lock': 2,
+};
+
+/// Scanned surfaces outside lib/**, root and .github/**: exact B/C counts.
+const _extraSurface = <String, int>{
+  // B: third-party path line only.
+  'assets/licenses/adaptive_palette.txt': 1,
   // C: method channel (2) + keychain service (1) + mDNS type (2) +
   // queue label (1) + legacy scheme accept (1).
   'apple/AppleCompanionServices.swift': 7,
-  // C: JWKS path (1).
+  // C: JWKS path (1) each.
   'server/sync/klipy_proxy.py': 1,
-  // C: JWKS path (1).
   'server/sync/stremio_proxy.py': 1,
   'cloudflare/log-intake/src/index.js': 0,
   // C: deployed worker URL documented as legacy backend (1).
   'cloudflare/log-intake/README.md': 1,
 };
 
+/// lib/** exact per-file [code, comment] name-pattern baseline: class C
+/// calls/persisted/wire values (channels, tracker scheme, siteBaseUrl
+/// in environment.dart until hutatsu.vercel.app serves /open/ /pair/
+/// /tv-connect/, kAppId + legacy hosts/folder in app_config.dart,
+/// legacy-app package, provider index URL in suggested_repos.dart,
+/// legacy card comment in settings_about.dart) plus class D internal
+/// names not mass-renamed (l10n keys/generated, identifiers). Files not
+/// listed must have zero; any increase, new file, or stale decrease
+/// fails. Lower an entry in the same change that sweeps it.
+const _libBaseline = <String, List<int>>{
+  'lib/core/anilist/anilist_graphql.dart': [0, 1],
+  'lib/core/anilist/anilist_service.dart': [0, 1],
+  'lib/core/aniyomi/aniyomi_extension_service.dart': [1, 1],
+  'lib/core/aniyomi/aniyomi_image_provider.dart': [1, 1],
+  'lib/core/aniyomi/aniyomi_provider.dart': [1, 1],
+  'lib/core/app_config.dart': [4, 0],
+  'lib/core/app_icon/app_icon_service.dart': [1, 0],
+  'lib/core/backup/backup_payload.dart': [1, 0],
+  'lib/core/backup/sources_backup.dart': [1, 0],
+  'lib/core/cast/cast_controller.dart': [2, 1],
+  'lib/core/dexgate/dex_trust.dart': [1, 0],
+  'lib/core/di/injector.dart': [4, 2],
+  'lib/core/discord/discord_sdk_gateway.dart': [1, 0],
+  'lib/core/download/download_manager.dart': [3, 0],
+  'lib/core/download/download_service.dart': [2, 0],
+  'lib/core/echo/echo_extension_service.dart': [1, 0],
+  'lib/core/environment.dart': [3, 0],
+  'lib/core/ireader/ireader_extension_service.dart': [1, 1],
+  'lib/core/ireader/ireader_provider.dart': [1, 1],
+  'lib/core/kotatsu/kotatsu_extension_service.dart': [1, 1],
+  'lib/core/kotatsu/kotatsu_image_provider.dart': [1, 0],
+  'lib/core/kotatsu/kotatsu_provider.dart': [1, 0],
+  'lib/core/legacy_app/legacy_app_service.dart': [1, 2],
+  'lib/core/mangayomi/mangayomi_cloudflare.dart': [1, 0],
+  'lib/core/mangayomi/mangayomi_manager.dart': [1, 0],
+  'lib/core/mangayomi/mangayomi_provider.dart': [2, 0],
+  'lib/core/mangayomi/mangayomi_source_id.dart': [1, 0],
+  'lib/core/mihon/mihon_extension_service.dart': [1, 1],
+  'lib/core/mihon/mihon_image_provider.dart': [1, 1],
+  'lib/core/mihon/mihon_provider.dart': [1, 1],
+  'lib/core/mode/content_mode.dart': [1, 0],
+  'lib/core/network/network_client.dart': [2, 0],
+  'lib/core/notify/cs_notify.dart': [1, 0],
+  'lib/core/notify/notification_service.dart': [1, 1],
+  'lib/core/platform/android_mpv.dart': [1, 0],
+  'lib/core/platform/apple_tv.dart': [1, 0],
+  'lib/core/playback/external_player.dart': [1, 1],
+  'lib/core/playback/playback_prefs.dart': [1, 2],
+  'lib/core/playback/subtitle_search_service.dart': [1, 0],
+  'lib/core/profiles/profile_sources.dart': [0, 2],
+  'lib/core/provider/cloudstream_provider.dart': [1, 0],
+  'lib/core/provider/cs_dns.dart': [1, 0],
+  'lib/core/provider/cs_repo_url.dart': [1, 0],
+  'lib/core/provider/provider_manager.dart': [1, 3],
+  'lib/core/provider/provider_registry.dart': [0, 1],
+  'lib/core/reading/manga_translation/manga_translation_platform.dart': [1, 0],
+  'lib/core/reading/page_file_cache.dart': [1, 0],
+  'lib/core/reading/tiles/tile_decoder.dart': [1, 1],
+  'lib/core/reading/volume_keys.dart': [1, 0],
+  'lib/core/repository/source_actions.dart': [0, 2],
+  'lib/core/share/open_link_service.dart': [1, 4],
+  'lib/core/share/pair_link.dart': [0, 4],
+  'lib/core/share/share_link.dart': [0, 2],
+  'lib/core/storage/storage_info.dart': [1, 0],
+  'lib/core/stremio/stremio_link_session.dart': [1, 0],
+  'lib/core/stremio/stremio_manager.dart': [1, 0],
+  'lib/core/stremio/stremio_provider.dart': [1, 0],
+  'lib/core/stremio/stremio_stream_mapping.dart': [1, 0],
+  'lib/core/stremio/stremio_subtitles.dart': [1, 0],
+  'lib/core/supabase/auth_route.dart': [1, 0],
+  'lib/core/torrent/torrent_download_service.dart': [2, 0],
+  'lib/core/torrent/torrent_service.dart': [2, 0],
+  'lib/core/tsundoku/tsundoku_extension_service.dart': [1, 1],
+  'lib/core/tsundoku/tsundoku_provider.dart': [1, 1],
+  'lib/core/tv/tv_keyboard_bridge.dart': [1, 0],
+  'lib/core/tv/tv_text_field.dart': [1, 0],
+  'lib/core/ui/source_switcher.dart': [1, 0],
+  'lib/core/update/update_service.dart': [0, 3],
+  'lib/core/widget/continue_widget_service.dart': [1, 0],
+  'lib/core/zmode/metadata_repository.dart': [0, 1],
+  'lib/features/auth/pair_tv_screen.dart': [1, 1],
+  'lib/features/auth/tv_pair_screen.dart': [1, 0],
+  'lib/features/auth/tv_tracker_connect_screen.dart': [1, 0],
+  'lib/features/backup/backup_screen.dart': [2, 1],
+  'lib/features/companion/apple_companion.dart': [4, 2],
+  'lib/features/companion/companion_settings_screen.dart': [2, 1],
+  'lib/features/companion/companion_wire.dart': [2, 0],
+  'lib/features/companion/remote_session.dart': [1, 1],
+  'lib/features/detail/detail_screen.dart': [0, 2],
+  'lib/features/detail/epub_export_sheet.dart': [2, 0],
+  'lib/features/detail/stremio_episode_links_sheet.dart': [1, 0],
+  'lib/features/downloads/downloads_screen.dart': [1, 0],
+  'lib/features/downloads/downloads_screen_tv.dart': [2, 0],
+  'lib/features/home/home_screen.dart': [1, 1],
+  'lib/features/home/phone_voice_search_sheet.dart': [1, 0],
+  'lib/features/home/search_screen.dart': [1, 0],
+  'lib/features/home/search_screen_tv.dart': [1, 0],
+  'lib/features/home/stremio_discover_sheet.dart': [1, 0],
+  'lib/features/home/voice_search_artwork.dart': [1, 0],
+  'lib/features/player/drm_player_screen.dart': [2, 0],
+  'lib/features/player/next_up_helpers.dart': [0, 1],
+  'lib/features/player/phone_playback_launch.dart': [2, 1],
+  'lib/features/player/player_controller.dart': [0, 1],
+  'lib/features/player/player_screen.dart': [4, 0],
+  'lib/features/player/seek_preview.dart': [2, 2],
+  'lib/features/player/subtitle_font_service.dart': [1, 0],
+  'lib/features/player/tv_av_native_player.dart': [1, 2],
+  'lib/features/player/tv_exo_controller.dart': [2, 0],
+  'lib/features/player/tv_exo_player_screen.dart': [2, 0],
+  'lib/features/player/tv_exo_spike_screen.dart': [3, 0],
+  'lib/features/player/tv_native_player.dart': [1, 1],
+  'lib/features/settings/buffer_cache_screen.dart': [1, 0],
+  'lib/features/settings/download_location_screen.dart': [1, 0],
+  'lib/features/settings/settings_about.dart': [0, 1],
+  'lib/features/settings/settings_screen.dart': [0, 1],
+  'lib/features/settings/tracker_settings_screen.dart': [0, 1],
+  'lib/features/sources/hutatsu_sources_screen_phone.dart': [2, 0],
+  'lib/features/sources/hutatsu_sources_screen_tv.dart': [1, 0],
+  'lib/features/sources/manage_source_route.dart': [0, 1],
+  'lib/features/sources/mangayomi_sources_screen.dart': [1, 0],
+  'lib/features/sources/providers_hub_screen.dart': [2, 0],
+  'lib/features/sources/suggested_repo_section.dart': [1, 0],
+  'lib/features/sources/suggested_repos.dart': [1, 0],
+  'lib/features/tts/system_tts.dart': [1, 0],
+  'lib/l10n/_en_keys.json': [7, 0],
+  'lib/l10n/app_ar.arb': [9, 0],
+  'lib/l10n/app_de.arb': [9, 0],
+  'lib/l10n/app_en.arb': [12, 0],
+  'lib/l10n/app_es.arb': [9, 0],
+  'lib/l10n/app_fr.arb': [9, 0],
+  'lib/l10n/app_id.arb': [12, 0],
+  'lib/l10n/app_it.arb': [9, 0],
+  'lib/l10n/app_ja.arb': [9, 0],
+  'lib/l10n/app_localizations.dart': [9, 12],
+  'lib/l10n/app_localizations_ar.dart': [12, 0],
+  'lib/l10n/app_localizations_de.dart': [12, 0],
+  'lib/l10n/app_localizations_en.dart': [12, 0],
+  'lib/l10n/app_localizations_es.dart': [12, 0],
+  'lib/l10n/app_localizations_fr.dart': [12, 0],
+  'lib/l10n/app_localizations_id.dart': [12, 0],
+  'lib/l10n/app_localizations_it.dart': [12, 0],
+  'lib/l10n/app_localizations_ja.dart': [12, 0],
+  'lib/l10n/app_localizations_pt.dart': [12, 0],
+  'lib/l10n/app_localizations_tr.dart': [12, 0],
+  'lib/l10n/app_localizations_zh.dart': [21, 0],
+  'lib/l10n/app_pt.arb': [9, 0],
+  'lib/l10n/app_tr.arb': [9, 0],
+  'lib/l10n/app_zh.arb': [9, 0],
+  'lib/l10n/app_zh_TW.arb': [9, 0],
+};
+
 void main() {
   group('public surface grep gate', () {
-    test('sentinel files exist and are non-empty', () {
-      for (final path in _publicSurface.keys) {
-        final f = File(path);
-        expect(f.existsSync(), isTrue, reason: '$path missing');
-        expect(f.lengthSync(), greaterThan(0), reason: '$path empty');
+    const binary = {
+      '.png', '.jpg', '.jpeg', '.gif', '.webp', '.ico',
+      '.so', '.jar', '.zip', '.ttf', '.otf', '.mp3', '.mp4',
+    };
+
+    Map<String, String> scanDir(String root) {
+      final out = <String, String>{};
+      for (final entity in Directory(root).listSync(recursive: true)) {
+        if (entity is! File) continue;
+        final dot = entity.path.lastIndexOf('.');
+        if (dot >= 0 &&
+            binary.contains(entity.path.substring(dot).toLowerCase())) {
+          continue;
+        }
+        try {
+          out[entity.path] = entity.readAsStringSync();
+        } on FileSystemException {
+          continue;
+        } on FormatException {
+          continue;
+        }
       }
-      expect(Directory('lib/l10n').listSync().whereType<File>().length,
-          greaterThan(12));
+      return out;
+    }
+
+    Map<String, String> scanRoot() {
+      final out = <String, String>{};
+      for (final entity in Directory('.').listSync()) {
+        if (entity is! File) continue;
+        final p = entity.path.startsWith('./')
+            ? entity.path.substring(2)
+            : entity.path;
+        try {
+          out[p] = entity.readAsStringSync();
+        } on FileSystemException {
+          continue;
+        } on FormatException {
+          continue;
+        }
+      }
+      return out;
+    }
+
+    Map<String, int> nameCounts(Map<String, String> files) => {
+          for (final e in files.entries)
+            if (_hits(e.value) > 0) e.key: _hits(e.value),
+        };
+
+    test('sentinel: directory scan covers lib, root and .github', () {
+      expect(scanDir('lib').length, greaterThan(700),
+          reason: 'lib scan sentinel');
+      expect(scanRoot().length, greaterThanOrEqualTo(15),
+          reason: 'root scan sentinel');
+      expect(scanDir('.github').length, greaterThanOrEqualTo(10),
+          reason: '.github scan sentinel');
+      for (final p in [
+        ..._rootAllowlist.keys,
+        ..._extraSurface.keys,
+        ..._libBaseline.keys,
+      ]) {
+        expect(File(p).existsSync(), isTrue, reason: '$p missing');
+      }
     });
 
-    test('hit counts match the exact B/C allowlist (no more, no stale)', () {
-      final problems = <String>[];
-      _publicSurface.forEach((path, allowed) {
-        final actual = _hits(_read(path));
-        if (actual != allowed) {
-          problems.add('$path: $actual hit-lines, allowlist says $allowed');
-        }
+    test('lib/** name hits match exact per-file code/comment baseline', () {
+      final actual = <String, List<int>>{};
+      scanDir('lib').forEach((p, content) {
+        final hits = _nameHitsSplit(content);
+        if (hits[0] + hits[1] > 0) actual[p] = hits;
       });
+      final problems = _libProblems(actual, _libBaseline);
       expect(problems, isEmpty, reason: problems.join('\n'));
     });
 
-    test('scan flags a synthetic extra hit in an allowlisted file', () {
-      final notice = _read('NOTICE.md');
-      expect(_hits('$notice\nZangetsu'), _publicSurface['NOTICE.md']! + 1);
+    test('root + .github + extra name hits match exact B/C allowlist', () {
+      final problems = <String>[
+        ..._countProblems(nameCounts(scanRoot()), _rootAllowlist),
+        // .github has no B/C allowance: every file must be zero.
+        ..._countProblems(nameCounts(scanDir('.github')), const {}),
+        ..._countProblems(
+            nameCounts({for (final p in _extraSurface.keys) p: _read(p)}),
+            _extraSurface),
+      ];
+      expect(problems, isEmpty, reason: problems.join('\n'));
+    });
+
+    test('old community/donate hosts are zero on every scanned surface',
+        () {
+      final problems = <String>[];
+      void check(Map<String, String> files) {
+        files.forEach((p, content) {
+          final n = _communityHits(content);
+          if (n > 0) problems.add('$p: $n community-host hit-lines');
+        });
+      }
+
+      check(scanDir('lib'));
+      check(scanRoot());
+      check(scanDir('.github'));
+      check({for (final p in _extraSurface.keys) p: _read(p)});
+      expect(problems, isEmpty, reason: problems.join('\n'));
+    });
+
+    test('community pattern flags invites, not gateway or coffee label',
+        () {
+      expect(_communityHits('join https://discord.gg/abc123'), 1);
+      expect(_communityHits('https://t.me/SomeChannel'), 1);
+      expect(_communityHits('https://buymeacoffee.com/someone'), 1);
+      expect(_communityHits('wss://gateway.discord.gg/?v=10'), 0);
+      expect(_communityHits('"buyMeACoffee": "Buy me a coffee"'), 0);
       expect(_hits('clean Hutatsu text'), 0);
+      expect(_hits('${_read('NOTICE.md')}\nZangetsu'),
+          _rootAllowlist['NOTICE.md']! + 1);
+    });
+
+    test('swap cannot pass: visible hit traded for a comment still fails',
+        () {
+      // Same aggregate total (1) on both sides, different file and kind:
+      // per-file exact code/comment counts flag both sides of the swap.
+      final swapped = _libProblems(
+        {
+          'lib/visible.dart': [1, 0],
+        },
+        {
+          'lib/internal.dart': [0, 1],
+        },
+      );
+      expect(swapped.length, 2, reason: swapped.join('\n'));
+      // Same file, internal comment traded for a visible code hit.
+      expect(
+          _libProblems({
+            'lib/a.dart': [1, 0]
+          }, {
+            'lib/a.dart': [0, 1]
+          }).length,
+          1);
+      // A brand-new public file with a hit has no allowance.
+      expect(_countProblems({'README.md': 1}, const {}), hasLength(1));
+      expect(
+          _libProblems({
+            'lib/new_file.dart': [1, 0]
+          }, const {}),
+          hasLength(1));
     });
 
     test('community and donate surfaces are gone, not replaced', () {
@@ -112,6 +429,17 @@ void main() {
       expect(about, contains('hutatsu.vercel.app'));
       expect(_read('lib/features/home/home_screen.dart'),
           isNot(contains('CommunitySheet')));
+      final readme = _read('README.md');
+      expect(readme.toLowerCase(), isNot(contains('discord.gg/')));
+      expect(readme.toLowerCase(), isNot(contains('t.me/')));
+      expect(readme.toLowerCase(), isNot(contains('buymeacoffee.com')));
+      expect(readme, isNot(contains('JOIN_DISCORD')));
+      expect(readme, isNot(contains('## 🌐 Communities')));
+      // Orphan release script and its workflow comment are gone.
+      expect(File('.github/scripts/codeberg-release.sh').existsSync(),
+          isFalse);
+      expect(_read('.github/workflows/ci.yml').toLowerCase(),
+          isNot(contains('codeberg')));
     });
   });
 
@@ -328,24 +656,28 @@ void main() {
   });
 
   group('class D ratchet', () {
-    // Exact remaining legacy-pattern lines in the scanned scope after
-    // R66: class B attribution + class C calls/persisted/wire + class D
-    // internal names deliberately not mass-renamed (l10n keys/generated,
-    // channel names, fixtures). Any increase fails; a sweep that lowers
-    // it must lower this number in the same change.
-    test('legacy pattern lines do not increase (ratchet 980)', () {
-      const roots = [
-        'lib',
-        'test',
-        'android/app/src/main',
-        'apple',
-        'server',
-        'cloudflare',
-      ];
+    // Exact remaining legacy-pattern lines per root after R66: class B
+    // attribution + class C calls/persisted/wire + class D internal
+    // names deliberately not mass-renamed (l10n keys/generated, channel
+    // names, fixtures). Per-root exact totals: an increase in one root
+    // cannot be offset by a decrease in another, and lib/** is also
+    // exact per file code/comment above, so a visible lib hit cannot
+    // be offset by deleting an internal comment. A sweep that lowers a
+    // root must lower its number in the same change.
+    test('legacy pattern lines per root do not move (ratchet 980)', () {
+      const expected = <String, int>{
+        'lib': 483,
+        'test': 267,
+        'android/app/src/main': 96,
+        'apple': 7,
+        'server': 116,
+        'cloudflare': 11,
+      };
       const binary = {'.png', '.jpg', '.so', '.jar', '.zip', '.gif', '.webp', '.ttf', '.otf'};
-      var total = 0;
       var files = 0;
-      for (final root in roots) {
+      final problems = <String>[];
+      expected.forEach((root, want) {
+        var total = 0;
         for (final entity in Directory(root).listSync(recursive: true)) {
           if (entity is! File) continue;
           if (entity.path.contains('test/core/branding')) continue;
@@ -362,9 +694,12 @@ void main() {
           files++;
           total += _hits(content);
         }
-      }
+        if (total != want) {
+          problems.add('$root: $total hit-lines, ratchet says $want');
+        }
+      });
       expect(files, greaterThan(2000), reason: 'ratchet sentinel');
-      expect(total, 980);
+      expect(problems, isEmpty, reason: problems.join('\n'));
     });
   });
 

@@ -35,10 +35,6 @@
 <a href="https://github.com/Cukurikik/Hutatsu/releases/latest">
   <img src="https://img.shields.io/badge/⬇️_DOWNLOAD_HUTATSU-FF4D57?style=for-the-badge&logo=android&logoColor=white&labelColor=1a1a2e" alt="Download Hutatsu" height="42"/>
 </a>
-&nbsp;
-<a href="https://discord.gg/hey6vz9kg6">
-  <img src="https://img.shields.io/badge/💬_JOIN_DISCORD-5865F2?style=for-the-badge&logo=discord&logoColor=white&labelColor=1a1a2e" alt="Discord" height="42"/>
-</a>
 
 <br/><br/>
 
@@ -297,7 +293,7 @@ Yes — Hutatsu is fully open source under the GPL-3.0 license.
 <details>
 <summary><b>How do I get support or report a bug?</b></summary>
 <br/>
-Join the <a href="https://discord.gg/hey6vz9kg6">Discord server</a> or open an <a href="https://github.com/Cukurikik/Hutatsu/issues">issue on GitHub</a>.
+Open an <a href="https://github.com/Cukurikik/Hutatsu/issues">issue on GitHub</a>.
 </details>
 
 ---
@@ -310,18 +306,6 @@ Join the <a href="https://discord.gg/hey6vz9kg6">Discord server</a> or open an <
 - **User Responsibility** — Users are solely responsible for how they use the app and any third-party services or extensions they choose to interact with, and must comply with all applicable laws, copyright, and intellectual property rights.
 - **No Liability** — The developer of Hutatsu disclaims all liability for misuse, legal issues, or violations arising from user actions. Legal concerns related to third-party services or extensions must be directed to their creators, not Hutatsu.
 - **Services** — Hutatsu integrates only with official APIs of supported services. Third-party extensions are the responsibility of their creators, not the Hutatsu developer.
-
----
-
-## 🌐 Communities
-
-<div align="center">
-
-<a href="https://discord.gg/hey6vz9kg6">
-  <img src="https://img.shields.io/badge/Discord-Join%20the%20Server-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Discord"/>
-</a>
-
-</div>
 
 ---
 
