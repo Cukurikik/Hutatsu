@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- Push Notifications (FCM/APNs), same as ios/Runner/Runner.entitlements.
+	     "development" is what Xcode's capability writes; codesign swaps it
+	     for production when signing a distribution build. The App ID must
+	     have the Push Notifications capability and the APNs key must be
+	     uploaded to the Firebase project, or FCM stays a logged no-op. -->
+	<key>aps-environment</key>
+	<string>development</string>
+</dict>
+</plist>

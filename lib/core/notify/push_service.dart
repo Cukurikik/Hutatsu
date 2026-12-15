@@ -1,9 +1,11 @@
 import 'dart:async';
 
+import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart' show visibleForTesting;
 
 import '../announce/announcement.dart';
+import '../logging/error_reporting.dart';
 import '../platform/platform_info.dart';
 import '../di/injector.dart';
 import 'notification_service.dart';
@@ -30,22 +32,96 @@ import 'package:hutatsu/core/types/id_url_types.dart';
 /// Runs on Android AND iOS. Unlike the episode alerts this does not depend on
 /// the app waking itself — APNs and FCM do the delivering — so the reason
 /// [NotificationService]'s scheduled alerts stay Android-only does not apply.
+
+/// Where [PushService.init] stands. [unavailable] is an honest, recorded
+/// failure — no Firebase app (build without `google-services.json` /
+/// `GoogleService-Info.plist`, an unregistered flavor package, or a
+/// platform error while starting) — and it is retryable: the next
+/// [PushService.init] tries again instead of the old behaviour, where a
+/// throw escaped the `unawaited` call and `_inited` stayed true forever.
+enum PushInitState { notStarted, active, unavailable }
+
 class PushService {
-  PushService._({PlatformInfo? platform})
-    : _platform = platform ?? PlatformInfo.system();
+  PushService._({
+    PlatformInfo? platform,
+    bool Function()? firebaseReady,
+    Future<void> Function()? starter,
+  }) : _platform = platform ?? PlatformInfo.system(),
+       _firebaseReady = firebaseReady ?? _defaultFirebaseReady,
+       _starter = starter;
 
   @visibleForTesting
-  PushService.withPlatform(PlatformInfo platform) : _platform = platform;
+  PushService.withPlatform(
+    PlatformInfo platform, {
+    bool Function()? firebaseReady,
+    Future<void> Function()? starter,
+  }) : _platform = platform,
+       _firebaseReady = firebaseReady ?? _defaultFirebaseReady,
+       _starter = starter;
 
   static final PushService instance = PushService._();
 
   final PlatformInfo _platform;
+  final bool Function() _firebaseReady;
+  final Future<void> Function()? _starter;
 
-  bool _inited = false;
+  PushInitState _state = PushInitState.notStarted;
+  Object? _lastError;
+  Future<void>? _inFlight;
+  bool _listenersAttached = false;
 
-  Future<void> init() async {
-    if (_inited || !_platform.isMobile) return;
-    _inited = true;
+  PushInitState get state => _state;
+
+  /// The failure behind [PushInitState.unavailable], for diagnostics.
+  Object? get lastError => _lastError;
+
+  bool get isActive => _state == PushInitState.active;
+
+  static bool _defaultFirebaseReady() {
+    try {
+      return Firebase.apps.isNotEmpty;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Start push, or honestly record why it cannot start yet.
+  ///
+  /// Never throws and never gates boot: without a Firebase app this is a
+  /// logged no-op in [PushInitState.unavailable], and a later call (boot
+  /// retry, next launch path) tries again. Concurrent calls share one
+  /// attempt; once [PushInitState.active], further calls are no-ops.
+  Future<void> init() {
+    if (!_platform.isMobile || _state == PushInitState.active) {
+      return Future<void>.value();
+    }
+    return _inFlight ??= _initOnce().whenComplete(() => _inFlight = null);
+  }
+
+  Future<void> _initOnce() async {
+    if (!_firebaseReady()) {
+      _state = PushInitState.unavailable;
+      _lastError = StateError('Firebase is not initialized');
+      ErrorReporting.warning(
+        'Firebase not initialized (missing google-services.json / '
+        'GoogleService-Info.plist, or unregistered flavor package); push '
+        'unavailable, will retry on next init',
+        context: 'push',
+      );
+      return;
+    }
+    try {
+      await (_starter?.call() ?? _startMessaging());
+      _state = PushInitState.active;
+      _lastError = null;
+    } catch (e, st) {
+      _state = PushInitState.unavailable;
+      _lastError = e;
+      ErrorReporting.logError(e, st, context: 'push');
+    }
+  }
+
+  Future<void> _startMessaging() async {
     final fm = FirebaseMessaging.instance;
     // Android 13+ POST_NOTIFICATIONS; on iOS this is the system prompt.
     await fm.requestPermission();
@@ -67,20 +143,25 @@ class PushService {
       await fm.subscribeToTopic('all');
     } catch (_) {}
     // Foreground: draw it (FCM stays silent up front) + record it.
-    FirebaseMessaging.onMessage.listen((m) {
-      final n = m.notification;
-      if (n != null) {
-        NotificationService.instance.showMessage(
-          id: EntityNumericId(m.hashCode & 0x7fffffff),
-          title: n.title ?? 'Hutatsu',
-          body: n.body ?? '',
-          imageUrl: ImageUrl.fromNullable(n.android?.imageUrl),
-        );
-      }
-      _record(m);
-    });
-    // Tapped from the tray (background), or launched by a tap while killed.
-    FirebaseMessaging.onMessageOpenedApp.listen(_record);
+    // Attached once: a retry after a partial failure below must not stack
+    // a second listener (and double-record every message).
+    if (!_listenersAttached) {
+      _listenersAttached = true;
+      FirebaseMessaging.onMessage.listen((m) {
+        final n = m.notification;
+        if (n != null) {
+          NotificationService.instance.showMessage(
+            id: EntityNumericId(m.hashCode & 0x7fffffff),
+            title: n.title ?? 'Hutatsu',
+            body: n.body ?? '',
+            imageUrl: ImageUrl.fromNullable(n.android?.imageUrl),
+          );
+        }
+        _record(m);
+      });
+      // Tapped from the tray (background), or launched by a tap while killed.
+      FirebaseMessaging.onMessageOpenedApp.listen(_record);
+    }
     final initial = await fm.getInitialMessage();
     if (initial != null) _record(initial);
   }

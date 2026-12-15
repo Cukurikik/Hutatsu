@@ -54,6 +54,12 @@
 			</array>
 		</dict>
 	</dict>
+	<!-- FCM broadcasts via APNs, same as iOS. Without GoogleService-Info.plist
+	     Firebase init fails and push is a logged no-op; boot never gates on it. -->
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>remote-notification</string>
+	</array>
 	<key>UIMainStoryboardFile</key>
 	<string>Main</string>
 	<key>UIRequiredDeviceCapabilities</key>

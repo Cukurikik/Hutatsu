@@ -24,13 +24,16 @@ class Analytics {
   static NavigatorObserver get observer {
     if (_observer != null) return _observer!;
     try {
-      _observer = FirebaseAnalyticsObserver(
+      return _observer = FirebaseAnalyticsObserver(
         analytics: FirebaseAnalytics.instance,
       );
     } catch (_) {
-      _observer = NavigatorObserver();
+      // Deliberately NOT cached: caching the no-op fallback would keep
+      // screen_view dead for the whole session even if Firebase init
+      // succeeds on a boot retry after this first access. The next
+      // access re-checks and upgrades to the real observer.
+      return NavigatorObserver();
     }
-    return _observer!;
   }
 
   /// Log a custom event (e.g. `Analytics.log('video_play', {'source': 'anilist'})`).

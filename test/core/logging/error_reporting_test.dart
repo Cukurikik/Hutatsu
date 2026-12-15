@@ -281,12 +281,16 @@ void main() {
       // logError 24 -> 25.
       // Ronde 59: +1 genuine new site (the Echo boot-verify
       // failure line, context: 'echo', no query/URL), so 391.
+      // Ronde 60: +1 warning site and +1 log-only site (the
+      // PushService no-Firebase / start-failure lines, context:
+      // 'push', no message body or token), so warning 6 -> 7 and
+      // logError 25 -> 26.
       expect(debug, 391, reason: 'debugPrint sites migrated');
       expect(info, 47, reason: 'info sites');
-      expect(warning, 6, reason: 'warning sites');
+      expect(warning, 7, reason: 'warning sites');
       expect(error, 14, reason: 'error sites');
       expect(log, 4, reason: 'dynamic-level sites');
-      expect(logError, 25, reason: 'log-only error sites');
+      expect(logError, 26, reason: 'log-only error sites');
       expect(reportError, 3, reason: 'zone-handler pairs');
       expect(showError, 14, reason: 'error toast sites');
     });

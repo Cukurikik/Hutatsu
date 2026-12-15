@@ -8,6 +8,11 @@ name: Release
 #   ANDROID_KEYSTORE_PASSWORD — store password
 #   ANDROID_KEY_PASSWORD      — key password
 #   ANDROID_KEY_ALIAS         — key alias in the keystore
+#   FIREBASE_GOOGLE_SERVICES_JSON — android/app/google-services.json,
+#                               base64-encoded (same secret ci.yml uses).
+#                               A release without it would silently ship
+#                               with Analytics/Crashlytics/FCM dead, so
+#                               here it is REQUIRED, not optional.
 # The Gradle config already reads android/key.properties (see
 # android/app/build.gradle.kts + android/key.properties.example); this
 # workflow only decodes the keystore and writes that file, it does not
@@ -50,7 +55,7 @@ jobs:
         run: |
           set -e
           MISSING=""
-          for s in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_PASSWORD ANDROID_KEY_ALIAS; do
+          for s in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_PASSWORD ANDROID_KEY_ALIAS FIREBASE_GOOGLE_SERVICES_JSON; do
             if [ -z "${!s}" ]; then MISSING="$MISSING $s"; fi
           done
           if [ -n "$MISSING" ]; then
@@ -63,6 +68,7 @@ jobs:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          FIREBASE_GOOGLE_SERVICES_JSON: ${{ secrets.FIREBASE_GOOGLE_SERVICES_JSON }}
 
       - uses: actions/checkout@v4
 
@@ -81,6 +87,36 @@ jobs:
 
       - name: Install dependencies
         run: flutter pub get
+
+      - name: Provide google-services.json (required for release)
+        # Same decode as ci.yml, but fail-hard: ci.yml may build without
+        # Firebase, a release must not. The secret is passed via env,
+        # never interpolated into the script and never printed; the
+        # decoded file is validated to really carry a client for
+        # com.hutatsu.app so a wrong-file secret fails here, loudly,
+        # instead of shipping a release with Firebase silently dead.
+        env:
+          FIREBASE_GOOGLE_SERVICES_JSON: ${{ secrets.FIREBASE_GOOGLE_SERVICES_JSON }}
+        run: |
+          set -euo pipefail
+          if [ -z "$FIREBASE_GOOGLE_SERVICES_JSON" ]; then
+            echo "::error::FIREBASE_GOOGLE_SERVICES_JSON secret missing — a release without Firebase config would ship with Analytics/Crashlytics/FCM dead. Set it in Settings > Secrets and variables > Actions, then re-run."
+            exit 1
+          fi
+          printf '%s' "$FIREBASE_GOOGLE_SERVICES_JSON" | base64 -d > android/app/google-services.json
+          python3 <<'PY'
+          import json, sys
+          try:
+              cfg = json.load(open('android/app/google-services.json'))
+          except Exception:
+              print('::error::FIREBASE_GOOGLE_SERVICES_JSON did not decode to valid JSON')
+              sys.exit(1)
+          pkgs = [c.get('client_info', {}).get('android_client_info', {}).get('package_name') for c in cfg.get('client', [])]
+          if 'com.hutatsu.app' not in pkgs:
+              print('::error::google-services.json has no client for com.hutatsu.app (wrong file, or package not registered in the Firebase project)')
+              sys.exit(1)
+          print('google-services.json present with a com.hutatsu.app client (values not printed).')
+          PY
 
       - name: Write keystore + key.properties
         # key.properties is git-ignored; the keystore file lives only on

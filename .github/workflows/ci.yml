@@ -142,6 +142,19 @@ jobs:
             exit 0
           fi
           printf '%s' "$FIREBASE_GOOGLE_SERVICES_JSON" | base64 -d > android/app/google-services.json
+          python3 <<'PY'
+          import json, sys
+          try:
+              cfg = json.load(open('android/app/google-services.json'))
+          except Exception:
+              print('::error::FIREBASE_GOOGLE_SERVICES_JSON did not decode to valid JSON')
+              sys.exit(1)
+          pkgs = [c.get('client_info', {}).get('android_client_info', {}).get('package_name') for c in cfg.get('client', [])]
+          if 'com.hutatsu.app' not in pkgs:
+              print('::error::google-services.json has no client for com.hutatsu.app (wrong file, or package not registered in the Firebase project)')
+              sys.exit(1)
+          print('google-services.json present with a com.hutatsu.app client (values not printed).')
+          PY
 
       - name: Build debug APK
         # The proprietary Discord SDK is gitignored, so CI builds without it.

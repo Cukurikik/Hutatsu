@@ -37,6 +37,14 @@ jobs:
         run: flutter pub get
 
       - name: Build debug APK
+        # Deliberately NO google-services.json here (unlike ci.yml /
+        # release.yml): HUTATSU_NIGHTLY changes the package to
+        # com.hutatsu.app.nightly, which is not registered in the
+        # Firebase project, so decoding the release config would
+        # mismatch the package and Firebase would stay dead anyway.
+        # Firebase is off in nightly by decision; to turn it on,
+        # register com.hutatsu.app.nightly as an Android app in the
+        # Firebase project and add its config as a separate secret.
         # The proprietary Discord SDK is gitignored, so CI builds without it.
         # HUTATSU_NIGHTLY gives it its own package (.nightly) + launcher name
         # so it installs alongside release instead of "updating" it.

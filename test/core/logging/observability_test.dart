@@ -415,7 +415,10 @@ void main() {
       // 'hayase'); the [tag] queue is unchanged.
       // Ronde 59: +1 migrated (Echo boot-verify failure,
       // context: 'echo'); the [tag] queue is unchanged.
-      expect(migrated, 205);
+      // Ronde 60: +2 migrated (PushService no-Firebase warning and
+      // start-failure logError, both context: 'push'); the [tag]
+      // queue is unchanged.
+      expect(migrated, 207);
       // Ronde 54: one new [tag] line in ireader twin, so 248 remain.
       // Ronde 55: the [cloudstream] check-failure line was deleted
       // (it could carry the repo URL), so 247 remain.
