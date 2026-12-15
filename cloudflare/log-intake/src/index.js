@@ -525,7 +525,7 @@ async function notify(
   payload.append(
     'payload_json',
     JSON.stringify({
-      username: 'Zangetsu logs',
+      username: 'Hutatsu logs',
       // The note is user-supplied — never let a report ping the channel.
       allowed_mentions: { parse: [] },
       content: lines.join('\n'),

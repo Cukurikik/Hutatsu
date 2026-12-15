@@ -4,7 +4,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 import '../platform/apple_tv.dart';
-import 'discord_config.dart';
 import 'discord_gateway.dart';
 import 'discord_presence.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
@@ -17,7 +16,7 @@ bool get supportsNativeDiscordPresence =>
 
 /// Phone activity transport; the SDK owns authentication and reconnection.
 class DiscordSdkGateway extends DiscordGateway {
-  DiscordSdkGateway(String token, {super.onAuthFailure})
+  DiscordSdkGateway(String token, {super.onAuthFailure, super.applicationId})
     : _token = token,
       super('');
 
@@ -48,7 +47,7 @@ class DiscordSdkGateway extends DiscordGateway {
   Future<void> _start() async {
     _started = false;
     final started = await _invoke('start', {
-      'applicationId': DiscordConfig.applicationId,
+      'applicationId': applicationId,
       'token': _token,
     });
     if (_closed || !started || !identical(_owner, this)) return;
@@ -88,7 +87,7 @@ class DiscordSdkGateway extends DiscordGateway {
     if (!identical(_owner, this)) return;
     unawaited(
       _invoke(_activity == null ? 'clear' : 'update', {
-        'activity': _activity?.toJson(DiscordConfig.applicationId),
+        'activity': _activity?.toJson(applicationId),
         'status': _status,
       }),
     );

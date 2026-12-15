@@ -1,5 +1,9 @@
-Zangetsu
-Copyright (C) 2026 Krishna Vishwakarma (https://github.com/Spyou)
+Hutatsu
+Copyright (C) 2026 ANDIKA
+
+Hutatsu is based on Zangetsu. Original work:
+Copyright (C) 2026 Krishna Vishwakarma (https://github.com/Spyou),
+licensed under GPL-3.0.
 
 This program is free software: you can redistribute it and/or modify it under
 the terms of the GNU General Public License version 3.0 (GPL-3.0) as published
@@ -47,10 +51,10 @@ Nuvio Mobile (NuvioMedia)
 CloudStream (recloudstream)
   https://github.com/recloudstream/cloudstream
   License: GPL-3.0
-  Zangetsu bundles the CloudStream `library` artifact and includes app-internal
+  Hutatsu bundles the CloudStream `library` artifact and includes app-internal
   compatibility classes under the `com.lagradost.cloudstream3` namespace so that
   CloudStream `.cs3` extensions load and run against it. Because CloudStream is
-  licensed under GPL-3.0 (copyleft), Zangetsu as a combined work is likewise
+  licensed under GPL-3.0 (copyleft), Hutatsu as a combined work is likewise
   licensed under GPL-3.0.
 
 Aniyomi / Tachiyomi
@@ -144,7 +148,7 @@ Reporting a concern
 
 If you believe this project incorporates third-party code, assets, or content
 without proper attribution or in violation of its license, please open an
-issue or contact Spyou directly (https://github.com/Spyou) so it can be
+issue at https://github.com/Cukurikik/Hutatsu/issues so it can be
 corrected or removed.
 
 Phone remote additions

@@ -39,13 +39,10 @@ class Environment {
   static const bool cloudSyncAvailable =
       bool.hasEnvironment('VPS_SYNC_URL');
 
-  /// Password-reset landing page of the previous backend, kept for
-  /// reference only. Reset is driven by the owner project's auth
-  /// `site_url` (R61); not used by the AuthCubit, which calls
-  /// `resetPasswordForEmail` without a redirect.
-  static const AuthUrl passwordResetUrl = AuthUrl('https://zangetsu.online/');
-
-  /// Base of the Zangetsu website (landing + reset + the share "open" page).
+  /// Legacy web base (class C): hutatsu.vercel.app does not yet serve
+  /// /open/, /pair/ or /tv-connect/ (404 checked 2026-12-16), so
+  /// share/pair links keep this host until those routes exist there;
+  /// then flip this one constant.
   static const BaseUrl siteBaseUrl = BaseUrl('https://zangetsu.online');
 
   /// Share links point here. The page opens the app if installed (via the
@@ -55,18 +52,17 @@ class Environment {
 
   /// TV pairing page on the website. Used when someone opens a shared/https
   /// pair link in a browser; the page can hand off to the app via
-  /// `hutatsu://pair` (share links) — tracker/pair QR deep links still use
-  /// the `zangetsu` scheme ([trackerRedirectScheme]) until re-registered.
+  /// `hutatsu://pair` (share links) — tracker QR deep links still use
+  /// the legacy scheme ([trackerRedirectScheme]) until re-registered.
   /// App-facing TV QRs encode the deeplink directly.
   static const WebUrl sitePairUrl = WebUrl('$siteBaseUrl/pair/');
 
   /// The "open" page redirects to `hutatsu://open?…`; an installed app catches
   /// it (see [OpenLinkService] + the Android manifest intent-filter).
-  /// Hutatsu rebrand: share/open links use the `hutatsu` scheme, while tracker
-  /// OAuth redirects keep the `zangetsu` scheme ([trackerRedirectScheme])
-  /// until the redirect URIs are re-registered with AniList/MAL/Simkl/
-  /// MangaBaka — see Hutatsu-exploration/REBRAND.md. Do not reunite the two
-  /// schemes without doing that re-registration first.
+  /// Share/open links use the `hutatsu` scheme, while tracker OAuth
+  /// redirects keep the legacy scheme ([trackerRedirectScheme]) until
+  /// the redirect URIs are re-registered with AniList/MAL/Simkl/
+  /// MangaBaka. Do not reunite the two schemes before that.
   static const String openLinkScheme = 'hutatsu';
   static const HostName openLinkHost = HostName('open');
   static const HostName pairLinkHost = HostName('pair');
@@ -82,16 +78,9 @@ class Environment {
   static const CollectionId backupsCollectionId = CollectionId('backups');
 
   // ── Tracker OAuth ──────────────────────────────────────────────────────────
-  // All redirects share the zangetsu:// scheme; each has its own host with a
-  // matching Android intent-filter. Client secrets are embedded where the
-  // provider's token exchange requires it (MAL = PKCE, no secret; Simkl needs
-  // one) — standard for these APIs and low-risk.
-  //
-  // Hutatsu rebrand: this scheme is DELIBERATELY still `zangetsu`. The
-  // redirect URIs `zangetsu://anilist-auth` etc. are registered with
-  // AniList/MAL/Simkl/MangaBaka under that scheme; changing it here without
-  // re-registering `hutatsu://…` with every provider breaks tracker login.
-  // See Hutatsu-exploration/REBRAND.md — re-register first, then flip this.
+  // Legacy call (class C): redirects are registered with
+  // AniList/MAL/Simkl/MangaBaka under this scheme; changing it without
+  // re-registering `hutatsu://` with every provider breaks tracker login.
   static const String trackerRedirectScheme = 'zangetsu';
 
   // AniList — implicit grant (token in URL fragment, 1-year, no secret).

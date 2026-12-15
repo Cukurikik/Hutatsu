@@ -182,7 +182,7 @@ const String kAllSources = '__all__';
 /// default "no filter" tab, not a real ecosystem.
 enum SearchEcosystem {
   all('All'),
-  zangetsu('Hutatsu'),
+  hutatsu('Hutatsu'),
   cloudstream('CloudStream'),
   aniyomi('Aniyomi'),
   mihon('Mihon'),
@@ -216,7 +216,7 @@ SearchEcosystem ecosystemOf(SourceId sourceId) {
   if (mangayomiContentTypeOf(sourceId) != null) {
     return SearchEcosystem.mangayomi;
   }
-  return SearchEcosystem.zangetsu;
+  return SearchEcosystem.hutatsu;
 }
 
 /// The ecosystem tabs to offer for the given installed [sourceIds]. Always
@@ -229,7 +229,7 @@ List<SearchEcosystem> ecosystemTabsFor(Iterable<SourceId> sourceIds) {
   return [
     SearchEcosystem.all,
     for (final e in const [
-      SearchEcosystem.zangetsu,
+      SearchEcosystem.hutatsu,
       SearchEcosystem.cloudstream,
       SearchEcosystem.aniyomi,
       SearchEcosystem.mihon,

@@ -31,8 +31,12 @@ import 'package:hutatsu/core/types/id_url_types.dart';
 /// scraping a user token breaks whenever Discord renames a webpack chunk, and
 /// user tokens are one ToS complaint away from a banned account.
 class DiscordRpc {
-  DiscordRpc(this._dio);
+  DiscordRpc(this._dio, {AppId? applicationId})
+      : _applicationId = applicationId ?? DiscordConfig.applicationId;
   final Dio _dio;
+  final AppId _applicationId;
+
+  bool get _configured => DiscordConfig.configuredFor(_applicationId);
 
   static const String boxName = 'discord';
 
@@ -77,12 +81,12 @@ class DiscordRpc {
   /// Opt-in + credentials. Sending is not gated on Android `paused` — the
   /// player leaves Flutter paused for the whole episode.
   bool get _allowed =>
-      _enabled && loggedIn && DiscordConfig.configured && !IncognitoMode.on;
+      _enabled && loggedIn && _configured && !IncognitoMode.on;
 
   bool get _canRun => _allowed;
 
   String get _skipReason {
-    if (!DiscordConfig.configured) return 'app id not configured';
+    if (!_configured) return 'app id not configured';
     if (!loggedIn) return 'not logged in';
     if (!_enabled) return 'rich presence toggle off';
     if (IncognitoMode.on) return 'incognito';
@@ -101,7 +105,7 @@ class DiscordRpc {
     IncognitoMode.notifier.addListener(_onIncognitoChanged);
     ErrorReporting.debug(
       '[discord] start enabled=$_enabled loggedIn=$loggedIn '
-      'configured=${DiscordConfig.configured} incognito=${IncognitoMode.on} '
+      'configured=$_configured incognito=${IncognitoMode.on} '
       'foreground=$_foreground → $_skipReason',
     );
     if (_canRun) unawaited(_connect());
@@ -177,7 +181,7 @@ class DiscordRpc {
       await _box.put('codeVerifier', verifier);
       await _box.put('oauthState', state);
       final url = DiscordAuth.authorizeUri(
-        applicationId: DiscordConfig.applicationId,
+        applicationId: _applicationId,
         state: state,
         challenge: DiscordAuth.codeChallenge(verifier),
       );
@@ -218,7 +222,7 @@ class DiscordRpc {
   }
 
   void _onLink(Uri uri) {
-    if (!DiscordAuth.isCallback(uri, DiscordConfig.applicationId)) return;
+    if (!DiscordAuth.isCallback(uri, _applicationId)) return;
     unawaited(_handleRedirect(uri));
   }
 
@@ -262,10 +266,10 @@ class DiscordRpc {
       final res = await _dio.post<dynamic>(
         DiscordAuth.tokenEndpoint,
         data: {
-          'client_id': DiscordConfig.applicationId,
+          'client_id': _applicationId,
           'grant_type': 'authorization_code',
           'code': code,
-          'redirect_uri': DiscordAuth.redirectUri(DiscordConfig.applicationId),
+          'redirect_uri': DiscordAuth.redirectUri(_applicationId),
           'code_verifier': verifier,
         },
         options: Options(
@@ -331,7 +335,7 @@ class DiscordRpc {
       final res = await _dio.post<dynamic>(
         DiscordAuth.tokenEndpoint,
         data: {
-          'client_id': DiscordConfig.applicationId,
+          'client_id': _applicationId,
           'grant_type': 'refresh_token',
           'refresh_token': refresh,
         },
@@ -620,8 +624,8 @@ class DiscordRpc {
     ErrorReporting.debug('connecting gateway', context: 'discord');
     _gateway =
         (supportsNativeDiscordPresence
-              ? DiscordSdkGateway(token, onAuthFailure: _onAuthFailure)
-              : DiscordGateway('Bearer $token', onAuthFailure: _onAuthFailure))
+              ? DiscordSdkGateway(token, onAuthFailure: _onAuthFailure, applicationId: _applicationId)
+              : DiscordGateway('Bearer $token', onAuthFailure: _onAuthFailure, applicationId: _applicationId))
           ..connect();
     _gateway!.setPresence(_current, status: presenceStatus);
   }
@@ -676,12 +680,12 @@ class DiscordRpc {
     final cached = _assetCache[url];
     if (cached != null) return cached;
     final token = await getValidAccessToken();
-    if (token == null || token.isEmpty || !DiscordConfig.configured) {
+    if (token == null || token.isEmpty || !_configured) {
       return null;
     }
     try {
       final r = await _dio.post<dynamic>(
-        '${DiscordConfig.api}/applications/${DiscordConfig.applicationId}/external-assets',
+        '${DiscordConfig.api}/applications/$_applicationId/external-assets',
         data: {
           'urls': [url],
         },

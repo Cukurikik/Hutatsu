@@ -223,8 +223,10 @@ class SuggestedRepo {
 /// those while the general 18+ toggle is off.
 const List<SuggestedRepo> kSuggestedRepos = [
   // Hutatsu JS providers — sampled index: 10 sources, all `nsfw: false`.
+  // Visible label is Hutatsu; the index URL is still the legacy provider
+  // repo (class C call) until the official Hutatsu extension repo exists.
   SuggestedRepo(
-    name: 'Spyou providers',
+    name: 'Hutatsu JS providers',
     format: SuggestedRepoFormat.hutatsu,
     kind: SuggestedRepoKind.streaming,
     url:

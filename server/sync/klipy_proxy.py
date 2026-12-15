@@ -278,7 +278,7 @@ class KlipyProxy:
     def _fetch_upstream(url, method, body):
         headers = {
             "Accept": "application/json",
-            "User-Agent": "Zangetsu (+https://zangetsu.online)",
+            "User-Agent": "Hutatsu (+https://hutatsu.vercel.app)",
         }
         if body is not None:
             headers["Content-Type"] = "application/json"
@@ -308,7 +308,7 @@ class KlipyProxy:
 
 
 class _Handler(BaseHTTPRequestHandler):
-    server_version = "Zangetsu"
+    server_version = "Hutatsu"
     sys_version = ""
 
     def do_GET(self):

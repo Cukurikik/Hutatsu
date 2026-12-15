@@ -73,7 +73,6 @@ import '../../core/ui/dock_visibility.dart';
 import '../../core/ui/team_section.dart';
 import '../auth/account_screen.dart';
 import 'contributors_screen.dart';
-import 'donate_screen.dart';
 import '../auth/auth_cubit.dart';
 import '../watch_together/ui/watch_party_lobby_screen.dart';
 import '../watch_together/watch_together_controller.dart';
@@ -1421,8 +1420,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
       subtitle: 'v$kAppVersion',
       keywords:
           'about version app info license developers credits team '
-          'contributors social discord telegram how it works guide '
-          'check updates upgrade latest beta prerelease support donate coffee',
+          'contributors social website github how it works guide '
+          'check updates upgrade latest beta prerelease',
       onTapContext: (rowContext) => _push(
         const AboutSettingsScreen(),
         originRect: _originFor(rowContext),

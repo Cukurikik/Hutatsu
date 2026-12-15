@@ -1,14 +1,9 @@
 import 'package:hutatsu/core/types/id_url_types.dart';
-/// Single source of truth for the product name. Final rename = one
-/// find/replace on the token `WATCH_APP` across the repo, plus a bundle-id
-/// rename (`flutter pub run rename` or manual android/ios edits).
-///
-/// Hutatsu is a fork of upstream Zangetsu (Spyou/Zangetsu). The display name
-/// is rebranded here; the Dart package name is now (`hutatsu`) and the Android
-/// Kotlin package is (`com.hutatsu.app`) — renamed 9 Des 2026 (Tugas 5).
-/// What stays Zangetsu by doctrine is only the calls: `kAppId`, the tracker
-/// redirect scheme, backend URLs, MethodChannel names, the companion protocol
-/// and the source bridge — see Hutatsu-exploration/REBRAND.md.
+/// Single source of truth for the product name. Hutatsu is ANDIKA's app;
+/// the Dart package is `hutatsu` and the Android Kotlin package is
+/// `com.hutatsu.app`. A few legacy calls stay by doctrine (class C):
+/// `kAppId`, the tracker redirect scheme, backend URLs, MethodChannel
+/// names, the companion protocol and the source bridge.
 const String kAppName = 'Hutatsu';
 
 /// Running app version shown in Settings/About. Populated from the real build
@@ -26,18 +21,13 @@ String kAppBuild = '';
 /// Stable application id embedded in default provider-repo manifests and
 /// checked by the repo guard so a manga-only (Sozo) repo can't be added.
 ///
-/// Hutatsu rebrand note: this stays `watch_app` on purpose. Provider-repo
+/// Legacy-call note: this id stays on purpose. Provider-repo
 /// manifests in the wild declare this id, so renaming it would make existing
-/// repos fail the guard. See Hutatsu-exploration/REBRAND.md (rebrand debt).
+/// repos fail the guard. Renaming it breaks existing provider repos.
 const AppId kAppId = AppId('watch_app');
 
 /// Manifest schema version this app speaks. Repos below this are rejected.
 const int kManifestSchemaVersion = 2;
-
-/// Community Discord invite. Lived in two places (the launch community sheet
-/// and Settings → About) and drifted — the sheet's copy went stale and expired.
-/// One const now, so refreshing the invite is a single edit here.
-const WebUrl kDiscordInviteUrl = WebUrl('https://discord.gg/hey6vz9kg6');
 
 /// Where "Send report" posts the diagnostic log — the Cloudflare Worker in
 /// `cloudflare/log-intake/` (see its README to deploy). No path, no trailing
@@ -60,7 +50,7 @@ const WebUrl kProfilePickerArtworkManifestUrl =
 /// The app READS this on launch to show in-app announcements — never writes.
 /// Edit + push that file to broadcast a message to every user.
 ///
-/// Hutatsu fork: points at this repo (Cukurikik/Hutatsu), not upstream.
+/// Points at the Hutatsu repo (Cukurikik/Hutatsu).
 const ApiUrl kAnnouncementsUrl =
     ApiUrl('https://raw.githubusercontent.com/Cukurikik/Hutatsu/main/announcements.json');
 
@@ -72,3 +62,27 @@ const String kTmdbApiKey = String.fromEnvironment(
   'TMDB_API_KEY',
   defaultValue: '',
 );
+
+/// Public Downloads folder new downloads/backups/chapters are written to.
+const String kDownloadsFolder = 'Hutatsu';
+
+/// Legacy public Downloads folder (class C): still scanned/read so old
+/// downloads and backups keep working; never written to by new code.
+const String kLegacyDownloadsFolder = 'Zangetsu';
+
+/// Public Downloads sub-directory for [showTitle] (new writes).
+String publicDownloadsSubDir(String showTitle) =>
+    '$kDownloadsFolder/$showTitle';
+
+/// Map a stored public-Downloads sub-directory to the current folder:
+/// a legacy-folder path (e.g. from an in-flight job journal) becomes the
+/// Hutatsu folder; anything else is returned untouched.
+String normalizePublicDownloadsSubDir(String? subDir) {
+  if (subDir == null || subDir.isEmpty) return kDownloadsFolder;
+  if (subDir == kLegacyDownloadsFolder) return kDownloadsFolder;
+  final prefix = '$kLegacyDownloadsFolder/';
+  if (subDir.startsWith(prefix)) {
+    return '$kDownloadsFolder/${subDir.substring(prefix.length)}';
+  }
+  return subDir;
+}

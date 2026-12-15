@@ -89,7 +89,7 @@ class PartyBar extends StatelessWidget {
   }
 
   Future<void> _copyInvite(String code) async {
-    await Clipboard.setData(ClipboardData(text: 'zangetsu://room/$code'));
+    await Clipboard.setData(ClipboardData(text: 'hutatsu://room/$code'));
     final ctx = rootNavigatorKey.currentState?.overlay?.context;
     if (ctx == null || !ctx.mounted) return;
     rootMessengerKey.currentState?.showSnackBar(

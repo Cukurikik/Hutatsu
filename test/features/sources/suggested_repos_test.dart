@@ -57,7 +57,7 @@ class _FakeManifestAdapter implements HttpClientAdapter {
   ) async {
     requests.add(options.uri);
     return ResponseBody.fromString(
-      jsonEncode({'name': 'Spyou providers', 'sources': const []}),
+      jsonEncode({'name': 'Hutatsu JS providers', 'sources': const []}),
       200,
       headers: {
         Headers.contentTypeHeader: [Headers.jsonContentType],
@@ -271,7 +271,7 @@ void main() {
           .where((r) => r.nsfw == SuggestedRepoNsfw.clean)
           .map((r) => r.name)
           .toList();
-      expect(clean, ['Spyou providers', 'Swakshan (anime)']);
+      expect(clean, ['Hutatsu JS providers', 'Swakshan (anime)']);
       final mixed = kSuggestedRepos
           .where((r) => r.nsfw == SuggestedRepoNsfw.mixed)
           .map((r) => r.name)

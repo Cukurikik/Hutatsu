@@ -105,7 +105,7 @@ final class AppleCompanionServices: NSObject, NetServiceBrowserDelegate, NetServ
                 result(FlutterError(code: "arguments", message: "Port required", details: nil)); return
             }
             published?.stop()
-            let service = NetService(domain: "local.", type: "_zangetsu-remote._tcp.", name: "Zangetsu Apple TV", port: Int32(port))
+            let service = NetService(domain: "local.", type: "_zangetsu-remote._tcp.", name: "Hutatsu Apple TV", port: Int32(port))
             if let id = args["deviceId"] as? String { service.setTXTRecord(NetService.data(fromTXTRecord: ["deviceId": Data(id.utf8)])) }
             published = service; service.publish(); result(nil)
         case "unpublish": published?.stop(); published = nil; result(nil)
@@ -176,7 +176,7 @@ final class AppleCompanionServices: NSObject, NetServiceBrowserDelegate, NetServ
 private final class CompanionQRScanner: UIViewController, AVCaptureMetadataOutputObjectsDelegate, UIAdaptivePresentationControllerDelegate {
     private let session = AVCaptureSession()
     /// Serial queue for blocking capture-session setup and start/stop calls.
-    private let queue = DispatchQueue(label: "zangetsu.qr.camera")
+    private let queue = DispatchQueue(label: "hutatsu.qr.camera")
     /// Pending `scanPairing` result; cleared once answered so it fires only once.
     private var result: FlutterResult?
     private var preview: AVCaptureVideoPreviewLayer?

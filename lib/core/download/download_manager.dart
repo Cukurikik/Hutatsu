@@ -12,6 +12,7 @@ import 'package:hive/hive.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:permission_handler/permission_handler.dart';
 
+import '../app_config.dart';
 import '../di/injector.dart';
 import '../platform/platform_info.dart';
 import '../models/episode.dart';
@@ -76,6 +77,10 @@ class DownloadManager extends ChangeNotifier {
   final Map<String, TorrentDownloadProgress> torrentProgress = {};
 
   static const String boxName = 'downloads';
+
+  /// App-private staging folder under application documents. The legacy
+  /// name is persisted in download records/job journals (class C), so it
+  /// stays; only PUBLIC Downloads writes use [kDownloadsFolder].
   static const String _sharedDir = 'Zangetsu';
 
   /// When a source clearly supplies both cuts, keep only the selected one.
@@ -845,7 +850,7 @@ class DownloadManager extends ChangeNotifier {
         'quality': rec.quality,
         'label': 'E${rec.episodeNumber?.toInt() ?? ''}',
         'showTitle': rec.showTitle,
-        'sharedSubDir': '$_sharedDir/$safeShow',
+        'sharedSubDir': publicDownloadsSubDir(safeShow),
         // Custom SAF folder (if any): the isolate can't SAF-write, so it hands
         // the local temp back and the main isolate moves it into this tree.
         'customUri': _downloadPrefs.locationUri,
@@ -945,7 +950,7 @@ class DownloadManager extends ChangeNotifier {
     ResourceUri? customUri,
     String? subDir,
   }) async {
-    final dir = subDir ?? _sharedDir;
+    final dir = normalizePublicDownloadsSubDir(subDir);
     // A detected drive is a plain volume path (not a content:// SAF tree) — an
     // app-specific external dir we can write to with plain File I/O. Remux the
     // .ts into a real .mp4 STRAIGHT onto the volume, avoiding a big post-move.
@@ -1193,7 +1198,7 @@ class DownloadManager extends ChangeNotifier {
           safTreeUri == null) {
         return;
       }
-      final directory = '$_sharedDir/${_safe(current.showTitle)}';
+      final directory = publicDownloadsSubDir(_safe(current.showTitle));
       final temp = await getTemporaryDirectory();
       stagingDir = Directory(
         '${temp.path}/external_subtitles/${_safe(current.id)}',
@@ -1553,7 +1558,7 @@ class DownloadManager extends ChangeNotifier {
     }
     // Delete the actual media file on disk. Two cases:
     //  • SAF custom folder → a content:// URI, removed via UriUtils.
-    //  • Default download (public Download/Zangetsu) → a plain file path the
+    //  • Default download (public Download/Hutatsu) → a plain file path the
     //    app owns. Previously ONLY the content:// case was handled, so default
     //    downloads left the file on disk (the "still in the folder" bug). Delete
     //    it directly; if scoped storage blocks the raw delete, fall back to the
@@ -1831,7 +1836,7 @@ class DownloadManager extends ChangeNotifier {
         }
       } catch (_) {}
 
-      final subDir = '$_sharedDir/${_safe(rec.showTitle)}';
+      final subDir = publicDownloadsSubDir(_safe(rec.showTitle));
       final dest = videoDestination(
         keepPrivate: _downloadPrefs.keepPrivate,
         locationUri: _downloadPrefs.locationUri,
@@ -1868,7 +1873,7 @@ class DownloadManager extends ChangeNotifier {
 
   /// Delete a downloaded media file. Two cases:
   ///  • SAF custom folder → a content:// URI, removed via UriUtils.
-  ///  • Default download (public Download/Zangetsu) → a plain file path the
+  ///  • Default download (public Download/Hutatsu) → a plain file path the
   ///    app owns. Previously ONLY the content:// case was handled, so default
   ///    downloads left the file on disk (the "still in the folder" bug). Delete
   ///    it directly; if scoped storage blocks the raw delete, fall back to the

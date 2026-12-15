@@ -147,7 +147,7 @@ void main() {
 
       expect(find.text('Add repo'), findsOneWidget);
       expect(find.text('SUGGESTED REPOSITORIES'), findsOneWidget);
-      expect(find.text('Spyou providers'), findsOneWidget);
+      expect(find.text('Hutatsu JS providers'), findsOneWidget);
       // The dialog's own two fields (name + manifest URL) still render.
       // Scoped to the AlertDialog itself since the screen underneath has
       // its own search TextField in the tree too.
@@ -164,7 +164,7 @@ void main() {
 
       // addRepo writes Hive, which needs the real async zone.
       await tester.runAsync(() async {
-        await tester.tap(find.text('Spyou providers'));
+        await tester.tap(find.text('Hutatsu JS providers'));
         await Future<void>.delayed(const Duration(milliseconds: 200));
       });
       await tester.pump();

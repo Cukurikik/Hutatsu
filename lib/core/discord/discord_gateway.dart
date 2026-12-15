@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:web_socket_channel/web_socket_channel.dart';
 
 import 'discord_config.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 import 'discord_presence.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
 
@@ -17,8 +18,10 @@ import 'package:hutatsu/core/logging/error_reporting.dart';
 /// (op 9) it calls [onAuthFailure] so the owner can refresh and rotate the
 /// token on the live socket via [updateToken] instead of reconnecting blind.
 class DiscordGateway {
-  DiscordGateway(this._token, {this.onAuthFailure});
+  DiscordGateway(this._token, {this.onAuthFailure, AppId? applicationId})
+      : applicationId = applicationId ?? DiscordConfig.applicationId;
   String _token;
+  final AppId applicationId;
   final Future<void> Function()? onAuthFailure;
 
   WebSocketChannel? _ch;
@@ -152,7 +155,7 @@ class DiscordGateway {
     );
     _send({
       'op': 3,
-      'd': discordPresenceUpdate(a, DiscordConfig.applicationId, status: status),
+      'd': discordPresenceUpdate(a, applicationId, status: status),
     });
   }
 

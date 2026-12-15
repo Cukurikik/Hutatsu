@@ -5,6 +5,7 @@ import 'package:background_downloader/background_downloader.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:path_provider/path_provider.dart';
 
+import '../app_config.dart';
 import '../platform/apple_tv.dart';
 import '../platform/app_paths.dart';
 
@@ -39,7 +40,7 @@ Map<String, dynamic> parseBackupJson(String raw) {
 
 class BackupFile {
   /// Encodes [payload] as JSON and saves it into the public
-  /// **Downloads/Zangetsu** folder so the user can find it in their file
+  /// **Downloads/Hutatsu** folder so the user can find it in their file
   /// manager. Returns the saved public path, or `null` if the move to shared
   /// storage failed.
   Future<String?> export(
@@ -63,7 +64,7 @@ class BackupFile {
       } catch (_) {/* best-effort — never block the primary export */}
     }
 
-    // Move into public Downloads/Zangetsu for the user's file manager. On TV
+    // Move into public Downloads/Hutatsu for the user's file manager. On TV
     // boxes this often has no shared-storage target and returns null/throws —
     // in which case the app-private copy above is the saved backup, so report
     // its path (restore-from-file lists it) instead of failing. On a phone
@@ -73,7 +74,7 @@ class BackupFile {
       final shared = await FileDownloader().moveFileToSharedStorage(
         file.path,
         SharedStorage.downloads,
-        directory: 'Zangetsu',
+        directory: kDownloadsFolder,
       );
       if (shared != null && shared.isNotEmpty) return shared;
     } catch (_) {/* shared storage unavailable (common on TV) */}
@@ -94,7 +95,9 @@ class BackupFile {
 
   /// Backup files this app can read back without a document picker, newest
   /// first. Scans the app-private backups dir plus a best-effort look at the
-  /// public Downloads/Zangetsu folder (readable on many TV boxes). Used by the
+  /// public Downloads folders — legacy first, then Hutatsu, so a backup
+  /// present in both dedupes to the Hutatsu copy (readable on many TV
+  /// boxes). Used by the
   /// TV restore flow in place of the (usually absent) system file picker.
   Future<List<File>> listLocalBackups() async {
     final found = <String, File>{}; // de-dupe by file name
@@ -110,7 +113,9 @@ class BackupFile {
     }
 
     await scan(await _localBackupDir());
-    await scan(Directory('/storage/emulated/0/Download/Zangetsu'));
+    await scan(
+        Directory('/storage/emulated/0/Download/$kLegacyDownloadsFolder'));
+    await scan(Directory('/storage/emulated/0/Download/$kDownloadsFolder'));
 
     final files = found.values.toList()
       ..sort((a, b) => b.path.compareTo(a.path)); // name embeds the timestamp

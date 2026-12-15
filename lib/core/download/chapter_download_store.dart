@@ -9,6 +9,7 @@ import 'package:hive_flutter/hive_flutter.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:hutatsu/core/hive/safe_box.dart';
 
+import '../app_config.dart';
 import '../di/injector.dart';
 import '../mode/content_mode.dart';
 import 'cbz_image.dart';
@@ -28,8 +29,8 @@ import 'package:hutatsu/core/collections/stable_sort.dart';
 /// once every page is on disk, so a run that dies can't leave a half chapter
 /// reading as complete. Publishing puts it where the "Saving to" line on the
 /// Downloads screen says it goes:
-///   `Zangetsu/<Show>/<Chapter>.cbz` (manga — a zip of the pages)
-///   `Zangetsu/<Show>/<Chapter>/text.html` (novel)
+///   `Hutatsu/<Show>/<Chapter>.cbz` (manga — a zip of the pages)
+///   `Hutatsu/<Show>/<Chapter>/text.html` (novel)
 ///
 /// Manga is packed into a `.cbz` rather than left as loose images for two
 /// reasons: the gallery scanner picks up loose pages and floods the user's
@@ -226,7 +227,7 @@ class ChapterDownloadStore {
       ..sort((a, b) => a.path.compareTo(b.path));
     if (files.isEmpty) return d;
 
-    final show = 'Zangetsu/${safeName(d.showTitle)}';
+    final show = '$kDownloadsFolder/${safeName(d.showTitle)}';
     final chapter = safeName(d.chapterTitle);
     // Manga leaves as one archive; a novel is a single html file already.
     final packed = d.mode == ContentMode.novel

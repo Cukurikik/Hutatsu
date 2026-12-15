@@ -7,6 +7,7 @@ import 'package:hutatsu/core/network/network_client.dart';
 import 'package:flutter_background_service/flutter_background_service.dart';
 import 'package:path_provider/path_provider.dart';
 
+import '../app_config.dart';
 import '../platform/apple_tv.dart';
 import 'download_prefs.dart';
 import 'hls_download_journal.dart';
@@ -24,6 +25,10 @@ class DownloadService {
   static FlutterBackgroundService get instance => _service;
 
   static const ChannelId channelId = ChannelId('zangetsu_downloads');
+
+  /// App-private folder (results/journal) under application documents.
+  /// Legacy name persisted across isolates/updates (class C); public
+  /// Downloads writes use [kDownloadsFolder] instead.
   static const String sharedDir = 'Zangetsu';
   static const String resultsDirName = '.results';
 
@@ -118,7 +123,8 @@ void downloadServiceOnStart(ServiceInstance service) async {
       final quality = job['quality'] as String? ?? 'best';
       final label = job['label'] as String? ?? 'Episode';
       final showTitle = job['showTitle'] as String? ?? '';
-      final sharedSubDir = job['sharedSubDir'] as String? ?? DownloadService.sharedDir;
+      final sharedSubDir =
+        normalizePublicDownloadsSubDir(job['sharedSubDir'] as String?);
       final connections = job['connections'] as int?;
 
       await setNotif('Downloading $showTitle', '$label · 0%');

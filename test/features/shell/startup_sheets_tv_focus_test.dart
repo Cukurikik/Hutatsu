@@ -6,12 +6,11 @@ import 'package:hutatsu/core/app_mode.dart';
 import 'package:hutatsu/core/di/injector.dart';
 import 'package:hutatsu/core/tv/tv_focusable.dart';
 import 'package:hutatsu/features/announce/announcement_sheet.dart';
-import 'package:hutatsu/features/community/community_sheet.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
-/// The community and announcement sheets open over Home at launch. On TV,
-/// Home mounting autofocused rows late (or anything below grabbing focus)
-/// must not leave "Maybe later" / "Got it" unreachable.
+/// The announcement sheet opens over Home at launch. On TV, Home mounting
+/// autofocused rows late (or anything below grabbing focus) must not leave
+/// "Got it" unreachable. (The legacy community sheet was removed in R66.)
 void main() {
   late ValueNotifier<bool> showLate;
   late FocusNode homeNode;
@@ -72,42 +71,6 @@ void main() {
     final ctx = FocusManager.instance.primaryFocus?.context;
     return ctx != null && ctx.findAncestorWidgetOfExactType<BottomSheet>() != null;
   }
-
-  testWidgets('community sheet keeps D-pad focus and reaches Maybe later', (
-    tester,
-  ) async {
-    await pumpHome(tester);
-    showCommunitySheet(homeContext);
-    await tester.pumpAndSettle();
-    expect(focusInSheet(), isTrue);
-
-    showLate.value = true;
-    await tester.pumpAndSettle();
-    expect(lateNode.hasFocus, isFalse);
-    expect(focusInSheet(), isTrue);
-
-    homeNode.requestFocus();
-    await tester.pumpAndSettle();
-    expect(focusInSheet(), isTrue);
-
-    // Telegram -> Discord -> Maybe later, one stop each.
-    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
-    await tester.pumpAndSettle();
-    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
-    await tester.pumpAndSettle();
-    expect(focusInSheet(), isTrue);
-    final focused = FocusManager.instance.primaryFocus!.context!;
-    expect(
-      find.descendant(
-        of: find.byElementPredicate((e) => identical(e, focused)),
-        matching: find.text('Maybe later'),
-      ),
-      findsOneWidget,
-    );
-    await tester.sendKeyEvent(LogicalKeyboardKey.select);
-    await tester.pumpAndSettle();
-    expect(find.byType(BottomSheet), findsNothing);
-  });
 
   testWidgets('announcement sheet keeps D-pad focus on Got it', (
     tester,

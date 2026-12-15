@@ -37,43 +37,22 @@ class TeamMember {
 /// "Community Contributors" automatically.
 const List<TeamMember> kCoreTeam = [
   TeamMember(
-    name: 'Spyou',
+    name: 'ANDIKA',
     role: 'Lead Developer',
-    github: 'spyou',
-    link: WebUrl('https://github.com/spyou'),
-  ),
-  TeamMember(
-    name: 'NeighborhoodNerd',
-    role: 'Contributor',
-    github: 'neighborhoodnerd',
-    link: WebUrl('https://github.com/NeighborhoodNerd'),
-  ),
-  TeamMember(
-    name: 'Ombryal',
-    role: 'Discord Head Admin · Contributor',
-    github: 'ombryal',
-    link: WebUrl('https://github.com/Ombryal'),
+    github: 'Cukurikik',
+    link: WebUrl('https://github.com/Cukurikik'),
   ),
 ];
 
 /// Community contributors we list by hand, ahead of the GitHub-pulled ones.
 /// For people whose work never landed as a commit — art, design — so the
 /// contributors fetch can't find them.
-const List<TeamMember> kFixedCommunity = [
-  TeamMember(
-    name: 'Riyoc',
-    role: 'New logo creator',
-    link: WebUrl('https://discord.com/users/1443370547877646447'),
-  ),
-];
+const List<TeamMember> kFixedCommunity = [];
 
 /// GitHub logins NOT shown under Community Contributors: the curated core (they
 /// already appear above) and known ghost / bot accounts.
 const Set<String> kExcludedFromCommunity = {
-  'spyou',
-  'ombryal',
-  'neighborhoodnerd',
-  'chatgptkrylor',
+  'cukurikik',
 };
 
 /// Map GitHub's `/contributors` payload to community [TeamMember]s: drop the
@@ -106,12 +85,16 @@ List<TeamMember> parseCommunity(List<dynamic> json) {
 /// Fails soft — an empty list just hides the section's rows.
 // ponytail: unauthenticated GitHub API = 60 req/hr per IP; a rarely-opened
 // credits page won't get near that, so no caching.
+/// Contributors of the Hutatsu repo itself (never a legacy repo).
+const String kContributorsApiUrl =
+    'https://api.github.com/repos/Cukurikik/Hutatsu/contributors';
+
 Future<List<TeamMember>> fetchCommunity() async {
   try {
     final resp = await NetworkClientProfile.unbounded
         .create()
         .get<List<dynamic>>(
-      'https://api.github.com/repos/Spyou/Zangetsu/contributors',
+      kContributorsApiUrl,
       queryParameters: const {'per_page': 100, 'anon': 0},
       options: Options(
         responseType: ResponseType.json,

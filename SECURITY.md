@@ -1,8 +1,8 @@
 # Security Policy
 
-**Last Updated: September 18, 2026**
+**Last Updated: December 16, 2026**
 
-Thanks for looking. If you've found a security problem in Zangetsu, please report it privately first — a public issue makes it exploitable before there's a fix.
+Thanks for looking. If you've found a security problem in Hutatsu, please report it privately first — a public issue makes it exploitable before there's a fix.
 
 ---
 
@@ -10,7 +10,7 @@ Thanks for looking. If you've found a security problem in Zangetsu, please repor
 
 **Use GitHub's private vulnerability reporting:**
 
-[**→ Report a vulnerability**](https://github.com/Spyou/Zangetsu/security/advisories/new)
+[**→ Report a vulnerability**](https://github.com/Cukurikik/Hutatsu/security/advisories/new)
 
 (Also reachable from the repo's **Security** tab → *Report a vulnerability*.)
 
@@ -36,14 +36,14 @@ The more of this you have, the faster it gets fixed:
 **In scope** — anything in this repository:
 
 - The Flutter app and its Android/iOS native code
-- The extension bridges (CloudStream, Aniyomi, Mihon, LNReader) and the JS runtime that hosts them
+- The extension bridges (CloudStream, Aniyomi, Mihon, LNReader, and the other supported ecosystems) and the JS runtime that hosts them
 - Supabase Edge Functions under `supabase/functions/`
 - Backup, sync, tracker and account-migration flows
 - Anything that leaks credentials, tokens, cookies or user data
 
 **Out of scope:**
 
-- **Third-party extensions and the sites they scrape.** Zangetsu ships no sources — extensions are installed by the user from repositories they choose. Bugs in someone else's extension belong to that extension's author. A bug in *how this app loads or sandboxes* an extension is very much in scope.
+- **Third-party extensions and the sites they scrape.** Hutatsu ships no sources — extensions are installed by the user from repositories they choose. Bugs in someone else's extension belong to that extension's author. A bug in *how this app loads or sandboxes* an extension is very much in scope.
 - Anything requiring a rooted device, a malicious build, or physical access to an unlocked phone
 - Missing hardening that isn't exploitable on its own (no HSTS, no certificate pinning, and so on) — still worth mentioning, just not treated as urgent
 - Reports from automated scanners with no demonstrated impact

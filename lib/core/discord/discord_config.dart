@@ -8,8 +8,13 @@ import 'package:hutatsu/core/types/id_url_types.dart';
 class DiscordConfig {
   DiscordConfig._();
 
-  /// Zangetsu's Discord Application ID (Developer Portal → General Information).
-  static const AppId applicationId = AppId('1518610045422665748');
+  /// Hutatsu's own Discord Application ID, supplied at build time via
+  /// --dart-define=DISCORD_APPLICATION_ID=... . Unset ('0') = Rich
+  /// Presence disabled: the previous build's application belonged to
+  /// the legacy project, so it is not reused.
+  static const AppId applicationId = AppId(
+    String.fromEnvironment('DISCORD_APPLICATION_ID', defaultValue: '0'),
+  );
 
   /// Rich-Presence art-asset key for a named portal upload (optional). We
   /// prefer [appLogoUrl] via the external-assets API so browsing doesn't
@@ -30,6 +35,7 @@ class DiscordConfig {
       ApiUrl('wss://gateway.discord.gg/?v=10&encoding=json');
 
   /// True once a real Application ID has been set.
-  static bool get configured =>
-      applicationId.length >= 17 && applicationId != '0';
+  static bool get configured => configuredFor(applicationId);
+
+  static bool configuredFor(AppId id) => id.length >= 17 && id != '0';
 }

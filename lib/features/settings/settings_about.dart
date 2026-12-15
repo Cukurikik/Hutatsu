@@ -14,12 +14,7 @@ class AboutSettingsScreen extends StatefulWidget {
 }
 
 class _AboutSettingsScreenState extends State<AboutSettingsScreen> {
-  static const WebUrl _websiteUrl = WebUrl('https://zangetsu.online');
-  static const WebUrl _telegramUrl = WebUrl('https://t.me/+9mQlsdvDlo83Mjk1');
-  static const WebUrl _discordUrl = kDiscordInviteUrl;
-  // Hutatsu fork: source code lives here. Website/Telegram/Discord still
-  // point at upstream's — no Hutatsu community channels exist yet (see
-  // Hutatsu-exploration/REBRAND.md, pending owner decision).
+  static const WebUrl _websiteUrl = WebUrl('https://hutatsu.vercel.app');
   static const WebUrl _githubUrl = WebUrl('https://github.com/Cukurikik/Hutatsu');
 
   final UpdateService _updateService = UpdateService();
@@ -81,20 +76,8 @@ class _AboutSettingsScreenState extends State<AboutSettingsScreen> {
               SettingsTile(
                 icon: Icons.language_rounded,
                 title: context.l10n.website,
-                subtitle: 'zangetsu.online',
+                subtitle: 'hutatsu.vercel.app',
                 onTap: () => _open(_websiteUrl),
-              ),
-              SettingsTile(
-                icon: Icons.send_rounded,
-                title: context.l10n.telegram,
-                subtitle: context.l10n.communityChat,
-                onTap: () => _open(_telegramUrl),
-              ),
-              SettingsTile(
-                icon: Icons.discord,
-                title: context.l10n.discord,
-                subtitle: context.l10n.joinTheServer,
-                onTap: () => _open(_discordUrl),
               ),
               SettingsTile(
                 icon: Icons.code_rounded,
@@ -149,15 +132,6 @@ class _AboutSettingsScreenState extends State<AboutSettingsScreen> {
                       maybeShowUpdateDialog(context, manual: true);
                     }
                   },
-                ),
-              ),
-              Builder(
-                builder: (rowContext) => SettingsTile(
-                  icon: Icons.favorite_border_rounded,
-                  title: context.l10n.supportTheApp,
-                  subtitle: context.l10n.buyMeACoffee,
-                  onTap: () =>
-                      _push(const DonateScreen(), rowContext: rowContext),
                 ),
               ),
               if (sl.isRegistered<AppMode>() &&
@@ -230,7 +204,7 @@ class _DeveloperRow extends StatelessWidget {
         child: InkWell(
           borderRadius: BorderRadius.circular(14),
           onTap: () async {
-            final uri = Uri.parse('https://github.com/spyou');
+            final uri = Uri.parse('https://github.com/Cukurikik');
             if (!await launchUrl(uri, mode: LaunchMode.externalApplication)) {
               await launchUrl(uri, mode: LaunchMode.platformDefault);
             }
@@ -245,8 +219,8 @@ class _DeveloperRow extends StatelessWidget {
             child: Row(
               children: [
                 const TeamAvatar(
-                  url: WebUrl('https://github.com/spyou.png?size=200'),
-                  name: 'Spyou',
+                  url: WebUrl('https://github.com/Cukurikik.png?size=200'),
+                  name: 'ANDIKA',
                   size: 46,
                 ),
                 const SizedBox(width: 14),
@@ -255,7 +229,7 @@ class _DeveloperRow extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Spyou',
+                        'ANDIKA',
                         style: AppText.headline.copyWith(
                           color: AppColors.textPrimary,
                           fontWeight: FontWeight.w700,

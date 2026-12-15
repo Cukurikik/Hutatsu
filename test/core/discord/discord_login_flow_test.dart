@@ -7,8 +7,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
-import 'package:hutatsu/core/discord/discord_config.dart';
 import 'package:hutatsu/core/discord/discord_rpc.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 class _DiscordAdapter implements HttpClientAdapter {
   int exchanges = 0;
@@ -66,7 +66,7 @@ void main() {
       debugDefaultTargetPlatformOverride = TargetPlatform.android;
       final adapter = _DiscordAdapter();
       final dio = Dio()..httpClientAdapter = adapter;
-      final rpc = DiscordRpc(dio);
+      final rpc = DiscordRpc(dio, applicationId: const AppId('123456789012345678'));
       final launched = <Uri>[];
 
       Future<void> emit(Uri uri) async {
@@ -85,7 +85,7 @@ void main() {
           launched.add(uri);
           final callback =
               Uri.parse(
-                'discord-${DiscordConfig.applicationId}:/authorize/callback',
+                'discord-123456789012345678:/authorize/callback',
               ).replace(
                 queryParameters: {
                   'state': uri.queryParameters['state']!,
@@ -117,7 +117,7 @@ void main() {
           if (uri.scheme == 'discord') throw PlatformException(code: 'NO_APP');
           await emit(
             Uri.parse(
-              'discord-${DiscordConfig.applicationId}:/authorize/callback',
+              'discord-123456789012345678:/authorize/callback',
             ).replace(
               queryParameters: {
                 'state': uri.queryParameters['state']!,

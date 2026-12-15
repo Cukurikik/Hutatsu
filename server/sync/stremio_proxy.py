@@ -100,7 +100,7 @@ class StremioProxy:
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = 'Zangetsu'
+    server_version = 'Hutatsu'
     sys_version = ''
 
     def do_POST(self):

@@ -37,12 +37,12 @@ void main() {
     });
 
     test('maps anything else to Zangetsu', () {
-      expect(ecosystemOf(SourceId('allanime')), SearchEcosystem.zangetsu);
-      expect(ecosystemOf(SourceId('netmirror')), SearchEcosystem.zangetsu);
+      expect(ecosystemOf(SourceId('allanime')), SearchEcosystem.hutatsu);
+      expect(ecosystemOf(SourceId('netmirror')), SearchEcosystem.hutatsu);
       // No colon → not an Aniyomi/CloudStream id, so it stays Zangetsu.
-      expect(ecosystemOf(SourceId('anilist')), SearchEcosystem.zangetsu);
-      expect(ecosystemOf(SourceId('csfd')), SearchEcosystem.zangetsu);
-      expect(ecosystemOf(SourceId('')), SearchEcosystem.zangetsu);
+      expect(ecosystemOf(SourceId('anilist')), SearchEcosystem.hutatsu);
+      expect(ecosystemOf(SourceId('csfd')), SearchEcosystem.hutatsu);
+      expect(ecosystemOf(SourceId('')), SearchEcosystem.hutatsu);
     });
 
     test('never returns the All sentinel', () {
@@ -60,7 +60,7 @@ void main() {
     test('only Zangetsu sources → All + Zangetsu (no CS/Ani tabs)', () {
       expect(ecosystemTabsFor(const [SourceId('allanime'), SourceId('netmirror')]), [
         SearchEcosystem.all,
-        SearchEcosystem.zangetsu,
+        SearchEcosystem.hutatsu,
       ]);
     });
 
@@ -68,7 +68,7 @@ void main() {
       final tabs = ecosystemTabsFor(const [SourceId('allanime'), SourceId('cs:AnimePahe')]);
       expect(tabs, [
         SearchEcosystem.all,
-        SearchEcosystem.zangetsu,
+        SearchEcosystem.hutatsu,
         SearchEcosystem.cloudstream,
       ]);
       expect(tabs, isNot(contains(SearchEcosystem.aniyomi)));
@@ -89,7 +89,7 @@ void main() {
         ]),
         [
         SearchEcosystem.all,
-        SearchEcosystem.zangetsu,
+        SearchEcosystem.hutatsu,
         SearchEcosystem.cloudstream,
         SearchEcosystem.aniyomi,
           SearchEcosystem.mangayomi,
@@ -102,7 +102,7 @@ void main() {
         ecosystemTabsFor(const [SourceId('ani:2'), SourceId('ani:1'), SourceId('cs:b'), SourceId('cs:a'), SourceId('zjs')]),
         [
           SearchEcosystem.all,
-          SearchEcosystem.zangetsu,
+          SearchEcosystem.hutatsu,
           SearchEcosystem.cloudstream,
           SearchEcosystem.aniyomi,
         ],
@@ -144,7 +144,7 @@ void main() {
     });
 
     test('Zangetsu tab shows only Zangetsu groups', () {
-      final s = base.copyWith(ecosystem: SearchEcosystem.zangetsu);
+      final s = base.copyWith(ecosystem: SearchEcosystem.hutatsu);
       expect(s.sortedVisibleGroups.map((g) => g.sourceId), ['allanime']);
       expect(s.visibleGroups.map((g) => g.sourceId), ['allanime']);
       expect(s.visibleResults.map((i) => i.sourceId), ['allanime']);

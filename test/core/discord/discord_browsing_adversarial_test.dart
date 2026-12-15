@@ -32,7 +32,7 @@ void main() {
     Hive.init(directory.path);
     await Hive.openBox(DiscordRpc.boxName);
     dio = Dio();
-    rpc = DiscordRpc(dio);
+    rpc = DiscordRpc(dio, applicationId: const AppId('123456789012345678'));
     messenger.setMockMethodCallHandler(channel, (call) async {
       calls.add(call);
       return null;
