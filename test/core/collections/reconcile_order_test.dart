@@ -19,6 +19,29 @@ List<_Item> _items(List<String> keys) => [
   for (final k in keys) _i(k, k),
 ];
 
+/// Review-probe fixture: `==` is coarser than identity — 'x-1' and
+/// 'x-2' are equal but distinct items with distinct keys and ranks.
+/// A rank table keyed by `==` collapses them; identity must not.
+class _Eq {
+  const _Eq(this.key, this.id, this.rank);
+
+  final String key;
+  final String id;
+  final int rank;
+
+  String get _family => id.split('-').first;
+
+  @override
+  bool operator ==(Object other) =>
+      other is _Eq && other._family == _family;
+
+  @override
+  int get hashCode => _family.hashCode;
+
+  @override
+  String toString() => id;
+}
+
 void main() {
   group('P1 saved order wins exactly', () {
     test('saved subsequence is saved order, new items append', () {
@@ -512,6 +535,80 @@ void main() {
           placementOf: (_) => NewItemPlacement.byRank,
         ),
         throwsArgumentError,
+      );
+    });
+  });
+
+  group('R65 review repair regressions', () {
+    test('byRank: ==-equal items, distinct identity, keep own ranks',
+        () {
+      final saved = _Eq('s', 'x-1', 0);
+      final big = _Eq('a', 'x-2', 10);
+      final small = _Eq('b', 'y-1', 1);
+      // Fixture sanity: equal by ==, distinct by identity/key/rank.
+      expect(saved == big, isTrue);
+      expect(identical(saved, big), isFalse);
+      final out = reconcileOrder(
+        [saved, big, small],
+        ['s'],
+        (x) => x.key,
+        newItems: NewItemPlacement.byRank,
+        rankOf: (x) => x.rank,
+      );
+      expect([for (final x in out) x.id], ['x-1', 'y-1', 'x-2']);
+      expect(identical(out[0], saved), isTrue);
+      expect(identical(out[1], small), isTrue);
+      expect(identical(out[2], big), isTrue);
+    });
+
+    test('saved item that is itself null (nullable T) is not dropped',
+        () {
+      final out = reconcileOrder<String?, String>(
+        [null, 'b'],
+        ['a', 'b'],
+        (x) => x ?? 'a',
+      );
+      expect(out, [null, 'b']);
+      expect(out, hasLength(2));
+      // Position follows saved order, not arrival: reversed saved
+      // keys put the null item last.
+      expect(
+        reconcileOrder<String?, String>(
+          [null, 'b'],
+          ['b', 'a'],
+          (x) => x ?? 'a',
+        ),
+        ['b', null],
+      );
+    });
+
+    test('byRank insertion never enters the prepend block', () {
+      List<String> run(List<_Item> items) => _ids(reconcileOrder(
+            items,
+            ['s'],
+            (x) => x.key,
+            rankOf: (x) => x.rank,
+            placementOf: (x) => x.key!.startsWith('pre')
+                ? NewItemPlacement.prepend
+                : NewItemPlacement.byRank,
+          ));
+      // No predecessor in the saved block: the new item lands on the
+      // prepend/saved boundary, not at the front, even though the
+      // prepend item outranks it.
+      expect(
+        run([_i('pre', 'pre', 100), _i('s', 's', 10), _i('n', 'n', 5)]),
+        ['pre', 'n', 's'],
+      );
+      // A lower-ranked prepend item is not a predecessor either: the
+      // whole prepend block stays intact ahead of the insertion.
+      expect(
+        run([
+          _i('pre-low', 'pre-low', 0),
+          _i('pre-high', 'pre-high', 100),
+          _i('s', 's', 10),
+          _i('n', 'n', 5),
+        ]),
+        ['pre-low', 'pre-high', 'n', 's'],
       );
     });
   });

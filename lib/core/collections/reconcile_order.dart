@@ -42,8 +42,11 @@
 /// keep that format — the helper is generic over the key type.
 ///
 /// `keyOf` runs exactly once per item (duplicates included),
-/// `placementOf` once per new item, `rankOf` once per surviving item
-/// when any new item is placed byRank. Inputs are never mutated,
+/// `placementOf` once per new item, and `rankOf` once per item in
+/// the prepend/saved/byRank blocks when at least one new item is
+/// placed byRank — append/omit items are never ranked, and `rankOf`
+/// is not read at all when no new item resolves to byRank.
+/// Inputs are never mutated,
 /// const/unmodifiable inputs are safe, the result is a new list of
 /// the identical elements, and reconciling the result against the
 /// same saved keys returns it unchanged; against its own keys too,
@@ -67,7 +70,8 @@ enum NewItemPlacement {
   /// last already-present item whose rank is lower or equal; with
   /// no such
   /// predecessor it goes to the front of the saved block (after any
-  /// prepend block). Requires `rankOf`. Saved relative order is
+  /// prepend block; prepend items never count as predecessors).
+  /// Requires `rankOf`. Saved relative order is
   /// never disturbed — this is insertion, not a global sort.
   byRank,
 
@@ -80,13 +84,16 @@ enum NewItemPlacement {
 /// Returns a NEW list reconciling [items] against [savedKeys].
 /// See the library doc for the contract.
 ///
-/// `newItems: NewItemPlacement.byRank` requires [rankOf]; passing
-/// [rankOf] when neither [newItems] nor [placementOf] can place by
-/// rank is an [ArgumentError] — a silently ignored rank is a caller
-/// bug, not a default (the dedupeBy scoreOf rule).
+/// `newItems: NewItemPlacement.byRank` requires [rankOf] up front,
+/// even if [placementOf] would override every new item away from
+/// byRank. Passing [rankOf] when [newItems] is not byRank and no
+/// [placementOf] is given is an [ArgumentError] — a silently ignored
+/// rank is a caller bug, not a default (the dedupeBy scoreOf rule).
 /// [placementOf], when given, is consulted on every new item and
-/// overrides [newItems] for it; [rankOf] is then allowed and
-/// required iff some new item actually resolves to byRank.
+/// overrides [newItems] for it; [rankOf] is then allowed, is
+/// required iff some new item actually resolves to byRank (checked
+/// after partitioning, so `placementOf` has already run), and is
+/// simply never read when none does.
 List<T> reconcileOrder<T, K>(
   List<T> items,
   List<K> savedKeys,
@@ -126,8 +133,9 @@ List<T> reconcileOrder<T, K>(
   final saved = <T>[];
   for (final key in savedKeys) {
     if (!savedSet.add(key)) continue;
-    final item = byKey[key];
-    if (item != null) saved.add(item);
+    // containsKey, not a null check on the value: with a nullable T
+    // the saved item may itself be null and must not vanish.
+    if (byKey.containsKey(key)) saved.add(byKey[key] as T);
   }
 
   // New items, in arrival order, partitioned by placement.
@@ -154,13 +162,18 @@ List<T> reconcileOrder<T, K>(
 
   final result = [...prepend, ...saved];
   if (byRank.isNotEmpty) {
-    // Rank every present item once (saved and prepend included: a
-    // predecessor can be either), then insert new items in stable
-    // ascending-rank order. The prepend block stays at the front —
-    // byRank insertion never enters it.
-    final rank = Map<T, int>.identity()..addAll({
-      for (final item in [...result, ...byRank]) item: rankOf!(item),
-    });
+    // Rank the prepend/saved block and the byRank items once each,
+    // then insert new items in stable ascending-rank order. The
+    // prepend block stays at the front — byRank insertion never
+    // enters it, and prepend items never count as predecessors.
+    // The identity map is built by assignment, never via a map
+    // literal: a literal is keyed by ==, so ==-equal items with
+    // distinct identity (and distinct ranks) would collapse into
+    // one entry before the identity map ever saw them.
+    final rank = Map<T, int>.identity();
+    for (final item in [...result, ...byRank]) {
+      rank[item] = rankOf!(item);
+    }
     final decorated = [
       for (var i = 0; i < byRank.length; i++) (i, byRank[i]),
     ]..sort((a, b) {
