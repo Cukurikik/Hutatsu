@@ -12,6 +12,7 @@ import '../supabase/cloud_postgrest.dart';
 import '../environment.dart';
 import '../supabase/supabase_service.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
+import 'package:hutatsu/core/collections/keyset_cursor.dart';
 import 'package:hutatsu/core/collections/stable_sort.dart';
 
 class HistoryEntry {
@@ -142,43 +143,65 @@ class HistoryRemote {
   }) async {
     final table = profileId == null ? 'history' : 'profile_history';
     final rows = <Map<String, dynamic>>[];
-    var offset = 0;
+    // Keyset over the primary key (source_id, show_id): offset drift
+    // here would make a missed cloud row look absent, letting a stale
+    // local row overwrite a newer cloud one during seeding.
+    List<String>? after;
     while (true) {
       var query = _from(
         table,
       ).select('source_id,show_id,updated_at').eq('user_key', userKey);
       if (profileId != null) query = query.eq('profile_id', profileId);
+      if (after != null) {
+        query = query.or(
+          ascTupleOrFilter(const ['source_id', 'show_id'], after),
+        );
+      }
       final page =
           (await query
-                      .order('source_id')
-                      .order('show_id')
-                      .range(offset, offset + _seedPageSize - 1)
+                      .order('source_id', ascending: true)
+                      .order('show_id', ascending: true)
+                      .limit(_seedPageSize)
                   as List)
               .cast<Map<String, dynamic>>();
       if (page.isEmpty) break;
       rows.addAll(page);
-      offset += page.length;
       if (page.length < _seedPageSize) break;
+      final next = ascTupleFromRow(page.last, const ['source_id', 'show_id']);
+      if (next == null || (after != null && sameAscTuple(after, next))) {
+        // Cannot name the next position; failing loudly beats looping
+        // or silently enumerating only part of the cloud.
+        throw StateError('history seed page has no usable cursor');
+      }
+      after = next;
     }
     return rows;
   }
 
-  /// shortcut: offset pages may drift during concurrent cloud edits; switch to
-  /// keyset cursors if users observe skipped rows while scrolling.
+  /// One page of cloud history in the total order
+  /// `updated_at DESC, source_id ASC, show_id ASC`, strictly after the
+  /// keyset cursor [after] (null = first page). See
+  /// `keyset_cursor.dart` for the mutation semantics: rows that move
+  /// in front of the cursor wait for the next pull, stable rows are
+  /// delivered exactly once, and concurrent edits can no longer make
+  /// offset drift skip or duplicate the boundary row.
   Future<List<Map<String, dynamic>>> pageFor(
     String userKey, {
     ProfileId? profileId,
-    required int offset,
+    HistoryCursor? after,
   }) async {
     final table = profileId == null ? 'history' : 'profile_history';
     var query = _from(table).select(_historyColumns).eq('user_key', userKey);
     if (profileId != null) query = query.eq('profile_id', profileId);
+    if (after != null) {
+      query = query.or(historyCursorOrFilter('updated_at', after));
+    }
     final page =
         (await query
                     .order('updated_at', ascending: false)
-                    .order('source_id')
-                    .order('show_id')
-                    .range(offset, offset + pageSize - 1)
+                    .order('source_id', ascending: true)
+                    .order('show_id', ascending: true)
+                    .limit(pageSize)
                 as List)
             .cast<Map<String, dynamic>>();
     return page;
@@ -284,30 +307,37 @@ class WatchHistory {
     }
   }
 
-  Map _cloudPageState(UserId userId, ProfileId profileId) {
-    if (!Hive.isBoxOpen(syncMetaBox)) return const {};
-    final state = Hive.box(syncMetaBox).get(_cloudPageKey(userId, profileId));
-    return state is Map ? state : const {};
+  /// Stored paging state, decoded defensively: a legacy `{offset}`
+  /// state, a corrupt value, or a state copied from another scope
+  /// resets to the top instead of skipping rows or burying the rest
+  /// of the history (see [decodeKeysetPageState]).
+  KeysetPageState _cloudPageState(UserId userId, ProfileId profileId) {
+    final key = _cloudPageKey(userId, profileId);
+    if (!Hive.isBoxOpen(syncMetaBox)) {
+      return const KeysetPageState(cursor: null, hasMore: true, valid: true);
+    }
+    return decodeKeysetPageState(Hive.box(syncMetaBox).get(key), scope: key);
   }
 
   bool hasMoreCloudPages({ProfileId? forProfileId}) {
     final uid = _currentUserId();
     if (uid == null) return false;
     final profileId = forProfileId ?? _profileId;
-    return _cloudPageState(UserId(uid), profileId)['hasMore'] as bool? ?? true;
+    return _cloudPageState(UserId(uid), profileId).hasMore;
   }
 
   Future<void> _saveCloudPageState(
     UserId userId,
     ProfileId profileId, {
-    required int offset,
+    required HistoryCursor? cursor,
     required bool hasMore,
   }) async {
     if (!Hive.isBoxOpen(syncMetaBox)) return;
-    await Hive.box(syncMetaBox).put(_cloudPageKey(userId, profileId), {
-      'offset': offset,
-      'hasMore': hasMore,
-    });
+    final key = _cloudPageKey(userId, profileId);
+    await Hive.box(syncMetaBox).put(
+      key,
+      encodeKeysetPageState(scope: key, cursor: cursor, hasMore: hasMore),
+    );
   }
 
   final Map<String, int> _lastCloudPush = {};
@@ -569,16 +599,26 @@ class WatchHistory {
       final rows = await _remote.pageFor(
         uid,
         profileId: ProfileId.fromNullable(_remoteProfileId(EntityId(profileId))),
-        offset: 0,
       );
       await _mergeCloudRows(rows, profileId);
-      final pageState = _cloudPageState(UserId(uid), profileId);
-      final oldOffset = pageState['offset'] as int? ?? 0;
+      // A pull RESETS the cursor to the end of page one. Keeping a
+      // deeper cursor across a refresh would strand the rows that
+      // new arrivals pushed just past page one: they are in front of
+      // the old cursor, so loadMore would never reach them and no
+      // later pull would either. Scrolling deep again refetches
+      // pages that are already local, which the idempotent merge
+      // absorbs; bandwidth is the honest price of no gaps.
+      final next = keysetNextState(
+        rows: rows,
+        pageSize: HistoryRemote.pageSize,
+        updatedColumn: 'updated_at',
+        previous: null,
+      );
       await _saveCloudPageState(
         UserId(uid),
         profileId,
-        offset: oldOffset < rows.length ? rows.length : oldOffset,
-        hasMore: rows.length == HistoryRemote.pageSize,
+        cursor: next.cursor,
+        hasMore: next.hasMore,
       );
       _markPulled(profileId);
     } catch (_) {
@@ -591,22 +631,33 @@ class WatchHistory {
     if (uid == null) return false;
     final profileId = forProfileId ?? _profileId;
     final state = _cloudPageState(UserId(uid), profileId);
-    if (state['hasMore'] == false) return false;
-    final offset = state['offset'] as int? ?? 0;
+    if (state.valid && !state.hasMore) return false;
     try {
       final rows = await _remote.pageFor(
         uid,
         profileId: ProfileId.fromNullable(_remoteProfileId(EntityId(profileId))),
-        offset: offset,
+        after: state.cursor,
       );
       await _mergeCloudRows(rows, profileId);
+      final next = keysetNextState(
+        rows: rows,
+        pageSize: HistoryRemote.pageSize,
+        updatedColumn: 'updated_at',
+        previous: state.cursor,
+      );
+      if (!next.advance) {
+        // Full page whose last row names no cursor: keep the stored
+        // state untouched so the next scroll retries this cursor
+        // instead of guessing a position and skipping rows.
+        return true;
+      }
       await _saveCloudPageState(
         UserId(uid),
         profileId,
-        offset: offset + rows.length,
-        hasMore: rows.length == HistoryRemote.pageSize,
+        cursor: next.cursor,
+        hasMore: next.hasMore,
       );
-      return rows.length == HistoryRemote.pageSize;
+      return next.hasMore;
     } catch (_) {
       return true; // Keep the same cursor so the next scroll can retry.
     }

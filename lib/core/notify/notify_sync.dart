@@ -11,6 +11,7 @@ import '../environment.dart';
 import '../supabase/supabase_service.dart';
 import 'subscription_store.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
+import 'package:hutatsu/core/collections/keyset_cursor.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 import '../time/clock.dart';
 
@@ -41,28 +42,48 @@ class CloudNotifyRemote implements NotifyRemote {
 
   static const int _page = 500;
 
-  Future<List<Map<String, dynamic>>> _all(String table, String uid) async {
+  /// Enumerate a whole table for [uid] by keyset cursor over
+  /// [cursorColumns] (the table's primary key minus `user_key`).
+  /// Offset drift here would make reconcile believe a missed row is
+  /// absent from the cloud and push it again or resurrect a
+  /// tombstone. Subscriptions need `(profile_id, id)`: `id` alone is
+  /// not unique across profiles, so a cursor on `id` only would skip
+  /// a same-id row of another profile at a page boundary.
+  Future<List<Map<String, dynamic>>> _all(
+    String table,
+    String uid,
+    List<String> cursorColumns,
+  ) async {
     final out = <Map<String, dynamic>>[];
-    for (var from = 0; ; from += _page) {
-      final res = await _cloud
-          .from(table)
-          .select()
-          .eq('user_key', uid)
-          .order('id')
-          .range(from, from + _page - 1);
+    List<String>? after;
+    while (true) {
+      var query = _cloud.from(table).select().eq('user_key', uid);
+      if (after != null) {
+        query = query.or(ascTupleOrFilter(cursorColumns, after));
+      }
+      var ordered = query.order(cursorColumns.first, ascending: true);
+      for (final column in cursorColumns.skip(1)) {
+        ordered = ordered.order(column, ascending: true);
+      }
+      final res = await ordered.limit(_page);
       final rows = (res as List).cast<Map<String, dynamic>>();
       out.addAll(rows);
       if (rows.length < _page) return out;
+      final next = ascTupleFromRow(rows.last, cursorColumns);
+      if (next == null || sameAscTuple(after, next)) {
+        throw StateError('$table page has no usable cursor');
+      }
+      after = next;
     }
   }
 
   @override
   Future<List<Map<String, dynamic>>> subscriptions(String uid) =>
-      _all('subscriptions', uid);
+      _all('subscriptions', uid, const ['profile_id', 'id']);
 
   @override
   Future<List<Map<String, dynamic>>> notifications(String uid) =>
-      _all('notifications', uid);
+      _all('notifications', uid, const ['id']);
 
   @override
   Future<void> upsertSubscriptions(List<Map<String, dynamic>> rows) =>

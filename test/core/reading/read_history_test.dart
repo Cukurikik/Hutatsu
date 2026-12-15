@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
+import 'package:hutatsu/core/collections/keyset_cursor.dart';
 import 'package:hutatsu/core/models/provider_info.dart';
 import 'package:hutatsu/core/reading/read_history.dart';
 import 'package:hutatsu/core/supabase/supabase_service.dart';
@@ -16,6 +17,9 @@ class FakeReadingHistoryRemote implements ReadingHistoryRemote {
   int targetedReads = 0;
   bool failUpserts = false;
   bool failNextPage = false;
+
+  /// Every (type, cursor) pageFor was asked for, in order.
+  final List<(ProviderType, HistoryCursor?)> pageCursors = [];
 
   @override
   Future<void> upsert(Map<String, dynamic> row) async {
@@ -46,18 +50,33 @@ class FakeReadingHistoryRemote implements ReadingHistoryRemote {
     String userKey, {
     ProfileId? profileId,
     required ProviderType type,
-    required int offset,
+    HistoryCursor? after,
   }) async {
+    pageCursors.add((type, after));
     if (failNextPage) {
       failNextPage = false;
       throw Exception('network down');
     }
+    // Oracle from the specification, not the production predicate
+    // (see FakeHistoryRemote.pageFor).
+    bool strictlyAfter(Map<String, dynamic> r) {
+      if (after == null) return true;
+      final updated = (r['updated_ms'] as num?)?.toInt() ?? 0;
+      if (updated != after.updated) return updated < after.updated;
+      final source = '${r['source_id']}';
+      if (source != after.sourceId) {
+        return source.compareTo(after.sourceId) > 0;
+      }
+      return '${r['show_id']}'.compareTo(after.showId) > 0;
+    }
+
     final page =
         rows
             .where(
               (r) =>
                   r['user_key'] == userKey &&
                   r['profile_id'] == profileId &&
+                  strictlyAfter(r) &&
                   (type == ProviderType.manga
                       ? r['type'] == ProviderType.manga.name
                       : readEntryTypeFromName(r['type'] as String?) ==
@@ -74,7 +93,7 @@ class FakeReadingHistoryRemote implements ReadingHistoryRemote {
                 ? source
                 : '${a['show_id']}'.compareTo('${b['show_id']}');
           });
-    return page.skip(offset).take(ReadingHistoryRemote.pageSize).toList();
+    return page.take(ReadingHistoryRemote.pageSize).toList();
   }
 
   @override
@@ -148,7 +167,7 @@ class _BrokenReadingHistoryRemote implements ReadingHistoryRemote {
     String userKey, {
     ProfileId? profileId,
     required ProviderType type,
-    required int offset,
+    HistoryCursor? after,
   }) async {
     throw Exception('relation "reading_history" does not exist');
   }

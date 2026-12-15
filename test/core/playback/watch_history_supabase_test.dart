@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
+import 'package:hutatsu/core/collections/keyset_cursor.dart';
 import 'package:hutatsu/core/playback/watch_history.dart';
 import 'package:hutatsu/core/supabase/supabase_service.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
@@ -14,6 +15,10 @@ class FakeHistoryRemote implements HistoryRemote {
   int targetedReads = 0;
   bool failUpserts = false;
   bool failNextPage = false;
+
+  /// Every cursor pageFor was asked for, in order (null = first page),
+  /// so tests can lock cursor monotonicity and retry-same-cursor.
+  final List<HistoryCursor?> pageCursors = [];
 
   @override
   Future<void> upsert(Map<String, dynamic> row) async {
@@ -85,16 +90,35 @@ class FakeHistoryRemote implements HistoryRemote {
   Future<List<Map<String, dynamic>>> pageFor(
     String userKey, {
     ProfileId? profileId,
-    required int offset,
+    HistoryCursor? after,
   }) async {
+    pageCursors.add(after);
     if (failNextPage) {
       failNextPage = false;
       throw Exception('network down');
     }
+    // Oracle written from the specification (updated DESC, source
+    // ASC, show ASC; strictly after the cursor tuple), deliberately
+    // NOT calling the production predicate in keyset_cursor.dart, so
+    // a wrong production tuple cannot make fake and store agree.
+    bool strictlyAfter(Map<String, dynamic> r) {
+      if (after == null) return true;
+      final updated = (r['updated_at'] as num?)?.toInt() ?? 0;
+      if (updated != after.updated) return updated < after.updated;
+      final source = '${r['source_id']}';
+      if (source != after.sourceId) {
+        return source.compareTo(after.sourceId) > 0;
+      }
+      return '${r['show_id']}'.compareTo(after.showId) > 0;
+    }
+
     final page =
         rows
             .where(
-              (r) => r['user_key'] == userKey && r['profile_id'] == profileId,
+              (r) =>
+                  r['user_key'] == userKey &&
+                  r['profile_id'] == profileId &&
+                  strictlyAfter(r),
             )
             .toList()
           ..sort((a, b) {
@@ -107,7 +131,7 @@ class FakeHistoryRemote implements HistoryRemote {
                 ? source
                 : '${a['show_id']}'.compareTo('${b['show_id']}');
           });
-    return page.skip(offset).take(HistoryRemote.pageSize).toList();
+    return page.take(HistoryRemote.pageSize).toList();
   }
 }
 

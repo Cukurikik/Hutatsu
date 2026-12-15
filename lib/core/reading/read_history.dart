@@ -15,6 +15,7 @@ import '../supabase/supabase_service.dart';
 import '../zmode/zmode_ids.dart';
 import 'package:json_annotation/json_annotation.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
+import 'package:hutatsu/core/collections/keyset_cursor.dart';
 import 'package:hutatsu/core/collections/stable_sort.dart';
 
 part 'read_history.g.dart';
@@ -217,35 +218,54 @@ class ReadingHistoryRemote {
         ? 'reading_history'
         : 'profile_reading_history';
     final rows = <Map<String, dynamic>>[];
-    var offset = 0;
+    // Keyset over the primary key (source_id, show_id), as in
+    // HistoryRemote.listFor: a drift-missed cloud row would look
+    // absent and let a stale local row overwrite a newer cloud one.
+    List<String>? after;
     while (true) {
       var query = _cloud
           .from(table)
           .select('source_id,show_id,updated_ms')
           .eq('user_key', userKey);
       if (profileId != null) query = query.eq('profile_id', profileId);
+      if (after != null) {
+        query = query.or(
+          ascTupleOrFilter(const ['source_id', 'show_id'], after),
+        );
+      }
       final page =
           (await query
-                      .order('source_id')
-                      .order('show_id')
-                      .range(offset, offset + _seedPageSize - 1)
+                      .order('source_id', ascending: true)
+                      .order('show_id', ascending: true)
+                      .limit(_seedPageSize)
                   as List)
               .cast<Map<String, dynamic>>();
       if (page.isEmpty) break;
       rows.addAll(page);
-      offset += page.length;
       if (page.length < _seedPageSize) break;
+      final next = ascTupleFromRow(page.last, const ['source_id', 'show_id']);
+      if (next == null || sameAscTuple(after, next)) {
+        throw StateError('reading seed page has no usable cursor');
+      }
+      after = next;
     }
     return rows;
   }
 
-  /// shortcut: offset pages may drift during concurrent cloud edits; switch to
-  /// keyset cursors if users observe skipped rows while scrolling.
+  /// One page of cloud reading history in the total order
+  /// `updated_ms DESC, source_id ASC, show_id ASC`, strictly after the
+  /// keyset cursor [after] (null = first page). Manga and novel page
+  /// independently; legacy rows with a null/foreign `type` read as
+  /// novel. The novel type filter and the cursor filter are two
+  /// separate `or` parameters, which PostgREST ANDs together — the
+  /// URL-capture test in keyset_remote_vps_test.dart locks that both
+  /// are sent, and neither overwrites the other. See
+  /// `keyset_cursor.dart` for the mutation semantics.
   Future<List<Map<String, dynamic>>> pageFor(
     String userKey, {
     ProfileId? profileId,
     required ProviderType type,
-    required int offset,
+    HistoryCursor? after,
   }) async {
     final table = profileId == null
         ? 'reading_history'
@@ -258,12 +278,15 @@ class ReadingHistoryRemote {
     query = type == ProviderType.manga
         ? query.eq('type', type.name)
         : query.or('type.neq.manga,type.is.null');
+    if (after != null) {
+      query = query.or(historyCursorOrFilter('updated_ms', after));
+    }
     final page =
         (await query
                     .order('updated_ms', ascending: false)
-                    .order('source_id')
-                    .order('show_id')
-                    .range(offset, offset + pageSize - 1)
+                    .order('source_id', ascending: true)
+                    .order('show_id', ascending: true)
+                    .limit(pageSize)
                 as List)
             .cast<Map<String, dynamic>>();
     return page;
@@ -424,33 +447,43 @@ class ReadHistory {
         _metadataKey('$_cloudPagePrefix${hiveKey(userId)}:${type.name}'),
       );
 
-  Map _cloudPageState(UserId userId, ProfileId profileId, ProviderType type) {
-    if (!Hive.isBoxOpen(syncMetaBox)) return const {};
-    final state = Hive.box(
-      syncMetaBox,
-    ).get(_cloudPageKey(userId, profileId, type));
-    return state is Map ? state : const {};
+  /// Stored paging state, decoded defensively: a legacy `{offset}`
+  /// state, a corrupt value, or a state copied from another scope
+  /// (profile, user, backend, or the other type) resets to the top
+  /// instead of skipping rows or burying the rest of the history
+  /// (see [decodeKeysetPageState]).
+  KeysetPageState _cloudPageState(
+    UserId userId,
+    ProfileId profileId,
+    ProviderType type,
+  ) {
+    final key = _cloudPageKey(userId, profileId, type);
+    if (!Hive.isBoxOpen(syncMetaBox)) {
+      return const KeysetPageState(cursor: null, hasMore: true, valid: true);
+    }
+    return decodeKeysetPageState(Hive.box(syncMetaBox).get(key), scope: key);
   }
 
   bool hasMoreCloudPages(ProviderType type, {ProfileId? forProfileId}) {
     final uid = _currentUserId();
     if (uid == null) return false;
     final profileId = forProfileId ?? _profileId;
-    return _cloudPageState(UserId(uid), profileId, type)['hasMore'] as bool? ?? true;
+    return _cloudPageState(UserId(uid), profileId, type).hasMore;
   }
 
   Future<void> _saveCloudPageState(
     UserId userId,
     ProfileId profileId,
     ProviderType type, {
-    required int offset,
+    required HistoryCursor? cursor,
     required bool hasMore,
   }) async {
     if (!Hive.isBoxOpen(syncMetaBox)) return;
-    await Hive.box(syncMetaBox).put(_cloudPageKey(userId, profileId, type), {
-      'offset': offset,
-      'hasMore': hasMore,
-    });
+    final key = _cloudPageKey(userId, profileId, type);
+    await Hive.box(syncMetaBox).put(
+      key,
+      encodeKeysetPageState(scope: key, cursor: cursor, hasMore: hasMore),
+    );
   }
 
   /// Persist progress. The local write is ALWAYS immediate (instant resume);
@@ -662,13 +695,11 @@ class ReadHistory {
           uid,
           profileId: ProfileId.fromNullable(profile),
           type: ProviderType.manga,
-          offset: 0,
         ),
         _remote.pageFor(
           uid,
           profileId: ProfileId.fromNullable(profile),
           type: ProviderType.novel,
-          offset: 0,
         ),
       ]);
       await _mergeCloudRows(pages.expand((page) => page).toList(), profileId);
@@ -676,14 +707,23 @@ class ReadHistory {
         (ProviderType.manga, pages[0]),
         (ProviderType.novel, pages[1]),
       ]) {
-        final pageState = _cloudPageState(UserId(uid), profileId, type);
-        final oldOffset = pageState['offset'] as int? ?? 0;
+        // A pull RESETS each type's cursor to the end of its page
+        // one, for the same reason as WatchHistory.pullFromCloud:
+        // keeping a deeper cursor across a refresh would strand the
+        // rows new arrivals pushed just past page one in front of
+        // the old cursor, unreachable by loadMore and by later pulls.
+        final next = keysetNextState(
+          rows: rows,
+          pageSize: ReadingHistoryRemote.pageSize,
+          updatedColumn: 'updated_ms',
+          previous: null,
+        );
         await _saveCloudPageState(
           UserId(uid),
           profileId,
           type,
-          offset: oldOffset < rows.length ? rows.length : oldOffset,
-          hasMore: rows.length == ReadingHistoryRemote.pageSize,
+          cursor: next.cursor,
+          hasMore: next.hasMore,
         );
       }
       _markPulled(profileId);
@@ -700,25 +740,34 @@ class ReadHistory {
     if (uid == null) return false;
     final profileId = forProfileId ?? _profileId;
     final state = _cloudPageState(UserId(uid), profileId, type);
-    if (state['hasMore'] == false) return false;
-    final offset = state['offset'] as int? ?? 0;
+    if (state.valid && !state.hasMore) return false;
     try {
       final rows = await _remote.pageFor(
         uid,
         profileId: ProfileId.fromNullable(_remoteProfileId(EntityId(profileId))),
         type: type,
-        offset: offset,
+        after: state.cursor,
       );
       await _mergeCloudRows(rows, profileId);
-      final hasMore = rows.length == ReadingHistoryRemote.pageSize;
+      final next = keysetNextState(
+        rows: rows,
+        pageSize: ReadingHistoryRemote.pageSize,
+        updatedColumn: 'updated_ms',
+        previous: state.cursor,
+      );
+      if (!next.advance) {
+        // Full page whose last row names no cursor: keep the stored
+        // state untouched so the next scroll retries this cursor.
+        return true;
+      }
       await _saveCloudPageState(
         UserId(uid),
         profileId,
         type,
-        offset: offset + rows.length,
-        hasMore: hasMore,
+        cursor: next.cursor,
+        hasMore: next.hasMore,
       );
-      return hasMore;
+      return next.hasMore;
     } catch (_) {
       return true; // Keep the same cursor so the next scroll can retry.
     }
