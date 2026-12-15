@@ -178,4 +178,34 @@ void main() {
     expect(requestedPages, [1, 2]);
     expect(find.text('Demon Slayer'), findsOneWidget);
   });
+
+  // R63: same id from another source is a different title (the old
+  // _keyOf ignored sourceId and swallowed it).
+  testWidgets('SeeAllScreenTv keeps same-id item from another source', (
+    tester,
+  ) async {
+    const other = MediaItem(
+      id: EntityId('1'),
+      title: 'Other Source Show',
+      url: WebUrl('/other'),
+      type: ProviderType.anime,
+      sourceId: SourceId('mihon:x'),
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        onGenerateRoute: AppRoutes.onGenerateRoute,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: SeeAllScreenTv(
+          title: 'Top Anime',
+          items: const [item1],
+          onTap: (_) {},
+          onLoadMore: (page) async =>
+              page == 2 ? const [other] : const <MediaItem>[],
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Other Source Show'), findsOneWidget);
+  });
 }

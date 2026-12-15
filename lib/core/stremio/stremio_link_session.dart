@@ -4,6 +4,7 @@ import 'dart:collection';
 import 'package:zangetsu_source_bridge/stremio.dart';
 
 import '../di/injector.dart';
+import 'package:hutatsu/core/collections/dedupe.dart';
 import '../trailer/trailer_service.dart';
 import 'stremio_manager.dart';
 import 'stremio_ref.dart';
@@ -246,11 +247,12 @@ class StremioLinkSession {
   ) {
     final inline = _inline[installationId];
     if (inline == null || inline.isEmpty) return fetched;
-    final seen = <String>{};
-    return List<StremioLinkChoice>.unmodifiable([
-      for (final choice in [...inline, ...fetched])
-        if (seen.add(_dedupeKey(choice.stream))) choice,
-    ]);
+    return List<StremioLinkChoice>.unmodifiable(
+      dedupeBy(
+        [...inline, ...fetched],
+        (choice) => _dedupeKey(choice.stream),
+      ),
+    );
   }
 
   List<StremioLinkChoice> _choices(
@@ -258,23 +260,22 @@ class StremioLinkSession {
     List<StremioStream> streams, {
     bool inline = false,
   }) {
-    final seen = <String>{};
-    final choices = <StremioLinkChoice>[];
-    for (final stream in streams) {
-      if (!stream.isPlayable) continue;
-      final key = _dedupeKey(stream);
-      if (!seen.add(key)) continue;
-      choices.add(
-        StremioLinkChoice(
-          installationId: InstallationId(installation.id),
-          ref: _ref,
-          stream: stream,
-          label: _label(stream),
-          inline: inline,
-        ),
-      );
-    }
-    return List<StremioLinkChoice>.unmodifiable(choices);
+    return List<StremioLinkChoice>.unmodifiable(
+      dedupeBy(
+        [
+          for (final stream in streams)
+            if (stream.isPlayable)
+              StremioLinkChoice(
+                installationId: InstallationId(installation.id),
+                ref: _ref,
+                stream: stream,
+                label: _label(stream),
+                inline: inline,
+              ),
+        ],
+        (choice) => _dedupeKey(choice.stream),
+      ),
+    );
   }
 
   static String _dedupeKey(StremioStream stream) {

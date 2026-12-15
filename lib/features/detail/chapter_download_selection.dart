@@ -1,4 +1,5 @@
 import '../../core/models/episode.dart';
+import 'package:hutatsu/core/collections/dedupe.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Selects up to [count] queueable chapters from [startIndex] forward.
@@ -20,20 +21,13 @@ List<Episode> selectNextChapterDownloads({
     return const [];
   }
 
-  final selected = <Episode>[];
-  final seenUrls = <String>{};
-  for (
-    var i = startIndex;
-    i < chapters.length && selected.length < count;
-    i++
-  ) {
-    final chapter = chapters[i];
-    if (unavailableUrls.contains(chapter.url) || !seenUrls.add(chapter.url)) {
-      continue;
-    }
-    selected.add(chapter);
-  }
-  return selected;
+  return dedupeBy(
+    [
+      for (var i = startIndex; i < chapters.length; i++)
+        if (!unavailableUrls.contains(chapters[i].url)) chapters[i],
+    ],
+    (chapter) => chapter.url,
+  ).take(count).toList();
 }
 
 /// Selects an inclusive chapter-row range, skipping already unavailable rows.
@@ -50,16 +44,13 @@ List<Episode> selectChapterDownloadRange({
     return const [];
   }
 
-  final selected = <Episode>[];
-  final seenUrls = <String>{};
-  for (var i = fromIndex; i <= toIndex; i++) {
-    final chapter = chapters[i];
-    if (unavailableUrls.contains(chapter.url) || !seenUrls.add(chapter.url)) {
-      continue;
-    }
-    selected.add(chapter);
-  }
-  return selected;
+  return dedupeBy(
+    [
+      for (var i = fromIndex; i <= toIndex; i++)
+        if (!unavailableUrls.contains(chapters[i].url)) chapters[i],
+    ],
+    (chapter) => chapter.url,
+  );
 }
 
 /// Replaces [selectedIds] for one season with the inclusive range of indexes.

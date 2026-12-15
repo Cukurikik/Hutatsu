@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:hutatsu/core/collections/dedupe.dart';
 import 'package:hutatsu/core/network/network_client.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
@@ -46,21 +47,16 @@ class TitleSuggestionService {
 
     // Interleave film + anime so BOTH kinds surface (film first — movies were
     // the gap), dedup case-insensitively, cap at [limit].
-    final out = <String>[];
-    final seen = <String>{};
-    for (
-      var i = 0;
-      out.length < limit && (i < film.length || i < anime.length);
-      i++
-    ) {
-      for (final list in [film, anime]) {
-        if (i < list.length) {
-          final t = list[i];
-          if (t.isNotEmpty && seen.add(t.toLowerCase())) out.add(t);
-          if (out.length >= limit) break;
-        }
-      }
-    }
+    final interleaved = <String>[
+      for (var i = 0; i < film.length || i < anime.length; i++) ...[
+        if (i < film.length && film[i].isNotEmpty) film[i],
+        if (i < anime.length && anime[i].isNotEmpty) anime[i],
+      ],
+    ];
+    final out = dedupeBy(
+      interleaved,
+      (t) => t.toLowerCase(),
+    ).take(limit < 0 ? 0 : limit).toList();
     if (cancelToken?.isCancelled != true) _cache[key] = out;
     return out;
   }

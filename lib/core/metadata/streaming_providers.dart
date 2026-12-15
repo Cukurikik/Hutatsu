@@ -2,6 +2,7 @@ import '../zmode/tmdb_catalogue.dart' show TmdbGet;
 import 'streaming_service.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 import 'package:hutatsu/core/collections/stable_sort.dart';
+import 'package:hutatsu/core/collections/dedupe.dart';
 
 /// The streaming services TMDB lists for a country.
 ///
@@ -29,7 +30,7 @@ class StreamingProvidersService {
         _get('/watch/providers/tv', params),
         _get('/watch/providers/movie', params),
       ]);
-      final byId = <int, StreamingService>{};
+      final services = <StreamingService>[];
       for (final data in responses) {
         final results = data?['results'];
         if (results is! List) continue;
@@ -37,10 +38,11 @@ class StreamingProvidersService {
           if (r is! Map) continue;
           final s = StreamingService.fromJson(Map<String, dynamic>.from(r));
           if (s == null || !isSubscribableService(s.id, s.name)) continue;
-          // First endpoint wins; the rows are identical where they overlap.
-          byId.putIfAbsent(s.id, () => s);
+          services.add(s);
         }
       }
+      // First endpoint wins; the rows are identical where they overlap.
+      final byId = dedupeBy(services, (s) => s.id);
       // Majors first (see [kPopularProviderIds]), then TMDB's own regional
       // order. The rail shows only the first handful, so this is the
       // difference between seeing Netflix and seeing a documentary catalogue
@@ -50,7 +52,7 @@ class StreamingProvidersService {
         return i < 0 ? kPopularProviderIds.length : i;
       }
 
-      final out = stableSorted(byId.values.toList(), (a, b) {
+      final out = stableSorted(byId, (a, b) {
         final r = rank(a).compareTo(rank(b));
         if (r != 0) return r;
         final p = a.priority.compareTo(b.priority);

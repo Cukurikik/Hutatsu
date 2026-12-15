@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:hutatsu/core/collections/dedupe.dart';
 import 'package:hive/hive.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import 'package:hutatsu/core/hive/safe_box.dart';
@@ -226,11 +227,7 @@ class NavPrefs extends ChangeNotifier {
   /// that can't be satisfied falls back to [defaultTabs] rather than leaving a
   /// dock the user can't recover from.
   static List<DockTab> _sanitize(List<DockTab> tabs) {
-    final seen = <DockTab>{};
-    final out = <DockTab>[
-      for (final t in tabs)
-        if (seen.add(t)) t,
-    ];
+    final out = dedupeBy(tabs, (t) => t);
     for (final pinned in DockTab.values.where((t) => t.isPinned)) {
       if (!out.contains(pinned)) out.add(pinned);
     }

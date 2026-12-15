@@ -5,6 +5,7 @@ import 'package:hutatsu/core/network/network_client.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../di/injector.dart';
+import 'package:hutatsu/core/collections/dedupe.dart';
 import 'playback_prefs.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
@@ -111,7 +112,6 @@ class SubtitleSearchService {
       );
       final data = (res.data?['data'] as List?) ?? const [];
       final out = <SubtitleSearchResult>[];
-      final seen = <int>{};
       for (final item in data) {
         if (item is! Map) continue;
         final attrs = item['attributes'];
@@ -121,7 +121,7 @@ class SubtitleSearchService {
         final first = files.first;
         if (first is! Map) continue;
         final fileId = (first['file_id'] as num?)?.toInt();
-        if (fileId == null || !seen.add(fileId)) continue;
+        if (fileId == null) continue;
         final fileName = (first['file_name'] as String?)?.trim();
         final release = (attrs['release'] as String?)?.trim();
         final name = (release?.isNotEmpty ?? false)
@@ -139,7 +139,7 @@ class SubtitleSearchService {
           ),
         );
       }
-      return out;
+      return dedupeBy(out, (r) => r.fileId);
     } on DioException catch (e) {
       throw SubtitleSearchException(_dioMessage(e, 'search'));
     } catch (e) {

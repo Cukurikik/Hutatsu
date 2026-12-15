@@ -1,6 +1,7 @@
 import 'package:zangetsu_source_bridge/stremio.dart';
 
 import '../models/video_source.dart';
+import 'package:hutatsu/core/collections/dedupe.dart';
 import '../playback/subtitle_language.dart';
 import '../torrent/torrent_util.dart';
 import 'stremio_link_session.dart';
@@ -16,9 +17,8 @@ VideoSource? stremioVideoSource(
   bool allowTorrent = true,
 }) {
   final stream = choice.stream;
-  final seen = <String>{};
-  final subtitles = <Subtitle>[
-    for (final subtitle in [
+  final subtitles = dedupeBy(
+    [
       for (final track in stream.subtitles)
         Subtitle(
           url: WebUrl(track.url),
@@ -28,9 +28,9 @@ VideoSource? stremioVideoSource(
           providerName: streamAddonName,
         ),
       ...extraSubtitles,
-    ])
-      if (seen.add(subtitle.url)) subtitle,
-  ];
+    ],
+    (subtitle) => subtitle.url,
+  );
 
   final quality = stremioStreamQuality(
     '${stream.name ?? ''} ${stream.description ?? ''}',

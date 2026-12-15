@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:hutatsu/core/collections/dedupe.dart';
 import 'package:flutter/foundation.dart';
 
 import 'anilist_graphql.dart';
@@ -631,7 +632,7 @@ class AniListApi {
         ? media['recommendations']['edges']
         : null;
     if (recEdges is List) {
-      final seen = {for (final r in relations) r.title};
+      final recommendations = <MediaRelation>[];
       for (final e in recEdges) {
         if (e is! Map) continue;
         final node = e['node'];
@@ -640,8 +641,8 @@ class AniListApi {
         if (rec is! Map || !keepTypes.contains(rec['type'])) continue;
         final t = rec['title'];
         final title = aniListTitle(t, titleLanguagePref);
-        if (title == null || title.isEmpty || !seen.add(title)) continue;
-        relations.add(
+        if (title == null || title.isEmpty) continue;
+        recommendations.add(
           MediaRelation(
             title: title,
             romaji: (t is Map) ? t['romaji'] as String? : null,
@@ -655,6 +656,9 @@ class AniListApi {
           ),
         );
       }
+      relations.addAll(
+        appendDeduped(relations, recommendations, (r) => r.title),
+      );
     }
     return (cast: cast, relations: relations);
   }

@@ -26,6 +26,7 @@ import 'search_event.dart';
 import 'search_state.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 import 'package:hutatsu/core/collections/stable_sort.dart';
+import 'package:hutatsu/core/collections/dedupe.dart';
 
 class SearchBloc extends Bloc<SearchEvent, SearchState> {
   SearchBloc({
@@ -1032,8 +1033,13 @@ class SearchBloc extends Bloc<SearchEvent, SearchState> {
         page: nextPage,
       );
       if (isClosed || gen != _sourceGen) return;
-      final seen = {for (final i in state.filteredBrowse) i.url};
-      final fresh = res.items.where((i) => !seen.contains(i.url)).toList();
+      // Canonical identity; appendDeduped also collapses duplicates
+      // within the new page, which the old contains-check let through.
+      final fresh = appendDeduped(
+        state.filteredBrowse,
+        res.items,
+        (i) => i.identityKey,
+      );
       emit(
         state.copyWith(
           filteredBrowse: fresh.isEmpty

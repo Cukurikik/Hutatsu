@@ -8,14 +8,19 @@ import 'package:hutatsu/core/zmode/zmode_ids.dart';
 import 'package:hutatsu/features/home/see_all_screen.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
-MediaItem _item(EntityId id) => MediaItem(
+MediaItem _item(
+  EntityId id, {
+  String? url,
+  String sourceId = 'ani:1',
+  String? title,
+}) => MediaItem(
   id: EntityId(id),
-  title: id,
+  title: title ?? id,
   // Null cover keeps PosterCard on its placeholder — no network in tests.
   cover: null,
-  url: WebUrl('https://x.test/$id'),
+  url: WebUrl(url ?? 'https://x.test/$id'),
   type: ProviderType.anime,
-  sourceId: SourceId('ani:1'),
+  sourceId: SourceId(sourceId),
 );
 
 List<MediaItem> _page(int start, int count) => [
@@ -240,5 +245,152 @@ void main() {
     await tester.pumpAndSettle();
     expect(pagesRequested, [1, 2]);
     expect(find.text('m20'), findsOneWidget);
+  });
+
+  // R63: identity is (sourceId, catalogueKind, tagged id/url). The old
+  // _keyOf ignored sourceId, so this page-2 item was swallowed.
+  testWidgets('same id from another source is not a duplicate', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _wrap(
+        SeeAllScreen(
+          title: 'Paged',
+          items: _page(0, 30),
+          onTap: (_) {},
+          onLoadMore: (page) async => page == 2
+              ? [
+                  _item(
+                    EntityId('m0'),
+                    sourceId: 'mihon:x',
+                    title: 'Other Source',
+                  ),
+                ]
+              : const [],
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.fling(find.byType(GridView), const Offset(0, -6000), 6000);
+    await tester.pumpAndSettle();
+    final grid = tester.widget<GridView>(find.byType(GridView));
+    expect(
+      (grid.childrenDelegate as SliverChildBuilderDelegate).childCount,
+      31,
+    );
+  });
+
+  // R63: a true duplicate (same source+id) whose url changed is still a
+  // duplicate, and a page of only duplicates ends paging.
+  testWidgets('duplicate with a changed url ends paging', (tester) async {
+    var calls = 0;
+    await tester.pumpWidget(
+      _wrap(
+        SeeAllScreen(
+          title: 'Paged',
+          items: _page(0, 30),
+          onTap: (_) {},
+          onLoadMore: (page) async {
+            calls++;
+            return [
+              _item(EntityId('m0'), url: 'https://x.test/m0?token=new'),
+            ];
+          },
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    for (var i = 0; i < 3; i++) {
+      await tester.fling(find.byType(GridView), const Offset(0, -6000), 6000);
+      await tester.pumpAndSettle();
+    }
+    expect(calls, 1);
+    final grid = tester.widget<GridView>(find.byType(GridView));
+    expect(
+      (grid.childrenDelegate as SliverChildBuilderDelegate).childCount,
+      30,
+    );
+  });
+
+  // R63: in onSearch mode hasMore is authoritative — an all-duplicate
+  // page with hasMore true must NOT end paging.
+  testWidgets('search duplicate page with hasMore keeps paging', (
+    tester,
+  ) async {
+    final pagesRequested = <int>[];
+    await tester.pumpWidget(
+      _wrap(
+        SeeAllScreen(
+          title: 'Netflix',
+          items: _page(0, 2),
+          onTap: (_) {},
+          filterKind: ZKind.movie,
+          onSearch: (query, filters, page) async {
+            pagesRequested.add(page);
+            return switch (page) {
+              1 => MediaItemPage(items: _page(20, 1), hasMore: true),
+              2 => MediaItemPage(
+                items: [
+                  _item(EntityId('m20'), url: 'https://x.test/m20?tok=2'),
+                ],
+                hasMore: true,
+              ),
+              _ => MediaItemPage(items: _page(21, 1), hasMore: false),
+            };
+          },
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('see-all-search')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey('see-all-search-field')),
+      'Dune',
+    );
+    await tester.testTextInput.receiveAction(TextInputAction.search);
+    await tester.pumpAndSettle();
+    expect(pagesRequested, [1]);
+    await tester.tap(find.byKey(const ValueKey('see-all-next-page')));
+    await tester.pumpAndSettle();
+    expect(pagesRequested, [1, 2]);
+    // Still not the end: the next-page control survives the dup page.
+    expect(find.byKey(const ValueKey('see-all-next-page')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('see-all-next-page')));
+    await tester.pumpAndSettle();
+    expect(pagesRequested, [1, 2, 3]);
+    expect(find.text('m21'), findsOneWidget);
+  });
+
+  // R63 lazyFixedList: the raw offset must advance past a fully
+  // duplicate batch instead of ending before later unique items.
+  testWidgets('lazyFixedList skips a duplicate batch to later items', (
+    tester,
+  ) async {
+    final items = [
+      ..._page(0, 24),
+      ..._page(0, 24), // whole second batch duplicates the first
+      ..._page(24, 10),
+    ];
+    await tester.pumpWidget(
+      _wrap(
+        SeeAllScreen(
+          title: 'Lazy JS',
+          items: items,
+          onTap: (_) {},
+          lazyFixedList: true,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    for (var i = 0; i < 4; i++) {
+      await tester.fling(find.byType(GridView), const Offset(0, -6000), 6000);
+      await tester.pumpAndSettle();
+    }
+    final grid = tester.widget<GridView>(find.byType(GridView));
+    expect(
+      (grid.childrenDelegate as SliverChildBuilderDelegate).childCount,
+      34,
+    );
   });
 }

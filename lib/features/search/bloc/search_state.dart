@@ -7,6 +7,7 @@ import '../../../core/mangayomi/mangayomi_source_id.dart';
 import '../../../core/playback/source_health_store.dart' show SourceOutcome;
 import 'package:hutatsu/core/types/id_url_types.dart';
 import 'package:hutatsu/core/collections/stable_sort.dart';
+import 'package:hutatsu/core/collections/dedupe.dart';
 
 enum SearchStatus { idle, loading, success, error }
 
@@ -471,18 +472,15 @@ class SearchState extends Equatable {
   /// capitalisation wins), sorted alphabetically, capped at 20 so an unusually
   /// genre-rich result set can't turn the sheet into a wall of chips.
   List<String> get availableGenres {
-    final byLower = <String, String>{};
-    for (final g in groups) {
-      for (final item in g.items) {
-        for (final genre in item.genres) {
-          final trimmed = genre.trim();
-          if (trimmed.isEmpty) continue;
-          byLower.putIfAbsent(trimmed.toLowerCase(), () => trimmed);
-        }
-      }
-    }
-    final sorted = byLower.values.toList()
-      ..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
+    final sorted = dedupeBy(
+      [
+        for (final g in groups)
+          for (final item in g.items)
+            for (final genre in item.genres)
+              if (genre.trim().isNotEmpty) genre.trim(),
+      ],
+      (genre) => genre.toLowerCase(),
+    )..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
     return sorted.take(20).toList();
   }
 

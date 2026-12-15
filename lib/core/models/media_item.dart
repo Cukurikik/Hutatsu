@@ -224,6 +224,53 @@ final class MediaItem extends Equatable {
     isAdult: isAdult,
   );
 
+  /// The one official dedupe identity of a [MediaItem] (round 63).
+  ///
+  /// A record `(sourceId, catalogueKind, taggedIdentity)`, never a
+  /// joined string — a separator inside an id/sourceId (`a|b` + `c`
+  /// vs `a` + `b|c`) must not be able to forge a collision.
+  ///
+  ///  * `taggedIdentity` is `'id:<id>'` when [id] is non-empty, else
+  ///    `'url:<url>'`. The tag matters: `id: 'https://x'` and
+  ///    `id: ''` + `url: 'https://x'` are different rows. When both
+  ///    are empty the item has no identity and this is null — dedupe
+  ///    helpers keep null-keyed rows, never collapse them into one.
+  ///  * `catalogueKind` is only set for the `zm` metadata
+  ///    pseudo-source (see `ZmodeIds`), whose id space overlaps
+  ///    across kinds: TMDB movie and TV share `tmdb:<n>` (and both
+  ///    carry [ProviderType.movie], so [type] cannot separate them),
+  ///    MAL anime and manga share `mal:<n>`. The kind is read from
+  ///    the `zm://<kind>/...` url, falling back to [type] when the
+  ///    url does not spell one. For real sources it is empty: an id
+  ///    is unique within its source, and [type] can be reclassified
+  ///    between pages, which would let a duplicate through.
+  ///  * No normalisation: no trim, no case folding, no trailing
+  ///    slash or tracking-query stripping. Title/cover/score are
+  ///    not identity. A changed url under the same source+id is the
+  ///    same title; the same url under a different id is a
+  ///    different edition and stays a separate card.
+  (String, String, String)? get identityKey {
+    if (id.isEmpty && url.isEmpty) return null;
+    var catalogueKind = '';
+    if (sourceId == 'zm') {
+      // Literal prefix parse instead of importing ZmodeIds, which
+      // would invert the model -> zmode layering. Keep in step with
+      // ZmodeIds.showUrl (`zm://<kind>/<id>`).
+      const prefix = 'zm://';
+      catalogueKind = type.name;
+      if (url.startsWith(prefix)) {
+        final rest = url.substring(prefix.length);
+        final slash = rest.indexOf('/');
+        if (slash > 0) catalogueKind = rest.substring(0, slash);
+      }
+    }
+    return (
+      sourceId,
+      catalogueKind,
+      id.isNotEmpty ? 'id:$id' : 'url:$url',
+    );
+  }
+
   @override
   List<Object?> get props => [
     savedFrom,

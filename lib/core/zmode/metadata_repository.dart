@@ -1,4 +1,5 @@
 import '../async/latest_only.dart';
+import 'package:hutatsu/core/collections/dedupe.dart';
 import '../async/single_flight.dart';
 import '../error/exceptions.dart';
 import 'dart:async' show unawaited;
@@ -629,12 +630,14 @@ class MetadataRepository implements CatalogueRepository {
       _onFallback?.call(
         'source catalogue: ${available.map((r) => r.source.name).join(', ')}',
       );
-      final seen = <String>{};
-      return [
-        for (final r in available)
-          for (final item in r.result.items)
-            if (seen.add('${item.sourceId}:${item.id}')) item,
-      ];
+      // Canonical identity: the old 'source:id' string collapsed
+      // zm TMDB movie/TV (same tmdb id) into one card.
+      return dedupeBy(
+        [
+          for (final r in available) ...r.result.items,
+        ],
+        (item) => item.identityKey,
+      );
     }
   }
 

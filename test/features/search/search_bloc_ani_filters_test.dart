@@ -220,10 +220,15 @@ class _FakeRepo implements SourceRepository {
 /// A distinct item per (sourceId, title). The url has to vary with the title:
 /// paging dedupes by url, so a fixed url would make every page look like a
 /// repeat of the first.
-MediaItem _fakeItem(SourceId sourceId, {String title = 'Naruto'}) => MediaItem(
-  id: EntityId('id-$sourceId-$title'),
+MediaItem _fakeItem(
+  SourceId sourceId, {
+  String title = 'Naruto',
+  String? id,
+  String? url,
+}) => MediaItem(
+  id: EntityId(id ?? 'id-$sourceId-$title'),
   title: title,
-  url: WebUrl('https://example.com/$sourceId/${title.toLowerCase()}'),
+  url: WebUrl(url ?? 'https://example.com/$sourceId/${title.toLowerCase()}'),
   type: ProviderType.anime,
   sourceId: SourceId(sourceId),
 );
@@ -652,6 +657,61 @@ void main() {
       expect(bloc.state.filteredBrowsePage, 1);
       expect(bloc.state.filteredBrowseAtEnd, isFalse);
       expect(bloc.state.filteredBrowse.map((i) => i.title), ['Fresh']);
+    });
+
+    // R63 deliberate change: identity is source+id, not url — both
+    // directions (changed url still duplicate; same url new id fresh).
+    test('canonical identity decides duplicates, not url', () async {
+      await startBrowse([
+        _fakeItem(SourceId('ani:1'), title: 'One', id: 'a', url: 'https://x/a'),
+      ]);
+      repo.searchItems = [
+        _fakeItem(
+          SourceId('ani:1'),
+          title: 'One',
+          id: 'a',
+          url: 'https://x/a?token=new',
+        ),
+      ];
+      bloc.add(const SearchFilteredBrowseMore());
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+      expect(bloc.state.filteredBrowse, hasLength(1));
+      expect(bloc.state.filteredBrowseAtEnd, isTrue);
+    });
+
+    test('same url with a different id is appended', () async {
+      await startBrowse([
+        _fakeItem(SourceId('ani:1'), title: 'One', id: 'a', url: 'https://x/a'),
+      ]);
+      repo.searchItems = [
+        _fakeItem(SourceId('ani:1'), title: 'Two', id: 'b', url: 'https://x/a'),
+      ];
+      bloc.add(const SearchFilteredBrowseMore());
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+      expect(bloc.state.filteredBrowse.map((i) => i.title), ['One', 'Two']);
+      expect(bloc.state.filteredBrowseAtEnd, isFalse);
+    });
+
+    // R63 deliberate change: duplicates WITHIN the new page used to
+    // both slip through (seen was never added to); now one survives.
+    test('duplicates within the new page collapse to one', () async {
+      await startBrowse([_fakeItem(SourceId('ani:1'), title: 'One')]);
+      final two = _fakeItem(SourceId('ani:1'), title: 'Two');
+      repo.searchItems = [two, two];
+      bloc.add(const SearchFilteredBrowseMore());
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+      expect(bloc.state.filteredBrowse.map((i) => i.title), ['One', 'Two']);
+      expect(bloc.state.filteredBrowseAtEnd, isFalse);
+    });
+
+    test('an all-duplicate page ends paging by fresh, not raw', () async {
+      final one = _fakeItem(SourceId('ani:1'), title: 'One');
+      await startBrowse([one]);
+      repo.searchItems = [one, one];
+      bloc.add(const SearchFilteredBrowseMore());
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+      expect(bloc.state.filteredBrowse, hasLength(1));
+      expect(bloc.state.filteredBrowseAtEnd, isTrue);
     });
   });
 }

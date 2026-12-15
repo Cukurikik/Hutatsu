@@ -1,5 +1,6 @@
 
 import '../error/exceptions.dart';
+import 'package:hutatsu/core/collections/dedupe.dart';
 import '../models/media_item.dart';
 import '../provider/cf_solve_needed.dart';
 import '../repository/source_repository.dart';
@@ -251,16 +252,16 @@ class SourceMatcher {
     String? altTitle,
     List<String> metadataAliases,
   ) {
-    final seen = {normalizeTitle(title)};
-    final queries = <String>[];
-    for (final candidate in [?altTitle, ...metadataAliases]) {
-      final query = candidate.trim();
-      final key = normalizeTitle(query);
-      if (query.isEmpty || key.isEmpty || !seen.add(key)) continue;
-      queries.add(query);
-      if (queries.length == 3) break;
-    }
-    return queries;
+    return appendDeduped(
+      [title],
+      [
+        for (final candidate in [?altTitle, ...metadataAliases])
+          if (candidate.trim().isNotEmpty &&
+              normalizeTitle(candidate.trim()).isNotEmpty)
+            candidate.trim(),
+      ],
+      normalizeTitle,
+    ).take(3).toList();
   }
 
   /// A source's remembered/fresh match — a pinned match always wins (even if

@@ -7,6 +7,7 @@ import '../zmode/simkl_catalogue.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 import '../time/clock.dart';
 import 'package:hutatsu/core/collections/stable_sort.dart';
+import 'package:hutatsu/core/collections/dedupe.dart';
 
 /// Maps a TMDB results array to entries; drops title-less or poster-and-date-less rows.
 List<ComingSoonEntry> parseTmdbResults(List<dynamic> results,
@@ -59,10 +60,6 @@ List<ComingSoonEntry> parseTmdbResults(List<dynamic> results,
 List<ComingSoonEntry> parseSimklCalendar(List<dynamic> rows,
     {required bool isTv}) {
   final out = <ComingSoonEntry>[];
-  // The feed repeats a title across days, and occasionally repeats the same
-  // day+episode outright; key on all three so a real weekly airing survives
-  // while a duplicate does not.
-  final seen = <String>{};
   for (final raw in rows) {
     if (raw is! Map) continue;
     final ids = raw['ids'];
@@ -92,9 +89,6 @@ List<ComingSoonEntry> parseSimklCalendar(List<dynamic> rows,
       if (sn != null && en != null) epLabel = 'S${sn}E$en';
     }
 
-    final key = '$tmdbId|${date.toIso8601String()}|${epLabel ?? ''}';
-    if (!seen.add(key)) continue;
-
     final poster = (raw['poster'] as String?)?.trim();
     out.add(ComingSoonEntry(
       tmdbId: TmdbId(tmdbId),
@@ -108,7 +102,14 @@ List<ComingSoonEntry> parseSimklCalendar(List<dynamic> rows,
       rank: raw['rank'] is int && raw['rank'] != 0 ? raw['rank'] as int : null,
     ));
   }
-  return out;
+  // The feed repeats a title across days, and occasionally repeats the
+  // same day+episode outright; key on tmdb+kind+date+episode so a real
+  // weekly airing survives while a duplicate does not. isTv belongs in
+  // the key: a movie and a series can share tmdb:<n> and a date.
+  return dedupeBy(
+    out,
+    (e) => (e.tmdbId, e.isTv, e.releaseDate, e.episodeLabel),
+  );
 }
 
 /// Concatenate + sort ascending by releaseDate; null dates sort last.

@@ -4,6 +4,7 @@ import '../models/person.dart';
 import 'package:hutatsu/core/null_if_empty.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 import 'package:hutatsu/core/collections/stable_sort.dart';
+import 'package:hutatsu/core/collections/dedupe.dart';
 
 /// Loads person pages — anime characters + voice actors/staff from AniList,
 /// movie/TV people from TMDB. Read-only, best-effort: any miss/failure returns
@@ -63,7 +64,7 @@ class PeopleService {
     if (c is! Map) return null;
 
     final works = <PersonWork>[];
-    final vaById = <int, PersonRef>{};
+    final vaRefs = <PersonRef>[];
     final edges = (c['media'] is Map) ? c['media']['edges'] : null;
     if (edges is List) {
       for (final e in edges) {
@@ -87,7 +88,7 @@ class PeopleService {
         if (vas is List) {
           for (final v in vas) {
             final ref = _staffRef(v);
-            if (ref != null) vaById.putIfAbsent(ref.id, () => ref);
+            if (ref != null) vaRefs.add(ref);
           }
         }
       }
@@ -99,7 +100,7 @@ class PeopleService {
       description: _plain(c['description'] as String?),
       subtitle: 'Character',
       works: works,
-      related: vaById.values.toList(),
+      related: dedupeBy(vaRefs, (ref) => ref.id),
     );
   }
 
@@ -122,7 +123,6 @@ class PeopleService {
     if (s is! Map) return null;
 
     final works = <PersonWork>[];
-    final seenTitles = <String>{};
     final edges = (s['characterMedia'] is Map)
         ? s['characterMedia']['edges']
         : null;
@@ -137,7 +137,6 @@ class PeopleService {
           final n = (chars.first as Map)['name'];
           if (n is Map) character = n['full'] as String?;
         }
-        if (!seenTitles.add(title)) continue;
         works.add(
           PersonWork(
             title: title,
@@ -161,7 +160,7 @@ class PeopleService {
       for (final e in staffEdges) {
         if (e is! Map) continue;
         final title = _aniTitle(e['node']);
-        if (title == null || !seenTitles.add(title)) continue;
+        if (title == null) continue;
         works.add(
           PersonWork(
             title: title,
@@ -184,7 +183,8 @@ class PeopleService {
       photo: _aniImage(s, 'image'),
       description: _plain(s['description'] as String?),
       subtitle: subtitle,
-      works: works,
+      // Voiced + worked-on sections dedupe by title, first wins.
+      works: dedupeBy(works, (w) => w.title),
     );
   }
 

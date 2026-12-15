@@ -51,6 +51,32 @@ void main() {
     });
   });
 
+  group('cleanNextEpisodeTitleText dedupe', () {
+    String clean(String title, int number) => cleanNextEpisodeTitleText(
+      episode: Episode(
+        id: EntityId('$number'),
+        url: WebUrl('https://example.com/$number'),
+        title: title,
+        number: number.toDouble(),
+      ),
+      index: number - 1,
+    );
+
+    test('case-insensitive duplicates keep first casing and position', () {
+      expect(clean('Foo \u00b7 foo \u00b7 Bar', 2), 'Foo \u00b7 Bar');
+      expect(clean('A \u00b7 B \u00b7 a', 2), 'A \u00b7 B');
+    });
+
+    test('episode part is filtered before dedupe', () {
+      expect(clean('Ep 2 | Foo | FOO', 2), 'Foo');
+    });
+
+    test('all parts equal modulo case/space collapse to the first', () {
+      expect(clean('Foo \u00b7  Foo ', 2), 'Foo');
+      expect(clean('Foo \u00b7 FOO \u00b7 fOo', 2), 'Foo');
+    });
+  });
+
   test('phonePlayerArgs carries the card settings, clamped and typed', () {
     final args = phonePlayerArgs(
       title: 'Show',

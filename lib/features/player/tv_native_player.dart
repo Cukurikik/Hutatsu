@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 import '../../core/di/injector.dart';
+import 'package:hutatsu/core/collections/dedupe.dart';
 import '../../core/discord/discord_presence.dart';
 import '../../core/discord/discord_rpc.dart';
 import '../../core/metadata/episode_metadata_service.dart';
@@ -707,13 +708,13 @@ class TvNativePlayer {
     List<VideoSource> existing,
     List<VideoSource> fresh,
   ) {
-    final byUrl = <String, VideoSource>{
-      for (final source in existing) source.url: source,
-    };
-    for (final source in fresh) {
-      byUrl[source.url] = source;
-    }
-    return byUrl.values.toList();
+    // Keep-last at first position: the fresh twin (newer headers,
+    // cookies, tokens) replaces the stale entry without moving it.
+    return dedupeBy(
+      [...existing, ...fresh],
+      (source) => source.url,
+      keep: DedupeKeep.last,
+    );
   }
 
   /// A full (non-fast) resolve for expired links. Never throws: a timeout or

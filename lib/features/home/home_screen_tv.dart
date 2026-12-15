@@ -14,6 +14,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 
 import '../../core/app_mode.dart';
+import 'package:hutatsu/core/collections/dedupe.dart';
 import '../../core/cache/app_image_cache.dart';
 import '../../core/di/injector.dart';
 import '../../core/lifecycle/disposable_scope.dart';
@@ -139,12 +140,12 @@ class _HomeScreenTvState extends State<HomeScreenTv> {
             HomeLoaded(:final sections) => sections,
           };
     }
-    final seen = <String>{};
-    return [
-      for (final section in rows)
-        for (final item in section.items)
-          if (seen.add(item.url)) item,
-    ];
+    return dedupeBy(
+      [
+        for (final section in rows) ...section.items,
+      ],
+      (item) => item.identityKey,
+    );
   }
 
   bool _resuming = false;

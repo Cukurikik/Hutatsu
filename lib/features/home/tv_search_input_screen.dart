@@ -15,6 +15,7 @@ import 'tv_search/tv_glass_pill.dart';
 import 'tv_search/tv_search_tint.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 import 'package:hutatsu/core/collections/stable_sort.dart';
+import 'package:hutatsu/core/collections/dedupe.dart';
 
 /// One row of a mixed TV search's results: a catalogue's or a source's
 /// [items] under its [name].
@@ -209,11 +210,13 @@ class _TvSearchInputScreenState extends State<TvSearchInputScreen>
 
   /// Replaces recent queries with distinct title predictions after three letters.
   List<String> get _predictions {
-    final seen = <String>{};
-    final values = [
-      ..._recommendations.map(_recommendationTitle),
-      ...widget.recentQueries.where((q) => _prefixScore(q) < 999),
-    ].where((q) => seen.add(q.toLowerCase())).toList();
+    final values = dedupeBy(
+      [
+        ..._recommendations.map(_recommendationTitle),
+        ...widget.recentQueries.where((q) => _prefixScore(q) < 999),
+      ],
+      (q) => q.toLowerCase(),
+    );
     // Equal scores keep recommendation/recent order.
     return stableSorted(
       values,
@@ -468,17 +471,17 @@ class _TvSearchInputScreenState extends State<TvSearchInputScreen>
           }
           if (!mounted || sequence != _recommendSeq) return;
         }
-        final seen = <String>{};
-        final providerIds = items.map((i) => '${i.sourceId}:${i.id}').toSet();
-        final matching = candidates.where((item) {
-          // Provider results can match synonyms/translated titles we do not have
-          // locally. Rank them, but never discard them for not starting with the query.
-          final match =
-              (widget.inlineSearch &&
-                  providerIds.contains('${item.sourceId}:${item.id}')) ||
-              _itemScore(item) < 999;
-          return match && seen.add('${item.sourceId}:${item.id}');
-        }).toList();
+        final providerKeys = items.map((i) => i.identityKey).toSet();
+        final matching = dedupeBy(
+          candidates.where((item) {
+            // Provider results can match synonyms/translated titles we do not have
+            // locally. Rank them, but never discard them for not starting with the query.
+            return (widget.inlineSearch &&
+                    providerKeys.contains(item.identityKey)) ||
+                _itemScore(item) < 999;
+          }).toList(),
+          (item) => item.identityKey,
+        );
         final ranked = stableSorted(
           matching,
           (a, b) => _itemScore(a).compareTo(_itemScore(b)),

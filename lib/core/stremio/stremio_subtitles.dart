@@ -1,6 +1,7 @@
 import 'package:zangetsu_source_bridge/stremio.dart';
 
 import '../models/video_source.dart';
+import 'package:hutatsu/core/collections/dedupe.dart';
 import '../playback/subtitle_language.dart';
 import 'stremio_manager.dart';
 import 'stremio_ref.dart';
@@ -84,9 +85,7 @@ Future<VideoSource> stremioSourceWithSubtitles(
     ref,
     manager.subtitleStream(ref, source.url),
   );
-  final seen = <String>{};
-  return source.withSubtitles([
-    for (final track in [...source.subtitles, ...extra])
-      if (seen.add(track.url)) track,
-  ]);
+  return source.withSubtitles(
+    dedupeBy([...source.subtitles, ...extra], (track) => track.url),
+  );
 }

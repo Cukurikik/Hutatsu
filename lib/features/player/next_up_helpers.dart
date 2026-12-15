@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/models/episode.dart';
+import 'package:hutatsu/core/collections/dedupe.dart';
 import '../../core/locale/locale_controller.dart';
 import '../../core/models/episode_title.dart';
 import '../../core/playback/skip_service.dart';
@@ -102,13 +103,15 @@ String cleanNextEpisodeTitleText({
       .where((p) => p.isNotEmpty)
       .toList();
   if (parts.length > 1) {
-    final seen = <String>{};
-    final deduped = <String>[];
-    for (final p in parts) {
-      final norm = p.toLowerCase();
-      if (norm == 'ep $epNum' || norm == 'episode $epNum') continue;
-      if (seen.add(norm)) deduped.add(p);
-    }
+    // Episode-part filtering is domain logic and stays here; the
+    // case-insensitive first-wins dedupe is the shared primitive.
+    final deduped = dedupeBy(
+      parts.where((p) {
+        final norm = p.toLowerCase();
+        return norm != 'ep $epNum' && norm != 'episode $epNum';
+      }).toList(),
+      (p) => p.toLowerCase(),
+    );
     raw = deduped.join(' · ');
   }
   final lower = raw.toLowerCase();

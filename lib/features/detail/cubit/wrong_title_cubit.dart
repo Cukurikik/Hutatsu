@@ -1,6 +1,7 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/async/latest_only.dart';
+import 'package:hutatsu/core/collections/dedupe.dart';
 import '../../../core/models/media_item.dart';
 import '../../../core/repository/source_repository.dart';
 import '../../../core/zmode/match_store.dart';
@@ -178,11 +179,14 @@ class WrongTitleCubit extends Cubit<WrongTitleState> {
     String key(String value) =>
         value.trim().toLowerCase().replaceAll(RegExp(r'\s+'), ' ');
 
-    final seen = {key(query)};
-    return [
-      for (final alias in aliases)
-        if (alias.trim().isNotEmpty && seen.add(key(alias))) alias.trim(),
-    ];
+    return appendDeduped(
+      [query],
+      [
+        for (final alias in aliases)
+          if (alias.trim().isNotEmpty) alias.trim(),
+      ],
+      key,
+    );
   }
 
   bool _hasClearMatch(
@@ -206,16 +210,15 @@ class WrongTitleCubit extends Cubit<WrongTitleState> {
     });
   }
 
-  static List<MediaItem> _uniqueResults(List<MediaItem> results) {
-    final seen = <String>{};
-    return [
-      for (final result in results)
-        if (seen.add(
-          '${result.sourceId}\u0000${result.url.isEmpty ? result.id : result.url}',
-        ))
-          result,
-    ];
-  }
+  static List<MediaItem> _uniqueResults(List<MediaItem> results) =>
+      // Domain key kept exactly: (sourceId, url-else-id). A different
+      // url is a different edition the user may pick, so the canonical
+      // identityKey would wrongly collapse choices here.
+      dedupeBy(
+        results,
+        (result) =>
+            '${result.sourceId}\u0000${result.url.isEmpty ? result.id : result.url}',
+      );
 
   Future<SourceMatch> choose(MediaItem item) =>
       _matcher.pinManual(_canonical, item);

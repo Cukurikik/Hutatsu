@@ -6,6 +6,7 @@ library;
 import 'dart:math';
 
 import '../../../core/models/home_row.dart';
+import 'package:hutatsu/core/collections/dedupe.dart';
 import '../../../core/models/home_section.dart';
 import '../../../core/models/media_item.dart';
 import '../../../core/zmode/zmode_ids.dart';
@@ -222,11 +223,11 @@ List<HomeRow> mergeHomeRows({
 
 /// Keep a stable spotlight drawn from all Stremio catalogues, without repeats.
 List<MediaItem> stremioHeroItems(List<HomeSection> sections) {
-  final seen = <String>{};
-  final items = [
-    for (final section in sections)
-      for (final item in section.items)
-        if (seen.add('${item.sourceId}:${item.id}')) item,
-  ]..shuffle(Random(0));
+  final items = dedupeBy(
+    [
+      for (final section in sections) ...section.items,
+    ],
+    (item) => item.identityKey,
+  )..shuffle(Random(0));
   return items.take(6).toList(growable: false);
 }

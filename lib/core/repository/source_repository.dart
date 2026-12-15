@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart' show visibleForTesting;
 
 import '../aniyomi/aniyomi_filters.dart';
 import '../async/single_flight.dart';
+import 'package:hutatsu/core/collections/dedupe.dart';
 import '../cache/memory_cache.dart';
 import '../aniyomi/aniyomi_provider.dart';
 import '../lnreader/lnreader_manager.dart';
@@ -353,22 +354,20 @@ class SourceRepository implements CatalogueRepository {
     // One slot per sourceId in the JS runtime — two repos can both install
     // `hianime`, but only one can be live. Without dedupe the priority
     // screen (and anything else keyed on id) crashes on duplicate keys.
-    final seenIds = raw.map((s) => s.id).toSet();
-    final registryOnly = <({EntityId id, String name, String? lang})>[];
-    if (sl.isRegistered<ProviderRegistry>()) {
-      for (final entry in sl<ProviderRegistry>().getAll()) {
-        if (entry.enabled && seenIds.add(EntityId(entry.name))) {
-          registryOnly.add((
-            id: EntityId(entry.name),
-            name: (entry.displayName.isNotEmpty
-                ? entry.displayName
-                : entry.name),
-            lang: null,
-          ));
-        }
-      }
-    }
-
+    final registryCandidates = <({EntityId id, String name, String? lang})>[
+      if (sl.isRegistered<ProviderRegistry>())
+        for (final entry in sl<ProviderRegistry>().getAll())
+          if (entry.enabled)
+            (
+              id: EntityId(entry.name),
+              name: (entry.displayName.isNotEmpty
+                  ? entry.displayName
+                  : entry.name),
+              lang: null,
+            ),
+    ];
+    // Raw wins over registry; raw's own duplicates are _named's job.
+    final registryOnly = appendDeduped(raw, registryCandidates, (s) => s.id);
     final merged = [...raw, ...registryOnly];
     final named = _named(merged);
     ErrorReporting.debug(
@@ -400,16 +399,16 @@ class SourceRepository implements CatalogueRepository {
     for (final s in raw) {
       counts[s.name] = (counts[s.name] ?? 0) + 1;
     }
-    final seen = <String>{};
+    // Counts above deliberately include duplicates (they decide the
+    // language suffix); only the collapse itself is the primitive.
     return [
-      for (final s in raw)
-        if (seen.add(s.id))
-          (
-            id: s.id,
-            name: (counts[s.name]! > 1 && (s.lang ?? '').isNotEmpty)
-                ? '${s.name} (${s.lang!.toUpperCase()})'
-                : s.name,
-          ),
+      for (final s in dedupeBy(raw, (s) => s.id))
+        (
+          id: s.id,
+          name: (counts[s.name]! > 1 && (s.lang ?? '').isNotEmpty)
+              ? '${s.name} (${s.lang!.toUpperCase()})'
+              : s.name,
+        ),
     ];
   }
 

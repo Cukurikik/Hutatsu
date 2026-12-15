@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 
 import '../../core/async/latest_only.dart';
+import 'package:hutatsu/core/collections/dedupe.dart';
 import '../../core/models/media_item.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
@@ -71,7 +72,6 @@ class _SeeAllScreenTvState extends State<SeeAllScreenTv> {
   /// (5 rendered them oversized).
 
   late final List<MediaItem> _items = [...widget.items];
-  final Set<String> _seen = {};
   final ScrollController _controller = ScrollController();
 
   /// The last page already loaded — the initial [items] are page 1.
@@ -88,9 +88,6 @@ class _SeeAllScreenTvState extends State<SeeAllScreenTv> {
   void initState() {
     super.initState();
     _filters = widget.initialFilters;
-    for (final it in _items) {
-      _seen.add(_keyOf(it));
-    }
     if (widget.onLoadMore != null || widget.onSearch != null) {
       _controller.addListener(_onScroll);
     }
@@ -102,9 +99,6 @@ class _SeeAllScreenTvState extends State<SeeAllScreenTv> {
     _queryController.dispose();
     super.dispose();
   }
-
-  /// Dedupe key — prefer the stable id, fall back to the url.
-  String _keyOf(MediaItem m) => m.id.isNotEmpty ? m.id : m.url;
 
   void _onScroll() {
     if (_loading || _end || !_controller.hasClients) return;
@@ -153,11 +147,7 @@ class _SeeAllScreenTvState extends State<SeeAllScreenTv> {
       next = const [];
     }
     if (!mounted || !_latestQuery.isCurrent(generation)) return;
-    final fresh = <MediaItem>[];
-    for (final it in next) {
-      final k = _keyOf(it);
-      if (_seen.add(k)) fresh.add(it);
-    }
+    final fresh = appendDeduped(_items, next, (m) => m.identityKey);
     setState(() {
       _loading = false;
       if (searchPage != null) {
@@ -180,7 +170,6 @@ class _SeeAllScreenTvState extends State<SeeAllScreenTv> {
     final generation = _latestQuery.next();
     setState(() {
       _items.clear();
-      _seen.clear();
       _page = 1;
       _end = false;
       _loading = true;
@@ -193,10 +182,7 @@ class _SeeAllScreenTvState extends State<SeeAllScreenTv> {
       first = const MediaItemPage(items: <MediaItem>[], hasMore: false);
     }
     if (!mounted || !_latestQuery.isCurrent(generation)) return;
-    final fresh = <MediaItem>[];
-    for (final item in first.items) {
-      if (_seen.add(_keyOf(item))) fresh.add(item);
-    }
+    final fresh = dedupeBy(first.items, (m) => m.identityKey);
     setState(() {
       _items.addAll(fresh);
       _loading = false;

@@ -16,6 +16,7 @@ import '../../core/zmode/zmode_ids.dart';
 import '../../core/zmode/metadata_filters.dart';
 import '../../core/app_mode.dart';
 import '../../core/async/latest_only.dart';
+import 'package:hutatsu/core/collections/dedupe.dart';
 import '../../core/di/injector.dart';
 import '../../core/lifecycle/disposable_scope.dart';
 import '../../core/mode/content_mode.dart';
@@ -4053,8 +4054,7 @@ class _StremioDiscoverGridState extends State<_StremioDiscoverGrid> {
           )
           .timeout(const Duration(seconds: 15));
       if (!mounted || !_latestDiscover.isCurrent(generation)) return;
-      final known = _items.map((item) => item.id).toSet();
-      final fresh = page.where((item) => known.add(item.id)).toList();
+      final fresh = appendDeduped(_items, page, (item) => item.identityKey);
       setState(() {
         _items.addAll(fresh);
         _page++;

@@ -78,12 +78,17 @@ class _Repo implements CatalogueRepository {
 HomeSection _section(String title) =>
     HomeSection(title: title, items: [_item(EntityId('1'), 'A show')]);
 
-MediaItem _item(EntityId id, String title) => MediaItem(
+MediaItem _item(
+  EntityId id,
+  String title, {
+  String? url,
+  String sourceId = 'ani:1',
+}) => MediaItem(
   id: EntityId(id),
   title: title,
-  url: WebUrl('https://x/$id'),
+  url: WebUrl(url ?? 'https://x/$id'),
   type: ProviderType.anime,
-  sourceId: SourceId('ani:1'),
+  sourceId: SourceId(sourceId),
 );
 
 /// Phase extractors: a transition landing in the wrong phase fails here.
@@ -321,5 +326,91 @@ void main() {
     await cubit.loadMore();
 
     expect(repo.lastPage, isNull);
+  });
+
+  // R63 deliberate change: identity is source+id, not url. A repeat
+  // whose url token changed used to slip in as a duplicate card.
+  test('same id with a changed url ends paging', () async {
+    final repo = _Repo([_section('Latest')])
+      ..pages = {
+        1: [_item(EntityId('1'), 'One')],
+        2: [_item(EntityId('1'), 'One', url: 'https://x/1?token=new')],
+      };
+    final cubit = BrowseSourceCubit(repo: repo, sourceId: SourceId('ani:1'));
+    await cubit.load();
+    await cubit.applyFilters('{"g":1}');
+    await cubit.loadMore();
+    expect(_results(cubit).atEnd, isTrue);
+    expect(_results(cubit).results.length, 1);
+    await cubit.close();
+  });
+
+  // R63 deliberate change: same url, different id is a different
+  // edition — it used to be swallowed and fake the end of paging.
+  test('same url with a different id is appended', () async {
+    final repo = _Repo([_section('Latest')])
+      ..pages = {
+        1: [_item(EntityId('1'), 'One')],
+        2: [_item(EntityId('2'), 'Two', url: 'https://x/1')],
+      };
+    final cubit = BrowseSourceCubit(repo: repo, sourceId: SourceId('ani:1'));
+    await cubit.load();
+    await cubit.applyFilters('{"g":1}');
+    await cubit.loadMore();
+    expect(_results(cubit).atEnd, isFalse);
+    expect(_results(cubit).results.map((i) => i.title), ['One', 'Two']);
+    await cubit.close();
+  });
+
+  test('mixed page appends only the genuinely new item once', () async {
+    final repo = _Repo([_section('Latest')])
+      ..pages = {
+        1: [_item(EntityId('1'), 'One')],
+        2: [
+          _item(EntityId('1'), 'One', url: 'https://x/1?token=new'),
+          _item(EntityId('2'), 'Two'),
+          _item(EntityId('2'), 'Two again', url: 'https://x/2?token=new'),
+        ],
+        3: [_item(EntityId('2'), 'Two', url: 'https://x/2?token=other')],
+      };
+    final cubit = BrowseSourceCubit(repo: repo, sourceId: SourceId('ani:1'));
+    await cubit.load();
+    await cubit.applyFilters('{"g":1}');
+    await cubit.loadMore();
+    expect(_results(cubit).atEnd, isFalse);
+    expect(_results(cubit).results.map((i) => i.title), ['One', 'Two']);
+    await cubit.loadMore();
+    expect(_results(cubit).atEnd, isTrue);
+    expect(_results(cubit).results.length, 2);
+    await cubit.close();
+  });
+
+  test('empty id falls back to url identity', () async {
+    final repo = _Repo([_section('Latest')])
+      ..pages = {
+        1: [_item(EntityId(''), 'One', url: 'https://x/a')],
+        2: [_item(EntityId(''), 'One again', url: 'https://x/a')],
+        3: [_item(EntityId(''), 'Two', url: 'https://x/b')],
+      };
+    final cubit = BrowseSourceCubit(repo: repo, sourceId: SourceId('ani:1'));
+    await cubit.load();
+    await cubit.applyFilters('{"g":1}');
+    await cubit.loadMore();
+    expect(_results(cubit).atEnd, isTrue);
+    expect(_results(cubit).results.length, 1);
+    await cubit.close();
+
+    final repo2 = _Repo([_section('Latest')])
+      ..pages = {
+        1: [_item(EntityId(''), 'One', url: 'https://x/a')],
+        2: [_item(EntityId(''), 'Two', url: 'https://x/b')],
+      };
+    final cubit2 = BrowseSourceCubit(repo: repo2, sourceId: SourceId('ani:1'));
+    await cubit2.load();
+    await cubit2.applyFilters('{"g":1}');
+    await cubit2.loadMore();
+    expect(_results(cubit2).atEnd, isFalse);
+    expect(_results(cubit2).results.length, 2);
+    await cubit2.close();
   });
 }

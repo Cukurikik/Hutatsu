@@ -3,6 +3,7 @@ import 'package:flutter/rendering.dart';
 
 import '../../core/app_mode.dart';
 import '../../core/async/latest_only.dart';
+import 'package:hutatsu/core/collections/dedupe.dart';
 import '../../core/di/injector.dart';
 import '../../core/models/media_item.dart';
 import '../../core/playback/playback_prefs.dart';
@@ -86,7 +87,7 @@ class _SeeAllScreenState extends State<SeeAllScreen> {
       widget.lazyFixedList ? _lazyBatch : widget.items.length,
     ),
   ];
-  final Set<String> _seen = {};
+  int _lazyConsumed = 0;
   final ScrollController _controller = ScrollController();
 
   /// The last page already loaded — the initial [items] are page 1.
@@ -103,9 +104,7 @@ class _SeeAllScreenState extends State<SeeAllScreen> {
   void initState() {
     super.initState();
     _filters = widget.initialFilters;
-    for (final it in _items) {
-      _seen.add(_keyOf(it));
-    }
+    _lazyConsumed = _items.length;
     if (widget.onLoadMore != null ||
         widget.onSearch != null ||
         widget.lazyFixedList) {
@@ -119,9 +118,6 @@ class _SeeAllScreenState extends State<SeeAllScreen> {
     _queryController.dispose();
     super.dispose();
   }
-
-  /// Dedupe key — prefer the stable id, fall back to the url.
-  String _keyOf(MediaItem m) => m.id.isNotEmpty ? m.id : m.url;
 
   void _onScroll() {
     if (_loading || _end || !_controller.hasClients) return;
@@ -156,17 +152,28 @@ class _SeeAllScreenState extends State<SeeAllScreen> {
       } else if (loader != null) {
         next = await loader(_page + 1);
       } else if (widget.lazyFixedList) {
-        next = widget.items.skip(_items.length).take(_lazyBatch).toList();
+        // Raw offset, not _items.length: a batch that dedupes away
+        // must still be consumed, or the next scroll re-reads it and
+        // a fully duplicate batch ends the list before later uniques.
+        // Keep consuming batches until one adds something (or the
+        // fixed list is exhausted, which is the real end).
+        next = widget.items.skip(_lazyConsumed).take(_lazyBatch).toList();
+        _lazyConsumed += next.length;
+        while (appendDeduped(_items, next, (m) => m.identityKey).isEmpty &&
+            _lazyConsumed < widget.items.length) {
+          final batch =
+              widget.items.skip(_lazyConsumed).take(_lazyBatch).toList();
+          _lazyConsumed += batch.length;
+          next = [...next, ...batch];
+        }
       }
     } catch (_) {
       next = const [];
     }
     if (!mounted || !_latestQuery.isCurrent(generation)) return;
-    final fresh = <MediaItem>[];
-    for (final it in next) {
-      final k = _keyOf(it);
-      if (_seen.add(k)) fresh.add(it);
-    }
+    // Canonical identity (MediaItem.identityKey); the initial page
+    // itself is shown as delivered, only later pages dedupe.
+    final fresh = appendDeduped(_items, next, (m) => m.identityKey);
     setState(() {
       _loading = false;
       if (searchPage != null) {
@@ -190,7 +197,6 @@ class _SeeAllScreenState extends State<SeeAllScreen> {
     final generation = _latestQuery.next();
     setState(() {
       _items.clear();
-      _seen.clear();
       _page = 1;
       _end = false;
       _loading = true;
@@ -203,10 +209,7 @@ class _SeeAllScreenState extends State<SeeAllScreen> {
       first = const MediaItemPage(items: <MediaItem>[], hasMore: false);
     }
     if (!mounted || !_latestQuery.isCurrent(generation)) return;
-    final fresh = <MediaItem>[];
-    for (final item in first.items) {
-      if (_seen.add(_keyOf(item))) fresh.add(item);
-    }
+    final fresh = dedupeBy(first.items, (m) => m.identityKey);
     setState(() {
       _items.addAll(fresh);
       _loading = false;

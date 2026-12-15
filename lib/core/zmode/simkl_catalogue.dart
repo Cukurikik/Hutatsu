@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 
 import '../environment.dart';
+import 'package:hutatsu/core/collections/dedupe.dart';
 import '../models/home_section.dart';
 import '../models/media_detail.dart';
 import '../models/episode.dart';
@@ -361,7 +362,6 @@ class SimklCatalogue implements VideoCatalogue {
   static List<MediaItem> _items(dynamic data, {required bool isTv}) {
     if (data is! List) return const [];
     final out = <MediaItem>[];
-    final seen = <String>{};
     for (final row in data) {
       if (row is! Map) continue;
       final ids = row['ids'];
@@ -378,7 +378,6 @@ class SimklCatalogue implements VideoCatalogue {
       final title = (row['title'] as String? ?? '').trim();
       if (title.isEmpty) continue;
       final c = ZCanonical(isTv ? ZKind.tv : ZKind.movie, EntityId('tmdb:$tmdbId'));
-      if (!seen.add(c.id)) continue;
       out.add(
         MediaItem(
           id: c.id,
@@ -394,7 +393,9 @@ class SimklCatalogue implements VideoCatalogue {
         ),
       );
     }
-    return out;
+    // Canonical identity carries the catalogue kind, so a movie and
+    // a series sharing tmdb:<n> both survive.
+    return dedupeBy(out, (item) => item.identityKey);
   }
   /// 1..total_episodes for a series, one entry for a film. Simkl exposes a
   /// real per-episode endpoint (`/tv/episodes/{id}`) with titles and seasons,

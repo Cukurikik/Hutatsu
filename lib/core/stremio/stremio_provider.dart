@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import '../models/episode.dart';
+import 'package:hutatsu/core/collections/dedupe.dart';
 import '../models/home_section.dart';
 import '../models/media_detail.dart';
 import '../models/media_item.dart';
@@ -663,13 +664,8 @@ class StremioProvider implements BaseProvider {
     );
   }
 
-  static List<MediaItem> _distinct(List<MediaItem> items) {
-    final seen = <String>{};
-    return [
-      for (final item in items)
-        if (seen.add(item.id)) item,
-    ];
-  }
+  static List<MediaItem> _distinct(List<MediaItem> items) =>
+      dedupeBy(items, (item) => item.identityKey);
 
   static String? _yearOf(String? releaseInfo) {
     if (releaseInfo == null) return null;

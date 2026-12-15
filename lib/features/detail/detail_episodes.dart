@@ -177,14 +177,13 @@ class _EpisodesTabState extends State<_EpisodesTab> {
 
   /// Scanlation groups on offer, first-seen order (which is the source's own
   /// ordering, so the group a reader is following tends to come first).
-  List<String> get _scanlators {
-    final seen = <String>[];
-    for (final e in widget.seasonEps) {
-      final s = e.scanlator?.trim();
-      if (s != null && s.isNotEmpty && !seen.contains(s)) seen.add(s);
-    }
-    return seen;
-  }
+  List<String> get _scanlators => dedupeBy(
+    [
+      for (final e in widget.seasonEps)
+        if ((e.scanlator?.trim() ?? '').isNotEmpty) e.scanlator!.trim(),
+    ],
+    (s) => s,
+  );
 
   List<Episode> get _groupEps {
     final want = _scanlator;

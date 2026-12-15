@@ -1,6 +1,7 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/error/result.dart';
+import 'package:hutatsu/core/collections/dedupe.dart';
 import '../../../core/models/home_section.dart';
 import '../../../core/models/media_item.dart';
 import '../../../core/repository/catalogue_repository.dart';
@@ -291,11 +292,13 @@ class BrowseSourceCubit extends Cubit<BrowseSourceState> {
     if (isClosed) return;
     switch (result) {
       case Ok(:final value):
-        final seen = {for (final i in current) i.url};
-        final fresh = [
-          for (final i in value.items)
-            if (seen.add(i.url)) i,
-        ];
+        // Canonical identity, not url: a changed url token is still
+        // the same title, the same url under a new id is an edition.
+        final fresh = appendDeduped(
+          current,
+          value.items,
+          (i) => i.identityKey,
+        );
         emit(
           _copy(
             results: [...current, ...fresh],
