@@ -386,6 +386,11 @@ class ReadHistory {
   static const String _cloudPagePrefix = 'reading_history_page:';
   static const String _pendingKey = 'reading_history_pending';
 
+  /// Page-state generations per type scope, shared across instances
+  /// so a pull on one instance still invalidates a loadMore on
+  /// another (see [KeysetPageEpochs] for the protocol).
+  static final KeysetPageEpochs _pageEpochs = KeysetPageEpochs();
+
   static Future<void> init() async {
     if (!Hive.isBoxOpen(boxName)) {
       await openBoxSafely<Map>(boxName);
@@ -397,6 +402,7 @@ class ReadHistory {
     // while the pull throttle in [syncMetaBox] survives, which would skip the
     // very pull that puts the reading history back. Drop it.
     if (quarantinedBoxes.contains(boxName) && Hive.isBoxOpen(syncMetaBox)) {
+      _pageEpochs.bumpAll();
       final meta = Hive.box(syncMetaBox);
       for (final key in meta.keys.toList()) {
         final value = '$key';
@@ -688,6 +694,17 @@ class ReadHistory {
     final uid = _currentUserId();
     if (uid == null) return;
     final profileId = forProfileId ?? _profileId;
+    // Claim a new page-state epoch per type BEFORE fetching: a
+    // loadMore already in flight captured the old epoch, so its
+    // late state write is discarded instead of overwriting this
+    // reset with a deep cursor and hasMore=false (see
+    // KeysetPageEpochs).
+    final mangaClaim = _pageEpochs.bump(
+      _cloudPageKey(UserId(uid), profileId, ProviderType.manga),
+    );
+    final novelClaim = _pageEpochs.bump(
+      _cloudPageKey(UserId(uid), profileId, ProviderType.novel),
+    );
     try {
       final profile = _remoteProfileId(EntityId(profileId));
       final pages = await Future.wait([
@@ -702,11 +719,26 @@ class ReadHistory {
           type: ProviderType.novel,
         ),
       ]);
+      // Superseded while fetching (a newer pull or a clear started):
+      // that operation owns the state now. Merging or resetting here
+      // could resurrect cleared rows or bury rows behind a stale
+      // hasMore=false.
+      if (!_pageEpochs.isCurrent(mangaClaim) ||
+          !_pageEpochs.isCurrent(novelClaim)) {
+        return;
+      }
       await _mergeCloudRows(pages.expand((page) => page).toList(), profileId);
-      for (final (type, rows) in [
-        (ProviderType.manga, pages[0]),
-        (ProviderType.novel, pages[1]),
+      var wroteBoth = true;
+      KeysetPageEpochToken? mangaWritten;
+      KeysetPageEpochToken? novelWritten;
+      for (final (type, rows, claim) in [
+        (ProviderType.manga, pages[0], mangaClaim),
+        (ProviderType.novel, pages[1], novelClaim),
       ]) {
+        if (!_pageEpochs.isCurrent(claim)) {
+          wroteBoth = false;
+          continue;
+        }
         // A pull RESETS each type's cursor to the end of its page
         // one, for the same reason as WatchHistory.pullFromCloud:
         // keeping a deeper cursor across a refresh would strand the
@@ -718,6 +750,12 @@ class ReadHistory {
           updatedColumn: 'updated_ms',
           previous: null,
         );
+        // Bump this type again, synchronously with initiating its
+        // write (the other type's save awaits in between): a
+        // loadMore that started during this pull captured the claim
+        // epoch and read the old deep cursor, so only this bump
+        // invalidates its late write.
+        final written = _pageEpochs.bump(claim.scope);
         await _saveCloudPageState(
           UserId(uid),
           profileId,
@@ -725,8 +763,19 @@ class ReadHistory {
           cursor: next.cursor,
           hasMore: next.hasMore,
         );
+        if (type == ProviderType.manga) {
+          mangaWritten = written;
+        } else {
+          novelWritten = written;
+        }
       }
-      _markPulled(profileId);
+      if (wroteBoth &&
+          mangaWritten != null &&
+          novelWritten != null &&
+          _pageEpochs.isCurrent(mangaWritten) &&
+          _pageEpochs.isCurrent(novelWritten)) {
+        _markPulled(profileId);
+      }
     } catch (_) {
       /* keep local — missing table / offline degrades silently */
     }
@@ -739,6 +788,13 @@ class ReadHistory {
     final uid = _currentUserId();
     if (uid == null) return false;
     final profileId = forProfileId ?? _profileId;
+    // Capture the epoch together with reading the stored state (one
+    // synchronous segment): if a pull reset or a clear lands while
+    // this page is in flight, the epoch check below drops the state
+    // write instead of overwriting the reset (see KeysetPageEpochs).
+    final epoch = _pageEpochs.capture(
+      _cloudPageKey(UserId(uid), profileId, type),
+    );
     final state = _cloudPageState(UserId(uid), profileId, type);
     if (state.valid && !state.hasMore) return false;
     try {
@@ -748,6 +804,8 @@ class ReadHistory {
         type: type,
         after: state.cursor,
       );
+      // The merge is safe even when superseded: newest-wins and
+      // idempotent. Only the state write below is epoch-guarded.
       await _mergeCloudRows(rows, profileId);
       final next = keysetNextState(
         rows: rows,
@@ -758,7 +816,17 @@ class ReadHistory {
       if (!next.advance) {
         // Full page whose last row names no cursor: keep the stored
         // state untouched so the next scroll retries this cursor.
-        return true;
+        // If a pull reset landed meanwhile, report its hasMore.
+        return _pageEpochs.isCurrent(epoch)
+            ? true
+            : _cloudPageState(UserId(uid), profileId, type).hasMore;
+      }
+      if (!_pageEpochs.isCurrent(epoch)) {
+        // A pull reset (or clear) landed while this page was in
+        // flight. Writing this deep cursor would strand the rows
+        // pushed past page one; report the stored hasMore so the
+        // caller keeps draining from the reset cursor.
+        return _cloudPageState(UserId(uid), profileId, type).hasMore;
       }
       await _saveCloudPageState(
         UserId(uid),
@@ -887,6 +955,7 @@ class ReadHistory {
     final uid = _currentUserId();
     final profileId = _profileId;
     if (uid != null) {
+      _pageEpochs.bump(_cloudPageKey(UserId(uid), profileId, type));
       try {
         await _remote.deleteAllForType(
           uid,
@@ -909,6 +978,7 @@ class ReadHistory {
       await _clearPending('$k', profileId);
     }
     if (uid != null && Hive.isBoxOpen(syncMetaBox)) {
+      _pageEpochs.bump(_cloudPageKey(UserId(uid), profileId, type));
       await Hive.box(syncMetaBox).delete(_cloudPageKey(UserId(uid), profileId, type));
     }
   }
@@ -917,8 +987,13 @@ class ReadHistory {
   /// copy is the user's data and MUST survive, so this must never touch the
   /// cloud.
   Future<void> clearLocal() async {
+    // Invalidate in-flight page writes before and at the deletion,
+    // so a loadMore landing after the clear cannot resurrect the
+    // page state (see KeysetPageEpochs).
+    _pageEpochs.bumpAll();
     await _box.clear();
     if (Hive.isBoxOpen(syncMetaBox)) {
+      _pageEpochs.bumpAll();
       final meta = Hive.box(syncMetaBox);
       for (final key
           in meta.keys

@@ -220,6 +220,29 @@ Map<String, dynamic> encodeKeysetPageState({
   'hasMore': hasMore,
 };
 
+/// True when [value] could be an id from a real cloud row: Postgres
+/// `text` cannot contain NUL, and a lone surrogate cannot arrive
+/// through UTF-8 JSON. Either one in stored state is corruption, and
+/// retrying such a cursor would fail the query forever, so decode
+/// resets it like any other corrupt state. Paired surrogates (emoji
+/// ids) are real and accepted.
+bool _isStorableId(String value) {
+  final units = value.codeUnits;
+  for (var i = 0; i < units.length; i++) {
+    final unit = units[i];
+    if (unit == 0) return false;
+    if (unit >= 0xD800 && unit <= 0xDBFF) {
+      if (i + 1 >= units.length) return false;
+      final next = units[i + 1];
+      if (next < 0xDC00 || next > 0xDFFF) return false;
+      i++;
+    } else if (unit >= 0xDC00 && unit <= 0xDFFF) {
+      return false;
+    }
+  }
+  return true;
+}
+
 /// Decode a stored page state for the key [scope], defensively.
 ///
 /// Anything that is not exactly a well-formed version-2 state for
@@ -249,6 +272,7 @@ KeysetPageState decodeKeysetPageState(Object? raw, {required String scope}) {
   if (updated == null || sourceId is! String || showId is! String) {
     return reset;
   }
+  if (!_isStorableId(sourceId) || !_isStorableId(showId)) return reset;
   return KeysetPageState(
     cursor: HistoryCursor(updated: updated, sourceId: sourceId, showId: showId),
     hasMore: hasMore,
@@ -298,4 +322,70 @@ bool sameAscTuple(List<String>? a, List<String> b) {
     if (a[i] != b[i]) return false;
   }
   return true;
+}
+
+/// A capture of one scope's page-state generation; see
+/// [KeysetPageEpochs].
+typedef KeysetPageEpochToken = ({String scope, int epoch, int allEpoch});
+
+/// Per-scope generation counter guarding persisted page state
+/// against operations that finish out of order (MEDIUM-1).
+///
+/// The pull reset is only correct if it wins: a `loadMore` that read
+/// a deep cursor before a pull, then finished after it, used to
+/// overwrite the reset with that deep cursor and `hasMore: false`,
+/// stranding rows the new arrivals had pushed past page one with
+/// the drain stopped. The protocol both stores follow:
+///
+/// * `loadMore` captures the epoch together with reading the stored
+///   state, and writes its next state only if the capture is still
+///   current when the page lands. Its merge is always safe
+///   (newest-wins, idempotent); only the state write is dropped,
+///   and it reports the stored `hasMore` instead of its own.
+/// * `pull` claims a new epoch before fetching, so any loadMore
+///   already in flight is invalidated; it writes the reset only if
+///   its claim is still current (a newer pull or a clear that
+///   started meanwhile owns the state), and bumps again
+///   synchronously with initiating the write, so a loadMore that
+///   started during the pull and read the old deep cursor is
+///   invalidated too.
+/// * Clears bump their scope (or every scope, for `clearLocal`)
+///   before and again at the deletion, so a page landing after the
+///   clear cannot resurrect the deleted state.
+///
+/// Epochs are process-local and monotonic; scopes are the page-state
+/// Hive keys themselves, so profiles, users, backends, and reading
+/// types never invalidate each other. The check and the write it
+/// guards run in one synchronous segment (the Hive `put` is
+/// initiated before any `await`), so no other operation can slip
+/// between them on the single UI isolate.
+class KeysetPageEpochs {
+  final Map<String, int> _epochs = {};
+  int _allEpoch = 0;
+
+  /// The current generation of [scope].
+  KeysetPageEpochToken capture(String scope) => (
+    scope: scope,
+    epoch: _epochs[scope] ?? 0,
+    allEpoch: _allEpoch,
+  );
+
+  /// Advance [scope] to a new generation, invalidating every earlier
+  /// capture of it, and return the new generation's token.
+  KeysetPageEpochToken bump(String scope) {
+    _epochs[scope] = (_epochs[scope] ?? 0) + 1;
+    return capture(scope);
+  }
+
+  /// Invalidate every scope at once (`clearLocal` drops all page
+  /// states, including scopes this process has not paged yet).
+  void bumpAll() {
+    _allEpoch++;
+  }
+
+  /// True when nothing has bumped [token]'s scope (or all scopes)
+  /// since it was captured.
+  bool isCurrent(KeysetPageEpochToken token) =>
+      token.epoch == (_epochs[token.scope] ?? 0) &&
+      token.allEpoch == _allEpoch;
 }

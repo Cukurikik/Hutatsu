@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:math';
 
@@ -8,6 +9,7 @@ import 'package:hutatsu/core/models/provider_info.dart';
 import 'package:hutatsu/core/playback/watch_history.dart';
 import 'package:hutatsu/core/reading/read_history.dart';
 import 'package:hutatsu/core/supabase/supabase_service.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 import '../reading/read_history_test.dart' show FakeReadingHistoryRemote;
 import 'watch_history_supabase_test.dart' show FakeHistoryRemote;
@@ -496,6 +498,172 @@ void main() {
     });
   });
 
+
+  group('watch pull/loadMore race (MEDIUM-1)', () {
+    // 601 rows; pull + 2x loadMore leaves the cursor at show599 with
+    // hasMore true and 600 rows local. Then 60 new rows land in front
+    // and show250 is updated on another device to rank ~252 with new
+    // progress. A loadMore that finishes after the pull reset must
+    // not overwrite that reset with its deep cursor + hasMore=false:
+    // that stranded show250's progress with the drain stopped, which
+    // is exactly what the pull reset exists to prevent. The gates
+    // force the late completion deterministically, no timers.
+    Future<({_GatedWatchRemote remote, WatchHistory store})>
+    deepWatch() async {
+      final remote = _GatedWatchRemote();
+      for (var i = 0; i < 601; i++) {
+        remote.rows.add(
+          wRow('show${i.toString().padLeft(3, '0')}', updated: 100000 - i),
+        );
+      }
+      final store = WatchHistory(
+        SupabaseService(),
+        () => 'user1',
+        remote: remote,
+      );
+      await store.pullFromCloud();
+      await store.loadMoreFromCloud();
+      await store.loadMoreFromCloud();
+      expect(store.all(), hasLength(600));
+      expect(store.hasMoreCloudPages(), isTrue);
+      for (var i = 0; i < 60; i++) {
+        remote.rows.add(
+          wRow('new${i.toString().padLeft(2, '0')}', updated: 200000 - i),
+        );
+      }
+      final moved = remote.rows.firstWhere((r) => r['show_id'] == 'show250');
+      // Ties show190's timestamp and sorts after it: rank 252.
+      moved['updated_at'] = 100000 - 190;
+      moved['position_ms'] = 7777;
+      return (remote: remote, store: store);
+    }
+
+    void expectResetWon(WatchHistory store) {
+      // Page one is now the 60 new rows + show000..show139.
+      expect(store.hasMoreCloudPages(), isTrue);
+      final state = Hive.box(
+        WatchHistory.syncMetaBox,
+      ).get('watch_history_page:user1') as Map;
+      expect(state['hasMore'], isTrue);
+      expect((state['cursor'] as Map)['h'], 'show139');
+    }
+
+    Future<void> expectDrainDeliversUpdate(WatchHistory store) async {
+      var guard = 0;
+      while (store.hasMoreCloudPages()) {
+        expect(++guard, lessThan(10), reason: 'drain must terminate');
+        await store.loadMoreFromCloud();
+      }
+      expect(store.all(), hasLength(661));
+      final entry = store.all().firstWhere(
+        (e) => '${e.showId}' == 'show250',
+      );
+      expect(entry.position.inMilliseconds, 7777);
+      expect(entry.updatedAt, 100000 - 190);
+    }
+
+    test('loadMore started before pull, finishing after, loses to '
+        'the reset', () async {
+      final (:remote, :store) = await deepWatch();
+      final deepGate = Completer<void>();
+      remote.deepPageGate = deepGate;
+      final lateLoadMore = store.loadMoreFromCloud(); // parked in pageFor
+      await store.pullFromCloud(); // the reset lands first
+      deepGate.complete();
+      // Reports the reset's hasMore, not its own exhausted deep page.
+      expect(await lateLoadMore, isTrue);
+      expectResetWon(store);
+      await expectDrainDeliversUpdate(store);
+    });
+
+    test('loadMore started during pull, finishing after, loses to '
+        'the reset', () async {
+      final (:remote, :store) = await deepWatch();
+      final firstGate = Completer<void>();
+      final deepGate = Completer<void>();
+      remote.firstPageGate = firstGate;
+      remote.deepPageGate = deepGate;
+      final pull = store.pullFromCloud(); // parked fetching page one
+      // Reads the still-deep stored cursor, then parks in pageFor.
+      final lateLoadMore = store.loadMoreFromCloud();
+      firstGate.complete();
+      await pull;
+      deepGate.complete();
+      expect(await lateLoadMore, isTrue);
+      expectResetWon(store);
+      await expectDrainDeliversUpdate(store);
+    });
+
+
+    test('older pull finishing after a newer pull does not bury '
+        'rows', () async {
+      final remote = _GatedWatchRemote();
+      for (var i = 0; i < 150; i++) {
+        remote.rows.add(
+          wRow('show${i.toString().padLeft(3, '0')}', updated: 100000 - i),
+        );
+      }
+      final store = WatchHistory(
+        SupabaseService(),
+        () => 'user1',
+        remote: remote,
+      );
+      await store.pullFromCloud();
+      expect(store.hasMoreCloudPages(), isFalse);
+      // This pull's page-one snapshot is the short 150-row page; its
+      // response is parked while 400 rows arrive and a newer pull
+      // resets the cursor with hasMore=true.
+      final staleGate = Completer<void>();
+      remote.firstPageGate = staleGate;
+      final stalePull = store.pullFromCloud();
+      for (var i = 0; i < 400; i++) {
+        remote.rows.add(
+          wRow('new${i.toString().padLeft(3, '0')}', updated: 200000 - i),
+        );
+      }
+      await store.pullFromCloud();
+      expect(store.hasMoreCloudPages(), isTrue);
+      staleGate.complete();
+      await stalePull;
+      // The stale pull must not overwrite the reset with its short
+      // page's hasMore=false.
+      expect(store.hasMoreCloudPages(), isTrue);
+      var guard = 0;
+      while (store.hasMoreCloudPages()) {
+        expect(++guard, lessThan(10), reason: 'drain must terminate');
+        await store.loadMoreFromCloud();
+      }
+      expect(store.all(), hasLength(550));
+    });
+
+    test('loadMore finishing after clearAll does not resurrect the '
+        'page state', () async {
+      final remote = _GatedWatchRemote();
+      for (var i = 0; i < 401; i++) {
+        remote.rows.add(
+          wRow('show${i.toString().padLeft(3, '0')}', updated: 100000 - i),
+        );
+      }
+      final store = WatchHistory(
+        SupabaseService(),
+        () => 'user1',
+        remote: remote,
+      );
+      await store.pullFromCloud();
+      await store.loadMoreFromCloud();
+      final deepGate = Completer<void>();
+      remote.deepPageGate = deepGate;
+      final lateLoadMore = store.loadMoreFromCloud(); // parked in pageFor
+      await store.clearAll();
+      deepGate.complete();
+      await lateLoadMore;
+      expect(
+        Hive.box(WatchHistory.syncMetaBox).get('watch_history_page:user1'),
+        isNull,
+      );
+    });
+  });
+
   group('watch scope isolation (T36, T39)', () {
     test('two profiles page independently when interleaved', () async {
       var activeProfile = 'default';
@@ -692,5 +860,128 @@ void main() {
       expect(await reading.loadMoreFromCloud(ProviderType.novel), isTrue);
       expect(reading.all(), hasLength(200));
     });
+
+    test('novel loadMore finishing after pull loses to the reset '
+        '(MEDIUM-1)', () async {
+      // Reading twin of the watch race: 601 novel rows, cursor deep
+      // at novel599, then 60 new rows in front and novel250 updated
+      // on another device to rank ~252. The late loadMore must not
+      // overwrite the pull reset with hasMore=false and strand it.
+      final remote = _GatedReadingRemote();
+      for (var i = 0; i < 601; i++) {
+        remote.rows.add(
+          rRow(
+            'novel${i.toString().padLeft(3, '0')}',
+            updated: 100000 - i,
+            type: 'novel',
+          ),
+        );
+      }
+      final store = ReadHistory(
+        SupabaseService(),
+        () => 'user1',
+        remote: remote,
+      );
+      await store.pullFromCloud();
+      await store.loadMoreFromCloud(ProviderType.novel);
+      await store.loadMoreFromCloud(ProviderType.novel);
+      expect(store.all(), hasLength(600));
+      expect(store.hasMoreCloudPages(ProviderType.novel), isTrue);
+      for (var i = 0; i < 60; i++) {
+        remote.rows.add(
+          rRow(
+            'new${i.toString().padLeft(2, '0')}',
+            updated: 200000 - i,
+            type: 'novel',
+          ),
+        );
+      }
+      final moved = remote.rows.firstWhere(
+        (r) => r['show_id'] == 'novel250',
+      );
+      moved['updated_ms'] = 100000 - 190; // ties novel190, sorts after it
+      moved['pos'] = 7;
+      final deepGate = Completer<void>();
+      remote.deepPageGate = deepGate;
+      final lateLoadMore = store.loadMoreFromCloud(
+        ProviderType.novel,
+      ); // parked in pageFor
+      await store.pullFromCloud(); // the reset lands first
+      deepGate.complete();
+      expect(await lateLoadMore, isTrue);
+      expect(store.hasMoreCloudPages(ProviderType.novel), isTrue);
+      final state = Hive.box(
+        ReadHistory.syncMetaBox,
+      ).get('reading_history_page:user1:novel') as Map;
+      expect(state['hasMore'], isTrue);
+      // Page one is now the 60 new rows + novel000..novel139.
+      expect((state['cursor'] as Map)['h'], 'novel139');
+      var guard = 0;
+      while (store.hasMoreCloudPages(ProviderType.novel)) {
+        expect(++guard, lessThan(10), reason: 'drain must terminate');
+        await store.loadMoreFromCloud(ProviderType.novel);
+      }
+      expect(store.all(), hasLength(661));
+      final entry = store.all().firstWhere(
+        (e) => '${e.showId}' == 'novel250',
+      );
+      expect(entry.pos, 7);
+      expect(entry.updatedMs, 100000 - 190);
+    });
   });
+}
+
+/// Fake whose page responses can be parked on a [Completer] so race
+/// tests force an operation to finish after a pull reset (or a
+/// clear) deterministically instead of relying on timer delays. The
+/// page is computed when the request arrives and only the response
+/// is delayed, like a slow network; each gate is consumed by the
+/// first matching request.
+class _GatedWatchRemote extends FakeHistoryRemote {
+  Completer<void>? firstPageGate;
+  Completer<void>? deepPageGate;
+
+  @override
+  Future<List<Map<String, dynamic>>> pageFor(
+    String userKey, {
+    ProfileId? profileId,
+    HistoryCursor? after,
+  }) async {
+    final gate = after == null ? firstPageGate : deepPageGate;
+    if (after == null) {
+      firstPageGate = null;
+    } else {
+      deepPageGate = null;
+    }
+    final page = await super.pageFor(
+      userKey,
+      profileId: profileId,
+      after: after,
+    );
+    if (gate != null) await gate.future;
+    return page;
+  }
+}
+
+class _GatedReadingRemote extends FakeReadingHistoryRemote {
+  Completer<void>? deepPageGate;
+
+  @override
+  Future<List<Map<String, dynamic>>> pageFor(
+    String userKey, {
+    ProfileId? profileId,
+    required ProviderType type,
+    HistoryCursor? after,
+  }) async {
+    final gate = after == null ? null : deepPageGate;
+    deepPageGate = null;
+    final page = await super.pageFor(
+      userKey,
+      profileId: profileId,
+      type: type,
+      after: after,
+    );
+    if (gate != null) await gate.future;
+    return page;
+  }
 }

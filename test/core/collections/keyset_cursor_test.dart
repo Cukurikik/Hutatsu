@@ -350,6 +350,47 @@ void main() {
         const HistoryCursor(updated: 5, sourceId: '', showId: ''),
       );
     });
+
+    test('cursor ids with NUL or lone surrogates reset (LOW-3)', () {
+      // Postgres text cannot contain NUL and a lone surrogate cannot
+      // come from a real row, so either in stored state is corruption:
+      // retrying such a cursor would fail the query forever instead
+      // of resetting honestly to the top.
+      for (final bad in [
+        'a\u0000b',
+        '\u0000',
+        'a\uD800b',
+        'a\uDC00b',
+        '\uD800',
+        'a\uD800\uD800b',
+      ]) {
+        for (final cursor in [
+          {'u': 5, 's': bad, 'h': 'b'},
+          {'u': 5, 's': 'a', 'h': bad},
+        ]) {
+          final decoded = decodeKeysetPageState(
+            {'v': 2, 'scope': scope, 'cursor': cursor, 'hasMore': false},
+            scope: scope,
+          );
+          expect(decoded.valid, isFalse, reason: '$cursor');
+          expect(decoded.cursor, isNull, reason: '$cursor');
+          expect(decoded.hasMore, isTrue, reason: '$cursor');
+        }
+      }
+      // A paired surrogate (an emoji id) is a real row's id: accepted.
+      final decoded = decodeKeysetPageState(
+        {
+          'v': 2,
+          'scope': scope,
+          'cursor': {'u': 5, 's': '\uD83D\uDE00', 'h': 'a\uD83D\uDE00b'},
+          'hasMore': true,
+        },
+        scope: scope,
+      );
+      expect(decoded.valid, isTrue);
+      expect(decoded.cursor?.sourceId, '\uD83D\uDE00');
+    });
+
   });
 
   group('keysetNextState (T2, T24)', () {
@@ -425,6 +466,34 @@ void main() {
       expect(next.advance, isTrue);
       expect(next.cursor, previous);
       expect(next.hasMore, isFalse);
+    });
+  });
+
+  group('KeysetPageEpochs (MEDIUM-1)', () {
+    test('bump invalidates earlier captures for that scope only', () {
+      final epochs = KeysetPageEpochs();
+      final a = epochs.capture('a');
+      final b = epochs.capture('b');
+      expect(epochs.isCurrent(a), isTrue);
+      final claim = epochs.bump('a');
+      expect(epochs.isCurrent(a), isFalse);
+      expect(epochs.isCurrent(claim), isTrue);
+      expect(epochs.isCurrent(b), isTrue); // other scope untouched
+      // The pull write-time bump invalidates captures from the claim
+      // era too (a loadMore that started during the pull).
+      epochs.bump('a');
+      expect(epochs.isCurrent(claim), isFalse);
+      expect(epochs.isCurrent(b), isTrue);
+    });
+
+    test('bumpAll invalidates every scope', () {
+      final epochs = KeysetPageEpochs();
+      final a = epochs.capture('a');
+      final claim = epochs.bump('b');
+      epochs.bumpAll();
+      expect(epochs.isCurrent(a), isFalse);
+      expect(epochs.isCurrent(claim), isFalse);
+      expect(epochs.isCurrent(epochs.capture('a')), isTrue);
     });
   });
 
