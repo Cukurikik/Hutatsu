@@ -412,6 +412,12 @@ class ReadHistory {
           await meta.delete(key);
         }
       }
+      // Closing bump after the delete loop: a loadMore that
+      // started mid-loop captured a still-current epoch and read
+      // the deep cursor before its key was deleted; invalidate
+      // it so its late write cannot resurrect the cleared state
+      // (LOW-4, see KeysetPageEpochs).
+      _pageEpochs.bumpAll();
     }
   }
 
@@ -987,9 +993,9 @@ class ReadHistory {
   /// copy is the user's data and MUST survive, so this must never touch the
   /// cloud.
   Future<void> clearLocal() async {
-    // Invalidate in-flight page writes before and at the deletion,
-    // so a loadMore landing after the clear cannot resurrect the
-    // page state (see KeysetPageEpochs).
+    // Invalidate in-flight page writes before, at the deletion,
+    // and after the delete loop, so a loadMore landing after the
+    // clear cannot resurrect the page state (see KeysetPageEpochs).
     _pageEpochs.bumpAll();
     await _box.clear();
     if (Hive.isBoxOpen(syncMetaBox)) {
@@ -1008,5 +1014,11 @@ class ReadHistory {
         await meta.delete(key);
       }
     }
+    // Closing bump after the delete loop: a loadMore that
+    // started mid-loop captured a still-current epoch and read
+    // the deep cursor before its key was deleted; invalidate
+    // it so its late write cannot resurrect the cleared state
+    // (LOW-4, see KeysetPageEpochs).
+    _pageEpochs.bumpAll();
   }
 }

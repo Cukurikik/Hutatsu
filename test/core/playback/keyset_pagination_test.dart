@@ -662,6 +662,61 @@ void main() {
         isNull,
       );
     });
+
+    test('loadMore starting mid-clearLocal loop does not resurrect '
+        'the page state (LOW-4)', () async {
+      // clearLocal bumps all epochs, clears the box, bumps again,
+      // then deletes meta keys one by one. A loadMore that starts
+      // after that second bump but before its state key is deleted
+      // captures a still-current epoch and reads the deep cursor;
+      // without a closing bump after the loop its late write
+      // resurrects {cursor: show600, hasMore: false} over the
+      // cleared state. Filler keys stretch the loop so the starter
+      // deterministically lands inside it, state key last.
+      final remote = _GatedWatchRemote();
+      for (var i = 0; i < 601; i++) {
+        remote.rows.add(
+          wRow('show${i.toString().padLeft(3, '0')}', updated: 100000 - i),
+        );
+      }
+      final store = WatchHistory(
+        SupabaseService(),
+        () => 'user1',
+        remote: remote,
+      );
+      await store.pullFromCloud();
+      await store.loadMoreFromCloud();
+      await store.loadMoreFromCloud();
+      expect(store.hasMoreCloudPages(), isTrue); // cursor at show599
+      final meta = Hive.box(WatchHistory.syncMetaBox);
+      const stateKey = 'watch_history_page:user1';
+      final deepState = meta.get(stateKey);
+      await meta.putAll({for (var i = 0; i < 3000; i++) 'p:filler$i': i});
+      // Re-insert the state last so the delete loop reaches it last.
+      await meta.delete(stateKey);
+      await meta.put(stateKey, deepState);
+      final initialLength = meta.length;
+      final clear = store.clearLocal();
+      // Wait until the delete loop is demonstrably running (keys
+      // already gone, so the second bumpAll has happened) while
+      // the state key is still present: the starter window.
+      var guard = 0;
+      while (meta.length > initialLength - 100) {
+        expect(++guard, lessThan(100000), reason: 'loop must start');
+        await Future<void>.delayed(Duration.zero);
+      }
+      expect(meta.get(stateKey), isNotNull);
+      expect(meta.length, greaterThan(1000)); // loop still running
+      final deepGate = Completer<void>();
+      remote.deepPageGate = deepGate;
+      final lateLoadMore = store.loadMoreFromCloud(); // parks in pageFor
+      await clear;
+      deepGate.complete();
+      // Superseded by the closing bump: reports the stored
+      // (absent, so hasMore) state and writes nothing back.
+      expect(await lateLoadMore, isTrue);
+      expect(meta.get(stateKey), isNull);
+    });
   });
 
   group('watch scope isolation (T36, T39)', () {
@@ -927,6 +982,60 @@ void main() {
       );
       expect(entry.pos, 7);
       expect(entry.updatedMs, 100000 - 190);
+    });
+
+    test('novel loadMore starting mid-clearLocal loop does not '
+        'resurrect the page state (LOW-4)', () async {
+      // Reading twin of the watch starter race: the loadMore
+      // starts after clearLocal's second bumpAll but before the
+      // novel state key is deleted, captures a still-current
+      // epoch, and parks; without a closing bump after the loop
+      // its late write resurrects the deep novel cursor with
+      // hasMore=false over the cleared state.
+      final remote = _GatedReadingRemote();
+      for (var i = 0; i < 601; i++) {
+        remote.rows.add(
+          rRow(
+            'novel${i.toString().padLeft(3, '0')}',
+            updated: 100000 - i,
+            type: 'novel',
+          ),
+        );
+      }
+      final store = ReadHistory(
+        SupabaseService(),
+        () => 'user1',
+        remote: remote,
+      );
+      await store.pullFromCloud();
+      await store.loadMoreFromCloud(ProviderType.novel);
+      await store.loadMoreFromCloud(ProviderType.novel);
+      expect(store.hasMoreCloudPages(ProviderType.novel), isTrue);
+      final meta = Hive.box(ReadHistory.syncMetaBox);
+      const stateKey = 'reading_history_page:user1:novel';
+      final deepState = meta.get(stateKey);
+      await meta.putAll({for (var i = 0; i < 3000; i++) 'p:filler$i': i});
+      // Re-insert the state last so the delete loop reaches it last.
+      await meta.delete(stateKey);
+      await meta.put(stateKey, deepState);
+      final initialLength = meta.length;
+      final clear = store.clearLocal();
+      var guard = 0;
+      while (meta.length > initialLength - 100) {
+        expect(++guard, lessThan(100000), reason: 'loop must start');
+        await Future<void>.delayed(Duration.zero);
+      }
+      expect(meta.get(stateKey), isNotNull);
+      expect(meta.length, greaterThan(1000)); // loop still running
+      final deepGate = Completer<void>();
+      remote.deepPageGate = deepGate;
+      final lateLoadMore = store.loadMoreFromCloud(
+        ProviderType.novel,
+      ); // parks in pageFor
+      await clear;
+      deepGate.complete();
+      expect(await lateLoadMore, isTrue);
+      expect(meta.get(stateKey), isNull);
     });
   });
 }

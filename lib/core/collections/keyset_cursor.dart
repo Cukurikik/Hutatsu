@@ -350,8 +350,14 @@ typedef KeysetPageEpochToken = ({String scope, int epoch, int allEpoch});
 ///   started during the pull and read the old deep cursor is
 ///   invalidated too.
 /// * Clears bump their scope (or every scope, for `clearLocal`)
-///   before and again at the deletion, so a page landing after the
-///   clear cannot resurrect the deleted state.
+///   before and again at the deletion. The multi-key clears
+///   (`clearLocal` and the quarantine sweep in `init`) delete meta
+///   keys one by one, so they bump once more after the loop: a
+///   loadMore that started mid-loop, after the at-deletion bump
+///   but before its state key was deleted, captured a
+///   still-current epoch and read the deep cursor, and only the
+///   closing bump invalidates its late write. Either way, a page
+///   landing after the clear cannot resurrect the deleted state.
 ///
 /// Epochs are process-local and monotonic; scopes are the page-state
 /// Hive keys themselves, so profiles, users, backends, and reading
