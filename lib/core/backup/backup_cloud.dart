@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestClient;
 
 import '../supabase/cloud_postgrest.dart';
+import '../environment.dart';
 import '../supabase/supabase_service.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
@@ -13,10 +14,12 @@ class BackupRemote {
     SupabaseService service, {
     PostgrestClient? vpsClient,
     String? Function()? accessToken,
+    bool syncAvailable = Environment.cloudSyncAvailable,
   }) : _cloud = CloudPostgrest(
          service,
          vpsClient: vpsClient,
          accessToken: accessToken,
+         syncAvailable: syncAvailable,
        );
 
   final CloudPostgrest _cloud;

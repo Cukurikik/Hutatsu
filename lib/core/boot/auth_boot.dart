@@ -20,53 +20,22 @@ bool hadStoredAuthSession = false;
 UserId? expectedAuthUserId;
 
 Future<AuthRouteDecision> selectLaunchAuthRoute() async {
-  // Explicit build overrides are for staging and remain authoritative.
-  if (const bool.hasEnvironment('SUPABASE_URL')) {
+  // Explicit build overrides are for staging and remain authoritative,
+  // but URL and key must arrive as a pair: an override URL silently
+  // paired with the owner project's key (or the reverse) would fail
+  // every sign-in with no visible cause. Fail the build loudly instead.
+  if (Environment.hasSupabaseOverride !=
+      Environment.hasSupabaseKeyOverride) {
+    throw StateError(
+      'SUPABASE_URL and SUPABASE_ANON_KEY must be provided together',
+    );
+  }
+  if (Environment.hasSupabaseOverride) {
     return const AuthRouteDecision(AuthRoute.cloud, changed: false);
   }
-  while (true) {
-    final client = http.Client();
-    try {
-      return await AuthRouteResolver(
-        preferences: await SharedPreferences.getInstance(),
-        client: client,
-      ).resolve();
-    } catch (_) {
-      // An unreadable routing cache must never silently select the old authority.
-      final retry = Completer<void>();
-      runApp(
-        MaterialApp(
-          theme: ThemeData.dark(useMaterial3: true),
-          home: Scaffold(
-            body: Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Text('Connection settings unavailable'),
-                  const Padding(
-                    padding: EdgeInsets.all(24),
-                    child: Text(
-                      'Connect to the internet and try again.',
-                      textAlign: TextAlign.center,
-                    ),
-                  ),
-                  FilledButton(
-                    onPressed: () {
-                      if (!retry.isCompleted) retry.complete();
-                    },
-                    child: const Text('Try again'),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      );
-      await retry.future;
-    } finally {
-      client.close();
-    }
-  }
+  return AuthRouteResolver(
+    preferences: await SharedPreferences.getInstance(),
+  ).resolve();
 }
 
 Future<bool> verifyLaunchAuthConnection() async {

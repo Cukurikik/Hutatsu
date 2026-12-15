@@ -1,6 +1,5 @@
 import 'dart:convert';
 
-import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../environment.dart';
@@ -30,12 +29,6 @@ class AuthRoute {
     anonKey: Environment.supabaseAnonKey,
   );
 
-  Map<String, dynamic> toJson() => {
-    'schema': 1,
-    'generation': generation,
-    'authority': authority,
-    'anonKey': anonKey,
-  };
 
   static AuthRoute parse(String value) {
     if (value.length > 16384) {
@@ -88,74 +81,39 @@ class AuthRouteDecision {
   final bool changed;
 }
 
-/// Resolves once per launch. A migrated device never falls back to Cloud.
+/// Resolves the login authority once per launch.
+///
+/// R61: sign-in lives on the owner's Supabase project ([AuthRoute.cloud],
+/// whose URL/key come from [Environment] or an explicit --dart-define
+/// override handled in selectLaunchAuthRoute). The previous backend steered
+/// devices between its cloud and VPS authorities through a remote manifest
+/// plus the `auth_route_v1` cache, and a device cached on `vps` never came
+/// back. That manifest is no longer fetched or trusted for login: a legacy
+/// cache entry is read once only to report the transition ([changed], which
+/// drives the launch connection check), then removed. A corrupted legacy
+/// cache therefore lands on the owner's project instead of locking the app
+/// on a "connection settings unavailable" screen.
 class AuthRouteResolver {
-  AuthRouteResolver({
-    required this.preferences,
-    required this.client,
-    this.timeout = const Duration(milliseconds: 1200),
-  });
+  AuthRouteResolver({required this.preferences});
 
+  /// Legacy cache key written by the pre-R61 manifest resolver.
   static const cacheKey = 'auth_route_v1';
-  static final manifestUrl = Uri.parse(
-    '${Environment.vpsSyncUrl}/auth-routing/v1.json',
-  );
   final SharedPreferences preferences;
-  final http.Client client;
-  final Duration timeout;
 
   Future<AuthRouteDecision> resolve() async {
-    AuthRoute? cached;
     final raw = preferences.getString(cacheKey);
-    if (raw != null) {
-      try {
-        cached = AuthRoute.parse(raw);
-      } on FormatException {
-        /* Recover from the trusted manifest below. */
-      }
+    if (raw == null) {
+      return const AuthRouteDecision(AuthRoute.cloud, changed: false);
     }
-    AuthRoute? remote;
+    var changed = true;
     try {
-      remote = await _fetch().timeout(timeout);
-    } catch (_) {
-      /* Keep the last validated authority during outages. */
+      // A device already on the cloud slot needs no transition check; every
+      // other legacy state (vps authority, unreadable cache) does.
+      changed = AuthRoute.parse(raw).authority != 'cloud';
+    } on FormatException {
+      changed = true;
     }
-    if (cached == null && raw != null && remote?.authority != 'vps') {
-      throw const FormatException(
-        'Connection settings unavailable. Connect to the internet and retry.',
-      );
-    }
-    final previous = cached ?? AuthRoute.cloud;
-    if (remote == null ||
-        remote.generation <= previous.generation ||
-        (previous.authority == 'vps' && remote.authority != 'vps')) {
-      return AuthRouteDecision(previous, changed: false);
-    }
-    // Persist the URL/key pair together before using it, so a restart cannot split them.
-    if (!await preferences.setString(cacheKey, jsonEncode(remote.toJson()))) {
-      throw StateError('Could not save connection settings');
-    }
-    return AuthRouteDecision(
-      remote,
-      changed: previous.authority != remote.authority,
-    );
-  }
-
-  Future<AuthRoute?> _fetch() async {
-    final response = await client.send(
-      http.Request('GET', manifestUrl)..followRedirects = false,
-    );
-    if (response.statusCode != 200) {
-      await response.stream.drain<void>();
-      return null;
-    }
-    final bytes = <int>[];
-    await for (final chunk in response.stream) {
-      if (bytes.length + chunk.length > 16384) {
-        throw const FormatException('Connection settings too large');
-      }
-      bytes.addAll(chunk);
-    }
-    return AuthRoute.parse(utf8.decode(bytes));
+    await preferences.remove(cacheKey);
+    return AuthRouteDecision(AuthRoute.cloud, changed: changed);
   }
 }

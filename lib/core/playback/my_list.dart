@@ -13,6 +13,7 @@ import '../zmode/metadata_repository.dart';
 import '../zmode/zmode_ids.dart';
 import '../models/media_item.dart';
 import '../supabase/cloud_postgrest.dart';
+import '../environment.dart';
 import '../supabase/supabase_service.dart';
 import '../profiles/profile_scope.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
@@ -26,10 +27,12 @@ class MyListRemote {
     SupabaseService service, {
     PostgrestClient? vpsClient,
     String? Function()? accessToken,
+    bool syncAvailable = Environment.cloudSyncAvailable,
   }) : _cloud = CloudPostgrest(
          service,
          vpsClient: vpsClient,
          accessToken: accessToken,
+         syncAvailable: syncAvailable,
        );
 
   final CloudPostgrest _cloud;

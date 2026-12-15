@@ -9,6 +9,7 @@ import 'package:hutatsu/core/hive/hive_key.dart';
 import '../models/media_item.dart';
 import '../profiles/profile_scope.dart';
 import '../supabase/cloud_postgrest.dart';
+import '../environment.dart';
 import '../supabase/supabase_service.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
@@ -81,10 +82,12 @@ class CategoryRemote {
     SupabaseService service, {
     PostgrestClient? vpsClient,
     String? Function()? accessToken,
+    bool syncAvailable = Environment.cloudSyncAvailable,
   }) : _cloud = CloudPostgrest(
          service,
          vpsClient: vpsClient,
          accessToken: accessToken,
+         syncAvailable: syncAvailable,
        );
 
   final CloudPostgrest _cloud;

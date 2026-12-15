@@ -37,7 +37,12 @@ void main() {
       await request.response.close();
     });
     client = PostgrestClient('http://127.0.0.1:${server.port}');
-    remote = PostgrestProfileLockRemote(client, () => token);
+    // R61: these tests exercise a configured sync server.
+    remote = PostgrestProfileLockRemote(
+      client,
+      () => token,
+      syncAvailable: true,
+    );
   });
   tearDown(() async {
     await client.dispose();

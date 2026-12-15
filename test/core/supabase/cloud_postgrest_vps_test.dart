@@ -60,6 +60,8 @@ void main() {
       SupabaseService(),
       vpsClient: client,
       accessToken: () => token,
+      // R61: these tests exercise a configured sync server.
+      syncAvailable: true,
     );
 
     await remote.upsert(const <String, dynamic>{
@@ -84,6 +86,8 @@ void main() {
       SupabaseService(),
       vpsClient: client,
       accessToken: () => token,
+      // R61: these tests exercise a configured sync server.
+      syncAvailable: true,
     );
 
     await remote.upsertCategory(const <String, dynamic>{
@@ -104,6 +108,8 @@ void main() {
       SupabaseService(),
       vpsClient: client,
       accessToken: () => token,
+      // R61: these tests exercise a configured sync server.
+      syncAvailable: true,
     );
 
     await remote.upsert(const <String, dynamic>{
@@ -128,6 +134,8 @@ void main() {
       SupabaseService(),
       vpsClient: client,
       accessToken: () => token,
+      // R61: these tests exercise a configured sync server.
+      syncAvailable: true,
     );
 
     await remote.upsert(
@@ -157,6 +165,8 @@ void main() {
       SupabaseService(),
       vpsClient: client,
       accessToken: () => token,
+      // R61: these tests exercise a configured sync server.
+      syncAvailable: true,
     );
 
     await remote.upsertRow(const <String, dynamic>{
@@ -173,6 +183,8 @@ void main() {
       SupabaseService(),
       vpsClient: client,
       accessToken: () => token,
+      // R61: these tests exercise a configured sync server.
+      syncAvailable: true,
     );
 
     await expectLater(

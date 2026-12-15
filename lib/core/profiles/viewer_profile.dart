@@ -8,6 +8,7 @@ import 'package:supabase_flutter/supabase_flutter.dart'
 import '../hive/safe_box.dart';
 import '../logging/error_reporting.dart';
 import '../supabase/cloud_postgrest.dart';
+import '../environment.dart';
 import '../supabase/supabase_service.dart';
 import '../theme/theme_controller.dart';
 import 'profile_scope.dart';
@@ -99,10 +100,12 @@ class ViewerProfileRemote {
     SupabaseService service, {
     PostgrestClient? vpsClient,
     String? Function()? accessToken,
+    bool syncAvailable = Environment.cloudSyncAvailable,
   }) : _cloud = CloudPostgrest(
          service,
          vpsClient: vpsClient,
          accessToken: accessToken,
+         syncAvailable: syncAvailable,
        );
 
   final CloudPostgrest _cloud;

@@ -39,6 +39,8 @@ void main() {
       SupabaseService(),
       vpsClient: client,
       accessToken: () => token,
+      // R61: these tests exercise a configured sync server.
+      syncAvailable: true,
     );
     const row = <String, dynamic>{
       'user_key': 'user-1',
@@ -60,6 +62,8 @@ void main() {
       SupabaseService(),
       vpsClient: client,
       accessToken: () => token,
+      // R61: these tests exercise a configured sync server.
+      syncAvailable: true,
     );
 
     await remote.upsert(const <String, dynamic>{
@@ -79,6 +83,8 @@ void main() {
       SupabaseService(),
       vpsClient: client,
       accessToken: () => token,
+      // R61: these tests exercise a configured sync server.
+      syncAvailable: true,
     );
 
     await expectLater(

@@ -15,10 +15,20 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   group('pinned session storage key', () {
-    test('matches the SDK derivation for the current Cloud URL', () {
+    test('matches the SDK derivation for the owner project URL (R61)', () {
       final derived =
-          'sb-${Uri.parse('https://eogwzrlfoercfwcfwlmv.supabase.co').host.split('.').first}-auth-token';
+          'sb-${Uri.parse('https://zibmauudqtmuxfudfuyc.supabase.co').host.split('.').first}-auth-token';
       expect(Environment.supabaseSessionStorageKey, derived);
+    });
+
+    test('differs from the previous backend pin, so its session is not read', () {
+      // R61: accounts were not migrated. The old session stays unread in
+      // preferences; the cached account surfaces as needsReconnect and
+      // the user signs up / signs in again. Nothing is wiped.
+      expect(
+        Environment.supabaseSessionStorageKey,
+        isNot('sb-eogwzrlfoercfwcfwlmv-auth-token'),
+      );
     });
 
     test('differs from what a destination URL would derive', () {

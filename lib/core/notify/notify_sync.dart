@@ -7,6 +7,7 @@ import '../announce/announcement.dart';
 import '../hive/hive_key.dart';
 import '../mode/content_mode.dart';
 import '../supabase/cloud_postgrest.dart';
+import '../environment.dart';
 import '../supabase/supabase_service.dart';
 import 'subscription_store.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
@@ -28,10 +29,12 @@ class CloudNotifyRemote implements NotifyRemote {
     SupabaseService service, {
     PostgrestClient? vpsClient,
     String? Function()? accessToken,
+    bool syncAvailable = Environment.cloudSyncAvailable,
   }) : _cloud = CloudPostgrest(
          service,
          vpsClient: vpsClient,
          accessToken: accessToken,
+         syncAvailable: syncAvailable,
        );
 
   final CloudPostgrest _cloud;

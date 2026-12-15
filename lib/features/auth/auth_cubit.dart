@@ -351,9 +351,9 @@ class AuthCubit extends Cubit<AuthState> {
         password: password,
       );
       return await _emitFromCurrentUser();
-    } on AuthException {
+    } on AuthException catch (e) {
       emit(
-        state.copyWith(busy: false, error: () => 'Invalid email or password'),
+        state.copyWith(busy: false, error: () => _loginError(e)),
       );
       return false;
     } catch (_) {
@@ -385,7 +385,7 @@ class AuthCubit extends Cubit<AuthState> {
       if (ok) emit(state.copyWith(needsReconnect: false));
       return ok;
     } on AuthException catch (e) {
-      emit(state.copyWith(busy: false, error: () => e.message));
+      emit(state.copyWith(busy: false, error: () => _reconnectError(e)));
       return false;
     } catch (_) {
       emit(state.copyWith(busy: false, error: () => 'Could not reconnect'));
@@ -423,7 +423,15 @@ class AuthCubit extends Cubit<AuthState> {
       );
       final authUser = _sb.client.auth.currentUser;
       if (authUser == null) {
-        emit(state.copyWith(busy: false, error: () => 'Sign up failed'));
+        // Account created but no session: email confirmation is on for
+        // this project. That is not a failure — say what to do next.
+        emit(
+          state.copyWith(
+            busy: false,
+            error: () =>
+                'Check your email to confirm your account, then sign in.',
+          ),
+        );
         return false;
       }
       await _sb.client.from('profiles').upsert({
@@ -442,7 +450,7 @@ class AuthCubit extends Cubit<AuthState> {
       );
       return true;
     } on AuthException catch (e) {
-      emit(state.copyWith(busy: false, error: () => e.message));
+      emit(state.copyWith(busy: false, error: () => _signUpError(e)));
       return false;
     } catch (_) {
       emit(state.copyWith(busy: false, error: () => 'Something went wrong'));
@@ -457,7 +465,9 @@ class AuthCubit extends Cubit<AuthState> {
       await _sb.client.auth.resetPasswordForEmail(email);
       return null;
     } on AuthException catch (e) {
-      return e.message;
+      return _isRateLimited(e)
+          ? 'Too many reset emails. Please try again later.'
+          : e.message;
     } catch (_) {
       return 'Could not send the reset email';
     }
@@ -553,5 +563,64 @@ class AuthCubit extends Cubit<AuthState> {
       emit(state.copyWith(busy: false, error: () => "Couldn't update photo"));
       return false;
     }
+  }
+
+  // ── Auth error mapping (R61) ────────────────────────────────────────────
+  // Distinguish the cases a user can act on; never echo the email, password
+  // or token back. Codes come from GoTrue's error_code, with message
+  // fallbacks for the legacy error format.
+  static bool _isEmailNotConfirmed(AuthException e) =>
+      e.code == 'email_not_confirmed' ||
+      e.message.contains('Email not confirmed');
+
+  static bool _isInvalidCredentials(AuthException e) =>
+      e.code == 'invalid_credentials' ||
+      e.message.contains('Invalid login credentials');
+
+  static bool _isRateLimited(AuthException e) =>
+      e.code == 'over_request_rate_limit' ||
+      e.code == 'over_email_send_rate_limit' ||
+      e.message.toLowerCase().contains('rate limit');
+
+  static String _loginError(AuthException e) {
+    if (_isEmailNotConfirmed(e)) {
+      return 'Please confirm your email first, then sign in.';
+    }
+    if (_isRateLimited(e)) {
+      return 'Too many attempts. Please try again later.';
+    }
+    return 'Invalid email or password';
+  }
+
+  static String _reconnectError(AuthException e) {
+    if (_isEmailNotConfirmed(e)) {
+      return 'Please confirm your email first, then sign in.';
+    }
+    if (_isInvalidCredentials(e)) {
+      // Accounts from the previous backend were not migrated (R61): the
+      // honest next step may be creating the account again. Wording stays
+      // true for a plain wrong password too.
+      return 'Could not sign in. If this is your first time on the new '
+          'server, create your account again.';
+    }
+    if (_isRateLimited(e)) {
+      return 'Too many attempts. Please try again later.';
+    }
+    return e.message;
+  }
+
+  static String _signUpError(AuthException e) {
+    if (e.code == 'user_already_exists' ||
+        e.message.contains('already registered')) {
+      return 'An account with this email may already exist. '
+          'Try signing in.';
+    }
+    if (e.code == 'weak_password') {
+      return 'Choose a stronger password.';
+    }
+    if (_isRateLimited(e)) {
+      return 'Too many attempts. Please try again later.';
+    }
+    return e.message;
   }
 }

@@ -10,6 +10,7 @@ import '../models/provider_info.dart';
 import '../privacy/incognito_mode.dart';
 import '../profiles/profile_scope.dart';
 import '../supabase/cloud_postgrest.dart';
+import '../environment.dart';
 import '../supabase/supabase_service.dart';
 import '../zmode/zmode_ids.dart';
 import 'package:json_annotation/json_annotation.dart';
@@ -182,10 +183,12 @@ class ReadingHistoryRemote {
     SupabaseService service, {
     PostgrestClient? vpsClient,
     String? Function()? accessToken,
+    bool syncAvailable = Environment.cloudSyncAvailable,
   }) : _cloud = CloudPostgrest(
          service,
          vpsClient: vpsClient,
          accessToken: accessToken,
+         syncAvailable: syncAvailable,
        );
 
   final CloudPostgrest _cloud;

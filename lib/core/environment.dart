@@ -1,31 +1,48 @@
 import 'package:hutatsu/core/types/id_url_types.dart';
 /// Public compile-time application settings.
 class Environment {
-  // Public Supabase configuration. Override for staging builds with --dart-define.
+  // Public Supabase configuration (R61: the owner's own project).
+  // Override for staging builds with --dart-define; SUPABASE_URL and
+  // SUPABASE_ANON_KEY must be provided together (see selectLaunchAuthRoute)
+  // so an override URL is never silently paired with this project's key.
   static const ApiUrl supabaseUrl = ApiUrl(String.fromEnvironment(
     'SUPABASE_URL',
-    defaultValue: 'https://eogwzrlfoercfwcfwlmv.supabase.co',
+    defaultValue: 'https://zibmauudqtmuxfudfuyc.supabase.co',
   ));
   static const String supabaseAnonKey = String.fromEnvironment(
     'SUPABASE_ANON_KEY',
-    defaultValue:
-        'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVvZ3d6cmxmb2VyY2Z3Y2Z3bG12Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODQzNjgzODIsImV4cCI6MjA5OTk0NDM4Mn0.qr-nHnB9vb7BodP55XJ9-6Rwp__eOGCS6txhLiuWVZw',
+    defaultValue: 'sb_publishable_aMAtR9dUicapODT9IeHAOA_neH7siYn',
   );
+  static const bool hasSupabaseOverride =
+      bool.hasEnvironment('SUPABASE_URL');
+  static const bool hasSupabaseKeyOverride =
+      bool.hasEnvironment('SUPABASE_ANON_KEY');
 
-  // Keep saved sessions when the auth host changes.
+  // Pinned to THIS project's SDK-derived key (R61). A session saved by the
+  // previous backend is deliberately not read back: the cached account
+  // surfaces as needsReconnect (local library untouched) and the user
+  // signs up / signs in again on the owner's project. Old accounts were
+  // not migrated.
   static const String supabaseSessionStorageKey =
-      'sb-eogwzrlfoercfwcfwlmv-auth-token';
+      'sb-zibmauudqtmuxfudfuyc-auth-token';
 
-  // Supabase issues auth tokens; all app cloud-data sync uses the VPS.
+  // Supabase issues auth tokens; app cloud-data sync uses a VPS
+  // PostgREST that must trust the token issuer. The default endpoint
+  // below belongs to the previous backend and does not trust the
+  // owner's project, so cloud sync stays honestly unavailable until
+  // a sync server for this sign-in is configured explicitly via
+  // --dart-define=VPS_SYNC_URL=... (R61). Local data is unaffected.
   static const ApiUrl vpsSyncUrl = ApiUrl(String.fromEnvironment(
     'VPS_SYNC_URL',
     defaultValue: 'https://sync.zangetsu.online',
   ));
+  static const bool cloudSyncAvailable =
+      bool.hasEnvironment('VPS_SYNC_URL');
 
-  /// Password-reset landing page.
-  /// Password-reset landing. Supabase now drives reset (via the auth `site_url`,
-  /// which points at this same page); kept for reference. Not used by the
-  /// Supabase AuthCubit, which calls `resetPasswordForEmail`.
+  /// Password-reset landing page of the previous backend, kept for
+  /// reference only. Reset is driven by the owner project's auth
+  /// `site_url` (R61); not used by the AuthCubit, which calls
+  /// `resetPasswordForEmail` without a redirect.
   static const AuthUrl passwordResetUrl = AuthUrl('https://zangetsu.online/');
 
   /// Base of the Zangetsu website (landing + reset + the share "open" page).

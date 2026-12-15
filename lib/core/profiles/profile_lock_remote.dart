@@ -1,5 +1,6 @@
 import 'package:supabase_flutter/supabase_flutter.dart'
     show PostgrestClient, PostgrestException;
+import 'package:hutatsu/core/environment.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
 class ProfileLockException implements Exception {
@@ -14,6 +15,9 @@ class ProfileLockException implements Exception {
     'verification_failed' => 'Incorrect PIN or recovery code.',
     'rate_limited' => 'Too many attempts. Please try again later.',
     'sign_in_required' => 'Sign in to use a synced profile lock.',
+    'sync_unavailable' =>
+      'Synced profile locks are unavailable until a sync server '
+      'for this sign-in is configured.',
     'online_required' =>
       'Connect to the internet to check this profile’s lock.',
     'offline_pin_unavailable' =>
@@ -42,9 +46,14 @@ abstract interface class ProfileLockRemote {
 }
 
 class PostgrestProfileLockRemote implements ProfileLockRemote {
-  PostgrestProfileLockRemote(this._client, this._accessToken);
+  PostgrestProfileLockRemote(
+    this._client,
+    this._accessToken, {
+    bool syncAvailable = Environment.cloudSyncAvailable,
+  }) : _syncAvailable = syncAvailable;
   final PostgrestClient _client;
   final String? Function() _accessToken;
+  final bool _syncAvailable;
 
   @override
   Future<Map<String, dynamic>> request(
@@ -54,6 +63,11 @@ class PostgrestProfileLockRemote implements ProfileLockRemote {
     String? newPin,
     String? secret,
   }) async {
+    // R61: the previous VPS does not trust owner-project tokens; say so
+    // instead of reporting sign_in_required for a signed-in user.
+    if (!_syncAvailable) {
+      throw const ProfileLockException('sync_unavailable');
+    }
     final token = _accessToken();
     if (token == null || token.isEmpty) {
       throw const ProfileLockException('sign_in_required');

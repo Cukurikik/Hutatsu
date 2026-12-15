@@ -1,8 +1,41 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/environment.dart';
+import 'package:hutatsu/core/supabase/auth_route.dart';
 
 void main() {
   test('cloud sync defaults to the production VPS', () {
     expect(Environment.vpsSyncUrl, 'https://sync.zangetsu.online');
+  });
+
+  // R61: sign-in defaults to the owner's Supabase project. Only the host is
+  // asserted; the key is checked by shape, never by value.
+  test('auth defaults to the owner Supabase project', () {
+    final uri = Uri.parse(Environment.supabaseUrl);
+    expect(uri.scheme, 'https');
+    expect(uri.host, 'zibmauudqtmuxfudfuyc.supabase.co');
+    expect(uri.path, isEmpty);
+    expect(uri.hasQuery, isFalse);
+    expect(uri.hasFragment, isFalse);
+  });
+
+  test('default auth key is publishable, never secret', () {
+    expect(Environment.supabaseAnonKey, startsWith('sb_publishable_'));
+    expect(Environment.supabaseAnonKey, isNot(startsWith('sb_secret_')));
+  });
+
+  test('cloud auth route carries the owner defaults', () {
+    expect(AuthRoute.cloud.url, Environment.supabaseUrl);
+    expect(AuthRoute.cloud.anonKey, Environment.supabaseAnonKey);
+    expect(AuthRoute.cloud.authority, 'cloud');
+    expect(AuthRoute.cloud.generation, 0);
+  });
+
+  test('without dart-define overrides sync is honestly unavailable', () {
+    // This test process runs without --dart-define, so the previous
+    // backend's VPS (which does not trust owner-project tokens) must not
+    // be presented as a working cloud sync.
+    expect(Environment.hasSupabaseOverride, isFalse);
+    expect(Environment.hasSupabaseKeyOverride, isFalse);
+    expect(Environment.cloudSyncAvailable, isFalse);
   });
 }
