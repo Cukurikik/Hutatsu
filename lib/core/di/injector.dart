@@ -78,6 +78,8 @@ import '../nuvio/nuvio_manager.dart';
 import '../seanime/seanime_manager.dart';
 import '../shosetsu/shosetsu_manager.dart';
 import '../hayase/hayase_manager.dart';
+import '../echo/echo_manager.dart';
+import '../echo/echo_player.dart';
 import '../torrent/torrent_privacy.dart';
 import '../anilist/anilist_api.dart';
 import '../stremio/stremio_manager.dart';
@@ -730,6 +732,7 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
             options.extra['hutatsu.seanimeExtension'] == true ||
             options.extra['hutatsu.shosetsuExtension'] == true ||
             options.extra['hutatsu.hayaseExtension'] == true ||
+            options.extra['hutatsu.echoExtension'] == true ||
             options.extra['hutatsu.indexCache'] == true) {
           handler.next(options);
           return;
@@ -1662,6 +1665,52 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
   );
   await hayaseManager.init();
   sl.registerSingleton<HayaseManager>(hayaseManager);
+
+  // Echo music extensions (ronde 59): registration only opens
+  // the local box — no index or APK is fetched at boot, adding
+  // an index enables nothing, and an APK downloads only on
+  // explicit enable through the DEX gate. The player is lazy
+  // so no media engine starts until the music surface opens.
+  final echoManager = EchoManager(
+    indexCache: indexCache,
+    indexFetcher: dioIndexFetcher(
+      dio: dio,
+      publicHttpsOnly: true,
+      extra: const {
+        'hutatsu.echoExtension': true,
+        'hutatsu.indexCache': true,
+      },
+      timeout: EchoManager.defaultFetchTimeout,
+      maxBytes: EchoManager.maxIndexBytes,
+    ),
+    dio: dio,
+    profiles: sl.isRegistered<ProfileSources>()
+        ? sl<ProfileSources>()
+        : null,
+    nsfwAllowed: () => sl<PlaybackPrefs>().nsfwSources,
+  );
+  await echoManager.init();
+  sl.registerSingleton<EchoManager>(echoManager);
+  sl.registerLazySingleton<EchoPlayer>(
+    () => EchoPlayer(manager: echoManager),
+  );
+  // DEX trust gate (ronde 52/59): verify installed Echo APKs
+  // against their echo: pins in a microtask; changed or
+  // unpinned files are quarantined for explicit confirmation
+  // in the Echo screen and never loaded. Nothing loads at
+  // boot — an extension loads on first search/play, after the
+  // native pin-mirror check.
+  Future.microtask(() async {
+    if (!Platform.isAndroid) return;
+    try {
+      await echoManager.service.verifyInstalled();
+    } catch (e, st) {
+      ErrorReporting.debug(
+        'boot step failed (non-fatal): $e\n$st',
+        context: 'echo',
+      );
+    }
+  });
 
   sl.registerSingleton<SourceRepository>(
     SourceRepository(

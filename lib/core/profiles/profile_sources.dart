@@ -74,6 +74,10 @@ class ProfileSources {
   /// Hayase indexes, by repo key (normalised index url).
   static const String nsHayaseRepo = 'hayaserepo';
 
+  /// Echo indexes, by repo key (normalised index url). Repo-only:
+  /// artefact ownership follows the repo (ronde 59).
+  static const String nsEchoRepo = 'echorepo';
+
   final String Function() _activeProfileId;
 
   /// Bumps the viewer's profile-context revision (wired in the
@@ -338,6 +342,7 @@ class ProfileSources {
     nsSeanimeRepo,
     nsShosetsuRepo,
     nsHayaseRepo,
+    nsEchoRepo,
   ];
 
   /// Namespaces carried in a backup. Stremio addons are not: they restore

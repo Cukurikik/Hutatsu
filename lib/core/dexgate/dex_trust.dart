@@ -26,7 +26,15 @@ import '../time/clock.dart';
 ///   terverifikasi mundur.
 /// * Sesudah lolos, DEX tetap kode akses penuh di proses aplikasi.
 ///   Gerbang ini kontinuitas, bukan sandbox dan bukan klaim "aman".
-enum DexEcosystem { aniyomi, mihon, cloudstream, tsundoku, ireader, kotatsu }
+enum DexEcosystem {
+  aniyomi,
+  mihon,
+  cloudstream,
+  tsundoku,
+  ireader,
+  kotatsu,
+  echo,
+}
 
 enum DexTrustOrigin { indexVerified, tofu, userConfirmed, legacy }
 

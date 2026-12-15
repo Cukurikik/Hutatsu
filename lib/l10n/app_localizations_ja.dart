@@ -6757,4 +6757,76 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get torrentCacheCleared => 'トレントキャッシュを消去しました';
+
+  @override
+  String get suggestedKindMusic => '音楽';
+
+  @override
+  String get echoExtensions => 'Echo 拡張機能';
+
+  @override
+  String get echoAddIndex => 'インデックスを追加';
+
+  @override
+  String get echoIndexUrl => 'Echo インデックス URL';
+
+  @override
+  String get echoPrivacyNote =>
+      'Echo 拡張機能は、アプリへの完全なアクセスを持つサードパーティ製 Android コードです。対応するのは音楽拡張機能のみで、歌詞・トラッカー・ダウンローダー・音楽以外の項目は除外されます。拡張機能は信頼確認の後にオンにしたときだけダウンロードされ、検索・再生する曲を見ます。ログインは行われず、認証情報も渡されないため、アカウントが必要な拡張機能は再生できない場合があります。18+ コンテンツは常には表示されません。信頼できる拡張機能だけを有効にしてください。';
+
+  @override
+  String get echoExtensionsEnabled => 'Echo 拡張機能を有効化';
+
+  @override
+  String get echoNoRepositories => 'インデックスはまだありません。追加してください。';
+
+  @override
+  String get echoRepositoryAdded => 'インデックスを追加しました';
+
+  @override
+  String get echoRepositoryRemoved => 'インデックスを削除しました';
+
+  @override
+  String get echoRepositoryRefreshed => 'インデックスを更新しました';
+
+  @override
+  String get echoRequestFailed => 'Echo リクエストに失敗しました';
+
+  @override
+  String echoExtensionsCount(int count) {
+    return '$count 件の拡張機能';
+  }
+
+  @override
+  String echoFilteredCount(int count) {
+    return '$count 件は未対応（歌詞/トラッカー/その他/音楽以外）';
+  }
+
+  @override
+  String echoHiddenNsfwCount(int count) {
+    return '$count 件を非表示（18+ トグル オフ）';
+  }
+
+  @override
+  String get echoAndroidOnly =>
+      'Echo 拡張機能は Android コードであり、このプラットフォームでは動作しません。インデックスはここで管理できますが、拡張機能はこのデバイスにインストールも再生もできません。';
+
+  @override
+  String get echoSearchTracks => '曲を検索';
+
+  @override
+  String get echoSearchHint => '曲名またはアーティスト';
+
+  @override
+  String get echoNoTracks => '曲はまだありません。有効な拡張機能で検索してください。';
+
+  @override
+  String get echoNoActiveExtensions =>
+      '有効な Echo 拡張機能がありません。下でインデックスを追加してオンにしてください。';
+
+  @override
+  String get echoInstalled => 'インストール済み';
+
+  @override
+  String get echoUpdateExtension => '拡張機能を更新';
 }

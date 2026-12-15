@@ -6911,4 +6911,77 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get torrentCacheCleared => 'Cache torrent cancellata';
+
+  @override
+  String get suggestedKindMusic => 'Musica';
+
+  @override
+  String get echoExtensions => 'Estensioni Echo';
+
+  @override
+  String get echoAddIndex => 'Aggiungi indice';
+
+  @override
+  String get echoIndexUrl => 'URL indice Echo';
+
+  @override
+  String get echoPrivacyNote =>
+      'Le estensioni Echo sono codice Android di terze parti con accesso completo all\'app. Sono supportate solo le estensioni musicali; testi, tracker, downloader e voci non musicali sono filtrati. Un\'estensione viene scaricata solo quando la attivi, dopo la conferma di fiducia, e vede i brani cercati e riprodotti. Non viene effettuato alcun accesso e nessuna credenziale viene data alle estensioni, quindi quelle che richiedono un account potrebbero non riprodurre. I contenuti 18+ non sono sempre contrassegnati. Attiva solo estensioni fidate.';
+
+  @override
+  String get echoExtensionsEnabled => 'Attiva estensioni Echo';
+
+  @override
+  String get echoNoRepositories =>
+      'Nessun indice. Aggiungine uno per iniziare.';
+
+  @override
+  String get echoRepositoryAdded => 'Indice aggiunto';
+
+  @override
+  String get echoRepositoryRemoved => 'Indice rimosso';
+
+  @override
+  String get echoRepositoryRefreshed => 'Indice aggiornato';
+
+  @override
+  String get echoRequestFailed => 'Richiesta Echo non riuscita';
+
+  @override
+  String echoExtensionsCount(int count) {
+    return '$count estensioni';
+  }
+
+  @override
+  String echoFilteredCount(int count) {
+    return '$count non supportate (testi/tracker/altro/non musica)';
+  }
+
+  @override
+  String echoHiddenNsfwCount(int count) {
+    return '$count nascoste (interruttore 18+ spento)';
+  }
+
+  @override
+  String get echoAndroidOnly =>
+      'Le estensioni Echo sono codice Android e non possono funzionare su questa piattaforma. Gli indici possono essere gestiti qui, ma le estensioni non si installeranno né riprodurranno su questo dispositivo.';
+
+  @override
+  String get echoSearchTracks => 'Cerca brani';
+
+  @override
+  String get echoSearchHint => 'Brano o artista';
+
+  @override
+  String get echoNoTracks => 'Nessun brano. Cerca con un\'estensione attiva.';
+
+  @override
+  String get echoNoActiveExtensions =>
+      'Nessuna estensione Echo attiva. Aggiungi un indice e attivane una sotto.';
+
+  @override
+  String get echoInstalled => 'installata';
+
+  @override
+  String get echoUpdateExtension => 'Aggiorna estensione';
 }

@@ -313,7 +313,7 @@ void main() {
       }
     });
 
-    test('lexical platform-static count in lib is locked at 117', () {
+    test('lexical platform-static count in lib is locked at 120', () {
       // 173 before ronde 40, minus 74 migrated code sites, plus the 5
       // reads inside platform_info.dart itself, minus 1 doc comment in
       // cloudstream_provider.dart that now names the seam instead.
@@ -330,7 +330,10 @@ void main() {
       // for the removed notify-only check, so 112.
       // Ronde 58: +2 platform statics — Hayase torrent support is
       // Android-only (manager default + hub row), so 117.
-      expect(total, 117);
+      // Ronde 59: +3 platform statics — Echo DEX is
+      // Android-only (manager default + hub row + boot gate),
+      // so 120.
+      expect(total, 120);
 
       final seam =
           File('lib/core/platform/platform_info.dart').readAsStringSync();

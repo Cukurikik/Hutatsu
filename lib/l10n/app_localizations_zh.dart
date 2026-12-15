@@ -6703,6 +6703,77 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get torrentCacheCleared => '种子缓存已清除';
+
+  @override
+  String get suggestedKindMusic => '音乐';
+
+  @override
+  String get echoExtensions => 'Echo 扩展';
+
+  @override
+  String get echoAddIndex => '添加索引';
+
+  @override
+  String get echoIndexUrl => 'Echo 索引 URL';
+
+  @override
+  String get echoPrivacyNote =>
+      'Echo 扩展是具有完整应用访问权限的第三方 Android 代码。仅支持音乐扩展；歌词、跟踪器、下载器和非音乐条目会被过滤。扩展仅在您开启并确认信任后下载，并能看到您搜索和播放的曲目。不会进行登录，也不会向扩展提供凭据，因此需要账户的扩展可能无法播放。18+ 内容并非总是标明。仅启用您信任的扩展。';
+
+  @override
+  String get echoExtensionsEnabled => '启用 Echo 扩展';
+
+  @override
+  String get echoNoRepositories => '尚无索引。添加一个开始使用。';
+
+  @override
+  String get echoRepositoryAdded => '已添加索引';
+
+  @override
+  String get echoRepositoryRemoved => '已删除索引';
+
+  @override
+  String get echoRepositoryRefreshed => '已刷新索引';
+
+  @override
+  String get echoRequestFailed => 'Echo 请求失败';
+
+  @override
+  String echoExtensionsCount(int count) {
+    return '$count 个扩展';
+  }
+
+  @override
+  String echoFilteredCount(int count) {
+    return '$count 个不受支持（歌词/跟踪器/其他/非音乐）';
+  }
+
+  @override
+  String echoHiddenNsfwCount(int count) {
+    return '$count 个已隐藏（18+ 开关关闭）';
+  }
+
+  @override
+  String get echoAndroidOnly =>
+      'Echo 扩展是 Android 代码，无法在此平台上运行。可以在此处管理索引，但扩展不会在此设备上安装或播放。';
+
+  @override
+  String get echoSearchTracks => '搜索曲目';
+
+  @override
+  String get echoSearchHint => '歌曲或艺人';
+
+  @override
+  String get echoNoTracks => '尚无曲目。使用已启用的扩展搜索。';
+
+  @override
+  String get echoNoActiveExtensions => '没有已启用的 Echo 扩展。在下方添加索引并开启一个。';
+
+  @override
+  String get echoInstalled => '已安装';
+
+  @override
+  String get echoUpdateExtension => '更新扩展';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -12100,4 +12171,75 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get torrentCacheCleared => '種子快取已清除';
+
+  @override
+  String get suggestedKindMusic => '音樂';
+
+  @override
+  String get echoExtensions => 'Echo 擴充功能';
+
+  @override
+  String get echoAddIndex => '新增索引';
+
+  @override
+  String get echoIndexUrl => 'Echo 索引 URL';
+
+  @override
+  String get echoPrivacyNote =>
+      'Echo 擴充功能是具有完整應用程式存取權的第三方 Android 程式碼。僅支援音樂擴充功能；歌詞、追蹤器、下載器與非音樂項目會被篩除。擴充功能僅在您開啟並確認信任後下載，並能看到您搜尋和播放的曲目。不會進行登入，也不會向擴充功能提供憑證，因此需要帳戶的擴充功能可能無法播放。18+ 內容並非總是標明。僅啟用您信任的擴充功能。';
+
+  @override
+  String get echoExtensionsEnabled => '啟用 Echo 擴充功能';
+
+  @override
+  String get echoNoRepositories => '尚無索引。新增一個開始使用。';
+
+  @override
+  String get echoRepositoryAdded => '已新增索引';
+
+  @override
+  String get echoRepositoryRemoved => '已刪除索引';
+
+  @override
+  String get echoRepositoryRefreshed => '已重新整理索引';
+
+  @override
+  String get echoRequestFailed => 'Echo 請求失敗';
+
+  @override
+  String echoExtensionsCount(int count) {
+    return '$count 個擴充功能';
+  }
+
+  @override
+  String echoFilteredCount(int count) {
+    return '$count 個不受支援（歌詞/追蹤器/其他/非音樂）';
+  }
+
+  @override
+  String echoHiddenNsfwCount(int count) {
+    return '$count 個已隱藏（18+ 開關關閉）';
+  }
+
+  @override
+  String get echoAndroidOnly =>
+      'Echo 擴充功能是 Android 程式碼，無法在此平台上執行。可以在此管理索引，但擴充功能不會在此裝置上安裝或播放。';
+
+  @override
+  String get echoSearchTracks => '搜尋曲目';
+
+  @override
+  String get echoSearchHint => '歌曲或藝人';
+
+  @override
+  String get echoNoTracks => '尚無曲目。使用已啟用的擴充功能搜尋。';
+
+  @override
+  String get echoNoActiveExtensions => '沒有已啟用的 Echo 擴充功能。在下方新增索引並開啟一個。';
+
+  @override
+  String get echoInstalled => '已安裝';
+
+  @override
+  String get echoUpdateExtension => '更新擴充功能';
 }

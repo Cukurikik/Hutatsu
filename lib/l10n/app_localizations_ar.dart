@@ -6946,4 +6946,76 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get torrentCacheCleared => 'تم مسح ذاكرة التورنت المؤقتة';
+
+  @override
+  String get suggestedKindMusic => 'موسيقى';
+
+  @override
+  String get echoExtensions => 'إضافات Echo';
+
+  @override
+  String get echoAddIndex => 'إضافة فهرس';
+
+  @override
+  String get echoIndexUrl => 'رابط فهرس Echo';
+
+  @override
+  String get echoPrivacyNote =>
+      'إضافات Echo هي كود أندرويد من طرف ثالث مع وصول كامل إلى التطبيق. تُدعم إضافات الموسيقى فقط؛ وتُصفّى كلمات الأغاني والمتعقبات وأدوات التنزيل والعناصر غير الموسيقية. لا تُنزَّل الإضافة إلا عند تشغيلها بعد تأكيد الثقة، وترى المقاطع التي تبحث عنها وتشغلها. لا يتم تسجيل الدخول ولا تُعطى بيانات اعتماد للإضافات، لذا قد لا تعمل الإضافات التي تحتاج إلى حساب. محتوى 18+ ليس موسومًا دائمًا. فعّل فقط الإضافات التي تثق بها.';
+
+  @override
+  String get echoExtensionsEnabled => 'تفعيل إضافات Echo';
+
+  @override
+  String get echoNoRepositories => 'لا توجد فهارس بعد. أضف واحدًا للبدء.';
+
+  @override
+  String get echoRepositoryAdded => 'تمت إضافة الفهرس';
+
+  @override
+  String get echoRepositoryRemoved => 'تمت إزالة الفهرس';
+
+  @override
+  String get echoRepositoryRefreshed => 'تم تحديث الفهرس';
+
+  @override
+  String get echoRequestFailed => 'فشل طلب Echo';
+
+  @override
+  String echoExtensionsCount(int count) {
+    return '$count إضافة';
+  }
+
+  @override
+  String echoFilteredCount(int count) {
+    return '$count غير مدعومة (كلمات/متعقب/أخرى/غير موسيقى)';
+  }
+
+  @override
+  String echoHiddenNsfwCount(int count) {
+    return '$count مخفية (مفتاح 18+ متوقف)';
+  }
+
+  @override
+  String get echoAndroidOnly =>
+      'إضافات Echo هي كود أندرويد ولا يمكنها العمل على هذه المنصة. يمكن إدارة الفهارس هنا، لكن الإضافات لن تُثبَّت أو تُشغَّل على هذا الجهاز.';
+
+  @override
+  String get echoSearchTracks => 'بحث المقاطع';
+
+  @override
+  String get echoSearchHint => 'أغنية أو فنان';
+
+  @override
+  String get echoNoTracks => 'لا توجد مقاطع بعد. ابحث بإضافة نشطة.';
+
+  @override
+  String get echoNoActiveExtensions =>
+      'لا توجد إضافة Echo نشطة. أضف فهرسًا وشغّل واحدة أدناه.';
+
+  @override
+  String get echoInstalled => 'مثبتة';
+
+  @override
+  String get echoUpdateExtension => 'تحديث الإضافة';
 }

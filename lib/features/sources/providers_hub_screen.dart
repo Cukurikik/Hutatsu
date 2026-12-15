@@ -20,6 +20,7 @@ import '../../core/nuvio/nuvio_manager.dart';
 import '../../core/seanime/seanime_manager.dart';
 import '../../core/shosetsu/shosetsu_manager.dart';
 import '../../core/hayase/hayase_manager.dart';
+import '../../core/echo/echo_manager.dart';
 import '../../core/stremio/stremio_manager.dart';
 import '../../core/stremio/stremio_ref.dart';
 import '../../core/provider/provider_repo_registry.dart';
@@ -33,6 +34,7 @@ import 'bloc/sources_state.dart';
 import 'nuvio_sources_screen.dart';
 import 'seanime_sources_screen.dart';
 import 'hayase_sources_screen.dart';
+import 'echo_sources_screen.dart';
 import 'shosetsu_sources_screen.dart';
 import 'tsundoku_sources_screen.dart';
 import 'ireader_sources_screen.dart';
@@ -105,6 +107,7 @@ class _HubPhoneView extends StatelessWidget {
         if (sl.isRegistered<SeanimeManager>()) sl<SeanimeManager>(),
         if (sl.isRegistered<ShosetsuManager>()) sl<ShosetsuManager>(),
         if (sl.isRegistered<HayaseManager>()) sl<HayaseManager>(),
+        if (sl.isRegistered<EchoManager>()) sl<EchoManager>(),
       ]),
       builder: (context, _) => _body(context, mangayomi),
     );
@@ -369,6 +372,28 @@ class _HubPhoneView extends StatelessWidget {
                 (nav) => nav.push<void>(
                   MaterialPageRoute(
                     builder: (_) => const HayaseSourcesScreen(),
+                  ),
+                ),
+              ),
+            ),
+          ],
+          if (sl.isRegistered<EchoManager>()) ...[
+            const SizedBox(height: 12),
+            _EcoRow(
+              icon: Icons.music_note_outlined,
+              title: 'Echo',
+              desc: Platform.isAndroid
+                  ? 'Music extensions'
+                  : 'Music extensions (Android only)',
+              info:
+                  '${sl<EchoManager>().activeExtensions.length} extensions · '
+                  '${sl<EchoManager>().repos.length} repos',
+              active: false,
+              updateCount: 0,
+              onTap: () => open(
+                (nav) => nav.push<void>(
+                  MaterialPageRoute(
+                    builder: (_) => const EchoSourcesScreen(),
                   ),
                 ),
               ),
@@ -809,6 +834,7 @@ class _HubTvViewState extends State<_HubTvView> {
         if (sl.isRegistered<SeanimeManager>()) sl<SeanimeManager>(),
         if (sl.isRegistered<ShosetsuManager>()) sl<ShosetsuManager>(),
         if (sl.isRegistered<HayaseManager>()) sl<HayaseManager>(),
+        if (sl.isRegistered<EchoManager>()) sl<EchoManager>(),
       ]),
       builder: (context, _) => _body(context, mangayomi),
     );
@@ -993,6 +1019,20 @@ class _HubTvViewState extends State<_HubTvView> {
                           (nav) => nav.push<void>(
                             MaterialPageRoute(
                               builder: (_) => const HayaseSourcesScreen(),
+                            ),
+                          ),
+                        ),
+                      ),
+                    if (sl.isRegistered<EchoManager>())
+                      row(
+                        icon: Icons.music_note_outlined,
+                        title: 'Echo',
+                        subtitle:
+                            '${sl<EchoManager>().activeExtensions.length} extensions',
+                        onTap: () => _openRoute(
+                          (nav) => nav.push<void>(
+                            MaterialPageRoute(
+                              builder: (_) => const EchoSourcesScreen(),
                             ),
                           ),
                         ),

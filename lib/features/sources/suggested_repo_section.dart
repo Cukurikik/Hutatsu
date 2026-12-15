@@ -288,6 +288,7 @@ class _SuggestedRepoTile extends StatelessWidget {
       SuggestedRepoFormat.seanime => 'Seanime',
       SuggestedRepoFormat.shosetsu => 'Shosetsu',
       SuggestedRepoFormat.hayase => 'Hayase',
+      SuggestedRepoFormat.echo => 'Echo',
     };
     final kind = switch (repo.kind) {
       SuggestedRepoKind.streaming => l10n.suggestedKindStreaming,
@@ -295,6 +296,7 @@ class _SuggestedRepoTile extends StatelessWidget {
       SuggestedRepoKind.manga => l10n.suggestedKindManga,
       SuggestedRepoKind.novel => l10n.suggestedKindNovel,
       SuggestedRepoKind.animeManga => l10n.suggestedKindAnimeManga,
+      SuggestedRepoKind.music => l10n.suggestedKindMusic,
     };
     // Stremio tiles subtitle by primary function, not catalogue kind.
     if (repo.format == SuggestedRepoFormat.stremio) {
@@ -316,7 +318,8 @@ class _SuggestedRepoTile extends StatelessWidget {
         repo.format == SuggestedRepoFormat.nuvio ||
         repo.format == SuggestedRepoFormat.seanime ||
         repo.format == SuggestedRepoFormat.shosetsu ||
-        repo.format == SuggestedRepoFormat.hayase) {
+        repo.format == SuggestedRepoFormat.hayase ||
+        repo.format == SuggestedRepoFormat.echo) {
       return '$format · $kind · ${l10n.suggestedRepoNsfwUnmarked}';
     }
     final group = repo.group;

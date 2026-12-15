@@ -759,3 +759,226 @@ Future<List<File>> verifyInstalledJarDir({
     DexQuarantine.setVerifying(DexEcosystem.kotatsu, false);
   }
 }
+
+/// Echo pin identity from an artifact key `<repoTag>@<id>`
+/// (ronde 59): repo-scoped like Kotatsu, because the same
+/// extension id from two indexes is two artifacts and the
+/// index declares no signer or hash of its own.
+String echoIdentity(String artifactKey) {
+  final at = artifactKey.indexOf('@');
+  if (at <= 0) return dexIdentity(DexEcosystem.echo, artifactKey);
+  return dexIdentity(
+    DexEcosystem.echo,
+    artifactKey.substring(at + 1),
+    tag: artifactKey.substring(0, at),
+  );
+}
+
+/// Verifies a staged Echo extension APK (ronde 59). The index
+/// declares no hash or signer; a GitHub release `digest`, when
+/// present, is download consistency only (index and asset can
+/// be replaced together), so the first install is explicit
+/// TOFU even when the digest matches and every hash-changing
+/// update needs explicit confirmation (auto-update/restore
+/// defer). A mismatching/malformed digest hard-rejects. The
+/// APK signer, when readable, is pinned for continuity.
+Future<DexTrustPin> verifyStagedEchoApk({
+  required String artifactKey,
+  required String displayName,
+  required int code,
+  required IntegrityField indexHash,
+  required File staging,
+  required DexTrustPinStore store,
+  DexTrustConfirm? confirm,
+  ApkTrustInfoFetcher? trustInfoFetcher,
+  String repoLabel = '',
+}) async {
+  final identity = echoIdentity(artifactKey);
+  final at = artifactKey.indexOf('@');
+  if (at <= 0 ||
+      !isSafeDexIdentityPart(artifactKey.substring(0, at)) ||
+      !isSafeDexIdentityPart(artifactKey.substring(at + 1))) {
+    throw const DexTrustRefused(DexTrustReason.unreadable);
+  }
+  await store.ensureLoaded();
+  final pin = await store.pinFor(identity);
+  String? hash;
+  var unreadable = false;
+  try {
+    final size = await staging.length();
+    if (size == 0 || size > dexMaxFileBytes) {
+      throw DexTrustRefused(
+        size > dexMaxFileBytes
+            ? DexTrustReason.fileTooLarge
+            : DexTrustReason.unreadable,
+        displayName: displayName,
+      );
+    }
+    if (!await hasZipMagic(staging)) unreadable = true;
+    hash = await _hashFile(staging);
+  } on DexTrustRefused {
+    rethrow;
+  } catch (_) {
+    unreadable = true;
+  }
+  ApkTrustInfo? info;
+  if (trustInfoFetcher != null && !unreadable) {
+    try {
+      info = await trustInfoFetcher(staging.path);
+    } catch (_) {
+      info = null;
+    }
+  }
+  if (info == null) unreadable = true;
+  final effectiveCode = (info != null && info.code > 0) ? info.code : code;
+  final decision = evaluateDexInstall(
+    pin: pin,
+    hash: hash,
+    signers: info?.signers ?? const [],
+    code: effectiveCode,
+    indexHash: indexHash,
+    pinStoreCorrupt: store.corrupt,
+    unreadable: unreadable,
+    indexHashConsistencyOnly: true,
+  );
+  if (decision.rejected) {
+    logDexTrustVerdict(DexEcosystem.echo, decision.reason!);
+    throw DexTrustRefused(decision.reason!, displayName: displayName);
+  }
+  if (decision.needsConfirm) {
+    logDexTrustVerdict(DexEcosystem.echo, decision.reason!);
+    final challenge = DexTrustChallenge(
+      identity: identity,
+      ecosystem: DexEcosystem.echo,
+      displayName: displayName,
+      reason: decision.reason!,
+      oldCode: pin?.code ?? 0,
+      newCode: effectiveCode,
+      hash: hash!,
+      signers: info?.signers ?? const [],
+      permissions: info?.permissions ?? const [],
+      repoLabel: repoLabel,
+    );
+    final accepted = confirm != null && await confirm(challenge);
+    if (!accepted) {
+      throw DexTrustRefused(decision.reason!, displayName: displayName);
+    }
+  }
+  return DexTrustPin(
+    identity: identity,
+    hash: hash!,
+    signers: info?.signers ?? const [],
+    code: effectiveCode,
+    origin: decision.origin ?? DexTrustOrigin.tofu,
+    pinnedAtMs: store.clock.now().millisecondsSinceEpoch,
+  );
+}
+
+/// Boot verification for the Echo APK directory. Same
+/// quarantine contract as [verifyInstalledJarDir]; file names
+/// are `<repoTag>@<id>.apk`, identity `echo:<repoTag>:<id>`.
+Future<List<File>> verifyInstalledEchoDir({
+  required Directory dir,
+  required DexTrustPinStore store,
+  ApkTrustInfoFetcher? trustInfoFetcher,
+}) async {
+  DexQuarantine.setVerifying(DexEcosystem.echo, true);
+  try {
+    await store.ensureLoaded();
+    await store.writeMirror();
+    if (!await dir.exists()) return const [];
+    final files = await dir
+        .list()
+        .where((e) => e is File && e.path.endsWith('.apk'))
+        .cast<File>()
+        .toList();
+    for (final bak in await dir
+        .list()
+        .where((e) => e is File && e.path.endsWith('.apk.bak'))
+        .cast<File>()
+        .toList()) {
+      final finalPath = bak.path.substring(0, bak.path.length - 4);
+      final name = _echoStem(finalPath);
+      final pin = await store.pinFor(echoIdentity(name));
+      final finalFile = File(finalPath);
+      if (!await finalFile.exists()) {
+        await bak.rename(finalPath);
+        if (!files.any((f) => f.path == finalPath)) files.add(File(finalPath));
+        continue;
+      }
+      if (pin == null) continue;
+      final finalOk = await _hashFile(finalFile) == pin.hash;
+      if (!finalOk && await _hashFile(bak) == pin.hash) {
+        await finalFile.delete();
+        await bak.rename(finalPath);
+        if (!files.any((f) => f.path == finalPath)) files.add(File(finalPath));
+      }
+    }
+    final verified = <File>[];
+    const chunk = 4;
+    for (var i = 0; i < files.length; i += chunk) {
+      final slice = files.skip(i).take(chunk);
+      final results = await Future.wait(
+        slice.map((file) async {
+          final name = _echoStem(file.path);
+          final identity = echoIdentity(name);
+          String? hash;
+          var unreadable = false;
+          try {
+            if (!await hasZipMagic(file)) unreadable = true;
+            hash = await _hashFile(file);
+          } catch (_) {
+            unreadable = true;
+          }
+          ApkTrustInfo? info;
+          if (trustInfoFetcher != null && !unreadable) {
+            try {
+              info = await trustInfoFetcher(file.path);
+            } catch (_) {
+              info = null;
+            }
+          }
+          if (info == null) unreadable = true;
+          final pin = await store.pinFor(identity);
+          final decision = evaluateDexBoot(
+            pin: pin,
+            hash: hash,
+            signers: info?.signers ?? const [],
+            pinStoreCorrupt: store.corrupt,
+            unreadable: unreadable,
+          );
+          if (decision.allowed) {
+            DexQuarantine.remove(identity);
+            return file;
+          }
+          logDexTrustVerdict(DexEcosystem.echo, decision.reason!);
+          DexQuarantine.put(
+            DexQuarantineEntry(
+              identity: identity,
+              ecosystem: DexEcosystem.echo,
+              displayName: name,
+              filePath: file.path,
+              reason: decision.reason!,
+              hash: hash ?? '',
+              signers: info?.signers ?? const [],
+              code: info?.code ?? pin?.code ?? 0,
+              permissions: info?.permissions ?? const [],
+            ),
+          );
+          return null;
+        }),
+      );
+      verified.addAll(results.whereType<File>());
+    }
+    return verified;
+  } finally {
+    DexQuarantine.setVerifying(DexEcosystem.echo, false);
+  }
+}
+
+String _echoStem(String path) {
+  final name = path.split('/').last;
+  return name.endsWith('.apk')
+      ? name.substring(0, name.length - '.apk'.length)
+      : name;
+}

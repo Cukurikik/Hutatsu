@@ -1,0 +1,1164 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io' show Platform;
+
+import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
+import 'package:hive/hive.dart';
+import 'package:hutatsu/core/hive/safe_box.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
+
+import '../async/serial_queue.dart';
+import '../cache/index_cache.dart';
+import '../dexgate/dex_trust.dart';
+import '../network/bounded_stream.dart';
+import '../network/public_https_url.dart';
+import '../profiles/profile_sources.dart';
+import 'echo_extension_service.dart';
+import 'echo_index.dart';
+import 'echo_repo_url.dart';
+import 'echo_track.dart';
+
+/// One installed Echo index, as stored.
+class EchoRepo {
+  const EchoRepo({
+    required this.key,
+    required this.url,
+    required this.name,
+    required this.extensions,
+    required this.filteredCounts,
+    required this.userEnabled,
+    this.enabledByProfile = const {},
+    this.installed = const {},
+  });
+
+  /// Normalised index URL — the de-duplication key shared with
+  /// the suggestion tile (`echoRepoUrlKey`).
+  final String key;
+  final String url;
+  final String name;
+
+  /// Music extensions only. Filtered types (lyrics, tracker,
+  /// misc, non-music) never appear here.
+  final List<EchoExtensionInfo> extensions;
+
+  /// Filtered-out counts by declared type/reason, stated in UI.
+  final Map<String, int> filteredCounts;
+
+  /// The ACTIVE profile's per-extension switches. Adding an
+  /// index switches nothing on and downloads no code; an
+  /// extension's APK is fetched only when the user enables it.
+  final Map<String, bool> userEnabled;
+  final Map<String, Map<String, bool>> enabledByProfile;
+
+  /// Installed records by extension id (path, version, code,
+  /// capabilities). Device state, never in a backup.
+  final Map<String, Map<String, dynamic>> installed;
+
+  String get tag => echoRepoTag(key);
+  int get filteredTotal =>
+      filteredCounts.values.fold(0, (sum, n) => sum + n);
+
+  bool isUserEnabled(EchoExtensionInfo extension) =>
+      userEnabled[extension.id] == true;
+
+  bool isInstalled(EchoExtensionInfo extension) =>
+      installed.containsKey(extension.id);
+
+  String artifactKey(EchoExtensionInfo extension) =>
+      echoArtifactKey(tag, extension.id);
+}
+
+class EchoInstallException implements Exception {
+  const EchoInstallException(this.message);
+  final String message;
+  @override
+  String toString() => message;
+}
+
+/// Owns installed Echo indexes and their music extensions
+/// (ronde 59). Nothing is fetched at boot or when a screen
+/// opens: the index is fetched on add/refresh, an extension
+/// APK only on explicit enable/install, through the DEX gate.
+/// No login is performed and no credentials are collected,
+/// stored or handed to extensions. Android-only: elsewhere
+/// the surface states the limit and nothing registers.
+class EchoManager extends ChangeNotifier {
+  EchoManager({
+    required Dio dio,
+    this.profiles,
+    Duration? fetchTimeout,
+    bool Function()? nsfwAllowed,
+    IndexCache? indexCache,
+    IndexFetcher? indexFetcher,
+    EchoExtensionService? service,
+    bool? androidSupported,
+  }) : _dio = dio,
+       _indexCache = indexCache,
+       _indexFetcher = indexFetcher,
+       _fetchTimeout = fetchTimeout ?? defaultFetchTimeout,
+       _nsfwAllowed = nsfwAllowed,
+       _service = service ?? EchoExtensionService(dio: dio),
+       androidSupported = androidSupported ?? Platform.isAndroid;
+
+  static const String boxName = 'echo_repos';
+  static const String _masterKey = '__master_enabled';
+
+  static const Duration defaultFetchTimeout = Duration(seconds: 15);
+  static const int maxIndexBytes = 2 * 1024 * 1024;
+
+  final Dio _dio;
+  final IndexCache? _indexCache;
+  final IndexFetcher? _indexFetcher;
+  final ProfileSources? profiles;
+  final Duration _fetchTimeout;
+  final bool Function()? _nsfwAllowed;
+  final EchoExtensionService _service;
+
+  /// Echo extensions are Android DEX; other platforms get an
+  /// honest unavailable surface, never a broken one.
+  final bool androidSupported;
+
+  EchoExtensionService get service => _service;
+
+  int _revision = 0;
+  int get revision => _revision;
+
+  final SerialQueue _switchQueue = SerialQueue();
+  final SerialQueue _recordQueue = SerialQueue();
+  final Set<String> _loadedArtifacts = {};
+
+  /// Called when playback from an extension must stop
+  /// (disable, master off, repo removed). Wired by the player.
+  void Function(String artifactKey)? onExtensionStopped;
+
+  IndexCacheFreshness? repoStatus(String repoKey) {
+    final repo = _storedRepo(repoKey);
+    if (repo == null) return null;
+    return _indexCache?.repoStatus('echo', repo.url);
+  }
+
+  bool repoIsStale(String repoKey) =>
+      repoStatus(repoKey) == IndexCacheFreshness.stale;
+
+  Future<void> init() async {
+    if (!Hive.isBoxOpen(boxName)) {
+      await openBoxSafely<dynamic>(boxName);
+    }
+  }
+
+  Box<dynamic> get _box => Hive.box<dynamic>(boxName);
+
+  String get _profileId => profiles?.effective() ?? 'default';
+
+  bool get nsfwAllowed => _nsfwAllowed?.call() ?? false;
+
+  bool get masterEnabled => _masterEnabledFor(_profileId);
+
+  bool _masterEnabledFor(String profileId) {
+    final own = _box.get('$_masterKey:$profileId');
+    if (own is bool) return own;
+    if (profileId == 'default') return _box.get(_masterKey) != false;
+    return true;
+  }
+
+  String get currentProfileId => _profileId;
+
+  void _requireOwnList() {
+    if (profiles?.isLocked ?? false) throw const SourcesLockedException();
+  }
+
+  void _changed() {
+    _revision++;
+    notifyListeners();
+  }
+
+  bool _owns(String repoKey) => _ownsFor(repoKey, _profileId);
+
+  bool _ownsFor(String repoKey, String profileId) =>
+      profiles == null ||
+      profiles!.isVisible(
+        ProfileSources.nsEchoRepo,
+        repoKey,
+        ProfileId(profileId),
+      );
+
+  List<EchoRepo> get repos => [
+    for (final repo in _storedRepos())
+      if (_owns(repo.key)) repo,
+  ];
+
+  List<EchoRepo> get allRepos => _storedRepos();
+
+  List<EchoRepo> _storedRepos() {
+    final out = <EchoRepo>[];
+    for (final key in _box.keys) {
+      if (key is! String || key.startsWith('__')) continue;
+      final raw = _box.get(key);
+      if (raw is! Map) continue;
+      out.add(_repoFromStored(key, raw));
+    }
+    out.sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+    return out;
+  }
+
+  EchoRepo _repoFromStored(String key, Map<dynamic, dynamic> raw) {
+    final extensions = <EchoExtensionInfo>[];
+    final rawExtensions = raw['extensions'];
+    if (rawExtensions is List) {
+      for (final entry in rawExtensions) {
+        if (entry is Map) extensions.add(EchoExtensionInfo.fromJson(entry));
+      }
+    }
+    Map<String, bool> switchesOf(Object? rawMap) => {
+      if (rawMap is Map)
+        for (final e in rawMap.entries) '${e.key}': e.value == true,
+    };
+    final byProfile = <String, Map<String, bool>>{};
+    final rawByProfile = raw['enabledByProfile'];
+    if (rawByProfile is Map) {
+      for (final e in rawByProfile.entries) {
+        byProfile['${e.key}'] = switchesOf(e.value);
+      }
+    }
+    final filtered = <String, int>{};
+    final rawFiltered = raw['filteredCounts'];
+    if (rawFiltered is Map) {
+      for (final e in rawFiltered.entries) {
+        if (e.value is num) filtered['${e.key}'] = (e.value as num).toInt();
+      }
+    }
+    final installed = <String, Map<String, dynamic>>{};
+    final rawInstalled = raw['installed'];
+    if (rawInstalled is Map) {
+      for (final e in rawInstalled.entries) {
+        if (e.value is Map) {
+          installed['${e.key}'] = Map<String, dynamic>.from(e.value as Map);
+        }
+      }
+    }
+    return EchoRepo(
+      key: key,
+      url: '${raw['url'] ?? ''}',
+      name: '${raw['name'] ?? ''}',
+      extensions: extensions,
+      filteredCounts: filtered,
+      userEnabled: byProfile[_profileId] ?? const {},
+      enabledByProfile: byProfile,
+      installed: installed,
+    );
+  }
+
+  Map<String, dynamic> _storedMap(EchoRepo repo) {
+    final previous = _box.get(repo.key);
+    return {
+      'url': repo.url,
+      'name': repo.name,
+      'extensions': [for (final e in repo.extensions) e.toJson()],
+      'filteredCounts': repo.filteredCounts,
+      'enabledByProfile': repo.enabledByProfile,
+      'installed':
+          previous is Map && previous['installed'] is Map
+              ? Map<String, dynamic>.from(previous['installed'] as Map)
+              : repo.installed,
+    };
+  }
+
+  EchoRepo _withSwitches(
+    EchoRepo repo,
+    Map<String, Map<String, bool>> byProfile, {
+    List<EchoExtensionInfo>? extensions,
+    Map<String, int>? filteredCounts,
+    String? profileId,
+  }) => EchoRepo(
+    key: repo.key,
+    url: repo.url,
+    name: repo.name,
+    extensions: extensions ?? repo.extensions,
+    filteredCounts: filteredCounts ?? repo.filteredCounts,
+    userEnabled: byProfile[profileId ?? _profileId] ?? const {},
+    enabledByProfile: byProfile,
+    installed: repo.installed,
+  );
+
+  EchoRepo? _storedRepo(String key) =>
+      _storedRepos().where((r) => r.key == key).firstOrNull;
+
+  bool isAdded(String url) {
+    final key = echoRepoUrlKey(url);
+    return repos.any((repo) => repo.key == key);
+  }
+
+  List<String> get addedUrls => [for (final repo in repos) repo.url];
+
+  String _repoNameFor(String url) {
+    final uri = Uri.tryParse(url);
+    if (uri == null) return url;
+    final segs = uri.pathSegments.where((s) => s.isNotEmpty).toList();
+    if (uri.host == 'raw.githubusercontent.com' && segs.length >= 2) {
+      return '${segs[0]}/${segs[1]}';
+    }
+    final dir = segs.length > 1 ? segs.sublist(0, segs.length - 1) : const [];
+    return dir.isEmpty ? uri.host : '${uri.host}/${dir.join('/')}';
+  }
+
+  Future<EchoRepo?> _claimStored(String key, String profileId) {
+    return _recordQueue.run(() async {
+      final stored = _storedRepo(key);
+      if (stored == null) return null;
+      if (_ownsFor(key, profileId) || (profiles?.isRestoring ?? false)) {
+        return _withSwitches(
+          stored,
+          stored.enabledByProfile,
+          profileId: profileId,
+        );
+      }
+      // Fresh claim: switches recorded under this profile
+      // before it claimed the repo are stripped, never
+      // inherited.
+      final byProfile = {
+        for (final e in stored.enabledByProfile.entries)
+          if (e.key != profileId) e.key: {...e.value},
+      };
+      final stripped = _withSwitches(stored, byProfile, profileId: profileId);
+      await _box.put(key, _storedMap(stripped));
+      await profiles?.addOwner(
+        ProfileSources.nsEchoRepo,
+        key,
+        alreadyOnDevice: true,
+        forProfile: ProfileId(profileId),
+      );
+      _changed();
+      return stripped;
+    });
+  }
+
+  Future<EchoRepo> _installFetched(EchoRepo fetched, String profileId) {
+    return _recordQueue.run(() async {
+      final existing = _storedRepo(fetched.key);
+      if (existing == null) {
+        await _box.put(fetched.key, _storedMap(fetched));
+        await profiles?.addOwner(
+          ProfileSources.nsEchoRepo,
+          fetched.key,
+          alreadyOnDevice: false,
+          forProfile: ProfileId(profileId),
+        );
+        _changed();
+        return fetched;
+      }
+      final keepMine =
+          _ownsFor(fetched.key, profileId) ||
+          (profiles?.isRestoring ?? false);
+      final byProfile = {
+        for (final e in existing.enabledByProfile.entries)
+          if (keepMine || e.key != profileId) e.key: {...e.value},
+      };
+      final merged = EchoRepo(
+        key: fetched.key,
+        url: fetched.url,
+        name: fetched.name,
+        extensions: fetched.extensions,
+        filteredCounts: fetched.filteredCounts,
+        userEnabled: byProfile[profileId] ?? const {},
+        enabledByProfile: byProfile,
+        installed: existing.installed,
+      );
+      await _box.put(fetched.key, _storedMap(merged));
+      await profiles?.addOwner(
+        ProfileSources.nsEchoRepo,
+        fetched.key,
+        alreadyOnDevice: true,
+        forProfile: ProfileId(profileId),
+      );
+      _changed();
+      return merged;
+    });
+  }
+
+  ({List<EchoExtensionInfo> extensions, Map<String, int> filteredCounts})
+  _parseIndexText(String text) {
+    final Object? decoded;
+    try {
+      decoded = jsonDecode(text);
+    } on FormatException {
+      throw const EchoInstallException(
+        'That URL did not return an Echo extension index.',
+      );
+    }
+    try {
+      return parseEchoIndex(decoded);
+    } on EchoFormatException catch (e) {
+      throw EchoInstallException(e.message);
+    }
+  }
+
+  /// Adds an index by URL through the one path behind both
+  /// the manual field and a suggested-repo tap. Fetches the
+  /// index only: no code, nothing switched on. An index with
+  /// no music extension is rejected honestly. A repo already
+  /// on the device for another profile is claimed without a
+  /// fetch.
+  Future<EchoRepo> addRepo(String url) => _addRepo(url, _profileId);
+
+  Future<EchoRepo> _addRepo(String url, String profileId) async {
+    _requireOwnList();
+    final trimmed = url.trim();
+    final key = echoRepoUrlKey(trimmed);
+    if (_storedRepo(key) != null) {
+      final claimed = await _claimStored(key, profileId);
+      if (claimed != null) return claimed;
+    }
+    final uri = Uri.tryParse(trimmed);
+    if (uri == null || !isPublicHttpsUrl(uri)) {
+      throw const EchoInstallException(
+        'Enter a public https Echo index URL.',
+      );
+    }
+    final fetched = await _fetchIndexText(
+      trimmed,
+      validate: (body) {
+        final parsed = _parseIndexText(body);
+        if (parsed.extensions.isEmpty) {
+          throw EchoInstallException(
+            'That index lists no supported extensions '
+            '(${parsed.filteredCounts.values.fold(0, (a, b) => a + b)} '
+            'filtered out: only music extensions are supported; '
+            'lyrics, tracker and misc are not).',
+          );
+        }
+        return true;
+      },
+    );
+    final parsed = _parseIndexText(fetched.text);
+    if (parsed.extensions.isEmpty) {
+      throw const EchoInstallException(
+        'That index lists no supported extensions.',
+      );
+    }
+    final repo = EchoRepo(
+      key: key,
+      url: trimmed,
+      name: _repoNameFor(trimmed),
+      extensions: parsed.extensions,
+      filteredCounts: parsed.filteredCounts,
+      userEnabled: const {},
+    );
+    return _installFetched(repo, profileId);
+  }
+
+  /// Re-fetches the index, keeping switches and installed
+  /// records for extensions that survive. A stale body proves
+  /// nothing current and leaves the repo untouched. Installed
+  /// APKs are never silently replaced: an update is an
+  /// explicit reinstall through the DEX gate.
+  Future<int> refreshRepo(
+    String repoKey, {
+    bool force = true,
+    bool background = false,
+  }) async {
+    if (!background) _requireOwnList();
+    final repo = repos.where((r) => r.key == repoKey).firstOrNull;
+    if (repo == null) return 0;
+    try {
+      final fetched = await _fetchIndexText(
+        repo.url,
+        force: force,
+        validate: (body) {
+          final parsed = _parseIndexText(body);
+          if (parsed.extensions.isEmpty) {
+            throw const EchoInstallException(
+              'That index lists no supported extensions.',
+            );
+          }
+          return true;
+        },
+      );
+      if (fetched.freshness == IndexCacheFreshness.stale) {
+        if (background) return 0;
+        throw const EchoInstallException(
+          'That index could not be refreshed; '
+          'the installed copy was kept.',
+        );
+      }
+      final parsed = _parseIndexText(fetched.text);
+      if (parsed.extensions.isEmpty) {
+        throw const EchoInstallException(
+          'That index lists no supported extensions.',
+        );
+      }
+      var changed = 0;
+      final newById = {for (final e in parsed.extensions) e.id: e};
+      for (final old in repo.extensions) {
+        if (!repo.isUserEnabled(old)) continue;
+        final fresh = newById[old.id];
+        if (fresh == null || fresh.updateUrl != old.updateUrl) changed++;
+      }
+      final refreshed = await _recordQueue.run(() async {
+        final fresh = _storedRepo(repoKey);
+        if (fresh == null) return false;
+        final updated = _withSwitches(
+          fresh,
+          {
+            for (final e in fresh.enabledByProfile.entries)
+              e.key: {
+                for (final ext in parsed.extensions)
+                  if (e.value.containsKey(ext.id)) ext.id: e.value[ext.id]!,
+              },
+          },
+          extensions: parsed.extensions,
+          filteredCounts: parsed.filteredCounts,
+        );
+        await _box.put(repoKey, _storedMap(updated));
+        return true;
+      });
+      if (refreshed) {
+        for (final old in repo.extensions) {
+          if (!repo.isUserEnabled(old)) continue;
+          final fresh = newById[old.id];
+          if (fresh == null || fresh.updateUrl != old.updateUrl) {
+            onExtensionStopped?.call(repo.artifactKey(old));
+          }
+        }
+        _changed();
+      }
+      return refreshed ? changed : 0;
+    } catch (_) {
+      if (background) return 0;
+      rethrow;
+    }
+  }
+
+  Future<void> removeRepo(String repoKey) async {
+    _requireOwnList();
+    final profileId = _profileId;
+    final repo = repos.where((r) => r.key == repoKey).firstOrNull;
+    if (repo == null) return;
+    final p = profiles;
+    final lastOwner =
+        p == null ||
+        await p.removeOwner(
+          ProfileSources.nsEchoRepo,
+          repoKey,
+          forProfile: ProfileId(profileId),
+        );
+    List<Map<String, dynamic>> toUninstall = const [];
+    await _recordQueue.run(() async {
+      final fresh = _storedRepo(repoKey);
+      if (fresh == null) return;
+      final otherOwners =
+          p
+              ?.recordedOwners(ProfileSources.nsEchoRepo, repoKey)
+              .where((owner) => owner != profileId) ??
+          const <String>[];
+      if (lastOwner && otherOwners.isEmpty) {
+        toUninstall = [
+          for (final e in fresh.installed.entries)
+            {'artifactKey': echoArtifactKey(fresh.tag, e.key), ...e.value},
+        ];
+        await _box.delete(repoKey);
+        return;
+      }
+      final byProfile = {
+        for (final e in fresh.enabledByProfile.entries)
+          if (e.key != profileId) e.key: {...e.value},
+      };
+      await _box.put(
+        repoKey,
+        _storedMap(_withSwitches(fresh, byProfile, profileId: profileId)),
+      );
+    });
+    if (toUninstall.isEmpty) {
+      // Another profile still owns the repo, so nothing is
+      // uninstalled — but this profile removed it, so its
+      // playback stops now.
+      for (final ext in repo.extensions) {
+        onExtensionStopped?.call(repo.artifactKey(ext));
+      }
+    }
+    for (final record in toUninstall) {
+      final artifactKey = '${record['artifactKey']}';
+      _loadedArtifacts.remove(artifactKey);
+      onExtensionStopped?.call(artifactKey);
+      await _service.uninstall(artifactKey, record['path'] as String?);
+    }
+    _changed();
+  }
+
+  Future<void> setMasterEnabled(bool enabled) async {
+    _requireOwnList();
+    final profileId = _profileId;
+    await _recordQueue.run(() => _box.put('$_masterKey:$profileId', enabled));
+    if (!enabled) {
+      for (final repo in _storedRepos()) {
+        if (!_ownsFor(repo.key, profileId)) continue;
+        for (final ext in repo.extensions) {
+          onExtensionStopped?.call(repo.artifactKey(ext));
+        }
+      }
+    }
+    _changed();
+  }
+
+  /// Switches one extension on or off for the active profile.
+  /// Switching on installs its APK now through the DEX gate
+  /// ([confirm] shows the trust dialog), so a broken or
+  /// untrusted extension is reported here instead of at play
+  /// time. An adult-flagged extension cannot be switched on
+  /// while the 18+ toggle is off.
+  Future<void> setExtensionEnabled(
+    String repoKey,
+    String extensionId,
+    bool enabled, {
+    DexTrustConfirm? confirm,
+  }) async {
+    _requireOwnList();
+    final repo = repos.where((r) => r.key == repoKey).firstOrNull;
+    final ext = repo?.extensions
+        .where((e) => e.id == extensionId)
+        .firstOrNull;
+    if (repo == null || ext == null) return;
+    await _setEnabledForProfile(repo, ext, _profileId, enabled, confirm);
+    _changed();
+  }
+
+  Future<void> _setEnabledForProfile(
+    EchoRepo repo,
+    EchoExtensionInfo ext,
+    String profileId,
+    bool enabled,
+    DexTrustConfirm? confirm,
+  ) => _switchQueue.run(
+    () => _setEnabledLocked(repo, ext, profileId, enabled, confirm),
+  );
+
+  Future<void> _setEnabledLocked(
+    EchoRepo repo,
+    EchoExtensionInfo ext,
+    String profileId,
+    bool enabled,
+    DexTrustConfirm? confirm,
+  ) async {
+    final freshRepo = _storedRepo(repo.key);
+    final freshExt = freshRepo?.extensions
+        .where((e) => e.id == ext.id)
+        .firstOrNull;
+    if (freshRepo == null || freshExt == null) {
+      if (enabled) {
+        throw EchoInstallException(
+          freshRepo == null
+              ? 'This repository was removed.'
+              : 'This extension is no longer in the repository.',
+        );
+      }
+      return;
+    }
+    if (enabled) {
+      if (!androidSupported) {
+        throw const EchoInstallException(
+          'Echo extensions need Android; they cannot run on '
+          'this platform.',
+        );
+      }
+      if (freshExt.isNsfw && !nsfwAllowed) {
+        throw const EchoInstallException(
+          'This extension is flagged 18+ and the 18+ sources '
+          'toggle is off.',
+        );
+      }
+      if (!freshRepo.isInstalled(freshExt)) {
+        final record = await _service.install(
+          repoTag: freshRepo.tag,
+          extension: freshExt,
+          confirm: confirm,
+        );
+        await _recordQueue.run(() async {
+          final current = _storedRepo(repo.key);
+          if (current == null) {
+            throw const EchoInstallException(
+              'This repository was removed.',
+            );
+          }
+          final map = _storedMap(current);
+          final installed = Map<String, dynamic>.from(
+            map['installed'] as Map? ?? const {},
+          );
+          installed[freshExt.id] = record;
+          map['installed'] = installed;
+          await _box.put(repo.key, map);
+        });
+        _loadedArtifacts.add(freshRepo.artifactKey(freshExt));
+      }
+    }
+    final written = await _recordQueue.run(() async {
+      final current = _storedRepo(repo.key);
+      if (current == null ||
+          !current.extensions.any((e) => e.id == ext.id)) {
+        return false;
+      }
+      final byProfile = {
+        for (final e in current.enabledByProfile.entries)
+          e.key: {...e.value},
+      };
+      byProfile.putIfAbsent(profileId, () => {})[ext.id] = enabled;
+      await _box.put(
+        repo.key,
+        _storedMap(_withSwitches(current, byProfile, profileId: profileId)),
+      );
+      return true;
+    });
+    if (!written) {
+      if (enabled) {
+        throw const EchoInstallException('This repository was removed.');
+      }
+      return;
+    }
+    if (!enabled) {
+      onExtensionStopped?.call(freshRepo.artifactKey(freshExt));
+    }
+  }
+
+  /// Explicit update: reinstalls through the DEX gate, where
+  /// a changed hash needs confirmation. Never called in the
+  /// background.
+  Future<void> updateExtension(
+    String repoKey,
+    String extensionId, {
+    DexTrustConfirm? confirm,
+  }) async {
+    _requireOwnList();
+    final repo = repos.where((r) => r.key == repoKey).firstOrNull;
+    final ext = repo?.extensions
+        .where((e) => e.id == extensionId)
+        .firstOrNull;
+    if (repo == null || ext == null) return;
+    // Replacing the DEX under a playing track would keep old
+    // code running; stop first (stop means stop).
+    onExtensionStopped?.call(repo.artifactKey(ext));
+    final record = await _service.install(
+      repoTag: repo.tag,
+      extension: ext,
+      confirm: confirm,
+    );
+    await _recordQueue.run(() async {
+      final current = _storedRepo(repoKey);
+      if (current == null) return;
+      final map = _storedMap(current);
+      final installed = Map<String, dynamic>.from(
+        map['installed'] as Map? ?? const {},
+      );
+      installed[ext.id] = record;
+      map['installed'] = installed;
+      await _box.put(repoKey, map);
+    });
+    _loadedArtifacts.add(repo.artifactKey(ext));
+    _changed();
+  }
+
+  /// Accepts a quarantined Echo APK after the trust dialog.
+  /// Only an extension still listed by an owned repo can be
+  /// accepted — an orphan file has no index entry to enable
+  /// it from, so it stays quarantined and unloaded.
+  Future<void> acceptQuarantined(DexQuarantineEntry entry) async {
+    _requireOwnList();
+    final rest = entry.identity.startsWith('echo:')
+        ? entry.identity.substring('echo:'.length)
+        : '';
+    final colon = rest.indexOf(':');
+    if (colon <= 0) {
+      throw const EchoInstallException(
+        'This extension cannot be verified.',
+      );
+    }
+    final tag = rest.substring(0, colon);
+    final extId = rest.substring(colon + 1);
+    EchoRepo? repo;
+    EchoExtensionInfo? ext;
+    for (final candidate in repos) {
+      if (candidate.tag != tag) continue;
+      for (final e in candidate.extensions) {
+        if (e.id == extId) {
+          repo = candidate;
+          ext = e;
+        }
+      }
+    }
+    if (repo == null || ext == null) {
+      throw const EchoInstallException(
+        'This extension is no longer in a repository, so it '
+        'cannot be accepted.',
+      );
+    }
+    final artifactKey = repo.artifactKey(ext);
+    final record = await _service.acceptQuarantined(
+      entry,
+      artifactKey: artifactKey,
+      expectedId: ext.id,
+    );
+    await _recordQueue.run(() async {
+      final current = _storedRepo(repo!.key);
+      if (current == null) return;
+      final map = _storedMap(current);
+      final installed = Map<String, dynamic>.from(
+        map['installed'] as Map? ?? const {},
+      );
+      installed[ext!.id] = record;
+      map['installed'] = installed;
+      await _box.put(repo.key, map);
+    });
+    _loadedArtifacts.add(artifactKey);
+    _changed();
+  }
+
+  /// Extensions that may run right now: master on, repo
+  /// visible, user switched on, installed, 18+ gate
+  /// satisfied, and DEX exists on this platform.
+  List<({EchoRepo repo, EchoExtensionInfo extension})>
+  get activeExtensions {
+    if (!masterEnabled || !androidSupported) return const [];
+    return [
+      for (final repo in repos)
+        for (final ext in repo.extensions)
+          if (repo.isUserEnabled(ext) &&
+              repo.isInstalled(ext) &&
+              (!ext.isNsfw || nsfwAllowed))
+            (repo: repo, extension: ext),
+    ];
+  }
+
+  ({EchoRepo repo, EchoExtensionInfo extension})? _currentlyActive(
+    String artifactKey,
+    String profileId,
+  ) {
+    if (!androidSupported) return null;
+    if (!_masterEnabledFor(profileId)) return null;
+    for (final repo in _storedRepos()) {
+      if (!_ownsFor(repo.key, profileId)) continue;
+      for (final ext in repo.extensions) {
+        if (repo.artifactKey(ext) == artifactKey &&
+            repo.enabledByProfile[profileId]?[ext.id] == true &&
+            repo.isInstalled(ext) &&
+            (!ext.isNsfw || nsfwAllowed)) {
+          return (repo: repo, extension: ext);
+        }
+      }
+    }
+    return null;
+  }
+
+  Future<void> _ensureLoaded(EchoRepo repo, EchoExtensionInfo ext) async {
+    final artifactKey = repo.artifactKey(ext);
+    if (_loadedArtifacts.contains(artifactKey)) return;
+    final record = repo.installed[ext.id];
+    final path = record?['path'] as String?;
+    if (path == null || path.isEmpty) {
+      throw const EchoInstallException('This extension is not installed.');
+    }
+    final ok = await _service.loadInstalled(artifactKey, path, ext.id);
+    if (!ok) {
+      throw const EchoInstallException(
+        'This extension could not be loaded. It may have been '
+        'quarantined by the trust gate.',
+      );
+    }
+    _loadedArtifacts.add(artifactKey);
+  }
+
+  /// Searches every active extension; one extension failing
+  /// never sinks the others. Results keep extension order.
+  Future<List<EchoTrack>> search(String query) async {
+    final profileId = _profileId;
+    final out = <EchoTrack>[];
+    for (final active in activeExtensions) {
+      final artifactKey = active.repo.artifactKey(active.extension);
+      if (_currentlyActive(artifactKey, profileId) == null) continue;
+      try {
+        await _ensureLoaded(active.repo, active.extension);
+        if (_currentlyActive(artifactKey, profileId) == null) continue;
+        final found = await _service.search(artifactKey, query);
+        // Explicit tracks are adult-gated like flagged
+        // extensions: hidden while the 18+ toggle is off.
+        out.addAll(
+          nsfwAllowed ? found : found.where((t) => !t.isExplicit),
+        );
+      } catch (_) {
+        // Isolated per extension: a broken extension yields
+        // no tracks, the rest still answer.
+        continue;
+      }
+    }
+    return out;
+  }
+
+  /// Resolves a track only while its extension is still
+  /// active for the profile that started playback, so a
+  /// stale queue cannot keep resolving after disable,
+  /// master-off or a profile switch.
+  Future<List<EchoStream>> resolveStreams(
+    EchoTrack track, {
+    String? profileId,
+  }) async {
+    final captured = profileId ?? _profileId;
+    final active = _currentlyActive(track.extensionKey, captured);
+    if (active == null) {
+      throw const EchoInstallException(
+        'This extension is no longer active.',
+      );
+    }
+    await _ensureLoaded(active.repo, active.extension);
+    if (_currentlyActive(track.extensionKey, captured) == null) {
+      throw const EchoInstallException(
+        'This extension is no longer active.',
+      );
+    }
+    return _service.resolveStreams(track);
+  }
+
+  // ---- bounded fetch (index) ----
+
+  Future<({String text, IndexCacheFreshness? freshness})> _fetchIndexText(
+    String url, {
+    bool force = false,
+    required bool Function(String body) validate,
+  }) async {
+    final cache = _indexCache;
+    if (cache == null) {
+      final text = await _fetchBoundedText(url, maxIndexBytes);
+      validate(text);
+      return (text: text, freshness: null);
+    }
+    final uri = Uri.tryParse(url);
+    if (uri == null || !isPublicHttpsUrl(uri)) {
+      throw const EchoInstallException(
+        'Only public https URLs can be added.',
+      );
+    }
+    try {
+      final result = await cache.getOrFetch(
+        ecosystem: 'echo',
+        url: uri,
+        ttl: IndexCacheTtl.dexIndex,
+        force: force,
+        fetcher: _indexFetcher,
+        maxBodyBytes: maxIndexBytes,
+        validate: (bytes) =>
+            validate(utf8.decode(bytes, allowMalformed: true)),
+      );
+      cache.recordRepoStatus('echo', url, result.freshness);
+      return (
+        text: utf8.decode(result.bytes, allowMalformed: true),
+        freshness: result.freshness,
+      );
+    } on EchoInstallException {
+      rethrow;
+    } on IndexCacheException catch (e) {
+      throw EchoInstallException(switch (e.status) {
+        429 => 'The host is rate-limiting requests. Try again later.',
+        null when e.message.contains('timed out') =>
+          'The request timed out.',
+        null when e.message.contains('too large') => 'That file is too large.',
+        final status? => 'The host answered HTTP $status.',
+        _ => 'The request failed.',
+      });
+    } catch (_) {
+      throw const EchoInstallException('The request failed.');
+    }
+  }
+
+  Future<String> _fetchBoundedText(String url, int maxBytes) async {
+    final deadline = DateTime.now().add(_fetchTimeout);
+    var uri = Uri.tryParse(url);
+    for (var hop = 0; ; hop++) {
+      if (uri == null || !isPublicHttpsUrl(uri)) {
+        throw const EchoInstallException(
+          'Only public https URLs can be added.',
+        );
+      }
+      final remaining = deadline.difference(DateTime.now());
+      if (remaining <= Duration.zero) {
+        throw const EchoInstallException('The request timed out.');
+      }
+      final cancel = CancelToken();
+      final Response<ResponseBody> response;
+      try {
+        response = await _dio
+            .get<ResponseBody>(
+              uri.toString(),
+              cancelToken: cancel,
+              options: Options(
+                responseType: ResponseType.stream,
+                followRedirects: false,
+                validateStatus: (_) => true,
+                receiveTimeout: remaining,
+                sendTimeout: remaining,
+                extra: const {'hutatsu.echoExtension': true},
+              ),
+            )
+            .timeout(
+              remaining,
+              onTimeout: () {
+                cancel.cancel();
+                throw TimeoutException('echo fetch');
+              },
+            );
+      } on TimeoutException {
+        throw const EchoInstallException('The request timed out.');
+      } catch (_) {
+        throw const EchoInstallException('The request failed.');
+      }
+      final status = response.statusCode ?? 0;
+      if (status >= 300 && status < 400) {
+        final location = response.headers.value('location');
+        cancel.cancel();
+        await cancelStream(response.data?.stream);
+        if (location == null || hop >= 3) {
+          throw const EchoInstallException('Too many redirects.');
+        }
+        uri = uri.resolve(location);
+        continue;
+      }
+      if (status == 429) {
+        cancel.cancel();
+        await cancelStream(response.data?.stream);
+        throw const EchoInstallException(
+          'The host is rate-limiting requests. Try again later.',
+        );
+      }
+      if (status != 200) {
+        cancel.cancel();
+        await cancelStream(response.data?.stream);
+        throw EchoInstallException('The host answered HTTP $status.');
+      }
+      try {
+        final bytes = await readStreamBounded(
+          response.data!.stream,
+          maxBytes: maxBytes,
+          deadline: deadline,
+          onAbandon: cancel.cancel,
+        );
+        return utf8.decode(bytes, allowMalformed: true);
+      } on BoundedStreamException catch (e) {
+        throw EchoInstallException(
+          e.failure == BoundedStreamFailure.tooLarge
+              ? 'That file is too large.'
+              : 'The request timed out.',
+        );
+      }
+    }
+  }
+
+  // ---- backup ----
+
+  /// Backup entries: `{url, enabledExtensions,
+  /// enabledByProfile}`. APKs, pins and installed records
+  /// never enter a backup — restore re-downloads through the
+  /// DEX gate, where a first install needs explicit TOFU
+  /// confirmation and therefore fails honestly in the
+  /// background restore, reported per extension.
+  List<Map<String, dynamic>> backupEntries() => [
+    for (final repo in allRepos)
+      {
+        'url': repo.url,
+        'enabledExtensions': [
+          for (final ext in repo.extensions)
+            if (repo.enabledByProfile.values.any(
+              (switches) => switches[ext.id] == true,
+            ))
+              ext.id,
+        ],
+        'enabledByProfile': {
+          for (final e in repo.enabledByProfile.entries)
+            e.key: [
+              for (final ext in repo.extensions)
+                if (e.value[ext.id] == true) ext.id,
+            ],
+        },
+      },
+  ];
+
+  Future<List<String>> restoreBackupEntries(List<dynamic> entries) async {
+    final restoringProfileId = _profileId;
+    final failures = <String>[];
+    for (final raw in entries) {
+      if (raw is! Map) continue;
+      final url = (raw['url'] ?? '').toString();
+      if (url.isEmpty) continue;
+      try {
+        final repo = await _addRepo(url, restoringProfileId);
+        final byProfile = raw['enabledByProfile'];
+        if (byProfile is Map) {
+          for (final e in byProfile.entries) {
+            final ids =
+                (e.value as List?)?.whereType<String>() ?? const <String>[];
+            for (final extId in ids) {
+              await _restoreEnable(
+                repo,
+                extId,
+                '${e.key}',
+                restoringProfileId,
+                failures,
+              );
+            }
+          }
+        } else {
+          final enabled =
+              (raw['enabledExtensions'] as List?)?.whereType<String>() ??
+              const <String>[];
+          for (final extId in enabled) {
+            await _restoreEnable(
+              repo,
+              extId,
+              restoringProfileId,
+              restoringProfileId,
+              failures,
+            );
+          }
+        }
+      } catch (_) {
+        failures.add('Echo repository: $url');
+      }
+    }
+    return failures;
+  }
+
+  Future<void> _restoreEnable(
+    EchoRepo repo,
+    String extensionId,
+    String profileId,
+    String restoringProfileId,
+    List<String> failures,
+  ) async {
+    final p = profiles;
+    final mayEnable =
+        profileId == restoringProfileId ||
+        (p != null &&
+            (p.isRestoring ||
+                p
+                    .recordedOwners(ProfileSources.nsEchoRepo, repo.key)
+                    .contains(profileId)));
+    if (!mayEnable) {
+      failures.add(
+        'Echo extension: $extensionId '
+        '(profile has not claimed this repository)',
+      );
+      return;
+    }
+    try {
+      final stored =
+          _storedRepos().where((r) => r.key == repo.key).firstOrNull ?? repo;
+      final ext = stored.extensions
+          .where((e) => e.id == extensionId)
+          .firstOrNull;
+      if (ext == null) {
+        failures.add('Echo extension: $extensionId');
+        return;
+      }
+      // No confirm callback on restore: a not-yet-pinned
+      // extension fails TOFU honestly instead of being
+      // trusted silently from a backup file.
+      await _setEnabledForProfile(stored, ext, profileId, true, null);
+    } catch (_) {
+      failures.add('Echo extension: $extensionId');
+    }
+  }
+}

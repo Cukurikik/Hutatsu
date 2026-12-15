@@ -30,6 +30,7 @@ import '../provider/provider_repo_registry.dart';
 import '../seanime/seanime_manager.dart';
 import '../shosetsu/shosetsu_manager.dart';
 import '../hayase/hayase_manager.dart';
+import '../echo/echo_manager.dart';
 import '../stremio/stremio_manager.dart';
 import '../tsundoku/tsundoku_extension_service.dart';
 import '../tsundoku/tsundoku_manager.dart';
@@ -43,7 +44,8 @@ import 'update_service.dart';
 /// Tsundoku, IReader, Mangayomi, LNReader, Nuvio, SeAnime and
 /// Stremio manifest refresh; ronde 56 adds Shosetsu as the
 /// twelfth; ronde 57 adds Kotatsu as the thirteenth; ronde 58
-/// adds Hayase as the fourteenth).
+/// adds Hayase as the fourteenth; ronde 59 adds Echo index
+/// refresh as the fifteenth).
 /// Before ronde 55 only native JS,
 /// CloudStream and Aniyomi updated in the background.
 ///
@@ -108,6 +110,7 @@ class ExtensionAutoUpdater {
       if (_go) updated += await _updateSeanime();
       if (_go) updated += await _updateShosetsu();
       if (_go) updated += await _updateHayase();
+      if (_go) updated += await _updateEcho();
       if (_go) updated += await _updateStremio();
       if (android && _go) updated += await _updateCloudStream();
       if (android && _go) updated += await _updateAniyomi();
@@ -352,6 +355,29 @@ class ExtensionAutoUpdater {
     if (!sl.isRegistered<HayaseManager>()) return 0;
     try {
       final mgr = sl<HayaseManager>();
+      var count = 0;
+      for (final repo in mgr.repos) {
+        if (!_go) break;
+        if (!repo.extensions.any(repo.isUserEnabled)) continue;
+        count += await mgr.refreshRepo(
+          repo.key,
+          force: false,
+          background: true,
+        );
+      }
+      return count;
+    } catch (_) {
+      return 0;
+    }
+  }
+
+  /// Echo: refresh the index only. A new extension APK is
+  /// never downloaded or installed in the background; updating
+  /// one is explicit in Sources, through the DEX gate.
+  static Future<int> _updateEcho() async {
+    if (!sl.isRegistered<EchoManager>()) return 0;
+    try {
+      final mgr = sl<EchoManager>();
       var count = 0;
       for (final repo in mgr.repos) {
         if (!_go) break;

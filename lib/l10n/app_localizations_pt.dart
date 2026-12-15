@@ -6923,4 +6923,78 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get torrentCacheCleared => 'Cache torrent limpo';
+
+  @override
+  String get suggestedKindMusic => 'Música';
+
+  @override
+  String get echoExtensions => 'Extensões Echo';
+
+  @override
+  String get echoAddIndex => 'Adicionar índice';
+
+  @override
+  String get echoIndexUrl => 'URL do índice Echo';
+
+  @override
+  String get echoPrivacyNote =>
+      'As extensões Echo são código Android de terceiros com acesso total ao app. Apenas extensões de música são suportadas; letras, rastreadores, baixadores e itens não musicais são filtrados. Uma extensão só é baixada ao ser ativada, após a confirmação de confiança, e vê as faixas pesquisadas e tocadas. Nenhum login é feito e nenhuma credencial é dada às extensões, então as que precisam de conta podem não tocar. Conteúdo 18+ nem sempre é marcado. Ative apenas extensões confiáveis.';
+
+  @override
+  String get echoExtensionsEnabled => 'Ativar extensões Echo';
+
+  @override
+  String get echoNoRepositories =>
+      'Nenhum índice ainda. Adicione um para começar.';
+
+  @override
+  String get echoRepositoryAdded => 'Índice adicionado';
+
+  @override
+  String get echoRepositoryRemoved => 'Índice removido';
+
+  @override
+  String get echoRepositoryRefreshed => 'Índice atualizado';
+
+  @override
+  String get echoRequestFailed => 'Falha na solicitação Echo';
+
+  @override
+  String echoExtensionsCount(int count) {
+    return '$count extensões';
+  }
+
+  @override
+  String echoFilteredCount(int count) {
+    return '$count não suportados (letras/rastreador/outros/não música)';
+  }
+
+  @override
+  String echoHiddenNsfwCount(int count) {
+    return '$count ocultos (alternância 18+ desligada)';
+  }
+
+  @override
+  String get echoAndroidOnly =>
+      'As extensões Echo são código Android e não podem rodar nesta plataforma. Índices podem ser gerenciados aqui, mas extensões não serão instaladas nem tocarão neste dispositivo.';
+
+  @override
+  String get echoSearchTracks => 'Pesquisar faixas';
+
+  @override
+  String get echoSearchHint => 'Música ou artista';
+
+  @override
+  String get echoNoTracks =>
+      'Nenhuma faixa ainda. Pesquise com uma extensão ativa.';
+
+  @override
+  String get echoNoActiveExtensions =>
+      'Nenhuma extensão Echo ativa. Adicione um índice e ative uma abaixo.';
+
+  @override
+  String get echoInstalled => 'instalada';
+
+  @override
+  String get echoUpdateExtension => 'Atualizar extensão';
 }

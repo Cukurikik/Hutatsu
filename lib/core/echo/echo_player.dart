@@ -1,0 +1,281 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:media_kit/media_kit.dart';
+
+import 'echo_manager.dart';
+import 'echo_track.dart';
+
+/// Audio backend seam so lifecycle tests run against a fake
+/// instead of mpv. Production is media_kit audio-only
+/// (`vo: 'null'`, the Piper TTS pattern) — no new player
+/// dependency, and never a player from the video pool.
+abstract interface class EchoAudioBackend {
+  Future<void> open(EchoStream stream);
+  Future<void> play();
+  Future<void> pause();
+  Future<void> stop();
+  Future<void> seek(Duration position);
+  Stream<bool> get completed;
+  Stream<Duration> get position;
+  Stream<Duration> get duration;
+  Future<void> dispose();
+}
+
+class MediaKitEchoBackend implements EchoAudioBackend {
+  MediaKitEchoBackend()
+    : _player = Player(
+        configuration: const PlayerConfiguration(vo: 'null'),
+      );
+
+  final Player _player;
+
+  @override
+  Future<void> open(EchoStream stream) =>
+      _player.open(Media(stream.url, httpHeaders: stream.headers));
+
+  @override
+  Future<void> play() => _player.play();
+
+  @override
+  Future<void> pause() => _player.pause();
+
+  @override
+  Future<void> stop() => _player.stop();
+
+  @override
+  Future<void> seek(Duration position) => _player.seek(position);
+
+  @override
+  Stream<bool> get completed => _player.stream.completed;
+
+  @override
+  Stream<Duration> get position => _player.stream.position;
+
+  @override
+  Stream<Duration> get duration => _player.stream.duration;
+
+  @override
+  Future<void> dispose() => _player.dispose();
+}
+
+enum EchoPlaybackState { idle, resolving, playing, paused, error }
+
+/// Minimal music playback surface (ronde 59): a queue of
+/// search results, play/pause/next/previous/seek/stop, and
+/// honest stop semantics — stop closes the stream, clears
+/// the queue position and publishes idle; nothing keeps
+/// playing in the background after stop, disable, master-off
+/// or a profile switch. Background playback while the app is
+/// alive rides the shared audio handler (see SystemTts
+/// arbitration); process death ends playback, no resume is
+/// invented.
+class EchoPlayer extends ChangeNotifier {
+  /// The player currently holding a queue, for the shared
+  /// audio handler's arbitration (SystemTts routes media
+  /// controls here while music is active; TTS starting stops
+  /// music, music starting stops TTS).
+  static EchoPlayer? activeInstance;
+
+  /// Set by the shared audio handler once it exists, so
+  /// music publishes to the same notification/session as
+  /// novel TTS instead of a second AudioService.
+  static void Function(EchoTrack? track, EchoPlaybackState state)?
+  publishHook;
+
+  EchoPlayer({
+    required EchoManager manager,
+    EchoAudioBackend? backend,
+    Future<void> Function()? onBeforePlay,
+    void Function(EchoTrack? track, EchoPlaybackState state)? onPublish,
+  }) : _manager = manager,
+       _backend = backend ?? MediaKitEchoBackend(),
+       _onBeforePlay = onBeforePlay,
+       _onPublish = onPublish {
+    _completedSub = _backend.completed.listen((done) {
+      if (done) unawaited(_advance());
+    });
+    _positionSub = _backend.position.listen((p) {
+      _position = p;
+      notifyListeners();
+    });
+    _durationSub = _backend.duration.listen((d) {
+      _duration = d;
+      notifyListeners();
+    });
+    _manager.onExtensionStopped = stopForExtension;
+  }
+
+  final EchoManager _manager;
+  final EchoAudioBackend _backend;
+  final Future<void> Function()? _onBeforePlay;
+  final void Function(EchoTrack? track, EchoPlaybackState state)?
+  _onPublish;
+
+  late final StreamSubscription<bool> _completedSub;
+  late final StreamSubscription<Duration> _positionSub;
+  late final StreamSubscription<Duration> _durationSub;
+
+  List<EchoTrack> _queue = const [];
+  int _index = -1;
+  String? _profileId;
+  EchoPlaybackState _state = EchoPlaybackState.idle;
+  Duration _position = Duration.zero;
+  Duration _duration = Duration.zero;
+  int _generation = 0;
+  bool _disposed = false;
+
+  EchoPlaybackState get state => _state;
+  EchoTrack? get current =>
+      _index >= 0 && _index < _queue.length ? _queue[_index] : null;
+  List<EchoTrack> get queue => _queue;
+  int get index => _index;
+  Duration get position => _position;
+  Duration get duration => _duration;
+  bool get isPlaying => _state == EchoPlaybackState.playing;
+
+  void _setState(EchoPlaybackState state) {
+    _state = state;
+    _onPublish?.call(current, state);
+    publishHook?.call(current, state);
+    if (!_disposed) notifyListeners();
+  }
+
+  /// Plays [queue] starting at [startIndex]. Rapid track
+  /// changes are generation-guarded: a resolve that lands
+  /// after a newer play/stop is discarded, never opened.
+  Future<void> playQueue(List<EchoTrack> queue, int startIndex) async {
+    if (queue.isEmpty || startIndex < 0 || startIndex >= queue.length) {
+      return;
+    }
+    _queue = List.unmodifiable(queue);
+    _index = startIndex;
+    activeInstance = this;
+    _profileId = _manager.currentProfileId;
+    await _playCurrent();
+  }
+
+  Future<void> _playCurrent() async {
+    final track = current;
+    if (track == null) return;
+    final generation = ++_generation;
+    _position = Duration.zero;
+    _duration = Duration.zero;
+    _setState(EchoPlaybackState.resolving);
+    try {
+      // Arbitration: TTS/video yield before music starts, so
+      // two audio surfaces never play at once.
+      await _onBeforePlay?.call();
+      final streams = await _manager.resolveStreams(
+        track,
+        profileId: _profileId,
+      );
+      if (generation != _generation || _disposed) return;
+      await _backend.open(streams.first);
+      if (generation != _generation || _disposed) {
+        await _backend.stop();
+        return;
+      }
+      await _backend.play();
+      if (generation != _generation || _disposed) {
+        await _backend.stop();
+        return;
+      }
+      _setState(EchoPlaybackState.playing);
+    } catch (_) {
+      if (generation != _generation || _disposed) return;
+      _setState(EchoPlaybackState.error);
+    }
+  }
+
+  Future<void> pause() async {
+    if (_state == EchoPlaybackState.resolving) {
+      // A pause tap while resolving must not let the track
+      // start a moment later: stop means stop.
+      await stop();
+      return;
+    }
+    if (_state != EchoPlaybackState.playing) return;
+    await _backend.pause();
+    _setState(EchoPlaybackState.paused);
+  }
+
+  Future<void> resume() async {
+    if (_state != EchoPlaybackState.paused) return;
+    await _onBeforePlay?.call();
+    await _backend.play();
+    _setState(EchoPlaybackState.playing);
+  }
+
+  Future<void> toggle() =>
+      isPlaying ? pause() : (_state == EchoPlaybackState.paused
+          ? resume()
+          : Future.value());
+
+  Future<void> seek(Duration position) => _backend.seek(position);
+
+  Future<void> next() async {
+    if (_index + 1 >= _queue.length) {
+      await stop();
+      return;
+    }
+    _index++;
+    await _playCurrent();
+  }
+
+  Future<void> previous() async {
+    if (_index <= 0) {
+      await seek(Duration.zero);
+      return;
+    }
+    _index--;
+    await _playCurrent();
+  }
+
+  Future<void> _advance() async {
+    if (_state != EchoPlaybackState.playing) return;
+    if (_index + 1 >= _queue.length) {
+      await stop();
+      return;
+    }
+    _index++;
+    await _playCurrent();
+  }
+
+  /// Stop means stop: generation invalidated, stream closed,
+  /// queue cleared, idle published. Nothing seeds, buffers
+  /// or resumes afterwards.
+  Future<void> stop() async {
+    if (activeInstance == this) activeInstance = null;
+    _generation++;
+    _queue = const [];
+    _index = -1;
+    _profileId = null;
+    _position = Duration.zero;
+    _duration = Duration.zero;
+    try {
+      await _backend.stop();
+    } catch (_) {}
+    _setState(EchoPlaybackState.idle);
+  }
+
+  /// Disable/master-off/remove of the playing extension stops
+  /// playback immediately; other extensions are untouched.
+  void stopForExtension(String artifactKey) {
+    if (current?.extensionKey == artifactKey) {
+      unawaited(stop());
+    }
+  }
+
+  @override
+  void dispose() {
+    if (activeInstance == this) activeInstance = null;
+    _disposed = true;
+    _generation++;
+    unawaited(_completedSub.cancel());
+    unawaited(_positionSub.cancel());
+    unawaited(_durationSub.cancel());
+    unawaited(_backend.dispose());
+    super.dispose();
+  }
+}

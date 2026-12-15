@@ -6919,4 +6919,77 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get torrentCacheCleared => 'Torrent-Cache geleert';
+
+  @override
+  String get suggestedKindMusic => 'Musik';
+
+  @override
+  String get echoExtensions => 'Echo-Erweiterungen';
+
+  @override
+  String get echoAddIndex => 'Index hinzufügen';
+
+  @override
+  String get echoIndexUrl => 'Echo-Index-URL';
+
+  @override
+  String get echoPrivacyNote =>
+      'Echo-Erweiterungen sind Android-Code von Drittanbietern mit vollem App-Zugriff. Nur Musik-Erweiterungen werden unterstützt; Texte, Tracker, Downloader und Nicht-Musik-Einträge werden herausgefiltert. Eine Erweiterung wird nur heruntergeladen, wenn Sie sie nach der Vertrauensbestätigung einschalten, und sieht die Titel, die Sie suchen und abspielen. Es erfolgt keine Anmeldung und es werden keine Zugangsdaten an Erweiterungen gegeben, daher spielen kontopflichtige Erweiterungen möglicherweise nicht. 18+-Inhalte sind nicht immer markiert. Aktivieren Sie nur Erweiterungen, denen Sie vertrauen.';
+
+  @override
+  String get echoExtensionsEnabled => 'Echo-Erweiterungen aktivieren';
+
+  @override
+  String get echoNoRepositories => 'Noch keine Indizes. Fügen Sie einen hinzu.';
+
+  @override
+  String get echoRepositoryAdded => 'Index hinzugefügt';
+
+  @override
+  String get echoRepositoryRemoved => 'Index entfernt';
+
+  @override
+  String get echoRepositoryRefreshed => 'Index aktualisiert';
+
+  @override
+  String get echoRequestFailed => 'Echo-Anfrage fehlgeschlagen';
+
+  @override
+  String echoExtensionsCount(int count) {
+    return '$count Erweiterungen';
+  }
+
+  @override
+  String echoFilteredCount(int count) {
+    return '$count nicht unterstützt (Texte/Tracker/Sonstiges/Nicht-Musik)';
+  }
+
+  @override
+  String echoHiddenNsfwCount(int count) {
+    return '$count ausgeblendet (18+-Schalter aus)';
+  }
+
+  @override
+  String get echoAndroidOnly =>
+      'Echo-Erweiterungen sind Android-Code und laufen auf dieser Plattform nicht. Indizes können hier verwaltet werden, aber Erweiterungen werden auf diesem Gerät nicht installiert oder abgespielt.';
+
+  @override
+  String get echoSearchTracks => 'Titel suchen';
+
+  @override
+  String get echoSearchHint => 'Titel oder Künstler';
+
+  @override
+  String get echoNoTracks =>
+      'Noch keine Titel. Suchen Sie mit einer aktiven Erweiterung.';
+
+  @override
+  String get echoNoActiveExtensions =>
+      'Keine aktive Echo-Erweiterung. Fügen Sie unten einen Index hinzu und schalten Sie eine ein.';
+
+  @override
+  String get echoInstalled => 'installiert';
+
+  @override
+  String get echoUpdateExtension => 'Erweiterung aktualisieren';
 }

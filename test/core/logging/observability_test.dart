@@ -413,7 +413,9 @@ void main() {
       // Ronde 55: four context sites deleted with the URL logs, so 195.
       // Ronde 58: +1 migrated (Hayase fetch failure, context:
       // 'hayase'); the [tag] queue is unchanged.
-      expect(migrated, 204);
+      // Ronde 59: +1 migrated (Echo boot-verify failure,
+      // context: 'echo'); the [tag] queue is unchanged.
+      expect(migrated, 205);
       // Ronde 54: one new [tag] line in ireader twin, so 248 remain.
       // Ronde 55: the [cloudstream] check-failure line was deleted
       // (it could carry the repo URL), so 247 remain.

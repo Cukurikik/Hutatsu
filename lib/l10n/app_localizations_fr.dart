@@ -6918,4 +6918,78 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get torrentCacheCleared => 'Cache torrent vidé';
+
+  @override
+  String get suggestedKindMusic => 'Musique';
+
+  @override
+  String get echoExtensions => 'Extensions Echo';
+
+  @override
+  String get echoAddIndex => 'Ajouter un index';
+
+  @override
+  String get echoIndexUrl => 'URL de l\'index Echo';
+
+  @override
+  String get echoPrivacyNote =>
+      'Les extensions Echo sont du code Android tiers avec un accès complet à l\'application. Seules les extensions musicales sont prises en charge ; paroles, trackers, téléchargeurs et entrées non musicales sont filtrés. Une extension n\'est téléchargée qu\'à son activation, après confirmation de confiance, et voit les titres recherchés et lus. Aucune connexion n\'est effectuée et aucun identifiant n\'est donné aux extensions ; celles qui exigent un compte peuvent ne pas lire. Le contenu 18+ n\'est pas toujours marqué. N\'activez que des extensions de confiance.';
+
+  @override
+  String get echoExtensionsEnabled => 'Activer les extensions Echo';
+
+  @override
+  String get echoNoRepositories =>
+      'Aucun index pour l\'instant. Ajoutez-en un.';
+
+  @override
+  String get echoRepositoryAdded => 'Index ajouté';
+
+  @override
+  String get echoRepositoryRemoved => 'Index supprimé';
+
+  @override
+  String get echoRepositoryRefreshed => 'Index actualisé';
+
+  @override
+  String get echoRequestFailed => 'Échec de la demande Echo';
+
+  @override
+  String echoExtensionsCount(int count) {
+    return '$count extensions';
+  }
+
+  @override
+  String echoFilteredCount(int count) {
+    return '$count non pris en charge (paroles/tracker/divers/non-musique)';
+  }
+
+  @override
+  String echoHiddenNsfwCount(int count) {
+    return '$count masquées (bascule 18+ désactivée)';
+  }
+
+  @override
+  String get echoAndroidOnly =>
+      'Les extensions Echo sont du code Android et ne peuvent pas fonctionner sur cette plateforme. Les index peuvent être gérés ici, mais les extensions ne s\'installeront ni ne liront sur cet appareil.';
+
+  @override
+  String get echoSearchTracks => 'Rechercher des titres';
+
+  @override
+  String get echoSearchHint => 'Titre ou artiste';
+
+  @override
+  String get echoNoTracks =>
+      'Aucun titre. Recherchez avec une extension active.';
+
+  @override
+  String get echoNoActiveExtensions =>
+      'Aucune extension Echo active. Ajoutez un index et activez-en une ci-dessous.';
+
+  @override
+  String get echoInstalled => 'installée';
+
+  @override
+  String get echoUpdateExtension => 'Mettre à jour l\'extension';
 }

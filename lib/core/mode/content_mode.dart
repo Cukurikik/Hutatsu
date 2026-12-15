@@ -47,7 +47,8 @@ bool sourceIdMatchesContentMode(SourceId sourceId, ContentMode mode) {
       !sourceId.startsWith('tsun:') &&
       !sourceId.startsWith('iread:') &&
       !sourceId.startsWith('kota:') &&
-      !sourceId.startsWith('shos:'),
+      !sourceId.startsWith('shos:') &&
+      !sourceId.startsWith('echo:'),
     ContentMode.manga =>
       sourceId.startsWith('mihon:') || sourceId.startsWith('kota:'),
     ContentMode.novel =>

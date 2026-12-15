@@ -6,6 +6,7 @@ import '../../core/nuvio/nuvio_repo_url.dart';
 import '../../core/seanime/seanime_repo_url.dart';
 import '../../core/shosetsu/shosetsu_repo_url.dart';
 import '../../core/hayase/hayase_repo_url.dart';
+import '../../core/echo/echo_repo_url.dart';
 
 export '../../core/network/canonical_repo_url.dart'
     show canonicalRepoUrl;
@@ -65,6 +66,15 @@ import '../../core/stremio/stremio_addon_url.dart';
 /// client Hutatsu does not have. Adding an index enables no
 /// extension, downloads no code, and contacts no peer.
 ///
+/// Echo indexes (ronde 59) are JSON arrays of music/lyrics/
+/// tracker/misc extensions with no NSFW, hash or login marking,
+/// so the entry is [SuggestedRepoNsfw.unverified], never clean,
+/// and the tile says 18+ is unmarked. Only music extensions are
+/// offered; lyrics/tracker/misc and non-music entries are
+/// filtered out and counted. Adding an index enables nothing
+/// and downloads no APK; enabling one extension installs it
+/// through the DEX trust gate. No login is performed.
+///
 /// Seanime marketplaces (ronde 51) list five extension types;
 /// Hutatsu supports only online-stream and manga providers, so
 /// torrent/plugin/custom-source entries are filtered out and
@@ -87,6 +97,7 @@ enum SuggestedRepoFormat {
   kotatsu,
   shosetsu,
   hayase,
+  echo,
 }
 
 /// Primary function of a suggested Stremio addon, from the `resources`
@@ -98,7 +109,7 @@ enum SuggestedStremioFunction { catalog, stream, subtitles, meta }
 /// What the repo's catalogue mostly holds, for the tile subtitle. Mangayomi
 /// suggestions are also keyed by this: its add flow validates the index
 /// filename per type, so an anime tile only appears in the anime dialog.
-enum SuggestedRepoKind { streaming, anime, manga, novel, animeManga }
+enum SuggestedRepoKind { streaming, anime, manga, novel, animeManga, music }
 
 /// Repo-level NSFW class, from index metadata at verification time.
 ///
@@ -1030,7 +1041,17 @@ const List<SuggestedRepo> kSuggestedRepos = [
     url: 'https://exten.pages.dev/hentai/index.json',
     nsfw: SuggestedRepoNsfw.mixed,
   ),
-
+  // Echo music extensions (ronde 59): the owner's all-in-one
+  // index, verified live 2026-12-15 (33 entries: 23 music,
+  // 6 lyrics, 3 tracker, 1 misc; only music is offered).
+  SuggestedRepo(
+    name: 'Echo Extensions',
+    format: SuggestedRepoFormat.echo,
+    kind: SuggestedRepoKind.music,
+    url:
+        'https://raw.githubusercontent.com/itsmechinmoy/echo-extensions/main/echo_extensions.json',
+    nsfw: SuggestedRepoNsfw.unverified,
+  ),
 ];
 
 /// Suggestions for one format, optionally narrowed to one catalogue kind
@@ -1091,6 +1112,9 @@ String suggestedRepoUrlKey(SuggestedRepoFormat format, String url) {
   }
   if (format == SuggestedRepoFormat.hayase) {
     return hayaseRepoUrlKey(url);
+  }
+  if (format == SuggestedRepoFormat.echo) {
+    return echoRepoUrlKey(url);
   }
   final canonical = canonicalRepoUrl(url);
   if (format == SuggestedRepoFormat.aniyomi ||

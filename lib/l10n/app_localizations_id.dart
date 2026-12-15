@@ -6893,4 +6893,77 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get torrentCacheCleared => 'Cache torrent dibersihkan';
+
+  @override
+  String get suggestedKindMusic => 'Musik';
+
+  @override
+  String get echoExtensions => 'Ekstensi Echo';
+
+  @override
+  String get echoAddIndex => 'Tambah indeks';
+
+  @override
+  String get echoIndexUrl => 'URL indeks Echo';
+
+  @override
+  String get echoPrivacyNote =>
+      'Ekstensi Echo adalah kode Android pihak ketiga dengan akses penuh ke aplikasi. Hanya ekstensi musik yang didukung; lirik, tracker, pengunduh, dan entri bukan musik disaring. Ekstensi hanya diunduh saat Anda menyalakannya, setelah konfirmasi kepercayaan, dan melihat lagu yang Anda cari dan putar. Tidak ada login dan tidak ada kredensial yang diberikan ke ekstensi, jadi ekstensi yang butuh akun mungkin tidak bisa memutar. Konten 18+ tidak selalu ditandai. Hanya aktifkan ekstensi yang Anda percaya.';
+
+  @override
+  String get echoExtensionsEnabled => 'Aktifkan ekstensi Echo';
+
+  @override
+  String get echoNoRepositories =>
+      'Belum ada indeks. Tambahkan satu untuk memulai.';
+
+  @override
+  String get echoRepositoryAdded => 'Indeks ditambahkan';
+
+  @override
+  String get echoRepositoryRemoved => 'Indeks dihapus';
+
+  @override
+  String get echoRepositoryRefreshed => 'Indeks diperbarui';
+
+  @override
+  String get echoRequestFailed => 'Permintaan Echo gagal';
+
+  @override
+  String echoExtensionsCount(int count) {
+    return '$count ekstensi';
+  }
+
+  @override
+  String echoFilteredCount(int count) {
+    return '$count tidak didukung (lirik/tracker/lainnya/bukan musik)';
+  }
+
+  @override
+  String echoHiddenNsfwCount(int count) {
+    return '$count disembunyikan (toggle 18+ mati)';
+  }
+
+  @override
+  String get echoAndroidOnly =>
+      'Ekstensi Echo adalah kode Android dan tidak dapat berjalan di platform ini. Indeks dapat dikelola di sini, tetapi ekstensi tidak akan terpasang atau memutar di perangkat ini.';
+
+  @override
+  String get echoSearchTracks => 'Cari lagu';
+
+  @override
+  String get echoSearchHint => 'Lagu atau artis';
+
+  @override
+  String get echoNoTracks => 'Belum ada lagu. Cari dengan ekstensi aktif.';
+
+  @override
+  String get echoNoActiveExtensions =>
+      'Tidak ada ekstensi Echo aktif. Tambah indeks dan nyalakan satu di bawah.';
+
+  @override
+  String get echoInstalled => 'terpasang';
+
+  @override
+  String get echoUpdateExtension => 'Perbarui ekstensi';
 }

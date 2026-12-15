@@ -6863,4 +6863,76 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get torrentCacheCleared => 'Torrent cache cleared';
+
+  @override
+  String get suggestedKindMusic => 'Music';
+
+  @override
+  String get echoExtensions => 'Echo Extensions';
+
+  @override
+  String get echoAddIndex => 'Add index';
+
+  @override
+  String get echoIndexUrl => 'Echo index URL';
+
+  @override
+  String get echoPrivacyNote =>
+      'Echo extensions are third-party Android code with full app access. Only music extensions are supported; lyrics, tracker, downloader and non-music entries are filtered out. An extension is downloaded only when you switch it on, after the trust confirmation, and sees the tracks you search and play. No login is performed and no credentials are given to extensions, so extensions that need an account may not play. 18+ content is not always marked. Only enable extensions you trust.';
+
+  @override
+  String get echoExtensionsEnabled => 'Enable Echo extensions';
+
+  @override
+  String get echoNoRepositories => 'No indexes yet. Add one to get started.';
+
+  @override
+  String get echoRepositoryAdded => 'Index added';
+
+  @override
+  String get echoRepositoryRemoved => 'Index removed';
+
+  @override
+  String get echoRepositoryRefreshed => 'Index refreshed';
+
+  @override
+  String get echoRequestFailed => 'Echo request failed';
+
+  @override
+  String echoExtensionsCount(int count) {
+    return '$count extensions';
+  }
+
+  @override
+  String echoFilteredCount(int count) {
+    return '$count not supported (lyrics/tracker/misc/non-music)';
+  }
+
+  @override
+  String echoHiddenNsfwCount(int count) {
+    return '$count hidden (18+ toggle off)';
+  }
+
+  @override
+  String get echoAndroidOnly =>
+      'Echo extensions are Android code and cannot run on this platform. Indexes can be managed here, but extensions will not install or play on this device.';
+
+  @override
+  String get echoSearchTracks => 'Search tracks';
+
+  @override
+  String get echoSearchHint => 'Song or artist';
+
+  @override
+  String get echoNoTracks => 'No tracks yet. Search with an active extension.';
+
+  @override
+  String get echoNoActiveExtensions =>
+      'No active Echo extension. Add an index and switch one on below.';
+
+  @override
+  String get echoInstalled => 'installed';
+
+  @override
+  String get echoUpdateExtension => 'Update extension';
 }

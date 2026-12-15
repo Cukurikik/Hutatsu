@@ -6,6 +6,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_tts/flutter_tts.dart';
 
 import '../../core/async/latest_only.dart';
+import '../../core/echo/echo_player.dart';
+import '../../core/echo/echo_track.dart';
 import '../../core/platform/apple_tv.dart';
 import 'piper_engine.dart';
 import 'piper_store.dart';
@@ -41,6 +43,7 @@ class SystemTts extends BaseAudioHandler implements TtsOutput {
         androidStopForegroundOnPause: false,
       ),
     );
+    EchoPlayer.publishHook = handler._publishMusic;
     session.interruptionEventStream.listen((event) {
       if (event.begin) unawaited(handler.pause());
     });
@@ -103,7 +106,70 @@ class SystemTts extends BaseAudioHandler implements TtsOutput {
     mediaItem.add(MediaItem(id: id, title: chapter, album: title));
   }
 
+  /// Music (ronde 59) shares this handler/session: while an
+  /// Echo queue is active, media controls route to music and
+  /// the notification shows the track; TTS and music stop
+  /// each other instead of playing at once.
+  EchoPlayer? get _music {
+    final player = EchoPlayer.activeInstance;
+    if (player == null || player.current == null) return null;
+    return player;
+  }
+
+  bool get musicActive => _music != null;
+
+  /// Called before music starts: novel TTS yields.
+  Future<void> yieldToMusic() async {
+    await _cubit?.stop();
+  }
+
+  void _publishMusic(EchoTrack? track, EchoPlaybackState state) {
+    if (track == null || state == EchoPlaybackState.idle) {
+      mediaItem.add(null);
+      playbackState.add(
+        PlaybackState(
+          controls: const [],
+          processingState: AudioProcessingState.idle,
+          playing: false,
+        ),
+      );
+      return;
+    }
+    final playing = state == EchoPlaybackState.playing;
+    mediaItem.add(
+      MediaItem(
+        id: 'echo:${track.extensionKey}:${track.id}',
+        title: track.title,
+        artist: track.artistLine.isEmpty ? null : track.artistLine,
+        album: track.album,
+        duration: track.durationMs == null
+            ? null
+            : Duration(milliseconds: track.durationMs!),
+        artUri: track.coverUrl == null
+            ? null
+            : Uri.tryParse(track.coverUrl!),
+      ),
+    );
+    playbackState.add(
+      PlaybackState(
+        controls: [
+          MediaControl.skipToPrevious,
+          playing ? MediaControl.pause : MediaControl.play,
+          MediaControl.skipToNext,
+          MediaControl.stop,
+        ],
+        androidCompactActionIndices: const [0, 1, 2],
+        processingState: state == EchoPlaybackState.resolving
+            ? AudioProcessingState.loading
+            : AudioProcessingState.ready,
+        playing: playing,
+        updatePosition: _music?.position ?? Duration.zero,
+      ),
+    );
+  }
+
   void _publish(TtsState state) {
+    if (musicActive) return;
     final current = playbackState.value;
     final processing = state.stopped
         ? AudioProcessingState.idle
@@ -133,6 +199,8 @@ class SystemTts extends BaseAudioHandler implements TtsOutput {
 
   @override
   Future<bool> activate() async {
+    // TTS starting stops music: one audio surface at a time.
+    await _music?.stop();
     // Keep the session active through a chapter transition in the background.
     if (_active) return true;
     if (!_initialized) {
@@ -229,22 +297,51 @@ class SystemTts extends BaseAudioHandler implements TtsOutput {
   }
 
   @override
-  Future<void> play() async => _cubit?.play();
+  Future<void> play() async {
+    final music = _music;
+    if (music != null) return music.resume();
+    return _cubit?.play();
+  }
 
   @override
-  Future<void> pause() async => _cubit?.pause();
+  Future<void> pause() async {
+    final music = _music;
+    if (music != null) return music.pause();
+    return _cubit?.pause();
+  }
 
   @override
-  Future<void> stop() async => _cubit?.stop();
+  Future<void> stop() async {
+    final music = _music;
+    if (music != null) return music.stop();
+    return _cubit?.stop();
+  }
 
   @override
-  Future<void> skipToNext() async => _cubit?.next();
+  Future<void> skipToNext() async {
+    final music = _music;
+    if (music != null) return music.next();
+    return _cubit?.next();
+  }
 
   @override
-  Future<void> skipToPrevious() async => _cubit?.previous();
+  Future<void> skipToPrevious() async {
+    final music = _music;
+    if (music != null) return music.previous();
+    return _cubit?.previous();
+  }
 
   @override
-  Future<void> setSpeed(double speed) async => _cubit?.setSpeed(speed);
+  Future<void> seek(Duration position) async {
+    final music = _music;
+    if (music != null) return music.seek(position);
+  }
+
+  @override
+  Future<void> setSpeed(double speed) async {
+    if (musicActive) return;
+    return _cubit?.setSpeed(speed);
+  }
 
   @override
   Future<void> onTaskRemoved() => stop();

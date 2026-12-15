@@ -279,7 +279,9 @@ void main() {
       // +1 log-only site (theme application failure during an
       // identity-changing profile load, viewer_profile.dart), so
       // logError 24 -> 25.
-      expect(debug, 390, reason: 'debugPrint sites migrated');
+      // Ronde 59: +1 genuine new site (the Echo boot-verify
+      // failure line, context: 'echo', no query/URL), so 391.
+      expect(debug, 391, reason: 'debugPrint sites migrated');
       expect(info, 47, reason: 'info sites');
       expect(warning, 6, reason: 'warning sites');
       expect(error, 14, reason: 'error sites');

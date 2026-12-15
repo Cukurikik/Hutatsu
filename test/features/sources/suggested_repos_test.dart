@@ -75,7 +75,7 @@ class _FakeManifestAdapter implements HttpClientAdapter {
 // through each format's manual add-repo path (locked by the dialog tests).
 void main() {
   group('suggested repo data', () {
-    test('exactly 87 entries with per-format counts locked', () {
+    test('exactly 88 entries with per-format counts locked', () {
       // 11 ronde-45 entries + 47 CloudStream (ronde 46: 45 of the 47
       // documented unique URLs; eclipsia and the Vietnamese repo
       // joined in ronde 48 after re-verification proved both index
@@ -84,7 +84,7 @@ void main() {
       // manifest-verified only) + 4 Seanime marketplaces (ronde
       // 51, index-verified only; 5rahim lists no supported
       // extension and Carloss616 answers 404).
-      expect(kSuggestedRepos, hasLength(87)); // +1 IReader (ronde 54), +1 wasu (14 Dec), +3 Shosetsu (ronde 56), +1 Kotatsu (ronde 57), +4 Hayase (ronde 58; NZB index absent)
+      expect(kSuggestedRepos, hasLength(88)); // +1 IReader (ronde 54), +1 wasu (14 Dec), +3 Shosetsu (ronde 56), +1 Kotatsu (ronde 57), +4 Hayase (ronde 58; NZB index absent), +1 Echo (ronde 59)
       int count(SuggestedRepoFormat f) =>
           kSuggestedRepos.where((r) => r.format == f).length;
       expect(count(SuggestedRepoFormat.hutatsu), 1);
@@ -101,6 +101,7 @@ void main() {
       expect(count(SuggestedRepoFormat.kotatsu), 1);
       expect(count(SuggestedRepoFormat.shosetsu), 3);
       expect(count(SuggestedRepoFormat.hayase), 4);
+      expect(count(SuggestedRepoFormat.echo), 1);
     });
 
     test('URLs are the exact canonical allowlist', () {
@@ -192,6 +193,7 @@ void main() {
         'https://exten.pages.dev/dub/index.json',
         'https://exten.pages.dev/multi/index.json',
         'https://exten.pages.dev/hentai/index.json',
+        'https://raw.githubusercontent.com/itsmechinmoy/echo-extensions/main/echo_extensions.json',
       ]);
     });
 
@@ -243,6 +245,10 @@ void main() {
             // (ronde 58 filters NZB out of v1).
             expect(repo.url, endsWith('/index.json'), reason: repo.name);
             expect(repo.url, isNot(contains('/nzb/')), reason: repo.name);
+            expect(uri.userInfo, isEmpty, reason: repo.name);
+          case SuggestedRepoFormat.echo:
+            // Echo index JSON array (ronde 59).
+            expect(repo.url, endsWith('.json'), reason: repo.name);
             expect(uri.userInfo, isEmpty, reason: repo.name);
           case SuggestedRepoFormat.shosetsu:
             // Stored value is the repository base directory;

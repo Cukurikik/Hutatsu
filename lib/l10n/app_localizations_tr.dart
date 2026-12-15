@@ -6888,4 +6888,77 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get torrentCacheCleared => 'Torrent önbelleği temizlendi';
+
+  @override
+  String get suggestedKindMusic => 'Müzik';
+
+  @override
+  String get echoExtensions => 'Echo Uzantıları';
+
+  @override
+  String get echoAddIndex => 'Dizin ekle';
+
+  @override
+  String get echoIndexUrl => 'Echo dizin URL\'si';
+
+  @override
+  String get echoPrivacyNote =>
+      'Echo uzantıları, uygulamaya tam erişimi olan üçüncü taraf Android kodudur. Yalnızca müzik uzantıları desteklenir; söz, izleyici, indirici ve müzik dışı girdiler filtrelenir. Bir uzantı yalnızca güven onayından sonra açıldığında indirilir ve aradığınız/çaldığınız parçaları görür. Giriş yapılmaz ve uzantılara kimlik bilgisi verilmez; hesap gerektiren uzantılar çalmayabilir. 18+ içerik her zaman işaretli değildir. Yalnızca güvendiğiniz uzantıları etkinleştirin.';
+
+  @override
+  String get echoExtensionsEnabled => 'Echo uzantılarını etkinleştir';
+
+  @override
+  String get echoNoRepositories =>
+      'Henüz dizin yok. Başlamak için bir tane ekleyin.';
+
+  @override
+  String get echoRepositoryAdded => 'Dizin eklendi';
+
+  @override
+  String get echoRepositoryRemoved => 'Dizin kaldırıldı';
+
+  @override
+  String get echoRepositoryRefreshed => 'Dizin yenilendi';
+
+  @override
+  String get echoRequestFailed => 'Echo isteği başarısız';
+
+  @override
+  String echoExtensionsCount(int count) {
+    return '$count uzantı';
+  }
+
+  @override
+  String echoFilteredCount(int count) {
+    return '$count desteklenmiyor (söz/izleyici/diğer/müzik dışı)';
+  }
+
+  @override
+  String echoHiddenNsfwCount(int count) {
+    return '$count gizli (18+ anahtarı kapalı)';
+  }
+
+  @override
+  String get echoAndroidOnly =>
+      'Echo uzantıları Android kodudur ve bu platformda çalışamaz. Dizinler burada yönetilebilir ancak uzantılar bu cihazda kurulmaz veya çalmaz.';
+
+  @override
+  String get echoSearchTracks => 'Parça ara';
+
+  @override
+  String get echoSearchHint => 'Şarkı veya sanatçı';
+
+  @override
+  String get echoNoTracks => 'Henüz parça yok. Etkin bir uzantıyla arayın.';
+
+  @override
+  String get echoNoActiveExtensions =>
+      'Etkin Echo uzantısı yok. Aşağıdan bir dizin ekleyip birini açın.';
+
+  @override
+  String get echoInstalled => 'kurulu';
+
+  @override
+  String get echoUpdateExtension => 'Uzantıyı güncelle';
 }

@@ -11933,6 +11933,132 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Torrent cache cleared'**
   String get torrentCacheCleared;
+
+  /// No description provided for @suggestedKindMusic.
+  ///
+  /// In en, this message translates to:
+  /// **'Music'**
+  String get suggestedKindMusic;
+
+  /// No description provided for @echoExtensions.
+  ///
+  /// In en, this message translates to:
+  /// **'Echo Extensions'**
+  String get echoExtensions;
+
+  /// No description provided for @echoAddIndex.
+  ///
+  /// In en, this message translates to:
+  /// **'Add index'**
+  String get echoAddIndex;
+
+  /// No description provided for @echoIndexUrl.
+  ///
+  /// In en, this message translates to:
+  /// **'Echo index URL'**
+  String get echoIndexUrl;
+
+  /// No description provided for @echoPrivacyNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Echo extensions are third-party Android code with full app access. Only music extensions are supported; lyrics, tracker, downloader and non-music entries are filtered out. An extension is downloaded only when you switch it on, after the trust confirmation, and sees the tracks you search and play. No login is performed and no credentials are given to extensions, so extensions that need an account may not play. 18+ content is not always marked. Only enable extensions you trust.'**
+  String get echoPrivacyNote;
+
+  /// No description provided for @echoExtensionsEnabled.
+  ///
+  /// In en, this message translates to:
+  /// **'Enable Echo extensions'**
+  String get echoExtensionsEnabled;
+
+  /// No description provided for @echoNoRepositories.
+  ///
+  /// In en, this message translates to:
+  /// **'No indexes yet. Add one to get started.'**
+  String get echoNoRepositories;
+
+  /// No description provided for @echoRepositoryAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'Index added'**
+  String get echoRepositoryAdded;
+
+  /// No description provided for @echoRepositoryRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'Index removed'**
+  String get echoRepositoryRemoved;
+
+  /// No description provided for @echoRepositoryRefreshed.
+  ///
+  /// In en, this message translates to:
+  /// **'Index refreshed'**
+  String get echoRepositoryRefreshed;
+
+  /// No description provided for @echoRequestFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Echo request failed'**
+  String get echoRequestFailed;
+
+  /// No description provided for @echoExtensionsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} extensions'**
+  String echoExtensionsCount(int count);
+
+  /// No description provided for @echoFilteredCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} not supported (lyrics/tracker/misc/non-music)'**
+  String echoFilteredCount(int count);
+
+  /// No description provided for @echoHiddenNsfwCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} hidden (18+ toggle off)'**
+  String echoHiddenNsfwCount(int count);
+
+  /// No description provided for @echoAndroidOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Echo extensions are Android code and cannot run on this platform. Indexes can be managed here, but extensions will not install or play on this device.'**
+  String get echoAndroidOnly;
+
+  /// No description provided for @echoSearchTracks.
+  ///
+  /// In en, this message translates to:
+  /// **'Search tracks'**
+  String get echoSearchTracks;
+
+  /// No description provided for @echoSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Song or artist'**
+  String get echoSearchHint;
+
+  /// No description provided for @echoNoTracks.
+  ///
+  /// In en, this message translates to:
+  /// **'No tracks yet. Search with an active extension.'**
+  String get echoNoTracks;
+
+  /// No description provided for @echoNoActiveExtensions.
+  ///
+  /// In en, this message translates to:
+  /// **'No active Echo extension. Add an index and switch one on below.'**
+  String get echoNoActiveExtensions;
+
+  /// No description provided for @echoInstalled.
+  ///
+  /// In en, this message translates to:
+  /// **'installed'**
+  String get echoInstalled;
+
+  /// No description provided for @echoUpdateExtension.
+  ///
+  /// In en, this message translates to:
+  /// **'Update extension'**
+  String get echoUpdateExtension;
 }
 
 class _AppLocalizationsDelegate

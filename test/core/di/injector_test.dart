@@ -76,7 +76,7 @@ const _zmodeTypes = [
   'PlaybackResolver',
 ];
 
-/// The six registrations that are lazy in production (everything else is an
+/// The seven registrations that are lazy in production (everything else is an
 /// eager singleton; there are no factories — see the inventory test).
 const _lazyTypes = {
   'TvPairingService',
@@ -85,6 +85,9 @@ const _lazyTypes = {
   'CastProxyServer',
   'HomeCubit',
   'StreamingProvidersService',
+  // Ronde 59: Echo music player stays lazy so no media
+  // engine starts until the music surface opens.
+  'EchoPlayer',
 };
 
 ({int total, int eager, int lazy, int factory, Set<String> lazyTypes})
@@ -149,16 +152,16 @@ void main() {
 
     test('registration totals are pinned', () {
       final counts = countRegistrations(readDiModule());
-      expect(counts.total, 110, reason: '101 in initDependencies + 9 Z Mode (ronde 58: HayaseManager + TorrentPrivacy)');
-      expect(counts.eager, 104);
-      expect(counts.lazy, 6);
+      expect(counts.total, 112, reason: '103 in initDependencies + 9 Z Mode (ronde 59: EchoManager eager + EchoPlayer lazy)');
+      expect(counts.eager, 105);
+      expect(counts.lazy, 7);
       // No factory registration exists in the app today, so there is no
       // factory-lifetime behaviour to pin; if one is ever added, this
       // expectation must be updated together with a lifetime test for it.
       expect(counts.factory, 0);
     });
 
-    test('lazy registrations are exactly the six deferred services', () {
+    test('lazy registrations are exactly the seven deferred services', () {
       final counts = countRegistrations(readDiModule());
       expect(counts.lazyTypes, _lazyTypes);
     });

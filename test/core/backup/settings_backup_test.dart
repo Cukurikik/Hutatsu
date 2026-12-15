@@ -127,6 +127,7 @@ void _driftGuard() {
       // no extension code); P2P consent is device-local and must
       // never be restored onto another device/profile.
       'hayase_repos': 'sources bundle',
+      'echo_repos': 'sources bundle',
       'torrent_privacy': 'device-local P2P consent, never restored',
       // User data — carried by the library backup, not settings.
       'my_list': 'library backup',
