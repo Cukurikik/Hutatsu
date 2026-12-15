@@ -764,7 +764,15 @@ class EchoManager extends ChangeNotifier {
         .where((e) => e.id == extensionId)
         .firstOrNull;
     if (repo == null || ext == null) return;
-    await _setEnabledForProfile(repo, ext, _profileId, enabled, confirm);
+    final profileId = _profileId;
+    await _setEnabledForProfile(
+      repo,
+      ext,
+      profileId,
+      enabled,
+      confirm,
+      guardProfileId: profileId,
+    );
     _changed();
   }
 
@@ -773,9 +781,17 @@ class EchoManager extends ChangeNotifier {
     EchoExtensionInfo ext,
     String profileId,
     bool enabled,
-    DexTrustConfirm? confirm,
-  ) => _switchQueue.run(
-    () => _setEnabledLocked(repo, ext, profileId, enabled, confirm),
+    DexTrustConfirm? confirm, {
+    required String guardProfileId,
+  }) => _switchQueue.run(
+    () => _setEnabledLocked(
+      repo,
+      ext,
+      profileId,
+      enabled,
+      confirm,
+      guardProfileId: guardProfileId,
+    ),
   );
 
   Future<void> _setEnabledLocked(
@@ -783,8 +799,9 @@ class EchoManager extends ChangeNotifier {
     EchoExtensionInfo ext,
     String profileId,
     bool enabled,
-    DexTrustConfirm? confirm,
-  ) async {
+    DexTrustConfirm? confirm, {
+    required String guardProfileId,
+  }) async {
     final freshRepo = _storedRepo(repo.key);
     final freshExt = freshRepo?.extensions
         .where((e) => e.id == ext.id)
@@ -799,8 +816,16 @@ class EchoManager extends ChangeNotifier {
       }
       return;
     }
+    var justInstalled = false;
     if (enabled) {
-      _requireLoadable(freshExt, profileId: profileId);
+      // Inside the queue, before any dialog or load: the
+      // profile that asked must still be active and its
+      // gates still open (R59 re-review class).
+      _requireLoadableForCaptured(
+        freshExt,
+        targetProfileId: profileId,
+        guardProfileId: guardProfileId,
+      );
       if (freshRepo.isInstalled(freshExt) &&
           !freshRepo.isTrustedFor(profileId, freshExt)) {
         // Already on the device under another profile's TOFU:
@@ -810,14 +835,24 @@ class EchoManager extends ChangeNotifier {
         await _service.confirmInstalledTrust(
           artifactKey: freshRepo.artifactKey(freshExt),
           displayName: freshExt.name,
-          confirm: confirm,
+          confirm: _guardedConfirm(
+            confirm,
+            freshExt,
+            targetProfileId: profileId,
+            guardProfileId: guardProfileId,
+          ),
         );
       }
       if (!freshRepo.isInstalled(freshExt)) {
         final record = await _service.install(
           repoTag: freshRepo.tag,
           extension: freshExt,
-          confirm: confirm,
+          confirm: _guardedConfirm(
+            confirm,
+            freshExt,
+            targetProfileId: profileId,
+            guardProfileId: guardProfileId,
+          ),
         );
         await _recordQueue.run(() async {
           final current = _storedRepo(repo.key);
@@ -834,6 +869,19 @@ class EchoManager extends ChangeNotifier {
           map['installed'] = installed;
           await _box.put(repo.key, map);
         });
+        justInstalled = true;
+      }
+      // Recheck after every await (queue, dialog, download):
+      // a profile switch or a gate closing meanwhile cancels
+      // honestly — no switch written, no trust recorded for
+      // anyone, and the artifact is not marked loaded, so a
+      // later use re-verifies through the mirror check.
+      _requireLoadableForCaptured(
+        freshExt,
+        targetProfileId: profileId,
+        guardProfileId: guardProfileId,
+      );
+      if (justInstalled) {
         _loadedArtifacts.add(freshRepo.artifactKey(freshExt));
       }
     }
@@ -891,6 +939,70 @@ class EchoManager extends ChangeNotifier {
     }
   }
 
+  /// [_requireLoadable] plus the captured-profile guard
+  /// every code-loading / trust-recording path rechecks
+  /// inside the switch queue, after its confirm dialog, and
+  /// before recording trust (R59 re-review): the profile
+  /// that asked must still be the active one, so trust can
+  /// never land on a profile that switched in meanwhile and
+  /// never consented, and code never loads under a
+  /// switched-in profile. [guardProfileId] initiated the
+  /// action (for restore: the restoring profile, while the
+  /// switch/trust may target another claimed profile);
+  /// [targetProfileId] owns the master switch and receives
+  /// any trust.
+  void _requireLoadableForCaptured(
+    EchoExtensionInfo ext, {
+    required String targetProfileId,
+    required String guardProfileId,
+  }) {
+    if (guardProfileId != _profileId) {
+      throw const EchoInstallException(
+        'The active profile changed, so this was cancelled. '
+        'Try again.',
+      );
+    }
+    _requireLoadable(ext, profileId: targetProfileId);
+  }
+
+  bool _loadableForCaptured(
+    EchoExtensionInfo ext, {
+    required String targetProfileId,
+    required String guardProfileId,
+  }) {
+    try {
+      _requireLoadableForCaptured(
+        ext,
+        targetProfileId: targetProfileId,
+        guardProfileId: guardProfileId,
+      );
+      return true;
+    } on EchoInstallException {
+      return false;
+    }
+  }
+
+  /// Wraps a trust-dialog callback so consent given while
+  /// the profile or a gate changed underneath the dialog
+  /// counts as a refusal: the install pipeline then aborts
+  /// before swapping or loading any code.
+  DexTrustConfirm? _guardedConfirm(
+    DexTrustConfirm? confirm,
+    EchoExtensionInfo ext, {
+    required String targetProfileId,
+    required String guardProfileId,
+  }) {
+    if (confirm == null) return null;
+    return (challenge) async {
+      if (!await confirm(challenge)) return false;
+      return _loadableForCaptured(
+        ext,
+        targetProfileId: targetProfileId,
+        guardProfileId: guardProfileId,
+      );
+    };
+  }
+
   /// Explicit update: reinstalls through the DEX gate, where
   /// a changed hash needs confirmation. Never called in the
   /// background.
@@ -905,7 +1017,11 @@ class EchoManager extends ChangeNotifier {
         .where((e) => e.id == extensionId)
         .firstOrNull;
     if (repo == null || ext == null) return;
-    _requireLoadable(ext);
+    // Capture the asking profile at the door: consent and
+    // trust belong to it alone, never to whoever is active
+    // when the (dialog + download) update finishes.
+    final profileId = _profileId;
+    _requireLoadable(ext, profileId: profileId);
     if (!repo.isInstalled(ext)) {
       throw const EchoInstallException(
         'This extension is not installed; enable it first.',
@@ -921,12 +1037,21 @@ class EchoManager extends ChangeNotifier {
           'This extension is no longer in the repository.',
         );
       }
-      _requireLoadable(freshExt);
-      if (!freshRepo.isTrustedFor(_profileId, freshExt)) {
+      _requireLoadableForCaptured(
+        freshExt,
+        targetProfileId: profileId,
+        guardProfileId: profileId,
+      );
+      if (!freshRepo.isTrustedFor(profileId, freshExt)) {
         await _service.confirmInstalledTrust(
           artifactKey: freshRepo.artifactKey(freshExt),
           displayName: freshExt.name,
-          confirm: confirm,
+          confirm: _guardedConfirm(
+            confirm,
+            freshExt,
+            targetProfileId: profileId,
+            guardProfileId: profileId,
+          ),
         );
       }
       // Replacing the DEX under a playing track would keep
@@ -935,7 +1060,21 @@ class EchoManager extends ChangeNotifier {
       final record = await _service.install(
         repoTag: freshRepo.tag,
         extension: freshExt,
-        confirm: confirm,
+        confirm: _guardedConfirm(
+          confirm,
+          freshExt,
+          targetProfileId: profileId,
+          guardProfileId: profileId,
+        ),
+      );
+      // The file+pin already swapped, so the installed
+      // record is written either way; trust is recorded
+      // only for the captured profile and only if it is
+      // still active with gates open.
+      final stillLoadable = _loadableForCaptured(
+        freshExt,
+        targetProfileId: profileId,
+        guardProfileId: profileId,
       );
       await _recordQueue.run(() async {
         final current = _storedRepo(repoKey);
@@ -946,9 +1085,15 @@ class EchoManager extends ChangeNotifier {
         );
         installed[freshExt.id] = record;
         map['installed'] = installed;
-        _addTrust(map, _profileId, freshExt.id);
+        if (stillLoadable) _addTrust(map, profileId, freshExt.id);
         await _box.put(repoKey, map);
       });
+      if (!stillLoadable) {
+        throw const EchoInstallException(
+          'The active profile changed, so trust was not '
+          'recorded. Try again.',
+        );
+      }
       _loadedArtifacts.add(freshRepo.artifactKey(freshExt));
     });
     _changed();
@@ -991,15 +1136,41 @@ class EchoManager extends ChangeNotifier {
     // Accept loads and initialises code, so it honours the
     // same NSFW/Android/master gates as enable (R59 review
     // MEDIUM-3); the quarantine entry survives a refusal.
-    _requireLoadable(ext);
-    final artifactKey = repo.artifactKey(ext);
+    // Capture the asking profile at the door and recheck
+    // inside the queue: an accept queued behind another
+    // action must not load code or record trust after a
+    // profile switch / gate closing (R59 re-review).
+    final profileId = _profileId;
+    _requireLoadable(ext, profileId: profileId);
     final acceptedRepo = repo;
-    final acceptedExt = ext;
     await _switchQueue.run(() async {
+      final freshRepo = _storedRepo(acceptedRepo.key);
+      final freshExt = freshRepo?.extensions
+          .where((e) => e.id == extId)
+          .firstOrNull;
+      if (freshRepo == null ||
+          freshExt == null ||
+          !_ownsFor(freshRepo.key, profileId)) {
+        throw const EchoInstallException(
+          'This extension is no longer in a repository, so '
+          'it cannot be accepted.',
+        );
+      }
+      _requireLoadableForCaptured(
+        freshExt,
+        targetProfileId: profileId,
+        guardProfileId: profileId,
+      );
+      final artifactKey = freshRepo.artifactKey(freshExt);
       final record = await _service.acceptQuarantined(
         entry,
         artifactKey: artifactKey,
-        expectedId: acceptedExt.id,
+        expectedId: freshExt.id,
+      );
+      final stillLoadable = _loadableForCaptured(
+        freshExt,
+        targetProfileId: profileId,
+        guardProfileId: profileId,
       );
       await _recordQueue.run(() async {
         final current = _storedRepo(acceptedRepo.key);
@@ -1008,11 +1179,17 @@ class EchoManager extends ChangeNotifier {
         final installed = Map<String, dynamic>.from(
           map['installed'] as Map? ?? const {},
         );
-        installed[acceptedExt.id] = record;
+        installed[freshExt.id] = record;
         map['installed'] = installed;
-        _addTrust(map, _profileId, acceptedExt.id);
+        if (stillLoadable) _addTrust(map, profileId, freshExt.id);
         await _box.put(acceptedRepo.key, map);
       });
+      if (!stillLoadable) {
+        throw const EchoInstallException(
+          'The active profile changed, so trust was not '
+          'recorded. Try again.',
+        );
+      }
       _loadedArtifacts.add(artifactKey);
     });
     _changed();
@@ -1079,6 +1256,9 @@ class EchoManager extends ChangeNotifier {
     final out = <EchoTrack>[];
     for (final active in activeExtensions) {
       final artifactKey = active.repo.artifactKey(active.extension);
+      // A profile switch mid-search must not load the next
+      // extension's code under the new profile.
+      if (profileId != _profileId) return const [];
       if (_currentlyActive(artifactKey, profileId) == null) continue;
       try {
         await _ensureLoaded(active.repo, active.extension);
@@ -1389,7 +1569,14 @@ class EchoManager extends ChangeNotifier {
       // No confirm callback on restore: a not-yet-pinned
       // extension fails TOFU honestly instead of being
       // trusted silently from a backup file.
-      await _setEnabledForProfile(stored, ext, profileId, true, null);
+      await _setEnabledForProfile(
+        stored,
+        ext,
+        profileId,
+        true,
+        null,
+        guardProfileId: restoringProfileId,
+      );
     } catch (_) {
       failures.add('Echo extension: $extensionId');
     }

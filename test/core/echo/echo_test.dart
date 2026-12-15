@@ -1312,6 +1312,240 @@ void main() {
       DexQuarantine.remove(plain2.identity);
     });
 
+    // ---- R59 re-review fix (trust must not leak across a
+    // profile switch that lands while update/accept/enable
+    // is queued or awaiting its confirm dialog) ----
+
+    // Alpha installed+trusted under 'default'; p2 has claimed
+    // the repo but never consented. Returns a profile-aware
+    // manager on the same box/service, active = 'default'.
+    Future<
+      ({
+        EchoManager other,
+        void Function(String) setActive,
+        String key,
+      })
+    >
+    claimedProfileManager() async {
+      final repo = await addAndEnable('alpha');
+      var active = 'default';
+      if (!Hive.isBoxOpen(ProfileSources.boxName)) {
+        await Hive.openBox<dynamic>(ProfileSources.boxName);
+      }
+      await Hive.box<dynamic>(ProfileSources.boxName).clear();
+      final profiles = ProfileSources(activeProfileId: () => active);
+      await profiles.setUsesPrimary(const ProfileId('p2'), false);
+      final dio = Dio()..httpClientAdapter = adapter;
+      final other = EchoManager(
+        dio: dio,
+        profiles: profiles,
+        nsfwAllowed: () => nsfwAllowed,
+        service: manager.service,
+        androidSupported: true,
+      );
+      addTearDown(other.dispose);
+      active = 'p2';
+      await other.addRepo(_indexUrl);
+      active = 'default';
+      expect(
+        other.repos.single.trustedByProfile['p2'],
+        isNull,
+        reason: 'claim alone grants p2 no trust',
+      );
+      return (
+        other: other,
+        setActive: (String id) => active = id,
+        key: repo.key,
+      );
+    }
+
+    test('re-review probe: update switching profile inside '
+        'confirm grants the new profile no trust and loads '
+        'nothing', () async {
+      final setup = await claimedProfileManager();
+      final other = setup.other;
+      apkBytes = [0x50, 0x4b, 0x03, 0x04, 9, 9, 9, 9];
+      channelVersionCode = 8;
+      final installsBefore =
+          channelCalls.where((c) => c == 'install').length;
+      await expectLater(
+        other.updateExtension(
+          setup.key,
+          'alpha',
+          confirm: (challenge) async {
+            // The profile changes while the trust dialog is
+            // up; p2 claimed the repo but never consented.
+            setup.setActive('p2');
+            return true;
+          },
+        ),
+        throwsA(anything),
+      );
+      final repo = other.allRepos.single;
+      expect(repo.trustedByProfile['p2'], isNull);
+      expect(repo.trustedByProfile['default'], ['alpha']);
+      expect(repo.installed['alpha']!['code'], 7);
+      expect(
+        channelCalls.where((c) => c == 'install').length,
+        installsBefore,
+        reason: 'cancelled update must not load code',
+      );
+      // p2 still needs its own consent to enable.
+      var asked = 0;
+      await expectLater(
+        other.setExtensionEnabled(
+          setup.key,
+          'alpha',
+          true,
+          confirm: (challenge) async {
+            asked++;
+            return false;
+          },
+        ),
+        throwsA(anything),
+      );
+      expect(asked, 1);
+    });
+
+    test('re-review probe: accept queued behind a held update '
+        'cancels after profile switch + master-off', () async {
+      final setup = await claimedProfileManager();
+      final other = setup.other;
+      final repo = other.allRepos.single;
+      final entry = DexQuarantineEntry(
+        identity: 'echo:${repo.tag}:beta',
+        ecosystem: DexEcosystem.echo,
+        displayName: 'beta',
+        filePath: repo.installed['alpha']!['path'] as String,
+        reason: DexTrustReason.hashMismatchPin,
+        hash: 'f' * 64,
+        signers: const [_signer],
+        code: 7,
+        permissions: const [],
+      );
+      DexQuarantine.put(entry);
+      addTearDown(() => DexQuarantine.remove(entry.identity));
+      // Hold the switch queue with an update awaiting confirm.
+      apkBytes = [0x50, 0x4b, 0x03, 0x04, 9, 9, 9, 9];
+      channelVersionCode = 8;
+      final confirmEntered = Completer<void>();
+      final releaseConfirm = Completer<bool>();
+      final updateFuture = other.updateExtension(
+        setup.key,
+        'alpha',
+        confirm: (challenge) {
+          confirmEntered.complete();
+          return releaseConfirm.future;
+        },
+      );
+      await confirmEntered.future;
+      // Accept passes the door gate under 'default' and queues.
+      final acceptFuture = other.acceptQuarantined(entry);
+      // Then the profile switches and its master goes off
+      // before the queue reaches the accept.
+      setup.setActive('p2');
+      await other.setMasterEnabled(false);
+      final installsBefore =
+          channelCalls.where((c) => c == 'install').length;
+      releaseConfirm.complete(false);
+      await expectLater(updateFuture, throwsA(anything));
+      await expectLater(
+        acceptFuture,
+        throwsA(isA<EchoInstallException>()),
+      );
+      final after = other.allRepos.single;
+      expect(after.trustedByProfile['p2'], isNull);
+      expect(after.installed.containsKey('beta'), isFalse);
+      expect(
+        DexQuarantine.entriesFor(DexEcosystem.echo),
+        hasLength(1),
+        reason: 'cancelled accept leaves the entry quarantined',
+      );
+      expect(
+        channelCalls.where((c) => c == 'install').length,
+        installsBefore,
+        reason: 'cancelled accept must not load code',
+      );
+    });
+
+    test('re-review class: enable queued behind a held update '
+        'cancels after profile switch', () async {
+      final setup = await claimedProfileManager();
+      final other = setup.other;
+      apkBytes = [0x50, 0x4b, 0x03, 0x04, 9, 9, 9, 9];
+      channelVersionCode = 8;
+      final confirmEntered = Completer<void>();
+      final releaseConfirm = Completer<bool>();
+      final updateFuture = other.updateExtension(
+        setup.key,
+        'alpha',
+        confirm: (challenge) {
+          confirmEntered.complete();
+          return releaseConfirm.future;
+        },
+      );
+      await confirmEntered.future;
+      var enableAsked = 0;
+      final enableFuture = other.setExtensionEnabled(
+        setup.key,
+        'beta',
+        true,
+        confirm: (challenge) async {
+          enableAsked++;
+          return true;
+        },
+      );
+      setup.setActive('p2');
+      await other.setMasterEnabled(false);
+      final installsBefore =
+          channelCalls.where((c) => c == 'install').length;
+      releaseConfirm.complete(false);
+      await expectLater(updateFuture, throwsA(anything));
+      await expectLater(
+        enableFuture,
+        throwsA(isA<EchoInstallException>()),
+      );
+      final after = other.allRepos.single;
+      expect(enableAsked, 0);
+      expect(after.installed.containsKey('beta'), isFalse);
+      expect(after.trustedByProfile['p2'], isNull);
+      expect(
+        after.enabledByProfile['default']?['beta'],
+        isNot(isTrue),
+      );
+      expect(
+        channelCalls.where((c) => c == 'install').length,
+        installsBefore,
+        reason: 'cancelled enable must not load code',
+      );
+    });
+
+    test('re-review class: master-off inside update confirm '
+        'cancels before load', () async {
+      final repo = await addAndEnable('alpha');
+      apkBytes = [0x50, 0x4b, 0x03, 0x04, 9, 9, 9, 9];
+      channelVersionCode = 8;
+      final installsBefore =
+          channelCalls.where((c) => c == 'install').length;
+      await expectLater(
+        manager.updateExtension(
+          repo.key,
+          'alpha',
+          confirm: (challenge) async {
+            await manager.setMasterEnabled(false);
+            return true;
+          },
+        ),
+        throwsA(anything),
+      );
+      expect(manager.repos.single.installed['alpha']!['code'], 7);
+      expect(
+        channelCalls.where((c) => c == 'install').length,
+        installsBefore,
+        reason: 'gate closed at confirm must not load code',
+      );
+    });
+
     test('MEDIUM-4 rollback keeps settings; uninstall clears them',
         () async {
       final repo = await addAndEnable('alpha');
