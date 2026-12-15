@@ -317,7 +317,7 @@ Join the <a href="https://discord.gg/hey6vz9kg6">Discord server</a> or open an <
 
 <div align="center">
 
-<a href="https://discord.gg/hey6vz9kg6">
+<a href="https://discord.gg/aXShEujgY">
   <img src="https://img.shields.io/badge/Discord-Join%20the%20Server-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Discord"/>
 </a>
 
