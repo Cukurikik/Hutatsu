@@ -1482,6 +1482,10 @@ const List<String> _innocentMarkerNames = [
   'sextet',
   'sextant',
   'sextuple',
+  // `sexample` is `s` + `example` (the scheme-boundary artifact
+  // spelling), not a sex marker; a real marker beside it
+  // (`SexampleHentai`) is still caught.
+  'sexample',
   // Life-stage words that merely contain `mature`:
   // `immature`/`premature` themes are not a Mature rating.
   'immature',
@@ -1525,7 +1529,7 @@ const Map<String, String> _markerFoldGroups = {
   'oe': '\u0153',
   'p': '\u0440\u03c1',
   'r': '\u0155\u0157\u0159',
-  's': '\u015b\u015d\u015f\u0161\u0219\u0455',
+  's': '\u015b\u015d\u015f\u0161\u0219\u0455\u017f',
   'ss': '\u00df',
   't': '\u0163\u0165\u0167\u021b\u0442\u03c4',
   'th': '\u00fe',
@@ -1632,6 +1636,53 @@ String? _decoratedFold(int rune) {
       return String.fromCharCode(0x61 + (rune - start) % 26);
     }
   }
+  // Regional indicator symbols (the S/E/X indicators read as
+  // `sex`): each block is 26 letters in alphabetical order.
+  if (rune >= 0x1f1e6 && rune <= 0x1f1ff) {
+    return String.fromCharCode(0x61 + rune - 0x1f1e6);
+  }
+  // Decimal digits in other scripts (Arabic-Indic, Devanagari,
+  // Thai, ...) fold to plain digits, so an 18 in those digits
+  // before the CJK prohibited marker reads as `18` plus that
+  // marker. Each block is ten digits in order.
+  for (final start in const [
+    0x0660, // Arabic-Indic
+    0x06f0, // Extended Arabic-Indic
+    0x07c0, // NKo
+    0x0966, // Devanagari
+    0x09e6, // Bengali
+    0x0a66, // Gurmukhi
+    0x0ae6, // Gujarati
+    0x0b66, // Oriya
+    0x0be6, // Tamil
+    0x0c66, // Telugu
+    0x0ce6, // Kannada
+    0x0d66, // Malayalam
+    0x0e50, // Thai
+    0x0ed0, // Lao
+    0x0f20, // Tibetan
+    0x1040, // Myanmar
+    0x1090, // Myanmar Shan
+    0x17e0, // Khmer
+    0x1810, // Mongolian
+    0x1946, // Limbu
+    0x19d0, // New Tai Lue
+    0x1a80, // Tai Tham Hora
+    0x1a90, // Tai Tham Tham
+    0x1b50, // Balinese
+    0x1bb0, // Sundanese
+    0x1c40, // Lepcha
+    0x1c50, // Ol Chiki
+    0xa620, // Vai
+    0xa8d0, // Saurashtra
+    0xa900, // Kayah Li
+    0xa9d0, // Javanese
+    0xa9f0, // Myanmar Tai Laing
+    0xaa50, // Cham
+    0xabf0, // Meetei Mayek
+  ]) {
+    if (rune >= start && rune < start + 10) return '${rune - start}';
+  }
   if (rune == 0x24ea) return '0'; // circled zero
   for (final start in const [0x2460, 0x2474, 0x2488]) {
     if (rune >= start && rune < start + 20) return '${rune - start + 1}';
@@ -1735,6 +1786,10 @@ String _foldMarkerText(String value) {
       buffer.write('s'); // $
       continue;
     }
+    if (rune == 0x00a7) {
+      buffer.write('s'); // section sign leetspeak
+      continue;
+    }
     final folded = _markerFoldRunes[rune];
     if (folded != null) {
       buffer.write(folded);
@@ -1773,15 +1828,36 @@ bool _adultMarkerName(Object? value, [int depth = 0]) {
   }
   if (value is! String) return false;
   final folded = _foldMarkerText(value);
-  // CJK adult classifications normalization would erase:
-  // `18\u7981` (18-and-over prohibited) and `\u6210\u4EBA` (adult).
-  final cjkCompact =
-      folded.replaceAll(RegExp(r'[^a-z0-9\u7981\u6210\u4EBA]'), '');
+  // Strip a URL scheme only in its exact delimited form
+  // (`http://` / `https://`): `https://example.com` must not
+  // read as `httpsexamplecom` (a `sex` across the scheme
+  // boundary), while a compound that merely starts with the
+  // scheme letters (`HttpSexComedy`, `HttpsmutAnime`) or a
+  // compound host (`http://sexcdn...`, `http://sexcomedy...`)
+  // keeps every letter and is caught in full.
+  var scanText = folded.trimLeft();
+  if (scanText.startsWith('https://')) {
+    scanText = scanText.substring('https://'.length);
+  } else if (scanText.startsWith('http://')) {
+    scanText = scanText.substring('http://'.length);
+  }
+  // CJK/Korean adult classifications normalization would erase:
+  // `18\u7981` (18-and-over prohibited), `\u6210\u4EBA` (adult),
+  // `18\u6B73\u4EE5\u4E0A` (18 and over), and Korean
+  // `\uC131\uC778` (adult). Other-script digits already folded
+  // to plain digits above, so they read as `18` here too.
+  final cjkCompact = scanText.replaceAll(
+    RegExp(r'[^a-z0-9\u7981\u6210\u4EBA\u6B72\u6B73\u4EE5\u4E0A\uC131\uC778]'),
+    '',
+  );
   if (cjkCompact.contains('18\u7981') ||
-      cjkCompact.contains('\u6210\u4EBA')) {
+      cjkCompact.contains('\u6210\u4EBA') ||
+      cjkCompact.contains('18\u6B73') ||
+      cjkCompact.contains('18\u6B72') ||
+      cjkCompact.contains('\uC131\uC778')) {
     return true;
   }
-  final tokens = folded
+  final tokens = scanText
       .split(RegExp(r'[^a-z0-9+]+'))
       .where((token) => token.isNotEmpty);
   // Whole-token markers that are not safe as substrings
@@ -1798,7 +1874,7 @@ bool _adultMarkerName(Object? value, [int depth = 0]) {
   )) {
     return true;
   }
-  final normalized = _normalizeMarkerName(value);
+  final normalized = scanText.replaceAll(RegExp(r'[^a-z0-9]'), '');
   // Leetspeak respellings (`h3ntai`, `3cchi`, `s3xual`,
   // `nud1ty`) fold digits back to letters as extra scan
   // variants; `1` is tried as both `i` and `l`. The plain
@@ -1813,14 +1889,15 @@ bool _adultMarkerName(Object? value, [int depth = 0]) {
       .replaceAll('7', 't');
   // Symbol leetspeak as an extra variant only, so the plain
   // separators keep their meaning (`Young|Adult`, `(Action)`):
-  // `\u20ACcchi`, `(cchi`, `nud|ty`, `nud!ty`, `l\u20ACwd`.
-  final symbolNormalized = _normalizeMarkerName(
-    folded
-        .replaceAll('\u20AC', 'e')
-        .replaceAll('(', 'e')
-        .replaceAll('|', 'i')
-        .replaceAll('!', 'i'),
-  );
+  // `\u20ACcchi`, `(cchi`, `nud|ty`, `nud!ty`, `l\u20ACwd`,
+  // and `><` as `x` (`se><ual`, `s3></`).
+  final symbolNormalized = scanText
+      .replaceAll('><', 'x')
+      .replaceAll('\u20AC', 'e')
+      .replaceAll('(', 'e')
+      .replaceAll('|', 'i')
+      .replaceAll('!', 'i')
+      .replaceAll(RegExp(r'[^a-z0-9]'), '');
   for (final variant in [
     normalized,
     leetFold(normalized, 'i'),
@@ -1830,12 +1907,6 @@ bool _adultMarkerName(Object? value, [int depth = 0]) {
     leetFold(symbolNormalized, 'l'),
   ]) {
     var scanned = variant;
-    // A URL scheme joined to an `ex...` host
-    // (`https://example.com` -> `httpsexamplecom`) contains
-    // `sex` only across the scheme boundary: strip the scheme
-    // before scanning, so the host/path still scans in full
-    // (`https://example.com/sex` stays caught).
-    scanned = scanned.replaceFirst(RegExp(r'^https?'), '');
     for (final innocent in _innocentMarkerNames) {
       scanned = scanned.replaceAll(innocent, '');
     }
@@ -1885,6 +1956,14 @@ bool _flagTruthy(Object? value, [int depth = 0]) {
           'severe',
           'high',
           'some',
+          // More descriptor scale values (`nudity: moderate`,
+          // `sexual: partial`, `erotic: pervasive`,
+          // `isExplicit: intense`, `hasNudity: detected`).
+          'moderate',
+          'partial',
+          'pervasive',
+          'intense',
+          'detected',
         }.contains(normalized) ||
         _adultMarkerName(value);
   }
@@ -1943,8 +2022,10 @@ bool _nsfwFlagAdult(Object? value, [int depth = 0]) {
 /// name (`rating`, `contentRating`, `ageRating`,
 /// `maturityRating`, `maturity`, `classification`): `AO`,
 /// `Rx`, bare `18`/`18+`, `Mature` (incl. `Mature 17+`),
-/// `TV-MA`, `NC-17`, `R+`, `MA15+`, `CERO Z`, `X-rated`,
-/// bare `R`/`X`.
+/// `TV-MA`, `NC-17`, `R+`, `MA15+`, `CERO Z`, `X-rated` and
+/// its reversed spellings (`Rated X`, `rated-x`, `X Rating`,
+/// `X certificate`, `Certificate X`), the compounds `X18`,
+/// `18R`, `AO18`, `Rx18`, and bare `R`/`X`.
 /// Compared on the folded, separator-free form, so `TV - MA`,
 /// `CERO-Z`, and fullwidth spellings count too.
 bool _adultRatingCode(String value) {
@@ -1959,17 +2040,55 @@ bool _adultRatingCode(String value) {
       const {'ao', 'rx', '18', 'x', 'r'}.contains(normalized)) {
     return true;
   }
-  return folded.split(RegExp(r'[^a-z0-9+]+')).any(
-        (token) => const {
-          'ao',
-          'rx',
-          '18',
-          '18+',
-          'r+',
-          'ma15+',
-          'mature',
-        }.contains(token),
-      );
+  final tokens = folded
+      .split(RegExp(r'[^a-z0-9+]+'))
+      .where((token) => token.isNotEmpty)
+      .toList();
+  // Reversed X forms as adjacent tokens, so an innocent word
+  // that merely starts with `x` (`Rated Xylophone`) stays safe,
+  // plus the separator-free compounds (`RatedX`, `XRating`,
+  // `XCertificate`, `CertificateX`).
+  for (var i = 0; i + 1 < tokens.length; i++) {
+    if (const {
+      'rated x',
+      'x rating',
+      'x certificate',
+      'certificate x',
+      'x certification',
+      'certification x',
+    }.contains('${tokens[i]} ${tokens[i + 1]}')) {
+      return true;
+    }
+  }
+  if (const {
+    'ratedx',
+    'xrating',
+    'xcertificate',
+    'certificatex',
+    'xcertification',
+    'certificationx',
+  }.contains(normalized)) {
+    return true;
+  }
+  return tokens.any(
+    (token) => const {
+      'ao',
+      'rx',
+      '18',
+      '18+',
+      'r+',
+      'ma15+',
+      'mature',
+      // Compound adult codes, whole-token only.
+      'x18',
+      'x18+',
+      '18r',
+      'ao18',
+      'ao18+',
+      'rx18',
+      'rx18+',
+    }.contains(token),
+  );
 }
 
 /// Whether a raw age-rating value (`contentRating`,
@@ -2035,6 +2154,26 @@ bool _esrbAdult(Object? value, [int depth = 0]) {
   }
   if (value is Map) {
     return value.values.any((item) => _esrbAdult(item, depth + 1));
+  }
+  return _ageRatingAdult(value, depth);
+}
+
+/// Whether a raw `cero` value is an adult CERO rating: the
+/// shared age-rating codes plus bare `Z` (18+) and `D` (17+),
+/// which are only adult codes in this field.
+bool _ceroAdult(Object? value, [int depth = 0]) {
+  if (depth > transferMaxDepth) return true;
+  if (value is String) {
+    final tokens = _foldMarkerText(value)
+        .split(RegExp(r'[^a-z0-9+]+'))
+        .where((token) => token.isNotEmpty);
+    if (tokens.contains('z') || tokens.contains('d')) return true;
+  }
+  if (value is List) {
+    return value.any((item) => _ceroAdult(item, depth + 1));
+  }
+  if (value is Map) {
+    return value.values.any((item) => _ceroAdult(item, depth + 1));
   }
   return _ageRatingAdult(value, depth);
 }
@@ -2146,6 +2285,11 @@ bool _rawRowHasAdultMarker(Map<dynamic, dynamic> raw) {
       'adultcontentflag',
       'containseroticcontent',
       'hasexplicitcontent',
+      'haseroticcontent',
+      'sexualcontentflag',
+      'explicitcontentflag',
+      'containsexplicitcontent',
+      'adultonlyflag',
     }.contains(key)) {
       if (_flagTruthy(value)) return true;
     } else if (const {
@@ -2162,8 +2306,16 @@ bool _rawRowHasAdultMarker(Map<dynamic, dynamic> raw) {
       'pegi',
       'ageclassification',
       'ratingcode',
+      'parentalrating',
+      'contentclassification',
+      'certificate',
+      'fsk',
+      'recommendedage',
+      'maturityclassification',
     }.contains(key)) {
       if (_ageRatingAdult(value)) return true;
+    } else if (key == 'cero') {
+      if (_ceroAdult(value)) return true;
     } else if (key == 'esrb') {
       if (_esrbAdult(value)) return true;
     } else if (key == 'maturitylevel') {
