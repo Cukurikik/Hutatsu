@@ -632,6 +632,152 @@ void main() {
     expect(result().recordedMs, 20000);
   });
 
+  // --- Ronde 67 review fix 3 regressions ---
+
+  test('restart loop cannot reseed the watch budget', () async {
+    final oldMs = clock.now().millisecondsSinceEpoch - 3600000;
+    for (var i = 0; i < 5; i++) {
+      // Each restart's first save is a different episode whose stored
+      // row is an hour old: seeding from that age on every restart
+      // would grant a fresh 20s cap five times at the same instant.
+      final restarted = ActivityLedger(clock: clock);
+      await directWatch('loop-ep$i', 20000,
+          prevPositionMs: 0,
+          prevUpdatedAtMs: oldMs,
+          showId: 'loop-show',
+          useLedger: restarted,
+          flush: true);
+    }
+    expect(result().recordedMs, 20000);
+    // Legit credit after a restart still refills with real time:
+    // 5 real seconds buy exactly 10 more content seconds at 2x.
+    clock.advance(const Duration(seconds: 5));
+    final restarted = ActivityLedger(clock: clock);
+    await directWatch('loop-epx', 20000,
+        prevPositionMs: 0,
+        prevUpdatedAtMs: oldMs,
+        showId: 'loop-show',
+        useLedger: restarted,
+        flush: true);
+    expect(result().recordedMs, 30000);
+  });
+
+  test('restart loop cannot reseed the manga budget', () async {
+    final oldMs = clock.now().millisecondsSinceEpoch - 3600000;
+    Future<void> loopRead(ActivityLedger use, String chapter) =>
+        use.recordRead(
+          profileId: kDefaultProfileId,
+          sourceId: 'src',
+          showId: 'loop-manga',
+          title: 'Manga',
+          chapterId: chapter,
+          pos: 50,
+          total: 200,
+          typeName: 'manga',
+          prevChapterId: chapter,
+          prevPos: 0,
+          prevTotal: 200,
+          prevUpdatedMs: oldMs,
+          flush: true,
+        );
+    for (var i = 0; i < 5; i++) {
+      // A fresh 50-page seed per restart would credit 250 pages at
+      // the same instant; the persisted budget allows one seed only.
+      await loopRead(ActivityLedger(clock: clock), 'loop-ch$i');
+    }
+    expect(result().pagesRead, 50);
+    // 10 real seconds refill exactly 5 more pages after a restart.
+    clock.advance(const Duration(seconds: 10));
+    await loopRead(ActivityLedger(clock: clock), 'loop-chx');
+    expect(result().pagesRead, 55);
+  });
+
+  test('credit starting after a purge does not resurrect the profile',
+      () async {
+    final t0 = clock.now().millisecondsSinceEpoch;
+    await directWatch('ep1', 0);
+    clock.advance(const Duration(seconds: 10));
+    await directWatch('ep1', 10000,
+        prevPositionMs: 0, prevUpdatedAtMs: t0, flush: true);
+    expect(result().recordedMs, 10000);
+    await ledger.purgeProfile(kDefaultProfileId);
+    // A stale save that only starts after the purge (and a late
+    // ensure) must not recreate rows, meta, or the budget row.
+    await directWatch('ep2', 20000,
+        prevPositionMs: 0,
+        prevUpdatedAtMs: t0 - 3600000,
+        flush: true);
+    expect(await ledger.ensureRecordingStarted(), isNull);
+    expect(ledger.entriesFor(kDefaultProfileId).entries, isEmpty);
+    expect(ledger.recordingStartedAt(), isNull);
+    final box = Hive.box<Map>(ActivityLedger.boxName);
+    expect(box.keys.where((k) => profileOwnsKey(k, kDefaultProfileId)),
+        isEmpty);
+  });
+
+  test('expired pending credit is not flushed back', () async {
+    final t0 = clock.now().millisecondsSinceEpoch;
+    await directWatch('ep1', 0);
+    clock.advance(const Duration(seconds: 10));
+    await directWatch('ep1', 10000,
+        prevPositionMs: 0, prevUpdatedAtMs: t0);
+    expect(ledger.hasPending, isTrue);
+    clock.advance(const Duration(days: 731));
+    await ledger.flush();
+    expect(ledger.hasPending, isFalse);
+    expect(ledger.entriesFor(kDefaultProfileId).entries, isEmpty);
+    final box = Hive.box<Map>(ActivityLedger.boxName);
+    expect(
+      box.keys.where((k) => k.toString().contains(':watch:')),
+      isEmpty,
+    );
+  });
+
+  test('budget refill rates are exact at the boundary', () async {
+    final t0 = clock.now().millisecondsSinceEpoch;
+    // Drain the watch budget: 10 real seconds, 20 credited seconds.
+    await directWatch('ep0', 0);
+    clock.advance(const Duration(seconds: 10));
+    await directWatch('ep0', 20000,
+        prevPositionMs: 0, prevUpdatedAtMs: t0);
+    expect(result().recordedMs, 20000);
+    // One more real second refills exactly 2000ms of watch credit in
+    // aggregate, however many old-row episodes ask at once.
+    clock.advance(const Duration(seconds: 1));
+    await directWatch('ep1', 20000,
+        prevPositionMs: 0, prevUpdatedAtMs: t0 - 3600000);
+    await directWatch('ep2', 20000,
+        prevPositionMs: 0, prevUpdatedAtMs: t0 - 3600000, flush: true);
+    expect(result().recordedMs, 22000);
+    // Drain the manga budget: 20 real seconds, 10 credited pages.
+    Future<void> read(String chapter, int pos, {int? prevPos}) =>
+        ledger.recordRead(
+          profileId: kDefaultProfileId,
+          sourceId: 'src',
+          showId: 'm1',
+          title: 'Manga',
+          chapterId: chapter,
+          pos: pos,
+          total: 200,
+          typeName: 'manga',
+          prevChapterId: prevPos == null ? null : chapter,
+          prevPos: prevPos,
+          prevTotal: prevPos == null ? null : 200,
+          prevUpdatedMs: t0 - 3600000,
+        );
+    await read('ch0', 0);
+    clock.advance(const Duration(seconds: 20));
+    await read('ch0', 10, prevPos: 0);
+    expect(result().pagesRead, 10);
+    // 1999ms buys no page; the next millisecond completes one page.
+    clock.advance(const Duration(milliseconds: 1999));
+    await read('ch1', 50, prevPos: 0);
+    expect(result().pagesRead, 10);
+    clock.advance(const Duration(milliseconds: 1));
+    await read('ch2', 50, prevPos: 0);
+    expect(result().pagesRead, 11);
+  });
+
   test('pure credit caps', () {
     expect(
       watchCreditMs(

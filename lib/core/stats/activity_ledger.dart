@@ -15,8 +15,11 @@
 ///    at [kWatchMaxCreditRate]x real time, holding at most one delta cap)
 ///    bounds the aggregate: farming many episodes at once cannot credit
 ///    more than twice the real time in total for that profile, however
-///    the saves are interleaved. A seek jump, a backwards move, and
-///    pause (delta 0) credit nothing. This is content time, so playback
+///    the saves are interleaved. The budget (tokens + last refill) is
+///    persisted per profile and kind, so restarting the app cannot
+///    reseed it from an old row's age again and again; only real time
+///    passing refills it, exactly as if the process had stayed alive.
+///    A seek jump, a backwards move, and pause (delta 0) credit nothing. This is content time, so playback
 ///    up to 2x credits content seconds in full and faster playback is
 ///    capped at twice the real time in total — stated in the UI caveat
 ///    rather than silently "corrected".
@@ -160,11 +163,23 @@ class ActivityLedger {
   static final Set<WeakReference<ActivityLedger>> _live = {};
 
   static void dropPendingForProfile(ProfileId profileId) {
+    _purgedProfiles.add(profileId.value);
     _live.removeWhere((r) => r.target == null);
     for (final ref in _live) {
       ref.target?._dropProfile(profileId);
     }
   }
+
+  /// Profiles purged in this process. A stale save that only starts
+  /// after its profile was deleted must not resurrect rows, meta, or
+  /// the credit budget; profile ids are UUIDs and never reused, so
+  /// the tombstone can live for the process. Cleared when the box is
+  /// (re)opened by [init] in a fresh process.
+  static final Set<String> _purgedProfiles = {};
+
+  /// Serializes budget spends across ledger instances, so two
+  /// instances cannot both spend the same persisted tokens.
+  static Future<void> _budgetChain = Future<void>.value();
 
   static const String boxName = 'activity_ledger';
   static const String _metaKey = 'meta:recordingStartedAt';
@@ -215,7 +230,11 @@ class ActivityLedger {
     String unitId,
   ) => _sessionKey([profileId.value, kind.name, sourceId, showId, unitId]);
 
+  bool _isPurged(ProfileId profileId) =>
+      _purgedProfiles.contains(profileId.value);
+
   void _dropProfile(ProfileId profileId) {
+    _purgedProfiles.add(profileId.value);
     _profileGenerations[profileId.value] = _generationOf(profileId) + 1;
     _pending.removeWhere((_, e) => e.profileId == profileId);
     _incognitoBaselines.removeWhere((_, m) => m.profileId == profileId);
@@ -227,13 +246,21 @@ class ActivityLedger {
   /// how much of [requested] (watch milliseconds, or manga pages) may be
   /// credited. The bucket refills at [refillPerMs] tokens per real
   /// millisecond and holds at most [capacity] tokens; one requested unit
-  /// costs [costPerUnit] tokens. A bucket first seen on a save whose
-  /// previous row is [elapsedMs] old starts with that elapsed time's
-  /// worth of tokens (capped), so one post-restart segment can credit
-  /// but a burst across many units still cannot exceed the aggregate
-  /// bound. Tokens are only ever created by real time passing, so total
-  /// credit for the profile stays within the rate times the real span.
-  int _spendBudget({
+  /// costs [costPerUnit] tokens.
+  ///
+  /// The bucket is persisted in the ledger box (tokens + last refill,
+  /// profile-scoped, so a profile purge deletes it with the rows) and
+  /// the spend is awaited before any credit is recorded. Only a bucket
+  /// with no persisted state at all (first ever save, or the first save
+  /// after upgrading from a build without persisted budgets) seeds from
+  /// the previous row's age [elapsedMs], capped; that seed is then
+  /// persisted, so a restart loop cannot claim it again — after a
+  /// restart the bucket refills only by the real time that passed,
+  /// exactly as if the process had stayed alive. A corrupt persisted
+  /// bucket seeds nothing. Tokens are only ever created by real time
+  /// passing, so total credit for the profile stays within the rate
+  /// times the real span, across restarts too.
+  Future<int> _spendBudget({
     required ProfileId profileId,
     required StatsKind kind,
     required int requested,
@@ -242,9 +269,58 @@ class ActivityLedger {
     required int capacity,
     required int? elapsedMs,
   }) {
+    final run = _budgetChain.then(
+      (_) => _spendBudgetLocked(
+        profileId: profileId,
+        kind: kind,
+        requested: requested,
+        costPerUnit: costPerUnit,
+        refillPerMs: refillPerMs,
+        capacity: capacity,
+        elapsedMs: elapsedMs,
+      ),
+    );
+    _budgetChain = run.then<void>((_) {}, onError: (_) {});
+    return run;
+  }
+
+  Future<int> _spendBudgetLocked({
+    required ProfileId profileId,
+    required StatsKind kind,
+    required int requested,
+    required int costPerUnit,
+    required int refillPerMs,
+    required int capacity,
+    required int? elapsedMs,
+  }) async {
+    if (_isPurged(profileId)) return 0;
+    final generation = _generationOf(profileId);
     final nowMs = _clock.now().millisecondsSinceEpoch;
     final key = _sessionKey([profileId.value, kind.name]);
+    final budgetKey = profileScopedKey(profileId, 'meta:budget:${kind.name}');
     var budget = _budgets[key];
+    if (_open) {
+      final stored = _box.get(budgetKey);
+      if (stored != null) {
+        // Persisted state wins over any in-memory copy: it is what a
+        // restart would see, and every spend persists before crediting.
+        final tokens = stored['tokens'];
+        final lastRefill = stored['lastRefillMs'];
+        if (tokens is num && lastRefill is num) {
+          final clampedTokens = tokens.toInt() < 0
+              ? 0
+              : (tokens.toInt() > capacity ? capacity : tokens.toInt());
+          final clampedRefill = lastRefill.toInt() < 0
+              ? 0
+              : (lastRefill.toInt() > nowMs ? nowMs : lastRefill.toInt());
+          budget = _CreditBudget(profileId, clampedTokens, clampedRefill);
+        } else {
+          // Corrupt budget row: seed nothing rather than trusting age.
+          budget = _CreditBudget(profileId, 0, nowMs);
+        }
+        _budgets[key] = budget;
+      }
+    }
     if (budget == null) {
       final seed = elapsedMs == null || elapsedMs <= 0
           ? 0
@@ -261,10 +337,30 @@ class ActivityLedger {
       budget.tokens = refilled < capacity ? refilled : capacity;
       budget.lastRefillMs = nowMs;
     }
-    if (requested <= 0) return 0;
-    final affordable = budget.tokens ~/ costPerUnit;
-    final allowed = requested < affordable ? requested : affordable;
-    budget.tokens -= allowed * costPerUnit;
+    var allowed = 0;
+    if (requested > 0) {
+      final affordable = budget.tokens ~/ costPerUnit;
+      allowed = requested < affordable ? requested : affordable;
+      budget.tokens -= allowed * costPerUnit;
+    }
+    if (_open) {
+      final map = {
+        'tokens': budget.tokens,
+        'lastRefillMs': budget.lastRefillMs,
+        'kind': kind.name,
+        'schemaVersion': 1,
+      };
+      await _box.put(budgetKey, map);
+      if (_generationOf(profileId) != generation) {
+        // Purged while the budget write was in flight: remove the row
+        // again and grant nothing, so the purge cannot be undone.
+        final storedNow = _box.get(budgetKey);
+        if (storedNow != null && _sameStoredMap(storedNow, map)) {
+          await _box.delete(budgetKey);
+        }
+        return 0;
+      }
+    }
     return allowed;
   }
 
@@ -293,6 +389,7 @@ class ActivityLedger {
     required int positionMs,
     required int durationMs,
   }) {
+    if (_isPurged(profileId)) return;
     final key = _unitKey(profileId, StatsKind.watch, sourceId, showId,
         episodeId);
     final mark = _UnitMark(profileId, positionMs, durationMs,
@@ -310,6 +407,7 @@ class ActivityLedger {
     required int pos,
     required int total,
   }) {
+    if (_isPurged(profileId)) return;
     final key =
         _unitKey(profileId, StatsKind.read, sourceId, showId, chapterId);
     final mark = _UnitMark(
@@ -334,6 +432,10 @@ class ActivityLedger {
 
   static Future<void> init() async {
     if (!Hive.isBoxOpen(boxName)) {
+      // Fresh process (or a reopened box): purge tombstones are
+      // per-process, and a deleted profile has no live session left
+      // that could still save against it.
+      _purgedProfiles.clear();
       await openBoxSafely<Map>(boxName);
     }
   }
@@ -358,6 +460,7 @@ class ActivityLedger {
   Future<DateTime?> ensureRecordingStarted([ProfileId? profileId]) async {
     if (!_open) return null;
     final pid = profileId ?? _profileId;
+    if (_isPurged(pid)) return null;
     final generation = _generationOf(pid);
     final key = profileScopedKey(pid, _metaKey);
     final existing = _box.get(key)?['recordingStartedAtMs'];
@@ -437,8 +540,13 @@ class ActivityLedger {
         byKey[key.toString()] = entry;
       }
     }
+    final cutoff = shiftLocalDate(
+      localDateOf(_clock.now()),
+      -kLedgerRetentionDays,
+    );
     for (final pending in _pending.entries) {
       if (pending.value.profileId != profileId) continue;
+      if (pending.value.localDate.compareTo(cutoff) < 0) continue;
       final stored = byKey[pending.key];
       byKey[pending.key] = stored == null
           ? pending.value
@@ -483,6 +591,14 @@ class ActivityLedger {
 
   Future<void> flush() async {
     if (!_open || _pending.isEmpty) return;
+    // Pending credit older than the retention window dies here
+    // instead of being flushed back after the prune sweep.
+    final cutoff = shiftLocalDate(
+      localDateOf(_clock.now()),
+      -kLedgerRetentionDays,
+    );
+    _pending.removeWhere((_, e) => e.localDate.compareTo(cutoff) < 0);
+    if (_pending.isEmpty) return;
     final pending = Map<String, LedgerEntry>.of(_pending);
     _pending.clear();
     // Generation snapshot per profile: if a profile is purged while
@@ -532,6 +648,7 @@ class ActivityLedger {
       return;
     }
     final profileId = ProfileId(entry.profileId);
+    if (_isPurged(profileId)) return;
     final generation = _generationOf(profileId);
     await ensureRecordingStarted(profileId);
     // Purged while ensure was in flight: this credit belongs to a
@@ -574,6 +691,7 @@ class ActivityLedger {
     int? prevUpdatedAtMs,
     bool flush = false,
   }) async {
+    if (_isPurged(profileId)) return;
     if (IncognitoMode.on) {
       noteIncognitoWatch(
         profileId: profileId,
@@ -616,7 +734,7 @@ class ActivityLedger {
     );
     // Aggregate bound: however many episodes are farmed in parallel,
     // this profile credits at most 2x real time in total.
-    final credit = _spendBudget(
+    final credit = await _spendBudget(
       profileId: profileId,
       kind: StatsKind.watch,
       requested: perUnitCredit,
@@ -676,6 +794,7 @@ class ActivityLedger {
     int? prevUpdatedMs,
     bool flush = false,
   }) async {
+    if (_isPurged(profileId)) return;
     if (IncognitoMode.on) {
       noteIncognitoRead(
         profileId: profileId,
@@ -718,7 +837,7 @@ class ActivityLedger {
     // kMangaMinPageMs of real time in total for this profile. Novel
     // reading earns no page credit and does not touch the budget.
     final pages = typeName == 'manga'
-        ? _spendBudget(
+        ? await _spendBudget(
             profileId: profileId,
             kind: StatsKind.read,
             requested: perUnitPages,
@@ -778,8 +897,8 @@ class _UnitMark {
 }
 
 /// Token bucket for the global per-(profile, kind) credit budget.
-/// In memory only; a restart reseeds from the previous row's age,
-/// capped at one delta, so the aggregate bound survives restarts.
+/// Persisted in the ledger box on every spend (see [_spendBudget]),
+/// so the aggregate bound survives restarts without reseeding.
 class _CreditBudget {
   _CreditBudget(this.profileId, this.tokens, this.lastRefillMs);
   final ProfileId profileId;
