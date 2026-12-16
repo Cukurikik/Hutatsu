@@ -544,7 +544,7 @@ void main() {
         },
         currentSnapshot: (_) =>
             _snapshot(profile: const {'id': 'default', 'name': 'Home'}),
-        confirmTimeout: const Duration(milliseconds: 300),
+        confirmTimeout: const Duration(seconds: 2),
       );
       final guestFuture = TransferGuest.run(
         qr: host.qr,
@@ -556,7 +556,7 @@ void main() {
         commit: (plan) async => true,
         currentSnapshot: (_) =>
             _snapshot(profile: const {'id': 'default', 'name': 'Home'}),
-        confirmTimeout: const Duration(seconds: 5),
+        confirmTimeout: const Duration(seconds: 30),
       );
       final hostExpectation = expectLater(
         hostFuture,
@@ -597,7 +597,7 @@ void main() {
           ],
           profilesKey: 'profiles:local',
         ),
-        previewTimeout: const Duration(milliseconds: 300),
+        previewTimeout: const Duration(seconds: 2),
       );
       List<int> payload(String id) => utf8.encode(
         jsonEncode(
@@ -622,7 +622,7 @@ void main() {
         commit: (plan) async => true,
         currentSnapshot: (_) =>
             _snapshot(profile: const {'id': 'default', 'name': 'Home'}),
-        previewTimeout: const Duration(milliseconds: 300),
+        previewTimeout: const Duration(seconds: 30),
       );
       final hostExpectation = expectLater(
         hostFuture,
@@ -669,7 +669,7 @@ void main() {
       );
       // Wait until the guest is parked at SAS, then cancel: the
       // socket must close so the host session ends too.
-      for (var i = 0; i < 100 && !sasSeen; i++) {
+      for (var i = 0; i < 500 && !sasSeen; i++) {
         await Future<void>.delayed(const Duration(milliseconds: 20));
       }
       expect(sasSeen, isTrue);

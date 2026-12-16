@@ -165,6 +165,10 @@ class TransferQr {
         uri.path.isNotEmpty ||
         uri.hasFragment ||
         text.contains('#') ||
+        // Percent-encoding is not the raw QR shape encode()
+        // emits: a `%61`-spelled secret (or parameter name, or
+        // address) is refused rather than decoded into shape.
+        text.contains('%') ||
         text.contains(RegExp(r'\s'))) {
       throw const TransferException(
         'bad_qr',
