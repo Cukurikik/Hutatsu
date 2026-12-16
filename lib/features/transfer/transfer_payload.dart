@@ -471,26 +471,45 @@ bool _isInternalHost(String host) {
   if (wildcardSuffixes.any((suffix) => h == suffix || h.endsWith('.$suffix'))) {
     return true;
   }
-  // An internal quad embedded at ANY position of the hostname
-  // is refused, not just as the first four labels:
-  // `evil.127.0.0.1.example.com` and `x-127-0-0-1.example.com`
-  // are exactly what an unknown wildcard-DNS service would
-  // resolve to loopback/LAN, and the receiver cannot tell such
-  // a service from an ordinary subdomain. The honest cost is
-  // false positives: a legitimate hostname that merely contains
-  // an internal-looking quad (a version or date label shaped
-  // like one) loses its cover/url here, while the row itself
-  // still transfers. A public quad embedded the same way is
-  // allowed. Residual, stated plainly: an unknown wildcard
-  // service encoding an address in some other form this check
-  // does not recognise (for example a 0/8 or multicast address
-  // as a single integer label) is not caught by the quad scan;
-  // the known wildcard services above are refused by suffix
-  // whatever encoding they use.
+  // An internal address embedded at ANY position of the
+  // hostname is refused, not just as the first four labels, and
+  // in every inet_aton spelling a wildcard-DNS service accepts:
+  // the dotted quad (`evil.127.0.0.1.example.com`), the dashed
+  // quad (`x-127-0-0-1.example.com`), the short forms whose last
+  // part fills the remaining bytes (`127.1`, `192.168.1`,
+  // `10.1`, hex/octal `0x7f.1` / `0177.1`), and mixed dash/dot
+  // forms (`127-0.0.1`, `127.0-0-1`). Splitting on both
+  // separators and scanning every 2-4 segment window catches
+  // all of them with the one numeric parser. The honest cost
+  // is false positives: a legitimate hostname that merely
+  // contains an internal-looking window (a version label
+  // shaped like `10.1`) loses its cover/url here, while the
+  // row itself still transfers. A public address embedded the
+  // same way is allowed, and an ambiguous short window whose
+  // first segment cannot be a first octet (`2024.12`, a date
+  // subdomain) is not refused on ambiguity alone. Residual,
+  // stated plainly: an unknown wildcard service encoding an
+  // address in some other form this check does not recognise
+  // (for example a 0/8 or multicast address as a single
+  // integer label) is not caught by the window scan; the known
+  // wildcard services above are refused by suffix whatever
+  // encoding they use.
   final labels = h.split('.');
-  for (var i = 0; i + 4 <= labels.length; i++) {
-    final quad = _numericIpv4(labels.sublist(i, i + 4).join('.'));
-    if (quad != null && (quad < 0 || _isInternalIpv4(quad))) return true;
+  final segments = h
+      .split(RegExp(r'[-.]'))
+      .where((segment) => segment.isNotEmpty)
+      .toList();
+  for (var size = 2; size <= 4; size++) {
+    for (var i = 0; i + size <= segments.length; i++) {
+      final window = segments.sublist(i, i + size);
+      final addr = _numericIpv4(window.join('.'));
+      if (addr == null) continue;
+      if (addr >= 0 && _isInternalIpv4(addr)) return true;
+      if (addr < 0) {
+        final first = _atonPart(window.first);
+        if (size == 4 || (first != null && first <= 255)) return true;
+      }
+    }
   }
   for (final label in labels) {
     for (final dashed in RegExp(
@@ -1402,47 +1421,193 @@ String? _identity(Map<String, dynamic> row, String idField) {
 /// one of these does not enter a Kids bucket: the explicit
 /// marker is stronger evidence than the flag a peer chose to
 /// send.
-const Set<String> _adultGenres = {
+/// Strong markers matched as substrings of the normalized name
+/// (lowercase, every separator/space removed), so compounds a
+/// provider really emits (`AdultAnimation`, `animehentai`,
+/// `ExplicitContent`, `animeadult`), spaced-out spellings
+/// (`h e n t a i`, `a d u l t animation`) and letter padding
+/// past the cleaning cap (`xxxx...Hentai`) are all caught by
+/// the same rule, at any position in the list or string.
+const List<String> _adultMarkerSubstrings = [
   'hentai',
   'erotica',
-  'adult',
-  'adultcontent',
-  'nsfw',
   'porn',
-  'pornographic',
-  'xxx',
-  '18+',
-  'r18',
+  'nsfw',
   'explicit',
-  'smut',
-};
+  'adult',
+  'r18',
+  '18plus',
+];
 
-/// Whether one marker value (a string, or a list of strings at
-/// any position/length) names adult content. Token-based, so
-/// compounds a provider really emits (`HENTAI_MANGA`,
-/// `Adult Animation`, `18+ / Hentai`) are caught, while
-/// `Young Adult` — a legitimate non-adult genre — is not.
-/// Padding with spaces or symbols changes nothing.
-bool _adultMarkerName(Object? value) {
-  if (value is List) return value.any(_adultMarkerName);
+/// Innocent names that merely contain a strong marker as a
+/// substring. `Young Adult` is a legitimate non-adult genre
+/// (in every spelling: `YoungAdult`, `young-adult fiction`,
+/// `Young Adult Animation`), and `adulthood`/`adulting` are
+/// life-stage themes, not adult-content classifications. They
+/// are removed before the substring scan, so a real marker
+/// beside them (`Young Adult Hentai`) is still caught.
+const List<String> _innocentMarkerNames = [
+  'youngadult',
+  'adulthood',
+  'adulting',
+];
+
+String _normalizeMarkerName(String value) =>
+    value.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '');
+
+/// Whether one marker value names adult content. The value may
+/// be a string, a list of strings/maps at any position/length,
+/// a single map (`genres: {name: Hentai}` — the shape some
+/// providers emit, which string-list cleaning would silently
+/// drop), or a map keyed by the marker itself
+/// (`{hentai: true}`). Nesting past the payload depth cap is
+/// treated as a marker: the gate fails closed rather than
+/// recursing on a crafted row.
+bool _adultMarkerName(Object? value, [int depth = 0]) {
+  if (depth > transferMaxDepth) return true;
+  if (value is List) {
+    return value.any((item) => _adultMarkerName(item, depth + 1));
+  }
+  if (value is Map) {
+    for (final entry in value.entries) {
+      if (_adultMarkerName(entry.value, depth + 1)) return true;
+      if (_adultMarkerName('${entry.key}', depth + 1) &&
+          _flagTruthy(entry.value, depth + 1)) {
+        return true;
+      }
+    }
+    return false;
+  }
   if (value is! String) return false;
   final tokens = value
       .toLowerCase()
       .split(RegExp(r'[^a-z0-9+]+'))
-      .where((token) => token.isNotEmpty)
-      .toList();
-  // Spaced-out spelling (`h e n t a i`) joins back to the name.
-  if (_adultGenres.contains(tokens.join())) return true;
-  for (var i = 0; i < tokens.length; i++) {
-    final token = tokens[i];
-    if (token == 'adult' && i > 0 && tokens[i - 1] == 'young') continue;
-    if (_adultGenres.contains(token) ||
-        token.startsWith('hentai') ||
-        token.startsWith('erotica') ||
-        token.startsWith('porn') ||
-        token.contains('nsfw')) {
-      return true;
+      .where((token) => token.isNotEmpty);
+  // Whole-token markers that are not safe as substrings
+  // (`xxxHOLiC` is a real, non-adult title shape).
+  if (tokens.any(
+    (token) =>
+        token == 'xxx' ||
+        token == 'smut' ||
+        token == '18+' ||
+        token == 'r18+',
+  )) {
+    return true;
+  }
+  var normalized = _normalizeMarkerName(value);
+  for (final innocent in _innocentMarkerNames) {
+    normalized = normalized.replaceAll(innocent, '');
+  }
+  return _adultMarkerSubstrings.any(normalized.contains);
+}
+
+/// Whether a raw adult-flag value is truthy in any spelling a
+/// provider emits: `true`, a positive number, `true`/`yes`/
+/// `on`/`1`, or any of those wrapped in a list/map.
+bool _flagTruthy(Object? value, [int depth = 0]) {
+  if (depth > transferMaxDepth) return true;
+  if (value is bool) return value;
+  if (value is num) return value.isFinite && value > 0;
+  if (value is String) {
+    final normalized = _normalizeMarkerName(value);
+    return const {
+          'true',
+          'yes',
+          '1',
+          'on',
+          'y',
+          't',
+          'mature',
+          'restricted',
+        }.contains(normalized) ||
+        _adultMarkerName(value);
+  }
+  if (value is List) {
+    return value.any((item) => _flagTruthy(item, depth + 1));
+  }
+  if (value is Map) {
+    return value.values.any((item) => _flagTruthy(item, depth + 1));
+  }
+  return false;
+}
+
+/// Whether a raw `nsfw` value marks the row adult. The field
+/// follows MyAnimeList semantics (`white` / `gray` / `black`),
+/// so anything that is not an explicitly safe state is adult:
+/// `black`, `gray`, `on`, `[true]`, and any other named state
+/// a peer invents. Only `white`/`false`/`off`/`0` (and their
+/// list-wrapped forms) are safe.
+bool _nsfwFlagAdult(Object? value, [int depth = 0]) {
+  if (depth > transferMaxDepth) return true;
+  if (value is bool) return value;
+  if (value is num) return value.isFinite && value > 0;
+  if (value is String) {
+    final normalized = _normalizeMarkerName(value);
+    if (normalized.isEmpty) return false;
+    return !const {
+      'white',
+      'false',
+      'no',
+      '0',
+      'off',
+      'safe',
+      'none',
+      'green',
+      'clear',
+    }.contains(normalized);
+  }
+  if (value is List) {
+    return value.any((item) => _nsfwFlagAdult(item, depth + 1));
+  }
+  if (value is Map) {
+    return value.values.any((item) => _nsfwFlagAdult(item, depth + 1));
+  }
+  return false;
+}
+
+/// Whether a raw age-rating value (`contentRating`,
+/// `ageRating`, `minimumAge`, ...) puts the row at 18 or
+/// over: a number >= 18, or a string naming an age in
+/// 18..99 (`18`, `18+`, `R18+`, `ages 18 and up`), or an
+/// adult marker name, in any list/map wrapping.
+bool _ageRatingAdult(Object? value, [int depth = 0]) {
+  if (depth > transferMaxDepth) return true;
+  if (value is bool) return value;
+  if (value is num) return value.isFinite && value >= 18;
+  if (value is String) {
+    if (_adultMarkerName(value)) return true;
+    for (final run in RegExp(r'\d+').allMatches(value)) {
+      final age = int.tryParse(run.group(0)!);
+      if (age != null && age >= 18 && age <= 99) return true;
     }
+    return false;
+  }
+  if (value is List) {
+    return value.any((item) => _ageRatingAdult(item, depth + 1));
+  }
+  if (value is Map) {
+    return value.values.any((item) => _ageRatingAdult(item, depth + 1));
+  }
+  return false;
+}
+
+/// Whether a raw generic rating/classification value names
+/// adult content. A bare number here is a score, not an age,
+/// so only marker names and the known adult rating codes
+/// (`Rx`, `AO`) count.
+bool _genericRatingAdult(Object? value, [int depth = 0]) {
+  if (depth > transferMaxDepth) return true;
+  if (value is String) {
+    final normalized = _normalizeMarkerName(value);
+    return normalized == 'rx' ||
+        normalized == 'ao' ||
+        _adultMarkerName(value);
+  }
+  if (value is List) {
+    return value.any((item) => _genericRatingAdult(item, depth + 1));
+  }
+  if (value is Map) {
+    return value.values.any((item) => _genericRatingAdult(item, depth + 1));
   }
   return false;
 }
@@ -1450,12 +1615,15 @@ bool _adultMarkerName(Object? value) {
 /// Whether the RAW row carries adult evidence in any field
 /// that can mark a row adult, checked before truncation or
 /// cleaning can erase it: every `genres` item (past position
-/// 32, padded past 64 chars — cleaning would drop both), the
+/// 32, padded past 64 chars, compound, or in `{name: ...}`
+/// map form — cleaning would drop all of those), the
 /// classification fields `type`/`category`/`status`/
-/// `savedFrom`/`dubBadge`/`sourceId` (a long category is
-/// dropped by cleaning), a marker segment in a URL field, and
-/// raw non-allowlist adult flags/ratings (`nsfw: true`,
-/// `contentRating: '18+'`) that cleaning would silently drop.
+/// `savedFrom`/`dubBadge`, the identity fields
+/// `sourceId`/`id`/`showId`/`key` (a slug naming the marker
+/// is the same evidence wherever it sits), a marker segment
+/// in a URL field, and raw non-allowlist adult flags/ratings
+/// (`nsfw: black`, `adultOnly: true`, `contentRating: R18+`,
+/// `minimumAge: 18`) that cleaning would silently drop.
 /// Titles are deliberately not scanned: a title is the content
 /// itself, not a classification, and the `isAdult` proof gate
 /// already governs unproven rows.
@@ -1468,6 +1636,9 @@ bool _rawRowHasAdultMarker(Map<dynamic, dynamic> raw) {
     'savedFrom',
     'dubBadge',
     'sourceId',
+    'id',
+    'showId',
+    'key',
     'url',
     'showUrl',
     'episodeUrl',
@@ -1481,35 +1652,46 @@ bool _rawRowHasAdultMarker(Map<dynamic, dynamic> raw) {
   for (final entry in raw.entries) {
     final key = _normalizeKey('${entry.key}');
     final value = entry.value;
-    if (const {
-      'nsfw',
-      'isnsfw',
+    if (const {'nsfw', 'isnsfw'}.contains(key)) {
+      if (_nsfwFlagAdult(value)) return true;
+    } else if (const {
       'adult',
+      'isadult',
+      'adultonly',
+      'isadultonly',
+      'adultcontent',
+      'isadultcontent',
+      'mature',
+      'ismature',
+      'maturecontent',
+      'explicit',
+      'explicitcontent',
       'hentai',
       'erotica',
-      'explicit',
       'porn',
+      'pornographic',
       'xxx',
-      'adultcontent',
+      'agerestricted',
+      'restricted',
     }.contains(key)) {
-      if (value == true ||
-          (value is num && value > 0) ||
-          (value is String &&
-              const {'true', 'yes', '1'}.contains(value.trim().toLowerCase())) ||
-          _adultMarkerName(value)) {
-        return true;
-      }
-    }
-    if (const {
-          'rating',
-          'contentrating',
-          'agerating',
-          'maturity',
-          'maturityrating',
-          'classification',
-        }.contains(key) &&
-        _adultMarkerName(value)) {
-      return true;
+      if (_flagTruthy(value)) return true;
+    } else if (const {
+      'contentrating',
+      'agerating',
+      'maturityrating',
+      'minimumage',
+      'minage',
+      'agelimit',
+      'minimumagerating',
+      'requiredage',
+    }.contains(key)) {
+      if (_ageRatingAdult(value)) return true;
+    } else if (const {
+      'rating',
+      'maturity',
+      'classification',
+    }.contains(key)) {
+      if (_genericRatingAdult(value)) return true;
     }
   }
   return false;
@@ -2071,9 +2253,17 @@ bool _validLibraryWrite(
   // Raw-row adult check BEFORE cleaning/equality, the same
   // gate the plan applies: a hand-crafted plan or journal row
   // hiding its marker past the genre cap, inside an over-long
-  // item/category, or in `type`/`status`/a raw `nsfw` flag
-  // never lands in (or is restored into) a Kids bucket.
-  if (kidsBucket && _rawRowHasAdultMarker(value)) return false;
+  // or compound item/category, in `type`/`status`, in a raw
+  // flag/rating, or in its identity fields never lands in (or
+  // is restored into) a Kids bucket. The write key's remainder
+  // is scanned too: a keyed row's value carries no `key`
+  // field, so `p:kid::s::hentai::chap1` would otherwise be
+  // the one identity the gate never read.
+  if (kidsBucket &&
+      (_rawRowHasAdultMarker(value) ||
+          _adultMarkerName(bucket.remainder))) {
+    return false;
+  }
   if (scanForbiddenTransferKeys(value).isNotEmpty) return false;
   final row = Map<String, dynamic>.from(value);
   final nowMs = DateTime.now().millisecondsSinceEpoch;
