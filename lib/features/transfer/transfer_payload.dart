@@ -1446,6 +1446,15 @@ const List<String> _adultMarkerSubstrings = [
   'hardcore',
   'softcore',
   'smutty',
+  // Compounds providers emit without a separator
+  // (`SexComedy`, `SexAnimation`, `SmutAnime`,
+  // `MatureAnimation`): substring, not whole-token, with the
+  // innocent names below removed first (`Sussex`,
+  // `Middlesex`, `immature` stay innocent).
+  'sex',
+  'smut',
+  'mature',
+  'xrated',
 ];
 
 /// Innocent names that merely contain a strong marker as a
@@ -1463,6 +1472,21 @@ const List<String> _innocentMarkerNames = [
   // theme, not a sexual-content classification. A real marker
   // beside it (`Asexual Hentai`) is still caught.
   'asexual',
+  // Place names and ordinary words that merely contain `sex`:
+  // `Sussex`/`Middlesex`/`Essex`/`Wessex` are counties, a
+  // `sextet` is music, a `sextant` is navigation.
+  'sussex',
+  'middlesex',
+  'essex',
+  'wessex',
+  'sextet',
+  'sextant',
+  'sextuple',
+  // Life-stage words that merely contain `mature`:
+  // `immature`/`premature` themes are not a Mature rating.
+  'immature',
+  'premature',
+  'maturation',
 ];
 
 /// Diacritic and homoglyph folds applied before any adult scan,
@@ -1651,6 +1675,47 @@ String _foldMarkerText(String value) {
       continue;
     }
     if (rune >= 0x0300 && rune <= 0x036f) continue; // combining mark
+    // Zero-width, bidi/format controls, soft hyphen, and
+    // variation selectors inserted inside a marker
+    // (`18<ZWSP>\u7981`, `\u6210<ZWJ>\u4EBA`,
+    // `\u6210<VS16>\u4EBA`) carry no meaning: drop them so
+    // the marker reads as its plain spelling.
+    if ((rune >= 0x200b && rune <= 0x200f) ||
+        (rune >= 0x202a && rune <= 0x202e) ||
+        (rune >= 0x2060 && rune <= 0x2064) ||
+        rune == 0xfeff ||
+        rune == 0x00ad ||
+        rune == 0x180e ||
+        (rune >= 0xfe00 && rune <= 0xfe0f) ||
+        (rune >= 0xe0100 && rune <= 0xe01ef)) {
+      continue;
+    }
+    // Superscript/subscript digits (`\u00B9\u2078\u7981`
+    // is `18\u7981`) fold to plain digits.
+    if (rune == 0x2070 || rune == 0x2080) {
+      buffer.write('0');
+      continue;
+    }
+    if (rune == 0x00b9) {
+      buffer.write('1');
+      continue;
+    }
+    if (rune == 0x00b2) {
+      buffer.write('2');
+      continue;
+    }
+    if (rune == 0x00b3) {
+      buffer.write('3');
+      continue;
+    }
+    if (rune >= 0x2074 && rune <= 0x2079) {
+      buffer.writeCharCode(0x34 + rune - 0x2074);
+      continue;
+    }
+    if (rune >= 0x2081 && rune <= 0x2089) {
+      buffer.writeCharCode(0x31 + rune - 0x2081);
+      continue;
+    }
     if (rune == 0x3000) {
       buffer.write(' ');
       continue;
@@ -1710,7 +1775,10 @@ bool _adultMarkerName(Object? value, [int depth = 0]) {
   final folded = _foldMarkerText(value);
   // CJK adult classifications normalization would erase:
   // `18\u7981` (18-and-over prohibited) and `\u6210\u4EBA` (adult).
-  if (folded.contains('18\u7981') || folded.contains('\u6210\u4EBA')) {
+  final cjkCompact =
+      folded.replaceAll(RegExp(r'[^a-z0-9\u7981\u6210\u4EBA]'), '');
+  if (cjkCompact.contains('18\u7981') ||
+      cjkCompact.contains('\u6210\u4EBA')) {
     return true;
   }
   final tokens = folded
@@ -1745,12 +1813,13 @@ bool _adultMarkerName(Object? value, [int depth = 0]) {
       .replaceAll('7', 't');
   // Symbol leetspeak as an extra variant only, so the plain
   // separators keep their meaning (`Young|Adult`, `(Action)`):
-  // `\u20ACcchi`, `(cchi`, `nud|ty`, `l\u20ACwd`.
+  // `\u20ACcchi`, `(cchi`, `nud|ty`, `nud!ty`, `l\u20ACwd`.
   final symbolNormalized = _normalizeMarkerName(
     folded
         .replaceAll('\u20AC', 'e')
         .replaceAll('(', 'e')
-        .replaceAll('|', 'i'),
+        .replaceAll('|', 'i')
+        .replaceAll('!', 'i'),
   );
   for (final variant in [
     normalized,
@@ -1761,6 +1830,12 @@ bool _adultMarkerName(Object? value, [int depth = 0]) {
     leetFold(symbolNormalized, 'l'),
   ]) {
     var scanned = variant;
+    // A URL scheme joined to an `ex...` host
+    // (`https://example.com` -> `httpsexamplecom`) contains
+    // `sex` only across the scheme boundary: strip the scheme
+    // before scanning, so the host/path still scans in full
+    // (`https://example.com/sex` stays caught).
+    scanned = scanned.replaceFirst(RegExp(r'^https?'), '');
     for (final innocent in _innocentMarkerNames) {
       scanned = scanned.replaceAll(innocent, '');
     }
@@ -1803,6 +1878,13 @@ bool _flagTruthy(Object? value, [int depth = 0]) {
           'full',
           'frequent',
           'graphic',
+          // Descriptor scale values (`nudity: strong`,
+          // `sexual: severe`, `erotic: high`,
+          // `isExplicit: some`).
+          'strong',
+          'severe',
+          'high',
+          'some',
         }.contains(normalized) ||
         _adultMarkerName(value);
   }
@@ -1861,7 +1943,8 @@ bool _nsfwFlagAdult(Object? value, [int depth = 0]) {
 /// name (`rating`, `contentRating`, `ageRating`,
 /// `maturityRating`, `maturity`, `classification`): `AO`,
 /// `Rx`, bare `18`/`18+`, `Mature` (incl. `Mature 17+`),
-/// `TV-MA`, `NC-17`, `R+`, `MA15+`, `CERO Z`, bare `R`/`X`.
+/// `TV-MA`, `NC-17`, `R+`, `MA15+`, `CERO Z`, `X-rated`,
+/// bare `R`/`X`.
 /// Compared on the folded, separator-free form, so `TV - MA`,
 /// `CERO-Z`, and fullwidth spellings count too.
 bool _adultRatingCode(String value) {
@@ -1872,6 +1955,7 @@ bool _adultRatingCode(String value) {
       normalized.contains('nc17') ||
       normalized.contains('ceroz') ||
       normalized.contains('ma15') ||
+      normalized.contains('xrated') ||
       const {'ao', 'rx', '18', 'x', 'r'}.contains(normalized)) {
     return true;
   }
@@ -1930,6 +2014,47 @@ bool _genericRatingAdult(Object? value, [int depth = 0]) {
   }
   if (value is Map) {
     return value.values.any((item) => _genericRatingAdult(item, depth + 1));
+  }
+  return false;
+}
+
+/// Whether a raw `esrb` value is an adult ESRB rating: the
+/// shared age-rating codes plus bare `M` (Mature 17+), which
+/// is only an adult code in this field, not as a generic
+/// rating score.
+bool _esrbAdult(Object? value, [int depth = 0]) {
+  if (depth > transferMaxDepth) return true;
+  if (value is String) {
+    final tokens = _foldMarkerText(value)
+        .split(RegExp(r'[^a-z0-9+]+'))
+        .where((token) => token.isNotEmpty);
+    if (tokens.contains('m')) return true;
+  }
+  if (value is List) {
+    return value.any((item) => _esrbAdult(item, depth + 1));
+  }
+  if (value is Map) {
+    return value.values.any((item) => _esrbAdult(item, depth + 1));
+  }
+  return _ageRatingAdult(value, depth);
+}
+
+/// Whether a raw `maturityLevel` value names adult content:
+/// an age/adult rating (`Mature`, `Adult`, `18`) or a
+/// descriptor level (`high`, `strong`). A bare number is an
+/// age here, so only 18+ counts numerically.
+bool _maturityLevelAdult(Object? value, [int depth = 0]) {
+  if (depth > transferMaxDepth) return true;
+  if (value is num) return value.isFinite && value >= 18;
+  if (value is String) {
+    return _ageRatingAdult(value, depth) || _flagTruthy(value, depth);
+  }
+  if (value is List) {
+    return value.any((item) => _maturityLevelAdult(item, depth + 1));
+  }
+  if (value is Map) {
+    return value.values
+        .any((item) => _maturityLevelAdult(item, depth + 1));
   }
   return false;
 }
@@ -2015,6 +2140,12 @@ bool _rawRowHasAdultMarker(Map<dynamic, dynamic> raw) {
       'foradults',
       'isecchi',
       'lewdcontent',
+      'hassexualcontent',
+      'eroticcontent',
+      'nudityflag',
+      'adultcontentflag',
+      'containseroticcontent',
+      'hasexplicitcontent',
     }.contains(key)) {
       if (_flagTruthy(value)) return true;
     } else if (const {
@@ -2026,8 +2157,17 @@ bool _rawRowHasAdultMarker(Map<dynamic, dynamic> raw) {
       'agelimit',
       'minimumagerating',
       'requiredage',
+      'certification',
+      'rated',
+      'pegi',
+      'ageclassification',
+      'ratingcode',
     }.contains(key)) {
       if (_ageRatingAdult(value)) return true;
+    } else if (key == 'esrb') {
+      if (_esrbAdult(value)) return true;
+    } else if (key == 'maturitylevel') {
+      if (_maturityLevelAdult(value)) return true;
     } else if (const {
       'rating',
       'maturity',
