@@ -7398,6 +7398,19 @@ class AppLocalizationsEs extends AppLocalizations {
       'Los elementos se guardaron, pero no se pudo añadir el perfil. Reinicia la app y revisa tus perfiles.';
 
   @override
+  String get transferGuestBucketNote =>
+      'No has iniciado sesión: los elementos van a los datos de invitado en este dispositivo y no se crea ningún perfil de cuenta.';
+
+  @override
+  String transferPreviewAdultRejected(int count) {
+    return '$count elementos para adultos rechazados para un perfil infantil';
+  }
+
+  @override
+  String get transferErrorPreviewStale =>
+      'Los datos de este dispositivo cambiaron durante la revisión. No se cambió nada; inicia la transferencia de nuevo.';
+
+  @override
   String get transferPairNote =>
       'Un dispositivo muestra el código QR y el otro lo escanea con la cámara del teléfono. TV a TV y escritorio no son compatibles.';
 }

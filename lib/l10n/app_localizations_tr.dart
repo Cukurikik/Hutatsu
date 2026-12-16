@@ -7371,6 +7371,19 @@ class AppLocalizationsTr extends AppLocalizations {
       'Öğeler kaydedildi ancak profil eklenemedi. Uygulamayı yeniden başlatıp profillerinizi kontrol edin.';
 
   @override
+  String get transferGuestBucketNote =>
+      'Oturumunuz kapalı: öğeler bu cihazda misafir verilerine gider ve hesap profili oluşturulmaz.';
+
+  @override
+  String transferPreviewAdultRejected(int count) {
+    return 'Çocuk profili için $count yetişkin öğesi reddedildi';
+  }
+
+  @override
+  String get transferErrorPreviewStale =>
+      'İnceleme sırasında bu cihazdaki veriler değişti. Hiçbir şey değiştirilmedi; aktarımı yeniden başlatın.';
+
+  @override
   String get transferPairNote =>
       'Bir cihaz QR kodunu gösterir, diğeri telefon kamerasıyla tarar. TV\'den TV\'ye ve masaüstü desteklenmez.';
 }

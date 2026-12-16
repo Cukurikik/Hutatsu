@@ -166,6 +166,7 @@ class _TransferScreenState extends State<TransferScreen> {
       'disconnected' => l10n.transferErrorDisconnected,
       'no_network' => l10n.transferErrorNoNetwork,
       'adopt_failed' => l10n.transferErrorAdoptFailed,
+      'preview_stale' => l10n.transferErrorPreviewStale,
       _ => l10n.transferFailed,
     };
   }
@@ -211,6 +212,14 @@ class _TransferScreenState extends State<TransferScreen> {
     if (profileId == '${store.activeId}') return dataId;
     return profileId;
   }
+
+  /// Signed-out guest with account data present: rows land in
+  /// the guest bucket and no account profile is created. The UI
+  /// must say so instead of labelling account profiles as the
+  /// destination.
+  bool get _isGuestBucket =>
+      sl.isRegistered<ViewerProfileStore>() &&
+      '${sl<ViewerProfileStore>().dataProfileId}' == kGuestProfileId;
 
   List<int> _providePayload(String transferId) {
     final snapshot = TransferHiveStore().snapshot(
@@ -340,15 +349,22 @@ class _TransferScreenState extends State<TransferScreen> {
     _previewCompleter = completer;
     final senderId = '${payload.profile['id']}';
     final exists = _profiles.any((p) => '${p['id']}' == senderId);
+    // A re-preview of the same transfer (receiver state changed
+    // under the first preview) keeps the user's target/settings
+    // choices; only the numbers are refreshed.
+    final isRepreview = _previewPayload?.transferId == payload.transferId;
     _countdown?.cancel();
     setState(() {
       _previewPayload = payload;
       _planFor = planFor;
-      _applySettings = false;
-      _targetProfileId =
-          exists || _profiles.length < ViewerProfileStore.maxProfiles
-          ? senderId
-          : '${_profiles.first['id']}';
+      if (!isRepreview) {
+        _applySettings = false;
+        _targetProfileId = _isGuestBucket
+            ? '${_profiles.first['id']}'
+            : exists || _profiles.length < ViewerProfileStore.maxProfiles
+            ? senderId
+            : '${_profiles.first['id']}';
+      }
       _cachedPlan = planFor(_targetProfileId, _applySettings);
       _phase = _Phase.preview;
     });
@@ -593,6 +609,10 @@ class _TransferScreenState extends State<TransferScreen> {
           const SizedBox(height: 12),
           Text(l10n.transferIncognitoNote),
         ],
+        if (_isGuestBucket) ...[
+          const SizedBox(height: 12),
+          Text(l10n.transferGuestBucketNote),
+        ],
         const SizedBox(height: 20),
         Text(l10n.transferChooseProfile),
         for (final profile in _profiles)
@@ -735,6 +755,9 @@ class _TransferScreenState extends State<TransferScreen> {
         Text(l10n.transferPreviewExisting(preview.existingRows)),
         Text(l10n.transferPreviewConflicts(preview.conflicts)),
         Text(l10n.transferPreviewRejected(preview.rejected)),
+        if (preview.adultRejected > 0)
+          Text(l10n.transferPreviewAdultRejected(preview.adultRejected)),
+        if (preview.guestBucket) Text(l10n.transferGuestBucketNote),
         Text(l10n.transferPreviewSettings(preview.settingsChanged)),
         for (final key in preview.settingsKeys.take(24)) Text('• $key'),
         if (preview.settingsKeys.length > 24)
@@ -751,6 +774,7 @@ class _TransferScreenState extends State<TransferScreen> {
             }),
           ),
         if (!senderExists &&
+            !preview.guestBucket &&
             _profiles.length < ViewerProfileStore.maxProfiles)
           _button(
             '${l10n.transferCreateProfile('${payload.profile['name']}')}'

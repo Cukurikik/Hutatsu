@@ -7421,6 +7421,19 @@ class AppLocalizationsAr extends AppLocalizations {
       'تم حفظ العناصر، لكن تعذّرت إضافة الملف الشخصي. أعد تشغيل التطبيق وتحقق من ملفاتك الشخصية.';
 
   @override
+  String get transferGuestBucketNote =>
+      'أنت غير مسجل الدخول: تذهب العناصر إلى بيانات الضيف على هذا الجهاز، ولا يتم إنشاء ملف شخصي للحساب.';
+
+  @override
+  String transferPreviewAdultRejected(int count) {
+    return 'تم رفض $count عنصر للبالغين لملف الأطفال';
+  }
+
+  @override
+  String get transferErrorPreviewStale =>
+      'تغيرت البيانات على هذا الجهاز أثناء المراجعة. لم يتغير شيء؛ ابدأ النقل من جديد.';
+
+  @override
   String get transferPairNote =>
       'يعرض أحد الجهازين رمز QR ويمسحه الآخر بكاميرا الهاتف. النقل من تلفاز إلى تلفاز وسطح المكتب غير مدعوم.';
 }

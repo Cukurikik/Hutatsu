@@ -3191,5 +3191,9 @@
 	"transferDirectionReceive": "正在從 {peer} 接收",
 	"transferCommitting": "正在儲存到此裝置…此步驟無法取消。",
 	"transferErrorAdoptFailed": "項目已儲存，但無法新增個人資料。請重新啟動應用程式並檢查您的個人資料。",
+	"transferGuestBucketNote": "您尚未登入：項目將進入此裝置上的訪客資料，不會建立帳戶個人資料。",
+	"transferPreviewAdultRejected": "已為兒童個人資料拒絕 {count} 個成人項目",
+	"@transferPreviewAdultRejected": {"placeholders": {"count": {"type": "int"}}},
+	"transferErrorPreviewStale": "檢閱期間此裝置上的資料發生了變化。未做任何變更；請重新開始傳輸。",
 	"transferPairNote": "一台裝置顯示 QR 碼，另一台用手機相機掃描。不支援電視對電視和桌面端。"
 }

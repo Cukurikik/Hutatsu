@@ -236,17 +236,28 @@ String? pickTransferLanAddress(List<String> addresses) {
 /// confirmation layout on TV or phone.
 String sanitizeDeviceName(Object? raw) {
   final text = raw is String ? raw : '';
+  // Drop control chars, every bidi override/isolate/mark, the BOM,
+  // and lone surrogates (a peer can send unpaired halves that
+  // render as replacement glyphs or break text layout). The cap
+  // counts runes, so it can never split a surrogate pair either.
   final cleaned = String.fromCharCodes(
     text.runes.where(
       (r) =>
           r >= 0x20 &&
-          r != 0x7f &&
+          !(r >= 0x7f && r <= 0x9f) &&
+          r != 0x061c &&
+          r != 0x200e &&
+          r != 0x200f &&
+          r != 0xfeff &&
           !(r >= 0x202a && r <= 0x202e) &&
-          !(r >= 0x2066 && r <= 0x2069),
+          !(r >= 0x2066 && r <= 0x2069) &&
+          !(r >= 0xd800 && r <= 0xdfff),
     ),
   ).trim();
   if (cleaned.isEmpty) return 'Hutatsu device';
-  return cleaned.length <= 40 ? cleaned : cleaned.substring(0, 40);
+  return cleaned.runes.length <= 40
+      ? cleaned
+      : String.fromCharCodes(cleaned.runes.take(40));
 }
 
 /// The exact handshake transcript both sides HMAC with the QR secret.

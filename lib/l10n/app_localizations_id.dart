@@ -7378,6 +7378,19 @@ class AppLocalizationsId extends AppLocalizations {
       'Item tersimpan, tetapi profil tidak bisa ditambahkan. Mulai ulang aplikasi dan periksa profilmu.';
 
   @override
+  String get transferGuestBucketNote =>
+      'Kamu belum masuk: item masuk ke data tamu di perangkat ini, dan tidak ada profil akun yang dibuat.';
+
+  @override
+  String transferPreviewAdultRejected(int count) {
+    return '$count item dewasa ditolak untuk profil Anak';
+  }
+
+  @override
+  String get transferErrorPreviewStale =>
+      'Data di perangkat ini berubah saat pratinjau. Tidak ada yang diubah; mulai transfer lagi.';
+
+  @override
   String get transferPairNote =>
       'Satu perangkat menampilkan kode QR dan perangkat lain memindainya dengan kamera HP. TV-ke-TV dan desktop tidak didukung.';
 }

@@ -7158,6 +7158,17 @@ class AppLocalizationsZh extends AppLocalizations {
   String get transferErrorAdoptFailed => '项目已保存，但无法添加个人资料。请重启应用并检查您的个人资料。';
 
   @override
+  String get transferGuestBucketNote => '您尚未登录：项目将进入此设备上的访客数据，不会创建账户个人资料。';
+
+  @override
+  String transferPreviewAdultRejected(int count) {
+    return '已为儿童个人资料拒绝 $count 个成人项目';
+  }
+
+  @override
+  String get transferErrorPreviewStale => '审查期间此设备上的数据发生了变化。未做任何更改；请重新开始传输。';
+
+  @override
   String get transferPairNote => '一台设备显示二维码，另一台用手机摄像头扫描。不支持电视到电视和桌面端。';
 }
 
@@ -13010,6 +13021,17 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get transferErrorAdoptFailed => '項目已儲存，但無法新增個人資料。請重新啟動應用程式並檢查您的個人資料。';
+
+  @override
+  String get transferGuestBucketNote => '您尚未登入：項目將進入此裝置上的訪客資料，不會建立帳戶個人資料。';
+
+  @override
+  String transferPreviewAdultRejected(int count) {
+    return '已為兒童個人資料拒絕 $count 個成人項目';
+  }
+
+  @override
+  String get transferErrorPreviewStale => '檢閱期間此裝置上的資料發生了變化。未做任何變更；請重新開始傳輸。';
 
   @override
   String get transferPairNote => '一台裝置顯示 QR 碼，另一台用手機相機掃描。不支援電視對電視和桌面端。';

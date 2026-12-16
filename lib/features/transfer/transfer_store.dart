@@ -72,6 +72,15 @@ class TransferHiveStore {
   Map<String, dynamic> _rowMap(Object? value) =>
       value is Map ? Map<String, dynamic>.from(value) : <String, dynamic>{};
 
+  /// A bucket id that may own scoped keys: the default profile,
+  /// the guest bucket, or a strictly valid profile id. Anything
+  /// else (e.g. containing `::`) prefix-collides with another
+  /// profile's bucket and owns nothing.
+  bool _validBucket(String profileId) =>
+      profileId == kDefaultProfileId ||
+      profileId == kGuestProfileId ||
+      isValidProfileId(profileId);
+
   /// Rows of [box] owned by [profileId], identity-bearing only.
   /// Metadata rows (pending-sync markers, seed flags) have no
   /// source/id identity and never travel.
@@ -80,11 +89,15 @@ class TransferHiveStore {
     String profileId,
     String idField,
   ) {
+    if (!_validBucket(profileId)) return const [];
     final box = _openBox(boxName);
     if (box == null) return const [];
     final out = <Map<String, dynamic>>[];
     for (final key in box.keys) {
-      if (!profileOwnsKey(key, ProfileId(profileId))) continue;
+      if (key is! String ||
+          !profileOwnsKey(key, ProfileId(profileId))) {
+        continue;
+      }
       final row = _rowMap(box.get(key));
       final source = row['sourceId'];
       final id = row[idField];
@@ -98,7 +111,7 @@ class TransferHiveStore {
       final prefix = profileId == kDefaultProfileId
           ? ''
           : profileScopePrefix(ProfileId(profileId));
-      final remainder = '$key'.substring(prefix.length);
+      final remainder = key.substring(prefix.length);
       final identity = '$source::$id';
       if (remainder != identity &&
           remainder != hiveKey(identity) &&
@@ -120,6 +133,7 @@ class TransferHiveStore {
     String profileId, {
     required bool statusOnly,
   }) {
+    if (!_validBucket(profileId)) return const [];
     final box = _openBox(boxName);
     if (box == null) return const [];
     final prefix = profileId == kDefaultProfileId
@@ -127,10 +141,17 @@ class TransferHiveStore {
         : profileScopePrefix(ProfileId(profileId));
     final out = <Map<String, dynamic>>[];
     for (final key in box.keys) {
-      if (!profileOwnsKey(key, ProfileId(profileId))) continue;
+      // Prefix guard: the key must be a string under exactly this
+      // bucket's prefix (or unprefixed for default) before any
+      // stripping happens.
+      if (key is! String ||
+          !profileOwnsKey(key, ProfileId(profileId)) ||
+          (prefix.isNotEmpty && !key.startsWith(prefix))) {
+        continue;
+      }
       final legacyKey = prefix.isEmpty
-          ? '$key'
-          : '$key'.substring(prefix.length);
+          ? key
+          : key.substring(prefix.length);
       if (legacyKey.isEmpty || legacyKey.startsWith('p:')) continue;
       final value = box.get(key);
       if (statusOnly) {
@@ -199,23 +220,72 @@ class TransferHiveStore {
   Future<bool> alreadyApplied(String transferId) async =>
       (await _journal()).containsKey(_appliedKey(transferId));
 
-  Future<void> _rollback(List<dynamic> snapshot) async {
-    for (final entry in snapshot.reversed) {
-      if (entry is! Map) throw const FormatException('journal entry');
-      final record = Map<String, dynamic>.from(entry);
-      final boxName = record['box'];
-      final key = record['key'];
+  /// A journal snapshot value must be plain Hive-shaped data:
+  /// scalars, strings, and bounded lists/maps of the same. A
+  /// crafted journal must not be able to write arbitrary objects
+  /// (or unbounded structures) into a box during recovery.
+  bool _validJournalValue(Object? value, int depth) {
+    if (depth > 12) return false;
+    if (value == null || value is bool) return true;
+    if (value is num) return value.isFinite;
+    if (value is String) return value.length <= 1048576;
+    if (value is List) {
+      return value.length <= 100000 &&
+          value.every((item) => _validJournalValue(item, depth + 1));
+    }
+    if (value is Map) {
+      return value.length <= 10000 &&
+          value.entries.every(
+            (entry) =>
+                entry.key is String &&
+                (entry.key as String).length <= 1024 &&
+                _validJournalValue(entry.value, depth + 1),
+          );
+    }
+    return false;
+  }
+
+  /// Whole-snapshot shape check, run before ANY rollback write:
+  /// every entry must name an allowlisted writable box (never
+  /// e.g. an auth/token box), a bounded key, a boolean `existed`,
+  /// a plain-data value, and no box+key may repeat. One bad entry
+  /// invalidates the snapshot as a whole, so recovery can never
+  /// half-apply a crafted journal.
+  bool _validJournalSnapshot(Object? snapshot) {
+    if (snapshot is! List || snapshot.length > 200000) return false;
+    final seen = <String>{};
+    for (final entry in snapshot) {
+      if (entry is! Map) return false;
+      final boxName = entry['box'];
+      final key = entry['key'];
       if (boxName is! String ||
-          boxName.isEmpty ||
+          !writableBoxes.contains(boxName) ||
           key is! String ||
-          record['existed'] is! bool) {
-        throw const FormatException('journal entry');
+          key.isEmpty ||
+          key.length > 1024 ||
+          entry['existed'] is! bool ||
+          !seen.add('$boxName\u0000$key')) {
+        return false;
       }
-      final box = await _boxForWrite(boxName);
+      if (entry['existed'] == true &&
+          !_validJournalValue(entry['value'], 0)) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  Future<void> _rollback(List<dynamic> snapshot) async {
+    if (!_validJournalSnapshot(snapshot)) {
+      throw const FormatException('journal entry');
+    }
+    for (final entry in snapshot.reversed) {
+      final record = Map<String, dynamic>.from(entry as Map);
+      final box = await _boxForWrite(record['box'] as String);
       if (record['existed'] == true) {
-        await box.put(key, record['value']);
+        await box.put(record['key'], record['value']);
       } else {
-        await box.delete(key);
+        await box.delete(record['key']);
       }
     }
   }
@@ -305,16 +375,9 @@ class TransferHiveStore {
         // idempotent because it restores the same snapshot.
         try {
           final snapshot = journal.get(name);
-          final shapeOk =
-              snapshot is List &&
-              snapshot.every(
-                (e) =>
-                    e is Map &&
-                    e['box'] is String &&
-                    e['key'] is String &&
-                    e['existed'] is bool,
-              );
-          if (!shapeOk) await journal.delete(name);
+          if (!_validJournalSnapshot(snapshot)) {
+            await journal.delete(name);
+          }
         } catch (_) {
           // Journal itself unreadable; move on to the next entry.
         }
@@ -329,12 +392,42 @@ class TransferHiveStore {
     return recovered;
   }
 
+  /// Rolls [snapshot] back and clears the pending journal entry.
+  /// If rollback itself fails, the pending entry stays so the
+  /// next recovery run retries it (restoring the same snapshot
+  /// is idempotent).
+  Future<void> _rollbackAndClear(
+    Box journal,
+    String transferId,
+    List<Map<String, dynamic>> snapshot,
+  ) async {
+    try {
+      await _rollback(snapshot);
+    } catch (_) {
+      return;
+    }
+    try {
+      await journal.delete(_pendingKey(transferId));
+    } catch (_) {
+      // Leftover pending with no applied mark: recovery retries
+      // the same rollback, which is a no-op by then.
+    }
+  }
+
   /// Atomically commits [plan]. Returns true when applied now,
   /// false when this transfer id had already been applied.
   /// Any failure leaves the store exactly as before and rethrows.
   Future<bool> commitPlan(TransferMergePlan plan) async {
     // Never race a boot/screen recovery rollback: join it first.
     await recoverPending();
+    // A plan may only write allowlisted boxes, however it was
+    // constructed; anything else is refused before any snapshot.
+    if (plan.writes.any((write) => !writableBoxes.contains(write.box))) {
+      throw const TransferException(
+        'commit_failed',
+        'The transfer could not be saved. Nothing was changed.',
+      );
+    }
     final journal = await _journal();
     if (journal.containsKey(_appliedKey(plan.transferId))) return false;
 
@@ -342,8 +435,12 @@ class TransferHiveStore {
     // before the first write. A failure here aborts untouched.
     final snapshot = <Map<String, dynamic>>[];
     final boxes = <String, dynamic>{};
+    final snapshotted = <String>{};
     for (final write in plan.writes) {
       final box = boxes[write.box] ??= await _boxForWrite(write.box);
+      // One snapshot entry per box+key (the pre-commit value),
+      // even if a plan writes the same key twice.
+      if (!snapshotted.add('${write.box}\u0000${write.key}')) continue;
       snapshot.add({
         'box': write.box,
         'key': write.key,
@@ -360,19 +457,40 @@ class TransferHiveStore {
         await boxes[write.box].put(write.key, write.value);
       }
     } catch (_) {
-      await _rollback(snapshot);
-      await journal.delete(_pendingKey(plan.transferId));
+      await _rollbackAndClear(journal, plan.transferId, snapshot);
       throw const TransferException(
         'commit_failed',
         'The transfer could not be saved. Nothing was changed.',
       );
     }
-    await journal.put(_appliedKey(plan.transferId), {
-      'hash': plan.planHash,
-      'atMs': DateTime.now().millisecondsSinceEpoch,
-    });
-    await journal.delete(_pendingKey(plan.transferId));
-    await _pruneApplied(journal);
+    // Applied mark: if it cannot be written, the commit is NOT
+    // durable-idempotent, so roll back and report failure
+    // honestly instead of claiming success (or leaking a raw
+    // storage error). A retry then applies cleanly.
+    try {
+      _faultInjector?.call(plan.writes.length);
+      await journal.put(_appliedKey(plan.transferId), {
+        'hash': plan.planHash,
+        'atMs': DateTime.now().millisecondsSinceEpoch,
+      });
+    } catch (_) {
+      await _rollbackAndClear(journal, plan.transferId, snapshot);
+      throw const TransferException(
+        'commit_failed',
+        'The transfer could not be saved. Nothing was changed.',
+      );
+    }
+    // Past the applied mark the commit stands: pending-cleanup or
+    // pruning failure must not turn it into a reported failure.
+    // Recovery clears a leftover pending entry when the applied
+    // mark is present, and a retry is an idempotent no-op.
+    try {
+      _faultInjector?.call(plan.writes.length + 1);
+      await journal.delete(_pendingKey(plan.transferId));
+      await _pruneApplied(journal);
+    } catch (_) {
+      // Housekeeping only; the applied mark already landed.
+    }
     return true;
   }
 

@@ -67,17 +67,48 @@ const Duration _confirmTimeout = Duration(seconds: 120);
 const Duration _chunkTimeout = Duration(seconds: 60);
 const Duration _previewTimeout = Duration(minutes: 5);
 
+/// Total wall-clock budget for manifest + all chunks. The
+/// per-chunk timeout alone would let a slow-loris peer hold the
+/// session for chunkCount x 60s; the phase as a whole is capped.
+const Duration _chunkPhaseTimeout = Duration(minutes: 10);
+
+/// Duplicate/spurious chunk frames tolerated beyond the manifest
+/// chunk count before the session is aborted. The sender never
+/// duplicates; identical duplicates are ignored by the assembler,
+/// but an unbounded duplicate stream must not pin the receiver.
+const int _maxExtraChunkFrames = 8;
+
 /// How long an unauthenticated guest hello may take before that
 /// connection is dropped and the host waits for the next one.
 const Duration _helloTimeout = Duration(seconds: 10);
 
 /// Failed unauthenticated attempts tolerated inside the QR TTL
 /// before the secret is burned anyway (anti-DoS / guessing bound).
+///
+/// Design note (recorded, deliberate): 5 is a trade-off. Fewer
+/// would let any LAN stranger burn a fresh QR with a handful of
+/// junk hellos and DoS pairing at will; more would widen the
+/// online guessing window against the 256-bit secret (still
+/// negligible either way) and keep the listener busy longer.
+/// Five failed attempts inside the 120s TTL burns the QR and the
+/// user simply creates a new one; a legitimate guest's first
+/// well-formed hello is never affected by earlier junk.
 const int transferMaxFailedAttempts = 5;
 
 /// NDJSON frame pump over one socket with a hard frame cap, so a
 /// peer cannot make the receiver allocate without bound.
+///
+/// Backpressure: decoded frames queue for the consumer (which may
+/// be busy for minutes at the preview). The socket subscription
+/// pauses once a few frames are queued and resumes as they are
+/// read, so a flooding peer fills its own send buffer, not our
+/// memory. A hard queue cap (frames and bytes) still aborts the
+/// session if one socket event delivers a burst past the pause.
 class _FramePump {
+  static const int _maxQueuedFrames = 16;
+  static const int _maxQueuedBytes = 2 * 1024 * 1024;
+  static const int _pauseAtFrames = 4;
+  static const int _pauseAtBytes = 512 * 1024;
   _FramePump(this.socket) {
     socket.setOption(SocketOption.tcpNoDelay, true);
     _subscription = socket.listen(
@@ -114,7 +145,25 @@ class _FramePump {
           try {
             final decoded = jsonDecode(utf8.decode(frameBytes));
             if (decoded is! Map) throw const FormatException('frame');
+            _queuedSizes.add(frameBytes.length);
+            _queuedBytes += frameBytes.length;
+            if (_queuedSizes.length > _maxQueuedFrames ||
+                _queuedBytes > _maxQueuedBytes) {
+              _fail(
+                const TransferException(
+                  'frame_too_large',
+                  'The transfer was interrupted. Nothing was changed.',
+                ),
+              );
+              return;
+            }
             _frames.add(Map<String, dynamic>.from(decoded));
+            if (!_paused &&
+                (_queuedSizes.length >= _pauseAtFrames ||
+                    _queuedBytes >= _pauseAtBytes)) {
+              _paused = true;
+              _subscription.pause();
+            }
           } catch (e) {
             _fail(
               const TransferException(
@@ -128,6 +177,8 @@ class _FramePump {
         }
       },
       onError: (Object e) {
+        _peerGone = true;
+        if (!_disconnected.isCompleted) _disconnected.complete();
         if (!_frames.isClosed) {
           _frames.addError(
             const TransferException(
@@ -138,6 +189,8 @@ class _FramePump {
         }
       },
       onDone: () {
+        _peerGone = true;
+        if (!_disconnected.isCompleted) _disconnected.complete();
         if (!_frames.isClosed) unawaited(_frames.close());
       },
     );
@@ -145,9 +198,24 @@ class _FramePump {
   }
 
   void _fail(TransferException error) {
+    _peerGone = true;
+    if (!_disconnected.isCompleted) _disconnected.complete();
     if (!_frames.isClosed) _frames.addError(error);
     close();
   }
+
+  /// Completes when the peer disconnects or the pump fails —
+  /// detected even while nobody is reading frames (e.g. during
+  /// the receiver preview), so a vanished sender aborts the
+  /// session before commit instead of after it.
+  Future<void> get disconnected => _disconnected.future;
+
+  bool get peerGone => _peerGone;
+  final Completer<void> _disconnected = Completer<void>();
+  bool _peerGone = false;
+  bool _paused = false;
+  final List<int> _queuedSizes = [];
+  int _queuedBytes = 0;
 
   final Socket socket;
   final _frames = StreamController<Map<String, dynamic>>();
@@ -172,6 +240,13 @@ class _FramePump {
         'disconnected',
         'The other device disconnected. Nothing was changed.',
       );
+    }
+    if (_queuedSizes.isNotEmpty) {
+      _queuedBytes -= _queuedSizes.removeAt(0);
+    }
+    if (_paused && _queuedSizes.length <= 1 && !_closed) {
+      _paused = false;
+      _subscription.resume();
     }
     return _reader.current;
   }
@@ -223,6 +298,31 @@ class _SealedSession {
         (_) => throw const TransferException(
           'cancelled',
           'Transfer cancelled. Nothing was changed.',
+        ),
+      ),
+    ]);
+  }
+
+  /// Races [future] against the peer vanishing. Used around the
+  /// preview decision: a sender that disconnects while the
+  /// receiver is still deciding must abort before commit, and
+  /// the receiver reports that honestly instead of committing
+  /// into a dead session.
+  Future<T> raceDisconnect<T>(Future<T> future) {
+    if (pump.peerGone) {
+      return Future<T>.error(
+        const TransferException(
+          'disconnected',
+          'The other device disconnected. Nothing was changed.',
+        ),
+      );
+    }
+    return Future.any([
+      future,
+      pump.disconnected.then<T>(
+        (_) => throw const TransferException(
+          'disconnected',
+          'The other device disconnected. Nothing was changed.',
         ),
       ),
     ]);
@@ -358,6 +458,8 @@ Future<TransferResult> _runSender(
       ],
       profileCreated: p['profileCreated'] == true,
       profileConflict: p['profileConflict'] == true,
+      adultRejected: count('adultRejected'),
+      guestBucket: p['guestBucket'] == true,
     ),
   );
 }
@@ -372,9 +474,22 @@ Future<TransferResult> _runReceiver(
   TransferCurrentSnapshot currentSnapshot,
   void Function(int received, int total)? onProgress, {
   Duration previewTimeout = _previewTimeout,
+  Duration chunkPhaseTimeout = _chunkPhaseTimeout,
 }) async {
+  final chunkClock = Stopwatch()..start();
+  Duration chunkBudget() {
+    final remaining = chunkPhaseTimeout - chunkClock.elapsed;
+    if (remaining <= Duration.zero) {
+      throw const TransferException(
+        'timeout',
+        'The transfer timed out. Nothing was changed.',
+      );
+    }
+    return remaining < _chunkTimeout ? remaining : _chunkTimeout;
+  }
+
   final manifest = TransferManifest.fromJson(
-    await session.readJson('manifest', _chunkTimeout),
+    await session.readJson('manifest', chunkBudget()),
   );
   if (manifest.transferId != transferId) {
     throw const TransferException(
@@ -383,8 +498,15 @@ Future<TransferResult> _runReceiver(
     );
   }
   final assembler = ChunkAssembler(manifest);
+  var chunkFrames = 0;
   while (!assembler.complete) {
-    final (type, plain) = await session.readSealed(_chunkTimeout);
+    if (++chunkFrames > manifest.chunkCount + _maxExtraChunkFrames) {
+      throw const TransferException(
+        'bad_chunk',
+        'Transfer data is damaged. Nothing was changed.',
+      );
+    }
+    final (type, plain) = await session.readSealed(chunkBudget());
     if (type != 'chunk' || plain.length < 4) {
       throw const TransferException(
         'bad_chunk',
@@ -402,38 +524,79 @@ Future<TransferResult> _runReceiver(
       'Transfer data is damaged. Nothing was changed.',
     );
   }
+  // Preview → revalidate → commit. The displayed plan is cached
+  // by the UI, but receiver state can change under the preview
+  // (another import, a sync, the user editing elsewhere). Before
+  // committing, the plan is recomputed from a fresh snapshot for
+  // the same target/settings; if it differs, the user reviews
+  // the fresh preview instead of the stale numbers landing.
   TransferMergePlan? plan;
-  try {
-    plan = await session.raceCancel(
-      decide(
-      payload,
-      // Snapshot per chosen target, computed when the target is
-      // known — not the active profile's rows captured up front.
-      (targetProfileId, applySettings) => computeTransferPlan(
+  for (var attempt = 0; attempt < 3; attempt++) {
+    String? chosenTarget;
+    bool? chosenSettings;
+    TransferMergePlan planFor(String targetProfileId, bool applySettings) {
+      chosenTarget = targetProfileId;
+      chosenSettings = applySettings;
+      return computeTransferPlan(
         payload: payload,
         current: currentSnapshot(targetProfileId),
         targetProfileId: targetProfileId,
         applySettings: applySettings,
-      ),
-    ).timeout(previewTimeout),
+      );
+    }
+
+    try {
+      plan = await session.raceDisconnect(
+        session.raceCancel(
+          decide(payload, planFor).timeout(previewTimeout),
+        ),
+      );
+    } on TimeoutException {
+      session.sendJson('reject', const {});
+      throw const TransferException(
+        'timeout',
+        'The transfer timed out. Nothing was changed.',
+      );
+    }
+    if (plan == null) {
+      session.sendJson('reject', const {});
+      throw const TransferException(
+        'refused',
+        'Transfer refused. Nothing was changed.',
+      );
+    }
+    if (chosenTarget == null || chosenSettings == null) break;
+    final fresh = computeTransferPlan(
+      payload: payload,
+      current: currentSnapshot(chosenTarget!),
+      targetProfileId: chosenTarget!,
+      applySettings: chosenSettings!,
     );
-  } on TimeoutException {
-    session.sendJson('reject', const {});
+    if (fresh.planHash == plan.planHash) break;
+    if (attempt == 2) {
+      try {
+        session.sendJson('error', const {'code': 'preview_stale'});
+      } catch (_) {
+        // Peer already gone; the local refusal still stands.
+      }
+      throw const TransferException(
+        'preview_stale',
+        'Data on this device changed during review. '
+        'Nothing was changed; start the transfer again.',
+      );
+    }
+    plan = null;
+  }
+  if (session.pump.peerGone) {
     throw const TransferException(
-      'timeout',
-      'The transfer timed out. Nothing was changed.',
+      'disconnected',
+      'The other device disconnected. Nothing was changed.',
     );
   }
-  if (plan == null) {
-    session.sendJson('reject', const {});
-    throw const TransferException(
-      'refused',
-      'Transfer refused. Nothing was changed.',
-    );
-  }
+  final commitPlan = plan!;
   final bool applied;
   try {
-    applied = await commit(plan);
+    applied = await commit(commitPlan);
   } on TransferException catch (e) {
     // Tell the sender the real failure code; a silent socket close
     // would read as "disconnected, nothing changed" even when the
@@ -447,9 +610,9 @@ Future<TransferResult> _runReceiver(
   }
   try {
     session.sendJson('result', {
-      'preview': plan.preview.toJson(),
+      'preview': commitPlan.preview.toJson(),
       'alreadyApplied': !applied,
-      'planHash': plan.planHash,
+      'planHash': commitPlan.planHash,
     });
   } catch (_) {
     // Commit already landed; a cancel/disconnect racing the ack
@@ -457,9 +620,9 @@ Future<TransferResult> _runReceiver(
   }
   return TransferResult(
     direction: session.direction,
-    preview: plan.preview,
+    preview: commitPlan.preview,
     alreadyApplied: !applied,
-    planHash: plan.planHash,
+    planHash: commitPlan.planHash,
   );
 }
 
@@ -648,6 +811,7 @@ class TransferHost {
     void Function(int done, int total)? onProgress,
     Duration confirmTimeout = _confirmTimeout,
     Duration previewTimeout = _previewTimeout,
+    Duration chunkPhaseTimeout = _chunkPhaseTimeout,
   }) async {
     _subscription = _server.listen(
       (socket) {
@@ -796,6 +960,7 @@ class TransferHost {
               currentSnapshot,
               onProgress,
               previewTimeout: previewTimeout,
+              chunkPhaseTimeout: chunkPhaseTimeout,
             );
           }
           return await _runSender(
@@ -843,6 +1008,7 @@ class TransferGuestSession {
     void Function(int done, int total)? onProgress,
     Duration confirmTimeout = _confirmTimeout,
     Duration previewTimeout = _previewTimeout,
+    Duration chunkPhaseTimeout = _chunkPhaseTimeout,
   }) async {
     final socket = await Socket.connect(
       qr.address,
@@ -955,6 +1121,7 @@ class TransferGuestSession {
         currentSnapshot,
         onProgress,
         previewTimeout: previewTimeout,
+        chunkPhaseTimeout: chunkPhaseTimeout,
       );
     } finally {
       pump.close();
@@ -977,6 +1144,7 @@ abstract final class TransferGuest {
     void Function(int done, int total)? onProgress,
     Duration confirmTimeout = _confirmTimeout,
     Duration previewTimeout = _previewTimeout,
+    Duration chunkPhaseTimeout = _chunkPhaseTimeout,
   }) => TransferGuestSession().run(
     qr: qr,
     direction: direction,
@@ -989,5 +1157,6 @@ abstract final class TransferGuest {
     onProgress: onProgress,
     confirmTimeout: confirmTimeout,
     previewTimeout: previewTimeout,
+    chunkPhaseTimeout: chunkPhaseTimeout,
   );
 }

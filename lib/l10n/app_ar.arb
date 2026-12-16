@@ -3343,5 +3343,9 @@
 	"transferDirectionReceive": "الاستلام من {peer}",
 	"transferCommitting": "جارٍ الحفظ على هذا الجهاز… لا يمكن إلغاء هذه الخطوة.",
 	"transferErrorAdoptFailed": "تم حفظ العناصر، لكن تعذّرت إضافة الملف الشخصي. أعد تشغيل التطبيق وتحقق من ملفاتك الشخصية.",
+	"transferGuestBucketNote": "أنت غير مسجل الدخول: تذهب العناصر إلى بيانات الضيف على هذا الجهاز، ولا يتم إنشاء ملف شخصي للحساب.",
+	"transferPreviewAdultRejected": "تم رفض {count} عنصر للبالغين لملف الأطفال",
+	"@transferPreviewAdultRejected": {"placeholders": {"count": {"type": "int"}}},
+	"transferErrorPreviewStale": "تغيرت البيانات على هذا الجهاز أثناء المراجعة. لم يتغير شيء؛ ابدأ النقل من جديد.",
 	"transferPairNote": "يعرض أحد الجهازين رمز QR ويمسحه الآخر بكاميرا الهاتف. النقل من تلفاز إلى تلفاز وسطح المكتب غير مدعوم."
 }

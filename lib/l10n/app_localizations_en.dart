@@ -7346,6 +7346,19 @@ class AppLocalizationsEn extends AppLocalizations {
       'Items were saved, but the profile could not be added. Restart the app and check your profiles.';
 
   @override
+  String get transferGuestBucketNote =>
+      'You are signed out: items go to guest data on this device, and no account profile is created.';
+
+  @override
+  String transferPreviewAdultRejected(int count) {
+    return '$count adult items refused for a Kids profile';
+  }
+
+  @override
+  String get transferErrorPreviewStale =>
+      'Data on this device changed during review. Nothing was changed; start the transfer again.';
+
+  @override
   String get transferPairNote =>
       'One device shows the QR code and the other scans it with a phone camera. TV-to-TV and desktop are not supported.';
 }

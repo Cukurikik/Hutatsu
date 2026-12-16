@@ -3191,5 +3191,9 @@
 	"transferDirectionReceive": "正在从 {peer} 接收",
 	"transferCommitting": "正在保存到此设备…此步骤无法取消。",
 	"transferErrorAdoptFailed": "项目已保存，但无法添加个人资料。请重启应用并检查您的个人资料。",
+	"transferGuestBucketNote": "您尚未登录：项目将进入此设备上的访客数据，不会创建账户个人资料。",
+	"transferPreviewAdultRejected": "已为儿童个人资料拒绝 {count} 个成人项目",
+	"@transferPreviewAdultRejected": {"placeholders": {"count": {"type": "int"}}},
+	"transferErrorPreviewStale": "审查期间此设备上的数据发生了变化。未做任何更改；请重新开始传输。",
 	"transferPairNote": "一台设备显示二维码，另一台用手机摄像头扫描。不支持电视到电视和桌面端。"
 }

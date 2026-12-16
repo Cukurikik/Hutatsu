@@ -3191,5 +3191,9 @@
 	"transferDirectionReceive": "Recibiendo de {peer}",
 	"transferCommitting": "Guardando en este dispositivo… Este paso no se puede cancelar.",
 	"transferErrorAdoptFailed": "Los elementos se guardaron, pero no se pudo añadir el perfil. Reinicia la app y revisa tus perfiles.",
+	"transferGuestBucketNote": "No has iniciado sesión: los elementos van a los datos de invitado en este dispositivo y no se crea ningún perfil de cuenta.",
+	"transferPreviewAdultRejected": "{count} elementos para adultos rechazados para un perfil infantil",
+	"@transferPreviewAdultRejected": {"placeholders": {"count": {"type": "int"}}},
+	"transferErrorPreviewStale": "Los datos de este dispositivo cambiaron durante la revisión. No se cambió nada; inicia la transferencia de nuevo.",
 	"transferPairNote": "Un dispositivo muestra el código QR y el otro lo escanea con la cámara del teléfono. TV a TV y escritorio no son compatibles."
 }

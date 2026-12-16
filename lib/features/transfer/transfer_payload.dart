@@ -308,6 +308,45 @@ Map<String, Set<String>> get transferRowAllowlist => {
   for (final entry in _rowSpecs.entries) entry.key: entry.value.keys.toSet(),
 };
 
+/// Hosts a transferred row must never point the receiver at: its
+/// own loopback/LAN services. A cover or show URL naming an
+/// internal host would make this device fetch from the home
+/// network (or itself) on a peer's say-so.
+bool _isInternalHost(String host) {
+  final h = host.toLowerCase();
+  if (h == 'localhost' ||
+      h.endsWith('.localhost') ||
+      h.endsWith('.local') ||
+      h.endsWith('.internal') ||
+      h.endsWith('.home.arpa')) {
+    return true;
+  }
+  if (h.contains(':')) {
+    // IPv6 literal (Uri.host strips the brackets).
+    return h == '::' ||
+        h == '::1' ||
+        h.startsWith('fe8') ||
+        h.startsWith('fe9') ||
+        h.startsWith('fea') ||
+        h.startsWith('feb') ||
+        h.startsWith('fc') ||
+        h.startsWith('fd');
+  }
+  final parts = h.split('.');
+  if (parts.length != 4) return false;
+  final octets = [for (final part in parts) int.tryParse(part)];
+  if (octets.any((o) => o == null || o < 0 || o > 255)) return false;
+  final a = octets[0]!;
+  final b = octets[1]!;
+  return a == 0 ||
+      a == 10 ||
+      a == 127 ||
+      (a == 169 && b == 254) ||
+      (a == 172 && b >= 16 && b <= 31) ||
+      (a == 192 && b == 168) ||
+      a >= 224;
+}
+
 bool _safeUrl(Object? value, {bool allowZm = true}) {
   if (value is! String || value.isEmpty || value.length > 4096) return false;
   if (value.contains(RegExp(r'[\s\x00-\x1f\x7f]'))) return false;
@@ -321,7 +360,7 @@ bool _safeUrl(Object? value, {bool allowZm = true}) {
   if (uri.scheme.isEmpty) return !uri.hasAuthority;
   if (uri.scheme == 'zm') return allowZm;
   if (uri.scheme != 'http' && uri.scheme != 'https') return false;
-  return uri.host.isNotEmpty;
+  return uri.host.isNotEmpty && !_isInternalHost(uri.host);
 }
 
 /// Validates one value against [spec]; returns the cleaned value or
@@ -387,13 +426,27 @@ Map<String, dynamic>? _cleanRow(
       collection == 'readHistory';
   if (needsSource) {
     final idField = collection == 'myList' ? 'id' : 'showId';
-    if (row['sourceId'] is! String ||
-        (row['sourceId'] as String).isEmpty ||
-        row[idField] is! String ||
-        (row[idField] as String).isEmpty) {
-      return null;
-    }
-  } else if (row['key'] is! String || (row['key'] as String).isEmpty) {
+    final source = row['sourceId'];
+    final id = row[idField];
+    // Identity is joined as `sourceId::id` and, for the default
+    // profile, that string IS the Hive key. A sourceId starting
+    // `p:` (e.g. `p:kid`, `p:__device_guest__`) would forge
+    // another profile's scoped key and inject rows into that
+    // bucket; `::` inside either half makes the join ambiguous
+    // (a::b + c collides with a + b::c). Both are refused here so
+    // build, validation, and the plan's third pass all agree.
+    bool badIdentity(Object? value) =>
+        value is! String ||
+        value.isEmpty ||
+        value.startsWith('p:') ||
+        value.contains('::');
+    if (badIdentity(source) || badIdentity(id)) return null;
+  } else if (row['key'] is! String ||
+      (row['key'] as String).isEmpty ||
+      (row['key'] as String).startsWith('p:')) {
+    // Keyed rows: the key itself is the legacy Hive key, so a
+    // `p:`-prefixed key would land in another profile's bucket
+    // when the target is the default profile.
     return null;
   }
   return row;
@@ -943,6 +996,8 @@ class TransferPreview {
     this.settingsKeys = const [],
     required this.profileCreated,
     required this.profileConflict,
+    this.adultRejected = 0,
+    this.guestBucket = false,
   });
 
   final int newRows;
@@ -958,6 +1013,15 @@ class TransferPreview {
   final bool profileCreated;
   final bool profileConflict;
 
+  /// Adult-flagged My List rows refused because the target is a
+  /// Kids profile. Refused by default; there is no opt-in that
+  /// lands adult content in a Kids bucket via transfer.
+  final int adultRejected;
+
+  /// Rows land in the signed-out guest bucket, not in any account
+  /// profile, and no profile definition is created.
+  final bool guestBucket;
+
   bool get isEmpty => newRows == 0 && updatedRows == 0 && settingsChanged == 0;
 
   Map<String, dynamic> toJson() => {
@@ -970,6 +1034,8 @@ class TransferPreview {
     'settingsKeys': settingsKeys,
     'profileCreated': profileCreated,
     'profileConflict': profileConflict,
+    'adultRejected': adultRejected,
+    'guestBucket': guestBucket,
   };
 }
 
@@ -1041,6 +1107,19 @@ TransferMergePlan computeTransferPlan({
       'Transfer data is damaged. Nothing was changed.',
     );
   }
+  // Kids determination before any collection is planned: the
+  // existing target profile's flag, or the sender profile's flag
+  // when that profile is the one being created here.
+  final existingTarget = current.profiles
+      .where((p) => p['id'] is String && p['id'] == targetProfileId)
+      .firstOrNull;
+  final targetIsKids =
+      existingTarget?['isKids'] == true ||
+      (existingTarget == null &&
+          payload.profile['id'] == targetProfileId &&
+          payload.profile['isKids'] == true);
+  final isGuestBucket = bucketId == kGuestProfileId;
+  var adultRejected = 0;
   final writes = <TransferWrite>[];
   var newRows = 0;
   var updatedRows = 0;
@@ -1068,6 +1147,11 @@ TransferMergePlan computeTransferPlan({
       final row = _cleanRow(collection, raw, nowMs: planNowMs);
       if (row == null) {
         rejected++;
+      } else if (collection == 'myList' &&
+          targetIsKids &&
+          row['isAdult'] == true) {
+        // Adult content never lands in a Kids profile by default.
+        adultRejected++;
       } else {
         cleanedIncoming.add(row);
       }
@@ -1206,6 +1290,7 @@ TransferMergePlan computeTransferPlan({
           payload.profile['isKids'] is bool);
   if (existingProfile == null &&
       adoptable &&
+      !isGuestBucket &&
       current.profilesKey.isNotEmpty &&
       current.profiles.length < transferMaxProfiles) {
     profileCreated = true;
@@ -1217,6 +1302,7 @@ TransferMergePlan computeTransferPlan({
     );
   } else if (existingProfile == null &&
       senderProfileId == targetProfileId &&
+      !isGuestBucket &&
       (!adoptable || current.profiles.length >= transferMaxProfiles)) {
     // Receiver is at the profile cap, or the sender profile could
     // not be adopted as-is: rows can still land in an existing
@@ -1280,6 +1366,8 @@ TransferMergePlan computeTransferPlan({
     settingsKeys: List.unmodifiable(settingsKeys..sort()),
     profileCreated: profileCreated,
     profileConflict: profileConflict,
+    adultRejected: adultRejected,
+    guestBucket: isGuestBucket,
   );
   final canonical = jsonEncode({
     'transferId': payload.transferId,

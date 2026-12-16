@@ -12694,6 +12694,24 @@ abstract class AppLocalizations {
   /// **'Items were saved, but the profile could not be added. Restart the app and check your profiles.'**
   String get transferErrorAdoptFailed;
 
+  /// No description provided for @transferGuestBucketNote.
+  ///
+  /// In en, this message translates to:
+  /// **'You are signed out: items go to guest data on this device, and no account profile is created.'**
+  String get transferGuestBucketNote;
+
+  /// No description provided for @transferPreviewAdultRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} adult items refused for a Kids profile'**
+  String transferPreviewAdultRejected(int count);
+
+  /// No description provided for @transferErrorPreviewStale.
+  ///
+  /// In en, this message translates to:
+  /// **'Data on this device changed during review. Nothing was changed; start the transfer again.'**
+  String get transferErrorPreviewStale;
+
   /// No description provided for @transferPairNote.
   ///
   /// In en, this message translates to:

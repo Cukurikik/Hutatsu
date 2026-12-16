@@ -3425,5 +3425,9 @@
 	"transferDirectionReceive": "Menerima dari {peer}",
 	"transferCommitting": "Menyimpan di perangkat ini… Langkah ini tidak bisa dibatalkan.",
 	"transferErrorAdoptFailed": "Item tersimpan, tetapi profil tidak bisa ditambahkan. Mulai ulang aplikasi dan periksa profilmu.",
+	"transferGuestBucketNote": "Kamu belum masuk: item masuk ke data tamu di perangkat ini, dan tidak ada profil akun yang dibuat.",
+	"transferPreviewAdultRejected": "{count} item dewasa ditolak untuk profil Anak",
+	"@transferPreviewAdultRejected": {"placeholders": {"count": {"type": "int"}}},
+	"transferErrorPreviewStale": "Data di perangkat ini berubah saat pratinjau. Tidak ada yang diubah; mulai transfer lagi.",
 	"transferPairNote": "Satu perangkat menampilkan kode QR dan perangkat lain memindainya dengan kamera HP. TV-ke-TV dan desktop tidak didukung."
 }

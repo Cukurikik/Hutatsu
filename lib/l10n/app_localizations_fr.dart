@@ -7404,6 +7404,19 @@ class AppLocalizationsFr extends AppLocalizations {
       'Les éléments ont été enregistrés, mais le profil n\'a pas pu être ajouté. Redémarrez l\'application et vérifiez vos profils.';
 
   @override
+  String get transferGuestBucketNote =>
+      'Vous n\'êtes pas connecté : les éléments vont dans les données invité de cet appareil, et aucun profil de compte n\'est créé.';
+
+  @override
+  String transferPreviewAdultRejected(int count) {
+    return '$count éléments pour adultes refusés pour un profil Enfant';
+  }
+
+  @override
+  String get transferErrorPreviewStale =>
+      'Les données de cet appareil ont changé pendant la vérification. Rien n\'a été modifié ; recommencez le transfert.';
+
+  @override
   String get transferPairNote =>
       'Un appareil affiche le code QR et l\'autre le scanne avec l\'appareil photo du téléphone. TV vers TV et bureau ne sont pas pris en charge.';
 }

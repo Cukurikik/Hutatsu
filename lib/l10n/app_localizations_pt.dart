@@ -7411,6 +7411,19 @@ class AppLocalizationsPt extends AppLocalizations {
       'Os itens foram guardados, mas o perfil não pôde ser adicionado. Reinicie a app e verifique os seus perfis.';
 
   @override
+  String get transferGuestBucketNote =>
+      'Sessão não iniciada: os itens vão para os dados de convidado neste dispositivo e nenhum perfil de conta é criado.';
+
+  @override
+  String transferPreviewAdultRejected(int count) {
+    return '$count itens para adultos recusados para um perfil Crianças';
+  }
+
+  @override
+  String get transferErrorPreviewStale =>
+      'Os dados neste dispositivo mudaram durante a revisão. Nada foi alterado; inicie a transferência novamente.';
+
+  @override
   String get transferPairNote =>
       'Um dispositivo mostra o código QR e o outro lê-o com a câmara do telemóvel. TV para TV e computador não são suportados.';
 }

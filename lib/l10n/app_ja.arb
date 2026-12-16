@@ -3191,5 +3191,9 @@
 	"transferDirectionReceive": "{peer}から受信中",
 	"transferCommitting": "このデバイスに保存しています…この手順はキャンセルできません。",
 	"transferErrorAdoptFailed": "アイテムは保存されましたが、プロフィールを追加できませんでした。アプリを再起動してプロフィールを確認してください。",
+	"transferGuestBucketNote": "サインアウト中です。アイテムはこのデバイスのゲストデータに入り、アカウントプロフィールは作成されません。",
+	"transferPreviewAdultRejected": "キッズプロフィール向けに成人向けアイテム {count} 件を拒否しました",
+	"@transferPreviewAdultRejected": {"placeholders": {"count": {"type": "int"}}},
+	"transferErrorPreviewStale": "確認中にこのデバイスのデータが変わりました。何も変更されていません。転送をやり直してください。",
 	"transferPairNote": "一方のデバイスがQRコードを表示し、もう一方がスマホのカメラで読み取ります。TV同士とデスクトップは未対応です。"
 }

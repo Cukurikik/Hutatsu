@@ -3342,5 +3342,9 @@
 	"transferDirectionReceive": "{peer} cihazından alınıyor",
 	"transferCommitting": "Bu cihaza kaydediliyor… Bu adım iptal edilemez.",
 	"transferErrorAdoptFailed": "Öğeler kaydedildi ancak profil eklenemedi. Uygulamayı yeniden başlatıp profillerinizi kontrol edin.",
+	"transferGuestBucketNote": "Oturumunuz kapalı: öğeler bu cihazda misafir verilerine gider ve hesap profili oluşturulmaz.",
+	"transferPreviewAdultRejected": "Çocuk profili için {count} yetişkin öğesi reddedildi",
+	"@transferPreviewAdultRejected": {"placeholders": {"count": {"type": "int"}}},
+	"transferErrorPreviewStale": "İnceleme sırasında bu cihazdaki veriler değişti. Hiçbir şey değiştirilmedi; aktarımı yeniden başlatın.",
 	"transferPairNote": "Bir cihaz QR kodunu gösterir, diğeri telefon kamerasıyla tarar. TV'den TV'ye ve masaüstü desteklenmez."
 }

@@ -656,6 +656,14 @@ class ViewerProfileStore {
     }
     // Wrong-typed isKids must never become "not kids".
     if (json.containsKey('isKids') && json['isKids'] is! bool) return false;
+    // Non-finite numbers (NaN/Infinity) must refuse cleanly:
+    // toInt() on them throws, which would crash adoption after
+    // the transfer commit instead of returning false.
+    for (final field in const ['avatar', 'accentColor']) {
+      final value = json[field];
+      if (value != null && value is! num) return false;
+      if (value is num && !value.isFinite) return false;
+    }
     if (_profiles.length >= maxProfiles) return false;
     return true;
   }
@@ -663,10 +671,10 @@ class ViewerProfileStore {
   Future<bool> adoptTransferredProfile(Map<String, dynamic> json) async {
     if (!canAdoptTransferredProfile(json)) return false;
     final id = json['id'] as String;
-    final name = json['name'] as String;
     if (_profiles.any((profile) => profile.id == EntityId(id))) {
       return true;
     }
+    final name = json['name'] as String;
     final bio = json['bio'];
     String? url(Object? value) =>
         value is String &&
@@ -680,11 +688,13 @@ class ViewerProfileStore {
       id: EntityId(id),
       name: name.trim(),
       bio: bio is String ? bio.trim() : '',
-      avatar: avatar is num ? avatar.toInt().clamp(0, 11) : 0,
+      avatar: avatar is num && avatar.isFinite
+          ? avatar.toInt().clamp(0, 11)
+          : 0,
       isKids: json['isKids'] == true,
       photoUrl: ImageUrl.fromNullable(url(json['photoUrl'])),
       coverUrl: ImageUrl.fromNullable(url(json['coverUrl'])),
-      accentColor: accent is num
+      accentColor: accent is num && accent.isFinite
           ? accent.toInt().clamp(0, 4294967295)
           : null,
       materialYou: json['materialYou'] is bool

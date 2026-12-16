@@ -7397,6 +7397,19 @@ class AppLocalizationsIt extends AppLocalizations {
       'Gli elementi sono stati salvati, ma il profilo non è stato aggiunto. Riavvia l\'app e controlla i tuoi profili.';
 
   @override
+  String get transferGuestBucketNote =>
+      'Non hai effettuato l\'accesso: gli elementi vanno nei dati ospite su questo dispositivo e non viene creato alcun profilo account.';
+
+  @override
+  String transferPreviewAdultRejected(int count) {
+    return '$count elementi per adulti rifiutati per un profilo Bambini';
+  }
+
+  @override
+  String get transferErrorPreviewStale =>
+      'I dati su questo dispositivo sono cambiati durante la revisione. Non è stato modificato nulla; riavvia il trasferimento.';
+
+  @override
   String get transferPairNote =>
       'Un dispositivo mostra il codice QR e l\'altro lo scansiona con la fotocamera del telefono. Da TV a TV e desktop non sono supportati.';
 }

@@ -7223,6 +7223,19 @@ class AppLocalizationsJa extends AppLocalizations {
       'アイテムは保存されましたが、プロフィールを追加できませんでした。アプリを再起動してプロフィールを確認してください。';
 
   @override
+  String get transferGuestBucketNote =>
+      'サインアウト中です。アイテムはこのデバイスのゲストデータに入り、アカウントプロフィールは作成されません。';
+
+  @override
+  String transferPreviewAdultRejected(int count) {
+    return 'キッズプロフィール向けに成人向けアイテム $count 件を拒否しました';
+  }
+
+  @override
+  String get transferErrorPreviewStale =>
+      '確認中にこのデバイスのデータが変わりました。何も変更されていません。転送をやり直してください。';
+
+  @override
   String get transferPairNote =>
       '一方のデバイスがQRコードを表示し、もう一方がスマホのカメラで読み取ります。TV同士とデスクトップは未対応です。';
 }

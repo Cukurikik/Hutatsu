@@ -7406,6 +7406,19 @@ class AppLocalizationsDe extends AppLocalizations {
       'Die Einträge wurden gespeichert, aber das Profil konnte nicht hinzugefügt werden. Starte die App neu und prüfe deine Profile.';
 
   @override
+  String get transferGuestBucketNote =>
+      'Du bist abgemeldet: Die Einträge landen in den Gastdaten auf diesem Gerät, und es wird kein Kontoprofil erstellt.';
+
+  @override
+  String transferPreviewAdultRejected(int count) {
+    return '$count Erwachsenen-Einträge für ein Kinderprofil abgelehnt';
+  }
+
+  @override
+  String get transferErrorPreviewStale =>
+      'Die Daten auf diesem Gerät haben sich während der Prüfung geändert. Es wurde nichts geändert; starte die Übertragung erneut.';
+
+  @override
   String get transferPairNote =>
       'Ein Gerät zeigt den QR-Code, das andere scannt ihn mit der Handykamera. TV-zu-TV und Desktop werden nicht unterstützt.';
 }

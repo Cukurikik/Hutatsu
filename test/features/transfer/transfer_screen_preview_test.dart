@@ -127,8 +127,9 @@ void main() {
       // H-B: sender profile id is visible in the preview.
       expect(find.textContaining('ID: prof-b'), findsWidgets);
       expect(find.textContaining('1 new items'), findsOneWidget);
-      // M-D: state changing under the preview (and time passing)
-      // must not recompute the displayed plan.
+      // M-D: time passing alone must not recompute the displayed
+      // plan; state changing under it forces a fresh preview at
+      // commit time instead of landing the stale numbers.
       await tester.runAsync(
         () => Hive.box<Map>('my_list').put('p:prof-b::s::1', {
           'sourceId': 's',
@@ -138,6 +139,16 @@ void main() {
       );
       await tester.pump(const Duration(seconds: 2));
       expect(find.textContaining('1 new items'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('transfer-preview-commit')));
+      // Fix-3 revalidation: the row landed locally under the
+      // preview, so the stale plan must not commit — a fresh
+      // preview (0 new, 1 already here) is shown for review.
+      await _settleUntil(
+        tester,
+        find.textContaining('0 new items'),
+      );
+      expect(find.textContaining('0 new items'), findsOneWidget);
+      expect(find.textContaining('1 already here'), findsOneWidget);
       await tester.tap(find.byKey(const Key('transfer-preview-commit')));
       await tester.pump();
       await tester.pump();
@@ -150,11 +161,12 @@ void main() {
       commitGate.complete();
       await _settleUntil(tester, find.textContaining('Done.'));
       expect(find.textContaining('Done.'), findsOneWidget);
-      // The cached plan (not a recomputed existing-wins plan) landed
-      // in the target profile bucket; the legacy row is untouched.
+      // The revalidated existing-wins plan landed: the local row
+      // that appeared under the first preview is preserved, not
+      // overwritten by the stale displayed plan.
       expect(
         Hive.box<Map>('my_list').get('p:prof-b::s::1')?['title'],
-        'Sender Row',
+        'Local Row',
       );
       expect(Hive.box<Map>('my_list').get('s::1'), isNull);
       for (var i = 0; i < 100 && !hostDone; i++) {

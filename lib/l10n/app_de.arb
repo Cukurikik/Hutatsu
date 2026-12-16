@@ -3191,5 +3191,9 @@
 	"transferDirectionReceive": "Empfangen von {peer}",
 	"transferCommitting": "Wird auf diesem Gerät gespeichert… Dieser Schritt kann nicht abgebrochen werden.",
 	"transferErrorAdoptFailed": "Die Einträge wurden gespeichert, aber das Profil konnte nicht hinzugefügt werden. Starte die App neu und prüfe deine Profile.",
+	"transferGuestBucketNote": "Du bist abgemeldet: Die Einträge landen in den Gastdaten auf diesem Gerät, und es wird kein Kontoprofil erstellt.",
+	"transferPreviewAdultRejected": "{count} Erwachsenen-Einträge für ein Kinderprofil abgelehnt",
+	"@transferPreviewAdultRejected": {"placeholders": {"count": {"type": "int"}}},
+	"transferErrorPreviewStale": "Die Daten auf diesem Gerät haben sich während der Prüfung geändert. Es wurde nichts geändert; starte die Übertragung erneut.",
 	"transferPairNote": "Ein Gerät zeigt den QR-Code, das andere scannt ihn mit der Handykamera. TV-zu-TV und Desktop werden nicht unterstützt."
 }
