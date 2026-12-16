@@ -6991,6 +6991,141 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get smartUnpin => '取消置顶';
+
+  @override
+  String get transferTitle => '转移到另一台设备';
+
+  @override
+  String get transferSubtitle => '通过家庭 Wi-Fi 转移媒体库、历史和个人资料';
+
+  @override
+  String get transferReceiveHere => '在此设备上接收';
+
+  @override
+  String get transferSendFromHere => '从此设备发送';
+
+  @override
+  String get transferSendToDevice => '发送到显示二维码的设备';
+
+  @override
+  String get transferReceiveFromDevice => '从显示二维码的设备接收';
+
+  @override
+  String get transferChooseProfile => '要发送的个人资料';
+
+  @override
+  String get transferSourcesNote => '扩展和来源不会转移。请在新设备上重新安装。登录和令牌永不转移。';
+
+  @override
+  String get transferIncognitoNote => '无痕模式已开启。如果继续，现有的历史仍会被发送。';
+
+  @override
+  String get transferScanQr => '扫描二维码';
+
+  @override
+  String get transferShowQrHint => '在另一台设备上打开“转移到另一台设备”并扫描此码。';
+
+  @override
+  String transferExpiresIn(int seconds) {
+    return '代码将在 $seconds 秒后过期';
+  }
+
+  @override
+  String get transferWaiting => '正在等待另一台设备…';
+
+  @override
+  String get transferSasTitle => '核对代码';
+
+  @override
+  String transferSasBody(String peer) {
+    return '两台设备必须显示相同的代码。已连接到 $peer。';
+  }
+
+  @override
+  String get transferSasMatch => '代码一致';
+
+  @override
+  String get transferSasReject => '代码不一致';
+
+  @override
+  String get transferPreviewTitle => '转移前预览';
+
+  @override
+  String transferPreviewNew(int count) {
+    return '$count 个新项目';
+  }
+
+  @override
+  String transferPreviewUpdated(int count) {
+    return '$count 个被更新的历史更新';
+  }
+
+  @override
+  String transferPreviewExisting(int count) {
+    return '$count 个已在此处';
+  }
+
+  @override
+  String transferPreviewConflicts(int count) {
+    return '$count 个冲突保持此处原样';
+  }
+
+  @override
+  String transferPreviewRejected(int count) {
+    return '$count 个项目被拒绝';
+  }
+
+  @override
+  String transferPreviewSettings(int count) {
+    return '$count 项设置不同';
+  }
+
+  @override
+  String get transferApplySettings => '同时应用不同的设置';
+
+  @override
+  String get transferTargetProfile => '将项目放入个人资料';
+
+  @override
+  String transferCreateProfile(String name) {
+    return '创建个人资料 $name';
+  }
+
+  @override
+  String get transferProfileNoPin => '转移的个人资料到达时没有 PIN。如需要，请在此设备上重新锁定。';
+
+  @override
+  String get transferCommit => '将项目转移到此处';
+
+  @override
+  String get transferCancel => '取消';
+
+  @override
+  String transferWorking(int done, int total) {
+    return '正在转移… $done/$total';
+  }
+
+  @override
+  String get transferDone => '完成。项目已合并；此处未删除任何内容。';
+
+  @override
+  String get transferDoneAlready => '此前已转移。没有任何内容被应用两次。';
+
+  @override
+  String get transferFailed => '转移失败。没有任何更改。';
+
+  @override
+  String get transferNothing => '没有新内容可转移。';
+
+  @override
+  String transferDirectionSend(String peer) {
+    return '正在发送到 $peer';
+  }
+
+  @override
+  String transferDirectionReceive(String peer) {
+    return '正在从 $peer 接收';
+  }
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -12677,4 +12812,139 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get smartUnpin => '取消釘選';
+
+  @override
+  String get transferTitle => '轉移到另一台裝置';
+
+  @override
+  String get transferSubtitle => '透過家庭 Wi-Fi 轉移媒體庫、歷史和個人資料';
+
+  @override
+  String get transferReceiveHere => '在此裝置上接收';
+
+  @override
+  String get transferSendFromHere => '從此裝置傳送';
+
+  @override
+  String get transferSendToDevice => '傳送到顯示 QR 碼的裝置';
+
+  @override
+  String get transferReceiveFromDevice => '從顯示 QR 碼的裝置接收';
+
+  @override
+  String get transferChooseProfile => '要傳送的個人資料';
+
+  @override
+  String get transferSourcesNote => '擴充功能和來源不會轉移。請在新裝置上重新安裝。登入和權杖永不轉移。';
+
+  @override
+  String get transferIncognitoNote => '無痕模式已開啟。如果繼續，現有的歷史仍會被傳送。';
+
+  @override
+  String get transferScanQr => '掃描 QR 碼';
+
+  @override
+  String get transferShowQrHint => '在另一台裝置上開啟「轉移到另一台裝置」並掃描此碼。';
+
+  @override
+  String transferExpiresIn(int seconds) {
+    return '代碼將在 $seconds 秒後過期';
+  }
+
+  @override
+  String get transferWaiting => '正在等待另一台裝置…';
+
+  @override
+  String get transferSasTitle => '核對代碼';
+
+  @override
+  String transferSasBody(String peer) {
+    return '兩台裝置必須顯示相同的代碼。已連接到 $peer。';
+  }
+
+  @override
+  String get transferSasMatch => '代碼一致';
+
+  @override
+  String get transferSasReject => '代碼不一致';
+
+  @override
+  String get transferPreviewTitle => '轉移前預覽';
+
+  @override
+  String transferPreviewNew(int count) {
+    return '$count 個新項目';
+  }
+
+  @override
+  String transferPreviewUpdated(int count) {
+    return '$count 個被更新的歷史更新';
+  }
+
+  @override
+  String transferPreviewExisting(int count) {
+    return '$count 個已在此處';
+  }
+
+  @override
+  String transferPreviewConflicts(int count) {
+    return '$count 個衝突保持此處原樣';
+  }
+
+  @override
+  String transferPreviewRejected(int count) {
+    return '$count 個項目被拒絕';
+  }
+
+  @override
+  String transferPreviewSettings(int count) {
+    return '$count 項設定不同';
+  }
+
+  @override
+  String get transferApplySettings => '同時套用不同的設定';
+
+  @override
+  String get transferTargetProfile => '將項目放入個人資料';
+
+  @override
+  String transferCreateProfile(String name) {
+    return '建立個人資料 $name';
+  }
+
+  @override
+  String get transferProfileNoPin => '轉移的個人資料到達時沒有 PIN。如需要，請在此裝置上重新鎖定。';
+
+  @override
+  String get transferCommit => '將項目轉移到此處';
+
+  @override
+  String get transferCancel => '取消';
+
+  @override
+  String transferWorking(int done, int total) {
+    return '正在轉移… $done/$total';
+  }
+
+  @override
+  String get transferDone => '完成。項目已合併；此處未刪除任何內容。';
+
+  @override
+  String get transferDoneAlready => '此前已轉移。沒有任何內容被套用兩次。';
+
+  @override
+  String get transferFailed => '轉移失敗。沒有任何更改。';
+
+  @override
+  String get transferNothing => '沒有新內容可轉移。';
+
+  @override
+  String transferDirectionSend(String peer) {
+    return '正在傳送到 $peer';
+  }
+
+  @override
+  String transferDirectionReceive(String peer) {
+    return '正在從 $peer 接收';
+  }
 }

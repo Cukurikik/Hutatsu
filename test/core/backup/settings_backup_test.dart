@@ -210,6 +210,9 @@ void _driftGuard() {
       // design; restoring it would import another device's (or a
       // locked profile's) activity into this profile.
       'activity_ledger': 'device-local per-profile statistics, never restored',
+      // Device-local transfer commit journal/idempotency marks (round 69):
+      // restoring them elsewhere would fake applied transfers.
+      'transfer_journal': 'device-local transfer journal, never restored',
     };
 
     test('every settings box is either backed up or explicitly excluded', () {

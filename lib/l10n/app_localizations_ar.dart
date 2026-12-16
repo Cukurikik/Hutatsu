@@ -7243,4 +7243,144 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get smartUnpin => 'إلغاء التثبيت';
+
+  @override
+  String get transferTitle => 'النقل إلى جهاز آخر';
+
+  @override
+  String get transferSubtitle =>
+      'المكتبة والسجل والملف الشخصي عبر Wi-Fi المنزل';
+
+  @override
+  String get transferReceiveHere => 'الاستلام على هذا الجهاز';
+
+  @override
+  String get transferSendFromHere => 'الإرسال من هذا الجهاز';
+
+  @override
+  String get transferSendToDevice => 'الإرسال إلى جهاز يعرض رمز QR';
+
+  @override
+  String get transferReceiveFromDevice => 'الاستلام من جهاز يعرض رمز QR';
+
+  @override
+  String get transferChooseProfile => 'الملف الشخصي المراد إرساله';
+
+  @override
+  String get transferSourcesNote =>
+      'الإضافات والمصادر لا تنتقل. ثبّتها مجددًا على الجهاز الجديد. تسجيلات الدخول والرموز لا تنتقل أبدًا.';
+
+  @override
+  String get transferIncognitoNote =>
+      'وضع التخفي مفعّل. سيظل سجلك الحالي يُرسل إذا تابعت.';
+
+  @override
+  String get transferScanQr => 'مسح رمز QR';
+
+  @override
+  String get transferShowQrHint =>
+      'على الجهاز الآخر، افتح النقل إلى جهاز آخر وامسح هذا الرمز.';
+
+  @override
+  String transferExpiresIn(int seconds) {
+    return 'ينتهي الرمز خلال $seconds ثانية';
+  }
+
+  @override
+  String get transferWaiting => 'في انتظار الجهاز الآخر…';
+
+  @override
+  String get transferSasTitle => 'تحقق من الرمز';
+
+  @override
+  String transferSasBody(String peer) {
+    return 'يجب أن يعرض الجهازان الرمز نفسه. متصل بـ $peer.';
+  }
+
+  @override
+  String get transferSasMatch => 'الرمزان متطابقان';
+
+  @override
+  String get transferSasReject => 'الرمزان غير متطابقين';
+
+  @override
+  String get transferPreviewTitle => 'المراجعة قبل النقل';
+
+  @override
+  String transferPreviewNew(int count) {
+    return '$count عنصر جديد';
+  }
+
+  @override
+  String transferPreviewUpdated(int count) {
+    return '$count حُدّث بسجل أحدث';
+  }
+
+  @override
+  String transferPreviewExisting(int count) {
+    return '$count موجود هنا بالفعل';
+  }
+
+  @override
+  String transferPreviewConflicts(int count) {
+    return '$count تعارض بقي كما هو هنا';
+  }
+
+  @override
+  String transferPreviewRejected(int count) {
+    return '$count عنصر رُفض';
+  }
+
+  @override
+  String transferPreviewSettings(int count) {
+    return '$count إعداد مختلف';
+  }
+
+  @override
+  String get transferApplySettings => 'تطبيق الإعدادات المختلفة أيضًا';
+
+  @override
+  String get transferTargetProfile => 'وضع العناصر في الملف الشخصي';
+
+  @override
+  String transferCreateProfile(String name) {
+    return 'إنشاء الملف الشخصي $name';
+  }
+
+  @override
+  String get transferProfileNoPin =>
+      'يصل الملف الشخصي المنقول دون رقم PIN. اقفله مجددًا على هذا الجهاز إن أردت.';
+
+  @override
+  String get transferCommit => 'نقل العناصر إلى هنا';
+
+  @override
+  String get transferCancel => 'إلغاء';
+
+  @override
+  String transferWorking(int done, int total) {
+    return 'جارٍ النقل… $done/$total';
+  }
+
+  @override
+  String get transferDone => 'تم. دُمجت العناصر؛ لم يُحذف شيء هنا.';
+
+  @override
+  String get transferDoneAlready => 'نُقل سابقًا. لم يُطبق شيء مرتين.';
+
+  @override
+  String get transferFailed => 'فشل النقل. لم يتغير شيء.';
+
+  @override
+  String get transferNothing => 'لا شيء جديد للنقل.';
+
+  @override
+  String transferDirectionSend(String peer) {
+    return 'الإرسال إلى $peer';
+  }
+
+  @override
+  String transferDirectionReceive(String peer) {
+    return 'الاستلام من $peer';
+  }
 }

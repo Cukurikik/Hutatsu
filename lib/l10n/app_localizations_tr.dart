@@ -7188,4 +7188,146 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get smartUnpin => 'Sabitlemeyi kaldır';
+
+  @override
+  String get transferTitle => 'Başka bir cihaza taşı';
+
+  @override
+  String get transferSubtitle =>
+      'Kitaplık, geçmiş ve profil ev Wi-Fi\'ı üzerinden';
+
+  @override
+  String get transferReceiveHere => 'Bu cihazda al';
+
+  @override
+  String get transferSendFromHere => 'Bu cihazdan gönder';
+
+  @override
+  String get transferSendToDevice => 'QR kodu gösteren bir cihaza gönder';
+
+  @override
+  String get transferReceiveFromDevice => 'QR kodu gösteren bir cihazdan al';
+
+  @override
+  String get transferChooseProfile => 'Gönderilecek profil';
+
+  @override
+  String get transferSourcesNote =>
+      'Uzantılar ve kaynaklar taşınmaz. Yeni cihaza yeniden kurun. Girişler ve tokenlar asla taşınmaz.';
+
+  @override
+  String get transferIncognitoNote =>
+      'Gizli mod açık. Devam ederseniz mevcut geçmişiniz yine gönderilir.';
+
+  @override
+  String get transferScanQr => 'QR kodunu tara';
+
+  @override
+  String get transferShowQrHint =>
+      'Diğer cihazda Başka bir cihaza taşı\'yı açın ve bu kodu tarayın.';
+
+  @override
+  String transferExpiresIn(int seconds) {
+    return 'Kod $seconds saniye içinde sona eriyor';
+  }
+
+  @override
+  String get transferWaiting => 'Diğer cihaz bekleniyor…';
+
+  @override
+  String get transferSasTitle => 'Kodu kontrol edin';
+
+  @override
+  String transferSasBody(String peer) {
+    return 'Her iki cihaz da aynı kodu göstermelidir. $peer cihazına bağlı.';
+  }
+
+  @override
+  String get transferSasMatch => 'Kodlar eşleşiyor';
+
+  @override
+  String get transferSasReject => 'Kodlar eşleşmiyor';
+
+  @override
+  String get transferPreviewTitle => 'Taşımadan önce gözden geçir';
+
+  @override
+  String transferPreviewNew(int count) {
+    return '$count yeni öğe';
+  }
+
+  @override
+  String transferPreviewUpdated(int count) {
+    return '$count daha yeni geçmişle güncellendi';
+  }
+
+  @override
+  String transferPreviewExisting(int count) {
+    return '$count zaten burada';
+  }
+
+  @override
+  String transferPreviewConflicts(int count) {
+    return '$count çakışma buradaki haliyle bırakıldı';
+  }
+
+  @override
+  String transferPreviewRejected(int count) {
+    return '$count öğe reddedildi';
+  }
+
+  @override
+  String transferPreviewSettings(int count) {
+    return '$count ayar farklı';
+  }
+
+  @override
+  String get transferApplySettings => 'Farklı ayarları da uygula';
+
+  @override
+  String get transferTargetProfile => 'Öğeleri profile koy';
+
+  @override
+  String transferCreateProfile(String name) {
+    return '$name profilini oluştur';
+  }
+
+  @override
+  String get transferProfileNoPin =>
+      'Taşınan profil PIN\'siz gelir. İsterseniz bu cihazda yeniden kilitleyin.';
+
+  @override
+  String get transferCommit => 'Öğeleri buraya taşı';
+
+  @override
+  String get transferCancel => 'İptal';
+
+  @override
+  String transferWorking(int done, int total) {
+    return 'Taşınıyor… $done/$total';
+  }
+
+  @override
+  String get transferDone =>
+      'Bitti. Öğeler birleştirildi; burada hiçbir şey silinmedi.';
+
+  @override
+  String get transferDoneAlready =>
+      'Daha önce taşındı. Hiçbir şey iki kez uygulanmadı.';
+
+  @override
+  String get transferFailed => 'Taşıma başarısız oldu. Hiçbir şey değişmedi.';
+
+  @override
+  String get transferNothing => 'Taşınacak yeni bir şey yok.';
+
+  @override
+  String transferDirectionSend(String peer) {
+    return '$peer cihazına gönderiliyor';
+  }
+
+  @override
+  String transferDirectionReceive(String peer) {
+    return '$peer cihazından alınıyor';
+  }
 }

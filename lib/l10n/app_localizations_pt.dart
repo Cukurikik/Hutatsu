@@ -7224,4 +7224,149 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get smartUnpin => 'Desafixar';
+
+  @override
+  String get transferTitle => 'Mover para outro dispositivo';
+
+  @override
+  String get transferSubtitle =>
+      'Biblioteca, histórico e perfil pelo Wi-Fi de casa';
+
+  @override
+  String get transferReceiveHere => 'Receber neste dispositivo';
+
+  @override
+  String get transferSendFromHere => 'Enviar deste dispositivo';
+
+  @override
+  String get transferSendToDevice =>
+      'Enviar para um dispositivo que mostra um QR';
+
+  @override
+  String get transferReceiveFromDevice =>
+      'Receber de um dispositivo que mostra um QR';
+
+  @override
+  String get transferChooseProfile => 'Perfil para enviar';
+
+  @override
+  String get transferSourcesNote =>
+      'Extensões e fontes não são movidas. Instale-as de novo no dispositivo novo. Logins e tokens nunca são movidos.';
+
+  @override
+  String get transferIncognitoNote =>
+      'O modo anônimo está ligado. Seu histórico existente ainda será enviado se continuar.';
+
+  @override
+  String get transferScanQr => 'Escanear código QR';
+
+  @override
+  String get transferShowQrHint =>
+      'No outro dispositivo, abra Mover para outro dispositivo e escaneie este código.';
+
+  @override
+  String transferExpiresIn(int seconds) {
+    return 'O código expira em $seconds segundos';
+  }
+
+  @override
+  String get transferWaiting => 'Aguardando o outro dispositivo…';
+
+  @override
+  String get transferSasTitle => 'Confira o código';
+
+  @override
+  String transferSasBody(String peer) {
+    return 'Os dois dispositivos devem mostrar o mesmo código. Conectado a $peer.';
+  }
+
+  @override
+  String get transferSasMatch => 'Os códigos coincidem';
+
+  @override
+  String get transferSasReject => 'Os códigos não coincidem';
+
+  @override
+  String get transferPreviewTitle => 'Revisar antes de mover';
+
+  @override
+  String transferPreviewNew(int count) {
+    return '$count itens novos';
+  }
+
+  @override
+  String transferPreviewUpdated(int count) {
+    return '$count atualizados por histórico mais recente';
+  }
+
+  @override
+  String transferPreviewExisting(int count) {
+    return '$count já estão aqui';
+  }
+
+  @override
+  String transferPreviewConflicts(int count) {
+    return '$count conflitos mantidos como estão aqui';
+  }
+
+  @override
+  String transferPreviewRejected(int count) {
+    return '$count itens recusados';
+  }
+
+  @override
+  String transferPreviewSettings(int count) {
+    return '$count configurações diferem';
+  }
+
+  @override
+  String get transferApplySettings =>
+      'Aplicar também as configurações diferentes';
+
+  @override
+  String get transferTargetProfile => 'Colocar itens no perfil';
+
+  @override
+  String transferCreateProfile(String name) {
+    return 'Criar perfil $name';
+  }
+
+  @override
+  String get transferProfileNoPin =>
+      'Um perfil movido chega sem PIN. Bloqueie de novo neste dispositivo se quiser.';
+
+  @override
+  String get transferCommit => 'Mover itens para cá';
+
+  @override
+  String get transferCancel => 'Cancelar';
+
+  @override
+  String transferWorking(int done, int total) {
+    return 'Movendo… $done/$total';
+  }
+
+  @override
+  String get transferDone =>
+      'Pronto. Os itens foram combinados; nada foi apagado aqui.';
+
+  @override
+  String get transferDoneAlready =>
+      'Já movido antes. Nada foi aplicado duas vezes.';
+
+  @override
+  String get transferFailed => 'A transferência falhou. Nada mudou.';
+
+  @override
+  String get transferNothing => 'Nada novo para mover.';
+
+  @override
+  String transferDirectionSend(String peer) {
+    return 'Enviando para $peer';
+  }
+
+  @override
+  String transferDirectionReceive(String peer) {
+    return 'Recebendo de $peer';
+  }
 }

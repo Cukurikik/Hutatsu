@@ -7194,4 +7194,147 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get smartUnpin => 'Lepas pin';
+
+  @override
+  String get transferTitle => 'Pindah ke perangkat lain';
+
+  @override
+  String get transferSubtitle =>
+      'Library, riwayat, dan profil lewat Wi-Fi rumah';
+
+  @override
+  String get transferReceiveHere => 'Terima di perangkat ini';
+
+  @override
+  String get transferSendFromHere => 'Kirim dari perangkat ini';
+
+  @override
+  String get transferSendToDevice => 'Kirim ke perangkat yang menampilkan QR';
+
+  @override
+  String get transferReceiveFromDevice =>
+      'Terima dari perangkat yang menampilkan QR';
+
+  @override
+  String get transferChooseProfile => 'Profil yang dikirim';
+
+  @override
+  String get transferSourcesNote =>
+      'Ekstensi dan sumber tidak ikut pindah. Pasang lagi di perangkat baru. Login dan token tidak pernah pindah.';
+
+  @override
+  String get transferIncognitoNote =>
+      'Incognito aktif. Riwayat lama tetap akan dikirim bila dilanjutkan.';
+
+  @override
+  String get transferScanQr => 'Pindai kode QR';
+
+  @override
+  String get transferShowQrHint =>
+      'Di perangkat lain, buka Pindah ke perangkat lain lalu pindai kode ini.';
+
+  @override
+  String transferExpiresIn(int seconds) {
+    return 'Kode kedaluwarsa dalam $seconds detik';
+  }
+
+  @override
+  String get transferWaiting => 'Menunggu perangkat lain…';
+
+  @override
+  String get transferSasTitle => 'Periksa kode';
+
+  @override
+  String transferSasBody(String peer) {
+    return 'Kedua perangkat harus menampilkan kode yang sama. Terhubung ke $peer.';
+  }
+
+  @override
+  String get transferSasMatch => 'Kode sama';
+
+  @override
+  String get transferSasReject => 'Kode tidak sama';
+
+  @override
+  String get transferPreviewTitle => 'Tinjau sebelum pindah';
+
+  @override
+  String transferPreviewNew(int count) {
+    return '$count item baru';
+  }
+
+  @override
+  String transferPreviewUpdated(int count) {
+    return '$count diperbarui riwayat lebih baru';
+  }
+
+  @override
+  String transferPreviewExisting(int count) {
+    return '$count sudah ada di sini';
+  }
+
+  @override
+  String transferPreviewConflicts(int count) {
+    return '$count konflik dibiarkan seperti di sini';
+  }
+
+  @override
+  String transferPreviewRejected(int count) {
+    return '$count item ditolak';
+  }
+
+  @override
+  String transferPreviewSettings(int count) {
+    return '$count pengaturan berbeda';
+  }
+
+  @override
+  String get transferApplySettings => 'Terapkan juga pengaturan yang berbeda';
+
+  @override
+  String get transferTargetProfile => 'Masukkan item ke profil';
+
+  @override
+  String transferCreateProfile(String name) {
+    return 'Buat profil $name';
+  }
+
+  @override
+  String get transferProfileNoPin =>
+      'Profil pindahan datang tanpa PIN. Kunci lagi di perangkat ini bila mau.';
+
+  @override
+  String get transferCommit => 'Pindahkan item ke sini';
+
+  @override
+  String get transferCancel => 'Batal';
+
+  @override
+  String transferWorking(int done, int total) {
+    return 'Memindahkan… $done/$total';
+  }
+
+  @override
+  String get transferDone =>
+      'Selesai. Item digabung; tidak ada yang dihapus di sini.';
+
+  @override
+  String get transferDoneAlready =>
+      'Sudah pernah dipindah. Tidak ada yang diterapkan dua kali.';
+
+  @override
+  String get transferFailed => 'Pindahan gagal. Tidak ada yang berubah.';
+
+  @override
+  String get transferNothing => 'Tidak ada yang baru untuk dipindah.';
+
+  @override
+  String transferDirectionSend(String peer) {
+    return 'Mengirim ke $peer';
+  }
+
+  @override
+  String transferDirectionReceive(String peer) {
+    return 'Menerima dari $peer';
+  }
 }

@@ -7053,4 +7053,141 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get smartUnpin => 'ピン留め解除';
+
+  @override
+  String get transferTitle => '別のデバイスへ移動';
+
+  @override
+  String get transferSubtitle => '自宅のWi-Fiでライブラリ・履歴・プロフィールを移動';
+
+  @override
+  String get transferReceiveHere => 'このデバイスで受信';
+
+  @override
+  String get transferSendFromHere => 'このデバイスから送信';
+
+  @override
+  String get transferSendToDevice => 'QRコードを表示中のデバイスへ送信';
+
+  @override
+  String get transferReceiveFromDevice => 'QRコードを表示中のデバイスから受信';
+
+  @override
+  String get transferChooseProfile => '送信するプロフィール';
+
+  @override
+  String get transferSourcesNote =>
+      '拡張機能とソースは移動しません。新しいデバイスで入れ直してください。ログインとトークンは決して移動しません。';
+
+  @override
+  String get transferIncognitoNote => 'シークレットモードがオンです。続けると既存の履歴も送信されます。';
+
+  @override
+  String get transferScanQr => 'QRコードをスキャン';
+
+  @override
+  String get transferShowQrHint => 'もう一方のデバイスで「別のデバイスへ移動」を開き、このコードをスキャンしてください。';
+
+  @override
+  String transferExpiresIn(int seconds) {
+    return 'コードは$seconds秒で期限切れになります';
+  }
+
+  @override
+  String get transferWaiting => 'もう一方のデバイスを待っています…';
+
+  @override
+  String get transferSasTitle => 'コードを確認';
+
+  @override
+  String transferSasBody(String peer) {
+    return '両方のデバイスに同じコードが表示されている必要があります。$peerに接続中。';
+  }
+
+  @override
+  String get transferSasMatch => 'コードが一致';
+
+  @override
+  String get transferSasReject => 'コードが一致しない';
+
+  @override
+  String get transferPreviewTitle => '移動前に確認';
+
+  @override
+  String transferPreviewNew(int count) {
+    return '新しい項目$count件';
+  }
+
+  @override
+  String transferPreviewUpdated(int count) {
+    return '新しい履歴で更新$count件';
+  }
+
+  @override
+  String transferPreviewExisting(int count) {
+    return 'すでにここにある$count件';
+  }
+
+  @override
+  String transferPreviewConflicts(int count) {
+    return '競合$count件はこちらのまま';
+  }
+
+  @override
+  String transferPreviewRejected(int count) {
+    return '拒否された項目$count件';
+  }
+
+  @override
+  String transferPreviewSettings(int count) {
+    return '異なる設定$count件';
+  }
+
+  @override
+  String get transferApplySettings => '異なる設定も適用する';
+
+  @override
+  String get transferTargetProfile => '項目を入れるプロフィール';
+
+  @override
+  String transferCreateProfile(String name) {
+    return 'プロフィール$nameを作成';
+  }
+
+  @override
+  String get transferProfileNoPin =>
+      '移動したプロフィールはPINなしで届きます。必要ならこのデバイスで再度ロックしてください。';
+
+  @override
+  String get transferCommit => '項目をここへ移動';
+
+  @override
+  String get transferCancel => 'キャンセル';
+
+  @override
+  String transferWorking(int done, int total) {
+    return '移動中… $done/$total';
+  }
+
+  @override
+  String get transferDone => '完了。項目は統合され、ここでは何も削除されませんでした。';
+
+  @override
+  String get transferDoneAlready => '以前に移動済みです。二重に適用されていません。';
+
+  @override
+  String get transferFailed => '移動に失敗しました。何も変更されていません。';
+
+  @override
+  String get transferNothing => '移動する新しい項目はありません。';
+
+  @override
+  String transferDirectionSend(String peer) {
+    return '$peerへ送信中';
+  }
+
+  @override
+  String transferDirectionReceive(String peer) {
+    return '$peerから受信中';
+  }
 }

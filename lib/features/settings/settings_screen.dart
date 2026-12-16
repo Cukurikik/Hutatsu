@@ -39,6 +39,7 @@ import '../../core/provider/cloudstream_provider.dart';
 import '../../core/provider/cs_dns.dart';
 import '../../core/provider/provider_manager.dart';
 import '../companion/companion_settings_screen.dart';
+import '../transfer/transfer_screen.dart';
 import '../downloads/downloads_screen.dart';
 import '../history/history_screen.dart';
 import '../statistics/statistics_screen.dart';
@@ -945,6 +946,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
           originRect: _originFor(rowContext),
         ),
       ),
+    _SettingsEntry(
+      section: SettingsSection.account,
+      icon: Icons.swap_horiz_rounded,
+      title: l10n.transferTitle,
+      subtitle: l10n.transferSubtitle,
+      keywords: 'transfer move device phone tv lan qr library history profile',
+      onTapContext: (rowContext) => _push(
+        const TransferScreen(),
+        originRect: _originFor(rowContext),
+      ),
+    ),
     _SettingsEntry(
       section: SettingsSection.account,
       icon: Icons.link_rounded,

@@ -12411,6 +12411,228 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Unpin'**
   String get smartUnpin;
+
+  /// No description provided for @transferTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Move to another device'**
+  String get transferTitle;
+
+  /// No description provided for @transferSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Library, history and profile over your home Wi-Fi'**
+  String get transferSubtitle;
+
+  /// No description provided for @transferReceiveHere.
+  ///
+  /// In en, this message translates to:
+  /// **'Receive on this device'**
+  String get transferReceiveHere;
+
+  /// No description provided for @transferSendFromHere.
+  ///
+  /// In en, this message translates to:
+  /// **'Send from this device'**
+  String get transferSendFromHere;
+
+  /// No description provided for @transferSendToDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'Send to a device showing a QR code'**
+  String get transferSendToDevice;
+
+  /// No description provided for @transferReceiveFromDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'Receive from a device showing a QR code'**
+  String get transferReceiveFromDevice;
+
+  /// No description provided for @transferChooseProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile to send'**
+  String get transferChooseProfile;
+
+  /// No description provided for @transferSourcesNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Extensions and sources do not move. Install them again on the new device. Logins and tokens never move.'**
+  String get transferSourcesNote;
+
+  /// No description provided for @transferIncognitoNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Incognito is on. Your existing history will still be sent if you continue.'**
+  String get transferIncognitoNote;
+
+  /// No description provided for @transferScanQr.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan QR code'**
+  String get transferScanQr;
+
+  /// No description provided for @transferShowQrHint.
+  ///
+  /// In en, this message translates to:
+  /// **'On the other device, open Move to another device and scan this code.'**
+  String get transferShowQrHint;
+
+  /// No description provided for @transferExpiresIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Code expires in {seconds} seconds'**
+  String transferExpiresIn(int seconds);
+
+  /// No description provided for @transferWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for the other device…'**
+  String get transferWaiting;
+
+  /// No description provided for @transferSasTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the code'**
+  String get transferSasTitle;
+
+  /// No description provided for @transferSasBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Both devices must show the same code. Connected to {peer}.'**
+  String transferSasBody(String peer);
+
+  /// No description provided for @transferSasMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Codes match'**
+  String get transferSasMatch;
+
+  /// No description provided for @transferSasReject.
+  ///
+  /// In en, this message translates to:
+  /// **'Codes do not match'**
+  String get transferSasReject;
+
+  /// No description provided for @transferPreviewTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Review before moving'**
+  String get transferPreviewTitle;
+
+  /// No description provided for @transferPreviewNew.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} new items'**
+  String transferPreviewNew(int count);
+
+  /// No description provided for @transferPreviewUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} updated by newer history'**
+  String transferPreviewUpdated(int count);
+
+  /// No description provided for @transferPreviewExisting.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} already here'**
+  String transferPreviewExisting(int count);
+
+  /// No description provided for @transferPreviewConflicts.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} conflicts kept as-is here'**
+  String transferPreviewConflicts(int count);
+
+  /// No description provided for @transferPreviewRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} items refused'**
+  String transferPreviewRejected(int count);
+
+  /// No description provided for @transferPreviewSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} settings differ'**
+  String transferPreviewSettings(int count);
+
+  /// No description provided for @transferApplySettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Also apply the differing settings'**
+  String get transferApplySettings;
+
+  /// No description provided for @transferTargetProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'Put items in profile'**
+  String get transferTargetProfile;
+
+  /// No description provided for @transferCreateProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'Create profile {name}'**
+  String transferCreateProfile(String name);
+
+  /// No description provided for @transferProfileNoPin.
+  ///
+  /// In en, this message translates to:
+  /// **'A moved profile arrives without a PIN. Lock it again on this device if you want.'**
+  String get transferProfileNoPin;
+
+  /// No description provided for @transferCommit.
+  ///
+  /// In en, this message translates to:
+  /// **'Move items here'**
+  String get transferCommit;
+
+  /// No description provided for @transferCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get transferCancel;
+
+  /// No description provided for @transferWorking.
+  ///
+  /// In en, this message translates to:
+  /// **'Moving… {done}/{total}'**
+  String transferWorking(int done, int total);
+
+  /// No description provided for @transferDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done. Items were merged; nothing here was deleted.'**
+  String get transferDone;
+
+  /// No description provided for @transferDoneAlready.
+  ///
+  /// In en, this message translates to:
+  /// **'Already moved earlier. Nothing was applied twice.'**
+  String get transferDoneAlready;
+
+  /// No description provided for @transferFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Transfer failed. Nothing was changed.'**
+  String get transferFailed;
+
+  /// No description provided for @transferNothing.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing new to move.'**
+  String get transferNothing;
+
+  /// No description provided for @transferDirectionSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Sending to {peer}'**
+  String transferDirectionSend(String peer);
+
+  /// No description provided for @transferDirectionReceive.
+  ///
+  /// In en, this message translates to:
+  /// **'Receiving from {peer}'**
+  String transferDirectionReceive(String peer);
 }
 
 class _AppLocalizationsDelegate

@@ -7162,4 +7162,147 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get smartUnpin => 'Unpin';
+
+  @override
+  String get transferTitle => 'Move to another device';
+
+  @override
+  String get transferSubtitle =>
+      'Library, history and profile over your home Wi-Fi';
+
+  @override
+  String get transferReceiveHere => 'Receive on this device';
+
+  @override
+  String get transferSendFromHere => 'Send from this device';
+
+  @override
+  String get transferSendToDevice => 'Send to a device showing a QR code';
+
+  @override
+  String get transferReceiveFromDevice =>
+      'Receive from a device showing a QR code';
+
+  @override
+  String get transferChooseProfile => 'Profile to send';
+
+  @override
+  String get transferSourcesNote =>
+      'Extensions and sources do not move. Install them again on the new device. Logins and tokens never move.';
+
+  @override
+  String get transferIncognitoNote =>
+      'Incognito is on. Your existing history will still be sent if you continue.';
+
+  @override
+  String get transferScanQr => 'Scan QR code';
+
+  @override
+  String get transferShowQrHint =>
+      'On the other device, open Move to another device and scan this code.';
+
+  @override
+  String transferExpiresIn(int seconds) {
+    return 'Code expires in $seconds seconds';
+  }
+
+  @override
+  String get transferWaiting => 'Waiting for the other device…';
+
+  @override
+  String get transferSasTitle => 'Check the code';
+
+  @override
+  String transferSasBody(String peer) {
+    return 'Both devices must show the same code. Connected to $peer.';
+  }
+
+  @override
+  String get transferSasMatch => 'Codes match';
+
+  @override
+  String get transferSasReject => 'Codes do not match';
+
+  @override
+  String get transferPreviewTitle => 'Review before moving';
+
+  @override
+  String transferPreviewNew(int count) {
+    return '$count new items';
+  }
+
+  @override
+  String transferPreviewUpdated(int count) {
+    return '$count updated by newer history';
+  }
+
+  @override
+  String transferPreviewExisting(int count) {
+    return '$count already here';
+  }
+
+  @override
+  String transferPreviewConflicts(int count) {
+    return '$count conflicts kept as-is here';
+  }
+
+  @override
+  String transferPreviewRejected(int count) {
+    return '$count items refused';
+  }
+
+  @override
+  String transferPreviewSettings(int count) {
+    return '$count settings differ';
+  }
+
+  @override
+  String get transferApplySettings => 'Also apply the differing settings';
+
+  @override
+  String get transferTargetProfile => 'Put items in profile';
+
+  @override
+  String transferCreateProfile(String name) {
+    return 'Create profile $name';
+  }
+
+  @override
+  String get transferProfileNoPin =>
+      'A moved profile arrives without a PIN. Lock it again on this device if you want.';
+
+  @override
+  String get transferCommit => 'Move items here';
+
+  @override
+  String get transferCancel => 'Cancel';
+
+  @override
+  String transferWorking(int done, int total) {
+    return 'Moving… $done/$total';
+  }
+
+  @override
+  String get transferDone =>
+      'Done. Items were merged; nothing here was deleted.';
+
+  @override
+  String get transferDoneAlready =>
+      'Already moved earlier. Nothing was applied twice.';
+
+  @override
+  String get transferFailed => 'Transfer failed. Nothing was changed.';
+
+  @override
+  String get transferNothing => 'Nothing new to move.';
+
+  @override
+  String transferDirectionSend(String peer) {
+    return 'Sending to $peer';
+  }
+
+  @override
+  String transferDirectionReceive(String peer) {
+    return 'Receiving from $peer';
+  }
 }
