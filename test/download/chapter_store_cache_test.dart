@@ -39,6 +39,31 @@ void main() {
     await dir.delete(recursive: true);
   });
 
+  test('closed box: reads fall back, writes are quiet no-ops', () async {
+    // A download unwinding after cancel/shutdown races the box
+    // closing under it; that must not throw HiveError into an
+    // already-finished operation.
+    await Hive.box<Map>(ChapterDownloadStore.boxName).close();
+    expect(store.get(const EntityId('src|https://x/c0')), isNull);
+    store.invalidateCache();
+    expect(store.all(), isEmpty);
+    expect(store.countDone(ContentMode.manga), 0);
+    await store.put(
+      ChapterDownload(
+        id: const EntityId('src|https://x/c0'),
+        sourceId: const SourceId('src'),
+        showId: const ShowId('show'),
+        showTitle: 'Show',
+        chapterId: const ChapterId('c0'),
+        chapterUrl: const ChapterUrl('https://x/c0'),
+        chapterTitle: 'Chapter 0',
+        mode: ContentMode.manga,
+        status: ChapterDownloadStatus.done,
+      ),
+    );
+    await store.remove(const EntityId('src|https://x/c0'));
+  });
+
   test('repeat all() calls are served from cache', () {
     final first = Stopwatch()..start();
     store.all();

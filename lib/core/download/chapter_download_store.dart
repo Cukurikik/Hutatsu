@@ -57,6 +57,14 @@ class ChapterDownloadStore {
 
   Box<Map> get _box => Hive.box<Map>(boxName);
 
+  /// The box if it is open, else null. A download unwinding
+  /// after cancel/shutdown can race the box closing under it;
+  /// that race must be a quiet no-op, not a HiveError escaping
+  /// into an already-finished operation (the splash-style prefs
+  /// guard is the same pattern).
+  Box<Map>? get _openBoxOrNull =>
+      Hive.isBoxOpen(boxName) ? _box : null;
+
   /// Notifies the downloads screen on any add/update/delete.
   ValueListenable<Box<Map>> listenable() => _box.listenable();
 
@@ -69,7 +77,9 @@ class ChapterDownloadStore {
   List<ChapterDownload> all() {
     final cached = _cache;
     if (cached != null) return cached;
-    final out = _box.values
+    final box = _openBoxOrNull;
+    if (box == null) return const [];
+    final out = box.values
         .map(ChapterDownload.fromJson)
         .whereType<ChapterDownload>()
         .toList();
@@ -90,9 +100,11 @@ class ChapterDownloadStore {
   /// Counts without building the parsed list — the Downloads screen only wants
   /// two numbers, and reading the raw maps skips a few thousand `fromJson`.
   int countDone(ContentMode mode) {
+    final box = _openBoxOrNull;
+    if (box == null) return 0;
     final name = mode.name;
     var n = 0;
-    for (final raw in _box.values) {
+    for (final raw in box.values) {
       if (raw['status'] == 'done' && raw['mode'] == name) n++;
     }
     return n;
@@ -101,7 +113,11 @@ class ChapterDownloadStore {
   @visibleForTesting
   void invalidateCache() => _cache = null;
 
-  ChapterDownload? get(EntityId id) => ChapterDownload.fromJson(_box.get(id));
+  ChapterDownload? get(EntityId id) {
+    final box = _openBoxOrNull;
+    if (box == null) return null;
+    return ChapterDownload.fromJson(box.get(id));
+  }
 
   /// True only for a chapter that finished — a queued or failed one still has
   /// a record, but nothing readable behind it.
@@ -111,7 +127,9 @@ class ChapterDownloadStore {
 
   Future<void> put(ChapterDownload d) {
     _cache = null;
-    return _box.put(d.id, d.toJson());
+    final box = _openBoxOrNull;
+    if (box == null) return Future.value();
+    return box.put(d.id, d.toJson());
   }
 
   /// One write for a whole batch. Queueing a long series chapter-by-chapter
@@ -119,7 +137,9 @@ class ChapterDownloadStore {
   /// "download all" lock the UI up.
   Future<void> putAll(List<ChapterDownload> ds) {
     _cache = null;
-    return _box.putAll({for (final d in ds) d.id: d.toJson()});
+    final box = _openBoxOrNull;
+    if (box == null) return Future.value();
+    return box.putAll({for (final d in ds) d.id: d.toJson()});
   }
 
   /// Drops the record and the files. Both halves are best-effort: a record
@@ -151,7 +171,7 @@ class ChapterDownloadStore {
       await deleteDir(dir);
       await deleteDir(Directory('${dir.path}$partSuffix'));
     }
-    await _box.delete(id);
+    await _openBoxOrNull?.delete(id);
   }
 
   /// The published folder that belongs to this chapter ALONE, or null when it
