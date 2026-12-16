@@ -6844,4 +6844,122 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get echoUpdateExtension => '拡張機能を更新';
+
+  @override
+  String get statistics => '統計';
+
+  @override
+  String get statisticsSubtitle => 'ローカルWrapped';
+
+  @override
+  String statsSinceRecording(String date) {
+    return '記録開始 $date から';
+  }
+
+  @override
+  String get statsLocalOnly => 'このデバイスにのみ保存されます。送信も同期もされません。';
+
+  @override
+  String get statsPeriodMonth => '月';
+
+  @override
+  String get statsPeriodYear => '年';
+
+  @override
+  String get statsPeriodAll => 'すべて';
+
+  @override
+  String get statsRecordedTime => '記録された時間';
+
+  @override
+  String get statsEstimatedTime => '推定時間';
+
+  @override
+  String get statsUnknownDuration => '完了、時間不明';
+
+  @override
+  String statsEpisodesFinished(int count) {
+    return '完了したエピソード: $count';
+  }
+
+  @override
+  String statsChaptersFinished(int count) {
+    return '完了したチャプター: $count';
+  }
+
+  @override
+  String statsPagesRead(int count) {
+    return '読んだページ: $count';
+  }
+
+  @override
+  String statsCurrentStreak(int count) {
+    return '現在の連続日数: $count';
+  }
+
+  @override
+  String statsLongestStreak(int count) {
+    return '最長連続日数: $count';
+  }
+
+  @override
+  String get statsTopGenre => 'トップジャンル';
+
+  @override
+  String statsGenreCoverage(int percent) {
+    return '記録時間の$percent%でジャンルが判明';
+  }
+
+  @override
+  String get statsTopFormat => 'トップ形式';
+
+  @override
+  String get statsTopTitle => 'トップタイトル';
+
+  @override
+  String get statsNoGenreData => 'まだ不明';
+
+  @override
+  String get statsEmpty => 'まだ記録がありません。視聴または読書するとここに表示されます。';
+
+  @override
+  String get statsEmptyPeriod => 'この期間の記録はありません。';
+
+  @override
+  String get statsLegacyTitle => '記録開始前';
+
+  @override
+  String statsLegacyBody(int watch, int read) {
+    return '履歴に視聴$watch作品・読書$read作品。過去の時間は再構成できないため、上の数字には加えていません。';
+  }
+
+  @override
+  String get statsDownloadsDeferred =>
+      'ダウンロードはまだ含まれていません。プロフィールではなくデバイス全体のものだからです。';
+
+  @override
+  String get statsShareWrapped => 'Wrappedを共有';
+
+  @override
+  String get statsWrappedTitle => '私のHutatsu Wrapped';
+
+  @override
+  String statsInvalidEntries(int count) {
+    return '読み取れない記録$count件をスキップしました。';
+  }
+
+  @override
+  String statsDurationSeconds(int count) {
+    return '$count秒';
+  }
+
+  @override
+  String statsDurationMinutes(int count) {
+    return '$count分';
+  }
+
+  @override
+  String statsDurationHoursMinutes(int hours, int minutes) {
+    return '$hours時間$minutes分';
+  }
 }

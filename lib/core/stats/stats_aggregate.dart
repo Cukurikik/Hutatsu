@@ -1,0 +1,569 @@
+/// Pure aggregation for personal statistics (ronde 67, pilihan 6).
+///
+/// This library is deliberately free of Flutter, Hive, and any network or
+/// analytics import: statistics are computed on-device from the local
+/// activity ledger only, and that privacy property is enforced by an
+/// architecture test reading this file's imports.
+///
+/// Honesty rules locked here (see R67-CHECK-TEST):
+///  * Recorded time and estimated time are separate buckets, never summed
+///    into an unlabelled total. Units whose duration is unknown are counted
+///    separately again.
+///  * Legacy one-row-per-title history is a [LegacySummary] of its own and
+///    is never merged into ledger numbers.
+///  * Completed episodes/chapters are unique units; rewatching adds time,
+///    not another completion.
+///  * Rankings use [stableSorted] with a total-order tie-break chain, so
+///    permuting the input cannot reshuffle a "top" list.
+///  * Streaks use the stored local calendar date, never 24-hour deltas.
+library;
+
+import 'dart:convert';
+
+import '../collections/stable_sort.dart';
+
+enum StatsKind { watch, read }
+
+enum StatsPeriod { month, year, all }
+
+/// One daily-aggregated ledger row: all credited activity for one unit
+/// (episode/chapter) of one title on one local calendar day, one profile.
+class LedgerEntry {
+  const LedgerEntry({
+    required this.profileId,
+    required this.localDate,
+    required this.kind,
+    required this.sourceId,
+    required this.showId,
+    this.identityKey,
+    this.unitKey,
+    this.title = '',
+    this.genres = const [],
+    this.format = 'unknown',
+    this.recordedMs = 0,
+    this.estimatedMs = 0,
+    this.unknownUnits = 0,
+    this.pagesRead = 0,
+    this.completed = false,
+    this.schemaVersion = 1,
+  });
+
+  final String profileId;
+
+  /// Local calendar date `yyyy-MM-dd` at the time of the activity. Stored,
+  /// never recomputed, so travelling across time zones cannot move a day.
+  final String localDate;
+  final StatsKind kind;
+  final String sourceId;
+  final String showId;
+
+  /// Canonical identity (see [statsIdentityKey]); null when the title has
+  /// no usable id/url, in which case its time counts but it can never be a
+  /// unique completed unit or a top title.
+  final String? identityKey;
+  final String? unitKey;
+  final String title;
+  final List<String> genres;
+
+  /// anime/movie/manga/novel, or 'unknown' when the recording path did not
+  /// know. Unknown is its own bucket, never silently dropped or promoted.
+  final String format;
+  final int recordedMs;
+  final int estimatedMs;
+
+  /// Completed units in this row whose duration could not be measured or
+  /// estimated (e.g. seeking straight to the end).
+  final int unknownUnits;
+  final int pagesRead;
+  final bool completed;
+  final int schemaVersion;
+
+  int get totalMs => recordedMs + estimatedMs;
+
+  bool get isValid =>
+      schemaVersion == 1 &&
+      isValidLocalDate(localDate) &&
+      recordedMs >= 0 &&
+      estimatedMs >= 0 &&
+      unknownUnits >= 0 &&
+      pagesRead >= 0;
+
+  LedgerEntry copyWith({
+    String? title,
+    List<String>? genres,
+    String? format,
+    int? recordedMs,
+    int? estimatedMs,
+    int? unknownUnits,
+    int? pagesRead,
+    bool? completed,
+  }) => LedgerEntry(
+    profileId: profileId,
+    localDate: localDate,
+    kind: kind,
+    sourceId: sourceId,
+    showId: showId,
+    identityKey: identityKey,
+    unitKey: unitKey,
+    title: title ?? this.title,
+    genres: genres ?? this.genres,
+    format: format ?? this.format,
+    recordedMs: recordedMs ?? this.recordedMs,
+    estimatedMs: estimatedMs ?? this.estimatedMs,
+    unknownUnits: unknownUnits ?? this.unknownUnits,
+    pagesRead: pagesRead ?? this.pagesRead,
+    completed: completed ?? this.completed,
+    schemaVersion: schemaVersion,
+  );
+
+  Map<String, dynamic> toMap() => {
+    'profileId': profileId,
+    'localDate': localDate,
+    'kind': kind.name,
+    'sourceId': sourceId,
+    'showId': showId,
+    'identityKey': identityKey,
+    'unitKey': unitKey,
+    'title': title,
+    'genres': genres,
+    'format': format,
+    'recordedMs': recordedMs,
+    'estimatedMs': estimatedMs,
+    'unknownUnits': unknownUnits,
+    'pagesRead': pagesRead,
+    'completed': completed,
+    'schemaVersion': schemaVersion,
+  };
+
+  /// Defensive decode: a corrupt or future-schema row returns null so the
+  /// caller can count it as invalid instead of crashing the screen.
+  static LedgerEntry? fromMap(Map<dynamic, dynamic> m) {
+    try {
+      final kind = StatsKind.values.firstWhere(
+        (k) => k.name == m['kind'],
+        orElse: () => throw const FormatException('kind'),
+      );
+      final entry = LedgerEntry(
+        profileId: '${m['profileId'] ?? ''}',
+        localDate: '${m['localDate'] ?? ''}',
+        kind: kind,
+        sourceId: '${m['sourceId'] ?? ''}',
+        showId: '${m['showId'] ?? ''}',
+        identityKey: m['identityKey'] as String?,
+        unitKey: m['unitKey'] as String?,
+        title: '${m['title'] ?? ''}',
+        genres: [
+          for (final g in (m['genres'] as List? ?? const [])) '$g',
+        ],
+        format: '${m['format'] ?? 'unknown'}',
+        recordedMs: (m['recordedMs'] as num? ?? 0).toInt(),
+        estimatedMs: (m['estimatedMs'] as num? ?? 0).toInt(),
+        unknownUnits: (m['unknownUnits'] as num? ?? 0).toInt(),
+        pagesRead: (m['pagesRead'] as num? ?? 0).toInt(),
+        completed: m['completed'] == true,
+        schemaVersion: (m['schemaVersion'] as num? ?? 0).toInt(),
+      );
+      return entry.isValid && entry.profileId.isNotEmpty ? entry : null;
+    } catch (_) {
+      return null;
+    }
+  }
+}
+
+/// Canonical title identity, mirroring `MediaItem.identityKey` (R63):
+/// `(sourceId, catalogueKind, 'id:<id>' | 'url:<url>')`, JSON-encoded so a
+/// separator inside an id can never forge a collision. Null when both id
+/// and url are empty.
+String? statsIdentityKey({
+  required String sourceId,
+  required String showId,
+  String? showUrl,
+  String typeName = '',
+}) {
+  final url = showUrl ?? '';
+  if (showId.isEmpty && url.isEmpty) return null;
+  var catalogueKind = '';
+  if (sourceId == 'zm') {
+    catalogueKind = typeName;
+    const prefix = 'zm://';
+    if (url.startsWith(prefix)) {
+      final rest = url.substring(prefix.length);
+      final slash = rest.indexOf('/');
+      if (slash > 0) catalogueKind = rest.substring(0, slash);
+    }
+  }
+  return jsonEncode([
+    sourceId,
+    catalogueKind,
+    showId.isNotEmpty ? 'id:$showId' : 'url:$url',
+  ]);
+}
+
+bool isValidLocalDate(String s) {
+  final m = RegExp(r'^(\d{4})-(\d{2})-(\d{2})$').firstMatch(s);
+  if (m == null) return false;
+  final y = int.parse(m.group(1)!);
+  final mo = int.parse(m.group(2)!);
+  final d = int.parse(m.group(3)!);
+  if (mo < 1 || mo > 12 || d < 1 || d > 31) return false;
+  final dt = DateTime.utc(y, mo, d);
+  return dt.year == y && dt.month == mo && dt.day == d;
+}
+
+String localDateOf(DateTime local) =>
+    '${local.year.toString().padLeft(4, '0')}-'
+    '${local.month.toString().padLeft(2, '0')}-'
+    '${local.day.toString().padLeft(2, '0')}';
+
+/// Calendar arithmetic on `yyyy-MM-dd` strings (UTC noon-free: pure date).
+String shiftLocalDate(String date, int days) {
+  final p = date.split('-');
+  final dt = DateTime.utc(
+    int.parse(p[0]),
+    int.parse(p[1]),
+    int.parse(p[2]) + days,
+  );
+  return localDateOf(dt);
+}
+
+/// Half-open `[start, end)` local-date range for a Wrapped period.
+(String, String) statsPeriodRange(StatsPeriod period, DateTime nowLocal) {
+  final today = localDateOf(nowLocal);
+  return switch (period) {
+    StatsPeriod.month => (
+      '${today.substring(0, 7)}-01',
+      localDateOf(DateTime.utc(nowLocal.year, nowLocal.month + 1, 1)),
+    ),
+    StatsPeriod.year => (
+      '${nowLocal.year.toString().padLeft(4, '0')}-01-01',
+      '${(nowLocal.year + 1).toString().padLeft(4, '0')}-01-01',
+    ),
+    StatsPeriod.all => ('0000-01-01', shiftLocalDate(today, 1)),
+  };
+}
+
+class RankedStat {
+  const RankedStat({
+    required this.key,
+    required this.name,
+    required this.recordedMs,
+    required this.estimatedMs,
+    required this.completedUnits,
+  });
+  final String key;
+  final String name;
+  final int recordedMs;
+  final int estimatedMs;
+  final int completedUnits;
+}
+
+/// Pre-ledger history, kept strictly separate: how many titles were ever
+/// touched before recording started. No minutes, streak, or genre is ever
+/// derived from one-row-per-title history.
+class LegacySummary {
+  const LegacySummary({
+    this.watchTitles = 0,
+    this.mangaTitles = 0,
+    this.novelTitles = 0,
+  });
+  final int watchTitles;
+  final int mangaTitles;
+  final int novelTitles;
+  int get readTitles => mangaTitles + novelTitles;
+  bool get isEmpty => watchTitles == 0 && readTitles == 0;
+}
+
+class StatsResult {
+  const StatsResult({
+    required this.period,
+    required this.recordedMs,
+    required this.estimatedMs,
+    required this.unknownUnits,
+    required this.episodesFinished,
+    required this.chaptersFinished,
+    required this.pagesRead,
+    required this.topGenres,
+    required this.genreKnownMs,
+    required this.genreUnknownMs,
+    required this.topFormats,
+    required this.formatUnknownMs,
+    required this.topTitles,
+    required this.activeDays,
+    required this.currentStreak,
+    required this.longestStreak,
+    required this.invalidEntries,
+    required this.entryCount,
+  });
+
+  final StatsPeriod period;
+
+  /// Measured time only. [estimatedMs] is a separate, labelled bucket and
+  /// [unknownUnits] completed units have no duration at all.
+  final int recordedMs;
+  final int estimatedMs;
+  final int unknownUnits;
+  final int episodesFinished;
+  final int chaptersFinished;
+  final int pagesRead;
+  final List<RankedStat> topGenres;
+
+  /// Coverage honesty: how much credited time carried a known genre vs not.
+  final int genreKnownMs;
+  final int genreUnknownMs;
+  final List<RankedStat> topFormats;
+  final int formatUnknownMs;
+  final List<RankedStat> topTitles;
+  final int activeDays;
+
+  /// Streaks are all-time (since recording started), not period-scoped.
+  final int currentStreak;
+  final int longestStreak;
+  final int invalidEntries;
+  final int entryCount;
+
+  bool get isEmpty => entryCount == 0;
+  int get totalMs => recordedMs + estimatedMs;
+  double get genreCoverage =>
+      totalMs == 0 ? 0 : genreKnownMs / totalMs;
+}
+
+/// Minimum credited time for a day to count as active (a completed unit
+/// also activates the day on its own).
+const int kStatsActiveDayMs = 60000;
+
+Comparator<RankedStat> _rankedOrder = ((RankedStat a, RankedStat b) =>
+        b.recordedMs.compareTo(a.recordedMs))
+    .thenByDescending((r) => r.estimatedMs)
+    .thenByDescending((r) => r.completedUnits)
+    .thenBy((r) => r.name.trim().toLowerCase())
+    .thenBy((r) => r.key);
+
+/// Aggregates [entries] for exactly one [profileId] and [period].
+/// Pure: the input is not mutated and permuting it changes nothing.
+StatsResult aggregateStats(
+  List<LedgerEntry> entries, {
+  required String profileId,
+  required StatsPeriod period,
+  required DateTime nowLocal,
+  int invalidEntries = 0,
+}) {
+  if (profileId.isEmpty) {
+    throw ArgumentError.value(profileId, 'profileId', 'must not be empty');
+  }
+  final today = localDateOf(nowLocal);
+  final (start, end) = statsPeriodRange(period, nowLocal);
+  var invalid = invalidEntries;
+
+  // Validate, scope to the profile, drop future-dated rows (a wrong device
+  // clock must not invent tomorrow's streak), then merge duplicate daily
+  // rows for the same unit by taking the largest credit — a re-flush of
+  // the same segment is a correction, never a second helping.
+  final merged = <String, LedgerEntry>{};
+  final anonymous = <LedgerEntry>[];
+  final allValid = <LedgerEntry>[];
+  for (final e in entries) {
+    if (e.profileId != profileId) continue;
+    if (!e.isValid) {
+      invalid++;
+      continue;
+    }
+    if (e.localDate.compareTo(today) > 0) continue;
+    allValid.add(e);
+    if (e.localDate.compareTo(start) < 0 ||
+        e.localDate.compareTo(end) >= 0) {
+      continue;
+    }
+    final identity = e.identityKey;
+    if (identity == null) {
+      anonymous.add(e);
+      continue;
+    }
+    final key =
+        '${e.localDate}|${e.kind.name}|$identity|${e.unitKey ?? ''}';
+    final prev = merged[key];
+    if (prev == null) {
+      merged[key] = e;
+    } else {
+      merged[key] = prev.copyWith(
+        title: e.title.isNotEmpty ? e.title : prev.title,
+        genres: e.genres.isNotEmpty ? e.genres : prev.genres,
+        format: e.format != 'unknown' ? e.format : prev.format,
+        recordedMs: e.recordedMs > prev.recordedMs
+            ? e.recordedMs
+            : prev.recordedMs,
+        estimatedMs: e.estimatedMs > prev.estimatedMs
+            ? e.estimatedMs
+            : prev.estimatedMs,
+        unknownUnits: e.unknownUnits > prev.unknownUnits
+            ? e.unknownUnits
+            : prev.unknownUnits,
+        pagesRead: e.pagesRead > prev.pagesRead
+            ? e.pagesRead
+            : prev.pagesRead,
+        completed: prev.completed || e.completed,
+      );
+    }
+  }
+  final rows = [...merged.values, ...anonymous];
+
+  var recordedMs = 0;
+  var estimatedMs = 0;
+  var unknownUnits = 0;
+  var pagesRead = 0;
+  final completedUnits = <String>{};
+  final genreAgg = <String, _Agg>{};
+  final formatAgg = <String, _Agg>{};
+  final titleAgg = <String, _Agg>{};
+  final titleLatestDate = <String, String>{};
+  var genreKnownMs = 0;
+  var genreUnknownMs = 0;
+  var formatUnknownMs = 0;
+  final periodDayMs = <String, int>{};
+  final periodDayCompleted = <String>{};
+
+  for (final e in rows) {
+    recordedMs += e.recordedMs;
+    estimatedMs += e.estimatedMs;
+    unknownUnits += e.unknownUnits;
+    pagesRead += e.pagesRead;
+    periodDayMs[e.localDate] = (periodDayMs[e.localDate] ?? 0) + e.totalMs;
+    if (e.completed) periodDayCompleted.add(e.localDate);
+    final unitId =
+        (e.completed && e.identityKey != null && (e.unitKey ?? '').isNotEmpty)
+        ? '${e.kind.name}|${e.identityKey}|${e.unitKey}'
+        : null;
+    if (unitId != null) completedUnits.add(unitId);
+
+    // Genre: full attribution to each genre, duplicates within one entry
+    // counted once (trim + case-fold), synonyms never merged.
+    final seenGenres = <String>{};
+    var creditedGenre = false;
+    for (final raw in e.genres) {
+      final name = raw.trim();
+      if (name.isEmpty) continue;
+      final norm = name.toLowerCase();
+      if (!seenGenres.add(norm)) continue;
+      creditedGenre = true;
+      final agg = genreAgg.putIfAbsent(norm, () => _Agg(name));
+      agg.recordedMs += e.recordedMs;
+      agg.estimatedMs += e.estimatedMs;
+      if (unitId != null) agg.units.add(unitId);
+    }
+    if (creditedGenre) {
+      genreKnownMs += e.totalMs;
+    } else {
+      genreUnknownMs += e.totalMs;
+    }
+
+    final format = e.format.trim().toLowerCase();
+    if (format.isEmpty || format == 'unknown') {
+      formatUnknownMs += e.totalMs;
+    } else {
+      final agg = formatAgg.putIfAbsent(format, () => _Agg(format));
+      agg.recordedMs += e.recordedMs;
+      agg.estimatedMs += e.estimatedMs;
+      if (unitId != null) agg.units.add(unitId);
+    }
+
+    final identity = e.identityKey;
+    if (identity != null) {
+      final agg = titleAgg.putIfAbsent(identity, () => _Agg(e.title));
+      agg.recordedMs += e.recordedMs;
+      agg.estimatedMs += e.estimatedMs;
+      if (unitId != null) agg.units.add(unitId);
+      final latest = titleLatestDate[identity];
+      if (latest == null ||
+          e.localDate.compareTo(latest) > 0 ||
+          (e.localDate == latest &&
+              e.title.isNotEmpty &&
+              (agg.name.isEmpty || e.title.compareTo(agg.name) < 0))) {
+        titleLatestDate[identity] = e.localDate;
+        if (e.title.isNotEmpty) agg.name = e.title;
+      }
+    }
+  }
+
+  List<RankedStat> ranked(Map<String, _Agg> map) => stableSorted(
+    [
+      for (final entry in map.entries)
+        RankedStat(
+          key: entry.key,
+          name: entry.value.name,
+          recordedMs: entry.value.recordedMs,
+          estimatedMs: entry.value.estimatedMs,
+          completedUnits: entry.value.units.length,
+        ),
+    ],
+    _rankedOrder,
+  );
+
+  // Streaks over every valid day up to today, whatever the period.
+  final dayMs = <String, int>{};
+  final dayCompleted = <String>{};
+  for (final e in allValid) {
+    dayMs[e.localDate] = (dayMs[e.localDate] ?? 0) + e.totalMs;
+    if (e.completed) dayCompleted.add(e.localDate);
+  }
+  final activeDaysAll = <String>{
+    for (final d in dayMs.keys)
+      if (dayMs[d]! >= kStatsActiveDayMs || dayCompleted.contains(d)) d,
+  };
+  var longest = 0;
+  var run = 0;
+  String? prevDay;
+  for (final day in stableSorted(activeDaysAll.toList())) {
+    run = (prevDay != null && shiftLocalDate(prevDay, 1) == day)
+        ? run + 1
+        : 1;
+    if (run > longest) longest = run;
+    prevDay = day;
+  }
+  // Grace for the current day: yesterday active + today not yet = alive.
+  var current = 0;
+  var cursor = activeDaysAll.contains(today)
+      ? today
+      : shiftLocalDate(today, -1);
+  while (activeDaysAll.contains(cursor)) {
+    current++;
+    cursor = shiftLocalDate(cursor, -1);
+  }
+
+  return StatsResult(
+    period: period,
+    recordedMs: recordedMs,
+    estimatedMs: estimatedMs,
+    unknownUnits: unknownUnits,
+    episodesFinished: completedUnits
+        .where((u) => u.startsWith('watch|'))
+        .length,
+    chaptersFinished: completedUnits
+        .where((u) => u.startsWith('read|'))
+        .length,
+    pagesRead: pagesRead,
+    topGenres: ranked(genreAgg),
+    genreKnownMs: genreKnownMs,
+    genreUnknownMs: genreUnknownMs,
+    topFormats: ranked(formatAgg),
+    formatUnknownMs: formatUnknownMs,
+    topTitles: ranked(titleAgg),
+    activeDays: periodDayMs.keys
+        .where(
+          (d) =>
+              periodDayMs[d]! >= kStatsActiveDayMs ||
+              periodDayCompleted.contains(d),
+        )
+        .length,
+    currentStreak: current,
+    longestStreak: longest,
+    invalidEntries: invalid,
+    entryCount: rows.length,
+  );
+}
+
+class _Agg {
+  _Agg(this.name);
+  String name;
+  int recordedMs = 0;
+  int estimatedMs = 0;
+  final Set<String> units = {};
+}

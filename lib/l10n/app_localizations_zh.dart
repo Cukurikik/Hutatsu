@@ -6789,6 +6789,123 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get echoUpdateExtension => '更新扩展';
+
+  @override
+  String get statistics => '统计';
+
+  @override
+  String get statisticsSubtitle => '你的本地 Wrapped';
+
+  @override
+  String statsSinceRecording(String date) {
+    return '自 $date 开始记录以来';
+  }
+
+  @override
+  String get statsLocalOnly => '仅存储在此设备上。不会发送或同步任何数据。';
+
+  @override
+  String get statsPeriodMonth => '本月';
+
+  @override
+  String get statsPeriodYear => '本年';
+
+  @override
+  String get statsPeriodAll => '全部';
+
+  @override
+  String get statsRecordedTime => '记录时间';
+
+  @override
+  String get statsEstimatedTime => '估计时间';
+
+  @override
+  String get statsUnknownDuration => '已完成，时长未知';
+
+  @override
+  String statsEpisodesFinished(int count) {
+    return '已完成剧集：$count';
+  }
+
+  @override
+  String statsChaptersFinished(int count) {
+    return '已完成章节：$count';
+  }
+
+  @override
+  String statsPagesRead(int count) {
+    return '已读页数：$count';
+  }
+
+  @override
+  String statsCurrentStreak(int count) {
+    return '当前连续天数：$count';
+  }
+
+  @override
+  String statsLongestStreak(int count) {
+    return '最长连续天数：$count';
+  }
+
+  @override
+  String get statsTopGenre => '最常看的类型';
+
+  @override
+  String statsGenreCoverage(int percent) {
+    return '$percent% 的记录时间有类型信息';
+  }
+
+  @override
+  String get statsTopFormat => '最常看的形式';
+
+  @override
+  String get statsTopTitle => '最常看的作品';
+
+  @override
+  String get statsNoGenreData => '尚不清楚';
+
+  @override
+  String get statsEmpty => '尚无记录。观看或阅读后会显示在这里。';
+
+  @override
+  String get statsEmptyPeriod => '此期间没有记录。';
+
+  @override
+  String get statsLegacyTitle => '开始记录之前';
+
+  @override
+  String statsLegacyBody(int watch, int read) {
+    return '历史中有 $watch 部看过的和 $read 部读过的作品。过去的时间无法重建，因此不计入上面的数字。';
+  }
+
+  @override
+  String get statsDownloadsDeferred => '下载尚未包含：它们属于整个设备，而非单个资料。';
+
+  @override
+  String get statsShareWrapped => '分享 Wrapped';
+
+  @override
+  String get statsWrappedTitle => '我的 Hutatsu Wrapped';
+
+  @override
+  String statsInvalidEntries(int count) {
+    return '跳过了 $count 条无法读取的记录。';
+  }
+
+  @override
+  String statsDurationSeconds(int count) {
+    return '$count 秒';
+  }
+
+  @override
+  String statsDurationMinutes(int count) {
+    return '$count 分钟';
+  }
+
+  @override
+  String statsDurationHoursMinutes(int hours, int minutes) {
+    return '$hours 小时 $minutes 分钟';
+  }
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -12272,4 +12389,121 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get echoUpdateExtension => '更新擴充功能';
+
+  @override
+  String get statistics => '統計';
+
+  @override
+  String get statisticsSubtitle => '你的本地 Wrapped';
+
+  @override
+  String statsSinceRecording(String date) {
+    return '自 $date 開始記錄以來';
+  }
+
+  @override
+  String get statsLocalOnly => '僅儲存在此裝置上。不會傳送或同步任何資料。';
+
+  @override
+  String get statsPeriodMonth => '本月';
+
+  @override
+  String get statsPeriodYear => '本年';
+
+  @override
+  String get statsPeriodAll => '全部';
+
+  @override
+  String get statsRecordedTime => '記錄時間';
+
+  @override
+  String get statsEstimatedTime => '估計時間';
+
+  @override
+  String get statsUnknownDuration => '已完成，時長未知';
+
+  @override
+  String statsEpisodesFinished(int count) {
+    return '已完成集數：$count';
+  }
+
+  @override
+  String statsChaptersFinished(int count) {
+    return '已完成章節：$count';
+  }
+
+  @override
+  String statsPagesRead(int count) {
+    return '已讀頁數：$count';
+  }
+
+  @override
+  String statsCurrentStreak(int count) {
+    return '目前連續天數：$count';
+  }
+
+  @override
+  String statsLongestStreak(int count) {
+    return '最長連續天數：$count';
+  }
+
+  @override
+  String get statsTopGenre => '最常看的類型';
+
+  @override
+  String statsGenreCoverage(int percent) {
+    return '$percent% 的記錄時間有類型資訊';
+  }
+
+  @override
+  String get statsTopFormat => '最常看的形式';
+
+  @override
+  String get statsTopTitle => '最常看的作品';
+
+  @override
+  String get statsNoGenreData => '尚不清楚';
+
+  @override
+  String get statsEmpty => '尚無記錄。觀看或閱讀後會顯示在這裡。';
+
+  @override
+  String get statsEmptyPeriod => '此期間沒有記錄。';
+
+  @override
+  String get statsLegacyTitle => '開始記錄之前';
+
+  @override
+  String statsLegacyBody(int watch, int read) {
+    return '歷史中有 $watch 部看過的和 $read 部讀過的作品。過去的時間無法重建，因此不計入上面的數字。';
+  }
+
+  @override
+  String get statsDownloadsDeferred => '下載尚未包含：它們屬於整個裝置，而非單一資料。';
+
+  @override
+  String get statsShareWrapped => '分享 Wrapped';
+
+  @override
+  String get statsWrappedTitle => '我的 Hutatsu Wrapped';
+
+  @override
+  String statsInvalidEntries(int count) {
+    return '跳過了 $count 條無法讀取的記錄。';
+  }
+
+  @override
+  String statsDurationSeconds(int count) {
+    return '$count 秒';
+  }
+
+  @override
+  String statsDurationMinutes(int count) {
+    return '$count 分鐘';
+  }
+
+  @override
+  String statsDurationHoursMinutes(int hours, int minutes) {
+    return '$hours 小時 $minutes 分鐘';
+  }
 }

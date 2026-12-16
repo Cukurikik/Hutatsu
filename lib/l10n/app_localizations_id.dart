@@ -6982,4 +6982,125 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get echoUpdateExtension => 'Perbarui ekstensi';
+
+  @override
+  String get statistics => 'Statistik';
+
+  @override
+  String get statisticsSubtitle => 'Wrapped lokal kamu';
+
+  @override
+  String statsSinceRecording(String date) {
+    return 'Sejak pencatatan dimulai $date';
+  }
+
+  @override
+  String get statsLocalOnly =>
+      'Tersimpan hanya di perangkat ini. Tidak ada yang dikirim atau disinkronkan.';
+
+  @override
+  String get statsPeriodMonth => 'Bulan';
+
+  @override
+  String get statsPeriodYear => 'Tahun';
+
+  @override
+  String get statsPeriodAll => 'Semua';
+
+  @override
+  String get statsRecordedTime => 'Waktu tercatat';
+
+  @override
+  String get statsEstimatedTime => 'Waktu estimasi';
+
+  @override
+  String get statsUnknownDuration => 'Selesai, durasi tidak diketahui';
+
+  @override
+  String statsEpisodesFinished(int count) {
+    return 'Episode selesai: $count';
+  }
+
+  @override
+  String statsChaptersFinished(int count) {
+    return 'Chapter selesai: $count';
+  }
+
+  @override
+  String statsPagesRead(int count) {
+    return 'Halaman dibaca: $count';
+  }
+
+  @override
+  String statsCurrentStreak(int count) {
+    return 'Streak berjalan (hari): $count';
+  }
+
+  @override
+  String statsLongestStreak(int count) {
+    return 'Streak terpanjang (hari): $count';
+  }
+
+  @override
+  String get statsTopGenre => 'Genre teratas';
+
+  @override
+  String statsGenreCoverage(int percent) {
+    return 'Genre diketahui untuk $percent% waktu tercatat';
+  }
+
+  @override
+  String get statsTopFormat => 'Format teratas';
+
+  @override
+  String get statsTopTitle => 'Judul teratas';
+
+  @override
+  String get statsNoGenreData => 'Belum diketahui';
+
+  @override
+  String get statsEmpty =>
+      'Belum ada aktivitas tercatat. Tonton atau baca sesuatu dan akan muncul di sini.';
+
+  @override
+  String get statsEmptyPeriod =>
+      'Tidak ada aktivitas tercatat pada periode ini.';
+
+  @override
+  String get statsLegacyTitle => 'Sebelum pencatatan dimulai';
+
+  @override
+  String statsLegacyBody(int watch, int read) {
+    return '$watch judul ditonton dan $read judul dibaca di riwayatmu. Waktu lama tidak bisa direkonstruksi, jadi tidak ditambahkan ke angka di atas.';
+  }
+
+  @override
+  String get statsDownloadsDeferred =>
+      'Unduhan belum termasuk: unduhan milik seluruh perangkat, bukan satu profil.';
+
+  @override
+  String get statsShareWrapped => 'Bagikan Wrapped';
+
+  @override
+  String get statsWrappedTitle => 'Hutatsu Wrapped saya';
+
+  @override
+  String statsInvalidEntries(int count) {
+    return '$count catatan tidak terbaca dilewati.';
+  }
+
+  @override
+  String statsDurationSeconds(int count) {
+    return '$count dtk';
+  }
+
+  @override
+  String statsDurationMinutes(int count) {
+    return '$count mnt';
+  }
+
+  @override
+  String statsDurationHoursMinutes(int hours, int minutes) {
+    return '$hours jam $minutes mnt';
+  }
 }

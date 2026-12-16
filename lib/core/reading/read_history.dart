@@ -17,6 +17,7 @@ import 'package:json_annotation/json_annotation.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 import 'package:hutatsu/core/collections/keyset_cursor.dart';
 import 'package:hutatsu/core/collections/stable_sort.dart';
+import '../stats/activity_ledger.dart';
 
 part 'read_history.g.dart';
 
@@ -360,14 +361,17 @@ class ReadHistory {
     ReadingHistoryRemote? remote,
     String? Function()? currentProfileId,
     String backendNamespace = '',
+    ActivityLedger? activityLedger,
   }) : _remote = remote ?? ReadingHistoryRemote(service),
        _currentProfileId = currentProfileId,
-       _backendNamespace = backendNamespace;
+       _backendNamespace = backendNamespace,
+       _activityLedger = activityLedger;
 
   final ReadingHistoryRemote _remote;
   final String? Function() _currentUserId;
   final String? Function()? _currentProfileId;
   final String _backendNamespace;
+  final ActivityLedger? _activityLedger;
   String _metadataKey(String key) =>
       _backendNamespace.isEmpty ? key : '${key}_$_backendNamespace';
   ProfileId get _profileId => ProfileId(_currentProfileId?.call() ?? kDefaultProfileId);
@@ -504,7 +508,28 @@ class ReadHistory {
     if (IncognitoMode.on) return; // incognito: don't record what's read
     final profileId = _profileId;
     final key = _key(e.sourceId, ShowId(e.showId), profileId);
+    final prev = _box.get(key);
     await _box.put(key, e.toJson());
+    // Statistics credit is best-effort and must never break reading.
+    // Cloud pull and backup restore write the box directly and never
+    // reach this hook.
+    try {
+      await _activityLedger?.recordRead(
+        profileId: profileId,
+        sourceId: e.sourceId,
+        showId: e.showId,
+        showUrl: e.showUrl,
+        title: e.title,
+        chapterId: e.chapterId,
+        pos: e.pos,
+        total: e.total,
+        typeName: e.type.name,
+        prevChapterId: prev?['chapterId'] as String?,
+        prevPos: (prev?['pos'] as num?)?.toInt(),
+        prevTotal: (prev?['total'] as num?)?.toInt(),
+        flush: flush,
+      );
+    } catch (_) {}
     if (flush) {
       await _pushToCloud(key, e, profileId, force: true);
     } else {

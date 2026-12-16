@@ -190,6 +190,10 @@ void _driftGuard() {
       // not silently enable hundreds of plugin sources.
       'kotatsu_enabled': 'device-local opt-in, never restored',
       'tmdb_banner_cache_v4': 'cache',
+      // Ronde 67: per-profile statistics ledger is device-local by
+      // design; restoring it would import another device's (or a
+      // locked profile's) activity into this profile.
+      'activity_ledger': 'device-local per-profile statistics, never restored',
     };
 
     test('every settings box is either backed up or explicitly excluded', () {

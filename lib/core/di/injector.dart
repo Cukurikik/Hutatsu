@@ -64,6 +64,7 @@ import '../reading/reader_overrides.dart';
 import '../reading/reader_prefs.dart';
 import '../playback/title_prefs.dart';
 import '../playback/watch_history.dart';
+import '../stats/activity_ledger.dart';
 import '../provider/cf_clearance_store.dart';
 import '../provider/cloudstream_provider.dart';
 import '../provider/provider_downloader.dart';
@@ -496,6 +497,26 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
   sl.registerSingleton<ReadStore>(
     ReadStore(currentProfileId: currentProfileId),
   );
+  // Local statistics ledger (ronde 67): daily aggregates per profile,
+  // credited from the history save hooks below. Genre/format snapshots
+  // come from My List when the title is saved there; otherwise they stay
+  // honestly unknown. Nothing is synced or sent anywhere.
+  await ActivityLedger.init();
+  final activityLedger = ActivityLedger(
+    currentProfileId: currentProfileId,
+    metadataLookup: (sourceId, showId, showUrl) {
+      if (!sl.isRegistered<MyListStore>()) return null;
+      for (final item in sl<MyListStore>().all()) {
+        if (item.sourceId == sourceId &&
+            (item.id == showId || (showUrl != null && item.url == showUrl))) {
+          return (genres: item.genres, format: item.type.name);
+        }
+      }
+      return null;
+    },
+  );
+  sl.registerSingleton<ActivityLedger>(activityLedger);
+  unawaited(activityLedger.ensureRecordingStarted());
   await WatchHistory.init();
   sl.registerSingleton<WatchHistory>(
     WatchHistory(
@@ -508,6 +529,7 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
       ),
       currentProfileId: currentProfileId,
       backendNamespace: backendNamespace,
+      activityLedger: activityLedger,
     ),
   );
   await ReadHistory.init();
@@ -522,6 +544,7 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
       ),
       currentProfileId: currentProfileId,
       backendNamespace: backendNamespace,
+      activityLedger: activityLedger,
     ),
   );
   sl.registerSingleton<WatchRoomService>(

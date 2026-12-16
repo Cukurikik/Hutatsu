@@ -12081,6 +12081,192 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Update extension'**
   String get echoUpdateExtension;
+
+  /// No description provided for @statistics.
+  ///
+  /// In en, this message translates to:
+  /// **'Statistics'**
+  String get statistics;
+
+  /// No description provided for @statisticsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your local Wrapped'**
+  String get statisticsSubtitle;
+
+  /// No description provided for @statsSinceRecording.
+  ///
+  /// In en, this message translates to:
+  /// **'Since recording started {date}'**
+  String statsSinceRecording(String date);
+
+  /// No description provided for @statsLocalOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Stored only on this device. Nothing is sent or synced.'**
+  String get statsLocalOnly;
+
+  /// No description provided for @statsPeriodMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Month'**
+  String get statsPeriodMonth;
+
+  /// No description provided for @statsPeriodYear.
+  ///
+  /// In en, this message translates to:
+  /// **'Year'**
+  String get statsPeriodYear;
+
+  /// No description provided for @statsPeriodAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get statsPeriodAll;
+
+  /// No description provided for @statsRecordedTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Recorded time'**
+  String get statsRecordedTime;
+
+  /// No description provided for @statsEstimatedTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Estimated time'**
+  String get statsEstimatedTime;
+
+  /// No description provided for @statsUnknownDuration.
+  ///
+  /// In en, this message translates to:
+  /// **'Finished, duration unknown'**
+  String get statsUnknownDuration;
+
+  /// No description provided for @statsEpisodesFinished.
+  ///
+  /// In en, this message translates to:
+  /// **'Episodes finished: {count}'**
+  String statsEpisodesFinished(int count);
+
+  /// No description provided for @statsChaptersFinished.
+  ///
+  /// In en, this message translates to:
+  /// **'Chapters finished: {count}'**
+  String statsChaptersFinished(int count);
+
+  /// No description provided for @statsPagesRead.
+  ///
+  /// In en, this message translates to:
+  /// **'Pages read: {count}'**
+  String statsPagesRead(int count);
+
+  /// No description provided for @statsCurrentStreak.
+  ///
+  /// In en, this message translates to:
+  /// **'Current streak (days): {count}'**
+  String statsCurrentStreak(int count);
+
+  /// No description provided for @statsLongestStreak.
+  ///
+  /// In en, this message translates to:
+  /// **'Longest streak (days): {count}'**
+  String statsLongestStreak(int count);
+
+  /// No description provided for @statsTopGenre.
+  ///
+  /// In en, this message translates to:
+  /// **'Top genre'**
+  String get statsTopGenre;
+
+  /// No description provided for @statsGenreCoverage.
+  ///
+  /// In en, this message translates to:
+  /// **'Genre known for {percent}% of credited time'**
+  String statsGenreCoverage(int percent);
+
+  /// No description provided for @statsTopFormat.
+  ///
+  /// In en, this message translates to:
+  /// **'Top format'**
+  String get statsTopFormat;
+
+  /// No description provided for @statsTopTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Top title'**
+  String get statsTopTitle;
+
+  /// No description provided for @statsNoGenreData.
+  ///
+  /// In en, this message translates to:
+  /// **'Not known yet'**
+  String get statsNoGenreData;
+
+  /// No description provided for @statsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No activity recorded yet. Watch or read something and it will appear here.'**
+  String get statsEmpty;
+
+  /// No description provided for @statsEmptyPeriod.
+  ///
+  /// In en, this message translates to:
+  /// **'No activity recorded in this period.'**
+  String get statsEmptyPeriod;
+
+  /// No description provided for @statsLegacyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Before recording started'**
+  String get statsLegacyTitle;
+
+  /// No description provided for @statsLegacyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{watch} watched titles and {read} read titles in your history. Older time cannot be reconstructed, so it is not added to the numbers above.'**
+  String statsLegacyBody(int watch, int read);
+
+  /// No description provided for @statsDownloadsDeferred.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloads are not included yet: they belong to the whole device, not one profile.'**
+  String get statsDownloadsDeferred;
+
+  /// No description provided for @statsShareWrapped.
+  ///
+  /// In en, this message translates to:
+  /// **'Share Wrapped'**
+  String get statsShareWrapped;
+
+  /// No description provided for @statsWrappedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'My Hutatsu Wrapped'**
+  String get statsWrappedTitle;
+
+  /// No description provided for @statsInvalidEntries.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} unreadable records were skipped.'**
+  String statsInvalidEntries(int count);
+
+  /// No description provided for @statsDurationSeconds.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} sec'**
+  String statsDurationSeconds(int count);
+
+  /// No description provided for @statsDurationMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} min'**
+  String statsDurationMinutes(int count);
+
+  /// No description provided for @statsDurationHoursMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{hours} h {minutes} min'**
+  String statsDurationHoursMinutes(int hours, int minutes);
 }
 
 class _AppLocalizationsDelegate

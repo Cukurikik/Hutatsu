@@ -41,6 +41,7 @@ import '../../core/provider/provider_manager.dart';
 import '../companion/companion_settings_screen.dart';
 import '../downloads/downloads_screen.dart';
 import '../history/history_screen.dart';
+import '../statistics/statistics_screen.dart';
 import 'app_face_screen.dart';
 import 'appearance_screen.dart';
 import 'poster_card_settings_screen.dart';
@@ -1102,6 +1103,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
       keywords: 'history watch watched continue recent resume',
       onTapContext: (rowContext) async {
         await _push(const HistoryScreen(), originRect: _originFor(rowContext));
+        if (mounted) setState(() {});
+      },
+    ),
+    _SettingsEntry(
+      section: SettingsSection.history,
+      icon: Icons.bar_chart_rounded,
+      title: l10n.statistics,
+      subtitle: l10n.statisticsSubtitle,
+      keywords: 'statistics stats wrapped streak genre activity',
+      onTapContext: (rowContext) async {
+        await _push(
+          const StatisticsScreen(),
+          originRect: _originFor(rowContext),
+        );
         if (mounted) setState(() {});
       },
     ),

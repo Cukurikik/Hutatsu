@@ -119,6 +119,7 @@ class HistoryCanonicalMerge {
               malId: malId,
             ),
             flush: true,
+            recordActivity: false,
           );
           canonicalAt[showUrl] = e.updatedAt;
         }

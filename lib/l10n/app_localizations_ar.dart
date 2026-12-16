@@ -7033,4 +7033,123 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get echoUpdateExtension => 'تحديث الإضافة';
+
+  @override
+  String get statistics => 'الإحصائيات';
+
+  @override
+  String get statisticsSubtitle => 'ملخصك المحلي';
+
+  @override
+  String statsSinceRecording(String date) {
+    return 'منذ بدء التسجيل $date';
+  }
+
+  @override
+  String get statsLocalOnly =>
+      'محفوظة على هذا الجهاز فقط. لا يُرسل أو يُزامن شيء.';
+
+  @override
+  String get statsPeriodMonth => 'الشهر';
+
+  @override
+  String get statsPeriodYear => 'السنة';
+
+  @override
+  String get statsPeriodAll => 'الكل';
+
+  @override
+  String get statsRecordedTime => 'الوقت المسجل';
+
+  @override
+  String get statsEstimatedTime => 'الوقت التقديري';
+
+  @override
+  String get statsUnknownDuration => 'اكتمل، المدة غير معروفة';
+
+  @override
+  String statsEpisodesFinished(int count) {
+    return 'الحلقات المكتملة: $count';
+  }
+
+  @override
+  String statsChaptersFinished(int count) {
+    return 'الفصول المكتملة: $count';
+  }
+
+  @override
+  String statsPagesRead(int count) {
+    return 'الصفحات المقروءة: $count';
+  }
+
+  @override
+  String statsCurrentStreak(int count) {
+    return 'السلسلة الحالية (أيام): $count';
+  }
+
+  @override
+  String statsLongestStreak(int count) {
+    return 'أطول سلسلة (أيام): $count';
+  }
+
+  @override
+  String get statsTopGenre => 'النوع الأبرز';
+
+  @override
+  String statsGenreCoverage(int percent) {
+    return 'النوع معروف لـ $percent٪ من الوقت المحسوب';
+  }
+
+  @override
+  String get statsTopFormat => 'الصيغة الأبرز';
+
+  @override
+  String get statsTopTitle => 'العنوان الأبرز';
+
+  @override
+  String get statsNoGenreData => 'غير معروف بعد';
+
+  @override
+  String get statsEmpty => 'لا نشاط مسجل بعد. شاهد أو اقرأ شيئًا وسيظهر هنا.';
+
+  @override
+  String get statsEmptyPeriod => 'لا نشاط مسجل في هذه الفترة.';
+
+  @override
+  String get statsLegacyTitle => 'قبل بدء التسجيل';
+
+  @override
+  String statsLegacyBody(int watch, int read) {
+    return '$watch عنوانًا شاهدته و$read عنوانًا قرأته في سجلك. لا يمكن إعادة بناء الوقت القديم، لذا لا يُضاف إلى الأرقام أعلاه.';
+  }
+
+  @override
+  String get statsDownloadsDeferred =>
+      'التنزيلات غير مشمولة بعد: فهي تخص الجهاز بأكمله لا ملفًا واحدًا.';
+
+  @override
+  String get statsShareWrapped => 'مشاركة الملخص';
+
+  @override
+  String get statsWrappedTitle => 'ملخص Hutatsu الخاص بي';
+
+  @override
+  String statsInvalidEntries(int count) {
+    return 'تم تخطي $count سجل غير قابل للقراءة.';
+  }
+
+  @override
+  String statsDurationSeconds(int count) {
+    return '$count ث';
+  }
+
+  @override
+  String statsDurationMinutes(int count) {
+    return '$count د';
+  }
+
+  @override
+  String statsDurationHoursMinutes(int hours, int minutes) {
+    return '$hours س $minutes د';
+  }
 }

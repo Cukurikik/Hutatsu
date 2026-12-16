@@ -6977,4 +6977,124 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get echoUpdateExtension => 'Uzantıyı güncelle';
+
+  @override
+  String get statistics => 'İstatistikler';
+
+  @override
+  String get statisticsSubtitle => 'Yerel Wrapped özetin';
+
+  @override
+  String statsSinceRecording(String date) {
+    return 'Kayıt başladığından beri $date';
+  }
+
+  @override
+  String get statsLocalOnly =>
+      'Yalnızca bu cihazda saklanır. Hiçbir şey gönderilmez veya eşitlenmez.';
+
+  @override
+  String get statsPeriodMonth => 'Ay';
+
+  @override
+  String get statsPeriodYear => 'Yıl';
+
+  @override
+  String get statsPeriodAll => 'Tümü';
+
+  @override
+  String get statsRecordedTime => 'Kaydedilen süre';
+
+  @override
+  String get statsEstimatedTime => 'Tahmini süre';
+
+  @override
+  String get statsUnknownDuration => 'Bitti, süresi bilinmiyor';
+
+  @override
+  String statsEpisodesFinished(int count) {
+    return 'Bitirilen bölümler: $count';
+  }
+
+  @override
+  String statsChaptersFinished(int count) {
+    return 'Bitirilen bölümler: $count';
+  }
+
+  @override
+  String statsPagesRead(int count) {
+    return 'Okunan sayfalar: $count';
+  }
+
+  @override
+  String statsCurrentStreak(int count) {
+    return 'Güncel seri (gün): $count';
+  }
+
+  @override
+  String statsLongestStreak(int count) {
+    return 'En uzun seri (gün): $count';
+  }
+
+  @override
+  String get statsTopGenre => 'En çok izlenen tür';
+
+  @override
+  String statsGenreCoverage(int percent) {
+    return 'Kaydedilen sürenin %$percent kadarı için tür biliniyor';
+  }
+
+  @override
+  String get statsTopFormat => 'En çok kullanılan biçim';
+
+  @override
+  String get statsTopTitle => 'En çok izlenen başlık';
+
+  @override
+  String get statsNoGenreData => 'Henüz bilinmiyor';
+
+  @override
+  String get statsEmpty =>
+      'Henüz kaydedilmiş etkinlik yok. Bir şey izle veya oku, burada görünsün.';
+
+  @override
+  String get statsEmptyPeriod => 'Bu dönemde kaydedilmiş etkinlik yok.';
+
+  @override
+  String get statsLegacyTitle => 'Kayıt başlamadan önce';
+
+  @override
+  String statsLegacyBody(int watch, int read) {
+    return 'Geçmişinde $watch izlenen ve $read okunan başlık var. Eski süre yeniden oluşturulamadığı için yukarıdaki sayılara eklenmez.';
+  }
+
+  @override
+  String get statsDownloadsDeferred =>
+      'İndirilenler henüz dahil değil: tek profile değil tüm cihaza aitler.';
+
+  @override
+  String get statsShareWrapped => 'Wrapped paylaş';
+
+  @override
+  String get statsWrappedTitle => 'Hutatsu Wrapped özetim';
+
+  @override
+  String statsInvalidEntries(int count) {
+    return '$count okunamayan kayıt atlandı.';
+  }
+
+  @override
+  String statsDurationSeconds(int count) {
+    return '$count sn';
+  }
+
+  @override
+  String statsDurationMinutes(int count) {
+    return '$count dk';
+  }
+
+  @override
+  String statsDurationHoursMinutes(int hours, int minutes) {
+    return '$hours sa $minutes dk';
+  }
 }

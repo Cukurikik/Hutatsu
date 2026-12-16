@@ -14,6 +14,7 @@ import '../supabase/supabase_service.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 import 'package:hutatsu/core/collections/keyset_cursor.dart';
 import 'package:hutatsu/core/collections/stable_sort.dart';
+import '../stats/activity_ledger.dart';
 
 class HistoryEntry {
   HistoryEntry({
@@ -218,14 +219,17 @@ class WatchHistory {
     HistoryRemote? remote,
     String? Function()? currentProfileId,
     String backendNamespace = '',
+    ActivityLedger? activityLedger,
   }) : _remote = remote ?? HistoryRemote(service),
        _currentProfileId = currentProfileId,
-       _backendNamespace = backendNamespace;
+       _backendNamespace = backendNamespace,
+       _activityLedger = activityLedger;
 
   final HistoryRemote _remote;
   final String? Function() _currentUserId;
   final String? Function()? _currentProfileId;
   final String _backendNamespace;
+  final ActivityLedger? _activityLedger;
   String _metadataKey(String key) =>
       _backendNamespace.isEmpty ? key : '${key}_$_backendNamespace';
   ProfileId get _profileId => ProfileId(_currentProfileId?.call() ?? kDefaultProfileId);
@@ -358,10 +362,19 @@ class WatchHistory {
   /// the cloud push is throttled unless [flush] is true, which forces it on the
   /// moments that matter for an accurate cross-device resume — pause, stop,
   /// episode change, and player close.
-  Future<void> save(HistoryEntry e, {bool flush = false}) async {
+  /// [recordActivity] is false only for non-playback rewrites of an
+  /// existing row (the canonical-history merge): moving a row must not
+  /// credit statistics. Cloud pull and backup restore write the box
+  /// directly and never reach this hook at all.
+  Future<void> save(
+    HistoryEntry e, {
+    bool flush = false,
+    bool recordActivity = true,
+  }) async {
     if (IncognitoMode.on) return; // incognito: don't record what's watched
     final profileId = _profileId;
     final key = _key(e.sourceId, ShowId(e.showId), profileId);
+    final prev = recordActivity ? _box.get(key) : null;
     await _box.put(key, {
       'sourceId': e.sourceId,
       'showId': e.showId,
@@ -379,6 +392,25 @@ class WatchHistory {
       'updatedAt': e.updatedAt,
       'malId': e.malId,
     });
+    if (recordActivity) {
+      // Statistics credit is best-effort and must never break playback.
+      try {
+        await _activityLedger?.recordWatch(
+          profileId: profileId,
+          sourceId: e.sourceId,
+          showId: e.showId,
+          showUrl: e.showUrl,
+          title: e.showTitle,
+          episodeId: e.episodeId,
+          positionMs: e.position.inMilliseconds,
+          durationMs: e.duration.inMilliseconds,
+          prevEpisodeId: prev?['episodeId'] as String?,
+          prevPositionMs: (prev?['positionMs'] as num?)?.toInt(),
+          prevDurationMs: (prev?['durationMs'] as num?)?.toInt(),
+          flush: flush,
+        );
+      } catch (_) {}
+    }
     if (flush) {
       await _pushToCloud(key, e, profileId, force: true);
     } else {

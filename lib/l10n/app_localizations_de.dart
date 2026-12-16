@@ -7008,4 +7008,125 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get echoUpdateExtension => 'Erweiterung aktualisieren';
+
+  @override
+  String get statistics => 'Statistiken';
+
+  @override
+  String get statisticsSubtitle => 'Dein lokales Wrapped';
+
+  @override
+  String statsSinceRecording(String date) {
+    return 'Seit Aufzeichnungsbeginn $date';
+  }
+
+  @override
+  String get statsLocalOnly =>
+      'Nur auf diesem Gerät gespeichert. Nichts wird gesendet oder synchronisiert.';
+
+  @override
+  String get statsPeriodMonth => 'Monat';
+
+  @override
+  String get statsPeriodYear => 'Jahr';
+
+  @override
+  String get statsPeriodAll => 'Alle';
+
+  @override
+  String get statsRecordedTime => 'Aufgezeichnete Zeit';
+
+  @override
+  String get statsEstimatedTime => 'Geschätzte Zeit';
+
+  @override
+  String get statsUnknownDuration => 'Fertig, Dauer unbekannt';
+
+  @override
+  String statsEpisodesFinished(int count) {
+    return 'Fertige Episoden: $count';
+  }
+
+  @override
+  String statsChaptersFinished(int count) {
+    return 'Fertige Kapitel: $count';
+  }
+
+  @override
+  String statsPagesRead(int count) {
+    return 'Gelesene Seiten: $count';
+  }
+
+  @override
+  String statsCurrentStreak(int count) {
+    return 'Aktuelle Serie (Tage): $count';
+  }
+
+  @override
+  String statsLongestStreak(int count) {
+    return 'Längste Serie (Tage): $count';
+  }
+
+  @override
+  String get statsTopGenre => 'Top-Genre';
+
+  @override
+  String statsGenreCoverage(int percent) {
+    return 'Genre für $percent% der gutgeschriebenen Zeit bekannt';
+  }
+
+  @override
+  String get statsTopFormat => 'Top-Format';
+
+  @override
+  String get statsTopTitle => 'Top-Titel';
+
+  @override
+  String get statsNoGenreData => 'Noch nicht bekannt';
+
+  @override
+  String get statsEmpty =>
+      'Noch keine Aktivität aufgezeichnet. Schau oder lies etwas, dann erscheint es hier.';
+
+  @override
+  String get statsEmptyPeriod =>
+      'Keine Aktivität in diesem Zeitraum aufgezeichnet.';
+
+  @override
+  String get statsLegacyTitle => 'Vor Aufzeichnungsbeginn';
+
+  @override
+  String statsLegacyBody(int watch, int read) {
+    return '$watch gesehene und $read gelesene Titel in deinem Verlauf. Ältere Zeit lässt sich nicht rekonstruieren und wird oben nicht hinzugezählt.';
+  }
+
+  @override
+  String get statsDownloadsDeferred =>
+      'Downloads sind noch nicht enthalten: Sie gehören zum ganzen Gerät, nicht zu einem Profil.';
+
+  @override
+  String get statsShareWrapped => 'Wrapped teilen';
+
+  @override
+  String get statsWrappedTitle => 'Mein Hutatsu Wrapped';
+
+  @override
+  String statsInvalidEntries(int count) {
+    return '$count unlesbare Einträge wurden übersprungen.';
+  }
+
+  @override
+  String statsDurationSeconds(int count) {
+    return '$count Sek.';
+  }
+
+  @override
+  String statsDurationMinutes(int count) {
+    return '$count Min.';
+  }
+
+  @override
+  String statsDurationHoursMinutes(int hours, int minutes) {
+    return '$hours Std. $minutes Min.';
+  }
 }
