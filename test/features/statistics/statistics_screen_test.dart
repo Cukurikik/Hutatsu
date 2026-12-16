@@ -89,6 +89,11 @@ void main() {
       findsOneWidget,
     );
     expect(find.textContaining('5 watched titles'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.byType(FilledButton),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     final share = tester.widget<FilledButton>(
       find.byType(FilledButton),
     );

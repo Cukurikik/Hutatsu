@@ -408,6 +408,230 @@ void main() {
     expect(ledger.entriesFor(pid).entries, isEmpty);
   });
 
+  // --- Ronde 67 review fix 2 regressions ---
+
+  Future<void> directWatch(
+    String episode,
+    int positionMs, {
+    int? prevPositionMs,
+    int? prevUpdatedAtMs,
+    String sourceId = 'src',
+    String showId = 'show1',
+    ProfileId profile = kDefaultProfileId,
+    ActivityLedger? useLedger,
+    bool flush = false,
+  }) => (useLedger ?? ledger).recordWatch(
+    profileId: profile,
+    sourceId: sourceId,
+    showId: showId,
+    title: 'Judul',
+    episodeId: episode,
+    positionMs: positionMs,
+    durationMs: 1440000,
+    prevEpisodeId: prevPositionMs == null ? null : episode,
+    prevPositionMs: prevPositionMs,
+    prevDurationMs: prevPositionMs == null ? null : 1440000,
+    prevUpdatedAtMs: prevUpdatedAtMs,
+    flush: flush,
+  );
+
+  test('multi-unit watch farming is bounded in aggregate per profile',
+      () async {
+    final t0 = clock.now().millisecondsSinceEpoch;
+    for (var i = 0; i < 5; i++) {
+      await directWatch('ep$i', 0);
+    }
+    clock.advance(const Duration(seconds: 10));
+    for (var i = 0; i < 5; i++) {
+      // Each unit alone could claim 20s (2x its own 10s); together the
+      // profile may claim at most 2x the 10 real seconds in total.
+      await directWatch('ep$i', 20000,
+          prevPositionMs: 0, prevUpdatedAtMs: t0);
+    }
+    expect(result().recordedMs, 20000);
+    // The budget refills with real time: 10 more seconds, 20 more credit.
+    clock.advance(const Duration(seconds: 10));
+    await directWatch('ep0', 40000,
+        prevPositionMs: 20000,
+        prevUpdatedAtMs: t0 + 10000,
+        flush: true);
+    expect(result().recordedMs, 40000);
+    // Another profile has its own budget.
+    await directWatch('ep0', 0, profile: const ProfileId('p2'));
+    clock.advance(const Duration(seconds: 10));
+    await directWatch('ep0', 20000,
+        prevPositionMs: 0,
+        prevUpdatedAtMs: clock.now().millisecondsSinceEpoch - 10000,
+        profile: const ProfileId('p2'),
+        flush: true);
+    expect(result(const ProfileId('p2')).recordedMs, 20000);
+    expect(result().recordedMs, 40000);
+  });
+
+  test('watch farming after a restart is bounded in aggregate', () async {
+    final restarted = ActivityLedger(clock: clock);
+    final prevMs = clock.now().millisecondsSinceEpoch - 10000;
+    for (var i = 0; i < 5; i++) {
+      // No save observed this process; each stored row is 10s old, so a
+      // per-unit bound alone would grant 5 x 20s at the same instant.
+      await directWatch('ep$i', 20000,
+          prevPositionMs: 0,
+          prevUpdatedAtMs: prevMs,
+          showId: 'restart-show',
+          useLedger: restarted);
+    }
+    final total = restarted
+        .entriesFor(kDefaultProfileId)
+        .entries
+        .fold<int>(0, (sum, e) => sum + e.recordedMs);
+    expect(total, 20000);
+  });
+
+  test('multi-chapter manga farming is bounded in aggregate', () async {
+    Future<void> directRead(String chapter, int pos, {int? prevPos}) =>
+        ledger.recordRead(
+          profileId: kDefaultProfileId,
+          sourceId: 'src',
+          showId: 'm1',
+          title: 'Manga',
+          chapterId: chapter,
+          pos: pos,
+          total: 200,
+          typeName: 'manga',
+          prevChapterId: prevPos == null ? null : chapter,
+          prevPos: prevPos,
+          prevTotal: prevPos == null ? null : 200,
+          prevUpdatedMs: clock.now().millisecondsSinceEpoch,
+        );
+    for (var i = 0; i < 5; i++) {
+      await directRead('ch$i', 0);
+    }
+    clock.advance(const Duration(seconds: 20));
+    for (var i = 0; i < 5; i++) {
+      // Each chapter alone could claim 10 pages (1 per 2s); together at
+      // most 10 pages for the 20 real seconds.
+      await directRead('ch$i', 10, prevPos: 0);
+    }
+    final r = result();
+    expect(r.pagesRead, 10);
+    expect(r.estimatedMs, 10 * kMangaPageEstimateMs);
+  });
+
+  test('in-flight flush cannot resurrect a purged profile', () async {
+    final t0 = clock.now().millisecondsSinceEpoch;
+    for (var i = 0; i < 3; i++) {
+      await directWatch('ep$i', 0);
+    }
+    clock.advance(const Duration(seconds: 10));
+    for (var i = 0; i < 3; i++) {
+      await directWatch('ep$i', 5000,
+          prevPositionMs: 0, prevUpdatedAtMs: t0);
+    }
+    expect(ledger.hasPending, isTrue);
+    final flushing = ledger.flush();
+    ActivityLedger.dropPendingForProfile(kDefaultProfileId);
+    await ledger.purgeProfile(kDefaultProfileId);
+    await flushing;
+    expect(ledger.entriesFor(kDefaultProfileId).entries, isEmpty);
+    final box = Hive.box<Map>(ActivityLedger.boxName);
+    expect(
+      box.keys.where((k) => k.toString().contains(':watch:')),
+      isEmpty,
+    );
+  });
+
+  test('in-flight credit cannot resurrect a purged profile', () async {
+    final t0 = clock.now().millisecondsSinceEpoch;
+    await directWatch('ep1', 0);
+    clock.advance(const Duration(seconds: 10));
+    final crediting = directWatch('ep1', 10000,
+        prevPositionMs: 0, prevUpdatedAtMs: t0, flush: true);
+    ActivityLedger.dropPendingForProfile(kDefaultProfileId);
+    await ledger.purgeProfile(kDefaultProfileId);
+    await crediting;
+    expect(ledger.entriesFor(kDefaultProfileId).entries, isEmpty);
+    expect(ledger.recordingStartedAt(), isNull);
+  });
+
+  test('prune sweeps non-active profiles on ensure', () async {
+    final box = Hive.box<Map>(ActivityLedger.boxName);
+    LedgerEntry row(String profile, String date) => LedgerEntry(
+      profileId: profile,
+      localDate: date,
+      kind: StatsKind.watch,
+      sourceId: 'src',
+      showId: 'show1',
+      recordedMs: 60000,
+    );
+    await box.put(
+      profileScopedKey(const ProfileId('p2'), 'day:2020-01-01:watch:lama'),
+      row('p2', '2020-01-01').toMap(),
+    );
+    await box.put(
+      profileScopedKey(const ProfileId('p3'), 'day:2020-01-01:watch:lama'),
+      row('p3', '2020-01-01').toMap(),
+    );
+    await box.put(
+      profileScopedKey(const ProfileId('p2'), 'day:2026-12-16:watch:baru'),
+      row('p2', '2026-12-16').toMap(),
+    );
+    // Only the default profile is ensured (startup); the sweep must still
+    // reach profiles that are not active.
+    await ledger.ensureRecordingStarted();
+    expect(
+      box.containsKey(
+        profileScopedKey(const ProfileId('p2'), 'day:2020-01-01:watch:lama'),
+      ),
+      isFalse,
+    );
+    expect(
+      box.containsKey(
+        profileScopedKey(const ProfileId('p3'), 'day:2020-01-01:watch:lama'),
+      ),
+      isFalse,
+    );
+    expect(
+      box.containsKey(
+        profileScopedKey(const ProfileId('p2'), 'day:2026-12-16:watch:baru'),
+      ),
+      isTrue,
+    );
+  });
+
+  test('stale incognito baseline expires instead of crediting', () async {
+    await watch(100);
+    IncognitoMode.notifier.value = true;
+    await watch(110);
+    IncognitoMode.notifier.value = false;
+    clock.advance(const Duration(hours: 2));
+    await watch(120, advanceSec: 0);
+    expect(result().recordedMs, 0);
+    // The next segment is measured normally again.
+    await watch(130, advanceSec: 10, flush: true);
+    expect(result().recordedMs, 10000);
+  });
+
+  test('unit keys cannot collide across separator-bearing ids', () async {
+    final t0 = clock.now().millisecondsSinceEpoch;
+    await directWatch('e', 0, sourceId: 'a|b', showId: 'c');
+    await directWatch('e', 0, sourceId: 'a', showId: 'b|c');
+    clock.advance(const Duration(seconds: 10));
+    await directWatch('e', 10000,
+        prevPositionMs: 0,
+        prevUpdatedAtMs: t0,
+        sourceId: 'a|b',
+        showId: 'c');
+    await directWatch('e', 10000,
+        prevPositionMs: 0,
+        prevUpdatedAtMs: t0,
+        sourceId: 'a',
+        showId: 'b|c',
+        flush: true);
+    // Two distinct units, 10s each inside the aggregate 2x budget; a
+    // colliding session key would make the second look instantaneous.
+    expect(result().recordedMs, 20000);
+  });
+
   test('pure credit caps', () {
     expect(
       watchCreditMs(

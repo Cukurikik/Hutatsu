@@ -10,17 +10,24 @@
 ///  * Watch: a forward position delta for the same episode is credited as
 ///    recorded time only when `0 < delta <= [kWatchDeltaCapMs]`, and never
 ///    more than [kWatchMaxCreditRate]x the wall-clock time since the
-///    previous save of that episode, so repeated +20 s seeks cannot farm
-///    time faster than 2x real time. A seek jump, a backwards move, and
+///    previous save of that episode. On top of the per-episode bound, a
+///    global wall-clock credit budget per profile (a token bucket refilled
+///    at [kWatchMaxCreditRate]x real time, holding at most one delta cap)
+///    bounds the aggregate: farming many episodes at once cannot credit
+///    more than twice the real time in total for that profile, however
+///    the saves are interleaved. A seek jump, a backwards move, and
 ///    pause (delta 0) credit nothing. This is content time, so playback
 ///    up to 2x credits content seconds in full and faster playback is
-///    capped at twice the real time — stated in the UI caveat rather than
-///    silently "corrected".
+///    capped at twice the real time in total — stated in the UI caveat
+///    rather than silently "corrected".
 ///  * Read: manga page deltas are credited as *estimated* time at a fixed
 ///    documented tariff ([kMangaPageEstimateMs] per page), bounded by
-///    wall-clock time so flipping pages instantly earns nothing. Novel
-///    scroll permille has no honest page/minute conversion, so novel time
-///    stays unknown; only completed chapters and streak activity count.
+///    wall-clock time so flipping pages instantly earns nothing, and by
+///    the same kind of global per-profile budget (at most one credited
+///    page per [kMangaMinPageMs] of real time in total across chapters,
+///    holding at most one page-delta cap). Novel scroll permille has no
+///    honest page/minute conversion, so novel time stays unknown; only
+///    completed chapters and streak activity count.
 ///  * A completed unit with no credited delta counts as an unknown-duration
 ///    unit, never as invented minutes.
 ///  * Incognito credits nothing. Saves made while incognito only reset
@@ -53,7 +60,8 @@ const int kWatchDeltaCapMs = 20000;
 const int kMangaPageDeltaCap = 50;
 
 /// Watch credit may run at most this many times faster than wall-clock
-/// time between saves (the fastest speed the caveat promises in full).
+/// time, per episode and in aggregate per profile (the fastest speed
+/// the caveat promises in full).
 const int kWatchMaxCreditRate = 2;
 
 /// Fastest plausible manga page turn for credit purposes: a page flipped
@@ -69,6 +77,11 @@ const int kLedgerRetentionDays = 730;
 /// Pending credit is flushed to Hive once it reaches this much, on a
 /// completed unit, or when a save flushes (pause/stop/close).
 const int kLedgerFlushThresholdMs = 30000;
+
+/// An incognito baseline older than this is stale: the first save after
+/// it is treated as a fresh baseline (no credit, no completion) instead
+/// of measuring a segment against a mark from a long-ended session.
+const int kIncognitoBaselineMaxAgeMs = 60 * 60 * 1000;
 
 /// Snapshot metadata the recording path may know (from My List): genres
 /// and format at record time. Null fields mean "not known", never guessed.
@@ -141,8 +154,9 @@ class ActivityLedger {
   }
 
   /// Live instances, so a profile purge that deletes box rows directly
-  /// (ViewerProfileStore) can also drop in-memory pending credit instead
-  /// of letting a later flush resurrect the deleted profile.
+  /// (ViewerProfileStore) can also drop in-memory pending credit and bump
+  /// the profile generation instead of letting an in-flight flush or
+  /// credit resurrect the deleted profile.
   static final Set<WeakReference<ActivityLedger>> _live = {};
 
   static void dropPendingForProfile(ProfileId profileId) {
@@ -163,7 +177,11 @@ class ActivityLedger {
   /// statistics screen never misses the current session, and flushed on
   /// pause/stop saves so it survives the process.
   final Map<String, LedgerEntry> _pending = {};
-  final Map<String, String> _lastPruneDateByProfile = {};
+
+  /// Local date of the last retention sweep (all profiles, see
+  /// [_pruneAllProfiles]); the sweep runs at most once per day per
+  /// process, on ensure.
+  String? _lastSweepDate;
 
   /// Last incognito position per unit, in memory only: the baseline the
   /// first post-incognito save is measured from.
@@ -172,19 +190,95 @@ class ActivityLedger {
   /// Wall-clock time of the previous save per unit, for the credit bound.
   final Map<String, _UnitMark> _lastSave = {};
 
+  /// Global wall-clock credit budget per (profile, kind): the aggregate
+  /// bound that per-unit bounds alone cannot give.
+  final Map<String, _CreditBudget> _budgets = {};
+
+  /// Bumped whenever a profile is purged, so work that was already in
+  /// flight (a flush loop, a credit awaiting ensure) can tell that its
+  /// profile was deleted underneath it and must not write rows back.
+  final Map<String, int> _profileGenerations = {};
+
+  int _generationOf(ProfileId profileId) =>
+      _profileGenerations[profileId.value] ?? 0;
+
+  /// Length-prefixed join, so ids containing the separator can never
+  /// collide into another unit's session key.
+  String _sessionKey(List<String> parts) =>
+      parts.map((p) => '${p.length}:$p').join('|');
+
   String _unitKey(
     ProfileId profileId,
     StatsKind kind,
     String sourceId,
     String showId,
     String unitId,
-  ) => '${profileId.value}|${kind.name}|$sourceId|$showId|$unitId';
+  ) => _sessionKey([profileId.value, kind.name, sourceId, showId, unitId]);
 
   void _dropProfile(ProfileId profileId) {
+    _profileGenerations[profileId.value] = _generationOf(profileId) + 1;
     _pending.removeWhere((_, e) => e.profileId == profileId);
     _incognitoBaselines.removeWhere((_, m) => m.profileId == profileId);
     _lastSave.removeWhere((_, m) => m.profileId == profileId);
-    _lastPruneDateByProfile.remove(profileId.value);
+    _budgets.removeWhere((_, b) => b.profileId == profileId);
+  }
+
+  /// Spends from the global budget for ([profileId], [kind]) and returns
+  /// how much of [requested] (watch milliseconds, or manga pages) may be
+  /// credited. The bucket refills at [refillPerMs] tokens per real
+  /// millisecond and holds at most [capacity] tokens; one requested unit
+  /// costs [costPerUnit] tokens. A bucket first seen on a save whose
+  /// previous row is [elapsedMs] old starts with that elapsed time's
+  /// worth of tokens (capped), so one post-restart segment can credit
+  /// but a burst across many units still cannot exceed the aggregate
+  /// bound. Tokens are only ever created by real time passing, so total
+  /// credit for the profile stays within the rate times the real span.
+  int _spendBudget({
+    required ProfileId profileId,
+    required StatsKind kind,
+    required int requested,
+    required int costPerUnit,
+    required int refillPerMs,
+    required int capacity,
+    required int? elapsedMs,
+  }) {
+    final nowMs = _clock.now().millisecondsSinceEpoch;
+    final key = _sessionKey([profileId.value, kind.name]);
+    var budget = _budgets[key];
+    if (budget == null) {
+      final seed = elapsedMs == null || elapsedMs <= 0
+          ? 0
+          : elapsedMs * refillPerMs;
+      budget = _CreditBudget(
+        profileId,
+        seed < capacity ? seed : capacity,
+        nowMs,
+      );
+      _budgets[key] = budget;
+    } else if (nowMs > budget.lastRefillMs) {
+      final refilled =
+          budget.tokens + (nowMs - budget.lastRefillMs) * refillPerMs;
+      budget.tokens = refilled < capacity ? refilled : capacity;
+      budget.lastRefillMs = nowMs;
+    }
+    if (requested <= 0) return 0;
+    final affordable = budget.tokens ~/ costPerUnit;
+    final allowed = requested < affordable ? requested : affordable;
+    budget.tokens -= allowed * costPerUnit;
+    return allowed;
+  }
+
+  /// Bounds session-map growth: previous-save marks older than the
+  /// incognito baseline horizon are evicted once the map is large. This
+  /// is safe because the stored row's timestamp is the fallback elapsed
+  /// source. Incognito baselines are deliberately not evicted: dropping
+  /// one would let the stored pre-incognito row become the baseline and
+  /// leak the incognito segment into credit.
+  void _evictStaleLastSave(int nowMs) {
+    if (_lastSave.length <= 128) return;
+    _lastSave.removeWhere(
+      (_, m) => nowMs - m.atMs > kIncognitoBaselineMaxAgeMs,
+    );
   }
 
   /// Records an incognito save as a baseline reset only. Nothing is
@@ -205,6 +299,7 @@ class ActivityLedger {
         _clock.now().millisecondsSinceEpoch);
     _incognitoBaselines[key] = mark;
     _lastSave[key] = mark;
+    _evictStaleLastSave(mark.atMs);
   }
 
   void noteIncognitoRead({
@@ -221,6 +316,7 @@ class ActivityLedger {
         profileId, pos, total, _clock.now().millisecondsSinceEpoch);
     _incognitoBaselines[key] = mark;
     _lastSave[key] = mark;
+    _evictStaleLastSave(mark.atMs);
   }
 
   /// Wall-clock milliseconds since the previous save of this unit, from
@@ -262,21 +358,32 @@ class ActivityLedger {
   Future<DateTime?> ensureRecordingStarted([ProfileId? profileId]) async {
     if (!_open) return null;
     final pid = profileId ?? _profileId;
+    final generation = _generationOf(pid);
     final key = profileScopedKey(pid, _metaKey);
     final existing = _box.get(key)?['recordingStartedAtMs'];
     if (existing is num) {
-      // Prune on every ensure (startup, first credit of a session), not
-      // only when recording first starts; the daily per-profile guard in
-      // _prune keeps this cheap.
-      await _prune(pid);
+      // Sweep on every ensure (startup, first credit of a session), not
+      // only when recording first starts; the daily guard in
+      // _pruneAllProfiles keeps this cheap.
+      await _pruneAllProfiles();
       return DateTime.fromMillisecondsSinceEpoch(existing.toInt());
     }
     final now = _clock.now();
-    await _box.put(key, {
+    final meta = {
       'recordingStartedAtMs': now.millisecondsSinceEpoch,
       'schemaVersion': 1,
-    });
-    await _prune(pid);
+    };
+    await _box.put(key, meta);
+    if (_generationOf(pid) != generation) {
+      // The profile was purged while the meta write was in flight; do
+      // not leave its recording marker behind.
+      final stored = _box.get(key);
+      if (stored != null && _sameStoredMap(stored, meta)) {
+        await _box.delete(key);
+      }
+      return null;
+    }
+    await _pruneAllProfiles();
     return now;
   }
 
@@ -290,13 +397,17 @@ class ActivityLedger {
         : null;
   }
 
-  Future<void> _prune(ProfileId pid) async {
+  /// Retention sweep over every profile's rows, not only the active
+  /// one: a profile that is never opened again must not keep rows past
+  /// the retention window forever. Runs on ensure (startup and first
+  /// credit), at most once per local day per process. Meta markers carry
+  /// no localDate and are never swept.
+  Future<void> _pruneAllProfiles() async {
     final today = localDateOf(_clock.now());
-    if (_lastPruneDateByProfile[pid.value] == today) return;
-    _lastPruneDateByProfile[pid.value] = today;
+    if (_lastSweepDate == today) return;
+    _lastSweepDate = today;
     final cutoff = shiftLocalDate(today, -kLedgerRetentionDays);
     for (final key in _box.keys.toList()) {
-      if (!profileOwnsKey(key, pid)) continue;
       final value = _box.get(key);
       final date = value?['localDate'];
       if (date is String && date.compareTo(cutoff) < 0) {
@@ -350,17 +461,56 @@ class ActivityLedger {
         completed: stored.completed || delta.completed,
       );
 
+  /// Whether a stored Hive map still holds exactly [expected], so an
+  /// in-flight write can undo itself after a purge without deleting a
+  /// newer row written for a recreated profile.
+  bool _sameStoredMap(Map stored, Map expected) {
+    if (stored.length != expected.length) return false;
+    for (final entry in expected.entries) {
+      final value = stored[entry.key];
+      final want = entry.value;
+      if (want is List && value is List) {
+        if (value.length != want.length) return false;
+        for (var i = 0; i < want.length; i++) {
+          if (value[i] != want[i]) return false;
+        }
+      } else if (value != want) {
+        return false;
+      }
+    }
+    return true;
+  }
+
   Future<void> flush() async {
     if (!_open || _pending.isEmpty) return;
     final pending = Map<String, LedgerEntry>.of(_pending);
     _pending.clear();
+    // Generation snapshot per profile: if a profile is purged while
+    // this flush is awaiting Hive writes, its remaining rows are
+    // skipped and a row whose write was in flight is removed again, so
+    // the purge cannot be undone by work that started before it.
+    final generations = <String, int>{
+      for (final entry in pending.values)
+        entry.profileId: _generationOf(ProfileId(entry.profileId)),
+    };
     for (final entry in pending.entries) {
+      final profileId = ProfileId(entry.value.profileId);
+      if (_generationOf(profileId) != generations[entry.value.profileId]) {
+        continue;
+      }
       final raw = _box.get(entry.key);
       final stored = raw == null ? null : LedgerEntry.fromMap(raw);
       final merged = stored == null
           ? entry.value
           : _mergeStored(stored, entry.value);
-      await _box.put(entry.key, merged.toMap());
+      final map = merged.toMap();
+      await _box.put(entry.key, map);
+      if (_generationOf(profileId) != generations[entry.value.profileId]) {
+        final storedNow = _box.get(entry.key);
+        if (storedNow != null && _sameStoredMap(storedNow, map)) {
+          await _box.delete(entry.key);
+        }
+      }
     }
   }
 
@@ -381,7 +531,12 @@ class ActivityLedger {
       if (flush) await this.flush();
       return;
     }
-    await ensureRecordingStarted(ProfileId(entry.profileId));
+    final profileId = ProfileId(entry.profileId);
+    final generation = _generationOf(profileId);
+    await ensureRecordingStarted(profileId);
+    // Purged while ensure was in flight: this credit belongs to a
+    // deleted profile and must not reappear as pending or flushed rows.
+    if (_generationOf(profileId) != generation) return;
     final key = _rowKey(entry);
     final prev = _pending[key];
     _pending[key] = prev == null ? entry : _mergeStored(prev, entry);
@@ -432,17 +587,25 @@ class ActivityLedger {
     }
     final key =
         _unitKey(profileId, StatsKind.watch, sourceId, showId, episodeId);
+    final nowMs = _clock.now().millisecondsSinceEpoch;
     final baseline = _incognitoBaselines.remove(key);
-    if (baseline != null) {
+    if (baseline != null &&
+        nowMs - baseline.atMs <= kIncognitoBaselineMaxAgeMs) {
       prevEpisodeId = episodeId;
       prevPositionMs = baseline.pos;
       prevDurationMs = baseline.total;
+    } else if (baseline != null) {
+      // Stale baseline: this save is a fresh baseline. Falling back to
+      // the stored pre-incognito row would leak the incognito segment.
+      prevEpisodeId = episodeId;
+      prevPositionMs = positionMs;
+      prevDurationMs = durationMs;
     }
     final elapsed = _elapsedMs(key, prevUpdatedAtMs,
         baseline != null || prevEpisodeId == episodeId);
-    _lastSave[key] = _UnitMark(profileId, positionMs, durationMs,
-        _clock.now().millisecondsSinceEpoch);
-    final credit = wallBoundedWatchCreditMs(
+    _lastSave[key] = _UnitMark(profileId, positionMs, durationMs, nowMs);
+    _evictStaleLastSave(nowMs);
+    final perUnitCredit = wallBoundedWatchCreditMs(
       watchCreditMs(
         prevEpisodeId: prevEpisodeId,
         prevPositionMs: prevPositionMs,
@@ -450,6 +613,17 @@ class ActivityLedger {
         positionMs: positionMs,
       ),
       elapsed,
+    );
+    // Aggregate bound: however many episodes are farmed in parallel,
+    // this profile credits at most 2x real time in total.
+    final credit = _spendBudget(
+      profileId: profileId,
+      kind: StatsKind.watch,
+      requested: perUnitCredit,
+      costPerUnit: 1,
+      refillPerMs: kWatchMaxCreditRate,
+      capacity: kWatchDeltaCapMs,
+      elapsedMs: elapsed,
     );
     final finishedNow = _watchFinished(positionMs, durationMs);
     final finishedBefore =
@@ -515,16 +689,23 @@ class ActivityLedger {
     }
     final key =
         _unitKey(profileId, StatsKind.read, sourceId, showId, chapterId);
+    final nowMs = _clock.now().millisecondsSinceEpoch;
     final baseline = _incognitoBaselines.remove(key);
-    if (baseline != null) {
+    if (baseline != null &&
+        nowMs - baseline.atMs <= kIncognitoBaselineMaxAgeMs) {
       prevChapterId = chapterId;
       prevPos = baseline.pos;
       prevTotal = baseline.total;
+    } else if (baseline != null) {
+      // Stale baseline: fresh baseline, never the pre-incognito row.
+      prevChapterId = chapterId;
+      prevPos = pos;
+      prevTotal = total;
     }
     final elapsed = _elapsedMs(
         key, prevUpdatedMs, baseline != null || prevChapterId == chapterId);
-    _lastSave[key] =
-        _UnitMark(profileId, pos, total, _clock.now().millisecondsSinceEpoch);
+    _lastSave[key] = _UnitMark(profileId, pos, total, nowMs);
+    _evictStaleLastSave(nowMs);
     final (_, rawPages) = readCredit(
       isManga: typeName == 'manga',
       prevChapterId: prevChapterId,
@@ -532,7 +713,21 @@ class ActivityLedger {
       chapterId: chapterId,
       pos: pos,
     );
-    final pages = wallBoundedPages(rawPages, elapsed);
+    final perUnitPages = wallBoundedPages(rawPages, elapsed);
+    // Aggregate bound across chapters: at most one credited page per
+    // kMangaMinPageMs of real time in total for this profile. Novel
+    // reading earns no page credit and does not touch the budget.
+    final pages = typeName == 'manga'
+        ? _spendBudget(
+            profileId: profileId,
+            kind: StatsKind.read,
+            requested: perUnitPages,
+            costPerUnit: kMangaMinPageMs,
+            refillPerMs: 1,
+            capacity: kMangaPageDeltaCap * kMangaMinPageMs,
+            elapsedMs: elapsed,
+          )
+        : perUnitPages;
     final estimatedMs = pages * kMangaPageEstimateMs;
     final finishedNow = _readFinished(pos, total);
     final finishedBefore =
@@ -580,4 +775,14 @@ class _UnitMark {
   final int pos;
   final int total;
   final int atMs;
+}
+
+/// Token bucket for the global per-(profile, kind) credit budget.
+/// In memory only; a restart reseeds from the previous row's age,
+/// capped at one delta, so the aggregate bound survives restarts.
+class _CreditBudget {
+  _CreditBudget(this.profileId, this.tokens, this.lastRefillMs);
+  final ProfileId profileId;
+  int tokens;
+  int lastRefillMs;
 }

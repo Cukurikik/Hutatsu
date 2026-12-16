@@ -6909,7 +6909,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get statsRecordedCaveat =>
-      '记录时间按内容秒数计算：2倍速以内全额计算，更快的播放最多按真实时间的两倍计算，拖动进度不计算。漫画时间按每页20秒估算。';
+      '记录时间按内容秒数计算：2倍速以内全额计算，更快的播放最多按真实时间的两倍计算（所有标题合计），拖动进度不计算。漫画时间按每页20秒估算，合计每两秒最多计算一页。';
 
   @override
   String get statsSharePeriodMonth => '周期：本月';
@@ -12532,7 +12532,7 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get statsRecordedCaveat =>
-      '記錄時間按內容秒數計算：2倍速以內全額計算，更快的播放最多按真實時間的兩倍計算，拖動進度不計算。漫畫時間按每頁20秒估算。';
+      '記錄時間按內容秒數計算：2倍速以內全額計算，更快的播放最多按真實時間的兩倍計算（所有標題合計），拖動進度不計算。漫畫時間按每頁20秒估算，合計每兩秒最多計算一頁。';
 
   @override
   String get statsSharePeriodMonth => '週期：本月';

@@ -3120,7 +3120,7 @@
 	"statsDurationSeconds": "{count}秒",
 	"statsDurationMinutes": "{count}分",
 	"statsDurationHoursMinutes": "{hours}時間{minutes}分",
-	"statsRecordedCaveat": "記録時間はコンテンツの秒数です。2倍速まではそのまま数え、それより速い再生は実時間の最大2倍まで、シークは数えません。マンガの時間は1ページ20秒で推定します。",
+	"statsRecordedCaveat": "記録時間はコンテンツの秒数です。2倍速まではそのまま数え、それより速い再生は全タイトル合計で実時間の最大2倍まで、シークは数えません。マンガの時間は1ページ20秒で推定し、合計で2秒に最大1ページまで数えます。",
 	"statsSharePeriodMonth": "期間: 今月",
 	"statsSharePeriodYear": "期間: 今年",
 	"statsSharePeriodAll": "期間: 記録された全期間",

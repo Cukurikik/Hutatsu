@@ -7132,7 +7132,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get statsRecordedCaveat =>
-      'Aufgezeichnete Zeit zählt Inhaltssekunden: Wiedergabe bis 2x zählt voll, schnellere Wiedergabe höchstens doppelt so viel wie die Echtzeit, und Sprünge zählen nicht. Manga-Zeit wird mit 20 Sekunden pro Seite geschätzt.';
+      'Aufgezeichnete Zeit zählt Inhaltssekunden: Wiedergabe bis 2x zählt voll, schnellere Wiedergabe höchstens doppelt so viel wie die Echtzeit insgesamt über alle Titel, und Sprünge zählen nicht. Manga-Zeit wird mit 20 Sekunden pro Seite geschätzt, höchstens eine angerechnete Seite pro zwei Sekunden insgesamt.';
 
   @override
   String get statsSharePeriodMonth => 'Zeitraum: dieser Monat';

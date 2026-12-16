@@ -3354,7 +3354,7 @@
 	"statsDurationSeconds": "{count} dtk",
 	"statsDurationMinutes": "{count} mnt",
 	"statsDurationHoursMinutes": "{hours} jam {minutes} mnt",
-	"statsRecordedCaveat": "Waktu tercatat menghitung detik konten: pemutaran hingga 2x dihitung penuh, pemutaran lebih cepat dihitung paling banyak dua kali waktu nyata, dan lompatan (seek) tidak dihitung. Waktu manga diperkirakan 20 detik per halaman.",
+	"statsRecordedCaveat": "Waktu tercatat menghitung detik konten: pemutaran hingga 2x dihitung penuh, pemutaran lebih cepat dihitung paling banyak dua kali waktu nyata secara total di semua judul, dan lompatan (seek) tidak dihitung. Waktu manga diperkirakan 20 detik per halaman, paling banyak satu halaman terhitung per dua detik secara total.",
 	"statsSharePeriodMonth": "Periode: bulan ini",
 	"statsSharePeriodYear": "Periode: tahun ini",
 	"statsSharePeriodAll": "Periode: seluruh waktu tercatat",

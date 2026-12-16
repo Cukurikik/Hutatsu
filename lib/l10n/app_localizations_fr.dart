@@ -7132,7 +7132,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get statsRecordedCaveat =>
-      'Le temps enregistré compte les secondes de contenu : la lecture jusqu\'à 2x compte en entier, une lecture plus rapide compte au plus le double du temps réel, et les sauts ne comptent pas. Le temps manga est estimé à 20 secondes par page.';
+      'Le temps enregistré compte les secondes de contenu : la lecture jusqu\'à 2x compte en entier, une lecture plus rapide compte au plus le double du temps réel au total sur tous les titres, et les sauts ne comptent pas. Le temps manga est estimé à 20 secondes par page, au plus une page comptée toutes les deux secondes au total.';
 
   @override
   String get statsSharePeriodMonth => 'Période : ce mois-ci';

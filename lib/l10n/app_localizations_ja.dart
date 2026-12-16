@@ -6965,7 +6965,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get statsRecordedCaveat =>
-      '記録時間はコンテンツの秒数です。2倍速まではそのまま数え、それより速い再生は実時間の最大2倍まで、シークは数えません。マンガの時間は1ページ20秒で推定します。';
+      '記録時間はコンテンツの秒数です。2倍速まではそのまま数え、それより速い再生は全タイトル合計で実時間の最大2倍まで、シークは数えません。マンガの時間は1ページ20秒で推定し、合計で2秒に最大1ページまで数えます。';
 
   @override
   String get statsSharePeriodMonth => '期間: 今月';

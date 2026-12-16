@@ -3120,7 +3120,7 @@
 	"statsDurationSeconds": "{count} Sek.",
 	"statsDurationMinutes": "{count} Min.",
 	"statsDurationHoursMinutes": "{hours} Std. {minutes} Min.",
-	"statsRecordedCaveat": "Aufgezeichnete Zeit zählt Inhaltssekunden: Wiedergabe bis 2x zählt voll, schnellere Wiedergabe höchstens doppelt so viel wie die Echtzeit, und Sprünge zählen nicht. Manga-Zeit wird mit 20 Sekunden pro Seite geschätzt.",
+	"statsRecordedCaveat": "Aufgezeichnete Zeit zählt Inhaltssekunden: Wiedergabe bis 2x zählt voll, schnellere Wiedergabe höchstens doppelt so viel wie die Echtzeit insgesamt über alle Titel, und Sprünge zählen nicht. Manga-Zeit wird mit 20 Sekunden pro Seite geschätzt, höchstens eine angerechnete Seite pro zwei Sekunden insgesamt.",
 	"statsSharePeriodMonth": "Zeitraum: dieser Monat",
 	"statsSharePeriodYear": "Zeitraum: dieses Jahr",
 	"statsSharePeriodAll": "Zeitraum: gesamte aufgezeichnete Zeit",

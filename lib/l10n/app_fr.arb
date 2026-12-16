@@ -3120,7 +3120,7 @@
 	"statsDurationSeconds": "{count} s",
 	"statsDurationMinutes": "{count} min",
 	"statsDurationHoursMinutes": "{hours} h {minutes} min",
-	"statsRecordedCaveat": "Le temps enregistré compte les secondes de contenu : la lecture jusqu'à 2x compte en entier, une lecture plus rapide compte au plus le double du temps réel, et les sauts ne comptent pas. Le temps manga est estimé à 20 secondes par page.",
+	"statsRecordedCaveat": "Le temps enregistré compte les secondes de contenu : la lecture jusqu'à 2x compte en entier, une lecture plus rapide compte au plus le double du temps réel au total sur tous les titres, et les sauts ne comptent pas. Le temps manga est estimé à 20 secondes par page, au plus une page comptée toutes les deux secondes au total.",
 	"statsSharePeriodMonth": "Période : ce mois-ci",
 	"statsSharePeriodYear": "Période : cette année",
 	"statsSharePeriodAll": "Période : tout le temps enregistré",

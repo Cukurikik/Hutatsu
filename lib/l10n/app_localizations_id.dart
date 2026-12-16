@@ -7106,7 +7106,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get statsRecordedCaveat =>
-      'Waktu tercatat menghitung detik konten: pemutaran hingga 2x dihitung penuh, pemutaran lebih cepat dihitung paling banyak dua kali waktu nyata, dan lompatan (seek) tidak dihitung. Waktu manga diperkirakan 20 detik per halaman.';
+      'Waktu tercatat menghitung detik konten: pemutaran hingga 2x dihitung penuh, pemutaran lebih cepat dihitung paling banyak dua kali waktu nyata secara total di semua judul, dan lompatan (seek) tidak dihitung. Waktu manga diperkirakan 20 detik per halaman, paling banyak satu halaman terhitung per dua detik secara total.';
 
   @override
   String get statsSharePeriodMonth => 'Periode: bulan ini';

@@ -12271,7 +12271,7 @@ abstract class AppLocalizations {
   /// No description provided for @statsRecordedCaveat.
   ///
   /// In en, this message translates to:
-  /// **'Recorded time counts content seconds: playback up to 2x counts in full, faster playback counts at most twice the real time, and seeks do not count. Manga time is estimated at 20 seconds per page.'**
+  /// **'Recorded time counts content seconds: playback up to 2x counts in full, faster playback counts at most twice the real time in total across titles, and seeks do not count. Manga time is estimated at 20 seconds per page, at most one credited page per two seconds in total.'**
   String get statsRecordedCaveat;
 
   /// No description provided for @statsSharePeriodMonth.

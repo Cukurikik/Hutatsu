@@ -7100,7 +7100,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get statsRecordedCaveat =>
-      'Kaydedilen süre içerik saniyelerini sayar: 2x\'e kadar oynatma tam sayılır, daha hızlı oynatma en fazla gerçek sürenin iki katı sayılır ve atlamalar sayılmaz. Manga süresi sayfa başına 20 saniye olarak tahmin edilir.';
+      'Kaydedilen süre içerik saniyelerini sayar: 2x\'e kadar oynatma tam sayılır, daha hızlı oynatma tüm başlıklarda toplamda en fazla gerçek sürenin iki katı sayılır ve atlamalar sayılmaz. Manga süresi sayfa başına 20 saniye olarak tahmin edilir, toplamda iki saniyede en fazla bir sayfa sayılır.';
 
   @override
   String get statsSharePeriodMonth => 'Dönem: bu ay';

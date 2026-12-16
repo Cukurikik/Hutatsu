@@ -3771,7 +3771,7 @@
 	"@statsDurationMinutes": {"placeholders": {"count": {"type": "int"}}},
 	"statsDurationHoursMinutes": "{hours} h {minutes} min",
 	"@statsDurationHoursMinutes": {"placeholders": {"hours": {"type": "int"}, "minutes": {"type": "int"}}},
-	"statsRecordedCaveat": "Recorded time counts content seconds: playback up to 2x counts in full, faster playback counts at most twice the real time, and seeks do not count. Manga time is estimated at 20 seconds per page.",
+	"statsRecordedCaveat": "Recorded time counts content seconds: playback up to 2x counts in full, faster playback counts at most twice the real time in total across titles, and seeks do not count. Manga time is estimated at 20 seconds per page, at most one credited page per two seconds in total.",
 	"statsSharePeriodMonth": "Period: this month",
 	"statsSharePeriodYear": "Period: this year",
 	"statsSharePeriodAll": "Period: all recorded time",

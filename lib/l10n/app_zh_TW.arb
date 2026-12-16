@@ -3120,7 +3120,7 @@
 	"statsDurationSeconds": "{count} 秒",
 	"statsDurationMinutes": "{count} 分鐘",
 	"statsDurationHoursMinutes": "{hours} 小時 {minutes} 分鐘",
-	"statsRecordedCaveat": "記錄時間按內容秒數計算：2倍速以內全額計算，更快的播放最多按真實時間的兩倍計算，拖動進度不計算。漫畫時間按每頁20秒估算。",
+	"statsRecordedCaveat": "記錄時間按內容秒數計算：2倍速以內全額計算，更快的播放最多按真實時間的兩倍計算（所有標題合計），拖動進度不計算。漫畫時間按每頁20秒估算，合計每兩秒最多計算一頁。",
 	"statsSharePeriodMonth": "週期：本月",
 	"statsSharePeriodYear": "週期：今年",
 	"statsSharePeriodAll": "週期：全部記錄時間",
