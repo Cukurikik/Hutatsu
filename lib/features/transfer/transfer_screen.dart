@@ -224,6 +224,9 @@ class _TransferScreenState extends State<TransferScreen> {
   List<int> _providePayload(String transferId) {
     final snapshot = TransferHiveStore().snapshot(
       profile: _selectedProfile,
+      // The full profile list lets the exporter tell this
+      // profile's keyed rows from a legacy `a::b` bucket's.
+      profiles: _profiles,
       dataProfileId: _effectiveBucket(_selectedProfileId),
     );
     return utf8.encode(
@@ -280,6 +283,19 @@ class _TransferScreenState extends State<TransferScreen> {
         'The transferred profile could not be added. Nothing was changed.',
       );
     }
+    // Last-moment revalidation: receiver state that changed
+    // after the fresh-plan check must not be silently
+    // overwritten by the displayed plan.
+    final planFor = _planFor;
+    if (planFor != null &&
+        planFor(_targetProfileId, _applySettings).planHash !=
+            plan.planHash) {
+      throw const TransferException(
+        'preview_stale',
+        'Data on this device changed during review. '
+        'Nothing was changed; start the transfer again.',
+      );
+    }
     if (mounted) {
       setState(() {
         _committing = true;
@@ -327,6 +343,7 @@ class _TransferScreenState extends State<TransferScreen> {
     String peerName,
     TransferDirection direction,
   ) {
+    if (!mounted) return Future<bool>.value(false);
     final completer = Completer<bool>();
     _sasCompleter = completer;
     // The QR countdown only belongs to the waiting phase; leaving
@@ -345,6 +362,7 @@ class _TransferScreenState extends State<TransferScreen> {
     ValidatedTransferPayload payload,
     TransferMergePlan Function(String, bool) planFor,
   ) {
+    if (!mounted) return Future<TransferMergePlan?>.value(null);
     final completer = Completer<TransferMergePlan?>();
     _previewCompleter = completer;
     final senderId = '${payload.profile['id']}';
@@ -425,6 +443,15 @@ class _TransferScreenState extends State<TransferScreen> {
         _phase = _Phase.failed;
       });
     } finally {
+      // A peer disconnect during SAS/preview ends the session
+      // here; settle the decision completers so no session
+      // future hangs on a decision nobody will make.
+      if (_sasCompleter != null && !_sasCompleter!.isCompleted) {
+        _sasCompleter!.complete(false);
+      }
+      if (_previewCompleter != null && !_previewCompleter!.isCompleted) {
+        _previewCompleter!.complete(null);
+      }
       if (gen == _sessionGen) {
         _countdown?.cancel();
         _host = null;
@@ -444,8 +471,13 @@ class _TransferScreenState extends State<TransferScreen> {
       _error = null;
     });
     if (!await _authorize()) {
+      // Authorization failure is shown, not a silent bounce
+      // back to the chooser.
       if (mounted && gen == _sessionGen) {
-        setState(() => _phase = _Phase.choose);
+        setState(() {
+          _error = context.l10n.transferErrorRefused;
+          _phase = _Phase.failed;
+        });
       }
       return;
     }
@@ -486,6 +518,12 @@ class _TransferScreenState extends State<TransferScreen> {
         _error = _localizedError(e);
         _phase = _Phase.failed;
       });
+    } catch (_) {
+      if (!mounted || gen != _sessionGen) return;
+      setState(() {
+        _error = context.l10n.transferFailed;
+        _phase = _Phase.failed;
+      });
     }
   }
 
@@ -498,8 +536,13 @@ class _TransferScreenState extends State<TransferScreen> {
       _error = null;
     });
     if (!await _authorize()) {
+      // Authorization failure is shown, not a silent bounce
+      // back to the chooser.
       if (mounted && gen == _sessionGen) {
-        setState(() => _phase = _Phase.choose);
+        setState(() {
+          _error = context.l10n.transferErrorRefused;
+          _phase = _Phase.failed;
+        });
       }
       return;
     }
@@ -763,8 +806,12 @@ class _TransferScreenState extends State<TransferScreen> {
         if (preview.settingsKeys.length > 24)
           Text('• … +${preview.settingsKeys.length - 24}'),
         const SizedBox(height: 12),
-        Text(l10n.transferTargetProfile),
-        for (final profile in _profiles)
+        // Guest bucket: rows land in the guest bucket whatever
+        // label is chosen, so account profiles are not offered
+        // as destinations they are not.
+        if (!preview.guestBucket) Text(l10n.transferTargetProfile),
+        if (!preview.guestBucket)
+          for (final profile in _profiles)
           _button(
             '${profile['name']} · ID: ${profile['id']}'
             '${'${profile['id']}' == _targetProfileId ? ' ✓' : ''}',

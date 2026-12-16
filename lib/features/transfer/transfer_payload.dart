@@ -237,6 +237,16 @@ const _stamp = _Spec(_FieldKind.timestamp);
 /// are zero bytes in the payload and zero bytes in any Hive write.
 /// `coverHeaders` is deliberately absent: it can carry API keys, and a
 /// cover that needed it simply falls back on the new device.
+/// WatchStatus names a list-status row may carry (mirrors
+/// `WatchStatus` in core/models/watch_status.dart).
+const Set<String> _allowedListStatuses = {
+  'planning',
+  'watching',
+  'completed',
+  'paused',
+  'dropped',
+};
+
 const Map<String, Map<String, _Spec>> _rowSpecs = {
   'myList': {
     'id': _idStr,
@@ -277,6 +287,7 @@ const Map<String, Map<String, _Spec>> _rowSpecs = {
     'durationMs': _Spec(_FieldKind.integer, min: 0, max: 604800000),
     'updatedAt': _stamp,
     'malId': _trackerId,
+    'isAdult': _bool,
   },
   'readHistory': {
     'sourceId': _idStr,
@@ -291,6 +302,7 @@ const Map<String, Map<String, _Spec>> _rowSpecs = {
     'total': _pos,
     'updatedMs': _stamp,
     'type': _shortStr,
+    'isAdult': _bool,
   },
   'readPositions': {
     'key': _idStr,
@@ -298,8 +310,9 @@ const Map<String, Map<String, _Spec>> _rowSpecs = {
     'total': _pos,
     'read': _bool,
     'sentenceIndex': _pos,
+    'isAdult': _bool,
   },
-  'listStatus': {'key': _idStr, 'status': _shortStr},
+  'listStatus': {'key': _idStr, 'status': _shortStr, 'isAdult': _bool},
 };
 
 /// Public view of the row allowlist (field names per collection), so
@@ -312,8 +325,121 @@ Map<String, Set<String>> get transferRowAllowlist => {
 /// own loopback/LAN services. A cover or show URL naming an
 /// internal host would make this device fetch from the home
 /// network (or itself) on a peer's say-so.
+bool _isInternalIpv4(int addr) {
+  final a = (addr >> 24) & 0xff;
+  final b = (addr >> 16) & 0xff;
+  return a == 0 ||
+      a == 10 ||
+      a == 127 ||
+      (a == 100 && b >= 64 && b <= 127) ||
+      (a == 169 && b == 254) ||
+      (a == 172 && b >= 16 && b <= 31) ||
+      (a == 192 && b == 0) ||
+      (a == 192 && b == 168) ||
+      (a == 198 && (b == 18 || b == 19)) ||
+      a >= 224;
+}
+
+/// Parses one inet_aton-style numeric part: `0x` hex, leading-`0`
+/// octal, otherwise decimal. Null when not a clean number.
+int? _atonPart(String part) {
+  if (part.isEmpty) return null;
+  if (part.startsWith('0x')) {
+    final digits = part.substring(2);
+    if (digits.isEmpty || digits.contains(RegExp(r'[^0-9a-f]'))) return null;
+    return int.tryParse(digits, radix: 16);
+  }
+  if (part.contains(RegExp(r'[^0-9]'))) return null;
+  if (part.length > 1 && part.startsWith('0')) {
+    if (part.contains(RegExp(r'[89]'))) return null;
+    return int.tryParse(part, radix: 8);
+  }
+  return int.tryParse(part);
+}
+
+/// The IPv4 address [host] names in any inet_aton form (dotted
+/// quad, short `127.1`, single decimal/octal/hex integer), or null
+/// when [host] is not a numeric address at all. A numeric-looking
+/// host that does not parse cleanly returns -1: resolvers disagree
+/// on those, so they are refused rather than guessed at.
+int? _numericIpv4(String host) {
+  final parts = host.split('.');
+  if (parts.length > 4) return null;
+  final values = <int>[];
+  for (final part in parts) {
+    final value = _atonPart(part);
+    if (value == null) {
+      // All-numeric/hex labels that failed to parse (e.g. `08.1`,
+      // `999.1.1.1` handled below) are ambiguous, not hostnames.
+      final numericish = parts.every(
+        (p) => p.isNotEmpty && !p.contains(RegExp(r'[^0-9a-fx]')),
+      );
+      return numericish ? -1 : null;
+    }
+    values.add(value);
+  }
+  // inet_aton: the last part fills the remaining bytes.
+  for (var i = 0; i < values.length - 1; i++) {
+    if (values[i] > 255) return -1;
+  }
+  final lastBits = 8 * (5 - values.length);
+  if (values.last >= (1 << lastBits)) return -1;
+  var addr = values.last;
+  for (var i = 0; i < values.length - 1; i++) {
+    addr |= values[i] << (24 - 8 * i);
+  }
+  return addr;
+}
+
+/// Expands an IPv6 literal to its eight 16-bit groups, or null
+/// when it does not parse. Handles `::` compression and a dotted
+/// IPv4 tail.
+List<int>? _ipv6Groups(String host) {
+  var text = host;
+  final zone = text.indexOf('%');
+  if (zone >= 0) text = text.substring(0, zone);
+  if (text.contains('.')) {
+    final dot = text.lastIndexOf(':');
+    if (dot < 0) return null;
+    final v4 = _numericIpv4(text.substring(dot + 1));
+    if (v4 == null || v4 < 0) return null;
+    text =
+        '${text.substring(0, dot + 1)}'
+        '${(v4 >> 16).toRadixString(16)}:${(v4 & 0xffff).toRadixString(16)}';
+  }
+  final halves = text.split('::');
+  if (halves.length > 2) return null;
+  List<int>? parseSide(String side) {
+    if (side.isEmpty) return const [];
+    final groups = <int>[];
+    for (final part in side.split(':')) {
+      if (part.isEmpty ||
+          part.length > 4 ||
+          part.contains(RegExp(r'[^0-9a-f]'))) {
+        return null;
+      }
+      groups.add(int.parse(part, radix: 16));
+    }
+    return groups;
+  }
+
+  final head = parseSide(halves[0]);
+  if (head == null) return null;
+  if (halves.length == 1) return head.length == 8 ? head : null;
+  final tail = parseSide(halves[1]);
+  if (tail == null || head.length + tail.length >= 8) return null;
+  return [
+    ...head,
+    for (var i = head.length + tail.length; i < 8; i++) 0,
+    ...tail,
+  ];
+}
+
 bool _isInternalHost(String host) {
-  final h = host.toLowerCase();
+  var h = host.toLowerCase();
+  while (h.endsWith('.')) {
+    h = h.substring(0, h.length - 1);
+  }
   if (h == 'localhost' ||
       h.endsWith('.localhost') ||
       h.endsWith('.local') ||
@@ -322,29 +448,32 @@ bool _isInternalHost(String host) {
     return true;
   }
   if (h.contains(':')) {
-    // IPv6 literal (Uri.host strips the brackets).
-    return h == '::' ||
-        h == '::1' ||
-        h.startsWith('fe8') ||
-        h.startsWith('fe9') ||
-        h.startsWith('fea') ||
-        h.startsWith('feb') ||
-        h.startsWith('fc') ||
-        h.startsWith('fd');
+    final groups = _ipv6Groups(h);
+    if (groups == null) return true;
+    bool prefix(List<int> head) {
+      for (var i = 0; i < head.length; i++) {
+        if (groups[i] != head[i]) return false;
+      }
+      return true;
+    }
+
+    final embedded = (groups[6] << 16) | groups[7];
+    return prefix(const [0, 0, 0, 0, 0, 0, 0, 0]) ||
+        prefix(const [0, 0, 0, 0, 0, 0, 0, 1]) ||
+        // IPv4-mapped / IPv4-compatible: judge the embedded IPv4.
+        (prefix(const [0, 0, 0, 0, 0, 0xffff]) && _isInternalIpv4(embedded)) ||
+        (prefix(const [0, 0, 0, 0, 0, 0]) && _isInternalIpv4(embedded)) ||
+        // 6to4 embeds the IPv4 in groups 1-2.
+        (groups[0] == 0x2002 &&
+            _isInternalIpv4((groups[1] << 16) | groups[2])) ||
+        (groups[0] & 0xffc0) == 0xfe80 || // fe80::/10 link-local
+        (groups[0] & 0xfe00) == 0xfc00 || // fc00::/7 unique-local
+        (groups[0] & 0xff00) == 0xff00 || // multicast
+        prefix(const [0x2001, 0x0db8]); // documentation
   }
-  final parts = h.split('.');
-  if (parts.length != 4) return false;
-  final octets = [for (final part in parts) int.tryParse(part)];
-  if (octets.any((o) => o == null || o < 0 || o > 255)) return false;
-  final a = octets[0]!;
-  final b = octets[1]!;
-  return a == 0 ||
-      a == 10 ||
-      a == 127 ||
-      (a == 169 && b == 254) ||
-      (a == 172 && b >= 16 && b <= 31) ||
-      (a == 192 && b == 168) ||
-      a >= 224;
+  final numeric = _numericIpv4(h);
+  if (numeric != null) return numeric < 0 || _isInternalIpv4(numeric);
+  return false;
 }
 
 bool _safeUrl(Object? value, {bool allowZm = true}) {
@@ -360,7 +489,16 @@ bool _safeUrl(Object? value, {bool allowZm = true}) {
   if (uri.scheme.isEmpty) return !uri.hasAuthority;
   if (uri.scheme == 'zm') return allowZm;
   if (uri.scheme != 'http' && uri.scheme != 'https') return false;
-  return uri.host.isNotEmpty && !_isInternalHost(uri.host);
+  if (uri.host.isEmpty) return false;
+  // Hostnames only in plain ASCII label form (or an IPv6 literal):
+  // underscores, unicode dots, and percent tricks resolve
+  // differently across stacks, so a transferred cover may not
+  // use them to disguise an internal host.
+  if (!uri.host.contains(':') &&
+      uri.host.contains(RegExp(r'[^A-Za-z0-9.\-]'))) {
+    return false;
+  }
+  return !_isInternalHost(uri.host);
 }
 
 /// Validates one value against [spec]; returns the cleaned value or
@@ -447,6 +585,10 @@ Map<String, dynamic>? _cleanRow(
     // Keyed rows: the key itself is the legacy Hive key, so a
     // `p:`-prefixed key would land in another profile's bucket
     // when the target is the default profile.
+    return null;
+  }
+  if (collection == 'listStatus' &&
+      !_allowedListStatuses.contains(row['status'])) {
     return null;
   }
   return row;
@@ -612,6 +754,45 @@ const Set<String> _allowedLocales = {
 };
 const Set<String> _allowedReaderFonts = {'inter', 'serif', 'system'};
 
+/// Exact value allowlists for enum-like string settings, mirroring
+/// the pickers/prefs that write them. A crafted free-form string
+/// must not land in the receiver's prefs just because its key is
+/// allowlisted; unknown values are dropped, never guessed at.
+const Map<String, Map<String, Set<String>>> _settingsEnumAllowlist = {
+  'playback_prefs': {
+    'defaultQuality': {'auto', 'highest', '1080p', '720p', '480p'},
+    'defaultCategory': {'sub', 'dub'},
+    'playerOrientation': {'landscape', 'portrait', 'system'},
+    'closeConfirmation': {'double_back', 'confirm', 'direct'},
+  },
+  'reader_prefs': {
+    'theme': {'dark', 'black', 'sepia'},
+    'direction': {'ltr', 'rtl', 'vertical'},
+    'background': {'black', 'dark'},
+    'readingMode': {'ltr', 'rtl', 'webtoon'},
+    'fitMode': {'contain', 'width', 'height', 'original', 'smart'},
+    'mangaBackground': {'black', 'white', 'gray', 'system'},
+    'colorFilter': {'none', 'grayscale', 'invert', 'sepia'},
+    'customFilterBlend': {
+      'default',
+      'multiply',
+      'screen',
+      'overlay',
+      'dodge',
+      'lighten',
+    },
+    'orientation': {'system', 'portrait', 'landscape'},
+    'textDirection': {'auto', 'ltr', 'rtl'},
+  },
+  'ui_prefs': {
+    'listAnimStyle': {'rise', 'fade', 'zoom'},
+  },
+  'search_view_prefs': {
+    'layout': {'vertical', 'horizontal'},
+    'sort': {'bestMatch', 'newest', 'titleAsc', 'titleDesc'},
+  },
+};
+
 Map<String, Map<String, dynamic>> _cleanSettings(
   Map<dynamic, dynamic> raw, {
   void Function()? onRejected,
@@ -642,7 +823,9 @@ Map<String, Map<String, dynamic>> _cleanSettings(
               tab,
         ].take(5).toList();
       }
+      final enumValues = _settingsEnumAllowlist['${entry.key}']?[key];
       if (cleaned == null ||
+          (enumValues != null && !enumValues.contains(cleaned)) ||
           (entry.key == 'locale_prefs' &&
               !_allowedLocales.contains(cleaned)) ||
           (entry.key == 'nav_prefs' &&
@@ -1013,9 +1196,10 @@ class TransferPreview {
   final bool profileCreated;
   final bool profileConflict;
 
-  /// Adult-flagged My List rows refused because the target is a
-  /// Kids profile. Refused by default; there is no opt-in that
-  /// lands adult content in a Kids bucket via transfer.
+  /// Rows refused because the effective bucket is a Kids profile
+  /// and the row is adult-flagged, or unflagged from a non-Kids
+  /// sender (unproven). There is no opt-in that lands adult or
+  /// unproven content in a Kids bucket via transfer.
   final int adultRejected;
 
   /// Rows land in the signed-out guest bucket, not in any account
@@ -1119,6 +1303,29 @@ TransferMergePlan computeTransferPlan({
           payload.profile['id'] == targetProfileId &&
           payload.profile['isKids'] == true);
   final isGuestBucket = bucketId == kGuestProfileId;
+  // Adult gate follows the EFFECTIVE bucket: rows landing in the
+  // guest bucket are not in a Kids profile, whatever target label
+  // was chosen. A bucket profile that is Kids gates even when the
+  // chosen target label differs.
+  final bucketProfile = current.profiles
+      .where((p) => p['id'] is String && p['id'] == bucketId)
+      .firstOrNull;
+  final kidsBucket =
+      !isGuestBucket &&
+      (targetIsKids || bucketProfile?['isKids'] == true);
+  final senderIsKids = payload.profile['isKids'] == true;
+  // Legacy profile ids containing ':' (e.g. `a::b`) prefix-collide
+  // with a valid bucket: a write for bucket `a` with legacy key
+  // `b::x` is byte-identical to bucket `a::b`'s key for `x`. Any
+  // write that would fall under another existing profile's prefix
+  // is refused, whatever collection it came from.
+  final otherPrefixes = [
+    for (final p in current.profiles)
+      if (p['id'] is String &&
+          p['id'] != bucketId &&
+          (p['id'] as String).contains(':'))
+        'p:${p['id']}::',
+  ];
   var adultRejected = 0;
   final writes = <TransferWrite>[];
   var newRows = 0;
@@ -1147,10 +1354,15 @@ TransferMergePlan computeTransferPlan({
       final row = _cleanRow(collection, raw, nowMs: planNowMs);
       if (row == null) {
         rejected++;
-      } else if (collection == 'myList' &&
-          targetIsKids &&
-          row['isAdult'] == true) {
-        // Adult content never lands in a Kids profile by default.
+      } else if (kidsBucket &&
+          (row['isAdult'] == true ||
+              (row['isAdult'] == null && !senderIsKids))) {
+        // Adult content never lands in a Kids bucket. History and
+        // reading rows carry no adult signal in the store, so from
+        // a non-Kids sender only a row explicitly proven safe
+        // (`isAdult: false`) may land; unflagged is refused and
+        // counted in the preview, never silently merged. A Kids
+        // sender's unflagged rows are its own Kids library.
         adultRejected++;
       } else {
         cleanedIncoming.add(row);
@@ -1186,6 +1398,10 @@ TransferMergePlan computeTransferPlan({
         continue;
       }
       final scopedKey = profileScopedKey(ProfileId(bucketId), hiveKey(id));
+      if (otherPrefixes.any(scopedKey.startsWith)) {
+        rejected++;
+        continue;
+      }
       final currentRow = existingById[id];
       if (currentRow == null) {
         newRows++;
@@ -1380,4 +1596,191 @@ TransferMergePlan computeTransferPlan({
     writes: List.unmodifiable(writes),
     planHash: sha256.convert(utf8.encode(canonical)).toString(),
   );
+}
+
+/// Per-box + per-key + value-shape allowlist for a single Hive
+/// write, used by the commit/journal layer as defense in depth:
+/// even a hand-crafted plan or journal entry may only write what
+/// the plan itself could have produced. Library keys must be
+/// unscoped (default bucket) or scoped to a strictly valid bucket
+/// (or the guest bucket), and the value must be exactly the
+/// cleaned row for that key's identity; settings keys/values must
+/// pass the same cleaning as the payload; the profile list must
+/// be a bounded list of clean, unique, adoptable profiles.
+bool isValidTransferWrite(String box, String key, Object? value) {
+  const libraryBoxes = {
+    'my_list': 'myList',
+    'watch_history': 'history',
+    'read_history': 'readHistory',
+    'read_positions': 'readPositions',
+    'list_status': 'listStatus',
+  };
+  final collection = libraryBoxes[box];
+  if (collection != null) {
+    if (key.isEmpty || key.length > 1024) return false;
+    var remainder = key;
+    if (key.startsWith('p:')) {
+      final sep = key.indexOf('::', 2);
+      if (sep <= 2) return false;
+      final bucket = key.substring(2, sep);
+      if (bucket != kGuestProfileId && !isValidProfileId(bucket)) {
+        return false;
+      }
+      remainder = key.substring(sep + 2);
+      if (remainder.isEmpty || remainder.startsWith('p:')) return false;
+    }
+    final nowMs = DateTime.now().millisecondsSinceEpoch;
+    if (collection == 'listStatus') {
+      return _allowedListStatuses.contains(value);
+    }
+    if (value is! Map) return false;
+    final row = Map<String, dynamic>.from(value);
+    if (collection == 'readPositions') {
+      final cleaned = _cleanRow(
+        collection,
+        {...row, 'key': remainder},
+        nowMs: nowMs,
+      );
+      if (cleaned == null) return false;
+      cleaned.remove('key');
+      return _deepEquals(cleaned, row);
+    }
+    final cleaned = _cleanRow(collection, row, nowMs: nowMs);
+    if (cleaned == null || !_deepEquals(cleaned, row)) return false;
+    final idField = collection == 'myList' ? 'id' : 'showId';
+    final identity = '${row['sourceId']}::${row[idField]}';
+    return remainder == identity ||
+        remainder == hiveKey(identity) ||
+        remainder.startsWith('h:');
+  }
+  if (box == 'viewer_profiles') {
+    if (!key.startsWith('profiles:') || key.length <= 'profiles:'.length) {
+      return false;
+    }
+    if (value is! List || value.length > transferMaxProfiles) return false;
+    final ids = <String>{};
+    for (final entry in value) {
+      if (entry is! Map) return false;
+      final profile = Map<String, dynamic>.from(entry);
+      if (profile.keys.any((k) => !transferProfileFields.contains(k))) {
+        return false;
+      }
+      final cleaned = _cleanProfile(profile);
+      // Existing profiles round-trip with explicit nulls for
+      // unset optional fields; those are the same profile.
+      final withoutNulls = {
+        for (final e in profile.entries)
+          if (e.value != null) e.key: e.value,
+      };
+      if (!_deepEquals(cleaned, withoutNulls)) return false;
+      final id = profile['id'];
+      final name = profile['name'];
+      if (!isValidProfileId(id) ||
+          name is! String ||
+          name.isEmpty ||
+          name.length > transferMaxProfileNameLength ||
+          !ids.add(id as String)) {
+        return false;
+      }
+    }
+    return true;
+  }
+  if (transferSettingsAllowlist.containsKey(box)) {
+    final cleaned = _cleanSettings({
+      box: {key: value},
+    });
+    return cleaned[box]?[key] != null &&
+        _deepEquals(cleaned[box]![key], value);
+  }
+  return false;
+}
+
+/// Journal-restore variant of [isValidTransferWrite]: the key
+/// must be exactly as strict, but the value is the receiver's own
+/// previous row/setting being put back, so it may carry fields
+/// the transfer allowlist would strip (e.g. `coverHeaders`).
+/// Identity must still match the key, forbidden credential fields
+/// are still refused, and settings values must match the type
+/// their readers cast to.
+bool isValidJournalRestore(
+  String box,
+  String key,
+  Object? value, {
+  required bool existed,
+}) {
+  const libraryBoxes = {
+    'my_list': 'myList',
+    'watch_history': 'history',
+    'read_history': 'readHistory',
+    'read_positions': 'readPositions',
+    'list_status': 'listStatus',
+  };
+  final collection = libraryBoxes[box];
+  if (collection != null) {
+    if (key.isEmpty || key.length > 1024) return false;
+    var remainder = key;
+    if (key.startsWith('p:')) {
+      final sep = key.indexOf('::', 2);
+      if (sep <= 2) return false;
+      final bucket = key.substring(2, sep);
+      if (bucket != kGuestProfileId && !isValidProfileId(bucket)) {
+        return false;
+      }
+      remainder = key.substring(sep + 2);
+      if (remainder.isEmpty || remainder.startsWith('p:')) return false;
+    }
+    if (!existed) return true;
+    if (collection == 'listStatus') {
+      return _allowedListStatuses.contains(value);
+    }
+    if (value is! Map) return false;
+    if (scanForbiddenTransferKeys(value).isNotEmpty) return false;
+    if (collection == 'readPositions') {
+      return value['pos'] is num && value['total'] is num;
+    }
+    final idField = collection == 'myList' ? 'id' : 'showId';
+    final source = value['sourceId'];
+    final id = value[idField];
+    if (source is! String || id is! String) return false;
+    final identity = '$source::$id';
+    return remainder == identity ||
+        remainder == hiveKey(identity) ||
+        remainder.startsWith('h:');
+  }
+  if (box == 'viewer_profiles') {
+    if (!key.startsWith('profiles:') || key.length <= 'profiles:'.length) {
+      return false;
+    }
+    if (!existed) return true;
+    if (value is! List || value.length > transferMaxProfiles) return false;
+    if (scanForbiddenTransferKeys(value).isNotEmpty) return false;
+    final ids = <String>{};
+    for (final entry in value) {
+      if (entry is! Map) return false;
+      final id = entry['id'];
+      final name = entry['name'];
+      if (!isValidProfileId(id) ||
+          name is! String ||
+          name.isEmpty ||
+          name.length > transferMaxProfileNameLength ||
+          (entry.containsKey('isKids') && entry['isKids'] is! bool) ||
+          !ids.add(id as String)) {
+        return false;
+      }
+    }
+    return true;
+  }
+  final spec = _settingsSpecs[box]?[key];
+  if (spec == null) return false;
+  if (!existed) return true;
+  return switch (spec.kind) {
+    _FieldKind.boolean => value is bool,
+    _FieldKind.integer ||
+    _FieldKind.number ||
+    _FieldKind.timestamp => value is num && value.isFinite,
+    _FieldKind.string || _FieldKind.url =>
+      value is String && value.length <= 4096,
+    _FieldKind.stringList =>
+      value is List && value.every((item) => item is String),
+  };
 }

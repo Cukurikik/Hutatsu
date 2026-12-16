@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
-import 'package:hive/hive.dart';
 
 import '../../core/di/injector.dart';
 import '../../core/download/chapter_download.dart';
@@ -80,7 +79,7 @@ class _ChapterDownloadsScreenState extends State<ChapterDownloadsScreen> {
     // rebuilding a few thousand rows twice a second for a progress bar on one
     // of them is what made this screen crawl — the progress tiles subscribe
     // to it themselves instead.
-    final content = ValueListenableBuilder<Box<Map>>(
+    final content = ValueListenableBuilder<int>(
       valueListenable: store.listenable(),
       builder: (context, box, _) {
         final all = store.all();
@@ -652,7 +651,7 @@ class _DownloadedChaptersScreen extends StatelessWidget {
           style: AppText.headline,
         ),
       ),
-      body: ValueListenableBuilder<Box<Map>>(
+      body: ValueListenableBuilder<int>(
         valueListenable: store.listenable(),
         builder: (context, _, _) {
           final q = query.trim().toLowerCase();

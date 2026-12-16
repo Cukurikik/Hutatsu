@@ -77,7 +77,7 @@ class _ThrowOnceDirStore extends ChapterDownloadStore {
 /// through. Models a box that fails mid-download.
 class _ProgressThrowingStore extends ChapterDownloadStore {
   @override
-  Future<void> put(ChapterDownload d) {
+  Future<bool> put(ChapterDownload d) {
     if (d.pagesDone > 0 && d.status == ChapterDownloadStatus.downloading) {
       throw StateError('box write failed');
     }

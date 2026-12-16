@@ -46,14 +46,14 @@ class _CountingStore extends ChapterDownloadStore {
   int rowsWritten = 0;
 
   @override
-  Future<void> put(ChapterDownload d) {
+  Future<bool> put(ChapterDownload d) {
     putCalls++;
     rowsWritten++;
     return super.put(d);
   }
 
   @override
-  Future<void> putAll(List<ChapterDownload> ds) {
+  Future<bool> putAll(List<ChapterDownload> ds) {
     putAllCalls++;
     rowsWritten += ds.length;
     return super.putAll(ds);

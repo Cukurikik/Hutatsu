@@ -65,8 +65,16 @@ class ChapterDownloadStore {
   Box<Map>? get _openBoxOrNull =>
       Hive.isBoxOpen(boxName) ? _box : null;
 
+  /// Bumped on every successful add/update/delete, shared across
+  /// instances. A revision notifier instead of the box's own
+  /// listenable: that one throws when the box is closed, which
+  /// is exactly the shutdown race the guards below exist for.
+  /// Builders read through [all] anyway, never the box value.
+  static final ValueNotifier<int> _revision = ValueNotifier<int>(0);
+
   /// Notifies the downloads screen on any add/update/delete.
-  ValueListenable<Box<Map>> listenable() => _box.listenable();
+  /// Safe to call with the box closed.
+  ValueListenable<int> listenable() => _revision;
 
   /// Parsed records, newest first.
   ///
@@ -125,27 +133,48 @@ class ChapterDownloadStore {
       get(EntityId(ChapterDownload.idFor(sourceId, chapterUrl)))?.status ==
       ChapterDownloadStatus.done;
 
-  Future<void> put(ChapterDownload d) {
+  /// False when the box was closed (shutdown/cancel unwind) and
+  /// the record was NOT saved — callers must not claim it was.
+  /// A real storage error while the box is open still throws.
+  Future<bool> put(ChapterDownload d) async {
     _cache = null;
     final box = _openBoxOrNull;
-    if (box == null) return Future.value();
-    return box.put(d.id, d.toJson());
+    if (box == null) return false;
+    try {
+      await box.put(d.id, d.toJson());
+    } on HiveError {
+      if (!Hive.isBoxOpen(boxName)) return false;
+      rethrow;
+    }
+    _revision.value++;
+    return true;
   }
 
   /// One write for a whole batch. Queueing a long series chapter-by-chapter
   /// meant a box write and a listener notify each, which is what made a big
   /// "download all" lock the UI up.
-  Future<void> putAll(List<ChapterDownload> ds) {
+  Future<bool> putAll(List<ChapterDownload> ds) async {
     _cache = null;
     final box = _openBoxOrNull;
-    if (box == null) return Future.value();
-    return box.putAll({for (final d in ds) d.id: d.toJson()});
+    if (box == null) return false;
+    try {
+      await box.putAll({for (final d in ds) d.id: d.toJson()});
+    } on HiveError {
+      if (!Hive.isBoxOpen(boxName)) return false;
+      rethrow;
+    }
+    _revision.value++;
+    return true;
   }
 
   /// Drops the record and the files. Both halves are best-effort: a record
   /// with no folder (or the reverse) is still worth clearing.
-  Future<void> remove(EntityId id) async {
+  /// False when the box is closed: files are left untouched
+  /// then, because the record survives and must not point at
+  /// deleted files.
+  Future<bool> remove(EntityId id) async {
     _cache = null;
+    if (_openBoxOrNull == null) return false;
     final d = get(id);
     if (d != null) {
       // The reader may still hold the archive open.
@@ -171,7 +200,16 @@ class ChapterDownloadStore {
       await deleteDir(dir);
       await deleteDir(Directory('${dir.path}$partSuffix'));
     }
-    await _openBoxOrNull?.delete(id);
+    final box = _openBoxOrNull;
+    if (box == null) return false;
+    try {
+      await box.delete(id);
+    } on HiveError {
+      if (!Hive.isBoxOpen(boxName)) return false;
+      rethrow;
+    }
+    _revision.value++;
+    return true;
   }
 
   /// The published folder that belongs to this chapter ALONE, or null when it

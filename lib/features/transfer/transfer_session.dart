@@ -268,6 +268,19 @@ class _FramePump {
     socket.add([...data, 10]);
   }
 
+  /// Flushes queued frames to the OS, applying backpressure: the
+  /// sender awaits this per chunk instead of piling a whole
+  /// payload (tens of MiB base64) into the socket buffer.
+  Future<void> flush() async {
+    if (_closed) {
+      throw const TransferException(
+        'disconnected',
+        'The other device disconnected. Nothing was changed.',
+      );
+    }
+    await socket.flush();
+  }
+
   void close() {
     if (_closed) return;
     _closed = true;
@@ -391,6 +404,7 @@ Future<TransferResult> _runSender(
     ByteData.sublistView(body).setUint32(0, i);
     body.setRange(4, body.length, chunks[i]);
     session.sendSealed('chunk', body);
+    await session.pump.flush();
     onProgress?.call(i + 1, chunks.length);
   }
   // The receiver may spend up to the preview timeout deciding;
@@ -626,6 +640,20 @@ Future<TransferResult> _runReceiver(
   );
 }
 
+/// Exchanges device names over the sealed channel. Names never
+/// ride the plaintext hello: any LAN connector could otherwise
+/// harvest hostnames before authentication. Only a peer that
+/// proved the QR secret learns the name, and only in time for
+/// the SAS screen to show it.
+Future<String> _exchangeNames(
+  _SealedSession session,
+  String deviceName,
+) async {
+  session.sendJson('intro', {'name': sanitizeDeviceName(deviceName)});
+  final intro = await session.readJson('intro', _confirmTimeout);
+  return sanitizeDeviceName(intro['name']);
+}
+
 /// Both sides confirm the SAS explicitly, in parallel: each sends
 /// its sealed confirmation only after its own user agreed, and waits
 /// for the peer's. Either refusal aborts before payload.
@@ -691,7 +719,15 @@ class TransferHost {
     String? addressOverride,
     int port = 0,
   }) async {
-    final server = await ServerSocket.bind(InternetAddress.anyIPv4, port);
+    final ServerSocket server;
+    try {
+      server = await ServerSocket.bind(InternetAddress.anyIPv4, port);
+    } on SocketException {
+      throw const TransferException(
+        'no_network',
+        'Connect this device to Wi-Fi first.',
+      );
+    }
     final address = addressOverride ?? await _lanAddress();
     if (address == null) {
       await server.close();
@@ -857,7 +893,6 @@ class TransferHost {
             'hostNonce': hostNonce,
             'transferId': transferId,
             'direction': direction.wireName,
-            'name': sanitizeDeviceName(deviceName),
           });
           // Unauthenticated phase: any failure here drops only this
           // connection. The secret is claimed after the proof
@@ -944,10 +979,11 @@ class TransferHost {
             direction,
             cancelled: _cancelSignal.future,
           );
+          final peerName = await _exchangeNames(session, deviceName);
           await _confirmSas(
             session,
             keys.sas,
-            sanitizeDeviceName(hello['name']),
+            peerName,
             confirmSas,
             confirmTimeout: confirmTimeout,
           );
@@ -1010,11 +1046,33 @@ class TransferGuestSession {
     Duration previewTimeout = _previewTimeout,
     Duration chunkPhaseTimeout = _chunkPhaseTimeout,
   }) async {
-    final socket = await Socket.connect(
+    // Cancel races the connect itself: an unroutable address
+    // would otherwise hold the guest for the full handshake
+    // timeout after the user already cancelled.
+    final connectFuture = Socket.connect(
       qr.address,
       qr.port,
       timeout: _handshakeTimeout,
     );
+    final Socket socket;
+    try {
+      socket = await Future.any([
+        connectFuture,
+        _cancelSignal.future.then<Socket>(
+          (_) => throw const TransferException(
+            'cancelled',
+            'Transfer cancelled. Nothing was changed.',
+          ),
+        ),
+      ]);
+    } catch (_) {
+      // If the connect eventually lands after a cancel, close it
+      // instead of leaking a socket nobody owns.
+      unawaited(
+        connectFuture.then((late) => late.destroy()).catchError((_) {}),
+      );
+      rethrow;
+    }
     if (_cancelled) {
       socket.destroy();
       throw const TransferException(
@@ -1065,7 +1123,6 @@ class TransferGuestSession {
         'guestKey': key.publicHex,
         'guestNonce': guestNonce,
         'direction': direction.wireName,
-        'name': sanitizeDeviceName(deviceName),
         'proof': transferProof(qr.secret, label: 'guest', transcript: transcript),
       });
       final paired = await pump.read(_handshakeTimeout);
@@ -1097,10 +1154,11 @@ class TransferGuestSession {
         direction,
         cancelled: _cancelSignal.future,
       );
+      final peerName = await _exchangeNames(session, deviceName);
       await _confirmSas(
         session,
         keys.sas,
-        sanitizeDeviceName(hello['name']),
+        peerName,
         confirmSas,
         confirmTimeout: confirmTimeout,
       );

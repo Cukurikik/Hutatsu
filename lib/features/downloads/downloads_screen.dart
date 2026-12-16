@@ -467,7 +467,7 @@ class _DownloadsScreenState extends State<DownloadsScreen>
 
   // Chapter counts update independently of the video library.
   Widget _chapterLinks(ChapterDownloadStore store) {
-    return ValueListenableBuilder<Box<Map>>(
+    return ValueListenableBuilder<int>(
       valueListenable: store.listenable(),
       builder: (context, box, _) => sourcesTabBar(
         [

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:hive/hive.dart';
 
 import '../../core/hive/hive_key.dart';
@@ -132,6 +134,7 @@ class TransferHiveStore {
     String boxName,
     String profileId, {
     required bool statusOnly,
+    List<Map<String, dynamic>> profiles = const [],
   }) {
     if (!_validBucket(profileId)) return const [];
     final box = _openBox(boxName);
@@ -153,6 +156,18 @@ class TransferHiveStore {
           ? key
           : key.substring(prefix.length);
       if (legacyKey.isEmpty || legacyKey.startsWith('p:')) continue;
+      // Longest-owner wins: `p:a::b::legacy` is bucket `a::b`'s
+      // row when that legacy profile exists, not profile `a`'s
+      // keyed row `b::legacy`. Exporting it under `a` would leak
+      // the other profile's rows into the payload.
+      final ownedByLonger = profiles.any((profile) {
+        final id = profile['id'];
+        return id is String &&
+            id != profileId &&
+            id.contains(':') &&
+            key.startsWith('p:$id::');
+      });
+      if (ownedByLonger) continue;
       final value = box.get(key);
       if (statusOnly) {
         if (value is String) out.add({'key': legacyKey, 'status': value});
@@ -198,8 +213,18 @@ class TransferHiveStore {
       myList: _ownedRows('my_list', profileId, 'id'),
       history: _ownedRows('watch_history', profileId, 'showId'),
       readHistory: _ownedRows('read_history', profileId, 'showId'),
-      readPositions: _ownedKeyed('read_positions', profileId, statusOnly: false),
-      listStatus: _ownedKeyed('list_status', profileId, statusOnly: true),
+      readPositions: _ownedKeyed(
+        'read_positions',
+        profileId,
+        statusOnly: false,
+        profiles: profiles,
+      ),
+      listStatus: _ownedKeyed(
+        'list_status',
+        profileId,
+        statusOnly: true,
+        profiles: profiles,
+      ),
       settings: settings,
       profiles: profiles,
       profilesKey: profilesKey,
@@ -271,6 +296,19 @@ class TransferHiveStore {
           !_validJournalValue(entry['value'], 0)) {
         return false;
       }
+      // Per-box is not enough: the key itself and the value shape
+      // must be ones a real commit could have snapshotted, so a
+      // crafted journal cannot restore e.g. an external-player
+      // package, a forged profile list, or a row into a Kids
+      // bucket under a mismatched identity.
+      if (!isValidJournalRestore(
+        boxName,
+        key,
+        entry['value'],
+        existed: entry['existed'] == true,
+      )) {
+        return false;
+      }
     }
     return true;
   }
@@ -325,10 +363,32 @@ class TransferHiveStore {
   /// callers join the same run instead of starting a second one.
   static final Map<String, Future<String?>> _recoveryInFlight = {};
 
+  /// One serial lock per journal box, shared across instances:
+  /// commit and recovery can never interleave, so a recovery that
+  /// starts after a commit's pending journal lands cannot roll
+  /// the commit back mid-flight, and two commits cannot snapshot
+  /// over each other.
+  static final Map<String, Future<void>> _locks = {};
+
+  Future<T> _withLock<T>(Future<T> Function() body) async {
+    final previous = _locks[journalBoxName] ?? Future<void>.value();
+    final gate = Completer<void>();
+    _locks[journalBoxName] = gate.future;
+    try {
+      await previous;
+      return await body();
+    } finally {
+      gate.complete();
+      if (identical(_locks[journalBoxName], gate.future)) {
+        _locks.remove(journalBoxName);
+      }
+    }
+  }
+
   Future<String?> recoverPending() {
     final running = _recoveryInFlight[journalBoxName];
     if (running != null) return running;
-    final future = _recoverPending();
+    final future = _withLock(_recoverPending);
     _recoveryInFlight[journalBoxName] = future;
     return future.whenComplete(() {
       if (identical(_recoveryInFlight[journalBoxName], future)) {
@@ -417,12 +477,21 @@ class TransferHiveStore {
   /// Atomically commits [plan]. Returns true when applied now,
   /// false when this transfer id had already been applied.
   /// Any failure leaves the store exactly as before and rethrows.
-  Future<bool> commitPlan(TransferMergePlan plan) async {
-    // Never race a boot/screen recovery rollback: join it first.
-    await recoverPending();
-    // A plan may only write allowlisted boxes, however it was
-    // constructed; anything else is refused before any snapshot.
-    if (plan.writes.any((write) => !writableBoxes.contains(write.box))) {
+  Future<bool> commitPlan(TransferMergePlan plan) =>
+      _withLock(() => _commitPlanLocked(plan));
+
+  Future<bool> _commitPlanLocked(TransferMergePlan plan) async {
+    // Never race a boot/screen recovery rollback: run it first,
+    // inside the same lock so nothing interleaves with the commit.
+    await _recoverPending();
+    // A plan may only write allowlisted box+key+value shapes,
+    // however it was constructed; anything else is refused
+    // before any snapshot.
+    if (plan.writes.any(
+      (write) =>
+          !writableBoxes.contains(write.box) ||
+          !isValidTransferWrite(write.box, write.key, write.value),
+    )) {
       throw const TransferException(
         'commit_failed',
         'The transfer could not be saved. Nothing was changed.',

@@ -186,7 +186,7 @@ void main() {
           library: {
             'myList': [
               {'sourceId': 's', 'id': '1', 'title': 'Adult', 'isAdult': true},
-              {'sourceId': 's', 'id': '2', 'title': 'Kids ok'},
+              {'sourceId': 's', 'id': '2', 'title': 'Kids ok', 'isAdult': false},
             ],
           },
         ),
@@ -728,6 +728,13 @@ void main() {
         );
       }
 
+      // Sealed intro first: names no longer ride the plaintext hello.
+      sendSealed(
+        'intro',
+        utf8.encode(jsonEncode({'name': 'Raw'})),
+      );
+      final intro = await next();
+      channel.open(intro);
       sendSealed('confirm', utf8.encode(jsonEncode({'sas': true})));
       final confirm = await next();
       channel.open(confirm);
