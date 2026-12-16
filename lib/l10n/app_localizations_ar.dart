@@ -7446,4 +7446,169 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get transferPairNote =>
       'يعرض أحد الجهازين رمز QR ويمسحه الآخر بكاميرا الهاتف. النقل من تلفاز إلى تلفاز وسطح المكتب غير مدعوم.';
+
+  @override
+  String get smartCollections => 'المجموعات الذكية';
+
+  @override
+  String get newSmartCollection => 'مجموعة ذكية جديدة';
+
+  @override
+  String get editSmartCollection => 'تعديل المجموعة الذكية';
+
+  @override
+  String get smartCollectionNameHint => 'مثال: أكشن لم يُشاهد';
+
+  @override
+  String get smartLocalOnlyNote =>
+      'المجموعات الذكية موجودة على هذا الجهاز لهذا الملف فقط. لا تتم مزامنتها مع حسابك.';
+
+  @override
+  String get smartMatchAll => 'مطابقة كل القواعد';
+
+  @override
+  String get smartMatchAny => 'مطابقة أي قاعدة';
+
+  @override
+  String get smartAddRule => 'إضافة قاعدة';
+
+  @override
+  String get smartNoRules =>
+      'لا قواعد بعد. مجموعة بلا قواعد لا تطابق شيئًا — أضف قاعدة لملئها.';
+
+  @override
+  String get smartRuleGenre => 'النوع';
+
+  @override
+  String get smartRuleWatchStatus => 'حالتي';
+
+  @override
+  String get smartRulePublicationStatus => 'حالة النشر';
+
+  @override
+  String get smartRuleCatalogueScore => 'نتيجة الكتالوج (0-100)';
+
+  @override
+  String get smartRuleUserScore => 'نتيجتي';
+
+  @override
+  String get smartRuleYear => 'سنة الإصدار';
+
+  @override
+  String get smartRuleSource => 'المصدر';
+
+  @override
+  String get smartRuleSavedFrom => 'حُفظ من';
+
+  @override
+  String get smartRuleMediaType => 'النوع';
+
+  @override
+  String get smartRuleUnwatched => 'لم يبدأ بعد';
+
+  @override
+  String get smartRuleStaleDays => 'لم يُلمس منذ أيام';
+
+  @override
+  String smartStaleSummary(int days) {
+    return 'لم يُلمس منذ $days يومًا على الأقل';
+  }
+
+  @override
+  String get smartGenreAnyNote =>
+      'يطابق العنوان إذا كان لديه أي من الأنواع المختارة.';
+
+  @override
+  String get smartYearUnknownNote =>
+      'العناوين المحفوظة لا تحمل سنة إصدار على هذا الجهاز، لذا لا يمكن لقاعدة السنة الحكم عليها بعد.';
+
+  @override
+  String get smartPreviewTitle => 'معاينة';
+
+  @override
+  String smartPreviewMatched(int count) {
+    return '$count عنوانًا يطابق';
+  }
+
+  @override
+  String smartPreviewUnknown(int count) {
+    return '$count عنوانًا تعذر الحكم عليه (بيانات مفقودة)';
+  }
+
+  @override
+  String smartPreviewGated(int count) {
+    return '$count عنوانًا للبالغين مخفي بواسطة هذا الملف';
+  }
+
+  @override
+  String get smartPreviewEmpty => 'لا عناوين تطابق هذه القواعد بعد.';
+
+  @override
+  String get smartPreviewAllUnknown =>
+      'لم يطابق شيء، وبعض العناوين تعذر الحكم عليها لأن بياناتها مفقودة.';
+
+  @override
+  String get smartDeleteCollection => 'حذف المجموعة الذكية';
+
+  @override
+  String smartDeleteConfirm(String name) {
+    return 'حذف $name؟ تبقى عناوينك؛ تختفي مجموعة القواعد هذه فقط.';
+  }
+
+  @override
+  String get smartSaveFailed =>
+      'تعذر الحفظ. قد يكون الاسم مستخدمًا أو تم بلوغ حد.';
+
+  @override
+  String smartRuleLimit(int count) {
+    return '$count قاعدة كحد أقصى لكل مجموعة.';
+  }
+
+  @override
+  String get smartMin => 'الأدنى';
+
+  @override
+  String get smartMax => 'الأقصى';
+
+  @override
+  String get smartDays => 'أيام';
+
+  @override
+  String get smartInvalidRange =>
+      'أدخل نطاقًا صالحًا (الأدنى لا يتجاوز الأقصى).';
+
+  @override
+  String get smartPickValues => 'اختر القيم';
+
+  @override
+  String get smartCustomValueHint => 'أضف قيمتك الخاصة';
+
+  @override
+  String get smartRemoveRule => 'إزالة القاعدة';
+
+  @override
+  String smartMoreTitles(int count) {
+    return 'و$count أخرى';
+  }
+
+  @override
+  String get smartPubOngoing => 'مستمر';
+
+  @override
+  String get smartPubCompleted => 'مكتمل';
+
+  @override
+  String get smartPubHiatus => 'توقف مؤقت';
+
+  @override
+  String get smartPubCancelled => 'ملغي';
+
+  @override
+  String get smartPubUnknown => 'غير معروف';
+
+  @override
+  String get smartTypeManga => 'مانغا';
+
+  @override
+  String get smartTypeNovel => 'رواية';
 }

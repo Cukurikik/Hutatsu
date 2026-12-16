@@ -9,6 +9,9 @@ import '../../core/mode/content_mode_cubit.dart';
 import '../../core/models/media_item.dart';
 import '../../core/models/provider_info.dart';
 import '../../core/models/watch_status.dart';
+import '../../core/collections/smart_collection.dart';
+import '../../core/collections/smart_collection_evaluator.dart';
+import '../../core/collections/smart_collection_store.dart';
 import '../../core/playback/category_store.dart';
 import '../../core/playback/my_list.dart';
 import '../../core/profiles/profile_scope.dart';
@@ -33,6 +36,8 @@ import '../../core/ui/tracker_badge.dart';
 import 'cubit/my_list_cubit.dart';
 import 'cubit/tracker_list_cubit.dart';
 import 'library_filter.dart';
+import 'smart_collection_editor.dart';
+import 'smart_collection_facts.dart';
 import 'home_screen_tv.dart' show TvBackdropStage;
 import 'my_list_tv_panel.dart';
 import 'tv_search/tv_glass_pill.dart';
@@ -88,6 +93,23 @@ class _MyListScreenTvState extends State<MyListScreenTv> {
   bool _pickedFilter = false;
   String? _customListFilter;
   String? _categoryFilter;
+  String? _smartFilter;
+  List<MyListEntry> _lastEntries = const [];
+
+  SmartCollectionStore? get _smart => sl.isRegistered<SmartCollectionStore>()
+      ? sl<SmartCollectionStore>()
+      : null;
+
+  void _onSmartChanged() {
+    if (mounted) setState(() {});
+  }
+
+  /// Smart collections the TV can show: video mode only, so ones
+  /// stamped manga/novel stay on the phone's reading tabs.
+  List<SmartCollection> get _smartCollections => [
+    for (final c in _smart?.all() ?? const <SmartCollection>[])
+      if (c.kind == null || c.kind == 'anime' || _smartFilter == c.id) c,
+  ];
   ListSort? _sort = ListSortPrefs.sortBy;
   bool _sortDesc = ListSortPrefs.descending;
 
@@ -151,7 +173,14 @@ class _MyListScreenTvState extends State<MyListScreenTv> {
   }
 
   @override
+  void initState() {
+    super.initState();
+    _smart?.revision.addListener(_onSmartChanged);
+  }
+
+  @override
   void dispose() {
+    _smart?.revision.removeListener(_onSmartChanged);
     _stageFocus.dispose();
     _firstPosterWrap.dispose();
     super.dispose();
@@ -342,7 +371,7 @@ class _MyListScreenTvState extends State<MyListScreenTv> {
 
   Future<void> _arrangeTabs(List<ListCategory> categories) async {
     final profileId = _cats?.profileId ?? kDefaultProfileId;
-    await Navigator.of(context).pushArrangeTabs<void>(ArrangeTabsRouteArgs(categories: categories, profileId: profileId, reading: sl.isRegistered<ContentModeCubit>() &&
+    await Navigator.of(context).pushArrangeTabs<void>(ArrangeTabsRouteArgs(categories: categories, smartCollections: _smartCollections, profileId: profileId, reading: sl.isRegistered<ContentModeCubit>() &&
               sl<ContentModeCubit>().state.isReading));
     if (mounted) setState(() {});
   }
@@ -352,13 +381,64 @@ class _MyListScreenTvState extends State<MyListScreenTv> {
     ListSortPrefs.save(_sortFor(isMyList: isMyList), _sortDesc);
   }
 
+  /// Opens the smart collection editor with the D-pad (create when
+  /// [existing] is null); Back leaves without saving.
+  Future<void> _openSmartEditor({SmartCollection? existing}) async {
+    final store = _smart;
+    if (store == null) return;
+    final saved = await Navigator.of(context).push<SmartCollection>(
+      MaterialPageRoute(
+        builder: (_) => SmartCollectionEditor(
+          store: store,
+          entries: _lastEntries,
+          existing: existing,
+          kind: 'anime',
+          onOpenItem: (item) => _openOwnItem(context, item),
+        ),
+      ),
+    );
+    if (!mounted) return;
+    setState(() {
+      if (saved != null && store.all().any((c) => c.id == saved.id)) {
+        _pickedFilter = true;
+        _statusFilter = null;
+        _customListFilter = null;
+        _categoryFilter = null;
+        _smartFilter = saved.id;
+      } else if (_smartFilter != null &&
+          !store.all().any((c) => c.id == _smartFilter)) {
+        _smartFilter = null;
+      }
+    });
+  }
+
   void _selectFilter(EntityId id) {
     setState(() {
       _statusFilter = null;
       _customListFilter = null;
       _categoryFilter = null;
+      _smartFilter = null;
       _pickedFilter = true;
-      if (id.startsWith('status:')) {
+      if (id.startsWith('smart:')) {
+        _smartFilter = id.substring(6);
+        final store = _smart;
+        final collection = store
+            ?.all()
+            .where((c) => c.id == _smartFilter)
+            .firstOrNull;
+        if (store != null && collection != null) {
+          final evaluation = SmartFactsBuilder.fromStores().evaluate(
+            collection,
+            _lastEntries,
+          );
+          unawaited(
+            store.rememberMemberOrder(collection.id, [
+              for (final e in evaluation.matched)
+                SmartFactsBuilder.keyOf(e),
+            ]),
+          );
+        }
+      } else if (id.startsWith('status:')) {
         final name = id.substring(7);
         _statusFilter = WatchStatus.values.firstWhere((s) => s.name == name);
       } else if (id.startsWith('cat:')) {
@@ -370,6 +450,7 @@ class _MyListScreenTvState extends State<MyListScreenTv> {
   }
 
   EntityId get _selectedFilterId {
+    if (_smartFilter != null) return EntityId('smart:$_smartFilter');
     if (_categoryFilter != null) return EntityId('cat:$_categoryFilter');
     if (_customListFilter != null) return EntityId('list:$_customListFilter');
     if (_statusFilter != null) return EntityId('status:${_statusFilter!.name}');
@@ -590,6 +671,17 @@ class _MyListScreenTvState extends State<MyListScreenTv> {
     final categories = isMyList
         ? (_cats?.all() ?? const <ListCategory>[])
         : const <ListCategory>[];
+    final smartCollections = isMyList
+        ? _smartCollections
+        : const <SmartCollection>[];
+    if (isMyList) _lastEntries = entries;
+    final smartEvaluations = <String, SmartEvaluation<MyListEntry>>{};
+    if (smartCollections.isNotEmpty) {
+      final smartFacts = SmartFactsBuilder.fromStores();
+      for (final c in smartCollections) {
+        smartEvaluations[c.id] = smartFacts.evaluate(c, entries);
+      }
+    }
 
     // All, the statuses and the own categories, in the order the user
     // arranged them (own list); the first one is on screen until a tab is
@@ -598,6 +690,7 @@ class _MyListScreenTvState extends State<MyListScreenTv> {
       'all',
       for (final st in statuses) 'status:${st.name}',
       for (final c in categories) 'cat:${c.id}',
+      for (final c in smartCollections) 'smart:${c.id}',
     ];
     final orderedIds = isMyList
         ? orderLibraryTabs(
@@ -618,7 +711,11 @@ class _MyListScreenTvState extends State<MyListScreenTv> {
         : null;
 
     // How many titles each status tab holds.
-    final counts = <String, int>{'all': entries.length};
+    final counts = <String, int>{
+      'all': entries.length,
+      for (final e in smartEvaluations.entries)
+        'smart:${e.key}': e.value.matched.length,
+    };
     for (final e in entries) {
       final st = e.status;
       if (st != null) {
@@ -626,18 +723,30 @@ class _MyListScreenTvState extends State<MyListScreenTv> {
       }
     }
 
-    final shown = sortLibrary(
-      filterLibraryEntries(
-        entries,
-        status: statusFilter,
-        customList: _customListFilter,
-        inCategory: categoryId == null
-            ? null
-            : (e) => _cats?.isIn(e.item, CategoryId(categoryId)) ?? false,
-      ),
-      _sortFor(isMyList: isMyList),
-      _sortDesc,
-    );
+    final smartId = selectedId.startsWith('smart:')
+        ? selectedId.substring(6)
+        : null;
+    final smartEvaluation = smartId == null
+        ? null
+        : smartEvaluations[smartId];
+    // A smart chip keeps the evaluator's reconcileOrder; other
+    // tabs keep the library sort.
+    final shown = smartEvaluation != null
+        ? smartEvaluation.matched.toList()
+        : sortLibrary(
+            filterLibraryEntries(
+              entries,
+              status: statusFilter,
+              customList: _customListFilter,
+              inCategory: categoryId == null
+                  ? null
+                  : (e) =>
+                        _cats?.isIn(e.item, CategoryId(categoryId)) ??
+                        false,
+            ),
+            _sortFor(isMyList: isMyList),
+            _sortDesc,
+          );
     final shuffleCandidates = isMyList
         ? shown
         : shown
@@ -653,6 +762,13 @@ class _MyListScreenTvState extends State<MyListScreenTv> {
           counts: counts,
           customLists: isMyList ? const [] : customLists,
           categories: categories,
+          smartCollections: smartCollections,
+          onNewSmart: isMyList && _smart != null
+              ? () => _openSmartEditor()
+              : null,
+          onEditSmart: (id) => _openSmartEditor(
+            existing: smartCollections.where((c) => c.id == id).firstOrNull,
+          ),
           selectedId: EntityId(selectedId),
           sortLabel: _sortChipLabel(isMyList: isMyList),
           // The first poster takes focus; with none, the first chip does.
@@ -673,7 +789,11 @@ class _MyListScreenTvState extends State<MyListScreenTv> {
           child: shown.isEmpty
               ? EmptyState(
                   icon: Icons.filter_list_off_rounded,
-                  message: context.l10n.noTitlesInThisList,
+                  message: smartEvaluation == null
+                      ? context.l10n.noTitlesInThisList
+                      : smartEvaluation.unknownCount > 0
+                      ? context.l10n.smartPreviewAllUnknown
+                      : context.l10n.smartPreviewEmpty,
                 )
               : _posterGrid(
                   entries: shown,
@@ -870,6 +990,9 @@ class _FilterChips extends StatelessWidget {
     this.counts = const {},
     required this.customLists,
     required this.categories,
+    this.smartCollections = const [],
+    this.onNewSmart,
+    this.onEditSmart,
     required this.selectedId,
     required this.sortLabel,
     required this.autofocusAll,
@@ -887,6 +1010,9 @@ class _FilterChips extends StatelessWidget {
   final Map<String, int> counts;
   final List<String> customLists;
   final List<ListCategory> categories;
+  final List<SmartCollection> smartCollections;
+  final VoidCallback? onNewSmart;
+  final void Function(String id)? onEditSmart;
   final EntityId selectedId;
   final String sortLabel;
   final bool autofocusAll;
@@ -910,12 +1036,17 @@ class _FilterChips extends StatelessWidget {
           badge: counts[id],
           selected: selectedId == id,
           onTap: () => onSelect(id),
+          // Held OK on a smart chip edits its rules.
+          onLongPress: id.startsWith('smart:') && onEditSmart != null
+              ? () => onEditSmart!(id.substring(6))
+              : null,
         );
     final labels = <String, String>{
       'all': context.l10n.all,
       for (final st in statuses)
         'status:${st.name}': shortLabelFor(st, reading: reading),
       for (final c in categories) 'cat:${c.id}': c.name,
+      for (final c in smartCollections) 'smart:${c.id}': c.name,
     };
     final chips = <Widget>[
       for (var i = 0; i < tabIds.length; i++) ...[
@@ -925,6 +1056,14 @@ class _FilterChips extends StatelessWidget {
       for (final name in customLists) ...[
         const SizedBox(width: 8),
         tab(EntityId('list:$name'), name),
+      ],
+      if (onNewSmart != null) ...[
+        const SizedBox(width: 8),
+        TvGlassPill(
+          icon: Icons.auto_awesome_rounded,
+          label: context.l10n.newSmartCollection,
+          onTap: onNewSmart!,
+        ),
       ],
       const SizedBox(width: 16),
       TvGlassPill(

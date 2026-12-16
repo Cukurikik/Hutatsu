@@ -7403,4 +7403,170 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String get transferPairNote =>
       'Satu perangkat menampilkan kode QR dan perangkat lain memindainya dengan kamera HP. TV-ke-TV dan desktop tidak didukung.';
+
+  @override
+  String get smartCollections => 'Koleksi cerdas';
+
+  @override
+  String get newSmartCollection => 'Koleksi cerdas baru';
+
+  @override
+  String get editSmartCollection => 'Ubah koleksi cerdas';
+
+  @override
+  String get smartCollectionNameHint => 'mis. Aksi belum ditonton';
+
+  @override
+  String get smartLocalOnlyNote =>
+      'Koleksi cerdas hanya ada di perangkat ini untuk profil ini. Koleksi ini tidak tersinkron ke akunmu.';
+
+  @override
+  String get smartMatchAll => 'Cocok semua aturan';
+
+  @override
+  String get smartMatchAny => 'Cocok aturan mana pun';
+
+  @override
+  String get smartAddRule => 'Tambah aturan';
+
+  @override
+  String get smartNoRules =>
+      'Belum ada aturan. Koleksi tanpa aturan tidak cocok dengan apa pun — tambah aturan untuk mengisinya.';
+
+  @override
+  String get smartRuleGenre => 'Genre';
+
+  @override
+  String get smartRuleWatchStatus => 'Status saya';
+
+  @override
+  String get smartRulePublicationStatus => 'Status publikasi';
+
+  @override
+  String get smartRuleCatalogueScore => 'Skor katalog (0-100)';
+
+  @override
+  String get smartRuleUserScore => 'Skor saya';
+
+  @override
+  String get smartRuleYear => 'Tahun rilis';
+
+  @override
+  String get smartRuleSource => 'Sumber';
+
+  @override
+  String get smartRuleSavedFrom => 'Disimpan dari';
+
+  @override
+  String get smartRuleMediaType => 'Jenis';
+
+  @override
+  String get smartRuleUnwatched => 'Belum dimulai';
+
+  @override
+  String get smartRuleStaleDays => 'Tidak disentuh selama hari';
+
+  @override
+  String smartStaleSummary(int days) {
+    return 'Tidak disentuh setidaknya $days hari';
+  }
+
+  @override
+  String get smartGenreAnyNote =>
+      'Judul cocok jika memiliki salah satu genre yang dipilih.';
+
+  @override
+  String get smartYearUnknownNote =>
+      'Judul tersimpan tidak membawa tahun rilis di perangkat ini, jadi aturan tahun belum bisa menilainya.';
+
+  @override
+  String get smartPreviewTitle => 'Pratinjau';
+
+  @override
+  String smartPreviewMatched(int count) {
+    return '$count judul cocok';
+  }
+
+  @override
+  String smartPreviewUnknown(int count) {
+    return '$count judul tidak bisa dinilai (data kosong)';
+  }
+
+  @override
+  String smartPreviewGated(int count) {
+    return '$count judul dewasa disembunyikan profil ini';
+  }
+
+  @override
+  String get smartPreviewEmpty =>
+      'Belum ada judul yang cocok dengan aturan ini.';
+
+  @override
+  String get smartPreviewAllUnknown =>
+      'Tidak ada yang cocok, dan sebagian judul tidak bisa dinilai karena datanya kosong.';
+
+  @override
+  String get smartDeleteCollection => 'Hapus koleksi cerdas';
+
+  @override
+  String smartDeleteConfirm(String name) {
+    return 'Hapus $name? Judulmu tetap; hanya set aturan ini yang hilang.';
+  }
+
+  @override
+  String get smartSaveFailed =>
+      'Tidak bisa menyimpan. Nama mungkin sudah dipakai, atau batas tercapai.';
+
+  @override
+  String smartRuleLimit(int count) {
+    return 'Maksimal $count aturan per koleksi.';
+  }
+
+  @override
+  String get smartMin => 'Min';
+
+  @override
+  String get smartMax => 'Maks';
+
+  @override
+  String get smartDays => 'Hari';
+
+  @override
+  String get smartInvalidRange =>
+      'Masukkan rentang yang valid (min tidak di atas maks).';
+
+  @override
+  String get smartPickValues => 'Pilih nilai';
+
+  @override
+  String get smartCustomValueHint => 'Tambah nilai sendiri';
+
+  @override
+  String get smartRemoveRule => 'Hapus aturan';
+
+  @override
+  String smartMoreTitles(int count) {
+    return 'dan $count lagi';
+  }
+
+  @override
+  String get smartPubOngoing => 'Berlangsung';
+
+  @override
+  String get smartPubCompleted => 'Selesai';
+
+  @override
+  String get smartPubHiatus => 'Hiatus';
+
+  @override
+  String get smartPubCancelled => 'Dibatalkan';
+
+  @override
+  String get smartPubUnknown => 'Tidak diketahui';
+
+  @override
+  String get smartTypeManga => 'Manga';
+
+  @override
+  String get smartTypeNovel => 'Novel';
 }

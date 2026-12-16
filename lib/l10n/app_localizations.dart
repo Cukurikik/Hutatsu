@@ -12729,6 +12729,294 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'One device shows the QR code and the other scans it with a phone camera. TV-to-TV and desktop are not supported.'**
   String get transferPairNote;
+
+  /// No description provided for @smartCollections.
+  ///
+  /// In en, this message translates to:
+  /// **'Smart collections'**
+  String get smartCollections;
+
+  /// No description provided for @newSmartCollection.
+  ///
+  /// In en, this message translates to:
+  /// **'New smart collection'**
+  String get newSmartCollection;
+
+  /// No description provided for @editSmartCollection.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit smart collection'**
+  String get editSmartCollection;
+
+  /// No description provided for @smartCollectionNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Unwatched action'**
+  String get smartCollectionNameHint;
+
+  /// No description provided for @smartLocalOnlyNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Smart collections live on this device for this profile only. They do not sync to your account.'**
+  String get smartLocalOnlyNote;
+
+  /// No description provided for @smartMatchAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Match all rules'**
+  String get smartMatchAll;
+
+  /// No description provided for @smartMatchAny.
+  ///
+  /// In en, this message translates to:
+  /// **'Match any rule'**
+  String get smartMatchAny;
+
+  /// No description provided for @smartAddRule.
+  ///
+  /// In en, this message translates to:
+  /// **'Add rule'**
+  String get smartAddRule;
+
+  /// No description provided for @smartNoRules.
+  ///
+  /// In en, this message translates to:
+  /// **'No rules yet. A collection without rules matches nothing — add a rule to fill it.'**
+  String get smartNoRules;
+
+  /// No description provided for @smartRuleGenre.
+  ///
+  /// In en, this message translates to:
+  /// **'Genre'**
+  String get smartRuleGenre;
+
+  /// No description provided for @smartRuleWatchStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'My status'**
+  String get smartRuleWatchStatus;
+
+  /// No description provided for @smartRulePublicationStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Publication status'**
+  String get smartRulePublicationStatus;
+
+  /// No description provided for @smartRuleCatalogueScore.
+  ///
+  /// In en, this message translates to:
+  /// **'Catalogue score (0-100)'**
+  String get smartRuleCatalogueScore;
+
+  /// No description provided for @smartRuleUserScore.
+  ///
+  /// In en, this message translates to:
+  /// **'My score'**
+  String get smartRuleUserScore;
+
+  /// No description provided for @smartRuleYear.
+  ///
+  /// In en, this message translates to:
+  /// **'Release year'**
+  String get smartRuleYear;
+
+  /// No description provided for @smartRuleSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Source'**
+  String get smartRuleSource;
+
+  /// No description provided for @smartRuleSavedFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved from'**
+  String get smartRuleSavedFrom;
+
+  /// No description provided for @smartRuleMediaType.
+  ///
+  /// In en, this message translates to:
+  /// **'Type'**
+  String get smartRuleMediaType;
+
+  /// No description provided for @smartRuleUnwatched.
+  ///
+  /// In en, this message translates to:
+  /// **'Not started yet'**
+  String get smartRuleUnwatched;
+
+  /// No description provided for @smartRuleStaleDays.
+  ///
+  /// In en, this message translates to:
+  /// **'Untouched for days'**
+  String get smartRuleStaleDays;
+
+  /// No description provided for @smartStaleSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Untouched for at least {days} days'**
+  String smartStaleSummary(int days);
+
+  /// No description provided for @smartGenreAnyNote.
+  ///
+  /// In en, this message translates to:
+  /// **'A title matches if it has any of the picked genres.'**
+  String get smartGenreAnyNote;
+
+  /// No description provided for @smartYearUnknownNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved titles do not carry a release year on this device, so a year rule cannot judge them yet.'**
+  String get smartYearUnknownNote;
+
+  /// No description provided for @smartPreviewTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview'**
+  String get smartPreviewTitle;
+
+  /// No description provided for @smartPreviewMatched.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} titles match'**
+  String smartPreviewMatched(int count);
+
+  /// No description provided for @smartPreviewUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} titles could not be judged (missing data)'**
+  String smartPreviewUnknown(int count);
+
+  /// No description provided for @smartPreviewGated.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} adult titles hidden by this profile'**
+  String smartPreviewGated(int count);
+
+  /// No description provided for @smartPreviewEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No titles match these rules yet.'**
+  String get smartPreviewEmpty;
+
+  /// No description provided for @smartPreviewAllUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing matched, and some titles could not be judged because their data is missing.'**
+  String get smartPreviewAllUnknown;
+
+  /// No description provided for @smartDeleteCollection.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete smart collection'**
+  String get smartDeleteCollection;
+
+  /// No description provided for @smartDeleteConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete {name}? Your titles stay; only this rule set goes.'**
+  String smartDeleteConfirm(String name);
+
+  /// No description provided for @smartSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save. The name may be taken, or a limit was reached.'**
+  String get smartSaveFailed;
+
+  /// No description provided for @smartRuleLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'At most {count} rules per collection.'**
+  String smartRuleLimit(int count);
+
+  /// No description provided for @smartMin.
+  ///
+  /// In en, this message translates to:
+  /// **'Min'**
+  String get smartMin;
+
+  /// No description provided for @smartMax.
+  ///
+  /// In en, this message translates to:
+  /// **'Max'**
+  String get smartMax;
+
+  /// No description provided for @smartDays.
+  ///
+  /// In en, this message translates to:
+  /// **'Days'**
+  String get smartDays;
+
+  /// No description provided for @smartInvalidRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid range (min not above max).'**
+  String get smartInvalidRange;
+
+  /// No description provided for @smartPickValues.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick values'**
+  String get smartPickValues;
+
+  /// No description provided for @smartCustomValueHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Add your own value'**
+  String get smartCustomValueHint;
+
+  /// No description provided for @smartRemoveRule.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove rule'**
+  String get smartRemoveRule;
+
+  /// No description provided for @smartMoreTitles.
+  ///
+  /// In en, this message translates to:
+  /// **'and {count} more'**
+  String smartMoreTitles(int count);
+
+  /// No description provided for @smartPubOngoing.
+  ///
+  /// In en, this message translates to:
+  /// **'Ongoing'**
+  String get smartPubOngoing;
+
+  /// No description provided for @smartPubCompleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Completed'**
+  String get smartPubCompleted;
+
+  /// No description provided for @smartPubHiatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Hiatus'**
+  String get smartPubHiatus;
+
+  /// No description provided for @smartPubCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled'**
+  String get smartPubCancelled;
+
+  /// No description provided for @smartPubUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown'**
+  String get smartPubUnknown;
+
+  /// No description provided for @smartTypeManga.
+  ///
+  /// In en, this message translates to:
+  /// **'Manga'**
+  String get smartTypeManga;
+
+  /// No description provided for @smartTypeNovel.
+  ///
+  /// In en, this message translates to:
+  /// **'Novel'**
+  String get smartTypeNovel;
 }
 
 class _AppLocalizationsDelegate

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/models/watch_status.dart';
+import '../../core/collections/smart_collection.dart';
 import '../../core/playback/category_store.dart';
 import '../../core/profiles/profile_scope.dart';
 import '../../l10n/l10n.dart';
@@ -15,10 +16,12 @@ class ArrangeTabsScreen extends StatefulWidget {
     super.key,
     required this.reading,
     required this.categories,
+    this.smartCollections = const [],
     this.profileId = kDefaultProfileId,
   });
   final bool reading;
   final List<ListCategory> categories;
+  final List<SmartCollection> smartCollections;
   final ProfileId profileId;
 
   @override
@@ -29,6 +32,8 @@ class _ArrangeTabsScreenState extends State<ArrangeTabsScreen> {
   late final Map<String, String> _categories = {
     for (final category in widget.categories)
       'cat:${category.id}': category.name,
+    for (final smart in widget.smartCollections)
+      'smart:${smart.id}': smart.name,
   };
   late final List<EntityId> _ids = orderLibraryTabs(
     [...(defaultLibraryTabIds).map(EntityId.new), ...(_categories.keys).map(EntityId.new)],

@@ -7431,4 +7431,169 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get transferPairNote =>
       'Ein Gerät zeigt den QR-Code, das andere scannt ihn mit der Handykamera. TV-zu-TV und Desktop werden nicht unterstützt.';
+
+  @override
+  String get smartCollections => 'Smarte Sammlungen';
+
+  @override
+  String get newSmartCollection => 'Neue smarte Sammlung';
+
+  @override
+  String get editSmartCollection => 'Smarte Sammlung bearbeiten';
+
+  @override
+  String get smartCollectionNameHint => 'z. B. Ungesehene Action';
+
+  @override
+  String get smartLocalOnlyNote =>
+      'Smarte Sammlungen liegen nur auf diesem Gerät für dieses Profil. Sie werden nicht mit deinem Konto synchronisiert.';
+
+  @override
+  String get smartMatchAll => 'Alle Regeln erfüllen';
+
+  @override
+  String get smartMatchAny => 'Beliebige Regel erfüllen';
+
+  @override
+  String get smartAddRule => 'Regel hinzufügen';
+
+  @override
+  String get smartNoRules =>
+      'Noch keine Regeln. Eine Sammlung ohne Regeln trifft nichts — füge eine Regel hinzu.';
+
+  @override
+  String get smartRuleGenre => 'Genre';
+
+  @override
+  String get smartRuleWatchStatus => 'Mein Status';
+
+  @override
+  String get smartRulePublicationStatus => 'Veröffentlichungsstatus';
+
+  @override
+  String get smartRuleCatalogueScore => 'Katalogbewertung (0-100)';
+
+  @override
+  String get smartRuleUserScore => 'Meine Bewertung';
+
+  @override
+  String get smartRuleYear => 'Erscheinungsjahr';
+
+  @override
+  String get smartRuleSource => 'Quelle';
+
+  @override
+  String get smartRuleSavedFrom => 'Gespeichert von';
+
+  @override
+  String get smartRuleMediaType => 'Typ';
+
+  @override
+  String get smartRuleUnwatched => 'Noch nicht begonnen';
+
+  @override
+  String get smartRuleStaleDays => 'Seit Tagen unberührt';
+
+  @override
+  String smartStaleSummary(int days) {
+    return 'Seit mindestens $days Tagen unberührt';
+  }
+
+  @override
+  String get smartGenreAnyNote =>
+      'Ein Titel trifft zu, wenn er eines der gewählten Genres hat.';
+
+  @override
+  String get smartYearUnknownNote =>
+      'Gespeicherte Titel tragen auf diesem Gerät kein Erscheinungsjahr, eine Jahresregel kann sie noch nicht beurteilen.';
+
+  @override
+  String get smartPreviewTitle => 'Vorschau';
+
+  @override
+  String smartPreviewMatched(int count) {
+    return '$count Titel treffen zu';
+  }
+
+  @override
+  String smartPreviewUnknown(int count) {
+    return '$count Titel konnten nicht beurteilt werden (fehlende Daten)';
+  }
+
+  @override
+  String smartPreviewGated(int count) {
+    return '$count Titel für Erwachsene von diesem Profil ausgeblendet';
+  }
+
+  @override
+  String get smartPreviewEmpty => 'Noch keine Titel erfüllen diese Regeln.';
+
+  @override
+  String get smartPreviewAllUnknown =>
+      'Nichts traf zu, und einige Titel konnten wegen fehlender Daten nicht beurteilt werden.';
+
+  @override
+  String get smartDeleteCollection => 'Smarte Sammlung löschen';
+
+  @override
+  String smartDeleteConfirm(String name) {
+    return '$name löschen? Deine Titel bleiben; nur dieser Regelsatz geht.';
+  }
+
+  @override
+  String get smartSaveFailed =>
+      'Speichern fehlgeschlagen. Der Name ist vielleicht vergeben oder ein Limit erreicht.';
+
+  @override
+  String smartRuleLimit(int count) {
+    return 'Höchstens $count Regeln pro Sammlung.';
+  }
+
+  @override
+  String get smartMin => 'Min';
+
+  @override
+  String get smartMax => 'Max';
+
+  @override
+  String get smartDays => 'Tage';
+
+  @override
+  String get smartInvalidRange =>
+      'Gib einen gültigen Bereich ein (Min nicht über Max).';
+
+  @override
+  String get smartPickValues => 'Werte wählen';
+
+  @override
+  String get smartCustomValueHint => 'Eigenen Wert hinzufügen';
+
+  @override
+  String get smartRemoveRule => 'Regel entfernen';
+
+  @override
+  String smartMoreTitles(int count) {
+    return 'und $count weitere';
+  }
+
+  @override
+  String get smartPubOngoing => 'Laufend';
+
+  @override
+  String get smartPubCompleted => 'Abgeschlossen';
+
+  @override
+  String get smartPubHiatus => 'Pause';
+
+  @override
+  String get smartPubCancelled => 'Abgebrochen';
+
+  @override
+  String get smartPubUnknown => 'Unbekannt';
+
+  @override
+  String get smartTypeManga => 'Manga';
+
+  @override
+  String get smartTypeNovel => 'Roman';
 }

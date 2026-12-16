@@ -52,6 +52,7 @@ import 'package:hutatsu/core/models/source_pref.dart';
 import 'package:hutatsu/core/models/video_source.dart';
 import 'package:hutatsu/core/models/watch_status.dart';
 import 'package:hutatsu/core/playback/category_store.dart';
+import 'package:hutatsu/core/collections/smart_collection.dart';
 import 'package:hutatsu/core/playback/resume_store.dart';
 import 'package:hutatsu/core/playback/series_groups.dart';
 import 'package:hutatsu/core/profiles/klipy_gif_service.dart';
@@ -409,6 +410,7 @@ abstract final class AppRoutes {
           settings: _stamped(routeSettings),
           builder: (_) => ArrangeTabsScreen(
             categories: args.categories,
+            smartCollections: args.smartCollections,
             profileId: ProfileId(args.profileId),
             reading: args.reading,
           ),
@@ -951,11 +953,13 @@ class SeriesRouteArgs {
 class ArrangeTabsRouteArgs {
   const ArrangeTabsRouteArgs({
     required this.categories,
+    this.smartCollections = const [],
     required this.profileId,
     required this.reading,
   });
 
   final List<ListCategory> categories;
+  final List<SmartCollection> smartCollections;
   final String profileId;
   final bool reading;
 }

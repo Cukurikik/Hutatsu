@@ -7371,4 +7371,168 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get transferPairNote =>
       'One device shows the QR code and the other scans it with a phone camera. TV-to-TV and desktop are not supported.';
+
+  @override
+  String get smartCollections => 'Smart collections';
+
+  @override
+  String get newSmartCollection => 'New smart collection';
+
+  @override
+  String get editSmartCollection => 'Edit smart collection';
+
+  @override
+  String get smartCollectionNameHint => 'e.g. Unwatched action';
+
+  @override
+  String get smartLocalOnlyNote =>
+      'Smart collections live on this device for this profile only. They do not sync to your account.';
+
+  @override
+  String get smartMatchAll => 'Match all rules';
+
+  @override
+  String get smartMatchAny => 'Match any rule';
+
+  @override
+  String get smartAddRule => 'Add rule';
+
+  @override
+  String get smartNoRules =>
+      'No rules yet. A collection without rules matches nothing — add a rule to fill it.';
+
+  @override
+  String get smartRuleGenre => 'Genre';
+
+  @override
+  String get smartRuleWatchStatus => 'My status';
+
+  @override
+  String get smartRulePublicationStatus => 'Publication status';
+
+  @override
+  String get smartRuleCatalogueScore => 'Catalogue score (0-100)';
+
+  @override
+  String get smartRuleUserScore => 'My score';
+
+  @override
+  String get smartRuleYear => 'Release year';
+
+  @override
+  String get smartRuleSource => 'Source';
+
+  @override
+  String get smartRuleSavedFrom => 'Saved from';
+
+  @override
+  String get smartRuleMediaType => 'Type';
+
+  @override
+  String get smartRuleUnwatched => 'Not started yet';
+
+  @override
+  String get smartRuleStaleDays => 'Untouched for days';
+
+  @override
+  String smartStaleSummary(int days) {
+    return 'Untouched for at least $days days';
+  }
+
+  @override
+  String get smartGenreAnyNote =>
+      'A title matches if it has any of the picked genres.';
+
+  @override
+  String get smartYearUnknownNote =>
+      'Saved titles do not carry a release year on this device, so a year rule cannot judge them yet.';
+
+  @override
+  String get smartPreviewTitle => 'Preview';
+
+  @override
+  String smartPreviewMatched(int count) {
+    return '$count titles match';
+  }
+
+  @override
+  String smartPreviewUnknown(int count) {
+    return '$count titles could not be judged (missing data)';
+  }
+
+  @override
+  String smartPreviewGated(int count) {
+    return '$count adult titles hidden by this profile';
+  }
+
+  @override
+  String get smartPreviewEmpty => 'No titles match these rules yet.';
+
+  @override
+  String get smartPreviewAllUnknown =>
+      'Nothing matched, and some titles could not be judged because their data is missing.';
+
+  @override
+  String get smartDeleteCollection => 'Delete smart collection';
+
+  @override
+  String smartDeleteConfirm(String name) {
+    return 'Delete $name? Your titles stay; only this rule set goes.';
+  }
+
+  @override
+  String get smartSaveFailed =>
+      'Could not save. The name may be taken, or a limit was reached.';
+
+  @override
+  String smartRuleLimit(int count) {
+    return 'At most $count rules per collection.';
+  }
+
+  @override
+  String get smartMin => 'Min';
+
+  @override
+  String get smartMax => 'Max';
+
+  @override
+  String get smartDays => 'Days';
+
+  @override
+  String get smartInvalidRange => 'Enter a valid range (min not above max).';
+
+  @override
+  String get smartPickValues => 'Pick values';
+
+  @override
+  String get smartCustomValueHint => 'Add your own value';
+
+  @override
+  String get smartRemoveRule => 'Remove rule';
+
+  @override
+  String smartMoreTitles(int count) {
+    return 'and $count more';
+  }
+
+  @override
+  String get smartPubOngoing => 'Ongoing';
+
+  @override
+  String get smartPubCompleted => 'Completed';
+
+  @override
+  String get smartPubHiatus => 'Hiatus';
+
+  @override
+  String get smartPubCancelled => 'Cancelled';
+
+  @override
+  String get smartPubUnknown => 'Unknown';
+
+  @override
+  String get smartTypeManga => 'Manga';
+
+  @override
+  String get smartTypeNovel => 'Novel';
 }

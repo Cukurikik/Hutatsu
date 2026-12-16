@@ -7248,4 +7248,164 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String get transferPairNote =>
       '一方のデバイスがQRコードを表示し、もう一方がスマホのカメラで読み取ります。TV同士とデスクトップは未対応です。';
+
+  @override
+  String get smartCollections => 'スマートコレクション';
+
+  @override
+  String get newSmartCollection => '新しいスマートコレクション';
+
+  @override
+  String get editSmartCollection => 'スマートコレクションを編集';
+
+  @override
+  String get smartCollectionNameHint => '例：未視聴のアクション';
+
+  @override
+  String get smartLocalOnlyNote =>
+      'スマートコレクションはこのプロフィール用にこのデバイスにのみ保存されます。アカウントには同期されません。';
+
+  @override
+  String get smartMatchAll => 'すべてのルールに一致';
+
+  @override
+  String get smartMatchAny => 'いずれかのルールに一致';
+
+  @override
+  String get smartAddRule => 'ルールを追加';
+
+  @override
+  String get smartNoRules => 'ルールがまだありません。ルールのないコレクションは何にも一致しません。ルールを追加してください。';
+
+  @override
+  String get smartRuleGenre => 'ジャンル';
+
+  @override
+  String get smartRuleWatchStatus => '自分のステータス';
+
+  @override
+  String get smartRulePublicationStatus => '公開ステータス';
+
+  @override
+  String get smartRuleCatalogueScore => 'カタログスコア (0-100)';
+
+  @override
+  String get smartRuleUserScore => '自分のスコア';
+
+  @override
+  String get smartRuleYear => '発売年';
+
+  @override
+  String get smartRuleSource => 'ソース';
+
+  @override
+  String get smartRuleSavedFrom => '保存元';
+
+  @override
+  String get smartRuleMediaType => 'タイプ';
+
+  @override
+  String get smartRuleUnwatched => 'まだ開始していない';
+
+  @override
+  String get smartRuleStaleDays => '日間未使用';
+
+  @override
+  String smartStaleSummary(int days) {
+    return '少なくとも$days日間未使用';
+  }
+
+  @override
+  String get smartGenreAnyNote => '選択したジャンルのいずれかを持つタイトルが一致します。';
+
+  @override
+  String get smartYearUnknownNote =>
+      '保存されたタイトルにはこのデバイスに発売年がないため、年のルールではまだ判定できません。';
+
+  @override
+  String get smartPreviewTitle => 'プレビュー';
+
+  @override
+  String smartPreviewMatched(int count) {
+    return '$count件のタイトルが一致';
+  }
+
+  @override
+  String smartPreviewUnknown(int count) {
+    return '$count件のタイトルは判定できませんでした（データ不足）';
+  }
+
+  @override
+  String smartPreviewGated(int count) {
+    return 'このプロフィールにより$count件の成人向けタイトルが非表示';
+  }
+
+  @override
+  String get smartPreviewEmpty => 'これらのルールに一致するタイトルはまだありません。';
+
+  @override
+  String get smartPreviewAllUnknown => '一致するものはなく、一部のタイトルはデータ不足で判定できませんでした。';
+
+  @override
+  String get smartDeleteCollection => 'スマートコレクションを削除';
+
+  @override
+  String smartDeleteConfirm(String name) {
+    return '$nameを削除しますか？タイトルは残り、このルールセットだけが消えます。';
+  }
+
+  @override
+  String get smartSaveFailed => '保存できませんでした。名前が使用中か、制限に達している可能性があります。';
+
+  @override
+  String smartRuleLimit(int count) {
+    return 'コレクションごとに最大$countルール。';
+  }
+
+  @override
+  String get smartMin => '最小';
+
+  @override
+  String get smartMax => '最大';
+
+  @override
+  String get smartDays => '日';
+
+  @override
+  String get smartInvalidRange => '有効な範囲を入力してください（最小が最大を超えない）。';
+
+  @override
+  String get smartPickValues => '値を選択';
+
+  @override
+  String get smartCustomValueHint => '自分の値を追加';
+
+  @override
+  String get smartRemoveRule => 'ルールを削除';
+
+  @override
+  String smartMoreTitles(int count) {
+    return '他$count件';
+  }
+
+  @override
+  String get smartPubOngoing => '連載中';
+
+  @override
+  String get smartPubCompleted => '完結';
+
+  @override
+  String get smartPubHiatus => '休載';
+
+  @override
+  String get smartPubCancelled => '打ち切り';
+
+  @override
+  String get smartPubUnknown => '不明';
+
+  @override
+  String get smartTypeManga => '漫画';
+
+  @override
+  String get smartTypeNovel => '小説';
 }

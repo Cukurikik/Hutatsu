@@ -134,7 +134,8 @@ class LibraryTabPrefs {
         .where(
           (id) =>
               defaultLibraryTabIds.contains(id) ||
-              (ownOrder != null && id.startsWith('cat:')),
+              (ownOrder != null &&
+                  (id.startsWith('cat:') || id.startsWith('smart:'))),
         )
         .toSet();
     // New built-in tabs follow the saved tabs.

@@ -7396,4 +7396,170 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get transferPairNote =>
       'Bir cihaz QR kodunu gösterir, diğeri telefon kamerasıyla tarar. TV\'den TV\'ye ve masaüstü desteklenmez.';
+
+  @override
+  String get smartCollections => 'Akıllı koleksiyonlar';
+
+  @override
+  String get newSmartCollection => 'Yeni akıllı koleksiyon';
+
+  @override
+  String get editSmartCollection => 'Akıllı koleksiyonu düzenle';
+
+  @override
+  String get smartCollectionNameHint => 'örn. İzlenmemiş aksiyon';
+
+  @override
+  String get smartLocalOnlyNote =>
+      'Akıllı koleksiyonlar yalnızca bu profil için bu cihazda bulunur. Hesabınızla senkronize edilmez.';
+
+  @override
+  String get smartMatchAll => 'Tüm kurallarla eşleş';
+
+  @override
+  String get smartMatchAny => 'Herhangi bir kuralla eşleş';
+
+  @override
+  String get smartAddRule => 'Kural ekle';
+
+  @override
+  String get smartNoRules =>
+      'Henüz kural yok. Kuralsız bir koleksiyon hiçbir şeyle eşleşmez — doldurmak için kural ekleyin.';
+
+  @override
+  String get smartRuleGenre => 'Tür';
+
+  @override
+  String get smartRuleWatchStatus => 'Durumum';
+
+  @override
+  String get smartRulePublicationStatus => 'Yayın durumu';
+
+  @override
+  String get smartRuleCatalogueScore => 'Katalog puanı (0-100)';
+
+  @override
+  String get smartRuleUserScore => 'Puanım';
+
+  @override
+  String get smartRuleYear => 'Çıkış yılı';
+
+  @override
+  String get smartRuleSource => 'Kaynak';
+
+  @override
+  String get smartRuleSavedFrom => 'Kaydedildiği yer';
+
+  @override
+  String get smartRuleMediaType => 'Tür';
+
+  @override
+  String get smartRuleUnwatched => 'Henüz başlanmadı';
+
+  @override
+  String get smartRuleStaleDays => 'Günlerdir dokunulmadı';
+
+  @override
+  String smartStaleSummary(int days) {
+    return 'En az $days gündür dokunulmadı';
+  }
+
+  @override
+  String get smartGenreAnyNote =>
+      'Bir başlık, seçilen türlerden herhangi birine sahipse eşleşir.';
+
+  @override
+  String get smartYearUnknownNote =>
+      'Kaydedilen başlıklar bu cihazda çıkış yılı taşımaz, bu yüzden yıl kuralı onları henüz değerlendiremez.';
+
+  @override
+  String get smartPreviewTitle => 'Önizleme';
+
+  @override
+  String smartPreviewMatched(int count) {
+    return '$count başlık eşleşiyor';
+  }
+
+  @override
+  String smartPreviewUnknown(int count) {
+    return '$count başlık değerlendirilemedi (eksik veri)';
+  }
+
+  @override
+  String smartPreviewGated(int count) {
+    return '$count yetişkin başlığı bu profil tarafından gizlendi';
+  }
+
+  @override
+  String get smartPreviewEmpty =>
+      'Henüz hiçbir başlık bu kurallarla eşleşmiyor.';
+
+  @override
+  String get smartPreviewAllUnknown =>
+      'Hiçbir şey eşleşmedi ve bazı başlıklar verileri eksik olduğu için değerlendirilemedi.';
+
+  @override
+  String get smartDeleteCollection => 'Akıllı koleksiyonu sil';
+
+  @override
+  String smartDeleteConfirm(String name) {
+    return '$name silinsin mi? Başlıklarınız kalır; yalnızca bu kural kümesi gider.';
+  }
+
+  @override
+  String get smartSaveFailed =>
+      'Kaydedilemedi. Ad kullanılıyor olabilir veya bir sınıra ulaşıldı.';
+
+  @override
+  String smartRuleLimit(int count) {
+    return 'Koleksiyon başına en fazla $count kural.';
+  }
+
+  @override
+  String get smartMin => 'Min';
+
+  @override
+  String get smartMax => 'Maks';
+
+  @override
+  String get smartDays => 'Gün';
+
+  @override
+  String get smartInvalidRange =>
+      'Geçerli bir aralık girin (min, maksın üstünde olmamalı).';
+
+  @override
+  String get smartPickValues => 'Değerleri seç';
+
+  @override
+  String get smartCustomValueHint => 'Kendi değerinizi ekleyin';
+
+  @override
+  String get smartRemoveRule => 'Kuralı kaldır';
+
+  @override
+  String smartMoreTitles(int count) {
+    return 've $count tane daha';
+  }
+
+  @override
+  String get smartPubOngoing => 'Devam ediyor';
+
+  @override
+  String get smartPubCompleted => 'Tamamlandı';
+
+  @override
+  String get smartPubHiatus => 'Ara verildi';
+
+  @override
+  String get smartPubCancelled => 'İptal edildi';
+
+  @override
+  String get smartPubUnknown => 'Bilinmiyor';
+
+  @override
+  String get smartTypeManga => 'Manga';
+
+  @override
+  String get smartTypeNovel => 'Roman';
 }

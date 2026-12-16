@@ -1,5 +1,8 @@
 import 'package:hive/hive.dart';
+import 'package:hutatsu/core/collections/smart_collection_store.dart';
 import 'package:hutatsu/core/hive/hive_key.dart';
+import 'package:hutatsu/core/profiles/profile_scope.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Backs up the user's library — My List, watch history, and manga/novel
 /// reading progress — and merges it back in on restore. Never deletes:
@@ -14,6 +17,7 @@ class LibraryBackup {
   static const _readHistoryBox = 'read_history';
   static const _readPositionsBox = 'read_positions';
   static const _listStatusBox = 'list_status';
+  static const _smartBox = SmartCollectionStore.boxName;
 
   Map<String, dynamic> build() => {
     'myList': _dump(_myListBox),
@@ -23,6 +27,11 @@ class LibraryBackup {
     'readHistory': _dumpKeyed(_readHistoryBox, asMap: true),
     'readPositions': _dumpKeyed(_readPositionsBox, asMap: true),
     'listStatus': _dumpKeyed(_listStatusBox, asMap: false),
+    // Smart collection definitions (ronde 70), keyed by their
+    // profile-scoped Hive key like the profile rows above. Restore
+    // re-validates every definition through the store's import
+    // gates; raw keys are never written back as-is.
+    'smartCollections': _dumpKeyed(_smartBox, asMap: false),
   };
 
   List<Map<String, dynamic>> _dump(String box) {
@@ -101,6 +110,48 @@ class LibraryBackup {
     await _mergeKeyed(_readHistoryBox, data['readHistory'], asMap: true);
     await _mergeKeyed(_readPositionsBox, data['readPositions'], asMap: true);
     await _mergeKeyed(_listStatusBox, data['listStatus'], asMap: false);
+    await _mergeSmartCollections(data['smartCollections']);
+  }
+
+  /// Restores smart collection definitions into the profile each
+  /// key names — and only through [SmartCollectionStore.importInto],
+  /// so caps, validation, id collisions and duplicate names get the
+  /// same treatment as any import. A key naming no valid profile,
+  /// or a payload of the wrong shape/version, is refused whole;
+  /// existing definitions are never deleted. An old backup without
+  /// the field restores normally (absence is not deletion).
+  Future<SmartImportReport> _mergeSmartCollections(Object? raw) async {
+    var report = const SmartImportReport();
+    if (raw is! Map || !Hive.isBoxOpen(_smartBox)) return report;
+    final store = SmartCollectionStore();
+    for (final entry in raw.entries) {
+      final profileId = _profileIdOfSmartKey(entry.key.toString());
+      final payload = entry.value;
+      if (profileId == null || payload is! Map) {
+        report += const SmartImportReport(skippedInvalid: 1);
+        continue;
+      }
+      final v = payload['v'];
+      if (v is! num || v.toInt() != SmartCollectionStore.payloadVersion) {
+        report += const SmartImportReport(skippedInvalid: 1);
+        continue;
+      }
+      report += await store.importInto(profileId, payload['collections']);
+    }
+    return report;
+  }
+
+  /// The profile a smart-collections Hive key belongs to: the
+  /// legacy unprefixed key is the default profile, `p:<id>::...`
+  /// names its profile (guest bucket included). Anything else —
+  /// a forged prefix, an invalid id charset — names nobody.
+  static ProfileId? _profileIdOfSmartKey(String key) {
+    const legacy = '__smart_collections__';
+    if (key == legacy) return kDefaultProfileId;
+    if (!key.startsWith('p:') || !key.endsWith('::$legacy')) return null;
+    final id = key.substring(2, key.length - legacy.length - 2);
+    if (id == kGuestProfileId) return kGuestProfileId;
+    return isValidProfileId(id) ? ProfileId(id) : null;
   }
 
   Future<void> _mergeProfileRows(

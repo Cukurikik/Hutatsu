@@ -29,6 +29,7 @@ import '../cache/index_cache.dart';
 import '../platform/apple_tv.dart';
 import '../platform/app_paths.dart';
 import '../playback/category_store.dart';
+import '../collections/smart_collection_store.dart';
 import '../playback/series_groups.dart';
 import '../playback/list_status_store.dart';
 import '../playback/my_list.dart';
@@ -450,6 +451,11 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
         if (sl.isRegistered<EchoManager>()) {
           await sl<EchoManager>().forgetProfile(id.value);
         }
+        // Smart collection definitions are per-profile local data;
+        // a deleted profile's bucket must not resurrect (ronde 70).
+        if (sl.isRegistered<SmartCollectionStore>()) {
+          await sl<SmartCollectionStore>().forgetProfile(id);
+        }
       },
       deleteAvatar: (url) async {
         final token =
@@ -576,6 +582,13 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
       currentProfileId: currentProfileId,
       backendNamespace: backendNamespace,
     ),
+  );
+  // Smart collections (ronde 70): rule-based views over My List.
+  // Local per profile by design — definitions are not sent to the
+  // category cloud tables, which have no rule column.
+  await SmartCollectionStore.init();
+  sl.registerSingleton<SmartCollectionStore>(
+    SmartCollectionStore(currentProfileId: currentProfileId),
   );
   // Series groups: manual card-merge for My List. Its own box, beside the
   // category store and for the same reason: a cloud pull clears the list

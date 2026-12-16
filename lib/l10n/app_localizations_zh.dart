@@ -7180,6 +7180,164 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get transferPairNote => '一台设备显示二维码，另一台用手机摄像头扫描。不支持电视到电视和桌面端。';
+
+  @override
+  String get smartCollections => '智能收藏';
+
+  @override
+  String get newSmartCollection => '新建智能收藏';
+
+  @override
+  String get editSmartCollection => '编辑智能收藏';
+
+  @override
+  String get smartCollectionNameHint => '例如：未看的动作';
+
+  @override
+  String get smartLocalOnlyNote => '智能收藏仅保存在此设备上供此个人资料使用，不会同步到你的账户。';
+
+  @override
+  String get smartMatchAll => '匹配全部规则';
+
+  @override
+  String get smartMatchAny => '匹配任一规则';
+
+  @override
+  String get smartAddRule => '添加规则';
+
+  @override
+  String get smartNoRules => '尚无规则。没有规则的收藏不匹配任何内容——添加一条规则来填充它。';
+
+  @override
+  String get smartRuleGenre => '类型';
+
+  @override
+  String get smartRuleWatchStatus => '我的状态';
+
+  @override
+  String get smartRulePublicationStatus => '发布状态';
+
+  @override
+  String get smartRuleCatalogueScore => '目录评分 (0-100)';
+
+  @override
+  String get smartRuleUserScore => '我的评分';
+
+  @override
+  String get smartRuleYear => '发行年份';
+
+  @override
+  String get smartRuleSource => '来源';
+
+  @override
+  String get smartRuleSavedFrom => '保存自';
+
+  @override
+  String get smartRuleMediaType => '类型';
+
+  @override
+  String get smartRuleUnwatched => '尚未开始';
+
+  @override
+  String get smartRuleStaleDays => '多日未触碰';
+
+  @override
+  String smartStaleSummary(int days) {
+    return '至少 $days 天未触碰';
+  }
+
+  @override
+  String get smartGenreAnyNote => '如果标题具有所选类型中的任意一种，则匹配。';
+
+  @override
+  String get smartYearUnknownNote => '保存的标题在此设备上没有发行年份，因此年份规则尚无法判断它们。';
+
+  @override
+  String get smartPreviewTitle => '预览';
+
+  @override
+  String smartPreviewMatched(int count) {
+    return '$count 个标题匹配';
+  }
+
+  @override
+  String smartPreviewUnknown(int count) {
+    return '$count 个标题无法判断（缺少数据）';
+  }
+
+  @override
+  String smartPreviewGated(int count) {
+    return '此个人资料隐藏了 $count 个成人标题';
+  }
+
+  @override
+  String get smartPreviewEmpty => '尚无标题匹配这些规则。';
+
+  @override
+  String get smartPreviewAllUnknown => '没有匹配项，且一些标题因缺少数据无法判断。';
+
+  @override
+  String get smartDeleteCollection => '删除智能收藏';
+
+  @override
+  String smartDeleteConfirm(String name) {
+    return '删除 $name？你的标题会保留；只有这组规则会消失。';
+  }
+
+  @override
+  String get smartSaveFailed => '无法保存。名称可能已被使用，或已达到上限。';
+
+  @override
+  String smartRuleLimit(int count) {
+    return '每个收藏最多 $count 条规则。';
+  }
+
+  @override
+  String get smartMin => '最小';
+
+  @override
+  String get smartMax => '最大';
+
+  @override
+  String get smartDays => '天';
+
+  @override
+  String get smartInvalidRange => '输入有效范围（最小值不高于最大值）。';
+
+  @override
+  String get smartPickValues => '选择值';
+
+  @override
+  String get smartCustomValueHint => '添加你自己的值';
+
+  @override
+  String get smartRemoveRule => '删除规则';
+
+  @override
+  String smartMoreTitles(int count) {
+    return '还有 $count 个';
+  }
+
+  @override
+  String get smartPubOngoing => '连载中';
+
+  @override
+  String get smartPubCompleted => '已完结';
+
+  @override
+  String get smartPubHiatus => '休刊';
+
+  @override
+  String get smartPubCancelled => '已取消';
+
+  @override
+  String get smartPubUnknown => '未知';
+
+  @override
+  String get smartTypeManga => '漫画';
+
+  @override
+  String get smartTypeNovel => '小说';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -13055,4 +13213,162 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get transferPairNote => '一台裝置顯示 QR 碼，另一台用手機相機掃描。不支援電視對電視和桌面端。';
+
+  @override
+  String get smartCollections => '智慧收藏';
+
+  @override
+  String get newSmartCollection => '新增智慧收藏';
+
+  @override
+  String get editSmartCollection => '編輯智慧收藏';
+
+  @override
+  String get smartCollectionNameHint => '例如：未看的動作';
+
+  @override
+  String get smartLocalOnlyNote => '智慧收藏僅保存在此裝置上供此個人檔案使用，不會同步到你的帳戶。';
+
+  @override
+  String get smartMatchAll => '符合全部規則';
+
+  @override
+  String get smartMatchAny => '符合任一規則';
+
+  @override
+  String get smartAddRule => '新增規則';
+
+  @override
+  String get smartNoRules => '尚無規則。沒有規則的收藏不匹配任何內容——新增一條規則來填充它。';
+
+  @override
+  String get smartRuleGenre => '類型';
+
+  @override
+  String get smartRuleWatchStatus => '我的狀態';
+
+  @override
+  String get smartRulePublicationStatus => '發布狀態';
+
+  @override
+  String get smartRuleCatalogueScore => '目錄評分 (0-100)';
+
+  @override
+  String get smartRuleUserScore => '我的評分';
+
+  @override
+  String get smartRuleYear => '發行年份';
+
+  @override
+  String get smartRuleSource => '來源';
+
+  @override
+  String get smartRuleSavedFrom => '儲存自';
+
+  @override
+  String get smartRuleMediaType => '類型';
+
+  @override
+  String get smartRuleUnwatched => '尚未開始';
+
+  @override
+  String get smartRuleStaleDays => '多日未觸碰';
+
+  @override
+  String smartStaleSummary(int days) {
+    return '至少 $days 天未觸碰';
+  }
+
+  @override
+  String get smartGenreAnyNote => '如果標題具有所選類型中的任意一種，則符合。';
+
+  @override
+  String get smartYearUnknownNote => '儲存的標題在此裝置上沒有發行年份，因此年份規則尚無法判斷它們。';
+
+  @override
+  String get smartPreviewTitle => '預覽';
+
+  @override
+  String smartPreviewMatched(int count) {
+    return '$count 個標題符合';
+  }
+
+  @override
+  String smartPreviewUnknown(int count) {
+    return '$count 個標題無法判斷（缺少資料）';
+  }
+
+  @override
+  String smartPreviewGated(int count) {
+    return '此個人檔案隱藏了 $count 個成人標題';
+  }
+
+  @override
+  String get smartPreviewEmpty => '尚無標題符合這些規則。';
+
+  @override
+  String get smartPreviewAllUnknown => '沒有符合項，且一些標題因缺少資料無法判斷。';
+
+  @override
+  String get smartDeleteCollection => '刪除智慧收藏';
+
+  @override
+  String smartDeleteConfirm(String name) {
+    return '刪除 $name？你的標題會保留；只有這組規則會消失。';
+  }
+
+  @override
+  String get smartSaveFailed => '無法儲存。名稱可能已被使用，或已達到上限。';
+
+  @override
+  String smartRuleLimit(int count) {
+    return '每個收藏最多 $count 條規則。';
+  }
+
+  @override
+  String get smartMin => '最小';
+
+  @override
+  String get smartMax => '最大';
+
+  @override
+  String get smartDays => '天';
+
+  @override
+  String get smartInvalidRange => '輸入有效範圍（最小值不高於最大值）。';
+
+  @override
+  String get smartPickValues => '選擇值';
+
+  @override
+  String get smartCustomValueHint => '新增你自己的值';
+
+  @override
+  String get smartRemoveRule => '刪除規則';
+
+  @override
+  String smartMoreTitles(int count) {
+    return '還有 $count 個';
+  }
+
+  @override
+  String get smartPubOngoing => '連載中';
+
+  @override
+  String get smartPubCompleted => '已完結';
+
+  @override
+  String get smartPubHiatus => '休刊';
+
+  @override
+  String get smartPubCancelled => '已取消';
+
+  @override
+  String get smartPubUnknown => '未知';
+
+  @override
+  String get smartTypeManga => '漫畫';
+
+  @override
+  String get smartTypeNovel => '小說';
 }

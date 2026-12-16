@@ -12,6 +12,9 @@ import '../../core/mode/content_mode.dart';
 import '../../core/mode/content_mode_cubit.dart';
 import '../../core/models/media_item.dart';
 import '../../core/anilist/anilist_service.dart';
+import '../../core/collections/smart_collection.dart';
+import '../../core/collections/smart_collection_evaluator.dart';
+import '../../core/collections/smart_collection_store.dart';
 import '../../core/playback/category_store.dart';
 import '../../core/playback/playback_prefs.dart';
 import '../../core/profiles/profile_scope.dart';
@@ -49,6 +52,8 @@ import 'cubit/my_list_cubit.dart';
 import 'cubit/tracker_list_cubit.dart';
 import 'library_filter.dart';
 import 'library_tabs.dart';
+import 'smart_collection_editor.dart';
+import 'smart_collection_facts.dart';
 import 'my_list_screen_tv.dart';
 import 'package:hutatsu/core/routing/app_navigator.dart';
 import 'package:hutatsu/core/routing/app_routes.dart';
@@ -154,6 +159,18 @@ class _MyListViewState extends State<_MyListView> with WidgetsBindingObserver {
   /// Selected user category, or null when a status tab is picked. The two are
   /// mutually exclusive: the tab row holds both, and only one tab is active.
   String? _categoryFilter;
+
+  /// Selected smart collection (ronde 70), mutually exclusive with
+  /// the status/category/custom-list tabs like the others.
+  String? _smartFilter;
+
+  SmartCollectionStore? get _smart => sl.isRegistered<SmartCollectionStore>()
+      ? sl<SmartCollectionStore>()
+      : null;
+
+  /// Last own-list entries the grid drew, so selecting a smart tab
+  /// can record its member order without re-reading the cubit.
+  List<MyListEntry> _lastModeEntries = const [];
 
   /// Null when the store isn't registered. Widget tests build this screen with
   /// a minimal DI set, and a library view is not worth an exception over an
@@ -286,6 +303,9 @@ class _MyListViewState extends State<_MyListView> with WidgetsBindingObserver {
       _categoryCounts = LibraryCategoryCounts(cats);
       cats.revision.addListener(_onCategoriesChanged);
     }
+    if (!sl<AppMode>().isTv) {
+      _smart?.revision.addListener(_onCategoriesChanged);
+    }
     // Cross-device My List freshness is handled by the app-wide foreground
     // poll in main.dart (stale-gated). A 15s force-pull here doubled PostgREST
     // traffic whenever this screen stayed mounted (including the TV branch).
@@ -295,6 +315,7 @@ class _MyListViewState extends State<_MyListView> with WidgetsBindingObserver {
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _categoryCounts?.store.revision.removeListener(_onCategoriesChanged);
+    _smart?.revision.removeListener(_onCategoriesChanged);
     // Screen popped mid-dissolve: the delete was already confirmed, so commit
     // instead of resurrecting the item on the way back in.
     for (final commit in _pendingCommits.values) {
@@ -650,6 +671,13 @@ class _MyListViewState extends State<_MyListView> with WidgetsBindingObserver {
               );
             },
           ),
+        if (isMyList && _smart != null)
+          MenuItemButton(
+            onPressed: () => _openSmartEditor(context),
+            style: _libraryMenuItemStyle(),
+            leadingIcon: const Icon(Icons.auto_awesome_rounded, size: 18),
+            child: Text(context.l10n.newSmartCollection),
+          ),
         if (isMyList)
           MenuItemButton(
             onPressed: () async {
@@ -662,7 +690,7 @@ class _MyListViewState extends State<_MyListView> with WidgetsBindingObserver {
                   .where(_categoryFitsKind(counts))
                   .toList();
               final profileId = _cats?.profileId ?? kDefaultProfileId;
-              await Navigator.of(context).pushArrangeTabs<void>(ArrangeTabsRouteArgs(reading: mode.isReading, categories: categories, profileId: profileId));
+              await Navigator.of(context).pushArrangeTabs<void>(ArrangeTabsRouteArgs(reading: mode.isReading, categories: categories, smartCollections: _smartForKind(mode), profileId: profileId));
               if (mounted) setState(() {});
             },
             style: _libraryMenuItemStyle(),
@@ -916,6 +944,55 @@ class _MyListViewState extends State<_MyListView> with WidgetsBindingObserver {
       return;
     }
     setState(() {});
+  }
+
+  /// Smart collections that belong to [mode] (made in it, or made
+  /// before kinds were stamped / for all modes).
+  List<SmartCollection> _smartForKind(ContentMode mode) => [
+    for (final c in _smart?.all() ?? const <SmartCollection>[])
+      if (c.kind == null || c.kind == mode.name || _smartFilter == c.id) c,
+  ];
+
+  /// Opens the smart collection editor (create when [existing] is
+  /// null) over the current mode's own-list entries, then lands on
+  /// the saved collection's tab.
+  Future<void> _openSmartEditor(
+    BuildContext context, {
+    SmartCollection? existing,
+  }) async {
+    final store = _smart;
+    if (store == null) return;
+    final mode = _selectedKind(context);
+    final entries = context
+        .read<MyListCubit>()
+        .state
+        .where((e) => mode.matchesProvider(e.item.type))
+        .toList();
+    final saved = await Navigator.of(context).push<SmartCollection>(
+      MaterialPageRoute(
+        builder: (_) => SmartCollectionEditor(
+          store: store,
+          entries: entries,
+          existing: existing,
+          kind: mode.name,
+          onOpenItem: (item) => _openItem(context, item),
+        ),
+      ),
+    );
+    if (!mounted) return;
+    setState(() {
+      if (saved != null &&
+          store.all().any((c) => c.id == saved.id)) {
+        _pickedTab = true;
+        _statusFilter = null;
+        _categoryFilter = null;
+        _customListFilter = null;
+        _smartFilter = saved.id;
+      } else if (_smartFilter != null &&
+          !store.all().any((c) => c.id == _smartFilter)) {
+        _smartFilter = null;
+      }
+    });
   }
 
   Widget _pillIcon(
@@ -1296,6 +1373,22 @@ class _MyListViewState extends State<_MyListView> with WidgetsBindingObserver {
           .thenBy((name) => name),
     );
 
+    _lastModeEntries = modeEntries;
+    final smartCollections = isMyList
+        ? _smartForKind(mode)
+        : const <SmartCollection>[];
+    final smartEvaluations = <String, SmartEvaluation<MyListEntry>>{};
+    if (smartCollections.isNotEmpty) {
+      final smartFacts = SmartFactsBuilder.fromStores();
+      for (final c in smartCollections) {
+        smartEvaluations[c.id] = smartFacts.evaluate(c, modeEntries);
+      }
+    }
+    final smartMatchedKeys = <String, Set<String>>{
+      for (final e in smartEvaluations.entries)
+        e.key: {for (final m in e.value.matched) _entryKey(m)},
+    };
+
     // One entry per tab, in the order the row draws them. Each carries its own
     // test rather than a shared filter field, so the pages can live side by
     // side in a TabBarView and be swiped between.
@@ -1329,6 +1422,21 @@ class _MyListViewState extends State<_MyListView> with WidgetsBindingObserver {
             count: categoryCounts[c.id] ?? 0,
             test: (e) => _cats?.isIn(e.item, CategoryId(c.id)) ?? false,
             onLongPress: () => _manageCategory(context, c),
+          ),
+      // Smart collections (ronde 70) follow the manual categories.
+      // Long-press one to edit its rules. Evaluation runs once per
+      // build here — the same evaluator the editor preview uses —
+      // and the tab body keeps its reconcileOrder instead of the
+      // library sort.
+      if (isMyList)
+        for (final c in smartCollections)
+          LibraryTab(
+            id: EntityId('smart:${c.id}'),
+            label: c.name,
+            count: smartEvaluations[c.id]?.matched.length ?? 0,
+            test: (e) =>
+                smartMatchedKeys[c.id]?.contains(_entryKey(e)) ?? false,
+            onLongPress: () => _openSmartEditor(context, existing: c),
           ),
       // AniList's own custom lists. Only ever non-empty on that tab — MAL and
       // Simkl have no such concept, and My List uses categories instead.
@@ -1388,18 +1496,29 @@ class _MyListViewState extends State<_MyListView> with WidgetsBindingObserver {
       onSelected: ((String v) => (_selectTab)(EntityId(v))),
       onAdd: onAdd,
       bodyFor: (view) {
+        final smartId = view.id.startsWith('smart:')
+            ? view.id.substring(6)
+            : null;
+        final evaluation = smartId == null
+            ? null
+            : smartEvaluations[smartId];
         final filtered = modeEntries
             .where((e) => view.test(e) && _matchesQuery(e))
             .toList();
-        final shown = sortLibrary(
-          filtered,
-          _sortFor(isMyList: isMyList),
-          _sortDesc,
-        );
+        // A smart tab keeps the evaluator's reconcileOrder (known
+        // members sticky, new matches appended); the library sort
+        // would silently reshuffle that contract.
+        final shown = evaluation != null
+            ? evaluation.matched.where(_matchesQuery).toList()
+            : sortLibrary(filtered, _sortFor(isMyList: isMyList), _sortDesc);
         if (shown.isEmpty) {
           return EmptyState(
             icon: Icons.filter_list_off_rounded,
-            message: myListFilteredEmptyMessage(context.l10n, mode),
+            message: evaluation == null
+                ? myListFilteredEmptyMessage(context.l10n, mode)
+                : evaluation.unknownCount > 0
+                ? context.l10n.smartPreviewAllUnknown
+                : context.l10n.smartPreviewEmpty,
           );
         }
         // Animated membership: the grid flips to its final layout the moment
@@ -1539,6 +1658,7 @@ class _MyListViewState extends State<_MyListView> with WidgetsBindingObserver {
 
   /// The selection, in the same id space the tabs use.
   TabId get _selectedTabId {
+    if (_smartFilter != null) return TabId('smart:$_smartFilter');
     if (_categoryFilter != null) return TabId('cat:$_categoryFilter');
     if (_customListFilter != null) return TabId('list:$_customListFilter');
     if (_statusFilter != null) return TabId('status:${_statusFilter!.name}');
@@ -1551,7 +1671,11 @@ class _MyListViewState extends State<_MyListView> with WidgetsBindingObserver {
       _statusFilter = null;
       _categoryFilter = null;
       _customListFilter = null;
-      if (id.startsWith('status:')) {
+      _smartFilter = null;
+      if (id.startsWith('smart:')) {
+        _smartFilter = id.substring(6);
+        _rememberSmartOrder(_smartFilter!);
+      } else if (id.startsWith('status:')) {
         final name = id.substring(7);
         _statusFilter = WatchStatus.values.firstWhere((s) => s.name == name);
       } else if (id.startsWith('cat:')) {
@@ -1597,7 +1721,34 @@ class _MyListViewState extends State<_MyListView> with WidgetsBindingObserver {
   ///
   /// Categories from before the stamp carry no mode and are genuinely shared,
   /// so those keep their selection.
+  /// Records a smart collection's current member order so known
+  /// members keep their relative order as the library changes.
+  void _rememberSmartOrder(String id) {
+    final store = _smart;
+    if (store == null) return;
+    final collection = store.all().where((c) => c.id == id).firstOrNull;
+    if (collection == null) return;
+    final evaluation = SmartFactsBuilder.fromStores().evaluate(
+      collection,
+      _lastModeEntries,
+    );
+    unawaited(
+      store.rememberMemberOrder(id, [
+        for (final e in evaluation.matched) _entryKey(e),
+      ]),
+    );
+  }
+
   void _dropCategoryForeignTo(ContentMode k) {
+    final smartId = _smartFilter;
+    if (smartId != null) {
+      final made = _smart
+          ?.all()
+          .where((c) => c.id == smartId)
+          .map((c) => c.kind)
+          .firstOrNull;
+      if (made != null && made != k.name) _smartFilter = null;
+    }
     final id = _categoryFilter;
     if (id == null) return;
     final made = _cats
