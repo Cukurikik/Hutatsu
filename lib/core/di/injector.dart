@@ -1124,7 +1124,11 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
         lnreader: lnrService,
         mangayomi: mangayomiManager,
       ),
-      LibraryBackup(),
+      LibraryBackup(
+        // Smart collections back up / restore for the active
+        // profile only - never a profile named by the file.
+        currentProfileId: () => sl<ViewerProfileStore>().dataProfileId,
+      ),
       SettingsBackup(),
       notifications: NotificationsBackup(
         subscriptions: () => sl<SubscriptionStore>(),

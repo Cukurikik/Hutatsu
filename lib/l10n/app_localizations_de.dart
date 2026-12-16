@@ -7596,4 +7596,8 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get smartTypeNovel => 'Roman';
+
+  @override
+  String get smartUnreadableNote =>
+      'Smarte Sammlungen auf diesem Gerät konnten nicht gelesen werden (sie stammen möglicherweise aus einer neueren Version). Sie bleiben unverändert erhalten; Erstellen und Bearbeiten sind pausiert.';
 }

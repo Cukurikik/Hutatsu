@@ -7611,4 +7611,8 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get smartTypeNovel => 'رواية';
+
+  @override
+  String get smartUnreadableNote =>
+      'تعذّرت قراءة المجموعات الذكية على هذا الجهاز (ربما جاءت من إصدار أحدث). تُحفظ كما هي؛ وإنشاءها أو تعديلها متوقف مؤقتًا.';
 }

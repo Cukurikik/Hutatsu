@@ -3481,5 +3481,6 @@
 	"smartPubCancelled": "Dibatalkan",
 	"smartPubUnknown": "Tidak diketahui",
 	"smartTypeManga": "Manga",
-	"smartTypeNovel": "Novel"
+	"smartTypeNovel": "Novel",
+	"smartUnreadableNote": "Koleksi cerdas di perangkat ini tidak dapat dibaca (mungkin dari versi yang lebih baru). Koleksi dipertahankan apa adanya; membuat atau mengubah dijeda."
 }

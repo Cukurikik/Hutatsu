@@ -420,4 +420,80 @@ void main() {
       expect(ok?.values, ['Action', 'Comedy']);
     });
   });
+
+  group('review R70 fix LOWs', () {
+    test('L1 blank-only genres are unknown, not no', () {
+      final rule = SmartRule(kind: SmartRuleKind.genre, values: ['Action']);
+      expect(verdict(rule, facts(genres: ['', '  '])), SmartVerdict.unknown);
+      expect(verdict(rule, facts(genres: ['', 'Drama'])), SmartVerdict.no);
+    });
+    test('L2 explicit unknown publication status cannot be judged', () {
+      final ongoing = SmartRule(
+        kind: SmartRuleKind.publicationStatus,
+        values: ['ongoing'],
+      );
+      expect(
+        verdict(ongoing, facts(publicationStatus: MediaStatus.unknown)),
+        SmartVerdict.unknown,
+      );
+      final askUnknown = SmartRule(
+        kind: SmartRuleKind.publicationStatus,
+        values: ['unknown'],
+      );
+      expect(
+        verdict(askUnknown, facts(publicationStatus: MediaStatus.unknown)),
+        SmartVerdict.yes,
+      );
+    });
+    test('L3 savedAtMs 0 is corrupt, not stale forever', () {
+      final rule = SmartRule(kind: SmartRuleKind.staleDays, days: 30);
+      expect(verdict(rule, facts(savedAtMs: 0)), SmartVerdict.unknown);
+      expect(
+        verdict(rule, facts(savedAtMs: 0, lastActivityMs: now - day)),
+        SmartVerdict.no,
+      );
+    });
+    test('L4 watching/paused/dropped already started', () {
+      final rule = SmartRule(kind: SmartRuleKind.unwatched);
+      for (final st in [
+        WatchStatus.watching,
+        WatchStatus.paused,
+        WatchStatus.dropped,
+      ]) {
+        expect(verdict(rule, facts(watchStatus: st)), SmartVerdict.no,
+            reason: st.name);
+      }
+      expect(
+        verdict(rule, facts(watchStatus: WatchStatus.planning)),
+        SmartVerdict.yes,
+      );
+    });
+    test('L7 unvalidated rules answer unknown, never yes-for-all', () {
+      expect(
+        verdict(
+          SmartRule(kind: SmartRuleKind.catalogueScore),
+          facts(catalogueScore: 50),
+        ),
+        SmartVerdict.unknown,
+      );
+      expect(
+        verdict(
+          SmartRule(kind: SmartRuleKind.catalogueScore, min: double.nan),
+          facts(catalogueScore: 50),
+        ),
+        SmartVerdict.unknown,
+      );
+      expect(
+        verdict(
+          SmartRule(kind: SmartRuleKind.staleDays, days: 9223372036854775807),
+          facts(savedAtMs: now - 999 * day),
+        ),
+        SmartVerdict.unknown,
+      );
+      expect(
+        verdict(SmartRule(kind: SmartRuleKind.genre), facts(genres: ['A'])),
+        SmartVerdict.unknown,
+      );
+    });
+  });
 }

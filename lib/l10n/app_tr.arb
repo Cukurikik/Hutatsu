@@ -3398,5 +3398,6 @@
 	"smartPubCancelled": "İptal edildi",
 	"smartPubUnknown": "Bilinmiyor",
 	"smartTypeManga": "Manga",
-	"smartTypeNovel": "Roman"
+	"smartTypeNovel": "Roman",
+	"smartUnreadableNote": "Bu cihazdaki akıllı koleksiyonlar okunamadı (daha yeni bir sürümden geliyor olabilirler). Olduğu gibi korunuyorlar; oluşturma ve düzenleme duraklatıldı."
 }

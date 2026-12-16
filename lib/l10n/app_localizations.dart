@@ -13017,6 +13017,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Novel'**
   String get smartTypeNovel;
+
+  /// No description provided for @smartUnreadableNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Smart collections on this device could not be read (they may come from a newer version). They are kept untouched; creating or editing is paused.'**
+  String get smartUnreadableNote;
 }
 
 class _AppLocalizationsDelegate

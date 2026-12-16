@@ -38,6 +38,10 @@ final class SmartImportReport {
   /// suffixed name instead of overwriting or vanishing.
   final int renamed;
 
+  /// Refused for a reason the user should hear about (corrupt,
+  /// foreign-profile, or over the cap) — duplicates are not refusals.
+  int get refused => skippedInvalid + skippedOverCap;
+
   SmartImportReport operator +(SmartImportReport other) => SmartImportReport(
     imported: imported + other.imported,
     skippedDuplicate: skippedDuplicate + other.skippedDuplicate,
@@ -67,10 +71,12 @@ String _uuidV4() {
 /// fail their upsert.
 ///
 /// Payload is versioned: `{'v': 1, 'collections': [...]}`. A payload
-/// from a newer version is left untouched and reads as empty-plus-
-/// [hasUnreadablePayload] rather than being dropped or crashing;
-/// a corrupt collection inside a known version is skipped while
-/// its neighbours survive.
+/// from a newer version (or with a corrupt version value) is left
+/// untouched and reads as empty-plus-[hasUnreadablePayload] rather
+/// than being dropped or crashing; a corrupt collection inside a
+/// known version is skipped on read but PRESERVED verbatim on the
+/// next write — neighbours, duplicates and over-cap entries are
+/// never silently erased by an unrelated save.
 class SmartCollectionStore {
   SmartCollectionStore({String? Function()? currentProfileId})
     : _currentProfileId = currentProfileId;
@@ -84,11 +90,15 @@ class SmartCollectionStore {
   ProfileId get profileId => _profileId;
 
   static const String boxName = 'smart_collections';
-  static const String _key = '__smart_collections__';
+
+  /// Legacy (default-profile) payload key; other profiles scope it
+  /// via profileScopedKey. Public so backup can name the exact
+  /// active-profile key instead of trusting keys from a file.
+  static const String payloadKey = '__smart_collections__';
   static const int payloadVersion = 1;
 
   String _scopedKey([ProfileId? profileId]) =>
-      profileScopedKey(profileId ?? _profileId, _key);
+      profileScopedKey(profileId ?? _profileId, payloadKey);
 
   static Future<void> init() async {
     if (!Hive.isBoxOpen(boxName)) await openBoxSafely(boxName);
@@ -105,29 +115,63 @@ class SmartCollectionStore {
   /// writes refuse to overwrite it (see [save]).
   bool get hasUnreadablePayload => _read(_profileId).unreadable;
 
-  ({List<SmartCollection> collections, bool unreadable}) _read(
-    ProfileId profileId,
-  ) {
+  /// One read for screens that need collections + payload health
+  /// together, instead of parsing the payload per getter in build.
+  ({List<SmartCollection> collections, bool unreadable, bool corrupt})
+  snapshot() {
+    final read = _read(_profileId);
+    return (
+      collections: read.collections,
+      unreadable: read.unreadable,
+      corrupt: read.preservedRaw.isNotEmpty,
+    );
+  }
+
+  /// True when the payload reads, but holds entries this build
+  /// cannot parse (or duplicates / over-cap extras). They are kept
+  /// verbatim on writes; the UI says so instead of hiding them.
+  bool get hasCorruptEntries => _read(_profileId).preservedRaw.isNotEmpty;
+
+  ({
+    List<SmartCollection> collections,
+    bool unreadable,
+    List<Object?> preservedRaw,
+  })
+  _read(ProfileId profileId) {
     if (!Hive.isBoxOpen(boxName)) {
-      return (collections: const [], unreadable: false);
+      return (collections: const [], unreadable: false, preservedRaw: const []);
     }
     final raw = _box.get(_scopedKey(profileId));
-    if (raw == null) return (collections: const [], unreadable: false);
-    if (raw is! Map) return (collections: const [], unreadable: true);
+    if (raw == null) {
+      return (collections: const [], unreadable: false, preservedRaw: const []);
+    }
+    if (raw is! Map) {
+      return (collections: const [], unreadable: true, preservedRaw: const []);
+    }
     final v = raw['v'];
-    if (v is! num || v.toInt() != payloadVersion) {
-      return (collections: const [], unreadable: true);
+    // Exact version only: NaN/Infinity must not reach toInt()
+    // (it throws), and 1.9 is not version 1.
+    if (v is! num || !v.isFinite || v != payloadVersion) {
+      return (collections: const [], unreadable: true, preservedRaw: const []);
     }
     final list = raw['collections'];
-    if (list is! List) return (collections: const [], unreadable: true);
+    if (list is! List) {
+      return (collections: const [], unreadable: true, preservedRaw: const []);
+    }
     final out = <SmartCollection>[];
+    final preserved = <Object?>[];
     final seenIds = <String>{};
     for (final entry in list) {
       final c = SmartCollection.fromMap(entry);
-      if (c == null) continue;
-      if (!seenIds.add(c.id)) continue;
+      if (c == null ||
+          !seenIds.add(c.id) ||
+          out.length >= SmartCollectionCaps.maxCollectionsPerProfile) {
+        // Corrupt, duplicate or over-cap: invisible, but preserved
+        // verbatim so the next write cannot erase it silently.
+        preserved.add(entry);
+        continue;
+      }
       out.add(c);
-      if (out.length >= SmartCollectionCaps.maxCollectionsPerProfile) break;
     }
     out.sort((a, b) {
       final p = a.position.compareTo(b.position);
@@ -135,7 +179,7 @@ class SmartCollectionStore {
       final n = a.name.toLowerCase().compareTo(b.name.toLowerCase());
       return n != 0 ? n : a.id.compareTo(b.id);
     });
-    return (collections: out, unreadable: false);
+    return (collections: out, unreadable: false, preservedRaw: preserved);
   }
 
   /// The active profile's collections, in display order.
@@ -144,15 +188,70 @@ class SmartCollectionStore {
   List<SmartCollection> allFor(ProfileId profileId) =>
       _read(profileId).collections;
 
-  Future<void> _writeAll(
+  /// Writes [collections] plus the preserved raw entries from the
+  /// read that produced them. Returns false (never throws) when the
+  /// box is closed or Hive refuses the write.
+  Future<bool> _writeAll(
     List<SmartCollection> collections,
     ProfileId profileId,
+    List<Object?> preservedRaw,
   ) async {
-    await _box.put(_scopedKey(profileId), {
-      'v': payloadVersion,
-      'collections': [for (final c in collections) c.toMap()],
-    });
+    if (!Hive.isBoxOpen(boxName)) return false;
+    try {
+      await _box.put(_scopedKey(profileId), {
+        'v': payloadVersion,
+        'collections': [
+          for (final c in collections) c.toMap(),
+          ...preservedRaw,
+        ],
+      });
+    } on HiveError {
+      return false;
+    }
     revision.value++;
+    return true;
+  }
+
+  /// Ids of the profile's manual categories, read raw from their
+  /// box (no CategoryStore import: that drags the cloud client in).
+  /// A smart collection must never reuse one — tabs are namespaced,
+  /// but the contract is a fresh id on collision.
+  Set<String> _manualCategoryIds(ProfileId profileId) {
+    try {
+      if (!Hive.isBoxOpen('list_categories')) return const {};
+      final raw = Hive.box(
+        'list_categories',
+      ).get(profileScopedKey(profileId, '__categories__'));
+      if (raw is! List) return const {};
+      return {
+        for (final e in raw)
+          if (e is Map && e['id'] is String) e['id'] as String,
+      };
+    } catch (_) {
+      return const {};
+    }
+  }
+
+  /// [fresh] order first, then previously known keys [fresh] does
+  /// not mention (members of another mode, say), capped. Returns
+  /// the merged order and how many keys the cap dropped, so the
+  /// truncation is a reported number, not a silent cut.
+  static (List<String>, int) _mergeMemberOrder(
+    List<String> fresh,
+    List<String> previous,
+  ) {
+    final seen = <String>{};
+    final merged = <String>[];
+    for (final k in [...fresh, ...previous]) {
+      if (seen.add(k)) merged.add(k);
+    }
+    if (merged.length <= SmartCollectionCaps.maxMemberOrderKeys) {
+      return (merged, 0);
+    }
+    return (
+      merged.take(SmartCollectionCaps.maxMemberOrderKeys).toList(),
+      merged.length - SmartCollectionCaps.maxMemberOrderKeys,
+    );
   }
 
   /// Creates or updates one collection for the active profile.
@@ -162,23 +261,38 @@ class SmartCollectionStore {
   /// overwritten. A new collection (empty id) gets a fresh UUID;
   /// renaming keeps the id, so tab order and member order survive.
   Future<SmartCollection?> save(SmartCollection draft) async {
+    if (!Hive.isBoxOpen(boxName)) return null;
     final profileId = _profileId;
     final read = _read(profileId);
     if (read.unreadable) return null;
     final existing = read.collections;
-    final isNew = draft.id.isEmpty || !existing.any((c) => c.id == draft.id);
+    final prior = existing.where((c) => c.id == draft.id).firstOrNull;
+    final isNew = draft.id.isEmpty || prior == null;
     if (isNew &&
         existing.length >= SmartCollectionCaps.maxCollectionsPerProfile) {
       return null;
     }
     final name = draft.name.trim();
     if (existing.any(
-      (c) => c.id != draft.id && c.name.toLowerCase() == name.toLowerCase(),
+      (c) =>
+          c.id != draft.id &&
+          SmartCollection.nameKey(c.name) == SmartCollection.nameKey(name),
     )) {
       return null;
     }
+    // A fresh id when the draft's id is empty or collides with a
+    // manual category id; editing an existing collection keeps its
+    // id even if it predates that rule.
+    final id = draft.id.isEmpty ||
+            (isNew && _manualCategoryIds(profileId).contains(draft.id))
+        ? _uuidV4()
+        : draft.id;
+    final (memberOrder, _) = _mergeMemberOrder(
+      draft.memberOrder,
+      prior?.memberOrder ?? const [],
+    );
     final saved = SmartCollection(
-      id: draft.id.isEmpty ? _uuidV4() : draft.id,
+      id: id,
       name: name,
       position: isNew
           ? (existing.isEmpty ? 0 : existing.last.position + 1)
@@ -186,34 +300,34 @@ class SmartCollectionStore {
       kind: draft.kind,
       operator: draft.operator,
       rules: draft.rules,
-      memberOrder: draft.memberOrder.take(
-        SmartCollectionCaps.maxMemberOrderKeys,
-      ).toList(),
+      memberOrder: memberOrder,
     );
     if (saved.validate() != null) return null;
-    await _writeAll([
+    final ok = await _writeAll([
       for (final c in existing)
         if (c.id == saved.id) saved else c,
       if (isNew) saved,
-    ], profileId);
-    return saved;
+    ], profileId, read.preservedRaw);
+    return ok ? saved : null;
   }
 
   /// Deletes one collection. Titles, categories and assignments are
   /// untouched — only the definition goes.
   Future<void> delete(String id) async {
+    if (!Hive.isBoxOpen(boxName)) return;
     final profileId = _profileId;
     final read = _read(profileId);
     if (read.unreadable) return;
     final kept = read.collections.where((c) => c.id != id).toList();
     if (kept.length == read.collections.length) return;
-    await _writeAll(kept, profileId);
+    await _writeAll(kept, profileId, read.preservedRaw);
   }
 
   /// Persists a new display order via reconcileOrder: named ids in
   /// the given order, unnamed keep relative order at the end, stale
   /// and duplicate ids collapse. Positions rewrite 0..n-1.
   Future<void> reorder(List<String> orderedIds) async {
+    if (!Hive.isBoxOpen(boxName)) return;
     final profileId = _profileId;
     final read = _read(profileId);
     if (read.unreadable) return;
@@ -225,30 +339,46 @@ class SmartCollectionStore {
     await _writeAll([
       for (var i = 0; i < reconciled.length; i++)
         reconciled[i].copyWith(position: i),
-    ], profileId);
+    ], profileId, read.preservedRaw);
   }
 
   /// Records the current member keys of a collection so known
   /// members keep their relative order as the library changes.
   /// No-op (and no revision bump) when nothing changed.
-  Future<void> rememberMemberOrder(String id, List<String> keys) async {
+  /// Merges [keys] into the stored order: [keys] lead in their
+  /// given order, previously known keys they do not mention (a
+  /// kind:null collection's members in another mode, say) keep
+  /// their relative order after them instead of being erased by a
+  /// one-mode snapshot. Returns how many keys the cap dropped
+  /// (0 normally); a closed box / unreadable payload / unknown id
+  /// drops all of [keys] and says so.
+  Future<int> rememberMemberOrder(String id, List<String> keys) async {
+    if (!Hive.isBoxOpen(boxName)) return keys.length;
     final profileId = _profileId;
     final read = _read(profileId);
-    if (read.unreadable) return;
-    final capped = keys
-        .take(SmartCollectionCaps.maxMemberOrderKeys)
-        .toList();
+    if (read.unreadable) return keys.length;
+    var found = false;
+    var dropped = 0;
     var changed = false;
     final out = <SmartCollection>[];
     for (final c in read.collections) {
-      if (c.id == id && !_sameKeys(c.memberOrder, capped)) {
-        changed = true;
-        out.add(c.copyWith(memberOrder: capped));
+      if (c.id == id) {
+        found = true;
+        final (merged, d) = _mergeMemberOrder(keys, c.memberOrder);
+        dropped = d;
+        if (!_sameKeys(c.memberOrder, merged)) {
+          changed = true;
+          out.add(c.copyWith(memberOrder: merged));
+        } else {
+          out.add(c);
+        }
       } else {
         out.add(c);
       }
     }
-    if (changed) await _writeAll(out, profileId);
+    if (!found) return keys.length;
+    if (changed) await _writeAll(out, profileId, read.preservedRaw);
+    return dropped;
   }
 
   static bool _sameKeys(List<String> a, List<String> b) {
@@ -273,29 +403,45 @@ class SmartCollectionStore {
     if (rawCollections is! List) {
       return const SmartImportReport(skippedInvalid: 1);
     }
+    if (!Hive.isBoxOpen(boxName)) {
+      return SmartImportReport(skippedInvalid: rawCollections.length);
+    }
     final read = _read(profileId);
     if (read.unreadable) {
       return SmartImportReport(skippedInvalid: rawCollections.length);
     }
     final existing = [...read.collections];
+    final manualIds = _manualCategoryIds(profileId);
     var imported = 0;
     var duplicate = 0;
     var invalid = 0;
     var overCap = 0;
     var renamed = 0;
+    var changed = false;
     for (final raw in rawCollections) {
       final parsed = SmartCollection.fromMap(raw);
       if (parsed == null) {
         invalid++;
         continue;
       }
-      final sameId = existing.where((c) => c.id == parsed.id).firstOrNull;
+      final sameIdIndex = existing.indexWhere((c) => c.id == parsed.id);
+      final sameId = sameIdIndex < 0 ? null : existing[sameIdIndex];
       if (sameId != null &&
           sameId.name == parsed.name &&
           sameId.operator == parsed.operator &&
           sameId.kind == parsed.kind &&
           _sameRules(sameId.rules, parsed.rules)) {
-        duplicate++;
+        if (_sameKeys(sameId.memberOrder, parsed.memberOrder)) {
+          duplicate++;
+        } else {
+          // Same collection, fresher member order: a restore must
+          // be able to update the order, not just no-op forever.
+          existing[sameIdIndex] = sameId.copyWith(
+            memberOrder: parsed.memberOrder,
+          );
+          imported++;
+          changed = true;
+        }
         continue;
       }
       if (existing.length >= SmartCollectionCaps.maxCollectionsPerProfile) {
@@ -303,11 +449,17 @@ class SmartCollectionStore {
         continue;
       }
       var name = parsed.name.trim();
-      if (existing.any((c) => c.name.toLowerCase() == name.toLowerCase())) {
+      if (existing.any(
+        (c) =>
+            SmartCollection.nameKey(c.name) ==
+            SmartCollection.nameKey(name),
+      )) {
         var suffix = 2;
         var candidate = '$name ($suffix)';
         while (existing.any(
-          (c) => c.name.toLowerCase() == candidate.toLowerCase(),
+          (c) =>
+              SmartCollection.nameKey(c.name) ==
+              SmartCollection.nameKey(candidate),
         )) {
           suffix++;
           candidate = '$name ($suffix)';
@@ -320,9 +472,11 @@ class SmartCollectionStore {
         renamed++;
       }
       final landed = SmartCollection(
-        // Colliding id with different content: fresh id, old
-        // collection untouched.
-        id: sameId == null ? parsed.id : _uuidV4(),
+        // Colliding id (another smart collection with different
+        // content, or a manual category): fresh id, old untouched.
+        id: sameId == null && !manualIds.contains(parsed.id)
+            ? parsed.id
+            : _uuidV4(),
         name: name,
         position: existing.isEmpty ? 0 : existing.last.position + 1,
         kind: parsed.kind,
@@ -336,8 +490,18 @@ class SmartCollectionStore {
       }
       existing.add(landed);
       imported++;
+      changed = true;
     }
-    if (imported > 0) await _writeAll(existing, profileId);
+    if (changed) {
+      final ok = await _writeAll(existing, profileId, read.preservedRaw);
+      if (!ok) {
+        return SmartImportReport(
+          skippedDuplicate: duplicate,
+          skippedInvalid: invalid + imported,
+          skippedOverCap: overCap,
+        );
+      }
+    }
     return SmartImportReport(
       imported: imported,
       skippedDuplicate: duplicate,
@@ -358,8 +522,18 @@ class SmartCollectionStore {
   /// Removes a deleted profile's definitions so its bucket cannot
   /// resurrect under a reused id. Other profiles are untouched.
   Future<void> forgetProfile(ProfileId profileId) async {
+    // The default bucket is the account's own; a stray call must
+    // not erase it, and forgetting a profile that never had
+    // definitions is a no-op (no revision bump, no rebuild storm).
+    if (profileId == kDefaultProfileId) return;
     if (!Hive.isBoxOpen(boxName)) return;
-    await _box.delete(_scopedKey(profileId));
+    final key = _scopedKey(profileId);
+    if (!_box.containsKey(key)) return;
+    try {
+      await _box.delete(key);
+    } on HiveError {
+      return;
+    }
     revision.value++;
   }
 }

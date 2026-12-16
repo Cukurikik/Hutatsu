@@ -3247,5 +3247,6 @@
 	"smartPubCancelled": "已取消",
 	"smartPubUnknown": "未知",
 	"smartTypeManga": "漫画",
-	"smartTypeNovel": "小说"
+	"smartTypeNovel": "小说",
+	"smartUnreadableNote": "无法读取此设备上的智能收藏（可能来自较新的版本）。它们将被原样保留；创建和编辑已暂停。"
 }

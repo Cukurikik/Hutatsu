@@ -33,6 +33,7 @@ MyListEntry entry(
 /// never lands; the real store is covered by its own unit test.
 class _FakeStore extends SmartCollectionStore {
   final List<SmartCollection> items = [];
+  bool throwOnSave = false;
 
   @override
   List<SmartCollection> all() => List.unmodifiable(items);
@@ -42,6 +43,7 @@ class _FakeStore extends SmartCollectionStore {
 
   @override
   Future<SmartCollection?> save(SmartCollection draft) async {
+    if (throwOnSave) throw StateError('box closed');
     if (draft.validate() != null) return null;
     if (items.any(
       (c) => c.id != draft.id &&
@@ -224,5 +226,181 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('My status'), findsNothing);
     expect(tester.takeException(), isNull);
+  });
+
+  bool focusInTextField(WidgetTester tester) {
+    final ctx = tester.binding.focusManager.primaryFocus?.context;
+    if (ctx == null) return false;
+    final w = ctx.widget;
+    return (w is Focus && w.debugLabel == 'EditableText') ||
+        ctx.findAncestorWidgetOfExactType<EditableText>() != null;
+  }
+
+  Future<void> openAddRule(WidgetTester tester, String ruleLabel) async {
+    await tester.tap(find.text('Add rule'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text(ruleLabel),
+      100,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(ruleLabel).last);
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('H1 range dialog: D-pad down leaves the min field',
+      (tester) async {
+    await tester.pumpWidget(app());
+    await tester.pumpAndSettle();
+    await openEditor(tester);
+    await openAddRule(tester, 'Catalogue score (0-100)');
+    expect(focusInTextField(tester), isTrue, reason: 'min autofocused');
+    final minField = find.widgetWithText(TextField, 'Min');
+    await tester.enterText(minField, '50');
+    // Re-focus min, then arrow down must move focus out of the field
+    // (to max, then the actions) instead of trapping the remote.
+    await tester.tap(minField);
+    await tester.pumpAndSettle();
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+    await tester.pumpAndSettle();
+    var guard = 0;
+    while (focusInTextField(tester) && guard++ < 4) {
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.pumpAndSettle();
+    }
+    expect(focusInTextField(tester), isFalse,
+        reason: 'D-pad escaped the text fields');
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('H1 stale-days dialog: D-pad down leaves the days field',
+      (tester) async {
+    await tester.pumpWidget(app());
+    await tester.pumpAndSettle();
+    await openEditor(tester);
+    await openAddRule(tester, 'Untouched for days');
+    expect(focusInTextField(tester), isTrue);
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+    await tester.pumpAndSettle();
+    expect(focusInTextField(tester), isFalse);
+  });
+
+  testWidgets('H1 genre custom field: D-pad down leaves it', (tester) async {
+    await tester.pumpWidget(app());
+    await tester.pumpAndSettle();
+    await openEditor(tester);
+    await openAddRule(tester, 'Genre');
+    await tester.tap(
+      find.widgetWithText(TextField, 'Add your own value'),
+    );
+    await tester.pumpAndSettle();
+    expect(focusInTextField(tester), isTrue);
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+    await tester.pumpAndSettle();
+    var guard = 0;
+    while (focusInTextField(tester) && guard++ < 4) {
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.pumpAndSettle();
+    }
+    expect(focusInTextField(tester), isFalse);
+  });
+
+  testWidgets('M9 add-rule dialog starts focused; existing editor too',
+      (tester) async {
+    final existing = await store.save(
+      SmartCollection(
+        id: '',
+        name: 'Existing',
+        position: 0,
+        kind: 'anime',
+        rules: [SmartRule(kind: SmartRuleKind.genre, values: ['Action'])],
+      ),
+    );
+    await tester.pumpWidget(app(existing: existing));
+    await tester.pumpAndSettle();
+    await openEditor(tester);
+    expect(focusInTextField(tester), isTrue,
+        reason: 'name field autofocused for existing too');
+    await tester.tap(find.text('Add rule'));
+    await tester.pumpAndSettle();
+    final focusCtx = tester.binding.focusManager.primaryFocus?.context;
+    expect(focusCtx, isNotNull);
+    expect(focusCtx!.widget, isNot(isA<FocusScope>()),
+        reason: 'first rule row takes initial focus');
+  });
+
+  testWidgets('M9 deleting a rule moves focus to a neighbour',
+      (tester) async {
+    final existing = await store.save(
+      SmartCollection(
+        id: '',
+        name: 'Two rules',
+        position: 0,
+        kind: 'anime',
+        rules: [
+          SmartRule(kind: SmartRuleKind.genre, values: ['Action']),
+          SmartRule(kind: SmartRuleKind.unwatched),
+        ],
+      ),
+    );
+    await tester.pumpWidget(app(existing: existing));
+    await tester.pumpAndSettle();
+    await openEditor(tester);
+    final deleteButtons = find.byIcon(Icons.close_rounded);
+    expect(deleteButtons, findsNWidgets(2));
+    final ctx = tester.element(deleteButtons.first);
+    Focus.of(ctx).requestFocus();
+    await tester.pumpAndSettle();
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    expect(find.byIcon(Icons.close_rounded), findsOneWidget);
+    final focusCtx = tester.binding.focusManager.primaryFocus?.context;
+    expect(focusCtx, isNotNull);
+    expect(
+      focusCtx!.findAncestorWidgetOfExactType<IconButton>() ??
+          focusCtx.findAncestorWidgetOfExactType<OutlinedButton>(),
+      isNotNull,
+      reason: 'focus lands on a visible neighbour, not the scope',
+    );
+  });
+
+  testWidgets('M8 a throwing save shows an error and unsticks saving',
+      (tester) async {
+    store.throwOnSave = true;
+    await tester.pumpWidget(app());
+    await tester.pumpAndSettle();
+    await openEditor(tester);
+    await tester.enterText(find.byType(TextField).first, 'Boom');
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Could not save'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    // Save is usable again, not stuck disabled.
+    store.throwOnSave = false;
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(store.all().single.name, 'Boom');
+  });
+
+  testWidgets('L10 custom genre dedupes case-insensitively',
+      (tester) async {
+    await tester.pumpWidget(app());
+    await tester.pumpAndSettle();
+    await openEditor(tester);
+    await openAddRule(tester, 'Genre');
+    final custom = find.widgetWithText(TextField, 'Add your own value');
+    await tester.enterText(custom, 'Action');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    await tester.enterText(custom, 'action');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    final chips = find.byType(FilterChip);
+    final selected = tester
+        .widgetList<FilterChip>(chips)
+        .where((c) => c.selected)
+        .length;
+    expect(selected, 1);
   });
 }

@@ -29,6 +29,13 @@ abstract final class SmartCollectionCaps {
   static const int maxNameLength = 60;
   static const int maxValueLength = 80;
   static const int maxMemberOrderKeys = 2000;
+  static const int maxIdLength = 128;
+  static const int maxMemberOrderKeyLength = 512;
+
+  /// The only [SmartCollection.kind] values that name a real mode
+  /// (ContentMode names). Anything else is an orphan collection no
+  /// tab can show, edit or delete — refused at every gate.
+  static const Set<String> validKinds = {'anime', 'manga', 'novel'};
   static const int minYear = 1900;
   static const int maxYear = 2100;
   static const int maxStaleDays = 3650;
@@ -82,8 +89,8 @@ final class SmartRule {
   final int? days;
 
   /// Why this rule is invalid, or null when it is usable. The editor
-  /// blocks saving on a non-null result; import drops the rule and
-  /// counts it in its report. One function, both gates.
+  /// blocks saving on a non-null result; import refuses the whole
+  /// collection and counts it invalid. One function, both gates.
   String? validate() {
     if (values.length > SmartCollectionCaps.maxValuesPerRule) {
       return 'too many values';
@@ -296,6 +303,14 @@ final class SmartCollection {
   /// Why this collection cannot be saved/imported, or null. An empty
   /// rule set is VALID to store (it honestly matches nothing and the
   /// editor prompts to add a rule); caps and names are not optional.
+  /// Duplicate-detection key: case- and zero-width-insensitive, so
+  /// `Visual` and `Visual\u200B` cannot pose as two collections in
+  /// the delete dialog. The stored name itself is untouched.
+  static String nameKey(String name) => name
+      .trim()
+      .toLowerCase()
+      .replaceAll(RegExp('[\u200B-\u200D\u2060\uFEFF]'), '');
+
   String? validate() {
     final trimmed = name.trim();
     if (trimmed.isEmpty) return 'empty name';
@@ -303,6 +318,24 @@ final class SmartCollection {
       return 'name too long';
     }
     if (profileTextHasUnsafeChars(name)) return 'unsafe characters';
+    // An empty id is a not-yet-issued draft (the store mints a UUID
+    // on save); a present id must be safe and bounded, same as the
+    // import gate — save must not be the weaker door.
+    if (id.isNotEmpty &&
+        (id.length > SmartCollectionCaps.maxIdLength ||
+            profileTextHasUnsafeChars(id))) {
+      return 'invalid id';
+    }
+    if (kind != null && !SmartCollectionCaps.validKinds.contains(kind)) {
+      return 'unknown kind';
+    }
+    for (final k in memberOrder) {
+      if (k.isEmpty ||
+          k.length > SmartCollectionCaps.maxMemberOrderKeyLength ||
+          profileTextHasUnsafeChars(k)) {
+        return 'invalid member order key';
+      }
+    }
     if (rules.length > SmartCollectionCaps.maxRulesPerCollection) {
       return 'too many rules';
     }
@@ -324,16 +357,21 @@ final class SmartCollection {
   };
 
   /// Strict per-collection parse. A corrupt collection returns null;
-  /// its neighbours in the same payload are unaffected. Rules that
-  /// fail to parse are dropped individually — but if the payload
-  /// claimed rules and every one was corrupt, the collection is
-  /// refused rather than silently becoming an empty-rules collection
-  /// with a different meaning.
+  /// its neighbours in the same payload are unaffected (and are
+  /// preserved verbatim by the store, never silently erased). ANY
+  /// corrupt rule refuses the WHOLE collection: dropping one rule
+  /// from an AND set would silently widen what it matches, and a
+  /// restore must never change a collection's meaning while
+  /// reporting success. The caller counts the refusal as invalid.
   static SmartCollection? fromMap(Object? raw) {
     if (raw is! Map) return null;
     final id = raw['id'];
     final name = raw['name'];
-    if (id is! String || id.isEmpty || id.length > 128) return null;
+    if (id is! String ||
+        id.isEmpty ||
+        id.length > SmartCollectionCaps.maxIdLength) {
+      return null;
+    }
     if (profileTextHasUnsafeChars(id)) return null;
     if (name is! String) return null;
     final rawRules = raw['rules'];
@@ -344,9 +382,9 @@ final class SmartCollection {
     final rules = <SmartRule>[];
     for (final r in rawRules) {
       final rule = SmartRule.fromMap(r);
-      if (rule != null) rules.add(rule);
+      if (rule == null) return null;
+      rules.add(rule);
     }
-    if (rawRules.isNotEmpty && rules.isEmpty) return null;
     final opName = raw['operator'];
     final operator = switch (opName) {
       'all' => SmartOperator.all,
@@ -355,27 +393,37 @@ final class SmartCollection {
     };
     if (operator == null) return null;
     final kind = raw['kind'];
+    if (kind != null && kind is! String) return null;
     final rawOrder = raw['memberOrder'];
     final memberOrder = <String>[];
-    if (rawOrder is List) {
+    if (rawOrder != null) {
+      if (rawOrder is! List ||
+          rawOrder.length > SmartCollectionCaps.maxMemberOrderKeys) {
+        return null;
+      }
+      final seenKeys = <String>{};
       for (final k in rawOrder) {
-        if (k is String && k.isNotEmpty && k.length <= 512) {
-          memberOrder.add(k);
-          if (memberOrder.length >=
-              SmartCollectionCaps.maxMemberOrderKeys) {
-            break;
-          }
+        if (k is! String ||
+            k.isEmpty ||
+            k.length > SmartCollectionCaps.maxMemberOrderKeyLength ||
+            profileTextHasUnsafeChars(k)) {
+          return null;
         }
+        if (seenKeys.add(k)) memberOrder.add(k);
       }
     }
     final position = raw['position'];
+    if (position != null &&
+        (position is! num ||
+            !position.isFinite ||
+            position.toDouble() != position.roundToDouble())) {
+      return null;
+    }
     final collection = SmartCollection(
       id: id,
       name: name,
-      position: position is num && position.isFinite
-          ? position.toInt()
-          : 0,
-      kind: kind is String && kind.isNotEmpty ? kind : null,
+      position: position is num ? position.toInt() : 0,
+      kind: kind is String ? kind : null,
       operator: operator,
       rules: rules,
       memberOrder: memberOrder,

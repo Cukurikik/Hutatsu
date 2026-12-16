@@ -3399,5 +3399,6 @@
 	"smartPubCancelled": "ملغي",
 	"smartPubUnknown": "غير معروف",
 	"smartTypeManga": "مانغا",
-	"smartTypeNovel": "رواية"
+	"smartTypeNovel": "رواية",
+	"smartUnreadableNote": "تعذّرت قراءة المجموعات الذكية على هذا الجهاز (ربما جاءت من إصدار أحدث). تُحفظ كما هي؛ وإنشاءها أو تعديلها متوقف مؤقتًا."
 }

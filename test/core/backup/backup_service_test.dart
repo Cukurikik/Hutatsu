@@ -4,6 +4,7 @@ import 'package:hutatsu/core/stremio/stremio_backup_cipher.dart';
 import 'package:hutatsu/core/backup/backup_payload.dart';
 import 'package:hutatsu/core/backup/backup_service.dart';
 import 'package:hutatsu/core/backup/library_backup.dart';
+import 'package:hutatsu/core/collections/smart_collection_store.dart';
 import 'package:hutatsu/core/backup/settings_backup.dart';
 import 'package:hutatsu/core/backup/sources_backup.dart';
 import 'package:hutatsu/core/time/clock.dart';
@@ -28,13 +29,15 @@ class FakeSourcesBackup implements SourcesBackup {
 
 class FakeLibraryBackup implements LibraryBackup {
   bool mergeCalled = false;
+  SmartImportReport report = const SmartImportReport();
 
   @override
   Map<String, dynamic> build() => {'fake': 'library'};
 
   @override
-  Future<void> merge(Map<String, dynamic> data) async {
+  Future<SmartImportReport> merge(Map<String, dynamic> data) async {
     mergeCalled = true;
+    return report;
   }
 
   @override
@@ -236,6 +239,23 @@ void main() {
       );
     },
   );
+
+  test('H2 smart refusal report is returned and shown as a failure',
+      () async {
+    fakeLibrary.report = const SmartImportReport(
+      imported: 2,
+      skippedInvalid: 3,
+      skippedOverCap: 1,
+    );
+    final payload = service.build({BackupBundle.library});
+    final report = await service.restore(payload, {BackupBundle.library});
+    expect(report.smartCollections?.imported, 2);
+    expect(report.smartCollections?.refused, 4);
+    expect(
+      report.failures.single,
+      contains('Smart collections: 2 restored, 4 refused'),
+    );
+  });
 
   // 3. restore throws BackupFormatException for wrong app field
   test(

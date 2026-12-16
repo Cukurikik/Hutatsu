@@ -88,7 +88,8 @@ class SmartFactsBuilder {
       progress: entry.progress,
       hasHistory: watch != null || read != null,
       lastActivityMs: lastActivity,
-      savedAtMs: item.savedAtMs,
+      // savedAtMs 0/negative is corrupt, not a 1970 save date.
+      savedAtMs: (item.savedAtMs ?? 0) > 0 ? item.savedAtMs : null,
     );
   }
 
@@ -104,5 +105,45 @@ class SmartFactsBuilder {
       factsOf,
       nowMs: nowMs ?? DateTime.now().millisecondsSinceEpoch,
     );
+  }
+}
+
+/// Memoised evaluations for the My List screens (review M4):
+/// evaluating every collection over the whole library inside
+/// build() re-read all watch/read history per frame. The cache key
+/// names everything an evaluation depends on — profile, store
+/// revision (rules/member order), mode, hidden-keys fingerprint,
+/// viewer revision (kids gate) and an hour bucket (staleness) —
+/// plus the identity of the entries list, so a library change
+/// (new list from the cubit) always re-evaluates. Repeated builds
+/// with the same inputs reuse the result and never touch history.
+class SmartEvaluationsCache {
+  String? _key;
+  List<MyListEntry>? _entries;
+  Map<String, SmartEvaluation<MyListEntry>> _cached = const {};
+
+  Map<String, SmartEvaluation<MyListEntry>> evaluate({
+    required String cacheKey,
+    required List<MyListEntry> entriesIdentity,
+    required List<SmartCollection> collections,
+    required List<MyListEntry> pool,
+  }) {
+    if (_key == cacheKey && identical(_entries, entriesIdentity)) {
+      return _cached;
+    }
+    final facts = SmartFactsBuilder.fromStores();
+    final out = <String, SmartEvaluation<MyListEntry>>{
+      for (final c in collections) c.id: facts.evaluate(c, pool),
+    };
+    _key = cacheKey;
+    _entries = entriesIdentity;
+    _cached = out;
+    return out;
+  }
+
+  void invalidate() {
+    _key = null;
+    _entries = null;
+    _cached = const {};
   }
 }

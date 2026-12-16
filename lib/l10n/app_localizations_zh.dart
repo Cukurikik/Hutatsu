@@ -7338,6 +7338,10 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get smartTypeNovel => '小说';
+
+  @override
+  String get smartUnreadableNote =>
+      '无法读取此设备上的智能收藏（可能来自较新的版本）。它们将被原样保留；创建和编辑已暂停。';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -13371,4 +13375,8 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get smartTypeNovel => '小說';
+
+  @override
+  String get smartUnreadableNote =>
+      '無法讀取此裝置上的智慧收藏（可能來自較新的版本）。它們將被原樣保留；建立和編輯已暫停。';
 }

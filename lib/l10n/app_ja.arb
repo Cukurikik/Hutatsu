@@ -3247,5 +3247,6 @@
 	"smartPubCancelled": "打ち切り",
 	"smartPubUnknown": "不明",
 	"smartTypeManga": "漫画",
-	"smartTypeNovel": "小説"
+	"smartTypeNovel": "小説",
+	"smartUnreadableNote": "このデバイスのスマートコレクションを読み取れませんでした（より新しいバージョンのものかもしれません）。そのまま保持され、作成と編集は一時停止しています。"
 }

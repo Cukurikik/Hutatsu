@@ -7569,4 +7569,8 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get smartTypeNovel => 'Novel';
+
+  @override
+  String get smartUnreadableNote =>
+      'Koleksi cerdas di perangkat ini tidak dapat dibaca (mungkin dari versi yang lebih baru). Koleksi dipertahankan apa adanya; membuat atau mengubah dijeda.';
 }

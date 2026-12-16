@@ -122,12 +122,15 @@ String _normGenre(String g) => g.trim().toLowerCase();
 SmartVerdict evaluateRule(SmartRule rule, SmartFacts f, {required int nowMs}) {
   switch (rule.kind) {
     case SmartRuleKind.genre:
-      if (f.genres.isEmpty) return SmartVerdict.unknown;
-      final have = f.genres.map(_normGenre).toSet();
+      if (rule.values.isEmpty) return SmartVerdict.unknown;
+      // Blank-only genre data is missing data, not a mismatch.
+      final have = f.genres.map(_normGenre).where((g) => g.isNotEmpty).toSet();
+      if (have.isEmpty) return SmartVerdict.unknown;
       return rule.values.any((v) => have.contains(_normGenre(v)))
           ? SmartVerdict.yes
           : SmartVerdict.no;
     case SmartRuleKind.watchStatus:
+      if (rule.values.isEmpty) return SmartVerdict.unknown;
       final s = f.watchStatus;
       if (s == null) return SmartVerdict.unknown;
       return rule.values.contains(s.name)
@@ -138,7 +141,8 @@ SmartVerdict evaluateRule(SmartRule rule, SmartFacts f, {required int nowMs}) {
       // Null (source said nothing) and an explicit MediaStatus.unknown
       // are both "cannot judge" for a rule naming real statuses,
       // unless the rule itself asks for unknown.
-      if (s == null) {
+      if (rule.values.isEmpty) return SmartVerdict.unknown;
+      if (s == null || s == MediaStatus.unknown) {
         return rule.values.contains(MediaStatus.unknown.name)
             ? SmartVerdict.yes
             : SmartVerdict.unknown;
@@ -159,15 +163,18 @@ SmartVerdict evaluateRule(SmartRule rule, SmartFacts f, {required int nowMs}) {
       if (v == null) return SmartVerdict.unknown;
       return _inRange(v.toDouble(), rule);
     case SmartRuleKind.source:
+      if (rule.values.isEmpty) return SmartVerdict.unknown;
       if (f.sourceId.isEmpty) return SmartVerdict.unknown;
       return rule.values.contains(f.sourceId)
           ? SmartVerdict.yes
           : SmartVerdict.no;
     case SmartRuleKind.savedFrom:
+      if (rule.values.isEmpty) return SmartVerdict.unknown;
       final v = f.savedFrom;
       if (v == null || v.isEmpty) return SmartVerdict.unknown;
       return rule.values.contains(v) ? SmartVerdict.yes : SmartVerdict.no;
     case SmartRuleKind.mediaType:
+      if (rule.values.isEmpty) return SmartVerdict.unknown;
       final t = f.type;
       if (t == null) return SmartVerdict.unknown;
       return rule.values.contains(t.name)
@@ -179,12 +186,26 @@ SmartVerdict evaluateRule(SmartRule rule, SmartFacts f, {required int nowMs}) {
       // an empty local history is still started).
       if ((f.progress ?? 0) > 0) return SmartVerdict.no;
       if (f.hasHistory) return SmartVerdict.no;
-      if (f.watchStatus == WatchStatus.completed) return SmartVerdict.no;
+      // Watching/paused/dropped/completed all prove the title was
+      // started; only planning (or no status) can be "not started".
+      if (f.watchStatus != null &&
+          f.watchStatus != WatchStatus.planning) {
+        return SmartVerdict.no;
+      }
       return SmartVerdict.yes;
     case SmartRuleKind.staleDays:
       final days = rule.days;
-      if (days == null) return SmartVerdict.unknown;
-      final activity = _latest(f.lastActivityMs, f.savedAtMs);
+      // Defense in depth: an unvalidated rule (direct construction)
+      // answers unknown, never yes-for-everything via overflow.
+      if (days == null ||
+          days < 1 ||
+          days > SmartCollectionCaps.maxStaleDays) {
+        return SmartVerdict.unknown;
+      }
+      final activity = _latest(
+        _positiveMs(f.lastActivityMs),
+        _positiveMs(f.savedAtMs),
+      );
       if (activity == null) return SmartVerdict.unknown;
       final threshold = days * Duration.millisecondsPerDay;
       // Inclusive: untouched for exactly N days counts.
@@ -195,10 +216,21 @@ SmartVerdict evaluateRule(SmartRule rule, SmartFacts f, {required int nowMs}) {
 }
 
 SmartVerdict _inRange(double v, SmartRule rule) {
+  // No bounds, or a non-finite bound, is an unvalidated rule: it
+  // cannot judge anything (unknown), it does not pass everything.
+  if (rule.min == null && rule.max == null) return SmartVerdict.unknown;
+  if ((rule.min != null && !rule.min!.isFinite) ||
+      (rule.max != null && !rule.max!.isFinite)) {
+    return SmartVerdict.unknown;
+  }
   if (rule.min != null && v < rule.min!) return SmartVerdict.no;
   if (rule.max != null && v > rule.max!) return SmartVerdict.no;
   return SmartVerdict.yes;
 }
+
+/// Epoch ms at or before 0 is corrupt data, not "untouched since
+/// 1970" — it must not make a title stale forever.
+int? _positiveMs(int? ms) => (ms == null || ms <= 0) ? null : ms;
 
 int? _latest(int? a, int? b) {
   if (a == null) return b;

@@ -1,6 +1,7 @@
 
 import '../stremio/stremio_backup.dart';
 
+import '../collections/smart_collection_store.dart';
 import 'backup_payload.dart';
 import 'sources_backup.dart';
 import 'library_backup.dart';
@@ -10,9 +11,19 @@ import 'package:hutatsu/core/logging/error_reporting.dart';
 import '../time/clock.dart';
 
 class RestoreReport {
-  const RestoreReport({required this.restored, required this.failures});
+  const RestoreReport({
+    required this.restored,
+    required this.failures,
+    this.smartCollections,
+  });
   final Set<BackupBundle> restored;
   final List<String> failures;
+
+  /// Smart-collection import outcome when the library bundle was
+  /// restored: what landed in the active profile and what was
+  /// refused (foreign profile, corrupt, over cap). Null when the
+  /// library bundle was not part of this restore.
+  final SmartImportReport? smartCollections;
   bool get hasFailures => failures.isNotEmpty;
 }
 
@@ -120,6 +131,7 @@ class BackupService {
     }
     final failures = <String>[];
     final restored = <BackupBundle>{};
+    SmartImportReport? smartReport;
     for (final b in bundles) {
       final d = data[b];
       if (d == null) continue;
@@ -137,7 +149,14 @@ class BackupService {
           }
           restored.add(b);
         case BackupBundle.library:
-          await _library.merge(d);
+          smartReport = await _library.merge(d);
+          if (smartReport.refused > 0) {
+            failures.add(
+              'Smart collections: ${smartReport.imported} restored, '
+              '${smartReport.refused} refused (another profile, '
+              'corrupt, or over the limit).',
+            );
+          }
           restored.add(b);
         case BackupBundle.settings:
           await _settings.merge(d);
@@ -156,6 +175,10 @@ class BackupService {
       '[backup] restore · ${restored.map((b) => b.name).join(", ")} '
       '· ${failures.length} failed',
     );
-    return RestoreReport(restored: restored, failures: failures);
+    return RestoreReport(
+      restored: restored,
+      failures: failures,
+      smartCollections: smartReport,
+    );
   }
 }

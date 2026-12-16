@@ -14,7 +14,8 @@ import '../../core/collections/smart_collection_evaluator.dart';
 import '../../core/collections/smart_collection_store.dart';
 import '../../core/playback/category_store.dart';
 import '../../core/playback/my_list.dart';
-import '../../core/profiles/profile_scope.dart';
+import '../../core/profiles/viewer_profile.dart';
+import '../../core/theme/app_text.dart';
 import '../../core/playback/playback_prefs.dart' show PosterCardLayout;
 import '../../core/playback/watch_history.dart';
 import '../../core/stremio/stremio_library_badge.dart';
@@ -94,7 +95,14 @@ class _MyListScreenTvState extends State<MyListScreenTv> {
   String? _customListFilter;
   String? _categoryFilter;
   String? _smartFilter;
+
+  /// Last own-list entries the grid drew: the exact pool smart
+  /// chips evaluate, reused as the editor preview pool.
   List<MyListEntry> _lastEntries = const [];
+
+  /// Memoised smart evaluations (no history re-read per build).
+  final SmartEvaluationsCache _smartCache = SmartEvaluationsCache();
+  String? _lastRememberedSmartOrder;
 
   SmartCollectionStore? get _smart => sl.isRegistered<SmartCollectionStore>()
       ? sl<SmartCollectionStore>()
@@ -391,6 +399,7 @@ class _MyListScreenTvState extends State<MyListScreenTv> {
         builder: (_) => SmartCollectionEditor(
           store: store,
           entries: _lastEntries,
+          entriesProvider: () => _lastEntries,
           existing: existing,
           kind: 'anime',
           onOpenItem: (item) => _openOwnItem(context, item),
@@ -421,23 +430,6 @@ class _MyListScreenTvState extends State<MyListScreenTv> {
       _pickedFilter = true;
       if (id.startsWith('smart:')) {
         _smartFilter = id.substring(6);
-        final store = _smart;
-        final collection = store
-            ?.all()
-            .where((c) => c.id == _smartFilter)
-            .firstOrNull;
-        if (store != null && collection != null) {
-          final evaluation = SmartFactsBuilder.fromStores().evaluate(
-            collection,
-            _lastEntries,
-          );
-          unawaited(
-            store.rememberMemberOrder(collection.id, [
-              for (final e in evaluation.matched)
-                SmartFactsBuilder.keyOf(e),
-            ]),
-          );
-        }
       } else if (id.startsWith('status:')) {
         final name = id.substring(7);
         _statusFilter = WatchStatus.values.firstWhere((s) => s.name == name);
@@ -446,6 +438,25 @@ class _MyListScreenTvState extends State<MyListScreenTv> {
       } else if (id.startsWith('list:')) {
         _customListFilter = id.substring(5);
       }
+    });
+  }
+
+  /// Records the selected smart chip's member order from the
+  /// evaluation this build computed (library changes while the
+  /// chip stays open included), post-frame and deduped; the store
+  /// merges so another mode's members survive.
+  void _scheduleRememberSmartOrder(
+    String id,
+    SmartEvaluation<MyListEntry> evaluation,
+  ) {
+    final keys = [for (final e in evaluation.matched) SmartFactsBuilder.keyOf(e)];
+    final fingerprint = '$id|${keys.join('|')}';
+    if (_lastRememberedSmartOrder == fingerprint) return;
+    _lastRememberedSmartOrder = fingerprint;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final store = _smart;
+      if (store == null || !mounted) return;
+      unawaited(store.rememberMemberOrder(id, keys));
     });
   }
 
@@ -671,16 +682,32 @@ class _MyListScreenTvState extends State<MyListScreenTv> {
     final categories = isMyList
         ? (_cats?.all() ?? const <ListCategory>[])
         : const <ListCategory>[];
-    final smartCollections = isMyList
-        ? _smartCollections
-        : const <SmartCollection>[];
     if (isMyList) _lastEntries = entries;
-    final smartEvaluations = <String, SmartEvaluation<MyListEntry>>{};
-    if (smartCollections.isNotEmpty) {
-      final smartFacts = SmartFactsBuilder.fromStores();
-      for (final c in smartCollections) {
-        smartEvaluations[c.id] = smartFacts.evaluate(c, entries);
-      }
+    final smartStore = _smart;
+    final smartSnap = isMyList ? smartStore?.snapshot() : null;
+    final smartCollections = <SmartCollection>[
+      for (final c in smartSnap?.collections ?? const <SmartCollection>[])
+        if (c.kind == null || c.kind == 'anime' || _smartFilter == c.id) c,
+    ];
+    final smartUnreadable = smartSnap?.unreadable ?? false;
+    final smartCorrupt = !smartUnreadable && (smartSnap?.corrupt ?? false);
+    final smartEvaluations = smartCollections.isEmpty
+        ? const <String, SmartEvaluation<MyListEntry>>{}
+        : _smartCache.evaluate(
+            cacheKey:
+                '${smartStore?.profileId}|${smartStore?.revision.value}|'
+                '${sl.isRegistered<ViewerProfileStore>() ? sl<ViewerProfileStore>().contextRevision.value : 0}|'
+                '${DateTime.now().millisecondsSinceEpoch ~/ Duration.millisecondsPerHour}',
+            entriesIdentity: entries,
+            collections: smartCollections,
+            pool: entries,
+          );
+    final selectedSmart = _smartFilter;
+    if (selectedSmart != null && smartEvaluations[selectedSmart] != null) {
+      _scheduleRememberSmartOrder(
+        selectedSmart,
+        smartEvaluations[selectedSmart]!,
+      );
     }
 
     // All, the statuses and the own categories, in the order the user
@@ -757,13 +784,21 @@ class _MyListScreenTvState extends State<MyListScreenTv> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        if (smartUnreadable || smartCorrupt)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(24, 8, 24, 0),
+            child: Text(
+              context.l10n.smartUnreadableNote,
+              style: AppText.caption,
+            ),
+          ),
         _FilterChips(
           statuses: statuses,
           counts: counts,
           customLists: isMyList ? const [] : customLists,
           categories: categories,
           smartCollections: smartCollections,
-          onNewSmart: isMyList && _smart != null
+          onNewSmart: isMyList && _smart != null && !smartUnreadable
               ? () => _openSmartEditor()
               : null,
           onEditSmart: (id) => _openSmartEditor(

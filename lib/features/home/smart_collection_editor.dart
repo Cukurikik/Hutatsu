@@ -19,10 +19,15 @@ import 'smart_collection_facts.dart';
 /// One screen for phone and TV: every control is a standard
 /// focusable Material control (chips, buttons, text fields, list
 /// rows), so the whole flow — name, operator, add/remove rules,
-/// preview, save, delete — is reachable with a D-pad alone, and
-/// Back leaves without saving. The preview is computed by the same
-/// evaluator the saved tab uses, recomputed on each edit (never in
-/// build), and unknown/gated counts are shown, not hidden.
+/// preview, save, delete — is reachable with a D-pad alone: every
+/// text field (name and all dialog fields) is wrapped in
+/// [dpadTextField] so up/down leaves the field instead of trapping
+/// the remote, dialogs take initial focus, and deleting a rule
+/// moves focus to a neighbour. Back leaves without saving. The
+/// preview is computed by the same evaluator the saved tab uses,
+/// recomputed on each rule/operator edit over a freshly-read pool
+/// (never in build, never on name keystrokes), and unknown/gated
+/// counts are shown, not hidden.
 ///
 /// Definitions are local to this device and profile; the screen
 /// says so instead of implying account sync.
@@ -35,6 +40,7 @@ class SmartCollectionEditor extends StatefulWidget {
     this.kind,
     this.onOpenItem,
     this.factsBuilder,
+    this.entriesProvider,
   });
 
   final SmartCollectionStore store;
@@ -50,6 +56,12 @@ class SmartCollectionEditor extends StatefulWidget {
   final void Function(MediaItem item)? onOpenItem;
   final SmartFactsBuilder? factsBuilder;
 
+  /// Fresh preview pool on demand: the same live, mode-filtered
+  /// entries the smart tab evaluates, re-read on each edit and on
+  /// save so library/history changes behind the editor are seen
+  /// instead of a snapshot frozen at open. Falls back to [entries].
+  final List<MyListEntry> Function()? entriesProvider;
+
   @override
   State<SmartCollectionEditor> createState() => _SmartCollectionEditorState();
 }
@@ -57,7 +69,7 @@ class SmartCollectionEditor extends StatefulWidget {
 /// Wraps a single-line text field so D-pad up/down leaves the field
 /// (focus traversal) instead of being swallowed as cursor movement —
 /// on TV there is no other way out of the name field.
-Widget dpadTextField(Widget child) {
+Widget dpadTextField(Widget child, {TextEditingController? controller}) {
   return Focus(
     canRequestFocus: false,
     skipTraversal: true,
@@ -70,6 +82,21 @@ Widget dpadTextField(Widget child) {
       if (event.logicalKey == LogicalKeyboardKey.arrowUp) {
         node.previousFocus();
         return KeyEventResult.handled;
+      }
+      // Left/right stay cursor movement inside the text, but at the
+      // text edge they leave the field (min -> max in a range row).
+      final selection = controller?.selection;
+      if (controller != null && selection != null && selection.isValid) {
+        if (event.logicalKey == LogicalKeyboardKey.arrowRight &&
+            selection.end >= controller.text.length) {
+          node.nextFocus();
+          return KeyEventResult.handled;
+        }
+        if (event.logicalKey == LogicalKeyboardKey.arrowLeft &&
+            selection.start <= 0) {
+          node.previousFocus();
+          return KeyEventResult.handled;
+        }
       }
       return KeyEventResult.ignored;
     },
@@ -84,8 +111,14 @@ class _SmartCollectionEditorState extends State<SmartCollectionEditor> {
   late SmartOperator _operator =
       widget.existing?.operator ?? SmartOperator.all;
   late final List<SmartRule> _rules = [...?widget.existing?.rules];
-  late final SmartFactsBuilder _facts =
+  SmartFactsBuilder get _facts =>
       widget.factsBuilder ?? SmartFactsBuilder.fromStores();
+
+  /// One focus node per rule row's delete button, so removing a
+  /// rule can hand focus to a visible neighbour instead of
+  /// dropping it on the scope.
+  final List<FocusNode> _ruleDeleteFocus = [];
+  final FocusNode _addRuleFocus = FocusNode();
   late SmartEvaluation<MyListEntry> _preview;
   String? _error;
   bool _saving = false;
@@ -93,14 +126,40 @@ class _SmartCollectionEditorState extends State<SmartCollectionEditor> {
   @override
   void initState() {
     super.initState();
+    _syncRuleFocusNodes();
     _recompute();
+  }
+
+  @override
+  void didUpdateWidget(SmartCollectionEditor oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!identical(oldWidget.entries, widget.entries) ||
+        oldWidget.existing != widget.existing ||
+        oldWidget.factsBuilder != widget.factsBuilder) {
+      _recompute();
+    }
   }
 
   @override
   void dispose() {
     _name.dispose();
+    for (final n in _ruleDeleteFocus) {
+      n.dispose();
+    }
+    _addRuleFocus.dispose();
     super.dispose();
   }
+
+  void _syncRuleFocusNodes() {
+    while (_ruleDeleteFocus.length < _rules.length) {
+      _ruleDeleteFocus.add(FocusNode());
+    }
+    while (_ruleDeleteFocus.length > _rules.length) {
+      _ruleDeleteFocus.removeLast().dispose();
+    }
+  }
+
+  List<MyListEntry> get _pool => widget.entriesProvider?.call() ?? widget.entries;
 
   SmartCollection _draft() => SmartCollection(
     id: widget.existing?.id ?? '',
@@ -113,7 +172,10 @@ class _SmartCollectionEditorState extends State<SmartCollectionEditor> {
   );
 
   void _recompute() {
-    _preview = _facts.evaluate(_draft(), widget.entries);
+    // Fresh pool + fresh history facts on every rule edit: the
+    // preview must judge the library as it is now, from the same
+    // pool the tab shows — not a snapshot from when it opened.
+    _preview = _facts.evaluate(_draft(), _pool);
   }
 
   void _changed() {
@@ -125,7 +187,7 @@ class _SmartCollectionEditorState extends State<SmartCollectionEditor> {
 
   List<String> get _genreSuggestions {
     final seen = <String, String>{};
-    for (final e in widget.entries) {
+    for (final e in _pool) {
       for (final g in e.item.genres) {
         final t = g.trim();
         if (t.isNotEmpty) seen.putIfAbsent(t.toLowerCase(), () => t);
@@ -136,7 +198,7 @@ class _SmartCollectionEditorState extends State<SmartCollectionEditor> {
 
   List<String> _valueSuggestions(SmartRuleKind kind) {
     final values = <String>{};
-    for (final e in widget.entries) {
+    for (final e in _pool) {
       final v = switch (kind) {
         SmartRuleKind.source => e.item.sourceId,
         SmartRuleKind.savedFrom => e.item.savedFrom,
@@ -223,10 +285,12 @@ class _SmartCollectionEditorState extends State<SmartCollectionEditor> {
           child: ListView(
             shrinkWrap: true,
             children: [
-              for (final k in SmartRuleKind.values)
+              for (var i = 0; i < SmartRuleKind.values.length; i++)
                 ListTile(
-                  title: Text(_ruleLabel(k)),
-                  onTap: () => Navigator.pop(ctx, k),
+                  // First row takes D-pad focus on open.
+                  autofocus: i == 0,
+                  title: Text(_ruleLabel(SmartRuleKind.values[i])),
+                  onTap: () => Navigator.pop(ctx, SmartRuleKind.values[i]),
                 ),
             ],
           ),
@@ -273,6 +337,7 @@ class _SmartCollectionEditorState extends State<SmartCollectionEditor> {
       return;
     }
     _rules.add(rule);
+    _syncRuleFocusNodes();
     _changed();
   }
 
@@ -308,8 +373,10 @@ class _SmartCollectionEditorState extends State<SmartCollectionEditor> {
                     spacing: 8,
                     runSpacing: 8,
                     children: [
-                      for (final option in {...options, ...picked})
+                      for (final (index, option)
+                          in {...options, ...picked}.indexed)
                         FilterChip(
+                          autofocus: index == 0,
                           label: Text(_valueLabel(kind, option)),
                           selected: picked.contains(option),
                           onSelected: (on) => setLocal(() {
@@ -330,36 +397,27 @@ class _SmartCollectionEditorState extends State<SmartCollectionEditor> {
                     Row(
                       children: [
                         Expanded(
-                          child: TextField(
-                            controller: custom,
-                            maxLength: SmartCollectionCaps.maxValueLength,
-                            decoration: InputDecoration(
-                              hintText: l10n.smartCustomValueHint,
-                              counterText: '',
+                          child: dpadTextField(
+                            TextField(
+                              controller: custom,
+                              autofocus: options.isEmpty,
+                              maxLength: SmartCollectionCaps.maxValueLength,
+                              decoration: InputDecoration(
+                                hintText: l10n.smartCustomValueHint,
+                                counterText: '',
+                              ),
+                              onSubmitted: (v) =>
+                                  setLocal(() => _addCustom(picked, custom, v)),
                             ),
-                            onSubmitted: (v) => setLocal(() {
-                              final t = v.trim();
-                              if (t.isNotEmpty &&
-                                  picked.length <
-                                      SmartCollectionCaps.maxValuesPerRule) {
-                                picked.add(t);
-                                custom.clear();
-                              }
-                            }),
+                            controller: custom,
                           ),
                         ),
                         IconButton(
                           tooltip: l10n.add,
                           icon: const Icon(Icons.add_rounded),
-                          onPressed: () => setLocal(() {
-                            final t = custom.text.trim();
-                            if (t.isNotEmpty &&
-                                picked.length <
-                                    SmartCollectionCaps.maxValuesPerRule) {
-                              picked.add(t);
-                              custom.clear();
-                            }
-                          }),
+                          onPressed: () => setLocal(
+                            () => _addCustom(picked, custom, custom.text),
+                          ),
                         ),
                       ],
                     ),
@@ -391,6 +449,24 @@ class _SmartCollectionEditorState extends State<SmartCollectionEditor> {
     ).whenComplete(custom.dispose);
   }
 
+  /// Adds a custom value unless a case-variant is already picked
+  /// (`Action` + `action` must not eat two cap slots).
+  void _addCustom(
+    Set<String> picked,
+    TextEditingController custom,
+    String raw,
+  ) {
+    final t = raw.trim();
+    if (t.isEmpty) return;
+    if (picked.length >= SmartCollectionCaps.maxValuesPerRule) return;
+    if (picked.any((v) => v.toLowerCase() == t.toLowerCase())) {
+      custom.clear();
+      return;
+    }
+    picked.add(t);
+    custom.clear();
+  }
+
   Future<SmartRule?> _pickRange(SmartRuleKind kind) {
     final l10n = context.l10n;
     final minC = TextEditingController();
@@ -412,7 +488,8 @@ class _SmartCollectionEditorState extends State<SmartCollectionEditor> {
               Row(
                 children: [
                   Expanded(
-                    child: TextField(
+                    child: dpadTextField(
+                      TextField(
                       controller: minC,
                       autofocus: true,
                       keyboardType: const TextInputType.numberWithOptions(
@@ -422,11 +499,14 @@ class _SmartCollectionEditorState extends State<SmartCollectionEditor> {
                         FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
                       ],
                       decoration: InputDecoration(labelText: l10n.smartMin),
+                      ),
+                      controller: minC,
                     ),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
-                    child: TextField(
+                    child: dpadTextField(
+                      TextField(
                       controller: maxC,
                       keyboardType: const TextInputType.numberWithOptions(
                         decimal: true,
@@ -435,6 +515,8 @@ class _SmartCollectionEditorState extends State<SmartCollectionEditor> {
                         FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
                       ],
                       decoration: InputDecoration(labelText: l10n.smartMax),
+                      ),
+                      controller: maxC,
                     ),
                   ),
                 ],
@@ -493,12 +575,15 @@ class _SmartCollectionEditorState extends State<SmartCollectionEditor> {
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              TextField(
+              dpadTextField(
+                TextField(
+                  controller: controller,
+                  autofocus: true,
+                  keyboardType: TextInputType.number,
+                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                  decoration: InputDecoration(labelText: l10n.smartDays),
+                ),
                 controller: controller,
-                autofocus: true,
-                keyboardType: TextInputType.number,
-                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                decoration: InputDecoration(labelText: l10n.smartDays),
               ),
               if (error != null) ...[
                 const SizedBox(height: 8),
@@ -540,16 +625,31 @@ class _SmartCollectionEditorState extends State<SmartCollectionEditor> {
   Future<void> _save() async {
     if (_saving) return;
     setState(() => _saving = true);
-    final draft = _draft().copyWith(
-      memberOrder: [
-        for (final e in _preview.matched) SmartFactsBuilder.keyOf(e),
-      ],
-    );
-    final saved = draft.validate() == null
-        ? await widget.store.save(draft)
-        : null;
+    SmartCollection? saved;
+    try {
+      // Judge the library as it is at save time, not as it was
+      // when the editor opened; the store merges this one-mode
+      // order with previously known keys instead of erasing them.
+      _recompute();
+      final draft = _draft().copyWith(
+        memberOrder: [
+          for (final e in _preview.matched.take(
+            SmartCollectionCaps.maxMemberOrderKeys,
+          ))
+            SmartFactsBuilder.keyOf(e),
+        ],
+      );
+      saved = draft.validate() == null
+          ? await widget.store.save(draft)
+          : null;
+    } catch (_) {
+      // Closed box, Hive failure, anything: an honest error, and
+      // the editor must never stick in the saving state.
+      saved = null;
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
     if (!mounted) return;
-    setState(() => _saving = false);
     if (saved == null) {
       setState(() => _error = context.l10n.smartSaveFailed);
       return;
@@ -583,7 +683,14 @@ class _SmartCollectionEditorState extends State<SmartCollectionEditor> {
       ),
     );
     if (confirmed != true || !mounted) return;
-    await widget.store.delete(existing.id);
+    try {
+      await widget.store.delete(existing.id);
+    } catch (_) {
+      if (mounted) {
+        setState(() => _error = context.l10n.smartSaveFailed);
+      }
+      return;
+    }
     if (!mounted) return;
     Navigator.of(context).pop(existing);
   }
@@ -623,15 +730,20 @@ class _SmartCollectionEditorState extends State<SmartCollectionEditor> {
             dpadTextField(
               TextField(
                 controller: _name,
-              autofocus: widget.existing == null,
+              autofocus: true,
               maxLength: SmartCollectionCaps.maxNameLength,
               style: AppText.body.copyWith(color: AppColors.textPrimary),
               decoration: InputDecoration(
                 hintText: l10n.smartCollectionNameHint,
                 counterText: '',
               ),
-                onChanged: (_) => _changed(),
+                // The name does not affect the rules: no preview
+                // recompute per keystroke, just clear a stale error.
+                onChanged: (_) {
+                  if (_error != null) setState(() => _error = null);
+                },
               ),
+              controller: _name,
             ),
             const SizedBox(height: 8),
             Text(
@@ -681,11 +793,26 @@ class _SmartCollectionEditorState extends State<SmartCollectionEditor> {
                     ),
                   ),
                   trailing: IconButton(
+                    focusNode: _ruleDeleteFocus[i],
                     tooltip: l10n.smartRemoveRule,
                     icon: const Icon(Icons.close_rounded),
                     onPressed: () {
                       _rules.removeAt(i);
+                      _syncRuleFocusNodes();
                       _changed();
+                      // Hand D-pad focus to the neighbouring rule's
+                      // delete button, or Add rule when none remain.
+                      WidgetsBinding.instance.addPostFrameCallback((_) {
+                        if (!mounted) return;
+                        if (_ruleDeleteFocus.isNotEmpty) {
+                          _ruleDeleteFocus[i < _ruleDeleteFocus.length
+                                  ? i
+                                  : _ruleDeleteFocus.length - 1]
+                              .requestFocus();
+                        } else {
+                          _addRuleFocus.requestFocus();
+                        }
+                      });
                     },
                   ),
                 ),
@@ -694,6 +821,7 @@ class _SmartCollectionEditorState extends State<SmartCollectionEditor> {
             Align(
               alignment: AlignmentDirectional.centerStart,
               child: OutlinedButton.icon(
+                focusNode: _addRuleFocus,
                 onPressed:
                     _rules.length >=
                         SmartCollectionCaps.maxRulesPerCollection

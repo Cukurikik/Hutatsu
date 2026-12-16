@@ -7408,4 +7408,8 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get smartTypeNovel => '小説';
+
+  @override
+  String get smartUnreadableNote =>
+      'このデバイスのスマートコレクションを読み取れませんでした（より新しいバージョンのものかもしれません）。そのまま保持され、作成と編集は一時停止しています。';
 }

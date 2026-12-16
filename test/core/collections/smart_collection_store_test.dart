@@ -231,27 +231,38 @@ void main() {
   });
 
   group('backup', () {
-    test('build + merge restores into the same profiles, validated',
+    test('build + merge restores the ACTIVE profile only, validated',
         () async {
       await store.save(draft('Default smart'));
       profile = 'kid-1';
       await store.save(draft('Kid smart'));
-      final data = LibraryBackup().build();
-      expect(data['smartCollections'], isA<Map>());
-      // Wipe and restore.
+      // Backup taken while kid-1 is active carries only kid-1.
+      final kidData = LibraryBackup(currentProfileId: () => profile).build();
+      final kidSmart = kidData['smartCollections'] as Map;
+      expect(kidSmart.keys, ['p:kid-1::__smart_collections__']);
       await Hive.box(SmartCollectionStore.boxName).clear();
+      // Restoring it while default is active refuses the foreign
+      // bucket, counted in the returned report — never written.
       profile = 'default';
+      final refused = await LibraryBackup(
+        currentProfileId: () => profile,
+      ).merge(kidData);
+      expect(refused.imported, 0);
+      expect(refused.skippedInvalid, 1);
       expect(store.all(), isEmpty);
-      await LibraryBackup().merge(data);
-      expect(store.all().map((c) => c.name), ['Default smart']);
       profile = 'kid-1';
+      expect(store.all(), isEmpty);
+      final landed = await LibraryBackup(
+        currentProfileId: () => profile,
+      ).merge(kidData);
+      expect(landed.imported, 1);
       expect(store.all().map((c) => c.name), ['Kid smart']);
     });
 
     test('forged keys and corrupt payloads are refused, old backup ok',
         () async {
       await store.save(draft('Keep me'));
-      await LibraryBackup().merge({
+      final report = await LibraryBackup().merge({
         'smartCollections': {
           'p:bad id::__smart_collections__': {
             'v': 1,
@@ -264,10 +275,216 @@ void main() {
           'random-key': {'v': 1, 'collections': []},
         },
       });
+      expect(report.imported, 0);
+      expect(report.skippedInvalid, 3);
       expect(store.all().map((c) => c.name), ['Keep me']);
-      // Old backup without the field: nothing deleted.
-      await LibraryBackup().merge({'myList': []});
+      // Old backup without the field: nothing deleted, empty report.
+      final old = await LibraryBackup().merge({'myList': []});
+      expect(old.imported, 0);
+      expect(old.refused, 0);
       expect(store.all().map((c) => c.name), ['Keep me']);
+    });
+
+    test('M7 long profile id round-trips through its hashed key', () async {
+      profile = 'a' * 100;
+      await store.save(draft('Long id smart'));
+      final backup = LibraryBackup(currentProfileId: () => profile);
+      final data = backup.build();
+      final smart = data['smartCollections'] as Map;
+      expect(smart.keys.single, startsWith('p:h:'));
+      await Hive.box(SmartCollectionStore.boxName).clear();
+      expect(store.all(), isEmpty);
+      final report = await backup.merge(data);
+      expect(report.imported, 1);
+      expect(store.all().map((c) => c.name), ['Long id smart']);
+    });
+  });
+
+  group('review R70 fix regressions', () {
+    test('H3 partially corrupt rules refuse the whole collection', () async {
+      final report = await store.importInto(kDefaultProfileId, [
+        {
+          'id': 'partial-1',
+          'name': 'Partial',
+          'position': 0,
+          'kind': 'anime',
+          'operator': 'all',
+          'rules': [
+            {'kind': 'genre', 'values': ['Action']},
+            {'kind': 'bogus'},
+          ],
+        },
+      ]);
+      expect(report.imported, 0);
+      expect(report.skippedInvalid, 1);
+      expect(store.all(), isEmpty);
+      // Same gate on the stored-payload read path.
+      expect(
+        SmartCollection.fromMap({
+          'id': 'partial-2',
+          'name': 'Partial 2',
+          'operator': 'any',
+          'rules': [
+            {'kind': 'genre', 'values': ['Action']},
+            {'kind': 'year', 'min': 'soon'},
+          ],
+        }),
+        isNull,
+      );
+    });
+
+    test('H2 backup merge writes only the active profile bucket', () async {
+      Map<String, dynamic> payload(String name, String id) => {
+        'v': 1,
+        'collections': [draft(name, id: id).toMap()],
+      };
+      await LibraryBackup().merge({
+        'smartCollections': {
+          '__smart_collections__': payload('Mine', 'mine-1'),
+          'p:victim-1::__smart_collections__': payload('Victim', 'v-1'),
+          'p:__device_guest__::__smart_collections__': payload('Guest', 'g-1'),
+          'p:ghost-1::__smart_collections__': payload('Ghost', 'gh-1'),
+        },
+      });
+      expect(store.all().map((c) => c.name), ['Mine']);
+      for (final other in ['victim-1', '__device_guest__', 'ghost-1']) {
+        profile = other;
+        expect(store.all(), isEmpty, reason: other);
+      }
+    });
+
+    test('M1 NaN/Infinity/fractional payload version is unreadable',
+        () async {
+      final box = Hive.box(SmartCollectionStore.boxName);
+      for (final v in [double.nan, double.infinity, 1.9, '1']) {
+        await box.put('__smart_collections__', {
+          'v': v,
+          'collections': [draft('Nope', id: 'n1').toMap()],
+        });
+        expect(store.all(), isEmpty, reason: '$v');
+        expect(store.hasUnreadablePayload, isTrue, reason: '$v');
+        expect(await store.save(draft('New')), isNull, reason: '$v');
+      }
+    });
+
+    test('M2 orphan kind refused; manual category id re-issued', () async {
+      final badKind = await store.importInto(kDefaultProfileId, [
+        {...draft('Orphan', id: 'o1').toMap(), 'kind': 'manga '},
+        {...draft('Evil', id: 'o2').toMap(), 'kind': 'anime\u202Eevil'},
+      ]);
+      expect(badKind.imported, 0);
+      expect(badKind.skippedInvalid, 2);
+      final cats = await Hive.openBox('list_categories');
+      await cats.put('__categories__', [
+        {'id': 'cat-1', 'name': 'Manual', 'position': 0},
+      ]);
+      final report = await store.importInto(kDefaultProfileId, [
+        draft('Clash', id: 'cat-1').toMap(),
+      ]);
+      expect(report.imported, 1);
+      expect(store.all().single.id, isNot('cat-1'));
+    });
+
+    test('M6 corrupt and over-cap neighbours survive the next write',
+        () async {
+      final box = Hive.box(SmartCollectionStore.boxName);
+      final good = draft('Good', id: 'good-1').toMap();
+      await box.put('__smart_collections__', {
+        'v': 1,
+        'collections': [
+          good,
+          {'id': 'bad', 'name': 'Bad', 'operator': 'xor', 'rules': []},
+        ],
+      });
+      await store.save(draft('New one'));
+      var raw = (box.get('__smart_collections__') as Map)['collections']
+          as List;
+      expect(raw, hasLength(3));
+      expect(
+        raw.any((e) => e is Map && e['id'] == 'bad'),
+        isTrue,
+        reason: 'corrupt neighbour preserved verbatim',
+      );
+      // 60 stored: read caps at 50, one delete must not erase 11.
+      await box.put('__smart_collections__', {
+        'v': 1,
+        'collections': [
+          for (var i = 0; i < 60; i++) draft('Bulk $i', id: 'b-$i').toMap(),
+        ],
+      });
+      expect(store.all(), hasLength(50));
+      await store.delete('b-0');
+      raw = (box.get('__smart_collections__') as Map)['collections'] as List;
+      expect(raw, hasLength(59));
+    });
+
+    test('M8 save with a closed box refuses instead of throwing', () async {
+      await Hive.box(SmartCollectionStore.boxName).close();
+      expect(await store.save(draft('Closed')), isNull);
+      final report = await store.importInto(kDefaultProfileId, [
+        draft('Closed import', id: 'ci-1').toMap(),
+      ]);
+      expect(report.imported, 0);
+      expect(report.skippedInvalid, 1);
+    });
+
+    test('M10 rememberMemberOrder merges instead of replacing', () async {
+      final saved = await store.save(
+        draft('Ordered').copyWith(memberOrder: ['src::a', 'src::b']),
+      );
+      await store.rememberMemberOrder(saved!.id, ['src::c', 'src::a']);
+      expect(store.all().single.memberOrder, ['src::c', 'src::a', 'src::b']);
+    });
+
+    test('L5 zero-width twin name is a duplicate', () async {
+      await store.save(draft('Visual'));
+      expect(await store.save(draft('Visual\u200B')), isNull);
+      expect(store.all(), hasLength(1));
+    });
+
+    test('L6 save gate rejects bidi id, junk kind, huge member key',
+        () async {
+      expect(await store.save(draft('Bidi', id: 'x\u202Ey')), isNull);
+      expect(
+        await store.save(
+          SmartCollection(
+            id: '',
+            name: 'Junk kind',
+            position: 0,
+            kind: 'bogus',
+            rules: const [],
+          ),
+        ),
+        isNull,
+      );
+      expect(
+        await store.save(
+          draft('Huge key').copyWith(memberOrder: ['k' * 100000]),
+        ),
+        isNull,
+      );
+      expect(store.all(), isEmpty);
+    });
+
+    test('L8 forgetProfile refuses default and no-ops unknown', () async {
+      await store.save(draft('Keep default'));
+      final before = store.revision.value;
+      await store.forgetProfile(kDefaultProfileId);
+      await store.forgetProfile(ProfileId('never-existed'));
+      expect(store.all().map((c) => c.name), ['Keep default']);
+      expect(store.revision.value, before);
+    });
+
+    test('L9 re-import with new memberOrder updates the order', () async {
+      final first = draft('Once', id: 'imp-ord').copyWith(
+        memberOrder: ['src::1'],
+      );
+      await store.importInto(kDefaultProfileId, [first.toMap()]);
+      final second = await store.importInto(kDefaultProfileId, [
+        first.copyWith(memberOrder: ['src::2', 'src::1']).toMap(),
+      ]);
+      expect(second.skippedDuplicate, 0);
+      expect(store.all().single.memberOrder, ['src::2', 'src::1']);
     });
   });
 }

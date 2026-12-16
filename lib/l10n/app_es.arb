@@ -3247,5 +3247,6 @@
 	"smartPubCancelled": "Cancelado",
 	"smartPubUnknown": "Desconocido",
 	"smartTypeManga": "Manga",
-	"smartTypeNovel": "Novela"
+	"smartTypeNovel": "Novela",
+	"smartUnreadableNote": "No se pudieron leer las colecciones inteligentes de este dispositivo (pueden venir de una versión más nueva). Se conservan intactas; crear o editar está en pausa."
 }
