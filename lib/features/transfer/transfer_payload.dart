@@ -471,20 +471,44 @@ bool _isInternalHost(String host) {
   if (wildcardSuffixes.any((suffix) => h == suffix || h.endsWith('.$suffix'))) {
     return true;
   }
+  // An internal quad embedded at ANY position of the hostname
+  // is refused, not just as the first four labels:
+  // `evil.127.0.0.1.example.com` and `x-127-0-0-1.example.com`
+  // are exactly what an unknown wildcard-DNS service would
+  // resolve to loopback/LAN, and the receiver cannot tell such
+  // a service from an ordinary subdomain. The honest cost is
+  // false positives: a legitimate hostname that merely contains
+  // an internal-looking quad (a version or date label shaped
+  // like one) loses its cover/url here, while the row itself
+  // still transfers. A public quad embedded the same way is
+  // allowed. Residual, stated plainly: an unknown wildcard
+  // service encoding an address in some other form this check
+  // does not recognise (for example a 0/8 or multicast address
+  // as a single integer label) is not caught by the quad scan;
+  // the known wildcard services above are refused by suffix
+  // whatever encoding they use.
   final labels = h.split('.');
-  if (labels.length > 4) {
-    final quad = _numericIpv4(labels.take(4).join('.'));
+  for (var i = 0; i + 4 <= labels.length; i++) {
+    final quad = _numericIpv4(labels.sublist(i, i + 4).join('.'));
     if (quad != null && (quad < 0 || _isInternalIpv4(quad))) return true;
   }
   for (final label in labels) {
-    final dashed = RegExp(r'^(\d{1,3})-(\d{1,3})-(\d{1,3})-(\d{1,3})$')
-        .firstMatch(label);
-    if (dashed != null) {
+    for (final dashed in RegExp(
+      r'(\d{1,3})-(\d{1,3})-(\d{1,3})-(\d{1,3})',
+    ).allMatches(label)) {
       final octets = [for (var i = 1; i <= 4; i++) int.parse(dashed.group(i)!)];
       if (octets.any((o) => o > 255)) return true;
       final addr =
           (octets[0] << 24) | (octets[1] << 16) | (octets[2] << 8) | octets[3];
       if (_isInternalIpv4(addr)) return true;
+    }
+    // Single-integer label (`2130706433.example.com`,
+    // `0x7f000001.example.com`): the other encoding wildcard
+    // services accept. Only the private/loopback ranges are
+    // refused, so an ordinary numeric subdomain stays usable.
+    final single = _atonPart(label);
+    if (single != null && single >= 0x0a000000 && single < 0xe0000000) {
+      if (_isInternalIpv4(single)) return true;
     }
   }
   if (h == 'localhost' ||
@@ -691,6 +715,15 @@ Map<String, dynamic>? _cleanRow(
       !_allowedListStatuses.contains(row['status'])) {
     return null;
   }
+  // Adult-marker evidence is read from the RAW row, before
+  // truncation/cleaning can erase it (a genre past position 32,
+  // a genre item or category padded past 64 chars, a marker in
+  // `type`): the cleaned row is stamped `isAdult: true`, so the
+  // evidence survives validation into the plan instead of the
+  // row arriving at a Kids bucket looking proven-safe. A row
+  // that really is adult-marked is adult for every target, not
+  // only for Kids; the stamp says so honestly.
+  if (_rawRowHasAdultMarker(raw)) row['isAdult'] = true;
   return row;
 }
 
@@ -1364,10 +1397,11 @@ String? _identity(Map<String, dynamic> row, String idField) {
   return '$source::$id';
 }
 
-/// Genre/category names that are adult content by themselves.
-/// A row claiming `isAdult: false` while carrying one of these
-/// does not enter a Kids bucket: the explicit genre is stronger
-/// evidence than the flag a peer chose to send.
+/// Genre/category/type names that are adult content by
+/// themselves. A row claiming `isAdult: false` while carrying
+/// one of these does not enter a Kids bucket: the explicit
+/// marker is stronger evidence than the flag a peer chose to
+/// send.
 const Set<String> _adultGenres = {
   'hentai',
   'erotica',
@@ -1383,17 +1417,106 @@ const Set<String> _adultGenres = {
   'smut',
 };
 
-bool _rowAdultForKids(Map<String, dynamic> row) {
-  if (row['isAdult'] != false) return true;
-  bool adultName(Object? value) =>
-      value is String &&
-      _adultGenres.contains(
-        value.toLowerCase().replaceAll(RegExp(r'[^a-z0-9+]'), ''),
-      );
-  final genres = row['genres'];
-  if (genres is List && genres.any(adultName)) return true;
-  return adultName(row['category']);
+/// Whether one marker value (a string, or a list of strings at
+/// any position/length) names adult content. Token-based, so
+/// compounds a provider really emits (`HENTAI_MANGA`,
+/// `Adult Animation`, `18+ / Hentai`) are caught, while
+/// `Young Adult` — a legitimate non-adult genre — is not.
+/// Padding with spaces or symbols changes nothing.
+bool _adultMarkerName(Object? value) {
+  if (value is List) return value.any(_adultMarkerName);
+  if (value is! String) return false;
+  final tokens = value
+      .toLowerCase()
+      .split(RegExp(r'[^a-z0-9+]+'))
+      .where((token) => token.isNotEmpty)
+      .toList();
+  // Spaced-out spelling (`h e n t a i`) joins back to the name.
+  if (_adultGenres.contains(tokens.join())) return true;
+  for (var i = 0; i < tokens.length; i++) {
+    final token = tokens[i];
+    if (token == 'adult' && i > 0 && tokens[i - 1] == 'young') continue;
+    if (_adultGenres.contains(token) ||
+        token.startsWith('hentai') ||
+        token.startsWith('erotica') ||
+        token.startsWith('porn') ||
+        token.contains('nsfw')) {
+      return true;
+    }
+  }
+  return false;
 }
+
+/// Whether the RAW row carries adult evidence in any field
+/// that can mark a row adult, checked before truncation or
+/// cleaning can erase it: every `genres` item (past position
+/// 32, padded past 64 chars — cleaning would drop both), the
+/// classification fields `type`/`category`/`status`/
+/// `savedFrom`/`dubBadge`/`sourceId` (a long category is
+/// dropped by cleaning), a marker segment in a URL field, and
+/// raw non-allowlist adult flags/ratings (`nsfw: true`,
+/// `contentRating: '18+'`) that cleaning would silently drop.
+/// Titles are deliberately not scanned: a title is the content
+/// itself, not a classification, and the `isAdult` proof gate
+/// already governs unproven rows.
+bool _rawRowHasAdultMarker(Map<dynamic, dynamic> raw) {
+  for (final field in const [
+    'genres',
+    'type',
+    'category',
+    'status',
+    'savedFrom',
+    'dubBadge',
+    'sourceId',
+    'url',
+    'showUrl',
+    'episodeUrl',
+    'chapterUrl',
+    'cover',
+    'banner',
+    'thumbnail',
+  ]) {
+    if (_adultMarkerName(raw[field])) return true;
+  }
+  for (final entry in raw.entries) {
+    final key = _normalizeKey('${entry.key}');
+    final value = entry.value;
+    if (const {
+      'nsfw',
+      'isnsfw',
+      'adult',
+      'hentai',
+      'erotica',
+      'explicit',
+      'porn',
+      'xxx',
+      'adultcontent',
+    }.contains(key)) {
+      if (value == true ||
+          (value is num && value > 0) ||
+          (value is String &&
+              const {'true', 'yes', '1'}.contains(value.trim().toLowerCase())) ||
+          _adultMarkerName(value)) {
+        return true;
+      }
+    }
+    if (const {
+          'rating',
+          'contentrating',
+          'agerating',
+          'maturity',
+          'maturityrating',
+          'classification',
+        }.contains(key) &&
+        _adultMarkerName(value)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+bool _rowAdultForKids(Map<dynamic, dynamic> row) =>
+    row['isAdult'] != false || _rawRowHasAdultMarker(row);
 
 int _updatedAt(Map<String, dynamic> row) {
   final value = row['updatedAt'] ?? row['updatedMs'];
@@ -1511,6 +1634,17 @@ TransferMergePlan computeTransferPlan({
     // never carried raw into a write.
     final cleanedIncoming = <Map<String, dynamic>>[];
     for (final raw in incoming) {
+      // Raw-row adult check BEFORE cleaning/truncation: a
+      // crafted payload object that never went through
+      // validation cannot hide its marker past the genre cap,
+      // inside an over-long item/category, or in `type`.
+      if (kidsBucket &&
+          collection != 'listStatus' &&
+          raw['isAdult'] == false &&
+          _rawRowHasAdultMarker(raw)) {
+        adultRejected++;
+        continue;
+      }
       final row = _cleanRow(collection, raw, nowMs: planNowMs);
       if (row == null) {
         rejected++;
@@ -1934,6 +2068,12 @@ bool _validLibraryWrite(
     return !kidsBucket && _allowedListStatuses.contains(value);
   }
   if (value is! Map) return false;
+  // Raw-row adult check BEFORE cleaning/equality, the same
+  // gate the plan applies: a hand-crafted plan or journal row
+  // hiding its marker past the genre cap, inside an over-long
+  // item/category, or in `type`/`status`/a raw `nsfw` flag
+  // never lands in (or is restored into) a Kids bucket.
+  if (kidsBucket && _rawRowHasAdultMarker(value)) return false;
   if (scanForbiddenTransferKeys(value).isNotEmpty) return false;
   final row = Map<String, dynamic>.from(value);
   final nowMs = DateTime.now().millisecondsSinceEpoch;
