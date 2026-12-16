@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/download/download_manager.dart';
 import 'package:hutatsu/core/download/download_record.dart';
+import 'package:hutatsu/core/download/smart_download.dart' show DownloadOrigin;
 import 'package:hutatsu/core/models/episode.dart';
 import 'package:hutatsu/core/models/video_source.dart';
 import 'package:hutatsu/core/tv/tv_focusable.dart';
@@ -61,6 +62,8 @@ class _FakeDownloadManager extends ChangeNotifier implements DownloadManager {
     required List<Episode> episodes,
     required int nowMs,
     MalId? malId,
+    DownloadOrigin origin = DownloadOrigin.manual,
+    ProfileId? profileId,
   }) async {}
 
   @override
@@ -243,11 +246,12 @@ void main() {
         find.text('Episodes you download appear here'),
         findsOneWidget,
       );
-      // The download-location header ("Saving to … · Change") is always present
-      // and focusable so it stays D-pad reachable even with no downloads — it's
-      // the only focusable on an empty screen.
+      // The download-location header ("Saving to … · Change") and the
+      // smart-downloads header (ronde 68) are always present and focusable
+      // so they stay D-pad reachable even with no downloads.
       expect(find.text('Saving to'), findsOneWidget);
-      expect(find.byType(TvFocusable), findsOneWidget);
+      expect(find.text('Smart downloads'), findsOneWidget);
+      expect(find.byType(TvFocusable), findsNWidgets(2));
     },
   );
 
@@ -368,9 +372,10 @@ void main() {
         home: Scaffold(body: debugTvDownloadActions(record: r, manager: manager)),
       ));
       await tester.pumpAndSettle();
-      // Delete is the second action for a done record (Play holds autofocus)
-      // — move focus with Tab, the default Flutter focus-traversal key, then
-      // press OK.
+      // Delete is the third action for a done record (Play, Pin, Delete;
+      // Play holds autofocus) — move focus with Tab twice, then press OK.
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
       await tester.sendKeyEvent(LogicalKeyboardKey.tab);
       await tester.pump();
       await tester.sendKeyEvent(LogicalKeyboardKey.select);

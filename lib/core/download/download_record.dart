@@ -1,4 +1,6 @@
 import 'package:hutatsu/core/types/id_url_types.dart';
+
+import 'smart_download.dart' show DownloadOrigin;
 /// Lifecycle of one downloaded episode/movie.
 enum DownloadStatus {
   queued, // accepted, waiting to resolve a source
@@ -100,6 +102,12 @@ class DownloadRecord {
     this.malId,
     this.isTorrent = false,
     required this.createdAt,
+    this.origin = DownloadOrigin.manual,
+    this.profileId,
+    this.pinned = false,
+    this.smartAttempts = 0,
+    this.nextRetryAtMs,
+    this.finishedObservedAtMs,
   });
 
   final EntityId id;
@@ -139,6 +147,24 @@ class DownloadRecord {
   final bool isTorrent;
   final int createdAt;
 
+  // ── Smart downloads (ronde 68), additive ────────────────────────────────
+  // Records saved before these fields existed read back as manual /
+  // unpinned / no profile, so they can never be auto-evicted.
+  final DownloadOrigin origin;
+
+  /// Owning profile when [origin] is smart; null for manual/legacy.
+  final ProfileId? profileId;
+
+  /// Pinned by the user: smart eviction never touches a pinned item.
+  final bool pinned;
+
+  /// Automatic smart retry bookkeeping (bounded, with backoff).
+  final int smartAttempts;
+  final int? nextRetryAtMs;
+
+  /// When the smart planner first observed this episode inferred-finished.
+  final int? finishedObservedAtMs;
+
   bool get isActive =>
       status == DownloadStatus.queued ||
       status == DownloadStatus.resolving ||
@@ -154,6 +180,12 @@ class DownloadRecord {
     String? Function()? error,
     List<OfflineSubtitle>? subtitles,
     bool? isTorrent,
+    DownloadOrigin? origin,
+    ProfileId? Function()? profileId,
+    bool? pinned,
+    int? smartAttempts,
+    int? Function()? nextRetryAtMs,
+    int? Function()? finishedObservedAtMs,
   }) => DownloadRecord(
     id: id,
     sourceId: sourceId,
@@ -182,6 +214,15 @@ class DownloadRecord {
     malId: malId,
     isTorrent: isTorrent ?? this.isTorrent,
     createdAt: createdAt,
+    origin: origin ?? this.origin,
+    profileId: profileId != null ? profileId() : this.profileId,
+    pinned: pinned ?? this.pinned,
+    smartAttempts: smartAttempts ?? this.smartAttempts,
+    nextRetryAtMs:
+        nextRetryAtMs != null ? nextRetryAtMs() : this.nextRetryAtMs,
+    finishedObservedAtMs: finishedObservedAtMs != null
+        ? finishedObservedAtMs()
+        : this.finishedObservedAtMs,
   );
 
   Map<String, dynamic> toMap() => {
@@ -210,6 +251,12 @@ class DownloadRecord {
     'malId': malId,
     'isTorrent': isTorrent,
     'createdAt': createdAt,
+    'origin': origin.name,
+    'profileId': profileId,
+    'pinned': pinned,
+    'smartAttempts': smartAttempts,
+    'nextRetryAtMs': nextRetryAtMs,
+    'finishedObservedAtMs': finishedObservedAtMs,
   };
 
   factory DownloadRecord.fromMap(Map raw) {
@@ -246,6 +293,12 @@ class DownloadRecord {
       malId: MalId.fromNullable((m['malId'] as num?)?.toInt()),
       isTorrent: (m['isTorrent'] as bool?) ?? false,
       createdAt: (m['createdAt'] as num?)?.toInt() ?? 0,
+      origin: DownloadOrigin.fromName(m['origin'] as String?),
+      profileId: ProfileId.fromNullable(m['profileId'] as String?),
+      pinned: m['pinned'] == true,
+      smartAttempts: (m['smartAttempts'] as num?)?.toInt() ?? 0,
+      nextRetryAtMs: (m['nextRetryAtMs'] as num?)?.toInt(),
+      finishedObservedAtMs: (m['finishedObservedAtMs'] as num?)?.toInt(),
     );
   }
 }

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/widgets.dart';
 import 'package:hutatsu/core/di/injector.dart';
 import 'package:hutatsu/core/discord/discord_rpc.dart';
+import 'package:hutatsu/core/download/smart_download_service.dart';
 import 'package:hutatsu/core/network/network_status.dart';
 import 'package:hutatsu/core/theme/theme_controller.dart';
 import 'package:hutatsu/features/auth/auth_cubit.dart';
@@ -49,6 +50,12 @@ class HutatsuAppLifecycleController with WidgetsBindingObserver {
       _resumeWork = Timer(resumeDelay, () {
         _sync.syncOnResume();
         unawaited(_sync.checkSubscriptions());
+        // Progress may have moved since the last cycle (finished an
+        // episode in the player); replan smart downloads. No-op while
+        // the opt-in is off.
+        if (sl.isRegistered<SmartDownloadService>()) {
+          unawaited(sl<SmartDownloadService>().runOnce());
+        }
         unawaited(NetworkStatus.refresh());
       });
       // The wallpaper may have changed while we were away. No-op unless

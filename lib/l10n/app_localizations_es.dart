@@ -7144,4 +7144,72 @@ class AppLocalizationsEs extends AppLocalizations {
   String statsLongestStreakAllTime(int count) {
     return 'Racha más larga, de todo el tiempo (días): $count';
   }
+
+  @override
+  String get smartDownloads => 'Descargas inteligentes';
+
+  @override
+  String get smartDownloadsSubtitle =>
+      'Mantén automáticamente los siguientes episodios o capítulos de tus títulos, solo para este perfil.';
+
+  @override
+  String smartNextCount(int count) {
+    return 'Mantener los siguientes $count';
+  }
+
+  @override
+  String get smartWifiOnly => 'Solo Wi-Fi';
+
+  @override
+  String get smartWifiOnlySubtitle =>
+      'Las descargas inteligentes solo empiezan en una red sin medición. Una descarga en curso no se detiene si cambia la red.';
+
+  @override
+  String get smartStorageCap => 'Límite de almacenamiento inteligente';
+
+  @override
+  String get smartNoCap => 'Sin límite';
+
+  @override
+  String smartCapGb(int gb) {
+    return '$gb GB';
+  }
+
+  @override
+  String smartPoolUsage(String used, String cap) {
+    return 'Descargas inteligentes: $used de $cap (las manuales no cuentan)';
+  }
+
+  @override
+  String smartPoolUsageNoCap(String used) {
+    return 'Descargas inteligentes: $used (las manuales no cuentan)';
+  }
+
+  @override
+  String get smartDeleteFinished => 'Eliminar al terminar';
+
+  @override
+  String get smartDeleteFinishedSubtitle =>
+      'Elimina las descargas inteligentes al terminarlas. Las fijadas y manuales nunca se eliminan automáticamente.';
+
+  @override
+  String get smartWaitingWifi => 'Esperando Wi-Fi';
+
+  @override
+  String get smartStorageFull =>
+      'Almacenamiento inteligente lleno: elimina algo manualmente o sube el límite. Las descargas manuales siguen funcionando.';
+
+  @override
+  String get smartUnknownSize =>
+      'Algunas descargas inteligentes tienen tamaño desconocido (carpeta personalizada); las nuevas se pausan hasta conocerlo.';
+
+  @override
+  String get smartLimitsNote =>
+      'Funciona con la app abierta. Los capítulos se descargan de uno en uno en primer plano. Torrent y DASH siguen los mismos límites que las descargas manuales.';
+
+  @override
+  String get smartPin => 'Fijar (conservar)';
+
+  @override
+  String get smartUnpin => 'Desfijar';
 }

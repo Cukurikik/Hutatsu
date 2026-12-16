@@ -767,6 +767,23 @@ class MainActivity : AppCompatActivity(), FlutterEngineConfigurator {
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "zangetsu/download")
             .setMethodCallHandler { call, result ->
                 when (call.method) {
+                    // Smart downloads Wi-Fi gate (ronde 68): true = metered,
+                    // false = proven unmetered, null = no active network.
+                    // Same ConnectivityManager signal the torrent engine
+                    // uses; Dart treats null/error as unknown and holds.
+                    "isMetered" -> {
+                        try {
+                            val cm = getSystemService(CONNECTIVITY_SERVICE)
+                                as? android.net.ConnectivityManager
+                            if (cm?.activeNetwork == null) {
+                                result.success(null)
+                            } else {
+                                result.success(cm.isActiveNetworkMetered)
+                            }
+                        } catch (_: Exception) {
+                            result.success(null)
+                        }
+                    }
                     "remuxTsToMp4" -> {
                         val input = call.argument<String>("input")
                         val output = call.argument<String>("output")

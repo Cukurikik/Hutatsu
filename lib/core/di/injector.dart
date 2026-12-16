@@ -144,6 +144,7 @@ import '../download/chapter_downloader.dart';
 import '../download/download_manager.dart';
 import '../download/download_prefs.dart';
 import '../download/download_service.dart';
+import '../download/smart_download_service.dart';
 import '../torrent/torrent_download_service.dart';
 import '../torrent/torrent_prefs.dart';
 import '../torrent/torrent_service.dart';
@@ -660,7 +661,9 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
   await TrackerSwitchPrefs.init();
   await StreamingPrefs.init();
   await DownloadPrefs.init();
-  sl.registerSingleton<DownloadPrefs>(DownloadPrefs());
+  sl.registerSingleton<DownloadPrefs>(
+    DownloadPrefs(currentProfileId: currentProfileId),
+  );
   await TorrentPrefs.init();
   sl.registerSingleton<TorrentPrefs>(TorrentPrefs());
   // Per-profile P2P consent gate (ronde 58): no torrent stream
@@ -1889,6 +1892,28 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
     ChapterDownloader(sl<SourceRepository>(), sl<ChapterDownloadStore>()),
   );
   unawaited(sl<ChapterDownloader>().resumeInterrupted());
+
+  // Smart downloads (ronde 68): opt-in rules over the engines above.
+  // Default OFF per profile, so registering this changes nothing until
+  // the user enables it in download settings. Triggers: subscription
+  // checker callback, prefs/profile changes, app resume, and smart
+  // done/failed engine transitions (wired in the builder).
+  final smartDownloads = buildSmartDownloadService(
+    manager: sl<DownloadManager>(),
+    chapterDownloader: sl<ChapterDownloader>(),
+    chapterStore: sl<ChapterDownloadStore>(),
+    repo: sl<CatalogueRepository>(),
+    watchHistory: sl<WatchHistory>(),
+    readHistory: sl<ReadHistory>(),
+    subscriptions: sl<SubscriptionStore>(),
+    prefs: sl<DownloadPrefs>(),
+    profileId: currentProfileId,
+  );
+  sl.registerSingleton<SmartDownloadService>(smartDownloads);
+  sl<SubscriptionChecker>().onEpisodes = smartDownloads.onSubscriptionEpisodes;
+  sl<ViewerProfileStore>().contextRevision.addListener(
+    smartDownloads.onProfileChanged,
+  );
 
   // Chromecast session controller. Wraps the native zangetsu/cast channel.
   // init() is guarded: if the native side is absent (non-Android, test) the

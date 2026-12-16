@@ -553,7 +553,7 @@ void main() {
           '"mode":"manga","status":"done","pageCount":10,"pagesDone":10,'
           '"bytes":1234,"error":null,"createdAt":55,'
           '"pagePaths":["/a.png"],"textPath":null,"number":5.5,'
-          '"archivePath":"/x.cbz"}');
+          '"archivePath":"/x.cbz","origin":"manual","profileId":null,"pinned":false,"smartAttempts":0,"nextRetryAtMs":null,"finishedObservedAtMs":null}');
     });
 
     test('manual fromJson stays tolerant (not migrated)', () {

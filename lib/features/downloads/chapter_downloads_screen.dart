@@ -819,15 +819,37 @@ class _SavedChapterTile extends StatelessWidget {
         chapter.bytes > 0 ? fmtDownloadSize(chapter.bytes) : l10n.downloaded,
         style: AppText.caption,
       ),
-      trailing: IconButton(
-        visualDensity: VisualDensity.compact,
-        tooltip: l10n.delete,
-        icon: const Icon(
-          Icons.delete_outline_rounded,
-          color: AppColors.textTertiary,
-        ),
-        onPressed: () =>
-            unawaited(sl<ChapterDownloadStore>().remove(chapter.id)),
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          IconButton(
+            visualDensity: VisualDensity.compact,
+            tooltip: chapter.pinned ? l10n.smartUnpin : l10n.smartPin,
+            icon: Icon(
+              chapter.pinned
+                  ? Icons.push_pin_rounded
+                  : Icons.push_pin_outlined,
+              color: chapter.pinned
+                  ? AppColors.accent
+                  : AppColors.textTertiary,
+            ),
+            onPressed: () => unawaited(
+              sl<ChapterDownloadStore>().put(
+                chapter.copyWith(pinned: !chapter.pinned),
+              ),
+            ),
+          ),
+          IconButton(
+            visualDensity: VisualDensity.compact,
+            tooltip: l10n.delete,
+            icon: const Icon(
+              Icons.delete_outline_rounded,
+              color: AppColors.textTertiary,
+            ),
+            onPressed: () =>
+                unawaited(sl<ChapterDownloadStore>().remove(chapter.id)),
+          ),
+        ],
       ),
     );
   }

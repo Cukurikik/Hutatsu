@@ -3,6 +3,8 @@ import 'package:json_annotation/json_annotation.dart';
 import '../mode/content_mode.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
+import 'smart_download.dart' show DownloadOrigin;
+
 part 'chapter_download.g.dart';
 
 enum ChapterDownloadStatus { queued, downloading, done, failed }
@@ -40,6 +42,12 @@ class ChapterDownload {
     this.textPath,
     this.number,
     this.archivePath,
+    this.origin = DownloadOrigin.manual,
+    this.profileId,
+    this.pinned = false,
+    this.smartAttempts = 0,
+    this.nextRetryAtMs,
+    this.finishedObservedAtMs,
   });
 
   /// `sourceId|chapterUrl` — stable across a chapter-list refetch, which
@@ -97,6 +105,16 @@ class ChapterDownload {
   /// from [pagePaths].
   final String? archivePath;
 
+  // ── Smart downloads (ronde 68), additive ────────────────────────────────
+  // Chapters saved before these fields existed read back as manual /
+  // unpinned / no profile, so they can never be auto-evicted.
+  final DownloadOrigin origin;
+  final ProfileId? profileId;
+  final bool pinned;
+  final int smartAttempts;
+  final int? nextRetryAtMs;
+  final int? finishedObservedAtMs;
+
   @JsonKey(includeFromJson: false, includeToJson: false)
   bool get isActive =>
       status == ChapterDownloadStatus.queued ||
@@ -121,6 +139,12 @@ class ChapterDownload {
     List<String>? pagePaths,
     String? textPath,
     String? archivePath,
+    DownloadOrigin? origin,
+    ProfileId? Function()? profileId,
+    bool? pinned,
+    int? smartAttempts,
+    int? Function()? nextRetryAtMs,
+    int? Function()? finishedObservedAtMs,
   }) => ChapterDownload(
     number: number,
     archivePath: archivePath ?? this.archivePath,
@@ -142,6 +166,15 @@ class ChapterDownload {
     createdAt: createdAt,
     pagePaths: pagePaths ?? this.pagePaths,
     textPath: textPath ?? this.textPath,
+    origin: origin ?? this.origin,
+    profileId: profileId != null ? profileId() : this.profileId,
+    pinned: pinned ?? this.pinned,
+    smartAttempts: smartAttempts ?? this.smartAttempts,
+    nextRetryAtMs:
+        nextRetryAtMs != null ? nextRetryAtMs() : this.nextRetryAtMs,
+    finishedObservedAtMs: finishedObservedAtMs != null
+        ? finishedObservedAtMs()
+        : this.finishedObservedAtMs,
   );
 
   Map<String, dynamic> toJson() => _$ChapterDownloadToJson(this);
@@ -183,6 +216,12 @@ class ChapterDownload {
       textPath: m['textPath'] as String?,
       number: (m['number'] as num?)?.toDouble(),
       archivePath: m['archivePath'] as String?,
+      origin: DownloadOrigin.fromName(m['origin'] as String?),
+      profileId: ProfileId.fromNullable(m['profileId'] as String?),
+      pinned: m['pinned'] == true,
+      smartAttempts: (m['smartAttempts'] as num?)?.toInt() ?? 0,
+      nextRetryAtMs: (m['nextRetryAtMs'] as num?)?.toInt(),
+      finishedObservedAtMs: (m['finishedObservedAtMs'] as num?)?.toInt(),
     );
   }
 }

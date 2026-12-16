@@ -7152,4 +7152,72 @@ class AppLocalizationsFr extends AppLocalizations {
   String statsLongestStreakAllTime(int count) {
     return 'Plus longue série, depuis le début (jours) : $count';
   }
+
+  @override
+  String get smartDownloads => 'Téléchargements intelligents';
+
+  @override
+  String get smartDownloadsSubtitle =>
+      'Gardez automatiquement les prochains épisodes ou chapitres de vos titres, pour ce profil uniquement.';
+
+  @override
+  String smartNextCount(int count) {
+    return 'Garder les $count suivants';
+  }
+
+  @override
+  String get smartWifiOnly => 'Wi-Fi uniquement';
+
+  @override
+  String get smartWifiOnlySubtitle =>
+      'Les téléchargements intelligents ne démarrent que sur un réseau non mesuré. Un téléchargement en cours n\'est pas arrêté si le réseau change.';
+
+  @override
+  String get smartStorageCap => 'Limite de stockage intelligent';
+
+  @override
+  String get smartNoCap => 'Sans limite';
+
+  @override
+  String smartCapGb(int gb) {
+    return '$gb Go';
+  }
+
+  @override
+  String smartPoolUsage(String used, String cap) {
+    return 'Téléchargements intelligents : $used sur $cap (les manuels ne comptent pas)';
+  }
+
+  @override
+  String smartPoolUsageNoCap(String used) {
+    return 'Téléchargements intelligents : $used (les manuels ne comptent pas)';
+  }
+
+  @override
+  String get smartDeleteFinished => 'Supprimer après visionnage';
+
+  @override
+  String get smartDeleteFinishedSubtitle =>
+      'Supprime les téléchargements intelligents une fois terminés. Les épinglés et manuels ne sont jamais supprimés automatiquement.';
+
+  @override
+  String get smartWaitingWifi => 'En attente du Wi-Fi';
+
+  @override
+  String get smartStorageFull =>
+      'Stockage intelligent plein — supprimez manuellement ou relevez la limite. Les téléchargements manuels fonctionnent toujours.';
+
+  @override
+  String get smartUnknownSize =>
+      'Certains téléchargements intelligents ont une taille inconnue (dossier personnalisé) ; les nouveaux sont en pause jusqu\'à connaître les tailles.';
+
+  @override
+  String get smartLimitsNote =>
+      'Fonctionne app ouverte. Les chapitres se téléchargent un par un au premier plan. Torrent et DASH suivent les mêmes limites que les téléchargements manuels.';
+
+  @override
+  String get smartPin => 'Épingler (garder)';
+
+  @override
+  String get smartUnpin => 'Désépingler';
 }

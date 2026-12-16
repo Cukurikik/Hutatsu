@@ -7144,4 +7144,72 @@ class AppLocalizationsIt extends AppLocalizations {
   String statsLongestStreakAllTime(int count) {
     return 'Serie più lunga, dall\'inizio (giorni): $count';
   }
+
+  @override
+  String get smartDownloads => 'Download intelligenti';
+
+  @override
+  String get smartDownloadsSubtitle =>
+      'Tieni automaticamente i prossimi episodi o capitoli dei tuoi titoli, solo per questo profilo.';
+
+  @override
+  String smartNextCount(int count) {
+    return 'Tieni i prossimi $count';
+  }
+
+  @override
+  String get smartWifiOnly => 'Solo Wi-Fi';
+
+  @override
+  String get smartWifiOnlySubtitle =>
+      'I download intelligenti partono solo su una rete non a consumo. Un download in corso non viene fermato se la rete cambia.';
+
+  @override
+  String get smartStorageCap => 'Limite di archiviazione intelligente';
+
+  @override
+  String get smartNoCap => 'Nessun limite';
+
+  @override
+  String smartCapGb(int gb) {
+    return '$gb GB';
+  }
+
+  @override
+  String smartPoolUsage(String used, String cap) {
+    return 'Download intelligenti: $used di $cap (quelli manuali non contano)';
+  }
+
+  @override
+  String smartPoolUsageNoCap(String used) {
+    return 'Download intelligenti: $used (quelli manuali non contano)';
+  }
+
+  @override
+  String get smartDeleteFinished => 'Elimina dopo la visione';
+
+  @override
+  String get smartDeleteFinishedSubtitle =>
+      'Rimuove i download intelligenti una volta finiti. Quelli fissati e manuali non vengono mai rimossi automaticamente.';
+
+  @override
+  String get smartWaitingWifi => 'In attesa del Wi-Fi';
+
+  @override
+  String get smartStorageFull =>
+      'Archiviazione intelligente piena: elimina manualmente o alza il limite. I download manuali funzionano ancora.';
+
+  @override
+  String get smartUnknownSize =>
+      'Alcuni download intelligenti hanno dimensione sconosciuta (cartella personalizzata); i nuovi sono in pausa finché non è nota.';
+
+  @override
+  String get smartLimitsNote =>
+      'Funziona con l\'app aperta. I capitoli si scaricano uno alla volta in primo piano. Torrent e DASH seguono gli stessi limiti dei download manuali.';
+
+  @override
+  String get smartPin => 'Fissa (conserva)';
+
+  @override
+  String get smartUnpin => 'Rimuovi fissaggio';
 }

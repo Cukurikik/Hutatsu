@@ -7120,4 +7120,72 @@ class AppLocalizationsTr extends AppLocalizations {
   String statsLongestStreakAllTime(int count) {
     return 'En uzun seri, tüm zamanlar (gün): $count';
   }
+
+  @override
+  String get smartDownloads => 'Akıllı indirmeler';
+
+  @override
+  String get smartDownloadsSubtitle =>
+      'Takip ettiğiniz başlıkların sonraki bölüm veya kısımlarını yalnızca bu profil için otomatik hazır tutun.';
+
+  @override
+  String smartNextCount(int count) {
+    return 'Sonraki $count taneyi tut';
+  }
+
+  @override
+  String get smartWifiOnly => 'Yalnızca Wi-Fi';
+
+  @override
+  String get smartWifiOnlySubtitle =>
+      'Akıllı indirmeler yalnızca kotasız ağda başlar. Ağ değişirse süren indirme durdurulmaz.';
+
+  @override
+  String get smartStorageCap => 'Akıllı depolama sınırı';
+
+  @override
+  String get smartNoCap => 'Sınır yok';
+
+  @override
+  String smartCapGb(int gb) {
+    return '$gb GB';
+  }
+
+  @override
+  String smartPoolUsage(String used, String cap) {
+    return 'Akıllı indirmeler: $cap içinde $used (manuel indirmeler sayılmaz)';
+  }
+
+  @override
+  String smartPoolUsageNoCap(String used) {
+    return 'Akıllı indirmeler: $used (manuel indirmeler sayılmaz)';
+  }
+
+  @override
+  String get smartDeleteFinished => 'Bitirdikten sonra sil';
+
+  @override
+  String get smartDeleteFinishedSubtitle =>
+      'Akıllı indirmeleri bitirince kaldırır. Sabitlenen ve manuel indirmeler asla otomatik kaldırılmaz.';
+
+  @override
+  String get smartWaitingWifi => 'Wi-Fi bekleniyor';
+
+  @override
+  String get smartStorageFull =>
+      'Akıllı depolama dolu — manuel silin veya sınırı yükseltin. Manuel indirmeler çalışmaya devam eder.';
+
+  @override
+  String get smartUnknownSize =>
+      'Bazı akıllı indirmelerin boyutu bilinmiyor (özel klasör); boyutlar bilinene kadar yenileri bekletilir.';
+
+  @override
+  String get smartLimitsNote =>
+      'Uygulama açıkken çalışır. Kısımlar ön planda tek tek indirilir. Torrent ve DASH, manuel indirmelerle aynı sınırlara tabidir.';
+
+  @override
+  String get smartPin => 'Sabitle (sakla)';
+
+  @override
+  String get smartUnpin => 'Sabitlemeyi kaldır';
 }

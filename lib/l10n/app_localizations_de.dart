@@ -7152,4 +7152,72 @@ class AppLocalizationsDe extends AppLocalizations {
   String statsLongestStreakAllTime(int count) {
     return 'Längste Serie, insgesamt (Tage): $count';
   }
+
+  @override
+  String get smartDownloads => 'Intelligente Downloads';
+
+  @override
+  String get smartDownloadsSubtitle =>
+      'Die nächsten Folgen oder Kapitel deiner Titel automatisch bereithalten, nur für dieses Profil.';
+
+  @override
+  String smartNextCount(int count) {
+    return 'Nächste $count behalten';
+  }
+
+  @override
+  String get smartWifiOnly => 'Nur WLAN';
+
+  @override
+  String get smartWifiOnlySubtitle =>
+      'Intelligente Downloads starten nur in einem unbegrenzten Netzwerk. Laufende Downloads werden bei Netzwerkwechsel nicht gestoppt.';
+
+  @override
+  String get smartStorageCap => 'Speicherlimit (intelligent)';
+
+  @override
+  String get smartNoCap => 'Kein Limit';
+
+  @override
+  String smartCapGb(int gb) {
+    return '$gb GB';
+  }
+
+  @override
+  String smartPoolUsage(String used, String cap) {
+    return 'Intelligente Downloads: $used von $cap (manuelle Downloads zählen nicht)';
+  }
+
+  @override
+  String smartPoolUsageNoCap(String used) {
+    return 'Intelligente Downloads: $used (manuelle Downloads zählen nicht)';
+  }
+
+  @override
+  String get smartDeleteFinished => 'Nach dem Ansehen löschen';
+
+  @override
+  String get smartDeleteFinishedSubtitle =>
+      'Intelligente Downloads nach dem Ansehen entfernen. Angeheftete und manuelle Downloads werden nie automatisch entfernt.';
+
+  @override
+  String get smartWaitingWifi => 'Wartet auf WLAN';
+
+  @override
+  String get smartStorageFull =>
+      'Intelligenter Speicher voll — manuell löschen oder Limit erhöhen. Manuelle Downloads gehen weiter.';
+
+  @override
+  String get smartUnknownSize =>
+      'Einige intelligente Downloads haben unbekannte Größe (eigener Ordner); neue pausieren, bis Größen bekannt sind.';
+
+  @override
+  String get smartLimitsNote =>
+      'Läuft, solange die App offen ist. Kapitel laden einzeln im Vordergrund. Torrent- und DASH-Quellen folgen denselben Grenzen wie manuelle Downloads.';
+
+  @override
+  String get smartPin => 'Anheften (behalten)';
+
+  @override
+  String get smartUnpin => 'Lösen';
 }

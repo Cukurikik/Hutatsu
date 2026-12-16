@@ -535,4 +535,9 @@ final settingsLeaves = <SettingsLeaf>[
     (l) => l.keepDownloadsPrivate,
     keywords: 'private hidden app storage downloads folder',
   ),
+  SettingsLeaf(
+    EntityId(LeafParent.downloads),
+    (l) => l.smartDownloads,
+    keywords: 'smart auto next episodes wifi storage limit gb delete finished pin',
+  ),
 ];

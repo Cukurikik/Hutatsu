@@ -2,6 +2,9 @@ import 'package:hive/hive.dart';
 import 'package:hutatsu/core/hive/safe_box.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
+import '../profiles/profile_scope.dart';
+import 'smart_download.dart';
+
 /// Whether a stored download path is a SAF content:// URI (vs a plain file
 /// path). Used to route delete through UriUtils instead of dart:io File.
 bool isUriPath(String path) => path.startsWith('content://');
@@ -19,6 +22,14 @@ String downloadDestinationLabel({
 /// Persists the user's chosen download folder (a SAF tree URI) for MP4
 /// downloads. Null = the default Downloads/Hutatsu location.
 class DownloadPrefs {
+  DownloadPrefs({ProfileId Function()? currentProfileId})
+    : _currentProfileId = currentProfileId;
+
+  /// Smart-download rules are per profile (history/progress are per
+  /// profile, so one profile's opt-in must never download or evict for
+  /// another). Null in tests/tools that only use the global prefs.
+  final ProfileId Function()? _currentProfileId;
+
   static const String boxName = 'download_prefs';
 
   static Future<void> init() async {
@@ -77,4 +88,45 @@ class DownloadPrefs {
 
   Future<void> setConnectionsPerDownload(int n) =>
       _box.put('connections', n.clamp(connectionsMin, connectionsMax));
+
+  // ── Smart downloads (ronde 68), per profile ─────────────────────────────
+  // Defaults are the safe ones: opt-in OFF, Wi-Fi-only ON, next 3, no cap,
+  // delete-after-finished OFF. A guest/other profile never inherits these:
+  // every key goes through profileScopedKey for the active profile.
+
+  ProfileId get _profileId => _currentProfileId?.call() ?? kDefaultProfileId;
+
+  String _smartKey(String name) => profileScopedKey(_profileId, 'smart:$name');
+
+  SmartDownloadPrefs get smart {
+    if (!Hive.isBoxOpen(boxName)) return const SmartDownloadPrefs();
+    return SmartDownloadPrefs(
+      enabled: _box.get(_smartKey('enabled'), defaultValue: false) as bool,
+      count:
+          (_box.get(_smartKey('count')) as int? ?? 3).clamp(
+            SmartDownloadPrefs.countMin,
+            SmartDownloadPrefs.countMax,
+          ),
+      wifiOnly: _box.get(_smartKey('wifiOnly'), defaultValue: true) as bool,
+      capBytes: (_box.get(_smartKey('capBytes')) as int? ?? 0) < 0
+          ? 0
+          : (_box.get(_smartKey('capBytes')) as int? ?? 0),
+      deleteFinished:
+          _box.get(_smartKey('deleteFinished'), defaultValue: false) as bool,
+    );
+  }
+
+  Future<void> setSmart(SmartDownloadPrefs value) async {
+    await _box.put(_smartKey('enabled'), value.enabled);
+    await _box.put(
+      _smartKey('count'),
+      value.count.clamp(
+        SmartDownloadPrefs.countMin,
+        SmartDownloadPrefs.countMax,
+      ),
+    );
+    await _box.put(_smartKey('wifiOnly'), value.wifiOnly);
+    await _box.put(_smartKey('capBytes'), value.clampedCapBytes);
+    await _box.put(_smartKey('deleteFinished'), value.deleteFinished);
+  }
 }

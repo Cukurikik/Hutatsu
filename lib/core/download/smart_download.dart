@@ -1,0 +1,582 @@
+import '../mode/content_mode.dart';
+import '../models/episode.dart';
+
+/// Smart downloads (ronde 68, pilihan 7): "download the next N
+/// episodes/chapters, Wi-Fi only, a GB cap, delete after finishing" on top of
+/// the existing download engines.
+///
+/// This file is the PURE planner: values in, a plan out, no IO. The executor
+/// (`smart_download_service.dart`) applies the plan through the existing
+/// `enqueueEpisodes` / `enqueueMany` / `delete` / `remove` paths and
+/// revalidates every action immediately before running it, because a plan can
+/// go stale between planning and execution (the user pins, watches, deletes,
+/// or switches profile in between).
+///
+/// Honesty rules baked into the planner:
+/// * Opt-in, default OFF. Nothing here runs while disabled — no enqueue, no
+///   eviction, no stamping.
+/// * The GB cap counts ONLY the active profile's smart pool (origin=smart,
+///   status done). Manual downloads are never counted and never evicted, so
+///   the UI shows the smart pool separately from the total.
+/// * A done smart item whose size is unknown (SAF `content://` files cannot
+///   be stat'ed, so `bytesTotal` stays 0) is NOT counted as 0 bytes: while
+///   such an item exists and a cap is set, no new smart download starts.
+/// * "Finished" per episode is INFERRED from the one history row per show:
+///   number below the history number, or equal and history finished. No
+///   history / unknown number = not finished = never an eviction candidate.
+/// * Eviction only ever touches origin=smart + active profile + done +
+///   inferred-finished + unpinned + non-torrent items, oldest-finished
+///   first, and stops as soon as the pool is at or under the cap. If the
+///   pool stays over the cap, smart enqueueing stops with a label — nothing
+///   is force-deleted and manual downloads stay allowed.
+/// * The Wi-Fi gate is a START gate: a download already running is not
+///   killed when the network turns metered (the three engines have no
+///   uniform pause). Unknown network = held, fail-safe.
+
+/// Where a download came from. Records saved before ronde 68 have no origin
+/// field and read back as [manual] — they can never be auto-evicted.
+enum DownloadOrigin {
+  manual,
+  smart;
+
+  static DownloadOrigin fromName(String? name) =>
+      name == 'smart' ? DownloadOrigin.smart : DownloadOrigin.manual;
+}
+
+/// What the network gate could prove about the current connection.
+/// [wifi] means "proven unmetered" (Wi-Fi or ethernet on Android).
+/// [unknown] is the fail-safe state: no signal on this platform, a channel
+/// error, or no active network — treated like metered when Wi-Fi-only is on.
+enum NetworkGateState { wifi, metered, none, unknown }
+
+/// Injectable seam for the Wi-Fi-only gate.
+abstract interface class NetworkGate {
+  Future<NetworkGateState> state();
+}
+
+/// The user's smart-download rules for ONE profile. Stored per profile in
+/// `DownloadPrefs`; this is the immutable snapshot the planner reads.
+class SmartDownloadPrefs {
+  const SmartDownloadPrefs({
+    this.enabled = false,
+    this.count = 3,
+    this.wifiOnly = true,
+    this.capBytes = 0,
+    this.deleteFinished = false,
+  });
+
+  /// Opt-in. Default OFF — smart downloads never start unasked.
+  final bool enabled;
+
+  /// How many next episodes/chapters per followed show. Clamped 0..10 by
+  /// the planner; 0 means "enqueue nothing" (eviction rules still apply).
+  final int count;
+
+  /// Only START smart downloads on a proven-unmetered network.
+  final bool wifiOnly;
+
+  /// Cap for the active profile's smart pool, in bytes. 0 = no cap.
+  /// This is NOT a disk cap and does not count manual downloads.
+  final int capBytes;
+
+  /// Delete a smart item once it is inferred finished, without waiting
+  /// for the cap. Separate toggle, default OFF. Pin/manual/other-profile
+  /// protections still apply.
+  final bool deleteFinished;
+
+  static const int countMin = 1;
+  static const int countMax = 10;
+  static const int bytesPerGb = 1 << 30;
+
+  int get clampedCount => count.clamp(0, countMax);
+  int get clampedCapBytes => capBytes < 0 ? 0 : capBytes;
+
+  SmartDownloadPrefs copyWith({
+    bool? enabled,
+    int? count,
+    bool? wifiOnly,
+    int? capBytes,
+    bool? deleteFinished,
+  }) => SmartDownloadPrefs(
+    enabled: enabled ?? this.enabled,
+    count: count ?? this.count,
+    wifiOnly: wifiOnly ?? this.wifiOnly,
+    capBytes: capBytes ?? this.capBytes,
+    deleteFinished: deleteFinished ?? this.deleteFinished,
+  );
+}
+
+/// Why a show's next items (or one item) were held back this cycle.
+enum SmartHoldReason {
+  optInOff,
+  waitingWifi,
+  storageFull,
+  unknownSize,
+  anchorMissing,
+  noHistory,
+  retryBackoff,
+  retryExhausted,
+  unsupported,
+  manualFirst,
+}
+
+/// Broad lifecycle bucket the planner reasons about. `finalizing` and
+/// `paused` are deliberately in [active]: `DownloadRecord.isActive` omits
+/// finalizing, and treating a finalizing file as evictable (or re-queueable)
+/// would corrupt it.
+enum SmartItemStatus { done, active, failed, unsupported, canceled }
+
+/// Unified read-only view of one video record or chapter download, so the
+/// pool/eviction rules are written (and tested) once for both engines.
+class SmartItem {
+  const SmartItem({
+    required this.id,
+    required this.isChapter,
+    required this.origin,
+    required this.profileId,
+    required this.pinned,
+    required this.status,
+    required this.bytes,
+    required this.createdAt,
+    required this.sourceId,
+    required this.showId,
+    this.showUrl,
+    this.number,
+    this.isTorrent = false,
+    this.finishedObservedAtMs,
+    this.smartAttempts = 0,
+    this.nextRetryAtMs,
+  });
+
+  final String id;
+  final bool isChapter;
+  final DownloadOrigin origin;
+
+  /// Owning profile for smart items; null for manual/legacy records.
+  final String? profileId;
+  final bool pinned;
+  final SmartItemStatus status;
+
+  /// Recorded size; 0 on a done item means UNKNOWN (SAF), never "free".
+  final int bytes;
+  final int createdAt;
+  final String sourceId;
+  final String showId;
+  final String? showUrl;
+  final double? number;
+  final bool isTorrent;
+
+  /// When the planner first observed this item inferred-finished. Eviction
+  /// order is oldest-observed first; an unstamped item is stamped this
+  /// cycle and only becomes evictable next cycle (one honest grace cycle).
+  final int? finishedObservedAtMs;
+  final int smartAttempts;
+  final int? nextRetryAtMs;
+
+  bool get sizeUnknown => status == SmartItemStatus.done && bytes <= 0;
+}
+
+/// The progress anchor for one show: the single history row (watch or read)
+/// of the ACTIVE profile. Without an anchor there is no "next" — the planner
+/// never guesses a starting point for a subscribed-but-unwatched show.
+class SmartAnchor {
+  const SmartAnchor({
+    required this.sourceId,
+    required this.showId,
+    this.showUrl,
+    required this.episodeId,
+    required this.episodeUrl,
+    this.number,
+    required this.finished,
+    required this.updatedAt,
+    this.mode = ContentMode.anime,
+    this.category = 'sub',
+  });
+
+  final String sourceId;
+  final String showId;
+  final String? showUrl;
+  final String episodeId;
+  final String episodeUrl;
+  final double? number;
+  final bool finished;
+  final int updatedAt;
+  final ContentMode mode;
+  final String category;
+
+  String get showKey => '$sourceId|$showId|${mode.name}';
+}
+
+/// One followed show offered to the planner: its anchor (null = subscribed
+/// but never watched/read), the fresh provider episode/chapter list, and
+/// which of those already have a download record.
+class SmartShowInput {
+  const SmartShowInput({
+    required this.sourceId,
+    required this.showId,
+    required this.showTitle,
+    this.showUrl,
+    this.cover,
+    this.coverHeaders,
+    this.mode = ContentMode.anime,
+    this.category = 'sub',
+    this.quality = 'best',
+    this.malId,
+    this.anchor,
+    required this.episodes,
+    this.existingByEpisodeId = const {},
+    this.existingByUrl = const {},
+    this.estimatedBytesByEpisodeId = const {},
+  });
+
+  final String sourceId;
+  final String showId;
+  final String showTitle;
+  final String? showUrl;
+  final String? cover;
+  final Map<String, String>? coverHeaders;
+  final ContentMode mode;
+  final String category;
+  final String quality;
+  final int? malId;
+  final SmartAnchor? anchor;
+  final List<Episode> episodes;
+
+  /// Existing download state keyed by episode id / episode url, so the
+  /// window can count done/active items without shifting (the N window is
+  /// a storage window, not "N more on top of what exists").
+  final Map<String, SmartItem> existingByEpisodeId;
+  final Map<String, SmartItem> existingByUrl;
+
+  /// Solid size estimates only (bytes). Absent = unknown; unknown is
+  /// allowed to enqueue and reconciled after it lands — estimates are
+  /// never treated as exact promises.
+  final Map<String, int> estimatedBytesByEpisodeId;
+
+  String get showKey => '$sourceId|$showId|${mode.name}';
+  bool get isChapter => mode != ContentMode.anime;
+}
+
+/// One episode/chapter the executor should enqueue through the existing
+/// engine for its show.
+class SmartEnqueue {
+  const SmartEnqueue({required this.show, required this.episode});
+
+  final SmartShowInput show;
+  final Episode episode;
+}
+
+/// The planner's output for one cycle.
+class SmartPlan {
+  const SmartPlan({
+    this.enqueue = const [],
+    this.evict = const [],
+    this.stampFinishedIds = const [],
+    this.holds = const {},
+    this.poolBytes = 0,
+    this.poolUnknownCount = 0,
+    this.storageFull = false,
+    this.waitingWifi = false,
+  });
+
+  /// Ordered: most-recently-progressed show first, episode order within.
+  final List<SmartEnqueue> enqueue;
+
+  /// Ordered oldest-finished first; stops as soon as the pool fits.
+  final List<SmartItem> evict;
+
+  /// Items first observed finished this cycle; stamp, don't evict yet.
+  final List<String> stampFinishedIds;
+
+  /// Per-show hold reason (showKey → reason) for honest UI labels.
+  final Map<String, SmartHoldReason> holds;
+
+  /// Known bytes in the active profile's smart done pool.
+  final int poolBytes;
+
+  /// Done smart items whose size is unknown (SAF). Never counted as 0.
+  final int poolUnknownCount;
+
+  /// Pool still over the cap after every legal eviction.
+  final bool storageFull;
+
+  /// Enqueueing held by the Wi-Fi gate this cycle.
+  final bool waitingWifi;
+
+  bool get isEmpty =>
+      enqueue.isEmpty && evict.isEmpty && stampFinishedIds.isEmpty;
+}
+
+/// Bounded smart retry: at most [smartMaxAttempts] automatic attempts with
+/// exponential backoff. Holds (Wi-Fi/storage) never consume an attempt;
+/// `unsupported` (e.g. DASH-only) is terminal for smart downloads.
+const int smartMaxAttempts = 3;
+
+int smartRetryDelayMs(int attemptsSoFar) {
+  // 15m, 30m, 1h, … capped at 6h. attemptsSoFar is 1-based after a failure.
+  final shift = (attemptsSoFar - 1).clamp(0, 5);
+  final ms = 15 * 60 * 1000 * (1 << shift);
+  return ms > 6 * 60 * 60 * 1000 ? 6 * 60 * 60 * 1000 : ms;
+}
+
+/// Is [item] inferred finished for [anchor]? Same source and show (id or
+/// url), both numbers known, and the item sits before the anchor — or at
+/// the anchor with the anchor itself finished. Anything unprovable is
+/// NOT finished.
+bool smartItemInferredFinished(SmartItem item, SmartAnchor? anchor) {
+  if (anchor == null) return false;
+  if (item.sourceId != anchor.sourceId) return false;
+  final sameShow =
+      item.showId == anchor.showId ||
+      (item.showUrl != null &&
+          anchor.showUrl != null &&
+          item.showUrl == anchor.showUrl);
+  if (!sameShow) return false;
+  final n = item.number;
+  final a = anchor.number;
+  if (n == null || a == null) return false;
+  if (n < a) return true;
+  if (n == a) return anchor.finished;
+  return false;
+}
+
+/// The one eviction-candidate predicate, shared by planner and executor
+/// revalidation. Every "never delete" rule lives here.
+bool smartIsEvictionCandidate({
+  required SmartItem item,
+  required String activeProfileId,
+  required SmartAnchor? anchor,
+}) {
+  if (item.origin != DownloadOrigin.smart) return false; // manual/legacy
+  if (item.profileId != activeProfileId) return false; // other profile
+  if (item.pinned) return false;
+  if (item.isTorrent) return false; // torrent consent/seeding regime
+  if (item.status != SmartItemStatus.done) return false; // active/failed/…
+  return smartItemInferredFinished(item, anchor);
+}
+
+/// Total order for eviction: oldest finished-observed first (clamped to
+/// [nowMs] so a device clock jump can't make an item immortal), then
+/// oldest created, then smallest number, then id. Deterministic across
+/// runs, including ties.
+int smartEvictionCompare(SmartItem a, SmartItem b, int nowMs) {
+  int stamp(SmartItem i) {
+    final s = i.finishedObservedAtMs ?? nowMs;
+    return s > nowMs ? nowMs : s;
+  }
+
+  var c = stamp(a).compareTo(stamp(b));
+  if (c != 0) return c;
+  c = a.createdAt.compareTo(b.createdAt);
+  if (c != 0) return c;
+  c = (a.number ?? double.infinity).compareTo(b.number ?? double.infinity);
+  if (c != 0) return c;
+  return a.id.compareTo(b.id);
+}
+
+/// Selects the N-window starting at [startIndex] in provider order.
+/// Done/active items inside the window COUNT toward N (it is a storage
+/// window); duplicate numbers (release groups) count once, first wins;
+/// gaps and decimals follow list order — no number arithmetic invents
+/// episodes that the source does not list.
+List<Episode> smartWindow(List<Episode> episodes, int startIndex, int count) {
+  if (count <= 0 || startIndex < 0 || startIndex >= episodes.length) {
+    return const [];
+  }
+  final out = <Episode>[];
+  final seenNumbers = <double>{};
+  final seenUrls = <String>{};
+  for (var i = startIndex; i < episodes.length && out.length < count; i++) {
+    final ep = episodes[i];
+    if (!seenUrls.add(ep.url)) continue;
+    final n = ep.number;
+    if (n != null && !seenNumbers.add(n)) continue;
+    out.add(ep);
+  }
+  return out;
+}
+
+/// Plans one smart-download cycle. Pure: same inputs, same plan.
+SmartPlan planSmartDownloads({
+  required SmartDownloadPrefs prefs,
+  required String activeProfileId,
+  required List<SmartItem> items,
+  required List<SmartShowInput> shows,
+  required NetworkGateState network,
+  required int nowMs,
+}) {
+  if (!prefs.enabled) {
+    return const SmartPlan();
+  }
+  final cap = prefs.clampedCapBytes;
+  final anchorsByShow = <String, SmartAnchor>{};
+  for (final s in shows) {
+    final a = s.anchor;
+    if (a != null) anchorsByShow[s.showKey] = a;
+  }
+  SmartAnchor? anchorFor(SmartItem item) {
+    // Match by source+show across modes: a video item's anchor is the
+    // watch row, a chapter's is the read row; both keyed the same way.
+    for (final a in anchorsByShow.values) {
+      if (a.sourceId == item.sourceId &&
+          (a.showId == item.showId ||
+              (item.showUrl != null && a.showUrl == item.showUrl))) {
+        return a;
+      }
+    }
+    return null;
+  }
+
+  // ── Pool accounting (active profile smart done only) ──────────────────
+  final pool = items
+      .where(
+        (i) =>
+            i.origin == DownloadOrigin.smart &&
+            i.profileId == activeProfileId &&
+            i.status == SmartItemStatus.done,
+      )
+      .toList();
+  var poolBytes = 0;
+  var poolUnknown = 0;
+  for (final i in pool) {
+    if (i.sizeUnknown) {
+      poolUnknown++;
+    } else {
+      poolBytes += i.bytes;
+    }
+  }
+
+  // ── Stamp newly-finished, collect eviction candidates ─────────────────
+  final stampIds = <String>[];
+  final candidates = <SmartItem>[];
+  for (final item in pool) {
+    if (!smartIsEvictionCandidate(
+      item: item,
+      activeProfileId: activeProfileId,
+      anchor: anchorFor(item),
+    )) {
+      continue;
+    }
+    if (item.finishedObservedAtMs == null) {
+      stampIds.add(item.id);
+    } else {
+      candidates.add(item);
+    }
+  }
+  candidates.sort((a, b) => smartEvictionCompare(a, b, nowMs));
+
+  // ── Eviction selection ────────────────────────────────────────────────
+  final evict = <SmartItem>[];
+  var remainingBytes = poolBytes;
+  if (prefs.deleteFinished) {
+    evict.addAll(candidates);
+    for (final i in candidates) {
+      if (!i.sizeUnknown) remainingBytes -= i.bytes;
+    }
+  } else if (cap > 0 && remainingBytes > cap) {
+    for (final i in candidates) {
+      if (remainingBytes <= cap) break; // stop as soon as it fits
+      evict.add(i);
+      if (!i.sizeUnknown) remainingBytes -= i.bytes;
+    }
+  }
+  final storageFull = cap > 0 && remainingBytes > cap;
+
+  // ── Enqueue selection ─────────────────────────────────────────────────
+  final holds = <String, SmartHoldReason>{};
+  final enqueue = <SmartEnqueue>[];
+  final wifiHeld = prefs.wifiOnly && network != NetworkGateState.wifi;
+  final count = prefs.clampedCount;
+
+  // Most recently progressed show first; showKey breaks ties so the order
+  // is total and stable across cycles.
+  final orderedShows = [...shows]..sort((a, b) {
+    final au = a.anchor?.updatedAt ?? -1;
+    final bu = b.anchor?.updatedAt ?? -1;
+    final c = bu.compareTo(au);
+    return c != 0 ? c : a.showKey.compareTo(b.showKey);
+  });
+
+  var reservedBytes = remainingBytes;
+  for (final show in orderedShows) {
+    final anchor = show.anchor;
+    if (anchor == null) {
+      holds[show.showKey] = SmartHoldReason.noHistory;
+      continue;
+    }
+    if (count <= 0) continue;
+    final idx = show.episodes.indexWhere(
+      (e) => e.id == anchor.episodeId || e.url == anchor.episodeUrl,
+    );
+    if (idx < 0) {
+      // The source list changed under us. Hold; never guess from numbers.
+      holds[show.showKey] = SmartHoldReason.anchorMissing;
+      continue;
+    }
+    final start = anchor.finished ? idx + 1 : idx;
+    final window = smartWindow(show.episodes, start, count);
+    for (final ep in window) {
+      final existing =
+          show.existingByEpisodeId[ep.id] ?? show.existingByUrl[ep.url];
+      if (existing != null) {
+        if (existing.status == SmartItemStatus.done ||
+            existing.status == SmartItemStatus.active) {
+          continue; // counts toward the window, already covered
+        }
+        if (existing.origin == DownloadOrigin.manual) {
+          continue; // never hijack/overwrite a manual record
+        }
+        if (existing.status == SmartItemStatus.unsupported) {
+          holds[show.showKey] = SmartHoldReason.unsupported;
+          continue;
+        }
+        if (existing.status == SmartItemStatus.failed) {
+          if (existing.smartAttempts >= smartMaxAttempts) {
+            holds[show.showKey] = SmartHoldReason.retryExhausted;
+            continue;
+          }
+          final retryAt = existing.nextRetryAtMs;
+          if (retryAt != null && retryAt > nowMs) {
+            holds[show.showKey] = SmartHoldReason.retryBackoff;
+            continue;
+          }
+        }
+        // canceled smart record: fall through and re-enqueue.
+      }
+      if (wifiHeld) {
+        holds[show.showKey] = SmartHoldReason.waitingWifi;
+        continue;
+      }
+      if (cap > 0 && poolUnknown > 0) {
+        // Cannot prove the pool is under the cap; fail safe.
+        holds[show.showKey] = SmartHoldReason.unknownSize;
+        continue;
+      }
+      if (storageFull) {
+        holds[show.showKey] = SmartHoldReason.storageFull;
+        continue;
+      }
+      final estimate = show.estimatedBytesByEpisodeId[ep.id];
+      if (cap > 0 && estimate != null && reservedBytes + estimate > cap) {
+        // This item doesn't fit even after legal evictions; a smaller
+        // item from another show still gets evaluated (no head-of-line
+        // blocking). Exactly-at-cap fits.
+        holds[show.showKey] = SmartHoldReason.storageFull;
+        continue;
+      }
+      if (estimate != null) reservedBytes += estimate;
+      enqueue.add(SmartEnqueue(show: show, episode: ep));
+    }
+  }
+
+  return SmartPlan(
+    enqueue: enqueue,
+    evict: evict,
+    stampFinishedIds: stampIds,
+    holds: holds,
+    poolBytes: poolBytes,
+    poolUnknownCount: poolUnknown,
+    storageFull: storageFull,
+    waitingWifi: wifiHeld && holds.values.contains(SmartHoldReason.waitingWifi),
+  );
+}

@@ -6985,4 +6985,72 @@ class AppLocalizationsJa extends AppLocalizations {
   String statsLongestStreakAllTime(int count) {
     return '最長連続記録、全期間（日）: $count';
   }
+
+  @override
+  String get smartDownloads => 'スマートダウンロード';
+
+  @override
+  String get smartDownloadsSubtitle =>
+      'フォロー中の作品の次のエピソードやチャプターを、このプロフィール専用に自動で用意します。';
+
+  @override
+  String smartNextCount(int count) {
+    return '次の$count件を用意';
+  }
+
+  @override
+  String get smartWifiOnly => 'Wi-Fiのみ';
+
+  @override
+  String get smartWifiOnlySubtitle =>
+      'スマートダウンロードは従量制でないネットワークでのみ開始します。実行中のダウンロードはネットワークが変わっても停止しません。';
+
+  @override
+  String get smartStorageCap => 'スマート保存上限';
+
+  @override
+  String get smartNoCap => '上限なし';
+
+  @override
+  String smartCapGb(int gb) {
+    return '$gb GB';
+  }
+
+  @override
+  String smartPoolUsage(String used, String cap) {
+    return 'スマートダウンロード: $cap中$used（手動ダウンロードは含まれません）';
+  }
+
+  @override
+  String smartPoolUsageNoCap(String used) {
+    return 'スマートダウンロード: $used（手動ダウンロードは含まれません）';
+  }
+
+  @override
+  String get smartDeleteFinished => '視聴後に削除';
+
+  @override
+  String get smartDeleteFinishedSubtitle =>
+      '視聴・読了後にスマートダウンロードを削除します。ピン留めと手動ダウンロードは自動削除されません。';
+
+  @override
+  String get smartWaitingWifi => 'Wi-Fiを待機中';
+
+  @override
+  String get smartStorageFull =>
+      'スマート保存容量がいっぱいです。手動で削除するか上限を上げてください。手動ダウンロードは引き続き使えます。';
+
+  @override
+  String get smartUnknownSize =>
+      '一部のスマートダウンロードはサイズ不明（カスタムフォルダ）のため、サイズが分かるまで新規は一時停止します。';
+
+  @override
+  String get smartLimitsNote =>
+      'アプリを開いている間動作します。チャプターはフォアグラウンドで1つずつダウンロードします。TorrentとDASHは手動ダウンロードと同じ制限に従います。';
+
+  @override
+  String get smartPin => 'ピン留め（保持）';
+
+  @override
+  String get smartUnpin => 'ピン留め解除';
 }

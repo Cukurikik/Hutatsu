@@ -28,6 +28,12 @@ Map<String, dynamic> _$ChapterDownloadToJson(ChapterDownload instance) =>
       'textPath': instance.textPath,
       'number': instance.number,
       'archivePath': instance.archivePath,
+      'origin': _$DownloadOriginEnumMap[instance.origin]!,
+      'profileId': instance.profileId,
+      'pinned': instance.pinned,
+      'smartAttempts': instance.smartAttempts,
+      'nextRetryAtMs': instance.nextRetryAtMs,
+      'finishedObservedAtMs': instance.finishedObservedAtMs,
     };
 
 const _$ContentModeEnumMap = {
@@ -41,4 +47,9 @@ const _$ChapterDownloadStatusEnumMap = {
   ChapterDownloadStatus.downloading: 'downloading',
   ChapterDownloadStatus.done: 'done',
   ChapterDownloadStatus.failed: 'failed',
+};
+
+const _$DownloadOriginEnumMap = {
+  DownloadOrigin.manual: 'manual',
+  DownloadOrigin.smart: 'smart',
 };

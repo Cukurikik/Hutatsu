@@ -1,3 +1,4 @@
+import '../models/episode.dart';
 import '../repository/catalogue_repository.dart';
 import 'episode_alert_log.dart';
 import 'notification_service.dart';
@@ -27,6 +28,14 @@ class SubscriptionChecker {
   final CatalogueRepository _repo;
   final SubscriptionStore _store;
 
+  /// Smart-download hook (ronde 68): called with every successfully
+  /// fetched episode/chapter list, so the planner can work from the same
+  /// list instead of fetching again. Set by the injector after the
+  /// download engines exist; null (default) keeps the checker standalone.
+  /// `cs:` subscriptions never reach here — the native worker owns them —
+  /// so smart downloads for those titles only run while the app is open.
+  void Function(Subscription sub, List<Episode> episodes)? onEpisodes;
+
   bool _running = false;
 
   Future<void> checkAll() async {
@@ -43,6 +52,7 @@ class SubscriptionChecker {
               .timeout(const Duration(seconds: 25));
           final count = eps.length;
           if (count <= 0) continue;
+          onEpisodes?.call(sub, eps);
           if (count > sub.lastCount) {
             // Don't alert on the very first sweep after a fresh subscribe
             // (lastCount seeded to 0) — only announce a genuine increase.

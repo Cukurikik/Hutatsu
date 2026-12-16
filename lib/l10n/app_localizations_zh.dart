@@ -6929,6 +6929,68 @@ class AppLocalizationsZh extends AppLocalizations {
   String statsLongestStreakAllTime(int count) {
     return '最长连续记录，全时段（天）：$count';
   }
+
+  @override
+  String get smartDownloads => '智能下载';
+
+  @override
+  String get smartDownloadsSubtitle => '自动准备你追更作品的下一集或下一章，仅限此个人资料。';
+
+  @override
+  String smartNextCount(int count) {
+    return '保留接下来 $count 个';
+  }
+
+  @override
+  String get smartWifiOnly => '仅 Wi-Fi';
+
+  @override
+  String get smartWifiOnlySubtitle => '智能下载仅在非计费网络上开始。网络变化时不会停止正在进行的下载。';
+
+  @override
+  String get smartStorageCap => '智能存储上限';
+
+  @override
+  String get smartNoCap => '无上限';
+
+  @override
+  String smartCapGb(int gb) {
+    return '$gb GB';
+  }
+
+  @override
+  String smartPoolUsage(String used, String cap) {
+    return '智能下载：$cap 中的 $used（不计手动下载）';
+  }
+
+  @override
+  String smartPoolUsageNoCap(String used) {
+    return '智能下载：$used（不计手动下载）';
+  }
+
+  @override
+  String get smartDeleteFinished => '看完后删除';
+
+  @override
+  String get smartDeleteFinishedSubtitle => '看完后删除智能下载。置顶和手动下载永不自动删除。';
+
+  @override
+  String get smartWaitingWifi => '等待 Wi-Fi';
+
+  @override
+  String get smartStorageFull => '智能存储已满——请手动删除或提高上限。手动下载仍可使用。';
+
+  @override
+  String get smartUnknownSize => '部分智能下载大小未知（自定义文件夹），在大小确定前暂停新的智能下载。';
+
+  @override
+  String get smartLimitsNote => '应用打开时运行。章节在前台逐个下载。Torrent 和 DASH 与手动下载遵循相同限制。';
+
+  @override
+  String get smartPin => '置顶（保留）';
+
+  @override
+  String get smartUnpin => '取消置顶';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -12552,4 +12614,67 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String statsLongestStreakAllTime(int count) {
     return '最長連續記錄，全時段（天）：$count';
   }
+
+  @override
+  String get smartDownloads => '智慧下載';
+
+  @override
+  String get smartDownloadsSubtitle => '自動準備你追蹤作品的下一集或下一章，僅限此個人資料。';
+
+  @override
+  String smartNextCount(int count) {
+    return '保留接下來 $count 個';
+  }
+
+  @override
+  String get smartWifiOnly => '僅 Wi-Fi';
+
+  @override
+  String get smartWifiOnlySubtitle => '智慧下載僅在非計費網路上開始。網路變化時不會停止正在進行的下載。';
+
+  @override
+  String get smartStorageCap => '智慧儲存上限';
+
+  @override
+  String get smartNoCap => '無上限';
+
+  @override
+  String smartCapGb(int gb) {
+    return '$gb GB';
+  }
+
+  @override
+  String smartPoolUsage(String used, String cap) {
+    return '智慧下載：$cap 中的 $used（不計手動下載）';
+  }
+
+  @override
+  String smartPoolUsageNoCap(String used) {
+    return '智慧下載：$used（不計手動下載）';
+  }
+
+  @override
+  String get smartDeleteFinished => '看完後刪除';
+
+  @override
+  String get smartDeleteFinishedSubtitle => '看完後刪除智慧下載。釘選和手動下載永不自動刪除。';
+
+  @override
+  String get smartWaitingWifi => '等待 Wi-Fi';
+
+  @override
+  String get smartStorageFull => '智慧儲存已滿——請手動刪除或提高上限。手動下載仍可使用。';
+
+  @override
+  String get smartUnknownSize => '部分智慧下載大小未知（自訂資料夾），在大小確定前暫停新的智慧下載。';
+
+  @override
+  String get smartLimitsNote =>
+      '應用程式開啟時運行。章節在前景逐個下載。Torrent 和 DASH 與手動下載遵循相同限制。';
+
+  @override
+  String get smartPin => '釘選（保留）';
+
+  @override
+  String get smartUnpin => '取消釘選';
 }

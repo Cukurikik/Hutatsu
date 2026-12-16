@@ -7094,4 +7094,72 @@ class AppLocalizationsEn extends AppLocalizations {
   String statsLongestStreakAllTime(int count) {
     return 'Longest streak, all time (days): $count';
   }
+
+  @override
+  String get smartDownloads => 'Smart downloads';
+
+  @override
+  String get smartDownloadsSubtitle =>
+      'Automatically keep the next episodes or chapters of titles you follow, for this profile only.';
+
+  @override
+  String smartNextCount(int count) {
+    return 'Keep next $count';
+  }
+
+  @override
+  String get smartWifiOnly => 'Wi-Fi only';
+
+  @override
+  String get smartWifiOnlySubtitle =>
+      'Smart downloads only start on an unmetered network. A download already running is not stopped if the network changes.';
+
+  @override
+  String get smartStorageCap => 'Smart storage limit';
+
+  @override
+  String get smartNoCap => 'No limit';
+
+  @override
+  String smartCapGb(int gb) {
+    return '$gb GB';
+  }
+
+  @override
+  String smartPoolUsage(String used, String cap) {
+    return 'Smart downloads: $used of $cap (manual downloads are not counted)';
+  }
+
+  @override
+  String smartPoolUsageNoCap(String used) {
+    return 'Smart downloads: $used (manual downloads are not counted)';
+  }
+
+  @override
+  String get smartDeleteFinished => 'Delete after finishing';
+
+  @override
+  String get smartDeleteFinishedSubtitle =>
+      'Remove smart downloads once you have finished them. Pinned and manual downloads are never removed automatically.';
+
+  @override
+  String get smartWaitingWifi => 'Waiting for Wi-Fi';
+
+  @override
+  String get smartStorageFull =>
+      'Smart storage is full — delete something manually or raise the limit. Manual downloads still work.';
+
+  @override
+  String get smartUnknownSize =>
+      'Some smart downloads have unknown size (custom folder), so new smart downloads are paused until sizes are known.';
+
+  @override
+  String get smartLimitsNote =>
+      'Runs while the app is open. Chapters download one at a time in the foreground. Torrent and DASH sources follow the same limits as manual downloads.';
+
+  @override
+  String get smartPin => 'Pin (keep)';
+
+  @override
+  String get smartUnpin => 'Unpin';
 }

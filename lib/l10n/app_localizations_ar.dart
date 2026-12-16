@@ -7175,4 +7175,72 @@ class AppLocalizationsAr extends AppLocalizations {
   String statsLongestStreakAllTime(int count) {
     return 'أطول سلسلة، منذ البداية (أيام): $count';
   }
+
+  @override
+  String get smartDownloads => 'التنزيلات الذكية';
+
+  @override
+  String get smartDownloadsSubtitle =>
+      'جهّز تلقائيًا الحلقات أو الفصول التالية للعناوين التي تتابعها، لهذا الملف الشخصي فقط.';
+
+  @override
+  String smartNextCount(int count) {
+    return 'احتفظ بالتالية $count';
+  }
+
+  @override
+  String get smartWifiOnly => 'Wi-Fi فقط';
+
+  @override
+  String get smartWifiOnlySubtitle =>
+      'تبدأ التنزيلات الذكية فقط على شبكة غير محدودة. لا يتوقف تنزيل جارٍ إذا تغيّرت الشبكة.';
+
+  @override
+  String get smartStorageCap => 'حد التخزين الذكي';
+
+  @override
+  String get smartNoCap => 'بدون حد';
+
+  @override
+  String smartCapGb(int gb) {
+    return '$gb GB';
+  }
+
+  @override
+  String smartPoolUsage(String used, String cap) {
+    return 'التنزيلات الذكية: $used من $cap (لا تُحسب اليدوية)';
+  }
+
+  @override
+  String smartPoolUsageNoCap(String used) {
+    return 'التنزيلات الذكية: $used (لا تُحسب اليدوية)';
+  }
+
+  @override
+  String get smartDeleteFinished => 'الحذف بعد الانتهاء';
+
+  @override
+  String get smartDeleteFinishedSubtitle =>
+      'يزيل التنزيلات الذكية بعد إنهائها. لا تُزال المثبتة واليدوية تلقائيًا أبدًا.';
+
+  @override
+  String get smartWaitingWifi => 'بانتظار Wi-Fi';
+
+  @override
+  String get smartStorageFull =>
+      'التخزين الذكي ممتلئ — احذف يدويًا أو ارفع الحد. التنزيلات اليدوية ما تزال تعمل.';
+
+  @override
+  String get smartUnknownSize =>
+      'بعض التنزيلات الذكية حجمها غير معروف (مجلد مخصص)، لذا تتوقف الجديدة حتى تُعرف الأحجام.';
+
+  @override
+  String get smartLimitsNote =>
+      'يعمل أثناء فتح التطبيق. تُنزَّل الفصول واحدًا تلو الآخر في المقدمة. يخضع التورنت وDASH لنفس حدود التنزيلات اليدوية.';
+
+  @override
+  String get smartPin => 'تثبيت (احتفاظ)';
+
+  @override
+  String get smartUnpin => 'إلغاء التثبيت';
 }

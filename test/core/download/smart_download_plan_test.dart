@@ -1,0 +1,699 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:hutatsu/core/download/smart_download.dart';
+import 'package:hutatsu/core/mode/content_mode.dart';
+import 'package:hutatsu/core/models/episode.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
+
+Episode ep(double? n, {String? id, int? season}) => Episode(
+  id: EntityId(id ?? 'e$n'),
+  title: 'Episode $n',
+  number: n,
+  url: WebUrl('https://x/e$n${id == null ? '' : '-$id'}'),
+  season: season,
+);
+
+List<Episode> eps(List<double> ns) => [for (final n in ns) ep(n)];
+
+SmartAnchor anchor({
+  double? number = 5,
+  bool finished = true,
+  int updatedAt = 1000,
+  String sourceId = 'src',
+  String showId = 'show',
+  ContentMode mode = ContentMode.anime,
+}) => SmartAnchor(
+  sourceId: sourceId,
+  showId: showId,
+  showUrl: 'https://x/$showId',
+  episodeId: 'e$number',
+  episodeUrl: 'https://x/e$number',
+  number: number,
+  finished: finished,
+  updatedAt: updatedAt,
+  mode: mode,
+);
+
+SmartShowInput show({
+  List<Episode>? episodes,
+  SmartAnchor? anchorValue,
+  bool withAnchor = true,
+  Map<String, SmartItem> existing = const {},
+  Map<String, int> estimates = const {},
+  String sourceId = 'src',
+  String showId = 'show',
+  ContentMode mode = ContentMode.anime,
+}) => SmartShowInput(
+  sourceId: sourceId,
+  showId: showId,
+  showTitle: 'Show $showId',
+  showUrl: 'https://x/$showId',
+  mode: mode,
+  anchor: withAnchor
+      ? (anchorValue ??
+            anchor(sourceId: sourceId, showId: showId, mode: mode))
+      : null,
+  episodes: episodes ?? eps([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]),
+  existingByEpisodeId: existing,
+  estimatedBytesByEpisodeId: estimates,
+);
+
+SmartItem item({
+  String id = 'i1',
+  DownloadOrigin origin = DownloadOrigin.smart,
+  String? profileId = 'default',
+  bool pinned = false,
+  SmartItemStatus status = SmartItemStatus.done,
+  int bytes = 100,
+  int createdAt = 100,
+  double? number = 4,
+  bool isTorrent = false,
+  int? finishedObservedAtMs = 500,
+  int smartAttempts = 0,
+  int? nextRetryAtMs,
+  String sourceId = 'src',
+  String showId = 'show',
+  bool isChapter = false,
+}) => SmartItem(
+  id: id,
+  isChapter: isChapter,
+  origin: origin,
+  profileId: profileId,
+  pinned: pinned,
+  status: status,
+  bytes: bytes,
+  createdAt: createdAt,
+  sourceId: sourceId,
+  showId: showId,
+  showUrl: 'https://x/$showId',
+  number: number,
+  isTorrent: isTorrent,
+  finishedObservedAtMs: finishedObservedAtMs,
+  smartAttempts: smartAttempts,
+  nextRetryAtMs: nextRetryAtMs,
+);
+
+const prefsOn = SmartDownloadPrefs(enabled: true, count: 3);
+
+SmartPlan plan({
+  SmartDownloadPrefs prefs = prefsOn,
+  List<SmartItem> items = const [],
+  List<SmartShowInput>? shows,
+  NetworkGateState network = NetworkGateState.wifi,
+  int nowMs = 10000,
+  String profile = 'default',
+}) => planSmartDownloads(
+  prefs: prefs,
+  activeProfileId: profile,
+  items: items,
+  shows: shows ?? [show()],
+  network: network,
+  nowMs: nowMs,
+);
+
+List<double?> numbers(SmartPlan p) =>
+    p.enqueue.map((e) => e.episode.number).toList();
+
+void main() {
+  group('next N window', () {
+    test('N1 finished anchor downloads the next N in order', () {
+      expect(numbers(plan()), [6, 7, 8]);
+    });
+
+    test('N2 unfinished anchor includes the current episode', () {
+      final p = plan(shows: [show(anchorValue: anchor(finished: false))]);
+      expect(numbers(p), [5, 6, 7]);
+    });
+
+    test('N3 done/active count toward the window, never shift it', () {
+      final p = plan(
+        shows: [
+          show(
+            existing: {
+              'e6.0': item(id: 'a', number: 6),
+              'e7.0': item(id: 'b', number: 7, status: SmartItemStatus.active),
+            },
+          ),
+        ],
+      );
+      expect(numbers(p), [8]);
+    });
+
+    test('N3b finalizing counts as active in the window', () {
+      // The host maps finalizing to SmartItemStatus.active; the planner
+      // must not re-queue it.
+      final p = plan(
+        shows: [
+          show(
+            existing: {
+              'e6.0': item(id: 'a', number: 6, status: SmartItemStatus.active),
+            },
+          ),
+        ],
+      );
+      expect(numbers(p), [7, 8]);
+    });
+
+    test('N4 gaps follow list order, nothing invented', () {
+      final p = plan(
+        shows: [
+          show(
+            episodes: eps([4, 5, 7, 8, 9]),
+            anchorValue: anchor(number: 5),
+          ),
+        ],
+      );
+      expect(numbers(p), [7, 8, 9]);
+    });
+
+    test('N5 decimals follow list order', () {
+      final p = plan(
+        prefs: const SmartDownloadPrefs(enabled: true, count: 2),
+        shows: [
+          show(
+            episodes: eps([10, 10.5, 11, 11.5]),
+            anchorValue: anchor(number: 10),
+          ),
+        ],
+      );
+      expect(numbers(p), [10.5, 11]);
+    });
+
+    test('N6 end of series downloads only what remains', () {
+      final p = plan(
+        prefs: const SmartDownloadPrefs(enabled: true, count: 5),
+        shows: [show(anchorValue: anchor(number: 11))],
+      );
+      expect(numbers(p), [12]);
+    });
+
+    test('N7 anchor missing from list holds, never guesses', () {
+      final p = plan(
+        shows: [
+          show(episodes: eps([1, 2, 3]), anchorValue: anchor(number: 5)),
+        ],
+      );
+      expect(p.enqueue, isEmpty);
+      expect(p.holds.values, contains(SmartHoldReason.anchorMissing));
+    });
+
+    test('N8 null numbers keep list order and are never evictable', () {
+      final list = [ep(5), ep(null, id: 'x1'), ep(null, id: 'x2'), ep(6)];
+      final p = plan(shows: [show(episodes: list)]);
+      expect(p.enqueue.map((e) => e.episode.id), ['x1', 'x2', 'e6.0']);
+      final candidate = item(number: null);
+      expect(
+        smartIsEvictionCandidate(
+          item: candidate,
+          activeProfileId: 'default',
+          anchor: anchor(),
+        ),
+        isFalse,
+      );
+    });
+
+    test('N9 duplicate numbers download once, first wins', () {
+      final list = [
+        ep(5),
+        ep(6, id: 'g1'),
+        ep(6, id: 'g2'),
+        ep(7),
+        ep(8),
+      ];
+      final p = plan(shows: [show(episodes: list)]);
+      expect(p.enqueue.map((e) => e.episode.id), ['g1', 'e7.0', 'e8.0']);
+    });
+
+    test('N10 window crosses season boundary by list order', () {
+      final list = [
+        ep(11, season: 1),
+        ep(12, season: 1),
+        ep(1, id: 's2e1', season: 2),
+        ep(2, id: 's2e2', season: 2),
+      ];
+      final p = plan(
+        shows: [
+          show(
+            episodes: list,
+            anchorValue: SmartAnchor(
+              sourceId: 'src',
+              showId: 'show',
+              showUrl: 'https://x/show',
+              episodeId: 'e12.0',
+              episodeUrl: 'https://x/e12.0',
+              number: 12,
+              finished: true,
+              updatedAt: 1,
+            ),
+          ),
+        ],
+      );
+      expect(p.enqueue.map((e) => e.episode.id), ['s2e1', 's2e2']);
+    });
+
+    test('N11 chapters use the same window rules', () {
+      final p = plan(
+        shows: [
+          show(
+            mode: ContentMode.manga,
+            episodes: eps([40, 40.5, 41, 42, 43]),
+            anchorValue: anchor(number: 40.5, mode: ContentMode.manga),
+          ),
+        ],
+      );
+      expect(numbers(p), [41, 42, 43]);
+    });
+
+    test('N12 count zero/negative enqueues nothing, huge clamps to 10', () {
+      expect(
+        plan(prefs: const SmartDownloadPrefs(enabled: true, count: 0))
+            .enqueue,
+        isEmpty,
+      );
+      expect(
+        plan(prefs: const SmartDownloadPrefs(enabled: true, count: -3))
+            .enqueue,
+        isEmpty,
+      );
+      final big = plan(
+        prefs: const SmartDownloadPrefs(enabled: true, count: 999),
+        shows: [
+          show(
+            episodes: eps([for (var i = 1; i <= 30; i++) i.toDouble()]),
+            anchorValue: anchor(number: 1),
+          ),
+        ],
+      );
+      expect(big.enqueue.length, SmartDownloadPrefs.countMax);
+    });
+
+    test('N13 no history means no automatic download', () {
+      final p = plan(shows: [show(withAnchor: false)]);
+      expect(p.enqueue, isEmpty);
+      expect(p.holds.values, contains(SmartHoldReason.noHistory));
+    });
+  });
+
+  group('wifi gate', () {
+    test('W1 metered holds everything as waitingWifi', () {
+      final p = plan(network: NetworkGateState.metered);
+      expect(p.enqueue, isEmpty);
+      expect(p.waitingWifi, isTrue);
+      expect(p.holds.values, contains(SmartHoldReason.waitingWifi));
+    });
+
+    test('W3 none and unknown are held like metered', () {
+      for (final state in [NetworkGateState.none, NetworkGateState.unknown]) {
+        final p = plan(network: state);
+        expect(p.enqueue, isEmpty, reason: '$state');
+        expect(p.waitingWifi, isTrue, reason: '$state');
+      }
+    });
+
+    test('W4 wifi-only off respects the user on metered', () {
+      final p = plan(
+        prefs: const SmartDownloadPrefs(
+          enabled: true,
+          count: 3,
+          wifiOnly: false,
+        ),
+        network: NetworkGateState.metered,
+      );
+      expect(numbers(p), [6, 7, 8]);
+    });
+  });
+
+  group('cap and eviction', () {
+    const capPrefs = SmartDownloadPrefs(
+      enabled: true,
+      count: 3,
+      capBytes: 250,
+    );
+
+    test('S2 estimate landing exactly on the cap is allowed', () {
+      final p = plan(
+        prefs: capPrefs,
+        items: [item(bytes: 150, number: 9)], // unfinished: pool only
+        shows: [show(estimates: {'e6.0': 100})],
+      );
+      expect(numbers(p), contains(6));
+    });
+
+    test('S3 evicts oldest-finished only as much as needed, then enqueues',
+        () {
+      final a = item(id: 'a', bytes: 100, number: 3, finishedObservedAtMs: 100);
+      final b = item(id: 'b', bytes: 100, number: 4, finishedObservedAtMs: 200);
+      final c = item(id: 'c', bytes: 100, number: 9, finishedObservedAtMs: null);
+      // Pool 300 > cap 250: evicting A alone reaches 200 <= 250.
+      final p = plan(prefs: capPrefs, items: [b, c, a]);
+      expect(p.evict.map((i) => i.id), ['a']);
+      expect(p.storageFull, isFalse);
+      expect(numbers(p), [6, 7, 8]);
+    });
+
+    test('S4 not enough candidates: hold, zero forced deletes', () {
+      final pinned = item(id: 'p', bytes: 300, number: 3, pinned: true);
+      final p = plan(prefs: capPrefs, items: [pinned]);
+      expect(p.evict, isEmpty);
+      expect(p.enqueue, isEmpty);
+      expect(p.storageFull, isTrue);
+      expect(p.holds.values, contains(SmartHoldReason.storageFull));
+    });
+
+    test('S5 cap 0 means no limit: no eviction, no hold', () {
+      final huge = item(id: 'h', bytes: 1 << 40, number: 3);
+      final p = plan(items: [huge]);
+      expect(p.evict, isEmpty);
+      expect(p.storageFull, isFalse);
+      expect(numbers(p), [6, 7, 8]);
+    });
+
+    test('S6 lowering the cap evicts candidates only', () {
+      final a = item(id: 'a', bytes: 100, number: 3, finishedObservedAtMs: 100);
+      final manual = item(
+        id: 'm',
+        bytes: 100,
+        number: 2,
+        origin: DownloadOrigin.manual,
+        profileId: 'default',
+        finishedObservedAtMs: 50,
+      );
+      final p = plan(
+        prefs: const SmartDownloadPrefs(enabled: true, count: 0, capBytes: 50),
+        items: [a, manual],
+      );
+      // Manual is not in the pool at all; only A counts and is evicted.
+      expect(p.poolBytes, 100);
+      expect(p.evict.map((i) => i.id), ['a']);
+    });
+
+    test('S7 eviction order and the never-delete list', () {
+      final a = item(id: 'a', bytes: 100, number: 3, finishedObservedAtMs: 100);
+      final b = item(id: 'b', bytes: 100, number: 4, finishedObservedAtMs: 200);
+      final manual = item(
+        id: 'c',
+        bytes: 100,
+        number: 2,
+        origin: DownloadOrigin.manual,
+        profileId: 'default',
+        finishedObservedAtMs: 10,
+      );
+      final pinned = item(id: 'd', bytes: 100, number: 3, pinned: true);
+      final unwatched = item(id: 'e', bytes: 100, number: 9);
+      final active = item(
+        id: 'f',
+        bytes: 100,
+        number: 3,
+        status: SmartItemStatus.active,
+      );
+      final otherProfile = item(id: 'g', bytes: 100, number: 3, profileId: 'kid');
+      final torrent = item(id: 't', bytes: 100, number: 3, isTorrent: true);
+      final failed = item(
+        id: 'x',
+        bytes: 100,
+        number: 3,
+        status: SmartItemStatus.failed,
+      );
+      // Pool = a+b+d+e+t = 500 (manual/active/failed/other-profile excluded).
+      // Cap 300: evict a then b, stop at 300. d/e/t survive.
+      final p = plan(
+        prefs: const SmartDownloadPrefs(
+          enabled: true,
+          count: 0,
+          capBytes: 300,
+        ),
+        items: [b, manual, pinned, unwatched, active, otherProfile, torrent, failed, a],
+      );
+      expect(p.poolBytes, 500);
+      expect(p.evict.map((i) => i.id), ['a', 'b']);
+    });
+
+    test('S8 ties break deterministically (created, number, id)', () {
+      final items = [
+        item(id: 'z', bytes: 100, number: 4, createdAt: 100, finishedObservedAtMs: 500),
+        item(id: 'y', bytes: 100, number: 3, createdAt: 100, finishedObservedAtMs: 500),
+        item(id: 'x', bytes: 100, number: 3, createdAt: 100, finishedObservedAtMs: 500),
+        item(id: 'w', bytes: 100, number: 4, createdAt: 50, finishedObservedAtMs: 500),
+      ];
+      final p = plan(
+        prefs: const SmartDownloadPrefs(enabled: true, count: 0, capBytes: 1),
+        items: items,
+      );
+      expect(p.evict.map((i) => i.id), ['w', 'x', 'y', 'z']);
+      // Same inputs, same order on a repeat run.
+      final again = plan(
+        prefs: const SmartDownloadPrefs(enabled: true, count: 0, capBytes: 1),
+        items: items.reversed.toList(),
+      );
+      expect(again.evict.map((i) => i.id), ['w', 'x', 'y', 'z']);
+    });
+
+    test('S9 overshoot file is kept, next enqueue held', () {
+      final big = item(id: 'big', bytes: 999, number: 9); // unwatched
+      final p = plan(prefs: capPrefs, items: [big]);
+      expect(p.evict, isEmpty);
+      expect(p.enqueue, isEmpty);
+      expect(p.storageFull, isTrue);
+    });
+
+    test('S10 unknown size is not zero: enqueue held under a cap', () {
+      final unknown = item(id: 'u', bytes: 0, number: 9);
+      final p = plan(prefs: capPrefs, items: [unknown]);
+      expect(p.poolBytes, 0);
+      expect(p.poolUnknownCount, 1);
+      expect(p.enqueue, isEmpty);
+      expect(p.holds.values, contains(SmartHoldReason.unknownSize));
+      // Without a cap, unknown size does not block.
+      final noCap = plan(items: [unknown]);
+      expect(numbers(noCap), [6, 7, 8]);
+    });
+
+    test('S12 delete-after-finished evicts under the cap too', () {
+      final a = item(id: 'a', bytes: 10, number: 3);
+      final pinned = item(id: 'p', bytes: 10, number: 3, pinned: true);
+      final manual = item(
+        id: 'm',
+        bytes: 10,
+        number: 3,
+        origin: DownloadOrigin.manual,
+        profileId: 'default',
+      );
+      final p = plan(
+        prefs: const SmartDownloadPrefs(
+          enabled: true,
+          count: 0,
+          deleteFinished: true,
+        ),
+        items: [a, pinned, manual],
+      );
+      expect(p.evict.map((i) => i.id), ['a']);
+      // Off: nothing evicted while under/no cap.
+      final off = plan(
+        prefs: const SmartDownloadPrefs(enabled: true, count: 0),
+        items: [a],
+      );
+      expect(off.evict, isEmpty);
+    });
+
+    test('unstamped finished items are stamped, not evicted, this cycle', () {
+      final a = item(id: 'a', bytes: 100, number: 3, finishedObservedAtMs: null);
+      final p = plan(
+        prefs: const SmartDownloadPrefs(
+          enabled: true,
+          count: 0,
+          capBytes: 1,
+          deleteFinished: true,
+        ),
+        items: [a],
+      );
+      expect(p.stampFinishedIds, ['a']);
+      expect(p.evict, isEmpty);
+    });
+
+    test('S13 one unwatched file over cap holds all smart, evicts none', () {
+      final p = plan(
+        prefs: capPrefs,
+        items: [item(id: 'big', bytes: 10000, number: 12)],
+      );
+      expect(p.evict, isEmpty);
+      expect(p.enqueue, isEmpty);
+      expect(p.storageFull, isTrue);
+    });
+
+    test('estimate over cap holds that item, smaller show still evaluated',
+        () {
+      final p = plan(
+        prefs: const SmartDownloadPrefs(enabled: true, count: 1, capBytes: 100),
+        shows: [
+          show(estimates: {'e6.0': 500}),
+          show(
+            sourceId: 'src2',
+            showId: 'show2',
+            anchorValue: anchor(sourceId: 'src2', showId: 'show2', updatedAt: 1),
+            estimates: {'e6.0': 50},
+          ),
+        ],
+      );
+      expect(p.enqueue.length, 1);
+      expect(p.enqueue.single.show.showId, 'show2');
+    });
+  });
+
+  group('priority, retry, opt-in, idempotent, profile', () {
+    test('P1 most recently progressed show enqueues first', () {
+      final p = plan(
+        prefs: const SmartDownloadPrefs(enabled: true, count: 1),
+        shows: [
+          show(
+            sourceId: 'old',
+            showId: 'oldshow',
+            anchorValue: anchor(
+              sourceId: 'old',
+              showId: 'oldshow',
+              updatedAt: 100,
+            ),
+          ),
+          show(anchorValue: anchor(updatedAt: 9999)),
+        ],
+      );
+      expect(p.enqueue.map((e) => e.show.showId), ['show', 'oldshow']);
+    });
+
+    test('R1 failed smart retries after backoff, bounded at 3 attempts', () {
+      SmartPlan withFailed(int attempts, int? retryAt) => plan(
+        shows: [
+          show(
+            existing: {
+              'e6.0': item(
+                id: 'f',
+                number: 6,
+                status: SmartItemStatus.failed,
+                smartAttempts: attempts,
+                nextRetryAtMs: retryAt,
+              ),
+            },
+          ),
+        ],
+      );
+      // Backoff not yet due.
+      var p = withFailed(1, 20000);
+      expect(numbers(p), [7, 8]);
+      expect(p.holds.values, contains(SmartHoldReason.retryBackoff));
+      // Due: retried.
+      p = withFailed(1, 5000);
+      expect(numbers(p), [6, 7, 8]);
+      // Exhausted: never again.
+      p = withFailed(3, null); // literal bound: mutating the constant must fail
+      expect(numbers(p), [7, 8]);
+      expect(p.holds.values, contains(SmartHoldReason.retryExhausted));
+      // Backoff schedule is bounded and growing.
+      expect(smartRetryDelayMs(1), 15 * 60 * 1000);
+      expect(smartRetryDelayMs(2), 30 * 60 * 1000);
+      expect(smartRetryDelayMs(99), 6 * 60 * 60 * 1000);
+    });
+
+    test('R3 unsupported is terminal for smart', () {
+      final p = plan(
+        shows: [
+          show(
+            existing: {
+              'e6.0': item(
+                id: 'u',
+                number: 6,
+                status: SmartItemStatus.unsupported,
+              ),
+            },
+          ),
+        ],
+      );
+      expect(numbers(p), [7, 8]);
+      expect(p.holds.values, contains(SmartHoldReason.unsupported));
+    });
+
+    test('O1 opt-in off: zero enqueue, zero eviction, zero stamps', () {
+      final p = plan(
+        prefs: const SmartDownloadPrefs(), // defaults: off
+        items: [item(id: 'a', bytes: 100, number: 3, finishedObservedAtMs: null)],
+      );
+      expect(p.enqueue, isEmpty);
+      expect(p.evict, isEmpty);
+      expect(p.stampFinishedIds, isEmpty);
+    });
+
+    test('O3 defaults are the safe ones', () {
+      const d = SmartDownloadPrefs();
+      expect(d.enabled, isFalse);
+      expect(d.wifiOnly, isTrue);
+      expect(d.count, 3);
+      expect(d.capBytes, 0);
+      expect(d.deleteFinished, isFalse);
+    });
+
+    test('I3 manual record is never hijacked or overwritten', () {
+      final p = plan(
+        shows: [
+          show(
+            existing: {
+              'e6.0': item(
+                id: 'm',
+                number: 6,
+                origin: DownloadOrigin.manual,
+                profileId: null,
+                status: SmartItemStatus.failed,
+              ),
+            },
+          ),
+        ],
+      );
+      expect(numbers(p), [7, 8]);
+    });
+
+    test('F1 other profile pool is invisible to this profile', () {
+      final other = item(id: 'o', bytes: 9999, number: 3, profileId: 'kid');
+      final p = plan(
+        prefs: const SmartDownloadPrefs(enabled: true, count: 3, capBytes: 10),
+        items: [other],
+      );
+      expect(p.poolBytes, 0);
+      expect(p.evict, isEmpty);
+      expect(numbers(p), [6, 7, 8]);
+    });
+
+    test('finished inference needs proof', () {
+      final a = anchor(number: 5, finished: false);
+      expect(smartItemInferredFinished(item(number: 4), a), isTrue);
+      expect(smartItemInferredFinished(item(number: 5), a), isFalse);
+      expect(
+        smartItemInferredFinished(item(number: 5), anchor(number: 5)),
+        isTrue,
+      );
+      expect(smartItemInferredFinished(item(number: 6), a), isFalse);
+      expect(smartItemInferredFinished(item(number: null), a), isFalse);
+      expect(smartItemInferredFinished(item(number: 4), null), isFalse);
+      expect(
+        smartItemInferredFinished(item(number: 4, sourceId: 'other'), a),
+        isFalse,
+      );
+    });
+
+    test('clock going backwards keeps eviction order total', () {
+      final future = item(
+        id: 'f',
+        bytes: 100,
+        number: 3,
+        finishedObservedAtMs: 999999,
+      );
+      final past = item(
+        id: 'p',
+        bytes: 100,
+        number: 4,
+        finishedObservedAtMs: 100,
+      );
+      final p = plan(
+        prefs: const SmartDownloadPrefs(enabled: true, count: 0, capBytes: 1),
+        items: [future, past],
+        nowMs: 10000,
+      );
+      expect(p.evict.map((i) => i.id), ['p', 'f']);
+    });
+  });
+}

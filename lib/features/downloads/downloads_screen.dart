@@ -14,6 +14,8 @@ import '../../core/download/chapter_download_store.dart';
 import '../../core/download/download_manager.dart';
 import '../../core/download/download_prefs.dart';
 import '../../core/download/download_record.dart';
+import '../../core/download/smart_download.dart';
+import '../../core/download/smart_download_service.dart';
 import '../../core/mode/content_mode.dart';
 import '../../core/models/episode.dart';
 import '../../core/models/video_source.dart';
@@ -31,6 +33,7 @@ import 'downloaded_episode_playback.dart';
 import 'chapter_downloads_screen.dart';
 import 'downloads_screen_tv.dart';
 import 'download_library_widgets.dart';
+import 'smart_download_settings.dart';
 import '../home/search_screen.dart';
 import '../sources/sources_ui.dart';
 import 'package:hutatsu/core/routing/app_navigator.dart';
@@ -249,6 +252,7 @@ class _DownloadsScreenState extends State<DownloadsScreen>
     // release (onCommit).
     int parallel = prefs.parallelDownloads;
     int connections = prefs.connectionsPerDownload;
+    SmartDownloadPrefs smart = prefs.smart;
     showModalBottomSheet<void>(
       context: context,
       backgroundColor: AppColors.surface,
@@ -304,7 +308,8 @@ class _DownloadsScreenState extends State<DownloadsScreen>
           }
 
           return SafeArea(
-            child: Column(
+            child: SingleChildScrollView(
+              child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
                 Container(
@@ -348,8 +353,33 @@ class _DownloadsScreenState extends State<DownloadsScreen>
                   onChanged: (n) => connections = n,
                   onCommit: (n) => prefs.setConnectionsPerDownload(n),
                 ),
+                const Divider(height: 24, color: AppColors.hairline),
+                SmartDownloadSettingsSection(
+                  prefs: smart,
+                  poolBytes: sl.isRegistered<SmartDownloadService>()
+                      ? sl<SmartDownloadService>().poolSnapshot.poolBytes
+                      : 0,
+                  poolUnknownCount: sl.isRegistered<SmartDownloadService>()
+                      ? sl<SmartDownloadService>()
+                            .poolSnapshot
+                            .poolUnknownCount
+                      : 0,
+                  hold: sl.isRegistered<SmartDownloadService>()
+                      ? sl<SmartDownloadService>().lastHold
+                      : null,
+                  onChanged: (value) {
+                    setSheet(() => smart = value);
+                    unawaited(() async {
+                      await prefs.setSmart(value);
+                      if (sl.isRegistered<SmartDownloadService>()) {
+                        await sl<SmartDownloadService>().onPrefsChanged();
+                      }
+                    }());
+                  },
+                ),
                 const SizedBox(height: 12),
               ],
+              ),
             ),
           );
         },
@@ -1643,6 +1673,8 @@ class _TileMenu extends StatelessWidget {
             unawaited(manager.resume(r));
           case 'retry':
             unawaited(manager.retry(r));
+          case 'pin':
+            manager.setPinned(r, !r.pinned);
           // Cancel an in-flight download = stop it AND remove it from the list
           // (delete cancels the task, drops the record, and clears fallbacks).
           case 'cancel':
@@ -1658,6 +1690,11 @@ class _TileMenu extends StatelessWidget {
         if (r.status == DownloadStatus.failed && !r.isTorrent)
           _item('retry', Icons.refresh_rounded, l10n.retry),
         if (r.isActive) _item('cancel', Icons.close_rounded, l10n.cancel),
+        _item(
+          'pin',
+          r.pinned ? Icons.push_pin_rounded : Icons.push_pin_outlined,
+          r.pinned ? l10n.smartUnpin : l10n.smartPin,
+        ),
         _item('delete', Icons.delete_outline_rounded, l10n.delete),
       ],
     );

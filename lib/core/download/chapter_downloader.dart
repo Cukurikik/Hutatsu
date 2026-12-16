@@ -13,6 +13,7 @@ import '../repository/source_repository.dart';
 import 'chapter_download.dart';
 import 'chapter_download_store.dart';
 import 'download_prefs.dart';
+import 'smart_download.dart' show DownloadOrigin;
 import 'package:hutatsu/core/logging/error_reporting.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
@@ -106,6 +107,8 @@ class ChapterDownloader extends ChangeNotifier {
     required String showTitle,
     ImageUrl? cover,
     required ContentMode mode,
+    DownloadOrigin origin = DownloadOrigin.manual,
+    ProfileId? profileId,
   }) => enqueueMany(
     chapters: [chapter],
     sourceId: sourceId,
@@ -113,6 +116,8 @@ class ChapterDownloader extends ChangeNotifier {
     showTitle: showTitle,
     cover: cover,
     mode: mode,
+    origin: origin,
+    profileId: profileId,
   );
 
   /// Queue a run of chapters as one unit.
@@ -127,6 +132,8 @@ class ChapterDownloader extends ChangeNotifier {
     required String showTitle,
     ImageUrl? cover,
     required ContentMode mode,
+    DownloadOrigin origin = DownloadOrigin.manual,
+    ProfileId? profileId,
   }) async {
     // Timestamps step by one so a batch keeps its list order. Stamping them
     // all `now` would leave the sort with nothing to separate them, and the
@@ -140,6 +147,12 @@ class ChapterDownloader extends ChangeNotifier {
       if (_live.containsKey(id)) continue;
       if (_store.isDownloaded(sourceId, ChapterUrl(chapter.url))) continue;
       _cancelled.remove(id);
+      // A smart retry keeps its bookkeeping and the user's pin; a manual
+      // re-download becomes manual and can never be auto-evicted.
+      final existing = _store.get(EntityId(id));
+      final carrySmart = existing != null &&
+          existing.origin == DownloadOrigin.smart &&
+          origin == DownloadOrigin.smart;
 
       final rec = ChapterDownload(
         id: EntityId(id),
@@ -155,6 +168,13 @@ class ChapterDownloader extends ChangeNotifier {
         number: chapter.number,
         status: ChapterDownloadStatus.queued,
         createdAt: base + i,
+        origin: origin,
+        profileId: origin == DownloadOrigin.smart ? profileId : null,
+        pinned: existing?.pinned ?? false,
+        smartAttempts: carrySmart ? existing.smartAttempts : 0,
+        nextRetryAtMs: carrySmart ? existing.nextRetryAtMs : null,
+        finishedObservedAtMs:
+            carrySmart ? existing.finishedObservedAtMs : null,
       );
       _live[id] = rec;
       _queue.add(id);

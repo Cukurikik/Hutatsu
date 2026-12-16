@@ -12303,6 +12303,114 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Longest streak, all time (days): {count}'**
   String statsLongestStreakAllTime(int count);
+
+  /// No description provided for @smartDownloads.
+  ///
+  /// In en, this message translates to:
+  /// **'Smart downloads'**
+  String get smartDownloads;
+
+  /// No description provided for @smartDownloadsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatically keep the next episodes or chapters of titles you follow, for this profile only.'**
+  String get smartDownloadsSubtitle;
+
+  /// No description provided for @smartNextCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep next {count}'**
+  String smartNextCount(int count);
+
+  /// No description provided for @smartWifiOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Wi-Fi only'**
+  String get smartWifiOnly;
+
+  /// No description provided for @smartWifiOnlySubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Smart downloads only start on an unmetered network. A download already running is not stopped if the network changes.'**
+  String get smartWifiOnlySubtitle;
+
+  /// No description provided for @smartStorageCap.
+  ///
+  /// In en, this message translates to:
+  /// **'Smart storage limit'**
+  String get smartStorageCap;
+
+  /// No description provided for @smartNoCap.
+  ///
+  /// In en, this message translates to:
+  /// **'No limit'**
+  String get smartNoCap;
+
+  /// No description provided for @smartCapGb.
+  ///
+  /// In en, this message translates to:
+  /// **'{gb} GB'**
+  String smartCapGb(int gb);
+
+  /// No description provided for @smartPoolUsage.
+  ///
+  /// In en, this message translates to:
+  /// **'Smart downloads: {used} of {cap} (manual downloads are not counted)'**
+  String smartPoolUsage(String used, String cap);
+
+  /// No description provided for @smartPoolUsageNoCap.
+  ///
+  /// In en, this message translates to:
+  /// **'Smart downloads: {used} (manual downloads are not counted)'**
+  String smartPoolUsageNoCap(String used);
+
+  /// No description provided for @smartDeleteFinished.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete after finishing'**
+  String get smartDeleteFinished;
+
+  /// No description provided for @smartDeleteFinishedSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove smart downloads once you have finished them. Pinned and manual downloads are never removed automatically.'**
+  String get smartDeleteFinishedSubtitle;
+
+  /// No description provided for @smartWaitingWifi.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for Wi-Fi'**
+  String get smartWaitingWifi;
+
+  /// No description provided for @smartStorageFull.
+  ///
+  /// In en, this message translates to:
+  /// **'Smart storage is full — delete something manually or raise the limit. Manual downloads still work.'**
+  String get smartStorageFull;
+
+  /// No description provided for @smartUnknownSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Some smart downloads have unknown size (custom folder), so new smart downloads are paused until sizes are known.'**
+  String get smartUnknownSize;
+
+  /// No description provided for @smartLimitsNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Runs while the app is open. Chapters download one at a time in the foreground. Torrent and DASH sources follow the same limits as manual downloads.'**
+  String get smartLimitsNote;
+
+  /// No description provided for @smartPin.
+  ///
+  /// In en, this message translates to:
+  /// **'Pin (keep)'**
+  String get smartPin;
+
+  /// No description provided for @smartUnpin.
+  ///
+  /// In en, this message translates to:
+  /// **'Unpin'**
+  String get smartUnpin;
 }
 
 class _AppLocalizationsDelegate

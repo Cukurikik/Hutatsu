@@ -7156,4 +7156,72 @@ class AppLocalizationsPt extends AppLocalizations {
   String statsLongestStreakAllTime(int count) {
     return 'Maior sequência, de todo o tempo (dias): $count';
   }
+
+  @override
+  String get smartDownloads => 'Downloads inteligentes';
+
+  @override
+  String get smartDownloadsSubtitle =>
+      'Mantenha automaticamente os próximos episódios ou capítulos dos seus títulos, apenas para este perfil.';
+
+  @override
+  String smartNextCount(int count) {
+    return 'Manter os próximos $count';
+  }
+
+  @override
+  String get smartWifiOnly => 'Somente Wi-Fi';
+
+  @override
+  String get smartWifiOnlySubtitle =>
+      'Os downloads inteligentes só começam em rede ilimitada. Um download em andamento não é interrompido se a rede mudar.';
+
+  @override
+  String get smartStorageCap => 'Limite de armazenamento inteligente';
+
+  @override
+  String get smartNoCap => 'Sem limite';
+
+  @override
+  String smartCapGb(int gb) {
+    return '$gb GB';
+  }
+
+  @override
+  String smartPoolUsage(String used, String cap) {
+    return 'Downloads inteligentes: $used de $cap (manuais não contam)';
+  }
+
+  @override
+  String smartPoolUsageNoCap(String used) {
+    return 'Downloads inteligentes: $used (manuais não contam)';
+  }
+
+  @override
+  String get smartDeleteFinished => 'Excluir após terminar';
+
+  @override
+  String get smartDeleteFinishedSubtitle =>
+      'Remove downloads inteligentes ao terminá-los. Fixados e manuais nunca são removidos automaticamente.';
+
+  @override
+  String get smartWaitingWifi => 'Aguardando Wi-Fi';
+
+  @override
+  String get smartStorageFull =>
+      'Armazenamento inteligente cheio — exclua manualmente ou aumente o limite. Downloads manuais continuam funcionando.';
+
+  @override
+  String get smartUnknownSize =>
+      'Alguns downloads inteligentes têm tamanho desconhecido (pasta personalizada); novos ficam pausados até saber os tamanhos.';
+
+  @override
+  String get smartLimitsNote =>
+      'Funciona com o app aberto. Capítulos baixam um de cada vez em primeiro plano. Torrent e DASH seguem os mesmos limites dos downloads manuais.';
+
+  @override
+  String get smartPin => 'Fixar (manter)';
+
+  @override
+  String get smartUnpin => 'Desafixar';
 }

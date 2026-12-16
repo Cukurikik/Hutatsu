@@ -28,6 +28,7 @@ import 'download_prefs.dart';
 import 'hls_downloader.dart';
 import 'hls_download_journal.dart';
 import 'download_record.dart';
+import 'smart_download.dart' show DownloadOrigin;
 import 'download_service.dart';
 import 'external_subtitle_export.dart';
 import 'video_destination.dart';
@@ -439,6 +440,32 @@ class DownloadManager extends ChangeNotifier {
   DownloadRecord? recordFor(SourceId sourceId, ShowId showId, EpisodeId episodeId) =>
       _records[_idFor(sourceId, showId, episodeId)];
 
+  /// Smart-download bookkeeping update (pin, retry schedule, finished
+  /// stamp) without touching download state. No-op for a deleted record.
+  void updateSmartMeta(
+    EntityId id, {
+    bool? pinned,
+    int? smartAttempts,
+    int? Function()? nextRetryAtMs,
+    int? Function()? finishedObservedAtMs,
+  }) {
+    final rec = _records[id];
+    if (rec == null) return;
+    _put(
+      rec.copyWith(
+        pinned: pinned,
+        smartAttempts: smartAttempts,
+        nextRetryAtMs: nextRetryAtMs,
+        finishedObservedAtMs: finishedObservedAtMs,
+      ),
+    );
+    notifyListeners();
+  }
+
+  /// Pin/unpin against smart eviction. Pinning always wins over rules.
+  void setPinned(DownloadRecord rec, bool pinned) =>
+      updateSmartMeta(rec.id, pinned: pinned);
+
   /// Finished download for this episode, even when today's title page differs
   /// from the one it was saved from (source page then, metadata page now —
   /// the keys embed the opening page). Exact keys first; then the source
@@ -509,6 +536,8 @@ class DownloadManager extends ChangeNotifier {
     required List<Episode> episodes,
     required int nowMs,
     MalId? malId,
+    DownloadOrigin origin = DownloadOrigin.manual,
+    ProfileId? profileId,
   }) async {
     // Best-effort notification permission so the progress notification shows.
     try {
@@ -531,11 +560,22 @@ class DownloadManager extends ChangeNotifier {
     for (final ep in ordered) {
       final id = _idFor(sourceId, showId, EpisodeId(ep.id));
       final existing = _records[id];
-      // Skip ones already done or in flight.
+      // Skip ones already done or in flight. Finalizing counts as in
+      // flight here even though isActive omits it: re-queueing a file
+      // being remuxed/moved would overwrite its record mid-flight.
       if (existing != null &&
-          (existing.status == DownloadStatus.done || existing.isActive)) {
+          (existing.status == DownloadStatus.done ||
+              existing.isActive ||
+              existing.status == DownloadStatus.finalizing)) {
         continue;
       }
+      // A smart retry replaces its own failed record but keeps the retry
+      // bookkeeping and the user's pin; a manual re-download of a smart
+      // record becomes manual (the user asked explicitly) and can then
+      // never be auto-evicted.
+      final carrySmart = existing != null &&
+          existing.origin == DownloadOrigin.smart &&
+          origin == DownloadOrigin.smart;
       final rec = DownloadRecord(
         id: EntityId(id),
         sourceId: sourceId,
@@ -554,6 +594,13 @@ class DownloadManager extends ChangeNotifier {
         quality: quality,
         malId: malId,
         createdAt: nowMs,
+        origin: origin,
+        profileId: origin == DownloadOrigin.smart ? profileId : null,
+        pinned: existing?.pinned ?? false,
+        smartAttempts: carrySmart ? existing.smartAttempts : 0,
+        nextRetryAtMs: carrySmart ? existing.nextRetryAtMs : null,
+        finishedObservedAtMs:
+            carrySmart ? existing.finishedObservedAtMs : null,
       );
       _put(rec);
       pending.add(rec);
@@ -613,6 +660,9 @@ class DownloadManager extends ChangeNotifier {
       malId: malId,
       supersededPath: outgoing,
       createdAt: nowMs,
+      // Explicit user-chosen source = manual download, even when it
+      // replaces a smart record; the pin survives either way.
+      pinned: replacing?.pinned ?? false,
     );
     _put(rec);
     notifyListeners();
@@ -883,7 +933,7 @@ class DownloadManager extends ChangeNotifier {
   }
 
   /// Native TS→MP4 remux channel (Android only). See MainActivity + TsRemuxer.
-  static const MethodChannel _downloadChannel = MethodChannel(
+  static const MethodChannel downloadChannel = MethodChannel(
     'zangetsu/download',
   );
 
@@ -893,7 +943,7 @@ class DownloadManager extends ChangeNotifier {
   Future<bool> _remuxToMp4(String input, String output) async {
     if (!_platform.isAndroid) return false;
     try {
-      final ok = await _downloadChannel
+      final ok = await downloadChannel
           .invokeMethod<bool>('remuxTsToMp4', {
             'input': input,
             'output': output,
@@ -922,7 +972,7 @@ class DownloadManager extends ChangeNotifier {
   listDownloadVolumes() async {
     if (!_platform.isAndroid) return const [];
     try {
-      final raw = await _downloadChannel.invokeMethod<List<dynamic>>(
+      final raw = await downloadChannel.invokeMethod<List<dynamic>>(
         'listDownloadVolumes',
       );
       if (raw == null) return const [];

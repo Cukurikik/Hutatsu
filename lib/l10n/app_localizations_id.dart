@@ -7126,4 +7126,72 @@ class AppLocalizationsId extends AppLocalizations {
   String statsLongestStreakAllTime(int count) {
     return 'Runtutan terpanjang, sepanjang waktu (hari): $count';
   }
+
+  @override
+  String get smartDownloads => 'Unduh pintar';
+
+  @override
+  String get smartDownloadsSubtitle =>
+      'Otomatis siapkan episode atau chapter berikutnya dari judul yang kamu ikuti, hanya untuk profil ini.';
+
+  @override
+  String smartNextCount(int count) {
+    return 'Siapkan $count berikutnya';
+  }
+
+  @override
+  String get smartWifiOnly => 'Wi-Fi saja';
+
+  @override
+  String get smartWifiOnlySubtitle =>
+      'Unduh pintar hanya mulai di jaringan tanpa kuota. Unduhan yang sudah berjalan tidak dihentikan bila jaringan berubah.';
+
+  @override
+  String get smartStorageCap => 'Batas penyimpanan pintar';
+
+  @override
+  String get smartNoCap => 'Tanpa batas';
+
+  @override
+  String smartCapGb(int gb) {
+    return '$gb GB';
+  }
+
+  @override
+  String smartPoolUsage(String used, String cap) {
+    return 'Unduhan pintar: $used dari $cap (unduhan manual tidak dihitung)';
+  }
+
+  @override
+  String smartPoolUsageNoCap(String used) {
+    return 'Unduhan pintar: $used (unduhan manual tidak dihitung)';
+  }
+
+  @override
+  String get smartDeleteFinished => 'Hapus setelah selesai';
+
+  @override
+  String get smartDeleteFinishedSubtitle =>
+      'Hapus unduhan pintar setelah kamu selesai menonton/membacanya. Unduhan yang dipin dan manual tidak pernah dihapus otomatis.';
+
+  @override
+  String get smartWaitingWifi => 'Menunggu Wi-Fi';
+
+  @override
+  String get smartStorageFull =>
+      'Penyimpanan pintar penuh — hapus manual atau naikkan batas. Unduhan manual tetap bisa.';
+
+  @override
+  String get smartUnknownSize =>
+      'Sebagian unduhan pintar ukurannya belum diketahui (folder khusus), jadi unduhan pintar baru ditahan sampai ukurannya diketahui.';
+
+  @override
+  String get smartLimitsNote =>
+      'Berjalan saat aplikasi terbuka. Chapter diunduh satu per satu di latar depan. Sumber torrent dan DASH mengikuti batas yang sama seperti unduhan manual.';
+
+  @override
+  String get smartPin => 'Pin (simpan)';
+
+  @override
+  String get smartUnpin => 'Lepas pin';
 }

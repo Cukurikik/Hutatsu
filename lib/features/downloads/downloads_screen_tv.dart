@@ -8,6 +8,8 @@ import '../../core/di/injector.dart';
 import '../../core/download/download_manager.dart';
 import '../../core/download/download_prefs.dart';
 import '../../core/download/download_record.dart';
+import '../../core/download/smart_download.dart';
+import '../../core/download/smart_download_service.dart';
 import '../../core/playback/resume_store.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
@@ -18,6 +20,7 @@ import '../../l10n/l10n.dart';
 import '../settings/download_location_screen.dart' show folderLabelFromUri;
 import 'downloads_screen.dart';
 import 'downloaded_episode_playback.dart';
+import 'smart_download_settings.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 import 'package:hutatsu/core/collections/stable_sort.dart';
 
@@ -61,6 +64,7 @@ class DownloadsScreenTv extends StatelessWidget {
             ),
             // ── Download-location header (folder picker) ─────────────────────
             _TvLocationHeader(autofocus: noDownloads),
+            const _TvSmartDownloadsHeader(),
             // ── Episode list ─────────────────────────────────────────────────
             Expanded(
               child: ListenableBuilder(
@@ -398,6 +402,11 @@ class _TvDownloadActions extends StatelessWidget {
       ));
     }
     out.add((
+      r.pinned ? l10n.smartUnpin : l10n.smartPin,
+      r.pinned ? Icons.push_pin_rounded : Icons.push_pin_outlined,
+      () => manager.setPinned(r, !r.pinned),
+    ));
+    out.add((
       l10n.delete,
       Icons.delete_outline_rounded,
       () => unawaited(manager.delete(r)),
@@ -734,3 +743,99 @@ Widget debugTvDownloadActions({
   required DownloadRecord record,
   required DownloadManager manager,
 }) => _TvDownloadActions(record: record, manager: manager);
+
+
+/// TV entry row for smart-download settings: opens a D-pad dialog with the
+/// shared section. Chapter downloads have no TV surface, so on TV the
+/// rules visibly govern episodes; the limits note says chapters run in
+/// the foreground (phone) one at a time.
+class _TvSmartDownloadsHeader extends StatelessWidget {
+  const _TvSmartDownloadsHeader();
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(48, 0, 48, 12),
+      child: TvListFocusable(
+        semanticLabel: l10n.smartDownloads,
+        onTap: () => showDialog<void>(
+          context: context,
+          builder: (_) => const _TvSmartDownloadsDialog(),
+        ),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Row(
+            children: [
+              const Icon(
+                Icons.auto_awesome_rounded,
+                color: AppColors.textSecondary,
+                size: 22,
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Text(l10n.smartDownloads, style: AppText.headline),
+              ),
+              const Icon(
+                Icons.chevron_right_rounded,
+                color: AppColors.textTertiary,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _TvSmartDownloadsDialog extends StatefulWidget {
+  const _TvSmartDownloadsDialog();
+
+  @override
+  State<_TvSmartDownloadsDialog> createState() =>
+      _TvSmartDownloadsDialogState();
+}
+
+class _TvSmartDownloadsDialogState extends State<_TvSmartDownloadsDialog> {
+  SmartDownloadPrefs? _smart;
+
+  @override
+  Widget build(BuildContext context) {
+    final prefs = sl.isRegistered<DownloadPrefs>()
+        ? sl<DownloadPrefs>()
+        : null;
+    _smart ??= prefs?.smart ?? const SmartDownloadPrefs();
+    final service = sl.isRegistered<SmartDownloadService>()
+        ? sl<SmartDownloadService>()
+        : null;
+    return Dialog(
+      backgroundColor: AppColors.surface,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      insetPadding: const EdgeInsets.symmetric(horizontal: 80, vertical: 48),
+      child: SizedBox(
+        width: 560,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.symmetric(vertical: 16),
+          child: SmartDownloadSettingsSection(
+            prefs: _smart!,
+            tv: true,
+            poolBytes: service?.poolSnapshot.poolBytes ?? 0,
+            poolUnknownCount: service?.poolSnapshot.poolUnknownCount ?? 0,
+            hold: service?.lastHold,
+            onChanged: (value) {
+              setState(() => _smart = value);
+              unawaited(() async {
+                await prefs?.setSmart(value);
+                await service?.onPrefsChanged();
+              }());
+            },
+          ),
+        ),
+      ),
+    );
+  }
+}
