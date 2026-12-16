@@ -3188,5 +3188,8 @@
 	"transferErrorNoNetwork": "请先将此设备连接到 Wi-Fi。",
 	"transferNothing": "没有新内容可转移。",
 	"transferDirectionSend": "正在发送到 {peer}",
-	"transferDirectionReceive": "正在从 {peer} 接收"
+	"transferDirectionReceive": "正在从 {peer} 接收",
+	"transferCommitting": "正在保存到此设备…此步骤无法取消。",
+	"transferErrorAdoptFailed": "项目已保存，但无法添加个人资料。请重启应用并检查您的个人资料。",
+	"transferPairNote": "一台设备显示二维码，另一台用手机摄像头扫描。不支持电视到电视和桌面端。"
 }

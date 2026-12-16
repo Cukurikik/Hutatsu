@@ -7411,4 +7411,16 @@ class AppLocalizationsAr extends AppLocalizations {
   String transferDirectionReceive(String peer) {
     return 'الاستلام من $peer';
   }
+
+  @override
+  String get transferCommitting =>
+      'جارٍ الحفظ على هذا الجهاز… لا يمكن إلغاء هذه الخطوة.';
+
+  @override
+  String get transferErrorAdoptFailed =>
+      'تم حفظ العناصر، لكن تعذّرت إضافة الملف الشخصي. أعد تشغيل التطبيق وتحقق من ملفاتك الشخصية.';
+
+  @override
+  String get transferPairNote =>
+      'يعرض أحد الجهازين رمز QR ويمسحه الآخر بكاميرا الهاتف. النقل من تلفاز إلى تلفاز وسطح المكتب غير مدعوم.';
 }

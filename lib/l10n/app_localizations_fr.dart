@@ -7394,4 +7394,16 @@ class AppLocalizationsFr extends AppLocalizations {
   String transferDirectionReceive(String peer) {
     return 'Réception depuis $peer';
   }
+
+  @override
+  String get transferCommitting =>
+      'Enregistrement sur cet appareil… Cette étape ne peut pas être annulée.';
+
+  @override
+  String get transferErrorAdoptFailed =>
+      'Les éléments ont été enregistrés, mais le profil n\'a pas pu être ajouté. Redémarrez l\'application et vérifiez vos profils.';
+
+  @override
+  String get transferPairNote =>
+      'Un appareil affiche le code QR et l\'autre le scanne avec l\'appareil photo du téléphone. TV vers TV et bureau ne sont pas pris en charge.';
 }

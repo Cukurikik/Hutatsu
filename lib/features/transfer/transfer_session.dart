@@ -280,6 +280,9 @@ Future<TransferResult> _runSender(
   Duration previewTimeout = _previewTimeout,
 }) async {
   final payload = providePayload(transferId);
+  // TransferManifest.of pre-checks the cap on the sender, so an
+  // oversize library fails here instead of after shipping chunks
+  // the receiver would refuse.
   final manifest = TransferManifest.of(transferId, payload);
   session.sendJson('manifest', manifest.toJson());
   final chunks = splitTransferPayload(payload);
@@ -292,10 +295,35 @@ Future<TransferResult> _runSender(
   }
   // The receiver may spend up to the preview timeout deciding;
   // a refusal arrives as a sealed reject well before this.
-  final result = await session.readJson(
-    'result',
+  final (resultType, resultPlain) = await session.readSealed(
     previewTimeout + const Duration(minutes: 2),
   );
+  Object? decodedResult;
+  try {
+    decodedResult = jsonDecode(utf8.decode(resultPlain));
+  } catch (_) {
+    decodedResult = null;
+  }
+  if (resultType == 'error') {
+    // The receiver's commit failed with a real reason (e.g. rows
+    // saved but the profile could not be adopted): surface that
+    // code so the UI localizes the truth instead of a generic
+    // "disconnected, nothing changed".
+    final code = decodedResult is Map && decodedResult['code'] is String
+        ? decodedResult['code'] as String
+        : 'commit_failed';
+    throw TransferException(
+      code,
+      'The transfer could not be completed on the other device.',
+    );
+  }
+  if (resultType != 'result' || decodedResult is! Map) {
+    throw const TransferException(
+      'bad_frame',
+      'The transfer was interrupted. Nothing was changed.',
+    );
+  }
+  final result = Map<String, dynamic>.from(decodedResult);
   final previewJson = result['preview'];
   if (previewJson is! Map) {
     throw const TransferException(
@@ -304,19 +332,29 @@ Future<TransferResult> _runSender(
     );
   }
   final p = Map<String, dynamic>.from(previewJson);
+  // Safe casts: a peer sending strings where numbers belong must
+  // not crash the sender with a raw TypeError.
+  int count(String key) {
+    final value = p[key];
+    return value is num && value.isFinite ? value.toInt() : 0;
+  }
+
+  final rawKeys = p['settingsKeys'];
   return TransferResult(
     direction: session.direction,
     alreadyApplied: result['alreadyApplied'] == true,
-    planHash: '${result['planHash'] ?? ''}',
+    planHash: result['planHash'] is String ? result['planHash'] as String : '',
     preview: TransferPreview(
-      newRows: (p['newRows'] as num? ?? 0).toInt(),
-      updatedRows: (p['updatedRows'] as num? ?? 0).toInt(),
-      existingRows: (p['existingRows'] as num? ?? 0).toInt(),
-      conflicts: (p['conflicts'] as num? ?? 0).toInt(),
-      rejected: (p['rejected'] as num? ?? 0).toInt(),
-      settingsChanged: (p['settingsChanged'] as num? ?? 0).toInt(),
+      newRows: count('newRows'),
+      updatedRows: count('updatedRows'),
+      existingRows: count('existingRows'),
+      conflicts: count('conflicts'),
+      rejected: count('rejected'),
+      settingsChanged: count('settingsChanged'),
       settingsKeys: [
-        for (final key in (p['settingsKeys'] as List? ?? const [])) '$key',
+        if (rawKeys is List)
+          for (final key in rawKeys)
+            if (key is String) key,
       ],
       profileCreated: p['profileCreated'] == true,
       profileConflict: p['profileConflict'] == true,
@@ -393,12 +431,30 @@ Future<TransferResult> _runReceiver(
       'Transfer refused. Nothing was changed.',
     );
   }
-  final applied = await commit(plan);
-  session.sendJson('result', {
-    'preview': plan.preview.toJson(),
-    'alreadyApplied': !applied,
-    'planHash': plan.planHash,
-  });
+  final bool applied;
+  try {
+    applied = await commit(plan);
+  } on TransferException catch (e) {
+    // Tell the sender the real failure code; a silent socket close
+    // would read as "disconnected, nothing changed" even when the
+    // commit partially landed (adopt failure).
+    try {
+      session.sendJson('error', {'code': e.code});
+    } catch (_) {
+      // Peer already gone; the local failure still stands.
+    }
+    rethrow;
+  }
+  try {
+    session.sendJson('result', {
+      'preview': plan.preview.toJson(),
+      'alreadyApplied': !applied,
+      'planHash': plan.planHash,
+    });
+  } catch (_) {
+    // Commit already landed; a cancel/disconnect racing the ack
+    // must not turn a completed commit into a reported failure.
+  }
   return TransferResult(
     direction: session.direction,
     preview: plan.preview,
@@ -496,14 +552,11 @@ class TransferHost {
       type: InternetAddressType.IPv4,
       includeLoopback: false,
     );
-    for (final interface in interfaces) {
-      for (final address in interface.addresses) {
-        if (!address.isLoopback && !address.isLinkLocal) {
-          return address.address;
-        }
-      }
-    }
-    return null;
+    return pickTransferLanAddress([
+      for (final interface in interfaces)
+        for (final address in interface.addresses)
+          if (!address.isLoopback && !address.isLinkLocal) address.address,
+    ]);
   }
 
   int get remainingMs => _secret.remainingMs(_clock.elapsedMilliseconds);

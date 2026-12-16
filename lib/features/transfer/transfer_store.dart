@@ -1,5 +1,6 @@
 import 'package:hive/hive.dart';
 
+import '../../core/hive/hive_key.dart';
 import '../../core/profiles/profile_scope.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 import 'transfer_payload.dart';
@@ -87,7 +88,21 @@ class TransferHiveStore {
       final row = _rowMap(box.get(key));
       final source = row['sourceId'];
       final id = row[idField];
-      if (source is! String || source.isEmpty || id == null || '$id'.isEmpty) {
+      if (source is! String || source.isEmpty || id is! String || id.isEmpty) {
+        continue;
+      }
+      // Prefix ownership alone collides: `p:a::` is a prefix of
+      // profile `a::b`'s keys. A row belongs to this bucket only
+      // when its key remainder is exactly its own identity key
+      // (or a legacy remainder without the `::` separator).
+      final prefix = profileId == kDefaultProfileId
+          ? ''
+          : profileScopePrefix(ProfileId(profileId));
+      final remainder = '$key'.substring(prefix.length);
+      final identity = '$source::$id';
+      if (remainder != identity &&
+          remainder != hiveKey(identity) &&
+          remainder.contains('::')) {
         continue;
       }
       out.add(row);
@@ -121,7 +136,9 @@ class TransferHiveStore {
       if (statusOnly) {
         if (value is String) out.add({'key': legacyKey, 'status': value});
       } else if (value is Map) {
-        out.add({'key': legacyKey, ..._rowMap(value)});
+        // The real Hive key wins over any embedded `key` field:
+        // a stale embedded key must not re-scope the row.
+        out.add({..._rowMap(value), 'key': legacyKey});
       }
     }
     return out;
@@ -134,8 +151,16 @@ class TransferHiveStore {
     required Map<String, dynamic> profile,
     List<Map<String, dynamic>> profiles = const [],
     String profilesKey = '',
+    String? dataProfileId,
   }) {
-    final profileId = '${profile['id'] ?? kDefaultProfileId}';
+    // Effective bucket: a signed-out guest's data lives under
+    // kGuestProfileId even though the selected profile definition
+    // is the account's default; exporting/importing through the
+    // profile id would read/write the account bucket.
+    final rawId = profile['id'];
+    final profileId =
+        dataProfileId ??
+        (rawId is String && rawId.isNotEmpty ? rawId : kDefaultProfileId);
     final settings = <String, Map<String, dynamic>>{};
     for (final entry in transferSettingsAllowlist.entries) {
       final box = _openBox(entry.key);
@@ -157,6 +182,7 @@ class TransferHiveStore {
       settings: settings,
       profiles: profiles,
       profilesKey: profilesKey,
+      bucketId: profileId,
     );
   }
 
@@ -175,12 +201,21 @@ class TransferHiveStore {
 
   Future<void> _rollback(List<dynamic> snapshot) async {
     for (final entry in snapshot.reversed) {
-      final record = Map<String, dynamic>.from(entry as Map);
-      final box = await _boxForWrite('${record['box']}');
+      if (entry is! Map) throw const FormatException('journal entry');
+      final record = Map<String, dynamic>.from(entry);
+      final boxName = record['box'];
+      final key = record['key'];
+      if (boxName is! String ||
+          boxName.isEmpty ||
+          key is! String ||
+          record['existed'] is! bool) {
+        throw const FormatException('journal entry');
+      }
+      final box = await _boxForWrite(boxName);
       if (record['existed'] == true) {
-        await box.put(record['key'], record['value']);
+        await box.put(key, record['value']);
       } else {
-        await box.delete(record['key']);
+        await box.delete(key);
       }
     }
   }
@@ -214,7 +249,25 @@ class TransferHiveStore {
   /// mark present) is simply cleared — and never blocks recovery of
   /// a later pending entry. Called at boot (after Hive is ready)
   /// and again when the transfer screen opens.
-  Future<String?> recoverPending() async {
+  /// In-flight recovery per journal box, shared across instances:
+  /// boot recovery that times out must not become an orphan racing
+  /// the transfer screen's (or a commit's) recovery — later
+  /// callers join the same run instead of starting a second one.
+  static final Map<String, Future<String?>> _recoveryInFlight = {};
+
+  Future<String?> recoverPending() {
+    final running = _recoveryInFlight[journalBoxName];
+    if (running != null) return running;
+    final future = _recoverPending();
+    _recoveryInFlight[journalBoxName] = future;
+    return future.whenComplete(() {
+      if (identical(_recoveryInFlight[journalBoxName], future)) {
+        _recoveryInFlight.remove(journalBoxName);
+      }
+    });
+  }
+
+  Future<String?> _recoverPending() async {
     final Box journal;
     try {
       journal = await _journal();
@@ -228,16 +281,51 @@ class TransferHiveStore {
       final name = '$key';
       if (!name.startsWith('pending:')) continue;
       final transferId = name.substring('pending:'.length);
-      if (journal.containsKey(_appliedKey(transferId))) {
+      try {
+        if (journal.containsKey(_appliedKey(transferId))) {
+          await journal.delete(name);
+          continue;
+        }
+        final snapshot = journal.get(name);
+        if (snapshot is! List) {
+          // Corrupt journal entry: it cannot be rolled back, so
+          // drop it without claiming a recovery, and never let it
+          // block the entries behind it.
+          await journal.delete(name);
+          continue;
+        }
+        await _rollback(snapshot);
         await journal.delete(name);
+        recovered = transferId;
+      } catch (_) {
+        // One damaged entry (bad shape, box failure) must not
+        // block recovery of the rest. A shape-corrupt entry is
+        // dropped unclaimed; an entry whose rollback failed for
+        // another reason stays for the next attempt, which is
+        // idempotent because it restores the same snapshot.
+        try {
+          final snapshot = journal.get(name);
+          final shapeOk =
+              snapshot is List &&
+              snapshot.every(
+                (e) =>
+                    e is Map &&
+                    e['box'] is String &&
+                    e['key'] is String &&
+                    e['existed'] is bool,
+              );
+          if (!shapeOk) await journal.delete(name);
+        } catch (_) {
+          // Journal itself unreadable; move on to the next entry.
+        }
         continue;
       }
-      final snapshot = journal.get(name);
-      if (snapshot is List) await _rollback(snapshot);
-      await journal.delete(name);
-      recovered = transferId;
     }
-    await _pruneApplied(journal);
+    try {
+      await _pruneApplied(journal);
+    } catch (_) {
+      // Pruning is housekeeping; recovery already happened.
+    }
     return recovered;
   }
 
@@ -245,6 +333,8 @@ class TransferHiveStore {
   /// false when this transfer id had already been applied.
   /// Any failure leaves the store exactly as before and rethrows.
   Future<bool> commitPlan(TransferMergePlan plan) async {
+    // Never race a boot/screen recovery rollback: join it first.
+    await recoverPending();
     final journal = await _journal();
     if (journal.containsKey(_appliedKey(plan.transferId))) return false;
 

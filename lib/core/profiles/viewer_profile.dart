@@ -634,18 +634,40 @@ class ViewerProfileStore {
   /// the profile is invalid or the store is already at
   /// [maxProfiles]; an id that already exists is a no-op success
   /// (never overwritten).
-  Future<bool> adoptTransferredProfile(Map<String, dynamic> json) async {
+  /// Whether [adoptTransferredProfile] would accept [json] right
+  /// now, without mutating anything. The transfer screen checks
+  /// this BEFORE committing, so a profile that cannot be adopted
+  /// fails the session before any row lands.
+  bool canAdoptTransferredProfile(Map<String, dynamic> json) {
     final id = json['id'];
+    if (!isValidProfileId(id)) return false;
+    if (_profiles.any((profile) => profile.id == EntityId(id as String))) {
+      return true;
+    }
     final name = json['name'];
-    if (id is! String || id.isEmpty || id.length > 128) return false;
-    if (_profiles.any((profile) => profile.id == EntityId(id))) return true;
     if (name is! String || !_validName(name.trim())) return false;
+    if (profileTextHasUnsafeChars(name)) return false;
     final bio = json['bio'];
     if (bio != null && bio is! String) return false;
-    if (bio is String && bio.trim().runes.length > maxBioLength) {
+    if (bio is String &&
+        (bio.trim().runes.length > maxBioLength ||
+            profileTextHasUnsafeChars(bio))) {
       return false;
     }
+    // Wrong-typed isKids must never become "not kids".
+    if (json.containsKey('isKids') && json['isKids'] is! bool) return false;
     if (_profiles.length >= maxProfiles) return false;
+    return true;
+  }
+
+  Future<bool> adoptTransferredProfile(Map<String, dynamic> json) async {
+    if (!canAdoptTransferredProfile(json)) return false;
+    final id = json['id'] as String;
+    final name = json['name'] as String;
+    if (_profiles.any((profile) => profile.id == EntityId(id))) {
+      return true;
+    }
+    final bio = json['bio'];
     String? url(Object? value) =>
         value is String &&
             value.length <= 2048 &&
@@ -670,8 +692,18 @@ class ViewerProfileStore {
           : null,
       amoled: json['amoled'] is bool ? json['amoled'] as bool : null,
     );
+    final previous = _profiles;
     _profiles = [..._profiles, profile];
-    await _saveLocal(_loadedOwner ?? _owner);
+    try {
+      await _saveLocal(_loadedOwner ?? _owner);
+    } catch (_) {
+      // Persisting failed after the transfer commit: revert the
+      // in-memory cache so it cannot diverge from disk, and let
+      // the caller fail the session honestly instead of claiming
+      // success.
+      _profiles = previous;
+      return false;
+    }
     await _saveRemote(profile, operation: _PendingProfileWrite.create);
     revision.value++;
     return true;
@@ -901,8 +933,13 @@ class ViewerProfileStore {
     }
   }
 
+  /// Name length counts UTF-16 units (String.length), the same
+  /// count transfer validation uses, so a name accepted on the
+  /// wire is always adoptable here.
   bool _validName(String name) =>
-      name.isNotEmpty && name.length <= maxNameLength;
+      name.isNotEmpty &&
+      name.length <= maxNameLength &&
+      !profileTextHasUnsafeChars(name);
 
   ViewerProfile _defaultProfile(String name) => ViewerProfile(
     id: EntityId(kDefaultProfileId),

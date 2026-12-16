@@ -7150,6 +7150,15 @@ class AppLocalizationsZh extends AppLocalizations {
   String transferDirectionReceive(String peer) {
     return '正在从 $peer 接收';
   }
+
+  @override
+  String get transferCommitting => '正在保存到此设备…此步骤无法取消。';
+
+  @override
+  String get transferErrorAdoptFailed => '项目已保存，但无法添加个人资料。请重启应用并检查您的个人资料。';
+
+  @override
+  String get transferPairNote => '一台设备显示二维码，另一台用手机摄像头扫描。不支持电视到电视和桌面端。';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -12995,4 +13004,13 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String transferDirectionReceive(String peer) {
     return '正在從 $peer 接收';
   }
+
+  @override
+  String get transferCommitting => '正在儲存到此裝置…此步驟無法取消。';
+
+  @override
+  String get transferErrorAdoptFailed => '項目已儲存，但無法新增個人資料。請重新啟動應用程式並檢查您的個人資料。';
+
+  @override
+  String get transferPairNote => '一台裝置顯示 QR 碼，另一台用手機相機掃描。不支援電視對電視和桌面端。';
 }

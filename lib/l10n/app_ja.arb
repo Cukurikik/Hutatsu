@@ -3188,5 +3188,8 @@
 	"transferErrorNoNetwork": "まずこのデバイスをWi-Fiに接続してください。",
 	"transferNothing": "移動する新しい項目はありません。",
 	"transferDirectionSend": "{peer}へ送信中",
-	"transferDirectionReceive": "{peer}から受信中"
+	"transferDirectionReceive": "{peer}から受信中",
+	"transferCommitting": "このデバイスに保存しています…この手順はキャンセルできません。",
+	"transferErrorAdoptFailed": "アイテムは保存されましたが、プロフィールを追加できませんでした。アプリを再起動してプロフィールを確認してください。",
+	"transferPairNote": "一方のデバイスがQRコードを表示し、もう一方がスマホのカメラで読み取ります。TV同士とデスクトップは未対応です。"
 }

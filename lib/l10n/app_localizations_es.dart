@@ -7388,4 +7388,16 @@ class AppLocalizationsEs extends AppLocalizations {
   String transferDirectionReceive(String peer) {
     return 'Recibiendo de $peer';
   }
+
+  @override
+  String get transferCommitting =>
+      'Guardando en este dispositivo… Este paso no se puede cancelar.';
+
+  @override
+  String get transferErrorAdoptFailed =>
+      'Los elementos se guardaron, pero no se pudo añadir el perfil. Reinicia la app y revisa tus perfiles.';
+
+  @override
+  String get transferPairNote =>
+      'Un dispositivo muestra el código QR y el otro lo escanea con la cámara del teléfono. TV a TV y escritorio no son compatibles.';
 }

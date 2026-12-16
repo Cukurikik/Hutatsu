@@ -153,7 +153,7 @@ void main() {
             'locale_prefs': {'locale': 'not a locale!!'},
             'reader_prefs': {'fontSize': 10000, 'brightness': 42},
             'nav_prefs': {
-              'tabs': ['home', 7, 'library'],
+              'tabs': ['home', 7, 'myList'],
             },
           },
         ),
@@ -173,7 +173,7 @@ void main() {
       expect(settings['locale_prefs'], isNull);
       expect(settings['reader_prefs']?['fontSize'], lessThanOrEqualTo(48));
       expect(settings['reader_prefs']?['brightness'], lessThanOrEqualTo(1));
-      expect(settings['nav_prefs']?['tabs'], ['home', 'library']);
+      expect(settings['nav_prefs']?['tabs'], ['home', 'myList']);
 
       final plan = computeTransferPlan(
         payload: validated,
@@ -217,7 +217,6 @@ void main() {
               'name': 'Bee',
               'bio': 'b' * 500,
               'avatar': 999,
-              'isKids': 'yes',
               'photoUrl': 'file:///etc/passwd',
               'coverUrl': 'https://example.com/c.jpg',
               'accentColor': -5,
@@ -228,7 +227,18 @@ void main() {
       );
       expect((validated.profile['bio'] as String).length, lessThanOrEqualTo(160));
       expect(validated.profile['avatar'], lessThanOrEqualTo(11));
-      expect(validated.profile.containsKey('isKids'), isFalse);
+      // Wrong-typed isKids rejects the whole payload (fix 2/2 M-F):
+      // it must never silently become "not kids".
+      expect(
+        () => validateTransferPayload(
+          utf8.encode(
+            jsonEncode(
+              withProfile({'id': 'prof-b', 'name': 'Bee', 'isKids': 'yes'}),
+            ),
+          ),
+        ),
+        throwsA(isA<TransferException>()),
+      );
       expect(validated.profile.containsKey('photoUrl'), isFalse);
       expect(validated.profile['coverUrl'], 'https://example.com/c.jpg');
       expect(validated.profile.containsKey('materialYou'), isFalse);
@@ -693,6 +703,10 @@ void main() {
         port: host.qr.port,
         secret: 'b' * 64,
       );
+      final hostExpectation = expectLater(
+        hostFuture,
+        throwsA(isA<TransferException>()),
+      );
       for (var i = 0; i < transferMaxFailedAttempts; i++) {
         await expectLater(
           TransferGuest.run(
@@ -710,7 +724,7 @@ void main() {
           reason: 'attempt $i',
         );
       }
-      await expectLater(hostFuture, throwsA(isA<TransferException>()));
+      await hostExpectation;
     });
   });
 }

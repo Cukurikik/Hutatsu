@@ -7401,4 +7401,16 @@ class AppLocalizationsPt extends AppLocalizations {
   String transferDirectionReceive(String peer) {
     return 'Recebendo de $peer';
   }
+
+  @override
+  String get transferCommitting =>
+      'A guardar neste dispositivo… Este passo não pode ser cancelado.';
+
+  @override
+  String get transferErrorAdoptFailed =>
+      'Os itens foram guardados, mas o perfil não pôde ser adicionado. Reinicie a app e verifique os seus perfis.';
+
+  @override
+  String get transferPairNote =>
+      'Um dispositivo mostra o código QR e o outro lê-o com a câmara do telemóvel. TV para TV e computador não são suportados.';
 }

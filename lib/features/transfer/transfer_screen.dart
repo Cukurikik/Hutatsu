@@ -8,11 +8,17 @@ import 'package:qr_flutter/qr_flutter.dart';
 import '../../core/app_mode.dart';
 import '../../core/backup/backup_service.dart';
 import '../../core/di/injector.dart';
+import '../../core/locale/locale_controller.dart';
+import '../../core/platform/platform_info.dart';
 import '../../core/privacy/incognito_mode.dart';
 import '../../core/profiles/profile_lock_store.dart';
+import '../../core/profiles/profile_scope.dart';
 import '../../core/profiles/viewer_profile.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/theme_controller.dart';
 import '../../core/tv/tv_focusable.dart';
+import '../../core/ui/animation_prefs.dart';
+import '../../core/ui/nav_prefs.dart';
 import '../../l10n/l10n.dart';
 import '../companion/companion_catalogue.dart';
 import '../profiles/profile_lock_gate.dart';
@@ -37,6 +43,7 @@ class TransferScreen extends StatefulWidget {
     this.isTvOverride,
     this.debugProfiles,
     this.debugScanner,
+    this.debugCommitGate,
   });
 
   /// Test seams; production reads AppMode, the profile store, and
@@ -44,6 +51,10 @@ class TransferScreen extends StatefulWidget {
   final bool? isTvOverride;
   final List<Map<String, dynamic>>? debugProfiles;
   final Future<String?> Function()? debugScanner;
+
+  /// Test seam: awaited while the committing state is shown,
+  /// before the atomic commit runs.
+  final Future<void> Function()? debugCommitGate;
 
   @override
   State<TransferScreen> createState() => _TransferScreenState();
@@ -74,6 +85,17 @@ class _TransferScreenState extends State<TransferScreen> {
   bool _applySettings = false;
   Completer<TransferMergePlan?>? _previewCompleter;
 
+  /// The plan exactly as displayed in the preview, computed once
+  /// per (target, settings) choice in an event handler — never
+  /// recomputed in build (the 1s countdown rebuild used to drift
+  /// the numbers) and committed as-is.
+  TransferMergePlan? _cachedPlan;
+
+  /// True while the atomic commit runs: cancel/Back cannot undo
+  /// it, so the UI says so and waits for the real result instead
+  /// of claiming a cancellation that did not happen.
+  bool _committing = false;
+
   bool get _isTv =>
       widget.isTvOverride ??
       (sl.isRegistered<AppMode>() && sl<AppMode>().isTv);
@@ -91,16 +113,19 @@ class _TransferScreenState extends State<TransferScreen> {
     ];
   }
 
-  Map<String, dynamic> get _selectedProfile => _profiles.firstWhere(
-    (p) => '${p['id']}' == _selectedProfileId,
-    orElse: () => _profiles.first,
-  );
+  Map<String, dynamic> get _selectedProfile {
+    for (final profile in _profiles) {
+      if ('${profile['id']}' == _selectedProfileId) return profile;
+    }
+    return _profiles.first;
+  }
 
   @override
   void initState() {
     super.initState();
     _selectedProfileId = '${_profiles.first['id']}';
-    unawaited(TransferHiveStore().recoverPending().catchError((_) => null));
+    // No recovery here: boot already runs it, and starting a
+    // session joins that same in-flight run before any commit.
   }
 
   @override
@@ -140,6 +165,7 @@ class _TransferScreenState extends State<TransferScreen> {
       'payload_too_large' => l10n.transferErrorTooLarge,
       'disconnected' => l10n.transferErrorDisconnected,
       'no_network' => l10n.transferErrorNoNetwork,
+      'adopt_failed' => l10n.transferErrorAdoptFailed,
       _ => l10n.transferFailed,
     };
   }
@@ -172,8 +198,25 @@ class _TransferScreenState extends State<TransferScreen> {
     }
   }
 
+  /// Effective data bucket for [profileId] on this device. A
+  /// signed-out guest with account data present reads/writes the
+  /// guest bucket for every profile choice — never the account
+  /// bucket. Otherwise the active profile uses its data bucket
+  /// and a non-active choice uses its own scoped bucket.
+  String _effectiveBucket(String profileId) {
+    if (!sl.isRegistered<ViewerProfileStore>()) return profileId;
+    final store = sl<ViewerProfileStore>();
+    final dataId = '${store.dataProfileId}';
+    if (dataId == kGuestProfileId) return dataId;
+    if (profileId == '${store.activeId}') return dataId;
+    return profileId;
+  }
+
   List<int> _providePayload(String transferId) {
-    final snapshot = TransferHiveStore().snapshot(profile: _selectedProfile);
+    final snapshot = TransferHiveStore().snapshot(
+      profile: _selectedProfile,
+      dataProfileId: _effectiveBucket(_selectedProfileId),
+    );
     return utf8.encode(
       jsonEncode(
         buildTransferPayload(
@@ -207,22 +250,67 @@ class _TransferScreenState extends State<TransferScreen> {
       profile: profile,
       profiles: _profiles,
       profilesKey: 'profiles:${store?.ownerKey ?? 'local'}',
+      dataProfileId: _effectiveBucket(targetId),
     );
   }
 
   /// Atomic commit, then bring the profile store cache/revision in
   /// step when the plan created the sender's profile here.
   Future<bool> _commit(TransferMergePlan plan) async {
-    final applied = await TransferHiveStore().commitPlan(plan);
-    if (applied &&
-        plan.preview.profileCreated &&
+    final store = sl.isRegistered<ViewerProfileStore>()
+        ? sl<ViewerProfileStore>()
+        : null;
+    // Fail before any row lands if the created profile could not
+    // be adopted right now (cap reached during preview, invalid).
+    if (plan.preview.profileCreated &&
         _previewPayload != null &&
-        sl.isRegistered<ViewerProfileStore>()) {
-      await sl<ViewerProfileStore>().adoptTransferredProfile(
-        _previewPayload!.profile,
+        store != null &&
+        !store.canAdoptTransferredProfile(_previewPayload!.profile)) {
+      throw const TransferException(
+        'adopt_failed',
+        'The transferred profile could not be added. Nothing was changed.',
       );
     }
-    return applied;
+    if (mounted) {
+      setState(() {
+        _committing = true;
+        _phase = _Phase.working;
+      });
+    }
+    try {
+      await widget.debugCommitGate?.call();
+      final applied = await TransferHiveStore().commitPlan(plan);
+      if (applied) _notifySettingsControllers();
+      if (applied &&
+          plan.preview.profileCreated &&
+          _previewPayload != null &&
+          store != null) {
+        final adopted = await store.adoptTransferredProfile(
+          _previewPayload!.profile,
+        );
+        if (!adopted) {
+          // Rows are saved; the profile definition is not in the
+          // store cache. Say exactly that, on both devices.
+          throw const TransferException(
+            'adopt_failed',
+            'Items were saved, but the profile could not be added.',
+          );
+        }
+      }
+      return applied;
+    } finally {
+      if (mounted) setState(() => _committing = false);
+    }
+  }
+
+  /// Settings writes land directly in Hive boxes; bump the
+  /// controllers that cache them so theme/locale/nav/animation
+  /// apply now instead of at next launch.
+  void _notifySettingsControllers() {
+    ThemeController.revision.value++;
+    LocaleController.revision.value++;
+    AnimationPrefs.revision.value++;
+    if (sl.isRegistered<NavPrefs>()) sl<NavPrefs>().refreshFromBox();
   }
 
   Future<bool> _confirmSas(
@@ -232,6 +320,10 @@ class _TransferScreenState extends State<TransferScreen> {
   ) {
     final completer = Completer<bool>();
     _sasCompleter = completer;
+    // The QR countdown only belongs to the waiting phase; leaving
+    // it running rebuilt (and recomputed) later phases every
+    // second.
+    _countdown?.cancel();
     setState(() {
       _sas = sas;
       _peerName = peerName;
@@ -248,6 +340,7 @@ class _TransferScreenState extends State<TransferScreen> {
     _previewCompleter = completer;
     final senderId = '${payload.profile['id']}';
     final exists = _profiles.any((p) => '${p['id']}' == senderId);
+    _countdown?.cancel();
     setState(() {
       _previewPayload = payload;
       _planFor = planFor;
@@ -256,9 +349,32 @@ class _TransferScreenState extends State<TransferScreen> {
           exists || _profiles.length < ViewerProfileStore.maxProfiles
           ? senderId
           : '${_profiles.first['id']}';
+      _cachedPlan = planFor(_targetProfileId, _applySettings);
       _phase = _Phase.preview;
     });
     return completer.future;
+  }
+
+  void _completeSas(bool value) {
+    final completer = _sasCompleter;
+    if (completer != null && !completer.isCompleted) {
+      completer.complete(value);
+    }
+  }
+
+  void _completePreview(TransferMergePlan? plan) {
+    final completer = _previewCompleter;
+    if (completer != null && !completer.isCompleted) {
+      completer.complete(plan);
+    }
+  }
+
+  /// Recompute the displayed plan after a preview choice changes.
+  /// Event handlers only — build never recomputes.
+  void _refreshPlan() {
+    final planFor = _planFor;
+    if (planFor == null) return;
+    _cachedPlan = planFor(_targetProfileId, _applySettings);
   }
 
   void _onProgress(int done, int total) {
@@ -302,20 +418,34 @@ class _TransferScreenState extends State<TransferScreen> {
   }
 
   Future<void> _startHost(TransferDirection direction) async {
-    if (!await _authorize()) return;
+    // Claim the generation before any await: a cancel during
+    // authorization/recovery must not let the session resurrect.
+    final gen = ++_sessionGen;
     _isHost = true;
     _direction = direction;
-    final gen = ++_sessionGen;
     setState(() {
       _phase = _Phase.working;
       _error = null;
     });
+    if (!await _authorize()) {
+      if (mounted && gen == _sessionGen) {
+        setState(() => _phase = _Phase.choose);
+      }
+      return;
+    }
+    if (!mounted || gen != _sessionGen) return;
+    await TransferHiveStore().recoverPending().catchError((_) => null);
+    if (!mounted || gen != _sessionGen) return;
     try {
       final host = await TransferHost.start();
+      if (!mounted || gen != _sessionGen) {
+        host.cancel();
+        return;
+      }
       _host = host;
       _remainingSeconds = (host.remainingMs / 1000).ceil();
       _countdown = Timer.periodic(const Duration(seconds: 1), (_) {
-        if (!mounted) return;
+        if (!mounted || _phase != _Phase.hostWaiting) return;
         setState(() {
           _remainingSeconds = (host.remainingMs / 1000).ceil().clamp(0, 120);
         });
@@ -344,18 +474,29 @@ class _TransferScreenState extends State<TransferScreen> {
   }
 
   Future<void> _startGuest(TransferDirection direction) async {
-    if (!await _authorize()) return;
+    final gen = ++_sessionGen;
     _isHost = false;
     _direction = direction;
-    final gen = ++_sessionGen;
     setState(() {
       _phase = _Phase.working;
       _error = null;
     });
+    if (!await _authorize()) {
+      if (mounted && gen == _sessionGen) {
+        setState(() => _phase = _Phase.choose);
+      }
+      return;
+    }
+    if (!mounted || gen != _sessionGen) return;
+    await TransferHiveStore().recoverPending().catchError((_) => null);
+    if (!mounted || gen != _sessionGen) return;
     try {
       final raw =
           await (widget.debugScanner?.call() ??
               CompanionCatalogue.channel.invokeMethod<String>('scanPairing'));
+      // Cancelled (or superseded) while the scanner was open: the
+      // scanned code must not resurrect a session.
+      if (!mounted || gen != _sessionGen) return;
       if (raw == null) {
         if (mounted) setState(() => _phase = _Phase.choose);
         return;
@@ -393,6 +534,9 @@ class _TransferScreenState extends State<TransferScreen> {
   }
 
   void _cancel() {
+    // A commit in flight cannot be cancelled; the screen stays
+    // and reports the real outcome when it lands.
+    if (_committing) return;
     _sessionGen++;
     _countdown?.cancel();
     _host?.cancel();
@@ -443,6 +587,8 @@ class _TransferScreenState extends State<TransferScreen> {
         Text(l10n.transferSubtitle),
         const SizedBox(height: 12),
         Text(l10n.transferSourcesNote),
+        const SizedBox(height: 12),
+        Text(l10n.transferPairNote),
         if (IncognitoMode.on) ...[
           const SizedBox(height: 12),
           Text(l10n.transferIncognitoNote),
@@ -466,7 +612,10 @@ class _TransferScreenState extends State<TransferScreen> {
           () => unawaited(_startHost(TransferDirection.exportToGuest)),
           key: const Key('transfer-send-from-here'),
         ),
-        if (!_isTv) ...[
+        if (!_isTv &&
+            (widget.debugScanner != null ||
+                widget.isTvOverride == false ||
+                PlatformInfo.system().isMobile)) ...[
           _button(
             l10n.transferSendToDevice,
             () => unawaited(_startGuest(TransferDirection.pushToHost)),
@@ -549,13 +698,13 @@ class _TransferScreenState extends State<TransferScreen> {
         const SizedBox(height: 20),
         _button(
           l10n.transferSasReject,
-          () => _sasCompleter?.complete(false),
+          () => _completeSas(false),
           autofocus: true,
           key: const Key('transfer-sas-reject'),
         ),
         _button(
           l10n.transferSasMatch,
-          () => _sasCompleter?.complete(true),
+          () => _completeSas(true),
           key: const Key('transfer-sas-match'),
         ),
       ],
@@ -565,7 +714,7 @@ class _TransferScreenState extends State<TransferScreen> {
   Widget _previewView(BuildContext context) {
     final l10n = context.l10n;
     final payload = _previewPayload!;
-    final plan = _planFor!(_targetProfileId, _applySettings);
+    final plan = _cachedPlan!;
     final preview = plan.preview;
     final senderId = '${payload.profile['id']}';
     final senderExists = _profiles.any((p) => '${p['id']}' == senderId);
@@ -576,6 +725,10 @@ class _TransferScreenState extends State<TransferScreen> {
           l10n.transferPreviewTitle,
           style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
         ),
+        const SizedBox(height: 12),
+        // Name AND id: two profiles can share a name, and the id
+        // is what the rows will be scoped to.
+        Text('${payload.profile['name']} · ID: $senderId'),
         const SizedBox(height: 12),
         Text(l10n.transferPreviewNew(preview.newRows)),
         Text(l10n.transferPreviewUpdated(preview.updatedRows)),
@@ -590,35 +743,45 @@ class _TransferScreenState extends State<TransferScreen> {
         Text(l10n.transferTargetProfile),
         for (final profile in _profiles)
           _button(
-            '${profile['name']}${'${profile['id']}' == _targetProfileId ? ' ✓' : ''}',
-            () => setState(() => _targetProfileId = '${profile['id']}'),
+            '${profile['name']} · ID: ${profile['id']}'
+            '${'${profile['id']}' == _targetProfileId ? ' ✓' : ''}',
+            () => setState(() {
+              _targetProfileId = '${profile['id']}';
+              _refreshPlan();
+            }),
           ),
         if (!senderExists &&
             _profiles.length < ViewerProfileStore.maxProfiles)
           _button(
             '${l10n.transferCreateProfile('${payload.profile['name']}')}'
+            ' · ID: $senderId'
             '${_targetProfileId == senderId ? ' ✓' : ''}',
-            () => setState(() => _targetProfileId = senderId),
+            () => setState(() {
+              _targetProfileId = senderId;
+              _refreshPlan();
+            }),
           ),
         Text(l10n.transferProfileNoPin),
         _button(
           '${l10n.transferApplySettings}${_applySettings ? ' ✓' : ''}',
-          () => setState(() => _applySettings = !_applySettings),
+          () => setState(() {
+            _applySettings = !_applySettings;
+            _refreshPlan();
+          }),
           key: const Key('transfer-apply-settings'),
         ),
         if (preview.isEmpty && !preview.profileCreated)
           Text(l10n.transferNothing),
         _button(
           l10n.transferCancel,
-          () => _previewCompleter?.complete(null),
+          () => _completePreview(null),
           autofocus: true,
           key: const Key('transfer-preview-reject'),
         ),
         _button(
           l10n.transferCommit,
-          () => _previewCompleter?.complete(
-            _planFor!(_targetProfileId, _applySettings),
-          ),
+          // Commit the exact plan on display.
+          () => _completePreview(_cachedPlan),
           key: const Key('transfer-preview-commit'),
         ),
       ],
@@ -649,12 +812,15 @@ class _TransferScreenState extends State<TransferScreen> {
             children: [
               Text(l10n.transferWorking(_progressDone, _progressTotal)),
               const SizedBox(height: 20),
-              _button(
-                l10n.transferCancel,
-                _cancel,
-                autofocus: true,
-                key: const Key('transfer-working-cancel'),
-              ),
+              if (_committing)
+                Text(l10n.transferCommitting)
+              else
+                _button(
+                  l10n.transferCancel,
+                  _cancel,
+                  autofocus: true,
+                  key: const Key('transfer-working-cancel'),
+                ),
             ],
           ),
           _Phase.done => ListView(

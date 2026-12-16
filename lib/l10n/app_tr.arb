@@ -3339,5 +3339,8 @@
 	"transferErrorNoNetwork": "Önce bu cihazı Wi-Fi'a bağlayın.",
 	"transferNothing": "Taşınacak yeni bir şey yok.",
 	"transferDirectionSend": "{peer} cihazına gönderiliyor",
-	"transferDirectionReceive": "{peer} cihazından alınıyor"
+	"transferDirectionReceive": "{peer} cihazından alınıyor",
+	"transferCommitting": "Bu cihaza kaydediliyor… Bu adım iptal edilemez.",
+	"transferErrorAdoptFailed": "Öğeler kaydedildi ancak profil eklenemedi. Uygulamayı yeniden başlatıp profillerinizi kontrol edin.",
+	"transferPairNote": "Bir cihaz QR kodunu gösterir, diğeri telefon kamerasıyla tarar. TV'den TV'ye ve masaüstü desteklenmez."
 }

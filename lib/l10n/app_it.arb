@@ -3188,5 +3188,8 @@
 	"transferErrorNoNetwork": "Collega prima questo dispositivo al Wi-Fi.",
 	"transferNothing": "Niente di nuovo da spostare.",
 	"transferDirectionSend": "Invio a {peer}",
-	"transferDirectionReceive": "Ricezione da {peer}"
+	"transferDirectionReceive": "Ricezione da {peer}",
+	"transferCommitting": "Salvataggio su questo dispositivo… Questo passaggio non può essere annullato.",
+	"transferErrorAdoptFailed": "Gli elementi sono stati salvati, ma il profilo non è stato aggiunto. Riavvia l'app e controlla i tuoi profili.",
+	"transferPairNote": "Un dispositivo mostra il codice QR e l'altro lo scansiona con la fotocamera del telefono. Da TV a TV e desktop non sono supportati."
 }

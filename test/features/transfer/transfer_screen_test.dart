@@ -14,6 +14,24 @@ Widget _app(Widget child) => MaterialApp(
   home: child,
 );
 
+/// Phone-sized surface: the choose/preview lists are longer than
+/// the default 800x600 test viewport.
+void _bigSurface(WidgetTester tester) {
+  tester.view.physicalSize = const Size(1080, 2600);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+}
+
+/// Interleave real IO (sockets/Hive) with fake-clock pumps.
+Future<void> _settleReal(WidgetTester tester) async {
+  for (var i = 0; i < 40; i++) {
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 50)),
+    );
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+}
+
 const _profiles = [
   {'id': 'default', 'name': 'Home'},
   {'id': 'prof-b', 'name': 'Bee'},
@@ -26,7 +44,10 @@ void main() {
     Hive.init(hiveDir.path);
   });
   tearDownAll(() async {
-    await Hive.deleteFromDisk();
+    // Boxes were opened from widget-test fake-async zones;
+    // deleteFromDisk/Hive.close can wait forever on their write
+    // locks, so just remove the temp directory (Linux unlinks
+    // open files; the test isolate exits right after).
     if (hiveDir.existsSync()) await hiveDir.delete(recursive: true);
   });
 
@@ -65,6 +86,7 @@ void main() {
   testWidgets('H5 phone choose screen offers scan both directions', (
     tester,
   ) async {
+    _bigSurface(tester);
     await tester.pumpWidget(
       _app(
         const TransferScreen(isTvOverride: false, debugProfiles: _profiles),
@@ -83,6 +105,7 @@ void main() {
   });
 
   testWidgets('cancelled scan returns to choose screen', (tester) async {
+    _bigSurface(tester);
     await tester.pumpWidget(
       _app(
         TransferScreen(
@@ -94,13 +117,14 @@ void main() {
     );
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('transfer-send-to-device')));
-    await tester.pumpAndSettle();
+    await _settleReal(tester);
     expect(find.byKey(const Key('transfer-send-to-device')), findsOneWidget);
   });
 
   testWidgets('companion QR scanned in transfer flow is refused', (
     tester,
   ) async {
+    _bigSurface(tester);
     await tester.pumpWidget(
       _app(
         TransferScreen(
@@ -113,7 +137,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('transfer-send-to-device')));
-    await tester.pumpAndSettle();
+    await _settleReal(tester);
     expect(
       find.textContaining('That QR code does not match'),
       findsOneWidget,
@@ -123,6 +147,7 @@ void main() {
   testWidgets('M2 working phase has a cancel button back to choose', (
     tester,
   ) async {
+    _bigSurface(tester);
     final scan = Completer<String?>();
     await tester.pumpWidget(
       _app(
@@ -148,6 +173,7 @@ void main() {
   testWidgets('M2 Back during an active phase cancels to choose', (
     tester,
   ) async {
+    _bigSurface(tester);
     final scan = Completer<String?>();
     await tester.pumpWidget(
       _app(
@@ -182,5 +208,50 @@ void main() {
     expect(find.byKey(const Key('transfer-send-to-device')), findsOneWidget);
     scan.complete(null);
     await tester.pumpAndSettle();
+  });
+
+  testWidgets('M-B cancel during scan: late QR does not resurrect session', (
+    tester,
+  ) async {
+    _bigSurface(tester);
+    final scan = Completer<String?>();
+    await tester.pumpWidget(
+      _app(
+        TransferScreen(
+          isTvOverride: false,
+          debugProfiles: _profiles,
+          debugScanner: () => scan.future,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('transfer-send-to-device')));
+    await tester.pump();
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('transfer-working-cancel')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('transfer-send-to-device')), findsOneWidget);
+    scan.complete(
+      'hutatsu-transfer://pair?v=1&address=192.168.1.2:4567&secret=${'a' * 64}',
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pump();
+    // Still on the chooser: no guest session was started.
+    expect(find.byKey(const Key('transfer-send-to-device')), findsOneWidget);
+    expect(find.byKey(const Key('transfer-working-cancel')), findsNothing);
+  });
+
+  testWidgets('LOW choose screen states TV-to-TV/desktop unsupported', (
+    tester,
+  ) async {
+    _bigSurface(tester);
+    await tester.pumpWidget(
+      _app(
+        const TransferScreen(isTvOverride: true, debugProfiles: _profiles),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.textContaining('TV-to-TV'), findsOneWidget);
   });
 }

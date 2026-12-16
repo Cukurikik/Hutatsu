@@ -209,6 +209,28 @@ class TransferQr {
   }
 }
 
+/// Picks the LAN address the host advertises in its QR code: the
+/// first RFC 1918 private IPv4 address, or null when the device
+/// has none. Advertising a public/VPN/docker address would aim
+/// the guest at an interface the QR parser itself refuses (LAN
+/// only), so public-only is an honest "no network" instead.
+String? pickTransferLanAddress(List<String> addresses) {
+  for (final address in addresses) {
+    final parts = address.split('.');
+    if (parts.length != 4) continue;
+    final octets = [for (final part in parts) int.tryParse(part)];
+    if (octets.any((o) => o == null || o < 0 || o > 255)) continue;
+    final a = octets[0]!;
+    final b = octets[1]!;
+    if (a == 10 ||
+        (a == 172 && b >= 16 && b <= 31) ||
+        (a == 192 && b == 168)) {
+      return address;
+    }
+  }
+  return null;
+}
+
 /// Strips control/RTL-override characters from a peer-supplied device
 /// name and caps its length, so a hostile name cannot break the
 /// confirmation layout on TV or phone.

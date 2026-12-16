@@ -7368,4 +7368,16 @@ class AppLocalizationsId extends AppLocalizations {
   String transferDirectionReceive(String peer) {
     return 'Menerima dari $peer';
   }
+
+  @override
+  String get transferCommitting =>
+      'Menyimpan di perangkat ini… Langkah ini tidak bisa dibatalkan.';
+
+  @override
+  String get transferErrorAdoptFailed =>
+      'Item tersimpan, tetapi profil tidak bisa ditambahkan. Mulai ulang aplikasi dan periksa profilmu.';
+
+  @override
+  String get transferPairNote =>
+      'Satu perangkat menampilkan kode QR dan perangkat lain memindainya dengan kamera HP. TV-ke-TV dan desktop tidak didukung.';
 }

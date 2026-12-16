@@ -3188,5 +3188,8 @@
 	"transferErrorNoNetwork": "請先將此裝置連接到 Wi-Fi。",
 	"transferNothing": "沒有新內容可轉移。",
 	"transferDirectionSend": "正在傳送到 {peer}",
-	"transferDirectionReceive": "正在從 {peer} 接收"
+	"transferDirectionReceive": "正在從 {peer} 接收",
+	"transferCommitting": "正在儲存到此裝置…此步驟無法取消。",
+	"transferErrorAdoptFailed": "項目已儲存，但無法新增個人資料。請重新啟動應用程式並檢查您的個人資料。",
+	"transferPairNote": "一台裝置顯示 QR 碼，另一台用手機相機掃描。不支援電視對電視和桌面端。"
 }

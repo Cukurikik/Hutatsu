@@ -311,9 +311,14 @@ Map<String, Set<String>> get transferRowAllowlist => {
 bool _safeUrl(Object? value, {bool allowZm = true}) {
   if (value is! String || value.isEmpty || value.length > 4096) return false;
   if (value.contains(RegExp(r'[\s\x00-\x1f\x7f]'))) return false;
+  // Protocol-relative (`//host/...`) and backslash variants inherit
+  // whatever scheme opens them; userinfo (`https://user@host`)
+  // disguises the real host. Neither may ride in a transfer row.
+  if (value.startsWith('//') || value.startsWith('\\\\')) return false;
   final uri = Uri.tryParse(value);
   if (uri == null) return false;
-  if (uri.scheme.isEmpty) return true;
+  if (uri.userInfo.isNotEmpty) return false;
+  if (uri.scheme.isEmpty) return !uri.hasAuthority;
   if (uri.scheme == 'zm') return allowZm;
   if (uri.scheme != 'http' && uri.scheme != 'https') return false;
   return uri.host.isNotEmpty;
@@ -404,12 +409,12 @@ const int transferMaxProfiles = 4;
 Map<String, dynamic> _cleanProfile(Map<dynamic, dynamic> raw) {
   final profile = <String, dynamic>{};
   final id = raw['id'];
-  if (id is String && id.isNotEmpty && id.length <= 128) profile['id'] = id;
+  if (isValidProfileId(id)) profile['id'] = id;
   final name = raw['name'];
-  if (name is String) profile['name'] = name.trim();
+  if (name is String) profile['name'] = stripUnsafeProfileChars(name).trim();
   final bio = raw['bio'];
   if (bio is String) {
-    final trimmed = bio.trim();
+    final trimmed = stripUnsafeProfileChars(bio).trim();
     profile['bio'] = trimmed.runes.length <= transferMaxProfileBioLength
         ? trimmed
         : String.fromCharCodes(
@@ -523,7 +528,36 @@ const Map<String, Map<String, _Spec>> _settingsSpecs = {
   'search_view_prefs': {'layout': _shortStr, 'sort': _shortStr},
 };
 
-final RegExp _localeTag = RegExp(r'^(system|[a-z]{2,3}([_-][A-Za-z]{2,4})?)$');
+/// Value allowlists for settings whose readers switch on exact
+/// strings: a crafted tab/locale/font value must not land in the
+/// receiver's prefs even though the key itself is allowlisted.
+/// Mirrors DockTab (nav_prefs), LocaleController.options, and the
+/// reader font picker.
+const Set<String> _allowedTabs = {
+  'home',
+  'myList',
+  'downloads',
+  'history',
+  'sources',
+  'search',
+  'profile',
+};
+const Set<String> _allowedLocales = {
+  'system',
+  'en',
+  'ja',
+  'zh_CN',
+  'zh_TW',
+  'es',
+  'de',
+  'fr',
+  'it',
+  'pt',
+  'tr',
+  'id',
+  'ar',
+};
+const Set<String> _allowedReaderFonts = {'inter', 'serif', 'system'};
 
 Map<String, Map<String, dynamic>> _cleanSettings(
   Map<dynamic, dynamic> raw, {
@@ -544,10 +578,30 @@ Map<String, Map<String, dynamic>> _cleanSettings(
         onRejected?.call();
         continue;
       }
-      final cleaned = _cleanValue(spec, kv.value, 0);
+      var cleaned = _cleanValue(spec, kv.value, 0);
+      if (entry.key == 'nav_prefs' && key == 'tabs' && cleaned is List) {
+        final seen = <String>{};
+        cleaned = [
+          for (final tab in cleaned)
+            if (tab is String &&
+                _allowedTabs.contains(tab) &&
+                seen.add(tab))
+              tab,
+        ].take(5).toList();
+      }
       if (cleaned == null ||
           (entry.key == 'locale_prefs' &&
-              !_localeTag.hasMatch(cleaned as String))) {
+              !_allowedLocales.contains(cleaned)) ||
+          (entry.key == 'nav_prefs' &&
+              key == 'start' &&
+              !_allowedTabs.contains(cleaned)) ||
+          (entry.key == 'nav_prefs' &&
+              key == 'style' &&
+              cleaned != 'dock' &&
+              cleaned != 'liquid') ||
+          (entry.key == 'reader_prefs' &&
+              key == 'fontFamily' &&
+              !_allowedReaderFonts.contains(cleaned))) {
         onRejected?.call();
         continue;
       }
@@ -577,6 +631,7 @@ class TransferSnapshot {
     this.settings = const {},
     this.profiles = const [],
     this.profilesKey = '',
+    this.bucketId = '',
   });
 
   final Map<String, dynamic> profile;
@@ -595,6 +650,14 @@ class TransferSnapshot {
   /// key they live under, so the plan can add (never overwrite) one.
   final List<Map<String, dynamic>> profiles;
   final String profilesKey;
+
+  /// Effective data bucket these rows belong to, when it differs
+  /// from [profile]'s id: a signed-out guest with account data on
+  /// the device reads/writes the `__device_guest__` bucket, never
+  /// the account's. Empty means the profile id itself. The plan
+  /// scopes writes to this bucket, so guest import cannot land in
+  /// (or read existing rows from) the account bucket.
+  final String bucketId;
 }
 
 /// Builds the exact payload map the sender seals. Only allowlisted
@@ -749,15 +812,34 @@ ValidatedTransferPayload validateTransferPayload(
       'Transfer data is damaged. Nothing was changed.',
     );
   }
+  // A wrong-typed isKids must never silently become "not kids":
+  // that would strip the Kids restrictions from a child profile.
+  if (profileRaw.containsKey('isKids') && profileRaw['isKids'] is! bool) {
+    throw const TransferException(
+      'bad_payload',
+      'Transfer data is damaged. Nothing was changed.',
+    );
+  }
+  for (final field in const ['name', 'bio']) {
+    final value = profileRaw[field];
+    if (value is String && profileTextHasUnsafeChars(value)) {
+      throw const TransferException(
+        'bad_payload',
+        'Transfer data is damaged. Nothing was changed.',
+      );
+    }
+  }
   final profile = _cleanProfile(profileRaw);
   final profileId = profile['id'];
   final profileName = profile['name'];
-  if (profileId is! String ||
-      profileId.isEmpty ||
-      profileId.length > 128 ||
+  // Name length counts UTF-16 units, exactly like
+  // ViewerProfileStore._validName: counting runes here let a
+  // 13-emoji name pass validation and then fail adoption after
+  // the commit had already landed.
+  if (!isValidProfileId(profileId) ||
       profileName is! String ||
       profileName.isEmpty ||
-      profileName.runes.length > transferMaxProfileNameLength) {
+      profileName.length > transferMaxProfileNameLength) {
     throw const TransferException(
       'bad_payload',
       'Transfer data is damaged. Nothing was changed.',
@@ -910,7 +992,7 @@ class TransferMergePlan {
 String? _identity(Map<String, dynamic> row, String idField) {
   final source = row['sourceId'];
   final id = row[idField];
-  if (source is! String || source.isEmpty || id == null || '$id'.isEmpty) {
+  if (source is! String || source.isEmpty || id is! String || id.isEmpty) {
     return null;
   }
   return '$source::$id';
@@ -941,6 +1023,24 @@ TransferMergePlan computeTransferPlan({
   required String targetProfileId,
   required bool applySettings,
 }) {
+  if (!isValidProfileId(targetProfileId)) {
+    throw const TransferException(
+      'bad_payload',
+      'Transfer data is damaged. Nothing was changed.',
+    );
+  }
+  // Writes land in the effective bucket of the receiver snapshot
+  // (guest bucket for a signed-out guest), which may differ from
+  // the profile definition the rows are labelled with.
+  final bucketId = current.bucketId.isEmpty
+      ? targetProfileId
+      : current.bucketId;
+  if (bucketId != kGuestProfileId && !isValidProfileId(bucketId)) {
+    throw const TransferException(
+      'bad_payload',
+      'Transfer data is damaged. Nothing was changed.',
+    );
+  }
   final writes = <TransferWrite>[];
   var newRows = 0;
   var updatedRows = 0;
@@ -960,13 +1060,18 @@ TransferMergePlan computeTransferPlan({
     // Third cleaning pass: even a payload object constructed without
     // validation cannot put a non-allowlisted field into a write.
     final planNowMs = DateTime.now().millisecondsSinceEpoch;
-    final cleanedIncoming = <Map<String, dynamic>>[
-      for (final raw in incoming)
-        if (_cleanRow(collection, raw, nowMs: planNowMs) case final row?)
-          row
-        else
-          raw,
-    ];
+    // Rows that fail cleaning (e.g. a non-string id in a payload
+    // object built without validation) are dropped and counted,
+    // never carried raw into a write.
+    final cleanedIncoming = <Map<String, dynamic>>[];
+    for (final raw in incoming) {
+      final row = _cleanRow(collection, raw, nowMs: planNowMs);
+      if (row == null) {
+        rejected++;
+      } else {
+        cleanedIncoming.add(row);
+      }
+    }
     final existingById = <String, Map<String, dynamic>>{};
     for (final row in existing) {
       final id = identityOf(row);
@@ -996,10 +1101,7 @@ TransferMergePlan computeTransferPlan({
         rejected++;
         continue;
       }
-      final scopedKey = profileScopedKey(
-        ProfileId(targetProfileId),
-        hiveKey(id),
-      );
+      final scopedKey = profileScopedKey(ProfileId(bucketId), hiveKey(id));
       final currentRow = existingById[id];
       if (currentRow == null) {
         newRows++;
@@ -1080,10 +1182,30 @@ TransferMergePlan computeTransferPlan({
   var profileCreated = false;
   var profileConflict = false;
   final existingProfile = current.profiles
-      .where((p) => '${p['id']}' == targetProfileId)
+      .where((p) => p['id'] is String && p['id'] == targetProfileId)
       .firstOrNull;
+  final senderProfileId = payload.profile['id'];
+  final senderName = payload.profile['name'];
+  final senderBio = payload.profile['bio'];
+  // The plan must never promise a profile the store would refuse
+  // to adopt after commit (name counted in UTF-16 units like the
+  // store, bio in runes, isKids strictly bool).
+  final adoptable =
+      senderProfileId is String &&
+      senderProfileId == targetProfileId &&
+      isValidProfileId(senderProfileId) &&
+      senderName is String &&
+      senderName.trim().isNotEmpty &&
+      senderName.trim().length <= transferMaxProfileNameLength &&
+      !profileTextHasUnsafeChars(senderName) &&
+      (senderBio == null ||
+          (senderBio is String &&
+              senderBio.trim().runes.length <= transferMaxProfileBioLength &&
+              !profileTextHasUnsafeChars(senderBio))) &&
+      (!payload.profile.containsKey('isKids') ||
+          payload.profile['isKids'] is bool);
   if (existingProfile == null &&
-      '${payload.profile['id']}' == targetProfileId &&
+      adoptable &&
       current.profilesKey.isNotEmpty &&
       current.profiles.length < transferMaxProfiles) {
     profileCreated = true;
@@ -1094,14 +1216,15 @@ TransferMergePlan computeTransferPlan({
       ]),
     );
   } else if (existingProfile == null &&
-      '${payload.profile['id']}' == targetProfileId &&
-      current.profiles.length >= transferMaxProfiles) {
-    // Receiver is at the profile cap: rows can still land in an
-    // existing profile, but no fifth profile is created.
+      senderProfileId == targetProfileId &&
+      (!adoptable || current.profiles.length >= transferMaxProfiles)) {
+    // Receiver is at the profile cap, or the sender profile could
+    // not be adopted as-is: rows can still land in an existing
+    // profile, but no profile is created.
     profileConflict = true;
     conflicts++;
   } else if (existingProfile != null &&
-      '${payload.profile['id']}' == targetProfileId &&
+      senderProfileId == targetProfileId &&
       (existingProfile['name'] != payload.profile['name'] ||
           (existingProfile['isKids'] == true) !=
               (payload.profile['isKids'] == true))) {
@@ -1120,18 +1243,23 @@ TransferMergePlan computeTransferPlan({
           kv.key == 'tabs' &&
           value is List &&
           currentValue is List) {
+        final currentTabs = [
+          for (final t in currentValue)
+            if (t is String && _allowedTabs.contains(t)) t,
+        ];
         final union = dedupeBy<String, String>(
           [
-            for (final t in currentValue) '$t',
-            for (final t in value) '$t',
+            ...currentTabs,
+            for (final t in value)
+              if (t is String && _allowedTabs.contains(t)) t,
           ],
           (t) => t,
         );
         value = reconcileOrder<String, String>(
           union,
-          [for (final t in currentValue) '$t'],
+          currentTabs,
           (t) => t,
-        );
+        ).take(5).toList();
       }
       if (_deepEquals(value, currentValue)) continue;
       settingsChanged++;

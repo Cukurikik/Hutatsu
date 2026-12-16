@@ -106,6 +106,10 @@ class NavPrefs extends ChangeNotifier {
     return _sanitize(out);
   }
 
+  /// Re-notify after the box was written externally (LAN transfer
+  /// settings commit), so the dock rebuilds with the new values.
+  void refreshFromBox() => notifyListeners();
+
   Future<void> setTabs(List<DockTab> tabs) async {
     final clean = _sanitize(tabs);
     await _box?.put(_tabsKey, [for (final t in clean) t.name]);

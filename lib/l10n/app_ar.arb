@@ -3340,5 +3340,8 @@
 	"transferErrorNoNetwork": "صِل هذا الجهاز بشبكة Wi-Fi أولًا.",
 	"transferNothing": "لا شيء جديد للنقل.",
 	"transferDirectionSend": "الإرسال إلى {peer}",
-	"transferDirectionReceive": "الاستلام من {peer}"
+	"transferDirectionReceive": "الاستلام من {peer}",
+	"transferCommitting": "جارٍ الحفظ على هذا الجهاز… لا يمكن إلغاء هذه الخطوة.",
+	"transferErrorAdoptFailed": "تم حفظ العناصر، لكن تعذّرت إضافة الملف الشخصي. أعد تشغيل التطبيق وتحقق من ملفاتك الشخصية.",
+	"transferPairNote": "يعرض أحد الجهازين رمز QR ويمسحه الآخر بكاميرا الهاتف. النقل من تلفاز إلى تلفاز وسطح المكتب غير مدعوم."
 }

@@ -7214,4 +7214,15 @@ class AppLocalizationsJa extends AppLocalizations {
   String transferDirectionReceive(String peer) {
     return '$peerから受信中';
   }
+
+  @override
+  String get transferCommitting => 'このデバイスに保存しています…この手順はキャンセルできません。';
+
+  @override
+  String get transferErrorAdoptFailed =>
+      'アイテムは保存されましたが、プロフィールを追加できませんでした。アプリを再起動してプロフィールを確認してください。';
+
+  @override
+  String get transferPairNote =>
+      '一方のデバイスがQRコードを表示し、もう一方がスマホのカメラで読み取ります。TV同士とデスクトップは未対応です。';
 }

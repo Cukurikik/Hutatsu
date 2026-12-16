@@ -12681,6 +12681,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Receiving from {peer}'**
   String transferDirectionReceive(String peer);
+
+  /// No description provided for @transferCommitting.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving on this device… This step cannot be cancelled.'**
+  String get transferCommitting;
+
+  /// No description provided for @transferErrorAdoptFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Items were saved, but the profile could not be added. Restart the app and check your profiles.'**
+  String get transferErrorAdoptFailed;
+
+  /// No description provided for @transferPairNote.
+  ///
+  /// In en, this message translates to:
+  /// **'One device shows the QR code and the other scans it with a phone camera. TV-to-TV and desktop are not supported.'**
+  String get transferPairNote;
 }
 
 class _AppLocalizationsDelegate

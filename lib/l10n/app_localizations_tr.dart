@@ -7361,4 +7361,16 @@ class AppLocalizationsTr extends AppLocalizations {
   String transferDirectionReceive(String peer) {
     return '$peer cihazından alınıyor';
   }
+
+  @override
+  String get transferCommitting =>
+      'Bu cihaza kaydediliyor… Bu adım iptal edilemez.';
+
+  @override
+  String get transferErrorAdoptFailed =>
+      'Öğeler kaydedildi ancak profil eklenemedi. Uygulamayı yeniden başlatıp profillerinizi kontrol edin.';
+
+  @override
+  String get transferPairNote =>
+      'Bir cihaz QR kodunu gösterir, diğeri telefon kamerasıyla tarar. TV\'den TV\'ye ve masaüstü desteklenmez.';
 }

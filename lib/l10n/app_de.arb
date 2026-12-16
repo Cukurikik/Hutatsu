@@ -3188,5 +3188,8 @@
 	"transferErrorNoNetwork": "Verbinde dieses Gerät zuerst mit WLAN.",
 	"transferNothing": "Nichts Neues zu übertragen.",
 	"transferDirectionSend": "Senden an {peer}",
-	"transferDirectionReceive": "Empfangen von {peer}"
+	"transferDirectionReceive": "Empfangen von {peer}",
+	"transferCommitting": "Wird auf diesem Gerät gespeichert… Dieser Schritt kann nicht abgebrochen werden.",
+	"transferErrorAdoptFailed": "Die Einträge wurden gespeichert, aber das Profil konnte nicht hinzugefügt werden. Starte die App neu und prüfe deine Profile.",
+	"transferPairNote": "Ein Gerät zeigt den QR-Code, das andere scannt ihn mit der Handykamera. TV-zu-TV und Desktop werden nicht unterstützt."
 }

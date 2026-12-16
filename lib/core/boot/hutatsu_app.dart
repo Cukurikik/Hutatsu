@@ -261,7 +261,10 @@ class _HutatsuAppState extends State<HutatsuApp> {
     // A transfer commit interrupted by a crash leaves a journal
     // entry; roll it back now that Hive is ready, before the shell
     // or profile load reads the half-written state. Bounded and
-    // guarded: recovery must never trap boot.
+    // guarded: recovery must never trap boot. A timeout here does
+    // not orphan the run: recoverPending shares one in-flight
+    // future, and the transfer screen/commit join that same run
+    // before touching the store.
     try {
       await TransferHiveStore()
           .recoverPending()

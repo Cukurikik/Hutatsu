@@ -3340,5 +3340,8 @@
 	"transferErrorNoNetwork": "Conecte este dispositivo ao Wi-Fi primeiro.",
 	"transferNothing": "Nada novo para mover.",
 	"transferDirectionSend": "Enviando para {peer}",
-	"transferDirectionReceive": "Recebendo de {peer}"
+	"transferDirectionReceive": "Recebendo de {peer}",
+	"transferCommitting": "A guardar neste dispositivo… Este passo não pode ser cancelado.",
+	"transferErrorAdoptFailed": "Os itens foram guardados, mas o perfil não pôde ser adicionado. Reinicie a app e verifique os seus perfis.",
+	"transferPairNote": "Um dispositivo mostra o código QR e o outro lê-o com a câmara do telemóvel. TV para TV e computador não são suportados."
 }

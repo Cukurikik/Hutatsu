@@ -7396,4 +7396,16 @@ class AppLocalizationsDe extends AppLocalizations {
   String transferDirectionReceive(String peer) {
     return 'Empfangen von $peer';
   }
+
+  @override
+  String get transferCommitting =>
+      'Wird auf diesem Gerät gespeichert… Dieser Schritt kann nicht abgebrochen werden.';
+
+  @override
+  String get transferErrorAdoptFailed =>
+      'Die Einträge wurden gespeichert, aber das Profil konnte nicht hinzugefügt werden. Starte die App neu und prüfe deine Profile.';
+
+  @override
+  String get transferPairNote =>
+      'Ein Gerät zeigt den QR-Code, das andere scannt ihn mit der Handykamera. TV-zu-TV und Desktop werden nicht unterstützt.';
 }

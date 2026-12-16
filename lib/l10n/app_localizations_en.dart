@@ -7336,4 +7336,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String transferDirectionReceive(String peer) {
     return 'Receiving from $peer';
   }
+
+  @override
+  String get transferCommitting =>
+      'Saving on this device… This step cannot be cancelled.';
+
+  @override
+  String get transferErrorAdoptFailed =>
+      'Items were saved, but the profile could not be added. Restart the app and check your profiles.';
+
+  @override
+  String get transferPairNote =>
+      'One device shows the QR code and the other scans it with a phone camera. TV-to-TV and desktop are not supported.';
 }

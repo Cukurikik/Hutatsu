@@ -356,7 +356,7 @@ void main() {
           _snapshot(
             settings: {
               'nav_prefs': {
-                'tabs': ['library', 'home', 'search'],
+                'tabs': ['myList', 'home', 'search'],
               },
             },
           ),
@@ -364,7 +364,7 @@ void main() {
         current: _snapshot(
           settings: {
             'nav_prefs': {
-              'tabs': ['home', 'library'],
+              'tabs': ['home', 'myList'],
             },
           },
         ),
@@ -372,7 +372,7 @@ void main() {
         applySettings: true,
       );
       final write = plan.writes.singleWhere((w) => w.box == 'nav_prefs');
-      expect(write.value, ['home', 'library', 'search']);
+      expect(write.value, ['home', 'myList', 'search']);
     });
 
     test('E5 identity-less rows are rejected, never merged', () {

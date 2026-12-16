@@ -3422,5 +3422,8 @@
 	"transferErrorNoNetwork": "Hubungkan perangkat ini ke Wi-Fi dulu.",
 	"transferNothing": "Tidak ada yang baru untuk dipindah.",
 	"transferDirectionSend": "Mengirim ke {peer}",
-	"transferDirectionReceive": "Menerima dari {peer}"
+	"transferDirectionReceive": "Menerima dari {peer}",
+	"transferCommitting": "Menyimpan di perangkat ini… Langkah ini tidak bisa dibatalkan.",
+	"transferErrorAdoptFailed": "Item tersimpan, tetapi profil tidak bisa ditambahkan. Mulai ulang aplikasi dan periksa profilmu.",
+	"transferPairNote": "Satu perangkat menampilkan kode QR dan perangkat lain memindainya dengan kamera HP. TV-ke-TV dan desktop tidak didukung."
 }
