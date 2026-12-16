@@ -7067,11 +7067,11 @@ class AppLocalizationsId extends AppLocalizations {
       'Tidak ada aktivitas tercatat pada periode ini.';
 
   @override
-  String get statsLegacyTitle => 'Sebelum pencatatan dimulai';
+  String get statsLegacyTitle => 'Riwayat di perangkat ini';
 
   @override
   String statsLegacyBody(int watch, int read) {
-    return '$watch judul ditonton dan $read judul dibaca di riwayatmu. Waktu lama tidak bisa direkonstruksi, jadi tidak ditambahkan ke angka di atas.';
+    return '$watch judul ditonton dan $read judul dibaca ada di riwayatmu, termasuk judul dari sebelum pencatatan dimulai. Waktu lama tidak bisa direkonstruksi, jadi tidak ditambahkan ke angka di atas.';
   }
 
   @override
@@ -7102,5 +7102,28 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String statsDurationHoursMinutes(int hours, int minutes) {
     return '$hours jam $minutes mnt';
+  }
+
+  @override
+  String get statsRecordedCaveat =>
+      'Waktu tercatat menghitung detik konten: pemutaran hingga 2x dihitung penuh, pemutaran lebih cepat dihitung paling banyak dua kali waktu nyata, dan lompatan (seek) tidak dihitung. Waktu manga diperkirakan 20 detik per halaman.';
+
+  @override
+  String get statsSharePeriodMonth => 'Periode: bulan ini';
+
+  @override
+  String get statsSharePeriodYear => 'Periode: tahun ini';
+
+  @override
+  String get statsSharePeriodAll => 'Periode: seluruh waktu tercatat';
+
+  @override
+  String statsCurrentStreakAllTime(int count) {
+    return 'Runtutan saat ini, sepanjang waktu (hari): $count';
+  }
+
+  @override
+  String statsLongestStreakAllTime(int count) {
+    return 'Runtutan terpanjang, sepanjang waktu (hari): $count';
   }
 }

@@ -7097,11 +7097,11 @@ class AppLocalizationsPt extends AppLocalizations {
   String get statsEmptyPeriod => 'Nenhuma atividade registrada neste período.';
 
   @override
-  String get statsLegacyTitle => 'Antes do início do registro';
+  String get statsLegacyTitle => 'Histórico neste dispositivo';
 
   @override
   String statsLegacyBody(int watch, int read) {
-    return '$watch títulos assistidos e $read lidos no seu histórico. O tempo antigo não pode ser reconstruído, então não é somado aos números acima.';
+    return 'Há $watch títulos assistidos e $read lidos no seu histórico, incluindo títulos de antes do início do registro. O tempo antigo não pode ser reconstruído, então não é somado aos números acima.';
   }
 
   @override
@@ -7132,5 +7132,28 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String statsDurationHoursMinutes(int hours, int minutes) {
     return '$hours h $minutes min';
+  }
+
+  @override
+  String get statsRecordedCaveat =>
+      'O tempo registrado conta segundos de conteúdo: a reprodução até 2x conta por inteiro, a mais rápida conta no máximo o dobro do tempo real, e os saltos não contam. O tempo de mangá é estimado em 20 segundos por página.';
+
+  @override
+  String get statsSharePeriodMonth => 'Período: este mês';
+
+  @override
+  String get statsSharePeriodYear => 'Período: este ano';
+
+  @override
+  String get statsSharePeriodAll => 'Período: todo o tempo registrado';
+
+  @override
+  String statsCurrentStreakAllTime(int count) {
+    return 'Sequência atual, de todo o tempo (dias): $count';
+  }
+
+  @override
+  String statsLongestStreakAllTime(int count) {
+    return 'Maior sequência, de todo o tempo (dias): $count';
   }
 }

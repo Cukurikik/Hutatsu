@@ -3111,13 +3111,19 @@
 	"statsNoGenreData": "Noch nicht bekannt",
 	"statsEmpty": "Noch keine Aktivität aufgezeichnet. Schau oder lies etwas, dann erscheint es hier.",
 	"statsEmptyPeriod": "Keine Aktivität in diesem Zeitraum aufgezeichnet.",
-	"statsLegacyTitle": "Vor Aufzeichnungsbeginn",
-	"statsLegacyBody": "{watch} gesehene und {read} gelesene Titel in deinem Verlauf. Ältere Zeit lässt sich nicht rekonstruieren und wird oben nicht hinzugezählt.",
+	"statsLegacyTitle": "Verlauf auf diesem Gerät",
+	"statsLegacyBody": "{watch} gesehene und {read} gelesene Titel sind in deinem Verlauf, einschließlich Titeln von vor Aufzeichnungsbeginn. Ältere Zeit lässt sich nicht rekonstruieren und wird oben nicht hinzugezählt.",
 	"statsDownloadsDeferred": "Downloads sind noch nicht enthalten: Sie gehören zum ganzen Gerät, nicht zu einem Profil.",
 	"statsShareWrapped": "Wrapped teilen",
 	"statsWrappedTitle": "Mein Hutatsu Wrapped",
 	"statsInvalidEntries": "{count} unlesbare Einträge wurden übersprungen.",
 	"statsDurationSeconds": "{count} Sek.",
 	"statsDurationMinutes": "{count} Min.",
-	"statsDurationHoursMinutes": "{hours} Std. {minutes} Min."
+	"statsDurationHoursMinutes": "{hours} Std. {minutes} Min.",
+	"statsRecordedCaveat": "Aufgezeichnete Zeit zählt Inhaltssekunden: Wiedergabe bis 2x zählt voll, schnellere Wiedergabe höchstens doppelt so viel wie die Echtzeit, und Sprünge zählen nicht. Manga-Zeit wird mit 20 Sekunden pro Seite geschätzt.",
+	"statsSharePeriodMonth": "Zeitraum: dieser Monat",
+	"statsSharePeriodYear": "Zeitraum: dieses Jahr",
+	"statsSharePeriodAll": "Zeitraum: gesamte aufgezeichnete Zeit",
+	"statsCurrentStreakAllTime": "Aktuelle Serie, insgesamt (Tage): {count}",
+	"statsLongestStreakAllTime": "Längste Serie, insgesamt (Tage): {count}"
 }

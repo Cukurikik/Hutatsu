@@ -505,8 +505,20 @@ class ReadHistory {
   /// Persist progress. The local write is ALWAYS immediate (instant resume);
   /// the cloud push is throttled unless [flush] is true.
   Future<void> save(ReadEntry e, {bool flush = false}) async {
-    if (IncognitoMode.on) return; // incognito: don't record what's read
     final profileId = _profileId;
+    if (IncognitoMode.on) {
+      // Don't record what's read; only reset the ledger's in-memory
+      // baseline so this segment cannot leak into post-incognito credit.
+      _activityLedger?.noteIncognitoRead(
+        profileId: profileId,
+        sourceId: e.sourceId,
+        showId: e.showId,
+        chapterId: e.chapterId,
+        pos: e.pos,
+        total: e.total,
+      );
+      return;
+    }
     final key = _key(e.sourceId, ShowId(e.showId), profileId);
     final prev = _box.get(key);
     await _box.put(key, e.toJson());
@@ -527,6 +539,7 @@ class ReadHistory {
         prevChapterId: prev?['chapterId'] as String?,
         prevPos: (prev?['pos'] as num?)?.toInt(),
         prevTotal: (prev?['total'] as num?)?.toInt(),
+        prevUpdatedMs: (prev?['updatedMs'] as num?)?.toInt(),
         flush: flush,
       );
     } catch (_) {}

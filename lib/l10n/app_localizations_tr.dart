@@ -7061,11 +7061,11 @@ class AppLocalizationsTr extends AppLocalizations {
   String get statsEmptyPeriod => 'Bu dönemde kaydedilmiş etkinlik yok.';
 
   @override
-  String get statsLegacyTitle => 'Kayıt başlamadan önce';
+  String get statsLegacyTitle => 'Bu cihazdaki geçmiş';
 
   @override
   String statsLegacyBody(int watch, int read) {
-    return 'Geçmişinde $watch izlenen ve $read okunan başlık var. Eski süre yeniden oluşturulamadığı için yukarıdaki sayılara eklenmez.';
+    return 'Geçmişinde $watch izlenen ve $read okunan başlık var, kayıt başlamadan önceki başlıklar dahil. Eski süre yeniden oluşturulamadığı için yukarıdaki sayılara eklenmez.';
   }
 
   @override
@@ -7096,5 +7096,28 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String statsDurationHoursMinutes(int hours, int minutes) {
     return '$hours sa $minutes dk';
+  }
+
+  @override
+  String get statsRecordedCaveat =>
+      'Kaydedilen süre içerik saniyelerini sayar: 2x\'e kadar oynatma tam sayılır, daha hızlı oynatma en fazla gerçek sürenin iki katı sayılır ve atlamalar sayılmaz. Manga süresi sayfa başına 20 saniye olarak tahmin edilir.';
+
+  @override
+  String get statsSharePeriodMonth => 'Dönem: bu ay';
+
+  @override
+  String get statsSharePeriodYear => 'Dönem: bu yıl';
+
+  @override
+  String get statsSharePeriodAll => 'Dönem: kaydedilen tüm süre';
+
+  @override
+  String statsCurrentStreakAllTime(int count) {
+    return 'Güncel seri, tüm zamanlar (gün): $count';
+  }
+
+  @override
+  String statsLongestStreakAllTime(int count) {
+    return 'En uzun seri, tüm zamanlar (gün): $count';
   }
 }

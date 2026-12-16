@@ -83,7 +83,11 @@ void main() {
     );
     await settle(tester);
     expect(find.textContaining('No activity recorded yet'), findsOneWidget);
-    expect(find.textContaining('Before recording started'), findsOneWidget);
+    expect(find.textContaining('History on this device'), findsOneWidget);
+    expect(
+      find.textContaining('including titles from before recording started'),
+      findsOneWidget,
+    );
     expect(find.textContaining('5 watched titles'), findsOneWidget);
     final share = tester.widget<FilledButton>(
       find.byType(FilledButton),
@@ -102,6 +106,7 @@ void main() {
     expect(find.text('45 min'), findsOneWidget);
     expect(find.textContaining('2 h 15 min'), findsNothing);
     expect(find.textContaining('Since recording started'), findsOneWidget);
+    expect(find.textContaining('content seconds'), findsOneWidget);
     await tester.scrollUntilVisible(
       find.text('Action'),
       200,
@@ -171,10 +176,53 @@ void main() {
     );
     await settle(tester);
     expect(tester.takeException(), isNull);
+    await tester.scrollUntilVisible(
+      find.text('1 h 30 min'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     final semantics = tester.getSemantics(
       find.bySemanticsLabel('Recorded time: 1 h 30 min'),
     );
     expect(semantics.label, 'Recorded time: 1 h 30 min');
+  });
+
+
+  testWidgets('share names the period, all-time streak, genre coverage',
+      (tester) async {
+    await tester.runAsync(seed);
+    String? shared;
+    await tester.pumpWidget(app(onShare: (t) => shared = t));
+    await settle(tester);
+    // Semantics must not duplicate the count ("Episodes finished: 1: 1").
+    expect(find.bySemanticsLabel('Episodes finished: 1'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Share Wrapped'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(find.text('Share Wrapped'));
+    await settle(tester);
+    expect(shared, contains('Period: all recorded time'));
+    expect(shared, contains('all time'));
+    expect(shared, contains('Genre known for 100%'));
+    // Switch to Month and share again: the period line must follow.
+    await tester.scrollUntilVisible(
+      find.text('Month'),
+      -200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(find.text('Month'));
+    await settle(tester);
+    shared = null;
+    await tester.scrollUntilVisible(
+      find.text('Share Wrapped'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(find.text('Share Wrapped'));
+    await settle(tester);
+    expect(shared, contains('Period: this month'));
   });
 
   testWidgets('TV size renders and D-pad reaches the share button', (

@@ -66,10 +66,13 @@ class SettingsBackup {
   }
 
   /// Overwrites each box with the entries from [data].
-  /// Closed boxes and unknown box names are silently skipped.
-  /// Never calls `clear()` — only `putAll`.
+  /// Closed boxes and box names outside the [boxNames] allowlist are
+  /// silently skipped: a crafted backup must not write excluded boxes
+  /// (tokens, caches, the per-profile statistics ledger) just because
+  /// they happen to be open. Never calls `clear()` — only `putAll`.
   Future<void> merge(Map<String, dynamic> data) async {
     for (final entry in data.entries) {
+      if (!boxNames.contains(entry.key)) continue;
       final kv = entry.value;
       if (kv is! Map) continue;
       final box = _boxFor(entry.key);

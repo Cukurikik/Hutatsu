@@ -12217,13 +12217,13 @@ abstract class AppLocalizations {
   /// No description provided for @statsLegacyTitle.
   ///
   /// In en, this message translates to:
-  /// **'Before recording started'**
+  /// **'History on this device'**
   String get statsLegacyTitle;
 
   /// No description provided for @statsLegacyBody.
   ///
   /// In en, this message translates to:
-  /// **'{watch} watched titles and {read} read titles in your history. Older time cannot be reconstructed, so it is not added to the numbers above.'**
+  /// **'{watch} watched titles and {read} read titles are in your history, including titles from before recording started. Older time cannot be reconstructed, so it is not added to the numbers above.'**
   String statsLegacyBody(int watch, int read);
 
   /// No description provided for @statsDownloadsDeferred.
@@ -12267,6 +12267,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{hours} h {minutes} min'**
   String statsDurationHoursMinutes(int hours, int minutes);
+
+  /// No description provided for @statsRecordedCaveat.
+  ///
+  /// In en, this message translates to:
+  /// **'Recorded time counts content seconds: playback up to 2x counts in full, faster playback counts at most twice the real time, and seeks do not count. Manga time is estimated at 20 seconds per page.'**
+  String get statsRecordedCaveat;
+
+  /// No description provided for @statsSharePeriodMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Period: this month'**
+  String get statsSharePeriodMonth;
+
+  /// No description provided for @statsSharePeriodYear.
+  ///
+  /// In en, this message translates to:
+  /// **'Period: this year'**
+  String get statsSharePeriodYear;
+
+  /// No description provided for @statsSharePeriodAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Period: all recorded time'**
+  String get statsSharePeriodAll;
+
+  /// No description provided for @statsCurrentStreakAllTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Current streak, all time (days): {count}'**
+  String statsCurrentStreakAllTime(int count);
+
+  /// No description provided for @statsLongestStreakAllTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Longest streak, all time (days): {count}'**
+  String statsLongestStreakAllTime(int count);
 }
 
 class _AppLocalizationsDelegate

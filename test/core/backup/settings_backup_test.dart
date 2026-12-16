@@ -67,6 +67,22 @@ void main() {
     expect(Hive.box('viewer_profiles').get('profiles:local'), [profile]);
   });
 
+
+  test('merge refuses boxes outside the backup allowlist', () async {
+    final ledger = await Hive.openBox<Map>('activity_ledger');
+    final auth = await Hive.openBox('auth_cache');
+    await SettingsBackup().merge({
+      'activity_ledger': {
+        'injected': {'recordedMs': 999999},
+      },
+      'auth_cache': {'token': 'injected'},
+      'playback_prefs': {'defaultSpeed': 2.0},
+    });
+    expect(ledger.containsKey('injected'), isFalse);
+    expect(auth.containsKey('token'), isFalse);
+    expect(Hive.box('playback_prefs').get('defaultSpeed'), 2.0);
+  });
+
   // Regression: title_prefs is opened as Box<Map>; an untyped Hive.box() throws.
   test('handles a Box<Map>-typed box without a type mismatch', () async {
     Hive.box<Map>('title_prefs').put('src::1', {'quality': '720p'});

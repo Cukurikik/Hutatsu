@@ -3111,13 +3111,19 @@
 	"statsNoGenreData": "まだ不明",
 	"statsEmpty": "まだ記録がありません。視聴または読書するとここに表示されます。",
 	"statsEmptyPeriod": "この期間の記録はありません。",
-	"statsLegacyTitle": "記録開始前",
-	"statsLegacyBody": "履歴に視聴{watch}作品・読書{read}作品。過去の時間は再構成できないため、上の数字には加えていません。",
+	"statsLegacyTitle": "このデバイスの履歴",
+	"statsLegacyBody": "履歴に視聴{watch}作品・読書{read}作品があり、記録開始前の作品も含まれます。過去の時間は再構成できないため、上の数字には加えていません。",
 	"statsDownloadsDeferred": "ダウンロードはまだ含まれていません。プロフィールではなくデバイス全体のものだからです。",
 	"statsShareWrapped": "Wrappedを共有",
 	"statsWrappedTitle": "私のHutatsu Wrapped",
 	"statsInvalidEntries": "読み取れない記録{count}件をスキップしました。",
 	"statsDurationSeconds": "{count}秒",
 	"statsDurationMinutes": "{count}分",
-	"statsDurationHoursMinutes": "{hours}時間{minutes}分"
+	"statsDurationHoursMinutes": "{hours}時間{minutes}分",
+	"statsRecordedCaveat": "記録時間はコンテンツの秒数です。2倍速まではそのまま数え、それより速い再生は実時間の最大2倍まで、シークは数えません。マンガの時間は1ページ20秒で推定します。",
+	"statsSharePeriodMonth": "期間: 今月",
+	"statsSharePeriodYear": "期間: 今年",
+	"statsSharePeriodAll": "期間: 記録された全期間",
+	"statsCurrentStreakAllTime": "現在の連続記録、全期間（日）: {count}",
+	"statsLongestStreakAllTime": "最長連続記録、全期間（日）: {count}"
 }

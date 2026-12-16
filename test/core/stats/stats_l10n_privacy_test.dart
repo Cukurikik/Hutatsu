@@ -35,6 +35,12 @@ const _statsKeys = [
   'statsDurationSeconds',
   'statsDurationMinutes',
   'statsDurationHoursMinutes',
+  'statsRecordedCaveat',
+  'statsSharePeriodMonth',
+  'statsSharePeriodYear',
+  'statsSharePeriodAll',
+  'statsCurrentStreakAllTime',
+  'statsLongestStreakAllTime',
 ];
 
 Set<String> _placeholders(String value) =>

@@ -6871,11 +6871,11 @@ class AppLocalizationsZh extends AppLocalizations {
   String get statsEmptyPeriod => '此期间没有记录。';
 
   @override
-  String get statsLegacyTitle => '开始记录之前';
+  String get statsLegacyTitle => '此设备上的历史';
 
   @override
   String statsLegacyBody(int watch, int read) {
-    return '历史中有 $watch 部看过的和 $read 部读过的作品。过去的时间无法重建，因此不计入上面的数字。';
+    return '历史中有 $watch 部看过的和 $read 部读过的作品，包括开始记录之前的作品。过去的时间无法重建，因此不计入上面的数字。';
   }
 
   @override
@@ -6905,6 +6905,29 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String statsDurationHoursMinutes(int hours, int minutes) {
     return '$hours 小时 $minutes 分钟';
+  }
+
+  @override
+  String get statsRecordedCaveat =>
+      '记录时间按内容秒数计算：2倍速以内全额计算，更快的播放最多按真实时间的两倍计算，拖动进度不计算。漫画时间按每页20秒估算。';
+
+  @override
+  String get statsSharePeriodMonth => '周期：本月';
+
+  @override
+  String get statsSharePeriodYear => '周期：今年';
+
+  @override
+  String get statsSharePeriodAll => '周期：全部记录时间';
+
+  @override
+  String statsCurrentStreakAllTime(int count) {
+    return '当前连续记录，全时段（天）：$count';
+  }
+
+  @override
+  String statsLongestStreakAllTime(int count) {
+    return '最长连续记录，全时段（天）：$count';
   }
 }
 
@@ -12471,11 +12494,11 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get statsEmptyPeriod => '此期間沒有記錄。';
 
   @override
-  String get statsLegacyTitle => '開始記錄之前';
+  String get statsLegacyTitle => '此裝置上的歷史';
 
   @override
   String statsLegacyBody(int watch, int read) {
-    return '歷史中有 $watch 部看過的和 $read 部讀過的作品。過去的時間無法重建，因此不計入上面的數字。';
+    return '歷史中有 $watch 部看過的和 $read 部讀過的作品，包括開始記錄之前的作品。過去的時間無法重建，因此不計入上面的數字。';
   }
 
   @override
@@ -12505,5 +12528,28 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   @override
   String statsDurationHoursMinutes(int hours, int minutes) {
     return '$hours 小時 $minutes 分鐘';
+  }
+
+  @override
+  String get statsRecordedCaveat =>
+      '記錄時間按內容秒數計算：2倍速以內全額計算，更快的播放最多按真實時間的兩倍計算，拖動進度不計算。漫畫時間按每頁20秒估算。';
+
+  @override
+  String get statsSharePeriodMonth => '週期：本月';
+
+  @override
+  String get statsSharePeriodYear => '週期：今年';
+
+  @override
+  String get statsSharePeriodAll => '週期：全部記錄時間';
+
+  @override
+  String statsCurrentStreakAllTime(int count) {
+    return '目前連續記錄，全時段（天）：$count';
+  }
+
+  @override
+  String statsLongestStreakAllTime(int count) {
+    return '最長連續記錄，全時段（天）：$count';
   }
 }

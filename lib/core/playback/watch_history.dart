@@ -371,8 +371,22 @@ class WatchHistory {
     bool flush = false,
     bool recordActivity = true,
   }) async {
-    if (IncognitoMode.on) return; // incognito: don't record what's watched
     final profileId = _profileId;
+    if (IncognitoMode.on) {
+      // Don't record what's watched; only reset the ledger's in-memory
+      // baseline so this segment cannot leak into post-incognito credit.
+      if (recordActivity) {
+        _activityLedger?.noteIncognitoWatch(
+          profileId: profileId,
+          sourceId: e.sourceId,
+          showId: e.showId,
+          episodeId: e.episodeId,
+          positionMs: e.position.inMilliseconds,
+          durationMs: e.duration.inMilliseconds,
+        );
+      }
+      return;
+    }
     final key = _key(e.sourceId, ShowId(e.showId), profileId);
     final prev = recordActivity ? _box.get(key) : null;
     await _box.put(key, {
@@ -407,6 +421,7 @@ class WatchHistory {
           prevEpisodeId: prev?['episodeId'] as String?,
           prevPositionMs: (prev?['positionMs'] as num?)?.toInt(),
           prevDurationMs: (prev?['durationMs'] as num?)?.toInt(),
+          prevUpdatedAtMs: (prev?['updatedAt'] as num?)?.toInt(),
           flush: flush,
         );
       } catch (_) {}

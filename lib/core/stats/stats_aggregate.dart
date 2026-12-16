@@ -360,7 +360,6 @@ StatsResult aggregateStats(
   // the same segment is a correction, never a second helping.
   final merged = <String, LedgerEntry>{};
   final anonymous = <LedgerEntry>[];
-  final allValid = <LedgerEntry>[];
   for (final e in entries) {
     if (e.profileId != profileId) continue;
     if (!e.isValid) {
@@ -368,11 +367,6 @@ StatsResult aggregateStats(
       continue;
     }
     if (e.localDate.compareTo(today) > 0) continue;
-    allValid.add(e);
-    if (e.localDate.compareTo(start) < 0 ||
-        e.localDate.compareTo(end) >= 0) {
-      continue;
-    }
     final identity = e.identityKey;
     if (identity == null) {
       anonymous.add(e);
@@ -381,34 +375,23 @@ StatsResult aggregateStats(
     final key =
         '${e.localDate}|${e.kind.name}|$identity|${e.unitKey ?? ''}';
     final prev = merged[key];
-    if (prev == null) {
-      merged[key] = e;
-    } else {
-      merged[key] = prev.copyWith(
-        title: e.title.isNotEmpty ? e.title : prev.title,
-        genres: e.genres.isNotEmpty ? e.genres : prev.genres,
-        format: e.format != 'unknown' ? e.format : prev.format,
-        recordedMs: e.recordedMs > prev.recordedMs
-            ? e.recordedMs
-            : prev.recordedMs,
-        estimatedMs: e.estimatedMs > prev.estimatedMs
-            ? e.estimatedMs
-            : prev.estimatedMs,
-        unknownUnits: e.unknownUnits > prev.unknownUnits
-            ? e.unknownUnits
-            : prev.unknownUnits,
-        pagesRead: e.pagesRead > prev.pagesRead
-            ? e.pagesRead
-            : prev.pagesRead,
-        completed: prev.completed || e.completed,
-      );
-    }
+    merged[key] = prev == null ? e : _mergeDuplicate(prev, e);
   }
-  final rows = [...merged.values, ...anonymous];
+  // Deduped rows for every day (streaks) and for the period (the rest):
+  // a duplicate daily row must not double-count anywhere, including the
+  // active-day threshold.
+  final allRows = [...merged.values, ...anonymous];
+  final rows = [
+    for (final e in allRows)
+      if (e.localDate.compareTo(start) >= 0 &&
+          e.localDate.compareTo(end) < 0)
+        e,
+  ];
 
   var recordedMs = 0;
   var estimatedMs = 0;
-  var unknownUnits = 0;
+  final unknownUnitIds = <String>{};
+  var anonymousUnknownUnits = 0;
   var pagesRead = 0;
   final completedUnits = <String>{};
   final genreAgg = <String, _Agg>{};
@@ -424,7 +407,15 @@ StatsResult aggregateStats(
   for (final e in rows) {
     recordedMs += e.recordedMs;
     estimatedMs += e.estimatedMs;
-    unknownUnits += e.unknownUnits;
+    if (e.unknownUnits > 0) {
+      // Unique per unit across days and duplicate rows; only rows with
+      // no usable unit identity fall back to their raw count.
+      if (e.identityKey != null && (e.unitKey ?? '').isNotEmpty) {
+        unknownUnitIds.add('${e.kind.name}|${e.identityKey}|${e.unitKey}');
+      } else {
+        anonymousUnknownUnits += e.unknownUnits;
+      }
+    }
     pagesRead += e.pagesRead;
     periodDayMs[e.localDate] = (periodDayMs[e.localDate] ?? 0) + e.totalMs;
     if (e.completed) periodDayCompleted.add(e.localDate);
@@ -483,16 +474,19 @@ StatsResult aggregateStats(
     }
   }
 
+  // Zero-ms entries (a completion with unknown duration and no credited
+  // time) are never crowned top genre/format/title.
   List<RankedStat> ranked(Map<String, _Agg> map) => stableSorted(
     [
       for (final entry in map.entries)
-        RankedStat(
-          key: entry.key,
-          name: entry.value.name,
-          recordedMs: entry.value.recordedMs,
-          estimatedMs: entry.value.estimatedMs,
-          completedUnits: entry.value.units.length,
-        ),
+        if (entry.value.recordedMs + entry.value.estimatedMs > 0)
+          RankedStat(
+            key: entry.key,
+            name: entry.value.name,
+            recordedMs: entry.value.recordedMs,
+            estimatedMs: entry.value.estimatedMs,
+            completedUnits: entry.value.units.length,
+          ),
     ],
     _rankedOrder,
   );
@@ -500,7 +494,7 @@ StatsResult aggregateStats(
   // Streaks over every valid day up to today, whatever the period.
   final dayMs = <String, int>{};
   final dayCompleted = <String>{};
-  for (final e in allValid) {
+  for (final e in allRows) {
     dayMs[e.localDate] = (dayMs[e.localDate] ?? 0) + e.totalMs;
     if (e.completed) dayCompleted.add(e.localDate);
   }
@@ -532,7 +526,7 @@ StatsResult aggregateStats(
     period: period,
     recordedMs: recordedMs,
     estimatedMs: estimatedMs,
-    unknownUnits: unknownUnits,
+    unknownUnits: unknownUnitIds.length + anonymousUnknownUnits,
     episodesFinished: completedUnits
         .where((u) => u.startsWith('watch|'))
         .length,
@@ -567,3 +561,24 @@ class _Agg {
   int estimatedMs = 0;
   final Set<String> units = {};
 }
+
+
+/// Merges two daily rows for the same unit by taking the largest credit:
+/// a re-flush of the same segment is a correction, never a second helping.
+LedgerEntry _mergeDuplicate(LedgerEntry prev, LedgerEntry e) =>
+    prev.copyWith(
+      title: e.title.isNotEmpty ? e.title : prev.title,
+      genres: e.genres.isNotEmpty ? e.genres : prev.genres,
+      format: e.format != 'unknown' ? e.format : prev.format,
+      recordedMs: e.recordedMs > prev.recordedMs
+          ? e.recordedMs
+          : prev.recordedMs,
+      estimatedMs: e.estimatedMs > prev.estimatedMs
+          ? e.estimatedMs
+          : prev.estimatedMs,
+      unknownUnits: e.unknownUnits > prev.unknownUnits
+          ? e.unknownUnits
+          : prev.unknownUnits,
+      pagesRead: e.pagesRead > prev.pagesRead ? e.pagesRead : prev.pagesRead,
+      completed: prev.completed || e.completed,
+    );

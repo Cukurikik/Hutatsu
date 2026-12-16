@@ -6926,11 +6926,11 @@ class AppLocalizationsJa extends AppLocalizations {
   String get statsEmptyPeriod => 'この期間の記録はありません。';
 
   @override
-  String get statsLegacyTitle => '記録開始前';
+  String get statsLegacyTitle => 'このデバイスの履歴';
 
   @override
   String statsLegacyBody(int watch, int read) {
-    return '履歴に視聴$watch作品・読書$read作品。過去の時間は再構成できないため、上の数字には加えていません。';
+    return '履歴に視聴$watch作品・読書$read作品があり、記録開始前の作品も含まれます。過去の時間は再構成できないため、上の数字には加えていません。';
   }
 
   @override
@@ -6961,5 +6961,28 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String statsDurationHoursMinutes(int hours, int minutes) {
     return '$hours時間$minutes分';
+  }
+
+  @override
+  String get statsRecordedCaveat =>
+      '記録時間はコンテンツの秒数です。2倍速まではそのまま数え、それより速い再生は実時間の最大2倍まで、シークは数えません。マンガの時間は1ページ20秒で推定します。';
+
+  @override
+  String get statsSharePeriodMonth => '期間: 今月';
+
+  @override
+  String get statsSharePeriodYear => '期間: 今年';
+
+  @override
+  String get statsSharePeriodAll => '期間: 記録された全期間';
+
+  @override
+  String statsCurrentStreakAllTime(int count) {
+    return '現在の連続記録、全期間（日）: $count';
+  }
+
+  @override
+  String statsLongestStreakAllTime(int count) {
+    return '最長連続記録、全期間（日）: $count';
   }
 }

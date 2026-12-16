@@ -3345,13 +3345,19 @@
 	"statsNoGenreData": "Belum diketahui",
 	"statsEmpty": "Belum ada aktivitas tercatat. Tonton atau baca sesuatu dan akan muncul di sini.",
 	"statsEmptyPeriod": "Tidak ada aktivitas tercatat pada periode ini.",
-	"statsLegacyTitle": "Sebelum pencatatan dimulai",
-	"statsLegacyBody": "{watch} judul ditonton dan {read} judul dibaca di riwayatmu. Waktu lama tidak bisa direkonstruksi, jadi tidak ditambahkan ke angka di atas.",
+	"statsLegacyTitle": "Riwayat di perangkat ini",
+	"statsLegacyBody": "{watch} judul ditonton dan {read} judul dibaca ada di riwayatmu, termasuk judul dari sebelum pencatatan dimulai. Waktu lama tidak bisa direkonstruksi, jadi tidak ditambahkan ke angka di atas.",
 	"statsDownloadsDeferred": "Unduhan belum termasuk: unduhan milik seluruh perangkat, bukan satu profil.",
 	"statsShareWrapped": "Bagikan Wrapped",
 	"statsWrappedTitle": "Hutatsu Wrapped saya",
 	"statsInvalidEntries": "{count} catatan tidak terbaca dilewati.",
 	"statsDurationSeconds": "{count} dtk",
 	"statsDurationMinutes": "{count} mnt",
-	"statsDurationHoursMinutes": "{hours} jam {minutes} mnt"
+	"statsDurationHoursMinutes": "{hours} jam {minutes} mnt",
+	"statsRecordedCaveat": "Waktu tercatat menghitung detik konten: pemutaran hingga 2x dihitung penuh, pemutaran lebih cepat dihitung paling banyak dua kali waktu nyata, dan lompatan (seek) tidak dihitung. Waktu manga diperkirakan 20 detik per halaman.",
+	"statsSharePeriodMonth": "Periode: bulan ini",
+	"statsSharePeriodYear": "Periode: tahun ini",
+	"statsSharePeriodAll": "Periode: seluruh waktu tercatat",
+	"statsCurrentStreakAllTime": "Runtutan saat ini, sepanjang waktu (hari): {count}",
+	"statsLongestStreakAllTime": "Runtutan terpanjang, sepanjang waktu (hari): {count}"
 }

@@ -3262,13 +3262,19 @@
 	"statsNoGenreData": "Henüz bilinmiyor",
 	"statsEmpty": "Henüz kaydedilmiş etkinlik yok. Bir şey izle veya oku, burada görünsün.",
 	"statsEmptyPeriod": "Bu dönemde kaydedilmiş etkinlik yok.",
-	"statsLegacyTitle": "Kayıt başlamadan önce",
-	"statsLegacyBody": "Geçmişinde {watch} izlenen ve {read} okunan başlık var. Eski süre yeniden oluşturulamadığı için yukarıdaki sayılara eklenmez.",
+	"statsLegacyTitle": "Bu cihazdaki geçmiş",
+	"statsLegacyBody": "Geçmişinde {watch} izlenen ve {read} okunan başlık var, kayıt başlamadan önceki başlıklar dahil. Eski süre yeniden oluşturulamadığı için yukarıdaki sayılara eklenmez.",
 	"statsDownloadsDeferred": "İndirilenler henüz dahil değil: tek profile değil tüm cihaza aitler.",
 	"statsShareWrapped": "Wrapped paylaş",
 	"statsWrappedTitle": "Hutatsu Wrapped özetim",
 	"statsInvalidEntries": "{count} okunamayan kayıt atlandı.",
 	"statsDurationSeconds": "{count} sn",
 	"statsDurationMinutes": "{count} dk",
-	"statsDurationHoursMinutes": "{hours} sa {minutes} dk"
+	"statsDurationHoursMinutes": "{hours} sa {minutes} dk",
+	"statsRecordedCaveat": "Kaydedilen süre içerik saniyelerini sayar: 2x'e kadar oynatma tam sayılır, daha hızlı oynatma en fazla gerçek sürenin iki katı sayılır ve atlamalar sayılmaz. Manga süresi sayfa başına 20 saniye olarak tahmin edilir.",
+	"statsSharePeriodMonth": "Dönem: bu ay",
+	"statsSharePeriodYear": "Dönem: bu yıl",
+	"statsSharePeriodAll": "Dönem: kaydedilen tüm süre",
+	"statsCurrentStreakAllTime": "Güncel seri, tüm zamanlar (gün): {count}",
+	"statsLongestStreakAllTime": "En uzun seri, tüm zamanlar (gün): {count}"
 }

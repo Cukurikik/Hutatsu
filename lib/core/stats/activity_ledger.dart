@@ -8,20 +8,28 @@
 ///
 /// Credit rules (anti-seek, honest labels):
 ///  * Watch: a forward position delta for the same episode is credited as
-///    recorded time only when `0 < delta <= [kWatchDeltaCapMs]`. A seek
-///    jump, a backwards move, and pause (delta 0) credit nothing. This is
-///    content time, so 2x playback credits content seconds — stated in the
-///    UI caveat rather than silently "corrected".
+///    recorded time only when `0 < delta <= [kWatchDeltaCapMs]`, and never
+///    more than [kWatchMaxCreditRate]x the wall-clock time since the
+///    previous save of that episode, so repeated +20 s seeks cannot farm
+///    time faster than 2x real time. A seek jump, a backwards move, and
+///    pause (delta 0) credit nothing. This is content time, so playback
+///    up to 2x credits content seconds in full and faster playback is
+///    capped at twice the real time — stated in the UI caveat rather than
+///    silently "corrected".
 ///  * Read: manga page deltas are credited as *estimated* time at a fixed
-///    documented tariff ([kMangaPageEstimateMs] per page). Novel scroll
-///    permille has no honest page/minute conversion, so novel time stays
-///    unknown; only completed chapters and streak activity are counted.
+///    documented tariff ([kMangaPageEstimateMs] per page), bounded by
+///    wall-clock time so flipping pages instantly earns nothing. Novel
+///    scroll permille has no honest page/minute conversion, so novel time
+///    stays unknown; only completed chapters and streak activity count.
 ///  * A completed unit with no credited delta counts as an unknown-duration
 ///    unit, never as invented minutes.
-///  * Incognito credits nothing, and non-playback writes (cloud pull,
-///    backup restore, canonical merge) never pass through the hook: pull
-///    and restore write the history boxes directly, and the merge saves
-///    with `recordActivity: false`.
+///  * Incognito credits nothing. Saves made while incognito only reset
+///    the in-memory baseline for that unit, so the segment watched/read
+///    (or finished) in incognito cannot leak into the first delta or
+///    completion after incognito ends; nothing about it is persisted.
+///    Non-playback writes (cloud pull, backup restore, canonical merge)
+///    never pass through the hook: pull and restore write the history
+///    boxes directly, and the merge saves with `recordActivity: false`.
 library;
 
 import 'package:hive/hive.dart';
@@ -43,6 +51,14 @@ const int kWatchDeltaCapMs = 20000;
 /// Largest manga page jump one save may credit (a chapter-end jump is a
 /// seek, not reading).
 const int kMangaPageDeltaCap = 50;
+
+/// Watch credit may run at most this many times faster than wall-clock
+/// time between saves (the fastest speed the caveat promises in full).
+const int kWatchMaxCreditRate = 2;
+
+/// Fastest plausible manga page turn for credit purposes: a page flipped
+/// sooner than this after the previous save earns no estimated time.
+const int kMangaMinPageMs = 2000;
 
 /// Documented estimate tariff for manga reading time.
 const int kMangaPageEstimateMs = 20000;
@@ -75,6 +91,22 @@ int watchCreditMs({
   return delta;
 }
 
+/// Bounds a watch delta by wall-clock elapsed time between saves. A null
+/// [elapsedMs] (previous row carries no timestamp and this process never
+/// saw the unit) credits nothing: the save only resets the baseline.
+int wallBoundedWatchCreditMs(int creditMs, int? elapsedMs) {
+  if (creditMs <= 0 || elapsedMs == null || elapsedMs <= 0) return 0;
+  final cap = elapsedMs * kWatchMaxCreditRate;
+  return creditMs < cap ? creditMs : cap;
+}
+
+/// Bounds credited manga pages by wall-clock elapsed time between saves.
+int wallBoundedPages(int pages, int? elapsedMs) {
+  if (pages <= 0 || elapsedMs == null || elapsedMs <= 0) return 0;
+  final cap = elapsedMs ~/ kMangaMinPageMs;
+  return pages < cap ? pages : cap;
+}
+
 bool _watchFinished(int positionMs, int durationMs) =>
     durationMs > 0 && positionMs >= durationMs * 0.92;
 
@@ -103,7 +135,22 @@ class ActivityLedger {
     StatsMetadataLookup? metadataLookup,
   }) : _clock = clock,
        _currentProfileId = currentProfileId,
-       _metadataLookup = metadataLookup;
+       _metadataLookup = metadataLookup {
+    _live.removeWhere((r) => r.target == null);
+    _live.add(WeakReference(this));
+  }
+
+  /// Live instances, so a profile purge that deletes box rows directly
+  /// (ViewerProfileStore) can also drop in-memory pending credit instead
+  /// of letting a later flush resurrect the deleted profile.
+  static final Set<WeakReference<ActivityLedger>> _live = {};
+
+  static void dropPendingForProfile(ProfileId profileId) {
+    _live.removeWhere((r) => r.target == null);
+    for (final ref in _live) {
+      ref.target?._dropProfile(profileId);
+    }
+  }
 
   static const String boxName = 'activity_ledger';
   static const String _metaKey = 'meta:recordingStartedAt';
@@ -116,7 +163,78 @@ class ActivityLedger {
   /// statistics screen never misses the current session, and flushed on
   /// pause/stop saves so it survives the process.
   final Map<String, LedgerEntry> _pending = {};
-  String? _lastPruneDate;
+  final Map<String, String> _lastPruneDateByProfile = {};
+
+  /// Last incognito position per unit, in memory only: the baseline the
+  /// first post-incognito save is measured from.
+  final Map<String, _UnitMark> _incognitoBaselines = {};
+
+  /// Wall-clock time of the previous save per unit, for the credit bound.
+  final Map<String, _UnitMark> _lastSave = {};
+
+  String _unitKey(
+    ProfileId profileId,
+    StatsKind kind,
+    String sourceId,
+    String showId,
+    String unitId,
+  ) => '${profileId.value}|${kind.name}|$sourceId|$showId|$unitId';
+
+  void _dropProfile(ProfileId profileId) {
+    _pending.removeWhere((_, e) => e.profileId == profileId);
+    _incognitoBaselines.removeWhere((_, m) => m.profileId == profileId);
+    _lastSave.removeWhere((_, m) => m.profileId == profileId);
+    _lastPruneDateByProfile.remove(profileId.value);
+  }
+
+  /// Records an incognito save as a baseline reset only. Nothing is
+  /// persisted and no credit is earned; the first save after incognito
+  /// ends is measured from here, so neither the incognito segment nor an
+  /// incognito completion can leak into the ledger.
+  void noteIncognitoWatch({
+    required ProfileId profileId,
+    required String sourceId,
+    required String showId,
+    required String episodeId,
+    required int positionMs,
+    required int durationMs,
+  }) {
+    final key = _unitKey(profileId, StatsKind.watch, sourceId, showId,
+        episodeId);
+    final mark = _UnitMark(profileId, positionMs, durationMs,
+        _clock.now().millisecondsSinceEpoch);
+    _incognitoBaselines[key] = mark;
+    _lastSave[key] = mark;
+  }
+
+  void noteIncognitoRead({
+    required ProfileId profileId,
+    required String sourceId,
+    required String showId,
+    required String chapterId,
+    required int pos,
+    required int total,
+  }) {
+    final key =
+        _unitKey(profileId, StatsKind.read, sourceId, showId, chapterId);
+    final mark = _UnitMark(
+        profileId, pos, total, _clock.now().millisecondsSinceEpoch);
+    _incognitoBaselines[key] = mark;
+    _lastSave[key] = mark;
+  }
+
+  /// Wall-clock milliseconds since the previous save of this unit, from
+  /// this process's own observation when available, else from the stored
+  /// row's timestamp. Null when neither is known.
+  int? _elapsedMs(String key, int? prevUpdatedMs, bool sameUnit) {
+    final nowMs = _clock.now().millisecondsSinceEpoch;
+    final last = _lastSave[key];
+    if (last != null) return nowMs - last.atMs;
+    if (sameUnit && prevUpdatedMs != null && prevUpdatedMs > 0) {
+      return nowMs - prevUpdatedMs;
+    }
+    return null;
+  }
 
   static Future<void> init() async {
     if (!Hive.isBoxOpen(boxName)) {
@@ -147,6 +265,10 @@ class ActivityLedger {
     final key = profileScopedKey(pid, _metaKey);
     final existing = _box.get(key)?['recordingStartedAtMs'];
     if (existing is num) {
+      // Prune on every ensure (startup, first credit of a session), not
+      // only when recording first starts; the daily per-profile guard in
+      // _prune keeps this cheap.
+      await _prune(pid);
       return DateTime.fromMillisecondsSinceEpoch(existing.toInt());
     }
     final now = _clock.now();
@@ -170,8 +292,8 @@ class ActivityLedger {
 
   Future<void> _prune(ProfileId pid) async {
     final today = localDateOf(_clock.now());
-    if (_lastPruneDate == today) return;
-    _lastPruneDate = today;
+    if (_lastPruneDateByProfile[pid.value] == today) return;
+    _lastPruneDateByProfile[pid.value] = today;
     final cutoff = shiftLocalDate(today, -kLedgerRetentionDays);
     for (final key in _box.keys.toList()) {
       if (!profileOwnsKey(key, pid)) continue;
@@ -246,7 +368,7 @@ class ActivityLedger {
   /// profile-delete purge also lists [boxName]; this covers callers that
   /// hold the ledger directly.
   Future<void> purgeProfile(ProfileId profileId) async {
-    _pending.removeWhere((_, e) => e.profileId == profileId);
+    _dropProfile(profileId);
     if (!_open) return;
     for (final key in _box.keys.toList()) {
       if (profileOwnsKey(key, profileId)) await _box.delete(key);
@@ -294,13 +416,40 @@ class ActivityLedger {
     String? prevEpisodeId,
     int? prevPositionMs,
     int? prevDurationMs,
+    int? prevUpdatedAtMs,
     bool flush = false,
   }) async {
-    final credit = watchCreditMs(
-      prevEpisodeId: prevEpisodeId,
-      prevPositionMs: prevPositionMs,
-      episodeId: episodeId,
-      positionMs: positionMs,
+    if (IncognitoMode.on) {
+      noteIncognitoWatch(
+        profileId: profileId,
+        sourceId: sourceId,
+        showId: showId,
+        episodeId: episodeId,
+        positionMs: positionMs,
+        durationMs: durationMs,
+      );
+      return;
+    }
+    final key =
+        _unitKey(profileId, StatsKind.watch, sourceId, showId, episodeId);
+    final baseline = _incognitoBaselines.remove(key);
+    if (baseline != null) {
+      prevEpisodeId = episodeId;
+      prevPositionMs = baseline.pos;
+      prevDurationMs = baseline.total;
+    }
+    final elapsed = _elapsedMs(key, prevUpdatedAtMs,
+        baseline != null || prevEpisodeId == episodeId);
+    _lastSave[key] = _UnitMark(profileId, positionMs, durationMs,
+        _clock.now().millisecondsSinceEpoch);
+    final credit = wallBoundedWatchCreditMs(
+      watchCreditMs(
+        prevEpisodeId: prevEpisodeId,
+        prevPositionMs: prevPositionMs,
+        episodeId: episodeId,
+        positionMs: positionMs,
+      ),
+      elapsed,
     );
     final finishedNow = _watchFinished(positionMs, durationMs);
     final finishedBefore =
@@ -350,15 +499,41 @@ class ActivityLedger {
     String? prevChapterId,
     int? prevPos,
     int? prevTotal,
+    int? prevUpdatedMs,
     bool flush = false,
   }) async {
-    final (estimatedMs, pages) = readCredit(
+    if (IncognitoMode.on) {
+      noteIncognitoRead(
+        profileId: profileId,
+        sourceId: sourceId,
+        showId: showId,
+        chapterId: chapterId,
+        pos: pos,
+        total: total,
+      );
+      return;
+    }
+    final key =
+        _unitKey(profileId, StatsKind.read, sourceId, showId, chapterId);
+    final baseline = _incognitoBaselines.remove(key);
+    if (baseline != null) {
+      prevChapterId = chapterId;
+      prevPos = baseline.pos;
+      prevTotal = baseline.total;
+    }
+    final elapsed = _elapsedMs(
+        key, prevUpdatedMs, baseline != null || prevChapterId == chapterId);
+    _lastSave[key] =
+        _UnitMark(profileId, pos, total, _clock.now().millisecondsSinceEpoch);
+    final (_, rawPages) = readCredit(
       isManga: typeName == 'manga',
       prevChapterId: prevChapterId,
       prevPos: prevPos,
       chapterId: chapterId,
       pos: pos,
     );
+    final pages = wallBoundedPages(rawPages, elapsed);
+    final estimatedMs = pages * kMangaPageEstimateMs;
     final finishedNow = _readFinished(pos, total);
     final finishedBefore =
         prevChapterId == chapterId &&
@@ -394,4 +569,15 @@ class ActivityLedger {
       flush: flush,
     );
   }
+}
+
+
+/// In-memory mark for one unit: an incognito baseline or the previous
+/// save's wall-clock time. Never persisted.
+class _UnitMark {
+  const _UnitMark(this.profileId, this.pos, this.total, this.atMs);
+  final ProfileId profileId;
+  final int pos;
+  final int total;
+  final int atMs;
 }

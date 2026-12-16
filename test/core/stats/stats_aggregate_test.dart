@@ -311,6 +311,43 @@ void main() {
     });
   });
 
+
+    test('streak dedupes duplicate daily rows before the threshold', () {
+      final r = agg([
+        e(localDate: '2026-12-15', recordedMs: 60000),
+        e(localDate: '2026-12-16', recordedMs: 30000),
+        e(localDate: '2026-12-16', recordedMs: 30000), // duplicate row
+      ]);
+      // Today has 30s once, not 60s twice: yesterday keeps the streak.
+      expect(r.currentStreak, 1);
+      expect(r.longestStreak, 1);
+      expect(r.activeDays, 1);
+    });
+
+    test('unknown units are unique per unit, not per row', () {
+      final r = agg([
+        e(localDate: '2026-12-14', unknownUnits: 1, completed: true),
+        e(localDate: '2026-12-15', unknownUnits: 1, completed: true),
+        e(localDate: '2026-12-15', unknownUnits: 1, completed: true),
+        e(localDate: '2026-12-15', unit: 'ep2', unknownUnits: 1,
+            completed: true),
+      ]);
+      expect(r.unknownUnits, 2);
+      expect(r.episodesFinished, 2);
+    });
+
+    test('zero-ms entries are never crowned top genre/format/title', () {
+      final r = agg([
+        e(localDate: '2026-12-16', genres: const ['Action'],
+            unknownUnits: 1, completed: true),
+        e(showId: 's2', title: 'Drama Show', localDate: '2026-12-16',
+            recordedMs: 1000, genres: const ['Drama'], format: 'movie'),
+      ]);
+      expect(r.topGenres.map((g) => g.name), ['Drama']);
+      expect(r.topFormats.map((f) => f.name), ['movie']);
+      expect(r.topTitles.map((t) => t.name), ['Drama Show']);
+    });
+
   group('streak', () {
     StatsResult streak(List<LedgerEntry> rows, DateTime now) =>
         agg(rows, now: now);

@@ -5,6 +5,8 @@ import 'package:hive/hive.dart';
 import 'package:hutatsu/core/models/provider_info.dart';
 import 'package:hutatsu/core/playback/watch_history.dart';
 import 'package:hutatsu/core/privacy/incognito_mode.dart';
+import 'package:hutatsu/core/profiles/viewer_profile.dart';
+import 'package:hutatsu/core/theme/theme_controller.dart';
 import 'package:hutatsu/core/profiles/profile_scope.dart';
 import 'package:hutatsu/core/reading/read_history.dart';
 import 'package:hutatsu/core/stats/activity_ledger.dart';
@@ -44,13 +46,16 @@ void main() {
     int durationSec = 1440,
     ProfileId profile = kDefaultProfileId,
     bool flush = false,
+    int advanceSec = 10,
+    ActivityLedger? useLedger,
   }) async {
+    clock.advance(Duration(seconds: advanceSec));
     final history = WatchHistory(
       SupabaseService(),
       () => null,
       remote: FakeHistoryRemote(),
       currentProfileId: () => profile,
-      activityLedger: ledger,
+      activityLedger: useLedger ?? ledger,
     );
     await history.save(
       HistoryEntry(
@@ -149,9 +154,9 @@ void main() {
     await watch(110);
     IncognitoMode.notifier.value = false;
     await watch(120);
-    // The incognito save never landed, so the delta is measured from the
-    // last recorded row (100 -> 120 = 20s, exactly at the cap).
-    expect(result().recordedMs, 20000);
+    // Only the post-incognito segment counts (110 -> 120); the incognito
+    // segment (100 -> 110) must not leak into the delta.
+    expect(result().recordedMs, 10000);
   });
 
   test('profiles are isolated and purge removes only that profile',
@@ -187,7 +192,9 @@ void main() {
       type: ProviderType.manga,
     );
     await read.save(manga(0));
+    clock.advance(const Duration(seconds: 15));
     await read.save(manga(5)); // 5 pages estimated
+    clock.advance(const Duration(seconds: 40));
     await read.save(manga(19), flush: true); // last page: finished
     var r = result();
     expect(r.pagesRead, 19);
@@ -241,6 +248,164 @@ void main() {
     await box.put('day:2020-01-01:watch:lama', old.toMap());
     await ledger.ensureRecordingStarted();
     expect(box.containsKey('day:2020-01-01:watch:lama'), isFalse);
+  });
+
+
+  test('incognito completion does not leak after incognito ends', () async {
+    await watch(1000);
+    IncognitoMode.notifier.value = true;
+    await watch(1430); // finished while incognito
+    IncognitoMode.notifier.value = false;
+    await watch(1435);
+    await watch(1440, flush: true);
+    final r = result();
+    expect(r.episodesFinished, 0);
+    expect(r.unknownUnits, 0);
+    // Only the post-incognito segment (1430 -> 1440) is credited.
+    expect(r.recordedMs, 10000);
+  });
+
+  test('incognito reading leaks neither pages nor completion', () async {
+    final read = ReadHistory(
+      SupabaseService(),
+      () => null,
+      remote: FakeReadingHistoryRemote(),
+      activityLedger: ledger,
+    );
+    ReadEntry manga(String show, String chapter, int pos, int total) =>
+        ReadEntry(
+          sourceId: const SourceId('src'),
+          showId: ShowId(show),
+          title: 'Manga',
+          chapterId: ChapterId(chapter),
+          chapterUrl: const ChapterUrl('https://x/ch'),
+          pos: pos,
+          total: total,
+          updatedMs: clock.now().millisecondsSinceEpoch,
+          type: ProviderType.manga,
+        );
+    // Partial incognito read: only post-incognito pages count.
+    await read.save(manga('m1', 'ch1', 0, 20));
+    IncognitoMode.notifier.value = true;
+    await read.save(manga('m1', 'ch1', 5, 20));
+    IncognitoMode.notifier.value = false;
+    clock.advance(const Duration(seconds: 30));
+    await read.save(manga('m1', 'ch1', 7, 20));
+    // Completion inside incognito must not surface afterwards.
+    await read.save(manga('m2', 'ch9', 0, 20));
+    IncognitoMode.notifier.value = true;
+    await read.save(manga('m2', 'ch9', 19, 20));
+    IncognitoMode.notifier.value = false;
+    await read.save(manga('m2', 'ch9', 19, 20), flush: true);
+    final r = result();
+    expect(r.pagesRead, 2);
+    expect(r.estimatedMs, 2 * kMangaPageEstimateMs);
+    expect(r.chaptersFinished, 0);
+    expect(r.unknownUnits, 0);
+  });
+
+  test('seek-farming is bounded by wall-clock time between saves', () async {
+    await watch(0, advanceSec: 0);
+    for (var i = 1; i <= 10; i++) {
+      await watch(15 * i, advanceSec: 0); // instant +15s seeks
+    }
+    expect(result().recordedMs, 0);
+    // 5 real seconds can credit at most 2x = 10 content seconds.
+    await watch(165, advanceSec: 5);
+    expect(result().recordedMs, 10000);
+    // Legit 2x playback: 20 content seconds in 10 wall seconds.
+    await watch(185, advanceSec: 10, flush: true);
+    expect(result().recordedMs, 30000);
+  });
+
+  test('wall bound survives a ledger restart via prev updatedAt', () async {
+    await watch(100);
+    await watch(110, flush: true);
+    expect(result().recordedMs, 10000);
+    final restarted = ActivityLedger(clock: clock);
+    await watch(125, advanceSec: 0, useLedger: restarted, flush: true);
+    final data = restarted.entriesFor(kDefaultProfileId);
+    final r = aggregateStats(
+      data.entries,
+      profileId: kDefaultProfileId,
+      period: StatsPeriod.all,
+      nowLocal: clock.now(),
+    );
+    expect(r.recordedMs, 10000);
+  });
+
+  test('manga flip-farming is bounded by wall-clock time', () async {
+    final read = ReadHistory(
+      SupabaseService(),
+      () => null,
+      remote: FakeReadingHistoryRemote(),
+      activityLedger: ledger,
+    );
+    ReadEntry manga(int pos) => ReadEntry(
+      sourceId: const SourceId('src'),
+      showId: const ShowId('m1'),
+      title: 'Manga',
+      chapterId: const ChapterId('ch1'),
+      chapterUrl: const ChapterUrl('https://x/ch1'),
+      pos: pos,
+      total: 200,
+      updatedMs: clock.now().millisecondsSinceEpoch,
+      type: ProviderType.manga,
+    );
+    await read.save(manga(0));
+    await read.save(manga(50)); // instant flip
+    await read.save(manga(100)); // instant flip again
+    expect(result().pagesRead, 0);
+    expect(result().estimatedMs, 0);
+    clock.advance(const Duration(seconds: 20));
+    await read.save(manga(110), flush: true); // 10 pages in 20s: plausible
+    expect(result().pagesRead, 10);
+    expect(result().estimatedMs, 10 * kMangaPageEstimateMs);
+  });
+
+  test('prune runs periodically, per profile, not only at first start',
+      () async {
+    await ledger.ensureRecordingStarted();
+    final box = Hive.box<Map>(ActivityLedger.boxName);
+    LedgerEntry old(String profile) => LedgerEntry(
+      profileId: profile,
+      localDate: '2020-01-01',
+      kind: StatsKind.watch,
+      sourceId: 'src',
+      showId: 'show1',
+      recordedMs: 60000,
+    );
+    await box.put('day:2020-01-01:watch:lama', old('default').toMap());
+    await box.put(
+      profileScopedKey(const ProfileId('p2'), 'day:2020-01-01:watch:lama'),
+      old('p2').toMap(),
+    );
+    clock.advance(const Duration(days: 1));
+    await ledger.ensureRecordingStarted();
+    await ledger.ensureRecordingStarted(const ProfileId('p2'));
+    expect(box.containsKey('day:2020-01-01:watch:lama'), isFalse);
+    expect(
+      box.containsKey(
+        profileScopedKey(const ProfileId('p2'), 'day:2020-01-01:watch:lama'),
+      ),
+      isFalse,
+    );
+  });
+
+  test('deleting a profile clears pending ledger credit', () async {
+    await ViewerProfileStore.init();
+    await ThemeController.init();
+    final profiles = ViewerProfileStore();
+    await profiles.loadForUser();
+    final profile = (await profiles.create('Private'))!;
+    final pid = ProfileId(profile.id);
+    await watch(100, profile: pid);
+    await watch(110, profile: pid); // pending, not flushed
+    expect(ledger.hasPending, isTrue);
+    expect(await profiles.delete(pid), isTrue);
+    expect(ledger.entriesFor(pid).entries, isEmpty);
+    await ledger.flush(); // must not resurrect the deleted profile
+    expect(ledger.entriesFor(pid).entries, isEmpty);
   });
 
   test('pure credit caps', () {

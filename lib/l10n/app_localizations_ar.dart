@@ -7116,11 +7116,11 @@ class AppLocalizationsAr extends AppLocalizations {
   String get statsEmptyPeriod => 'لا نشاط مسجل في هذه الفترة.';
 
   @override
-  String get statsLegacyTitle => 'قبل بدء التسجيل';
+  String get statsLegacyTitle => 'السجل على هذا الجهاز';
 
   @override
   String statsLegacyBody(int watch, int read) {
-    return '$watch عنوانًا شاهدته و$read عنوانًا قرأته في سجلك. لا يمكن إعادة بناء الوقت القديم، لذا لا يُضاف إلى الأرقام أعلاه.';
+    return 'يوجد $watch عنوانًا شاهدته و$read عنوانًا قرأته في سجلك، بما في ذلك عناوين من قبل بدء التسجيل. لا يمكن إعادة بناء الوقت القديم، لذا لا يُضاف إلى الأرقام أعلاه.';
   }
 
   @override
@@ -7151,5 +7151,28 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String statsDurationHoursMinutes(int hours, int minutes) {
     return '$hours س $minutes د';
+  }
+
+  @override
+  String get statsRecordedCaveat =>
+      'الوقت المسجل يحسب ثواني المحتوى: التشغيل حتى 2x يُحسب كاملًا، والتشغيل الأسرع يُحسب بحد أقصى ضعف الوقت الحقيقي، والقفزات لا تُحسب. وقت المانغا يُقدَّر بـ20 ثانية لكل صفحة.';
+
+  @override
+  String get statsSharePeriodMonth => 'الفترة: هذا الشهر';
+
+  @override
+  String get statsSharePeriodYear => 'الفترة: هذا العام';
+
+  @override
+  String get statsSharePeriodAll => 'الفترة: كل الوقت المسجل';
+
+  @override
+  String statsCurrentStreakAllTime(int count) {
+    return 'السلسلة الحالية، منذ البداية (أيام): $count';
+  }
+
+  @override
+  String statsLongestStreakAllTime(int count) {
+    return 'أطول سلسلة، منذ البداية (أيام): $count';
   }
 }

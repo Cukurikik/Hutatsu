@@ -3263,13 +3263,19 @@
 	"statsNoGenreData": "غير معروف بعد",
 	"statsEmpty": "لا نشاط مسجل بعد. شاهد أو اقرأ شيئًا وسيظهر هنا.",
 	"statsEmptyPeriod": "لا نشاط مسجل في هذه الفترة.",
-	"statsLegacyTitle": "قبل بدء التسجيل",
-	"statsLegacyBody": "{watch} عنوانًا شاهدته و{read} عنوانًا قرأته في سجلك. لا يمكن إعادة بناء الوقت القديم، لذا لا يُضاف إلى الأرقام أعلاه.",
+	"statsLegacyTitle": "السجل على هذا الجهاز",
+	"statsLegacyBody": "يوجد {watch} عنوانًا شاهدته و{read} عنوانًا قرأته في سجلك، بما في ذلك عناوين من قبل بدء التسجيل. لا يمكن إعادة بناء الوقت القديم، لذا لا يُضاف إلى الأرقام أعلاه.",
 	"statsDownloadsDeferred": "التنزيلات غير مشمولة بعد: فهي تخص الجهاز بأكمله لا ملفًا واحدًا.",
 	"statsShareWrapped": "مشاركة الملخص",
 	"statsWrappedTitle": "ملخص Hutatsu الخاص بي",
 	"statsInvalidEntries": "تم تخطي {count} سجل غير قابل للقراءة.",
 	"statsDurationSeconds": "{count} ث",
 	"statsDurationMinutes": "{count} د",
-	"statsDurationHoursMinutes": "{hours} س {minutes} د"
+	"statsDurationHoursMinutes": "{hours} س {minutes} د",
+	"statsRecordedCaveat": "الوقت المسجل يحسب ثواني المحتوى: التشغيل حتى 2x يُحسب كاملًا، والتشغيل الأسرع يُحسب بحد أقصى ضعف الوقت الحقيقي، والقفزات لا تُحسب. وقت المانغا يُقدَّر بـ20 ثانية لكل صفحة.",
+	"statsSharePeriodMonth": "الفترة: هذا الشهر",
+	"statsSharePeriodYear": "الفترة: هذا العام",
+	"statsSharePeriodAll": "الفترة: كل الوقت المسجل",
+	"statsCurrentStreakAllTime": "السلسلة الحالية، منذ البداية (أيام): {count}",
+	"statsLongestStreakAllTime": "أطول سلسلة، منذ البداية (أيام): {count}"
 }

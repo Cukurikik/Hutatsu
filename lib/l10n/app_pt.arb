@@ -3263,13 +3263,19 @@
 	"statsNoGenreData": "Ainda desconhecido",
 	"statsEmpty": "Nenhuma atividade registrada ainda. Assista ou leia algo e aparecerá aqui.",
 	"statsEmptyPeriod": "Nenhuma atividade registrada neste período.",
-	"statsLegacyTitle": "Antes do início do registro",
-	"statsLegacyBody": "{watch} títulos assistidos e {read} lidos no seu histórico. O tempo antigo não pode ser reconstruído, então não é somado aos números acima.",
+	"statsLegacyTitle": "Histórico neste dispositivo",
+	"statsLegacyBody": "Há {watch} títulos assistidos e {read} lidos no seu histórico, incluindo títulos de antes do início do registro. O tempo antigo não pode ser reconstruído, então não é somado aos números acima.",
 	"statsDownloadsDeferred": "Os downloads ainda não estão incluídos: pertencem a todo o dispositivo, não a um perfil.",
 	"statsShareWrapped": "Compartilhar Wrapped",
 	"statsWrappedTitle": "Meu Hutatsu Wrapped",
 	"statsInvalidEntries": "{count} registros ilegíveis foram ignorados.",
 	"statsDurationSeconds": "{count} s",
 	"statsDurationMinutes": "{count} min",
-	"statsDurationHoursMinutes": "{hours} h {minutes} min"
+	"statsDurationHoursMinutes": "{hours} h {minutes} min",
+	"statsRecordedCaveat": "O tempo registrado conta segundos de conteúdo: a reprodução até 2x conta por inteiro, a mais rápida conta no máximo o dobro do tempo real, e os saltos não contam. O tempo de mangá é estimado em 20 segundos por página.",
+	"statsSharePeriodMonth": "Período: este mês",
+	"statsSharePeriodYear": "Período: este ano",
+	"statsSharePeriodAll": "Período: todo o tempo registrado",
+	"statsCurrentStreakAllTime": "Sequência atual, de todo o tempo (dias): {count}",
+	"statsLongestStreakAllTime": "Maior sequência, de todo o tempo (dias): {count}"
 }

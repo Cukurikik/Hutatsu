@@ -3111,13 +3111,19 @@
 	"statsNoGenreData": "Pas encore connu",
 	"statsEmpty": "Aucune activité enregistrée. Regarde ou lis quelque chose et cela apparaîtra ici.",
 	"statsEmptyPeriod": "Aucune activité enregistrée sur cette période.",
-	"statsLegacyTitle": "Avant le début de l'enregistrement",
-	"statsLegacyBody": "{watch} titres regardés et {read} titres lus dans ton historique. Le temps passé ne peut pas être reconstruit, il n'est donc pas ajouté aux chiffres ci-dessus.",
+	"statsLegacyTitle": "Historique sur cet appareil",
+	"statsLegacyBody": "{watch} titres regardés et {read} titres lus sont dans ton historique, y compris des titres d'avant le début de l'enregistrement. Le temps passé ne peut pas être reconstruit, il n'est donc pas ajouté aux chiffres ci-dessus.",
 	"statsDownloadsDeferred": "Les téléchargements ne sont pas encore inclus : ils appartiennent à tout l'appareil, pas à un profil.",
 	"statsShareWrapped": "Partager le Wrapped",
 	"statsWrappedTitle": "Mon Hutatsu Wrapped",
 	"statsInvalidEntries": "{count} enregistrements illisibles ont été ignorés.",
 	"statsDurationSeconds": "{count} s",
 	"statsDurationMinutes": "{count} min",
-	"statsDurationHoursMinutes": "{hours} h {minutes} min"
+	"statsDurationHoursMinutes": "{hours} h {minutes} min",
+	"statsRecordedCaveat": "Le temps enregistré compte les secondes de contenu : la lecture jusqu'à 2x compte en entier, une lecture plus rapide compte au plus le double du temps réel, et les sauts ne comptent pas. Le temps manga est estimé à 20 secondes par page.",
+	"statsSharePeriodMonth": "Période : ce mois-ci",
+	"statsSharePeriodYear": "Période : cette année",
+	"statsSharePeriodAll": "Période : tout le temps enregistré",
+	"statsCurrentStreakAllTime": "Série actuelle, depuis le début (jours) : {count}",
+	"statsLongestStreakAllTime": "Plus longue série, depuis le début (jours) : {count}"
 }

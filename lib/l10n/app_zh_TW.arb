@@ -3111,13 +3111,19 @@
 	"statsNoGenreData": "尚不清楚",
 	"statsEmpty": "尚無記錄。觀看或閱讀後會顯示在這裡。",
 	"statsEmptyPeriod": "此期間沒有記錄。",
-	"statsLegacyTitle": "開始記錄之前",
-	"statsLegacyBody": "歷史中有 {watch} 部看過的和 {read} 部讀過的作品。過去的時間無法重建，因此不計入上面的數字。",
+	"statsLegacyTitle": "此裝置上的歷史",
+	"statsLegacyBody": "歷史中有 {watch} 部看過的和 {read} 部讀過的作品，包括開始記錄之前的作品。過去的時間無法重建，因此不計入上面的數字。",
 	"statsDownloadsDeferred": "下載尚未包含：它們屬於整個裝置，而非單一資料。",
 	"statsShareWrapped": "分享 Wrapped",
 	"statsWrappedTitle": "我的 Hutatsu Wrapped",
 	"statsInvalidEntries": "跳過了 {count} 條無法讀取的記錄。",
 	"statsDurationSeconds": "{count} 秒",
 	"statsDurationMinutes": "{count} 分鐘",
-	"statsDurationHoursMinutes": "{hours} 小時 {minutes} 分鐘"
+	"statsDurationHoursMinutes": "{hours} 小時 {minutes} 分鐘",
+	"statsRecordedCaveat": "記錄時間按內容秒數計算：2倍速以內全額計算，更快的播放最多按真實時間的兩倍計算，拖動進度不計算。漫畫時間按每頁20秒估算。",
+	"statsSharePeriodMonth": "週期：本月",
+	"statsSharePeriodYear": "週期：今年",
+	"statsSharePeriodAll": "週期：全部記錄時間",
+	"statsCurrentStreakAllTime": "目前連續記錄，全時段（天）：{count}",
+	"statsLongestStreakAllTime": "最長連續記錄，全時段（天）：{count}"
 }

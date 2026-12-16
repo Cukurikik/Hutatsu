@@ -12,6 +12,7 @@ import '../environment.dart';
 import '../supabase/supabase_service.dart';
 import '../theme/theme_controller.dart';
 import 'profile_scope.dart';
+import '../stats/activity_ledger.dart';
 
 export 'profile_scope.dart' show kDefaultProfileId;
 import 'package:json_annotation/json_annotation.dart';
@@ -802,6 +803,9 @@ class ViewerProfileStore {
   }
 
   Future<void> _deleteLocalProfileData(ProfileId profileId) async {
+    // Pending in-memory statistics credit must die with the profile too,
+    // or a later ledger flush would resurrect its rows.
+    ActivityLedger.dropPendingForProfile(profileId);
     final prefix = profileScopePrefix(profileId);
     for (final name in [
       'my_list',
@@ -815,10 +819,32 @@ class ViewerProfileStore {
       'activity_ledger',
     ]) {
       if (!Hive.isBoxOpen(name)) continue;
-      final box = Hive.box(name);
+      // Boxes open with different value types (watch/read history and the
+      // ledger are Box<Map>); an untyped Hive.box(name) throws for those,
+      // which would abort the purge halfway.
+      final box = _openBox(name);
+      if (box == null) continue;
       for (final key in box.keys.toList()) {
         if (key is String && key.startsWith(prefix)) await box.delete(key);
       }
+    }
+  }
+
+  dynamic _openBox(String name) {
+    try {
+      return Hive.box<Map>(name);
+    } catch (_) {
+      /* not a Box<Map> */
+    }
+    try {
+      return Hive.box<String>(name);
+    } catch (_) {
+      /* not a Box<String> */
+    }
+    try {
+      return Hive.box(name);
+    } catch (_) {
+      return null;
     }
   }
 

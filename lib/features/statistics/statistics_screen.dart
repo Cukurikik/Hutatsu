@@ -48,6 +48,14 @@ String buildWrappedShareText(
 ) {
   final lines = <String>[
     l10n.statsWrappedTitle,
+    // The period the numbers cover, named explicitly: a month Wrapped
+    // must never read as all-time (streaks below are all-time and are
+    // labelled as such).
+    switch (result.period) {
+      StatsPeriod.month => l10n.statsSharePeriodMonth,
+      StatsPeriod.year => l10n.statsSharePeriodYear,
+      StatsPeriod.all => l10n.statsSharePeriodAll,
+    },
     if (since != null)
       l10n.statsSinceRecording(
         DateFormat.yMMMd(l10n.localeName).format(since),
@@ -59,9 +67,11 @@ String buildWrappedShareText(
           '${statsDurationLabel(l10n, result.estimatedMs)}',
     l10n.statsEpisodesFinished(result.episodesFinished),
     l10n.statsChaptersFinished(result.chaptersFinished),
-    l10n.statsCurrentStreak(result.currentStreak),
-    if (result.topGenres.isNotEmpty)
+    l10n.statsCurrentStreakAllTime(result.currentStreak),
+    if (result.topGenres.isNotEmpty) ...[
       '${l10n.statsTopGenre}: ${result.topGenres.first.name}',
+      l10n.statsGenreCoverage((result.genreCoverage * 100).round()),
+    ],
     if (result.topTitles.isNotEmpty)
       '${l10n.statsTopTitle}: ${result.topTitles.first.name}',
   ];
@@ -113,6 +123,12 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
     // start date is persisted by the injector at startup and by the
     // first credited activity, not by opening this screen.
     if (_ledger.hasPending) _ledger.flush();
+  }
+
+  @override
+  void dispose() {
+    if (_ledger.hasPending) _ledger.flush();
+    super.dispose();
   }
 
   void _compute() {
@@ -198,6 +214,11 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
                   l10n.statsLocalOnly,
                   style: TextStyle(color: AppColors.textSecondary),
                 ),
+                const SizedBox(height: 4),
+                Text(
+                  l10n.statsRecordedCaveat,
+                  style: TextStyle(color: AppColors.textSecondary),
+                ),
                 const SizedBox(height: 16),
                 Semantics(
                   label: l10n.statistics,
@@ -264,11 +285,11 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
                       '${result.pagesRead}',
                     ),
                   _statCard(
-                    l10n.statsCurrentStreak(result.currentStreak),
+                    l10n.statsCurrentStreakAllTime(result.currentStreak),
                     '${result.currentStreak}',
                   ),
                   _statCard(
-                    l10n.statsLongestStreak(result.longestStreak),
+                    l10n.statsLongestStreakAllTime(result.longestStreak),
                     '${result.longestStreak}',
                   ),
                   if (result.topGenres.isNotEmpty)
@@ -352,7 +373,12 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
 
   Widget _statCard(String label, String value, {String? detail}) => _card(
     Semantics(
-      label: detail == null ? '$label: $value' : '$label: $value. $detail',
+      // Count labels already carry the value ("Episodes finished: 3");
+      // repeating it would read "Episodes finished: 3: 3" aloud.
+      label: () {
+        final base = label.endsWith(': $value') ? label : '$label: $value';
+        return detail == null ? base : '$base. $detail';
+      }(),
       child: ExcludeSemantics(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
