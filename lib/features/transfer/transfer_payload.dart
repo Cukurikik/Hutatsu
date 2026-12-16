@@ -1441,6 +1441,11 @@ const List<String> _adultMarkerSubstrings = [
   'adult',
   'r18',
   '18plus',
+  // Indonesian / provider vocabulary for the same class.
+  'dewasa',
+  'hardcore',
+  'softcore',
+  'smutty',
 ];
 
 /// Innocent names that merely contain a strong marker as a
@@ -1514,6 +1519,108 @@ final Map<int, String> _markerFoldRunes = {
     for (final rune in entry.value.runes) rune: entry.key,
 };
 
+/// Small-capital and letterlike spellings folded to plain ASCII
+/// (\u029C\u1D07\u0274\u1D1B\u1D00\u026A reads as `hentai`).
+const Map<int, String> _smallCapsFold = {
+  0x1d00: 'a',
+  0x0299: 'b',
+  0x1d04: 'c',
+  0x1d05: 'd',
+  0x1d07: 'e',
+  0xa730: 'f',
+  0x0262: 'g',
+  0x029c: 'h',
+  0x026a: 'i',
+  0x1d0a: 'j',
+  0x1d0b: 'k',
+  0x029f: 'l',
+  0x1d0d: 'm',
+  0x0274: 'n',
+  0x1d0f: 'o',
+  0x1d18: 'p',
+  0xa7af: 'q',
+  0x0280: 'r',
+  0xa731: 's',
+  0x1d1b: 't',
+  0x1d1c: 'u',
+  0x1d20: 'v',
+  0x1d21: 'w',
+  0x028f: 'y',
+  0x1d22: 'z',
+  0x210e: 'h',
+  0x212c: 'b',
+  0x2130: 'e',
+  0x2131: 'f',
+  0x210b: 'h',
+  0x2110: 'i',
+  0x2112: 'l',
+  0x2133: 'm',
+  0x211b: 'r',
+  0x212f: 'e',
+  0x210a: 'g',
+  0x2134: 'o',
+  0x212d: 'c',
+  0x210c: 'h',
+  0x2111: 'i',
+  0x211c: 'r',
+  0x2128: 'z',
+};
+
+/// Folds decorated Unicode letters/digits (mathematical
+/// alphanumeric blocks, circled / parenthesized / squared
+/// letters, circled digits, small capitals) to plain ASCII,
+/// so a marker respelled with them reads as the plain spelling.
+/// Returns null when [rune] is not a decorated form.
+String? _decoratedFold(int rune) {
+  final small = _smallCapsFold[rune];
+  if (small != null) return small;
+  // Circled, parenthesized, squared, and negative forms: each
+  // block is 26 letters in alphabetical order.
+  for (final start in const [
+    0x24b6, // circled capitals
+    0x24d0, // circled small
+    0x249c, // parenthesized small
+    0x1f150, // negative circled capitals
+    0x1f130, // squared capitals
+    0x1f170, // negative squared capitals
+  ]) {
+    if (rune >= start && rune < start + 26) {
+      return String.fromCharCode(0x61 + rune - start);
+    }
+  }
+  // Mathematical alphanumeric blocks: 26 capitals + 26 small.
+  for (final start in const [
+    0x1d400,
+    0x1d434,
+    0x1d468,
+    0x1d49c,
+    0x1d4d0,
+    0x1d504,
+    0x1d538,
+    0x1d56c,
+    0x1d5a0,
+    0x1d5d4,
+    0x1d608,
+    0x1d63c,
+    0x1d670,
+  ]) {
+    if (rune >= start && rune < start + 52) {
+      return String.fromCharCode(0x61 + (rune - start) % 26);
+    }
+  }
+  if (rune == 0x24ea) return '0'; // circled zero
+  for (final start in const [0x2460, 0x2474, 0x2488]) {
+    if (rune >= start && rune < start + 20) return '${rune - start + 1}';
+  }
+  for (final start in const [0x2776, 0x2780, 0x278a]) {
+    if (rune >= start && rune < start + 10) return '${rune - start + 1}';
+  }
+  if (rune >= 0x1d7ce && rune <= 0x1d7ff) {
+    return '${(rune - 0x1d7ce) % 10}'; // mathematical digits
+  }
+  return null;
+}
+
 /// Lowercases and folds fullwidth forms, diacritics, combining
 /// marks, and common Cyrillic/Greek homoglyphs to plain ASCII,
 /// so every adult scan below sees one canonical spelling. The
@@ -1521,8 +1628,28 @@ final Map<int, String> _markerFoldRunes = {
 /// leetspeak is handled as a scan variant in [_adultMarkerName]
 /// because real markers (`r18`, `18plus`) contain digits.
 String _foldMarkerText(String value) {
+  // Percent-encoded spellings (`%68%65%6E%74%61%69` in an
+  // identity or URL field, double-encoded included) decode
+  // before scanning; an invalid escape keeps the raw text.
+  var text = value;
+  for (var i = 0; i < 3 && text.contains('%'); i++) {
+    try {
+      final decoded = Uri.decodeComponent(text);
+      if (decoded == text) break;
+      text = decoded;
+    } on FormatException {
+      break;
+    } on ArgumentError {
+      break;
+    }
+  }
   final buffer = StringBuffer();
-  for (final rune in value.toLowerCase().runes) {
+  for (final rune in text.toLowerCase().runes) {
+    final decorated = _decoratedFold(rune);
+    if (decorated != null) {
+      buffer.write(decorated);
+      continue;
+    }
     if (rune >= 0x0300 && rune <= 0x036f) continue; // combining mark
     if (rune == 0x3000) {
       buffer.write(' ');
@@ -1581,6 +1708,11 @@ bool _adultMarkerName(Object? value, [int depth = 0]) {
   }
   if (value is! String) return false;
   final folded = _foldMarkerText(value);
+  // CJK adult classifications normalization would erase:
+  // `18\u7981` (18-and-over prohibited) and `\u6210\u4EBA` (adult).
+  if (folded.contains('18\u7981') || folded.contains('\u6210\u4EBA')) {
+    return true;
+  }
   final tokens = folded
       .split(RegExp(r'[^a-z0-9+]+'))
       .where((token) => token.isNotEmpty);
@@ -1590,6 +1722,9 @@ bool _adultMarkerName(Object? value, [int depth = 0]) {
     (token) =>
         token == 'xxx' ||
         token == 'smut' ||
+        // Whole token only: `Sussex`/`Middlesex` stay innocent.
+        token == 'sex' ||
+        token == 'mature' ||
         token == '18+' ||
         token == 'r18+',
   )) {
@@ -1601,18 +1736,38 @@ bool _adultMarkerName(Object? value, [int depth = 0]) {
   // variants; `1` is tried as both `i` and `l`. The plain
   // spelling is always scanned too, so digit markers (`r18`)
   // keep working.
-  String leetFold(String one) => normalized
+  String leetFold(String input, String one) => input
       .replaceAll('0', 'o')
       .replaceAll('1', one)
       .replaceAll('3', 'e')
       .replaceAll('4', 'a')
       .replaceAll('5', 's')
       .replaceAll('7', 't');
-  for (final variant in [normalized, leetFold('i'), leetFold('l')]) {
+  // Symbol leetspeak as an extra variant only, so the plain
+  // separators keep their meaning (`Young|Adult`, `(Action)`):
+  // `\u20ACcchi`, `(cchi`, `nud|ty`, `l\u20ACwd`.
+  final symbolNormalized = _normalizeMarkerName(
+    folded
+        .replaceAll('\u20AC', 'e')
+        .replaceAll('(', 'e')
+        .replaceAll('|', 'i'),
+  );
+  for (final variant in [
+    normalized,
+    leetFold(normalized, 'i'),
+    leetFold(normalized, 'l'),
+    symbolNormalized,
+    leetFold(symbolNormalized, 'i'),
+    leetFold(symbolNormalized, 'l'),
+  ]) {
     var scanned = variant;
     for (final innocent in _innocentMarkerNames) {
       scanned = scanned.replaceAll(innocent, '');
     }
+    // The symbol variant turns a separator into a letter
+    // (`Young|Adult` -> `young i adult`); that spelling of the
+    // innocent genre is removed too.
+    scanned = scanned.replaceAll(RegExp(r'young[a-z]adult'), '');
     if (_adultMarkerSubstrings.any(scanned.contains)) return true;
   }
   return false;
@@ -1624,7 +1779,9 @@ bool _adultMarkerName(Object? value, [int depth = 0]) {
 bool _flagTruthy(Object? value, [int depth = 0]) {
   if (depth > transferMaxDepth) return true;
   if (value is bool) return value;
-  if (value is num) return value.isFinite && value > 0;
+  // A negative sentinel (`adultsOnly: -1`) is unknown, not
+  // safe: fail closed. Only an explicit zero is off.
+  if (value is num) return !value.isFinite || value != 0;
   if (value is String) {
     final normalized = _normalizeMarkerName(value);
     return const {
@@ -1638,6 +1795,14 @@ bool _flagTruthy(Object? value, [int depth = 0]) {
           't',
           'mature',
           'restricted',
+          // Descriptor values providers emit for these flags
+          // (`nudity: full`, `sexual: frequent`,
+          // `erotic: present`, `isExplicit: graphic`, and the
+          // genres-map form `{Ecchi: present}`).
+          'present',
+          'full',
+          'frequent',
+          'graphic',
         }.contains(normalized) ||
         _adultMarkerName(value);
   }
@@ -1663,7 +1828,8 @@ bool _nsfwFlagAdult(Object? value, [int depth = 0]) {
   // than reading an absent state as a safe one.
   if (value == null) return true;
   if (value is bool) return value;
-  if (value is num) return value.isFinite && value > 0;
+  // `nsfw: -1` is an unknown sentinel, not a safe state.
+  if (value is num) return !value.isFinite || value != 0;
   if (value is String) {
     final normalized = _normalizeMarkerName(value);
     if (normalized.isEmpty) return true;
@@ -1691,23 +1857,35 @@ bool _nsfwFlagAdult(Object? value, [int depth = 0]) {
 }
 
 /// Whether a rating/classification string is a known adult
-/// code in any spelling: `Mature` (incl. `Mature 17+`),
-/// `TV-MA`, `NC-17`, `R+`, bare `R`/`X`. Compared on the
-/// folded, separator-free form, so `TV - MA` and fullwidth
-/// spellings count too.
+/// code in any spelling, consistently for every rating field
+/// name (`rating`, `contentRating`, `ageRating`,
+/// `maturityRating`, `maturity`, `classification`): `AO`,
+/// `Rx`, bare `18`/`18+`, `Mature` (incl. `Mature 17+`),
+/// `TV-MA`, `NC-17`, `R+`, `MA15+`, `CERO Z`, bare `R`/`X`.
+/// Compared on the folded, separator-free form, so `TV - MA`,
+/// `CERO-Z`, and fullwidth spellings count too.
 bool _adultRatingCode(String value) {
   final folded = _foldMarkerText(value);
   final normalized = folded.replaceAll(RegExp(r'[^a-z0-9]'), '');
   if (normalized.startsWith('mature') ||
-      normalized == 'tvma' ||
-      normalized == 'nc17' ||
-      normalized == 'x' ||
-      normalized == 'r') {
+      normalized.contains('tvma') ||
+      normalized.contains('nc17') ||
+      normalized.contains('ceroz') ||
+      normalized.contains('ma15') ||
+      const {'ao', 'rx', '18', 'x', 'r'}.contains(normalized)) {
     return true;
   }
-  return folded
-      .split(RegExp(r'[^a-z0-9+]+'))
-      .any((token) => token == 'r+');
+  return folded.split(RegExp(r'[^a-z0-9+]+')).any(
+        (token) => const {
+          'ao',
+          'rx',
+          '18',
+          '18+',
+          'r+',
+          'ma15+',
+          'mature',
+        }.contains(token),
+      );
 }
 
 /// Whether a raw age-rating value (`contentRating`,
@@ -1737,17 +1915,15 @@ bool _ageRatingAdult(Object? value, [int depth = 0]) {
 }
 
 /// Whether a raw generic rating/classification value names
-/// adult content. A bare number here is a score, not an age,
-/// so only marker names and the known adult rating codes
-/// (`Rx`, `AO`) count.
+/// adult content, with the same code table as the age-rating
+/// fields. A bare number here is usually a score, not an age,
+/// so only the exact adult code `18` counts numerically.
 bool _genericRatingAdult(Object? value, [int depth = 0]) {
   if (depth > transferMaxDepth) return true;
+  if (value is num) return value == 18;
   if (value is String) {
-    final normalized = _normalizeMarkerName(value);
-    return normalized == 'rx' ||
-        normalized == 'ao' ||
-        _adultRatingCode(value) ||
-        _adultMarkerName(value);
+    if (_adultRatingCode(value)) return true;
+    return _adultMarkerName(value);
   }
   if (value is List) {
     return value.any((item) => _genericRatingAdult(item, depth + 1));
@@ -1801,7 +1977,7 @@ bool _rawRowHasAdultMarker(Map<dynamic, dynamic> raw) {
   for (final entry in raw.entries) {
     final key = _normalizeKey('${entry.key}');
     final value = entry.value;
-    if (const {'nsfw', 'isnsfw'}.contains(key)) {
+    if (const {'nsfw', 'isnsfw', 'nsfwflag'}.contains(key)) {
       if (_nsfwFlagAdult(value)) return true;
     } else if (const {
       'adult',
@@ -1831,6 +2007,14 @@ bool _rawRowHasAdultMarker(Map<dynamic, dynamic> raw) {
       'xxx',
       'agerestricted',
       'restricted',
+      'iserotic',
+      'hasnudity',
+      'containsnudity',
+      'containssexualcontent',
+      'adultflag',
+      'foradults',
+      'isecchi',
+      'lewdcontent',
     }.contains(key)) {
       if (_flagTruthy(value)) return true;
     } else if (const {
