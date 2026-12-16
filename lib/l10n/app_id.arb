@@ -3428,6 +3428,10 @@
 	"transferGuestBucketNote": "Kamu belum masuk: item masuk ke data tamu di perangkat ini, dan tidak ada profil akun yang dibuat.",
 	"transferPreviewAdultRejected": "{count} item dewasa ditolak untuk profil Anak",
 	"@transferPreviewAdultRejected": {"placeholders": {"count": {"type": "int"}}},
+	"transferPreviewSenderKids": "Profil pengirim Anak: {value}",
+	"@transferPreviewSenderKids": {"placeholders": {"value": {"type": "String"}}},
+	"transferPreviewTargetKids": "Profil tujuan Anak: {value}",
+	"@transferPreviewTargetKids": {"placeholders": {"value": {"type": "String"}}},
 	"transferErrorPreviewStale": "Data di perangkat ini berubah saat pratinjau. Tidak ada yang diubah; mulai transfer lagi.",
 	"transferPairNote": "Satu perangkat menampilkan kode QR dan perangkat lain memindainya dengan kamera HP. TV-ke-TV dan desktop tidak didukung."
 }

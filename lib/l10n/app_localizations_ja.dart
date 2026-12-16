@@ -7232,6 +7232,16 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
+  String transferPreviewSenderKids(String value) {
+    return '送信プロフィールはキッズ: $value';
+  }
+
+  @override
+  String transferPreviewTargetKids(String value) {
+    return '送信先プロフィールはキッズ: $value';
+  }
+
+  @override
   String get transferErrorPreviewStale =>
       '確認中にこのデバイスのデータが変わりました。何も変更されていません。転送をやり直してください。';
 

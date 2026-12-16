@@ -7413,6 +7413,16 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
+  String transferPreviewSenderKids(String value) {
+    return 'Le profil expéditeur est Enfants : $value';
+  }
+
+  @override
+  String transferPreviewTargetKids(String value) {
+    return 'Le profil cible est Enfants : $value';
+  }
+
+  @override
   String get transferErrorPreviewStale =>
       'Les données de cet appareil ont changé pendant la vérification. Rien n\'a été modifié ; recommencez le transfert.';
 

@@ -7387,6 +7387,16 @@ class AppLocalizationsId extends AppLocalizations {
   }
 
   @override
+  String transferPreviewSenderKids(String value) {
+    return 'Profil pengirim Anak: $value';
+  }
+
+  @override
+  String transferPreviewTargetKids(String value) {
+    return 'Profil tujuan Anak: $value';
+  }
+
+  @override
   String get transferErrorPreviewStale =>
       'Data di perangkat ini berubah saat pratinjau. Tidak ada yang diubah; mulai transfer lagi.';
 

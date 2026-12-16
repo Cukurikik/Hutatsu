@@ -180,6 +180,16 @@ class TransferQr {
     if (match == null) {
       throw const TransferException('bad_qr', 'Transfer QR code is damaged.');
     }
+    // Leading-zero octets are refused: `010.0.0.1` is octal to
+    // inet_aton-style resolvers and decimal to others, so the
+    // address the guest dials must be the one the QR plainly
+    // names. The returned address is rebuilt from the parsed
+    // octets (canonical form), never the raw QR text.
+    if ([for (var i = 1; i <= 4; i++) match.group(i)!].any(
+      (part) => part.length > 1 && part.startsWith('0'),
+    )) {
+      throw const TransferException('bad_qr', 'Transfer QR code is damaged.');
+    }
     final octets = [for (var i = 1; i <= 4; i++) int.parse(match.group(i)!)];
     if (octets.any((o) => o > 255)) {
       throw const TransferException('bad_qr', 'Transfer QR code is damaged.');
@@ -201,8 +211,7 @@ class TransferQr {
       throw const TransferException('bad_qr', 'Transfer QR code is damaged.');
     }
     return TransferQr(
-      address:
-          '${match.group(1)}.${match.group(2)}.${match.group(3)}.${match.group(4)}',
+      address: octets.join('.'),
       port: port,
       secret: secret,
     );
@@ -218,6 +227,11 @@ String? pickTransferLanAddress(List<String> addresses) {
   for (final address in addresses) {
     final parts = address.split('.');
     if (parts.length != 4) continue;
+    // Same canonical-form rule as the QR parser: a leading-zero
+    // octet would be refused by the guest, so never advertise it.
+    if (parts.any((part) => part.length > 1 && part.startsWith('0'))) {
+      continue;
+    }
     final octets = [for (final part in parts) int.tryParse(part)];
     if (octets.any((o) => o == null || o < 0 || o > 255)) continue;
     final a = octets[0]!;
@@ -225,7 +239,7 @@ String? pickTransferLanAddress(List<String> addresses) {
     if (a == 10 ||
         (a == 172 && b >= 16 && b <= 31) ||
         (a == 192 && b == 168)) {
-      return address;
+      return octets.join('.');
     }
   }
   return null;

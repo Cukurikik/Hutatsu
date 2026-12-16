@@ -168,6 +168,17 @@ class TransferHiveStore {
             key.startsWith('p:$id::');
       });
       if (ownedByLonger) continue;
+      // Orphan legacy bucket: `p:a::b::s::9` under profile `a`
+      // leaves remainder `b::s::9`, one `::` segment more than a
+      // keyed key of this shape may carry. Reject the excess
+      // even when `a::b` is no longer a registered profile, so
+      // orphan rows never leak into `a`'s export.
+      if (transferKeyedKeyHasExcessSegments(
+        statusOnly ? 'listStatus' : 'readPositions',
+        legacyKey,
+      )) {
+        continue;
+      }
       final value = box.get(key);
       if (statusOnly) {
         if (value is String) out.add({'key': legacyKey, 'status': value});
@@ -276,7 +287,29 @@ class TransferHiveStore {
   /// a plain-data value, and no box+key may repeat. One bad entry
   /// invalidates the snapshot as a whole, so recovery can never
   /// half-apply a crafted journal.
-  bool _validJournalSnapshot(Object? snapshot) {
+  /// Profile definitions currently stored under [key], for the
+  /// legacy-id round-trip rule: only ids already here may appear
+  /// in a written/restored list.
+  Future<List<Map<String, dynamic>>> _existingProfiles(String key) async {
+    try {
+      final box = await _boxForWrite('viewer_profiles');
+      final value = box.get(key);
+      if (value is List) {
+        return [
+          for (final entry in value)
+            if (entry is Map) Map<String, dynamic>.from(entry),
+        ];
+      }
+    } catch (_) {
+      // Unreadable profile box: no legacy id is proven existing.
+    }
+    return const [];
+  }
+
+  bool _validJournalSnapshot(
+    Object? snapshot, {
+    Map<String, List<Map<String, dynamic>>> existingProfilesByKey = const {},
+  }) {
     if (snapshot is! List || snapshot.length > 200000) return false;
     final seen = <String>{};
     for (final entry in snapshot) {
@@ -306,6 +339,7 @@ class TransferHiveStore {
         key,
         entry['value'],
         existed: entry['existed'] == true,
+        existingProfiles: existingProfilesByKey[key] ?? const [],
       )) {
         return false;
       }
@@ -313,8 +347,28 @@ class TransferHiveStore {
     return true;
   }
 
+  /// [_validJournalSnapshot] with the existing-profile context
+  /// loaded, so a journal restoring a list that contains a
+  /// pre-existing legacy profile validates, while one inventing
+  /// a legacy id does not.
+  Future<bool> _checkedJournalSnapshot(Object? snapshot) async {
+    final byKey = <String, List<Map<String, dynamic>>>{};
+    if (snapshot is List) {
+      for (final entry in snapshot) {
+        if (entry is Map &&
+            entry['box'] == 'viewer_profiles' &&
+            entry['key'] is String) {
+          byKey[entry['key'] as String] = await _existingProfiles(
+            entry['key'] as String,
+          );
+        }
+      }
+    }
+    return _validJournalSnapshot(snapshot, existingProfilesByKey: byKey);
+  }
+
   Future<void> _rollback(List<dynamic> snapshot) async {
-    if (!_validJournalSnapshot(snapshot)) {
+    if (!await _checkedJournalSnapshot(snapshot)) {
       throw const FormatException('journal entry');
     }
     for (final entry in snapshot.reversed) {
@@ -435,7 +489,7 @@ class TransferHiveStore {
         // idempotent because it restores the same snapshot.
         try {
           final snapshot = journal.get(name);
-          if (!_validJournalSnapshot(snapshot)) {
+          if (!await _checkedJournalSnapshot(snapshot)) {
             await journal.delete(name);
           }
         } catch (_) {
@@ -477,20 +531,49 @@ class TransferHiveStore {
   /// Atomically commits [plan]. Returns true when applied now,
   /// false when this transfer id had already been applied.
   /// Any failure leaves the store exactly as before and rethrows.
-  Future<bool> commitPlan(TransferMergePlan plan) =>
-      _withLock(() => _commitPlanLocked(plan));
+  ///
+  /// [revalidate], when given, runs INSIDE the commit lock after
+  /// recovery and before any write: the preview the user approved
+  /// must still match current state at commit time, not merely
+  /// when it was checked before queueing for the lock (TOCTOU).
+  /// Returning false refuses with `preview_stale`, untouched.
+  Future<bool> commitPlan(
+    TransferMergePlan plan, {
+    bool Function()? revalidate,
+  }) => _withLock(() => _commitPlanLocked(plan, revalidate: revalidate));
 
-  Future<bool> _commitPlanLocked(TransferMergePlan plan) async {
+  Future<bool> _commitPlanLocked(
+    TransferMergePlan plan, {
+    bool Function()? revalidate,
+  }) async {
     // Never race a boot/screen recovery rollback: run it first,
     // inside the same lock so nothing interleaves with the commit.
     await _recoverPending();
+    if (revalidate != null && !revalidate()) {
+      throw const TransferException(
+        'preview_stale',
+        'Data on this device changed during review. '
+        'Nothing was changed; start the transfer again.',
+      );
+    }
     // A plan may only write allowlisted box+key+value shapes,
     // however it was constructed; anything else is refused
     // before any snapshot.
+    final existingByKey = <String, List<Map<String, dynamic>>>{};
+    for (final write in plan.writes) {
+      if (write.box == 'viewer_profiles') {
+        existingByKey[write.key] = await _existingProfiles(write.key);
+      }
+    }
     if (plan.writes.any(
       (write) =>
           !writableBoxes.contains(write.box) ||
-          !isValidTransferWrite(write.box, write.key, write.value),
+          !isValidTransferWrite(
+            write.box,
+            write.key,
+            write.value,
+            existingProfiles: existingByKey[write.key] ?? const [],
+          ),
     )) {
       throw const TransferException(
         'commit_failed',

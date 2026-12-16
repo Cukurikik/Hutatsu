@@ -3194,6 +3194,10 @@
 	"transferGuestBucketNote": "Vous n'êtes pas connecté : les éléments vont dans les données invité de cet appareil, et aucun profil de compte n'est créé.",
 	"transferPreviewAdultRejected": "{count} éléments pour adultes refusés pour un profil Enfant",
 	"@transferPreviewAdultRejected": {"placeholders": {"count": {"type": "int"}}},
+	"transferPreviewSenderKids": "Le profil expéditeur est Enfants : {value}",
+	"@transferPreviewSenderKids": {"placeholders": {"value": {"type": "String"}}},
+	"transferPreviewTargetKids": "Le profil cible est Enfants : {value}",
+	"@transferPreviewTargetKids": {"placeholders": {"value": {"type": "String"}}},
 	"transferErrorPreviewStale": "Les données de cet appareil ont changé pendant la vérification. Rien n'a été modifié ; recommencez le transfert.",
 	"transferPairNote": "Un appareil affiche le code QR et l'autre le scanne avec l'appareil photo du téléphone. TV vers TV et bureau ne sont pas pris en charge."
 }

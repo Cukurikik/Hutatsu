@@ -3863,6 +3863,10 @@
 	"transferGuestBucketNote": "You are signed out: items go to guest data on this device, and no account profile is created.",
 	"transferPreviewAdultRejected": "{count} adult items refused for a Kids profile",
 	"@transferPreviewAdultRejected": {"placeholders": {"count": {"type": "int"}}},
+	"transferPreviewSenderKids": "Sender profile is Kids: {value}",
+	"@transferPreviewSenderKids": {"placeholders": {"value": {"type": "String"}}},
+	"transferPreviewTargetKids": "Target profile is Kids: {value}",
+	"@transferPreviewTargetKids": {"placeholders": {"value": {"type": "String"}}},
 	"transferErrorPreviewStale": "Data on this device changed during review. Nothing was changed; start the transfer again.",
 	"transferPairNote": "One device shows the QR code and the other scans it with a phone camera. TV-to-TV and desktop are not supported."
 }

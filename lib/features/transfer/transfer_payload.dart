@@ -6,6 +6,7 @@ import '../../core/collections/dedupe.dart';
 import '../../core/collections/reconcile_order.dart';
 import '../../core/collections/stable_sort.dart';
 import '../../core/hive/hive_key.dart';
+import '../../core/network/public_https_url.dart';
 import '../../core/profiles/profile_scope.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 import 'transfer_protocol.dart';
@@ -444,9 +445,18 @@ bool _isInternalHost(String host) {
       h.endsWith('.localhost') ||
       h.endsWith('.local') ||
       h.endsWith('.internal') ||
-      h.endsWith('.home.arpa')) {
+      h.endsWith('.home.arpa') ||
+      h.endsWith('.lan') ||
+      h.endsWith('.home') ||
+      h.endsWith('.corp') ||
+      h.endsWith('.intranet') ||
+      h.endsWith('.localdomain') ||
+      h.endsWith('.private')) {
     return true;
   }
+  // Single-label hostname (`router`, `nas`): intranet only, the
+  // same rule isPublicHost applies to third-party fetch URLs.
+  if (!h.contains('.') && !h.contains(':')) return true;
   if (h.contains(':')) {
     final groups = _ipv6Groups(h);
     if (groups == null) return true;
@@ -467,8 +477,15 @@ bool _isInternalHost(String host) {
         (groups[0] == 0x2002 &&
             _isInternalIpv4((groups[1] << 16) | groups[2])) ||
         (groups[0] & 0xffc0) == 0xfe80 || // fe80::/10 link-local
+        (groups[0] & 0xffc0) == 0xfec0 || // fec0::/10 site-local
         (groups[0] & 0xfe00) == 0xfc00 || // fc00::/7 unique-local
         (groups[0] & 0xff00) == 0xff00 || // multicast
+        // NAT64 (well-known 64:ff9b::/96 and local-use
+        // 64:ff9b:1::/48) and SIIT ::ffff:0:0/96 translate to an
+        // embedded IPv4; a transferred cover has no business
+        // naming a translator at all, public embedded or not.
+        (groups[0] == 0x0064 && groups[1] == 0xff9b) ||
+        prefix(const [0, 0, 0, 0, 0xffff, 0]) ||
         prefix(const [0x2001, 0x0db8]); // documentation
   }
   final numeric = _numericIpv4(h);
@@ -498,7 +515,12 @@ bool _safeUrl(Object? value, {bool allowZm = true}) {
       uri.host.contains(RegExp(r'[^A-Za-z0-9.\-]'))) {
     return false;
   }
-  return !_isInternalHost(uri.host);
+  // Aligned with the shared public-host boundary: single-label
+  // and intranet-suffix names, ambiguous numeric spellings, and
+  // private/reserved literals are refused exactly as for any
+  // other third-party-chosen fetch URL, plus the transfer-only
+  // translator ranges above.
+  return isPublicHost(uri.host) && !_isInternalHost(uri.host);
 }
 
 /// Validates one value against [spec]; returns the cleaned value or
@@ -543,6 +565,26 @@ Object? _cleanValue(_Spec spec, Object? value, int nowMs) {
   }
 }
 
+/// True when a keyed-row legacy key carries more `::` segments
+/// than its shape allows (list status `source::id`, read
+/// position `source::show::chapter`). Hashed (`h:`) and bookmark
+/// keys carry no `::` identity and are exempt. Shared by row
+/// cleaning, export, and journal/commit key validation so an
+/// orphan legacy bucket (`a::b`) can neither leak into profile
+/// `a`'s export nor be written through it.
+bool transferKeyedKeyHasExcessSegments(String collection, String key) {
+  if (key.startsWith('h:') || key.startsWith('bookmark:')) return false;
+  final segments = key.split('::').length;
+  return switch (collection) {
+    'listStatus' => segments > 2,
+    'readPositions' => segments > 3,
+    _ => false,
+  };
+}
+
+bool _keyedKeyHasExcessSegments(String collection, String key) =>
+    transferKeyedKeyHasExcessSegments(collection, key);
+
 /// Cleans one row of [collection] through its field allowlist.
 /// Identity fields with the wrong type make the whole row unusable:
 /// callers drop it (counted on receipt).
@@ -581,10 +623,15 @@ Map<String, dynamic>? _cleanRow(
     if (badIdentity(source) || badIdentity(id)) return null;
   } else if (row['key'] is! String ||
       (row['key'] as String).isEmpty ||
-      (row['key'] as String).startsWith('p:')) {
+      (row['key'] as String).startsWith('p:') ||
+      _keyedKeyHasExcessSegments(collection, row['key'] as String)) {
     // Keyed rows: the key itself is the legacy Hive key, so a
     // `p:`-prefixed key would land in another profile's bucket
-    // when the target is the default profile.
+    // when the target is the default profile. Excess `::`
+    // segments do the same one level down: a list-status key is
+    // `source::id` and a read-position key at most
+    // `source::show::chapter`, so `b::s::9` scoped to target
+    // `a` is byte-identical to orphan bucket `a::b`'s row.
     return null;
   }
   if (collection == 'listStatus' &&
@@ -1181,6 +1228,8 @@ class TransferPreview {
     required this.profileConflict,
     this.adultRejected = 0,
     this.guestBucket = false,
+    this.senderIsKids = false,
+    this.targetIsKids = false,
   });
 
   final int newRows;
@@ -1197,14 +1246,26 @@ class TransferPreview {
   final bool profileConflict;
 
   /// Rows refused because the effective bucket is a Kids profile
-  /// and the row is adult-flagged, or unflagged from a non-Kids
-  /// sender (unproven). There is no opt-in that lands adult or
-  /// unproven content in a Kids bucket via transfer.
+  /// and the row is not explicitly proven safe (`isAdult: false`
+  /// is the only way in, whoever the sender claims to be). There
+  /// is no opt-in that lands adult or unproven content in a Kids
+  /// bucket via transfer.
   final int adultRejected;
 
   /// Rows land in the signed-out guest bucket, not in any account
   /// profile, and no profile definition is created.
   final bool guestBucket;
+
+  /// The sender profile's claimed Kids flag, shown in the preview
+  /// for honesty. A claim never opens the adult gate: into a Kids
+  /// bucket only rows explicitly proven safe (`isAdult: false`)
+  /// land, whoever sent them.
+  final bool senderIsKids;
+
+  /// Whether the effective destination bucket is a Kids profile
+  /// (the adult gate is on), shown in the preview alongside
+  /// [senderIsKids] so both flags are visible before commit.
+  final bool targetIsKids;
 
   bool get isEmpty => newRows == 0 && updatedRows == 0 && settingsChanged == 0;
 
@@ -1220,6 +1281,8 @@ class TransferPreview {
     'profileConflict': profileConflict,
     'adultRejected': adultRejected,
     'guestBucket': guestBucket,
+    'senderIsKids': senderIsKids,
+    'targetIsKids': targetIsKids,
   };
 }
 
@@ -1354,15 +1417,14 @@ TransferMergePlan computeTransferPlan({
       final row = _cleanRow(collection, raw, nowMs: planNowMs);
       if (row == null) {
         rejected++;
-      } else if (kidsBucket &&
-          (row['isAdult'] == true ||
-              (row['isAdult'] == null && !senderIsKids))) {
-        // Adult content never lands in a Kids bucket. History and
-        // reading rows carry no adult signal in the store, so from
-        // a non-Kids sender only a row explicitly proven safe
-        // (`isAdult: false`) may land; unflagged is refused and
-        // counted in the preview, never silently merged. A Kids
-        // sender's unflagged rows are its own Kids library.
+      } else if (kidsBucket && row['isAdult'] != false) {
+        // Adult content never lands in a Kids bucket. Only a row
+        // explicitly proven safe (`isAdult: false`) may land,
+        // whoever sent it: the sender profile's claimed isKids
+        // flag is peer-supplied and must not open the gate for
+        // its own unflagged rows. Unflagged and adult-flagged
+        // rows are refused and counted in the preview, never
+        // silently merged.
         adultRejected++;
       } else {
         cleanedIncoming.add(row);
@@ -1584,6 +1646,8 @@ TransferMergePlan computeTransferPlan({
     profileConflict: profileConflict,
     adultRejected: adultRejected,
     guestBucket: isGuestBucket,
+    senderIsKids: senderIsKids,
+    targetIsKids: kidsBucket,
   );
   final canonical = jsonEncode({
     'transferId': payload.transferId,
@@ -1598,6 +1662,93 @@ TransferMergePlan computeTransferPlan({
   );
 }
 
+/// Whether [value] is a profile list a commit/journal may write:
+/// bounded, unique ids, allowlisted fields only, and every entry
+/// either verbatim an existing profile, a clean adoptable profile
+/// with a strictly valid id, or a legacy-id profile (e.g. `a::b`)
+/// that already exists here with plausible field values. A NEW
+/// legacy id is always refused: scoped keys `p:a::b::...` would
+/// prefix-collide with profile `a`'s bucket, so only pre-existing
+/// legacy definitions may round-trip, never be invented by a
+/// crafted plan or journal.
+bool _validProfileList(
+  Object? value,
+  List<Map<String, dynamic>> existingProfiles,
+) {
+  if (value is! List || value.length > transferMaxProfiles) return false;
+  final existingIds = {
+    for (final profile in existingProfiles)
+      if (profile['id'] is String) profile['id'] as String,
+  };
+  final ids = <String>{};
+  for (final entry in value) {
+    if (entry is! Map) return false;
+    final profile = Map<String, dynamic>.from(entry);
+    final id = profile['id'];
+    if (id is! String || id.isEmpty || id.length > 128 || !ids.add(id)) {
+      return false;
+    }
+    // Verbatim round-trip of a profile already stored here: the
+    // commit that adds one profile rewrites the whole list, and
+    // journal rollback restores the previous list; neither may
+    // fail (or be blocked) by a legacy entry it did not create.
+    if (existingProfiles.any((existing) => _deepEquals(existing, profile))) {
+      continue;
+    }
+    if (profile.keys.any((k) => !transferProfileFields.contains(k))) {
+      return false;
+    }
+    final name = profile['name'];
+    if (name is! String ||
+        name.trim().isEmpty ||
+        name.length > transferMaxProfileNameLength ||
+        profileTextHasUnsafeChars(name)) {
+      return false;
+    }
+    if (isValidProfileId(id)) {
+      final cleaned = _cleanProfile(profile);
+      // Existing profiles round-trip with explicit nulls for
+      // unset optional fields; those are the same profile.
+      final withoutNulls = {
+        for (final e in profile.entries)
+          if (e.value != null) e.key: e.value,
+      };
+      if (!_deepEquals(cleaned, withoutNulls)) return false;
+      continue;
+    }
+    // Legacy id: only when that exact id already exists here,
+    // and every other field is plausible on its own.
+    if (!existingIds.contains(id)) return false;
+    bool plausibleNum(Object? v, int max) =>
+        v == null || (v is num && v.isFinite && v == v.toInt() && v >= 0 && v <= max);
+    final bio = profile['bio'];
+    if (bio != null &&
+        (bio is! String ||
+            bio.trim().runes.length > transferMaxProfileBioLength ||
+            profileTextHasUnsafeChars(bio))) {
+      return false;
+    }
+    if (!plausibleNum(profile['avatar'], 11) ||
+        !plausibleNum(profile['accentColor'], 4294967295)) {
+      return false;
+    }
+    for (final field in const ['isKids', 'materialYou', 'amoled']) {
+      if (profile[field] != null && profile[field] is! bool) return false;
+    }
+    for (final field in const ['photoUrl', 'coverUrl']) {
+      final url = profile[field];
+      if (url != null &&
+          (url is! String ||
+              url.length > 2048 ||
+              !_safeUrl(url, allowZm: false) ||
+              !(url.startsWith('http://') || url.startsWith('https://')))) {
+        return false;
+      }
+    }
+  }
+  return true;
+}
+
 /// Per-box + per-key + value-shape allowlist for a single Hive
 /// write, used by the commit/journal layer as defense in depth:
 /// even a hand-crafted plan or journal entry may only write what
@@ -1606,8 +1757,14 @@ TransferMergePlan computeTransferPlan({
 /// (or the guest bucket), and the value must be exactly the
 /// cleaned row for that key's identity; settings keys/values must
 /// pass the same cleaning as the payload; the profile list must
-/// be a bounded list of clean, unique, adoptable profiles.
-bool isValidTransferWrite(String box, String key, Object? value) {
+/// be a bounded list of clean, unique profiles (legacy ids only
+/// when they already exist in [existingProfiles]).
+bool isValidTransferWrite(
+  String box,
+  String key,
+  Object? value, {
+  List<Map<String, dynamic>> existingProfiles = const [],
+}) {
   const libraryBoxes = {
     'my_list': 'myList',
     'watch_history': 'history',
@@ -1628,6 +1785,9 @@ bool isValidTransferWrite(String box, String key, Object? value) {
       }
       remainder = key.substring(sep + 2);
       if (remainder.isEmpty || remainder.startsWith('p:')) return false;
+    }
+    if (transferKeyedKeyHasExcessSegments(collection, remainder)) {
+      return false;
     }
     final nowMs = DateTime.now().millisecondsSinceEpoch;
     if (collection == 'listStatus') {
@@ -1657,33 +1817,7 @@ bool isValidTransferWrite(String box, String key, Object? value) {
     if (!key.startsWith('profiles:') || key.length <= 'profiles:'.length) {
       return false;
     }
-    if (value is! List || value.length > transferMaxProfiles) return false;
-    final ids = <String>{};
-    for (final entry in value) {
-      if (entry is! Map) return false;
-      final profile = Map<String, dynamic>.from(entry);
-      if (profile.keys.any((k) => !transferProfileFields.contains(k))) {
-        return false;
-      }
-      final cleaned = _cleanProfile(profile);
-      // Existing profiles round-trip with explicit nulls for
-      // unset optional fields; those are the same profile.
-      final withoutNulls = {
-        for (final e in profile.entries)
-          if (e.value != null) e.key: e.value,
-      };
-      if (!_deepEquals(cleaned, withoutNulls)) return false;
-      final id = profile['id'];
-      final name = profile['name'];
-      if (!isValidProfileId(id) ||
-          name is! String ||
-          name.isEmpty ||
-          name.length > transferMaxProfileNameLength ||
-          !ids.add(id as String)) {
-        return false;
-      }
-    }
-    return true;
+    return _validProfileList(value, existingProfiles);
   }
   if (transferSettingsAllowlist.containsKey(box)) {
     final cleaned = _cleanSettings({
@@ -1697,16 +1831,21 @@ bool isValidTransferWrite(String box, String key, Object? value) {
 
 /// Journal-restore variant of [isValidTransferWrite]: the key
 /// must be exactly as strict, but the value is the receiver's own
-/// previous row/setting being put back, so it may carry fields
-/// the transfer allowlist would strip (e.g. `coverHeaders`).
-/// Identity must still match the key, forbidden credential fields
-/// are still refused, and settings values must match the type
-/// their readers cast to.
+/// previous row/setting being put back, so library rows may carry
+/// fields the transfer allowlist would strip (e.g.
+/// `coverHeaders`). Identity must still match the key, forbidden
+/// credential fields are still refused, and settings/profile
+/// values must pass the SAME value validation as a plan write —
+/// enum, locale, tab, font, and profile fields included — so a
+/// crafted journal cannot restore a value no real commit could
+/// have snapshotted. Legacy profile ids round-trip only when
+/// they already exist in [existingProfiles].
 bool isValidJournalRestore(
   String box,
   String key,
   Object? value, {
   required bool existed,
+  List<Map<String, dynamic>> existingProfiles = const [],
 }) {
   const libraryBoxes = {
     'my_list': 'myList',
@@ -1729,6 +1868,9 @@ bool isValidJournalRestore(
       remainder = key.substring(sep + 2);
       if (remainder.isEmpty || remainder.startsWith('p:')) return false;
     }
+    if (transferKeyedKeyHasExcessSegments(collection, remainder)) {
+      return false;
+    }
     if (!existed) return true;
     if (collection == 'listStatus') {
       return _allowedListStatuses.contains(value);
@@ -1736,12 +1878,26 @@ bool isValidJournalRestore(
     if (value is! Map) return false;
     if (scanForbiddenTransferKeys(value).isNotEmpty) return false;
     if (collection == 'readPositions') {
-      return value['pos'] is num && value['total'] is num;
+      bool plausibleCount(Object? v) =>
+          v is num && v.isFinite && v >= 0 && v <= 10000000;
+      final embeddedKey = value['key'];
+      return plausibleCount(value['pos']) &&
+          plausibleCount(value['total']) &&
+          (value['sentenceIndex'] == null ||
+              plausibleCount(value['sentenceIndex'])) &&
+          (value['read'] == null || value['read'] is bool) &&
+          (embeddedKey == null || embeddedKey == remainder);
     }
     final idField = collection == 'myList' ? 'id' : 'showId';
     final source = value['sourceId'];
     final id = value[idField];
     if (source is! String || id is! String) return false;
+    bool badIdentity(String v) =>
+        v.isEmpty || v.startsWith('p:') || v.contains('::');
+    if (!remainder.startsWith('h:') &&
+        (badIdentity(source) || badIdentity(id))) {
+      return false;
+    }
     final identity = '$source::$id';
     return remainder == identity ||
         remainder == hiveKey(identity) ||
@@ -1752,35 +1908,20 @@ bool isValidJournalRestore(
       return false;
     }
     if (!existed) return true;
-    if (value is! List || value.length > transferMaxProfiles) return false;
     if (scanForbiddenTransferKeys(value).isNotEmpty) return false;
-    final ids = <String>{};
-    for (final entry in value) {
-      if (entry is! Map) return false;
-      final id = entry['id'];
-      final name = entry['name'];
-      if (!isValidProfileId(id) ||
-          name is! String ||
-          name.isEmpty ||
-          name.length > transferMaxProfileNameLength ||
-          (entry.containsKey('isKids') && entry['isKids'] is! bool) ||
-          !ids.add(id as String)) {
-        return false;
-      }
-    }
-    return true;
+    return _validProfileList(value, existingProfiles);
   }
-  final spec = _settingsSpecs[box]?[key];
-  if (spec == null) return false;
-  if (!existed) return true;
-  return switch (spec.kind) {
-    _FieldKind.boolean => value is bool,
-    _FieldKind.integer ||
-    _FieldKind.number ||
-    _FieldKind.timestamp => value is num && value.isFinite,
-    _FieldKind.string || _FieldKind.url =>
-      value is String && value.length <= 4096,
-    _FieldKind.stringList =>
-      value is List && value.every((item) => item is String),
-  };
+  if (!transferSettingsAllowlist.containsKey(box)) return false;
+  if (!existed) {
+    // Deleting a key on rollback: the key itself must still be
+    // one a real commit could have written.
+    return _settingsSpecs[box]?.containsKey(key) ?? false;
+  }
+  // Same value validation as a plan write: enum/locale/tab/font
+  // allowlists and numeric ranges included, not just the type.
+  final cleaned = _cleanSettings({
+    box: {key: value},
+  });
+  return cleaned[box]?[key] != null &&
+      _deepEquals(cleaned[box]![key], value);
 }

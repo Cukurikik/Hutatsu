@@ -7430,6 +7430,16 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
+  String transferPreviewSenderKids(String value) {
+    return 'ملف المرسل للأطفال: $value';
+  }
+
+  @override
+  String transferPreviewTargetKids(String value) {
+    return 'ملف الوجهة للأطفال: $value';
+  }
+
+  @override
   String get transferErrorPreviewStale =>
       'تغيرت البيانات على هذا الجهاز أثناء المراجعة. لم يتغير شيء؛ ابدأ النقل من جديد.';
 

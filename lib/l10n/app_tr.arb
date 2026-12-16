@@ -3345,6 +3345,10 @@
 	"transferGuestBucketNote": "Oturumunuz kapalı: öğeler bu cihazda misafir verilerine gider ve hesap profili oluşturulmaz.",
 	"transferPreviewAdultRejected": "Çocuk profili için {count} yetişkin öğesi reddedildi",
 	"@transferPreviewAdultRejected": {"placeholders": {"count": {"type": "int"}}},
+	"transferPreviewSenderKids": "Gönderen profil Çocuk profili: {value}",
+	"@transferPreviewSenderKids": {"placeholders": {"value": {"type": "String"}}},
+	"transferPreviewTargetKids": "Hedef profil Çocuk profili: {value}",
+	"@transferPreviewTargetKids": {"placeholders": {"value": {"type": "String"}}},
 	"transferErrorPreviewStale": "İnceleme sırasında bu cihazdaki veriler değişti. Hiçbir şey değiştirilmedi; aktarımı yeniden başlatın.",
 	"transferPairNote": "Bir cihaz QR kodunu gösterir, diğeri telefon kamerasıyla tarar. TV'den TV'ye ve masaüstü desteklenmez."
 }

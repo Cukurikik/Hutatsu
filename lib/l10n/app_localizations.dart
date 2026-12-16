@@ -12706,6 +12706,18 @@ abstract class AppLocalizations {
   /// **'{count} adult items refused for a Kids profile'**
   String transferPreviewAdultRejected(int count);
 
+  /// No description provided for @transferPreviewSenderKids.
+  ///
+  /// In en, this message translates to:
+  /// **'Sender profile is Kids: {value}'**
+  String transferPreviewSenderKids(String value);
+
+  /// No description provided for @transferPreviewTargetKids.
+  ///
+  /// In en, this message translates to:
+  /// **'Target profile is Kids: {value}'**
+  String transferPreviewTargetKids(String value);
+
   /// No description provided for @transferErrorPreviewStale.
   ///
   /// In en, this message translates to:

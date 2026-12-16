@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -83,14 +84,23 @@ class ChapterDownloadStore {
   /// chapters that was the screen's entire frame budget. Every write below
   /// drops the cache, and writes are the only way the box changes.
   List<ChapterDownload> all() {
-    final cached = _cache;
-    if (cached != null) return cached;
     final box = _openBoxOrNull;
-    if (box == null) return const [];
+    if (box == null) {
+      _cache = null;
+      _cacheBox = null;
+      return const [];
+    }
+    final cached = _cache;
+    // The cache is shared across instances and tied to the box
+    // instance it was parsed from: a write through any store
+    // instance drops it, and a closed/reopened box (shutdown,
+    // tests) never serves the previous box's records.
+    if (cached != null && identical(_cacheBox, box)) return cached;
     final out = box.values
         .map(ChapterDownload.fromJson)
         .whereType<ChapterDownload>()
         .toList();
+    _cacheBox = box;
     return _cache = List.unmodifiable(
       stableSorted<ChapterDownload>(
         out,
@@ -103,7 +113,21 @@ class ChapterDownloadStore {
     );
   }
 
-  List<ChapterDownload>? _cache;
+  static List<ChapterDownload>? _cache;
+  static Box<Map>? _cacheBox;
+
+  /// Serializes put/putAll/remove across instances: a remove
+  /// deleting files must not interleave with a put of the same
+  /// id recreating the record (or vice versa), which could
+  /// leave a live record pointing at deleted files or delete a
+  /// freshly written record.
+  static Future<void> _mutationTail = Future<void>.value();
+
+  Future<T> _serialized<T>(Future<T> Function() body) {
+    final run = _mutationTail.then((_) => body());
+    _mutationTail = run.then((_) {}, onError: (_) {});
+    return run;
+  }
 
   /// Counts without building the parsed list — the Downloads screen only wants
   /// two numbers, and reading the raw maps skips a few thousand `fromJson`.
@@ -119,7 +143,10 @@ class ChapterDownloadStore {
   }
 
   @visibleForTesting
-  void invalidateCache() => _cache = null;
+  void invalidateCache() {
+    _cache = null;
+    _cacheBox = null;
+  }
 
   ChapterDownload? get(EntityId id) {
     final box = _openBoxOrNull;
@@ -136,8 +163,9 @@ class ChapterDownloadStore {
   /// False when the box was closed (shutdown/cancel unwind) and
   /// the record was NOT saved — callers must not claim it was.
   /// A real storage error while the box is open still throws.
-  Future<bool> put(ChapterDownload d) async {
+  Future<bool> put(ChapterDownload d) => _serialized(() async {
     _cache = null;
+    _cacheBox = null;
     final box = _openBoxOrNull;
     if (box == null) return false;
     try {
@@ -146,15 +174,18 @@ class ChapterDownloadStore {
       if (!Hive.isBoxOpen(boxName)) return false;
       rethrow;
     }
+    _cache = null;
+    _cacheBox = null;
     _revision.value++;
     return true;
-  }
+  });
 
   /// One write for a whole batch. Queueing a long series chapter-by-chapter
   /// meant a box write and a listener notify each, which is what made a big
   /// "download all" lock the UI up.
-  Future<bool> putAll(List<ChapterDownload> ds) async {
+  Future<bool> putAll(List<ChapterDownload> ds) => _serialized(() async {
     _cache = null;
+    _cacheBox = null;
     final box = _openBoxOrNull;
     if (box == null) return false;
     try {
@@ -163,19 +194,35 @@ class ChapterDownloadStore {
       if (!Hive.isBoxOpen(boxName)) return false;
       rethrow;
     }
+    _cache = null;
+    _cacheBox = null;
     _revision.value++;
     return true;
-  }
+  });
 
-  /// Drops the record and the files. Both halves are best-effort: a record
-  /// with no folder (or the reverse) is still worth clearing.
-  /// False when the box is closed: files are left untouched
-  /// then, because the record survives and must not point at
-  /// deleted files.
-  Future<bool> remove(EntityId id) async {
+  /// Drops the record and the files. The record goes FIRST,
+  /// inside the mutation lock: if the box closes mid-remove the
+  /// files are still untouched and the surviving record stays
+  /// truthful, and a concurrent put of the same id cannot be
+  /// deleted by (or resurrect files under) this remove. File
+  /// deletion after the record is best-effort — an orphan folder
+  /// is worth less than a record pointing at deleted files.
+  /// False when the box is closed before the record delete.
+  Future<bool> remove(EntityId id) => _serialized(() async {
     _cache = null;
-    if (_openBoxOrNull == null) return false;
+    _cacheBox = null;
+    final box = _openBoxOrNull;
+    if (box == null) return false;
     final d = get(id);
+    try {
+      await box.delete(id);
+    } on HiveError {
+      if (!Hive.isBoxOpen(boxName)) return false;
+      rethrow;
+    }
+    _cache = null;
+    _cacheBox = null;
+    _revision.value++;
     if (d != null) {
       // The reader may still hold the archive open.
       if (d.archivePath != null) releaseCbz();
@@ -183,8 +230,8 @@ class ChapterDownloadStore {
         try {
           await File(p).delete();
         } catch (_) {
-          // Already gone, or the user deleted it themselves. Either way the
-          // record still goes.
+          // Already gone, or the user deleted it themselves. The
+          // record is already gone either way.
         }
       }
       final owned = ownedFolder(d);
@@ -195,22 +242,17 @@ class ChapterDownloadStore {
           // Best-effort, like the file deletes above.
         }
       }
-
-      final dir = await dirFor(d);
-      await deleteDir(dir);
-      await deleteDir(Directory('${dir.path}$partSuffix'));
+      try {
+        final dir = await dirFor(d);
+        await deleteDir(dir);
+        await deleteDir(Directory('${dir.path}$partSuffix'));
+      } catch (_) {
+        // Staging root unresolvable (path_provider down): the
+        // record is already gone; orphan staging is best-effort.
+      }
     }
-    final box = _openBoxOrNull;
-    if (box == null) return false;
-    try {
-      await box.delete(id);
-    } on HiveError {
-      if (!Hive.isBoxOpen(boxName)) return false;
-      rethrow;
-    }
-    _revision.value++;
     return true;
-  }
+  });
 
   /// The published folder that belongs to this chapter ALONE, or null when it
   /// shares one with other chapters.

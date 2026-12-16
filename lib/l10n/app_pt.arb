@@ -3346,6 +3346,10 @@
 	"transferGuestBucketNote": "Sessão não iniciada: os itens vão para os dados de convidado neste dispositivo e nenhum perfil de conta é criado.",
 	"transferPreviewAdultRejected": "{count} itens para adultos recusados para um perfil Crianças",
 	"@transferPreviewAdultRejected": {"placeholders": {"count": {"type": "int"}}},
+	"transferPreviewSenderKids": "O perfil remetente é Infantil: {value}",
+	"@transferPreviewSenderKids": {"placeholders": {"value": {"type": "String"}}},
+	"transferPreviewTargetKids": "O perfil de destino é Infantil: {value}",
+	"@transferPreviewTargetKids": {"placeholders": {"value": {"type": "String"}}},
 	"transferErrorPreviewStale": "Os dados neste dispositivo mudaram durante a revisão. Nada foi alterado; inicie a transferência novamente.",
 	"transferPairNote": "Um dispositivo mostra o código QR e o outro lê-o com a câmara do telemóvel. TV para TV e computador não são suportados."
 }

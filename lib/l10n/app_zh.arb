@@ -3194,6 +3194,10 @@
 	"transferGuestBucketNote": "您尚未登录：项目将进入此设备上的访客数据，不会创建账户个人资料。",
 	"transferPreviewAdultRejected": "已为儿童个人资料拒绝 {count} 个成人项目",
 	"@transferPreviewAdultRejected": {"placeholders": {"count": {"type": "int"}}},
+	"transferPreviewSenderKids": "发送方资料为儿童：{value}",
+	"@transferPreviewSenderKids": {"placeholders": {"value": {"type": "String"}}},
+	"transferPreviewTargetKids": "目标资料为儿童：{value}",
+	"@transferPreviewTargetKids": {"placeholders": {"value": {"type": "String"}}},
 	"transferErrorPreviewStale": "审查期间此设备上的数据发生了变化。未做任何更改；请重新开始传输。",
 	"transferPairNote": "一台设备显示二维码，另一台用手机摄像头扫描。不支持电视到电视和桌面端。"
 }

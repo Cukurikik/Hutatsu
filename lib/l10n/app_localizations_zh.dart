@@ -7166,6 +7166,16 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String transferPreviewSenderKids(String value) {
+    return '发送方资料为儿童：$value';
+  }
+
+  @override
+  String transferPreviewTargetKids(String value) {
+    return '目标资料为儿童：$value';
+  }
+
+  @override
   String get transferErrorPreviewStale => '审查期间此设备上的数据发生了变化。未做任何更改；请重新开始传输。';
 
   @override
@@ -13028,6 +13038,16 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   @override
   String transferPreviewAdultRejected(int count) {
     return '已為兒童個人資料拒絕 $count 個成人項目';
+  }
+
+  @override
+  String transferPreviewSenderKids(String value) {
+    return '發送方資料為兒童：$value';
+  }
+
+  @override
+  String transferPreviewTargetKids(String value) {
+    return '目標資料為兒童：$value';
   }
 
   @override

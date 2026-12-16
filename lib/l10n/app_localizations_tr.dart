@@ -7380,6 +7380,16 @@ class AppLocalizationsTr extends AppLocalizations {
   }
 
   @override
+  String transferPreviewSenderKids(String value) {
+    return 'Gönderen profil Çocuk profili: $value';
+  }
+
+  @override
+  String transferPreviewTargetKids(String value) {
+    return 'Hedef profil Çocuk profili: $value';
+  }
+
+  @override
   String get transferErrorPreviewStale =>
       'İnceleme sırasında bu cihazdaki veriler değişti. Hiçbir şey değiştirilmedi; aktarımı yeniden başlatın.';
 

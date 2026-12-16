@@ -7355,6 +7355,16 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String transferPreviewSenderKids(String value) {
+    return 'Sender profile is Kids: $value';
+  }
+
+  @override
+  String transferPreviewTargetKids(String value) {
+    return 'Target profile is Kids: $value';
+  }
+
+  @override
   String get transferErrorPreviewStale =>
       'Data on this device changed during review. Nothing was changed; start the transfer again.';
 

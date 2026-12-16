@@ -7407,6 +7407,16 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
+  String transferPreviewSenderKids(String value) {
+    return 'El perfil remitente es infantil: $value';
+  }
+
+  @override
+  String transferPreviewTargetKids(String value) {
+    return 'El perfil destino es infantil: $value';
+  }
+
+  @override
   String get transferErrorPreviewStale =>
       'Los datos de este dispositivo cambiaron durante la revisión. No se cambió nada; inicia la transferencia de nuevo.';
 

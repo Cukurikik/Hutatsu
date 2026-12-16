@@ -118,8 +118,8 @@ void main() {
       );
     });
 
-    test('Kids sender rows land in Kids target; adult-flagged still refused',
-        () {
+    test('Kids-claiming sender does not open gate: unflagged and '
+        'adult-flagged both refused into Kids target', () {
       final validated = _validate(
         _payloadMap(
           profile: const {'id': 'kid', 'name': 'Kid', 'isKids': true},
@@ -142,8 +142,13 @@ void main() {
         targetProfileId: 'kid',
         applySettings: false,
       );
-      expect(plan.preview.adultRejected, 1);
-      expect(plan.preview.newRows, 1);
+      // Fix 5: the sender's claimed isKids flag is peer-supplied
+      // and must not open the gate — only explicit isAdult:false
+      // lands in a Kids bucket, whoever sent it.
+      expect(plan.preview.adultRejected, 2);
+      expect(plan.preview.newRows, 0);
+      expect(plan.preview.senderIsKids, isTrue);
+      expect(plan.preview.targetIsKids, isTrue);
     });
 
     test('guest effective bucket: adult not refused, lands in guest', () {

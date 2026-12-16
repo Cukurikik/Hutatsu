@@ -7415,6 +7415,16 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
+  String transferPreviewSenderKids(String value) {
+    return 'Senderprofil ist Kinderprofil: $value';
+  }
+
+  @override
+  String transferPreviewTargetKids(String value) {
+    return 'Zielprofil ist Kinderprofil: $value';
+  }
+
+  @override
   String get transferErrorPreviewStale =>
       'Die Daten auf diesem Gerät haben sich während der Prüfung geändert. Es wurde nichts geändert; starte die Übertragung erneut.';
 

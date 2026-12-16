@@ -474,6 +474,8 @@ Future<TransferResult> _runSender(
       profileConflict: p['profileConflict'] == true,
       adultRejected: count('adultRejected'),
       guestBucket: p['guestBucket'] == true,
+      senderIsKids: p['senderIsKids'] == true,
+      targetIsKids: p['targetIsKids'] == true,
     ),
   );
 }

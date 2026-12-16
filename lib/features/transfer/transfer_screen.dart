@@ -304,7 +304,26 @@ class _TransferScreenState extends State<TransferScreen> {
     }
     try {
       await widget.debugCommitGate?.call();
-      final applied = await TransferHiveStore().commitPlan(plan);
+      // Authoritative revalidation INSIDE the commit lock: state
+      // that changed while this commit queued (or during the
+      // gate above) must refuse as stale, never be overwritten
+      // by the displayed plan. The checks above are only an
+      // early fail; this one cannot race the writes.
+      final applied = await TransferHiveStore().commitPlan(
+        plan,
+        revalidate: () {
+          if (plan.preview.profileCreated &&
+              _previewPayload != null &&
+              store != null &&
+              !store.canAdoptTransferredProfile(_previewPayload!.profile)) {
+            return false;
+          }
+          final planForNow = _planFor;
+          return planForNow == null ||
+              planForNow(_targetProfileId, _applySettings).planHash ==
+                  plan.planHash;
+        },
+      );
       if (applied) _notifySettingsControllers();
       if (applied &&
           plan.preview.profileCreated &&
@@ -792,6 +811,19 @@ class _TransferScreenState extends State<TransferScreen> {
         // Name AND id: two profiles can share a name, and the id
         // is what the rows will be scoped to.
         Text('${payload.profile['name']} · ID: $senderId'),
+        // Both Kids flags, always: the sender's claim never opens
+        // the adult gate, and the receiver must see the target's
+        // gate state before approving.
+        Text(
+          l10n.transferPreviewSenderKids(
+            preview.senderIsKids ? l10n.yes : l10n.no,
+          ),
+        ),
+        Text(
+          l10n.transferPreviewTargetKids(
+            preview.targetIsKids ? l10n.yes : l10n.no,
+          ),
+        ),
         const SizedBox(height: 12),
         Text(l10n.transferPreviewNew(preview.newRows)),
         Text(l10n.transferPreviewUpdated(preview.updatedRows)),

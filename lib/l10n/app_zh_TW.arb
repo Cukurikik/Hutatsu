@@ -3194,6 +3194,10 @@
 	"transferGuestBucketNote": "您尚未登入：項目將進入此裝置上的訪客資料，不會建立帳戶個人資料。",
 	"transferPreviewAdultRejected": "已為兒童個人資料拒絕 {count} 個成人項目",
 	"@transferPreviewAdultRejected": {"placeholders": {"count": {"type": "int"}}},
+	"transferPreviewSenderKids": "發送方資料為兒童：{value}",
+	"@transferPreviewSenderKids": {"placeholders": {"value": {"type": "String"}}},
+	"transferPreviewTargetKids": "目標資料為兒童：{value}",
+	"@transferPreviewTargetKids": {"placeholders": {"value": {"type": "String"}}},
 	"transferErrorPreviewStale": "檢閱期間此裝置上的資料發生了變化。未做任何變更；請重新開始傳輸。",
 	"transferPairNote": "一台裝置顯示 QR 碼，另一台用手機相機掃描。不支援電視對電視和桌面端。"
 }

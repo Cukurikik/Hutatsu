@@ -126,6 +126,15 @@ void main() {
       expect(find.byKey(const Key('transfer-preview-commit')), findsOneWidget);
       // H-B: sender profile id is visible in the preview.
       expect(find.textContaining('ID: prof-b'), findsWidgets);
+      // Fix 5: both Kids flags are shown in the preview.
+      expect(
+        find.textContaining('Sender profile is Kids: No'),
+        findsOneWidget,
+      );
+      expect(
+        find.textContaining('Target profile is Kids: No'),
+        findsOneWidget,
+      );
       expect(find.textContaining('1 new items'), findsOneWidget);
       // M-D: time passing alone must not recompute the displayed
       // plan; state changing under it forces a fresh preview at
