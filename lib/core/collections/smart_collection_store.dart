@@ -238,19 +238,32 @@ class SmartCollectionStore {
   /// truncation is a reported number, not a silent cut.
   static (List<String>, int) _mergeMemberOrder(
     List<String> fresh,
-    List<String> previous,
-  ) {
+    List<String> previous, {
+    bool dropInvalidKeys = false,
+  }) {
     final seen = <String>{};
     final merged = <String>[];
+    var droppedInvalid = 0;
     for (final k in [...fresh, ...previous]) {
-      if (seen.add(k)) merged.add(k);
+      if (!seen.add(k)) continue;
+      // The automatic remember path drops unusable keys (counted)
+      // instead of writing a payload fromMap would refuse, which
+      // made the whole collection vanish (N1). The save path keeps
+      // them so validate() refuses the draft honestly (L6).
+      if (dropInvalidKeys && !SmartCollection.isValidMemberOrderKey(k)) {
+        droppedInvalid++;
+        continue;
+      }
+      merged.add(k);
     }
     if (merged.length <= SmartCollectionCaps.maxMemberOrderKeys) {
-      return (merged, 0);
+      return (merged, droppedInvalid);
     }
     return (
       merged.take(SmartCollectionCaps.maxMemberOrderKeys).toList(),
-      merged.length - SmartCollectionCaps.maxMemberOrderKeys,
+      droppedInvalid +
+          merged.length -
+          SmartCollectionCaps.maxMemberOrderKeys,
     );
   }
 
@@ -295,7 +308,12 @@ class SmartCollectionStore {
       id: id,
       name: name,
       position: isNew
-          ? (existing.isEmpty ? 0 : existing.last.position + 1)
+          ? (existing.isEmpty
+                ? 0
+                : min(
+                    existing.last.position + 1,
+                    SmartCollectionCaps.maxPosition,
+                  ))
           : draft.position,
       kind: draft.kind,
       operator: draft.operator,
@@ -312,15 +330,27 @@ class SmartCollectionStore {
   }
 
   /// Deletes one collection. Titles, categories and assignments are
-  /// untouched — only the definition goes.
-  Future<void> delete(String id) async {
-    if (!Hive.isBoxOpen(boxName)) return;
+  /// untouched — only the definition goes. Preserved entries with
+  /// the SAME id (a duplicate twin kept verbatim) go too: deleting
+  /// a collection must not resurrect its twin in its place (N2).
+  /// Returns false when nothing was deleted — closed box,
+  /// unreadable payload, unknown id, or a refused write — so the
+  /// editor can say so instead of popping as success (N3).
+  Future<bool> delete(String id) async {
+    if (!Hive.isBoxOpen(boxName)) return false;
     final profileId = _profileId;
     final read = _read(profileId);
-    if (read.unreadable) return;
+    if (read.unreadable) return false;
     final kept = read.collections.where((c) => c.id != id).toList();
-    if (kept.length == read.collections.length) return;
-    await _writeAll(kept, profileId, read.preservedRaw);
+    final keptPreserved = [
+      for (final e in read.preservedRaw)
+        if (!(e is Map && e['id'] == id)) e,
+    ];
+    if (kept.length == read.collections.length &&
+        keptPreserved.length == read.preservedRaw.length) {
+      return false;
+    }
+    return _writeAll(kept, profileId, keptPreserved);
   }
 
   /// Persists a new display order via reconcileOrder: named ids in
@@ -349,9 +379,13 @@ class SmartCollectionStore {
   /// given order, previously known keys they do not mention (a
   /// kind:null collection's members in another mode, say) keep
   /// their relative order after them instead of being erased by a
-  /// one-mode snapshot. Returns how many keys the cap dropped
-  /// (0 normally); a closed box / unreadable payload / unknown id
-  /// drops all of [keys] and says so.
+  /// one-mode snapshot. Keys the collection gate would refuse
+  /// (empty, over-long, bidi/control chars — a title id can carry
+  /// all three) are dropped and counted, never written: writing
+  /// one would make the collection itself read back corrupt (N1).
+  /// Returns how many keys were dropped (invalid or over the cap;
+  /// 0 normally); a closed box / unreadable payload / unknown id /
+  /// refused write drops all of [keys] and says so.
   Future<int> rememberMemberOrder(String id, List<String> keys) async {
     if (!Hive.isBoxOpen(boxName)) return keys.length;
     final profileId = _profileId;
@@ -364,11 +398,18 @@ class SmartCollectionStore {
     for (final c in read.collections) {
       if (c.id == id) {
         found = true;
-        final (merged, d) = _mergeMemberOrder(keys, c.memberOrder);
+        final (merged, d) = _mergeMemberOrder(
+          keys,
+          c.memberOrder,
+          dropInvalidKeys: true,
+        );
         dropped = d;
         if (!_sameKeys(c.memberOrder, merged)) {
+          final updated = c.copyWith(memberOrder: merged);
+          // Belt and braces: never write what fromMap would refuse.
+          if (updated.validate() != null) return keys.length;
           changed = true;
-          out.add(c.copyWith(memberOrder: merged));
+          out.add(updated);
         } else {
           out.add(c);
         }
@@ -377,7 +418,9 @@ class SmartCollectionStore {
       }
     }
     if (!found) return keys.length;
-    if (changed) await _writeAll(out, profileId, read.preservedRaw);
+    if (changed && !await _writeAll(out, profileId, read.preservedRaw)) {
+      return keys.length;
+    }
     return dropped;
   }
 
@@ -478,7 +521,12 @@ class SmartCollectionStore {
             ? parsed.id
             : _uuidV4(),
         name: name,
-        position: existing.isEmpty ? 0 : existing.last.position + 1,
+        position: existing.isEmpty
+            ? 0
+            : min(
+                existing.last.position + 1,
+                SmartCollectionCaps.maxPosition,
+              ),
         kind: parsed.kind,
         operator: parsed.operator,
         rules: parsed.rules,

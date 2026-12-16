@@ -3248,5 +3248,7 @@
 	"smartPubUnknown": "Inconnu",
 	"smartTypeManga": "Manga",
 	"smartTypeNovel": "Roman",
-	"smartUnreadableNote": "Les collections intelligentes de cet appareil n'ont pas pu être lues (elles viennent peut-être d'une version plus récente). Elles sont conservées intactes ; la création et la modification sont en pause."
+	"smartUnreadableNote": "Les collections intelligentes de cet appareil n'ont pas pu être lues (elles viennent peut-être d'une version plus récente). Elles sont conservées intactes ; la création et la modification sont en pause.",
+	"smartCorruptNote": "Certaines collections intelligentes de cet appareil n'ont pas pu être lues et sont conservées intactes. Celles affichées fonctionnent toujours ; la création et la modification ne sont pas en pause.",
+	"smartOrderTruncated": "{count} titres correspondants n'ont pas pu être inclus dans l'ordre mémorisé (limite atteinte ou identifiant inutilisable)."
 }

@@ -3248,5 +3248,7 @@
 	"smartPubUnknown": "Unbekannt",
 	"smartTypeManga": "Manga",
 	"smartTypeNovel": "Roman",
-	"smartUnreadableNote": "Smarte Sammlungen auf diesem Gerät konnten nicht gelesen werden (sie stammen möglicherweise aus einer neueren Version). Sie bleiben unverändert erhalten; Erstellen und Bearbeiten sind pausiert."
+	"smartUnreadableNote": "Smarte Sammlungen auf diesem Gerät konnten nicht gelesen werden (sie stammen möglicherweise aus einer neueren Version). Sie bleiben unverändert erhalten; Erstellen und Bearbeiten sind pausiert.",
+	"smartCorruptNote": "Einige smarte Sammlungen auf diesem Gerät konnten nicht gelesen werden und bleiben unverändert erhalten. Die angezeigten funktionieren weiterhin; Erstellen und Bearbeiten sind nicht pausiert.",
+	"smartOrderTruncated": "{count} übereinstimmende Titel konnten nicht in die gemerkte Reihenfolge aufgenommen werden (Limit erreicht oder unbrauchbare ID)."
 }

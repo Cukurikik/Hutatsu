@@ -7566,4 +7566,13 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get smartUnreadableNote =>
       'Bu cihazdaki akıllı koleksiyonlar okunamadı (daha yeni bir sürümden geliyor olabilirler). Olduğu gibi korunuyorlar; oluşturma ve düzenleme duraklatıldı.';
+
+  @override
+  String get smartCorruptNote =>
+      'Bu cihazdaki bazı akıllı koleksiyonlar okunamadı ve olduğu gibi korunuyor. Gösterilenler çalışmaya devam ediyor; oluşturma ve düzenleme duraklatılmadı.';
+
+  @override
+  String smartOrderTruncated(int count) {
+    return '$count eşleşen başlık hatırlanan sıraya dahil edilemedi (sınıra ulaşıldı veya kimlik kullanılamıyor).';
+  }
 }

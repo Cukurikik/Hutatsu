@@ -7592,4 +7592,13 @@ class AppLocalizationsIt extends AppLocalizations {
   @override
   String get smartUnreadableNote =>
       'Impossibile leggere le raccolte intelligenti su questo dispositivo (potrebbero provenire da una versione più recente). Sono conservate intatte; creazione e modifica sono in pausa.';
+
+  @override
+  String get smartCorruptNote =>
+      'Alcune raccolte intelligenti su questo dispositivo non sono state lette e sono conservate intatte. Quelle mostrate funzionano ancora; creazione e modifica non sono in pausa.';
+
+  @override
+  String smartOrderTruncated(int count) {
+    return '$count titoli corrispondenti non sono stati inclusi nell\'ordine memorizzato (limite raggiunto o id inutilizzabile).';
+  }
 }

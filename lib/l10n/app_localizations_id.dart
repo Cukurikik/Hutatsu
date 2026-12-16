@@ -7573,4 +7573,13 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String get smartUnreadableNote =>
       'Koleksi cerdas di perangkat ini tidak dapat dibaca (mungkin dari versi yang lebih baru). Koleksi dipertahankan apa adanya; membuat atau mengubah dijeda.';
+
+  @override
+  String get smartCorruptNote =>
+      'Sebagian koleksi cerdas di perangkat ini tidak dapat dibaca dan dipertahankan apa adanya. Koleksi yang tampil tetap berfungsi, dan membuat atau mengubah tidak dijeda.';
+
+  @override
+  String smartOrderTruncated(int count) {
+    return '$count judul yang cocok tidak dapat dimasukkan ke urutan yang diingat (batas tercapai atau id tidak dapat dipakai).';
+  }
 }

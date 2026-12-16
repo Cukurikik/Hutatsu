@@ -1,4 +1,6 @@
 import 'dart:convert';
+
+import 'package:flutter/foundation.dart';
 import 'package:hutatsu/core/hive/safe_box.dart';
 import 'package:hutatsu/core/hive/hive_key.dart';
 
@@ -236,6 +238,14 @@ class WatchHistory {
   ProfileId? _remoteProfileId(EntityId id) => ProfileId.fromNullable(id == EntityId(kDefaultProfileId) ? null : id);
 
   static const String boxName = 'watch_history';
+
+  /// Bumped on every local history write through this store, so
+  /// derived caches (smart-collection unwatched/stale tabs) can
+  /// key on it instead of going stale (review R70 fix 2, N4).
+  /// Static: instances are interchangeable views of the same box.
+  /// Nobody listens — it is read into cache keys during build, so
+  /// the player's per-second saves cause no rebuild storm.
+  static final ValueNotifier<int> revision = ValueNotifier<int>(0);
   // Cloud progress-sync throttle. The player calls [save] every ~1s during
   // playback, but each of those was a cloud write every 15s per show — ~96
   // writes for one 24-min episode, which blows through free-tier database
@@ -389,6 +399,7 @@ class WatchHistory {
     }
     final key = _key(e.sourceId, ShowId(e.showId), profileId);
     final prev = recordActivity ? _box.get(key) : null;
+    revision.value++;
     await _box.put(key, {
       'sourceId': e.sourceId,
       'showId': e.showId,
@@ -765,6 +776,7 @@ class WatchHistory {
       final localUpdated = (_box.get(key)?['updatedAt'] as num?)?.toInt() ?? -1;
       if (cloudUpdated <= localUpdated) continue;
       final headers = m['cover_headers'];
+      revision.value++;
       await _box.put(key, {
         'sourceId': m['source_id'],
         'showId': m['show_id'],
@@ -794,6 +806,7 @@ class WatchHistory {
   Future<void> remove(SourceId sourceId, ShowId showId) async {
     final profileId = _profileId;
     final key = _key(sourceId, showId, profileId);
+    revision.value++;
     await _box.delete(key);
     _lastCloudPush.remove(key);
     await _clearPending(key, profileId);
@@ -850,6 +863,7 @@ class WatchHistory {
     // and after the delete loop, so a loadMore landing after the
     // clear cannot resurrect the page state (see KeysetPageEpochs).
     _pageEpochs.bumpAll();
+    revision.value++;
     await _box.clear();
     if (Hive.isBoxOpen(syncMetaBox)) {
       _pageEpochs.bumpAll();
@@ -889,7 +903,10 @@ class WatchHistory {
     }
     _lastCloudPush.clear();
     for (final key in _box.keys.toList()) {
-      if (profileOwnsKey(key, profileId)) await _box.delete(key);
+      if (profileOwnsKey(key, profileId)) {
+        revision.value++;
+        await _box.delete(key);
+      }
     }
     if (Hive.isBoxOpen(syncMetaBox)) {
       final meta = Hive.box(syncMetaBox);

@@ -13023,6 +13023,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Smart collections on this device could not be read (they may come from a newer version). They are kept untouched; creating or editing is paused.'**
   String get smartUnreadableNote;
+
+  /// No description provided for @smartCorruptNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Some smart collections on this device could not be read and are kept untouched. The ones shown still work, and creating or editing is not paused.'**
+  String get smartCorruptNote;
+
+  /// No description provided for @smartOrderTruncated.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} matched titles could not be included in the remembered order (limit reached or unusable id).'**
+  String smartOrderTruncated(int count);
 }
 
 class _AppLocalizationsDelegate

@@ -7539,4 +7539,13 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get smartUnreadableNote =>
       'Smart collections on this device could not be read (they may come from a newer version). They are kept untouched; creating or editing is paused.';
+
+  @override
+  String get smartCorruptNote =>
+      'Some smart collections on this device could not be read and are kept untouched. The ones shown still work, and creating or editing is not paused.';
+
+  @override
+  String smartOrderTruncated(int count) {
+    return '$count matched titles could not be included in the remembered order (limit reached or unusable id).';
+  }
 }

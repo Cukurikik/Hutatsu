@@ -52,6 +52,9 @@ const _smartKeys = [
   'smartPubUnknown',
   'smartTypeManga',
   'smartTypeNovel',
+  'smartUnreadableNote',
+  'smartCorruptNote',
+  'smartOrderTruncated',
 ];
 
 Set<String> _placeholders(String value) =>

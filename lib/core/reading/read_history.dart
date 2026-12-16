@@ -378,6 +378,14 @@ class ReadHistory {
   ProfileId? _remoteProfileId(EntityId id) => ProfileId.fromNullable(id == EntityId(kDefaultProfileId) ? null : id);
 
   static const String boxName = 'read_history';
+
+  /// Bumped on every local history write through this store, so
+  /// derived caches (smart-collection unwatched/stale tabs) can
+  /// key on it instead of going stale (review R70 fix 2, N4).
+  /// Static: instances are interchangeable views of the same box.
+  /// Nobody listens — it is read into cache keys during build, so
+  /// the player's per-second saves cause no rebuild storm.
+  static final ValueNotifier<int> revision = ValueNotifier<int>(0);
   // Same rationale as WatchHistory's throttle: local saves stay instant, the
   // cloud push is throttled to 2 min and forced on flush (chapter change /
   // reader close) so cross-device resume stays accurate without hammering
@@ -521,6 +529,7 @@ class ReadHistory {
     }
     final key = _key(e.sourceId, ShowId(e.showId), profileId);
     final prev = _box.get(key);
+    revision.value++;
     await _box.put(key, e.toJson());
     // Statistics credit is best-effort and must never break reading.
     // Cloud pull and backup restore write the box directly and never
@@ -894,6 +903,7 @@ class ReadHistory {
       final cloudUpdated = (m['updated_ms'] as num?)?.toInt() ?? 0;
       final localUpdated = (_box.get(key)?['updatedMs'] as num?)?.toInt() ?? -1;
       if (cloudUpdated <= localUpdated) continue;
+      revision.value++;
       await _box.put(key, {
         'sourceId': m['source_id'],
         'showId': m['show_id'],
@@ -974,6 +984,7 @@ class ReadHistory {
   Future<void> remove(SourceId sourceId, ShowId showId) async {
     final profileId = _profileId;
     final key = _key(sourceId, showId, profileId);
+    revision.value++;
     await _box.delete(key);
     _lastCloudPush.remove(key);
     await _clearPending(key, profileId);
@@ -1017,6 +1028,7 @@ class ReadHistory {
           readEntryTypeFromName(raw['type'] as String?) == type;
     }).toList();
     for (final k in keys) {
+      revision.value++;
       await _box.delete(k);
       _lastCloudPush.remove(k);
       await _clearPending('$k', profileId);
@@ -1035,6 +1047,7 @@ class ReadHistory {
     // and after the delete loop, so a loadMore landing after the
     // clear cannot resurrect the page state (see KeysetPageEpochs).
     _pageEpochs.bumpAll();
+    revision.value++;
     await _box.clear();
     if (Hive.isBoxOpen(syncMetaBox)) {
       _pageEpochs.bumpAll();

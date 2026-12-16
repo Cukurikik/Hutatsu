@@ -7599,4 +7599,13 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get smartUnreadableNote =>
       'Les collections intelligentes de cet appareil n\'ont pas pu être lues (elles viennent peut-être d\'une version plus récente). Elles sont conservées intactes ; la création et la modification sont en pause.';
+
+  @override
+  String get smartCorruptNote =>
+      'Certaines collections intelligentes de cet appareil n\'ont pas pu être lues et sont conservées intactes. Celles affichées fonctionnent toujours ; la création et la modification ne sont pas en pause.';
+
+  @override
+  String smartOrderTruncated(int count) {
+    return '$count titres correspondants n\'ont pas pu être inclus dans l\'ordre mémorisé (limite atteinte ou identifiant inutilisable).';
+  }
 }

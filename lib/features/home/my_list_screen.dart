@@ -1396,6 +1396,7 @@ class _MyListViewState extends State<_MyListView> with WidgetsBindingObserver {
                 '${smartStore?.profileId}|${smartStore?.revision.value}|'
                 '${mode.name}|${(_gone.toList()..sort()).join(',')}|'
                 '${sl.isRegistered<ViewerProfileStore>() ? sl<ViewerProfileStore>().contextRevision.value : 0}|'
+                '${SmartFactsBuilder.historyRevisionKey}|'
                 '${DateTime.now().millisecondsSinceEpoch ~/ Duration.millisecondsPerHour}',
             entriesIdentity: entries,
             collections: smartCollections,
@@ -1593,7 +1594,9 @@ class _MyListViewState extends State<_MyListView> with WidgetsBindingObserver {
     if (!smartUnreadable && !smartCorrupt) return tabs;
     // Honest surface for a payload this build cannot read (or
     // partly cannot): kept untouched, creating/editing paused for
-    // the unreadable case — never a silently empty tab row.
+    // the unreadable case only — a partly corrupt payload still
+    // shows and edits its readable collections, and the banner
+    // says exactly that instead of borrowing the unreadable text.
     return Column(
       children: [
         Padding(
@@ -1608,7 +1611,9 @@ class _MyListViewState extends State<_MyListView> with WidgetsBindingObserver {
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  context.l10n.smartUnreadableNote,
+                  smartUnreadable
+                      ? context.l10n.smartUnreadableNote
+                      : context.l10n.smartCorruptNote,
                   style: AppText.caption.copyWith(
                     color: AppColors.textSecondary,
                   ),

@@ -7412,4 +7412,13 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String get smartUnreadableNote =>
       'このデバイスのスマートコレクションを読み取れませんでした（より新しいバージョンのものかもしれません）。そのまま保持され、作成と編集は一時停止しています。';
+
+  @override
+  String get smartCorruptNote =>
+      'このデバイスの一部のスマートコレクションを読み取れず、そのまま保持しています。表示されているものは引き続き使え、作成と編集は一時停止していません。';
+
+  @override
+  String smartOrderTruncated(int count) {
+    return '一致したタイトル $count 件を記憶する順序に含められませんでした（上限到達または使用できないID）。';
+  }
 }

@@ -32,6 +32,11 @@ abstract final class SmartCollectionCaps {
   static const int maxIdLength = 128;
   static const int maxMemberOrderKeyLength = 512;
 
+  /// Display-order ceiling. A crafted 1e30 position saturates to
+  /// int64 max on parse and would lock tab order forever; real
+  /// positions are 0..49 (reorder) or last+1 (save/import).
+  static const int maxPosition = 1000000;
+
   /// The only [SmartCollection.kind] values that name a real mode
   /// (ContentMode names). Anything else is an orphan collection no
   /// tab can show, edit or delete — refused at every gate.
@@ -311,9 +316,20 @@ final class SmartCollection {
       .toLowerCase()
       .replaceAll(RegExp('[\u200B-\u200D\u2060\uFEFF]'), '');
 
+  /// The one member-order key gate, shared by validate, fromMap,
+  /// the store's remember path and the editor: a key this rejects
+  /// must never be written, or the collection would read back as
+  /// corrupt and vanish from the UI (review R70 fix 2, N1).
+  static bool isValidMemberOrderKey(String key) =>
+      key.isNotEmpty &&
+      key.length <= SmartCollectionCaps.maxMemberOrderKeyLength &&
+      !profileTextHasUnsafeChars(key);
+
   String? validate() {
     final trimmed = name.trim();
-    if (trimmed.isEmpty) return 'empty name';
+    // Zero-width-only names are invisible in every dialog: refuse
+    // them like empty ones (nameKey strips zero-width chars).
+    if (trimmed.isEmpty || nameKey(name).isEmpty) return 'empty name';
     if (trimmed.length > SmartCollectionCaps.maxNameLength) {
       return 'name too long';
     }
@@ -329,12 +345,11 @@ final class SmartCollection {
     if (kind != null && !SmartCollectionCaps.validKinds.contains(kind)) {
       return 'unknown kind';
     }
+    if (position < 0 || position > SmartCollectionCaps.maxPosition) {
+      return 'invalid position';
+    }
     for (final k in memberOrder) {
-      if (k.isEmpty ||
-          k.length > SmartCollectionCaps.maxMemberOrderKeyLength ||
-          profileTextHasUnsafeChars(k)) {
-        return 'invalid member order key';
-      }
+      if (!isValidMemberOrderKey(k)) return 'invalid member order key';
     }
     if (rules.length > SmartCollectionCaps.maxRulesPerCollection) {
       return 'too many rules';
@@ -403,12 +418,7 @@ final class SmartCollection {
       }
       final seenKeys = <String>{};
       for (final k in rawOrder) {
-        if (k is! String ||
-            k.isEmpty ||
-            k.length > SmartCollectionCaps.maxMemberOrderKeyLength ||
-            profileTextHasUnsafeChars(k)) {
-          return null;
-        }
+        if (k is! String || !isValidMemberOrderKey(k)) return null;
         if (seenKeys.add(k)) memberOrder.add(k);
       }
     }

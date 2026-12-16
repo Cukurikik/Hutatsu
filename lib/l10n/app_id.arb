@@ -3482,5 +3482,7 @@
 	"smartPubUnknown": "Tidak diketahui",
 	"smartTypeManga": "Manga",
 	"smartTypeNovel": "Novel",
-	"smartUnreadableNote": "Koleksi cerdas di perangkat ini tidak dapat dibaca (mungkin dari versi yang lebih baru). Koleksi dipertahankan apa adanya; membuat atau mengubah dijeda."
+	"smartUnreadableNote": "Koleksi cerdas di perangkat ini tidak dapat dibaca (mungkin dari versi yang lebih baru). Koleksi dipertahankan apa adanya; membuat atau mengubah dijeda.",
+	"smartCorruptNote": "Sebagian koleksi cerdas di perangkat ini tidak dapat dibaca dan dipertahankan apa adanya. Koleksi yang tampil tetap berfungsi, dan membuat atau mengubah tidak dijeda.",
+	"smartOrderTruncated": "{count} judul yang cocok tidak dapat dimasukkan ke urutan yang diingat (batas tercapai atau id tidak dapat dipakai)."
 }

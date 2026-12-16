@@ -3399,5 +3399,7 @@
 	"smartPubUnknown": "Bilinmiyor",
 	"smartTypeManga": "Manga",
 	"smartTypeNovel": "Roman",
-	"smartUnreadableNote": "Bu cihazdaki akıllı koleksiyonlar okunamadı (daha yeni bir sürümden geliyor olabilirler). Olduğu gibi korunuyorlar; oluşturma ve düzenleme duraklatıldı."
+	"smartUnreadableNote": "Bu cihazdaki akıllı koleksiyonlar okunamadı (daha yeni bir sürümden geliyor olabilirler). Olduğu gibi korunuyorlar; oluşturma ve düzenleme duraklatıldı.",
+	"smartCorruptNote": "Bu cihazdaki bazı akıllı koleksiyonlar okunamadı ve olduğu gibi korunuyor. Gösterilenler çalışmaya devam ediyor; oluşturma ve düzenleme duraklatılmadı.",
+	"smartOrderTruncated": "{count} eşleşen başlık hatırlanan sıraya dahil edilemedi (sınıra ulaşıldı veya kimlik kullanılamıyor)."
 }

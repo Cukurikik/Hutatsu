@@ -9,6 +9,8 @@ import 'package:hutatsu/core/models/watch_status.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 import 'package:hutatsu/features/home/cubit/my_list_cubit.dart';
 import 'package:hutatsu/features/home/smart_collection_editor.dart';
+import 'package:hutatsu/core/playback/watch_history.dart';
+import 'package:hutatsu/core/reading/read_history.dart';
 import 'package:hutatsu/features/home/smart_collection_facts.dart';
 import 'package:hutatsu/l10n/app_localizations.dart';
 
@@ -34,6 +36,7 @@ MyListEntry entry(
 class _FakeStore extends SmartCollectionStore {
   final List<SmartCollection> items = [];
   bool throwOnSave = false;
+  bool deleteFails = false;
 
   @override
   List<SmartCollection> all() => List.unmodifiable(items);
@@ -67,9 +70,13 @@ class _FakeStore extends SmartCollectionStore {
   }
 
   @override
-  Future<void> delete(String id) async {
+  Future<bool> delete(String id) async {
+    if (deleteFails) return false;
+    final before = items.length;
     items.removeWhere((c) => c.id == id);
+    if (items.length == before) return false;
     revision.value++;
+    return true;
   }
 }
 
@@ -402,5 +409,66 @@ void main() {
         .where((c) => c.selected)
         .length;
     expect(selected, 1);
+  });
+
+  testWidgets('N3 a delete that does not happen shows an error, stays open',
+      (tester) async {
+    final existing = await store.save(
+      SmartCollection(
+        id: '',
+        name: 'Stubborn',
+        position: 0,
+        kind: 'anime',
+        rules: const [],
+      ),
+    );
+    store.deleteFails = true;
+    await tester.pumpWidget(app(existing: existing));
+    await tester.pumpAndSettle();
+    await openEditor(tester);
+    await tester.tap(find.byIcon(Icons.delete_outline_rounded));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delete'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Could not save'), findsOneWidget);
+    expect(find.byIcon(Icons.delete_outline_rounded), findsOneWidget);
+    expect(store.all(), hasLength(1));
+  });
+
+  testWidgets('N1/LOW unusable member key is dropped visibly, save works',
+      (tester) async {
+    final existing = await store.save(
+      SmartCollection(
+        id: '',
+        name: 'Long ids',
+        position: 0,
+        kind: 'anime',
+        rules: [SmartRule(kind: SmartRuleKind.genre, values: ['Action'])],
+      ),
+    );
+    await tester.pumpWidget(
+      app(
+        existing: existing,
+        entries: [
+          entry('x' * 600, 'Long One', genres: ['Action']),
+          entry('2', 'Normal Two', genres: ['Action']),
+        ],
+      ),
+    );
+    await tester.pumpAndSettle();
+    await openEditor(tester);
+    expect(find.textContaining('remembered order'), findsOneWidget);
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(store.all().single.memberOrder, ['src::2']);
+  });
+
+  test('N4 history revision key changes when history is written', () {
+    final before = SmartFactsBuilder.historyRevisionKey;
+    WatchHistory.revision.value++;
+    final afterWatch = SmartFactsBuilder.historyRevisionKey;
+    expect(afterWatch, isNot(before));
+    ReadHistory.revision.value++;
+    expect(SmartFactsBuilder.historyRevisionKey, isNot(afterWatch));
   });
 }

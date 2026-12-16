@@ -7342,6 +7342,14 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String get smartUnreadableNote =>
       '无法读取此设备上的智能收藏（可能来自较新的版本）。它们将被原样保留；创建和编辑已暂停。';
+
+  @override
+  String get smartCorruptNote => '此设备上的部分智能收藏无法读取，已原样保留。显示的收藏仍可使用，创建和编辑未暂停。';
+
+  @override
+  String smartOrderTruncated(int count) {
+    return '$count 个匹配的标题无法纳入记住的顺序（已达上限或 id 不可用）。';
+  }
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -13379,4 +13387,12 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   @override
   String get smartUnreadableNote =>
       '無法讀取此裝置上的智慧收藏（可能來自較新的版本）。它們將被原樣保留；建立和編輯已暫停。';
+
+  @override
+  String get smartCorruptNote => '此裝置上的部分智慧收藏無法讀取，已原樣保留。顯示的收藏仍可使用，建立和編輯未暫停。';
+
+  @override
+  String smartOrderTruncated(int count) {
+    return '$count 個符合的標題無法納入記住的順序（已達上限或 id 不可用）。';
+  }
 }

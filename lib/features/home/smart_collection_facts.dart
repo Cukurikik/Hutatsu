@@ -59,6 +59,16 @@ class SmartFactsBuilder {
 
   static String keyOf(MyListEntry e) => '${e.item.sourceId}::${e.item.id}';
 
+  /// Fingerprint of the history inputs an evaluation depends on,
+  /// for the screens' cache keys (N4): watching/reading bumps the
+  /// stores' revisions, so unwatched/stale tabs re-evaluate when
+  /// the user returns instead of waiting for the hour bucket.
+  /// Direct box writes (backup/transfer restore) do not bump —
+  /// those flows rebuild the library entries, which also keys
+  /// the cache.
+  static String get historyRevisionKey =>
+      '${WatchHistory.revision.value}|${ReadHistory.revision.value}';
+
   SmartFacts factsOf(MyListEntry entry) {
     final item = entry.item;
     final key = keyOf(entry);
@@ -113,7 +123,8 @@ class SmartFactsBuilder {
 /// build() re-read all watch/read history per frame. The cache key
 /// names everything an evaluation depends on — profile, store
 /// revision (rules/member order), mode, hidden-keys fingerprint,
-/// viewer revision (kids gate) and an hour bucket (staleness) —
+/// viewer revision (kids gate), watch/read history revisions
+/// (unwatched/stale) and an hour bucket (staleness crossing) —
 /// plus the identity of the entries list, so a library change
 /// (new list from the cubit) always re-evaluates. Repeated builds
 /// with the same inputs reuse the result and never touch history.

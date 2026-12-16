@@ -7615,4 +7615,13 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get smartUnreadableNote =>
       'تعذّرت قراءة المجموعات الذكية على هذا الجهاز (ربما جاءت من إصدار أحدث). تُحفظ كما هي؛ وإنشاءها أو تعديلها متوقف مؤقتًا.';
+
+  @override
+  String get smartCorruptNote =>
+      'تعذّرت قراءة بعض المجموعات الذكية على هذا الجهاز وتُحفظ كما هي. المجموعات المعروضة تعمل، وإنشاءها أو تعديلها غير متوقف.';
+
+  @override
+  String smartOrderTruncated(int count) {
+    return 'تعذّر إدراج $count من العناوين المطابقة في الترتيب المحفوظ (تم بلوغ الحد أو المعرّف غير قابل للاستخدام).';
+  }
 }

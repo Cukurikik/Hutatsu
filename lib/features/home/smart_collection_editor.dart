@@ -120,6 +120,13 @@ class _SmartCollectionEditorState extends State<SmartCollectionEditor> {
   final List<FocusNode> _ruleDeleteFocus = [];
   final FocusNode _addRuleFocus = FocusNode();
   late SmartEvaluation<MyListEntry> _preview;
+
+  /// Member-order keys the next save will store, and how many
+  /// matched titles could not be included (cap reached or an
+  /// unusable title id). Computed with the preview so the
+  /// truncation is shown before saving, never silent (N1/LOW).
+  List<String> _memberOrderKeys = const [];
+  int _memberOrderDropped = 0;
   String? _error;
   bool _saving = false;
 
@@ -176,6 +183,21 @@ class _SmartCollectionEditorState extends State<SmartCollectionEditor> {
     // preview must judge the library as it is now, from the same
     // pool the tab shows — not a snapshot from when it opened.
     _preview = _facts.evaluate(_draft(), _pool);
+    final keys = <String>[];
+    final seen = <String>{};
+    var dropped = 0;
+    for (final e in _preview.matched) {
+      final k = SmartFactsBuilder.keyOf(e);
+      if (!seen.add(k)) continue;
+      if (keys.length >= SmartCollectionCaps.maxMemberOrderKeys ||
+          !SmartCollection.isValidMemberOrderKey(k)) {
+        dropped++;
+      } else {
+        keys.add(k);
+      }
+    }
+    _memberOrderKeys = keys;
+    _memberOrderDropped = dropped;
   }
 
   void _changed() {
@@ -631,14 +653,10 @@ class _SmartCollectionEditorState extends State<SmartCollectionEditor> {
       // when the editor opened; the store merges this one-mode
       // order with previously known keys instead of erasing them.
       _recompute();
-      final draft = _draft().copyWith(
-        memberOrder: [
-          for (final e in _preview.matched.take(
-            SmartCollectionCaps.maxMemberOrderKeys,
-          ))
-            SmartFactsBuilder.keyOf(e),
-        ],
-      );
+      // Unusable keys were already dropped (and counted for the
+      // preview note) in _recompute: one long/bidi title id must
+      // not make the whole collection unsavable (N1).
+      final draft = _draft().copyWith(memberOrder: _memberOrderKeys);
       saved = draft.validate() == null
           ? await widget.store.save(draft)
           : null;
@@ -683,15 +701,19 @@ class _SmartCollectionEditorState extends State<SmartCollectionEditor> {
       ),
     );
     if (confirmed != true || !mounted) return;
+    var deleted = false;
     try {
-      await widget.store.delete(existing.id);
+      deleted = await widget.store.delete(existing.id);
     } catch (_) {
-      if (mounted) {
-        setState(() => _error = context.l10n.smartSaveFailed);
-      }
-      return;
+      deleted = false;
     }
     if (!mounted) return;
+    if (!deleted) {
+      // A delete that did not happen is an error, not a success
+      // pop (N3): closed box / unreadable payload / unknown id.
+      setState(() => _error = context.l10n.smartSaveFailed);
+      return;
+    }
     Navigator.of(context).pop(existing);
   }
 
@@ -865,6 +887,13 @@ class _SmartCollectionEditorState extends State<SmartCollectionEditor> {
             if (preview.gatedCount > 0)
               Text(
                 l10n.smartPreviewGated(preview.gatedCount),
+                style: AppText.caption.copyWith(
+                  color: AppColors.textSecondary,
+                ),
+              ),
+            if (_memberOrderDropped > 0)
+              Text(
+                l10n.smartOrderTruncated(_memberOrderDropped),
                 style: AppText.caption.copyWith(
                   color: AppColors.textSecondary,
                 ),

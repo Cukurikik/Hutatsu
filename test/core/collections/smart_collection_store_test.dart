@@ -487,4 +487,115 @@ void main() {
       expect(store.all().single.memberOrder, ['src::2', 'src::1']);
     });
   });
+
+  group('review R70 fix 2 regressions', () {
+    test('N1 rememberMemberOrder drops invalid keys, collection survives',
+        () async {
+      final saved = await store.save(draft('Survivor'));
+      final dropped = await store.rememberMemberOrder(saved!.id, [
+        'src::ok',
+        'src::${'x' * 600}',
+        'src::bad\u202Ekey',
+        'src::bad\u0001key',
+        '',
+      ]);
+      expect(dropped, 4);
+      expect(store.all().single.name, 'Survivor');
+      expect(store.all().single.memberOrder, ['src::ok']);
+      expect(store.snapshot().corrupt, isFalse);
+      // Only-invalid keys: counted, nothing written, still there.
+      final dropped2 = await store.rememberMemberOrder(saved.id, [
+        'y' * 600,
+      ]);
+      expect(dropped2, 1);
+      expect(store.all().single.memberOrder, ['src::ok']);
+    });
+
+    test('N1 cap truncation in rememberMemberOrder is counted', () async {
+      final saved = await store.save(draft('Huge'));
+      final keys = [
+        for (var i = 0; i < SmartCollectionCaps.maxMemberOrderKeys + 5; i++)
+          'src::$i',
+      ];
+      expect(await store.rememberMemberOrder(saved!.id, keys), 5);
+      expect(
+        store.all().single.memberOrder,
+        hasLength(SmartCollectionCaps.maxMemberOrderKeys),
+      );
+    });
+
+    test('N2 delete removes preserved duplicate twin with the same id',
+        () async {
+      final box = Hive.box(SmartCollectionStore.boxName);
+      await box.put('__smart_collections__', {
+        'v': 1,
+        'collections': [
+          draft('First', id: 'dup').toMap(),
+          draft('SecondTwin', id: 'dup').toMap(),
+          draft('Other', id: 'other').toMap(),
+        ],
+      });
+      expect(store.all().map((c) => c.name), ['First', 'Other']);
+      expect(await store.delete('dup'), isTrue);
+      expect(store.all().map((c) => c.name), ['Other']);
+      final raw = (box.get('__smart_collections__') as Map)['collections']
+          as List;
+      expect(raw.any((e) => e is Map && e['id'] == 'dup'), isFalse);
+    });
+
+    test('LOW zero-width-only name is refused everywhere', () async {
+      expect(await store.save(draft('\u200B\u200D')), isNull);
+      expect(
+        SmartCollection.fromMap(draft('\u200B\u200D', id: 'zw').toMap()),
+        isNull,
+      );
+      expect(store.all(), isEmpty);
+    });
+
+    test('LOW position is capped and saturates instead of wrapping',
+        () async {
+      expect(
+        SmartCollection.fromMap({
+          ...draft('Huge pos', id: 'hp').toMap(),
+          'position': 1e30,
+        }),
+        isNull,
+      );
+      expect(
+        SmartCollection.fromMap({
+          ...draft('Neg pos', id: 'np').toMap(),
+          'position': -5,
+        }),
+        isNull,
+      );
+      final box = Hive.box(SmartCollectionStore.boxName);
+      await box.put('__smart_collections__', {
+        'v': 1,
+        'collections': [
+          {...draft('At cap', id: 'cap').toMap(), 'position': SmartCollectionCaps.maxPosition},
+        ],
+      });
+      final saved = await store.save(draft('Next'));
+      expect(saved, isNotNull);
+      expect(
+        saved!.position,
+        lessThanOrEqualTo(SmartCollectionCaps.maxPosition),
+      );
+      expect(saved.position, greaterThanOrEqualTo(0));
+    });
+
+    test('N3 delete reports false when nothing was deleted', () async {
+      final saved = await store.save(draft('Real'));
+      expect(await store.delete('no-such-id'), isFalse);
+      expect(store.all(), hasLength(1));
+      final box = Hive.box(SmartCollectionStore.boxName);
+      await box.put('__smart_collections__', {
+        'v': 99,
+        'collections': [draft('Future', id: 'f1').toMap()],
+      });
+      expect(await store.delete(saved!.id), isFalse);
+      await box.close();
+      expect(await store.delete(saved.id), isFalse);
+    });
+  });
 }

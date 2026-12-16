@@ -697,6 +697,7 @@ class _MyListScreenTvState extends State<MyListScreenTv> {
             cacheKey:
                 '${smartStore?.profileId}|${smartStore?.revision.value}|'
                 '${sl.isRegistered<ViewerProfileStore>() ? sl<ViewerProfileStore>().contextRevision.value : 0}|'
+                '${SmartFactsBuilder.historyRevisionKey}|'
                 '${DateTime.now().millisecondsSinceEpoch ~/ Duration.millisecondsPerHour}',
             entriesIdentity: entries,
             collections: smartCollections,
@@ -788,7 +789,9 @@ class _MyListScreenTvState extends State<MyListScreenTv> {
           Padding(
             padding: const EdgeInsets.fromLTRB(24, 8, 24, 0),
             child: Text(
-              context.l10n.smartUnreadableNote,
+              smartUnreadable
+                  ? context.l10n.smartUnreadableNote
+                  : context.l10n.smartCorruptNote,
               style: AppText.caption,
             ),
           ),
