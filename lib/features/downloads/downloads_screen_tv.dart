@@ -826,6 +826,17 @@ class _TvSmartDownloadsDialogState extends State<_TvSmartDownloadsDialog> {
             poolBytes: service?.poolSnapshot.poolBytes ?? 0,
             poolUnknownCount: service?.poolSnapshot.poolUnknownCount ?? 0,
             hold: service?.lastHold,
+            statusListenable: service,
+            poolOf: service == null
+                ? null
+                : () {
+                    final s = service.poolSnapshot;
+                    return (
+                      poolBytes: s.poolBytes,
+                      poolUnknownCount: s.poolUnknownCount,
+                    );
+                  },
+            holdOf: service == null ? null : () => service.lastHold,
             onChanged: (value) {
               setState(() => _smart = value);
               unawaited(() async {

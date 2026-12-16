@@ -14,6 +14,9 @@ Widget harness({
   int poolUnknownCount = 0,
   bool tv = false,
   Locale locale = const Locale('en'),
+  Listenable? statusListenable,
+  ({int poolBytes, int poolUnknownCount}) Function()? poolOf,
+  SmartHoldReason? Function()? holdOf,
 }) {
   return MaterialApp(
     locale: locale,
@@ -33,6 +36,9 @@ Widget harness({
           poolBytes: poolBytes,
           poolUnknownCount: poolUnknownCount,
           tv: tv,
+          statusListenable: statusListenable,
+          poolOf: poolOf,
+          holdOf: holdOf,
         ),
       ),
     ),
@@ -251,6 +257,29 @@ void main() {
       tester.element(find.byKey(const ValueKey('smart-status'))),
     );
     expect(direction, TextDirection.rtl);
+  });
+
+  testWidgets('status label is live, not a snapshot at open', (
+    tester,
+  ) async {
+    final notifier = ValueNotifier<int>(0);
+    addTearDown(notifier.dispose);
+    SmartHoldReason? hold;
+    await tester.pumpWidget(
+      harness(
+        prefs: const SmartDownloadPrefs(enabled: true),
+        onChanged: (_) {},
+        statusListenable: notifier,
+        holdOf: () => hold,
+        poolOf: () => (poolBytes: 0, poolUnknownCount: 0),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('smart-status')), findsNothing);
+    hold = SmartHoldReason.waitingWifi;
+    notifier.value++;
+    await tester.pumpAndSettle();
+    expect(find.text('Waiting for Wi-Fi'), findsOneWidget);
   });
 
   test('cap step choices never include a literal 0 GB label path', () {

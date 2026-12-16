@@ -1,8 +1,11 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
 import 'package:hutatsu/core/download/chapter_download.dart';
+import 'package:hutatsu/core/download/download_manager.dart'
+    show manualRetryRecord;
 import 'package:hutatsu/core/download/download_prefs.dart';
 import 'package:hutatsu/core/download/download_record.dart';
 import 'package:hutatsu/core/download/smart_download.dart';
@@ -19,15 +22,20 @@ Episode ep(double n) => Episode(
   url: WebUrl('https://x/e$n'),
 );
 
-SmartAnchor testAnchor({bool finished = true}) => SmartAnchor(
+SmartAnchor testAnchor({
+  bool finished = true,
+  double number = 5,
+  ContentMode mode = ContentMode.anime,
+}) => SmartAnchor(
   sourceId: 'src',
   showId: 'show',
   showUrl: 'https://x/show',
-  episodeId: 'e5.0',
-  episodeUrl: 'https://x/e5.0',
-  number: 5,
+  episodeId: 'e$number',
+  episodeUrl: 'https://x/e$number',
+  number: number,
   finished: finished,
   updatedAt: 1000,
+  mode: mode,
 );
 
 SmartItem testItem({
@@ -41,6 +49,8 @@ SmartItem testItem({
   int? finishedObservedAtMs = 500,
   int smartAttempts = 0,
   bool isChapter = false,
+  int? nextRetryAtMs,
+  ContentMode? mode,
 }) => SmartItem(
   id: id,
   isChapter: isChapter,
@@ -56,6 +66,8 @@ SmartItem testItem({
   number: number,
   finishedObservedAtMs: finishedObservedAtMs,
   smartAttempts: smartAttempts,
+  nextRetryAtMs: nextRetryAtMs,
+  mode: mode,
 );
 
 class FakeGate implements NetworkGate {
@@ -80,6 +92,11 @@ class FakeHost implements SmartDownloadHost {
   final Set<String> failEvict = {};
   bool manual = false;
   void Function()? onShows;
+  void Function()? onItems;
+  void Function(SmartItem item)? onEvict;
+  int showsCalls = 0;
+  Completer<void>? showsBlocker;
+  List<SmartAnchor>? anchorsList;
 
   SmartShowInput makeShow({ContentMode mode = ContentMode.anime}) {
     final episodes = [for (var i = 1; i <= 10; i++) ep(i.toDouble())];
@@ -99,19 +116,26 @@ class FakeHost implements SmartDownloadHost {
   }
 
   @override
-  List<SmartItem> items() => store.values.toList();
+  List<SmartItem> items() {
+    final snapshot = store.values.toList();
+    onItems?.call();
+    return snapshot;
+  }
 
   @override
   SmartItem? itemById(String id) => store[id];
 
   @override
-  List<SmartAnchor> anchors() => [testAnchor()];
+  List<SmartAnchor> anchors() => anchorsList ?? [testAnchor()];
 
   @override
   Future<List<SmartShowInput>> shows(
     Map<String, List<Episode>> fresh,
   ) async {
+    showsCalls++;
     onShows?.call();
+    final blocker = showsBlocker;
+    if (blocker != null) await blocker.future;
     return showList;
   }
 
@@ -167,6 +191,7 @@ class FakeHost implements SmartDownloadHost {
     if (failEvict.contains(item.id)) throw StateError('io');
     evicted.add(item.id);
     store.remove(item.id);
+    onEvict?.call(item);
   }
 
   @override
@@ -212,6 +237,7 @@ class FakeHost implements SmartDownloadHost {
       finishedObservedAtMs: i.finishedObservedAtMs,
       smartAttempts: attempts,
       nextRetryAtMs: nextRetryAtMs,
+      mode: i.mode,
     );
   }
 
@@ -307,9 +333,9 @@ void main() {
       deleteFinished: true,
     );
     host.store['a'] = testItem(id: 'a', number: 3);
-    // Pin lands while shows are being fetched (after planning inputs are
-    // read, before eviction executes): revalidation must save it.
-    host.onShows = () {
+    // Pin lands after the planning snapshot is read, before eviction
+    // executes: revalidation must save it.
+    host.onItems = () {
       host.store['a'] = testItem(id: 'a', number: 3, pinned: true);
     };
     await service.runOnce();
@@ -436,6 +462,242 @@ void main() {
     profile = 'kid';
     await service.runOnce();
     expect(host.evicted, ['kid']);
+  });
+
+  test('R68 review HIGH: executor never evicts across modes', () async {
+    prefs = const SmartDownloadPrefs(
+      enabled: true,
+      count: 0,
+      capBytes: 50,
+      deleteFinished: true,
+    );
+    // Only a manga anchor exists; the video item must survive.
+    host.anchorsList = [testAnchor(number: 50, mode: ContentMode.manga)];
+    host.store['v'] = testItem(id: 'v', number: 4, mode: ContentMode.anime);
+    await service.runOnce();
+    expect(host.evicted, isEmpty);
+    expect(host.store.containsKey('v'), isTrue);
+    expect(host.showsCalls, 0); // count 0: no provider fetch at all
+  });
+
+  test('gate before fetch: metered evicts locally, fetches nothing',
+      () async {
+    prefs = const SmartDownloadPrefs(
+      enabled: true,
+      count: 3,
+      deleteFinished: true,
+    );
+    gate.value = NetworkGateState.metered;
+    host.store['a'] = testItem(id: 'a', number: 3);
+    await service.runOnce();
+    expect(host.evicted, ['a']); // eviction not queued behind fetch
+    expect(host.showsCalls, 0); // Wi-Fi gate precedes expensive fetch
+    expect(host.enqueuedVideo, isEmpty);
+    expect(service.lastHold, SmartHoldReason.waitingWifi);
+  });
+
+  test('no anchor means no provider fetch', () async {
+    host.anchorsList = [];
+    await service.runOnce();
+    expect(host.showsCalls, 0);
+    expect(host.enqueuedVideo, isEmpty);
+  });
+
+  test('opt-in off mid-eviction stops the rest of the pass', () async {
+    prefs = const SmartDownloadPrefs(
+      enabled: true,
+      count: 0,
+      deleteFinished: true,
+    );
+    host.store['a'] = testItem(id: 'a', number: 3, finishedObservedAtMs: 100);
+    host.store['b'] = testItem(id: 'b', number: 4, finishedObservedAtMs: 200);
+    host.onEvict = (_) => prefs = const SmartDownloadPrefs();
+    await service.runOnce();
+    expect(host.evicted, ['a']);
+    expect(host.store.containsKey('b'), isTrue);
+  });
+
+  test('dispatch revalidation is as strong as the planner', () async {
+    // A record that changes between planning and dispatch into
+    // unsupported / exhausted / backoff / another profile's smart
+    // record must not be re-enqueued in the same cycle.
+    final variants = <String, SmartItem>{
+      'unsupported': testItem(
+        id: 'x',
+        number: 6,
+        status: SmartItemStatus.unsupported,
+      ),
+      'exhausted': testItem(
+        id: 'x',
+        number: 6,
+        status: SmartItemStatus.failed,
+        smartAttempts: 3,
+      ),
+      'backoff': testItem(
+        id: 'x',
+        number: 6,
+        status: SmartItemStatus.failed,
+        smartAttempts: 1,
+        nextRetryAtMs: 999999,
+      ),
+      'otherProfile': testItem(
+        id: 'x',
+        number: 6,
+        status: SmartItemStatus.failed,
+        profileId: 'kid',
+      ),
+    };
+    for (final entry in variants.entries) {
+      final h = FakeHost();
+      h.showList = [h.makeShow()];
+      h.onShows = () => h.store['x'] = entry.value;
+      final svc = SmartDownloadService(
+        host: h,
+        prefs: () => const SmartDownloadPrefs(enabled: true, count: 3),
+        profileId: () => 'default',
+        networkGate: FakeGate(NetworkGateState.wifi),
+        clock: clock,
+      );
+      addTearDown(svc.dispose);
+      await svc.runOnce();
+      expect(h.enqueuedVideo, ['e7.0', 'e8.0'], reason: entry.key);
+      // The changed record itself is untouched (not overwritten).
+      expect(h.store['x']!.profileId, entry.value.profileId,
+          reason: entry.key);
+      expect(h.store['x']!.status, entry.value.status, reason: entry.key);
+    }
+  });
+
+  test('single-flight: concurrent trigger joins, never refetches',
+      () async {
+    host.showsBlocker = Completer<void>();
+    final a = service.runOnce();
+    final b = service.runOnce();
+    expect(identical(a, b), isTrue);
+    await Future<void>.delayed(Duration.zero);
+    await Future<void>.delayed(Duration.zero);
+    // Still blocked inside the first cycle's fetch: a second cycle
+    // must not have started (removing single-flight fails here).
+    expect(host.showsCalls, 1);
+    host.showsBlocker!.complete();
+    host.showsBlocker = null;
+    await Future.wait([a, b]);
+    expect(host.enqueuedVideo, ['e6.0', 'e7.0', 'e8.0']);
+  });
+
+  test('bounded fetch caps concurrency and preserves order', () async {
+    var active = 0;
+    var maxActive = 0;
+    final tasks = <Future<int?> Function()>[
+      for (var i = 0; i < 20; i++)
+        () async {
+          active++;
+          if (active > maxActive) maxActive = active;
+          await Future<void>.delayed(const Duration(milliseconds: 5));
+          active--;
+          if (i == 7) throw StateError('dead source');
+          return i;
+        },
+    ];
+    final results = await smartBoundedFetch(tasks, concurrency: 4);
+    expect(maxActive, lessThanOrEqualTo(4));
+    expect(maxActive, greaterThan(1)); // actually parallel
+    expect(results.length, 20);
+    expect(results[7], isNull); // failure isolated to its title
+    expect(results[0], 0);
+    expect(results[19], 19);
+  });
+
+  test('engine change ignores other profile, records restart failure',
+      () async {
+    host.store['kid'] = testItem(
+      id: 'kid',
+      number: 6,
+      status: SmartItemStatus.failed,
+      profileId: 'kid',
+    );
+    service.handleEngineChange();
+    await Future<void>.delayed(const Duration(milliseconds: 10));
+    expect(host.store['kid']!.smartAttempts, 0); // untouched
+    expect(host.enqueuedVideo, isEmpty);
+
+    // Failed while the app was dead (first sight, no bookkeeping):
+    // recorded once with backoff, not a free unrecorded retry.
+    host.store['f'] = testItem(
+      id: 'f',
+      number: 6,
+      status: SmartItemStatus.failed,
+    );
+    service.handleEngineChange();
+    await Future<void>.delayed(const Duration(milliseconds: 10));
+    expect(host.store['f']!.smartAttempts, 1);
+    expect(host.store['f']!.nextRetryAtMs, 10000 + smartRetryDelayMs(1));
+
+    // Already-recorded failure on first sight is not counted twice.
+    final h2 = FakeHost();
+    h2.showList = [h2.makeShow()];
+    h2.store['g'] = testItem(
+      id: 'g',
+      number: 6,
+      status: SmartItemStatus.failed,
+      smartAttempts: 1,
+      nextRetryAtMs: 999999,
+    );
+    final svc2 = SmartDownloadService(
+      host: h2,
+      prefs: () => prefs,
+      profileId: () => 'default',
+      networkGate: gate,
+      clock: clock,
+    );
+    addTearDown(svc2.dispose);
+    svc2.handleEngineChange();
+    await Future<void>.delayed(const Duration(milliseconds: 10));
+    expect(h2.store['g']!.smartAttempts, 1);
+  });
+
+  test('const prefs defaults lock deleteFinished off', () {
+    const d = SmartDownloadPrefs();
+    expect(d.enabled, isFalse);
+    expect(d.deleteFinished, isFalse);
+    expect(d.wifiOnly, isTrue);
+    expect(d.count, 3);
+    expect(d.capBytes, 0);
+  });
+
+  test('manual retry becomes manual and refuses finalizing', () {
+    DownloadRecord rec(DownloadStatus status) => DownloadRecord(
+      id: const EntityId('x'),
+      sourceId: const SourceId('s'),
+      showId: const ShowId('sh'),
+      showTitle: 'T',
+      showUrl: const ShowUrl('u'),
+      episodeId: const EpisodeId('e'),
+      episodeUrl: const EpisodeUrl('eu'),
+      episodeTitle: 'E1',
+      category: 'sub',
+      quality: 'best',
+      createdAt: 1,
+      status: status,
+      origin: DownloadOrigin.smart,
+      profileId: const ProfileId('kid'),
+      pinned: true,
+      smartAttempts: 2,
+      nextRetryAtMs: 42,
+      finishedObservedAtMs: 7,
+    );
+    final retried = manualRetryRecord(rec(DownloadStatus.failed));
+    expect(retried, isNotNull);
+    expect(retried!.origin, DownloadOrigin.manual);
+    expect(retried.profileId, isNull);
+    expect(retried.smartAttempts, 0);
+    expect(retried.nextRetryAtMs, isNull);
+    expect(retried.finishedObservedAtMs, isNull);
+    expect(retried.pinned, isTrue);
+    expect(retried.status, DownloadStatus.queued);
+    expect(manualRetryRecord(rec(DownloadStatus.finalizing)), isNull);
+    expect(manualRetryRecord(rec(DownloadStatus.done)), isNull);
+    expect(manualRetryRecord(rec(DownloadStatus.downloading)), isNull);
   });
 
   group('prefs per profile (F2/F3/O3)', () {

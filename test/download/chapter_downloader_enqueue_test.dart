@@ -7,6 +7,8 @@ import 'package:hive/hive.dart';
 import 'package:hutatsu/core/download/chapter_download.dart';
 import 'package:hutatsu/core/download/chapter_download_store.dart';
 import 'package:hutatsu/core/download/chapter_downloader.dart';
+import 'package:hutatsu/core/download/smart_download.dart'
+    show DownloadOrigin;
 import 'package:hutatsu/core/mode/content_mode.dart';
 import 'package:hutatsu/core/models/episode.dart';
 import 'package:hutatsu/core/models/page_content.dart';
@@ -230,6 +232,103 @@ void main() {
     final reloaded = ChapterDownloader(_FakeSourceRepository(), store);
     await reloaded.resumeInterrupted();
     expect(reloaded.inFlight, isEmpty);
+  });
+
+  test('interrupted smart chapter is not resumed unconditionally',
+      () async {
+    // resumeInterrupted knows nothing about opt-in/profile/Wi-Fi, so
+    // smart chapters wait for the smart planner; manual ones resume.
+    ChapterDownload killed(String slug, DownloadOrigin origin) =>
+        ChapterDownload(
+          id: EntityId('src|https://x/$slug'),
+          sourceId: const SourceId('src'),
+          showId: const ShowId('show'),
+          showTitle: 'Show',
+          chapterId: ChapterId(slug),
+          chapterUrl: ChapterUrl('https://x/$slug'),
+          chapterTitle: slug,
+          mode: ContentMode.manga,
+          status: ChapterDownloadStatus.failed,
+          origin: origin,
+          profileId:
+              origin == DownloadOrigin.smart ? const ProfileId('kid') : null,
+        );
+    await store.put(killed('manual1', DownloadOrigin.manual));
+    await store.put(killed('smart1', DownloadOrigin.smart));
+    final reloaded = ChapterDownloader(_FakeSourceRepository(), store);
+    await reloaded.resumeInterrupted();
+    expect(reloaded.inFlight.keys, ['src|https://x/manual1']);
+    await reloaded.cancelAll();
+    // Let the parked download unwind before the box closes under it.
+    await Future<void>.delayed(Duration.zero);
+  });
+
+  test('smart enqueue never hijacks manual or other-profile records',
+      () async {
+    await downloader.enqueueMany(
+      chapters: chapters(1),
+      sourceId: const SourceId('src'),
+      showId: const ShowId('show'),
+      showTitle: 'Show',
+      mode: ContentMode.manga,
+    );
+    await downloader.cancelAll();
+    // The manual record is gone after cancelAll; seed a failed manual
+    // record and try to smart-enqueue over it.
+    await store.put(
+      ChapterDownload(
+        id: EntityId('src|https://x/c0'),
+        sourceId: const SourceId('src'),
+        showId: const ShowId('show'),
+        showTitle: 'Show',
+        chapterId: const ChapterId('c0'),
+        chapterUrl: const ChapterUrl('https://x/c0'),
+        chapterTitle: 'Chapter 1',
+        mode: ContentMode.manga,
+        status: ChapterDownloadStatus.failed,
+        error: 'HTTP 404',
+      ),
+    );
+    await downloader.enqueueMany(
+      chapters: chapters(1),
+      sourceId: const SourceId('src'),
+      showId: const ShowId('show'),
+      showTitle: 'Show',
+      mode: ContentMode.manga,
+      origin: DownloadOrigin.smart,
+      profileId: const ProfileId('default'),
+    );
+    expect(downloader.inFlight, isEmpty);
+    expect(store.all().single.origin, DownloadOrigin.manual);
+
+    // Another profile's smart record is equally untouchable.
+    await store.put(
+      ChapterDownload(
+        id: EntityId('src|https://x/c0'),
+        sourceId: const SourceId('src'),
+        showId: const ShowId('show'),
+        showTitle: 'Show',
+        chapterId: const ChapterId('c0'),
+        chapterUrl: const ChapterUrl('https://x/c0'),
+        chapterTitle: 'Chapter 1',
+        mode: ContentMode.manga,
+        status: ChapterDownloadStatus.failed,
+        error: 'HTTP 404',
+        origin: DownloadOrigin.smart,
+        profileId: const ProfileId('kid'),
+      ),
+    );
+    await downloader.enqueueMany(
+      chapters: chapters(1),
+      sourceId: const SourceId('src'),
+      showId: const ShowId('show'),
+      showTitle: 'Show',
+      mode: ContentMode.manga,
+      origin: DownloadOrigin.smart,
+      profileId: const ProfileId('default'),
+    );
+    expect(downloader.inFlight, isEmpty);
+    expect(store.all().single.profileId, const ProfileId('kid'));
   });
 
   test('a single enqueue still works through the batch path', () async {

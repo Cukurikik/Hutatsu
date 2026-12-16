@@ -85,6 +85,11 @@ class ChapterDownloader extends ChangeNotifier {
     for (final rec in _store.all()) {
       if (rec.status != ChapterDownloadStatus.failed) continue;
       if (rec.error != null) continue; // failed loudly, not killed
+      // Smart chapters are NOT resumed here: this path knows nothing
+      // about the opt-in, the owning profile, or the Wi-Fi gate. The
+      // smart planner re-queues them under those rules on its next
+      // cycle; resuming unconditionally would bypass all three.
+      if (rec.origin == DownloadOrigin.smart) continue;
       if (_live.containsKey(rec.id)) continue;
       _cancelled.remove(rec.id);
       _live[rec.id] = rec.copyWith(status: ChapterDownloadStatus.queued);
@@ -150,6 +155,15 @@ class ChapterDownloader extends ChangeNotifier {
       // A smart retry keeps its bookkeeping and the user's pin; a manual
       // re-download becomes manual and can never be auto-evicted.
       final existing = _store.get(EntityId(id));
+      // Last gate against hijack, mirroring the video engine: a smart
+      // enqueue never overwrites a manual record or another profile's
+      // smart record.
+      if (origin == DownloadOrigin.smart &&
+          existing != null &&
+          (existing.origin == DownloadOrigin.manual ||
+              existing.profileId != profileId)) {
+        continue;
+      }
       final carrySmart = existing != null &&
           existing.origin == DownloadOrigin.smart &&
           origin == DownloadOrigin.smart;

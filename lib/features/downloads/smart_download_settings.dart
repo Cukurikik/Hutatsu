@@ -41,6 +41,9 @@ class SmartDownloadSettingsSection extends StatelessWidget {
     this.poolUnknownCount = 0,
     this.hold,
     this.tv = false,
+    this.statusListenable,
+    this.poolOf,
+    this.holdOf,
   });
 
   final SmartDownloadPrefs prefs;
@@ -50,22 +53,43 @@ class SmartDownloadSettingsSection extends StatelessWidget {
   final SmartHoldReason? hold;
   final bool tv;
 
+  /// Live status source: when set, the pool/hold labels re-read through
+  /// [poolOf]/[holdOf] on every notification instead of freezing at
+  /// the snapshot the sheet/dialog opened with.
+  final Listenable? statusListenable;
+  final ({int poolBytes, int poolUnknownCount}) Function()? poolOf;
+  final SmartHoldReason? Function()? holdOf;
+
   @override
   Widget build(BuildContext context) {
+    final listenable = statusListenable;
+    if (listenable == null) return _content(context);
+    return ListenableBuilder(
+      listenable: listenable,
+      builder: (context, _) => _content(context),
+    );
+  }
+
+  Widget _content(BuildContext context) {
     final l10n = context.l10n;
     final enabled = prefs.enabled;
     final capGb = prefs.clampedCapBytes ~/ SmartDownloadPrefs.bytesPerGb;
+    final livePool = poolOf?.call();
+    final effectivePoolBytes = livePool?.poolBytes ?? poolBytes;
+    final effectivePoolUnknown =
+        livePool?.poolUnknownCount ?? poolUnknownCount;
+    final effectiveHold = holdOf != null ? holdOf!() : hold;
     final poolLabel = prefs.clampedCapBytes > 0
         ? l10n.smartPoolUsage(
-            formatApproxBytes(poolBytes),
+            formatApproxBytes(effectivePoolBytes),
             l10n.smartCapGb(capGb),
           )
-        : l10n.smartPoolUsageNoCap(formatApproxBytes(poolBytes));
-    final holdLabel = switch (hold) {
+        : l10n.smartPoolUsageNoCap(formatApproxBytes(effectivePoolBytes));
+    final holdLabel = switch (effectiveHold) {
       SmartHoldReason.waitingWifi => l10n.smartWaitingWifi,
       SmartHoldReason.storageFull => l10n.smartStorageFull,
       SmartHoldReason.unknownSize => l10n.smartUnknownSize,
-      _ => poolUnknownCount > 0 && prefs.clampedCapBytes > 0
+      _ => effectivePoolUnknown > 0 && prefs.clampedCapBytes > 0
           ? l10n.smartUnknownSize
           : null,
     };
@@ -145,7 +169,7 @@ class SmartDownloadSettingsSection extends StatelessWidget {
         ),
         if (holdLabel != null)
           Padding(
-            padding: const EdgeInsets.fromLTRB(20, 4, 20, 0),
+            padding: const EdgeInsetsDirectional.fromSTEB(20, 4, 20, 0),
             child: Row(
               children: [
                 Icon(
@@ -167,7 +191,7 @@ class SmartDownloadSettingsSection extends StatelessWidget {
             ),
           ),
         Padding(
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
+          padding: const EdgeInsetsDirectional.fromSTEB(20, 8, 20, 0),
           child: Text(l10n.smartLimitsNote, style: AppText.caption),
         ),
       ],
@@ -184,7 +208,7 @@ class SmartDownloadSettingsSection extends StatelessWidget {
     bool autofocus = false,
   }) {
     final row = Padding(
-      padding: const EdgeInsets.fromLTRB(20, 6, 12, 6),
+      padding: const EdgeInsetsDirectional.fromSTEB(20, 6, 12, 6),
       child: Row(
         children: [
           Expanded(
@@ -273,7 +297,7 @@ class SmartDownloadSettingsSection extends StatelessWidget {
     }
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 6, 12, 6),
+      padding: const EdgeInsetsDirectional.fromSTEB(20, 6, 12, 6),
       child: Row(
         children: [
           Expanded(

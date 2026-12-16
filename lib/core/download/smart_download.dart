@@ -143,6 +143,7 @@ class SmartItem {
     this.showUrl,
     this.number,
     this.isTorrent = false,
+    this.mode,
     this.finishedObservedAtMs,
     this.smartAttempts = 0,
     this.nextRetryAtMs,
@@ -165,6 +166,13 @@ class SmartItem {
   final String? showUrl;
   final double? number;
   final bool isTorrent;
+
+  /// Exact content mode when the engine knows it (video = anime, chapter =
+  /// manga/novel). Null only for legacy/test items, where [isChapter]
+  /// still separates video from chapter. An anchor from another mode
+  /// must never prove this item finished: an aggregator can reuse the
+  /// same source+show id across modes (review R68 HIGH 1).
+  final ContentMode? mode;
 
   /// When the planner first observed this item inferred-finished. Eviction
   /// order is oldest-observed first; an unstamped item is stamped this
@@ -312,11 +320,72 @@ class SmartPlan {
 /// `unsupported` (e.g. DASH-only) is terminal for smart downloads.
 const int smartMaxAttempts = 3;
 
+/// Longest legitimate retry backoff. A `nextRetryAtMs` further out than
+/// this cannot have been written by the retry scheduler — the device
+/// clock moved backwards after the failure was recorded — so it is
+/// treated as due instead of holding the retry for the whole skew
+/// (attempts stay bounded either way).
+const int smartMaxRetryDelayMs = 6 * 60 * 60 * 1000;
+
 int smartRetryDelayMs(int attemptsSoFar) {
   // 15m, 30m, 1h, … capped at 6h. attemptsSoFar is 1-based after a failure.
   final shift = (attemptsSoFar - 1).clamp(0, 5);
   final ms = 15 * 60 * 1000 * (1 << shift);
-  return ms > 6 * 60 * 60 * 1000 ? 6 * 60 * 60 * 1000 : ms;
+  return ms > smartMaxRetryDelayMs ? smartMaxRetryDelayMs : ms;
+}
+
+/// Does [anchor]'s mode match [item]'s kind? Video items only ever
+/// finish against a watch (anime) anchor; chapter items only against a
+/// read (manga/novel) anchor, and manga never against novel when the
+/// exact mode is known.
+bool smartAnchorMatchesItem(SmartItem item, SmartAnchor anchor) {
+  final mode = item.mode;
+  if (mode != null) return mode == anchor.mode;
+  return item.isChapter == (anchor.mode != ContentMode.anime);
+}
+
+/// The one existing-record verdict, shared by the planner and the
+/// executor's dispatch revalidation so a record that changed between
+/// planning and dispatch (unsupported, exhausted, backoff, another
+/// profile's smart record) is held by exactly the same rules.
+/// `blocked` with a null reason is a silent skip (already covered,
+/// manual, or another profile's record — never hijacked/overwritten).
+({bool blocked, SmartHoldReason? reason}) smartExistingVerdict({
+  required SmartItem? existing,
+  required String activeProfileId,
+  required int nowMs,
+}) {
+  if (existing == null) return (blocked: false, reason: null);
+  if (existing.status == SmartItemStatus.done ||
+      existing.status == SmartItemStatus.active) {
+    return (blocked: true, reason: null); // counts toward the window
+  }
+  if (existing.origin == DownloadOrigin.manual) {
+    return (blocked: true, reason: null); // never hijack a manual record
+  }
+  if (existing.profileId != activeProfileId) {
+    // Another profile's smart record (or one with no owner): re-queueing
+    // it here would transfer ownership to the active profile, which
+    // could then evict what the other profile downloaded.
+    return (blocked: true, reason: null);
+  }
+  if (existing.status == SmartItemStatus.unsupported) {
+    return (blocked: true, reason: SmartHoldReason.unsupported);
+  }
+  if (existing.status == SmartItemStatus.failed) {
+    if (existing.smartAttempts >= smartMaxAttempts) {
+      return (blocked: true, reason: SmartHoldReason.retryExhausted);
+    }
+    final retryAt = existing.nextRetryAtMs;
+    if (retryAt != null &&
+        retryAt > nowMs &&
+        retryAt - nowMs <= smartMaxRetryDelayMs) {
+      return (blocked: true, reason: SmartHoldReason.retryBackoff);
+    }
+    // retryAt further out than any real backoff = clock skew; due now.
+  }
+  // Failed-and-due or canceled smart record of this profile: re-enqueue.
+  return (blocked: false, reason: null);
 }
 
 /// Is [item] inferred finished for [anchor]? Same source and show (id or
@@ -325,6 +394,7 @@ int smartRetryDelayMs(int attemptsSoFar) {
 /// NOT finished.
 bool smartItemInferredFinished(SmartItem item, SmartAnchor? anchor) {
   if (anchor == null) return false;
+  if (!smartAnchorMatchesItem(item, anchor)) return false;
   if (item.sourceId != anchor.sourceId) return false;
   final sameShow =
       item.showId == anchor.showId ||
@@ -404,21 +474,32 @@ SmartPlan planSmartDownloads({
   required List<SmartShowInput> shows,
   required NetworkGateState network,
   required int nowMs,
+
+  /// History anchors for eviction inference, independent of [shows] so
+  /// the executor can stamp/evict from local history alone, before (and
+  /// without) fetching any provider episode list. Show anchors win on
+  /// conflict; both describe the same history row.
+  List<SmartAnchor> anchors = const [],
 }) {
   if (!prefs.enabled) {
     return const SmartPlan();
   }
   final cap = prefs.clampedCapBytes;
-  final anchorsByShow = <String, SmartAnchor>{};
+  final anchorsByShow = <String, SmartAnchor>{
+    for (final a in anchors) a.showKey: a,
+  };
   for (final s in shows) {
     final a = s.anchor;
     if (a != null) anchorsByShow[s.showKey] = a;
   }
   SmartAnchor? anchorFor(SmartItem item) {
-    // Match by source+show across modes: a video item's anchor is the
-    // watch row, a chapter's is the read row; both keyed the same way.
+    // Match by source+show AND mode: a video item's anchor is the watch
+    // row, a chapter's is the read row. The same source+show id can
+    // exist in both modes on an aggregator, and reading progress must
+    // never prove a video finished (or the reverse).
     for (final a in anchorsByShow.values) {
-      if (a.sourceId == item.sourceId &&
+      if (smartAnchorMatchesItem(item, a) &&
+          a.sourceId == item.sourceId &&
           (a.showId == item.showId ||
               (item.showUrl != null && a.showUrl == item.showUrl))) {
         return a;
@@ -474,10 +555,18 @@ SmartPlan planSmartDownloads({
       if (!i.sizeUnknown) remainingBytes -= i.bytes;
     }
   } else if (cap > 0 && remainingBytes > cap) {
-    for (final i in candidates) {
+    // Measured candidates first, oldest-finished order, stopping as
+    // soon as the measured pool fits. An unknown-size candidate is
+    // only evicted when measured evictions cannot reach the cap —
+    // deleting it when measured ones already suffice is over-deletion
+    // against the proven need (its real size may be tiny).
+    for (final i in candidates.where((c) => !c.sizeUnknown)) {
       if (remainingBytes <= cap) break; // stop as soon as it fits
       evict.add(i);
-      if (!i.sizeUnknown) remainingBytes -= i.bytes;
+      remainingBytes -= i.bytes;
+    }
+    if (remainingBytes > cap) {
+      evict.addAll(candidates.where((c) => c.sizeUnknown));
     }
   }
   final storageFull = cap > 0 && remainingBytes > cap;
@@ -518,30 +607,15 @@ SmartPlan planSmartDownloads({
     for (final ep in window) {
       final existing =
           show.existingByEpisodeId[ep.id] ?? show.existingByUrl[ep.url];
-      if (existing != null) {
-        if (existing.status == SmartItemStatus.done ||
-            existing.status == SmartItemStatus.active) {
-          continue; // counts toward the window, already covered
-        }
-        if (existing.origin == DownloadOrigin.manual) {
-          continue; // never hijack/overwrite a manual record
-        }
-        if (existing.status == SmartItemStatus.unsupported) {
-          holds[show.showKey] = SmartHoldReason.unsupported;
-          continue;
-        }
-        if (existing.status == SmartItemStatus.failed) {
-          if (existing.smartAttempts >= smartMaxAttempts) {
-            holds[show.showKey] = SmartHoldReason.retryExhausted;
-            continue;
-          }
-          final retryAt = existing.nextRetryAtMs;
-          if (retryAt != null && retryAt > nowMs) {
-            holds[show.showKey] = SmartHoldReason.retryBackoff;
-            continue;
-          }
-        }
-        // canceled smart record: fall through and re-enqueue.
+      final verdict = smartExistingVerdict(
+        existing: existing,
+        activeProfileId: activeProfileId,
+        nowMs: nowMs,
+      );
+      if (verdict.blocked) {
+        final reason = verdict.reason;
+        if (reason != null) holds[show.showKey] = reason;
+        continue;
       }
       if (wifiHeld) {
         holds[show.showKey] = SmartHoldReason.waitingWifi;

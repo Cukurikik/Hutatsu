@@ -367,6 +367,21 @@ class _DownloadsScreenState extends State<DownloadsScreen>
                   hold: sl.isRegistered<SmartDownloadService>()
                       ? sl<SmartDownloadService>().lastHold
                       : null,
+                  statusListenable: sl.isRegistered<SmartDownloadService>()
+                      ? sl<SmartDownloadService>()
+                      : null,
+                  poolOf: sl.isRegistered<SmartDownloadService>()
+                      ? () {
+                          final s = sl<SmartDownloadService>().poolSnapshot;
+                          return (
+                            poolBytes: s.poolBytes,
+                            poolUnknownCount: s.poolUnknownCount,
+                          );
+                        }
+                      : null,
+                  holdOf: sl.isRegistered<SmartDownloadService>()
+                      ? () => sl<SmartDownloadService>().lastHold
+                      : null,
                   onChanged: (value) {
                     setSheet(() => smart = value);
                     unawaited(() async {

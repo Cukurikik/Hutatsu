@@ -56,6 +56,10 @@ class PlatformNetworkGate implements NetworkGate {
 abstract interface class SmartDownloadHost {
   List<SmartItem> items();
   SmartItem? itemById(String id);
+
+  /// Every history anchor of the active profile (watch + read), read
+  /// locally. Must include the anchor of every show [shows] can return:
+  /// eviction inference and the no-anchor fetch skip rely on it.
   List<SmartAnchor> anchors();
 
   /// Followed shows with fresh episode/chapter lists. [freshBySourceUrl]
@@ -91,6 +95,35 @@ abstract interface class SmartDownloadHost {
     int? nextRetryAtMs,
   );
   Future<void> cancelQueuedSmart(String profileId);
+}
+
+/// Runs [tasks] with at most [concurrency] in flight, preserving
+/// order; a failing task yields null instead of failing the batch.
+/// Used for provider episode-list fetches so a sweep of 40 titles is
+/// bounded by batches, not by 40 serial 25-second timeouts locking
+/// the single-flight cycle for a quarter of an hour.
+Future<List<T?>> smartBoundedFetch<T>(
+  List<Future<T?> Function()> tasks, {
+  int concurrency = 6,
+}) async {
+  final results = List<T?>.filled(tasks.length, null);
+  var next = 0;
+  Future<void> worker() async {
+    while (next < tasks.length) {
+      final i = next++;
+      try {
+        results[i] = await tasks[i]();
+      } catch (_) {
+        results[i] = null; // dead source: skip this title this cycle
+      }
+    }
+  }
+
+  final workers = tasks.isEmpty
+      ? 0
+      : concurrency.clamp(1, tasks.length);
+  await Future.wait([for (var i = 0; i < workers; i++) worker()]);
+  return results;
 }
 
 /// Coordinator for smart downloads: single-flight planning cycles,
@@ -166,11 +199,12 @@ class SmartDownloadService extends ChangeNotifier {
       _rerunRequested = true;
       return running;
     }
-    final future = _runLoop();
-    _running = future;
-    return future.whenComplete(() {
+    late final Future<void> future;
+    future = _runLoop().whenComplete(() {
       if (identical(_running, future)) _running = null;
     });
+    _running = future;
+    return future;
   }
 
   Future<void> _runLoop() async {
@@ -189,31 +223,35 @@ class SmartDownloadService extends ChangeNotifier {
       return;
     }
     final profile = _profileId();
+    // The network gate is read BEFORE any provider fetch: on a metered
+    // network with Wi-Fi-only on, no episode list is fetched at all.
+    // Stamp/evict below runs from local history alone, so eviction is
+    // never queued behind up to 40 provider fetches either.
     final network = await _networkGate.state();
-    final shows = await host.shows(Map.of(_freshBySourceUrl));
-    final items = host.items();
+    if (!_prefs().enabled || _profileId() != profile) return;
+    final anchors = host.anchors();
     final plan = planSmartDownloads(
       prefs: prefs,
       activeProfileId: profile,
-      items: items,
-      shows: shows,
+      items: host.items(),
+      shows: const [],
+      anchors: anchors,
       network: network,
       nowMs: _nowMs,
     );
     _lastPlan = plan;
-    _lastHold = plan.waitingWifi
+    final wifiHeld = prefs.wifiOnly && network != NetworkGateState.wifi;
+    _lastHold = wifiHeld
         ? SmartHoldReason.waitingWifi
         : plan.storageFull
         ? SmartHoldReason.storageFull
-        : plan.holds.values.contains(SmartHoldReason.unknownSize)
-        ? SmartHoldReason.unknownSize
         : null;
     notifyListeners();
 
-    final anchors = host.anchors();
     SmartAnchor? anchorFor(SmartItem item) {
       for (final a in anchors) {
-        if (a.sourceId == item.sourceId &&
+        if (smartAnchorMatchesItem(item, a) &&
+            a.sourceId == item.sourceId &&
             (a.showId == item.showId ||
                 (item.showUrl != null && a.showUrl == item.showUrl))) {
           return a;
@@ -223,6 +261,9 @@ class SmartDownloadService extends ChangeNotifier {
     }
 
     bool stillCandidate(SmartItem item, {required bool needStamp}) {
+      // Opt-in switched off mid-cycle stops stamp/evict too, not just
+      // enqueue: no eviction follows a disable (O2).
+      if (!_prefs().enabled) return false;
       if (_profileId() != profile) return false; // profile switched mid-cycle
       final fresh = host.itemById(item.id);
       if (fresh == null) return false;
@@ -259,16 +300,84 @@ class SmartDownloadService extends ChangeNotifier {
       }
     }
 
+    // Fetch provider lists only when an enqueue is actually possible:
+    // opted in, a window to fill, an anchor to start from, the Wi-Fi
+    // gate open, the pool provably under its cap, and no manual work
+    // ahead. Every hold above is already labelled honestly.
+    if (!_prefs().enabled || _profileId() != profile) return;
+    if (prefs.clampedCount <= 0 || anchors.isEmpty) {
+      _scheduleRetryTimer(profile);
+      notifyListeners();
+      return;
+    }
+    if (wifiHeld) {
+      _lastHold = SmartHoldReason.waitingWifi;
+      _scheduleRetryTimer(profile);
+      notifyListeners();
+      return;
+    }
+    if (plan.storageFull) {
+      _lastHold = SmartHoldReason.storageFull;
+      _scheduleRetryTimer(profile);
+      notifyListeners();
+      return;
+    }
+    if (prefs.clampedCapBytes > 0 &&
+        host.items().any(
+          (i) =>
+              i.origin == DownloadOrigin.smart &&
+              i.profileId == profile &&
+              i.sizeUnknown,
+        )) {
+      // Re-read after eviction: an unknown-size candidate evicted above
+      // no longer blocks; one still present holds enqueue (never
+      // counted as 0 bytes).
+      _lastHold = SmartHoldReason.unknownSize;
+      _scheduleRetryTimer(profile);
+      notifyListeners();
+      return;
+    }
+    if (host.manualQueued) {
+      _lastHold = SmartHoldReason.manualFirst;
+      _scheduleRetryTimer(profile);
+      notifyListeners();
+      return; // engine-change trigger replans when manual clears
+    }
+
+    final shows = await host.shows(Map.of(_freshBySourceUrl));
+    if (!_prefs().enabled || _profileId() != profile) return;
+    // Replan enqueueing on fresh items/prefs. This plan's stamp/evict
+    // lists are deliberately NOT executed: stamp/evict already ran
+    // above, and an item stamped this cycle must keep its grace cycle.
+    final enqueuePlan = planSmartDownloads(
+      prefs: _prefs(),
+      activeProfileId: profile,
+      items: host.items(),
+      shows: shows,
+      anchors: host.anchors(),
+      network: network,
+      nowMs: _nowMs,
+    );
+    _lastPlan = enqueuePlan;
+    _lastHold = enqueuePlan.waitingWifi
+        ? SmartHoldReason.waitingWifi
+        : enqueuePlan.storageFull
+        ? SmartHoldReason.storageFull
+        : enqueuePlan.holds.values.contains(SmartHoldReason.unknownSize)
+        ? SmartHoldReason.unknownSize
+        : null;
+    notifyListeners();
+
     // Enqueue grouped by show, preserving planner order across shows.
     final byShow = <String, (SmartShowInput, List<Episode>)>{};
-    for (final e in plan.enqueue) {
+    for (final e in enqueuePlan.enqueue) {
       final entry = byShow.putIfAbsent(e.show.showKey, () => (e.show, []));
       entry.$2.add(e.episode);
     }
     for (final (show, episodes) in byShow.values) {
       // Revalidate the world before each show's dispatch.
       if (!_prefs().enabled || _profileId() != profile) return;
-      if (prefs.wifiOnly &&
+      if (_prefs().wifiOnly &&
           await _networkGate.state() != NetworkGateState.wifi) {
         _lastHold = SmartHoldReason.waitingWifi;
         notifyListeners();
@@ -279,13 +388,18 @@ class SmartDownloadService extends ChangeNotifier {
         notifyListeners();
         return; // engine-change trigger replans when manual clears
       }
-      final fresh = episodes.where((ep) {
-        final existing = host.existingFor(show, ep);
-        if (existing == null) return true;
-        if (existing.origin == DownloadOrigin.manual) return false;
-        return existing.status != SmartItemStatus.done &&
-            existing.status != SmartItemStatus.active;
-      }).toList();
+      // Same verdict as the planner: a record that turned unsupported,
+      // exhausted its retries, entered backoff, or belongs to another
+      // profile between planning and dispatch is not re-enqueued.
+      final fresh = episodes
+          .where(
+            (ep) => !smartExistingVerdict(
+              existing: host.existingFor(show, ep),
+              activeProfileId: profile,
+              nowMs: _nowMs,
+            ).blocked,
+          )
+          .toList();
       if (fresh.isEmpty) continue;
       try {
         if (show.isChapter) {
@@ -317,7 +431,9 @@ class SmartDownloadService extends ChangeNotifier {
       if (earliest == null || at < earliest) earliest = at;
     }
     if (earliest == null) return;
-    final delayMs = earliest - _nowMs;
+    // Clamp clock skew: a retry time further out than any real backoff
+    // (clock moved backwards) never parks the timer for the skew.
+    final delayMs = (earliest - _nowMs).clamp(0, smartMaxRetryDelayMs);
     if (delayMs <= 0) return;
     _retryTimer = Timer(Duration(milliseconds: delayMs), () {
       unawaited(runOnce());
@@ -360,26 +476,44 @@ class SmartDownloadService extends ChangeNotifier {
   /// Wi-Fi/storage waits never consume retry attempts.
   void handleEngineChange() {
     var replan = false;
+    final profile = _profileId();
     for (final item in host.items()) {
       final prev = _prevStatus[item.id];
       _prevStatus[item.id] = item.status;
       if (item.origin != DownloadOrigin.smart) continue;
-      if (prev == item.status) continue;
-      if (item.status == SmartItemStatus.done && prev != null) {
+      // Another profile's bookkeeping is not this profile's to change:
+      // its failures are recorded when that profile is active.
+      if (item.profileId != profile) continue;
+      final firstSight = prev == null;
+      if (!firstSight && prev == item.status) continue;
+      if (item.status == SmartItemStatus.done) {
+        // Also on first sight after a restart: it finished while the
+        // app was dead, so the next window/eviction is due a cycle.
         replan = true;
-      } else if (item.status == SmartItemStatus.failed && prev != null) {
+      } else if (item.status == SmartItemStatus.failed) {
+        if (firstSight &&
+            (item.smartAttempts > 0 || item.nextRetryAtMs != null)) {
+          // Failure already recorded before the restart; do not count
+          // it twice. A due retry still deserves a cycle.
+          if (item.smartAttempts < smartMaxAttempts) replan = true;
+          continue;
+        }
+        if (item.smartAttempts >= smartMaxAttempts) continue;
+        // Includes first sight with no bookkeeping: it failed while
+        // the app was dead and must not get a free unrecorded retry.
         final attempts = item.smartAttempts + 1;
         final nextRetry = attempts >= smartMaxAttempts
             ? null
             : _nowMs + smartRetryDelayMs(attempts);
         unawaited(host.recordFailure(item, attempts, nextRetry));
         replan = true;
-      } else if (item.status == SmartItemStatus.unsupported &&
-          prev != null) {
+      } else if (item.status == SmartItemStatus.unsupported) {
+        if (item.smartAttempts >= smartMaxAttempts &&
+            item.nextRetryAtMs == null) {
+          continue; // already terminal
+        }
         // DASH-only and friends: terminal for smart, manual may still try.
-        unawaited(
-          host.recordFailure(item, smartMaxAttempts, null),
-        );
+        unawaited(host.recordFailure(item, smartMaxAttempts, null));
       }
     }
     // Manual queue draining also replans a manualFirst hold.
@@ -446,6 +580,7 @@ class EngineSmartDownloadHost implements SmartDownloadHost {
     showUrl: r.showUrl,
     number: r.episodeNumber,
     isTorrent: r.isTorrent,
+    mode: ContentMode.anime,
     finishedObservedAtMs: r.finishedObservedAtMs,
     smartAttempts: r.smartAttempts,
     nextRetryAtMs: r.nextRetryAtMs,
@@ -468,6 +603,7 @@ class EngineSmartDownloadHost implements SmartDownloadHost {
     sourceId: c.sourceId,
     showId: c.showId,
     number: c.number,
+    mode: c.mode,
     finishedObservedAtMs: c.finishedObservedAtMs,
     smartAttempts: c.smartAttempts,
     nextRetryAtMs: c.nextRetryAtMs,
@@ -534,111 +670,106 @@ class EngineSmartDownloadHost implements SmartDownloadHost {
   Future<List<SmartShowInput>> shows(
     Map<String, List<Episode>> freshBySourceUrl,
   ) async {
-    final out = <SmartShowInput>[];
     final watch = watchHistory.all();
     final read = readHistory.all();
-    // Bounded sweep: the 20 most recently progressed titles of each kind.
-    // Older titles re-enter the window as soon as progress moves again.
-    for (final e in watch.take(20)) {
-      final url = e.showUrl;
-      var episodes = freshBySourceUrl['${e.sourceId}|$url'];
-      if (episodes == null) {
-        try {
-          episodes = await repo
-              .episodes(WebUrl(url), category: e.category, sourceId: e.sourceId)
+    // Bounded sweep: the 20 most recently progressed titles of each
+    // kind, fetched with bounded concurrency (never 40 serial 25s
+    // timeouts). Older titles re-enter the window as soon as progress
+    // moves again. Lists the subscription checker just fetched are
+    // reused, not fetched twice.
+    final tasks = <Future<SmartShowInput?> Function()>[
+      for (final e in watch.take(20))
+        () async {
+          var episodes = freshBySourceUrl['${e.sourceId}|${e.showUrl}'];
+          episodes ??= await repo
+              .episodes(
+                WebUrl(e.showUrl),
+                category: e.category,
+                sourceId: e.sourceId,
+              )
               .timeout(const Duration(seconds: 25));
-        } catch (_) {
-          continue; // dead source: skip this cycle, retry next trigger
-        }
-      }
-      final records = manager.all.where(
-        (r) =>
-            r.sourceId == e.sourceId &&
-            (r.showId == e.showId || r.showUrl == e.showUrl),
-      );
-      out.add(
-        SmartShowInput(
-          sourceId: e.sourceId,
-          showId: e.showId,
-          showTitle: e.showTitle,
-          showUrl: e.showUrl,
-          cover: e.cover,
-          coverHeaders: e.coverHeaders,
-          mode: ContentMode.anime,
-          category: e.category,
-          // Keep the quality the user last downloaded this show at;
-          // 'best' only when there is no precedent.
-          quality: records.isEmpty ? 'best' : records.first.quality,
-          malId: e.malId,
-          anchor: SmartAnchor(
+          final records = manager.all.where(
+            (r) =>
+                r.sourceId == e.sourceId &&
+                (r.showId == e.showId || r.showUrl == e.showUrl),
+          );
+          return SmartShowInput(
             sourceId: e.sourceId,
             showId: e.showId,
+            showTitle: e.showTitle,
             showUrl: e.showUrl,
-            episodeId: e.episodeId,
-            episodeUrl: e.episodeUrl,
-            number: e.episodeNumber,
-            finished: e.finished,
-            updatedAt: e.updatedAt,
+            cover: e.cover,
+            coverHeaders: e.coverHeaders,
             mode: ContentMode.anime,
             category: e.category,
-          ),
-          episodes: episodes,
-          existingByEpisodeId: {
-            for (final r in records) r.episodeId: _fromRecord(r),
-          },
-          existingByUrl: {
-            for (final r in records) r.episodeUrl: _fromRecord(r),
-          },
-        ),
-      );
-    }
-    for (final e in read.take(20)) {
-      final url = e.detailUrl;
-      var episodes = freshBySourceUrl['${e.sourceId}|$url'];
-      if (episodes == null) {
-        try {
-          episodes = await repo
+            // Keep the quality the user last downloaded this show at;
+            // 'best' only when there is no precedent.
+            quality: records.isEmpty ? 'best' : records.first.quality,
+            malId: e.malId,
+            anchor: SmartAnchor(
+              sourceId: e.sourceId,
+              showId: e.showId,
+              showUrl: e.showUrl,
+              episodeId: e.episodeId,
+              episodeUrl: e.episodeUrl,
+              number: e.episodeNumber,
+              finished: e.finished,
+              updatedAt: e.updatedAt,
+              mode: ContentMode.anime,
+              category: e.category,
+            ),
+            episodes: episodes,
+            existingByEpisodeId: {
+              for (final r in records) r.episodeId: _fromRecord(r),
+            },
+            existingByUrl: {
+              for (final r in records) r.episodeUrl: _fromRecord(r),
+            },
+          );
+        },
+      for (final e in read.take(20))
+        () async {
+          final url = e.detailUrl;
+          var episodes = freshBySourceUrl['${e.sourceId}|$url'];
+          episodes ??= await repo
               .episodes(WebUrl(url), sourceId: e.sourceId)
               .timeout(const Duration(seconds: 25));
-        } catch (_) {
-          continue;
-        }
-      }
-      final mode = e.type.name == 'manga'
-          ? ContentMode.manga
-          : ContentMode.novel;
-      final chapters = _chapters().where(
-        (c) => c.sourceId == e.sourceId && c.showId == e.showId,
-      );
-      out.add(
-        SmartShowInput(
-          sourceId: e.sourceId,
-          showId: e.showId,
-          showTitle: e.title,
-          showUrl: url,
-          cover: e.cover,
-          mode: mode,
-          anchor: SmartAnchor(
+          final mode = e.type.name == 'manga'
+              ? ContentMode.manga
+              : ContentMode.novel;
+          final chapters = _chapters().where(
+            (c) => c.sourceId == e.sourceId && c.showId == e.showId,
+          );
+          return SmartShowInput(
             sourceId: e.sourceId,
             showId: e.showId,
+            showTitle: e.title,
             showUrl: url,
-            episodeId: e.chapterId,
-            episodeUrl: e.chapterUrl,
-            number: e.chapterNumber,
-            finished: e.finished,
-            updatedAt: e.updatedMs,
+            cover: e.cover,
             mode: mode,
-          ),
-          episodes: episodes,
-          existingByEpisodeId: {
-            for (final c in chapters) c.chapterId: _fromChapter(c),
-          },
-          existingByUrl: {
-            for (final c in chapters) c.chapterUrl: _fromChapter(c),
-          },
-        ),
-      );
-    }
+            anchor: SmartAnchor(
+              sourceId: e.sourceId,
+              showId: e.showId,
+              showUrl: url,
+              episodeId: e.chapterId,
+              episodeUrl: e.chapterUrl,
+              number: e.chapterNumber,
+              finished: e.finished,
+              updatedAt: e.updatedMs,
+              mode: mode,
+            ),
+            episodes: episodes,
+            existingByEpisodeId: {
+              for (final c in chapters) c.chapterId: _fromChapter(c),
+            },
+            existingByUrl: {
+              for (final c in chapters) c.chapterUrl: _fromChapter(c),
+            },
+          );
+        },
+    ];
+    final fetched = await smartBoundedFetch(tasks);
+    final out = fetched.whereType<SmartShowInput>().toList();
     // Subscribed but never watched/read: offered with no anchor so the
     // planner records the honest noHistory hold instead of guessing E1.
     final anchored = out.map((s) => '${s.sourceId}|${s.showUrl}').toSet();

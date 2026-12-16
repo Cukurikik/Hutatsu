@@ -36,6 +36,30 @@ import 'package:hutatsu/core/logging/error_reporting.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 import 'package:hutatsu/core/collections/stable_sort.dart';
 
+/// The record a MANUAL retry should queue, or null when retry must be
+/// a no-op (torrent, done, active, or finalizing — re-queueing a file
+/// being remuxed would overwrite its record mid-flight). A manual
+/// retry is an explicit user request, so it becomes manual: it can
+/// never be auto-evicted afterwards, and the smart retry bookkeeping
+/// is cleared. The user's pin survives.
+DownloadRecord? manualRetryRecord(DownloadRecord rec) {
+  if (rec.isTorrent ||
+      rec.status == DownloadStatus.done ||
+      rec.isActive ||
+      rec.status == DownloadStatus.finalizing) {
+    return null;
+  }
+  return rec.copyWith(
+    status: DownloadStatus.queued,
+    error: () => null,
+    origin: DownloadOrigin.manual,
+    profileId: () => null,
+    smartAttempts: 0,
+    nextRetryAtMs: () => null,
+    finishedObservedAtMs: () => null,
+  );
+}
+
 /// Owns offline downloads. Direct-file (MP4/MKV) sources go through
 /// background_downloader (true background); HLS (m3u8) sources go through the
 /// in-app [HlsDownloader] (segment fetch + decrypt + concat, foreground). Both
@@ -567,6 +591,17 @@ class DownloadManager extends ChangeNotifier {
           (existing.status == DownloadStatus.done ||
               existing.isActive ||
               existing.status == DownloadStatus.finalizing)) {
+        continue;
+      }
+      // Last gate against hijack: a smart enqueue never overwrites a
+      // manual record or another profile's smart record (ownership
+      // would transfer to the active profile, which could then evict
+      // it). The planner/executor already hold these; the engine
+      // refuses too so no caller can bypass the rule.
+      if (origin == DownloadOrigin.smart &&
+          existing != null &&
+          (existing.origin == DownloadOrigin.manual ||
+              existing.profileId != profileId)) {
         continue;
       }
       // A smart retry replaces its own failed record but keeps the retry
@@ -1521,13 +1556,10 @@ class DownloadManager extends ChangeNotifier {
   /// clear the error, and resolve a fresh source. No-op for done/active
   /// downloads and for torrents (those are re-added from the detail screen).
   Future<void> retry(DownloadRecord rec) async {
-    if (rec.isTorrent || rec.status == DownloadStatus.done || rec.isActive) {
-      return;
-    }
+    final manual = manualRetryRecord(rec);
+    if (manual == null) return;
     _candidates.remove(rec.id); // resolve fresh mirrors
-    await _resolveAndEnqueue(
-      rec.copyWith(status: DownloadStatus.queued, error: () => null),
-    );
+    await _resolveAndEnqueue(manual);
   }
 
   Future<void> cancel(DownloadRecord rec) async {

@@ -73,6 +73,7 @@ SmartItem item({
   String sourceId = 'src',
   String showId = 'show',
   bool isChapter = false,
+  ContentMode? mode,
 }) => SmartItem(
   id: id,
   isChapter: isChapter,
@@ -90,6 +91,7 @@ SmartItem item({
   finishedObservedAtMs: finishedObservedAtMs,
   smartAttempts: smartAttempts,
   nextRetryAtMs: nextRetryAtMs,
+  mode: mode,
 );
 
 const prefsOn = SmartDownloadPrefs(enabled: true, count: 3);
@@ -694,6 +696,271 @@ void main() {
         nowMs: 10000,
       );
       expect(p.evict.map((i) => i.id), ['p', 'f']);
+    });
+
+    test('R68 review HIGH: reading anchor never evicts a video item', () {
+      // Reviewer probe B: video smart done #4, the only anchor is a
+      // manga anchor at #50 finished, same source+show, cap exceeded.
+      final video = item(id: 'v', bytes: 100, number: 4);
+      final p = plan(
+        prefs: const SmartDownloadPrefs(
+          enabled: true,
+          count: 0,
+          capBytes: 50,
+        ),
+        items: [video],
+        shows: [
+          show(
+            mode: ContentMode.manga,
+            anchorValue: anchor(number: 50, mode: ContentMode.manga),
+          ),
+        ],
+      );
+      expect(p.evict, isEmpty);
+      expect(p.stampFinishedIds, isEmpty);
+      // Reverse: a chapter item against a watch anchor.
+      final chapter = item(
+        id: 'c',
+        bytes: 100,
+        number: 4,
+        isChapter: true,
+        mode: ContentMode.manga,
+        finishedObservedAtMs: null,
+      );
+      final p2 = plan(
+        prefs: const SmartDownloadPrefs(
+          enabled: true,
+          count: 0,
+          deleteFinished: true,
+        ),
+        items: [chapter],
+        shows: [show(anchorValue: anchor(number: 50))],
+      );
+      expect(p2.evict, isEmpty);
+      expect(p2.stampFinishedIds, isEmpty);
+      // Manga item against a novel anchor (exact mode known).
+      expect(
+        smartItemInferredFinished(
+          chapter,
+          anchor(number: 50, mode: ContentMode.novel),
+        ),
+        isFalse,
+      );
+      expect(
+        smartItemInferredFinished(
+          chapter,
+          anchor(number: 50, mode: ContentMode.manga),
+        ),
+        isTrue,
+      );
+    });
+
+    test('R68 review: other profile smart record is never hijacked', () {
+      // Reviewer probe A: existing smart failed of profile kid inside
+      // the default profile window must not be re-enqueued (ownership
+      // would transfer to default, which could then evict it).
+      for (final status in [
+        SmartItemStatus.failed,
+        SmartItemStatus.canceled,
+      ]) {
+        final p = plan(
+          shows: [
+            show(
+              existing: {
+                'e6.0': item(
+                  id: 'kid6',
+                  number: 6,
+                  status: status,
+                  profileId: 'kid',
+                ),
+              },
+            ),
+          ],
+        );
+        expect(numbers(p), [7, 8], reason: '$status');
+      }
+      // No owner at all is also not ours to take over.
+      final p = plan(
+        shows: [
+          show(
+            existing: {
+              'e6.0': item(
+                id: 'orphan',
+                number: 6,
+                status: SmartItemStatus.failed,
+                profileId: null,
+              ),
+            },
+          ),
+        ],
+      );
+      expect(numbers(p), [7, 8]);
+    });
+
+    test('existing verdict is the shared planner/dispatch rule', () {
+      bool blocked(SmartItem? e) => smartExistingVerdict(
+        existing: e,
+        activeProfileId: 'default',
+        nowMs: 10000,
+      ).blocked;
+      expect(blocked(null), isFalse);
+      expect(blocked(item(status: SmartItemStatus.done)), isTrue);
+      expect(blocked(item(status: SmartItemStatus.active)), isTrue);
+      expect(
+        blocked(
+          item(
+            origin: DownloadOrigin.manual,
+            profileId: null,
+            status: SmartItemStatus.failed,
+          ),
+        ),
+        isTrue,
+      );
+      expect(
+        blocked(item(status: SmartItemStatus.failed, profileId: 'kid')),
+        isTrue,
+      );
+      expect(blocked(item(status: SmartItemStatus.unsupported)), isTrue);
+      expect(
+        blocked(
+          item(status: SmartItemStatus.failed, smartAttempts: 3),
+        ),
+        isTrue,
+      );
+      expect(
+        blocked(
+          item(
+            status: SmartItemStatus.failed,
+            smartAttempts: 1,
+            nextRetryAtMs: 20000,
+          ),
+        ),
+        isTrue,
+      );
+      expect(
+        blocked(
+          item(
+            status: SmartItemStatus.failed,
+            smartAttempts: 1,
+            nextRetryAtMs: 5000,
+          ),
+        ),
+        isFalse,
+      );
+      expect(blocked(item(status: SmartItemStatus.canceled)), isFalse);
+    });
+
+    test('unknown-size candidate not over-evicted when measured fits', () {
+      // Reviewer probe: pool 500, cap 300. Evicting measured a+b
+      // reaches 300; unknown u must survive.
+      final u = item(
+        id: 'u',
+        bytes: 0,
+        number: 2,
+        finishedObservedAtMs: 100,
+      );
+      final a = item(id: 'a', bytes: 100, number: 3, finishedObservedAtMs: 200);
+      final b = item(id: 'b', bytes: 100, number: 4, finishedObservedAtMs: 300);
+      final unwatched = item(id: 'w', bytes: 300, number: 9);
+      final p = plan(
+        prefs: const SmartDownloadPrefs(
+          enabled: true,
+          count: 0,
+          capBytes: 300,
+        ),
+        items: [u, a, b, unwatched],
+      );
+      expect(p.poolBytes, 500);
+      expect(p.evict.map((i) => i.id), ['a', 'b']);
+      // Measured candidates exhausted and still over: unknown is the
+      // only remaining lever and is evicted after the measured ones.
+      final p2 = plan(
+        prefs: const SmartDownloadPrefs(
+          enabled: true,
+          count: 0,
+          capBytes: 300,
+        ),
+        items: [
+          u,
+          a,
+          item(id: 'w2', bytes: 400, number: 9),
+        ],
+      );
+      expect(p2.evict.map((i) => i.id), ['a', 'u']);
+    });
+
+    test('eviction candidate predicate rejects other profile directly', () {
+      // Locks the profile check inside the predicate itself, not just
+      // the planner pool filter (reviewer mutation stayed green).
+      expect(
+        smartIsEvictionCandidate(
+          item: item(profileId: 'kid'),
+          activeProfileId: 'default',
+          anchor: anchor(),
+        ),
+        isFalse,
+      );
+      expect(
+        smartIsEvictionCandidate(
+          item: item(profileId: 'default'),
+          activeProfileId: 'default',
+          anchor: anchor(),
+        ),
+        isTrue,
+      );
+    });
+
+    test('finished stamp clamp decides eviction order after clock jump',
+        () {
+      // f was stamped in the future (clock moved backwards since);
+      // clamped to now it ties with p and wins on older createdAt.
+      // Without the clamp p (stamp == now) would evict first.
+      final f = item(
+        id: 'f',
+        bytes: 100,
+        number: 3,
+        createdAt: 50,
+        finishedObservedAtMs: 999999,
+      );
+      final pItem = item(
+        id: 'p',
+        bytes: 100,
+        number: 4,
+        createdAt: 100,
+        finishedObservedAtMs: 10000,
+      );
+      final p = plan(
+        prefs: const SmartDownloadPrefs(
+          enabled: true,
+          count: 0,
+          capBytes: 150,
+        ),
+        items: [pItem, f],
+        nowMs: 10000,
+      );
+      expect(p.evict.map((i) => i.id), ['f']);
+    });
+
+    test('nextRetryAtMs far future from clock skew is due, not held', () {
+      final p = plan(
+        shows: [
+          show(
+            existing: {
+              'e6.0': item(
+                id: 'f',
+                number: 6,
+                status: SmartItemStatus.failed,
+                smartAttempts: 1,
+                // A week out: no real backoff writes that; the clock
+                // moved backwards after the failure was recorded.
+                nextRetryAtMs: 10000 + 7 * 24 * 60 * 60 * 1000,
+              ),
+            },
+          ),
+        ],
+      );
+      expect(numbers(p), [6, 7, 8]);
+      expect(p.holds.values, isNot(contains(SmartHoldReason.retryBackoff)));
     });
   });
 }
