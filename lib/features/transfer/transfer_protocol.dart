@@ -150,14 +150,48 @@ class TransferQr {
       '&address=$address:$port&secret=$secret';
 
   static TransferQr parse(String raw) {
-    final uri = Uri.tryParse(raw.trim());
+    final text = raw.trim();
+    final uri = Uri.tryParse(text);
+    // Strict shape: no fragment, no path, no userinfo or port in
+    // the authority, and exactly the three known query parameters
+    // once each. Duplicate parameters, extra parameters, and
+    // authority tricks are refused rather than normalized, so the
+    // address dialed is the one the QR plainly names.
     if (uri == null ||
         uri.scheme != 'hutatsu-transfer' ||
-        uri.host != 'pair') {
+        uri.host != 'pair' ||
+        uri.userInfo.isNotEmpty ||
+        uri.hasPort ||
+        uri.path.isNotEmpty ||
+        uri.hasFragment ||
+        text.contains('#') ||
+        text.contains(RegExp(r'\s'))) {
       throw const TransferException(
         'bad_qr',
         'This is not a Hutatsu transfer QR code.',
       );
+    }
+    final paramKeys = <String>[];
+    for (final pair in uri.query.split('&')) {
+      final eq = pair.indexOf('=');
+      if (eq <= 0) {
+        throw const TransferException(
+          'bad_qr',
+          'Transfer QR code is damaged.',
+        );
+      }
+      paramKeys.add(Uri.decodeQueryComponent(pair.substring(0, eq)));
+    }
+    const allowedParams = {'v', 'address', 'secret'};
+    if (paramKeys.length != allowedParams.length ||
+        !paramKeys.toSet().containsAll(allowedParams)) {
+      // pin/qr parameters keep their specific refusal below.
+      if (!paramKeys.contains('pin') && !paramKeys.contains('qr')) {
+        throw const TransferException(
+          'bad_qr',
+          'Transfer QR code is damaged.',
+        );
+      }
     }
     if (uri.queryParameters['v'] != '$transferProtocolVersion') {
       throw const TransferException(
@@ -185,7 +219,7 @@ class TransferQr {
     // address the guest dials must be the one the QR plainly
     // names. The returned address is rebuilt from the parsed
     // octets (canonical form), never the raw QR text.
-    if ([for (var i = 1; i <= 4; i++) match.group(i)!].any(
+    if ([for (var i = 1; i <= 5; i++) match.group(i)!].any(
       (part) => part.length > 1 && part.startsWith('0'),
     )) {
       throw const TransferException('bad_qr', 'Transfer QR code is damaged.');

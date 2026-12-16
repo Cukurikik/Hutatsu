@@ -168,10 +168,12 @@ class ViewerProfileStore {
     Future<bool> Function(WebUrl url)? deleteAvatar,
     this.onProfileDataDeleted,
     Future<void> Function(ViewerProfile profile)? themeApplier,
+    Future<void> Function()? saveLocalFaultInjector,
   }) : _remote = remote,
        _currentUserId = currentUserId,
        _deleteAvatar = deleteAvatar,
-       _themeApplier = themeApplier;
+       _themeApplier = themeApplier,
+       _saveLocalFaultInjector = saveLocalFaultInjector;
 
   static const int maxProfiles = 4;
   static const int maxNameLength = 24;
@@ -191,6 +193,10 @@ class ViewerProfileStore {
   /// profile-context bump that parks torrents (re-review ke-3
   /// LOW 4). Production leaves this null.
   final Future<void> Function(ViewerProfile profile)? _themeApplier;
+
+  /// Test seam: throws inside [_saveLocal] to prove adopt failure
+  /// handling. Production leaves this null.
+  final Future<void> Function()? _saveLocalFaultInjector;
   int _loadRequest = 0;
   String? _loadedOwner;
   List<ViewerProfile> _profiles = const [];
@@ -679,7 +685,7 @@ class ViewerProfileStore {
     String? url(Object? value) =>
         value is String &&
             value.length <= 2048 &&
-            (value.startsWith('http://') || value.startsWith('https://'))
+            value.startsWith('https://')
         ? value
         : null;
     final avatar = json['avatar'];
@@ -703,15 +709,24 @@ class ViewerProfileStore {
       amoled: json['amoled'] is bool ? json['amoled'] as bool : null,
     );
     final previous = _profiles;
+    final owner = _loadedOwner ?? _owner;
     _profiles = [..._profiles, profile];
     try {
-      await _saveLocal(_loadedOwner ?? _owner);
+      await _saveLocal(owner);
     } catch (_) {
-      // Persisting failed after the transfer commit: revert the
-      // in-memory cache so it cannot diverge from disk, and let
-      // the caller fail the session honestly instead of claiming
-      // success.
-      _profiles = previous;
+      // Persisting failed after the transfer commit already wrote
+      // the profile list to the box. Sync the cache FROM the box
+      // so it cannot diverge from disk (a later save must not
+      // overwrite the committed profile), and still fail
+      // honestly: the remote pending-create was not queued. When
+      // the box itself is unreadable, revert to the prior cache.
+      try {
+        final fromBox = _readLocal(owner);
+        _profiles = fromBox.isNotEmpty ? fromBox : previous;
+      } catch (_) {
+        _profiles = previous;
+      }
+      revision.value++;
       return false;
     }
     await _saveRemote(profile, operation: _PendingProfileWrite.create);
@@ -1004,10 +1019,12 @@ class ViewerProfileStore {
     return profiles;
   }
 
-  Future<void> _saveLocal(String owner, [List<ViewerProfile>? profiles]) =>
-      _box.put(_profilesKey(owner), [
-        for (final profile in profiles ?? _profiles) profile.toJson(),
-      ]);
+  Future<void> _saveLocal(String owner, [List<ViewerProfile>? profiles]) async {
+    await _saveLocalFaultInjector?.call();
+    await _box.put(_profilesKey(owner), [
+      for (final profile in profiles ?? _profiles) profile.toJson(),
+    ]);
+  }
 
   Future<bool> _saveRemote(
     ViewerProfile profile, {

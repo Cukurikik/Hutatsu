@@ -304,11 +304,12 @@ class _TransferScreenState extends State<TransferScreen> {
     }
     try {
       await widget.debugCommitGate?.call();
-      // Authoritative revalidation INSIDE the commit lock: state
-      // that changed while this commit queued (or during the
-      // gate above) must refuse as stale, never be overwritten
-      // by the displayed plan. The checks above are only an
-      // early fail; this one cannot race the writes.
+      // Revalidation INSIDE the commit lock (twice: before the
+      // snapshot and again before the first write, plus a
+      // per-key re-read in the store): state that changed while
+      // this commit queued must refuse as stale. Honest limit:
+      // the lock serializes transfer work only, not other app
+      // writers, so the window is narrowed, not eliminated.
       final applied = await TransferHiveStore().commitPlan(
         plan,
         revalidate: () {

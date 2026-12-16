@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:hive/hive.dart';
 
@@ -135,6 +136,7 @@ class TransferHiveStore {
     String profileId, {
     required bool statusOnly,
     List<Map<String, dynamic>> profiles = const [],
+    Set<String> proofIdentities = const {},
   }) {
     if (!_validBucket(profileId)) return const [];
     final box = _openBox(boxName);
@@ -181,10 +183,30 @@ class TransferHiveStore {
       }
       final value = box.get(key);
       if (statusOnly) {
+        // Ambiguous short remainder: `p:a::b::legacy` is either
+        // profile a's status for title `b::legacy` or orphan
+        // bucket `a::b`'s status for `legacy`, and the bare
+        // status string cannot tell them apart. Export it only
+        // when a library row in this same bucket proves the
+        // identity `b::legacy` belongs here; otherwise withhold
+        // it rather than leak another bucket's row. Default
+        // bucket keys are unambiguous (orphan buckets are `p:`),
+        // and a hashed `h:` remainder names no orphan segment.
+        if (profileId != kDefaultProfileId &&
+            legacyKey.contains('::') &&
+            !legacyKey.startsWith('h:') &&
+            !proofIdentities.contains(legacyKey)) {
+          continue;
+        }
         if (value is String) out.add({'key': legacyKey, 'status': value});
       } else if (value is Map) {
-        // The real Hive key wins over any embedded `key` field:
-        // a stale embedded key must not re-scope the row.
+        // An embedded `key` that disagrees with the Hive key
+        // remainder is the orphan-bucket tell (`p:a::b::chap`
+        // carrying embedded `chap`): reject the row instead of
+        // re-scoping it into this profile. A matching or absent
+        // embedded key exports under the real Hive key.
+        final embedded = value['key'];
+        if (embedded != null && embedded != legacyKey) continue;
         out.add({..._rowMap(value), 'key': legacyKey});
       }
     }
@@ -219,11 +241,22 @@ class TransferHiveStore {
       }
       if (values.isNotEmpty) settings[entry.key] = values;
     }
+    final myList = _ownedRows('my_list', profileId, 'id');
+    final history = _ownedRows('watch_history', profileId, 'showId');
+    final readHistory = _ownedRows('read_history', profileId, 'showId');
+    // Identities proven to belong to this bucket by an embedded
+    // source/id pair; the proof ambiguous list-status remainders
+    // need before they may export (see _ownedKeyed).
+    final proofIdentities = <String>{
+      for (final row in myList) '${row['sourceId']}::${row['id']}',
+      for (final row in history) '${row['sourceId']}::${row['showId']}',
+      for (final row in readHistory) '${row['sourceId']}::${row['showId']}',
+    };
     return TransferSnapshot(
       profile: profile,
-      myList: _ownedRows('my_list', profileId, 'id'),
-      history: _ownedRows('watch_history', profileId, 'showId'),
-      readHistory: _ownedRows('read_history', profileId, 'showId'),
+      myList: myList,
+      history: history,
+      readHistory: readHistory,
       readPositions: _ownedKeyed(
         'read_positions',
         profileId,
@@ -235,6 +268,7 @@ class TransferHiveStore {
         profileId,
         statusOnly: true,
         profiles: profiles,
+        proofIdentities: proofIdentities,
       ),
       settings: settings,
       profiles: profiles,
@@ -306,9 +340,28 @@ class TransferHiveStore {
     return const [];
   }
 
+  /// Every profile definition stored on this device, across
+  /// owner keys: the context that tells a Kids bucket and a
+  /// hashed long-id bucket from an invented bucket segment.
+  Future<List<Map<String, dynamic>>> _allProfiles() async {
+    final out = <Map<String, dynamic>>[];
+    try {
+      final box = await _boxForWrite('viewer_profiles');
+      for (final key in box.keys) {
+        if (key is String && key.startsWith('profiles:')) {
+          out.addAll(await _existingProfiles(key));
+        }
+      }
+    } catch (_) {
+      // Unreadable profile box: no bucket is proven Kids/hashed.
+    }
+    return out;
+  }
+
   bool _validJournalSnapshot(
     Object? snapshot, {
     Map<String, List<Map<String, dynamic>>> existingProfilesByKey = const {},
+    List<Map<String, dynamic>> knownProfiles = const [],
   }) {
     if (snapshot is! List || snapshot.length > 200000) return false;
     final seen = <String>{};
@@ -340,6 +393,10 @@ class TransferHiveStore {
         entry['value'],
         existed: entry['existed'] == true,
         existingProfiles: existingProfilesByKey[key] ?? const [],
+        knownProfiles: knownProfiles,
+        addedProfileId: entry['addedProfileId'] is String
+            ? entry['addedProfileId'] as String
+            : null,
       )) {
         return false;
       }
@@ -353,6 +410,7 @@ class TransferHiveStore {
   /// a legacy id does not.
   Future<bool> _checkedJournalSnapshot(Object? snapshot) async {
     final byKey = <String, List<Map<String, dynamic>>>{};
+    final known = await _allProfiles();
     if (snapshot is List) {
       for (final entry in snapshot) {
         if (entry is Map &&
@@ -361,10 +419,24 @@ class TransferHiveStore {
           byKey[entry['key'] as String] = await _existingProfiles(
             entry['key'] as String,
           );
+          // Definitions the journal itself names (the previous
+          // list) also identify Kids/hashed buckets its rows
+          // restore into.
+          final value = entry['value'];
+          if (value is List) {
+            known.addAll([
+              for (final profile in value)
+                if (profile is Map) Map<String, dynamic>.from(profile),
+            ]);
+          }
         }
       }
     }
-    return _validJournalSnapshot(snapshot, existingProfilesByKey: byKey);
+    return _validJournalSnapshot(
+      snapshot,
+      existingProfilesByKey: byKey,
+      knownProfiles: known,
+    );
   }
 
   Future<void> _rollback(List<dynamic> snapshot) async {
@@ -506,6 +578,21 @@ class TransferHiveStore {
     return recovered;
   }
 
+  Map<String, dynamic> _addedProfileMarker(
+    Object? previous,
+    Object? next,
+  ) {
+    Set<String> idsOf(Object? value) => {
+      if (value is List)
+        for (final entry in value)
+          if (entry is Map && entry['id'] is String) entry['id'] as String,
+    };
+    final added = idsOf(next).difference(idsOf(previous));
+    return added.length == 1
+        ? {'addedProfileId': added.single}
+        : const {};
+  }
+
   /// Rolls [snapshot] back and clears the pending journal entry.
   /// If rollback itself fails, the pending entry stays so the
   /// next recovery run retries it (restoring the same snapshot
@@ -533,10 +620,17 @@ class TransferHiveStore {
   /// Any failure leaves the store exactly as before and rethrows.
   ///
   /// [revalidate], when given, runs INSIDE the commit lock after
-  /// recovery and before any write: the preview the user approved
-  /// must still match current state at commit time, not merely
-  /// when it was checked before queueing for the lock (TOCTOU).
-  /// Returning false refuses with `preview_stale`, untouched.
+  /// recovery, and again after the snapshot/journal write,
+  /// immediately before the first write: the preview the user
+  /// approved must still match current state at commit time, not
+  /// merely when it was checked before queueing for the lock.
+  /// Each key is also re-read right before its write and compared
+  /// with the snapshot. Returning false (or a key that changed
+  /// since the snapshot) refuses with `preview_stale`. Honest
+  /// limit: the lock serializes transfer commits/recovery only,
+  /// not other app writers, so a change landing between a key's
+  /// re-read and its awaited put can still be overwritten; this
+  /// narrows the TOCTOU window, it does not eliminate it.
   Future<bool> commitPlan(
     TransferMergePlan plan, {
     bool Function()? revalidate,
@@ -560,9 +654,20 @@ class TransferHiveStore {
     // however it was constructed; anything else is refused
     // before any snapshot.
     final existingByKey = <String, List<Map<String, dynamic>>>{};
+    final knownProfiles = await _allProfiles();
     for (final write in plan.writes) {
       if (write.box == 'viewer_profiles') {
         existingByKey[write.key] = await _existingProfiles(write.key);
+        // A profile this plan creates (e.g. a Kids or long-id
+        // profile) identifies its own bucket for the row writes
+        // landing in it.
+        final value = write.value;
+        if (value is List) {
+          knownProfiles.addAll([
+            for (final profile in value)
+              if (profile is Map) Map<String, dynamic>.from(profile),
+          ]);
+        }
       }
     }
     if (plan.writes.any(
@@ -573,6 +678,7 @@ class TransferHiveStore {
             write.key,
             write.value,
             existingProfiles: existingByKey[write.key] ?? const [],
+            knownProfiles: knownProfiles,
           ),
     )) {
       throw const TransferException(
@@ -593,23 +699,72 @@ class TransferHiveStore {
       // One snapshot entry per box+key (the pre-commit value),
       // even if a plan writes the same key twice.
       if (!snapshotted.add('${write.box}\u0000${write.key}')) continue;
+      final previous = box.get(write.key);
       snapshot.add({
         'box': write.box,
         'key': write.key,
         'existed': box.containsKey(write.key),
-        'value': box.get(write.key),
+        'value': previous,
+        // Record the one profile this plan adds, so a journal
+        // restore may remove exactly that profile and no other.
+        if (write.box == 'viewer_profiles')
+          ..._addedProfileMarker(previous, write.value),
       });
     }
     await journal.put(_pendingKey(plan.transferId), snapshot);
 
+    // Second revalidation, after the snapshot: state that moved
+    // while boxes were resolved must refuse as stale before any
+    // write lands.
+    if (revalidate != null && !revalidate()) {
+      try {
+        await journal.delete(_pendingKey(plan.transferId));
+      } catch (_) {
+        // Leftover pending rolls back to the same snapshot.
+      }
+      throw const TransferException(
+        'preview_stale',
+        'Data on this device changed during review. '
+        'Nothing was changed; start the transfer again.',
+      );
+    }
+
+    var stale = false;
     try {
+      final snapshotByKey = {
+        for (final entry in snapshot)
+          '${entry['box']}\u0000${entry['key']}': entry,
+      };
+      final written = <String>{};
       var step = 0;
       for (final write in plan.writes) {
         _faultInjector?.call(step++);
-        await boxes[write.box].put(write.key, write.value);
+        final box = boxes[write.box];
+        final tag = '${write.box}\u0000${write.key}';
+        if (written.add(tag)) {
+          // Per-key TOCTOU narrowing: the value about to be
+          // overwritten must still be the snapshotted one.
+          final entry = snapshotByKey[tag];
+          final unchanged =
+              entry != null &&
+              box.containsKey(write.key) == (entry['existed'] == true) &&
+              jsonEncode(box.get(write.key)) == jsonEncode(entry['value']);
+          if (!unchanged) {
+            stale = true;
+            throw StateError('stale key');
+          }
+        }
+        await box.put(write.key, write.value);
       }
     } catch (_) {
       await _rollbackAndClear(journal, plan.transferId, snapshot);
+      if (stale) {
+        throw const TransferException(
+          'preview_stale',
+          'Data on this device changed during review. '
+          'Nothing was changed; start the transfer again.',
+        );
+      }
       throw const TransferException(
         'commit_failed',
         'The transfer could not be saved. Nothing was changed.',

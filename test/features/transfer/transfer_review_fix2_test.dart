@@ -280,17 +280,25 @@ void main() {
   });
 
   group('M-E readPositions key wins', () {
-    test('embedded key cannot override the real Hive key', () async {
+    test('embedded key mismatch rejected on export', () async {
       final box = Hive.box<Map>('read_positions');
+      // Fix 6 safe decision: a mismatched embedded key is the
+      // orphan-bucket tell, so the row is rejected rather than
+      // re-scoped under the real Hive key.
       await box.put('src::show::ch1', {
         'key': 'p:other::evil',
+        'pos': 5,
+        'total': 10,
+      });
+      await box.put('src::show::ch2', {
+        'key': 'src::show::ch2',
         'pos': 5,
         'total': 10,
       });
       final snapshot = TransferHiveStore().snapshot(
         profile: const {'id': 'default', 'name': 'Home'},
       );
-      expect(snapshot.readPositions.single['key'], 'src::show::ch1');
+      expect(snapshot.readPositions.single['key'], 'src::show::ch2');
     });
   });
 

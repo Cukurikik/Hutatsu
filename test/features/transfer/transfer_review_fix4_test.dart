@@ -298,6 +298,12 @@ void main() {
     });
 
     test('export of profile a excludes keyed rows of bucket a::b', () async {
+      // Proof identity s::1 belongs to bucket a (ambiguous
+      // list-status remainders export only with such proof).
+      await Hive.box<Map>('my_list').put('p:a::s::1', {
+        'sourceId': 's',
+        'id': '1',
+      });
       await Hive.box('list_status').put('p:a::s::1', 'watching');
       await Hive.box('list_status').put('p:a::b::legacy', 'completed');
       await Hive.box<Map>('read_positions').put('p:a::s::c1', {

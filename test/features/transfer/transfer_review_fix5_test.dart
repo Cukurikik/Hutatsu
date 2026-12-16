@@ -442,6 +442,7 @@ void main() {
             {'id': 'default', 'name': 'Home'},
             {'id': 'a::b', 'name': 'Legacy AB'},
           ],
+          'addedProfileId': 'prof-b',
         },
       ]);
       final recovered = await TransferHiveStore().recoverPending();
@@ -453,6 +454,18 @@ void main() {
 
   group('LOW orphan keyed a::b export does not leak into a', () {
     test('orphan bucket rows excluded, legit a rows kept', () async {
+      // Proof identity s::1 belongs to bucket a (ambiguous
+      // list-status remainders export only with such proof).
+      await Hive.box<Map>('my_list').put('p:a::s::1', {
+        'sourceId': 's',
+        'id': '1',
+      });
+      // Proof identity s::1 belongs to bucket a (ambiguous
+      // list-status remainders export only with such proof).
+      await Hive.box<Map>('my_list').put('p:a::s::1', {
+        'sourceId': 's',
+        'id': '1',
+      });
       await Hive.box('list_status').put('p:a::s::1', 'watching');
       // Orphan bucket a::b (profile no longer registered): its own
       // legacy keys are s::9 / s::show::c9 under the a::b prefix.
