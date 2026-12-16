@@ -6,7 +6,7 @@ import 'package:hutatsu/features/transfer/transfer_payload.dart';
 import 'package:hutatsu/features/transfer/transfer_protocol.dart';
 import 'package:hutatsu/features/transfer/transfer_session.dart';
 
-TransferSnapshot _emptyCurrent() => const TransferSnapshot(
+TransferSnapshot _emptyCurrent(String targetProfileId) => const TransferSnapshot(
   profile: {'id': 'default', 'name': 'Home'},
   profiles: [
     {'id': 'default', 'name': 'Home'},
@@ -135,8 +135,16 @@ void main() {
       commit: (plan) async => true,
       currentSnapshot: _emptyCurrent,
     );
-    await expectLater(hostFuture, throwsA(isA<TransferException>()));
-    await expectLater(guestFuture, throwsA(isA<TransferException>()));
+    final hostExpectation = expectLater(
+      hostFuture,
+      throwsA(isA<TransferException>()),
+    );
+    final guestExpectation = expectLater(
+      guestFuture,
+      throwsA(isA<TransferException>()),
+    );
+    await hostExpectation;
+    await guestExpectation;
     expect(payloadProvided, isFalse);
     expect(committed, isFalse);
   });
@@ -166,8 +174,16 @@ void main() {
       commit: (plan) async => true,
       currentSnapshot: _emptyCurrent,
     );
-    await expectLater(hostFuture, throwsA(isA<TransferException>()));
-    await expectLater(guestFuture, throwsA(isA<TransferException>()));
+    final hostExpectation = expectLater(
+      hostFuture,
+      throwsA(isA<TransferException>()),
+    );
+    final guestExpectation = expectLater(
+      guestFuture,
+      throwsA(isA<TransferException>()),
+    );
+    await hostExpectation;
+    await guestExpectation;
     expect(committed, isFalse);
   });
 
@@ -178,13 +194,9 @@ void main() {
       deviceName: 'TV',
       confirmSas: (sas, peer, direction) async => true,
       providePayload: (id) => _payload(id),
-      decidePreview: (payload, planFor) async => null,
+      decidePreview: (payload, planFor) async => planFor('default', false),
       commit: (plan) async => true,
       currentSnapshot: _emptyCurrent,
-    );
-    final hostExpectation = expectLater(
-      hostFuture,
-      throwsA(isA<TransferException>()),
     );
     final wrongQr = TransferQr(
       address: host.qr.address,
@@ -204,7 +216,20 @@ void main() {
       ),
       throwsA(isA<TransferException>()),
     );
-    await hostExpectation;
+    // The unauthenticated attempt did not burn the QR (M6): the
+    // legitimate guest still completes the same session.
+    final guestResult = await TransferGuest.run(
+      qr: host.qr,
+      direction: TransferDirection.pushToHost,
+      deviceName: 'Phone',
+      confirmSas: (sas, peer, direction) async => true,
+      providePayload: (id) => _payload(id),
+      decidePreview: (payload, planFor) async => null,
+      commit: (plan) async => true,
+      currentSnapshot: _emptyCurrent,
+    );
+    await hostFuture;
+    expect(guestResult.preview.newRows, 1);
   });
 
   test('direction mismatch is refused before payload', () async {
@@ -237,6 +262,9 @@ void main() {
         ),
       ),
     );
+    // That connection was dropped without burning the QR; cancel
+    // ends the host wait.
+    host.cancel();
     await expectLater(hostFuture, throwsA(isA<TransferException>()));
   });
 
@@ -260,6 +288,8 @@ void main() {
         '${jsonEncode({'t': 'hello', 'v': 0, 'guestKey': '04${'1' * 128}', 'guestNonce': 'a' * 64, 'direction': 'push', 'proof': 'x'})}\n',
       ),
     );
+    await Future<void>.delayed(const Duration(milliseconds: 200));
+    host.cancel();
     await expectLater(hostFuture, throwsA(isA<TransferException>()));
     await sub.cancel();
     socket.destroy();

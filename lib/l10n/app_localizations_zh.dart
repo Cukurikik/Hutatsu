@@ -7115,6 +7115,30 @@ class AppLocalizationsZh extends AppLocalizations {
   String get transferFailed => '转移失败。没有任何更改。';
 
   @override
+  String get transferErrorExpired => '此转移代码已过期或已被使用。请创建新的二维码。';
+
+  @override
+  String get transferErrorRefused => '转移已被拒绝。没有任何更改。';
+
+  @override
+  String get transferErrorTimeout => '转移超时。没有任何更改。';
+
+  @override
+  String get transferErrorBadQr => '该二维码不匹配。请创建新的二维码。';
+
+  @override
+  String get transferErrorUpdate => '请在两台设备上更新 Hutatsu 以转移数据。';
+
+  @override
+  String get transferErrorTooLarge => '此资料库太大，无法一次转移。';
+
+  @override
+  String get transferErrorDisconnected => '另一台设备已断开连接。没有任何更改。';
+
+  @override
+  String get transferErrorNoNetwork => '请先将此设备连接到 Wi-Fi。';
+
+  @override
   String get transferNothing => '没有新内容可转移。';
 
   @override
@@ -12934,6 +12958,30 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get transferFailed => '轉移失敗。沒有任何更改。';
+
+  @override
+  String get transferErrorExpired => '此轉移代碼已過期或已被使用。請建立新的 QR 碼。';
+
+  @override
+  String get transferErrorRefused => '轉移已被拒絕。沒有任何更改。';
+
+  @override
+  String get transferErrorTimeout => '轉移逾時。沒有任何更改。';
+
+  @override
+  String get transferErrorBadQr => '該 QR 碼不相符。請建立新的 QR 碼。';
+
+  @override
+  String get transferErrorUpdate => '請在兩台裝置上更新 Hutatsu 以轉移資料。';
+
+  @override
+  String get transferErrorTooLarge => '此資料庫太大，無法一次轉移。';
+
+  @override
+  String get transferErrorDisconnected => '另一台裝置已中斷連線。沒有任何更改。';
+
+  @override
+  String get transferErrorNoNetwork => '請先將此裝置連接到 Wi-Fi。';
 
   @override
   String get transferNothing => '沒有新內容可轉移。';

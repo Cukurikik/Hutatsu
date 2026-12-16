@@ -31,6 +31,14 @@ typedef TransferSasConfirm =
 /// Receiver decision: given the validated payload and a plan
 /// computer (target profile + settings opt-in → plan), return the
 /// chosen plan, or null to refuse before commit.
+/// Receiver's existing state for the profile rows will land in.
+/// Called with the chosen target profile id (which may be a profile
+/// that does not exist here yet), never assumed to be the active
+/// profile: existing-wins and keep-newer must compare against the
+/// target's rows, not whichever profile happens to be active.
+typedef TransferCurrentSnapshot =
+    TransferSnapshot Function(String targetProfileId);
+
 typedef TransferPreviewDecision =
     Future<TransferMergePlan?> Function(
       ValidatedTransferPayload payload,
@@ -57,6 +65,15 @@ const int _maxFrameBytes = 512 * 1024;
 const Duration _handshakeTimeout = Duration(seconds: 30);
 const Duration _confirmTimeout = Duration(seconds: 120);
 const Duration _chunkTimeout = Duration(seconds: 60);
+const Duration _previewTimeout = Duration(minutes: 5);
+
+/// How long an unauthenticated guest hello may take before that
+/// connection is dropped and the host waits for the next one.
+const Duration _helloTimeout = Duration(seconds: 10);
+
+/// Failed unauthenticated attempts tolerated inside the QR TTL
+/// before the secret is burned anyway (anti-DoS / guessing bound).
+const int transferMaxFailedAttempts = 5;
 
 /// NDJSON frame pump over one socket with a hard frame cap, so a
 /// peer cannot make the receiver allocate without bound.
@@ -65,36 +82,49 @@ class _FramePump {
     socket.setOption(SocketOption.tcpNoDelay, true);
     _subscription = socket.listen(
       (bytes) {
-        for (final byte in bytes) {
-          if (byte == 10) {
-            try {
-              final decoded = jsonDecode(utf8.decode(_buffer));
-              if (decoded is! Map) throw const FormatException('frame');
-              _frames.add(Map<String, dynamic>.from(decoded));
-            } catch (e) {
-              _frames.addError(
-                const TransferException(
-                  'bad_frame',
-                  'The transfer was interrupted. Nothing was changed.',
-                ),
-              );
-              close();
-              return;
-            }
-            _buffer.clear();
-          } else {
-            _buffer.add(byte);
+        // Scan for frame boundaries in bulk instead of per byte:
+        // chunks are up to 128 KiB and arrive in large segments.
+        var start = 0;
+        while (true) {
+          final newline = bytes.indexOf(10, start);
+          if (newline < 0) {
+            _buffer.add(Uint8List.sublistView(bytes, start));
             if (_buffer.length > _maxFrameBytes) {
-              _frames.addError(
+              _fail(
                 const TransferException(
                   'frame_too_large',
                   'The transfer was interrupted. Nothing was changed.',
                 ),
               );
-              close();
-              return;
             }
+            return;
           }
+          _buffer.add(Uint8List.sublistView(bytes, start, newline));
+          start = newline + 1;
+          if (_buffer.length > _maxFrameBytes) {
+            _fail(
+              const TransferException(
+                'frame_too_large',
+                'The transfer was interrupted. Nothing was changed.',
+              ),
+            );
+            return;
+          }
+          final frameBytes = _buffer.takeBytes();
+          try {
+            final decoded = jsonDecode(utf8.decode(frameBytes));
+            if (decoded is! Map) throw const FormatException('frame');
+            _frames.add(Map<String, dynamic>.from(decoded));
+          } catch (e) {
+            _fail(
+              const TransferException(
+                'bad_frame',
+                'The transfer was interrupted. Nothing was changed.',
+              ),
+            );
+            return;
+          }
+          if (start >= bytes.length) return;
         }
       },
       onError: (Object e) {
@@ -114,9 +144,14 @@ class _FramePump {
     _reader = StreamIterator(_frames.stream);
   }
 
+  void _fail(TransferException error) {
+    if (!_frames.isClosed) _frames.addError(error);
+    close();
+  }
+
   final Socket socket;
   final _frames = StreamController<Map<String, dynamic>>();
-  final _buffer = <int>[];
+  final _buffer = BytesBuilder(copy: false);
   late final StreamSubscription<List<int>> _subscription;
   late final StreamIterator<Map<String, dynamic>> _reader;
   bool _closed = false;
@@ -169,11 +204,29 @@ class _FramePump {
 
 /// Shared post-handshake flow once both sides hold session keys.
 class _SealedSession {
-  _SealedSession(this.pump, this.channel, this.direction);
+  _SealedSession(this.pump, this.channel, this.direction, {this.cancelled});
 
   final _FramePump pump;
   final SealedChannel channel;
   final TransferDirection direction;
+
+  /// Completes when the local user cancels; races every long wait
+  /// (SAS, preview) that a socket close alone cannot interrupt.
+  final Future<void>? cancelled;
+
+  Future<T> raceCancel<T>(Future<T> future) {
+    final signal = cancelled;
+    if (signal == null) return future;
+    return Future.any([
+      future,
+      signal.then<T>(
+        (_) => throw const TransferException(
+          'cancelled',
+          'Transfer cancelled. Nothing was changed.',
+        ),
+      ),
+    ]);
+  }
 
   void sendSealed(String type, List<int> plaintext) =>
       pump.send(channel.seal(type, plaintext));
@@ -223,8 +276,9 @@ Future<TransferResult> _runSender(
   _SealedSession session,
   List<int> Function(String transferId) providePayload,
   String transferId,
-  void Function(int sent, int total)? onProgress,
-) async {
+  void Function(int sent, int total)? onProgress, {
+  Duration previewTimeout = _previewTimeout,
+}) async {
   final payload = providePayload(transferId);
   final manifest = TransferManifest.of(transferId, payload);
   session.sendJson('manifest', manifest.toJson());
@@ -236,7 +290,12 @@ Future<TransferResult> _runSender(
     session.sendSealed('chunk', body);
     onProgress?.call(i + 1, chunks.length);
   }
-  final result = await session.readJson('result', const Duration(minutes: 10));
+  // The receiver may spend up to the preview timeout deciding;
+  // a refusal arrives as a sealed reject well before this.
+  final result = await session.readJson(
+    'result',
+    previewTimeout + const Duration(minutes: 2),
+  );
   final previewJson = result['preview'];
   if (previewJson is! Map) {
     throw const TransferException(
@@ -256,6 +315,9 @@ Future<TransferResult> _runSender(
       conflicts: (p['conflicts'] as num? ?? 0).toInt(),
       rejected: (p['rejected'] as num? ?? 0).toInt(),
       settingsChanged: (p['settingsChanged'] as num? ?? 0).toInt(),
+      settingsKeys: [
+        for (final key in (p['settingsKeys'] as List? ?? const [])) '$key',
+      ],
       profileCreated: p['profileCreated'] == true,
       profileConflict: p['profileConflict'] == true,
     ),
@@ -269,9 +331,10 @@ Future<TransferResult> _runReceiver(
   String transferId,
   TransferPreviewDecision decide,
   Future<bool> Function(TransferMergePlan plan) commit,
-  TransferSnapshot Function() currentSnapshot,
-  void Function(int received, int total)? onProgress,
-) async {
+  TransferCurrentSnapshot currentSnapshot,
+  void Function(int received, int total)? onProgress, {
+  Duration previewTimeout = _previewTimeout,
+}) async {
   final manifest = TransferManifest.fromJson(
     await session.readJson('manifest', _chunkTimeout),
   );
@@ -301,16 +364,28 @@ Future<TransferResult> _runReceiver(
       'Transfer data is damaged. Nothing was changed.',
     );
   }
-  final current = currentSnapshot();
-  final plan = await decide(
-    payload,
-    (targetProfileId, applySettings) => computeTransferPlan(
-      payload: payload,
-      current: current,
-      targetProfileId: targetProfileId,
-      applySettings: applySettings,
-    ),
-  );
+  TransferMergePlan? plan;
+  try {
+    plan = await session.raceCancel(
+      decide(
+      payload,
+      // Snapshot per chosen target, computed when the target is
+      // known — not the active profile's rows captured up front.
+      (targetProfileId, applySettings) => computeTransferPlan(
+        payload: payload,
+        current: currentSnapshot(targetProfileId),
+        targetProfileId: targetProfileId,
+        applySettings: applySettings,
+      ),
+    ).timeout(previewTimeout),
+    );
+  } on TimeoutException {
+    session.sendJson('reject', const {});
+    throw const TransferException(
+      'timeout',
+      'The transfer timed out. Nothing was changed.',
+    );
+  }
   if (plan == null) {
     session.sendJson('reject', const {});
     throw const TransferException(
@@ -339,9 +414,21 @@ Future<void> _confirmSas(
   _SealedSession session,
   String sas,
   String peerName,
-  TransferSasConfirm confirm,
-) async {
-  final local = await confirm(sas, peerName, session.direction);
+  TransferSasConfirm confirm, {
+  Duration confirmTimeout = _confirmTimeout,
+}) async {
+  bool local;
+  try {
+    local = await session.raceCancel(
+      confirm(sas, peerName, session.direction).timeout(confirmTimeout),
+    );
+  } on TimeoutException {
+    session.sendJson('reject', const {});
+    throw const TransferException(
+      'timeout',
+      'The transfer timed out. Nothing was changed.',
+    );
+  }
   if (!local) {
     session.sendJson('reject', const {});
     throw const TransferException(
@@ -350,10 +437,19 @@ Future<void> _confirmSas(
     );
   }
   session.sendJson('confirm', const {'sas': true});
-  await session.readJson('confirm', _confirmTimeout);
+  await session.readJson('confirm', confirmTimeout);
 }
 
-/// Host side: displays the QR, accepts exactly one guest.
+/// Host side: displays the QR, accepts guests until one presents a
+/// valid authenticated hello.
+///
+/// An unauthenticated connection — a stray device, a wrong or
+/// companion secret, a replayed hello, a silent socket — never burns
+/// the QR: that connection is dropped and the host keeps waiting
+/// inside the TTL, up to [transferMaxFailedAttempts] failed attempts.
+/// The secret is claimed only after the guest proof verifies, so a
+/// photographed QR still cannot be reused after a real session, but
+/// a stranger on the LAN cannot DoS the pairing by connecting first.
 class TransferHost {
   TransferHost._(this._server, this.qr, this._secret, this._clock);
 
@@ -361,7 +457,14 @@ class TransferHost {
   final TransferQr qr;
   final TransferSecret _secret;
   final Stopwatch _clock;
-  bool _claimed = false;
+
+  StreamSubscription<Socket>? _subscription;
+  final List<Socket> _pendingSockets = [];
+  Completer<Socket>? _acceptWaiter;
+  _FramePump? _activePump;
+  final Completer<void> _cancelSignal = Completer<void>();
+  bool _cancelled = false;
+  bool _closed = false;
 
   /// Binds an ephemeral LAN port and mints the one-shot secret.
   /// [addressOverride] exists for loopback tests.
@@ -405,13 +508,82 @@ class TransferHost {
 
   int get remainingMs => _secret.remainingMs(_clock.elapsedMilliseconds);
 
-  Future<void> close() async {
+  /// Cancels waiting and any in-flight session: the listener, queued
+  /// sockets, and the active guest socket are all closed, and the
+  /// secret is burned.
+  void cancel() {
+    _cancelled = true;
+    if (!_cancelSignal.isCompleted) _cancelSignal.complete();
     _secret.burn();
+    _activePump?.close();
+    for (final socket in _pendingSockets) {
+      socket.destroy();
+    }
+    _pendingSockets.clear();
+    final waiter = _acceptWaiter;
+    _acceptWaiter = null;
+    if (waiter != null && !waiter.isCompleted) {
+      waiter.completeError(
+        const TransferException(
+          'cancelled',
+          'Transfer cancelled. Nothing was changed.',
+        ),
+      );
+    }
+    unawaited(close());
+  }
+
+  Future<void> close() async {
+    if (_closed) return;
+    _closed = true;
+    _secret.burn();
+    await _subscription?.cancel();
+    _subscription = null;
+    for (final socket in _pendingSockets) {
+      socket.destroy();
+    }
+    _pendingSockets.clear();
     await _server.close();
   }
 
-  /// Waits for the one guest, runs the session to completion, and
-  /// always burns the secret and closes the listener afterwards.
+  Future<Socket> _acceptNext() async {
+    if (_cancelled) {
+      throw const TransferException(
+        'cancelled',
+        'Transfer cancelled. Nothing was changed.',
+      );
+    }
+    if (_pendingSockets.isNotEmpty) return _pendingSockets.removeAt(0);
+    final remaining = remainingMs;
+    if (remaining <= 0) {
+      throw const TransferException(
+        'secret_expired',
+        'This transfer code expired. Create a new QR code.',
+      );
+    }
+    final completer = Completer<Socket>();
+    _acceptWaiter = completer;
+    final timer = Timer(Duration(milliseconds: remaining.clamp(0, 120000)), () {
+      if (!completer.isCompleted) {
+        completer.completeError(
+          const TransferException(
+            'secret_expired',
+            'This transfer code expired. Create a new QR code.',
+          ),
+        );
+      }
+    });
+    try {
+      return await completer.future;
+    } finally {
+      timer.cancel();
+      if (identical(_acceptWaiter, completer)) _acceptWaiter = null;
+    }
+  }
+
+  /// Waits for an authenticated guest, runs the session to
+  /// completion, and always burns the secret and closes the
+  /// listener afterwards.
   Future<TransferResult> run({
     required TransferDirection direction,
     required String deviceName,
@@ -419,155 +591,194 @@ class TransferHost {
     required List<int> Function(String transferId) providePayload,
     required TransferPreviewDecision decidePreview,
     required Future<bool> Function(TransferMergePlan plan) commit,
-    required TransferSnapshot Function() currentSnapshot,
+    required TransferCurrentSnapshot currentSnapshot,
     void Function(int done, int total)? onProgress,
+    Duration confirmTimeout = _confirmTimeout,
+    Duration previewTimeout = _previewTimeout,
   }) async {
+    _subscription = _server.listen(
+      (socket) {
+        if (_cancelled || _closed) {
+          socket.destroy();
+          return;
+        }
+        // Bound the queue so a connection flood cannot pile up
+        // sockets while one hello is being checked.
+        if (_pendingSockets.length >= transferMaxFailedAttempts) {
+          socket.destroy();
+          return;
+        }
+        final waiter = _acceptWaiter;
+        if (waiter != null && !waiter.isCompleted) {
+          _acceptWaiter = null;
+          waiter.complete(socket);
+        } else {
+          _pendingSockets.add(socket);
+        }
+      },
+      onError: (Object e) {
+        final waiter = _acceptWaiter;
+        if (waiter != null && !waiter.isCompleted) {
+          waiter.completeError(e);
+        }
+      },
+    );
     try {
-      final socket = await _acceptOne();
-      final pump = _FramePump(socket);
-      try {
-        final key = CompanionKey.generate();
-        final hostNonce = transferRandomHex();
-        final transferId = transferRandomHex();
-        pump.send({
-          't': 'hello',
-          'v': transferProtocolVersion,
-          'hostKey': key.publicHex,
-          'hostNonce': hostNonce,
-          'transferId': transferId,
-          'direction': direction.wireName,
-          'name': sanitizeDeviceName(deviceName),
-        });
-        final hello = await pump.read(_handshakeTimeout);
-        // One attempt only: claim (and burn) before checking the
-        // proof, so wrong secrets, companion secrets, and replays
-        // all leave nothing reusable behind.
-        _secret.claim(_clock.elapsedMilliseconds);
-        if (hello['t'] != 'hello' ||
-            hello['v'] != transferProtocolVersion ||
-            hello['direction'] != direction.wireName) {
-          throw const TransferException(
-            'bad_version',
-            'Update Hutatsu on both devices to move data between them.',
-          );
-        }
-        final guestKey = '${hello['guestKey'] ?? ''}';
-        final guestNonce = '${hello['guestNonce'] ?? ''}';
-        if (!CompanionKey.pattern.hasMatch(guestKey) ||
-            !RegExp(r'^[0-9a-f]{64}$').hasMatch(guestNonce)) {
-          throw const TransferException(
-            'bad_handshake',
-            'The transfer was interrupted. Nothing was changed.',
-          );
-        }
-        final transcript = transferTranscript(
-          hostKey: key.publicHex,
-          guestKey: guestKey,
-          hostNonce: hostNonce,
-          guestNonce: guestNonce,
-          direction: direction,
-          transferId: transferId,
-        );
-        final expected = transferProof(
-          _secret.value,
-          label: 'guest',
-          transcript: transcript,
-        );
-        if (!companionProofMatches(expected, '${hello['proof'] ?? ''}')) {
-          throw const TransferException(
-            'bad_proof',
-            'That QR code does not match. Create a new QR code.',
-          );
-        }
-        pump.send({
-          't': 'paired',
-          'proof': transferProof(
-            _secret.value,
-            label: 'host',
+      var failedAttempts = 0;
+      while (true) {
+        final socket = await _acceptNext();
+        final pump = _FramePump(socket);
+        _activePump = pump;
+        try {
+          final key = CompanionKey.generate();
+          final hostNonce = transferRandomHex();
+          final transferId = transferRandomHex();
+          pump.send({
+            't': 'hello',
+            'v': transferProtocolVersion,
+            'hostKey': key.publicHex,
+            'hostNonce': hostNonce,
+            'transferId': transferId,
+            'direction': direction.wireName,
+            'name': sanitizeDeviceName(deviceName),
+          });
+          // Unauthenticated phase: any failure here drops only this
+          // connection. The secret is claimed after the proof
+          // verifies, never before.
+          final Map<String, dynamic> hello;
+          final String guestKey;
+          final String transcript;
+          try {
+            hello = await pump.read(_helloTimeout);
+            if (hello['t'] != 'hello' ||
+                hello['v'] != transferProtocolVersion ||
+                hello['direction'] != direction.wireName) {
+              throw const TransferException(
+                'bad_version',
+                'Update Hutatsu on both devices to move data between them.',
+              );
+            }
+            guestKey = '${hello['guestKey'] ?? ''}';
+            final guestNonce = '${hello['guestNonce'] ?? ''}';
+            if (!CompanionKey.pattern.hasMatch(guestKey) ||
+                !RegExp(r'^[0-9a-f]{64}$').hasMatch(guestNonce)) {
+              throw const TransferException(
+                'bad_handshake',
+                'The transfer was interrupted. Nothing was changed.',
+              );
+            }
+            transcript = transferTranscript(
+              hostKey: key.publicHex,
+              guestKey: guestKey,
+              hostNonce: hostNonce,
+              guestNonce: guestNonce,
+              direction: direction,
+              transferId: transferId,
+            );
+            final expected = transferProof(
+              _secret.value,
+              label: 'guest',
+              transcript: transcript,
+            );
+            if (!companionProofMatches(expected, '${hello['proof'] ?? ''}')) {
+              throw const TransferException(
+                'bad_proof',
+                'That QR code does not match. Create a new QR code.',
+              );
+            }
+          } on TransferException {
+            pump.close();
+            _activePump = null;
+            if (_cancelled) rethrow;
+            failedAttempts++;
+            if (failedAttempts >= transferMaxFailedAttempts ||
+                remainingMs <= 0) {
+              _secret.burn();
+              throw const TransferException(
+                'bad_proof',
+                'That QR code does not match. Create a new QR code.',
+              );
+            }
+            continue;
+          }
+          // Authenticated: claim (burns) exactly once, checking TTL.
+          _secret.claim(_clock.elapsedMilliseconds);
+          pump.send({
+            't': 'paired',
+            'proof': transferProof(
+              _secret.value,
+              label: 'host',
+              transcript: transcript,
+            ),
+          });
+          final keys = TransferSessionKeys.derive(
+            sharedHex: key.shared(guestKey),
             transcript: transcript,
-          ),
-        });
-        final keys = TransferSessionKeys.derive(
-          sharedHex: key.shared(guestKey),
-          transcript: transcript,
-        );
-        final session = _SealedSession(
-          pump,
-          SealedChannel(
-            transferId: transferId,
-            sendKey: keys.hostToGuest,
-            receiveKey: keys.guestToHost,
-            sendLabel: 'host',
-            receiveLabel: 'guest',
-          ),
-          direction,
-        );
-        await _confirmSas(
-          session,
-          keys.sas,
-          sanitizeDeviceName(hello['name']),
-          confirmSas,
-        );
-        if (direction == TransferDirection.pushToHost) {
-          return await _runReceiver(
-            session,
-            transferId,
-            decidePreview,
-            commit,
-            currentSnapshot,
-            onProgress,
           );
+          final session = _SealedSession(
+            pump,
+            SealedChannel(
+              transferId: transferId,
+              sendKey: keys.hostToGuest,
+              receiveKey: keys.guestToHost,
+              sendLabel: 'host',
+              receiveLabel: 'guest',
+            ),
+            direction,
+            cancelled: _cancelSignal.future,
+          );
+          await _confirmSas(
+            session,
+            keys.sas,
+            sanitizeDeviceName(hello['name']),
+            confirmSas,
+            confirmTimeout: confirmTimeout,
+          );
+          if (direction == TransferDirection.pushToHost) {
+            return await _runReceiver(
+              session,
+              transferId,
+              decidePreview,
+              commit,
+              currentSnapshot,
+              onProgress,
+              previewTimeout: previewTimeout,
+            );
+          }
+          return await _runSender(
+            session,
+            providePayload,
+            transferId,
+            onProgress,
+            previewTimeout: previewTimeout,
+          );
+        } finally {
+          pump.close();
+          if (identical(_activePump, pump)) _activePump = null;
         }
-        return await _runSender(session, providePayload, transferId, onProgress);
-      } finally {
-        pump.close();
       }
     } finally {
       await close();
     }
   }
-
-  Future<Socket> _acceptOne() async {
-    final completer = Completer<Socket>();
-    late StreamSubscription<Socket> subscription;
-    final timer = Timer(
-      Duration(milliseconds: remainingMs.clamp(0, 120000)),
-      () {
-        if (!completer.isCompleted) {
-          completer.completeError(
-            const TransferException(
-              'secret_expired',
-              'This transfer code expired. Create a new QR code.',
-            ),
-          );
-        }
-      },
-    );
-    subscription = _server.listen(
-      (socket) {
-        if (_claimed || completer.isCompleted) {
-          socket.destroy();
-          return;
-        }
-        _claimed = true;
-        completer.complete(socket);
-      },
-      onError: (Object e) {
-        if (!completer.isCompleted) completer.completeError(e);
-      },
-    );
-    try {
-      return await completer.future;
-    } finally {
-      timer.cancel();
-      await subscription.cancel();
-    }
-  }
 }
 
-/// Guest side: scanned the QR, connects to the host.
-abstract final class TransferGuest {
-  static Future<TransferResult> run({
+/// Guest side: scanned the QR, connects to the host. Cancellable:
+/// [cancel] closes the socket wherever the session currently is, so
+/// a working-phase cancel on the phone really ends the session
+/// instead of only changing the screen.
+class TransferGuestSession {
+  _FramePump? _pump;
+  final Completer<void> _cancelSignal = Completer<void>();
+  bool _cancelled = false;
+
+  void cancel() {
+    _cancelled = true;
+    if (!_cancelSignal.isCompleted) _cancelSignal.complete();
+    _pump?.close();
+  }
+
+  Future<TransferResult> run({
     required TransferQr qr,
     required TransferDirection direction,
     required String deviceName,
@@ -575,15 +786,25 @@ abstract final class TransferGuest {
     required List<int> Function(String transferId) providePayload,
     required TransferPreviewDecision decidePreview,
     required Future<bool> Function(TransferMergePlan plan) commit,
-    required TransferSnapshot Function() currentSnapshot,
+    required TransferCurrentSnapshot currentSnapshot,
     void Function(int done, int total)? onProgress,
+    Duration confirmTimeout = _confirmTimeout,
+    Duration previewTimeout = _previewTimeout,
   }) async {
     final socket = await Socket.connect(
       qr.address,
       qr.port,
       timeout: _handshakeTimeout,
     );
+    if (_cancelled) {
+      socket.destroy();
+      throw const TransferException(
+        'cancelled',
+        'Transfer cancelled. Nothing was changed.',
+      );
+    }
     final pump = _FramePump(socket);
+    _pump = pump;
     try {
       final hello = await pump.read(_handshakeTimeout);
       if (hello['t'] != 'hello' || hello['v'] != transferProtocolVersion) {
@@ -655,15 +876,23 @@ abstract final class TransferGuest {
           receiveLabel: 'host',
         ),
         direction,
+        cancelled: _cancelSignal.future,
       );
       await _confirmSas(
         session,
         keys.sas,
         sanitizeDeviceName(hello['name']),
         confirmSas,
+        confirmTimeout: confirmTimeout,
       );
       if (direction == TransferDirection.pushToHost) {
-        return await _runSender(session, providePayload, transferId, onProgress);
+        return await _runSender(
+          session,
+          providePayload,
+          transferId,
+          onProgress,
+          previewTimeout: previewTimeout,
+        );
       }
       return await _runReceiver(
         session,
@@ -672,9 +901,40 @@ abstract final class TransferGuest {
         commit,
         currentSnapshot,
         onProgress,
+        previewTimeout: previewTimeout,
       );
     } finally {
       pump.close();
+      if (identical(_pump, pump)) _pump = null;
     }
   }
+}
+
+/// One-shot guest convenience wrapper over [TransferGuestSession].
+abstract final class TransferGuest {
+  static Future<TransferResult> run({
+    required TransferQr qr,
+    required TransferDirection direction,
+    required String deviceName,
+    required TransferSasConfirm confirmSas,
+    required List<int> Function(String transferId) providePayload,
+    required TransferPreviewDecision decidePreview,
+    required Future<bool> Function(TransferMergePlan plan) commit,
+    required TransferCurrentSnapshot currentSnapshot,
+    void Function(int done, int total)? onProgress,
+    Duration confirmTimeout = _confirmTimeout,
+    Duration previewTimeout = _previewTimeout,
+  }) => TransferGuestSession().run(
+    qr: qr,
+    direction: direction,
+    deviceName: deviceName,
+    confirmSas: confirmSas,
+    providePayload: providePayload,
+    decidePreview: decidePreview,
+    commit: commit,
+    currentSnapshot: currentSnapshot,
+    onProgress: onProgress,
+    confirmTimeout: confirmTimeout,
+    previewTimeout: previewTimeout,
+  );
 }

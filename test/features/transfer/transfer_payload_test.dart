@@ -376,15 +376,19 @@ void main() {
     });
 
     test('E5 identity-less rows are rejected, never merged', () {
+      // Crafted payload: the sender build drops such rows, so the
+      // receiver-side rejection is exercised with raw bytes.
+      final map = buildTransferPayload(
+        snapshot: _snapshot(),
+        transferId: 'a' * 64,
+        createdAtMs: 1,
+      );
+      (map['library'] as Map)['myList'] = [
+        {'title': 'No identity'},
+        {'sourceId': '', 'id': '1'},
+      ];
       final plan = computeTransferPlan(
-        payload: _validated(
-          _snapshot(
-            myList: [
-              {'title': 'No identity'},
-              {'sourceId': '', 'id': '1'},
-            ],
-          ),
-        ),
+        payload: validateTransferPayload(utf8.encode(jsonEncode(map))),
         current: _snapshot(),
         targetProfileId: 'prof-b',
         applySettings: false,

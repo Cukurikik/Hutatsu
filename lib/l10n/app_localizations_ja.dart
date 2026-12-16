@@ -7179,6 +7179,30 @@ class AppLocalizationsJa extends AppLocalizations {
   String get transferFailed => '移動に失敗しました。何も変更されていません。';
 
   @override
+  String get transferErrorExpired => 'この移動コードは期限切れか使用済みです。新しいQRコードを作成してください。';
+
+  @override
+  String get transferErrorRefused => '移動は拒否されました。何も変更されていません。';
+
+  @override
+  String get transferErrorTimeout => '移動がタイムアウトしました。何も変更されていません。';
+
+  @override
+  String get transferErrorBadQr => 'そのQRコードは一致しません。新しいQRコードを作成してください。';
+
+  @override
+  String get transferErrorUpdate => 'データを移動するには両方のデバイスでHutatsuを更新してください。';
+
+  @override
+  String get transferErrorTooLarge => 'このライブラリは大きすぎて一度に移動できません。';
+
+  @override
+  String get transferErrorDisconnected => '相手のデバイスが切断されました。何も変更されていません。';
+
+  @override
+  String get transferErrorNoNetwork => 'まずこのデバイスをWi-Fiに接続してください。';
+
+  @override
   String get transferNothing => '移動する新しい項目はありません。';
 
   @override

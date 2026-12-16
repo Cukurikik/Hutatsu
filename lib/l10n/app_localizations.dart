@@ -12616,6 +12616,54 @@ abstract class AppLocalizations {
   /// **'Transfer failed. Nothing was changed.'**
   String get transferFailed;
 
+  /// No description provided for @transferErrorExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'This transfer code expired or was already used. Create a new QR code.'**
+  String get transferErrorExpired;
+
+  /// No description provided for @transferErrorRefused.
+  ///
+  /// In en, this message translates to:
+  /// **'The transfer was refused. Nothing was changed.'**
+  String get transferErrorRefused;
+
+  /// No description provided for @transferErrorTimeout.
+  ///
+  /// In en, this message translates to:
+  /// **'The transfer timed out. Nothing was changed.'**
+  String get transferErrorTimeout;
+
+  /// No description provided for @transferErrorBadQr.
+  ///
+  /// In en, this message translates to:
+  /// **'That QR code does not match. Create a new QR code.'**
+  String get transferErrorBadQr;
+
+  /// No description provided for @transferErrorUpdate.
+  ///
+  /// In en, this message translates to:
+  /// **'Update Hutatsu on both devices to move data between them.'**
+  String get transferErrorUpdate;
+
+  /// No description provided for @transferErrorTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'This library is too large to move in one transfer.'**
+  String get transferErrorTooLarge;
+
+  /// No description provided for @transferErrorDisconnected.
+  ///
+  /// In en, this message translates to:
+  /// **'The other device disconnected. Nothing was changed.'**
+  String get transferErrorDisconnected;
+
+  /// No description provided for @transferErrorNoNetwork.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect this device to Wi-Fi first.'**
+  String get transferErrorNoNetwork;
+
   /// No description provided for @transferNothing.
   ///
   /// In en, this message translates to:

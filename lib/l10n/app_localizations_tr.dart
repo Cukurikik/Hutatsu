@@ -7319,6 +7319,37 @@ class AppLocalizationsTr extends AppLocalizations {
   String get transferFailed => 'Taşıma başarısız oldu. Hiçbir şey değişmedi.';
 
   @override
+  String get transferErrorExpired =>
+      'Bu aktarım kodunun süresi doldu veya zaten kullanıldı. Yeni bir QR kodu oluşturun.';
+
+  @override
+  String get transferErrorRefused =>
+      'Aktarım reddedildi. Hiçbir şey değişmedi.';
+
+  @override
+  String get transferErrorTimeout =>
+      'Aktarım zaman aşımına uğradı. Hiçbir şey değişmedi.';
+
+  @override
+  String get transferErrorBadQr =>
+      'Bu QR kodu eşleşmiyor. Yeni bir QR kodu oluşturun.';
+
+  @override
+  String get transferErrorUpdate =>
+      'Veri taşımak için Hutatsu\'yu her iki cihazda da güncelleyin.';
+
+  @override
+  String get transferErrorTooLarge =>
+      'Bu kitaplık tek seferde taşınamayacak kadar büyük.';
+
+  @override
+  String get transferErrorDisconnected =>
+      'Diğer cihaz bağlantıyı kesti. Hiçbir şey değişmedi.';
+
+  @override
+  String get transferErrorNoNetwork => 'Önce bu cihazı Wi-Fi\'a bağlayın.';
+
+  @override
   String get transferNothing => 'Taşınacak yeni bir şey yok.';
 
   @override

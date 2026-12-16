@@ -624,6 +624,59 @@ class ViewerProfileStore {
     return profile;
   }
 
+  /// Adopts a profile definition that arrived by LAN transfer.
+  ///
+  /// The transfer commit writes the profile list to the box as part
+  /// of its atomic plan; this brings the in-memory cache, revision,
+  /// bounds, and remote pending-create queue in step through the
+  /// store, so a later [_saveLocal] cannot silently overwrite the
+  /// transferred profile and listeners rebuild. Returns false when
+  /// the profile is invalid or the store is already at
+  /// [maxProfiles]; an id that already exists is a no-op success
+  /// (never overwritten).
+  Future<bool> adoptTransferredProfile(Map<String, dynamic> json) async {
+    final id = json['id'];
+    final name = json['name'];
+    if (id is! String || id.isEmpty || id.length > 128) return false;
+    if (_profiles.any((profile) => profile.id == EntityId(id))) return true;
+    if (name is! String || !_validName(name.trim())) return false;
+    final bio = json['bio'];
+    if (bio != null && bio is! String) return false;
+    if (bio is String && bio.trim().runes.length > maxBioLength) {
+      return false;
+    }
+    if (_profiles.length >= maxProfiles) return false;
+    String? url(Object? value) =>
+        value is String &&
+            value.length <= 2048 &&
+            (value.startsWith('http://') || value.startsWith('https://'))
+        ? value
+        : null;
+    final avatar = json['avatar'];
+    final accent = json['accentColor'];
+    final profile = ViewerProfile(
+      id: EntityId(id),
+      name: name.trim(),
+      bio: bio is String ? bio.trim() : '',
+      avatar: avatar is num ? avatar.toInt().clamp(0, 11) : 0,
+      isKids: json['isKids'] == true,
+      photoUrl: ImageUrl.fromNullable(url(json['photoUrl'])),
+      coverUrl: ImageUrl.fromNullable(url(json['coverUrl'])),
+      accentColor: accent is num
+          ? accent.toInt().clamp(0, 4294967295)
+          : null,
+      materialYou: json['materialYou'] is bool
+          ? json['materialYou'] as bool
+          : null,
+      amoled: json['amoled'] is bool ? json['amoled'] as bool : null,
+    );
+    _profiles = [..._profiles, profile];
+    await _saveLocal(_loadedOwner ?? _owner);
+    await _saveRemote(profile, operation: _PendingProfileWrite.create);
+    revision.value++;
+    return true;
+  }
+
   Future<bool> restoreRecoverable(ProfileId profileId) async {
     final owner = _loadedOwner;
     final remote = _remote;

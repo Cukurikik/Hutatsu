@@ -7354,6 +7354,37 @@ class AppLocalizationsDe extends AppLocalizations {
       'Übertragung fehlgeschlagen. Nichts wurde geändert.';
 
   @override
+  String get transferErrorExpired =>
+      'Dieser Übertragungscode ist abgelaufen oder wurde bereits verwendet. Erstelle einen neuen QR-Code.';
+
+  @override
+  String get transferErrorRefused =>
+      'Die Übertragung wurde abgelehnt. Nichts wurde geändert.';
+
+  @override
+  String get transferErrorTimeout =>
+      'Die Übertragung ist abgelaufen. Nichts wurde geändert.';
+
+  @override
+  String get transferErrorBadQr =>
+      'Dieser QR-Code stimmt nicht überein. Erstelle einen neuen QR-Code.';
+
+  @override
+  String get transferErrorUpdate =>
+      'Aktualisiere Hutatsu auf beiden Geräten, um Daten zu übertragen.';
+
+  @override
+  String get transferErrorTooLarge =>
+      'Diese Bibliothek ist zu groß für eine einzige Übertragung.';
+
+  @override
+  String get transferErrorDisconnected =>
+      'Das andere Gerät wurde getrennt. Nichts wurde geändert.';
+
+  @override
+  String get transferErrorNoNetwork => 'Verbinde dieses Gerät zuerst mit WLAN.';
+
+  @override
   String get transferNothing => 'Nichts Neues zu übertragen.';
 
   @override

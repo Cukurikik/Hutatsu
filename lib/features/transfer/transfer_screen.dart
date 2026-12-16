@@ -53,6 +53,10 @@ class _TransferScreenState extends State<TransferScreen> {
   _Phase _phase = _Phase.choose;
   String? _error;
   TransferHost? _host;
+  TransferGuestSession? _guest;
+  bool _isHost = false;
+  TransferDirection _direction = TransferDirection.pushToHost;
+  int _sessionGen = 0;
   Timer? _countdown;
   int _remainingSeconds = 0;
   String _selectedProfileId = '';
@@ -102,8 +106,42 @@ class _TransferScreenState extends State<TransferScreen> {
   @override
   void dispose() {
     _countdown?.cancel();
-    unawaited(_host?.close());
+    _sessionGen++;
+    // Settle every pending decision so no session future is left
+    // hanging on a completer nobody will ever complete.
+    if (_sasCompleter != null && !_sasCompleter!.isCompleted) {
+      _sasCompleter!.complete(false);
+    }
+    if (_previewCompleter != null && !_previewCompleter!.isCompleted) {
+      _previewCompleter!.complete(null);
+    }
+    _host?.cancel();
+    _guest?.cancel();
+    _consumeBackupAuthorization();
     super.dispose();
+  }
+
+  void _consumeBackupAuthorization() {
+    if (sl.isRegistered<BackupService>()) {
+      sl<BackupService>().consumeAuthorization();
+    }
+  }
+
+  /// Maps a transfer failure code to a localized message; the
+  /// English exception message is never shown raw.
+  String _localizedError(TransferException e) {
+    final l10n = context.l10n;
+    return switch (e.code) {
+      'secret_expired' || 'secret_used' => l10n.transferErrorExpired,
+      'refused' || 'cancelled' => l10n.transferErrorRefused,
+      'timeout' => l10n.transferErrorTimeout,
+      'bad_qr' || 'bad_proof' => l10n.transferErrorBadQr,
+      'bad_version' || 'direction_mismatch' => l10n.transferErrorUpdate,
+      'payload_too_large' => l10n.transferErrorTooLarge,
+      'disconnected' => l10n.transferErrorDisconnected,
+      'no_network' => l10n.transferErrorNoNetwork,
+      _ => l10n.transferFailed,
+    };
   }
 
   /// Same gate as backup export/import: every locked profile must be
@@ -124,6 +162,9 @@ class _TransferScreenState extends State<TransferScreen> {
       }
       if (sl.isRegistered<BackupService>()) {
         await sl<BackupService>().authorize();
+        // Only the lock check was needed; consume the one-shot
+        // flag now so it cannot authorize a later backup export.
+        _consumeBackupAuthorization();
       }
       return mounted;
     } catch (_) {
@@ -144,16 +185,44 @@ class _TransferScreenState extends State<TransferScreen> {
     );
   }
 
-  TransferSnapshot _currentSnapshot() {
+  /// Existing state of the profile rows will land in. [targetId]
+  /// may be the sender's profile, which does not exist here yet —
+  /// its (possibly orphaned) scoped rows are still the existing
+  /// state existing-wins/keep-newer must compare against. Never
+  /// the active profile unless it is the chosen target.
+  TransferSnapshot _currentSnapshot(String targetId) {
     final store = sl.isRegistered<ViewerProfileStore>()
         ? sl<ViewerProfileStore>()
         : null;
-    final active = store?.activeProfile.toJson() ?? _selectedProfile;
+    final target = _profiles
+        .where((p) => '${p['id']}' == targetId)
+        .firstOrNull;
+    final profile =
+        target ??
+        (_previewPayload != null &&
+                '${_previewPayload!.profile['id']}' == targetId
+            ? _previewPayload!.profile
+            : {'id': targetId, 'name': ''});
     return TransferHiveStore().snapshot(
-      profile: active,
+      profile: profile,
       profiles: _profiles,
       profilesKey: 'profiles:${store?.ownerKey ?? 'local'}',
     );
+  }
+
+  /// Atomic commit, then bring the profile store cache/revision in
+  /// step when the plan created the sender's profile here.
+  Future<bool> _commit(TransferMergePlan plan) async {
+    final applied = await TransferHiveStore().commitPlan(plan);
+    if (applied &&
+        plan.preview.profileCreated &&
+        _previewPayload != null &&
+        sl.isRegistered<ViewerProfileStore>()) {
+      await sl<ViewerProfileStore>().adoptTransferredProfile(
+        _previewPayload!.profile,
+      );
+    }
+    return applied;
   }
 
   Future<bool> _confirmSas(
@@ -203,34 +272,40 @@ class _TransferScreenState extends State<TransferScreen> {
     });
   }
 
-  Future<void> _finish(Future<TransferResult> session) async {
+  Future<void> _finish(Future<TransferResult> session, int gen) async {
     try {
       final result = await session;
-      if (!mounted) return;
+      if (!mounted || gen != _sessionGen) return;
       setState(() {
         _result = result;
         _phase = _Phase.done;
       });
     } on TransferException catch (e) {
-      if (!mounted) return;
+      if (!mounted || gen != _sessionGen) return;
       setState(() {
-        _error = e.message;
+        _error = _localizedError(e);
         _phase = _Phase.failed;
       });
     } catch (_) {
-      if (!mounted) return;
+      if (!mounted || gen != _sessionGen) return;
       setState(() {
         _error = context.l10n.transferFailed;
         _phase = _Phase.failed;
       });
     } finally {
-      _countdown?.cancel();
-      _host = null;
+      if (gen == _sessionGen) {
+        _countdown?.cancel();
+        _host = null;
+        _guest = null;
+      }
     }
   }
 
   Future<void> _startHost(TransferDirection direction) async {
     if (!await _authorize()) return;
+    _isHost = true;
+    _direction = direction;
+    final gen = ++_sessionGen;
     setState(() {
       _phase = _Phase.working;
       _error = null;
@@ -253,15 +328,16 @@ class _TransferScreenState extends State<TransferScreen> {
           confirmSas: _confirmSas,
           providePayload: _providePayload,
           decidePreview: _decidePreview,
-          commit: TransferHiveStore().commitPlan,
+          commit: _commit,
           currentSnapshot: _currentSnapshot,
           onProgress: _onProgress,
         ),
+        gen,
       );
     } on TransferException catch (e) {
-      if (!mounted) return;
+      if (!mounted || gen != _sessionGen) return;
       setState(() {
-        _error = e.message;
+        _error = _localizedError(e);
         _phase = _Phase.failed;
       });
     }
@@ -269,6 +345,9 @@ class _TransferScreenState extends State<TransferScreen> {
 
   Future<void> _startGuest(TransferDirection direction) async {
     if (!await _authorize()) return;
+    _isHost = false;
+    _direction = direction;
+    final gen = ++_sessionGen;
     setState(() {
       _phase = _Phase.working;
       _error = null;
@@ -282,23 +361,26 @@ class _TransferScreenState extends State<TransferScreen> {
         return;
       }
       final qr = TransferQr.parse(raw);
+      final guest = TransferGuestSession();
+      _guest = guest;
       await _finish(
-        TransferGuest.run(
+        guest.run(
           qr: qr,
           direction: direction,
           deviceName: Platform.localHostname,
           confirmSas: _confirmSas,
           providePayload: _providePayload,
           decidePreview: _decidePreview,
-          commit: TransferHiveStore().commitPlan,
+          commit: _commit,
           currentSnapshot: _currentSnapshot,
           onProgress: _onProgress,
         ),
+        gen,
       );
     } on TransferException catch (e) {
-      if (!mounted) return;
+      if (!mounted || gen != _sessionGen) return;
       setState(() {
-        _error = e.message;
+        _error = _localizedError(e);
         _phase = _Phase.failed;
       });
     } catch (_) {
@@ -311,16 +393,20 @@ class _TransferScreenState extends State<TransferScreen> {
   }
 
   void _cancel() {
+    _sessionGen++;
     _countdown?.cancel();
-    unawaited(_host?.close());
+    _host?.cancel();
     _host = null;
+    _guest?.cancel();
+    _guest = null;
     if (_sasCompleter != null && !_sasCompleter!.isCompleted) {
       _sasCompleter!.complete(false);
     }
     if (_previewCompleter != null && !_previewCompleter!.isCompleted) {
       _previewCompleter!.complete(null);
     }
-    setState(() => _phase = _Phase.choose);
+    _consumeBackupAuthorization();
+    if (mounted) setState(() => _phase = _Phase.choose);
   }
 
   Widget _button(
@@ -435,6 +521,16 @@ class _TransferScreenState extends State<TransferScreen> {
         ),
         const SizedBox(height: 12),
         Text(l10n.transferSasBody(_peerName)),
+        const SizedBox(height: 8),
+        Text(
+          (_isHost && _direction == TransferDirection.exportToGuest) ||
+                  (!_isHost && _direction == TransferDirection.pushToHost)
+              ? l10n.transferDirectionSend(_peerName)
+              : l10n.transferDirectionReceive(_peerName),
+        ),
+        Text(
+          '${l10n.transferChooseProfile}: ${_selectedProfile['name']}',
+        ),
         const SizedBox(height: 20),
         Center(
           child: Semantics(
@@ -487,6 +583,9 @@ class _TransferScreenState extends State<TransferScreen> {
         Text(l10n.transferPreviewConflicts(preview.conflicts)),
         Text(l10n.transferPreviewRejected(preview.rejected)),
         Text(l10n.transferPreviewSettings(preview.settingsChanged)),
+        for (final key in preview.settingsKeys.take(24)) Text('• $key'),
+        if (preview.settingsKeys.length > 24)
+          Text('• … +${preview.settingsKeys.length - 24}'),
         const SizedBox(height: 12),
         Text(l10n.transferTargetProfile),
         for (final profile in _profiles)
@@ -529,44 +628,63 @@ class _TransferScreenState extends State<TransferScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    return Scaffold(
-      backgroundColor: AppColors.bg,
-      appBar: AppBar(title: Text(l10n.transferTitle)),
-      body: switch (_phase) {
-        _Phase.choose => _chooseView(context),
-        _Phase.hostWaiting => _hostView(context),
-        _Phase.sas => _sasView(context),
-        _Phase.preview => _previewView(context),
-        _Phase.working => Center(
-          child: Text(l10n.transferWorking(_progressDone, _progressTotal)),
-        ),
-        _Phase.done => ListView(
-          padding: const EdgeInsets.all(24),
-          children: [
-            Text(
-              _result?.alreadyApplied == true
-                  ? l10n.transferDoneAlready
-                  : l10n.transferDone,
-            ),
-            _button(
-              l10n.transferTitle,
-              () => setState(() => _phase = _Phase.choose),
-              autofocus: true,
-            ),
-          ],
-        ),
-        _Phase.failed => ListView(
-          padding: const EdgeInsets.all(24),
-          children: [
-            Text(_error ?? l10n.transferFailed),
-            _button(
-              l10n.transferCancel,
-              () => setState(() => _phase = _Phase.choose),
-              autofocus: true,
-            ),
-          ],
-        ),
+    // Back (TV remote or phone) during any active phase cancels the
+    // session and returns to the chooser; it never approves
+    // anything and never leaves a socket running behind the screen.
+    return PopScope(
+      canPop: _phase == _Phase.choose,
+      onPopInvokedWithResult: (didPop, result) {
+        if (!didPop) _cancel();
       },
+      child: Scaffold(
+        backgroundColor: AppColors.bg,
+        appBar: AppBar(title: Text(l10n.transferTitle)),
+        body: switch (_phase) {
+          _Phase.choose => _chooseView(context),
+          _Phase.hostWaiting => _hostView(context),
+          _Phase.sas => _sasView(context),
+          _Phase.preview => _previewView(context),
+          _Phase.working => ListView(
+            padding: const EdgeInsets.all(24),
+            children: [
+              Text(l10n.transferWorking(_progressDone, _progressTotal)),
+              const SizedBox(height: 20),
+              _button(
+                l10n.transferCancel,
+                _cancel,
+                autofocus: true,
+                key: const Key('transfer-working-cancel'),
+              ),
+            ],
+          ),
+          _Phase.done => ListView(
+            padding: const EdgeInsets.all(24),
+            children: [
+              Text(
+                _result?.alreadyApplied == true
+                    ? l10n.transferDoneAlready
+                    : l10n.transferDone,
+              ),
+              _button(
+                l10n.transferTitle,
+                () => setState(() => _phase = _Phase.choose),
+                autofocus: true,
+              ),
+            ],
+          ),
+          _Phase.failed => ListView(
+            padding: const EdgeInsets.all(24),
+            children: [
+              Text(_error ?? l10n.transferFailed),
+              _button(
+                l10n.transferCancel,
+                () => setState(() => _phase = _Phase.choose),
+                autofocus: true,
+              ),
+            ],
+          ),
+        },
+      ),
     );
   }
 }

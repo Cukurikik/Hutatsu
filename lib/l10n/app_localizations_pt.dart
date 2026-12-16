@@ -7358,6 +7358,38 @@ class AppLocalizationsPt extends AppLocalizations {
   String get transferFailed => 'A transferência falhou. Nada mudou.';
 
   @override
+  String get transferErrorExpired =>
+      'Este código de transferência expirou ou já foi usado. Crie um novo código QR.';
+
+  @override
+  String get transferErrorRefused =>
+      'A transferência foi recusada. Nada mudou.';
+
+  @override
+  String get transferErrorTimeout =>
+      'A transferência excedeu o tempo. Nada mudou.';
+
+  @override
+  String get transferErrorBadQr =>
+      'Esse código QR não corresponde. Crie um novo código QR.';
+
+  @override
+  String get transferErrorUpdate =>
+      'Atualize o Hutatsu nos dois dispositivos para mover dados.';
+
+  @override
+  String get transferErrorTooLarge =>
+      'Esta biblioteca é grande demais para mover de uma vez.';
+
+  @override
+  String get transferErrorDisconnected =>
+      'O outro dispositivo desconectou. Nada mudou.';
+
+  @override
+  String get transferErrorNoNetwork =>
+      'Conecte este dispositivo ao Wi-Fi primeiro.';
+
+  @override
   String get transferNothing => 'Nada novo para mover.';
 
   @override

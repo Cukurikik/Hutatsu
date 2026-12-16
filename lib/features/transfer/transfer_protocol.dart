@@ -180,16 +180,24 @@ class TransferQr {
     if (match == null) {
       throw const TransferException('bad_qr', 'Transfer QR code is damaged.');
     }
-    for (var i = 1; i <= 4; i++) {
-      if (int.parse(match.group(i)!) > 255) {
-        throw const TransferException(
-          'bad_qr',
-          'Transfer QR code is damaged.',
-        );
-      }
+    final octets = [for (var i = 1; i <= 4; i++) int.parse(match.group(i)!)];
+    if (octets.any((o) => o > 255)) {
+      throw const TransferException('bad_qr', 'Transfer QR code is damaged.');
+    }
+    // LAN only: a transfer QR must point at a private IPv4 address
+    // (RFC 1918) on an unprivileged port. A photographed or crafted
+    // QR must not be able to aim the guest at a public host, a
+    // link-local/multicast address, this device's own loopback
+    // services, or a well-known service port.
+    final isPrivate =
+        octets[0] == 10 ||
+        (octets[0] == 172 && octets[1] >= 16 && octets[1] <= 31) ||
+        (octets[0] == 192 && octets[1] == 168);
+    if (!isPrivate) {
+      throw const TransferException('bad_qr', 'Transfer QR code is damaged.');
     }
     final port = int.parse(match.group(5)!);
-    if (port < 1 || port > 65535) {
+    if (port < 1024 || port > 65535) {
       throw const TransferException('bad_qr', 'Transfer QR code is damaged.');
     }
     return TransferQr(

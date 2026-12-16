@@ -923,6 +923,57 @@ void main() {
       expect(offline.activeProfile.name, 'Account');
     },
   );
+
+  test(
+    'adoptTransferredProfile syncs cache, revision and bounds (M4)',
+    () async {
+      final before = store.revision.value;
+      final adopted = await store.adoptTransferredProfile({
+        'id': 'prof-transfer',
+        'name': 'Bee',
+        'bio': 'from the phone',
+        'avatar': 99,
+        'isKids': false,
+        'photoUrl': 'file:///etc/passwd',
+        'coverUrl': 'https://example.com/cover.jpg',
+      });
+      expect(adopted, isTrue);
+      expect(store.profiles.map((p) => p.id), contains('prof-transfer'));
+      expect(store.revision.value, greaterThan(before));
+      final profile = store.profiles.firstWhere(
+        (p) => p.id == 'prof-transfer',
+      );
+      expect(profile.avatar, 11);
+      expect(profile.photoUrl, isNull);
+      expect(profile.coverUrl, 'https://example.com/cover.jpg');
+      // Re-adopting the same id never overwrites.
+      expect(
+        await store.adoptTransferredProfile({
+          'id': 'prof-transfer',
+          'name': 'Changed',
+        }),
+        isTrue,
+      );
+      expect(
+        store.profiles.firstWhere((p) => p.id == 'prof-transfer').name,
+        'Bee',
+      );
+      // Invalid names are refused.
+      expect(
+        await store.adoptTransferredProfile({
+          'id': 'prof-bad',
+          'name': 'N' * 25,
+        }),
+        isFalse,
+      );
+      // A later local save does not drop the transferred profile.
+      await store.create('Local');
+      expect(store.profiles.map((p) => p.id), contains('prof-transfer'));
+      final restarted = ViewerProfileStore();
+      await restarted.loadForUser();
+      expect(restarted.profiles.map((p) => p.id), contains('prof-transfer'));
+    },
+  );
 }
 
 class _DelayedListProfileRemote extends _MemoryProfileRemote {

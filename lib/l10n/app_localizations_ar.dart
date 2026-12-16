@@ -7372,6 +7372,34 @@ class AppLocalizationsAr extends AppLocalizations {
   String get transferFailed => 'فشل النقل. لم يتغير شيء.';
 
   @override
+  String get transferErrorExpired =>
+      'انتهت صلاحية رمز النقل هذا أو تم استخدامه بالفعل. أنشئ رمز QR جديدًا.';
+
+  @override
+  String get transferErrorRefused => 'تم رفض النقل. لم يتغير شيء.';
+
+  @override
+  String get transferErrorTimeout => 'انتهت مهلة النقل. لم يتغير شيء.';
+
+  @override
+  String get transferErrorBadQr => 'رمز QR هذا غير مطابق. أنشئ رمز QR جديدًا.';
+
+  @override
+  String get transferErrorUpdate =>
+      'حدّث Hutatsu على الجهازين لنقل البيانات بينهما.';
+
+  @override
+  String get transferErrorTooLarge =>
+      'هذه المكتبة كبيرة جدًا لنقلها في عملية واحدة.';
+
+  @override
+  String get transferErrorDisconnected =>
+      'انقطع اتصال الجهاز الآخر. لم يتغير شيء.';
+
+  @override
+  String get transferErrorNoNetwork => 'صِل هذا الجهاز بشبكة Wi-Fi أولًا.';
+
+  @override
   String get transferNothing => 'لا شيء جديد للنقل.';
 
   @override

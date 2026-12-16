@@ -53,6 +53,7 @@ import 'package:hutatsu/features/shell/root_shell.dart';
 import 'package:hutatsu/features/watch_together/ui/party_bar.dart';
 import 'package:hutatsu/features/companion/companion_catalogue.dart';
 import 'package:hutatsu/features/companion/remote_session.dart';
+import 'package:hutatsu/features/transfer/transfer_store.dart';
 import 'package:hutatsu/features/watch_together/watch_together_controller.dart';
 import 'package:hutatsu/core/widget/continue_widget_service.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
@@ -257,6 +258,18 @@ class _HutatsuAppState extends State<HutatsuApp> {
       isOffline: () =>
           widget.bootOffline && DateTime.now().isBefore(offlineUntil),
     );
+    // A transfer commit interrupted by a crash leaves a journal
+    // entry; roll it back now that Hive is ready, before the shell
+    // or profile load reads the half-written state. Bounded and
+    // guarded: recovery must never trap boot.
+    try {
+      await TransferHiveStore()
+          .recoverPending()
+          .timeout(const Duration(seconds: 5));
+    } catch (_) {
+      // Recovery is best-effort at boot; the transfer screen retries
+      // it and commit still fails loudly if the journal is unusable.
+    }
     // Phone remote wiring. The TV side answers phone requests and brings back
     // its saved Wi-Fi/Bluetooth receiver; the phone side starts its session
     // poller so the remote reconnects to the last TV on its own.

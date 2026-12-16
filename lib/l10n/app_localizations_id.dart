@@ -7326,6 +7326,37 @@ class AppLocalizationsId extends AppLocalizations {
   String get transferFailed => 'Pindahan gagal. Tidak ada yang berubah.';
 
   @override
+  String get transferErrorExpired =>
+      'Kode pindahan ini kedaluwarsa atau sudah dipakai. Buat kode QR baru.';
+
+  @override
+  String get transferErrorRefused =>
+      'Pindahan ditolak. Tidak ada yang berubah.';
+
+  @override
+  String get transferErrorTimeout =>
+      'Pindahan kehabisan waktu. Tidak ada yang berubah.';
+
+  @override
+  String get transferErrorBadQr =>
+      'Kode QR itu tidak cocok. Buat kode QR baru.';
+
+  @override
+  String get transferErrorUpdate =>
+      'Perbarui Hutatsu di kedua perangkat untuk memindahkan data.';
+
+  @override
+  String get transferErrorTooLarge =>
+      'Library ini terlalu besar untuk dipindah dalam satu kali pindahan.';
+
+  @override
+  String get transferErrorDisconnected =>
+      'Perangkat lain terputus. Tidak ada yang berubah.';
+
+  @override
+  String get transferErrorNoNetwork => 'Hubungkan perangkat ini ke Wi-Fi dulu.';
+
+  @override
   String get transferNothing => 'Tidak ada yang baru untuk dipindah.';
 
   @override

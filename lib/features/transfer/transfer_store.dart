@@ -185,10 +185,35 @@ class TransferHiveStore {
     }
   }
 
-  /// Rolls back a journal entry left by a crash mid-commit.
-  /// Returns the recovered transfer id, or null when nothing was
-  /// pending. An entry whose commit actually finished (applied mark
-  /// present) is simply cleared.
+  /// How many applied transfer ids the journal remembers for
+  /// ack-lost idempotence. Older entries are pruned at commit and
+  /// recovery time so the journal cannot grow without bound.
+  static const int maxAppliedEntries = 64;
+
+  Future<void> _pruneApplied(Box journal) async {
+    final applied = <(String, int)>[];
+    for (final key in journal.keys) {
+      final name = '$key';
+      if (!name.startsWith('applied:')) continue;
+      final value = journal.get(name);
+      final atMs = value is Map && value['atMs'] is num
+          ? (value['atMs'] as num).toInt()
+          : 0;
+      applied.add((name, atMs));
+    }
+    if (applied.length <= maxAppliedEntries) return;
+    applied.sort((a, b) => a.$2.compareTo(b.$2));
+    for (final entry in applied.take(applied.length - maxAppliedEntries)) {
+      await journal.delete(entry.$1);
+    }
+  }
+
+  /// Rolls back every journal entry left by a crash mid-commit.
+  /// Returns the last recovered transfer id, or null when nothing
+  /// was pending. An entry whose commit actually finished (applied
+  /// mark present) is simply cleared — and never blocks recovery of
+  /// a later pending entry. Called at boot (after Hive is ready)
+  /// and again when the transfer screen opens.
   Future<String?> recoverPending() async {
     final Box journal;
     try {
@@ -198,20 +223,22 @@ class TransferHiveStore {
       // recover through this path; commit still fails loudly.
       return null;
     }
+    String? recovered;
     for (final key in journal.keys.toList()) {
       final name = '$key';
       if (!name.startsWith('pending:')) continue;
       final transferId = name.substring('pending:'.length);
       if (journal.containsKey(_appliedKey(transferId))) {
         await journal.delete(name);
-        return null;
+        continue;
       }
       final snapshot = journal.get(name);
       if (snapshot is List) await _rollback(snapshot);
       await journal.delete(name);
-      return transferId;
+      recovered = transferId;
     }
-    return null;
+    await _pruneApplied(journal);
+    return recovered;
   }
 
   /// Atomically commits [plan]. Returns true when applied now,
@@ -250,8 +277,12 @@ class TransferHiveStore {
         'The transfer could not be saved. Nothing was changed.',
       );
     }
-    await journal.put(_appliedKey(plan.transferId), plan.planHash);
+    await journal.put(_appliedKey(plan.transferId), {
+      'hash': plan.planHash,
+      'atMs': DateTime.now().millisecondsSinceEpoch,
+    });
     await journal.delete(_pendingKey(plan.transferId));
+    await _pruneApplied(journal);
     return true;
   }
 

@@ -7352,6 +7352,37 @@ class AppLocalizationsFr extends AppLocalizations {
   String get transferFailed => 'Échec du transfert. Rien n\'a changé.';
 
   @override
+  String get transferErrorExpired =>
+      'Ce code de transfert a expiré ou a déjà été utilisé. Créez un nouveau code QR.';
+
+  @override
+  String get transferErrorRefused =>
+      'Le transfert a été refusé. Rien n\'a changé.';
+
+  @override
+  String get transferErrorTimeout => 'Le transfert a expiré. Rien n\'a changé.';
+
+  @override
+  String get transferErrorBadQr =>
+      'Ce code QR ne correspond pas. Créez un nouveau code QR.';
+
+  @override
+  String get transferErrorUpdate =>
+      'Mettez à jour Hutatsu sur les deux appareils pour déplacer les données.';
+
+  @override
+  String get transferErrorTooLarge =>
+      'Cette bibliothèque est trop grande pour un seul transfert.';
+
+  @override
+  String get transferErrorDisconnected =>
+      'L\'autre appareil s\'est déconnecté. Rien n\'a changé.';
+
+  @override
+  String get transferErrorNoNetwork =>
+      'Connectez d\'abord cet appareil au Wi-Fi.';
+
+  @override
   String get transferNothing => 'Rien de nouveau à transférer.';
 
   @override

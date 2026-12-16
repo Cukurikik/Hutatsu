@@ -250,4 +250,20 @@ void main() {
       );
     },
   );
+
+  test('consumeAuthorization spends the one-shot flag (transfer gate)', () async {
+    final service = BackupService(
+      FakeSourcesBackup(),
+      FakeLibraryBackup(),
+      FakeSettingsBackup(),
+      authorize: () async {},
+    );
+    await service.authorize();
+    service.consumeAuthorization();
+    expect(() => service.build({BackupBundle.library}), throwsStateError);
+    // A fresh authorization still works exactly once.
+    await service.authorize();
+    expect(service.build({BackupBundle.library})['app'], 'zan' 'getsu');
+    expect(() => service.build({BackupBundle.library}), throwsStateError);
+  });
 }

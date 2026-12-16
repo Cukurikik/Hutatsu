@@ -44,6 +44,14 @@ class BackupService {
     _authorized = true;
   }
 
+  /// Consumes a granted authorization without building or restoring.
+  /// Callers that only needed the profile-lock check itself (the
+  /// LAN transfer gate) must call this so the one-shot flag cannot
+  /// be spent later by an unrelated backup export.
+  void consumeAuthorization() {
+    _authorized = false;
+  }
+
   Map<String, dynamic> build(Set<BackupBundle> bundles) {
     if (_authorize != null && !_authorized) {
       throw StateError(

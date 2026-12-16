@@ -189,52 +189,341 @@ Set<String> scanForbiddenTransferKeys(Object? node, [int depth = 0]) {
   return found;
 }
 
-Object? _stripForbidden(Object? node, [int depth = 0]) {
-  if (depth > transferMaxDepth) return null;
-  if (node is Map) {
-    return {
-      for (final entry in node.entries)
-        if (!transferForbiddenKeys.contains(_normalizeKey('${entry.key}')))
-          '${entry.key}': _stripForbidden(entry.value, depth + 1),
-    };
-  }
-  if (node is List) {
-    return [for (final item in node) _stripForbidden(item, depth + 1)];
-  }
-  return node;
+
+/// Typed field specification for one allowlisted row/settings field.
+/// Wrong-typed values are dropped; numeric values are clamped into
+/// [min]..[max]; strings longer than [maxLength] are dropped (profile
+/// bio is the one truncation, in [_cleanProfile]).
+enum _FieldKind { string, url, integer, number, boolean, stringList, timestamp }
+
+class _Spec {
+  const _Spec(
+    this.kind, {
+    this.min,
+    this.max,
+    this.maxLength = 2048,
+    this.dropBelowMin = false,
+  });
+  final _FieldKind kind;
+  final num? min;
+  final num? max;
+  final int maxLength;
+
+  /// Tracker ids below 1 are not ids at all and drop; ordinary
+  /// numeric settings/rows clamp up to their minimum instead.
+  final bool dropBelowMin;
 }
 
-bool _safeUrl(Object? value) {
-  if (value is! String || value.isEmpty) return false;
+const _idStr = _Spec(_FieldKind.string, maxLength: 1024);
+const _shortStr = _Spec(_FieldKind.string, maxLength: 64);
+const _titleStr = _Spec(_FieldKind.string, maxLength: 512);
+const _url = _Spec(_FieldKind.url, maxLength: 4096);
+const _bool = _Spec(_FieldKind.boolean);
+const _count = _Spec(_FieldKind.integer, min: 0, max: 100000);
+const _pos = _Spec(_FieldKind.integer, min: 0, max: 10000000);
+const _trackerId = _Spec(
+  _FieldKind.integer,
+  min: 1,
+  max: 2147483647,
+  dropBelowMin: true,
+);
+const _stamp = _Spec(_FieldKind.timestamp);
+
+/// Row fields that may move, per collection — an allowlist, never a
+/// denylist. Anything else a sender's store contains (tracker tokens,
+/// `headers`/`coverHeaders`, repo or stream URLs, credentials under
+/// any name) is excluded at build, dropped again on receipt, and
+/// cleaned a third time when the plan computes writes, so bait fields
+/// are zero bytes in the payload and zero bytes in any Hive write.
+/// `coverHeaders` is deliberately absent: it can carry API keys, and a
+/// cover that needed it simply falls back on the new device.
+const Map<String, Map<String, _Spec>> _rowSpecs = {
+  'myList': {
+    'id': _idStr,
+    'title': _titleStr,
+    'englishTitle': _titleStr,
+    'cover': _url,
+    'banner': _url,
+    'url': _url,
+    'type': _shortStr,
+    'sourceId': _idStr,
+    'dubBadge': _shortStr,
+    'subCount': _count,
+    'dubCount': _count,
+    'malId': _trackerId,
+    'anilistId': _trackerId,
+    'tmdbId': _trackerId,
+    'tmdbIsTv': _bool,
+    'imdbId': _shortStr,
+    'savedFrom': _shortStr,
+    'savedAtMs': _stamp,
+    'genres': _Spec(_FieldKind.stringList, maxLength: 64),
+    'status': _shortStr,
+    'score': _Spec(_FieldKind.integer, min: 0, max: 100),
+    'isAdult': _bool,
+  },
+  'history': {
+    'sourceId': _idStr,
+    'showId': _idStr,
+    'showTitle': _titleStr,
+    'cover': _url,
+    'thumbnail': _url,
+    'showUrl': _url,
+    'category': _shortStr,
+    'episodeId': _idStr,
+    'episodeNumber': _Spec(_FieldKind.number, min: 0, max: 100000),
+    'episodeUrl': _url,
+    'positionMs': _Spec(_FieldKind.integer, min: 0, max: 604800000),
+    'durationMs': _Spec(_FieldKind.integer, min: 0, max: 604800000),
+    'updatedAt': _stamp,
+    'malId': _trackerId,
+  },
+  'readHistory': {
+    'sourceId': _idStr,
+    'showId': _idStr,
+    'showUrl': _url,
+    'title': _titleStr,
+    'cover': _url,
+    'chapterId': _idStr,
+    'chapterNumber': _Spec(_FieldKind.number, min: 0, max: 100000),
+    'chapterUrl': _url,
+    'pos': _pos,
+    'total': _pos,
+    'updatedMs': _stamp,
+    'type': _shortStr,
+  },
+  'readPositions': {
+    'key': _idStr,
+    'pos': _pos,
+    'total': _pos,
+    'read': _bool,
+    'sentenceIndex': _pos,
+  },
+  'listStatus': {'key': _idStr, 'status': _shortStr},
+};
+
+/// Public view of the row allowlist (field names per collection), so
+/// tests and diagnostics can pin exactly what may move.
+Map<String, Set<String>> get transferRowAllowlist => {
+  for (final entry in _rowSpecs.entries) entry.key: entry.value.keys.toSet(),
+};
+
+bool _safeUrl(Object? value, {bool allowZm = true}) {
+  if (value is! String || value.isEmpty || value.length > 4096) return false;
+  if (value.contains(RegExp(r'[\s\x00-\x1f\x7f]'))) return false;
   final uri = Uri.tryParse(value);
   if (uri == null) return false;
-  return uri.scheme.isEmpty || uri.scheme == 'http' || uri.scheme == 'https';
+  if (uri.scheme.isEmpty) return true;
+  if (uri.scheme == 'zm') return allowZm;
+  if (uri.scheme != 'http' && uri.scheme != 'https') return false;
+  return uri.host.isNotEmpty;
 }
 
-Map<String, dynamic> _cleanRow(Map<dynamic, dynamic> raw) {
-  final row = Map<String, dynamic>.from(
-    _stripForbidden(raw) as Map<String, dynamic>,
-  );
-  for (final field in const ['url', 'photoUrl', 'coverUrl', 'image', 'poster']) {
-    if (row.containsKey(field) && !_safeUrl(row[field])) {
-      row.remove(field);
+/// Validates one value against [spec]; returns the cleaned value or
+/// null when the value must be dropped. [nowMs] bounds timestamps so
+/// a peer with a skewed or hostile clock cannot win keep-newer
+/// forever with a far-future `updatedAt`.
+Object? _cleanValue(_Spec spec, Object? value, int nowMs) {
+  switch (spec.kind) {
+    case _FieldKind.string:
+      return value is String && value.length <= spec.maxLength ? value : null;
+    case _FieldKind.url:
+      return _safeUrl(value) ? value : null;
+    case _FieldKind.boolean:
+      return value is bool ? value : null;
+    case _FieldKind.integer:
+      if (value is! num || !value.isFinite) return null;
+      var v = value.toInt();
+      if (spec.min != null && v < spec.min!) {
+        if (spec.dropBelowMin) return null;
+        v = spec.min!.toInt();
+      }
+      if (spec.max != null && v > spec.max!) v = spec.max!.toInt();
+      return v;
+    case _FieldKind.number:
+      if (value is! num || !value.isFinite) return null;
+      var v = value.toDouble();
+      if (spec.min != null && v < spec.min!) v = spec.min!.toDouble();
+      if (spec.max != null && v > spec.max!) v = spec.max!.toDouble();
+      return v;
+    case _FieldKind.stringList:
+      if (value is! List) return null;
+      return [
+        for (final item in value.take(32))
+          if (item is String && item.length <= spec.maxLength) item,
+      ];
+    case _FieldKind.timestamp:
+      if (value is! num || !value.isFinite) return null;
+      var v = value.toInt();
+      if (v < 0) v = 0;
+      if (nowMs > 0 && v > nowMs) v = nowMs;
+      return v;
+  }
+}
+
+/// Cleans one row of [collection] through its field allowlist.
+/// Identity fields with the wrong type make the whole row unusable:
+/// callers drop it (counted on receipt).
+Map<String, dynamic>? _cleanRow(
+  String collection,
+  Map<dynamic, dynamic> raw, {
+  required int nowMs,
+}) {
+  final specs = _rowSpecs[collection]!;
+  final row = <String, dynamic>{};
+  for (final entry in specs.entries) {
+    if (!raw.containsKey(entry.key)) continue;
+    final cleaned = _cleanValue(entry.value, raw[entry.key], nowMs);
+    if (cleaned != null) row[entry.key] = cleaned;
+  }
+  final needsSource =
+      collection == 'myList' ||
+      collection == 'history' ||
+      collection == 'readHistory';
+  if (needsSource) {
+    final idField = collection == 'myList' ? 'id' : 'showId';
+    if (row['sourceId'] is! String ||
+        (row['sourceId'] as String).isEmpty ||
+        row[idField] is! String ||
+        (row[idField] as String).isEmpty) {
+      return null;
     }
+  } else if (row['key'] is! String || (row['key'] as String).isEmpty) {
+    return null;
   }
   return row;
 }
 
+/// Profile bounds mirror ViewerProfileStore (name 24, bio 160,
+/// avatar 0..11, at most 4 profiles) without importing the store
+/// into the payload layer.
+const int transferMaxProfileNameLength = 24;
+const int transferMaxProfileBioLength = 160;
+const int transferMaxProfiles = 4;
+
 Map<String, dynamic> _cleanProfile(Map<dynamic, dynamic> raw) {
   final profile = <String, dynamic>{};
-  for (final field in transferProfileFields) {
-    if (!raw.containsKey(field)) continue;
-    final value = raw[field];
-    if ((field == 'photoUrl' || field == 'coverUrl') && !_safeUrl(value)) {
-      continue;
-    }
-    profile[field] = value;
+  final id = raw['id'];
+  if (id is String && id.isNotEmpty && id.length <= 128) profile['id'] = id;
+  final name = raw['name'];
+  if (name is String) profile['name'] = name.trim();
+  final bio = raw['bio'];
+  if (bio is String) {
+    final trimmed = bio.trim();
+    profile['bio'] = trimmed.runes.length <= transferMaxProfileBioLength
+        ? trimmed
+        : String.fromCharCodes(
+            trimmed.runes.take(transferMaxProfileBioLength),
+          );
   }
+  final avatar = raw['avatar'];
+  if (avatar is num && avatar.isFinite) {
+    profile['avatar'] = avatar.toInt().clamp(0, 11);
+  }
+  if (raw['isKids'] is bool) profile['isKids'] = raw['isKids'];
+  for (final field in const ['photoUrl', 'coverUrl']) {
+    final value = raw[field];
+    if (value is String &&
+        value.length <= 2048 &&
+        _safeUrl(value, allowZm: false) &&
+        (value.startsWith('http://') || value.startsWith('https://'))) {
+      profile[field] = value;
+    }
+  }
+  final accent = raw['accentColor'];
+  if (accent is num && accent.isFinite) {
+    profile['accentColor'] = accent.toInt().clamp(0, 4294967295);
+  }
+  if (raw['materialYou'] is bool) profile['materialYou'] = raw['materialYou'];
+  if (raw['amoled'] is bool) profile['amoled'] = raw['amoled'];
   return profile;
 }
+
+/// Typed specs for every allowlisted settings key, mirroring the
+/// prefs getters that will read the written values back (a crafted
+/// string where a bool is cast would crash those getters).
+const Map<String, Map<String, _Spec>> _settingsSpecs = {
+  'playback_prefs': {
+    'defaultQuality': _shortStr,
+    'defaultCategory': _shortStr,
+    'autoplayNext': _bool,
+    'autoplayTrailer': _bool,
+    'trailerHd': _bool,
+    'defaultSpeed': _Spec(_FieldKind.number, min: 0.25, max: 4),
+    'seekSeconds': _Spec(_FieldKind.integer, min: 1, max: 120),
+    'tvSeekSeconds': _Spec(_FieldKind.integer, min: 1, max: 120),
+    'seekButtons': _bool,
+    'keepScreenOn': _bool,
+    'playerOrientation': _shortStr,
+    'portraitVideoEdgeToEdge': _bool,
+    'inAppMiniPlayer': _bool,
+    'autoPip': _bool,
+    'autoResume': _bool,
+    'askOnJump': _bool,
+    'autoAddToMyList': _bool,
+    'closeConfirmation': _shortStr,
+    'gestureControls': _bool,
+    'swipeSeek': _bool,
+  },
+  'theme_prefs': {
+    'accent': _Spec(_FieldKind.integer, min: 0, max: 4294967295),
+    'amoled': _bool,
+    'materialYou': _bool,
+    'adaptiveColour': _bool,
+    'titleLogo': _bool,
+    'backgroundColour': _Spec(_FieldKind.integer, min: 0, max: 4294967295),
+  },
+  'locale_prefs': {'locale': _Spec(_FieldKind.string, maxLength: 16)},
+  'reader_prefs': {
+    'fontSize': _Spec(_FieldKind.number, min: 8, max: 48),
+    'lineHeight': _Spec(_FieldKind.number, min: 1, max: 3),
+    'theme': _shortStr,
+    'marginWidth': _Spec(_FieldKind.number, min: 0, max: 200),
+    'direction': _shortStr,
+    'paperPageTurn': _bool,
+    'background': _shortStr,
+    'showPageNumber': _bool,
+    'keepScreenOn': _bool,
+    'fullscreen': _bool,
+    'volumeKeyPaging': _bool,
+    'invertVolumeKeys': _bool,
+    'overscrollChapter': _bool,
+    'letterSpacing': _Spec(_FieldKind.number, min: -2, max: 10),
+    'wordSpacing': _Spec(_FieldKind.number, min: -2, max: 10),
+    'autoWebtoon': _bool,
+    'novelBgOpacity': _Spec(_FieldKind.number, min: 0, max: 1),
+    'autoScrollSpeedScale': _Spec(_FieldKind.number, min: 0.1, max: 10),
+    'preloadCount': _Spec(_FieldKind.integer, min: 1, max: 8),
+    'readingMode': _shortStr,
+    'fitMode': _shortStr,
+    'mangaBackground': _shortStr,
+    'doublePageLandscape': _bool,
+    'cropBorders': _bool,
+    'webtoonPageGap': _Spec(_FieldKind.number, min: 0, max: 200),
+    'colorFilter': _shortStr,
+    'customColorFilter': _bool,
+    'customFilterColor': _Spec(_FieldKind.integer, min: 0, max: 4294967295),
+    'customFilterBlend': _shortStr,
+    'brightness': _Spec(_FieldKind.number, min: -1, max: 1),
+    'orientation': _shortStr,
+    'fontFamily': _shortStr,
+    'textAlignJustify': _bool,
+    'paragraphSpacing': _Spec(_FieldKind.number, min: 0, max: 64),
+    'novelPaginated': _bool,
+    'novelPaperPageTurn': _bool,
+    'textDirection': _shortStr,
+  },
+  'nav_prefs': {
+    'tabs': _Spec(_FieldKind.stringList, maxLength: 32),
+    'start': _shortStr,
+    'keepDockExpanded': _bool,
+    'style': _shortStr,
+  },
+  'ui_prefs': {'listAnimStyle': _shortStr},
+  'search_view_prefs': {'layout': _shortStr, 'sort': _shortStr},
+};
+
+final RegExp _localeTag = RegExp(r'^(system|[a-z]{2,3}([_-][A-Za-z]{2,4})?)$');
 
 Map<String, Map<String, dynamic>> _cleanSettings(
   Map<dynamic, dynamic> raw, {
@@ -242,25 +531,33 @@ Map<String, Map<String, dynamic>> _cleanSettings(
 }) {
   final out = <String, Map<String, dynamic>>{};
   for (final entry in raw.entries) {
-    final allowed = transferSettingsAllowlist['${entry.key}'];
-    if (allowed == null || entry.value is! Map) {
+    final specs = _settingsSpecs['${entry.key}'];
+    if (specs == null || entry.value is! Map) {
       onRejected?.call();
       continue;
     }
     final box = <String, dynamic>{};
     for (final kv in (entry.value as Map).entries) {
       final key = '${kv.key}';
-      final value = kv.value;
-      final scalar =
-          value == null || value is bool || value is num || value is String;
-      final scalarList =
-          value is List &&
-          value.every((v) => v is bool || v is num || v is String);
-      if (!allowed.contains(key) || (!scalar && !scalarList)) {
+      final spec = specs[key];
+      if (spec == null) {
         onRejected?.call();
         continue;
       }
-      box[key] = value is List ? List.of(value) : value;
+      final cleaned = _cleanValue(spec, kv.value, 0);
+      if (cleaned == null ||
+          (entry.key == 'locale_prefs' &&
+              !_localeTag.hasMatch(cleaned as String))) {
+        onRejected?.call();
+        continue;
+      }
+      // A tabs list that lost non-string entries keeps the strings;
+      // an empty result is not a setting worth writing.
+      if (cleaned is List && cleaned.isEmpty) {
+        onRejected?.call();
+        continue;
+      }
+      box[key] = cleaned;
     }
     if (box.isNotEmpty) out['${entry.key}'] = box;
   }
@@ -310,10 +607,16 @@ Map<String, dynamic> buildTransferPayload({
 }) {
   final profile = _cleanProfile(snapshot.profile);
   final profileId = '${profile['id'] ?? ''}';
-  List<Map<String, dynamic>> rows(List<Map<String, dynamic>> source) => [
+  // Bound sender timestamps by the sender clock when it looks like a
+  // real epoch; the receiver re-clamps to its own clock regardless.
+  final nowMs = createdAtMs > 1000000000000 ? createdAtMs + 300000 : 0;
+  List<Map<String, dynamic>> rows(
+    String collection,
+    List<Map<String, dynamic>> source,
+  ) => [
     for (final raw in source)
       if (raw['profileId'] == null || '${raw['profileId']}' == profileId)
-        _cleanRow(raw),
+        ?_cleanRow(collection, raw, nowMs: nowMs),
   ];
   return {
     'kind': transferPayloadKind,
@@ -322,11 +625,11 @@ Map<String, dynamic> buildTransferPayload({
     'createdAtMs': createdAtMs,
     'profile': profile,
     'library': {
-      'myList': rows(snapshot.myList),
-      'history': rows(snapshot.history),
-      'readHistory': rows(snapshot.readHistory),
-      'readPositions': rows(snapshot.readPositions),
-      'listStatus': rows(snapshot.listStatus),
+      'myList': rows('myList', snapshot.myList),
+      'history': rows('history', snapshot.history),
+      'readHistory': rows('readHistory', snapshot.readHistory),
+      'readPositions': rows('readPositions', snapshot.readPositions),
+      'listStatus': rows('listStatus', snapshot.listStatus),
     },
     'settings': _cleanSettings(snapshot.settings),
   };
@@ -377,7 +680,12 @@ void _checkDepthAndStrings(Object? node, int depth) {
 /// shape problems refuse the whole payload; individual rows that
 /// belong to another profile or lack identity are dropped and
 /// counted, never merged into the agreed profile.
-ValidatedTransferPayload validateTransferPayload(List<int> bytes) {
+ValidatedTransferPayload validateTransferPayload(
+  List<int> bytes, {
+  int? nowMs,
+}) {
+  final receiverNowMs =
+      nowMs ?? DateTime.now().millisecondsSinceEpoch;
   if (bytes.length > transferMaxPayloadBytes) {
     throw const TransferException(
       'payload_too_large',
@@ -449,7 +757,7 @@ ValidatedTransferPayload validateTransferPayload(List<int> bytes) {
       profileId.length > 128 ||
       profileName is! String ||
       profileName.isEmpty ||
-      profileName.length > 64) {
+      profileName.runes.length > transferMaxProfileNameLength) {
     throw const TransferException(
       'bad_payload',
       'Transfer data is damaged. Nothing was changed.',
@@ -486,15 +794,18 @@ ValidatedTransferPayload validateTransferPayload(List<int> bytes) {
         rejected++;
         continue;
       }
-      final row = _cleanRow(item);
-      final rowProfile = row['profileId'];
-      final rowKey = row['key'];
+      final rowProfile = item['profileId'];
+      final rawKey = item['key'];
       if ((rowProfile != null && '$rowProfile' != profileId) ||
-          (rowKey is String && rowKey.startsWith('p:'))) {
+          (rawKey is String && rawKey.startsWith('p:'))) {
         rejected++;
         continue;
       }
-      row.remove('profileId');
+      final row = _cleanRow(name, item, nowMs: receiverNowMs);
+      if (row == null) {
+        rejected++;
+        continue;
+      }
       out.add(row);
     }
     return out;
@@ -547,6 +858,7 @@ class TransferPreview {
     required this.conflicts,
     required this.rejected,
     required this.settingsChanged,
+    this.settingsKeys = const [],
     required this.profileCreated,
     required this.profileConflict,
   });
@@ -557,6 +869,10 @@ class TransferPreview {
   final int conflicts;
   final int rejected;
   final int settingsChanged;
+
+  /// Sorted `box.key` names of the settings that differ, so the
+  /// preview can name exactly what applying settings would change.
+  final List<String> settingsKeys;
   final bool profileCreated;
   final bool profileConflict;
 
@@ -569,6 +885,7 @@ class TransferPreview {
     'conflicts': conflicts,
     'rejected': rejected,
     'settingsChanged': settingsChanged,
+    'settingsKeys': settingsKeys,
     'profileCreated': profileCreated,
     'profileConflict': profileConflict,
   };
@@ -632,6 +949,7 @@ TransferMergePlan computeTransferPlan({
   var rejected = payload.rejected;
 
   void planCollection({
+    required String collection,
     required String box,
     required List<Map<String, dynamic>> incoming,
     required List<Map<String, dynamic>> existing,
@@ -639,6 +957,16 @@ TransferMergePlan computeTransferPlan({
     required bool keepNewer,
     required Object? Function(Map<String, dynamic>) valueOf,
   }) {
+    // Third cleaning pass: even a payload object constructed without
+    // validation cannot put a non-allowlisted field into a write.
+    final planNowMs = DateTime.now().millisecondsSinceEpoch;
+    final cleanedIncoming = <Map<String, dynamic>>[
+      for (final raw in incoming)
+        if (_cleanRow(collection, raw, nowMs: planNowMs) case final row?)
+          row
+        else
+          raw,
+    ];
     final existingById = <String, Map<String, dynamic>>{};
     for (final row in existing) {
       final id = identityOf(row);
@@ -648,13 +976,16 @@ TransferMergePlan computeTransferPlan({
     // keep-newer collections keep the newest copy, others the first.
     final deduped = keepNewer
         ? dedupeBy<Map<String, dynamic>, String>(
-            incoming,
+            cleanedIncoming,
             identityOf,
             keep: DedupeKeep.best,
             scoreOf: _updatedAt,
           )
-        : dedupeBy<Map<String, dynamic>, String>(incoming, identityOf);
-    conflicts += incoming.length - deduped.length;
+        : dedupeBy<Map<String, dynamic>, String>(
+            cleanedIncoming,
+            identityOf,
+          );
+    conflicts += cleanedIncoming.length - deduped.length;
     final ordered = stableSorted(
       deduped,
       (a, b) => (identityOf(a) ?? '').compareTo(identityOf(b) ?? ''),
@@ -693,6 +1024,7 @@ TransferMergePlan computeTransferPlan({
   }
 
   planCollection(
+    collection: 'myList',
     box: 'my_list',
     incoming: payload.snapshot.myList,
     existing: current.myList,
@@ -701,6 +1033,7 @@ TransferMergePlan computeTransferPlan({
     valueOf: (row) => Map<String, dynamic>.of(row),
   );
   planCollection(
+    collection: 'history',
     box: 'watch_history',
     incoming: payload.snapshot.history,
     existing: current.history,
@@ -709,6 +1042,7 @@ TransferMergePlan computeTransferPlan({
     valueOf: (row) => Map<String, dynamic>.of(row),
   );
   planCollection(
+    collection: 'readHistory',
     box: 'read_history',
     incoming: payload.snapshot.readHistory,
     existing: current.readHistory,
@@ -717,6 +1051,7 @@ TransferMergePlan computeTransferPlan({
     valueOf: (row) => Map<String, dynamic>.of(row),
   );
   planCollection(
+    collection: 'readPositions',
     box: 'read_positions',
     incoming: payload.snapshot.readPositions,
     existing: current.readPositions,
@@ -727,6 +1062,7 @@ TransferMergePlan computeTransferPlan({
     valueOf: (row) => Map<String, dynamic>.of(row)..remove('key'),
   );
   planCollection(
+    collection: 'listStatus',
     box: 'list_status',
     incoming: payload.snapshot.listStatus,
     existing: current.listStatus,
@@ -748,14 +1084,22 @@ TransferMergePlan computeTransferPlan({
       .firstOrNull;
   if (existingProfile == null &&
       '${payload.profile['id']}' == targetProfileId &&
-      current.profilesKey.isNotEmpty) {
+      current.profilesKey.isNotEmpty &&
+      current.profiles.length < transferMaxProfiles) {
     profileCreated = true;
     writes.add(
       TransferWrite('viewer_profiles', current.profilesKey, [
         for (final p in current.profiles) Map<String, dynamic>.of(p),
-        Map<String, dynamic>.of(payload.profile),
+        _cleanProfile(payload.profile),
       ]),
     );
+  } else if (existingProfile == null &&
+      '${payload.profile['id']}' == targetProfileId &&
+      current.profiles.length >= transferMaxProfiles) {
+    // Receiver is at the profile cap: rows can still land in an
+    // existing profile, but no fifth profile is created.
+    profileConflict = true;
+    conflicts++;
   } else if (existingProfile != null &&
       '${payload.profile['id']}' == targetProfileId &&
       (existingProfile['name'] != payload.profile['name'] ||
@@ -766,7 +1110,8 @@ TransferMergePlan computeTransferPlan({
   }
 
   var settingsChanged = 0;
-  for (final entry in payload.snapshot.settings.entries) {
+  final settingsKeys = <String>[];
+  for (final entry in _cleanSettings(payload.snapshot.settings).entries) {
     for (final kv in entry.value.entries) {
       final currentValue = current.settings[entry.key]?[kv.key];
       var value = kv.value;
@@ -790,6 +1135,7 @@ TransferMergePlan computeTransferPlan({
       }
       if (_deepEquals(value, currentValue)) continue;
       settingsChanged++;
+      settingsKeys.add('${entry.key}.${kv.key}');
       if (applySettings) {
         writes.add(TransferWrite(entry.key, kv.key, value));
       }
@@ -803,6 +1149,7 @@ TransferMergePlan computeTransferPlan({
     conflicts: conflicts,
     rejected: rejected,
     settingsChanged: settingsChanged,
+    settingsKeys: List.unmodifiable(settingsKeys..sort()),
     profileCreated: profileCreated,
     profileConflict: profileConflict,
   );
