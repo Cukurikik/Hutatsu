@@ -235,9 +235,13 @@ const _trackingParams = {
 /// Query keys that carry a secret and must never persist in a
 /// saved link (fix M3): exact names after normalizing case and
 /// `-`/`_` away, plus any key containing a secret marker
-/// (`csrf_token`, `x-api-key`, `client_secret`, ...). A saved
-/// link is shown, copied and kept per profile — a token in it
-/// would outlive the session it belonged to.
+/// (`csrf_token`, `x-api-key`, `client_secret`, `auth_key`,
+/// `session_key`, `x-jwt`, `hmac_sha256`, ...). Short markers
+/// that hide inside benign words stay exact-only (`pwd`,
+/// `sign` — `design` is not a signature — `access_key`,
+/// `x-sig`). A saved link is shown, copied and kept per
+/// profile — a token in it would outlive the session it
+/// belonged to.
 const _secretParams = {
   'auth',
   'authorization',
@@ -251,26 +255,45 @@ const _secretParams = {
   'credential',
   'credentials',
   'code',
+  'pwd',
+  'sign',
+  'accesskey',
+  'xsig',
 };
+
+/// Benign keys that contain the `auth` marker: who wrote the
+/// page is page identity, not a credential. Exact names only,
+/// checked after the hard markers so `author_token` still
+/// strips; `author_key` falls to the `auth` marker below.
+const _authorParams = {'author', 'authors', 'authorid', 'authorname'};
 
 bool _isSecretParam(String key) {
   final normalized = key.toLowerCase().replaceAll(RegExp(r'[-_]'), '');
   if (_secretParams.contains(normalized)) return true;
-  return normalized.contains('token') ||
+  if (normalized.contains('token') ||
       normalized.contains('secret') ||
       normalized.contains('password') ||
       normalized.contains('passwd') ||
       normalized.contains('apikey') ||
       normalized.contains('privatekey') ||
-      normalized.contains('signature');
+      normalized.contains('signature') ||
+      normalized.contains('bearer') ||
+      normalized.contains('jwt') ||
+      normalized.contains('hmac')) {
+    return true;
+  }
+  if (_authorParams.contains(normalized)) return false;
+  return normalized.contains('auth') || normalized.contains('session');
 }
 
 /// Canonical form of a web URL for saving, or null when it is not
 /// a plain http/https URL. Strips userinfo (credentials must
 /// never persist), the fragment, tracking parameters (`utm_*`
 /// and known click ids) and secret parameters (fix M3: token /
-/// api_key / auth / session / signature family, duplicates
-/// included); lowercases scheme/host and drops default ports.
+/// api_key / auth / session / bearer / jwt / hmac / signature
+/// family plus exact pwd / sign / access_key / x-sig,
+/// duplicates included, benign `author` kept); lowercases
+/// scheme/host and drops default ports.
 /// Duplicate non-secret parameters keep their distinct values
 /// (`?a=1&a=2` identifies a different page than `?a=2`), exact
 /// duplicate pairs collapse to one. The path/query that identify

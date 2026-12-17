@@ -213,6 +213,34 @@ void main() {
       );
     });
 
+    test('fix M3 residual: auth/session/bearer/jwt/hmac markers '
+        'and exact pwd/sign/accesskey/xsig stripped, duplicates '
+        'too, author kept', () {
+      expect(
+        canonicalSavedUrl(
+          'https://example.com/watch/1?keep=1'
+          '&auth_key=aaa&auth_key=bbb'
+          '&session_key=ccc&session_key=ddd'
+          '&bearer=eee&x-jwt=fff&hmac_sha256=ggg'
+          '&pwd=hhh&sign=iii&access_key=jjj&x-sig=kkk'
+          '&author=frieren',
+        ),
+        'https://example.com/watch/1?keep=1&author=frieren',
+      );
+    });
+
+    test('fix M3 residual: author identity kept, author '
+        'credentials and exact-only sign neighbours handled', () {
+      expect(
+        canonicalSavedUrl(
+          'https://example.com/a?author=frieren&author_id=7'
+          '&author_token=aaa&author_key=bbb&design=blue',
+        ),
+        'https://example.com/a?author=frieren&author_id=7'
+        '&design=blue',
+      );
+    });
+
     test('non-http schemes never saved', () {
       for (final v in ['javascript:alert(1)', 'file:///etc/passwd', 'ftp://x/y']) {
         expect(classifyShareItem(item(v), fullGate), isA<ShareDiscard>(),
