@@ -196,6 +196,7 @@ class EchoManager extends ChangeNotifier {
 
   final SerialQueue _switchQueue = SerialQueue();
   final SerialQueue _recordQueue = SerialQueue();
+  int _searchGeneration = 0;
   final Set<String> _loadedArtifacts = {};
 
   // Playback-stop listeners. A set, not a single callback
@@ -272,7 +273,13 @@ class EchoManager extends ChangeNotifier {
   bool isTrackPlayable(EchoTrack track, String? profileId) {
     if (profileId == null || profileId != _profileId) return false;
     if (track.isExplicit && !nsfwAllowed) return false;
-    if (track.explicitUnknown && isKids) return false;
+    if (track.hasAdultSignal && !nsfwAllowed) return false;
+    // Unknown explicit fails closed for Kids AND before the
+    // identity has loaded (the profile could still turn out
+    // to be Kids; unknown is never assumed clean).
+    if (track.explicitUnknown && (isKids || !identityLoaded)) {
+      return false;
+    }
     if (track.fromCatalog && !catalogAvailable) return false;
     return _currentlyActive(track.extensionKey, profileId) != null;
   }
@@ -327,8 +334,14 @@ class EchoManager extends ChangeNotifier {
   /// filtered to proven-clean entities by the mapper.
   bool get catalogAvailable => identityLoaded && !isGuest;
 
-  EchoCatalogGate get catalogGate =>
-      (nsfwAllowed: nsfwAllowed, isKids: isKids);
+  /// The gate mappers filter by. Unknown-explicit also
+  /// fails closed before identity load, so the mapper's
+  /// Kids leg is effective-Kids: Kids, or identity not yet
+  /// loaded (it may still resolve to a Kids profile).
+  EchoCatalogGate get catalogGate => (
+    nsfwAllowed: nsfwAllowed,
+    isKids: isKids || !identityLoaded,
+  );
 
   /// Gate/context changed under an open catalog surface
   /// (18+ toggle either way, incognito flip): listeners
@@ -1390,11 +1403,17 @@ class EchoManager extends ChangeNotifier {
     // Learn capabilities for records installed before they
     // were recorded, so browse/radio buttons can be honest
     // without another load. Best-effort device state only.
-    final fresh = _storedRepo(repo.key);
-    final freshRecord = fresh?.installed[ext.id];
-    if (fresh != null && freshRecord != null) {
+    // The merge reads the CURRENT record inside the record
+    // queue and writes back only the capability keys onto
+    // it: a record updated concurrently (update, reinstall)
+    // is never clobbered by a stale copy read outside the
+    // queue (R78 review).
+    await _recordQueue.run(() async {
+      final current = _storedRepo(repo.key);
+      final currentRecord = current?.installed[ext.id];
+      if (current == null || currentRecord == null) return;
+      final updated = Map<String, dynamic>.from(currentRecord);
       var dirty = false;
-      final updated = Map<String, dynamic>.from(freshRecord);
       for (final key in const [
         'hasHomeFeed',
         'hasRadio',
@@ -1402,51 +1421,80 @@ class EchoManager extends ChangeNotifier {
         'hasArtist',
         'hasPlaylist',
       ]) {
-        if (capabilities[key] is bool && updated[key] != capabilities[key]) {
+        if (capabilities[key] is bool &&
+            updated[key] != capabilities[key]) {
           updated[key] = capabilities[key];
           dirty = true;
         }
       }
-      if (dirty) {
-        await _recordQueue.run(() async {
-          final current = _storedRepo(repo.key);
-          if (current == null) return;
-          final map = _storedMap(current);
-          final installed = Map<String, dynamic>.from(
-            map['installed'] as Map? ?? const {},
-          );
-          if (!installed.containsKey(ext.id)) return;
-          installed[ext.id] = updated;
-          map['installed'] = installed;
-          await _box.put(repo.key, map);
-        });
+      if (!dirty) return;
+      final map = _storedMap(current);
+      final installed = Map<String, dynamic>.from(
+        map['installed'] as Map? ?? const {},
+      );
+      if (!installed.containsKey(ext.id)) return;
+      // Re-read the installed entry from the stored map so
+      // fields written after `current` was decoded survive;
+      // only the capability keys are overlaid.
+      final storedRecord = installed[ext.id];
+      final merged = storedRecord is Map
+          ? Map<String, dynamic>.from(storedRecord)
+          : updated;
+      for (final key in const [
+        'hasHomeFeed',
+        'hasRadio',
+        'hasAlbum',
+        'hasArtist',
+        'hasPlaylist',
+      ]) {
+        if (capabilities[key] is bool) merged[key] = capabilities[key];
       }
-    }
+      installed[ext.id] = merged;
+      map['installed'] = installed;
+      await _box.put(repo.key, map);
+      _changed();
+    });
   }
 
   /// Searches every active extension; one extension failing
   /// never sinks the others. Results keep extension order.
+  /// Generation-guarded (a newer search supersedes this
+  /// one) and captured under a context snapshot: a profile,
+  /// identity, Kids/guest, incognito or 18+ change
+  /// mid-search discards the whole result instead of
+  /// surfacing it under the new context (R78 review).
   Future<List<EchoTrack>> search(String query) async {
-    final profileId = _profileId;
+    final captured = captureContext();
+    final generation = ++_searchGeneration;
+    bool stillCurrent() =>
+        generation == _searchGeneration && contextStillValid(captured);
     final out = <EchoTrack>[];
     for (final active in activeExtensions) {
       final artifactKey = active.repo.artifactKey(active.extension);
-      // A profile switch mid-search must not load the next
-      // extension's code under the new profile.
-      if (profileId != _profileId) return const [];
-      if (_currentlyActive(artifactKey, profileId) == null) continue;
+      // A context switch mid-search must not load the next
+      // extension's code under the new context.
+      if (!stillCurrent()) return const [];
+      if (_currentlyActive(artifactKey, captured.profileId) == null) {
+        continue;
+      }
       try {
         await _ensureLoaded(active.repo, active.extension);
-        if (_currentlyActive(artifactKey, profileId) == null) continue;
+        if (!stillCurrent()) return const [];
+        if (_currentlyActive(artifactKey, captured.profileId) == null) {
+          continue;
+        }
         final found = await _service.search(artifactKey, query);
-        // The profile or the gate may have changed while the
-        // extension answered: results for a stale profile, or
-        // from an extension that is no longer active, are
-        // dropped instead of surfacing under the new context.
-        if (profileId != _profileId) return const [];
-        if (_currentlyActive(artifactKey, profileId) == null) continue;
-        // Explicit tracks are adult-gated like flagged
-        // extensions: hidden while the 18+ toggle is off.
+        // The context may have changed while the extension
+        // answered: results for a stale context, or from an
+        // extension that is no longer active, are dropped
+        // instead of surfacing under the new context.
+        if (!stillCurrent()) return const [];
+        if (_currentlyActive(artifactKey, captured.profileId) == null) {
+          continue;
+        }
+        // Explicit / adult-signalled tracks are adult-gated
+        // like flagged extensions; unknown-explicit fails
+        // closed for Kids and pre-identity (catalogGate).
         out.addAll(found.where((t) => echoTrackAllowed(t, catalogGate)));
       } catch (_) {
         // Isolated per extension: a broken extension yields
@@ -1454,7 +1502,7 @@ class EchoManager extends ChangeNotifier {
         continue;
       }
     }
-    return out;
+    return stillCurrent() ? out : const [];
   }
 
   /// Resolves a track only while its extension is still
@@ -1481,7 +1529,13 @@ class EchoManager extends ChangeNotifier {
           'toggle is off.',
         );
       }
-      if (track.explicitUnknown && isKids) {
+      if (track.hasAdultSignal && !nsfwAllowed) {
+        throw const EchoInstallException(
+          'This track is flagged 18+ and the 18+ sources '
+          'toggle is off.',
+        );
+      }
+      if (track.explicitUnknown && (isKids || !identityLoaded)) {
         throw const EchoInstallException(
           'This track is not marked safe for Kids.',
         );
@@ -1536,14 +1590,24 @@ class EchoManager extends ChangeNotifier {
     ];
   }
 
+  // Memoised per revision: track rows ask this on every
+  // build, and the uncached answer decodes every stored
+  // repo. Any manager change bumps the revision and the
+  // memo is rebuilt lazily.
+  final Map<String, bool> _radioSupportMemo = {};
+  int _radioSupportMemoRevision = -1;
+
   bool radioSupportedFor(String artifactKey) {
-    for (final active in activeExtensions) {
-      if (active.repo.artifactKey(active.extension) == artifactKey) {
-        return active.repo.capability(active.extension, 'hasRadio') !=
+    if (_radioSupportMemoRevision != _revision) {
+      _radioSupportMemo.clear();
+      _radioSupportMemoRevision = _revision;
+      for (final active in activeExtensions) {
+        _radioSupportMemo[active.repo.artifactKey(active.extension)] =
+            active.repo.capability(active.extension, 'hasRadio') !=
             false;
       }
     }
-    return false;
+    return _radioSupportMemo[artifactKey] ?? false;
   }
 
   void _requireCatalogContext(EchoContextSnapshot captured) {

@@ -23,8 +23,11 @@ import 'echo_track.dart';
 ///    is shut. An explicit album (or an explicit radio seed)
 ///    propagates explicit to every track under it;
 ///  * a shelf whose title/subtitle signals an adult genre is
-///    dropped whole while the 18+ gate is shut;
-///  * duplicates (same kind + id) keep the first occurrence.
+///    dropped whole while the 18+ gate is shut, and an
+///    entity/track whose own visible text signals an adult
+///    genre is gated the same way, clean label or not;
+///  * duplicates (same kind + id) keep the first occurrence,
+///    across shelves as well as within one.
 ///
 /// Nothing here is persisted or logged: payloads live in
 /// memory for the screen that fetched them and are handed
@@ -84,11 +87,17 @@ class EchoCatalogEntity {
 
   bool get isExplicit => explicitState == EchoExplicitState.explicit;
 
+  /// Adult-genre signal in the entity's own visible text.
+  bool get hasAdultSignal => echoAdultSignal(
+    '$title ${subtitle ?? ''} ${artists.join(' ')}',
+  );
+
   String get artistLine => artists.join(', ');
 
   /// Whether this entity may be shown/opened under [gate].
   bool allowedUnder(EchoCatalogGate gate) {
     if (isExplicit && !gate.nsfwAllowed) return false;
+    if (hasAdultSignal && !gate.nsfwAllowed) return false;
     if (explicitState == EchoExplicitState.unknown && gate.isKids) {
       return false;
     }
@@ -212,7 +221,7 @@ EchoCatalogEntity? _mapEntity(
   final rawArtists = raw['artists'];
   final artists = <String>[
     if (rawArtists is List)
-      for (final a in rawArtists)
+      for (final a in rawArtists.take(32))
         if (_cap(a, 200).isNotEmpty) _cap(a, 200),
   ].take(8).toList();
   final subtitle = _cap(raw['subtitle'], 300);
@@ -271,10 +280,16 @@ List<EchoCatalogShelf> mapEchoCatalogShelves(
 }) {
   if (raw is! List) return const [];
   final shelves = <EchoCatalogShelf>[];
+  // Dedupe is across the whole feed, not per shelf: the
+  // same entity repeated on every shelf is one entity.
+  final seen = <String>{};
   var total = 0;
+  var examinedShelves = 0;
+  var examinedEntities = 0;
   for (final entry in raw) {
     if (shelves.length >= echoMaxCatalogShelves) break;
     if (total >= echoMaxCatalogEntities) break;
+    if (++examinedShelves > 200) break;
     if (entry is! Map) continue;
     final title = _cap(entry['title'], 300);
     final subtitle = _cap(entry['subtitle'], 300);
@@ -288,10 +303,10 @@ List<EchoCatalogShelf> mapEchoCatalogShelves(
     final rawEntities = entry['entities'];
     if (rawEntities is! List) continue;
     final entities = <EchoCatalogEntity>[];
-    final seen = <String>{};
     for (final rawEntity in rawEntities) {
       if (entities.length >= echoMaxCatalogPerShelf) break;
       if (total >= echoMaxCatalogEntities) break;
+      if (++examinedEntities > 2000) break;
       final entity = _mapEntity(
         rawEntity,
         extensionKey: extensionKey,
@@ -377,6 +392,7 @@ EchoCatalogDetail? mapEchoCatalogDetail(
 /// fails closed for Kids.
 bool echoTrackAllowed(EchoTrack track, EchoCatalogGate gate) {
   if (track.isExplicit && !gate.nsfwAllowed) return false;
+  if (track.hasAdultSignal && !gate.nsfwAllowed) return false;
   if (track.explicitUnknown && gate.isKids) return false;
   return true;
 }

@@ -177,18 +177,29 @@ class EchoPlayer extends ChangeNotifier {
   /// Plays [queue] starting at [startIndex]. Rapid track
   /// changes are generation-guarded: a resolve that lands
   /// after a newer play/stop is discarded, never opened.
+  /// The queue is CLAIMED synchronously, before any await:
+  /// a stop or a newer playQueue landing while the previous
+  /// player is still stopping wins, and this call then
+  /// aborts instead of resurrecting its queue afterwards
+  /// (R78 review).
   Future<void> playQueue(List<EchoTrack> queue, int startIndex) async {
     if (queue.isEmpty || startIndex < 0 || startIndex >= queue.length) {
       return;
     }
-    // Singleton surface: another player holding a queue
-    // stops first, so two queues never publish or play.
-    final other = activeInstance;
-    if (other != null && other != this) await other.stop();
+    final claim = ++_generation;
     _queue = List.unmodifiable(queue);
     _index = startIndex;
-    activeInstance = this;
     _profileId = _manager.currentProfileId;
+    _isLive = false;
+    _position = Duration.zero;
+    _duration = Duration.zero;
+    final other = activeInstance;
+    activeInstance = this;
+    _setState(EchoPlaybackState.resolving);
+    // Singleton surface: another player holding a queue
+    // stops first, so two queues never publish or play.
+    if (other != null && other != this) await other.stop();
+    if (claim != _generation || _disposed) return;
     await _playCurrent();
   }
 

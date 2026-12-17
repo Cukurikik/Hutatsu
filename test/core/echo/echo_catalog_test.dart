@@ -23,6 +23,7 @@ import 'package:hutatsu/core/echo/echo_track.dart';
 import 'package:hutatsu/core/privacy/incognito_mode.dart';
 import 'package:hutatsu/core/tv/tv_focusable.dart';
 import 'package:hutatsu/features/sources/echo_catalog_screen.dart';
+import 'package:hutatsu/features/sources/echo_mini_bar.dart';
 import 'package:hutatsu/l10n/app_localizations.dart';
 
 const _indexUrl =
@@ -87,6 +88,7 @@ class _FakeBackend implements EchoAudioBackend {
   final List<String> opened = [];
   var seeks = 0;
   var stops = 0;
+  var stopDelay = Duration.zero;
   final completedCtrl = StreamController<bool>.broadcast();
   final positionCtrl = StreamController<Duration>.broadcast();
   final durationCtrl = StreamController<Duration>.broadcast();
@@ -98,7 +100,12 @@ class _FakeBackend implements EchoAudioBackend {
   @override
   Future<void> pause() async {}
   @override
-  Future<void> stop() async => stops++;
+  Future<void> stop() async {
+    if (stopDelay > Duration.zero) {
+      await Future<void>.delayed(stopDelay);
+    }
+    stops++;
+  }
   @override
   Future<void> seek(Duration position) async => seeks++;
   @override
@@ -251,6 +258,133 @@ void main() {
       expect(detail.tracks.every((t) => t.isExplicit), isTrue);
       expect(detail.tracks.every((t) => t.fromCatalog), isTrue);
     });
+
+    test('dedupe across shelves; seen only after valid', () {
+      final shelves = mapEchoCatalogShelves(
+        [
+          {
+            'id': 'a',
+            'title': 'A',
+            'entities': [
+              _entity('album', 'dup', explicit: false),
+              // Invalid first copy must not block the valid
+              // duplicate on the next shelf.
+              _entity(
+                'album',
+                'retry',
+                explicit: false,
+                payload: {'id': 'other'},
+              ),
+            ],
+          },
+          {
+            'id': 'b',
+            'title': 'B',
+            'entities': [
+              _entity('album', 'dup', explicit: false),
+              _entity('album', 'retry', explicit: false),
+            ],
+          },
+        ],
+        extensionKey: 'tag@alpha',
+        gate: (nsfwAllowed: false, isKids: false),
+      );
+      expect(
+        [for (final sh in shelves) ...sh.entities.map((e) => e.id)],
+        ['dup', 'retry'],
+      );
+      // Same rule for tracks: invalid first, valid second.
+      final tracks = mapEchoTracks(
+        [
+          {
+            'id': 't1',
+            'title': 'Bad',
+            'isExplicit': false,
+            'track': {'id': 'other'},
+          },
+          _trackMap('t1'),
+        ],
+        extensionKey: 'tag@alpha',
+      );
+      expect(tracks.map((t) => t.id), ['t1']);
+    });
+
+    test('adult signal on entity/track gated like explicit', () {
+      List<String> ids(EchoCatalogGate gate) => [
+        for (final shelf in mapEchoCatalogShelves(
+          [
+            {
+              'id': 's',
+              'title': 'New',
+              'entities': [
+                _entity(
+                  'album',
+                  'a1',
+                  explicit: false,
+                  title: 'Adult ASMR Collection',
+                ),
+                _entity('album', 'a2', explicit: false, title: 'Clean'),
+                {
+                  ..._entity('track', 't1', explicit: false),
+                  'title': 'Hentai Nights',
+                },
+              ],
+            },
+          ],
+          extensionKey: 'tag@alpha',
+          gate: gate,
+        ))
+          for (final e in shelf.entities) e.id,
+      ];
+      expect(ids((nsfwAllowed: false, isKids: false)), ['a2']);
+      expect(ids((nsfwAllowed: true, isKids: false)), [
+        'a1',
+        'a2',
+        't1',
+      ]);
+      // Detail tracks with an adult signal drop while shut.
+      final requested = EchoCatalogEntity(
+        extensionKey: 'tag@alpha',
+        kind: EchoCatalogKind.album,
+        id: 'alb',
+        title: 'Album',
+        explicitState: EchoExplicitState.clean,
+        payload: const {'id': 'alb', 'isExplicit': false},
+      );
+      final detail = mapEchoCatalogDetail(
+        {
+          'entity': _entity('album', 'alb', explicit: false),
+          'tracks': [
+            {..._trackMap('x1'), 'title': 'Erotic ASMR'},
+            _trackMap('x2'),
+          ],
+          'shelves': const [],
+        },
+        requested: requested,
+        gate: (nsfwAllowed: false, isKids: false),
+      );
+      expect(detail!.tracks.map((t) => t.id), ['x2']);
+    });
+
+    test('payload invalid fails whole; depth checked pre-encode', () {
+      Map<String, dynamic>? bind(Object? raw) =>
+          bindEchoPayload(raw, id: 'x', explicit: false);
+      expect(bind({'id': 'x', 'ok': [1, 'a', null]}), isNotNull);
+      // Nested invalid nodes are not nulled into validity.
+      expect(bind({'id': 'x', 'bad': {1: 'non-string key'}}), isNull);
+      expect(bind({'id': 'x', 'bad': double.nan}), isNull);
+      expect(bind({'id': 'x', 'bad': Object()}), isNull);
+      // Over-depth nesting fails (and cannot overflow encode).
+      Object deep = 'leaf';
+      for (var i = 0; i < 40; i++) {
+        deep = [deep];
+      }
+      expect(bind({'id': 'x', 'deep': deep}), isNull);
+      // Cyclic payload fails instead of looping in encode.
+      final cyclic = <String, dynamic>{'id': 'x'};
+      cyclic['self'] = cyclic;
+      expect(bind(cyclic), isNull);
+    });
   });
 
   group('manager catalog + radio + gates', () {
@@ -269,6 +403,8 @@ void main() {
     var resolveDelay = Duration.zero;
     var liveStream = false;
     var searchExplicitUnknown = false;
+    var searchDelay = Duration.zero;
+    var mutateRecordOnInstall = false;
     final channelCalls = <String>[];
 
     Future<Object?> fakeChannel(
@@ -285,6 +421,27 @@ void main() {
             'permissions': <String>[],
           };
         case 'install':
+          if (mutateRecordOnInstall) {
+            // Simulate a concurrent record update landing
+            // while the extension loads.
+            final box = Hive.box<dynamic>(EchoManager.boxName);
+            for (final k in box.keys) {
+              final raw = box.get(k);
+              if (raw is Map && raw['installed'] is Map) {
+                final map = Map<String, dynamic>.from(raw);
+                final installed = Map<String, dynamic>.from(
+                  map['installed'] as Map,
+                );
+                final record = Map<String, dynamic>.from(
+                  installed['alpha'] as Map,
+                );
+                record['version'] = 'concurrent';
+                installed['alpha'] = record;
+                map['installed'] = installed;
+                await box.put(k, map);
+              }
+            }
+          }
           return {
             'version': '1.0.0',
             'name': 'Alpha',
@@ -300,6 +457,9 @@ void main() {
             'needsLogin': false,
           };
         case 'search':
+          if (searchDelay > Duration.zero) {
+            await Future<void>.delayed(searchDelay);
+          }
           return [
             _trackMap('s1', explicit: searchExplicitUnknown ? null : false),
           ];
@@ -382,6 +542,8 @@ void main() {
       resolveDelay = Duration.zero;
       liveStream = false;
       searchExplicitUnknown = false;
+      searchDelay = Duration.zero;
+      mutateRecordOnInstall = false;
       channelCalls.clear();
       final adapter = _FakeAdapter((url) {
         if (url.toString() == _indexUrl) {
@@ -720,6 +882,191 @@ void main() {
       watched.dispose();
     });
 
+    test('search context flip + newer search discard stale', () async {
+      await addEnableKey();
+      searchDelay = const Duration(milliseconds: 60);
+      final pending = manager.search('x');
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+      incognito = true;
+      expect(await pending, isEmpty);
+      incognito = false;
+      // Overlapping searches: the older is superseded.
+      final first = manager.search('x');
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+      searchDelay = Duration.zero;
+      final second = manager.search('x');
+      expect(await second, hasLength(1));
+      expect(await first, isEmpty);
+    });
+
+    test('unknown-explicit fails closed pre-identity', () async {
+      final key = await addEnableKey();
+      searchExplicitUnknown = true;
+      identityLoaded = false;
+      expect(await manager.search('x'), isEmpty);
+      final track = EchoTrack(
+        extensionKey: key,
+        id: 's1',
+        title: 'Song',
+        explicitUnknown: true,
+        trackJson: const {'id': 's1'},
+      );
+      expect(
+        manager.isTrackPlayable(track, manager.currentProfileId),
+        isFalse,
+      );
+      await expectLater(
+        manager.resolveStreams(track),
+        throwsA(isA<EchoInstallException>()),
+      );
+      identityLoaded = true;
+      expect(await manager.search('x'), hasLength(1));
+    });
+
+    test('capability merge preserves concurrent record fields',
+        () async {
+      final key = await addEnableKey();
+      // Strip a capability as a pre-recording record would
+      // look, then load through a fresh manager (the first
+      // manager already holds the artifact loaded).
+      final box = Hive.box<dynamic>(EchoManager.boxName);
+      final repoKey = manager.repos.single.key;
+      final map = Map<String, dynamic>.from(box.get(repoKey) as Map);
+      final installed = Map<String, dynamic>.from(
+        map['installed'] as Map,
+      );
+      final record = Map<String, dynamic>.from(
+        installed['alpha'] as Map,
+      );
+      record.remove('hasHomeFeed');
+      installed['alpha'] = record;
+      map['installed'] = installed;
+      await box.put(repoKey, map);
+      mutateRecordOnInstall = true;
+      final fresh = EchoManager(
+        dio: Dio(),
+        nsfwAllowed: () => nsfwToggle,
+        identityLoaded: () => identityLoaded,
+        isKids: () => isKids,
+        isGuest: () => isGuest,
+        incognito: () => incognito,
+        service: manager.service,
+        androidSupported: true,
+      );
+      addTearDown(fresh.dispose);
+      await fresh.homeFeed(key);
+      final after = fresh.repos.single.installed['alpha']!;
+      expect(after['hasHomeFeed'], isTrue);
+      expect(after['version'], 'concurrent');
+    });
+
+    test('playQueue claims synchronously; stop during claim wins',
+        () async {
+      final key = await addEnableKey();
+      EchoTrack track(String id) => EchoTrack(
+        extensionKey: key,
+        id: id,
+        title: 'Song $id',
+        trackJson: {'id': id, 'isExplicit': false},
+      );
+      final otherBackend = _FakeBackend()
+        ..stopDelay = const Duration(milliseconds: 80);
+      final other = EchoPlayer(manager: manager, backend: otherBackend);
+      addTearDown(other.dispose);
+      await other.playQueue([track('a')], 0);
+      expect(other.isPlaying, isTrue);
+      // Claim is synchronous: current/active flip before the
+      // previous player's stop completes.
+      final pending = player.playQueue([track('b')], 0);
+      expect(player.current?.id, 'b');
+      expect(EchoPlayer.activeInstance, same(player));
+      await player.stop();
+      await pending;
+      expect(player.current, isNull);
+      expect(backend.opened, isEmpty);
+    });
+
+    testWidgets(
+        'detail title hidden when cleared; reloads when gate opens',
+        (t) async {
+      final key = await t.runAsync(addEnableKey);
+      nsfwToggle = true;
+      await sl.reset();
+      sl.registerSingleton<AppMode>(const AppMode(isTv: false));
+      sl.registerSingleton<EchoManager>(manager);
+      sl.registerSingleton<EchoPlayer>(player);
+      addTearDown(() async => sl.reset());
+      final entity = EchoCatalogEntity(
+        extensionKey: key!,
+        kind: EchoCatalogKind.album,
+        id: 'secret-album',
+        title: 'Secret Album',
+        explicitState: EchoExplicitState.explicit,
+        payload: const {'id': 'secret-album', 'isExplicit': true},
+      );
+      await t.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: EchoCatalogDetailScreen(entity: entity),
+        ),
+      );
+      await t.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 100)),
+      );
+      await t.pump();
+      expect(find.text('secret-album'), findsWidgets);
+      // Gate closes: state clears and the title goes with it.
+      nsfwToggle = false;
+      manager.handleGateContextChanged();
+      await t.pump();
+      expect(find.text('secret-album'), findsNothing);
+      expect(find.text('Secret Album'), findsNothing);
+      // Gate reopens: the cleared detail reloads itself.
+      nsfwToggle = true;
+      manager.handleGateContextChanged();
+      await t.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 100)),
+      );
+      await t.pump();
+      expect(find.text('secret-album'), findsWidgets);
+    });
+
+    testWidgets('TV mini-bar slider cannot take D-pad focus', (t) async {
+      final key = await t.runAsync(addEnableKey);
+      await sl.reset();
+      sl.registerSingleton<AppMode>(const AppMode(isTv: true));
+      sl.registerSingleton<EchoManager>(manager);
+      sl.registerSingleton<EchoPlayer>(player);
+      addTearDown(() async => sl.reset());
+      final track = EchoTrack(
+        extensionKey: key!,
+        id: 's1',
+        title: 'Song',
+        trackJson: const {'id': 's1', 'isExplicit': false},
+      );
+      await t.runAsync(() => player.playQueue([track], 0));
+      backend.durationCtrl.add(const Duration(minutes: 3));
+      backend.positionCtrl.add(const Duration(seconds: 30));
+      await t.pumpWidget(
+        const MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(bottomNavigationBar: EchoMiniBar()),
+        ),
+      );
+      await t.pump();
+      expect(find.byType(Slider), findsOneWidget);
+      final focus = t.widget<Focus>(
+        find.ancestor(
+          of: find.byType(Slider),
+          matching: find.byType(Focus),
+        ).first,
+      );
+      expect(focus.canRequestFocus, isFalse);
+      expect(focus.skipTraversal, isTrue);
+    });
+
     testWidgets('TV catalog: tiles are D-pad focusable, first autofocused',
         (t) async {
       final key = await t.runAsync(addEnableKey);
@@ -755,6 +1102,14 @@ void main() {
       manager.handleGateContextChanged();
       await t.pump();
       expect(find.text('New'), findsNothing);
+      // Context reopening reloads the cleared catalog.
+      isGuest = false;
+      manager.handleGateContextChanged();
+      await t.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 100)),
+      );
+      await t.pump();
+      expect(find.text('New'), findsOneWidget);
     });
   });
 }

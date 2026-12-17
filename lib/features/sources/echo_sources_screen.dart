@@ -14,6 +14,7 @@ import '../../core/profiles/viewer_profile.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/tv/tv_alert_dialog.dart';
+import '../../core/tv/tv_list_focusable.dart';
 import '../../core/tv/tv_text_field.dart';
 import '../../l10n/l10n.dart';
 import '../tts/system_tts.dart';
@@ -46,6 +47,7 @@ class _EchoSourcesScreenState extends State<EchoSourcesScreen> {
   final _trackQuery = TextEditingController();
   var _busy = false;
   var _searching = false;
+  var _searchGeneration = 0;
   List<EchoTrack> _tracks = const [];
   FocusNode? _tvUrlFocus;
 
@@ -67,6 +69,10 @@ class _EchoSourcesScreenState extends State<EchoSourcesScreen> {
 
   void _clearContextState() {
     if (!mounted) return;
+    // Invalidate any in-flight search: its result was
+    // captured under the old context and must not land
+    // over the cleared state (R78 review).
+    _searchGeneration++;
     setState(() {
       _tracks = const [];
       _searching = false;
@@ -186,22 +192,29 @@ class _EchoSourcesScreenState extends State<EchoSourcesScreen> {
   Future<void> _searchTracks() async {
     final query = _trackQuery.text.trim();
     if (query.isEmpty || _searching) return;
+    final generation = ++_searchGeneration;
     setState(() => _searching = true);
     try {
       final tracks = await _manager.search(query);
-      if (mounted) setState(() => _tracks = tracks);
+      if (mounted && generation == _searchGeneration) {
+        setState(() => _tracks = tracks);
+      }
     } catch (error) {
-      if (mounted) {
+      if (mounted && generation == _searchGeneration) {
         ScaffoldMessenger.of(
           context,
         ).showSnackBar(SnackBar(content: Text(_message(error))));
       }
     } finally {
-      if (mounted) setState(() => _searching = false);
+      if (mounted && generation == _searchGeneration) {
+        setState(() => _searching = false);
+      }
     }
   }
 
   Future<void> _play(int index) async {
+    final tracks = _tracks;
+    final generation = _searchGeneration;
     // Shared audio handler: novel TTS yields before music.
     try {
       final handler = await SystemTts.instance();
@@ -209,7 +222,10 @@ class _EchoSourcesScreenState extends State<EchoSourcesScreen> {
     } catch (_) {
       // No handler on this platform; in-app playback still works.
     }
-    await _player.playQueue(_tracks, index);
+    // Context cleared while yielding: the queue was
+    // captured under the old context, do not start it.
+    if (!mounted || generation != _searchGeneration) return;
+    await _player.playQueue(tracks, index);
     if (mounted && _player.state == EchoPlaybackState.error) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(context.l10n.echoRequestFailed)),
@@ -430,7 +446,7 @@ class _EchoSourcesScreenState extends State<EchoSourcesScreen> {
     final playing =
         _player.current?.extensionKey == track.extensionKey &&
         _player.current?.id == track.id;
-    return ListTile(
+    final row = ListTile(
       contentPadding: EdgeInsets.zero,
       leading: Icon(
         playing ? Icons.equalizer_rounded : Icons.music_note_rounded,
@@ -447,8 +463,10 @@ class _EchoSourcesScreenState extends State<EchoSourcesScreen> {
         overflow: TextOverflow.ellipsis,
       ),
       trailing: echoRadioButton(context, track),
-      onTap: () => _play(index),
+      onTap: _isTv ? null : () => _play(index),
     );
+    if (!_isTv) return row;
+    return TvListFocusable(onTap: () => _play(index), child: row);
   }
 
   Widget _repoCard(BuildContext context, EchoRepo repo) {

@@ -12,10 +12,19 @@ import '../../l10n/l10n.dart';
 /// Echo screen, catalog, detail and radio surfaces, driven
 /// by the singleton [EchoPlayer]. Live radio shows a LIVE
 /// chip instead of a seek slider — seek is inert for live.
-class EchoMiniBar extends StatelessWidget {
+class EchoMiniBar extends StatefulWidget {
   const EchoMiniBar({super.key});
 
+  @override
+  State<EchoMiniBar> createState() => _EchoMiniBarState();
+}
+
+class _EchoMiniBarState extends State<EchoMiniBar> {
   bool get _isTv => sl.isRegistered<AppMode>() && sl<AppMode>().isTv;
+
+  /// Drag position while the user scrubs: the seek itself
+  /// fires once, on release, not on every drag tick.
+  double? _dragValue;
 
   @override
   Widget build(BuildContext context) {
@@ -84,13 +93,29 @@ class EchoMiniBar extends StatelessWidget {
                 ],
               ),
               if (!player.isLive && duration > Duration.zero)
-                Slider(
-                  value: position.inMilliseconds
-                      .clamp(0, duration.inMilliseconds)
-                      .toDouble(),
-                  max: duration.inMilliseconds.toDouble(),
-                  onChanged: (value) => player.seek(
-                    Duration(milliseconds: value.round()),
+                // On TV the slider must not take D-pad focus:
+                // left/right would scrub instead of moving
+                // focus between the transport controls, with
+                // no visible focus ring. Seek stays available
+                // by touch and via the media session.
+                Focus(
+                  canRequestFocus: !_isTv,
+                  skipTraversal: _isTv,
+                  child: Slider(
+                    value:
+                        _dragValue ??
+                        position.inMilliseconds
+                            .clamp(0, duration.inMilliseconds)
+                            .toDouble(),
+                    max: duration.inMilliseconds.toDouble(),
+                    onChanged: (value) =>
+                        setState(() => _dragValue = value),
+                    onChangeEnd: (value) {
+                      setState(() => _dragValue = null);
+                      player.seek(
+                        Duration(milliseconds: value.round()),
+                      );
+                    },
                   ),
                 ),
             ],

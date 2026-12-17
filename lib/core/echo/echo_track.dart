@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import '../network/public_https_url.dart';
+import 'echo_index.dart';
 
 /// One playable track as mapped from an Echo extension's
 /// search feed (ronde 59). [trackJson] is the extension's own
@@ -47,6 +48,14 @@ class EchoTrack {
 
   String get artistLine => artists.join(', ');
 
+  /// Adult-genre signal in the visible text (title, artists,
+  /// album). Presence gates the track like an explicit flag
+  /// while the 18+ gate is shut, whatever its flag says —
+  /// an extension labelling an adult track clean does not
+  /// leak it (R78 review).
+  bool get hasAdultSignal =>
+      echoAdultSignal('$title ${artists.join(' ')} ${album ?? ''}');
+
   EchoTrack withExplicit(bool explicit) => EchoTrack(
     extensionKey: extensionKey,
     id: id,
@@ -83,30 +92,60 @@ const int echoMaxTracks = 100;
 /// 64 KiB of JSON, in memory only, never persisted or logged.
 const int echoMaxPayloadBytes = 64 * 1024;
 
-/// Returns the payload unchanged when it is JSON-shaped
-/// within depth/breadth bounds, or null when it is not.
-/// Nothing is truncated to fit: a silently shortened payload
-/// is a different payload than the extension issued.
-Object? _sanitizePayload(Object? value, int depth) {
-  if (depth > 8) return null;
-  return switch (value) {
-    null || bool() || num() || String() => value,
-    List() =>
-      value.length > 256
-          ? null
-          : [
-              for (final item in value) _sanitizePayload(item, depth + 1),
-            ],
-    Map() =>
-      value.length > 256 || value.keys.any((k) => k is! String)
-          ? null
-          : {
-              for (final e in value.entries)
-                e.key as String: _sanitizePayload(e.value, depth + 1),
-            },
-    _ => null,
-  };
+/// Validates the payload shape BEFORE any JSON encoding:
+/// depth, breadth, total nodes and total text are bounded
+/// first (iteratively, so a deeply nested or cyclic payload
+/// cannot overflow the stack inside the encoder), and any
+/// invalid node — non-string key, non-finite number, foreign
+/// object, over-depth nesting — fails the WHOLE payload.
+/// Nothing is truncated or nulled to fit: a silently altered
+/// payload is a different payload than the extension issued.
+bool _payloadShapeValid(Object? root) {
+  var nodes = 0;
+  var textChars = 0;
+  final stack = <(Object?, int)>[(root, 0)];
+  while (stack.isNotEmpty) {
+    final (value, depth) = stack.removeLast();
+    if (depth > 8) return false;
+    if (++nodes > 8192) return false;
+    switch (value) {
+      case null || bool():
+        break;
+      case String():
+        textChars += value.length;
+        if (textChars > echoMaxPayloadBytes) return false;
+      case num():
+        if (!value.isFinite) return false;
+      case List():
+        if (value.length > 256) return false;
+        for (final item in value) {
+          stack.add((item, depth + 1));
+        }
+      case Map():
+        if (value.length > 256) return false;
+        for (final e in value.entries) {
+          if (e.key is! String) return false;
+          textChars += (e.key as String).length;
+          if (textChars > echoMaxPayloadBytes) return false;
+          stack.add((e.value, depth + 1));
+        }
+      default:
+        return false;
+    }
+  }
+  return true;
 }
+
+/// Deep copy of a shape-validated payload (depth already
+/// proven <= 8, so recursion here is bounded).
+Object? _copyPayload(Object? value) => switch (value) {
+  List() => [for (final item in value) _copyPayload(item)],
+  Map() => {
+    for (final e in value.entries)
+      e.key as String: _copyPayload(e.value),
+  },
+  _ => value,
+};
 
 /// Validates and binds one opaque extension payload to [id]
 /// and its explicit label ([explicit] true = explicit,
@@ -114,8 +153,9 @@ Object? _sanitizePayload(Object? value, int depth) {
 /// whose own id equals [id] when it carries one, whose
 /// explicit flag never contradicts a clean/unknown label,
 /// and whose JSON form fits [echoMaxPayloadBytes]. Returns
-/// the deep-sanitised payload, or null to drop the entry —
-/// a mismatched payload is never repaired or relabelled.
+/// a deep copy of the payload, or null to drop the entry —
+/// a mismatched or invalid payload is never repaired,
+/// relabelled or partially sanitised.
 Map<String, dynamic>? bindEchoPayload(
   Object? raw, {
   required String id,
@@ -125,7 +165,9 @@ Map<String, dynamic>? bindEchoPayload(
   final payloadId = raw['id'];
   if (payloadId != null && '$payloadId' != id) return null;
   if (raw['isExplicit'] == true && explicit != true) return null;
-  // Cap the payload as issued, before any sanitising.
+  // Shape first (depth/breadth/nodes/text), encode second:
+  // the encoder never sees an unbounded structure.
+  if (!_payloadShapeValid(raw)) return null;
   try {
     if (utf8.encode(jsonEncode(raw)).length > echoMaxPayloadBytes) {
       return null;
@@ -133,17 +175,10 @@ Map<String, dynamic>? bindEchoPayload(
   } catch (_) {
     return null;
   }
-  final sanitized = _sanitizePayload(raw, 0);
-  if (sanitized is! Map<String, dynamic>) return null;
-  final String encoded;
-  try {
-    encoded = jsonEncode(sanitized);
-  } catch (_) {
-    return null;
-  }
-  if (utf8.encode(encoded).length > echoMaxPayloadBytes) return null;
-  return sanitized;
+  final copied = _copyPayload(raw);
+  return copied is Map<String, dynamic> ? copied : null;
 }
+
 const int echoMaxStreams = 8;
 const int echoMaxHeaders = 16;
 
@@ -172,19 +207,25 @@ List<EchoTrack> mapEchoTracks(
   if (raw is! List) return const [];
   final out = <EchoTrack>[];
   final seen = <String>{};
+  var examined = 0;
   for (final entry in raw) {
     if (out.length >= maxTracks) break;
+    // Bound the walk itself: a hostile list of invalid
+    // entries must not be iterated without limit.
+    if (++examined > 2000) break;
     if (entry is! Map) continue;
     final id = _cap(entry['id'], 512);
     final title = _cap(entry['title'], 300);
     if (id.isEmpty || title.isEmpty) continue;
     final type = _cap(entry['type'], 32);
     if (type == 'Video' || type == 'HorizontalVideo') continue;
-    if (!seen.add(id)) continue;
+    // Seen is recorded only after the entry validates, so
+    // an invalid first copy cannot block a valid duplicate.
+    if (seen.contains(id)) continue;
     final rawArtists = entry['artists'];
     final artists = <String>[
       if (rawArtists is List)
-        for (final a in rawArtists)
+        for (final a in rawArtists.take(32))
           if (_cap(a, 200).isNotEmpty) _cap(a, 200),
     ].take(8).toList();
     final duration = entry['durationMs'];
@@ -206,6 +247,7 @@ List<EchoTrack> mapEchoTracks(
       explicit: explicit ? true : (rawExplicit == false ? false : null),
     );
     if (trackJson == null) continue;
+    seen.add(id);
     out.add(
       EchoTrack(
         extensionKey: extensionKey,
@@ -258,8 +300,10 @@ List<EchoStream> mapEchoStreams(Object? raw) {
   if (raw is! List) return const [];
   final out = <EchoStream>[];
   final seen = <String>{};
+  var examined = 0;
   for (final entry in raw) {
     if (out.length >= echoMaxStreams) break;
+    if (++examined > 200) break;
     if (entry is! Map) continue;
     final url = _cap(entry['url'], 4096);
     final uri = Uri.tryParse(url);
@@ -267,17 +311,20 @@ List<EchoStream> mapEchoStreams(Object? raw) {
     final kind = _cap(entry['kind'], 32);
     if (kind != 'Progressive' && kind != 'HLS') continue;
     if (entry['isVideo'] == true) continue;
-    if (!seen.add(url)) continue;
+    if (seen.contains(url)) continue;
     final headers = <String, String>{};
     final rawHeaders = entry['headers'];
     if (rawHeaders is Map) {
+      var examinedHeaders = 0;
       for (final e in rawHeaders.entries) {
         if (headers.length >= echoMaxHeaders) break;
+        if (++examinedHeaders > 64) break;
         final name = '${e.key}';
         final value = '${e.value}';
         if (_headerSafe(name, value)) headers[name] = value;
       }
     }
+    seen.add(url);
     out.add(
       EchoStream(
         url: url,

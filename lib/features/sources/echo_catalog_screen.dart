@@ -67,6 +67,15 @@ class _EchoCatalogScreenState extends State<EchoCatalogScreen>
     _failed = false;
   }
 
+  @override
+  bool get canReloadAfterClear => manager.catalogAvailable;
+
+  @override
+  void onContextReopened() {
+    _loading = true;
+    unawaited(_load());
+  }
+
   Future<void> _load() async {
     final generation = guardGeneration;
     try {
@@ -88,6 +97,16 @@ class _EchoCatalogScreenState extends State<EchoCatalogScreen>
 
   @override
   Widget build(BuildContext context) {
+    // The extension name shows only while the extension is
+    // currently listable under this context: a gate closing
+    // (adult extension, guest, identity loss) must not leave
+    // its name on screen over the cleared state.
+    final title =
+        manager.catalogExtensions.any(
+          (a) => a.repo.artifactKey(a.extension) == widget.extensionKey,
+        )
+        ? widget.extensionName
+        : context.l10n.echoExtensions;
     return Scaffold(
       backgroundColor: AppColors.bg,
       bottomNavigationBar: const EchoMiniBar(),
@@ -96,11 +115,11 @@ class _EchoCatalogScreenState extends State<EchoCatalogScreen>
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             if (isTv)
-              TvBackHeader(title: widget.extensionName)
+              TvBackHeader(title: title)
             else
               AppBar(
                 backgroundColor: AppColors.bg,
-                title: Text(widget.extensionName, style: AppText.barTitle),
+                title: Text(title, style: AppText.barTitle),
               ),
             Expanded(child: _body(context)),
           ],
@@ -121,35 +140,15 @@ class _EchoCatalogScreenState extends State<EchoCatalogScreen>
     if (feed == null || feed.isEmpty) {
       return _message(l10n.echoCatalogEmpty);
     }
-    var firstTile = true;
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 40),
       children: [
-        for (final shelf in feed.shelves) ...[
-          Text(shelf.title, style: AppText.headline),
-          if (shelf.subtitle != null)
-            Text(shelf.subtitle!, style: AppText.caption),
+        for (var s = 0; s < feed.shelves.length; s++) ...[
+          Text(feed.shelves[s].title, style: AppText.headline),
+          if (feed.shelves[s].subtitle != null)
+            Text(feed.shelves[s].subtitle!, style: AppText.caption),
           const SizedBox(height: 10),
-          SizedBox(
-            height: 196,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              itemCount: shelf.entities.length,
-              separatorBuilder: (_, _) => const SizedBox(width: 14),
-              itemBuilder: (context, index) {
-                final autofocus = isTv && firstTile;
-                firstTile = false;
-                return _EchoEntityTile(
-                  entity: shelf.entities[index],
-                  autofocus: autofocus,
-                  shelfTracks: [
-                    for (final e in shelf.entities)
-                      if (e.track != null) e.track!,
-                  ],
-                );
-              },
-            ),
-          ),
+          _shelfRow(feed.shelves[s], autofocusFirst: isTv && s == 0),
           const SizedBox(height: 22),
         ],
       ],
@@ -159,6 +158,33 @@ class _EchoCatalogScreenState extends State<EchoCatalogScreen>
   Widget _message(String text) => Padding(
     padding: const EdgeInsets.all(20),
     child: Text(text, style: AppText.body),
+  );
+}
+
+/// One horizontal shelf row. The shelf's track list is
+/// built once per shelf (not once per tile), and autofocus
+/// is deterministic — the first tile of the first shelf —
+/// instead of depending on lazy builder order.
+Widget _shelfRow(
+  EchoCatalogShelf shelf, {
+  required bool autofocusFirst,
+}) {
+  final shelfTracks = [
+    for (final e in shelf.entities)
+      if (e.track != null) e.track!,
+  ];
+  return SizedBox(
+    height: 196,
+    child: ListView.separated(
+      scrollDirection: Axis.horizontal,
+      itemCount: shelf.entities.length,
+      separatorBuilder: (_, _) => const SizedBox(width: 14),
+      itemBuilder: (context, index) => _EchoEntityTile(
+        entity: shelf.entities[index],
+        autofocus: autofocusFirst && index == 0,
+        shelfTracks: shelfTracks,
+      ),
+    ),
   );
 }
 
@@ -200,6 +226,18 @@ class _EchoCatalogDetailScreenState extends State<EchoCatalogDetailScreen>
     _failed = false;
   }
 
+  @override
+  bool get canReloadAfterClear =>
+      manager.catalogAvailable &&
+      widget.entity.allowedUnder(manager.catalogGate) &&
+      (!widget.radioSeed || !manager.isKids);
+
+  @override
+  void onContextReopened() {
+    _loading = true;
+    unawaited(_load());
+  }
+
   Future<void> _load() async {
     final generation = guardGeneration;
     try {
@@ -223,7 +261,15 @@ class _EchoCatalogDetailScreenState extends State<EchoCatalogDetailScreen>
   @override
   Widget build(BuildContext context) {
     final detail = _detail;
-    final title = detail?.entity.title ?? widget.entity.title;
+    // The tapped entity's title shows only while it is
+    // allowed under the CURRENT context: after a clear
+    // (gate closed, Kids, guest) the header must not keep
+    // naming the hidden entity over the empty state.
+    final title =
+        detail?.entity.title ??
+        (canReloadAfterClear
+            ? widget.entity.title
+            : context.l10n.echoExtensions);
     return Scaffold(
       backgroundColor: AppColors.bg,
       bottomNavigationBar: const EchoMiniBar(),
@@ -255,6 +301,17 @@ class _EchoCatalogDetailScreenState extends State<EchoCatalogDetailScreen>
     final detail = _detail;
     if (detail == null) return _message(l10n.echoCatalogEmpty);
     final entity = detail.entity;
+    final showRadio =
+        !widget.radioSeed &&
+        entity.kind != EchoCatalogKind.radio &&
+        entity.isRadioSupported &&
+        manager.radioSupportedFor(entity.extensionKey) &&
+        !manager.isKids;
+    // Exactly one TV autofocus target: play-all, else
+    // radio, else the first shelf tile — a detail with only
+    // shelves must not strand D-pad focus.
+    final autofocusShelf =
+        isTv && detail.tracks.isEmpty && !showRadio;
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 40),
       children: [
@@ -298,11 +355,7 @@ class _EchoCatalogDetailScreenState extends State<EchoCatalogDetailScreen>
                   playEchoTracks(context, detail.tracks, 0),
                 ),
               ),
-            if (!widget.radioSeed &&
-                entity.kind != EchoCatalogKind.radio &&
-                entity.isRadioSupported &&
-                manager.radioSupportedFor(entity.extensionKey) &&
-                !manager.isKids)
+            if (showRadio)
               _actionButton(
                 context,
                 icon: Icons.radio_rounded,
@@ -321,27 +374,15 @@ class _EchoCatalogDetailScreenState extends State<EchoCatalogDetailScreen>
             onTap: () =>
                 unawaited(playEchoTracks(context, detail.tracks, i)),
           ),
-        for (final shelf in detail.shelves) ...[
+        for (var s = 0; s < detail.shelves.length; s++) ...[
           const SizedBox(height: 22),
-          Text(shelf.title, style: AppText.headline),
-          if (shelf.subtitle != null)
-            Text(shelf.subtitle!, style: AppText.caption),
+          Text(detail.shelves[s].title, style: AppText.headline),
+          if (detail.shelves[s].subtitle != null)
+            Text(detail.shelves[s].subtitle!, style: AppText.caption),
           const SizedBox(height: 10),
-          SizedBox(
-            height: 196,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              itemCount: shelf.entities.length,
-              separatorBuilder: (_, _) => const SizedBox(width: 14),
-              itemBuilder: (context, index) => _EchoEntityTile(
-                entity: shelf.entities[index],
-                autofocus: false,
-                shelfTracks: [
-                  for (final e in shelf.entities)
-                    if (e.track != null) e.track!,
-                ],
-              ),
-            ),
+          _shelfRow(
+            detail.shelves[s],
+            autofocusFirst: autofocusShelf && s == 0,
           ),
         ],
       ],
@@ -441,6 +482,12 @@ void openEchoRadio(BuildContext context, EchoCatalogEntity seed) {
 /// Radio button for a track row, or null when radio cannot
 /// run for this track/profile (Kids fail closed on radio's
 /// unknown explicit state; guest/identity have no catalog).
+/// The seed entity (payload bind = JSON encode of up to
+/// 64 KiB) is memoised per track object: rows rebuild on
+/// every player position tick and must not re-bind.
+final Expando<({EchoCatalogEntity? seed})> _radioSeedMemo =
+    Expando('echoRadioSeed');
+
 Widget? echoRadioButton(BuildContext context, EchoTrack track) {
   final manager = sl<EchoManager>();
   if (!manager.catalogAvailable ||
@@ -448,8 +495,27 @@ Widget? echoRadioButton(BuildContext context, EchoTrack track) {
       !manager.radioSupportedFor(track.extensionKey)) {
     return null;
   }
-  final seed = echoTrackSeedEntity(track);
+  final memo = _radioSeedMemo[track] ??= (
+    seed: echoTrackSeedEntity(track),
+  );
+  final seed = memo.seed;
   if (seed == null) return null;
+  final isTv = sl.isRegistered<AppMode>() && sl<AppMode>().isTv;
+  if (isTv) {
+    // D-pad focusable with a visible ring, like every other
+    // TV control — a bare IconButton's focus is invisible
+    // at 10 feet and traps the row's focus walk.
+    return TvFocusable(
+      waitForKeyUp: true,
+      borderRadius: 24,
+      semanticLabel: context.l10n.echoRadio,
+      onTap: () => openEchoRadio(context, seed),
+      child: const Padding(
+        padding: EdgeInsets.all(10),
+        child: Icon(Icons.radio_rounded, color: AppColors.textPrimary),
+      ),
+    );
+  }
   return IconButton(
     tooltip: context.l10n.echoRadio,
     icon: const Icon(Icons.radio_rounded),
@@ -603,6 +669,12 @@ class _EchoCover extends StatelessWidget {
         width: size,
         height: size,
         fit: BoxFit.cover,
+        // Decode at display size, not source size: a shelf
+        // of full-resolution covers must not blow the image
+        // cache (TV boxes especially).
+        cacheWidth: (size * MediaQuery.devicePixelRatioOf(context))
+            .round()
+            .clamp(1, 1024),
         errorBuilder: (_, _, _) => placeholder,
       ),
     );
@@ -625,6 +697,18 @@ mixin _EchoContextGuard<T extends StatefulWidget> on State<T> {
 
   void onContextCleared();
 
+  /// Whether the new context permits reloading what was
+  /// cleared (catalog available, entity still allowed).
+  bool get canReloadAfterClear;
+
+  /// Reload under the new context. Called only when
+  /// [canReloadAfterClear] — a context that merely changed
+  /// (profile switch to a guest, gate closing) clears and
+  /// stays cleared; a context that OPENS (identity loads,
+  /// gate opens, guest leaves) reloads instead of leaving
+  /// the screen stuck on the cleared empty state.
+  void onContextReopened();
+
   void guardInit() {
     _captured = manager.captureContext();
     manager.addListener(_checkContext);
@@ -641,7 +725,10 @@ mixin _EchoContextGuard<T extends StatefulWidget> on State<T> {
     if (_captured != null && _captured!.sameAs(now)) return;
     _captured = now;
     _generation++;
-    setState(onContextCleared);
+    setState(() {
+      onContextCleared();
+      if (canReloadAfterClear) onContextReopened();
+    });
   }
 
   @override

@@ -503,7 +503,16 @@ class EchoBridge(
         val feed = client.loadSearchFeed(query)
         val tracks = mutableListOf<Track>()
         collectTracks(client, feed, tracks, 0)
-        return tracks.take(100).map { trackMap(it) }
+        return tracks.take(100).mapNotNull { trackMap(it) }
+    }
+
+    // Iteration budget shared across one search walk: the
+    // output cap alone does not bound the walk when shelves
+    // or items yield nothing (categories, unopenable
+    // albums) — a hostile extension could make the bridge
+    // iterate a huge first page inside the call timeout.
+    private class WalkBudget(var remaining: Int = 1000) {
+        fun take(): Boolean = remaining-- > 0
     }
 
     private suspend fun collectTracks(
@@ -512,7 +521,8 @@ class EchoBridge(
         client: Any,
         feed: Feed<Shelf>,
         out: MutableList<Track>,
-        depth: Int
+        depth: Int,
+        budget: WalkBudget = WalkBudget()
     ) {
         // Artist/album shelves can nest; a hostile or broken
         // extension must not recurse without bound.
@@ -521,16 +531,19 @@ class EchoBridge(
         val page = data.pagedData.loadPage(null)
         for (shelf in page.data) {
             if (out.size >= 100) return
+            if (!budget.take()) return
             when (shelf) {
                 is Shelf.Lists.Tracks ->
                     out.addAll(shelf.list.take(100 - out.size))
                 is Shelf.Lists.Items -> {
                     for (item in shelf.list) {
                         if (out.size >= 100) return
-                        collectItem(client, item, out, depth)
+                        if (!budget.take()) return
+                        collectItem(client, item, out, depth, budget)
                     }
                 }
-                is Shelf.Item -> collectItem(client, shelf.media, out, depth)
+                is Shelf.Item ->
+                    collectItem(client, shelf.media, out, depth, budget)
                 is Shelf.Lists.Categories -> Unit
                 is Shelf.Category -> Unit
             }
@@ -541,7 +554,8 @@ class EchoBridge(
         client: Any,
         item: EchoMediaItem,
         out: MutableList<Track>,
-        depth: Int
+        depth: Int,
+        budget: WalkBudget
     ) {
         if (out.size >= 100) return
         when (item) {
@@ -573,28 +587,65 @@ class EchoBridge(
             }
             is Artist -> {
                 val artistClient = client as? ArtistClient ?: return
-                collectTracks(client, artistClient.loadFeed(item), out, depth + 1)
+                collectTracks(
+                        client, artistClient.loadFeed(item), out,
+                        depth + 1, budget
+                    )
             }
             else -> Unit
         }
     }
 
-    private fun trackMap(track: Track): Map<String, Any?> {
+    /// One track for the channel, capped like a catalog
+    /// entity: strings truncated to the Dart caps, artists
+    /// capped BEFORE mapping names, opaque payload at most
+    /// 64 KiB and depth-bounded — an oversized or over-deep
+    /// payload drops the track, never crosses the channel
+    /// unbounded (R78 review).
+    private fun trackMap(track: Track): Map<String, Any?>? {
+        val payloadJson = json.encodeToString(Track.serializer(), track)
+        if (payloadJson.toByteArray(Charsets.UTF_8).size > 64 * 1024) {
+            return null
+        }
+        val payload = json.parseToJsonElement(payloadJson).jsonObject
+        if (!jsonShapeOk(payload)) return null
         val cover = (track.cover as? ImageHolder.NetworkRequestImageHolder)
             ?.request?.url
         return mapOf(
-            "id" to track.id,
-            "title" to track.title,
+            "id" to track.id.take(512),
+            "title" to track.title.take(300),
             "type" to track.type.name,
-            "artists" to track.artists.map { it.name },
-            "album" to track.album?.title,
+            "artists" to track.artists.take(8).map { it.name.take(200) },
+            "album" to track.album?.title?.take(300),
             "durationMs" to track.duration,
-            "coverUrl" to cover,
+            "coverUrl" to cover?.take(2048),
             "isExplicit" to track.isExplicit,
-            "track" to json.parseToJsonElement(
-                json.encodeToString(Track.serializer(), track)
-            ).jsonObject.toChannelMap()
+            "track" to payload.toChannelMap()
         )
+    }
+
+    /// Iterative depth/node check for a payload about to
+    /// cross the channel (mirrors the Dart bind: depth <= 8).
+    /// Checked before the recursive channel conversion, so
+    /// a deeply nested extras object cannot overflow it.
+    private fun jsonShapeOk(root: kotlinx.serialization.json.JsonElement):
+        Boolean {
+        var nodes = 0
+        val stack = ArrayDeque<Pair<kotlinx.serialization.json.JsonElement, Int>>()
+        stack.addLast(root to 0)
+        while (stack.isNotEmpty()) {
+            val (value, depth) = stack.removeLast()
+            if (depth > 8) return false
+            if (++nodes > 8192) return false
+            when (value) {
+                is JsonObject ->
+                    value.values.forEach { stack.addLast(it to depth + 1) }
+                is kotlinx.serialization.json.JsonArray ->
+                    value.forEach { stack.addLast(it to depth + 1) }
+                else -> Unit
+            }
+        }
+        return true
     }
 
     private fun JsonObject.toChannelMap(): Map<String, Any?> =
@@ -616,22 +667,42 @@ class EchoBridge(
             else -> null
         }
 
-    private fun channelToJson(value: Any?): kotlinx.serialization.json.JsonElement =
-        when (value) {
+    // Depth-capped before recursion: Dart binds payloads to
+    // depth <= 8, and the bridge re-checks instead of
+    // trusting the channel (a deep payload must fail, not
+    // overflow the stack).
+    private fun channelToJson(
+        value: Any?,
+        depth: Int = 0
+    ): kotlinx.serialization.json.JsonElement {
+        require(depth <= 8) { "Catalog payload does not match" }
+        return when (value) {
             null -> kotlinx.serialization.json.JsonNull
             is String -> kotlinx.serialization.json.JsonPrimitive(value)
             is Boolean -> kotlinx.serialization.json.JsonPrimitive(value)
             is Number -> kotlinx.serialization.json.JsonPrimitive(value)
-            is Map<*, *> -> JsonObject(
-                value.entries.associate {
-                    it.key.toString() to channelToJson(it.value)
+            is Map<*, *> -> {
+                require(value.size <= 256) {
+                    "Catalog payload does not match"
                 }
-            )
-            is List<*> -> kotlinx.serialization.json.JsonArray(
-                value.map { channelToJson(it) }
-            )
+                JsonObject(
+                    value.entries.associate {
+                        it.key.toString() to
+                            channelToJson(it.value, depth + 1)
+                    }
+                )
+            }
+            is List<*> -> {
+                require(value.size <= 256) {
+                    "Catalog payload does not match"
+                }
+                kotlinx.serialization.json.JsonArray(
+                    value.map { channelToJson(it, depth + 1) }
+                )
+            }
             else -> kotlinx.serialization.json.JsonPrimitive(value.toString())
         }
+    }
 
     private suspend fun resolve(
         artifactKey: String,
@@ -675,8 +746,14 @@ class EchoBridge(
                 if (source.type == Streamable.SourceType.DASH) continue
                 out.add(
                     mapOf(
-                        "url" to source.request.url,
-                        "headers" to source.request.headers,
+                        "url" to source.request.url.take(4096),
+                        // Cap headers before the channel, like
+                        // Dart re-caps them after it.
+                        "headers" to source.request.headers.entries
+                            .take(16)
+                            .associate {
+                                it.key.take(128) to it.value.take(2048)
+                            },
                         "kind" to source.type.name,
                         "isVideo" to source.isVideo,
                         "isLive" to source.isLive
@@ -704,8 +781,13 @@ class EchoBridge(
             .pagedData.loadPage(null)
         val out = mutableListOf<Map<String, Any?>>()
         var total = 0
+        // Walk budget: empty/category shelves and unmappable
+        // entities do not advance the output caps, so the
+        // walk itself is bounded too.
+        var examined = 0
         for (shelf in page.data) {
             if (out.size >= 20 || total >= 200) break
+            if (++examined > 2000) break
             val entities: List<EchoMediaItem> = when (shelf) {
                 is Shelf.Lists.Tracks -> shelf.list
                 is Shelf.Lists.Items -> shelf.list
@@ -720,6 +802,7 @@ class EchoBridge(
             val mapped = mutableListOf<Map<String, Any?>>()
             for (item in entities) {
                 if (mapped.size >= 50 || total >= 200) break
+                if (++examined > 2000) break
                 val entity = entityMap(item) ?: continue
                 mapped.add(entity)
                 total++
@@ -743,7 +826,7 @@ class EchoBridge(
     ): List<Map<String, Any?>> {
         val page = feed.getPagedData(feed.notSortTabs.firstOrNull())
             .pagedData.loadPage(null)
-        return page.data.take(200).map { track ->
+        return page.data.take(200).mapNotNull { track ->
             trackMap(
                 if (inheritedExplicit && !track.isExplicit) {
                     track.copy(isExplicit = true)
@@ -782,20 +865,25 @@ class EchoBridge(
         if (payloadJson.toByteArray(Charsets.UTF_8).size > 64 * 1024) {
             return null
         }
+        val payload = json.parseToJsonElement(payloadJson).jsonObject
+        if (!jsonShapeOk(payload)) return null
         val cover = (item.cover as? ImageHolder.NetworkRequestImageHolder)
             ?.request?.url
+        // Artists capped before mapping names; strings capped
+        // to the Dart limits before crossing the channel.
         val artists = when (item) {
-            is Track -> item.artists.map { it.name }
-            is EchoMediaItem.Lists -> item.artists.map { it.name }
+            is Track -> item.artists.take(8).map { it.name.take(200) }
+            is EchoMediaItem.Lists ->
+                item.artists.take(8).map { it.name.take(200) }
             else -> emptyList()
         }
         return mapOf(
             "kind" to kind,
-            "id" to item.id,
-            "title" to item.title,
-            "subtitle" to item.subtitleWithOutE,
-            "artists" to artists.take(8),
-            "coverUrl" to cover,
+            "id" to item.id.take(512),
+            "title" to item.title.take(300),
+            "subtitle" to item.subtitleWithOutE?.take(300),
+            "artists" to artists,
+            "coverUrl" to cover?.take(2048),
             "isExplicit" to when (item) {
                 is Track -> item.isExplicit
                 is Album -> item.isExplicit
@@ -809,8 +897,7 @@ class EchoBridge(
                 else -> null
             },
             "type" to (item as? Track)?.type?.name,
-            "payload" to json.parseToJsonElement(payloadJson)
-                .jsonObject.toChannelMap()
+            "payload" to payload.toChannelMap()
         )
     }
 
