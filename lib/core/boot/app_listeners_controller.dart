@@ -6,6 +6,7 @@ import 'package:hutatsu/core/di/injector.dart';
 import 'package:hutatsu/core/lifecycle/disposable_scope.dart';
 import 'package:hutatsu/core/locale/locale_controller.dart';
 import 'package:hutatsu/core/network/network_status.dart';
+import 'package:hutatsu/core/privacy/incognito_mode.dart';
 import 'package:hutatsu/core/theme/app_font_prefs.dart';
 import 'package:hutatsu/core/theme/theme_controller.dart';
 import 'package:hutatsu/core/ui/home_rows_prefs.dart';
@@ -55,6 +56,9 @@ class HutatsuAppListenersController {
       _onMetadataProviderChanged,
     );
     scope.addListener(HomeRowsPrefs.revision, _onHomeRowsChanged);
+    // Incognito hides the personal taste row outright (ronde 71):
+    // re-merge Home the moment it flips, in either direction.
+    scope.addListener(IncognitoMode.notifier, _onHomeRowsChanged);
     scope.addListener(NetworkStatus.online, _onNetworkChanged);
   }
 

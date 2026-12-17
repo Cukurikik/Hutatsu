@@ -3250,5 +3250,10 @@
 	"smartTypeNovel": "Roman",
 	"smartUnreadableNote": "Les collections intelligentes de cet appareil n'ont pas pu être lues (elles viennent peut-être d'une version plus récente). Elles sont conservées intactes ; la création et la modification sont en pause.",
 	"smartCorruptNote": "Certaines collections intelligentes de cet appareil n'ont pas pu être lues et sont conservées intactes. Celles affichées fonctionnent toujours ; la création et la modification ne sont pas en pause.",
-	"smartOrderTruncated": "{count} titres correspondants n'ont pas pu être inclus dans l'ordre mémorisé (limite atteinte ou identifiant inutilisable)."
+	"smartOrderTruncated": "{count} titres correspondants n'ont pas pu être inclus dans l'ordre mémorisé (limite atteinte ou identifiant inutilisable).",
+	"becauseYou": "Parce que tu…",
+	"becauseYouFinished": "Parce que tu as terminé {title} · {genres}",
+	"becauseYouWatching": "Parce que tu regardes {title} · {genres}",
+	"becauseYouReading": "Parce que tu lis {title} · {genres}",
+	"becauseYouToggleSubtitle": "Choix personnels issus des genres que tu as terminés ou que tu suis, calculés sur cet appareil."
 }

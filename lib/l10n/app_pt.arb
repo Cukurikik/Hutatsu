@@ -3402,5 +3402,10 @@
 	"smartTypeNovel": "Novela",
 	"smartUnreadableNote": "Não foi possível ler as coleções inteligentes deste dispositivo (podem vir de uma versão mais nova). Elas são mantidas intactas; criar ou editar está pausado.",
 	"smartCorruptNote": "Algumas coleções inteligentes neste dispositivo não puderam ser lidas e são mantidas intactas. As exibidas continuam funcionando; criar ou editar não está pausado.",
-	"smartOrderTruncated": "{count} títulos correspondentes não puderam ser incluídos na ordem lembrada (limite atingido ou id inutilizável)."
+	"smartOrderTruncated": "{count} títulos correspondentes não puderam ser incluídos na ordem lembrada (limite atingido ou id inutilizável).",
+	"becauseYou": "Porque você…",
+	"becauseYouFinished": "Porque você terminou {title} · {genres}",
+	"becauseYouWatching": "Porque você está assistindo {title} · {genres}",
+	"becauseYouReading": "Porque você está lendo {title} · {genres}",
+	"becauseYouToggleSubtitle": "Escolhas pessoais de gêneros que você terminou ou acompanha, calculadas neste dispositivo."
 }

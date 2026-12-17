@@ -7602,4 +7602,26 @@ class AppLocalizationsEs extends AppLocalizations {
   String smartOrderTruncated(int count) {
     return '$count títulos coincidentes no pudieron incluirse en el orden recordado (límite alcanzado o id no utilizable).';
   }
+
+  @override
+  String get becauseYou => 'Porque tú…';
+
+  @override
+  String becauseYouFinished(String title, String genres) {
+    return 'Porque terminaste $title · $genres';
+  }
+
+  @override
+  String becauseYouWatching(String title, String genres) {
+    return 'Porque estás viendo $title · $genres';
+  }
+
+  @override
+  String becauseYouReading(String title, String genres) {
+    return 'Porque estás leyendo $title · $genres';
+  }
+
+  @override
+  String get becauseYouToggleSubtitle =>
+      'Recomendaciones personales de géneros que terminaste o sigues, calculadas en este dispositivo.';
 }

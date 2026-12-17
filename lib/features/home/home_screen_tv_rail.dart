@@ -28,6 +28,7 @@ class TvRail extends StatelessWidget {
     this.showTitle = true,
     this.badgeOf,
     this.dimmedOf,
+    this.subtitleOf,
   });
 
   /// False drops the row title and the space above it, for a row whose
@@ -40,6 +41,11 @@ class TvRail extends StatelessWidget {
 
   /// True dims a card while it is not focused (an episode that has aired).
   final bool Function(MediaItem item)? dimmedOf;
+
+  /// A line under the poster (the "Because You…" reason), or null
+  /// for none. Drawn even on plain-poster rails, and folded into
+  /// the card's semantic label.
+  final String? Function(MediaItem item)? subtitleOf;
 
   /// Slide the row only near its edges; see
   /// [TvFocusable.focusScrollEdgeMargin].
@@ -105,7 +111,11 @@ class TvRail extends StatelessWidget {
         : cardWidth / firstAspect;
     // Space under the art: nothing for plain posters (just headroom for the
     // focus scale-up), else the in-card or under-card title.
-    double below(bool inside) => plainPosters ? 14 : (inside ? 20 : 44);
+    final subtitleHeight = subtitleOf == null
+        ? 0.0
+        : MediaQuery.textScalerOf(context).scale(13) * 1.25 * 2 + 8;
+    double below(bool inside) =>
+        (plainPosters ? 14 : (inside ? 20 : 44)) + subtitleHeight;
     final rowHeight = items.fold<double>(cardHeight + below(titleInside), (
       height,
       item,
@@ -244,6 +254,7 @@ class TvRail extends StatelessWidget {
                 final itemHeight = aspect == null
                     ? (defaultWide ? 135.0 : 225.0) * cardScale
                     : itemWidth / aspect;
+                final subtitle = subtitleOf?.call(item);
                 final itemTitleInside = posterTitleInside(
                   context,
                   wide: aspect == null ? defaultWide : aspect > 1,
@@ -299,7 +310,9 @@ class TvRail extends StatelessWidget {
                             onLongPress: onLongPress == null
                                 ? null
                                 : () => onLongPress!(item),
-                            semanticLabel: item.title,
+                            semanticLabel: subtitle == null
+                                ? item.title
+                                : '${item.title}. $subtitle',
                             builder: (focused) => _decorate(
                               item,
                               focused,
@@ -319,6 +332,25 @@ class TvRail extends StatelessWidget {
                             ),
                           ),
                         ),
+                        if (subtitle != null) ...[
+                          const SizedBox(height: 6),
+                          // The focusable already announces title+reason.
+                          ExcludeSemantics(
+                            child: SizedBox(
+                              width: itemWidth,
+                              child: Text(
+                                subtitle,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  color: Colors.white.withValues(alpha: 0.72),
+                                  fontSize: 13,
+                                  height: 1.25,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
                         if (!plainPosters && !itemTitleInside) ...[
                           const SizedBox(height: 10),
                           // The focusable already announces the title.

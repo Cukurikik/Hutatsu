@@ -7624,4 +7624,26 @@ class AppLocalizationsAr extends AppLocalizations {
   String smartOrderTruncated(int count) {
     return 'تعذّر إدراج $count من العناوين المطابقة في الترتيب المحفوظ (تم بلوغ الحد أو المعرّف غير قابل للاستخدام).';
   }
+
+  @override
+  String get becauseYou => 'لأنك…';
+
+  @override
+  String becauseYouFinished(String title, String genres) {
+    return 'لأنك أنهيت $title · $genres';
+  }
+
+  @override
+  String becauseYouWatching(String title, String genres) {
+    return 'لأنك تشاهد $title · $genres';
+  }
+
+  @override
+  String becauseYouReading(String title, String genres) {
+    return 'لأنك تقرأ $title · $genres';
+  }
+
+  @override
+  String get becauseYouToggleSubtitle =>
+      'اختيارات شخصية من الأنواع التي أنهيتها أو تتابعها، تُحسب على هذا الجهاز.';
 }

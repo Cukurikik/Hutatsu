@@ -3401,5 +3401,10 @@
 	"smartTypeNovel": "Roman",
 	"smartUnreadableNote": "Bu cihazdaki akıllı koleksiyonlar okunamadı (daha yeni bir sürümden geliyor olabilirler). Olduğu gibi korunuyorlar; oluşturma ve düzenleme duraklatıldı.",
 	"smartCorruptNote": "Bu cihazdaki bazı akıllı koleksiyonlar okunamadı ve olduğu gibi korunuyor. Gösterilenler çalışmaya devam ediyor; oluşturma ve düzenleme duraklatılmadı.",
-	"smartOrderTruncated": "{count} eşleşen başlık hatırlanan sıraya dahil edilemedi (sınıra ulaşıldı veya kimlik kullanılamıyor)."
+	"smartOrderTruncated": "{count} eşleşen başlık hatırlanan sıraya dahil edilemedi (sınıra ulaşıldı veya kimlik kullanılamıyor).",
+	"becauseYou": "Çünkü sen…",
+	"becauseYouFinished": "{title} bitirdiğin için · {genres}",
+	"becauseYouWatching": "{title} izlediğin için · {genres}",
+	"becauseYouReading": "{title} okuduğun için · {genres}",
+	"becauseYouToggleSubtitle": "Bitirdiğin veya takip ettiğin türlerden kişisel seçimler, bu cihazda hesaplanır."
 }

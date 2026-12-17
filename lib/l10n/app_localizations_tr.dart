@@ -7575,4 +7575,26 @@ class AppLocalizationsTr extends AppLocalizations {
   String smartOrderTruncated(int count) {
     return '$count eşleşen başlık hatırlanan sıraya dahil edilemedi (sınıra ulaşıldı veya kimlik kullanılamıyor).';
   }
+
+  @override
+  String get becauseYou => 'Çünkü sen…';
+
+  @override
+  String becauseYouFinished(String title, String genres) {
+    return '$title bitirdiğin için · $genres';
+  }
+
+  @override
+  String becauseYouWatching(String title, String genres) {
+    return '$title izlediğin için · $genres';
+  }
+
+  @override
+  String becauseYouReading(String title, String genres) {
+    return '$title okuduğun için · $genres';
+  }
+
+  @override
+  String get becauseYouToggleSubtitle =>
+      'Bitirdiğin veya takip ettiğin türlerden kişisel seçimler, bu cihazda hesaplanır.';
 }

@@ -7582,4 +7582,26 @@ class AppLocalizationsId extends AppLocalizations {
   String smartOrderTruncated(int count) {
     return '$count judul yang cocok tidak dapat dimasukkan ke urutan yang diingat (batas tercapai atau id tidak dapat dipakai).';
   }
+
+  @override
+  String get becauseYou => 'Karena Kamu…';
+
+  @override
+  String becauseYouFinished(String title, String genres) {
+    return 'Karena kamu menyelesaikan $title · $genres';
+  }
+
+  @override
+  String becauseYouWatching(String title, String genres) {
+    return 'Karena kamu sedang menonton $title · $genres';
+  }
+
+  @override
+  String becauseYouReading(String title, String genres) {
+    return 'Karena kamu sedang membaca $title · $genres';
+  }
+
+  @override
+  String get becauseYouToggleSubtitle =>
+      'Pilihan personal dari genre yang kamu selesaikan atau ikuti, dihitung di perangkat ini.';
 }

@@ -13035,6 +13035,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count} matched titles could not be included in the remembered order (limit reached or unusable id).'**
   String smartOrderTruncated(int count);
+
+  /// No description provided for @becauseYou.
+  ///
+  /// In en, this message translates to:
+  /// **'Because You…'**
+  String get becauseYou;
+
+  /// No description provided for @becauseYouFinished.
+  ///
+  /// In en, this message translates to:
+  /// **'Because you finished {title} · {genres}'**
+  String becauseYouFinished(String title, String genres);
+
+  /// No description provided for @becauseYouWatching.
+  ///
+  /// In en, this message translates to:
+  /// **'Because you\'re watching {title} · {genres}'**
+  String becauseYouWatching(String title, String genres);
+
+  /// No description provided for @becauseYouReading.
+  ///
+  /// In en, this message translates to:
+  /// **'Because you\'re reading {title} · {genres}'**
+  String becauseYouReading(String title, String genres);
+
+  /// No description provided for @becauseYouToggleSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Personal picks from genres you finished or are following, worked out on this device.'**
+  String get becauseYouToggleSubtitle;
 }
 
 class _AppLocalizationsDelegate

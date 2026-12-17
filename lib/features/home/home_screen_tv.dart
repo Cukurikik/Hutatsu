@@ -58,6 +58,7 @@ import '../../core/ui/source_switcher.dart';
 import '../player/tv_playback_launch.dart';
 import '../sources/source_picker_row_actions.dart';
 import 'home_screen.dart' show HomeLoadedEmptyView;
+import 'because_you_row.dart';
 import 'cubit/home_cubit.dart';
 import 'streaming_services_row.dart';
 import 'home_catalogue_prefs.dart';
@@ -1024,6 +1025,25 @@ section.more == null
     required StreamKind kind,
   }) {
     final focused = _focusedFor(kind.name);
+    // Taste picks for this pane, ranked on-device from the sections
+    // already loaded. Injected as a synthetic rail below — never
+    // added to [sections], so the screensaver/backdrop pool (which
+    // reads sections) cannot leak personal picks, and the reason
+    // text is the same one phone shows.
+    final becausePicks = context.read<HomeCubit>().becauseYouPicksForTv(
+      sections,
+      kind,
+    );
+    final becauseSection = becausePicks.isEmpty
+        ? null
+        : HomeSection(
+            title: context.l10n.becauseYou,
+            items: [for (final pick in becausePicks) pick.item],
+          );
+    final becauseReasons = {
+      for (final pick in becausePicks)
+        pick.item: becauseYouReasonText(context, pick.reason),
+    };
     return TvBackdropStage(
       focused: focused,
       fallback: _firstTitle(sections, history),
@@ -1065,6 +1085,30 @@ section.more == null
                 firstAutofocus: autofocus && history.isEmpty && !loading,
               ),
             ),
+          if (becauseSection != null)
+            SliverToBoxAdapter(
+              child: KeyedSubtree(
+                key: PageStorageKey<String>('tv-home-because-you-${kind.name}'),
+                child: TvRail(
+                  section: becauseSection,
+                  onTap: _openDetail,
+                  onLongPress: _showInfo,
+                  onSeeAll: () => _openSeeAll(becauseSection),
+                  focusScrollAlignment: 0,
+                  focusScrollCurve: _kRowGlide,
+                  focusScrollDuration: _kRowGlideTime,
+                  focusScrollEdgeMargin: _kRowEdge,
+                  plainPosters: true,
+                  subtitleOf: (item) => becauseReasons[item],
+                  onFocusItem: (item) => focused.value = item,
+                  firstAutofocus:
+                      autofocus &&
+                      history.isEmpty &&
+                      !(kind == StreamKind.movie && _streamingRailApplies) &&
+                      !loading,
+                ),
+              ),
+            ),
           // Built as they come near the screen: every row used to be built
           // at once, poster cards and all, even a dozen rows down the page.
           SliverList(
@@ -1088,6 +1132,7 @@ section.more == null
                   firstAutofocus:
                       autofocus &&
                       history.isEmpty &&
+                      becauseSection == null &&
                       !(kind == StreamKind.movie && _streamingRailApplies) &&
                       i == 0 &&
                       !loading,

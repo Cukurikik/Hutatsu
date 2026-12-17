@@ -27,6 +27,7 @@ import '../../../core/zmode/metadata_repository.dart';
 import '../../../core/zmode/zmode_ids.dart';
 import '../../../core/zmode/zmode_module.dart' show browseKindFor;
 import '../../../core/zmode/zmode_prefs.dart';
+import 'because_you_inputs.dart';
 import 'home_cache.dart';
 import 'home_rows_composer.dart';
 import 'tracker_home_rows.dart';
@@ -460,6 +461,9 @@ class HomeCubit extends Cubit<HomeState> {
       withTrackerRows: withTrackerRows,
       kind: kind,
       withStreamingRail: withRail,
+      // Taste picks need a metadata catalogue pool; a source-backed
+      // home does not offer the row at all.
+      withBecauseYou: kind != null,
     );
     final saved = HomeRowsPrefs.savedFor(layoutKey);
     final layout = sanitizeLayout(
@@ -469,12 +473,26 @@ class HomeCubit extends Cubit<HomeState> {
             withTrackerRows: withTrackerRows,
             kind: kind,
             withStreamingRail: withRail,
+            withBecauseYou: kind != null,
           ),
       available,
     );
+    // Ranked from the sections already in hand plus the active
+    // profile's local library/ledger/history — no fetch, and empty
+    // (row absent) whenever cold, incognito, or opted out. The
+    // cached tracker library stands in on the remembered-home paint
+    // so exclusions hold from the first frame.
+    final picks = kind == null
+        ? const <BecauseYouPick>[]
+        : becauseYouPicks(
+            sections: sections,
+            kind: kind,
+            trackerLibrary: library ?? _trackerCache?.$2,
+          );
     return mergeHomeRows(
       layout: layout,
       rowSections: rowSections,
+      becauseYouRow: picks.isEmpty ? null : BecauseYouHomeRow(picks),
       trackerRows: library != null && tracker != null
           ? buildTrackerHomeRows(
               trackerName: tracker.displayName,
@@ -656,6 +674,28 @@ class HomeCubit extends Cubit<HomeState> {
       return;
     }
     return load(reset: true);
+  }
+
+  /// Taste picks for one TV catalogue pane, from that pane's
+  /// already-loaded [sections]. TV does not read the phone row
+  /// arrangement; it injects these as a synthetic rail, so the
+  /// per-profile opt-out and incognito still apply here, while the
+  /// editor's per-layout hide stays a phone arrangement choice.
+  /// The tracker library only joins when it was fetched for this
+  /// pane's kind — the other pane seeds from the own list and
+  /// ledger, which are kind-filtered inside.
+  List<BecauseYouPick> becauseYouPicksForTv(
+    List<HomeSection> sections,
+    StreamKind streamKind,
+  ) {
+    final kind = streamKind == StreamKind.movie
+        ? ZKind.movie
+        : ZKind.anime;
+    return becauseYouPicks(
+      sections: sections,
+      kind: kind,
+      trackerLibrary: _browseKind == kind ? _trackerCache?.$2 : null,
+    );
   }
 
   /// Cached rows for [kind], if a previous load/prefetch already has them.

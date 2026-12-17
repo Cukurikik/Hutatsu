@@ -7350,6 +7350,27 @@ class AppLocalizationsZh extends AppLocalizations {
   String smartOrderTruncated(int count) {
     return '$count 个匹配的标题无法纳入记住的顺序（已达上限或 id 不可用）。';
   }
+
+  @override
+  String get becauseYou => '因为你…';
+
+  @override
+  String becauseYouFinished(String title, String genres) {
+    return '因为你看完了$title · $genres';
+  }
+
+  @override
+  String becauseYouWatching(String title, String genres) {
+    return '因为你正在看$title · $genres';
+  }
+
+  @override
+  String becauseYouReading(String title, String genres) {
+    return '因为你正在读$title · $genres';
+  }
+
+  @override
+  String get becauseYouToggleSubtitle => '根据你看完或正在追的类型，在本机计算的个人推荐。';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -13395,4 +13416,25 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String smartOrderTruncated(int count) {
     return '$count 個符合的標題無法納入記住的順序（已達上限或 id 不可用）。';
   }
+
+  @override
+  String get becauseYou => '因為你…';
+
+  @override
+  String becauseYouFinished(String title, String genres) {
+    return '因為你看完了$title · $genres';
+  }
+
+  @override
+  String becauseYouWatching(String title, String genres) {
+    return '因為你正在看$title · $genres';
+  }
+
+  @override
+  String becauseYouReading(String title, String genres) {
+    return '因為你正在讀$title · $genres';
+  }
+
+  @override
+  String get becauseYouToggleSubtitle => '根據你看完或正在追的類型，在本機計算的個人推薦。';
 }

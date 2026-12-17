@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../core/di/injector.dart';
+import '../../core/profiles/viewer_profile.dart';
 import '../../core/models/home_row.dart';
 import '../../core/models/watch_status.dart';
 import '../../core/mode/content_mode.dart';
@@ -19,6 +20,7 @@ import '../../core/zmode/zmode_ids.dart';
 import '../../core/zmode/zmode_module.dart' show browseKindFor;
 import '../../core/zmode/zmode_prefs.dart';
 import '../../l10n/l10n.dart';
+import '../home/because_you_prefs.dart';
 import '../home/cubit/home_cubit.dart';
 import '../home/cubit/home_rows_composer.dart';
 import '../home/cubit/tracker_home_rows.dart';
@@ -174,9 +176,11 @@ class _HomeRowsScreenState extends State<HomeRowsScreen> {
           withTrackerRows: _withTrackerRows,
           kind: _kind,
           withStreamingRail: streamingRailForLayout(_layoutKey),
+          withBecauseYou: _withTrackerRows,
         );
     _layout = sanitizeLayout(stored, [
       localContinueRowId,
+      if (_withTrackerRows) becauseYouRowId,
       if (streamingRailForLayout(_layoutKey)) streamingServicesRowId,
       if (_withTrackerRows) ...trackerRowIdsFor(_kind),
       ...sectionIds,
@@ -272,6 +276,10 @@ class _HomeRowsScreenState extends State<HomeRowsScreen> {
   /// Reading layouts relabel the status rows ("Reading", "Plan to read"),
   /// exactly like the rows do on Home.
   bool get _reading => _kind == ZKind.manga || _kind == ZKind.novel;
+
+  ProfileId get _profileId => sl.isRegistered<ViewerProfileStore>()
+      ? sl<ViewerProfileStore>().dataProfileId
+      : kDefaultProfileId;
 
   Future<void> _save() => HomeRowsPrefs.save(
     _layoutKey,
@@ -390,6 +398,31 @@ class _HomeRowsScreenState extends State<HomeRowsScreen> {
                       ),
                     ],
                   ),
+                  const SizedBox(height: 14),
+                  // The per-profile opt-out, beside the per-layout
+                  // hide above: this one follows the profile (and
+                  // the TV rail), the arrangement switch does not.
+                  SettingsCard(
+                    children: [
+                      SettingsTile(
+                        icon: Icons.auto_awesome_outlined,
+                        title: l10n.becauseYou,
+                        subtitle: l10n.becauseYouToggleSubtitle,
+                        subtitleMaxLines: null,
+                        trailing: Switch.adaptive(
+                          value: BecauseYouPrefs.enabledFor(_profileId),
+                          activeThumbColor: AppColors.accent,
+                          onChanged: (v) async {
+                            await BecauseYouPrefs.setEnabledFor(
+                              _profileId,
+                              v,
+                            );
+                            if (mounted) setState(() {});
+                          },
+                        ),
+                      ),
+                    ],
+                  ),
                   Padding(
                     padding: const EdgeInsets.fromLTRB(28, 14, 22, 0),
                     child: Text(
@@ -483,6 +516,7 @@ class _HomeRowsScreenState extends State<HomeRowsScreen> {
     }
     if (id == EntityId(newEpisodesRowId)) return l10n.homeRowNewEpisodes;
     if (id == EntityId(streamingServicesRowId)) return l10n.streamingServices;
+    if (id == EntityId(becauseYouRowId)) return l10n.becauseYou;
     if (id.startsWith('section:')) return id.substring('section:'.length);
     final status = WatchStatus.values.asNameMap()[id.substring(
       'tracker:'.length,

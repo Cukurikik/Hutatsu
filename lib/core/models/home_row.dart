@@ -1,4 +1,5 @@
 import 'home_section.dart';
+import 'media_item.dart';
 import 'watch_status.dart';
 import '../tracker/tracker.dart';
 import '../zmode/zmode_ids.dart';
@@ -91,6 +92,79 @@ final class TrackerListHomeRow extends HomeRow {
   EntityId get id => EntityId('tracker:${status.name}');
 }
 
+/// Why one "Because You…" pick was chosen: the seed title that
+/// contributed most to it, whether that seed was finished (or is
+/// still being followed), and the genres the two genuinely share.
+/// Computed with the score, never attached by the UI afterwards.
+final class BecauseYouReason {
+  const BecauseYouReason({
+    required this.seedTitle,
+    required this.seedCompleted,
+    required this.genres,
+    this.reading = false,
+  });
+
+  final String seedTitle;
+  final bool seedCompleted;
+
+  /// Reading wording ("you're reading") instead of watching.
+  final bool reading;
+
+  /// Shared genres, display spelling, strongest first.
+  final List<String> genres;
+
+  @override
+  bool operator ==(Object other) =>
+      other is BecauseYouReason &&
+      other.seedTitle == seedTitle &&
+      other.seedCompleted == seedCompleted &&
+      other.reading == reading &&
+      other.genres.length == genres.length &&
+      [
+        for (var i = 0; i < genres.length; i++) other.genres[i] == genres[i],
+      ].every((e) => e);
+  @override
+  int get hashCode =>
+      Object.hash(seedTitle, seedCompleted, reading, Object.hashAll(genres));
+}
+
+/// One ranked "Because You…" recommendation with its reason.
+final class BecauseYouPick {
+  const BecauseYouPick({
+    required this.item,
+    required this.reason,
+    required this.score,
+  });
+
+  final MediaItem item;
+  final BecauseYouReason reason;
+
+  /// Taste score (summed genre affinity). Ranking only, never shown.
+  final int score;
+
+  @override
+  bool operator ==(Object other) =>
+      other is BecauseYouPick &&
+      other.item == item &&
+      other.reason == reason &&
+      other.score == score;
+  @override
+  int get hashCode => Object.hash(item, reason, score);
+}
+
+/// The local taste row (ronde 71): recommendations ranked on-device
+/// from the active profile's finished/followed genres, over the
+/// catalogue sections Home already loaded. Only ever emitted with
+/// picks — cold start is absence, not an empty row.
+final class BecauseYouHomeRow extends HomeRow {
+  const BecauseYouHomeRow(this.picks);
+
+  final List<BecauseYouPick> picks;
+
+  @override
+  EntityId get id => EntityId(becauseYouRowId);
+}
+
 /// The streaming-service rail: a horizontal strip of service logos (Netflix,
 /// Prime Video, Crunchyroll …) for the user's country, each opening that
 /// service's catalogue.
@@ -109,6 +183,7 @@ final class StreamingServicesHomeRow extends HomeRow {
 // the available-id list without instantiating rows.
 
 const RowId localContinueRowId = RowId('local:continue');
+const RowId becauseYouRowId = RowId('local:because-you');
 const RowId trackerContinueRowId = RowId('tracker:continue');
 const RowId newEpisodesRowId = RowId('tracker:new-episodes');
 

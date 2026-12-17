@@ -3927,5 +3927,13 @@
 	"smartUnreadableNote": "Smart collections on this device could not be read (they may come from a newer version). They are kept untouched; creating or editing is paused.",
 	"smartCorruptNote": "Some smart collections on this device could not be read and are kept untouched. The ones shown still work, and creating or editing is not paused.",
 	"smartOrderTruncated": "{count} matched titles could not be included in the remembered order (limit reached or unusable id).",
-	"@smartOrderTruncated": {"placeholders": {"count": {"type": "int"}}}
+	"@smartOrderTruncated": {"placeholders": {"count": {"type": "int"}}},
+	"becauseYou": "Because You…",
+	"becauseYouFinished": "Because you finished {title} · {genres}",
+	"@becauseYouFinished": {"placeholders": {"title": {"type": "String"}, "genres": {"type": "String"}}},
+	"becauseYouWatching": "Because you're watching {title} · {genres}",
+	"@becauseYouWatching": {"placeholders": {"title": {"type": "String"}, "genres": {"type": "String"}}},
+	"becauseYouReading": "Because you're reading {title} · {genres}",
+	"@becauseYouReading": {"placeholders": {"title": {"type": "String"}, "genres": {"type": "String"}}},
+	"becauseYouToggleSubtitle": "Personal picks from genres you finished or are following, worked out on this device."
 }

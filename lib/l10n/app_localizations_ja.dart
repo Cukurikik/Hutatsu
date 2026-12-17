@@ -7421,4 +7421,25 @@ class AppLocalizationsJa extends AppLocalizations {
   String smartOrderTruncated(int count) {
     return '一致したタイトル $count 件を記憶する順序に含められませんでした（上限到達または使用できないID）。';
   }
+
+  @override
+  String get becauseYou => 'あなたが…';
+
+  @override
+  String becauseYouFinished(String title, String genres) {
+    return '$titleを完走したから · $genres';
+  }
+
+  @override
+  String becauseYouWatching(String title, String genres) {
+    return '$titleを視聴中だから · $genres';
+  }
+
+  @override
+  String becauseYouReading(String title, String genres) {
+    return '$titleを読書中だから · $genres';
+  }
+
+  @override
+  String get becauseYouToggleSubtitle => '完走・視聴中のジャンルから、この端末で計算したおすすめです。';
 }

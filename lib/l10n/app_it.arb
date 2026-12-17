@@ -3250,5 +3250,10 @@
 	"smartTypeNovel": "Romanzo",
 	"smartUnreadableNote": "Impossibile leggere le raccolte intelligenti su questo dispositivo (potrebbero provenire da una versione più recente). Sono conservate intatte; creazione e modifica sono in pausa.",
 	"smartCorruptNote": "Alcune raccolte intelligenti su questo dispositivo non sono state lette e sono conservate intatte. Quelle mostrate funzionano ancora; creazione e modifica non sono in pausa.",
-	"smartOrderTruncated": "{count} titoli corrispondenti non sono stati inclusi nell'ordine memorizzato (limite raggiunto o id inutilizzabile)."
+	"smartOrderTruncated": "{count} titoli corrispondenti non sono stati inclusi nell'ordine memorizzato (limite raggiunto o id inutilizzabile).",
+	"becauseYou": "Perché tu…",
+	"becauseYouFinished": "Perché hai finito {title} · {genres}",
+	"becauseYouWatching": "Perché stai guardando {title} · {genres}",
+	"becauseYouReading": "Perché stai leggendo {title} · {genres}",
+	"becauseYouToggleSubtitle": "Scelte personali dai generi che hai finito o stai seguendo, calcolate su questo dispositivo."
 }

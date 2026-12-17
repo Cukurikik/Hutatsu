@@ -55,6 +55,7 @@ import '../reader/manga_reader_screen.dart';
 import '../reader/novel_reader_screen.dart';
 import '../sources/source_picker_row_actions.dart';
 import '../update/update_dialog.dart';
+import 'because_you_row.dart';
 import 'continue_section.dart';
 import '../../core/ui/placement_slide.dart';
 import 'my_list_screen.dart';
@@ -1382,6 +1383,17 @@ class _HomeViewState extends State<_HomeView> {
       onSeeAll: () => Navigator.of(context).pushStreamingServices<void>(),
     ),
     ProviderHomeRow(:final section) => _sectionRow(section),
+    BecauseYouHomeRow(:final picks) => BecauseYouRow(
+      picks: picks,
+      onTap: _openDetail,
+      onLongPress: _showInfo,
+      onSeeAll: () => _openSeeAll(
+        HomeSection(
+          title: context.l10n.becauseYou,
+          items: [for (final pick in picks) pick.item],
+        ),
+      ),
+    ),
     TrackerContinueHomeRow(:final items, :final trackerName) =>
       TrackerContinueSection(
         items: items,

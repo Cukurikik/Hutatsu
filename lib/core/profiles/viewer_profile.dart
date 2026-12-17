@@ -927,6 +927,10 @@ class ViewerProfileStore {
       'list_categories',
       'library_sync_meta',
       'activity_ledger',
+      // Per-profile "Because You" opt-out keys (ronde 71); the
+      // layout arrangements in this box are unscoped and untouched
+      // by the prefix sweep.
+      'home_rows_prefs',
     ]) {
       if (!Hive.isBoxOpen(name)) continue;
       // Boxes open with different value types (watch/read history and the

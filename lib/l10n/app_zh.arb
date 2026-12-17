@@ -3250,5 +3250,10 @@
 	"smartTypeNovel": "小说",
 	"smartUnreadableNote": "无法读取此设备上的智能收藏（可能来自较新的版本）。它们将被原样保留；创建和编辑已暂停。",
 	"smartCorruptNote": "此设备上的部分智能收藏无法读取，已原样保留。显示的收藏仍可使用，创建和编辑未暂停。",
-	"smartOrderTruncated": "{count} 个匹配的标题无法纳入记住的顺序（已达上限或 id 不可用）。"
+	"smartOrderTruncated": "{count} 个匹配的标题无法纳入记住的顺序（已达上限或 id 不可用）。",
+	"becauseYou": "因为你…",
+	"becauseYouFinished": "因为你看完了{title} · {genres}",
+	"becauseYouWatching": "因为你正在看{title} · {genres}",
+	"becauseYouReading": "因为你正在读{title} · {genres}",
+	"becauseYouToggleSubtitle": "根据你看完或正在追的类型，在本机计算的个人推荐。"
 }
