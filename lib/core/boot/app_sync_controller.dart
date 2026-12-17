@@ -88,33 +88,44 @@ class HutatsuAppSyncController {
   }
 
   Future<void> checkSubscriptions({bool syncCloudStream = false}) async {
-    if (!_platform.isAndroid ||
+    // Android (native worker + foreground) and iPhone/iPad (ronde 74:
+    // foreground/resume here, BGTaskScheduler in the background).
+    // tvOS reports as iOS in Dart but has neither surface.
+    final supported =
+        _platform.isAndroid || (_platform.isIos && !isAppleTv);
+    if (!supported ||
         !sl.isRegistered<SubscriptionChecker>() ||
         !sl.isRegistered<SubscriptionStore>()) {
       return;
     }
     // Collect what the background CloudStream worker found while the app was
     // closed. Before the cooldown: resuming should always show them.
-    await collectNativeAlerts();
+    // Android-only: the native worker does not exist on iOS.
+    if (_platform.isAndroid) await collectNativeAlerts();
     final now = DateTime.now();
     if (_lastSubscriptionCheck != null &&
         now.difference(_lastSubscriptionCheck!) < subscriptionCheckCooldown) {
       return;
     }
     try {
-      if (syncCloudStream) {
+      if (syncCloudStream && _platform.isAndroid) {
         await CsNotify.sync(sl<SubscriptionStore>().all());
       }
       await sl<SubscriptionChecker>().checkAll();
-      await CsNotify.checkNow();
+      if (_platform.isAndroid) await CsNotify.checkNow();
       // Only a completed check consumes the cooldown (ronde 20): stamping
       // it before the try meant a failed check still silenced the next
       // resume check for 15 minutes.
       _lastSubscriptionCheck = now;
       // That run finishes in the background a few seconds later.
-      unawaited(
-        Future<void>.delayed(const Duration(seconds: 25), collectNativeAlerts),
-      );
+      if (_platform.isAndroid) {
+        unawaited(
+          Future<void>.delayed(
+            const Duration(seconds: 25),
+            collectNativeAlerts,
+          ),
+        );
+      }
     } catch (e) {
       ErrorReporting.info('[notify] foreground check failed · $e');
     }

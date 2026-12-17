@@ -13,7 +13,23 @@ import 'package:hutatsu/core/types/id_url_types.dart';
 /// list from the same method. Best-effort — a per-show failure is swallowed so one dead
 /// source can't block the rest.
 class SubscriptionChecker {
-  SubscriptionChecker(this._repo, this._store, [this._log]);
+  SubscriptionChecker(
+    this._repo,
+    this._store, [
+    this._log,
+    this.includeSubscription,
+    this.redactTitles,
+  ]);
+
+  /// Optional per-subscription filter (ronde 74): the iOS
+  /// background/foreground path excludes NSFW-source and `cs:`
+  /// subscriptions; null (Android) checks everything as before.
+  final bool Function(Subscription sub)? includeSubscription;
+
+  /// Optional Lock Screen redaction (ronde 74): while any NSFW
+  /// switch is on, the notification title is generic. The in-app
+  /// alert log still records the real title behind the profile.
+  final bool Function()? redactTitles;
 
   /// Where alerts are also written so they outlive the tray notification.
   final EpisodeAlertLog? _log;
@@ -46,6 +62,9 @@ class SubscriptionChecker {
         // CS sources are handled by the native background worker (it can run
         // while the app is closed); skip them here to avoid double alerts.
         if (sub.sourceId.startsWith('cs:')) continue;
+        if (includeSubscription != null && !includeSubscription!(sub)) {
+          continue;
+        }
         try {
           final eps = await _repo
               .episodes(sub.url, sourceId: sub.sourceId)
@@ -59,7 +78,7 @@ class SubscriptionChecker {
             if (sub.lastCount > 0) {
               await NotificationService.instance.showNewEpisode(
                 id: EntityNumericId(sub.key.hashCode & 0x7fffffff),
-                title: sub.title,
+                title: (redactTitles?.call() ?? false) ? 'Hutatsu' : sub.title,
                 episode: count,
                 payload: '${sub.sourceId}|${sub.url}',
                 reading: sub.isReading,

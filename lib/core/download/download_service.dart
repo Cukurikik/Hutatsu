@@ -76,6 +76,11 @@ class DownloadService {
   }
 }
 
+/// iOS has no foreground-service isolate: this stub only tells
+/// the plugin the app may background. HLS work actually resumes
+/// through the journal — on foreground launch, and since ronde 74
+/// inside BGProcessingTask windows (see ios_background_tasks.dart).
+/// Nothing here promises continuous background downloading.
 @pragma('vm:entry-point')
 bool _iosOnBackground(ServiceInstance service) => true;
 

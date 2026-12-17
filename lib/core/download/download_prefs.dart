@@ -116,6 +116,28 @@ class DownloadPrefs {
     );
   }
 
+  // ── iOS background tasks (ronde 74), per profile ─────────────────────
+  // Opt-in defaults OFF: BGTaskScheduler windows are granted by iOS,
+  // never guaranteed, and one profile's opt-in must never schedule
+  // background work under another profile. Wi-Fi-only defaults ON
+  // for the processing (download) task.
+
+  String _bgKey(String name) => profileScopedKey(_profileId, 'bg:$name');
+
+  bool get bgTasksEnabled =>
+      Hive.isBoxOpen(boxName) &&
+      (_box.get(_bgKey('enabled'), defaultValue: false) as bool);
+
+  Future<void> setBgTasksEnabled(bool value) =>
+      _box.put(_bgKey('enabled'), value);
+
+  bool get bgWifiOnly =>
+      !Hive.isBoxOpen(boxName) ||
+      (_box.get(_bgKey('wifiOnly'), defaultValue: true) as bool);
+
+  Future<void> setBgWifiOnly(bool value) =>
+      _box.put(_bgKey('wifiOnly'), value);
+
   Future<void> setSmart(SmartDownloadPrefs value) async {
     await _box.put(_smartKey('enabled'), value.enabled);
     await _box.put(

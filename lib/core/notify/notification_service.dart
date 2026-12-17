@@ -6,6 +6,7 @@ import 'package:hutatsu/core/network/network_client.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
+import '../platform/apple_tv.dart';
 import '../platform/platform_info.dart';
 import 'notification_router.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
@@ -14,10 +15,12 @@ import 'package:hutatsu/core/types/id_url_types.dart';
 ///
 /// Two different jobs, with two different platform stories:
 ///
-///   • "New episode" alerts stay ANDROID-ONLY. They depend on the app waking
-///     itself to check what aired, and iOS background refresh is a suggestion
-///     the system is free to ignore — an alert that fires whenever iOS feels
-///     like it is worse than none.
+///   • "New episode" alerts run on Android and iOS (ronde 74; the owner
+///     reversed the Android-only decision). On iOS they depend on
+///     BGTaskScheduler windows the system is free to delay or skip, so
+///     the settings UI states plainly that timing is not guaranteed —
+///     an honest late alert, never a promised one. tvOS has no such
+///     surface and stays a no-op.
 ///   • Push broadcasts ([showMessage]) work on iOS too: APNs does the waking,
 ///     so none of the above applies.
 class NotificationService {
@@ -41,14 +44,27 @@ class NotificationService {
   );
   bool _inited = false;
 
+  /// iPhone/iPad (not tvOS, which Dart also reports as iOS).
+  bool get _isIosPhone => _platform.isIos && !isAppleTv;
+
   Future<bool> get canShowAlerts async {
-    if (!_platform.isAndroid) return false;
-    return await _plugin
-            .resolvePlatformSpecificImplementation<
-              AndroidFlutterLocalNotificationsPlugin
-            >()
-            ?.areNotificationsEnabled() ??
-        false;
+    if (_platform.isAndroid) {
+      return await _plugin
+              .resolvePlatformSpecificImplementation<
+                AndroidFlutterLocalNotificationsPlugin
+              >()
+              ?.areNotificationsEnabled() ??
+          false;
+    }
+    if (_isIosPhone) {
+      final options = await _plugin
+          .resolvePlatformSpecificImplementation<
+            IOSFlutterLocalNotificationsPlugin
+          >()
+          ?.checkPermissions();
+      return options?.isEnabled ?? false;
+    }
+    return false;
   }
 
   Future<void> init() async {
@@ -76,10 +92,19 @@ class NotificationService {
   ///   • Native worker (CS): the zangetsu/notifications channel — openShow for
   ///     live taps (onNewIntent), getInitialNotification for cold/back launch.
   Future<void> handleLaunch() async {
-    // The native half below is the Android CloudStream worker's channel; there
-    // is no iOS equivalent, so iOS has nothing to handle here yet.
-    if (!_platform.isAndroid) return;
+    if (!_platform.isAndroid && !_isIosPhone) return;
     if (!_inited) await init();
+    if (_isIosPhone) {
+      // Ronde 74: a tapped episode alert cold-launches the app; the
+      // plugin's launch details carry the same payload Android uses.
+      // Live taps arrive through the init callback above.
+      final d = await _plugin.getNotificationAppLaunchDetails();
+      if (d?.didNotificationLaunchApp ?? false) {
+        await openShowFromNotification(d!.notificationResponse?.payload);
+      }
+      return;
+    }
+    // The native half below is the Android CloudStream worker's channel.
     _notifChannel.setMethodCallHandler((call) async {
       if (call.method == 'openShow') {
         await openShowFromNotification(call.arguments as String?);
@@ -110,9 +135,14 @@ class NotificationService {
     String? payload,
     bool reading = false,
   }) async {
-    if (!_platform.isAndroid) return;
+    if (!_platform.isAndroid && !_isIosPhone) return;
     if (!_inited) await init();
     final details = NotificationDetails(
+      iOS: const DarwinNotificationDetails(
+        presentAlert: true,
+        presentBadge: true,
+        presentSound: true,
+      ),
       android: AndroidNotificationDetails(
         reading ? 'new_chapters' : 'new_episodes',
         reading ? 'New chapters' : 'New episodes',

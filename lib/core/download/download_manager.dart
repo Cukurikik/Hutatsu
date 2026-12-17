@@ -418,6 +418,12 @@ class DownloadManager extends ChangeNotifier {
     } catch (_) {}
   }
 
+  /// Ronde 74: BGProcessingTask entry — resume journaled HLS jobs
+  /// inside the window iOS grants. Same recovery the boot path
+  /// runs; when the window ends the journal still holds whatever
+  /// did not finish, for the next window or foreground launch.
+  Future<void> recoverBackgroundHlsJobs() => _recoverBackgroundHlsJobs();
+
   /// Reconcile completed work first, then ask the foreground service to resume
   /// any HLS jobs whose isolate was stopped with the app process.
   Future<void> _recoverBackgroundHlsJobs() async {

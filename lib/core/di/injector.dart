@@ -49,6 +49,7 @@ import '../schedule/airing_service.dart';
 import '../schedule/coming_soon_service.dart';
 import '../privacy/incognito_mode.dart';
 import '../app_intents/spotlight_index.dart';
+import '../background/ios_background_tasks.dart';
 import '../live_activity/local_live_activity.dart';
 import '../../features/companion/apple_companion.dart';
 import '../profiles/viewer_profile.dart';
@@ -1849,6 +1850,34 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
       sl<CatalogueRepository>(),
       sl<SubscriptionStore>(),
       sl<EpisodeAlertLog>(),
+      // Ronde 74 iOS gates (foreground resume + BGTask refresh):
+      // Kids / incognito / unloaded identity check nothing, and
+      // NSFW-source subscriptions are never checked on iOS.
+      // Android keeps its existing behaviour exactly.
+      (sub) {
+        if (!iosBackgroundTasksSupported) return true;
+        if (IncognitoMode.on ||
+            !sl<ViewerProfileStore>().isLoadedForCurrentUser ||
+            sl<ViewerProfileStore>().activeProfile.isKids) {
+          return false;
+        }
+        return iosBgSubscriptionAllowed(sub, {
+          if (sl.isRegistered<ProviderRegistry>())
+            ...sl<ProviderRegistry>().nsfwSourceIds(),
+          if (sl.isRegistered<AniyomiManager>())
+            for (final provider in sl<AniyomiManager>().all)
+              if (provider is AniyomiProvider && provider.info.nsfw)
+                SourceId(provider.sourceId),
+        });
+      },
+      // Generic Lock Screen title while any NSFW switch is on.
+      () {
+        if (!iosBackgroundTasksSupported) return false;
+        final prefs = sl<PlaybackPrefs>();
+        return prefs.nsfwSources ||
+            prefs.adultMetadata ||
+            prefs.showNsfwAniyomi;
+      },
     ),
   );
 
@@ -2064,12 +2093,55 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
     subscriptions: sl<SubscriptionStore>(),
     prefs: sl<DownloadPrefs>(),
     profileId: currentProfileId,
+    // Ronde 74: iOS Wi-Fi signal via the Apple bridge, so
+    // Wi-Fi-only smart downloads can actually run on iPhone.
+    networkGate: PlatformNetworkGate(appleChannel: AppleCompanion.native),
   );
   sl.registerSingleton<SmartDownloadService>(smartDownloads);
   sl<SubscriptionChecker>().onEpisodes = smartDownloads.onSubscriptionEpisodes;
   sl<ViewerProfileStore>().contextRevision.addListener(
     smartDownloads.onProfileChanged,
   );
+
+  // Ronde 74: iOS BGTaskScheduler — BGAppRefreshTask checks
+  // subscriptions, BGProcessingTask continues smart downloads +
+  // journaled HLS. Opt-in per profile, default off; iOS decides
+  // if/when windows happen (stated in Privacy settings). No-op on
+  // Android/tvOS. The native half registers with BGTaskScheduler
+  // in AppDelegate before launch finishes and parks a cold-launch
+  // task until start() picks it up here.
+  sl.registerSingleton<IosBackgroundTaskService>(
+    IosBackgroundTaskService(
+      sender: (method, args) =>
+          AppleCompanion.native.invokeMethod<Object?>(method, args),
+      gate: () => IosBgGate(
+        supported: iosBackgroundTasksSupported,
+        identityLoaded: sl<ViewerProfileStore>().isLoadedForCurrentUser,
+        optedIn: sl<DownloadPrefs>().bgTasksEnabled,
+        wifiOnly: sl<DownloadPrefs>().bgWifiOnly,
+        incognito: IncognitoMode.on,
+        isKids: sl<ViewerProfileStore>().activeProfile.isKids,
+      ),
+      onRefresh: () => sl<SubscriptionChecker>().checkAll(),
+      onProcessing: () async {
+        // Resume what the journal already holds first, then let
+        // smart downloads plan/enqueue, then kick the HLS service
+        // again so anything smart just queued starts in-window.
+        await sl<DownloadManager>().recoverBackgroundHlsJobs();
+        await sl<SmartDownloadService>().runOnce();
+        await sl<DownloadManager>().recoverBackgroundHlsJobs();
+      },
+    ),
+  );
+  AppleCompanion.native.setMethodCallHandler(
+    sl<IosBackgroundTaskService>().handleNativeCall,
+  );
+  unawaited(sl<IosBackgroundTaskService>().start());
+  sl<ViewerProfileStore>().contextRevision.addListener(() {
+    // Profile switch / logout / account transition: the schedule
+    // follows the new profile's opt-in, never the previous one's.
+    unawaited(sl<IosBackgroundTaskService>().syncSchedule());
+  });
 
   // Chromecast session controller. Wraps the native zangetsu/cast channel.
   // init() is guarded: if the native side is absent (non-Android, test) the

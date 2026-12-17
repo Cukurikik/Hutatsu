@@ -23,20 +23,52 @@ import 'package:hutatsu/core/types/id_url_types.dart';
 /// Production [NetworkGate]. Android answers through the existing
 /// download MethodChannel (`ConnectivityManager.isActiveNetworkMetered`,
 /// the same signal the torrent engine uses; the channel name is the
-/// preserved legacy identifier, reused rather than re-typed). Every
-/// other platform has no metered signal in Dart, so it honestly reports
-/// [NetworkGateState.unknown] and Wi-Fi-only smart downloads stay held
-/// there until the user turns Wi-Fi-only off.
+/// preserved legacy identifier, reused rather than re-typed). iOS
+/// answers through the Apple companion bridge's NWPathMonitor facts
+/// (ronde 74 — before this, Wi-Fi-only smart downloads were held
+/// forever on iOS because the gate could only say unknown). Every
+/// other platform has no metered signal, so it honestly reports
+/// [NetworkGateState.unknown] and Wi-Fi-only stays held there.
 class PlatformNetworkGate implements NetworkGate {
-  PlatformNetworkGate({PlatformInfo? platform, MethodChannel? channel})
-    : _platform = platform ?? PlatformInfo.system(),
-      _channel = channel ?? DownloadManager.downloadChannel;
+  PlatformNetworkGate({
+    PlatformInfo? platform,
+    MethodChannel? channel,
+    MethodChannel? appleChannel,
+  }) : _platform = platform ?? PlatformInfo.system(),
+       _channel = channel ?? DownloadManager.downloadChannel,
+       _appleChannel = appleChannel;
 
   final PlatformInfo _platform;
   final MethodChannel _channel;
 
+  /// Apple companion bridge channel, injected by the injector so
+  /// this file never re-types its preserved legacy name.
+  final MethodChannel? _appleChannel;
+
   @override
   Future<NetworkGateState> state() async {
+    if (_platform.isIos) {
+      final apple = _appleChannel;
+      if (apple == null) return NetworkGateState.unknown;
+      try {
+        final env = await apple.invokeMethod<Map<Object?, Object?>>(
+          'bgTaskEnvironment',
+        );
+        if (env == null) return NetworkGateState.unknown;
+        final satisfied = env['networkSatisfied'];
+        final expensive = env['networkExpensive'];
+        if (satisfied == false) return NetworkGateState.none;
+        if (satisfied == true && expensive == false) {
+          return NetworkGateState.wifi;
+        }
+        if (satisfied == true && expensive == true) {
+          return NetworkGateState.metered;
+        }
+        return NetworkGateState.unknown;
+      } catch (_) {
+        return NetworkGateState.unknown;
+      }
+    }
     if (!_platform.isAndroid) return NetworkGateState.unknown;
     try {
       final metered = await _channel.invokeMethod<bool>('isMetered');
