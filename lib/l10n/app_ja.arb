@@ -3274,5 +3274,19 @@
 	"bgTasksTitle": "バックグラウンド確認とダウンロード",
 	"bgTasksBody": "iOSがHutatsuを起こして新エピソードを確認し、スマートダウンロードを続行できるようにします。実行するかどうかとタイミングはiOSが決め、保証されません。キッズプロフィールやシークレットモードでは実行されません。",
 	"bgWifiOnlyTitle": "バックグラウンドダウンロードはWi-Fiのみ",
-	"bgWifiOnlyBody": "バックグラウンドのダウンロードはWi-Fi接続時のみ続行し、バッテリー低下時や低電力モードでは一時停止します。"
+	"bgWifiOnlyBody": "バックグラウンドのダウンロードはWi-Fi接続時のみ続行し、バッテリー低下時や低電力モードでは一時停止します。",
+	"widgetShowTitles": "ウィジェットにタイトルを表示",
+	"widgetShowTitlesBody": "続きを見るウィジェットにタイトルとカバーを表示します。キッズプロフィールとセンシティブなタイトルは常に汎用表示で、シークレットでは消去されます。",
+	"shareExtensionTitle": "Hutatsuへ共有",
+	"shareExtensionBody": "iOSの共有シートからリンクやテキストをHutatsuに送って検索・保存できます。キッズプロフィールは受け取らず、シークレットでは検索のみで保存はできません。",
+	"savedLinksTitle": "保存したリンク",
+	"savedLinksEmpty": "保存したリンクはまだありません。他のアプリからHutatsuへリンクを共有して「保存」を選んでください。",
+	"savedLinkSaved": "リンクを保存しました",
+	"widgetOpenToContinue": "Hutatsuを開いて続きを見る",
+	"widgetEpisode": "エピソード",
+	"widgetEpisodeNumber": "エピソード {number}",
+	"@widgetEpisodeNumber": {"placeholders": {"number": {"type": "String"}}},
+	"widgetMinutesLeft": "残り{minutes}分",
+	"@widgetMinutesLeft": {"placeholders": {"minutes": {"type": "int"}}},
+	"widgetUnderMinuteLeft": "残り1分未満"
 }

@@ -1152,6 +1152,23 @@ class PlaybackPrefs {
   Future<void> setSpotlightIndexing(bool value) =>
       _box.put('spotlightIndexing', value);
 
+  /// Whether the continue-watching widget (iOS WidgetKit + Android)
+  /// may show the real title and cover (ronde 75). Off by default;
+  /// Kids profiles and adult-marked/NSFW-source titles stay generic
+  /// even when on, and incognito clears the widget totally.
+  bool get widgetShowTitles =>
+      _box.get('widgetShowTitles', defaultValue: false) as bool;
+  Future<void> setWidgetShowTitles(bool value) =>
+      _box.put('widgetShowTitles', value);
+
+  /// Whether the iOS Share Extension may hand links/text to the app
+  /// (ronde 75). On by default (opt-out); Kids profiles receive
+  /// nothing and incognito can search but never save, regardless.
+  bool get shareExtensionEnabled =>
+      _box.get('shareExtensionEnabled', defaultValue: true) as bool;
+  Future<void> setShareExtensionEnabled(bool value) =>
+      _box.put('shareExtensionEnabled', value);
+
   // ── Subtitle styling (applied via mpv) ─────────────────────────────────────
   /// Render subtitles with mpv/libass — real .ass styling (fonts, positions,
   /// karaoke, signs) — instead of media_kit's flat Flutter text overlay.

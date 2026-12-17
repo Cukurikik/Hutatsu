@@ -7700,4 +7700,47 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get bgWifiOnlyBody =>
       'Continuar downloads em segundo plano apenas no Wi-Fi e pausá-los com bateria fraca ou Modo de Pouca Energia.';
+
+  @override
+  String get widgetShowTitles => 'Mostrar títulos no widget';
+
+  @override
+  String get widgetShowTitlesBody =>
+      'Permite que o widget de continuar assistindo mostre o título e a capa. Perfis infantis e títulos sensíveis são sempre genéricos; o modo anônimo o limpa.';
+
+  @override
+  String get shareExtensionTitle => 'Compartilhar com o Hutatsu';
+
+  @override
+  String get shareExtensionBody =>
+      'Permite que a folha de compartilhamento do iOS envie links e texto ao Hutatsu para buscar ou salvar. Perfis infantis não recebem nada; o modo anônimo pode buscar, mas nunca salvar.';
+
+  @override
+  String get savedLinksTitle => 'Links salvos';
+
+  @override
+  String get savedLinksEmpty =>
+      'Ainda não há links salvos. Compartilhe um link com o Hutatsu de outro app e escolha Salvar.';
+
+  @override
+  String get savedLinkSaved => 'Link salvo';
+
+  @override
+  String get widgetOpenToContinue => 'Abra o Hutatsu para continuar';
+
+  @override
+  String get widgetEpisode => 'Episódio';
+
+  @override
+  String widgetEpisodeNumber(String number) {
+    return 'Episódio $number';
+  }
+
+  @override
+  String widgetMinutesLeft(int minutes) {
+    return '$minutes min restantes';
+  }
+
+  @override
+  String get widgetUnderMinuteLeft => 'Menos de um minuto restante';
 }

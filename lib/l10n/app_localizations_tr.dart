@@ -7660,4 +7660,47 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get bgWifiOnlyBody =>
       'Arka plan indirmelerini yalnızca Wi-Fi ile sürdürün, düşük pilde veya Düşük Güç Modunda duraklatın.';
+
+  @override
+  String get widgetShowTitles => 'Widget\'ta başlıkları göster';
+
+  @override
+  String get widgetShowTitlesBody =>
+      'İzlemeye devam et widget\'ının başlığı ve kapağı göstermesine izin ver. Çocuk profilleri ve hassas başlıklar her zaman genel kalır; gizli mod onu temizler.';
+
+  @override
+  String get shareExtensionTitle => 'Hutatsu\'ya paylaş';
+
+  @override
+  String get shareExtensionBody =>
+      'iOS paylaşım sayfasının arama veya kaydetme için Hutatsu\'ya bağlantı ve metin göndermesine izin ver. Çocuk profilleri hiçbir şey almaz; gizli mod arayabilir ama asla kaydedemez.';
+
+  @override
+  String get savedLinksTitle => 'Kaydedilen bağlantılar';
+
+  @override
+  String get savedLinksEmpty =>
+      'Henüz kaydedilen bağlantı yok. Başka bir uygulamadan Hutatsu\'ya bağlantı paylaşıp Kaydet\'i seç.';
+
+  @override
+  String get savedLinkSaved => 'Bağlantı kaydedildi';
+
+  @override
+  String get widgetOpenToContinue => 'Devam etmek için Hutatsu\'yu aç';
+
+  @override
+  String get widgetEpisode => 'Bölüm';
+
+  @override
+  String widgetEpisodeNumber(String number) {
+    return 'Bölüm $number';
+  }
+
+  @override
+  String widgetMinutesLeft(int minutes) {
+    return '$minutes dk kaldı';
+  }
+
+  @override
+  String get widgetUnderMinuteLeft => 'Bir dakikadan az kaldı';
 }

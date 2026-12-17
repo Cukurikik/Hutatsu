@@ -3274,5 +3274,19 @@
 	"bgTasksTitle": "Vérifications et téléchargements en arrière-plan",
 	"bgTasksBody": "Laissez iOS réveiller Hutatsu pour vérifier les nouveaux épisodes et poursuivre les téléchargements intelligents. iOS décide si et quand cela s'exécute — l'horaire n'est jamais garanti, et jamais pour les profils Enfants ou la navigation privée.",
 	"bgWifiOnlyTitle": "Téléchargements en arrière-plan en Wi-Fi uniquement",
-	"bgWifiOnlyBody": "Poursuivre les téléchargements en arrière-plan uniquement en Wi-Fi et les mettre en pause en cas de batterie faible ou de mode économie d'énergie."
+	"bgWifiOnlyBody": "Poursuivre les téléchargements en arrière-plan uniquement en Wi-Fi et les mettre en pause en cas de batterie faible ou de mode économie d'énergie.",
+	"widgetShowTitles": "Afficher les titres dans le widget",
+	"widgetShowTitlesBody": "Autorise le widget de reprise à afficher le titre et la jaquette. Les profils enfants et les titres sensibles restent toujours génériques ; le mode incognito l'efface.",
+	"shareExtensionTitle": "Partager vers Hutatsu",
+	"shareExtensionBody": "Autorise la feuille de partage iOS à envoyer des liens et du texte à Hutatsu pour rechercher ou enregistrer. Les profils enfants ne reçoivent rien ; l'incognito peut rechercher mais jamais enregistrer.",
+	"savedLinksTitle": "Liens enregistrés",
+	"savedLinksEmpty": "Aucun lien enregistré pour le moment. Partagez un lien vers Hutatsu depuis une autre app et choisissez Enregistrer.",
+	"savedLinkSaved": "Lien enregistré",
+	"widgetOpenToContinue": "Ouvrez Hutatsu pour continuer",
+	"widgetEpisode": "Épisode",
+	"widgetEpisodeNumber": "Épisode {number}",
+	"@widgetEpisodeNumber": {"placeholders": {"number": {"type": "String"}}},
+	"widgetMinutesLeft": "Plus que {minutes} min",
+	"@widgetMinutesLeft": {"placeholders": {"minutes": {"type": "int"}}},
+	"widgetUnderMinuteLeft": "Moins d'une minute restante"
 }

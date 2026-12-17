@@ -7433,6 +7433,48 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get bgWifiOnlyBody => '仅在 Wi-Fi 下继续后台下载，电量低或低电量模式时暂停。';
+
+  @override
+  String get widgetShowTitles => '在小组件中显示标题';
+
+  @override
+  String get widgetShowTitlesBody =>
+      '允许继续观看小组件显示标题和封面。儿童资料和敏感标题始终为通用显示；无痕模式会清空它。';
+
+  @override
+  String get shareExtensionTitle => '分享到 Hutatsu';
+
+  @override
+  String get shareExtensionBody =>
+      '允许 iOS 分享表单将链接和文本发送到 Hutatsu 进行搜索或保存。儿童资料不会接收任何内容；无痕模式只能搜索，永不保存。';
+
+  @override
+  String get savedLinksTitle => '已保存的链接';
+
+  @override
+  String get savedLinksEmpty => '尚无已保存的链接。从其他应用将链接分享到 Hutatsu 并选择保存。';
+
+  @override
+  String get savedLinkSaved => '链接已保存';
+
+  @override
+  String get widgetOpenToContinue => '打开 Hutatsu 继续观看';
+
+  @override
+  String get widgetEpisode => '剧集';
+
+  @override
+  String widgetEpisodeNumber(String number) {
+    return '第 $number 集';
+  }
+
+  @override
+  String widgetMinutesLeft(int minutes) {
+    return '还剩 $minutes 分钟';
+  }
+
+  @override
+  String get widgetUnderMinuteLeft => '还剩不到一分钟';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -13561,4 +13603,46 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get bgWifiOnlyBody => '僅在 Wi-Fi 下繼續背景下載，電量低或低耗電模式時暫停。';
+
+  @override
+  String get widgetShowTitles => '在小工具中顯示標題';
+
+  @override
+  String get widgetShowTitlesBody =>
+      '允許繼續觀看小工具顯示標題和封面。兒童設定檔和敏感標題始終為通用顯示；無痕模式會清空它。';
+
+  @override
+  String get shareExtensionTitle => '分享到 Hutatsu';
+
+  @override
+  String get shareExtensionBody =>
+      '允許 iOS 分享表單將連結和文字傳送到 Hutatsu 進行搜尋或儲存。兒童設定檔不會接收任何內容；無痕模式只能搜尋，永不儲存。';
+
+  @override
+  String get savedLinksTitle => '已儲存的連結';
+
+  @override
+  String get savedLinksEmpty => '尚無已儲存的連結。從其他應用程式將連結分享到 Hutatsu 並選擇儲存。';
+
+  @override
+  String get savedLinkSaved => '連結已儲存';
+
+  @override
+  String get widgetOpenToContinue => '開啟 Hutatsu 繼續觀看';
+
+  @override
+  String get widgetEpisode => '集數';
+
+  @override
+  String widgetEpisodeNumber(String number) {
+    return '第 $number 集';
+  }
+
+  @override
+  String widgetMinutesLeft(int minutes) {
+    return '還剩 $minutes 分鐘';
+  }
+
+  @override
+  String get widgetUnderMinuteLeft => '還剩不到一分鐘';
 }

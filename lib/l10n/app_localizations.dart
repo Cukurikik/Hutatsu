@@ -13179,6 +13179,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Continue downloads in the background only on Wi-Fi, and pause them on low battery or Low Power Mode.'**
   String get bgWifiOnlyBody;
+
+  /// No description provided for @widgetShowTitles.
+  ///
+  /// In en, this message translates to:
+  /// **'Show titles in widget'**
+  String get widgetShowTitles;
+
+  /// No description provided for @widgetShowTitlesBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow the continue-watching widget to show the title and cover. Kids profiles and sensitive titles always stay generic; incognito clears it.'**
+  String get widgetShowTitlesBody;
+
+  /// No description provided for @shareExtensionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Share to Hutatsu'**
+  String get shareExtensionTitle;
+
+  /// No description provided for @shareExtensionBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Let the iOS share sheet send links and text to Hutatsu to search or save. Kids profiles receive nothing; incognito can search but never save.'**
+  String get shareExtensionBody;
+
+  /// No description provided for @savedLinksTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved links'**
+  String get savedLinksTitle;
+
+  /// No description provided for @savedLinksEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No saved links yet. Share a link to Hutatsu from another app and choose Save.'**
+  String get savedLinksEmpty;
+
+  /// No description provided for @savedLinkSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Link saved'**
+  String get savedLinkSaved;
+
+  /// No description provided for @widgetOpenToContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Hutatsu to continue'**
+  String get widgetOpenToContinue;
+
+  /// No description provided for @widgetEpisode.
+  ///
+  /// In en, this message translates to:
+  /// **'Episode'**
+  String get widgetEpisode;
+
+  /// No description provided for @widgetEpisodeNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Episode {number}'**
+  String widgetEpisodeNumber(String number);
+
+  /// No description provided for @widgetMinutesLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes} min left'**
+  String widgetMinutesLeft(int minutes);
+
+  /// No description provided for @widgetUnderMinuteLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'under a minute left'**
+  String get widgetUnderMinuteLeft;
 }
 
 class _AppLocalizationsDelegate

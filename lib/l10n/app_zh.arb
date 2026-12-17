@@ -3274,5 +3274,19 @@
 	"bgTasksTitle": "后台检查与下载",
 	"bgTasksBody": "让 iOS 唤醒 Hutatsu 检查新剧集并继续智能下载。是否运行以及何时运行由 iOS 决定，时间从不保证；儿童资料和无痕模式下永不运行。",
 	"bgWifiOnlyTitle": "后台下载仅限 Wi-Fi",
-	"bgWifiOnlyBody": "仅在 Wi-Fi 下继续后台下载，电量低或低电量模式时暂停。"
+	"bgWifiOnlyBody": "仅在 Wi-Fi 下继续后台下载，电量低或低电量模式时暂停。",
+	"widgetShowTitles": "在小组件中显示标题",
+	"widgetShowTitlesBody": "允许继续观看小组件显示标题和封面。儿童资料和敏感标题始终为通用显示；无痕模式会清空它。",
+	"shareExtensionTitle": "分享到 Hutatsu",
+	"shareExtensionBody": "允许 iOS 分享表单将链接和文本发送到 Hutatsu 进行搜索或保存。儿童资料不会接收任何内容；无痕模式只能搜索，永不保存。",
+	"savedLinksTitle": "已保存的链接",
+	"savedLinksEmpty": "尚无已保存的链接。从其他应用将链接分享到 Hutatsu 并选择保存。",
+	"savedLinkSaved": "链接已保存",
+	"widgetOpenToContinue": "打开 Hutatsu 继续观看",
+	"widgetEpisode": "剧集",
+	"widgetEpisodeNumber": "第 {number} 集",
+	"@widgetEpisodeNumber": {"placeholders": {"number": {"type": "String"}}},
+	"widgetMinutesLeft": "还剩 {minutes} 分钟",
+	"@widgetMinutesLeft": {"placeholders": {"minutes": {"type": "int"}}},
+	"widgetUnderMinuteLeft": "还剩不到一分钟"
 }

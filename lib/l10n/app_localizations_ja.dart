@@ -7505,4 +7505,47 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String get bgWifiOnlyBody =>
       'バックグラウンドのダウンロードはWi-Fi接続時のみ続行し、バッテリー低下時や低電力モードでは一時停止します。';
+
+  @override
+  String get widgetShowTitles => 'ウィジェットにタイトルを表示';
+
+  @override
+  String get widgetShowTitlesBody =>
+      '続きを見るウィジェットにタイトルとカバーを表示します。キッズプロフィールとセンシティブなタイトルは常に汎用表示で、シークレットでは消去されます。';
+
+  @override
+  String get shareExtensionTitle => 'Hutatsuへ共有';
+
+  @override
+  String get shareExtensionBody =>
+      'iOSの共有シートからリンクやテキストをHutatsuに送って検索・保存できます。キッズプロフィールは受け取らず、シークレットでは検索のみで保存はできません。';
+
+  @override
+  String get savedLinksTitle => '保存したリンク';
+
+  @override
+  String get savedLinksEmpty =>
+      '保存したリンクはまだありません。他のアプリからHutatsuへリンクを共有して「保存」を選んでください。';
+
+  @override
+  String get savedLinkSaved => 'リンクを保存しました';
+
+  @override
+  String get widgetOpenToContinue => 'Hutatsuを開いて続きを見る';
+
+  @override
+  String get widgetEpisode => 'エピソード';
+
+  @override
+  String widgetEpisodeNumber(String number) {
+    return 'エピソード $number';
+  }
+
+  @override
+  String widgetMinutesLeft(int minutes) {
+    return '残り$minutes分';
+  }
+
+  @override
+  String get widgetUnderMinuteLeft => '残り1分未満';
 }

@@ -7687,4 +7687,47 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get bgWifiOnlyBody =>
       'Continúa las descargas en segundo plano solo con Wi-Fi y páusalas con batería baja o modo de bajo consumo.';
+
+  @override
+  String get widgetShowTitles => 'Mostrar títulos en el widget';
+
+  @override
+  String get widgetShowTitlesBody =>
+      'Permite que el widget de continuar viendo muestre el título y la portada. Los perfiles infantiles y los títulos sensibles siempre son genéricos; el incógnito lo borra.';
+
+  @override
+  String get shareExtensionTitle => 'Compartir con Hutatsu';
+
+  @override
+  String get shareExtensionBody =>
+      'Permite que la hoja de compartir de iOS envíe enlaces y texto a Hutatsu para buscar o guardar. Los perfiles infantiles no reciben nada; el incógnito solo puede buscar, nunca guardar.';
+
+  @override
+  String get savedLinksTitle => 'Enlaces guardados';
+
+  @override
+  String get savedLinksEmpty =>
+      'Aún no hay enlaces guardados. Comparte un enlace con Hutatsu desde otra app y elige Guardar.';
+
+  @override
+  String get savedLinkSaved => 'Enlace guardado';
+
+  @override
+  String get widgetOpenToContinue => 'Abre Hutatsu para continuar';
+
+  @override
+  String get widgetEpisode => 'Episodio';
+
+  @override
+  String widgetEpisodeNumber(String number) {
+    return 'Episodio $number';
+  }
+
+  @override
+  String widgetMinutesLeft(int minutes) {
+    return 'Quedan $minutes min';
+  }
+
+  @override
+  String get widgetUnderMinuteLeft => 'Queda menos de un minuto';
 }

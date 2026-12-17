@@ -1,0 +1,266 @@
+import '../app_intents/app_intent_link.dart';
+import '../environment.dart';
+import '../models/media_item.dart';
+import 'share_link.dart';
+
+/// iOS Share Extension inbox (ronde 75). The extension can only
+/// write capped payloads into the App Group inbox and open the
+/// bare `hutatsu://share` link — no query, so nothing in the link
+/// itself can name a title, URL or screen. Dart picks the inbox
+/// up on init and on every resume and classifies each item here,
+/// under gates re-checked live in Dart (the extension's
+/// acceptMode snapshot is advisory; this side decides):
+///
+/// * Kids profile: everything is discarded.
+/// * Incognito: search only — a "save" item is discarded, never
+///   persisted under a mode that promises no traces.
+/// * Identity not loaded / unknown: saving fails closed (the
+///   caller defers pickup until identity loads, so nothing is
+///   saved under the wrong profile; search is not forced either).
+/// * Opted out in Privacy settings: everything is discarded.
+///
+/// Classification of an accepted item:
+/// * A Hutatsu link (`hutatsu://open?…` or the site `/open/` URL)
+///   opens Detail through the existing open-link gate.
+/// * Plain text becomes a sanitized search query.
+/// * Any other web URL is saved to [SavedLinksStore] — canonical
+///   form only (tracking parameters and userinfo stripped). The
+///   URL is NEVER fetched: no title scraping, no preview, no
+///   Spotlight indexing of saved links.
+enum ShareAction { search, save }
+
+/// What the extension may offer, snapshotted into the App Group
+/// by Dart so the share sheet itself can refuse early. Unknown /
+/// missing snapshot = [searchOnly]: saving fails closed.
+enum ShareAcceptMode { full, searchOnly, none }
+
+/// Live gate for share pickup, read at pickup time in Dart.
+class ShareGate {
+  const ShareGate({
+    this.identityLoaded = false,
+    this.isKids = false,
+    this.incognito = false,
+    this.optedIn = true,
+  });
+
+  final bool identityLoaded;
+  final bool isKids;
+  final bool incognito;
+
+  /// Privacy opt-out (default on).
+  final bool optedIn;
+
+  /// The mode Dart snapshots for the extension UI. An unloaded
+  /// identity snapshots as search-only, never full.
+  ShareAcceptMode get acceptMode {
+    if (!optedIn || isKids) return ShareAcceptMode.none;
+    if (incognito || !identityLoaded) return ShareAcceptMode.searchOnly;
+    return ShareAcceptMode.full;
+  }
+
+  /// Whether an item with [action] may be processed at all.
+  /// Kids/opt-out discard everything; incognito and unknown
+  /// identity discard saves (fail-closed), search may proceed
+  /// only once identity is known not to be Kids.
+  bool allows(ShareAction action) {
+    if (!optedIn || isKids) return false;
+    if (!identityLoaded) return false;
+    if (incognito && action == ShareAction.save) return false;
+    return true;
+  }
+}
+
+/// One capped inbox payload as written by the extension.
+class ShareInboxItem {
+  const ShareInboxItem({
+    required this.id,
+    required this.value,
+    required this.action,
+    required this.createdAtMs,
+  });
+
+  final String id;
+
+  /// URL string or plain text, already capped by the extension
+  /// and re-capped here (native caps are not trusted).
+  final String value;
+  final ShareAction action;
+  final int createdAtMs;
+
+  static const int maxUrlLength = 2048;
+  static const int maxTextLength = 500;
+  static const int maxInboxItems = 20;
+
+  /// Parses one raw bridge map, or null when malformed/oversize.
+  static ShareInboxItem? fromMap(Object? raw) {
+    if (raw is! Map) return null;
+    final id = raw['id'];
+    final value = raw['value'];
+    final action = raw['action'];
+    final created = raw['createdAtMs'];
+    if (id is! String || id.isEmpty || id.length > 64) return null;
+    if (value is! String || value.trim().isEmpty) return null;
+    if (value.length > maxUrlLength) return null;
+    final parsedAction = switch (action) {
+      'search' => ShareAction.search,
+      'save' => ShareAction.save,
+      _ => null,
+    };
+    if (parsedAction == null) return null;
+    return ShareInboxItem(
+      id: id,
+      value: value.trim(),
+      action: parsedAction,
+      createdAtMs: created is num ? created.toInt() : 0,
+    );
+  }
+
+  /// Parses the whole inbox: malformed entries dropped, deduped
+  /// by value+action (the extension dedupes too; re-check here),
+  /// oldest first, capped.
+  static List<ShareInboxItem> parseInbox(Object? raw) {
+    if (raw is! List) return const [];
+    final seen = <String>{};
+    final items = <ShareInboxItem>[];
+    for (final entry in raw) {
+      final item = fromMap(entry);
+      if (item == null) continue;
+      if (!seen.add('${item.action.name}|${item.value}')) continue;
+      items.add(item);
+      if (items.length >= maxInboxItems) break;
+    }
+    items.sort((a, b) {
+      final byTime = a.createdAtMs.compareTo(b.createdAtMs);
+      return byTime != 0 ? byTime : a.id.compareTo(b.id);
+    });
+    return items;
+  }
+}
+
+/// What Dart should do with one accepted item.
+sealed class ShareDecision {
+  const ShareDecision();
+}
+
+/// Open Detail for a Hutatsu link (existing gate applies).
+final class ShareOpenDetail extends ShareDecision {
+  const ShareOpenDetail(this.item);
+  final MediaItem item;
+}
+
+/// Open Search with a sanitized query.
+final class ShareSearch extends ShareDecision {
+  const ShareSearch(this.query);
+  final String query;
+}
+
+/// Persist a canonical web URL in SavedLinksStore.
+final class ShareSaveLink extends ShareDecision {
+  const ShareSaveLink(this.url);
+  final String url;
+}
+
+/// Drop the item (gate, malformed, or nothing usable).
+final class ShareDiscard extends ShareDecision {
+  const ShareDiscard();
+}
+
+const _trackingParams = {
+  'fbclid',
+  'gclid',
+  'dclid',
+  'msclkid',
+  'mc_cid',
+  'mc_eid',
+  'igshid',
+  'ref_src',
+  'ref_url',
+  '_ga',
+  'yclid',
+  'twclid',
+};
+
+/// Canonical form of a web URL for saving, or null when it is not
+/// a plain http/https URL. Strips userinfo (credentials must
+/// never persist), the fragment, and tracking parameters
+/// (`utm_*` and known click ids); lowercases scheme/host and
+/// drops default ports. The path/query that identify the page
+/// stay. Never fetched — this is string surgery only.
+String? canonicalSavedUrl(String raw) {
+  final uri = Uri.tryParse(raw.trim());
+  if (uri == null) return null;
+  if (uri.scheme != 'http' && uri.scheme != 'https') return null;
+  if (uri.host.isEmpty) return null;
+  final params = <String, String>{};
+  for (final e in uri.queryParameters.entries) {
+    final key = e.key.toLowerCase();
+    if (key.startsWith('utm_') || _trackingParams.contains(key)) continue;
+    params[e.key] = e.value;
+  }
+  final isDefaultPort =
+      (uri.scheme == 'https' && uri.port == 443) ||
+      (uri.scheme == 'http' && uri.port == 80);
+  final out = Uri(
+    scheme: uri.scheme.toLowerCase(),
+    host: uri.host.toLowerCase(),
+    port: uri.hasPort && !isDefaultPort ? uri.port : null,
+    path: uri.path.isEmpty ? '/' : uri.path,
+    queryParameters: params.isEmpty ? null : params,
+  );
+  final text = out.toString();
+  return text.length <= ShareInboxItem.maxUrlLength ? text : null;
+}
+
+/// A Hutatsu title link in either shape: `hutatsu://open?…`
+/// (legacy scheme too, via [ShareLink.parse]) or the site
+/// `/open/` https URL carrying the same query. Anything else is
+/// not a Hutatsu link, however similar it looks.
+MediaItem? hutatsuLinkItem(String raw) {
+  final uri = Uri.tryParse(raw.trim());
+  if (uri == null) return null;
+  final direct = ShareLink.parse(uri);
+  if (direct != null) return direct;
+  final site = Uri.parse(Environment.siteOpenUrl);
+  final isSiteOpen =
+      uri.scheme == 'https' &&
+      uri.host == site.host &&
+      (uri.path == '/open/' || uri.path == '/open');
+  if (!isSiteOpen) return null;
+  return ShareLink.parse(
+    Uri(
+      scheme: Environment.openLinkScheme,
+      host: Environment.openLinkHost,
+      queryParameters: uri.queryParameters,
+    ),
+  );
+}
+
+/// Classifies one item under [gate]. Pure: navigation and
+/// persistence happen in the caller, fetching never happens.
+ShareDecision classifyShareItem(ShareInboxItem item, ShareGate gate) {
+  if (!gate.allows(item.action)) return const ShareDiscard();
+  final value = item.value;
+  final hutatsu = hutatsuLinkItem(value);
+  if (hutatsu != null) return ShareOpenDetail(hutatsu);
+  final canonical = canonicalSavedUrl(value);
+  if (canonical != null) {
+    // A web URL the user asked to search: search its host/path
+    // words, never fetch it. Saving stores the canonical form.
+    if (item.action == ShareAction.save) return ShareSaveLink(canonical);
+    final query = AppIntentLinks.sanitizeQuery(
+      Uri.parse(canonical).pathSegments.join(' ').replaceAll(
+        RegExp(r'[-_]+'),
+        ' ',
+      ),
+    );
+    return query == null ? const ShareDiscard() : ShareSearch(query);
+  }
+  // Plain text (capped tighter than URLs): search, sanitized.
+  // Text asked to be "saved" has no URL to save; searching it is
+  // the honest interpretation of the share-sheet intent.
+  if (value.length > ShareInboxItem.maxTextLength) {
+    return const ShareDiscard();
+  }
+  final query = AppIntentLinks.sanitizeQuery(value);
+  return query == null ? const ShareDiscard() : ShareSearch(query);
+}

@@ -7667,4 +7667,47 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String get bgWifiOnlyBody =>
       'Lanjutkan unduhan di latar belakang hanya lewat Wi-Fi, dan jeda saat baterai rendah atau Mode Daya Rendah.';
+
+  @override
+  String get widgetShowTitles => 'Tampilkan judul di widget';
+
+  @override
+  String get widgetShowTitlesBody =>
+      'Izinkan widget lanjut menonton menampilkan judul dan sampul. Profil Kids dan judul sensitif selalu generik; incognito mengosongkannya.';
+
+  @override
+  String get shareExtensionTitle => 'Bagikan ke Hutatsu';
+
+  @override
+  String get shareExtensionBody =>
+      'Izinkan lembar bagikan iOS mengirim tautan dan teks ke Hutatsu untuk dicari atau disimpan. Profil Kids tidak menerima apa pun; incognito hanya bisa mencari, tidak pernah menyimpan.';
+
+  @override
+  String get savedLinksTitle => 'Tautan tersimpan';
+
+  @override
+  String get savedLinksEmpty =>
+      'Belum ada tautan tersimpan. Bagikan tautan ke Hutatsu dari aplikasi lain lalu pilih Simpan.';
+
+  @override
+  String get savedLinkSaved => 'Tautan disimpan';
+
+  @override
+  String get widgetOpenToContinue => 'Buka Hutatsu untuk melanjutkan';
+
+  @override
+  String get widgetEpisode => 'Episode';
+
+  @override
+  String widgetEpisodeNumber(String number) {
+    return 'Episode $number';
+  }
+
+  @override
+  String widgetMinutesLeft(int minutes) {
+    return '$minutes mnt lagi';
+  }
+
+  @override
+  String get widgetUnderMinuteLeft => 'kurang dari semenit lagi';
 }

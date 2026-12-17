@@ -3426,5 +3426,19 @@
 	"bgTasksTitle": "الفحص والتنزيل في الخلفية",
 	"bgTasksBody": "اسمح لـ iOS بإيقاظ Hutatsu للتحقق من الحلقات الجديدة ومواصلة التنزيلات الذكية. يقرر iOS ما إذا كان هذا يعمل ومتى — التوقيت غير مضمون أبدًا، ولا يعمل أبدًا لملفات الأطفال أو التصفح الخفي.",
 	"bgWifiOnlyTitle": "تنزيلات الخلفية عبر Wi-Fi فقط",
-	"bgWifiOnlyBody": "واصل التنزيلات في الخلفية عبر Wi-Fi فقط، وأوقفها مؤقتًا عند انخفاض البطارية أو وضع الطاقة المنخفضة."
+	"bgWifiOnlyBody": "واصل التنزيلات في الخلفية عبر Wi-Fi فقط، وأوقفها مؤقتًا عند انخفاض البطارية أو وضع الطاقة المنخفضة.",
+	"widgetShowTitles": "إظهار العناوين في الأداة",
+	"widgetShowTitlesBody": "السماح لأداة متابعة المشاهدة بإظهار العنوان والغلاف. تبقى ملفات الأطفال والعناوين الحساسة عامة دائمًا؛ والتصفح الخفي يمسحها.",
+	"shareExtensionTitle": "المشاركة إلى Hutatsu",
+	"shareExtensionBody": "السماح لورقة مشاركة iOS بإرسال الروابط والنصوص إلى Hutatsu للبحث أو الحفظ. لا تتلقى ملفات الأطفال شيئًا؛ ويمكن للتصفح الخفي البحث فقط دون الحفظ أبدًا.",
+	"savedLinksTitle": "الروابط المحفوظة",
+	"savedLinksEmpty": "لا توجد روابط محفوظة بعد. شارك رابطًا إلى Hutatsu من تطبيق آخر واختر حفظ.",
+	"savedLinkSaved": "تم حفظ الرابط",
+	"widgetOpenToContinue": "افتح Hutatsu للمتابعة",
+	"widgetEpisode": "الحلقة",
+	"widgetEpisodeNumber": "الحلقة {number}",
+	"@widgetEpisodeNumber": {"placeholders": {"number": {"type": "String"}}},
+	"widgetMinutesLeft": "تبقى {minutes} دقيقة",
+	"@widgetMinutesLeft": {"placeholders": {"minutes": {"type": "int"}}},
+	"widgetUnderMinuteLeft": "تبقى أقل من دقيقة"
 }

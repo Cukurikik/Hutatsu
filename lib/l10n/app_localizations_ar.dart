@@ -7709,4 +7709,47 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get bgWifiOnlyBody =>
       'واصل التنزيلات في الخلفية عبر Wi-Fi فقط، وأوقفها مؤقتًا عند انخفاض البطارية أو وضع الطاقة المنخفضة.';
+
+  @override
+  String get widgetShowTitles => 'إظهار العناوين في الأداة';
+
+  @override
+  String get widgetShowTitlesBody =>
+      'السماح لأداة متابعة المشاهدة بإظهار العنوان والغلاف. تبقى ملفات الأطفال والعناوين الحساسة عامة دائمًا؛ والتصفح الخفي يمسحها.';
+
+  @override
+  String get shareExtensionTitle => 'المشاركة إلى Hutatsu';
+
+  @override
+  String get shareExtensionBody =>
+      'السماح لورقة مشاركة iOS بإرسال الروابط والنصوص إلى Hutatsu للبحث أو الحفظ. لا تتلقى ملفات الأطفال شيئًا؛ ويمكن للتصفح الخفي البحث فقط دون الحفظ أبدًا.';
+
+  @override
+  String get savedLinksTitle => 'الروابط المحفوظة';
+
+  @override
+  String get savedLinksEmpty =>
+      'لا توجد روابط محفوظة بعد. شارك رابطًا إلى Hutatsu من تطبيق آخر واختر حفظ.';
+
+  @override
+  String get savedLinkSaved => 'تم حفظ الرابط';
+
+  @override
+  String get widgetOpenToContinue => 'افتح Hutatsu للمتابعة';
+
+  @override
+  String get widgetEpisode => 'الحلقة';
+
+  @override
+  String widgetEpisodeNumber(String number) {
+    return 'الحلقة $number';
+  }
+
+  @override
+  String widgetMinutesLeft(int minutes) {
+    return 'تبقى $minutes دقيقة';
+  }
+
+  @override
+  String get widgetUnderMinuteLeft => 'تبقى أقل من دقيقة';
 }
