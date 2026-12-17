@@ -780,7 +780,7 @@ class _TvDetailEpisodeCard extends StatelessWidget {
                 left: 0,
                 right: 0,
                 bottom: 0,
-                child: _ThumbnailProgressBar(fraction: fraction),
+                child: ThumbnailProgressBar(fraction: fraction),
               ),
           ],
         ),
@@ -855,9 +855,9 @@ class _TvDetailCastRow extends StatelessWidget {
                                   placeholder: (_, _) =>
                                       ColoredBox(color: AppColors.surface2),
                                   errorWidget: (_, _, _) =>
-                                      const _AvatarFallback(),
+                                      const AvatarFallback(),
                                 )
-                              : const _AvatarFallback(),
+                              : const AvatarFallback(),
                         ),
                       ),
                     ),

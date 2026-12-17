@@ -1294,7 +1294,7 @@ const _libBaseline = <String, List<List<String>>>{
       "/// Expects `zangetsu-remote://remote?v=1&address=IP:PORT` with a 6-digit",
     ],
   ],
-  "lib/features/detail/detail_screen.dart": [
+  "lib/features/detail/detail_title_actions.dart": [
     [],
     [
       "// Native OS share sheet with a Zangetsu deep link: on tap it opens the app",
