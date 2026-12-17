@@ -502,17 +502,36 @@ const Map<String, String> _foldedLetters = {
   'œ': 'oe',
 };
 
+/// Fullwidth Latin letters/digits folded to plain ASCII (`Ｔｉｔｌｅ １２３`
+/// reads as `Title 123`): a source spelling a title or genre in fullwidth
+/// Latin is spelling the same words, not different ones. Only the
+/// fullwidth Latin/digit blocks fold; kana, kanji and hangul pass through
+/// untouched.
+String foldFullwidthLatin(String s) => String.fromCharCodes(
+      s.runes.map(
+        (r) => switch (r) {
+          >= 0xff21 && <= 0xff3a => r - 0xff21 + 0x61,
+          >= 0xff41 && <= 0xff5a => r - 0xff41 + 0x61,
+          >= 0xff10 && <= 0xff19 => r - 0xff10 + 0x30,
+          _ => r,
+        },
+      ),
+    );
+
 /// Lowercase + strip non-letter/number characters, for tolerant title matching.
 ///
-/// Two things happen before the strip, both for the same reason: the strip
+/// Three things happen before the strip, all for the same reason: the strip
 /// DELETES what it doesn't understand, which silently turns a title into
 /// something that can never equal the same title written slightly differently.
 ///
 ///  - `&` is spelled out, because sources write it both ways ("Above & Below"
 ///    vs "Above and Below"); dropping it gives `abovebelow` vs `aboveandbelow`.
 ///  - Accents are folded (see [_foldedLetters]); dropping them gives `pokmon`.
+///  - Fullwidth Latin is folded (see [foldFullwidthLatin]); without it
+///    `Ｔｉｔｌｅ` and `Title` are different identities.
 String normalizeTitle(String s) {
-  var out = s.toLowerCase().replaceAll(RegExp(r'[&＆﹠]'), 'and');
+  var out =
+      foldFullwidthLatin(s).toLowerCase().replaceAll(RegExp(r'[&＆﹠]'), 'and');
   _foldedLetters.forEach((accented, plain) {
     if (out.contains(accented)) out = out.replaceAll(accented, plain);
   });

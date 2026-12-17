@@ -1267,4 +1267,52 @@ void main() {
       );
     }
   });
+  test('LOW read-history https chapterUrl/detailUrl canonical twin '
+      'is excluded', () async {
+    await seedCompleted();
+    final chapterEntry = ReadEntry(
+      sourceId: SourceId('legacy'),
+      showId: ShowId('opaque-43'),
+      showUrl: ShowUrl(''),
+      title: 'Finished Read Https Chapter',
+      chapterId: ChapterId('c1'),
+      chapterUrl:
+          ChapterUrl('https://example.com/manga/al:888/chapter/1'),
+      pos: 10,
+      total: 10,
+      updatedMs: 1,
+      type: ProviderType.manga,
+    );
+    final detailEntry = ReadEntry(
+      sourceId: SourceId('legacy'),
+      showId: ShowId('opaque-44'),
+      showUrl: ShowUrl('https://example.com/title/mal:777'),
+      title: 'Finished Read Https Detail',
+      chapterId: ChapterId('c1'),
+      chapterUrl: ChapterUrl('https://example.com/chapter/1'),
+      pos: 10,
+      total: 10,
+      updatedMs: 1,
+      type: ProviderType.manga,
+    );
+    final box = Hive.box<Map>(ReadHistory.boxName);
+    await box.put(
+        hiveKey('legacy::opaque-43'), chapterEntry.toJson());
+    await box.put(hiveKey('legacy::opaque-44'), detailEntry.toJson());
+    ReadHistory.revision.value++;
+    final picks = becauseYouPicks(
+      sections: _sections([
+        _item('HttpsChapterTwin', sourceId: 'other', anilistId: 888),
+        _item('HttpsDetailTwin', sourceId: 'other2', malId: 777),
+        ..._candidates(),
+      ]),
+      kind: ZKind.anime,
+    );
+    expect(picks.any((pick) => pick.item.title == 'HttpsChapterTwin'),
+        isFalse);
+    expect(picks.any((pick) => pick.item.title == 'HttpsDetailTwin'),
+        isFalse);
+    expect(picks, hasLength(6));
+  });
+
 }

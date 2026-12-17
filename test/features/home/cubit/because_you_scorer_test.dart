@@ -941,5 +941,229 @@ void main() {
       );
       expect(vetoed.any((p) => p.item.title == 'CleanSpelling'), isFalse);
     });
+    test('MEDIUM-1 compound adult genres are gated by substring, '
+        'innocent names still pass', () {
+      for (final genre in [
+        // Compounds a provider really emits, no separator to tokenize.
+        'AdultAnimation', 'AnimeHentai', 'SexComedy', 'SmutAnime',
+        'MatureAnimation', 'animeadult', 'SexAnimation', 'Hentai18',
+        'AdultComedy', 'SexualContent',
+        // Rating / Indonesian spellings of the same class.
+        'X-Rated', 'XRated', 'NC-17', 'NC17', '21+', '21 Plus',
+        'Erotik', 'Porno', 'Mesum',
+        // Fullwidth Latin spelling of a plain marker.
+        'Ｈｅｎｔａｉ', 'Ａｄｕｌｔ', '２１＋',
+      ]) {
+        expect(
+          scoreBecauseYou(
+            candidates: _candidates(6, genres: [genre]),
+            seeds: [_seed('Seed', genres: [genre])],
+            exclusions: BecauseYouExclusions(),
+            adultAllowed: false,
+          ),
+          isEmpty,
+          reason: genre,
+        );
+      }
+      // Beside a clean genre the pick survives on the clean genre
+      // only; the compound is never named in a Kids reason.
+      for (final genre in ['AdultAnimation', 'SexComedy', 'Mesum']) {
+        final mixed = scoreBecauseYou(
+          candidates: _candidates(6, genres: [genre, 'Action']),
+          seeds: [_seed('Seed', genres: const ['Action'])],
+          exclusions: BecauseYouExclusions(),
+          adultAllowed: false,
+        );
+        expect(mixed, hasLength(6), reason: genre);
+        expect(
+          mixed.every((pick) => pick.reason.genres.join() == 'Action'),
+          isTrue,
+          reason: genre,
+        );
+      }
+      // Adult allowed: the same compound may form the row.
+      final allowed = scoreBecauseYou(
+        candidates: _candidates(6, genres: const ['AdultAnimation']),
+        seeds: [_seed('Seed', genres: const ['AdultAnimation'])],
+        exclusions: BecauseYouExclusions(),
+        adultAllowed: true,
+      );
+      expect(allowed, hasLength(6));
+      // Innocent names that merely contain a marker substring (the
+      // transfer_payload innocent list) plus Ecchi, which stays a
+      // non-adult genre, all still form and name the row.
+      for (final genre in [
+        'YoungAdult', 'Young Adult', 'Young Adult Animation',
+        'Adulthood', 'Adulting', 'Sussex', 'Middlesex', 'Essex',
+        'Wessex', 'Sextet', 'Sextant', 'Immature', 'Premature',
+        'Asexual', 'Ecchi', 'EcchiComedy',
+      ]) {
+        final picks = scoreBecauseYou(
+          candidates: _candidates(6, genres: [genre]),
+          seeds: [_seed('Seed', genres: [genre])],
+          exclusions: BecauseYouExclusions(),
+          adultAllowed: false,
+        );
+        expect(picks, hasLength(6), reason: genre);
+        expect(picks.first.reason.genres, [genre], reason: genre);
+      }
+      // An innocent name beside a real marker does not whitelist it.
+      for (final genre in [
+        'Young Adult Hentai', 'Asexual Hentai', 'Sussex Hentai',
+        'YoungAdultHentai',
+      ]) {
+        expect(
+          scoreBecauseYou(
+            candidates: _candidates(6, genres: [genre]),
+            seeds: [_seed('Seed', genres: [genre])],
+            exclusions: BecauseYouExclusions(),
+            adultAllowed: false,
+          ),
+          isEmpty,
+          reason: genre,
+        );
+      }
+    });
+
+    test('LOW fullwidth Latin folds in title veto and genre matching', () {
+      expect(normalizeTitle('Ｔｉｔｌｅ １２３'), 'title123');
+      expect(normalizeTitle('Ｖｅｔｏ Ｔｉｔｌｅ'),
+          normalizeTitle('Veto Title'));
+      final picks = scoreBecauseYou(
+        candidates: [
+          _item('Ｖｅｔｏ Ｔｉｔｌｅ',
+              id: 'a1', sourceId: 'src-a', isAdult: true),
+          _item('Veto Title', id: 'b1', sourceId: 'src-b'),
+          ..._candidates(6),
+        ],
+        seeds: [_seed('KidsSeed')],
+        exclusions: BecauseYouExclusions(),
+        adultAllowed: false,
+      );
+      expect(picks, hasLength(6));
+      expect(picks.any((pick) => pick.item.title == 'Veto Title'), isFalse);
+      // A fullwidth clean genre is the same genre as its plain spelling.
+      final genreFold = scoreBecauseYou(
+        candidates: _candidates(6, genres: const ['Action']),
+        seeds: [_seed('Seed', genres: const ['Ａｃｔｉｏｎ'])],
+        exclusions: BecauseYouExclusions(),
+        adultAllowed: false,
+      );
+      expect(genreFold, hasLength(6));
+    });
+
+    test('LOW bare imdb tt id is a canonical external key', () {
+      expect(becauseYouCanonicalExternalKeys('tt0000123'), {'imdb:tt123'});
+      expect(becauseYouCanonicalExternalKeys('TT0000123'), {'imdb:tt123'});
+      expect(becauseYouCanonicalExternalKeys(' tt123 '), {'imdb:tt123'});
+      expect(becauseYouNormalizeExternalKey('tt0000123'), 'imdb:tt123');
+      expect(becauseYouCanonicalExternalKeys('tt0000123/chapter/1'),
+          {'imdb:tt123'});
+      // Not a bare tt id: no key is invented.
+      expect(becauseYouCanonicalExternalKeys('tt'), isEmpty);
+      expect(becauseYouCanonicalExternalKeys('ttabc'), isEmpty);
+      expect(becauseYouCanonicalExternalKeys('att123'), isEmpty);
+      final exclusions = BecauseYouExclusions()
+        ..addExternalKeys(const ['tt0000777']);
+      final picks = scoreBecauseYou(
+        candidates: [
+          _item('ImdbTwin', id: 'imdb:tt777', sourceId: 'other'),
+          ..._candidates(6),
+        ],
+        seeds: [_seed('Seed')],
+        exclusions: exclusions,
+        adultAllowed: false,
+      );
+      expect(picks.any((pick) => pick.item.title == 'ImdbTwin'), isFalse);
+      expect(picks, hasLength(6));
+    });
+
+    test('LOW https url with canonical id in path spells the twin', () {
+      expect(
+        becauseYouCanonicalExternalKeys(
+            'https://example.com/manga/al:888/chapter/1'),
+        {'al:888'},
+      );
+      expect(
+        becauseYouCanonicalExternalKeys(
+            'https://example.com/manga/AL:00888/chapter/1?x=1'),
+        {'al:888'},
+      );
+      expect(
+        becauseYouCanonicalExternalKeys('https://example.com/title/mal:777'),
+        {'mal:777'},
+      );
+      expect(
+        becauseYouCanonicalExternalKeys(
+            'https://example.com/title/tt0000123'),
+        {'imdb:tt123'},
+      );
+      expect(
+        becauseYouCanonicalExternalKeys(
+            'https://example.com/title/tmdb:tv:55/ep/1'),
+        {'tmdb:tv:55'},
+      );
+      expect(
+        becauseYouCanonicalExternalKeys(
+            'https://example.com/tv/tmdb:55/ep/1',
+            tmdbIsTv: true),
+        {'tmdb:tv:55'},
+      );
+      expect(
+        becauseYouCanonicalExternalKeys(
+            'https://example.com/manga/al%3A888/chapter/1'),
+        {'al:888'},
+      );
+      expect(
+        becauseYouCanonicalExternalKeys(
+            'https://example.com/chapter?show=al:888'),
+        {'al:888'},
+      );
+      // A tv/movie path segment before a bare tmdb id is the
+      // namespace evidence, the https mirror of zm://tv/tmdb:<n>.
+      expect(
+        becauseYouCanonicalExternalKeys(
+            'https://example.com/tv/tmdb:55/ep/1'),
+        {'tmdb:tv:55'},
+      );
+      expect(
+        becauseYouCanonicalExternalKeys(
+            'https://example.com/movie/tmdb:55'),
+        {'tmdb:movie:55'},
+      );
+      expect(
+        becauseYouCanonicalExternalKeys('https://example.com?show=al:888'),
+        {'al:888'},
+      );
+      expect(
+        becauseYouCanonicalExternalKeys(
+            'https://example.com/manga/al:888-chapter-1'),
+        {'al:888'},
+      );
+      expect(
+        becauseYouCanonicalExternalKeys(
+            'ＨＴＴＰＳ：／／example.com/manga/ａｌ：８８８/chapter/1'),
+        {'al:888'},
+      );
+      expect(becauseYouCanonicalExternalKeys('al:888.html'), {'al:888'});
+      expect(becauseYouCanonicalExternalKeys('tt0000123.html'),
+          {'imdb:tt123'});
+      // A plain numeric / word path segment invents no key.
+      expect(
+        becauseYouCanonicalExternalKeys(
+            'https://example.com/manga/888/chapter/1'),
+        isEmpty,
+      );
+      expect(
+        becauseYouCanonicalExternalKeys(
+            'https://example.com/manga/action/chapter/1'),
+        isEmpty,
+      );
+      expect(
+        becauseYouCanonicalExternalKeys('https://example.com/search?q=action'),
+        isEmpty,
+      );
+    });
+
   });
 }

@@ -155,9 +155,12 @@ String _stripLeadingZeros(String digits) {
 /// zeros are legacy spellings of the same key (`MAL:00777` is
 /// `mal:777`, `IMDB:TT000123` is `imdb:tt123`), never a different
 /// title, so every consumer normalizes through here. A bare
-/// `tmdb:<n>` has no namespace and is not a key by itself.
+/// `tt<n>` is the IMDb id spelled without its prefix and reads as
+/// `imdb:tt<n>`; a bare `tmdb:<n>` has no namespace and is not a
+/// key by itself.
 String? becauseYouNormalizeExternalKey(String raw) {
-  final id = raw.trim().toLowerCase().replaceAll('：', ':');
+  final id =
+      foldFullwidthLatin(raw.trim()).toLowerCase().replaceAll('：', ':');
   final simple = RegExp(r'^(mal|al)\s*:\s*(\d+)$').firstMatch(id);
   if (simple != null) {
     return '${simple.group(1)}:${_stripLeadingZeros(simple.group(2)!)}';
@@ -167,7 +170,7 @@ String? becauseYouNormalizeExternalKey(String raw) {
   if (tmdb != null) {
     return 'tmdb:${tmdb.group(1)}:${_stripLeadingZeros(tmdb.group(2)!)}';
   }
-  final imdb = RegExp(r'^imdb\s*:\s*tt(\d+)$').firstMatch(id);
+  final imdb = RegExp(r'^(?:imdb\s*:\s*)?tt(\d+)$').firstMatch(id);
   if (imdb != null) return 'imdb:tt${_stripLeadingZeros(imdb.group(1)!)}';
   return null;
 }
@@ -236,7 +239,55 @@ Set<String> becauseYouCanonicalExternalKeys(
   String raw, {
   bool? tmdbIsTv,
 }) {
-  var id = raw.trim();
+  var id = foldFullwidthLatin(raw.trim())
+      .replaceAll('：', ':')
+      .replaceAll('／', '/');
+  // An https chapter/detail url spelling its canonical id in the
+  // path (`https://example.com/manga/al:888/chapter/1`) or query
+  // (`?show=al:888`) carries the same twin evidence as the zm://
+  // spelling; a plain numeric or word segment invents no key.
+  final http = RegExp(r'^https?://', caseSensitive: false).firstMatch(id);
+  if (http != null) {
+    final rest = id.substring(http.end);
+    final pathStart = rest.indexOf('/');
+    final queryOnlyStart = rest.indexOf('?');
+    if (pathStart < 0 && queryOnlyStart < 0) return const {};
+    // No path at all (`https://example.com?show=al:888`): the query
+    // is still scanned, the host never is.
+    final pathAndQuery = (pathStart >= 0 &&
+                (queryOnlyStart < 0 || pathStart < queryOnlyStart)
+            ? rest.substring(pathStart + 1)
+            : rest.substring(queryOnlyStart))
+        .split('#')
+        .first;
+    final queryStart = pathAndQuery.indexOf('?');
+    final path =
+        queryStart < 0 ? pathAndQuery : pathAndQuery.substring(0, queryStart);
+    String? previousSegment;
+    for (final segment in path.split('/')) {
+      // A tv/movie segment right before a bare `tmdb:<n>` is the
+      // namespace evidence, the https mirror of `zm://tv/tmdb:<n>`;
+      // without it (and without the caller's flag) the namespace
+      // stays unknown rather than guessed.
+      final segmentTmdbIsTv = switch (previousSegment?.trim().toLowerCase()) {
+        'tv' => true,
+        'movie' => false,
+        _ => tmdbIsTv,
+      };
+      final key = _canonicalKeyFromUrlSegment(segment, segmentTmdbIsTv);
+      if (key != null) return {key};
+      previousSegment = segment;
+    }
+    if (queryStart >= 0) {
+      for (final pair in pathAndQuery.substring(queryStart + 1).split('&')) {
+        final eq = pair.indexOf('=');
+        final value = eq < 0 ? pair : pair.substring(eq + 1);
+        final key = _canonicalKeyFromUrlSegment(value, tmdbIsTv);
+        if (key != null) return {key};
+      }
+    }
+    return const {};
+  }
   String? linkKind;
   final zm = RegExp(r'^zm://', caseSensitive: false).firstMatch(id);
   if (zm != null) {
@@ -259,9 +310,10 @@ Set<String> becauseYouCanonicalExternalKeys(
     // match a canonical prefix and falls through unmatched below.
     final first = id.split('/').first.trim();
     if (RegExp(
-      r'^(mal|al|tmdb|imdb):',
-      caseSensitive: false,
-    ).hasMatch(first)) {
+          r'^(mal|al|tmdb|imdb):',
+          caseSensitive: false,
+        ).hasMatch(first) ||
+        RegExp(r'^tt\d+$', caseSensitive: false).hasMatch(first)) {
       id = first;
     }
   }
@@ -281,7 +333,55 @@ Set<String> becauseYouCanonicalExternalKeys(
       RegExp(r'^\d+$').hasMatch(id)) {
     return {'tmdb:$linkKind:${_stripLeadingZeros(id)}'};
   }
+  // Separator-suffix spellings (`al:888.html`, `tt0000123-ep1`)
+  // read through the same segment rule as an https path segment.
+  final segmentKey = _canonicalKeyFromUrlSegment(id, tmdbIsTv);
+  if (segmentKey != null) return {segmentKey};
   return const {};
+}
+
+/// The canonical key one https path segment / query value spells, or
+/// null when it spells none. Percent-encoding (`al%3A888`), a file
+/// extension (`al:888.html`, `al:888-chapter-1`) and trailing
+/// punctuation are spellings
+/// of the same segment; a bare `tmdb:<n>` still needs the caller's
+/// namespace, exactly as everywhere else.
+String? _canonicalKeyFromUrlSegment(String segment, bool? tmdbIsTv) {
+  var value = segment.trim();
+  try {
+    value = Uri.decodeComponent(value);
+  } on FormatException {
+    // A malformed escape is just a segment that spells no key.
+  }
+  value = value.replaceAll(RegExp(r'[.,;]+$'), '');
+  final normalized = becauseYouNormalizeExternalKey(value);
+  if (normalized != null) return normalized;
+  // A separator suffix (`al:888.html`, `al:888-chapter-1`,
+  // `tt0000123-ep1`) still spells the same id; a letter glued to
+  // the digits (`al:888abc`) does not and invents no key.
+  final lowered = value.trim().toLowerCase();
+  final simple = RegExp(r'^(mal|al)\s*:\s*(\d+)(?:[-_./].*)?$')
+      .firstMatch(lowered);
+  if (simple != null) {
+    return '${simple.group(1)}:${_stripLeadingZeros(simple.group(2)!)}';
+  }
+  final tmdbKind =
+      RegExp(r'^tmdb\s*:\s*(movie|tv)\s*:\s*(\d+)(?:[-_./].*)?$')
+          .firstMatch(lowered);
+  if (tmdbKind != null) {
+    return 'tmdb:${tmdbKind.group(1)}:'
+        '${_stripLeadingZeros(tmdbKind.group(2)!)}';
+  }
+  final imdb = RegExp(r'^(?:imdb\s*:\s*)?tt(\d+)(?:[-_./].*)?$')
+      .firstMatch(lowered);
+  if (imdb != null) return 'imdb:tt${_stripLeadingZeros(imdb.group(1)!)}';
+  final tmdb = RegExp(r'^tmdb\s*:\s*(\d+)(?:[-_./].*)?$')
+      .firstMatch(lowered);
+  if (tmdb != null && tmdbIsTv != null) {
+    return 'tmdb:${tmdbIsTv ? 'tv' : 'movie'}:'
+        '${_stripLeadingZeros(tmdb.group(1)!)}';
+  }
+  return null;
 }
 
 /// Cross-source identity keys for [item]: the same work under a
@@ -310,7 +410,8 @@ Set<String> becauseYouExternalKeys(MediaItem item) => {
   ),
 };
 
-String _normalizeGenre(String genre) => genre.trim().toLowerCase();
+String _normalizeGenre(String genre) =>
+    foldFullwidthLatin(genre.trim()).toLowerCase();
 
 /// Strip control / bidi-override characters from text that will be
 /// quoted in a reason, and cap its length. A seed title is data from
@@ -350,55 +451,87 @@ class _Candidate {
   final Map<String, String> genres;
 }
 
-/// Genres that are adult by definition, folded the title way
-/// (case/punctuation/spacing stripped: `18 +`, `R-18` and
-/// `Adult Only` fold to `18`, `r18`, `adultonly`). `Hentai` is
-/// AniList's adult genre and `Erotica` MAL's explicit genre beside
-/// it; `Adult`/`Explicit`/`NSFW`/`18+` are the spellings extension
-/// sources carry, `Dewasa` the Indonesian one. Ecchi is NOT here:
-/// it is offered in the non-adult genre list. Young Adult is not
-/// here either: it is a reading-age genre, not an explicit one.
-const Set<String> _adultGenres = {
+/// Strong adult markers matched as substrings of the folded genre
+/// (case/punctuation/spacing/fullwidth stripped the title way), the
+/// same rule `transfer_payload.dart` applies to genre names, so
+/// compounds a provider really emits without a separator
+/// (`AdultAnimation`, `AnimeHentai`, `SexComedy`, `SmutAnime`,
+/// `MatureAnimation`, `animeadult`), spaced spellings
+/// (`h e n t a i`) and fullwidth spellings are all caught. `Hentai`
+/// is AniList's adult genre and `Erotica`/`Erotik` MAL's explicit
+/// genre beside it; `Adult`/`Explicit`/`NSFW`/`X-Rated`/`NC-17` are
+/// the spellings extension sources carry, `Dewasa`/`Mesum`/
+/// `Porno` the Indonesian ones. Ecchi is deliberately NOT a marker
+/// here (unlike transfer): it is offered in the non-adult genre
+/// list, so `Ecchi` and `EcchiComedy` stay non-adult genres.
+const List<String> _adultGenreMarkerSubstrings = [
   'hentai',
-  'erotica',
   'erotic',
-  'adult',
-  'adultonly',
-  'adultsonly',
-  'explicit',
-  'explicitcontent',
-  'nsfw',
-  '18',
-  '18plus',
-  'r18',
-  'dewasa',
-  'porn',
-  'pornographic',
-  'xxx',
-  'mature',
-  'smut',
-  'lewd',
+  'erotik',
   'sexual',
-  'sexualcontent',
   'nudity',
+  'lewd',
+  'porn',
+  'nsfw',
+  'explicit',
+  'adult',
+  'r18',
+  '18plus',
+  '21plus',
+  'dewasa',
+  'mesum',
   'hardcore',
   'softcore',
-};
+  'sex',
+  'smut',
+  'mature',
+  'xrated',
+  'nc17',
+  'xxx',
+];
 
-/// Whether [genre] names adult content: an exact folded marker, or
-/// a compound carrying one as a token (`Adult Animation`,
-/// `Erotica, Romance`, `Hentai Anime` are spellings sources emit).
-/// `Young Adult` is exempt: a reading-age genre, not explicit.
+/// Innocent names that merely contain a strong marker as a
+/// substring — the same list `transfer_payload.dart` removes before
+/// its substring scan. `Young Adult` is a legitimate non-adult
+/// genre in every spelling (`YoungAdult`, `Young Adult Animation`),
+/// `adulthood`/`adulting` are life-stage themes, `asexual` an
+/// orientation theme, `Sussex`/`Middlesex`/`Essex`/`Wessex` place
+/// names, `sextet`/`sextant`/`sextuple` ordinary words, and
+/// `immature`/`premature`/`maturation` are not a Mature rating.
+/// They are removed before the scan, so a real marker beside them
+/// (`Young Adult Hentai`, `SussexHentai`) is still caught.
+const List<String> _innocentGenreNames = [
+  'youngadult',
+  'adulthood',
+  'adulting',
+  'asexual',
+  'sussex',
+  'middlesex',
+  'essex',
+  'wessex',
+  'sextet',
+  'sextant',
+  'sextuple',
+  'sexample',
+  'immature',
+  'premature',
+  'maturation',
+];
+
+/// Whether [genre] names adult content: a strong marker substring
+/// of the folded genre (innocent names removed first), or a bare
+/// numeric rating as a token (`18+`, `18 tahun`, `21+` — token, not
+/// substring, so a year-like `2018` genre invents no rating).
 bool _isAdultGenre(String genre) {
-  if (_adultGenres.contains(normalizeTitle(genre))) return true;
-  final lowered = genre.toLowerCase().replaceAll('young adult', ' ');
-  final tokens = lowered.split(RegExp(r'[^a-z0-9]+'));
-  const markers = {
-    'hentai', 'erotica', 'erotic', 'adult', 'explicit', 'nsfw',
-    'dewasa', 'porn', 'pornographic', 'xxx', 'mature', 'smut',
-    'lewd', 'sexual', 'nudity', 'hardcore', 'softcore', '18',
-  };
-  return tokens.any(markers.contains);
+  var folded = normalizeTitle(genre);
+  if (folded.isEmpty) return false;
+  final tokens =
+      foldFullwidthLatin(genre).toLowerCase().split(RegExp(r'[^a-z0-9]+'));
+  if (tokens.contains('18') || tokens.contains('21')) return true;
+  for (final innocent in _innocentGenreNames) {
+    folded = folded.replaceAll(innocent, '');
+  }
+  return _adultGenreMarkerSubstrings.any(folded.contains);
 }
 
 Map<String, String> _genreMap(List<String> genres, bool adultAllowed) {
