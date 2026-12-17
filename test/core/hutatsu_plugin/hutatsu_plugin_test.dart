@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/hutatsu_plugin/hutatsu_plugin.dart';
@@ -60,11 +61,13 @@ HutatsuPluginManifest manifest({
   String id = 'contoh.player',
   String version = '1.2.3',
   String minAppVersion = '2.3.0',
+  String name = 'Contoh Player',
+  String? author,
 }) {
   return HutatsuPluginManifest(
     schemaVersion: 1,
     id: id,
-    name: 'Contoh Player',
+    name: name,
     version: version,
     kind: kind,
     capabilities: capabilities,
@@ -73,6 +76,7 @@ HutatsuPluginManifest manifest({
     sha256: sha256Value.isEmpty ? fixtureHash : sha256Value,
     nsfw: nsfw,
     minAppVersion: minAppVersion,
+    author: author,
     homepageUrl: homepageUrl,
   );
 }
@@ -106,12 +110,27 @@ HutatsuPluginGateRequest request({
   bool warning = false,
   bool consent = false,
   String? sideloadHash,
+  HutatsuPluginConsentBinding? binding,
+  bool useBinding = true,
 }) {
+  final pluginManifest = plugin ?? manifest();
+  final needsBinding =
+      pluginManifest.sensitiveCapabilities.isNotEmpty ||
+          action == HutatsuPluginGateAction.sideload ||
+          source == HutatsuPluginSource.manualSideload;
   return HutatsuPluginGateRequest(
-    manifest: plugin ?? manifest(),
+    manifest: pluginManifest,
     action: action,
     source: source,
     artifactBytes: useBytes ? (bytes ?? fixtureBytes) : null,
+    consentBinding: useBinding
+        ? (binding ??
+            (needsBinding
+                ? HutatsuPluginConsentBinding.fromManifest(
+                    pluginManifest,
+                  )
+                : null))
+        : null,
     sideloadWarningAcknowledged: warning,
     sideloadExplicitConsent: consent,
     sideloadExpectedSha256: sideloadHash,
@@ -1006,6 +1025,413 @@ void main() {
           reason: capability.wireName,
         );
       }
+    });
+  });
+
+  group('regresi review fondasi plugin', () {
+    test('H1 escape unicode rusak ditolak, tidak crash', () {
+      for (final escape in [
+        r'\u-123',
+        r'\u+123',
+        r'\u 123',
+        r'\u123 ',
+        r'\u12 3',
+        r'\ud800\u-123',
+        r'\ud800\u+123',
+      ]) {
+        final raw = manifestRaw().replaceFirst(
+          '"Contoh Player"',
+          '"$escape"',
+        );
+        expect(
+          hutatsuPluginParseManifest(raw).reject,
+          HutatsuPluginManifestReject.notJsonObject,
+          reason: escape,
+        );
+        expect(
+          hutatsuPluginScanJsonKeys('{"a":"$escape"}'),
+          HutatsuPluginJsonKeyScan.malformed,
+          reason: escape,
+        );
+      }
+      // Escape sah tetap terbaca.
+      expect(
+        hutatsuPluginScanJsonKeys(r'{"a":"\u0062"}'),
+        HutatsuPluginJsonKeyScan.ok,
+      );
+    });
+
+    test('H2/M2 semver raksasa tidak crash dan urut benar', () {
+      const huge = '99999999999999999999999999.0.0';
+      expect(hutatsuPluginIsSemver(huge), isTrue);
+      expect(hutatsuPluginCompareSemver(huge, '2.0.0'), greaterThan(0));
+      expect(hutatsuPluginCompareSemver('2.0.0', huge), lessThan(0));
+      expect(hutatsuPluginCompareSemver(huge, huge), 0);
+      expect(
+        hutatsuPluginCompareSemver(
+          '1.0.0-99999999999999999999999999',
+          '1.0.0-100000000000000000000000000',
+        ),
+        lessThan(0),
+      );
+      expect(
+        hutatsuPluginCompareSemver(
+          '1.0.0-100000000000000000000000000',
+          '1.0.0-99999999999999999999999999',
+        ),
+        greaterThan(0),
+      );
+      // Manifest sah ber-minAppVersion raksasa: gate
+      // menolak versi aplikasi lama, bukan crash.
+      expect(
+        hutatsuPluginParseManifest(
+          manifestRaw(manifestJson(minAppVersion: huge)),
+        ).isOk,
+        isTrue,
+      );
+      expect(
+        hutatsuPluginGate(
+          context(),
+          request(plugin: manifest(minAppVersion: huge)),
+        ).decision,
+        HutatsuPluginGateDecision.appVersionTooOld,
+      );
+      expect(
+        hutatsuPluginGate(
+          context(currentAppVersion: huge),
+          request(),
+        ).isAllowed,
+        isTrue,
+      );
+    });
+
+    test('M1 query entry/artifact ditolak seluruhnya', () {
+      for (final url in [
+        'https://cdn.example.com/player.zip?lang=id',
+        'https://cdn.example.com/player.zip?v=2',
+        'https://cdn.example.com/player.zip?',
+        'https://cdn.example.com/player.zip;v=2',
+      ]) {
+        expect(
+          hutatsuPluginParseManifest(manifestRaw(manifestJson(entry: url)))
+              .reject,
+          HutatsuPluginManifestReject.badEntryUrl,
+          reason: url,
+        );
+        expect(
+          hutatsuPluginParseManifest(
+            manifestRaw(manifestJson(artifact: url)),
+          ).reject,
+          HutatsuPluginManifestReject.badArtifactUrl,
+          reason: url,
+        );
+      }
+      // Homepage query non-kredensial tetap boleh.
+      final homepage = hutatsuPluginParseManifest(
+        manifestRaw(manifestJson(extra: {
+          'homepage': 'https://example.com/plugin?lang=id',
+        })),
+      );
+      expect(homepage.isOk, isTrue, reason: '${homepage.reject}');
+      expect(
+        homepage.manifest!.homepageUrl,
+        'https://example.com/plugin?lang=id',
+      );
+    });
+
+    test('M1 varian kredensial URL ditolak di semua peran', () {
+      for (final url in [
+        'https://cdn.example.com/player.zip?auth=abc',
+        'https://cdn.example.com/player.zip?access_key=abc',
+        'https://cdn.example.com/player.zip?X-Amz-Signature=abc',
+        'https://cdn.example.com/player.zip?a=1;token=abc',
+        'https://cdn.example.com/player.zip?a=1%3Btoken%3Dabc',
+        'https://cdn.example.com/player.zip?sig=abc',
+        'https://cdn.example.com/token/abc/player.zip',
+        'https://cdn.example.com/auth/abc/player.zip',
+        'https://cdn.example.com/access_key/abc/player.zip',
+        'https://cdn.example.com/x-amz-signature/abc/player.zip',
+        'https://cdn.example.com/player.zip;token=abc',
+        'https://cdn.example.com/%74oken/abc/player.zip',
+        'https://cdn.example.com/player.zip?authentication=abc',
+        'https://cdn.example.com/oauth2/abc/player.zip',
+      ]) {
+        expect(
+          hutatsuPluginParseManifest(manifestRaw(manifestJson(entry: url)))
+              .reject,
+          HutatsuPluginManifestReject.badEntryUrl,
+          reason: url,
+        );
+        expect(
+          hutatsuPluginParseManifest(
+            manifestRaw(manifestJson(artifact: url)),
+          ).reject,
+          HutatsuPluginManifestReject.badArtifactUrl,
+          reason: url,
+        );
+        expect(
+          hutatsuPluginParseManifest(
+            manifestRaw(manifestJson(extra: {'homepage': url})),
+          ).reject,
+          HutatsuPluginManifestReject.badHomepageUrl,
+          reason: url,
+        );
+      }
+      // Segmen jinak yang mirip jarum pendek tetap sah.
+      expect(
+        hutatsuPluginParseManifest(
+          manifestRaw(manifestJson(
+            artifact: 'https://cdn.example.com/author/monkey.zip',
+          )),
+        ).isOk,
+        isTrue,
+      );
+      expect(
+        hutatsuPluginGate(
+          context(),
+          request(
+            plugin: manifest(
+              artifactUrl: 'https://cdn.example.com/p.zip?auth=abc',
+            ),
+          ),
+        ).decision,
+        HutatsuPluginGateDecision.nonHttpsUrl,
+      );
+    });
+
+    test('LOW gate wajib URL kanonik persis', () {
+      for (final plugin in [
+        manifest(entryUrl: 'https://PLUGINS.example.com/e.json'),
+        manifest(entryUrl: 'https://plugins.example.com:443/e.json'),
+        manifest(entryUrl: 'https://plugins.example.com./e.json'),
+        manifest(entryUrl: 'HTTPS://plugins.example.com/e.json'),
+        manifest(entryUrl: 'https://plugins.example.com/a/../e.json'),
+        manifest(entryUrl: 'https://plugins.example.com'),
+        manifest(artifactUrl: ' https://cdn.example.com/p.zip'),
+        manifest(homepageUrl: 'https://EXAMPLE.com/plugin'),
+      ]) {
+        expect(
+          hutatsuPluginGate(context(), request(plugin: plugin)).decision,
+          HutatsuPluginGateDecision.nonCanonicalUrl,
+          reason: plugin.entryUrl,
+        );
+      }
+      // Blacklist trailing dot tetap kelas blacklist.
+      expect(
+        hutatsuPluginGate(
+          context(),
+          request(
+            plugin: manifest(
+              artifactUrl: 'https://cdn.animeindo.cloud./p.zip',
+            ),
+          ),
+        ).decision,
+        HutatsuPluginGateDecision.blacklistedHost,
+      );
+    });
+
+    test('LOW cap ukuran artefak', () {
+      final tooLarge = Uint8List(hutatsuPluginArtifactMaxBytes + 1);
+      expect(
+        hutatsuPluginVerifyArtifact(
+          bytes: tooLarge,
+          expectedSha256: fixtureHash,
+        ),
+        HutatsuPluginHashVerdict.tooLarge,
+      );
+      expect(
+        hutatsuPluginGate(context(), request(bytes: tooLarge)).decision,
+        HutatsuPluginGateDecision.artifactTooLarge,
+      );
+      expect(hutatsuPluginArtifactMaxBytes, 64 * 1024 * 1024);
+    });
+
+    test('LOW namespace official dan bidi/ZWSP ditolak', () {
+      for (final id in [
+        'official',
+        'official.player',
+        'official_player',
+        'hutatsu.official',
+        'hutatsu.official.player',
+        'contoh.official',
+      ]) {
+        expect(
+          hutatsuPluginParseManifest(manifestRaw(manifestJson(id: id)))
+              .reject,
+          HutatsuPluginManifestReject.badId,
+          reason: id,
+        );
+      }
+      for (final name in [
+        'Contoh\u200BPlayer',
+        'Contoh\u202EPlayer',
+        '\u2066Contoh',
+        'Contoh\uFEFF',
+        'Contoh\u00ADPlayer',
+      ]) {
+        expect(
+          hutatsuPluginParseManifest(
+            manifestRaw(manifestJson(name: name)),
+          ).reject,
+          HutatsuPluginManifestReject.badName,
+          reason: name.codeUnits.toString(),
+        );
+        expect(
+          hutatsuPluginParseManifest(
+            manifestRaw(manifestJson(extra: {'author': name})),
+          ).reject,
+          HutatsuPluginManifestReject.badAuthor,
+          reason: name.codeUnits.toString(),
+        );
+      }
+      expect(
+        hutatsuPluginGate(
+          context(),
+          request(plugin: manifest(name: 'Contoh\u200BPlayer')),
+        ).decision,
+        HutatsuPluginGateDecision.manifestInvalid,
+      );
+    });
+
+    test('LOW capabilities dan persetujuan defensif unmodifiable', () {
+      final capabilities = [HutatsuPluginCapability.playbackProvide];
+      final plugin = manifest(capabilities: capabilities);
+      capabilities.add(HutatsuPluginCapability.networkFetch);
+      expect(plugin.capabilities, [HutatsuPluginCapability.playbackProvide]);
+      expect(
+        () => plugin.capabilities
+            .add(HutatsuPluginCapability.networkFetch),
+        throwsUnsupportedError,
+      );
+      final approved = {HutatsuPluginCapability.networkFetch};
+      final gateContext = HutatsuPluginGateContext(
+        identityLoaded: true,
+        isKids: false,
+        isIncognito: false,
+        adultToggle18: false,
+        currentAppVersion: '2.3.7',
+        approvedCapabilities: approved,
+      );
+      approved.clear();
+      expect(hutatsuPluginGate(gateContext, request()).isAllowed, isTrue);
+      expect(
+        () => gateContext.approvedCapabilities
+            .add(HutatsuPluginCapability.syncWrite),
+        throwsUnsupportedError,
+      );
+    });
+
+    test('M3 binding wajib untuk sensitif dan cocok persis', () {
+      expect(
+        hutatsuPluginGate(context(), request(useBinding: false)).decision,
+        HutatsuPluginGateDecision.consentBindingMissing,
+      );
+      for (final binding in [
+        HutatsuPluginConsentBinding(
+          pluginId: 'lain.player',
+          version: '1.2.3',
+          sha256: fixtureHash,
+        ),
+        HutatsuPluginConsentBinding(
+          pluginId: 'contoh.player',
+          version: '9.9.9',
+          sha256: fixtureHash,
+        ),
+        HutatsuPluginConsentBinding(
+          pluginId: 'contoh.player',
+          version: '1.2.3',
+          sha256: otherHash,
+        ),
+      ]) {
+        expect(
+          hutatsuPluginGate(context(), request(binding: binding)).decision,
+          HutatsuPluginGateDecision.consentBindingMismatch,
+        );
+      }
+      // Persetujuan plugin A tidak bisa dipakai plugin B
+      // walau kemampuannya sama.
+      final pluginB = manifest(id: 'lain.player', version: '2.0.0');
+      expect(
+        hutatsuPluginGate(
+          context(),
+          request(
+            plugin: pluginB,
+            binding:
+                HutatsuPluginConsentBinding.fromManifest(manifest()),
+          ),
+        ).decision,
+        HutatsuPluginGateDecision.consentBindingMismatch,
+      );
+      expect(hutatsuPluginGate(context(), request()).isAllowed, isTrue);
+    });
+
+    test('M3 binding wajib sideload walau non-sensitif', () {
+      final plugin = manifest(
+        capabilities: const [HutatsuPluginCapability.playbackProvide],
+      );
+      HutatsuPluginGateRequest sideload({
+        HutatsuPluginConsentBinding? binding,
+        bool useBinding = true,
+      }) {
+        return request(
+          plugin: plugin,
+          action: HutatsuPluginGateAction.sideload,
+          source: HutatsuPluginSource.manualSideload,
+          warning: true,
+          consent: true,
+          sideloadHash: fixtureHash,
+          binding: binding,
+          useBinding: useBinding,
+        );
+      }
+
+      expect(
+        hutatsuPluginGate(context(approved: const {}), sideload()).isAllowed,
+        isTrue,
+      );
+      expect(
+        hutatsuPluginGate(
+          context(approved: const {}),
+          sideload(useBinding: false),
+        ).decision,
+        HutatsuPluginGateDecision.consentBindingMissing,
+      );
+      expect(
+        hutatsuPluginGate(
+          context(approved: const {}),
+          sideload(
+            binding: HutatsuPluginConsentBinding(
+              pluginId: plugin.id,
+              version: plugin.version,
+              sha256: otherHash,
+            ),
+          ),
+        ).decision,
+        HutatsuPluginGateDecision.consentBindingMismatch,
+      );
+      // Non-sensitif non-sideload tanpa binding boleh,
+      // tetapi binding salah tetap ditolak.
+      expect(
+        hutatsuPluginGate(
+          context(approved: const {}),
+          request(plugin: plugin, useBinding: false),
+        ).isAllowed,
+        isTrue,
+      );
+      expect(
+        hutatsuPluginGate(
+          context(approved: const {}),
+          request(
+            plugin: plugin,
+            binding: HutatsuPluginConsentBinding(
+              pluginId: 'lain.player',
+              version: plugin.version,
+              sha256: fixtureHash,
+            ),
+          ),
+        ).decision,
+        HutatsuPluginGateDecision.consentBindingMismatch,
+      );
     });
   });
 }

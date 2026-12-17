@@ -7,11 +7,17 @@ library;
 
 import '../hutatsu_ext_a/hutatsu_ext_a_artifact.dart';
 
+/// Batas ukuran artefak plugin yang wajar: artefak di
+/// atas ini ditolak sebelum di-hash, supaya gate tidak
+/// bisa dipaksa meng-hash payload raksasa.
+const int hutatsuPluginArtifactMaxBytes = 64 * 1024 * 1024;
+
 enum HutatsuPluginHashVerdict {
   match,
   mismatch,
   malformedExpected,
   emptyArtifact,
+  tooLarge,
 }
 
 bool hutatsuPluginIsSha256(String value) => hutatsuExtAIsSha256(value);
@@ -23,6 +29,9 @@ HutatsuPluginHashVerdict hutatsuPluginVerifyArtifact({
   required List<int> bytes,
   required String expectedSha256,
 }) {
+  if (bytes.length > hutatsuPluginArtifactMaxBytes) {
+    return HutatsuPluginHashVerdict.tooLarge;
+  }
   return switch (
       hutatsuExtAVerifyArtifact(bytes: bytes, expectedSha256: expectedSha256)) {
     HutatsuExtAHashVerdict.match => HutatsuPluginHashVerdict.match,

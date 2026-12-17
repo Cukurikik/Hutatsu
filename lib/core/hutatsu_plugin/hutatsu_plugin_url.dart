@@ -41,11 +41,70 @@ enum HutatsuPluginUrlClass {
   blacklistedHost,
 }
 
+/// Peran URL menentukan keketatan query: entry/artifact
+/// adalah URL yang akan diambil/di-eksekusi seam
+/// pemasangan, jadi query apa pun (termasuk yang tampak
+/// jinak seperti `?v=2`) dan parameter matrix `;...`
+/// ditolak seluruhnya — fail-closed sederhana, tanpa
+/// daftar jarum yang bisa dilewati varian baru
+/// (`auth`, `access_key`, `X-Amz-Signature`, pemisah
+/// `;`, persen-encoding). Homepage hanya tautan tampil,
+/// query non-kredensial boleh, tetapi query kredensial
+/// (termasuk varian di atas dan pemisah `;`) tetap
+/// ditolak. Segmen path kredensial (`/token/...`,
+/// `/auth/...`, `;token=...`) ditolak di semua peran.
+enum HutatsuPluginUrlRole { entryOrArtifact, homepage }
+
+bool _hasCredentialPathSegment(Uri parsed) {
+  for (final segment in parsed.pathSegments) {
+    // pathSegments sudah persen-didekode Uri.
+    for (final part in segment.split(';')) {
+      final eq = part.indexOf('=');
+      final candidate = eq >= 0 ? part.substring(0, eq) : part;
+      for (final token in candidate.split(RegExp(r'[^A-Za-z0-9]+'))) {
+        if (token.isNotEmpty && hutatsuPluginIsCredentialName(token)) {
+          return true;
+        }
+      }
+      // Bentuk menyatu tanpa pemisah, mis. accessToken.zip
+      // atau xAmzSignature: jarum substring menangkapnya,
+      // sedangkan nama persis pendek tidak (author aman).
+      if (hutatsuPluginIsCredentialName(candidate)) return true;
+    }
+  }
+  return false;
+}
+
+bool _hasCredentialQuery(Uri parsed) {
+  final rawQuery = parsed.query;
+  if (rawQuery.isEmpty) return false;
+  String decoded;
+  try {
+    // Dekode dulu supaya pemisah ter-encode (%3B/%26)
+    // tidak menyelundupkan entri kredensial kedua.
+    decoded = Uri.decodeQueryComponent(rawQuery);
+  } on FormatException {
+    return true;
+  } on ArgumentError {
+    return true;
+  }
+  for (final entry in decoded.split(RegExp(r'[&;]'))) {
+    if (entry.isEmpty) continue;
+    final eq = entry.indexOf('=');
+    final key = eq >= 0 ? entry.substring(0, eq) : entry;
+    if (hutatsuPluginIsCredentialName(key)) return true;
+  }
+  return false;
+}
+
 /// Klasifikasi satu URL sumber plugin. Urutan di dalam
 /// fungsi ini hanya mengklasifikasi; gate memeriksa semua
 /// URL untuk non-https/userinfo/privat lebih dulu, baru
 /// blacklist, sesuai urutan fail-closed yang ditetapkan.
-HutatsuPluginUrlClass hutatsuPluginClassifyUrl(String rawInput) {
+HutatsuPluginUrlClass hutatsuPluginClassifyUrl(
+  String rawInput, {
+  HutatsuPluginUrlRole role = HutatsuPluginUrlRole.entryOrArtifact,
+}) {
   final raw = rawInput.trim();
   final parsed = Uri.tryParse(raw);
   // Skema bukan https atau user-info selalu kelas pertama,
@@ -55,10 +114,13 @@ HutatsuPluginUrlClass hutatsuPluginClassifyUrl(String rawInput) {
       parsed.userInfo.isNotEmpty ||
       raw.contains('\\') ||
       raw.contains('#') ||
-      // Plugin tanpa kredensial: query kredensial
-      // (?token=, ?apiKey=, termasuk persen-encoded yang
-      // didekode queryParameters) tidak pernah sah.
-      parsed.queryParameters.keys.any(hutatsuPluginIsCredentialName)) {
+      // Plugin tanpa kredensial: entry/artifact tanpa
+      // query/matrix sama sekali; homepage tanpa query
+      // kredensial; path kredensial tidak pernah sah.
+      (role == HutatsuPluginUrlRole.entryOrArtifact &&
+          (raw.contains('?') || parsed.path.contains(';'))) ||
+      _hasCredentialQuery(parsed) ||
+      _hasCredentialPathSegment(parsed)) {
     // Fragmen pada URL https bersih tetap non-https-bersih;
     // host blacklist berfragmen tidak naik kelas blacklist.
     return HutatsuPluginUrlClass.nonHttpsOrUserinfo;
@@ -84,8 +146,12 @@ HutatsuPluginUrlClass hutatsuPluginClassifyUrl(String rawInput) {
 
 /// URL HTTPS kanonik plugin, atau null bila ditolak
 /// (termasuk blacklist dan fragmen).
-String? hutatsuPluginCanonicalHttpsUrl(String raw) {
-  if (hutatsuPluginClassifyUrl(raw) != HutatsuPluginUrlClass.ok) {
+String? hutatsuPluginCanonicalHttpsUrl(
+  String raw, {
+  HutatsuPluginUrlRole role = HutatsuPluginUrlRole.entryOrArtifact,
+}) {
+  if (hutatsuPluginClassifyUrl(raw, role: role) !=
+      HutatsuPluginUrlClass.ok) {
     return null;
   }
   return hutatsuExtACanonicalHttpsUrl(raw.trim());

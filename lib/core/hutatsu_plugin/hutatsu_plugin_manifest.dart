@@ -127,13 +127,13 @@ HutatsuPluginKind? hutatsuPluginKindFromWire(String wire) {
 }
 
 class HutatsuPluginManifest {
-  const HutatsuPluginManifest({
+  HutatsuPluginManifest({
     required this.schemaVersion,
     required this.id,
     required this.name,
     required this.version,
     required this.kind,
-    required this.capabilities,
+    required List<HutatsuPluginCapability> capabilities,
     required this.entryUrl,
     required this.artifactUrl,
     required this.sha256,
@@ -141,7 +141,7 @@ class HutatsuPluginManifest {
     required this.minAppVersion,
     this.author,
     this.homepageUrl,
-  });
+  }) : capabilities = List.unmodifiable(capabilities);
 
   final int schemaVersion;
   final String id;
@@ -150,7 +150,13 @@ class HutatsuPluginManifest {
   final HutatsuPluginKind kind;
   final List<HutatsuPluginCapability> capabilities;
 
-  /// URL entry plugin: HTTPS absolut bersih tanpa user-info.
+  /// URL entry plugin: HTTPS absolut bersih tanpa user-info
+  /// dan tanpa query. CAVEAT SEAM: entry remote ini BELUM
+  /// ter-hash/terikat persetujuan — [sha256] hanya mengikat
+  /// artefak. Seam pemasangan/eksekusi nanti wajib
+  /// mengambil entry, memverifikasi hash/pin-nya, dan
+  /// mengikatnya ke persetujuan sebelum menjalankan apa
+  /// pun; fondasi ini tidak mengklaim entry aman.
   final String entryUrl;
 
   /// URL artefak plugin: HTTPS absolut bersih tanpa user-info.
@@ -252,17 +258,41 @@ final RegExp _idPattern =
     RegExp(r'^[a-z][a-z0-9]*([._-][a-z0-9]+)*$');
 
 /// Id plugin: huruf kecil, diawali huruf, pemisah tunggal
-/// `.`/`_`/`-`, panjang 3..64.
-bool hutatsuPluginIsValidId(String id) =>
-    id.length >= 3 &&
-    id.length <= hutatsuPluginMaxIdLength &&
-    _idPattern.hasMatch(id);
+/// `.`/`_`/`-`, panjang 3..64. Namespace resmi terlarang
+/// untuk plugin pihak ketiga: segmen `official` di posisi
+/// mana pun (termasuk `official`, `official.*`, dan
+/// `hutatsu.official.*`) ditolak supaya tidak bisa
+/// menyamar sebagai plugin resmi Hutatsu.
+bool hutatsuPluginIsValidId(String id) {
+  if (id.length < 3 ||
+      id.length > hutatsuPluginMaxIdLength ||
+      !_idPattern.hasMatch(id)) {
+    return false;
+  }
+  return !id.split(RegExp(r'[._-]')).contains('official');
+}
 
+/// Teks tampil (nama/author): tanpa kontrol, tanpa
+/// karakter bidi/zero-width yang bisa menyamarkan nama
+/// (ZWSP/ZWNJ/ZWJ, mark arah, embedding/override bidi,
+/// isolate bidi, word joiner, BOM, soft hyphen, ALM).
 bool hutatsuPluginIsValidText(String value, int maxLength) {
   if (value.isEmpty || value.length > maxLength) return false;
   if (value.trim() != value) return false;
   for (final unit in value.codeUnits) {
-    if (unit < 0x20 || unit == 0x7f) return false;
+    if (unit < 0x20 || (unit >= 0x7f && unit <= 0x9f)) {
+      return false;
+    }
+    if (unit == 0x00ad ||
+        unit == 0x061c ||
+        unit == 0x180e ||
+        (unit >= 0x200b && unit <= 0x200f) ||
+        (unit >= 0x202a && unit <= 0x202e) ||
+        (unit >= 0x2060 && unit <= 0x2064) ||
+        (unit >= 0x2066 && unit <= 0x2069) ||
+        unit == 0xfeff) {
+      return false;
+    }
   }
   return true;
 }
@@ -273,6 +303,10 @@ bool hutatsuPluginIsSemver(String version) =>
     version.length <= hutatsuPluginMaxVersionLength &&
     hutatsuExtAIsSemver(version);
 
+bool _allDigits(String value) =>
+    value.isNotEmpty &&
+    value.codeUnits.every((unit) => unit >= 0x30 && unit <= 0x39);
+
 /// Perbandingan semver: negatif bila [a] < [b], 0 bila
 /// setara (build metadata diabaikan), positif bila [a] > [b].
 /// Null bila salah satu bukan semver sah.
@@ -280,21 +314,24 @@ int? hutatsuPluginCompareSemver(String a, String b) {
   if (!hutatsuPluginIsSemver(a) || !hutatsuPluginIsSemver(b)) {
     return null;
   }
+  // BigInt, bukan int: komponen core/prerelease numerik
+  // raksasa adalah semver sah (batas panjang 64) dan
+  // tidak boleh meng-crash gate lewat int.parse overflow.
   List<Object> parse(String version) {
     final noBuild = version.split('+').first;
     final dash = noBuild.indexOf('-');
     final core = dash < 0 ? noBuild : noBuild.substring(0, dash);
     final pre = dash < 0 ? '' : noBuild.substring(dash + 1);
     return [
-      core.split('.').map(int.parse).toList(),
+      core.split('.').map(BigInt.parse).toList(),
       pre.isEmpty ? const <String>[] : pre.split('.'),
     ];
   }
 
   final pa = parse(a);
   final pb = parse(b);
-  final coreA = pa[0] as List<int>;
-  final coreB = pb[0] as List<int>;
+  final coreA = pa[0] as List<BigInt>;
+  final coreB = pb[0] as List<BigInt>;
   for (var i = 0; i < 3; i++) {
     if (coreA[i] != coreB[i]) return coreA[i].compareTo(coreB[i]);
   }
@@ -310,11 +347,13 @@ int? hutatsuPluginCompareSemver(String a, String b) {
     final x = preA[i];
     final y = preB[i];
     if (x == y) continue;
-    final nx = int.tryParse(x);
-    final ny = int.tryParse(y);
-    if (nx != null && ny != null) return nx.compareTo(ny);
-    if (nx != null) return -1;
-    if (ny != null) return 1;
+    final xNumeric = _allDigits(x);
+    final yNumeric = _allDigits(y);
+    if (xNumeric && yNumeric) {
+      return BigInt.parse(x).compareTo(BigInt.parse(y));
+    }
+    if (xNumeric) return -1;
+    if (yNumeric) return 1;
     return x.compareTo(y);
   }
   return 0;
@@ -465,11 +504,17 @@ HutatsuPluginManifestResult hutatsuPluginManifestFromMap(
       return rejected(HutatsuPluginManifestReject.badHomepageUrl);
     }
     final homepageReject = _urlReject(
-      hutatsuPluginClassifyUrl(homepageRaw),
+      hutatsuPluginClassifyUrl(
+        homepageRaw,
+        role: HutatsuPluginUrlRole.homepage,
+      ),
       HutatsuPluginManifestReject.badHomepageUrl,
     );
     if (homepageReject != null) return rejected(homepageReject);
-    homepage = hutatsuPluginCanonicalHttpsUrl(homepageRaw);
+    homepage = hutatsuPluginCanonicalHttpsUrl(
+      homepageRaw,
+      role: HutatsuPluginUrlRole.homepage,
+    );
   }
   return HutatsuPluginManifestResult.ok(
     HutatsuPluginManifest(

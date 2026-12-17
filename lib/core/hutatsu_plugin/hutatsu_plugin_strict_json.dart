@@ -166,8 +166,25 @@ class _JsonKeyScanner {
 
   int? _hex4() {
     if (_pos + 4 > raw.length) return null;
-    final value = int.tryParse(raw.substring(_pos, _pos + 4), radix: 16);
-    if (value == null) return null;
+    // Validasi digit hex eksplisit: int.tryParse radix 16
+    // menerima tanda dan spasi ('-123', '+123', ' 123')
+    // yang bukan escape JSON sah dan bisa menghasilkan
+    // code unit negatif yang meng-crash writeCharCode.
+    var value = 0;
+    for (var i = 0; i < 4; i++) {
+      final unit = raw.codeUnitAt(_pos + i);
+      final int digit;
+      if (unit >= 0x30 && unit <= 0x39) {
+        digit = unit - 0x30;
+      } else if (unit >= 0x41 && unit <= 0x46) {
+        digit = unit - 0x41 + 10;
+      } else if (unit >= 0x61 && unit <= 0x66) {
+        digit = unit - 0x61 + 10;
+      } else {
+        return null;
+      }
+      value = value * 16 + digit;
+    }
     _pos += 4;
     return value;
   }
@@ -188,16 +205,38 @@ const List<String> _credentialNeedles = [
   'passwd',
   'secret',
   'apikey',
+  'accesskey',
   'privatekey',
   'authorization',
+  'signature',
   'cookie',
+  'sessionid',
+  'bearer',
+  'authentication',
+  'oauth',
 ];
+
+/// Nama persis yang kredensial walau pendek: dibandingkan
+/// utuh (bukan substring) supaya `author` tidak kena
+/// jarum `auth` dan `monkey` tidak kena jarum `key`.
+const Set<String> _credentialExactNames = {
+  'auth',
+  'oauth',
+  'sig',
+  'key',
+  'session',
+  'access',
+  'passwd',
+  'pwd',
+  'private',
+};
 
 String _normalizeKey(String key) =>
     key.toLowerCase().replaceAll(RegExp(r'[_\-\s.]'), '');
 
 bool hutatsuPluginIsCredentialName(String name) {
   final normalized = _normalizeKey(name);
+  if (_credentialExactNames.contains(normalized)) return true;
   return _credentialNeedles.any(normalized.contains);
 }
 
