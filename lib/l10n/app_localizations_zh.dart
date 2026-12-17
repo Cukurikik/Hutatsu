@@ -7371,6 +7371,30 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get becauseYouToggleSubtitle => '根据你看完或正在追的类型，在本机计算的个人推荐。';
+
+  @override
+  String get liveActivityDownloading => '正在下载';
+
+  @override
+  String get liveActivityNowPlaying => '正在播放';
+
+  @override
+  String get liveActivityPaused => '已暂停';
+
+  @override
+  String get liveActivityQueued => '等待下载';
+
+  @override
+  String liveActivityDownloadsCount(int count) {
+    return '$count 个下载';
+  }
+
+  @override
+  String get liveActivityShowTitles => '在实时活动中显示标题';
+
+  @override
+  String get liveActivityShowTitlesBody =>
+      '允许已确认安全的标题显示在 iOS 锁定屏幕和灵动岛上。下载和敏感标题始终使用通用名称。';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -13437,4 +13461,28 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get becauseYouToggleSubtitle => '根據你看完或正在追的類型，在本機計算的個人推薦。';
+
+  @override
+  String get liveActivityDownloading => '正在下載';
+
+  @override
+  String get liveActivityNowPlaying => '正在播放';
+
+  @override
+  String get liveActivityPaused => '已暫停';
+
+  @override
+  String get liveActivityQueued => '等待下載';
+
+  @override
+  String liveActivityDownloadsCount(int count) {
+    return '$count 個下載';
+  }
+
+  @override
+  String get liveActivityShowTitles => '在即時活動中顯示標題';
+
+  @override
+  String get liveActivityShowTitlesBody =>
+      '允許已確認安全的標題顯示在 iOS 鎖定畫面和動態島上。下載和敏感標題始終使用通用名稱。';
 }

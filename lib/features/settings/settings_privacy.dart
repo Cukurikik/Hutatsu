@@ -18,6 +18,7 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen> {
   bool get _nsfw => sl<PlaybackPrefs>().nsfwSources;
   bool get _nsfwAni => sl<PlaybackPrefs>().showNsfwAniyomi;
   bool get _adultMeta => sl<PlaybackPrefs>().adultMetadata;
+  bool get _liveTitles => sl<PlaybackPrefs>().liveActivityShowTitles;
 
   /// The catalogue's own 18+ switch, separate from the source ones above: this
   /// governs what AniList, MAL and TMDB may return, not which sources appear.
@@ -35,6 +36,14 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen> {
     await prefs.setAdultMetadata(value);
     if (sl.isRegistered<HomeCubit>()) {
       unawaited(sl<HomeCubit>().reloadAfterAdultMetadataChange());
+    }
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _onLiveTitlesChanged(bool value) async {
+    await sl<PlaybackPrefs>().setLiveActivityShowTitles(value);
+    if (sl.isRegistered<LocalLiveActivity>()) {
+      sl<LocalLiveActivity>().refresh();
     }
     if (mounted) setState(() {});
   }
@@ -182,6 +191,20 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen> {
                   value: _adultMeta,
                   activeColor: AppColors.accent,
                   onChanged: (v) => _onAdultMetaChanged(v ?? false),
+                ),
+              ),
+              SettingsTile(
+                icon: Icons.dynamic_form_outlined,
+                title: context.l10n.liveActivityShowTitles,
+                subtitle: context.l10n.liveActivityShowTitlesBody,
+                onTap: () => _onLiveTitlesChanged(!_liveTitles),
+                trailing: Switch.adaptive(
+                  value: _liveTitles,
+                  activeTrackColor: AppColors.accent,
+                  activeThumbColor: AppColors.textPrimary,
+                  inactiveTrackColor: AppColors.surface2,
+                  inactiveThumbColor: AppColors.textSecondary,
+                  onChanged: _onLiveTitlesChanged,
                 ),
               ),
               SettingsTile(

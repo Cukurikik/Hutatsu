@@ -1134,6 +1134,15 @@ class PlaybackPrefs {
   Future<void> setShowNsfwAniyomi(bool value) =>
       _box.put('showNsfwAniyomi', value);
 
+  /// Whether the iOS Live Activity may show a real title on the Lock
+  /// Screen (ronde 72). Off by default; even when on, only titles the
+  /// caller proves non-sensitive are shown, downloads never are (their
+  /// records carry no genre/rating), and incognito/Kids always redact.
+  bool get liveActivityShowTitles =>
+      _box.get('liveActivityShowTitles', defaultValue: false) as bool;
+  Future<void> setLiveActivityShowTitles(bool value) =>
+      _box.put('liveActivityShowTitles', value);
+
   // ── Subtitle styling (applied via mpv) ─────────────────────────────────────
   /// Render subtitles with mpv/libass — real .ass styling (fonts, positions,
   /// karaoke, signs) — instead of media_kit's flat Flutter text overlay.

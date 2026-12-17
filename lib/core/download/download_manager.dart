@@ -170,9 +170,11 @@ class DownloadManager extends ChangeNotifier {
     }
     final dl = _fileDownloader;
     dl.configureNotification(
-      running: const TaskNotification('Downloading', '{filename}'),
-      complete: const TaskNotification('Downloaded', '{filename}'),
-      error: const TaskNotification('Download failed', '{filename}'),
+      // Generic body on purpose: '{filename}' put the show title on the
+      // Lock Screen for every download, including sensitive ones.
+      running: const TaskNotification('Downloading', 'Hutatsu'),
+      complete: const TaskNotification('Downloaded', 'Hutatsu'),
+      error: const TaskNotification('Download failed', 'Hutatsu'),
       progressBar: true,
     );
     _sub = dl.updates.listen(_onUpdate);
@@ -905,7 +907,13 @@ class DownloadManager extends ChangeNotifier {
   /// start the service, and dispatch the job; progress/done/failed come back via
   /// [_listenBackgroundService].
   Future<void> _startHlsDownload(DownloadRecord rec, VideoSource source) async {
-    _put(rec.copyWith(status: DownloadStatus.downloading, progress: 0));
+    _put(
+      rec.copyWith(
+        status: DownloadStatus.downloading,
+        progress: 0,
+        isHls: true,
+      ),
+    );
     notifyListeners();
     HlsDownloadJournal? journal;
     try {

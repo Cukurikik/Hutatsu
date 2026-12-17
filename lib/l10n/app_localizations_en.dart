@@ -7570,4 +7570,28 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get becauseYouToggleSubtitle =>
       'Personal picks from genres you finished or are following, worked out on this device.';
+
+  @override
+  String get liveActivityDownloading => 'Downloading';
+
+  @override
+  String get liveActivityNowPlaying => 'Now playing';
+
+  @override
+  String get liveActivityPaused => 'Paused';
+
+  @override
+  String get liveActivityQueued => 'Waiting to download';
+
+  @override
+  String liveActivityDownloadsCount(int count) {
+    return '$count downloads';
+  }
+
+  @override
+  String get liveActivityShowTitles => 'Show titles in Live Activity';
+
+  @override
+  String get liveActivityShowTitlesBody =>
+      'Allow proven-safe titles on the iOS Lock Screen and Dynamic Island. Downloads and sensitive titles always stay generic.';
 }

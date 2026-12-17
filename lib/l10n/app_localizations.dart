@@ -13065,6 +13065,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Personal picks from genres you finished or are following, worked out on this device.'**
   String get becauseYouToggleSubtitle;
+
+  /// No description provided for @liveActivityDownloading.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading'**
+  String get liveActivityDownloading;
+
+  /// No description provided for @liveActivityNowPlaying.
+  ///
+  /// In en, this message translates to:
+  /// **'Now playing'**
+  String get liveActivityNowPlaying;
+
+  /// No description provided for @liveActivityPaused.
+  ///
+  /// In en, this message translates to:
+  /// **'Paused'**
+  String get liveActivityPaused;
+
+  /// No description provided for @liveActivityQueued.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting to download'**
+  String get liveActivityQueued;
+
+  /// No description provided for @liveActivityDownloadsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} downloads'**
+  String liveActivityDownloadsCount(int count);
+
+  /// No description provided for @liveActivityShowTitles.
+  ///
+  /// In en, this message translates to:
+  /// **'Show titles in Live Activity'**
+  String get liveActivityShowTitles;
+
+  /// No description provided for @liveActivityShowTitlesBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow proven-safe titles on the iOS Lock Screen and Dynamic Island. Downloads and sensitive titles always stay generic.'**
+  String get liveActivityShowTitlesBody;
 }
 
 class _AppLocalizationsDelegate

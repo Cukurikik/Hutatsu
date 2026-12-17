@@ -101,6 +101,7 @@ class DownloadRecord {
     this.subtitles = const [],
     this.malId,
     this.isTorrent = false,
+    this.isHls = false,
     required this.createdAt,
     this.origin = DownloadOrigin.manual,
     this.profileId,
@@ -145,6 +146,10 @@ class DownloadRecord {
   final MalId? malId; // anime MAL id → AniList auto-scrobble on offline playback
   // Downloaded via the torrent engine rather than background_downloader.
   final bool isTorrent;
+  // Downloaded via the HLS foreground-service isolate rather than
+  // background_downloader. Persisted so the Live Activity stale window
+  // can be honest about which transfers iOS may suspend (ronde 72).
+  final bool isHls;
   final int createdAt;
 
   // ── Smart downloads (ronde 68), additive ────────────────────────────────
@@ -180,6 +185,7 @@ class DownloadRecord {
     String? Function()? error,
     List<OfflineSubtitle>? subtitles,
     bool? isTorrent,
+    bool? isHls,
     DownloadOrigin? origin,
     ProfileId? Function()? profileId,
     bool? pinned,
@@ -213,6 +219,7 @@ class DownloadRecord {
     subtitles: subtitles ?? this.subtitles,
     malId: malId,
     isTorrent: isTorrent ?? this.isTorrent,
+    isHls: isHls ?? this.isHls,
     createdAt: createdAt,
     origin: origin ?? this.origin,
     profileId: profileId != null ? profileId() : this.profileId,
@@ -250,6 +257,7 @@ class DownloadRecord {
     'subtitles': subtitles.map((s) => s.toMap()).toList(),
     'malId': malId,
     'isTorrent': isTorrent,
+    'isHls': isHls,
     'createdAt': createdAt,
     'origin': origin.name,
     'profileId': profileId,
@@ -292,6 +300,7 @@ class DownloadRecord {
           .toList(),
       malId: MalId.fromNullable((m['malId'] as num?)?.toInt()),
       isTorrent: (m['isTorrent'] as bool?) ?? false,
+      isHls: m['isHls'] == true,
       createdAt: (m['createdAt'] as num?)?.toInt() ?? 0,
       origin: DownloadOrigin.fromName(m['origin'] as String?),
       profileId: ProfileId.fromNullable(m['profileId'] as String?),

@@ -30,6 +30,7 @@ import '../../core/playback/external_player.dart';
 import '../../core/playback/playback_prefs.dart';
 import '../home/home_catalogue_prefs.dart';
 import '../../core/privacy/incognito_mode.dart';
+import '../../core/live_activity/local_live_activity.dart';
 import '../../core/profiles/viewer_profile.dart';
 import '../../core/profiles/viewer_profile_avatar.dart';
 import '../../core/playback/search_prefs.dart';

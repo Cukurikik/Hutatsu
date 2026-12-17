@@ -3406,5 +3406,12 @@
 	"becauseYouFinished": "{title} bitirdiğin için · {genres}",
 	"becauseYouWatching": "{title} izlediğin için · {genres}",
 	"becauseYouReading": "{title} okuduğun için · {genres}",
-	"becauseYouToggleSubtitle": "Bitirdiğin veya takip ettiğin türlerden kişisel seçimler, bu cihazda hesaplanır."
+	"becauseYouToggleSubtitle": "Bitirdiğin veya takip ettiğin türlerden kişisel seçimler, bu cihazda hesaplanır.",
+	"liveActivityDownloading": "İndiriliyor",
+	"liveActivityNowPlaying": "Oynatılıyor",
+	"liveActivityPaused": "Duraklatıldı",
+	"liveActivityQueued": "İndirme bekleniyor",
+	"liveActivityDownloadsCount": "{count} indirme",
+	"liveActivityShowTitles": "Live Activity'de başlıkları göster",
+	"liveActivityShowTitlesBody": "Güvenli olduğu kanıtlanan başlıkların iOS Kilit Ekranı ve Dynamic Island'da görünmesine izin ver. İndirmeler ve hassas başlıklar her zaman genel kalır."
 }

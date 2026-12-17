@@ -3489,5 +3489,12 @@
 	"becauseYouFinished": "Karena kamu menyelesaikan {title} · {genres}",
 	"becauseYouWatching": "Karena kamu sedang menonton {title} · {genres}",
 	"becauseYouReading": "Karena kamu sedang membaca {title} · {genres}",
-	"becauseYouToggleSubtitle": "Pilihan personal dari genre yang kamu selesaikan atau ikuti, dihitung di perangkat ini."
+	"becauseYouToggleSubtitle": "Pilihan personal dari genre yang kamu selesaikan atau ikuti, dihitung di perangkat ini.",
+	"liveActivityDownloading": "Mengunduh",
+	"liveActivityNowPlaying": "Sedang diputar",
+	"liveActivityPaused": "Dijeda",
+	"liveActivityQueued": "Menunggu unduhan",
+	"liveActivityDownloadsCount": "{count} unduhan",
+	"liveActivityShowTitles": "Tampilkan judul di Live Activity",
+	"liveActivityShowTitlesBody": "Izinkan judul yang terbukti aman di Lock Screen dan Dynamic Island iOS. Unduhan dan judul sensitif selalu generik."
 }

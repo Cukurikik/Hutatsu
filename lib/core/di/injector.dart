@@ -48,6 +48,7 @@ import '../../features/player/mpv_player_pool.dart';
 import '../schedule/airing_service.dart';
 import '../schedule/coming_soon_service.dart';
 import '../privacy/incognito_mode.dart';
+import '../live_activity/local_live_activity.dart';
 import '../profiles/viewer_profile.dart';
 import '../profiles/profile_lock_store.dart';
 import '../profiles/profile_lock_remote.dart';
@@ -1913,9 +1914,40 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
   // background under the new profile would break that promise.
   // clearCache always reaches native, even when Dart has no
   // active stream id recorded.
+  // Ronde 72: local download/playback Live Activity (iOS 16.2+; no-op on
+  // Android/tvOS). Privacy is read live at snapshot time: incognito ends
+  // it, Kids only ever gets the generic label, titles need opt-in plus a
+  // proven-safe title (downloads never qualify).
+  sl.registerSingleton<LocalLiveActivity>(
+    LocalLiveActivity(
+      privacy: () => LocalActivityPrivacy(
+        incognito: IncognitoMode.on,
+        isKids: sl<ViewerProfileStore>().activeProfile.isKids,
+        showTitlesOptIn: sl<PlaybackPrefs>().liveActivityShowTitles,
+      ),
+    ),
+  );
+  sl<DownloadManager>().addListener(() {
+    sl<LocalLiveActivity>().onDownloadsChanged(sl<DownloadManager>().all);
+  });
+  IncognitoMode.notifier.addListener(() {
+    if (IncognitoMode.on) {
+      unawaited(sl<LocalLiveActivity>().endNow());
+    } else {
+      sl<LocalLiveActivity>()
+          .onDownloadsChanged(sl<DownloadManager>().all);
+    }
+  });
   sl<ViewerProfileStore>().contextRevision.addListener(() {
     unawaited(sl<TorrentService>().clearCache());
     unawaited(sl<DownloadManager>().onProfileContextChanged());
+    // Profile switch / logout / account transition: end the previous
+    // identity's activity immediately, then rebuild under the new one.
+    unawaited(() async {
+      await sl<LocalLiveActivity>().endNow();
+      sl<LocalLiveActivity>()
+          .onDownloadsChanged(sl<DownloadManager>().all);
+    }());
   });
 
   // Offline manga/novel chapters. Foreground-only, so no service to start —

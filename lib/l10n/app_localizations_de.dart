@@ -7631,4 +7631,28 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get becauseYouToggleSubtitle =>
       'Persönliche Empfehlungen aus Genres, die du beendet hast oder verfolgst, auf diesem Gerät berechnet.';
+
+  @override
+  String get liveActivityDownloading => 'Wird heruntergeladen';
+
+  @override
+  String get liveActivityNowPlaying => 'Wird abgespielt';
+
+  @override
+  String get liveActivityPaused => 'Pausiert';
+
+  @override
+  String get liveActivityQueued => 'Wartet auf Download';
+
+  @override
+  String liveActivityDownloadsCount(int count) {
+    return '$count Downloads';
+  }
+
+  @override
+  String get liveActivityShowTitles => 'Titel in Live Activity anzeigen';
+
+  @override
+  String get liveActivityShowTitlesBody =>
+      'Erlaubt nachweislich sichere Titel auf iOS Sperrbildschirm und Dynamic Island. Downloads und sensible Titel bleiben immer generisch.';
 }

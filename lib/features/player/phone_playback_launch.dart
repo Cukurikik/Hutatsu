@@ -20,6 +20,7 @@ import '../downloads/episode_download_source_sheet.dart'
     show matchDownloadEpisode, resolveEpisodeDownloadShowId;
 import '../../core/repository/catalogue_repository.dart';
 import '../../core/discord/discord_rpc.dart';
+import '../../core/live_activity/local_live_activity.dart';
 import '../../core/discord/discord_presence.dart';
 import '../../core/share/share_link.dart';
 import '../../core/models/provider_info.dart';
@@ -1985,6 +1986,7 @@ class PhoneNativePlayer {
         final args = _callArgs(call);
         _syncSimkl(args);
         _pushDiscordPresence(args);
+        _pushLocalLiveActivity(args);
         return null;
       case 'preheatNext':
         _prefetchNext((_callArgs(call)?['index'] as num?)?.toInt() ?? -1);
@@ -2021,6 +2023,9 @@ class PhoneNativePlayer {
             _closed?.isCompleted == false &&
             sl.isRegistered<DiscordRpc>()) {
           sl<DiscordRpc>().clear(delay: DiscordRpc.playerExitClearDelay);
+        }
+        if (!_peek && sl.isRegistered<LocalLiveActivity>()) {
+          sl<LocalLiveActivity>().onPlaybackChanged(null);
         }
         final args = closingArgs;
         await _saveProgress(args, flush: true);
@@ -2125,6 +2130,34 @@ class PhoneNativePlayer {
               : ProviderType.movie,
           cover: _cover,
         )),
+      ),
+    );
+  }
+
+  /// Ronde 72: feed the local-playback Live Activity. No genre/rating is
+  /// available at this layer, so provenSafe stays false and the Lock
+  /// Screen headline is generic even with the titles opt-in on.
+  static void _pushLocalLiveActivity(Map<String, dynamic>? args) {
+    if (_closed?.isCompleted != false ||
+        _peek ||
+        args == null ||
+        !sl.isRegistered<LocalLiveActivity>()) {
+      return;
+    }
+    final index = (args['index'] as num?)?.toInt() ?? -1;
+    if (index < 0 || index >= _episodes.length) return;
+    sl<LocalLiveActivity>().onPlaybackChanged(
+      PlaybackActivityInput(
+        title: _showTitle.isNotEmpty ? _showTitle : _scrobbleTitle ?? '',
+        episodeLabel:
+            discordEpisodeLabel(_episodes[index], fallbackNumber: index + 1) ??
+            '',
+        playing: args['playing'] == true,
+        positionMs: ((args['positionMs'] as num?)?.toInt() ?? 0).clamp(
+          0,
+          1 << 62,
+        ),
+        durationMs: (args['durationMs'] as num?)?.toInt() ?? 0,
       ),
     );
   }

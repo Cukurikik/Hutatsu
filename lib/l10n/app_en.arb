@@ -3935,5 +3935,13 @@
 	"@becauseYouWatching": {"placeholders": {"title": {"type": "String"}, "genres": {"type": "String"}}},
 	"becauseYouReading": "Because you're reading {title} · {genres}",
 	"@becauseYouReading": {"placeholders": {"title": {"type": "String"}, "genres": {"type": "String"}}},
-	"becauseYouToggleSubtitle": "Personal picks from genres you finished or are following, worked out on this device."
+	"becauseYouToggleSubtitle": "Personal picks from genres you finished or are following, worked out on this device.",
+	"liveActivityDownloading": "Downloading",
+	"liveActivityNowPlaying": "Now playing",
+	"liveActivityPaused": "Paused",
+	"liveActivityQueued": "Waiting to download",
+	"liveActivityDownloadsCount": "{count} downloads",
+	"@liveActivityDownloadsCount": {"placeholders": {"count": {"type": "int"}}},
+	"liveActivityShowTitles": "Show titles in Live Activity",
+	"liveActivityShowTitlesBody": "Allow proven-safe titles on the iOS Lock Screen and Dynamic Island. Downloads and sensitive titles always stay generic."
 }

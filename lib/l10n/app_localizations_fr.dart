@@ -7630,4 +7630,28 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get becauseYouToggleSubtitle =>
       'Choix personnels issus des genres que tu as terminés ou que tu suis, calculés sur cet appareil.';
+
+  @override
+  String get liveActivityDownloading => 'Téléchargement';
+
+  @override
+  String get liveActivityNowPlaying => 'Lecture en cours';
+
+  @override
+  String get liveActivityPaused => 'En pause';
+
+  @override
+  String get liveActivityQueued => 'En attente de téléchargement';
+
+  @override
+  String liveActivityDownloadsCount(int count) {
+    return '$count téléchargements';
+  }
+
+  @override
+  String get liveActivityShowTitles => 'Afficher les titres dans Live Activity';
+
+  @override
+  String get liveActivityShowTitlesBody =>
+      'Autorise les titres confirmés sûrs sur l\'écran verrouillé et Dynamic Island iOS. Les téléchargements et titres sensibles restent génériques.';
 }

@@ -7646,4 +7646,28 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get becauseYouToggleSubtitle =>
       'اختيارات شخصية من الأنواع التي أنهيتها أو تتابعها، تُحسب على هذا الجهاز.';
+
+  @override
+  String get liveActivityDownloading => 'جارٍ التنزيل';
+
+  @override
+  String get liveActivityNowPlaying => 'يتم التشغيل';
+
+  @override
+  String get liveActivityPaused => 'متوقف مؤقتًا';
+
+  @override
+  String get liveActivityQueued => 'في انتظار التنزيل';
+
+  @override
+  String liveActivityDownloadsCount(int count) {
+    return '$count تنزيلات';
+  }
+
+  @override
+  String get liveActivityShowTitles => 'إظهار العناوين في النشاط المباشر';
+
+  @override
+  String get liveActivityShowTitlesBody =>
+      'السماح بالعناوين المؤكد أمانها على شاشة قفل iOS وDynamic Island. تبقى التنزيلات والعناوين الحساسة عامة دائمًا.';
 }

@@ -3255,5 +3255,12 @@
 	"becauseYouFinished": "因為你看完了{title} · {genres}",
 	"becauseYouWatching": "因為你正在看{title} · {genres}",
 	"becauseYouReading": "因為你正在讀{title} · {genres}",
-	"becauseYouToggleSubtitle": "根據你看完或正在追的類型，在本機計算的個人推薦。"
+	"becauseYouToggleSubtitle": "根據你看完或正在追的類型，在本機計算的個人推薦。",
+	"liveActivityDownloading": "正在下載",
+	"liveActivityNowPlaying": "正在播放",
+	"liveActivityPaused": "已暫停",
+	"liveActivityQueued": "等待下載",
+	"liveActivityDownloadsCount": "{count} 個下載",
+	"liveActivityShowTitles": "在即時活動中顯示標題",
+	"liveActivityShowTitlesBody": "允許已確認安全的標題顯示在 iOS 鎖定畫面和動態島上。下載和敏感標題始終使用通用名稱。"
 }

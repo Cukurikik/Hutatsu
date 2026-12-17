@@ -3255,5 +3255,12 @@
 	"becauseYouFinished": "Perché hai finito {title} · {genres}",
 	"becauseYouWatching": "Perché stai guardando {title} · {genres}",
 	"becauseYouReading": "Perché stai leggendo {title} · {genres}",
-	"becauseYouToggleSubtitle": "Scelte personali dai generi che hai finito o stai seguendo, calcolate su questo dispositivo."
+	"becauseYouToggleSubtitle": "Scelte personali dai generi che hai finito o stai seguendo, calcolate su questo dispositivo.",
+	"liveActivityDownloading": "Download in corso",
+	"liveActivityNowPlaying": "Riproduzione",
+	"liveActivityPaused": "In pausa",
+	"liveActivityQueued": "In attesa di download",
+	"liveActivityDownloadsCount": "{count} download",
+	"liveActivityShowTitles": "Mostra titoli in Live Activity",
+	"liveActivityShowTitlesBody": "Consenti titoli confermati sicuri su schermata di blocco e Dynamic Island iOS. Download e titoli sensibili restano sempre generici."
 }

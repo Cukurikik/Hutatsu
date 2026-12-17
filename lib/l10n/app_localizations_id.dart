@@ -7604,4 +7604,28 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String get becauseYouToggleSubtitle =>
       'Pilihan personal dari genre yang kamu selesaikan atau ikuti, dihitung di perangkat ini.';
+
+  @override
+  String get liveActivityDownloading => 'Mengunduh';
+
+  @override
+  String get liveActivityNowPlaying => 'Sedang diputar';
+
+  @override
+  String get liveActivityPaused => 'Dijeda';
+
+  @override
+  String get liveActivityQueued => 'Menunggu unduhan';
+
+  @override
+  String liveActivityDownloadsCount(int count) {
+    return '$count unduhan';
+  }
+
+  @override
+  String get liveActivityShowTitles => 'Tampilkan judul di Live Activity';
+
+  @override
+  String get liveActivityShowTitlesBody =>
+      'Izinkan judul yang terbukti aman di Lock Screen dan Dynamic Island iOS. Unduhan dan judul sensitif selalu generik.';
 }

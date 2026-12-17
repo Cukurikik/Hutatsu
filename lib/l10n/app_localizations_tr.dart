@@ -7597,4 +7597,28 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get becauseYouToggleSubtitle =>
       'Bitirdiğin veya takip ettiğin türlerden kişisel seçimler, bu cihazda hesaplanır.';
+
+  @override
+  String get liveActivityDownloading => 'İndiriliyor';
+
+  @override
+  String get liveActivityNowPlaying => 'Oynatılıyor';
+
+  @override
+  String get liveActivityPaused => 'Duraklatıldı';
+
+  @override
+  String get liveActivityQueued => 'İndirme bekleniyor';
+
+  @override
+  String liveActivityDownloadsCount(int count) {
+    return '$count indirme';
+  }
+
+  @override
+  String get liveActivityShowTitles => 'Live Activity\'de başlıkları göster';
+
+  @override
+  String get liveActivityShowTitlesBody =>
+      'Güvenli olduğu kanıtlanan başlıkların iOS Kilit Ekranı ve Dynamic Island\'da görünmesine izin ver. İndirmeler ve hassas başlıklar her zaman genel kalır.';
 }

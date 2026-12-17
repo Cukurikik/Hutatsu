@@ -3255,5 +3255,12 @@
 	"becauseYouFinished": "{title}を完走したから · {genres}",
 	"becauseYouWatching": "{title}を視聴中だから · {genres}",
 	"becauseYouReading": "{title}を読書中だから · {genres}",
-	"becauseYouToggleSubtitle": "完走・視聴中のジャンルから、この端末で計算したおすすめです。"
+	"becauseYouToggleSubtitle": "完走・視聴中のジャンルから、この端末で計算したおすすめです。",
+	"liveActivityDownloading": "ダウンロード中",
+	"liveActivityNowPlaying": "再生中",
+	"liveActivityPaused": "一時停止中",
+	"liveActivityQueued": "ダウンロード待ち",
+	"liveActivityDownloadsCount": "{count} 件のダウンロード",
+	"liveActivityShowTitles": "Live Activity にタイトルを表示",
+	"liveActivityShowTitlesBody": "安全が確認できたタイトルのみ iOS のロック画面と Dynamic Island に表示します。ダウンロードとセンシティブなタイトルは常に汎用表示です。"
 }

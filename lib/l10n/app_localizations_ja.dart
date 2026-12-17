@@ -7442,4 +7442,28 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get becauseYouToggleSubtitle => '完走・視聴中のジャンルから、この端末で計算したおすすめです。';
+
+  @override
+  String get liveActivityDownloading => 'ダウンロード中';
+
+  @override
+  String get liveActivityNowPlaying => '再生中';
+
+  @override
+  String get liveActivityPaused => '一時停止中';
+
+  @override
+  String get liveActivityQueued => 'ダウンロード待ち';
+
+  @override
+  String liveActivityDownloadsCount(int count) {
+    return '$count 件のダウンロード';
+  }
+
+  @override
+  String get liveActivityShowTitles => 'Live Activity にタイトルを表示';
+
+  @override
+  String get liveActivityShowTitlesBody =>
+      '安全が確認できたタイトルのみ iOS のロック画面と Dynamic Island に表示します。ダウンロードとセンシティブなタイトルは常に汎用表示です。';
 }
