@@ -1830,19 +1830,30 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
   sl.registerLazySingleton<EchoPlayer>(
     () => EchoPlayer(
       manager: echoManager,
-      onTrackStarted: (track) {
+      onTrackStarted: (track, profileId) {
         // History records only a track that actually started,
-        // under the profile active at that moment; the store
+        // under the profile playback started in; the store
+        // refuses if that profile is no longer active, and
         // itself refuses incognito and gated explicit tracks.
-        unawaited(echoLibrary.recordHistory(track));
+        unawaited(
+          echoLibrary.recordHistory(
+            track,
+            expectedProfileId: profileId == null
+                ? null
+                : ProfileId(profileId),
+          ),
+        );
       },
-      onQueueChanged: (queue, index, shuffle, repeat) {
+      onQueueChanged: (queue, index, shuffle, repeat, profileId) {
         unawaited(
           echoLibrary.saveQueue(
             queue,
             index,
             shuffle: shuffle,
             repeat: repeat,
+            expectedProfileId: profileId == null
+                ? null
+                : ProfileId(profileId),
           ),
         );
       },

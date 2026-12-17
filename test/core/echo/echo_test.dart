@@ -750,7 +750,10 @@ void main() {
       await player.pause();
       await playing;
       await Future<void>.delayed(const Duration(milliseconds: 150));
-      expect(player.state, EchoPlaybackState.idle);
+      // R76 review LOW: pause during resolve keeps the queue
+      // paused instead of discarding it; nothing ever opened.
+      expect(player.state, EchoPlaybackState.paused);
+      expect(player.current, isNotNull);
       expect(backend.opened, isEmpty);
       expect(backend.plays, 0);
     });

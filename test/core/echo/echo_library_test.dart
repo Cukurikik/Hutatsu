@@ -20,8 +20,9 @@ EchoTrack track(
   String id, {
   bool explicit = false,
   Map<String, dynamic>? trackJson,
+  String extensionKey = 'repo@alpha',
 }) => EchoTrack(
-  extensionKey: 'repo@alpha',
+  extensionKey: extensionKey,
   id: id,
   title: 'Song $id',
   artists: const ['Fixture Artist'],
@@ -33,17 +34,22 @@ EchoTrack track(
 );
 
 class _FakeManager extends EchoManager {
-  _FakeManager()
-    : super(dio: Dio(), androidSupported: false, nsfwAllowed: () => true);
+  _FakeManager() : super(dio: Dio(), androidSupported: false);
 
   final Map<String, int> resolves = {};
   bool playable = true;
+  bool nsfw = true;
+  String profile = 'default';
 
   @override
-  String get currentProfileId => 'default';
+  bool get nsfwAllowed => nsfw;
 
   @override
-  bool isTrackPlayable(EchoTrack track, String? profileId) => playable;
+  String get currentProfileId => profile;
+
+  @override
+  bool isTrackPlayable(EchoTrack track, String? profileId) =>
+      playable && (!track.isExplicit || nsfw);
 
   @override
   Future<List<EchoStream>> resolveStreams(
@@ -57,6 +63,7 @@ class _FakeManager extends EchoManager {
 
 class _FakeBackend implements EchoAudioBackend {
   final List<String> opened = [];
+  Completer<void>? openGate;
   var plays = 0;
   var stops = 0;
   var seeks = 0;
@@ -65,7 +72,10 @@ class _FakeBackend implements EchoAudioBackend {
   final durationCtrl = StreamController<Duration>.broadcast();
 
   @override
-  Future<void> open(EchoStream stream) async => opened.add(stream.url);
+  Future<void> open(EchoStream stream) async {
+    opened.add(stream.url);
+    await openGate?.future;
+  }
   @override
   Future<void> play() async => plays++;
   @override
@@ -249,7 +259,7 @@ void main() {
       expect(store.playlists.single.tracks.map((t) => t.id), ['y']);
       expect(await store.renamePlaylist(playlist!.id, 'Mix 2'), isTrue);
       nsfw = true;
-      expect(store.playlists.single.tracks.map((t) => t.id), ['y', 'x']);
+      expect(store.playlists.single.tracks.map((t) => t.id), ['x', 'y']);
     });
   });
 
@@ -349,7 +359,11 @@ void main() {
         'echoFavorites',
         'echoPlaylists',
         'echoHistory',
+        'echoNoFavorites',
+        'echoNoPlaylists',
+        'echoNoHistory',
         'echoCreatePlaylist',
+        'echoPlaylistName',
         'echoAddToPlaylist',
         'echoPlayNext',
         'echoAddToQueue',
@@ -359,8 +373,18 @@ void main() {
         'echoRepeatAll',
         'echoRepeatOne',
         'echoClearHistory',
+        'echoClearUpcoming',
+        'echoRemoveFromQueue',
+        'echoDeletePlaylist',
+        'echoRenamePlaylist',
+        'echoPlayAll',
+        'echoAddFavorite',
+        'echoRemoveFavorite',
         'echoLibraryIncognito',
+        'echoLibrarySaveFailed',
+        'echoRemoveFromPlaylist',
       ];
+      expect(keys, hasLength(28));
       const locales = [
         'en', 'id', 'ar', 'de', 'es', 'fr',
         'it', 'ja', 'pt', 'tr', 'zh', 'zh_TW',
@@ -398,6 +422,235 @@ void main() {
     });
   });
 
+  group('R76 review regressions (library)', () {
+    test('HIGH-1: context captured at enqueue, profile switch refuses',
+        () async {
+      final pending = store.toggleFavorite(track('a'));
+      profile = 'kid-1';
+      expect(await pending, isNull);
+      expect(store.favorites, isEmpty);
+      profile = 'default';
+      expect(store.favorites, isEmpty);
+      // Queue/history saves for a stale profile refuse at enqueue.
+      expect(
+        await store.saveQueue(
+          [track('a')],
+          0,
+          shuffle: false,
+          repeat: EchoRepeatMode.off,
+          expectedProfileId: const ProfileId('kid-1'),
+        ),
+        isFalse,
+      );
+      expect(
+        await store.recordHistory(
+          track('a'),
+          expectedProfileId: const ProfileId('kid-1'),
+        ),
+        isFalse,
+      );
+      expect(store.savedQueue, isNull);
+      expect(store.history, isEmpty);
+    });
+
+    test('HIGH-1: incognito/gate flips after enqueue refuse both ways',
+        () async {
+      incognito = true;
+      final incognitoPending = store.toggleFavorite(track('a'));
+      incognito = false;
+      expect(await incognitoPending, isNull);
+      expect(store.favorites, isEmpty);
+
+      final gatePending = store.toggleFavorite(track('x', explicit: true));
+      nsfw = false;
+      expect(await gatePending, isNull);
+      final gatedPending = store.toggleFavorite(track('x', explicit: true));
+      nsfw = true;
+      expect(await gatedPending, isNull);
+      expect(store.favorites, isEmpty);
+    });
+
+    test('MEDIUM-1: duplicate queue entries and index survive restore',
+        () async {
+      await store.saveQueue(
+        [track('a'), track('b'), track('a')],
+        2,
+        shuffle: false,
+        repeat: EchoRepeatMode.off,
+      );
+      final saved = store.savedQueue!;
+      expect(saved.tracks.map((t) => t.id), ['a', 'b', 'a']);
+      expect(saved.index, 2);
+      expect(saved.tracks[saved.index].id, 'a');
+    });
+
+    test('MEDIUM-1: hidden saved track lands on first visible after it',
+        () async {
+      await store.saveQueue(
+        [track('a'), track('x', explicit: true), track('b')],
+        1,
+        shuffle: false,
+        repeat: EchoRepeatMode.off,
+      );
+      nsfw = false;
+      final saved = store.savedQueue!;
+      expect(saved.tracks.map((t) => t.id), ['a', 'b']);
+      expect(saved.index, 1);
+      expect(saved.tracks[saved.index].id, 'b');
+    });
+
+    test('MEDIUM-5: saveQueue refuses explicit while gate closed', () async {
+      nsfw = false;
+      expect(
+        await store.saveQueue(
+          [track('a'), track('x', explicit: true)],
+          0,
+          shuffle: false,
+          repeat: EchoRepeatMode.off,
+        ),
+        isFalse,
+      );
+      expect(store.savedQueue, isNull);
+      nsfw = true;
+      expect(
+        await store.saveQueue(
+          [track('x', explicit: true)],
+          0,
+          shuffle: false,
+          repeat: EchoRepeatMode.off,
+        ),
+        isTrue,
+      );
+      expect(store.savedQueue!.tracks.single.id, 'x');
+    });
+
+    test('MEDIUM-6: sensitive trackJson keys/values never reach disk',
+        () async {
+      final dirty = track(
+        'a',
+        trackJson: {
+          'id': 'a',
+          'url': 'https://example.test/watch/a',
+          'streamUrl': 'https://cdn.example.test/a.mp3?token=sekret1',
+          'headers': {'Authorization': 'Bearer sekret2'},
+          'access_token': 'sekret3',
+          'extras': {
+            'cookie': 'sekret4',
+            'preview': 'https://cdn.example.test/p.mp3',
+            'seed': 'keep-me',
+          },
+        },
+      );
+      expect(await store.toggleFavorite(dirty), isTrue);
+      final stored = store.favorites.single.trackJson;
+      expect(stored['id'], 'a');
+      expect(stored['url'], 'https://example.test/watch/a');
+      expect((stored['extras'] as Map)['seed'], 'keep-me');
+      final raw = Hive.box<dynamic>(EchoLibraryStore.boxName)
+          .get(EchoLibraryStore.payloadKey)
+          .toString();
+      for (final secret in ['sekret1', 'sekret2', 'sekret3', 'sekret4']) {
+        expect(raw, isNot(contains(secret)), reason: secret);
+      }
+      expect(raw, isNot(contains('streamUrl')));
+      expect(raw, isNot(contains('Authorization')));
+      expect(raw, isNot(contains('.mp3')));
+    });
+
+    test('LOW: hidden playlist track removable, cap counts hidden', () async {
+      final playlist = await store.createPlaylist(
+        'Mix',
+        tracks: [track('x', explicit: true), track('y')],
+      );
+      nsfw = false;
+      expect(
+        await store.removeFromPlaylist(playlist!.id, track('x', explicit: true)),
+        isTrue,
+      );
+      nsfw = true;
+      expect(store.playlists.single.tracks.map((t) => t.id), ['y']);
+
+      final full = await store.createPlaylist(
+        'Full',
+        tracks: [for (var i = 0; i < echoMaxPlaylistTracks; i++) track('t$i')],
+      );
+      expect(full, isNotNull);
+      expect(await store.addToPlaylist(full!.id, track('overflow')), isFalse);
+      expect(
+        store.playlists
+            .firstWhere((p) => p.id == full.id)
+            .tracks,
+        hasLength(echoMaxPlaylistTracks),
+      );
+    });
+
+    test('LOW: deletion-only actions work under incognito', () async {
+      await store.toggleFavorite(track('a'));
+      final playlist = await store.createPlaylist('Mix', tracks: [track('b')]);
+      await store.recordHistory(track('c'));
+      await store.saveQueue(
+        [track('a')],
+        0,
+        shuffle: false,
+        repeat: EchoRepeatMode.off,
+      );
+      incognito = true;
+      expect(await store.clearHistory(), isTrue);
+      expect(
+        await store.removeFromPlaylist(playlist!.id, track('b')),
+        isTrue,
+      );
+      expect(await store.toggleFavorite(track('a')), isFalse);
+      expect(
+        await store.saveQueue(
+          const [],
+          0,
+          shuffle: false,
+          repeat: EchoRepeatMode.off,
+        ),
+        isTrue,
+      );
+      expect(await store.deletePlaylist(playlist.id), isTrue);
+      expect(store.history, isEmpty);
+      expect(store.favorites, isEmpty);
+      expect(store.playlists, isEmpty);
+      expect(store.savedQueue, isNull);
+    });
+
+    test('LOW: aggregate payload cap refuses growth past the bound', () async {
+      Map<String, dynamic> bigJson(int seed) => {
+        'a': 'x' * 8000,
+        'b': 'y' * 8000,
+        'c': 'z' * 8000,
+        'seed': seed,
+      };
+      final many = [
+        for (var i = 0; i < 400; i++) track('t$i', trackJson: bigJson(i)),
+      ];
+      expect(
+        await store.saveQueue(
+          many,
+          0,
+          shuffle: false,
+          repeat: EchoRepeatMode.off,
+        ),
+        isFalse,
+      );
+      expect(store.savedQueue, isNull);
+    });
+
+    test('MEDIUM-7: favoriteIdentities computed as one set', () async {
+      await store.toggleFavorite(track('a'));
+      await store.toggleFavorite(track('b'));
+      expect(store.favoriteIdentities, {
+        echoTrackIdentity(track('a')),
+        echoTrackIdentity(track('b')),
+      });
+      expect(store.isFavorite(track('a')), isTrue);
+      expect(store.isFavorite(track('c')), isFalse);
+    });
+  });
+
   group('player queue', () {
     late _FakeManager manager;
     late _FakeBackend backend;
@@ -414,8 +667,8 @@ void main() {
         manager: manager,
         backend: backend,
         random: Random(7),
-        onTrackStarted: (t) => started.add(t.id),
-        onQueueChanged: (queue, index, shuffle, repeat) =>
+        onTrackStarted: (t, profileId) => started.add(t.id),
+        onQueueChanged: (queue, index, shuffle, repeat, profileId) =>
             queueEvents.add(queue.length),
       );
     });
@@ -530,5 +783,193 @@ void main() {
       await player.stop();
       expect(queueEvents.last, 0);
     });
+    test('MEDIUM-2: removing current while paused never autoplays', () async {
+      await player.playQueue(tracks(['a', 'b', 'c']), 0);
+      await player.pause();
+      final playsBefore = backend.plays;
+      await player.removeFromQueue(0);
+      expect(player.current!.id, 'b');
+      expect(player.state, EchoPlaybackState.paused);
+      expect(backend.plays, playsBefore);
+      expect(manager.resolves['b'], isNull);
+      await player.resume();
+      expect(player.state, EchoPlaybackState.playing);
+      expect(manager.resolves['b'], 1);
+      // Paused at the last entry: lands on the new last, paused.
+      await player.jumpTo(1);
+      await player.pause();
+      await player.removeFromQueue(1);
+      expect(player.current!.id, 'b');
+      expect(player.state, EchoPlaybackState.paused);
+    });
+
+    test('MEDIUM-2: removing current of a restored queue stays paused',
+        () async {
+      player.restoreQueue(
+        EchoQueueSnapshot(
+          tracks: tracks(['a', 'b']),
+          index: 0,
+          shuffle: false,
+          repeat: EchoRepeatMode.off,
+        ),
+      );
+      await player.removeFromQueue(0);
+      expect(player.current!.id, 'b');
+      expect(player.state, EchoPlaybackState.paused);
+      expect(manager.resolves, isEmpty);
+      expect(backend.plays, 0);
+    });
+
+    test('MEDIUM-3: play-next survives unshuffle after current', () async {
+      player.setShuffle(true);
+      await player.playQueue(tracks(['a', 'b', 'c', 'd', 'e']), 0);
+      await player.playNext(track('x'));
+      player.setShuffle(false);
+      expect(player.queue.map((t) => t.id), ['a', 'x', 'b', 'c', 'd', 'e']);
+    });
+
+    test('MEDIUM-3: reorder and clear-upcoming sync the source order',
+        () async {
+      await player.playQueue(tracks(['a', 'b', 'c', 'd']), 0);
+      player.moveInQueue(3, 1);
+      expect(player.queue.map((t) => t.id), ['a', 'd', 'b', 'c']);
+      player.setShuffle(true);
+      player.setShuffle(false);
+      expect(player.queue.map((t) => t.id), ['a', 'd', 'b', 'c']);
+      player.setShuffle(true);
+      player.clearUpcoming();
+      await player.addToQueue(track('z'));
+      player.setShuffle(false);
+      expect(player.queue.map((t) => t.id), ['a', 'z']);
+    });
+
+    test('MEDIUM-3: removing one identical occurrence keeps its twin',
+        () async {
+      final a = track('a');
+      player.setShuffle(true);
+      await player.playQueue([a, a, track('b'), track('c')], 0);
+      final twinAt = player.queue.lastIndexWhere((t) => identical(t, a));
+      expect(twinAt, greaterThan(0));
+      await player.removeFromQueue(twinAt);
+      expect(player.queue, hasLength(3));
+      player.setShuffle(false);
+      expect(player.queue.map((t) => t.id), ['a', 'b', 'c']);
+      // Duplicates also restore intact.
+      await player.stop();
+      player.restoreQueue(
+        EchoQueueSnapshot(
+          tracks: [a, track('b'), a],
+          index: 2,
+          shuffle: false,
+          repeat: EchoRepeatMode.off,
+        ),
+      );
+      expect(player.queue.map((t) => t.id), ['a', 'b', 'a']);
+      expect(player.index, 2);
+    });
+
+    test('MEDIUM-4: playQueue past the cap windows, never RangeErrors',
+        () async {
+      final many = [for (var i = 0; i < 600; i++) track('t$i')];
+      player.setShuffle(true);
+      await player.playQueue(many, 550);
+      expect(player.current!.id, 't550');
+      expect(player.queue, hasLength(echoMaxQueueTracks));
+      await player.playQueue(many, 599);
+      expect(player.current!.id, 't599');
+      player.setShuffle(false);
+      await player.playQueue(many, 550);
+      expect(player.current!.id, 't550');
+      expect(player.queue, hasLength(echoMaxQueueTracks));
+    });
+
+    test('MEDIUM-5: explicit gated at play/play-next/add/upcoming', () async {
+      manager.nsfw = false;
+      await player.playQueue([track('a'), track('x', explicit: true), track('b')], 0);
+      expect(player.queue.map((t) => t.id), ['a', 'b']);
+      await player.playNext(track('x', explicit: true));
+      await player.addToQueue(track('x', explicit: true));
+      expect(player.queue.map((t) => t.id), ['a', 'b']);
+      // A gated chosen track refuses without disturbing playback.
+      await player.playQueue([track('x', explicit: true)], 0);
+      expect(player.current!.id, 'a');
+      expect(player.state, EchoPlaybackState.playing);
+    });
+
+    test('MEDIUM-5: gate closing purges upcoming explicit, keeps saved',
+        () async {
+      await player.playQueue(
+        [track('a'), track('x', explicit: true), track('b')],
+        0,
+      );
+      final eventsBefore = queueEvents.length;
+      manager.nsfw = false;
+      manager.handleNsfwGateClosed();
+      await settle();
+      expect(player.queue.map((t) => t.id), ['a', 'b']);
+      expect(player.current!.id, 'a');
+      expect(player.state, EchoPlaybackState.playing);
+      // No queue-changed save: the persisted queue keeps the
+      // explicit track for when the gate reopens.
+      expect(queueEvents, hasLength(eventsBefore));
+    });
+
+    test('LOW: pause while resolving keeps the queue paused', () async {
+      backend.openGate = Completer<void>();
+      final playing = player.playQueue(tracks(['a', 'b']), 0);
+      await settle();
+      expect(player.state, EchoPlaybackState.resolving);
+      await player.pause();
+      expect(player.state, EchoPlaybackState.paused);
+      expect(player.queue.map((t) => t.id), ['a', 'b']);
+      backend.openGate!.complete();
+      backend.openGate = null;
+      await playing;
+      await settle();
+      expect(player.state, EchoPlaybackState.paused);
+      expect(backend.plays, 0);
+      await player.resume();
+      expect(player.state, EchoPlaybackState.playing);
+      expect(player.current!.id, 'a');
+    });
+
+    test('LOW: stopForExtension purges its upcoming entries', () async {
+      await player.playQueue([
+        track('a'),
+        track('b', extensionKey: 'repo@beta'),
+        track('c'),
+      ], 0);
+      player.stopForExtension('repo@beta');
+      expect(player.queue.map((t) => t.id), ['a', 'c']);
+      expect(player.state, EchoPlaybackState.playing);
+      player.stopForExtension('repo@alpha');
+      await settle();
+      expect(player.current, isNull);
+      expect(player.state, EchoPlaybackState.idle);
+    });
+
+    test('LOW: restore replaces a queue left by another profile', () async {
+      player.restoreQueue(
+        EchoQueueSnapshot(
+          tracks: tracks(['a']),
+          index: 0,
+          shuffle: false,
+          repeat: EchoRepeatMode.off,
+        ),
+      );
+      expect(player.current!.id, 'a');
+      manager.profile = 'other-1';
+      player.restoreQueue(
+        EchoQueueSnapshot(
+          tracks: tracks(['b']),
+          index: 0,
+          shuffle: false,
+          repeat: EchoRepeatMode.off,
+        ),
+      );
+      expect(player.current!.id, 'b');
+      expect(player.state, EchoPlaybackState.paused);
+    });
+
   });
 }

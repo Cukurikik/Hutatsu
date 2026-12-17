@@ -63,6 +63,16 @@ class MediaKitEchoBackend implements EchoAudioBackend {
 
 enum EchoPlaybackState { idle, resolving, playing, paused, error }
 
+/// One queue entry. The same track object may be queued more
+/// than once, so entries carry a unique id: removing, moving
+/// or unshuffling one occurrence must never disturb its twin
+/// (R76 review MEDIUM-3).
+class _QueueEntry {
+  const _QueueEntry(this.id, this.track);
+  final int id;
+  final EchoTrack track;
+}
+
 /// Music playback surface (ronde 59, queue completed in
 /// ronde 76): shuffle/repeat/play-next/add-to-queue/reorder/
 /// remove, play/pause/next/previous/seek/stop, and
@@ -91,12 +101,13 @@ class EchoPlayer extends ChangeNotifier {
     EchoAudioBackend? backend,
     Future<void> Function()? onBeforePlay,
     void Function(EchoTrack? track, EchoPlaybackState state)? onPublish,
-    void Function(EchoTrack track)? onTrackStarted,
+    void Function(EchoTrack track, String? profileId)? onTrackStarted,
     void Function(
       List<EchoTrack> queue,
       int index,
       bool shuffle,
       EchoRepeatMode repeat,
+      String? profileId,
     )?
     onQueueChanged,
     Random? random,
@@ -127,14 +138,7 @@ class EchoPlayer extends ChangeNotifier {
         unawaited(stop(clearPersistedQueue: false));
       }
     };
-    _manager.onAdultGateClosed = () {
-      final track = current;
-      if (track != null && !_manager.isTrackPlayable(track, _profileId)) {
-        // Gate closed: playback stops now; the persisted queue
-        // stays but restores filtered while the gate is closed.
-        unawaited(stop(clearPersistedQueue: false));
-      }
-    };
+    _manager.onAdultGateClosed = _handleAdultGateClosed;
   }
 
   final EchoManager _manager;
@@ -142,12 +146,13 @@ class EchoPlayer extends ChangeNotifier {
   final Future<void> Function()? _onBeforePlay;
   final void Function(EchoTrack? track, EchoPlaybackState state)?
   _onPublish;
-  final void Function(EchoTrack track)? _onTrackStarted;
+  final void Function(EchoTrack track, String? profileId)? _onTrackStarted;
   final void Function(
     List<EchoTrack> queue,
     int index,
     bool shuffle,
     EchoRepeatMode repeat,
+    String? profileId,
   )?
   _onQueueChanged;
   final Random _random;
@@ -156,19 +161,24 @@ class EchoPlayer extends ChangeNotifier {
   late final StreamSubscription<Duration> _positionSub;
   late final StreamSubscription<Duration> _durationSub;
 
-  List<EchoTrack> _queue = const [];
+  List<_QueueEntry> _entries = const [];
 
-  /// The order the queue was handed over in, before shuffle.
-  /// Unshuffling restores the upcoming tracks to this order;
-  /// play-next/additions append to both orders.
-  List<EchoTrack> _sourceOrder = const [];
+  /// Entry ids in the order the queue was handed over, before
+  /// shuffle. Always a permutation of the live entries:
+  /// play-next inserts after the current entry, reorder moves
+  /// the entry here too, clear-upcoming and remove drop
+  /// exactly their entries — so unshuffling restores the
+  /// order the listener actually arranged, duplicates and
+  /// all (MEDIUM-3).
+  List<int> _sourceOrder = const [];
+  int _nextEntryId = 0;
   int _index = -1;
   bool _shuffle = false;
   EchoRepeatMode _repeat = EchoRepeatMode.off;
 
-  /// True for a restored queue that has not resolved a stream
-  /// yet: resume must resolve fresh instead of pressing play
-  /// on an empty backend.
+  /// True for a restored (or pause-cancelled) queue that has
+  /// not resolved a stream yet: resume must resolve fresh
+  /// instead of pressing play on an empty backend.
   bool _needsResolve = false;
   String? _profileId;
   EchoPlaybackState _state = EchoPlaybackState.idle;
@@ -179,21 +189,26 @@ class EchoPlayer extends ChangeNotifier {
 
   EchoPlaybackState get state => _state;
   EchoTrack? get current =>
-      _index >= 0 && _index < _queue.length ? _queue[_index] : null;
-  List<EchoTrack> get queue => _queue;
+      _index >= 0 && _index < _entries.length ? _entries[_index].track : null;
+  List<EchoTrack> get queue =>
+      List.unmodifiable([for (final entry in _entries) entry.track]);
   int get index => _index;
   Duration get position => _position;
   Duration get duration => _duration;
   bool get isPlaying => _state == EchoPlaybackState.playing;
   bool get shuffle => _shuffle;
   EchoRepeatMode get repeat => _repeat;
+  bool get needsResolve => _needsResolve;
   bool get hasNext =>
-      _queue.isNotEmpty &&
-      (_index + 1 < _queue.length || _repeat == EchoRepeatMode.all);
-  bool get hasPrevious => _queue.isNotEmpty && _index > 0;
+      _entries.isNotEmpty &&
+      (_index + 1 < _entries.length || _repeat == EchoRepeatMode.all);
+  bool get hasPrevious => _entries.isNotEmpty && _index > 0;
+
+  bool get _gateClosed => !_manager.nsfwAllowed;
+  bool _gated(EchoTrack track) => track.isExplicit && _gateClosed;
 
   void _queueChanged() {
-    _onQueueChanged?.call(_queue, _index, _shuffle, _repeat);
+    _onQueueChanged?.call(queue, _index, _shuffle, _repeat, _profileId);
   }
 
   void _setState(EchoPlaybackState state) {
@@ -203,25 +218,66 @@ class EchoPlayer extends ChangeNotifier {
     if (!_disposed) notifyListeners();
   }
 
+  _QueueEntry _entry(EchoTrack track) => _QueueEntry(_nextEntryId++, track);
+
+  /// Caps [tracks] to the queue limit by windowing around
+  /// [startIndex], so the chosen track is always inside the
+  /// window and keeps its identity as current — never a
+  /// RangeError or a silently different track when the list
+  /// is longer than the cap (MEDIUM-4).
+  ({List<EchoTrack> tracks, int index}) _cappedWindow(
+    List<EchoTrack> tracks,
+    int startIndex,
+  ) {
+    if (tracks.length <= echoMaxQueueTracks) {
+      return (tracks: tracks, index: startIndex);
+    }
+    final start = (startIndex - echoMaxQueueTracks ~/ 2).clamp(
+      0,
+      tracks.length - echoMaxQueueTracks,
+    );
+    return (
+      tracks: tracks.sublist(start, start + echoMaxQueueTracks),
+      index: startIndex - start,
+    );
+  }
+
   /// Plays [queue] starting at [startIndex]. Rapid track
   /// changes are generation-guarded: a resolve that lands
   /// after a newer play/stop is discarded, never opened.
+  /// Explicit tracks are gated here too (MEDIUM-5): a gated
+  /// chosen track refuses the whole play, and gated upcoming
+  /// tracks are dropped from the queue instead of surfacing
+  /// in the queue UI or failing at resolve time.
   Future<void> playQueue(List<EchoTrack> queue, int startIndex) async {
     if (queue.isEmpty || startIndex < 0 || startIndex >= queue.length) {
       return;
     }
-    final capped = queue.take(echoMaxQueueTracks).toList();
-    _sourceOrder = List.unmodifiable(capped);
-    if (_shuffle && capped.length > 1) {
+    if (_gated(queue[startIndex])) return;
+    var tracks = queue;
+    var chosen = startIndex;
+    if (_gateClosed) {
+      tracks = [];
+      chosen = 0;
+      for (var i = 0; i < queue.length; i++) {
+        if (queue[i].isExplicit) continue;
+        if (i == startIndex) chosen = tracks.length;
+        tracks.add(queue[i]);
+      }
+    }
+    final window = _cappedWindow(tracks, chosen);
+    final entries = [for (final track in window.tracks) _entry(track)];
+    _sourceOrder = [for (final entry in entries) entry.id];
+    if (_shuffle && entries.length > 1) {
       // The chosen track plays first; the rest shuffle behind
       // it instead of the tap landing somewhere random.
-      final rest = [...capped]..removeAt(startIndex);
+      final rest = [...entries]..removeAt(window.index);
       rest.shuffle(_random);
-      _queue = List.unmodifiable([capped[startIndex], ...rest]);
+      _entries = List.unmodifiable([entries[window.index], ...rest]);
       _index = 0;
     } else {
-      _queue = List.unmodifiable(capped);
-      _index = startIndex.clamp(0, capped.length - 1);
+      _entries = List.unmodifiable(entries);
+      _index = window.index;
     }
     _needsResolve = false;
     activeInstance = this;
@@ -233,42 +289,75 @@ class EchoPlayer extends ChangeNotifier {
   /// Restores a persisted queue without playing or resolving
   /// anything. The surface shows it paused; resume resolves
   /// the stream fresh through the extension, honouring every
-  /// gate again. No-op while something is already queued.
+  /// gate again. No-op while a queue for the same profile is
+  /// already loaded; a queue left over from another profile
+  /// is replaced, never carried across (LOW: restore on
+  /// profile change). Gated explicit tracks are filtered with
+  /// the same landing rule as the saved-queue read, and
+  /// duplicates survive.
   void restoreQueue(EchoQueueSnapshot snapshot) {
-    if (_queue.isNotEmpty || snapshot.tracks.isEmpty) return;
-    _queue = List.unmodifiable(snapshot.tracks);
-    _sourceOrder = _queue;
-    _index = snapshot.index.clamp(0, _queue.length - 1);
+    if (snapshot.tracks.isEmpty) return;
+    if (_entries.isNotEmpty &&
+        _profileId == _manager.currentProfileId) {
+      return;
+    }
+    if (_entries.isNotEmpty) {
+      _generation++;
+      unawaited(_backend.stop().catchError((Object _) {}));
+    }
+    final tracks = <EchoTrack>[];
+    int? index;
+    int? firstVisibleAfter;
+    var lastVisibleBefore = 0;
+    final rawIndex = snapshot.index.clamp(0, snapshot.tracks.length - 1);
+    for (var i = 0; i < snapshot.tracks.length; i++) {
+      if (_gated(snapshot.tracks[i])) continue;
+      if (i < rawIndex) lastVisibleBefore = tracks.length;
+      if (i == rawIndex) index = tracks.length;
+      if (i > rawIndex) firstVisibleAfter ??= tracks.length;
+      tracks.add(snapshot.tracks[i]);
+    }
+    if (tracks.isEmpty) return;
+    final window = _cappedWindow(
+      tracks,
+      index ?? firstVisibleAfter ?? lastVisibleBefore,
+    );
+    _entries = List.unmodifiable([
+      for (final track in window.tracks) _entry(track),
+    ]);
+    _sourceOrder = [for (final entry in _entries) entry.id];
+    _index = window.index;
     _shuffle = snapshot.shuffle;
     _repeat = snapshot.repeat;
     _needsResolve = true;
     _profileId = _manager.currentProfileId;
     activeInstance = this;
+    _position = Duration.zero;
+    _duration = Duration.zero;
     _setState(EchoPlaybackState.paused);
   }
 
   void setShuffle(bool enabled) {
     if (_shuffle == enabled) return;
     _shuffle = enabled;
-    if (_queue.length > 1 && _index >= 0) {
-      final played = _queue.sublist(0, _index + 1);
-      final upcoming = _queue.sublist(_index + 1);
+    if (_entries.length > 1 && _index >= 0) {
+      final played = _entries.sublist(0, _index + 1);
+      final upcoming = _entries.sublist(_index + 1);
       if (enabled) {
         upcoming.shuffle(_random);
       } else {
-        // Restore the handed-over order for what has not
-        // played yet; played history keeps its actual order.
-        final rank = <String, int>{
-          for (var i = 0; i < _sourceOrder.length; i++)
-            echoTrackIdentity(_sourceOrder[i]): i,
+        // Restore the handed-over (and listener-arranged)
+        // order for what has not played yet; played history
+        // keeps its actual order. Entry ids make duplicates
+        // exact instead of collapsing by track identity.
+        final rank = <int, int>{
+          for (var i = 0; i < _sourceOrder.length; i++) _sourceOrder[i]: i,
         };
         upcoming.sort(
-          (a, b) => (rank[echoTrackIdentity(a)] ?? 1 << 30).compareTo(
-            rank[echoTrackIdentity(b)] ?? 1 << 30,
-          ),
+          (a, b) => (rank[a.id] ?? 1 << 30).compareTo(rank[b.id] ?? 1 << 30),
         );
       }
-      _queue = List.unmodifiable([...played, ...upcoming]);
+      _entries = List.unmodifiable([...played, ...upcoming]);
     }
     _queueChanged();
     notifyListeners();
@@ -287,100 +376,150 @@ class EchoPlayer extends ChangeNotifier {
     EchoRepeatMode.one => EchoRepeatMode.off,
   });
 
-  /// Inserts [track] right after the current one. With no
-  /// queue it simply starts playing, like tapping the track.
+  /// Inserts [track] right after the current one, in both the
+  /// play order and the source order (after the current
+  /// entry), so unshuffling keeps it where the listener put
+  /// it. With no queue it simply starts playing, like tapping
+  /// the track. A gated explicit track is refused (MEDIUM-5).
   Future<void> playNext(EchoTrack track) async {
-    if (_queue.isEmpty || _index < 0) {
+    if (_gated(track)) return;
+    if (_entries.isEmpty || _index < 0) {
       await playQueue([track], 0);
       return;
     }
-    if (_queue.length >= echoMaxQueueTracks) return;
-    final queue = [..._queue]..insert(_index + 1, track);
-    _queue = List.unmodifiable(queue);
-    _sourceOrder = List.unmodifiable([..._sourceOrder, track]);
+    if (_entries.length >= echoMaxQueueTracks) return;
+    final entry = _entry(track);
+    final entries = [..._entries]..insert(_index + 1, entry);
+    _entries = List.unmodifiable(entries);
+    final source = [..._sourceOrder];
+    final currentSourceAt = source.indexOf(_entries[_index].id);
+    source.insert(
+      currentSourceAt < 0 ? source.length : currentSourceAt + 1,
+      entry.id,
+    );
+    _sourceOrder = source;
     _queueChanged();
     notifyListeners();
   }
 
   /// Appends [track] to the end of the queue. With no queue
   /// it starts playing, so an added track is never stranded
-  /// in a silent idle queue.
+  /// in a silent idle queue. A gated explicit track is
+  /// refused (MEDIUM-5).
   Future<void> addToQueue(EchoTrack track) async {
-    if (_queue.isEmpty || _index < 0) {
+    if (_gated(track)) return;
+    if (_entries.isEmpty || _index < 0) {
       await playQueue([track], 0);
       return;
     }
-    if (_queue.length >= echoMaxQueueTracks) return;
-    _queue = List.unmodifiable([..._queue, track]);
-    _sourceOrder = List.unmodifiable([..._sourceOrder, track]);
+    if (_entries.length >= echoMaxQueueTracks) return;
+    final entry = _entry(track);
+    _entries = List.unmodifiable([..._entries, entry]);
+    _sourceOrder = [..._sourceOrder, entry.id];
     _queueChanged();
     notifyListeners();
   }
 
   Future<void> jumpTo(int index) async {
-    if (index < 0 || index >= _queue.length || index == _index) return;
+    if (index < 0 || index >= _entries.length || index == _index) return;
+    if (_gated(_entries[index].track)) return;
     _index = index;
     _needsResolve = false;
     _queueChanged();
     await _playCurrent();
   }
 
-  /// Removes one queue entry. Removing the current track
-  /// moves to the next one (wrapping under repeat-all) or
-  /// stops when nothing remains.
+  /// Removes one queue entry — exactly that occurrence, even
+  /// when the same track object is queued twice. Removing the
+  /// current track while playing moves to the next one
+  /// (wrapping under repeat-all) or stops when nothing
+  /// remains; removing it while paused lands paused on the
+  /// next entry and never autoplays (MEDIUM-2).
   Future<void> removeFromQueue(int index) async {
-    if (index < 0 || index >= _queue.length) return;
-    final removed = _queue[index];
-    final queue = [..._queue]..removeAt(index);
-    _sourceOrder = List.unmodifiable([
-      for (final track in _sourceOrder)
-        if (!identical(track, removed)) track,
-    ]);
-    if (queue.isEmpty) {
+    if (index < 0 || index >= _entries.length) return;
+    final removed = _entries[index];
+    final entries = [..._entries]..removeAt(index);
+    _sourceOrder = [
+      for (final id in _sourceOrder)
+        if (id != removed.id) id,
+    ];
+    if (entries.isEmpty) {
       await stop();
       return;
     }
     if (index < _index) {
       _index--;
-      _queue = List.unmodifiable(queue);
+      _entries = List.unmodifiable(entries);
       _queueChanged();
       notifyListeners();
       return;
     }
     if (index > _index) {
-      _queue = List.unmodifiable(queue);
+      _entries = List.unmodifiable(entries);
       _queueChanged();
       notifyListeners();
       return;
     }
     // Removed the current track.
-    _queue = List.unmodifiable(queue);
-    if (_index >= queue.length) {
+    final wasPlaying =
+        _state == EchoPlaybackState.playing ||
+        _state == EchoPlaybackState.resolving;
+    _entries = List.unmodifiable(entries);
+    if (_index >= entries.length) {
       if (_repeat == EchoRepeatMode.all) {
         _index = 0;
-      } else {
+      } else if (wasPlaying) {
         await stop();
         return;
+      } else {
+        // Paused at the end: land on the new last entry,
+        // still paused, instead of discarding the queue.
+        _index = entries.length - 1;
       }
     }
-    _needsResolve = false;
     _queueChanged();
-    await _playCurrent();
+    if (wasPlaying) {
+      _needsResolve = false;
+      await _playCurrent();
+    } else {
+      // Paused/error/restored: the backend may still hold the
+      // removed track, so resume must resolve the new current
+      // fresh — and nothing starts playing on its own.
+      _generation++;
+      _needsResolve = true;
+      _position = Duration.zero;
+      _duration = Duration.zero;
+      try {
+        await _backend.stop();
+      } catch (_) {}
+      _setState(EchoPlaybackState.paused);
+    }
   }
 
   /// Reorders the queue, keeping the current track current.
+  /// The moved entry also moves in the source order (before
+  /// the entry that now follows it), so an explicit reorder
+  /// survives an unshuffle instead of being undone by it.
   void moveInQueue(int from, int to) {
     if (from < 0 ||
-        from >= _queue.length ||
+        from >= _entries.length ||
         to < 0 ||
-        to >= _queue.length ||
+        to >= _entries.length ||
         from == to) {
       return;
     }
-    final queue = [..._queue];
-    final moved = queue.removeAt(from);
-    queue.insert(to, moved);
-    _queue = List.unmodifiable(queue);
+    final entries = [..._entries];
+    final moved = entries.removeAt(from);
+    entries.insert(to, moved);
+    _entries = List.unmodifiable(entries);
+    final source = [..._sourceOrder]..remove(moved.id);
+    if (to + 1 < entries.length) {
+      final followerAt = source.indexOf(entries[to + 1].id);
+      source.insert(followerAt < 0 ? source.length : followerAt, moved.id);
+    } else {
+      source.add(moved.id);
+    }
+    _sourceOrder = source;
     if (from == _index) {
       _index = to;
     } else if (from < _index && to >= _index) {
@@ -392,10 +531,17 @@ class EchoPlayer extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Drops everything after the current track.
+  /// Drops everything after the current track, from both the
+  /// play order and the source order, so cleared tracks
+  /// cannot reappear on unshuffle.
   void clearUpcoming() {
-    if (_index < 0 || _index + 1 >= _queue.length) return;
-    _queue = List.unmodifiable(_queue.sublist(0, _index + 1));
+    if (_index < 0 || _index + 1 >= _entries.length) return;
+    _entries = List.unmodifiable(_entries.sublist(0, _index + 1));
+    final kept = {for (final entry in _entries) entry.id};
+    _sourceOrder = [
+      for (final id in _sourceOrder)
+        if (kept.contains(id)) id,
+    ];
     _queueChanged();
     notifyListeners();
   }
@@ -403,6 +549,13 @@ class EchoPlayer extends ChangeNotifier {
   Future<void> _playCurrent() async {
     final track = current;
     if (track == null) return;
+    if (_gated(track)) {
+      // The gate closed under this queue: stop now and keep
+      // the persisted queue, which restores filtered while
+      // the gate stays closed (MEDIUM-5).
+      await stop(clearPersistedQueue: false);
+      return;
+    }
     final generation = ++_generation;
     _position = Duration.zero;
     _duration = Duration.zero;
@@ -442,7 +595,7 @@ class EchoPlayer extends ChangeNotifier {
         return;
       }
       _setState(EchoPlaybackState.playing);
-      _onTrackStarted?.call(track);
+      _onTrackStarted?.call(track, _profileId);
     } catch (_) {
       if (generation != _generation || _disposed) return;
       _setState(EchoPlaybackState.error);
@@ -451,9 +604,16 @@ class EchoPlayer extends ChangeNotifier {
 
   Future<void> pause() async {
     if (_state == EchoPlaybackState.resolving) {
-      // A pause tap while resolving must not let the track
-      // start a moment later: stop means stop.
-      await stop();
+      // A pause tap while resolving cancels the resolve and
+      // keeps the queue paused (LOW): the track must not
+      // start a moment later, and the queue is not discarded
+      // for a pause. Resume resolves fresh.
+      _generation++;
+      _needsResolve = true;
+      try {
+        await _backend.stop();
+      } catch (_) {}
+      _setState(EchoPlaybackState.paused);
       return;
     }
     if (_state != EchoPlaybackState.playing) return;
@@ -502,16 +662,17 @@ class EchoPlayer extends ChangeNotifier {
     _setState(EchoPlaybackState.playing);
   }
 
-  Future<void> toggle() =>
-      isPlaying ? pause() : (_state == EchoPlaybackState.paused
-          ? resume()
-          : Future.value());
+  Future<void> toggle() => isPlaying ||
+          _state == EchoPlaybackState.resolving
+      ? pause()
+      : (_state == EchoPlaybackState.paused ? resume() : Future.value());
 
   Future<void> seek(Duration position) async {
     if (_state != EchoPlaybackState.playing &&
         _state != EchoPlaybackState.paused) {
       return;
     }
+    if (_needsResolve) return;
     final generation = _generation;
     await _backend.seek(position);
     if (generation != _generation || _disposed) return;
@@ -522,9 +683,9 @@ class EchoPlayer extends ChangeNotifier {
   }
 
   Future<void> next() async {
-    if (_queue.isEmpty) return;
-    if (_index + 1 >= _queue.length) {
-      if (_repeat == EchoRepeatMode.all && _queue.length > 1) {
+    if (_entries.isEmpty) return;
+    if (_index + 1 >= _entries.length) {
+      if (_repeat == EchoRepeatMode.all && _entries.length > 1) {
         _index = 0;
         _needsResolve = false;
         _queueChanged();
@@ -543,14 +704,14 @@ class EchoPlayer extends ChangeNotifier {
   }
 
   Future<void> previous() async {
-    if (_queue.isEmpty) return;
+    if (_entries.isEmpty) return;
     if (_position > const Duration(seconds: 3) && !_needsResolve) {
       await seek(Duration.zero);
       return;
     }
     if (_index <= 0) {
-      if (_repeat == EchoRepeatMode.all && _queue.length > 1) {
-        _index = _queue.length - 1;
+      if (_repeat == EchoRepeatMode.all && _entries.length > 1) {
+        _index = _entries.length - 1;
         _needsResolve = false;
         _queueChanged();
         await _playCurrent();
@@ -573,21 +734,22 @@ class EchoPlayer extends ChangeNotifier {
       await _playCurrent();
       return;
     }
-    if (_index + 1 >= _queue.length) {
+    if (_index + 1 >= _entries.length) {
       if (_repeat != EchoRepeatMode.all) {
         await stop();
         return;
       }
-      if (_shuffle && _queue.length > 1) {
+      if (_shuffle && _entries.length > 1) {
         // Reshuffle for the next lap, never opening with the
         // track that just finished.
         final last = current;
-        final queue = [..._queue]..shuffle(_random);
+        final entries = [..._entries]..shuffle(_random);
         if (last != null &&
-            echoTrackIdentity(queue.first) == echoTrackIdentity(last)) {
-          queue.add(queue.removeAt(0));
+            echoTrackIdentity(entries.first.track) ==
+                echoTrackIdentity(last)) {
+          entries.add(entries.removeAt(0));
         }
-        _queue = List.unmodifiable(queue);
+        _entries = List.unmodifiable(entries);
       }
       _index = 0;
     } else {
@@ -604,10 +766,12 @@ class EchoPlayer extends ChangeNotifier {
   Future<void> stop({bool clearPersistedQueue = true}) async {
     if (activeInstance == this) activeInstance = null;
     _generation++;
-    _queue = const [];
+    _entries = const [];
     _sourceOrder = const [];
     _index = -1;
     _needsResolve = false;
+    // Publish the cleared queue under the profile it belonged
+    // to, before forgetting that profile.
     if (clearPersistedQueue) _queueChanged();
     _profileId = null;
     _position = Duration.zero;
@@ -618,12 +782,62 @@ class EchoPlayer extends ChangeNotifier {
     _setState(EchoPlaybackState.idle);
   }
 
-  /// Disable/master-off/remove of the playing extension stops
-  /// playback immediately; other extensions are untouched.
+  /// Disable/master-off/remove of an extension: if it owns
+  /// the current track, playback stops immediately; otherwise
+  /// its entries are purged from the queue (played and
+  /// upcoming) so a later next cannot resolve through a dead
+  /// extension or keep showing its tracks (LOW). Other
+  /// extensions are untouched.
   void stopForExtension(String artifactKey) {
     if (current?.extensionKey == artifactKey) {
       unawaited(stop());
+      return;
     }
+    if (_entries.every((e) => e.track.extensionKey != artifactKey)) return;
+    final currentId = _index >= 0 ? _entries[_index].id : null;
+    _entries = List.unmodifiable([
+      for (final entry in _entries)
+        if (entry.track.extensionKey != artifactKey) entry,
+    ]);
+    final kept = {for (final entry in _entries) entry.id};
+    _sourceOrder = [
+      for (final id in _sourceOrder)
+        if (kept.contains(id)) id,
+    ];
+    _index = currentId == null
+        ? -1
+        : _entries.indexWhere((e) => e.id == currentId);
+    _queueChanged();
+    notifyListeners();
+  }
+
+  /// 18+ gate closed (MEDIUM-5): an unplayable current track
+  /// stops playback; otherwise gated explicit entries are
+  /// purged from the live queue so their titles leave the
+  /// queue UI and next cannot reach them. The persisted
+  /// queue is deliberately not rewritten here, so it restores
+  /// whole when the gate reopens.
+  void _handleAdultGateClosed() {
+    final track = current;
+    if (track != null && !_manager.isTrackPlayable(track, _profileId)) {
+      unawaited(stop(clearPersistedQueue: false));
+      return;
+    }
+    if (_entries.every((e) => !_gated(e.track))) return;
+    final currentId = _index >= 0 ? _entries[_index].id : null;
+    _entries = List.unmodifiable([
+      for (final entry in _entries)
+        if (entry.id == currentId || !_gated(entry.track)) entry,
+    ]);
+    final kept = {for (final entry in _entries) entry.id};
+    _sourceOrder = [
+      for (final id in _sourceOrder)
+        if (kept.contains(id)) id,
+    ];
+    _index = currentId == null
+        ? -1
+        : _entries.indexWhere((e) => e.id == currentId);
+    notifyListeners();
   }
 
   @override

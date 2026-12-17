@@ -16,6 +16,7 @@ import 'package:hutatsu/core/echo/echo_library.dart';
 import 'package:hutatsu/core/echo/echo_manager.dart';
 import 'package:hutatsu/core/echo/echo_player.dart';
 import 'package:hutatsu/core/echo/echo_track.dart';
+import 'package:hutatsu/core/privacy/incognito_mode.dart';
 import 'package:hutatsu/features/sources/echo_sources_screen.dart';
 import 'package:hutatsu/l10n/app_localizations.dart';
 
@@ -32,8 +33,10 @@ class _FakeManager extends EchoManager {
   _FakeManager()
     : super(dio: Dio(), androidSupported: false, nsfwAllowed: () => true);
 
+  String profile = 'default';
+
   @override
-  String get currentProfileId => 'default';
+  String get currentProfileId => profile;
   @override
   bool isTrackPlayable(EchoTrack track, String? profileId) => true;
   @override
@@ -76,6 +79,7 @@ void main() {
   late Directory dir;
   late EchoLibraryStore library;
   late EchoPlayer player;
+  late _FakeManager manager;
 
   setUp(() async {
     dir = await Directory.systemTemp.createTemp('echo_screen');
@@ -83,7 +87,7 @@ void main() {
     await Hive.openBox<dynamic>(EchoManager.boxName);
     await Hive.openBox<dynamic>(EchoLibraryStore.boxName);
     library = EchoLibraryStore(nsfwAllowed: () => true);
-    final manager = _FakeManager();
+    manager = _FakeManager();
     player = EchoPlayer(manager: manager, backend: _FakeBackend());
     await sl.reset();
     sl.registerSingleton<EchoManager>(manager);
@@ -92,6 +96,7 @@ void main() {
   });
 
   tearDown(() async {
+    IncognitoMode.notifier.value = false;
     player.dispose();
     await sl.reset();
     await Hive.deleteFromDisk();
@@ -165,4 +170,84 @@ void main() {
     expect(find.text('Song b'), findsOneWidget);
     expect(find.text('Clear upcoming'), findsOneWidget);
   });
+  testWidgets('queue re-restores on profile change; incognito hides it',
+      (tester) async {
+    await tester.runAsync(
+      () => library.saveQueue(
+        [_track('a'), _track('b')],
+        0,
+        shuffle: false,
+        repeat: EchoRepeatMode.off,
+      ),
+    );
+    await pumpScreen(tester);
+    expect(player.current!.id, 'a');
+    expect(find.byTooltip('Play'), findsOneWidget);
+    expect(find.byTooltip('Next'), findsOneWidget);
+    // Profile switch stops the player; the screen restores the
+    // (new profile's) saved queue paused instead of staying empty.
+    await tester.runAsync(() => player.stop(clearPersistedQueue: false));
+    manager.profile = 'other-1';
+    manager.handleProfileContextChanged();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(player.current!.id, 'a');
+    expect(player.state, EchoPlaybackState.paused);
+    // Incognito clears the restored queue from memory and does
+    // not restore again until it ends.
+    IncognitoMode.notifier.value = true;
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(player.current, isNull);
+    IncognitoMode.notifier.value = false;
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(player.current!.id, 'a');
+    expect(player.state, EchoPlaybackState.paused);
+  });
+
+  testWidgets('library render is capped with see-more', (tester) async {
+    await tester.runAsync(() async {
+      for (var i = 0; i < 60; i++) {
+        await library.toggleFavorite(_track('f$i'));
+      }
+    });
+    await pumpScreen(tester);
+    // Favorites are newest-first: f59 renders, the tail beyond
+    // the first page does not build until see-more.
+    expect(find.text('Song f59'), findsOneWidget);
+    expect(find.text('Song f0'), findsNothing);
+    expect(find.text('See more'), findsWidgets);
+  });
+
+  testWidgets('playlist picker is a scrollable list with autofocus',
+      (tester) async {
+    await tester.runAsync(() async {
+      await library.toggleFavorite(_track('a'));
+      for (var i = 0; i < 30; i++) {
+        await library.createPlaylist('Mix $i');
+      }
+    });
+    await pumpScreen(tester);
+    final menu = find.byTooltip('More').first;
+    await tester.ensureVisible(menu);
+    await tester.pump();
+    await tester.tap(menu);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.text('Add to playlist'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('Add to playlist'), findsWidgets);
+    final pickerList = find.descendant(
+      of: find.byType(AlertDialog),
+      matching: find.byType(ListView),
+    );
+    expect(pickerList, findsOneWidget);
+    final tiles = tester.widgetList<ListTile>(
+      find.descendant(of: pickerList, matching: find.byType(ListTile)),
+    );
+    expect(tiles.first.autofocus, isTrue);
+  });
+
 }

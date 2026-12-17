@@ -46,6 +46,23 @@ class _EchoSourcesScreenState extends State<EchoSourcesScreen> {
   List<EchoTrack> _tracks = const [];
   FocusNode? _tvUrlFocus;
 
+  // Render caps (R76 review MEDIUM-7): the library can hold
+  // 500 favorites, 100 playlists x 500 tracks and 200 history
+  // rows; building every row eagerly in one Column janks the
+  // screen. Sections render one page and grow on demand.
+  static const int _renderPage = 50;
+  var _searchLimit = _renderPage;
+  var _favoritesLimit = _renderPage;
+  var _historyLimit = _renderPage;
+  var _playlistsLimit = 20;
+  final Map<String, int> _playlistLimits = {};
+
+  // Which profile the persisted queue was last restored for,
+  // so a profile switch (or incognito ending) restores that
+  // profile's queue instead of only restoring once at open.
+  String? _restoredForProfile;
+  var _restoreScheduled = false;
+
   bool get _isTv => sl.isRegistered<AppMode>() && sl<AppMode>().isTv;
   EchoManager get _manager => sl<EchoManager>();
   EchoPlayer get _player => sl<EchoPlayer>();
@@ -54,16 +71,51 @@ class _EchoSourcesScreenState extends State<EchoSourcesScreen> {
   @override
   void initState() {
     super.initState();
-    // Restore the persisted queue paused (ronde 76): nothing
-    // resolves or plays until the listener presses play, and
-    // resume re-resolves through the extension with every
-    // gate re-checked.
+    _scheduleRestoreCheck();
+  }
+
+  /// Restore the persisted queue paused (ronde 76): nothing
+  /// resolves or plays until the listener presses play, and
+  /// resume re-resolves through the extension with every
+  /// gate re-checked. Runs on open and again whenever the
+  /// profile changes or incognito ends (LOW); while incognito
+  /// is on nothing is restored, and a restored-but-unplayed
+  /// queue is cleared from memory so its titles do not leak
+  /// into the incognito session (the persisted queue itself
+  /// is kept for afterwards).
+  void _scheduleRestoreCheck() {
+    if (_restoreScheduled) return;
+    _restoreScheduled = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || _player.current != null) return;
+      _restoreScheduled = false;
+      if (!mounted) return;
+      if (IncognitoMode.on) {
+        if (_player.state == EchoPlaybackState.paused &&
+            _player.current != null) {
+          _player.stop(clearPersistedQueue: false);
+        }
+        _restoredForProfile = null;
+        return;
+      }
+      final profileId = _manager.currentProfileId;
+      if (_player.current != null) {
+        _restoredForProfile = profileId;
+        return;
+      }
+      if (_restoredForProfile == profileId) return;
+      _restoredForProfile = profileId;
       final saved = _library.savedQueue;
       if (saved != null) _player.restoreQueue(saved);
     });
   }
+
+  Widget _seeMoreButton(VoidCallback onPressed) => Align(
+    alignment: Alignment.centerLeft,
+    child: TextButton(
+      onPressed: onPressed,
+      child: Text(context.l10n.watchSeeMore),
+    ),
+  );
 
   @override
   void dispose() {
@@ -170,7 +222,12 @@ class _EchoSourcesScreenState extends State<EchoSourcesScreen> {
     setState(() => _searching = true);
     try {
       final tracks = await _manager.search(query);
-      if (mounted) setState(() => _tracks = tracks);
+      if (mounted) {
+        setState(() {
+          _tracks = tracks;
+          _searchLimit = _renderPage;
+        });
+      }
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(
@@ -217,7 +274,11 @@ class _EchoSourcesScreenState extends State<EchoSourcesScreen> {
           IncognitoMode.notifier,
         ]),
         builder: (context, _) {
+          _scheduleRestoreCheck();
           final repos = _manager.repos;
+          // One favorites parse per build, shared by every
+          // track row (MEDIUM-7).
+          final favoriteIds = _library.favoriteIdentities;
           return ListView(
             padding: const EdgeInsets.fromLTRB(20, 12, 20, 40),
             children: [
@@ -286,13 +347,26 @@ class _EchoSourcesScreenState extends State<EchoSourcesScreen> {
                         padding: const EdgeInsets.only(top: 12),
                         child: Text(l10n.echoNoTracks, style: AppText.caption),
                       ),
-                    for (var i = 0; i < _tracks.length; i++)
-                      _trackRow(context, _tracks[i], i),
+                    for (
+                      var i = 0;
+                      i < _tracks.length && i < _searchLimit;
+                      i++
+                    )
+                      _trackRow(
+                        context,
+                        _tracks[i],
+                        i,
+                        favoriteIds: favoriteIds,
+                      ),
+                    if (_tracks.length > _searchLimit)
+                      _seeMoreButton(
+                        () => setState(() => _searchLimit += _renderPage),
+                      ),
                   ],
                 ),
               ),
               const SizedBox(height: 22),
-              _librarySection(context),
+              _librarySection(context, favoriteIds),
               const SizedBox(height: 22),
               _sectionLabel(l10n.echoAddIndex),
               _panel(
@@ -459,6 +533,7 @@ class _EchoSourcesScreenState extends State<EchoSourcesScreen> {
                     onPressed: () => _player.previous(),
                   ),
                   IconButton(
+                    tooltip: _player.isPlaying ? l10n.pause : l10n.play,
                     icon: Icon(
                       _player.isPlaying
                           ? Icons.pause_rounded
@@ -467,6 +542,7 @@ class _EchoSourcesScreenState extends State<EchoSourcesScreen> {
                     onPressed: () => _player.toggle(),
                   ),
                   IconButton(
+                    tooltip: l10n.next,
                     visualDensity: VisualDensity.compact,
                     icon: const Icon(Icons.skip_next_rounded),
                     onPressed: () => _player.next(),
@@ -521,6 +597,7 @@ class _EchoSourcesScreenState extends State<EchoSourcesScreen> {
     BuildContext context,
     EchoTrack track,
     int index, {
+    required Set<String> favoriteIds,
     List<EchoTrack>? queueContext,
     EchoPlaylist? playlist,
   }) {
@@ -528,7 +605,7 @@ class _EchoSourcesScreenState extends State<EchoSourcesScreen> {
     final playing =
         _player.current?.extensionKey == track.extensionKey &&
         _player.current?.id == track.id;
-    final favorite = _library.isFavorite(track);
+    final favorite = favoriteIds.contains(echoTrackIdentity(track));
     // Own Material so ink/focus highlights paint above the
     // panel's DecoratedBox (and TV focus stays visible).
     return Material(
@@ -567,7 +644,7 @@ class _EchoSourcesScreenState extends State<EchoSourcesScreen> {
           // Focusable Material menu: reachable and operable by
           // TV D-pad exactly like the row itself.
           PopupMenuButton<String>(
-            tooltip: l10n.echoQueue,
+            tooltip: l10n.more,
             onSelected: (action) =>
                 _trackAction(context, track, action, playlist: playlist),
             itemBuilder: (context) => [
@@ -630,21 +707,35 @@ class _EchoSourcesScreenState extends State<EchoSourcesScreen> {
   Future<void> _pickPlaylist(BuildContext context, EchoTrack track) async {
     final l10n = context.l10n;
     final playlists = _library.playlists;
+    // Scrollable, lazily built picker (LOW): up to 100
+    // playlists must not overflow the dialog or build eagerly,
+    // and TV D-pad focus starts on the first playlist.
+    Widget pickerBody(BuildContext dialog) => SizedBox(
+      width: double.maxFinite,
+      // Fixed height: a shrink-wrapping viewport inside a
+      // dialog Column throws on intrinsic measurement.
+      height: playlists.isEmpty
+          ? 0
+          : (playlists.length * 56.0).clamp(56.0, 320.0),
+      child: ListView.builder(
+        itemCount: playlists.length,
+        itemBuilder: (context, i) => ListTile(
+          autofocus: i == 0,
+          title: Text(
+            playlists[i].name,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+          onTap: () => Navigator.of(dialog).pop(playlists[i].id),
+        ),
+      ),
+    );
     final choice = await showDialog<String>(
       context: context,
       builder: (dialog) => _isTv
           ? TvAlertDialog(
               title: l10n.echoAddToPlaylist,
-              body: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  for (final playlist in playlists)
-                    ListTile(
-                      title: Text(playlist.name),
-                      onTap: () => Navigator.of(dialog).pop(playlist.id),
-                    ),
-                ],
-              ),
+              body: pickerBody(dialog),
               actions: [
                 TvAlertAction(
                   label: l10n.echoCreatePlaylist,
@@ -653,7 +744,6 @@ class _EchoSourcesScreenState extends State<EchoSourcesScreen> {
                 ),
                 TvAlertAction(
                   label: l10n.cancel,
-                  autofocus: playlists.isNotEmpty,
                   onTap: () => Navigator.of(dialog).pop(),
                 ),
               ],
@@ -663,11 +753,7 @@ class _EchoSourcesScreenState extends State<EchoSourcesScreen> {
               content: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  for (final playlist in playlists)
-                    ListTile(
-                      title: Text(playlist.name),
-                      onTap: () => Navigator.of(dialog).pop(playlist.id),
-                    ),
+                  pickerBody(dialog),
                   ListTile(
                     leading: const Icon(Icons.add_rounded),
                     title: Text(l10n.echoCreatePlaylist),
@@ -815,6 +901,7 @@ class _EchoSourcesScreenState extends State<EchoSourcesScreen> {
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             IconButton(
+                              tooltip: l10n.move,
                               visualDensity: VisualDensity.compact,
                               icon: const Icon(
                                 Icons.keyboard_arrow_up_rounded,
@@ -824,6 +911,7 @@ class _EchoSourcesScreenState extends State<EchoSourcesScreen> {
                                   : () => _player.moveInQueue(i, i - 1),
                             ),
                             IconButton(
+                              tooltip: l10n.move,
                               visualDensity: VisualDensity.compact,
                               icon: const Icon(
                                 Icons.keyboard_arrow_down_rounded,
@@ -887,11 +975,12 @@ class _EchoSourcesScreenState extends State<EchoSourcesScreen> {
     );
   }
 
-  Widget _librarySection(BuildContext context) {
+  Widget _librarySection(BuildContext context, Set<String> favoriteIds) {
     final l10n = context.l10n;
     final favorites = _library.favorites;
     final playlists = _library.playlists;
     final history = _library.history;
+    final historyTracks = [for (final entry in history) entry.track];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -919,8 +1008,22 @@ class _EchoSourcesScreenState extends State<EchoSourcesScreen> {
               ),
               if (favorites.isEmpty)
                 Text(l10n.echoNoFavorites, style: AppText.caption),
-              for (var i = 0; i < favorites.length; i++)
-                _trackRow(context, favorites[i], i, queueContext: favorites),
+              for (
+                var i = 0;
+                i < favorites.length && i < _favoritesLimit;
+                i++
+              )
+                _trackRow(
+                  context,
+                  favorites[i],
+                  i,
+                  favoriteIds: favoriteIds,
+                  queueContext: favorites,
+                ),
+              if (favorites.length > _favoritesLimit)
+                _seeMoreButton(
+                  () => setState(() => _favoritesLimit += _renderPage),
+                ),
               const SizedBox(height: 16),
               Row(
                 children: [
@@ -944,7 +1047,7 @@ class _EchoSourcesScreenState extends State<EchoSourcesScreen> {
               ),
               if (playlists.isEmpty)
                 Text(l10n.echoNoPlaylists, style: AppText.caption),
-              for (final playlist in playlists) ...[
+              for (final playlist in playlists.take(_playlistsLimit)) ...[
                 Row(
                   children: [
                     Expanded(
@@ -969,15 +1072,34 @@ class _EchoSourcesScreenState extends State<EchoSourcesScreen> {
                     ),
                   ],
                 ),
-                for (var i = 0; i < playlist.tracks.length; i++)
+                for (
+                  var i = 0;
+                  i < playlist.tracks.length &&
+                      i < (_playlistLimits[playlist.id] ?? _renderPage);
+                  i++
+                )
                   _trackRow(
                     context,
                     playlist.tracks[i],
                     i,
+                    favoriteIds: favoriteIds,
                     queueContext: playlist.tracks,
                     playlist: playlist,
                   ),
+                if (playlist.tracks.length >
+                    (_playlistLimits[playlist.id] ?? _renderPage))
+                  _seeMoreButton(
+                    () => setState(
+                      () => _playlistLimits[playlist.id] =
+                          (_playlistLimits[playlist.id] ?? _renderPage) +
+                          _renderPage,
+                    ),
+                  ),
               ],
+              if (playlists.length > _playlistsLimit)
+                _seeMoreButton(
+                  () => setState(() => _playlistsLimit += 20),
+                ),
               const SizedBox(height: 16),
               Row(
                 children: [
@@ -993,12 +1115,21 @@ class _EchoSourcesScreenState extends State<EchoSourcesScreen> {
               ),
               if (history.isEmpty)
                 Text(l10n.echoNoHistory, style: AppText.caption),
-              for (var i = 0; i < history.length; i++)
+              for (
+                var i = 0;
+                i < history.length && i < _historyLimit;
+                i++
+              )
                 _trackRow(
                   context,
                   history[i].track,
                   i,
-                  queueContext: [for (final entry in history) entry.track],
+                  favoriteIds: favoriteIds,
+                  queueContext: historyTracks,
+                ),
+              if (history.length > _historyLimit)
+                _seeMoreButton(
+                  () => setState(() => _historyLimit += _renderPage),
                 ),
             ],
           ),
