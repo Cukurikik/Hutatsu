@@ -218,9 +218,14 @@ const List<String> _credentialNeedles = [
 
 /// Nama persis yang kredensial walau pendek: dibandingkan
 /// utuh (bukan substring) supaya `author` tidak kena
-/// jarum `auth` dan `monkey` tidak kena jarum `key`.
+/// jarum `auth`, `monkey` tidak kena jarum `key`, dan
+/// `compass`/`passport` tidak kena nama persis `pass`.
+/// Digit ekor dibuang sebelum perbandingan persis,
+/// sehingga `pwd2`/`key2`/`otp123` tetap kredensial
+/// sedangkan `monkey2`/`compass2` tetap sah.
 const Set<String> _credentialExactNames = {
   'auth',
+  'authcode',
   'oauth',
   'sig',
   'key',
@@ -228,6 +233,10 @@ const Set<String> _credentialExactNames = {
   'access',
   'passwd',
   'pwd',
+  'pass',
+  'passcode',
+  'jwt',
+  'otp',
   'private',
 };
 
@@ -237,6 +246,19 @@ String _normalizeKey(String key) =>
 bool hutatsuPluginIsCredentialName(String name) {
   final normalized = _normalizeKey(name);
   if (_credentialExactNames.contains(normalized)) return true;
+  // Buang digit ekor saja: pwd2/key2/pass2/otp123 adalah
+  // nama kredensial yang sama, tetapi compass2/passport2/
+  // monkey2/author2 tidak berubah menjadi nama persis.
+  var end = normalized.length;
+  while (end > 0) {
+    final unit = normalized.codeUnitAt(end - 1);
+    if (unit < 0x30 || unit > 0x39) break;
+    end--;
+  }
+  if (end < normalized.length &&
+      _credentialExactNames.contains(normalized.substring(0, end))) {
+    return true;
+  }
   return _credentialNeedles.any(normalized.contains);
 }
 

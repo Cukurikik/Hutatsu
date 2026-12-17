@@ -55,22 +55,71 @@ enum HutatsuPluginUrlClass {
 /// `/auth/...`, `;token=...`) ditolak di semua peran.
 enum HutatsuPluginUrlRole { entryOrArtifact, homepage }
 
+/// Batas dekode persen berulang: double/triple-encoding
+/// seperti `%2574oken` (dekode sekali `%74oken`, dua kali
+/// `token`) wajib tertangkap di path, query, dan homepage,
+/// tanpa loop tak terbatas pada input berlapis-lapis.
+const int _maxPercentDecodeLayers = 8;
+
+final RegExp _percentHex = RegExp(r'%[0-9A-Fa-f]{2}');
+
+/// Semua varian dekode [start] lapis demi lapis (termasuk
+/// [start] sendiri), atau null bila satu lapis rusak
+/// (persen-hex yang bukan UTF-8 sah) atau encoding masih
+/// berlapis sesudah batas — fail-closed. Berhenti bila
+/// tidak ada `%XX` lagi, sehingga persen literal jinak
+/// (`100%`, hasil dekode `100%25`) sah.
+List<String>? _percentDecodedVariants(
+  String start, {
+  bool query = false,
+}) {
+  final variants = <String>[start];
+  var current = start;
+  for (var layer = 0; layer < _maxPercentDecodeLayers; layer++) {
+    if (!_percentHex.hasMatch(current)) break;
+    try {
+      current = query
+          ? Uri.decodeQueryComponent(current)
+          : Uri.decodeComponent(current);
+    } on FormatException {
+      return null;
+    } on ArgumentError {
+      return null;
+    }
+    variants.add(current);
+  }
+  // Masih ter-encode sesudah batas lapis: tolak, jangan
+  // biarkan lapis berikutnya menyembunyikan kredensial.
+  if (_percentHex.hasMatch(current)) return null;
+  return variants;
+}
+
+bool _segmentHasCredential(String segment) {
+  for (final part in segment.split(';')) {
+    final eq = part.indexOf('=');
+    final candidate = eq >= 0 ? part.substring(0, eq) : part;
+    for (final token in candidate.split(RegExp(r'[^A-Za-z0-9]+'))) {
+      if (token.isNotEmpty && hutatsuPluginIsCredentialName(token)) {
+        return true;
+      }
+    }
+    // Bentuk menyatu tanpa pemisah, mis. accessToken.zip
+    // atau xAmzSignature: jarum substring menangkapnya,
+    // sedangkan nama persis pendek tidak (author aman).
+    if (hutatsuPluginIsCredentialName(candidate)) return true;
+  }
+  return false;
+}
+
 bool _hasCredentialPathSegment(Uri parsed) {
   for (final segment in parsed.pathSegments) {
-    // pathSegments sudah persen-didekode Uri.
-    for (final part in segment.split(';')) {
-      final eq = part.indexOf('=');
-      final candidate = eq >= 0 ? part.substring(0, eq) : part;
-      for (final token in candidate.split(RegExp(r'[^A-Za-z0-9]+'))) {
-        if (token.isNotEmpty && hutatsuPluginIsCredentialName(token)) {
-          return true;
-        }
-      }
-      // Bentuk menyatu tanpa pemisah, mis. accessToken.zip
-      // atau xAmzSignature: jarum substring menangkapnya,
-      // sedangkan nama persis pendek tidak (author aman).
-      if (hutatsuPluginIsCredentialName(candidate)) return true;
-    }
+    // pathSegments sudah persen-didekode Uri sekali;
+    // varian berikutnya menangkap double-encoding
+    // (`%2574oken` -> `%74oken` -> `token`) dan pemisah
+    // ter-encode berlapis (`%252F`/`%253B`/`%253D`).
+    final variants = _percentDecodedVariants(segment);
+    if (variants == null) return true;
+    if (variants.any(_segmentHasCredential)) return true;
   }
   return false;
 }
@@ -78,21 +127,25 @@ bool _hasCredentialPathSegment(Uri parsed) {
 bool _hasCredentialQuery(Uri parsed) {
   final rawQuery = parsed.query;
   if (rawQuery.isEmpty) return false;
-  String decoded;
-  try {
-    // Dekode dulu supaya pemisah ter-encode (%3B/%26)
-    // tidak menyelundupkan entri kredensial kedua.
-    decoded = Uri.decodeQueryComponent(rawQuery);
-  } on FormatException {
-    return true;
-  } on ArgumentError {
-    return true;
-  }
-  for (final entry in decoded.split(RegExp(r'[&;]'))) {
-    if (entry.isEmpty) continue;
-    final eq = entry.indexOf('=');
-    final key = eq >= 0 ? entry.substring(0, eq) : entry;
-    if (hutatsuPluginIsCredentialName(key)) return true;
+  // Dekode berulang terbatas supaya pemisah ter-encode
+  // (%3B/%26) maupun double-encoding (%2526/%253D dan
+  // kunci %2574oken) tidak menyelundupkan entri
+  // kredensial kedua; tiap lapis diperiksa.
+  final variants = _percentDecodedVariants(rawQuery, query: true);
+  if (variants == null) return true;
+  for (final decoded in variants) {
+    for (final entry in decoded.split(RegExp(r'[&;]'))) {
+      if (entry.isEmpty) continue;
+      final eq = entry.indexOf('=');
+      final key = eq >= 0 ? entry.substring(0, eq) : entry;
+      if (hutatsuPluginIsCredentialName(key)) return true;
+      // Kunci berlapis di dalam satu entri, mis. kunci
+      // yang baru menjadi kredensial sesudah dekode
+      // tambahan di luar varian query utuh.
+      final keyVariants = _percentDecodedVariants(key, query: true);
+      if (keyVariants == null) return true;
+      if (keyVariants.any(hutatsuPluginIsCredentialName)) return true;
+    }
   }
   return false;
 }

@@ -1331,16 +1331,37 @@ void main() {
           pluginId: 'lain.player',
           version: '1.2.3',
           sha256: fixtureHash,
+          kind: HutatsuPluginKind.player,
+          capabilities: const [
+            HutatsuPluginCapability.playbackProvide,
+            HutatsuPluginCapability.networkFetch,
+          ],
+          entryUrl: 'https://plugins.example.com/player/entry.json',
+          nsfw: false,
         ),
         HutatsuPluginConsentBinding(
           pluginId: 'contoh.player',
           version: '9.9.9',
           sha256: fixtureHash,
+          kind: HutatsuPluginKind.player,
+          capabilities: const [
+            HutatsuPluginCapability.playbackProvide,
+            HutatsuPluginCapability.networkFetch,
+          ],
+          entryUrl: 'https://plugins.example.com/player/entry.json',
+          nsfw: false,
         ),
         HutatsuPluginConsentBinding(
           pluginId: 'contoh.player',
           version: '1.2.3',
           sha256: otherHash,
+          kind: HutatsuPluginKind.player,
+          capabilities: const [
+            HutatsuPluginCapability.playbackProvide,
+            HutatsuPluginCapability.networkFetch,
+          ],
+          entryUrl: 'https://plugins.example.com/player/entry.json',
+          nsfw: false,
         ),
       ]) {
         expect(
@@ -1404,6 +1425,10 @@ void main() {
               pluginId: plugin.id,
               version: plugin.version,
               sha256: otherHash,
+              kind: plugin.kind,
+              capabilities: plugin.capabilities,
+              entryUrl: plugin.entryUrl,
+              nsfw: plugin.nsfw,
             ),
           ),
         ).decision,
@@ -1427,10 +1452,468 @@ void main() {
               pluginId: 'lain.player',
               version: plugin.version,
               sha256: fixtureHash,
+              kind: plugin.kind,
+              capabilities: plugin.capabilities,
+              entryUrl: plugin.entryUrl,
+              nsfw: plugin.nsfw,
             ),
           ),
         ).decision,
         HutatsuPluginGateDecision.consentBindingMismatch,
+      );
+    });
+  });
+
+  group('regresi re-review fondasi plugin', () {
+    test('MEDIUM1 nama kredensial persis dan digit ekor', () {
+      for (final name in [
+        'pass',
+        'authcode',
+        'auth_code',
+        'jwt',
+        'otp',
+        'pwd2',
+        'key2',
+        'pass2',
+        'otp123',
+        'authcode2',
+        'jwt2',
+      ]) {
+        expect(hutatsuPluginIsCredentialName(name), isTrue, reason: name);
+        expect(
+          hutatsuPluginParseManifest(
+            manifestRaw(manifestJson(extra: {name: 'x'})),
+          ).reject,
+          HutatsuPluginManifestReject.credentialField,
+          reason: name,
+        );
+        expect(
+          hutatsuPluginParseManifest(
+            manifestRaw(manifestJson(extra: {
+              'homepage': 'https://example.com/plugin?$name=abc',
+            })),
+          ).reject,
+          HutatsuPluginManifestReject.badHomepageUrl,
+          reason: name,
+        );
+      }
+      for (final segment in ['pass', 'otp', 'jwt', 'authcode']) {
+        expect(
+          hutatsuPluginParseManifest(
+            manifestRaw(manifestJson(
+              entry: 'https://cdn.example.com/$segment/entry.json',
+            )),
+          ).reject,
+          HutatsuPluginManifestReject.badEntryUrl,
+          reason: segment,
+        );
+      }
+      // Nama jinak yang mengandung nama persis tetap sah.
+      for (final name in [
+        'compass',
+        'passport',
+        'author',
+        'monkey',
+        'compass2',
+        'passport2',
+        'monkey2',
+        'author2',
+        'passage',
+      ]) {
+        expect(hutatsuPluginIsCredentialName(name), isFalse, reason: name);
+      }
+      expect(
+        hutatsuPluginParseManifest(
+          manifestRaw(manifestJson(
+            artifact: 'https://cdn.example.com/compass/passport.zip',
+            extra: {
+              'homepage': 'https://example.com/plugin'
+                  '?compass=1&passport=2&author=x&monkey=1',
+            },
+          )),
+        ).isOk,
+        isTrue,
+      );
+    });
+
+    test('MEDIUM1 double-encoding kredensial ditolak semua peran', () {
+      for (final url in [
+        'https://cdn.example.com/%2574oken/player.zip',
+        'https://cdn.example.com/%252574oken/player.zip',
+        'https://cdn.example.com/player.zip%253Btoken%253Dabc',
+        'https://cdn.example.com/%2570ass/player.zip',
+      ]) {
+        expect(
+          hutatsuPluginParseManifest(manifestRaw(manifestJson(entry: url)))
+              .reject,
+          HutatsuPluginManifestReject.badEntryUrl,
+          reason: url,
+        );
+        expect(
+          hutatsuPluginParseManifest(
+            manifestRaw(manifestJson(artifact: url)),
+          ).reject,
+          HutatsuPluginManifestReject.badArtifactUrl,
+          reason: url,
+        );
+        expect(
+          hutatsuPluginParseManifest(
+            manifestRaw(manifestJson(extra: {'homepage': url})),
+          ).reject,
+          HutatsuPluginManifestReject.badHomepageUrl,
+          reason: url,
+        );
+      }
+      for (final homepage in [
+        'https://example.com/plugin?%2574oken=abc',
+        'https://example.com/plugin?%252574oken=abc',
+        'https://example.com/plugin?a=1%2526token%253Dabc',
+        'https://example.com/plugin?%2570ass=abc',
+        'https://example.com/plugin?%256ft%2570=abc',
+      ]) {
+        expect(
+          hutatsuPluginParseManifest(
+            manifestRaw(manifestJson(extra: {'homepage': homepage})),
+          ).reject,
+          HutatsuPluginManifestReject.badHomepageUrl,
+          reason: homepage,
+        );
+      }
+      // Encoding berlapis melebihi batas dekode: tolak.
+      expect(
+        hutatsuPluginParseManifest(
+          manifestRaw(manifestJson(
+            entry: 'https://cdn.example.com/'
+                '${'%25' * 12}74oken/entry.json',
+          )),
+        ).reject,
+        HutatsuPluginManifestReject.badEntryUrl,
+      );
+      expect(
+        hutatsuPluginParseManifest(
+          manifestRaw(manifestJson(extra: {
+            'homepage': 'https://example.com/plugin'
+                '?${'%25' * 12}74oken=abc',
+          })),
+        ).reject,
+        HutatsuPluginManifestReject.badHomepageUrl,
+      );
+      // Double-encoding jinak tetap sah.
+      expect(
+        hutatsuPluginParseManifest(
+          manifestRaw(manifestJson(
+            entry: 'https://plugins.example.com/%2563ompass/entry.json',
+            extra: {
+              'homepage': 'https://example.com/plugin'
+                  '?%2563ompass=1&q=100%2525',
+            },
+          )),
+        ).isOk,
+        isTrue,
+      );
+    });
+
+    test('MEDIUM2 binding mengikat kind/caps/entry/nsfw persis', () {
+      HutatsuPluginConsentBinding bindingWith({
+        HutatsuPluginKind kind = HutatsuPluginKind.player,
+        List<HutatsuPluginCapability> capabilities = const [
+          HutatsuPluginCapability.playbackProvide,
+          HutatsuPluginCapability.networkFetch,
+        ],
+        String entryUrl =
+            'https://plugins.example.com/player/entry.json',
+        bool nsfw = false,
+      }) {
+        return HutatsuPluginConsentBinding(
+          pluginId: 'contoh.player',
+          version: '1.2.3',
+          sha256: fixtureHash,
+          kind: kind,
+          capabilities: capabilities,
+          entryUrl: entryUrl,
+          nsfw: nsfw,
+        );
+      }
+
+      // Urutan caps tidak penting: binding tersortir nama.
+      final reversed = bindingWith(capabilities: const [
+        HutatsuPluginCapability.networkFetch,
+        HutatsuPluginCapability.playbackProvide,
+      ]);
+      expect(reversed.capabilities, [
+        HutatsuPluginCapability.networkFetch,
+        HutatsuPluginCapability.playbackProvide,
+      ]);
+      expect(
+        hutatsuPluginGate(context(), request(binding: reversed)).isAllowed,
+        isTrue,
+      );
+      expect(
+        () => reversed.capabilities
+            .add(HutatsuPluginCapability.downloadWrite),
+        throwsUnsupportedError,
+      );
+      final capsSource = [
+        HutatsuPluginCapability.playbackProvide,
+        HutatsuPluginCapability.networkFetch,
+      ];
+      final copied = bindingWith(capabilities: capsSource);
+      capsSource.clear();
+      expect(copied.capabilities, hasLength(2));
+
+      // Id/versi/sha sama, satu field binding beda: tolak.
+      for (final binding in [
+        bindingWith(kind: HutatsuPluginKind.reader),
+        bindingWith(capabilities: const [
+          HutatsuPluginCapability.playbackProvide,
+        ]),
+        bindingWith(capabilities: const [
+          HutatsuPluginCapability.playbackProvide,
+          HutatsuPluginCapability.networkFetch,
+          HutatsuPluginCapability.downloadWrite,
+        ]),
+        bindingWith(
+          entryUrl: 'https://plugins.example.com/player/lain.json',
+        ),
+        bindingWith(nsfw: true),
+      ]) {
+        expect(
+          hutatsuPluginGate(context(), request(binding: binding)).decision,
+          HutatsuPluginGateDecision.consentBindingMismatch,
+        );
+      }
+
+      // Kemampuan yang disetujui untuk plugin A tidak
+      // terbawa ke plugin B ber-id/versi/sha sama yang
+      // caps/kind/entry/nsfw-nya beda.
+      final bindingA = HutatsuPluginConsentBinding.fromManifest(manifest());
+      final approvedAll = context(approved: const {
+        HutatsuPluginCapability.networkFetch,
+        HutatsuPluginCapability.downloadWrite,
+      });
+      expect(
+        hutatsuPluginGate(
+          approvedAll,
+          request(
+            plugin: manifest(capabilities: const [
+              HutatsuPluginCapability.playbackProvide,
+              HutatsuPluginCapability.downloadWrite,
+            ]),
+            binding: bindingA,
+          ),
+        ).decision,
+        HutatsuPluginGateDecision.consentBindingMismatch,
+      );
+      expect(
+        hutatsuPluginGate(
+          approvedAll,
+          request(
+            plugin: manifest(
+              kind: HutatsuPluginKind.reader,
+              capabilities: const [
+                HutatsuPluginCapability.chapterProvide,
+                HutatsuPluginCapability.networkFetch,
+              ],
+            ),
+            binding: bindingA,
+          ),
+        ).decision,
+        HutatsuPluginGateDecision.consentBindingMismatch,
+      );
+      expect(
+        hutatsuPluginGate(
+          approvedAll,
+          request(
+            plugin: manifest(
+              entryUrl: 'https://plugins.example.com/player/lain.json',
+            ),
+            binding: bindingA,
+          ),
+        ).decision,
+        HutatsuPluginGateDecision.consentBindingMismatch,
+      );
+      expect(
+        hutatsuPluginGate(
+          context(
+            adultToggle18: true,
+            approved: const {HutatsuPluginCapability.networkFetch},
+          ),
+          request(plugin: manifest(nsfw: true), binding: bindingA),
+        ).decision,
+        HutatsuPluginGateDecision.consentBindingMismatch,
+      );
+    });
+
+    test('LOW teks nama/author: 2028/2029/tag/variation/surrogate', () {
+      for (final name in [
+        'Contoh\u2028Player',
+        'Contoh\u2029Player',
+        'Contoh\u{E0061}Player',
+        'Contoh\u{E0001}Player',
+        'Contoh\uFE0FPlayer',
+        'Contoh\u{E0100}Player',
+      ]) {
+        expect(
+          hutatsuPluginParseManifest(
+            manifestRaw(manifestJson(name: name)),
+          ).reject,
+          HutatsuPluginManifestReject.badName,
+          reason: name.codeUnits.toString(),
+        );
+        expect(
+          hutatsuPluginParseManifest(
+            manifestRaw(manifestJson(extra: {'author': name})),
+          ).reject,
+          HutatsuPluginManifestReject.badAuthor,
+          reason: name.codeUnits.toString(),
+        );
+      }
+      for (final unit in [0xd800, 0xdc00]) {
+        final name = 'Contoh${String.fromCharCode(unit)}Player';
+        expect(
+          hutatsuPluginManifestFromMap(manifestJson(name: name)).reject,
+          HutatsuPluginManifestReject.badName,
+        );
+        expect(
+          hutatsuPluginManifestFromMap(
+            manifestJson(extra: {'author': name}),
+          ).reject,
+          HutatsuPluginManifestReject.badAuthor,
+        );
+        expect(
+          hutatsuPluginGate(context(), request(plugin: manifest(name: name)))
+              .decision,
+          HutatsuPluginGateDecision.manifestInvalid,
+        );
+      }
+      // Pasangan surrogate sah (emoji) tetap boleh.
+      expect(
+        hutatsuPluginParseManifest(
+          manifestRaw(manifestJson(name: 'Contoh \u{1F600} Player')),
+        ).isOk,
+        isTrue,
+      );
+    });
+
+    test('LOW namespace hutatsu dan klaim Hutatsu Official', () {
+      for (final id in [
+        'hutatsu',
+        'hutatsu.player',
+        'hutatsu_player',
+        'hutatsu-player',
+      ]) {
+        expect(
+          hutatsuPluginParseManifest(manifestRaw(manifestJson(id: id)))
+              .reject,
+          HutatsuPluginManifestReject.badId,
+          reason: id,
+        );
+      }
+      for (final id in ['hutatsux.player', 'contoh.hutatsu']) {
+        expect(
+          hutatsuPluginParseManifest(manifestRaw(manifestJson(id: id)))
+              .isOk,
+          isTrue,
+          reason: id,
+        );
+      }
+      for (final name in [
+        'Hutatsu Official',
+        'HUTATSU  OFFICIAL Player',
+        'Official Hutatsu',
+        'HutatsuOfficial',
+        'Hutatsu - Official Plugin',
+      ]) {
+        expect(
+          hutatsuPluginParseManifest(
+            manifestRaw(manifestJson(name: name)),
+          ).reject,
+          HutatsuPluginManifestReject.badName,
+          reason: name,
+        );
+        expect(
+          hutatsuPluginParseManifest(
+            manifestRaw(manifestJson(extra: {'author': name})),
+          ).reject,
+          HutatsuPluginManifestReject.badAuthor,
+          reason: name,
+        );
+      }
+      expect(
+        hutatsuPluginGate(
+          context(),
+          request(plugin: manifest(name: 'Hutatsu Official')),
+        ).decision,
+        HutatsuPluginGateDecision.manifestInvalid,
+      );
+      for (final name in [
+        'Hutatsu Player',
+        'Official Player',
+        'Unofficial Hutatsu Fan',
+      ]) {
+        expect(
+          hutatsuPluginParseManifest(
+            manifestRaw(manifestJson(name: name)),
+          ).isOk,
+          isTrue,
+          reason: name,
+        );
+      }
+    });
+
+    test('LOW index list defensif', () {
+      final source = [manifest()];
+      final index = HutatsuPluginIndex(generatedAt: now, plugins: source);
+      source.clear();
+      expect(index.plugins, hasLength(1));
+      expect(() => index.plugins.add(manifest()), throwsUnsupportedError);
+    });
+
+    test('LOW artifactBytes byte sah dan salinan defensif', () {
+      expect(
+        hutatsuPluginVerifyArtifact(
+          bytes: const [256],
+          expectedSha256: hutatsuPluginSha256Hex(const [0]),
+        ),
+        HutatsuPluginHashVerdict.invalidBytes,
+      );
+      expect(
+        hutatsuPluginVerifyArtifact(
+          bytes: const [-1],
+          expectedSha256: hutatsuPluginSha256Hex(const [255]),
+        ),
+        HutatsuPluginHashVerdict.invalidBytes,
+      );
+      expect(
+        hutatsuPluginVerifyArtifact(
+          bytes: const [0, 255],
+          expectedSha256: hutatsuPluginSha256Hex(const [0, 255]),
+        ),
+        HutatsuPluginHashVerdict.match,
+      );
+      expect(
+        () => hutatsuPluginSha256Hex(const [256]),
+        throwsArgumentError,
+      );
+      expect(
+        hutatsuPluginGate(
+          context(),
+          request(
+            plugin: manifest(
+              sha256Value: hutatsuPluginSha256Hex(const [0]),
+            ),
+            bytes: const [256],
+          ),
+        ).decision,
+        HutatsuPluginGateDecision.artifactInvalidBytes,
+      );
+      final mutable = List<int>.of(fixtureBytes);
+      final gateRequest = request(bytes: mutable);
+      mutable[0] = 0;
+      expect(hutatsuPluginGate(context(), gateRequest).isAllowed, isTrue);
+      expect(
+        () => gateRequest.artifactBytes!.add(1),
+        throwsUnsupportedError,
       );
     });
   });

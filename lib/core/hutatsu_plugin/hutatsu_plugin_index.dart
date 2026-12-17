@@ -32,12 +32,15 @@ enum HutatsuPluginIndexReject {
 }
 
 class HutatsuPluginIndex {
-  const HutatsuPluginIndex({
+  HutatsuPluginIndex({
     required this.generatedAt,
-    required this.plugins,
-  });
+    required List<HutatsuPluginManifest> plugins,
+  }) : plugins = List.unmodifiable(plugins);
 
   final DateTime generatedAt;
+
+  /// Salinan defensif tak bisa diubah: mutasi list asal
+  /// sesudah konstruksi tidak mengubah index ini.
   final List<HutatsuPluginManifest> plugins;
 }
 
@@ -162,7 +165,7 @@ HutatsuPluginIndexResult hutatsuPluginParseIndex(
   return HutatsuPluginIndexResult.ok(
     HutatsuPluginIndex(
       generatedAt: generatedAt,
-      plugins: List.unmodifiable(plugins),
+      plugins: plugins,
     ),
   );
 }

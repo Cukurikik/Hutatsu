@@ -16,9 +16,14 @@
 /// URL-nya wajib sudah bentuk kanonik persis.
 ///
 /// Persetujuan kemampuan sensitif dan sideload terikat
-/// lewat [HutatsuPluginConsentBinding] ke id+versi+
-/// sha256 manifest yang disetujui: persetujuan untuk
-/// plugin/versi/hash lain tidak bisa dipakai ulang.
+/// lewat [HutatsuPluginConsentBinding] ke manifest
+/// persis yang disetujui (id, versi, sha256, jenis,
+/// kemampuan tersortir, URL entry, flag NSFW):
+/// persetujuan untuk plugin lain — termasuk yang id,
+/// versi, dan hash-nya sama tetapi jenis/kemampuan/
+/// entry/NSFW-nya beda — tidak bisa dipakai ulang,
+/// sehingga kemampuan yang disetujui untuk plugin lain
+/// tidak terbawa.
 /// CAVEAT SEAM: gate tidak bisa membuktikan UI benar
 /// menampilkan manifest itu, sumber (official/community)
 /// masih klaim pemanggil, dan entry remote belum
@@ -62,6 +67,7 @@ enum HutatsuPluginGateDecision {
   artifactMissing,
   artifactEmpty,
   artifactTooLarge,
+  artifactInvalidBytes,
   hashMissing,
   hashMalformed,
   hashMismatch,
@@ -95,17 +101,31 @@ class HutatsuPluginGateContext {
 }
 
 /// Ikatan persetujuan ke manifest persis yang disetujui
-/// pengguna: id + versi + sha256 artefak. Wajib ada bila
-/// manifest meminta kemampuan sensitif atau aksinya
-/// sideload; ketidakcocokan apa pun ditolak. Seam UI
-/// wajib membuatnya dari manifest yang benar-benar
-/// ditampilkan saat persetujuan diberikan.
+/// pengguna: id + versi + sha256 artefak + jenis +
+/// kemampuan tersortir + URL entry + flag NSFW. Wajib
+/// ada bila manifest meminta kemampuan sensitif atau
+/// aksinya sideload; ketidakcocokan apa pun ditolak,
+/// termasuk manifest ber-id/versi/hash sama yang
+/// kemampuan, jenis, entry, atau NSFW-nya diganti
+/// sesudah persetujuan. Seam UI wajib membuatnya dari
+/// manifest yang benar-benar ditampilkan saat
+/// persetujuan diberikan.
 class HutatsuPluginConsentBinding {
-  const HutatsuPluginConsentBinding({
+  HutatsuPluginConsentBinding({
     required this.pluginId,
     required this.version,
     required this.sha256,
-  });
+    required this.kind,
+    required List<HutatsuPluginCapability> capabilities,
+    required this.entryUrl,
+    required this.nsfw,
+  }) : capabilities = List<HutatsuPluginCapability>.unmodifiable(
+          <HutatsuPluginCapability>[...capabilities]
+            ..sort(
+              (HutatsuPluginCapability a, HutatsuPluginCapability b) =>
+                  a.wireName.compareTo(b.wireName),
+            ),
+        );
 
   factory HutatsuPluginConsentBinding.fromManifest(
     HutatsuPluginManifest manifest,
@@ -114,39 +134,75 @@ class HutatsuPluginConsentBinding {
       pluginId: manifest.id,
       version: manifest.version,
       sha256: manifest.sha256,
+      kind: manifest.kind,
+      capabilities: manifest.capabilities,
+      entryUrl: manifest.entryUrl,
+      nsfw: manifest.nsfw,
     );
   }
 
   final String pluginId;
   final String version;
   final String sha256;
+  final HutatsuPluginKind kind;
 
-  bool matches(HutatsuPluginManifest manifest) =>
-      pluginId == manifest.id &&
-      version == manifest.version &&
-      sha256 == manifest.sha256;
+  /// Kemampuan manifest yang disetujui, tersortir nama
+  /// dan tak bisa diubah; urutan kemampuan di manifest
+  /// tidak memengaruhi kecocokan.
+  final List<HutatsuPluginCapability> capabilities;
+  final String entryUrl;
+  final bool nsfw;
+
+  bool matches(HutatsuPluginManifest manifest) {
+    if (pluginId != manifest.id ||
+        version != manifest.version ||
+        sha256 != manifest.sha256 ||
+        kind != manifest.kind ||
+        entryUrl != manifest.entryUrl ||
+        nsfw != manifest.nsfw) {
+      return false;
+    }
+    final manifestCapabilities = [...manifest.capabilities]
+      ..sort((a, b) => a.wireName.compareTo(b.wireName));
+    if (manifestCapabilities.length != capabilities.length) {
+      return false;
+    }
+    for (var i = 0; i < capabilities.length; i++) {
+      if (manifestCapabilities[i] != capabilities[i]) return false;
+    }
+    return true;
+  }
 }
 
 class HutatsuPluginGateRequest {
-  const HutatsuPluginGateRequest({
+  HutatsuPluginGateRequest({
     required this.manifest,
     required this.action,
     this.source = HutatsuPluginSource.officialIndex,
-    this.artifactBytes,
+    List<int>? artifactBytes,
     this.consentBinding,
     this.sideloadWarningAcknowledged = false,
     this.sideloadExplicitConsent = false,
     this.sideloadExpectedSha256,
-  });
+  }) : artifactBytes = artifactBytes == null
+            ? null
+            : List.unmodifiable(artifactBytes);
 
   final HutatsuPluginManifest manifest;
   final HutatsuPluginGateAction action;
   final HutatsuPluginSource source;
+
+  /// Salinan defensif tak bisa diubah dari byte artefak:
+  /// mutasi list asal sesudah permintaan dibuat tidak
+  /// mengubah byte yang diverifikasi gate. Nilai di
+  /// luar 0..255 ditolak gate, tidak dilipat modulo.
   final List<int>? artifactBytes;
 
-  /// Ikatan persetujuan sensitif/sideload ke
-  /// id+versi+sha256 manifest; wajib bila sensitif atau
-  /// sideload, dan bila diberikan selalu wajib cocok.
+  /// Ikatan persetujuan sensitif/sideload ke manifest
+  /// persis (id, versi, sha256, jenis, kemampuan
+  /// tersortir, URL entry, NSFW); wajib bila sensitif
+  /// atau sideload, dan bila diberikan selalu wajib
+  /// cocok.
   final HutatsuPluginConsentBinding? consentBinding;
 
   /// Sideload manual: pengguna sudah melihat peringatan
@@ -262,8 +318,11 @@ HutatsuPluginGateResult hutatsuPluginGate(
       request.action == HutatsuPluginGateAction.sideload ||
           request.source == HutatsuPluginSource.manualSideload;
   // Persetujuan sensitif/sideload wajib terikat ke
-  // id+versi+sha256 manifest ini; binding yang diberikan
-  // pada permintaan lain pun wajib cocok.
+  // manifest persis ini (id, versi, sha256, jenis,
+  // kemampuan tersortir, URL entry, NSFW); binding yang
+  // diberikan pada permintaan lain pun wajib cocok,
+  // sehingga kemampuan yang disetujui untuk plugin lain
+  // tidak terbawa lewat binding manifest yang beda.
   final binding = request.consentBinding;
   if (binding == null &&
       (manifest.sensitiveCapabilities.isNotEmpty || isSideload)) {
@@ -303,6 +362,9 @@ HutatsuPluginGateResult hutatsuPluginGate(
   if (bytes.length > hutatsuPluginArtifactMaxBytes) {
     return decide(HutatsuPluginGateDecision.artifactTooLarge);
   }
+  if (!hutatsuPluginHasValidByteValues(bytes)) {
+    return decide(HutatsuPluginGateDecision.artifactInvalidBytes);
+  }
   if (manifest.sha256.isEmpty) {
     return decide(HutatsuPluginGateDecision.hashMissing);
   }
@@ -335,6 +397,8 @@ HutatsuPluginGateResult hutatsuPluginGate(
       decide(HutatsuPluginGateDecision.artifactEmpty),
     HutatsuPluginHashVerdict.tooLarge =>
       decide(HutatsuPluginGateDecision.artifactTooLarge),
+    HutatsuPluginHashVerdict.invalidBytes =>
+      decide(HutatsuPluginGateDecision.artifactInvalidBytes),
   };
 }
 
@@ -365,11 +429,13 @@ String hutatsuPluginGateMessage(HutatsuPluginGateDecision decision) {
       'URL sumber plugin wajib bentuk kanonik persis, '
           'pemasangan ditahan.',
     HutatsuPluginGateDecision.consentBindingMissing =>
-      'Persetujuan plugin belum terikat ke id, versi, dan '
-          'hash manifest, pemasangan ditahan.',
+      'Persetujuan plugin belum terikat ke manifest '
+          'persis (id, versi, hash, jenis, kemampuan, '
+          'entry, NSFW), pemasangan ditahan.',
     HutatsuPluginGateDecision.consentBindingMismatch =>
-      'Persetujuan plugin untuk id, versi, atau hash lain, '
-          'pemasangan ditahan.',
+      'Persetujuan plugin untuk manifest lain (id, '
+          'versi, hash, jenis, kemampuan, entry, atau '
+          'NSFW beda), pemasangan ditahan.',
     HutatsuPluginGateDecision.sensitiveCapabilityNotApproved =>
       'Kemampuan sensitif plugin belum disetujui satu per satu, '
           'pemasangan ditahan.',
@@ -387,6 +453,9 @@ String hutatsuPluginGateMessage(HutatsuPluginGateDecision decision) {
       'Artefak plugin kosong, pemasangan ditahan.',
     HutatsuPluginGateDecision.artifactTooLarge =>
       'Artefak plugin terlalu besar, pemasangan ditahan.',
+    HutatsuPluginGateDecision.artifactInvalidBytes =>
+      'Byte artefak plugin di luar rentang 0..255, '
+          'pemasangan ditahan.',
     HutatsuPluginGateDecision.hashMissing =>
       'Hash artefak plugin belum tersedia, pemasangan ditahan.',
     HutatsuPluginGateDecision.hashMalformed =>

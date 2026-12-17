@@ -261,36 +261,82 @@ final RegExp _idPattern =
 /// `.`/`_`/`-`, panjang 3..64. Namespace resmi terlarang
 /// untuk plugin pihak ketiga: segmen `official` di posisi
 /// mana pun (termasuk `official`, `official.*`, dan
-/// `hutatsu.official.*`) ditolak supaya tidak bisa
-/// menyamar sebagai plugin resmi Hutatsu.
+/// `hutatsu.official.*`) dan namespace `hutatsu.*`
+/// (termasuk `hutatsu` sendiri dan varian pemisah
+/// `hutatsu_*`/`hutatsu-*`) ditolak supaya tidak bisa
+/// menyamar sebagai plugin resmi Hutatsu. Segmen pertama
+/// yang hanya mirip (`hutatsux.*`) tetap sah.
 bool hutatsuPluginIsValidId(String id) {
   if (id.length < 3 ||
       id.length > hutatsuPluginMaxIdLength ||
       !_idPattern.hasMatch(id)) {
     return false;
   }
-  return !id.split(RegExp(r'[._-]')).contains('official');
+  final segments = id.split(RegExp(r'[._-]'));
+  if (segments.first == 'hutatsu') return false;
+  return !segments.contains('official');
+}
+
+/// Klaim resmi pada teks tampil: gabungan kata `hutatsu`
+/// dan `official` (urutan mana pun, termasuk menyatu
+/// `HutatsuOfficial`) ditolak untuk nama/author plugin
+/// pihak ketiga. `Hutatsu Player`, `Official Player`,
+/// dan `Unofficial Hutatsu Fan` tetap sah.
+bool hutatsuPluginClaimsHutatsuOfficial(String value) {
+  final tokens = value
+      .toLowerCase()
+      .split(RegExp(r'[^a-z0-9]+'))
+      .where((token) => token.isNotEmpty)
+      .toSet();
+  if (tokens.contains('hutatsu') && tokens.contains('official')) {
+    return true;
+  }
+  // Bentuk menyatu tanpa pemisah; `unofficial` dibuang
+  // dulu supaya tidak terbaca sebagai klaim resmi.
+  final compact = value
+      .toLowerCase()
+      .replaceAll(RegExp(r'[^a-z0-9]'), '')
+      .replaceAll('unofficial', '');
+  return compact.contains('hutatsuofficial') ||
+      compact.contains('officialhutatsu');
 }
 
 /// Teks tampil (nama/author): tanpa kontrol, tanpa
 /// karakter bidi/zero-width yang bisa menyamarkan nama
 /// (ZWSP/ZWNJ/ZWJ, mark arah, embedding/override bidi,
-/// isolate bidi, word joiner, BOM, soft hyphen, ALM).
+/// isolate bidi, word joiner, BOM, soft hyphen, ALM),
+/// tanpa pemisah baris/paragraf U+2028/U+2029, karakter
+/// tag (U+E0001, U+E0020..U+E007F), variation selector
+/// (U+FE00..U+FE0F, U+E0100..U+E01EF), dan surrogate
+/// tunggal tak berpasangan. Pasangan surrogate sah
+/// (emoji) terbaca sebagai satu rune di atas U+FFFF dan
+/// tetap boleh. Klaim `Hutatsu Official` juga ditolak.
 bool hutatsuPluginIsValidText(String value, int maxLength) {
   if (value.isEmpty || value.length > maxLength) return false;
   if (value.trim() != value) return false;
-  for (final unit in value.codeUnits) {
-    if (unit < 0x20 || (unit >= 0x7f && unit <= 0x9f)) {
+  if (hutatsuPluginClaimsHutatsuOfficial(value)) return false;
+  for (final rune in value.runes) {
+    if (rune < 0x20 || (rune >= 0x7f && rune <= 0x9f)) {
       return false;
     }
-    if (unit == 0x00ad ||
-        unit == 0x061c ||
-        unit == 0x180e ||
-        (unit >= 0x200b && unit <= 0x200f) ||
-        (unit >= 0x202a && unit <= 0x202e) ||
-        (unit >= 0x2060 && unit <= 0x2064) ||
-        (unit >= 0x2066 && unit <= 0x2069) ||
-        unit == 0xfeff) {
+    if (rune == 0x00ad ||
+        rune == 0x061c ||
+        rune == 0x180e ||
+        (rune >= 0x200b && rune <= 0x200f) ||
+        rune == 0x2028 ||
+        rune == 0x2029 ||
+        (rune >= 0x202a && rune <= 0x202e) ||
+        (rune >= 0x2060 && rune <= 0x2064) ||
+        (rune >= 0x2066 && rune <= 0x2069) ||
+        rune == 0xfeff ||
+        (rune >= 0xfe00 && rune <= 0xfe0f) ||
+        rune == 0xe0001 ||
+        (rune >= 0xe0020 && rune <= 0xe007f) ||
+        (rune >= 0xe0100 && rune <= 0xe01ef) ||
+        // Surrogate tunggal: pasangan sah sudah menjadi
+        // satu rune di atas U+FFFF, jadi rune yang masih
+        // di rentang ini pasti tak berpasangan.
+        (rune >= 0xd800 && rune <= 0xdfff)) {
       return false;
     }
   }
