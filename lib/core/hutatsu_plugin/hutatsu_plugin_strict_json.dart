@@ -1,0 +1,268 @@
+/// Pemeriksaan JSON ketat bersama manifest/index plugin:
+/// kunci duplikat dari teks mentah, field kredensial di
+/// kedalaman mana pun, dan tanggal `generatedAt` ketat
+/// berzona waktu. Pola sama dengan index hutatsu_ext_a.
+library;
+
+/// Hasil pindai kunci JSON mentah sebelum jsonDecode:
+/// decoder Dart diam-diam memakai nilai terakhir untuk
+/// kunci duplikat, jadi duplikat wajib ditolak dari teks
+/// mentahnya. Kunci dibandingkan sesudah escape didekode,
+/// sehingga `"id"` dan `"\u0069d"` adalah kunci sama.
+enum HutatsuPluginJsonKeyScan { ok, duplicate, malformed }
+
+class _JsonKeyScanner {
+  _JsonKeyScanner(this.raw);
+
+  final String raw;
+  int _pos = 0;
+
+  static const int _maxDepth = 64;
+
+  HutatsuPluginJsonKeyScan scan() {
+    final result = _value(0);
+    if (result != HutatsuPluginJsonKeyScan.ok) return result;
+    _skipWhitespace();
+    return _pos == raw.length
+        ? HutatsuPluginJsonKeyScan.ok
+        : HutatsuPluginJsonKeyScan.malformed;
+  }
+
+  void _skipWhitespace() {
+    while (_pos < raw.length) {
+      final unit = raw.codeUnitAt(_pos);
+      if (unit != 0x20 && unit != 0x09 && unit != 0x0a && unit != 0x0d) {
+        return;
+      }
+      _pos++;
+    }
+  }
+
+  bool _consume(String char) {
+    _skipWhitespace();
+    if (_pos < raw.length && raw[_pos] == char) {
+      _pos++;
+      return true;
+    }
+    return false;
+  }
+
+  HutatsuPluginJsonKeyScan _value(int depth) {
+    if (depth > _maxDepth) return HutatsuPluginJsonKeyScan.malformed;
+    _skipWhitespace();
+    if (_pos >= raw.length) return HutatsuPluginJsonKeyScan.malformed;
+    final char = raw[_pos];
+    if (char == '{') return _object(depth);
+    if (char == '[') return _array(depth);
+    if (char == '"') {
+      return _string() == null
+          ? HutatsuPluginJsonKeyScan.malformed
+          : HutatsuPluginJsonKeyScan.ok;
+    }
+    final start = _pos;
+    while (_pos < raw.length && !',}] \t\n\r'.contains(raw[_pos])) {
+      _pos++;
+    }
+    return _pos > start
+        ? HutatsuPluginJsonKeyScan.ok
+        : HutatsuPluginJsonKeyScan.malformed;
+  }
+
+  HutatsuPluginJsonKeyScan _object(int depth) {
+    _pos++;
+    final keys = <String>{};
+    if (_consume('}')) return HutatsuPluginJsonKeyScan.ok;
+    while (true) {
+      _skipWhitespace();
+      if (_pos >= raw.length || raw[_pos] != '"') {
+        return HutatsuPluginJsonKeyScan.malformed;
+      }
+      final key = _string();
+      if (key == null) return HutatsuPluginJsonKeyScan.malformed;
+      if (!keys.add(key)) return HutatsuPluginJsonKeyScan.duplicate;
+      if (!_consume(':')) return HutatsuPluginJsonKeyScan.malformed;
+      final value = _value(depth + 1);
+      if (value != HutatsuPluginJsonKeyScan.ok) return value;
+      if (_consume(',')) continue;
+      if (_consume('}')) return HutatsuPluginJsonKeyScan.ok;
+      return HutatsuPluginJsonKeyScan.malformed;
+    }
+  }
+
+  HutatsuPluginJsonKeyScan _array(int depth) {
+    _pos++;
+    if (_consume(']')) return HutatsuPluginJsonKeyScan.ok;
+    while (true) {
+      final value = _value(depth + 1);
+      if (value != HutatsuPluginJsonKeyScan.ok) return value;
+      if (_consume(',')) continue;
+      if (_consume(']')) return HutatsuPluginJsonKeyScan.ok;
+      return HutatsuPluginJsonKeyScan.malformed;
+    }
+  }
+
+  String? _string() {
+    _pos++;
+    final buffer = StringBuffer();
+    while (_pos < raw.length) {
+      final unit = raw.codeUnitAt(_pos);
+      if (unit == 0x22) {
+        _pos++;
+        return buffer.toString();
+      }
+      if (unit < 0x20) return null;
+      if (unit != 0x5c) {
+        buffer.writeCharCode(unit);
+        _pos++;
+        continue;
+      }
+      _pos++;
+      if (_pos >= raw.length) return null;
+      final escape = raw[_pos];
+      _pos++;
+      switch (escape) {
+        case '"':
+          buffer.write('"');
+        case '\\':
+          buffer.write('\\');
+        case '/':
+          buffer.write('/');
+        case 'b':
+          buffer.write('\b');
+        case 'f':
+          buffer.write('\f');
+        case 'n':
+          buffer.write('\n');
+        case 'r':
+          buffer.write('\r');
+        case 't':
+          buffer.write('\t');
+        case 'u':
+          final first = _hex4();
+          if (first == null) return null;
+          if (first >= 0xd800 &&
+              first <= 0xdbff &&
+              raw.startsWith('\\u', _pos)) {
+            final saved = _pos;
+            _pos += 2;
+            final second = _hex4();
+            if (second != null && second >= 0xdc00 && second <= 0xdfff) {
+              buffer.writeCharCode(
+                0x10000 + ((first - 0xd800) << 10) + (second - 0xdc00),
+              );
+            } else {
+              _pos = saved;
+              buffer.writeCharCode(first);
+            }
+          } else {
+            buffer.writeCharCode(first);
+          }
+        default:
+          return null;
+      }
+    }
+    return null;
+  }
+
+  int? _hex4() {
+    if (_pos + 4 > raw.length) return null;
+    final value = int.tryParse(raw.substring(_pos, _pos + 4), radix: 16);
+    if (value == null) return null;
+    _pos += 4;
+    return value;
+  }
+}
+
+HutatsuPluginJsonKeyScan hutatsuPluginScanJsonKeys(String raw) =>
+    _JsonKeyScanner(raw).scan();
+
+/// Plugin TANPA kredensial: nama field/kemampuan yang
+/// mengandung unsur kredensial ditolak di mana pun ia
+/// muncul, termasuk varian `apiToken`, `client_secret`,
+/// `user-password`, dan `apiKey`. Perbandingan pada bentuk
+/// ternormalisasi (huruf kecil, tanpa `_`/`-`/spasi/titik).
+const List<String> _credentialNeedles = [
+  'credential',
+  'token',
+  'password',
+  'passwd',
+  'secret',
+  'apikey',
+  'privatekey',
+  'authorization',
+  'cookie',
+];
+
+String _normalizeKey(String key) =>
+    key.toLowerCase().replaceAll(RegExp(r'[_\-\s.]'), '');
+
+bool hutatsuPluginIsCredentialName(String name) {
+  final normalized = _normalizeKey(name);
+  return _credentialNeedles.any(normalized.contains);
+}
+
+/// True bila struktur JSON terdekode memuat kunci
+/// kredensial di kedalaman mana pun (objek/list bersarang).
+bool hutatsuPluginHasCredentialField(Object? value) {
+  if (value is Map) {
+    for (final entry in value.entries) {
+      final key = entry.key;
+      if (key is String && hutatsuPluginIsCredentialName(key)) {
+        return true;
+      }
+      if (hutatsuPluginHasCredentialField(entry.value)) return true;
+    }
+    return false;
+  }
+  if (value is List) {
+    return value.any(hutatsuPluginHasCredentialField);
+  }
+  return false;
+}
+
+/// Tanggal ketat: hanya `YYYY-MM-DDTHH:MM:SS(.fff)?(Z|±HH:MM)`.
+/// Bentuk longgar yang diterima DateTime.tryParse (tanpa T,
+/// tanpa zona waktu, offset tanpa titik dua, tanggal
+/// mustahil yang digeser diam-diam seperti 30 Feb) ditolak.
+final RegExp _strictDateTime = RegExp(
+  r'^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})'
+  r'(\.\d{1,6})?(Z|([+-])(\d{2}):(\d{2}))$',
+);
+
+DateTime? hutatsuPluginParseStrictDateTime(String raw) {
+  final m = _strictDateTime.firstMatch(raw);
+  if (m == null) return null;
+  final year = int.parse(m.group(1)!);
+  final month = int.parse(m.group(2)!);
+  final day = int.parse(m.group(3)!);
+  final hour = int.parse(m.group(4)!);
+  final minute = int.parse(m.group(5)!);
+  final second = int.parse(m.group(6)!);
+  if (year < 2020 || year > 2100) return null;
+  if (month < 1 || month > 12 || hour > 23 || minute > 59 || second > 59) {
+    return null;
+  }
+  final leap = (year % 4 == 0 && year % 100 != 0) || year % 400 == 0;
+  const daysInMonth = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+  final maxDay = month == 2 && leap ? 29 : daysInMonth[month - 1];
+  if (day < 1 || day > maxDay) return null;
+  if (m.group(8) != 'Z') {
+    final offHour = int.parse(m.group(10)!);
+    final offMinute = int.parse(m.group(11)!);
+    if (offHour > 14 || offMinute > 59) return null;
+    if (offHour == 14 && offMinute != 0) return null;
+  }
+  final parsed = DateTime.tryParse(raw);
+  if (parsed == null) return null;
+  final utc = parsed.toUtc();
+  if (m.group(8) == 'Z' &&
+      (utc.year != year ||
+          utc.month != month ||
+          utc.day != day ||
+          utc.hour != hour ||
+          utc.minute != minute ||
+          utc.second != second)) {
+    return null;
+  }
+  return parsed;
+}

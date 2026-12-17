@@ -1,0 +1,639 @@
+/// Manifest plugin Hutatsu yang ketat, fail-closed.
+///
+/// Field tak dikenal ditolak (field baru = naikkan
+/// schemaVersion dulu), bukan diabaikan. Plugin TANPA
+/// kredensial: field credential/token/password/secret/
+/// apiKey (termasuk varian dan yang bersarang) ditolak,
+/// dan enum kemampuan tertutup tidak punya akses
+/// kredensial/token/profil mentah sama sekali.
+library;
+
+import 'dart:convert';
+
+import '../hutatsu_ext_a/hutatsu_ext_a_artifact.dart';
+import '../hutatsu_ext_a/hutatsu_ext_a_index.dart';
+import 'hutatsu_plugin_strict_json.dart';
+import 'hutatsu_plugin_url.dart';
+
+enum HutatsuPluginKind { extension, player, reader, metadata, sync }
+
+/// Kemampuan (izin per kemampuan) plugin: enum tertutup.
+/// Kemampuan sensitif wajib persetujuan eksplisit per
+/// kemampuan di gate; tidak ada kemampuan akses
+/// kredensial, token, atau profil mentah.
+enum HutatsuPluginCapability {
+  catalogProvide,
+  searchProvide,
+  mediaResolve,
+  playbackProvide,
+  subtitleProvide,
+  chapterProvide,
+  pageProvide,
+  metadataProvide,
+  syncRead,
+  syncWrite,
+  networkFetch,
+  ownStorage,
+  downloadWrite,
+  notificationShow,
+}
+
+extension HutatsuPluginCapabilityInfo on HutatsuPluginCapability {
+  String get wireName => name;
+
+  /// Sensitif: butuh persetujuan eksplisit per kemampuan.
+  bool get isSensitive => switch (this) {
+        HutatsuPluginCapability.mediaResolve ||
+        HutatsuPluginCapability.syncRead ||
+        HutatsuPluginCapability.syncWrite ||
+        HutatsuPluginCapability.networkFetch ||
+        HutatsuPluginCapability.downloadWrite ||
+        HutatsuPluginCapability.notificationShow =>
+          true,
+        _ => false,
+      };
+
+  /// Jenis plugin yang boleh meminta kemampuan ini.
+  Set<HutatsuPluginKind> get allowedKinds => switch (this) {
+        HutatsuPluginCapability.catalogProvide ||
+        HutatsuPluginCapability.searchProvide ||
+        HutatsuPluginCapability.mediaResolve =>
+          const {HutatsuPluginKind.extension},
+        HutatsuPluginCapability.playbackProvide =>
+          const {HutatsuPluginKind.player},
+        HutatsuPluginCapability.subtitleProvide => const {
+            HutatsuPluginKind.player,
+            HutatsuPluginKind.reader,
+          },
+        HutatsuPluginCapability.chapterProvide ||
+        HutatsuPluginCapability.pageProvide =>
+          const {HutatsuPluginKind.reader},
+        HutatsuPluginCapability.metadataProvide =>
+          const {HutatsuPluginKind.metadata},
+        HutatsuPluginCapability.syncRead ||
+        HutatsuPluginCapability.syncWrite =>
+          const {HutatsuPluginKind.sync},
+        HutatsuPluginCapability.downloadWrite => const {
+            HutatsuPluginKind.extension,
+            HutatsuPluginKind.player,
+            HutatsuPluginKind.reader,
+          },
+        HutatsuPluginCapability.networkFetch ||
+        HutatsuPluginCapability.ownStorage ||
+        HutatsuPluginCapability.notificationShow =>
+          HutatsuPluginKind.values.toSet(),
+      };
+
+  String get labelId => switch (this) {
+        HutatsuPluginCapability.catalogProvide => 'Menyediakan katalog',
+        HutatsuPluginCapability.searchProvide => 'Menyediakan pencarian',
+        HutatsuPluginCapability.mediaResolve =>
+          'Menguraikan URL media',
+        HutatsuPluginCapability.playbackProvide =>
+          'Menyediakan pemutaran',
+        HutatsuPluginCapability.subtitleProvide =>
+          'Menyediakan subtitle',
+        HutatsuPluginCapability.chapterProvide =>
+          'Menyediakan bab',
+        HutatsuPluginCapability.pageProvide => 'Menyediakan halaman',
+        HutatsuPluginCapability.metadataProvide =>
+          'Menyediakan metadata',
+        HutatsuPluginCapability.syncRead => 'Membaca data sinkronisasi',
+        HutatsuPluginCapability.syncWrite =>
+          'Menulis data sinkronisasi',
+        HutatsuPluginCapability.networkFetch =>
+          'Mengambil data dari jaringan',
+        HutatsuPluginCapability.ownStorage =>
+          'Penyimpanan khusus plugin ini',
+        HutatsuPluginCapability.downloadWrite =>
+          'Menulis unduhan',
+        HutatsuPluginCapability.notificationShow =>
+          'Menampilkan notifikasi',
+      };
+}
+
+HutatsuPluginCapability? hutatsuPluginCapabilityFromWire(String wire) {
+  for (final capability in HutatsuPluginCapability.values) {
+    if (capability.wireName == wire) return capability;
+  }
+  return null;
+}
+
+HutatsuPluginKind? hutatsuPluginKindFromWire(String wire) {
+  for (final kind in HutatsuPluginKind.values) {
+    if (kind.name == wire) return kind;
+  }
+  return null;
+}
+
+class HutatsuPluginManifest {
+  const HutatsuPluginManifest({
+    required this.schemaVersion,
+    required this.id,
+    required this.name,
+    required this.version,
+    required this.kind,
+    required this.capabilities,
+    required this.entryUrl,
+    required this.artifactUrl,
+    required this.sha256,
+    required this.nsfw,
+    required this.minAppVersion,
+    this.author,
+    this.homepageUrl,
+  });
+
+  final int schemaVersion;
+  final String id;
+  final String name;
+  final String version;
+  final HutatsuPluginKind kind;
+  final List<HutatsuPluginCapability> capabilities;
+
+  /// URL entry plugin: HTTPS absolut bersih tanpa user-info.
+  final String entryUrl;
+
+  /// URL artefak plugin: HTTPS absolut bersih tanpa user-info.
+  final String artifactUrl;
+
+  /// SHA-256 artefak (64 hex huruf kecil), wajib.
+  final String sha256;
+
+  /// Wajib eksplisit di manifest; ketiadaan ditolak parser,
+  /// tidak dianggap false.
+  final bool nsfw;
+  final String minAppVersion;
+  final String? author;
+  final String? homepageUrl;
+
+  Set<HutatsuPluginCapability> get sensitiveCapabilities =>
+      capabilities.where((c) => c.isSensitive).toSet();
+}
+
+enum HutatsuPluginManifestReject {
+  tooLarge,
+  notJsonObject,
+  duplicateKey,
+  credentialField,
+  unknownField,
+  missingField,
+  badSchemaVersion,
+  badId,
+  badName,
+  badVersion,
+  badKind,
+  badCapabilities,
+  emptyCapabilities,
+  tooManyCapabilities,
+  duplicateCapability,
+  unknownCapability,
+  credentialCapability,
+  capabilityKindMismatch,
+  badEntryUrl,
+  badArtifactUrl,
+  badHomepageUrl,
+  blacklistedHost,
+  privateHost,
+  badSha256,
+  badNsfw,
+  badMinAppVersion,
+  badAuthor,
+}
+
+class HutatsuPluginManifestResult {
+  const HutatsuPluginManifestResult.ok(this.manifest) : reject = null;
+  const HutatsuPluginManifestResult.rejected(this.reject)
+      : manifest = null;
+
+  final HutatsuPluginManifest? manifest;
+  final HutatsuPluginManifestReject? reject;
+  bool get isOk => manifest != null;
+}
+
+const int hutatsuPluginManifestMaxBytes = 64 * 1024;
+const int hutatsuPluginManifestSchemaVersion = 1;
+const int hutatsuPluginMaxCapabilities = 14;
+const int hutatsuPluginMaxNameLength = 80;
+const int hutatsuPluginMaxAuthorLength = 80;
+const int hutatsuPluginMaxIdLength = 64;
+const int hutatsuPluginMaxVersionLength = 64;
+
+const Set<String> _manifestFields = {
+  'schemaVersion',
+  'id',
+  'name',
+  'version',
+  'kind',
+  'capabilities',
+  'entry',
+  'artifact',
+  'sha256',
+  'nsfw',
+  'minAppVersion',
+  'author',
+  'homepage',
+};
+
+const Set<String> _requiredFields = {
+  'schemaVersion',
+  'id',
+  'name',
+  'version',
+  'kind',
+  'capabilities',
+  'entry',
+  'artifact',
+  'sha256',
+  'nsfw',
+  'minAppVersion',
+};
+
+final RegExp _idPattern =
+    RegExp(r'^[a-z][a-z0-9]*([._-][a-z0-9]+)*$');
+
+/// Id plugin: huruf kecil, diawali huruf, pemisah tunggal
+/// `.`/`_`/`-`, panjang 3..64.
+bool hutatsuPluginIsValidId(String id) =>
+    id.length >= 3 &&
+    id.length <= hutatsuPluginMaxIdLength &&
+    _idPattern.hasMatch(id);
+
+bool hutatsuPluginIsValidText(String value, int maxLength) {
+  if (value.isEmpty || value.length > maxLength) return false;
+  if (value.trim() != value) return false;
+  for (final unit in value.codeUnits) {
+    if (unit < 0x20 || unit == 0x7f) return false;
+  }
+  return true;
+}
+
+/// Semver ketat yang sama dengan index hutatsu_ext_a,
+/// ditambah batas panjang.
+bool hutatsuPluginIsSemver(String version) =>
+    version.length <= hutatsuPluginMaxVersionLength &&
+    hutatsuExtAIsSemver(version);
+
+/// Perbandingan semver: negatif bila [a] < [b], 0 bila
+/// setara (build metadata diabaikan), positif bila [a] > [b].
+/// Null bila salah satu bukan semver sah.
+int? hutatsuPluginCompareSemver(String a, String b) {
+  if (!hutatsuPluginIsSemver(a) || !hutatsuPluginIsSemver(b)) {
+    return null;
+  }
+  List<Object> parse(String version) {
+    final noBuild = version.split('+').first;
+    final dash = noBuild.indexOf('-');
+    final core = dash < 0 ? noBuild : noBuild.substring(0, dash);
+    final pre = dash < 0 ? '' : noBuild.substring(dash + 1);
+    return [
+      core.split('.').map(int.parse).toList(),
+      pre.isEmpty ? const <String>[] : pre.split('.'),
+    ];
+  }
+
+  final pa = parse(a);
+  final pb = parse(b);
+  final coreA = pa[0] as List<int>;
+  final coreB = pb[0] as List<int>;
+  for (var i = 0; i < 3; i++) {
+    if (coreA[i] != coreB[i]) return coreA[i].compareTo(coreB[i]);
+  }
+  final preA = pa[1] as List<String>;
+  final preB = pb[1] as List<String>;
+  if (preA.isEmpty && preB.isEmpty) return 0;
+  if (preA.isEmpty) return 1;
+  if (preB.isEmpty) return -1;
+  final length = preA.length > preB.length ? preA.length : preB.length;
+  for (var i = 0; i < length; i++) {
+    if (i >= preA.length) return -1;
+    if (i >= preB.length) return 1;
+    final x = preA[i];
+    final y = preB[i];
+    if (x == y) continue;
+    final nx = int.tryParse(x);
+    final ny = int.tryParse(y);
+    if (nx != null && ny != null) return nx.compareTo(ny);
+    if (nx != null) return -1;
+    if (ny != null) return 1;
+    return x.compareTo(y);
+  }
+  return 0;
+}
+
+HutatsuPluginManifestReject? _urlReject(
+  HutatsuPluginUrlClass urlClass,
+  HutatsuPluginManifestReject badUrl,
+) {
+  return switch (urlClass) {
+    HutatsuPluginUrlClass.ok => null,
+    HutatsuPluginUrlClass.nonHttpsOrUserinfo => badUrl,
+    HutatsuPluginUrlClass.privateOrInvalidHost =>
+      HutatsuPluginManifestReject.privateHost,
+    HutatsuPluginUrlClass.blacklistedHost =>
+      HutatsuPluginManifestReject.blacklistedHost,
+  };
+}
+
+/// Validasi manifest dari map JSON terdekode (dipakai
+/// parser manifest mentah dan parser index). URL hasil
+/// disimpan dalam bentuk kanonik.
+HutatsuPluginManifestResult hutatsuPluginManifestFromMap(
+  Map<String, dynamic> map,
+) {
+  HutatsuPluginManifestResult rejected(
+    HutatsuPluginManifestReject reject,
+  ) =>
+      HutatsuPluginManifestResult.rejected(reject);
+
+  if (hutatsuPluginHasCredentialField(map)) {
+    return rejected(HutatsuPluginManifestReject.credentialField);
+  }
+  for (final key in map.keys) {
+    if (!_manifestFields.contains(key)) {
+      return rejected(HutatsuPluginManifestReject.unknownField);
+    }
+  }
+  for (final key in _requiredFields) {
+    if (!map.containsKey(key)) {
+      return rejected(HutatsuPluginManifestReject.missingField);
+    }
+  }
+  final schemaVersion = map['schemaVersion'];
+  if (schemaVersion is! int ||
+      schemaVersion != hutatsuPluginManifestSchemaVersion) {
+    return rejected(HutatsuPluginManifestReject.badSchemaVersion);
+  }
+  final id = map['id'];
+  if (id is! String || !hutatsuPluginIsValidId(id)) {
+    return rejected(HutatsuPluginManifestReject.badId);
+  }
+  final name = map['name'];
+  if (name is! String ||
+      !hutatsuPluginIsValidText(name, hutatsuPluginMaxNameLength)) {
+    return rejected(HutatsuPluginManifestReject.badName);
+  }
+  final version = map['version'];
+  if (version is! String || !hutatsuPluginIsSemver(version)) {
+    return rejected(HutatsuPluginManifestReject.badVersion);
+  }
+  final kindRaw = map['kind'];
+  final kind = kindRaw is String ? hutatsuPluginKindFromWire(kindRaw) : null;
+  if (kind == null) {
+    return rejected(HutatsuPluginManifestReject.badKind);
+  }
+  final capabilitiesRaw = map['capabilities'];
+  if (capabilitiesRaw is! List) {
+    return rejected(HutatsuPluginManifestReject.badCapabilities);
+  }
+  if (capabilitiesRaw.isEmpty) {
+    return rejected(HutatsuPluginManifestReject.emptyCapabilities);
+  }
+  if (capabilitiesRaw.length > hutatsuPluginMaxCapabilities) {
+    return rejected(HutatsuPluginManifestReject.tooManyCapabilities);
+  }
+  final capabilities = <HutatsuPluginCapability>[];
+  final seenCapabilities = <HutatsuPluginCapability>{};
+  for (final rawCapability in capabilitiesRaw) {
+    if (rawCapability is! String) {
+      return rejected(HutatsuPluginManifestReject.badCapabilities);
+    }
+    if (hutatsuPluginIsCredentialName(rawCapability) ||
+        rawCapability.toLowerCase().contains('profile')) {
+      return rejected(HutatsuPluginManifestReject.credentialCapability);
+    }
+    final capability = hutatsuPluginCapabilityFromWire(rawCapability);
+    if (capability == null) {
+      return rejected(HutatsuPluginManifestReject.unknownCapability);
+    }
+    if (!seenCapabilities.add(capability)) {
+      return rejected(HutatsuPluginManifestReject.duplicateCapability);
+    }
+    if (!capability.allowedKinds.contains(kind)) {
+      return rejected(
+        HutatsuPluginManifestReject.capabilityKindMismatch,
+      );
+    }
+    capabilities.add(capability);
+  }
+  final entry = map['entry'];
+  if (entry is! String) {
+    return rejected(HutatsuPluginManifestReject.badEntryUrl);
+  }
+  final entryReject = _urlReject(
+    hutatsuPluginClassifyUrl(entry),
+    HutatsuPluginManifestReject.badEntryUrl,
+  );
+  if (entryReject != null) return rejected(entryReject);
+  final artifact = map['artifact'];
+  if (artifact is! String) {
+    return rejected(HutatsuPluginManifestReject.badArtifactUrl);
+  }
+  final artifactReject = _urlReject(
+    hutatsuPluginClassifyUrl(artifact),
+    HutatsuPluginManifestReject.badArtifactUrl,
+  );
+  if (artifactReject != null) return rejected(artifactReject);
+  final sha = map['sha256'];
+  if (sha is! String || !hutatsuExtAIsSha256(sha)) {
+    return rejected(HutatsuPluginManifestReject.badSha256);
+  }
+  final nsfw = map['nsfw'];
+  if (nsfw is! bool) {
+    return rejected(HutatsuPluginManifestReject.badNsfw);
+  }
+  final minAppVersion = map['minAppVersion'];
+  if (minAppVersion is! String ||
+      !hutatsuPluginIsSemver(minAppVersion)) {
+    return rejected(HutatsuPluginManifestReject.badMinAppVersion);
+  }
+  String? author;
+  if (map.containsKey('author')) {
+    final authorRaw = map['author'];
+    if (authorRaw is! String ||
+        !hutatsuPluginIsValidText(
+          authorRaw,
+          hutatsuPluginMaxAuthorLength,
+        )) {
+      return rejected(HutatsuPluginManifestReject.badAuthor);
+    }
+    author = authorRaw;
+  }
+  String? homepage;
+  if (map.containsKey('homepage')) {
+    final homepageRaw = map['homepage'];
+    if (homepageRaw is! String) {
+      return rejected(HutatsuPluginManifestReject.badHomepageUrl);
+    }
+    final homepageReject = _urlReject(
+      hutatsuPluginClassifyUrl(homepageRaw),
+      HutatsuPluginManifestReject.badHomepageUrl,
+    );
+    if (homepageReject != null) return rejected(homepageReject);
+    homepage = hutatsuPluginCanonicalHttpsUrl(homepageRaw);
+  }
+  return HutatsuPluginManifestResult.ok(
+    HutatsuPluginManifest(
+      schemaVersion: schemaVersion,
+      id: id,
+      name: name,
+      version: version,
+      kind: kind,
+      capabilities: List.unmodifiable(capabilities),
+      entryUrl: hutatsuPluginCanonicalHttpsUrl(entry)!,
+      artifactUrl: hutatsuPluginCanonicalHttpsUrl(artifact)!,
+      sha256: sha,
+      nsfw: nsfw,
+      minAppVersion: minAppVersion,
+      author: author,
+      homepageUrl: homepage,
+    ),
+  );
+}
+
+/// Parser manifest mentah (sideload/manual): batas ukuran,
+/// kunci duplikat dari teks mentah, lalu validasi ketat.
+HutatsuPluginManifestResult hutatsuPluginParseManifest(String raw) {
+  if (raw.length > hutatsuPluginManifestMaxBytes ||
+      utf8.encode(raw).length > hutatsuPluginManifestMaxBytes) {
+    return const HutatsuPluginManifestResult.rejected(
+      HutatsuPluginManifestReject.tooLarge,
+    );
+  }
+  final keyScan = hutatsuPluginScanJsonKeys(raw);
+  if (keyScan == HutatsuPluginJsonKeyScan.duplicate) {
+    return const HutatsuPluginManifestResult.rejected(
+      HutatsuPluginManifestReject.duplicateKey,
+    );
+  }
+  if (keyScan == HutatsuPluginJsonKeyScan.malformed) {
+    return const HutatsuPluginManifestResult.rejected(
+      HutatsuPluginManifestReject.notJsonObject,
+    );
+  }
+  Object? decoded;
+  try {
+    decoded = jsonDecode(raw);
+  } on FormatException {
+    return const HutatsuPluginManifestResult.rejected(
+      HutatsuPluginManifestReject.notJsonObject,
+    );
+  }
+  if (decoded is! Map<String, dynamic>) {
+    return const HutatsuPluginManifestResult.rejected(
+      HutatsuPluginManifestReject.notJsonObject,
+    );
+  }
+  return hutatsuPluginManifestFromMap(decoded);
+}
+
+/// Validasi struktural manifest yang dibangun manual
+/// (melewati parser), tanpa URL/hash: gate memeriksa URL
+/// dan hash pada tahapnya sendiri sesuai urutan
+/// fail-closed. Null berarti lolos.
+HutatsuPluginManifestReject? hutatsuPluginValidateManifestStructure(
+  HutatsuPluginManifest manifest,
+) {
+  if (manifest.schemaVersion != hutatsuPluginManifestSchemaVersion) {
+    return HutatsuPluginManifestReject.badSchemaVersion;
+  }
+  if (!hutatsuPluginIsValidId(manifest.id)) {
+    return HutatsuPluginManifestReject.badId;
+  }
+  if (!hutatsuPluginIsValidText(
+    manifest.name,
+    hutatsuPluginMaxNameLength,
+  )) {
+    return HutatsuPluginManifestReject.badName;
+  }
+  if (!hutatsuPluginIsSemver(manifest.version)) {
+    return HutatsuPluginManifestReject.badVersion;
+  }
+  if (manifest.capabilities.isEmpty) {
+    return HutatsuPluginManifestReject.emptyCapabilities;
+  }
+  if (manifest.capabilities.length > hutatsuPluginMaxCapabilities) {
+    return HutatsuPluginManifestReject.tooManyCapabilities;
+  }
+  final seen = <HutatsuPluginCapability>{};
+  for (final capability in manifest.capabilities) {
+    if (!seen.add(capability)) {
+      return HutatsuPluginManifestReject.duplicateCapability;
+    }
+    if (!capability.allowedKinds.contains(manifest.kind)) {
+      return HutatsuPluginManifestReject.capabilityKindMismatch;
+    }
+  }
+  if (!hutatsuPluginIsSemver(manifest.minAppVersion)) {
+    return HutatsuPluginManifestReject.badMinAppVersion;
+  }
+  final author = manifest.author;
+  if (author != null &&
+      !hutatsuPluginIsValidText(
+        author,
+        hutatsuPluginMaxAuthorLength,
+      )) {
+    return HutatsuPluginManifestReject.badAuthor;
+  }
+  return null;
+}
+
+String hutatsuPluginManifestRejectMessage(
+  HutatsuPluginManifestReject reject,
+) {
+  return switch (reject) {
+    HutatsuPluginManifestReject.tooLarge =>
+      'Manifest plugin terlalu besar, ditolak.',
+    HutatsuPluginManifestReject.notJsonObject =>
+      'Manifest plugin bukan objek JSON yang sah, ditolak.',
+    HutatsuPluginManifestReject.duplicateKey =>
+      'Manifest plugin memuat kunci duplikat, ditolak.',
+    HutatsuPluginManifestReject.credentialField =>
+      'Plugin tidak boleh membawa field kredensial, ditolak.',
+    HutatsuPluginManifestReject.unknownField =>
+      'Manifest plugin memuat field tak dikenal, ditolak.',
+    HutatsuPluginManifestReject.missingField =>
+      'Manifest plugin kekurangan field wajib, ditolak.',
+    HutatsuPluginManifestReject.badSchemaVersion =>
+      'Versi skema manifest plugin tidak didukung, ditolak.',
+    HutatsuPluginManifestReject.badId =>
+      'Id plugin tidak sah, ditolak.',
+    HutatsuPluginManifestReject.badName =>
+      'Nama plugin tidak sah, ditolak.',
+    HutatsuPluginManifestReject.badVersion =>
+      'Versi plugin bukan semver yang sah, ditolak.',
+    HutatsuPluginManifestReject.badKind =>
+      'Jenis plugin tidak dikenal, ditolak.',
+    HutatsuPluginManifestReject.badCapabilities =>
+      'Daftar kemampuan plugin tidak sah, ditolak.',
+    HutatsuPluginManifestReject.emptyCapabilities =>
+      'Plugin wajib menyatakan minimal satu kemampuan, ditolak.',
+    HutatsuPluginManifestReject.tooManyCapabilities =>
+      'Kemampuan plugin terlalu banyak, ditolak.',
+    HutatsuPluginManifestReject.duplicateCapability =>
+      'Kemampuan plugin duplikat, ditolak.',
+    HutatsuPluginManifestReject.unknownCapability =>
+      'Kemampuan plugin tidak dikenal, ditolak.',
+    HutatsuPluginManifestReject.credentialCapability =>
+      'Plugin tidak boleh mengakses kredensial atau profil, ditolak.',
+    HutatsuPluginManifestReject.capabilityKindMismatch =>
+      'Kemampuan plugin tidak cocok dengan jenisnya, ditolak.',
+    HutatsuPluginManifestReject.badEntryUrl =>
+      'URL entry plugin wajib HTTPS absolut yang bersih, ditolak.',
+    HutatsuPluginManifestReject.badArtifactUrl =>
+      'URL artefak plugin wajib HTTPS absolut yang bersih, ditolak.',
+    HutatsuPluginManifestReject.badHomepageUrl =>
+      'URL homepage plugin wajib HTTPS absolut yang bersih, ditolak.',
+    HutatsuPluginManifestReject.blacklistedHost =>
+      'Domain plugin ini diblokir, ditolak.',
+    HutatsuPluginManifestReject.privateHost =>
+      'Domain plugin menunjuk alamat privat, ditolak.',
+    HutatsuPluginManifestReject.badSha256 =>
+      'Hash SHA-256 plugin rusak, ditolak.',
+    HutatsuPluginManifestReject.badNsfw =>
+      'Flag NSFW plugin wajib bool eksplisit, ditolak.',
+    HutatsuPluginManifestReject.badMinAppVersion =>
+      'Versi minimum aplikasi bukan semver yang sah, ditolak.',
+    HutatsuPluginManifestReject.badAuthor =>
+      'Nama penulis plugin tidak sah, ditolak.',
+  };
+}
