@@ -29,6 +29,9 @@ enum HutatsuPluginCapability {
   subtitleProvide,
   chapterProvide,
   pageProvide,
+  ttsProvide,
+  dictionaryProvide,
+  readingModeProvide,
   metadataProvide,
   syncRead,
   syncWrite,
@@ -43,6 +46,12 @@ extension HutatsuPluginCapabilityInfo on HutatsuPluginCapability {
 
   /// Sensitif: butuh persetujuan eksplisit per kemampuan.
   bool get isSensitive => switch (this) {
+        // TTS/kamus/mode baca menerima teks chapter/
+        // halaman yang sedang dibaca pengguna: sensitif,
+        // wajib persetujuan eksplisit per kemampuan.
+        HutatsuPluginCapability.ttsProvide ||
+        HutatsuPluginCapability.dictionaryProvide ||
+        HutatsuPluginCapability.readingModeProvide ||
         HutatsuPluginCapability.mediaResolve ||
         HutatsuPluginCapability.syncRead ||
         HutatsuPluginCapability.syncWrite ||
@@ -66,7 +75,10 @@ extension HutatsuPluginCapabilityInfo on HutatsuPluginCapability {
             HutatsuPluginKind.reader,
           },
         HutatsuPluginCapability.chapterProvide ||
-        HutatsuPluginCapability.pageProvide =>
+        HutatsuPluginCapability.pageProvide ||
+        HutatsuPluginCapability.ttsProvide ||
+        HutatsuPluginCapability.dictionaryProvide ||
+        HutatsuPluginCapability.readingModeProvide =>
           const {HutatsuPluginKind.reader},
         HutatsuPluginCapability.metadataProvide =>
           const {HutatsuPluginKind.metadata},
@@ -96,6 +108,12 @@ extension HutatsuPluginCapabilityInfo on HutatsuPluginCapability {
         HutatsuPluginCapability.chapterProvide =>
           'Menyediakan bab',
         HutatsuPluginCapability.pageProvide => 'Menyediakan halaman',
+        HutatsuPluginCapability.ttsProvide =>
+          'Membaca keras teks yang disetujui (TTS)',
+        HutatsuPluginCapability.dictionaryProvide =>
+          'Mencari arti kata yang disetujui di kamus',
+        HutatsuPluginCapability.readingModeProvide =>
+          'Mengolah teks yang disetujui untuk mode baca',
         HutatsuPluginCapability.metadataProvide =>
           'Menyediakan metadata',
         HutatsuPluginCapability.syncRead => 'Membaca data sinkronisasi',
@@ -218,7 +236,7 @@ class HutatsuPluginManifestResult {
 
 const int hutatsuPluginManifestMaxBytes = 64 * 1024;
 const int hutatsuPluginManifestSchemaVersion = 1;
-const int hutatsuPluginMaxCapabilities = 14;
+const int hutatsuPluginMaxCapabilities = 17;
 const int hutatsuPluginMaxNameLength = 80;
 const int hutatsuPluginMaxAuthorLength = 80;
 const int hutatsuPluginMaxIdLength = 64;

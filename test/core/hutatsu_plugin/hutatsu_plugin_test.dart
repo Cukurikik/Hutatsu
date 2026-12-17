@@ -381,7 +381,10 @@ void main() {
       expect(
         hutatsuPluginParseManifest(
           manifestRaw(manifestJson(
-            capabilities: List.filled(15, 'ownStorage'),
+            capabilities: List.filled(
+              hutatsuPluginMaxCapabilities + 1,
+              'ownStorage',
+            ),
           )),
         ).reject,
         HutatsuPluginManifestReject.tooManyCapabilities,

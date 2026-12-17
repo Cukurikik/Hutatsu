@@ -5,11 +5,17 @@
 /// izin per kemampuan enum tertutup, Kids/incognito
 /// fail-closed. Belum ada seam UI/pemasangan nyata,
 /// nol network/konten nyata.
+///
+/// Di atas fondasi: plugin reader (TTS, kamus, mode
+/// baca) dengan kontrak data minimal — hanya teks
+/// chapter/halaman yang disetujui eksplisit, tanpa
+/// riwayat/profil — dan gate pemanggilan fail-closed.
 library;
 
 export 'hutatsu_plugin_artifact.dart';
 export 'hutatsu_plugin_gate.dart';
 export 'hutatsu_plugin_index.dart';
 export 'hutatsu_plugin_manifest.dart';
+export 'hutatsu_plugin_reader.dart';
 export 'hutatsu_plugin_strict_json.dart';
 export 'hutatsu_plugin_url.dart';
