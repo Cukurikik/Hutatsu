@@ -2218,6 +2218,132 @@ void main() {
       );
     });
 
+    test('FIXER5 dekomposisi senyawa kredensial ternormalisasi', () {
+      // Awalan my/user/x/kosong + inti + akhiran
+      // code/value/data/key/id/kosong: kombinasi apa
+      // pun, bukan enumerasi senyawa satu-satu.
+      for (final name in [
+        'mypin',
+        'userotp',
+        'mytotp',
+        'mymfa',
+        'totpvalue',
+        'mfavalue',
+        'otpdata',
+        'pindata',
+        'myotpcode',
+        'xotp',
+        'xauthkey',
+        'xmfadata',
+        'userpasscode',
+        'myjwtid',
+        'authdata',
+        'passkey',
+        'sessiondata',
+        'jwtvalue',
+        // Berpemisah/huruf besar/digit ekor: gabungan
+        // ternormalisasi atau tokennya terdekomposisi.
+        'MYPIN',
+        'my-pin',
+        'my.otp.code',
+        'user_otp',
+        'mypin2',
+        'myotpcode2',
+      ]) {
+        expect(hutatsuPluginIsCredentialName(name), isTrue, reason: name);
+        expect(
+          hutatsuPluginParseManifest(
+            manifestRaw(manifestJson(extra: {name: 'x'})),
+          ).reject,
+          HutatsuPluginManifestReject.credentialField,
+          reason: name,
+        );
+        expect(
+          hutatsuPluginParseManifest(
+            manifestRaw(manifestJson(extra: {
+              'homepage': 'https://example.com/plugin?$name=abc',
+            })),
+          ).reject,
+          HutatsuPluginManifestReject.badHomepageUrl,
+          reason: name,
+        );
+      }
+      // Path entry/artifact/homepage: varian yang sama.
+      for (final segment in [
+        'mypin',
+        'userotp',
+        'mytotp',
+        'mymfa',
+        'totpvalue',
+        'mfavalue',
+        'otpdata',
+        'pindata',
+        'myotpcode',
+      ]) {
+        final url = 'https://cdn.example.com/$segment/entry.json';
+        expect(
+          hutatsuPluginParseManifest(manifestRaw(manifestJson(entry: url)))
+              .reject,
+          HutatsuPluginManifestReject.badEntryUrl,
+          reason: url,
+        );
+        expect(
+          hutatsuPluginParseManifest(
+            manifestRaw(manifestJson(artifact: url)),
+          ).reject,
+          HutatsuPluginManifestReject.badArtifactUrl,
+          reason: url,
+        );
+        expect(
+          hutatsuPluginParseManifest(
+            manifestRaw(manifestJson(extra: {'homepage': url})),
+          ).reject,
+          HutatsuPluginManifestReject.badHomepageUrl,
+          reason: url,
+        );
+      }
+      // Jinak mirip tetap sah: tidak terdekomposisi
+      // persis (bukan substring bebas), dan awalan/
+      // akhiran tanpa inti bukan kredensial.
+      for (final name in [
+        'compass',
+        'passport',
+        'author',
+        'monkey',
+        'passage',
+        'pinterest',
+        'pinboard',
+        'spinning',
+        'hotpot',
+        'userid',
+        'username',
+        'mydata',
+        'userdata',
+        'mycode',
+        'xdata',
+      ]) {
+        expect(hutatsuPluginIsCredentialName(name), isFalse, reason: name);
+      }
+      expect(
+        hutatsuPluginParseManifest(
+          manifestRaw(manifestJson(
+            entry: 'https://plugins.example.com/pinterest'
+                '/pinboard/entry.json',
+            artifact: 'https://cdn.example.com/compass'
+                '/passport/hotpot.zip',
+            extra: {
+              'homepage': 'https://example.com/author/monkey'
+                  '/passage?compass=1&passport=2&author=x'
+                  '&monkey=1&passage=1&pinterest=1'
+                  '&pinboard=1&spinning=1&hotpot=1'
+                  '&q=hello+world',
+            },
+          )),
+        ).isOk,
+        isTrue,
+      );
+    });
+
     test('FIXER4 invisible 206A/180B/FFF9 dan substring id resmi', () {
       final runes = <int>[
         for (var rune = 0x206a; rune <= 0x206f; rune++) rune,

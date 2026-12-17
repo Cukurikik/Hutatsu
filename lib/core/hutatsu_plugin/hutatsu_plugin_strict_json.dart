@@ -210,6 +210,8 @@ HutatsuPluginJsonKeyScan hutatsuPluginScanJsonKeys(String raw) =>
 /// tanpa pemisah juga diperiksa (`p+ass` sesudah dekode
 /// query menjadi `p ass`, gabungannya `pass`;
 /// `apiToken`/`client_secret` kena jarum gabungan).
+/// Senyawa menyatu didekomposisi persis
+/// awalan/inti/akhiran, bukan substring bebas.
 const List<String> _credentialNeedles = [
   'credential',
   'token',
@@ -233,15 +235,11 @@ const List<String> _credentialNeedles = [
 /// dibandingkan per token utuh (bukan substring) supaya
 /// `author` tidak kena `auth`, `monkey` tidak kena
 /// `key`, `compass`/`passport`/`passage` tidak kena
-/// `pass`, dan `pinterest`/`spinning` tidak kena `pin`.
-/// Senyawa huruf kecil tanpa pemisah/camelCase juga
-/// persis ternormalisasi: `otpcode`, `pincode`,
-/// `totpcode`, `mfacode`, `myotp`, `userpin`,
-/// `otpvalue`, `pinvalue` (termasuk bentuk berpemisah
-/// yang gabungan ternormalisasinya sama persis).
+/// `pass`, dan `pinterest`/`spinning`/`hotpot` tidak
+/// kena `pin`/`otp`. Senyawa menyatu tidak dienumerasi
+/// satu-satu: ia didekomposisi persis di bawah.
 const Set<String> _credentialExactNames = {
   'auth',
-  'authcode',
   'oauth',
   'sig',
   'key',
@@ -250,22 +248,61 @@ const Set<String> _credentialExactNames = {
   'passwd',
   'pwd',
   'pass',
-  'passcode',
   'jwt',
   'otp',
   'pin',
   'totp',
   'mfa',
-  'otpcode',
-  'pincode',
-  'totpcode',
-  'mfacode',
-  'myotp',
-  'userpin',
-  'otpvalue',
-  'pinvalue',
   'private',
 };
+
+/// Dekomposisi senyawa nama ternormalisasi persis:
+/// awalan `my`/`user`/`x`/kosong + inti kredensial +
+/// akhiran `code`/`value`/`data`/`key`/`id`/kosong,
+/// menghabiskan seluruh nama (bukan substring bebas).
+/// Kombinasi apa pun tertangkap (`mypin`, `userotp`,
+/// `totpvalue`, `otpdata`, `myotpcode`, `xauthkey`),
+/// sedangkan `compass` (awalan `com`), `passport`/
+/// `passage` (akhiran `port`/`age`), `author`
+/// (akhiran `or`), `monkey` (tanpa inti),
+/// `pinterest`/`pinboard`/`spinning`/`hotpot` tetap
+/// sah karena tidak terdekomposisi persis.
+const List<String> _credentialPrefixes = ['my', 'user', 'x', ''];
+const List<String> _credentialCores = [
+  'otp',
+  'pin',
+  'totp',
+  'mfa',
+  'pass',
+  'auth',
+  'token',
+  'secret',
+  'password',
+  'session',
+  'jwt',
+];
+const List<String> _credentialSuffixes = [
+  'code',
+  'value',
+  'data',
+  'key',
+  'id',
+  '',
+];
+
+bool _isCredentialCompound(String normalized) {
+  for (final prefix in _credentialPrefixes) {
+    if (!normalized.startsWith(prefix)) continue;
+    final rest = normalized.substring(prefix.length);
+    for (final core in _credentialCores) {
+      if (!rest.startsWith(core)) continue;
+      if (_credentialSuffixes.contains(rest.substring(core.length))) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
 
 bool _isUpperUnit(int unit) => unit >= 0x41 && unit <= 0x5a;
 bool _isLowerUnit(int unit) => unit >= 0x61 && unit <= 0x7a;
@@ -319,10 +356,15 @@ String _normalizeKey(String key) =>
 bool hutatsuPluginIsCredentialName(String name) {
   for (final token in _credentialTokens(name)) {
     if (_credentialExactNames.contains(token)) return true;
+    // Token senyawa menyatu, termasuk sebelum digit
+    // ekor: otpcode2 -> token otpcode, mypin2 -> mypin.
+    if (_isCredentialCompound(token)) return true;
   }
   final normalized = _normalizeKey(name);
-  // Gabungan utuh: p+ass/p ass -> pass, o-t-p -> otp.
+  // Gabungan utuh: p+ass/p ass -> pass, o-t-p -> otp,
+  // my-otp-code/my.otpcode -> myotpcode.
   if (_credentialExactNames.contains(normalized)) return true;
+  if (_isCredentialCompound(normalized)) return true;
   return _credentialNeedles.any(normalized.contains);
 }
 
