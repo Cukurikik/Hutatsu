@@ -73,10 +73,14 @@ Owner, sekali saja, di dashboard Vercel proyek `hutatsu`:
    `/tv-connect`, `/open`, `/settings` (termasuk subpath-nya; segmen
    persis, jadi `/open-source` dan `/pairing-guide` tetap publik).
    Guard sudah menolak path itu (termasuk varian persen-encoding,
-   slash ganda, backslash, titik/semicolon ekor), preview deployment,
-   `localhost`/`127.0.0.1`, dan halaman noindex, serta menghormati
-   Do Not Track + Global Privacy Control, tanpa cookie — tapi jangan
-   pasang skripnya di template auth/admin sama sekali.
+   slash ganda, backslash, titik/semicolon ekor, dan homoglyph
+   Cyrillic/Greek/fullwidth/zero-width), preview deployment,
+   hostname kosong, `localhost`/`127.0.0.1`, IP privat LAN
+   (10/8, 172.16/12, 192.168/16, termasuk bentuk IPv6-mapped dan
+   link-local `fe80::`), dan halaman noindex (meta `robots` maupun
+   `googlebot`), serta menghormati Do Not Track + Global Privacy
+   Control, tanpa cookie — tapi jangan pasang skripnya di template
+   auth/admin sama sekali.
 4. Saat diaktifkan, perbarui CSP seperlunya (origin skrip/endpoint
    analytics Vercel saja, uji report-only di preview dulu) dan halaman
    privasi: analytics **bukan anonim mutlak** — tanpa cookie, tetapi
@@ -138,7 +142,20 @@ node --test tests/analytics-guard.test.js   # bila node tersedia
 ```
 
 Checker memindai semua file paket (ekstensi apa pun) untuk pola
-rahasia dan alias cookie/penyimpanan browser, menolak kunci JSON
-duplikat dan versi health basi terhadap `pubspec.yaml`, dan
-memvalidasi guard secara perilaku (probe node bila ada) plus parser
-statis ketat — needle di komentar atau `decide` selalu-lolos gagal.
+rahasia dan alias cookie/penyimpanan browser — termasuk varian
+UTF-16LE/BE, rahasia terkonkatenasi antar-literal, dan alias
+ter-encode persen di string literal — menolak kunci JSON duplikat
+dan versi health basi terhadap `pubspec.yaml`, dan memvalidasi guard
+secara perilaku (probe node wajib bila node ada, marker stdout harus
+persis `PROBE OK`) plus parser statis ketat — needle di komentar
+(termasuk komentar HTML README) atau `decide` selalu-lolos gagal.
+
+Checker juga memegang **pin sha256** `analytics-guard.js`: mutasi
+guard apa pun tanpa update pin membuat checker gagal, termasuk di
+mesin tanpa node. Update pin **wajib disertai JS test hijau**
+(`node --test tests/analytics-guard.test.js` lulus penuh) dalam
+commit yang sama — pin hanya boleh dibuat sesudah perilaku guard
+terbukti oleh JS test hijau itu, tidak pernah untuk sekadar membuat
+checker diam. Urutannya: ubah guard → JS test hijau → hitung ulang
+sha256 guard → update pin di `check_observability.py` → checker +
+unittest hijau.

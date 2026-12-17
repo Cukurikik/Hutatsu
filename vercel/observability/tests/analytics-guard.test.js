@@ -7,9 +7,13 @@ const PROD = 'hutatsu.vercel.app';
 
 function fakeWin(metaContents, navExtra, winExtra, locationExtra) {
   const children = [];
-  const metas = (metaContents || []).map((c) => ({
+  const byName = Array.isArray(metaContents)
+    ? { robots: metaContents }
+    : (metaContents || {});
+  const metasFor = (name) => (byName[name] || []).map((c) => ({
     getAttribute: (k) => (k === 'content' ? c : null),
   }));
+  const metas = metasFor('robots');
   const doc = {
     head: { children, appendChild(s) { children.push(s); } },
     documentElement: { dataset: {} },
@@ -19,13 +23,18 @@ function fakeWin(metaContents, navExtra, winExtra, locationExtra) {
         setAttribute(k, v) { this.attrs[k] = v; },
       };
     },
-    querySelectorAll() { return metas; },
+    querySelectorAll(sel) {
+      const m = /meta\[name="([^"]+)"/.exec(sel || '');
+      return m ? metasFor(m[1].toLowerCase()) : metas;
+    },
     querySelector(sel) {
       const m = /data-hutatsu-obs="([^"]+)"/.exec(sel || '');
       if (m) {
         return children.find(
           (s) => s.dataset && s.dataset.hutatsuObs === m[1]) || null;
       }
+      const mm = /meta\[name="([^"]+)"/.exec(sel || '');
+      if (mm) return metasFor(mm[1].toLowerCase())[0] || null;
       return metas[0] || null;
     },
     getElementById(id) { return children.find((s) => s.id === id) || null; },
@@ -128,10 +137,24 @@ test('preview varian string/kapital/1 dan titik ekor ditolak', () => {
 
 test('localhost dan loopback ditolak', () => {
   for (const hostname of ['localhost', 'localhost.', 'sub.localhost',
-    '127.0.0.1', '127.0.0.1.', '127.1.2.3', '[::1]', '::1', '0.0.0.0']) {
+    '127.0.0.1', '127.0.0.1.', '127.1.2.3', '[::1]', '::1', '0.0.0.0',
+    '', '   ', '::', '[::]', '::ffff:7f00:1', '::ffff:7f00:0001',
+    '::ffff:127.0.0.1', '0:0:0:0:0:ffff:7f00:1', '::ffff:0a00:0001',
+    '::ffff:c0a8:0101', '10.0.0.5', '10.255.255.1', '172.16.0.1',
+    '172.31.255.1', '192.168.0.1', '192.168.1.20', '169.254.1.1',
+    'fe80::1', 'fe80::1%25en0', '[fe80::1]', 'febf::1', 'fd00::1']) {
     const d = guard.decide({ pathname: '/', hostname });
     assert.strictEqual(d.loadAnalytics, false, hostname);
     assert.strictEqual(guard.isPreview({ hostname }), true, hostname);
+  }
+  // Hostname kosong/hilang fail-closed, IP publik tetap lolos.
+  assert.strictEqual(guard.decide({ pathname: '/' }).loadAnalytics, false);
+  assert.strictEqual(guard.decide(
+    { pathname: '/', hostname: '' }).reason, 'missing-hostname');
+  for (const hostname of ['172.32.0.1', '192.169.0.1', '8.8.8.8',
+    '2606:4700::1', '::ffff:808:808']) {
+    assert.strictEqual(guard.decide(
+      { pathname: '/', hostname }).loadAnalytics, true, hostname);
   }
 });
 
@@ -139,16 +162,16 @@ test('noindex varian string/1/none ditolak', () => {
   for (const v of [true, 1, '1', 'true', 'TRUE', 'yes', 'on',
     'noindex', 'none', 'noindex, nofollow', ' NONE ', 'nofollow,none']) {
     assert.strictEqual(
-      guard.decide({ pathname: '/', noindex: v }).loadAnalytics,
+      guard.decide({ pathname: '/', hostname: PROD, noindex: v }).loadAnalytics,
       false, JSON.stringify(v));
   }
   for (const v of [false, 0, '0', 'false', 'index,follow', '']) {
     assert.strictEqual(
-      guard.decide({ pathname: '/', noindex: v }).loadAnalytics,
+      guard.decide({ pathname: '/', hostname: PROD, noindex: v }).loadAnalytics,
       true, JSON.stringify(v));
   }
   assert.strictEqual(guard.decide(
-    { pathname: '/', robots: 'none' }).loadAnalytics, false);
+    { pathname: '/', hostname: PROD, robots: 'none' }).loadAnalytics, false);
 });
 
 test('semua meta robots diperiksa, bukan hanya yang pertama', () => {
@@ -166,16 +189,17 @@ test('semua meta robots diperiksa, bukan hanya yang pertama', () => {
 test('Do Not Track varian dan alias dihormati', () => {
   for (const v of ['1', ' 1', 'Yes', 'TRUE', 'on', 'yes', true, 1]) {
     for (const key of ['doNotTrack', 'msDoNotTrack', 'windowDoNotTrack']) {
-      const input = { pathname: '/' };
+      const input = { pathname: '/', hostname: PROD };
       input[key] = v;
       assert.strictEqual(guard.decide(input).loadAnalytics, false,
         key + '=' + JSON.stringify(v));
     }
   }
   assert.strictEqual(guard.decide(
-    { pathname: '/', globalPrivacyControl: true }).loadAnalytics, false);
+    { pathname: '/', hostname: PROD, globalPrivacyControl: true })
+    .loadAnalytics, false);
   assert.strictEqual(guard.decide(
-    { pathname: '/', doNotTrack: '0' }).loadAnalytics, true);
+    { pathname: '/', hostname: PROD, doNotTrack: '0' }).loadAnalytics, true);
   const a = fakeWin([], { msDoNotTrack: '1' });
   guard.loadInBrowser(a.win, { sampleRate: 1 });
   assert.strictEqual(a.children.length, 0);
@@ -188,14 +212,14 @@ test('Do Not Track varian dan alias dihormati', () => {
 });
 
 test('sampleRate dapat diatur, di-clamp, tak hingga jadi 0', () => {
-  assert.strictEqual(guard.decide({ pathname: '/', sampleRate: 0.25 }).sampleRate, 0.25);
-  assert.strictEqual(guard.decide({ pathname: '/', sampleRate: 5 }).sampleRate, 1);
-  const off = guard.decide({ pathname: '/', sampleRate: 0 });
+  assert.strictEqual(guard.decide({ pathname: '/', hostname: PROD, sampleRate: 0.25 }).sampleRate, 0.25);
+  assert.strictEqual(guard.decide({ pathname: '/', hostname: PROD, sampleRate: 5 }).sampleRate, 1);
+  const off = guard.decide({ pathname: '/', hostname: PROD, sampleRate: 0 });
   assert.strictEqual(off.loadSpeedInsights, false);
   assert.strictEqual(off.loadAnalytics, true);
   for (const v of [NaN, Infinity, -Infinity, 'NaN', 'Infinity',
     '-Infinity', 'bukan-angka', null]) {
-    const d = guard.decide({ pathname: '/', sampleRate: v });
+    const d = guard.decide({ pathname: '/', hostname: PROD, sampleRate: v });
     assert.strictEqual(d.sampleRate, 0, String(v));
     assert.strictEqual(d.loadSpeedInsights, false, String(v));
     assert.strictEqual(guard.clampSampleRate(v), 0, String(v));
@@ -256,4 +280,51 @@ test('loadInBrowser menolak path sensitif dan preview', () => {
   const c = fakeWin([], {}, {}, { pathname: '/open-source' });
   guard.loadInBrowser(c.win, { sampleRate: 1 });
   assert.strictEqual(c.children.length, 2);
+});
+
+test('homoglyph Cyrillic/Greek/fullwidth/zero-width ditolak', () => {
+  for (const p of ['/\u0430dmin', '/\u03b1dmin', '/\uff41\uff44\uff4d\uff49\uff4e',
+    '\uff0fadmin', '/admin\uff0fusers', '/adm\u200bin', '/adm\ufeffin',
+    '/admin\uff1bx=1', '/admin\u3002', '/login\uff0e', '/\u03bfpen',
+    '/\u0440\u0430ir', '/s\u0435ttings', '/\u0455ettings',
+    '/reset\u2011password', '/admin\u2044users']) {
+    const d = guard.decide({ pathname: p, hostname: PROD });
+    assert.strictEqual(d.loadAnalytics, false, JSON.stringify(p));
+    assert.strictEqual(d.loadSpeedInsights, false, JSON.stringify(p));
+  }
+  // café (NFKC tetap café) dan path publik lain tetap lolos.
+  for (const p of ['/caf\u00e9/', '/cafe\u0301/', '/download/']) {
+    assert.strictEqual(guard.decide(
+      { pathname: p, hostname: PROD }).loadAnalytics, true, p);
+  }
+  assert.strictEqual(guard.normalizePath('/caf\u00e9/'), '/caf\u00e9/');
+});
+
+test('meta googlebot noindex ditolak', () => {
+  for (const metas of [{ googlebot: ['noindex'] },
+    { robots: ['index,follow'], googlebot: ['none'] },
+    { googlebot: ['index,follow', 'noindex, nofollow'] }]) {
+    const { win, children } = fakeWin(metas);
+    guard.loadInBrowser(win, { sampleRate: 1 });
+    assert.strictEqual(children.length, 0, JSON.stringify(metas));
+  }
+  const ok = fakeWin({ robots: ['index,follow'], googlebot: ['index'] });
+  guard.loadInBrowser(ok.win, { sampleRate: 1 });
+  assert.strictEqual(ok.children.length, 2);
+});
+
+test('appendChild melempar ditangkap fail-closed', () => {
+  const { win, children } = fakeWin(['index,follow']);
+  win.document.head.appendChild = () => { throw new Error('dom rusak'); };
+  let decision;
+  assert.doesNotThrow(() => {
+    decision = guard.loadInBrowser(win, { sampleRate: 1 });
+  });
+  assert.strictEqual(children.length, 0);
+  assert.strictEqual(decision.loadAnalytics, false);
+  assert.strictEqual(decision.loadSpeedInsights, false);
+  assert.strictEqual(decision.reason, 'inject-failed');
+  // Panggilan ulang juga tidak melempar dan tidak menyuntik.
+  assert.doesNotThrow(() => guard.loadInBrowser(win, { sampleRate: 1 }));
+  assert.strictEqual(children.length, 0);
 });

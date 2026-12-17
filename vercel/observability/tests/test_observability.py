@@ -1,9 +1,12 @@
+import contextlib
+import io
 import json
 import shutil
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
@@ -275,6 +278,210 @@ class CheckerTest(unittest.TestCase):
         (tmp / "extra.txt").write_text(
             _frag("session", "Storage\n"), encoding="utf-8")
         self.assertTrue(check_observability.check(tmp))
+
+
+class CheckerFixer2Test(unittest.TestCase):
+    """Re-review V6: pin guard, probe marker, scan ter-encode, LOW3."""
+
+    def _copy(self):
+        tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, tmp)
+        for name in ("health.json", "analytics-guard.js", "README.md",
+                     "make_health.py", "check_observability.py"):
+            shutil.copy(ROOT / name, tmp / name)
+        (tmp / "pubspec.yaml").write_text(
+            f"name: hutatsu\nversion: {VERSION}\n", encoding="utf-8")
+        return tmp
+
+    def _check_no_node(self, tmp):
+        # Box tanpa node: pin + statis harus tetap menangkap mutasi.
+        with mock.patch.object(check_observability.shutil, "which",
+                               return_value=None):
+            return check_observability.check(tmp)
+
+    def test_reviewer_10_mutations_fail_without_node_via_pin(self):
+        def sub(old, new):
+            def mutate(guard):
+                assert old in guard, old
+                return guard.replace(old, new)
+            return mutate
+
+        mutations = {
+            # 1. deny hostname tidak pernah jalan
+            "deny-hostname-never": sub(
+                "if (isLocalHost(input.hostname))",
+                "if (false && isLocalHost(input.hostname))"),
+            # 2. kunci segmen digeser
+            "deny-segments-suffix": sub(
+                "DENY_SEGMENTS[segments[i]]",
+                "DENY_SEGMENTS[segments[i] + 'x']"),
+            # 3. normalisasi backslash dihapus
+            "no-backslash": sub(
+                "p = p.replace(/\\\\/g, '/').toLowerCase();",
+                "p = p.toLowerCase();"),
+            # 4. clamp tak-hingga jadi 1
+            "clamp-to-1": sub(
+                "if (!isFinite(n)) return 0;",
+                "if (!isFinite(n)) return 1;"),
+            # 5. truthySignal dibalik
+            "truthy-signal": sub(
+                "if (v === true || v === 1) return true;",
+                "if (v === true || v === 1) return false;"),
+            # 6. slice preview digeser (tidak pernah cocok)
+            "ispreview-slice": sub(
+                "host.slice(-11) === '.vercel.app'",
+                "host.slice(-10) === '.vercel.app'"),
+            # 7. alias DNT diganti nama
+            "ms-do-not-track-x": sub("msDoNotTrack", "msDoNotTrackX"),
+            # 8. denylist dikosongkan sesudah definisi
+            "deny-segments-empty":
+                lambda g: g + "\nDENY_SEGMENTS = {};\n",
+            # 9. entri denylist dihapus
+            "delete-deny-segment":
+                lambda g: g + "\ndelete DENY_SEGMENTS['admin'];\n",
+            # 10. ekspor dioverride di ekor
+            "override-exports": lambda g: g + (
+                "\nmodule.exports = { decide: function () { return "
+                "{ loadAnalytics: true, loadSpeedInsights: true, "
+                "sampleRate: 1, reason: 'public' }; } };\n"),
+        }
+        self.assertEqual(len(mutations), 10)
+        for name, mutate in mutations.items():
+            with self.subTest(mutation=name):
+                tmp = self._copy()
+                guard = (tmp / "analytics-guard.js").read_text()
+                mutated = mutate(guard)
+                self.assertNotEqual(mutated, guard, name)
+                (tmp / "analytics-guard.js").write_text(mutated)
+                errors = self._check_no_node(tmp)
+                self.assertTrue(
+                    any("pin sha256" in e for e in errors),
+                    (name, errors))
+
+    def test_benign_comment_mutation_also_fails_pin(self):
+        tmp = self._copy()
+        guard = (tmp / "analytics-guard.js").read_text()
+        (tmp / "analytics-guard.js").write_text(guard + "\n// komentar\n")
+        errors = self._check_no_node(tmp)
+        self.assertTrue(any("pin sha256" in e for e in errors), errors)
+
+    def test_static_bans_process_console_delete_literal_decode(self):
+        tails = [
+            _frag("proc", "ess.exit(0);"),
+            _frag("cons", "ole.log('x');"),
+            "delete DENY_SEGMENTS['admin'];",
+            _frag("var q = decode", "URIComponent('%2fadmin');"),
+            "module.exports.decide = decide;",
+            "exports.decide = decide;",
+        ]
+        for tail in tails:
+            with self.subTest(tail=tail[:32]):
+                tmp = self._copy()
+                guard = (tmp / "analytics-guard.js").read_text()
+                (tmp / "analytics-guard.js").write_text(
+                    guard + "\n" + tail + "\n")
+                errors = self._check_no_node(tmp)
+                self.assertTrue(
+                    any("terlarang" in e or "ekspor" in e or "exports" in e
+                        or "module.exports" in e for e in errors),
+                    (tail, errors))
+
+    def test_probe_marker_must_be_exact(self):
+        tmp = self._copy()
+
+        class Proc:
+            def __init__(self, rc, out, err=""):
+                self.returncode = rc
+                self.stdout = out
+                self.stderr = err
+
+        cases = [
+            (Proc(0, "PROBE OK\n"), False),
+            # Ekor yang mengakhiri proses lebih awal: rc 0, marker hilang.
+            (Proc(0, ""), True),
+            (Proc(0, "PROBE OK\nextra\n"), True),
+            (Proc(0, "noise\nPROBE OK\n"), True),
+            (Proc(1, "", "PROBE FAIL x"), True),
+        ]
+        for proc, should_fail in cases:
+            with self.subTest(out=proc.stdout, rc=proc.returncode):
+                errors = []
+                with mock.patch.object(
+                        check_observability.shutil, "which",
+                        return_value="/usr/bin/node"), \
+                        mock.patch.object(
+                            check_observability.subprocess, "run",
+                            return_value=proc):
+                    check_observability._check_guard_node_probe(tmp, errors)
+                self.assertEqual(bool(errors), should_fail, errors)
+
+    def test_encoded_storage_alias_in_literal_rejected(self):
+        aliases = [
+            _frag("var x = 'document%2E", "coo", "kie';"),
+            _frag("var y = 'local%53", "tor", "age';"),
+            _frag("var z = 'document%252E", "coo", "kie';"),
+            _frag("var w = 'session%53", "tor", "age';"),
+        ]
+        for alias in aliases:
+            with self.subTest(alias=alias[:32]):
+                tmp = self._copy()
+                (tmp / "extra.js").write_text(alias + "\n", encoding="utf-8")
+                errors = self._check_no_node(tmp)
+                self.assertTrue(
+                    any("penyimpanan" in e for e in errors), errors)
+
+    def test_secret_concatenated_literals_rejected(self):
+        tmp = self._copy()
+        leak = _frag("var k = '", "gh", "p_' + '", "A" * 30, "';\n")
+        (tmp / "leak.js").write_text(leak, encoding="utf-8")
+        errors = self._check_no_node(tmp)
+        self.assertTrue(any("rahasia" in e for e in errors), errors)
+
+    def test_utf16_secret_and_storage_rejected(self):
+        secret = _frag("gh", "p_", "A" * 30)
+        alias = _frag("local", "Storage")
+        for encoding, payload in (("utf-16le", secret),
+                                  ("utf-16be", secret),
+                                  ("utf-16le", alias),
+                                  ("utf-16be", alias)):
+            with self.subTest(encoding=encoding, payload=payload[:8]):
+                tmp = self._copy()
+                (tmp / "leak.txt").write_bytes(
+                    (payload + "\n").encode(encoding))
+                errors = self._check_no_node(tmp)
+                self.assertTrue(
+                    any("rahasia" in e or "penyimpanan" in e
+                        for e in errors), errors)
+
+    def test_readme_html_comment_needle_not_counted(self):
+        tmp = self._copy()
+        readme = (tmp / "README.md").read_text()
+        self.assertIn("50.000", readme)
+        (tmp / "README.md").write_text(
+            readme.replace("50.000", "<!-- 50.000 -->"))
+        errors = self._check_no_node(tmp)
+        self.assertTrue(any("50.000" in e for e in errors), errors)
+
+    def test_pubspec_duplicate_version_line_fails(self):
+        tmp = self._copy()
+        (tmp / "pubspec.yaml").write_text(
+            f"name: hutatsu\nversion: {VERSION}\nversion: {VERSION}\n",
+            encoding="utf-8")
+        errors = self._check_no_node(tmp)
+        self.assertTrue(any("version" in e for e in errors), errors)
+
+    def test_invalid_utf8_neat_error_no_traceback(self):
+        for name in ("analytics-guard.js", "README.md", "extra.txt"):
+            with self.subTest(name=name):
+                tmp = self._copy()
+                (tmp / name).write_bytes(b"\xff\xfe\xfd bukan utf-8 \x80\x81")
+                errors = self._check_no_node(tmp)  # tidak boleh raise
+                self.assertTrue(errors, name)
+                err = io.StringIO()
+                with contextlib.redirect_stderr(err):
+                    rc = check_observability.main([str(tmp)])
+                self.assertEqual(rc, 1)
+                self.assertNotIn("Traceback", err.getvalue())
 
 
 if __name__ == "__main__":

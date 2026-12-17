@@ -27,6 +27,22 @@ for (var di = 0; di < DENY_PATHS.length; di++) {
 }
 var DEFAULT_SAMPLE_RATE = 0.5; // Speed Insights Hobby 10rb data point/30 hari.
 
+// Homoglyph Cyrillic/Greek yang menyerupai huruf Latin pada segmen
+// terlarang dipetakan ke Latin sebelum perbandingan (fail-closed).
+// Kunci ditulis sebagai escape supaya sumber tetap terbaca ASCII.
+var CONFUSABLES = {
+  '\u0430': 'a', '\u0432': 'b', '\u0435': 'e', '\u043a': 'k',
+  '\u043c': 'm', '\u043d': 'h', '\u043e': 'o', '\u0440': 'p',
+  '\u0441': 'c', '\u0442': 't', '\u0445': 'x', '\u0443': 'y',
+  '\u0454': 'e', '\u0455': 's', '\u0456': 'i', '\u0458': 'j',
+  '\u04bb': 'h', '\u0501': 'd',
+  '\u03b1': 'a', '\u03b2': 'b', '\u03b5': 'e', '\u03b7': 'n',
+  '\u03b9': 'i', '\u03ba': 'k', '\u03bc': 'u', '\u03bd': 'v',
+  '\u03bf': 'o', '\u03c1': 'p', '\u03c2': 's', '\u03c3': 's',
+  '\u03c4': 't', '\u03c5': 'u', '\u03c7': 'x', '\u03c9': 'w',
+  '\u03f2': 'c', '\u0131': 'i', '\u017f': 's', '\u0251': 'a'
+};
+
 /**
  * Normalisasi path fail-closed. Mengembalikan null bila path kosong,
  * bukan string, persen-encoding malformed, over-encoded, atau memuat
@@ -56,7 +72,20 @@ function normalizePath(pathname) {
   }
   if (/[\u0000-\u001f\u007f]/.test(p)) return null;
   p = p.split('?')[0].split('#')[0];
+  // Homoglyph: NFKC melipat fullwidth/kompatibilitas (termasuk slash,
+  // titik, semicolon fullwidth) ke ASCII; café tetap café, bukan deny.
+  if (typeof p.normalize === 'function') p = p.normalize('NFKC');
+  // Buang karakter format Cf (zero-width, bidi, BOM, soft hyphen, dll)
+  // dan variation selector supaya adm<ZWSP>in tidak lolos.
+  p = p.replace(/[\u00ad\u034f\u061c\u180e\u200b-\u200f\u202a-\u202e\u2060-\u2064\u2066-\u206f\ufe00-\ufe0f\ufeff\ufff9-\ufffb]/g, '');
+  // Varian slash/titik/semicolon/hyphen non-ASCII -> ASCII.
+  p = p.replace(/[\u2044\u2215\u29f5\u29f8\u29f9\ufe68\uff3c]/g, '/');
+  p = p.replace(/[\u3002\u2024\ufe52\uff0e]/g, '.');
+  p = p.replace(/[\u037e\u061b\ufe54\uff1b]/g, ';');
+  p = p.replace(/[\u2010-\u2015\u2212\ufe58\ufe63\uff0d]/g, '-');
   p = p.replace(/\\/g, '/').toLowerCase();
+  p = p.replace(/[\u0131\u017f\u0251\u03b1-\u03c9\u03f2\u0430\u0432\u0435\u043a\u043c\u043d\u043e\u0440\u0441\u0442\u0445\u0443\u0454\u0455\u0456\u0458\u04bb\u0501]/g,
+    function (ch) { return CONFUSABLES[ch] || ch; });
   var rawSegments = p.split('/');
   var segments = [];
   for (var i = 0; i < rawSegments.length; i++) {
@@ -112,17 +141,83 @@ function normalizeHostname(hostname) {
   } else if (host.indexOf(':') !== -1 && host.indexOf('::') === -1) {
     host = host.split(':')[0];
   }
+  host = host.split('%')[0]; // buang zone id IPv6, mis. fe80::1%25en0
   host = host.replace(/\.+$/, '');
   return host;
 }
 
+function isNonPublicIpv4(a, b) {
+  return a === 0 || a === 10 || a === 127 ||
+    (a === 172 && b >= 16 && b <= 31) ||
+    (a === 192 && b === 168) ||
+    (a === 169 && b === 254) ||
+    (a === 100 && b >= 64 && b <= 127);
+}
+
+function isNonPublicIpv6(host) {
+  if (host.indexOf(':') === -1) return false;
+  var halves = host.split('::');
+  if (halves.length > 2) return true; // bentuk rusak: fail-closed
+  var head = halves[0] ? halves[0].split(':') : [];
+  var tail = halves.length === 2 && halves[1] ? halves[1].split(':') : [];
+  // Ekor dotted-quad (mis. ::ffff:127.0.0.1) jadi dua grup heksa.
+  var lastParts = (tail.length ? tail : head);
+  var last = lastParts[lastParts.length - 1] || '';
+  if (last.indexOf('.') !== -1) {
+    var quad = last.split('.');
+    if (quad.length !== 4) return true;
+    var nums = [];
+    for (var q = 0; q < 4; q++) {
+      if (!/^[0-9]{1,3}$/.test(quad[q])) return true;
+      nums.push(parseInt(quad[q], 10));
+    }
+    lastParts[lastParts.length - 1] =
+      ((nums[0] << 8) | nums[1]).toString(16);
+    lastParts.push(((nums[2] << 8) | nums[3]).toString(16));
+  }
+  var groups = head.concat(tail);
+  if (halves.length === 2) {
+    var missing = 8 - groups.length;
+    if (missing < 0) return true;
+    var zeros = [];
+    for (var z = 0; z < missing; z++) zeros.push('0');
+    groups = head.concat(zeros, tail);
+  }
+  if (groups.length !== 8) return true;
+  var values = [];
+  for (var i = 0; i < 8; i++) {
+    if (!/^[0-9a-f]{1,4}$/.test(groups[i])) return true;
+    values.push(parseInt(groups[i], 16));
+  }
+  var allZero = values.every(function (v) { return v === 0; });
+  if (allZero) return true; // ::
+  var loopback = values.slice(0, 7).every(function (v) { return v === 0; }) &&
+    values[7] === 1;
+  if (loopback) return true; // ::1
+  // IPv4-mapped ::ffff:a.b.c.d termasuk bentuk heksa ::ffff:7f00:1.
+  var mapped = values.slice(0, 5).every(function (v) { return v === 0; }) &&
+    values[5] === 0xffff;
+  if (mapped) return isNonPublicIpv4(values[6] >> 8, values[6] & 255) ||
+    (values[6] === 0 && values[7] === 0);
+  if ((values[0] & 0xffc0) === 0xfe80) return true; // fe80::/10 link-local
+  if ((values[0] & 0xfe00) === 0xfc00) return true; // fc00::/7 unique-local
+  return false;
+}
+
+/**
+ * Hostname non-publik fail-closed: kosong, localhost, loopback,
+ * IP privat LAN (10/8, 172.16/12, 192.168/16), link-local, dan
+ * bentuk IPv6/mapped-nya semua ditolak.
+ */
 function isLocalHost(hostname) {
   var host = normalizeHostname(hostname);
-  if (!host) return false;
+  if (!host) return true;
   if (host === 'localhost' || host.slice(-10) === '.localhost') return true;
-  if (host === '::1' || host === '::ffff:127.0.0.1') return true;
-  if (host === '0.0.0.0') return true;
-  return /^127\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}$/.test(host);
+  if (host.indexOf(':') !== -1) return isNonPublicIpv6(host);
+  if (/^(?:0x[0-9a-f]+|[0-9]+)$/.test(host)) return true;
+  var m = /^([0-9]{1,3})\.([0-9]{1,3})\.[0-9]{1,3}\.[0-9]{1,3}$/.exec(host);
+  if (m) return isNonPublicIpv4(parseInt(m[1], 10), parseInt(m[2], 10));
+  return false;
 }
 
 function isPreview(input) {
@@ -191,6 +286,10 @@ function decide(input) {
   }
   var denied = isDeniedPath(input.pathname);
   if (denied) return deny('denied-path:' + denied);
+  if (typeof input.hostname !== 'string' ||
+      input.hostname.replace(/^\s+|\s+$/g, '') === '') {
+    return deny('missing-hostname');
+  }
   if (isLocalHost(input.hostname)) return deny('localhost');
   if (isPreview(input)) return deny('preview');
   if (isNoindexSignal(input.noindex) || isNoindexSignal(input.robots) ||
@@ -217,35 +316,47 @@ function shouldSample(randomValue, sampleRate) {
 
 function robotsContents(doc) {
   var contents = [];
-  var metas = null;
-  if (doc.querySelectorAll) {
-    try {
-      metas = doc.querySelectorAll('meta[name="robots" i]');
-    } catch (e) {
-      metas = null;
-    }
-    if (!metas || !metas.length) {
+  // robots DAN googlebot: noindex khusus googlebot tetap menolak.
+  var names = ['robots', 'googlebot'];
+  for (var n = 0; n < names.length; n++) {
+    var metas = null;
+    if (doc.querySelectorAll) {
       try {
-        metas = doc.querySelectorAll('meta[name="robots"]');
-      } catch (e2) {
+        metas = doc.querySelectorAll('meta[name="' + names[n] + '" i]');
+      } catch (e) {
         metas = null;
       }
+      if (!metas || !metas.length) {
+        try {
+          metas = doc.querySelectorAll('meta[name="' + names[n] + '"]');
+        } catch (e2) {
+          metas = null;
+        }
+      }
     }
-  }
-  if (metas && metas.length) {
-    for (var i = 0; i < metas.length; i++) {
-      var meta = metas[i];
-      var content = '';
-      if (meta && meta.getAttribute) content = meta.getAttribute('content') || '';
-      else if (meta && typeof meta.content === 'string') content = meta.content;
-      contents.push(String(content));
+    if (metas && metas.length) {
+      for (var i = 0; i < metas.length; i++) {
+        var meta = metas[i];
+        var content = '';
+        if (meta && meta.getAttribute) {
+          content = meta.getAttribute('content') || '';
+        } else if (meta && typeof meta.content === 'string') {
+          content = meta.content;
+        }
+        contents.push(String(content));
+      }
+      continue;
     }
-    return contents;
-  }
-  if (doc.querySelector) {
-    var single = doc.querySelector('meta[name="robots"]');
-    if (single && single.getAttribute) {
-      contents.push(String(single.getAttribute('content') || ''));
+    if (doc.querySelector) {
+      var single = null;
+      try {
+        single = doc.querySelector('meta[name="' + names[n] + '"]');
+      } catch (e3) {
+        single = null;
+      }
+      if (single && single.getAttribute) {
+        contents.push(String(single.getAttribute('content') || ''));
+      }
     }
   }
   return contents;
@@ -316,29 +427,43 @@ function loadInBrowser(win, options) {
     rootDataset = null;
   }
 
+  var injectFailed = false;
   function inject(kind, src) {
     var id = 'hutatsu-obs-' + kind;
-    if (state && state[kind]) return false;
-    if (scriptAlreadyInDom(doc, id, kind)) {
-      if (state) state[kind] = true;
+    try {
+      if (state && state[kind]) return false;
+      if (scriptAlreadyInDom(doc, id, kind)) {
+        if (state) state[kind] = true;
+        return false;
+      }
+      var s = doc.createElement('script');
+      s.id = id;
+      s.defer = true;
+      s.src = src;
+      if (s.dataset) s.dataset.hutatsuObs = kind;
+      if (s.setAttribute) {
+        s.setAttribute('id', id);
+        s.setAttribute('data-hutatsu-obs', kind);
+      }
+      var parent = doc.head || doc.documentElement || doc.body;
+      parent.appendChild(s);
+    } catch (e) {
+      // appendChild/createElement melempar: fail-closed, jangan
+      // propagasikan dan jangan tandai berhasil.
+      injectFailed = true;
       return false;
     }
-    var s = doc.createElement('script');
-    s.id = id;
-    s.defer = true;
-    s.src = src;
-    if (s.dataset) s.dataset.hutatsuObs = kind;
-    if (s.setAttribute) {
-      s.setAttribute('id', id);
-      s.setAttribute('data-hutatsu-obs', kind);
-    }
-    var parent = doc.head || doc.documentElement || doc.body;
-    parent.appendChild(s);
     if (state) state[kind] = true;
     return true;
   }
 
   if (decision.loadAnalytics) inject('analytics', '/_vercel/insights/script.js');
+  if (injectFailed) {
+    return {
+      loadAnalytics: false, loadSpeedInsights: false,
+      sampleRate: decision.sampleRate, reason: 'inject-failed',
+    };
+  }
   if (decision.loadSpeedInsights) {
     var attempted = (state && state.speedInsightsAttempted) ||
       (rootDataset && rootDataset.hutatsuObsSpeedAttempted === '1');
@@ -352,6 +477,12 @@ function loadInBrowser(win, options) {
         inject('speed-insights', '/_vercel/speed-insights/script.js');
       }
     }
+  }
+  if (injectFailed) {
+    return {
+      loadAnalytics: false, loadSpeedInsights: false,
+      sampleRate: decision.sampleRate, reason: 'inject-failed',
+    };
   }
   return decision;
 }
