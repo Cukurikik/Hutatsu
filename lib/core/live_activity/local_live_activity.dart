@@ -293,6 +293,7 @@ class LocalLiveActivity {
   Timer? _coalesce;
   DateTime _lastSentAt = DateTime.fromMillisecondsSinceEpoch(0);
   String _lastKey = '';
+  String _lastStructuralKey = '';
 
   /// Feed the current download records (DownloadManager listener).
   void onDownloadsChanged(List<DownloadRecord> records) {
@@ -318,6 +319,7 @@ class LocalLiveActivity {
     _downloads = const [];
     _playback = null;
     _lastKey = '';
+    _lastStructuralKey = '';
     if (!_supported()) return;
     await _sender(const {'active': false});
   }
@@ -334,22 +336,22 @@ class LocalLiveActivity {
       privacy: _privacy(),
       labels: _labels(),
     );
-    // Ending (null) and kind/title changes are immediate; pure progress
-    // ticks coalesce to at most one send per [_minInterval].
-    final key = snapshot == null
-        ? 'inactive'
-        : '${snapshot['kind']}|${snapshot['title']}|${snapshot['subtitle']}';
-    final structural = key != _lastKey && !key.contains('%');
+    // Ending (null) and kind/title/subtitle changes are immediate; pure
+    // progress ticks (same structural key, new percent) coalesce to at
+    // most one send per [_minInterval].
+    final key = _keyOf(snapshot);
+    final structuralKey = _structuralKeyOf(snapshot);
+    final structural = structuralKey != _lastStructuralKey;
     if (immediate || snapshot == null || structural) {
       _coalesce?.cancel();
       _coalesce = null;
-      unawaited(_send(snapshot, key));
+      unawaited(_send(snapshot, key, structuralKey));
       return;
     }
     if (key == _lastKey) return;
     final wait = _minInterval - DateTime.now().difference(_lastSentAt);
     if (wait <= Duration.zero) {
-      unawaited(_send(snapshot, key));
+      unawaited(_send(snapshot, key, structuralKey));
       return;
     }
     _coalesce?.cancel();
@@ -363,19 +365,29 @@ class LocalLiveActivity {
         privacy: _privacy(),
         labels: _labels(),
       );
-      unawaited(
-        _send(
-          latest,
-          latest == null
-              ? 'inactive'
-              : '${latest['kind']}|${latest['title']}|${latest['subtitle']}',
-        ),
-      );
+      unawaited(_send(latest, _keyOf(latest), _structuralKeyOf(latest)));
     });
   }
 
-  Future<void> _send(Map<String, dynamic>? snapshot, String key) async {
+  static String _structuralKeyOf(Map<String, dynamic>? snapshot) =>
+      snapshot == null
+      ? 'inactive'
+      : '${snapshot['kind']}|${snapshot['title']}|${snapshot['subtitle']}';
+
+  static String _keyOf(Map<String, dynamic>? snapshot) {
+    if (snapshot == null) return 'inactive';
+    final progress = (snapshot['progress'] as num?)?.toDouble() ?? -1;
+    final bucket = progress < 0 ? -1 : (progress * 100).round();
+    return '${_structuralKeyOf(snapshot)}|$bucket';
+  }
+
+  Future<void> _send(
+    Map<String, dynamic>? snapshot,
+    String key,
+    String structuralKey,
+  ) async {
     _lastKey = key;
+    _lastStructuralKey = structuralKey;
     _lastSentAt = DateTime.now();
     await _sender(snapshot ?? const {'active': false});
   }
