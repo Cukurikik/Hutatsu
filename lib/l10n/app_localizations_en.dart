@@ -7594,4 +7594,16 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get liveActivityShowTitlesBody =>
       'Allow proven-safe titles on the iOS Lock Screen and Dynamic Island. Downloads and sensitive titles always stay generic.';
+
+  @override
+  String get liveActivityFinalizing => 'Processing…';
+
+  @override
+  String get liveActivityStale => 'Open Hutatsu to refresh';
+
+  @override
+  String get liveActivityReconnect => 'Open Hutatsu to reconnect';
+
+  @override
+  String get liveActivityTvRemote => 'TV remote';
 }

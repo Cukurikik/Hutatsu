@@ -3262,5 +3262,9 @@
 	"liveActivityQueued": "En attente de téléchargement",
 	"liveActivityDownloadsCount": "{count} téléchargements",
 	"liveActivityShowTitles": "Afficher les titres dans Live Activity",
-	"liveActivityShowTitlesBody": "Autorise les titres confirmés sûrs sur l'écran verrouillé et Dynamic Island iOS. Les téléchargements et titres sensibles restent génériques."
+	"liveActivityShowTitlesBody": "Autorise les titres confirmés sûrs sur l'écran verrouillé et Dynamic Island iOS. Les téléchargements et titres sensibles restent génériques.",
+	"liveActivityFinalizing": "Traitement…",
+	"liveActivityStale": "Ouvrir Hutatsu pour actualiser",
+	"liveActivityReconnect": "Ouvrir Hutatsu pour reconnecter",
+	"liveActivityTvRemote": "Télécommande TV"
 }

@@ -3262,5 +3262,9 @@
 	"liveActivityQueued": "Wartet auf Download",
 	"liveActivityDownloadsCount": "{count} Downloads",
 	"liveActivityShowTitles": "Titel in Live Activity anzeigen",
-	"liveActivityShowTitlesBody": "Erlaubt nachweislich sichere Titel auf iOS Sperrbildschirm und Dynamic Island. Downloads und sensible Titel bleiben immer generisch."
+	"liveActivityShowTitlesBody": "Erlaubt nachweislich sichere Titel auf iOS Sperrbildschirm und Dynamic Island. Downloads und sensible Titel bleiben immer generisch.",
+	"liveActivityFinalizing": "Verarbeitung…",
+	"liveActivityStale": "Hutatsu öffnen zum Aktualisieren",
+	"liveActivityReconnect": "Hutatsu öffnen zum erneuten Verbinden",
+	"liveActivityTvRemote": "TV-Fernbedienung"
 }

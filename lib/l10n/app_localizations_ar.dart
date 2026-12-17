@@ -7670,4 +7670,16 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get liveActivityShowTitlesBody =>
       'السماح بالعناوين المؤكد أمانها على شاشة قفل iOS وDynamic Island. تبقى التنزيلات والعناوين الحساسة عامة دائمًا.';
+
+  @override
+  String get liveActivityFinalizing => 'جارٍ المعالجة…';
+
+  @override
+  String get liveActivityStale => 'افتح Hutatsu للتحديث';
+
+  @override
+  String get liveActivityReconnect => 'افتح Hutatsu لإعادة الاتصال';
+
+  @override
+  String get liveActivityTvRemote => 'جهاز تحكم التلفاز';
 }

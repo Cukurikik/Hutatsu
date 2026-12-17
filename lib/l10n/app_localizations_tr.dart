@@ -7621,4 +7621,16 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get liveActivityShowTitlesBody =>
       'Güvenli olduğu kanıtlanan başlıkların iOS Kilit Ekranı ve Dynamic Island\'da görünmesine izin ver. İndirmeler ve hassas başlıklar her zaman genel kalır.';
+
+  @override
+  String get liveActivityFinalizing => 'İşleniyor…';
+
+  @override
+  String get liveActivityStale => 'Yenilemek için Hutatsu\'yu aç';
+
+  @override
+  String get liveActivityReconnect => 'Yeniden bağlanmak için Hutatsu\'yu aç';
+
+  @override
+  String get liveActivityTvRemote => 'TV kumandası';
 }

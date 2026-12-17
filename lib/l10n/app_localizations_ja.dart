@@ -7466,4 +7466,16 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String get liveActivityShowTitlesBody =>
       '安全が確認できたタイトルのみ iOS のロック画面と Dynamic Island に表示します。ダウンロードとセンシティブなタイトルは常に汎用表示です。';
+
+  @override
+  String get liveActivityFinalizing => '処理中…';
+
+  @override
+  String get liveActivityStale => 'Hutatsuを開いて更新';
+
+  @override
+  String get liveActivityReconnect => 'Hutatsuを開いて再接続';
+
+  @override
+  String get liveActivityTvRemote => 'TVリモコン';
 }

@@ -1941,6 +1941,23 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
   sl<DownloadManager>().addListener(() {
     sl<LocalLiveActivity>().onDownloadsChanged(sl<DownloadManager>().all);
   });
+  // Launch reconciliation: end any orphan activity a killed previous
+  // run left on the Lock Screen, then rebuild from the downloads that
+  // actually exist now (suppressed entirely while incognito is on).
+  unawaited(() async {
+    await sl<LocalLiveActivity>().endNow();
+    sl<LocalLiveActivity>().onDownloadsChanged(sl<DownloadManager>().all);
+  }());
+  // TV-remote Live Activity: generic title under Kids / incognito /
+  // any NSFW switch, real title otherwise (ronde 72).
+  AppleCompanion.instance.remoteTitleRedacted = () {
+    final prefs = sl<PlaybackPrefs>();
+    return IncognitoMode.on ||
+        sl<ViewerProfileStore>().activeProfile.isKids ||
+        prefs.nsfwSources ||
+        prefs.adultMetadata ||
+        prefs.showNsfwAniyomi;
+  };
   IncognitoMode.notifier.addListener(() {
     if (IncognitoMode.on) {
       unawaited(sl<LocalLiveActivity>().endNow());

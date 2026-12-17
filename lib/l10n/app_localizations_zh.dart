@@ -7395,6 +7395,18 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String get liveActivityShowTitlesBody =>
       '允许已确认安全的标题显示在 iOS 锁定屏幕和灵动岛上。下载和敏感标题始终使用通用名称。';
+
+  @override
+  String get liveActivityFinalizing => '处理中…';
+
+  @override
+  String get liveActivityStale => '打开 Hutatsu 刷新';
+
+  @override
+  String get liveActivityReconnect => '打开 Hutatsu 重新连接';
+
+  @override
+  String get liveActivityTvRemote => '电视遥控';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -13485,4 +13497,16 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   @override
   String get liveActivityShowTitlesBody =>
       '允許已確認安全的標題顯示在 iOS 鎖定畫面和動態島上。下載和敏感標題始終使用通用名稱。';
+
+  @override
+  String get liveActivityFinalizing => '處理中…';
+
+  @override
+  String get liveActivityStale => '開啟 Hutatsu 重新整理';
+
+  @override
+  String get liveActivityReconnect => '開啟 Hutatsu 重新連線';
+
+  @override
+  String get liveActivityTvRemote => '電視遙控';
 }

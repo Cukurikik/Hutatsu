@@ -38,11 +38,22 @@ void main() {
       expect(build(downloads: [item(DownloadStatus.failed)]), isNull);
     });
 
-    test('finalizing is not active', () {
-      expect(
-        build(downloads: [item(DownloadStatus.finalizing, progress: 1)]),
-        isNull,
-      );
+    test('finalizing stays until ready, indeterminate, never 100%', () {
+      final s = build(
+        downloads: [item(DownloadStatus.finalizing, progress: 1)],
+      )!;
+      expect(s['progress'], -1);
+      expect(s['subtitle'], 'Processing…');
+      // Mixed with a measurable download the aggregate is ambiguous:
+      // count only, no percent.
+      final mixed = build(
+        downloads: [
+          item(DownloadStatus.downloading, progress: 0.5),
+          item(DownloadStatus.finalizing, progress: 1),
+        ],
+      )!;
+      expect(mixed['progress'], -1);
+      expect(mixed['subtitle'], '2 downloads');
     });
 
     test('queued/resolving are indeterminate, never a fake percent', () {
@@ -242,6 +253,140 @@ void main() {
     });
   });
 
+  group('review fix ronde 72', () {
+    test('incognito suppresses rebuilds, not just ends once', () async {
+      final sent = <Map<String, dynamic>>[];
+      var incognito = false;
+      final svc = LocalLiveActivity(
+        sender: (s) async => sent.add(s),
+        supported: () => true,
+        privacy: () => LocalActivityPrivacy(incognito: incognito),
+        labels: () => LocalActivityLabels.english,
+      );
+      svc.onPlaybackChanged(const PlaybackActivityInput(title: 'X'));
+      await Future<void>.delayed(Duration.zero);
+      expect(sent.last['active'], true);
+      incognito = true;
+      svc.onPlaybackChanged(const PlaybackActivityInput(title: 'X'));
+      svc.onDownloadsChanged(const []);
+      svc.refresh();
+      await Future<void>.delayed(Duration.zero);
+      // Exactly one end; later feeds under incognito send nothing.
+      expect(sent.where((m) => m['active'] == false).length, 1);
+      final count = sent.length;
+      svc.onPlaybackChanged(const PlaybackActivityInput(title: 'Y'));
+      await Future<void>.delayed(Duration.zero);
+      expect(sent.length, count);
+      // Incognito off: the dropped playback does not resurrect; a fresh
+      // feed rebuilds.
+      incognito = false;
+      svc.refresh();
+      await Future<void>.delayed(Duration.zero);
+      expect(sent.last['active'], isNot(true));
+      svc.onPlaybackChanged(const PlaybackActivityInput(title: 'Z'));
+      await Future<void>.delayed(Duration.zero);
+      expect(sent.last['active'], true);
+      svc.dispose();
+    });
+
+    test('tick in flight cannot resurrect after endNow', () async {
+      final sent = <Map<String, dynamic>>[];
+      var release = false;
+      final svc = LocalLiveActivity(
+        sender: (s) async {
+          while (!release) {
+            await Future<void>.delayed(const Duration(milliseconds: 1));
+          }
+          sent.add(s);
+        },
+        supported: () => true,
+        labels: () => LocalActivityLabels.english,
+      );
+      svc.onPlaybackChanged(const PlaybackActivityInput(title: 'X'));
+      final ending = svc.endNow();
+      release = true;
+      await ending;
+      await Future<void>.delayed(Duration.zero);
+      expect(sent.last, {'active': false});
+      svc.dispose();
+    });
+
+    test('provenSafe needs real genre data and no adult evidence', () {
+      expect(provenSafeTitle(genres: const [], isAdult: false), isFalse);
+      expect(
+        provenSafeTitle(genres: const ['Action', 'Drama'], isAdult: false),
+        isTrue,
+      );
+      expect(
+        provenSafeTitle(genres: const ['Action'], isAdult: true),
+        isFalse,
+      );
+      expect(
+        provenSafeTitle(genres: const ['Hentai'], isAdult: false),
+        isFalse,
+      );
+      expect(
+        provenSafeTitle(genres: const ['Young Adult'], isAdult: false),
+        isTrue,
+      );
+      expect(
+        provenSafeTitle(genres: const ['Ecchi'], isAdult: false),
+        isFalse,
+      );
+      expect(
+        provenSafeTitle(genres: const ['18+'], isAdult: false),
+        isFalse,
+      );
+    });
+
+    test('remote TV title redacts under Kids/incognito/NSFW gate', () {
+      final state = <String, dynamic>{
+        'active': true,
+        'playerForeground': true,
+        'title': 'Secret Show',
+        'episodeLabel': 'Episode 3 · Secret',
+        'playing': true,
+      };
+      final redacted = gateRemoteActivitySnapshot(
+        state,
+        redact: true,
+        labels: LocalActivityLabels.english,
+      );
+      expect(redacted['title'], 'Now playing');
+      expect(redacted['episodeLabel'], 'TV remote');
+      expect(redacted.values.join(' '), isNot(contains('Secret')));
+      expect(redacted['staleLabel'], 'Open Hutatsu to reconnect');
+      final open = gateRemoteActivitySnapshot(
+        state,
+        redact: false,
+        labels: LocalActivityLabels.english,
+      );
+      expect(open['title'], 'Secret Show');
+      expect(open['staleLabel'], isNotEmpty);
+    });
+
+    test('percent clamps 0..100; sentinel stays -1', () {
+      expect(activityPercent(1.4), 100);
+      expect(activityPercent(-0.2), 0);
+      expect(clampActivityProgress(double.nan), -1);
+      expect(clampActivityProgress(double.infinity), -1);
+      final over = build(
+        downloads: [item(DownloadStatus.downloading, progress: 1.4)],
+      )!;
+      expect(over['progress'], 1);
+      expect(over['subtitle'], '100%');
+      final pb = build(
+        playback: const PlaybackActivityInput(
+          title: 'X',
+          positionMs: 90000,
+          durationMs: 60000,
+        ),
+      )!;
+      expect(pb['progress'], 1);
+      expect(pb['staleLabel'], 'Open Hutatsu to refresh');
+    });
+  });
+
   group('record + l10n', () {
     test('isHls round-trips; legacy map without it reads false', () {
       final rec = DownloadRecord.fromMap({
@@ -268,6 +413,10 @@ void main() {
         expect(l10n.liveActivityNowPlaying, isNotEmpty, reason: '$locale');
         expect(l10n.liveActivityDownloadsCount(3), contains('3'), reason: '$locale');
         expect(l10n.liveActivityShowTitles, isNotEmpty, reason: '$locale');
+        expect(l10n.liveActivityStale, isNotEmpty, reason: '$locale');
+        expect(l10n.liveActivityReconnect, isNotEmpty, reason: '$locale');
+        expect(l10n.liveActivityTvRemote, isNotEmpty, reason: '$locale');
+        expect(l10n.liveActivityFinalizing, isNotEmpty, reason: '$locale');
       }
     });
   });

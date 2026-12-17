@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../../core/live_activity/local_live_activity.dart';
 import '../../core/platform/apple_tv.dart';
 import '../../core/tv/tv_keyboard_bridge.dart';
 import '../../core/ui/global_messenger.dart';
@@ -101,6 +102,12 @@ class AppleCompanion {
     'openFromPhone',
   };
 
+  /// Whether the TV-remote Live Activity title must be redacted to the
+  /// generic label (Kids profile, incognito, or an NSFW switch on).
+  /// Wired by the injector, which owns those stores; null (unwired,
+  /// e.g. tests) fails closed and redacts.
+  bool Function()? remoteTitleRedacted;
+
   /// Last Live Activity snapshot sent and when, used to throttle [_snapshot].
   String _snapshotKey = '';
   DateTime _snapshotAt = DateTime(0);
@@ -123,12 +130,21 @@ class AppleCompanion {
   /// Throttles optional Live Activity snapshots; media UI failure must not interrupt control.
   Future<void> _snapshot(Map<String, dynamic> state) async {
     if (_receiverDevice()) return;
+    // Lock Screen privacy: the TV reports the real title, but Kids /
+    // incognito / NSFW contexts only ever get the generic label, and
+    // the localized stale label rides in ContentState (ronde 72).
+    state = gateRemoteActivitySnapshot(
+      state,
+      redact: remoteTitleRedacted?.call() ?? true,
+      labels: LocalActivityLabels.current(),
+    );
     final key = jsonEncode([
       state['active'],
       state['playerForeground'],
       state['title'],
       state['episodeLabel'],
       state['playing'],
+      state['staleLabel'],
     ]);
     if (key == _snapshotKey &&
         DateTime.now().difference(_snapshotAt).inSeconds < 60) {

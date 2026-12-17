@@ -7628,4 +7628,16 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String get liveActivityShowTitlesBody =>
       'Izinkan judul yang terbukti aman di Lock Screen dan Dynamic Island iOS. Unduhan dan judul sensitif selalu generik.';
+
+  @override
+  String get liveActivityFinalizing => 'Memproses…';
+
+  @override
+  String get liveActivityStale => 'Buka Hutatsu untuk menyegarkan';
+
+  @override
+  String get liveActivityReconnect => 'Buka Hutatsu untuk menyambung lagi';
+
+  @override
+  String get liveActivityTvRemote => 'Remote TV';
 }

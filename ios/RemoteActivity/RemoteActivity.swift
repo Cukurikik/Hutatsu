@@ -22,7 +22,7 @@ struct RemoteActivity: Widget {
                 Image(systemName: "tv")
                 VStack(alignment: .leading) {
                     Text(context.state.title).font(.headline).lineLimit(1)
-                    Text(context.isStale ? "Open Hutatsu to reconnect" : context.state.episode).font(.caption).lineLimit(1)
+                    Text(context.isStale ? context.state.staleLabel : context.state.episode).font(.caption).lineLimit(1)
                 }
                 Spacer()
                 Image(systemName: "arrow.up.right.square")
@@ -40,7 +40,7 @@ struct RemoteActivity: Widget {
                     }
                 }
                 DynamicIslandExpandedRegion(.bottom) {
-                    Text(context.isStale ? "Open Hutatsu to reconnect" : "Open Hutatsu • TV remote")
+                    Text(context.isStale ? context.state.staleLabel : "Hutatsu • \(context.state.tvRemoteLabel)")
                         .font(.caption)
                 }
             } compactLeading: {
@@ -64,10 +64,10 @@ struct LocalActivity: Widget {
                 Image(systemName: context.state.kind == "playback" ? "play.rectangle.fill" : "arrow.down.circle.fill")
                 VStack(alignment: .leading) {
                     Text(context.state.title).font(.headline).lineLimit(1)
-                    Text(context.isStale ? "Open Hutatsu to refresh" : context.state.subtitle)
+                    Text(context.isStale ? context.state.staleLabel : context.state.subtitle)
                         .font(.caption).lineLimit(1)
                     if context.state.progress >= 0 {
-                        ProgressView(value: min(max(context.state.progress, 0), 1))
+                        ProgressView(value: min(max(context.state.progress, 0), 1), total: 1)
                             .progressViewStyle(.linear)
                     }
                 }
@@ -85,13 +85,13 @@ struct LocalActivity: Widget {
                 DynamicIslandExpandedRegion(.center) {
                     VStack {
                         Text(context.state.title).font(.headline).lineLimit(1)
-                        Text(context.isStale ? "Open Hutatsu to refresh" : context.state.subtitle)
+                        Text(context.isStale ? context.state.staleLabel : context.state.subtitle)
                             .font(.caption).lineLimit(1)
                     }
                 }
                 DynamicIslandExpandedRegion(.bottom) {
                     if context.state.progress >= 0 {
-                        ProgressView(value: min(max(context.state.progress, 0), 1))
+                        ProgressView(value: min(max(context.state.progress, 0), 1), total: 1)
                             .progressViewStyle(.linear)
                     }
                 }
@@ -99,7 +99,7 @@ struct LocalActivity: Widget {
                 Image(systemName: context.state.kind == "playback" ? "play.fill" : "arrow.down")
             } compactTrailing: {
                 if context.state.progress >= 0 {
-                    Text("\(Int((min(max(context.state.progress, 0), 1)) * 100))%")
+                    Text("\(min(max(Int((min(max(context.state.progress, 0), 1) * 100).rounded()), 0), 100))%")
                         .font(.caption2)
                 } else if context.state.kind == "playback" {
                     Image(systemName: context.state.playing ? "play.fill" : "pause.fill")

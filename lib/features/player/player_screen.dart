@@ -219,6 +219,8 @@ class PlayerScreen extends StatefulWidget {
     this.resumePosition = Duration.zero,
     this.history,
     this.showTitle,
+    this.showGenres = const [],
+    this.showIsAdult = false,
     this.showDescription,
     this.cover,
     this.coverHeaders,
@@ -316,6 +318,12 @@ class PlayerScreen extends StatefulWidget {
   // Optional show-context threaded into history (Continue Watching feed).
   final WatchHistory? history;
   final String? showTitle;
+
+  /// Genre/adult evidence for the Live Activity proven-safe gate
+  /// (ronde 72). Empty/false when the entry point has no such data —
+  /// unknown stays generic on the Lock Screen, never guessed.
+  final List<String> showGenres;
+  final bool showIsAdult;
   final String? showDescription;
   final ImageUrl? cover;
   final Map<String, String>? coverHeaders;
@@ -449,6 +457,8 @@ class _PlayerEngineHostState extends State<PlayerScreen> {
       resumePosition: failure?.position ?? widget.resumePosition,
       history: widget.history,
       showTitle: widget.showTitle,
+      showGenres: widget.showGenres,
+      showIsAdult: widget.showIsAdult,
       showDescription: widget.showDescription,
       cover: widget.cover,
       coverHeaders: widget.coverHeaders,
@@ -1689,6 +1699,8 @@ class _PlayerScreenState extends State<PlayerScreen> {
         downloadShowId: widget.downloadShowId,
         allowDownloads: !widget.localOnly,
         showTitle: widget.showTitle,
+        showGenres: widget.showGenres,
+        showIsAdult: widget.showIsAdult,
         showDescription: widget.showDescription,
         cover: widget.cover,
         coverHeaders: widget.coverHeaders,

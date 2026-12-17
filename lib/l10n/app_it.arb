@@ -3262,5 +3262,9 @@
 	"liveActivityQueued": "In attesa di download",
 	"liveActivityDownloadsCount": "{count} download",
 	"liveActivityShowTitles": "Mostra titoli in Live Activity",
-	"liveActivityShowTitlesBody": "Consenti titoli confermati sicuri su schermata di blocco e Dynamic Island iOS. Download e titoli sensibili restano sempre generici."
+	"liveActivityShowTitlesBody": "Consenti titoli confermati sicuri su schermata di blocco e Dynamic Island iOS. Download e titoli sensibili restano sempre generici.",
+	"liveActivityFinalizing": "Elaborazione…",
+	"liveActivityStale": "Apri Hutatsu per aggiornare",
+	"liveActivityReconnect": "Apri Hutatsu per riconnettere",
+	"liveActivityTvRemote": "Telecomando TV"
 }

@@ -3262,5 +3262,9 @@
 	"liveActivityQueued": "ダウンロード待ち",
 	"liveActivityDownloadsCount": "{count} 件のダウンロード",
 	"liveActivityShowTitles": "Live Activity にタイトルを表示",
-	"liveActivityShowTitlesBody": "安全が確認できたタイトルのみ iOS のロック画面と Dynamic Island に表示します。ダウンロードとセンシティブなタイトルは常に汎用表示です。"
+	"liveActivityShowTitlesBody": "安全が確認できたタイトルのみ iOS のロック画面と Dynamic Island に表示します。ダウンロードとセンシティブなタイトルは常に汎用表示です。",
+	"liveActivityFinalizing": "処理中…",
+	"liveActivityStale": "Hutatsuを開いて更新",
+	"liveActivityReconnect": "Hutatsuを開いて再接続",
+	"liveActivityTvRemote": "TVリモコン"
 }

@@ -193,6 +193,9 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen> {
                   onChanged: (v) => _onAdultMetaChanged(v ?? false),
                 ),
               ),
+              // Live Activity exists only on iPhone: showing this on
+              // Android/tvOS would promise a surface that is not there.
+              if (localLiveActivityPlatformSupported)
               SettingsTile(
                 icon: Icons.dynamic_form_outlined,
                 title: context.l10n.liveActivityShowTitles,

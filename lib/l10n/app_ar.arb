@@ -3414,5 +3414,9 @@
 	"liveActivityQueued": "في انتظار التنزيل",
 	"liveActivityDownloadsCount": "{count} تنزيلات",
 	"liveActivityShowTitles": "إظهار العناوين في النشاط المباشر",
-	"liveActivityShowTitlesBody": "السماح بالعناوين المؤكد أمانها على شاشة قفل iOS وDynamic Island. تبقى التنزيلات والعناوين الحساسة عامة دائمًا."
+	"liveActivityShowTitlesBody": "السماح بالعناوين المؤكد أمانها على شاشة قفل iOS وDynamic Island. تبقى التنزيلات والعناوين الحساسة عامة دائمًا.",
+	"liveActivityFinalizing": "جارٍ المعالجة…",
+	"liveActivityStale": "افتح Hutatsu للتحديث",
+	"liveActivityReconnect": "افتح Hutatsu لإعادة الاتصال",
+	"liveActivityTvRemote": "جهاز تحكم التلفاز"
 }

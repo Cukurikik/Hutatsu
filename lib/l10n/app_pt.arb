@@ -3414,5 +3414,9 @@
 	"liveActivityQueued": "Aguardando download",
 	"liveActivityDownloadsCount": "{count} downloads",
 	"liveActivityShowTitles": "Mostrar títulos na Live Activity",
-	"liveActivityShowTitlesBody": "Permite títulos comprovadamente seguros na tela bloqueada e Dynamic Island do iOS. Downloads e títulos sensíveis sempre ficam genéricos."
+	"liveActivityShowTitlesBody": "Permite títulos comprovadamente seguros na tela bloqueada e Dynamic Island do iOS. Downloads e títulos sensíveis sempre ficam genéricos.",
+	"liveActivityFinalizing": "Processando…",
+	"liveActivityStale": "Abra o Hutatsu para atualizar",
+	"liveActivityReconnect": "Abra o Hutatsu para reconectar",
+	"liveActivityTvRemote": "Controle da TV"
 }

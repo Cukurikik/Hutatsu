@@ -7654,4 +7654,16 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get liveActivityShowTitlesBody =>
       'Autorise les titres confirmés sûrs sur l\'écran verrouillé et Dynamic Island iOS. Les téléchargements et titres sensibles restent génériques.';
+
+  @override
+  String get liveActivityFinalizing => 'Traitement…';
+
+  @override
+  String get liveActivityStale => 'Ouvrir Hutatsu pour actualiser';
+
+  @override
+  String get liveActivityReconnect => 'Ouvrir Hutatsu pour reconnecter';
+
+  @override
+  String get liveActivityTvRemote => 'Télécommande TV';
 }

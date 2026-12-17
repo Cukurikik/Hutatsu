@@ -252,7 +252,13 @@ class DownloadManager extends ChangeNotifier {
         final rec = _records[id];
         if (rec == null || rec.status == DownloadStatus.canceled) return;
         final p = (d?['progress'] as num?)?.toDouble() ?? rec.progress;
-        _put(rec.copyWith(status: DownloadStatus.downloading, progress: p));
+        _put(
+          rec.copyWith(
+            status: DownloadStatus.downloading,
+            progress: p,
+            isHls: true,
+          ),
+        );
         notifyListeners();
       });
       svc.on('done').listen((d) async {
@@ -268,7 +274,9 @@ class DownloadManager extends ChangeNotifier {
           // Say so. Joining, remuxing and moving rewrite the whole file, and
           // the progress bar only ever measured the fetch — so it has been
           // sitting at 100% through all of it, looking hung.
-          _put(rec.copyWith(status: DownloadStatus.finalizing));
+          _put(
+            rec.copyWith(status: DownloadStatus.finalizing, isHls: true),
+          );
           notifyListeners();
           final finalized = await _finalizeHls(
             path,
@@ -375,7 +383,9 @@ class DownloadManager extends ChangeNotifier {
               var path = m['filePath'] as String?;
               // App was killed before the live finalize ran — remux + move now.
               if (path != null && m['needsFinalize'] == true) {
-                _put(rec.copyWith(status: DownloadStatus.finalizing));
+                _put(
+            rec.copyWith(status: DownloadStatus.finalizing, isHls: true),
+          );
                 notifyListeners();
                 final finalized = await _finalizeHls(
                   path,
@@ -391,7 +401,11 @@ class DownloadManager extends ChangeNotifier {
                 '[download] HLS failed (finished offline) — '
                 '${rec.showTitle} · ${rec.episodeTitle}: $err');
               _put(
-                rec.copyWith(status: DownloadStatus.failed, error: () => err),
+                rec.copyWith(
+                  status: DownloadStatus.failed,
+                  error: () => err,
+                  isHls: true,
+                ),
               );
             }
           }
@@ -424,8 +438,12 @@ class DownloadManager extends ChangeNotifier {
           continue;
         }
         hasPendingJobs = true;
+        if (!rec.isHls) {
+          _put(rec.copyWith(isHls: true));
+        }
       }
       if (!hasPendingJobs) return;
+      notifyListeners();
 
       final service = DownloadService.instance;
       if (await service.isRunning()) {
@@ -897,7 +915,9 @@ class DownloadManager extends ChangeNotifier {
     // Mark it waiting ("Queued"); the queue enqueues it when a parallel slot is
     // free (→ enqueued/running in _onUpdate). Start failures come back via
     // _mp4Queue.enqueueErrors + _onUpdate's failed case.
-    _put(rec.copyWith(status: DownloadStatus.queued, progress: 0));
+    _put(
+      rec.copyWith(status: DownloadStatus.queued, progress: 0, isHls: false),
+    );
     notifyListeners();
     _mp4Queue.add(task);
   }
@@ -1813,6 +1833,7 @@ class DownloadManager extends ChangeNotifier {
         _put(
           rec.copyWith(
             status: DownloadStatus.downloading,
+            isHls: false,
             progress: update.progress,
             bytesTotal: update.expectedFileSize > 0
                 ? update.expectedFileSize
@@ -2113,7 +2134,13 @@ class DownloadManager extends ChangeNotifier {
     DownloadRecord rec,
     VideoSource source,
   ) async {
-    _put(rec.copyWith(isTorrent: true, status: DownloadStatus.downloading));
+    _put(
+      rec.copyWith(
+        isTorrent: true,
+        isHls: false,
+        status: DownloadStatus.downloading,
+      ),
+    );
     notifyListeners();
     try {
       // Torrent save-to-folder is SAF-only; a detected-drive (plain path) choice

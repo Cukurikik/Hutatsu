@@ -3943,5 +3943,9 @@
 	"liveActivityDownloadsCount": "{count} downloads",
 	"@liveActivityDownloadsCount": {"placeholders": {"count": {"type": "int"}}},
 	"liveActivityShowTitles": "Show titles in Live Activity",
-	"liveActivityShowTitlesBody": "Allow proven-safe titles on the iOS Lock Screen and Dynamic Island. Downloads and sensitive titles always stay generic."
+	"liveActivityShowTitlesBody": "Allow proven-safe titles on the iOS Lock Screen and Dynamic Island. Downloads and sensitive titles always stay generic.",
+	"liveActivityFinalizing": "Processing…",
+	"liveActivityStale": "Open Hutatsu to refresh",
+	"liveActivityReconnect": "Open Hutatsu to reconnect",
+	"liveActivityTvRemote": "TV remote"
 }

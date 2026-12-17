@@ -1693,7 +1693,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final leaves = q.isEmpty
         ? const <SettingsLeaf>[]
         : settingsLeaves
-              .where((l) => l.matches(q, l10n) && byId.containsKey(l.parentId))
+              .where(
+                (l) =>
+                    l.matches(q, l10n) &&
+                    byId.containsKey(l.parentId) &&
+                    (!l.iosOnly || localLiveActivityPlatformSupported),
+              )
               .toList();
     for (final section in _sectionOrder) {
       final items = entries

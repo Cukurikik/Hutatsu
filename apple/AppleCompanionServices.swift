@@ -64,7 +64,9 @@ final class AppleCompanionServices: NSObject, NetServiceBrowserDelegate, NetServ
                         }
                     } else if ActivityAuthorizationInfo().areActivitiesEnabled {
                         let snapshot = RemoteActivityAttributes.ContentState(title: state["title"] as? String ?? "Hutatsu",
-                            episode: state["episodeLabel"] as? String ?? "TV remote", playing: state["playing"] as? Bool == true)
+                            episode: state["episodeLabel"] as? String ?? "TV remote", playing: state["playing"] as? Bool == true,
+                            staleLabel: state["staleLabel"] as? String ?? "Open Hutatsu to reconnect",
+                            tvRemoteLabel: state["tvRemoteLabel"] as? String ?? "TV remote")
                         let content = ActivityContent(state: snapshot, staleDate: Date().addingTimeInterval(120))
                         if let existing { await existing.update(content) }
                         else if UIApplication.shared.applicationState == .active {
@@ -91,12 +93,19 @@ final class AppleCompanionServices: NSObject, NetServiceBrowserDelegate, NetServ
                             await activity.end(nil, dismissalPolicy: .immediate)
                         }
                     } else if ActivityAuthorizationInfo().areActivitiesEnabled {
+                        // Clamp at the bridge too: -1 is the indeterminate
+                        // sentinel, anything else must land in 0...1 so
+                        // the widget percent can never leave 0...100.
+                        let rawProgress = (state["progress"] as? NSNumber)?.doubleValue ?? -1
+                        let progress = rawProgress.isFinite && rawProgress >= 0
+                            ? min(max(rawProgress, 0), 1) : -1.0
                         let snapshot = LocalActivityAttributes.ContentState(
                             kind: state["kind"] as? String ?? "download",
                             title: state["title"] as? String ?? "Hutatsu",
                             subtitle: state["subtitle"] as? String ?? "",
-                            progress: (state["progress"] as? NSNumber)?.doubleValue ?? -1,
-                            playing: state["playing"] as? Bool == true)
+                            progress: progress,
+                            playing: state["playing"] as? Bool == true,
+                            staleLabel: state["staleLabel"] as? String ?? "Open Hutatsu to refresh")
                         let stale = (state["staleSeconds"] as? NSNumber)?.doubleValue ?? 180
                         let content = ActivityContent(
                             state: snapshot,

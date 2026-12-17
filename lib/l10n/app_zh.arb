@@ -3262,5 +3262,9 @@
 	"liveActivityQueued": "等待下载",
 	"liveActivityDownloadsCount": "{count} 个下载",
 	"liveActivityShowTitles": "在实时活动中显示标题",
-	"liveActivityShowTitlesBody": "允许已确认安全的标题显示在 iOS 锁定屏幕和灵动岛上。下载和敏感标题始终使用通用名称。"
+	"liveActivityShowTitlesBody": "允许已确认安全的标题显示在 iOS 锁定屏幕和灵动岛上。下载和敏感标题始终使用通用名称。",
+	"liveActivityFinalizing": "处理中…",
+	"liveActivityStale": "打开 Hutatsu 刷新",
+	"liveActivityReconnect": "打开 Hutatsu 重新连接",
+	"liveActivityTvRemote": "电视遥控"
 }

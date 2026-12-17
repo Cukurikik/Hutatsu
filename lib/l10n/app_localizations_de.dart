@@ -7655,4 +7655,16 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get liveActivityShowTitlesBody =>
       'Erlaubt nachweislich sichere Titel auf iOS Sperrbildschirm und Dynamic Island. Downloads und sensible Titel bleiben immer generisch.';
+
+  @override
+  String get liveActivityFinalizing => 'Verarbeitung…';
+
+  @override
+  String get liveActivityStale => 'Hutatsu öffnen zum Aktualisieren';
+
+  @override
+  String get liveActivityReconnect => 'Hutatsu öffnen zum erneuten Verbinden';
+
+  @override
+  String get liveActivityTvRemote => 'TV-Fernbedienung';
 }

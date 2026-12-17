@@ -34,7 +34,17 @@ abstract final class LeafParent {
 }
 
 class SettingsLeaf {
-  const SettingsLeaf(this.parentId, this.title, {this.keywords = ''});
+  const SettingsLeaf(
+    this.parentId,
+    this.title, {
+    this.keywords = '',
+    this.iosOnly = false,
+  });
+
+  /// True for settings that only exist on iPhone (Live Activity):
+  /// search hides them on Android/tvOS instead of leading to a page
+  /// where the row is not rendered.
+  final bool iosOnly;
 
   /// Which category row opens the page holding this setting.
   final EntityId parentId;
@@ -480,6 +490,7 @@ final settingsLeaves = <SettingsLeaf>[
     EntityId(LeafParent.privacy),
     (l) => l.liveActivityShowTitles,
     keywords: 'live activity dynamic island lock screen title ios',
+    iosOnly: true,
   ),
   SettingsLeaf(
     EntityId(LeafParent.privacy),

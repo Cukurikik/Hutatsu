@@ -511,6 +511,8 @@ Future<bool> launchPhonePlayback({
   ShowId? downloadShowId,
   bool allowDownloads = true,
   String? showTitle,
+  List<String> showGenres = const [],
+  bool showIsAdult = false,
   ImageUrl? cover,
   Map<String, String>? coverHeaders,
   ImageUrl? loadingArtwork,
@@ -546,6 +548,8 @@ Future<bool> launchPhonePlayback({
     downloadShowId: downloadShowId,
     allowDownloads: allowDownloads,
     showTitle: showTitle,
+    showGenres: showGenres,
+    showIsAdult: showIsAdult,
     cover: cover,
     coverHeaders: coverHeaders,
     loadingArtwork: loadingArtwork,
@@ -642,6 +646,10 @@ class PhoneNativePlayer {
   _downloadChoice;
   static ShowUrl? _showUrl;
   static String _showTitle = '';
+
+  /// Live Activity proven-safe verdict for this session, from the
+  /// genre/adult evidence the caller actually had (ronde 72).
+  static bool _provenSafeTitle = false;
   static ImageUrl? _cover;
   static Map<String, String>? _coverHeaders;
   static MalId? _malId;
@@ -727,6 +735,8 @@ class PhoneNativePlayer {
     ShowId? downloadShowId,
     bool allowDownloads = true,
     String? showTitle,
+    List<String> showGenres = const [],
+    bool showIsAdult = false,
     ImageUrl? cover,
     Map<String, String>? coverHeaders,
     ImageUrl? loadingArtwork,
@@ -779,6 +789,10 @@ class PhoneNativePlayer {
     _downloadChoice = null;
     _downloadToken++;
     _showTitle = showTitle ?? '';
+    _provenSafeTitle = provenSafeTitle(
+      genres: showGenres,
+      isAdult: showIsAdult,
+    );
     _cover = cover;
     _coverHeaders = coverHeaders;
     _malId = malId;
@@ -2134,9 +2148,9 @@ class PhoneNativePlayer {
     );
   }
 
-  /// Ronde 72: feed the local-playback Live Activity. No genre/rating is
-  /// available at this layer, so provenSafe stays false and the Lock
-  /// Screen headline is generic even with the titles opt-in on.
+  /// Ronde 72: feed the local-playback Live Activity. provenSafe comes
+  /// from the genre/adult evidence threaded from the detail screen;
+  /// entry points without that data stay generic even opted in.
   static void _pushLocalLiveActivity(Map<String, dynamic>? args) {
     if (_closed?.isCompleted != false ||
         _peek ||
@@ -2158,6 +2172,7 @@ class PhoneNativePlayer {
           1 << 62,
         ),
         durationMs: (args['durationMs'] as num?)?.toInt() ?? 0,
+        provenSafe: _provenSafeTitle,
       ),
     );
   }

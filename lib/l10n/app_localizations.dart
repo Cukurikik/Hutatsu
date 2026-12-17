@@ -13107,6 +13107,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Allow proven-safe titles on the iOS Lock Screen and Dynamic Island. Downloads and sensitive titles always stay generic.'**
   String get liveActivityShowTitlesBody;
+
+  /// No description provided for @liveActivityFinalizing.
+  ///
+  /// In en, this message translates to:
+  /// **'Processing…'**
+  String get liveActivityFinalizing;
+
+  /// No description provided for @liveActivityStale.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Hutatsu to refresh'**
+  String get liveActivityStale;
+
+  /// No description provided for @liveActivityReconnect.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Hutatsu to reconnect'**
+  String get liveActivityReconnect;
+
+  /// No description provided for @liveActivityTvRemote.
+  ///
+  /// In en, this message translates to:
+  /// **'TV remote'**
+  String get liveActivityTvRemote;
 }
 
 class _AppLocalizationsDelegate

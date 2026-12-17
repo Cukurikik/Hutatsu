@@ -3413,5 +3413,9 @@
 	"liveActivityQueued": "İndirme bekleniyor",
 	"liveActivityDownloadsCount": "{count} indirme",
 	"liveActivityShowTitles": "Live Activity'de başlıkları göster",
-	"liveActivityShowTitlesBody": "Güvenli olduğu kanıtlanan başlıkların iOS Kilit Ekranı ve Dynamic Island'da görünmesine izin ver. İndirmeler ve hassas başlıklar her zaman genel kalır."
+	"liveActivityShowTitlesBody": "Güvenli olduğu kanıtlanan başlıkların iOS Kilit Ekranı ve Dynamic Island'da görünmesine izin ver. İndirmeler ve hassas başlıklar her zaman genel kalır.",
+	"liveActivityFinalizing": "İşleniyor…",
+	"liveActivityStale": "Yenilemek için Hutatsu'yu aç",
+	"liveActivityReconnect": "Yeniden bağlanmak için Hutatsu'yu aç",
+	"liveActivityTvRemote": "TV kumandası"
 }

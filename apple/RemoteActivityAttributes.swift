@@ -15,6 +15,34 @@ struct RemoteActivityAttributes: ActivityAttributes {
         var episode: String
         /// Whether the TV player is currently playing (drives the play/pause glyph).
         var playing: Bool
+        /// Localized stale label from Dart (ronde 72); the extension
+        /// carries no strings of its own that could drift.
+        var staleLabel: String = "Open Hutatsu to reconnect"
+        /// Localized generic "TV remote" caption from Dart.
+        var tvRemoteLabel: String = "TV remote"
+
+        init(title: String, episode: String, playing: Bool,
+             staleLabel: String = "Open Hutatsu to reconnect",
+             tvRemoteLabel: String = "TV remote") {
+            self.title = title
+            self.episode = episode
+            self.playing = playing
+            self.staleLabel = staleLabel
+            self.tvRemoteLabel = tvRemoteLabel
+        }
+
+        // Tolerant decode: an activity persisted by an older build has
+        // no label fields and must still render, not fail to decode.
+        init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            title = try c.decode(String.self, forKey: .title)
+            episode = try c.decode(String.self, forKey: .episode)
+            playing = try c.decode(Bool.self, forKey: .playing)
+            staleLabel = try c.decodeIfPresent(String.self, forKey: .staleLabel)
+                ?? "Open Hutatsu to reconnect"
+            tvRemoteLabel = try c.decodeIfPresent(String.self, forKey: .tvRemoteLabel)
+                ?? "TV remote"
+        }
     }
     /// Fixed activity label set when the activity is requested.
     var name: String
@@ -39,6 +67,30 @@ struct LocalActivityAttributes: ActivityAttributes {
         var progress: Double
         /// Playback only: currently playing (drives the glyph).
         var playing: Bool
+        /// Localized stale label from Dart (ronde 72).
+        var staleLabel: String = "Open Hutatsu to refresh"
+
+        init(kind: String, title: String, subtitle: String,
+             progress: Double, playing: Bool,
+             staleLabel: String = "Open Hutatsu to refresh") {
+            self.kind = kind
+            self.title = title
+            self.subtitle = subtitle
+            self.progress = progress
+            self.playing = playing
+            self.staleLabel = staleLabel
+        }
+
+        init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            kind = try c.decode(String.self, forKey: .kind)
+            title = try c.decode(String.self, forKey: .title)
+            subtitle = try c.decode(String.self, forKey: .subtitle)
+            progress = try c.decode(Double.self, forKey: .progress)
+            playing = try c.decode(Bool.self, forKey: .playing)
+            staleLabel = try c.decodeIfPresent(String.self, forKey: .staleLabel)
+                ?? "Open Hutatsu to refresh"
+        }
     }
     /// Fixed activity label set when the activity is requested.
     var name: String

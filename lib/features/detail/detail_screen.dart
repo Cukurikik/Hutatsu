@@ -2011,6 +2011,10 @@ class _DetailViewState extends State<_DetailView>
               ),
               history: sl<WatchHistory>(),
               showTitle: detail.title,
+              showGenres: detail.genres.isNotEmpty
+                  ? detail.genres
+                  : widget.item.genres,
+              showIsAdult: detail.isAdult || widget.item.isAdult,
               showDescription: detail.description,
               cover: detail.cover ?? widget.item.cover,
               loadingLogo: _logoUrl ?? widget.item.titleLogo,
