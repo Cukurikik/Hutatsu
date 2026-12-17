@@ -29,6 +29,7 @@ enum HutatsuExtGateReason {
   kidsProfile,
   incognito,
   blacklistedDomain,
+  nonHttpsArtifact,
   nsfwNotEnabled,
   hashMissing,
   hashMalformed,
@@ -125,6 +126,14 @@ HutatsuExtGateDecision evaluateHutatsuExtGate(HutatsuExtGateRequest request) {
     return const HutatsuExtGateDecision(
       HutatsuExtGateReason.incognito,
       'Matikan mode incognito dulu untuk memasang ekstensi.',
+    );
+  }
+  if (request.artifactUrl.scheme != 'https' ||
+      request.artifactUrl.host.isEmpty ||
+      request.artifactUrl.userInfo.isNotEmpty) {
+    return const HutatsuExtGateDecision(
+      HutatsuExtGateReason.nonHttpsArtifact,
+      'URL artefak wajib https tanpa user-info, pemasangan ditolak.',
     );
   }
   if (isHutatsuExtBlacklistedHost(request.artifactUrl.host)) {

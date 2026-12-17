@@ -43,6 +43,7 @@ enum HutatsuExtIndexReject {
   nonHttpsArtifact,
   blacklistedDomain,
   badSha256,
+  tooLarge,
 }
 
 /// Penolakan index dengan alasan terstruktur.
@@ -190,7 +191,16 @@ String _asString(Map<String, Object?> object, String field, String where) {
 ///
 /// Melempar [HutatsuExtIndexException] pada pelanggaran apa pun;
 /// tidak pernah mengembalikan index setengah valid.
-HutatsuExtIndex parseHutatsuExtIndex(String jsonText) {
+const int hutatsuExtIndexMaxBytes = 1024 * 1024;
+const int hutatsuExtIndexMaxEntries = 512;
+const int hutatsuExtIndexMaxNameLength = 120;
+const int hutatsuExtIndexMaxIdLength = 80;
+
+HutatsuExtIndex parseHutatsuExtIndex(String jsonText, {DateTime? now}) {
+  if (jsonText.length > hutatsuExtIndexMaxBytes) {
+    _reject(HutatsuExtIndexReject.tooLarge,
+        'index melebihi $hutatsuExtIndexMaxBytes byte');
+  }
   Object? decoded;
   try {
     decoded = jsonDecode(jsonText);
@@ -223,6 +233,12 @@ HutatsuExtIndex parseHutatsuExtIndex(String jsonText) {
     );
   }
   final generatedAt = DateTime.tryParse(generatedAtRaw.trim());
+  if (generatedAt != null &&
+      generatedAt.isAfter((now ?? DateTime.now()).add(
+          const Duration(hours: 24)))) {
+    _reject(HutatsuExtIndexReject.badGeneratedAt,
+        'generatedAt terlalu jauh di masa depan');
+  }
   if (generatedAt == null) {
     _reject(
       HutatsuExtIndexReject.badGeneratedAt,
@@ -236,6 +252,10 @@ HutatsuExtIndex parseHutatsuExtIndex(String jsonText) {
         'harus array');
   }
 
+  if (rawEntries.length > hutatsuExtIndexMaxEntries) {
+    _reject(HutatsuExtIndexReject.tooLarge,
+        'entries melebihi $hutatsuExtIndexMaxEntries');
+  }
   final entries = <HutatsuExtIndexEntry>[];
   final seenIds = <String>{};
   for (var i = 0; i < rawEntries.length; i++) {
@@ -245,7 +265,8 @@ HutatsuExtIndex parseHutatsuExtIndex(String jsonText) {
     _checkFields(object, _entryFields, where);
 
     final id = _asString(object, 'id', where);
-    if (!_idPattern.hasMatch(id)) {
+    if (id.length > hutatsuExtIndexMaxIdLength ||
+        !_idPattern.hasMatch(id)) {
       _reject(HutatsuExtIndexReject.badId, '$where: id tidak valid "$id"');
     }
     if (!seenIds.add(id)) {
@@ -253,7 +274,8 @@ HutatsuExtIndex parseHutatsuExtIndex(String jsonText) {
     }
 
     final name = _asString(object, 'name', where);
-    if (name.trim().isEmpty) {
+    if (name.trim().isEmpty ||
+        name.trim().length > hutatsuExtIndexMaxNameLength) {
       _reject(HutatsuExtIndexReject.badName, '$where: name kosong');
     }
 

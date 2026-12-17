@@ -469,5 +469,42 @@ void main() {
       expect(decision.allowed, isTrue);
       expect(decision.message, isNotEmpty);
     });
+
+    test('review: gate menolak non-https walau request dibangun langsung',
+        () {
+      final decision = evaluateHutatsuExtGate(
+        HutatsuExtGateRequest(
+          context: context(),
+          nsfw: false,
+          artifactUrl: Uri.parse('http://repo.example/contoh.zip'),
+          hashVerdict: HutatsuExtHashVerdict.match,
+        ),
+      );
+      expect(decision.reason, HutatsuExtGateReason.nonHttpsArtifact);
+      expect(decision.allowed, isFalse);
+    });
+
+    test('review: index raksasa dan generatedAt masa depan ditolak', () {
+      expect(
+        () => parseHutatsuExtIndex('x' * (hutatsuExtIndexMaxBytes + 1)),
+        throwsA(isA<HutatsuExtIndexException>().having(
+          (e) => e.reason,
+          'reason',
+          HutatsuExtIndexReject.tooLarge,
+        )),
+      );
+      const future =
+          '{"schemaVersion":1,"generatedAt":"2999-01-01T00:00:00Z",'
+          '"entries":[]}';
+      expect(
+        () => parseHutatsuExtIndex(future,
+            now: DateTime.utc(2026, 12, 18)),
+        throwsA(isA<HutatsuExtIndexException>().having(
+          (e) => e.reason,
+          'reason',
+          HutatsuExtIndexReject.badGeneratedAt,
+        )),
+      );
+    });
   });
 }
