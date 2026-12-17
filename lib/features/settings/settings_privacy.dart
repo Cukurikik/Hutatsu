@@ -307,7 +307,8 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen> {
                         AppColors.success,
                       ),
                       AppCheckStatus.activeNoToken ||
-                      AppCheckStatus.failed => (
+                      AppCheckStatus.failed ||
+                      AppCheckStatus.suspendFailed => (
                         Icons.warning_amber_rounded,
                         AppColors.warning,
                       ),

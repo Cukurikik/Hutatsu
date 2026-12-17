@@ -160,6 +160,12 @@ enum AppCheckStatus {
   /// Was activated, then the gate closed: no token requests and
   /// auto-refresh off until the gate opens again or app restart.
   suspended,
+
+  /// Gate closed after activation, but turning auto-refresh off
+  /// failed, so the SDK may still refresh tokens in the background.
+  /// Honest failure state (never reported as [suspended]); the next
+  /// sync retries the suspend. Fail-open for the app either way.
+  suspendFailed,
 }
 
 /// Narrow backend seam so gate/monitor behaviour is unit-testable
@@ -243,8 +249,10 @@ class AppCheckMonitor {
   static bool _activated = false;
   static bool _activating = false;
   static bool _activationFailed = false;
+  static bool _suspendFailed = false;
   static bool _wasOpen = false;
-  static Future<void>? _inFlight;
+  static int _generation = 0;
+  static Future<void> _queue = Future<void>.value();
   static StreamSubscription<bool>? _tokenSub;
 
   static final ValueNotifier<AppCheckStatus> statusNotifier =
@@ -254,10 +262,13 @@ class AppCheckMonitor {
   static AppCheckGate get gate => _gate;
 
   /// True while monitor attestation is running for an open gate.
-  /// Informational only — features must not gate on this.
+  /// Informational only — features must not gate on this. Closing
+  /// the gate flips this synchronously, before the queued suspend
+  /// lands, mirroring the F2 Analytics `enabled` contract.
   static bool get isMonitoring =>
-      _status == AppCheckStatus.active ||
-      _status == AppCheckStatus.activeNoToken;
+      _gate.mayActivate &&
+      (_status == AppCheckStatus.active ||
+          _status == AppCheckStatus.activeNoToken);
 
   static AppCheckProviderKind get _providerKind =>
       _providerOverride ??
@@ -284,16 +295,59 @@ class AppCheckMonitor {
     statusNotifier.value = next;
   }
 
-  /// Apply a new gate snapshot. Never throws: attestation failure is
-  /// reported in [status]/log and the app carries on (fail-open).
+  /// Apply a new gate snapshot in call order. Never throws:
+  /// attestation failure is reported in [status]/log and the app
+  /// carries on (fail-open).
+  ///
+  /// SDK operations are serialized on [_queue] with a generation
+  /// counter, mirroring the F2 Analytics gate: a rapid close -> open
+  /// (adult -> Kids -> adult) can never let a stale suspend land
+  /// after the resume and kill auto-refresh under an open gate, and
+  /// token-stream events from a superseded generation are dropped.
+  /// Re-syncing an identical gate whose status already matches it
+  /// is a no-op (no SDK spam, no repeated unsupported log), except
+  /// that a failed suspend always retries on the next sync.
   static Future<void> sync(AppCheckGate next) {
+    if (next == _gate && !_suspendFailed && _statusMatchesGate(next)) {
+      return _queue;
+    }
+    final generation = ++_generation;
     _gate = next;
-    final operation = _sync(next);
-    _inFlight = operation;
+    final operation = _queue.then((_) async {
+      try {
+        await _apply(next, generation: generation);
+      } catch (e, st) {
+        // Last-resort guard for the "never throws" contract: every
+        // backend call below already catches, so this only fires
+        // for a misbehaving backend/test double.
+        _failure(e, st, 'gate sync failed (fail-open)');
+      }
+    });
+    // Keep the chain alive whatever happens above.
+    _queue = operation.catchError((Object _) {});
     return operation;
   }
 
-  static Future<void> _sync(AppCheckGate next) async {
+  /// Whether [status] already honestly reflects [gate], so an
+  /// identical re-sync needs no work. A failed suspend never
+  /// matches: it must retry. Activation failure matches an open
+  /// gate (retry only on closed -> open, never by staying open).
+  static bool _statusMatchesGate(AppCheckGate gate) {
+    if (gate.mayActivate) {
+      return _status == AppCheckStatus.active ||
+          _status == AppCheckStatus.activeNoToken ||
+          _status == AppCheckStatus.activating ||
+          _status == AppCheckStatus.failed ||
+          _status == AppCheckStatus.unsupported;
+    }
+    return _status == AppCheckStatus.gateClosed ||
+        _status == AppCheckStatus.suspended;
+  }
+
+  static Future<void> _apply(
+    AppCheckGate next, {
+    required int generation,
+  }) async {
     if (!next.mayActivate) {
       if (_wasOpen) {
         // A closed -> open transition is what retries a failed
@@ -302,7 +356,9 @@ class AppCheckMonitor {
       }
       _wasOpen = false;
       if (_activated) {
-        await _suspend();
+        if (_status != AppCheckStatus.suspended || _suspendFailed) {
+          await _suspend();
+        }
       } else if (_status != AppCheckStatus.activating) {
         _setStatus(AppCheckStatus.gateClosed);
       }
@@ -311,22 +367,27 @@ class AppCheckMonitor {
     final reopened = !_wasOpen;
     _wasOpen = true;
     if (_providerKind == AppCheckProviderKind.unsupported) {
-      _setStatus(AppCheckStatus.unsupported);
-      _info('monitor unsupported on this platform; staying off');
+      // Log once per transition into unsupported, not per sync.
+      if (_status != AppCheckStatus.unsupported) {
+        _setStatus(AppCheckStatus.unsupported);
+        _info('monitor unsupported on this platform; staying off');
+      }
       return;
     }
     if (_activated) {
-      if (reopened || _status == AppCheckStatus.suspended) {
-        await _resume();
+      if (reopened ||
+          _status == AppCheckStatus.suspended ||
+          _status == AppCheckStatus.suspendFailed) {
+        await _resume(generation: generation);
       }
       return;
     }
     if (_activationFailed && !reopened) return;
     if (_activating) return;
-    await _activate();
+    await _activate(generation: generation);
   }
 
-  static Future<void> _activate() async {
+  static Future<void> _activate({required int generation}) async {
     _activating = true;
     _setStatus(AppCheckStatus.activating);
     final kind = _providerKind;
@@ -335,7 +396,15 @@ class AppCheckMonitor {
     } catch (e, st) {
       _activating = false;
       _activationFailed = true;
-      _setStatus(AppCheckStatus.failed);
+      // If the gate already closed while activation was in flight
+      // (adult -> Kids), the honest end state is the closed gate,
+      // not a failure badge in a Kids session; the queued close
+      // clears the retry flag so the next open retries.
+      _setStatus(
+        _gate.mayActivate
+            ? AppCheckStatus.failed
+            : AppCheckStatus.gateClosed,
+      );
       _failure(e, st, 'monitor activation failed (fail-open)');
       return;
     }
@@ -353,28 +422,48 @@ class AppCheckMonitor {
       await _suspend();
       return;
     }
-    await _resume();
+    await _resume(generation: generation);
   }
 
   /// Gate open and SDK activated: auto-refresh on, listen for token
   /// presence, and fetch once so status reflects reality.
-  static Future<void> _resume() async {
+  static Future<void> _resume({required int generation}) async {
     try {
       await _backend.setAutoRefresh(true);
     } catch (e, st) {
       _failure(e, st, 'auto-refresh on');
     }
-    _tokenSub ??= _backend.tokenPresence.listen(
-      (present) {
-        if (!_gate.mayActivate || !_activated) return;
-        _setStatus(
-          present ? AppCheckStatus.active : AppCheckStatus.activeNoToken,
-        );
-      },
-      onError: (Object e, StackTrace st) {
-        _failure(e, st, 'token stream');
-      },
-    );
+    // Always resubscribe so the listener carries this resume's
+    // generation; a subscription kept after a failed cancel in
+    // _suspend would otherwise drop every event as stale.
+    final staleSub = _tokenSub;
+    _tokenSub = null;
+    if (staleSub != null) {
+      try {
+        await staleSub.cancel();
+      } catch (e, st) {
+        _failure(e, st, 'token stream cancel');
+      }
+    }
+    try {
+      _tokenSub = _backend.tokenPresence.listen(
+        (present) {
+          // Drop events from a superseded gate generation (e.g.
+          // arriving after a close was queued but before the
+          // suspend cancelled this subscription).
+          if (generation != _generation) return;
+          if (!_gate.mayActivate || !_activated) return;
+          _setStatus(
+            present ? AppCheckStatus.active : AppCheckStatus.activeNoToken,
+          );
+        },
+        onError: (Object e, StackTrace st) {
+          _failure(e, st, 'token stream');
+        },
+      );
+    } catch (e, st) {
+      _failure(e, st, 'token stream subscribe');
+    }
     if (!_gate.mayActivate) {
       await _suspend();
       return;
@@ -404,14 +493,32 @@ class AppCheckMonitor {
   /// Gate closed after activation: the SDK stays loaded (it cannot
   /// be deactivated), but Hutatsu requests no tokens and disables
   /// auto-refresh until the gate opens again or the app restarts.
+  /// Never throws: a failing subscription cancel must not skip
+  /// turning auto-refresh off, and if auto-refresh-off itself
+  /// fails the status says so ([AppCheckStatus.suspendFailed])
+  /// instead of claiming suspended; the next sync retries.
   static Future<void> _suspend() async {
-    await _tokenSub?.cancel();
-    _tokenSub = null;
+    final sub = _tokenSub;
+    if (sub != null) {
+      try {
+        await sub.cancel();
+        _tokenSub = null;
+      } catch (e, st) {
+        // Keep the reference so a later resume reuses this
+        // subscription instead of stacking a second one; its
+        // listener is generation/gate-guarded while closed.
+        _failure(e, st, 'token stream cancel');
+      }
+    }
     try {
       await _backend.setAutoRefresh(false);
     } catch (e, st) {
-      _failure(e, st, 'auto-refresh off');
+      _suspendFailed = true;
+      _setStatus(AppCheckStatus.suspendFailed);
+      _failure(e, st, 'auto-refresh off (suspend will retry)');
+      return;
     }
+    _suspendFailed = false;
     _setStatus(AppCheckStatus.suspended);
     _info(
       'monitor suspended (gate closed: ${_gate.reason.name}); '
@@ -424,12 +531,12 @@ class AppCheckMonitor {
   /// new readiness so activation is not stuck waiting for an
   /// unrelated auth/profile change.
   static Future<void> markFirebaseReady() {
-    if (_gate.firebaseReady) return _inFlight ?? Future<void>.value();
+    if (_gate.firebaseReady) return _queue;
     return sync(_gate.copyWith(firebaseReady: true));
   }
 
   static Future<void> markFirebaseUnavailable() {
-    if (!_gate.firebaseReady) return _inFlight ?? Future<void>.value();
+    if (!_gate.firebaseReady) return _queue;
     return sync(_gate.copyWith(firebaseReady: false));
   }
 
@@ -444,10 +551,19 @@ class AppCheckMonitor {
     _activated = false;
     _activating = false;
     _activationFailed = false;
+    _suspendFailed = false;
     _wasOpen = false;
-    _inFlight = null;
-    unawaited(_tokenSub?.cancel());
+    _generation = 0;
+    _queue = Future<void>.value();
+    final sub = _tokenSub;
     _tokenSub = null;
+    if (sub != null) {
+      unawaited(() async {
+        try {
+          await sub.cancel();
+        } catch (_) {}
+      }());
+    }
     _setStatus(AppCheckStatus.idle);
   }
 

@@ -8,8 +8,11 @@ class FakeAppCheckBackend implements AppCheckBackend {
   final List<String> calls = [];
   final StreamController<bool> tokens = StreamController<bool>.broadcast();
   Completer<void>? activateGate;
+  Completer<void>? autoRefreshOffGate;
   bool failActivate = false;
   bool failFetch = false;
+  bool failTokenCancel = false;
+  int failAutoRefreshOffTimes = 0;
   bool tokenPresent = true;
 
   @override
@@ -29,10 +32,80 @@ class FakeAppCheckBackend implements AppCheckBackend {
   @override
   Future<void> setAutoRefresh(bool enabled) async {
     calls.add('autoRefresh:$enabled');
+    if (!enabled) {
+      await autoRefreshOffGate?.future;
+      if (failAutoRefreshOffTimes > 0) {
+        failAutoRefreshOffTimes--;
+        throw StateError('auto-refresh off failed');
+      }
+    }
   }
 
   @override
-  Stream<bool> get tokenPresence => tokens.stream;
+  Stream<bool> get tokenPresence =>
+      _GuardedStream(tokens.stream, () => failTokenCancel);
+}
+
+/// Stream whose subscription cancel throws while [failCancel] holds,
+/// to prove a failing cancel cannot skip the rest of a suspend.
+class _GuardedStream extends Stream<bool> {
+  _GuardedStream(this._inner, this._failCancel);
+
+  final Stream<bool> _inner;
+  final bool Function() _failCancel;
+
+  @override
+  StreamSubscription<bool> listen(
+    void Function(bool event)? onData, {
+    Function? onError,
+    void Function()? onDone,
+    bool? cancelOnError,
+  }) {
+    return _GuardedSubscription(
+      _inner.listen(
+        onData,
+        onError: onError,
+        onDone: onDone,
+        cancelOnError: cancelOnError,
+      ),
+      _failCancel,
+    );
+  }
+}
+
+class _GuardedSubscription implements StreamSubscription<bool> {
+  _GuardedSubscription(this._inner, this._failCancel);
+
+  final StreamSubscription<bool> _inner;
+  final bool Function() _failCancel;
+
+  @override
+  Future<void> cancel() async {
+    if (_failCancel()) throw StateError('token cancel failed');
+    await _inner.cancel();
+  }
+
+  @override
+  void onData(void Function(bool data)? handleData) =>
+      _inner.onData(handleData);
+
+  @override
+  void onError(Function? handleError) => _inner.onError(handleError);
+
+  @override
+  void onDone(void Function()? handleDone) => _inner.onDone(handleDone);
+
+  @override
+  void pause([Future<void>? resumeSignal]) => _inner.pause(resumeSignal);
+
+  @override
+  void resume() => _inner.resume();
+
+  @override
+  bool get isPaused => _inner.isPaused;
+
+  @override
+  Future<E> asFuture<E>([E? futureValue]) => _inner.asFuture<E>(futureValue);
 }
 
 AppCheckGate gate({
@@ -272,6 +345,117 @@ void main() {
 
     await AppCheckMonitor.markFirebaseUnavailable();
     expect(AppCheckMonitor.status, AppCheckStatus.suspended);
+  });
+
+  test('rapid close -> open cannot be overtaken by a stale suspend',
+      () async {
+    await AppCheckMonitor.sync(gate());
+    expect(AppCheckMonitor.status, AppCheckStatus.active);
+
+    // The suspend's auto-refresh-off hangs; the reopen is issued
+    // before it lands. Serialization must apply close then open in
+    // call order, ending active with auto-refresh back on.
+    backend.autoRefreshOffGate = Completer<void>();
+    final closing = AppCheckMonitor.sync(gate(isKids: true));
+    // Closing flips isMonitoring synchronously, queue or not.
+    expect(AppCheckMonitor.isMonitoring, isFalse);
+    final reopening = AppCheckMonitor.sync(gate());
+    await pumpEventQueue();
+    backend.autoRefreshOffGate!.complete();
+    await Future.wait([closing, reopening]);
+
+    expect(AppCheckMonitor.status, AppCheckStatus.active);
+    expect(AppCheckMonitor.isMonitoring, isTrue);
+    final offAt = backend.calls.indexOf('autoRefresh:false');
+    final onAt = backend.calls.lastIndexOf('autoRefresh:true');
+    expect(offAt, greaterThanOrEqualTo(0));
+    expect(onAt, greaterThan(offAt));
+    expect(backend.calls.last, 'fetchToken');
+  });
+
+  test('failed suspend is honest suspendFailed and retries on next sync',
+      () async {
+    await AppCheckMonitor.sync(gate());
+    expect(AppCheckMonitor.status, AppCheckStatus.active);
+
+    backend.failAutoRefreshOffTimes = 1;
+    // Never throws, and never claims suspended while auto-refresh
+    // may still be on.
+    await AppCheckMonitor.sync(gate(isKids: true));
+    expect(AppCheckMonitor.status, AppCheckStatus.suspendFailed);
+    expect(AppCheckMonitor.isMonitoring, isFalse);
+
+    // Re-syncing the identical closed gate retries the suspend.
+    await AppCheckMonitor.sync(gate(isKids: true));
+    expect(AppCheckMonitor.status, AppCheckStatus.suspended);
+    expect(
+      backend.calls.where((c) => c == 'autoRefresh:false'),
+      hasLength(2),
+    );
+
+    // And the gate can still reopen afterwards.
+    await AppCheckMonitor.sync(gate());
+    expect(AppCheckMonitor.status, AppCheckStatus.active);
+  });
+
+  test('throwing token cancel does not skip auto-refresh off', () async {
+    await AppCheckMonitor.sync(gate());
+    expect(AppCheckMonitor.status, AppCheckStatus.active);
+
+    backend.failTokenCancel = true;
+    await AppCheckMonitor.sync(gate(isKids: true));
+    expect(AppCheckMonitor.status, AppCheckStatus.suspended);
+    expect(backend.calls.last, 'autoRefresh:false');
+
+    // Reopening resubscribes cleanly; token events flow again.
+    backend.failTokenCancel = false;
+    await AppCheckMonitor.sync(gate());
+    expect(AppCheckMonitor.status, AppCheckStatus.active);
+    backend.tokens.add(false);
+    await pumpEventQueue();
+    expect(AppCheckMonitor.status, AppCheckStatus.activeNoToken);
+  });
+
+  test('activation failing after gate closed ends gateClosed, not failed',
+      () async {
+    backend.failActivate = true;
+    backend.activateGate = Completer<void>();
+    final activating = AppCheckMonitor.sync(gate());
+    await pumpEventQueue();
+    expect(AppCheckMonitor.status, AppCheckStatus.activating);
+
+    final closing = AppCheckMonitor.sync(gate(isKids: true));
+    backend.activateGate!.complete();
+    await Future.wait([activating, closing]);
+
+    // No failure badge in the Kids session, and reopening retries.
+    expect(AppCheckMonitor.status, AppCheckStatus.gateClosed);
+    backend.failActivate = false;
+    backend.activateGate = null;
+    await AppCheckMonitor.sync(gate());
+    expect(AppCheckMonitor.status, AppCheckStatus.active);
+  });
+
+  test('unsupported re-syncs are deduped (no repeated status/log)',
+      () async {
+    AppCheckMonitor.configureForTest(
+      backend,
+      providerKind: AppCheckProviderKind.unsupported,
+    );
+    var notifications = 0;
+    void listener() => notifications++;
+    AppCheckMonitor.statusNotifier.addListener(listener);
+    addTearDown(
+      () => AppCheckMonitor.statusNotifier.removeListener(listener),
+    );
+
+    await AppCheckMonitor.sync(gate());
+    await AppCheckMonitor.sync(gate());
+    await AppCheckMonitor.sync(gate());
+    expect(AppCheckMonitor.status, AppCheckStatus.unsupported);
+    expect(backend.calls, isEmpty);
+    // One transition into unsupported; identical re-syncs are no-ops.
+    expect(notifications, 1);
   });
 
   test('monitor exposes no token and gates no feature (structural)', () {
