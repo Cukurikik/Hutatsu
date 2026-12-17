@@ -1,0 +1,8 @@
+{
+  "status": "no-stable-release-published",
+  "version": null,
+  "download_url": null,
+  "sha256": null,
+  "signing_fingerprint_sha256": null,
+  "note": "Release signing is still being prepared; no stable release, checksum, or signing fingerprint is published yet. Official releases will appear on GitHub Releases and be recorded here."
+}
