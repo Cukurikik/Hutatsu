@@ -22,11 +22,45 @@
 /// ulang byte/hash artefak: seam wajib hanya memanggil
 /// plugin yang sudah lolos gate pasang/aktifkan fondasi
 /// dengan binding yang sama, dan memverifikasi ulang
-/// bila artefak berubah. URL audio/sumber di respons
-/// hanya diklasifikasi + dikanonikkan di sini; fetcher
-/// seam wajib cek resolusi DNS/IP dan membatasi port
-/// 443 sebelum mengambilnya (host privat via DNS belum
-/// tertutup di lapisan tanpa network ini).
+/// bila artefak berubah.
+///
+/// RESPONS BELUM BOLEH TAMPIL/DIAMBIL hanya karena
+/// terparse atau lolos validasi sintaksis
+/// ([hutatsuPluginReaderValidateResponse] /
+/// FromMap/Parse): itu tidak mengikat host URL ke
+/// manifest dan tidak memeriksa konteks saat ini.
+/// Sebelum menampilkan teks/definisi, memutar/mengambil
+/// audio, atau membuka tautan sumber, seam WAJIB
+/// memanggil [hutatsuPluginReaderValidateResponseForRequest]
+/// dengan konteks + manifest + binding TERKINI —
+/// fungsi itu menjalankan ulang gate pemanggilan
+/// (Kids/incognito/persetujuan bisa berubah sesudah
+/// request dikirim) dan hanya mengizinkan egress URL
+/// ke host entry/artifact manifest yang disetujui bila
+/// kemampuan networkFetch dinyatakan DAN disetujui.
+/// Fetcher seam tetap wajib cek resolusi DNS/IP dan
+/// membatasi port 443 sebelum mengambilnya (host
+/// privat via DNS belum tertutup di lapisan tanpa
+/// network ini), menolak redirect ke host/port lain
+/// (redirect adalah egress baru: validasi ulang penuh
+/// atau tolak), membatasi byte audio yang diunduh
+/// maksimum [hutatsuPluginReaderMaxAudioBytes] secara
+/// streaming (abort bila lewat, jangan percaya
+/// Content-Length/durasi metadata), dan memverifikasi
+/// Content-Type cocok dengan audioMimeType yang
+/// dinyatakan.
+///
+/// TEKS RESPONS ADALAH PLAIN TEXT SAJA: segmen TTS,
+/// definisi/contoh kamus, dan teks mode baca wajib
+/// dirender sebagai teks polos. DILARANG menafsirkannya
+/// sebagai HTML/markdown/SSML, meng-auto-link atau
+/// mengambil URL/gambar/sumber daya yang tertulis di
+/// dalam teks, atau membiarkan mesin TTS menafsirkan
+/// markup SSML dari segmen (escape/nonaktifkan SSML).
+/// URL di dalam teks bukan URL yang disetujui; hanya
+/// audioUrl/sourceUrl yang lolos validasi per-request
+/// di atas yang boleh diambil/dibuka, dan sourceUrl
+/// hanya atas ketukan eksplisit pengguna.
 library;
 
 import 'dart:convert';
@@ -115,7 +149,30 @@ const int hutatsuPluginReaderMaxDefinitionLength = 1000;
 const int hutatsuPluginReaderMaxExampleLength = 500;
 const int hutatsuPluginReaderMaxTermLength = 128;
 const int hutatsuPluginReaderMaxTransformedLength = 20000;
-const int hutatsuPluginReaderMaxAudioDurationMs = 4 * 60 * 60 * 1000;
+
+/// Durasi audio absolut maksimum. Request TTS maksimum
+/// 4000 karakter (±13 menit bicara wajar); 20 menit
+/// memberi kelonggaran jeda tanpa membuka audio
+/// berjam-jam untuk teks pendek. Validasi per-request
+/// juga mengikat durasi relatif ke panjang segmen.
+const int hutatsuPluginReaderMaxAudioDurationMs = 20 * 60 * 1000;
+
+/// Cap byte unduhan audio untuk seam fetcher (streaming,
+/// abort bila lewat): 20 menit suara 128 kbps ±19 MiB,
+/// jadi 32 MiB cukup untuk audio sah dan menutup
+/// unduhan tak terbatas dari URL yang disetujui.
+const int hutatsuPluginReaderMaxAudioBytes = 32 * 1024 * 1024;
+
+/// Cap panjang URL respons (audio/sumber), jauh di
+/// bawah 4096: path/query adalah kanal egress yang
+/// bisa mengkodekan teks yang disetujui, jadi total,
+/// path, dan query masing-masing dibatasi ketat.
+/// Audio tetap tanpa query sama sekali (peran
+/// entryOrArtifact); query sumber kamus hanya untuk
+/// parameter jinak pendek seperti `?kata=fajar`.
+const int hutatsuPluginReaderMaxUrlLength = 512;
+const int hutatsuPluginReaderMaxUrlPathLength = 256;
+const int hutatsuPluginReaderMaxUrlQueryLength = 128;
 const double hutatsuPluginReaderMinSpeechRate = 0.5;
 const double hutatsuPluginReaderMaxSpeechRate = 2.0;
 
@@ -307,28 +364,101 @@ bool _isForbiddenDataName(String name) {
   return _forbiddenDataNeedles.any(normalized.contains);
 }
 
-bool _hasForbiddenDataField(Object? value) {
-  if (value is Map) {
-    for (final entry in value.entries) {
-      final key = entry.key;
-      if (key is String && _isForbiddenDataName(key)) return true;
-      if (_hasForbiddenDataField(entry.value)) return true;
+/// Batas struktur map publik FromMap: kontrak sah
+/// paling dalam 3 tingkat (objek > list > objek
+/// segmen/definisi) dan di bawah 200 node. Batas ini
+/// jauh di atas kontrak sah, tetapi menutup map/list
+/// siklik atau bersarang sangat dalam yang membuat
+/// pemindaian rekursif crash stack overflow, dan
+/// struktur raksasa yang dipindai tanpa henti.
+const int _maxMapDepth = 16;
+const int _maxMapNodes = 1024;
+
+enum _MapScanReject { credentialField, forbiddenDataField, cyclicOrTooDeep }
+
+/// Pindai kunci kredensial + data terlarang di seluruh
+/// struktur secara ITERATIF dengan stack eksplisit,
+/// himpunan identitas container leluhur di jalur saat
+/// ini (siklus tertangkap; sub-struktur yang dipakai
+/// bersama di cabang lain/DAG tetap sah), dan cap
+/// kedalaman + jumlah node yang dihitung per kunjungan
+/// (DAG berlipat pun berhenti di cap). Null berarti
+/// bersih. Urutan hasil sama seperti sebelumnya:
+/// kredensial didahulukan atas data terlarang bila
+/// keduanya ada; struktur siklik/terlalu
+/// dalam/raksasa ditolak fail-closed walau belum tentu
+/// memuat keduanya.
+_MapScanReject? _scanMapFields(Map<String, dynamic> root) {
+  var foundCredential = false;
+  var foundForbidden = false;
+  var nodes = 0;
+  final ancestors = Set<Object>.identity();
+  // (nilai, kedalaman, penanda keluar container)
+  final stack = <(Object?, int, bool)>[(root, 0, false)];
+  while (stack.isNotEmpty) {
+    final (value, depth, isExit) = stack.removeLast();
+    if (isExit) {
+      ancestors.remove(value);
+      continue;
     }
-    return false;
+    if (value is Map) {
+      if (depth > _maxMapDepth || !ancestors.add(value)) {
+        return _MapScanReject.cyclicOrTooDeep;
+      }
+      nodes += value.length;
+      if (nodes > _maxMapNodes) {
+        return _MapScanReject.cyclicOrTooDeep;
+      }
+      stack.add((value, depth, true));
+      for (final entry in value.entries) {
+        final key = entry.key;
+        if (key is String) {
+          if (hutatsuPluginIsCredentialName(key)) {
+            foundCredential = true;
+          }
+          if (_isForbiddenDataName(key)) foundForbidden = true;
+        }
+        stack.add((entry.value, depth + 1, false));
+      }
+    } else if (value is List) {
+      if (depth > _maxMapDepth || !ancestors.add(value)) {
+        return _MapScanReject.cyclicOrTooDeep;
+      }
+      nodes += value.length;
+      if (nodes > _maxMapNodes) {
+        return _MapScanReject.cyclicOrTooDeep;
+      }
+      stack.add((value, depth, true));
+      for (final entry in value) {
+        stack.add((entry, depth + 1, false));
+      }
+    }
   }
-  if (value is List) return value.any(_hasForbiddenDataField);
-  return false;
+  if (foundCredential) return _MapScanReject.credentialField;
+  if (foundForbidden) return _MapScanReject.forbiddenDataField;
+  return null;
 }
 
 /// Teks konten (chapter/halaman/respons plugin):
 /// wajib non-kosong sesudah trim dan di bawah batas,
-/// tanpa kontrol selain tab/baris baru, tanpa bidi
-/// override/embedding/isolate dan mark arah yang bisa
-/// menyamarkan tampilan, tanpa karakter tag yang bisa
-/// menyembunyikan teks, tanpa format tak terlihat
-/// lain, dan tanpa surrogate tunggal. ZWJ/ZWNJ/ZWSP,
-/// variation selector emoji, dan soft hyphen tetap
-/// boleh karena sah di teks chapter nyata.
+/// tanpa kontrol selain tab/baris baru, dan tanpa
+/// karakter format/kontrol tak terlihat yang bisa
+/// menyamarkan tampilan atau menyembunyikan teks
+/// (kanal steganografi): SELURUH kategori Cf Unicode
+/// ditolak kecuali tiga yang sah di bawah — termasuk
+/// LRM/RLM (U+200E/U+200F), Mongolian vowel separator
+/// (U+180E), bidi override/embedding/isolate, Arabic
+/// format sign, shorthand/musical/Egyptian format
+/// control, dan karakter tag — ditambah blank/filler
+/// tak terlihat (braille blank U+2800, Hangul filler),
+/// variation selector selain VS15/VS16 (termasuk
+/// VS-supplement U+E0100..U+E01EF dan Mongolian FVS),
+/// combining grapheme joiner, Khmer inherent vowel
+/// tak terlihat, object replacement, noncharacter, dan
+/// surrogate tunggal. Yang TETAP boleh karena sah di
+/// teks chapter nyata: ZWJ/ZWNJ/ZWSP (emoji gabungan,
+/// skrip Arab/Indic, pemisah kata), VS15/VS16
+/// (presentasi teks/emoji), dan soft hyphen.
 bool _isValidReaderText(
   String value,
   int maxLength, {
@@ -347,21 +477,43 @@ bool _isValidReaderText(
     }
     if ((rune >= 0x7f && rune <= 0x9f) ||
         rune == 0x034f ||
+        // Kategori Cf selain soft hyphen (U+00AD) dan
+        // ZWSP/ZWNJ/ZWJ (U+200B..U+200D) yang sah:
+        (rune >= 0x0600 && rune <= 0x0605) ||
         rune == 0x061c ||
-        rune == 0x115f ||
-        rune == 0x1160 ||
-        rune == 0x2028 ||
-        rune == 0x2029 ||
+        rune == 0x06dd ||
+        rune == 0x070f ||
+        (rune >= 0x0890 && rune <= 0x0891) ||
+        rune == 0x08e2 ||
+        (rune >= 0x180b && rune <= 0x180f) ||
+        (rune >= 0x200e && rune <= 0x200f) ||
         (rune >= 0x202a && rune <= 0x202e) ||
-        (rune >= 0x2060 && rune <= 0x2064) ||
-        (rune >= 0x2066 && rune <= 0x2069) ||
-        (rune >= 0x206a && rune <= 0x206f) ||
-        rune == 0x3164 ||
-        rune == 0xffa0 ||
-        (rune >= 0xfff9 && rune <= 0xfffb) ||
+        (rune >= 0x2060 && rune <= 0x206f) ||
         rune == 0xfeff ||
+        (rune >= 0xfff9 && rune <= 0xfffb) ||
+        rune == 0x110bd ||
+        rune == 0x110cd ||
+        (rune >= 0x13430 && rune <= 0x1343f) ||
+        (rune >= 0x1bca0 && rune <= 0x1bca3) ||
+        (rune >= 0x1d173 && rune <= 0x1d17a) ||
         rune == 0xe0001 ||
         (rune >= 0xe0020 && rune <= 0xe007f) ||
+        // Blank/filler tak terlihat bukan Cf:
+        rune == 0x115f ||
+        rune == 0x1160 ||
+        (rune >= 0x17b4 && rune <= 0x17b5) ||
+        rune == 0x2028 ||
+        rune == 0x2029 ||
+        rune == 0x2800 ||
+        rune == 0x3164 ||
+        // Variation selector selain VS15/VS16 sah:
+        (rune >= 0xfe00 && rune <= 0xfe0d) ||
+        rune == 0xffa0 ||
+        rune == 0xfffc ||
+        (rune >= 0xe0100 && rune <= 0xe01ef) ||
+        // Noncharacter (termasuk akhir tiap plane):
+        (rune >= 0xfdd0 && rune <= 0xfdef) ||
+        (rune & 0xfffe) == 0xfffe ||
         (rune >= 0xd800 && rune <= 0xdfff)) {
       return false;
     }
@@ -421,6 +573,7 @@ enum HutatsuPluginReaderRequestReject {
   tooLarge,
   notJsonObject,
   duplicateKey,
+  cyclicOrTooDeep,
   credentialField,
   forbiddenDataField,
   unknownField,
@@ -544,13 +697,16 @@ HutatsuPluginReaderRequestResult hutatsuPluginReaderRequestFromMap(
   ) =>
       HutatsuPluginReaderRequestResult.rejected(reject);
 
-  if (hutatsuPluginHasCredentialField(map)) {
-    return rejected(HutatsuPluginReaderRequestReject.credentialField);
-  }
-  if (_hasForbiddenDataField(map)) {
-    return rejected(
-      HutatsuPluginReaderRequestReject.forbiddenDataField,
-    );
+  final scanReject = _scanMapFields(map);
+  if (scanReject != null) {
+    return rejected(switch (scanReject) {
+      _MapScanReject.cyclicOrTooDeep =>
+        HutatsuPluginReaderRequestReject.cyclicOrTooDeep,
+      _MapScanReject.credentialField =>
+        HutatsuPluginReaderRequestReject.credentialField,
+      _MapScanReject.forbiddenDataField =>
+        HutatsuPluginReaderRequestReject.forbiddenDataField,
+    });
   }
   for (final key in map.keys) {
     if (!_requestFields.contains(key)) {
@@ -665,6 +821,9 @@ String hutatsuPluginReaderRequestRejectMessage(
       'Permintaan plugin reader bukan objek JSON yang sah, ditolak.',
     HutatsuPluginReaderRequestReject.duplicateKey =>
       'Permintaan plugin reader memuat kunci duplikat, ditolak.',
+    HutatsuPluginReaderRequestReject.cyclicOrTooDeep =>
+      'Struktur permintaan plugin reader siklik, terlalu '
+          'dalam, atau terlalu besar, ditolak.',
     HutatsuPluginReaderRequestReject.credentialField =>
       'Plugin reader tidak boleh membawa field kredensial, ditolak.',
     HutatsuPluginReaderRequestReject.forbiddenDataField =>
@@ -701,6 +860,7 @@ enum HutatsuPluginReaderResponseReject {
   tooLarge,
   notJsonObject,
   duplicateKey,
+  cyclicOrTooDeep,
   credentialField,
   forbiddenDataField,
   unknownField,
@@ -722,6 +882,20 @@ enum HutatsuPluginReaderResponseReject {
   invalidRequest,
   operationMismatch,
   termMismatch,
+
+  /// Gate pemanggilan ulang (konteks/manifest/binding
+  /// terkini) tidak mengizinkan; rincian di hasil
+  /// validasi per-request.
+  gateNotAllowed,
+
+  /// Host audioUrl/sourceUrl bukan host entry/artifact
+  /// manifest yang disetujui persis.
+  egressHostNotApproved,
+
+  /// URL respons ada tetapi kemampuan networkFetch
+  /// tidak dinyatakan manifest dan/atau tidak
+  /// disetujui eksplisit.
+  networkFetchNotApproved,
 }
 
 class HutatsuPluginReaderSegment {
@@ -765,7 +939,11 @@ class HutatsuPluginReaderResponse {
   final List<HutatsuPluginReaderSegment> segments;
 
   /// URL audio TTS: HTTPS kanonik publik, tanpa query,
-  /// bukan privat/blacklist (peran entry fondasi).
+  /// bukan privat/blacklist (peran entry fondasi),
+  /// port 443 saja, panjang total/path dibatasi ketat.
+  /// BELUM izin mengambil: host wajib terikat ke
+  /// entry/artifact manifest + networkFetch disetujui
+  /// di validasi per-request.
   final String? audioUrl;
   final String? audioMimeType;
   final int? audioDurationMs;
@@ -773,7 +951,11 @@ class HutatsuPluginReaderResponse {
   final List<HutatsuPluginReaderDefinition> definitions;
 
   /// URL sumber kamus: HTTPS kanonik publik, query
-  /// non-kredensial boleh (peran homepage fondasi).
+  /// non-kredensial pendek boleh (peran homepage
+  /// fondasi), port 443 saja, panjang total/path/query
+  /// dibatasi ketat. BELUM izin membuka: host wajib
+  /// terikat ke entry/artifact manifest + networkFetch
+  /// disetujui di validasi per-request.
   final String? sourceUrl;
   final String? transformedText;
 }
@@ -834,6 +1016,20 @@ HutatsuPluginReaderResponseReject? _urlResponseReject(
   required HutatsuPluginReaderResponseReject badUrl,
   required bool requireCanonical,
 }) {
+  // Path/query URL adalah kanal egress pengkode teks:
+  // batasi jauh di bawah 4096 sebelum klasifikasi lain,
+  // dan port selain 443 tidak pernah sah untuk URL
+  // respons (bentuk kanonik membuang :443, jadi port
+  // eksplisit apa pun yang tersisa adalah port lain).
+  if (raw.length > hutatsuPluginReaderMaxUrlLength) return badUrl;
+  final parsed = Uri.tryParse(raw.trim());
+  if (parsed != null &&
+      (parsed.path.length > hutatsuPluginReaderMaxUrlPathLength ||
+          parsed.query.length >
+              hutatsuPluginReaderMaxUrlQueryLength ||
+          (parsed.hasPort && parsed.port != 443))) {
+    return badUrl;
+  }
   final urlClass = hutatsuPluginClassifyUrl(raw, role: role);
   switch (urlClass) {
     case HutatsuPluginUrlClass.ok:
@@ -854,7 +1050,12 @@ HutatsuPluginReaderResponseReject? _urlResponseReject(
   return null;
 }
 
-/// Validasi respons yang dibangun manual; null lolos.
+/// Validasi SINTAKSIS respons yang dibangun manual;
+/// null lolos. Ini BUKAN izin tampil/ambil/buka:
+/// host URL belum terikat manifest, networkFetch
+/// belum diperiksa, konteks belum di-gate ulang.
+/// Seam wajib memakai
+/// [hutatsuPluginReaderValidateResponseForRequest].
 HutatsuPluginReaderResponseReject? hutatsuPluginReaderValidateResponse(
   HutatsuPluginReaderResponse response,
 ) {
@@ -1016,15 +1217,16 @@ HutatsuPluginReaderResponseResult hutatsuPluginReaderResponseFromMap(
   ) =>
       HutatsuPluginReaderResponseResult.rejected(reject);
 
-  if (hutatsuPluginHasCredentialField(map)) {
-    return rejected(
-      HutatsuPluginReaderResponseReject.credentialField,
-    );
-  }
-  if (_hasForbiddenDataField(map)) {
-    return rejected(
-      HutatsuPluginReaderResponseReject.forbiddenDataField,
-    );
+  final scanReject = _scanMapFields(map);
+  if (scanReject != null) {
+    return rejected(switch (scanReject) {
+      _MapScanReject.cyclicOrTooDeep =>
+        HutatsuPluginReaderResponseReject.cyclicOrTooDeep,
+      _MapScanReject.credentialField =>
+        HutatsuPluginReaderResponseReject.credentialField,
+      _MapScanReject.forbiddenDataField =>
+        HutatsuPluginReaderResponseReject.forbiddenDataField,
+    });
   }
   for (final key in map.keys) {
     if (!_responseFields.contains(key)) {
@@ -1071,7 +1273,17 @@ HutatsuPluginReaderResponseResult hutatsuPluginReaderResponseFromMap(
           HutatsuPluginReaderResponseReject.badSegments,
         );
       }
+      // Batas jumlah/total diperiksa SEBELUM membangun
+      // list hasil: list raksasa ditolak dari panjangnya
+      // saja, tanpa iterasi/membangun salinan raksasa.
+      if (segmentsRaw.isEmpty ||
+          segmentsRaw.length > hutatsuPluginReaderMaxSegments) {
+        return rejected(
+          HutatsuPluginReaderResponseReject.badSegments,
+        );
+      }
       final segments = <HutatsuPluginReaderSegment>[];
+      var segmentsTotalLength = 0;
       for (final entry in segmentsRaw) {
         if (entry is! Map<String, dynamic>) {
           return rejected(
@@ -1086,7 +1298,15 @@ HutatsuPluginReaderResponseResult hutatsuPluginReaderResponseFromMap(
           }
         }
         final text = entry['text'];
-        if (text is! String) {
+        if (text is! String ||
+            text.length > hutatsuPluginReaderMaxSegmentLength) {
+          return rejected(
+            HutatsuPluginReaderResponseReject.badSegments,
+          );
+        }
+        segmentsTotalLength += text.length;
+        if (segmentsTotalLength >
+            hutatsuPluginReaderMaxSegmentsTotalLength) {
           return rejected(
             HutatsuPluginReaderResponseReject.badSegments,
           );
@@ -1153,6 +1373,15 @@ HutatsuPluginReaderResponseResult hutatsuPluginReaderResponseFromMap(
           HutatsuPluginReaderResponseReject.badDefinitions,
         );
       }
+      // Sama seperti segmen: batas jumlah sebelum
+      // membangun list hasil apa pun.
+      if (definitionsRaw.isEmpty ||
+          definitionsRaw.length >
+              hutatsuPluginReaderMaxDefinitions) {
+        return rejected(
+          HutatsuPluginReaderResponseReject.badDefinitions,
+        );
+      }
       final definitions = <HutatsuPluginReaderDefinition>[];
       for (final entry in definitionsRaw) {
         if (entry is! Map<String, dynamic>) {
@@ -1173,9 +1402,14 @@ HutatsuPluginReaderResponseResult hutatsuPluginReaderResponseFromMap(
         final partOfSpeech = entry['partOfSpeech'];
         final example = entry['example'];
         if (definition is! String ||
+            definition.length >
+                hutatsuPluginReaderMaxDefinitionLength ||
             (entry.containsKey('partOfSpeech') &&
                 partOfSpeech is! String) ||
-            (entry.containsKey('example') && example is! String)) {
+            (entry.containsKey('example') &&
+                (example is! String ||
+                    example.length >
+                        hutatsuPluginReaderMaxExampleLength))) {
           return rejected(
             HutatsuPluginReaderResponseReject.badDefinitions,
           );
@@ -1267,32 +1501,143 @@ HutatsuPluginReaderResponseResult hutatsuPluginParseReaderResponse(
   return hutatsuPluginReaderResponseFromMap(map);
 }
 
-/// Cocokkan respons ke request-nya: keduanya wajib sah
-/// sendiri, operasi wajib sama, dan istilah kamus yang
-/// dikembalikan wajib persis istilah yang diminta.
-/// Null berarti cocok.
-HutatsuPluginReaderResponseReject?
-    hutatsuPluginReaderValidateResponseForRequest(
-  HutatsuPluginReaderRequest request,
-  HutatsuPluginReaderResponse response,
-) {
-  if (hutatsuPluginReaderValidateRequest(request) != null) {
-    return HutatsuPluginReaderResponseReject.invalidRequest;
+/// Hasil validasi respons terhadap request + konteks
+/// terkini. [isAllowed] hanya true bila gate ulang,
+/// kecocokan request, cap bengkak, dan aturan egress
+/// URL semuanya lolos; [gateResult] terisi bila gate
+/// ulang yang menolak, supaya seam bisa menampilkan
+/// pesan gate yang persis.
+class HutatsuPluginReaderResponseForRequestResult {
+  const HutatsuPluginReaderResponseForRequestResult.ok()
+      : reject = null,
+        gateResult = null;
+  const HutatsuPluginReaderResponseForRequestResult.rejected(
+    this.reject, {
+    this.gateResult,
+  });
+
+  final HutatsuPluginReaderResponseReject? reject;
+  final HutatsuPluginReaderGateResult? gateResult;
+  bool get isAllowed => reject == null;
+}
+
+/// Satu-satunya pintu izin tampil/ambil/buka respons
+/// reader. Seam WAJIB memanggil ini dengan konteks +
+/// manifest + binding TERKINI sebelum menampilkan
+/// teks/definisi, mengambil/memutar audio, atau
+/// membuka tautan sumber — validasi sintaksis/parse
+/// saja tidak pernah cukup.
+///
+/// Urutan fail-closed: gate pemanggilan dijalankan
+/// ULANG lebih dulu (identitas/Kids/incognito/
+/// persetujuan bisa berubah sesudah request dikirim;
+/// manifest yang diganti sesudah persetujuan tertangkap
+/// binding), lalu respons wajib sah sintaksis, operasi
+/// sama, istilah kamus persis yang diminta, dan konten
+/// tidak membengkak jauh melampaui teks yang disetujui
+/// (TTS/mode baca 2x + 512; kamus total definisi+contoh
+/// maksimum 1024 + 128 per karakter istilah, di bawah
+/// cap absolutnya).
+///
+/// EGRESS URL (desain fail-closed terkuat, dua lapis
+/// sekaligus): audioUrl/sourceUrl hanya boleh ada bila
+/// (1) host-nya PERSIS host entryUrl atau artifactUrl
+/// manifest yang disetujui — subdomain/host lain/host
+/// homepage tidak cukup, karena homepage hanya tautan
+/// tampil yang tidak pernah disetujui sebagai tujuan
+/// egress — dan (2) kemampuan networkFetch dinyatakan
+/// manifest DAN disetujui eksplisit. Plugin tanpa
+/// networkFetch tetap boleh menjawab teks/definisi
+/// tanpa URL. Panjang total/path/query URL dan port
+/// 443 sudah dibatasi validasi sintaksis, dan durasi
+/// audio diikat relatif ke panjang segmen (maksimum
+/// 30 detik + 250 ms per karakter segmen; bicara wajar
+/// ±70 ms per karakter) di bawah cap absolutnya.
+HutatsuPluginReaderResponseForRequestResult
+    hutatsuPluginReaderValidateResponseForRequest({
+  required HutatsuPluginGateContext context,
+  required HutatsuPluginManifest manifest,
+  required HutatsuPluginConsentBinding? consentBinding,
+  required HutatsuPluginReaderRequest request,
+  required HutatsuPluginReaderResponse response,
+}) {
+  HutatsuPluginReaderResponseForRequestResult rejected(
+    HutatsuPluginReaderResponseReject reject, {
+    HutatsuPluginReaderGateResult? gateResult,
+  }) =>
+      HutatsuPluginReaderResponseForRequestResult.rejected(
+        reject,
+        gateResult: gateResult,
+      );
+
+  final gateResult = hutatsuPluginReaderGate(
+    context: context,
+    manifest: manifest,
+    operation: request.operation,
+    request: request,
+    consentBinding: consentBinding,
+  );
+  if (!gateResult.isAllowed) {
+    // Request rusak juga tertahan di sini sebagai
+    // requestInvalid gate; invalidRequest dipertahankan
+    // untuk pemanggil yang membedakan sebabnya.
+    if (gateResult.decision ==
+        HutatsuPluginReaderGateDecision.requestInvalid) {
+      return rejected(
+        HutatsuPluginReaderResponseReject.invalidRequest,
+        gateResult: gateResult,
+      );
+    }
+    return rejected(
+      HutatsuPluginReaderResponseReject.gateNotAllowed,
+      gateResult: gateResult,
+    );
   }
   final responseReject = hutatsuPluginReaderValidateResponse(response);
-  if (responseReject != null) return responseReject;
+  if (responseReject != null) return rejected(responseReject);
   if (response.operation != request.operation) {
-    return HutatsuPluginReaderResponseReject.operationMismatch;
+    return rejected(
+      HutatsuPluginReaderResponseReject.operationMismatch,
+    );
   }
   if (request.operation == HutatsuPluginReaderOperation.dictionary &&
       response.term != request.text) {
-    return HutatsuPluginReaderResponseReject.termMismatch;
+    return rejected(HutatsuPluginReaderResponseReject.termMismatch);
   }
+
+  // Egress URL: host terikat entry/artifact manifest
+  // yang disetujui + networkFetch dinyatakan dan
+  // disetujui. Gate di atas sudah menolak networkFetch
+  // yang dinyatakan tetapi belum disetujui; pemeriksaan
+  // di sini menutup URL dari plugin yang tidak
+  // menyatakan networkFetch sama sekali.
+  final egressUrl = response.audioUrl ?? response.sourceUrl;
+  if (egressUrl != null) {
+    if (!manifest.capabilities
+            .contains(HutatsuPluginCapability.networkFetch) ||
+        !context.approvedCapabilities
+            .contains(HutatsuPluginCapability.networkFetch)) {
+      return rejected(
+        HutatsuPluginReaderResponseReject.networkFetchNotApproved,
+      );
+    }
+    final approvedHosts = <String>{
+      Uri.parse(manifest.entryUrl).host,
+      Uri.parse(manifest.artifactUrl).host,
+    };
+    if (!approvedHosts.contains(Uri.parse(egressUrl).host)) {
+      return rejected(
+        HutatsuPluginReaderResponseReject.egressHostNotApproved,
+      );
+    }
+  }
+
   // Respons tidak boleh membengkak jauh melampaui teks
   // yang disetujui: plugin tidak bisa menyuntikkan
-  // konten panjang yang tidak diminta ke TTS/mode baca.
-  // Kelonggaran 2x + 512 menampung normalisasi wajar
-  // (angka jadi kata, pemformatan ulang).
+  // konten panjang yang tidak diminta ke TTS/mode baca/
+  // kamus. Kelonggaran menampung normalisasi wajar
+  // (angka jadi kata, pemformatan ulang, definisi
+  // beberapa arti untuk istilah pendek).
   final maxResponseLength = request.text.length * 2 + 512;
   if (request.operation == HutatsuPluginReaderOperation.tts) {
     final total = response.segments.fold<int>(
@@ -1300,14 +1645,34 @@ HutatsuPluginReaderResponseReject?
       (sum, segment) => sum + segment.text.length,
     );
     if (total > maxResponseLength) {
-      return HutatsuPluginReaderResponseReject.badSegments;
+      return rejected(HutatsuPluginReaderResponseReject.badSegments);
+    }
+    final duration = response.audioDurationMs;
+    if (duration != null && duration > 30000 + total * 250) {
+      return rejected(
+        HutatsuPluginReaderResponseReject.badAudioDuration,
+      );
+    }
+  }
+  if (request.operation == HutatsuPluginReaderOperation.dictionary) {
+    final total = response.definitions.fold<int>(
+      0,
+      (sum, entry) =>
+          sum + entry.definition.length + (entry.example?.length ?? 0),
+    );
+    if (total > 1024 + request.text.length * 128) {
+      return rejected(
+        HutatsuPluginReaderResponseReject.badDefinitions,
+      );
     }
   }
   if (request.operation == HutatsuPluginReaderOperation.readingMode &&
       (response.transformedText?.length ?? 0) > maxResponseLength) {
-    return HutatsuPluginReaderResponseReject.badTransformedText;
+    return rejected(
+      HutatsuPluginReaderResponseReject.badTransformedText,
+    );
   }
-  return null;
+  return const HutatsuPluginReaderResponseForRequestResult.ok();
 }
 
 String hutatsuPluginReaderResponseRejectMessage(
@@ -1320,6 +1685,9 @@ String hutatsuPluginReaderResponseRejectMessage(
       'Respons plugin reader bukan objek JSON yang sah, ditolak.',
     HutatsuPluginReaderResponseReject.duplicateKey =>
       'Respons plugin reader memuat kunci duplikat, ditolak.',
+    HutatsuPluginReaderResponseReject.cyclicOrTooDeep =>
+      'Struktur respons plugin reader siklik, terlalu '
+          'dalam, atau terlalu besar, ditolak.',
     HutatsuPluginReaderResponseReject.credentialField =>
       'Plugin reader tidak boleh membawa field kredensial, ditolak.',
     HutatsuPluginReaderResponseReject.forbiddenDataField =>
@@ -1364,6 +1732,15 @@ String hutatsuPluginReaderResponseRejectMessage(
     HutatsuPluginReaderResponseReject.termMismatch =>
       'Istilah kamus yang dikembalikan tidak sama dengan '
           'yang diminta, ditolak.',
+    HutatsuPluginReaderResponseReject.gateNotAllowed =>
+      'Konteks saat ini tidak mengizinkan plugin reader, '
+          'respons ditahan.',
+    HutatsuPluginReaderResponseReject.egressHostNotApproved =>
+      'Domain URL respons bukan domain sumber plugin yang '
+          'disetujui, ditolak.',
+    HutatsuPluginReaderResponseReject.networkFetchNotApproved =>
+      'Plugin reader belum disetujui mengambil data dari '
+          'jaringan, URL respons ditolak.',
   };
 }
 
@@ -1428,9 +1805,11 @@ class HutatsuPluginReaderGateResult {
 /// → kemampuan operasi tidak dinyatakan → persetujuan
 /// tidak terikat manifest persis ini → kemampuan
 /// sensitif (termasuk kemampuan operasi, kemampuan
-/// sensitif lain yang dinyatakan mis. networkFetch, dan
-/// ownStorage yang bisa menyimpan teks disetujui) belum
-/// disetujui eksplisit satu per satu → request
+/// sensitif lain yang dinyatakan mis. networkFetch,
+/// ownStorage yang bisa menyimpan teks disetujui, dan
+/// chapterProvide/pageProvide/subtitleProvide yang
+/// menyediakan isi bacaan) belum disetujui eksplisit
+/// satu per satu → request
 /// tidak sah/operasi tidak sama. Binding wajib selalu:
 /// ketiga operasi reader sensitif.
 HutatsuPluginReaderGateResult hutatsuPluginReaderGate({
@@ -1535,15 +1914,25 @@ HutatsuPluginReaderGateResult hutatsuPluginReaderGate({
       HutatsuPluginReaderGateDecision.consentBindingMismatch,
     );
   }
-  // ownStorage ikut wajib disetujui di gate reader
-  // walau fondasi tidak menggolongkannya sensitif:
-  // penyimpanan sendiri bisa menyimpan teks yang
-  // disetujui melampaui satu operasi ini.
+  // ownStorage dan chapter/page/subtitleProvide ikut
+  // wajib disetujui eksplisit di gate reader walau
+  // fondasi tidak menggolongkannya sensitif (golongan
+  // fondasi tidak diubah: subtitleProvide juga milik
+  // kind player): penyimpanan sendiri bisa menyimpan
+  // teks yang disetujui melampaui satu operasi ini,
+  // dan penyedia chapter/halaman/subtitle menentukan
+  // isi bacaan yang dilihat pengguna, jadi ketiganya
+  // tidak boleh ikut terpasang senyap bersama operasi
+  // TTS/kamus/mode baca yang disetujui.
   final requiredApprovals = <HutatsuPluginCapability>{
     ...manifest.sensitiveCapabilities,
-    if (manifest.capabilities
-        .contains(HutatsuPluginCapability.ownStorage))
+    for (final capability in const [
       HutatsuPluginCapability.ownStorage,
+      HutatsuPluginCapability.chapterProvide,
+      HutatsuPluginCapability.pageProvide,
+      HutatsuPluginCapability.subtitleProvide,
+    ])
+      if (manifest.capabilities.contains(capability)) capability,
   };
   final missing =
       requiredApprovals.difference(context.approvedCapabilities);

@@ -161,6 +161,27 @@ HutatsuPluginReaderGateResult gate({
   );
 }
 
+HutatsuPluginReaderResponseForRequestResult validateForRequest(
+  HutatsuPluginReaderRequest request,
+  HutatsuPluginReaderResponse response, {
+  HutatsuPluginManifest? plugin,
+  HutatsuPluginGateContext? ctx,
+  HutatsuPluginConsentBinding? binding,
+  bool useBinding = true,
+}) {
+  final pluginManifest = plugin ?? manifest();
+  return hutatsuPluginReaderValidateResponseForRequest(
+    context: ctx ?? context(),
+    manifest: pluginManifest,
+    consentBinding: useBinding
+        ? (binding ??
+            HutatsuPluginConsentBinding.fromManifest(pluginManifest))
+        : null,
+    request: request,
+    response: response,
+  );
+}
+
 void main() {
   group('manifest plugin reader', () {
     test('manifest reader sah: 3 kemampuan sensitif reader-only', () {
@@ -930,34 +951,34 @@ void main() {
       }
 
       expect(
-        hutatsuPluginReaderValidateResponseForRequest(
+        validateForRequest(
           dictionaryRequest,
           dictionaryResponse('fajar'),
-        ),
-        isNull,
+        ).isAllowed,
+        isTrue,
       );
       expect(
-        hutatsuPluginReaderValidateResponseForRequest(
+        validateForRequest(
           dictionaryRequest,
           dictionaryResponse('senja'),
-        ),
+        ).reject,
         HutatsuPluginReaderResponseReject.termMismatch,
       );
       expect(
-        hutatsuPluginReaderValidateResponseForRequest(
+        validateForRequest(
           requestFor(HutatsuPluginReaderOperation.tts),
           dictionaryResponse('fajar'),
-        ),
+        ).reject,
         HutatsuPluginReaderResponseReject.operationMismatch,
       );
       expect(
-        hutatsuPluginReaderValidateResponseForRequest(
+        validateForRequest(
           requestFor(
             HutatsuPluginReaderOperation.dictionary,
             textApproved: false,
           ),
           dictionaryResponse('fajar'),
-        ),
+        ).reject,
         HutatsuPluginReaderResponseReject.invalidRequest,
       );
     });
@@ -991,18 +1012,18 @@ void main() {
         text: 'Pendek.',
       );
       expect(
-        hutatsuPluginReaderValidateResponseForRequest(
+        validateForRequest(
           shortRequest,
           HutatsuPluginReaderResponse(
             schemaVersion: 1,
             operation: HutatsuPluginReaderOperation.readingMode,
             transformedText: 'x' * 2000,
           ),
-        ),
+        ).reject,
         HutatsuPluginReaderResponseReject.badTransformedText,
       );
       expect(
-        hutatsuPluginReaderValidateResponseForRequest(
+        validateForRequest(
           requestFor(HutatsuPluginReaderOperation.tts, text: 'Halo.'),
           HutatsuPluginReaderResponse(
             schemaVersion: 1,
@@ -1011,7 +1032,7 @@ void main() {
               HutatsuPluginReaderSegment(text: 'x' * 1000),
             ],
           ),
-        ),
+        ).reject,
         HutatsuPluginReaderResponseReject.badSegments,
       );
     });
@@ -1313,6 +1334,601 @@ void main() {
           ),
         ),
         contains('bukan plugin reader'),
+      );
+    });
+  });
+
+  group('regresi verdict FAIL 08:46 JST', () {
+    HutatsuPluginManifest networkPlugin({
+      String? homepageUrl,
+    }) {
+      return manifest(
+        capabilities: const [
+          HutatsuPluginCapability.ttsProvide,
+          HutatsuPluginCapability.dictionaryProvide,
+          HutatsuPluginCapability.networkFetch,
+        ],
+        homepageUrl: homepageUrl,
+      );
+    }
+
+    HutatsuPluginGateContext networkContext() {
+      return context(approved: const {
+        HutatsuPluginCapability.ttsProvide,
+        HutatsuPluginCapability.dictionaryProvide,
+        HutatsuPluginCapability.networkFetch,
+      });
+    }
+
+    HutatsuPluginReaderResponse ttsAudio(
+      String audioUrl, {
+      int? durationMs = 3000,
+    }) {
+      return HutatsuPluginReaderResponse(
+        schemaVersion: 1,
+        operation: HutatsuPluginReaderOperation.tts,
+        segments: const [
+          HutatsuPluginReaderSegment(
+            text: 'Bab satu dimulai di pagi hari.',
+          ),
+        ],
+        audioUrl: audioUrl,
+        audioMimeType: 'audio/mpeg',
+        audioDurationMs: durationMs,
+      );
+    }
+
+    test('H1: host audio terikat entry/artifact + networkFetch',
+        () {
+      final plugin = networkPlugin();
+      final request = requestFor(HutatsuPluginReaderOperation.tts);
+      for (final url in const [
+        'https://plugins.example.com/audio/bab1.mp3',
+        'https://cdn.example.com/audio/bab1.mp3',
+      ]) {
+        expect(
+          validateForRequest(
+            request,
+            ttsAudio(url),
+            plugin: plugin,
+            ctx: networkContext(),
+          ).isAllowed,
+          isTrue,
+          reason: url,
+        );
+      }
+      // Host lain sah secara sintaksis, tetapi egress
+      // ditolak: parse/validasi sintaksis bukan izin.
+      final foreign = ttsAudio('https://example.com/audio.mp3');
+      expect(hutatsuPluginReaderValidateResponse(foreign), isNull);
+      expect(
+        validateForRequest(
+          request,
+          foreign,
+          plugin: plugin,
+          ctx: networkContext(),
+        ).reject,
+        HutatsuPluginReaderResponseReject.egressHostNotApproved,
+      );
+      // Subdomain host yang disetujui pun bukan host persis.
+      expect(
+        validateForRequest(
+          request,
+          ttsAudio('https://sub.plugins.example.com/audio.mp3'),
+          plugin: plugin,
+          ctx: networkContext(),
+        ).reject,
+        HutatsuPluginReaderResponseReject.egressHostNotApproved,
+      );
+      // Tanpa networkFetch dinyatakan, URL di host entry
+      // sendiri tetap ditolak; teks tanpa URL tetap boleh.
+      expect(
+        validateForRequest(
+          request,
+          ttsAudio('https://plugins.example.com/audio.mp3'),
+        ).reject,
+        HutatsuPluginReaderResponseReject.networkFetchNotApproved,
+      );
+      // networkFetch dinyatakan tetapi belum disetujui:
+      // gate ulang yang menahan, dengan rincian gate.
+      final unapproved = validateForRequest(
+        request,
+        ttsAudio('https://plugins.example.com/audio.mp3'),
+        plugin: plugin,
+      );
+      expect(
+        unapproved.reject,
+        HutatsuPluginReaderResponseReject.gateNotAllowed,
+      );
+      expect(
+        unapproved.gateResult!.decision,
+        HutatsuPluginReaderGateDecision
+            .sensitiveCapabilityNotApproved,
+      );
+      expect(unapproved.gateResult!.missingCapabilities, {
+        HutatsuPluginCapability.networkFetch,
+      });
+    });
+
+    test('H1: sourceUrl kamus terikat host yang sama', () {
+      final plugin = networkPlugin(
+        homepageUrl: 'https://home.example.com/reader',
+      );
+      final request =
+          requestFor(HutatsuPluginReaderOperation.dictionary);
+      HutatsuPluginReaderResponse dictionary(String? sourceUrl) {
+        return HutatsuPluginReaderResponse(
+          schemaVersion: 1,
+          operation: HutatsuPluginReaderOperation.dictionary,
+          term: 'fajar',
+          definitions: const [
+            HutatsuPluginReaderDefinition(
+              definition: 'Cahaya kemerahan sebelum matahari terbit.',
+            ),
+          ],
+          sourceUrl: sourceUrl,
+        );
+      }
+
+      expect(
+        validateForRequest(
+          request,
+          dictionary('https://cdn.example.com/kamus?kata=fajar'),
+          plugin: plugin,
+          ctx: networkContext(),
+        ).isAllowed,
+        isTrue,
+      );
+      for (final url in const [
+        'https://example.com/kamus?kata=fajar',
+        // Homepage hanya tautan tampil, bukan tujuan
+        // egress yang disetujui.
+        'https://home.example.com/kamus?kata=fajar',
+      ]) {
+        expect(
+          validateForRequest(
+            request,
+            dictionary(url),
+            plugin: plugin,
+            ctx: networkContext(),
+          ).reject,
+          HutatsuPluginReaderResponseReject.egressHostNotApproved,
+          reason: url,
+        );
+      }
+      expect(
+        validateForRequest(
+          request,
+          dictionary('https://plugins.example.com/kamus'),
+        ).reject,
+        HutatsuPluginReaderResponseReject.networkFetchNotApproved,
+      );
+      // Tanpa URL, kamus tanpa networkFetch tetap boleh.
+      expect(
+        validateForRequest(request, dictionary(null)).isAllowed,
+        isTrue,
+      );
+    });
+
+    test('H1: panjang URL/path/query + port dibatasi ketat', () {
+      expect(hutatsuPluginReaderMaxUrlLength, lessThan(4096));
+      expect(hutatsuPluginReaderMaxUrlPathLength, lessThan(4096));
+      expect(hutatsuPluginReaderMaxUrlQueryLength, lessThan(4096));
+      HutatsuPluginReaderResponseReject? audioReject(String url) {
+        return hutatsuPluginReaderResponseFromMap({
+          'schemaVersion': 1,
+          'operation': 'tts',
+          'segments': [
+            {'text': 'Halo.'},
+          ],
+          'audioUrl': url,
+          'audioMimeType': 'audio/mpeg',
+        }).reject;
+      }
+
+      expect(
+        audioReject(
+          'https://plugins.example.com/${'a' * 260}.mp3',
+        ),
+        HutatsuPluginReaderResponseReject.badAudioUrl,
+      );
+      expect(
+        audioReject('https://plugins.example.com:8443/a.mp3'),
+        HutatsuPluginReaderResponseReject.badAudioUrl,
+      );
+      HutatsuPluginReaderResponseReject? sourceReject(String url) {
+        return hutatsuPluginReaderResponseFromMap({
+          'schemaVersion': 1,
+          'operation': 'dictionary',
+          'term': 'fajar',
+          'definitions': [
+            {'definition': 'Cahaya pagi.'},
+          ],
+          'sourceUrl': url,
+        }).reject;
+      }
+
+      expect(
+        sourceReject('https://example.com/k?q=${'a' * 127}'),
+        HutatsuPluginReaderResponseReject.badSourceUrl,
+      );
+      expect(
+        sourceReject('https://example.com:8443/kamus'),
+        HutatsuPluginReaderResponseReject.badSourceUrl,
+      );
+      // Total > 512 walau path/query masing-masing di
+      // bawah cap-nya.
+      expect(
+        sourceReject(
+          'https://${'a' * 60}.${'b' * 60}.example.com'
+          '/${'c' * 249}?q=${'d' * 120}',
+        ),
+        HutatsuPluginReaderResponseReject.badSourceUrl,
+      );
+      // Query tepat di batas tetap sah secara sintaksis.
+      expect(
+        sourceReject('https://example.com/k?q=${'a' * 126}'),
+        isNull,
+      );
+    });
+
+    test('M1: format-control tak terlihat ditolak, yang sah lolos',
+        () {
+      const badRunes = [
+        0x200e, // LRM
+        0x200f, // RLM
+        0x180e, // Mongolian vowel separator
+        0x2800, // braille blank
+        0xe0100, // VS-supplement awal
+        0xe01ef, // VS-supplement akhir
+        0xfe00, // VS1
+        0xfe0d, // VS14
+        0x0600, 0x06dd, 0x070f, 0x0890, 0x08e2, // format Arab/Syriac
+        0x180b, 0x180f, // Mongolian FVS
+        0x110bd, 0x13430, 0x1bca0, 0x1d173, // format lain
+        0x17b4, 0xfffc, 0xfdd0, 0x1fffe, 0x2065,
+      ];
+      for (final rune in badRunes) {
+        final text = 'teks${String.fromCharCode(rune)}tersamar';
+        expect(
+          hutatsuPluginReaderValidateRequest(
+            requestFor(HutatsuPluginReaderOperation.tts, text: text),
+          ),
+          HutatsuPluginReaderRequestReject.badText,
+          reason: 'U+${rune.toRadixString(16)}',
+        );
+      }
+      // Respons juga: mode baca, segmen, definisi.
+      expect(
+        hutatsuPluginReaderValidateResponse(
+          HutatsuPluginReaderResponse(
+            schemaVersion: 1,
+            operation: HutatsuPluginReaderOperation.readingMode,
+            transformedText: 'teks\u200Etersamar',
+          ),
+        ),
+        HutatsuPluginReaderResponseReject.badTransformedText,
+      );
+      expect(
+        hutatsuPluginReaderValidateResponse(
+          HutatsuPluginReaderResponse(
+            schemaVersion: 1,
+            operation: HutatsuPluginReaderOperation.tts,
+            segments: const [
+              HutatsuPluginReaderSegment(text: 'Halo\u{E0100}.'),
+            ],
+          ),
+        ),
+        HutatsuPluginReaderResponseReject.badSegments,
+      );
+      expect(
+        hutatsuPluginReaderValidateResponse(
+          HutatsuPluginReaderResponse(
+            schemaVersion: 1,
+            operation: HutatsuPluginReaderOperation.dictionary,
+            term: 'fajar',
+            definitions: const [
+              HutatsuPluginReaderDefinition(
+                definition: 'Cahaya\u2800pagi.',
+              ),
+            ],
+          ),
+        ),
+        HutatsuPluginReaderResponseReject.badDefinitions,
+      );
+      // ZWJ/ZWNJ/ZWSP/VS-emoji/soft-hyphen tetap sah.
+      for (final text in const [
+        'Keluarga 👨‍👩‍👧 membaca.',
+        'kata\u200Ckata dan kata\u200Bkata.',
+        'Hati ❤️ dan teks\uFE0E biasa.',
+        'kata\u00ADkata terpenggal.',
+      ]) {
+        expect(
+          hutatsuPluginReaderValidateRequest(
+            requestFor(HutatsuPluginReaderOperation.tts, text: text),
+          ),
+          isNull,
+          reason: text,
+        );
+      }
+    });
+
+    test('M2: chapter/page/subtitle wajib persetujuan eksplisit',
+        () {
+      for (final capability in const [
+        HutatsuPluginCapability.chapterProvide,
+        HutatsuPluginCapability.pageProvide,
+        HutatsuPluginCapability.subtitleProvide,
+      ]) {
+        final plugin = manifest(capabilities: [
+          HutatsuPluginCapability.ttsProvide,
+          capability,
+        ]);
+        final denied = gate(
+          ctx: context(approved: const {
+            HutatsuPluginCapability.ttsProvide,
+          }),
+          plugin: plugin,
+        );
+        expect(
+          denied.decision,
+          HutatsuPluginReaderGateDecision
+              .sensitiveCapabilityNotApproved,
+          reason: '$capability',
+        );
+        expect(denied.missingCapabilities, {capability});
+        expect(
+          gate(
+            ctx: context(approved: {
+              HutatsuPluginCapability.ttsProvide,
+              capability,
+            }),
+            plugin: plugin,
+          ).isAllowed,
+          isTrue,
+          reason: '$capability',
+        );
+      }
+      final allThree = manifest(capabilities: const [
+        HutatsuPluginCapability.ttsProvide,
+        HutatsuPluginCapability.chapterProvide,
+        HutatsuPluginCapability.pageProvide,
+        HutatsuPluginCapability.subtitleProvide,
+      ]);
+      expect(
+        gate(
+          ctx: context(approved: const {
+            HutatsuPluginCapability.ttsProvide,
+          }),
+          plugin: allThree,
+        ).missingCapabilities,
+        {
+          HutatsuPluginCapability.chapterProvide,
+          HutatsuPluginCapability.pageProvide,
+          HutatsuPluginCapability.subtitleProvide,
+        },
+      );
+    });
+
+    test('M3: FromMap siklik/dalam/raksasa tidak crash', () {
+      final cyclicRequest = requestJson();
+      cyclicRequest['self'] = cyclicRequest;
+      expect(
+        hutatsuPluginReaderRequestFromMap(cyclicRequest).reject,
+        HutatsuPluginReaderRequestReject.cyclicOrTooDeep,
+      );
+      final cyclicSegments = <Object?>[];
+      cyclicSegments.add(cyclicSegments);
+      expect(
+        hutatsuPluginReaderResponseFromMap({
+          'schemaVersion': 1,
+          'operation': 'tts',
+          'segments': cyclicSegments,
+        }).reject,
+        HutatsuPluginReaderResponseReject.cyclicOrTooDeep,
+      );
+      Map<String, dynamic> deep(int levels) {
+        var current = <String, dynamic>{'daun': true};
+        for (var i = 0; i < levels; i++) {
+          current = <String, dynamic>{'meta': current};
+        }
+        return current;
+      }
+
+      expect(
+        hutatsuPluginReaderRequestFromMap(
+          requestJson(extra: {'meta': deep(100)}),
+        ).reject,
+        HutatsuPluginReaderRequestReject.cyclicOrTooDeep,
+      );
+      // JSON mentah bersarang sangat dalam juga ditolak
+      // tanpa crash (scanner fondasi membatasi kedalaman).
+      expect(
+        hutatsuPluginParseReaderResponse(
+          '{"schemaVersion":1,"operation":"tts","segments":'
+          '${'[' * 5000}',
+        ).reject,
+        HutatsuPluginReaderResponseReject.notJsonObject,
+      );
+      // Sub-struktur dipakai bersama (DAG) bukan siklus.
+      final shared = <String, dynamic>{
+        'definition': 'Cahaya pagi.',
+      };
+      expect(
+        hutatsuPluginReaderResponseFromMap({
+          'schemaVersion': 1,
+          'operation': 'dictionary',
+          'term': 'fajar',
+          'definitions': [shared, shared],
+        }).isOk,
+        isTrue,
+      );
+      // Jumlah segmen/definisi dicek dari panjang list
+      // sebelum list hasil dibangun; list raksasa
+      // berhenti di cap node pemindaian.
+      expect(
+        hutatsuPluginReaderResponseFromMap({
+          'schemaVersion': 1,
+          'operation': 'tts',
+          'segments': List.generate(
+            500,
+            (_) => {'text': 'Halo.'},
+          ),
+        }).reject,
+        HutatsuPluginReaderResponseReject.badSegments,
+      );
+      expect(
+        hutatsuPluginReaderResponseFromMap({
+          'schemaVersion': 1,
+          'operation': 'dictionary',
+          'term': 'fajar',
+          'definitions': List.generate(
+            500,
+            (_) => {'definition': 'Cahaya pagi.'},
+          ),
+        }).reject,
+        HutatsuPluginReaderResponseReject.badDefinitions,
+      );
+      expect(
+        hutatsuPluginReaderResponseFromMap({
+          'schemaVersion': 1,
+          'operation': 'tts',
+          'segments': List.generate(
+            100000,
+            (_) => {'text': 'Halo.'},
+          ),
+        }).reject,
+        HutatsuPluginReaderResponseReject.cyclicOrTooDeep,
+      );
+    });
+
+    test('LOW: kamus tidak membengkak relatif istilah', () {
+      final request =
+          requestFor(HutatsuPluginReaderOperation.dictionary);
+      HutatsuPluginReaderResponse dictionary(int count, int length) {
+        return HutatsuPluginReaderResponse(
+          schemaVersion: 1,
+          operation: HutatsuPluginReaderOperation.dictionary,
+          term: 'fajar',
+          definitions: List.generate(
+            count,
+            (_) => HutatsuPluginReaderDefinition(
+              definition: 'a' * length,
+            ),
+          ),
+        );
+      }
+
+      // 8 definisi maksimum absolut untuk istilah 5
+      // karakter adalah bengkak, ditolak per-request.
+      expect(
+        hutatsuPluginReaderValidateResponse(dictionary(8, 1000)),
+        isNull,
+      );
+      expect(
+        validateForRequest(request, dictionary(8, 1000)).reject,
+        HutatsuPluginReaderResponseReject.badDefinitions,
+      );
+      // Beberapa arti wajar tetap lolos.
+      expect(
+        validateForRequest(request, dictionary(4, 300)).isAllowed,
+        isTrue,
+      );
+    });
+
+    test('LOW: durasi audio terikat absolut + relatif segmen',
+        () {
+      expect(
+        hutatsuPluginReaderMaxAudioDurationMs,
+        20 * 60 * 1000,
+      );
+      expect(hutatsuPluginReaderMaxAudioBytes, 32 * 1024 * 1024);
+      final plugin = networkPlugin();
+      final request = requestFor(HutatsuPluginReaderOperation.tts);
+      // 2 menit audio untuk segmen 31 karakter tidak wajar.
+      expect(
+        validateForRequest(
+          request,
+          ttsAudio(
+            'https://plugins.example.com/audio.mp3',
+            durationMs: 120000,
+          ),
+          plugin: plugin,
+          ctx: networkContext(),
+        ).reject,
+        HutatsuPluginReaderResponseReject.badAudioDuration,
+      );
+      expect(
+        validateForRequest(
+          request,
+          ttsAudio(
+            'https://plugins.example.com/audio.mp3',
+            durationMs: 30000,
+          ),
+          plugin: plugin,
+          ctx: networkContext(),
+        ).isAllowed,
+        isTrue,
+      );
+      // Di atas cap absolut ditolak sejak sintaksis.
+      expect(
+        hutatsuPluginReaderValidateResponse(
+          ttsAudio(
+            'https://plugins.example.com/audio.mp3',
+            durationMs: hutatsuPluginReaderMaxAudioDurationMs + 1,
+          ),
+        ),
+        HutatsuPluginReaderResponseReject.badAudioDuration,
+      );
+    });
+
+    test('LOW: konteks di-gate ulang sebelum respons tampil', () {
+      final request = requestFor(HutatsuPluginReaderOperation.tts);
+      final response = HutatsuPluginReaderResponse(
+        schemaVersion: 1,
+        operation: HutatsuPluginReaderOperation.tts,
+        segments: const [
+          HutatsuPluginReaderSegment(text: 'Bab satu dimulai.'),
+        ],
+      );
+      expect(validateForRequest(request, response).isAllowed, isTrue);
+      final kids = validateForRequest(
+        request,
+        response,
+        ctx: context(isKids: true),
+      );
+      expect(
+        kids.reject,
+        HutatsuPluginReaderResponseReject.gateNotAllowed,
+      );
+      expect(
+        kids.gateResult!.decision,
+        HutatsuPluginReaderGateDecision.kidsProfile,
+      );
+      expect(
+        validateForRequest(
+          request,
+          response,
+          ctx: context(isIncognito: true),
+        ).gateResult!.decision,
+        HutatsuPluginReaderGateDecision.incognito,
+      );
+      // Persetujuan dicabut / binding hilang sesudah
+      // request dikirim: respons ditahan.
+      expect(
+        validateForRequest(
+          request,
+          response,
+          ctx: context(approved: const {}),
+        ).gateResult!.decision,
+        HutatsuPluginReaderGateDecision
+            .sensitiveCapabilityNotApproved,
+      );
+      expect(
+        validateForRequest(request, response, useBinding: false)
+            .gateResult!
+            .decision,
+        HutatsuPluginReaderGateDecision.consentBindingMissing,
       );
     });
   });
