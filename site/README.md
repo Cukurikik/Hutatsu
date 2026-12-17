@@ -31,7 +31,8 @@ Node functions di `api/v1/` + inti bersama `api/_lib/core.cjs`; test di
 `tests-web/translate.test.cjs` (root repo, `node --test tests-web/translate.test.cjs`).
 Kontrak: `POST /api/v1/translate` (≤100 segmen, ≤20.000 karakter, status
 per segmen `translated|cached|untranslated`), `GET /api/v1/languages`
-(CDN cache), `GET /api/v1/health` (tanpa upstream). Provider utama
+(CDN cache), `GET /api/v1/health` (tanpa upstream, `no-store`;
+HTTP 200 hanya bila benar-benar siap produksi, selain itu 503). Provider utama
 `google-translate-api-x` 10.7.3 (MIT, di-pin di `package.json`);
 fallback deep-translator hanya bila layanan Python terpisah dikonfigurasi
 env, Lingva hanya instance owner sendiri (default mati, publik ditolak).
@@ -43,13 +44,28 @@ terbuka. Auth JWT Supabase via JWKS lokal; tamu anonymous hanya bila
 `TRANSLATE_ALLOW_ANONYMOUS=true` (kuota ketat). Rate-limit per user/IP
 berbasis karakter + cache HMAC konten publik + idempotency memakai
 Upstash bila `UPSTASH_REDIS_REST_URL`/`UPSTASH_REDIS_REST_TOKEN` ada;
-tanpa itu degradasi memori/tanpa-cache jujur, bukan error pengguna.
+tanpa itu degradasi memori per-instance (health `ok:false` +
+`store_memory_degraded`, HTTP 503) — bukan siap produksi, karena
+kuota/idempotency antar-instance tidak terjamin. Kuota karakter hanya
+kena segmen yang benar-benar dikirim upstream: cache-hit, segmen
+kosong, dan replay idempotency tidak kena; segmen yang berakhir
+`untranslated` kuotanya dikembalikan. Request invalid/auth-gagal ikut
+ter-limit bucket IP pra-auth (`TRANSLATE_RATE_LIMIT_PREAUTH_PER_MIN`,
+default 3x limit user) sebelum verifikasi JWT. IP klien dibaca dari
+header platform Vercel `x-real-ip`/`x-vercel-forwarded-for` (validasi
+IP), bukan entri pertama `x-forwarded-for` yang bisa di-spoof;
+`x-forwarded-for`/socket hanya fallback bila header platform absen
+(dev/non-Vercel — di luar Vercel fallback itu tidak tepercaya). Body translate wajib `Content-Type: application/json`
+(selain itu 415) dan ≤256 KB (413).
 Env lain (nama saja): `TRANSLATE_CACHE_ENABLED`,
 `TRANSLATE_CACHE_TTL_SECONDS`, `TRANSLATE_CACHE_HMAC_SECRET`,
 `TRANSLATE_PROVIDER_ORDER`, `TRANSLATE_UPSTREAM_TIMEOUT_MS`,
 `TRANSLATE_RATE_LIMIT_USER_PER_MIN`, `TRANSLATE_QUOTA_USER_CHARS_PER_DAY`,
 `TRANSLATE_RATE_LIMIT_GUEST_PER_MIN`,
-`TRANSLATE_QUOTA_GUEST_CHARS_PER_DAY`, `DEEP_TRANSLATOR_BASE_URL`,
+`TRANSLATE_QUOTA_GUEST_CHARS_PER_DAY`,
+`TRANSLATE_RATE_LIMIT_PREAUTH_PER_MIN`, `TRANSLATE_IDENTITY_HMAC_SECRET`,
+`TRANSLATE_AUTH_TIMEOUT_MS`, `TRANSLATE_STORE_TIMEOUT_MS`,
+`TRANSLATE_ALLOW_PRIVATE_UPSTREAM`, `DEEP_TRANSLATOR_BASE_URL`,
 `DEEP_TRANSLATOR_SHARED_TOKEN`, `LINGVA_BASE_URL`, `LINGVA_OWNER_INSTANCE`,
 `TRANSLATE_ALLOWED_ORIGIN`. Nilai secret tidak pernah masuk repo/log.
 
@@ -64,7 +80,11 @@ Env lain (nama saja): `TRANSLATE_CACHE_ENABLED`,
   IP privat (DNS rebinding) tidak dibuktikan di kode — mitigasinya
   checklist WAF/egress di bawah.
 - JWKS: single-flight, force-refresh saat kid-miss maks 1x/menit,
-  negative-cache kid tak dikenal. Deadline auth
+  negative-cache kid tak dikenal HANYA sesudah fetch sukses. Fetch
+  gagal -> cooldown kegagalan 60 detik (tidak menghajar JWKS), cache
+  stale ≤1 jam tetap dipakai untuk kid yang dikenal, kid tak dikenal
+  saat fetch gagal = 503 `auth_unavailable` tanpa negative-cache
+  (rotasi kunci tidak ikut terblokir). Deadline auth
   `TRANSLATE_AUTH_TIMEOUT_MS` (default 4000), store
   `TRANSLATE_STORE_TIMEOUT_MS` (default 3000).
 - Idempotency: limit request kena sebelum replay; reservasi atomik
@@ -74,17 +94,33 @@ Env lain (nama saja): `TRANSLATE_CACHE_ENABLED`,
 - Store: error pipeline Upstash diperiksa; kuota/idempotency
   fail-closed 503 bila Upstash terkonfigurasi tapi error/tidak valid
   (cache konten tetap degradasi tanpa-cache). Kuota atomik Lua
-  INCRBY+EXPIRE-aman. Map memori di-cap + evict. TTL cache maks
+  INCRBY+EXPIRE-aman; pengembalian kuota hanya pada kunci yang masih
+  ada. Map memori cache TERPISAH dari Map ketat kuota/idempotency,
+  keduanya cap entri+byte (cache 5.000 entri/4 MiB, ketat 5.000/8 MiB):
+  banjir cache hanya mengevict cache, tidak pernah kuota/idempotency;
+  Map ketat penuh fail-closed 503, bukan mengevict entri hidup.
+  JSON upstream dibaca streaming dengan cap byte (berhenti+cancel
+  saat cap terlampaui). TTL cache maks
   30 hari. Hash sub/IP selalu HMAC; bersama Upstash secret stabil
   wajib (`TRANSLATE_IDENTITY_HMAC_SECRET` atau
   `TRANSLATE_CACHE_HMAC_SECRET`), selain itu 503 jujur.
-- Health `configured` jujur: provider Google hanya true bila paket
-  benar-benar bisa di-require; deep/Lingva hanya bila URL lolos
-  validasi di atas. Respons per segmen memuat `provider` sendiri
-  (`mixed` di level payload bila lebih dari satu).
-- Routing: `trailingSlash` global dicabut agar `/api/v1/*` tidak kena
-  308; slash kanonis halaman statis dijaga redirect eksplisit di
-  `vercel.json` (tidak ada redirect untuk `/api/*`).
+- Health `configured` jujur terbatas: provider Google true hanya bila
+  `require.resolve('google-translate-api-x')` berhasil dari lokasi
+  `api/_lib/core.cjs` — itu membuktikan paket terpasang/ter-resolve,
+  BUKAN `require()` sukses, API-nya cocok, atau upstream Google hidup
+  (kesehatan provider lihat `breaker`/`lastOkAt`). Deep/Lingva hanya
+  bila URL lolos validasi di atas. Health `ok:true`/HTTP 200 hanya
+  bila provider yang ada di `TRANSLATE_PROVIDER_ORDER` terkonfigurasi
+  dan breaker-nya tidak terbuka semua, auth+enabled siap, DAN store
+  layak produksi (Upstash + secret HMAC stabil); mode memori =
+  `ok:false`, `degraded:true`, HTTP 503, `no-store`. Respons per
+  segmen memuat `provider` sendiri (`mixed` di level payload bila
+  lebih dari satu).
+- Routing: kunci `trailingSlash` tidak ada sama sekali di
+  `vercel.json` (di-assert tepat oleh test+checker) agar `/api/v1/*`
+  tidak kena 308; slash kanonis halaman statis dijaga redirect
+  eksplisit yang di-assert persis di `vercel.json` (tidak ada
+  redirect untuk `/api/*`).
 - `package-lock.json`: BELUM ada — gerbang owner melarang install
   `google-translate-api-x` saat ini, dan lockfile tanpa install akan
   mengarang integrity hash. Buat lockfile (`npm install
@@ -105,6 +141,16 @@ owner). Sebelum `TRANSLATE_ENABLED=true` di produksi:
       breaker provider terbuka berulang (health `providers`).
 - [ ] Env produksi terpasang semua + secret HMAC stabil; flag
       `TRANSLATE_ALLOW_PRIVATE_UPSTREAM` TIDAK terpasang.
+- [ ] Upstash Redis: eviction policy `noeviction` (WAJIB) — policy
+      `allkeys-lru`/sejenis bisa mengevict kunci kuota (`rl:*`) dan
+      idempotency (`idem:*`) diam-diam saat memori penuh, membatalkan
+      jaminan fail-closed. Pantau memori + alert sebelum penuh;
+      idealnya DB/instance terpisah untuk cache (`tr:*`) vs
+      kuota/idempotency agar banjir cache tidak menekan yang ketat.
+      Dengan `noeviction`, tulis saat penuh error: kuota/idempotency
+      fail-closed 503, cache degradasi tanpa-cache (jujur, terlihat).
+- [ ] Health monitoring memperlakukan HTTP 503/`ok:false` (termasuk
+      mode memori degraded) sebagai tidak siap, bukan liveness hijau.
 - [ ] Egress: hanya host Supabase/Upstash/provider yang diharapkan;
       waspadai DNS rebinding untuk URL provider dari env.
 - [ ] Uji `curl -i` POST `/api/v1/translate` tanpa slash: tidak

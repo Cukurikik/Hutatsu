@@ -110,16 +110,25 @@ for needle in ["Content-Security-Policy", "script-src 'none'", "frame-ancestors 
                "X-Robots-Tag"]:
     check(needle in blob, f"vercel.json: header {needle} hilang")
 check("Strict-Transport-Security" not in blob, "vercel.json: HSTS bawaan Vercel jangan ditimpa")
-# API tidak boleh kena 308 trailingSlash; slash statis via redirect eksplisit.
-check(vj.get("trailingSlash") is not True,
-      "vercel.json: trailingSlash global membuat /api/v1/* kena 308")
-for r in vj.get("redirects", []):
-    check(not r.get("source", "").startswith("/api"),
-          f"vercel.json: redirect untuk API dilarang: {r.get('source')}")
-for d in ("/download", "/privacy", "/en"):
-    check(any(r.get("source") == d and r.get("destination") == d + "/"
-              for r in vj.get("redirects", [])),
-          f"vercel.json: redirect slash statis {d} -> {d}/ hilang")
+# API tidak boleh kena 308 trailingSlash: kunci trailingSlash wajib
+# TIDAK ADA sama sekali (assert tepat, bukan sekadar bukan True, karena
+# False pun memaksa redirect slash statis berlawanan arah).
+check("trailingSlash" not in vj,
+      "vercel.json: kunci trailingSlash wajib tidak ada sama sekali")
+# Redirect slash statis di-assert persis: tidak kurang, tidak lebih,
+# tidak ada redirect untuk /api/*.
+expected_redirects = {
+    d: d + "/" for d in ("/download", "/privacy", "/reset-password",
+                         "/confirm-email", "/en", "/en/download",
+                         "/en/privacy")
+}
+actual_redirects = {r.get("source"): r.get("destination")
+                    for r in vj.get("redirects", [])}
+check(actual_redirects == expected_redirects,
+      f"vercel.json: redirect wajib persis {expected_redirects}, "
+      f"aktual {actual_redirects}")
+check(all(r.get("permanent") is True for r in vj.get("redirects", [])),
+      "vercel.json: semua redirect slash statis wajib permanent")
 
 rel_json = json.load(open(os.path.join(ROOT, "release.json"), encoding="utf-8"))
 if rel_json.get("status") == "no-stable-release-published":
