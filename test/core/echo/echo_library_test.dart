@@ -2383,6 +2383,119 @@ void main() {
       expect(raw, isNot(contains('abc123value')));
     });
 
+    test(r'fix9: uppercase/mixed leet+$1, leading-symbol leet+$1 '
+        r'and residual variants in every position dropped, '
+        r'innocent AUTH0R$1/@uth0r$1 kept',
+        () async {
+      const credentialForms = [
+        // Uppercase / mixed-case leet + residual $1: the
+        // leet digit reads as a lowercase letter, so the
+        // camel split must not tear PASSWoRD / ToKEN apart.
+        r'PASSW0RD$1',
+        r'PaSsW0rD$1',
+        r'T0KEN$1',
+        r'S3CRET$1',
+        r'P@SSWORD$1',
+        r'PA$$WORD$1',
+        r'AUTH_T0KEN$1',
+        // Leading-symbol leet + residual $1: the symbol is
+        // the first letter ($=s, @=a), not padding, in
+        // assignment / wrapped / padded positions too.
+        r'$ecret$1',
+        r'@uth$1',
+        r'$ession$1',
+        r'@UTH$1',
+        r'$ESSION$1',
+        r'$eCrEt$1',
+        r'$ecret$12',
+        // Residual variants beyond the exact $1 suffix.
+        r'passw0rd$12',
+        r'passw0rd$$1',
+        r'passw0rd$1$1',
+        r'passw0rd$%1',
+        r'passw0rd$1live',
+        r't0ken$2',
+      ];
+      const innocentForms = [
+        r'AUTH0R$1',
+        r'@uth0r$1',
+        r'T0KENIZER$1',
+        r'S3CRETARY$1',
+        r'PASSW0RDLESS$1',
+        r'$ecretary$1',
+        r'@uthentic$1',
+        r'AUTH0R$12',
+        r'@uth0r$$1',
+        r'auth0r$1live',
+      ];
+      const templates = [
+        'FORM=VALUE',
+        'FORM: VALUE',
+        '"FORM": "VALUE"',
+        'FORM VALUE',
+        'FORM',
+        'Song FORM live',
+        'Song FORM VALUE live',
+        'Song FORM->VALUE',
+        'FORM->VALUE',
+        r'${FORM}',
+        '(FORM)',
+        '( FORM )',
+        'Song ( FORM ) Live',
+        r'Song${FORM}Live',
+        r'$FORM',
+        '%FORM',
+        '%FORM=VALUE',
+        'FORM%=VALUE',
+        '(FORM) VALUE',
+      ];
+      final extras = <String, dynamic>{'seed': 'keep-me'};
+      for (var f = 0; f < innocentForms.length; f++) {
+        for (var p = 0; p < templates.length; p++) {
+          extras['innocent${f}_$p'] = templates[p]
+              .replaceAll('FORM', innocentForms[f])
+              .replaceAll('VALUE', 'Fixture Artist');
+        }
+      }
+      // One track per credential form: the whole matrix
+      // in a single payload would trip the 512-node cap
+      // and refuse the favorite outright. The innocent
+      // matrix rides the first track only; repeating it
+      // per form would just re-sanitize the same values.
+      for (var f = 0; f < credentialForms.length; f++) {
+        final form = credentialForms[f];
+        final trackExtras =
+            f == 0 ? extras : <String, dynamic>{'seed': 'keep-me'};
+        final trackJson = <String, dynamic>{
+          'id': 'a$f',
+          'title': 'Song A',
+          'extras': trackExtras,
+        };
+        for (var p = 0; p < templates.length; p++) {
+          trackJson['v$p'] = templates[p]
+              .replaceAll('FORM', form)
+              .replaceAll('VALUE', 'abc123value');
+        }
+        // The composed name as a map key is dropped too.
+        trackJson[form] = 'abc123value';
+        final dirty = track('a$f', trackJson: trackJson);
+        expect(await store.toggleFavorite(dirty), isTrue, reason: form);
+        final stored = store.favorites
+            .firstWhere((t) => t.id == 'a$f')
+            .trackJson;
+        expect(stored['extras'], trackExtras, reason: form);
+        for (var p = 0; p < templates.length; p++) {
+          expect(stored.containsKey('v$p'), isFalse,
+              reason: '$form ${templates[p]}');
+        }
+        expect(stored.containsKey(form), isFalse, reason: form);
+      }
+      final raw = Hive.box<dynamic>(EchoLibraryStore.boxName)
+          .get(EchoLibraryStore.payloadKey)
+          .toString();
+      expect(raw, isNot(contains('abc123value')));
+    });
+
     test('fix4 MEDIUM-6: math italic/smallcap/Armenian/Cherokee fold',
         () async {
       final dirty = track(

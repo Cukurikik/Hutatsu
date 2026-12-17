@@ -716,6 +716,15 @@ bool _isSensitiveTrackKey(String key) {
 /// assignment in every position above, map key included;
 /// the innocent compositions (auth0r$1, t0kenizer$1,
 /// s3cretary$1, passw0rdless$1) stay innocent.
+/// Fix9: the same composition in uppercase/mixed case
+/// (PASSW0RD$1, PaSsW0rD$1, T0KEN$1), with a leading
+/// leet symbol as the first letter ($ecret$1, @uth$1,
+/// $ession$1) in every position above, and with residual
+/// variants beyond the exact $1 (passw0rd$12,
+/// passw0rd$$1, passw0rd$1$1, passw0rd$%1,
+/// passw0rd$1live, t0ken$2) is the same assignment; the
+/// innocent counterparts (AUTH0R$1, @uth0r$1) stay
+/// innocent.
 bool _hasCredentialAssignment(String value) {
   const segments = {
     'auth', 'authorization', 'authentication', 'authenticator',
@@ -754,16 +763,13 @@ bool _hasCredentialAssignment(String value) {
     'totp', 'mfa', 'login', 'proxy', 'aws', 'amz', 'x',
     'header', 'headers', 'data', 'info', 'my',
   };
+  final camelHump = RegExp(r'([a-z0-9])([A-Z])');
+  final camelAcronym = RegExp(r'([A-Z]+)([A-Z][a-z])');
+  final nonLetter = RegExp(r'[^a-z]+');
   bool judgeName(String name) {
     final parts = name
-        .replaceAllMapped(
-          RegExp(r'([a-z0-9])([A-Z])'),
-          (m) => '${m[1]} ${m[2]}',
-        )
-        .replaceAllMapped(
-          RegExp(r'([A-Z]+)([A-Z][a-z])'),
-          (m) => '${m[1]} ${m[2]}',
-        )
+        .replaceAllMapped(camelHump, (m) => '${m[1]} ${m[2]}')
+        .replaceAllMapped(camelAcronym, (m) => '${m[1]} ${m[2]}')
         .toLowerCase()
         // Fix5/Fix6: digits are numbering or padding, never
         // letters of the name, wherever they sit: a digit
@@ -772,7 +778,7 @@ bool _hasCredentialAssignment(String value) {
         // token123auth) splits the name on the digit run.
         // author1a and tokenizer1a stay innocent because
         // author/tokenizer survive as whole parts.
-        .split(RegExp(r'[^a-z]+'))
+        .split(nonLetter)
         .where((part) => part.isNotEmpty)
         .toList();
     if (parts.isEmpty) return false;
@@ -800,19 +806,39 @@ bool _hasCredentialAssignment(String value) {
     return false;
   }
 
+  final residualPattern = RegExp(
+    r'\$(?:[$@%!~*^`]*[0-9]+[A-Za-z0-9]*)+'
+    r'(?:[-_.][A-Za-z0-9]+)*'
+    r'(?=[_.\-$@%!~*^`)\]}>\s]*$)',
+  );
+  final letter = RegExp(r'[A-Za-z]');
+  final padChar = RegExp(r'^[\s$@%!~*^`(\[{<]');
+  final leadRunPattern = RegExp(r'^[\s(\[{<]*([$@%!~*^`]+)');
   bool nameIsCredential(String name) {
-    // Fix8 composition: a trailing residual $1 is not
-    // leetspeak s+i. Stripped before judging, so
-    // passw0rd$1 / t0ken$1 / s3cret$1 / p@ssword$1 /
-    // pa$$word$1 read as the credential they spell,
-    // while auth0r$1 / t0kenizer$1 / s3cretary$1 /
-    // passw0rdless$1 keep their innocent whole-word
-    // reading below. Padding or a closing wrapper may
-    // follow the residual in the captured name
-    // ((passw0rd$1) in header/bare position,
-    // passw0rd$1%= in trailing-padding position).
-    final residual = RegExp(r'\$1(?=[_.\-$@%!~*^`)\]}>\s]*$)')
-        .firstMatch(name);
+    // Fix8/Fix9 composition: a trailing residual is not
+    // leetspeak s+i. The exact $1 of fix8 generalizes to
+    // a $-led cluster of padding and digit runs, repeats
+    // included, with an optional glued or separated tail
+    // word: passw0rd$12, passw0rd$$1, passw0rd$1$1,
+    // passw0rd$%1, passw0rd$1live and t0ken$2 strip to
+    // the name they spell, exactly as passw0rd$1 does.
+    // Padding or a closing wrapper may follow the
+    // residual in the captured name ((passw0rd$12) in
+    // header/bare position, passw0rd$12% in
+    // trailing-padding position). A residual at the very
+    // start ($1token) strips nothing: there is no name
+    // before it, and the digit split judges it instead.
+    // The unstripped readings stay judged below, so a
+    // tail that itself carries a credential segment
+    // (auth0r$1token, author$1-token) earns no innocent
+    // exemption from the stripped reading.
+    RegExpMatch? residual;
+    for (final match in residualPattern.allMatches(name)) {
+      if (letter.hasMatch(name.substring(0, match.start))) {
+        residual = match;
+        break;
+      }
+    }
     final effective = residual == null
         ? name
         : name.replaceRange(residual.start, residual.end, '');
@@ -823,64 +849,93 @@ bool _hasCredentialAssignment(String value) {
     // t0kenizer, s3cretary and passw0rdless are judged
     // author/tokenizer/secretary/passwordless, never by
     // a bare credential prefix.
-    String leet(String reading, String? one) {
-      var out = reading
-          .replaceAll('0', 'o')
-          .replaceAll('3', 'e')
-          .replaceAll('4', 'a')
-          .replaceAll('5', 's')
-          .replaceAll('7', 't')
-          .replaceAll('8', 'b')
-          .replaceAll('@', 'a')
-          .replaceAll(r'$', 's')
-          .replaceAll('!', 'i');
-      if (one != null) out = out.replaceAll('1', one);
-      return out;
+    String baseLeet(String reading) => reading
+        .replaceAll('0', 'o')
+        .replaceAll('3', 'e')
+        .replaceAll('4', 'a')
+        .replaceAll('5', 's')
+        .replaceAll('7', 't')
+        .replaceAll('8', 'b')
+        .replaceAll('@', 'a')
+        .replaceAll(r'$', 's')
+        .replaceAll('!', 'i');
+
+    // A leading padding run is judged every way it can
+    // be read (fix8/Fix9): raw, stripped one pad at a
+    // time, and with a single $/@ kept as the leet
+    // first letter while the rest of the run drops.
+    // $auth0r reads sauthor and author; $ecret reads
+    // secret and ecret; $$ecret and %$ecret (the $FORM
+    // and %FORM positions of a leading-symbol name)
+    // still reach $ecret; @uth0r reads author and
+    // uthor. No single reading decides innocence: the
+    // exemption below requires that no reading at all
+    // judges credential.
+    List<String> variants(String s) {
+      final out = <String>{s};
+      var rest = s;
+      while (rest.isNotEmpty && padChar.hasMatch(rest)) {
+        rest = rest.substring(1);
+        if (rest.isNotEmpty) out.add(rest);
+      }
+      final leadRun = leadRunPattern.firstMatch(s);
+      if (leadRun != null) {
+        final run = leadRun[1]!;
+        for (var i = 0; i < run.length; i++) {
+          if (run[i] == r'$' || run[i] == '@') {
+            out.add(run[i] + s.substring(leadRun.end));
+          }
+        }
+      }
+      return out.toList();
     }
 
-    // A leading padding run is judged stripped as well
-    // as raw: $auth0r$1 and $passw0rd$1 capture the pad
-    // in bare/header position, where the raw $ would
-    // read as a leet s glued to the word (sauthor,
-    // spassword) and hide both readings. The raw
-    // reading stays judged too, so a pad that is the
-    // leet letter itself ($ecret, @uth) still counts.
-    final unpadded =
-        effective.replaceFirst(RegExp(r'^[\s$@%!~*^`(\[{<]+'), '');
-    final readings = [
-      leet(effective, 'i'),
-      leet(effective, 'l'),
-      leet(effective, null),
-      if (unpadded != effective) ...[
-        leet(unpadded, 'i'),
-        leet(unpadded, 'l'),
-        leet(unpadded, null),
-      ],
-    ];
-    // An innocent leet word read whole (auth0r, auth3ntic,
-    // t0kenizer, s3cretary, passw0rdless) is not poisoned
-    // by the raw digit split (auth + r); a leet reading
-    // that still carries a credential segment
-    // (auth0r_token) earns no exemption.
+    // Fix9 case: a leet digit reads as a lowercase
+    // letter, so an uppercase/mixed name (PASSW0RD,
+    // PaSsW0rD, T0KEN) would tear at the false camel
+    // hump the substitution creates (PASSWoRD). Every
+    // reading is therefore also judged lowercased,
+    // where it reads whole (password, token); the
+    // original-case reading stays judged too, so a real
+    // camel compound (authorToken, auth0rToken) still
+    // splits and blocks the innocent exemption.
+    final readings = <String>{};
+    for (final variant in {...variants(effective), ...variants(name)}) {
+      final base = baseLeet(variant);
+      for (final reading in [
+        base.replaceAll('1', 'i'),
+        base.replaceAll('1', 'l'),
+        base,
+      ]) {
+        readings.add(reading);
+        readings.add(reading.toLowerCase());
+      }
+    }
+    // An innocent leet word read whole (auth0r, AUTH0R,
+    // @uth0r, auth3ntic, t0kenizer, s3cretary,
+    // passw0rdless) is not poisoned by the raw digit
+    // split (auth + r); a reading that still carries a
+    // credential segment (auth0r_token, authorToken,
+    // auth0r$1token) earns no exemption.
     const innocentLeetWords = {
       'author', 'authors', 'authorship', 'tokenizer',
       'tokenize', 'secretary', 'authentic', 'authorized',
       'authorize', 'passwordless', 'width', 'height',
     };
-    for (final reading in readings) {
-      final parts = reading
-          .toLowerCase()
-          .split(RegExp(r'[^a-z]+'))
-          .where((part) => part.isNotEmpty);
-      if (parts.any(
-            (part) => innocentLeetWords.any(part.startsWith),
-          ) &&
-          !judgeName(reading)) {
-        return false;
+    final anyReadingJudges = readings.any(judgeName);
+    if (!anyReadingJudges) {
+      for (final reading in readings) {
+        final parts = reading.toLowerCase().split(nonLetter)
+            .where((part) => part.isNotEmpty);
+        if (parts.any(
+          (part) => innocentLeetWords.any(part.startsWith),
+        )) {
+          return false;
+        }
       }
     }
     if (judgeName(effective)) return true;
-    return readings.any(judgeName);
+    return anyReadingJudges;
   }
 
   // name=value / name: value / "name": "value" / name=>value,
@@ -896,9 +951,15 @@ bool _hasCredentialAssignment(String value) {
   // the arrow operator (Song token->…) is an assignment
   // wherever it sits; %author, author%=, author$1= and
   // Song author->… stay innocent.
+  // Fix9: the leading pad run is captured into the name
+  // (see nameIsCredential variants), not consumed as
+  // boundary, and a pad glued to a word starts the match
+  // by lookahead, so $ecret=, @uth= and Song$ession=
+  // judge the symbol as the leet first letter while
+  // $author=, @uth0r$1= and %author= stay innocent.
   final assignment = RegExp(
-    r'''(?:^|[\s?&#;,"'(){}\[\]<>/\\|$@%!~*^`])'''
-    r'''([_.\-0-9]*[A-Za-z][A-Za-z0-9]*'''
+    r'''(?:^|[\s?&#;,"'(){}\[\]<>/\\|]|(?=[$@%!~*^`]))'''
+    r'''([$@%!~*^`]*[_.\-0-9]*[A-Za-z][A-Za-z0-9]*'''
     r'''(?:[_.\-$@%!~*^`]+[A-Za-z0-9]+)*'''
     r'''[_.\-$@%!~*^`]*)'''
     r'''["']?\s*[)\]}>*`]*\s*["']?\s*(?:=>|->|:=|==|[:=])\s*\S''',
@@ -945,14 +1006,17 @@ bool _hasCredentialAssignment(String value) {
   // Song${author}Live) stay.
   final wrapped = RegExp(
     r'''(\$[\{\[\(]|[#%][\{\[\(]|\{\{|\[\[|[\{\[\(<`*])'''
-    r'''(\s*)[$@%!~*^`]*(\s*)([_.\-0-9]*[A-Za-z][A-Za-z0-9]*'''
+    r'''(\s*)([$@%!~*^`]*)(\s*)([_.\-0-9]*[A-Za-z][A-Za-z0-9]*'''
     r'''(?:[_.\-$@%!~*^`]+[A-Za-z0-9]+)*'''
     r'''[_.\-$@%!~*^`]*)'''
     r'''(\s*)[$@%!~*^`]*(\s*)[)\]}>*`]''',
   );
   for (final match in wrapped.allMatches(value)) {
     final opener = match[1]!;
-    final name = match[4]!;
+    // Fix9: the inner pad run belongs to the name, so
+    // ${$ecret$1} and ( @uth$1 ) judge the leading
+    // symbol as the leet first letter.
+    final name = match[3]! + match[5]!;
     final strongOpener = opener.startsWith(r'$') ||
         opener.startsWith('#') ||
         opener.startsWith('%') ||
@@ -962,9 +1026,9 @@ bool _hasCredentialAssignment(String value) {
     // a title parenthesis: Song { password } Live and
     // Song ( token ) Live go, Song ( author ) Live stays.
     final spaced = match[2]!.isNotEmpty ||
-        match[3]!.isNotEmpty ||
-        match[5]!.isNotEmpty ||
-        match[6]!.isNotEmpty;
+        match[4]!.isNotEmpty ||
+        match[6]!.isNotEmpty ||
+        match[7]!.isNotEmpty;
     if ((strongOpener || spaced || marker.hasMatch(name)) &&
         nameIsCredential(name)) {
       return true;
@@ -975,8 +1039,11 @@ bool _hasCredentialAssignment(String value) {
   // `token`, *token* anywhere, even glued to a word
   // (Song%token). $author, %author, `author` and $width
   // references are judged by name and stay.
+  // Fix9: the pad run is captured into the name, so a
+  // padded leading-symbol name ($ecret, $$ecret,
+  // %$ecret, @uth) judges whole in nameIsCredential.
   final padded = RegExp(
-    r'''[$@%!~*^`]+([_.\-0-9]*[A-Za-z][A-Za-z0-9]*'''
+    r'''([$@%!~*^`]+[_.\-0-9]*[A-Za-z][A-Za-z0-9]*'''
     r'''(?:[_.\-$@%!~*^`]+[A-Za-z0-9]+)*'''
     r'''[_.\-$@%!~*^`]*)(?![A-Za-z0-9])''',
   );
