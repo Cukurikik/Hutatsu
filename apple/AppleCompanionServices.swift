@@ -6,6 +6,9 @@ import AVFoundation
 import Darwin
 #if os(iOS)
 import ActivityKit
+import AppIntents
+import CoreSpotlight
+import UniformTypeIdentifiers
 #endif
 
 /// Shared by iOS and tvOS. Transport/authentication live in Dart; this bridge
@@ -126,6 +129,30 @@ final class AppleCompanionServices: NSObject, NetServiceBrowserDelegate, NetServ
             }
             #endif
             result(nil)
+        case "spotlightIndex", "spotlightClear", "takePendingIntent":
+            // Ronde 73: Spotlight library index + App Intent handoff.
+            // iOS only; tvOS/Android answer nil (honest degradation).
+            #if os(iOS)
+            if call.method == "takePendingIntent" {
+                let defaults = UserDefaults.standard
+                let pending = defaults.string(forKey: HutatsuPendingIntent.key)
+                defaults.removeObject(forKey: HutatsuPendingIntent.key)
+                // Only links this app itself mints may come back.
+                result(pending.flatMap { HutatsuPendingIntent.isAllowed($0) ? $0 : nil })
+            } else if #available(iOS 16.0, *) {
+                let items = call.method == "spotlightClear"
+                    ? [] : (call.arguments as? [[String: Any]] ?? [])
+                HutatsuSpotlight.replaceIndex(with: items)
+                result(nil)
+            } else {
+                // iOS 15: no App Intents; Spotlight index is cleared
+                // so an OS downgrade path never leaves stale titles.
+                HutatsuSpotlight.clearIndex()
+                result(nil)
+            }
+            #else
+            result(nil)
+            #endif
         case "readStore":
             var query = keyQuery
             query[kSecReturnData as String] = true
@@ -273,6 +300,155 @@ private final class CompanionQRScanner: UIViewController, AVCaptureMetadataOutpu
         guard let raw = (objects.first as? AVMetadataMachineReadableCodeObject)?.stringValue,
               let url = URL(string: raw), url.scheme == "zangetsu-remote", url.host == "remote" else { return }
         finish(raw)
+    }
+}
+#endif
+
+#if os(iOS)
+// MARK: - Ronde 73: App Intents (Siri/Shortcuts) + Spotlight
+
+/// Handoff slot between an App Intent / Spotlight tap (which may
+/// cold-start the app before Dart exists) and Dart, which takes the
+/// link on init and on every resume. Only the three link shapes
+/// this app mints are allowed back out; anything else that somehow
+/// lands in defaults is dropped, never routed.
+enum HutatsuPendingIntent {
+    static let key = "hutatsu.pendingIntentURL"
+
+    static func store(_ url: String) {
+        guard isAllowed(url) else { return }
+        UserDefaults.standard.set(url, forKey: key)
+    }
+
+    static func isAllowed(_ url: String) -> Bool {
+        url == "hutatsu://continue"
+            || url.hasPrefix("hutatsu://search")
+            || url.hasPrefix("hutatsu://open?")
+    }
+}
+
+/// Spotlight index for the active profile's library. Dart owns the
+/// privacy gate (Kids/NSFW/incognito/profile); this side re-checks
+/// the shape anyway — identifier must be a hutatsu://open link,
+/// titles are length-capped and stripped of control characters,
+/// and the item count is capped — so a Dart bug cannot turn the
+/// system index into an arbitrary-title billboard. Replacing is
+/// delete-domain-then-index, so items from a previous profile can
+/// never survive a rebuild.
+enum HutatsuSpotlight {
+    static let domain = "hutatsu.library"
+    static let maxItems = 200
+
+    static func clearIndex() {
+        CSSearchableIndex.default().deleteSearchableItems(
+            withDomainIdentifiers: [domain]) { _ in }
+    }
+
+    @available(iOS 16.0, *)
+    static func replaceIndex(with rawItems: [[String: Any]]) {
+        let index = CSSearchableIndex.default()
+        index.deleteSearchableItems(withDomainIdentifiers: [domain]) { _ in
+            let items: [CSSearchableItem] = rawItems.prefix(maxItems).compactMap { raw in
+                guard let id = raw["id"] as? String,
+                      id.hasPrefix("hutatsu://open?"),
+                      let rawTitle = raw["title"] as? String else { return nil }
+                let title = clean(rawTitle, cap: 200)
+                guard !title.isEmpty else { return nil }
+                let attributes = CSSearchableItemAttributeSet(
+                    contentType: UTType.item)
+                attributes.title = title
+                if let description = raw["description"] as? String {
+                    attributes.contentDescription = clean(description, cap: 200)
+                }
+                if let keywords = raw["keywords"] as? [String] {
+                    attributes.keywords = keywords.prefix(12)
+                        .map { clean($0, cap: 80) }.filter { !$0.isEmpty }
+                }
+                return CSSearchableItem(
+                    uniqueIdentifier: id,
+                    domainIdentifier: domain,
+                    attributeSet: attributes)
+            }
+            guard !items.isEmpty else { return }
+            index.indexSearchableItems(items) { _ in }
+        }
+    }
+
+    private static func clean(_ value: String, cap: Int) -> String {
+        let stripped = value.unicodeScalars
+            .filter { !CharacterSet.controlCharacters.contains($0) }
+        return String(String.UnicodeScalarView(stripped).prefix(cap))
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+}
+
+/// "Continue watching" via Siri/Shortcuts. Carries no title
+/// identity: Dart resolves the most recent unfinished entry from
+/// local history under the current profile's gates, so the intent
+/// cannot be aimed at a specific (or someone else's) title.
+@available(iOS 16.0, *)
+struct ContinueWatchingIntent: AppIntent {
+    static var title: LocalizedStringResource = "Continue watching"
+    static var description = IntentDescription(
+        "Open Hutatsu at the title you were watching.")
+    static var openAppWhenRun: Bool = true
+
+    func perform() async throws -> some IntentResult {
+        HutatsuPendingIntent.store("hutatsu://continue")
+        return .result()
+    }
+}
+
+/// "Search titles" via Siri/Shortcuts, with an optional query
+/// parameter for Shortcuts automations. The query is encoded as a
+/// URL query item here and sanitized again in Dart.
+@available(iOS 16.0, *)
+struct SearchTitlesIntent: AppIntent {
+    static var title: LocalizedStringResource = "Search titles"
+    static var description = IntentDescription(
+        "Open Hutatsu search, optionally with a title to look for.")
+    static var openAppWhenRun: Bool = true
+
+    @Parameter(title: "Title")
+    var query: String?
+
+    func perform() async throws -> some IntentResult {
+        var components = URLComponents()
+        components.scheme = "hutatsu"
+        components.host = "search"
+        if let query, !query.isEmpty {
+            components.queryItems = [URLQueryItem(name: "q", value: query)]
+        }
+        if let url = components.url?.absoluteString {
+            HutatsuPendingIntent.store(url)
+        }
+        return .result()
+    }
+}
+
+/// Siri phrases for the two intents. English phrases in v1; the
+/// intent titles follow the same strings. Localized phrases need
+/// Localizable.strings in the Runner target — a known caveat, not
+/// silently claimed.
+@available(iOS 16.0, *)
+struct HutatsuShortcuts: AppShortcutsProvider {
+    static var appShortcuts: [AppShortcut] {
+        AppShortcut(
+            intent: ContinueWatchingIntent(),
+            phrases: [
+                "Continue watching in \(.applicationName)",
+                "Resume watching in \(.applicationName)",
+            ],
+            shortTitle: "Continue watching",
+            systemImageName: "play.circle")
+        AppShortcut(
+            intent: SearchTitlesIntent(),
+            phrases: [
+                "Search titles in \(.applicationName)",
+                "Search in \(.applicationName)",
+            ],
+            shortTitle: "Search titles",
+            systemImageName: "magnifyingglass")
     }
 }
 #endif
