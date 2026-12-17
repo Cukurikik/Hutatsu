@@ -521,16 +521,21 @@ enum HutatsuBackgroundTasks {
     /// schedule sync alone must not dispatch work into an
     /// unloaded identity.
     private static var pickupArmed = false
-    /// Last schedule verdict Dart proved (nil = unknown, e.g.
-    /// cold launch before identity loads). A delivered task
-    /// resubmits its successor ONLY when this is true: the old
-    /// unconditional resubmit kept the chain alive forever
-    /// after opt-out / Kids / incognito cancelled it, because
-    /// every delivered task scheduled the next one (fix2 F6).
-    /// When unknown, Dart's schedule sync after identity loads
-    /// submits instead — fail-closed, chain may pause, never
-    /// runs ungated.
-    private static var scheduleEnabled: Bool?
+    /// Last schedule verdict Dart proved (nil = never proved).
+    /// A delivered task resubmits its successor ONLY when
+    /// this is true: the old unconditional resubmit kept the
+    /// chain alive forever after opt-out / Kids / incognito
+    /// cancelled it, because every delivered task scheduled
+    /// the next one (fix2 F6). Persisted (fix3 LOW): on a
+    /// cold BG launch this process has no in-memory verdict
+    /// yet, and identity may not load before the window ends
+    /// (boot gate) — without the persisted verdict the
+    /// successor was never submitted and the chain died
+    /// until the next foreground launch. Opt-out persists
+    /// false, so a cold delivery still cannot resurrect it.
+    private static var scheduleEnabled: Bool? =
+        UserDefaults.standard.object(
+            forKey: "hutatsu.bgTask.scheduleEnabled") as? Bool
     /// Parked system tasks by kind ("refresh"/"processing"),
     /// each with the token Dart must echo to complete it.
     private static var pending: [String: (task: BGTask, token: String)] = [:]
@@ -668,6 +673,8 @@ enum HutatsuBackgroundTasks {
             let args = call.arguments as? [String: Any] ?? [:]
             if args["enabled"] as? Bool == true {
                 scheduleEnabled = true
+                UserDefaults.standard.set(
+                    true, forKey: "hutatsu.bgTask.scheduleEnabled")
                 submitIfNeeded(kind: "refresh")
                 submitIfNeeded(kind: "processing")
             } else {
@@ -676,6 +683,8 @@ enum HutatsuBackgroundTasks {
                 // disarm dispatch so a parked task is not
                 // delivered into this identity.
                 scheduleEnabled = false
+                UserDefaults.standard.set(
+                    false, forKey: "hutatsu.bgTask.scheduleEnabled")
                 pickupArmed = false
                 BGTaskScheduler.shared.cancel(
                     taskRequestWithIdentifier: refreshIdentifier)

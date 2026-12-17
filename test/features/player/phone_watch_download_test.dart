@@ -81,7 +81,7 @@ class _Downloads extends DownloadManager {
   DownloadRecord? record;
   final managed = <String>[];
   @override
-  Future<void> pause(DownloadRecord rec) async {
+  Future<void> pause(DownloadRecord rec, {bool background = false}) async {
     managed.add("pause");
   }
 

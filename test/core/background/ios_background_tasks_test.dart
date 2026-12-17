@@ -969,4 +969,153 @@ void main() {
       await dir.delete(recursive: true);
     });
   });
+  group('fix3 re-review2', () {
+    test('MEDIUM environment read is deadline-capped: hanging '
+        'bridge starts no work after the deadline', () async {
+      var ran = false;
+      final s = IosBackgroundTaskService(
+        sender: (method, args) => Completer<Object?>().future,
+        gate: _gate,
+        onRefresh: (_) async => ran = true,
+        onProcessing: (_) async => ran = true,
+        supported: () => true,
+        refreshBudget: const Duration(milliseconds: 50),
+      );
+      final watch = Stopwatch()..start();
+      expect(await s.run(IosBgTaskKind.refresh), isFalse);
+      expect(ran, isFalse, reason: 'work must not start post-deadline');
+      expect(watch.elapsed, lessThan(const Duration(seconds: 2)),
+          reason: 'run must not park on a hanging environment read');
+    });
+
+    test('MEDIUM wait: hanging hold read pauses at the deadline',
+        () async {
+      var paused = 0;
+      final held = await iosBgWaitForDownloads(
+        context: IosBgRunContext(
+          deadline:
+              DateTime.now().add(const Duration(milliseconds: 50)),
+        ),
+        hasActiveDownloads: () => true,
+        currentHold: () => Completer<IosBgHold>().future,
+        onHold: () async => paused++,
+        pollInterval: const Duration(milliseconds: 10),
+        pauseGrace: Duration.zero,
+      );
+      expect(held, isFalse);
+      expect(paused, 1);
+    });
+
+    test('MEDIUM currentHold with context: hanging environment '
+        'holds fail-closed', () async {
+      final s = IosBackgroundTaskService(
+        sender: (method, args) => Completer<Object?>().future,
+        gate: _gate,
+        onRefresh: (_) async {},
+        onProcessing: (_) async {},
+        supported: () => true,
+      );
+      final hold = await s.currentHold(
+        IosBgTaskKind.processing,
+        context: IosBgRunContext(
+          deadline:
+              DateTime.now().add(const Duration(milliseconds: 50)),
+        ),
+      );
+      expect(hold, IosBgHold.environmentUnknown);
+    });
+
+    test('MEDIUM processing window flag only inside the worker',
+        () async {
+      late IosBackgroundTaskService s;
+      bool? duringProcessing;
+      bool? duringRefresh;
+      s = IosBackgroundTaskService(
+        sender: (method, args) async => const {
+          'batteryLevel': 0.8,
+          'charging': false,
+          'lowPowerMode': false,
+          'networkSatisfied': true,
+          'networkExpensive': false,
+        },
+        gate: _gate,
+        onRefresh: (_) async =>
+            duringRefresh = s.isProcessingWindowActive,
+        onProcessing: (_) async =>
+            duringProcessing = s.isProcessingWindowActive,
+        supported: () => true,
+      );
+      expect(s.isProcessingWindowActive, isFalse);
+      await s.run(IosBgTaskKind.processing);
+      expect(duringProcessing, isTrue);
+      expect(s.isProcessingWindowActive, isFalse);
+      await s.run(IosBgTaskKind.refresh);
+      expect(duringRefresh, isFalse,
+          reason: 'refresh is not a download window');
+      // Injector gate reads the window, not mere opt-in.
+      final injector =
+          File('lib/core/di/injector.dart').readAsStringSync();
+      expect(injector, contains('isProcessingWindowActive'));
+      expect(
+        injector,
+        isNot(contains('return sl<DownloadPrefs>().bgTasksEnabled')),
+      );
+    });
+
+    test('LOW identity+context double bump coalesces to one pass',
+        () async {
+      final sent = <(String, Object?)>[];
+      final s = IosBackgroundTaskService(
+        sender: (method, args) async {
+          sent.add((method, args));
+          return null;
+        },
+        gate: _gate,
+        onRefresh: (_) async {},
+        onProcessing: (_) async {},
+        supported: () => true,
+      );
+      // identityRevision + contextRevision bump synchronously
+      // on an identity-replacing load; both listeners fire.
+      final a = s.onContextChanged();
+      final b = s.onContextChanged();
+      await Future.wait([a, b]);
+      expect(sent.where((e) => e.$1 == 'bgTaskDisarm'), hasLength(1));
+      expect(sent.where((e) => e.$1 == 'bgTaskSchedule'), hasLength(1));
+      // A later, separate change still gets its own pass.
+      await s.onContextChanged();
+      expect(sent.where((e) => e.$1 == 'bgTaskDisarm'), hasLength(2));
+    });
+
+    test('LOW scheduleEnabled persisted for cold launch', () {
+      final swift = File(
+        'apple/AppleCompanionServices.swift',
+      ).readAsStringSync();
+      expect(swift, contains('hutatsu.bgTask.scheduleEnabled'));
+      expect(swift, contains('UserDefaults.standard.object'));
+      expect(swift, contains('UserDefaults.standard.set'));
+      expect(swift, contains('scheduleEnabled == true'));
+    });
+
+    test('HIGH2+LOW pause markers wired manager/isolate, MP4 '
+        'partial-pause fallback', () {
+      final manager = File(
+        'lib/core/download/download_manager.dart',
+      ).readAsStringSync();
+      expect(manager, contains('hlsJobMayAutoResume'));
+      expect(manager, contains('background: true'));
+      expect(manager, contains('hlsPauseKindUser'));
+      expect(manager, contains("'resumeIds'"));
+      // MP4: unpausable native task is cancelled so bytes
+      // stop, and its canceled update cannot eat the pause.
+      expect(manager, contains('pauseAttempted'));
+      expect(manager, contains('cancelTaskWithId(rec.id)'));
+      final service = File(
+        'lib/core/download/download_service.dart',
+      ).readAsStringSync();
+      expect(service, contains('hlsJobUserPaused'));
+      expect(service, contains('hlsJobBackgroundPaused'));
+      expect(service, contains('resumeIds'));
+    });
+  });
 }

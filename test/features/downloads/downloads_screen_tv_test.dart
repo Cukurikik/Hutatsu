@@ -84,7 +84,7 @@ class _FakeDownloadManager extends ChangeNotifier implements DownloadManager {
   }) async {}
 
   @override
-  Future<void> pause(DownloadRecord r) async {}
+  Future<void> pause(DownloadRecord r, {bool background = false}) async {}
 
   @override
   Future<void> resume(DownloadRecord r) async {}
@@ -105,7 +105,7 @@ class _FakeDownloadManager extends ChangeNotifier implements DownloadManager {
 class _RecordingManager extends ChangeNotifier implements DownloadManager {
   DownloadRecord? paused, resumed, deleted;
   @override
-  Future<void> pause(DownloadRecord r) async => paused = r;
+  Future<void> pause(DownloadRecord r, {bool background = false}) async => paused = r;
   @override
   Future<void> resume(DownloadRecord r) async => resumed = r;
   @override

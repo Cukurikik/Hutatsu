@@ -29,6 +29,51 @@ bool hlsJobAllowedForProfile(
 /// every profile's jobs in a background window (fix2 F3).
 const String hlsJournalDenyAllProfile = '\u0000deny-all';
 
+/// Who paused a journaled HLS job, stamped into the job itself
+/// (`pauseKind`) so it survives isolate/process death (fix3
+/// HIGH2). The two pauses have opposite resume rules and the
+/// old single in-isolate `paused` set conflated them: a
+/// USER-paused job revived on the next recovery once the
+/// isolate restarted (empty set, journal still held the job),
+/// while a BACKGROUND-window pause never resumed as long as
+/// the isolate stayed alive (its `paused` set refused every
+/// restore sync). The marker is the durable truth; the
+/// isolate set is only the live stop signal.
+const String hlsPauseKindUser = 'user';
+const String hlsPauseKindBackground = 'background';
+
+/// The user paused this job: no recovery — foreground, boot,
+/// or background window — may revive it. Only an explicit
+/// user resume (which re-enqueues a fresh, unmarked job)
+/// starts it again.
+bool hlsJobUserPaused(Map<String, dynamic> job) =>
+    job['pauseKind'] == hlsPauseKindUser;
+
+/// A closing background window paused this job: the next
+/// gated window or foreground recovery resumes it, even when
+/// the download isolate is still alive and still holds the id
+/// in its live paused set.
+bool hlsJobBackgroundPaused(Map<String, dynamic> job) =>
+    job['pauseKind'] == hlsPauseKindBackground;
+
+/// Whether recovery may auto-resume [job] given its record's
+/// paused state. A user marker never resumes. A paused record
+/// with NO marker is a legacy pause from before the marker
+/// existed — the kind is unprovable, so it fails closed as a
+/// user pause (one explicit resume re-queues it) instead of
+/// reviving what may have been the user's own pause. A
+/// background marker resumes even though the record parks as
+/// paused; an unpaused record with no marker is an ordinary
+/// interrupted job and resumes as before.
+bool hlsJobMayAutoResume(
+  Map<String, dynamic> job, {
+  required bool recordPaused,
+}) {
+  if (hlsJobUserPaused(job)) return false;
+  if (recordPaused && !hlsJobBackgroundPaused(job)) return false;
+  return true;
+}
+
 /// Small app-private journal that lets the HLS service restore jobs after its
 /// isolate or the app process is restarted.
 class HlsDownloadJournal {
@@ -153,6 +198,38 @@ class HlsDownloadJournal {
       return value;
     } catch (_) {
       return hlsJournalDenyAllProfile;
+    }
+  }
+
+  /// Stamp (or clear, with null) the pause kind on the
+  /// journaled job [id], preserving its savedAt resume order.
+  /// Returns false when no such job is journaled — the caller
+  /// still stops the live isolate; a job journaled afterwards
+  /// is stamped by the enqueue path that finds the record
+  /// paused. Atomic tmp + rename like [save], so the isolate
+  /// never reads a half-written marker.
+  Future<bool> markPaused(EntityId id, String? pauseKind) async {
+    try {
+      final file = File('${directory.path}/${_fileName(id)}.json');
+      if (!await file.exists()) return false;
+      final envelope = jsonDecode(await file.readAsString()) as Map;
+      final rawJob = envelope['job'];
+      if (rawJob is! Map) return false;
+      final job = Map<String, dynamic>.from(rawJob);
+      if (pauseKind == null) {
+        job.remove('pauseKind');
+      } else {
+        job['pauseKind'] = pauseKind;
+      }
+      final temporary = File('${file.path}.tmp');
+      await temporary.writeAsString(
+        jsonEncode({'savedAt': envelope['savedAt'], 'job': job}),
+        flush: true,
+      );
+      await temporary.rename(file.path);
+      return true;
+    } catch (_) {
+      return false;
     }
   }
 

@@ -304,7 +304,14 @@ Future<bool> iosBgWaitForDownloads({
   while (true) {
     if (!hasActiveDownloads()) return true;
     if (context.isCancelled) return stop();
-    final hold = await currentHold();
+    // The hold read (native environment) is capped by the
+    // remaining window: an environment reply that hangs must
+    // not delay the pause past the deadline while downloads
+    // keep fetching (fix3 MEDIUM).
+    final hold = await currentHold().timeout(
+      context.remaining,
+      onTimeout: () => IosBgHold.environmentUnknown,
+    );
     if (hold != IosBgHold.none) return stop();
     if (context.isCancelled) return stop();
     final wait = context.remaining < pollInterval
@@ -370,6 +377,17 @@ class IosBackgroundTaskService {
   /// Waiters released when identity may have loaded.
   final List<Completer<void>> _identityWaiters = [];
 
+  /// Context of the processing worker currently executing,
+  /// null outside a processing window. This — not the
+  /// profile's opt-in — is what proves a BG window is
+  /// actually open for smart-download work (fix3 MEDIUM):
+  /// an opted-in profile with the process merely alive in
+  /// the background is not inside any gated window.
+  IosBgRunContext? _processingContext;
+
+  bool get isProcessingWindowActive =>
+      _processingContext != null && !_processingContext!.isCancelled;
+
   Duration _budget(IosBgTaskKind kind) =>
       kind == IosBgTaskKind.refresh ? _refreshBudget : _processingBudget;
 
@@ -385,11 +403,46 @@ class IosBackgroundTaskService {
     await pickupPending();
   }
 
+  Future<void>? _contextChangeFuture;
+  bool _contextChangeStarted = false;
+  bool _contextChangeQueued = false;
+
   /// Profile/account context changed (identity may have loaded,
   /// switched, or unloaded): re-sync the schedule under the new
   /// identity, release identity waiters, and retry an owed
   /// cold-launch pickup.
-  Future<void> onContextChanged() async {
+  ///
+  /// Coalesced (fix3 LOW): an identity-replacing load bumps
+  /// identityRevision AND contextRevision synchronously, and
+  /// the injector listens to both — the duplicate call must
+  /// not disarm/sync/pick up twice. A change landing while
+  /// one is already running queues exactly one more pass.
+  Future<void> onContextChanged() {
+    final inFlight = _contextChangeFuture;
+    if (inFlight != null) {
+      if (_contextChangeStarted) _contextChangeQueued = true;
+      return inFlight;
+    }
+    late final Future<void> future;
+    future = Future<void>.microtask(() async {
+      _contextChangeStarted = true;
+      try {
+        do {
+          _contextChangeQueued = false;
+          await _onContextChangedOnce();
+        } while (_contextChangeQueued);
+      } finally {
+        _contextChangeStarted = false;
+        if (identical(_contextChangeFuture, future)) {
+          _contextChangeFuture = null;
+        }
+      }
+    });
+    _contextChangeFuture = future;
+    return future;
+  }
+
+  Future<void> _onContextChangedOnce() async {
     for (final waiter in _identityWaiters) {
       if (!waiter.isCompleted) waiter.complete();
     }
@@ -563,11 +616,22 @@ class IosBackgroundTaskService {
         _identityWaiters.remove(waiter);
       }
     }
+    if (context.isCancelled) return false;
     var env = const IosBgEnvironment();
     try {
+      // Capped by the remaining budget (fix3 MEDIUM): an
+      // environment reply that hangs must not park the run
+      // (and the serialized chain behind it) past the
+      // deadline, nor let work start after it.
       env = IosBgEnvironment.fromMap(
-        await _sender('bgTaskEnvironment', null),
+        await _sender(
+          'bgTaskEnvironment',
+          null,
+        ).timeout(context.remaining),
       );
+    } on TimeoutException {
+      context.cancel();
+      return false;
     } catch (_) {
       // Unknown environment: every fact stays null and the gate
       // holds fail-closed for both kinds.
@@ -587,6 +651,9 @@ class IosBackgroundTaskService {
       return true;
     }
     try {
+      if (kind == IosBgTaskKind.processing) {
+        _processingContext = context;
+      }
       final work = kind == IosBgTaskKind.refresh
           ? _onRefresh(context)
           : _onProcessing(context);
@@ -600,17 +667,33 @@ class IosBackgroundTaskService {
     } catch (_) {
       context.cancel();
       return false;
+    } finally {
+      if (identical(_processingContext, context)) {
+        _processingContext = null;
+      }
     }
   }
 
   /// Current hold for [kind] from live gates + environment, for
-  /// mid-window revalidation while downloads run.
-  Future<IosBgHold> currentHold(IosBgTaskKind kind) async {
+  /// mid-window revalidation while downloads run. With
+  /// [context] the environment read is capped by the
+  /// remaining window and a hang reads as
+  /// [IosBgHold.environmentUnknown] (hold + pause), never as
+  /// permission to keep working past the deadline.
+  Future<IosBgHold> currentHold(
+    IosBgTaskKind kind, {
+    IosBgRunContext? context,
+  }) async {
     var env = const IosBgEnvironment();
     try {
+      final reply = _sender('bgTaskEnvironment', null);
       env = IosBgEnvironment.fromMap(
-        await _sender('bgTaskEnvironment', null),
+        context == null
+            ? await reply
+            : await reply.timeout(context.remaining),
       );
+    } on TimeoutException {
+      return IosBgHold.environmentUnknown;
     } catch (_) {}
     return iosBgHold(kind, _gate(), env);
   }

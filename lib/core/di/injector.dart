@@ -2141,10 +2141,14 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
     // Ronde 74: iOS Wi-Fi signal via the Apple bridge, so
     // Wi-Fi-only smart downloads can actually run on iPhone.
     networkGate: PlatformNetworkGate(appleChannel: AppleCompanion.native),
-    // Fix2: on iOS a smart cycle starts only in the
-    // foreground or in a BG window this profile opted into —
-    // never from a cold BG launch before identity loads, an
-    // auth transition in the background, Kids, or incognito.
+    // Fix2/fix3: on iOS a smart cycle runs only in the
+    // foreground or inside an actually-open BGProcessingTask
+    // window — opt-in alone is not a window, so a process
+    // merely alive in the background (audio, a retry timer,
+    // an engine-change trigger) must not run smart cycles
+    // ungated by battery/Wi-Fi/deadline. Never from a cold
+    // BG launch before identity loads, an auth transition
+    // in the background, Kids, or incognito.
     workAllowed: () {
       if (!iosBackgroundTasksSupported) return true;
       final store = sl<ViewerProfileStore>();
@@ -2157,7 +2161,8 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
           AppLifecycleState.resumed) {
         return true;
       }
-      return sl<DownloadPrefs>().bgTasksEnabled;
+      return sl.isRegistered<IosBackgroundTaskService>() &&
+          sl<IosBackgroundTaskService>().isProcessingWindowActive;
     },
   );
   sl.registerSingleton<SmartDownloadService>(smartDownloads);
@@ -2229,6 +2234,7 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
           // closed gate.
           if (await sl<IosBackgroundTaskService>().currentHold(
                 IosBgTaskKind.processing,
+                context: context,
               ) !=
               IosBgHold.none) {
             await pauseAll();
@@ -2273,6 +2279,7 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
               if (stale()) return IosBgHold.identityNotLoaded;
               return sl<IosBackgroundTaskService>().currentHold(
                 IosBgTaskKind.processing,
+                context: context,
               );
             },
             onHold: pauseAll,
@@ -2309,7 +2316,9 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
   // (start() before loadForUser, then silence). identityRevision
   // bumps on every landed load, first included; the service
   // compares identity keys so a same-identity reload does not
-  // cancel a run in flight.
+  // cancel a run in flight. An identity-replacing load bumps
+  // BOTH revisions synchronously — onContextChanged coalesces
+  // the duplicate instead of disarming/syncing twice (fix3 LOW).
   sl<ViewerProfileStore>().identityRevision.addListener(bgContextChanged);
   IncognitoMode.notifier.addListener(() {
     // Incognito on cancels the schedule; off re-syncs it under

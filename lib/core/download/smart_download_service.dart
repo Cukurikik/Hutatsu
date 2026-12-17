@@ -187,12 +187,15 @@ class SmartDownloadService extends ChangeNotifier {
   final NetworkGate _networkGate;
   final Clock _clock;
 
-  /// Platform gate for starting a cycle at all (ronde 74
-  /// fix2): on iOS a cycle may only start in the foreground,
-  /// or in a background window the active profile opted into
-  /// — never from a cold BG launch before identity loads, an
-  /// auth transition, Kids, or incognito. Null (Android /
-  /// tests) keeps the existing behaviour.
+  /// Platform gate for starting/continuing a cycle (ronde 74
+  /// fix2/fix3): on iOS a cycle may only run in the
+  /// foreground, or inside an actually-open BGProcessingTask
+  /// window — opt-in alone is not a window, and a process
+  /// merely alive in the background must not run smart
+  /// cycles ungated by battery/Wi-Fi/deadline. Never from a
+  /// cold BG launch before identity loads, an auth
+  /// transition, Kids, or incognito. Null (Android / tests)
+  /// keeps the existing behaviour.
   final bool Function()? _workAllowed;
 
   SmartPlan? _lastPlan;
@@ -212,7 +215,18 @@ class SmartDownloadService extends ChangeNotifier {
   final List<({bool Function()? isCancelled, String? expectedProfileId})>
   _rerunRequests = [];
 
-  bool get _cancelled => _cancelChecks.any((check) => check());
+  bool get _cancelled =>
+      List.of(_cancelChecks).any((check) => check());
+
+  /// Work may start/continue right now: no BG window cancel
+  /// and the platform gate (foreground, or an actually-open
+  /// BG processing window on iOS) still allows it. Checked
+  /// before every side effect, not only at cycle entry — a
+  /// cycle that started in the foreground must stop
+  /// stamp/evict/enqueue when the app leaves the foreground
+  /// outside any gated window (fix3 MEDIUM).
+  bool get _stopped =>
+      _cancelled || (_workAllowed != null && !_workAllowed());
   Timer? _retryTimer;
   final Map<String, List<Episode>> _freshBySourceUrl = {};
   final Map<String, SmartItemStatus> _prevStatus = {};
@@ -308,7 +322,10 @@ class SmartDownloadService extends ChangeNotifier {
         (r) =>
             !(r.isCancelled?.call() ?? false) &&
             (r.expectedProfileId == null ||
-                r.expectedProfileId == _profileId()),
+                r.expectedProfileId == _profileId()) &&
+            // A rerun queued in the foreground must not start
+            // after the app left it outside a gated window.
+            (_workAllowed == null || _workAllowed()),
       );
       if (valid.isEmpty) return;
       suppress = valid.every((r) => r.isCancelled != null);
@@ -329,7 +346,7 @@ class SmartDownloadService extends ChangeNotifier {
     // Stamp/evict below runs from local history alone, so eviction is
     // never queued behind up to 40 provider fetches either.
     final network = await _networkGate.state();
-    if (_cancelled || !_prefs().enabled || _profileId() != profile) {
+    if (_stopped || !_prefs().enabled || _profileId() != profile) {
       return;
     }
     final anchors = host.anchors();
@@ -366,7 +383,7 @@ class SmartDownloadService extends ChangeNotifier {
     bool stillCandidate(SmartItem item, {required bool needStamp}) {
       // Opt-in switched off mid-cycle stops stamp/evict too, not just
       // enqueue: no eviction follows a disable (O2).
-      if (_cancelled) return false; // window closed: no stamp/evict
+      if (_stopped) return false; // window closed: no stamp/evict
       if (!_prefs().enabled) return false;
       if (_profileId() != profile) return false; // profile switched mid-cycle
       final fresh = host.itemById(item.id);
@@ -408,7 +425,7 @@ class SmartDownloadService extends ChangeNotifier {
     // opted in, a window to fill, an anchor to start from, the Wi-Fi
     // gate open, the pool provably under its cap, and no manual work
     // ahead. Every hold above is already labelled honestly.
-    if (_cancelled || !_prefs().enabled || _profileId() != profile) {
+    if (_stopped || !_prefs().enabled || _profileId() != profile) {
       return;
     }
     if (prefs.clampedCount <= 0 || anchors.isEmpty) {
@@ -451,7 +468,7 @@ class SmartDownloadService extends ChangeNotifier {
     }
 
     final shows = await host.shows(Map.of(_freshBySourceUrl));
-    if (_cancelled || !_prefs().enabled || _profileId() != profile) {
+    if (_stopped || !_prefs().enabled || _profileId() != profile) {
       return;
     }
     // Replan enqueueing on fresh items/prefs. This plan's stamp/evict
@@ -484,7 +501,7 @@ class SmartDownloadService extends ChangeNotifier {
     }
     for (final (show, episodes) in byShow.values) {
       // Revalidate the world before each show's dispatch.
-      if (_cancelled || !_prefs().enabled || _profileId() != profile) {
+      if (_stopped || !_prefs().enabled || _profileId() != profile) {
         return;
       }
       if (_prefs().wifiOnly &&
@@ -532,8 +549,16 @@ class SmartDownloadService extends ChangeNotifier {
   /// ungated cycle that outlives the window (fix2 F4).
   Future<void> _triggerRunOnce() {
     if (_cancelChecks.isEmpty) return runOnce();
+    // Snapshot the checks being inherited. The old closure
+    // read `_cancelled` itself and runOnce added that very
+    // closure to `_cancelChecks`, so evaluating the set
+    // re-entered itself without bound — any internal trigger
+    // (engine change, checker callback, profile change, retry
+    // timer) landing mid-BG-cycle overflowed the stack the
+    // next time the cycle checked its cancel (fix3 HIGH1).
+    final inherited = List.of(_cancelChecks);
     return runOnce(
-      isCancelled: () => _cancelled,
+      isCancelled: () => inherited.any((check) => check()),
       expectedProfileId: _profileId(),
     );
   }
@@ -541,6 +566,14 @@ class SmartDownloadService extends ChangeNotifier {
   void _scheduleRetryTimer(String profile) {
     _retryTimer?.cancel();
     _retryTimer = null;
+    // A BG window participated in this cycle (started it, or
+    // JOINED a foreground cycle already in flight): never
+    // schedule the retry timer. The starter-only suppress
+    // flag missed the join — the foreground cycle scheduled
+    // a timer that later fired a smart cycle in the
+    // background outside any gated window (fix3 MEDIUM).
+    // The next foreground/BG cycle replans the due retry.
+    if (_cancelChecks.isNotEmpty) return;
     int? earliest;
     for (final i in host.items()) {
       if (i.origin != DownloadOrigin.smart || i.profileId != profile) {
@@ -558,6 +591,10 @@ class SmartDownloadService extends ChangeNotifier {
     final delayMs = (earliest - _nowMs).clamp(0, smartMaxRetryDelayMs);
     if (delayMs <= 0) return;
     _retryTimer = Timer(Duration(milliseconds: delayMs), () {
+      // Firing outside the foreground / a gated BG window is
+      // refused by runOnce's workAllowed gate; the retry is
+      // replanned by the next allowed cycle, never run
+      // ungated in the background.
       unawaited(_triggerRunOnce());
     });
   }

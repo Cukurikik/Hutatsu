@@ -156,6 +156,15 @@ class DownloadManager extends ChangeNotifier {
   final Map<String, List<VideoSource>> _candidates = {};
   StreamSubscription<TaskUpdate>? _sub;
 
+  /// Pause kind per record for THIS session (fix3 HIGH2):
+  /// the durable copy is the journal job's `pauseKind`
+  /// marker, but a pause landing before the job is journaled
+  /// (still resolving) has nowhere durable to stamp yet —
+  /// the enqueue path stamps from here when it finds the
+  /// record paused. User vs background have opposite resume
+  /// rules; see hls_download_journal.dart.
+  final Map<String, String> _pauseKinds = {};
+
   /// Wire notifications + the update streams. Call once at app start.
   void setup() {
     for (final raw in _box.values) {
@@ -185,7 +194,11 @@ class DownloadManager extends ChangeNotifier {
     // failed start: try the next mirror, else mark failed.
     _mp4Queue.enqueueErrors.listen((task) async {
       final rec = _records[task.taskId];
-      if (rec == null || rec.status == DownloadStatus.canceled) return;
+      if (rec == null ||
+          rec.status == DownloadStatus.canceled ||
+          rec.status == DownloadStatus.paused) {
+        return;
+      }
       ErrorReporting.error(
         "[download] MP4 couldn't enqueue — ${rec.showTitle} · "
         '${rec.episodeTitle} [${rec.quality}]');
@@ -513,7 +526,9 @@ class DownloadManager extends ChangeNotifier {
       // not revive it while the engine pause is in flight.
       _put(rec.copyWith(status: DownloadStatus.paused));
       try {
-        await pause(rec);
+        // Background kind: the next gated window / foreground
+        // recovery resumes it (journal marker, fix3 HIGH2).
+        await pause(rec, background: true);
       } catch (_) {}
       final fresh = _records[rec.id];
       if (fresh != null &&
@@ -548,6 +563,7 @@ class DownloadManager extends ChangeNotifier {
         return;
       }
       var hasPendingJobs = false;
+      final resumeIds = <String>[];
       for (final job in await journal.pending()) {
         final id = job['id'] as String?;
         final rec = id == null ? null : _records[id];
@@ -567,8 +583,31 @@ class DownloadManager extends ChangeNotifier {
           // untouched, for its own profile/foreground.
           continue;
         }
+        // Pause kind decides revival (fix3 HIGH2): a
+        // user-paused job (or a legacy paused record with no
+        // marker) is never auto-resumed — recovery reviving
+        // it undid the user's pause. A background-paused job
+        // resumes here, in this gated window/foreground.
+        if (!hlsJobMayAutoResume(
+          job,
+          recordPaused: rec.status == DownloadStatus.paused,
+        )) {
+          continue;
+        }
         hasPendingJobs = true;
-        if (!rec.isHls) {
+        if (hlsJobBackgroundPaused(job)) {
+          resumeIds.add(rec.id);
+          _pauseKinds.remove(rec.id);
+          if (rec.status == DownloadStatus.paused) {
+            // Un-park the record before the isolate restarts
+            // it: progress events for a paused record are
+            // ignored, and the BG wait would read idle and
+            // complete the window before bytes move.
+            _put(
+              rec.copyWith(status: DownloadStatus.queued, isHls: true),
+            );
+          }
+        } else if (!rec.isHls) {
           _put(rec.copyWith(isHls: true));
         }
         // Stamp ownership so the isolate filter can prove this
@@ -583,9 +622,16 @@ class DownloadManager extends ChangeNotifier {
 
       final service = DownloadService.instance;
       if (await service.isRunning()) {
-        service.invoke('sync');
+        // resumeIds lifts the live isolate's paused set for
+        // background-paused jobs — without it a still-alive
+        // isolate refused every restore sync and the job
+        // never resumed (fix3 HIGH2).
+        service.invoke('sync', {'resumeIds': resumeIds});
       } else {
         await service.startService();
+        if (resumeIds.isNotEmpty) {
+          service.invoke('sync', {'resumeIds': resumeIds});
+        }
       }
     } catch (e) {
       ErrorReporting.warning(
@@ -1116,8 +1162,17 @@ class DownloadManager extends ChangeNotifier {
       await journal.save(job);
       if (_isStopped(rec.id)) {
         // Canceled deletes the journal entry; paused keeps it
-        // so the next window/foreground resumes the job.
-        if (_isCanceled(rec.id)) await journal.remove(rec.id);
+        // stamped with its kind (fix3 HIGH2) — a user pause
+        // during resolving must not revive on recovery, a
+        // background pause must resume next window.
+        if (_isCanceled(rec.id)) {
+          await journal.remove(rec.id);
+        } else {
+          await journal.markPaused(
+            rec.id,
+            _pauseKinds[rec.id] ?? hlsPauseKindUser,
+          );
+        }
         return;
       }
 
@@ -1611,7 +1666,15 @@ class DownloadManager extends ChangeNotifier {
 
   // ── Controls ───────────────────────────────────────────────────────────────
 
-  Future<void> pause(DownloadRecord rec) async {
+  /// Pause [rec]. [background] marks a closing BG window's
+  /// pause, which the next gated window/foreground resumes;
+  /// the default is the USER's pause, which no recovery may
+  /// revive (fix3 HIGH2 — the journal marker carries the
+  /// distinction across isolate/process death).
+  Future<void> pause(
+    DownloadRecord rec, {
+    bool background = false,
+  }) async {
     if (rec.isTorrent) {
       try {
         await _torrentSvc.pause(rec.id);
@@ -1620,13 +1683,39 @@ class DownloadManager extends ChangeNotifier {
       notifyListeners();
       return;
     }
+    final kind = background
+        ? hlsPauseKindBackground
+        : hlsPauseKindUser;
+    // A user pause always wins over an earlier background
+    // pause; a background pause never downgrades a user
+    // pause already recorded this session.
+    if (!background || _pauseKinds[rec.id] != hlsPauseKindUser) {
+      _pauseKinds[rec.id] = kind;
+    }
+    // Park the record FIRST so in-flight progress/resolve
+    // continuations cannot revive it while engines stop.
+    final current = _records[rec.id];
+    if (current != null &&
+        current.status != DownloadStatus.done &&
+        current.status != DownloadStatus.canceled) {
+      _put(current.copyWith(status: DownloadStatus.paused));
+      notifyListeners();
+    }
     // HLS jobs live in the service isolate; pausing only the
-    // record left segments fetching (fix2 F2). The isolate
-    // stops the job and keeps its journal entry for resume.
+    // record left segments fetching (fix2 F2). Stamp the
+    // journal marker BEFORE the live stop, so a kill in
+    // between still knows whose pause this was.
     if (rec.isHls && !isAppleTv) {
+      try {
+        await (await DownloadService.jobJournal()).markPaused(
+          rec.id,
+          _pauseKinds[rec.id],
+        );
+      } catch (_) {}
       try {
         DownloadService.instance.invoke('pause', {
           'ids': [rec.id],
+          'kind': _pauseKinds[rec.id],
         });
       } catch (_) {}
     }
@@ -1634,7 +1723,7 @@ class DownloadManager extends ChangeNotifier {
     // after a restart while the native task still runs —
     // look it up by id instead of pausing nothing.
     var t = _tasks[rec.id];
-    if (t == null) {
+    if (t == null && !rec.isHls) {
       try {
         final found = await _fileDownloader.taskForId(rec.id);
         if (found is DownloadTask) t = found;
@@ -1642,9 +1731,22 @@ class DownloadManager extends ChangeNotifier {
     }
     if (t != null) {
       _mp4Queue.removeTasksWithIds([rec.id]);
+      var pauseAttempted = false;
       try {
-        await _fileDownloader.pause(t);
+        pauseAttempted = await _fileDownloader.pause(t);
       } catch (_) {}
+      if (!pauseAttempted) {
+        // Partial pause (fix3 LOW): the native task was not
+        // pausable (still queued natively / waiting to retry
+        // / allowPause refused) and would keep fetching
+        // under a paused record, finishing or retrying past
+        // the pause. Cancel it natively so bytes actually
+        // stop; the record stays paused (the canceled update
+        // is guarded in _onUpdate) and resume re-resolves.
+        try {
+          await _fileDownloader.cancelTaskWithId(rec.id);
+        } catch (_) {}
+      }
     }
     final fresh = _records[rec.id];
     if (fresh != null &&
@@ -1656,6 +1758,9 @@ class DownloadManager extends ChangeNotifier {
   }
 
   Future<void> resume(DownloadRecord rec) async {
+    // Explicit resume clears the pause kind; the re-enqueued
+    // HLS job is journaled fresh without a marker.
+    _pauseKinds.remove(rec.id);
     if (rec.isTorrent) {
       try {
         await _torrentSvc.resume(rec.id);
@@ -2052,7 +2157,13 @@ class DownloadManager extends ChangeNotifier {
         case TaskStatus.complete:
           await _finish(rec, update.task as DownloadTask, update.mimeType);
         case TaskStatus.canceled:
-          _put(rec.copyWith(status: DownloadStatus.canceled));
+          // A paused record stays paused: pause()'s native
+          // cancel fallback for an unpausable MP4 task emits
+          // this update, and it must not eat the user's
+          // resumable pause (fix3 LOW).
+          if (rec.status != DownloadStatus.paused) {
+            _put(rec.copyWith(status: DownloadStatus.canceled));
+          }
         case TaskStatus.notFound:
         case TaskStatus.failed:
           ErrorReporting.error(

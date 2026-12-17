@@ -915,6 +915,107 @@ void main() {
       expect(back.finishedObservedAtMs, 3);
     });
   });
+  test('fix3 HIGH1 internal trigger mid-BG-cycle: no recursion, '
+      'cancelled rerun never runs', () async {
+    var cancelled = false;
+    final blocker = Completer<void>();
+    final showsStarted = Completer<void>();
+    host.showsBlocker = blocker;
+    host.onShows = () {
+      if (!showsStarted.isCompleted) showsStarted.complete();
+    };
+    final running = service.runOnce(isCancelled: () => cancelled);
+    await showsStarted.future;
+    // Internal triggers landing inside the BG cycle used to
+    // add a self-referential cancel closure: evaluating it
+    // recursed until StackOverflow.
+    service.onProfileChanged();
+    service.handleEngineChange();
+    cancelled = true;
+    blocker.complete();
+    await running;
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    expect(host.enqueuedVideo, isEmpty,
+        reason: 'window closed before dispatch');
+    expect(host.showsCalls, 1,
+        reason: 'rerun queued by a cancelled window must not run');
+  });
+
+  test('fix3 HIGH1 internal trigger mid-BG-cycle, window stays '
+      'open: rerun runs once, no double-queue', () async {
+    final blocker = Completer<void>();
+    final showsStarted = Completer<void>();
+    host.showsBlocker = blocker;
+    host.onShows = () {
+      if (!showsStarted.isCompleted) showsStarted.complete();
+    };
+    final running = service.runOnce(isCancelled: () => false);
+    await showsStarted.future;
+    service.onProfileChanged();
+    blocker.complete();
+    await running;
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    expect(host.showsCalls, 2, reason: 'exactly one rerun');
+    expect(host.enqueuedVideo, ['e6.0', 'e7.0', 'e8.0']);
+  });
+
+  test('fix3 MEDIUM workAllowed closing mid-cycle stops enqueue; '
+      'closed at entry runs nothing', () async {
+    var allowed = true;
+    final svc = SmartDownloadService(
+      host: host,
+      prefs: () => prefs,
+      profileId: () => profile,
+      networkGate: gate,
+      clock: clock,
+      workAllowed: () => allowed,
+    );
+    addTearDown(svc.dispose);
+    // App leaves the foreground (outside any BG window) while
+    // the provider list is fetching.
+    host.onShows = () => allowed = false;
+    await svc.runOnce();
+    expect(host.enqueuedVideo, isEmpty);
+    host.onShows = null;
+    await svc.runOnce();
+    expect(host.showsCalls, 1,
+        reason: 'closed gate at entry: no cycle at all');
+    allowed = true;
+    await svc.runOnce();
+    expect(host.enqueuedVideo, ['e6.0', 'e7.0', 'e8.0']);
+  });
+
+  test('fix3 MEDIUM BG joining a foreground cycle suppresses '
+      'the retry timer', () async {
+    // Failed smart item with a due-soon retry: a foreground
+    // cycle would schedule the retry timer (100ms out).
+    host.store['f'] = testItem(
+      id: 'f',
+      status: SmartItemStatus.failed,
+      number: 6,
+      smartAttempts: 1,
+      nextRetryAtMs: 10100,
+    );
+    final blocker = Completer<void>();
+    final showsStarted = Completer<void>();
+    host.showsBlocker = blocker;
+    host.onShows = () {
+      if (!showsStarted.isCompleted) showsStarted.complete();
+    };
+    final foreground = service.runOnce();
+    await showsStarted.future;
+    // BG window joins the foreground cycle already in flight.
+    final joined = service.runOnce(isCancelled: () => false);
+    blocker.complete();
+    await Future.wait([foreground, joined]);
+    // The join queues one rerun inside the window: 2 cycles.
+    expect(host.showsCalls, 2);
+    // Past the would-be retry time: no timer fired a cycle
+    // outside any gated window.
+    await Future<void>.delayed(const Duration(milliseconds: 300));
+    expect(host.showsCalls, 2,
+        reason: 'retry timer must not be scheduled on a BG join');
+  });
 }
 
 class _FlipGate implements NetworkGate {

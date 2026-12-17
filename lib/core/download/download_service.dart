@@ -99,10 +99,12 @@ void downloadServiceOnStart(ServiceInstance service) async {
   final queue = <Map<String, dynamic>>[];
   final canceled = <String>{};
 
-  /// Jobs paused by a closing background window / user pause
-  /// (fix2 F2): fetching stops, but the journal entry SURVIVES
-  /// so the next window or foreground launch resumes them —
-  /// unlike [canceled], which deletes the journal entry.
+  /// Jobs paused live in this isolate (fix2 F2): fetching
+  /// stops, the journal entry survives. WHO paused is the
+  /// journal job's `pauseKind` marker (fix3 HIGH2): a user
+  /// pause must never auto-resume, a background-window pause
+  /// resumes on the next gated restore — this set alone
+  /// conflated them across isolate restarts.
   final paused = <String>{};
   final queuedIds = <String>{};
   final runningIds = <String>{};
@@ -314,6 +316,24 @@ void downloadServiceOnStart(ServiceInstance service) async {
       final allowed = await journal.allowedProfile();
       for (final job in await journal.pending()) {
         if (!hlsJobAllowedForProfile(job, allowed)) continue;
+        final id = job['id'] as String?;
+        if (id == null) continue;
+        if (hlsJobUserPaused(job)) {
+          // The user's pause survives isolate restarts via
+          // the marker: hold it in the live set too, so a
+          // later sync in this isolate cannot revive it.
+          paused.add(id);
+          continue;
+        }
+        if (hlsJobBackgroundPaused(job)) {
+          // Resume even while this isolate stayed alive with
+          // the id in its paused set (fix3 HIGH2); the marker
+          // is consumed so a kill mid-run reads as an
+          // ordinary interrupted job next recovery.
+          paused.remove(id);
+          await journal.markPaused(EntityId(id), null);
+          job.remove('pauseKind');
+        }
         await queueJob(job, persist: false);
       }
     } catch (_) {}
@@ -356,7 +376,19 @@ void downloadServiceOnStart(ServiceInstance service) async {
       service.invoke('paused', {'id': raw});
     }
   });
-  service.on('sync').listen((_) => unawaited(restorePendingJobs()));
+  service.on('sync').listen((data) {
+    // Background-paused ids the manager proved resumable in
+    // this window/foreground: lift the live stop before the
+    // restore reads the journal (marker check there is the
+    // second lock).
+    final resumeIds = data?['resumeIds'];
+    if (resumeIds is List) {
+      for (final raw in resumeIds) {
+        if (raw is String) paused.remove(raw);
+      }
+    }
+    unawaited(restorePendingJobs());
+  });
   // Live setting change: raising the limit mid-batch starts queued episodes
   // right away (pump spawns the extra workers). Lowering it just stops NEW
   // workers spawning — running downloads are never interrupted.
