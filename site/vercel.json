@@ -83,6 +83,30 @@
           "value": "public, max-age=86400"
         }
       ]
+    },
+    {
+      "source": "/api/v1/translate",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-store"
+        },
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
     }
-  ]
+  ],
+  "functions": {
+    "api/v1/translate.js": {
+      "maxDuration": 30
+    },
+    "api/v1/languages.js": {
+      "maxDuration": 30
+    },
+    "api/v1/health.js": {
+      "maxDuration": 30
+    }
+  }
 }

@@ -1,0 +1,10 @@
+{
+  "name": "hutatsu-web",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Permukaan web Hutatsu + proxy translator V4 (Vercel).",
+  "engines": { "node": "22.x" },
+  "dependencies": {
+    "google-translate-api-x": "10.7.3"
+  }
+}

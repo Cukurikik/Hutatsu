@@ -50,7 +50,13 @@ class P(HTMLParser):
 total = 0
 html_files = []
 for dp, _dn, fn in os.walk(ROOT):
+    # Kode fungsi API (V4) tidak dikirim ke browser; anggaran 150 KB
+    # hanya untuk permukaan statis. Ukuran API dilaporkan terpisah.
+    if os.path.relpath(dp, ROOT).split(os.sep)[0] == "api":
+        continue
     for f in fn:
+        if f == "package.json":
+            continue
         p = os.path.join(dp, f)
         total += os.path.getsize(p)
         if f.endswith(".html"):
