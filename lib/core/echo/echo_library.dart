@@ -699,6 +699,17 @@ bool _isSensitiveTrackKey(String key) {
 /// wrapped name ((auth_token), ${auth_token}) are the
 /// same assignment; $author, @author, 1author and
 /// $width stay innocent.
+/// Fix7: percent/bang/tilde/star/caret/backtick padding
+/// (%token, token%, `token`) in assignment, header, bare
+/// and trailing (ekor) positions, a spaced wrapper in
+/// mid-text (Song ( auth_token ) Live), interpolation
+/// glued to a word (Song${token}Live), the residual
+/// password$1 suffix, leetspeak names (t0ken, passw0rd)
+/// and a mid-text header / arrow form (Song token->…)
+/// are the same assignment; the innocent counterparts
+/// (%author, author%, Song ( author ) Live,
+/// Song${author}Live, author$1, auth0r, t0kenizer,
+/// Song author->…) stay innocent.
 bool _hasCredentialAssignment(String value) {
   const segments = {
     'auth', 'authorization', 'authentication', 'authenticator',
@@ -737,7 +748,7 @@ bool _hasCredentialAssignment(String value) {
     'totp', 'mfa', 'login', 'proxy', 'aws', 'amz', 'x',
     'header', 'headers', 'data', 'info', 'my',
   };
-  bool nameIsCredential(String name) {
+  bool judgeName(String name) {
     final parts = name
         .replaceAllMapped(
           RegExp(r'([a-z0-9])([A-Z])'),
@@ -783,6 +794,56 @@ bool _hasCredentialAssignment(String value) {
     return false;
   }
 
+  bool nameIsCredential(String name) {
+    // Fix7 leetspeak readings (t0ken, passw0rd, s3cret,
+    // auth_t0ken): digits/symbols read as letters, with
+    // 1 read as i, as l, or kept as numbering (t0ken1).
+    // Innocent leet survives as a whole word: auth0r,
+    // t0kenizer, s3cretary and passw0rdless are judged
+    // author/tokenizer/secretary/passwordless, never by
+    // a bare credential prefix.
+    String leet(String reading, String? one) {
+      var out = reading
+          .replaceAll('0', 'o')
+          .replaceAll('3', 'e')
+          .replaceAll('4', 'a')
+          .replaceAll('5', 's')
+          .replaceAll('7', 't')
+          .replaceAll('8', 'b')
+          .replaceAll('@', 'a')
+          .replaceAll(r'$', 's')
+          .replaceAll('!', 'i');
+      if (one != null) out = out.replaceAll('1', one);
+      return out;
+    }
+
+    final readings = [leet(name, 'i'), leet(name, 'l'), leet(name, null)];
+    // An innocent leet word read whole (auth0r, auth3ntic,
+    // t0kenizer, s3cretary, passw0rdless) is not poisoned
+    // by the raw digit split (auth + r); a leet reading
+    // that still carries a credential segment
+    // (auth0r_token) earns no exemption.
+    const innocentLeetWords = {
+      'author', 'authors', 'authorship', 'tokenizer',
+      'tokenize', 'secretary', 'authentic', 'authorized',
+      'authorize', 'passwordless', 'width', 'height',
+    };
+    for (final reading in readings) {
+      final parts = reading
+          .toLowerCase()
+          .split(RegExp(r'[^a-z]+'))
+          .where((part) => part.isNotEmpty);
+      if (parts.any(
+            (part) => innocentLeetWords.any(part.startsWith),
+          ) &&
+          !judgeName(reading)) {
+        return false;
+      }
+    }
+    if (judgeName(name)) return true;
+    return readings.any(judgeName);
+  }
+
   // name=value / name: value / "name": "value" / name=>value,
   // at a word boundary that is not a letter or digit (so a
   // longer innocent word ending in a root is not split).
@@ -791,18 +852,25 @@ bool _hasCredentialAssignment(String value) {
   // sit between the name and the operator. The name itself
   // is judged by nameIsCredential, so $author, @author,
   // 1author and $width assignments stay innocent.
+  // Fix7: %!~*^` padding joins $/@ as boundary, infix and
+  // trailing (ekor) padding (token%=, password$1=), and
+  // the arrow operator (Song token->…) is an assignment
+  // wherever it sits; %author, author%=, author$1= and
+  // Song author->… stay innocent.
   final assignment = RegExp(
-    r'''(?:^|[\s?&#;,"'()\{\}\[\]<>/\\|$@])'''
-    r'''([_.\-0-9]*[A-Za-z][A-Za-z0-9]*(?:[_.\-]+[A-Za-z0-9]+)*[_.\-$@]*)'''
-    r'''["']?\s*[)\]}>]*\s*["']?\s*(?:=>|[:=])\s*\S''',
+    r'''(?:^|[\s?&#;,"'(){}\[\]<>/\\|$@%!~*^`])'''
+    r'''([_.\-0-9]*[A-Za-z][A-Za-z0-9]*'''
+    r'''(?:[_.\-$@%!~*^`]+[A-Za-z0-9]+)*'''
+    r'''[_.\-$@%!~*^`]*)'''
+    r'''["']?\s*[)\]}>*`]*\s*["']?\s*(?:=>|->|:=|==|[:=])\s*\S''',
   );
   for (final match in assignment.allMatches(value)) {
     if (nameIsCredential(match[1]!)) return true;
   }
   // A marker distinguishes a header/reference name from a
-  // bare title word: a separator, a digit, dollar/at
-  // padding or a wrapper bracket.
-  final marker = RegExp(r'[_\.\-0-9$@(\[{<)\]}>]');
+  // bare title word: a separator, a digit, padding
+  // ($@%!~*^`) or a wrapper bracket.
+  final marker = RegExp(r'[_\.\-0-9$@%!~*^`(\[{<)\]}>]');
   // Space-separated header form, marked names only, so a
   // title like "Token Ring" is never an assignment:
   // X-Auth-Token abc…, auth_token abc…, and (fix6) the
@@ -812,8 +880,10 @@ bool _hasCredentialAssignment(String value) {
   // and is skipped; $author / 1author headers are judged
   // by name and stay innocent.
   final header = RegExp(
-    r'(?:^|\n)\s*([\$@(\[{<]*\s*[_\.\-0-9]*[A-Za-z][A-Za-z0-9]*'
-    r'(?:[_\.\-]+[A-Za-z0-9]+)*[_\.\-$@]*\s*[)\]}>]*)[ \t]+\S',
+    r'(?:^|\n)\s*([\$@%!~*^`(\[{<]*\s*[_.\-0-9]*[A-Za-z][A-Za-z0-9]*'
+    r'(?:[_.\-$@%!~*^`]+[A-Za-z0-9]+)*'
+    r'[_.\-$@%!~*^`]*'
+    r'\s*[)\]}>*`]*)[ \t]+\S',
   );
   for (final match in header.allMatches(value)) {
     final name = match[1]!;
@@ -827,39 +897,83 @@ bool _hasCredentialAssignment(String value) {
   // word mid-text is a title, not a reference; innocent
   // wrapped names ((author), ${author}, ${width}) are
   // judged by name and stay.
+  // Fix7: spaces inside the wrapper in mid-text
+  // (Song ( auth_token ) Live, Song ${ token } Live) and
+  // interpolation glued to a word (Song${token}Live,
+  // Song{{token}}Live) are the same reference, so no word
+  // boundary is required before the opener; the spaced /
+  // glued innocent forms (Song ( author ) Live,
+  // Song${author}Live) stay.
   final wrapped = RegExp(
-    r'''(?:^|[\s?&#;,"'()\{\}\[\]<>/\\|=:])'''
-    r'''(\$[\{\[\(]|[\{\[\(<])'''
-    r'''([_.\-0-9]*[A-Za-z][A-Za-z0-9]*(?:[_.\-]+[A-Za-z0-9]+)*[_.\-]*)'''
-    r'''[)\]}>]''',
+    r'''(\$[\{\[\(]|[#%][\{\[\(]|\{\{|\[\[|[\{\[\(<`*])'''
+    r'''(\s*)[$@%!~*^`]*(\s*)([_.\-0-9]*[A-Za-z][A-Za-z0-9]*'''
+    r'''(?:[_.\-$@%!~*^`]+[A-Za-z0-9]+)*'''
+    r'''[_.\-$@%!~*^`]*)'''
+    r'''(\s*)[$@%!~*^`]*(\s*)[)\]}>*`]''',
   );
   for (final match in wrapped.allMatches(value)) {
     final opener = match[1]!;
-    final name = match[2]!;
-    if ((opener.startsWith(r'$') || marker.hasMatch(name)) &&
+    final name = match[4]!;
+    final strongOpener = opener.startsWith(r'$') ||
+        opener.startsWith('#') ||
+        opener.startsWith('%') ||
+        opener == '{{' ||
+        opener == '[[';
+    // Spaces inside the wrapper are reference syntax, not
+    // a title parenthesis: Song { password } Live and
+    // Song ( token ) Live go, Song ( author ) Live stays.
+    final spaced = match[2]!.isNotEmpty ||
+        match[3]!.isNotEmpty ||
+        match[5]!.isNotEmpty ||
+        match[6]!.isNotEmpty;
+    if ((strongOpener || spaced || marker.hasMatch(name)) &&
         nameIsCredential(name)) {
       return true;
     }
   }
-  // A dollar/at-padded credential reference with no
-  // operator (fix6): $token, @auth_token anywhere a word
-  // boundary precedes the padding. $author, @author and
-  // $width references are judged by name and stay.
+  // A padded credential reference with no operator
+  // (fix6 $/@, fix7 %!~*^`): $token, @auth_token, %token,
+  // `token`, *token* anywhere, even glued to a word
+  // (Song%token). $author, %author, `author` and $width
+  // references are judged by name and stay.
   final padded = RegExp(
-    r'''(?:^|[\s?&#;,"'()\{\}\[\]<>/\\|=:])[$@]+'''
-    r'''([_.\-0-9]*[A-Za-z][A-Za-z0-9]*(?:[_.\-]+[A-Za-z0-9]+)*[_.\-]*)'''
-    r'''(?![A-Za-z0-9_.\-])''',
+    r'''[$@%!~*^`]+([_.\-0-9]*[A-Za-z][A-Za-z0-9]*'''
+    r'''(?:[_.\-$@%!~*^`]+[A-Za-z0-9]+)*'''
+    r'''[_.\-$@%!~*^`]*)(?![A-Za-z0-9])''',
   );
   for (final match in padded.allMatches(value)) {
     if (nameIsCredential(match[1]!)) return true;
   }
+  // A marked credential name in mid-text with no operator
+  // (fix7 header tengah / ekor / residual): Song
+  // auth_token abc…, Song token% live, Song password$1
+  // live, Song t0ken live. The marker (separator, digit,
+  // padding) distinguishes it from a title word, so
+  // Song Token Ring stays, as do marked innocent names
+  // (Song author_id …, Song author% live, Song author$1
+  // live, Song auth0r live, Song width300 live).
+  final midMarked = RegExp(
+    r'''(?:^|[\s?&#;,"'(){}\[\]<>/\\|=:])'''
+    r'''([_.\-0-9]*[A-Za-z][A-Za-z0-9]*'''
+    r'''(?:[_.\-$@%!~*^`]+[A-Za-z0-9]+)*'''
+    r'''[_.\-$@%!~*^`]*)(?![A-Za-z0-9])''',
+  );
+  for (final match in midMarked.allMatches(value)) {
+    final name = match[1]!;
+    if (marker.hasMatch(name) && nameIsCredential(name)) {
+      return true;
+    }
+  }
   // A bare marked name as the whole value (fix6): 1token,
-  // 123password, password1a, (auth_token). A bare single
+  // 123password, password1a, (auth_token), and (fix7)
+  // %token, token%, `token`, password$1, t0ken. A bare single
   // title word carries no marker and stays, as do marked
   // innocent names (1author, (author), width300).
   final bare = RegExp(
-    r'^\s*([\$@(\[{<]*\s*[_\.\-0-9]*[A-Za-z][A-Za-z0-9]*'
-    r'(?:[_\.\-]+[A-Za-z0-9]+)*[_\.\-$@]*\s*[)\]}>]*)\s*$',
+    r'^\s*([\$@%!~*^`(\[{<]*\s*[_.\-0-9]*[A-Za-z][A-Za-z0-9]*'
+    r'(?:[_.\-$@%!~*^`]+[A-Za-z0-9]+)*'
+    r'[_.\-$@%!~*^`]*'
+    r'\s*[)\]}>*`]*)\s*$',
   );
   final bareMatch = bare.firstMatch(value);
   if (bareMatch != null) {
