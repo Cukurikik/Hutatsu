@@ -693,6 +693,12 @@ bool _isSensitiveTrackKey(String key) {
 /// auth123) and the possessive concatenation mytoken
 /// are the same assignment; author1, tokenizer1,
 /// mytokenizer and kin stay innocent.
+/// Fix6: a digit prefix (1token, 123password,
+/// 1auth_token), dollar/at padding on the name, a digit
+/// infix (password1a, auth1token, token123auth) and a
+/// wrapped name ((auth_token), ${auth_token}) are the
+/// same assignment; $author, @author, 1author and
+/// $width stay innocent.
 bool _hasCredentialAssignment(String value) {
   const segments = {
     'auth', 'authorization', 'authentication', 'authenticator',
@@ -742,11 +748,14 @@ bool _hasCredentialAssignment(String value) {
           (m) => '${m[1]} ${m[2]}',
         )
         .toLowerCase()
-        .split(RegExp(r'[^a-z0-9]+'))
-        // Fix5: a digit suffix is numbering, not a new
-        // word (password1, auth123, auth_token1); a pure
-        // digit part carries no name at all.
-        .map((part) => part.replaceAll(RegExp(r'\d+$'), ''))
+        // Fix5/Fix6: digits are numbering or padding, never
+        // letters of the name, wherever they sit: a digit
+        // suffix (password1, auth123), prefix (1token,
+        // 123password) or infix (password1a, auth1token,
+        // token123auth) splits the name on the digit run.
+        // author1a and tokenizer1a stay innocent because
+        // author/tokenizer survive as whole parts.
+        .split(RegExp(r'[^a-z]+'))
         .where((part) => part.isNotEmpty)
         .toList();
     if (parts.isEmpty) return false;
@@ -777,23 +786,87 @@ bool _hasCredentialAssignment(String value) {
   // name=value / name: value / "name": "value" / name=>value,
   // at a word boundary that is not a letter or digit (so a
   // longer innocent word ending in a root is not split).
+  // Fix6: dollar/at padding is a boundary too, the name may
+  // carry a digit prefix, and a closing wrapper bracket may
+  // sit between the name and the operator. The name itself
+  // is judged by nameIsCredential, so $author, @author,
+  // 1author and $width assignments stay innocent.
   final assignment = RegExp(
-    r'''(?:^|[\s?&#;,"'()\{\}\[\]<>/\\|])'''
-    r'''([_.\-]*[A-Za-z][A-Za-z0-9]*(?:[_.\-]+[A-Za-z0-9]+)*[_.\-]*)'''
-    r'''["']?\s*(?:=>|[:=])\s*\S''',
+    r'''(?:^|[\s?&#;,"'()\{\}\[\]<>/\\|$@])'''
+    r'''([_.\-0-9]*[A-Za-z][A-Za-z0-9]*(?:[_.\-]+[A-Za-z0-9]+)*[_.\-$@]*)'''
+    r'''["']?\s*[)\]}>]*\s*["']?\s*(?:=>|[:=])\s*\S''',
   );
   for (final match in assignment.allMatches(value)) {
     if (nameIsCredential(match[1]!)) return true;
   }
-  // Space-separated header form, compound names only, so a
+  // A marker distinguishes a header/reference name from a
+  // bare title word: a separator, a digit, dollar/at
+  // padding or a wrapper bracket.
+  final marker = RegExp(r'[_\.\-0-9$@(\[{<)\]}>]');
+  // Space-separated header form, marked names only, so a
   // title like "Token Ring" is never an assignment:
-  // X-Auth-Token abc…, auth_token abc…
+  // X-Auth-Token abc…, auth_token abc…, and (fix6) the
+  // digit-prefixed, padded, wrapped and digit-infix forms
+  // 1auth_token abc…, $auth_token abc…, (auth_token) abc…,
+  // auth1token abc… . A bare single word carries no marker
+  // and is skipped; $author / 1author headers are judged
+  // by name and stay innocent.
   final header = RegExp(
-    r'(?:^|\n)\s*([_.\-]*[A-Za-z][A-Za-z0-9]*(?:[_.\-]+[A-Za-z0-9]+)+[_.\-]*)'
-    r'[ \t]+\S',
+    r'(?:^|\n)\s*([\$@(\[{<]*\s*[_\.\-0-9]*[A-Za-z][A-Za-z0-9]*'
+    r'(?:[_\.\-]+[A-Za-z0-9]+)*[_\.\-$@]*\s*[)\]}>]*)[ \t]+\S',
   );
   for (final match in header.allMatches(value)) {
+    final name = match[1]!;
+    if (marker.hasMatch(name) && nameIsCredential(name)) {
+      return true;
+    }
+  }
+  // A wrapped credential reference with no operator at all
+  // (fix6): (auth_token), ${auth_token} and ${token}
+  // anywhere in the value. A plain parenthesised single
+  // word mid-text is a title, not a reference; innocent
+  // wrapped names ((author), ${author}, ${width}) are
+  // judged by name and stay.
+  final wrapped = RegExp(
+    r'''(?:^|[\s?&#;,"'()\{\}\[\]<>/\\|=:])'''
+    r'''(\$[\{\[\(]|[\{\[\(<])'''
+    r'''([_.\-0-9]*[A-Za-z][A-Za-z0-9]*(?:[_.\-]+[A-Za-z0-9]+)*[_.\-]*)'''
+    r'''[)\]}>]''',
+  );
+  for (final match in wrapped.allMatches(value)) {
+    final opener = match[1]!;
+    final name = match[2]!;
+    if ((opener.startsWith(r'$') || marker.hasMatch(name)) &&
+        nameIsCredential(name)) {
+      return true;
+    }
+  }
+  // A dollar/at-padded credential reference with no
+  // operator (fix6): $token, @auth_token anywhere a word
+  // boundary precedes the padding. $author, @author and
+  // $width references are judged by name and stay.
+  final padded = RegExp(
+    r'''(?:^|[\s?&#;,"'()\{\}\[\]<>/\\|=:])[$@]+'''
+    r'''([_.\-0-9]*[A-Za-z][A-Za-z0-9]*(?:[_.\-]+[A-Za-z0-9]+)*[_.\-]*)'''
+    r'''(?![A-Za-z0-9_.\-])''',
+  );
+  for (final match in padded.allMatches(value)) {
     if (nameIsCredential(match[1]!)) return true;
+  }
+  // A bare marked name as the whole value (fix6): 1token,
+  // 123password, password1a, (auth_token). A bare single
+  // title word carries no marker and stays, as do marked
+  // innocent names (1author, (author), width300).
+  final bare = RegExp(
+    r'^\s*([\$@(\[{<]*\s*[_\.\-0-9]*[A-Za-z][A-Za-z0-9]*'
+    r'(?:[_\.\-]+[A-Za-z0-9]+)*[_\.\-$@]*\s*[)\]}>]*)\s*$',
+  );
+  final bareMatch = bare.firstMatch(value);
+  if (bareMatch != null) {
+    final name = bareMatch[1]!;
+    if (marker.hasMatch(name) && nameIsCredential(name)) {
+      return true;
+    }
   }
   return false;
 }
