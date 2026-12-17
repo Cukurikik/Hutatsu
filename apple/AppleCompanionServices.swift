@@ -75,6 +75,48 @@ final class AppleCompanionServices: NSObject, NetServiceBrowserDelegate, NetServ
             }
             #endif
             result(nil)
+        case "localActivity":
+            // Ronde 72: local download/playback Live Activity. Local updates
+            // only (pushType nil, no APNs); a new activity may only be
+            // requested while the app is foreground, per ActivityKit rules.
+            // Ends ONLY LocalActivityAttributes activities; the TV-remote
+            // activity is a separate type and is never touched here.
+            #if os(iOS)
+            if #available(iOS 16.2, *) {
+                let state = call.arguments as? [String: Any] ?? [:]
+                let active = state["active"] as? Bool == true
+                Task { @MainActor in
+                    if !active {
+                        for activity in Activity<LocalActivityAttributes>.activities {
+                            await activity.end(nil, dismissalPolicy: .immediate)
+                        }
+                    } else if ActivityAuthorizationInfo().areActivitiesEnabled {
+                        let snapshot = LocalActivityAttributes.ContentState(
+                            kind: state["kind"] as? String ?? "download",
+                            title: state["title"] as? String ?? "Hutatsu",
+                            subtitle: state["subtitle"] as? String ?? "",
+                            progress: (state["progress"] as? NSNumber)?.doubleValue ?? -1,
+                            playing: state["playing"] as? Bool == true)
+                        let stale = (state["staleSeconds"] as? NSNumber)?.doubleValue ?? 180
+                        let content = ActivityContent(
+                            state: snapshot,
+                            staleDate: Date().addingTimeInterval(max(30, stale)))
+                        let existing = Activity<LocalActivityAttributes>.activities
+                        if let first = existing.first {
+                            await first.update(content)
+                            for extra in existing.dropFirst() {
+                                await extra.end(nil, dismissalPolicy: .immediate)
+                            }
+                        } else if UIApplication.shared.applicationState == .active {
+                            _ = try? Activity.request(
+                                attributes: LocalActivityAttributes(name: "Hutatsu"),
+                                content: content, pushType: nil)
+                        }
+                    }
+                }
+            }
+            #endif
+            result(nil)
         case "readStore":
             var query = keyQuery
             query[kSecReturnData as String] = true

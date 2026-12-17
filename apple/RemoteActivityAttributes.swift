@@ -19,4 +19,28 @@ struct RemoteActivityAttributes: ActivityAttributes {
     /// Fixed activity label set when the activity is requested.
     var name: String
 }
+/// Shared app/extension schema for LOCAL download/playback Live Activity
+/// (ronde 72). Deliberately a separate ActivityAttributes type from
+/// [RemoteActivityAttributes]: ending the TV-remote activity must never end
+/// the local one and vice versa. No cover URL, stream URL or token ever
+/// enters ContentState; titles arrive already privacy-gated from Dart
+/// (generic by default, see LocalLiveActivity).
+@available(iOS 16.2, *)
+struct LocalActivityAttributes: ActivityAttributes {
+    /// Live state pushed from Dart  snapshots.
+    struct ContentState: Codable, Hashable {
+        /// "download" or "playback".
+        var kind: String
+        /// Privacy-gated headline (generic unless proven-safe + opt-in).
+        var title: String
+        /// Localized status line from Dart (percent/count/paused...).
+        var subtitle: String
+        /// 0...1 when honestly measurable, -1 when indeterminate.
+        var progress: Double
+        /// Playback only: currently playing (drives the glyph).
+        var playing: Bool
+    }
+    /// Fixed activity label set when the activity is requested.
+    var name: String
+}
 #endif
