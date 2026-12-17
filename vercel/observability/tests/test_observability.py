@@ -11,40 +11,80 @@ sys.path.insert(0, str(ROOT))
 import check_observability  # noqa: E402
 import make_health  # noqa: E402
 
+VERSION = "2.3.7+23717"
+
+
+def _frag(*parts):
+    # Gabung saat runtime supaya fixture rahasia/alias tidak terlipat
+    # jadi konstanta utuh di bytecode (checker memindai .pyc juga).
+    return "".join(parts)
+
 
 class HealthTest(unittest.TestCase):
     def test_build_and_render_deterministic(self):
-        a = make_health.render(make_health.build_health("2.3.7+23716"))
-        b = make_health.render(make_health.build_health("2.3.7+23716"))
+        a = make_health.render(make_health.build_health(VERSION))
+        b = make_health.render(make_health.build_health(VERSION))
         self.assertEqual(a, b)
         self.assertEqual(json.loads(a), {"status": "ok", "service": "hutatsu-web",
-                                         "version": "2.3.7+23716"})
+                                         "version": VERSION})
         self.assertTrue(a.endswith("\n"))
 
     def test_committed_health_json_matches_generator(self):
         on_disk = (ROOT / "health.json").read_text(encoding="utf-8")
         self.assertEqual(on_disk, make_health.render(
-            make_health.build_health("2.3.7+23716")))
+            make_health.build_health(VERSION)))
 
     def test_rejects_secret_keys(self):
         for bad in ("token", "password", "api_secret", "authKey"):
             with self.assertRaises(ValueError):
-                make_health.build_health("2.3.7+23716", extra={bad: "x"})
+                make_health.build_health(VERSION, extra={bad: "x"})
         with self.assertRaises(ValueError):
             make_health.validate({"status": "ok", "service": "hutatsu-web",
-                                  "version": "2.3.7+23716", "nested": {"token": "x"}})
+                                  "version": VERSION, "nested": {"token": "x"}})
 
     def test_rejects_bad_schema(self):
         for payload in (
-            {"status": "down", "service": "hutatsu-web", "version": "2.3.7+23716"},
-            {"status": "ok", "service": "lain", "version": "2.3.7+23716"},
+            {"status": "down", "service": "hutatsu-web", "version": VERSION},
+            {"status": "ok", "service": "lain", "version": VERSION},
             {"status": "ok", "service": "hutatsu-web", "version": "2.3.7"},
             {"status": "ok", "service": "hutatsu-web"},
-            {"status": "ok", "service": "hutatsu-web", "version": "2.3.7+23716", "x": 1},
+            {"status": "ok", "service": "hutatsu-web", "version": VERSION, "x": 1},
             "bukan-objek",
         ):
             with self.assertRaises(ValueError):
                 make_health.validate(payload)
+
+    def test_version_rejects_newline_and_unicode_digits(self):
+        for bad in (VERSION + "\n", VERSION + "\r\n", " " + VERSION,
+                    VERSION + " ", "٢.٣.٧+٢٣٧١٧", "２.３.７+２３７１７",
+                    "2.3.7+23717\nx"):
+            with self.assertRaises(ValueError, msg=repr(bad)):
+                make_health.build_health(bad)
+            self.assertIsNone(make_health.VERSION_RE.match(bad), repr(bad))
+
+    def test_loads_health_rejects_duplicate_keys(self):
+        dup = ('{"status": "ok", "service": "hutatsu-web", '
+               f'"version": "0.0.1+1", "version": "{VERSION}"}}')
+        with self.assertRaises(ValueError):
+            make_health.loads_health(dup)
+        nested = '{"a": {"x": 1, "x": 2}}'
+        with self.assertRaises(ValueError):
+            make_health.loads_health(nested)
+        ok = make_health.loads_health(
+            make_health.render(make_health.build_health(VERSION)))
+        self.assertEqual(ok["version"], VERSION)
+
+    def test_make_health_check_rejects_duplicate_file(self):
+        tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, tmp)
+        target = tmp / "health.json"
+        target.write_text(
+            '{"status": "ok", "service": "hutatsu-web", '
+            f'"version": "{VERSION}", "version": "{VERSION}"}}',
+            encoding="utf-8")
+        rc = make_health.main(
+            ["--version", VERSION, "--output", str(target), "--check"])
+        self.assertEqual(rc, 1)
 
 
 class CheckerTest(unittest.TestCase):
@@ -54,10 +94,15 @@ class CheckerTest(unittest.TestCase):
         for name in ("health.json", "analytics-guard.js", "README.md",
                      "make_health.py", "check_observability.py"):
             shutil.copy(ROOT / name, tmp / name)
+        (tmp / "pubspec.yaml").write_text(
+            f"name: hutatsu\nversion: {VERSION}\n", encoding="utf-8")
         return tmp
 
     def test_real_package_passes(self):
         self.assertEqual(check_observability.check(ROOT), [])
+
+    def test_clean_copy_passes(self):
+        self.assertEqual(check_observability.check(self._copy()), [])
 
     def test_mutation_secret_in_health_fails(self):
         tmp = self._copy()
@@ -66,11 +111,41 @@ class CheckerTest(unittest.TestCase):
         (tmp / "health.json").write_text(json.dumps(data))
         self.assertTrue(check_observability.check(tmp))
 
+    def test_mutation_duplicate_health_key_fails(self):
+        tmp = self._copy()
+        (tmp / "health.json").write_text(
+            '{"status": "ok", "service": "hutatsu-web", '
+            f'"version": "0.0.1+1", "version": "{VERSION}"}}',
+            encoding="utf-8")
+        errors = check_observability.check(tmp)
+        self.assertTrue(any("duplikat" in e for e in errors), errors)
+
+    def test_mutation_stale_health_version_fails(self):
+        tmp = self._copy()
+        data = json.loads((tmp / "health.json").read_text())
+        data["version"] = "2.3.6+23715"
+        (tmp / "health.json").write_text(json.dumps(data))
+        errors = check_observability.check(tmp)
+        self.assertTrue(any("basi" in e for e in errors), errors)
+
+    def test_mutation_pubspec_version_mismatch_fails(self):
+        tmp = self._copy()
+        (tmp / "pubspec.yaml").write_text(
+            "name: hutatsu\nversion: 9.9.9+99999\n", encoding="utf-8")
+        self.assertTrue(check_observability.check(tmp))
+
+    def test_missing_pubspec_fails_closed(self):
+        tmp = self._copy()
+        (tmp / "pubspec.yaml").unlink()
+        errors = check_observability.check(tmp)
+        self.assertTrue(any("pubspec" in e for e in errors), errors)
+
     def test_mutation_missing_denylist_fails(self):
         tmp = self._copy()
         guard = (tmp / "analytics-guard.js").read_text()
         (tmp / "analytics-guard.js").write_text(guard.replace("/pair", "/pasangan"))
-        self.assertTrue(any("/pair" in e for e in check_observability.check(tmp)))
+        self.assertTrue(any("DENY_PATHS" in e
+                            for e in check_observability.check(tmp)))
 
     def test_mutation_missing_quota_fails(self):
         tmp = self._copy()
@@ -78,10 +153,127 @@ class CheckerTest(unittest.TestCase):
         (tmp / "README.md").write_text(readme.replace("50.000", "banyak"))
         self.assertTrue(any("50.000" in e for e in check_observability.check(tmp)))
 
-    def test_mutation_token_pattern_fails(self):
+    def test_mutation_comment_needles_decide_always_true_fails(self):
+        # Mutasi reviewer: semua needle hanya di komentar, decide
+        # selalu mengizinkan. Checker perilaku/struktural harus gagal.
         tmp = self._copy()
-        with open(tmp / "README.md", "a") as f:
-            f.write("\nghp_" + "A" * 30 + "\n")
+        needles = " ".join(check_observability.REQUIRED_DENY)
+        (tmp / "analytics-guard.js").write_text(
+            f"// {needles} doNotTrack globalPrivacyControl noindex "
+            "preview sampleRate\n"
+            "'use strict';\n"
+            "function decide(input) {\n"
+            "  return { loadAnalytics: true, loadSpeedInsights: true,\n"
+            "           sampleRate: 1, reason: 'public' };\n"
+            "}\n"
+            "if (typeof module !== 'undefined' && module.exports) {\n"
+            "  module.exports = { decide: decide };\n"
+            "}\n",
+            encoding="utf-8")
+        self.assertTrue(check_observability.check(tmp))
+
+    def test_mutation_decide_early_true_fails(self):
+        tmp = self._copy()
+        guard = (tmp / "analytics-guard.js").read_text()
+        mutated = guard.replace(
+            "  var denied = isDeniedPath(input.pathname);",
+            "  return { loadAnalytics: true, loadSpeedInsights: true,"
+            " sampleRate: sampleRate, reason: 'public' };\n"
+            "  var denied = isDeniedPath(input.pathname);")
+        self.assertNotEqual(mutated, guard)
+        (tmp / "analytics-guard.js").write_text(mutated)
+        self.assertTrue(check_observability.check(tmp))
+
+    def test_mutation_decide_override_fails(self):
+        tmp = self._copy()
+        guard = (tmp / "analytics-guard.js").read_text()
+        (tmp / "analytics-guard.js").write_text(
+            guard + "\nfunction decide(input) {\n"
+            "  return { loadAnalytics: true, loadSpeedInsights: true,"
+            " sampleRate: 1, reason: 'public' };\n}\n")
+        self.assertTrue(check_observability.check(tmp))
+
+    def test_mutation_is_denied_always_null_fails(self):
+        tmp = self._copy()
+        guard = (tmp / "analytics-guard.js").read_text()
+        mutated = guard.replace(
+            "function isDeniedPath(pathname) {",
+            "function isDeniedPath(pathname) { return null;")
+        self.assertNotEqual(mutated, guard)
+        (tmp / "analytics-guard.js").write_text(mutated)
+        self.assertTrue(check_observability.check(tmp))
+
+    def test_mutation_no_percent_decode_fails(self):
+        tmp = self._copy()
+        guard = (tmp / "analytics-guard.js").read_text()
+        mutated = guard.replace("decodeURIComponent(p)", "p")
+        self.assertNotEqual(mutated, guard)
+        (tmp / "analytics-guard.js").write_text(mutated)
+        self.assertTrue(check_observability.check(tmp))
+
+    def test_mutation_double_sampling_fails(self):
+        tmp = self._copy()
+        guard = (tmp / "analytics-guard.js").read_text()
+        (tmp / "analytics-guard.js").write_text(
+            guard + "\nvar x = 'data-sample' + '-rate';\n"
+            .replace("'data-sample' + '-rate'", "'data-sample-rate'"))
+        self.assertTrue(check_observability.check(tmp))
+
+    def test_secret_patterns_any_extension(self):
+        # Fixture dibangun terfragmentasi supaya file test ini sendiri
+        # tidak memuat pola rahasia utuh (checker memindai test juga).
+        secrets = [
+            _frag("ey", "J", "a" * 12, ".", "b" * 12, ".", "c" * 8),
+            _frag("AK", "IA", "A1" * 8),
+            _frag("sb", "p_", "a" * 24),
+            _frag("gh", "p_", "A" * 30),
+            _frag("sk", "-", "a" * 24),
+            _frag("Bear", "er ", "a" * 24),
+            _frag("-----BEGIN ", "RSA ", "PRIV", "ATE KEY-----"),
+            _frag("tok", "en=", "'abcd1234efgh'"),
+            _frag("tok", "en=", "`abcd1234efgh`"),
+            _frag("tok", "en=", "abcd1234efgh"),
+            _frag("pass", "word: ", '"abcd1234efgh"'),
+            _frag("api_", "key=", "abcd1234efgh"),
+        ]
+        names = ["leak.txt", ".env", "leak", "leak.bak", "leak.xyz",
+                 "sub/leak.md"]
+        for i, secret in enumerate(secrets):
+            with self.subTest(secret=secret[:12]):
+                tmp = self._copy()
+                target = tmp / names[i % len(names)]
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_text(secret + "\n", encoding="utf-8")
+                errors = check_observability.check(tmp)
+                self.assertTrue(
+                    any("rahasia" in e for e in errors), errors)
+
+    def test_storage_aliases_rejected(self):
+        aliases = [
+            _frag("document", ".", "coo", "kie = 'x';"),
+            _frag("doc", ".", "coo", "kie;"),
+            _frag("x['", "coo", "kie'];"),
+            _frag("win.", "local", "Storage.setItem('a', 'b');"),
+            _frag("session", "Storage.getItem('a');"),
+            _frag("indexed", "DB.open('x');"),
+            _frag("win['", "session", "Storage'];"),
+            _frag("navigator", ".storage.estimate();"),
+        ]
+        for alias in aliases:
+            with self.subTest(alias=alias[:24]):
+                tmp = self._copy()
+                guard = (tmp / "analytics-guard.js").read_text()
+                (tmp / "analytics-guard.js").write_text(
+                    guard + "\n" + alias + "\n")
+                errors = check_observability.check(tmp)
+                self.assertTrue(
+                    any("penyimpanan" in e or "cookie" in e
+                        for e in errors), errors)
+
+    def test_storage_in_extra_file_rejected(self):
+        tmp = self._copy()
+        (tmp / "extra.txt").write_text(
+            _frag("session", "Storage\n"), encoding="utf-8")
         self.assertTrue(check_observability.check(tmp))
 
 

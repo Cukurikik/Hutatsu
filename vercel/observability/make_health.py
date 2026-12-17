@@ -13,7 +13,9 @@ from pathlib import Path
 
 SERVICE = "hutatsu-web"
 STATUS = "ok"
-VERSION_RE = re.compile(r"^\d+\.\d+\.\d+\+\d+$")
+# ASCII saja + \A..\Z: \d menerima digit Unicode dan $ menerima
+# newline ekor, keduanya harus ditolak.
+VERSION_RE = re.compile(r"\A[0-9]+\.[0-9]+\.[0-9]+\+[0-9]+\Z")
 SECRET_KEY_PARTS = ("token", "password", "secret", "api_key", "apikey",
                     "credential", "private", "auth", "key")
 ALLOWED_KEYS = {"status", "service", "version"}
@@ -31,6 +33,20 @@ def _reject_secret_keys(obj, path="$"):
             _reject_secret_keys(v, f"{path}[{i}]")
 
 
+def _object_no_duplicates(pairs):
+    obj = {}
+    for key, value in pairs:
+        if key in obj:
+            raise ValueError(f"kunci JSON duplikat dilarang: {key!r}")
+        obj[key] = value
+    return obj
+
+
+def loads_health(text):
+    """Parse health.json menolak kunci duplikat di level mana pun."""
+    return json.loads(text, object_pairs_hook=_object_no_duplicates)
+
+
 def validate(payload):
     """Validasi skema persis; raise ValueError bila tidak sah."""
     if not isinstance(payload, dict):
@@ -43,7 +59,7 @@ def validate(payload):
     if payload["service"] != SERVICE:
         raise ValueError(f"service harus {SERVICE!r}")
     if not isinstance(payload["version"], str) or not VERSION_RE.match(payload["version"]):
-        raise ValueError("version harus format x.y.z+build, mis. 2.3.7+23716")
+        raise ValueError("version harus format x.y.z+build, mis. 2.3.7+23717")
     return payload
 
 
@@ -62,14 +78,14 @@ def render(payload):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--version", required=True, help="mis. 2.3.7+23716")
+    ap.add_argument("--version", required=True, help="mis. 2.3.7+23717")
     ap.add_argument("--output", default=str(Path(__file__).with_name("health.json")))
     ap.add_argument("--check", action="store_true",
                     help="hanya validasi file output yang ada, jangan tulis")
     args = ap.parse_args(argv)
     try:
         if args.check:
-            payload = json.loads(Path(args.output).read_text(encoding="utf-8"))
+            payload = loads_health(Path(args.output).read_text(encoding="utf-8"))
             validate(payload)
             if payload["version"] != args.version:
                 raise ValueError(f"versi file {payload['version']} != {args.version}")
