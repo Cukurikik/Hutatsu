@@ -49,6 +49,7 @@ import '../schedule/airing_service.dart';
 import '../schedule/coming_soon_service.dart';
 import '../privacy/incognito_mode.dart';
 import '../live_activity/local_live_activity.dart';
+import '../../features/companion/apple_companion.dart';
 import '../profiles/viewer_profile.dart';
 import '../profiles/profile_lock_store.dart';
 import '../profiles/profile_lock_remote.dart';
@@ -1920,6 +1921,16 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
   // proven-safe title (downloads never qualify).
   sl.registerSingleton<LocalLiveActivity>(
     LocalLiveActivity(
+      sender: (snapshot) async {
+        try {
+          await AppleCompanion.native.invokeMethod<void>(
+            'localActivity',
+            snapshot,
+          );
+        } catch (_) {
+          /* Optional OS surface; never interrupt downloads/playback. */
+        }
+      },
       privacy: () => LocalActivityPrivacy(
         incognito: IncognitoMode.on,
         isKids: sl<ViewerProfileStore>().activeProfile.isKids,

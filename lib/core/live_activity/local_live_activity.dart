@@ -1,7 +1,5 @@
 import 'dart:async';
-import 'dart:io' show Platform;
 
-import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart' show Locale, WidgetsBinding;
 
 import '../../l10n/app_localizations.dart';
@@ -9,6 +7,7 @@ import '../../l10n/app_localizations_en.dart';
 import '../download/download_record.dart';
 import '../locale/locale_controller.dart';
 import '../platform/apple_tv.dart';
+import '../platform/platform_info.dart';
 
 /// Ronde 72: iOS Live Activity / Dynamic Island for LOCAL downloads and
 /// local playback, extending the existing RemoteActivity WidgetKit target.
@@ -264,7 +263,7 @@ class LocalLiveActivity {
     LocalActivityPrivacy Function()? privacy,
     LocalActivityLabels Function()? labels,
     Duration minInterval = const Duration(seconds: 4),
-  }) : _sender = sender ?? _nativeSend,
+  }) : _sender = sender ?? _noopSend,
        _supported = supported ?? _defaultSupported,
        _privacy = privacy ?? (() => const LocalActivityPrivacy()),
        _labels = labels ?? LocalActivityLabels.current,
@@ -276,17 +275,13 @@ class LocalLiveActivity {
   final LocalActivityLabels Function() _labels;
   final Duration _minInterval;
 
-  static const _channel = MethodChannel('zangetsu/apple_companion');
+  static bool _defaultSupported() =>
+      PlatformInfo.system().isIos && !isAppleTv;
 
-  static bool _defaultSupported() => Platform.isIOS && !isAppleTv;
-
-  static Future<void> _nativeSend(Map<String, dynamic> snapshot) async {
-    try {
-      await _channel.invokeMethod<void>('localActivity', snapshot);
-    } catch (_) {
-      /* Optional OS surface; never interrupt downloads/playback. */
-    }
-  }
+  /// Default sender is a no-op: production wiring in the injector injects
+  /// the real one over the existing Apple companion channel, so this file
+  /// carries no second copy of that channel name.
+  static Future<void> _noopSend(Map<String, dynamic> snapshot) async {}
 
   List<DownloadActivityItem> _downloads = const [];
   PlaybackActivityInput? _playback;

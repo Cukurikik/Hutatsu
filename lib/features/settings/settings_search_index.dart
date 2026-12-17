@@ -478,6 +478,11 @@ final settingsLeaves = <SettingsLeaf>[
   ),
   SettingsLeaf(
     EntityId(LeafParent.privacy),
+    (l) => l.liveActivityShowTitles,
+    keywords: 'live activity dynamic island lock screen title ios',
+  ),
+  SettingsLeaf(
+    EntityId(LeafParent.privacy),
     (l) => l.showNSFWSources,
     keywords: 'adult 18+ nsfw',
   ),
