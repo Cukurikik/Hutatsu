@@ -11,5 +11,6 @@ export 'hutatsu_plugin_artifact.dart';
 export 'hutatsu_plugin_gate.dart';
 export 'hutatsu_plugin_index.dart';
 export 'hutatsu_plugin_manifest.dart';
+export 'player/hutatsu_plugin_player.dart';
 export 'hutatsu_plugin_strict_json.dart';
 export 'hutatsu_plugin_url.dart';
