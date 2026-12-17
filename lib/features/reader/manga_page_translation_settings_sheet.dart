@@ -10,6 +10,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../l10n/l10n.dart';
 import 'reader_chrome.dart';
+import 'manga_translation_sheet_widgets.dart';
 
 /// Persists a changed manga page translation selection.
 typedef MangaPageTranslationSelectionChanged =
@@ -112,7 +113,7 @@ class _MangaPageTranslationSettingsSheetState
   String? _keySavedMessage;
 
   List<MangaTranslationLanguage> get _allSourceOptions =>
-      _uniqueLanguages(widget.sourceLanguages);
+      uniqueMangaTranslationLanguages(widget.sourceLanguages);
 
   List<MangaTranslationLanguage> get _offlineSourceOptions {
     final offlineCodes = _offlineTargets
@@ -126,10 +127,10 @@ class _MangaPageTranslationSettingsSheetState
   List<MangaTranslationLanguage> get _sourceOptions => _sourcesFor(_engine);
 
   List<MangaTranslationLanguage> get _onlineTargets =>
-      _uniqueLanguages(widget.onlineTargetLanguages);
+      uniqueMangaTranslationLanguages(widget.onlineTargetLanguages);
 
   List<MangaTranslationLanguage> get _offlineTargets =>
-      _uniqueLanguages(widget.offlineTargetLanguages);
+      uniqueMangaTranslationLanguages(widget.offlineTargetLanguages);
 
   bool get _offlineAvailable => _offlineTargets.any(
     (target) =>
@@ -147,10 +148,10 @@ class _MangaPageTranslationSettingsSheetState
   }
 
   MangaTranslationLanguage? get _selectedSource =>
-      _findLanguage(_sourceOptions, _sourceLanguage);
+      findMangaTranslationLanguage(_sourceOptions, _sourceLanguage);
 
   MangaTranslationLanguage? get _selectedTarget =>
-      _findLanguage(_availableTargets, _targetLanguage);
+      findMangaTranslationLanguage(_availableTargets, _targetLanguage);
 
   bool get _providerKeyConfigured =>
       _provider == MangaOnlineTranslationProvider.google ||
@@ -233,20 +234,20 @@ class _MangaPageTranslationSettingsSheetState
         : engine;
 
     final sourceOptions = _sourcesFor(_engine);
-    final selectedSource = _findLanguage(sourceOptions, sourceLanguage);
+    final selectedSource = findMangaTranslationLanguage(sourceOptions, sourceLanguage);
     _sourceLanguage =
         selectedSource?.code ?? sourceOptions.firstOrNull?.code ?? '';
 
     final targetOptions = switch (_engine) {
-      MangaTranslationEngine.online => _uniqueLanguages(
+      MangaTranslationEngine.online => uniqueMangaTranslationLanguages(
         widget.onlineTargetLanguages,
       ),
-      MangaTranslationEngine.offline => _uniqueLanguages(
+      MangaTranslationEngine.offline => uniqueMangaTranslationLanguages(
         widget.offlineTargetLanguages,
       ),
     }.where((language) => language.code != _sourceLanguage).toList();
     _targetLanguage =
-        _findLanguage(targetOptions, targetLanguage)?.code ??
+        findMangaTranslationLanguage(targetOptions, targetLanguage)?.code ??
         targetOptions.firstOrNull?.code ??
         '';
     _provider = provider;
@@ -256,7 +257,7 @@ class _MangaPageTranslationSettingsSheetState
     if (_isTranslating || language == _sourceLanguage) return;
     final nextTargets = _targetsFor(_engine, sourceLanguage: language);
     final target =
-        _findLanguage(nextTargets, _targetLanguage)?.code ??
+        findMangaTranslationLanguage(nextTargets, _targetLanguage)?.code ??
         nextTargets.firstOrNull?.code ??
         '';
     _commitSelection(language, target, _engine, _provider);
@@ -275,12 +276,12 @@ class _MangaPageTranslationSettingsSheetState
     }
     final nextSources = _sourcesFor(engine);
     final source =
-        _findLanguage(nextSources, _sourceLanguage)?.code ??
+        findMangaTranslationLanguage(nextSources, _sourceLanguage)?.code ??
         nextSources.firstOrNull?.code ??
         '';
     final nextTargets = _targetsFor(engine, sourceLanguage: source);
     final target =
-        _findLanguage(nextTargets, _targetLanguage)?.code ??
+        findMangaTranslationLanguage(nextTargets, _targetLanguage)?.code ??
         nextTargets.firstOrNull?.code ??
         '';
     _commitSelection(source, target, engine, _provider);
@@ -349,7 +350,7 @@ class _MangaPageTranslationSettingsSheetState
     }
     final key = await showDialog<String>(
       context: context,
-      builder: (_) => const _MangaTranslationApiKeyDialog(),
+      builder: (_) => const MangaTranslationApiKeyDialog(),
     );
     if (!mounted || key == null || key.isEmpty) return;
 
@@ -410,7 +411,7 @@ class _MangaPageTranslationSettingsSheetState
       context: context,
       backgroundColor: Colors.transparent,
       isScrollControlled: true,
-      builder: (context) => _MangaTranslationLanguagePicker(
+      builder: (context) => MangaTranslationLanguagePicker(
         languages: options,
         title: source
             ? context.l10n.mangaTranslationSourceLanguage
@@ -689,7 +690,7 @@ class _MangaPageTranslationSettingsSheetState
                   ],
                   if (_keySavedMessage != null) ...[
                     const SizedBox(height: 10),
-                    _StatusMessage(
+                    MangaTranslationStatusMessage(
                       icon: Icons.check_circle_outline_rounded,
                       message: _keySavedMessage!,
                       color: Colors.greenAccent,
@@ -718,14 +719,14 @@ class _MangaPageTranslationSettingsSheetState
                   ],
                   if (_errorMessage != null && !widget.settingsOnly) ...[
                     const SizedBox(height: 12),
-                    _StatusMessage(
+                    MangaTranslationStatusMessage(
                       icon: Icons.error_outline_rounded,
                       message: _errorMessage!,
                       color: Theme.of(context).colorScheme.error,
                     ),
                   ] else if (_hasTranslation && !widget.settingsOnly) ...[
                     const SizedBox(height: 12),
-                    _StatusMessage(
+                    MangaTranslationStatusMessage(
                       icon: Icons.check_circle_outline_rounded,
                       message: l10n.mangaTranslationSuccess,
                       color: Colors.greenAccent,
@@ -762,220 +763,3 @@ class _MangaPageTranslationSettingsSheetState
   }
 }
 
-class _StatusMessage extends StatelessWidget {
-  const _StatusMessage({
-    required this.icon,
-    required this.message,
-    this.color = AppColors.textSecondary,
-  });
-
-  final IconData icon;
-  final String message;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Icon(icon, size: 18, color: color),
-        const SizedBox(width: 8),
-        Expanded(
-          child: Text(message, style: AppText.caption.copyWith(color: color)),
-        ),
-      ],
-    );
-  }
-}
-
-class _MangaTranslationApiKeyDialog extends StatefulWidget {
-  const _MangaTranslationApiKeyDialog();
-
-  @override
-  State<_MangaTranslationApiKeyDialog> createState() =>
-      _MangaTranslationApiKeyDialogState();
-}
-
-class _MangaTranslationApiKeyDialogState
-    extends State<_MangaTranslationApiKeyDialog> {
-  final TextEditingController _controller = TextEditingController();
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = context.l10n;
-    return AlertDialog(
-      title: Text(l10n.mangaTranslationApiKeyTitle),
-      content: TextField(
-        key: const ValueKey('manga-translation-api-key-input'),
-        controller: _controller,
-        autofocus: true,
-        obscureText: true,
-        autocorrect: false,
-        enableSuggestions: false,
-        decoration: InputDecoration(
-          labelText: l10n.mangaTranslationApiKey,
-          hintText: l10n.mangaTranslationApiKeyHint,
-        ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: Text(l10n.cancel),
-        ),
-        FilledButton(
-          key: const ValueKey('manga-translation-api-key-save'),
-          onPressed: () {
-            final value = _controller.text.trim();
-            if (value.isNotEmpty) Navigator.of(context).pop(value);
-          },
-          child: Text(l10n.save),
-        ),
-      ],
-    );
-  }
-}
-
-class _MangaTranslationLanguagePicker extends StatefulWidget {
-  const _MangaTranslationLanguagePicker({
-    required this.languages,
-    required this.title,
-  });
-
-  final List<MangaTranslationLanguage> languages;
-  final String title;
-
-  @override
-  State<_MangaTranslationLanguagePicker> createState() =>
-      _MangaTranslationLanguagePickerState();
-}
-
-class _MangaTranslationLanguagePickerState
-    extends State<_MangaTranslationLanguagePicker> {
-  String _query = '';
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = context.l10n;
-    final query = _query.trim().toLowerCase();
-    final matches = widget.languages
-        .where((language) {
-          return query.isEmpty ||
-              language.englishName.toLowerCase().contains(query) ||
-              language.code.toLowerCase().contains(query);
-        })
-        .toList(growable: false);
-
-    return ReaderSheetShell(
-      child: SafeArea(
-        top: false,
-        child: SizedBox(
-          height: MediaQuery.sizeOf(context).height * 0.72,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Center(
-                child: Container(
-                  margin: const EdgeInsets.fromLTRB(0, 8, 0, 8),
-                  width: 36,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: AppColors.textTertiary.withValues(alpha: 0.5),
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
-                child: Text(widget.title, style: AppText.headline),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
-                child: TextField(
-                  key: const ValueKey('manga-translation-language-search'),
-                  autofocus: true,
-                  onChanged: (value) => setState(() => _query = value),
-                  decoration: InputDecoration(
-                    hintText: l10n.mangaTranslationSearchLanguages,
-                    prefixIcon: const Icon(Icons.search_rounded),
-                    filled: true,
-                    fillColor: AppColors.surface2,
-                    contentPadding: const EdgeInsets.symmetric(vertical: 12),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(14),
-                      borderSide: const BorderSide(color: AppColors.hairline),
-                    ),
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(14),
-                      borderSide: const BorderSide(color: AppColors.hairline),
-                    ),
-                  ),
-                ),
-              ),
-              if (matches.isEmpty)
-                Expanded(
-                  child: Center(
-                    child: Text(
-                      l10n.mangaTranslationNoLanguageMatch,
-                      style: AppText.body.copyWith(
-                        color: AppColors.textSecondary,
-                      ),
-                    ),
-                  ),
-                )
-              else
-                Expanded(
-                  child: ListView.builder(
-                    keyboardDismissBehavior:
-                        ScrollViewKeyboardDismissBehavior.onDrag,
-                    itemCount: matches.length,
-                    itemBuilder: (context, index) {
-                      final language = matches[index];
-                      return Material(
-                        color: Colors.transparent,
-                        child: ListTile(
-                          key: ValueKey('manga-language-${language.code}'),
-                          title: Text(language.englishName),
-                          subtitle: Text(language.code),
-                          trailing: const Icon(
-                            Icons.chevron_right_rounded,
-                            color: AppColors.textTertiary,
-                          ),
-                          onTap: () => Navigator.of(context).pop(language),
-                        ),
-                      );
-                    },
-                  ),
-                ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-List<MangaTranslationLanguage> _uniqueLanguages(
-  Iterable<MangaTranslationLanguage> languages,
-) {
-  final byCode = <String, MangaTranslationLanguage>{};
-  for (final language in languages) {
-    final code = language.code.trim();
-    if (code.isNotEmpty) byCode.putIfAbsent(code, () => language);
-  }
-  return byCode.values.toList(growable: false);
-}
-
-MangaTranslationLanguage? _findLanguage(
-  Iterable<MangaTranslationLanguage> languages,
-  String code,
-) {
-  for (final language in languages) {
-    if (language.code == code) return language;
-  }
-  return null;
-}
