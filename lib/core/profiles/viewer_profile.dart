@@ -416,6 +416,7 @@ class ViewerProfileStore {
       final fallback = _defaultProfile(displayName);
       final previousOwner = _loadedOwner;
       final previousActiveId = active.value?.id;
+      final previousActiveIsKids = active.value?.isKids;
       _loadedOwner = owner;
       _profiles = [fallback];
       active.value = fallback;
@@ -428,7 +429,9 @@ class ViewerProfileStore {
       // the loaded owner/active profile is a context change, so
       // per-profile work (torrent downloads/stream) parks.
       if (previousOwner != null &&
-          (previousOwner != owner || previousActiveId != fallback.id)) {
+          (previousOwner != owner ||
+              previousActiveId != fallback.id ||
+              previousActiveIsKids != fallback.isKids)) {
         contextRevision.value++;
       }
       return;
@@ -577,6 +580,7 @@ class ViewerProfileStore {
     if (!isCurrentLoad()) return;
     final previousOwner = _loadedOwner;
     final previousActiveId = active.value?.id;
+    final previousActiveIsKids = active.value?.isKids;
     _loadedOwner = owner;
     _profiles = result;
     final storedId = _box.get(_activeKey(owner)) as String?;
@@ -597,10 +601,17 @@ class ViewerProfileStore {
     // explicitly after it, under the actual loaded profile.
     // A reload landing on the same owner + active id (cloud
     // merge, syncBootCloud) does not bump either, so it cannot
-    // churn pause/resume or kill a running stream.
+    // churn pause/resume or kill a running stream — unless the
+    // merge flipped the active profile's Kids policy: that is
+    // a context change exactly like update(isKids:), and
+    // without the bump no gate listener fires, so an explicit
+    // Echo track started as adult keeps playing under Kids
+    // (R78 review MEDIUM).
     final identityChanged =
         previousOwner != null &&
-        (previousOwner != owner || previousActiveId != chosen.id);
+        (previousOwner != owner ||
+            previousActiveId != chosen.id ||
+            previousActiveIsKids != chosen.isKids);
     try {
       await _applyTheme(chosen);
     } catch (error, stack) {

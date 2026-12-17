@@ -347,8 +347,22 @@ class EchoManager extends ChangeNotifier {
   /// Whether [track] may play/resume right now for the
   /// profile that started playback: same profile still
   /// active, extension still active, explicit gate satisfied.
-  bool isTrackPlayable(EchoTrack track, String? profileId) {
+  /// [viewerIdentity] is the ACTUAL viewer captured when
+  /// playback started: the bucket alone aliases uses-primary,
+  /// guest and another account's default onto `default`, so
+  /// in the switch window (active profile already flipped,
+  /// context bump not yet landed) a bucket-only check still
+  /// passed for the previous viewer (R78 review LOW).
+  bool isTrackPlayable(
+    EchoTrack track,
+    String? profileId, {
+    String? viewerIdentity,
+  }) {
     if (profileId == null || profileId != _profileId) return false;
+    if (viewerIdentity != null &&
+        viewerIdentity != captureContext().viewerIdentity) {
+      return false;
+    }
     if (track.isExplicit && !nsfwAllowed) return false;
     if (track.hasAdultSignal && !nsfwAllowed) return false;
     // Unknown explicit fails closed for Kids AND before the
@@ -437,6 +451,11 @@ class EchoManager extends ChangeNotifier {
   }
 
   String get currentProfileId => _profileId;
+
+  /// Actual viewer identity (`<owner>:<dataProfileId>`), for
+  /// binding playback to the viewer who started it — never
+  /// the effective bucket alone (see [isTrackPlayable]).
+  String get currentViewerIdentity => captureContext().viewerIdentity;
 
   void _requireOwnList() {
     if (profiles?.isLocked ?? false) throw const SourcesLockedException();
@@ -1622,9 +1641,16 @@ class EchoManager extends ChangeNotifier {
   Future<List<EchoStream>> resolveStreams(
     EchoTrack track, {
     String? profileId,
+    String? viewerIdentity,
   }) async {
     final captured = profileId ?? _profileId;
     void requirePlayable() {
+      if (viewerIdentity != null &&
+          viewerIdentity != captureContext().viewerIdentity) {
+        throw const EchoInstallException(
+          'This extension is no longer active.',
+        );
+      }
       if (captured != _profileId) {
         throw const EchoInstallException(
           'This extension is no longer active.',

@@ -1680,6 +1680,92 @@ void main() {
       );
     });
 
+    test(
+        'player bound to viewer, not alias bucket: switch '
+        'window resume/next/resolve refused', () async {
+      final key = await addEnableKey();
+      if (!Hive.isBoxOpen(ProfileSources.boxName)) {
+        await Hive.openBox<dynamic>(ProfileSources.boxName);
+      }
+      await Hive.box<dynamic>(ProfileSources.boxName).clear();
+      var active = 'p2';
+      var dataId = 'p2';
+      // p2 uses the primary list: bucket aliases onto
+      // `default`, the viewer does not.
+      final profiles = ProfileSources(activeProfileId: () => active);
+      final alias = EchoManager(
+        dio: Dio(),
+        profiles: profiles,
+        viewerIdentity: () => 'acct-a:$dataId',
+        nsfwAllowed: () => nsfwToggle,
+        identityLoaded: () => identityLoaded,
+        isKids: () => isKids,
+        isGuest: () => isGuest,
+        incognito: () => incognito,
+        service: manager.service,
+        androidSupported: true,
+      );
+      addTearDown(alias.dispose);
+      final aliasBackend = _FakeBackend();
+      final aliasPlayer = EchoPlayer(
+        manager: alias,
+        backend: aliasBackend,
+      );
+      addTearDown(aliasPlayer.dispose);
+      EchoTrack track(String id) => EchoTrack(
+        extensionKey: key,
+        id: id,
+        title: 'Song $id',
+        trackJson: {'id': id, 'isExplicit': false},
+      );
+      expect(alias.currentProfileId, 'default');
+      expect(alias.currentViewerIdentity, 'acct-a:p2');
+      await aliasPlayer.playQueue([track('a'), track('b')], 0);
+      expect(aliasPlayer.isPlaying, isTrue);
+      await aliasPlayer.pause();
+      expect(aliasPlayer.state, EchoPlaybackState.paused);
+
+      // Switch window: the active viewer already flipped to
+      // the primary profile, the context bump (and its stop
+      // listener) has not landed yet. Bucket is still
+      // `default` on both sides.
+      active = 'default';
+      dataId = 'default';
+      expect(alias.currentProfileId, 'default');
+      expect(
+        alias.isTrackPlayable(
+          track('a'),
+          'default',
+          viewerIdentity: 'acct-a:p2',
+        ),
+        isFalse,
+      );
+      await expectLater(
+        alias.resolveStreams(
+          track('a'),
+          profileId: 'default',
+          viewerIdentity: 'acct-a:p2',
+        ),
+        throwsA(isA<EchoInstallException>()),
+      );
+      await aliasPlayer.resume();
+      expect(aliasPlayer.current, isNull);
+      expect(aliasPlayer.state, EchoPlaybackState.idle);
+      expect(aliasBackend.opened, hasLength(1));
+
+      // Seek in the same window is refused the same way.
+      active = 'p2';
+      dataId = 'p2';
+      await aliasPlayer.playQueue([track('a')], 0);
+      await aliasPlayer.pause();
+      active = 'default';
+      dataId = 'default';
+      await aliasPlayer.seek(const Duration(seconds: 30));
+      expect(aliasBackend.seeks, 0);
+      expect(aliasPlayer.current, isNull);
+      expect(aliasPlayer.state, EchoPlaybackState.idle);
+    });
+
     testWidgets('mini-bar drag does not leak onto next track',
         (t) async {
       final key = await t.runAsync(addEnableKey);
@@ -1721,10 +1807,27 @@ void main() {
       await t.pump();
       final slider = t.widget<Slider>(find.byType(Slider));
       expect(slider.value, lessThanOrEqualTo(slider.max));
+      // The finger keeps moving AFTER the track change: the
+      // rebuilt slider must not rebind the same gesture onto
+      // the new track (R78 review LOW) — no scrub paint, and
+      // release must not seek it.
+      await gesture.moveBy(const Offset(-120, 0));
+      await t.pump();
+      expect(t.widget<Slider>(find.byType(Slider)).value, 0);
       await gesture.up();
       await t.pump();
       // The stale drag never seeks the new track.
       expect(backend.seeks, 0);
+      // A genuinely new drag on the new track still seeks:
+      // the dead-drag tombstone clears on release/start.
+      final gesture2 = await t.startGesture(
+        t.getCenter(find.byType(Slider)),
+      );
+      await gesture2.moveBy(const Offset(60, 0));
+      await t.pump();
+      await gesture2.up();
+      await t.pump();
+      expect(backend.seeks, 1);
     });
   });
 }

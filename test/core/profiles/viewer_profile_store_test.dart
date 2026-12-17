@@ -183,6 +183,59 @@ void main() {
   );
 
   test(
+    'cloud merge flipping active Kids policy bumps context, '
+    'same-policy merge does not', () async {
+      final remote = _MemoryProfileRemote()
+        ..rows[kDefaultProfileId] = const ViewerProfile(
+          id: EntityId(kDefaultProfileId),
+          name: 'Home',
+        );
+      final cloudStore = ViewerProfileStore(
+        remote: remote,
+        currentUserId: () => 'test-user',
+      );
+      await cloudStore.loadForUser();
+      expect(cloudStore.activeProfile.isKids, isFalse);
+      final adultContext = cloudStore.contextRevision.value;
+
+      // Another device marked the SAME active profile Kids:
+      // the merge must fire the context listeners (Echo gate
+      // stop rides them), or an explicit track started as
+      // adult keeps playing under Kids (R78 review MEDIUM).
+      remote.rows[kDefaultProfileId] = const ViewerProfile(
+        id: EntityId(kDefaultProfileId),
+        name: 'Home',
+        isKids: true,
+      );
+      await cloudStore.loadForUser();
+      expect(cloudStore.activeProfile.isKids, isTrue);
+      expect(
+        cloudStore.contextRevision.value,
+        greaterThan(adultContext),
+      );
+
+      // Identical reload: no churn.
+      final kidsContext = cloudStore.contextRevision.value;
+      await cloudStore.loadForUser();
+      expect(cloudStore.activeProfile.isKids, isTrue);
+      expect(cloudStore.contextRevision.value, kidsContext);
+
+      // Flipping back to adult is a context change too,
+      // exactly like update(isKids:).
+      remote.rows[kDefaultProfileId] = const ViewerProfile(
+        id: EntityId(kDefaultProfileId),
+        name: 'Home',
+      );
+      await cloudStore.loadForUser();
+      expect(cloudStore.activeProfile.isKids, isFalse);
+      expect(
+        cloudStore.contextRevision.value,
+        greaterThan(kidsContext),
+      );
+    },
+  );
+
+  test(
     'keeps a previously saved fifth profile when loading old data',
     () async {
       final legacyProfiles = [

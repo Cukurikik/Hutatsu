@@ -126,6 +126,13 @@ class EchoPlayer extends ChangeNotifier {
   List<EchoTrack> _queue = const [];
   int _index = -1;
   String? _profileId;
+
+  /// Actual viewer who claimed the queue, beside the
+  /// effective bucket [_profileId]: the bucket aliases
+  /// uses-primary/guest/other-account-default onto `default`,
+  /// so bucket-only checks passed for the previous viewer
+  /// during the switch window (R78 review LOW).
+  String? _viewerIdentity;
   EchoPlaybackState _state = EchoPlaybackState.idle;
   Duration _position = Duration.zero;
   Duration _duration = Duration.zero;
@@ -139,9 +146,15 @@ class EchoPlayer extends ChangeNotifier {
     }
   }
 
+  bool _playable(EchoTrack track) => _manager.isTrackPlayable(
+    track,
+    _profileId,
+    viewerIdentity: _viewerIdentity,
+  );
+
   void _onAdultGateClosed() {
     final track = current;
-    if (track != null && !_manager.isTrackPlayable(track, _profileId)) {
+    if (track != null && !_playable(track)) {
       unawaited(stop());
     }
   }
@@ -187,6 +200,7 @@ class EchoPlayer extends ChangeNotifier {
       return;
     }
     final profileId = _manager.currentProfileId;
+    final viewerIdentity = _manager.currentViewerIdentity;
     // Gate BEFORE the claim publishes anything: a track the
     // current context may not play (explicit while shut,
     // unknown for Kids, catalog while guest, extension
@@ -194,11 +208,16 @@ class EchoPlayer extends ChangeNotifier {
     // or the mini-bar, not even as a resolving title that
     // errors a moment later (R78 review LOW). The error
     // publishes with no track attached.
-    if (!_manager.isTrackPlayable(queue[startIndex], profileId)) {
+    if (!_manager.isTrackPlayable(
+      queue[startIndex],
+      profileId,
+      viewerIdentity: viewerIdentity,
+    )) {
       final claim = ++_generation;
       _queue = const [];
       _index = -1;
       _profileId = null;
+      _viewerIdentity = null;
       _isLive = false;
       _position = Duration.zero;
       _duration = Duration.zero;
@@ -219,6 +238,7 @@ class EchoPlayer extends ChangeNotifier {
     _queue = List.unmodifiable(queue);
     _index = startIndex;
     _profileId = profileId;
+    _viewerIdentity = viewerIdentity;
     _isLive = false;
     _position = Duration.zero;
     _duration = Duration.zero;
@@ -238,7 +258,7 @@ class EchoPlayer extends ChangeNotifier {
     // Next/previous/advance land here with the index already
     // moved: re-check the gate before the resolving state
     // publishes the new track's title anywhere.
-    if (!_manager.isTrackPlayable(track, _profileId)) {
+    if (!_playable(track)) {
       await stop();
       return;
     }
@@ -255,12 +275,13 @@ class EchoPlayer extends ChangeNotifier {
       final streams = await _manager.resolveStreams(
         track,
         profileId: _profileId,
+        viewerIdentity: _viewerIdentity,
       );
       if (generation != _generation || _disposed) return;
       // Re-check the gate after resolve, before anything is
       // opened: a toggle/profile/guest change during resolve
       // must not let the track start under the new context.
-      if (!_manager.isTrackPlayable(track, _profileId)) {
+      if (!_playable(track)) {
         await stop();
         return;
       }
@@ -270,7 +291,7 @@ class EchoPlayer extends ChangeNotifier {
       var opened = false;
       for (final stream in streams) {
         try {
-          if (!_manager.isTrackPlayable(track, _profileId)) {
+          if (!_playable(track)) {
             await stop();
             return;
           }
@@ -288,7 +309,7 @@ class EchoPlayer extends ChangeNotifier {
         await _backend.stop();
         return;
       }
-      if (!_manager.isTrackPlayable(track, _profileId)) {
+      if (!_playable(track)) {
         await stop();
         return;
       }
@@ -328,7 +349,7 @@ class EchoPlayer extends ChangeNotifier {
   Future<void> resume() async {
     if (_state != EchoPlaybackState.paused) return;
     final track = current;
-    if (track == null || !_manager.isTrackPlayable(track, _profileId)) {
+    if (track == null || !_playable(track)) {
       // Profile switched, extension disabled, or the 18+
       // gate closed while paused: resume is a new play and
       // honours the same gates (HIGH-1/HIGH-2).
@@ -344,7 +365,7 @@ class EchoPlayer extends ChangeNotifier {
     }
     // The yield above is an await: the gate may have closed
     // (or the profile switched) while TTS was yielding.
-    if (!_manager.isTrackPlayable(track, _profileId)) {
+    if (!_playable(track)) {
       await stop();
       return;
     }
@@ -367,6 +388,15 @@ class EchoPlayer extends ChangeNotifier {
     if (_isLive) return;
     if (_state != EchoPlaybackState.playing &&
         _state != EchoPlaybackState.paused) {
+      return;
+    }
+    // Seek is playback control for the claiming viewer: in
+    // the switch window it must not move the previous
+    // viewer's track under the new one (alias bucket, R78
+    // review LOW).
+    final track = current;
+    if (track == null || !_playable(track)) {
+      await stop();
       return;
     }
     final generation = _generation;
@@ -418,6 +448,7 @@ class EchoPlayer extends ChangeNotifier {
     _queue = const [];
     _index = -1;
     _profileId = null;
+    _viewerIdentity = null;
     _position = Duration.zero;
     _duration = Duration.zero;
     try {

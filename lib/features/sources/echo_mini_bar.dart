@@ -31,6 +31,14 @@ class _EchoMiniBarState extends State<EchoMiniBar> {
   double? _dragValue;
   String? _dragTrackKey;
 
+  /// The drag in flight lost its track (change/live/duration
+  /// gone/unmount): it stays dead until the finger lifts.
+  /// Clearing the key alone let the next onChanged tick —
+  /// delivered through the rebuilt slider's new closure —
+  /// rebind the same gesture onto the new track and seek it
+  /// on release (R78 review LOW).
+  bool _dragDead = false;
+
   @override
   Widget build(BuildContext context) {
     if (!sl.isRegistered<EchoPlayer>()) return const SizedBox.shrink();
@@ -43,6 +51,7 @@ class _EchoMiniBarState extends State<EchoMiniBar> {
           // Slider unmounts with the bar: a drag in flight
           // dies here, it must not resurface (or seek) when
           // the same track starts again (R78 review LOW).
+          if (_dragTrackKey != null) _dragDead = true;
           _dragValue = null;
           _dragTrackKey = null;
           return const SizedBox.shrink();
@@ -59,7 +68,10 @@ class _EchoMiniBarState extends State<EchoMiniBar> {
           // mid-drag: the slider is gone or rebound, so the
           // stale drag is dropped, not merely hidden — a
           // later return to the same trackKey must not
-          // repaint the old drag position.
+          // repaint the old drag position. The gesture itself
+          // is dead until release, never rebound (see
+          // [_dragDead]).
+          _dragDead = true;
           _dragValue = null;
           _dragTrackKey = null;
         }
@@ -140,12 +152,24 @@ class _EchoMiniBarState extends State<EchoMiniBar> {
                             .clamp(0, duration.inMilliseconds)
                             .toDouble(),
                     max: duration.inMilliseconds.toDouble(),
+                    onChangeStart: (_) {
+                      // A genuinely new gesture: bind it to
+                      // the track it starts on and clear any
+                      // dead-drag tombstone from a gesture
+                      // whose release never reached us.
+                      if (!mounted) return;
+                      _dragDead = false;
+                      _dragTrackKey = trackKey;
+                    },
                     onChanged: (value) {
                       // A gesture can outlive the bar (stop /
                       // navigation unmounts the slider
                       // mid-drag): never setState after
-                      // dispose.
-                      if (!mounted) return;
+                      // dispose. A dead drag (track changed
+                      // under the finger) never rebinds to the
+                      // new track through this rebuilt closure.
+                      if (!mounted || _dragDead) return;
+                      if (_dragTrackKey != trackKey) return;
                       setState(() {
                         _dragValue = value;
                         _dragTrackKey = trackKey;
@@ -155,12 +179,15 @@ class _EchoMiniBarState extends State<EchoMiniBar> {
                       if (!mounted) {
                         _dragValue = null;
                         _dragTrackKey = null;
+                        _dragDead = false;
                         return;
                       }
-                      final sameTrack = _dragTrackKey == trackKey;
+                      final sameTrack =
+                          !_dragDead && _dragTrackKey == trackKey;
                       setState(() {
                         _dragValue = null;
                         _dragTrackKey = null;
+                        _dragDead = false;
                       });
                       if (!sameTrack) return;
                       player.seek(
