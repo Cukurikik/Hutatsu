@@ -6894,7 +6894,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get echoPrivacyNote =>
-      'Echo extensions are third-party Android code with full app access. Only music extensions are supported; lyrics, tracker, downloader and non-music entries are filtered out. An extension is downloaded only when you switch it on, after the trust confirmation, and sees the tracks you search and play. No login is performed and no credentials are given to extensions, so extensions that need an account may not play. 18+ content is not always marked. Only enable extensions you trust.';
+      'Echo extensions are third-party Android code with full app access. Only music and lyrics extensions are supported; tracker, downloader and non-music entries are filtered out. Tapping Lyrics sends the playing track to a lyrics extension you enabled. An extension is downloaded only when you switch it on, after the trust confirmation, and sees the tracks you search and play. No login is performed and no credentials are given to extensions, so extensions that need an account may not play. 18+ content is not always marked. Only enable extensions you trust.';
 
   @override
   String get echoExtensionsEnabled => 'Enable Echo extensions';
@@ -6921,7 +6921,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String echoFilteredCount(int count) {
-    return '$count not supported (lyrics/tracker/misc/non-music)';
+    return '$count not supported (tracker/misc/non-music)';
   }
 
   @override
@@ -7685,4 +7685,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get widgetUnderMinuteLeft => 'under a minute left';
+
+  @override
+  String get analyticsTitle => 'Usage analytics';
+
+  @override
+  String get analyticsBody =>
+      'Screen names plus Firebase app/device/session data; device-wide, off for guests, Kids, and incognito';
+
+  @override
+  String get analyticsDisclosure =>
+      'When this is on and you are signed in with a non-Kids profile, Hutatsu sends Google Firebase the names of app screens (for example /settings) plus Firebase\'s automatic app, device, and session data. Titles, searches, account names or IDs, and profile IDs are not sent. Guests, Kids profiles, and incognito always stay off. Turning this off stops further collection and clears queued Analytics data on this device; data already sent to Google cannot be recalled from the app. This switch controls Analytics only, not crash reports or notifications.';
 }

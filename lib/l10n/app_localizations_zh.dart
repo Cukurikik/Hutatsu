@@ -7484,6 +7484,17 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get widgetUnderMinuteLeft => '还剩不到一分钟';
+
+  @override
+  String get analyticsTitle => '使用分析';
+
+  @override
+  String get analyticsBody =>
+      '屏幕名称加 Firebase 应用/设备/会话数据；适用于整个设备，访客、Kids 和无痕模式下关闭';
+
+  @override
+  String get analyticsDisclosure =>
+      '开启且你以非 Kids 个人资料登录时，Hutatsu 会向 Google Firebase 发送应用屏幕名称（例如 /settings）以及 Firebase 的自动应用、设备和会话数据。不会发送标题、搜索、帐户名称或 ID 以及个人资料 ID。访客、Kids 个人资料和无痕模式始终关闭。关闭后会停止后续收集并清除此设备上排队的 Analytics 数据；已发送给 Google 的数据无法从应用中撤回。此开关仅控制 Analytics，不控制崩溃报告或通知。';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -13663,4 +13674,15 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get widgetUnderMinuteLeft => '還剩不到一分鐘';
+
+  @override
+  String get analyticsTitle => '使用分析';
+
+  @override
+  String get analyticsBody =>
+      '畫面名稱加 Firebase 應用程式/裝置/工作階段資料；適用於整個裝置，訪客、Kids 和無痕模式下關閉';
+
+  @override
+  String get analyticsDisclosure =>
+      '開啟且你以非 Kids 個人檔案登入時，Hutatsu 會向 Google Firebase 傳送應用程式畫面名稱（例如 /settings）以及 Firebase 的自動應用程式、裝置和工作階段資料。不會傳送標題、搜尋、帳戶名稱或 ID 以及個人檔案 ID。訪客、Kids 個人檔案和無痕模式始終關閉。關閉後會停止後續收集並清除此裝置上排隊的 Analytics 資料；已傳送給 Google 的資料無法從應用程式中撤回。此開關僅控制 Analytics，不控制當機報告或通知。';
 }

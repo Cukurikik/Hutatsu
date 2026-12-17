@@ -6924,7 +6924,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get echoPrivacyNote =>
-      'Ekstensi Echo adalah kode Android pihak ketiga dengan akses penuh ke aplikasi. Hanya ekstensi musik yang didukung; lirik, tracker, pengunduh, dan entri bukan musik disaring. Ekstensi hanya diunduh saat Anda menyalakannya, setelah konfirmasi kepercayaan, dan melihat lagu yang Anda cari dan putar. Tidak ada login dan tidak ada kredensial yang diberikan ke ekstensi, jadi ekstensi yang butuh akun mungkin tidak bisa memutar. Konten 18+ tidak selalu ditandai. Hanya aktifkan ekstensi yang Anda percaya. Ekstensi lirik juga didukung; mengetuk Lirik mengirim lagu yang diputar ke ekstensi lirik yang Anda aktifkan.';
+      'Ekstensi Echo adalah kode Android pihak ketiga dengan akses penuh ke aplikasi. Hanya ekstensi musik yang didukung; tracker, pengunduh, dan entri bukan musik disaring. Ekstensi hanya diunduh saat Anda menyalakannya, setelah konfirmasi kepercayaan, dan melihat lagu yang Anda cari dan putar. Tidak ada login dan tidak ada kredensial yang diberikan ke ekstensi, jadi ekstensi yang butuh akun mungkin tidak bisa memutar. Konten 18+ tidak selalu ditandai. Hanya aktifkan ekstensi yang Anda percaya. Ekstensi lirik juga didukung; mengetuk Lirik mengirim lagu yang diputar ke ekstensi lirik yang Anda aktifkan.';
 
   @override
   String get echoExtensionsEnabled => 'Aktifkan ekstensi Echo';
@@ -7719,4 +7719,15 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get widgetUnderMinuteLeft => 'kurang dari semenit lagi';
+
+  @override
+  String get analyticsTitle => 'Analitik penggunaan';
+
+  @override
+  String get analyticsBody =>
+      'Nama layar plus data aplikasi/perangkat/sesi Firebase; berlaku se-perangkat, mati untuk tamu, Kids, dan incognito';
+
+  @override
+  String get analyticsDisclosure =>
+      'Saat aktif dan kamu masuk dengan profil non-Kids, Hutatsu mengirim ke Google Firebase nama layar aplikasi (misalnya /settings) plus data otomatis aplikasi, perangkat, dan sesi dari Firebase. Judul, pencarian, nama atau ID akun, dan ID profil tidak dikirim. Tamu, profil Kids, dan incognito selalu mati. Mematikan ini menghentikan pengumpulan berikutnya dan membersihkan data Analytics yang antre di perangkat ini; data yang sudah terkirim ke Google tidak bisa ditarik dari aplikasi. Sakelar ini hanya mengontrol Analytics, bukan laporan crash atau notifikasi.';
 }

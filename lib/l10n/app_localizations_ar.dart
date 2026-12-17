@@ -7710,7 +7710,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get bgTasksBody =>
-      'اسمح لـ iOS بإيقاظ Hutatsu للتحقق من الحلقات الجديدة ومواصلة التنزيلات الذكية. يقرر iOS ما إذا كان هذا يعمل ومتى — التوقيت غير مضمون أبدًا، ولا يعمل أبدًا لملفات الأطفال أو التصفح الخفي.';
+      'اسمح لـ iOS بإيقاظ Hutatsu للتحقق من الحلقات الجديدة ومواصلة التنزيلات الذكية. يقرر iOS ما إذا كان هذا يعمل ومتى — التوقيت غير مضمون أبدًا، ولا يعمل أبدًا لملفات Kids أو التصفح الخفي.';
 
   @override
   String get bgWifiOnlyTitle => 'تنزيلات الخلفية عبر Wi-Fi فقط';
@@ -7724,14 +7724,14 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get widgetShowTitlesBody =>
-      'السماح لأداة متابعة المشاهدة بإظهار العنوان والغلاف. تبقى ملفات الأطفال والعناوين الحساسة عامة دائمًا؛ والتصفح الخفي يمسحها.';
+      'السماح لأداة متابعة المشاهدة بإظهار العنوان والغلاف. تبقى ملفات Kids والعناوين الحساسة عامة دائمًا؛ والتصفح الخفي يمسحها.';
 
   @override
   String get shareExtensionTitle => 'المشاركة إلى Hutatsu';
 
   @override
   String get shareExtensionBody =>
-      'السماح لورقة مشاركة iOS بإرسال الروابط والنصوص إلى Hutatsu للبحث أو الحفظ. لا تتلقى ملفات الأطفال شيئًا؛ ويمكن للتصفح الخفي البحث فقط دون الحفظ أبدًا.';
+      'السماح لورقة مشاركة iOS بإرسال الروابط والنصوص إلى Hutatsu للبحث أو الحفظ. لا تتلقى ملفات Kids شيئًا؛ ويمكن للتصفح الخفي البحث فقط دون الحفظ أبدًا.';
 
   @override
   String get savedLinksTitle => 'الروابط المحفوظة';
@@ -7761,4 +7761,15 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get widgetUnderMinuteLeft => 'تبقى أقل من دقيقة';
+
+  @override
+  String get analyticsTitle => 'تحليلات الاستخدام';
+
+  @override
+  String get analyticsBody =>
+      'أسماء الشاشات إضافة إلى بيانات تطبيق/جهاز/جلسة Firebase؛ على مستوى الجهاز، متوقفة للضيوف وKids والتصفح المتخفي';
+
+  @override
+  String get analyticsDisclosure =>
+      'عند تفعيل هذا الخيار وتسجيل الدخول بملف غير Kids، يرسل Hutatsu إلى Google Firebase أسماء شاشات التطبيق (مثل /settings) إضافة إلى بيانات التطبيق والجهاز والجلسة التلقائية من Firebase. لا تُرسل العناوين أو عمليات البحث أو أسماء الحسابات أو معرفاتها أو معرفات الملفات. يبقى الضيوف وملفات Kids ووضع التصفح المتخفي متوقفين دائمًا. إيقاف هذا الخيار يوقف الجمع اللاحق ويمسح بيانات Analytics المنتظرة على هذا الجهاز؛ ولا يمكن استرجاع البيانات المرسلة بالفعل إلى Google من التطبيق. يتحكم هذا المفتاح في Analytics فقط، لا في تقارير الأعطال أو الإشعارات.';
 }

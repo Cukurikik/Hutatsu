@@ -3291,5 +3291,8 @@
 	"@widgetEpisodeNumber": {"placeholders": {"number": {"type": "String"}}},
 	"widgetMinutesLeft": "還剩 {minutes} 分鐘",
 	"@widgetMinutesLeft": {"placeholders": {"minutes": {"type": "int"}}},
-	"widgetUnderMinuteLeft": "還剩不到一分鐘"
+	"widgetUnderMinuteLeft": "還剩不到一分鐘",
+	"analyticsTitle": "使用分析",
+	"analyticsBody": "畫面名稱加 Firebase 應用程式/裝置/工作階段資料；適用於整個裝置，訪客、Kids 和無痕模式下關閉",
+	"analyticsDisclosure": "開啟且你以非 Kids 個人檔案登入時，Hutatsu 會向 Google Firebase 傳送應用程式畫面名稱（例如 /settings）以及 Firebase 的自動應用程式、裝置和工作階段資料。不會傳送標題、搜尋、帳戶名稱或 ID 以及個人檔案 ID。訪客、Kids 個人檔案和無痕模式始終關閉。關閉後會停止後續收集並清除此裝置上排隊的 Analytics 資料；已傳送給 Google 的資料無法從應用程式中撤回。此開關僅控制 Analytics，不控制當機報告或通知。"
 }

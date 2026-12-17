@@ -3291,5 +3291,8 @@
 	"@widgetEpisodeNumber": {"placeholders": {"number": {"type": "String"}}},
 	"widgetMinutesLeft": "残り{minutes}分",
 	"@widgetMinutesLeft": {"placeholders": {"minutes": {"type": "int"}}},
-	"widgetUnderMinuteLeft": "残り1分未満"
+	"widgetUnderMinuteLeft": "残り1分未満",
+	"analyticsTitle": "利用状況アナリティクス",
+	"analyticsBody": "画面名と Firebase のアプリ/端末/セッションデータ。端末全体に適用され、ゲスト、Kids、シークレットではオフ",
+	"analyticsDisclosure": "オンで、Kids ではないプロフィールでログインしている場合、Hutatsu は Google Firebase にアプリ画面名（例: /settings）と Firebase の自動的なアプリ、端末、セッションデータを送信します。タイトル、検索、アカウント名や ID、プロフィール ID は送信されません。ゲスト、Kids プロフィール、シークレットは常にオフです。オフにすると今後の収集が止まり、この端末で待機中の Analytics データが消去されます。すでに Google に送信されたデータはアプリから取り戻せません。このスイッチは Analytics のみを制御し、クラッシュレポートや通知は対象外です。"
 }

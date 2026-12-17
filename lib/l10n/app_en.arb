@@ -3972,5 +3972,8 @@
 	"@widgetEpisodeNumber": {"placeholders": {"number": {"type": "String"}}},
 	"widgetMinutesLeft": "{minutes} min left",
 	"@widgetMinutesLeft": {"placeholders": {"minutes": {"type": "int"}}},
-	"widgetUnderMinuteLeft": "under a minute left"
+	"widgetUnderMinuteLeft": "under a minute left",
+	"analyticsTitle": "Usage analytics",
+	"analyticsBody": "Screen names plus Firebase app/device/session data; device-wide, off for guests, Kids, and incognito",
+	"analyticsDisclosure": "When this is on and you are signed in with a non-Kids profile, Hutatsu sends Google Firebase the names of app screens (for example /settings) plus Firebase's automatic app, device, and session data. Titles, searches, account names or IDs, and profile IDs are not sent. Guests, Kids profiles, and incognito always stay off. Turning this off stops further collection and clears queued Analytics data on this device; data already sent to Google cannot be recalled from the app. This switch controls Analytics only, not crash reports or notifications."
 }

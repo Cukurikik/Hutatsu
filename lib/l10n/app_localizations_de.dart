@@ -7746,4 +7746,15 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get widgetUnderMinuteLeft => 'Weniger als eine Minute übrig';
+
+  @override
+  String get analyticsTitle => 'Nutzungsanalyse';
+
+  @override
+  String get analyticsBody =>
+      'Bildschirmnamen plus Firebase App-/Geräte-/Sitzungsdaten; geräteweit, aus für Gäste, Kids und Inkognito';
+
+  @override
+  String get analyticsDisclosure =>
+      'Wenn dies ein ist und du mit einem Nicht-Kids-Profil angemeldet bist, sendet Hutatsu an Google Firebase die Namen der App-Bildschirme (zum Beispiel /settings) plus automatische App-, Geräte- und Sitzungsdaten von Firebase. Titel, Suchen, Kontonamen oder -IDs und Profil-IDs werden nicht gesendet. Gäste, Kids-Profile und Inkognito bleiben immer aus. Ausschalten stoppt die weitere Erfassung und löscht wartende Analytics-Daten auf diesem Gerät; bereits an Google gesendete Daten können aus der App nicht zurückgeholt werden. Dieser Schalter steuert nur Analytics, nicht Absturzberichte oder Benachrichtigungen.';
 }

@@ -1,14 +1,12 @@
 import 'dart:io';
 
-import 'package:firebase_analytics/firebase_analytics.dart';
-import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/analytics/analytics.dart';
 
 // Ronde 60 structural guards: the Firebase gaps closed from code —
 // release workflow fail-hard, CI config validation, nightly flavor
 // decision, iOS/tvOS plist + entitlement + APNs path, and the
-// Analytics observer fallback never being cached. The owner-only
+// Analytics observer staying fail-closed without Firebase. The owner-only
 // remainder (secrets, plist files, APNs key, Console) is not code and
 // is listed in the ronde report, not asserted here.
 
@@ -102,16 +100,16 @@ void main() {
     });
   });
 
-  group('Analytics observer without Firebase (ronde 60)', () {
-    test('fallback observer is a no-op and is never cached', () {
-      // No Firebase app in this process: the real observer cannot be
-      // built. Each access must re-check (not serve a cached no-op), so
-      // a later successful Firebase init can upgrade screen_view.
+  group('Analytics observer without Firebase (ronde 60, F2 gate)', () {
+    test('gate observer is stable, fail-closed, and not the SDK observer', () {
+      // F2 replaced the Firebase observer with Hutatsu's own
+      // static-route observer. It can exist before Firebase init
+      // because it only reports after the gate opens; without a
+      // Firebase app and loaded adult identity it sends nothing.
       final first = Analytics.observer;
       final second = Analytics.observer;
-      expect(first, isA<NavigatorObserver>());
-      expect(first, isNot(isA<FirebaseAnalyticsObserver>()));
-      expect(identical(first, second), isFalse);
+      expect(first, isA<AnalyticsRouteObserver>());
+      expect(identical(first, second), isTrue);
       expect(Analytics.enabled, isFalse);
     });
   });

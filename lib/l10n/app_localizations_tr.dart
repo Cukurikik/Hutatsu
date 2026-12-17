@@ -7712,4 +7712,15 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get widgetUnderMinuteLeft => 'Bir dakikadan az kaldı';
+
+  @override
+  String get analyticsTitle => 'Kullanım analitiği';
+
+  @override
+  String get analyticsBody =>
+      'Ekran adları ve Firebase uygulama/cihaz/oturum verileri; cihaz genelinde, misafirler, Kids ve gizli modda kapalı';
+
+  @override
+  String get analyticsDisclosure =>
+      'Bu açıkken ve Kids olmayan bir profille giriş yaptığınızda Hutatsu, Google Firebase\'e uygulama ekranlarının adlarını (örneğin /settings) ve Firebase\'in otomatik uygulama, cihaz ve oturum verilerini gönderir. Başlıklar, aramalar, hesap adları veya kimlikleri ve profil kimlikleri gönderilmez. Misafirler, Kids profilleri ve gizli mod her zaman kapalı kalır. Kapatmak sonraki toplamayı durdurur ve bu cihazdaki bekleyen Analytics verilerini temizler; Google\'a zaten gönderilmiş veriler uygulamadan geri alınamaz. Bu anahtar yalnızca Analytics\'i kontrol eder; kilitlenme raporlarını veya bildirimleri değil.';
 }

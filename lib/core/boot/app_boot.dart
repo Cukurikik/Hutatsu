@@ -52,17 +52,41 @@ int _imageCacheBudgetMb() {
 /// analytics just stays off. Returns false when init failed, so the boot
 /// splash can offer a retry instead of silently proceeding.
 Future<bool> _initFirebase() async {
+  final init = Firebase.initializeApp();
   try {
-    await Firebase.initializeApp().timeout(const Duration(seconds: 8));
-    Analytics.enabled = true;
-    // After initializeApp, and only if it worked — a build with no
-    // google-services.json has no Firebase to report to.
-    await CrashReports.enable();
-    return true;
+    await init.timeout(const Duration(seconds: 8));
   } catch (e, st) {
+    // A timeout does not cancel native initialization. If it lands
+    // late, the gate must still be applied (reset first) instead of
+    // leaving an orphan SDK collecting under persisted state.
+    unawaited(
+      init.then(
+        (_) => Analytics.markFirebaseReady(),
+        onError: (Object _) => Analytics.markFirebaseUnavailable(),
+      ),
+    );
+    await Analytics.markFirebaseUnavailable()
+        .timeout(const Duration(seconds: 3), onTimeout: () {});
     ErrorReporting.logError(e, st);
     return false;
   }
+  // F2: Firebase being ready does NOT open Analytics. Native config
+  // starts collection disabled; this re-applies the current gate
+  // (closed until identity/Kids/incognito/opt-out are known) and
+  // clears any queue left by a pre-F2 build before collection can
+  // ever open. Bounded so a hung platform channel cannot hang boot;
+  // the queued gate operation still completes in order.
+  await Analytics.markFirebaseReady()
+      .timeout(const Duration(seconds: 3), onTimeout: () {});
+  try {
+    // After initializeApp, and only if it worked — a build with no
+    // google-services.json has no Firebase to report to. A
+    // Crashlytics failure must not revoke Analytics gate state.
+    await CrashReports.enable();
+  } catch (e, st) {
+    ErrorReporting.logError(e, st);
+  }
+  return true;
 }
 
 /// media_kit (libmpv) has no tvOS libs — Apple TV plays via AVPlayer instead.

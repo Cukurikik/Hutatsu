@@ -11983,7 +11983,7 @@ abstract class AppLocalizations {
   /// No description provided for @echoPrivacyNote.
   ///
   /// In en, this message translates to:
-  /// **'Echo extensions are third-party Android code with full app access. Only music extensions are supported; lyrics, tracker, downloader and non-music entries are filtered out. An extension is downloaded only when you switch it on, after the trust confirmation, and sees the tracks you search and play. No login is performed and no credentials are given to extensions, so extensions that need an account may not play. 18+ content is not always marked. Only enable extensions you trust.'**
+  /// **'Echo extensions are third-party Android code with full app access. Only music and lyrics extensions are supported; tracker, downloader and non-music entries are filtered out. Tapping Lyrics sends the playing track to a lyrics extension you enabled. An extension is downloaded only when you switch it on, after the trust confirmation, and sees the tracks you search and play. No login is performed and no credentials are given to extensions, so extensions that need an account may not play. 18+ content is not always marked. Only enable extensions you trust.'**
   String get echoPrivacyNote;
 
   /// No description provided for @echoExtensionsEnabled.
@@ -12031,7 +12031,7 @@ abstract class AppLocalizations {
   /// No description provided for @echoFilteredCount.
   ///
   /// In en, this message translates to:
-  /// **'{count} not supported (lyrics/tracker/misc/non-music)'**
+  /// **'{count} not supported (tracker/misc/non-music)'**
   String echoFilteredCount(int count);
 
   /// No description provided for @echoHiddenNsfwCount.
@@ -12052,10 +12052,22 @@ abstract class AppLocalizations {
   /// **'Search tracks'**
   String get echoSearchTracks;
 
+  /// No description provided for @echoLyrics.
+  ///
+  /// In en, this message translates to:
+  /// **'Lyrics'**
   String get echoLyrics;
 
+  /// No description provided for @echoLyricsLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading lyrics…'**
   String get echoLyricsLoading;
 
+  /// No description provided for @echoLyricsNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No lyrics found for this track.'**
   String get echoLyricsNone;
 
   /// No description provided for @echoSearchHint.
@@ -13257,6 +13269,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'under a minute left'**
   String get widgetUnderMinuteLeft;
+
+  /// No description provided for @analyticsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Usage analytics'**
+  String get analyticsTitle;
+
+  /// No description provided for @analyticsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Screen names plus Firebase app/device/session data; device-wide, off for guests, Kids, and incognito'**
+  String get analyticsBody;
+
+  /// No description provided for @analyticsDisclosure.
+  ///
+  /// In en, this message translates to:
+  /// **'When this is on and you are signed in with a non-Kids profile, Hutatsu sends Google Firebase the names of app screens (for example /settings) plus Firebase\'s automatic app, device, and session data. Titles, searches, account names or IDs, and profile IDs are not sent. Guests, Kids profiles, and incognito always stay off. Turning this off stops further collection and clears queued Analytics data on this device; data already sent to Google cannot be recalled from the app. This switch controls Analytics only, not crash reports or notifications.'**
+  String get analyticsDisclosure;
 }
 
 class _AppLocalizationsDelegate

@@ -3442,5 +3442,8 @@
 	"@widgetEpisodeNumber": {"placeholders": {"number": {"type": "String"}}},
 	"widgetMinutesLeft": "{minutes} dk kaldı",
 	"@widgetMinutesLeft": {"placeholders": {"minutes": {"type": "int"}}},
-	"widgetUnderMinuteLeft": "Bir dakikadan az kaldı"
+	"widgetUnderMinuteLeft": "Bir dakikadan az kaldı",
+	"analyticsTitle": "Kullanım analitiği",
+	"analyticsBody": "Ekran adları ve Firebase uygulama/cihaz/oturum verileri; cihaz genelinde, misafirler, Kids ve gizli modda kapalı",
+	"analyticsDisclosure": "Bu açıkken ve Kids olmayan bir profille giriş yaptığınızda Hutatsu, Google Firebase'e uygulama ekranlarının adlarını (örneğin /settings) ve Firebase'in otomatik uygulama, cihaz ve oturum verilerini gönderir. Başlıklar, aramalar, hesap adları veya kimlikleri ve profil kimlikleri gönderilmez. Misafirler, Kids profilleri ve gizli mod her zaman kapalı kalır. Kapatmak sonraki toplamayı durdurur ve bu cihazdaki bekleyen Analytics verilerini temizler; Google'a zaten gönderilmiş veriler uygulamadan geri alınamaz. Bu anahtar yalnızca Analytics'i kontrol eder; kilitlenme raporlarını veya bildirimleri değil."
 }

@@ -21,6 +21,7 @@ import 'package:hive_flutter/hive_flutter.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestClient;
 import 'package:zangetsu_source_bridge/zangetsu_source_bridge.dart';
 
+import '../analytics/analytics.dart';
 import '../announce/announcement.dart';
 import '../backup/backup_cloud.dart';
 import '../logging/log_report_service.dart';
@@ -2476,4 +2477,41 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
       ErrorReporting.debug('deferred load failed (non-fatal): $e\n$st', context: 'cloudstream');
     }
   });
+
+  // Firebase F2 Analytics gate. One snapshot function, re-evaluated on
+  // every input that can close it: auth, profile context/identity,
+  // incognito, and the device-wide opt-out. Guests/unknown identity,
+  // Kids, incognito, and opt-out all fail closed; only a loaded
+  // signed-in non-Kids profile may open collection. The identity key
+  // stays in memory and is never sent to Firebase — it only forces a
+  // reset when queued data belongs to a previous identity.
+  void syncAnalyticsGate() {
+    final auth = sl<AuthCubit>().state;
+    final profiles = sl<ViewerProfileStore>();
+    unawaited(
+      Analytics.sync(
+        AnalyticsGate(
+          firebaseReady: Analytics.firebaseReady,
+          identityLoaded:
+              auth.status != AuthStatus.unknown &&
+              profiles.isLoadedForCurrentUser,
+          signedIn: auth.isLoggedIn && !auth.needsReconnect,
+          isKids: profiles.activeProfile.isKids,
+          incognito: IncognitoMode.on,
+          optedOut: sl<PlaybackPrefs>().analyticsOptOut,
+          identityKey: auth.isLoggedIn
+              ? '${auth.user?.id}:${profiles.activeId}'
+              : null,
+        ),
+      ),
+    );
+  }
+
+  sl<AuthCubit>().stream.listen((_) => syncAnalyticsGate());
+  sl<ViewerProfileStore>().contextRevision.addListener(syncAnalyticsGate);
+  sl<ViewerProfileStore>().identityRevision.addListener(syncAnalyticsGate);
+  IncognitoMode.notifier.addListener(syncAnalyticsGate);
+  PlaybackPrefs.analyticsOptOutChanges.addListener(syncAnalyticsGate);
+  Analytics.onResumeSync = syncAnalyticsGate;
+  syncAnalyticsGate();
 }

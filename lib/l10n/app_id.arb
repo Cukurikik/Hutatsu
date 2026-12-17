@@ -3525,5 +3525,8 @@
 	"@widgetEpisodeNumber": {"placeholders": {"number": {"type": "String"}}},
 	"widgetMinutesLeft": "{minutes} mnt lagi",
 	"@widgetMinutesLeft": {"placeholders": {"minutes": {"type": "int"}}},
-	"widgetUnderMinuteLeft": "kurang dari semenit lagi"
+	"widgetUnderMinuteLeft": "kurang dari semenit lagi",
+	"analyticsTitle": "Analitik penggunaan",
+	"analyticsBody": "Nama layar plus data aplikasi/perangkat/sesi Firebase; berlaku se-perangkat, mati untuk tamu, Kids, dan incognito",
+	"analyticsDisclosure": "Saat aktif dan kamu masuk dengan profil non-Kids, Hutatsu mengirim ke Google Firebase nama layar aplikasi (misalnya /settings) plus data otomatis aplikasi, perangkat, dan sesi dari Firebase. Judul, pencarian, nama atau ID akun, dan ID profil tidak dikirim. Tamu, profil Kids, dan incognito selalu mati. Mematikan ini menghentikan pengumpulan berikutnya dan membersihkan data Analytics yang antre di perangkat ini; data yang sudah terkirim ke Google tidak bisa ditarik dari aplikasi. Sakelar ini hanya mengontrol Analytics, bukan laporan crash atau notifikasi."
 }
