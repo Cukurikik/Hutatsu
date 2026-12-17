@@ -6954,7 +6954,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get echoPrivacyNote =>
-      'As extensões Echo são código Android de terceiros com acesso total ao app. Apenas extensões de música são suportadas; letras, rastreadores, baixadores e itens não musicais são filtrados. Uma extensão só é baixada ao ser ativada, após a confirmação de confiança, e vê as faixas pesquisadas e tocadas. Nenhum login é feito e nenhuma credencial é dada às extensões, então as que precisam de conta podem não tocar. Conteúdo 18+ nem sempre é marcado. Ative apenas extensões confiáveis.';
+      'As extensões Echo são código Android de terceiros com acesso total ao app. Apenas extensões de música são suportadas; letras, rastreadores, baixadores e itens não musicais são filtrados. Uma extensão só é baixada ao ser ativada, após a confirmação de confiança, e vê as faixas pesquisadas e tocadas. Nenhum login é feito e nenhuma credencial é dada às extensões, então as que precisam de conta podem não tocar. Conteúdo 18+ nem sempre é marcado. Ative apenas extensões confiáveis. Extensões de letras também são suportadas; tocar em Letras envia a faixa em reprodução para uma extensão de letras ativada por você.';
 
   @override
   String get echoExtensionsEnabled => 'Ativar extensões Echo';
@@ -6982,7 +6982,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String echoFilteredCount(int count) {
-    return '$count não suportados (letras/rastreador/outros/não música)';
+    return '$count não suportados (rastreador/outros/não música)';
   }
 
   @override
@@ -6996,6 +6996,15 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get echoSearchTracks => 'Pesquisar faixas';
+
+  @override
+  String get echoLyrics => 'Letra';
+
+  @override
+  String get echoLyricsLoading => 'Carregando letra…';
+
+  @override
+  String get echoLyricsNone => 'Nenhuma letra encontrada para esta faixa.';
 
   @override
   String get echoSearchHint => 'Música ou artista';

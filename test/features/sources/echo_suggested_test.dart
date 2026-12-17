@@ -110,9 +110,9 @@ void main() {
       expect(r.requests.single.toString(), _url);
     });
 
-    test('lyrics/tracker-only index is broken', () async {
+    test('tracker-only index is broken (lyrics supported R77)', () async {
       final r = await verdict(
-        jsonEncode([_entry('l', 'lyrics'), _entry('t', 'tracker')]),
+        jsonEncode([_entry('t', 'tracker')]),
       );
       expect(r.health, SuggestedRepoHealth.broken);
     });

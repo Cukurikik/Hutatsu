@@ -6919,7 +6919,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get echoPrivacyNote =>
-      'Echo uzantıları, uygulamaya tam erişimi olan üçüncü taraf Android kodudur. Yalnızca müzik uzantıları desteklenir; söz, izleyici, indirici ve müzik dışı girdiler filtrelenir. Bir uzantı yalnızca güven onayından sonra açıldığında indirilir ve aradığınız/çaldığınız parçaları görür. Giriş yapılmaz ve uzantılara kimlik bilgisi verilmez; hesap gerektiren uzantılar çalmayabilir. 18+ içerik her zaman işaretli değildir. Yalnızca güvendiğiniz uzantıları etkinleştirin.';
+      'Echo uzantıları, uygulamaya tam erişimi olan üçüncü taraf Android kodudur. Yalnızca müzik uzantıları desteklenir; söz, izleyici, indirici ve müzik dışı girdiler filtrelenir. Bir uzantı yalnızca güven onayından sonra açıldığında indirilir ve aradığınız/çaldığınız parçaları görür. Giriş yapılmaz ve uzantılara kimlik bilgisi verilmez; hesap gerektiren uzantılar çalmayabilir. 18+ içerik her zaman işaretli değildir. Yalnızca güvendiğiniz uzantıları etkinleştirin. Şarkı sözü uzantıları da desteklenir; Sözler’e dokunmak çalan parçayı etkinleştirdiğiniz bir söz uzantısına gönderir.';
 
   @override
   String get echoExtensionsEnabled => 'Echo uzantılarını etkinleştir';
@@ -6947,7 +6947,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String echoFilteredCount(int count) {
-    return '$count desteklenmiyor (söz/izleyici/diğer/müzik dışı)';
+    return '$count desteklenmiyor (izleyici/diğer/müzik dışı)';
   }
 
   @override
@@ -6961,6 +6961,15 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get echoSearchTracks => 'Parça ara';
+
+  @override
+  String get echoLyrics => 'Şarkı sözleri';
+
+  @override
+  String get echoLyricsLoading => 'Şarkı sözleri yükleniyor…';
+
+  @override
+  String get echoLyricsNone => 'Bu parça için şarkı sözü bulunamadı.';
 
   @override
   String get echoSearchHint => 'Şarkı veya sanatçı';

@@ -6942,7 +6942,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get echoPrivacyNote =>
-      'Le estensioni Echo sono codice Android di terze parti con accesso completo all\'app. Sono supportate solo le estensioni musicali; testi, tracker, downloader e voci non musicali sono filtrati. Un\'estensione viene scaricata solo quando la attivi, dopo la conferma di fiducia, e vede i brani cercati e riprodotti. Non viene effettuato alcun accesso e nessuna credenziale viene data alle estensioni, quindi quelle che richiedono un account potrebbero non riprodurre. I contenuti 18+ non sono sempre contrassegnati. Attiva solo estensioni fidate.';
+      'Le estensioni Echo sono codice Android di terze parti con accesso completo all\'app. Sono supportate solo le estensioni musicali; testi, tracker, downloader e voci non musicali sono filtrati. Un\'estensione viene scaricata solo quando la attivi, dopo la conferma di fiducia, e vede i brani cercati e riprodotti. Non viene effettuato alcun accesso e nessuna credenziale viene data alle estensioni, quindi quelle che richiedono un account potrebbero non riprodurre. I contenuti 18+ non sono sempre contrassegnati. Attiva solo estensioni fidate. Sono supportate anche le estensioni testi; toccare Testi invia il brano in riproduzione a un\'estensione testi da te attivata.';
 
   @override
   String get echoExtensionsEnabled => 'Attiva estensioni Echo';
@@ -6970,7 +6970,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String echoFilteredCount(int count) {
-    return '$count non supportate (testi/tracker/altro/non musica)';
+    return '$count non supportate (tracker/altro/non musica)';
   }
 
   @override
@@ -6984,6 +6984,15 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get echoSearchTracks => 'Cerca brani';
+
+  @override
+  String get echoLyrics => 'Testo';
+
+  @override
+  String get echoLyricsLoading => 'Caricamento testo…';
+
+  @override
+  String get echoLyricsNone => 'Nessun testo trovato per questo brano.';
 
   @override
   String get echoSearchHint => 'Brano o artista';

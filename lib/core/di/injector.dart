@@ -1776,6 +1776,9 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
         ? sl<ProfileSources>()
         : null,
     nsfwAllowed: () => sl<PlaybackPrefs>().nsfwSources,
+    lyricsBlocked: () =>
+        IncognitoMode.on ||
+        sl<ViewerProfileStore>().activeProfile.isKids,
   );
   await echoManager.init();
   sl.registerSingleton<EchoManager>(echoManager);

@@ -6924,7 +6924,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get echoPrivacyNote =>
-      'Ekstensi Echo adalah kode Android pihak ketiga dengan akses penuh ke aplikasi. Hanya ekstensi musik yang didukung; lirik, tracker, pengunduh, dan entri bukan musik disaring. Ekstensi hanya diunduh saat Anda menyalakannya, setelah konfirmasi kepercayaan, dan melihat lagu yang Anda cari dan putar. Tidak ada login dan tidak ada kredensial yang diberikan ke ekstensi, jadi ekstensi yang butuh akun mungkin tidak bisa memutar. Konten 18+ tidak selalu ditandai. Hanya aktifkan ekstensi yang Anda percaya.';
+      'Ekstensi Echo adalah kode Android pihak ketiga dengan akses penuh ke aplikasi. Hanya ekstensi musik yang didukung; lirik, tracker, pengunduh, dan entri bukan musik disaring. Ekstensi hanya diunduh saat Anda menyalakannya, setelah konfirmasi kepercayaan, dan melihat lagu yang Anda cari dan putar. Tidak ada login dan tidak ada kredensial yang diberikan ke ekstensi, jadi ekstensi yang butuh akun mungkin tidak bisa memutar. Konten 18+ tidak selalu ditandai. Hanya aktifkan ekstensi yang Anda percaya. Ekstensi lirik juga didukung; mengetuk Lirik mengirim lagu yang diputar ke ekstensi lirik yang Anda aktifkan.';
 
   @override
   String get echoExtensionsEnabled => 'Aktifkan ekstensi Echo';
@@ -6952,7 +6952,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String echoFilteredCount(int count) {
-    return '$count tidak didukung (lirik/tracker/lainnya/bukan musik)';
+    return '$count tidak didukung (tracker/lainnya/bukan musik)';
   }
 
   @override
@@ -6966,6 +6966,15 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get echoSearchTracks => 'Cari lagu';
+
+  @override
+  String get echoLyrics => 'Lirik';
+
+  @override
+  String get echoLyricsLoading => 'Memuat lirik…';
+
+  @override
+  String get echoLyricsNone => 'Lirik tidak ditemukan untuk lagu ini.';
 
   @override
   String get echoSearchHint => 'Lagu atau artis';

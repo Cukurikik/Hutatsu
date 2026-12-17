@@ -6937,6 +6937,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get echoSearchTracks => 'Search tracks';
 
   @override
+  String get echoLyrics => 'Lyrics';
+
+  @override
+  String get echoLyricsLoading => 'Loading lyrics…';
+
+  @override
+  String get echoLyricsNone => 'No lyrics found for this track.';
+
+  @override
   String get echoSearchHint => 'Song or artist';
 
   @override

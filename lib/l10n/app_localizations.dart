@@ -12052,6 +12052,12 @@ abstract class AppLocalizations {
   /// **'Search tracks'**
   String get echoSearchTracks;
 
+  String get echoLyrics;
+
+  String get echoLyricsLoading;
+
+  String get echoLyricsNone;
+
   /// No description provided for @echoSearchHint.
   ///
   /// In en, this message translates to:

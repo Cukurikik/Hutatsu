@@ -6942,7 +6942,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get echoPrivacyNote =>
-      'Las extensiones de Echo son código Android de terceros con acceso total a la app. Solo se admiten extensiones de música; letras, rastreadores, descargadores y entradas no musicales se filtran. Una extensión se descarga solo al activarla, tras la confirmación de confianza, y ve las pistas que buscas y reproduces. No se inicia sesión ni se dan credenciales a las extensiones, así que las que necesitan cuenta pueden no reproducir. El contenido 18+ no siempre está marcado. Activa solo extensiones de confianza.';
+      'Las extensiones de Echo son código Android de terceros con acceso total a la app. Solo se admiten extensiones de música; letras, rastreadores, descargadores y entradas no musicales se filtran. Una extensión se descarga solo al activarla, tras la confirmación de confianza, y ve las pistas que buscas y reproduces. No se inicia sesión ni se dan credenciales a las extensiones, así que las que necesitan cuenta pueden no reproducir. El contenido 18+ no siempre está marcado. Activa solo extensiones de confianza. También se admiten extensiones de letras; tocar Letras envía la pista en reproducción a una extensión de letras que hayas activado.';
 
   @override
   String get echoExtensionsEnabled => 'Activar extensiones de Echo';
@@ -6970,7 +6970,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String echoFilteredCount(int count) {
-    return '$count no compatibles (letras/rastreador/otros/no música)';
+    return '$count no compatibles (rastreador/otros/no música)';
   }
 
   @override
@@ -6984,6 +6984,15 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get echoSearchTracks => 'Buscar pistas';
+
+  @override
+  String get echoLyrics => 'Letra';
+
+  @override
+  String get echoLyricsLoading => 'Cargando letra…';
+
+  @override
+  String get echoLyricsNone => 'No se encontró letra para esta canción.';
 
   @override
   String get echoSearchHint => 'Canción o artista';

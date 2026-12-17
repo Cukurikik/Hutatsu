@@ -6733,7 +6733,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get echoPrivacyNote =>
-      'Echo 扩展是具有完整应用访问权限的第三方 Android 代码。仅支持音乐扩展；歌词、跟踪器、下载器和非音乐条目会被过滤。扩展仅在您开启并确认信任后下载，并能看到您搜索和播放的曲目。不会进行登录，也不会向扩展提供凭据，因此需要账户的扩展可能无法播放。18+ 内容并非总是标明。仅启用您信任的扩展。';
+      'Echo 扩展是具有完整应用访问权限的第三方 Android 代码。仅支持音乐扩展；歌词、跟踪器、下载器和非音乐条目会被过滤。扩展仅在您开启并确认信任后下载，并能看到您搜索和播放的曲目。不会进行登录，也不会向扩展提供凭据，因此需要账户的扩展可能无法播放。18+ 内容并非总是标明。仅启用您信任的扩展。 也支持歌词扩展；点按“歌词”会将正在播放的曲目发送到你启用的歌词扩展。';
 
   @override
   String get echoExtensionsEnabled => '启用 Echo 扩展';
@@ -6760,7 +6760,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String echoFilteredCount(int count) {
-    return '$count 个不受支持（歌词/跟踪器/其他/非音乐）';
+    return '$count 个不受支持（跟踪器/其他/非音乐）';
   }
 
   @override
@@ -6774,6 +6774,15 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get echoSearchTracks => '搜索曲目';
+
+  @override
+  String get echoLyrics => '歌词';
+
+  @override
+  String get echoLyricsLoading => '正在加载歌词…';
+
+  @override
+  String get echoLyricsNone => '未找到这首歌的歌词。';
 
   @override
   String get echoSearchHint => '歌曲或艺人';
@@ -12902,7 +12911,7 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get echoPrivacyNote =>
-      'Echo 擴充功能是具有完整應用程式存取權的第三方 Android 程式碼。僅支援音樂擴充功能；歌詞、追蹤器、下載器與非音樂項目會被篩除。擴充功能僅在您開啟並確認信任後下載，並能看到您搜尋和播放的曲目。不會進行登入，也不會向擴充功能提供憑證，因此需要帳戶的擴充功能可能無法播放。18+ 內容並非總是標明。僅啟用您信任的擴充功能。';
+      'Echo 擴充功能是具有完整應用程式存取權的第三方 Android 程式碼。僅支援音樂擴充功能；歌詞、追蹤器、下載器與非音樂項目會被篩除。擴充功能僅在您開啟並確認信任後下載，並能看到您搜尋和播放的曲目。不會進行登入，也不會向擴充功能提供憑證，因此需要帳戶的擴充功能可能無法播放。18+ 內容並非總是標明。僅啟用您信任的擴充功能。 也支援歌詞擴充功能；點按「歌詞」會將正在播放的曲目傳送到你啟用的歌詞擴充功能。';
 
   @override
   String get echoExtensionsEnabled => '啟用 Echo 擴充功能';
@@ -12929,7 +12938,7 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String echoFilteredCount(int count) {
-    return '$count 個不受支援（歌詞/追蹤器/其他/非音樂）';
+    return '$count 個不受支援（追蹤器/其他/非音樂）';
   }
 
   @override
@@ -12943,6 +12952,15 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get echoSearchTracks => '搜尋曲目';
+
+  @override
+  String get echoLyrics => '歌詞';
+
+  @override
+  String get echoLyricsLoading => '正在載入歌詞…';
+
+  @override
+  String get echoLyricsNone => '找不到這首歌的歌詞。';
 
   @override
   String get echoSearchHint => '歌曲或藝人';

@@ -6949,7 +6949,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get echoPrivacyNote =>
-      'Les extensions Echo sont du code Android tiers avec un accès complet à l\'application. Seules les extensions musicales sont prises en charge ; paroles, trackers, téléchargeurs et entrées non musicales sont filtrés. Une extension n\'est téléchargée qu\'à son activation, après confirmation de confiance, et voit les titres recherchés et lus. Aucune connexion n\'est effectuée et aucun identifiant n\'est donné aux extensions ; celles qui exigent un compte peuvent ne pas lire. Le contenu 18+ n\'est pas toujours marqué. N\'activez que des extensions de confiance.';
+      'Les extensions Echo sont du code Android tiers avec un accès complet à l\'application. Seules les extensions musicales sont prises en charge ; paroles, trackers, téléchargeurs et entrées non musicales sont filtrés. Une extension n\'est téléchargée qu\'à son activation, après confirmation de confiance, et voit les titres recherchés et lus. Aucune connexion n\'est effectuée et aucun identifiant n\'est donné aux extensions ; celles qui exigent un compte peuvent ne pas lire. Le contenu 18+ n\'est pas toujours marqué. N\'activez que des extensions de confiance. Les extensions de paroles sont aussi prises en charge ; toucher Paroles envoie le titre en cours à une extension de paroles que vous avez activée.';
 
   @override
   String get echoExtensionsEnabled => 'Activer les extensions Echo';
@@ -6977,7 +6977,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String echoFilteredCount(int count) {
-    return '$count non pris en charge (paroles/tracker/divers/non-musique)';
+    return '$count non pris en charge (tracker/divers/non-musique)';
   }
 
   @override
@@ -6991,6 +6991,15 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get echoSearchTracks => 'Rechercher des titres';
+
+  @override
+  String get echoLyrics => 'Paroles';
+
+  @override
+  String get echoLyricsLoading => 'Chargement des paroles…';
+
+  @override
+  String get echoLyricsNone => 'Aucune parole trouvée pour ce titre.';
 
   @override
   String get echoSearchHint => 'Titre ou artiste';

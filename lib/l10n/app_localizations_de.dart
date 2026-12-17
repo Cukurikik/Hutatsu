@@ -6950,7 +6950,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get echoPrivacyNote =>
-      'Echo-Erweiterungen sind Android-Code von Drittanbietern mit vollem App-Zugriff. Nur Musik-Erweiterungen werden unterstützt; Texte, Tracker, Downloader und Nicht-Musik-Einträge werden herausgefiltert. Eine Erweiterung wird nur heruntergeladen, wenn Sie sie nach der Vertrauensbestätigung einschalten, und sieht die Titel, die Sie suchen und abspielen. Es erfolgt keine Anmeldung und es werden keine Zugangsdaten an Erweiterungen gegeben, daher spielen kontopflichtige Erweiterungen möglicherweise nicht. 18+-Inhalte sind nicht immer markiert. Aktivieren Sie nur Erweiterungen, denen Sie vertrauen.';
+      'Echo-Erweiterungen sind Android-Code von Drittanbietern mit vollem App-Zugriff. Nur Musik-Erweiterungen werden unterstützt; Texte, Tracker, Downloader und Nicht-Musik-Einträge werden herausgefiltert. Eine Erweiterung wird nur heruntergeladen, wenn Sie sie nach der Vertrauensbestätigung einschalten, und sieht die Titel, die Sie suchen und abspielen. Es erfolgt keine Anmeldung und es werden keine Zugangsdaten an Erweiterungen gegeben, daher spielen kontopflichtige Erweiterungen möglicherweise nicht. 18+-Inhalte sind nicht immer markiert. Aktivieren Sie nur Erweiterungen, denen Sie vertrauen. Auch Text-Erweiterungen werden unterstützt; Tippen auf Songtexte sendet den laufenden Titel an eine von dir aktivierte Text-Erweiterung.';
 
   @override
   String get echoExtensionsEnabled => 'Echo-Erweiterungen aktivieren';
@@ -6977,7 +6977,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String echoFilteredCount(int count) {
-    return '$count nicht unterstützt (Texte/Tracker/Sonstiges/Nicht-Musik)';
+    return '$count nicht unterstützt (Tracker/Sonstiges/Nicht-Musik)';
   }
 
   @override
@@ -6991,6 +6991,15 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get echoSearchTracks => 'Titel suchen';
+
+  @override
+  String get echoLyrics => 'Songtext';
+
+  @override
+  String get echoLyricsLoading => 'Songtext wird geladen…';
+
+  @override
+  String get echoLyricsNone => 'Kein Songtext für diesen Titel gefunden.';
 
   @override
   String get echoSearchHint => 'Titel oder Künstler';

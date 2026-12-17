@@ -6787,7 +6787,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get echoPrivacyNote =>
-      'Echo 拡張機能は、アプリへの完全なアクセスを持つサードパーティ製 Android コードです。対応するのは音楽拡張機能のみで、歌詞・トラッカー・ダウンローダー・音楽以外の項目は除外されます。拡張機能は信頼確認の後にオンにしたときだけダウンロードされ、検索・再生する曲を見ます。ログインは行われず、認証情報も渡されないため、アカウントが必要な拡張機能は再生できない場合があります。18+ コンテンツは常には表示されません。信頼できる拡張機能だけを有効にしてください。';
+      'Echo 拡張機能は、アプリへの完全なアクセスを持つサードパーティ製 Android コードです。対応するのは音楽拡張機能のみで、歌詞・トラッカー・ダウンローダー・音楽以外の項目は除外されます。拡張機能は信頼確認の後にオンにしたときだけダウンロードされ、検索・再生する曲を見ます。ログインは行われず、認証情報も渡されないため、アカウントが必要な拡張機能は再生できない場合があります。18+ コンテンツは常には表示されません。信頼できる拡張機能だけを有効にしてください。 歌詞拡張機能も対応しています。「歌詞」をタップすると、再生中の曲が有効化した歌詞拡張機能に送信されます。';
 
   @override
   String get echoExtensionsEnabled => 'Echo 拡張機能を有効化';
@@ -6814,7 +6814,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String echoFilteredCount(int count) {
-    return '$count 件は未対応（歌詞/トラッカー/その他/音楽以外）';
+    return '$count 件は未対応（トラッカー/その他/音楽以外）';
   }
 
   @override
@@ -6828,6 +6828,15 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get echoSearchTracks => '曲を検索';
+
+  @override
+  String get echoLyrics => '歌詞';
+
+  @override
+  String get echoLyricsLoading => '歌詞を読み込み中…';
+
+  @override
+  String get echoLyricsNone => 'この曲の歌詞が見つかりません。';
 
   @override
   String get echoSearchHint => '曲名またはアーティスト';
