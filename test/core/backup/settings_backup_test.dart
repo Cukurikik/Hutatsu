@@ -155,6 +155,11 @@ void _driftGuard() {
       'list_categories': 'library backup',
       'tracker_bindings': 'library backup',
       'my_list_series_groups': 'library backup',
+      // Ronde 70: smart collection definitions are backed up by
+      // LibraryBackup for the ACTIVE profile only; carrying the
+      // whole box in SettingsBackup would duplicate that restore
+      // path and break the active-profile-only rule.
+      'smart_collections': 'library backup, active profile only',
       'reader_overrides': 'per-title, library-shaped',
       'chapter_downloads': 'downloads, not settings',
       'downloads': 'downloads, not settings',

@@ -152,8 +152,8 @@ void main() {
 
     test('registration totals are pinned', () {
       final counts = countRegistrations(readDiModule());
-      expect(counts.total, 114, reason: '105 in initDependencies (ronde 68: SmartDownloadService eager) + 9 Z Mode (ronde 59: EchoManager eager + EchoPlayer lazy)');
-      expect(counts.eager, 107);
+      expect(counts.total, 115, reason: '106 in initDependencies (ronde 68: SmartDownloadService eager; ronde 70: SmartCollectionStore eager) + 9 Z Mode (ronde 59: EchoManager eager + EchoPlayer lazy)');
+      expect(counts.eager, 108);
       expect(counts.lazy, 7);
       // No factory registration exists in the app today, so there is no
       // factory-lifetime behaviour to pin; if one is ever added, this
