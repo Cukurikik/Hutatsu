@@ -247,6 +247,16 @@ ShareDecision classifyShareItem(ShareInboxItem item, ShareGate gate) {
   final value = item.value;
   final hutatsu = hutatsuLinkItem(value);
   if (hutatsu != null) return ShareOpenDetail(hutatsu);
+  // Dangerous/non-web schemes are discarded whole, never
+  // reinterpreted as a search query. (A title like "Re:Zero"
+  // has no such scheme prefix and still searches fine.)
+  final lower = value.toLowerCase();
+  const blockedSchemes = [
+    'javascript:', 'data:', 'file:', 'ftp:', 'blob:',
+    'about:', 'chrome:', 'intent:', 'market:', 'tel:',
+    'sms:', 'mailto:', 'vbscript:',
+  ];
+  if (blockedSchemes.any(lower.startsWith)) return const ShareDiscard();
   final canonical = canonicalSavedUrl(value);
   if (canonical != null) {
     // A web URL the user asked to search: search its host/path

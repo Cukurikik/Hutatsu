@@ -288,6 +288,16 @@ class OpenLinkService with WidgetsBindingObserver {
       var saved = 0;
       var navigated = false;
       for (final item in items) {
+        // Profile/incognito/opt-out may flip mid-pickup (the
+        // inbox is already taken): re-check live and discard
+        // the rest rather than save under the new identity.
+        final live = _shareGate();
+        if (!live.identityLoaded ||
+            live.isKids != gate.isKids ||
+            live.incognito != gate.incognito ||
+            live.optedIn != gate.optedIn) {
+          break;
+        }
         switch (classifyShareItem(item, gate)) {
           case ShareOpenDetail(:final item):
             if (!navigated) {

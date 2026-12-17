@@ -186,6 +186,17 @@ class ContinueWidgetService {
   }) async {
     if (generation != _generation) return;
     try {
+      if (_platform.isAndroid &&
+          snapshot.kind != ContinueWidgetKind.titled) {
+        // A generic/empty/clear snapshot must not leave the
+        // previous titled cover file on disk for a later read.
+        try {
+          final f = File(
+            '${(await getApplicationSupportDirectory()).path}/widget_cover.img',
+          );
+          if (await f.exists()) await f.delete();
+        } catch (_) {}
+      }
       if (_platform.isAndroid) {
         await _androidSender({
           'kind': snapshot.kind.name,

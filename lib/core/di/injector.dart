@@ -2131,10 +2131,14 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
       labels: ContinueWidgetLabels.current,
       androidSender: ContinueWidgetService.androidChannelSend,
       iosSender: (payload) async {
-        await AppleCompanion.native.invokeMethod<bool>(
+        final ok = await AppleCompanion.native.invokeMethod<bool>(
           'widgetSnapshot',
           payload,
         );
+        // App Group suite unavailable (provisioning): throw so
+        // the service forgets its signature and retries on the
+        // next refresh instead of believing the widget updated.
+        if (ok != true) throw StateError('widget App Group unavailable');
       },
       isTv: () => sl.isRegistered<AppMode>() && sl<AppMode>().isTv,
     ),
