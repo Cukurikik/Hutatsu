@@ -16,6 +16,7 @@ import 'package:hutatsu/core/models/episode.dart';
 import 'package:hutatsu/core/models/home_section.dart';
 import 'package:hutatsu/core/notify/subscription_checker.dart';
 import 'package:hutatsu/core/notify/subscription_store.dart';
+import 'package:hutatsu/core/profiles/viewer_profile.dart';
 import 'package:hutatsu/core/repository/catalogue_repository.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
@@ -26,6 +27,7 @@ IosBgGate _gate({
   bool wifiOnly = true,
   bool incognito = false,
   bool isKids = false,
+  String identityKey = '',
 }) => IosBgGate(
   supported: supported,
   identityLoaded: identityLoaded,
@@ -33,6 +35,7 @@ IosBgGate _gate({
   wifiOnly: wifiOnly,
   incognito: incognito,
   isKids: isKids,
+  identityKey: identityKey,
 );
 
 const _wifi = IosBgEnvironment(
@@ -706,12 +709,264 @@ void main() {
       expect(service, contains('onBackground: null'));
     });
 
+    test('F6: native resubmit conditional, disarm, deferred', () {
+      final swift = File(
+        'apple/AppleCompanionServices.swift',
+      ).readAsStringSync();
+      expect(swift, contains('scheduleEnabled == true'));
+      expect(swift, contains('getPendingTaskRequests'));
+      expect(swift, contains('"bgTaskDisarm"'));
+      expect(swift, contains('pickupArmed = false'));
+      expect(swift, contains('"deferred"'));
+      // No unconditional resubmit in the delivery handler.
+      final handle = swift.indexOf('private static func handle(');
+      final dispatch = swift.indexOf('private static func dispatchIfReady');
+      expect(
+        swift.substring(handle, dispatch),
+        isNot(contains('submit(kind:')),
+      );
+    });
+
     test('LOW: Kids profile gets no background tiles', () {
       final privacy = File(
         'lib/features/settings/settings_privacy.dart',
       ).readAsStringSync();
       expect(privacy, contains('_bgTilesVisible'));
       expect(privacy, contains('activeProfile.isKids'));
+    });
+  });
+
+  group('fix2 re-review', () {
+    IosBackgroundTaskService svc2({
+      required List<(String, Object?)> sent,
+      required IosBgGate Function() gate,
+      Future<void> Function(IosBgRunContext)? onRefresh,
+      Future<void> Function(IosBgRunContext)? onProcessing,
+      Object? Function()? pending,
+    }) => IosBackgroundTaskService(
+      sender: (method, args) async {
+        sent.add((method, args));
+        return switch (method) {
+          'bgTaskEnvironment' => const {
+            'batteryLevel': 0.8,
+            'charging': false,
+            'lowPowerMode': false,
+            'networkSatisfied': true,
+            'networkExpensive': false,
+          },
+          'bgTaskTakePending' => pending?.call(),
+          _ => null,
+        };
+      },
+      gate: gate,
+      onRefresh: onRefresh ?? (_) async {},
+      onProcessing: onProcessing ?? (_) async {},
+      supported: () => true,
+    );
+
+    test(
+      'F1 HIGH boot production order: start before first load, '
+      'pickup after loadForUser despite no contextRevision bump',
+      () async {
+        final dir = await Directory.systemTemp.createTemp('bgboot');
+        Hive.init(dir.path);
+        await ViewerProfileStore.init();
+        final store = ViewerProfileStore(
+          themeApplier: (_) async {},
+        );
+        final sent = <(String, Object?)>[];
+        var refreshed = 0;
+        var takes = 0;
+        final s = svc2(
+          sent: sent,
+          gate: () => _gate(
+            identityLoaded: store.isLoadedForCurrentUser,
+            identityKey: '${store.ownerKey}:${store.dataProfileId}',
+          ),
+          onRefresh: (_) async => refreshed++,
+          pending: () =>
+              takes++ == 0 ? {'kind': 'refresh', 'token': 'boot1'} : null,
+        );
+        // Injector wiring (production order): listeners first,
+        // start() inside initDependencies, loadForUser after.
+        store.contextRevision.addListener(
+          () => unawaited(s.onContextChanged()),
+        );
+        store.identityRevision.addListener(
+          () => unawaited(s.onContextChanged()),
+        );
+        await s.start();
+        expect(refreshed, 0);
+        expect(
+          sent.where((e) => e.$1 == 'bgTaskTakePending'),
+          isEmpty,
+          reason: 'identity not loaded yet',
+        );
+        await store.loadForUser(attemptRemote: false);
+        expect(
+          store.contextRevision.value,
+          0,
+          reason: 'first load deliberately does not bump it',
+        );
+        for (var i = 0; i < 50 && refreshed == 0; i++) {
+          await Future<void>.delayed(const Duration(milliseconds: 10));
+        }
+        expect(refreshed, 1, reason: 'pickup released by first load');
+        final complete =
+            sent.lastWhere((e) => e.$1 == 'bgTaskComplete').$2 as Map;
+        expect(complete['token'], 'boot1');
+        expect(complete['success'], isTrue);
+        await Hive.close();
+        await dir.delete(recursive: true);
+      },
+    );
+
+    test('F5 profile change mid-run cancels + disarms', () async {
+      final sent = <(String, Object?)>[];
+      var key = 'acct:alice';
+      IosBgRunContext? seen;
+      final started = Completer<void>();
+      final s = svc2(
+        sent: sent,
+        gate: () => _gate(identityKey: key),
+        onProcessing: (context) async {
+          seen = context;
+          started.complete();
+          while (!context.isCancelled) {
+            await Future<void>.delayed(const Duration(milliseconds: 5));
+          }
+        },
+      );
+      final running = s.run(IosBgTaskKind.processing);
+      await started.future;
+      key = 'acct:bob';
+      await s.onContextChanged();
+      expect(seen!.isCancelled, isTrue);
+      expect(await running, isFalse);
+      expect(sent.map((e) => e.$1), contains('bgTaskDisarm'));
+    });
+
+    test('F5 same-identity reload does not cancel a run', () async {
+      var key = 'acct:alice';
+      IosBgRunContext? seen;
+      final started = Completer<void>();
+      final release = Completer<void>();
+      final s = svc2(
+        sent: [],
+        gate: () => _gate(identityKey: key),
+        onProcessing: (context) async {
+          seen = context;
+          started.complete();
+          await release.future;
+        },
+      );
+      final running = s.run(IosBgTaskKind.processing);
+      await started.future;
+      await s.onContextChanged();
+      expect(seen!.isCancelled, isFalse);
+      release.complete();
+      expect(await running, isTrue);
+    });
+
+    test('F5 opt-out sync cancels the run in flight', () async {
+      var optedIn = true;
+      IosBgRunContext? seen;
+      final started = Completer<void>();
+      final s = svc2(
+        sent: [],
+        gate: () => _gate(optedIn: optedIn, identityKey: 'a:alice'),
+        onRefresh: (context) async {
+          seen = context;
+          started.complete();
+          while (!context.isCancelled) {
+            await Future<void>.delayed(const Duration(milliseconds: 5));
+          }
+        },
+      );
+      final running = s.run(IosBgTaskKind.refresh);
+      await started.future;
+      optedIn = false;
+      await s.syncSchedule();
+      expect(seen!.isCancelled, isTrue);
+      expect(await running, isFalse);
+    });
+
+    test('F6 dispatch into unloaded identity defers, not consumes',
+        () async {
+      final s = svc2(
+        sent: [],
+        gate: () => _gate(identityLoaded: false),
+      );
+      expect(
+        await s.handleNativeCall(
+          const MethodCall('bgTaskRun', {'kind': 'refresh', 'token': 't'}),
+        ),
+        'deferred',
+      );
+    });
+
+    test('F4 wait pauses on deadline/cancel, not only gate hold',
+        () async {
+      var paused = 0;
+      final context = IosBgRunContext(
+        deadline: DateTime.now().add(const Duration(seconds: 5)),
+      )..cancel();
+      final held = await iosBgWaitForDownloads(
+        context: context,
+        hasActiveDownloads: () => true,
+        currentHold: () async => IosBgHold.none,
+        onHold: () async => paused++,
+        pollInterval: const Duration(milliseconds: 10),
+        pauseGrace: Duration.zero,
+      );
+      expect(held, isFalse);
+      expect(paused, 1);
+    });
+
+    test('F3 journal marker fail-closed + clear only-if-mine',
+        () async {
+      final dir = await Directory.systemTemp.createTemp('bgjournal');
+      final journal = HlsDownloadJournal(dir);
+      expect(await journal.allowedProfile(), isNull);
+      expect(await journal.setAllowedProfile('alice'), isTrue);
+      expect(await journal.allowedProfile(), 'alice');
+      // Stale window clearing for bob must not clear alice's.
+      await journal.setAllowedProfile(null, onlyIfProfile: 'bob');
+      expect(await journal.allowedProfile(), 'alice');
+      await journal.setAllowedProfile(null, onlyIfProfile: 'alice');
+      expect(await journal.allowedProfile(), isNull);
+      // Corrupt/empty marker denies everything, manual included.
+      await File('${dir.path}/allowed-profile.txt').writeAsString('');
+      expect(await journal.allowedProfile(), hlsJournalDenyAllProfile);
+      expect(
+        hlsJobAllowedForProfile(
+          {'profileId': null},
+          hlsJournalDenyAllProfile,
+        ),
+        isFalse,
+      );
+      expect(await journal.setAllowedProfile(''), isFalse);
+      await dir.delete(recursive: true);
+    });
+
+    test('F4 checker: cancel during fetch, no count/smart after',
+        () async {
+      final dir = await Directory.systemTemp.createTemp('bgcheck2');
+      Hive.init(dir.path);
+      await SubscriptionStore.init();
+      final store = SubscriptionStore();
+      await store.add(_sub('ani:ok'));
+      var cancelled = false;
+      var smartCalls = 0;
+      final checker = SubscriptionChecker(_Repo(), store)
+        ..onEpisodes = (_, _) => smartCalls++;
+      // Cancel flips before the sweep: nothing fetched.
+      cancelled = true;
+      await checker.checkAll(isCancelled: () => cancelled);
+      expect(smartCalls, 0);
+      expect(store.all().single.lastCount, 1);
+      await Hive.close();
+      await dir.delete(recursive: true);
     });
   });
 }

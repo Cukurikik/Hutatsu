@@ -15,10 +15,19 @@ bool hlsJobAllowedForProfile(
   String? allowedProfileId,
 ) {
   if (allowedProfileId == null) return true;
+  if (allowedProfileId == hlsJournalDenyAllProfile) return false;
   if (!job.containsKey('profileId')) return false;
   final owner = job['profileId'];
   return owner == null || owner == allowedProfileId;
 }
+
+/// Marker value meaning "a restriction exists but could not be
+/// proven" (marker present yet empty/corrupt/unreadable):
+/// restore NOTHING, manual jobs included. The old behaviour
+/// read every marker failure as null = foreground =
+/// unrestricted, so a failed marker write silently revived
+/// every profile's jobs in a background window (fix2 F3).
+const String hlsJournalDenyAllProfile = '\u0000deny-all';
 
 /// Small app-private journal that lets the HLS service restore jobs after its
 /// isolate or the app process is restarted.
@@ -95,26 +104,55 @@ class HlsDownloadJournal {
   File get _allowedProfileFile =>
       File('${directory.path}/allowed-profile.txt');
 
-  Future<void> setAllowedProfile(String? profileId) async {
+  /// Write the restriction marker atomically (tmp + rename, so
+  /// the isolate never reads a half-written profile id).
+  /// Returns false when the marker could not be proven
+  /// written — callers must then NOT start/sync the isolate,
+  /// because restore would run unrestricted (fix2 F3).
+  /// Clearing with [onlyIfProfile] deletes the marker only
+  /// when it still names that profile: a stale window's
+  /// finally must not clear a newer window's restriction
+  /// (fix2 F3 race).
+  Future<bool> setAllowedProfile(
+    String? profileId, {
+    String? onlyIfProfile,
+  }) async {
     try {
       if (profileId == null) {
-        if (await _allowedProfileFile.exists()) {
-          await _allowedProfileFile.delete();
+        if (!await _allowedProfileFile.exists()) return true;
+        if (onlyIfProfile != null &&
+            await allowedProfile() != onlyIfProfile) {
+          return true; // Someone else's marker: leave it.
         }
-        return;
+        await _allowedProfileFile.delete();
+        return !await _allowedProfileFile.exists();
       }
+      if (profileId.isEmpty || profileId.contains('\n')) return false;
       await directory.create(recursive: true);
-      await _allowedProfileFile.writeAsString(profileId, flush: true);
-    } catch (_) {}
+      final temporary = File('${_allowedProfileFile.path}.tmp');
+      await temporary.writeAsString(profileId, flush: true);
+      await temporary.rename(_allowedProfileFile.path);
+      // Read back: only a proven marker may gate a restore.
+      return await allowedProfile() == profileId;
+    } catch (_) {
+      return false;
+    }
   }
 
+  /// The marker's profile, null when no marker exists
+  /// (foreground, unrestricted), or [hlsJournalDenyAllProfile]
+  /// when a marker exists but cannot be proven — fail-closed,
+  /// never read as unrestricted.
   Future<String?> allowedProfile() async {
     try {
       if (!await _allowedProfileFile.exists()) return null;
       final value = (await _allowedProfileFile.readAsString()).trim();
-      return value.isEmpty ? null : value;
+      if (value.isEmpty || value.contains('\n')) {
+        return hlsJournalDenyAllProfile;
+      }
+      return value;
     } catch (_) {
-      return null;
+      return hlsJournalDenyAllProfile;
     }
   }
 

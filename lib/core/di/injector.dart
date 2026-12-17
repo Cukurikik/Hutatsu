@@ -14,6 +14,8 @@ import 'package:dio/dio.dart';
 import 'package:hutatsu/core/network/network_client.dart';
 import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/services.dart' show MethodChannel, rootBundle;
+import 'package:flutter/widgets.dart'
+    show AppLifecycleState, WidgetsBinding;
 import 'package:get_it/get_it.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestClient;
@@ -2113,7 +2115,13 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
   sl.registerSingleton<ChapterDownloader>(
     ChapterDownloader(sl<SourceRepository>(), sl<ChapterDownloadStore>()),
   );
-  unawaited(sl<ChapterDownloader>().resumeInterrupted());
+  // iOS: a BGTask cold launch must not resume manual chapters
+  // before identity/gates exist (fix2 F2/F3). Foreground iOS
+  // resumes after identity loads (hutatsu_app); the gated
+  // BGProcessingTask window resumes inside the window.
+  if (!iosBackgroundTasksSupported) {
+    unawaited(sl<ChapterDownloader>().resumeInterrupted());
+  }
 
   // Smart downloads (ronde 68): opt-in rules over the engines above.
   // Default OFF per profile, so registering this changes nothing until
@@ -2133,6 +2141,24 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
     // Ronde 74: iOS Wi-Fi signal via the Apple bridge, so
     // Wi-Fi-only smart downloads can actually run on iPhone.
     networkGate: PlatformNetworkGate(appleChannel: AppleCompanion.native),
+    // Fix2: on iOS a smart cycle starts only in the
+    // foreground or in a BG window this profile opted into —
+    // never from a cold BG launch before identity loads, an
+    // auth transition in the background, Kids, or incognito.
+    workAllowed: () {
+      if (!iosBackgroundTasksSupported) return true;
+      final store = sl<ViewerProfileStore>();
+      if (!store.isLoadedForCurrentUser ||
+          store.activeProfile.isKids ||
+          IncognitoMode.on) {
+        return false;
+      }
+      if (WidgetsBinding.instance.lifecycleState ==
+          AppLifecycleState.resumed) {
+        return true;
+      }
+      return sl<DownloadPrefs>().bgTasksEnabled;
+    },
   );
   sl.registerSingleton<SmartDownloadService>(smartDownloads);
   sl<SubscriptionChecker>().onEpisodes = smartDownloads.onSubscriptionEpisodes;
@@ -2158,6 +2184,9 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
         wifiOnly: sl<DownloadPrefs>().bgWifiOnly,
         incognito: IncognitoMode.on,
         isKids: sl<ViewerProfileStore>().activeProfile.isKids,
+        identityKey:
+            '${sl<ViewerProfileStore>().ownerKey}:'
+            '${sl<ViewerProfileStore>().dataProfileId}',
       ),
       // Refresh: bounded by the window deadline, cooperatively
       // cancelled on timeout, and NEVER triggers smart
@@ -2170,15 +2199,31 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
       ),
       onProcessing: (context) async {
         final profileId = currentProfileId();
+        final ownerKey = sl<ViewerProfileStore>().ownerKey;
         final manager = sl<DownloadManager>();
+        final chapters = sl<ChapterDownloader>();
+        bool stale() =>
+            context.isCancelled ||
+            !sl<ViewerProfileStore>().isLoadedForCurrentUser ||
+            sl<ViewerProfileStore>().ownerKey != ownerKey ||
+            currentProfileId() != profileId;
+        Future<void> pauseAll() async {
+          await manager.pauseBackgroundDownloads(profileId);
+          await chapters.pauseForProfile(profileId);
+        }
+
         try {
+          if (stale()) return;
           // Resume this profile's journaled HLS first, then let
           // smart downloads plan/enqueue, then kick the journal
           // again so anything smart just queued starts in-window.
           await manager.recoverBackgroundHlsJobs(
             activeProfileId: profileId,
           );
-          if (context.isCancelled) return;
+          if (stale()) {
+            await pauseAll();
+            return;
+          }
           // Gates may have closed during recovery (Wi-Fi lost,
           // incognito, profile switch): do not enqueue into a
           // closed gate.
@@ -2186,34 +2231,60 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
                 IosBgTaskKind.processing,
               ) !=
               IosBgHold.none) {
-            await manager.pauseBackgroundDownloads(profileId);
+            await pauseAll();
             return;
           }
-          await sl<SmartDownloadService>().runOnce();
-          if (context.isCancelled) return;
+          // Interrupted chapters (manual + this profile's
+          // smart) resume inside the gated window; smart
+          // planning is bound to this profile and cancelled
+          // with the window — no evict/enqueue after the
+          // deadline or under a switched profile (fix2 F4/F5).
+          await chapters.resumeInterrupted(smartProfileId: profileId);
+          await sl<SmartDownloadService>().runOnce(
+            isCancelled: stale,
+            expectedProfileId: profileId,
+          );
+          if (stale()) {
+            await pauseAll();
+            return;
+          }
           await manager.recoverBackgroundHlsJobs(
             activeProfileId: profileId,
           );
+          if (stale()) {
+            await pauseAll();
+            return;
+          }
           // Stay in the window until the downloads actually run
           // idle (fix H3) — completing right after enqueue let
           // iOS suspend the process before bytes moved. Gates
-          // are re-read while waiting; if they close, pause and
-          // leave the rest journaled for the next window.
+          // are re-read while waiting; if they close or the
+          // deadline lands, pause HLS + chapters and leave the
+          // rest journaled/part-downloaded for the next window
+          // (fix2 F2/F4).
           await iosBgWaitForDownloads(
             context: context,
             hasActiveDownloads: () =>
                 manager.hasActiveBackgroundDownloads(profileId) ||
-                sl<ChapterDownloader>().inFlight.values.any(
+                chapters.inFlight.values.any(
                   (c) => c.profileId == null || c.profileId == profileId,
                 ),
-            currentHold: () =>
-                sl<IosBackgroundTaskService>().currentHold(
-                  IosBgTaskKind.processing,
-                ),
-            onHold: () => manager.pauseBackgroundDownloads(profileId),
+            currentHold: () async {
+              if (stale()) return IosBgHold.identityNotLoaded;
+              return sl<IosBackgroundTaskService>().currentHold(
+                IosBgTaskKind.processing,
+              );
+            },
+            onHold: pauseAll,
           );
         } finally {
-          await manager.clearBackgroundJournalProfile();
+          // Deadline / profile switch / opt-out while a step
+          // above was in flight: never leave this profile's
+          // downloads running past the window.
+          if (context.isCancelled) await pauseAll();
+          await manager.clearBackgroundJournalProfile(
+            onlyIfProfile: profileId,
+          );
         }
       },
     ),
@@ -2222,13 +2293,24 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
     sl<IosBackgroundTaskService>().handleNativeCall,
   );
   unawaited(sl<IosBackgroundTaskService>().start());
-  sl<ViewerProfileStore>().contextRevision.addListener(() {
+  void bgContextChanged() {
     // Profile switch / logout / account transition: the schedule
     // follows the new profile's opt-in, never the previous one's,
-    // and an owed cold-launch pickup retries once identity loads
-    // instead of having been discarded before it (fix H1).
+    // an owed cold-launch pickup retries once identity loads
+    // instead of having been discarded before it (fix H1), and
+    // a run started under the old identity is cancelled (F5).
     unawaited(sl<IosBackgroundTaskService>().onContextChanged());
-  });
+  }
+
+  sl<ViewerProfileStore>().contextRevision.addListener(bgContextChanged);
+  // Fix2 F1 (HIGH): the FIRST boot load deliberately does not
+  // bump contextRevision, so listening only there meant the
+  // cold-launch pickup never ran in production order
+  // (start() before loadForUser, then silence). identityRevision
+  // bumps on every landed load, first included; the service
+  // compares identity keys so a same-identity reload does not
+  // cancel a run in flight.
+  sl<ViewerProfileStore>().identityRevision.addListener(bgContextChanged);
   IncognitoMode.notifier.addListener(() {
     // Incognito on cancels the schedule; off re-syncs it under
     // the profile's opt-in. Wakeups must not keep firing into

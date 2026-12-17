@@ -422,7 +422,9 @@ void main() {
       // Ronde 54: one new [tag] line in ireader twin, so 248 remain.
       // Ronde 55: the [cloudstream] check-failure line was deleted
       // (it could carry the repo URL), so 247 remain.
-      expect(remainingSingleLine, 247);
+      // Ronde 74 fix2: one new [download] line (journal marker
+      // unprovable), so 248 remain.
+      expect(remainingSingleLine, 248);
     });
   });
 }

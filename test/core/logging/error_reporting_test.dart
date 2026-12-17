@@ -285,9 +285,12 @@ void main() {
       // PushService no-Firebase / start-failure lines, context:
       // 'push', no message body or token), so warning 6 -> 7 and
       // logError 25 -> 26.
+      // Ronde 74 fix2: +1 warning site (HLS journal marker
+      // unprovable, restore held fail-closed; no profile id or
+      // path in the line), so warning 7 -> 8.
       expect(debug, 391, reason: 'debugPrint sites migrated');
       expect(info, 47, reason: 'info sites');
-      expect(warning, 7, reason: 'warning sites');
+      expect(warning, 8, reason: 'warning sites');
       expect(error, 14, reason: 'error sites');
       expect(log, 4, reason: 'dynamic-level sites');
       expect(logError, 26, reason: 'log-only error sites');

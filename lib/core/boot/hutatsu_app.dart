@@ -16,6 +16,9 @@ import 'package:hutatsu/core/boot/app_sync_controller.dart';
 import 'package:hutatsu/core/boot/auth_boot.dart';
 import 'package:hutatsu/core/di/injector.dart';
 import 'package:hutatsu/core/download/download_manager.dart';
+import 'package:hutatsu/core/background/ios_background_tasks.dart';
+import 'package:hutatsu/core/download/chapter_downloader.dart';
+import 'package:hutatsu/core/privacy/incognito_mode.dart';
 import 'package:hutatsu/features/auth/auth_connection_screen.dart';
 import 'package:hutatsu/core/platform/apple_tv.dart';
 import 'package:hutatsu/core/notify/notification_service.dart';
@@ -314,6 +317,29 @@ class _HutatsuAppState extends State<HutatsuApp> {
       displayName: sl<AuthCubit>().state.displayName,
       attemptRemote: false,
     );
+    // iOS foreground recovery (ronde 74 fix2 F3): HLS journal
+    // + interrupted manual chapters resume only now that the
+    // actual identity is loaded, restricted to this profile —
+    // and only on a FOREGROUND launch. A BGTask cold launch
+    // (lifecycle not resumed) must not revive downloads
+    // outside the gated BGProcessingTask window / opt-in;
+    // its pickup is released by identityRevision instead.
+    if (iosBackgroundTasksSupported &&
+        WidgetsBinding.instance.lifecycleState ==
+            AppLifecycleState.resumed &&
+        !IncognitoMode.on &&
+        !sl<ViewerProfileStore>().activeProfile.isKids) {
+      if (sl.isRegistered<DownloadManager>()) {
+        unawaited(
+          sl<DownloadManager>().recoverBackgroundHlsJobs(
+            activeProfileId: sl<ViewerProfileStore>().dataProfileId,
+          ),
+        );
+      }
+      if (sl.isRegistered<ChapterDownloader>()) {
+        unawaited(sl<ChapterDownloader>().resumeInterrupted());
+      }
+    }
     // Gated boot resume of torrent downloads, only now that
     // the actual profile is loaded: only downloads persisted
     // as active/profilePaused under THIS profile run again,

@@ -204,6 +204,20 @@ class ViewerProfileStore {
   final ValueNotifier<int> revision = ValueNotifier(0);
   final ValueNotifier<int> contextRevision = ValueNotifier(0);
 
+  /// Bumps on EVERY identity load that lands — including the
+  /// FIRST load at boot and same-owner reloads, which
+  /// deliberately do not bump [contextRevision] (nothing of a
+  /// previous profile is running yet, and a cloud merge must not
+  /// churn pause/resume). Work that is merely WAITING for an
+  /// identity to exist — the iOS BGTask cold-launch pickup
+  /// (ronde 74 fix2 F1) — listens here instead: listening only
+  /// to [contextRevision] meant the first boot load never
+  /// released it and a parked background task was never picked
+  /// up at all. Listeners must compare the loaded identity
+  /// themselves before cancelling work; a same-identity reload
+  /// is not a profile switch.
+  final ValueNotifier<int> identityRevision = ValueNotifier(0);
+
   List<ViewerProfile> get profiles => List.unmodifiable(_profiles);
   List<ViewerProfile> get recoverableProfiles {
     final owner = _loadedOwner ?? _owner;
@@ -409,6 +423,7 @@ class ViewerProfileStore {
         await _applyTheme(fallback);
       } catch (_) {}
       revision.value++;
+      identityRevision.value++;
       // Same identity rule as _finishLoad: a load that replaces
       // the loaded owner/active profile is a context change, so
       // per-profile work (torrent downloads/stream) parks.
@@ -596,6 +611,10 @@ class ViewerProfileStore {
       ErrorReporting.logError(error, stack);
     } finally {
       revision.value++;
+      // Every landed load releases identity waiters, first load
+      // included (fix2 F1); only an identity REPLACEMENT is a
+      // context change.
+      identityRevision.value++;
       if (identityChanged) contextRevision.value++;
     }
   }

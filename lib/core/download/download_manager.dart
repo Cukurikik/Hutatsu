@@ -201,7 +201,17 @@ class DownloadManager extends ChangeNotifier {
     _listenBackgroundService();
     _listenTorrentDownloads();
     unawaited(_publishPreviouslyDownloadedSubtitles());
-    unawaited(_recoverBackgroundHlsJobs());
+    // iOS: identity is not loaded yet and this launch may be a
+    // BGTask cold launch — recovering here revived EVERY
+    // profile's journaled HLS jobs before any gate ran, and
+    // cleared the background window's profile marker
+    // (fix2 F3). iOS recovery happens after identity loads
+    // (foreground, hutatsu_app) or inside the gated
+    // BGProcessingTask window, restricted to the active
+    // profile. Android keeps its existing boot recovery.
+    if (!_platform.isIos) {
+      unawaited(_recoverBackgroundHlsJobs());
+    }
   }
 
   /// Existing completed downloads predate public subtitle copies. Publish them
@@ -250,7 +260,14 @@ class DownloadManager extends ChangeNotifier {
         final id = d?['id'] as String?;
         if (id == null) return;
         final rec = _records[id];
-        if (rec == null || rec.status == DownloadStatus.canceled) return;
+        // A paused record must not be revived by a progress
+        // event that was already in flight when the pause
+        // landed (fix2 F2).
+        if (rec == null ||
+            rec.status == DownloadStatus.canceled ||
+            rec.status == DownloadStatus.paused) {
+          return;
+        }
         final p = (d?['progress'] as num?)?.toDouble() ?? rec.progress;
         _put(
           rec.copyWith(
@@ -288,11 +305,27 @@ class DownloadManager extends ChangeNotifier {
         await _markDone(rec, path);
         notifyListeners();
       });
+      svc.on('paused').listen((d) {
+        final id = d?['id'] as String?;
+        if (id == null) return;
+        final rec = _records[id];
+        if (rec == null ||
+            rec.status == DownloadStatus.done ||
+            rec.status == DownloadStatus.canceled) {
+          return;
+        }
+        _put(rec.copyWith(status: DownloadStatus.paused, isHls: true));
+        notifyListeners();
+      });
       svc.on('failed').listen((d) async {
         final id = d?['id'] as String?;
         if (id == null) return;
         final rec = _records[id];
-        if (rec == null || d?['canceled'] == true) return;
+        if (rec == null ||
+            d?['canceled'] == true ||
+            rec.status == DownloadStatus.paused) {
+          return;
+        }
         final err = d?['error'] as String? ?? 'Download failed';
         ErrorReporting.error(
           '[download] HLS failed — ${rec.showTitle} · ${rec.episodeTitle} '
@@ -431,10 +464,18 @@ class DownloadManager extends ChangeNotifier {
 
   /// Lift the background journal restriction (processing window
   /// over / foreground recovery). Queued isolate work is
-  /// unaffected; only future restores widen again.
-  Future<void> clearBackgroundJournalProfile() async {
+  /// unaffected; only future restores widen again. With
+  /// [onlyIfProfile] the marker is cleared only when it still
+  /// names that profile — a stale window must not clear a
+  /// newer window's restriction (fix2 F3 race).
+  Future<void> clearBackgroundJournalProfile({
+    ProfileId? onlyIfProfile,
+  }) async {
     try {
-      await (await DownloadService.jobJournal()).setAllowedProfile(null);
+      await (await DownloadService.jobJournal()).setAllowedProfile(
+        null,
+        onlyIfProfile: onlyIfProfile,
+      );
     } catch (_) {}
   }
 
@@ -467,6 +508,10 @@ class DownloadManager extends ChangeNotifier {
           rec.status != DownloadStatus.downloading) {
         continue;
       }
+      // Mark paused FIRST: resolve/enqueue continuations and
+      // in-flight progress events check the record and must
+      // not revive it while the engine pause is in flight.
+      _put(rec.copyWith(status: DownloadStatus.paused));
       try {
         await pause(rec);
       } catch (_) {}
@@ -492,8 +537,16 @@ class DownloadManager extends ChangeNotifier {
       final journal = await DownloadService.jobJournal();
       // Restrict (or clear) the isolate's restore BEFORE it can
       // run: the marker is what stops the service isolate from
-      // reviving every profile's journaled jobs.
-      await journal.setAllowedProfile(onlyProfileId);
+      // reviving every profile's journaled jobs. If the marker
+      // cannot be proven written, do NOT start/sync the
+      // isolate — restore would run unrestricted (fix2 F3
+      // fail-open). Jobs stay journaled for the next attempt.
+      if (!await journal.setAllowedProfile(onlyProfileId)) {
+        ErrorReporting.warning(
+          '[download] journal profile marker unprovable; '
+          'HLS restore held fail-closed');
+        return;
+      }
       var hasPendingJobs = false;
       for (final job in await journal.pending()) {
         final id = job['id'] as String?;
@@ -823,12 +876,12 @@ class DownloadManager extends ChangeNotifier {
         rec.episodeUrl,
         sourceId: rec.sourceId,
       );
-      if (_isCanceled(rec.id)) return; // canceled while resolving
+      if (_isStopped(rec.id)) return; // canceled while resolving
       final ranked = _ranked(sources, rec.quality, category: rec.category);
       if (ranked.isEmpty) {
         // Everything this source offers is a manifest. Another source may
         // serve real files — that is worth trying before saying no.
-        if (await _tryAnotherSource(rec) || _isCanceled(rec.id)) return;
+        if (await _tryAnotherSource(rec) || _isStopped(rec.id)) return;
         ErrorReporting.error(
           '[download] no downloadable source — ${rec.showTitle} · '
           '${rec.episodeTitle} (${sources.length} source(s), all DASH/unusable)');
@@ -844,7 +897,7 @@ class DownloadManager extends ChangeNotifier {
       _candidates[rec.id] = ranked;
       await _enqueueTaskFor(rec, ranked.first);
     } catch (e) {
-      if (_isCanceled(rec.id)) return;
+      if (_isStopped(rec.id)) return;
       ErrorReporting.error(
         'download resolve failed (${rec.showTitle}): $e');
       _put(
@@ -860,7 +913,7 @@ class DownloadManager extends ChangeNotifier {
   /// Advance [rec] to its next fallback mirror. Returns true if one was
   /// enqueued or the record was canceled, false when mirrors are exhausted.
   Future<bool> _tryNext(DownloadRecord rec) async {
-    if (_isCanceled(rec.id)) return true;
+    if (_isStopped(rec.id)) return true;
     final cands = _candidates[rec.id];
     if (cands != null && cands.length > 1) {
       cands.removeAt(0); // drop the one that just failed
@@ -876,7 +929,7 @@ class DownloadManager extends ChangeNotifier {
     // serves DASH from all of them. Ask the catalogue for another source
     // before giving up.
     final found = await _tryAnotherSource(rec);
-    return found || _isCanceled(rec.id);
+    return found || _isStopped(rec.id);
   }
 
   /// Records currently mid-sweep, so a record can't start a second one for
@@ -906,7 +959,7 @@ class DownloadManager extends ChangeNotifier {
           rec.category,
         ).any((s) => !isDash(s)),
       );
-      if (_isCanceled(rec.id)) return true;
+      if (_isStopped(rec.id)) return true;
       final ranked = _ranked(next.streams, rec.quality, category: rec.category);
       if (ranked.isEmpty) return false;
       ErrorReporting.info(
@@ -919,7 +972,7 @@ class DownloadManager extends ChangeNotifier {
       await _enqueueTaskFor(rec, ranked.first);
       return true;
     } catch (e) {
-      if (_isCanceled(rec.id)) return true;
+      if (_isStopped(rec.id)) return true;
       ErrorReporting.error(
         'download: no downloadable source for ${rec.showTitle}: $e');
       return false;
@@ -931,7 +984,7 @@ class DownloadManager extends ChangeNotifier {
   /// Start [rec] from a concrete [source] — HLS via the in-app segment
   /// downloader, everything else via background_downloader.
   Future<void> _enqueueTaskFor(DownloadRecord rec, VideoSource source) async {
-    if (_isCanceled(rec.id)) return; // don't (re)start a canceled download
+    if (_isStopped(rec.id)) return; // don't (re)start a canceled download
     // Save any soft subtitles this source advertises, in parallel with the
     // video (they're tiny and best-effort — never block or fail the download).
     unawaited(_fetchSubtitles(rec, source));
@@ -1010,6 +1063,7 @@ class DownloadManager extends ChangeNotifier {
   /// start the service, and dispatch the job; progress/done/failed come back via
   /// [_listenBackgroundService].
   Future<void> _startHlsDownload(DownloadRecord rec, VideoSource source) async {
+    if (_isStopped(rec.id)) return;
     _put(
       rec.copyWith(
         status: DownloadStatus.downloading,
@@ -1060,8 +1114,10 @@ class DownloadManager extends ChangeNotifier {
       };
       journal = await DownloadService.jobJournal();
       await journal.save(job);
-      if (_isCanceled(rec.id)) {
-        await journal.remove(rec.id);
+      if (_isStopped(rec.id)) {
+        // Canceled deletes the journal entry; paused keeps it
+        // so the next window/foreground resumes the job.
+        if (_isCanceled(rec.id)) await journal.remove(rec.id);
         return;
       }
 
@@ -1069,8 +1125,10 @@ class DownloadManager extends ChangeNotifier {
       if (!await service.isRunning()) await service.startService();
       service.invoke('download', job);
     } catch (_) {
-      await journal?.remove(rec.id);
-      if (_isCanceled(rec.id)) return;
+      if (!_isStopped(rec.id) || _isCanceled(rec.id)) {
+        await journal?.remove(rec.id);
+      }
+      if (_isStopped(rec.id)) return;
       if (await _tryNext(rec)) return;
       _put(
         rec.copyWith(
@@ -1562,8 +1620,39 @@ class DownloadManager extends ChangeNotifier {
       notifyListeners();
       return;
     }
-    final t = _tasks[rec.id];
-    if (t != null) await _fileDownloader.pause(t);
+    // HLS jobs live in the service isolate; pausing only the
+    // record left segments fetching (fix2 F2). The isolate
+    // stops the job and keeps its journal entry for resume.
+    if (rec.isHls && !isAppleTv) {
+      try {
+        DownloadService.instance.invoke('pause', {
+          'ids': [rec.id],
+        });
+      } catch (_) {}
+    }
+    // Direct-file task: the in-session object may be gone
+    // after a restart while the native task still runs —
+    // look it up by id instead of pausing nothing.
+    var t = _tasks[rec.id];
+    if (t == null) {
+      try {
+        final found = await _fileDownloader.taskForId(rec.id);
+        if (found is DownloadTask) t = found;
+      } catch (_) {}
+    }
+    if (t != null) {
+      _mp4Queue.removeTasksWithIds([rec.id]);
+      try {
+        await _fileDownloader.pause(t);
+      } catch (_) {}
+    }
+    final fresh = _records[rec.id];
+    if (fresh != null &&
+        fresh.status != DownloadStatus.done &&
+        fresh.status != DownloadStatus.canceled) {
+      _put(fresh.copyWith(status: DownloadStatus.paused));
+      notifyListeners();
+    }
   }
 
   Future<void> resume(DownloadRecord rec) async {
@@ -1597,10 +1686,17 @@ class DownloadManager extends ChangeNotifier {
       return;
     }
     final t = _tasks[rec.id];
-    if (t != null) {
-      await _fileDownloader.resume(t);
-    } else {
-      // Task object lost (e.g. after restart) — re-resolve and enqueue.
+    var resumed = false;
+    if (t != null && !rec.isHls) {
+      try {
+        resumed = await _fileDownloader.resume(t);
+      } catch (_) {}
+    }
+    if (!resumed) {
+      // Task object lost (restart), HLS job paused in the
+      // isolate, or a queued MP4 task removed from the queue
+      // by pause(): re-resolve and enqueue fresh. The HLS
+      // journal entry is overwritten by the new job.
       await _resolveAndEnqueue(rec.copyWith(status: DownloadStatus.queued));
     }
   }
@@ -1714,6 +1810,14 @@ class DownloadManager extends ChangeNotifier {
   bool _isCanceled(EntityId id) =>
       _records[id]?.status == DownloadStatus.canceled ||
       !_records.containsKey(id); // deleted
+
+  /// Canceled, deleted, or PAUSED: a resolve/enqueue
+  /// continuation must not start work for any of them. Pause
+  /// during resolving previously enqueued anyway once the
+  /// source list arrived (fix2 F2).
+  bool _isStopped(EntityId id) =>
+      _isCanceled(id) ||
+      _records[id]?.status == DownloadStatus.paused;
 
   /// Cancel (if active) and forget the record + delete the saved file.
   Future<void> delete(DownloadRecord rec) async {
@@ -1916,6 +2020,7 @@ class DownloadManager extends ChangeNotifier {
     if (rec.status == DownloadStatus.canceled) return;
 
     if (update is TaskProgressUpdate) {
+      if (rec.status == DownloadStatus.paused) return;
       if (update.progress >= 0) {
         _put(
           rec.copyWith(
@@ -1935,9 +2040,13 @@ class DownloadManager extends ChangeNotifier {
     if (update is TaskStatusUpdate) {
       switch (update.status) {
         case TaskStatus.enqueued:
-          _put(rec.copyWith(status: DownloadStatus.queued));
+          if (rec.status != DownloadStatus.paused) {
+            _put(rec.copyWith(status: DownloadStatus.queued));
+          }
         case TaskStatus.running:
-          _put(rec.copyWith(status: DownloadStatus.downloading));
+          if (rec.status != DownloadStatus.paused) {
+            _put(rec.copyWith(status: DownloadStatus.downloading));
+          }
         case TaskStatus.paused:
           _put(rec.copyWith(status: DownloadStatus.paused));
         case TaskStatus.complete:
@@ -1958,7 +2067,9 @@ class DownloadManager extends ChangeNotifier {
             ),
           );
         case TaskStatus.waitingToRetry:
-          _put(rec.copyWith(status: DownloadStatus.downloading));
+          if (rec.status != DownloadStatus.paused) {
+            _put(rec.copyWith(status: DownloadStatus.downloading));
+          }
       }
       notifyListeners();
     }

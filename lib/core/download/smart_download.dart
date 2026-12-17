@@ -147,6 +147,7 @@ class SmartItem {
     this.finishedObservedAtMs,
     this.smartAttempts = 0,
     this.nextRetryAtMs,
+    this.error,
   });
 
   final String id;
@@ -180,6 +181,12 @@ class SmartItem {
   final int? finishedObservedAtMs;
   final int smartAttempts;
   final int? nextRetryAtMs;
+
+  /// Chapter failure message; null on a failed chapter means
+  /// INTERRUPTED (kill / background-window pause), not a real
+  /// failure — it must not consume a smart retry attempt
+  /// (fix2 F2). Null for video items.
+  final String? error;
 
   bool get sizeUnknown => status == SmartItemStatus.done && bytes <= 0;
 }

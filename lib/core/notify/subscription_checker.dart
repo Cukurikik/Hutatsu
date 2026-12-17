@@ -103,7 +103,18 @@ class SubscriptionChecker {
               .timeout(cap);
           // The window may have closed while fetching: no side
           // effects (smart trigger, alert, count) after it.
+          // The include filter is also re-read here: a profile
+          // switch / Kids / incognito landing mid-fetch must
+          // not let this subscription alert under the new
+          // identity (fix2 F4/F5). Every awaited side effect
+          // below re-checks expiry first, so a deadline that
+          // passes during the notification itself cannot be
+          // followed by the log/count writes.
           if (expired()) return;
+          if (includeSubscription != null &&
+              !includeSubscription!(sub)) {
+            continue;
+          }
           final count = eps.length;
           if (count <= 0) continue;
           if (notifySmart) onEpisodes?.call(sub, eps);
@@ -111,6 +122,7 @@ class SubscriptionChecker {
             // Don't alert on the very first sweep after a fresh subscribe
             // (lastCount seeded to 0) — only announce a genuine increase.
             if (sub.lastCount > 0) {
+              if (expired()) return;
               await NotificationService.instance.showNewEpisode(
                 id: EntityNumericId(sub.key.hashCode & 0x7fffffff),
                 title: (redactTitles?.call(sub) ?? false)
@@ -120,6 +132,7 @@ class SubscriptionChecker {
                 payload: '${sub.sourceId}|${sub.url}',
                 reading: sub.isReading,
               );
+              if (expired()) return;
               await _log?.record(
                 sourceId: sub.sourceId,
                 url: sub.url,
@@ -130,6 +143,7 @@ class SubscriptionChecker {
                 coverHeaders: sub.coverHeaders,
               );
             }
+            if (expired()) return;
             await _store.setCount(sub.sourceId, sub.url, count);
           }
         } catch (e) {

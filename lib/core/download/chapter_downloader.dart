@@ -57,7 +57,17 @@ class ChapterDownloader extends ChangeNotifier {
   final List<String> _queue = [];
   final Map<String, ChapterDownload> _live = {};
   final Set<String> _cancelled = {};
+
+  /// Chapters paused by a closing background window (fix2
+  /// F2): fetching stops between pages/images, but the record
+  /// and part files SURVIVE as interrupted (failed, no error)
+  /// for the next window / foreground resume — unlike
+  /// [_cancelled], which deletes both.
+  final Set<String> _paused = {};
   bool _running = false;
+
+  bool _stopped(String id) =>
+      _cancelled.contains(id) || _paused.contains(id);
 
   int _lastWriteMs = 0;
 
@@ -80,7 +90,12 @@ class ChapterDownloader extends ChangeNotifier {
   /// of an interrupted batch never started — queue a few hundred, swipe the app
   /// away, and only the one that was running would have a staging folder. The
   /// rest would sit as dead rows the user has to clear by hand.
-  Future<void> resumeInterrupted() async {
+  /// [smartProfileId] is set only by the gated iOS
+  /// BGProcessingTask window: that profile's interrupted smart
+  /// chapters resume inside the window that already passed
+  /// the opt-in/Wi-Fi/battery gates. Every other caller leaves
+  /// smart chapters to the planner.
+  Future<void> resumeInterrupted({ProfileId? smartProfileId}) async {
     var pages = 0;
     for (final rec in _store.all()) {
       if (rec.status != ChapterDownloadStatus.failed) continue;
@@ -89,9 +104,13 @@ class ChapterDownloader extends ChangeNotifier {
       // about the opt-in, the owning profile, or the Wi-Fi gate. The
       // smart planner re-queues them under those rules on its next
       // cycle; resuming unconditionally would bypass all three.
-      if (rec.origin == DownloadOrigin.smart) continue;
+      if (rec.origin == DownloadOrigin.smart &&
+          rec.profileId != smartProfileId) {
+        continue;
+      }
       if (_live.containsKey(rec.id)) continue;
       _cancelled.remove(rec.id);
+      _paused.remove(rec.id);
       _live[rec.id] = rec.copyWith(status: ChapterDownloadStatus.queued);
       _queue.add(rec.id);
       if (rec.pagesDone > 0) pages++;
@@ -152,6 +171,7 @@ class ChapterDownloader extends ChangeNotifier {
       if (_live.containsKey(id)) continue;
       if (_store.isDownloaded(sourceId, ChapterUrl(chapter.url))) continue;
       _cancelled.remove(id);
+      _paused.remove(id);
       // A smart retry keeps its bookkeeping and the user's pin; a manual
       // re-download becomes manual and can never be auto-evicted.
       final existing = _store.get(EntityId(id));
@@ -206,6 +226,7 @@ class ChapterDownloader extends ChangeNotifier {
   /// when its loop unwinds.
   Future<void> cancel(EntityId id) async {
     _cancelled.add(id);
+    _paused.remove(id);
     _queue.remove(id);
     final wasQueued = _live.remove(id)?.status == ChapterDownloadStatus.queued;
     notifyListeners();
@@ -233,6 +254,37 @@ class ChapterDownloader extends ChangeNotifier {
     for (final id in queued) {
       await _store.remove(id);
     }
+  }
+
+  /// Pause every in-flight chapter belonging to [profileId]
+  /// (manual chapters are device-wide) because the background
+  /// window's gates closed (fix2 F2 — previously the pause
+  /// only touched video records and chapters kept fetching on
+  /// cellular / under Kids / incognito). Queued chapters park
+  /// immediately; the running one stops between pages/images
+  /// and parks itself. Parked = failed with NO error and part
+  /// files intact: the interrupted shape [resumeInterrupted]
+  /// and the smart planner already resume, without consuming
+  /// a smart retry attempt.
+  Future<void> pauseForProfile(ProfileId profileId) async {
+    var changed = false;
+    for (final rec in _live.values.toList()) {
+      if (rec.profileId != null && rec.profileId != profileId) continue;
+      _paused.add(rec.id);
+      changed = true;
+      if (rec.status == ChapterDownloadStatus.queued) {
+        _queue.remove(rec.id);
+        _live.remove(rec.id);
+        _paused.remove(rec.id);
+        await _store.put(
+          rec.copyWith(
+            status: ChapterDownloadStatus.failed,
+            error: () => null,
+          ),
+        );
+      }
+    }
+    if (changed) notifyListeners();
   }
 
   /// Drop every record that failed, and the part files behind them. The
@@ -282,7 +334,7 @@ class ChapterDownloader extends ChangeNotifier {
       final dir = await _store.dirFor(rec);
       final part = Directory('${dir.path}${ChapterDownloadStore.partSuffix}');
       partDir = part;
-      if (_cancelled.contains(id)) return;
+      if (_stopped(id)) return;
       rec = rec.copyWith(
         status: ChapterDownloadStatus.downloading,
         error: () => null,
@@ -295,7 +347,7 @@ class ChapterDownloader extends ChangeNotifier {
       } else {
         rec = await _downloadPages(rec, part);
       }
-      if (_cancelled.contains(id)) return;
+      if (_stopped(id)) return;
 
       // Rename last: until this moment nothing reads as downloaded.
       await ChapterDownloadStore.deleteDir(dir);
@@ -310,7 +362,7 @@ class ChapterDownloader extends ChangeNotifier {
       await _store.put(rec);
       notifyListeners();
     } catch (e) {
-      if (_cancelled.contains(id)) return;
+      if (_stopped(id)) return;
       ErrorReporting.error(
         '[chapters] ${rec.showTitle} · ${rec.chapterTitle} failed — $e');
       // Partial pages stay in the .part folder so a retry skips them.
@@ -324,10 +376,23 @@ class ChapterDownloader extends ChangeNotifier {
       notifyListeners();
     } finally {
       if (_cancelled.remove(id)) {
+        _paused.remove(id);
         final doomed = partDir;
         if (doomed != null) await ChapterDownloadStore.deleteDir(doomed);
         await _store.remove(id);
         _live.remove(id);
+        notifyListeners();
+      } else if (_paused.remove(id)) {
+        // Paused by a closing BG window: park as interrupted
+        // (failed, no error), part files intact for resume.
+        _live.remove(id);
+        final fresh = _store.get(id) ?? rec;
+        await _store.put(
+          fresh.copyWith(
+            status: ChapterDownloadStatus.failed,
+            error: () => null,
+          ),
+        );
         notifyListeners();
       }
     }
@@ -341,8 +406,10 @@ class ChapterDownloader extends ChangeNotifier {
       rec.chapterUrl,
       sourceId: rec.sourceId,
     );
+    if (_stopped(rec.id)) throw Exception('Chapter download paused');
     if (text.html.trim().isEmpty) throw Exception('Chapter has no text');
     final (html, imageBytes) = await _downloadImages(
+      rec.id,
       text.html,
       rec.chapterUrl,
       part,
@@ -373,6 +440,7 @@ class ChapterDownloader extends ChangeNotifier {
   ///
   /// Returns the rewritten html and the total bytes written to disk.
   Future<(String, int)> _downloadImages(
+    EntityId id,
     String html,
     ChapterUrl chapterUrl,
     Directory part,
@@ -387,6 +455,7 @@ class ChapterDownloader extends ChangeNotifier {
     var index = 0;
 
     for (final m in matches) {
+      if (_stopped(id)) throw Exception('Chapter download paused');
       out.write(html.substring(cursor, m.start));
       cursor = m.end;
       final src = m.group(3)!;
@@ -437,6 +506,7 @@ class ChapterDownloader extends ChangeNotifier {
     Directory part,
   ) async {
     final pages = await _repo.pages(rec.chapterUrl, sourceId: rec.sourceId);
+    if (_stopped(rec.id)) throw Exception('Chapter download paused');
     if (pages.isEmpty) throw Exception('Chapter has no pages');
 
     var current = rec.copyWith(pageCount: pages.length, pagesDone: 0, bytes: 0);
@@ -448,7 +518,7 @@ class ChapterDownloader extends ChangeNotifier {
     Object? firstError;
 
     Future<void> worker() async {
-      while (firstError == null && !_cancelled.contains(rec.id)) {
+      while (firstError == null && !_stopped(rec.id)) {
         final i = next++;
         if (i >= pages.length) return;
         final file = File('${part.path}/${_pageName(i, pages[i].url)}');
@@ -543,7 +613,7 @@ class ChapterDownloader extends ChangeNotifier {
   /// progress bar should move on every page, but a 60-page chapter shouldn't
   /// cost 60 box writes.
   Future<void> _emit(ChapterDownload rec, {bool force = false}) async {
-    if (_cancelled.contains(rec.id)) return;
+    if (_stopped(rec.id)) return;
     _live[rec.id] = rec;
     notifyListeners();
     final now = DateTime.now().millisecondsSinceEpoch;

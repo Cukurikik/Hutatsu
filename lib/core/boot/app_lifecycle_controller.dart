@@ -4,6 +4,11 @@ import 'package:flutter/widgets.dart';
 import 'package:hutatsu/core/di/injector.dart';
 import 'package:hutatsu/core/discord/discord_rpc.dart';
 import 'package:hutatsu/core/download/smart_download_service.dart';
+import 'package:hutatsu/core/background/ios_background_tasks.dart';
+import 'package:hutatsu/core/download/chapter_downloader.dart';
+import 'package:hutatsu/core/download/download_manager.dart';
+import 'package:hutatsu/core/privacy/incognito_mode.dart';
+import 'package:hutatsu/core/profiles/viewer_profile.dart';
 import 'package:hutatsu/core/network/network_status.dart';
 import 'package:hutatsu/core/theme/theme_controller.dart';
 import 'package:hutatsu/features/auth/auth_cubit.dart';
@@ -55,6 +60,27 @@ class HutatsuAppLifecycleController with WidgetsBindingObserver {
         // the opt-in is off.
         if (sl.isRegistered<SmartDownloadService>()) {
           unawaited(sl<SmartDownloadService>().runOnce());
+        }
+        // Foreground again on iOS: downloads a BG window
+        // paused (journaled HLS, interrupted manual chapters)
+        // resume under the loaded identity. Kids/incognito
+        // never resume them (fix2 F2/F3).
+        if (iosBackgroundTasksSupported &&
+            sl.isRegistered<ViewerProfileStore>() &&
+            sl<ViewerProfileStore>().isLoadedForCurrentUser &&
+            !sl<ViewerProfileStore>().activeProfile.isKids &&
+            !IncognitoMode.on) {
+          if (sl.isRegistered<DownloadManager>()) {
+            unawaited(
+              sl<DownloadManager>().recoverBackgroundHlsJobs(
+                activeProfileId:
+                    sl<ViewerProfileStore>().dataProfileId,
+              ),
+            );
+          }
+          if (sl.isRegistered<ChapterDownloader>()) {
+            unawaited(sl<ChapterDownloader>().resumeInterrupted());
+          }
         }
         unawaited(NetworkStatus.refresh());
       });

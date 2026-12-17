@@ -123,6 +123,7 @@ class IosBgGate {
     required this.wifiOnly,
     required this.incognito,
     required this.isKids,
+    this.identityKey = '',
   });
 
   final bool supported;
@@ -139,6 +140,14 @@ class IosBgGate {
   final bool wifiOnly;
   final bool incognito;
   final bool isKids;
+
+  /// Owner+profile fingerprint of the loaded identity ('' when
+  /// unknown). A run captures it at start; if it changes
+  /// mid-run the run is cancelled — work started under one
+  /// profile must never finish (notify, enqueue, evict, pause)
+  /// under another (fix2 F5). A same-identity reload keeps the
+  /// same key and does not cancel.
+  final String identityKey;
 }
 
 /// Why a task did not run. [none] means it may run.
@@ -261,27 +270,47 @@ class IosBgRunContext {
 /// Returns true only when idle was actually reached — the
 /// processing task must not complete while its downloads have
 /// not even run yet, and must not keep downloading after Wi-Fi/
-/// battery/profile/incognito gates close mid-window.
+/// battery/profile/incognito gates close mid-window. Every
+/// non-idle exit while downloads are still active calls
+/// [onHold] (the pause) — deadline/cancel included (fix2 F4):
+/// returning without pausing left HLS/chapter downloads running
+/// past the window the system granted.
 Future<bool> iosBgWaitForDownloads({
   required IosBgRunContext context,
   required bool Function() hasActiveDownloads,
   required Future<IosBgHold> Function() currentHold,
   Future<void> Function()? onHold,
   Duration pollInterval = const Duration(seconds: 2),
+  Duration pauseGrace = const Duration(seconds: 5),
 }) async {
+  Future<bool> stop() async {
+    if (hasActiveDownloads()) {
+      await onHold?.call();
+      // Pause is cooperative (HLS stops between segments,
+      // chapters between pages): give it a bounded grace to
+      // actually go idle before completing the task, instead
+      // of completing while fetches are still in flight.
+      final graceEnd = DateTime.now().add(pauseGrace);
+      while (hasActiveDownloads() &&
+          DateTime.now().isBefore(graceEnd)) {
+        await Future<void>.delayed(
+          const Duration(milliseconds: 100),
+        );
+      }
+    }
+    return false;
+  }
+
   while (true) {
     if (!hasActiveDownloads()) return true;
-    if (context.isCancelled) return false;
+    if (context.isCancelled) return stop();
     final hold = await currentHold();
-    if (hold != IosBgHold.none) {
-      await onHold?.call();
-      return false;
-    }
-    if (context.isCancelled) return false;
+    if (hold != IosBgHold.none) return stop();
+    if (context.isCancelled) return stop();
     final wait = context.remaining < pollInterval
         ? context.remaining
         : pollInterval;
-    if (wait <= Duration.zero) return false;
+    if (wait <= Duration.zero) return stop();
     await Future<void>.delayed(wait);
   }
 }
@@ -325,6 +354,19 @@ class IosBackgroundTaskService {
 
   bool _pickingUp = false;
 
+  /// Contexts of runs in flight, with the identity each started
+  /// under. A profile/account change, incognito, or an opt-out
+  /// cancels them cooperatively (fix2 F5): the worker checks
+  /// `isCancelled` between side effects and pauses its
+  /// downloads, instead of finishing under the new identity.
+  final Map<IosBgRunContext, String> _activeRuns = {};
+
+  void _cancelActiveRuns({bool Function(String identityKey)? where}) {
+    for (final entry in _activeRuns.entries) {
+      if (where == null || where(entry.value)) entry.key.cancel();
+    }
+  }
+
   /// Waiters released when identity may have loaded.
   final List<Completer<void>> _identityWaiters = [];
 
@@ -353,6 +395,22 @@ class IosBackgroundTaskService {
     }
     _identityWaiters.clear();
     if (!_supported()) return;
+    // A run that started under a different (or now-unloaded)
+    // identity stops cooperatively; a same-identity reload
+    // (cloud merge, first load landing) does not cancel it.
+    final gate = _gate();
+    _cancelActiveRuns(
+      where: (key) => !gate.identityLoaded || key != gate.identityKey,
+    );
+    // Disarm native dispatch until pickup re-arms it under the
+    // (possibly new) loaded identity: the armed latch must not
+    // survive a profile switch / logout and dispatch the next
+    // task straight into an unloaded or Kids/incognito identity
+    // (fix2 F6). pickupPending below re-arms via takePending
+    // only when identity is loaded.
+    try {
+      await _sender('bgTaskDisarm', null);
+    } catch (_) {}
     await syncSchedule();
     await pickupPending();
   }
@@ -423,11 +481,22 @@ class IosBackgroundTaskService {
   Future<void> syncSchedule() async {
     if (!_supported()) return;
     final gate = _gate();
+    final enabled =
+        gate.identityLoaded &&
+        gate.optedIn &&
+        !gate.isKids &&
+        !gate.incognito;
+    if (!enabled) {
+      // Opt-out / Kids / incognito / identity lost mid-run:
+      // the run in flight stops too, not just future windows
+      // (fix2 F5). Cancelling is cooperative — the worker
+      // pauses its downloads and does no further side effects.
+      _cancelActiveRuns();
+    }
     if (!gate.identityLoaded) return;
     try {
       await _sender('bgTaskSchedule', {
-        'enabled':
-            gate.optedIn && !gate.isKids && !gate.incognito,
+        'enabled': enabled,
         'wifiOnly': gate.wifiOnly,
       });
     } catch (_) {
@@ -440,8 +509,13 @@ class IosBackgroundTaskService {
   /// completes the system task with the bool we return.
   Future<Object?> handleNativeCall(MethodCall call) async {
     if (call.method != 'bgTaskRun') return null;
-    final kind = IosBgTaskKind.parse(call.arguments);
+    final args = call.arguments;
+    final kind = IosBgTaskKind.parse(args is Map ? args['kind'] : args);
     if (kind == null) return false;
+    // Dispatched into an unloaded identity (disarm raced the
+    // delivery): tell native to keep the task parked instead
+    // of consuming it into the identity hold (fix2 F6).
+    if (!_gate().identityLoaded) return 'deferred';
     return run(kind);
   }
 
@@ -468,6 +542,15 @@ class IosBackgroundTaskService {
     final context = IosBgRunContext(
       deadline: DateTime.now().add(_budget(kind)),
     );
+    _activeRuns[context] = _gate().identityKey;
+    try {
+      return await _runGated(kind, context);
+    } finally {
+      _activeRuns.remove(context);
+    }
+  }
+
+  Future<bool> _runGated(IosBgTaskKind kind, IosBgRunContext context) async {
     // Wait out an identity transition, bounded by the budget.
     while (!_gate().identityLoaded && !context.isCancelled) {
       final waiter = Completer<void>();
@@ -489,10 +572,20 @@ class IosBackgroundTaskService {
       // Unknown environment: every fact stays null and the gate
       // holds fail-closed for both kinds.
     }
-    final hold = iosBgHold(kind, _gate(), env);
+    final gate = _gate();
+    // Bind the run to the identity that actually passed the
+    // gate (it may have loaded while we waited).
+    _activeRuns[context] = gate.identityKey;
+    final hold = iosBgHold(kind, gate, env);
     lastHold = hold;
     if (hold != IosBgHold.none) return true;
     if (context.isCancelled) return false;
+    // Identity changed while the environment was read: do not
+    // start work under the new profile on the old one's window.
+    if (_gate().identityKey != gate.identityKey ||
+        !_gate().identityLoaded) {
+      return true;
+    }
     try {
       final work = kind == IosBgTaskKind.refresh
           ? _onRefresh(context)

@@ -168,7 +168,7 @@ final class AppleCompanionServices: NSObject, NetServiceBrowserDelegate, NetServ
             result(nil)
             #endif
         case "bgTaskSchedule", "bgTaskTakePending", "bgTaskComplete",
-             "bgTaskEnvironment":
+             "bgTaskEnvironment", "bgTaskDisarm":
             // Ronde 74: BGTaskScheduler bridge. iOS only; tvOS
             // answers nil (honest degradation, no such surface).
             #if os(iOS)
@@ -521,6 +521,16 @@ enum HutatsuBackgroundTasks {
     /// schedule sync alone must not dispatch work into an
     /// unloaded identity.
     private static var pickupArmed = false
+    /// Last schedule verdict Dart proved (nil = unknown, e.g.
+    /// cold launch before identity loads). A delivered task
+    /// resubmits its successor ONLY when this is true: the old
+    /// unconditional resubmit kept the chain alive forever
+    /// after opt-out / Kids / incognito cancelled it, because
+    /// every delivered task scheduled the next one (fix2 F6).
+    /// When unknown, Dart's schedule sync after identity loads
+    /// submits instead — fail-closed, chain may pause, never
+    /// runs ungated.
+    private static var scheduleEnabled: Bool?
     /// Parked system tasks by kind ("refresh"/"processing"),
     /// each with the token Dart must echo to complete it.
     private static var pending: [String: (task: BGTask, token: String)] = [:]
@@ -539,9 +549,12 @@ enum HutatsuBackgroundTasks {
     }
 
     private static func handle(_ task: BGTask, kind: String) {
-        // Schedule the next window first: if this run expires,
-        // the chain still continues.
-        submit(kind: kind)
+        // Schedule the next window first — but only when Dart
+        // last proved the schedule enabled. A task delivered
+        // after opt-out must not resurrect the chain.
+        if scheduleEnabled == true {
+            submitIfNeeded(kind: kind)
+        }
         let token = UUID().uuidString
         task.expirationHandler = {
             DispatchQueue.main.async {
@@ -566,7 +579,18 @@ enum HutatsuBackgroundTasks {
               !dispatched.contains(entry.token) else { return }
         dispatched.insert(entry.token)
         let token = entry.token
-        channel.invokeMethod("bgTaskRun", arguments: kind) { reply in
+        channel.invokeMethod(
+            "bgTaskRun", arguments: ["kind": kind, "token": token]
+        ) { reply in
+            // Dart dispatched into an unloaded identity (disarm
+            // raced delivery): keep the task parked for the
+            // next identity instead of consuming it, and stay
+            // disarmed until pickup re-arms.
+            if (reply as? String) == "deferred" {
+                dispatched.remove(token)
+                pickupArmed = false
+                return
+            }
             complete(
                 kind: kind, token: token,
                 success: reply as? Bool ?? false)
@@ -581,6 +605,26 @@ enum HutatsuBackgroundTasks {
         pending.removeValue(forKey: kind)
         dispatched.remove(token)
         entry.task.setTaskCompleted(success: success)
+    }
+
+    /// Submit only when no request for this kind is already
+    /// pending: resubmitting on every schedule sync reset
+    /// `earliestBeginDate` each time (profile/context/incognito
+    /// syncs pushed the window out indefinitely) and submitted
+    /// without checking anything (fix2 F6).
+    private static func submitIfNeeded(kind: String) {
+        let identifier = kind == "refresh"
+            ? refreshIdentifier : processingIdentifier
+        BGTaskScheduler.shared.getPendingTaskRequests { requests in
+            DispatchQueue.main.async {
+                if requests.contains(where: {
+                    $0.identifier == identifier
+                }) {
+                    return
+                }
+                submit(kind: kind)
+            }
+        }
     }
 
     /// Submit (or cancel) both tasks to match Dart's opt-in.
@@ -623,14 +667,28 @@ enum HutatsuBackgroundTasks {
             // the parked task into the identity hold.
             let args = call.arguments as? [String: Any] ?? [:]
             if args["enabled"] as? Bool == true {
-                submit(kind: "refresh")
-                submit(kind: "processing")
+                scheduleEnabled = true
+                submitIfNeeded(kind: "refresh")
+                submitIfNeeded(kind: "processing")
             } else {
+                // Opt-out / Kids / incognito: cancel pending
+                // requests, stop resubmitting successors, and
+                // disarm dispatch so a parked task is not
+                // delivered into this identity.
+                scheduleEnabled = false
+                pickupArmed = false
                 BGTaskScheduler.shared.cancel(
                     taskRequestWithIdentifier: refreshIdentifier)
                 BGTaskScheduler.shared.cancel(
                     taskRequestWithIdentifier: processingIdentifier)
             }
+            result(nil)
+        case "bgTaskDisarm":
+            // Identity transition: dispatch stays parked until
+            // Dart re-arms via bgTaskTakePending under the
+            // loaded identity. The armed latch must not survive
+            // a profile switch / logout (fix2 F6).
+            pickupArmed = false
             result(nil)
         case "bgTaskTakePending":
             // Dart calls this only once identity is loaded, and

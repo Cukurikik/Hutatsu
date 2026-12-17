@@ -98,6 +98,12 @@ void downloadServiceOnStart(ServiceInstance service) async {
   final hls = HlsDownloader(dio);
   final queue = <Map<String, dynamic>>[];
   final canceled = <String>{};
+
+  /// Jobs paused by a closing background window / user pause
+  /// (fix2 F2): fetching stops, but the journal entry SURVIVES
+  /// so the next window or foreground launch resumes them —
+  /// unlike [canceled], which deletes the journal entry.
+  final paused = <String>{};
   final queuedIds = <String>{};
   final runningIds = <String>{};
   final journalFuture = DownloadService.jobJournal();
@@ -124,6 +130,10 @@ void downloadServiceOnStart(ServiceInstance service) async {
       journal = await journalFuture;
       if (canceled.remove(id)) {
         await journal.remove(EntityId(id));
+        return;
+      }
+      if (paused.contains(id)) {
+        service.invoke('paused', {'id': id});
         return;
       }
 
@@ -155,9 +165,16 @@ void downloadServiceOnStart(ServiceInstance service) async {
             setNotif('Downloading $showTitle', '$label · $pct%');
           }
         },
-        canceled: () => canceled.contains(id),
+        canceled: () => canceled.contains(id) || paused.contains(id),
       );
 
+      if (paused.contains(id) && !canceled.contains(id)) {
+        // Paused mid-fetch: keep the journal entry, write no
+        // result marker (nothing finished or failed), and tell
+        // the UI isolate the record parks as paused.
+        service.invoke('paused', {'id': id});
+        return;
+      }
       if (canceled.remove(id)) {
         await _writeResult(EntityId(id), status: 'canceled');
         await journal.remove(EntityId(id));
@@ -193,7 +210,9 @@ void downloadServiceOnStart(ServiceInstance service) async {
         'sharedSubDir': sharedSubDir,
       });
     } catch (_) {
-      if (canceled.remove(id)) {
+      if (paused.contains(id) && !canceled.contains(id)) {
+        service.invoke('paused', {'id': id});
+      } else if (canceled.remove(id)) {
         await _writeResult(EntityId(id), status: 'canceled');
         await journal?.remove(EntityId(id));
         service.invoke('failed', {'id': id, 'canceled': true});
@@ -252,6 +271,7 @@ void downloadServiceOnStart(ServiceInstance service) async {
     if (id is! String ||
         id.isEmpty ||
         canceled.contains(id) ||
+        paused.contains(id) ||
         queuedIds.contains(id) ||
         runningIds.contains(id)) {
       return;
@@ -264,6 +284,10 @@ void downloadServiceOnStart(ServiceInstance service) async {
         queuedIds.remove(id);
         await journal.remove(EntityId(id));
         return;
+      }
+      if (paused.contains(id)) {
+        queuedIds.remove(id);
+        return; // journal entry stays for the next resume
       }
       queue.add(job);
       pump();
@@ -298,10 +322,39 @@ void downloadServiceOnStart(ServiceInstance service) async {
   service.on('download').listen((data) async {
     if (data == null) return;
     final id = data['id'] as String?;
-    if (id != null) canceled.remove(id);
+    if (id != null) {
+      canceled.remove(id);
+      paused.remove(id);
+    }
     final p = data['parallel'];
     if (p is int) parallelLimit = p;
+    // A background window's profile restriction binds direct
+    // enqueues too, not only journal restore: another
+    // profile's smart job handed here mid-window is journaled
+    // and held, never run (fix2 F3). Manual (profileId null)
+    // and the window's own profile pass as before.
+    try {
+      final journal = await journalFuture;
+      final allowed = await journal.allowedProfile();
+      if (!hlsJobAllowedForProfile(data, allowed)) {
+        await journal.save(data);
+        return;
+      }
+    } catch (_) {
+      return; // restriction unprovable: fail closed
+    }
     await queueJob(data, persist: true);
+  });
+  service.on('pause').listen((data) {
+    final ids = data?['ids'];
+    if (ids is! List) return;
+    for (final raw in ids) {
+      if (raw is! String) continue;
+      paused.add(raw);
+      queuedIds.remove(raw);
+      queue.removeWhere((job) => job['id'] == raw);
+      service.invoke('paused', {'id': raw});
+    }
   });
   service.on('sync').listen((_) => unawaited(restorePendingJobs()));
   // Live setting change: raising the limit mid-batch starts queued episodes
@@ -318,6 +371,7 @@ void downloadServiceOnStart(ServiceInstance service) async {
     final id = data?['id'] as String?;
     if (id != null) {
       canceled.add(id);
+      paused.remove(id);
       queuedIds.remove(id);
       queue.removeWhere((job) => job['id'] == id);
       try {

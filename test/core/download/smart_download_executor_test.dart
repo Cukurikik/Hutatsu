@@ -393,6 +393,67 @@ void main() {
     expect(host.evicted, isEmpty);
   });
 
+  test('F4 BG cancel: no stamp/evict after window closes', () async {
+    prefs = const SmartDownloadPrefs(
+      enabled: true,
+      count: 0,
+      deleteFinished: true,
+    );
+    host.store['a'] = testItem(id: 'a', number: 3, finishedObservedAtMs: 100);
+    host.store['b'] =
+        testItem(id: 'b', number: 4, finishedObservedAtMs: null);
+    await service.runOnce(isCancelled: () => true);
+    expect(host.evicted, isEmpty);
+    expect(host.stamped, isEmpty);
+    expect(host.store.containsKey('a'), isTrue);
+  });
+
+  test('F4 BG cancel during shows fetch: no enqueue after', () async {
+    var cancelled = false;
+    host.onShows = () => cancelled = true;
+    await service.runOnce(isCancelled: () => cancelled);
+    expect(host.enqueuedVideo, isEmpty);
+    expect(host.enqueuedChapters, isEmpty);
+  });
+
+  test('F5 expected profile mismatch: no cycle at all', () async {
+    await service.runOnce(
+      isCancelled: () => false,
+      expectedProfileId: 'bob',
+    );
+    expect(host.enqueuedVideo, isEmpty);
+    expect(host.showsCalls, 0);
+  });
+
+  test('F2 interrupted chapter pause consumes no retry attempt',
+      () async {
+    host.store['c'] = testItem(
+      id: 'c',
+      status: SmartItemStatus.active,
+      number: 6,
+      isChapter: true,
+    );
+    service.handleEngineChange(); // seed prev status
+    host.store['c'] = SmartItem(
+      id: 'c',
+      isChapter: true,
+      origin: DownloadOrigin.smart,
+      profileId: 'default',
+      pinned: false,
+      status: SmartItemStatus.failed,
+      bytes: 0,
+      createdAt: 100,
+      sourceId: 'src',
+      showId: 'show',
+      number: 6,
+      // error null = interrupted/paused, not a real failure
+    );
+    service.handleEngineChange();
+    await Future<void>.delayed(const Duration(milliseconds: 10));
+    expect(host.store['c']!.smartAttempts, 0);
+    expect(host.store['c']!.nextRetryAtMs, isNull);
+  });
+
   test('manual queued goes first: smart dispatch waits', () async {
     host.manual = true;
     await service.runOnce();
