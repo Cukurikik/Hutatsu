@@ -20,12 +20,12 @@ import 'package:hutatsu/core/privacy/incognito_mode.dart';
 import 'package:hutatsu/features/sources/echo_sources_screen.dart';
 import 'package:hutatsu/l10n/app_localizations.dart';
 
-EchoTrack _track(String id) => EchoTrack(
+EchoTrack _track(String id, {bool explicit = false}) => EchoTrack(
   extensionKey: 'repo@alpha',
   id: id,
   title: 'Song $id',
   artists: const ['Fixture Artist'],
-  isExplicit: false,
+  isExplicit: explicit,
   trackJson: {'id': id},
 );
 
@@ -34,9 +34,17 @@ class _FakeManager extends EchoManager {
     : super(dio: Dio(), androidSupported: false, nsfwAllowed: () => true);
 
   String profile = 'default';
+  bool nsfw = true;
 
   @override
+  bool get nsfwAllowed => nsfw;
+  @override
   String get currentProfileId => profile;
+  @override
+  Future<List<EchoTrack>> search(String query) async => [
+    _track('a'),
+    _track('x', explicit: true),
+  ];
   @override
   bool isTrackPlayable(EchoTrack track, String? profileId) => true;
   @override
@@ -80,15 +88,19 @@ void main() {
   late EchoLibraryStore library;
   late EchoPlayer player;
   late _FakeManager manager;
+  late _FakeBackend backend;
+  var nsfwAllowed = true;
 
   setUp(() async {
     dir = await Directory.systemTemp.createTemp('echo_screen');
     Hive.init(dir.path);
     await Hive.openBox<dynamic>(EchoManager.boxName);
     await Hive.openBox<dynamic>(EchoLibraryStore.boxName);
-    library = EchoLibraryStore(nsfwAllowed: () => true);
+    nsfwAllowed = true;
+    library = EchoLibraryStore(nsfwAllowed: () => nsfwAllowed);
     manager = _FakeManager();
-    player = EchoPlayer(manager: manager, backend: _FakeBackend());
+    backend = _FakeBackend();
+    player = EchoPlayer(manager: manager, backend: backend);
     await sl.reset();
     sl.registerSingleton<EchoManager>(manager);
     sl.registerSingleton<EchoLibraryStore>(library);
@@ -249,5 +261,93 @@ void main() {
     );
     expect(tiles.first.autofocus, isTrue);
   });
+
+
+  testWidgets('fix2 MEDIUM-5: search explicit filtered on gate/profile',
+      (tester) async {
+    await pumpScreen(tester);
+    await tester.enterText(find.byType(TextField).first, 'song');
+    await tester.tap(find.text('Search'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(find.text('Song a'), findsOneWidget);
+    expect(find.text('Song x'), findsOneWidget);
+    // Gate closes: explicit search result disappears.
+    nsfwAllowed = false;
+    manager.nsfw = false;
+    manager.handleNsfwGateClosed();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(find.text('Song x'), findsNothing);
+    expect(find.text('Song a'), findsOneWidget);
+    // Profile changes: stale search results clear entirely.
+    manager.profile = 'other-1';
+    manager.handleProfileContextChanged();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(find.text('Song a'), findsNothing);
+  });
+
+  testWidgets('fix2 MEDIUM-7: aggregate render cap + tick memo',
+      (tester) async {
+    await tester.runAsync(() async {
+      for (var i = 0; i < 60; i++) {
+        await library.toggleFavorite(_track('f$i'));
+        await library.recordHistory(_track('h$i'));
+      }
+      for (var p = 0; p < 30; p++) {
+        await library.createPlaylist(
+          'Mix $p',
+          tracks: [for (var i = 0; i < 60; i++) _track('p${p}t$i')],
+        );
+      }
+    });
+    await pumpScreen(tester);
+    final rows = tester.widgetList<ListTile>(find.byType(ListTile)).length;
+    expect(rows, lessThanOrEqualTo(125));
+    expect(find.text('See more'), findsWidgets);
+    // Position tick rebuild must not re-parse the library:
+    // memoised getters return identical instances.
+    final playlistsBefore = library.playlists;
+    final historyBefore = library.history;
+    final favoritesBefore = library.favorites;
+    backend.positionCtrl.add(const Duration(seconds: 1));
+    await tester.pump();
+    expect(identical(playlistsBefore, library.playlists), isTrue);
+    expect(identical(historyBefore, library.history), isTrue);
+    expect(identical(favoritesBefore, library.favorites), isTrue);
+  });
+
+  testWidgets('fix2 LOW: gate reopen restores all-gated queue',
+      (tester) async {
+    await tester.runAsync(
+      () => library.saveQueue(
+        [_track('x', explicit: true)],
+        0,
+        shuffle: false,
+        repeat: EchoRepeatMode.off,
+      ),
+    );
+    await pumpScreen(tester);
+    expect(player.current!.id, 'x');
+    expect(player.state, EchoPlaybackState.paused);
+    nsfwAllowed = false;
+    manager.nsfw = false;
+    manager.handleNsfwGateClosed();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(player.current, isNull);
+    expect(player.hiddenCount, 1);
+    expect(find.text('Song x'), findsNothing);
+    nsfwAllowed = true;
+    manager.nsfw = true;
+    manager.handleNsfwGateReopened();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(player.current!.id, 'x');
+    expect(player.state, EchoPlaybackState.paused);
+    expect(player.queue.map((t) => t.id), ['x']);
+  });
+
 
 }

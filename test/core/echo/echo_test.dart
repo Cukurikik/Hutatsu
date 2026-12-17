@@ -919,8 +919,12 @@ void main() {
       nsfwAllowed = false;
       manager.handleNsfwGateClosed();
       await Future<void>.delayed(Duration.zero);
-      expect(player.state, EchoPlaybackState.idle);
-      expect(player.current, isNull);
+      // Explicit playback stops; the queue lands paused on
+      // the next visible track with the explicit entry
+      // hidden for gate reopen (R76 fix2 MEDIUM-5/LOW).
+      expect(player.state, EchoPlaybackState.paused);
+      expect(player.current!.id, tracks[1].id);
+      expect(player.hiddenCount, 1);
       // A plain track from a plain extension is not adult
       // gated: the toggle closing does not stop it.
       await player.playQueue([tracks[1]], 0);

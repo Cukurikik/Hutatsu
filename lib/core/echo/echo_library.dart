@@ -85,18 +85,58 @@ class EchoHistoryEntry {
 /// the shuffle/repeat modes. Restoring never autoplays and
 /// never resolves a stream; resume re-resolves fresh. The
 /// same track may legitimately appear more than once.
+/// One explicit track hidden from a restored queue by the
+/// closed adult gate (R76 fix2 MEDIUM-5). It is not shown or
+/// played while gated, but it is preserved — with its exact
+/// place in both the play order and the source order — so a
+/// queue mutation made while it is hidden merges it back into
+/// the persisted snapshot instead of overwriting it, and
+/// reopening the gate restores it where it was.
+/// [playAfterVisible] is the index into
+/// [EchoQueueSnapshot.tracks] of the visible track it follows
+/// in play order (-1 when it precedes every visible track);
+/// [sourceAfterVisible] is the same for the source order.
+class EchoQueueHiddenTrack {
+  const EchoQueueHiddenTrack({
+    required this.track,
+    required this.playAfterVisible,
+    required this.sourceAfterVisible,
+  });
+
+  final EchoTrack track;
+  final int playAfterVisible;
+  final int sourceAfterVisible;
+}
+
 class EchoQueueSnapshot {
   const EchoQueueSnapshot({
     required this.tracks,
     required this.index,
     required this.shuffle,
     required this.repeat,
+    this.sourceOrder = const [],
+    this.hiddenTracks = const [],
+    this.hiddenSourceOrder = const [],
   });
 
+  /// Visible tracks in play order (gated explicit tracks are
+  /// in [hiddenTracks], never here, while the gate is closed).
   final List<EchoTrack> tracks;
   final int index;
   final bool shuffle;
   final EchoRepeatMode repeat;
+
+  /// The handed-over (unshuffled) order as indices into
+  /// [tracks] (R76 fix2 MEDIUM-3): persisting only the play
+  /// order made a restored shuffled queue unshuffle to
+  /// itself. Empty means play order is the source order.
+  final List<int> sourceOrder;
+
+  /// Gated explicit tracks preserved for merge/restore.
+  final List<EchoQueueHiddenTrack> hiddenTracks;
+
+  /// [hiddenTracks] indices in source order.
+  final List<int> hiddenSourceOrder;
 }
 
 /// Stable identity of a track across search, favorites,
@@ -109,54 +149,168 @@ String _cap(Object? raw, int max) {
   return s.length > max ? s.substring(0, max) : s;
 }
 
-/// Keys that must never reach disk inside an opaque track
-/// payload (R76 review MEDIUM-6): resolved stream material and
-/// credentials. An extension's search result should not carry
-/// these, but a hostile or sloppy one can, and persisting them
-/// would store exactly the stream URL / headers / token this
-/// library promises never to store. They are stripped at any
-/// depth; everything else stays opaque and verbatim, and
-/// playback re-resolves a fresh stream through the extension.
+/// Sanitisation is an allowlist in effect (R76 fix2
+/// MEDIUM-6): a key/value pair inside an opaque track payload
+/// reaches disk only when the key carries no stream, auth,
+/// token, manifest, source, download or play semantics in
+/// any spelling, and a string value is not a URL or
+/// credential in any form. The previous denylist named exact
+/// keys (`streamUrl`, `access_token`, …) and audio-file
+/// URLs, so variants a hostile or sloppy extension can emit
+/// — `jwt`, `manifestUrl`, `src`, `sourceUrl`, `playUrl`,
+/// `tokenValue`, `authHeader`, a bare `https://cdn/…/stream`
+/// under an innocent key — sailed through and persisted
+/// exactly the stream/credential material this library
+/// promises never to store. Playback re-resolves through
+/// the extension from the surviving id/extras, so dropping
+/// every URL form loses nothing the library may keep.
 bool _isSensitiveTrackKey(String key) {
   final normalized = key.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '');
-  const sensitive = {
-    'streamurl', 'streamuri', 'stream', 'streams', 'playbackurl',
-    'audiourl', 'mediaurl', 'fileurl', 'downloadurl', 'signedurl',
-    'headers', 'header', 'httpheaders', 'authorization', 'auth',
-    'authtoken', 'accesstoken', 'refreshtoken', 'idtoken', 'token',
-    'cookie', 'cookies', 'setcookie', 'password', 'passwd', 'secret',
-    'clientsecret', 'apikey', 'xapikey', 'xauthtoken', 'credential',
-    'credentials', 'session', 'sessionid', 'signature', 'sig',
-    'bearer', 'privatekey',
-  };
-  return sensitive.contains(normalized) ||
-      normalized.contains('streamurl') ||
-      normalized.endsWith('token') ||
-      normalized.endsWith('secret') ||
-      normalized.endsWith('password') ||
-      normalized.endsWith('headers') ||
-      normalized.startsWith('authorization');
-}
-
-/// A string value that is itself stream/credential material
-/// under an innocent key: a direct audio-file URL, or any URL
-/// carrying a token/signature-style query parameter.
-bool _isSensitiveUrlValue(String value) {
-  final uri = Uri.tryParse(value.trim());
-  if (uri == null || !uri.hasScheme) return false;
-  final path = uri.path.toLowerCase();
-  const audioExtensions = [
-    '.mp3', '.m4a', '.aac', '.ogg', '.opus', '.flac', '.wav', '.m3u8',
+  if (normalized.isEmpty) return true;
+  // Roots that poison the key wherever they appear, in any
+  // camel/snake/kebab/concatenated spelling.
+  const roots = [
+    'stream', 'auth', 'token', 'jwt', 'manifest', 'download',
+    'upload', 'playback', 'source', 'url', 'uri', 'href',
+    'header', 'cookie', 'secret', 'password', 'passwd',
+    'credential', 'session', 'signature', 'bearer', 'apikey',
+    'privatekey', 'secretkey', 'accesskey', 'signingkey',
+    'sessionkey', 'oauth', 'openid', 'saml', 'certificate',
+    'encryption', 'decrypt', 'cipher', 'useragent', 'referer',
+    'expires', 'expiry',
+    'referrer', 'endpoint', 'hostname', 'src',
   ];
-  if (audioExtensions.any(path.endsWith)) return true;
-  for (final key in uri.queryParameters.keys) {
-    if (_isSensitiveTrackKey(key) ||
-        key.toLowerCase() == 'expires' ||
-        key.toLowerCase() == 'key') {
-      return true;
-    }
+  if (roots.any(normalized.contains)) return true;
+  // Word segments (camelCase and separators split), for
+  // roots that are only poisonous as a word of their own:
+  // `playUrl`/`playlist`/`player` go, `display` stays;
+  // `mediaLink`/`audio`/`file` go, `profile` stays.
+  final segments = key
+      .replaceAllMapped(
+        RegExp(r'([a-z0-9])([A-Z])'),
+        (m) => '${m[1]} ${m[2]}',
+      )
+      .toLowerCase()
+      .split(RegExp(r'[^a-z0-9]+'))
+      .where((segment) => segment.isNotEmpty);
+  const segmentRoots = {
+    'play', 'playback', 'player', 'playlist', 'playable',
+    'link', 'file', 'media', 'audio', 'video', 'hls', 'dash',
+    'm3u8', 'mpd', 'cdn', 'host', 'domain', 'origin', 'server',
+    'proxy', 'mirror', 'resolver', 'resolve', 'fetch', 'load',
+    'request', 'response', 'network', 'http', 'https', 'www',
+    'key', 'sig', 'signed', 'access', 'path', 'filepath',
+    'filename', 'directory', 'folder', 'client', 'consumer',
+    'refresh', 'login', 'logout', 'account', 'user', 'otp',
+    'totp', 'mfa', 'cert', 'pem', 'hash', 'range', 'agent',
+  };
+  for (final segment in segments) {
+    if (segmentRoots.contains(segment)) return true;
+    if (segment.startsWith('play') && segment.length > 4) return true;
   }
   return false;
+}
+
+/// A string value that is itself a URL or credential under
+/// an innocent key. Every URL form goes — scheme URLs,
+/// protocol-relative, bare domains, URL-encoded, magnet/
+/// data/blob/file — as do JWTs, bearer/basic credentials,
+/// header lines, signed-query strings, media/manifest file
+/// names and long opaque token-shaped strings. A plain id,
+/// title or seed is none of those and survives verbatim.
+bool _isSensitiveStringValue(String raw) {
+  final value = raw.trim();
+  if (value.isEmpty) return false;
+  final lower = value.toLowerCase();
+  if (lower.contains('://') ||
+      lower.startsWith('//') ||
+      lower.contains('%3a%2f%2f') ||
+      lower.contains('%2f%2f') ||
+      lower.contains('www.') ||
+      lower.contains('-----begin')) {
+    return true;
+  }
+  // Any explicit scheme: https:, magnet:, data:, blob:,
+  // file:, ftp:, ws:, rtmp:, ipfs:, intent:, …
+  if (RegExp(r'^[a-z][a-z0-9+.-]{1,31}:\S').hasMatch(lower)) return true;
+  // Bare domain with a path/query/fragment: cdn.example/x.
+  if (RegExp(
+    r'^[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}([/?#]|$)',
+  ).hasMatch(lower)) {
+    return true;
+  }
+  // Bare IP host (with or without port/path).
+  if (RegExp(r'^\d{1,3}(\.\d{1,3}){3}([:/]|$)').hasMatch(lower) ||
+      lower.startsWith('[')) {
+    return true;
+  }
+  // Media / manifest file names anywhere in the value.
+  if (RegExp(
+    r'\.(mp3|m4a|aac|ogg|opus|flac|wav|m3u8|mpd|mp4|webm|mkv|ts)([?#\s]|$)',
+  ).hasMatch(lower)) {
+    return true;
+  }
+  // JWT (header.payload.signature, base64url) anywhere.
+  if (RegExp(
+    r'eyj[a-z0-9_-]{8,}\.[a-z0-9_-]{8,}\.[a-z0-9_-]{8,}',
+  ).hasMatch(lower)) {
+    return true;
+  }
+  // Generic three-part base64url token (JWT-shaped).
+  if (RegExp(
+    r'^[a-z0-9_-]{10,}\.[a-z0-9_-]{10,}\.[a-z0-9_-]{10,}$',
+  ).hasMatch(lower)) {
+    return true;
+  }
+  // Cookie-pair credential material.
+  if (RegExp(r'(^|;\s*)(session|token|auth|jwt)=[^;\s]+').hasMatch(lower)) {
+    return true;
+  }
+  // Bearer/basic credentials and raw header lines.
+  if (RegExp(r'^(bearer|basic)\s+\S+').hasMatch(lower)) return true;
+  if (RegExp(
+    r'(^|\n)\s*(authorization|cookie|set-cookie|x-[a-z0-9-]+)\s*:',
+  ).hasMatch(lower)) {
+    return true;
+  }
+  // Signed-URL query material without the URL around it.
+  if (RegExp(
+    r'[?&#](token|sig|signature|expires|key|auth|jwt|access_token|session)=',
+  ).hasMatch(lower)) {
+    return true;
+  }
+  // Long opaque token-shaped string: no spaces, token
+  // charset, mixed letters+digits, many distinct characters.
+  // A repeated-character filler or a short id is not this.
+  if (value.length >= 40 &&
+      !value.contains(RegExp(r'\s')) &&
+      RegExp(r'^[a-zA-Z0-9._~+/=-]+$').hasMatch(value) &&
+      RegExp(r'[a-zA-Z]').hasMatch(value) &&
+      RegExp(r'[0-9]').hasMatch(value) &&
+      value.split('').toSet().length >= 12) {
+    return true;
+  }
+  return false;
+}
+
+/// Cover art is the one URL the library keeps, and only as
+/// a public https image reference: no userinfo, no signed
+/// or token query, no media/manifest path. A cover that
+/// fails this is dropped, never stored.
+bool _isSafeCoverUrl(String raw) {
+  final uri = Uri.tryParse(raw.trim());
+  if (uri == null || !isPublicHttpsUrl(uri)) return false;
+  if (uri.userInfo.isNotEmpty) return false;
+  final path = uri.path.toLowerCase();
+  const mediaExtensions = [
+    '.mp3', '.m4a', '.aac', '.ogg', '.opus', '.flac', '.wav',
+    '.m3u8', '.mpd', '.mp4', '.webm',
+  ];
+  if (mediaExtensions.any(path.endsWith)) return false;
+  for (final key in uri.queryParameters.keys) {
+    if (_isSensitiveTrackKey(key)) return false;
+  }
+  return true;
 }
 
 /// Deep-validates an opaque track payload for persistence.
@@ -177,7 +331,7 @@ Map<String, dynamic>? sanitizeEchoTrackJson(Map<String, dynamic> raw) {
     if (value is List) {
       final out = <dynamic>[];
       for (final entry in value) {
-        if (entry is String && _isSensitiveUrlValue(entry)) continue;
+        if (entry is String && _isSensitiveStringValue(entry)) continue;
         final walked = walk(entry, depth + 1);
         if (identical(walked, _invalid)) return _invalid;
         out.add(walked);
@@ -193,7 +347,7 @@ Map<String, dynamic>? sanitizeEchoTrackJson(Map<String, dynamic> raw) {
         }
         if (_isSensitiveTrackKey(key)) continue;
         if (entry.value is String &&
-            _isSensitiveUrlValue(entry.value as String)) {
+            _isSensitiveStringValue(entry.value as String)) {
           continue;
         }
         final walked = walk(entry.value, depth + 1);
@@ -229,7 +383,6 @@ Map<String, dynamic>? echoTrackToStored(EchoTrack track) {
     return null;
   }
   final coverUrl = track.coverUrl;
-  final coverUri = coverUrl == null ? null : Uri.tryParse(coverUrl);
   return {
     'extensionKey': track.extensionKey,
     'id': track.id,
@@ -244,10 +397,7 @@ Map<String, dynamic>? echoTrackToStored(EchoTrack track) {
         track.durationMs! > 0 &&
         track.durationMs! <= 7 * 24 * 60 * 60 * 1000)
       'durationMs': track.durationMs,
-    if (coverUrl != null &&
-        coverUri != null &&
-        isPublicHttpsUrl(coverUri) &&
-        !_isSensitiveUrlValue(coverUrl))
+    if (coverUrl != null && _isSafeCoverUrl(coverUrl))
       'coverUrl': coverUrl,
     'isExplicit': track.isExplicit,
     'trackJson': trackJson,
@@ -274,7 +424,6 @@ EchoTrack? echoTrackFromStored(Object? raw) {
   final rawArtists = raw['artists'];
   final duration = raw['durationMs'];
   final coverRaw = _cap(raw['coverUrl'], 2048);
-  final coverUri = Uri.tryParse(coverRaw);
   return EchoTrack(
     extensionKey: extensionKey,
     id: id,
@@ -292,11 +441,7 @@ EchoTrack? echoTrackFromStored(Object? raw) {
             duration <= 7 * 24 * 60 * 60 * 1000
         ? duration.toInt()
         : null,
-    coverUrl: coverUri != null &&
-            isPublicHttpsUrl(coverUri) &&
-            !_isSensitiveUrlValue(coverRaw)
-        ? coverRaw
-        : null,
+    coverUrl: _isSafeCoverUrl(coverRaw) ? coverRaw : null,
     // Fail closed: anything but an explicit false keeps the
     // adult gate on a restored track.
     isExplicit: raw['isExplicit'] != false,
@@ -324,7 +469,7 @@ List<EchoTrack> _tracksFromStored(
     if (dedupe && !seen.add(echoTrackIdentity(track))) continue;
     out.add(track);
   }
-  return out;
+  return List.unmodifiable(out);
 }
 
 List<Map<String, dynamic>>? _tracksToStored(List<EchoTrack> tracks) {
@@ -479,7 +624,7 @@ class EchoLibraryStore extends ChangeNotifier {
       if (existing == null || bytes >= existing) return false;
     }
     await _box.put(_scopedKey(ctx.profileId), stored);
-    _invalidateFavoritesCache();
+    _invalidateCaches();
     notifyListeners();
     return true;
   }
@@ -501,18 +646,53 @@ class EchoLibraryStore extends ChangeNotifier {
 
   // ---- favorites ----
 
-  // Parsed-favorites memo (R76 review MEDIUM-7): a track row
-  // asking isFavorite must not re-parse up to 500 stored
-  // tracks per row. Keyed on the stored list object itself,
-  // which Hive replaces wholesale on every put.
+  // Parsed-library memos (R76 review MEDIUM-7, completed in
+  // fix2): the screen rebuilds on every player position
+  // tick, so favorites, playlists (100 x 500 tracks) and
+  // history must parse once per stored payload, not once
+  // per rebuild. Each memo is keyed on the stored list
+  // object itself — Hive replaces it wholesale on every
+  // put — plus the profile, and the visible views also on
+  // the gate, so a tick rebuild reuses the identical list
+  // instance and a write/gate/profile change re-parses or
+  // re-filters exactly once. Returned lists are
+  // unmodifiable so a caller cannot corrupt a memo.
   Object? _favoritesCacheRaw;
   ProfileId? _favoritesCacheProfile;
   List<EchoTrack>? _favoritesCache;
+  List<EchoTrack>? _favoritesVisibleCache;
+  bool? _favoritesVisibleAllowed;
+  Set<String>? _favoriteIdentitiesCache;
 
-  void _invalidateFavoritesCache() {
+  Object? _playlistsCacheRaw;
+  ProfileId? _playlistsCacheProfile;
+  List<EchoPlaylist>? _playlistsCache;
+  List<EchoPlaylist>? _playlistsVisibleCache;
+  bool? _playlistsVisibleAllowed;
+
+  Object? _historyCacheRaw;
+  ProfileId? _historyCacheProfile;
+  List<EchoHistoryEntry>? _historyCache;
+  List<EchoHistoryEntry>? _historyVisibleCache;
+  bool? _historyVisibleAllowed;
+
+  void _invalidateCaches() {
     _favoritesCacheRaw = null;
     _favoritesCacheProfile = null;
     _favoritesCache = null;
+    _favoritesVisibleCache = null;
+    _favoritesVisibleAllowed = null;
+    _favoriteIdentitiesCache = null;
+    _playlistsCacheRaw = null;
+    _playlistsCacheProfile = null;
+    _playlistsCache = null;
+    _playlistsVisibleCache = null;
+    _playlistsVisibleAllowed = null;
+    _historyCacheRaw = null;
+    _historyCacheProfile = null;
+    _historyCache = null;
+    _historyVisibleCache = null;
+    _historyVisibleAllowed = null;
   }
 
   List<EchoTrack> _storedFavorites(
@@ -530,21 +710,36 @@ class EchoLibraryStore extends ChangeNotifier {
     _favoritesCacheRaw = raw;
     _favoritesCacheProfile = profileId;
     _favoritesCache = parsed;
+    _favoritesVisibleCache = null;
+    _favoriteIdentitiesCache = null;
     return parsed;
   }
 
-  List<EchoTrack> get favorites => [
-    for (final track in _storedFavorites(_profileId, _read()))
-      if (isVisible(track)) track,
-  ];
+  List<EchoTrack> get favorites {
+    final stored = _storedFavorites(_profileId, _read());
+    final allowed = explicitAllowed;
+    final cached = _favoritesVisibleCache;
+    if (cached != null && _favoritesVisibleAllowed == allowed) {
+      return cached;
+    }
+    final visible = List<EchoTrack>.unmodifiable([
+      for (final track in stored)
+        if (_visibleUnder(track, allowed)) track,
+    ]);
+    _favoritesVisibleCache = visible;
+    _favoritesVisibleAllowed = allowed;
+    return visible;
+  }
 
   /// Identities of every stored favorite, computed once so a
   /// screen rendering many rows does one parse, not one per
   /// row (R76 review MEDIUM-7).
-  Set<String> get favoriteIdentities => {
-    for (final track in _storedFavorites(_profileId, _read()))
-      echoTrackIdentity(track),
-  };
+  Set<String> get favoriteIdentities {
+    final stored = _storedFavorites(_profileId, _read());
+    return _favoriteIdentitiesCache ??= {
+      for (final track in stored) echoTrackIdentity(track),
+    };
+  }
 
   bool isFavorite(EchoTrack track) =>
       favoriteIdentities.contains(echoTrackIdentity(track));
@@ -598,6 +793,21 @@ class EchoLibraryStore extends ChangeNotifier {
     Map<String, dynamic> current,
   ) {
     final raw = current['playlists'];
+    final cached = _playlistsCache;
+    if (cached != null &&
+        _playlistsCacheProfile == profileId &&
+        identical(_playlistsCacheRaw, raw)) {
+      return cached;
+    }
+    final parsed = _parsePlaylistsRaw(raw);
+    _playlistsCacheRaw = raw;
+    _playlistsCacheProfile = profileId;
+    _playlistsCache = parsed;
+    _playlistsVisibleCache = null;
+    return parsed;
+  }
+
+  List<EchoPlaylist> _parsePlaylistsRaw(Object? raw) {
     if (raw is! List) return const [];
     final out = <EchoPlaylist>[];
     final seen = <String>{};
@@ -629,18 +839,29 @@ class EchoLibraryStore extends ChangeNotifier {
       final byUpdated = b.updatedAtMs.compareTo(a.updatedAtMs);
       return byUpdated != 0 ? byUpdated : a.name.compareTo(b.name);
     });
-    return out;
+    return List.unmodifiable(out);
   }
 
-  List<EchoPlaylist> get playlists => [
-    for (final playlist in _playlistsRaw(_profileId, _read()))
-      playlist.copyWith(
-        tracks: [
-          for (final track in playlist.tracks)
-            if (isVisible(track)) track,
-        ],
-      ),
-  ];
+  List<EchoPlaylist> get playlists {
+    final raw = _playlistsRaw(_profileId, _read());
+    final allowed = explicitAllowed;
+    final cached = _playlistsVisibleCache;
+    if (cached != null && _playlistsVisibleAllowed == allowed) {
+      return cached;
+    }
+    final visible = List<EchoPlaylist>.unmodifiable([
+      for (final playlist in raw)
+        playlist.copyWith(
+          tracks: List<EchoTrack>.unmodifiable([
+            for (final track in playlist.tracks)
+              if (_visibleUnder(track, allowed)) track,
+          ]),
+        ),
+    ]);
+    _playlistsVisibleCache = visible;
+    _playlistsVisibleAllowed = allowed;
+    return visible;
+  }
 
   /// Encodes raw playlists, or null when any track cannot be
   /// persisted — a mutation must refuse rather than silently
@@ -857,8 +1078,26 @@ class EchoLibraryStore extends ChangeNotifier {
 
   // ---- history ----
 
-  List<EchoHistoryEntry> get history {
-    final raw = _read()['history'];
+  List<EchoHistoryEntry> _historyRaw(
+    ProfileId profileId,
+    Map<String, dynamic> current,
+  ) {
+    final raw = current['history'];
+    final cached = _historyCache;
+    if (cached != null &&
+        _historyCacheProfile == profileId &&
+        identical(_historyCacheRaw, raw)) {
+      return cached;
+    }
+    final parsed = _parseHistoryRaw(raw);
+    _historyCacheRaw = raw;
+    _historyCacheProfile = profileId;
+    _historyCache = parsed;
+    _historyVisibleCache = null;
+    return parsed;
+  }
+
+  List<EchoHistoryEntry> _parseHistoryRaw(Object? raw) {
     if (raw is! List) return const [];
     final out = <EchoHistoryEntry>[];
     final seen = <String>{};
@@ -871,7 +1110,6 @@ class EchoLibraryStore extends ChangeNotifier {
       if (entry is! Map) continue;
       final track = echoTrackFromStored(entry['track']);
       if (track == null || !seen.add(echoTrackIdentity(track))) continue;
-      if (!isVisible(track)) continue;
       out.add(
         EchoHistoryEntry(
           track: track,
@@ -885,7 +1123,23 @@ class EchoLibraryStore extends ChangeNotifier {
       );
     }
     out.sort((a, b) => b.playedAtMs.compareTo(a.playedAtMs));
-    return out;
+    return List.unmodifiable(out);
+  }
+
+  List<EchoHistoryEntry> get history {
+    final raw = _historyRaw(_profileId, _read());
+    final allowed = explicitAllowed;
+    final cached = _historyVisibleCache;
+    if (cached != null && _historyVisibleAllowed == allowed) {
+      return cached;
+    }
+    final visible = List<EchoHistoryEntry>.unmodifiable([
+      for (final entry in raw)
+        if (_visibleUnder(entry.track, allowed)) entry,
+    ]);
+    _historyVisibleCache = visible;
+    _historyVisibleAllowed = allowed;
+    return visible;
   }
 
   /// Records a track that actually started playing. Incognito
@@ -977,55 +1231,150 @@ class EchoLibraryStore extends ChangeNotifier {
   EchoQueueSnapshot? get savedQueue {
     final raw = _read()['queue'];
     if (raw is! Map) return null;
+    final rawTracks = raw['tracks'];
+    if (rawTracks is! List) return null;
     // Duplicates are legitimate in a queue: no dedupe, or the
-    // saved index points at the wrong entry (MEDIUM-1).
-    final stored = _tracksFromStored(
-      raw['tracks'],
-      echoMaxQueueTracks,
-      dedupe: false,
-    );
+    // saved index points at the wrong entry (MEDIUM-1). Each
+    // surviving track keeps its original position, so a
+    // corrupt entry before the saved index cannot shift the
+    // landing track (fix2 LOW: corrupt index mapping) and
+    // the stored source order maps through corrupt and
+    // gated entries exactly.
+    final stored = <({int at, EchoTrack track})>[];
+    var scanned = 0;
+    for (var i = 0; i < rawTracks.length; i++) {
+      if (stored.length >= echoMaxQueueTracks ||
+          ++scanned > echoMaxQueueTracks * 8 + 64) {
+        break;
+      }
+      final track = echoTrackFromStored(rawTracks[i]);
+      if (track != null) stored.add((at: i, track: track));
+    }
+    if (stored.isEmpty) return null;
     final rawIndex = raw['index'] is num
-        ? (raw['index'] as num).toInt().clamp(0, max(0, stored.length - 1))
+        ? (raw['index'] as num).toInt().clamp(0, rawTracks.length - 1)
         : 0;
+    // Stored source order: original positions in handed-over
+    // order. Anything but an exact permutation of the
+    // surviving positions falls back to play order.
+    final validAt = {for (final entry in stored) entry.at};
+    var sourceAt = [for (final entry in stored) entry.at];
+    final rawSource = raw['sourceOrder'];
+    if (rawSource is List) {
+      // Positions of corrupt entries are simply skipped;
+      // every surviving position must appear exactly once.
+      final candidate = <int>[];
+      final seen = <int>{};
+      var valid = true;
+      for (final value in rawSource) {
+        if (value is! num) {
+          valid = false;
+          break;
+        }
+        final at = value.toInt();
+        if (!validAt.contains(at)) continue;
+        if (!seen.add(at)) {
+          valid = false;
+          break;
+        }
+        candidate.add(at);
+      }
+      if (valid && candidate.length == stored.length) {
+        sourceAt = candidate;
+      }
+    }
+    final sourceRank = <int, int>{
+      for (var i = 0; i < sourceAt.length; i++) sourceAt[i]: i,
+    };
     final tracks = <EchoTrack>[];
+    final visibleAt = <int>[];
     int? index;
     int? firstVisibleAfter;
     var lastVisibleBefore = 0;
-    for (var i = 0; i < stored.length; i++) {
-      if (!isVisible(stored[i])) continue;
-      if (i < rawIndex) lastVisibleBefore = tracks.length;
-      if (i == rawIndex) index = tracks.length;
-      if (i > rawIndex) firstVisibleAfter ??= tracks.length;
-      tracks.add(stored[i]);
+    for (final entry in stored) {
+      if (!isVisible(entry.track)) continue;
+      if (entry.at < rawIndex) lastVisibleBefore = tracks.length;
+      if (entry.at == rawIndex) index = tracks.length;
+      if (entry.at > rawIndex) firstVisibleAfter ??= tracks.length;
+      visibleAt.add(entry.at);
+      tracks.add(entry.track);
     }
-    if (tracks.isEmpty) return null;
+    final visiblePosition = <int, int>{
+      for (var i = 0; i < visibleAt.length; i++) visibleAt[i]: i,
+    };
+    // Visible source order as indices into [tracks].
+    final sourceOrder = <int>[
+      for (final at in sourceAt)
+        if (visiblePosition.containsKey(at)) visiblePosition[at]!,
+    ];
+    // Hidden explicit tracks keep their exact anchors so a
+    // mutation while gated merges them back (MEDIUM-5) and
+    // reopening the gate restores them in place.
+    final hidden = <EchoQueueHiddenTrack>[];
+    final hiddenAt = <int>[];
+    for (final entry in stored) {
+      if (isVisible(entry.track)) continue;
+      var playAfter = -1;
+      var sourceAfter = -1;
+      for (var i = 0; i < visibleAt.length; i++) {
+        if (visibleAt[i] < entry.at) playAfter = i;
+        if ((sourceRank[visibleAt[i]] ?? 0) <
+            (sourceRank[entry.at] ?? 0)) {
+          sourceAfter = i;
+        }
+      }
+      hiddenAt.add(entry.at);
+      hidden.add(
+        EchoQueueHiddenTrack(
+          track: entry.track,
+          playAfterVisible: playAfter,
+          sourceAfterVisible: sourceAfter,
+        ),
+      );
+    }
+    final hiddenBySource = [...hiddenAt]
+      ..sort(
+        (a, b) => (sourceRank[a] ?? 0).compareTo(sourceRank[b] ?? 0),
+      );
     return EchoQueueSnapshot(
-      tracks: tracks,
-      // Land on the saved track; when the gate hides it, the
-      // first visible one after it, else the last before it.
-      index: index ?? firstVisibleAfter ?? lastVisibleBefore,
+      tracks: List.unmodifiable(tracks),
+      // Land on the saved track; when the gate hides it (or
+      // it was corrupt), the first visible one after it,
+      // else the last before it.
+      index: tracks.isEmpty
+          ? 0
+          : index ?? firstVisibleAfter ?? lastVisibleBefore,
       shuffle: raw['shuffle'] == true,
       repeat: switch (raw['repeat']) {
         'all' => EchoRepeatMode.all,
         'one' => EchoRepeatMode.one,
         _ => EchoRepeatMode.off,
       },
+      sourceOrder: List.unmodifiable(sourceOrder),
+      hiddenTracks: List.unmodifiable(hidden),
+      hiddenSourceOrder: List.unmodifiable([
+        for (final at in hiddenBySource) hiddenAt.indexOf(at),
+      ]),
     );
   }
 
   /// Persists the live queue. An empty queue clears the
-  /// snapshot (a deletion, allowed under incognito). A queue
-  /// containing explicit tracks is refused while the gate is
-  /// closed, so a new explicit track can never be introduced
-  /// into storage then — and the previously saved queue,
-  /// explicit tracks included, survives untouched instead of
-  /// being silently stripped. [expectedProfileId] is the
-  /// profile the queue belongs to.
+  /// snapshot (a deletion, allowed under incognito).
+  /// [sourceOrder] is the handed-over order as indices into
+  /// [tracks], persisted so a restored shuffled queue can
+  /// still unshuffle (MEDIUM-3). While the gate is closed a
+  /// queue may carry explicit tracks only when every one of
+  /// them is already in the saved queue — that is the hidden
+  /// snapshot merging back after a purge/filtered restore
+  /// (fix2 MEDIUM-5), never a new explicit track being
+  /// introduced into storage while gated. [expectedProfileId]
+  /// is the profile the queue belongs to.
   Future<bool> saveQueue(
     List<EchoTrack> tracks,
     int index, {
     required bool shuffle,
     required EchoRepeatMode repeat,
+    List<int> sourceOrder = const [],
     ProfileId? expectedProfileId,
   }) {
     final ctx = _capture();
@@ -1033,8 +1382,16 @@ class EchoLibraryStore extends ChangeNotifier {
       return Future<bool>.value(false);
     }
     final copy = List<EchoTrack>.of(tracks);
+    final sourceCopy = List<int>.of(sourceOrder);
     return _serial.run(
-      () => _saveQueue(copy, index, shuffle: shuffle, repeat: repeat, ctx: ctx),
+      () => _saveQueue(
+        copy,
+        index,
+        shuffle: shuffle,
+        repeat: repeat,
+        sourceOrder: sourceCopy,
+        ctx: ctx,
+      ),
     );
   }
 
@@ -1043,6 +1400,7 @@ class EchoLibraryStore extends ChangeNotifier {
     int index, {
     required bool shuffle,
     required EchoRepeatMode repeat,
+    required List<int> sourceOrder,
     required _LibraryContext ctx,
   }) async {
     if (!_stillCurrent(ctx)) return false;
@@ -1056,7 +1414,29 @@ class EchoLibraryStore extends ChangeNotifier {
     }
     if (ctx.incognito) return false;
     if (!ctx.explicitAllowed && tracks.any((t) => t.isExplicit)) {
-      return false;
+      // Hidden-snapshot merge only: each explicit occurrence
+      // must already be saved, counted with duplicates.
+      final savedRaw = current['queue'];
+      final savedTracks = savedRaw is Map
+          ? _tracksFromStored(
+              savedRaw['tracks'],
+              echoMaxQueueTracks,
+              dedupe: false,
+            )
+          : const <EchoTrack>[];
+      final savedExplicit = <String, int>{};
+      for (final track in savedTracks) {
+        if (!track.isExplicit) continue;
+        final identity = echoTrackIdentity(track);
+        savedExplicit[identity] = (savedExplicit[identity] ?? 0) + 1;
+      }
+      for (final track in tracks) {
+        if (!track.isExplicit) continue;
+        final identity = echoTrackIdentity(track);
+        final left = savedExplicit[identity] ?? 0;
+        if (left <= 0) return false;
+        savedExplicit[identity] = left - 1;
+      }
     }
     // Cap by windowing around the current index, so the saved
     // index always points at the track that was current.
@@ -1074,6 +1454,17 @@ class EchoLibraryStore extends ChangeNotifier {
     );
     final encoded = _tracksToStored(capped);
     if (encoded == null) return false;
+    // Source order, validated as a permutation and remapped
+    // into the capped window; anything else is play order.
+    var storedSource = [for (var i = 0; i < capped.length; i++) i];
+    if (sourceOrder.length == tracks.length &&
+        sourceOrder.toSet().length == tracks.length &&
+        sourceOrder.every((at) => at >= 0 && at < tracks.length)) {
+      storedSource = [
+        for (final at in sourceOrder)
+          if (at >= start && at < start + capped.length) at - start,
+      ];
+    }
     return _write(
       _payloadWith(
         current,
@@ -1082,6 +1473,7 @@ class EchoLibraryStore extends ChangeNotifier {
           'index': clampedIndex - start,
           'shuffle': shuffle,
           'repeat': repeat.name,
+          'sourceOrder': storedSource,
         },
       ),
       ctx,
@@ -1097,7 +1489,7 @@ class EchoLibraryStore extends ChangeNotifier {
   Future<void> _forgetProfile(ProfileId profileId) async {
     if (profileId == kDefaultProfileId) return;
     await _box.delete(_scopedKey(profileId));
-    _invalidateFavoritesCache();
+    _invalidateCaches();
     notifyListeners();
   }
 }

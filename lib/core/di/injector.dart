@@ -1844,13 +1844,14 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
           ),
         );
       },
-      onQueueChanged: (queue, index, shuffle, repeat, profileId) {
+      onQueueChanged: (queue, index, shuffle, repeat, sourceOrder, profileId) {
         unawaited(
           echoLibrary.saveQueue(
             queue,
             index,
             shuffle: shuffle,
             repeat: repeat,
+            sourceOrder: sourceOrder,
             expectedProfileId: profileId == null
                 ? null
                 : ProfileId(profileId),
@@ -1869,6 +1870,8 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
   PlaybackPrefs.nsfwSourcesChanges.addListener(() {
     if (!sl<PlaybackPrefs>().nsfwSources) {
       echoManager.handleNsfwGateClosed();
+    } else {
+      echoManager.handleNsfwGateReopened();
     }
   });
   // DEX trust gate (ronde 52/59): verify installed Echo APKs

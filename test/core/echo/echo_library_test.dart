@@ -544,7 +544,9 @@ void main() {
       expect(await store.toggleFavorite(dirty), isTrue);
       final stored = store.favorites.single.trackJson;
       expect(stored['id'], 'a');
-      expect(stored['url'], 'https://example.test/watch/a');
+      // fix2 MEDIUM-6: every URL goes, even a watch-page URL
+      // under an innocent key.
+      expect(stored.containsKey('url'), isFalse);
       expect((stored['extras'] as Map)['seed'], 'keep-me');
       final raw = Hive.box<dynamic>(EchoLibraryStore.boxName)
           .get(EchoLibraryStore.payloadKey)
@@ -668,7 +670,7 @@ void main() {
         backend: backend,
         random: Random(7),
         onTrackStarted: (t, profileId) => started.add(t.id),
-        onQueueChanged: (queue, index, shuffle, repeat, profileId) =>
+        onQueueChanged: (queue, index, shuffle, repeat, sourceOrder, profileId) =>
             queueEvents.add(queue.length),
       );
     });
@@ -909,9 +911,12 @@ void main() {
       expect(player.queue.map((t) => t.id), ['a', 'b']);
       expect(player.current!.id, 'a');
       expect(player.state, EchoPlaybackState.playing);
-      // No queue-changed save: the persisted queue keeps the
-      // explicit track for when the gate reopens.
-      expect(queueEvents, hasLength(eventsBefore));
+      // The merged queue is published with the hidden
+      // explicit track included, so the persisted queue
+      // keeps it for when the gate reopens (fix2 MEDIUM-5).
+      expect(queueEvents.length, greaterThan(eventsBefore));
+      expect(queueEvents.last, 3);
+      expect(player.hiddenCount, 1);
     });
 
     test('LOW: pause while resolving keeps the queue paused', () async {
@@ -972,4 +977,460 @@ void main() {
     });
 
   });
+  group('R76 fix2 regressions', () {
+    test('MEDIUM-6: every URL/key variant is stripped, safe data kept',
+        () async {
+      final dirty = track(
+        'a',
+        trackJson: {
+          'id': 'a',
+          'title': 'Song A',
+          'durationMs': 180000,
+          'extras': {
+            'seed': 'keep-me',
+            'list': ['keep-too', 'https://cdn.example.test/x', 7],
+          },
+          // Sensitive keys in every spelling.
+          'jwt': 'v1',
+          'manifestUrl': 'v2',
+          'src': 'v3',
+          'sourceUrl': 'v4',
+          'downloadUrl': 'v5',
+          'playUrl': 'v6',
+          'playback': 'v7',
+          'tokenValue': 'v8',
+          'authHeader': 'v9',
+          'x-auth-token': 'v10',
+          'bearer': 'v11',
+          'sessionId': 'v12',
+          'api_key': 'v13',
+          'client_secret': 'v14',
+          'private_key': 'v15',
+          'cookieHeader': 'v16',
+          'stream_link': 'v17',
+          'hlsUrl': 'v18',
+          'dashManifest': 'v19',
+          'm3u8': 'v20',
+          'endpoint': 'v21',
+          'cdnUrl': 'v22',
+          'href': 'v23',
+          'link': 'v24',
+          'uri': 'v25',
+          'url': 'v26',
+          'media': 'v27',
+          'audio': 'v28',
+          'file': 'v29',
+          'signedUrl': 'v30',
+          'refreshTokenValue': 'v31',
+          'userId': 'v32',
+          'host': 'v33',
+          'referer': 'v34',
+          'userAgent': 'v35',
+          'headersList': 'v36',
+          'playlistId': 'v37',
+          'nested': {'deep': {'play_url': 'v38', 'seed': 'deep-keep'}},
+          // Innocent keys, credential/URL values in every form.
+          'a1': 'https://cdn.example.test/stream',
+          'a2': '//cdn.example.test/stream',
+          'a3': 'magnet:?xt=urn:btih:abc',
+          'a4': 'data:audio/mp3;base64,AAAA',
+          'a5': 'blob:https://example.test/123',
+          'a6': 'www.example.test/watch',
+          'a7': 'cdn.example.test/stream',
+          'a8': 'https%3A%2F%2Fcdn.example.test%2Fx',
+          'a9': 'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.signaturepart',
+          'a10': 'Bearer abcdefghijklmnopqrstuvwxyz',
+          'a11': 'Ab3dEf6hIjKlMnOpQrStUvWxYz0123456789abcdEFGH',
+          'a12': 'Authorization: Bearer abc',
+          'a13': '?token=abc123',
+          'a14': 'track.mp3',
+          'a15': 'ftp://example.test/x',
+        },
+      );
+      expect(await store.toggleFavorite(dirty), isTrue);
+      expect(store.favorites.single.trackJson, {
+        'id': 'a',
+        'title': 'Song A',
+        'durationMs': 180000,
+        'extras': {
+          'seed': 'keep-me',
+          'list': ['keep-too', 7],
+        },
+        'nested': {
+          'deep': {'seed': 'deep-keep'},
+        },
+      });
+      final raw = Hive.box<dynamic>(EchoLibraryStore.boxName)
+          .get(EchoLibraryStore.payloadKey)
+          .toString();
+      for (var i = 1; i <= 38; i++) {
+        expect(raw, isNot(contains('v$i')), reason: 'v$i');
+      }
+      expect(raw, isNot(contains('example.test/stream')));
+      expect(raw, isNot(contains('Bearer')));
+      expect(raw, isNot(contains('eyJ')));
+    });
+
+    test('MEDIUM-5: saveQueue merge allows only pre-saved explicit',
+        () async {
+      await store.saveQueue(
+        [track('x', explicit: true)],
+        0,
+        shuffle: false,
+        repeat: EchoRepeatMode.off,
+      );
+      nsfw = false;
+      // Hidden snapshot merging back: allowed.
+      expect(
+        await store.saveQueue(
+          [track('a'), track('x', explicit: true)],
+          0,
+          shuffle: false,
+          repeat: EchoRepeatMode.off,
+        ),
+        isTrue,
+      );
+      // A second occurrence was never saved: refused.
+      expect(
+        await store.saveQueue(
+          [track('x', explicit: true), track('x', explicit: true)],
+          0,
+          shuffle: false,
+          repeat: EchoRepeatMode.off,
+        ),
+        isFalse,
+      );
+      // A brand-new explicit track while gated: refused.
+      expect(
+        await store.saveQueue(
+          [track('a'), track('z', explicit: true)],
+          0,
+          shuffle: false,
+          repeat: EchoRepeatMode.off,
+        ),
+        isFalse,
+      );
+      expect(store.savedQueue!.hiddenTracks.single.track.id, 'x');
+    });
+
+    test('MEDIUM-7: playlists/history/favorites memoised per payload',
+        () async {
+      await store.toggleFavorite(track('a'));
+      await store.createPlaylist('Mix', tracks: [track('b')]);
+      await store.recordHistory(track('c'));
+      expect(identical(store.favorites, store.favorites), isTrue);
+      expect(identical(store.playlists, store.playlists), isTrue);
+      expect(identical(store.history, store.history), isTrue);
+      expect(
+        identical(store.favoriteIdentities, store.favoriteIdentities),
+        isTrue,
+      );
+      final before = store.playlists;
+      nsfw = false;
+      expect(identical(before, store.playlists), isFalse);
+      expect(identical(store.playlists, store.playlists), isTrue);
+      nsfw = true;
+      await store.toggleFavorite(track('d'));
+      expect(store.favorites.map((t) => t.id), ['d', 'a']);
+    });
+
+    test('LOW: savedQueue corrupt entries keep index/source mapping',
+        () async {
+      final box = Hive.box<dynamic>(EchoLibraryStore.boxName);
+      await box.put(EchoLibraryStore.payloadKey, {
+        'v': 1,
+        'queue': {
+          'tracks': [
+            echoTrackToStored(track('a')),
+            'junk',
+            echoTrackToStored(track('b')),
+            echoTrackToStored(track('c')),
+          ],
+          'index': 2,
+          'shuffle': true,
+          'repeat': 'off',
+          'sourceOrder': [3, 2, 0, 1],
+        },
+      });
+      final saved = store.savedQueue!;
+      expect(saved.tracks.map((t) => t.id), ['a', 'b', 'c']);
+      expect(saved.index, 1);
+      expect(saved.tracks[saved.index].id, 'b');
+      expect(saved.sourceOrder, [2, 1, 0]);
+    });
+
+    EchoPlayer wiredPlayer(_FakeManager manager, _FakeBackend backend) {
+      return EchoPlayer(
+        manager: manager,
+        backend: backend,
+        random: Random(7),
+        onQueueChanged:
+            (queue, index, shuffle, repeat, sourceOrder, profileId) {
+              store.saveQueue(
+                queue,
+                index,
+                shuffle: shuffle,
+                repeat: repeat,
+                sourceOrder: sourceOrder,
+                expectedProfileId: profileId == null
+                    ? null
+                    : ProfileId(profileId),
+              );
+            },
+      );
+    }
+
+    test('MEDIUM-5: purge then mutations preserve hidden snapshot',
+        () async {
+      final manager = _FakeManager();
+      final backend = _FakeBackend();
+      final player = wiredPlayer(manager, backend);
+      addTearDown(player.dispose);
+      await player.playQueue(
+        [track('a'), track('x', explicit: true), track('b')],
+        0,
+      );
+      await settle();
+      expect(store.savedQueue!.tracks.map((t) => t.id), ['a', 'x', 'b']);
+      nsfw = false;
+      manager.nsfw = false;
+      manager.handleNsfwGateClosed();
+      await settle();
+      expect(player.queue.map((t) => t.id), ['a', 'b']);
+      expect(player.hiddenCount, 1);
+      expect(store.savedQueue!.hiddenTracks.single.track.id, 'x');
+      // Mutations while gated must not overwrite the hidden x.
+      player.moveInQueue(1, 0);
+      await settle();
+      expect(player.queue.map((t) => t.id), ['b', 'a']);
+      expect(store.savedQueue!.hiddenTracks.single.track.id, 'x');
+      await player.playNext(track('y'));
+      await settle();
+      expect(player.queue.map((t) => t.id), ['b', 'a', 'y']);
+      expect(store.savedQueue!.hiddenTracks.single.track.id, 'x');
+      player.setRepeat(EchoRepeatMode.all);
+      await settle();
+      expect(store.savedQueue!.hiddenTracks.single.track.id, 'x');
+      // Gate reopen restores x at its anchor (after a).
+      nsfw = true;
+      manager.nsfw = true;
+      manager.handleNsfwGateReopened();
+      await settle();
+      expect(player.queue.map((t) => t.id), ['b', 'a', 'x', 'y']);
+      expect(player.current!.id, 'a');
+      expect(player.hiddenCount, 0);
+    });
+
+    test('MEDIUM-5: filtered restore then mutation preserves hidden',
+        () async {
+      await store.saveQueue(
+        [track('a'), track('x', explicit: true), track('b')],
+        0,
+        shuffle: true,
+        repeat: EchoRepeatMode.off,
+        sourceOrder: [2, 0, 1],
+      );
+      nsfw = false;
+      final saved = store.savedQueue!;
+      expect(saved.tracks.map((t) => t.id), ['a', 'b']);
+      expect(saved.hiddenTracks.single.track.id, 'x');
+      expect(saved.sourceOrder, [1, 0]);
+      final manager = _FakeManager()..nsfw = false;
+      final backend = _FakeBackend();
+      final player = wiredPlayer(manager, backend);
+      addTearDown(player.dispose);
+      player.restoreQueue(saved);
+      expect(player.queue.map((t) => t.id), ['a', 'b']);
+      expect(player.hiddenCount, 1);
+      await player.addToQueue(track('y'));
+      await settle();
+      expect(store.savedQueue!.hiddenTracks.single.track.id, 'x');
+      nsfw = true;
+      manager.nsfw = true;
+      manager.handleNsfwGateReopened();
+      await settle();
+      expect(player.queue.map((t) => t.id), ['a', 'x', 'b', 'y']);
+      expect(player.state, EchoPlaybackState.paused);
+    });
+
+    test('MEDIUM-3: reorder while shuffled survives unshuffle, all seeds',
+        () async {
+      for (var seed = 0; seed < 30; seed++) {
+        final manager = _FakeManager();
+        final backend = _FakeBackend();
+        final player = EchoPlayer(
+          manager: manager,
+          backend: backend,
+          random: Random(seed),
+        );
+        player.setShuffle(true);
+        await player.playQueue(
+          [for (var i = 0; i < 8; i++) track('t$i')],
+          seed % 8,
+        );
+        final from = (seed * 3 + 1) % 8;
+        var to = (seed * 5 + 2) % 8;
+        if (to == from) to = (to + 1) % 8;
+        player.moveInQueue(from, to);
+        final arranged = player.queue.map((t) => t.id).toList();
+        final currentId = player.current!.id;
+        player.setShuffle(false);
+        expect(
+          player.queue.map((t) => t.id),
+          arranged,
+          reason: 'seed $seed move $from->$to',
+        );
+        expect(player.current!.id, currentId, reason: 'seed $seed');
+        player.dispose();
+      }
+    });
+
+    test('MEDIUM-3: snapshot sourceOrder restores unshuffle order',
+        () async {
+      final manager = _FakeManager();
+      final backend = _FakeBackend();
+      List<EchoTrack>? eventQueue;
+      List<int>? eventSource;
+      var eventIndex = -1;
+      final player = EchoPlayer(
+        manager: manager,
+        backend: backend,
+        random: Random(7),
+        onQueueChanged:
+            (queue, index, shuffle, repeat, sourceOrder, profileId) {
+              eventQueue = queue;
+              eventIndex = index;
+              eventSource = sourceOrder;
+            },
+      );
+      addTearDown(player.dispose);
+      player.setShuffle(true);
+      await player.playQueue(
+        [track('a'), track('b'), track('c'), track('d'), track('e')],
+        2,
+      );
+      final sourceIds = [for (final i in eventSource!) eventQueue![i].id];
+      expect(sourceIds, ['a', 'b', 'c', 'd', 'e']);
+      await store.saveQueue(
+        eventQueue!,
+        eventIndex,
+        shuffle: true,
+        repeat: EchoRepeatMode.off,
+        sourceOrder: eventSource!,
+      );
+      final saved = store.savedQueue!;
+      expect(saved.sourceOrder, eventSource);
+      final restored = EchoPlayer(
+        manager: _FakeManager(),
+        backend: _FakeBackend(),
+        random: Random(1),
+      );
+      addTearDown(restored.dispose);
+      restored.restoreQueue(saved);
+      expect(restored.current!.id, 'c');
+      restored.setShuffle(false);
+      expect(restored.queue.map((t) => t.id), ['c', 'a', 'b', 'd', 'e']);
+    });
+
+    test('LOW: all-gated restore clears old queue; reopen restores',
+        () async {
+      final manager = _FakeManager();
+      final backend = _FakeBackend();
+      final player = wiredPlayer(manager, backend);
+      addTearDown(player.dispose);
+      await player.playQueue([track('a')], 0);
+      await settle();
+      manager.profile = 'other-1';
+      manager.nsfw = false;
+      nsfw = false;
+      player.restoreQueue(
+        EchoQueueSnapshot(
+          tracks: [track('x', explicit: true)],
+          index: 0,
+          shuffle: false,
+          repeat: EchoRepeatMode.off,
+        ),
+      );
+      expect(player.current, isNull);
+      expect(player.queue, isEmpty);
+      expect(player.hiddenCount, 1);
+      expect(player.state, EchoPlaybackState.idle);
+      manager.nsfw = true;
+      nsfw = true;
+      manager.handleNsfwGateReopened();
+      await settle();
+      expect(player.queue.map((t) => t.id), ['x']);
+      expect(player.current!.id, 'x');
+      expect(player.state, EchoPlaybackState.paused);
+    });
+
+    test('LOW: stopForExtension keeps other persisted tracks', () async {
+      final manager = _FakeManager();
+      final backend = _FakeBackend();
+      final player = wiredPlayer(manager, backend);
+      addTearDown(player.dispose);
+      await player.playQueue([
+        track('a'),
+        track('b', extensionKey: 'repo@beta'),
+        track('c'),
+      ], 0);
+      await settle();
+      player.stopForExtension('repo@beta');
+      await settle();
+      expect(player.queue.map((t) => t.id), ['a', 'c']);
+      expect(store.savedQueue!.tracks.map((t) => t.id), ['a', 'c']);
+      // Current track's extension stops: others survive,
+      // paused, in live queue and persisted snapshot.
+      player.stopForExtension('repo@alpha');
+      await settle();
+      expect(player.queue, isEmpty);
+      expect(player.current, isNull);
+      expect(store.savedQueue, isNull);
+
+      await player.playQueue([
+        track('a'),
+        track('b', extensionKey: 'repo@beta'),
+        track('c'),
+      ], 0);
+      await settle();
+      player.stopForExtension('repo@alpha');
+      await settle();
+      expect(player.queue.map((t) => t.id), ['b']);
+      expect(player.current!.id, 'b');
+      expect(player.state, EchoPlaybackState.paused);
+      expect(store.savedQueue!.tracks.map((t) => t.id), ['b']);
+    });
+    test('MEDIUM-5: gate closes on current, mutation, reopen restores',
+        () async {
+      final manager = _FakeManager();
+      final backend = _FakeBackend();
+      final player = wiredPlayer(manager, backend);
+      addTearDown(player.dispose);
+      await player.playQueue(
+        [track('a'), track('x', explicit: true), track('b')],
+        1,
+      );
+      await settle();
+      nsfw = false;
+      manager.nsfw = false;
+      manager.handleNsfwGateClosed();
+      await settle();
+      expect(player.queue.map((t) => t.id), ['a', 'b']);
+      expect(player.current!.id, 'b');
+      expect(player.state, EchoPlaybackState.paused);
+      expect(player.hiddenCount, 1);
+      await player.removeFromQueue(0);
+      await settle();
+      expect(player.queue.map((t) => t.id), ['b']);
+      expect(store.savedQueue!.hiddenTracks.single.track.id, 'x');
+      nsfw = true;
+      manager.nsfw = true;
+      manager.handleNsfwGateReopened();
+      await settle();
+      expect(player.queue.map((t) => t.id), ['x', 'b']);
+      expect(player.current!.id, 'b');
+    });
+
+  });
+
 }

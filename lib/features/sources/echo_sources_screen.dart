@@ -57,11 +57,29 @@ class _EchoSourcesScreenState extends State<EchoSourcesScreen> {
   var _playlistsLimit = 20;
   final Map<String, int> _playlistLimits = {};
 
+  // Aggregate library render budget (fix2 MEDIUM-7): per-
+  // section pages alone still multiplied out (20 playlists
+  // x 50 tracks + 50 favorites + 50 history built eagerly
+  // in one Column, rebuilt on every position tick). The
+  // whole library section now builds at most this many
+  // track rows until a see-more tap grows the budget.
+  static const int _libraryBudgetPage = 120;
+  var _libraryBudget = _libraryBudgetPage;
+
   // Which profile the persisted queue was last restored for,
   // so a profile switch (or incognito ending) restores that
   // profile's queue instead of only restoring once at open.
   String? _restoredForProfile;
+  bool? _restoredExplicitAllowed;
   var _restoreScheduled = false;
+
+  // Search-result context: explicit results are purged the
+  // moment the gate closes, and all results when the
+  // profile changes, instead of lingering under the new
+  // context (fix2 MEDIUM-5). Render also filters, so the
+  // frame before this post-frame purge cannot leak them.
+  String? _searchProfile;
+  bool? _searchExplicitAllowed;
 
   bool get _isTv => sl.isRegistered<AppMode>() && sl<AppMode>().isTv;
   EchoManager get _manager => sl<EchoManager>();
@@ -89,21 +107,50 @@ class _EchoSourcesScreenState extends State<EchoSourcesScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _restoreScheduled = false;
       if (!mounted) return;
+      final profileId = _manager.currentProfileId;
+      final allowed = _library.explicitAllowed;
+      if (_searchProfile != null && _searchProfile != profileId) {
+        if (_tracks.isNotEmpty) {
+          setState(() {
+            _tracks = const [];
+            _searchLimit = _renderPage;
+          });
+        }
+      } else if (_searchExplicitAllowed == true &&
+          !allowed &&
+          _tracks.any((track) => track.isExplicit)) {
+        setState(() {
+          _tracks = [
+            for (final track in _tracks)
+              if (!track.isExplicit) track,
+          ];
+        });
+      }
+      _searchProfile = profileId;
+      _searchExplicitAllowed = allowed;
       if (IncognitoMode.on) {
         if (_player.state == EchoPlaybackState.paused &&
             _player.current != null) {
           _player.stop(clearPersistedQueue: false);
         }
         _restoredForProfile = null;
+        _restoredExplicitAllowed = null;
         return;
       }
-      final profileId = _manager.currentProfileId;
       if (_player.current != null) {
         _restoredForProfile = profileId;
+        _restoredExplicitAllowed = allowed;
         return;
       }
-      if (_restoredForProfile == profileId) return;
+      // Restore again when the profile changes OR the gate
+      // flips (fix2 LOW: gate reopen restores an all-gated
+      // queue that could not restore while closed).
+      if (_restoredForProfile == profileId &&
+          _restoredExplicitAllowed == allowed) {
+        return;
+      }
       _restoredForProfile = profileId;
+      _restoredExplicitAllowed = allowed;
       final saved = _library.savedQueue;
       if (saved != null) _player.restoreQueue(saved);
     });
@@ -219,12 +266,17 @@ class _EchoSourcesScreenState extends State<EchoSourcesScreen> {
   Future<void> _searchTracks() async {
     final query = _trackQuery.text.trim();
     if (query.isEmpty || _searching) return;
+    final profileId = _manager.currentProfileId;
     setState(() => _searching = true);
     try {
       final tracks = await _manager.search(query);
-      if (mounted) {
+      if (mounted && _manager.currentProfileId == profileId) {
         setState(() {
-          _tracks = tracks;
+          // Gate may have closed while searching: explicit
+          // results never land in state under a closed gate.
+          _tracks = _library.explicitAllowed
+              ? tracks
+              : [for (final track in tracks) if (!track.isExplicit) track];
           _searchLimit = _renderPage;
         });
       }
@@ -279,6 +331,13 @@ class _EchoSourcesScreenState extends State<EchoSourcesScreen> {
           // One favorites parse per build, shared by every
           // track row (MEDIUM-7).
           final favoriteIds = _library.favoriteIdentities;
+          // Explicit search results are filtered at render
+          // too, so a gate/profile change hides them in the
+          // very next frame (fix2 MEDIUM-5).
+          final visibleTracks = [
+            for (final track in _tracks)
+              if (_library.isVisible(track)) track,
+          ];
           return ListView(
             padding: const EdgeInsets.fromLTRB(20, 12, 20, 40),
             children: [
@@ -342,23 +401,24 @@ class _EchoSourcesScreenState extends State<EchoSourcesScreen> {
                         ),
                       ],
                     ),
-                    if (_tracks.isEmpty && !_searching)
+                    if (visibleTracks.isEmpty && !_searching)
                       Padding(
                         padding: const EdgeInsets.only(top: 12),
                         child: Text(l10n.echoNoTracks, style: AppText.caption),
                       ),
                     for (
                       var i = 0;
-                      i < _tracks.length && i < _searchLimit;
+                      i < visibleTracks.length && i < _searchLimit;
                       i++
                     )
                       _trackRow(
                         context,
-                        _tracks[i],
+                        visibleTracks[i],
                         i,
                         favoriteIds: favoriteIds,
+                        queueContext: visibleTracks,
                       ),
-                    if (_tracks.length > _searchLimit)
+                    if (visibleTracks.length > _searchLimit)
                       _seeMoreButton(
                         () => setState(() => _searchLimit += _renderPage),
                       ),
@@ -981,6 +1041,27 @@ class _EchoSourcesScreenState extends State<EchoSourcesScreen> {
     final playlists = _library.playlists;
     final history = _library.history;
     final historyTracks = [for (final entry in history) entry.track];
+    // Aggregate budget allocation across sections (fix2
+    // MEDIUM-7): favorites, then playlist tracks, then
+    // history share one row budget; see-more grows it.
+    var remaining = _libraryBudget;
+    int takeRows(int length, int limit) {
+      var count = length < limit ? length : limit;
+      if (count > remaining) count = remaining;
+      if (count < 0) count = 0;
+      remaining -= count;
+      return count;
+    }
+
+    final favoritesRendered = takeRows(favorites.length, _favoritesLimit);
+    final playlistRendered = <String, int>{
+      for (final playlist in playlists.take(_playlistsLimit))
+        playlist.id: takeRows(
+          playlist.tracks.length,
+          _playlistLimits[playlist.id] ?? _renderPage,
+        ),
+    };
+    final historyRendered = takeRows(history.length, _historyLimit);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -1008,11 +1089,7 @@ class _EchoSourcesScreenState extends State<EchoSourcesScreen> {
               ),
               if (favorites.isEmpty)
                 Text(l10n.echoNoFavorites, style: AppText.caption),
-              for (
-                var i = 0;
-                i < favorites.length && i < _favoritesLimit;
-                i++
-              )
+              for (var i = 0; i < favoritesRendered; i++)
                 _trackRow(
                   context,
                   favorites[i],
@@ -1020,9 +1097,12 @@ class _EchoSourcesScreenState extends State<EchoSourcesScreen> {
                   favoriteIds: favoriteIds,
                   queueContext: favorites,
                 ),
-              if (favorites.length > _favoritesLimit)
+              if (favorites.length > favoritesRendered)
                 _seeMoreButton(
-                  () => setState(() => _favoritesLimit += _renderPage),
+                  () => setState(() {
+                    _favoritesLimit += _renderPage;
+                    _libraryBudget += _libraryBudgetPage;
+                  }),
                 ),
               const SizedBox(height: 16),
               Row(
@@ -1074,8 +1154,7 @@ class _EchoSourcesScreenState extends State<EchoSourcesScreen> {
                 ),
                 for (
                   var i = 0;
-                  i < playlist.tracks.length &&
-                      i < (_playlistLimits[playlist.id] ?? _renderPage);
+                  i < (playlistRendered[playlist.id] ?? 0);
                   i++
                 )
                   _trackRow(
@@ -1087,18 +1166,22 @@ class _EchoSourcesScreenState extends State<EchoSourcesScreen> {
                     playlist: playlist,
                   ),
                 if (playlist.tracks.length >
-                    (_playlistLimits[playlist.id] ?? _renderPage))
+                    (playlistRendered[playlist.id] ?? 0))
                   _seeMoreButton(
-                    () => setState(
-                      () => _playlistLimits[playlist.id] =
+                    () => setState(() {
+                      _playlistLimits[playlist.id] =
                           (_playlistLimits[playlist.id] ?? _renderPage) +
-                          _renderPage,
-                    ),
+                          _renderPage;
+                      _libraryBudget += _libraryBudgetPage;
+                    }),
                   ),
               ],
               if (playlists.length > _playlistsLimit)
                 _seeMoreButton(
-                  () => setState(() => _playlistsLimit += 20),
+                  () => setState(() {
+                    _playlistsLimit += 20;
+                    _libraryBudget += _libraryBudgetPage;
+                  }),
                 ),
               const SizedBox(height: 16),
               Row(
@@ -1115,11 +1198,7 @@ class _EchoSourcesScreenState extends State<EchoSourcesScreen> {
               ),
               if (history.isEmpty)
                 Text(l10n.echoNoHistory, style: AppText.caption),
-              for (
-                var i = 0;
-                i < history.length && i < _historyLimit;
-                i++
-              )
+              for (var i = 0; i < historyRendered; i++)
                 _trackRow(
                   context,
                   history[i].track,
@@ -1127,9 +1206,12 @@ class _EchoSourcesScreenState extends State<EchoSourcesScreen> {
                   favoriteIds: favoriteIds,
                   queueContext: historyTracks,
                 ),
-              if (history.length > _historyLimit)
+              if (history.length > historyRendered)
                 _seeMoreButton(
-                  () => setState(() => _historyLimit += _renderPage),
+                  () => setState(() {
+                    _historyLimit += _renderPage;
+                    _libraryBudget += _libraryBudgetPage;
+                  }),
                 ),
             ],
           ),

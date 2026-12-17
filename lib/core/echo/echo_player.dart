@@ -73,6 +73,20 @@ class _QueueEntry {
   final EchoTrack track;
 }
 
+/// One explicit entry hidden by the closed adult gate
+/// (fix2 MEDIUM-5). Anchored to the visible entry it
+/// follows in play order and in source order (null = before
+/// every visible entry), so queue mutations while gated
+/// merge it back into the persisted snapshot at its exact
+/// place instead of overwriting it, and reopening the gate
+/// restores it there. Never shown, never played while gated.
+class _HiddenEntry {
+  _HiddenEntry(this.entry, {this.playAfterId});
+  final _QueueEntry entry;
+  int? playAfterId;
+  int? sourceAfterId;
+}
+
 /// Music playback surface (ronde 59, queue completed in
 /// ronde 76): shuffle/repeat/play-next/add-to-queue/reorder/
 /// remove, play/pause/next/previous/seek/stop, and
@@ -107,6 +121,7 @@ class EchoPlayer extends ChangeNotifier {
       int index,
       bool shuffle,
       EchoRepeatMode repeat,
+      List<int> sourceOrder,
       String? profileId,
     )?
     onQueueChanged,
@@ -139,6 +154,7 @@ class EchoPlayer extends ChangeNotifier {
       }
     };
     _manager.onAdultGateClosed = _handleAdultGateClosed;
+    _manager.onAdultGateReopened = _handleAdultGateReopened;
   }
 
   final EchoManager _manager;
@@ -152,6 +168,7 @@ class EchoPlayer extends ChangeNotifier {
     int index,
     bool shuffle,
     EchoRepeatMode repeat,
+    List<int> sourceOrder,
     String? profileId,
   )?
   _onQueueChanged;
@@ -171,6 +188,12 @@ class EchoPlayer extends ChangeNotifier {
   /// order the listener actually arranged, duplicates and
   /// all (MEDIUM-3).
   List<int> _sourceOrder = const [];
+
+  /// Gated explicit entries preserved for merge/restore,
+  /// in play order; [_hiddenSourceOrder] is their entry ids
+  /// in source order.
+  List<_HiddenEntry> _hidden = const [];
+  List<int> _hiddenSourceOrder = const [];
   int _nextEntryId = 0;
   int _index = -1;
   bool _shuffle = false;
@@ -199,6 +222,7 @@ class EchoPlayer extends ChangeNotifier {
   bool get shuffle => _shuffle;
   EchoRepeatMode get repeat => _repeat;
   bool get needsResolve => _needsResolve;
+  int get hiddenCount => _hidden.length;
   bool get hasNext =>
       _entries.isNotEmpty &&
       (_index + 1 < _entries.length || _repeat == EchoRepeatMode.all);
@@ -207,8 +231,101 @@ class EchoPlayer extends ChangeNotifier {
   bool get _gateClosed => !_manager.nsfwAllowed;
   bool _gated(EchoTrack track) => track.isExplicit && _gateClosed;
 
+  /// Play order with hidden gated entries merged back at
+  /// their anchors: what gets persisted, so a mutation
+  /// while gated never overwrites the hidden snapshot.
+  List<_QueueEntry> _mergedEntries() {
+    if (_hidden.isEmpty) return _entries;
+    final out = <_QueueEntry>[];
+    void addAnchored(int? anchorId) {
+      for (final hidden in _hidden) {
+        if (hidden.playAfterId == anchorId) out.add(hidden.entry);
+      }
+    }
+
+    addAnchored(null);
+    for (final entry in _entries) {
+      out.add(entry);
+      addAnchored(entry.id);
+    }
+    // Anchor entry gone without re-anchoring (defensive):
+    // preserve the hidden entry at the end rather than
+    // dropping it from the persisted snapshot.
+    final placed = {for (final entry in out) entry.id};
+    for (final hidden in _hidden) {
+      if (!placed.contains(hidden.entry.id)) out.add(hidden.entry);
+    }
+    return out;
+  }
+
+  /// Source order (entry ids) with hidden entries merged
+  /// back at their source anchors.
+  List<int> _mergedSourceIds() {
+    if (_hidden.isEmpty) return _sourceOrder;
+    final byId = {for (final hidden in _hidden) hidden.entry.id: hidden};
+    final out = <int>[];
+    void addAnchored(int? anchorId) {
+      for (final id in _hiddenSourceOrder) {
+        if (byId[id]?.sourceAfterId == anchorId) out.add(id);
+      }
+    }
+
+    addAnchored(null);
+    for (final id in _sourceOrder) {
+      out.add(id);
+      addAnchored(id);
+    }
+    final placed = out.toSet();
+    for (final id in _hiddenSourceOrder) {
+      if (!placed.contains(id)) out.add(id);
+    }
+    return out;
+  }
+
   void _queueChanged() {
-    _onQueueChanged?.call(queue, _index, _shuffle, _repeat, _profileId);
+    final merged = _mergedEntries();
+    final position = <int, int>{
+      for (var i = 0; i < merged.length; i++) merged[i].id: i,
+    };
+    final currentId =
+        _index >= 0 && _index < _entries.length ? _entries[_index].id : null;
+    _onQueueChanged?.call(
+      List.unmodifiable([for (final entry in merged) entry.track]),
+      currentId == null ? (merged.isEmpty ? -1 : 0) : position[currentId]!,
+      _shuffle,
+      _repeat,
+      List.unmodifiable([
+        for (final id in _mergedSourceIds())
+          if (position.containsKey(id)) position[id]!,
+      ]),
+      _profileId,
+    );
+  }
+
+  /// After visible entries are dropped, hidden anchors that
+  /// pointed at a dropped entry move to the nearest
+  /// surviving predecessor, so the hidden entry keeps its
+  /// approximate place instead of jumping to an end.
+  void _reanchorHidden({
+    required List<_QueueEntry> oldEntries,
+    required List<int> oldSource,
+  }) {
+    if (_hidden.isEmpty) return;
+    final live = {for (final entry in _entries) entry.id};
+    int? predecessor(List<int> order, int? anchorId) {
+      if (anchorId == null || live.contains(anchorId)) return anchorId;
+      final at = order.indexOf(anchorId);
+      for (var i = at - 1; i >= 0; i--) {
+        if (live.contains(order[i])) return order[i];
+      }
+      return null;
+    }
+
+    final oldIds = [for (final entry in oldEntries) entry.id];
+    for (final hidden in _hidden) {
+      hidden.playAfterId = predecessor(oldIds, hidden.playAfterId);
+      hidden.sourceAfterId = predecessor(oldSource, hidden.sourceAfterId);
+    }
   }
 
   void _setState(EchoPlaybackState state) {
@@ -279,6 +396,8 @@ class EchoPlayer extends ChangeNotifier {
       _entries = List.unmodifiable(entries);
       _index = window.index;
     }
+    _hidden = const [];
+    _hiddenSourceOrder = const [];
     _needsResolve = false;
     activeInstance = this;
     _profileId = _manager.currentProfileId;
@@ -292,12 +411,32 @@ class EchoPlayer extends ChangeNotifier {
   /// gate again. No-op while a queue for the same profile is
   /// already loaded; a queue left over from another profile
   /// is replaced, never carried across (LOW: restore on
-  /// profile change). Gated explicit tracks are filtered with
-  /// the same landing rule as the saved-queue read, and
-  /// duplicates survive.
+  /// profile change). Gated explicit tracks — whether they
+  /// arrive in [EchoQueueSnapshot.hiddenTracks] or inline —
+  /// become hidden entries with exact play/source anchors,
+  /// so mutations merge them back into the snapshot and
+  /// reopening the gate restores them (MEDIUM-5). A snapshot
+  /// whose every track is gated clears the old queue instead
+  /// of leaving it showing (fix2 LOW: all-gated restore),
+  /// retaining only the hidden entries for gate reopen.
+  /// Duplicates survive; the source order is restored, so a
+  /// shuffled queue still unshuffles to the handed-over
+  /// order (MEDIUM-3).
   void restoreQueue(EchoQueueSnapshot snapshot) {
-    if (snapshot.tracks.isEmpty) return;
-    if (_entries.isNotEmpty &&
+    final hasContent =
+        snapshot.tracks.isNotEmpty || snapshot.hiddenTracks.isNotEmpty;
+    if (!hasContent) {
+      if (_profileId != _manager.currentProfileId) {
+        _clearLiveQueue();
+      }
+      return;
+    }
+    // An all-gated snapshot clears the old queue even for
+    // the same profile (fix2 LOW); a snapshot with visible
+    // tracks never disturbs a live same-profile queue.
+    final hasVisible = snapshot.tracks.any((track) => !_gated(track));
+    if (hasVisible &&
+        _entries.isNotEmpty &&
         _profileId == _manager.currentProfileId) {
       return;
     }
@@ -305,36 +444,199 @@ class EchoPlayer extends ChangeNotifier {
       _generation++;
       unawaited(_backend.stop().catchError((Object _) {}));
     }
-    final tracks = <EchoTrack>[];
-    int? index;
-    int? firstVisibleAfter;
-    var lastVisibleBefore = 0;
-    final rawIndex = snapshot.index.clamp(0, snapshot.tracks.length - 1);
-    for (var i = 0; i < snapshot.tracks.length; i++) {
-      if (_gated(snapshot.tracks[i])) continue;
-      if (i < rawIndex) lastVisibleBefore = tracks.length;
-      if (i == rawIndex) index = tracks.length;
-      if (i > rawIndex) firstVisibleAfter ??= tracks.length;
-      tracks.add(snapshot.tracks[i]);
+    // Rebuild the full play order: visible tracks with
+    // hidden tracks inserted at their anchors.
+    final visibleEntries = [
+      for (final track in snapshot.tracks) _entry(track),
+    ];
+    final hiddenEntries = [
+      for (final hidden in snapshot.hiddenTracks) _entry(hidden.track),
+    ];
+    final fullPlay = <_QueueEntry>[];
+    void addHiddenAnchored(int visibleIndex) {
+      for (var i = 0; i < hiddenEntries.length; i++) {
+        if (snapshot.hiddenTracks[i].playAfterVisible == visibleIndex) {
+          fullPlay.add(hiddenEntries[i]);
+        }
+      }
     }
-    if (tracks.isEmpty) return;
-    final window = _cappedWindow(
-      tracks,
-      index ?? firstVisibleAfter ?? lastVisibleBefore,
+
+    addHiddenAnchored(-1);
+    for (var i = 0; i < visibleEntries.length; i++) {
+      fullPlay.add(visibleEntries[i]);
+      addHiddenAnchored(i);
+    }
+    final placed = {for (final entry in fullPlay) entry.id};
+    for (final entry in hiddenEntries) {
+      if (!placed.contains(entry.id)) fullPlay.add(entry);
+    }
+    // Full source order: visible source order with hidden
+    // entries inserted at their source anchors.
+    final visibleSource = _validSourceOrder(
+      snapshot.sourceOrder,
+      visibleEntries.length,
     );
-    _entries = List.unmodifiable([
-      for (final track in window.tracks) _entry(track),
-    ]);
-    _sourceOrder = [for (final entry in _entries) entry.id];
-    _index = window.index;
+    final hiddenSource = _validSourceOrder(
+      snapshot.hiddenSourceOrder,
+      hiddenEntries.length,
+    );
+    final fullSource = <int>[];
+    void addHiddenSourceAnchored(int visibleIndex) {
+      for (final hiddenIndex in hiddenSource) {
+        if (snapshot.hiddenTracks[hiddenIndex].sourceAfterVisible ==
+            visibleIndex) {
+          fullSource.add(hiddenEntries[hiddenIndex].id);
+        }
+      }
+    }
+
+    addHiddenSourceAnchored(-1);
+    for (final visibleIndex in visibleSource) {
+      fullSource.add(visibleEntries[visibleIndex].id);
+      addHiddenSourceAnchored(visibleIndex);
+    }
+    final sourcePlaced = fullSource.toSet();
+    for (final entry in fullPlay) {
+      if (!sourcePlaced.contains(entry.id)) fullSource.add(entry.id);
+    }
+    // Landing entry: the snapshot index in visible terms,
+    // mapped into the full order for capping.
+    final landingVisible = visibleEntries.isEmpty
+        ? null
+        : visibleEntries[snapshot.index.clamp(
+            0,
+            visibleEntries.length - 1,
+          )];
+    var cappedPlay = fullPlay;
+    var cappedSource = fullSource;
+    if (fullPlay.length > echoMaxQueueTracks) {
+      final landingAt = landingVisible == null
+          ? 0
+          : fullPlay.indexWhere((e) => e.id == landingVisible.id);
+      final start = (landingAt - echoMaxQueueTracks ~/ 2).clamp(
+        0,
+        fullPlay.length - echoMaxQueueTracks,
+      );
+      cappedPlay = fullPlay.sublist(start, start + echoMaxQueueTracks);
+      final kept = {for (final entry in cappedPlay) entry.id};
+      cappedSource = [
+        for (final id in fullSource)
+          if (kept.contains(id)) id,
+      ];
+    }
+    _installFullQueue(
+      cappedPlay,
+      cappedSource,
+      landingId: landingVisible?.id,
+    );
     _shuffle = snapshot.shuffle;
     _repeat = snapshot.repeat;
-    _needsResolve = true;
     _profileId = _manager.currentProfileId;
     activeInstance = this;
     _position = Duration.zero;
     _duration = Duration.zero;
-    _setState(EchoPlaybackState.paused);
+    if (_entries.isEmpty) {
+      // All gated: old queue cleared above by installation,
+      // hidden entries retained for gate reopen.
+      _needsResolve = true;
+      _setState(EchoPlaybackState.idle);
+    } else {
+      _needsResolve = true;
+      _setState(EchoPlaybackState.paused);
+    }
+  }
+
+  List<int> _validSourceOrder(List<int> order, int length) {
+    if (order.length == length &&
+        order.toSet().length == length &&
+        order.every((at) => at >= 0 && at < length)) {
+      return order;
+    }
+    return [for (var i = 0; i < length; i++) i];
+  }
+
+  /// Splits a full play/source order into visible entries
+  /// and hidden gated entries with anchors, landing on
+  /// [landingId] when visible, else the first visible entry
+  /// after it in play order, else the last before it.
+  void _installFullQueue(
+    List<_QueueEntry> fullPlay,
+    List<int> fullSource, {
+    int? landingId,
+  }) {
+    final visible = <_QueueEntry>[];
+    final hidden = <_HiddenEntry>[];
+    int? lastVisibleId;
+    for (final entry in fullPlay) {
+      if (_gated(entry.track)) {
+        hidden.add(_HiddenEntry(entry, playAfterId: lastVisibleId));
+      } else {
+        visible.add(entry);
+        lastVisibleId = entry.id;
+      }
+    }
+    final visibleIds = {for (final entry in visible) entry.id};
+    final byId = {for (final entry in fullPlay) entry.id: entry};
+    int? lastSourceVisibleId;
+    final hiddenSourceOrder = <int>[];
+    for (final id in fullSource) {
+      if (visibleIds.contains(id)) {
+        lastSourceVisibleId = id;
+      } else if (byId.containsKey(id)) {
+        hiddenSourceOrder.add(id);
+        for (final entry in hidden) {
+          if (entry.entry.id == id) {
+            entry.sourceAfterId = lastSourceVisibleId;
+          }
+        }
+      }
+    }
+    _entries = List.unmodifiable(visible);
+    _sourceOrder = [
+      for (final id in fullSource)
+        if (visibleIds.contains(id)) id,
+    ];
+    _hidden = hidden;
+    _hiddenSourceOrder = hiddenSourceOrder;
+    if (visible.isEmpty) {
+      _index = -1;
+      return;
+    }
+    var index = visible.indexWhere((e) => e.id == landingId);
+    if (index < 0 && landingId != null) {
+      final landingAt = fullPlay.indexWhere((e) => e.id == landingId);
+      for (var i = landingAt + 1; i < fullPlay.length; i++) {
+        final at = visible.indexWhere((e) => e.id == fullPlay[i].id);
+        if (at >= 0) {
+          index = at;
+          break;
+        }
+      }
+      if (index < 0) {
+        for (var i = landingAt - 1; i >= 0; i--) {
+          final at = visible.indexWhere((e) => e.id == fullPlay[i].id);
+          if (at >= 0) {
+            index = at;
+            break;
+          }
+        }
+      }
+    }
+    _index = index < 0 ? 0 : index;
+  }
+
+  void _clearLiveQueue() {
+    _generation++;
+    _entries = const [];
+    _sourceOrder = const [];
+    _hidden = const [];
+    _hiddenSourceOrder = const [];
+    _index = -1;
+    _needsResolve = false;
+    _profileId = null;
+    if (activeInstance == this) activeInstance = null;
+    unawaited(_backend.stop().catchError((Object _) {}));
+    _setState(EchoPlaybackState.idle);
   }
 
   void setShuffle(bool enabled) {
@@ -387,7 +689,7 @@ class EchoPlayer extends ChangeNotifier {
       await playQueue([track], 0);
       return;
     }
-    if (_entries.length >= echoMaxQueueTracks) return;
+    if (_entries.length + _hidden.length >= echoMaxQueueTracks) return;
     final entry = _entry(track);
     final entries = [..._entries]..insert(_index + 1, entry);
     _entries = List.unmodifiable(entries);
@@ -412,7 +714,7 @@ class EchoPlayer extends ChangeNotifier {
       await playQueue([track], 0);
       return;
     }
-    if (_entries.length >= echoMaxQueueTracks) return;
+    if (_entries.length + _hidden.length >= echoMaxQueueTracks) return;
     final entry = _entry(track);
     _entries = List.unmodifiable([..._entries, entry]);
     _sourceOrder = [..._sourceOrder, entry.id];
@@ -438,13 +740,33 @@ class EchoPlayer extends ChangeNotifier {
   Future<void> removeFromQueue(int index) async {
     if (index < 0 || index >= _entries.length) return;
     final removed = _entries[index];
+    final oldEntries = _entries;
+    final oldSource = _sourceOrder;
     final entries = [..._entries]..removeAt(index);
     _sourceOrder = [
       for (final id in _sourceOrder)
         if (id != removed.id) id,
     ];
+    _entries = List.unmodifiable(entries);
+    _reanchorHidden(oldEntries: oldEntries, oldSource: oldSource);
     if (entries.isEmpty) {
-      await stop();
+      if (_hidden.isEmpty) {
+        await stop();
+      } else {
+        // Last visible entry removed while gated tracks are
+        // hidden: they stay preserved in the snapshot (and
+        // for gate reopen) instead of being erased with it.
+        _generation++;
+        _index = -1;
+        _needsResolve = true;
+        _position = Duration.zero;
+        _duration = Duration.zero;
+        _queueChanged();
+        try {
+          await _backend.stop();
+        } catch (_) {}
+        _setState(EchoPlaybackState.idle);
+      }
       return;
     }
     if (index < _index) {
@@ -497,9 +819,15 @@ class EchoPlayer extends ChangeNotifier {
   }
 
   /// Reorders the queue, keeping the current track current.
-  /// The moved entry also moves in the source order (before
-  /// the entry that now follows it), so an explicit reorder
-  /// survives an unshuffle instead of being undone by it.
+  /// An explicit reorder is the listener's arrangement, so
+  /// it becomes the source order itself: unshuffling after
+  /// a reorder — for every shuffle seed and every move —
+  /// keeps exactly the order the listener arranged instead
+  /// of partially undoing it (fix2 MEDIUM-3; inserting the
+  /// moved entry beside its new neighbour in the old source
+  /// order still let inverted neighbours flip it back).
+  /// Hidden gated entries keep their anchors and merge at
+  /// the same places.
   void moveInQueue(int from, int to) {
     if (from < 0 ||
         from >= _entries.length ||
@@ -512,14 +840,7 @@ class EchoPlayer extends ChangeNotifier {
     final moved = entries.removeAt(from);
     entries.insert(to, moved);
     _entries = List.unmodifiable(entries);
-    final source = [..._sourceOrder]..remove(moved.id);
-    if (to + 1 < entries.length) {
-      final followerAt = source.indexOf(entries[to + 1].id);
-      source.insert(followerAt < 0 ? source.length : followerAt, moved.id);
-    } else {
-      source.add(moved.id);
-    }
-    _sourceOrder = source;
+    _sourceOrder = [for (final entry in entries) entry.id];
     if (from == _index) {
       _index = to;
     } else if (from < _index && to >= _index) {
@@ -535,12 +856,35 @@ class EchoPlayer extends ChangeNotifier {
   /// play order and the source order, so cleared tracks
   /// cannot reappear on unshuffle.
   void clearUpcoming() {
-    if (_index < 0 || _index + 1 >= _entries.length) return;
+    if (_index < 0) return;
+    final hasHiddenUpcoming = _hidden.any((hidden) {
+      if (hidden.playAfterId == null) return false;
+      final anchorAt = _entries.indexWhere(
+        (e) => e.id == hidden.playAfterId,
+      );
+      return anchorAt >= _index;
+    });
+    if (_index + 1 >= _entries.length && !hasHiddenUpcoming) return;
     _entries = List.unmodifiable(_entries.sublist(0, _index + 1));
     final kept = {for (final entry in _entries) entry.id};
     _sourceOrder = [
       for (final id in _sourceOrder)
         if (kept.contains(id)) id,
+    ];
+    // Hidden gated entries after the current track are
+    // upcoming too: clearing upcoming clears them, while
+    // hidden entries in the played region are preserved.
+    _hidden = [
+      for (final hidden in _hidden)
+        if (hidden.playAfterId == null ||
+            kept.contains(hidden.playAfterId) &&
+                hidden.playAfterId != _entries[_index].id)
+          hidden,
+    ];
+    final hiddenKept = {for (final hidden in _hidden) hidden.entry.id};
+    _hiddenSourceOrder = [
+      for (final id in _hiddenSourceOrder)
+        if (hiddenKept.contains(id)) id,
     ];
     _queueChanged();
     notifyListeners();
@@ -550,10 +894,10 @@ class EchoPlayer extends ChangeNotifier {
     final track = current;
     if (track == null) return;
     if (_gated(track)) {
-      // The gate closed under this queue: stop now and keep
-      // the persisted queue, which restores filtered while
-      // the gate stays closed (MEDIUM-5).
-      await stop(clearPersistedQueue: false);
+      // The gate closed under this queue: purge gated
+      // entries to hidden and land paused, preserving the
+      // persisted queue whole (MEDIUM-5).
+      _handleAdultGateClosed();
       return;
     }
     final generation = ++_generation;
@@ -768,6 +1112,8 @@ class EchoPlayer extends ChangeNotifier {
     _generation++;
     _entries = const [];
     _sourceOrder = const [];
+    _hidden = const [];
+    _hiddenSourceOrder = const [];
     _index = -1;
     _needsResolve = false;
     // Publish the cleared queue under the profile it belonged
@@ -782,19 +1128,37 @@ class EchoPlayer extends ChangeNotifier {
     _setState(EchoPlaybackState.idle);
   }
 
-  /// Disable/master-off/remove of an extension: if it owns
-  /// the current track, playback stops immediately; otherwise
-  /// its entries are purged from the queue (played and
-  /// upcoming) so a later next cannot resolve through a dead
-  /// extension or keep showing its tracks (LOW). Other
-  /// extensions are untouched.
+  /// Disable/master-off/remove of an extension: its entries
+  /// — visible and hidden gated alike — are purged so a
+  /// later next cannot resolve through a dead extension or
+  /// keep showing its tracks, while every other extension's
+  /// entries stay in the live queue and in the persisted
+  /// snapshot (fix2 LOW: stopping one extension must not
+  /// erase the rest of the saved queue). When it owned the
+  /// current track, playback stops and the queue lands
+  /// paused on the next surviving entry, never autoplaying.
   void stopForExtension(String artifactKey) {
-    if (current?.extensionKey == artifactKey) {
-      unawaited(stop());
-      return;
-    }
-    if (_entries.every((e) => e.track.extensionKey != artifactKey)) return;
-    final currentId = _index >= 0 ? _entries[_index].id : null;
+    final visibleHit = _entries.any(
+      (e) => e.track.extensionKey == artifactKey,
+    );
+    final hiddenHit = _hidden.any(
+      (h) => h.entry.track.extensionKey == artifactKey,
+    );
+    if (!visibleHit && !hiddenHit) return;
+    final oldEntries = _entries;
+    final oldSource = _sourceOrder;
+    final currentEntry =
+        _index >= 0 && _index < _entries.length ? _entries[_index] : null;
+    final currentHit = currentEntry?.track.extensionKey == artifactKey;
+    _hidden = [
+      for (final hidden in _hidden)
+        if (hidden.entry.track.extensionKey != artifactKey) hidden,
+    ];
+    final hiddenKept = {for (final hidden in _hidden) hidden.entry.id};
+    _hiddenSourceOrder = [
+      for (final id in _hiddenSourceOrder)
+        if (hiddenKept.contains(id)) id,
+    ];
     _entries = List.unmodifiable([
       for (final entry in _entries)
         if (entry.track.extensionKey != artifactKey) entry,
@@ -804,39 +1168,121 @@ class EchoPlayer extends ChangeNotifier {
       for (final id in _sourceOrder)
         if (kept.contains(id)) id,
     ];
-    _index = currentId == null
-        ? -1
-        : _entries.indexWhere((e) => e.id == currentId);
+    _reanchorHidden(oldEntries: oldEntries, oldSource: oldSource);
+    if (!currentHit) {
+      _index = currentEntry == null
+          ? -1
+          : _entries.indexWhere((e) => e.id == currentEntry.id);
+      _queueChanged();
+      notifyListeners();
+      return;
+    }
+    // Current track's extension stopped: land paused on the
+    // next surviving entry after it, else the previous one.
+    _generation++;
+    var landing = -1;
+    final currentAt = oldEntries.indexWhere(
+      (e) => e.id == currentEntry!.id,
+    );
+    for (var i = currentAt + 1; i < oldEntries.length; i++) {
+      final at = _entries.indexWhere((e) => e.id == oldEntries[i].id);
+      if (at >= 0) {
+        landing = at;
+        break;
+      }
+    }
+    if (landing < 0) {
+      for (var i = currentAt - 1; i >= 0; i--) {
+        final at = _entries.indexWhere((e) => e.id == oldEntries[i].id);
+        if (at >= 0) {
+          landing = at;
+          break;
+        }
+      }
+    }
+    _index = landing;
+    _needsResolve = true;
+    _position = Duration.zero;
+    _duration = Duration.zero;
     _queueChanged();
-    notifyListeners();
+    unawaited(_backend.stop().catchError((Object _) {}));
+    _setState(
+      _entries.isEmpty
+          ? EchoPlaybackState.idle
+          : EchoPlaybackState.paused,
+    );
   }
 
-  /// 18+ gate closed (MEDIUM-5): an unplayable current track
-  /// stops playback; otherwise gated explicit entries are
-  /// purged from the live queue so their titles leave the
-  /// queue UI and next cannot reach them. The persisted
-  /// queue is deliberately not rewritten here, so it restores
-  /// whole when the gate reopens.
+  /// 18+ gate closed (MEDIUM-5): gated explicit entries move
+  /// to hidden with exact anchors — titles leave the queue
+  /// UI and next cannot reach them — while the persisted
+  /// snapshot keeps them merged whole, so any later queue
+  /// mutation preserves them and reopening the gate
+  /// restores them in place. A gated current track lands
+  /// paused on the next visible entry instead of discarding
+  /// the whole queue. A current track unplayable for a
+  /// non-explicit reason (adult-flagged extension, profile)
+  /// still stops with the persisted queue preserved.
   void _handleAdultGateClosed() {
     final track = current;
+    final hasGated = _entries.any((e) => _gated(e.track));
+    if (!hasGated) {
+      if (track != null && !_manager.isTrackPlayable(track, _profileId)) {
+        unawaited(stop(clearPersistedQueue: false));
+      }
+      return;
+    }
+    final currentEntry =
+        _index >= 0 && _index < _entries.length ? _entries[_index] : null;
+    final currentGated = currentEntry != null && _gated(currentEntry.track);
+    final fullPlay = _mergedEntries();
+    final fullSource = _mergedSourceIds();
+    _installFullQueue(fullPlay, fullSource, landingId: currentEntry?.id);
+    if (currentGated) {
+      _generation++;
+      _needsResolve = true;
+      _position = Duration.zero;
+      _duration = Duration.zero;
+      _queueChanged();
+      unawaited(_backend.stop().catchError((Object _) {}));
+      _setState(
+        _entries.isEmpty
+            ? EchoPlaybackState.idle
+            : EchoPlaybackState.paused,
+      );
+      return;
+    }
     if (track != null && !_manager.isTrackPlayable(track, _profileId)) {
       unawaited(stop(clearPersistedQueue: false));
       return;
     }
-    if (_entries.every((e) => !_gated(e.track))) return;
-    final currentId = _index >= 0 ? _entries[_index].id : null;
-    _entries = List.unmodifiable([
-      for (final entry in _entries)
-        if (entry.id == currentId || !_gated(entry.track)) entry,
-    ]);
-    final kept = {for (final entry in _entries) entry.id};
-    _sourceOrder = [
-      for (final id in _sourceOrder)
-        if (kept.contains(id)) id,
-    ];
-    _index = currentId == null
-        ? -1
-        : _entries.indexWhere((e) => e.id == currentId);
+    // Upcoming gated entries purged to hidden; publishing
+    // the merged queue proves the snapshot keeps them.
+    _queueChanged();
+    notifyListeners();
+  }
+
+  /// 18+ gate reopened (fix2 LOW): hidden entries return to
+  /// the live queue at their exact play/source places. A
+  /// queue that was all gated restores paused on its first
+  /// track; a playing/paused queue keeps its current track
+  /// and state. Nothing autoplays or resolves.
+  void _handleAdultGateReopened() {
+    if (_gateClosed || _hidden.isEmpty) return;
+    final currentEntry =
+        _index >= 0 && _index < _entries.length ? _entries[_index] : null;
+    final fullPlay = _mergedEntries();
+    final fullSource = _mergedSourceIds();
+    _installFullQueue(fullPlay, fullSource, landingId: currentEntry?.id);
+    if (currentEntry == null) {
+      _needsResolve = true;
+      _position = Duration.zero;
+      _duration = Duration.zero;
+      _queueChanged();
+      _setState(EchoPlaybackState.paused);
+      return;
+    }
+    _queueChanged();
     notifyListeners();
   }
 
