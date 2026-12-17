@@ -110,6 +110,16 @@ for needle in ["Content-Security-Policy", "script-src 'none'", "frame-ancestors 
                "X-Robots-Tag"]:
     check(needle in blob, f"vercel.json: header {needle} hilang")
 check("Strict-Transport-Security" not in blob, "vercel.json: HSTS bawaan Vercel jangan ditimpa")
+# API tidak boleh kena 308 trailingSlash; slash statis via redirect eksplisit.
+check(vj.get("trailingSlash") is not True,
+      "vercel.json: trailingSlash global membuat /api/v1/* kena 308")
+for r in vj.get("redirects", []):
+    check(not r.get("source", "").startswith("/api"),
+          f"vercel.json: redirect untuk API dilarang: {r.get('source')}")
+for d in ("/download", "/privacy", "/en"):
+    check(any(r.get("source") == d and r.get("destination") == d + "/"
+              for r in vj.get("redirects", [])),
+          f"vercel.json: redirect slash statis {d} -> {d}/ hilang")
 
 rel_json = json.load(open(os.path.join(ROOT, "release.json"), encoding="utf-8"))
 if rel_json.get("status") == "no-stable-release-published":

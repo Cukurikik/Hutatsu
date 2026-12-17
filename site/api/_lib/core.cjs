@@ -47,8 +47,74 @@ const PUBLIC_LINGVA_HOSTS = new Set([
   'lingva.lunar.icu', 'translate.igna.wtf', 'lingva.dialectapp.org',
 ]);
 
+const MAX_CACHE_TTL_SECONDS = 30 * 24 * 3600;
+const MAX_OUTPUT_SEGMENT_CHARS = 8000;
+const MAX_UPSTREAM_JSON_BYTES = 512 * 1024;
+const MEMORY_STORE_CAP = 5000;
+const JWKS_FORCE_COOLDOWN_MS = 60 * 1000;
+const NEGATIVE_KID_CAP = 256;
+
 const sha256 = (s) => crypto.createHash('sha256').update(String(s)).digest('hex');
-const shortHash = (s) => (s ? sha256(s).slice(0, 12) : null);
+const hmacHex = (secret, s) => crypto.createHmac('sha256', secret)
+  .update(String(s)).digest('hex');
+
+/* M3: URL keluar wajib HTTPS + host publik. IP privat/link-local/loopback,
+ * hostname lokal, dan userinfo ditolak; pengecualian hanya flag dev
+ * eksplisit TRANSLATE_ALLOW_PRIVATE_UPSTREAM=true (http pun hanya ke host
+ * privat/lokal saat flag itu). Hostname publik yang resolve ke IP privat
+ * (DNS rebinding) tidak bisa dibuktikan di sini: mitigasi di checklist WAF/
+ * egress README. Redirect selalu error di semua fetch keluar. */
+function isPrivateIpv4(host) {
+  const m = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(host);
+  if (!m) return null;
+  const [a, b] = [Number(m[1]), Number(m[2])];
+  if ([a, b, Number(m[3]), Number(m[4])].some((x) => x > 255)) return true;
+  return a === 0 || a === 10 || a === 127 || a >= 224 ||
+    (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) ||
+    (a === 192 && b === 168) || (a === 192 && Number(m[3]) === 0) ||
+    (a === 198 && (b === 18 || b === 19)) ||
+    (a === 100 && b >= 64 && b <= 127) || (a === 198 && b === 51) ||
+    (a === 203 && b === 0);
+}
+function isPrivateHost(hostname) {
+  const host = String(hostname || '').toLowerCase().replace(/\.$/, '');
+  if (!host) return true;
+  if (host === 'localhost' || host.endsWith('.localhost') ||
+      host.endsWith('.local') || host.endsWith('.internal') ||
+      host.endsWith('.lan') || host.endsWith('.home') ||
+      host.endsWith('.intranet') || !host.includes('.')) return true;
+  const v4 = isPrivateIpv4(host);
+  if (v4 !== null) return v4;
+  if (host.includes(':')) { // IPv6 literal (URL.hostname tanpa kurung)
+    const h = host.replace(/^\[|\]$/g, '');
+    if (h === '::' || h === '::1') return true;
+    if (/^fe[89abcf]/.test(h) || /^f[cd]/.test(h) || /^ff/.test(h)) return true;
+    const mapped = /::ffff:(\d+\.\d+\.\d+\.\d+)$/.exec(h);
+    if (mapped) return isPrivateIpv4(mapped[1]) !== false;
+    return false;
+  }
+  return false;
+}
+function isSafeOutboundUrl(raw, allowPrivate) {
+  let u;
+  try { u = new URL(raw); } catch { return false; }
+  if (u.username || u.password) return false;
+  const priv = isPrivateHost(u.hostname);
+  if (u.protocol === 'https:') return allowPrivate || !priv;
+  if (u.protocol === 'http:') return Boolean(allowPrivate && priv);
+  return false;
+}
+async function readJsonCapped(res, maxBytes) {
+  const cap = maxBytes || MAX_UPSTREAM_JSON_BYTES;
+  if (res && typeof res.text === 'function') {
+    const text = await res.text();
+    if (Buffer.byteLength(text) > cap) throw new Error('upstream_too_large');
+    return JSON.parse(text);
+  }
+  const data = await res.json();
+  if (JSON.stringify(data).length > cap) throw new Error('upstream_too_large');
+  return data;
+}
 const nowMs = () => Date.now();
 
 function envInt(env, name, fallback) {
@@ -64,16 +130,34 @@ function readConfig(env) {
     (supabaseUrl ? `${supabaseUrl}/auth/v1` : '');
   const upstashUrl = (env.UPSTASH_REDIS_REST_URL || '').replace(/\/+$/, '');
   const upstashToken = env.UPSTASH_REDIS_REST_TOKEN || '';
+  const allowPrivateUpstream =
+    env.TRANSLATE_ALLOW_PRIVATE_UPSTREAM === 'true';
+  const upstashWanted = Boolean(upstashUrl || upstashToken);
+  const upstashValid = Boolean(upstashUrl && upstashToken &&
+    isSafeOutboundUrl(upstashUrl, allowPrivateUpstream));
+  const identitySecret = env.TRANSLATE_IDENTITY_HMAC_SECRET ||
+    env.TRANSLATE_CACHE_HMAC_SECRET || '';
   return {
     enabled: env.TRANSLATE_ENABLED === 'true',
     allowAnonymous: env.TRANSLATE_ALLOW_ANONYMOUS === 'true',
+    allowPrivateUpstream,
     supabaseUrl, jwksUrl, issuer,
     audience: env.SUPABASE_JWT_AUDIENCE || 'authenticated',
-    authConfigured: Boolean(jwksUrl && issuer),
-    upstash: upstashUrl && upstashToken
-      ? { url: upstashUrl, token: upstashToken } : null,
+    authConfigured: Boolean(jwksUrl && issuer &&
+      isSafeOutboundUrl(jwksUrl, allowPrivateUpstream) &&
+      isSafeOutboundUrl(issuer, allowPrivateUpstream)),
+    upstash: upstashValid ? { url: upstashUrl, token: upstashToken } : null,
+    // Env Upstash terpasang tapi tidak valid = konfigurasi rusak, bukan
+    // degradasi diam-diam: operasi ketat (kuota/idempotency) fail-closed.
+    upstashInvalid: upstashWanted && !upstashValid,
+    identitySecret,
+    authTimeoutMs: Math.min(Math.max(
+      envInt(env, 'TRANSLATE_AUTH_TIMEOUT_MS', 4000), 100), 10000),
+    storeTimeoutMs: Math.min(Math.max(
+      envInt(env, 'TRANSLATE_STORE_TIMEOUT_MS', 3000), 100), 10000),
     cacheEnabled: env.TRANSLATE_CACHE_ENABLED !== 'false',
-    cacheTtl: envInt(env, 'TRANSLATE_CACHE_TTL_SECONDS', 7 * 24 * 3600),
+    cacheTtl: Math.min(envInt(env, 'TRANSLATE_CACHE_TTL_SECONDS',
+      7 * 24 * 3600), MAX_CACHE_TTL_SECONDS),
     cacheHmacSecret: env.TRANSLATE_CACHE_HMAC_SECRET || '',
     upstreamTimeoutMs: Math.min(
       envInt(env, 'TRANSLATE_UPSTREAM_TIMEOUT_MS', 7000), TOTAL_BUDGET_MS),
@@ -99,17 +183,25 @@ const PLACEHOLDER_RE =
   /(\{\\[^}]*\}|<\/?[a-zA-Z][^>]*>|\{[a-zA-Z0-9_]+\}|%[sdif]|\\[Nnh])/g;
 function protectPlaceholders(text) {
   const tokens = [];
+  // Suffix acak yang dipastikan tidak ada di teks sumber: marker tidak bisa
+  // bertabrakan dengan isi segmen maupun ditebak provider.
+  let suffix = crypto.randomBytes(6).toString('hex');
+  while (text.includes(`__HUTATSU_PH_${suffix}_`)) {
+    suffix = crypto.randomBytes(6).toString('hex');
+  }
   const protectedText = text.replace(PLACEHOLDER_RE, (m) => {
     tokens.push(m);
-    return `__HUTATSU_PH_${tokens.length - 1}__`;
+    return `__HUTATSU_PH_${suffix}_${tokens.length - 1}__`;
   });
-  return { protectedText, tokens };
+  return { protectedText, tokens, suffix };
 }
-function restorePlaceholders(text, tokens) {
+function restorePlaceholders(text, tokens, suffix) {
   let out = text;
   for (let i = 0; i < tokens.length; i++) {
-    const marker = `__HUTATSU_PH_${i}__`;
-    if (!out.includes(marker)) return null; // marker hilang -> jujur gagal
+    const marker = suffix
+      ? `__HUTATSU_PH_${suffix}_${i}__` : `__HUTATSU_PH_${i}__`;
+    // Tepat satu kemunculan: hilang/duplikat -> jujur gagal segmen ini.
+    if (out.split(marker).length !== 2) return null;
     out = out.split(marker).join(tokens[i]);
   }
   return out;
@@ -177,19 +269,42 @@ function b64urlJson(part) {
 }
 function createJwksVerifier(config, fetchImpl) {
   let cache = { keys: null, fetchedAt: 0 };
-  async function fetchKeys(force) {
-    if (!force && cache.keys && nowMs() - cache.fetchedAt < 10 * 60 * 1000) {
-      return cache.keys;
+  let inflight = null; // single-flight: satu fetch JWKS untuk semua verifier
+  let lastForceAt = 0; // cooldown force-refresh kid-miss maks 1x/menit
+  const negativeKids = new Map(); // kid tak dikenal -> expiry (cap+evict)
+  function rememberNegative(kid) {
+    negativeKids.delete(kid);
+    negativeKids.set(kid, nowMs() + JWKS_FORCE_COOLDOWN_MS);
+    while (negativeKids.size > NEGATIVE_KID_CAP) {
+      negativeKids.delete(negativeKids.keys().next().value);
     }
-    const res = await fetchImpl(config.jwksUrl, {
-      signal: AbortSignal.timeout(3000),
-      headers: { accept: 'application/json' },
-    });
-    if (!res.ok) throw new Error('jwks_unavailable');
-    const data = await res.json();
-    if (!data || !Array.isArray(data.keys)) throw new Error('jwks_invalid');
-    cache = { keys: data.keys, fetchedAt: nowMs() };
-    return cache.keys;
+  }
+  function fetchKeys(force) {
+    if (!force && cache.keys && nowMs() - cache.fetchedAt < 10 * 60 * 1000) {
+      return Promise.resolve(cache.keys);
+    }
+    if (force && nowMs() - lastForceAt < JWKS_FORCE_COOLDOWN_MS) {
+      return Promise.resolve(cache.keys); // cooldown: pakai cache apa adanya
+    }
+    if (inflight) return inflight;
+    if (force) lastForceAt = nowMs();
+    inflight = (async () => {
+      const res = await fetchImpl(config.jwksUrl, {
+        signal: AbortSignal.timeout(3000),
+        redirect: 'error',
+        headers: { accept: 'application/json' },
+      });
+      if (!res.ok) throw new Error('jwks_unavailable');
+      const data = await readJsonCapped(res, 256 * 1024);
+      if (!data || !Array.isArray(data.keys)) throw new Error('jwks_invalid');
+      cache = {
+        keys: data.keys.filter((k) => k && typeof k.kid === 'string' &&
+          k.kid.length <= 128).slice(0, 32),
+        fetchedAt: nowMs(),
+      };
+      return cache.keys;
+    })().finally(() => { inflight = null; });
+    return inflight;
   }
   return async function verify(token) {
     const parts = String(token || '').split('.');
@@ -200,13 +315,23 @@ function createJwksVerifier(config, fetchImpl) {
     if (!['RS256', 'ES256'].includes(header.alg) || !header.kid) {
       throw new ApiError(401, 'unauthorized', 'Token tidak valid.');
     }
+    if (typeof header.kid !== 'string' || header.kid.length > 128) {
+      throw new ApiError(401, 'unauthorized', 'Token tidak valid.');
+    }
+    const negExpiry = negativeKids.get(header.kid);
+    if (negExpiry && negExpiry > nowMs()) {
+      throw new ApiError(401, 'unauthorized', 'Token tidak valid.');
+    }
     let keys = await fetchKeys(false).catch(() => null);
     let jwk = keys && keys.find((k) => k.kid === header.kid);
     if (!jwk) {
       keys = await fetchKeys(true).catch(() => null);
       jwk = keys && keys.find((k) => k.kid === header.kid);
     }
-    if (!jwk) throw new ApiError(401, 'unauthorized', 'Token tidak valid.');
+    if (!jwk) {
+      rememberNegative(header.kid);
+      throw new ApiError(401, 'unauthorized', 'Token tidak valid.');
+    }
     let ok = false;
     try {
       const key = crypto.createPublicKey({ key: jwk, format: 'jwk' });
@@ -233,8 +358,25 @@ function createJwksVerifier(config, fetchImpl) {
   };
 }
 
-/* ---------- store: Upstash bila env ada, degradasi memori jujur ---------- */
-function createStore(config, fetchImpl) {
+/* ---------- store: Upstash bila env ada, degradasi memori jujur ----------
+ * M4: Map memori di-cap + evict (kedaluwarsa dulu, lalu tertua). Error
+ * pipeline Upstash diperiksa per perintah. Operasi ketat (kuota,
+ * idempotency) fail-closed 503 bila Upstash terkonfigurasi tapi error/
+ * tidak valid — tidak jatuh ke memori per-instance yang bisa dilewati.
+ * Cache konten tetap degradasi tanpa-cache. INCRBY+EXPIRE dan
+ * complete/release idempotency atomik via Lua EVAL. */
+const LUA_INCR = "local v=redis.call('INCRBY',KEYS[1],ARGV[1]) " +
+  "if redis.call('TTL',KEYS[1])<0 then " +
+  "redis.call('EXPIRE',KEYS[1],ARGV[2]) end return v";
+const LUA_IDEM_SWAP = "local cur=redis.call('GET',KEYS[1]) if cur then " +
+  "local ok,d=pcall(cjson.decode,cur) " +
+  "if ok and d.token==ARGV[1] then " +
+  "if ARGV[2]=='' then redis.call('DEL',KEYS[1]) " +
+  "else redis.call('SET',KEYS[1],ARGV[2],'EX',ARGV[3]) end " +
+  "return 1 end end return 0";
+
+function createStore(config, fetchImpl, opts = {}) {
+  const cap = opts.memoryCap || MEMORY_STORE_CAP;
   const memory = new Map(); // key -> {value, expiresAt}
   const memGet = (k) => {
     const e = memory.get(k);
@@ -242,10 +384,23 @@ function createStore(config, fetchImpl) {
     if (e.expiresAt <= nowMs()) { memory.delete(k); return null; }
     return e.value;
   };
+  const memSet = (k, value, ttlSeconds) => {
+    memory.delete(k);
+    memory.set(k, { value, expiresAt: nowMs() + ttlSeconds * 1000 });
+    if (memory.size > cap) {
+      const now = nowMs();
+      for (const [key, e] of memory) {
+        if (memory.size <= cap) break;
+        if (e.expiresAt <= now) memory.delete(key);
+      }
+      while (memory.size > cap) memory.delete(memory.keys().next().value);
+    }
+  };
   async function pipeline(commands) {
     const res = await fetchImpl(`${config.upstash.url}/pipeline`, {
       method: 'POST',
-      signal: AbortSignal.timeout(3000),
+      redirect: 'error',
+      signal: AbortSignal.timeout(config.storeTimeoutMs || 3000),
       headers: {
         authorization: `Bearer ${config.upstash.token}`,
         'content-type': 'application/json',
@@ -253,17 +408,32 @@ function createStore(config, fetchImpl) {
       body: JSON.stringify(commands),
     });
     if (!res.ok) throw new Error('upstash_unavailable');
-    const data = await res.json();
-    return data.map((r) => (r && 'result' in r ? r.result : null));
+    const data = await readJsonCapped(res, 4 * 1024 * 1024);
+    if (!Array.isArray(data) || data.length !== commands.length) {
+      throw new Error('upstash_invalid_response');
+    }
+    return data.map((r) => {
+      if (!r || typeof r !== 'object' || r.error) {
+        throw new Error('upstash_command_error');
+      }
+      return 'result' in r ? r.result : null;
+    });
   }
+  const strictUnavailable = () => new ApiError(503, 'store_unavailable',
+    'Penyimpanan kuota tidak tersedia, coba lagi nanti.', 30);
   return {
-    mode: config.upstash ? 'upstash' : 'memory',
+    mode: config.upstash ? 'upstash'
+      : (config.upstashInvalid ? 'invalid' : 'memory'),
+    _memory: memory, // untuk test cap/evict
     async mget(keys) {
       if (!keys.length) return [];
       if (config.upstash) {
-        try { return await pipeline([['MGET', ...keys]]).then((r) => r[0] || keys.map(() => null)); }
-        catch { return keys.map(() => null); } // degradasi tanpa-cache
+        try {
+          const [r] = await pipeline([['MGET', ...keys]]);
+          return Array.isArray(r) ? r : keys.map(() => null);
+        } catch { return keys.map(() => null); } // degradasi tanpa-cache
       }
+      if (config.upstashInvalid) return keys.map(() => null);
       return keys.map(memGet);
     },
     async setMany(entries, ttlSeconds) {
@@ -272,34 +442,80 @@ function createStore(config, fetchImpl) {
         try {
           await pipeline(entries.map(([k, v]) => ['SET', k, v, 'EX', ttlSeconds]));
           return;
-        } catch { /* jatuh ke memori */ }
+        } catch { return; } // cache gagal simpan bukan error pengguna
       }
-      for (const [k, v] of entries) {
-        memory.set(k, { value: v, expiresAt: nowMs() + ttlSeconds * 1000 });
-      }
+      if (config.upstashInvalid) return;
+      for (const [k, v] of entries) memSet(k, v, ttlSeconds);
     },
     async get(key) { return (await this.mget([key]))[0]; },
     async set(key, value, ttlSeconds) {
       return this.setMany([[key, value]], ttlSeconds);
     },
-    /* INCRBY + EXPIRE sekali; kembalikan nilai baru, atau null bila store mati
-       (rate-limit degradasi ke memori, bukan error ke pengguna). */
+    /* Baca ketat (idempotency): error store = 503, bukan anggap kosong. */
+    async getStrict(key) {
+      if (config.upstash) {
+        try {
+          const [r] = await pipeline([['GET', key]]);
+          return r === undefined ? null : r;
+        } catch { throw strictUnavailable(); }
+      }
+      if (config.upstashInvalid) throw strictUnavailable();
+      return memGet(key);
+    },
+    /* Reservasi idempotency atomik: true bila kita pemiliknya. */
+    async reserve(key, value, ttlSeconds) {
+      if (config.upstash) {
+        try {
+          const [r] = await pipeline(
+            [['SET', key, value, 'NX', 'EX', ttlSeconds]]);
+          return r === 'OK';
+        } catch { throw strictUnavailable(); }
+      }
+      if (config.upstashInvalid) throw strictUnavailable();
+      if (memGet(key) !== null) return false; // tanpa await: atomik 1 thread
+      memSet(key, value, ttlSeconds);
+      return true;
+    },
+    /* Ganti/hapus reservasi hanya bila token cocok (pemilik sama). */
+    async swapReservation(key, token, value, ttlSeconds) {
+      if (config.upstash) {
+        try {
+          const [r] = await pipeline([['EVAL', LUA_IDEM_SWAP, 1, key,
+            token, value || '', ttlSeconds || 600]]);
+          return Number(r) === 1;
+        } catch { throw strictUnavailable(); }
+      }
+      if (config.upstashInvalid) throw strictUnavailable();
+      const cur = memGet(key);
+      let parsed = null;
+      try { parsed = cur && JSON.parse(cur); } catch { parsed = null; }
+      if (!parsed || parsed.token !== token) return false;
+      if (value) memSet(key, value, ttlSeconds || 600);
+      else memory.delete(key);
+      return true;
+    },
+    /* Kuota atomik: INCRBY + EXPIRE hanya bila belum ada TTL (Lua).
+     * Upstash error -> fail-closed 503. */
     async incrBy(key, by, ttlSeconds) {
       if (config.upstash) {
         try {
-          const [value] = await pipeline([
-            ['INCRBY', key, by], ['EXPIRE', key, ttlSeconds, 'NX'],
-          ]);
-          return Number(value);
-        } catch { /* jatuh ke memori */ }
+          const [value] = await pipeline(
+            [['EVAL', LUA_INCR, 1, key, by, ttlSeconds]]);
+          const n = Number(value);
+          if (!Number.isFinite(n)) throw new Error('upstash_invalid_value');
+          return n;
+        } catch { throw strictUnavailable(); }
       }
-      const cur = Number(memGet(key) || 0) + by;
+      if (config.upstashInvalid) throw strictUnavailable();
       const existing = memory.get(key);
-      memory.set(key, {
-        value: String(cur),
-        expiresAt: existing && existing.expiresAt > nowMs()
-          ? existing.expiresAt : nowMs() + ttlSeconds * 1000,
-      });
+      const cur = Number(memGet(key) || 0) + by;
+      const keepExpiry = existing && existing.expiresAt > nowMs()
+        ? existing.expiresAt : nowMs() + ttlSeconds * 1000;
+      memory.delete(key);
+      memory.set(key, { value: String(cur), expiresAt: keepExpiry });
+      if (memory.size > cap) {
+        while (memory.size > cap) memory.delete(memory.keys().next().value);
+      }
       return cur;
     },
   };
@@ -313,9 +529,15 @@ function createBreakers() {
   return {
     isOpen(name) { return get(name).openUntil > nowMs(); },
     recordOk(name) {
+      if (!state.has(name) && state.size >= 64) {
+        state.delete(state.keys().next().value);
+      }
       state.set(name, { failures: 0, openUntil: 0, lastOkAt: new Date().toISOString() });
     },
     recordFailure(name, status) {
+      if (!state.has(name) && state.size >= 64) {
+        state.delete(state.keys().next().value);
+      }
       const s = get(name);
       s.failures += 1;
       if (status === 429 || status === 403 || s.failures >= 3) {
@@ -354,7 +576,12 @@ function createProviders(config, deps) {
   const fetchImpl = deps.fetchImpl;
   return {
     'google-translate-api-x': {
-      configured: true,
+      // Jujur: hanya terkonfigurasi bila paket benar-benar bisa di-require
+      // (atau di-inject test). package.json saja tidak cukup.
+      configured: Boolean(deps.googleTranslate) || (() => {
+        try { require.resolve('google-translate-api-x'); return true; }
+        catch { return false; }
+      })(),
       async translate(texts, source, target, timeoutMs) {
         const translate = deps.googleTranslate ||
           require('google-translate-api-x');
@@ -365,16 +592,23 @@ function createProviders(config, deps) {
         const result = await withTimeout(
           Promise.resolve(fn(texts, opts)), timeoutMs);
         const arr = Array.isArray(result) ? result : [result];
-        return arr.map((r) => (typeof r === 'string' ? r : r && r.text));
+        return texts.map((_, i) => {
+          const r = arr[i];
+          const t = typeof r === 'string' ? r : r && r.text;
+          return typeof t === 'string' && t.length <= MAX_OUTPUT_SEGMENT_CHARS
+            ? t : undefined;
+        });
       },
     },
     'deep-translator': {
       /* Layanan Python terpisah (provider non-Google). Tanpa env URL/token
          adapter ini stub jujur: tidak dikonfigurasi, dilewati. */
-      configured: Boolean(config.deepBaseUrl && config.deepToken),
+      configured: Boolean(config.deepBaseUrl && config.deepToken &&
+        isSafeOutboundUrl(config.deepBaseUrl, config.allowPrivateUpstream)),
       async translate(texts, source, target, timeoutMs) {
         const res = await fetchImpl(`${config.deepBaseUrl}/translate`, {
           method: 'POST',
+          redirect: 'error',
           signal: AbortSignal.timeout(timeoutMs),
           headers: {
             'content-type': 'application/json',
@@ -386,17 +620,18 @@ function createProviders(config, deps) {
           throw Object.assign(new Error(`deep_upstream_${res.status}`),
             { status: res.status });
         }
-        const data = await res.json();
+        const data = await readJsonCapped(res);
         const arr = Array.isArray(data.texts) ? data.texts
           : (data.segments || []).map((s) => s && s.text);
-        return texts.map((_, i) => arr[i]);
+        return texts.map((_, i) => (typeof arr[i] === 'string' &&
+          arr[i].length <= MAX_OUTPUT_SEGMENT_CHARS ? arr[i] : undefined));
       },
     },
     lingva: {
       /* Hanya instance owner sendiri: wajib flag eksplisit + HTTPS +
          host bukan instance publik yang dikenal. Default mati. */
       configured: Boolean(config.lingvaBaseUrl && config.lingvaOwnerInstance &&
-        isOwnerLingva(config.lingvaBaseUrl)),
+        isOwnerLingva(config.lingvaBaseUrl, config.allowPrivateUpstream)),
       async translate(texts, source, target, timeoutMs) {
         const out = [];
         const deadline = nowMs() + timeoutMs;
@@ -406,6 +641,7 @@ function createProviders(config, deps) {
           const url = `${config.lingvaBaseUrl}/api/v1/${source}/${target}/` +
             encodeURIComponent(text);
           const res = await fetchImpl(url, {
+            redirect: 'error',
             signal: AbortSignal.timeout(remaining),
             headers: { accept: 'application/json' },
           });
@@ -413,18 +649,21 @@ function createProviders(config, deps) {
             throw Object.assign(new Error(`lingva_upstream_${res.status}`),
               { status: res.status });
           }
-          const data = await res.json();
-          out.push(data && data.translation);
+          const data = await readJsonCapped(res, 64 * 1024);
+          out.push(data && typeof data.translation === 'string' &&
+            data.translation.length <= MAX_OUTPUT_SEGMENT_CHARS
+            ? data.translation : undefined);
         }
         return out;
       },
     },
   };
 }
-function isOwnerLingva(baseUrl) {
+function isOwnerLingva(baseUrl, allowPrivate) {
   try {
     const u = new URL(baseUrl);
-    return u.protocol === 'https:' && !PUBLIC_LINGVA_HOSTS.has(u.hostname);
+    return isSafeOutboundUrl(baseUrl, allowPrivate) &&
+      u.protocol === 'https:' && !PUBLIC_LINGVA_HOSTS.has(u.hostname);
   } catch { return false; }
 }
 
@@ -443,28 +682,60 @@ function createService(env, deps = {}) {
     .createHmac('sha256', config.cacheHmacSecret)
     .update(`${source}|${target}|${PROVIDER_VERSION}|${text.trim()}`)
     .digest('hex');
+  // Hash identitas selalu HMAC. Secret stabil wajib bila Upstash dipakai
+  // (kunci kuota harus sama antar-instance); tanpa Upstash secret efemer
+  // per-proses cukup dan tidak bisa di-brute dari hash bocor.
+  const identitySecret = config.identitySecret ||
+    crypto.randomBytes(32).toString('hex');
+  const identityHash = (v) => hmacHex(identitySecret, v);
+  const shortIdentity = (v) => (v ? identityHash(v).slice(0, 12) : null);
 
-  async function checkRateLimit(identity, ip, totalChars) {
-    const lim = identity.anonymous
+  function limitsFor(identity) {
+    return identity.anonymous
       ? { perMin: config.limits.guestPerMin, charsDay: config.limits.guestCharsDay }
       : { perMin: config.limits.userPerMin, charsDay: config.limits.userCharsDay };
+  }
+  function assertStrictStoreReady() {
+    if (config.upstash && !config.identitySecret) {
+      throw new ApiError(503, 'store_not_configured',
+        'Secret HMAC identitas wajib bersama Upstash.', 30);
+    }
+  }
+  /* M2: limit REQUEST selalu kena, termasuk replay idempotency. */
+  async function checkRequestLimit(identity, ip) {
+    assertStrictStoreReady();
+    const lim = limitsFor(identity);
     const minute = Math.floor(nowMs() / 60000);
-    const day = new Date().toISOString().slice(0, 10);
-    const who = sha256(identity.sub);
-    const ipHash = sha256(ip || 'unknown');
+    const who = identityHash(identity.sub);
+    const ipHash = identityHash(ip || 'unknown');
     const checks = [
-      [`rl:req:${who}:${minute}`, 1, 60, lim.perMin, 60],
-      [`rl:req:ip:${ipHash}:${minute}`, 1, 60, lim.perMin * 3, 60],
-      [`rl:chars:${who}:${day}`, totalChars, 86400, lim.charsDay,
-        secondsToUtcMidnight()],
-      [`rl:chars:ip:${ipHash}:${day}`, totalChars, 86400, lim.charsDay * 3,
-        secondsToUtcMidnight()],
+      [`rl:req:${who}:${minute}`, lim.perMin],
+      [`rl:req:ip:${ipHash}:${minute}`, lim.perMin * 3],
     ];
-    for (const [key, by, ttl, cap, retryAfter] of checks) {
-      const value = await store.incrBy(key, by, ttl);
+    for (const [key, cap] of checks) {
+      const value = await store.incrBy(key, 1, 60);
       if (value !== null && value > cap) {
         throw new ApiError(429, 'rate_limited',
-          'Kuota terjemahan tercapai, coba lagi nanti.', retryAfter);
+          'Kuota terjemahan tercapai, coba lagi nanti.', 60);
+      }
+    }
+  }
+  /* Kuota karakter hanya untuk kerja baru (bukan replay). */
+  async function checkCharQuota(identity, ip, totalChars) {
+    const lim = limitsFor(identity);
+    const day = new Date().toISOString().slice(0, 10);
+    const who = identityHash(identity.sub);
+    const ipHash = identityHash(ip || 'unknown');
+    const checks = [
+      [`rl:chars:${who}:${day}`, lim.charsDay],
+      [`rl:chars:ip:${ipHash}:${day}`, lim.charsDay * 3],
+    ];
+    for (const [key, cap] of checks) {
+      const value = await store.incrBy(key, totalChars, 86400);
+      if (value !== null && value > cap) {
+        throw new ApiError(429, 'rate_limited',
+          'Kuota terjemahan tercapai, coba lagi nanti.',
+          secondsToUtcMidnight());
       }
     }
   }
@@ -485,42 +756,72 @@ function createService(env, deps = {}) {
         charBucket: input.totalChars < 1000 ? '<1k'
           : input.totalChars <= 5000 ? '1k-5k' : '5k-20k',
         cacheHitRatio, latencyMs: nowMs() - started,
-        subHash: shortHash(identity.sub), ipHash: shortHash(ip),
+        subHash: shortIdentity(identity.sub), ipHash: shortIdentity(ip),
         anonymous: identity.anonymous,
       });
       return payload;
     };
 
-    /* Idempotency: replay hasil sama tanpa upstream & tanpa kuota baru. */
-    let idemStoreKey = null;
+    await checkRequestLimit(identity, ip);
+
+    /* M2 idempotency: reservasi atomik sebelum kerja. Replay hasil selesai
+     * tanpa upstream & tanpa kuota karakter, tapi limit request di atas
+     * tetap kena. Request bersamaan kunci sama -> 409 in-progress.
+     * Sejauh store: Upstash SET NX + Lua swap; memori atomik 1 thread
+     * (antar-instance tanpa Upstash tidak terjamin, jujur di README). */
+    let idem = null;
     if (idempotencyKey) {
       const bodyHash = sha256(JSON.stringify(input));
-      idemStoreKey = `idem:${sha256(identity.sub)}:${sha256(idempotencyKey)}`;
-      const prior = await store.get(idemStoreKey).catch(() => null);
-      if (prior) {
-        try {
-          const parsed = JSON.parse(prior);
-          if (parsed.bodyHash !== bodyHash) {
-            throw new ApiError(409, 'idempotency_conflict',
-              'Idempotency-Key dipakai untuk body berbeda.');
-          }
+      const key = `idem:${identityHash(identity.sub)}:` +
+        hmacHex(identitySecret, idempotencyKey);
+      const token = crypto.randomUUID();
+      const reserved = await store.reserve(key, JSON.stringify(
+        { state: 'pending', bodyHash, token }), 120);
+      if (!reserved) {
+        const prior = await store.getStrict(key);
+        let parsed = null;
+        try { parsed = prior && JSON.parse(prior); } catch { parsed = null; }
+        if (parsed && parsed.bodyHash !== bodyHash) {
+          throw new ApiError(409, 'idempotency_conflict',
+            'Idempotency-Key dipakai untuk body berbeda.');
+        }
+        if (parsed && parsed.state === 'done' && parsed.payload) {
           return finish(parsed.payload, parsed.payload.provider,
             false, parsed.payload.cached ? 1 : 0, 200);
-        } catch (e) {
-          if (e instanceof ApiError) throw e;
-          /* entri rusak -> lanjut proses normal */
         }
+        if (parsed && parsed.state === 'pending') {
+          throw new ApiError(409, 'idempotency_in_progress',
+            'Request dengan Idempotency-Key ini sedang diproses.', 2);
+        }
+        // Entri lama format {bodyHash,payload} atau rusak/kedaluwarsa di
+        // tengah: format lama di-replay, sisanya 409 jujur (coba lagi).
+        if (parsed && parsed.payload) {
+          return finish(parsed.payload, parsed.payload.provider,
+            false, parsed.payload.cached ? 1 : 0, 200);
+        }
+        throw new ApiError(409, 'idempotency_in_progress',
+          'Request dengan Idempotency-Key ini sedang diproses.', 2);
       }
-      var idemBodyHash = bodyHash;
+      idem = { key, token, bodyHash };
+    }
+    const releaseIdem = async () => {
+      if (idem) await store.swapReservation(idem.key, idem.token, null)
+        .catch(() => {});
+    };
+
+    try {
+      await checkCharQuota(identity, ip, input.totalChars);
+    } catch (e) {
+      await releaseIdem();
+      throw e;
     }
 
-    await checkRateLimit(identity, ip, input.totalChars);
-
-    const results = new Map(); // id -> {status, text}
+    const results = new Map(); // id -> {status, text, provider}
     const pending = [];
     for (const seg of input.segments) {
       if (!seg.text.trim()) {
-        results.set(seg.id, { status: 'untranslated', text: null });
+        results.set(seg.id,
+          { status: 'untranslated', text: null, provider: null });
       } else pending.push(seg);
     }
 
@@ -534,14 +835,15 @@ function createService(env, deps = {}) {
       toTranslate = [];
       pending.forEach((seg, i) => {
         const v = values[i];
-        if (typeof v === 'string' && v) {
-          results.set(seg.id, { status: 'cached', text: v });
+        if (typeof v === 'string' && v &&
+            v.length <= MAX_OUTPUT_SEGMENT_CHARS) {
+          results.set(seg.id, { status: 'cached', text: v, provider: null });
           cacheHits += 1;
         } else toTranslate.push(seg);
       });
     }
 
-    let providerUsed = null;
+    const providersUsed = [];
     let fallbackUsed = false;
     const deadline = started + TOTAL_BUDGET_MS;
     let remaining = toTranslate;
@@ -555,30 +857,34 @@ function createService(env, deps = {}) {
       const prepared = remaining.map((s) => protectPlaceholders(s.text));
       try {
         const texts = await provider.translate(
-          prepared.map((p) => p.protectedText),
+          prepared.map((pp) => pp.protectedText),
           input.source, input.target, budget);
         const still = [];
         let anyOk = false;
         remaining.forEach((seg, idx) => {
           const raw = texts && texts[idx];
-          const restored = typeof raw === 'string' && raw
-            ? restorePlaceholders(raw, prepared[idx].tokens) : null;
-          if (restored) {
-            results.set(seg.id, { status: 'translated', text: restored });
+          const restored = typeof raw === 'string' && raw &&
+              raw.length <= MAX_OUTPUT_SEGMENT_CHARS
+            ? restorePlaceholders(raw, prepared[idx].tokens,
+                prepared[idx].suffix) : null;
+          if (restored && restored.length <= MAX_OUTPUT_SEGMENT_CHARS) {
+            results.set(seg.id,
+              { status: 'translated', text: restored, provider: name });
             anyOk = true;
           } else still.push(seg);
         });
         if (anyOk) {
-          providerUsed = name;
-          fallbackUsed = i > 0 || order.slice(0, i)
+          if (!providersUsed.includes(name)) providersUsed.push(name);
+          fallbackUsed = fallbackUsed || i > 0 || order.slice(0, i)
             .some((n) => providers[n] && providers[n].configured);
           breakers.recordOk(name);
           if (useCache) {
             const entries = remaining
-              .filter((s) => results.get(s.id) &&
-                results.get(s.id).status === 'translated')
-              .map((s) => [cacheKey(input.source, input.target, s.text),
-                results.get(s.id).text]);
+              .filter((seg) => results.get(seg.id) &&
+                results.get(seg.id).status === 'translated' &&
+                results.get(seg.id).provider === name)
+              .map((seg) => [cacheKey(input.source, input.target, seg.text),
+                results.get(seg.id).text]);
             await store.setMany(entries, config.cacheTtl).catch(() => {});
           }
         } else {
@@ -591,25 +897,35 @@ function createService(env, deps = {}) {
       }
     }
     for (const seg of remaining) {
-      results.set(seg.id, { status: 'untranslated', text: null });
+      results.set(seg.id,
+        { status: 'untranslated', text: null, provider: null });
     }
 
-    const segments = input.segments.map((s) => ({
-      id: s.id, ...results.get(s.id),
+    const segments = input.segments.map((seg) => ({
+      id: seg.id, ...results.get(seg.id),
     }));
+    const providerUsed = providersUsed.length === 0 ? null
+      : providersUsed.length === 1 ? providersUsed[0] : 'mixed';
     const payload = {
       requestId,
       source: input.source,
       target: input.target,
       provider: providerUsed,
       cached: segments.length > 0 &&
-        segments.every((s) => s.status === 'cached'),
+        segments.every((seg) => seg.status === 'cached'),
       segments,
     };
-    if (idemStoreKey) {
-      await store.set(idemStoreKey,
-        JSON.stringify({ bodyHash: idemBodyHash, payload }), 600)
-        .catch(() => {});
+    if (idem) {
+      const anyOk = segments.some((seg) => seg.status !== 'untranslated');
+      if (anyOk || pending.length === 0) {
+        // Gagal complete: reservasi pending kedaluwarsa sendiri (120 dtk),
+        // payload tetap dikembalikan; duplikat tertahan selama itu.
+        await store.swapReservation(idem.key, idem.token, JSON.stringify(
+          { state: 'done', bodyHash: idem.bodyHash, token: idem.token,
+            payload }), 600).catch(() => {});
+      } else {
+        await releaseIdem(); // semua upstream gagal: boleh retry kunci sama
+      }
     }
     const ratio = input.segments.length
       ? cacheHits / input.segments.length : 0;
@@ -707,7 +1023,16 @@ async function handleTranslate(req, res, service) {
     const auth = (req.headers && req.headers.authorization) || '';
     const token = /^Bearer\s+(.+)$/i.exec(auth);
     if (!token) throw new ApiError(401, 'unauthorized', 'Token wajib ada.');
-    const identity = await svc.verifyJwt(token[1].trim());
+    let identity;
+    try {
+      identity = await withTimeout(
+        Promise.resolve(svc.verifyJwt(token[1].trim())),
+        svc.config.authTimeoutMs || 4000);
+    } catch (e) {
+      if (e instanceof ApiError) throw e;
+      throw new ApiError(503, 'auth_unavailable',
+        'Verifikasi token melewati batas waktu.', 5);
+    }
     if (identity.anonymous && !svc.config.allowAnonymous) {
       throw new ApiError(403, 'forbidden', 'Tamu tidak diizinkan.');
     }
@@ -749,12 +1074,16 @@ function handleHealth(req, res, service) {
       new ApiError(405, 'method_not_allowed', 'Gunakan GET.'));
   }
   const names = Object.keys(svc.providers);
+  const anyProvider = names.some((n) => svc.providers[n].configured);
   sendJson(res, 200, {
-    ok: svc.config.enabled && svc.config.authConfigured,
+    ok: svc.config.enabled && svc.config.authConfigured && anyProvider &&
+      svc.store.mode !== 'invalid' &&
+      !(svc.config.upstash && !svc.config.identitySecret),
     enabled: svc.config.enabled,
     authConfigured: svc.config.authConfigured,
     allowAnonymous: svc.config.allowAnonymous,
     store: svc.store.mode,
+    identityHash: svc.config.identitySecret ? 'hmac' : 'hmac-ephemeral',
     cache: svc.config.cacheEnabled && svc.config.cacheHmacSecret
       ? 'hmac' : 'off',
     providers: svc.breakers.snapshot(names).map((p) => ({
@@ -768,5 +1097,6 @@ module.exports = {
   readConfig, validateBody, protectPlaceholders, restorePlaceholders,
   createJwksVerifier, createStore, createBreakers, createProviders,
   createService, handleTranslate, handleLanguages, handleHealth,
-  isOwnerLingva,
+  isOwnerLingva, isSafeOutboundUrl, isPrivateHost,
+  MAX_CACHE_TTL_SECONDS, MAX_OUTPUT_SEGMENT_CHARS,
 };

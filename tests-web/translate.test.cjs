@@ -160,8 +160,8 @@ test('upstream mati semua -> untranslated, teks sumber tidak menyamar', async ()
   const p = JSON.parse(res.body);
   assert.equal(p.provider, null);
   assert.deepEqual(p.segments, [
-    { id: 's1', status: 'untranslated', text: null },
-    { id: 's2', status: 'untranslated', text: null },
+    { id: 's1', status: 'untranslated', text: null, provider: null },
+    { id: 's2', status: 'untranslated', text: null, provider: null },
   ]);
   assert.ok(!res.body.includes('Hello'));
 });
@@ -334,18 +334,28 @@ test('deep-translator stub jujur tanpa env layanan Python', () => {
   const providers = core.createProviders(core.readConfig({}),
     { fetchImpl: async () => ({ ok: true, json: async () => ({}) }) });
   assert.equal(providers['deep-translator'].configured, false);
-  assert.equal(providers['google-translate-api-x'].configured, true);
+  // M5: google hanya terkonfigurasi bila paket bisa di-require/di-inject.
+  let resolvable = true;
+  try { require.resolve('google-translate-api-x',
+    { paths: [require('node:path').join(__dirname, '../site')] }); }
+  catch { resolvable = false; }
+  assert.equal(providers['google-translate-api-x'].configured, resolvable);
+  const injected = core.createProviders(core.readConfig({}), {
+    fetchImpl: async () => ({ ok: true, json: async () => ({}) }),
+    googleTranslate: async () => [],
+  });
+  assert.equal(injected['google-translate-api-x'].configured, true);
 });
 
-test('Upstash mati -> degradasi tanpa-cache, bukan error pengguna', async () => {
+test('M4: Upstash mati -> kuota fail-closed 503, bukan degradasi memori', async () => {
   const { svc } = makeService({
-    UPSTASH_REDIS_REST_URL: 'https://upstash.example',
+    UPSTASH_REDIS_REST_URL: 'https://upstash.example.com',
     UPSTASH_REDIS_REST_TOKEN: 'token-uji',
   }, { fetchImpl: async () => { throw new Error('down'); } });
   const res = mockRes();
   await core.handleTranslate(mockReq(validBody), res, svc);
-  assert.equal(res.statusCode, 200);
-  assert.equal(JSON.parse(res.body).segments[0].status, 'translated');
+  assert.equal(res.statusCode, 503);
+  assert.equal(JSON.parse(res.body).error.code, 'store_unavailable');
 });
 
 test('log error allowlist: 401 tercatat tanpa token', async () => {
@@ -358,4 +368,258 @@ test('log error allowlist: 401 tercatat tanpa token', async () => {
   assert.equal(logs[0].errorCode, 'unauthorized');
   assert.deepEqual(Object.keys(logs[0]).sort(),
     ['errorCode', 'requestId', 'route', 'status']);
+});
+
+/* ---------- regresi review V4 M1-M5 + LOW ---------- */
+const fs = require('node:fs');
+const path = require('node:path');
+
+test('M1: kid-miss force-refresh cooldown+single-flight+negative cache', async () => {
+  const { publicKey, privateKey } = crypto.generateKeyPairSync('rsa',
+    { modulusLength: 2048 });
+  const jwk = { ...publicKey.export({ format: 'jwk' }), kid: 'k1' };
+  let fetches = 0;
+  const verify = core.createJwksVerifier(core.readConfig(BASE_ENV),
+    async (url, opts) => {
+      fetches += 1;
+      assert.equal(opts.redirect, 'error'); // M3
+      await new Promise((r) => setTimeout(r, 20));
+      return { ok: true, json: async () => ({ keys: [jwk] }) };
+    });
+  const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
+  const now = Math.floor(Date.now() / 1000);
+  const mk = (kid) => {
+    const head = b64({ alg: 'RS256', kid, typ: 'JWT' });
+    const body = b64({ iss: 'https://example.supabase.co/auth/v1',
+      aud: 'authenticated', sub: 'u', exp: now + 600 });
+    const sig = crypto.sign('RSA-SHA256',
+      Buffer.from(`${head}.${body}`), privateKey).toString('base64url');
+    return `${head}.${body}.${sig}`;
+  };
+  // 10 kid asing bersamaan: 1 fetch awal + maks 1 force-refresh.
+  const results = await Promise.allSettled(
+    Array.from({ length: 10 }, (_, i) => verify(mk(`asing-${i}`))));
+  assert.ok(results.every((r) => r.status === 'rejected'));
+  assert.ok(fetches <= 2, `fetch JWKS ${fetches} > 2`);
+  const after = fetches;
+  await assert.rejects(verify(mk('asing-baru'))); // cooldown: tanpa fetch
+  await assert.rejects(verify(mk('asing-0'))); // negative cache
+  assert.equal(fetches, after);
+  assert.equal((await verify(mk('k1'))).sub, 'u'); // kid sah tetap lolos
+});
+
+test('M2: replay idempotency kena limit request sebelum replay', async () => {
+  let calls = 0;
+  const { svc } = makeService({ TRANSLATE_RATE_LIMIT_USER_PER_MIN: '1' }, {
+    providers: fakeProvider('google-translate-api-x', async (texts) => {
+      calls += 1;
+      return texts.map((t) => `ID:${t}`);
+    }),
+  });
+  const h = { 'idempotency-key': 'k-limit' };
+  let res = mockRes();
+  await core.handleTranslate(mockReq(validBody, h), res, svc);
+  assert.equal(res.statusCode, 200);
+  res = mockRes();
+  await core.handleTranslate(mockReq(validBody, h), res, svc);
+  assert.equal(res.statusCode, 429); // replay tidak gratis dari limit request
+  assert.equal(calls, 1);
+});
+
+test('M2: request bersamaan kunci sama -> satu jalan, satu 409', async () => {
+  let release;
+  const gate = new Promise((r) => { release = r; });
+  const { svc } = makeService({}, {
+    providers: fakeProvider('google-translate-api-x', async (texts) => {
+      await gate;
+      return texts.map((t) => `ID:${t}`);
+    }),
+  });
+  const h = { 'idempotency-key': 'k-race' };
+  const r1 = mockRes(); const r2 = mockRes();
+  const p1 = core.handleTranslate(mockReq(validBody, h), r1, svc);
+  await new Promise((r) => setTimeout(r, 30));
+  await core.handleTranslate(mockReq(validBody, h), r2, svc);
+  assert.equal(r2.statusCode, 409);
+  assert.equal(JSON.parse(r2.body).error.code, 'idempotency_in_progress');
+  release();
+  await p1;
+  assert.equal(r1.statusCode, 200);
+  const r3 = mockRes();
+  await core.handleTranslate(mockReq(validBody, h), r3, svc);
+  assert.equal(r3.statusCode, 200);
+  assert.equal(r3.body, r1.body); // replay sesudah selesai
+});
+
+test('M3: https wajib, IP privat/link-local ditolak, flag dev pengecualian', () => {
+  const cfg = (env) => core.readConfig({ ...BASE_ENV, ...env });
+  assert.equal(cfg({ SUPABASE_URL: 'http://example.supabase.co' })
+    .authConfigured, false);
+  assert.equal(cfg({ SUPABASE_URL: 'https://169.254.169.254' })
+    .authConfigured, false);
+  assert.equal(cfg({ SUPABASE_URL: 'https://10.0.0.5' }).authConfigured, false);
+  assert.equal(cfg({ SUPABASE_URL: 'https://[::1]' }).authConfigured, false);
+  assert.equal(cfg({ SUPABASE_URL: 'https://user:pass@example.supabase.co' })
+    .authConfigured, false);
+  const dev = cfg({ SUPABASE_URL: 'http://127.0.0.1:54321',
+    TRANSLATE_ALLOW_PRIVATE_UPSTREAM: 'true' });
+  assert.equal(dev.authConfigured, true);
+  // Upstash privat/http -> invalid (fail-closed), bukan diam-diam memori.
+  assert.equal(cfg({ UPSTASH_REDIS_REST_URL: 'http://upstash.example.com',
+    UPSTASH_REDIS_REST_TOKEN: 't' }).upstashInvalid, true);
+  assert.equal(cfg({ UPSTASH_REDIS_REST_URL: 'https://192.168.1.9',
+    UPSTASH_REDIS_REST_TOKEN: 't' }).upstashInvalid, true);
+  // deep-translator http/privat tidak terkonfigurasi.
+  const prov = (env) => core.createProviders(cfg(env),
+    { fetchImpl: async () => ({ ok: true, json: async () => ({}) }) });
+  assert.equal(prov({ DEEP_TRANSLATOR_BASE_URL: 'http://deep.example.com',
+    DEEP_TRANSLATOR_SHARED_TOKEN: 't' })['deep-translator'].configured, false);
+  assert.equal(prov({ DEEP_TRANSLATOR_BASE_URL: 'https://172.16.0.9',
+    DEEP_TRANSLATOR_SHARED_TOKEN: 't' })['deep-translator'].configured, false);
+  assert.equal(prov({ DEEP_TRANSLATOR_BASE_URL: 'https://deep.example.com',
+    DEEP_TRANSLATOR_SHARED_TOKEN: 't' })['deep-translator'].configured, true);
+});
+
+test('M3: fetch deep/lingva/upstash redirect error', async () => {
+  const seen = [];
+  const fetchImpl = async (url, opts) => {
+    seen.push(opts && opts.redirect);
+    return { ok: true, json: async () => (
+      String(url).includes('/pipeline')
+        ? [{ result: 1 }] : { texts: ['x'], translation: 'x' }) };
+  };
+  const config = core.readConfig({ ...BASE_ENV,
+    DEEP_TRANSLATOR_BASE_URL: 'https://deep.example.com',
+    DEEP_TRANSLATOR_SHARED_TOKEN: 't',
+    LINGVA_BASE_URL: 'https://translate.example.com',
+    LINGVA_OWNER_INSTANCE: 'true',
+    UPSTASH_REDIS_REST_URL: 'https://upstash.example.com',
+    UPSTASH_REDIS_REST_TOKEN: 't' });
+  const providers = core.createProviders(config, { fetchImpl });
+  await providers['deep-translator'].translate(['a'], 'en', 'id', 1000);
+  await providers.lingva.translate(['a'], 'en', 'id', 1000);
+  const store = core.createStore(config, fetchImpl);
+  await store.incrBy('k', 1, 60);
+  assert.deepEqual(seen, ['error', 'error', 'error']);
+});
+
+test('M4: pipeline error diperiksa, Lua atomik, Map cap+evict', async () => {
+  const config = core.readConfig({ ...BASE_ENV,
+    UPSTASH_REDIS_REST_URL: 'https://upstash.example.com',
+    UPSTASH_REDIS_REST_TOKEN: 't' });
+  let commands = null;
+  const okStore = core.createStore(config, async (url, opts) => {
+    commands = JSON.parse(opts.body);
+    return { ok: true, json: async () => [{ result: 7 }] };
+  });
+  assert.equal(await okStore.incrBy('k', 3, 60), 7);
+  assert.equal(commands[0][0], 'EVAL');
+  assert.match(commands[0][1], /INCRBY/);
+  assert.match(commands[0][1], /TTL/); // EXPIRE aman hanya bila tanpa TTL
+  const errStore = core.createStore(config, async () => ({
+    ok: true, json: async () => [{ error: 'WRONGTYPE' }],
+  }));
+  await assert.rejects(errStore.incrBy('k', 1, 60),
+    (e) => e.status === 503 && e.code === 'store_unavailable');
+  await assert.rejects(errStore.getStrict('k'), (e) => e.status === 503);
+  // Cache tetap degradasi, bukan error.
+  assert.deepEqual(await errStore.mget(['a']), [null]);
+  // Map memori cap+evict tertua.
+  const mem = core.createStore(core.readConfig(BASE_ENV),
+    async () => { throw new Error('no'); }, { memoryCap: 3 });
+  await mem.setMany([['a', '1'], ['b', '2'], ['c', '3'], ['d', '4']], 60);
+  assert.equal(mem._memory.size, 3);
+  assert.equal(await mem.get('a'), null);
+  assert.equal(await mem.get('d'), '4');
+});
+
+test('M5: vercel.json API tanpa 308 trailingSlash, README checklist WAF', () => {
+  const vj = JSON.parse(fs.readFileSync(
+    path.join(__dirname, '../site/vercel.json'), 'utf8'));
+  assert.notEqual(vj.trailingSlash, true);
+  for (const r of vj.redirects || []) {
+    assert.ok(!r.source.startsWith('/api'), `redirect API: ${r.source}`);
+  }
+  const readme = fs.readFileSync(
+    path.join(__dirname, '../site/README.md'), 'utf8');
+  assert.match(readme, /WAF/);
+  assert.match(readme, /package-lock/);
+});
+
+test('LOW: provider per segmen jujur saat fallback sebagian (mixed)', async () => {
+  const { svc } = makeService({}, {
+    providers: {
+      'google-translate-api-x': { configured: true,
+        translate: async (texts) => [texts[0] + '!', undefined] },
+      'deep-translator': { configured: true,
+        translate: async (texts) => texts.map((t) => `DT:${t}`) },
+    },
+  });
+  const res = mockRes();
+  await core.handleTranslate(mockReq(validBody), res, svc);
+  const p = JSON.parse(res.body);
+  assert.equal(p.provider, 'mixed');
+  assert.equal(p.segments[0].provider, 'google-translate-api-x');
+  assert.equal(p.segments[1].provider, 'deep-translator');
+});
+
+test('LOW: cap output upstream + JSON raksasa ditolak per segmen', async () => {
+  const big = 'x'.repeat(core.MAX_OUTPUT_SEGMENT_CHARS + 1);
+  const { svc } = makeService({}, {
+    providers: fakeProvider('google-translate-api-x',
+      async () => [big, 'ok']),
+  });
+  let res = mockRes();
+  await core.handleTranslate(mockReq(validBody), res, svc);
+  let p = JSON.parse(res.body);
+  assert.equal(p.segments[0].status, 'untranslated');
+  assert.equal(p.segments[1].status, 'translated');
+  // JSON upstream > cap -> provider gagal -> untranslated, bukan OOM.
+  const config = core.readConfig({ ...BASE_ENV,
+    DEEP_TRANSLATOR_BASE_URL: 'https://deep.example.com',
+    DEEP_TRANSLATOR_SHARED_TOKEN: 't' });
+  const providers = core.createProviders(config, {
+    fetchImpl: async () => ({ ok: true,
+      text: async () => JSON.stringify({ texts: ['y'.repeat(600 * 1024)] }) }),
+  });
+  await assert.rejects(
+    providers['deep-translator'].translate(['a'], 'en', 'id', 1000),
+    /upstream_too_large/);
+});
+
+test('LOW: kunci kuota HMAC bukan sha256(sub/IP) polos', async () => {
+  const keys = [];
+  const inner = core.createStore(core.readConfig(BASE_ENV),
+    async () => { throw new Error('no'); });
+  const spy = { ...inner, mode: inner.mode,
+    incrBy: async (k, by, ttl) => { keys.push(k); return inner.incrBy(k, by, ttl); } };
+  const { svc } = makeService({}, { store: spy });
+  const res = mockRes();
+  await core.handleTranslate(mockReq(validBody), res, svc);
+  assert.equal(res.statusCode, 200);
+  const plainSub = crypto.createHash('sha256').update('user-1').digest('hex');
+  const plainIp = crypto.createHash('sha256').update('203.0.113.9').digest('hex');
+  assert.ok(keys.length >= 2);
+  assert.ok(!keys.join(' ').includes(plainSub));
+  assert.ok(!keys.join(' ').includes(plainIp));
+  assert.ok(!keys.join(' ').includes('user-1'));
+});
+
+test('LOW: marker anti-tabrakan + TTL cache maks 30 hari + deadline auth', async () => {
+  const text = '__HUTATSU_PH_0__ <i>Hello</i>';
+  const { protectedText, tokens, suffix } = core.protectPlaceholders(text);
+  assert.ok(!protectedText.includes('__HUTATSU_PH_0__ <i>'));
+  assert.equal(core.restorePlaceholders(protectedText, tokens, suffix), text);
+  assert.equal(core.readConfig({ ...BASE_ENV,
+    TRANSLATE_CACHE_TTL_SECONDS: String(365 * 24 * 3600) }).cacheTtl,
+    30 * 24 * 3600);
+  const { svc } = makeService({ TRANSLATE_AUTH_TIMEOUT_MS: '100' }, {
+    verifyJwt: () => new Promise(() => {}), // menggantung selamanya
+  });
+  const res = mockRes();
+  const t0 = Date.now();
+  await core.handleTranslate(mockReq(validBody), res, svc);
+  assert.equal(res.statusCode, 503);
+  assert.equal(JSON.parse(res.body).error.code, 'auth_unavailable');
+  assert.ok(Date.now() - t0 < 3000);
 });

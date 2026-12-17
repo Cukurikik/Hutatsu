@@ -52,3 +52,60 @@ Env lain (nama saja): `TRANSLATE_CACHE_ENABLED`,
 `TRANSLATE_QUOTA_GUEST_CHARS_PER_DAY`, `DEEP_TRANSLATOR_BASE_URL`,
 `DEEP_TRANSLATOR_SHARED_TOKEN`, `LINGVA_BASE_URL`, `LINGVA_OWNER_INSTANCE`,
 `TRANSLATE_ALLOWED_ORIGIN`. Nilai secret tidak pernah masuk repo/log.
+
+### Keamanan & operasi V4 (perbaikan review)
+
+- URL keluar (JWKS Supabase, deep-translator, Lingva, Upstash) wajib
+  HTTPS + host publik; IP privat/link-local/loopback, hostname lokal,
+  dan userinfo ditolak. Pengecualian hanya flag dev eksplisit
+  `TRANSLATE_ALLOW_PRIVATE_UPSTREAM=true` (jangan di produksi; http pun
+  hanya ke host privat saat flag itu). Semua fetch keluar
+  `redirect: 'error'`. Catatan jujur: hostname publik yang resolve ke
+  IP privat (DNS rebinding) tidak dibuktikan di kode — mitigasinya
+  checklist WAF/egress di bawah.
+- JWKS: single-flight, force-refresh saat kid-miss maks 1x/menit,
+  negative-cache kid tak dikenal. Deadline auth
+  `TRANSLATE_AUTH_TIMEOUT_MS` (default 4000), store
+  `TRANSLATE_STORE_TIMEOUT_MS` (default 3000).
+- Idempotency: limit request kena sebelum replay; reservasi atomik
+  (Upstash `SET NX` + Lua swap; memori atomik satu thread —
+  antar-instance tanpa Upstash tidak terjamin). Request bersamaan
+  kunci sama = 409 `idempotency_in_progress`.
+- Store: error pipeline Upstash diperiksa; kuota/idempotency
+  fail-closed 503 bila Upstash terkonfigurasi tapi error/tidak valid
+  (cache konten tetap degradasi tanpa-cache). Kuota atomik Lua
+  INCRBY+EXPIRE-aman. Map memori di-cap + evict. TTL cache maks
+  30 hari. Hash sub/IP selalu HMAC; bersama Upstash secret stabil
+  wajib (`TRANSLATE_IDENTITY_HMAC_SECRET` atau
+  `TRANSLATE_CACHE_HMAC_SECRET`), selain itu 503 jujur.
+- Health `configured` jujur: provider Google hanya true bila paket
+  benar-benar bisa di-require; deep/Lingva hanya bila URL lolos
+  validasi di atas. Respons per segmen memuat `provider` sendiri
+  (`mixed` di level payload bila lebih dari satu).
+- Routing: `trailingSlash` global dicabut agar `/api/v1/*` tidak kena
+  308; slash kanonis halaman statis dijaga redirect eksplisit di
+  `vercel.json` (tidak ada redirect untuk `/api/*`).
+- `package-lock.json`: BELUM ada — gerbang owner melarang install
+  `google-translate-api-x` saat ini, dan lockfile tanpa install akan
+  mengarang integrity hash. Buat lockfile (`npm install
+  --package-lock-only` di `site/`) hanya sesudah owner membuka
+  gerbang itu, lalu commit bersama `package.json`.
+
+### Checklist WAF / Vercel Firewall (manual owner, belum diterapkan)
+
+Belum ada aturan yang diterapkan dari repo ini (deploy/WAF = langkah
+owner). Sebelum `TRANSLATE_ENABLED=true` di produksi:
+
+- [ ] Rate-limit rule Firewall untuk `POST /api/v1/translate`
+      per IP (mis. 60/menit) + blokir sementara pelanggar berulang.
+- [ ] Bot protection / challenge untuk `/api/v1/*` dari user-agent
+      kosong/mencurigakan; aplikasi resmi memakai Bearer JWT.
+- [ ] Batasi method: hanya POST translate, GET languages/health.
+- [ ] Alert saat 429/503 melonjak (kuota, store, auth) dan saat
+      breaker provider terbuka berulang (health `providers`).
+- [ ] Env produksi terpasang semua + secret HMAC stabil; flag
+      `TRANSLATE_ALLOW_PRIVATE_UPSTREAM` TIDAK terpasang.
+- [ ] Egress: hanya host Supabase/Upstash/provider yang diharapkan;
+      waspadai DNS rebinding untuk URL provider dari env.
+- [ ] Uji `curl -i` POST `/api/v1/translate` tanpa slash: tidak
+      boleh 308; halaman statis tanpa slash tetap 308 ke bentuk `/`.
