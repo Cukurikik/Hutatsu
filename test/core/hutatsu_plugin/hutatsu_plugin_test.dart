@@ -1337,6 +1337,10 @@ void main() {
             HutatsuPluginCapability.networkFetch,
           ],
           entryUrl: 'https://plugins.example.com/player/entry.json',
+          artifactUrl: 'https://cdn.example.com/player.zip',
+          name: 'Contoh Player',
+          author: null,
+          minAppVersion: '2.3.0',
           nsfw: false,
         ),
         HutatsuPluginConsentBinding(
@@ -1349,6 +1353,10 @@ void main() {
             HutatsuPluginCapability.networkFetch,
           ],
           entryUrl: 'https://plugins.example.com/player/entry.json',
+          artifactUrl: 'https://cdn.example.com/player.zip',
+          name: 'Contoh Player',
+          author: null,
+          minAppVersion: '2.3.0',
           nsfw: false,
         ),
         HutatsuPluginConsentBinding(
@@ -1361,6 +1369,10 @@ void main() {
             HutatsuPluginCapability.networkFetch,
           ],
           entryUrl: 'https://plugins.example.com/player/entry.json',
+          artifactUrl: 'https://cdn.example.com/player.zip',
+          name: 'Contoh Player',
+          author: null,
+          minAppVersion: '2.3.0',
           nsfw: false,
         ),
       ]) {
@@ -1428,6 +1440,10 @@ void main() {
               kind: plugin.kind,
               capabilities: plugin.capabilities,
               entryUrl: plugin.entryUrl,
+              artifactUrl: plugin.artifactUrl,
+              name: plugin.name,
+              author: plugin.author,
+              minAppVersion: plugin.minAppVersion,
               nsfw: plugin.nsfw,
             ),
           ),
@@ -1455,6 +1471,10 @@ void main() {
               kind: plugin.kind,
               capabilities: plugin.capabilities,
               entryUrl: plugin.entryUrl,
+              artifactUrl: plugin.artifactUrl,
+              name: plugin.name,
+              author: plugin.author,
+              minAppVersion: plugin.minAppVersion,
               nsfw: plugin.nsfw,
             ),
           ),
@@ -1622,6 +1642,10 @@ void main() {
         ],
         String entryUrl =
             'https://plugins.example.com/player/entry.json',
+        String artifactUrl = 'https://cdn.example.com/player.zip',
+        String name = 'Contoh Player',
+        String? author,
+        String minAppVersion = '2.3.0',
         bool nsfw = false,
       }) {
         return HutatsuPluginConsentBinding(
@@ -1631,6 +1655,10 @@ void main() {
           kind: kind,
           capabilities: capabilities,
           entryUrl: entryUrl,
+          artifactUrl: artifactUrl,
+          name: name,
+          author: author,
+          minAppVersion: minAppVersion,
           nsfw: nsfw,
         );
       }
@@ -1857,6 +1885,230 @@ void main() {
           ).isOk,
           isTrue,
           reason: name,
+        );
+      }
+    });
+
+    test('FIXER3 tokenisasi kredensial separator/camel/digit', () {
+      for (final name in [
+        'otpCode',
+        'passPhrase',
+        'myOtp',
+        'x-otp',
+        'pass[]',
+        'data[pass]',
+        'OTPCode',
+        'myOTP',
+        'otp123',
+        'pin',
+        'pinCode',
+        'myPin',
+        'x-pin',
+        'data[pin]',
+        'pin1234',
+        'totp',
+        'totpCode',
+        'myTotp',
+        'mfa',
+        'mfaCode',
+        'myMfa',
+        'x-mfa',
+      ]) {
+        expect(hutatsuPluginIsCredentialName(name), isTrue, reason: name);
+        expect(
+          hutatsuPluginParseManifest(
+            manifestRaw(manifestJson(extra: {name: 'x'})),
+          ).reject,
+          HutatsuPluginManifestReject.credentialField,
+          reason: name,
+        );
+        expect(
+          hutatsuPluginParseManifest(
+            manifestRaw(manifestJson(extra: {
+              'homepage': 'https://example.com/plugin?$name=abc',
+            })),
+          ).reject,
+          HutatsuPluginManifestReject.badHomepageUrl,
+          reason: name,
+        );
+      }
+      // Path entry/artifact/homepage: token yang sama.
+      for (final segment in [
+        'otpCode',
+        'passPhrase',
+        'myOtp',
+        'x-otp',
+        'pass[]',
+        'data[pass]',
+        'pin',
+        'totpCode',
+        'mfa',
+      ]) {
+        final url = 'https://cdn.example.com/$segment/entry.json';
+        expect(
+          hutatsuPluginParseManifest(manifestRaw(manifestJson(entry: url)))
+              .reject,
+          HutatsuPluginManifestReject.badEntryUrl,
+          reason: url,
+        );
+        expect(
+          hutatsuPluginParseManifest(
+            manifestRaw(manifestJson(artifact: url)),
+          ).reject,
+          HutatsuPluginManifestReject.badArtifactUrl,
+          reason: url,
+        );
+        expect(
+          hutatsuPluginParseManifest(
+            manifestRaw(manifestJson(extra: {'homepage': url})),
+          ).reject,
+          HutatsuPluginManifestReject.badHomepageUrl,
+          reason: url,
+        );
+      }
+      // Plus-encoding query didekode selalu, walau tanpa %XX.
+      for (final homepage in [
+        'https://example.com/plugin?pass+word=abc',
+        'https://example.com/plugin?p+ass=abc',
+        'https://example.com/plugin?a=1&pass+word=abc',
+        'https://example.com/plugin?otp+code=abc',
+        'https://example.com/plugin?pass%2Bword=abc',
+      ]) {
+        expect(
+          hutatsuPluginParseManifest(
+            manifestRaw(manifestJson(extra: {'homepage': homepage})),
+          ).reject,
+          HutatsuPluginManifestReject.badHomepageUrl,
+          reason: homepage,
+        );
+      }
+      // Nama jinak mirip unsur kredensial tetap sah di
+      // field-name check, path, dan query homepage.
+      for (final name in [
+        'compass',
+        'passport',
+        'author',
+        'monkey',
+        'passage',
+        'pinterest',
+        'pinboard',
+        'spinning',
+      ]) {
+        expect(hutatsuPluginIsCredentialName(name), isFalse, reason: name);
+      }
+      expect(
+        hutatsuPluginParseManifest(
+          manifestRaw(manifestJson(
+            artifact: 'https://cdn.example.com/compass/passport.zip',
+            extra: {
+              'homepage': 'https://example.com/plugin'
+                  '?compass=1&passport=2&author=x&monkey=1'
+                  '&passage=1&pinterest=1&q=hello+world',
+            },
+          )),
+        ).isOk,
+        isTrue,
+      );
+    });
+
+    test('FIXER3 invisible nama/author dan segmen id resmi', () {
+      for (final rune in [0x034f, 0x115f, 0x1160, 0x2800, 0x3164, 0xffa0]) {
+        final name = 'Contoh${String.fromCharCode(rune)}Player';
+        expect(
+          hutatsuPluginParseManifest(
+            manifestRaw(manifestJson(name: name)),
+          ).reject,
+          HutatsuPluginManifestReject.badName,
+          reason: rune.toRadixString(16),
+        );
+        expect(
+          hutatsuPluginParseManifest(
+            manifestRaw(manifestJson(extra: {'author': name})),
+          ).reject,
+          HutatsuPluginManifestReject.badAuthor,
+          reason: rune.toRadixString(16),
+        );
+        expect(
+          hutatsuPluginGate(context(), request(plugin: manifest(name: name)))
+              .decision,
+          HutatsuPluginGateDecision.manifestInvalid,
+          reason: rune.toRadixString(16),
+        );
+        expect(
+          hutatsuPluginGate(
+            context(),
+            request(plugin: manifest(author: name)),
+          ).decision,
+          HutatsuPluginGateDecision.manifestInvalid,
+          reason: rune.toRadixString(16),
+        );
+      }
+      for (final id in [
+        'hutatsuofficial',
+        'officialhutatsu',
+        'hutatsuofficial.player',
+        'officialhutatsu.player',
+        'contoh.hutatsuofficial',
+        'contoh.officialhutatsu',
+        'hutatsuofficial_player',
+        'contoh-officialhutatsu',
+      ]) {
+        expect(
+          hutatsuPluginParseManifest(manifestRaw(manifestJson(id: id)))
+              .reject,
+          HutatsuPluginManifestReject.badId,
+          reason: id,
+        );
+        expect(
+          hutatsuPluginGate(context(), request(plugin: manifest(id: id)))
+              .decision,
+          HutatsuPluginGateDecision.manifestInvalid,
+          reason: id,
+        );
+      }
+      expect(
+        hutatsuPluginParseManifest(
+          manifestRaw(manifestJson(id: 'hutatsux.player')),
+        ).isOk,
+        isTrue,
+      );
+    });
+
+    test('FIXER3 binding ikat artifactUrl/name/author/minAppVersion', () {
+      final binding = HutatsuPluginConsentBinding.fromManifest(
+        manifest(author: 'Tim Contoh'),
+      );
+      expect(binding.artifactUrl, 'https://cdn.example.com/player.zip');
+      expect(binding.name, 'Contoh Player');
+      expect(binding.author, 'Tim Contoh');
+      expect(binding.minAppVersion, '2.3.0');
+      expect(
+        hutatsuPluginGate(
+          context(),
+          request(plugin: manifest(author: 'Tim Contoh'), binding: binding),
+        ).isAllowed,
+        isTrue,
+      );
+      // Id/versi/hash/kind/caps/entry/nsfw sama, satu
+      // field binding baru beda: persetujuan tidak terbawa.
+      for (final plugin in [
+        manifest(
+          author: 'Tim Contoh',
+          artifactUrl: 'https://cdn.example.com/lain.zip',
+        ),
+        manifest(author: 'Tim Contoh', name: 'Nama Lain'),
+        manifest(author: 'Tim Lain'),
+        manifest(),
+        manifest(author: 'Tim Contoh', minAppVersion: '2.3.7'),
+      ]) {
+        expect(
+          hutatsuPluginGate(
+            context(),
+            request(plugin: plugin, binding: binding),
+          ).decision,
+          HutatsuPluginGateDecision.consentBindingMismatch,
+          reason: '${plugin.name}/${plugin.author}/'
+              '${plugin.artifactUrl}/${plugin.minAppVersion}',
         );
       }
     });

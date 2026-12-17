@@ -67,8 +67,11 @@ final RegExp _percentHex = RegExp(r'%[0-9A-Fa-f]{2}');
 /// [start] sendiri), atau null bila satu lapis rusak
 /// (persen-hex yang bukan UTF-8 sah) atau encoding masih
 /// berlapis sesudah batas — fail-closed. Berhenti bila
-/// tidak ada `%XX` lagi, sehingga persen literal jinak
-/// (`100%`, hasil dekode `100%25`) sah.
+/// tidak ada `%XX` lagi (dan, untuk query, tidak ada `+`
+/// lagi), sehingga persen literal jinak (`100%`, hasil
+/// dekode `100%25`) sah. Query selalu lewat
+/// decodeQueryComponent, jadi plus-encoding tertangkap
+/// walau tanpa persen-encoding.
 List<String>? _percentDecodedVariants(
   String start, {
   bool query = false,
@@ -76,15 +79,34 @@ List<String>? _percentDecodedVariants(
   final variants = <String>[start];
   var current = start;
   for (var layer = 0; layer < _maxPercentDecodeLayers; layer++) {
-    if (!_percentHex.hasMatch(current)) break;
+    final hasPercent = _percentHex.hasMatch(current);
+    // Plus-encoding query wajib didekode SELALU, walau
+    // tanpa %XX: `pass+word` dan `p+ass` adalah kunci
+    // kredensial sesudah decodeQueryComponent, bukan
+    // nama jinak ber-plus. Di path plus tetap literal,
+    // tetapi tokenisasi nama memperlakukannya sebagai
+    // pemisah, jadi bentuk yang sama tetap tertangkap.
+    final hasPlus = query && current.contains('+');
+    if (!hasPercent && !hasPlus) break;
     try {
       current = query
           ? Uri.decodeQueryComponent(current)
           : Uri.decodeComponent(current);
     } on FormatException {
-      return null;
+      if (hasPlus && !hasPercent) {
+        // Persen literal rusak di nilai jinak (mis.
+        // `q=100%+off`): plus tetap didekode manual,
+        // jangan tolak homepage hanya karena itu.
+        current = current.replaceAll('+', ' ');
+      } else {
+        return null;
+      }
     } on ArgumentError {
-      return null;
+      if (hasPlus && !hasPercent) {
+        current = current.replaceAll('+', ' ');
+      } else {
+        return null;
+      }
     }
     variants.add(current);
   }
@@ -103,9 +125,10 @@ bool _segmentHasCredential(String segment) {
         return true;
       }
     }
-    // Bentuk menyatu tanpa pemisah, mis. accessToken.zip
-    // atau xAmzSignature: jarum substring menangkapnya,
-    // sedangkan nama persis pendek tidak (author aman).
+    // Bentuk camelCase/menyatu, mis. otpCode.zip,
+    // passPhrase, atau xAmzSignature: tokenisasi
+    // separator/camelCase/digit per token menangkapnya,
+    // sedangkan compass/passport/author tetap aman.
     if (hutatsuPluginIsCredentialName(candidate)) return true;
   }
   return false;

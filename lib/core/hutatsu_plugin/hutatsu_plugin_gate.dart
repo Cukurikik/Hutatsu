@@ -17,11 +17,13 @@
 ///
 /// Persetujuan kemampuan sensitif dan sideload terikat
 /// lewat [HutatsuPluginConsentBinding] ke manifest
-/// persis yang disetujui (id, versi, sha256, jenis,
-/// kemampuan tersortir, URL entry, flag NSFW):
-/// persetujuan untuk plugin lain — termasuk yang id,
-/// versi, dan hash-nya sama tetapi jenis/kemampuan/
-/// entry/NSFW-nya beda — tidak bisa dipakai ulang,
+/// persis yang disetujui (id, nama, author, versi,
+/// minAppVersion, sha256, jenis, kemampuan tersortir,
+/// URL entry, URL artefak, flag NSFW): persetujuan
+/// untuk plugin lain — termasuk yang id, versi, dan
+/// hash-nya sama tetapi nama/author/minAppVersion/
+/// jenis/kemampuan/entry/artefak/NSFW-nya beda —
+/// tidak bisa dipakai ulang,
 /// sehingga kemampuan yang disetujui untuk plugin lain
 /// tidak terbawa.
 /// CAVEAT SEAM: gate tidak bisa membuktikan UI benar
@@ -101,23 +103,30 @@ class HutatsuPluginGateContext {
 }
 
 /// Ikatan persetujuan ke manifest persis yang disetujui
-/// pengguna: id + versi + sha256 artefak + jenis +
-/// kemampuan tersortir + URL entry + flag NSFW. Wajib
-/// ada bila manifest meminta kemampuan sensitif atau
-/// aksinya sideload; ketidakcocokan apa pun ditolak,
-/// termasuk manifest ber-id/versi/hash sama yang
-/// kemampuan, jenis, entry, atau NSFW-nya diganti
-/// sesudah persetujuan. Seam UI wajib membuatnya dari
+/// pengguna: id + nama + author + versi +
+/// minAppVersion + sha256 artefak + jenis + kemampuan
+/// tersortir + URL entry + URL artefak + flag NSFW.
+/// Wajib ada bila manifest meminta kemampuan sensitif
+/// atau aksinya sideload; ketidakcocokan apa pun
+/// ditolak, termasuk manifest ber-id/versi/hash sama
+/// yang nama, author, minAppVersion, kemampuan, jenis,
+/// entry, artefak, atau NSFW-nya diganti sesudah
+/// persetujuan (author null dan author terisi juga
+/// beda). Seam UI wajib membuatnya dari
 /// manifest yang benar-benar ditampilkan saat
 /// persetujuan diberikan.
 class HutatsuPluginConsentBinding {
   HutatsuPluginConsentBinding({
     required this.pluginId,
+    required this.name,
+    required this.author,
     required this.version,
+    required this.minAppVersion,
     required this.sha256,
     required this.kind,
     required List<HutatsuPluginCapability> capabilities,
     required this.entryUrl,
+    required this.artifactUrl,
     required this.nsfw,
   }) : capabilities = List<HutatsuPluginCapability>.unmodifiable(
           <HutatsuPluginCapability>[...capabilities]
@@ -132,17 +141,24 @@ class HutatsuPluginConsentBinding {
   ) {
     return HutatsuPluginConsentBinding(
       pluginId: manifest.id,
+      name: manifest.name,
+      author: manifest.author,
       version: manifest.version,
+      minAppVersion: manifest.minAppVersion,
       sha256: manifest.sha256,
       kind: manifest.kind,
       capabilities: manifest.capabilities,
       entryUrl: manifest.entryUrl,
+      artifactUrl: manifest.artifactUrl,
       nsfw: manifest.nsfw,
     );
   }
 
   final String pluginId;
+  final String name;
+  final String? author;
   final String version;
+  final String minAppVersion;
   final String sha256;
   final HutatsuPluginKind kind;
 
@@ -151,14 +167,19 @@ class HutatsuPluginConsentBinding {
   /// tidak memengaruhi kecocokan.
   final List<HutatsuPluginCapability> capabilities;
   final String entryUrl;
+  final String artifactUrl;
   final bool nsfw;
 
   bool matches(HutatsuPluginManifest manifest) {
     if (pluginId != manifest.id ||
+        name != manifest.name ||
+        author != manifest.author ||
         version != manifest.version ||
+        minAppVersion != manifest.minAppVersion ||
         sha256 != manifest.sha256 ||
         kind != manifest.kind ||
         entryUrl != manifest.entryUrl ||
+        artifactUrl != manifest.artifactUrl ||
         nsfw != manifest.nsfw) {
       return false;
     }
@@ -199,8 +220,9 @@ class HutatsuPluginGateRequest {
   final List<int>? artifactBytes;
 
   /// Ikatan persetujuan sensitif/sideload ke manifest
-  /// persis (id, versi, sha256, jenis, kemampuan
-  /// tersortir, URL entry, NSFW); wajib bila sensitif
+  /// persis (id, nama, author, versi, minAppVersion,
+  /// sha256, jenis, kemampuan tersortir, URL entry,
+  /// URL artefak, NSFW); wajib bila sensitif
   /// atau sideload, dan bila diberikan selalu wajib
   /// cocok.
   final HutatsuPluginConsentBinding? consentBinding;
@@ -318,8 +340,9 @@ HutatsuPluginGateResult hutatsuPluginGate(
       request.action == HutatsuPluginGateAction.sideload ||
           request.source == HutatsuPluginSource.manualSideload;
   // Persetujuan sensitif/sideload wajib terikat ke
-  // manifest persis ini (id, versi, sha256, jenis,
-  // kemampuan tersortir, URL entry, NSFW); binding yang
+  // manifest persis ini (id, nama, author, versi,
+  // minAppVersion, sha256, jenis, kemampuan tersortir,
+  // URL entry, URL artefak, NSFW); binding yang
   // diberikan pada permintaan lain pun wajib cocok,
   // sehingga kemampuan yang disetujui untuk plugin lain
   // tidak terbawa lewat binding manifest yang beda.
@@ -430,12 +453,14 @@ String hutatsuPluginGateMessage(HutatsuPluginGateDecision decision) {
           'pemasangan ditahan.',
     HutatsuPluginGateDecision.consentBindingMissing =>
       'Persetujuan plugin belum terikat ke manifest '
-          'persis (id, versi, hash, jenis, kemampuan, '
-          'entry, NSFW), pemasangan ditahan.',
+          'persis (id, nama, author, versi, '
+          'minAppVersion, hash, jenis, kemampuan, entry, '
+          'artefak, NSFW), pemasangan ditahan.',
     HutatsuPluginGateDecision.consentBindingMismatch =>
       'Persetujuan plugin untuk manifest lain (id, '
-          'versi, hash, jenis, kemampuan, entry, atau '
-          'NSFW beda), pemasangan ditahan.',
+          'nama, author, versi, minAppVersion, hash, '
+          'jenis, kemampuan, entry, artefak, atau NSFW '
+          'beda), pemasangan ditahan.',
     HutatsuPluginGateDecision.sensitiveCapabilityNotApproved =>
       'Kemampuan sensitif plugin belum disetujui satu per satu, '
           'pemasangan ditahan.',

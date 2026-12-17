@@ -195,14 +195,27 @@ HutatsuPluginJsonKeyScan hutatsuPluginScanJsonKeys(String raw) =>
 
 /// Plugin TANPA kredensial: nama field/kemampuan yang
 /// mengandung unsur kredensial ditolak di mana pun ia
-/// muncul, termasuk varian `apiToken`, `client_secret`,
-/// `user-password`, dan `apiKey`. Perbandingan pada bentuk
-/// ternormalisasi (huruf kecil, tanpa `_`/`-`/spasi/titik).
+/// muncul. Nama ditokenisasi per pemisah apa pun
+/// (`_`, `-`, `.`, spasi, `+`, `[]`, dan non-alfanumerik
+/// lain), per batas camelCase termasuk akronim
+/// (`otpCode` -> otp/code, `OTPCode` -> OTP/code,
+/// `myOtp` -> my/otp, `passPhrase` -> pass/phrase), dan
+/// per batas huruf-digit (`otp123` -> otp/123,
+/// `pin1234` -> pin/1234). Tiap token dibandingkan
+/// persis dengan nama kredensial pendek, sehingga
+/// `x-otp`, `pass[]`, dan `data[pass]` tertangkap,
+/// sedangkan `compass`, `passport`, `author`, `monkey`,
+/// `passage`, dan `pinterest` tetap sah karena unsur
+/// miripnya bukan token tersendiri. Bentuk gabungan
+/// tanpa pemisah juga diperiksa (`p+ass` sesudah dekode
+/// query menjadi `p ass`, gabungannya `pass`;
+/// `apiToken`/`client_secret` kena jarum gabungan).
 const List<String> _credentialNeedles = [
   'credential',
   'token',
   'password',
   'passwd',
+  'passphrase',
   'secret',
   'apikey',
   'accesskey',
@@ -216,13 +229,11 @@ const List<String> _credentialNeedles = [
   'oauth',
 ];
 
-/// Nama persis yang kredensial walau pendek: dibandingkan
-/// utuh (bukan substring) supaya `author` tidak kena
-/// jarum `auth`, `monkey` tidak kena jarum `key`, dan
-/// `compass`/`passport` tidak kena nama persis `pass`.
-/// Digit ekor dibuang sebelum perbandingan persis,
-/// sehingga `pwd2`/`key2`/`otp123` tetap kredensial
-/// sedangkan `monkey2`/`compass2` tetap sah.
+/// Nama persis yang kredensial walau pendek: hanya
+/// dibandingkan per token utuh (bukan substring) supaya
+/// `author` tidak kena `auth`, `monkey` tidak kena
+/// `key`, `compass`/`passport`/`passage` tidak kena
+/// `pass`, dan `pinterest`/`spinning` tidak kena `pin`.
 const Set<String> _credentialExactNames = {
   'auth',
   'authcode',
@@ -237,28 +248,68 @@ const Set<String> _credentialExactNames = {
   'passcode',
   'jwt',
   'otp',
+  'pin',
+  'totp',
+  'mfa',
   'private',
 };
 
+bool _isUpperUnit(int unit) => unit >= 0x41 && unit <= 0x5a;
+bool _isLowerUnit(int unit) => unit >= 0x61 && unit <= 0x7a;
+bool _isDigitUnit(int unit) => unit >= 0x30 && unit <= 0x39;
+bool _isAlnumUnit(int unit) =>
+    _isUpperUnit(unit) || _isLowerUnit(unit) || _isDigitUnit(unit);
+
+/// Token alfanumerik [name] huruf kecil, dipecah pada
+/// pemisah, batas camelCase/akronim, dan batas
+/// huruf-digit. Token digit murni ikut dikembalikan;
+/// ia tidak pernah sama dengan nama persis.
+List<String> _credentialTokens(String name) {
+  final tokens = <String>[];
+  var start = -1;
+  void flush(int end) {
+    if (start >= 0 && end > start) {
+      tokens.add(name.substring(start, end).toLowerCase());
+    }
+    start = -1;
+  }
+
+  for (var i = 0; i < name.length; i++) {
+    final unit = name.codeUnitAt(i);
+    if (!_isAlnumUnit(unit)) {
+      flush(i);
+      continue;
+    }
+    if (start < 0) {
+      start = i;
+      continue;
+    }
+    final prev = name.codeUnitAt(i - 1);
+    final nextIsLower =
+        i + 1 < name.length && _isLowerUnit(name.codeUnitAt(i + 1));
+    final boundary = (_isDigitUnit(prev) != _isDigitUnit(unit)) ||
+        (_isLowerUnit(prev) && _isUpperUnit(unit)) ||
+        // Akronim: OTPCode -> OTP/Code, XAmz -> X/Amz.
+        (_isUpperUnit(prev) && _isUpperUnit(unit) && nextIsLower);
+    if (boundary) {
+      flush(i);
+      start = i;
+    }
+  }
+  flush(name.length);
+  return tokens;
+}
+
 String _normalizeKey(String key) =>
-    key.toLowerCase().replaceAll(RegExp(r'[_\-\s.]'), '');
+    key.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '');
 
 bool hutatsuPluginIsCredentialName(String name) {
+  for (final token in _credentialTokens(name)) {
+    if (_credentialExactNames.contains(token)) return true;
+  }
   final normalized = _normalizeKey(name);
+  // Gabungan utuh: p+ass/p ass -> pass, o-t-p -> otp.
   if (_credentialExactNames.contains(normalized)) return true;
-  // Buang digit ekor saja: pwd2/key2/pass2/otp123 adalah
-  // nama kredensial yang sama, tetapi compass2/passport2/
-  // monkey2/author2 tidak berubah menjadi nama persis.
-  var end = normalized.length;
-  while (end > 0) {
-    final unit = normalized.codeUnitAt(end - 1);
-    if (unit < 0x30 || unit > 0x39) break;
-    end--;
-  }
-  if (end < normalized.length &&
-      _credentialExactNames.contains(normalized.substring(0, end))) {
-    return true;
-  }
   return _credentialNeedles.any(normalized.contains);
 }
 

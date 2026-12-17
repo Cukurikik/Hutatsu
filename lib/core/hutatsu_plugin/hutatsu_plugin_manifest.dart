@@ -261,11 +261,13 @@ final RegExp _idPattern =
 /// `.`/`_`/`-`, panjang 3..64. Namespace resmi terlarang
 /// untuk plugin pihak ketiga: segmen `official` di posisi
 /// mana pun (termasuk `official`, `official.*`, dan
-/// `hutatsu.official.*`) dan namespace `hutatsu.*`
-/// (termasuk `hutatsu` sendiri dan varian pemisah
-/// `hutatsu_*`/`hutatsu-*`) ditolak supaya tidak bisa
-/// menyamar sebagai plugin resmi Hutatsu. Segmen pertama
-/// yang hanya mirip (`hutatsux.*`) tetap sah.
+/// `hutatsu.official.*`), segmen menyatu
+/// `hutatsuofficial`/`officialhutatsu` di posisi mana
+/// pun, dan namespace `hutatsu.*` (termasuk `hutatsu`
+/// sendiri dan varian pemisah `hutatsu_*`/`hutatsu-*`)
+/// ditolak supaya tidak bisa menyamar sebagai plugin
+/// resmi Hutatsu. Segmen pertama yang hanya mirip
+/// (`hutatsux.*`) tetap sah.
 bool hutatsuPluginIsValidId(String id) {
   if (id.length < 3 ||
       id.length > hutatsuPluginMaxIdLength ||
@@ -274,7 +276,9 @@ bool hutatsuPluginIsValidId(String id) {
   }
   final segments = id.split(RegExp(r'[._-]'));
   if (segments.first == 'hutatsu') return false;
-  return !segments.contains('official');
+  return !segments.contains('official') &&
+      !segments.contains('hutatsuofficial') &&
+      !segments.contains('officialhutatsu');
 }
 
 /// Klaim resmi pada teks tampil: gabungan kata `hutatsu`
@@ -302,9 +306,12 @@ bool hutatsuPluginClaimsHutatsuOfficial(String value) {
 }
 
 /// Teks tampil (nama/author): tanpa kontrol, tanpa
-/// karakter bidi/zero-width yang bisa menyamarkan nama
-/// (ZWSP/ZWNJ/ZWJ, mark arah, embedding/override bidi,
-/// isolate bidi, word joiner, BOM, soft hyphen, ALM),
+/// karakter bidi/zero-width/invisible yang bisa
+/// menyamarkan nama (ZWSP/ZWNJ/ZWJ, mark arah,
+/// embedding/override bidi, isolate bidi, word joiner,
+/// BOM, soft hyphen, ALM, combining grapheme joiner
+/// U+034F, Hangul filler U+115F/U+1160/U+3164, Braille
+/// blank U+2800, halfwidth Hangul filler U+FFA0),
 /// tanpa pemisah baris/paragraf U+2028/U+2029, karakter
 /// tag (U+E0001, U+E0020..U+E007F), variation selector
 /// (U+FE00..U+FE0F, U+E0100..U+E01EF), dan surrogate
@@ -320,8 +327,14 @@ bool hutatsuPluginIsValidText(String value, int maxLength) {
       return false;
     }
     if (rune == 0x00ad ||
+        rune == 0x034f ||
         rune == 0x061c ||
+        rune == 0x115f ||
+        rune == 0x1160 ||
         rune == 0x180e ||
+        rune == 0x2800 ||
+        rune == 0x3164 ||
+        rune == 0xffa0 ||
         (rune >= 0x200b && rune <= 0x200f) ||
         rune == 0x2028 ||
         rune == 0x2029 ||
